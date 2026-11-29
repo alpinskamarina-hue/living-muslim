@@ -463,6 +463,11 @@ function WordsSettings({ s, set }: { s: AppState['settings']; set: SetFn }) {
         ))}
       </div>
       <p className="tiny">{_tj("{0} Коран, Садака и другие разделы встречают одним напоминанием в день. Внизу экранов Сегодня и Цели есть напоминание дня, его можно скрыть. Один и тот же текст не повторяется чаще раза в неделю.", mode === 'normal' ? _t("Короткая фраза на каждое дело, до 3 аятов или хадисов в день.") : mode === 'calm' ? _t("Короткая фраза на дело, аят или хадис изредка, не больше 2 в день.") : _t("Только короткие фразы: Альхамдулиллях, МашаАллах. Без аятов и хадисов."))}</p>
+      <h2 className="sub-h">{_t("Дуа по погоде")}</h2>
+      <div className="nk-grp">
+        <label className="nk-r"><span>{_t("Дождь на «Сегодня» и напоминание о дуа")}<small>{_t("Погода по месту для намаза, раз в 15 минут")}</small></span>
+          <span className="switch"><input type="checkbox" checked={s.rainDua !== false} onChange={(e) => set({ rainDua: e.target.checked })} /><span /></span></label>
+      </div>
       <div className="wc" style={{ margin: '14px 0' }}>
         <div className="wc-top"><em>{_t("Хадис")}</em></div>
         <p>{_t("Самые любимые дела у Аллаха — самые постоянные, даже если их мало.")}</p>

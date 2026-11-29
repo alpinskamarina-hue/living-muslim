@@ -49,6 +49,8 @@ export interface Settings {
   me?: 'm' | 'f';
   /** Islamic phrases and reminders: normal, calm (default), or phrases only. */
   words?: 'normal' | 'calm' | 'phrases';
+  /** Rain on Today and the dua for the weather; default on. */
+  rainDua?: boolean;
   /** Interface language. For now only Ramadan and its reminders speak English. */
   lang?: 'ru' | 'en';
   /** Night colours in Ramadan; default on. */

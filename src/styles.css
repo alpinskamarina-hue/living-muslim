@@ -6677,3 +6677,39 @@ body:has(.dm-fab) .ai-fab { bottom: calc(var(--nav-h) + 86px + env(safe-area-ins
 /* wave 2 (29.11): icons inside buttons, chips and small labels across the app */
 button > .li:only-child, .icon-btn > .li { display: inline-block; width: 20px; height: 20px; vertical-align: middle; }
 .li.lead { color: inherit; }
+
+/* ===== Rain on Today: rainy sky, falling drops, one dua line in the header (weather.ts, RainDua.tsx) ===== */
+.top.sky[data-wx="rain"]:is([data-sky="dawn"], [data-sky="day"], [data-sky="asr"]), .top.sky[data-wx="heavy"]:is([data-sky="dawn"], [data-sky="day"], [data-sky="asr"]) { background: linear-gradient(180deg, #26353a 0%, #34494b 55%, #4a5a52 100%); }
+.top.sky[data-wx="storm"]:not([data-sky="night"]) { background: linear-gradient(180deg, #1b2228 0%, #2b3437 55%, #3c4644 100%); }
+.top.sky[data-wx="after"]:is([data-sky="day"], [data-sky="asr"]) { background: linear-gradient(180deg, #2f4a46 0%, #3f5d50 55%, #5b6a4c 100%); }
+.top .wx-drops, .top > .wx-drops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.wx-drops i { position: absolute; top: -30px; width: 1.6px; border-radius: 2px; background: linear-gradient(180deg, rgba(225, 238, 242, 0), rgba(225, 238, 242, .9)); transform: rotate(12deg); animation: wx-fall linear infinite; }
+.top.sky[data-sky="night"] .wx-drops i, .top.sky[data-sky="maghrib"] .wx-drops i, :root[data-theme="dark"] .wx-drops i { background: linear-gradient(180deg, rgba(240, 210, 140, 0), rgba(240, 210, 140, .7)); }
+.wx-drops span { position: absolute; bottom: 14px; width: 16px; height: 4px; border-radius: 50%; border: 1px solid rgba(220, 235, 240, .55); opacity: 0; animation: wx-rip 1.8s ease-out infinite; }
+.wx-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: wx-flash 7s infinite; }
+@keyframes wx-fall { to { transform: translate(-40px, 300px) rotate(12deg); } }
+@keyframes wx-rip { 0% { transform: scale(.2); opacity: .8; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes wx-flash { 0%, 90%, 94%, 100% { opacity: 0; } 91% { opacity: .3; } 92% { opacity: .05; } 93% { opacity: .22; } }
+@media (prefers-reduced-motion: reduce) { .wx-drops i { animation: none; top: auto; bottom: 30%; } .wx-drops span, .wx-flash { animation: none; } }
+.wx-pill { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 12px; text-align: left; font: inherit; color: inherit; background: rgba(255, 251, 244, .14); border: 1px solid rgba(232, 200, 119, .55); border-radius: 999px; padding: 6px 6px 6px 11px; cursor: pointer; }
+.wx-pill.done { background: rgba(58, 157, 107, .2); border-color: rgba(120, 200, 150, .5); cursor: default; }
+.wx-pill .wx-ic { width: 24px; height: 24px; flex: none; color: #e8c877; }
+.wx-pill.done .wx-ic { color: #8fd3ad; }
+.wx-t { flex: 1; min-width: 0; line-height: 1.25; }
+.wx-t b { display: block; font-family: var(--f-body); font-size: 13.5px; font-weight: 800; letter-spacing: 0; color: inherit; }
+.wx-t small { display: block; font-family: var(--f-body); font-size: 12px; opacity: .85; margin: 0; }
+.wx-go { flex: none; background: #e0b45c; color: #1d1606; font-weight: 800; font-size: 13px; border-radius: 999px; padding: 7px 13px; white-space: nowrap; }
+.wx-x { flex: none; background: none; border: 0; color: inherit; opacity: .65; font-size: 14px; padding: 6px 10px; cursor: pointer; }
+.wx-sheet { text-align: center; color: var(--ink); }
+.wx-h { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 6px; font-family: var(--f-display); font-size: 24px; }
+.wx-h .wx-hic { width: 26px; height: 26px; color: var(--gold); }
+.wx-why { font-size: 13px; color: var(--ink-2); margin: 0 0 10px; text-align: left; }
+.wx-ar { font-family: var(--f-ar); font-size: 30px; line-height: 1.6; color: var(--green); margin: 6px 0 2px; direction: rtl; }
+.wx-tr { font-weight: 700; margin: 0; }
+.wx-mean { margin: 4px 0 2px; }
+.wx-src { font-size: 12px; color: var(--ink-2); margin: 0 0 12px; }
+.wx-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0 8px; }
+.wx-chips button { font: inherit; font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); cursor: pointer; }
+.wx-chips button[aria-selected="true"] { background: var(--green-2); border-color: var(--green-2); color: #fff; }
+:root[data-theme="dark"] .wx-ar { color: var(--gold); }
+.wx-later { display: block; margin: 8px auto 0; background: none; border: 0; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--ink-2); padding: 8px; cursor: pointer; }
