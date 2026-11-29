@@ -12,6 +12,8 @@ import { type DayTimes, windowState, windowStatus } from '../prayer';
 import { HabitCard, Ticks } from './HabitCard';
 import { Ornament } from './Ornament';
 import { Lamps } from './Lamps';
+import { RainDrops, RainDuaLine } from './RainDua';
+import { useWeather } from '../weather';
 import { LogoMark } from './Logo';
 import { prayerCtl, TravelBar } from './PrayerStrip';
 import { PlanItem, PlansLate } from './Plans';
@@ -135,6 +137,9 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
 
   const nowAnchor: Anchor = current ?? 'fajr';
   const sky = skyOf(times, now);
+  const pos = here(state, today);
+  const wx = useWeather(pos.lat, pos.lng, state.settings.rainDua !== false && !state.settings.quiet);
+  const wxForced = typeof location !== 'undefined' && /[?&]wx=/.test(location.search);
   const prayedToday = ANCHORS.filter((a) => state.prayers[today]?.[a]).length;
   const hardOn = (state.hard[today] ?? []).includes(nowAnchor);
   const pc = prayerCtl({ state, update, today, now, times });
@@ -289,7 +294,8 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
 
   return (
     <>
-      <header className="top sky" data-sky={sky}>
+      <header className="top sky" data-sky={sky} data-wx={wx.wet ?? undefined}>
+        {wx.wet && <RainDrops wet={wx.wet} />}
         <Ornament />
         <Lamps prayed={prayedToday} />
         <div className="d">
@@ -317,6 +323,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
             <span>{light.lit ? <Sun /> : <small>{_t("свет")}</small>}</span>
           </button>
         </div>
+        {wx.wet && <RainDuaLine key={wx.wet} wet={wx.wet} forced={wxForced} sister={sister} />}
         <svg className="arch" viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 20 L0 14 C110 14 160 9 180 0 C200 9 250 14 360 14 L360 20 Z" /></svg>
       </header>
 
