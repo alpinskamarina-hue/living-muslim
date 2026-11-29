@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Ic } from './LIcon';
 import type { AppState, Mark } from '../types';
 import { A1 } from '../course/a1';
 import { TR } from '../course/tr';
@@ -77,9 +78,9 @@ export function Course({ state, update, habitName, onExit, onFinish }: Props) {
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Английский по дням")}</b><small>{_tj("Разговорный A1 · {0} уроков", A1.length)}</small></div>
-        <button type="button" className="slow-btn" aria-pressed={slow} onClick={() => setSlow(!slow)} title={_t("Медленная озвучка")}>🐢</button>
+        <button type="button" className="slow-btn" aria-pressed={slow} onClick={() => setSlow(!slow)} title={_t("Медленная озвучка")}><Ic e="🐢" /></button>
       </div>
       <div className="q-list course">
         <div className="c-prog">
@@ -123,8 +124,8 @@ export function Course({ state, update, habitName, onExit, onFinish }: Props) {
                     <span className="pru">{ru}</span>
                   </div>
                   <div className="pbtns">
-                    <button type="button" className="sq" onClick={() => speak(en, slow)} aria-label={_t("Послушать")}>🔊</button>
-                    <button type="button" className="sq chk2" aria-pressed={ok} onClick={() => toggle(key)} aria-label={_t("Выучил")}>✓</button>
+                    <button type="button" className="sq" onClick={() => speak(en, slow)} aria-label={_t("Послушать")}><Ic e="🔊" /></button>
+                    <button type="button" className="sq chk2" aria-pressed={ok} onClick={() => toggle(key)} aria-label={_t("Выучил")}><Ic e="✓" /></button>
                   </div>
                 </div>
               );

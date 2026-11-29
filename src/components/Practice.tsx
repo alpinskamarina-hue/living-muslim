@@ -1,4 +1,5 @@
 import { Hint } from './Guide';
+import { Ic, IcT } from './LIcon';
 import { MamaNap } from './Sisters';
 import { mamaOf } from '../sisters';
 import { PIcon } from './PIcon';
@@ -92,7 +93,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'videos') return <Videos state={state} update={update} habitName={habit?.action} open={vref} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'body') return (
     <div className="page">
-      <button type="button" className="link-btn pro-back" onClick={() => setMode('home')}>{_t("← Практика")}</button>
+      <button type="button" className="link-btn pro-back" onClick={() => setMode('home')}><IcT t={_t("← Практика")} /></button>
       <h1 className="page-h">{_t("Тело")}</h1>
       <p className="page-sub">{_t("Тело — аманат. Немного каждый день.")}</p>
       <div className="pgrp">
@@ -351,7 +352,7 @@ function Focus({ habitName, onExit, onFinish }: { habitName?: string; onExit: ()
   return (
     <div className="sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{habitName ?? _t("Фокус")}</b><small>{_t("Телефон в сторону. Только это дело.")}</small></div>
       </div>
       <div className="dial">
@@ -429,7 +430,7 @@ function Tasbih({ onExit, onFinish, habitName }: { onExit: () => void; onFinish:
   return (
     <div className="sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Тасбих")}</b><small>{_t("Нажимай в любом месте круга")}</small></div>
       </div>
       <button type="button" className="tasbih" onClick={tap} aria-label={_t("Плюс один")}>

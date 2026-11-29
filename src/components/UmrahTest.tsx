@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
 import { _t, _tj, LOC } from '../i18n';
 import { daysBetween } from '../dates';
@@ -25,7 +26,7 @@ export function UmrahTest({ state, update, today, onExit, onUmrah }: Props) {
   const [view, setView] = useState<View>(() => (last ? { v: 'result', run: last, prev: runs[runs.length - 2] } : { v: 'intro' }));
   const [a, setA] = useState<number[]>([]);
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
-  const back = <button type="button" className="link-btn pro-back" onClick={onExit}>{_t("← Практика")}</button>;
+  const back = <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>;
 
   if (view.v === 'intro') return (
     <div className="page sx">
@@ -35,7 +36,7 @@ export function UmrahTest({ state, update, today, onExit, onUmrah }: Props) {
       <div className="sx-box">
         <p>{_t("В конце увидишь, сколько у тебя из 24 и что осталось сделать до поездки. Из этого сразу получится план: привычки и цель «Подготовка к умре».")}</p>
         <p>{_t("Отвечай честно: «Частично» тоже хороший ответ. Тест можно проходить каждый месяц до поездки и смотреть, как растёт готовность.")}</p>
-        <p className="sx-muted">{_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")}</p>
+        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")} /></p>
       </div>
       <button type="button" className="pri-btn sx-wide" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>{_t("Начать")}</button>
     </div>
@@ -56,7 +57,7 @@ export function UmrahTest({ state, update, today, onExit, onUmrah }: Props) {
     return (
       <div className="page sx">
         <div className="sx-top">
-          <button type="button" className="sx-x" aria-label={_t("Назад")} onClick={() => (i === 0 ? (last ? go({ v: 'result', run: last, prev: runs[runs.length - 2] }) : go({ v: 'intro' })) : go({ v: 'q', i: i - 1 }))}>←</button>
+          <button type="button" className="sx-x" aria-label={_t("Назад")} onClick={() => (i === 0 ? (last ? go({ v: 'result', run: last, prev: runs[runs.length - 2] }) : go({ v: 'intro' })) : go({ v: 'q', i: i - 1 }))}><Ic e="←" /></button>
           <span>{_tj("Вопрос {0} из {1}", i + 1, QS.length)}</span>
         </div>
         <div className="sx-prog"><i style={{ width: `${((i + 1) / QS.length) * 100}%` }} /></div>
@@ -161,7 +162,7 @@ function UPlan({ state, update, today, run, onBack, onDone }: { state: AppState;
 
   return (
     <div className="page sx">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← Результат")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← Результат")} /></button>
       <h1 className="page-h sx-h">{_t("План подготовки к умре")}</h1>
 
       {list.length > 0 && <>

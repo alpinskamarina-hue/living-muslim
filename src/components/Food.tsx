@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import { PIcon } from './PIcon';
 import { ModeLine, ModeSetup, Tracker } from './FoodPlan';
 import type { AppState, FoodState, Meal } from '../types';
@@ -142,13 +143,13 @@ export function Food({ state, update, today, onExit, onHealth }: Props) {
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Питание")}</b><small>{(f.mode ?? 'mera') === 'mera' ? _t("Без калорий") : _t("С калориями")}</small></div>
         {onHealth && <div className="fsw"><button type="button" onClick={onHealth}>{_t("Здоровье")}</button><button type="button" aria-pressed="true">{_t("Питание")}</button></div>}
       </div>
       {!wordHidden && (
         <div className="fd-word"><b>{word.k}</b><span>{word.t} <small>({word.src})</small></span>
-          <button type="button" aria-label={_t("Скрыть")} onClick={() => { setWordHidden(true); try { localStorage.setItem('lm.foodWord', today); } catch { /* */ } }}>✕</button>
+          <button type="button" aria-label={_t("Скрыть")} onClick={() => { setWordHidden(true); try { localStorage.setItem('lm.foodWord', today); } catch { /* */ } }}><Ic e="✕" /></button>
         </div>
       )}
       {setup ? <div className="h-wrap"><ModeSetup state={state} update={update} today={today} onDone={() => setSetup(false)} /></div> : <>
@@ -169,7 +170,7 @@ export function Food({ state, update, today, onExit, onHealth }: Props) {
                   return (
                     <button key={m.id} type="button" className={pick === m.id ? 'open' : ''} aria-expanded={pick === m.id} onClick={() => setPick(pick === m.id ? null : m.id)}>
                       <PIcon k={m.ic} ball cls={v ? 'has' : m.id === cur ? 'off now' : 'off'} />
-                      {v ? <u className="fd-ok">✓</u> : null}
+                      {v ? <u className="fd-ok"><Ic e="✓" /></u> : null}
                       <b>{m.l}</b>
                       <small data-v={v ?? 0}>{v ? FEEL.find((x) => x.v === v)!.l : m.id === cur ? _tj("отметь {0}", m.meal) : m.when}</small>
                     </button>
@@ -219,7 +220,7 @@ export function Food({ state, update, today, onExit, onHealth }: Props) {
                   <div key={id} className="fd-row">
                     <PIcon k="ban" cls="sm" />
                     <span><b>{l}</b><small>{n ? _tj("серия {0} дн.", n) : _t("начни серию сегодня")}</small></span>
-                    <button type="button" className={kept ? 'fd-btn done' : 'fd-btn'} aria-pressed={kept} onClick={() => toggleClean(id)}>{kept ? _t("✓ Чисто") : _t("Чисто")}</button>
+                    <button type="button" className={kept ? 'fd-btn done' : 'fd-btn'} aria-pressed={kept} onClick={() => toggleClean(id)}><IcT t={kept ? _t("✓ Чисто") : _t("Чисто")} /></button>
                   </div>
                 );
               })}
@@ -308,7 +309,7 @@ function SunnaList({ f, today, week, toggle }: { f: FoodState; today: string; we
           return (
             <div key={x.id} className="fd-sn">
               <div className="fd-row">
-                <button type="button" className={`fd-chk${on ? ' on' : ''}`} aria-pressed={on} aria-label={x.l} onClick={() => toggle(x.id)}>✓</button>
+                <button type="button" className={`fd-chk${on ? ' on' : ''}`} aria-pressed={on} aria-label={x.l} onClick={() => toggle(x.id)}><Ic e="✓" /></button>
                 <button type="button" className="fd-snt" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>
                   <b>{x.l} <span className="ar-s">{x.ar}</span></b><small>{_tj("{0} из 7 дней", n)}</small>
                 </button>

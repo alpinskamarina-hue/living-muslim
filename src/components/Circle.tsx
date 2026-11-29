@@ -386,8 +386,8 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
                       const on = mine?.e === r.e && mine.day === today;
                       return <button key={r.e} type="button" aria-pressed={on} onClick={() => { if (!on) say(r.e === '🤲' ? 'dua_sent' : 'masha_sent'); circle.react(m.id, r.e, today); }}><Rx e={r.e} /> {r.short}{on ? ' ✓' : ''}</button>;
                     })}
-                    {personOk() && <button type="button" onClick={() => openPerson(m.id)}>{_t("👤 Профиль")}</button>}
-                    {chatOn && <button type="button" aria-label={_t("Написать {0} в чате", p?.name || _t("участнику"))} onClick={() => openChat({ text: `${(p?.name || '').split(' ')[0]}, `, ref: null })}>💬</button>}
+                    {personOk() && <button type="button" onClick={() => openPerson(m.id)}><IcT t={_t("👤 Профиль")} /></button>}
+                    {chatOn && <button type="button" aria-label={_t("Написать {0} в чате", p?.name || _t("участнику"))} onClick={() => openChat({ text: `${(p?.name || '').split(' ')[0]}, `, ref: null })}><Ic e="💬" /></button>}
                     {kickOn && <button type="button" className="kick" onClick={() => kick(m.id, p?.name || _t("участника"))}>{_t("Убрать из круга")}</button>}
                     {empty && <button type="button" className="nd" aria-pressed={nudged} onClick={() => { if (!nudged) say('nudge_sent'); circle.nudge(m.id, today); }}><IcT t={nudged ? _t("👋 Отправлено") : _t("👋 Подтолкнуть")} /></button>}
                   </div>
@@ -418,7 +418,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         </div>
       ) : alone && isCloud ? (
         <div className="ch-empty">
-          <i>🤝</i>
+          <i><Ic e="🤝" /></i>
           <b>{_t("Позови первого человека")}</b>
           <p>{_tj("{0} Вместе держаться легче, а дуа друг за друга приходят каждый день.", kind === 'family' ? _t("Жена, муж, родители, взрослые дети.") : biz ? _t("Партнёр, брат с похожим делом, друг-предприниматель.") : kind === 'sisters' ? _t("Подруга, сестра, соседка по мечети.") : kind === 'masjid' ? _t("Братья и сёстры с урока или из мечети.") : _t("Брат, друг, однокурсник."))}</p>
           <button type="button" className="pri-btn big-btn" onClick={invite}>{_t("Пригласить в круг")}</button>
@@ -504,7 +504,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
 
       {joined && inRamadan(today) && members.length > 1 && (() => {
         const fasting = members.filter((m) => m.day === today && m.fast).length;
-        return <div className="rm-together"><span aria-hidden="true">🌙</span><span>{_t("Постимся вместе: ")}<b>{fasting}</b>{_tj(" из {0} сегодня", members.length)}</span></div>;
+        return <div className="rm-together"><span aria-hidden="true"><Ic e="🌙" /></span><span>{_t("Постимся вместе: ")}<b>{fasting}</b>{_tj(" из {0} сегодня", members.length)}</span></div>;
       })()}
       {!cx && membersBlock}
 
@@ -522,7 +522,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         </>
       )}
 
-      <p className="ch-priv">{_tj("🔒 В круге видят только итог дня{0}.", biz ? _t(" и то, чем ты сам поделился в шуре. Суммы денег не видны никогда") : _t(". Названия привычек, заметки и мухасаба остаются у тебя"))}</p>
+      <p className="ch-priv"><IcT t={_tj("🔒 В круге видят только итог дня{0}.", biz ? _t(" и то, чем ты сам поделился в шуре. Суммы денег не видны никогда") : _t(". Названия привычек, заметки и мухасаба остаются у тебя"))} /></p>
       {kickOn && removed.length > 0 && (
         <div className="ch-removed">
           <small>{_t("Убраны из круга:")}</small>
@@ -577,18 +577,18 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     };
     const others = sorted.filter((m) => m.id !== me).map((m) => (names[m.id]?.name || _t("Участник")).split(' ')[0]);
     const dmChat = dmOn && isDm(cur?.code);
-    const backBtn = backToList ? <button type="button" className="wa-back" aria-label={_t("Назад к кругам")} onClick={backToList}>←{(() => { const n = Object.entries(chatUnread ?? {}).filter(([c]) => c !== cur?.code).reduce((a, [, v]) => a + v, 0); return n ? <em>{n > 99 ? '99+' : n}</em> : null; })()}</button> : null;
+    const backBtn = backToList ? <button type="button" className="wa-back" aria-label={_t("Назад к кругам")} onClick={backToList}><Ic e="←" cls="lead" />{(() => { const n = Object.entries(chatUnread ?? {}).filter(([c]) => c !== cur?.code).reduce((a, [, v]) => a + v, 0); return n ? <em>{n > 99 ? '99+' : n}</em> : null; })()}</button> : null;
     if (panel) {
       return (
         <div className="page wa-info">
           <div className="wa-ibar">
-            <button type="button" aria-label={_t("Назад")} onClick={() => goBack(() => setPanel(false))}>←</button>
+            <button type="button" aria-label={_t("Назад")} onClick={() => goBack(() => setPanel(false))}><Ic e="←" /></button>
             <b>{_t("Данные круга")}</b>
           </div>
           <div className="wa-ihead">
             <span className="wa-bigav"><Ic e={kindOf(kind)?.ic ?? '👥'} /></span>
             {nameEdit === null ? (
-              <b className="wa-iname">{cur?.title || _t("Круг")}{cur && !isDm(cur.code) && <button type="button" className="wa-ren" aria-label={_t("Изменить название")} onClick={() => setNameEdit(suffixOf(cur.title, kind))}>✎</button>}</b>
+              <b className="wa-iname">{cur?.title || _t("Круг")}{cur && !isDm(cur.code) && <button type="button" className="wa-ren" aria-label={_t("Изменить название")} onClick={() => setNameEdit(suffixOf(cur.title, kind))}><Ic e="✎" /></button>}</b>
             ) : (
               <form className="wa-renf" onSubmit={(e) => { e.preventDefault(); if (cur) { renameCircle(cur.code, circleTitle(kind, nameEdit), kind); } setNameEdit(null); }}>
                 <span className={`cl-name${rootOf(kind) ? ' has-root' : ''}`}>
@@ -643,10 +643,10 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         </header>
         )}
         {isCloud && nicks && <InviteInbox />}
-        {asks.list.length > 0 && <button type="button" className="wa-asks" onClick={() => { setListOn(true); window.scrollTo(0, 0); }}>{_tj("📩 {0} хочет написать тебе ›", asks.list.length === 1 ? asks.list[0].from.name : _t("{0} человека", asks.list.length))}</button>}
+        {asks.list.length > 0 && <button type="button" className="wa-asks" onClick={() => { setListOn(true); window.scrollTo(0, 0); }}><IcT t={_tj("📩 {0} хочет написать тебе ›", asks.list.length === 1 ? asks.list[0].from.name : _t("{0} человека", asks.list.length))} /></button>}
         {uCall && (
           <button type="button" className="um-call" onClick={() => openTrip(uCall.h)}>
-            <i aria-hidden="true">🕋</i>
+            <i aria-hidden="true"><Ic e="🕋" /></i>
             <span><small>{_tj("{0} зовёт тебя на умру", nm(uCall.c))}</small><b>{umrah.trips[uCall.h]?.title || _t("Умра")}</b></span>
             <em>{_t("Открыть ›")}</em>
           </button>
@@ -718,7 +718,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
           <>
             <div className="dim" onClick={() => setSheet('')} />
             <div className="sheet cx-sheet" role="dialog" aria-label={_t("Опрос")}>
-              <b>{_t("📊 Опрос в круге")}</b>
+              <b><IcT t={_t("📊 Опрос в круге")} /></b>
               <input value={poll.q} maxLength={200} onChange={(e) => setPoll({ ...poll, q: e.target.value })} placeholder={_t("Вопрос, например: где читаем Коран в субботу?")} autoFocus />
               {poll.o.map((x, i) => (
                 <input key={i} value={x} maxLength={40} onChange={(e) => { const o = [...poll.o]; o[i] = e.target.value; setPoll({ ...poll, o }); }} placeholder={_t("Вариант {0}", i + 1)} />
@@ -738,7 +738,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   return (
     <div className="page">
       <div className="ch-top">
-        {backToList && !listOn && <button type="button" className="wa-back2" onClick={backToList}>{_t("← Круги")}</button>}
+        {backToList && !listOn && <button type="button" className="wa-back2" onClick={backToList}><IcT t={_t("← Круги")} /></button>}
         <h1 className="page-h">{_t("Круг")}</h1>
         {isCloud && joined && <button type="button" className="ch-inv" onClick={invite}>{_t("+ Пригласить")}</button>}
       </div>
@@ -783,7 +783,7 @@ function DuaGot({ reacts, me, today, nameOf, toOf, react, sex }: { reacts: React
         const thanks = (t: To) => <button key={t} type="button" className={mine?.day === today && mine.e === '💚' ? 'on' : ''} onClick={() => { say('dua_got'); react(f, '💚'); }}>{THANKS[t].ru}{to ? '' : t === 'm' ? _t(" (брату)") : _t(" (сестре)")}</button>;
         return (
           <div className="dua-got" key={f}>
-            <p>🤲 <b>{nameOf(f)}</b>{_tj("  {0} за тебя дуа сегодня.", to === 'f' ? _t("сделала") : to === 'm' ? _t("сделал") : _t("сделал(а)"))}</p>
+            <p><Ic e="🤲" cls="lead" /><b>{nameOf(f)}</b>{_tj("  {0} за тебя дуа сегодня.", to === 'f' ? _t("сделала") : to === 'm' ? _t("сделал") : _t("сделал(а)"))}</p>
             <div className="row">
               <button type="button" className={mine?.day === today && mine.e === '🤲' ? 'on' : ''} onClick={() => { say('dua_sent'); react(f, '🤲'); }}>{_t("Аамин, и тебе дуа")}</button>
               {to ? thanks(to) : (['m', 'f'] as To[]).map(thanks)}

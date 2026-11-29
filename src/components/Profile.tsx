@@ -2,7 +2,7 @@ import { BadgeShelf } from './Badges';
 import { CyclePage, type CyView } from './Cycle';
 import { SisterPrivacyCard, SistersPage } from './Sisters';
 import { isSister, sisDayN, sisNow } from '../sisters';
-import { Ic } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import { themeMode } from '../theme';
 import { themeLabel } from './ThemeSwitch';
 import { GuidePage } from './Guide';
@@ -220,7 +220,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         {isCloud && personOn && (
           <div className="pf-chips">
             {seek.map((i) => <button key={i.kind} type="button" className="pf-chip" onClick={() => go('seek')}>{INTENTS[i.kind].ic} {i.kind === 'nikah' ? _t("Ищу никах") : modeOf(i).tag}</button>)}
-            <button type="button" className="pf-chip add" onClick={() => go('seek')}>{seek.length ? _t("✎ Что я ищу") : _t("+ Что я сейчас ищу")}</button>
+            <button type="button" className="pf-chip add" onClick={() => go('seek')}><IcT t={seek.length ? _t("✎ Что я ищу") : _t("+ Что я сейчас ищу")} /></button>
           </div>
         )}
         <div className="pf-path">
@@ -229,14 +229,14 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
           <div><b>{studyN}</b><small>{_t("изучаю сейчас")}</small></div>
         </div>
         <div className="pf-btns">
-          <button type="button" onClick={editMe}>{_t("✎ Изменить")}</button>
-          {isCloud && personOn && myUid && <button type="button" onClick={() => openPerson(myUid)}>{pathOn ? _t("👁 Как видят другие") : _t("👁 Мой профиль")}</button>}
+          <button type="button" onClick={editMe}><IcT t={_t("✎ Изменить")} /></button>
+          {isCloud && personOn && myUid && <button type="button" onClick={() => openPerson(myUid)}><IcT t={pathOn ? _t("👁 Как видят другие") : _t("👁 Мой профиль")} /></button>}
         </div>
       </div>
 
       {admin && (
         <button type="button" className="pro-entry adm-entry" onClick={() => go('admin')}>
-          <span className="pro-badge adm-badge">📊</span>
+          <span className="pro-badge adm-badge"><Ic e="📊" /></span>
           <span><b>{_t("Аналитика и курсы")}</b><small>{_t("Кто заходит и откуда, курсы приложения. Видно только тебе")}</small></span>
           <i aria-hidden="true">›</i>
         </button>
@@ -343,7 +343,7 @@ function Row({ icon, title, sub, n, onClick }: { icon: string; title: string; su
 function Sub({ title, onBack, label, children }: { title: string; onBack: () => void; label?: string; children: React.ReactNode }) {
   return (
     <div className="page">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{label ?? _t("← Профиль")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={label ?? _t("← Профиль")} /></button>
       <h1 className="page-h">{title}</h1>
       {children}
     </div>
@@ -543,7 +543,7 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
     <>
       <div className="inst">
         {standalone ? (
-          <p><b>{_t("✓ Приложение установлено.")}</b>{_t(" Оно открывается с экрана телефона, как обычное приложение.")}</p>
+          <p><b><IcT t={_t("✓ Приложение установлено.")} /></b>{_t(" Оно открывается с экрана телефона, как обычное приложение.")}</p>
         ) : canPrompt() ? (
           <>
             <p><b>{_t("Установи Living Muslim на телефон.")}</b>{_t(" Иконка на экране, открывается без браузера и работает без интернета.")}</p>
@@ -660,20 +660,20 @@ function HelpPage() {
   return (
     <div className="menu">
       <button type="button" className="menu-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="mi" aria-hidden="true">💌</span>
+        <span className="mi" aria-hidden="true"><Ic e="💌" /></span>
         <span className="mt"><b>{_t("Поделиться приложением")}</b><small>{_t("Садака джария: за каждого, кто начнёт молиться вовремя")}</small></span>
         <i aria-hidden="true">{open ? '⌃' : '›'}</i>
       </button>
       {open && <div className="menu-share"><ShareRow text={text} url={url} /></div>}
       {SUPPORT_EMAIL && (
         <a className="menu-row" href={`mailto:${SUPPORT_EMAIL}?subject=Living%20Muslim`}>
-          <span className="mi" aria-hidden="true">✉️</span>
+          <span className="mi" aria-hidden="true"><Ic e="✉" /></span>
           <span className="mt"><b>{_t("Написать нам")}</b><small>{_t("Идеи, ошибки, вопросы")}</small></span>
           <i aria-hidden="true">›</i>
         </a>
       )}
       <a className="menu-row" href="/privacy.html" target="_blank" rel="noopener">
-        <span className="mi" aria-hidden="true">🔒</span>
+        <span className="mi" aria-hidden="true"><Ic e="🔒" /></span>
         <span className="mt"><b>{_t("Конфиденциальность")}</b><small>{_t("Что мы храним и что нет")}</small></span>
         <i aria-hidden="true">›</i>
       </a>

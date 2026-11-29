@@ -1,4 +1,5 @@
 import { GiftPassCard } from './GiftPass';
+import { Ic, IcT } from './LIcon';
 import { useState } from 'react';
 import type { UmrahApi, URsvp, UTrip, URoom, UPaid } from '../umrahCircle';
 import { uid } from '../store';
@@ -199,7 +200,7 @@ export function UmrahPlan({ host, trip, api, nameOf, going, onOpenGuide, show }:
           return (
             <div key={d.id} className={`up-date${trip.chosen === d.id ? ' chosen' : ''}`}>
               <span><b>{dLabel(d.from)} – {dLabel(d.to)}</b><small>{nightsOf(d.from, d.to)} {plural(nightsOf(d.from, d.to), _t("ночь"), _t("ночи"), _t("ночей"))} · {v.length ? _t("подходит: {0}", v.map(nameOf).join(', ')) : _t("пока никто")}</small></span>
-              {iGo && <button type="button" aria-pressed={on} onClick={() => api.respond(host, { votes: on ? (mine?.votes ?? []).filter((x) => x !== d.id) : [...(mine?.votes ?? []), d.id] })}>{on ? _t("✓ Мне подходит") : _t("Мне подходит")}</button>}
+              {iGo && <button type="button" aria-pressed={on} onClick={() => api.respond(host, { votes: on ? (mine?.votes ?? []).filter((x) => x !== d.id) : [...(mine?.votes ?? []), d.id] })}><IcT t={on ? _t("✓ Мне подходит") : _t("Мне подходит")} /></button>}
               {isHost && <button type="button" className="up-pick" onClick={() => save({ chosen: trip.chosen === d.id ? undefined : d.id, nights: { mecca: Math.max(1, nightsOf(d.from, d.to) - 4), medina: Math.min(4, Math.max(0, nightsOf(d.from, d.to) - 1)) } })}>{trip.chosen === d.id ? _t("Выбрано") : _t("Выбрать")}</button>}
             </div>
           );
@@ -380,7 +381,7 @@ export function PassCard({ isHost, going }: { isHost: boolean; going: number }) 
   return (
     <div className={`up-pass${open ? ' open' : ''}`}>
       <button type="button" className="up-pass-head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span>🎟️</span>
+        <span><Ic e="🎟" /></span>
         <span><b>{_t("Пропуск на умру · Umrah Pass")}</b><small>{solo ? _t("€10 на одного") : _t("{0} на группу из {1} · {2} с человека", eur(price), n, eur(price / n))}{_t(" · в Ultra уже включён")}</small></span>
         <i aria-hidden="true">{open ? '▴' : '▾'}</i>
       </button>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IcT } from './LIcon';
 import { plural } from '../dates';
 import { FREE, PRO as PRO_LIM, PRICES, type PlanId, usePlan, joinEarly, earlyPlan, leftLabel, inviteFriend } from '../plan';
 import { _t, _tj, LOC } from '../i18n';
@@ -35,7 +36,7 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="page pro">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← Профиль")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← Профиль")} /></button>
       <div className="pro-hero">
         <span className="pro-badge">PRO</span>
         <h1>Living Muslim Pro</h1>
@@ -43,13 +44,13 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
       </div>
 
       {p.owner ? (
-        <div className="pro-on">{_t("✓ Ты владелец приложения: всё открыто, тарифов для тебя нет")}</div>
+        <div className="pro-on"><IcT t={_t("✓ Ты владелец приложения: всё открыто, тарифов для тебя нет")} /></div>
       ) : p.founder ? (
-        <div className="pro-on">{p.founderUntil ? _tj("✓ Pro от Круга основателей, до {0}", p.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })) : _t("✓ Pro навсегда: вы в Круге основателей")}<small>{_t("ДжазакаЛлаху хайран за вклад в приложение")}</small></div>
+        <div className="pro-on"><IcT t={p.founderUntil ? _tj("✓ Pro от Круга основателей, до {0}", p.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })) : _t("✓ Pro навсегда: вы в Круге основателей")} /><small>{_t("ДжазакаЛлаху хайран за вклад в приложение")}</small></div>
       ) : p.gift && p.giftEnds ? (
-        <div className="pro-on">{_tj("✓ Pro в подарок на первый год, до {0}", p.giftEnds.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }))}<small>{_t("Для тех, кто недавно принял ислам. Платить ничего не нужно")}</small></div>
+        <div className="pro-on"><IcT t={_tj("✓ Pro в подарок на первый год, до {0}", p.giftEnds.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }))} /><small>{_t("Для тех, кто недавно принял ислам. Платить ничего не нужно")}</small></div>
       ) : p.early ? (
-        <div className="pro-on">{_tj("✓ Ты в списке первых ({0}). Pro открыт, пока не подключим оплату", NAME[mine ?? 'year'])}</div>
+        <div className="pro-on"><IcT t={_tj("✓ Ты в списке первых ({0}). Pro открыт, пока не подключим оплату", NAME[mine ?? 'year'])} /></div>
       ) : p.trial ? (
         <div className="pro-on">{_tj("Pro открыт ещё {0}  {1} · {2}", p.daysLeft, plural(p.daysLeft, _t("день"), _t("дня"), _t("дней")), leftLabel(p.msLeft))}<small>{_tj("Потом тариф Free: по {0}", FREE.habits)}</small></div>
       ) : (
@@ -88,7 +89,7 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
       <div className="pro-card pro-ultra">
         <b>Ultra <small>{_t("€19.99 в месяц или €149 в год")}</small></b>
         <ul>
-          <li><b>{_t("🕋 1 Умра в год включена: Umrah Pass на твою поездку")}</b></li>
+          <li><b><IcT t={_t("🕋 1 Умра в год включена: Umrah Pass на твою поездку")} /></b></li>
           <li>{_t("Помощник без ограничений, помнит тебя и твои цели")}</li>
           <li>{_t("Наставник: Коран, арабский, английский")}</li>
         </ul>
@@ -96,13 +97,13 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
       </div>
 
       <div className="pro-card">
-        <b>{_t("🤝 Позови друга")}</b>
+        <b><IcT t={_t("🤝 Позови друга")} /></b>
         <p>{_t("Без бонусов и баллов: просто хорошее дело. Друг получит те же 7 дней Pro с первого дня.")}</p>
         <button type="button" className="ghost-btn" onClick={async () => { const r = await inviteFriend(); if (r === 'copied') setNote(_t("Ссылка скопирована. Отправь её другу.")); }}>{_t("Отправить ссылку")}</button>
       </div>
 
       <div className="pro-card">
-        <b>{_t("🎁 Подари Pro")}</b>
+        <b><IcT t={_t("🎁 Подари Pro")} /></b>
         <p>{_t("Год Pro брату или сестре как садака. Человек получит ссылку и откроет Pro без оплаты.")}</p>
         <button type="button" className="ghost-btn" onClick={() => soon(_t("Подарок Pro"))}>{_tj("Подарить год за {0}", PRICES.year.price)}</button>
       </div>

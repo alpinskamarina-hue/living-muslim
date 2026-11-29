@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
 import { hhmm } from '../dates';
@@ -84,7 +85,7 @@ export function MosqueCard({ state, update, today, now, times, next, onOpen }: {
           {c.mosque && c.km !== null && <span>{distLabel(c.km)} · {wayLabel(c.km)}</span>}
           {!c.mosque && <span>{_t("Найди мечеть рядом и отметь свою: впишешь время хутбы.")}</span>}
         </span>
-        <button type="button" className="mq-x" aria-label={_t("Скрыть до следующего намаза")} onClick={() => { hideCard(c.key); setHidden(c.key); }}>✕</button>
+        <button type="button" className="mq-x" aria-label={_t("Скрыть до следующего намаза")} onClick={() => { hideCard(c.key); setHidden(c.key); }}><Ic e="✕" /></button>
       </div>
       {c.leave && c.leave > now && <p className="mq-leave">{_t("Выйти в {0}, чтобы успеть{1}", hhmm(c.leave), fri && c.typed ? _t(" к началу хутбы") : '')}</p>}
       <div className="mq-btns">
@@ -114,7 +115,7 @@ export function QiblaScreen({ state, update, today, start, onClose }: { state: A
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{tab === 'qibla' ? _t("Кибла") : _t("Мечети рядом")}</b><small>{tab === 'qibla' ? h.place : _t("В радиусе 3 км · данные OpenStreetMap")}</small></div>
       </div>
       <div className="seg">
@@ -201,7 +202,7 @@ function Mosques({ state, update, today }: { state: AppState; update: Update; to
         <div className="h-card mq-empty">
           {status === 'idle' && <>
             <p>{_t("Покажу мечети и молельные комнаты в радиусе 3 км, с расстоянием и маршрутом.")}</p>
-            <button type="button" className="pri-btn" onClick={() => go()}>{_t("📍 Найти мечети рядом")}</button>
+            <button type="button" className="pri-btn" onClick={() => go()}><IcT t={_t("📍 Найти мечети рядом")} /></button>
             <small>{_t("Место нужно только на телефоне. В поиск уходит точка, округлённая примерно до километра, у нас на сервере она не хранится.")}</small>
           </>}
           {status === 'locating' && <p>{_t("Определяю, где ты…")}</p>}
@@ -238,13 +239,13 @@ function Mosques({ state, update, today }: { state: AppState; update: Update; to
                     <a className="mq-route" href={routeUrl(m, m.km)} target="_blank" rel="noopener noreferrer" aria-label={_tj("Маршрут: {0}", mosqueName(m))}>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z" /></svg>
                     </a>
-                    <button type="button" className="mq-star" onClick={() => choose(m)} aria-label={_tj("Сделать моей мечетью: {0}", mosqueName(m))}>☆</button>
+                    <button type="button" className="mq-star" onClick={() => choose(m)} aria-label={_tj("Сделать моей мечетью: {0}", mosqueName(m))}><Ic e="☆" /></button>
                   </div>
                 );
               })}
             </div>
           )}
-          <button type="button" className="link-btn left" onClick={() => go(true)}>{_t("↻ Обновить по моему месту")}</button>
+          <button type="button" className="link-btn left" onClick={() => go(true)}><IcT t={_t("↻ Обновить по моему месту")} /></button>
         </>
       )}
 

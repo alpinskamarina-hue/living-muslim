@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ic } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
 import { FAQ, FIRST_WEEK, GUIDE, HINTS, type GoTo } from '../guide';
 import { _t, _tj, LANG } from '../i18n';
@@ -82,8 +82,8 @@ export function GuidePage({ go }: { go: (t: GoTo) => void }) {
     <div className="guide">
       <p className="guide-intro">{_t("Living Muslim строит день вокруг пяти намазов. Начни с намазов и одной маленькой привычки, остальное подключай, когда будешь готов.")}</p>
       <div className="guide-web">
-        <a href={`/guide/?lang=${LANG}`} target="_blank" rel="noopener">{_t("📖 Полный гид на сайте")}</a>
-        <a href={`/guide/?lang=${LANG}#${LANG}-umrah`} target="_blank" rel="noopener">{_t("🕋 Подробно про умру")}</a>
+        <a href={`/guide/?lang=${LANG}`} target="_blank" rel="noopener"><IcT t={_t("📖 Полный гид на сайте")} /></a>
+        <a href={`/guide/?lang=${LANG}#${LANG}-umrah`} target="_blank" rel="noopener"><IcT t={_t("🕋 Подробно про умру")} /></a>
         <button type="button" onClick={shareGuide}>{_t("Отправить гид другу")}</button>
       </div>
       {GUIDE.map((sec) => (
@@ -121,7 +121,7 @@ export function GuidePage({ go }: { go: (t: GoTo) => void }) {
           </div>
         ))}
       </div>
-      <button type="button" className="ghost-btn" style={{ marginBottom: 8 }} onClick={() => { onbReset(); go({ tab: 'today' }); window.scrollTo(0, 0); }}>{_t("✨ Пройти знакомство с помощником заново")}</button>
+      <button type="button" className="ghost-btn" style={{ marginBottom: 8 }} onClick={() => { onbReset(); go({ tab: 'today' }); window.scrollTo(0, 0); }}><IcT t={_t("✨ Пройти знакомство с помощником заново")} /></button>
       <button type="button" className="link-btn" onClick={() => { try { localStorage.removeItem('lm.fw'); Object.keys(HINTS).forEach((k) => localStorage.removeItem(`lm.hint.${k}`)); } catch { /* */ } go({ tab: 'today' }); }}>{_t("Показать подсказки и «Первую неделю» снова")}</button>
     </div>
   );

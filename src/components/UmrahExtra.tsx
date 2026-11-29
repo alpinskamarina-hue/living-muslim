@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import { _t, _tj } from '../i18n';
 
 // Three more pieces of the umrah screen: when to go, umrah for someone else, and Madinah.
@@ -39,7 +40,7 @@ export function WhenToGo({ today }: { today: string }) {
       <div className="wg-grid">
         {list.map((x, i) => (
           <button key={i} type="button" aria-pressed={pick === i} className={`wg-m s${Math.max(-1, Math.min(2, x.score))}`} onClick={() => setPick(pick === i ? null : i)}>
-            <b>{MON[x.m]}</b><small>{x.heat}°</small>{x.ramadan && <em>🌙</em>}{x.closed && <em>⛔</em>}
+            <b>{MON[x.m]}</b><small>{x.heat}°</small>{x.ramadan && <em><Ic e="🌙" /></em>}{x.closed && <em><Ic e="⛔" /></em>}
           </button>
         ))}
       </div>
@@ -57,7 +58,7 @@ export function WhenToGo({ today }: { today: string }) {
       ) : (
         <p className="wg-note">{best.length ? <>{_t("Лучшее время: ")}<b>{best.map((x) => MON[x.m]).join(', ')}</b>{_t(". Прохладнее, без Рамадана и каникул, обычно дешевле.")}</> : _t("Нажми на месяц, чтобы увидеть подробности.")}</p>
       )}
-      <small className="pp-tip">{_t("🌙 Рамадан · ⛔ сезон хаджа. Температура средняя многолетняя, даты по календарю Умм аль-Кура.")}</small>
+      <small className="pp-tip"><IcT t={_t("🌙 Рамадан · ⛔ сезон хаджа. Температура средняя многолетняя, даты по календарю Умм аль-Кура.")} /></small>
     </div>
   );
 }

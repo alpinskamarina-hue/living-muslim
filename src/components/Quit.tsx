@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
 import { addDays, plural } from '../dates';
 import { limitOf } from '../plan';
@@ -84,7 +85,7 @@ export function QuitScreen({ state, update, today, start, onClose }: { state: Ap
   if (view === 'list' || !q) {
     return (
       <div className="qt-page">
-        <div className="qt-top"><button type="button" className="link-btn" onClick={onClose}>{_t("← Назад")}</button></div>
+        <div className="qt-top"><button type="button" className="link-btn" onClick={onClose}><IcT t={_t("← Назад")} /></button></div>
         <h1 className="qt-h">{_t("Хочу оставить")}</h1>
         <p className="qt-sub">{_t("Видишь только ты. Круг и друзья этого не знают.")}</p>
         {all.map((x) => { const n = cleanDays(x, today); return (
@@ -114,7 +115,7 @@ function Setup({ state, today, edit, onCancel, onSave }: { state: AppState; toda
   if (!edit && active >= limitOf('quits')) {
     return (
       <div className="qt-page">
-        <div className="qt-top"><button type="button" className="link-btn" onClick={onCancel}>{_t("← Назад")}</button></div>
+        <div className="qt-top"><button type="button" className="link-btn" onClick={onCancel}><IcT t={_t("← Назад")} /></button></div>
         <h1 className="qt-h">{_t("Хочу оставить")}</h1>
         <ProGate k="quits" have={active} />
       </div>
@@ -134,7 +135,7 @@ function Setup({ state, today, edit, onCancel, onSave }: { state: AppState; toda
   return (
     <div className="qt-page qt-setup">
       <div className="qt-top">
-        <button type="button" className="icon-btn" onClick={onCancel} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onCancel} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{edit ? _t("Изменить план") : _t("Хочу оставить")}</b><small>{_t("Видишь только ты")}</small></div>
       </div>
 
@@ -167,7 +168,7 @@ function Setup({ state, today, edit, onCancel, onSave }: { state: AppState; toda
           <label key={i} className="qt-bar">
             <input type="checkbox" checked={b.done} onChange={() => setBars(bars.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))} />
             <span>{b.t}</span>
-            <button type="button" className="link-btn" aria-label={_t("Убрать")} onClick={(e) => { e.preventDefault(); setBars(bars.filter((_, j) => j !== i)); }}>✕</button>
+            <button type="button" className="link-btn" aria-label={_t("Убрать")} onClick={(e) => { e.preventDefault(); setBars(bars.filter((_, j) => j !== i)); }}><Ic e="✕" /></button>
           </label>
         ))}
         <div className="qt-own">
@@ -202,7 +203,7 @@ function Home({ q, update, today, onBack, go, onAdd, onEdit, onArchived }: { q: 
   const toggleBar = (i: number) => update((s) => updQuit(s, q.id, (x) => ({ ...x, barriers: x.barriers.map((b, j) => (j === i ? { ...b, done: !b.done } : b)) })));
   return (
     <div className="qt-page">
-      <div className="qt-top"><button type="button" className="link-btn" onClick={onBack}>{_t("← Назад")}</button></div>
+      <div className="qt-top"><button type="button" className="link-btn" onClick={onBack}><IcT t={_t("← Назад")} /></button></div>
       <small className="qt-kick">{_t("Хочу оставить")}</small>
       <h1 className="qt-h">{q.what}</h1>
       {q.niyya && <p className="qt-niyya">«{q.niyya}»</p>}
@@ -281,7 +282,7 @@ function Sos({ q, onDone, onExit }: { q: Quit; onDone: (resisted: boolean) => vo
   return (
     <div className="sess qt-sossess">
       <div className="sess-top">
-        <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Переждать 10 минут")}</b><small>{_t("Желание проходит, как волна")}</small></div>
       </div>
       <div className="qt-timer">
@@ -332,7 +333,7 @@ function Tawba({ q, update, today, onDone }: { q: Quit; state: AppState; update:
   };
   return (
     <div className="qt-page qt-tawba">
-      <div className="qt-top"><button type="button" className="icon-btn" onClick={finish} aria-label={_t("Закрыть")}>✕</button><b>{_t("Тауба")}</b></div>
+      <div className="qt-top"><button type="button" className="icon-btn" onClick={finish} aria-label={_t("Закрыть")}><Ic e="✕" /></button><b>{_t("Тауба")}</b></div>
       <div className="qt-tw-head">
         <h1 className="qt-h">{_t("Ты вернулся, и это главное")}</h1>
         <p>{had > 0 ? _t("Двери покаяния открыты. {0} {1}, которые ты уже прошёл, никуда не делись: они записаны.", had, days(had)) : _t("Двери покаяния открыты. Каждый новый день можно начать заново.")}</p>
@@ -363,7 +364,7 @@ function QMap({ q, onBack }: { q: Quit; onBack: () => void }) {
   const top = m.causes[0];
   return (
     <div className="qt-page">
-      <div className="qt-top"><button type="button" className="link-btn" onClick={onBack}>{_t("← Назад")}</button></div>
+      <div className="qt-top"><button type="button" className="link-btn" onClick={onBack}><IcT t={_t("← Назад")} /></button></div>
       <h1 className="qt-h">{_t("Карта срывов")}</h1>
       <p className="qt-sub">{_t("Срывов: {0} · устоял: {1} {2}", q.slips.length, q.urges.length, times(q.urges.length))}</p>
       {m.events < 3 ? (

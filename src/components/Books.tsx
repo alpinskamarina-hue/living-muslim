@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import type * as PdfJs from 'pdfjs-dist';
 import type { AppState, BookMeta, Mark } from '../types';
 import { dayKey } from '../dates';
@@ -73,7 +74,7 @@ export function Books({ state, update, habitName, onExit, onFinish }: Props) {
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Мои книги")}</b><small>{habitName ?? _t("Пересказы глав и свои PDF или TXT")}</small></div>
       </div>
       <div className="q-list">

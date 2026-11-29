@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic } from './LIcon';
 import { isCloud } from '../cloud';
 import { canPrompt, isIOS, isStandalone, onInstallChange, promptInstall } from '../push';
 import { _t } from '../i18n';
@@ -47,7 +48,7 @@ export function InstallBanner() {
             <span>{_t("Напомним о привычках и Коране, сообщим о новом курсе и о том, кто написал в круге")}</span>
           </div>
           <button type="button" className="ib-go" onClick={install}>{_t("Установить")}</button>
-          <button type="button" className="ib-x" onClick={hide} aria-label={_t("Скрыть")}>✕</button>
+          <button type="button" className="ib-x" onClick={hide} aria-label={_t("Скрыть")}><Ic e="✕" /></button>
         </div>
       )}
       {sheet && <InstallSheet onClose={() => setSheet(false)} />}
@@ -67,7 +68,7 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
         <div className="grab" />
         <div className="ib-head">
           <h3>{ios ? _t("Установить на iPhone") : _t("Установить на телефон")}</h3>
-          <button type="button" className="ib-close" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+          <button type="button" className="ib-close" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         </div>
         {ios ? (
           <>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Ic } from './LIcon';
 import { accessToken } from '../auth';
 import { actName, GROUPS, secInfo, type SecGroup } from '../sections';
 import { catalog } from '../videos';
@@ -237,7 +238,7 @@ function SectionDetail({ k, days, period, onBack }: { k: string; days: number; p
   const viaN = (x?.via ?? []).reduce((s, v) => s + v.n, 0);
   return (
     <div className="adm as">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>← Разделы</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><Ic e="←" cls="lead" />Разделы</button>
       <h2 className="as-h">{info.t}</h2>
       {period}
       {err && <div className="warn">{err}</div>}
@@ -292,7 +293,7 @@ function Study({ d }: { d: Data }) {
         {!rows.length && <p className="tiny">Пока нет данных. Начало, половина и конец курса считаются с выкладки, сертификаты видны и за прошлое.</p>}
         {rows.map((r) => (
           <div key={r.id} className="as-course">
-            <div className="as-ct"><b>{r.title}</b>{r.avg != null && <small>★ {String(r.avg).replace('.', ',')} · {r.nr} {r.nr === 1 ? 'отзыв' : 'отзывов'}</small>}</div>
+            <div className="as-ct"><b>{r.title}</b>{r.avg != null && <small><Ic e="★" cls="lead" />{String(r.avg).replace('.', ',')} · {r.nr} {r.nr === 1 ? 'отзыв' : 'отзывов'}</small>}</div>
             <div className="as-cn">
               <span><b>{fmt(r.st)}</b><small>начали</small></span>
               <span><b>{fmt(r.hf)}</b><small>половина</small></span>

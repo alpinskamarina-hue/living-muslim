@@ -2,8 +2,8 @@
 // joining, the owner's «Открытый круг» settings with requests, and the newcomer note in an open circle's chat.
 // Server side: supabase/open-circles.sql. Everything stays hidden until that file is run.
 import { useEffect, useMemo, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
-import { Ic } from './LIcon';
 import { plural } from '../dates';
 import { DAY_AYAHS } from '../ayahs';
 import { usePosts, usePostsReady, postSeen } from '../posts';
@@ -51,13 +51,13 @@ export function CommonCard({ today, onOpen, sis }: { today: string; onOpen: () =
   const taken = c?.khatm.length ?? 0;
   return (
     <button type="button" className={`oc-common${sis ? ' oc-csis' : ''}`} onClick={onOpen}>
-      <span className="oc-ch"><i>☪</i><span><b>{_t("Общий круг Living Muslim")}</b><small>{c ? _tj("Ты уже здесь · {0} братьев и сестёр", nf(c.people)) : _t("Ты уже здесь")}</small></span></span>
+      <span className="oc-ch"><i><Ic e="☪" /></i><span><b>{_t("Общий круг Living Muslim")}</b><small>{c ? _tj("Ты уже здесь · {0} братьев и сестёр", nf(c.people)) : _t("Ты уже здесь")}</small></span></span>
       <span className="oc-nums">
         <span><b>{c ? nf(c.fajr) : '…'}</b>{_t("прочитали Фаджр сегодня")}</span>
         <span><b>{taken} / 30</b>{_t("джузов хатма месяца")}</span>
         <span><b>{c ? c.dua.length : '…'}</b>{_t("просьб о дуа")}</span>
       </span>
-      {fresh.length > 0 && <span className="oc-cpost">📣 <b>{_t("Новый пост:")}</b> {fresh[0].body.replace(/\s+/g, ' ').slice(0, 90)}</span>}
+      {fresh.length > 0 && <span className="oc-cpost"><Ic e="📣" cls="lead" /><b>{_t("Новый пост:")}</b> {fresh[0].body.replace(/\s+/g, ' ').slice(0, 90)}</span>}
     </button>
   );
 }
@@ -107,7 +107,7 @@ export function CommonCircle({ today, onBack, onFind }: { today: string; onBack:
   };
   return (
     <div className="page oc-page">
-      <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}>←</button><b>{_t("Общий круг Living Muslim")}</b></div>
+      <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Общий круг Living Muslim")}</b></div>
       <p className="oc-sub">{c ? _tj("{0} участников · ведёт команда приложения · без чата и личных сообщений", nf(c.people)) : _t("Ведёт команда приложения")}</p>
       {postsOn && (
         <div className="ps-tabs" role="tablist">
@@ -148,9 +148,9 @@ export function CommonCircle({ today, onBack, onFind }: { today: string; onBack:
         <div key={d.id} className="oc-pin oc-dua">
           <span>«{d.body}»</span>
           <div className="oc-row">
-            <button type="button" className={`oc-amin${d.said ? ' on' : ''}`} disabled={d.said || d.mine} onClick={() => amin(d.id)}>🤲 {_t("Амин")} · {d.amin}</button>
+            <button type="button" className={`oc-amin${d.said ? ' on' : ''}`} disabled={d.said || d.mine} onClick={() => amin(d.id)}><Ic e="🤲" cls="lead" />{_t("Амин")} · {d.amin}</button>
             {d.mine ? <button type="button" className="link-btn" onClick={async () => { await commonDuaDel(d.id); reload(); }}>{_t("Удалить")}</button>
-              : <button type="button" className="link-btn oc-rep" aria-label={_t("Пожаловаться")} onClick={() => report(d.id)}>⚑</button>}
+              : <button type="button" className="link-btn oc-rep" aria-label={_t("Пожаловаться")} onClick={() => report(d.id)}><Ic e="⚑" /></button>}
           </div>
         </div>
       ))}
@@ -162,7 +162,7 @@ export function CommonCircle({ today, onBack, onFind }: { today: string; onBack:
         </div>
       ) : (
         <div className="oc-foot">
-          <button type="button" onClick={() => { setMsg(''); setAsking(true); }}>🤲 {_t("Попросить дуа")}</button>
+          <button type="button" onClick={() => { setMsg(''); setAsking(true); }}><Ic e="🤲" cls="lead" />{_t("Попросить дуа")}</button>
           <button type="button" onClick={onFind}>{_t("Найти малый круг ›")}</button>
         </div>
       )}
@@ -230,13 +230,13 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
             {c.about && <small>{c.about.length > 90 ? c.about.slice(0, 88) + '…' : c.about}</small>}
             <span className="oc-tags">
               {c.today > 0 && <em className="gr">{_tj("{0} из {1} сегодня в деле", c.today, c.n)}</em>}
-              {c.teacher && <em className="gd">{g === 'f' ? _t("✓ проверенная учительница") : _t("✓ проверенный учитель")}</em>}
-              {c.verified && !c.teacher && <em className="gd">{c.kind === 'masjid' ? _t("✓ проверенная мечеть") : _t("✓ проверено")}</em>}
+              {c.teacher && <em className="gd"><IcT t={g === 'f' ? _t("✓ проверенная учительница") : _t("✓ проверенный учитель")} /></em>}
+              {c.verified && !c.teacher && <em className="gd"><IcT t={c.kind === 'masjid' ? _t("✓ проверенная мечеть") : _t("✓ проверено")} /></em>}
               {c.topic && topicOf(c.topic) && !tp && <em className="tp">{topicOf(c.topic)!.l()}</em>}
               {!c.today && <em>{_tj("{0} {1}", c.n, plural(c.n, _t("человек"), _t("человека"), _t("человек")))}</em>}
               <em>{c.city || _t("онлайн")}</em>
               {c.who === 'all' && <em>{_t("только текст")}</em>}
-              {c.kind === 'other' && c.post_at && Date.now() - Date.parse(c.post_at) < 3 * 86400000 && <em className="nw">📣 {_t("новый пост")}</em>}
+              {c.kind === 'other' && c.post_at && Date.now() - Date.parse(c.post_at) < 3 * 86400000 && <em className="nw"><Ic e="📣" cls="lead" />{_t("новый пост")}</em>}
             </span>
           </span>
           <span className={`oc-act${c.member ? ' in' : c.join === 'open' ? ' f' : ''}`}>
@@ -280,21 +280,21 @@ export function OpenPreview({ id, today, sex: g, onBack }: { id: string; today: 
     setMsg(JOIN_ERR[r.r] ?? _t("Не получилось. Проверь интернет и попробуй ещё раз."));
   };
   const cancel = async () => { setBusy(true); await openAskCancel(id); setBusy(false); setMsg(''); load(); };
-  if (v === undefined) return <div className="page oc-page"><div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}>←</button><b>{_t("Круг")}</b></div><p className="tiny oc-pad">{_t("Загружаю…")}</p></div>;
-  if (!v) return <div className="page oc-page"><div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}>←</button><b>{_t("Круг")}</b></div><p className="tiny oc-pad">{_t("Этот круг больше не открыт.")}</p></div>;
+  if (v === undefined) return <div className="page oc-page"><div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Круг")}</b></div><p className="tiny oc-pad">{_t("Загружаю…")}</p></div>;
+  if (!v) return <div className="page oc-page"><div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Круг")}</b></div><p className="tiny oc-pad">{_t("Этот круг больше не открыт.")}</p></div>;
   const full = v.n >= v.max;
   return (
     <div className="page oc-page">
-      <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}>←</button><b>{_t("Открытый круг")}</b></div>
+      <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Открытый круг")}</b></div>
       <div className="oc-hero">
         <span className="oc-av big" style={{ background: KIND_BG[v.kind] ?? '#eef0f3' }}><Ic e={kindOf(v.kind)?.ic ?? '👥'} /></span>
         <b>{v.title}</b>
         <small>{[v.join === 'open' ? _t("вход сразу") : _t("по просьбе"), WHO[v.who], v.amir ? _tj("амир: {0}", v.amir) : ''].filter(Boolean).join(' · ')}</small>
-        {v.verified && !v.teacher && <em className="oc-ver">{v.kind === 'masjid' ? _t("✓ проверенная мечеть") : _t("✓ проверено командой")}</em>}
+        {v.verified && !v.teacher && <em className="oc-ver"><IcT t={v.kind === 'masjid' ? _t("✓ проверенная мечеть") : _t("✓ проверено командой")} /></em>}
       </div>
       {v.teacher && (
         <div className="oc-sec sc-teach">
-          <b>{g === 'f' ? _t("✓ Проверенная учительница") : _t("✓ Проверенный учитель")}</b>
+          <b><IcT t={g === 'f' ? _t("✓ Проверенная учительница") : _t("✓ Проверенный учитель")} /></b>
           <p>{subjectsText(v.tsub) ? _tj("Знания по предметам «{0}» проверены командой Living Muslim: иджаза или диплом и рекомендация.", subjectsText(v.tsub)) : _t("Иджаза или диплом и рекомендация проверены командой Living Muslim.")}</p>
         </div>
       )}
@@ -464,8 +464,8 @@ export function OpenOwnerBox({ code, kind }: { code: string; kind?: CircleKind }
               <div key={a.id} className="oc-req">
                 <i style={{ background: a.color || '#2f7f7a' }}>{(a.name || '?').slice(0, 1).toUpperCase()}</i>
                 <span><b>{a.nick || a.name}</b><small>{[a.city, _tj("{0} {1} в приложении", days, plural(days, _t("день"), _t("дня"), _t("дней")))].filter(Boolean).join(' · ')}</small>{a.note && <small className="oc-rn">«{a.note}»</small>}</span>
-                <button type="button" className="n" aria-label={_t("Отказать")} onClick={() => answer(a.id, false)}>✕</button>
-                <button type="button" className="y" aria-label={_t("Принять")} onClick={() => answer(a.id, true)}>✓</button>
+                <button type="button" className="n" aria-label={_t("Отказать")} onClick={() => answer(a.id, false)}><Ic e="✕" /></button>
+                <button type="button" className="y" aria-label={_t("Принять")} onClick={() => answer(a.id, true)}><Ic e="✓" /></button>
               </div>
             );
           })}

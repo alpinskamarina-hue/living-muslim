@@ -128,13 +128,13 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
         : openOn && tab === 'find' ? <FindCircle today={today} sex={sex} onCommon={() => setCommon(true)} /> : <>
       {pend.filter((p) => circles.some((c) => c.code === p.code)).map((p) => (
         <button key={p.code} type="button" className="wa-asks oc-pend" onClick={() => { try { sessionStorage.setItem('lm.ocOwn', p.code); } catch { /* */ } onOpen(circles.find((c) => c.code === p.code)!); }}>
-          {_tj("📩 {0} {1} в «{2}» ›", p.n, plural(p.n, _t("просится"), _t("просятся"), _t("просятся")), p.title)}
+          <IcT t={_tj("📩 {0} {1} в «{2}» ›", p.n, plural(p.n, _t("просится"), _t("просятся"), _t("просятся")), p.title)} />
         </button>
       ))}
       <input className="wa-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("🔍 Поиск")} />
       <InviteInbox />
       {personOn && !dmOn && <AsksBox list={asks.list} reload={asks.reload} />}
-      {dmOn && asks.list.length > 0 && <button type="button" className="wa-asks" onClick={() => setTab('dm')}>{_tj("📩 {0} просят написать тебе ›", asks.list.length)}</button>}
+      {dmOn && asks.list.length > 0 && <button type="button" className="wa-asks" onClick={() => setTab('dm')}><IcT t={_tj("📩 {0} просят написать тебе ›", asks.list.length)} /></button>}
       {stories.ready && (
         <>
           <StoryStrip api={stories} me={me} members={members} names={names} today={today}
@@ -171,7 +171,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
       <div className="wa-rows">
         {openOn && !q.trim() && f === 'all' && (
           <button type="button" className="wa-row oc-pinrow" onClick={() => setCommon(true)}>
-            <span className="wa-av oc-cav">☪</span>
+            <span className="wa-av oc-cav"><Ic e="☪" /></span>
             <span className="wa-rt">
               <span className="wa-l1"><b>{_t("Общий круг Living Muslim")}</b></span>
               <span className="wa-l2"><span>{_t("Аят дня, хатм месяца и просьбы о дуа")}</span></span>

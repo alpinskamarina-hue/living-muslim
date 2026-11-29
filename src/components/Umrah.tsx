@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import type { AppState, UmrahState } from '../types';
 import { IHRAM_RULES, PREP, ROUND_IDEAS, STEPS, type Step } from '../umrah/guide';
 import { uid } from '../store';
@@ -39,7 +40,7 @@ export function Umrah({ state, update, onExit }: Props) {
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Умра")}</b><small>{_tj("Гид, подготовка {0}%, мои дуа", prepPct(state))}</small></div>
       </div>
       <div className="seg">

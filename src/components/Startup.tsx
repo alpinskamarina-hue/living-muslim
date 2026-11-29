@@ -1,6 +1,7 @@
 // The startup circle's «Путь» tab: the path of 5 stages, the idea on one page, the 7-day idea check,
 // customer talks, the team vote (with istikhara first), demo day on Thursdays and the weekly pulse.
 import { useEffect, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { BizApi } from '../bizWork';
 import { trReady, type Msg } from '../chat';
 import { cloudMe } from '../cloud';
@@ -109,7 +110,7 @@ function PathView(p: Props & { go: (s: Seg) => void }) {
             <b>{_t("Каждый — одна минута голосом")}</b>
             <p className="bw-sm">{_t("Что сделал · где застрял · что нужно. Запиши голосом в чат до Магриба.")}</p>
             <p className="bw-sm">{spoke.length ? _tj("Уже записали: {0}", spoke.map((u) => first(names, me, u)).join(', ')) : _t("Пока никто не записал. Начни первым.")}</p>
-            {!spoke.includes(me) && <button type="button" className="pri-btn" onClick={() => { p.post(_t("🎙 Демо-день: моя минута ниже. Что сделал · где застрял · что нужно")); p.toChat(); }}>{_t("🎙 Записать свою минуту")}</button>}
+            {!spoke.includes(me) && <button type="button" className="pri-btn" onClick={() => { p.post(_t("🎙 Демо-день: моя минута ниже. Что сделал · где застрял · что нужно")); p.toChat(); }}><IcT t={_t("🎙 Записать свою минуту")} /></button>}
           </>
         ) : (
           <p className="bw-sm">{spoke.length
@@ -122,7 +123,7 @@ function PathView(p: Props & { go: (s: Seg) => void }) {
       <div className="bw-card">
         <div className="bw-dech"><span className="bw-k">{_t("Наставник")}</span>{!mentorPick && mentors.length < 5 && <button type="button" className="link-btn" onClick={() => setMentorPick(true)}>{_t("+ Отметить")}</button>}</div>
         {mentors.length ? mentors.map((u) => (
-          <div key={u} className="su-mentor"><span>🎓 {names[u]?.name || _t("Участник")}{u === me ? ` (${_t("ты")})` : ''}</span><button type="button" className="link-btn" aria-label={_t("Убрать")} onClick={() => su.set({ mentors: st.mentors.filter((x) => x !== u) })}>✕</button></div>
+          <div key={u} className="su-mentor"><span><Ic e="🎓" cls="lead" />{names[u]?.name || _t("Участник")}{u === me ? ` (${_t("ты")})` : ''}</span><button type="button" className="link-btn" aria-label={_t("Убрать")} onClick={() => su.set({ mentors: st.mentors.filter((x) => x !== u) })}><Ic e="✕" /></button></div>
         )) : !mentorPick && <p className="bw-none">{_t("Опытный брат или сестра, кто уже запускал своё дело. Позови его в круг и отметь здесь: он видит путь и решения и даёт советы.")}</p>}
         {mentorPick && (
           <div className="su-pick">
@@ -135,7 +136,7 @@ function PathView(p: Props & { go: (s: Seg) => void }) {
       {decisions.length > 0 && (
         <div className="bw-card">
           <span className="bw-k">{_t("Решения команды")}</span>
-          {decisions.map((x) => <div key={x.id} className="bw-dec su-dec"><i>✅</i><span><b>{dm(x.day)}</b> {x.body}</span></div>)}
+          {decisions.map((x) => <div key={x.id} className="bw-dec su-dec"><i><Ic e="✅" /></i><span><b>{dm(x.day)}</b> {x.body}</span></div>)}
         </div>
       )}
     </>
@@ -177,12 +178,12 @@ function IdeaView({ su }: Props) {
           {fields.map((x) => (
             <div key={x.k} className="su-ln"><em>{x.t}</em>{st.idea[x.k] ? <span>{st.idea[x.k]}</span> : <span className="su-empty">{_t("не заполнено")}</span>}</div>
           ))}
-          <button type="button" className="link-btn bw-edit" onClick={() => { setF(st.idea); setEdit(true); }}>{_t("✏️ Изменить")}</button>
+          <button type="button" className="link-btn bw-edit" onClick={() => { setF(st.idea); setEdit(true); }}><IcT t={_t("✏️ Изменить")} /></button>
         </div>
       )}
       {filled >= 3 && !edit && (
         <div className="su-ai">
-          <p>{_t("✨ Помощник посмотрит идею и подскажет, где слабое место и что проверить первым.")}</p>
+          <p><IcT t={_t("✨ Помощник посмотрит идею и подскажет, где слабое место и что проверить первым.")} /></p>
           <button type="button" className="ghost-btn" onClick={ask}>{_t("Найти слабые места")}</button>
         </div>
       )}
@@ -273,7 +274,7 @@ function Decide(p: Props & { talksSince: number }) {
         <p className="bw-sm">{_tj("{0} разговоров, {1} подтвердили проблему · {2} в списке ожидания · {3} предзаказов", sum.n, sum.strong, st.chk.list ?? 0, st.chk.pre ?? 0)}</p>
       </div>
       <div className="bw-card bw-today su-ist">
-        <b>{_t("🤲 Сначала истихара")}</b>
+        <b><IcT t={_t("🤲 Сначала истихара")} /></b>
         <p className="bw-sm">{_t("«Если кто-то из вас задумал дело, пусть совершит два ракаата, не относящиеся к обязательной молитве, а затем скажет…» (аль-Бухари, 1162). Совершите истихару, потом голосуйте.")}</p>
       </div>
       <div className="bw-card">
@@ -312,7 +313,7 @@ function TalksView({ su, me, names }: Props) {
       {sum.n > 0 && (
         <div className="su-ai">
           <p>{_tj("Итог: {0} из {1} подтвердили проблему (боль 4–5). Средняя боль {2} из 5.", sum.strong, sum.n, sum.avg)}</p>
-          {sum.n >= 3 && <button type="button" className="ghost-btn" onClick={ask}>{_t("✨ Итог от помощника")}</button>}
+          {sum.n >= 3 && <button type="button" className="ghost-btn" onClick={ask}><IcT t={_t("✨ Итог от помощника")} /></button>}
         </div>
       )}
       {f ? (
@@ -406,7 +407,7 @@ function PulseView({ su, today }: Props) {
           <input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="0" aria-label={st.pulse_label} />
           <button type="button" className="pri-btn" disabled={!v} onClick={() => su.setPulse(week, Number(v))}>{cur != null ? _t("Обновить") : _t("Отметить")}</button>
         </div>
-        <button type="button" className="link-btn bw-edit" onClick={() => setSetup(true)}>{_t("✏️ Другая цифра или цель")}</button>
+        <button type="button" className="link-btn bw-edit" onClick={() => setSetup(true)}><IcT t={_t("✏️ Другая цифра или цель")} /></button>
       </div>
     </>
   );

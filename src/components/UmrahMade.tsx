@@ -1,4 +1,5 @@
 import type { AppState, UmrahState } from '../types';
+import { Ic } from './LIcon';
 import type { UmrahApi } from '../umrahCircle';
 import { umrahOf } from './Umrah';
 import { _t, _tj } from '../i18n';
@@ -36,7 +37,7 @@ export function UmrahMadeCard({ state, update, api }: { state: AppState; update:
   const by = [...new Set(fresh.map((m) => api.names[m.by] || _t("Брат из Круга")))];
   return (
     <div className="mk-card" role="status">
-      <span className="mk-ic">🕋</span>
+      <span className="mk-ic"><Ic e="🕋" /></span>
       <div>
         <b>{_tj("{0}  {1} за тебя дуа у Каабы", by.join(', '), by.length > 1 ? _t("сделали") : _t("сделал"))}</b>
         {fresh.slice(0, 3).map((m) => <small key={m.key}>«{m.text}»</small>)}

@@ -1,7 +1,7 @@
 import { inRamadan } from '../rplan';
 import { isSister, mamaOf, sisNow } from '../sisters';
 import { preferFemale } from '../speech';
-import { Ic } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppState, HealthState, Mark, SleepLog } from '../types';
@@ -110,7 +110,7 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
               <div key={`${e.raw}-${i}`} className="wk-row">
                 <span className="wk-ic" aria-hidden="true"><Ic e={e.ic} /></span>
                 <span><b>{e.name}</b><small>{entryLine(e, sport)}</small></span>
-                <button type="button" className="wk-x" aria-label={_tj("Убрать: {0}", e.name)} onClick={() => drop(day, i)}>✕</button>
+                <button type="button" className="wk-x" aria-label={_tj("Убрать: {0}", e.name)} onClick={() => drop(day, i)}><Ic e="✕" /></button>
               </div>
             ))}
           </div>
@@ -120,7 +120,7 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
     return (
       <div className="sess light-sess">
         {top(_t("Тренировки"), _t("Дома с таймером или своя"), () => setView('home'),
-          <button type="button" className="icon-btn wk-gear" onClick={() => setView('wset')} aria-label={_t("Настройки тренировок")}>⚙</button>)}
+          <button type="button" className="icon-btn wk-gear" onClick={() => setView('wset')} aria-label={_t("Настройки тренировок")}><Ic e="⚙" /></button>)}
         <div className="h-wrap">
           <div className="h-card wk-week">
             <div className="wk-wh"><b>{_t("Неделя")}</b><small>{_tj("{0} мин · {1} из {2}", weekMin(h, today), wn, goal)}</small></div>
@@ -166,9 +166,9 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
               <h2 className="sis-h">{_t("Сегодня полегче?")}</h2>
               <p className="sis-q">{mamaOf(state)?.k === 'preg' ? _t("Во время беременности лучше мягкая нагрузка. Решать тебе и твоему врачу.") : _t("В эти дни многим сёстрам лучше подходит мягкая нагрузка. Решать тебе.")}</p>
               {(() => { const alt = WORKOUTS.find((x) => x.id === (mamaOf(state)?.k === 'preg' ? 'sis-preg' : 'sis-soft'))!; return (
-                <button type="button" className="sis-opt moon" onClick={() => { setSoft(null); go(alt); }}><i>☾</i><span><b>{_tj("Мягко, ~{0} мин", workoutMin(alt))}</b><small>{alt.title}</small></span></button>
+                <button type="button" className="sis-opt moon" onClick={() => { setSoft(null); go(alt); }}><i><Ic e="☾" /></i><span><b>{_tj("Мягко, ~{0} мин", workoutMin(alt))}</b><small>{alt.title}</small></span></button>
               ); })()}
-              <button type="button" className="sis-opt" onClick={() => { const w = soft; setSoft(null); go(w); }}><i>✦</i><span><b>{_t("Как обычно")}</b><small>{soft.title}</small></span></button>
+              <button type="button" className="sis-opt" onClick={() => { const w = soft; setSoft(null); go(w); }}><i><Ic e="✦" /></i><span><b>{_t("Как обычно")}</b><small>{soft.title}</small></span></button>
               <p className="sis-lock">{_t("Видишь только ты. В «Спорте» круга это обычная тренировка.")}</p>
             </div>
           </>
@@ -183,14 +183,14 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Здоровье")}</b><small>{_t("«Твоё тело имеет на тебя право» (аль-Бухари)")}</small></div>
         {onFood && <div className="fsw"><button type="button" aria-pressed="true">{_t("Здоровье")}</button><button type="button" onClick={onFood}>{_t("Питание")}</button></div>}
       </div>
       <div className="h-wrap">
         {inRamadan(today) && (
           <div className="h-card fast-card">
-            <b>{_t("🌙 Рамадан")}</b>
+            <b><IcT t={_t("🌙 Рамадан")} /></b>
             <small>{_t("Воду пей между ифтаром и сухуром: 2 стакана на ифтаре, 2 после Магриба, 2 после таравиха, 2 на сухуре. Тренировку делай через 1–2 часа после ифтара и легче обычного. Короткую зарядку после Фаджра можно оставить.")}</small>
           </div>
         )}
@@ -626,9 +626,9 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
   return (
     <div className="sess wk-run">
       <div className="sess-top">
-        <button type="button" className="icon-btn light" onClick={onClose} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn light" onClick={onClose} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{w.title}</b><small>{finished ? _t("Готово") : idx < 0 ? w.sub : _t("{0} · {1} из {2}", step.kind === 'work' ? _t("Упражнение") : _t("Отдых"), Math.min(workNo(idx), total), total)}</small></div>
-        {!finished && <button type="button" className="wk-snd" onClick={() => { init(); const v = nextSound[sound]; onSound(v); if (v === 'off' || v === 'beep') { try { speechSynthesis.cancel(); } catch { /* */ } } }} aria-label={_t("Звук")}>{soundLabel[sound]}</button>}
+        {!finished && <button type="button" className="wk-snd" onClick={() => { init(); const v = nextSound[sound]; onSound(v); if (v === 'off' || v === 'beep') { try { speechSynthesis.cancel(); } catch { /* */ } } }} aria-label={_t("Звук")}><IcT t={soundLabel[sound]} /></button>}
       </div>
       {idx < 0 ? (
         <>
@@ -669,7 +669,7 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
             <span>{left}</span>
           </div>
           <div className="wk-321" aria-hidden="true">{[3, 2, 1].map((n) => <i key={n} className={left <= 3 && left >= n ? 'on' : ''}>{n}</i>)}</div>
-          {sound === 'voice' && said && <p className="wk-said">🔊 «{said}»</p>}
+          {sound === 'voice' && said && <p className="wk-said"><Ic e="🔊" cls="lead" />«{said}»</p>}
           <div className="row2 wk-ctl">
             <button type="button" onClick={back}>{_t("‹ Назад")}</button>
             <button type="button" onClick={() => { if (paused) endAt.current = Date.now() + left * 1000; else { try { speechSynthesis.cancel(); } catch { /* */ } } setPaused(!paused); }}>{paused ? _t("Продолжить") : _t("Пауза")}</button>

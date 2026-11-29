@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
 import { isCounted, setMark } from '../store';
 import { plural } from '../dates';
@@ -61,21 +62,21 @@ export function Azkar({ state, update, today, onExit }: Props) {
   return (
     <div className="sess az-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{title}</b><small>{part === nowInfo.part ? nowInfo.line : part === 'm' ? _t("Лучшее время: от Фаджра до восхода") : _t("Лучшее время: от Асра до Магриба")}</small></div>
       </div>
 
       <div className="az-seg" role="tablist">
         {(['m', 'e'] as Part[]).map((p) => (
           <button key={p} type="button" role="tab" aria-selected={part === p} onClick={() => setPart(p)}>
-            {p === 'm' ? _t("☀️ Утро") : _t("🌙 Вечер")}{isDone(state, p === nowInfo.part ? nowInfo.day : today, p) ? ' ✓' : ''}
+            <IcT t={p === 'm' ? _t("☀️ Утро") : _t("🌙 Вечер")} />{isDone(state, p === nowInfo.part ? nowInfo.day : today, p) ? <Ic e="tick1" /> : ''}
           </button>
         ))}
       </div>
 
       {end ? (
         <div className="az-end">
-          <span className="az-big">✓</span>
+          <span className="az-big"><Ic e="✓" /></span>
           <h2>{part === 'm' ? _t("Утренние азкары прочитаны") : _t("Вечерние азкары прочитаны")}</h2>
           <p>{_t("Да примет Аллах.")}{n > 1 ? ' ' + _t("Серия: {0} {1} подряд.", n, plural(n, _t("день"), _t("дня"), _t("дней"))) : ''}</p>
           {azkarHabits(state, part).length > 0 && <p className="az-note">{_t("Привычка отмечена.")}</p>}

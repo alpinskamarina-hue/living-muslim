@@ -102,7 +102,7 @@ function Photo({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: strin
     io.observe(el);
     return () => io.disconnect();
   }, [m.id, f.ok]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!f.ok) return <span className="cc-gone">{_t("📷 Фото больше не доступно")}</span>;
+  if (!f.ok) return <span className="cc-gone"><IcT t={_t("📷 Фото больше не доступно")} /></span>;
   const w = Math.min(230, f.w || 230), h = f.w && f.h ? Math.round((w * f.h) / f.w) : 170;
   return (
     <span ref={box} className="cc-photo" style={{ width: w, height: Math.min(320, h), backgroundImage: f.thumb ? `url(${f.thumb})` : undefined }} onClick={() => url && onOpen(url)}>
@@ -114,7 +114,7 @@ function Photo({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: strin
 function FileCard({ m, chat }: { m: Msg; chat: ChatApi }) {
   const [busy, setBusy] = useState(false);
   const f = m.file!;
-  if (!f.ok) return <span className="cc-gone">📄 {f.name} · {_t("файл больше не доступен")}</span>;
+  if (!f.ok) return <span className="cc-gone"><Ic e="📄" cls="lead" />{f.name} · {_t("файл больше не доступен")}</span>;
   const open = async () => {
     setBusy(true);
     const url = await chat.fileUrl(m.id).catch(() => '');
@@ -183,7 +183,7 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
   useEffect(() => {
     if (vAuto && trOn && m.voice && !text && tr === '' && Date.now() - Date.parse(m.at) < 7 * 864e5) void doTr(true);
   }, [vAuto, trOn, m.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!m.voice && !text) return <span className="cc-gone">{_t("🎙 Голосовое больше не доступно")}</span>;
+  if (!m.voice && !text) return <span className="cc-gone"><IcT t={_t("🎙 Голосовое больше не доступно")} /></span>;
   const bars = m.bars?.length ? m.bars : Array.from({ length: 24 }, (_, i) => 3 + ((m.id * 7 + i * 13) % 6));
   const long = text.length > 140;
   return (
@@ -194,7 +194,7 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
           <span className="cc-wave" aria-hidden="true">{bars.map((b, i) => <i key={i} className={i / bars.length < pos ? 'on' : ''} style={{ height: `${4 + b * 2.2}px` }} />)}</span>
           <small>0:{String(m.sec || 0).padStart(2, '0')}</small>
         </span>
-      ) : <span className="cc-gone">{_t("🎙 Голосовое удалено через 30 дней, текст остался")}</span>}
+      ) : <span className="cc-gone"><IcT t={_t("🎙 Голосовое удалено через 30 дней, текст остался")} /></span>}
       {text ? (
         text === '…' ? <span className="cc-tr none">{_t("Слов не разобрать")}</span>
           : <><span className={`cc-tr${long && !open ? ' cut' : ''}`} onClick={long ? () => setOpen((o) => !o) : undefined}><TrText id={m.id} text={text} code={chat.code} mine={mine} cls="cc-tr-in" go={tapped || vAuto} /></span>{long && <button type="button" className="cc-tr-more" onClick={() => setOpen((o) => !o)}>{open ? _t("свернуть") : _t("читать дальше")}</button>}</>
@@ -558,22 +558,22 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
       </div>
       {opts && (
         <div className="cc-opts">
-          <button type="button" onClick={toggleChatPush}>{chatPushOn ? _t("🔔 Уведомления о сообщениях: вкл") : _t("🔕 Уведомления о сообщениях: выкл")}</button>
+          <button type="button" onClick={toggleChatPush}><IcT t={chatPushOn ? _t("🔔 Уведомления о сообщениях: вкл") : _t("🔕 Уведомления о сообщениях: выкл")} /></button>
           {isOwner && <button type="button" onClick={async () => { const on = !chat.voiceOn; if (await chat.setVoice(on)) flash(on ? _t("Голосовые включены") : _t("Теперь в круге только текст")); }}><IcT t={chat.voiceOn ? _t("🎙 Голосовые в круге: вкл") : _t("🎙 Голосовые в круге: выкл (только текст)")} /></button>}
           {isOwner && locOk && loc.data && <button type="button" onClick={async () => { const on = !loc.data!.on; if (await loc.setOn(on)) flash(on ? _t("Место в круге включено") : _t("Место в круге выключено")); }}><IcT t={loc.data.on ? _t("📍 Место в круге: вкл") : _t("📍 Место в круге: выкл")} /></button>}
-          {isOwner && chat.ai.ready && <button type="button" onClick={async () => { const on = !chat.ai.on; if (await chat.setAi(on, chat.ai.all)) flash(on ? _t("Помощник в круге включён") : _t("Помощника в круге больше нет")); }}>{chat.ai.on ? _t("✨ Помощник в круге: вкл") : _t("✨ Помощник в круге: выкл")}</button>}
-          {isOwner && chat.ai.ready && chat.ai.on && <button type="button" onClick={async () => { const all = chat.ai.all === 'all' ? 'owner' : 'all'; if (await chat.setAi(true, all)) flash(all === 'all' ? _t("Напомнить всем может любой участник") : _t("Напомнить всем может только амир")); }}>{chat.ai.all === 'all' ? _t("📣 Напоминания всем: любой участник") : _t("📣 Напоминания всем: только амир")}</button>}
+          {isOwner && chat.ai.ready && <button type="button" onClick={async () => { const on = !chat.ai.on; if (await chat.setAi(on, chat.ai.all)) flash(on ? _t("Помощник в круге включён") : _t("Помощника в круге больше нет")); }}><IcT t={chat.ai.on ? _t("✨ Помощник в круге: вкл") : _t("✨ Помощник в круге: выкл")} /></button>}
+          {isOwner && chat.ai.ready && chat.ai.on && <button type="button" onClick={async () => { const all = chat.ai.all === 'all' ? 'owner' : 'all'; if (await chat.setAi(true, all)) flash(all === 'all' ? _t("Напомнить всем может любой участник") : _t("Напомнить всем может только амир")); }}><IcT t={chat.ai.all === 'all' ? _t("📣 Напоминания всем: любой участник") : _t("📣 Напоминания всем: только амир")} /></button>}
           {chat.ai.ready && chat.ai.on && <small>{_tj("Напиши «@{0}», чтобы попросить помощника: напомнить тебе или всем, записать просьбу о дуа, рассказать итоги круга. Без «@» он переписку не читает.", myAi)}</small>}
           <small>{_tj("Долгое нажатие на сообщение: ответить, реакция, пожаловаться{0}.", isOwner ? _t(", удалить любое (ты владелец круга)") : _t(", удалить своё"))}</small>
         </div>
       )}
-      {quiet && <div className="cc-quiet">{_tj("🕌 Сейчас {0}. Уведомления придут после намаза", quiet)}</div>}
+      {quiet && <div className="cc-quiet"><IcT t={_tj("🕌 Сейчас {0}. Уведомления придут после намаза", quiet)} /></div>}
 
       <div className="cc-list">
         {chat.more && <button type="button" className="link-btn cc-older" onClick={() => chat.older()}>{_t("Показать раньше")}</button>}
         {!chat.msgs.length && (
           <div className="cc-empty">
-            <i>💬</i>
+            <i><Ic e="💬" /></i>
             <b>{_t("Здесь пока тихо")}</b>
             <p>{_tj("Напиши братьям «Ассаляму алейкум» или ответь на просьбу о дуа. Сообщения видят только люди «{0}».", title)}</p>
           </div>
@@ -629,7 +629,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             const k = `${m.ref.d}|${m.ref.p}`;
             if (prLast.get(k) !== m.id) return out;
             const who = (prGroups.get(k) ?? []).map((u) => (u === me ? _t("Ты") : nm(u)));
-            out.push(<div key={m.id} className="cc-sys cc-pr">✅ <b>{who.join(', ')}</b> {who.length > 1 || who[0] === _t("Ты") ? _t("помолились {0}", PRAYER[m.ref.p || ''] || '') : _t("помолился {0}", PRAYER[m.ref.p || ''] || '')}</div>);
+            out.push(<div key={m.id} className="cc-sys cc-pr"><Ic e="✅" cls="lead" /><b>{who.join(', ')}</b> {who.length > 1 || who[0] === _t("Ты") ? _t("помолились {0}", PRAYER[m.ref.p || ''] || '') : _t("помолился {0}", PRAYER[m.ref.p || ''] || '')}</div>);
             return out;
           }
           if (m.kind === 'event' && m.ref?.t === 'poll') {
@@ -639,7 +639,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             const myV = POLL_E.indexOf(m.reacts?.[me] ?? '');
             out.push(
               <div key={m.id} className="cc-poll" {...holdProps(m)}>
-                <p>📊 <b>{mine ? _t("Твой опрос") : _t("Опрос от {0}", nm(m.uid))}</b></p>
+                <p><Ic e="📊" cls="lead" /><b>{mine ? _t("Твой опрос") : _t("Опрос от {0}", nm(m.uid))}</b></p>
                 <q>{m.deleted ? _t("Опрос удалён") : m.body}</q>
                 {!m.deleted && o.map((t, i) => (
                   <button key={i} type="button" className={myV === i ? 'on' : ''} onClick={() => chat.react(m.id, POLL_E[i])}>
@@ -671,7 +671,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           if (m.kind === 'event' && m.ref?.t === 'post') {
             out.push(
               <div key={m.id} className="cc-post">
-                <b>📣 {mine ? _t("Твой новый пост") : _tj("Новый пост · {0}", nm(m.uid))}</b>
+                <b><Ic e="📣" cls="lead" />{mine ? _t("Твой новый пост") : _tj("Новый пост · {0}", nm(m.uid))}</b>
                 <span>{m.body.replace(/\s+/g, ' ')}</span>
                 {onPost && <button type="button" onClick={() => onPost(Number(m.ref?.p))}>{_t("Открыть пост")}</button>}
                 <small className="cc-time">{hm(m.at)}</small>
@@ -695,7 +695,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             const forMe = m.ref.to === me;
             out.push(forMe && !m.deleted ? (
               <div key={m.id} className="cc-um">
-                <i aria-hidden="true">🕋</i>
+                <i aria-hidden="true"><Ic e="🕋" /></i>
                 <span><small>{_tj("{0} зовёт тебя на умру", nm(m.uid))}</small><b>{/«(.+)»/.exec(m.body)?.[1] ?? _t("Умра")}</b></span>
                 {onUmrah && <button type="button" onClick={() => onUmrah(m.ref!.um!)}>{_t("Открыть")}</button>}
               </div>
@@ -706,7 +706,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           }
           if (m.kind === 'event' && foldOf.has(m.id) && !unfold.includes(foldOf.get(m.id)!)) {
             const f = foldOf.get(m.id)!;
-            if (f === m.id) out.push(<button key={m.id} type="button" className="cc-sys cc-trip cc-fold" onClick={() => setUnfold((u) => [...u, f])}>🕋 {_tj("{0} событий группы ›", foldN.get(f) ?? 0)}</button>);
+            if (f === m.id) out.push(<button key={m.id} type="button" className="cc-sys cc-trip cc-fold" onClick={() => setUnfold((u) => [...u, f])}><Ic e="🕋" cls="lead" />{_tj("{0} событий группы ›", foldN.get(f) ?? 0)}</button>);
             return out;
           }
           if (m.kind === 'event') {
@@ -722,11 +722,11 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             out.push(
               <div key={m.id} className="cc-row cc-ai-row">
                 <div className="cc-ai" {...holdProps(m)}>
-                  <b className="cc-ai-who"><i aria-hidden="true" />{m.ref?.n || _t("Помощник")} <small>↩ {asker ? _t("тебе") : nm(m.uid)}</small></b>
+                  <b className="cc-ai-who"><i aria-hidden="true" />{m.ref?.n || _t("Помощник")} <small><Ic e="↩" cls="lead" />{asker ? _t("тебе") : nm(m.uid)}</small></b>
                   {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : <span className="cc-t">{m.body}</span>}
                   {at && !m.deleted && (
                     <div className={`cc-ai-card${live ? '' : ' off'}`}>
-                      <b>⏰ {at.toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{m.ref?.all ? _t(" · для всех") : ''}</b>
+                      <b><Ic e="⏰" cls="lead" />{at.toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{m.ref?.all ? _t(" · для всех") : ''}</b>
                       <span>{live ? m.ref?.rt : _t("Напоминание отменено или уже прошло")}</span>
                     </div>
                   )}
@@ -779,13 +779,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
         {reply && (
           <div className="cc-reply">
             <span><b>{_tj("Ответ {0}", reply.uid === me ? _t("себе") : nm(reply.uid))}</b>{shortOf(reply, 80)}</span>
-            <button type="button" aria-label={_t("Отменить ответ")} onClick={() => setRef(null)}>✕</button>
+            <button type="button" aria-label={_t("Отменить ответ")} onClick={() => setRef(null)}><Ic e="✕" /></button>
           </div>
         )}
         {!reply && ref?.t === 'dua' && ref.to && (
           <div className="cc-reply">
             <span><b>{_t("Ответ на просьбу о дуа")}</b>{nm(ref.to)}</span>
-            <button type="button" aria-label={_t("Отменить ответ")} onClick={() => setRef(null)}>✕</button>
+            <button type="button" aria-label={_t("Отменить ответ")} onClick={() => setRef(null)}><Ic e="✕" /></button>
           </div>
         )}
         {recorder.rec ? (
@@ -808,8 +808,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             {quick.length > 0 && <div className="cc-quick">{quick.map(([t, f]) => <button key={t} type="button" onClick={f}><IcT t={t} rx /></button>)}</div>}
             {file && (
               <div className="cc-reply cc-pick">
-                <span><b>{/^image\//.test(file.type) ? _t("📷 Фото") : `${iconOf(file.name)} ${_t("Файл")}`}</b>{file.name} · {sizeOf(file.size)}</span>
-                <button type="button" aria-label={_t("Убрать файл")} onClick={() => setFile(null)}>✕</button>
+                <span><b><IcT t={/^image\//.test(file.type) ? _t("📷 Фото") : `${iconOf(file.name)} ${_t("Файл")}`} /></b>{file.name} · {sizeOf(file.size)}</span>
+                <button type="button" aria-label={_t("Убрать файл")} onClick={() => setFile(null)}><Ic e="✕" /></button>
               </div>
             )}
             {chat.ai.ready && chat.ai.on && !topic && /(^|\s)@[^\s@]{0,12}$/.test(text) && (
@@ -928,7 +928,7 @@ export function DuaReplies({ list, names, me, onReply }: { list: Msg[]; names: N
         <div key={m.id} className="cc-dr-m"><Ava id={m.uid} names={names} /><span><b>{nm(m.uid)}</b> {shortOf(m)}</span></div>
       ))}
       {list.length > 2 && <small className="tiny">{_tj("И ещё {0} в чате", list.length - 2)}</small>}
-      <button type="button" className="link-btn cc-dr-btn" onClick={onReply}>💬 {list.length ? _t("Открыть в чате") : _t("Ответить в чате")}</button>
+      <button type="button" className="link-btn cc-dr-btn" onClick={onReply}><Ic e="💬" cls="lead" />{list.length ? _t("Открыть в чате") : _t("Ответить в чате")}</button>
     </div>
   );
 }

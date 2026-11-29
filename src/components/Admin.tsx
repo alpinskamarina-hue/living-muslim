@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic } from './LIcon';
 import { halalDecide, halalQueue, type QueueItem } from '../halalCloud';
 import { guideDecide, guideQueue, guideReportDone, guideReports, type GuideReport, type QueueGuide } from '../guides';
 import { accessToken, authMe } from '../auth';
@@ -64,14 +65,14 @@ export function AdminPage() {
   return (
     <div className="adm">
       <div className="seg adm-tabs">
-        <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}>📊 Аналитика</button>
-        <button type="button" aria-pressed={tab === 'sections'} onClick={() => setTab('sections')}>📈 Разделы</button>
-        <button type="button" aria-pressed={tab === 'courses'} onClick={() => setTab('courses')}>🎬 Курсы</button>
-        <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>🚩 Жалобы</button>
-        <button type="button" aria-pressed={tab === 'halal'} onClick={() => setTab('halal')}>☪ Халяль</button>
-        <button type="button" aria-pressed={tab === 'guides'} onClick={() => setTab('guides')}>🧭 Гиды</button>
-        <button type="button" aria-pressed={tab === 'open'} onClick={() => setTab('open')}>👥 Открытые круги</button>
-        <button type="button" aria-pressed={tab === 'teach'} onClick={() => setTab('teach')}>🎓 Учителя</button>
+        <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}><Ic e="📊" cls="lead" />Аналитика</button>
+        <button type="button" aria-pressed={tab === 'sections'} onClick={() => setTab('sections')}><Ic e="📈" cls="lead" />Разделы</button>
+        <button type="button" aria-pressed={tab === 'courses'} onClick={() => setTab('courses')}><Ic e="🎬" cls="lead" />Курсы</button>
+        <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}><Ic e="🚩" cls="lead" />Жалобы</button>
+        <button type="button" aria-pressed={tab === 'halal'} onClick={() => setTab('halal')}><Ic e="☪" cls="lead" />Халяль</button>
+        <button type="button" aria-pressed={tab === 'guides'} onClick={() => setTab('guides')}><Ic e="🧭" cls="lead" />Гиды</button>
+        <button type="button" aria-pressed={tab === 'open'} onClick={() => setTab('open')}><Ic e="👥" cls="lead" />Открытые круги</button>
+        <button type="button" aria-pressed={tab === 'teach'} onClick={() => setTab('teach')}><Ic e="🎓" cls="lead" />Учителя</button>
         <button type="button" aria-pressed={tab === 'founders'} onClick={() => setTab('founders')}>◆ Основатели</button>
         <button type="button" aria-pressed={tab === 'sadaqa'} onClick={() => setTab('sadaqa')}>Садака</button>
       </div>
@@ -218,7 +219,7 @@ function AdminReports() {
           <small>{new Date(r.at).toLocaleString('ru-RU')} · пожаловался {r.by || '?'} на {r.author || '?'}</small>
           <p style={{ margin: '6px 0', whiteSpace: 'pre-wrap' }}>{r.body}</p>
           {r.deleted ? <small>Сообщение уже удалено</small> : (
-            <button type="button" className="link-btn" onClick={async () => { if (!confirm('Удалить это сообщение для всех?')) return; await call('lm_chat_admin_delete', { p_id: r.msg }).catch(() => null); load(); }}>🗑 Удалить сообщение</button>
+            <button type="button" className="link-btn" onClick={async () => { if (!confirm('Удалить это сообщение для всех?')) return; await call('lm_chat_admin_delete', { p_id: r.msg }).catch(() => null); load(); }}><Ic e="🗑" cls="lead" />Удалить сообщение</button>
           )}
         </div>
       ))}
@@ -278,7 +279,7 @@ function StoryReports() {
           <small>{new Date(r.at).toLocaleString('ru-RU')} · пожаловался {r.by || '?'} на {r.author || '?'}{r.reason ? ` · ${r.reason}` : ''}</small>
           <p style={{ margin: '6px 0', whiteSpace: 'pre-wrap' }}>{r.body}</p>
           {r.deleted || !r.story ? <small>Сторис уже нет</small> : (
-            <button type="button" className="link-btn" onClick={async () => { if (!confirm('Удалить эту сторис для всех?')) return; await call('lm_story_admin_delete', { p_id: r.story }).catch(() => null); load(); }}>🗑 Удалить сторис</button>
+            <button type="button" className="link-btn" onClick={async () => { if (!confirm('Удалить эту сторис для всех?')) return; await call('lm_story_admin_delete', { p_id: r.story }).catch(() => null); load(); }}><Ic e="🗑" cls="lead" />Удалить сторис</button>
           )}
         </div>
       ))}
@@ -375,7 +376,7 @@ function GuideReportsBox() {
   const done = async (id: string, hide: boolean) => { await guideReportDone(id, hide, notes[id] ?? '').catch(() => null); setList((l) => (l ?? []).filter((x) => x.id !== id)); };
   return (
     <>
-      <h3>⚑ Жалобы на гидов: {list.length}</h3>
+      <h3><Ic e="⚑" cls="lead" />Жалобы на гидов: {list.length}</h3>
       {list.map((r) => (
         <div key={r.id} className="adm-card adm-halal">
           <b>{r.gname}</b>

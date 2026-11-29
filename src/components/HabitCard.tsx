@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { Habit, Mark } from '../types';
 import { sphereName } from '../types';
 import { plural } from '../dates';
@@ -111,14 +112,14 @@ export function HabitCard({ habit, mark, streak, risk, onMark, onOpen, ramadanMi
           <div className="nm">{habit.action}</div>
           <div className="mt">
             <span className="sp">{sphereName(habit.sphere)}</span>
-            {habit.min && <span className="minl">{ramadanMin ? _t("🌙 в Рамадан хватит: ") : easyMin ? _t("сейчас хватит: ") : _t("минимум: ")}{habit.min}</span>}
+            {habit.min && <span className="minl"><IcT t={ramadanMin ? _t("🌙 в Рамадан хватит: ") : easyMin ? _t("сейчас хватит: ") : _t("минимум: ")} />{habit.min}</span>}
             {state === 'later' && <span className="later-tag">{_t("отложено")}</span>}
           </div>
           {risk && <div className="risk">{_t("Вчера пропуск. Сегодня хватит и минимума")}</div>}
         </div>
         <div className="st">
           {habit.formed ? (
-            <span className="formed" title={_t("Закреплена")}>✓</span>
+            <span className="formed" title={_t("Закреплена")}><Ic e="✓" /></span>
           ) : (
             <>
               {streak}

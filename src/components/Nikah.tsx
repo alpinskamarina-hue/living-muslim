@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import { myCircles, kindOf, cloudMe } from '../cloud';
 import type { Reacts } from '../circle';
 import {
@@ -123,7 +124,7 @@ export function NikahPage() {
           ))}
         </>
       )}
-      <p className="tiny nk-priv">{_t("🔒 Фото и контакты в анкетах не показываются. Контакт вали другой семьи откроется только после истихары. Отказ мягкий: никто не узнает, о ком шла речь.")}</p>
+      <p className="tiny nk-priv"><IcT t={_t("🔒 Фото и контакты в анкетах не показываются. Контакт вали другой семьи откроется только после истихары. Отказ мягкий: никто не узнает, о ком шла речь.")} /></p>
     </div>
   );
 }
@@ -150,7 +151,7 @@ function NikahForm({ mine, onDone }: { mine: NkMine | null; onDone: () => void }
   };
   return (
     <div className="nk">
-      <button type="button" className="link-btn" onClick={onDone}>{_t("← Назад")}</button>
+      <button type="button" className="link-btn" onClick={onDone}><IcT t={_t("← Назад")} /></button>
       <div className="nk-card">
         <span className="k">{_t("Кто ищет")}</span>
         <div className="nk-opts">
@@ -189,7 +190,7 @@ function NikahForm({ mine, onDone }: { mine: NkMine | null; onDone: () => void }
       {err && <div className="warn">{err}</div>}
       <button type="button" className="pri-btn big-btn" disabled={!ok || busy || (gender === 'f' && !wali)} onClick={save}>{busy ? _t("Сохраняю…") : _t("Сохранить анкету")}</button>
       {!ok && <p className="tiny">{_tj("Нужно выбрать, кто ищет, страну, и написать возраст и город.{0}", gender === 'f' && !wali ? _t(" Сестре нужен вали.") : '')}</p>}
-      <p className="tiny nk-priv">{_t("🔒 Фото, фамилия и контакты в анкете не показываются никогда.")}</p>
+      <p className="tiny nk-priv"><IcT t={_t("🔒 Фото, фамилия и контакты в анкете не показываются никогда.")} /></p>
     </div>
   );
 }
@@ -209,7 +210,7 @@ function PropCard({ p, forWard }: { p: NkProp; forWard: string }) {
       <b className="nk-who">{p.data.age ? _t("{0} лет", p.data.age) : _t("Кандидат")}{where(p.data) ? ` · ${where(p.data)}` : ''}</b>
       <p className="nk-line">{brief({ ...p.data, age: undefined, city: undefined, country: undefined })}</p>
       {p.note && <q className="nk-about">{p.note}</q>}
-      {p.contact && <p className="nk-contact">{_t("📞 Контакт вали: ")}<b>{p.contact}</b></p>}
+      {p.contact && <p className="nk-contact"><IcT t={_t("📞 Контакт вали: ")} /><b>{p.contact}</b></p>}
       <div className="nk-steps">
         {STEPS.map((s, i) => (
           <div key={s.s} className={`nk-step${i < idx || p.status === 'done' ? ' d' : i === idx ? ' c' : ''}`}>
@@ -248,7 +249,7 @@ export function SeekerCard({ c, code, dua }: { c: NkCard; code: string; dua?: { 
   const other = c.gender === 'm' ? _t("сестру") : _t("брата");
   return (
     <div className="nk-seek">
-      <span className="k">💍 {c.gender === 'm' ? _t("Ищет жену") : _t("Ищет мужа")}</span>
+      <span className="k"><Ic e="💍" cls="lead" />{c.gender === 'm' ? _t("Ищет жену") : _t("Ищет мужа")}</span>
       <div className="nk-who-row"><span className="av" style={{ background: c.color || '#1f7a4d' }}>{(c.name || '?').slice(0, 1).toUpperCase()}</span>
         <span><b>{c.name}</b><small>{c.wali_name ? _t("вали: {0}{1}", c.wali_rel ? `${c.wali_rel}, ` : '', c.wali_name) : _t("без вали")}</small></span></div>
       <Facts d={c.data} />
@@ -269,9 +270,9 @@ export function SeekerCard({ c, code, dua }: { c: NkCard; code: string; dua?: { 
         </div>
       ) : (
         <div className="bz-acts">
-          {!sent && <button type="button" className="nk-btn" onClick={() => setOpen(true)}>{_tj("🤝 Знаю подходящ{0}  {1}", c.gender === 'm' ? _t("ую") : _t("его"), other)}</button>}
-          {sent && <span className="tiny">{_t("✓ Ты уже предложил")}</span>}
-          {dua && <button type="button" aria-pressed={dua.on} onClick={dua.tap}>{_tj("🤲 Дуа{0}", dua.n ? ` · ${dua.n}` : '')}</button>}
+          {!sent && <button type="button" className="nk-btn" onClick={() => setOpen(true)}><IcT t={_tj("🤝 Знаю подходящ{0}  {1}", c.gender === 'm' ? _t("ую") : _t("его"), other)} /></button>}
+          {sent && <span className="tiny"><IcT t={_t("✓ Ты уже предложил")} /></span>}
+          {dua && <button type="button" aria-pressed={dua.on} onClick={dua.tap}><IcT t={_tj("🤲 Дуа{0}", dua.n ? ` · ${dua.n}` : '')} /></button>}
         </div>
       )}
       <small className="tiny">{_tj("{0}без фото и контактов, видно только этому кругу", c.props ? `${c.props} ${c.props === 1 ? _t("предложение уже у семьи") : _t("предложения уже у семьи")} · ` : '')}</small>
@@ -292,7 +293,7 @@ export function NikahInCircle({ code, me, reacts, react, today, onOpenMine }: { 
   return (
     <div className="nk-circle">
       {list.map((c) => <SeekerCard key={c.uid} c={c} code={code} dua={{ on: reacts[me]?.[`nk:${c.uid}`]?.day === today, n: duaN(c.uid), tap: () => react(`nk:${c.uid}`) }} />)}
-      {myShown && <button type="button" className="da-ask" onClick={onOpenMine}>{_tj("💍 Твоя анкета видна этому кругу{0} ›", duaN(me) ? _t(" · 🤲 {0} дуа сегодня", duaN(me)) : '')}</button>}
+      {myShown && <button type="button" className="da-ask" onClick={onOpenMine}><IcT t={_tj("💍 Твоя анкета видна этому кругу{0} ›", duaN(me) ? _t(" · 🤲 {0} дуа сегодня", duaN(me)) : '')} /></button>}
     </div>
   );
 }

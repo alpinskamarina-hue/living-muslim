@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState, Habit } from '../types';
 import { ANCHOR_LABEL } from '../types';
 import { PLACES, type DayTimes } from '../prayer';
@@ -58,11 +59,11 @@ export function OnboardCard({ state, update, times, today, onGo }: { state: AppS
   if (!s.me) {
     return (
       <div className="onb">
-        <div className="onb-hd"><span className="onb-spark" aria-hidden="true">✨</span><span><b>{_t("Добро пожаловать в Living Muslim")}</b><small>{_t("Помощник покажет приложение за 2 минуты")}</small></span></div>
+        <div className="onb-hd"><span className="onb-spark" aria-hidden="true"><Ic e="✨" /></span><span><b>{_t("Добро пожаловать в Living Muslim")}</b><small>{_t("Помощник покажет приложение за 2 минуты")}</small></span></div>
         <p>{_t("Как к тебе обращаться? От этого зависит, кто будет помогать: брату помогает брат, сестре сестра.")}</p>
         <div className="onb-two">
-          <button type="button" className="onb-go" onClick={() => update((x) => ({ ...x, settings: { ...x.settings, me: 'm' } }))}>🧔 {_t("Я брат")}</button>
-          <button type="button" className="onb-go" onClick={() => update((x) => ({ ...x, settings: { ...x.settings, me: 'f' } }))}>🧕 {_t("Я сестра")}</button>
+          <button type="button" className="onb-go" onClick={() => update((x) => ({ ...x, settings: { ...x.settings, me: 'm' } }))}><Ic e="🧔" cls="lead" />{_t("Я брат")}</button>
+          <button type="button" className="onb-go" onClick={() => update((x) => ({ ...x, settings: { ...x.settings, me: 'f' } }))}><Ic e="🧕" cls="lead" />{_t("Я сестра")}</button>
         </div>
         <button type="button" className="onb-skip" onClick={skip}>{f ? _t("Разберусь сама") : _t("Разберусь сам")}</button>
       </div>
@@ -79,7 +80,7 @@ export function OnboardCard({ state, update, times, today, onGo }: { state: AppS
           <small>{_t("Покажу приложение за 2 минуты")}</small></span></div>
         <p>{n ? _t("Продолжим? Осталось совсем немного:") : f ? _t("Сестра, давай вместе настроим главное. Три шага, и приложение будет твоим:") : _t("Брат, давай вместе настроим главное. Три шага, и приложение будет твоим:")}</p>
         <div className="onb-steps">
-          {steps.map((t, i) => <div key={i} className={i < n ? 'ok' : i === n ? 'cur' : ''}><i>{i < n ? '✓' : ''}</i>{t}</div>)}
+          {steps.map((t, i) => <div key={i} className={i < n ? 'ok' : i === n ? 'cur' : ''}><i>{i < n ? <Ic e="tick1" /> : ''}</i><IcT t={t} /></div>)}
         </div>
         <button type="button" className="onb-go wide" onClick={() => setOpen(true)}>{n ? _t("Продолжить") : _t("Давай, {0}", name)}</button>
         <button type="button" className="onb-skip" onClick={skip}>{f ? _t("Разберусь сама") : _t("Разберусь сам")}</button>
@@ -156,7 +157,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
     me(`${action} ${ANCHOR_LABEL[anchor].after.toLowerCase()}`);
     say(true, <>
       {she ? _t("Хороший выбор. Добавила:") : _t("Хороший выбор. Добавил:")}
-      <span className="onb-done"><b>🌱 {action}</b>{_t("Каждый день · {0}", ANCHOR_LABEL[anchor].after.toLowerCase())}
+      <span className="onb-done"><b><Ic e="🌱" cls="lead" />{action}</b>{_t("Каждый день · {0}", ANCHOR_LABEL[anchor].after.toLowerCase())}
         <span className="onb-u"><button type="button" onClick={() => { update((x) => ({ ...x, habits: x.habits.filter((y) => y.id !== h.id) })); setAdded((a) => a.filter((y) => y !== h.id)); }}>{_t("Отменить")}</button></span></span>
       {_t("Отмечай её на «Сегодня» после намаза. Если совсем нет сил, хватит минимума: «{0}».", min || action)}
     </>);
@@ -184,7 +185,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
           {busy && <Ai s={s}><span className="onb-dots"><i /><i /><i /></span></Ai>}
 
           {step === 0 && sub === 'ask' && !busy && <Chips>
-            <button type="button" className="f" onClick={locate}>{_t("📍 Определить по телефону")}</button>
+            <button type="button" className="f" onClick={locate}><IcT t={_t("📍 Определить по телефону")} /></button>
             <button type="button" onClick={() => { me(_t("{0}, верно", city)); setSub('madhab'); }}>{_t("{0}, верно", city)}</button>
             <button type="button" onClick={() => { me(_t("Другой город")); setSub('pick'); }}>{_t("Другой город")}</button>
           </Chips>}
@@ -201,16 +202,16 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
           </>}
           {step === 0 && sub === 'set' && <>
             <Ai s={s}>{_t("Готово, машаАллах.")}
-              <span className="onb-done"><b>{_t("🕌 Время намаза: {0}", s.place)}</b>{_t("Сегодня Аср в {0}, Магриб в {1}", hhmm(times.asr), hhmm(times.maghrib))}
+              <span className="onb-done"><b><IcT t={_t("🕌 Время намаза: {0}", s.place)} /></b>{_t("Сегодня Аср в {0}, Магриб в {1}", hhmm(times.asr), hhmm(times.maghrib))}
                 <span className="onb-u"><button type="button" onClick={undoCity}>{_t("Отменить")}</button></span></span>
               {_t("Когда помолишься, нажми на намаз на «Сегодня», так он отмечается. Если время расходится с мечетью, поправь по минуте в Профиле.")}</Ai>
             <Chips><button type="button" className="f" onClick={() => { setLines([]); next(1); }}>{_t("Дальше →")}</button></Chips>
           </>}
 
           {step === 1 && sub === 'ask' && <Chips>
-            {HABITS.map((h) => <button key={h.action} type="button" onClick={() => addHabit(h.action, h.min, h.anchor)}>{h.ic} {h.action} {ANCHOR_LABEL[h.anchor].after.toLowerCase()}</button>)}
-            <button type="button" onClick={() => setSub('own')}>{_t("✍️ Своё")}</button>
-            <button type="button" onClick={() => { finish(); startPath(update, today); onClose(); }}>{f ? _t("🌱 Я недавно приняла ислам") : _t("🌱 Я недавно принял ислам")}</button>
+            {HABITS.map((h) => <button key={h.action} type="button" onClick={() => addHabit(h.action, h.min, h.anchor)}><Ic e={h.ic} cls="lead" />{h.action} {ANCHOR_LABEL[h.anchor].after.toLowerCase()}</button>)}
+            <button type="button" onClick={() => setSub('own')}><IcT t={_t("✍️ Своё")} /></button>
+            <button type="button" onClick={() => { finish(); startPath(update, today); onClose(); }}><IcT t={f ? _t("🌱 Я недавно приняла ислам") : _t("🌱 Я недавно принял ислам")} /></button>
           </Chips>}
           {step === 1 && sub === 'own' && <div className="onb-own">
             <input autoFocus value={own.t} onChange={(e) => setOwn({ ...own, t: e.target.value })} maxLength={80} placeholder={_t("Например, 10 минут арабского")} />
@@ -230,7 +231,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
           {step === 2 && sub === 'set' && <Chips><button type="button" className="f" onClick={() => { setLines([]); next(3); finish(); }}>{_t("Дальше →")}</button></Chips>}
 
           {step === 3 && <Chips>
-            {aiTopicChips(s).map((c) => <button key={c.label} type="button" onClick={() => { finish(); onClose(); askAssistant(c.ask); }}>{c.label}</button>)}
+            {aiTopicChips(s).map((c) => <button key={c.label} type="button" onClick={() => { finish(); onClose(); askAssistant(c.ask); }}><IcT t={c.label} /></button>)}
           </Chips>}
           {step === 3 && <Chips>
             <button type="button" className="f" onClick={() => { finish(); onGo('assistant'); }}>{_t("Задать свой вопрос")}</button>

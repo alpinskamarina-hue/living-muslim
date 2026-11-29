@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic } from './LIcon';
 import type { Anchor, AppState, PrayerMark } from '../types';
 import { ANCHOR_LABEL } from '../types';
 import { setPrayer } from '../store';
@@ -24,13 +25,13 @@ export function PrayerPick({ state, update, today, a, onClose }: { state: AppSta
         <div className="grab" />
         <h2 className="sis-h">{ANCHOR_LABEL[a].ru}</h2>
         <p className="sis-q">{_t("Как прошёл намаз?")}</p>
-        <button type="button" className={`sis-opt${m === 'ontime' ? ' on' : ''}`} onClick={() => set('ontime')}><i>✓</i><span>{_t("Вовремя")}</span></button>
-        <button type="button" className={`sis-opt late${m === 'late' ? ' on' : ''}`} onClick={() => set('late')}><i>✓</i><span>{_t("С опозданием")}</span></button>
-        {m && <button type="button" className="sis-opt off" onClick={() => set(null)}><i>✕</i><span>{_t("Снять отметку")}</span></button>}
+        <button type="button" className={`sis-opt${m === 'ontime' ? ' on' : ''}`} onClick={() => set('ontime')}><i><Ic e="✓" /></i><span>{_t("Вовремя")}</span></button>
+        <button type="button" className={`sis-opt late${m === 'late' ? ' on' : ''}`} onClick={() => set('late')}><i><Ic e="✓" /></i><span>{_t("С опозданием")}</span></button>
+        {m && <button type="button" className="sis-opt off" onClick={() => set(null)}><i><Ic e="✕" /></i><span>{_t("Снять отметку")}</span></button>}
         <button type="button" className="sis-opt moon" onClick={() => { update((s) => sisStart(s, today)); onClose(); }}>
-          <i>☾</i><span><b>{_t("Дни без намаза")}</b><small>{_t("Серия бережётся до конца дней. Видишь только ты.")}</small></span>
+          <i><Ic e="☾" /></i><span><b>{_t("Дни без намаза")}</b><small>{_t("Серия бережётся до конца дней. Видишь только ты.")}</small></span>
         </button>
-        <p className="sis-lock">🔒 {_t("Хранится только на этом телефоне")}</p>
+        <p className="sis-lock"><Ic e="🔒" cls="lead" />{_t("Хранится только на этом телефоне")}</p>
       </div>
     </>
   );
@@ -42,7 +43,7 @@ export function SisBand({ state, update, today, onEnd }: { state: AppState; upda
   const nifas = sisOf(state).nifas;
   return (
     <div className="sis-band">
-      <b>☾ {nifas ? _t("Нифас") : _t("Дни без намаза")} · {_tj("день {0}", n)}</b>
+      <b><Ic e="☾" cls="lead" />{nifas ? _t("Нифас") : _t("Дни без намаза")} · {_tj("день {0}", n)}</b>
       <span>{_t("Серия и сад на паузе, ничего не сгорает. Аллах записывает награду за то, что ты делала всегда.")}</span>
       <div className="sis-band-row">
         <button type="button" className="sis-end" onClick={onEnd}>{_t("Дни закончились")}</button>
@@ -64,10 +65,10 @@ export function SisEnd({ state, update, today, next, onClose, onGhusl }: { state
         <h2 className="sis-h">{_t("С возвращением к намазу")}</h2>
         <p className="sis-ar" lang="ar" dir="rtl">إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ</p>
         <p className="sis-q">{_t("«Аллах любит кающихся и любит очищающихся» (2:222)")}</p>
-        <div className="sis-li"><i>✓</i><span>{_tj("Серия цела")}<small>{_tj("{0} {1} не считались, но и не оборвали её", sum.days, plural(sum.days, _t("день"), _t("дня"), _t("дней")))}</small></span></div>
-        {sum.zk > 0 && <div className="sis-li"><i>✓</i><span>{_tj("Зикров за эти дни: {0}", sum.zk)}<small>{_t("Они вошли в «Свет дня» и в сад")}</small></span></div>}
+        <div className="sis-li"><i><Ic e="✓" /></i><span>{_tj("Серия цела")}<small>{_tj("{0} {1} не считались, но и не оборвали её", sum.days, plural(sum.days, _t("день"), _t("дня"), _t("дней")))}</small></span></div>
+        {sum.zk > 0 && <div className="sis-li"><i><Ic e="✓" /></i><span>{_tj("Зикров за эти дни: {0}", sum.zk)}<small>{_t("Они вошли в «Свет дня» и в сад")}</small></span></div>}
         <button type="button" className="sis-li warn" onClick={onGhusl}><i>!</i><span>{_t("Гусль перед следующим намазом")}<small>{_t("Как делать гусль: коротко")} ›</small></span></button>
-        {sum.ram > 0 && <div className="sis-li"><i>☾</i><span>{_tj("Рамадан: +{0} {1} поста восполнить", sum.ram, plural(sum.ram, _t("день"), _t("дня"), _t("дней")))}<small>{_t("Уже отмечены в «Постах» Рамадана")}</small></span></div>}
+        {sum.ram > 0 && <div className="sis-li"><i><Ic e="☾" /></i><span>{_tj("Рамадан: +{0} {1} поста восполнить", sum.ram, plural(sum.ram, _t("день"), _t("дня"), _t("дней")))}<small>{_t("Уже отмечены в «Постах» Рамадана")}</small></span></div>}
         <button type="button" className="pri-btn big-btn" onClick={end}>{next ? _tj("Готово. Следующий намаз: {0}", next) : _t("Готово")}</button>
         <button type="button" className="link-btn sis-later" onClick={onClose}>{_t("Ещё нет")}</button>
       </div>
@@ -172,10 +173,10 @@ export function SisterPrivacyCard({ state, update, onOwn }: { state: AppState; u
   return (
     <div className="sis-priv">
       <b>{_t("Сестра, мы закрыли для тебя лишнее")}</b>
-      <div className="sis-li"><i>✓</i><span>{_t("Звать в круги и писать могут только сёстры")}<small>{_t("Братья не найдут тебя по нику")}</small></span></div>
-      <div className="sis-li"><i>✓</i><span>{_t("Фото скрыто")}<small>{_t("Включишь сама, его увидят только участники твоих кругов")}</small></span></div>
-      <div className="sis-li"><i>✓</i><span>{_t("Аватар без лица")}<small>{_t("Узор вместо фото, сменить можно в профиле")}</small></span></div>
-      <div className="sis-li"><i>✓</i><span>{_t("Дни без намаза видишь только ты")}</span></div>
+      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Звать в круги и писать могут только сёстры")}<small>{_t("Братья не найдут тебя по нику")}</small></span></div>
+      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Фото скрыто")}<small>{_t("Включишь сама, его увидят только участники твоих кругов")}</small></span></div>
+      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Аватар без лица")}<small>{_t("Узор вместо фото, сменить можно в профиле")}</small></span></div>
+      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Дни без намаза видишь только ты")}</span></div>
       <button type="button" className="pri-btn" onClick={ok}>{_t("Хорошо")}</button>
       <button type="button" className="link-btn" onClick={own}>{_t("Настроить по-своему")}</button>
     </div>
@@ -215,9 +216,9 @@ export function MamaSection({ state, update, today, onBorn }: { state: AppState;
           <>
             <label className="nk-r"><span>{_t("Привычки на шаг легче")}<small>{_t("Минимум привычки засчитывается полностью и стоит на карточке как «сейчас хватит»")}</small></span>
               <span className="switch"><input type="checkbox" checked={m.easy !== false} onChange={(e) => update((s) => setSis(s, { mama: { ...m, easy: e.target.checked } }))} /><span /></span></label>
-            <div className="sis-li"><i>✓</i><span>{_t("3 прощённых пропуска в неделю вместо 1")}<small>{_t("Бессонная ночь не рвёт серию")}</small></span></div>
-            <div className="sis-li"><i>✓</i><span>{_t("«Пока малыш спит» в Практике")}<small>{_t("Дела на 1–3 минуты под одну руку")}</small></span></div>
-            <div className="sis-li"><i>✓</i><span>{_t("Мягкие тренировки и питание")}<small>{m.k === 'preg' ? _t("Режим «Жду малыша» в Питании, «Беременность: мягко» в Тренировках") : _t("Режим «Кормлю» в Питании, «После родов» и «Спина и осанка» в Тренировках")}</small></span></div>
+            <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("3 прощённых пропуска в неделю вместо 1")}<small>{_t("Бессонная ночь не рвёт серию")}</small></span></div>
+            <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("«Пока малыш спит» в Практике")}<small>{_t("Дела на 1–3 минуты под одну руку")}</small></span></div>
+            <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Мягкие тренировки и питание")}<small>{m.k === 'preg' ? _t("Режим «Жду малыша» в Питании, «Беременность: мягко» в Тренировках") : _t("Режим «Кормлю» в Питании, «После родов» и «Спина и осанка» в Тренировках")}</small></span></div>
             <div className="sis-note">
               <b>{_t("Посты")}</b>
               <span>{_t("Беременная и кормящая могут не поститься в Рамадан, если боятся за себя или ребёнка. Пропущенные дни восполняют позже. Нужна ли ещё фидья, зависит от мазхаба: спроси имама. Дни отмечай в «Постах» Рамадана как «Другое».")}</span>
@@ -287,7 +288,7 @@ export function MamaNap({ state, update, today, onExit, onOpen }: { state: AppSt
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Пока малыш спит")}</b><small>{_t("Есть 3 минуты? Выбери одно")}</small></div>
       </div>
       <div className="h-wrap sis-nap">
