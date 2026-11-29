@@ -1,5 +1,6 @@
 // «Место» in circle chats: the send sheet, the card in the chat and the map «Кто где сейчас».
 import { useEffect, useMemo, useState } from 'react';
+import { Ic } from './LIcon';
 import type { Msg, MsgRef } from '../chat';
 import { addressOf, fitZoom, here, km, livePt, mosqueNear, myLive, openAt, routeTo, startLive, stopLive, TILE, worldPx, type LivePt, type Pt } from '../location';
 import { distLabel, lastPos, locate } from '../mosques';
@@ -62,8 +63,8 @@ export function LocCard({ m, mine, live, onMap }: { m: Msg; mine: boolean; live:
           <div className="lc-btns"><a href={routeTo(pt)} target="_blank" rel="noopener noreferrer">{_t("Последняя точка")}</a></div>
         </>
       ) : <>
-        <b className="lc-addr">📍 {r.a || _t("Моё место")}</b>
-        {r.m && <small className="lc-sub">🕌 {r.m}{typeof r.mk === 'number' ? ` · ${distLabel(r.mk)}` : ''}</small>}
+        <b className="lc-addr"><Ic e="📍" cls="lead" />{r.a || _t("Моё место")}</b>
+        {r.m && <small className="lc-sub"><Ic e="🕌" cls="lead" />{r.m}{typeof r.mk === 'number' ? ` · ${distLabel(r.mk)}` : ''}</small>}
         <div className="lc-btns">
           <a href={routeTo(pt)} target="_blank" rel="noopener noreferrer">{_t("Маршрут")}</a>
           <a href={openAt(pt)} target="_blank" rel="noopener noreferrer">{_t("Открыть")}</a>
@@ -122,8 +123,8 @@ export function LocSheet({ code, send, onClose, flash }: { code: string; send: S
         {err ? <p className="lc-err">{err}</p> : !p ? <p className="lc-sub">{_t("Ищу, где ты…")}</p> : <>
           <p className="lc-sub">{_t("Точность около 10 м")}{addr ? ` · ${addr}` : ''}</p>
           <TileMap pins={pins} h={180} fit={mq ? { w: 240, h: 100 } : undefined} zoom={mq ? undefined : 16} />
-          {mq && <p className="lc-sub">🕌 {mq.name} · {distLabel(mq.km)}</p>}
-          <button type="button" className="lc-opt pri" disabled={busy} onClick={one}><i>📍</i><span><b>{_t("Отправить моё место")}</b><small>{_t("Одна точка, ничего не обновляется")}</small></span></button>
+          {mq && <p className="lc-sub"><Ic e="🕌" cls="lead" />{mq.name} · {distLabel(mq.km)}</p>}
+          <button type="button" className="lc-opt pri" disabled={busy} onClick={one}><i><Ic e="📍" /></i><span><b>{_t("Отправить моё место")}</b><small>{_t("Одна точка, ничего не обновляется")}</small></span></button>
           {sharing ? null : (
             <div className="lc-opt">
               <i className="r">◉</i>
@@ -134,7 +135,7 @@ export function LocSheet({ code, send, onClose, flash }: { code: string; send: S
             </div>
           )}
         </>}
-        <p className="lc-priv">🔒 {_t("Видят только участники этого круга. История передвижений нигде не хранится.")}</p>
+        <p className="lc-priv"><Ic e="🔒" cls="lead" />{_t("Видят только участники этого круга. История передвижений нигде не хранится.")}</p>
         <button type="button" className="link-btn" onClick={onClose}>{_t("Закрыть")}</button>
       </div>
     </>

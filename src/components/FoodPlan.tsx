@@ -1,5 +1,6 @@
 // Nutrition modes, daily targets and typing in what you ate (step 1 of the food concept, 20.11).
 import { useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import { PIcon } from './PIcon';
 import type { AppState, FoodBody, FoodItem, FoodState, Meal } from '../types';
 import { ACT, FOODS, MODES, modesFor, itemFrom, lastWeight, parseQuery, search, sum, target, type FoodRow } from '../foodcalc';
@@ -305,7 +306,7 @@ export function Tracker({ state, update, today, slots, cur }: { state: AppState;
                 {l.map((i) => (
                   <div key={i.id} className="fd-li">
                     <span><b>{i.n}</b><small>{i.g ? _tj("{0} г · {1} ккал · белок {2} г", i.g, i.k, Math.round(i.p)) : _tj("{0} ккал", i.k)}</small></span>
-                    <button type="button" className="icon-btn" aria-label={_tj("Убрать {0}", i.n)} onClick={() => del(i.id)}>✕</button>
+                    <button type="button" className="icon-btn" aria-label={_tj("Убрать {0}", i.n)} onClick={() => del(i.id)}><Ic e="✕" /></button>
                   </div>
                 ))}
               </div>

@@ -1,4 +1,5 @@
 import { InstallBanner } from './InstallBanner';
+import { Ic, IcT } from './LIcon';
 import { ThemeSwitch } from './ThemeSwitch';
 import type React from 'react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -228,7 +229,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
         {sd ? (
           <button type="button" className="dl-dot" data-m={zkDone(state, today, a) ? 'zk' : m ?? 'moon'} disabled={locked} onClick={() => dotTap(a)}
             aria-label={`${ANCHOR_LABEL[a].ru}: ${zkDone(state, today, a) ? _t("зикр сделан") : _t("время зикра")}`}>
-            {zkDone(state, today, a) || m ? <svg viewBox="0 0 18 12" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M4 6.5l3 3 7-8" /></svg> : <span className="moon">☾</span>}
+            {zkDone(state, today, a) || m ? <svg viewBox="0 0 18 12" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M4 6.5l3 3 7-8" /></svg> : <span className="moon"><Ic e="☾" /></span>}
           </button>
         ) : (
         <button type="button" className="dl-dot" data-m={m ?? (locked ? 'locked' : 'none')} disabled={locked} onClick={() => dotTap(a)}
@@ -261,7 +262,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
           {!expanded && (list.length > 0 || pl.length > 0 || qs.length > 0) && (
             <div className="dl-chips">
               {list.map((h) => <span key={h.id} className={`dl-chip${isCounted(log[h.id]) ? ' ok' : ''}`}>{isCounted(log[h.id]) ? '✓ ' : ''}{h.action}</span>)}
-              {pl.map((p) => <span key={p.id} className="dl-chip pl">☐ {p.text}</span>)}
+              {pl.map((p) => <span key={p.id} className="dl-chip pl"><Ic e="☐" cls="lead" />{p.text}</span>)}
               {qs.map(quitChip)}
             </div>
           )}
@@ -298,7 +299,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
         <div className="row">
           <div className="top-main">
             {next ? <Countdown to={times[next]} label={ANCHOR_LABEL[next].after.replace(_t("После"), _t("До"))} /> : <b>{title}</b>}
-            <small>{sub} · {here(state, today).place}<button type="button" className="safar-chip" onClick={onSafar}>{onTrip ? _t("🧭 в пути") : _t("🧭 Сафар")}</button><QiblaChip state={state} today={today} onOpen={() => onQibla('qibla')} />{onAssistant && <button type="button" className="safar-chip ai-chip" onClick={onAssistant}>✨ {aiName(state.settings)}</button>}</small>
+            <small>{sub} · {here(state, today).place}<button type="button" className="safar-chip" onClick={onSafar}><IcT t={onTrip ? _t("🧭 в пути") : _t("🧭 Сафар")} /></button><QiblaChip state={state} today={today} onOpen={() => onQibla('qibla')} />{onAssistant && <button type="button" className="safar-chip ai-chip" onClick={onAssistant}><Ic e="✨" cls="lead" />{aiName(state.settings)}</button>}</small>
           </div>
           <button type="button" className="ring light" onClick={onGarden} aria-label={_t("Свет дня: {0}%. Открыть мой сад", Math.round(light.total * 100))}>
             <svg viewBox="0 0 62 62" aria-hidden="true">

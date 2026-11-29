@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ic } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import { InviteInbox } from './Nick';
 import { BizPick } from './BizCircle';
 import { BIZ_DEFAULT, rememberBizPick } from '../biz';
@@ -83,8 +83,8 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
 
   return (
     <div className="page">
-      {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}>{_t("← Мои круги")}</button>}
-      {openOn && <button type="button" className="link-btn pro-back" onClick={() => setMode('find')}>{_t("← Найти готовый круг")}</button>}
+      {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}><IcT t={_t("← Мои круги")} /></button>}
+      {openOn && <button type="button" className="link-btn pro-back" onClick={() => setMode('find')}><IcT t={_t("← Найти готовый круг")} /></button>}
       <h1 className="page-h">{invited ? (umrahCall ? _t("Тебя зовут на умру") : _t("Приглашение")) : onCancel ? _t("Новый круг") : _t("Круг")}</h1>
       {invited && umrahCall && <p className="page-sub">{_tj("Поездка собирается в круге «{0}». Вступи в круг, и сразу откроется поездка: даты, задачи и общий чат.", meta.title || _t("Круг друзей"))}</p>}
       {invited && !authMe() && (
@@ -125,7 +125,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
             </div>
             <div className={`cl-caps${kind === 'biz' ? ' biz' : kind === 'startup' ? ' su' : ''}`}>
               <b>{_tj("Что внутри круга «{0}»", k.ru)}</b>
-              <ul>{KIND_INFO[kind].caps.map((c) => <li key={c}>{c}</li>)}</ul>
+              <ul>{KIND_INFO[kind].caps.map((c) => <li key={c}><IcT t={c} /></li>)}</ul>
             </div>
             <label className="cl-f">
               <span>{rootOf(kind) ? _t("Название: «{0}» остаётся, допиши своё", rootOf(kind)) : _t("Название")}</span>

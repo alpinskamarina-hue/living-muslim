@@ -1,4 +1,5 @@
 import { Hint } from './Guide';
+import { Ic, IcT } from './LIcon';
 import { currentTheme } from '../theme';
 import { useEffect, useMemo, useState } from 'react';
 import { shareCard, SITE } from '../share';
@@ -185,7 +186,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   // My trip lives in another of my circles: one tap opens it there.
   const awayCard = away ? (
     <button type="button" className="um-card mp-away" onClick={() => switchCircle(away.code, '/app/?umrah')}>
-      <b>🕋 {_t("Моя поездка")}</b><small>{_tj("в круге «{0}» · открыть ›", away.title || _t("Круг"))}</small>
+      <b><Ic e="🕋" cls="lead" />{_t("Моя поездка")}</b><small>{_tj("в круге «{0}» · открыть ›", away.title || _t("Круг"))}</small>
     </button>
   ) : null;
 
@@ -309,7 +310,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   const ritesSteps = (
     <>
       <button type="button" className="q-row" onClick={() => setMiqat(true)}>
-        <span className="q-n">✈</span>
+        <span className="q-n"><Ic e="✈" /></span>
         <span className="q-t"><b>{u.ihram ? _t("Я в ихраме") : _t("Микат в самолёте")}</b><small>{u.ihram ? _t("Тальбия и запреты") : _t("Таймер до намерения по времени посадки")}</small></span>
       </button>
       {STEPS.map((s, i) => (
@@ -348,7 +349,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   };
   const modeChips = (
     <div className="mp-modes">
-      {MODES.map((x) => <button key={x.m} type="button" aria-pressed={mode === x.m} onClick={() => pickMode(x.m)}>{x.ic} {x.t}</button>)}
+      {MODES.map((x) => <button key={x.m} type="button" aria-pressed={mode === x.m} onClick={() => pickMode(x.m)}><Ic e={x.ic} cls="lead" />{x.t}</button>)}
     </div>
   );
 
@@ -360,7 +361,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   );
   const plan = (show: number[]) => groupHost && trips[groupHost] ? <UmrahPlan host={groupHost} trip={trips[groupHost]} api={api} nameOf={nameOf} going={goingIds} show={show} /> : null;
 
-  const guideCard = isCloud && gProbe.ok ? <button type="button" className="um-card" onClick={() => { setPeopleView('guides'); go('people'); }}><b>🧭 {_t("Найти гида")}</b><small>{_t("проверенные гиды в Мекке, Медине и готовые вылететь ›")}</small></button> : null;
+  const guideCard = isCloud && gProbe.ok ? <button type="button" className="um-card" onClick={() => { setPeopleView('guides'); go('people'); }}><b><Ic e="🧭" cls="lead" />{_t("Найти гида")}</b><small>{_t("проверенные гиды в Мекке, Медине и готовые вылететь ›")}</small></button> : null;
 
   function stepBody(i: number) {
     switch (model.steps[i].id) {
@@ -377,8 +378,8 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
             <>
               <p className="tiny">{_t("Как ты едешь? Путь один и тот же, меняются только шаги про билеты и деньги.")}</p>
               {modeChips}
-              {mode === 'group' && <button type="button" className="um-card" onClick={() => go('people')}><b>👥 {_t("Собрать группу")}</b><small>{_t("в Круге: позови братьев или найди группу ›")}</small></button>}
-              {mode === 'solo' && <button type="button" className="um-card" onClick={() => { setPeopleView('open'); go('people'); }}><b>👀 {_t("Найти попутчиков")}</b><small>{_t("группы, которые ищут людей ›")}</small></button>}
+              {mode === 'group' && <button type="button" className="um-card" onClick={() => go('people')}><b><Ic e="👥" cls="lead" />{_t("Собрать группу")}</b><small>{_t("в Круге: позови братьев или найди группу ›")}</small></button>}
+              {mode === 'solo' && <button type="button" className="um-card" onClick={() => { setPeopleView('open'); go('people'); }}><b><Ic e="👀" cls="lead" />{_t("Найти попутчиков")}</b><small>{_t("группы, которые ищут людей ›")}</small></button>}
               {(mode === 'solo' || mode === 'group') && guideCard}
               {mode === 'agency' && (
                 <label className="field"><span>{_t("Агентство")}</span><input defaultValue={u.agency ?? ''} placeholder={_t("Название агентства")} onBlur={(e) => update((s) => patch(s, { agency: e.target.value.trim() || undefined }))} /></label>
@@ -416,7 +417,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
       );
       case 'road': return (
         <>
-          <button type="button" className="pri-btn" onClick={() => setMiqat(true)}>{_t("✈ Микат в самолёте: указать рейс")}</button>
+          <button type="button" className="pri-btn" onClick={() => setMiqat(true)}><IcT t={_t("✈ Микат в самолёте: указать рейс")} /></button>
           <OnSiteSetup state={state} update={update} />
           {guideCard}
           {plan([6])}
@@ -449,7 +450,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
           ← {tab === 'step' ? _t("Путь") : tab === 'duas' || (tab === 'know' && kn) ? _t("Знания") : backLabel === _t("Круг") ? _t("Круг") : 'Living Muslim'}
         </button>
         <span className="um-top-r">
-          <button type="button" className="um-theme" onClick={flipTheme} aria-label={dark ? _t("Светлая тема") : _t("Тёмная тема")}>{dark ? '☀' : '🌙'}</button>
+          <button type="button" className="um-theme" onClick={flipTheme} aria-label={dark ? _t("Светлая тема") : _t("Тёмная тема")}><Ic e={dark ? 'sunny' : 'moon'} /></button>
           <span className="um-badge">{onSite ? _t("Умра · на месте") : _t("Умра")}</span>
         </span>
       </div>
@@ -472,11 +473,11 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
           <div className="mp-start">
             {MODES.map((x) => (
               <button key={x.m} type="button" onClick={() => pickMode(x.m)}>
-                <span className="ic">{x.ic}</span><span><b>{x.t}</b><small>{x.s}</small></span>
+                <span className="ic"><Ic e={x.ic} /></span><span><b>{x.t}</b><small>{x.s}</small></span>
               </button>
             ))}
           </div>
-          {isCloud && <button type="button" className="um-card mp-open" onClick={() => { setPeopleView('open'); go('people'); }}><b>👀 {_t("Группы, которые ищут людей")}</b><small>{_t("присоединиться ›")}</small></button>}
+          {isCloud && <button type="button" className="um-card mp-open" onClick={() => { setPeopleView('open'); go('people'); }}><b><Ic e="👀" cls="lead" />{_t("Группы, которые ищут людей")}</b><small>{_t("присоединиться ›")}</small></button>}
           <p className="tiny">{_t("Любой вариант даёт одну цифру готовности, путь по шагам и документы в телефоне.")}</p>
         </div>
       )}
@@ -486,7 +487,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
           <div className="um-title"><h1>{title}</h1>{sub && <small>{sub}</small>}</div>
           {awayCard}
           {people}
-          {unread > 0 && <button type="button" className="um-card um-unread" onClick={() => go('people')}><b>💬 {_tj("Новых в чате группы: {0}", unread)}</b><small>{_t("Открыть ›")}</small></button>}
+          {unread > 0 && <button type="button" className="um-card um-unread" onClick={() => go('people')}><b><Ic e="💬" cls="lead" />{_tj("Новых в чате группы: {0}", unread)}</b><small>{_t("Открыть ›")}</small></button>}
           {u.ihram && <button type="button" className="um-ihram" onClick={() => setMiqat(true)}><b>{_t("Ты в ихраме")}</b><small>{_t("тальбия и запреты ›")}</small></button>}
           {onSite && <div className="um-now"><b>{_t("Ты в пути. Ляббайк, Аллахумма ляббайк")}</b><p>{_tj("Гид работает без интернета. Таваф {0}/7, саи {1}/7.", u.tawaf, u.saee)}</p><button type="button" className="pri-btn" onClick={() => go('rite')}>{_t("Открыть обряд")}</button></div>}
           {phase === 'after' && (
@@ -545,10 +546,10 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
           {canCall && rollCall}
           <LeaveForPrayer state={state} />
           <DayPlan state={state} update={update} today={today} />
-          <button type="button" className="um-card um-duas" onClick={() => go('duas')}><b>🤲 {_t("Дуа и просьбы из Круга")}</b><small>{asks.length ? _tj("{0} из {1} сделано ›", asks.filter((a) => u.asked?.includes(a.key)).length, asks.length) : _t("мой список ›")}</small></button>
+          <button type="button" className="um-card um-duas" onClick={() => go('duas')}><b><Ic e="🤲" cls="lead" />{_t("Дуа и просьбы из Круга")}</b><small>{asks.length ? _tj("{0} из {1} сделано ›", asks.filter((a) => u.asked?.includes(a.key)).length, asks.length) : _t("мой список ›")}</small></button>
           <div className="os-row">
             <button type="button" onClick={() => setLost(true)}>{_t("🆘 Я потерялся")}</button>
-            <button type="button" onClick={() => { setStepI(5); go('step'); }}>📍 {u.site?.meet ? u.site.meet : _t("Точка встречи")}</button>
+            <button type="button" onClick={() => { setStepI(5); go('step'); }}><Ic e="📍" cls="lead" />{u.site?.meet ? u.site.meet : _t("Точка встречи")}</button>
           </div>
           <Diary state={state} update={update} today={today} />
           <h3>{_t("Все обряды")}</h3>
@@ -710,7 +711,7 @@ function WakeLock() {
     document.addEventListener('visibilitychange', vis);
     return () => { off = true; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', vis); };
   }, []);
-  return <p className="tiny um-awake">{_t("☀ Экран не гаснет, пока открыт обряд")}</p>;
+  return <p className="tiny um-awake"><IcT t={_t("☀ Экран не гаснет, пока открыт обряд")} /></p>;
 }
 
 /** Brothers of the trip as avatars: going, thinking, silent, and a button to call someone in. */
@@ -751,13 +752,13 @@ function InviteSheet({ code, title, onNick, onClose }: { code: string; title: st
   return (
     <div className="um-sheet-bg" onClick={onClose}>
       <div className="um-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={_t("Позвать в поездку")}>
-        <div className="um-sheet-h"><b>{_t("Позвать в поездку")}</b><button type="button" onClick={onClose} aria-label={_t("Закрыть")}>✕</button></div>
+        <div className="um-sheet-h"><b>{_t("Позвать в поездку")}</b><button type="button" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button></div>
         <p className="tiny">{_t("Человек откроет ссылку, вступит в Круг и сразу попадёт в группу поездки.")}</p>
         <div className="um-sgrid">
-          <a href={`https://wa.me/?text=${encodeURIComponent(full)}`} target="_blank" rel="noopener noreferrer" className="wa"><i>🟢</i>WhatsApp</a>
-          <a href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className="tg"><i>✈️</i>Telegram</a>
+          <a href={`https://wa.me/?text=${encodeURIComponent(full)}`} target="_blank" rel="noopener noreferrer" className="wa"><i><Ic e="🟢" /></i>WhatsApp</a>
+          <a href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className="tg"><i><Ic e="✈" /></i>Telegram</a>
           <button type="button" onClick={more}><i>↗</i>{_t("Другое")}</button>
-          <button type="button" onClick={copy}><i>🔗</i>{_t("Копировать")}</button>
+          <button type="button" onClick={copy}><i><Ic e="🔗" /></i>{_t("Копировать")}</button>
         </div>
         {nicks && <button type="button" className="um-nick" onClick={onNick}><b>@ {_t("Найти по нику в Living Muslim")}</b><small>{_t("Приглашение придёт ему в приложение, в Круг")}</small></button>}
         {note && <p className="tiny um-note">{note}</p>}
@@ -821,7 +822,7 @@ function PeopleTab({ away, becomeFirst, code, onAccepted, view, setView, api, me
           <span className="pg-who"><b>{who}{ids.length > 2 ? _tj(" и ещё {0}", ids.length - 2) : ''}</b><small>{_tj("Едут {0}", going)}{listing ? _tj(" · нужно ещё {0}", listing.places) : ''} ›</small></span>
         </button>
         <div className="pg-chips">
-          {canCall && <button type="button" className={rollOn ? 'on' : ''} onClick={() => setSheet('group')}>📣 {_t("Перекличка")}</button>}
+          {canCall && <button type="button" className={rollOn ? 'on' : ''} onClick={() => setSheet('group')}><Ic e="📣" cls="lead" />{_t("Перекличка")}</button>}
           {seekOn && <button type="button" className={listing ? 'ok' : ''} onClick={() => setSheet('seek')}>{listing ? '✓ ' : ''}{_t("Ищем людей")} ›</button>}
           {onInvite && <button type="button" onClick={onInvite}>+ {_t("Позвать")}</button>}
         </div>
@@ -836,7 +837,7 @@ function PeopleTab({ away, becomeFirst, code, onAccepted, view, setView, api, me
             {sheet === 'seek' && code && <OpenSwitch code={code} going={going} title={trip.title} month={trip.month} amir={nameOf(me!)} />}
             {sheet === 'group' && (
               <>
-                <div className="um-sheet-h"><b>{_tj("Группа · едут {0}", going)}</b><button type="button" onClick={() => setSheet('')} aria-label={_t("Закрыть")}>✕</button></div>
+                <div className="um-sheet-h"><b>{_tj("Группа · едут {0}", going)}</b><button type="button" onClick={() => setSheet('')} aria-label={_t("Закрыть")}><Ic e="✕" /></button></div>
                 <div className="pg-list">
                   {ids.map((id) => {
                     const r = api.rsvp[id]?.[tripHost]?.ready;

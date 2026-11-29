@@ -1,6 +1,7 @@
 // «Планы»: day (between the prayers), week and month views, a form for a plan, and settings
 // (where plans are kept, the calendar subscription). The card «Планы на сегодня» sits on Today.
 import { useEffect, useMemo, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { AppState, Anchor } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
 import { prayerTimes } from '../prayer';
@@ -38,7 +39,7 @@ export function PlansLate({ state, update, today, onOpen }: { state: AppState; u
   if (!late.length) return null;
   return (
     <section className="pn-card">
-      <div className="pn-card-h"><b>🗓 {_t("Не сделано раньше: {0}", late.length)}</b><button type="button" className="link-btn" onClick={onOpen}>{_t("Все")} ›</button></div>
+      <div className="pn-card-h"><b><Ic e="🗓" cls="lead" />{_t("Не сделано раньше: {0}", late.length)}</b><button type="button" className="link-btn" onClick={onOpen}>{_t("Все")} ›</button></div>
       <small className="pn-card-f">{late.slice(0, 3).map((p) => p.text).join(' · ')}</small>
       <button type="button" className="link-btn pn-move" onClick={() => update((s) => late.reduce((acc, p) => movePlan(acc, p.id, today), s))}>{_t("Перенести на сегодня")}</button>
     </section>
@@ -65,7 +66,7 @@ export function PlansCard({ state, update, today, onOpen }: { state: AppState; u
   rest += weekPlans(state, mon).filter((p) => !isDone(p, p.date)).length;
   return (
     <section className="pn-card">
-      <div className="pn-card-h"><b>🗓 {_t("Планы на сегодня")}</b><button type="button" className="link-btn" onClick={onOpen}>{_t("Все")} ›</button></div>
+      <div className="pn-card-h"><b><Ic e="🗓" cls="lead" />{_t("Планы на сегодня")}</b><button type="button" className="link-btn" onClick={onOpen}>{_t("Все")} ›</button></div>
       {list.slice(0, 5).map((p) => <PlanItem key={p.id} state={state} p={p} k={today} update={update} onOpen={onOpen} onTick={tick} />)}
       {late.length > 0 && (
         <div className="pn-late">
@@ -111,14 +112,14 @@ export function PlansPage({ state, update, today, onAsk, start }: { state: AppSt
 
   return (
     <div className="pl">
-      <button type="button" className="pn-lock" onClick={() => setPriv(true)}>🔒 {inCloud ? _t("В облаке Living Muslim") : _t("Только на этом телефоне")}</button>
+      <button type="button" className="pn-lock" onClick={() => setPriv(true)}><Ic e="🔒" cls="lead" />{inCloud ? _t("В облаке Living Muslim") : _t("Только на этом телефоне")}</button>
       {priv && (
         <div className="pn-sheet-bg" onClick={() => setPriv(false)}>
           <div className="pn-sheet" role="dialog" aria-label={_t("Где хранятся твои планы")} onClick={(e) => e.stopPropagation()}>
-            <b className="pn-sheet-t">🔒 {_t("Где хранятся твои планы")}</b>
-            <div className="pn-pt"><span>📱</span><p>{inCloud ? _t("Копия есть на этом телефоне, а для других устройств они хранятся в облаке Living Muslim.") : _t("Сейчас только на этом телефоне. В интернет они не уходят.")}</p></div>
-            <div className="pn-pt"><span>☁️</span><p>{inCloud ? _t("Облако Living Muslim: наше закрытое хранилище, не Google. Видны только тебе.") : _t("Хочешь видеть их на других устройствах? Включи облако Living Muslim. Это наше закрытое хранилище, не Google.")}</p></div>
-            <div className="pn-pt"><span>🚫</span><p>{_t("Мы не продаём данные и не показываем рекламу.")}</p></div>
+            <b className="pn-sheet-t"><Ic e="🔒" cls="lead" />{_t("Где хранятся твои планы")}</b>
+            <div className="pn-pt"><span><Ic e="📱" /></span><p>{inCloud ? _t("Копия есть на этом телефоне, а для других устройств они хранятся в облаке Living Muslim.") : _t("Сейчас только на этом телефоне. В интернет они не уходят.")}</p></div>
+            <div className="pn-pt"><span><Ic e="☁" /></span><p>{inCloud ? _t("Облако Living Muslim: наше закрытое хранилище, не Google. Видны только тебе.") : _t("Хочешь видеть их на других устройствах? Включи облако Living Muslim. Это наше закрытое хранилище, не Google.")}</p></div>
+            <div className="pn-pt"><span><Ic e="🚫" /></span><p>{_t("Мы не продаём данные и не показываем рекламу.")}</p></div>
             <button type="button" className="pn-btn" onClick={() => setPriv(false)}>{_t("Понятно")}</button>
             <button type="button" className="link-btn" onClick={() => { setPriv(false); setGear(true); }}>{_t("Настройки хранения")}</button>
           </div>
@@ -128,7 +129,7 @@ export function PlansPage({ state, update, today, onAsk, start }: { state: AppSt
         <div className="pn-seg" role="tablist">
           {(['day', 'week', 'month'] as View[]).map((v) => <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{v === 'day' ? _t("День") : v === 'week' ? _t("Неделя") : _t("Месяц")}</button>)}
         </div>
-        <button type="button" className="pn-gear" aria-label={_t("Настройки планов")} onClick={() => setGear(true)}>⚙︎</button>
+        <button type="button" className="pn-gear" aria-label={_t("Настройки планов")} onClick={() => setGear(true)}><Ic e="⚙" cls="lead" />︎</button>
       </div>
       {view === 'day' && <DayView state={state} update={update} today={today} k={cur} setK={setCur} onOpen={setOpen} />}
       {view === 'week' && <WeekView state={state} update={update} today={today} k={cur} setK={setCur} onDay={(k) => { setCur(k); setView('day'); }} />}
@@ -176,7 +177,7 @@ function DayView({ state, update, today, k, setK, onOpen }: { state: AppState; u
         <div key={a}>
           <div className="pn-pr"><span>{a === 'dhuhr' && fri ? _t("Зухр · Джума") : ANCHOR_LABEL[a].ru}</span><i>{hm(t[a].getTime())}</i></div>
           {by[a].filter((p) => !pre.includes(p)).map((p) => <PlanItem key={p.id} state={state} p={p} k={k} update={update} onOpen={onOpen} />)}
-          {a === 'dhuhr' && fri && <div className="pn-jum">🕌 <span><b>{_t("Джума")}</b><small>{_t("пятничный намаз")}</small></span></div>}
+          {a === 'dhuhr' && fri && <div className="pn-jum"><Ic e="🕌" cls="lead" /><span><b>{_t("Джума")}</b><small>{_t("пятничный намаз")}</small></span></div>}
           {by[a].length === 0 && !(a === 'dhuhr' && fri) && <p className="pn-free">{_t("Свободно")}</p>}
         </div>
       )) : list.filter((p) => !free.includes(p)).map((p) => <PlanItem key={p.id} state={state} p={p} k={k} update={update} onOpen={onOpen} />)}
@@ -204,7 +205,7 @@ function WeekView({ state, update, today, k, setK, onDay }: { state: AppState; u
       <Nav label={`${dayLabel(mon, { day: 'numeric', month: 'short' })} – ${dayLabel(days[6], { day: 'numeric', month: 'short' })}`} prev={() => setK(addDays(mon, -7))} next={() => setK(addDays(mon, 7))} right={all ? _t("{0} из {1}", done, all) : ''} />
       {wk.length > 0 && (
         <div className="pn-wk pn-wk-any">
-          <div className="pn-wd"><small>{_t("неделя")}</small><b>✦</b></div>
+          <div className="pn-wd"><small>{_t("неделя")}</small><b><Ic e="✦" /></b></div>
           <ul>{wk.map((p) => <li key={p.id} className={isDone(p, p.date) ? 'done' : ''} onClick={() => update((s) => toggleDone(s, p.id, p.date))}>{p.text}</li>)}</ul>
         </div>
       )}
@@ -287,7 +288,7 @@ function PlanSheet({ state, update, p, k, onClose, onEdit }: { state: AppState; 
         <b className="pn-sheet-t">{p.text}</b>
         <small>{dayLabel(k)} · {whenLabel(state.settings, p, k) || _t("без времени")}</small>
         {p.note && <p className="pn-note">{p.note}</p>}
-        <button type="button" className="pn-btn" onClick={() => { update((s) => toggleDone(s, p.id, k)); onClose(); }}>{done ? _t("Снять отметку") : _t("✓ Сделано")}</button>
+        <button type="button" className="pn-btn" onClick={() => { update((s) => toggleDone(s, p.id, k)); onClose(); }}><IcT t={done ? _t("Снять отметку") : _t("✓ Сделано")} /></button>
         <div className="pn-sheet-row">
           <button type="button" className="ghost-btn" onClick={onEdit}>{_t("Изменить")}</button>
           {!p.repeat && <button type="button" className="ghost-btn" onClick={() => { update((s) => movePlan(s, p.id, tomorrow)); onClose(); }}>{_t("На завтра")}</button>}
@@ -343,7 +344,7 @@ function PlanForm({ state, update, today, init, onDone }: { state: AppState; upd
   const Chip = ({ on: o, label, click }: { on: boolean; label: string; click: () => void }) => <button type="button" className={`pn-chip${o ? ' on' : ''}`} aria-pressed={o} onClick={click}>{label}</button>;
   return (
     <div className="pn-form">
-      <button type="button" className="link-btn left" onClick={onDone}>← {_t("Планы")}</button>
+      <button type="button" className="link-btn left" onClick={onDone}><Ic e="←" cls="lead" />{_t("Планы")}</button>
       <h2 className="pn-h">{p0 ? _t("Изменить план") : _t("Новый план")}</h2>
       <label className="pn-lbl" htmlFor="pn-t">{_t("Что сделать")}</label>
       <input id="pn-t" className="pn-in" value={text} maxLength={200} autoFocus={!p0} onChange={(e) => setText(e.target.value)} placeholder={_t("Например, забронировать отель")} />
@@ -352,7 +353,7 @@ function PlanForm({ state, update, today, init, onDone }: { state: AppState; upd
         <Chip on={!week && date === today} label={_t("Сегодня")} click={() => { setWeek(false); setDate(today); }} />
         <Chip on={!week && date === tmr} label={_t("Завтра")} click={() => { setWeek(false); setDate(tmr); }} />
         <Chip on={week} label={_t("На неделе")} click={() => { setWeek(true); setDate(today); }} />
-        <label className={`pn-chip${!week && date !== today && date !== tmr ? ' on' : ''}`}>📅 {!week && date !== today && date !== tmr ? dayLabel(date, { day: 'numeric', month: 'short' }) : _t("Дата…")}
+        <label className={`pn-chip${!week && date !== today && date !== tmr ? ' on' : ''}`}><Ic e="📅" cls="lead" />{!week && date !== today && date !== tmr ? dayLabel(date, { day: 'numeric', month: 'short' }) : _t("Дата…")}
           <input type="date" className="pn-date" min={today} value={date} onChange={(e) => { if (e.target.value) { setWeek(false); setDate(e.target.value); } }} />
         </label>
       </div>
@@ -431,14 +432,14 @@ function PlansSettings({ state, update, onBack }: { state: AppState; update: Up;
   };
   return (
     <div className="pn-form">
-      <button type="button" className="link-btn left" onClick={onBack}>← {_t("Планы")}</button>
+      <button type="button" className="link-btn left" onClick={onBack}><Ic e="←" cls="lead" />{_t("Планы")}</button>
       <h2 className="pn-h">{_t("Настройки планов")}</h2>
-      <div className="pn-priv"><b>🔒 {_t("Твои планы только твои")}</b><p>{_t("Хранятся на твоём телефоне. Мы не передаём их Google и никому другому и не показываем по ним рекламу.")}</p></div>
+      <div className="pn-priv"><b><Ic e="🔒" cls="lead" />{_t("Твои планы только твои")}</b><p>{_t("Хранятся на твоём телефоне. Мы не передаём их Google и никому другому и не показываем по ним рекламу.")}</p></div>
       <div className="pn-lbl">{_t("Где хранить планы")}</div>
       <button type="button" className={`pn-opt${!cloud ? ' on' : ''}`} onClick={toPhone}><i /><span><b>{_t("Только на этом телефоне")}</b><small>{_t("Никто, кроме тебя, их не видит. Если сменишь телефон, планы не перейдут.")}</small></span></button>
       <button type="button" className={`pn-opt${cloud ? ' on' : ''}`} disabled={busy} onClick={toCloud}><i /><span><b>{_t("В облаке Living Muslim")}</b><small>{_t("Наше закрытое хранилище, не Google. Видны только тебе, на всех твоих устройствах после входа по почте.")}</small></span></button>
       <div className="pn-lbl">{_t("Показывать в календаре телефона")}</div>
-      <div className="pn-opt pn-opt-s"><span className="ic">📅</span><span><b>{_t("Подписка на мои планы")}</b>
+      <div className="pn-opt pn-opt-s"><span className="ic"><Ic e="📅" /></span><span><b>{_t("Подписка на мои планы")}</b>
         <small>{_t("По желанию. Если включишь, календарь Google, Apple или Outlook будет видеть планы и намазы, которые ты туда отправишь. Обновляется само, в одну сторону.")}</small>
         {cloud ? (
           <span className="pn-sub-btns">
@@ -449,9 +450,9 @@ function PlansSettings({ state, update, onBack }: { state: AppState; update: Up;
         ) : <small className="pn-need">{_t("Работает, когда планы в облаке.")}</small>}
         {cloud && ps.ics && <button type="button" className="link-btn left" onClick={async () => { const k = await icsKey(true); if (typeof k === 'string') { set({ ics: k }); setMsg(_t("Старая ссылка больше не работает. Подпишись заново.")); } }}>{_t("Сменить ссылку")}</button>}
       </span></div>
-      <div className="pn-opt pn-opt-s"><span className="ic">➕</span><span><b>{_t("Кнопка «В календарь» у каждого плана")}</b><small>{_t("Открой план и нажми «В Google Календарь» или «В календарь телефона».")}</small></span></div>
+      <div className="pn-opt pn-opt-s"><span className="ic"><Ic e="➕" /></span><span><b>{_t("Кнопка «В календарь» у каждого плана")}</b><small>{_t("Открой план и нажми «В Google Календарь» или «В календарь телефона».")}</small></span></div>
       <div className="pn-lbl">{_t("Также")}</div>
-      <button type="button" className={`pn-opt pn-tog${ps.prayers !== false ? ' on' : ''}`} onClick={() => set({ prayers: ps.prayers === false })}><span className="ic">🕌</span><span><b>{_t("Показывать намазы в Планах")}</b><small>{ps.prayers !== false ? _t("Включено") : _t("Выключено")}</small></span></button>
+      <button type="button" className={`pn-opt pn-tog${ps.prayers !== false ? ' on' : ''}`} onClick={() => set({ prayers: ps.prayers === false })}><span className="ic"><Ic e="🕌" /></span><span><b>{_t("Показывать намазы в Планах")}</b><small>{ps.prayers !== false ? _t("Включено") : _t("Выключено")}</small></span></button>
       {msg && <p className="tiny pn-msg">{msg}</p>}
     </div>
   );

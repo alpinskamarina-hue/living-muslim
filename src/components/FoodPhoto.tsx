@@ -2,6 +2,7 @@
 // the camera / gallery sheet, «Смотрю на тарелку…», the dishes found with portions to adjust, and the states
 // for «not food», «limit reached» and network errors. The photo stays on the phone except for the one request.
 import { useEffect, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import { createPortal } from 'react-dom';
 import type { FoodItem, Meal } from '../types';
 import { PHOTO_LIMIT, photosLeft, recognise, shrink, signedIn, type PhotoItem } from '../foodphoto';
@@ -95,7 +96,7 @@ export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange }: { today:
   const screen = stage && (
     <div className="sess light-sess fp-screen" role="dialog" aria-modal="true" aria-label={_t("Фото еды")}>
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={close} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={close} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{_t("Фото еды")}</b><small>{_tj("в «{0}»", mealLabel)}</small></div>
       </div>
       <div className="fp-body">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic } from './LIcon';
 import type { Anchor, AppState, Habit, Sphere } from '../types';
 import { ANCHORS, ANCHOR_LABEL, SPHERES } from '../types';
 import { activeLimit, slotsUsed, uid } from '../store';
@@ -61,7 +62,7 @@ export function HabitSheet({ state, editing, defaultAnchor, onSave, onDelete, on
         <div className="grab" />
         <div className="sheet-head">
           <h3>{editing ? _t("Привычка") : _t("Новая привычка")}</h3>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         </div>
 
         <div className="phrase">

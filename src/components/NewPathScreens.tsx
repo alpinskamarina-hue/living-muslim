@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
 import { _t, _tj, LOC } from '../i18n';
@@ -150,7 +151,7 @@ function LessonView({ state, update, today, n, open, onGo, f }: { state: AppStat
           {next && <button type="button" className="link-btn" onClick={() => open({ v: 'lesson', n: next.n })}>{_t("Всё равно открыть сейчас")}</button>}
         </div>
       ) : (
-        <p className="np-fine">{_tj("✓ Пройден {0}", fromKey(done).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }))}</p>
+        <p className="np-fine"><IcT t={_tj("✓ Пройден {0}", fromKey(done).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }))} /></p>
       )}
     </div>
   );
@@ -297,7 +298,7 @@ function Teacher({ state, update, today, start, onClose, f }: { state: AppState;
   return (
     <div className="sess np-pr">
       <div className="sess-top">
-        <button type="button" className="icon-btn light" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn light" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{_tj("{0} · {1} фарда", name, rk(total))}</b><small>{phase === 'go' ? _t("Телефон на полу перед собой, экран вверх") : _t("Учитель намаза")}</small></div>
       </div>
 

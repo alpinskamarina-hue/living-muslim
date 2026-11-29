@@ -1,6 +1,7 @@
 // Posts: the feed of a circle (or of the common circle), one post card, the «Новый пост» sheet and the pinned bar
 // over a circle's chat. Server side: supabase/posts.sql.
 import { useEffect, useRef, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
 import { postAdd, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostRx } from '../posts';
@@ -60,18 +61,18 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
             {p.edited && ` · ${_t("изменён")}`}
           </small>
         </span>
-        {p.pinned && <em className="ps-pinb">📌{team ? ` ${_t("Закреплено")}` : ''}</em>}
+        {p.pinned && <em className="ps-pinb"><Ic e="📌" cls="lead" />{team ? ` ${_t("Закреплено")}` : ''}</em>}
         {!guest && (boss || !p.mine) && <button type="button" className="ps-more" aria-label={_t("Ещё")} onClick={() => setMenu((v) => !v)}>⋯</button>}
       </header>
       {boss && p.later && <p className="ps-flag">🕒 {_tj("Выйдет {0}", when(p.at))}</p>}
-      {boss && p.hidden && <p className="ps-flag">⚑ {_t("Скрыт после жалоб. Решение в админке → «Открытые круги».")}</p>}
+      {boss && p.hidden && <p className="ps-flag"><Ic e="⚑" cls="lead" />{_t("Скрыт после жалоб. Решение в админке → «Открытые круги».")}</p>}
       {menu && (
         <div className="ps-menu">
           {boss ? <>
-            <button type="button" onClick={() => act(p.pinned ? 'unpin' : 'pin')}>{p.pinned ? _t("Открепить") : _t("📌 Закрепить сверху")}</button>
+            <button type="button" onClick={() => act(p.pinned ? 'unpin' : 'pin')}><IcT t={p.pinned ? _t("Открепить") : _t("📌 Закрепить сверху")} /></button>
             <button type="button" onClick={() => act('edit')}>{_t("Изменить текст")}</button>
             <button type="button" className="del" onClick={() => act('del')}>{_t("Удалить")}</button>
-          </> : <button type="button" onClick={report}>⚑ {_t("Пожаловаться")}</button>}
+          </> : <button type="button" onClick={report}><Ic e="⚑" cls="lead" />{_t("Пожаловаться")}</button>}
         </div>
       )}
       {edit !== null ? (
@@ -142,13 +143,13 @@ export function PostComposer({ code, team, open, onClose, onDone }: { code: stri
     <>
       <div className="dim" onClick={onClose} />
       <div className="sheet ps-sheet" role="dialog" aria-label={_t("Новый пост")}>
-        <div className="sheet-head"><h3>{_t("Новый пост")}</h3><button type="button" className="link-btn" onClick={onClose}>✕</button></div>
+        <div className="sheet-head"><h3>{_t("Новый пост")}</h3><button type="button" className="link-btn" onClick={onClose}><Ic e="✕" /></button></div>
         <textarea className="ps-ta" rows={5} maxLength={2000} value={body} autoFocus onChange={(e) => setBody(e.target.value)}
           placeholder={team ? _t("Например: Ассаляму алейкум! Начинаем «10 дней Зуль-хиджи»…") : _t("Например: Сбор в субботу после Фаджра, потом завтрак")} />
         {photo && <div className="ps-prev"><img src={photo.url} alt="" /><button type="button" className="link-btn" onClick={() => setPhoto(null)}>{_t("Убрать фото")}</button></div>}
         <div className="ps-chips">
-          <button type="button" aria-pressed={Boolean(photo)} onClick={() => file.current?.click()}>📷 {_t("Фото")}</button>
-          <button type="button" aria-pressed={linkOn} onClick={() => setLinkOn((v) => !v)}>🔗 {_t("Кнопка-ссылка")}</button>
+          <button type="button" aria-pressed={Boolean(photo)} onClick={() => file.current?.click()}><Ic e="📷" cls="lead" />{_t("Фото")}</button>
+          <button type="button" aria-pressed={linkOn} onClick={() => setLinkOn((v) => !v)}><Ic e="🔗" cls="lead" />{_t("Кнопка-ссылка")}</button>
         </div>
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPhoto(await shrinkPhoto(f)); }} />
         {linkOn && (
@@ -166,13 +167,13 @@ export function PostComposer({ code, team, open, onClose, onDone }: { code: stri
         {!team && open && <>
           <div className="oc-lbl ps-lbl">{_t("Кто увидит")}</div>
           <div className="ps-chips">
-            <button type="button" aria-pressed={vis === 'public'} onClick={() => setVis('public')}>🌍 {_t("Все в «Найти круг»")}</button>
-            <button type="button" aria-pressed={vis === 'members'} onClick={() => setVis('members')}>👥 {_t("Только участники")}</button>
+            <button type="button" aria-pressed={vis === 'public'} onClick={() => setVis('public')}><Ic e="🌍" cls="lead" />{_t("Все в «Найти круг»")}</button>
+            <button type="button" aria-pressed={vis === 'members'} onClick={() => setVis('members')}><Ic e="👥" cls="lead" />{_t("Только участники")}</button>
           </div>
         </>}
-        <div className="ps-opt"><span>📌 {_t("Закрепить сверху")}<small>{_t("Старый закреплённый пост уйдёт в ленту")}</small></span><Sw on={pin} set={setPin} label={_t("Закрепить сверху")} /></div>
+        <div className="ps-opt"><span><Ic e="📌" cls="lead" />{_t("Закрепить сверху")}<small>{_t("Старый закреплённый пост уйдёт в ленту")}</small></span><Sw on={pin} set={setPin} label={_t("Закрепить сверху")} /></div>
         {team && <>
-          <div className="ps-opt"><span>🔔 {_t("Пуш всем")}<small>{_t("Не чаще 1 раза в день, чтобы люди не отключали уведомления")}</small></span><Sw on={push} set={setPush} label={_t("Пуш всем")} /></div>
+          <div className="ps-opt"><span><Ic e="🔔" cls="lead" />{_t("Пуш всем")}<small>{_t("Не чаще 1 раза в день, чтобы люди не отключали уведомления")}</small></span><Sw on={push} set={setPush} label={_t("Пуш всем")} /></div>
           <div className="ps-opt"><span>🕒 {_t("Отложить")}<small>{_t("Например, на завтра после Фаджра")}</small></span><Sw on={laterOn} set={setLaterOn} label={_t("Отложить")} /></div>
           {laterOn && <input className="ps-when" type="datetime-local" value={later} onChange={(e) => setLater(e.target.value)} />}
         </>}
@@ -206,7 +207,7 @@ export function PostFeed({ code, open, empty, seenKey, api }: { code: string | n
 export function PinBar({ post, onOpen }: { post: Post; onOpen: () => void }) {
   return (
     <button type="button" className="ps-pinbar" onClick={onOpen}>
-      <i>📌</i><span><b>{_t("Закреплённый пост")}</b>{post.body.replace(/\s+/g, ' ')}</span><em>›</em>
+      <i><Ic e="📌" /></i><span><b>{_t("Закреплённый пост")}</b>{post.body.replace(/\s+/g, ' ')}</span><em>›</em>
     </button>
   );
 }

@@ -6673,3 +6673,7 @@ body:has(.dm-fab) .ai-fab { bottom: calc(var(--nav-h) + 86px + env(safe-area-ins
 .as-cbar i.dn { background: var(--green-2); }
 .as-chart .adm-stack > i.v { background: var(--green-2); }
 .as-chart .adm-stack > i.v.fri { background: var(--gold); }
+
+/* wave 2 (29.11): icons inside buttons, chips and small labels across the app */
+button > .li:only-child, .icon-btn > .li { display: inline-block; width: 20px; height: 20px; vertical-align: middle; }
+.li.lead { color: inherit; }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IcT } from './LIcon';
 import type { AppState, UmrahState } from '../types';
 import { uid } from '../store';
 import { umrahOf } from './Umrah';
@@ -49,7 +50,7 @@ export function StoryButton({ state, from, to }: { state: AppState; from?: strin
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); }
     } finally { setBusy(false); }
   };
-  return <button type="button" className="gold-btn af-story" onClick={go} disabled={busy}>{busy ? _t("Готовлю…") : _t("🕋 Картинка «Моя умра» для сторис")}</button>;
+  return <button type="button" className="gold-btn af-story" onClick={go} disabled={busy}><IcT t={busy ? _t("Готовлю…") : _t("🕋 Картинка «Моя умра» для сторис")} /></button>;
 }
 
 const KEEP = [_t("Ночной намаз, хотя бы 2 ракаата"), _t("Коран после Фаджра"), _t("Дуа перед сном за тех, кто просил"), _t("Садака каждый день, хоть немного"), _t("Намаз в мечети, где можно")];
@@ -71,7 +72,7 @@ export function FortyDays({ state, update, today }: Props) {
       <div className="pp-top"><b>{_tj("40 дней: {0}", k.what)}</b><small>{_tj("день {0} из 40", n)}</small></div>
       <div className="af-grid">{Array.from({ length: 40 }, (_, i) => { const d = new Date(Date.parse(k.start) + i * 86400000).toISOString().slice(0, 10); return <i key={i} data-on={k.days.includes(d)} data-today={d === today} />; })}</div>
       <small className="pp-tip">{_tj("{0} из {1} дней сделано. Пропустил день? Не пропускай второй.", k.days.length, n)}</small>
-      <button type="button" className={`pp-btn${done ? ' on' : ''}`} onClick={() => update((s) => { const c = umrahOf(s).keep!; return patch(s, { keep: { ...c, days: done ? c.days.filter((x) => x !== today) : [...c.days, today] } }); })}>{done ? _t("✓ Сегодня сделано") : _t("Сегодня сделал")}</button>
+      <button type="button" className={`pp-btn${done ? ' on' : ''}`} onClick={() => update((s) => { const c = umrahOf(s).keep!; return patch(s, { keep: { ...c, days: done ? c.days.filter((x) => x !== today) : [...c.days, today] } }); })}><IcT t={done ? _t("✓ Сегодня сделано") : _t("Сегодня сделал")} /></button>
       <button type="button" className="link-btn" onClick={() => update((s) => patch(s, { keep: undefined }))}>{_t("Выбрать другую")}</button>
     </div>
   );

@@ -1,4 +1,5 @@
 import { Zakat } from './Zakat';
+import { Ic } from './LIcon';
 import { GiftPassCard } from './GiftPass';
 import { GiftProCard, GiftPro, WhereRow, WhereToGive } from './SadaqaPay';
 import { useState } from 'react';
@@ -123,7 +124,7 @@ export function Sadaqa({ state, update, today, onExit, startSub }: Props) {
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Садака")}</b><small>{_t("Понемногу, но постоянно. Об этом знаете ты и Аллах")}</small></div>
       </div>
       <div className="seg">
@@ -266,7 +267,7 @@ function Ramadan({ q, update, today }: { q: SadaqaState; update: Props['update']
               const on = r.given.includes(p.night);
               return (
                 <button type="button" key={p.night} className={`night${p.night % 2 ? ' odd' : ''}${on ? ' on' : ''}${now.night === p.night ? ' now' : ''}`} onClick={() => update((s) => patch(s, (y) => ({ ramadan: { ...y.ramadan!, given: on ? y.ramadan!.given.filter((n) => n !== p.night) : [...y.ramadan!.given, p.night] } })))}>
-                  <b>{p.night}</b><Money v={p.share} cur={q.cur} secret={q.secret} />{on && <i>✓</i>}
+                  <b>{p.night}</b><Money v={p.share} cur={q.cur} secret={q.secret} />{on && <i><Ic e="✓" /></i>}
                 </button>
               );
             })}

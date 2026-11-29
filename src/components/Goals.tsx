@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ic } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import type { AppState, Goal, GoalNote, GoalStepItem, Habit } from '../types';
 import { ANCHOR_LABEL } from '../types';
 import { activeLimit, isCounted, slotsUsed, streak, uid } from '../store';
@@ -171,9 +171,9 @@ function GoalCard({ g, state, today, waiting, onOpen, onAct }: { g: Goal; state:
         <>
           <span className="g-today">
             <span>{g.source === 'manual' || p.behind ? '' : _t("Сегодня: ")}{st.text}<small>{st.sub}</small></span>
-            <button type="button" className="g-do" onClick={() => onAct(st)}>{st.btn}</button>
+            <button type="button" className="g-do" onClick={() => onAct(st)}><IcT t={st.btn} /></button>
           </span>
-          {(g.notes?.length ?? 0) > 0 && <small className="g-lastnote">📝 {g.notes![g.notes!.length - 1].text}</small>}
+          {(g.notes?.length ?? 0) > 0 && <small className="g-lastnote"><Ic e="📝" cls="lead" />{g.notes![g.notes!.length - 1].text}</small>}
           <span className="g-mini"><span>{g.source === 'quran' ? _t("{0} из 30 джузов", juzDone(p.raw)) : progressLabel(state, g, today)}</span><span>{g.due ? _t("{0} · до {1}", p.behind ? _t("отстаю на {0} дн.", p.behind) : _t("в графике"), fmt(g.due)) : _t("без срока")}</span></span>
         </>
       )}
@@ -245,7 +245,7 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
               <input type="number" inputMode="decimal" value={add} onChange={(e) => setAdd(e.target.value)} placeholder={_t("Сколько{0}", g.unit ? ', ' + g.unit : '')} />
               <button type="button" disabled={!Number(add)} onClick={() => { update((s) => patchGoal(s, g.id, { manual: g.manual + Number(add) })); setAdd(''); }}>{_t("+ Добавить")}</button>
             </div>
-          ) : <button type="button" className="g-go" onClick={() => onDo(st)}>{st.btn}{st.action !== 'add' && st.action !== 'today' ? _t(" сейчас") : ''}</button>}
+          ) : <button type="button" className="g-go" onClick={() => onDo(st)}><IcT t={st.btn} />{st.action !== 'add' && st.action !== 'today' ? _t(" сейчас") : ''}</button>}
           {g.source === 'bookch' && g.manual > 0 && <button type="button" className="link-btn g-undo" onClick={() => update((s) => patchGoal(s, g.id, { manual: g.manual - 1 }))}>{_t("Отметил лишнюю: −1 глава")}</button>}
         </div>
       )}
@@ -298,7 +298,7 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
 
       {circles.length > 0 ? (
         <div className="g-circ">
-          <span>🤝 <b>{_t("Показать в круге")}</b><small>{_t("Увидят название и процент, чтобы сделать за тебя дуа")}</small></span>
+          <span><Ic e="🤝" cls="lead" /><b>{_t("Показать в круге")}</b><small>{_t("Увидят название и процент, чтобы сделать за тебя дуа")}</small></span>
           <div className="g-circ-pick">
             {circles.map((c) => <button key={c.code} type="button" aria-pressed={(g.circles ?? []).includes(c.code)} onClick={() => toggleCircle(c.code)}>{kindOf(c.kind)?.ic ?? '👥'} {c.title}</button>)}
           </div>
@@ -311,7 +311,7 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
       )}
       {g.source === 'quran' && (
         <button type="button" className="g-circ g-circ-btn" onClick={onCircle}>
-          <span>👥 <b>{_t("Вместе с братом")}</b><small>{_t("Общий хатм в круге: каждый читает свои джузы")}</small></span><em>{_t("Открыть ›")}</em>
+          <span><Ic e="👥" cls="lead" /><b>{_t("Вместе с братом")}</b><small>{_t("Общий хатм в круге: каждый читает свои джузы")}</small></span><em>{_t("Открыть ›")}</em>
         </button>
       )}
     </div>
@@ -468,8 +468,8 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
           <Advice k="goals" n={activeCount} />
           {showR && (
             <div className="g-season">
-              <b>{_tj("🌙 К Рамадану{0}", rStart ? `, ${fmt(rStart)}` : '')}</b>
-              {RAMADAN_TPL.map((t) => <button key={t.title} type="button" onClick={() => choose(t)}>{t.ar ? <i className="ar">{t.ic}</i> : <i><Ic e={t.ic} /></i>}{t.title}</button>)}
+              <b><IcT t={_tj("🌙 К Рамадану{0}", rStart ? `, ${fmt(rStart)}` : '')} /></b>
+              {RAMADAN_TPL.map((t) => <button key={t.title} type="button" onClick={() => choose(t)}>{t.ar ? <i className="ar"><Ic e={t.ic} /></i> : <i><Ic e={t.ic} /></i>}{t.title}</button>)}
             </div>
           )}
           <div className="g-tabs">
@@ -482,7 +482,7 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
           ))}
           <div className="g-sec">{_t("Своя цель")}</div>
           <button type="button" className="g-tp g-dream" onClick={() => choose(own, 'steps')}>
-            <i>🌍</i><span><b>{_t("Мечта или жизненная цель")}</b><small>{_t("Переехать, поехать отдохнуть, свадьба, свой дом. Без привычек и чисел: просто шаги, которые отмечаешь сам")}</small></span>
+            <i><Ic e="🌍" /></i><span><b>{_t("Мечта или жизненная цель")}</b><small>{_t("Переехать, поехать отдохнуть, свадьба, свой дом. Без привычек и чисел: просто шаги, которые отмечаешь сам")}</small></span>
           </button>
           <p className="tiny" style={{ margin: 0 }}>{_t("Или посчитать цель числом:")}</p>
           <div className="g-how">
@@ -622,7 +622,7 @@ function Review({ state, update, today, onClose }: { state: AppState; update: Pr
   return (
     <div className="g-view">
       <div className="g-bar">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{_t("Пересмотр недели")}</b><small>{_t("что продвинулось за 7 дней")}</small></div>
       </div>
       {active.map((g) => {
@@ -704,7 +704,7 @@ function GoalNotes({ g, today, onAdd, onDel }: { g: Goal; today: string; onAdd: 
           <p>{n.text}</p>
           {del === n.id
             ? <span className="g-note-del"><button type="button" className="link-btn danger" onClick={() => { onDel(n.id); setDel(''); }}>{_t("Удалить")}</button><button type="button" className="link-btn" onClick={() => setDel('')}>{_t("Отмена")}</button></span>
-            : <button type="button" className="st-del" onClick={() => setDel(n.id)} aria-label={_t("Удалить заметку")}>✕</button>}
+            : <button type="button" className="st-del" onClick={() => setDel(n.id)} aria-label={_t("Удалить заметку")}><Ic e="✕" /></button>}
         </div>
       ))}
       {list.length > 5 && !all && <button type="button" className="link-btn" onClick={() => setAll(true)}>{_tj("Все заметки ({0})", list.length)}</button>}
@@ -721,7 +721,7 @@ function StepsEditor({ steps, today, onChange, draft }: { steps: GoalStepItem[];
         <div key={x.id} className={`st-row${x.done ? ' done' : ''}`}>
           {!draft && <input type="checkbox" checked={Boolean(x.done)} onChange={() => onChange(steps.map((y) => (y.id === x.id ? { ...y, done: y.done ? undefined : today } : y)))} aria-label={x.text} />}
           <span>{x.text}{x.done && <small>{_tj(" · {0}", fmt(x.done))}</small>}</span>
-          <button type="button" className="st-del" onClick={() => onChange(steps.filter((y) => y.id !== x.id))} aria-label={_t("Убрать шаг")}>✕</button>
+          <button type="button" className="st-del" onClick={() => onChange(steps.filter((y) => y.id !== x.id))} aria-label={_t("Убрать шаг")}><Ic e="✕" /></button>
         </div>
       ))}
       <div className="task-add">

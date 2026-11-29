@@ -1,6 +1,7 @@
 // Profile → «Для сестёр» → «Мой цикл»: calendar, make-up fasts, madhab limits, lock and privacy.
 // Nothing here leaves the phone.
 import { useEffect, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import type { AppState } from '../types';
 import { addDays, daysBetween, fromKey, hijriLabel, plural } from '../dates';
 import { _t, _tj, LOC } from '../i18n';
@@ -68,11 +69,11 @@ function Main({ state, update, today, go }: { state: AppState; update: Update; t
         </div>
       )}
       {x.cur ? (
-        <div className="cy-next now"><span className="cy-moon" aria-hidden="true">☾</span><div><b>{_tj(x.nifas ? "Нифас, день {0}" : "Дни без намаза, день {0}", daysBetween(x.cur, today) + 1)}</b><small>{_tj("Начались {0}", fmt(x.cur))}</small></div></div>
+        <div className="cy-next now"><span className="cy-moon" aria-hidden="true"><Ic e="☾" /></span><div><b>{_tj(x.nifas ? "Нифас, день {0}" : "Дни без намаза, день {0}", daysBetween(x.cur, today) + 1)}</b><small>{_tj("Начались {0}", fmt(x.cur))}</small></div></div>
       ) : guess ? (
-        <div className="cy-next"><span className="cy-moon" aria-hidden="true">☾</span><div><b>{guess.inDays > 0 ? _tj("Через {0}, примерно {1}", nDays(guess.inDays), fmt(guess.day)) : guess.inDays === 0 ? _t("Примерно сегодня") : _tj("Ожидались примерно {0}", fmt(guess.day))}</b><small>{x.rem !== false && guess.inDays >= 2 ? _t("Напомню за 2 дня. Это прогноз, не точная дата.") : _t("Это прогноз, не точная дата.")}</small></div></div>
+        <div className="cy-next"><span className="cy-moon" aria-hidden="true"><Ic e="☾" /></span><div><b>{guess.inDays > 0 ? _tj("Через {0}, примерно {1}", nDays(guess.inDays), fmt(guess.day)) : guess.inDays === 0 ? _t("Примерно сегодня") : _tj("Ожидались примерно {0}", fmt(guess.day))}</b><small>{x.rem !== false && guess.inDays >= 2 ? _t("Напомню за 2 дня. Это прогноз, не точная дата.") : _t("Это прогноз, не точная дата.")}</small></div></div>
       ) : (
-        <div className="cy-next off"><span className="cy-moon" aria-hidden="true">☾</span><div><b>{x.guess ? _t("Прогноз появится после 2 циклов") : _t("Прогноз выключен")}</b><small>{x.guess ? _t("Отметь прошлые дни в календаре, и он посчитает сам") : _t("Включается в «Приватности» ниже")}</small></div></div>
+        <div className="cy-next off"><span className="cy-moon" aria-hidden="true"><Ic e="☾" /></span><div><b>{x.guess ? _t("Прогноз появится после 2 циклов") : _t("Прогноз выключен")}</b><small>{x.guess ? _t("Отметь прошлые дни в календаре, и он посчитает сам") : _t("Включается в «Приватности» ниже")}</small></div></div>
       )}
 
       <div className="cy-card">
@@ -110,7 +111,7 @@ function Main({ state, update, today, go }: { state: AppState; update: Update; t
         <button type="button" className="nk-r sis-row" onClick={() => go('madhab')}><span>{_t("Мазхаб и граница дней")}<small>{madhabName(madhabOf(state))}</small></span><i aria-hidden="true">›</i></button>
         <button type="button" className="nk-r sis-row" onClick={() => go('privacy')}><span>{_t("Приватность и замок")}<small>{x.lock ? _t("Закрыто PIN-кодом") : _t("Без замка")}</small></span><i aria-hidden="true">›</i></button>
       </div>
-      <p className="sis-lock">🔒 {_t("Хранится только на этом телефоне")}</p>
+      <p className="sis-lock"><Ic e="🔒" cls="lead" />{_t("Хранится только на этом телефоне")}</p>
 
       {sel && <DaySheet state={state} update={update} today={today} d={sel} onClose={() => setSel(null)} onRange={(d) => { setSel(null); setFrom(d); }} />}
     </div>
@@ -155,19 +156,19 @@ function DaySheet({ state, update, today, d, onClose, onRange }: { state: AppSta
 
         {inCur && (
           <>
-            <div className="sis-opt moon on"><i>☾</i><span>{_t("Дни без намаза идут")}<small>{_tj("Начались {0}", fmt(x.cur!))}</small></span></div>
-            <button type="button" className="sis-opt" onClick={() => { update((s) => endOn(s, d)); setGhusl(true); }}><i>✓</i><span>{_t("Закончились в этот день")}<small>{_t("Покажу, как сделать гусль")}</small></span></button>
+            <div className="sis-opt moon on"><i><Ic e="☾" /></i><span>{_t("Дни без намаза идут")}<small>{_tj("Начались {0}", fmt(x.cur!))}</small></span></div>
+            <button type="button" className="sis-opt" onClick={() => { update((s) => endOn(s, d)); setGhusl(true); }}><i><Ic e="✓" /></i><span>{_t("Закончились в этот день")}<small>{_t("Покажу, как сделать гусль")}</small></span></button>
           </>
         )}
         {past && (
           <>
-            <div className="sis-opt moon on"><i>☾</i><span>{past.from === past.to ? fmt(past.from) : `${fmt(past.from)} – ${fmt(past.to)}`}<small>{past.nifas ? _t("нифас") : nDays(daysBetween(past.from, past.to) + 1)}</small></span></div>
-            <button type="button" className="sis-opt off" onClick={() => act((s) => dropPast(s, past.from))}><i>✕</i><span>{_t("Убрать эти дни из истории")}<small>{_t("Если отмечено по ошибке")}</small></span></button>
+            <div className="sis-opt moon on"><i><Ic e="☾" /></i><span>{past.from === past.to ? fmt(past.from) : `${fmt(past.from)} – ${fmt(past.to)}`}<small>{past.nifas ? _t("нифас") : nDays(daysBetween(past.from, past.to) + 1)}</small></span></div>
+            <button type="button" className="sis-opt off" onClick={() => act((s) => dropPast(s, past.from))}><i><Ic e="✕" /></i><span>{_t("Убрать эти дни из истории")}<small>{_t("Если отмечено по ошибке")}</small></span></button>
           </>
         )}
         {!inCur && !past && !future && (
           <>
-            {!x.cur && <button type="button" className="sis-opt moon" onClick={() => act((s) => startOn(s, d, today))}><i>☾</i><span>{d === today ? _t("Начались сегодня") : _t("Начались в этот день и идут сейчас")}<small>{_t("Намазы с этого дня не считаются пропущенными")}</small></span></button>}
+            {!x.cur && <button type="button" className="sis-opt moon" onClick={() => act((s) => startOn(s, d, today))}><i><Ic e="☾" /></i><span>{d === today ? _t("Начались сегодня") : _t("Начались в этот день и идут сейчас")}<small>{_t("Намазы с этого дня не считаются пропущенными")}</small></span></button>}
             {d < today && <button type="button" className="sis-opt" onClick={() => onRange(d)}><i>+</i><span>{_t("Были дни с этого числа")}<small>{_t("Отметить прошлые дни: потом нажми на последний")}</small></span></button>}
           </>
         )}

@@ -1,4 +1,5 @@
 import { planRings, editPlan } from '../plans';
+import { Ic } from './LIcon';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../types';
 import { bookGoal, pingWhen, runTool } from '../aiActions';
@@ -239,7 +240,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
             <div className="ai-topics">
               {aiTopics(s).map((t) => (
                 <button key={t.title} type="button" disabled={!signed} onClick={() => send(t.ask)}>
-                  <b>{t.ic} {t.title}</b>{t.line} <em>«{t.ask}»</em>
+                  <b><Ic e={t.ic} cls="lead" />{t.title}</b>{t.line} <em>«{t.ask}»</em>
                 </button>
               ))}
             </div>

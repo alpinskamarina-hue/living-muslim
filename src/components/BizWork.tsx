@@ -167,7 +167,7 @@ export function BizPlanPane({ api, me, names, people, onDraft }: Common) {
                 </select>
                 <input type="range" min={0} max={100} step={5} value={g.p} onChange={(e) => setG(i, { p: Number(e.target.value) })} aria-label={_t("Готово, %")} />
                 <b>{g.p}%</b>
-                <button type="button" className="link-btn" aria-label={_t("Убрать цель")} onClick={() => setF({ ...f, goals: f.goals.filter((_, j) => j !== i) })}>✕</button>
+                <button type="button" className="link-btn" aria-label={_t("Убрать цель")} onClick={() => setF({ ...f, goals: f.goals.filter((_, j) => j !== i) })}><Ic e="✕" /></button>
               </div>
             </div>
           ))}

@@ -1,6 +1,7 @@
 // Profile → «Я учительница»: what she teaches, a photo of her ijazah or diploma (only the team sees it) and a
 // reference. After the team checks it, her open circles carry «✓ проверенная учительница».
 import { useEffect, useRef, useState } from 'react';
+import { IcT } from './LIcon';
 import { _t } from '../i18n';
 import { ensureMe, signupName } from '../cloud';
 import { shrink } from '../foodphoto';
@@ -58,7 +59,7 @@ export function TeacherPage() {
     <div className="sc-teacher">
       {me && !edit && (
         <div className={`sc-st ${me.status}`}>
-          <b>{me.status === 'ok' ? _t("✓ Ты проверенная учительница") : me.status === 'pending' ? _t("Заявка на проверке") : _t("Проверка не пройдена")}</b>
+          <b><IcT t={me.status === 'ok' ? _t("✓ Ты проверенная учительница") : me.status === 'pending' ? _t("Заявка на проверке") : _t("Проверка не пройдена")} /></b>
           <small>{me.status === 'ok' ? _t("Значок стоит на твоих открытых кругах в «Найти круг».") : me.status === 'pending' ? _t("Обычно проверка занимает 2–3 дня. Пока можно вести круг, но без значка.") : _t("Команда не смогла подтвердить документы. Можно отправить заново.")}</small>
           <small>{SUBJECTS.filter((x) => me.subjects.includes(x.k)).map((x) => x.l()).join(', ')}</small>
           <div className="sc-row">
@@ -81,7 +82,7 @@ export function TeacherPage() {
           <div className="sc-proof">
             <span><b>{_t("Иджаза или диплом")}</b><small>{_t("Фото видит только команда")}</small></span>
             {prev && <img src={prev} alt="" />}
-            {!prev && me?.proof && <small className="sc-ok">{_t("✓ уже отправлено")}</small>}
+            {!prev && me?.proof && <small className="sc-ok"><IcT t={_t("✓ уже отправлено")} /></small>}
             <button type="button" className="ghost-btn" onClick={() => file.current?.click()}>{prev || me?.proof ? _t("Другое фото") : _t("+ фото")}</button>
             <input ref={file} type="file" accept="image/*" hidden onChange={(e) => photo(e.target.files?.[0])} />
           </div>

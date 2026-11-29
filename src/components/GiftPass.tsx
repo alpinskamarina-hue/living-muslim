@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic } from './LIcon';
 import { _t, _tj } from '../i18n';
 
 // "Подари пропуск на умру": someone buys a €10 umrah pass in the app for a person who asked
@@ -19,7 +20,7 @@ export function GiftPass({ compact }: { compact?: boolean }) {
     <div className="gp">
       {!compact && (
         <div className="gp-hero">
-          <span className="gp-ticket" aria-hidden="true">🎟️</span>
+          <span className="gp-ticket" aria-hidden="true"><Ic e="🎟" /></span>
           <b>{_t("Подари пропуск на умру")}</b>
           <small>{_t("Кто-то едет к Каабе и не может оплатить пропуск. Твои €10 откроют ему весь путь в приложении.")}</small>
         </div>
@@ -63,7 +64,7 @@ export function GiftPassCard({ title, sub }: { title?: string; sub?: string }) {
   return (
     <div className={`gp-card${open ? ' open' : ''}`}>
       <button type="button" className="gp-entry" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span aria-hidden="true">🎟️</span>
+        <span aria-hidden="true"><Ic e="🎟" /></span>
         <span><b>{title ?? _t("Подари пропуск на умру")}</b><small>{sub ?? _t("€10 тому, кто едет, но не может оплатить")}</small></span>
         <i aria-hidden="true">{open ? '▴' : '›'}</i>
       </button>
@@ -82,7 +83,7 @@ export function GiftNudge({ today }: { today: string }) {
   const close = () => { try { localStorage.setItem(LS, today); } catch { /* fine */ } setHidden(true); };
   return (
     <div className="gp-nudge">
-      <button type="button" className="gp-x" onClick={close} aria-label={_t("Скрыть на сегодня")}>✕</button>
+      <button type="button" className="gp-x" onClick={close} aria-label={_t("Скрыть на сегодня")}><Ic e="✕" /></button>
       <GiftPassCard title={ramadan ? _t("Рамадан: подари пропуск на умру") : _t("Пятница: подари пропуск на умру")} sub={_t("Кто-то едет к Каабе и не может оплатить. €10")} />
     </div>
   );

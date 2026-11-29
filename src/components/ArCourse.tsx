@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import type { AppState, Mark } from '../types';
 import { AR1, LETTERS, NON_JOIN, type ArLesson, type Letter } from '../course/ar1';
 import { arTr } from '../course/arTranslit';
@@ -85,9 +86,9 @@ export function ArCourse({ state, update, habitName, onExit, onFinish }: Props) 
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Арабский по дням")}</b><small>{_tj("Фусха A1 · {0} уроков", AR1.length)}</small></div>
-        <button type="button" className="slow-btn" aria-pressed={slow} onClick={() => setSlow(!slow)} title={_t("Медленная озвучка")}>🐢</button>
+        <button type="button" className="slow-btn" aria-pressed={slow} onClick={() => setSlow(!slow)} title={_t("Медленная озвучка")}><Ic e="🐢" /></button>
       </div>
       <div className="q-list course">
         <div className="c-prog">
@@ -134,8 +135,8 @@ export function ArCourse({ state, update, habitName, onExit, onFinish }: Props) 
                     <span className="pru">{isEn ? en : ru}</span>
                   </div>
                   <div className="pbtns">
-                    <button type="button" className="sq" onClick={() => void playClip(`l${day}p${i}`, slow)} aria-label={_t("Послушать")}>🔊</button>
-                    <button type="button" className="sq chk2" aria-pressed={ok} onClick={() => toggle(key)} aria-label={_t("Выучил")}>✓</button>
+                    <button type="button" className="sq" onClick={() => void playClip(`l${day}p${i}`, slow)} aria-label={_t("Послушать")}><Ic e="🔊" /></button>
+                    <button type="button" className="sq chk2" aria-pressed={ok} onClick={() => toggle(key)} aria-label={_t("Выучил")}><Ic e="✓" /></button>
                   </div>
                 </div>
               );

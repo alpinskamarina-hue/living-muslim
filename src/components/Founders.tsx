@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { IcT } from './LIcon';
 import { FounderBadge } from './FounderBadge';
 import { TIERS, tierOf, eur, certNo, checkout, testOrder, myFounder, useGift, foundersWall, type Tier, type Mine, type Wall, type FounderRec, type TierInfo } from '../founders';
 import { cloudMe } from '../cloud';
@@ -113,7 +114,7 @@ function GiftCode({ onDone, gift }: { onDone: () => void; gift?: string }) {
   };
   return (
     <div className="fd-gift">
-      <button type="button" className="link-btn" onClick={() => setOpen(!open)}>{open ? _t("Скрыть") : _t("🎁 У меня есть подарочный код")}</button>
+      <button type="button" className="link-btn" onClick={() => setOpen(!open)}><IcT t={open ? _t("Скрыть") : _t("🎁 У меня есть подарочный код")} /></button>
       {open && (
         <div className="fd-gift-f">
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="LM-GIFT-XXXXX" maxLength={14} autoCapitalize="characters" />

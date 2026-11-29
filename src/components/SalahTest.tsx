@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
 import { _t, _tj, LOC } from '../i18n';
 import { daysBetween } from '../dates';
@@ -23,7 +24,7 @@ export function SalahTest({ state, update, today, onExit, onOpen }: Props) {
   const [view, setView] = useState<View>(() => (last ? { v: 'result', run: last, prev: runs[runs.length - 2] } : { v: 'intro' }));
   const [a, setA] = useState<number[]>([]);
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
-  const back = <button type="button" className="link-btn pro-back" onClick={onExit}>{_t("← Практика")}</button>;
+  const back = <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>;
   const N = SQUESTIONS.length + 1;
 
   if (view.v === 'intro') return (
@@ -34,7 +35,7 @@ export function SalahTest({ state, update, today, onExit, onOpen }: Props) {
       <div className="sx-box">
         <p>{_t("Это не экзамен. Мы ничего не проверяем: ответы даёшь ты, о себе. В конце увидишь лесенку из четырёх ступеней, свою ступеньку и следующий шаг.")}</p>
         <p>{_t("Неважно, молишься ты много лет или только начинаешь. Начинать с того места, где ты сейчас, не стыдно.")}</p>
-        <p className="sx-muted">{_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")}</p>
+        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")} /></p>
       </div>
       <button type="button" className="pri-btn sx-wide" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>{_t("Начать")}</button>
     </div>
@@ -55,7 +56,7 @@ export function SalahTest({ state, update, today, onExit, onOpen }: Props) {
     return (
       <div className="page sx">
         <div className="sx-top">
-          <button type="button" className="sx-x" aria-label={_t("Назад")} onClick={() => (i === 0 ? (last ? go({ v: 'result', run: last, prev: runs[runs.length - 2] }) : go({ v: 'intro' })) : go({ v: 'q', i: i - 1 }))}>←</button>
+          <button type="button" className="sx-x" aria-label={_t("Назад")} onClick={() => (i === 0 ? (last ? go({ v: 'result', run: last, prev: runs[runs.length - 2] }) : go({ v: 'intro' })) : go({ v: 'q', i: i - 1 }))}><Ic e="←" /></button>
           <span>{_tj("Вопрос {0} из {1}", i + 1, N)}</span>
         </div>
         <div className="sx-prog"><i style={{ width: `${((i + 1) / N) * 100}%` }} /></div>
@@ -167,7 +168,7 @@ function SPlanView({ state, update, today, run, onBack, onDone }: { state: AppSt
 
   return (
     <div className="page sx">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← Результат")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← Результат")} /></button>
       <h1 className="page-h sx-h">{_t("Твой следующий шаг")}</h1>
 
       {plan.newpath && (

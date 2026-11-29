@@ -4842,6 +4842,7 @@ export const EN: Record<string, string> = {
   "Пройдено": "Completed",
   "Сертификат · {0}": "Certificate · {0}",
   "· пройден ✓": "· completed ✓",
+  "· пройден": "· completed",
   "· с тестами": "· with tests",
   "Мини-тест модуля {0}": "Module {0} quiz",
   "Итоговый тест": "Final test",

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic } from './LIcon';
 import { ayahIndex } from '../goals';
 import type { AppState, FastMark, RamadanPush, RDua, ReminderPrefs } from '../types';
 import { addDays, fromKey, hhmm } from '../dates';
@@ -83,7 +84,7 @@ export function RamadanToday({ state, update, today, now, times, onOpen }: { sta
     const pr = prepDone(state, mon.year).length;
     return (
       <button type="button" className="rm-card soft rm-btn" onClick={() => onOpen('prep')}>
-        <div className="meal-h"><b>🌙 {t(`До Рамадана ${mon.daysTo} дн.`, `${nw(l, mon.daysTo, ['', '', ''], ['day', 'days'])} to Ramadan`)}</b><small>{t(`подготовка ${pr} из ${PREP.length} ›`, `ready ${pr} of ${PREP.length} ›`)}</small></div>
+        <div className="meal-h"><b><Ic e="🌙" cls="lead" />{t(`До Рамадана ${mon.daysTo} дн.`, `${nw(l, mon.daysTo, ['', '', ''], ['day', 'days'])} to Ramadan`)}</b><small>{t(`подготовка ${pr} из ${PREP.length} ›`, `ready ${pr} of ${PREP.length} ›`)}</small></div>
         <small>{t('Шаабан: время возместить долги постов, разогнать Коран и решить, какие привычки взять в Рамадан.', 'Sha‘ban: time to make up missed fasts, build up your Quran reading and decide which habits to take into Ramadan.')}</small>
       </button>
     );
@@ -130,11 +131,11 @@ export function RamadanToday({ state, update, today, now, times, onOpen }: { sta
       </div>
       {day && mark && mark !== 'fast' && <small>{t(`Сегодня без поста: ${missL(l, mark).toLowerCase()}. Это видишь только ты.`, `Not fasting today: ${missL(l, mark).toLowerCase()}. Only you can see this.`)}</small>}
       {day && afterMaghrib && (() => { const w = health(state).water[today] ?? 0; const g = health(state).waterGoal; return (
-        <div className="rm-water"><small>💧 {t(`Вода до сухура: ${w} из ${g}`, `Water before suhoor: ${w} of ${g}`)}</small><button type="button" className="rm-chip" onClick={() => update((s) => patchHealth(s, (x) => ({ water: { ...x.water, [today]: (x.water[today] ?? 0) + 1 } })))}>{t('+ стакан', '+ glass')}</button></div>
+        <div className="rm-water"><small><Ic e="💧" cls="lead" />{t(`Вода до сухура: ${w} из ${g}`, `Water before suhoor: ${w} of ${g}`)}</small><button type="button" className="rm-chip" onClick={() => update((s) => patchHealth(s, (x) => ({ water: { ...x.water, [today]: (x.water[today] ?? 0) + 1 } })))}>{t('+ стакан', '+ glass')}</button></div>
       ); })()}
       {pd && (
         <div className="rm-deed">
-          <button type="button" className="rm-link" onClick={() => onOpen('day')}>✨ {t('Дело дня', 'Deed of the day')}: {pd.deed[l === 'en' ? 1 : 0]}</button>
+          <button type="button" className="rm-link" onClick={() => onOpen('day')}><Ic e="✨" cls="lead" />{t('Дело дня', 'Deed of the day')}: {pd.deed[l === 'en' ? 1 : 0]}</button>
           <button type="button" className={`rm-chip${deedDone ? ' on' : ''}`} onClick={() => update(toggleDeed(mon.year, day!))}>{deedDone ? t('Сделал ✓', 'Done ✓') : t('Сделал', 'Done')}</button>
         </div>
       )}
@@ -175,7 +176,7 @@ export function Ramadan({ state, update, today, onClose, start }: { state: AppSt
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Закрыть', 'Close')}>✕</button>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Закрыть', 'Close')}><Ic e="✕" /></button>
         <div><b>{t('Рамадан', 'Ramadan')}</b><small>{sub}</small></div>
         <div className="rm-lang" role="group" aria-label={t('Язык', 'Language')}>
           {(['ru', 'en'] as const).map((x) => <button key={x} type="button" aria-pressed={l === x} onClick={() => setLang(x)}>{x.toUpperCase()}</button>)}
@@ -245,7 +246,7 @@ function DayTab({ state, update, today, mon, l, go }: P) {
       </div>
       {night && night >= 21 && night <= 30 && n === cur && (
         <button type="button" className="h-card rm-tonight" onClick={() => go('nights')}>
-          <b>🌙 {night % 2 ? t(`Сегодня ${night}-я ночь, нечётная`, `Tonight is night ${night}, an odd night`) : t(`Сегодня ${night}-я ночь`, `Tonight is night ${night}`)}</b>
+          <b><Ic e="🌙" cls="lead" />{night % 2 ? t(`Сегодня ${night}-я ночь, нечётная`, `Tonight is night ${night}, an odd night`) : t(`Сегодня ${night}-я ночь`, `Tonight is night ${night}`)}</b>
           <small>{t('План ночи и твой список дуа ›', 'Night plan and your du‘a list ›')}</small>
         </button>
       )}
@@ -492,7 +493,7 @@ function DuaList({ state, update, l, today }: { state: AppState; update: Update;
         <div key={d.id} className="rm-dua-row">
           <span>{d.t}</span>
           <button type="button" className="link-btn" onClick={() => set(d.id, (x) => ({ ...x, ok: today }))}>{t('Принято ✓', 'Answered ✓')}</button>
-          <button type="button" className="link-btn" aria-label={t('Удалить', 'Delete')} onClick={() => set(d.id, () => null)}>✕</button>
+          <button type="button" className="link-btn" aria-label={t('Удалить', 'Delete')} onClick={() => set(d.id, () => null)}><Ic e="✕" /></button>
         </div>
       ))}
       <div className="rm-dua-add">

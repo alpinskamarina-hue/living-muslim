@@ -1,6 +1,7 @@
 // The study circle «Учёба»: tab «Учёба» (plan, hifz with voice checks, homework, questions, the Friday quiz,
 // «Сажусь учить», the certificate) and the notes part of tab «Занятия». Data: src/study.ts, supabase/study.sql.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
 import { ANCHORS, type Anchor } from '../types';
 import type { ChatApi, Msg } from '../chat';
@@ -124,7 +125,7 @@ function SetupView({ st, today, post, onDone, onCancel }: StudyProps & { onDone:
     <div className="bw-card sy-setup">
       <b className="sy-h">{old.subj ? _t("Изменить план") : _t("Что учим вместе")}</b>
       <div className="sy-tiles">
-        {SUBJ().map((x) => <button key={x.k} type="button" aria-pressed={subj === x.k} onClick={() => setSubj(x.k)}><i aria-hidden="true">{x.ic}</i>{x.t}</button>)}
+        {SUBJ().map((x) => <button key={x.k} type="button" aria-pressed={subj === x.k} onClick={() => setSubj(x.k)}><i aria-hidden="true"><Ic e={x.ic} /></i>{x.t}</button>)}
       </div>
       {hifz ? (
         <>
@@ -143,7 +144,7 @@ function SetupView({ st, today, post, onDone, onCancel }: StudyProps & { onDone:
       )}
       <span className="bw-sl">{_t("Темп")}</span>
       <div className="bw-chips">{paces.map(([n, pr, l]) => <button key={l} type="button" aria-pressed={pace === n && per === pr} onClick={() => { setPace(n); setPer(pr); }}>{l}</button>)}</div>
-      {hasPlan(plan) && <div className="sy-ready">{_tj("📅 План готов: {0} нед., до {1}. Каждый день новое и повторение старого.", weeks, dm(end))}</div>}
+      {hasPlan(plan) && <div className="sy-ready"><IcT t={_tj("📅 План готов: {0} нед., до {1}. Каждый день новое и повторение старого.", weeks, dm(end))} /></div>}
       <div className="bw-row">
         {onCancel ? <button type="button" className="link-btn" onClick={onCancel}>{_t("Отмена")}</button> : <span />}
         <button type="button" className="pri-btn" disabled={!hasPlan(plan) || busy} onClick={save}>{old.subj ? _t("Сохранить") : _t("Создать план")}</button>
@@ -196,7 +197,7 @@ function PlanView(p: StudyProps & { go: (s: Seg) => void; onFocus: () => void; o
         <b className="sy-big">{planTitle(plan)}</b>
         <div className="bw-bar sy-bar"><i style={{ width: `${Math.round(Math.min(total, pos) / total * 100)}%` }} /></div>
         <small className="bw-sm">{_tj("Ты: {0} из {1} {2} · круг в среднем {3}%", Math.min(pos, total), total, unitMany(plan, total), avg)}</small>
-        {d.me.lead && <button type="button" className="link-btn sy-editplan" onClick={p.onEdit}>{_t("✏️ Изменить план")}</button>}
+        {d.me.lead && <button type="button" className="link-btn sy-editplan" onClick={p.onEdit}><IcT t={_t("✏️ Изменить план")} /></button>}
       </div>
 
       {pos >= total ? <CertCard {...p} /> : (
@@ -206,7 +207,7 @@ function PlanView(p: StudyProps & { go: (s: Seg) => void; onFocus: () => void; o
             <div className={`bw-li${done ? ' done' : ''}`}>
               <button type="button" className={`bw-chk${done ? ' on' : ''}`} aria-label={done ? _t("Отменить") : _t("Готово")} onClick={done ? undo : markStep} />
               <span className="bw-lt">{done ? _tj("Готово: {0}", rangeLabel(plan, Math.max(1, pos - (plan.pace ?? 1) + 1), pos)) : _tj("Новое: {0}", rangeLabel(plan, step[0], step[1]))}</span>
-              {(mine?.streak ?? 0) > 1 && <small>🔥 {mine!.streak}</small>}
+              {(mine?.streak ?? 0) > 1 && <small><Ic e="🔥" cls="lead" />{mine!.streak}</small>}
             </div>
           )}
           {done && step && <p className="bw-sm sy-next">{_tj("Завтра: {0}", rangeLabel(plan, step[0], step[1]))}</p>}
@@ -220,12 +221,12 @@ function PlanView(p: StudyProps & { go: (s: Seg) => void; onFocus: () => void; o
             );
           })}
           {hw && <button type="button" className="bw-li sy-li-btn" onClick={() => p.go('hw')}><span className="bw-chk" /><span className="bw-lt">{_tj("Сдать: {0}", hw.title)}</span><small>{dueLabel(hw, today)}</small></button>}
-          {plan.subj === 'hifz' && pos > 0 && <button type="button" className="ghost-btn sy-wide" onClick={() => p.go('hifz')}>{d.state.teachers.length ? _t("🎙 Сдать устазу голосом") : _t("🎙 Сдать напарнику голосом")}</button>}
+          {plan.subj === 'hifz' && pos > 0 && <button type="button" className="ghost-btn sy-wide" onClick={() => p.go('hifz')}><IcT t={d.state.teachers.length ? _t("🎙 Сдать устазу голосом") : _t("🎙 Сдать напарнику голосом")} /></button>}
         </div>
       )}
 
       <button type="button" className="sy-focus-btn" onClick={p.onFocus}>
-        <span><b>{_t("⏱ Сажусь учить")}</b><small>{live.length ? _tj("Сейчас учатся: {0}", live.length) : d.state.goal_min ? _tj("Круг за неделю: {0} из {1}", hhmm(weekMin), hhmm(d.state.goal_min)) : _tj("Круг за неделю: {0}", hhmm(weekMin))}</small></span>
+        <span><b><IcT t={_t("⏱ Сажусь учить")} /></b><small>{live.length ? _tj("Сейчас учатся: {0}", live.length) : d.state.goal_min ? _tj("Круг за неделю: {0} из {1}", hhmm(weekMin), hhmm(d.state.goal_min)) : _tj("Круг за неделю: {0}", hhmm(weekMin))}</small></span>
         {live.length > 0 && <span className="sy-stack">{live.slice(0, 4).map((l) => <Av key={l.id} id={l.uid} names={names} />)}</span>}
       </button>
 
@@ -240,7 +241,7 @@ function PlanView(p: StudyProps & { go: (s: Seg) => void; onFocus: () => void; o
               <Av id={u} names={names} />
               <span className="sy-wn">{u === me ? _t("Ты") : names[u]?.name || _t("Участник")}{teacher && <i className="sy-tch">{_t("устаз")}</i>}</span>
               <span className="sy-wr">
-                {at >= total ? _t("🎉 закончил") : at > 0 ? rangeLabel(plan, at, at) : teacher ? '' : _t("ещё не начал")}
+                <IcT t={at >= total ? _t("🎉 закончил") : at > 0 ? rangeLabel(plan, at, at) : teacher ? '' : _t("ещё не начал")} />
                 {(pr?.streak ?? 0) > 2 && pr?.day && daysBetween(pr.day, today) <= 1 ? ` · 🔥 ${pr.streak}` : ''}
                 {u !== me && !teacher && lag >= 2 && at < total && (nudged(u) ? <em className="sy-lag">{_t(" · подбодрили")}</em>
                   : <> <em className="sy-lag">{plan.per === 'w' ? _tj("· отстал на {0} нед.", lag) : _tj("· отстал на {0} дн.", lag)}</em> <button type="button" className="link-btn" onClick={() => nudge(u)}>{_t("Подбодрить")}</button></>)}
@@ -262,7 +263,7 @@ function PlanView(p: StudyProps & { go: (s: Seg) => void; onFocus: () => void; o
 
       {pinned.length > 0 && (
         <div className="bw-card">
-          <span className="bw-k">{_t("📌 Важно от устаза")}</span>
+          <span className="bw-k"><IcT t={_t("📌 Важно от устаза")} /></span>
           {pinned.map((q) => <div key={q.id} className="sy-pin"><b>{q.body}</b>{q.answer && <p>{q.answer}</p>}</div>)}
         </div>
       )}
@@ -270,7 +271,7 @@ function PlanView(p: StudyProps & { go: (s: Seg) => void; onFocus: () => void; o
       <div className="bw-card">
         <div className="bw-dech"><span className="bw-k">{_t("Устаз")}</span>{d.me.owner && !pickT && teachers.length < 3 && <button type="button" className="link-btn" onClick={() => setPickT(true)}>{_t("+ Отметить")}</button>}</div>
         {teachers.length ? teachers.map((u) => (
-          <div key={u} className="su-mentor"><span>👳 {names[u]?.name || _t("Участник")}{u === me ? ` (${_t("ты")})` : ''}</span>{d.me.owner && <button type="button" className="link-btn" aria-label={_t("Убрать")} onClick={() => st.set({ teachers: d.state.teachers.filter((x) => x !== u) })}>✕</button>}</div>
+          <div key={u} className="su-mentor"><span><Ic e="👳" cls="lead" />{names[u]?.name || _t("Участник")}{u === me ? ` (${_t("ты")})` : ''}</span>{d.me.owner && <button type="button" className="link-btn" aria-label={_t("Убрать")} onClick={() => st.set({ teachers: d.state.teachers.filter((x) => x !== u) })}><Ic e="✕" /></button>}</div>
         )) : !pickT && <p className="bw-none">{d.me.owner ? _t("Если в круге есть учитель, отметь его: он даёт домашку, проверяет сдачи и отвечает на вопросы. Без устаза круг проверяет друг друга.") : _t("Устаза пока нет: сдачи проверяют друг друга.")}</p>}
         {pickT && (
           <div className="su-pick">
@@ -311,7 +312,7 @@ function CertCard({ st, me, names, today, update, state }: StudyProps) {
   return (
     <div className="sy-cert">
       <div className="sy-cert-in">
-        <div className="sy-cert-s" aria-hidden="true">🌙</div>
+        <div className="sy-cert-s" aria-hidden="true"><Ic e="🌙" /></div>
         <span className="bw-k">{_t("Living Muslim · круг «Учёба»")}</span>
         <h3>{_tj("{0}: пройдено", planTitle(plan))}</h3>
         <p>{names[me]?.name} · {plan.total} {unitMany(plan, plan.total ?? 0)}</p>
@@ -330,7 +331,7 @@ function CertCard({ st, me, names, today, update, state }: StudyProps) {
 // ——— voice: play a chat voice message, pick one of mine, or record one here ———
 function VoiceOf({ id, chat, me }: { id: number; chat: ChatApi; me: string }) {
   const m = chat.msgs.find((x) => x.id === id);
-  if (!m) return <span className="bw-sm">{_t("🎙 голосовое в чате")}</span>;
+  if (!m) return <span className="bw-sm"><IcT t={_t("🎙 голосовое в чате")} /></span>;
   return <Voice m={m} chat={chat} mine={m.uid === me} />;
 }
 function VoicePick({ chat, me, value, onChange, today }: { chat: ChatApi; me: string; value: number | null; onChange: (id: number | null) => void; today: string }) {
@@ -352,7 +353,7 @@ function VoicePick({ chat, me, value, onChange, today }: { chat: ChatApi; me: st
           <button type="button" className="link-btn" onClick={() => rec.stop(true)}>{_t("Отмена")}</button>
           <button type="button" className="pri-btn sy-sm" onClick={() => rec.stop(false)}>{_t("Готово")}</button></div>
       ) : rec.supported && chat.voiceOn && (
-        <button type="button" className="ghost-btn sy-wide" disabled={busy} onPointerDown={(e) => { e.preventDefault(); void rec.start(e.clientX); }}>{busy ? _t("Отправляю…") : _t("🎙 Записать голосом (держи или нажми)")}</button>
+        <button type="button" className="ghost-btn sy-wide" disabled={busy} onPointerDown={(e) => { e.preventDefault(); void rec.start(e.clientX); }}><IcT t={busy ? _t("Отправляю…") : _t("🎙 Записать голосом (держи или нажми)")} /></button>
       )}
       {(rec.msg || err) && <p className="bw-sm sy-err">{rec.msg || err}</p>}
       {recent.length > 0 && <span className="bw-sl">{_t("Или выбери своё голосовое из чата")}</span>}
@@ -394,7 +395,7 @@ function HandIn({ st, chat, me, today, post, task, onClose }: StudyProps & { tas
     <>
       <div className="dim" onClick={onClose} />
       <div className="sheet bw-sheet sy-sheet" role="dialog" aria-label={_t("Сдать")}>
-        <b>{task ? _tj("📝 Сдать: {0}", task.title) : _t("🎙 Сдать отрывок")}</b>
+        <b><IcT t={task ? _tj("📝 Сдать: {0}", task.title) : _t("🎙 Сдать отрывок")} /></b>
         {hifz && ref && (
           <>
             <span className="bw-sl">{_t("Сура")}</span>
@@ -457,8 +458,8 @@ function CheckSheet({ st, chat, me, names, post, sub, onClose }: StudyProps & { 
         <span className="bw-sl">{_t("Заметка")}</span>
         <input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={_t("Например: аят 5 пропустил слово, мадд 4 счёта")} />
         <div className="bw-row">
-          <button type="button" className="ghost-btn" disabled={busy} onClick={() => save('redo')}>{_t("🔁 Пересдать")}</button>
-          <button type="button" className="pri-btn" disabled={busy} onClick={() => save('ok')}>{_t("✓ Принято")}</button>
+          <button type="button" className="ghost-btn" disabled={busy} onClick={() => save('redo')}><IcT t={_t("🔁 Пересдать")} /></button>
+          <button type="button" className="pri-btn" disabled={busy} onClick={() => save('ok')}><IcT t={_t("✓ Принято")} /></button>
         </div>
       </div>
     </>
@@ -477,7 +478,7 @@ function SubRow({ s, p, onCheck }: { s: StSub; p: StudyProps; onCheck?: () => vo
       {r && s.status !== 'wait' && (
         <div className="sy-ay ro">{Array.from({ length: Math.max(0, Math.min(40, r.a2 - r.a1 + 1)) }, (_, i) => r.a1 + i).map((n) => <span key={n} className={s.marks.includes(n) ? 'x' : ''}>{n}</span>)}</div>
       )}
-      {s.note && <p className="sy-note">👳 «{s.note}»{s.checker && s.checker !== me ? ` · ${first(names, me, s.checker)}` : ''}</p>}
+      {s.note && <p className="sy-note"><Ic e="👳" cls="lead" />«{s.note}»{s.checker && s.checker !== me ? ` · ${first(names, me, s.checker)}` : ''}</p>}
       {onCheck && <button type="button" className="pri-btn sy-sm" onClick={onCheck}>{_t("Проверить")}</button>}
     </div>
   );
@@ -530,7 +531,7 @@ function HifzView(p: StudyProps) {
           {others.map((s) => <SubRow key={s.id} s={s} p={p} onCheck={canTeach && s.status !== 'wait' && s.uid !== me ? undefined : undefined} />)}
         </div>
       )}
-      <button type="button" className="bw-fab sy-fab" onClick={() => setHand(true)}>{_t("🎙 Сдать")}</button>
+      <button type="button" className="bw-fab sy-fab" onClick={() => setHand(true)}><IcT t={_t("🎙 Сдать")} /></button>
       {hand && <HandIn {...p} onClose={() => setHand(false)} />}
       {check && <CheckSheet {...p} sub={check} onClose={() => setCheck(null)} />}
     </>
@@ -557,10 +558,10 @@ function HomeworkView(p: StudyProps) {
     const late = t.due && t.due < today;
     return (
       <div key={t.id} className="bw-card sy-hw">
-        <div className="sy-who"><span className="sy-wn">👳 <b>{first(names, me, t.by)}</b></span><span className="sy-wr">{dm(t.created.slice(0, 10))}</span></div>
+        <div className="sy-who"><span className="sy-wn"><Ic e="👳" cls="lead" /><b>{first(names, me, t.by)}</b></span><span className="sy-wr">{dm(t.created.slice(0, 10))}</span></div>
         <b className="sy-hwt">{t.title}</b>
         {t.body && <p className="bw-sm">{t.body}</p>}
-        {(t.due || t.due_p) && <span className={`sy-tag ${late ? 'redo' : 'wait'}`}>⏳ {dueLabel(t, today)}</span>}
+        {(t.due || t.due_p) && <span className={`sy-tag ${late ? 'redo' : 'wait'}`}><Ic e="⏳" cls="lead" />{dueLabel(t, today)}</span>}
         <div className="bw-bar sy-bar"><i style={{ width: `${learners.length ? Math.round(handed.length / learners.length * 100) : 0}%` }} /></div>
         <small className="bw-sm">{_tj("Сдали {0} из {1}", handed.length, learners.length)}</small>
         <div className="sy-hwl">
@@ -571,8 +572,8 @@ function HomeworkView(p: StudyProps) {
           ); })}
         </div>
         {t.by !== me && !d.state.teachers.includes(me) && (!mine || mine.status === 'redo') && <button type="button" className="pri-btn sy-wide" onClick={() => setHand(t)}>{mine ? _t("Сдать ещё раз") : _t("Сдать")}</button>}
-        {mine?.note && <p className="sy-note">👳 «{mine.note}»</p>}
-        {canTeach && t.by === me && <button type="button" className="link-btn" onClick={() => setEdit(t)}>{_t("✏️ Изменить")}</button>}
+        {mine?.note && <p className="sy-note"><Ic e="👳" cls="lead" />«{mine.note}»</p>}
+        {canTeach && t.by === me && <button type="button" className="link-btn" onClick={() => setEdit(t)}><IcT t={_t("✏️ Изменить")} /></button>}
       </div>
     );
   };
@@ -604,7 +605,7 @@ function TaskSheet({ st, today, t, onClose, onSaved }: StudyProps & { t: Partial
     <>
       <div className="dim" onClick={onClose} />
       <div className="sheet bw-sheet sy-sheet" role="dialog" aria-label={_t("Задание")}>
-        <b>{x.id ? _t("📝 Задание") : _t("📝 Новое задание")}</b>
+        <b><IcT t={x.id ? _t("📝 Задание") : _t("📝 Новое задание")} /></b>
         <input maxLength={140} value={x.title ?? ''} onChange={(e) => setX({ ...x, title: e.target.value })} placeholder={_t("Например: выучить Ан-Наба 11–20")} autoFocus={!x.id} />
         <textarea rows={2} maxLength={600} value={x.body ?? ''} onChange={(e) => setX({ ...x, body: e.target.value })} placeholder={_t("Подробнее: как сдать, что повторить")} />
         <span className="bw-sl">{_t("Срок")}</span>
@@ -654,7 +655,7 @@ function FocusView({ st, me, names, today, onClose, post }: StudyProps & { onClo
   };
   return (
     <div className="sy-focus" role="dialog" aria-label={_t("Сажусь учить")}>
-      <button type="button" className="sy-x" aria-label={_t("Закрыть")} onClick={onClose}>✕</button>
+      <button type="button" className="sy-x" aria-label={_t("Закрыть")} onClick={onClose}><Ic e="✕" /></button>
       <small className="sy-fk">{planTitle(plan)}</small>
       <b className="sy-fh">{_t("Сажусь учить")}</b>
       <div className="sy-ring" style={{ background: `conic-gradient(var(--sy-2) 0 ${Math.round(frac * 100)}%, var(--surface-2) ${Math.round(frac * 100)}% 100%)` }}>
@@ -700,13 +701,13 @@ function QuestionsView(p: StudyProps) {
           <div key={q.id} className="sy-q">
             <b>{q.body}</b>
             <div className="sy-qm">
-              <button type="button" className={`sy-too${q.too_me ? ' on' : ''}`} disabled={q.mine} onClick={() => st.too(q.id)}>🙋 {q.mine ? _t("мой вопрос") : _t("у меня тоже")}{q.too ? ` · ${q.too}` : ''}</button>
+              <button type="button" className={`sy-too${q.too_me ? ' on' : ''}`} disabled={q.mine} onClick={() => st.too(q.id)}><Ic e="🙋" cls="lead" />{q.mine ? _t("мой вопрос") : _t("у меня тоже")}{q.too ? ` · ${q.too}` : ''}</button>
               <span>{who(q)} · {dm(q.created.slice(0, 10))}</span>
               {q.priv && <span className="sy-tag u">{_t("только устазу")}</span>}
             </div>
             <div className="sy-qa">
               {canTeach && !q.mine && <button type="button" className="pri-btn sy-sm" onClick={() => setAns(q)}>{_t("Ответить")}</button>}
-              {!d.state.teachers.length && <button type="button" className="link-btn" onClick={() => askAssistant(_tj("Вопрос из учебного круга: {0}. Ответь коротко и бережно, по возможности с источником, и добавь, что точный ответ лучше уточнить у знающего.", q.body))}>{_t("✨ Спросить помощника")}</button>}
+              {!d.state.teachers.length && <button type="button" className="link-btn" onClick={() => askAssistant(_tj("Вопрос из учебного круга: {0}. Ответь коротко и бережно, по возможности с источником, и добавь, что точный ответ лучше уточнить у знающего.", q.body))}><IcT t={_t("✨ Спросить помощника")} /></button>}
               {(q.mine || d.me.lead) && <button type="button" className="link-btn" onClick={() => { if (confirm(_t("Удалить вопрос?"))) st.ask(null, q.id); }}>{_t("Удалить")}</button>}
             </div>
           </div>
@@ -718,7 +719,7 @@ function QuestionsView(p: StudyProps) {
         {list.length ? list.map((q) => (
           <div key={q.id} className="sy-q">
             <b>{q.pinned ? '📌 ' : ''}{q.body}</b>
-            {q.answer && <p className="sy-ans">👳 {q.answer}</p>}
+            {q.answer && <p className="sy-ans"><Ic e="👳" cls="lead" />{q.answer}</p>}
             {q.ans_msg && <VoiceOf id={q.ans_msg} chat={p.chat} me={me} />}
             <div className="sy-qm"><span>{q.tag && <span className="sy-tag ok">{q.tag}</span>} {first(names, me, q.ans_by)} · {q.ans_at ? dm(q.ans_at.slice(0, 10)) : ''}</span>
               {canTeach && <button type="button" className="link-btn" onClick={() => setAns(q)}>{_t("Изменить")}</button>}</div>
@@ -749,7 +750,7 @@ function AskSheet({ st, post, onClose }: StudyProps & { onClose: () => void }) {
     <>
       <div className="dim" onClick={onClose} />
       <div className="sheet bw-sheet sy-sheet" role="dialog" aria-label={_t("Вопрос")}>
-        <b>{_t("❓ Вопрос к устазу")}</b>
+        <b><IcT t={_t("❓ Вопрос к устазу")} /></b>
         <textarea rows={3} maxLength={400} value={body} onChange={(e) => setBody(e.target.value)} placeholder={_t("Например: как отличить ихфа от изхара на слух?")} autoFocus />
         <div className="bw-chips">{Q_TAGS().map((t) => <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(tag === t ? '' : t)}>{t}</button>)}</div>
         <label className="sy-chk"><input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /> {_t("Спросить анонимно: имя не увидит никто")}</label>
@@ -779,13 +780,13 @@ function AnswerSheet({ st, chat, me, today, q, onClose, onDone }: StudyProps & {
     <>
       <div className="dim" onClick={onClose} />
       <div className="sheet bw-sheet sy-sheet" role="dialog" aria-label={_t("Ответ")}>
-        <b>{_t("👳 Ответ")}</b>
+        <b><IcT t={_t("👳 Ответ")} /></b>
         <p className="sy-lbl">{q.body}</p>
         <textarea rows={3} maxLength={1500} value={text} onChange={(e) => setText(e.target.value)} placeholder={_t("Ответ текстом")} />
         <span className="bw-sl">{_t("Или голосом")}</span>
         <VoicePick chat={chat} me={me} value={msg} onChange={setMsg} today={today} />
         <div className="bw-chips">{Q_TAGS().map((t) => <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(tag === t ? '' : t)}>{t}</button>)}</div>
-        <label className="sy-chk"><input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} /> {_t("📌 Закрепить во вкладке «План»")}</label>
+        <label className="sy-chk"><input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} /> <IcT t={_t("📌 Закрепить во вкладке «План»")} /></label>
         <div className="bw-row">
           <button type="button" className="link-btn" onClick={onClose}>{_t("Отмена")}</button>
           <button type="button" className="pri-btn" disabled={(!text.trim() && !msg) || busy} onClick={save}>{_t("Ответить")}</button>
@@ -837,7 +838,7 @@ function QuizView(p: StudyProps) {
               {q.o.map((o, j) => <button key={j} type="button" className="sy-opt" aria-pressed={pick[i] === j} onClick={() => { const n = [...pick]; n[i] = j; setPick(n); }}>{o}</button>)}
             </div>
           ))}
-          <small className="bw-sm">{_t("🔒 Твой ответ видишь только ты")}</small>
+          <small className="bw-sm"><IcT t={_t("🔒 Твой ответ видишь только ты")} /></small>
           <button type="button" className="pri-btn sy-wide" disabled={z.qs.some((_, i) => pick[i] == null)} onClick={send}>{_t("Отправить ответы")}</button>
         </div>
       ) : !open && !canTeach ? (
@@ -861,7 +862,7 @@ function QuizView(p: StudyProps) {
           </div>
         </>
       )}
-      {canTeach && z.by === me && z.n === 0 && <button type="button" className="link-btn sy-more" onClick={() => setEdit(z.qs)}>{_t("✏️ Изменить квиз")}</button>}
+      {canTeach && z.by === me && z.n === 0 && <button type="button" className="link-btn sy-more" onClick={() => setEdit(z.qs)}><IcT t={_t("✏️ Изменить квиз")} /></button>}
       {canTeach && open && daysBetween(z.week, today) >= 0 && <button type="button" className="link-btn sy-more" onClick={() => setEdit([{ q: '', o: ['', ''], ok: 0, src: '' }])}>{_t("Квиз на следующую пятницу")}</button>}
       <p className="bw-note">{_tj("Составил(а): {0}", first(names, me, z.by))}</p>
     </>
@@ -886,7 +887,7 @@ function QuizEditor({ st, week, qs: init, onClose, post }: StudyProps & { qs: St
       <span className="bw-k">{_tj("Квиз на пятницу, {0}", dm(week))}</span>
       {qs.map((q, i) => (
         <div key={i} className="sy-qeq">
-          <div className="bw-dech"><b>{_tj("Вопрос {0}", i + 1)}</b>{qs.length > 1 && <button type="button" className="link-btn" onClick={() => setQs(qs.filter((_, j) => j !== i))}>✕</button>}</div>
+          <div className="bw-dech"><b>{_tj("Вопрос {0}", i + 1)}</b>{qs.length > 1 && <button type="button" className="link-btn" onClick={() => setQs(qs.filter((_, j) => j !== i))}><Ic e="✕" /></button>}</div>
           <input maxLength={200} value={q.q} onChange={(e) => up(i, { q: e.target.value })} placeholder={_t("Например: какое правило в слове مِنْ بَعْدِ ?")} />
           {q.o.map((o, j) => (
             <div key={j} className="sy-qeo">
@@ -944,10 +945,10 @@ function NotesView(p: StudyProps) {
               <small>{n.checked ? _t("Проверено устазом ✓") : hasT ? _t("Устаз ещё не проверил") : _t("Конспект от помощника. Устаза в круге нет: сверяй с учителем")}</small></div>
           ) : n.has_ai && <p className="bw-sm">{_t("Главные мысли появятся, когда устаз проверит конспект.")}</p>}
           {n.cards.length > 0 && <div className="sy-fc">{n.cards.map((c, i) => <span key={i}><b>{c.a}</b>{c.t}</span>)}</div>}
-          {n.body && (open === n.id ? <p className="sy-body sy-full">{n.body}</p> : <button type="button" className="link-btn" onClick={() => setOpen(n.id)}>{_t("📄 Полный текст")}</button>)}
+          {n.body && (open === n.id ? <p className="sy-body sy-full">{n.body}</p> : <button type="button" className="link-btn" onClick={() => setOpen(n.id)}><IcT t={_t("📄 Полный текст")} /></button>)}
           <div className="sy-qa">
-            {teacher && !n.checked && n.points.length > 0 && <button type="button" className="pri-btn sy-sm" onClick={() => st.setNote(n.id, { checked: true })}>{_t("✓ Проверено")}</button>}
-            {(n.by === me || teacher || !hasT) && <button type="button" className="link-btn" onClick={() => setEdit(n)}>{_t("✏️ Изменить")}</button>}
+            {teacher && !n.checked && n.points.length > 0 && <button type="button" className="pri-btn sy-sm" onClick={() => st.setNote(n.id, { checked: true })}><IcT t={_t("✓ Проверено")} /></button>}
+            {(n.by === me || teacher || !hasT) && <button type="button" className="link-btn" onClick={() => setEdit(n)}><IcT t={_t("✏️ Изменить")} /></button>}
             <small className="bw-sm">{first(names, me, n.by)}</small>
           </div>
         </div>
@@ -999,12 +1000,12 @@ function NoteSheet({ st, chat, me, today, post, n, onClose }: StudyProps & { n: 
     <>
       <div className="dim" onClick={onClose} />
       <div className="sheet bw-sheet sy-sheet" role="dialog" aria-label={_t("Конспект")}>
-        <b>{x.id ? _t("📄 Конспект") : _t("📄 Новый конспект")}</b>
+        <b><IcT t={x.id ? _t("📄 Конспект") : _t("📄 Новый конспект")} /></b>
         <input maxLength={120} value={x.title ?? ''} onChange={(e) => setX({ ...x, title: e.target.value })} placeholder={_t("Например: Урок 6 · Нун с сукуном")} />
         <input type="date" value={day} onChange={(e) => setX({ ...x, day: e.target.value || today })} aria-label={_t("Дата урока")} />
         <textarea rows={6} maxLength={20000} value={x.body ?? ''} onChange={(e) => setX({ ...x, body: e.target.value })} placeholder={_t("Текст урока: запиши главное или вставь расшифровку")} />
-        {voices.length > 0 && <button type="button" className="ghost-btn sy-wide" disabled={!!busy} onClick={takeVoices}>{busy === 'tr' ? _t("Расшифровываю…") : _tj("🎙 Взять текст голосовых за этот день · {0}{1}", voices.length, withText.length ? _tj(" ({0} уже в тексте)", withText.length) : '')}</button>}
-        <button type="button" className="ghost-btn sy-wide" disabled={!!busy || (x.body ?? '').trim().length < 80} onClick={makeAi}>{busy === 'ai' ? _t("Помощник читает…") : _t("✨ 3 главные мысли и карточки")}</button>
+        {voices.length > 0 && <button type="button" className="ghost-btn sy-wide" disabled={!!busy} onClick={takeVoices}><IcT t={busy === 'tr' ? _t("Расшифровываю…") : _tj("🎙 Взять текст голосовых за этот день · {0}{1}", voices.length, withText.length ? _tj(" ({0} уже в тексте)", withText.length) : '')} /></button>}
+        <button type="button" className="ghost-btn sy-wide" disabled={!!busy || (x.body ?? '').trim().length < 80} onClick={makeAi}><IcT t={busy === 'ai' ? _t("Помощник читает…") : _t("✨ 3 главные мысли и карточки")} /></button>
         {(x.points ?? []).length > 0 && (
           <>
             <span className="bw-sl">{_t("Главные мысли")}</span>
@@ -1018,7 +1019,7 @@ function NoteSheet({ st, chat, me, today, post, n, onClose }: StudyProps & { n: 
               <div key={i} className="sy-qeo">
                 <input maxLength={80} value={c.a} onChange={(e) => setX({ ...x, cards: x.cards!.map((y, j) => (j === i ? { ...y, a: e.target.value } : y)) })} />
                 <input maxLength={80} value={c.t} onChange={(e) => setX({ ...x, cards: x.cards!.map((y, j) => (j === i ? { ...y, t: e.target.value } : y)) })} />
-                <button type="button" className="link-btn" onClick={() => setX({ ...x, cards: x.cards!.filter((_, j) => j !== i) })}>✕</button>
+                <button type="button" className="link-btn" onClick={() => setX({ ...x, cards: x.cards!.filter((_, j) => j !== i) })}><Ic e="✕" /></button>
               </div>
             ))}
           </>
@@ -1041,15 +1042,15 @@ function CardsView({ cards, onClose }: { cards: { a: string; t: string }[]; onCl
   const c = deck[i % deck.length];
   return (
     <div className="sy-focus sy-cards" role="dialog" aria-label={_t("Карточки")}>
-      <button type="button" className="sy-x" aria-label={_t("Закрыть")} onClick={onClose}>✕</button>
+      <button type="button" className="sy-x" aria-label={_t("Закрыть")} onClick={onClose}><Ic e="✕" /></button>
       <small className="sy-fk">{_tj("Карточка {0} из {1}", (i % deck.length) + 1, deck.length)}</small>
       <button type="button" className={`sy-card${flip ? ' back' : ''}`} onClick={() => setFlip(!flip)}>
         {flip ? <span>{c.t}</span> : <b>{c.a}</b>}
         <small>{flip ? _t("ответ") : _t("нажми, чтобы увидеть ответ")}</small>
       </button>
       <div className="bw-row">
-        <button type="button" className="ghost-btn" onClick={() => { setFlip(false); setI(i + 1); }}>{_t("🔁 Ещё раз позже")}</button>
-        <button type="button" className="pri-btn" onClick={() => { setFlip(false); setI(i + 1); }}>{_t("✓ Знаю")}</button>
+        <button type="button" className="ghost-btn" onClick={() => { setFlip(false); setI(i + 1); }}><IcT t={_t("🔁 Ещё раз позже")} /></button>
+        <button type="button" className="pri-btn" onClick={() => { setFlip(false); setI(i + 1); }}><IcT t={_t("✓ Знаю")} /></button>
       </div>
     </div>
   );

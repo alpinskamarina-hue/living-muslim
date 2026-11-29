@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Ic } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import type { AppState, Habit, Mark, Sphere } from '../types';
 import { ProGate } from './Plan';
 import { limitOf } from '../plan';
@@ -114,7 +114,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open }: Pro
 
   return (
     <div className="page vids">
-      <button type="button" className="link-btn pro-back" onClick={onExit}>{_t("← Практика")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>
       <h1 className="page-h">{_t("Курсы")}</h1>
       <p className="page-sub">{_t("Короткие уроки, заметки, практика и тесты. В конце сертификат, которым можно поделиться.")}</p>
 
@@ -167,7 +167,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open }: Pro
           <div className="cs-done-list">
             {finished.map(({ it, d }) => (
               <button key={it!.id} type="button" className="cs-done" onClick={() => go({ page: 'cert', item: it! })}>
-                <i aria-hidden="true">🏅</i><span><b>{it!.title}</b><small>{_t("Сертификат · {0}", fromKey(d).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }))}</small></span>
+                <i aria-hidden="true"><Ic e="🏅" /></i><span><b>{it!.title}</b><small>{_t("Сертификат · {0}", fromKey(d).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }))}</small></span>
               </button>
             ))}
           </div>
@@ -196,12 +196,12 @@ function Card({ item, vs, stat, onClick }: { item: VideoItem; vs: VideoState; st
   return (
     <button type="button" className={`vcard${lock ? ' lk' : ''}`} onClick={onClick}>
       <span className="vth" style={first ? { backgroundImage: `url(${thumb(first)})` } : undefined}>
-        {lock && <i className="vlock" aria-hidden="true">🔒</i>}
+        {lock && <i className="vlock" aria-hidden="true"><Ic e="🔒" /></i>}
         {item.kind === 'list' && count > 0 && <i className="vdur">{count} {count === 1 ? _t("урок") : count < 5 ? _t("урока") : _t("уроков")}</i>}
         {done > 0 && count > 0 && <i className="vbar" style={{ width: `${(done / count) * 100}%` }} />}
       </span>
       <b>{item.title}{item.pro && <span className="pro-badge sm">PRO</span>}</b>
-      <small>{catOf(item.cat).ic} {item.channel}{item.lang === 'en' ? ' · EN' : ''}{vs.doneC?.[item.id] ? _t(" · пройден ✓") : (planOf(item)?.final?.length || planOf(item)?.modules?.some((m) => m.quiz?.length)) ? _t(" · с тестами") : ''}</small>
+      <small><Ic e={catOf(item.cat).ic} cls="lead" />{item.channel}{item.lang === 'en' ? ' · EN' : ''}{vs.doneC?.[item.id] ? _t(" · пройден") : (planOf(item)?.final?.length || planOf(item)?.modules?.some((m) => m.quiz?.length)) ? _t(" · с тестами") : ''}</small>
       {lock ? <small className="vlk">{_t("Откроется после «{0}»", lock.title)}</small> : <StatLine stat={stat} />}
     </button>
   );
@@ -267,7 +267,7 @@ function Course({ item, vs, setVs, by, stat, onOpenItem, onBack, onPlay, onQuiz,
 
   return (
     <div className="page vids">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← Курсы")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← Курсы")} /></button>
       {by && <p className="cs-by">{_t("@{0} прошёл этот курс и делится им с тобой", by)}</p>}
       {items[0] && <div className="vth big" style={{ backgroundImage: `url(${thumb(items[0].id)})` }}><i className="vdur">{_tj("{0} уроков{1}", items.length, total ? ` · ${dur(total)}` : '')}</i></div>}
       <small className="cs-kick">{advanced ? _t("Продвинутый · ") : ''}{_t("Курс · {0}", catOf(item.cat).ru)}{tests ? _t(" · {0} теста", tests) : ''}</small>
@@ -276,7 +276,7 @@ function Course({ item, vs, setVs, by, stat, onOpenItem, onBack, onPlay, onQuiz,
       {about && <p className="cs-about">{about}</p>}
       {needs && (
         <div className="cs-lock">
-          <b>{_t("🔒 Откроется после курса «{0}»", needs.title)}</b>
+          <b><IcT t={_t("🔒 Откроется после курса «{0}»", needs.title)} /></b>
           <small>{_t("Это продолжение. Сначала пройди первый курс до сертификата.")}</small>
           <button type="button" className="pri-btn" onClick={() => onOpenItem(needs)}>{_t("Открыть «{0}»", needs.title)}</button>
         </div>
@@ -286,10 +286,10 @@ function Course({ item, vs, setVs, by, stat, onOpenItem, onBack, onPlay, onQuiz,
       <p className="page-sub">{items.length ? _t("{0}% · {1} из {2} уроков · ", cv.pct, cv.done, items.length) : ''}{data?.channel || item.channel || ''}</p>
       {(gate || (locked && !cv.done)) && <ProGate k="courses" have={started.size} />}
       {cv.complete ? (
-        <button type="button" className="cs-cert" onClick={onCert}><i aria-hidden="true">🏅</i><span><b>{_t("Курс пройден")}</b><small>{_t("Открыть сертификат и поделиться")}</small></span></button>
+        <button type="button" className="cs-cert" onClick={onCert}><i aria-hidden="true"><Ic e="🏅" /></i><span><b>{_t("Курс пройден")}</b><small>{_t("Открыть сертификат и поделиться")}</small></span></button>
       ) : items.length > 0 && !needs && <button type="button" className="pri-btn big-btn" onClick={main}>{mainLabel}</button>}
       {!needs && !item.mine && items.length > 1 && isCloud && myCircles().length > 0 && !cv.complete && (
-        <button type="button" className="ghost-btn cs-withc" onClick={() => setWithC(true)}>{_t("👥 Пройти с кругом")}</button>
+        <button type="button" className="ghost-btn cs-withc" onClick={() => setWithC(true)}><IcT t={_t("👥 Пройти с кругом")} /></button>
       )}
       {withC && <WithCircle item={item} n={items.length} onClose={() => setWithC(false)} onDone={(cur) => { setWithC(false); begin(); setMsg(cur ? _t("Готово: курс недели появится в круге через минуту") : ''); }} />}
       {err && <p className="warn">{_t("Не получилось загрузить уроки. Проверь интернет и открой курс ещё раз.")}</p>}
@@ -371,12 +371,12 @@ function Quiz({ item, k, vs, setVs, onBack, onCert }: {
   };
   const again = () => { setI(0); setPick(null); setRight(0); setEnd(null); };
 
-  if (!qs.length) return <div className="page vids"><button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← К курсу")}</button><p className="tiny">{_t("В этом тесте пока нет вопросов.")}</p></div>;
+  if (!qs.length) return <div className="page vids"><button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← К курсу")} /></button><p className="tiny">{_t("В этом тесте пока нет вопросов.")}</p></div>;
   if (end !== null) {
     const ok = end >= PASS;
     return (
       <div className="page vids cs-quiz">
-        <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← К курсу")}</button>
+        <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← К курсу")} /></button>
         <small className="cs-kick">{title}</small>
         <div className={`cs-score${ok ? ' ok' : ''}`}><b>{end}%</b><span>{_t("{0} из {1} верно", right, qs.length)}</span></div>
         <h1 className="page-h sm">{ok ? _t("Тест сдан. Машаллах!") : _t("Пока не сдан")}</h1>
@@ -390,7 +390,7 @@ function Quiz({ item, k, vs, setVs, onBack, onCert }: {
   }
   return (
     <div className="page vids cs-quiz">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← К курсу")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← К курсу")} /></button>
       <small className="cs-kick">{title} · {_t("вопрос {0} из {1}", i + 1, qs.length)}</small>
       <div className="cs-steps">{qs.map((_, j) => <i key={j} data-on={j <= i || undefined} />)}</div>
       <h1 className="page-h sm">{q.q}</h1>
@@ -446,7 +446,7 @@ function Cert({ item, state, vs, setVs, onBack, onNotes, onOpenItem }: { item: V
   };
   return (
     <div className="page vids">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← К курсу")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← К курсу")} /></button>
       {!data ? <p className="tiny">{_t("Загружаю…")}</p> : !ready ? (
         <p className="page-sub">{_t("Сертификат появится, когда пройдёшь все уроки и тесты курса.")}</p>
       ) : (
@@ -456,10 +456,10 @@ function Cert({ item, state, vs, setVs, onBack, onNotes, onOpenItem }: { item: V
           <button type="button" className="pri-btn big-btn" onClick={share}>{_t("Поделиться")}</button>
           {msg && <p className="tiny">{msg}</p>}
           {!name && <p className="tiny">{_t("Добавь ник в профиле, и он появится на сертификате.")}</p>}
-          <p className="cs-badge">{_t("🏅 Значок курса добавлен в профиль")}</p>
+          <p className="cs-badge"><IcT t={_t("🏅 Значок курса добавлен в профиль")} /></p>
           {next.map((x) => (
             <button key={x.id} type="button" className="cs-next" onClick={() => onOpenItem(x)}>
-              <i aria-hidden="true">🔓</i><span><small>{_t("Открылся следующий курс")}</small><b>{x.title}</b></span><em aria-hidden="true">›</em>
+              <i aria-hidden="true"><Ic e="🔓" /></i><span><small>{_t("Открылся следующий курс")}</small><b>{x.title}</b></span><em aria-hidden="true">›</em>
             </button>
           ))}
           {!item.mine && <RateBox item={item} vs={vs} setVs={setVs} />}
@@ -481,14 +481,14 @@ function Notes({ item, vs, onBack }: { item: VideoItem; vs: VideoState; onBack: 
   const text = [item.title, ...rows.map((r) => [`${r.i + 1}. ${r.x.title}`, r.note, r.act ? _t("Сделал: {0}", r.act) : ''].filter(Boolean).join('\n'))].join('\n\n');
   return (
     <div className="page vids">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← К курсу")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← К курсу")} /></button>
       <h1 className="page-h">{_t("Мой конспект")}</h1>
       <p className="page-sub">{item.title}</p>
       {!rows.length ? <p className="tiny">{_t("Здесь соберутся твои заметки к урокам и сделанная практика. Пиши заметку под видео, пока смотришь.")}</p> : (
         <>
           <div className="cs-notes">
             {rows.map((r) => (
-              <div key={r.x.id}><small>{_t("Урок {0}. {1}", r.i + 1, r.x.title)}</small>{r.note && <p>{r.note}</p>}{r.act && <p className="cs-act">✓ {r.act}</p>}</div>
+              <div key={r.x.id}><small>{_t("Урок {0}. {1}", r.i + 1, r.x.title)}</small>{r.note && <p>{r.note}</p>}{r.act && <p className="cs-act"><Ic e="✓" cls="lead" />{r.act}</p>}</div>
             ))}
           </div>
           <div className="cs-row">
@@ -508,7 +508,7 @@ function StatLine({ stat, big }: { stat?: CStat; big?: boolean }) {
   if (!stat || (!stat.n && !stat.done)) return null;
   return (
     <small className={big ? 'cs-stat' : 'vstat'}>
-      {stat.n > 0 && <><b>★ {starsText(stat.avg)}</b>{big ? ` · ${stat.n} ${plural(stat.n, _t("оценка"), _t("оценки"), _t("оценок"))}` : ''}</>}
+      {stat.n > 0 && <><b><Ic e="★" cls="lead" />{starsText(stat.avg)}</b>{big ? ` · ${stat.n} ${plural(stat.n, _t("оценка"), _t("оценки"), _t("оценок"))}` : ''}</>}
       {stat.done > 0 && `${stat.n > 0 ? ' · ' : ''}${_t("{0} прошли", stat.done)}`}
     </small>
   );
@@ -568,7 +568,7 @@ function RateBox({ item, vs, setVs }: { item: VideoItem; vs: VideoState; setVs: 
       <b>{_t("Как тебе курс?")}</b>
       <div className="cs-stars" role="radiogroup" aria-label={_t("Оценка")}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={s === n} aria-label={_t("{0} из 5", n)} className={n <= s ? 'on' : ''} onClick={() => setS(n)}>★</button>
+          <button key={n} type="button" role="radio" aria-checked={s === n} aria-label={_t("{0} из 5", n)} className={n <= s ? 'on' : ''} onClick={() => setS(n)}><Ic e="★" /></button>
         ))}
       </div>
       <textarea rows={3} maxLength={600} value={t} onChange={(e) => setT(e.target.value)} placeholder={_t("Что тебе дал курс? (по желанию)")} />
@@ -602,7 +602,7 @@ function WithCircle({ item, n, onClose, onDone }: { item: VideoItem; n: number; 
         <div className="cs-circles">
           {list.map((c) => (
             <button key={c.code} type="button" aria-pressed={code === c.code} onClick={() => setCode(c.code)}>
-              <i aria-hidden="true">{kindOf(c.kind)?.ic ?? '👥'}</i><b>{c.title || _t("Круг")}</b>{code === c.code && <em aria-hidden="true">✓</em>}
+              <i aria-hidden="true">{kindOf(c.kind)?.ic ?? '👥'}</i><b>{c.title || _t("Круг")}</b>{code === c.code && <em aria-hidden="true"><Ic e="✓" /></em>}
             </button>
           ))}
         </div>
@@ -722,7 +722,7 @@ function Player({ item, idx, vs, setVs, habitName, onBack, onIdx, onQuiz, onHabi
   return (
     <div className="page vids vplayer">
       <div className="vframe"><div ref={host} />{!lesson && <span className="vload">{err ? _t("Не получилось загрузить видео") : _t("Загружаю…")}</span>}</div>
-      <button type="button" className="link-btn pro-back" onClick={onBack}>← {item.kind === 'list' ? item.title : _t("Курсы")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><Ic e="←" cls="lead" />{item.kind === 'list' ? item.title : _t("Курсы")}</button>
       {lesson && <small className="cs-kick">{mod?.title ? _t("Модуль {0} · ", mod.i + 1) : ''}{items.length > 1 ? _t("урок {0} из {1}", idx + 1, items.length) : ''}</small>}
       {lesson && <h1 className="page-h sm">{lesson.title}</h1>}
       <div className="vspeed">
@@ -748,7 +748,7 @@ function Player({ item, idx, vs, setVs, habitName, onBack, onIdx, onQuiz, onHabi
           <small>{_t("Практика на сегодня")}</small>
           <p>{lp.act}</p>
           <div className="cs-row">
-            {actDone ? <span className="vdone">{_t("✓ Сделано")}</span> : <button type="button" className="pri-btn" onClick={tickAct}>{_t("Сделал")}</button>}
+            {actDone ? <span className="vdone"><IcT t={_t("✓ Сделано")} /></span> : <button type="button" className="pri-btn" onClick={tickAct}>{_t("Сделал")}</button>}
             <button type="button" className="ghost-btn" onClick={makeHabit}>{_t("Сделать привычкой")}</button>
           </div>
           {habitMsg && <p className="tiny">{habitMsg}</p>}
@@ -756,15 +756,15 @@ function Player({ item, idx, vs, setVs, habitName, onBack, onIdx, onQuiz, onHabi
       )}
 
       {done ? (
-        <p className="vdone">{_tj("✓ Урок пройден{0}", habitName ? _t(" · привычка «{0}» отмечена", habitName) : '')}</p>
+        <p className="vdone"><IcT t={_tj("✓ Урок пройден{0}", habitName ? _t(" · привычка «{0}» отмечена", habitName) : '')} /></p>
       ) : (
-        <button type="button" className="pri-btn big-btn" onClick={markDone} disabled={!lesson}>{_t("✓ Урок пройден")}</button>
+        <button type="button" className="pri-btn big-btn" onClick={markDone} disabled={!lesson}><IcT t={_t("✓ Урок пройден")} /></button>
       )}
       {quizHere ? <button type="button" className="pri-btn big-btn" onClick={() => onQuiz(mod!.i)}>{_t("Мини-тест модуля {0} →", mod!.i + 1)}</button>
         : !isLast ? <button type="button" className={done ? 'pri-btn big-btn' : 'ghost-btn'} onClick={() => onIdx(idx + 1)}>{_t("Следующий урок →")}</button>
         : done && final.length ? <button type="button" className="pri-btn big-btn" onClick={() => onQuiz('f')}>{_t("Итоговый тест →")}</button>
         : done ? <button type="button" className="ghost-btn" onClick={onBack}>{_t("К курсу")}</button> : null}
-      {idx > 0 && <button type="button" className="link-btn" onClick={() => onIdx(idx - 1)}>{_t("← Предыдущий урок")}</button>}
+      {idx > 0 && <button type="button" className="link-btn" onClick={() => onIdx(idx - 1)}><IcT t={_t("← Предыдущий урок")} /></button>}
     </div>
   );
 }
@@ -787,7 +787,7 @@ function AddVideo({ onBack, onAdd }: { onBack: () => void; onAdd: (it: VideoItem
 
   return (
     <div className="page vids">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← Курсы")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← Курсы")} /></button>
       <h1 className="page-h">{_t("Добавить своё видео")}</h1>
       <p className="page-sub">{_t("Видео или целый плейлист с YouTube. Видно только тебе.")}</p>
       <label className="field">
@@ -804,7 +804,7 @@ function AddVideo({ onBack, onAdd }: { onBack: () => void; onAdd: (it: VideoItem
           </div>
           <div className="field"><span>{_t("Вкладка")}</span></div>
           <div className="vchips">
-            {VIDEO_CATS.map((c) => <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.ic} {c.ru}</button>)}
+            {VIDEO_CATS.map((c) => <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}><Ic e={c.ic} cls="lead" />{c.ru}</button>)}
           </div>
           <button type="button" className="pri-btn big-btn" onClick={() => onAdd({ kind: found.kind, id: found.id, cat, title: found.title, channel: found.channel, count: found.count, mine: true })}>
             {found.kind === 'list' ? _t("Добавить как курс") : _t("Добавить видео")}

@@ -3,6 +3,7 @@
 // saw on the pack themselves; otherwise the answer says honestly what was and was not found in the ingredients.
 // A product the open database does not know can be checked from a photo of its ingredient list (read by AI).
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import type { AppState } from '../types';
 import { makeDetector, validCode } from '../barcode';
 import { readIngredients, shrink, PHOTO_LIMIT } from '../foodphoto';
@@ -233,12 +234,12 @@ export function HalalScan({ state, today, onClose, start }: { state: AppState; t
       <video ref={video} playsInline muted />
       <div className="bc-frame"><u /></div>
       <div className="bc-hd">
-        <button type="button" className="icon-btn" onClick={close} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={close} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         {hist.length > 0
           ? <button type="button" className="hs-pill" onClick={() => { stopCam(); setStage({ s: 'hist', back: { s: 'cam' } }); }}>{offline ? _tj("Без интернета: {0} сохранённых", hist.length) : _tj("Проверено: {0}", hist.length)}</button>
           : <b>{_t("Халяль-сканер")}</b>}
         <span className="hs-sp" />
-        {torch !== null && <button type="button" className={`icon-btn bc-torch${torch ? ' on' : ''}`} onClick={toggleTorch} aria-label={_t("Фонарик")}>🔦</button>}
+        {torch !== null && <button type="button" className={`icon-btn bc-torch${torch ? ' on' : ''}`} onClick={toggleTorch} aria-label={_t("Фонарик")}><Ic e="🔦" /></button>}
       </div>
       <p className="bc-msg">
         {camErr === 'denied' ? <><b>{_t("Нет доступа к камере")}</b><small>{_t("Разреши камеру для этого сайта в настройках браузера или введи цифры под штрихкодом.")}</small></>
@@ -287,7 +288,7 @@ export function HalalScan({ state, today, onClose, start }: { state: AppState; t
     body = (<>
       {head(_t("Халяль-сканер"), group(stage.code))}
       <div className="fp-body"><div className="fp-err">
-        <div className="fp-big">📶</div><b>{_t("Не получилось связаться")}</b><p>{_t("Проверь интернет и попробуй ещё раз. Товары, которые ты уже проверял, открываются и без интернета.")}</p>
+        <div className="fp-big"><Ic e="📶" /></div><b>{_t("Не получилось связаться")}</b><p>{_t("Проверь интернет и попробуй ещё раз. Товары, которые ты уже проверял, открываются и без интернета.")}</p>
         <button type="button" className="pri-btn" onClick={() => find(stage.code)}>{_t("Попробовать ещё раз")}</button>
         <button type="button" className="link-btn fp-center" onClick={() => setStage({ s: 'cam' })}>{_t("Сканировать другой")}</button>
       </div></div>

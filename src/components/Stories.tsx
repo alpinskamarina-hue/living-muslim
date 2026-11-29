@@ -1,5 +1,6 @@
 // Stories in circles: the strip on the «Круги» list, the full-screen viewer, «Новая сторис» and «Кто посмотрел».
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import type { AppState } from '../types';
 import type { Member } from '../circle';
 import { meRpc, myCircles, currentCircle } from '../cloud';
@@ -9,7 +10,6 @@ import {
   type Story, type StoryBg, type StoryCard, type StoryGroup, type StoriesApi, type StoryKind, type Viewer,
 } from '../stories';
 import { _t } from '../i18n';
-import { Ic } from './LIcon';
 import { plural } from '../dates';
 import { useSec } from '../usage';
 
@@ -190,7 +190,7 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
         <Face name={g.name} color={g.color} url={face} size={36} />
         <div><b>{mine ? _t('Моя сторис') : g.name}</b><small>{agoOf(s.at)} · {cur.in.map((c) => `«${circleTitle(c)}»`).join(', ')}</small></div>
         <button type="button" aria-label={_t('Ещё')} onClick={() => setMenu(true)}>⋯</button>
-        <button type="button" aria-label={_t('Закрыть')} onClick={close}>✕</button>
+        <button type="button" aria-label={_t('Закрыть')} onClick={close}><Ic e="✕" /></button>
       </div>
       <div className="st-stage" onClick={tap} onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)}>
         <StoryFace s={cur} photo={photo} />
@@ -230,7 +230,7 @@ function StoryMenu({ s, mine, api, onClose, onGone }: { s: Story; mine: boolean;
         ) : (
           <>
             <button type="button" onClick={async () => { const ok = await api.report(s.id, _t('неуместно')); setDone(ok ? _t('Спасибо. Жалоба ушла владельцу приложения.') : _t('Не получилось. Попробуй ещё раз.')); }}><Ic e="flag" cls="lead" />{_t('Пожаловаться')}</button>
-            <button type="button" onClick={async () => { if (!confirm(_t('Убрать эту сторис из кругов, где ты владелец?'))) return; if (await api.remove(s.id)) onGone(); else setDone(_t('Убрать чужую сторис может только владелец круга.')); }}>🗑 {_t('Убрать из моего круга')}</button>
+            <button type="button" onClick={async () => { if (!confirm(_t('Убрать эту сторис из кругов, где ты владелец?'))) return; if (await api.remove(s.id)) onGone(); else setDone(_t('Убрать чужую сторис может только владелец круга.')); }}><Ic e="🗑" cls="lead" />{_t('Убрать из моего круга')}</button>
           </>
         )}
         <button type="button" className="quiet" onClick={onClose}>{_t('Закрыть')}</button>
@@ -330,7 +330,7 @@ export function StoryCreate({ state, today, api, me, names, onClose }: {
   ];
   return (
     <div className="st-new" role="dialog" aria-label={_t('Новая сторис')}>
-      <div className="st-hd"><button type="button" aria-label={_t('Закрыть')} onClick={close}>✕</button><b>{_t('Новая сторис')}</b></div>
+      <div className="st-hd"><button type="button" aria-label={_t('Закрыть')} onClick={close}><Ic e="✕" /></button><b>{_t('Новая сторис')}</b></div>
       <div className="st-body">
         <div className="st-types">
           {TYPES.map((x) => (
@@ -354,8 +354,8 @@ export function StoryCreate({ state, today, api, me, names, onClose }: {
         {kind === 'ach' && achs.length > 1 && (
           <div className="st-chips">{achs.map((a, i) => <button key={i} type="button" aria-pressed={ai === i} onClick={() => setAi(i)}><Ic e={a.ic} cls="lead" />{a.t}</button>)}</div>
         )}
-        {kind === 'ayah' && <button type="button" className="link-btn" onClick={() => setAy(ay + 1)}>↻ {_t('Другой аят')}</button>}
-        {kind === 'photo' && ph && <button type="button" className="link-btn" onClick={() => fileRef.current?.click()}>↻ {_t('Другое фото')}</button>}
+        {kind === 'ayah' && <button type="button" className="link-btn" onClick={() => setAy(ay + 1)}><Ic e="↻" cls="lead" />{_t('Другой аят')}</button>}
+        {kind === 'photo' && ph && <button type="button" className="link-btn" onClick={() => fileRef.current?.click()}><Ic e="↻" cls="lead" />{_t('Другое фото')}</button>}
         {kind === 'text' ? (
           <>
             <textarea className="st-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} rows={3} placeholder={_t('Пара слов для круга…')} />
@@ -378,7 +378,7 @@ export function StoryCreate({ state, today, api, me, names, onClose }: {
         })}
         {sister && kind === 'photo' && <p className="st-hint">{_t('Фото сестры по умолчанию видят только круги сестёр и семьи. Другой круг можно отметить самой.')}</p>}
         {kind === 'photo' && <p className="st-hint">{_t('Скриншот запретить нельзя: показывай только то, что не жалко показать.')}</p>}
-        <p className="st-hint">⏱ {_t('Исчезнет через 24 часа · без музыки и лайков')}</p>
+        <p className="st-hint"><Ic e="⏱" cls="lead" />{_t('Исчезнет через 24 часа · без музыки и лайков')}</p>
         {err && <p className="st-err">{err}</p>}
       </div>
       <button type="button" className="st-go" disabled={!ready || busy} onClick={share}>
@@ -399,7 +399,7 @@ export function StoryNudge({ state, today, api, me, onCreate }: { state: AppStat
   return (
     <div className="st-nudge">
       <button type="button" className="st-nudge-go" onClick={onCreate}><span><Ic e={a.ic} /></span><span><b>{a.t}</b><small>{_t('Поделиться с кругом?')}</small></span></button>
-      <button type="button" className="st-nudge-x" aria-label={_t('Не сейчас')} onClick={() => hide(false)}>✕</button>
+      <button type="button" className="st-nudge-x" aria-label={_t('Не сейчас')} onClick={() => hide(false)}><Ic e="✕" /></button>
       <button type="button" className="link-btn st-nudge-off" onClick={() => hide(true)}>{_t('Не предлагать')}</button>
     </div>
   );

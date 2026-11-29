@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { UmrahApi, URsvp, UStatus, UTrip } from '../umrahCircle';
 import { uid } from '../store';
 import { UmrahPlan } from './UmrahPlan';
@@ -26,7 +27,7 @@ export function UmrahTrips({ api, myReady, nameOf, onBack, embedded }: Props) {
   if (open && trips[open]) {
     return (
       <div className={embedded ? 'umrah-page' : 'page umrah-page'}>
-        <button type="button" className="link-btn um-back" onClick={() => go(null)}>{_t("← Все поездки")}</button>
+        <button type="button" className="link-btn um-back" onClick={() => go(null)}><IcT t={_t("← Все поездки")} /></button>
         <TripCard host={open} trip={trips[open]} api={api} nameOf={nameOf} myReady={myReady} open onToggle={() => go(null)} />
       </div>
     );
@@ -34,10 +35,10 @@ export function UmrahTrips({ api, myReady, nameOf, onBack, embedded }: Props) {
 
   return (
     <div className={embedded ? '' : 'page umrah-page'}>
-      {!embedded && <button type="button" className="link-btn um-back" onClick={onBack}>{_t("← Круг")}</button>}
+      {!embedded && <button type="button" className="link-btn um-back" onClick={onBack}><IcT t={_t("← Круг")} /></button>}
       {embedded ? <p className="tiny">{_t("Поездка группой из Круга: даты, билеты, жильё, документы и общая касса в одном месте. Без агентства и обычно дешевле.")}</p> : (
         <div className="um-hero">
-          <span>🕋</span>
+          <span><Ic e="🕋" /></span>
           <h1 className="page-h">{_t("Умра")}</h1>
           <p>{_t("Поездка группой из Круга: даты, билеты, жильё, документы и общая касса в одном месте. Без агентства и обычно дешевле.")}</p>
         </div>
@@ -52,7 +53,7 @@ export function UmrahTrips({ api, myReady, nameOf, onBack, embedded }: Props) {
       </div>
       {api.ready && me && !trips[me] && (creating
         ? <TripForm onCancel={() => setCreating(false)} onSave={(t) => { api.saveTrip(t); api.respond(me, { s: 'go', ready: myReady }); setCreating(false); go(me); }} />
-        : <button type="button" className="pri-btn big-btn" onClick={() => setCreating(true)}>{_t("🕋 Собрать поездку на умру")}</button>)}
+        : <button type="button" className="pri-btn big-btn" onClick={() => setCreating(true)}><IcT t={_t("🕋 Собрать поездку на умру")} /></button>)}
     </div>
   );
 }
@@ -99,7 +100,7 @@ export function TripCard({ host, trip, api, nameOf, myReady, open, onToggle }: {
   return (
     <div className="trip">
       <button type="button" className="trip-head" onClick={open ? undefined : onToggle} disabled={open}>
-        <span className="trip-ic">🕋</span>
+        <span className="trip-ic"><Ic e="🕋" /></span>
         <span className="q-t">
           <b>{trip.title}</b>
           <small>{_tj("{0}{1} · собирает {2}", trip.month, trip.city ? _t(" · из {0}", trip.city) : '', isHost ? _t("ты") : nameOf(host))}</small>
@@ -167,7 +168,7 @@ export function TripCard({ host, trip, api, nameOf, myReady, open, onToggle }: {
           <p className="tiny">{_t("Если не едешь, оставь просьбу: паломники увидят её у Каабы. Просьбу видят все в Круге.")}</p>
           {requests.map((r) => (
             <div key={r.from + r.i} className="dua-req">
-              <span>🤲 {r.text}</span>
+              <span><Ic e="🤲" cls="lead" />{r.text}</span>
               <small>{nameOf(r.from)}{r.from === me ? _t(" (ты)") : ''}</small>
               {r.from === me && <button type="button" className="hg-act" onClick={() => api.setDuas(host, myDuas.filter((_, i) => i !== r.i))}>{_t("Убрать")}</button>}
             </div>

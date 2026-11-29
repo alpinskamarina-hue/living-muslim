@@ -1,4 +1,5 @@
 import { say } from '../words';
+import { Ic, IcT } from './LIcon';
 import { useEffect, useRef, useState } from 'react';
 import { avatarUrl, squarePhoto, EMOJIS, PATTERNS, COLORS, type AvatarPick, type AvatarKind } from '../avatar';
 import {
@@ -100,8 +101,8 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
   };
 
   const hint = nickState === 'checking' ? <span className="nk-st">{_t("проверяю…")}</span>
-    : nickState === 'ok' ? <span className="nk-st ok">{_t("✓ свободен")}</span>
-    : nickState === 'mine' ? <span className="nk-st ok">{_t("✓ твой")}</span>
+    : nickState === 'ok' ? <span className="nk-st ok"><IcT t={_t("✓ свободен")} /></span>
+    : nickState === 'mine' ? <span className="nk-st ok"><IcT t={_t("✓ твой")} /></span>
     : nickState === 'taken' ? <span className="nk-st bad">{_t("занят")}</span>
     : nickState === 'bad' ? <span className="nk-st bad">{_t("не подходит")}</span> : null;
 
@@ -110,7 +111,7 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
       <div className="nk-pic">
         <button type="button" className="nk-big" onClick={() => file.current?.click()} aria-label={_t("Выбрать фото")}>
           <Ava pick={p.avatar} color={p.color} photo={p.photo} name={p.name} size={96} />
-          <i aria-hidden="true">📷</i>
+          <i aria-hidden="true"><Ic e="📷" /></i>
         </button>
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
       </div>
@@ -248,13 +249,13 @@ export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () 
     <button key={x.uid} type="button" className="nk-hit" onClick={() => pick(x)}>
       <Ava pick={x.avatar} color={x.color} photo={x.photo} name={x.name} size={42} />
       <span className="nk-hit-t"><b>{x.name || _t("Без имени")}</b><small>@{x.nick}{x.shared.length > 0 ? _t(" · с тобой в «{0}»{1}", title(x.shared[0]), x.shared.length > 1 ? _t(" и ещё {0}", x.shared.length - 1) : '') : ''}</small></span>
-      {sentTo(x) || trip?.called.includes(x.uid) ? <em className="ok">✓</em> : trip && x.shared.includes(code) ? <em>{_t("Позвать")}</em> : x.can !== 'ok' ? <em>🔒</em> : <em>{_t("Позвать")}</em>}
+      {sentTo(x) || trip?.called.includes(x.uid) ? <em className="ok"><Ic e="✓" /></em> : trip && x.shared.includes(code) ? <em>{_t("Позвать")}</em> : x.can !== 'ok' ? <em><Ic e="🔒" /></em> : <em>{_t("Позвать")}</em>}
     </button>
   );
 
   return (
     <div className="page">
-      <button type="button" className="link-btn pro-back" onClick={f ? () => setFound(null) : onBack}>← {f ? _t("К поиску") : cur?.title || _t("Круг")}</button>
+      <button type="button" className="link-btn pro-back" onClick={f ? () => setFound(null) : onBack}><Ic e="←" cls="lead" />{f ? _t("К поиску") : cur?.title || _t("Круг")}</button>
       <h1 className="page-h">{trip ? _t("Позвать в поездку") : _t("Позвать в круг")}</h1>
       {trip && !f && <p className="page-sub">{_tj("«{0}». Кто уже в Круге, получит личное приглашение в поездку. Кого нет, сначала получит приглашение в Круг «{1}».", trip.title, title(code))}</p>}
       {!f && (
@@ -286,9 +287,9 @@ export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () 
           {(f.bio || f.shared.length > 0) && <p>{f.bio}{f.bio && f.shared.length > 0 && <br />}{f.shared.length > 0 && <>{_tj("С тобой уже в {0}  {1}", f.shared.length > 1 ? _t("кругах") : _t("круге"), f.shared.map((c) => `«${title(c)}»`).join(', '))}</>}</p>}
           {trip && f.shared.includes(code) ? (
             trip.called.includes(f.uid) ? (
-              <div className="nk-done">{_tj("✓ {0} позван в поездку. Он увидит приглашение в Круге, а в чате поездки появится запись.", f.name || _t("Человек"))}</div>
+              <div className="nk-done"><IcT t={_tj("✓ {0} позван в поездку. Он увидит приглашение в Круге, а в чате поездки появится запись.", f.name || _t("Человек"))} /></div>
             ) : (
-              <button type="button" className="pri-btn big-btn" onClick={() => trip.onCall(f.uid, f.name)}>{_t("🕋 Позвать в поездку")}</button>
+              <button type="button" className="pri-btn big-btn" onClick={() => trip.onCall(f.uid, f.name)}><IcT t={_t("🕋 Позвать в поездку")} /></button>
             )
           ) : f.can !== 'ok' ? (
             <div className="nk-none">{f.can === 'closed' ? _t("{0} сейчас не принимает приглашения в круги.", f.name || _t("Этот человек")) : _t("{0} принимает приглашения только от людей из своих кругов. Отправь ссылку.", f.name || _t("Этот человек"))}</div>
@@ -301,9 +302,9 @@ export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () 
                 })}
               </div>}
               {r === 'ok' ? (
-                <div className="nk-done">{_tj("✓ Приглашение в «{0}» отправлено. {1} увидит его сразу в приложении и сам решит, вступать или нет.", title(to), f.name || _t("Человек"))}</div>
+                <div className="nk-done"><IcT t={_tj("✓ Приглашение в «{0}» отправлено. {1} увидит его сразу в приложении и сам решит, вступать или нет.", title(to), f.name || _t("Человек"))} /></div>
               ) : (
-                <button type="button" className="pri-btn big-btn" disabled={busy || f.shared.includes(to)} onClick={() => send(f)}>{busy ? _t("Отправляю…") : trip ? _t("🕋 Позвать в Круг и в поездку") : _t("Отправить приглашение")}</button>
+                <button type="button" className="pri-btn big-btn" disabled={busy || f.shared.includes(to)} onClick={() => send(f)}><IcT t={busy ? _t("Отправляю…") : trip ? _t("🕋 Позвать в Круг и в поездку") : _t("Отправить приглашение")} /></button>
               )}
               {r && r !== 'ok' && <p className="nk-msg">{SEND_ERR[r] ?? SEND_ERR.error}</p>}
             </>
@@ -372,7 +373,7 @@ export function InviteInbox() {
 
   return (
     <div className="nk-inbox">
-      <div className="nk-bell">🔔 <span><b>{list.length} {plural(list.length, _t("приглашение"), _t("приглашения"), _t("приглашений"))}</b>{_tj("  {0} ответа", list.length > 1 ? _t("ждут") : _t("ждёт"))}</span></div>
+      <div className="nk-bell"><Ic e="🔔" cls="lead" /><span><b>{list.length} {plural(list.length, _t("приглашение"), _t("приглашения"), _t("приглашений"))}</b>{_tj("  {0} ответа", list.length > 1 ? _t("ждут") : _t("ждёт"))}</span></div>
       {list.map((inv) => {
         const k = kindOf(inv.kind as never);
         return (

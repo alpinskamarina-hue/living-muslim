@@ -1,5 +1,6 @@
 // «Личные» in Circles: the tab, «✎ Написать», the chat header menu, report, «Кто может мне писать» (src/dm.ts, supabase/dm.sql).
 import { useEffect, useState, type ReactNode } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { Msg } from '../chat';
 import { readStateOf } from '../chat';
 import type { CircleRef } from '../cloud';
@@ -66,7 +67,7 @@ export function DmTab({ list, rows, unread, me, circles, onOpen, asks }: {
           </div>
         ))}
       </div>
-      <button type="button" className="dm-fab" onClick={() => setPick(true)}>{_t("✎ Написать")}</button>
+      <button type="button" className="dm-fab" onClick={() => setPick(true)}><IcT t={_t("✎ Написать")} /></button>
     </>
   );
 }
@@ -92,7 +93,7 @@ function NewDm({ onClose }: { onClose: () => void }) {
   return (
     <div className="dm-new">
       <div className="dm-newbar">
-        <button type="button" aria-label={_t("Назад")} onClick={() => history.back()}>←</button>
+        <button type="button" aria-label={_t("Назад")} onClick={() => history.back()}><Ic e="←" /></button>
         <b>{_t("Новое сообщение")}</b>
       </div>
       <p className="dm-hint">{_t("Брату или сестре из своего круга пишешь сразу. Остальным уходит просьба с темой, и человек сам решает.")}</p>
@@ -150,13 +151,13 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
       </header>
       {menu && d && (
         <div className="dm-menu" role="menu">
-          <button type="button" onClick={() => { setMenu(false); openPerson(d.uid); }}>{_t("👤 Профиль")}</button>
-          <button type="button" onClick={() => pref({ muted: !d.muted })}>{d.muted ? _t("🔔 Включить звук") : _t("🔕 Без звука")}</button>
-          <button type="button" onClick={() => pref({ pinned: !d.pinned })}>{d.pinned ? _t("📌 Открепить") : _t("📌 Закрепить сверху")}</button>
-          <button type="button" onClick={() => pref({ hide: true })}>{_t("🗂 Убрать из списка")}</button>
+          <button type="button" onClick={() => { setMenu(false); openPerson(d.uid); }}><IcT t={_t("👤 Профиль")} /></button>
+          <button type="button" onClick={() => pref({ muted: !d.muted })}><IcT t={d.muted ? _t("🔔 Включить звук") : _t("🔕 Без звука")} /></button>
+          <button type="button" onClick={() => pref({ pinned: !d.pinned })}><IcT t={d.pinned ? _t("📌 Открепить") : _t("📌 Закрепить сверху")} /></button>
+          <button type="button" onClick={() => pref({ hide: true })}><IcT t={_t("🗂 Убрать из списка")} /></button>
           <hr />
-          <button type="button" className="red" onClick={() => { setMenu(false); setRep(true); }}>{_t("⚠️ Пожаловаться")}</button>
-          <button type="button" className="red" onClick={block}>{_t("⛔ Заблокировать")}</button>
+          <button type="button" className="red" onClick={() => { setMenu(false); setRep(true); }}><IcT t={_t("⚠️ Пожаловаться")} /></button>
+          <button type="button" className="red" onClick={block}><IcT t={_t("⛔ Заблокировать")} /></button>
         </div>
       )}
       {rep && d && <DmReport d={d} onClose={(done) => { setRep(false); if (done) { setNote(_t("Спасибо. Мы посмотрим. {0} не узнает, кто пожаловался.", first)); if (done === 'block') onBack?.(); } }} />}
@@ -194,7 +195,7 @@ function DmReport({ d, onClose }: { d: Dm; onClose: (done: '' | 'yes' | 'block')
 export function DmNote({ msgs, me }: { msgs: Msg[]; me: string | null }) {
   const real = msgs.filter((m) => m.kind !== 'event' && !m.deleted);
   const theyWrote = real.some((m) => m.uid !== me);
-  if (!real.length) return <p className="oc-chatnote">{_t("🔒 Личный чат: видите только вы двое. Ссылки, фото и файлы можно после первого ответа.")}</p>;
+  if (!real.length) return <p className="oc-chatnote"><IcT t={_t("🔒 Личный чат: видите только вы двое. Ссылки, фото и файлы можно после первого ответа.")} /></p>;
   if (!theyWrote) return <p className="oc-chatnote">{_t("Ссылки, фото и файлы можно после первого ответа собеседника.")}</p>;
   return null;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic } from './LIcon';
 import { accessToken } from '../auth';
 import {
   builtInIds, catalog, catOf, lessons, loadCourses, lookup, parseYouTube, remoteCourses, setRemoteCourses, thumb, VIDEO_CATS,
@@ -74,7 +75,7 @@ export function AdminCourses() {
       {msg && <p className="ac-msg">{msg}</p>}
       <div className="chips-row ac-cats">
         <button type="button" aria-pressed={cat === 'all'} onClick={() => setCat('all')}>Все</button>
-        {VIDEO_CATS.map((c) => <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.ic} {c.ru}</button>)}
+        {VIDEO_CATS.map((c) => <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}><Ic e={c.ic} cls="lead" />{c.ru}</button>)}
       </div>
       <p className="tiny">{list.length} {list.length === 1 ? 'курс' : 'курсов'} · ✎ изменить, 👁 скрыть или показать</p>
       <div className="ac-list">
@@ -84,7 +85,7 @@ export function AdminCourses() {
             <div key={x.id} className={`ac-row${hidden ? ' off' : ''}`}>
               <span className="ac-ic">{catOf(x.cat).ic}</span>
               <span className="ac-t"><b>{x.title}</b><small>{x.channel || 'YouTube'} · {x.lang === 'en' ? 'EN' : 'RU'}{mine ? ' · добавлен тобой' : r ? ' · изменён' : ''}{hidden ? ' · скрыт' : ''}</small></span>
-              <button type="button" aria-label="Изменить" onClick={() => setEdit(toDraft(x, hidden))}>✎</button>
+              <button type="button" aria-label="Изменить" onClick={() => setEdit(toDraft(x, hidden))}><Ic e="✎" /></button>
               <button type="button" aria-label={hidden ? 'Показать' : 'Скрыть'} disabled={ready === false} onClick={() => toggle(x)}>{hidden ? '🙈' : '👁'}</button>
               {r && <button type="button" aria-label={mine ? 'Удалить' : 'Вернуть как было'} onClick={() => remove(x)}>{mine ? '🗑' : '↺'}</button>}
             </div>
@@ -121,7 +122,7 @@ function CourseForm({ d: d0, isNew, onBack, onSave }: { d: Draft; isNew: boolean
 
   return (
     <div className="ac">
-      <button type="button" className="link-btn" onClick={onBack}>← К списку курсов</button>
+      <button type="button" className="link-btn" onClick={onBack}><Ic e="←" cls="lead" />К списку курсов</button>
       <h3 className="ac-h">{isNew ? 'Новый курс' : 'Изменить курс'}</h3>
       {isNew && (
         <label className="field">Ссылка на плейлист или видео YouTube
@@ -135,7 +136,7 @@ function CourseForm({ d: d0, isNew, onBack, onSave }: { d: Draft; isNew: boolean
           <label className="field">Название (как увидят люди)<input value={d.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} /></label>
           <label className="field">Автор или канал<input value={d.channel} maxLength={80} onChange={(e) => set({ channel: e.target.value })} /></label>
           <label className="field">Раздел
-            <select value={d.cat} onChange={(e) => set({ cat: e.target.value as VideoCat })}>{VIDEO_CATS.map((c) => <option key={c.id} value={c.id}>{c.ic} {c.ru}</option>)}</select>
+            <select value={d.cat} onChange={(e) => set({ cat: e.target.value as VideoCat })}>{VIDEO_CATS.map((c) => <option key={c.id} value={c.id}><Ic e={c.ic} cls="lead" />{c.ru}</option>)}</select>
           </label>
           <label className="field">Язык
             <select value={d.lang} onChange={(e) => set({ lang: e.target.value as 'ru' | 'en' })}><option value="ru">Русский</option><option value="en">English</option></select>
@@ -248,7 +249,7 @@ function PlanEditor({ d, plan, onChange }: { d: Draft; plan: CoursePlan; onChang
             <input value={m.title} placeholder="Название модуля" onChange={(e) => setMod(i, { title: e.target.value })} />
             <input type="number" min={1} max={200} value={m.n} aria-label="Сколько уроков" onChange={(e) => setMod(i, { n: Number(e.target.value) })} />
             <span className="tiny">уроков</span>
-            <button type="button" aria-label="Убрать модуль" onClick={() => set({ modules: mods.filter((_, j) => j !== i) })}>✕</button>
+            <button type="button" aria-label="Убрать модуль" onClick={() => set({ modules: mods.filter((_, j) => j !== i) })}><Ic e="✕" /></button>
           </div>
           <QEditor title={`Мини-тест модуля ${i + 1}`} qs={m.quiz ?? []} onChange={(quiz) => setMod(i, { quiz })} />
         </div>
@@ -292,7 +293,7 @@ function QEditor({ title, qs, onChange }: { title: string; qs: QuizQ[]; onChange
       {qs.map((q, i) => (
         <div key={i} className="ac-q">
           <div className="ac-mod-top"><b>{i + 1}</b><input value={q.q} placeholder="Вопрос" onChange={(e) => setQ(i, { q: e.target.value })} />
-            <button type="button" aria-label="Убрать вопрос" onClick={() => onChange(qs.filter((_, j) => j !== i))}>✕</button></div>
+            <button type="button" aria-label="Убрать вопрос" onClick={() => onChange(qs.filter((_, j) => j !== i))}><Ic e="✕" /></button></div>
           {[0, 1, 2, 3].map((o) => (
             <label key={o} className="ac-opt">
               <input type="radio" name={`${title}-${i}`} checked={q.a === o} onChange={() => setQ(i, { a: o })} aria-label="Верный ответ" />
