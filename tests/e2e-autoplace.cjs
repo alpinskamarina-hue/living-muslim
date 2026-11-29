@@ -61,6 +61,16 @@ const settings = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('qada
   await wait(4000);
   ok((await settings(pg)).place === 'Амстердам', 'switch off: place stays');
   await ctx.close();
+  // 5. Saved as «Моё место» at the same spot: gets the city name, no move needed.
+  ({ ctx, pg } = await page(b, { lat: 52.3510, lng: 5.2650, city: 'Алмере' }, { place: 'Моё место', lat: 52.3508, lng: 5.2647 }));
+  await pg.locator('.placed').waitFor({ timeout: 8000 });
+  ok((await settings(pg)).place === 'Алмере', '«Моё место» renamed to Алмере');
+  await ctx.close();
+  // 6. Nominatim down: our list still names it.
+  ({ ctx, pg } = await page(b, { lat: 52.3510, lng: 5.2650, city: '' }, { place: 'Моё место', lat: 52.3508, lng: 5.2647 }));
+  await pg.locator('.placed').waitFor({ timeout: 8000 });
+  ok((await settings(pg)).place === 'Алмере', 'fallback list names Алмере');
+  await ctx.close();
   await b.close();
   console.log('ALL OK');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -1,4 +1,5 @@
 import { CHECK_EVENT } from './AutoPlace';
+import { cityName } from '../autoPlace';
 import { BadgeShelf } from './Badges';
 import { CyclePage, type CyView } from './Cycle';
 import { SisterPrivacyCard, SistersPage } from './Sisters';
@@ -372,7 +373,7 @@ function PrayerSettings({ s, set, times }: { s: AppState['settings']; set: SetFn
     if (!navigator.geolocation) return setGeo(_t("Геолокация недоступна, выбери город из списка."));
     setGeo(_t("Определяю…"));
     navigator.geolocation.getCurrentPosition(
-      (p) => { set({ lat: p.coords.latitude, lng: p.coords.longitude, place: _t("Моё место") }); setGeo(_t("Готово")); },
+      async (p) => { const { latitude: lat, longitude: lng } = p.coords; set({ lat, lng, place: await cityName(lat, lng) }); setGeo(_t("Готово")); },
       () => setGeo(_t("Не получилось, выбери город из списка.")),
       { timeout: 10000 },
     );

@@ -12,6 +12,7 @@ export const FAR_KM = MIN_KM;
 /** Not more often than this between two checks (the phone's fix is also reused for 10 minutes). */
 const EVERY_MS = 10 * 60 * 1000;
 const AT_KEY = 'lm.place.at';
+const ASKED_KEY = 'lm.place.asked';
 const SKIP_KEY = 'lm.place.skip';
 
 export interface Spot { name: string; lat: number; lng: number }
@@ -24,6 +25,13 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
 export const autoOn = (s: AppState) => s.settings.autoPlace !== false;
+
+/** A place saved without a real city name («Моё место», «около: X», «Где я сейчас»): worth naming even without moving. */
+export const genericName = (n?: string) => !n || ['Моё место', 'My location', 'Где я сейчас', 'Where I am now', _t("Моё место"), _t("Где я сейчас")].includes(n) || /^(около: |near )/.test(n);
+
+async function permState(): Promise<string> {
+  try { const st = await (navigator as any).permissions?.query({ name: 'geolocation' }); return st?.state ?? 'unknown'; } catch { return 'unknown'; }
+}
 
 /** The nearest city from our own list, with «около» when it is not really that city. */
 function fromList(lat: number, lng: number): string {
@@ -68,18 +76,24 @@ export async function checkPlace(s: AppState, today: string, force = false): Pro
   if (!autoOn(s)) return null;
   const last = Number(read(AT_KEY) || 0);
   if (!force && Date.now() - last < EVERY_MS) return null;
-  const pos = await locate(true);
+  // Location never asked on this phone yet: ask once (the switch is on by default), then only quietly.
+  let pos = await locate(true);
+  if (!pos && !read(ASKED_KEY) && (await permState()) === 'prompt') { write(ASKED_KEY, '1'); pos = await locate(false); }
   if (!pos) return null;
   write(AT_KEY, String(Date.now()));
   const home = s.settings;
   if (tripOn(s, today) && s.trip) {
     // On a trip: the trip's place follows the phone; home stays where it is.
-    if (distanceKm(s.trip, pos) <= AUTO_KM) return null;
-    return { kind: 'trip', spot: { name: await cityName(pos.lat, pos.lng), lat: pos.lat, lng: pos.lng } };
+    if (distanceKm(s.trip, pos) <= AUTO_KM && !genericName(s.trip.place)) return null;
+    const name = await cityName(pos.lat, pos.lng);
+    if (distanceKm(s.trip, pos) <= AUTO_KM && (genericName(name) || name === s.trip.place)) return null;
+    return { kind: 'trip', spot: { name, lat: pos.lat, lng: pos.lng } };
   }
   const km = distanceKm(home, pos);
-  if (km <= AUTO_KM) return null;
+  if (km <= AUTO_KM && !genericName(home.place)) return null;
   const spot = { name: await cityName(pos.lat, pos.lng), lat: pos.lat, lng: pos.lng };
+  // Same spot, only the name was missing: name it, or leave it if we still have no better name.
+  if (km <= AUTO_KM) return genericName(spot.name) || spot.name === home.place ? null : { kind: 'home', spot };
   if (km > FAR_KM) return skipped(pos) ? null : { kind: 'far', spot, km: Math.round(km), home: home.place };
   return { kind: 'home', spot };
 }
