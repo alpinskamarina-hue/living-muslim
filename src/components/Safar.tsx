@@ -27,6 +27,8 @@ interface Props {
   update: Update;
   today: string;
   onClose: () => void;
+  /** Opened from «Ты в N км от дома»: the place to start the trip with. */
+  at?: { name: string; lat: number; lng: number };
   circle?: CircleApi;
   joined?: boolean;
 }
@@ -36,7 +38,7 @@ const rangeOf = (t: { from: string; to: string; open?: unknown }) => (t.open || 
 const dayCount = (a: string, b: string) => Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 864e5) + 1;
 const useNow = (ms = 30000) => { const [n, setN] = useState(() => new Date()); useEffect(() => { const t = setInterval(() => setN(new Date()), ms); return () => clearInterval(t); }, [ms]); return n; };
 
-export function Safar({ state, update, today, onClose, circle, joined }: Props) {
+export function Safar({ state, update, today, onClose, at, circle, joined }: Props) {
   useSec('safar');
   const trip = state.trip;
   const on = tripOn(state, today);
@@ -57,7 +59,7 @@ export function Safar({ state, update, today, onClose, circle, joined }: Props) 
       <div className="h-wrap">
         {tab === 'trip' && (state.tripBack && !trip ? <BackView state={state} update={update} />
           : trip ? <TripView state={state} update={update} today={today} trip={trip} go={setTab} circle={circle} joined={joined} />
-            : <TripSetup state={state} update={update} today={today} />)}
+            : <TripSetup state={state} update={update} today={today} at={at} />)}
         {tab === 'road' && <RoadTab state={state} update={update} today={today} go={setTab} />}
         {tab === 'masah' && <MasahTab state={state} update={update} today={today} />}
         {tab === 'dua' && <DuaTab state={state} update={update} today={today} circle={circle} joined={joined} />}
@@ -70,8 +72,8 @@ export function Safar({ state, update, today, onClose, circle, joined }: Props) 
 
 // ───────────── Trip: setup ─────────────
 
-function TripSetup({ state, update, today }: { state: AppState; update: Update; today: string }) {
-  const [place, setPlace] = useState<{ name: string; lat: number; lng: number } | null>(null);
+function TripSetup({ state, update, today, at }: { state: AppState; update: Update; today: string; at?: { name: string; lat: number; lng: number } }) {
+  const [place, setPlace] = useState<{ name: string; lat: number; lng: number } | null>(at ?? null);
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(addDays(today, 3));
   const [stay, setStay] = useState(3);

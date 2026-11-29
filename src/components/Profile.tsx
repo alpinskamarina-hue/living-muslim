@@ -1,3 +1,4 @@
+import { CHECK_EVENT } from './AutoPlace';
 import { BadgeShelf } from './Badges';
 import { CyclePage, type CyView } from './Cycle';
 import { SisterPrivacyCard, SistersPage } from './Sisters';
@@ -403,6 +404,10 @@ function PrayerSettings({ s, set, times }: { s: AppState['settings']; set: SetFn
       <CityPicker key={s.place} value={{ name: s.place, lat: s.lat, lng: s.lng }} onPick={(p) => set({ place: p.name, lat: p.lat, lng: p.lng })} />
       <button type="button" className="ghost-btn" onClick={locate}>{_t("Определить по геолокации")}</button>
       {geo && <p className="tiny">{geo}</p>}
+      <div className="nk-grp">
+        <label className="nk-r"><span>{_t("Определять место автоматически")}<small>{_t("При открытии приложения, если геолокация уже разрешена. Переехал больше чем на 10 км: город и время намаза обновятся сами. Больше 80 км: предложим «Сафар».")}</small></span>
+          <span className="switch"><input type="checkbox" checked={s.autoPlace !== false} onChange={(e) => { set({ autoPlace: e.target.checked }); if (e.target.checked) { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(() => window.dispatchEvent(new Event(CHECK_EVENT)), () => setGeo(_t("Разреши геолокацию в браузере, чтобы место определялось само.")), { timeout: 10000 }); } }} /><span /></span></label>
+      </div>
       <label className="field">
         <span>{_t("Метод расчёта")}</span>
         <select value={s.method} onChange={(e) => set({ method: e.target.value as MethodId })}>

@@ -25,6 +25,7 @@ import { RamadanToday } from './Ramadan';
 import { ramadanHidden, ramadanMode } from '../rplan';
 import { _t, _tj, LOC } from '../i18n';
 import { MosqueCard, QiblaChip, type QiblaTab } from './Mosques';
+import { PLACED_EVENT } from './AutoPlace';
 import { KhutbaCard } from './Khutba';
 import { fridayWindow } from '../khutba';
 import { aiName } from '../assistant';
@@ -70,6 +71,14 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
   const [khHidden, setKhHidden] = useState(() => { try { return localStorage.getItem('lm.khutbaHide') ?? ''; } catch { return ''; } });
   const [open, setOpen] = useState<Anchor | null>(null);
   const onTrip = tripOn(state, today);
+  // The place just followed the phone: say so in the header for a few seconds.
+  const [placed, setPlaced] = useState('');
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const f = (e: Event) => { setPlaced(String((e as CustomEvent).detail || '')); clearTimeout(t); t = setTimeout(() => setPlaced(''), 4500); };
+    window.addEventListener(PLACED_EVENT, f);
+    return () => { clearTimeout(t); window.removeEventListener(PLACED_EVENT, f); };
+  }, []);
   const paused = onTrip ? state.trip?.paused ?? [] : [];
   const active = state.habits.filter((h) => h.status === 'active' && !paused.includes(h.id) && !ramadanHidden(state, h, today));
   const log = state.log[today] ?? {};
@@ -305,7 +314,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
         <div className="row">
           <div className="top-main">
             {next ? <Countdown to={times[next]} label={ANCHOR_LABEL[next].after.replace(_t("После"), _t("До"))} /> : <b>{title}</b>}
-            <small>{sub} · {here(state, today).place}<button type="button" className="safar-chip" onClick={onSafar}><IcT t={onTrip ? _t("🧭 в пути") : _t("🧭 Сафар")} /></button><QiblaChip state={state} today={today} onOpen={() => onQibla('qibla')} />{onAssistant && <button type="button" className="safar-chip ai-chip" onClick={onAssistant}><Ic e="✨" cls="lead" />{aiName(state.settings)}</button>}</small>
+            <small>{placed ? <span className="placed" role="status"><Ic e="pin" cls="lead" />{_t("Время намаза: {0}", placed)}</span> : <>{sub} · {here(state, today).place}</>}<button type="button" className="safar-chip" onClick={onSafar}><IcT t={onTrip ? _t("🧭 в пути") : _t("🧭 Сафар")} /></button><QiblaChip state={state} today={today} onOpen={() => onQibla('qibla')} />{onAssistant && <button type="button" className="safar-chip ai-chip" onClick={onAssistant}><Ic e="✨" cls="lead" />{aiName(state.settings)}</button>}</small>
           </div>
           <button type="button" className="ring light" onClick={onGarden} aria-label={_t("Свет дня: {0}%. Открыть мой сад", Math.round(light.total * 100))}>
             <svg viewBox="0 0 62 62" aria-hidden="true">

@@ -76,6 +76,8 @@ import { PersonHost } from './components/Person';
 import { usePersonReady, useAsks } from './person';
 import { syncPath, usePathReady } from './path';
 import { openSec } from './usage';
+import { PlaceWatch } from './components/AutoPlace';
+import type { Spot } from './autoPlace';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
 type Tab = 'today' | 'practice' | 'circle' | 'umrah' | 'progress' | 'profile';
@@ -179,6 +181,7 @@ export function App() {
     if (season) r.setAttribute('data-season', season); else r.removeAttribute('data-season');
   }, [season]);
   const [safar, setSafar] = useState(false);
+  const [safarAt, setSafarAt] = useState<Spot | undefined>();
   const [khutba, setKhutba] = useState(() => { try { return new URLSearchParams(location.search).has('khutba'); } catch { return false; } });
   const [halal, setHalal] = useState<'' | 'cam' | 'hist'>('');
   const [aiOpen, setAiOpen] = useState(false);
@@ -538,7 +541,8 @@ export function App() {
       {ramadan && <Ramadan state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}
       {khutba && <Khutba state={state} update={update} today={today} onClose={() => setKhutba(false)} />}
       {halal && <HalalScan state={state} today={today} start={halal} onClose={() => setHalal('')} />}
-      {safar && <Safar state={state} update={update} today={today} onClose={() => setSafar(false)} circle={circle} joined={joined} />}
+      {safar && <Safar state={state} update={update} today={today} at={safarAt} onClose={() => { setSafar(false); setSafarAt(undefined); }} circle={circle} joined={joined} />}
+      <PlaceWatch state={state} update={update} today={today} onSafar={(p) => { setSafarAt(p); setSafar(true); }} />
       {aiOpen && <Assistant state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); go({ profile: 'account' }); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}

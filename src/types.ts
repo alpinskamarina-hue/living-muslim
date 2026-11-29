@@ -49,6 +49,8 @@ export interface Settings {
   me?: 'm' | 'f';
   /** Islamic phrases and reminders: normal, calm (default), or phrases only. */
   words?: 'normal' | 'calm' | 'phrases';
+  /** Follow the phone's location for prayer times (quiet check on open, only if already allowed); default on. */
+  autoPlace?: boolean;
   /** Rain on Today and the dua for the weather; default on. */
   rainDua?: boolean;
   /** Interface language. For now only Ramadan and its reminders speak English. */
