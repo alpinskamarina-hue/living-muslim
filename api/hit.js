@@ -6,7 +6,37 @@ const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegr
 
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
+// GET ?wx=1&lat=&lng=: is it raining here now? Rain radar (Buienradar, Netherlands/Belgium, 5-minute steps)
+// plus the Open-Meteo model for everywhere else. Coordinates come rounded to ~1 km; nothing is stored.
+async function wx(req, res) {
+  const lat = Math.round(Number(req.query.lat) * 100) / 100;
+  const lng = Math.round(Number(req.query.lng) * 100) / 100;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return res.status(400).json({ error: 'bad point' });
+  const get = async (u, ms = 5000) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); try { return await fetch(u, { signal: c.signal }); } finally { clearTimeout(t); } };
+  const out = { radar: null, om: null };
+  const tasks = [];
+  // Radar covers roughly the Benelux; elsewhere it answers with zeros, so ask only inside its box.
+  if (lat > 49.3 && lat < 54.0 && lng > 2.3 && lng < 7.4) {
+    tasks.push(get(`https://gpsgadget.buienradar.nl/data/raintext?lat=${lat}&lon=${lng}`).then(async (r) => {
+      if (!r.ok) return;
+      const v = (await r.text()).trim().split(/\r?\n/).map((l) => Number(l.split('|')[0])).filter((n) => Number.isFinite(n));
+      if (!v.length) return;
+      const mm = (x) => (x > 0 ? Math.round(10 ** ((x - 109) / 32) * 100) / 100 : 0);
+      out.radar = { now: Math.max(mm(v[0]), mm(v[1] ?? 0)), soon: Math.max(...v.slice(0, 6).map(mm)) };
+    }).catch(() => {}));
+  }
+  tasks.push(get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,precipitation&minutely_15=precipitation&past_minutely_15=4&forecast_minutely_15=1&timezone=auto`).then(async (r) => {
+    if (!r.ok) return;
+    const j = await r.json();
+    out.om = { code: Number(j.current?.weather_code ?? 0), p: Number(j.current?.precipitation ?? 0), temp: j.current?.temperature_2m ?? null, time: j.current?.time ?? '', m: j.minutely_15 ?? null };
+  }).catch(() => {}));
+  await Promise.all(tasks);
+  res.setHeader('Cache-Control', 'public, s-maxage=300, max-age=120');
+  return res.status(200).json(out);
+}
+
 export default async function handler(req, res) {
+  if (req.method === 'GET' && req.query?.wx) return wx(req, res);
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   if (BOTS.test(req.headers['user-agent'] || '')) return res.status(204).end();

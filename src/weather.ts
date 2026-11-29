@@ -13,13 +13,50 @@ const TTL = 15 * 60_000;
 export function wetOf(code: number, pNow: number, pPast: number[]): Wet | null {
   if (code >= 95) return 'storm';
   const rainy = (code >= 51 && code <= 67) || (code >= 80 && code <= 82);
-  if (rainy || pNow > 0.05) return code === 65 || code === 67 || code === 82 || pNow >= 2 ? 'heavy' : 'rain';
+  // Even light drizzle counts (0.1 mm in an hour is 0.025 mm per 15 minutes).
+  if (rainy || pNow > 0) return code === 65 || code === 67 || code === 82 || pNow >= 1 ? 'heavy' : 'rain';
   // Stopped within the last hour: the dua after rain.
-  if (pPast.some((p) => p > 0.05)) return 'after';
+  if (pPast.some((p) => p > 0)) return 'after';
   return null;
 }
 
+const LAST = 'lm.wx.wet';
+const lastWet = () => { try { return Number(localStorage.getItem(LAST) ?? 0); } catch { return 0; } };
+const markWet = () => { try { localStorage.setItem(LAST, String(Date.now())); } catch { /* storage blocked */ } };
+
+/** The rain radar first (Netherlands and Belgium, via our own /api/hit), the weather model as the fallback. */
 async function load(lat: number, lng: number): Promise<Wx> {
+  try {
+    const r = await fetch(`/api/hit?wx=1&lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}`);
+    if (r.ok) {
+      const j = await r.json();
+      const temp = j.om?.temp != null ? Math.round(j.om.temp) : null;
+      const storm = Number(j.om?.code ?? 0) >= 95;
+      if (j.radar) {
+        const mm = Number(j.radar.now) || 0;
+        let wet: Wet | null = null;
+        if (mm > 0) { wet = storm ? 'storm' : mm >= 4 ? 'heavy' : 'rain'; markWet(); }
+        else if (storm) wet = 'storm';
+        else if (Date.now() - lastWet() < 60 * 60_000) wet = 'after';
+        return { wet, temp };
+      }
+      if (j.om) {
+        const m = j.om.m;
+        const p: number[] = (m?.precipitation ?? []).map((x: unknown) => Number(x) || 0);
+        const t: string[] = m?.time ?? [];
+        let i = t.findIndex((x) => x > String(j.om.time));
+        i = i < 0 ? p.length : i;
+        const pNow = Math.max(p[i - 1] ?? 0, (Number(j.om.p) || 0) / 4);
+        const wet = wetOf(Number(j.om.code), pNow, p.slice(Math.max(0, i - 5), i - 1));
+        if (wet && wet !== 'after') markWet();
+        return { wet, temp };
+      }
+    }
+  } catch { /* offline or old server: ask Open-Meteo directly */ }
+  return loadModel(lat, lng);
+}
+
+async function loadModel(lat: number, lng: number): Promise<Wx> {
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=temperature_2m,weather_code&minutely_15=precipitation&past_minutely_15=4&forecast_minutely_15=1&timezone=auto`;
   const r = await fetch(u);
   if (!r.ok) throw new Error('wx ' + r.status);
