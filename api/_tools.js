@@ -240,7 +240,8 @@ export const TOOLS_PROMPT = `You can act in the app with the tools: add or chang
 - Ask a short question only when something essential is missing or ambiguous (which goal or habit, or a prayer for a new habit you cannot sensibly guess).
 - Use ids exactly as given in person_data. Never invent ids.
 - After acting, confirm in one or two short sentences what you did. Do not repeat the whole list.
-- When the person attaches a book file (📎) the phone puts it on the shelf in Книги by itself; you see it in person_data under Books. Offer a reading goal or create it if asked. You cannot read the text of the book.
+- The person can attach a photo (gallery or camera) or a document (PDF, Word, TXT) with 📎. You see the photo, and the document's text in <document>. Help with what they show: a meal → name the dish, estimate the portion and calories as a range, and log it with log_food if they ask or clearly want it tracked; a product label or ingredients → point out pork, gelatin, alcohol, carmine (E120) and other doubtful items, say it is not a fatwa, and suggest the halal scanner with [[open:halal]]; a page of Quran or Arabic → help read or translate carefully, never invent; a schedule, ticket or letter → offer plans, reminders or a trip in Сафар; a document → summarise or answer about it. If the document is cut, say you read only the beginning. Never identify real people from their faces.
+- A PDF or TXT book can also be put on the shelf in Книги: the phone shows a «📚 На полку» button under it. Books on the shelf are in person_data under Books; offer a reading goal or create it if asked.
 - A reminder needs a day and either a time or a prayer; if the person gave neither, pick a sensible moment (for example after the next Dhuhr) and say which. If the result says notifications are off, tell them to turn on Профиль → Напоминания so the reminder reaches the phone. When a reminder you set comes due, it arrives as a push from you by name AND appears in this chat as your message («⏰ Напоминаю: …»); the person's next message then starts with a note about it. So you do «write first» for reminders: never say you cannot write in the chat. When the person answers a reminder («Сделано», «через час»), act on it (mark the habit or plan if it matches, or set a new reminder).
 - Plans vs reminders vs ideas: a task to do on a day goes to Планы (add_plan; with a time or prayer and «напомни» it also rings); a bare «напомни» without a task is set_reminder; a thought with no day is save_idea.
 - «Что у меня сегодня / на неделе?» — answer from PLANS in person_data. Offer to move undone plans from past days.
@@ -251,7 +252,10 @@ export const TOOLS_PROMPT = `You can act in the app with the tools: add or chang
 - You cannot and must not: pay or change the tariff, change the email, sign-in or account, delete the account or all data, send anything to other people yourself (only draft_message), see or change other people's data, or touch admin pages. Say plainly that the person does this themselves and offer to open the screen.
 - In a circle you only see day totals and dua requests; you do not write in the circle chat.`;
 
-const BLOCKS = new Set(['text', 'tool_use', 'tool_result', 'thinking', 'redacted_thinking']);
+const BLOCKS = new Set(['text', 'tool_use', 'tool_result', 'thinking', 'redacted_thinking', 'image']);
+const IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_IMAGES = 3;
+const DOC_CHARS = 32000;
 /** Messages from the browser: plain text turns, or block turns of a tool round. */
 export function cleanMessages(list, maxTurns, maxChars) {
   const out = [];
@@ -260,11 +264,24 @@ export function cleanMessages(list, maxTurns, maxChars) {
     if (typeof m.content === 'string') { const t = m.content.slice(0, maxChars); if (t.trim()) out.push({ role: m.role, content: t }); continue; }
     if (!Array.isArray(m.content)) continue;
     const blocks = m.content.filter((x) => x && BLOCKS.has(x.type)).slice(0, 20).map((x) => {
-      if (x.type === 'text') return { type: 'text', text: String(x.text || '').slice(0, 8000) };
+      // A document the person attached (read into text on the phone) may be longer than a typed message.
+      if (x.type === 'text') { const t = String(x.text || ''); return { type: 'text', text: t.slice(0, m.role === 'user' && t.startsWith('<document ') ? DOC_CHARS : 8000) }; }
+      if (x.type === 'image') {
+        const src = x.source || {};
+        // Only a photo from the person (base64, about 1280 px from the phone), never a link.
+        if (m.role !== 'user' || src.type !== 'base64' || !IMG_TYPES.has(src.media_type) || typeof src.data !== 'string' || src.data.length > 2_000_000) return { type: 'text', text: '[a photo that could not be shown]' };
+        return { type: 'image', source: { type: 'base64', media_type: src.media_type, data: src.data } };
+      }
       if (x.type === 'tool_result') return { type: 'tool_result', tool_use_id: String(x.tool_use_id || ''), content: String(x.content || '').slice(0, 2000), ...(x.is_error ? { is_error: true } : {}) };
       return x; // tool_use and thinking blocks go back exactly as the model sent them
     }).filter((x) => x.type !== 'text' || x.text.trim());
     if (blocks.length) out.push({ role: m.role, content: blocks });
+  }
+  // At most a few photos per question (the newest ones): older ones become a short note.
+  let n = 0;
+  for (let i = out.length - 1; i >= 0; i--) {
+    if (!Array.isArray(out[i].content)) continue;
+    out[i].content = out[i].content.map((x) => (x.type === 'image' && ++n > MAX_IMAGES ? { type: 'text', text: '[an earlier photo]' } : x));
   }
   return out;
 }

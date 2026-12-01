@@ -17,12 +17,16 @@ function lastText(msgs) {
   for (let i = msgs.length - 1; i >= 0; i--) {
     const m = msgs[i];
     if (m.role === 'user' && typeof m.content === 'string') return m.content;
+    if (m.role === 'user' && Array.isArray(m.content) && !m.content.some((x) => x.type === 'tool_result')) return m;
   }
   return '';
 }
 
 export function pickModel(msgs) {
-  const t = lastText(msgs);
+  const q = lastText(msgs);
+  // A question with a photo or a document: Sonnet reads pictures and long texts much better.
+  if (typeof q !== 'string' && q.content.some((x) => x.type === 'image' || (x.type === 'text' && x.text.startsWith('<document ')))) return SONNET;
+  const t = typeof q === 'string' ? q : q.content.filter((x) => x.type === 'text').map((x) => x.text).join(' ');
   if (t.length > 400) return SONNET;
   if (DEEP.some((re) => re.test(t))) return SONNET;
   return HAIKU;

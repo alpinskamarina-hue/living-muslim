@@ -1,5 +1,6 @@
 // The in-app assistant («Помощник»): the conversation lives only on this device; each question goes to /api/ask,
 // which adds the owner's instructions and asks Claude. Owner-only: reading and saving those instructions.
+import { type AiAttach, attachBlocks } from './aiAttach';
 import { accessToken } from './auth';
 import { _t, LANG } from './i18n';
 import type { Settings } from './types';
@@ -21,6 +22,8 @@ export interface AiMsg {
   ping?: string;
   /** The «Открыть …» offer under this answer was used or dismissed. */
   off?: boolean;
+  /** A photo or document attached with 📎 to this question. */
+  att?: AiAttach;
 }
 
 const LS = 'lm.ai.chat';
@@ -29,8 +32,10 @@ const KEEP = 60;
 export function loadChat(): AiMsg[] {
   try { const x = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(x) ? x : []; } catch { return []; }
 }
+/** The saved chat keeps only the preview of a photo and the name of a document (localStorage is small). */
+const light = (m: AiMsg): AiMsg => (m.att && (m.att.data || m.att.text) ? { ...m, att: { ...m.att, data: undefined, text: undefined } } : m);
 export function saveChat(m: AiMsg[]) {
-  try { if (m.length) localStorage.setItem(LS, JSON.stringify(m.slice(-KEEP))); else localStorage.removeItem(LS); } catch { /* private mode */ }
+  try { if (m.length) localStorage.setItem(LS, JSON.stringify(m.slice(-KEEP).map(light))); else localStorage.removeItem(LS); } catch { /* private mode */ }
 }
 
 // ───── Reminders in the chat: when a reminder the assistant set comes due, it appears as her message ─────
@@ -79,7 +84,7 @@ export function setMemory(m: AiMemory) {
 export function onMemory(f: () => void) { memSubs.add(f); return () => { memSubs.delete(f); }; }
 
 /** Plain text of a message for the memory (tool rounds: only what the assistant did). */
-const memLine = (m: AiMsg) => (m.hidden ? '' : [m.content, ...(m.acts ?? []).map((a) => `[${a}]`)].filter(Boolean).join(' ').trim());
+const memLine = (m: AiMsg) => (m.hidden ? '' : [m.att ? `[${m.att.kind === 'img' ? 'photo' : `document ${m.att.name}`}]` : '', m.content, ...(m.acts ?? []).map((a) => `[${a}]`)].filter(Boolean).join(' ').trim());
 
 let folding = false;
 /** Folds `msgs` (older than the window, newer than what is already remembered) into the note. Quiet on failure. */
@@ -115,7 +120,18 @@ export type AskResult = { text: string; left?: number | null; calls?: { id: stri
 function forModel(history: AiMsg[]) {
   const out: { role: string; content: unknown }[] = [];
   let note = '';
+  // Only the latest photos go to the model again (each one is about 1 500 tokens); older ones become a note.
+  let imgs = 0;
+  const seen = new Set<AiMsg>();
+  for (let i = history.length - 1; i >= 0; i--) { const a = history[i].att; if (a?.kind === 'img' && a.data && ++imgs <= 2) seen.add(history[i]); }
   for (const m of history) {
+    if (m.att && m.role === 'user') {
+      const a = m.att.kind === 'img' && !seen.has(m) ? { ...m.att, data: undefined } : m.att;
+      const blocks = attachBlocks(a, `${note}\n${m.content}`.trim());
+      note = '';
+      out.push({ role: 'user', content: blocks });
+      continue;
+    }
     if (m.ping) { note += `[${new Date(m.at).toString().slice(16, 21)} reminder you set came due and was shown in this chat: ${m.content.replace(/^⏰\s*/, '')}] `; continue; }
     if (note && m.role === 'user' && typeof m.content === 'string' && !m.raw) { out.push({ role: 'user', content: `${note}\n${m.content}` }); note = ''; continue; }
     out.push({ role: m.role, content: m.raw ?? m.content });
