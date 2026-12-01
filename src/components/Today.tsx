@@ -31,6 +31,7 @@ import { fridayWindow } from '../khutba';
 import { aiName } from '../assistant';
 import { forgiveLimit, isSister, mamaEasy, sisNow, toggleZk, zikrAt, zkDone } from '../sisters';
 import { GhuslSheet, PrayerPick, SisBand, SisEnd, useSisSheets } from './Sisters';
+import { SunnahRow, SunnahToast, useSunnahTap } from './Sunnah';
 
 interface Props {
   state: AppState;
@@ -157,6 +158,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
   const sister = isSister(state);
   const sd = sisNow(state);
   const ss = useSisSheets();
+  const sn = useSunnahTap(state, update, today);
   const dotTap = (a: Anchor) => (sd ? update((s) => toggleZk(s, today, a)) : sister ? ss.setPick(a) : pc.tap(a));
   // A few days of marking teach the circles; the hint goes away then.
   const newToPrayers = Object.keys(state.prayers).filter((k) => Object.keys(state.prayers[k] ?? {}).length).length < 3;
@@ -268,6 +270,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
               {sum}
             </button>
           )}
+          {!sd && !locked && <SunnahRow state={state} day={today} at={a} onTap={sn.tap} />}
           {sd && zk && !locked && (
             <button type="button" className={`dl-zk${zkDone(state, today, a) ? ' ok' : ''}`}
               onClick={() => (zk.go && !zkDone(state, today, a) && onPractice ? (update((s) => toggleZk(s, today, a)), onPractice(zk.go)) : update((s) => toggleZk(s, today, a)))}>
@@ -357,6 +360,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
         {ss.end && <SisEnd state={state} update={update} today={today} next={next ? `${ANCHOR_LABEL[next].ru} ${hhmm(times[next])}` : ''} onClose={() => ss.setEnd(false)} onGhusl={() => ss.setGhusl(true)} />}
         {ss.ghusl && <GhuslSheet onClose={() => ss.setGhusl(false)} />}
         {newToPrayers && sister && !sd && <p className="dl-tip dl-hint">{_t("Кружок слева — намаз: касание откроет выбор «вовремя», «с опозданием» или «дни без намаза».")}</p>}
+        <SunnahToast msg={sn.msg} />
         {newToPrayers && !sister && <p className="dl-tip dl-hint">{_t("Кружок слева — намаз: касание — вовремя (две галочки), ещё касание — с опозданием (одна), ещё — снять.")}</p>}
       </div>
     </>
