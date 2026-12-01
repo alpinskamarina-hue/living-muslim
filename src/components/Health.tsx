@@ -673,9 +673,11 @@ function Runner({ w, h, g0, today, habitName, onClose, onSound, onSave, onDone }
     <div className={`sess wk-run${step && frames(step.e.p, g) ? ' has-pic' : ''}`}>
       <div className="sess-top">
         <button type="button" className="icon-btn light" onClick={onClose} aria-label={_t("Выйти")}><Ic e="✕" /></button>
-        <div><b>{w.title}</b><small>{finished ? _t("Готово") : idx < 0 ? w.sub : _t("{0} · {1} из {2}", step.kind === 'work' ? _t("Упражнение") : _t("Отдых"), Math.min(workNo(idx), total), total)}</small></div>
+        <div className="wk-tt"><b>{w.title}</b><small>{finished ? _t("Готово") : idx < 0 ? w.sub : _t("{0} · {1} из {2}", step.kind === 'work' ? _t("Упражнение") : _t("Отдых"), Math.min(workNo(idx), total), total)}</small></div>
+        {!finished && <div className="wk-tools">
         {both && !finished && <div className="wk-gsw" role="group" aria-label={_t("Чьи фото")}>{(['m', 'f'] as const).map((x) => <button key={x} type="button" className={g === x ? 'on' : ''} onClick={() => { setG(x); setPicG(x); }}>{x === 'm' ? _t("Брат") : _t("Сестра")}</button>)}</div>}
         {!finished && <button type="button" className="wk-snd" onClick={() => { init(); const v = nextSound[sound]; onSound(v); if (v === 'off' || v === 'beep') { try { speechSynthesis.cancel(); } catch { /* */ } } }} aria-label={_t("Звук")}><IcT t={soundLabel[sound]} /></button>}
+        </div>}
       </div>
       {idx < 0 ? (
         <>

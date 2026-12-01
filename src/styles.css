@@ -4302,7 +4302,10 @@ body:has(.wa-fab) .ai-tip { bottom: calc(var(--nav-h) + 92px + env(safe-area-ins
 .wk-sheet .fd-missing { color: #c0473a; font-weight: 700; margin-top: 4px; }
 :root[data-theme="dark"] .wk-sheet .fd-missing { color: #ff8f80; }
 .wk-hint { margin: 2px 0 6px; font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
-.wk-run .sess-top > div { flex: 1; min-width: 0; }
+.wk-run .sess-top { flex-wrap: wrap; row-gap: 10px; }
+.wk-run .sess-top > .wk-tt { flex: 1; min-width: 0; }
+.wk-tools { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wk-tools .wk-snd { margin-left: auto; }
 .wk-snd { border: 0; background: rgba(255, 255, 255, .14); color: var(--on-dark); border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13px; flex: none; }
 .wk-321 { display: flex; gap: 10px; justify-content: center; margin-top: -8px; }
 .wk-321 i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: rgba(255, 255, 255, .12); color: var(--on-dark-2); }
