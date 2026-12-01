@@ -10,6 +10,7 @@ const LIST: [string, string, SecGroup][] = [
   ['today', 'Сегодня', 'faith'],
   ['quran', 'Коран', 'faith'],
   ['azkar', 'Азкары', 'faith'],
+  ['sunnah', 'Сунна-намазы', 'faith'],
   ['tasbih', 'Тасбих', 'faith'],
   ['adhan', 'Азан', 'faith'],
   ['qibla', 'Кибла и мечети', 'faith'],
@@ -77,7 +78,7 @@ export function secInfo(k: string): SecInfo {
 const ACTS: Record<string, string> = {
   open: 'Открыли', finish: 'Отметили «Сделано»', ayah: 'Аятов прочитано', surah: 'Сур открыто', tr: 'Читали с транскрипцией',
   lesson: 'Уроков пройдено', start: 'Начали курс', half: 'Половина курса', done: 'Закончили', chapter: 'Глав отмечено',
-  book_add: 'Книг добавлено', book_done: 'Дочитали книгу', test_done: 'Прошли тест', prayer: 'Отметок намаза', azkar_done: 'Азкары прочитаны',
+  book_add: 'Книг добавлено', book_done: 'Дочитали книгу', test_done: 'Прошли тест', prayer: 'Отметок намаза', sunnah: 'Отметок сунны', azkar_done: 'Азкары прочитаны',
   count: 'Нажатий тасбиха', meal: 'Приёмов пищи отмечено', water: 'Стаканов воды', workout: 'Тренировок', scan: 'Сканирований',
   deed: 'Добрых дел отмечено', ask: 'Вопросов помощнику', send: 'Сообщений отправлено', event: 'Дел и событий добавлено',
   goal_add: 'Целей создано', step: 'Шагов отмечено', card: 'Карточек повторено', mark: 'Отметок', trip: 'Поездок создано', view: 'Просмотров',

@@ -142,6 +142,12 @@ export interface AppState {
   studyDone?: { k: string; t: string; d: string; ic?: string }[];
   /** Practice ids pinned to the top of Practice (up to 4). */
   practiceFav?: string[];
+  /** Sunnah prayers: sunnah[date] = ids from SUNNAH (sunnah.ts) prayed that day. */
+  sunnah?: Record<string, string[]>;
+  /** «Что отмечать» in «Сунна-намазы»; missing keys use the defaults in sunnah.ts. */
+  sunnahSet?: import('./sunnah').SunnahPrefs;
+  /** «Сунна-намазы» was added once to a custom «Мои практики». */
+  sunnahFav?: boolean;
   /** started[day] = keys of today's practice items the person already started (h:<habitId>, g:<goalId>). */
   started?: Record<string, string[]>;
   /** Morning (m) and evening (e) adhkar: the days they were read; short = the short set; tr = show transliteration. */

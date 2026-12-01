@@ -1,4 +1,5 @@
 import { Hint } from './Guide';
+import { SunnahPage, sunnahSub } from './Sunnah';
 import { Ic, IcT } from './LIcon';
 import { MamaNap } from './Sisters';
 import { mamaOf } from '../sisters';
@@ -62,7 +63,7 @@ interface Props {
   onQuit?: () => void;
 }
 
-type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap';
+type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah';
 
 export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart }: Props) {
   const [mode, setMode] = useState<Mode>((start?.mode as Mode) ?? 'home');
@@ -80,6 +81,14 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   // Opening a section greets once a day with one fitting ayah or hadith (the sections are full-screen sheets).
   const OPEN: Partial<Record<Mode, Trigger>> = { quran: 'quran_open', langs: 'langs_open', books: 'books_open', health: 'health_open', sadaqa: 'sadaqa_open', umrah: 'umrah_open' };
   useEffect(() => { openSec(mode === 'home' ? 'practice' : mode); const t = OPEN[mode]; if (t) say(t); }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once: «Сунна-намазы» joins a custom «Мои практики» list if there is room.
+  useEffect(() => {
+    if (state.sunnahFav) return;
+    update((s) => {
+      const f = s.practiceFav;
+      return { ...s, sunnahFav: true, ...(f && !f.includes('sunnah') && f.length < FAV_MAX ? { practiceFav: ['sunnah', ...f] } : {}) };
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (mode === 'focus') return <Focus habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'quran') return <Quran state={state} update={update} habitName={habit?.action} startSurah={start?.mode === 'quran' && start.ref ? Number(start.ref) : undefined} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'course') return <Course state={state} update={update} habitName={habit?.action} onExit={() => setMode('home')} onFinish={(m) => { markHabit(m); setMode('home'); }} />;
@@ -107,6 +116,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'tests') return <SelfTest state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'azkar') return <Azkar state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'nap') return <MamaNap state={state} update={update} today={today} onExit={() => setMode('home')} onOpen={(m) => setMode(m)} />;
+  if (mode === 'sunnah') return <SunnahPage state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'tasbih') return <Tasbih onExit={() => setMode('home')} onFinish={() => markHabit('done')} habitName={habit?.action} />;
 
   // ---- home: «Сейчас», favourites, groups ----
@@ -123,6 +133,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   const P: Record<string, Item> = {
     quran: { ic: 'book', title: _t("Коран"), sub: state.quran ? _t("Сура {0}, аят {1}", state.quran.surah, state.quran.ayah) : _t("Текст и перевод смыслов, закладка"), pct: state.quran ? state.quran.surah / 114 : undefined, open: () => setMode('quran') },
     azkar: { ic: az.part === 'm' ? 'sun' : 'moon', title: _t("Азкары"), sub: az.done ? (az.part === 'm' ? _t("Утренние прочитаны ✓") : _t("Вечерние прочитаны ✓")) + (azN > 1 ? _t(" · серия {0}", azN) : '') : az.line, open: () => setMode('azkar') },
+    sunnah: { ic: 'arch', title: _t("Сунна-намазы"), sub: sunnahSub(state, today), open: () => setMode('sunnah') },
     tasbih: { ic: 'beads', title: _t("Тасбих"), sub: _t("33 · 33 · 34 после намаза"), open: () => setMode('tasbih') },
     sadaqa: { ic: 'heart', title: _t("Садака"), sub: sqToday?.money || sqToday?.deed ? _t("Сегодня есть ✓ · серия {0}", sqN) : sqN ? _t("Серия {0} · доброе дело дня ждёт", sqN) : _t("Каждый день понемногу, в тайне"), open: () => setMode('sadaqa') },
     ...(isCloud ? { videos: { ic: 'play', title: _t("Курсы"), sub: vidDone ? _t("Пройдено уроков: {0}", vidDone) : _t("Уроки, практика, тесты и сертификат"), open: () => setMode('videos') } } : {}),
@@ -140,7 +151,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
     halal: { ic: 'scan', title: _t("Халяль-сканер"), sub: (() => { const h = halalHistory(); const m = h.filter((x) => x.v === 'green' && mineHalal(x.code)).length; return h.length ? (m ? _tj("Проверено {0} · {1} отмечено тобой", h.length, m) : _tj("Проверено товаров: {0}", h.length)) : _t("Штрихкод в магазине: есть ли запрещённое"); })(), open: () => onHalal?.() },
     safar: { ic: 'compass', title: _t("Сафар"), sub: state.trip ? _t("Поездка: {0}", state.trip.place) : _t("Поездка, кибла, дуа путника"), open: onSafar },
   };
-  const favIds = (state.practiceFav ?? ['quran', 'videos', 'tasbih', 'langs']).filter((id) => P[id]).slice(0, FAV_MAX);
+  const favIds = (state.practiceFav ?? ['sunnah', 'quran', 'videos', 'tasbih', 'langs']).filter((id) => P[id]).slice(0, FAV_MAX);
   const toggleFav = (id: string) => update((s) => {
     const cur = (s.practiceFav ?? favIds).filter((x) => P[x]);
     return { ...s, practiceFav: cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= FAV_MAX ? cur : [...cur, id] };
@@ -298,11 +309,11 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
 }
 
 /** Practices offered in «Все практики» (tests sit in their own row there; umrah and safar are «Особые дни»). */
-const ALL_IDS = ['nap', 'quran', 'azkar', 'tasbih', 'sadaqa', 'videos', 'books', 'langs', 'khutba', 'body', 'halal', 'focus', 'quit'];
+const ALL_IDS = ['nap', 'sunnah', 'quran', 'azkar', 'tasbih', 'sadaqa', 'videos', 'books', 'langs', 'khutba', 'body', 'halal', 'focus', 'quit'];
 const FAV_MAX = 6;
 /** The button on a «Мои практики» row. */
 const VERB: Record<string, () => string> = {
-  quran: () => _t("Читать"), azkar: () => _t("Читать"), tasbih: () => _t("Счёт"), sadaqa: () => _t("Открыть"), videos: () => _t("Дальше"), books: () => _t("Читать"),
+  sunnah: () => _t("Отметить"), quran: () => _t("Читать"), azkar: () => _t("Читать"), tasbih: () => _t("Счёт"), sadaqa: () => _t("Открыть"), videos: () => _t("Дальше"), books: () => _t("Читать"),
   langs: () => _t("Учить"), khutba: () => _t("Слушать"), body: () => _t("Открыть"), halal: () => _t("Сканировать"), focus: () => _t("Старт"), quit: () => _t("Открыть"),
   tests: () => _t("Пройти"), testUmrah: () => _t("Пройти"), testSalah: () => _t("Пройти"), umrah: () => _t("Открыть"), safar: () => _t("Открыть"),
 };
