@@ -92,10 +92,12 @@ export default async function handler(req, res) {
 
   // Conversation from the browser: alternating turns, last one from the person.
   const msgs = cleanMessages(b.messages, MAX_TURNS, MAX_CHARS);
-  while (msgs.length && (msgs[0].role !== 'user' || typeof msgs[0].content !== 'string')) msgs.shift();
+  // A user turn with a photo or document is an array too; a tool round is the one with tool_result blocks.
+  const isToolTurn = (m) => Array.isArray(m.content) && m.content.some((x) => x.type === 'tool_result');
+  while (msgs.length && (msgs[0].role !== 'user' || isToolTurn(msgs[0]))) msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'empty' });
   // A tool round (the phone reporting what it did) continues the same question and is not counted again.
-  const toolRound = Array.isArray(msgs[msgs.length - 1].content);
+  const toolRound = isToolTurn(msgs[msgs.length - 1]);
 
   // Daily limit. If assistant.sql is not run yet, the check is skipped rather than blocking everyone.
   const take = toolRound ? { status: 0 } : await rpc('lm_ai_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
