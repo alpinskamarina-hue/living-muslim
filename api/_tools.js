@@ -254,7 +254,7 @@ export const TOOLS_PROMPT = `You can act in the app with the tools: add or chang
 
 const BLOCKS = new Set(['text', 'tool_use', 'tool_result', 'thinking', 'redacted_thinking', 'image']);
 const IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const MAX_IMAGES = 3;
+const MAX_IMAGES = 5;
 const DOC_CHARS = 32000;
 /** Messages from the browser: plain text turns, or block turns of a tool round. */
 export function cleanMessages(list, maxTurns, maxChars) {
