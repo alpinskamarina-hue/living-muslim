@@ -4310,6 +4310,48 @@ body:has(.wa-fab) .ai-tip { bottom: calc(var(--nav-h) + 92px + env(safe-area-ins
 .wk-said { margin: 0; max-width: 360px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, .1); color: var(--on-dark); font-size: 14px; text-align: center; }
 .wk-ctl { width: 100%; max-width: 420px; flex-wrap: nowrap; }
 .wk-ctl button { flex: 1; border-radius: 14px; padding: 12px 6px; }
+.wk-run.has-pic { gap: 12px; }
+.wk-run.has-pic .dial { width: min(32vw, 124px); margin-top: 0; }
+.wk-run.has-pic .dial span { font-size: 34px; }
+.wk-run.has-pic .wk-said { display: none; }
+.wk-run.has-pic .w-now { gap: 2px; }
+.wk-run.has-pic .w-now b { font-size: 24px; }
+.wk-run.has-pic .wk-321 { margin-top: -4px; }
+.wk-pic { position: relative; height: min(38vh, 360px); aspect-ratio: 3 / 4; max-width: 100%; flex: none; border-radius: 22px; overflow: hidden; background: #e9dcc4; }
+.wk-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 50%; opacity: 0; transition: opacity .55s ease; }
+.wk-pic img.on { opacity: 1; }
+.wk-pic.rest { opacity: .55; height: min(24vh, 200px); }
+.wk-pcap { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.wk-pcap i { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(15, 23, 18, .55); color: #fff; }
+.wk-pcap i.on { background: var(--gold); }
+.wk-pic.rest .wk-pcap { display: none; }
+.wk-howbtn { margin: 4px auto 0; border: 0; border-radius: 12px; padding: 8px 14px; background: rgba(224, 180, 92, .16); color: var(--gold-2, #e0b45c); font-weight: 700; font-size: 14px; }
+.wk-gsw { display: flex; background: rgba(255, 255, 255, .1); border-radius: 10px; padding: 3px; flex: none; }
+.wk-gsw button { border: 0; background: none; color: var(--on-dark-2); font-weight: 700; font-size: 12px; padding: 5px 8px; border-radius: 8px; }
+.wk-gsw button.on { background: var(--gold); color: #fff; }
+.wk-list li { display: flex; gap: 10px; align-items: flex-start; }
+.wk-list { padding-left: 0; list-style: none; }
+.wk-thumb { flex: none; width: 56px; height: 56px; border: 0; padding: 0; border-radius: 12px; overflow: hidden; background: #e9dcc4; }
+.wk-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center 62%; display: block; }
+.wk-how-dim { position: fixed; inset: 0; z-index: 130; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; justify-content: center; }
+.wk-how { width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; background: var(--surface); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.wk-how-grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 4px; }
+.wk-how h3 { margin: 0; font-family: var(--f-display); font-size: 26px; }
+.wk-how-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wk-how-pair.n1 { grid-template-columns: 1fr; }
+.wk-how-pair div { position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 3 / 4; background: #e9dcc4; }
+.wk-how-pair.n1 div { width: 62%; margin: 0 auto; }
+.wk-how-pair img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wk-how-pair i { position: absolute; left: 6px; top: 6px; font-style: normal; font-size: 12px; font-weight: 800; background: var(--green-2); color: #fff; border-radius: 8px; padding: 2px 8px; }
+.wk-how ol { margin: 4px 0 0; padding-left: 20px; font-size: 15px; display: flex; flex-direction: column; gap: 3px; }
+.wk-how-h { font-size: 14px; margin-top: 4px; }
+.wk-how-err { margin: 0; padding: 0; list-style: none; font-size: 14px; display: flex; flex-direction: column; gap: 3px; }
+.wk-how-err li { padding-left: 22px; position: relative; }
+.wk-how-err li::before { content: "✕"; position: absolute; left: 2px; color: var(--red, #b4583a); font-weight: 800; }
+.wk-how-lvl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wk-how-lvl span { font-size: 13px; border: 1px solid var(--line); border-radius: 12px; padding: 7px 9px; background: var(--surface-2); color: var(--ink-2); }
+.wk-how-lvl b { display: block; color: var(--ink); font-size: 13.5px; }
+.wk-how .gold-btn { margin-top: 6px; padding: 13px; border-radius: 14px; }
 .wk-foot { color: var(--on-dark-2); font-size: 12px; text-align: center; }
 .wk-fin { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
 .wk-fin p { margin: 0 0 4px; }

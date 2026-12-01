@@ -18,6 +18,7 @@ import { speak, ttsAvailable } from '../speech';
 import { PIcon } from './PIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { track } from '../usage';
+import { PICS, frames, hasBoth, picG, setPicG, type PicG } from '../wkpics';
 
 interface Props {
   state: AppState;
@@ -70,7 +71,7 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
   useEffect(() => { preferFemale(sister); }, [sister]);
   const timers = WORKOUTS.filter((w) => (sister && wseg === 'sis' ? Boolean(w.sis) : !w.sis));
 
-  if (run) return <Runner w={run} h={h} today={today} habitName={habitName} onClose={() => setRun(null)}
+  if (run) return <Runner w={run} h={h} g0={picG(state)} today={today} habitName={habitName} onClose={() => setRun(null)}
     onSound={(v) => setH(() => ({ wsound: v }))}
     onSave={(min) => addEntry(today, `${run.id}|${min}`)}
     onDone={(m) => { if (m) onFinish(m); setRun(null); }} />;
@@ -530,8 +531,49 @@ function useQuiet() {
   }, []);
 }
 
-function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
-  w: Workout; h: HealthState; today: string; habitName?: string;
+/** Exercise photo: start → end frames crossfade while `run`; one frame = a hold. */
+function WkPic({ id, g, run, cls }: { id?: string; g: PicG; run: boolean; cls?: string }) {
+  const fr = frames(id, g);
+  const [k, setK] = useState(0);
+  const n = fr?.urls.length ?? 0;
+  useEffect(() => { setK(0); }, [id, g]);
+  useEffect(() => {
+    if (!run || n < 2) return;
+    const t = setInterval(() => setK((x) => (x + 1) % n), 1500);
+    return () => clearInterval(t);
+  }, [run, n, id]);
+  if (!fr) return null;
+  const cap = PICS[id!].cap;
+  return (
+    <div className={`wk-pic ${cls ?? ''}`}>
+      {fr.urls.map((u, i) => <img key={u} src={u} alt={i === 0 ? cap[0] : ''} className={i === k ? 'on' : ''} decoding="async" />)}
+      <div className="wk-pcap">{cap.map((c, i) => <i key={i} className={i === k ? 'on' : ''}>{n > 1 ? `${i + 1} · ` : ''}{c}</i>)}</div>
+    </div>
+  );
+}
+
+/** «Как правильно»: both frames, 3 steps, 2 common mistakes, easier / harder. */
+function HowTo({ id, name, g, onClose }: { id: string; name: string; g: PicG; onClose: () => void }) {
+  const p = PICS[id];
+  const fr = frames(id, g);
+  if (!p || !fr) return null;
+  return createPortal(
+    <div className="wk-how-dim" onClick={onClose}>
+      <div className="wk-how" role="dialog" aria-label={_t("Как правильно")} onClick={(e) => e.stopPropagation()}>
+        <div className="wk-how-grab" />
+        <h3>{name}</h3>
+        <div className={`wk-how-pair n${fr.urls.length}`}>{fr.urls.map((u, i) => <div key={u}><img src={u} alt={p.cap[i]} /><i>{fr.urls.length > 1 ? `${i + 1} · ` : ''}{p.cap[i]}</i></div>)}</div>
+        <ol>{p.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+        <b className="wk-how-h">{_t("Частые ошибки")}</b>
+        <ul className="wk-how-err">{p.errs.map((t) => <li key={t}>{t}</li>)}</ul>
+        <div className="wk-how-lvl"><span><b>{_t("Легче")}</b>{p.easy}</span><span><b>{_t("Сложнее")}</b>{p.hard}</span></div>
+        <button type="button" className="gold-btn" onClick={onClose}>{_t("Понятно")}</button>
+      </div>
+    </div>, document.body);
+}
+
+function Runner({ w, h, g0, today, habitName, onClose, onSound, onSave, onDone }: {
+  w: Workout; h: HealthState; g0: PicG; today: string; habitName?: string;
   onClose: () => void; onSound: (v: Sound) => void; onSave: (min: number) => void; onDone: (m: Mark | null) => void;
 }) {
   const steps: Step[] = Array.from({ length: w.rounds }, (_, r) => w.ex.flatMap((e, i) => {
@@ -547,6 +589,10 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
   const [paused, setPaused] = useState(false);
   const [said, setSaid] = useState('');
   const [mins, setMins] = useState(0);
+  const [g, setG] = useState<PicG>(w.sis ? 'f' : g0);
+  const [how, setHow] = useState<string | null>(null);
+  const howPaused = useRef(false);
+  const both = !w.sis && w.ex.some((e) => hasBoth(e.p));
   const endAt = useRef(0);
   const spent = useRef(0);
   const lastBeep = useRef(-1);
@@ -624,15 +670,18 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
   const wn = weekCount(h, today), goal = wGoal(h), streak = wStreak(h, today);
   const C = 2 * Math.PI * 110;
   return (
-    <div className="sess wk-run">
+    <div className={`sess wk-run${step && frames(step.e.p, g) ? ' has-pic' : ''}`}>
       <div className="sess-top">
         <button type="button" className="icon-btn light" onClick={onClose} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{w.title}</b><small>{finished ? _t("Готово") : idx < 0 ? w.sub : _t("{0} · {1} из {2}", step.kind === 'work' ? _t("Упражнение") : _t("Отдых"), Math.min(workNo(idx), total), total)}</small></div>
+        {both && !finished && <div className="wk-gsw" role="group" aria-label={_t("Чьи фото")}>{(['m', 'f'] as const).map((x) => <button key={x} type="button" className={g === x ? 'on' : ''} onClick={() => { setG(x); setPicG(x); }}>{x === 'm' ? _t("Брат") : _t("Сестра")}</button>)}</div>}
         {!finished && <button type="button" className="wk-snd" onClick={() => { init(); const v = nextSound[sound]; onSound(v); if (v === 'off' || v === 'beep') { try { speechSynthesis.cancel(); } catch { /* */ } } }} aria-label={_t("Звук")}><IcT t={soundLabel[sound]} /></button>}
       </div>
       {idx < 0 ? (
         <>
-          <ol className="w-list">{w.ex.map((e) => <li key={e.n}><b>{e.n}</b> <small>{_tj("{0} сек", e.sec)}</small><br /><small>{e.hint}</small></li>)}</ol>
+          <ol className="w-list wk-list">{w.ex.map((e) => { const fr = frames(e.p, g); return (
+            <li key={e.n}>{fr && <button type="button" className="wk-thumb" onClick={() => setHow(e.p!)} aria-label={_t("Как правильно")}><img src={fr.urls[fr.urls.length - 1]} alt="" loading="lazy" /></button>}
+              <div><b>{e.n}</b> <small>{_tj("{0} сек", e.sec)}</small><br /><small>{e.hint}</small></div></li>); })}</ol>
           <button type="button" className="gold-btn" onClick={() => { init(); go(0); }}>{_t("Начать")}</button>
           <small className="wk-foot">{sound === 'voice' ? _t("Таймер будет говорить, что делать, и пищать «3, 2, 1».") : sound === 'beep' ? _t("Таймер будет пищать «3, 2, 1» в конце каждого упражнения.") : _t("Звук выключен, только вибрация.")}</small>
         </>
@@ -655,10 +704,12 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
         </div>
       ) : (
         <>
+          <WkPic id={step.e.p} g={g} run={step.kind === 'work' && !paused} cls={step.kind === 'rest' ? 'rest' : ''} />
           <div className="w-now">
             <small>{step.kind === 'rest' ? _t("Отдых. Дальше:") : w.rounds > 1 ? _t("Круг {0}", step.r + 1) : ''}</small>
             <b>{step.e.n}</b>
             <span>{step.e.hint}</span>
+            {step.e.p && PICS[step.e.p] && <button type="button" className="wk-howbtn" onClick={() => { howPaused.current = !paused; if (!paused) { try { speechSynthesis.cancel(); } catch { /* */ } setPaused(true); } setHow(step.e.p!); }}>{_t("Как правильно ›")}</button>}
           </div>
           <div className="dial">
             <svg viewBox="0 0 240 240">
@@ -678,6 +729,10 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
           {lockOk && <small className="wk-foot">{_t("Экран не гаснет, пока идёт тренировка")}</small>}
         </>
       )}
+      {how && <HowTo id={how} g={g} name={w.ex.find((e) => e.p === how)?.n ?? ''} onClose={() => {
+        setHow(null);
+        if (howPaused.current) { howPaused.current = false; endAt.current = Date.now() + left * 1000; setPaused(false); }
+      }} />}
     </div>
   );
 }
