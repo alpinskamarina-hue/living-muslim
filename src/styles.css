@@ -6809,15 +6809,21 @@ button > .li:only-child, .icon-btn > .li { display: inline-block; width: 20px; h
 .sx-wk i.p { background: color-mix(in srgb, var(--gold) 45%, var(--surface)); }
 .sx-wk i.t { outline: 2px solid var(--green-2); outline-offset: 1px; }
 /* 📎 photo or document with a question to the assistant */
-.ai-pending { margin: 0 auto; width: 100%; max-width: 480px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--surface); }
-.ai-pending img, .ai-pending-doc { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; flex: none; }
-.ai-pending-doc { display: grid; place-items: center; font-size: 24px; background: var(--surface-2); }
-.ai-pending div { flex: 1; min-width: 0; }
-.ai-pending b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ai-pending small { color: var(--ink-2); font-size: 12.5px; }
-.ai-pending button { flex: none; border: 0; background: var(--surface-2); color: var(--ink-2); width: 30px; height: 30px; border-radius: 50%; font-size: 14px; }
+.ai-pending { margin: 0 auto; width: 100%; max-width: 480px; box-sizing: border-box; padding: 8px 16px 6px; border-top: 1px solid var(--line); background: var(--surface); }
+.ai-pending > small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 4px; }
+.ai-pend-row { display: flex; gap: 8px; overflow-x: auto; padding-top: 6px; }
+.ai-pend-it { position: relative; flex: none; }
+.ai-pend-it img, .ai-pending-doc { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; display: block; }
+.ai-pending-doc { display: grid; place-items: center; align-content: center; font-size: 20px; background: var(--surface-2); text-align: center; overflow: hidden; }
+.ai-pending-doc small { display: block; width: 52px; font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.ai-pend-it button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); background: var(--ink-2); color: var(--surface); font-size: 10px; padding: 0; display: grid; place-items: center; }
+.ai-pend-add { flex: none; width: 56px; height: 56px; border-radius: 10px; border: 1.5px dashed var(--line); background: none; color: var(--green-2); font-size: 24px; display: grid; place-items: center; }
 .ai-msg.me.ai-has-att { display: flex; flex-direction: column; gap: 6px; }
 .ai-att-img { display: block; max-width: 200px; max-height: 240px; border-radius: 12px; object-fit: cover; }
+.ai-att-imgs { display: grid; gap: 4px; }
+.ai-att-imgs.n2 { grid-template-columns: repeat(2, 96px); }
+.ai-att-imgs.n3 { grid-template-columns: repeat(3, 72px); }
+.ai-att-imgs.n2 .ai-att-img, .ai-att-imgs.n3 .ai-att-img { width: 100%; aspect-ratio: 1; height: auto; max-height: none; }
 .ai-att-doc { display: block; background: rgba(255, 255, 255, .18); border-radius: 10px; padding: 7px 10px; font-weight: 600; font-size: 13.5px; word-break: break-word; }
 .ai-att-cut { opacity: .85; font-size: 12px; }
 .ai-att-shelf { align-self: flex-start; border: 0; background: rgba(255, 255, 255, .92); color: var(--green-2); border-radius: 14px; padding: 6px 11px; font: inherit; font-size: 13px; font-weight: 700; }

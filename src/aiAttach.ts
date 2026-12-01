@@ -115,20 +115,35 @@ export async function readAttachment(f: File): Promise<AiAttach> {
   return { kind: 'doc', name, text: cut ? text.slice(0, DOC_CHARS) : text, pages, cut };
 }
 
-/** The API content of a question with an attachment. Without its data (an old chat after a reload) only a note. */
-export function attachBlocks(a: AiAttach, question: string): unknown[] {
+/** At most this many photos and files go with one question. */
+export const MAX_ATTACH = 5;
+/** All documents of one question together get about this much text. */
+const DOCS_TOTAL = 60000;
+
+/** The API content of a question with attachments. Without its data (an old chat after a reload) only a note. */
+export function attachBlocks(list: AiAttach[], question: string): unknown[] {
   const q = question.trim();
-  if (a.kind === 'img') {
-    if (!a.data) return [{ type: 'text', text: `[Earlier the person sent a photo here (${a.name}); you no longer see it.]\n${q}`.trim() }];
-    return [
-      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: a.data } },
-      { type: 'text', text: q || '[The person sent this photo without a question: say briefly what you see and how you can help with it in the app.]' },
-    ];
+  const out: unknown[] = [];
+  const notes: string[] = [];
+  const docs = list.filter((a) => a.kind === 'doc' && a.text).length;
+  const per = docs > 1 ? Math.floor(DOCS_TOTAL / docs) : DOC_CHARS;
+  for (const a of list) {
+    if (a.kind === 'img') {
+      if (a.data) out.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: a.data } });
+      else notes.push(`a photo (${a.name})`);
+      continue;
+    }
+    if (!a.text) { notes.push(`a document (${a.name})`); continue; }
+    const cut = a.cut || a.text.length > per;
+    const head = `<document name="${a.name.replace(/"/g, "'")}"${a.pages ? ` pages="${a.pages}"` : ''}${cut ? ' cut="only the beginning is here"' : ''}>`;
+    out.push({ type: 'text', text: `${head}\n${a.text.slice(0, per)}\n</document>` });
   }
-  if (!a.text) return [{ type: 'text', text: `[Earlier the person attached a document here (${a.name}); you no longer see its text.]\n${q}`.trim() }];
-  const head = `<document name="${a.name.replace(/"/g, "'")}"${a.pages ? ` pages="${a.pages}"` : ''}${a.cut ? ' cut="only the beginning is here"' : ''}>`;
-  return [
-    { type: 'text', text: `${head}\n${a.text}\n</document>` },
-    { type: 'text', text: q || '[The person attached this document without a question: say in two or three sentences what it is and how you can help.]' },
-  ];
+  const note = notes.length ? `[Earlier the person sent here: ${notes.join(', ')}; you no longer see ${notes.length > 1 ? 'them' : 'it'}.]\n` : '';
+  const empty = list.length > 1
+    ? '[The person sent these without a question: say briefly what you see and how you can help with it in the app.]'
+    : list[0]?.kind === 'img'
+      ? '[The person sent this photo without a question: say briefly what you see and how you can help with it in the app.]'
+      : '[The person attached this document without a question: say in two or three sentences what it is and how you can help.]';
+  out.push({ type: 'text', text: `${note}${q || (out.length ? empty : '')}`.trim() || '…' });
+  return out;
 }

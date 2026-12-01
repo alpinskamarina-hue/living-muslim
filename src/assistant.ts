@@ -22,7 +22,9 @@ export interface AiMsg {
   ping?: string;
   /** The «Открыть …» offer under this answer was used or dismissed. */
   off?: boolean;
-  /** A photo or document attached with 📎 to this question. */
+  /** Photos and documents attached with 📎 to this question. */
+  atts?: AiAttach[];
+  /** One attachment (chats saved before several were allowed). */
   att?: AiAttach;
 }
 
@@ -33,7 +35,8 @@ export function loadChat(): AiMsg[] {
   try { const x = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(x) ? x : []; } catch { return []; }
 }
 /** The saved chat keeps only the preview of a photo and the name of a document (localStorage is small). */
-const light = (m: AiMsg): AiMsg => (m.att && (m.att.data || m.att.text) ? { ...m, att: { ...m.att, data: undefined, text: undefined } } : m);
+export const attsOf = (m: AiMsg): AiAttach[] => m.atts ?? (m.att ? [m.att] : []);
+const light = (m: AiMsg): AiMsg => (m.atts?.some((a) => a.data || a.text) ? { ...m, atts: m.atts.map((a) => ({ ...a, data: undefined, text: undefined })) } : m);
 export function saveChat(m: AiMsg[]) {
   try { if (m.length) localStorage.setItem(LS, JSON.stringify(m.slice(-KEEP).map(light))); else localStorage.removeItem(LS); } catch { /* private mode */ }
 }
@@ -84,7 +87,7 @@ export function setMemory(m: AiMemory) {
 export function onMemory(f: () => void) { memSubs.add(f); return () => { memSubs.delete(f); }; }
 
 /** Plain text of a message for the memory (tool rounds: only what the assistant did). */
-const memLine = (m: AiMsg) => (m.hidden ? '' : [m.att ? `[${m.att.kind === 'img' ? 'photo' : `document ${m.att.name}`}]` : '', m.content, ...(m.acts ?? []).map((a) => `[${a}]`)].filter(Boolean).join(' ').trim());
+const memLine = (m: AiMsg) => (m.hidden ? '' : [...attsOf(m).map((a) => `[${a.kind === 'img' ? 'photo' : `document ${a.name}`}]`), m.content, ...(m.acts ?? []).map((a) => `[${a}]`)].filter(Boolean).join(' ').trim());
 
 let folding = false;
 /** Folds `msgs` (older than the window, newer than what is already remembered) into the note. Quiet on failure. */
@@ -122,12 +125,13 @@ function forModel(history: AiMsg[]) {
   let note = '';
   // Only the latest photos go to the model again (each one is about 1 500 tokens); older ones become a note.
   let imgs = 0;
-  const seen = new Set<AiMsg>();
-  for (let i = history.length - 1; i >= 0; i--) { const a = history[i].att; if (a?.kind === 'img' && a.data && ++imgs <= 2) seen.add(history[i]); }
+  const seen = new Set<AiAttach>();
+  for (let i = history.length - 1; i >= 0; i--) for (const a of attsOf(history[i])) if (a.kind === 'img' && a.data && ++imgs <= 5) seen.add(a);
   for (const m of history) {
-    if (m.att && m.role === 'user') {
-      const a = m.att.kind === 'img' && !seen.has(m) ? { ...m.att, data: undefined } : m.att;
-      const blocks = attachBlocks(a, `${note}\n${m.content}`.trim());
+    const atts = attsOf(m);
+    if (atts.length && m.role === 'user') {
+      const list = atts.map((a) => (a.kind === 'img' && !seen.has(a) ? { ...a, data: undefined } : a));
+      const blocks = attachBlocks(list, `${note}\n${m.content}`.trim());
       note = '';
       out.push({ role: 'user', content: blocks });
       continue;

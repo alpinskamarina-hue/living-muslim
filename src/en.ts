@@ -8355,4 +8355,8 @@ export const EN: Record<string, string> = {
   "Напиши, что сделать с документом": "Write what to do with the document",
   "Например: сколько калорий?": "For example: how many calories?",
   "Например: кратко перескажи": "For example: summarise it briefly",
+  "Можно прикрепить до {0} фото и файлов за раз.": "You can attach up to {0} photos and files at once.",
+  "📚 На полку: {0}": "📚 To the shelf: {0}",
+  "Добавить ещё": "Add more",
+  "{0} из {1}. Напиши вопрос или просто отправь": "{0} of {1}. Write a question or just send",
 };

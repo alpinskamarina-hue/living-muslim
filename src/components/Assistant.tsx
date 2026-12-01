@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../types';
 import { bookGoal, pingWhen, runTool } from '../aiActions';
 import { readBook } from '../bookFile';
-import { ATTACH_ACCEPT, type AiAttach, isBookLike, readAttachment } from '../aiAttach';
+import { ATTACH_ACCEPT, type AiAttach, MAX_ATTACH, isBookLike, readAttachment } from '../aiAttach';
 import { limitOf } from '../plan';
 import type { GoTo } from '../guide';
 import { dayKey } from '../dates';
-import { type AiConfig, type AiMsg, addDuePings, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onMemory, onUnread, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
+import { type AiConfig, type AiMsg, addDuePings, attsOf, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onMemory, onUnread, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
 import { authMe } from '../auth';
 import { _t, _tj, LANG } from '../i18n';
 import { hush, listen, speak, sttAvailable, ttsAvailable, type Listening } from '../speech';
@@ -116,13 +116,14 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
 
   const send = async (q = text, voice = false, withAtt = false) => {
     const v = q.trim();
-    const att = withAtt ? pending : null;
-    if ((!v && !att) || busy || reading) return;
+    const att = withAtt ? pending : [];
+    if ((!v && !att.length) || busy || reading) return;
     const at = Date.now();
-    if (att?.file) files.current.set(at, att.file);
-    let hist: AiMsg[] = [...msgs, { role: 'user', content: v, at, ...(voice ? { voice: true } : {}), ...(att ? { att: att.a } : {}) }];
+    const books = att.filter((x) => x.file).map((x) => x.file!);
+    if (books.length) files.current.set(at, books);
+    let hist: AiMsg[] = [...msgs, { role: 'user', content: v, at, ...(voice ? { voice: true } : {}), ...(att.length ? { atts: att.map((x) => x.a) } : {}) }];
     setMsgs(hist); setText(''); setVoiced(false); setErr(''); setBusy(true); setUndo(null);
-    if (att) setPending(null);
+    if (att.length) setPending([]);
     let cur = live.current;
     let go: GoTo | undefined;
     // The data summary is built once per question: the tool rounds that follow must see the same system prompt,
@@ -183,25 +184,33 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
   // 📎 A photo (gallery or camera) or a document: it waits above the field and goes with the next question.
   // A PDF or TXT can also be put on the shelf in Книги from the chat («📚 На полку»); that file stays on this phone.
   const attIn = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<{ a: AiAttach; file?: File } | null>(null);
+  const [pending, setPending] = useState<{ a: AiAttach; file?: File }[]>([]);
   const [reading, setReading] = useState(false);
-  const files = useRef(new Map<number, File>());
+  const files = useRef(new Map<number, File[]>());
   const [adding, setAdding] = useState(false);
-  const attach = async (f?: File) => {
-    if (!f) return;
-    setErr(''); setReading(true);
-    try {
-      const a = await readAttachment(f);
-      setPending({ a, ...(isBookLike(f) ? { file: f } : {}) });
-      field.current?.focus();
-    } catch (e) {
-      const why = (e as Error).message;
-      setErr(why === 'type' ? _t("Можно прикрепить фото или документ: PDF, Word (.docx), TXT.")
+  const attach = async (list: File[]) => {
+    if (!list.length) return;
+    setErr('');
+    const room = MAX_ATTACH - pending.length;
+    if (room <= 0) { setErr(_t("Можно прикрепить до {0} фото и файлов за раз.", MAX_ATTACH)); return; }
+    setReading(true);
+    const got: { a: AiAttach; file?: File }[] = [];
+    let why = '';
+    for (const f of list.slice(0, room)) {
+      try { got.push({ a: await readAttachment(f), ...(isBookLike(f) ? { file: f } : {}) }); }
+      catch (e) { why ||= (e as Error).message; }
+    }
+    setPending((p) => [...p, ...got].slice(0, MAX_ATTACH));
+    setReading(false);
+    if (list.length > room) why = 'many';
+    if (got.length) field.current?.focus();
+    if (why) {
+      setErr(why === 'many' ? _t("Можно прикрепить до {0} фото и файлов за раз.", MAX_ATTACH)
+        : why === 'type' ? _t("Можно прикрепить фото или документ: PDF, Word (.docx), TXT.")
         : why === 'empty' ? _t("В этом PDF нет текста (похоже, это скан). Сфотографируй нужную страницу и прикрепи фото.")
         : why === 'big' ? _t("Файл слишком большой. Попробуй файл поменьше.")
         : _t("Не получилось открыть файл. Возможно, он защищён паролем или повреждён."));
     }
-    setReading(false);
   };
   const toShelf = async (i: number, f: File) => {
     if (!apply) return;
@@ -212,7 +221,8 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
       const cur = live.current;
       apply({ ...cur, books: [...(cur.books ?? []), b] });
       setUndo(null);
-      files.current.delete(msgs[i]?.at);
+      const left = (files.current.get(msgs[i]?.at) ?? []).filter((x) => x !== f);
+      if (left.length) files.current.set(msgs[i].at, left); else files.current.delete(msgs[i]?.at);
       setMsgs((m) => [...m,
         { role: 'assistant', content: _t("Книга «{0}» на полке в разделе Книги, страниц: {1}. Файл хранится только на этом телефоне.", b.title, b.pages), at: Date.now(), book: b.id }]);
     } catch {
@@ -270,15 +280,21 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
           </>
         ))}
         {msgs.map((m, i) => m.hidden ? null : m.role === 'user'
-          ? <div key={i} className={`ai-msg me${m.att ? ' ai-has-att' : ''}`}>
-              {m.att?.kind === 'img' && m.att.thumb && <img className="ai-att-img" src={m.att.thumb} alt={_t("Фото")} />}
-              {m.att?.kind === 'doc' && <span className="ai-att-doc">📄 {m.att.name}{m.att.pages ? ` · ${_t("{0} стр.", m.att.pages)}` : ''}</span>}
+          ? (() => {
+            const atts = attsOf(m);
+            const imgs = atts.filter((a) => a.kind === 'img' && a.thumb);
+            const shelf = files.current.get(m.at) ?? [];
+            return (
+            <div key={i} className={`ai-msg me${atts.length ? ' ai-has-att' : ''}`}>
+              {imgs.length > 0 && <div className={`ai-att-imgs n${Math.min(imgs.length, 3)}`}>{imgs.map((a, k) => <img key={k} className="ai-att-img" src={a.thumb} alt={_t("Фото")} />)}</div>}
+              {atts.filter((a) => a.kind === 'doc').map((a, k) => <span key={k} className="ai-att-doc">📄 {a.name}{a.pages ? ` · ${_t("{0} стр.", a.pages)}` : ''}</span>)}
               {m.voice && <span className="ai-vo" aria-label={_t("Голосом")}>🎙 </span>}{m.content}
-              {m.att?.cut && <small className="ai-att-cut">{_t("Документ длинный: помощник прочитал начало, примерно 10 страниц.")}</small>}
-              {files.current.has(m.at) && apply && !busy && (
-                <button type="button" className="ai-att-shelf" disabled={adding} onClick={() => toShelf(i, files.current.get(m.at)!)}>{_t("📚 Положить на полку в Книги")}</button>
-              )}
-            </div>
+              {atts.some((a) => a.cut) && <small className="ai-att-cut">{_t("Документ длинный: помощник прочитал начало, примерно 10 страниц.")}</small>}
+              {apply && !busy && shelf.map((f, k) => (
+                <button key={k} type="button" className="ai-att-shelf" disabled={adding} onClick={() => toShelf(i, f)}>{shelf.length > 1 ? _t("📚 На полку: {0}", f.name) : _t("📚 Положить на полку в Книги")}</button>
+              ))}
+            </div>);
+          })()
           : (!m.content && !m.acts?.length && !m.drafts?.length) ? null
           : <div key={i} className="ai-row"><AiFace s={s} size={26} /><div className={`ai-msg it${m.content ? '' : ' ai-bare'}`}>
               {rich(splitOffer(m.content).text)}
@@ -332,11 +348,18 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
       </div>
 
       {signed && um && msgs.length > 0 && !busy && <div className="ai-chips ai-um-chips">{starters.slice(0, 4).map((q) => <button key={q} type="button" onClick={() => send(q)}>{q}</button>)}</div>}
-      {signed && pending && (
+      {signed && pending.length > 0 && (
         <div className="ai-pending">
-          {pending.a.kind === 'img' ? <img src={pending.a.thumb} alt="" /> : <span className="ai-pending-doc">📄</span>}
-          <div><b>{pending.a.kind === 'img' ? _t("Фото") : pending.a.name}</b><small>{pending.a.kind === 'img' ? _t("Напиши вопрос или просто отправь") : pending.a.cut ? _t("Длинный: прочитаю начало") : _t("Напиши, что сделать с документом")}</small></div>
-          <button type="button" onClick={() => setPending(null)} aria-label={_t("Убрать")}>✕</button>
+          <div className="ai-pend-row">
+            {pending.map((x, k) => (
+              <div key={k} className="ai-pend-it" title={x.a.name}>
+                {x.a.kind === 'img' ? <img src={x.a.thumb} alt="" /> : <span className="ai-pending-doc">📄<small>{x.a.name}</small></span>}
+                <button type="button" onClick={() => setPending((p) => p.filter((_, j) => j !== k))} aria-label={_t("Убрать")}>✕</button>
+              </div>
+            ))}
+            {pending.length < MAX_ATTACH && <button type="button" className="ai-pend-add" disabled={reading} onClick={() => attIn.current?.click()} aria-label={_t("Добавить ещё")}>{reading ? <i className="ai-clip-spin" /> : '＋'}</button>}
+          </div>
+          <small>{pending.length > 1 ? _t("{0} из {1}. Напиши вопрос или просто отправь", pending.length, MAX_ATTACH) : pending[0].a.kind === 'img' ? _t("Напиши вопрос или просто отправь") : pending[0].a.cut ? _t("Длинный: прочитаю начало") : _t("Напиши, что сделать с документом")}</small>
         </div>
       )}
       {signed ? (
@@ -345,17 +368,17 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
           {!rec && <button type="button" className="ai-clip" disabled={busy || reading} onClick={() => attIn.current?.click()} aria-label={_t("Прикрепить фото или документ")} title={_t("Прикрепить фото или документ")}>
             {reading ? <i className="ai-clip-spin" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7L14 4.5a3.3 3.3 0 0 1 4.7 4.7L10.2 17.7a1.7 1.7 0 0 1-2.4-2.4L15.5 7.6" /></svg>}
           </button>}
-          <input ref={attIn} type="file" accept={ATTACH_ACCEPT} hidden onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ''; }} />
+          <input ref={attIn} type="file" accept={ATTACH_ACCEPT} multiple hidden onChange={(e) => { void attach(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
           <textarea ref={field} value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000} readOnly={rec}
             enterKeyHint={touch ? 'enter' : 'send'}
-            placeholder={rec ? _t("Говори, я слушаю… Нажми ■, когда закончишь") : pending ? (pending.a.kind === 'img' ? _t("Например: сколько калорий?") : _t("Например: кратко перескажи")) : _t("Напиши или скажи вопрос…")}
+            placeholder={rec ? _t("Говори, я слушаю… Нажми ■, когда закончишь") : pending.length ? (pending.some((x) => x.a.kind === 'img') ? _t("Например: сколько калорий?") : _t("Например: кратко перескажи")) : _t("Напиши или скажи вопрос…")}
             onKeyDown={(e) => {
               // On a phone Enter is a new line (long tasks are written in several lines); ➤ sends. On a computer Enter sends, Shift+Enter is a new line.
               if (e.key === 'Enter' && !e.shiftKey && !touch && !e.nativeEvent.isComposing) { e.preventDefault(); if (!rec) send(text, voiced, true); }
             }} />
           {rec
             ? <button key="stop" type="submit" className="ai-mic on" aria-label={_t("Остановить запись")}><i /></button>
-            : text.trim() || pending
+            : text.trim() || pending.length
               ? <>
                   {voiced && text.trim() && <button key="more" type="button" className="ai-mic ai-mic-more" disabled={busy} onClick={startMic} aria-label={_t("Договорить")}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
