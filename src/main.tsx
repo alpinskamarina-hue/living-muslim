@@ -23,6 +23,8 @@ navigator.serviceWorker?.addEventListener('message', (e) => {
   if (e.data?.type === 'lm-update' && !touched && Date.now() - openedAt < 8000) location.reload();
 });
 
-(isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
+// Moving from the old address: move.js reloads the page itself, so the app does not start here.
+const moving = Boolean((window as any).__lmMoveIn || (window as any).__lmMoveOut);
+if (!moving) (isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
   .then(() => import('./boot'))
   .then(() => setTimeout(() => { try { sessionStorage.removeItem('lm.reloaded'); } catch { /* */ } }, 15000));
