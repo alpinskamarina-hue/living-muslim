@@ -8394,6 +8394,8 @@ export const EN: Record<string, string> = {
   "Письмо уже в пути. Новое можно запросить через минуту.": "The email is on its way. You can ask for a new one in a minute.",
   "Полезное раз в месяц": "Something useful once a month",
   "Получить код": "Get a code",
+  "или": "or",
+  "Продолжить с Google": "Continue with Google",
   "После входа всё, что есть на телефоне, сохраняется в профиле.": "After signing in, everything on this phone is saved to your profile.",
   "Похоже, в почте опечатка.": "That email looks off.",
   "Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.": "We need your email for the receipt and to keep your support with you on any phone.",

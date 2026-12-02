@@ -28,7 +28,7 @@ function fromTokens(access_token: string, refresh_token: string, expires_in?: nu
   return {
     access_token, refresh_token,
     expires_at: c.exp ? c.exp * 1000 : Date.now() + (expires_in || 3600) * 1000,
-    user: { id: c.sub, email: c.email, name: c.user_metadata?.name || undefined },
+    user: { id: c.sub, email: c.email, name: c.user_metadata?.name || c.user_metadata?.full_name || undefined },
   };
 }
 
@@ -40,6 +40,28 @@ function rememberName(s: AuthSession) {
   } catch { /* */ }
 }
 
+// ---- Google (Supabase OAuth). Google sends the person back to /app/#access_token=…, read below like the email link. ----
+const GPEND = 'lm.gpend';
+
+/** Goes to Google. `why` = which moment (for the admin stats), `news` = the newsletter tick, both applied on return. */
+export function signInWithGoogle(why: string, news: boolean, lang?: string) {
+  try { localStorage.setItem(GPEND, JSON.stringify({ why, news, lang: lang || '', at: Date.now() })); } catch { /* */ }
+  const back = location.origin + '/app/';
+  location.href = `${SB}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
+}
+
+/** First return from Google: newsletter tick + moment (mail.sql) and the sign-up list, like the code path does. */
+function afterGoogle(s: AuthSession) {
+  let p: { why?: string; news?: boolean; lang?: string; at?: number } | null = null;
+  try { p = JSON.parse(localStorage.getItem(GPEND) || 'null'); localStorage.removeItem(GPEND); } catch { /* */ }
+  if (!p || Date.now() - (p.at || 0) > 30 * 60_000) return;
+  const headers = { apikey: KEY, 'Content-Type': 'application/json' };
+  fetch(`${SB}/rest/v1/rpc/lm_mail_set`, { method: 'POST', keepalive: true, headers: { ...headers, Authorization: `Bearer ${s.access_token}` },
+    body: JSON.stringify({ p_news: p.news ? true : null, p_why: p.why || 'google' }) }).catch(() => {});
+  if (s.user.name) fetch(`${SB}/rest/v1/rpc/lm_signup`, { method: 'POST', keepalive: true, headers,
+    body: JSON.stringify({ p_name: s.user.name, p_email: s.user.email, p_lang: p.lang || 'ru', p_source: 'google' }) }).catch(() => {});
+}
+
 /** Magic-link return: #access_token=…&refresh_token=… in the address. Runs once at start-up. */
 export let authError = '';
 (function readHash() {
@@ -49,7 +71,7 @@ export let authError = '';
   const at = h.get('access_token'), rt = h.get('refresh_token');
   if (at && rt) {
     const s = fromTokens(at, rt, Number(h.get('expires_in')) || undefined);
-    if (s) { save(s); rememberName(s); }
+    if (s) { save(s); rememberName(s); afterGoogle(s); }
   }
   if (at || authError) history.replaceState(null, '', location.pathname + location.search);
 })();
