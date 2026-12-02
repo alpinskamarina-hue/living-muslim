@@ -115,6 +115,12 @@ section { padding: 72px 0; }
 .form small { font-size: 12.5px; opacity: .7; }
 .form .news { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.4; cursor: pointer; }
 .form .news[hidden] { display: none; }
+.form .g-wrap[hidden] { display: none; }
+.form .or { display: flex; align-items: center; gap: 10px; font-size: 13px; opacity: .7; margin: 2px 0 10px; }
+.form .or::before, .form .or::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .35; }
+.form .g-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f; font: inherit; font-weight: 600; font-size: 15.5px; cursor: pointer; }
+.form .g-btn svg { flex: none; }
+.form .g-btn:active { transform: scale(.98); }
 .form .news input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; padding: 0; accent-color: var(--gold-2); }
 .form .err { color: #ffd3c4; font-size: 13.5px; }
 .form .code-step { display: grid; gap: 10px; }
@@ -1290,6 +1296,7 @@ window.lmHuman = (function () {
   };
   var L = function () { return T[root.getAttribute('data-l')]; };
   var loginMode = new URLSearchParams(location.search).has('login');
+  var G_LOGO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
   var APP = '/app/';
 
   function api(path, body) {
@@ -1323,6 +1330,20 @@ window.lmHuman = (function () {
       '<div class="links"><button type="button" class="lnk again"></button><button type="button" class="lnk other"></button></div>';
     f.insertBefore(box, btn0);
     var codeIn = box.querySelector('input');
+
+    // «Продолжить с Google»: Supabase sends the person to Google and back to /app/#access_token=… (src/auth.ts reads it).
+    var gWrap = document.createElement('div'); gWrap.className = 'g-wrap';
+    gWrap.innerHTML = '<div class="or"><span lang="ru">или</span><span lang="en">or</span></div>' +
+      '<button type="button" class="g-btn">' + G_LOGO + '<span lang="ru">' + (loginMode ? 'Войти через Google' : 'Продолжить с Google') + '</span><span lang="en">' + (loginMode ? 'Sign in with Google' : 'Continue with Google') + '</span></button>';
+    f.insertBefore(gWrap, btn0.nextSibling);
+    gWrap.querySelector('.g-btn').addEventListener('click', function () {
+      var l = root.getAttribute('data-l');
+      try {
+        localStorage.setItem('lm.lang', l);
+        localStorage.setItem('lm.gpend', JSON.stringify({ why: 'landing', news: !!(f.news && f.news.checked), lang: l, at: Date.now() }));
+      } catch (x) {}
+      location.href = SB + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + APP);
+    });
     var paintTexts = function () {
       btn0.textContent = step === 2 ? L().enter : loginMode ? L().login : L().start;
       codeIn.placeholder = L().code; codeIn.setAttribute('aria-label', L().code);
@@ -1351,7 +1372,7 @@ window.lmHuman = (function () {
       }).then(function (r) {
           busy(false);
           if (r.ok) {
-            step = 2; row.hidden = true; news.hidden = true; if (small) small.hidden = true; box.hidden = false; paintTexts();
+            step = 2; row.hidden = true; news.hidden = true; gWrap.hidden = true; if (small) small.hidden = true; box.hidden = false; paintTexts();
             err.textContent = isResend ? L().resent : '';
             codeIn.focus();
             return;
@@ -1391,7 +1412,7 @@ window.lmHuman = (function () {
 
     box.querySelector('.again').addEventListener('click', function () { sendCode(true); });
     box.querySelector('.other').addEventListener('click', function () {
-      step = 1; box.hidden = true; row.hidden = false; news.hidden = loginMode; if (small) small.hidden = false; codeIn.value = ''; err.textContent = ''; paintTexts(); f.email.focus();
+      step = 1; box.hidden = true; row.hidden = false; news.hidden = loginMode; gWrap.hidden = false; if (small) small.hidden = false; codeIn.value = ''; err.textContent = ''; paintTexts(); f.email.focus();
     });
 
     f.addEventListener('submit', function (e) {
