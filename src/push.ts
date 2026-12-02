@@ -35,6 +35,7 @@ export async function promptInstall() {
   deferred.prompt();
   const r = await deferred.userChoice.catch(() => null);
   deferred = null; listeners.forEach((f) => f());
+  if (r?.outcome === 'accepted') setTimeout(() => { void import('./emailAsk').then((m) => m.askEmail('install')); }, 1500);
   return r?.outcome === 'accepted';
 }
 

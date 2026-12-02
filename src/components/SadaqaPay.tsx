@@ -6,6 +6,8 @@ import {
   type Eur, type SadaqaWall, type SadaqaMine, type Charity, type CharityKind, type PayKind,
 } from '../sadaqa';
 import { cloudMe } from '../cloud';
+import { authMe } from '../auth';
+import { askEmail } from '../emailAsk';
 
 const isOwner = () => { try { return sessionStorage.getItem('lm.admin') === '1'; } catch { return false; } };
 const plural = (n: number, one: string, few: string, many: string) => { if (LANG === 'en') return n === 1 ? one : few; const a = n % 100, b = n % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
@@ -70,7 +72,10 @@ function usePay(kind: PayKind, onPaid: () => void) {
       else { setMsg(kind === 'gift' ? _tj("Тестовый подарок записан: открыто людям {0}, в запасе {1}.", r.opened, r.pooled) : _t("Тестовая запись сделана. На стене и в сумме её нет.")); onPaid(); }
       return;
     }
-    const r = await sadaqaCheckout({ kind, ...o }, LANG);
+    // «Почта в нужный момент»: where Stripe sends the receipt. Signed in = their email, no question.
+    let email = authMe()?.email || '';
+    if (!email) { const a = await askEmail('pay'); if (!a) { setBusy(false); return; } email = a.email; }
+    const r = await sadaqaCheckout({ kind, ...o }, LANG, email);
     if (r.url) { location.href = r.url; return; }
     setBusy(false);
     setMsg(r.error === 'nostripe' ? _t("Оплата подключается. Как только Stripe будет включён, кнопка заработает.") : r.error === 'prepare' ? _t("Сервер ещё не готов. Попробуй чуть позже.") : _t("Не получилось открыть оплату. Попробуй ещё раз чуть позже."));

@@ -113,6 +113,9 @@ section { padding: 72px 0; }
 .form input:focus { outline: 2px solid var(--gold-2); outline-offset: 1px; }
 .form .btn { width: 100%; }
 .form small { font-size: 12.5px; opacity: .7; }
+.form .news { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.form .news[hidden] { display: none; }
+.form .news input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; padding: 0; accent-color: var(--gold-2); }
 .form .err { color: #ffd3c4; font-size: 13.5px; }
 .form .code-step { display: grid; gap: 10px; }
 .form .code-step[hidden], .form .row[hidden], .form small[hidden] { display: none; }
@@ -689,7 +692,7 @@ section { padding: 56px 0; }
           <input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="Почта" data-ph-en="Email" aria-label="Почта">
         </div>
         <button class="btn gold" type="submit"><span lang="ru">Начать бесплатно</span><span lang="en">Start for free</span></button>
-        <small><span lang="ru">Без пароля и без карты. Почту используем только для новостей приложения.</span><span lang="en">No password, no card. We only use your email for app news.</span></small>
+        <small><span lang="ru">Без пароля и без карты. Почта нужна для входа и сохранности твоих данных. Письма-новости только если отметишь галочку.</span><span lang="en">No password, no card. Your email is for signing in and keeping your data safe. News emails only if you tick the box.</span></small>
         <div class="err" role="alert"></div>
       </form>
       <div class="chips">
@@ -1308,6 +1311,11 @@ window.lmHuman = (function () {
     if (loginMode) { f.name.style.display = 'none'; f.name.required = false; }
     f.addEventListener('focusin', function () { window.lmHuman.warm(f); }, { once: true });
     var rec = null, step = 1;
+    // Newsletter consent: separate, unticked (GDPR). Stored after the code is confirmed (supabase/mail.sql).
+    var news = document.createElement('label'); news.className = 'news';
+    news.innerHTML = '<input type="checkbox" name="news"><span><span lang="ru">Присылать раз в месяц полезное: новые курсы, Рамадан, обновления. Отписаться можно в один клик.</span><span lang="en">Send me something useful once a month: new courses, Ramadan, updates. Unsubscribe in one click.</span></span>';
+    if (loginMode) news.hidden = true;
+    f.insertBefore(news, btn0);
 
     // Step 2 UI, built once.
     var box = document.createElement('div'); box.className = 'code-step'; box.hidden = true;
@@ -1343,7 +1351,7 @@ window.lmHuman = (function () {
       }).then(function (r) {
           busy(false);
           if (r.ok) {
-            step = 2; row.hidden = true; if (small) small.hidden = true; box.hidden = false; paintTexts();
+            step = 2; row.hidden = true; news.hidden = true; if (small) small.hidden = true; box.hidden = false; paintTexts();
             err.textContent = isResend ? L().resent : '';
             codeIn.focus();
             return;
@@ -1370,6 +1378,9 @@ window.lmHuman = (function () {
             user: { id: c.sub || (r.body.user && r.body.user.id), email: rec.email, name: name || undefined }
           }));
         } catch (x) {}
+        var wantNews = !!(f.news && f.news.checked);
+        fetch(SB + '/rest/v1/rpc/lm_mail_set', { method: 'POST', keepalive: true, headers: { apikey: KEY, Authorization: 'Bearer ' + r.body.access_token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_news: wantNews ? true : null, p_why: 'landing' }) }).catch(function () {});
         btn0.textContent = L().go;
         rec.name = name;
         var go = function () { location.href = APP; };
@@ -1380,7 +1391,7 @@ window.lmHuman = (function () {
 
     box.querySelector('.again').addEventListener('click', function () { sendCode(true); });
     box.querySelector('.other').addEventListener('click', function () {
-      step = 1; box.hidden = true; row.hidden = false; if (small) small.hidden = false; codeIn.value = ''; err.textContent = ''; paintTexts(); f.email.focus();
+      step = 1; box.hidden = true; row.hidden = false; news.hidden = loginMode; if (small) small.hidden = false; codeIn.value = ''; err.textContent = ''; paintTexts(); f.email.focus();
     });
 
     f.addEventListener('submit', function (e) {

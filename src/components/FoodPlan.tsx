@@ -1,5 +1,6 @@
 // Nutrition modes, daily targets and typing in what you ate (step 1 of the food concept, 20.11).
 import { useRef, useState } from 'react';
+import { openSignIn } from '../emailAsk';
 import { Ic } from './LIcon';
 import { PIcon } from './PIcon';
 import type { AppState, FoodBody, FoodItem, FoodState, Meal } from '../types';
@@ -283,7 +284,7 @@ export function Tracker({ state, update, today, slots, cur }: { state: AppState;
           </div>
           {guess?.st === 'wait' && <small className="fd-muted fd-guess">{_t("Примерно считаю калории…")}</small>}
           {guess?.st === 'done' && <small className="fd-guess">{_tj("≈ Примерно, ±20%: {0}. Можно поправить цифры.", guess.portion || _t("обычная порция"))}</small>}
-          {guess?.st === 'signin' && <small className="fd-muted">{_t("Примерный подсчёт работает после входа по почте.")} <a href={signInUrl}>{_t("Войти")}</a></small>}
+          {guess?.st === 'signin' && <small className="fd-muted">{_t("Примерный подсчёт работает после входа по почте.")} <a href={signInUrl} onClick={openSignIn}>{_t("Войти")}</a></small>}
           {(guess?.st === 'fail' || guess?.st === 'notfood') && <small className="fd-muted">{guess.st === 'notfood' ? _t("Не понял, что это за блюдо. Впиши калории сам или сохрани без них.") : _t("Не получилось посчитать. Впиши калории сам или сохрани без них.")}</small>}
           {own.n.trim().length > 1 && guess?.st !== 'wait' && guess?.of !== own.n.trim() && (
             <button type="button" className="link-btn fd-ownbtn" onClick={() => estimate(own.n.trim())}>{_t("Посчитать примерно")}</button>

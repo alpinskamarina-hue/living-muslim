@@ -1,4 +1,5 @@
 import { say } from '../words';
+import { openSignIn } from '../emailAsk';
 import { Ic, IcT } from './LIcon';
 import { useEffect, useRef, useState } from 'react';
 import { avatarUrl, squarePhoto, EMOJIS, PATTERNS, COLORS, type AvatarPick, type AvatarKind } from '../avatar';
@@ -161,7 +162,7 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
       <button type="button" className="pri-btn big-btn nk-save" disabled={busy} onClick={save}>{busy ? _t("Сохраняю…") : _t("Сохранить")}</button>
       {msg && <p className={`nk-msg${msg === _t("Сохранено") ? ' ok' : ''}`}>{msg}</p>}
       <p className="tiny nk-note">
-        {signed || p.email ? _t("Профиль привязан к почте, поэтому он сохранится на любом телефоне.") : <>{_t("Профиль пока живёт на этом телефоне. ")}<a href={signInUrl}>{_t("Войди по почте")}</a>{_t(", чтобы он сохранился на любом.")}</>}
+        {signed || p.email ? _t("Профиль привязан к почте, поэтому он сохранится на любом телефоне.") : <>{_t("Профиль пока живёт на этом телефоне. ")}<a href={signInUrl} onClick={openSignIn}>{_t("Войди по почте")}</a>{_t(", чтобы он сохранился на любом.")}</>}
       </p>
     </div>
   );

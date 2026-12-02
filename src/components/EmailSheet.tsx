@@ -1,0 +1,129 @@
+// «Почта в нужный момент» (макет 02.12): one sheet for every moment. Email (+ optional newsletter tick) → code → done,
+// without leaving the app. The payment moment only asks where to send the receipt (Stripe sends it).
+import { useEffect, useRef, useState } from 'react';
+import type { AppState } from '../types';
+import { _t } from '../i18n';
+import { LANG } from '../i18n';
+import { accessToken, authMe, mailConsentByEmail, mailSet, sendCode, verifyCode } from '../auth';
+import { claimByEmail, signupName } from '../cloud';
+import { activeDays } from '../cweek';
+import { askEmail, registerEmailSheet, type AskResult, type Why } from '../emailAsk';
+import { humanToken, warmHuman } from '../human';
+
+const okMail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+
+interface Open { why: Why; done: (r: AskResult | null) => void }
+
+export function EmailHost({ state, today }: { state: AppState; today: string }) {
+  const [open, setOpen] = useState<Open | null>(null);
+  useEffect(() => {
+    registerEmailSheet((why) => new Promise((done) => setOpen({ why, done })));
+    return () => registerEmailSheet(null);
+  }, []);
+  // Moment «3 дня подряд»: something marked today and the two days before.
+  const streak3 = activeDays(state, today, 3).length === 3;
+  useEffect(() => {
+    if (!streak3) return;
+    const t = setTimeout(() => { void askEmail('streak'); }, 1500);
+    return () => clearTimeout(t);
+  }, [streak3]);
+  if (!open) return null;
+  const close = (r: AskResult | null) => { open.done(r); setOpen(null); };
+  return <EmailSheet key={open.why} why={open.why} name={state.settings.name?.trim() || signupName() || authMe()?.name || ''} onClose={close} />;
+}
+
+function EmailSheet({ why, name, onClose }: { why: Why; name: string; onClose: (r: AskResult | null) => void }) {
+  const [email, setEmail] = useState('');
+  const [news, setNews] = useState(false);
+  const [step, setStep] = useState<'mail' | 'code' | 'done'>('mail');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  const codeIn = useRef<HTMLInputElement>(null);
+  const pay = why === 'pay';
+
+  const head = pay ? _t("Куда прислать чек?")
+    : why === 'streak' ? _t("Сохрани свой путь")
+    : why === 'circle' ? _t("Круг с тобой на любом телефоне")
+    : why === 'install' ? _t("Приложение на экране, теперь сохрани данные")
+    : _t("Вход по почте");
+  const text = pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
+    : why === 'streak' ? _t("Сейчас всё лежит только на этом телефоне. Привяжи почту, и серия, привычки и круги не потеряются при смене телефона.")
+    : why === 'install' ? _t("Привяжи почту, и привычки, серия и круги будут с тобой, даже если сменишь телефон.")
+    : why === 'circle' ? '' : _t("Без пароля: пришлём код на почту. Так твои данные сохранятся на любом телефоне.");
+
+  const send = async () => {
+    const e = email.trim().toLowerCase();
+    if (!okMail(e)) { setErr(_t("Похоже, в почте опечатка.")); return; }
+    setErr('');
+    if (pay) { if (news) void mailConsentByEmail(e, 'pay'); onClose({ email: e, signedIn: false }); return; }
+    setBusy(true);
+    const ts = await humanToken(box.current);
+    const r = await sendCode(e, name, LANG, ts);
+    setBusy(false);
+    if (r === 'ok' || r === 'wait') { setStep('code'); if (r === 'wait') setErr(_t("Письмо уже в пути. Новое можно запросить через минуту.")); setTimeout(() => codeIn.current?.focus(), 50); return; }
+    setErr(r === 'email' ? _t("Похоже, в почте опечатка.") : r === 'net' ? _t("Нет связи. Проверь интернет.") : _t("Не получилось отправить письмо. Попробуй ещё раз чуть позже."));
+  };
+
+  const verify = async () => {
+    const c = code.replace(/\D/g, '');
+    if (c.length < 6) { setErr(_t("Код не подошёл или устарел. Проверь письмо или запроси новый.")); return; }
+    setBusy(true); setErr('');
+    const s = await verifyCode(email.trim().toLowerCase(), c);
+    if (!s) { setBusy(false); setErr(_t("Код не подошёл или устарел. Проверь письмо или запроси новый.")); return; }
+    await mailSet({ news, why });
+    setStep('done'); setBusy(false);
+    const t = await accessToken();
+    if (t) await claimByEmail(t, s.user.id, name || s.user.name || ''); // reloads if this email already had a profile
+  };
+
+  return (
+    <>
+      <div className="dim" onClick={() => step !== 'code' && onClose(null)} />
+      <div className="sheet em-sheet" role="dialog" aria-modal="true" aria-label={head}>
+        <span className="em-grab" aria-hidden="true" />
+        {step === 'mail' && (
+          <form onSubmit={(e) => { e.preventDefault(); void send(); }}>
+            {why === 'streak' && <div className="em-hero"><b className="em-big">3</b><span><b>{_t("дня подряд, МашаАллах!")}</b><small>{_t("Твой путь уже начался")}</small></span></div>}
+            <h3 className="em-h">{head}</h3>
+            {why === 'circle'
+              ? <ul className="em-why"><li>{_t("Откроешь круг на новом телефоне или планшете")}</li><li>{_t("Не потеряешь чат и общие цели")}</li><li>{_t("Близкие смогут найти тебя")}</li></ul>
+              : <p className="em-p">{text}</p>}
+            <input className="em-in" type="email" inputMode="email" autoComplete="email" maxLength={120} placeholder={_t("Твоя почта")} aria-label={_t("Твоя почта")}
+              value={email} onChange={(e) => setEmail(e.target.value)} onFocus={() => { if (!pay) warmHuman(box.current); }} />
+            <label className="em-chk"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>{_t("Присылать полезное раз в месяц: новые курсы, Рамадан, обновления (необязательно)")}</span></label>
+            <div ref={box} className="em-ts" />
+            {err && <p className="em-err" role="alert">{err}</p>}
+            <button type="submit" className={`pri-btn big-btn${pay ? ' em-gold' : ''}`} disabled={busy}>{busy ? _t("Отправляю код…") : pay ? _t("Перейти к оплате") : _t("Получить код")}</button>
+            <button type="button" className="link-btn em-later" onClick={() => onClose(null)}>{pay ? _t("Отмена") : why === 'circle' ? _t("Пропустить") : _t("Позже")}</button>
+            {pay && <p className="em-note">{_t("Оплата через Stripe. Данные карты мы не видим.")}</p>}
+          </form>
+        )}
+        {step === 'code' && (
+          <form onSubmit={(e) => { e.preventDefault(); void verify(); }}>
+            <h3 className="em-h">{_t("Код в письме")}</h3>
+            <p className="em-p">{_t("Отправили на {0}. Если письма нет, загляни в «Спам».", email.trim())}</p>
+            <input ref={codeIn} className="em-in em-code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} placeholder={_t("Код из письма")} aria-label={_t("Код из письма")}
+              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+            <div ref={box} className="em-ts" />
+            {err && <p className="em-err" role="alert">{err}</p>}
+            <button type="submit" className="pri-btn big-btn" disabled={busy}>{busy ? _t("Проверяю…") : _t("Готово")}</button>
+            <div className="em-links">
+              <button type="button" className="link-btn" disabled={busy} onClick={() => { setCode(''); void send(); }}>{_t("Отправить ещё раз")}</button>
+              <button type="button" className="link-btn" onClick={() => { setStep('mail'); setCode(''); setErr(''); }}>{_t("Другая почта")}</button>
+            </div>
+            <p className="em-note">{_t("После входа всё, что есть на телефоне, сохраняется в профиле.")}</p>
+          </form>
+        )}
+        {step === 'done' && (
+          <div className="em-done">
+            <h3 className="em-h">{_t("Готово, данные сохранены")}</h3>
+            <p className="em-p">{_t("Теперь можно войти по этой почте на любом телефоне.")}</p>
+            <button type="button" className="pri-btn big-btn" onClick={() => onClose({ email: email.trim().toLowerCase(), signedIn: true })}>{_t("Хорошо")}</button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

@@ -57,6 +57,9 @@ export default async function handler(req, res) {
     cancel_url: `${site}/app/?sadaqa=cancel&k=${kind}`,
     client_reference_id: id,
   });
+  // The receipt address the person gave in the app (Stripe still lets them change it).
+  const email = str(b.email, 120).toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) form.set('customer_email', email);
   if (mode === 'month') {
     form.set('line_items[0][price_data][recurring][interval]', 'month');
     form.set('subscription_data[metadata][sadaqa]', id);

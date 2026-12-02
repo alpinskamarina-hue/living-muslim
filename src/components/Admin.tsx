@@ -88,6 +88,39 @@ export function AdminPage() {
   );
 }
 
+interface Mail { profiles: number; with_email: number; news: number; news_wait: number; moments: { k: string; n: number }[]; list: string[] }
+const MOMENT: Record<string, string> = { landing: 'Лендинг', streak: '3 дня подряд', circle: 'Первый круг', install: 'Установка', pay: 'Оплата', profile: 'Профиль', other: 'Другое (ссылки «Войти»)', '?': 'Раньше (до 02.12)' };
+
+/** «Почта в нужный момент»: who left an email, who agreed to the newsletter, which moment worked (supabase/mail.sql). */
+function MailBox() {
+  const [m, setM] = useState<Mail | null | 'none'>(null);
+  const [show, setShow] = useState(false);
+  useEffect(() => { call<Mail>('lm_admin_mail', {}).then((x) => setM(x ?? 'none')).catch(() => setM('none')); }, []);
+  if (m === null) return null;
+  if (m === 'none') return <section className="adm-box"><h3>Почта и рассылка</h3><p className="tiny">Появится после запуска mail.sql в Supabase.</p></section>;
+  return (
+    <section className="adm-box">
+      <h3>Почта и рассылка</h3>
+      <div className="adm-grid">
+        <Fact n={m.with_email} l={`профилей с почтой (из ${m.profiles})`} />
+        <Fact n={m.news} l="согласны на рассылку" />
+        {m.news_wait > 0 && <Fact n={m.news_wait} l="согласие при оплате, почта ещё не подтверждена" />}
+      </div>
+      {m.moments.length > 0 && <>
+        <p className="tiny">Какой момент привёл почту:</p>
+        {m.moments.map((r) => <div key={r.k} className="fd-arow"><span className="adm-k">{MOMENT[r.k] ?? r.k}</span><b>{r.n}</b></div>)}
+      </>}
+      {m.list.length > 0 && <>
+        <button type="button" className="link-btn" onClick={() => setShow(!show)}>{show ? 'Скрыть список' : `Список для рассылки (${m.list.length})`}</button>
+        {show && <>
+          <textarea className="adm-list" readOnly rows={Math.min(8, m.list.length + 1)} value={m.list.join('\n')} onFocus={(e) => e.target.select()} />
+          <p className="tiny">Только подтверждённые почты с галочкой согласия. Скопируй в Brevo → Contacts → Import.</p>
+        </>}
+      </>}
+    </section>
+  );
+}
+
 function AdminStats() {
   const [days, setDays] = useState(7);
   const [st, setSt] = useState<Stats | null>(null);
@@ -167,6 +200,8 @@ function AdminStats() {
               <Fact n={st.push} l="включили напоминания" />
             </div>
           </section>
+
+          <MailBox />
 
           {(st.recent ?? []).length > 0 && (
             <section className="adm-box">
