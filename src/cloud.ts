@@ -188,12 +188,16 @@ async function ensureId(name: string): Promise<CloudId> {
 
 const addCircle = (me: CloudId, ref: CircleRef): CloudId => ({ ...me, circle: ref.code, circles: [...(me.circles ?? []).filter((c) => c.code !== ref.code), ref] });
 
+/** «Почта в нужный момент»: after creating or joining a circle (once, see emailAsk.ts). Loaded lazily: cloud.ts is imported by EmailSheet. */
+function circleMoment() { setTimeout(() => { void import('./emailAsk').then((m) => m.askEmail('circle')); }, 1200); }
+
 export async function createCircle(name: string, title = _t("Мой круг"), kind?: CircleKind): Promise<string> {
   const me = await ensureId(name);
   const code = await rpc<string>('lm_create_circle', { p_uid: me.uid, p_token: me.token });
   const ref = { code, title: title.trim().slice(0, 40) || _t("Мой круг"), kind };
   save(addCircle(me, ref));
   pushMeta(me, ref);
+  circleMoment();
   return code;
 }
 
@@ -207,6 +211,7 @@ export async function joinCircle(name: string, code: string, title = '', kind?: 
     save(addCircle(me, ref));
     pushMeta(me, ref);
     try { sessionStorage.removeItem('lm.invite'); sessionStorage.removeItem('lm.inviteMeta'); } catch { /* */ }
+    circleMoment();
   }
   return ok;
 }

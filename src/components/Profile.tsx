@@ -18,7 +18,8 @@ import { Advice } from './Plan';
 import { GiftPass } from './GiftPass';
 import { Garden } from './Garden';
 import { garden, journey } from '../gamify';
-import { authMe, signInUrl, signOut } from '../auth';
+import { authMe, mailMe, mailSet, signInUrl, signOut } from '../auth';
+import { askEmail } from '../emailAsk';
 import { useEffect, useRef, useState } from 'react';
 import { ShareRow } from './ShareRow';
 import { RamadanPushFields } from './Ramadan';
@@ -715,28 +716,36 @@ function HabitGroup({ title, list, onEdit, action }: {
   );
 }
 
-/** Email account: who is signed in, or a way to sign in. Hidden inside claude.ai, where there is no site to sign in on. */
+/** Email account: who is signed in (with the newsletter switch), or a way to sign in right here. Hidden inside claude.ai. */
 function AccountCard() {
   const me = authMe();
+  const [news, setNews] = useState<boolean | null>(null);
+  useEffect(() => { if (me) void mailMe().then((r) => setNews(r ? r.news : null)); }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname)) return null;
   if (!me) {
     return (
-      <a className="acct" href={signInUrl}>
-        <span><b>{_t("Войти по почте")}</b><small>{_t("Чтобы не потерять данные и получать новости приложения")}</small></span>
+      <a className="acct" href={signInUrl} onClick={(e) => { e.preventDefault(); void askEmail('profile'); }}>
+        <span><b>{_t("Сохранить данные")}</b><small>{_t("Привяжи почту, чтобы ничего не потерять при смене телефона")}</small></span>
         <i aria-hidden="true">›</i>
       </a>
     );
   }
   return (
-    <div className="acct">
-      <span><b>{me.email}</b><small>{_t("Ты вошёл по почте")}</small></span>
-      <button type="button" className="link-btn" onClick={async () => {
-        if (!confirm(_t("Выйти из аккаунта на этом устройстве? Круги и профиль вернутся, когда снова войдёшь по этой почте."))) return;
-        const wipe = confirm(_t("Удалить с этого телефона и твои привычки, намазы и заметки? Нажми «Отмена», если телефон только твой и их надо оставить."));
-        await signOut(); forgetIdentity();
-        if (wipe) { try { Object.keys(localStorage).filter((k) => k.startsWith('lm.') || k === 'qadam.v1' || k === 'istiqama.v1').forEach((k) => localStorage.removeItem(k)); } catch { /* */ } }
-        location.replace(wipe ? '/?home' : '/app/'); // a wiped phone opens the sign-up page for the next person
-      }}>{_t("Выйти")}</button>
-    </div>
+    <>
+      <div className="acct">
+        <span><b>{me.email}</b><small>{_t("Данные сохранены, можно войти на любом телефоне")}</small></span>
+        <button type="button" className="link-btn" onClick={async () => {
+          if (!confirm(_t("Выйти из аккаунта на этом устройстве? Круги и профиль вернутся, когда снова войдёшь по этой почте."))) return;
+          const wipe = confirm(_t("Удалить с этого телефона и твои привычки, намазы и заметки? Нажми «Отмена», если телефон только твой и их надо оставить."));
+          await signOut(); forgetIdentity();
+          if (wipe) { try { Object.keys(localStorage).filter((k) => k.startsWith('lm.') || k === 'qadam.v1' || k === 'istiqama.v1').forEach((k) => localStorage.removeItem(k)); } catch { /* */ } }
+          location.replace(wipe ? '/?home' : '/app/'); // a wiped phone opens the sign-up page for the next person
+        }}>{_t("Выйти")}</button>
+      </div>
+      <label className="acct-news">
+        <span><b>{_t("Полезное раз в месяц")}</b><small>{news === null ? _t("Курсы, Рамадан, новости. Чеки и коды входа приходят всегда.") : news ? _t("Включено. Отписаться можно здесь или по ссылке в письме.") : _t("Курсы, Рамадан, новости. Чеки и коды входа приходят всегда.")}</small></span>
+        <input type="checkbox" checked={Boolean(news)} onChange={async (e) => { const on = e.target.checked; setNews(on); if (!(await mailSet({ news: on, why: 'profile' }))) setNews(!on); }} />
+      </label>
+    </>
   );
 }

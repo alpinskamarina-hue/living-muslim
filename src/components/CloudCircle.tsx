@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { openSignIn } from '../emailAsk';
 import { Ic, IcT } from './LIcon';
 import { InviteInbox } from './Nick';
 import { BizPick } from './BizCircle';
@@ -91,7 +92,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
         <div className="cl-acc">
           <b>{_t("Уже пользуешься Living Muslim?")}</b>
           <p>{_t("Сначала войди по почте, тогда круг и поездка попадут в твой аккаунт и будут видны в приложении на телефоне. Иначе здесь появится второй, новый профиль.")}</p>
-          <a className="ghost-btn" href={signInUrl}>{_t("Войти по почте")}</a>
+          <a className="ghost-btn" href={signInUrl} onClick={openSignIn}>{_t("Войти по почте")}</a>
         </div>
       )}
       {!onCancel && !invited && <InboxIfReady />}

@@ -82,3 +82,50 @@ export async function signOut() {
 
 /** Where "Sign in" goes: the landing's form in sign-in mode. */
 export const signInUrl = '/?home&login#join';
+
+// ---- Sign-in inside the app (EmailSheet): the same code-by-email as the landing, without leaving the app ----
+
+async function post(path: string, body: unknown, bearer?: string) {
+  const r = await fetch(SB + path, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json', ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, body: j as any };
+}
+
+/** Sends the code. 'wait' = asked too often, 'email' = address refused, 'fail' = anything else. */
+export async function sendCode(email: string, name: string, lang: string, captcha: string): Promise<'ok' | 'wait' | 'email' | 'fail' | 'net'> {
+  try {
+    const r = await post('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + '/app/'),
+      { email, create_user: true, data: { name, lang }, gotrue_meta_security: { captcha_token: captcha } });
+    if (r.ok) return 'ok';
+    if (r.status === 429) return 'wait';
+    if (r.status === 400 && /email/i.test(r.body?.msg || r.body?.error_description || '') && !/captcha/i.test(r.body?.msg || '')) return 'email';
+    return 'fail';
+  } catch { return 'net'; }
+}
+
+/** Checks the code and keeps the session, like the landing does. */
+export async function verifyCode(email: string, code: string): Promise<AuthSession | null> {
+  try {
+    const r = await post('/auth/v1/verify', { type: 'email', email, token: code });
+    if (!r.ok || !r.body?.access_token) return null;
+    const s = fromTokens(r.body.access_token, r.body.refresh_token, r.body.expires_in);
+    if (s) { save(s); rememberName(s); }
+    return s;
+  } catch { return null; }
+}
+
+/** Newsletter consent (stored with its date, GDPR) and which moment brought the email. Needs mail.sql. */
+export async function mailSet(p: { news?: boolean; why?: string }): Promise<boolean> {
+  const t = await accessToken();
+  if (!t) return false;
+  try { const r = await post('/rest/v1/rpc/lm_mail_set', { p_news: p.news ?? null, p_why: p.why ?? null }, t); return r.ok; } catch { return false; }
+}
+export async function mailMe(): Promise<{ news: boolean } | null> {
+  const t = await accessToken();
+  if (!t) return null;
+  try { const r = await post('/rest/v1/rpc/lm_mail_me', {}, t); return r.ok && r.body ? { news: Boolean(r.body.news) } : null; } catch { return null; }
+}
+/** Consent from the payment sheet, before the person has signed in: kept by the address they typed. */
+export async function mailConsentByEmail(email: string, why: string): Promise<void> {
+  try { await post('/rest/v1/rpc/lm_mail_consent', { p_email: email, p_why: why }); } catch { /* */ }
+}

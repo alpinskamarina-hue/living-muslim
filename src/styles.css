@@ -6831,3 +6831,35 @@ button > .li:only-child, .icon-btn > .li { display: inline-block; width: 20px; h
 .ai-att-doc { display: block; background: rgba(255, 255, 255, .18); border-radius: 10px; padding: 7px 10px; font-weight: 600; font-size: 13.5px; word-break: break-word; }
 .ai-att-cut { opacity: .85; font-size: 12px; }
 .ai-att-shelf { align-self: flex-start; border: 0; background: rgba(255, 255, 255, .92); color: var(--green-2); border-radius: 14px; padding: 6px 11px; font: inherit; font-size: 13px; font-weight: 700; }
+
+/* «Почта в нужный момент» (EmailSheet, макет 02.12) */
+.em-sheet { z-index: 60; }
+.dim:has(+ .em-sheet) { z-index: 59; }
+.em-grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+.em-hero { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, var(--surface), var(--gold-soft)); border: 1.5px solid color-mix(in srgb, var(--gold) 45%, transparent); border-radius: 16px; padding: 10px 14px; margin-bottom: 10px; }
+.em-big { font-family: var(--f-display); font-size: 42px; line-height: 1; color: var(--gold); }
+.em-hero b:not(.em-big) { display: block; font-size: 15px; }
+.em-hero small { display: block; color: var(--ink-2); font-size: 12.5px; }
+.em-h { font-family: var(--f-display); font-size: 26px; line-height: 1.1; margin: 4px 0 6px; }
+.em-p { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+.em-why { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.em-why li::before { content: "✓ "; color: var(--green-2); font-weight: 800; }
+.em-in { width: 100%; box-sizing: border-box; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 13px; padding: 12px 14px; font: inherit; font-size: 16px; margin-bottom: 10px; }
+.em-in:focus { outline: none; border-color: var(--gold); }
+.em-code { text-align: center; letter-spacing: .35em; font-size: 22px; font-weight: 800; }
+.em-chk { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; margin: 2px 0 10px; cursor: pointer; }
+.em-chk input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--green-2); }
+.em-ts { display: flex; justify-content: center; }
+.em-ts:not(:empty) { margin: 6px 0; }
+.em-err { color: var(--danger); font-size: 13px; margin: 0 0 8px; }
+.em-sheet .big-btn { width: 100%; }
+.em-gold { background: var(--gold) !important; }
+.em-later { display: block; margin: 8px auto 0; }
+.em-links { display: flex; justify-content: center; gap: 16px; margin-top: 8px; }
+.em-note { font-size: 11.5px; color: var(--ink-2); text-align: center; margin: 8px 0 0; }
+.acct-news { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.acct-news span { flex: 1; }
+.acct-news b { display: block; font-size: 14px; }
+.acct-news small { color: var(--ink-2); font-size: 12px; }
+.acct-news input { width: 22px; height: 22px; accent-color: var(--green-2); }
+.adm-list { width: 100%; box-sizing: border-box; font: 12.5px/1.4 ui-monospace, monospace; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 8px; margin-top: 6px; }

@@ -62,11 +62,11 @@ export const proAsk = (note: string): Promise<AskResult> => meRpc<AskResult>('lm
 
 export interface PayOrder { kind: PayKind; eur: Eur; mode: 'once' | 'month'; sign: 'secret' | 'nick'; wall: string }
 /** Opens Stripe Checkout. 'nostripe' = payments are not connected yet. */
-export async function sadaqaCheckout(o: PayOrder, lang: string): Promise<{ url?: string; error?: string }> {
+export async function sadaqaCheckout(o: PayOrder, lang: string, email = ''): Promise<{ url?: string; error?: string }> {
   const me = cloudMe();
   if (!me) return { error: 'auth' };
   try {
-    const r = await fetch('/api/invest?op=sadaqa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...o, lang, uid: me.uid, token: me.token }) });
+    const r = await fetch('/api/invest?op=sadaqa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...o, lang, uid: me.uid, token: me.token, email }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.url) return { url: j.url };
     return { error: j.error || 'net' };
