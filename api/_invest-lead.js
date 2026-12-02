@@ -84,6 +84,25 @@ async function brevo(payload) {
 
 import { rawBody } from './_founders.js';
 
+/** Cloudflare Turnstile: the invisible «not a robot» token from the form, checked once with Cloudflare.
+ *  Without TURNSTILE_SECRET in Vercel the check is off (so the code can go live before the key is set).
+ *  If Cloudflare itself is unreachable the request is let through rather than losing a real investor. */
+async function human(token, req) {
+  const secret = process.env.TURNSTILE_SECRET;
+  if (!secret) return true;
+  if (!token || typeof token !== 'string' || token.length > 2048) return false;
+  const ip = String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim();
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST', body: new URLSearchParams({ secret, response: token, ...(ip ? { remoteip: ip } : {}) })
+    });
+    if (!r.ok) return true;
+    const j = await r.json();
+    if (!j.success) console.log('invest-lead: turnstile refused', (j['error-codes'] || []).join(','));
+    return !!j.success;
+  } catch { return true; }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
@@ -92,6 +111,7 @@ export default async function handler(req, res) {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
   b = b || {};
   if (str(b.website, 100)) return res.status(200).json({ ok: true }); // honeypot
+  if (!(await human(b.ts, req))) return res.status(403).json({ error: 'robot' });
   const lang = b.lang === 'en' ? 'en' : 'ru';
   const name = str(b.name, 60), email = str(b.email, 120).toLowerCase(), phone = str(b.phone, 40);
   if (!name || !isEmail(email)) return res.status(400).json({ error: 'input' });

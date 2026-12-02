@@ -1206,6 +1206,51 @@ section { padding: 56px 0; }
 </footer>
 
 <script>
+/* «Я не робот» без капчи: невидимая проверка Cloudflare Turnstile. Человек ничего не видит; окошко появляется
+   только если Cloudflare сомневается. Ключ сайта публичный. Если скрипт не загрузился, токен пустой. */
+window.lmHuman = (function () {
+  var KEY = '0x4AAAAAAGcf7NEcQTOoHCUX';
+  var ready = null, id = null;
+  function load() {
+    if (ready) return ready;
+    ready = new Promise(function (res) {
+      window.lmTsOnload = function () { res(true); };
+      var s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=lmTsOnload&render=explicit';
+      s.async = true; s.onerror = function () { res(false); };
+      document.head.appendChild(s);
+      setTimeout(function () { res(!!window.turnstile); }, 10000);
+    });
+    return ready;
+  }
+  // A token is made ahead while the person is typing (valid 5 minutes, used once), so the button does not wait.
+  var early = null, earlyAt = 0;
+  function warm(form) { if (!early) { early = make(form); earlyAt = Date.now(); } }
+  function token(form) {
+    if (early && Date.now() - earlyAt < 240000) { var p = early; early = null; return p.then(function (t) { return t || make(form); }); }
+    early = null;
+    return make(form);
+  }
+  function make(form) {
+    return load().then(function (ok) {
+      if (!ok || !window.turnstile) return '';
+      return new Promise(function (res) {
+        var box = form.querySelector('.lm-ts');
+        if (!box) { box = document.createElement('div'); box.className = 'lm-ts'; box.style.cssText = 'margin:8px 0;display:flex;justify-content:center'; var b = form.querySelector('button[type=submit],button.send'); form.insertBefore(box, b); }
+        if (id !== null) { try { window.turnstile.remove(id); } catch (e) {} id = null; }
+        var done = false, fin = function (t) { if (!done) { done = true; res(t || ''); } };
+        try {
+          id = window.turnstile.render(box, {
+            sitekey: KEY, appearance: 'interaction-only', language: document.documentElement.lang || 'auto',
+            callback: fin, 'error-callback': function () { fin(''); }, 'expired-callback': function () { fin(''); }
+          });
+        } catch (e) { fin(''); }
+        setTimeout(function () { fin(''); }, 60000);
+      });
+    });
+  }
+  return { load: load, warm: warm, token: token };
+})();
 (function () {
   var SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
   var KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -1261,6 +1306,7 @@ section { padding: 56px 0; }
     var row = f.querySelector('.row'), btn0 = f.querySelector('button[type=submit]'), err = f.querySelector('.err');
     var small = f.querySelector('small');
     if (loginMode) { f.name.style.display = 'none'; f.name.required = false; }
+    f.addEventListener('focusin', function () { window.lmHuman.warm(f); }, { once: true });
     var rec = null, step = 1;
 
     // Step 2 UI, built once.
@@ -1292,8 +1338,9 @@ section { padding: 56px 0; }
     var sendCode = function (isResend) {
       busy(true, L().sending);
       var redirect = location.origin + APP;
-      return api('/auth/v1/otp?redirect_to=' + encodeURIComponent(redirect), { email: rec.email, create_user: true, data: { name: rec.name, lang: rec.lang } })
-        .then(function (r) {
+      return window.lmHuman.token(f).then(function (ts) {
+        return api('/auth/v1/otp?redirect_to=' + encodeURIComponent(redirect), { email: rec.email, create_user: true, data: { name: rec.name, lang: rec.lang }, gotrue_meta_security: { captcha_token: ts } });
+      }).then(function (r) {
           busy(false);
           if (r.ok) {
             step = 2; row.hidden = true; if (small) small.hidden = true; box.hidden = false; paintTexts();
