@@ -38,10 +38,17 @@ export function useIsAdmin(): boolean {
   const [ok, setOk] = useState(() => { try { return sessionStorage.getItem(CACHE) === '1'; } catch { return false; } });
   useEffect(() => {
     if (!authMe()) { setOk(false); setOwner(false); return; }
-    call<boolean>('lm_is_admin', {}).then((v) => { setOk(Boolean(v)); if (v !== null) setOwner(Boolean(v)); try { sessionStorage.setItem(CACHE, v ? '1' : '0'); } catch { /* */ } }).catch(() => { /* server without admin.sql yet */ });
+    call<boolean>('lm_is_admin', {}).then((v) => { setOk(Boolean(v)); if (v !== null) setOwner(Boolean(v)); if (v) notTrackDefault(); try { sessionStorage.setItem(CACHE, v ? '1' : '0'); } catch { /* */ } }).catch(() => { /* server without admin.sql yet */ });
   }, []);
   return ok;
 }
+
+// The owner's own phone is not counted in visits (public/hit.js reads lm.notrack). On by default for the owner;
+// '0' means he switched it off himself, so it is left alone.
+const NOTRACK = 'lm.notrack';
+function notTrackDefault() { try { if (localStorage.getItem(NOTRACK) === null) localStorage.setItem(NOTRACK, '1'); } catch { /* */ } }
+const WHY: Record<string, string> = { robot: '🤖 Роботы (автоматические браузеры)', dc: '🏭 Дата-центры (почти всегда роботы)', test: '🧪 Тестовые ссылки', me: '🙋 Твой телефон' };
+interface Other { why: KN[]; places: KN[] }
 
 const REF: [RegExp, string][] = [
   [/^direct$/, 'Напрямую или мессенджер'], [/instagram/, 'Instagram'], [/(^|\.)t\.me$|telegram/, 'Telegram'], [/whatsapp|wa\.me/, 'WhatsApp'],
@@ -86,8 +93,12 @@ function AdminStats() {
   const [st, setSt] = useState<Stats | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [other, setOther] = useState<Other | null>(null);
+  const [noTrack, setNoTrack] = useState(() => { try { return localStorage.getItem(NOTRACK) === '1'; } catch { return false; } });
+  const flipTrack = () => { const v = !noTrack; setNoTrack(v); try { localStorage.setItem(NOTRACK, v ? '1' : '0'); } catch { /* */ } };
   const load = (d = days) => {
     setBusy(true); setErr('');
+    call<Other>('lm_admin_other', { p_days: d }).then(setOther).catch(() => setOther(null)); // before visits-clean.sql: no box
     call<Stats>('lm_admin_stats', { p_days: d }).then((x) => { if (x) setSt(x); else setErr('Нет доступа. Войди по почте владельца в Профиль → Аккаунт.'); })
       .catch((e) => setErr(`Не получилось загрузить (${e instanceof Error ? e.message : e}). Проверь интернет и что admin.sql запущен в Supabase.`)).finally(() => setBusy(false));
   };
@@ -127,6 +138,21 @@ function AdminStats() {
           <List title="Устройства" rows={(st.devices ?? []).map((r) => ({ k: DEV[r.k] ?? r.k, n: r.n }))} />
           <List title="Язык браузера" rows={(st.langs ?? []).map((r) => ({ k: lang(r.k), n: r.n }))} />
           <List title="Страницы" rows={(st.pages ?? []).map((r) => ({ k: PAGE[r.k] ?? r.k, n: r.n }))} />
+          {other && (
+            <section className="adm-box">
+              <h3>Не посчитано как люди</h3>
+              {(other.why ?? []).length === 0 && <p className="tiny">За этот период ничего не отсеяно.</p>}
+              {(other.why ?? []).map((r) => (
+                <div key={r.k} className="fd-arow"><span className="adm-k">{WHY[r.k] ?? r.k}</span><b>{r.n}</b></div>
+              ))}
+              {(other.places ?? []).length > 0 && <p className="tiny">Откуда роботы: {other.places.map((r) => `${r.k} (${r.n})`).join(', ')}</p>}
+              <p className="tiny">Эти заходы не входят в цифры выше. Человек считается, только если страница была на экране 4 секунды или её прокрутили, коснулись.</p>
+            </section>
+          )}
+          <label className="adm-box adm-notrack">
+            <input type="checkbox" checked={noTrack} onChange={flipTrack} />
+            <span><b>Не считать этот телефон</b><small>Твои заходы с этого устройства не попадут в статистику. Включи на каждом своём телефоне и компьютере.</small></span>
+          </label>
 
           <section className="adm-box">
             <h3>Пользователи за всё время</h3>
@@ -157,7 +183,7 @@ function AdminStats() {
           )}
           {st.errors && Object.keys(st.errors).length > 0 && <p className="tiny">Часть цифр недоступна: {Object.entries(st.errors).map(([k, v]) => `${k} (${v})`).join('; ')}</p>}
           <button type="button" className="link-btn" onClick={() => load()} disabled={busy}>{busy ? 'Обновляю…' : '↻ Обновить'}</button>
-          <p className="tiny">Посещения считаются без cookies и без IP: случайный номер браузера, страна и город по сети, источник перехода. Один человек на одной странице считается раз в день. Данные начали собираться с момента запуска счётчика.</p>
+          <p className="tiny">Посещения считаются без cookies и без IP: случайный номер браузера, страна и город по сети, источник перехода. Один человек на одной странице считается раз в день. Роботы, тестовые ссылки и твои телефоны считаются отдельно. Данные начали собираться с момента запуска счётчика.</p>
         </div>
       )}
     </div>

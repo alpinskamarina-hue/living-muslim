@@ -4,6 +4,12 @@ const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse/i;
 
+// Production addresses. Anything else (test links, local copies) is counted apart as 'test'.
+const PROD = /^(www\.)?living-muslim\.(app|vercel\.app)$/;
+// Towns that are mostly data centres (Amazon, Google, Microsoft, Meta): a visit from there is almost always a robot.
+const DC = new Set(['ashburn', 'boardman', 'council bluffs', 'the dalles', 'prineville', 'moses lake', 'luleå', 'lulea',
+  'middenmeer', 'eemshaven', 'saint-ghislain', 'hamina', 'clonee']);
+
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 // GET ?wx=1&lat=&lng=: is it raining here now? Rain radar (Buienradar, Netherlands/Belgium, 5-minute steps)
@@ -59,16 +65,19 @@ export default async function handler(req, res) {
   b = b || {};
   let city = '';
   try { city = decodeURIComponent(str(req.headers['x-vercel-ip-city'], 120)); } catch { /* keep empty */ }
+  const host = str(req.headers['x-forwarded-host'] || req.headers.host, 80).toLowerCase();
+  // Real visitors go to `visits`; the rest is kept apart with the reason (supabase/visits-clean.sql).
+  const why = !PROD.test(host) ? 'test' : b.wd ? 'robot' : b.me ? 'me' : DC.has(city.toLowerCase()) ? 'dc' : '';
+  const args = {
+    p_vid: str(b.vid, 40), p_page: str(b.page, 20), p_ref: str(b.ref, 80), p_utm: str(b.utm, 60),
+    p_country: str(req.headers['x-vercel-ip-country'], 2), p_city: city.slice(0, 60),
+    p_device: str(b.device, 10), p_lang: str(b.lang, 5),
+  };
+  const rpc = (fn, body) => fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   try {
-    await fetch(`${SB}/rest/v1/rpc/lm_hit`, {
-      method: 'POST',
-      headers: { apikey: KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        p_vid: str(b.vid, 40), p_page: str(b.page, 20), p_ref: str(b.ref, 80), p_utm: str(b.utm, 60),
-        p_country: str(req.headers['x-vercel-ip-country'], 2), p_city: city.slice(0, 60),
-        p_device: str(b.device, 10), p_lang: str(b.lang, 5),
-      }),
-    });
+    const r = await rpc('lm_hit2', { ...args, p_host: host, p_why: why });
+    // Before visits-clean.sql is run the new function is missing: count real visitors the old way.
+    if (!r.ok && !why) await rpc('lm_hit', args);
   } catch { /* counting must never break the page */ }
   res.status(204).end();
 }
