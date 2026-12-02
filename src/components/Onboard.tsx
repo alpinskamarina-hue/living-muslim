@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState, Habit } from '../types';
 import { ANCHOR_LABEL } from '../types';
-import { PLACES, type DayTimes } from '../prayer';
+import type { DayTimes } from '../prayer';
+import { cityName, ipSpot, phoneSpot, placeUnset, type Spot } from '../autoPlace';
 import { CityPicker } from './CityPicker';
 import { hhmm } from '../dates';
 import { uid } from '../store';
@@ -92,15 +93,6 @@ export function OnboardCard({ state, update, times, today, onGo }: { state: AppS
 
 type Line = { k: string; ai: boolean; node: React.ReactNode };
 
-function nearest(lat: number, lng: number) {
-  let best = PLACES[0], d = Infinity;
-  for (const p of PLACES) {
-    const dd = (p.lat - lat) ** 2 + ((p.lng - lng) * Math.cos((lat * Math.PI) / 180)) ** 2;
-    if (dd < d) { d = dd; best = p; }
-  }
-  return Math.sqrt(d) * 111 < 50 ? best.name : '';
-}
-
 /** The guided chat. Scripted, so it works without sign-in and costs nothing. Every change can be undone. */
 function OnboardChat({ state, update, times, today, start, onClose, onGo }: { state: AppState; update: Update; times: DayTimes; today: string; start: number; onClose: () => void; onGo: (t: 'circle' | 'assistant') => void }) {
   const s = state.settings;
@@ -108,13 +100,13 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
   const she = f; // the helper is a sister for sisters
   const name = aiName(s);
   const [step, setStep] = useState(start); // 0 city, 1 habit, 2 circle, 3 final
-  const [sub, setSub] = useState<'ask' | 'pick' | 'madhab' | 'set' | 'own'>('ask');
+  const [sub, setSub] = useState<'ask' | 'pick' | 'rough' | 'madhab' | 'set' | 'own'>('ask');
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState<string[]>([]);
   const [own, setOwn] = useState({ t: '', a: 'fajr' as Anchor });
   const listRef = useRef<HTMLDivElement>(null);
-  const prev = useRef({ place: s.place, lat: s.lat, lng: s.lng, madhab: s.madhab });
+  const prev = useRef({ place: s.place, lat: s.lat, lng: s.lng, madhab: s.madhab, placeBy: s.placeBy });
 
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }); }, [lines, sub, step]);
 
@@ -123,19 +115,50 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
   const next = (to: number) => { setOnb(String(to)); setStep(to); setSub('ask'); };
 
   // ── step 1: city and madhab
-  const setPlace = (place: string, lat: number, lng: number) => {
-    update((x) => ({ ...x, settings: { ...x.settings, place, lat, lng } }));
+  // No Amsterdam for a new person: the city comes from the phone, or roughly from the internet, or from the list.
+  const [guess, setGuess] = useState<Spot | null>(null); // the internet's rough guess, if any
+  const [looking, setLooking] = useState(() => start === 0 && placeUnset(state));
+  useEffect(() => {
+    if (!looking) return;
+    let alive = true;
+    ipSpot().then((g) => {
+      if (!alive) return;
+      if (g) { setGuess(g); update((x) => (x.settings.placeBy ? x : { ...x, settings: { ...x.settings, place: g.name, lat: g.lat, lng: g.lng, placeBy: 'ip' } })); }
+      setLooking(false);
+    });
+    return () => { alive = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setPlace = (place: string, lat: number, lng: number, by: 'ip' | 'phone' | 'me') => {
+    update((x) => ({ ...x, settings: { ...x.settings, place, lat, lng, placeBy: by } }));
     setSub('madhab');
   };
-  const locate = () => {
+  const rough = s.placeBy === 'ip' ? { name: s.place, lat: s.lat, lng: s.lng } : guess;
+  const locate = async () => {
     me(_t("📍 Определить по телефону"));
-    if (!navigator.geolocation) { say(true, _t("Телефон не даёт место. Выбери город из списка.")); setSub('pick'); return; }
     setBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setBusy(false); const nm = nearest(p.coords.latitude, p.coords.longitude) || _t("Моё место"); setPlace(nm, p.coords.latitude, p.coords.longitude); },
-      () => { setBusy(false); say(true, _t("Не получилось определить. Выбери город из списка.")); setSub('pick'); },
-      { timeout: 10000 },
-    );
+    const r = await phoneSpot();
+    if ('pos' in r) {
+      const nm = await cityName(r.pos.lat, r.pos.lng);
+      setBusy(false);
+      setPlace(nm, r.pos.lat, r.pos.lng, 'phone');
+      return;
+    }
+    // Ask the internet when we have nothing yet.
+    const g = rough ?? (await ipSpot());
+    setBusy(false);
+    const why = r.err === 'denied'
+      ? _t("Браузер не дал доступ к месту. Чтобы включить: нажми на значок слева от адреса сайта → Геолокация → Разрешить.")
+      : r.err === 'off'
+        ? _t("Телефон сейчас не может определить место. Проверь, включена ли геолокация в настройках телефона.")
+        : _t("Этот браузер не умеет определять место.");
+    if (g) {
+      if (!rough) setGuess(g);
+      say(true, <>{why}<br /><br />{_t("По интернету похоже, что ты в городе {0}. Это верно?", g.name)}</>);
+      setSub('rough');
+    } else {
+      say(true, <>{why}<br /><br />{_t("Выбери город из списка, это займёт секунду.")}</>);
+      setSub('pick');
+    }
   };
   const madhab = (m: 'hanafi' | 'shafi', label: string, unsure = false) => {
     me(label);
@@ -145,7 +168,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
   };
   const undoCity = () => {
     const p = prev.current;
-    update((x) => ({ ...x, settings: { ...x.settings, place: p.place, lat: p.lat, lng: p.lng, madhab: p.madhab } }));
+    update((x) => ({ ...x, settings: { ...x.settings, place: p.place, lat: p.lat, lng: p.lng, madhab: p.madhab, placeBy: p.placeBy } }));
     setLines((l) => l.slice(0, 0)); setSub('ask');
   };
 
@@ -167,6 +190,8 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
   const finish = () => { setOnb('done'); try { localStorage.setItem('lm.fw', 'hide'); } catch { /* */ } };
 
   const city = s.place;
+  /** The city is really known (the phone or the person chose it), not the default or a guess. */
+  const known = !placeUnset(state) && s.placeBy !== 'ip';
   return (
     <div className="onb-sheet" role="dialog" aria-modal="true" aria-label={name}>
       <button type="button" className="onb-scrim" aria-label={_t("Закрыть")} onClick={onClose} />
@@ -175,7 +200,13 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
           {step < 3 && <em>{_t("Шаг {0} из 3", step + 1)}</em>}
           <button type="button" className="onb-x" onClick={onClose} aria-label={_t("Закрыть")}>×</button></div>
         <div className="onb-list" ref={listRef}>
-          {step === 0 && <Ai s={s}>{_t("Где ты живёшь? Сейчас время намаза считается для города {0}.", city)}</Ai>}
+          {step === 0 && (looking
+            ? <Ai s={s}>{_t("Где ты живёшь? Сейчас посмотрю…")}</Ai>
+            : known
+              ? <Ai s={s}>{_t("Где ты живёшь? Сейчас время намаза считается для города {0}.", city)}</Ai>
+              : rough
+                ? <Ai s={s}>{she ? _t("Похоже, ты в городе {0}: я определила это примерно, по интернету. Для точного времени намаза лучше определить место по телефону.", rough.name) : _t("Похоже, ты в городе {0}: я определил это примерно, по интернету. Для точного времени намаза лучше определить место по телефону.", rough.name)}</Ai>
+                : <Ai s={s}>{_t("Где ты живёшь? От этого зависит время намаза. Определю место по телефону или выбери город сам.")}</Ai>)}
           {step === 1 && <Ai s={s}>{_t("Привычка держится, когда она маленькая и привязана к намазу. Что тебе ближе?")}</Ai>}
           {step === 2 && <Ai s={s}>{_t("Вместе держаться легче. В Круге близкие видят только итог дня и делают дуа друг за друга. Позовём кого-нибудь?")}</Ai>}
           {step === 3 && <Ai s={s}>{_t("Всё готово, барак Аллаху фик 🤍")}<br /><br />{_t("Я всегда рядом: круглая кнопка внизу справа. Спрашивай, как что работает, или просто скажи, и я сделаю: «запиши, что я съел», «напомни в пятницу сделать дуа», «отметь Зухр».")}</Ai>}
@@ -184,13 +215,18 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
           {lines.map((l) => (l.ai ? <Ai key={l.k} s={s}>{l.node}</Ai> : <div key={l.k} className="onb-me">{l.node}</div>))}
           {busy && <Ai s={s}><span className="onb-dots"><i /><i /><i /></span></Ai>}
 
-          {step === 0 && sub === 'ask' && !busy && <Chips>
+          {step === 0 && sub === 'ask' && !busy && !looking && <Chips>
             <button type="button" className="f" onClick={locate}><IcT t={_t("📍 Определить по телефону")} /></button>
-            <button type="button" onClick={() => { me(_t("{0}, верно", city)); setSub('madhab'); }}>{_t("{0}, верно", city)}</button>
+            {(known || rough) && <button type="button" onClick={() => { const c = known ? city : rough!.name; me(_t("{0}, верно", c)); if (known) setSub('madhab'); else setPlace(rough!.name, rough!.lat, rough!.lng, 'me'); }}>{_t("{0}, верно", known ? city : rough!.name)}</button>}
+            <button type="button" onClick={() => { me(known || rough ? _t("Другой город") : _t("Выбрать город")); setSub('pick'); }}>{known || rough ? _t("Другой город") : _t("Выбрать город")}</button>
+          </Chips>}
+          {step === 0 && sub === 'rough' && rough && <Chips>
+            <button type="button" className="f" onClick={() => { me(_t("{0}, верно", rough.name)); setPlace(rough.name, rough.lat, rough.lng, 'me'); }}>{_t("{0}, верно", rough.name)}</button>
             <button type="button" onClick={() => { me(_t("Другой город")); setSub('pick'); }}>{_t("Другой город")}</button>
+            <button type="button" onClick={locate}><IcT t={_t("📍 Попробовать ещё раз")} /></button>
           </Chips>}
           {step === 0 && sub === 'pick' && <Chips>
-            <div className="onb-city"><CityPicker value={null} onPick={(p) => { me(p.name); setPlace(p.name, p.lat, p.lng); }} /></div>
+            <div className="onb-city"><CityPicker value={null} onPick={(p) => { me(p.name); setPlace(p.name, p.lat, p.lng, 'me'); }} /></div>
           </Chips>}
           {step === 0 && sub === 'madhab' && <>
             <Ai s={s}>{_t("А мазхаб? От него зависит время Асра.")}</Ai>

@@ -51,6 +51,9 @@ export interface Settings {
   words?: 'normal' | 'calm' | 'phrases';
   /** Follow the phone's location for prayer times (quiet check on open, only if already allowed); default on. */
   autoPlace?: boolean;
+  /** How the home city was set: 'ip' = guessed from the internet (rough), 'phone' = the phone's location, 'me' = chosen or confirmed by hand.
+   *  Missing = never set (a new person still on the built-in default). */
+  placeBy?: 'ip' | 'phone' | 'me';
   /** Rain on Today and the dua for the weather; default on. */
   rainDua?: boolean;
   /** Interface language. For now only Ramadan and its reminders speak English. */
