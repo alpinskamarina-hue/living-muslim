@@ -511,7 +511,15 @@ window.lmHuman = (function () {
     });
     return ready;
   }
+  // A token is made ahead while the person is typing (valid 5 minutes, used once), so the button does not wait.
+  var early = null, earlyAt = 0;
+  function warm(form) { if (!early) { early = make(form); earlyAt = Date.now(); } }
   function token(form) {
+    if (early && Date.now() - earlyAt < 240000) { var p = early; early = null; return p.then(function (t) { return t || make(form); }); }
+    early = null;
+    return make(form);
+  }
+  function make(form) {
     return load().then(function (ok) {
       if (!ok || !window.turnstile) return '';
       return new Promise(function (res) {
@@ -529,7 +537,7 @@ window.lmHuman = (function () {
       });
     });
   }
-  return { load: load, token: token };
+  return { load: load, warm: warm, token: token };
 })();
 // Deck requests go to /api/invest?op=lead: saved in Supabase (supabase/invest.sql) and the deck is emailed via Brevo.
 (function () {
@@ -538,7 +546,7 @@ window.lmHuman = (function () {
     ru: { ok: 'Спасибо! Презентация отправлена вам на почту (проверьте папку «Спам»). Основатель свяжется с вами в ближайшие дни, иншаАллах.', saved: 'Спасибо! Заявка принята, основатель пришлёт презентацию и свяжется с вами в ближайшие дни, иншаАллах.', err: 'Не получилось отправить. Попробуйте ещё раз чуть позже.' },
     en: { ok: 'Thank you! The presentation has been sent to your email (check the spam folder). The founder will contact you within a few days, insha’Allah.', saved: 'Thank you! Your request is saved; the founder will send the presentation and contact you within a few days, insha’Allah.', err: 'Could not send. Please try again a little later.' }
   };
-  f.addEventListener('focusin', function () { window.lmHuman.load(); }, { once: true });
+  f.addEventListener('focusin', function () { window.lmHuman.warm(f); }, { once: true });
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     var l = document.documentElement.dataset.l === 'en' ? 'en' : 'ru', d = new FormData(f), b = f.querySelector('button');

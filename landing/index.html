@@ -1223,7 +1223,15 @@ window.lmHuman = (function () {
     });
     return ready;
   }
+  // A token is made ahead while the person is typing (valid 5 minutes, used once), so the button does not wait.
+  var early = null, earlyAt = 0;
+  function warm(form) { if (!early) { early = make(form); earlyAt = Date.now(); } }
   function token(form) {
+    if (early && Date.now() - earlyAt < 240000) { var p = early; early = null; return p.then(function (t) { return t || make(form); }); }
+    early = null;
+    return make(form);
+  }
+  function make(form) {
     return load().then(function (ok) {
       if (!ok || !window.turnstile) return '';
       return new Promise(function (res) {
@@ -1241,7 +1249,7 @@ window.lmHuman = (function () {
       });
     });
   }
-  return { load: load, token: token };
+  return { load: load, warm: warm, token: token };
 })();
 (function () {
   var SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -1298,7 +1306,7 @@ window.lmHuman = (function () {
     var row = f.querySelector('.row'), btn0 = f.querySelector('button[type=submit]'), err = f.querySelector('.err');
     var small = f.querySelector('small');
     if (loginMode) { f.name.style.display = 'none'; f.name.required = false; }
-    f.addEventListener('focusin', function () { window.lmHuman.load(); }, { once: true });
+    f.addEventListener('focusin', function () { window.lmHuman.warm(f); }, { once: true });
     var rec = null, step = 1;
 
     // Step 2 UI, built once.
