@@ -6,6 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { APP_GUIDE, SUGGEST } from './_appguide.js';
 import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
+import { guest } from './_guest.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -84,6 +85,9 @@ export default async function handler(req, res) {
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
   b = b || {};
+
+  // A visitor on the landing or /investors: no sign-in, no tools (api/_guest.js).
+  if (b.guest === true) return guest(req, res, b, client, HAIKU, logUsage);
 
   const token = str((req.headers.authorization || '').replace(/^Bearer\s+/i, ''), 4000);
   const user = await who(token).catch(() => undefined);
