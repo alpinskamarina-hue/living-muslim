@@ -35,8 +35,22 @@ async function wx(req, res) {
   return res.status(200).json(out);
 }
 
+// GET ?ip=1: roughly where this visitor is (city level), from Vercel's edge headers. Used when the browser
+// gives no location, so a new person does not start in Amsterdam. Nothing is stored.
+function ip(req, res) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const h = req.headers;
+  const lat = Number(h['x-vercel-ip-latitude']);
+  const lng = Number(h['x-vercel-ip-longitude']);
+  let city = '';
+  try { city = decodeURIComponent(str(h['x-vercel-ip-city'], 120)); } catch { /* keep empty */ }
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return res.status(200).json({ ok: false });
+  return res.status(200).json({ ok: true, lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100, city: city.slice(0, 60), country: str(h['x-vercel-ip-country'], 2) });
+}
+
 export default async function handler(req, res) {
   if (req.method === 'GET' && req.query?.wx) return wx(req, res);
+  if (req.method === 'GET' && req.query?.ip) return ip(req, res);
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   if (BOTS.test(req.headers['user-agent'] || '')) return res.status(204).end();

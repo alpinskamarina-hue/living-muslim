@@ -373,7 +373,7 @@ function PrayerSettings({ s, set, times }: { s: AppState['settings']; set: SetFn
     if (!navigator.geolocation) return setGeo(_t("Геолокация недоступна, выбери город из списка."));
     setGeo(_t("Определяю…"));
     navigator.geolocation.getCurrentPosition(
-      async (p) => { const { latitude: lat, longitude: lng } = p.coords; set({ lat, lng, place: await cityName(lat, lng) }); setGeo(_t("Готово")); },
+      async (p) => { const { latitude: lat, longitude: lng } = p.coords; set({ lat, lng, place: await cityName(lat, lng), placeBy: 'phone' }); setGeo(_t("Готово")); },
       () => setGeo(_t("Не получилось, выбери город из списка.")),
       { timeout: 10000 },
     );
@@ -402,7 +402,7 @@ function PrayerSettings({ s, set, times }: { s: AppState['settings']; set: SetFn
       </div>
       <p className="tiny">{_t("Сверь время с мечетью рядом и поправь кнопками − и + по минуте.")}{anyOff && <> <button type="button" className="link-btn" onClick={() => set({ offsets: {} })}>{_t("Сбросить поправки")}</button></>}</p>
 
-      <CityPicker key={s.place} value={{ name: s.place, lat: s.lat, lng: s.lng }} onPick={(p) => set({ place: p.name, lat: p.lat, lng: p.lng })} />
+      <CityPicker key={s.place} value={{ name: s.place, lat: s.lat, lng: s.lng }} onPick={(p) => set({ place: p.name, lat: p.lat, lng: p.lng, placeBy: 'me' })} />
       <button type="button" className="ghost-btn" onClick={locate}>{_t("Определить по геолокации")}</button>
       {geo && <p className="tiny">{geo}</p>}
       <div className="nk-grp">

@@ -29,7 +29,7 @@ export function PlaceWatch({ state, update, today, onSafar }: { state: AppState;
         if (!r) return;
         if (r.kind === 'far') { setFar(r); return; }
         const { name, lat, lng } = r.spot;
-        if (r.kind === 'home') update((s) => ({ ...s, settings: { ...s.settings, place: name, lat, lng } }));
+        if (r.kind === 'home') update((s) => ({ ...s, settings: { ...s.settings, place: name, lat, lng, ...(r.by ? { placeBy: r.by } : {}) } }));
         else update((s) => (s.trip ? { ...s, trip: { ...s.trip, place: name, lat, lng } } : s));
         window.dispatchEvent(new CustomEvent(PLACED_EVENT, { detail: name }));
       } finally { busy = false; }
@@ -45,7 +45,7 @@ export function PlaceWatch({ state, update, today, onSafar }: { state: AppState;
   if (!far) return null;
   const { spot } = far;
   const liveHere = () => {
-    update((s) => ({ ...s, settings: { ...s.settings, place: spot.name, lat: spot.lat, lng: spot.lng } }));
+    update((s) => ({ ...s, settings: { ...s.settings, place: spot.name, lat: spot.lat, lng: spot.lng, placeBy: 'phone' } }));
     window.dispatchEvent(new CustomEvent(PLACED_EVENT, { detail: spot.name }));
     setFar(null);
   };

@@ -17,7 +17,7 @@ const SKIP_KEY = 'lm.place.skip';
 
 export interface Spot { name: string; lat: number; lng: number }
 export type PlaceResult =
-  | { kind: 'home'; spot: Spot }
+  | { kind: 'home'; spot: Spot; by?: 'ip' | 'phone' }
   | { kind: 'trip'; spot: Spot }
   | { kind: 'far'; spot: Spot; km: number; home: string };
 
@@ -25,6 +25,47 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
 export const autoOn = (s: AppState) => s.settings.autoPlace !== false;
+
+/** The built-in default (Amsterdam) that nobody chose: a new person whose city we do not know yet.
+ *  Only before the helper's first step on this phone (lm.onb empty), so someone who really chose Amsterdam keeps it. */
+export const placeUnset = (s: AppState) => !s.settings.placeBy && !read('lm.onb')
+  && Math.abs(s.settings.lat - 52.3676) < 1e-4 && Math.abs(s.settings.lng - 4.9041) < 1e-4;
+/** Home is only a guess (the default or the internet): the phone's location may simply replace it, no «далеко от дома». */
+export const placeGuess = (s: AppState) => placeUnset(s) || s.settings.placeBy === 'ip';
+
+/** Roughly where the person is, from the internet connection (city level, no permission needed). Null when unknown. */
+export async function ipSpot(): Promise<Spot | null> {
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch('/api/hit?ip=1', { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(t);
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j?.ok || !Number.isFinite(j.lat) || !Number.isFinite(j.lng)) return null;
+    let name = await cityName(j.lat, j.lng);
+    if (genericName(name) && j.city) name = String(j.city);
+    return { name, lat: j.lat, lng: j.lng };
+  } catch { return null; }
+}
+
+/** Ask the phone for its place, with the reason when it does not give one. */
+export type PhoneFix = { pos: { lat: number; lng: number } } | { err: 'denied' | 'off' | 'none' };
+export function phoneSpot(): Promise<PhoneFix> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve({ err: 'none' });
+  const once = (opt: PositionOptions) => new Promise<PhoneFix>((res) => {
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (p) => res({ pos: { lat: p.coords.latitude, lng: p.coords.longitude } }),
+        (e) => res({ err: e.code === 1 ? 'denied' : 'off' }),
+        opt,
+      );
+    } catch { res({ err: 'none' }); }
+  });
+  // A quick rough fix first (Wi-Fi / cell, a recent one is fine); if that fails, one more try with more time.
+  return once({ enableHighAccuracy: false, timeout: 12000, maximumAge: 30 * 60 * 1000 })
+    .then((r) => ('err' in r && r.err === 'off' ? once({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }) : r));
+}
 
 /** A place saved without a real city name («Моё место», «около: X», «Где я сейчас»): worth naming even without moving. */
 export const genericName = (n?: string) => !n || ['Моё место', 'My location', 'Где я сейчас', 'Where I am now', _t("Моё место"), _t("Где я сейчас")].includes(n) || /^(около: |near )/.test(n);
@@ -76,12 +117,22 @@ export async function checkPlace(s: AppState, today: string, force = false): Pro
   if (!autoOn(s)) return null;
   const last = Number(read(AT_KEY) || 0);
   if (!force && Date.now() - last < EVERY_MS) return null;
+  const guess = placeGuess(s);
   // Location never asked on this phone yet: ask once (the switch is on by default), then only quietly.
+  // A new person is not asked on open: the helper asks in step 1, with the reason, so the answer is more often «yes».
   let pos = await locate(true);
-  if (!pos && !read(ASKED_KEY) && (await permState()) === 'prompt') { write(ASKED_KEY, '1'); pos = await locate(false); }
-  if (!pos) return null;
+  if (!pos && !guess && !read(ASKED_KEY) && (await permState()) === 'prompt') { write(ASKED_KEY, '1'); pos = await locate(false); }
+  if (!pos) {
+    // No phone location and the city was never set: take it roughly from the internet instead of Amsterdam.
+    if (!placeUnset(s)) return null;
+    write(AT_KEY, String(Date.now()));
+    const spot = await ipSpot();
+    return spot ? { kind: 'home', spot, by: 'ip' } : null;
+  }
   write(AT_KEY, String(Date.now()));
   const home = s.settings;
+  // Home was only a guess: the phone knows better, just take it.
+  if (guess && !(tripOn(s, today) && s.trip)) return { kind: 'home', spot: { name: await cityName(pos.lat, pos.lng), lat: pos.lat, lng: pos.lng }, by: 'phone' };
   if (tripOn(s, today) && s.trip) {
     // On a trip: the trip's place follows the phone; home stays where it is.
     if (distanceKm(s.trip, pos) <= AUTO_KM && !genericName(s.trip.place)) return null;
