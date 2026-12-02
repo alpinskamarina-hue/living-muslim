@@ -1842,6 +1842,10 @@ button:disabled { opacity: .5; cursor: default; }
 .adm-kpi small, .adm-grid small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
 .adm-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 12px 14px; margin-top: 10px; }
 .adm-box h3 { margin: 0 0 10px; font-size: 15px; }
+.adm-notrack { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.adm-notrack input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--accent, #2f7d5b); }
+.adm-notrack span { display: flex; flex-direction: column; gap: 2px; }
+.adm-notrack small { color: var(--muted); font-size: 12.5px; }
 .adm-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 34px; gap: 10px; align-items: center; padding: 4px 0; font-size: 13.5px; }
 .adm-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-row b { text-align: right; font-variant-numeric: tabular-nums; }
