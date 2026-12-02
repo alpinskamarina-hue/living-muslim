@@ -494,6 +494,43 @@ document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-set]').forEach(x => x.classList.toggle('on', x === b));
 });
 
+/* «Я не робот» без капчи: невидимая проверка Cloudflare Turnstile. Человек ничего не видит; окошко появляется
+   только если Cloudflare сомневается. Ключ сайта публичный. Если скрипт не загрузился, токен пустой. */
+window.lmHuman = (function () {
+  var KEY = '0x4AAAAAAGcf7NEcQTOoHCUX';
+  var ready = null, id = null;
+  function load() {
+    if (ready) return ready;
+    ready = new Promise(function (res) {
+      window.lmTsOnload = function () { res(true); };
+      var s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=lmTsOnload&render=explicit';
+      s.async = true; s.onerror = function () { res(false); };
+      document.head.appendChild(s);
+      setTimeout(function () { res(!!window.turnstile); }, 10000);
+    });
+    return ready;
+  }
+  function token(form) {
+    return load().then(function (ok) {
+      if (!ok || !window.turnstile) return '';
+      return new Promise(function (res) {
+        var box = form.querySelector('.lm-ts');
+        if (!box) { box = document.createElement('div'); box.className = 'lm-ts'; box.style.cssText = 'margin:8px 0;display:flex;justify-content:center'; var b = form.querySelector('button[type=submit],button.send'); form.insertBefore(box, b); }
+        if (id !== null) { try { window.turnstile.remove(id); } catch (e) {} id = null; }
+        var done = false, fin = function (t) { if (!done) { done = true; res(t || ''); } };
+        try {
+          id = window.turnstile.render(box, {
+            sitekey: KEY, appearance: 'interaction-only', language: document.documentElement.lang || 'auto',
+            callback: fin, 'error-callback': function () { fin(''); }, 'expired-callback': function () { fin(''); }
+          });
+        } catch (e) { fin(''); }
+        setTimeout(function () { fin(''); }, 60000);
+      });
+    });
+  }
+  return { load: load, token: token };
+})();
 // Deck requests go to /api/invest?op=lead: saved in Supabase (supabase/invest.sql) and the deck is emailed via Brevo.
 (function () {
   var f = document.getElementById('lead'), m = document.getElementById('lead-msg');
@@ -501,12 +538,15 @@ document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
     ru: { ok: 'Спасибо! Презентация отправлена вам на почту (проверьте папку «Спам»). Основатель свяжется с вами в ближайшие дни, иншаАллах.', saved: 'Спасибо! Заявка принята, основатель пришлёт презентацию и свяжется с вами в ближайшие дни, иншаАллах.', err: 'Не получилось отправить. Попробуйте ещё раз чуть позже.' },
     en: { ok: 'Thank you! The presentation has been sent to your email (check the spam folder). The founder will contact you within a few days, insha’Allah.', saved: 'Thank you! Your request is saved; the founder will send the presentation and contact you within a few days, insha’Allah.', err: 'Could not send. Please try again a little later.' }
   };
+  f.addEventListener('focusin', function () { window.lmHuman.load(); }, { once: true });
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     var l = document.documentElement.dataset.l === 'en' ? 'en' : 'ru', d = new FormData(f), b = f.querySelector('button');
     b.disabled = true;
-    fetch('/api/invest?op=lead', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: d.get('name'), email: d.get('email'), phone: d.get('phone'), country: d.get('country'), amount: d.get('amount'), about: d.get('about'), website: d.get('website'), lang: l }) })
+    window.lmHuman.token(f).then(function (ts) {
+      return fetch('/api/invest?op=lead', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: d.get('name'), email: d.get('email'), phone: d.get('phone'), country: d.get('country'), amount: d.get('amount'), about: d.get('about'), website: d.get('website'), lang: l, ts: ts }) });
+    })
       .then(function (r) { return r.ok ? r.json() : false; })
       .then(function (j) {
         var ok = !!(j && j.ok);
