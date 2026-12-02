@@ -131,7 +131,7 @@ export const PRO_EVENT = 'lm:pro';
 export function openPro() { try { window.dispatchEvent(new Event(PRO_EVENT)); } catch { /* */ } }
 
 /** Invite a friend: the plain landing link, no rewards. ref=share shows up in the owner's analytics. */
-export const SHARE_URL = 'https://living-muslim.vercel.app/?ref=share';
+export const SHARE_URL = 'https://living-muslim.app/?ref=share';
 export async function inviteFriend(): Promise<'shared' | 'copied' | 'cancel'> {
   const text = LIMITS_ON ? _t("Я держу намазы и привычки в Living Muslim, а братья в круге помогают не бросать. Попробуй, первые 7 дней Pro бесплатно:") : _t("Я держу намазы и привычки в Living Muslim, а братья в круге помогают не бросать. Попробуй:");
   try {

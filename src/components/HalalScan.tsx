@@ -382,7 +382,7 @@ export function HalalScan({ state, today, onClose, start }: { state: AppState; t
       : v === 'clean' ? _t("Сертификата в базе нет, но и сомнительного в составе мы не нашли.")
       : _t("Сфотографируй список ингредиентов на упаковке, и я проверю его.");
     const share = async () => {
-      const ok = await shareText(p.n, `${p.n}: ${title}. ${_t("Проверено халяль-сканером Living Muslim, это подсказка по составу, не фетва.")} https://living-muslim.vercel.app`);
+      const ok = await shareText(p.n, `${p.n}: ${title}. ${_t("Проверено халяль-сканером Living Muslim, это подсказка по составу, не фетва.")} https://living-muslim.app`);
       if (ok && !(navigator as Navigator & { share?: unknown }).share) setNote(_t("Текст скопирован."));
     };
     const letter = async () => {

@@ -8,7 +8,7 @@ import fontkit from '@pdf-lib/fontkit';
 
 export const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 export const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
-export const SITE = 'https://living-muslim.vercel.app';
+export const SITE = 'https://living-muslim.app';
 
 /** The levels; amounts in cents. Mirrors _lm_ftier in supabase/founders.sql and src/founders.ts. */
 export const TIERS = {
@@ -39,7 +39,8 @@ export async function rpc(fn, args, service = false) {
 /** The site this request came from (preview or production), for links in letters and Stripe return pages. */
 export function siteOf(req) {
   const host = String(req.headers?.host || '');
-  return /^living-muslim[\w.-]*\.vercel\.app$/.test(host) ? `https://${host}` : SITE;
+  // previews keep their own address; production (any alias, old vercel.app included) links to the main domain
+  return /^living-muslim-[\w.-]+\.vercel\.app$/.test(host) ? `https://${host}` : SITE;
 }
 
 const dateOf = (iso, lang) => new Date(iso || Date.now()).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });

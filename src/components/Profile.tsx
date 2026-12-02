@@ -666,7 +666,7 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
 
 function HelpPage() {
   const [open, setOpen] = useState(false);
-  const url = typeof location !== 'undefined' && !onClaude ? location.origin + '/' : 'https://living-muslim.vercel.app/';
+  const url = typeof location !== 'undefined' && !onClaude ? location.origin + '/' : 'https://living-muslim.app/';
   const text = _t("Living Muslim: привычки вокруг пяти намазов, без рекламы и без вины за пропуски.");
   return (
     <div className="menu">
