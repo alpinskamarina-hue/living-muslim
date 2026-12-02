@@ -824,7 +824,7 @@ export const EN: Record<string, string> = {
   "Дерево": "Tree",
   "Держать друг друга в намазе и делах": "Keep each other in prayer and good deeds",
   "Держи телефон горизонтально, подальше от металла и магнитов. В помещении компас может ошибаться на несколько градусов.": "Hold the phone flat, away from metal and magnets. Indoors the compass can be off by a few degrees.",
-  "Держимся вместе в Living Muslim: https://living-muslim.vercel.app": "Holding on together in Living Muslim: https://living-muslim.vercel.app",
+  "Держимся вместе в Living Muslim: https://living-muslim.app": "Holding on together in Living Muslim: https://living-muslim.app",
   "Держимся вместе. Общий итог, без рейтинга по поклонению": "Holding on together. A shared summary, no ranking of worship",
   "Детали различаются по мазхабам: уточни у своего имама.": "Details differ between madhabs: check with your imam.",
   "Дети": "Children",

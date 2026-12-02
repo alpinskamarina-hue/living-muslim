@@ -329,7 +329,7 @@ function End({ state, update, today, from, to, lines, mins, onClose }: {
     setHabitDone(true);
   };
   const share = async () => {
-    const body = [_t("Хутба {0}", dayLabel(today)), ...(points.length ? points.map((p, i) => `${i + 1}. ${p}`) : text.slice(0, 12))].join('\n') + '\n\nLiving Muslim · living-muslim.vercel.app';
+    const body = [_t("Хутба {0}", dayLabel(today)), ...(points.length ? points.map((p, i) => `${i + 1}. ${p}`) : text.slice(0, 12))].join('\n') + '\n\nLiving Muslim · living-muslim.app';
     try {
       if (navigator.share) { await navigator.share({ text: body }); return; }
     } catch { return; }

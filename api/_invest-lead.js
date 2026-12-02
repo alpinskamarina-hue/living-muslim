@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
-const SITE = 'https://living-muslim.vercel.app';
+const SITE = 'https://living-muslim.app';
 const DECK_PATH = '/investors/LivingMuslim-deck-q7m4x2.pdf';
 let pdf = null; // the PDF goes with the function (vercel.json includeFiles) and is attached as a file
 const deckFile = () => (pdf ??= readFileSync(join(process.cwd(), 'landing/investors-deck.pdf')).toString('base64'));
@@ -111,7 +111,7 @@ export default async function handler(req, res) {
   if (!process.env.BREVO_API_KEY || !sender) { console.log('invest-lead: no BREVO env, mail skipped'); return res.status(200).json({ ok: true, mailed: false }); }
   const t = TEXT[lang];
   const host = String(req.headers?.host || '');
-  const deck = (/^living-muslim[\w.-]*\.vercel\.app$/.test(host) ? `https://${host}` : SITE) + DECK_PATH;
+  const deck = (/^living-muslim-[\w.-]+\.vercel\.app$/.test(host) ? `https://${host}` : SITE) + DECK_PATH;
   const mailed = await brevo({
     sender: { name: 'Living Muslim', email: sender },
     replyTo: { email: sender, name: 'Living Muslim' },

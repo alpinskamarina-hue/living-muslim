@@ -1,5 +1,5 @@
 // «Круг основателей», step 2 (served by api/invest.js): the Stripe webhook (checkout.session.completed). Stripe → Developers → Webhooks →
-// endpoint https://living-muslim.vercel.app/api/invest?op=paid, event checkout.session.completed; its signing secret
+// endpoint https://living-muslim.app/api/invest?op=paid, event checkout.session.completed; its signing secret
 // goes to STRIPE_WEBHOOK_SECRET. We check the signature, mark the record paid in Supabase with the service role key
 // (lm_founder_paid), make the certificate PDF, send it by Brevo and tell the owner in Telegram.
 import { createHmac, timingSafeEqual } from 'node:crypto';

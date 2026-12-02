@@ -135,7 +135,7 @@ export function WeekSummary({ members, reacts, today, title, nameOf }: Props) {
     goal ? _t("🎯 Цель «{0} {1}»: {2}", goal.n, unit(goal.k as GoalKind, goal.n), gv >= goal.n ? _t("выполнена ✓") : _t("{0} из {1}", gv, goal.n)) : '',
     sup.length ? _t("🤲 Больше всех поддерживали: {0}", sup.map((x) => nameOf(x.id)).join(', ')) : '',
     '',
-    _t("Держимся вместе в Living Muslim: https://living-muslim.vercel.app"),
+    _t("Держимся вместе в Living Muslim: https://living-muslim.app"),
   ].filter((x, i, a) => x !== '' || i === a.length - 2).join('\n');
 
   // The picture carries only the circle's totals: no names, so it can travel further than the circle.
