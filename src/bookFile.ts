@@ -255,3 +255,80 @@ export async function chapterText(b: BookMeta, i: number, max = 82000): Promise<
   text = text.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   return { text: text.slice(0, max), cut: text.length > max };
 }
+
+// ───── Reading mode: a PDF page as paragraphs and headings ─────
+export interface FlowBlock { t: string; h?: boolean }
+interface Line { t: string; x: number; y: number; end: number; size: number }
+const median = (a: number[]) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const PAGE_NUM = /^\s*[-–—]?\s*(\d{1,4}|[ivxlc]{1,6})\s*[-–—]?\s*$/i;
+
+/** Rebuilds the text of a PDF page into paragraphs: lines are grouped by height, a paragraph starts after a gap,
+ *  an indent or a short line that ends a sentence; bigger lines become headings; words cut with «-» are joined. */
+export async function pdfPageFlow(page: PdfJs.PDFPageProxy): Promise<{ blocks: FlowBlock[]; box: [number, number, number, number] | null }> {
+  const tc = await page.getTextContent();
+  const vp = page.getViewport({ scale: 1 });
+  const lines: Line[] = [];
+  let cur: Line | null = null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const it of tc.items) {
+    if (!('str' in it)) continue;
+    const [, , c, d, e, f] = it.transform as number[];
+    const size = Math.hypot(c, d) || it.height || 10;
+    if (it.str.trim()) {
+      const [ax, ay] = vp.convertToViewportPoint(e, f);
+      const [bx, by] = vp.convertToViewportPoint(e + it.width, f + size);
+      x0 = Math.min(x0, ax, bx); x1 = Math.max(x1, ax, bx); y0 = Math.min(y0, ay, by); y1 = Math.max(y1, ay, by);
+    }
+    if (!it.str) { if (it.hasEOL && cur) cur = null; continue; }
+    if (cur && Math.abs(f - cur.y) < size * 0.5) {
+      const gap = e - cur.end;
+      if (gap > size * 0.15 && !cur.t.endsWith(' ') && !it.str.startsWith(' ')) cur.t += ' ';
+      cur.t += it.str;
+      cur.end = Math.max(cur.end, e + it.width);
+      cur.size = Math.max(cur.size, size);
+    } else {
+      cur = { t: it.str, x: e, y: f, end: e + it.width, size };
+      lines.push(cur);
+    }
+    if (it.hasEOL) cur = null;
+  }
+  const clean = lines.map((l) => ({ ...l, t: l.t.replace(/\s+/g, ' ').trim() })).filter((l) => l.t && !PAGE_NUM.test(l.t));
+  if (!clean.length) return { blocks: [], box: null };
+  const body = median(clean.map((l) => l.size));
+  const gaps = clean.slice(1).map((l, i) => clean[i].y - l.y).filter((g) => g > 0 && g < body * 3);
+  const lead = median(gaps) || body * 1.3;
+  const left = median(clean.filter((l) => l.size <= body * 1.1).map((l) => l.x));
+  const right = Math.max(...clean.map((l) => l.end));
+  const blocks: FlowBlock[] = [];
+  let prev: Line | null = null;
+  for (const l of clean) {
+    const head = l.size >= body * 1.18 && l.t.length < 140;
+    const last = blocks[blocks.length - 1];
+    let fresh = !prev || !last || head !== !!last.h;
+    if (!fresh && prev) {
+      const gap = prev.y - l.y;
+      fresh = gap > lead * 1.45 || gap < -body // a new column or a jump back up
+        || (!head && l.x > left + body * 0.9 && l.x < left + body * 6) // first-line indent
+        || (!head && prev.end < right - body * 4 && /[.!?:;…»"”)]$/.test(prev.t)); // short last line of a paragraph
+    }
+    if (fresh) blocks.push({ t: l.t, ...(head ? { h: true } : {}) });
+    else if (/[a-zа-яё][-\u2010\u00ad]$/i.test(last.t) && /^[a-zа-яё]/.test(l.t)) last.t = last.t.slice(0, -1) + l.t;
+    else last.t += ' ' + l.t;
+    prev = l;
+  }
+  const pad = 10;
+  const box: [number, number, number, number] | null = x1 > x0
+    ? [Math.max(0, x0 - pad), Math.max(0, y0 - pad), Math.min(vp.width, x1 + pad), Math.min(vp.height, y1 + pad)] : null;
+  return { blocks, box };
+}
+
+/** Reading mode for a text book: the page's slice, cut at whole words, in paragraphs. */
+export function textPageFlow(all: string, page: number): FlowBlock[] {
+  const cutAt = (k: number) => { if (k <= 0) return 0; if (k >= all.length) return all.length; const m = /\s/.exec(all.slice(k, k + 60)); return m ? k + m.index : k; };
+  const s = cutAt((page - 1) * PAGE_CHARS), e = cutAt(page * PAGE_CHARS);
+  const part = all.slice(s, e);
+  // Hard-wrapped text (paragraphs between empty lines): join the lines; otherwise every line is a paragraph.
+  const wrapped = (part.match(/\n[ \t]*\n/g)?.length ?? 0) * 4 < (part.match(/\n/g)?.length ?? 0) && /\n[ \t]*\n/.test(part);
+  return part.split(wrapped ? /\n[ \t]*\n/ : /\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    .map((t) => (t.length < 100 && (HEAD.test(t) || /^#{1,3}\s+\S/.test(t)) ? { t: t.replace(/^#+\s*/, ''), h: true } : { t }));
+}

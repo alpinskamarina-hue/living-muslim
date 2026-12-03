@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Ic } from './LIcon';
-import type * as PdfJs from 'pdfjs-dist';
 import type { AppState, BookGenre, BookMeta, Mark } from '../types';
 import { addDays, dayKey } from '../dates';
-import { deleteFile, getFile } from '../idb';
-import { PAGE_CHARS, isBookFile, loadPdf, readBook } from '../bookFile';
+import { deleteFile } from '../idb';
+import { isBookFile, readBook } from '../bookFile';
 import { SUMMARY_BOOKS, useSummaries } from '../summaries';
 import { SummaryBook } from './Summaries';
 import { AiBook, chapterGoal } from './BookAi';
+import { Reader } from './Reader';
 import { ProGate } from './Plan';
 import { limitOf } from '../plan';
 import { _t, _tj, isEn } from '../i18n';
@@ -216,110 +216,6 @@ export function Books({ state, update, habitName, onExit, onFinish }: Props) {
         })}
       </div>
       {adding && <AddSheet meta={adding} onAdd={confirmAdd} onCancel={cancelAdd} />}
-    </div>
-  );
-}
-
-function Reader({ book, habitName, onPage, onNote, onClose, onFinish }: {
-  book: BookMeta; habitName?: string; onPage: (p: number) => void; onNote: (t: string, p: number) => void;
-  onClose: () => void; onFinish: (m: Mark) => void;
-}) {
-  const [page, setPage] = useState(book.page);
-  const [startPage] = useState(book.page);
-  const [doc, setDoc] = useState<PdfJs.PDFDocumentProxy | null>(null);
-  const [text, setText] = useState<string | null>(null);
-  const [err, setErr] = useState('');
-  const [finish, setFinish] = useState(false);
-  const [note, setNote] = useState('');
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const wrap = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let alive = true;
-    let d: PdfJs.PDFDocumentProxy | null = null;
-    (async () => {
-      try {
-        const blob = await getFile(book.id);
-        if (!blob) throw new Error('missing');
-        if (book.kind === 'pdf') {
-          const pdfjs = await loadPdf();
-          d = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
-          if (alive) setDoc(d);
-        } else if (alive) setText(await blob.text());
-      } catch {
-        if (alive) setErr(_t("Файл не найден на этом устройстве. Добавь книгу заново."));
-      }
-    })();
-    return () => { alive = false; d?.destroy(); };
-  }, [book.id, book.kind]);
-
-  useEffect(() => {
-    if (!doc || !canvas.current || !wrap.current) return;
-    let cancelled = false;
-    let task: ReturnType<PdfJs.PDFPageProxy['render']> | null = null;
-    (async () => {
-      const p = await doc.getPage(page);
-      if (cancelled) return;
-      const base = p.getViewport({ scale: 1 });
-      const scale = (wrap.current!.clientWidth - 8) / base.width;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const vp = p.getViewport({ scale: scale * dpr });
-      const c = canvas.current!;
-      c.width = vp.width;
-      c.height = vp.height;
-      c.style.width = `${vp.width / dpr}px`;
-      c.style.height = `${vp.height / dpr}px`;
-      task = p.render({ canvasContext: c.getContext('2d')!, viewport: vp });
-      await task.promise.catch(() => {});
-    })();
-    return () => { cancelled = true; task?.cancel(); };
-  }, [doc, page]);
-
-  const go = (p: number) => {
-    const n = Math.min(book.pages, Math.max(1, p));
-    setPage(n);
-    onPage(n);
-    wrap.current?.scrollTo({ top: 0 });
-  };
-
-  const chunk = text ? text.slice((page - 1) * PAGE_CHARS, page * PAGE_CHARS) : '';
-  const read = Math.max(0, page - startPage);
-
-  return (
-    <div className="sess light-sess">
-      <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("К полке")}>‹</button>
-        <div><b>{book.title}</b><small>{_tj("стр. {0} из {1}", page, book.pages)}</small></div>
-        <button type="button" className="done-btn" onClick={() => setFinish(true)}>{_t("Закончить")}</button>
-      </div>
-      <div className="b-read" ref={wrap}>
-        {err && <p className="q-msg">{err}</p>}
-        {book.kind === 'pdf' ? <canvas ref={canvas} /> : <div className="txt-page">{chunk}</div>}
-      </div>
-      <div className="b-nav">
-        <button type="button" onClick={() => go(page - 1)} disabled={page <= 1} aria-label={_t("Назад")}>‹</button>
-        <input type="range" min={1} max={book.pages} value={page} onChange={(e) => go(Number(e.target.value))} aria-label={_t("Страница")} />
-        <button type="button" onClick={() => go(page + 1)} disabled={page >= book.pages} aria-label={_t("Вперёд")}>›</button>
-      </div>
-
-      {finish && (
-        <div className="finish-sheet">
-          <b>{_tj("Прочитано страниц: {0}", read)}</b>
-          <p>{_t("Одна мысль, которую стоит запомнить:")}</p>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={_t("Например: начинать с того, каким человеком я хочу стать")} />
-          <div className="row2 light">
-            {habitName ? (
-              <>
-                <button type="button" onClick={() => { if (note.trim()) onNote(note.trim(), page); onFinish('min'); }}>{_t("Минимум")}</button>
-                <button type="button" className="pri-btn" onClick={() => { if (note.trim()) onNote(note.trim(), page); onFinish('done'); }}>{_t("Сделано")}</button>
-              </>
-            ) : (
-              <button type="button" className="pri-btn" onClick={() => { if (note.trim()) onNote(note.trim(), page); onClose(); }}>{_t("Сохранить")}</button>
-            )}
-          </div>
-          <button type="button" className="link-btn" onClick={() => setFinish(false)}>{_t("Читать дальше")}</button>
-        </div>
-      )}
     </div>
   );
 }
