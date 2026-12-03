@@ -90,6 +90,7 @@
     + '.lmg-x,.lmg-re{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#eee8d8;color:#556;font-size:15px;cursor:pointer}.lmg-re{margin-left:auto;font-size:14px}.lmg-re+.lmg-x{margin-left:6px}'
     + '.lmg-list{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}'
     + '.lmg-row{display:flex;gap:8px;align-items:flex-end}.lmg-it{background:#fff;border:1px solid #ebe4d2;border-radius:16px 16px 16px 5px;padding:9px 12px;max-width:82%;white-space:pre-wrap;word-wrap:break-word}'
+    + '.lmg-it b{font-weight:800;color:#0f5132;background:linear-gradient(transparent 55%,rgba(217,173,85,.45) 55%);padding:0 2px;border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}'
     + '.lmg-me{align-self:flex-end;background:#1f6b45;color:#fff;border-radius:16px 16px 5px 16px;padding:9px 12px;max-width:80%;white-space:pre-wrap;word-wrap:break-word}'
     + '.lmg-two{display:flex;gap:8px;margin-left:36px}.lmg-two button{flex:1;padding:12px 0;border-radius:14px;font:800 15px Manrope,system-ui,sans-serif;border:1.5px solid #d9ad55;background:#fff4dc;color:#7a5a17;cursor:pointer}'
     + '.lmg-tiny{font-size:12px;color:#7b867f;text-align:center}'

@@ -7297,3 +7297,4 @@ body:has(.cc-compose) .ai-nudge { display: none; }
 .fw-say b { color: #0f5132; }
 .fw-say button { display: inline-block; margin-top: 6px; border: 0; background: #1f6b45; color: #fff; border-radius: 10px; padding: 5px 10px; font: inherit; font-weight: 700; font-size: 12.5px; cursor: pointer; }
 .ai-nudge.over { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 25; border-radius: 18px; }
+.ai-msg.it b { font-weight: 800; background: linear-gradient(transparent 55%, rgba(217, 173, 85, .45) 55%); padding: 0 2px; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
