@@ -13,7 +13,7 @@ const BASE = { ru: '/blog/', en: '/en/blog/' };
 
 const T = {
   ru: {
-    blog: 'Блог', home: 'Главная', open: 'Открыть', min: 'мин', all: 'Все', find: 'Найти статью', nothing: 'Ничего не нашлось. Попробуйте другое слово.',
+    blog: 'Блог', home: 'Главная', open: 'Открыть', min: 'мин', all: 'Все', find: 'Найти статью', nothing: 'Ничего не нашлось. Попробуйте другое слово.', soon: 'Первые статьи появятся здесь совсем скоро.',
     h1: 'Вера, которая живёт каждый день', lead: 'Практичные статьи о намазе, Коране, Рамадане, привычках и семье. Коротко, по делу, с источниками.',
     short: 'Коротко', toc: 'Содержание', faq: 'Частые вопросы', also: 'Читайте также', allPosts: '← Все статьи', other: 'This article in English →', otherIdx: 'Blog in English →',
     updated: 'обновлено', team: 'Редакция Living Muslim', tryE: 'Попробуй в Living Muslim', free: 'бесплатно',
@@ -22,7 +22,7 @@ const T = {
     months: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
   },
   en: {
-    blog: 'Blog', home: 'Home', open: 'Open app', min: 'min', all: 'All', find: 'Find an article', nothing: 'Nothing found. Try another word.',
+    blog: 'Blog', home: 'Home', open: 'Open app', min: 'min', all: 'All', find: 'Find an article', nothing: 'Nothing found. Try another word.', soon: 'The first articles are coming very soon.',
     h1: 'Faith that lives every day', lead: 'Practical articles on prayer, Quran, Ramadan, habits and family. Short, to the point, with sources.',
     short: 'In short', toc: 'Contents', faq: 'Frequently asked questions', also: 'Read next', allPosts: '← All articles', other: 'Эта статья на русском →', otherIdx: 'Блог на русском →',
     updated: 'updated', team: 'Living Muslim editorial team', tryE: 'Try it in Living Muslim', free: 'for free',
@@ -214,6 +214,7 @@ ${list[0] ? card(list[0], true) : ''}
 <div class="list">${list.slice(1).map((p) => card(p)).join('\n')}</div>
 </div>
 <p class="none" id="none" hidden>${t.nothing}</p>
+${list.length ? '' : `<p class="soon">${t.soon}</p>`}
 <p class="lnav"><a href="${other}">${t.otherIdx}</a></p>
 </main>
 <script>

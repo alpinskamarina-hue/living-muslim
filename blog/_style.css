@@ -91,3 +91,4 @@ h1{font-family:var(--f-serif);font-weight:700;font-size:clamp(36px,6vw,54px);lin
 footer{background:var(--green);color:var(--cream);padding:22px 0 30px;font-size:13.5px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 20px}
 footer a{text-decoration:none;opacity:.9}
+.soon{margin:24px 0 0;padding:18px;border:1px dashed var(--line);border-radius:18px;color:var(--ink-2);text-align:center}
