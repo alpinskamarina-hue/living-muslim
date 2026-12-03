@@ -204,7 +204,7 @@
   // «**bold**» and a trailing [[cta:x]] marker → a button.
   function body(text) {
     var m = text.match(/\[\[cta:([a-z]+)\]\]\s*$/);
-    var plain = text.replace(/\[\[cta:[a-z]+\]\]/g, '').replace(/^#+\s*/gm, '').trimEnd();
+    var plain = text.replace(/\[\[cta:[a-z]+\]\]/g, '').replace(/^#+\s*/gm, '').replace(/^(\s*)[*-]\s+/gm, '$1• ').replace(/\n{3,}/g, '\n\n').trimEnd();
     var box = h('div', 'lmg-it');
     plain.split(/(\*\*[^*]+\*\*)/).forEach(function (p) {
       if (/^\*\*[^*]+\*\*$/.test(p)) box.appendChild(h('b', '', p.slice(2, -2))); else box.appendChild(document.createTextNode(p));
