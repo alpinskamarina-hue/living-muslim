@@ -112,7 +112,7 @@ export function dayPlan(s: AppState, today: string, withDone = false): PlanItem[
 /** Active goals that have a step for today and were not touched yet (the Goals tab count). */
 export function goalsWaiting(s: AppState, today: string): Goal[] {
   const started = startedOf(s, today);
-  return (s.goals ?? []).filter((g) => g.status === 'active' && !started.includes(`g:${g.id}`) && todayStep(s, g, today).action !== 'today');
+  return (s.goals ?? []).filter((g) => g.status === 'active' && g.source !== 'basket' && !started.includes(`g:${g.id}`) && todayStep(s, g, today).action !== 'today');
 }
 
 const afterLabel = (a: Anchor) => ANCHOR_LABEL[a].after.replace(_t("После"), _t("после"));

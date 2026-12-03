@@ -1,13 +1,15 @@
 // «Корзина»: shopping with a budget. Prices, deals, categories, the voice parser and month totals. Everything lives on the phone.
 import type { AppState, BasketItem, BasketState, BasketTrip } from './types';
 import { _t } from './i18n';
+import { trackList, myName, myUid } from './basketCloud';
 
 export const basketOf = (s: AppState): BasketState => ({
   cur: '€', budget: 50, shops: [], dua: true, useList: true, trip: null, history: [], list: [], prices: {}, ...(s.basket ?? {}),
 });
 export const patchBasket = (s: AppState, fn: (b: BasketState) => Partial<BasketState>): AppState => {
   const b = basketOf(s);
-  return { ...s, basket: { ...b, ...fn(b) } };
+  const next = { ...b, ...fn(b) };
+  return { ...s, basket: next.shared ? trackList(b, next, { name: myName(s), uid: myUid() }) : next };
 };
 
 export const r2 = (n: number) => Math.round(n * 100) / 100;
