@@ -90,6 +90,22 @@ section { padding: 72px 0; }
 .btn.gold:hover { filter: brightness(1.05); }
 .btn.green { background: var(--green-2); color: #fff; }
 .btn.line { background: none; border: 1.5px solid currentColor; }
+.top nav a.blog-l { text-decoration: none; font-size: 13.5px; font-weight: 800; padding: 7px 11px; border-radius: 10px; background: rgba(246,236,212,.14); }
+.top nav a.blog-l:hover { background: rgba(246,236,212,.24); }
+html[data-l="ru"] .top nav a.blog-l[href^="/en/"], html[data-l="en"] .top nav a.blog-l[href="/blog/"] { display: none; }
+.brand span, .top .btn { white-space: nowrap; }
+@media (max-width: 440px) { .top .wrap { gap: 8px; } .top nav { gap: 4px; } .brand { gap: 7px; font-size: 18px; } .brand svg { width: 34px; } .top nav a.blog-l { padding: 7px 8px; } .lang { padding: 6px 8px; } .top .btn { padding: 0 10px; } }
+@media (max-width: 350px) { .brand span { display: none; } }
+/* «Из блога» (filled at build by scripts/blog.mjs) */
+.bl-s { padding-bottom: 40px; }
+.bl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+@media (max-width: 720px) { .bl-grid { grid-template-columns: minmax(0, 1fr); } }
+.bl-card { display: flex; gap: 14px; align-items: center; text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+.bl-card:hover { border-color: var(--gold-2); }
+.bl-th { width: 76px; height: 76px; border-radius: 14px; flex: none; background: var(--green); background-size: cover; background-position: center; }
+.bl-k { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); }
+.bl-card h3 { font-family: var(--f-serif); font-size: 21px; line-height: 1.1; margin: 2px 0 0; }
+.bl-all { display: inline-block; margin-top: 16px; font-weight: 800; color: var(--green-2); text-decoration: none; }
 .top .btn { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 11px; }
 @media (max-width: 1000px) { .top nav a.lnk { display: none; } }
 
@@ -672,6 +688,7 @@ section { padding: 56px 0; }
       <a class="lnk" href="#pricing"><span lang="ru">Тарифы</span><span lang="en">Pricing</span></a>
       <a class="lnk" href="#faq"><span lang="ru">Вопросы</span><span lang="en">FAQ</span></a>
       <a class="lnk" href="/guide/"><span lang="ru">Гид</span><span lang="en">Guide</span></a>
+      <a class="blog-l" href="/blog/"><span lang="ru">Блог</span></a><a class="blog-l" href="/en/blog/"><span lang="en">Blog</span></a>
       <button class="lang" type="button" id="lang" aria-label="Switch language">EN</button>
       <a class="btn gold" href="/app/"><span lang="ru">Открыть</span><span lang="en">Open app</span></a>
     </nav>
@@ -1163,6 +1180,7 @@ section { padding: 56px 0; }
   </div>
 </section>
 
+<!--BLOG-LATEST-->
 <section id="faq" style="padding-top:0">
   <div class="wrap">
     <p class="eyebrow"><span lang="ru">Вопросы</span><span lang="en">FAQ</span></p>
@@ -1208,6 +1226,7 @@ section { padding: 56px 0; }
   <div class="wrap">
     <span>© 2026 Living Muslim</span>
     <span><a href="/guide/"><span lang="ru">Как пользоваться</span><span lang="en">How to use</span></a></span>
+    <span><a href="/blog/" lang="ru">Блог</a><a href="/en/blog/" lang="en">Blog</a></span>
     <span><a href="/?home&amp;login#join"><span lang="ru">Войти по почте</span><span lang="en">Sign in with email</span></a></span>
     <span><a href="/app/"><span lang="ru">Уже пользуюсь, открыть приложение</span><span lang="en">Already using it? Open the app</span></a></span>
     <span><a href="/investors/" style="color:var(--gold);font-weight:700">◆ <span lang="ru">Для инвесторов</span><span lang="en">For investors</span></a></span>
