@@ -116,6 +116,7 @@ export async function gaCron(secret, oidc, at = new Date()) {
 /** The owner's «Обновить»: last full week and this week so far. */
 export async function gaRefresh(secret, oidc, userJwt) {
   if (!userJwt || !(await rpc('lm_is_admin', {}, userJwt))) return { error: 'not owner' };
+  if (!secret) return { error: 'PUSH_SECRET is not set for this deployment (preview links have no secrets)' };
   const t = amsterdamNow();
   const last = addDays(t.monday, -7);
   const [a, b] = await Promise.all([fetchWeek(oidc, last), fetchWeek(oidc, t.monday, t.day)]);
