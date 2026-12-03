@@ -163,6 +163,9 @@ ${d.ar ? `<p class="ar" data-k="ar" dir="rtl" lang="ar">${esc(d.ar)}</p>` : ''}$
   html = html.replace(/<p>\s*(<figure class="fig">[\s\S]*?<\/figure>)\s*<\/p>/g, '$1');
   // Arabic-only paragraphs: right-to-left, Amiri.
   html = html.replace(/<p>([^<]*?)<\/p>/g, (all, t) => (/[\u0600-\u06FF]/.test(t) && !/[A-Za-zА-Яа-яЁё]/.test(t) ? `<p class="ar" dir="rtl" lang="ar">${t}</p>` : all));
+  // Links to articles that are not published yet (scheduled for a later day) become plain text, so the live site has no 404 links.
+  const live = new Set(LANGS.flatMap((l) => posts[l].map(url)));
+  html = html.replace(/<a href="((?:\/en)?\/blog\/[a-z0-9-]+\/)">([\s\S]*?)<\/a>/g, (all, h, t) => (live.has(h) || /\/blog\/(author|img)\//.test(h) ? all : t));
   return { html, toc, dua: used2.dua };
 }
 
