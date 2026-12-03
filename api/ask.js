@@ -7,6 +7,7 @@ import { APP_GUIDE, SUGGEST } from './_appguide.js';
 import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
 import { guest } from './_guest.js';
+import { bookChapter } from './_book.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -93,6 +94,13 @@ export default async function handler(req, res) {
   const user = await who(token).catch(() => undefined);
   if (user === undefined) return res.status(502).json({ error: 'auth' });
   if (!user) return res.status(401).json({ error: 'signin' });
+
+  // «Книги» → retelling of one chapter: counts as one question of the daily limit.
+  if (b.op === 'book') {
+    const t = await rpc('lm_ai_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
+    if (t.body && t.body.ok === false) return res.status(429).json({ error: t.body.reason || 'limit', limit: t.body.limit });
+    return bookChapter(res, b, client, t.body);
+  }
 
   // Conversation from the browser: alternating turns, last one from the person.
   const msgs = cleanMessages(b.messages, MAX_TURNS, MAX_CHARS);

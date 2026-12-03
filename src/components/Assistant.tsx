@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../types';
 import { bookGoal, pingWhen, runTool } from '../aiActions';
 import { readBook } from '../bookFile';
-import { ATTACH_ACCEPT, type AiAttach, MAX_ATTACH, isBookLike, readAttachment } from '../aiAttach';
+import { ATTACH_ACCEPT, type AiAttach, MAX_ATTACH, isBookLike, peekAskDoc, readAttachment, setAskDoc } from '../aiAttach';
 import { limitOf } from '../plan';
 import type { GoTo } from '../guide';
 import { dayKey } from '../dates';
@@ -184,7 +184,8 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
   // 📎 A photo (gallery or camera) or a document: it waits above the field and goes with the next question.
   // A PDF or TXT can also be put on the shelf in Книги from the chat («📚 На полку»); that file stays on this phone.
   const attIn = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<{ a: AiAttach; file?: File }[]>([]);
+  const [pending, setPending] = useState<{ a: AiAttach; file?: File }[]>(() => { const d = peekAskDoc(); return d ? [{ a: d }] : []; });
+  useEffect(() => { if (peekAskDoc()) { setAskDoc(null); setTimeout(() => field.current?.focus(), 300); } }, []);
   const [reading, setReading] = useState(false);
   const files = useRef(new Map<number, File[]>());
   const [adding, setAdding] = useState(false);

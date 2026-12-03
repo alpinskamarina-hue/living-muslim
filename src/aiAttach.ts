@@ -2,6 +2,7 @@
 // Photos are shrunk on the phone (JPEG, longest side 1280 px). Documents are turned into text on the phone
 // (PDF, Word .docx, TXT and other plain text), so only text goes to the server. Nothing is stored there.
 import { loadPdf } from './bookFile';
+import { openZip } from './zip';
 
 export interface AiAttach {
   kind: 'img' | 'doc';
@@ -58,36 +59,10 @@ async function pdfText(f: File): Promise<{ text: string; pages: number }> {
 
 /** The text of a Word .docx: it is a zip, the text is in word/document.xml. */
 async function docxText(f: File): Promise<string> {
-  const buf = new Uint8Array(await f.arrayBuffer());
-  const dv = new DataView(buf.buffer);
-  // End of central directory → central directory → the entry word/document.xml.
-  let eocd = -1;
-  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  if (eocd < 0) throw new Error('zip');
-  const count = dv.getUint16(eocd + 10, true);
-  let p = dv.getUint32(eocd + 16, true);
-  const dec = new TextDecoder();
-  for (let n = 0; n < count; n++) {
-    const method = dv.getUint16(p + 10, true);
-    const size = dv.getUint32(p + 20, true);
-    const nameLen = dv.getUint16(p + 28, true), extra = dv.getUint16(p + 30, true), comment = dv.getUint16(p + 32, true);
-    const local = dv.getUint32(p + 42, true);
-    const name = dec.decode(buf.subarray(p + 46, p + 46 + nameLen));
-    if (name === 'word/document.xml') {
-      const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
-      const raw = buf.subarray(start, start + size);
-      let xml: string;
-      if (method === 0) xml = dec.decode(raw);
-      else if (method === 8 && typeof DecompressionStream !== 'undefined') {
-        const s = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-        xml = await new Response(s).text();
-      } else throw new Error('zip');
-      return xml.replace(/<\/w:p>/g, '\n').replace(/<w:tab\/>/g, '\t').replace(/<w:br\/>/g, '\n').replace(/<[^>]+>/g, '')
-        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
-    }
-    p += 46 + nameLen + extra + comment;
-  }
-  throw new Error('zip');
+  const xml = await openZip(new Uint8Array(await f.arrayBuffer())).text('word/document.xml');
+  if (xml == null) throw new Error('zip');
+  return xml.replace(/<\/w:p>/g, '\n').replace(/<w:tab\/>/g, '\t').replace(/<w:br\/>/g, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 }
 
 /** Reads what the person picked. Throws 'type', 'read', 'empty' (a scanned PDF without text) or 'big'. */
@@ -114,6 +89,11 @@ export async function readAttachment(f: File): Promise<AiAttach> {
   const cut = text.length > DOC_CHARS;
   return { kind: 'doc', name, text: cut ? text.slice(0, DOC_CHARS) : text, pages, cut };
 }
+
+// «Спросить о главе» in Книги: the chapter's retelling waits in the assistant's field when it opens.
+let askDoc: AiAttach | null = null;
+export const setAskDoc = (a: AiAttach | null) => { askDoc = a; };
+export const peekAskDoc = () => askDoc;
 
 /** At most this many photos and files go with one question. */
 export const MAX_ATTACH = 5;
