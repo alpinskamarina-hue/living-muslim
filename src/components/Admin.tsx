@@ -5,6 +5,7 @@ import { guideDecide, guideQueue, guideReportDone, guideReports, type GuideRepor
 import { accessToken, authMe } from '../auth';
 import { AdminCourses } from './AdminCourses';
 import { AdminSections } from './AdminSections';
+import { AdminGa } from './AdminGa';
 import { setOwner } from '../plan';
 
 // Owner analytics: who comes, from where, on what, and what they do. Shown only to emails listed in lm_admins.
@@ -139,6 +140,8 @@ function AdminStats() {
 
   return (
     <div className="adm">
+      <AdminGa />
+      <h3 className="ga-own">Наши цифры</h3>
       <div className="seg adm-seg">
         {[[1, 'Сегодня'], [7, '7 дней'], [30, '30 дней'], [90, '90 дней']].map(([d, l]) => (
           <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d as number)}>{l}</button>

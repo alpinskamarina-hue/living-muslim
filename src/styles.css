@@ -1860,6 +1860,24 @@ button:disabled { opacity: .5; cursor: default; }
 .adm-col small { height: 14px; font-size: 10px; color: var(--ink-2); text-align: center; white-space: nowrap; overflow: visible; }
 .adm-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
 .adm-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+/* Google Analytics weekly summary (AdminGa) */
+.ga-box { margin-top: 0; border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 9%, var(--surface)), var(--surface)); }
+.ga-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ga-top > b { font-size: 15px; }
+.ga-wk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.ga-wk button { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 0 8px; font: inherit; line-height: 22px; cursor: pointer; }
+.ga-wk button:disabled { opacity: .35; cursor: default; }
+.ga-kpi b { font-size: 24px; }
+.ga-d { display: block; font-size: 12px; font-weight: 700; color: var(--ink-2); margin-top: 2px; }
+.ga-d.u { color: var(--green-2); } .ga-d.n { color: #b5482f; }
+.ga-sum { font-size: 13px; margin: 10px 0 0; padding: 8px 10px; background: var(--surface-2); border-radius: 12px; }
+.ga-h { margin: 12px 0 6px !important; font-size: 14px !important; }
+.ga-note { margin-top: 10px; padding: 8px 10px; border-radius: 12px; font-size: 12.5px; background: color-mix(in srgb, var(--gold) 14%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--gold) 45%, transparent); }
+.ga-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.ga-foot a { color: var(--green-2); font-weight: 700; font-size: 13px; text-decoration: none; }
+.ga-empty { text-align: center; } .ga-empty .ga-foot { justify-content: center; }
+.ga-err { color: #b5482f; }
+.ga-own { margin: 8px 2px 0; font-size: 15px; }
 .adm-legend i.v { background: color-mix(in srgb, var(--green-2) 35%, transparent); }
 .adm-legend i.a { background: var(--green-2); }
 .adm-legend i.s { background: var(--gold); border-radius: 50%; }
