@@ -7,8 +7,9 @@ import { addDays, dayKey, daysBetween, fromKey } from '../dates';
 import {
   goalLimit, TEMPLATES, RAMADAN_TPL, TPL_GROUPS, hifzName, hifzRefs, hifzStep, hifzTotal, hifzMap, hifzAyahs, stepsTick, daysLeft, progress, progressLabel, rawValue, sourceDef, weekDelta,
   todayStep, milestones, dayDots, juzDone, type Template, type TplGroup, type Step,
-  BOOK_HABIT,
+  BOOK_HABIT, basketGoal,
 } from '../goals';
+import { basketOf, money, patchBasket } from '../basket';
 import { goalsWaiting, markStarted } from '../dayplan';
 import { SurahPicker, SurahProgress } from './HifzSurahs';
 import { ramadanMonth } from '../ramadan';
@@ -159,7 +160,9 @@ function GoalCard({ g, state, today, waiting, onOpen, onAct }: { g: Goal; state:
     <div className={`g-card${waiting ? ' wait' : ''}`}>
       {waiting && <span className="g-wait-tag">{_t("ждёт шага сегодня")}</span>}
       <button type="button" className="g-top" onClick={onOpen}>
-        <Ring pct={def.identity ? Math.round((full / 30) * 100) : p.pct} gold={p.behind > 0} label={def.identity ? `${full}/30` : undefined} />
+        {g.source === 'basket'
+          ? (() => { const k = basketGoal(state, g, today); return <Ring pct={k.share} gold={k.ahead || k.over} />; })()
+          : <Ring pct={def.identity ? Math.round((full / 30) * 100) : p.pct} gold={p.behind > 0} label={def.identity ? `${full}/30` : undefined} />}
         <span><b>{g.title}</b>{g.identity && <small className="g-who">{g.identity}</small>}</span>
       </button>
       {def.identity ? (
@@ -170,11 +173,11 @@ function GoalCard({ g, state, today, waiting, onOpen, onAct }: { g: Goal; state:
       ) : (
         <>
           <span className="g-today">
-            <span>{g.source === 'manual' || p.behind ? '' : _t("Сегодня: ")}{st.text}<small>{st.sub}</small></span>
+            <span>{g.source === 'manual' || g.source === 'basket' || p.behind ? '' : _t("Сегодня: ")}{st.text}<small>{st.sub}</small></span>
             <button type="button" className="g-do" onClick={() => onAct(st)}><IcT t={st.btn} /></button>
           </span>
           {(g.notes?.length ?? 0) > 0 && <small className="g-lastnote"><Ic e="📝" cls="lead" />{g.notes![g.notes!.length - 1].text}</small>}
-          <span className="g-mini"><span>{g.source === 'quran' ? _t("{0} из 30 джузов", juzDone(p.raw)) : progressLabel(state, g, today)}</span><span>{g.due ? _t("{0} · до {1}", p.behind ? _t("отстаю на {0} дн.", p.behind) : _t("в графике"), fmt(g.due)) : _t("без срока")}</span></span>
+          <span className="g-mini"><span>{g.source === 'quran' ? _t("{0} из 30 джузов", juzDone(p.raw)) : progressLabel(state, g, today)}</span><span>{g.source === 'basket' ? _t("каждый месяц") : g.due ? _t("{0} · до {1}", p.behind ? _t("отстаю на {0} дн.", p.behind) : _t("в графике"), fmt(g.due)) : _t("без срока")}</span></span>
         </>
       )}
     </div>
@@ -253,6 +256,16 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
       <GoalNotes g={g} today={today} onAdd={(text) => update((s) => markStarted(patchGoal(s, g.id, { notes: [...(g.notes ?? []), { id: uid(), day: today, at: Date.now(), text }] }), today, `g:${g.id}`))}
         onDel={(id) => update((s) => patchGoal(s, g.id, { notes: (g.notes ?? []).filter((n) => n.id !== id) }))} />
 
+      {g.source === 'basket' ? (() => {
+        const k = basketGoal(state, g, today);
+        return (
+          <>
+            <div className="g-big"><b>{k.over ? `−${money(k.spent - k.limit, k.cur)}` : money(k.left, k.cur)}</b><span>{k.over ? _t("сверх лимита в этом месяце") : _tj("осталось из {0} · потрачено {1}", money(k.limit, k.cur), money(k.spent, k.cur))}</span></div>
+            <div className={`pbar${k.over || k.ahead ? ' gold' : ''}`}><i style={{ width: `${k.share}%` }} /></div>
+            <p className="tiny">{_t("Лимит меняется в Корзине → «Месяц». Считаются завершённые походы.")}</p>
+          </>
+        );
+      })() : <>
       <div className="g-big"><b>{def.identity ? `${dayDots(state, g, today).filter((x) => x === 2).length}/30` : `${p.pct}%`}</b><span>{def.identity ? (g.source === 'prayers' ? _t("дней, когда все 5 намазов вовремя") : _t("дней, когда всё сделано")) : `${progressLabel(state, g, today)}${g.due ? ` · ${p.behind ? _t("отстаю на {0} дн.", p.behind) : _t("в графике")}` : ''}`}</span></div>
       {def.identity ? <Dots state={state} g={g} today={today} /> : <div className="pbar"><i style={{ width: `${p.pct}%` }} /></div>}
       {!def.identity && miles.length > 0 && (
@@ -262,6 +275,7 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
           ))}
         </div>
       )}
+      </>}
       {def.counter && <p className="tiny">{_t("Считается с момента создания цели.")}</p>}
       {g.source === 'steps' && (
         <>
@@ -412,7 +426,7 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
     const src = how ?? t.source;
     const d = sourceDef(src);
     setTpl(t); setTitle(t.title === _t("Своя цель") ? '' : t.title); setSource(src);
-    setTarget(t.target ?? (src === 'manual' && u === _t("раз") ? 30 : d.target)); setUnit(u ?? t.unit ?? d.unit); setIdentity(t.identity); setNewHabits(t.habits);
+    setTarget(src === 'basket' && basketOf(state).monthLimit ? basketOf(state).monthLimit! : t.target ?? (src === 'manual' && u === _t("раз") ? 30 : d.target)); setUnit(src === 'basket' ? basketOf(state).cur : u ?? t.unit ?? d.unit); setIdentity(t.identity); setNewHabits(t.habits);
     setRef(src === 'video' ? courses[0]?.id ?? '' : '');
     if (src === 'hifz') { setTarget(0); setTitle(''); }
     if (src === 'video' && courses[0]) setTitle(_t("Пройти курс «{0}»", courses[0].title));
@@ -442,6 +456,8 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
         next = { ...next, videos: { ...v, byCourse: { ...(v.byCourse ?? {}), [ref]: [...new Set([...(v.byCourse?.[ref] ?? []), ...seed])] } } };
       }
       g.start = rawValue(next, g, today);
+      // The goal and the month limit in Корзина are one number.
+      if (source === 'basket') next = patchBasket(next, () => ({ monthLimit: target }));
       return { ...next, goals: [...(next.goals ?? []), g] };
     });
     onClose(id);
@@ -533,6 +549,10 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
               <label className="field"><span>{_t("Уже прочитано")}</span><input type="number" inputMode="numeric" min={0} value={already} onChange={(e) => setAlready(Math.max(0, Number(e.target.value)))} /></label>
             </div>
           )}
+          {source === 'basket' && (
+            <label className="field"><span>{_tj("Лимит на продукты в месяц, {0}", unit)}</span><input type="number" inputMode="numeric" value={target} onChange={(e) => setTarget(Number(e.target.value))} /></label>
+          )}
+          {source === 'basket' && <p className="tiny">{_t("Считается по завершённым походам в Корзине. Каждый месяц начинается с нуля.")}</p>}
           {(source === 'manual' || source === 'pages' || source === 'chapters' || source === 'fasts' || source === 'workouts') && (
             <div className="h-row">
               <label className="field"><span>{source === 'pages' ? _t("Страниц в книге") : _t("Сколько")}</span><input type="number" inputMode="numeric" value={target} onChange={(e) => setTarget(Number(e.target.value))} /></label>

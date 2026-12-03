@@ -395,7 +395,7 @@ export interface UmrahState {
   tripAt?: { code: string; title: string };
 }
 
-export type GoalSource = 'quran' | 'pages' | 'bookch' | 'chapters' | 'course' | 'prayers' | 'fasts' | 'workouts' | 'umrah' | 'habits' | 'manual' | 'video' | 'hifz' | 'steps';
+export type GoalSource = 'quran' | 'pages' | 'bookch' | 'chapters' | 'course' | 'prayers' | 'fasts' | 'workouts' | 'umrah' | 'habits' | 'manual' | 'video' | 'hifz' | 'steps' | 'basket';
 export interface GoalStepItem { id: string; text: string; done?: string }
 /** A dated note in an open goal (Nasim, 19.11): what was done or thought, for long goals with rare steps. */
 export interface GoalNote { id: string; day: string; at: number; text: string }
@@ -516,7 +516,11 @@ export interface BasketTrip {
   /** Set when the trip is finished. */
   total?: number; saved?: number; sadaqa?: number; at?: number;
 }
-export interface BasketListItem { id: string; name: string; qty: number; got?: boolean }
+export interface BasketListItem {
+  id: string; name: string; qty: number; got?: boolean;
+  /** Shared list: who added it (name and user id), who bought it, when the line last changed (ms). */
+  by?: string; bu?: string; gotBy?: string; at?: number;
+}
 export interface BasketState {
   cur: string;
   budget: number;
@@ -529,4 +533,7 @@ export interface BasketState {
   /** Last price seen per product name (lower case), for list estimates. */
   prices: Record<string, number>;
   monthLimit?: number;
+  /** The family list in the cloud (supabase/basket.sql) and my changes not sent yet. */
+  shared?: { id: string; code: string; members: { name: string; me?: boolean }[]; at?: number };
+  qPut?: string[]; qDel?: string[];
 }

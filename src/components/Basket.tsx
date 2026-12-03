@@ -2,7 +2,7 @@
 // what to put back, the total with rounding up for sadaqa, a list made in advance and the month's spending.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Ic } from './LIcon';
-import type { AppState, BasketItem, BasketState, BasketTrip } from '../types';
+import type { AppState, BasketItem, BasketState, BasketTrip, Goal } from '../types';
 import {
   basketOf, patchBasket, lineTotal, lineFull, tripSums, DEALS, dealLabel, CATS, OTHER, catOf, guessCat, catIc,
   parseSaid, toPutBack, roundUps, monthSum, monthTrips, prevYm, money, r2, MARKET_DUA,
@@ -17,8 +17,11 @@ import { readPrice, readReceipt, compare, type ReceiptResult } from '../basketAi
 import { makeDetector, validCode } from '../barcode';
 import { checkProduct, findProduct, mineHalal, optsOf, type HProduct } from '../halal';
 import { sharedOf } from '../halalCloud';
+import { shareCreate, shareJoin, shareSync, shareLeave, shareLink, shareSignedIn, mergeShared, myName, myUid, type ShareErr, type ShareInfo } from '../basketCloud';
+import { signInUrl } from '../auth';
+import { openSignIn } from '../emailAsk';
 
-interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void }
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; joinCode?: string }
 
 const BUDGETS = [20, 30, 50, 100];
 const MONTHS_RU = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -33,10 +36,11 @@ const covers = (listName: string, itemName: string) => { const l = key(listName)
 type Draft = { id?: string; name: string; price: string; qty: number; deal?: BasketItem['deal']; pct: string; cat?: string; planned?: boolean; listId?: string; code?: string; hv?: BasketItem['hv']; old?: number; img?: string };
 const emptyDraft = (): Draft => ({ name: '', price: '', qty: 1, pct: '', planned: false });
 
-export function Basket({ state, update, today, onExit }: Props) {
+export function Basket({ state, update, today, onExit, joinCode }: Props) {
   const b = basketOf(state);
-  const [tab, setTab] = useState<'trip' | 'list' | 'month'>('trip');
+  const [tab, setTab] = useState<'trip' | 'list' | 'month'>(joinCode ? 'list' : 'trip');
   const set = (fn: (x: BasketState) => Partial<BasketState>) => update((s) => patchBasket(s, fn));
+  const sync = useShareSync(state, update);
 
   return (
     <div className="sess light-sess bk">
@@ -51,8 +55,8 @@ export function Basket({ state, update, today, onExit }: Props) {
       </div>
       <div className="h-wrap">
         {tab === 'trip' && (b.trip ? <Trip b={b} trip={b.trip} set={set} update={update} today={today} madhab={state.settings.madhab} /> : <Start b={b} set={set} today={today} />)}
-        {tab === 'list' && <ListTab b={b} set={set} />}
-        {tab === 'month' && <Month b={b} set={set} today={today} />}
+        {tab === 'list' && <ListTab b={b} set={set} state={state} update={update} sync={sync} joinCode={joinCode} />}
+        {tab === 'month' && <Month b={b} set={set} today={today} state={state} update={update} />}
       </div>
     </div>
   );
@@ -487,7 +491,10 @@ function Finish({ b, trip, set, update, today, onBack }: { b: BasketState; trip:
           trip: null,
           history: [fin, ...bb.history].slice(0, 400),
           prices: Object.fromEntries(Object.entries(prices).slice(-300)),
-          list: bb.list.filter((l) => !l.got && !got.some((it) => covers(l.name, it.name))),
+          // A shared list keeps the bought lines ticked, so the family sees «куплено» and who bought it.
+          list: bb.shared
+            ? bb.list.map((l) => (!l.got && got.some((it) => covers(l.name, it.name)) ? { ...l, got: true } : l))
+            : bb.list.filter((l) => !l.got && !got.some((it) => covers(l.name, it.name))),
         };
       });
       if (sq > 0) {
@@ -555,10 +562,147 @@ function Finish({ b, trip, set, update, today, onBack }: { b: BasketState; trip:
   );
 }
 
+// ---------- family list in the cloud ----------
+type Sync = { busy: boolean; err: ShareErr | null; now: () => void; apply: (got: ShareInfo) => void; drop: () => void };
+/** Keeps a shared list in step with the cloud: at once, every 15 s while open, and soon after each change of mine. */
+function useShareSync(state: AppState, update: Props['update']): Sync {
+  const b = basketOf(state);
+  const shared = Boolean(b.shared);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<ShareErr | null>(null);
+  const flying = useRef(false);
+  const cur = useRef(state);
+  cur.current = state;
+  const run = async () => {
+    const bb = basketOf(cur.current);
+    if (flying.current || !bb.shared) return;
+    flying.current = true; setBusy(true);
+    const sentPut = bb.qPut ?? [], sentDel = bb.qDel ?? [], sentAt = Date.now();
+    const r = await shareSync(bb.list.filter((x) => sentPut.includes(x.id)), sentDel);
+    flying.current = false; setBusy(false);
+    if (r && 'err' in r) { setErr(r.err); return; }
+    setErr(null);
+    // Straight into the state, not through patchBasket: lines from the cloud are not my changes.
+    update((s) => {
+      const x = basketOf(s);
+      if (!x.shared) return s;
+      if (r === null) return { ...s, basket: { ...x, shared: undefined, qPut: [], qDel: [] } };
+      return { ...s, basket: { ...x, ...mergeShared(x, r, sentPut, sentDel, sentAt) } };
+    });
+  };
+  useEffect(() => {
+    if (!shared) return;
+    void run();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void run(); }, 15000);
+    const vis = () => { if (document.visibilityState === 'visible') void run(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); };
+  }, [shared]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pending = (b.qPut?.length ?? 0) + (b.qDel?.length ?? 0);
+  useEffect(() => {
+    if (!shared || !pending) return;
+    const t = setTimeout(() => void run(), 700);
+    return () => clearTimeout(t);
+  }, [shared, pending, b.list]); // eslint-disable-line react-hooks/exhaustive-deps
+  const apply = (got: ShareInfo) => update((s) => { const x = basketOf(s); return { ...s, basket: { ...x, ...mergeShared({ ...x, qPut: [], qDel: [] }, got, [], [], 0) } }; });
+  const drop = () => update((s) => { const x = basketOf(s); return { ...s, basket: { ...x, shared: undefined, qPut: [], qDel: [], list: x.list.filter((l) => !l.got) } }; });
+  return { busy, err, now: () => void run(), apply, drop };
+}
+
+const shareErr = (e: ShareErr) => ({
+  nosql: _t("Общий список заработает после обновления сервера. Пока список хранится только на этом телефоне."),
+  signin: _t("Нужно войти, чтобы список был общим."),
+  net: _t("Нет связи с сервером. Попробуй ещё раз."),
+  nocode: _t("Списка с таким кодом нет. Проверь код."),
+  full: _t("В этом списке уже 8 человек."),
+}[e]);
+const ago = (at?: number) => {
+  if (!at) return '';
+  const m = Math.floor((Date.now() - at) / 60000);
+  return m < 1 ? _t("обновлено только что") : m < 60 ? _tj("обновлено {0} мин назад", m) : _t("обновлено давно");
+};
+/** «вы и Амина», «вы, Амина и Юсуф». */
+const whoIn = (ms: { name: string; me?: boolean }[]) => {
+  const others = ms.filter((m) => !m.me).map((m) => m.name || _t("без имени"));
+  if (!others.length) return _t("пока только вы");
+  return others.length === 1 ? _tj("вы и {0}", others[0]) : _tj("вы, {0} и {1}", others.slice(0, -1).join(', '), others[others.length - 1]);
+};
+
+function ShareCard({ b, state, sync, joinCode }: { b: BasketState; state: AppState; sync: Sync; joinCode?: string }) {
+  const [join, setJoin] = useState<string | null>(joinCode && !b.shared ? joinCode.toUpperCase() : null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<ShareErr | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [leave, setLeave] = useState(false);
+  const me = myName(state);
+  const seed = () => { const now = Date.now(), u = myUid(); return b.list.map((x) => ({ ...x, by: x.by ?? me, bu: x.bu ?? u, at: x.at ?? now })); };
+  const go = async (code?: string) => {
+    setBusy(true); setErr(null);
+    const r = code ? await shareJoin(code, me, seed()) : await shareCreate(me, seed());
+    setBusy(false);
+    if ('err' in r) { setErr(r.err); return; }
+    track('basket', code ? 'share_join' : 'share_make');
+    sync.apply(r); setJoin(null);
+  };
+  const invite = async (code: string) => {
+    const url = shareLink(code);
+    const text = _tj("Наш общий список покупок в Living Muslim. Открой ссылку или введи код {0} в «Корзине».", code);
+    track('basket', 'share_invite');
+    try { if (navigator.share) { await navigator.share({ title: _t("Общий список покупок"), text, url }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* */ }
+  };
+  const errLine = (e: ShareErr | null) => e && <small className="bk-share-err">{shareErr(e)}{e === 'signin' && <> <a href={signInUrl} onClick={openSignIn}>{_t("Войти")}</a></>}</small>;
+
+  if (b.shared) {
+    const sh = b.shared;
+    return (
+      <div className="bk-share on">
+        <div className="bk-share-h">
+          <Ic e="👥" cls="lead" />
+          <span><b>{_tj("Общий: {0}", whoIn(sh.members))}</b><small>{sync.busy ? _t("обновляю…") : ago(sh.at)}</small></span>
+          <button type="button" className="ghost-btn" onClick={() => void invite(sh.code)}>{copied ? _t("Скопировано") : _t("Пригласить")}</button>
+        </div>
+        <small className="bk-share-code">{_tj("Код списка: {0}", sh.code)}</small>
+        {errLine(sync.err ?? err)}
+        {leave
+          ? <span className="bk-share-row"><small>{_t("Список останется у остальных, а у вас его строки останутся на телефоне.")}</small><button type="button" className="link-btn danger" onClick={() => { setBusy(true); void shareLeave().then((ok) => { setBusy(false); if (ok) { sync.drop(); setLeave(false); track('basket', 'share_leave'); } else setErr('net'); }); }}>{_t("Выйти из списка")}</button></span>
+          : <button type="button" className="link-btn bk-share-leave" onClick={() => setLeave(true)}>{_t("Выйти из общего списка")}</button>}
+      </div>
+    );
+  }
+  if (join !== null) {
+    return (
+      <div className="bk-share">
+        <div className="bk-share-h"><Ic e="👥" cls="lead" /><span><b>{joinCode ? _t("Вас пригласили в общий список") : _t("Присоединиться к списку")}</b><small>{_t("Муж и жена (или вся семья) видят один список. Ваши строки тоже попадут в него.")}</small></span></div>
+        <div className="task-add">
+          <input value={join} onChange={(e) => setJoin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder={_t("Код, например K7MX2Q")} aria-label={_t("Код списка")} autoCapitalize="characters" />
+          <button type="button" className="pri-btn" disabled={busy || join.length !== 6 || !shareSignedIn()} onClick={() => void go(join)}>{busy ? '…' : _t("Войти в список")}</button>
+        </div>
+        {!shareSignedIn() ? errLine('signin') : errLine(err)}
+        <button type="button" className="link-btn" onClick={() => { setJoin(null); setErr(null); }}>{_t("Отмена")}</button>
+      </div>
+    );
+  }
+  return (
+    <div className="bk-share">
+      <div className="bk-share-h">
+        <Ic e="👥" cls="lead" />
+        <span><b>{_t("Общий список для семьи")}</b><small>{_t("Муж и жена видят одно и то же: кто что добавил и что уже куплено.")}</small></span>
+      </div>
+      <span className="bk-share-row">
+        <button type="button" className="pri-btn" disabled={busy || !shareSignedIn()} onClick={() => void go()}>{busy ? '…' : _t("Сделать общим")}</button>
+        <button type="button" className="ghost-btn" onClick={() => setJoin('')}>{_t("У меня есть код")}</button>
+      </span>
+      {!shareSignedIn() ? errLine('signin') : errLine(err)}
+    </div>
+  );
+}
+
 // ---------- list ----------
-function ListTab({ b, set }: { b: BasketState; set: (fn: (x: BasketState) => Partial<BasketState>) => void }) {
+function ListTab({ b, set, state, sync, joinCode }: { b: BasketState; set: (fn: (x: BasketState) => Partial<BasketState>) => void; state: AppState; update: Props['update']; sync: Sync; joinCode?: string }) {
   const [txt, setTxt] = useState('');
   const [voice, setVoice] = useState<Listening | null>(null);
+  const uidMe = myUid();
   const add = (raw: string) => {
     const parts = raw.split(/[,;\n]| и | and /).map((x) => x.trim()).filter(Boolean);
     if (!parts.length) return;
@@ -575,18 +719,24 @@ function ListTab({ b, set }: { b: BasketState; set: (fn: (x: BasketState) => Par
   const est = r2(open.reduce((a, x) => a + (b.prices[key(x.name)] ?? 0) * x.qty, 0));
   const flip = (id: string) => set((x) => ({ list: x.list.map((l) => (l.id === id ? { ...l, got: !l.got } : l)) }));
   const qty = (id: string, d: number) => set((x) => ({ list: x.list.map((l) => (l.id === id ? { ...l, qty: Math.max(1, l.qty + d) } : l)) }));
+  const many = Boolean(b.shared && b.shared.members.length > 1);
   const row = (x: BasketState['list'][number]) => {
     const p = b.prices[key(x.name)];
+    const mine = !x.bu || x.bu === uidMe;
     return (
       <div key={x.id} className={`bk-it${x.got ? ' got' : ''}`}>
         <input type="checkbox" checked={Boolean(x.got)} onChange={() => flip(x.id)} aria-label={_t("Куплено")} />
-        <span className="bk-t"><b>{x.name}</b><small>{p ? _tj("примерно {0}", money(p * x.qty, b.cur)) : _t("цены ещё нет")}</small></span>
+        <span className="bk-t"><b>{x.name}{x.qty > 1 && x.got ? ` × ${x.qty}` : ''}</b><small>
+          {x.got && x.gotBy && many ? _tj("куплено · {0}", x.gotBy) : p ? _tj("примерно {0}", money(p * x.qty, b.cur)) : _t("цены ещё нет")}
+        </small></span>
         {!x.got && <span className="bk-q"><button type="button" onClick={() => (x.qty > 1 ? qty(x.id, -1) : set((y) => ({ list: y.list.filter((l) => l.id !== x.id) })))} aria-label={_t("Меньше")}>{x.qty > 1 ? '−' : <Ic e="🗑" />}</button><b>{x.qty}</b><button type="button" onClick={() => qty(x.id, 1)} aria-label={_t("Больше")}>+</button></span>}
+        {many && <i className={`bk-who${mine ? ' me' : ''}`} title={mine ? _t("Добавили вы") : _tj("Добавил(а) {0}", x.by || '')}>{mine ? (isEn ? 'Me' : 'Я') : (x.by || '?').slice(0, 1).toUpperCase()}</i>}
       </div>
     );
   };
   return (
     <>
+      <ShareCard b={b} state={state} sync={sync} joinCode={joinCode} />
       <p className="tiny">{_t("Составь список дома. В магазине товары из него будут под рукой, а некупленное останется на следующий раз.")}</p>
       <div className="task-add">
         <input value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add(txt)} placeholder={_t("молоко 2, хлеб, финики")} />
@@ -600,15 +750,28 @@ function ListTab({ b, set }: { b: BasketState; set: (fn: (x: BasketState) => Par
         <div className="bk-items">{open.map(row)}{got.map(row)}</div>
       )}
       {open.length > 0 && <div className="bk-sum"><span>{_t("Примерно по списку")}</span><b>{est > 0 ? money(est, b.cur) : '—'}</b></div>}
-      {got.length > 0 && <button type="button" className="link-btn bk-c" onClick={() => set((x) => ({ list: x.list.filter((l) => !l.got) }))}>{_tj("Убрать купленное ({0})", got.length)}</button>}
-      <p className="tiny bk-c">{_t("Скоро: общий список для семьи, чтобы муж и жена видели одно и то же")}</p>
+      {got.length > 0 && <button type="button" className="link-btn bk-c" onClick={() => set((x) => ({ list: x.list.filter((l) => !l.got) }))}>{b.shared ? _tj("Убрать купленное у всех ({0})", got.length) : _tj("Убрать купленное ({0})", got.length)}</button>}
     </>
   );
 }
 
 // ---------- month ----------
-function Month({ b, set, today }: { b: BasketState; set: (fn: (x: BasketState) => Partial<BasketState>) => void; today: string }) {
+function Month({ b, set, today, state, update }: { b: BasketState; set: (fn: (x: BasketState) => Partial<BasketState>) => void; today: string; state: AppState; update: Props['update'] }) {
   const ym = today.slice(0, 7);
+  const goal = (state.goals ?? []).find((g) => g.source === 'basket' && g.status !== 'done');
+  const setLimit = (v: number | undefined) => update((s) => {
+    const x = patchBasket(s, () => ({ monthLimit: v }));
+    return v && goal ? { ...x, goals: (x.goals ?? []).map((g) => (g.id === goal.id ? { ...g, target: v, unit: b.cur } : g)) } : x;
+  });
+  const makeGoal = () => {
+    if (!b.monthLimit) return;
+    track('basket', 'goal');
+    const g: Goal = {
+      id: uid(), title: _t("Продукты в рамках бюджета"), source: 'basket', identity: _t("Я тот, кто тратит с умом и без лишнего"), niyya: '',
+      target: b.monthLimit, unit: b.cur, start: 0, manual: 0, habitIds: [], status: 'active', createdAt: today,
+    };
+    update((s) => ({ ...s, goals: [...(s.goals ?? []), g] }));
+  };
   const [lim, setLim] = useState<string | null>(null);
   const m = monthSum(b, ym);
   const prev = monthSum(b, prevYm(ym));
@@ -637,9 +800,12 @@ function Month({ b, set, today }: { b: BasketState; set: (fn: (x: BasketState) =
           : (
             <div className="task-add">
               <input type="number" inputMode="decimal" autoFocus value={lim} onChange={(e) => setLim(e.target.value)} placeholder="400" aria-label={_t("Лимит на месяц")} />
-              <button type="button" className="pri-btn" onClick={() => { const v = numIn(lim); set(() => ({ monthLimit: v > 0 ? v : undefined })); setLim(null); }}>OK</button>
+              <button type="button" className="pri-btn" onClick={() => { const v = numIn(lim); setLimit(v > 0 ? v : undefined); setLim(null); }}>OK</button>
             </div>
           )}
+        {b.monthLimit && lim === null ? (goal
+          ? <small className="bk-goal-on"><Ic e="🎯" cls="lead" />{goal.status === 'later' ? _t("Цель в «Целях» отложена") : _t("Цель в «Целях»: прогресс виден там каждый день")}</small>
+          : <button type="button" className="ghost-btn bk-goal-btn" onClick={makeGoal}><Ic e="🎯" cls="lead" />{_tj("Цель: тратить на продукты до {0}", money(b.monthLimit, b.cur))}</button>) : null}
       </div>
 
       <div className="bk-bars">
