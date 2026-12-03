@@ -159,7 +159,7 @@ export interface AppState {
   quits?: import('./quit').Quit[];
   /** «Моя мечеть», jamaat times, the Today card switch, Friday sunnah ticks. Position and search results stay on the phone. */
   mosque?: import('./mosques').MosqueSettings;
-  quran?: { surah: number; ayah: number; translation: boolean; size: number; lang?: 'ru' | 'en' | 'tr'; /** Reading in Russian or Latin letters under the Arabic; missing means on. */ tr?: boolean; /** Listening: reciter id (src/quranAudio.ts), favourite reciters, speed. */ reciter?: string; fav?: string[]; rate?: number };
+  quran?: { surah: number; ayah: number; translation: boolean; size: number; lang?: 'ru' | 'en' | 'tr'; /** Reading in Russian or Latin letters under the Arabic; missing means on. */ tr?: boolean; /** Listening: reciter id (src/quranAudio.ts), favourite reciters, speed. */ reciter?: string; fav?: string[]; rate?: number; /** The chosen MP3Quran reciter, kept so it works without loading their list. */ mq?: import('./quranAudio').Reciter };
   langs?: LangState;
   course?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string> };
   /** Arabic A1 course: the same shape as the English one. */

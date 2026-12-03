@@ -1,6 +1,7 @@
 // Living Muslim service worker: works offline and shows prayer reminders.
 const CACHE = 'lm-v3';
-const KEEP = ['lm-local'];
+// lm-quran-audio: surahs saved for listening offline (src/quranAudio.ts). Never delete it here.
+const KEEP = ['lm-local', 'lm-quran-audio'];
 const SHELL = ['/app/', '/manifest.webmanifest', '/icon-192.png'];
 
 self.addEventListener('install', (e) => {
