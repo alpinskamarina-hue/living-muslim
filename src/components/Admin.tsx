@@ -68,7 +68,7 @@ const lang = (l: string) => (l === '?' ? 'Неизвестно' : langs?.of(l) ?
 const dShort = (d: string) => { const [, m, day] = d.split('-').map(Number); return `${day}.${String(m).padStart(2, '0')}`; };
 
 export function AdminPage() {
-  const [tab, setTab] = useState<'stats' | 'sections' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa'>('stats');
+  const [tab, setTab] = useState<'stats' | 'sections' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'blog'>('stats');
   return (
     <div className="adm">
       <div className="seg adm-tabs">
@@ -82,8 +82,9 @@ export function AdminPage() {
         <button type="button" aria-pressed={tab === 'teach'} onClick={() => setTab('teach')}><Ic e="🎓" cls="lead" />Учителя</button>
         <button type="button" aria-pressed={tab === 'founders'} onClick={() => setTab('founders')}>◆ Основатели</button>
         <button type="button" aria-pressed={tab === 'sadaqa'} onClick={() => setTab('sadaqa')}>Садака</button>
+        <button type="button" aria-pressed={tab === 'blog'} onClick={() => setTab('blog')}><Ic e="💬" cls="lead" />Комментарии блога</button>
       </div>
-      {tab === 'stats' ? <AdminStats /> : tab === 'sections' ? <AdminSections /> : tab === 'courses' ? <AdminCourses /> : tab === 'halal' ? <AdminHalal /> : tab === 'guides' ? <AdminGuides /> : tab === 'open' ? <AdminOpen /> : tab === 'teach' ? <AdminTeachers /> : tab === 'founders' ? <AdminFounders /> : tab === 'sadaqa' ? <AdminSadaqa /> : <AdminReports />}
+      {tab === 'stats' ? <AdminStats /> : tab === 'sections' ? <AdminSections /> : tab === 'courses' ? <AdminCourses /> : tab === 'halal' ? <AdminHalal /> : tab === 'guides' ? <AdminGuides /> : tab === 'open' ? <AdminOpen /> : tab === 'teach' ? <AdminTeachers /> : tab === 'founders' ? <AdminFounders /> : tab === 'sadaqa' ? <AdminSadaqa /> : tab === 'blog' ? <AdminBlogComments /> : <AdminReports />}
     </div>
   );
 }
@@ -257,6 +258,35 @@ function Bars({ series }: { series: Stats['series'] }) {
             {x.s > 0 && <em className="s" style={{ bottom: `${(x.s / max) * 100}%` }} />}
           </div>
           <small>{i % every === 0 || i === series.length - 1 ? dShort(x.d) : ''}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface BComment { id: number; slug: string; lang: string; name: string; body: string; parent: number | null; status: 'wait' | 'ok' | 'no'; at: string }
+/** Comments under blog articles (supabase/blog-comments.sql): new ones wait here until approved. */
+function AdminBlogComments() {
+  const [l, setL] = useState<BComment[] | null>(null);
+  const [err, setErr] = useState('');
+  const load = () => call<BComment[]>('lm_blog_comments_admin', {}).then((r) => setL(r ?? [])).catch((e) => setErr(/404/.test(String(e)) ? 'Сначала запусти supabase/blog-comments.sql' : String(e.message || e)));
+  useEffect(() => { load(); }, []);
+  if (err) return <p className="tiny">{err}</p>;
+  if (!l) return <p className="tiny">Загружаю…</p>;
+  const set = async (id: number, st: 'ok' | 'no' | 'del') => { if (st === 'del' && !confirm('Удалить комментарий навсегда?')) return; await call('lm_blog_comment_set', { p_id: id, p_status: st }).catch(() => null); load(); };
+  const wait = l.filter((x) => x.status === 'wait');
+  return (
+    <div className="adm-rep">
+      <p className="tiny">{wait.length ? `Ждут проверки: ${wait.length}` : 'Новых комментариев нет.'} Одобренные видны всем под статьёй.</p>
+      {l.map((x) => (
+        <div key={x.id} className="adm-card" style={x.status !== 'wait' ? { opacity: 0.6 } : undefined}>
+          <small>{new Date(x.at).toLocaleString('ru-RU')} · <a href={`${x.lang === 'en' ? '/en' : ''}/blog/${x.slug}/#comments`} target="_blank" rel="noopener">{x.lang === 'en' ? 'EN · ' : ''}{x.slug}</a> · <b>{x.name}</b>{x.parent ? ' · ответ' : ''}{x.status === 'ok' ? ' · одобрен' : x.status === 'no' ? ' · скрыт' : ''}</small>
+          <p style={{ margin: '6px 0', whiteSpace: 'pre-wrap' }}>{x.body}</p>
+          <div className="adm-act">
+            {x.status !== 'ok' && <button type="button" className="ghost-btn" onClick={() => set(x.id, 'ok')}>Одобрить</button>}
+            {x.status !== 'no' && <button type="button" className="ghost-btn" onClick={() => set(x.id, 'no')}>Скрыть</button>}
+            <button type="button" className="link-btn" onClick={() => set(x.id, 'del')}>Удалить</button>
+          </div>
         </div>
       ))}
     </div>

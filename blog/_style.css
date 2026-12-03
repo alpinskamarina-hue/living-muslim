@@ -158,3 +158,23 @@ figcaption{font-size:13px;color:var(--ink-2);margin-top:6px;line-height:1.45}
 .tocircle b{font-family:var(--f-serif);font-size:24px;line-height:1.1;display:block}
 .tocircle p{margin:6px 0 0;font-size:14.5px;opacity:.9}
 @media (max-width:560px){.tocircle{grid-template-columns:1fr}}
+.cmts{margin:28px 0}
+.cmts h2 .cm-n{color:var(--ink-2);font-size:.7em}
+.cm-form{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.cm-form textarea{width:100%;min-height:90px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);color:var(--ink);resize:vertical;box-sizing:border-box}
+.cm-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.cm-row .cm-name{flex:1;min-width:140px;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cm-row .btn{min-height:44px;border:0;cursor:pointer;font:inherit;font-weight:800}
+.cm-note,.cm-msg{font-size:13px;color:var(--ink-2);margin:8px 0 0}
+.cm-msg{color:var(--green-2);font-weight:700}
+.cm-to{font-size:13px;margin-top:6px;color:var(--ink-2)}
+.cm{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.cm.reply{margin-left:50px}
+.cm .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff}
+.cm .nm{font-weight:800;font-size:14.5px}.cm .nm span{font-weight:600;color:var(--ink-2);font-size:12.5px;margin-left:6px}
+.cm .nm .badge{background:var(--gold-soft);color:var(--gold);border-radius:8px;padding:2px 7px;font-size:11.5px;font-weight:800}
+.cm p{margin:4px 0 6px;font-size:15px;overflow-wrap:anywhere}
+.cm .act{display:flex;gap:14px}
+.cm .act button{border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink-2);cursor:pointer}
+.cm .act button.on{color:var(--green-2)}
+@media (max-width:480px){.cm.reply{margin-left:24px}}
