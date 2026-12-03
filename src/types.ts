@@ -219,14 +219,31 @@ export interface FamilyState {
   on?: boolean; // owner turned the circle into a family circle
 }
 
+/** A chapter of a book on the shelf: its title and first page in the reader (text books: also its first character). */
+export interface BookChapter { t: string; p: number; s?: number }
+/** What the AI wrote about one chapter («С пересказом ИИ»). */
+export interface ChapterAi { retell: string; main: string; points: string[]; quotes: { t: string; p?: number }[]; at: string; cut?: boolean }
+export type BookGenre = 'self' | 'tech' | 'biz' | 'fiction' | 'islam';
+
 export interface BookMeta {
   id: string;
   title: string;
-  kind: 'pdf' | 'txt';
+  /** epub: kept on the phone as its plain text, read like a txt. */
+  kind: 'pdf' | 'txt' | 'epub';
   pages: number;
   page: number;
   addedAt: string;
   notes?: { date: string; page: number; text: string }[];
+  /** «Обычная» (read as is, the default) or «С пересказом ИИ». */
+  mode?: 'plain' | 'ai';
+  genre?: BookGenre;
+  chapters?: BookChapter[];
+  /** chapter index → its retelling. */
+  ai?: Record<string, ChapterAi>;
+  /** Chapters marked «Прочитал главу». */
+  read?: number[];
+  /** The «Прочитать книгу» goal (by chapters) made for this book. */
+  goalId?: string;
 }
 
 export const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
