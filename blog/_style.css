@@ -135,3 +135,16 @@ figcaption{font-size:13px;color:var(--ink-2);margin-top:6px;line-height:1.45}
 .rcard b{display:block;padding:10px 12px;font-family:var(--f-serif);font-size:18px;line-height:1.1}
 .draftbar{background:var(--gold-2);color:#1d1606;font-size:13px;font-weight:700;text-align:center;padding:8px 16px}
 @media (max-width:600px){.rcards{grid-template-columns:1fr}.rcard .th{height:120px}.aprof img{width:88px;height:88px}}
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:18px 0}
+.tool label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.tool select,.tool input{font:inherit;font-size:15px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.tool .tbl{max-height:420px;overflow:auto;margin:12px 0 0}
+.tool table{font-size:14.5px}
+.tool tr.on td{background:var(--gold-soft);font-weight:700}
+.tool .out{font-size:17px;margin:10px 0 0}
+.tool .out b{font-size:22px;color:var(--green-2)}
+.tool .note{font-size:13px;color:var(--ink-2);margin:10px 0 0}
+.count{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0}
+.count div{flex:1;min-width:80px;text-align:center;background:var(--green);color:var(--cream);border-radius:14px;padding:10px 6px}
+.count b{display:block;font-family:var(--f-serif);font-size:34px;line-height:1;color:var(--gold-2)}
+.count span{font-size:12.5px}
