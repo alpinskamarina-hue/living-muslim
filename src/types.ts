@@ -166,6 +166,8 @@ export interface AppState {
   courseAr?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string>; tr?: boolean };
   books?: BookMeta[];
   summaryRead?: string[];
+  /** AI retellings of book chapters this month («2026-12»), for the monthly limit. */
+  bookAiMonth?: { m: string; n: number };
   summaryNotes?: { key: string; date: string; text: string }[];
   health?: HealthState;
   trip?: Trip | null;
@@ -222,7 +224,18 @@ export interface FamilyState {
 /** A chapter of a book on the shelf: its title and first page in the reader (text books: also its first character). */
 export interface BookChapter { t: string; p: number; s?: number }
 /** What the AI wrote about one chapter («С пересказом ИИ»). */
-export interface ChapterAi { retell: string; main: string; points: string[]; quotes: { t: string; p?: number }[]; at: string; cut?: boolean }
+export interface BookDiagram {
+  title: string; kind: 'flow' | 'compare';
+  levels?: { t: string; n?: string }[][];
+  cols?: string[]; rows?: { label: string; cells: string[] }[];
+}
+export interface ChapterAi {
+  retell: string; main: string; points: string[]; quotes: { t: string; p?: number }[]; at: string; cut?: boolean;
+  /** Flashcards to review the chapter. */
+  cards?: { q: string; a: string }[];
+  /** Technical and business books: one diagram of the chapter. */
+  diagram?: BookDiagram;
+}
 export type BookGenre = 'self' | 'tech' | 'biz' | 'fiction' | 'islam';
 
 export interface BookMeta {
@@ -244,6 +257,8 @@ export interface BookMeta {
   read?: number[];
   /** The «Прочитать книгу» goal (by chapters) made for this book. */
   goalId?: string;
+  /** Flashcard review: «chapter:card» → box (0…5) and the day it is due again. */
+  cardsDue?: Record<string, { box: number; due: string }>;
 }
 
 export const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];

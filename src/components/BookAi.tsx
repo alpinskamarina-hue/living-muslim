@@ -1,8 +1,9 @@
 // «Книги» → a book «С пересказом ИИ»: its chapters, and one chapter retold (Пересказ · Главное · Оригинал).
 // A chapter is retold only when the person opens it, so the daily AI questions are not spent on the whole book.
 import { useEffect, useRef, useState } from 'react';
-import type { AppState, BookMeta, ChapterAi, Goal, Mark } from '../types';
-import { retellChapter, type RetellError } from '../bookAi';
+import type { AppState, BookDiagram, BookMeta, ChapterAi, Goal, Mark } from '../types';
+import { type DueCard, cardCount, countRetell, dueCards, gradeCard, retellChapter, type RetellError, usedThisMonth } from '../bookAi';
+import { limitOf, isOwner } from '../plan';
 import { chaptersOf } from '../bookFile';
 import { setAskDoc } from '../aiAttach';
 import { askAssistant } from './Assistant';
@@ -50,7 +51,84 @@ const ERR: Record<RetellError, () => string> = {
   net: () => _t("Нет связи. Проверь интернет и попробуй ещё раз."),
   refused: () => _t("ИИ не смог пересказать эту главу. Её можно прочитать в оригинале."),
   missing: () => _t("Файл не найден на этом устройстве. Добавь книгу заново."),
+  month: () => _t("Пересказы на этот месяц закончились. Главу можно прочитать в оригинале, а новые пересказы откроются 1-го числа."),
 };
+
+/** How many retellings are left this month; null for the owner (no limit). */
+export function retellsLeft(s: AppState): number | null {
+  if (isOwner()) return null;
+  return Math.max(0, limitOf('aiChapters') - usedThisMonth(s));
+}
+
+/** The chapter's diagram: levels of boxes with arrows down, or a comparison table. Plain HTML, so it follows the theme. */
+export function Diagram({ d }: { d: BookDiagram }) {
+  if (d.kind === 'compare' && d.cols && d.rows)
+    return (
+      <div className="bk-dg">
+        {d.title && <b className="bk-dg-t">{d.title}</b>}
+        <div className="bk-cmp-wrap">
+          <table className="bk-cmp">
+            <thead><tr><th />{d.cols.map((c, k) => <th key={k}>{c}</th>)}</tr></thead>
+            <tbody>{d.rows.map((r, k) => <tr key={k}><th>{r.label}</th>{d.cols!.map((_, n) => <td key={n}>{r.cells[n] ?? ''}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+    );
+  return (
+    <div className="bk-dg">
+      {d.title && <b className="bk-dg-t">{d.title}</b>}
+      {(d.levels ?? []).map((l, k) => (
+        <div key={k} className="bk-lv-wrap">
+          {k > 0 && <span className="bk-arrow" aria-hidden="true">↓</span>}
+          <div className={`bk-lv${k === 0 ? ' bk-lv-top' : ''}`}>
+            {l.map((x, n) => <span key={n} className="bk-box"><b>{x.t}</b>{x.n && <small>{x.n}</small>}</span>)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Flashcards: the question, tap for the answer, «Не помню» brings it back tomorrow. */
+export function Cards({ book, update, ch, titleOf }: { book: BookMeta; update: Update; ch?: number; titleOf: (i: number) => string }) {
+  const today = dayKey(new Date());
+  const [list] = useState<DueCard[]>(() => dueCards(book, today, ch));
+  const [n, setN] = useState(0);
+  const [show, setShow] = useState(false);
+  const [ok, setOk] = useState(0);
+  const total = ch != null ? (book.ai?.[ch]?.cards?.length ?? 0) : cardCount(book);
+  if (!total) return <p className="q-msg">{_t("Карточек пока нет: они появляются вместе с пересказом главы.")}</p>;
+  if (n >= list.length)
+    return (
+      <div className="bk-card-done">
+        <b>{list.length ? _t("Готово на сегодня") : _t("Сегодня повторять нечего")}</b>
+        <small>{list.length ? _tj("Помню: {0} из {1}. Трудные вернутся завтра.", ok, list.length) : _t("Карточки вернутся, когда придёт время их повторить.")}</small>
+      </div>
+    );
+  const c = list[n];
+  const grade = (good: boolean) => {
+    track('books', good ? 'card_ok' : 'card_again');
+    update((s) => ({ ...s, books: (s.books ?? []).map((x) => (x.id === book.id ? gradeCard(x, c.key, good, today) : x)) }));
+    if (good) setOk(ok + 1);
+    setShow(false); setN(n + 1);
+  };
+  return (
+    <div className="bk-cards">
+      <button type="button" className={`bk-card${show ? ' open' : ''}`} onClick={() => setShow(true)}>
+        <small>{_tj("{0} · карточка {1} из {2}", titleOf(c.ch), n + 1, list.length)}</small>
+        <b>{c.q}</b>
+        {show ? <span className="bk-ans">{c.a}</span> : <small>{_t("нажми, чтобы увидеть ответ")}</small>}
+      </button>
+      {show && (
+        <div className="row2 light">
+          <button type="button" onClick={() => grade(false)}>{_t("Не помню")}</button>
+          <button type="button" className="pri-btn" onClick={() => grade(true)}>{_t("Помню")}</button>
+        </div>
+      )}
+      <p className="bk-small">{_t("Трудные карточки вернутся завтра, лёгкие — через несколько дней.")}</p>
+    </div>
+  );
+}
 
 const minutes = (a: ChapterAi) => Math.max(1, Math.round((a.retell.split(/\s+/).length + a.points.join(' ').split(/\s+/).length) / 180));
 
@@ -61,7 +139,12 @@ export function AiBook({ book, state, update, habitName, open, setOpen, onClose,
   onClose: () => void; onOriginal: (page: number) => void; onFinish: (m: Mark) => void;
 }) {
   const [finding, setFinding] = useState(false);
+  const [view, setView] = useState<'ch' | 'notes' | 'cards'>('ch');
   const ch = book.chapters ?? [];
+  const due = dueCards(book, dayKey(new Date())).length;
+  const left = retellsLeft(state);
+  const titleOf = (i: number) => ch[i]?.t.slice(0, 40) ?? '';
+  const chOfPage = (p: number) => { let k = 0; ch.forEach((c, n) => { if (c.p <= p) k = n; }); return k; };
   const read = new Set(book.read ?? []);
   const goal = (state.goals ?? []).find((g) => g.id === book.goalId);
 
@@ -94,7 +177,20 @@ export function AiBook({ book, state, update, habitName, open, setOpen, onClose,
         <div><b>{book.title}</b><small>{_t("✨ С пересказом ИИ")}{book.genre === 'tech' ? _t(" · техническая") : ''}</small></div>
       </div>
       <div className="q-list">
-        {next >= 0 && (
+        <div className="bk-seg">
+          <button type="button" aria-pressed={view === 'ch'} onClick={() => setView('ch')}>{_t("Главы")}</button>
+          <button type="button" aria-pressed={view === 'notes'} onClick={() => setView('notes')}>{_t("Мои заметки")}</button>
+          <button type="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')}>{due ? _tj("Карточки · {0}", due) : _t("Карточки")}</button>
+        </div>
+        {view === 'notes' && (
+          (book.notes ?? []).length ? [...(book.notes ?? [])].reverse().map((n, k) => (
+            <button type="button" key={k} className="bk-nt" onClick={() => setOpen(chOfPage(n.page))}>
+              {n.text}<small>{_tj("{0} · {1}", titleOf(chOfPage(n.page)), n.date.split('-').reverse().join('.'))}</small>
+            </button>
+          )) : <p className="q-msg">{_t("Заметок пока нет. Их можно добавить под пересказом любой главы.")}</p>
+        )}
+        {view === 'cards' && <Cards key={`cards:${due}`} book={book} update={update} titleOf={titleOf} />}
+        {view === 'ch' && next >= 0 && (
           <button type="button" className="bk-hero" onClick={() => setOpen(next)}>
             <small>{read.size ? _t("Продолжить") : _t("Начать")}</small>
             <b>{ch[next].t}</b>
@@ -102,9 +198,9 @@ export function AiBook({ book, state, update, habitName, open, setOpen, onClose,
             <small>{goal ? _tj("Цель: {0} из {1} глав{2}", goal.manual, goal.target, goal.due ? _t(" · до {0}", goal.due.split('-').reverse().slice(0, 2).join('.')) : '') : _tj("Прочитано {0} из {1} глав", read.size, ch.length)}</small>
           </button>
         )}
-        {!goal && ch.length > 1 && <button type="button" className="link-btn left" onClick={addGoal}>{_tj("+ Сделать целью: {0} глав, по одной в день", ch.length)}</button>}
+        {view === 'ch' && !goal && ch.length > 1 && <button type="button" className="link-btn left" onClick={addGoal}>{_tj("+ Сделать целью: {0} глав, по одной в день", ch.length)}</button>}
         {finding && <p className="q-msg">{_t("Ищу главы…")}</p>}
-        {ch.map((c, i) => {
+        {view === 'ch' && ch.map((c, i) => {
           const a = book.ai?.[i];
           return (
             <button type="button" key={i} className={`q-row ch-item${read.has(i) ? ' read' : ''}`} onClick={() => setOpen(i)}>
@@ -114,7 +210,7 @@ export function AiBook({ book, state, update, habitName, open, setOpen, onClose,
             </button>
           );
         })}
-        <p className="q-msg">{_t("Пересказ делается, когда открываешь главу (около 20–40 секунд). Каждая глава — один вопрос из дневного лимита помощника.")}</p>
+        {view === 'ch' && <p className="q-msg">{_t("Пересказ делается, когда открываешь главу (около 20–40 секунд).")}{left != null ? _tj(" В этом месяце осталось пересказов: {0} из {1}.", left, limitOf('aiChapters')) : ''}</p>}
       </div>
     </div>
   );
@@ -126,7 +222,7 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
 }) {
   const c = book.chapters![i];
   const a = book.ai?.[i];
-  const [tab, setTab] = useState<'retell' | 'main'>('retell');
+  const [tab, setTab] = useState<'retell' | 'main' | 'diagram' | 'cards'>('retell');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [note, setNote] = useState('');
@@ -135,13 +231,17 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
   const notes = (book.notes ?? []).filter((n) => n.page >= c.p && n.page < (book.chapters![i + 1]?.p ?? Infinity));
 
   const make = async () => {
+    if (retellsLeft(state) === 0) { setErr(ERR.month()); return; }
     setBusy(true); setErr('');
     const r = await retellChapter(book, i, state.settings.aiYou);
     setBusy(false);
     if (r.error || !r.ai) { setErr(ERR[r.error ?? 'busy']()); return; }
     track('books', 'retell');
-    update((s) => ({ ...s, books: (s.books ?? []).map((x) => (x.id === book.id ? { ...x, ai: { ...(x.ai ?? {}), [i]: r.ai! } } : x)) }));
+    update((s) => countRetell({ ...s, books: (s.books ?? []).map((x) => (x.id === book.id ? { ...x, ai: { ...(x.ai ?? {}), [i]: r.ai! } } : x)) }));
   };
+  // Retellings made before cards and diagrams existed can get them once more.
+  const wantsDiagram = book.genre === 'tech' || book.genre === 'biz';
+  const old = a && !a.cards?.length;
   // Opening a chapter without a retelling makes one at once.
   const started = useRef(-1);
   useEffect(() => { if (!a && started.current !== i) { started.current = i; void make(); } }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -172,6 +272,8 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
       <div className="bk-tabs">
         <button type="button" aria-pressed={tab === 'retell'} onClick={() => setTab('retell')}>{_t("Пересказ")}</button>
         <button type="button" aria-pressed={tab === 'main'} onClick={() => setTab('main')}>{_t("Главное")}</button>
+        {a?.diagram && <button type="button" aria-pressed={tab === 'diagram'} onClick={() => setTab('diagram')}>{_t("Схема")}</button>}
+        {!!a?.cards?.length && <button type="button" aria-pressed={tab === 'cards'} onClick={() => setTab('cards')}>{_t("Карточки")}</button>}
         <button type="button" onClick={() => onOriginal(c.p)}>{_t("Оригинал ›")}</button>
       </div>
       <div className="b-read sum-read bk-read">
@@ -193,13 +295,23 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
             {a.cut && <p className="bk-small">{_t("Глава очень длинная: ИИ пересказал её первую часть. Остальное можно дочитать в оригинале.")}</p>}
           </>
         )}
+        {a && tab === 'diagram' && a.diagram && (
+          <>
+            <Diagram d={a.diagram} />
+            <p className="bk-small">{_t("Схему нарисовал ИИ по тексту главы. Важное сверяй с оригиналом.")}</p>
+          </>
+        )}
+        {a && tab === 'cards' && <Cards book={book} update={update} ch={i} titleOf={() => c.t.slice(0, 40)} />}
+        {a && old && !busy && tab !== 'cards' && (
+          <button type="button" className="link-btn left" onClick={() => void make()}>{wantsDiagram ? _t("✨ Пересказать заново со схемой и карточками") : _t("✨ Пересказать заново с карточками")}</button>
+        )}
         {a && tab === 'main' && (
           <>
             {a.main && <div className="bk-key"><b>{_t("Главная мысль")}</b>{a.main}</div>}
             <ol className="bk-points">{a.points.map((p, k) => <li key={k}>{p}</li>)}</ol>
           </>
         )}
-        {a && (
+        {a && tab !== 'cards' && (
           <>
             {notes.map((n, k) => <p key={k} className="sum-note">{_tj("✎ Моя заметка ({0}): {1}", n.date.split('-').reverse().join('.'), n.text)}</p>)}
             {noting ? (
