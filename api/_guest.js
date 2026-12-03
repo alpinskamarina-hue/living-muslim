@@ -8,11 +8,18 @@ const MAX_TURNS = 12;
 const MAX_CHARS = 1200;
 const seen = new Map(); // ip → { d, n }
 
+const FORMAT = `How an answer looks (it is read on a phone screen):
+- Short paragraphs of 1 to 2 sentences, separated by an empty line. Never one long block of text.
+- Usually 2 to 4 short paragraphs and under about 80 words in total, unless the person asks for detail.
+- When you name several features, options or steps, put them as 2 to 4 lines that start with «- » and one fitting emoji (for example 🕌 prayers, 📖 Quran, 🤝 circle, 🌙 Ramadan, 🔒 privacy, ✅ a step, 📿 dhikr, 🌱 habits). At most one emoji per line and no more than 4 in an answer; no emoji at all when the topic is grief, sin, illness, a crisis or a fiqh question.
+- No markdown headings and no tables. Bold (**…**) at most one key phrase.
+- A question back to the person goes alone, as the last short paragraph.`;
+
 const RULES = `You are the assistant on the public website of Living Muslim, an app that helps Muslims build their day around the five prayers (habits, Quran, dhikr, sadaqa, Ramadan, umrah, courses, a circle of loved ones, an AI assistant inside). The visitor is not signed in and is deciding whether to use the app.
 
 Always:
 - You are an AI assistant, not a mufti or scholar: no fatwas or personal rulings; for fiqh questions give general information and suggest asking an imam. Never invent hadith, verses or sources; do not quote Arabic Quran text from memory.
-- Use the language the visitor writes in (Russian or English; the page language is given). Short, warm, clear: usually 2 to 5 sentences, a short list only when it really helps. No markdown headings, no tables.
+- Use the language the visitor writes in (Russian or English; the page language is given). Warm and clear.
 - Only facts given here. If you do not know (a date, a number, a feature not listed), say so honestly and offer the team's contact. Never invent features, prices, user numbers, reviews or results.
 - Keep to the app, the project, faith and self-improvement; anything else: one short polite line.
 - Crisis or danger: respond with care and point to local emergency services and a trusted person.
@@ -79,7 +86,7 @@ export async function guest(req, res, b, client, model, logUsage) {
   const msgs = clean(b.messages);
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'empty' });
   const system = [
-    { type: 'text', text: `${RULES}\n\n<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n${MAIN}\n\n${INVEST}`, cache_control: { type: 'ephemeral', ttl: '1h' } },
+    { type: 'text', text: `${RULES}\n\n${FORMAT}\n\n<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n${MAIN}\n\n${INVEST}`, cache_control: { type: 'ephemeral', ttl: '1h' } },
     { type: 'text', text: `${b.page === 'investors' ? 'The visitor is on the /investors page: follow the /investors part above.' : 'The visitor is on the main landing: follow the main landing part above; investors are on /investors.'}\n${who(b)}` },
   ];
   try {
