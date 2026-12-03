@@ -3,6 +3,7 @@
 import webpush from 'web-push';
 import adhan from 'adhan';
 import { BUILTIN_COURSES } from './_builtin-courses.js';
+import { gaCron, gaRefresh } from './_ga.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -362,6 +363,17 @@ async function postPush(secret) {
 
 export default async function handler(req, res) {
   const secret = process.env.PUSH_SECRET;
+  const oidc = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
+  // The owner's «Обновить» in «Для владельца» → Аналитика: Google Analytics summary (api/_ga.js).
+  if (req.query?.ga === '1') {
+    const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    try {
+      const out = await gaRefresh(secret, oidc, jwt);
+      return res.status(out.error ? 403 : 200).json(out);
+    } catch (e) {
+      return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
+    }
+  }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
   webpush.setVapidDetails('mailto:alpinskamarina@gmail.com', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
 
@@ -393,5 +405,6 @@ export default async function handler(req, res) {
   const um = await umrahPush(secret);
   const asks = await askPush(secret);
   const posts = await postPush(secret);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts });
+  const ga = await gaCron(secret, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga });
 }
