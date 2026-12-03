@@ -17,11 +17,13 @@ import type { UmrahApi } from '../umrahCircle';
 import type { CircleApi } from '../circle';
 import type { HubTab } from './UmrahHub';
 import { Food, foodOf } from './Food';
+import { basketOf, money, tripSums } from '../basket';
 import { Sadaqa, sadaqaOf, sadaqaStreak } from './Sadaqa';
 import { health } from '../health';
 import { debt, ramadanDay, ramadanMonth, ramadanOf } from '../ramadan';
 import { A1 } from '../course/a1';
 import { lazyNamed } from '../lazy';
+const Basket = lazyNamed(() => import('./Basket').then((m) => m.Basket));
 const Books = lazyNamed(() => import('./Books').then((m) => m.Books));
 const Languages = lazyNamed(() => import('./Languages').then((m) => m.Languages));
 const Course = lazyNamed(() => import('./Course').then((m) => m.Course));
@@ -63,7 +65,7 @@ interface Props {
   onQuit?: () => void;
 }
 
-type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah';
+type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket';
 
 export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart }: Props) {
   const [mode, setMode] = useState<Mode>((start?.mode as Mode) ?? 'home');
@@ -97,6 +99,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'books') return <Books state={state} update={update} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'health') return <Health state={state} update={update} today={today} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} onFood={() => setMode('food')} />;
   if (mode === 'sadaqa') return <Sadaqa state={state} update={update} today={today} startSub={start?.mode === 'sadaqa' && start.ref === 'gift' ? 'gift' : undefined} onExit={() => setMode('home')} />;
+  if (mode === 'basket') return <Basket state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'food') return <Food state={state} update={update} today={today} onExit={() => setMode('home')} onHealth={() => setMode('health')} />;
   if (mode === 'umrah') return <UmrahHub state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} start={uStart ?? umrahStart ?? 'rites'} backLabel={_t("Практика")} onExit={() => setMode('home')} />;
   if (mode === 'videos') return <Videos state={state} update={update} habitName={habit?.action} open={vref} onExit={() => setMode('home')} onFinish={markHabit} />;
@@ -141,6 +144,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
     langs: { ic: 'lang', badge: due, title: _t("Языки"), sub: state.course ? _t("Английский A1: день {0}{1}", state.course.day + 1, due ? _t(" · {0} к повторению", due) : '') : state.courseAr ? _t("Арабский A1: день {0}{1}", state.courseAr.day + 1, due ? _t(" · {0} к повторению", due) : '') : due ? _t("{0} карточек к повторению", due) : isEn ? _t("Арабский A1, карточки слов") : _t("Курсы английского и арабского, карточки слов"), pct: state.course ? (state.course.day + 1) / A1.length : state.courseAr ? (state.courseAr.day + 1) / 30 : undefined, open: () => setMode('langs') },
     body: { ic: 'leaf', title: _t("Здоровье и питание"), sub: _t("Вода {0}/{1} · еда {2} из 3 · сон, посты", health(state).water[today] ?? 0, health(state).waterGoal, Object.keys(foodOf(state).meals[today] ?? {}).length), open: () => setMode('food') },
     ...(mamaOf(state) ? { nap: { ic: 'moon', title: _t("Пока малыш спит"), sub: (() => { const n = state.sis?.nap?.[today]?.length ?? 0; return n ? _tj("Сегодня сделано: {0}", n) : _t("Дуа, аят, тасбих: по 1–3 минуты"); })(), open: () => setMode('nap') } } : {}),
+    basket: { ic: 'cart', title: _t("Корзина"), sub: (() => { const b = basketOf(state); if (b.trip) return _tj("Идёт поход: {0} из {1}", money(tripSums(b.trip.items).total, b.cur), money(b.trip.budget, b.cur)); const n = b.list.filter((x) => !x.got).length; return n ? _tj("В списке {0} · покупки с бюджетом", n) : _t("Покупки с бюджетом: сколько выйдет на кассе"); })(), open: () => setMode('basket') },
     focus: { ic: 'timer', title: _t("Фокус-таймер"), sub: _t("Засечь время на любое дело"), open: () => setMode('focus') },
     umrah: { ic: 'kaaba', title: _t("Умра"), sub: state.umrah?.prep?.length || state.umrah?.ready ? _t("Готовность {0}%", umrahReady(state)) : _t("Обряды со счётчиком, подготовка, дуа"), open: () => setMode('umrah') },
     quit: { ic: 'shield', title: _t("Хочу оставить"), sub: (() => { const a = activeQuits(state); return a.length ? a.map((q) => _t("{0}: {1} дн.", q.what, cleanDays(q, today))).join(' · ') : _t("Оставить вредную привычку, тайно"); })(), open: () => onQuit?.() },
@@ -275,7 +279,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
       </button>
       {listOpen && (
         <>
-          {[[_t("Поклонение"), ['nap', 'quran', 'azkar', 'tasbih', 'sadaqa']], [_t("Знания"), ['videos', 'books', 'langs', 'khutba']], [_t("Тело и время"), ['body', 'halal', 'focus']]].map(([name, ids]) => shown(ids as string[]).length > 0 && (
+          {[[_t("Поклонение"), ['nap', 'quran', 'azkar', 'tasbih', 'sadaqa']], [_t("Знания"), ['videos', 'books', 'langs', 'khutba']], [_t("Тело и время"), ['body', 'basket', 'halal', 'focus']]].map(([name, ids]) => shown(ids as string[]).length > 0 && (
             <div key={name as string}>
               <div className="pgl">{name as string}</div>
               <div className="pgrp">{shown(ids as string[]).map(row)}</div>
@@ -309,12 +313,12 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
 }
 
 /** Practices offered in «Все практики» (tests sit in their own row there; umrah and safar are «Особые дни»). */
-const ALL_IDS = ['nap', 'sunnah', 'quran', 'azkar', 'tasbih', 'sadaqa', 'videos', 'books', 'langs', 'khutba', 'body', 'halal', 'focus', 'quit'];
+const ALL_IDS = ['nap', 'sunnah', 'quran', 'azkar', 'tasbih', 'sadaqa', 'videos', 'books', 'langs', 'khutba', 'body', 'basket', 'halal', 'focus', 'quit'];
 const FAV_MAX = 6;
 /** The button on a «Мои практики» row. */
 const VERB: Record<string, () => string> = {
   sunnah: () => _t("Отметить"), quran: () => _t("Читать"), azkar: () => _t("Читать"), tasbih: () => _t("Счёт"), sadaqa: () => _t("Открыть"), videos: () => _t("Дальше"), books: () => _t("Читать"),
-  langs: () => _t("Учить"), khutba: () => _t("Слушать"), body: () => _t("Открыть"), halal: () => _t("Сканировать"), focus: () => _t("Старт"), quit: () => _t("Открыть"),
+  langs: () => _t("Учить"), khutba: () => _t("Слушать"), body: () => _t("Открыть"), basket: () => _t("Открыть"), halal: () => _t("Сканировать"), focus: () => _t("Старт"), quit: () => _t("Открыть"),
   tests: () => _t("Пройти"), testUmrah: () => _t("Пройти"), testSalah: () => _t("Пройти"), umrah: () => _t("Открыть"), safar: () => _t("Открыть"),
 };
 
