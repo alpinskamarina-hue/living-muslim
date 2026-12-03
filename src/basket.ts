@@ -50,7 +50,7 @@ export const CATS: { k: string; t: () => string; ic: string; re: RegExp }[] = [
   { k: 'dairy', t: () => _t("Молочное и яйца"), ic: '🥛', re: /молок|кефир|йогурт|сыр|творог|сметан|масло сл|яйц|milk|yog|cheese|butter|egg|melk|kaas|boter|ei(e)?r|milch|käse|lait|fromage|œuf|süt|peynir|yumurta/i },
   { k: 'kids', t: () => _t("Для детей"), ic: '🧸', re: /подгуз|детск|пюре|смесь|салфетк.*дет|diaper|nappy|baby|kids|luier|kinder|windel|couche|bebek|bez/i },
   { k: 'home', t: () => _t("Для дома"), ic: '🧴', re: /мыл|шампун|порош|бумаг|салфет|губк|средств|паста зуб|soap|shampoo|detergent|paper|tissue|sponge|toothpaste|zeep|wasmiddel|papier|seife|savon|sabun|deterjan|peçete/i },
-  { k: 'sweet', t: () => _t("Сладкое"), ic: '🍫', re: /шокол|конфет|печень|торт|пирож|морожен|сладк|чипс|choc|candy|sweet|cookie|biscuit|cake|ice cream|chips|snoep|koek|taart|ijs|süß|kuchen|bonbon|gâteau|çikolata|tatlı|cips/i },
+  { k: 'sweet', t: () => _t("Сладкое"), ic: '🍫', re: /шокол|конфет|мармелад|haribo|gumm|bären|печень|торт|пирож|морожен|сладк|чипс|choc|candy|sweet|cookie|biscuit|cake|ice cream|chips|snoep|koek|taart|ijs|süß|kuchen|bonbon|gâteau|çikolata|tatlı|cips/i },
   { k: 'drinks', t: () => _t("Напитки"), ic: '🧃', re: /сок|вода|чай|кофе|лимонад|напит|juice|water|tea|coffee|soda|drink|sap|thee|koffie|saft|wasser|kaffee|jus|eau|café|su\b|çay|kahve|meyve suyu/i },
   { k: 'bread', t: () => _t("Хлеб и крупы"), ic: '🍞', re: /хлеб|лаваш|батон|рис|греч|макарон|паст|мук|овсян|круп|bread|rice|pasta|flour|oat|brood|rijst|meel|brot|reis|pain|riz|ekmek|pirinç/i },
   { k: 'veg', t: () => _t("Овощи и фрукты"), ic: '🥕', re: /овощ|фрукт|лук|картош|морков|помид|томат|огур|яблок|банан|апельс|лимон|финик|зелен|капуст|перец|veg|fruit|onion|potato|carrot|tomato|cucumber|apple|banana|orange|lemon|date|groente|fruit|ui\b|aardappel|wortel|appel|banaan|dadel|gemüse|obst|légume|sebze|meyve|hurma/i },
@@ -102,7 +102,7 @@ export function toPutBack(items: BasketItem[], budget: number): string[] {
 export function roundUps(total: number): number[] {
   const step = total >= 100 ? 10 : 5;
   const a = Math.ceil(total + 0.0001) , b = Math.ceil((total + 0.0001) / step) * step;
-  return [...new Set([b, a])].filter((x) => x - total >= 0.01).map((x) => r2(x - total)).sort((x, y) => y - x);
+  return [...new Set([b, a])].filter((x) => x - total >= 0.1).map((x) => r2(x - total)).sort((x, y) => y - x);
 }
 
 /** Finished trips by month («2026-12»). */

@@ -78,6 +78,7 @@ const S: Record<string, string> = {
   soap: '<path d="M3 3h.01M7 5h.01M11 7h.01M3 7h.01M7 9h.01M3 11h.01"/><rect x="15" y="5" width="4" height="4"/><path d="m19 9 2 2v10c0 .6-.4 1-1 1h-6c-.6 0-1-.4-1-1V11l2-2M13 14h8"/>',
   bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
   receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11"/>',
+  barcode: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 7v10M12 7v10M17 7v10"/>',
   keyboard: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
 };
 
@@ -228,7 +229,7 @@ const E: Record<string, string> = {
   '📎': 'clip', '🎙': 'mic', '🖼': 'gallery', '➤': 'send', '↩': 'reply', '🗑': 'trash', '🚩': 'flag', '⚔': 'challenge', '👑': 'amir', '👋': 'nudge',
   '➕': 'add', '＋': 'add', '🔍': 'search', '👁': 'views', '🔁': 'repeat', '🕐': 'time', '✏': 'note', '✎': 'edit', '✍': 'pattern-text', '⚠': 'warn',
   '🔕': 'mic-off', '🙈': 'hide', '📌': 'pinned', '🙂': 'emoji', '🗂': 'folder', '📁': 'folder', '👍': 'agree', '☐': 'task', '🙏': 'amin', '🤍': 'love', '🧱': 'task',
-  '🛒': 'cart', '🍗': 'drumstick', '🥛': 'milk', '🍞': 'wheat', '🥕': 'carrot', '🧸': 'baby', '🍫': 'candy', '🧃': 'cup', '🧴': 'soap', '🛍': 'bag', '🧾': 'receipt', '⌨': 'keyboard',
+  '🛒': 'cart', '🍗': 'drumstick', '🥛': 'milk', '🍞': 'wheat', '🥕': 'carrot', '🧸': 'baby', '🍫': 'candy', '🧃': 'cup', '🧴': 'soap', '🛍': 'bag', '🧾': 'receipt', '⌨': 'keyboard', '▦': 'barcode',
   '📄': 'doc', '📝': 'doc', '📋': 'doc', '📱': 'phone', '📍': 'pin', '🔥': 'fire', '🏅': 'medal', '🏆': 'medal', '🚿': 'water', '⚙': 'settings',
 };
 
