@@ -283,6 +283,72 @@ if(tg)tg.addEventListener('click',function(e){var b=e.target.closest('button');i
 }
 
 // ---------- article ----------
+// ---------- share, circle ----------
+// Plain links only: no third-party scripts or counters. "Share…" uses the phone's own share sheet where there is one.
+const ICO = { wa: ['#25d366', 'W'], tg: ['#2aabee', 'T'], vk: ['#0077ff', 'VK'], vb: ['#7360f2', 'V'], fb: ['#1877f2', 'f'], x: ['#111', 'X'], em: ['#4f6357', '@'] };
+function shareBlock(p, lang) {
+  const u = SITE + url(p), e = encodeURIComponent, eu = e(u), et = e(p.title), both = e(`${p.title} ${u}`);
+  const nets = lang === 'ru'
+    ? [['wa', 'WhatsApp', `https://wa.me/?text=${both}`], ['tg', 'Telegram', `https://t.me/share/url?url=${eu}&text=${et}`], ['vk', 'ВКонтакте', `https://vk.com/share.php?url=${eu}&title=${et}`], ['vb', 'Viber', `viber://forward?text=${both}`]]
+    : [['wa', 'WhatsApp', `https://wa.me/?text=${both}`], ['tg', 'Telegram', `https://t.me/share/url?url=${eu}&text=${et}`], ['fb', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${eu}`], ['x', 'X', `https://x.com/intent/post?text=${et}&url=${eu}`], ['em', 'Email', `mailto:?subject=${et}&body=${eu}`]];
+  const ru = lang === 'ru';
+  const circleUrl = `/app/?blog=${e(url(p))}&bt=${et}`;
+  return `<section class="share" aria-label="${ru ? 'Поделиться' : 'Share'}"><h2 id="share">${ru ? 'Поделиться статьёй' : 'Share this article'}</h2>
+<div class="sh-row" data-url="${esc(u)}" data-title="${esc(p.title)}"><button type="button" class="sb main sh-native" hidden><i>↗</i>${ru ? 'Поделиться…' : 'Share…'}</button>${nets.map(([k, n, h]) => `<a class="sb" href="${esc(h)}" target="_blank" rel="noopener nofollow"><i style="background:${ICO[k][0]}">${ICO[k][1]}</i>${n}</a>`).join('')}<button type="button" class="sb sh-copy"><i style="background:#4f6357">🔗</i>${ru ? 'Скопировать ссылку' : 'Copy link'}<span class="ok" hidden>${ru ? 'Готово' : 'Copied'}</span></button></div></section>
+<aside class="tocircle"><div><b>${ru ? 'Обсудите статью в своём Круге' : 'Discuss it with your Circle'}</b><p>${ru ? 'Отправьте её братьям или сёстрам из вашего Круга в Living Muslim и прочитайте вместе.' : 'Send it to your brothers or sisters in your Living Muslim Circle and read it together.'}</p></div><a class="btn gold" href="${esc(circleUrl)}" rel="nofollow">${ru ? 'Отправить в Круг' : 'Send to Circle'}</a></aside>`;
+}
+const SHARE_JS = `<script>
+(function(){var r=document.querySelector('.sh-row');if(!r)return;var u=r.dataset.url,t=r.dataset.title,n=r.querySelector('.sh-native'),c=r.querySelector('.sh-copy');
+if(navigator.share){n.hidden=false;n.onclick=function(){navigator.share({title:t,url:u}).catch(function(){});};}
+c.onclick=function(){var k=c.querySelector('.ok');var done=function(){k.hidden=false;setTimeout(function(){k.hidden=true},2000)};if(navigator.clipboard)navigator.clipboard.writeText(u).then(done,function(){prompt('',u)});else prompt('',u);};})();
+</script>`;
+
+// ---------- comments ----------
+// Comments live in Supabase (supabase/blog-comments.sql). People sign in with their Living Muslim account; a new comment
+// shows after an admin approves it. Until the SQL is run the section stays hidden.
+function commentsBlock(p, lang) {
+  const ru = lang === 'ru';
+  return `<section class="cmts" id="comments" data-slug="${esc(p.slug)}" data-lang="${lang}" hidden><h2>${ru ? 'Комментарии' : 'Comments'} <span class="cm-n"></span></h2>
+<div class="card cm-form"><textarea maxlength="2000" placeholder="${ru ? 'Поделитесь мыслью или задайте вопрос…' : 'Share a thought or ask a question…'}"></textarea>
+<div class="cm-to" hidden></div>
+<div class="cm-row"><input class="cm-name" maxlength="40" placeholder="${ru ? 'Ваше имя' : 'Your name'}" aria-label="${ru ? 'Ваше имя' : 'Your name'}"><button type="button" class="btn gold cm-send"></button></div>
+<p class="cm-note">${ru ? 'Пишем с уважением. Комментарий появится после проверки.' : 'Please be kind. Your comment will appear after review.'}</p><p class="cm-msg" hidden></p></div>
+<div class="cm-list"></div></section>`;
+}
+const COMMENTS_JS = `<script>
+(function(){var S=document.getElementById('comments');if(!S)return;
+var SB='https://pbpllsoiesquknuibyyj.supabase.co',K='sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo',slug=S.dataset.slug,L=S.dataset.lang,ru=L==='ru',page=location.pathname;
+var T=ru?{send:'Отправить',login:'Войти и отправить',reply:'Ответить',to:'Ответ для',cancel:'отменить',wait:'ждёт проверки',thanks:'Спасибо! Комментарий появится после проверки.',slow:'Слишком много комментариев подряд, попробуйте через несколько минут.',err:'Не получилось отправить, попробуйте ещё раз.',team:'Living Muslim',now:'только что'}:{send:'Send',login:'Sign in and send',reply:'Reply',to:'Reply to',cancel:'cancel',wait:'awaiting review',thanks:'Thank you! Your comment will appear after review.',slow:'Too many comments in a row, please try again in a few minutes.',err:'Could not send, please try again.',team:'Living Muslim',now:'just now'};
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){return null}}
+function tok(){var a=ls('lm.auth');if(!a||!a.access_token)return Promise.resolve(null);if(a.expires_at-Date.now()>60000)return Promise.resolve(a.access_token);
+return fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:a.refresh_token})}).then(function(r){if(!r.ok){if(r.status===400||r.status===401)ls('lm.auth',null);return null}return r.json()}).then(function(j){if(!j||!j.access_token)return null;var c=JSON.parse(atob(j.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));a.access_token=j.access_token;a.refresh_token=j.refresh_token;a.expires_at=c.exp*1000;ls('lm.auth',a);return j.access_token}).catch(function(){return null})}
+function rpc(f,b,t){return fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+(t||K),'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw r.status;return r.json()})}
+function e(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ago(d){var m=(Date.now()-new Date(d))/6e4;if(m<2)return T.now;try{var f=new Intl.RelativeTimeFormat(L,{numeric:'auto'});return m<60?f.format(-Math.round(m),'minute'):m<1440?f.format(-Math.round(m/60),'hour'):f.format(-Math.round(m/1440),'day')}catch(x){return new Date(d).toLocaleDateString(L)}}
+var COL=['#1f7a4d','#b88a2c','#3b6fb6','#9a4f7d','#c0613a','#2f8f8a'];
+var ta=S.querySelector('textarea'),nm=S.querySelector('.cm-name'),btn=S.querySelector('.cm-send'),msg=S.querySelector('.cm-msg'),to=S.querySelector('.cm-to'),list=S.querySelector('.cm-list'),parent=null,mine=ls('lm.blogMine')||{};
+var su=ls('lm.signup');nm.value=ls('lm.blogName')||(su&&su.name)||'';
+var dr=ls('lm.blogDraft');if(dr&&dr.u===page){ta.value=dr.b||'';ls('lm.blogDraft',null)}
+tok().then(function(t){btn.textContent=t?T.send:T.login});
+function one(c,kids){var i=c.name.charAt(0).toUpperCase(),col=COL[c.name.length%COL.length];
+return '<div class="cm'+(c.parent?' reply':'')+'"><div class="av" style="background:'+(c.team?'#b88a2c':col)+'">'+e(i)+'</div><div><div class="nm">'+e(c.name)+(c.team?'<span class="badge">'+T.team+'</span>':'')+' <span>'+(c.wait?T.wait:ago(c.at))+'</span></div><p>'+e(c.body).replace(/\\n/g,'<br>')+'</p>'+(c.wait?'':'<div class="act"><button type="button" data-like="'+c.id+'"'+(c.liked?' class="on"':'')+'>🤲 '+(c.likes||'')+'</button>'+(c.parent?'':'<button type="button" data-reply="'+c.id+'" data-name="'+e(c.name)+'">'+T.reply+'</button>')+'</div>')+'</div></div>'+(kids||'')}
+function draw(arr){var mw=(mine[slug+L]||[]).filter(function(x){return !arr.some(function(c){return c.id===x.id})&&Date.now()-new Date(x.at)<7*864e5});mine[slug+L]=mw;ls('lm.blogMine',mine);
+var all=arr.concat(mw.map(function(x){return Object.assign({wait:true},x)}));S.querySelector('.cm-n').textContent=arr.length?'('+arr.length+')':'';
+list.innerHTML=all.filter(function(c){return !c.parent}).map(function(c){return one(c,all.filter(function(k){return k.parent===c.id}).map(function(k){return one(k)}).join(''))}).join('')}
+function load(){return tok().then(function(t){return rpc('lm_blog_comments',{p_slug:slug,p_lang:L},t)}).then(function(a){S.hidden=false;draw(a)})}
+load().catch(function(){});
+list.onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
+if(b.dataset.reply){parent=+b.dataset.reply;to.hidden=false;to.innerHTML=T.to+' '+e(b.dataset.name)+' · <a href="#" class="cm-x">'+T.cancel+'</a>';ta.focus();return}
+if(b.dataset.like)tok().then(function(t){if(!t){go();return}rpc('lm_blog_comment_like',{p_id:+b.dataset.like},t).then(function(r){b.className=r.liked?'on':'';b.textContent='🤲 '+(r.likes||'')})})};
+to.onclick=function(ev){if(ev.target.classList.contains('cm-x')){ev.preventDefault();parent=null;to.hidden=true}};
+function go(){ls('lm.blogDraft',{u:page,b:ta.value});ls('lm.blogBack',{u:page,at:Date.now()});location.href='/?home&login'+(ru?'':'&lang=en')+'#join'}
+btn.onclick=function(){var b=ta.value.trim();if(b.length<2){ta.focus();return}ls('lm.blogName',nm.value.trim());
+tok().then(function(t){if(!t){go();return}btn.disabled=true;return rpc('lm_blog_comment_add',{p_slug:slug,p_lang:L,p_name:nm.value.trim(),p_body:b,p_parent:parent},t).then(function(r){btn.disabled=false;
+if(r.error){msg.hidden=false;msg.textContent=r.error==='slow'?T.slow:T.err;if(r.error==='auth')go();return}
+ta.value='';parent=null;to.hidden=true;if(r.status==='wait'){(mine[slug+L]=mine[slug+L]||[]).push({id:r.id,name:nm.value.trim()||(ru?'Читатель':'Reader'),body:b,at:new Date().toISOString()});ls('lm.blogMine',mine);msg.hidden=false;msg.textContent=T.thanks}else msg.hidden=true;load()})}).catch(function(){btn.disabled=false;msg.hidden=false;msg.textContent=T.err})};
+})();
+</script>`;
+
 const DUA_JS = `<script>
 document.querySelectorAll('.dua').forEach(function(c){c.querySelectorAll('.dtabs button').forEach(function(b){b.addEventListener('click',function(){c.querySelectorAll('.dtabs button').forEach(function(x){x.classList.toggle('on',x===b);});var k=b.getAttribute('data-t');c.querySelectorAll('[data-k]').forEach(function(p){p.hidden=!(k==='all'||p.getAttribute('data-k')===k);});});});
 var cp=c.querySelector('.dcopy');if(cp)cp.addEventListener('click',function(){var t=[].map.call(c.querySelectorAll('[data-k]'),function(p){return p.textContent;}).join('\\n');try{navigator.clipboard.writeText(t);cp.textContent=cp.getAttribute('data-done');}catch(e){}});});
@@ -332,11 +398,15 @@ ${tocItems.length > 2 ? `<nav class="toc" aria-label="${t.toc}"><div class="h">$
 ${faqHtml}
 ${sources.length ? `<section class="src"><h2 id="sources">${t.sources}</h2><ol>${sources.map((s) => `<li>${srcItem(s)}</li>`).join('')}</ol></section>` : ''}
 ${authorCard(a, t)}
+${shareBlock(p, lang)}
 </article>
+${commentsBlock(p, lang)}
 ${related.length ? `<section class="rel"><h2>${t.also}</h2><div class="rcards">${related.map(relCard).join('\n')}</div></section>` : ''}
 <p class="lnav">${pair ? `<a href="${url(pair)}" hreflang="${pair.lang}">${t.other}</a>` : ''}<a href="${BASE[lang]}">${t.allPosts}</a></p>
 </main>
 ${dua ? DUA_JS : ''}
+${SHARE_JS}
+${COMMENTS_JS}
 ` + footer(lang);
 }
 

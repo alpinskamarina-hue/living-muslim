@@ -76,6 +76,16 @@ export let authError = '';
   if (at || authError) history.replaceState(null, '', location.pathname + location.search);
 })();
 
+/** Signed in from a blog article ("Sign in to comment"): go back to its comments. Set by the blog page, lives 30 minutes. */
+(function blogBack() {
+  try {
+    const b = JSON.parse(localStorage.getItem('lm.blogBack') || 'null');
+    if (!b || !load()) return;
+    localStorage.removeItem('lm.blogBack');
+    if (Date.now() - (b.at || 0) < 30 * 60_000 && /^\/(en\/)?blog\/[a-z0-9-]+\/$/.test(b.u)) location.replace(b.u + '#comments');
+  } catch { /* */ }
+})();
+
 export function authMe(): AuthSession['user'] | null { return load()?.user ?? null; }
 
 /** A valid access token, refreshed if it is about to expire. Null when signed out or the refresh failed. */

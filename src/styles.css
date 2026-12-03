@@ -7316,3 +7316,14 @@ body:has(.cc-compose) .ai-nudge { display: none; }
 .fw-say button { display: inline-block; margin-top: 6px; border: 0; background: #1f6b45; color: #fff; border-radius: 10px; padding: 5px 10px; font: inherit; font-weight: 700; font-size: 12.5px; cursor: pointer; }
 .ai-nudge.over { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 25; border-radius: 18px; }
 .ai-msg.it b { font-weight: 800; background: linear-gradient(transparent 55%, rgba(217, 173, 85, .45) 55%); padding: 0 2px; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* Blog article sent to the circle ("Send to Circle" on /blog). */
+.cc-blog { display: flex; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px; margin: 2px 0 4px; text-decoration: none; color: var(--ink); max-width: 300px; }
+.cc-blog i { flex: none; width: 48px; height: 48px; border-radius: 9px; background: linear-gradient(135deg, #0f5132, #1f7a4d); color: #d9ad55; display: grid; place-items: center; font-style: normal; font-size: 22px; }
+.cc-blog span { display: flex; flex-direction: column; min-width: 0; }
+.cc-blog small { color: var(--ink-2); font-size: 11.5px; }
+.cc-blog b { font-size: 13.5px; line-height: 1.25; overflow-wrap: anywhere; }
+.cc-blog-out { display: flex; align-items: center; gap: 10px; margin: 0 10px 6px; padding: 8px 10px; border-radius: 12px; background: var(--green-soft, #e1efe5); }
+.cc-blog-out span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.cc-blog-out small { color: var(--ink-2); font-size: 11.5px; }
+.cc-blog-out b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-blog-out button { border: 0; background: none; font-size: 16px; color: var(--ink-2); cursor: pointer; padding: 4px; }
