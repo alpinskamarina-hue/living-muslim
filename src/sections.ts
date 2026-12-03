@@ -47,6 +47,7 @@ const LIST: [string, string, SecGroup][] = [
   ['sadaqa', 'Садака', 'life'],
   ['safar', 'Сафар', 'life'],
   ['halal', 'Халяль-сканер', 'life'],
+  ['basket', 'Корзина', 'life'],
   ['plans', 'Планы', 'life'],
   ['quit', 'Хочу оставить', 'life'],
   ['garden', 'Сад', 'life'],
@@ -81,7 +82,7 @@ const ACTS: Record<string, string> = {
   book_add: 'Книг добавлено', book_done: 'Дочитали книгу', test_done: 'Прошли тест', prayer: 'Отметок намаза', sunnah: 'Отметок сунны', azkar_done: 'Азкары прочитаны',
   count: 'Нажатий тасбиха', meal: 'Приёмов пищи отмечено', water: 'Стаканов воды', workout: 'Тренировок', scan: 'Сканирований',
   deed: 'Добрых дел отмечено', ask: 'Вопросов помощнику', send: 'Сообщений отправлено', event: 'Дел и событий добавлено',
-  goal_add: 'Целей создано', step: 'Шагов отмечено', card: 'Карточек повторено', mark: 'Отметок', trip: 'Поездок создано', view: 'Просмотров',
+  goal_add: 'Целей создано', step: 'Шагов отмечено', card: 'Карточек повторено', mark: 'Отметок', trip: 'Поездок создано', view: 'Просмотров', item: 'Товаров добавлено',
 };
 
 export function actName(a: string): string {

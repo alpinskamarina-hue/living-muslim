@@ -175,6 +175,7 @@ export interface AppState {
   goals?: Goal[];
   food?: FoodState;
   sadaqa?: SadaqaState;
+  basket?: BasketState;
   ramadan?: RamadanState;
   goalReview?: string; // day of the last weekly review
   pastTrips?: PastTrip[];
@@ -501,4 +502,27 @@ export interface Ping {
   /** Set relative to a prayer («после Зухра»): which one, for the label. */
   prayer?: Anchor | 'jumuah';
   made: number;
+}
+
+/** «Корзина»: shopping with a budget. Kept on the phone only. */
+export type BasketDeal = '2for1' | '3for2' | '2nd50' | 'pct';
+export interface BasketItem { id: string; name: string; price: number; qty: number; deal?: BasketDeal; pct?: number; planned?: boolean; cat?: string }
+export interface BasketTrip {
+  id: string; date: string; shop: string; budget: number; items: BasketItem[];
+  /** Set when the trip is finished. */
+  total?: number; saved?: number; sadaqa?: number; at?: number;
+}
+export interface BasketListItem { id: string; name: string; qty: number; got?: boolean }
+export interface BasketState {
+  cur: string;
+  budget: number;
+  shops: string[];
+  dua: boolean;
+  useList: boolean;
+  trip: BasketTrip | null;
+  history: BasketTrip[];
+  list: BasketListItem[];
+  /** Last price seen per product name (lower case), for list estimates. */
+  prices: Record<string, number>;
+  monthLimit?: number;
 }

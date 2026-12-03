@@ -1,0 +1,526 @@
+// «Корзина»: a shopping trip with a budget. Budget bar, items with − and +, deals, voice or manual entry, a warning with
+// what to put back, the total with rounding up for sadaqa, a list made in advance and the month's spending.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Ic } from './LIcon';
+import type { AppState, BasketItem, BasketState, BasketTrip } from '../types';
+import {
+  basketOf, patchBasket, lineTotal, lineFull, tripSums, DEALS, dealLabel, CATS, OTHER, catOf, guessCat, catIc,
+  parseSaid, toPutBack, roundUps, monthSum, monthTrips, prevYm, money, r2, MARKET_DUA,
+} from '../basket';
+import { sadaqaOf } from './Sadaqa';
+import { listen, sttAvailable, type Listening } from '../speech';
+import { _t, _tj, isEn, LOC } from '../i18n';
+import { track } from '../usage';
+import { uid } from '../store';
+
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void }
+
+const BUDGETS = [20, 30, 50, 100];
+const MONTHS_RU = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monShort = (ym: string) => (isEn ? MONTHS_EN : MONTHS_RU)[Number(ym.slice(5, 7)) - 1];
+const monLong = (ym: string) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString(LOC, { month: 'long', year: 'numeric' });
+const numIn = (v: string) => { const n = Number(v.replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : NaN; };
+const key = (name: string) => name.trim().toLowerCase();
+/** A list line «Финики» is covered by «Финики Medjool» in the basket. */
+const covers = (listName: string, itemName: string) => { const l = key(listName), i = key(itemName); return Boolean(l) && (i === l || i.startsWith(l + ' ')); };
+
+type Draft = { id?: string; name: string; price: string; qty: number; deal?: BasketItem['deal']; pct: string; cat?: string; planned?: boolean; listId?: string };
+const emptyDraft = (): Draft => ({ name: '', price: '', qty: 1, pct: '', planned: false });
+
+export function Basket({ state, update, today, onExit }: Props) {
+  const b = basketOf(state);
+  const [tab, setTab] = useState<'trip' | 'list' | 'month'>('trip');
+  const set = (fn: (x: BasketState) => Partial<BasketState>) => update((s) => patchBasket(s, fn));
+
+  return (
+    <div className="sess light-sess bk">
+      <div className="sess-top">
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
+        <div><b>{_t("Корзина")}</b><small>{b.trip ? _tj("{0} · бюджет {1}", b.trip.shop || _t("Магазин"), money(b.trip.budget, b.cur)) : _t("Покупки с бюджетом: всегда видно, сколько выйдет на кассе")}</small></div>
+      </div>
+      <div className="seg">
+        {([['trip', b.trip ? _t("Поход") : _t("В магазин")], ['list', b.list.filter((x) => !x.got).length ? _tj("Список · {0}", b.list.filter((x) => !x.got).length) : _t("Список")], ['month', _t("Месяц")]] as const).map(([k, l]) => (
+          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
+        ))}
+      </div>
+      <div className="h-wrap">
+        {tab === 'trip' && (b.trip ? <Trip b={b} trip={b.trip} set={set} update={update} today={today} /> : <Start b={b} set={set} today={today} />)}
+        {tab === 'list' && <ListTab b={b} set={set} />}
+        {tab === 'month' && <Month b={b} set={set} today={today} />}
+      </div>
+    </div>
+  );
+}
+
+// ---------- start ----------
+function Start({ b, set, today }: { b: BasketState; set: (fn: (x: BasketState) => Partial<BasketState>) => void; today: string }) {
+  const [budget, setBudget] = useState(b.budget);
+  const [own, setOwn] = useState(BUDGETS.includes(b.budget) ? '' : String(b.budget));
+  const [shop, setShop] = useState(b.shops[0] ?? '');
+  const open = b.list.filter((x) => !x.got);
+  const est = r2(open.reduce((a, x) => a + (b.prices[key(x.name)] ?? 0) * x.qty, 0));
+  const last = b.history[0];
+  const go = () => {
+    const bud = own ? numIn(own) : budget;
+    if (!(bud > 0)) return;
+    track('basket', 'start');
+    const sh = shop.trim().slice(0, 40);
+    set((x) => ({
+      budget: bud,
+      shops: sh ? [sh, ...x.shops.filter((v) => v !== sh)].slice(0, 6) : x.shops,
+      trip: { id: uid(), date: today, shop: sh, budget: bud, items: [] },
+    }));
+  };
+  return (
+    <>
+      <div className="h-card">
+        <small>{_t("Бюджет на этот раз")}</small>
+        <b className="h-big sm">{money(own ? numIn(own) || 0 : budget, b.cur)}</b>
+        <div className="choices">
+          {BUDGETS.map((v) => <button key={v} type="button" aria-pressed={!own && budget === v} onClick={() => { setBudget(v); setOwn(''); }}>{money(v, b.cur).replace('.00', '')}</button>)}
+          <input className="bk-own" type="number" inputMode="decimal" min="1" placeholder={_t("своя")} value={own} onChange={(e) => setOwn(e.target.value)} aria-label={_t("Своя сумма")} />
+        </div>
+      </div>
+      <div className="h-card">
+        <label className="field bk-field">{_t("Магазин")}
+          <input value={shop} maxLength={40} onChange={(e) => setShop(e.target.value)} placeholder={_t("Например, Lidl у дома")} />
+        </label>
+        {b.shops.length > 0 && <div className="choices">{b.shops.map((v) => <button key={v} type="button" aria-pressed={shop === v} onClick={() => setShop(v)}>{v}</button>)}</div>}
+        <div className="meal-h bk-sw"><span><b>{_t("Дуа при входе на рынок")}</b><small>{_t("Показать в начале похода")}</small></span>
+          <label className="switch"><input type="checkbox" checked={b.dua} onChange={(e) => set(() => ({ dua: e.target.checked }))} /><span /></label>
+        </div>
+        {open.length > 0 && (
+          <div className="meal-h bk-sw"><span><b>{_tj("Взять из списка: {0}", open.length)}</b><small>{est > 0 ? _tj("примерно {0} по прошлым ценам", money(est, b.cur)) : _t("товары будут под рукой в корзине")}</small></span>
+            <label className="switch"><input type="checkbox" checked={b.useList} onChange={(e) => set(() => ({ useList: e.target.checked }))} /><span /></label>
+          </div>
+        )}
+        <div className="meal-h bk-sw"><span><b>{_t("Валюта")}</b></span>
+          <select value={b.cur} onChange={(e) => set(() => ({ cur: e.target.value }))}>
+            {['€', '$', '£', '₽', '₸', _t("сум"), '₺', 'AED', 'SAR', 'zł', 'лв'].map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      </div>
+      <button type="button" className="pri-btn bk-big" onClick={go}><Ic e="🛒" cls="lead" />{_t("Начать покупки")}</button>
+      {last && <p className="tiny bk-c">{_tj("Прошлый раз: {0}, {1} из {2}", last.shop || _t("магазин"), money(last.total ?? 0, b.cur), money(last.budget, b.cur))}</p>}
+    </>
+  );
+}
+
+// ---------- the trip ----------
+function Trip({ b, trip, set, update, today }: { b: BasketState; trip: BasketTrip; set: (fn: (x: BasketState) => Partial<BasketState>) => void; update: Props['update']; today: string }) {
+  const sums = tripSums(trip.items);
+  const left = r2(trip.budget - sums.total);
+  const pct = sums.total / Math.max(0.01, trip.budget);
+  const level = pct > 1 ? 'over' : pct >= 0.9 ? 'warn' : '';
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [overOpen, setOverOpen] = useState(false);
+  const [finish, setFinish] = useState(false);
+  const [duaOpen, setDuaOpen] = useState(() => b.dua && trip.items.length === 0);
+  const [editBud, setEditBud] = useState<string | null>(null);
+  const [voice, setVoice] = useState<{ text: string; l: Listening | null } | null>(null);
+  const wasOver = useRef(pct > 1);
+  // Crossing the budget opens the sheet once; it opens again only after going back under and over again.
+  useEffect(() => {
+    if (pct > 1 && !wasOver.current) setOverOpen(true);
+    wasOver.current = pct > 1;
+  }, [pct]);
+
+  const setTrip = (fn: (t: BasketTrip) => Partial<BasketTrip>) => set((x) => (x.trip ? { trip: { ...x.trip, ...fn(x.trip) } } : {}));
+  const setQty = (id: string, d: number) => setTrip((t) => ({ items: t.items.map((it) => (it.id === id ? { ...it, qty: Math.max(1, it.qty + d) } : it)) }));
+  const remove = (ids: string[]) => setTrip((t) => ({ items: t.items.filter((it) => !ids.includes(it.id)) }));
+  const listLeft = b.useList ? b.list.filter((x) => !x.got && !trip.items.some((it) => it.planned && covers(x.name, it.name))) : [];
+
+  const save = (d: Draft) => {
+    const price = numIn(d.price);
+    if (!d.name.trim() || !(price >= 0) || Number.isNaN(price)) return;
+    const it: BasketItem = {
+      id: d.id ?? uid(), name: d.name.trim().slice(0, 60), price: r2(price), qty: Math.max(1, d.qty),
+      ...(d.deal ? { deal: d.deal } : {}), ...(d.deal === 'pct' ? { pct: Math.min(90, Math.max(1, numIn(d.pct) || 0)) } : {}),
+      ...(d.cat ? { cat: d.cat } : {}), ...(d.planned || b.list.some((l) => !l.got && covers(l.name, d.name)) ? { planned: true } : {}),
+    };
+    if (!d.id) track('basket', 'item');
+    setTrip((t) => ({ items: d.id ? t.items.map((x) => (x.id === d.id ? it : x)) : [...t.items, it] }));
+    setDraft(null);
+  };
+
+  const startVoice = () => {
+    const lang = isEn ? 'en-GB' : 'ru-RU';
+    const l = listen(lang, (t) => setVoice((v) => (v ? { ...v, text: t } : v)), (t) => {
+      setVoice(null);
+      if (!t) return;
+      const p = parseSaid(t);
+      const known = b.prices[key(p.name)];
+      setDraft({ ...emptyDraft(), name: p.name, price: p.price !== undefined ? String(p.price) : known ? String(known) : '', qty: p.qty });
+    });
+    setVoice({ text: '', l });
+  };
+
+  const fromList = (x: BasketState['list'][number]) => {
+    const known = b.prices[key(x.name)];
+    setDraft({ ...emptyDraft(), name: x.name, qty: x.qty, price: known ? String(known) : '', planned: true, listId: x.id });
+  };
+
+  if (finish) return <Finish b={b} trip={trip} set={set} update={update} today={today} onBack={() => setFinish(false)} />;
+
+  return (
+    <>
+      {duaOpen && (
+        <div className="bk-dua">
+          <div className="bk-dua-h"><b>{_t("Дуа при входе на рынок")}</b><button type="button" className="icon-btn" onClick={() => setDuaOpen(false)} aria-label={_t("Закрыть")}><Ic e="✕" /></button></div>
+          <p className="bk-ar" lang="ar" dir="rtl">{MARKET_DUA.ar}</p>
+          <small className="bk-trl">{MARKET_DUA.tr}</small>
+          <small>{_t("«Нет божества, кроме Аллаха, Единого, нет у Него сотоварища. Ему принадлежит власть и Ему хвала. Он оживляет и умерщвляет, и Он Живой, не умирает. В Его руке благо, и Он над всем мощен». ат-Тирмизи, 3428; Ибн Маджа, 2235")}</small>
+        </div>
+      )}
+
+      <button type="button" className={`bk-bud ${level}`} onClick={() => (level === 'over' ? setOverOpen(true) : setEditBud(String(trip.budget)))}>
+        <small>{level === 'over' ? _t("Бюджет превышен") : _tj("Потрачено из {0}", money(trip.budget, b.cur))}</small>
+        <b>{money(sums.total, b.cur)} <span>{left >= 0 ? _tj("осталось {0}", money(left, b.cur)) : _tj("на {0} больше", money(-left, b.cur))}</span></b>
+        <i className="bk-bar"><i style={{ width: `${Math.min(100, Math.round(pct * 100))}%` }} /></i>
+        <span className="bk-bud-r"><span>{sums.saved > 0 ? _tj("Скидки сэкономили {0}", money(sums.saved, b.cur)) : _t("Нажми, чтобы изменить бюджет")}</span><span>{Math.round(pct * 100)}%</span></span>
+      </button>
+      {level === 'warn' && <p className="tiny bk-c bk-warn">{_tj("Почти у лимита: осталось {0}", money(left, b.cur))}</p>}
+
+      {editBud !== null && (
+        <div className="task-add">
+          <input type="number" inputMode="decimal" autoFocus value={editBud} onChange={(e) => setEditBud(e.target.value)} aria-label={_t("Бюджет")} />
+          <button type="button" className="pri-btn" onClick={() => { const v = numIn(editBud); if (v > 0) setTrip(() => ({ budget: v })); setEditBud(null); }}>OK</button>
+        </div>
+      )}
+
+      {listLeft.length > 0 && (
+        <div className="bk-from">
+          <small>{_tj("Из списка, осталось {0}:", listLeft.length)}</small>
+          <div className="choices">{listLeft.map((x) => <button key={x.id} type="button" onClick={() => fromList(x)}>＋ {x.name}{x.qty > 1 ? ` ×${x.qty}` : ''}</button>)}</div>
+        </div>
+      )}
+
+      {trip.items.length === 0 ? (
+        <div className="bk-empty"><Ic e="🛒" /><b>{_t("Корзина пока пуста")}</b><small>{_t("Добавляй товар, как только кладёшь его в корзину: голосом или вручную")}</small></div>
+      ) : (
+        <div className="bk-items">
+          {trip.items.map((it) => {
+            const dl = dealLabel(it);
+            return (
+              <div key={it.id} className="bk-it">
+                <span className="bk-e"><Ic e={catIc(it)} /></span>
+                <button type="button" className="bk-t" onClick={() => setDraft({ id: it.id, name: it.name, price: String(it.price), qty: it.qty, deal: it.deal, pct: it.pct ? String(it.pct) : '', cat: it.cat, planned: it.planned })}>
+                  <b>{it.name}</b>
+                  <small>{money(it.price, b.cur)}{dl && <em className="bk-tag">{dl}</em>}{it.planned && <em className="bk-tag ok">{_t("из списка")}</em>}</small>
+                </button>
+                <span className="bk-q">
+                  <button type="button" onClick={() => (it.qty > 1 ? setQty(it.id, -1) : remove([it.id]))} aria-label={it.qty > 1 ? _t("Меньше") : _t("Убрать")}>{it.qty > 1 ? '−' : <Ic e="🗑" />}</button>
+                  <b>{it.qty}</b>
+                  <button type="button" onClick={() => setQty(it.id, 1)} aria-label={_t("Больше")}>+</button>
+                </span>
+                <span className="bk-pr">{money(lineTotal(it), b.cur)}{lineFull(it) > lineTotal(it) && <s>{money(lineFull(it), b.cur)}</s>}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="bk-add">
+        {sttAvailable() && <button type="button" onClick={startVoice}><Ic e="🎙" /><span>{_t("Голосом")}</span></button>}
+        <button type="button" className="on" onClick={() => setDraft(emptyDraft())}><Ic e="⌨" /><span>{_t("Вручную")}</span></button>
+      </div>
+      <p className="tiny bk-c">{_t("Скоро: фото ценника и штрихкод с отметкой халяль")}</p>
+
+      {trip.items.length > 0 && <button type="button" className="gold-btn bk-big" onClick={() => setFinish(true)}>{_tj("К кассе · {0}", money(sums.total, b.cur))}</button>}
+      <button type="button" className="link-btn bk-c" onClick={() => { if (!trip.items.length || confirmCancel()) set(() => ({ trip: null })); }}>{_t("Отменить поход")}</button>
+
+      {voice && (
+        <Sheet onClose={() => { voice.l?.abort(); setVoice(null); }}>
+          <div className="bk-voice">
+            <span className="bk-mic"><Ic e="🎙" /></span>
+            <b>{voice.text || _t("Говори: «молоко 1,49, две штуки»")}</b>
+            <small>{_t("Название, цена и сколько штук")}</small>
+            <button type="button" className="pri-btn" onClick={() => voice.l?.stop()}>{_t("Готово")}</button>
+          </div>
+        </Sheet>
+      )}
+
+      {draft && <ItemSheet draft={draft} cur={b.cur} onChange={setDraft} onSave={save} onClose={() => setDraft(null)} onDelete={draft.id ? () => { remove([draft.id!]); setDraft(null); } : undefined} />}
+
+      {overOpen && level === 'over' && <OverSheet trip={trip} cur={b.cur} onKeep={() => setOverOpen(false)} onRemove={(ids) => { remove(ids); setOverOpen(false); }} />}
+    </>
+  );
+}
+
+// A confirm without the browser dialog: a second tap within 3 s.
+let cancelAt = 0;
+function confirmCancel() {
+  const now = Date.now();
+  if (now - cancelAt < 3000) return true;
+  cancelAt = now;
+  return false;
+}
+
+function Sheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  return (
+    <div className="bk-dim" onClick={onClose}>
+      <div className="bk-sheet" onClick={(e) => e.stopPropagation()} role="dialog">
+        <i className="bk-grab" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ItemSheet({ draft: d, cur, onChange, onSave, onClose, onDelete }: { draft: Draft; cur: string; onChange: (d: Draft) => void; onSave: (d: Draft) => void; onClose: () => void; onDelete?: () => void }) {
+  const price = numIn(d.price);
+  const ok = d.name.trim() && price >= 0 && d.price !== '';
+  const pv: BasketItem = { id: '', name: d.name, price: ok ? price : 0, qty: d.qty, deal: d.deal, pct: numIn(d.pct) || 0 };
+  const cat = d.cat ?? guessCat(d.name);
+  return (
+    <Sheet onClose={onClose}>
+      <b className="bk-sh-h">{d.id ? _t("Изменить товар") : _t("Добавить товар")}</b>
+      <label className="field bk-field">{_t("Название")}
+        <input autoFocus={!d.name} value={d.name} maxLength={60} onChange={(e) => onChange({ ...d, name: e.target.value })} placeholder={_t("Молоко 1 л")} />
+      </label>
+      <div className="bk-row2">
+        <label className="field bk-field">{_tj("Цена за штуку, {0}", cur)}
+          <input autoFocus={Boolean(d.name) && !d.price} type="number" inputMode="decimal" min="0" step="0.01" value={d.price} onChange={(e) => onChange({ ...d, price: e.target.value })} placeholder="1.49" />
+        </label>
+        <div className="field bk-field">{_t("Штук")}
+          <span className="bk-q big">
+            <button type="button" onClick={() => onChange({ ...d, qty: Math.max(1, d.qty - 1) })} aria-label={_t("Меньше")}>−</button>
+            <b>{d.qty}</b>
+            <button type="button" onClick={() => onChange({ ...d, qty: d.qty + 1 })} aria-label={_t("Больше")}>+</button>
+          </span>
+        </div>
+      </div>
+      <small className="bk-lbl">{_t("Акция")}</small>
+      <div className="choices">
+        {DEALS.map((x) => <button key={x.k ?? 'none'} type="button" aria-pressed={d.deal === x.k} onClick={() => onChange({ ...d, deal: x.k })}>{x.t()}</button>)}
+        {d.deal === 'pct' && <input className="bk-own" type="number" inputMode="numeric" min="1" max="90" value={d.pct} onChange={(e) => onChange({ ...d, pct: e.target.value })} placeholder="30" aria-label={_t("Скидка %")} />}
+      </div>
+      <small className="bk-lbl">{_t("Категория")}</small>
+      <div className="choices bk-cats">
+        {[...CATS, OTHER].map((c) => <button key={c.k} type="button" aria-pressed={cat === c.k} onClick={() => onChange({ ...d, cat: c.k })}><Ic e={c.ic} cls="lead" />{c.t()}</button>)}
+      </div>
+      {ok && (
+        <div className="bk-sum"><span>{d.qty > 1 ? _tj("За {0} шт. выйдет", d.qty) : _t("Выйдет")}</span><b>{money(lineTotal(pv), cur)}{lineFull(pv) > lineTotal(pv) && <s>{money(lineFull(pv), cur)}</s>}</b></div>
+      )}
+      <div className="bk-btns">
+        {onDelete ? <button type="button" className="ghost-btn" onClick={onDelete}>{_t("Убрать")}</button> : <button type="button" className="ghost-btn" onClick={onClose}>{_t("Отмена")}</button>}
+        <button type="button" className="pri-btn" disabled={!ok} onClick={() => onSave(d)}>{d.id ? _t("Сохранить") : ok ? _tj("Добавить · {0}", money(lineTotal(pv), cur)) : _t("Добавить")}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function OverSheet({ trip, cur, onKeep, onRemove }: { trip: BasketTrip; cur: string; onKeep: () => void; onRemove: (ids: string[]) => void }) {
+  const sums = tripSums(trip.items);
+  const suggest = toPutBack(trip.items, trip.budget);
+  const [pick, setPick] = useState<string[]>(suggest);
+  const order = [...trip.items].reverse().sort((a, b) => Number(Boolean(a.planned)) - Number(Boolean(b.planned)));
+  const after = r2(sums.total - trip.items.filter((x) => pick.includes(x.id)).reduce((a, x) => a + lineTotal(x), 0));
+  return (
+    <Sheet onClose={onKeep}>
+      <div className="bk-bud over">
+        <small>{_t("Бюджет превышен")}</small>
+        <b>{money(sums.total, cur)} <span>{_tj("на {0} больше", money(sums.total - trip.budget, cur))}</span></b>
+      </div>
+      <b className="bk-sh-h">{_t("Что можно отложить, чтобы уложиться:")}</b>
+      <div className="bk-items bk-scroll">
+        {order.map((it) => (
+          <label key={it.id} className="bk-it">
+            <span className="bk-e"><Ic e={catIc(it)} /></span>
+            <span className="bk-t"><b>{it.name}{it.qty > 1 ? ` ×${it.qty}` : ''}</b><small>{it.planned ? _t("из списка") : _t("не из списка")}</small></span>
+            <span className="bk-pr">{money(lineTotal(it), cur)}</span>
+            <input type="checkbox" checked={pick.includes(it.id)} onChange={(e) => setPick((p) => (e.target.checked ? [...p, it.id] : p.filter((x) => x !== it.id)))} />
+          </label>
+        ))}
+      </div>
+      <div className="bk-sum"><span>{pick.length ? _t("Если убрать отмеченное") : _t("Сейчас")}</span><b className={after <= trip.budget ? 'ok' : 'bad'}>{money(after, cur)}{after <= trip.budget ? _t(" ✓ уложились") : ''}</b></div>
+      <div className="bk-btns">
+        <button type="button" className="ghost-btn" onClick={onKeep}>{_t("Оставить всё")}</button>
+        <button type="button" className="pri-btn" disabled={!pick.length} onClick={() => onRemove(pick)}>{_t("Убрать отмеченное")}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+// ---------- finish ----------
+function Finish({ b, trip, set, update, today, onBack }: { b: BasketState; trip: BasketTrip; set: (fn: (x: BasketState) => Partial<BasketState>) => void; update: Props['update']; today: string; onBack: () => void }) {
+  const sums = tripSums(trip.items);
+  const ups = roundUps(sums.total);
+  const [sq, setSq] = useState<number>(ups[0] ?? 0);
+  const listLeft = b.useList ? b.list.filter((x) => !x.got && !trip.items.some((it) => it.planned && covers(x.name, it.name))) : [];
+  const done = () => {
+    track('basket', 'finish');
+    const fin: BasketTrip = { ...trip, total: sums.total, saved: sums.saved, ...(sq > 0 ? { sadaqa: sq } : {}), at: Date.now() };
+    update((s) => {
+      let x = patchBasket(s, (bb) => {
+        const prices = { ...bb.prices };
+        for (const it of trip.items) prices[key(it.name)] = it.price;
+        const got = trip.items.filter((it) => it.planned);
+        return {
+          trip: null,
+          history: [fin, ...bb.history].slice(0, 400),
+          prices: Object.fromEntries(Object.entries(prices).slice(-300)),
+          list: bb.list.filter((l) => !l.got && !got.some((it) => covers(l.name, it.name))),
+        };
+      });
+      if (sq > 0) {
+        const q = sadaqaOf(x);
+        const d = q.days[today] ?? {};
+        x = { ...x, sadaqa: { ...q, days: { ...q.days, [today]: { ...d, money: true, amt: r2((d.amt ?? 0) + sq) } } } };
+      }
+      return x;
+    });
+  };
+  const ok = sums.total <= trip.budget;
+  return (
+    <>
+      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← К корзине")}</button>
+      <div className={`bk-bud ${ok ? '' : 'over'}`}>
+        <small>{_t("К оплате на кассе")}</small>
+        <b>{money(sums.total, b.cur)} <span>{_tj("из {0}", money(trip.budget, b.cur))}</span></b>
+        <i className="bk-bar"><i style={{ width: `${Math.min(100, Math.round((sums.total / trip.budget) * 100))}%` }} /></i>
+        <span className="bk-bud-r"><span>{sums.saved > 0 ? _tj("Скидки −{0}", money(sums.saved, b.cur)) : _tj("Товаров: {0}", trip.items.reduce((a, x) => a + x.qty, 0))}</span><span>{ok ? _t("Уложились ✓") : _tj("Больше на {0}", money(sums.total - trip.budget, b.cur))}</span></span>
+      </div>
+      {ups.length > 0 && (
+        <div className="bk-sad">
+          <b><Ic e="🤲" cls="lead" />{_t("Округлить в садаку?")}</b>
+          <small>{_tj("{0} → {1}. Разница {2} запишется в Садаку за сегодня.", money(sums.total, b.cur), money(r2(sums.total + (sq || ups[0])), b.cur), money(sq || ups[0], b.cur))}</small>
+          <div className="choices">
+            {ups.map((v) => <button key={v} type="button" aria-pressed={sq === v} onClick={() => setSq(v)}>{_tj("до {0} · {1}", money(r2(sums.total + v), b.cur).replace('.00', ''), money(v, b.cur))}</button>)}
+            <button type="button" aria-pressed={sq === 0} onClick={() => setSq(0)}>{_t("нет")}</button>
+          </div>
+          <small className="src">{_t("«Садака не уменьшает имущества». Муслим, 2588")}</small>
+        </div>
+      )}
+      {listLeft.length > 0 && <p className="tiny">{_tj("Не купили из списка: {0}. Они останутся в списке на следующий раз.", listLeft.map((x) => x.name).join(', '))}</p>}
+      <button type="button" className="pri-btn bk-big" onClick={done}>{_t("Завершить поход")}</button>
+    </>
+  );
+}
+
+// ---------- list ----------
+function ListTab({ b, set }: { b: BasketState; set: (fn: (x: BasketState) => Partial<BasketState>) => void }) {
+  const [txt, setTxt] = useState('');
+  const [voice, setVoice] = useState<Listening | null>(null);
+  const add = (raw: string) => {
+    const parts = raw.split(/[,;\n]| и | and /).map((x) => x.trim()).filter(Boolean);
+    if (!parts.length) return;
+    const items = parts.map((p) => { const r = parseSaid(p); return { id: uid(), name: (r.name || p).slice(0, 60), qty: r.qty > 1 ? r.qty : r.price && Number.isInteger(r.price) && r.price <= 20 ? r.price : 1 }; });
+    set((x) => ({ list: [...x.list, ...items].slice(0, 120) }));
+    setTxt('');
+  };
+  const sayIt = () => {
+    if (voice) { voice.stop(); return; }
+    const l = listen(isEn ? 'en-GB' : 'ru-RU', (t) => setTxt(t), (t) => { setVoice(null); if (t) add(t); });
+    setVoice(l);
+  };
+  const open = b.list.filter((x) => !x.got), got = b.list.filter((x) => x.got);
+  const est = r2(open.reduce((a, x) => a + (b.prices[key(x.name)] ?? 0) * x.qty, 0));
+  const flip = (id: string) => set((x) => ({ list: x.list.map((l) => (l.id === id ? { ...l, got: !l.got } : l)) }));
+  const qty = (id: string, d: number) => set((x) => ({ list: x.list.map((l) => (l.id === id ? { ...l, qty: Math.max(1, l.qty + d) } : l)) }));
+  const row = (x: BasketState['list'][number]) => {
+    const p = b.prices[key(x.name)];
+    return (
+      <div key={x.id} className={`bk-it${x.got ? ' got' : ''}`}>
+        <input type="checkbox" checked={Boolean(x.got)} onChange={() => flip(x.id)} aria-label={_t("Куплено")} />
+        <span className="bk-t"><b>{x.name}</b><small>{p ? _tj("примерно {0}", money(p * x.qty, b.cur)) : _t("цены ещё нет")}</small></span>
+        {!x.got && <span className="bk-q"><button type="button" onClick={() => (x.qty > 1 ? qty(x.id, -1) : set((y) => ({ list: y.list.filter((l) => l.id !== x.id) })))} aria-label={_t("Меньше")}>{x.qty > 1 ? '−' : <Ic e="🗑" />}</button><b>{x.qty}</b><button type="button" onClick={() => qty(x.id, 1)} aria-label={_t("Больше")}>+</button></span>}
+      </div>
+    );
+  };
+  return (
+    <>
+      <p className="tiny">{_t("Составь список дома. В магазине товары из него будут под рукой, а некупленное останется на следующий раз.")}</p>
+      <div className="task-add">
+        <input value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add(txt)} placeholder={_t("молоко 2, хлеб, финики")} />
+        {sttAvailable() && <button type="button" className={`ghost-btn bk-mic-btn${voice ? ' on' : ''}`} onClick={sayIt} aria-label={_t("Голосом")}><Ic e="🎙" /></button>}
+        <button type="button" className="pri-btn" onClick={() => add(txt)}>{_t("Добавить")}</button>
+      </div>
+      {voice && <p className="tiny bk-c">{_t("Слушаю… перечисли через «и» или паузу, потом нажми микрофон")}</p>}
+      {open.length === 0 && got.length === 0 ? (
+        <div className="bk-empty"><Ic e="📋" /><b>{_t("Список пуст")}</b><small>{_t("Можно писать через запятую: «молоко 2, хлеб, лук»")}</small></div>
+      ) : (
+        <div className="bk-items">{open.map(row)}{got.map(row)}</div>
+      )}
+      {open.length > 0 && <div className="bk-sum"><span>{_t("Примерно по списку")}</span><b>{est > 0 ? money(est, b.cur) : '—'}</b></div>}
+      {got.length > 0 && <button type="button" className="link-btn bk-c" onClick={() => set((x) => ({ list: x.list.filter((l) => !l.got) }))}>{_tj("Убрать купленное ({0})", got.length)}</button>}
+      <p className="tiny bk-c">{_t("Скоро: общий список для семьи, чтобы муж и жена видели одно и то же")}</p>
+    </>
+  );
+}
+
+// ---------- month ----------
+function Month({ b, set, today }: { b: BasketState; set: (fn: (x: BasketState) => Partial<BasketState>) => void; today: string }) {
+  const ym = today.slice(0, 7);
+  const [lim, setLim] = useState<string | null>(null);
+  const m = monthSum(b, ym);
+  const prev = monthSum(b, prevYm(ym));
+  const months = [3, 2, 1, 0].map((k) => { const y = prevYm(ym, k); return { y, v: monthSum(b, y).total }; });
+  const max = Math.max(1, ...months.map((x) => x.v));
+  const trips = monthTrips(b, ym);
+  const diff = r2(m.total - prev.total);
+  const top = m.cats[0];
+  if (!b.history.length) return (
+    <div className="bk-empty"><Ic e="📊" /><b>{_t("Здесь будет итог месяца")}</b><small>{_t("Сколько ушло на продукты, на что больше всего, спонтанные покупки и садака с округлений. Заверши первый поход, и цифры появятся.")}</small></div>
+  );
+  return (
+    <>
+      <div className="h-card">
+        <small>{_tj("На продукты за {0}", monLong(ym))}</small>
+        <b className="h-big sm">{money(m.total, b.cur)}</b>
+        <small>{_tj("Походов: {0}", m.trips)}{prev.total > 0 && <em className={diff <= 0 ? 'bk-good' : 'bk-bad'}>{diff <= 0 ? _tj(" · −{0} к прошлому месяцу", money(-diff, b.cur)) : _tj(" · +{0} к прошлому месяцу", money(diff, b.cur))}</em>}</small>
+        {b.monthLimit ? (
+          <>
+            <i className={`bk-bar line${m.total > b.monthLimit ? ' over' : ''}`}><i style={{ width: `${Math.min(100, Math.round((m.total / b.monthLimit) * 100))}%` }} /></i>
+            <small>{m.total <= b.monthLimit ? _tj("Лимит {0}: осталось {1}", money(b.monthLimit, b.cur), money(b.monthLimit - m.total, b.cur)) : _tj("Лимит {0} превышен на {1}", money(b.monthLimit, b.cur), money(m.total - b.monthLimit, b.cur))}</small>
+          </>
+        ) : null}
+        {lim === null
+          ? <button type="button" className="link-btn" onClick={() => setLim(b.monthLimit ? String(b.monthLimit) : '')}><Ic e="🎯" cls="lead" />{b.monthLimit ? _t("Изменить лимит на месяц") : _t("Поставить лимит на месяц")}</button>
+          : (
+            <div className="task-add">
+              <input type="number" inputMode="decimal" autoFocus value={lim} onChange={(e) => setLim(e.target.value)} placeholder="400" aria-label={_t("Лимит на месяц")} />
+              <button type="button" className="pri-btn" onClick={() => { const v = numIn(lim); set(() => ({ monthLimit: v > 0 ? v : undefined })); setLim(null); }}>OK</button>
+            </div>
+          )}
+      </div>
+
+      <div className="bk-bars">
+        {months.map((x) => <div key={x.y} className={x.y === ym ? 'now' : ''}><i style={{ height: `${Math.max(4, Math.round((x.v / max) * 86))}px` }} /><b>{x.v ? money(x.v, b.cur).replace(/\.\d\d/, '') : ''}</b><span>{monShort(x.y)}</span></div>)}
+      </div>
+
+      {m.cats.length > 0 && (
+        <div className="h-card">
+          <b>{_t("Куда ушло")}</b>
+          {m.cats.map(([k, v]) => (
+            <div key={k} className="bk-cat"><Ic e={catOf(k).ic} /><span>{catOf(k).t()}</span><i className="bk-bar line"><i style={{ width: `${Math.round((v / Math.max(1, m.cats[0][1])) * 100)}%` }} /></i><b>{money(v, b.cur)}</b></div>
+          ))}
+        </div>
+      )}
+
+      {m.total > 0 && (
+        <div className="bk-tip">
+          <Ic e="💡" cls="lead" />
+          {m.spont > 0
+            ? _tj("Не из списка в этом месяце: {0} ({1}% всех трат). Список дома помогает тратить меньше.", money(m.spont, b.cur), Math.round((m.spont / m.total) * 100))
+            : top ? _tj("Больше всего ушло на «{0}»: {1}.", catOf(top[0]).t(), money(top[1], b.cur)) : null}
+        </div>
+      )}
+
+      <div className="h-card">
+        <div className="meal-h"><span>{_t("Сэкономили на скидках")}</span><b>{money(m.saved, b.cur)}</b></div>
+        <div className="meal-h"><span><Ic e="🤲" cls="lead" />{_t("Садака округлениями")}</span><b>{money(m.sadaqa, b.cur)}</b></div>
+      </div>
+
+      {trips.length > 0 && (
+        <div className="h-card">
+          <b>{_t("Походы")}</b>
+          {trips.map((t) => (
+            <div key={t.id} className="meal-h bk-trip"><span>{new Date(t.at ?? Date.parse(t.date)).toLocaleDateString(LOC, { day: 'numeric', month: 'short' })} · {t.shop || _t("магазин")}</span><b className={(t.total ?? 0) > t.budget ? 'bk-bad' : ''}>{money(t.total ?? 0, b.cur)}</b></div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
