@@ -157,6 +157,7 @@ ${FAVICON}
 <style>${CSS}</style>
 ${extra}
 <script defer src="/hit.js" data-page="blog"></script>
+<script src="/ga.js" defer></script>
 </head>
 <body>`;
 }
