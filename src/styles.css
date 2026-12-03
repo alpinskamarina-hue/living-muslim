@@ -6869,3 +6869,53 @@ button > .li:only-child, .icon-btn > .li { display: inline-block; width: 20px; h
 .acct-news small { color: var(--ink-2); font-size: 12px; }
 .acct-news input { width: 22px; height: 22px; accent-color: var(--green-2); }
 .adm-list { width: 100%; box-sizing: border-box; font: 12.5px/1.4 ui-monospace, monospace; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 8px; margin-top: 6px; }
+
+/* Quran listening (03.12): reciters, player, repeat for memorising */
+.q-tools { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; flex: none; }
+.q-tools::-webkit-scrollbar { display: none; }
+.q-tools > * { flex: none; }
+.q-tools .qa-listen { background: var(--green-2); border-color: var(--green-2); color: #fff; }
+.q-tools .qa-listen[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--ink); }
+.q-line { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.q-line .q-row { flex: 1; min-width: 0; border-bottom: 0; }
+.qa-pl { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--green-2); display: grid; place-items: center; font-size: 12px; padding: 0; }
+.qa-pl.on { background: var(--green-2); border-color: var(--green-2); color: #fff; }
+.qa-strip { display: flex; align-items: center; gap: 10px; border: 0; background: var(--gold-soft); border-radius: 14px; padding: 10px 12px; text-align: left; color: var(--ink); }
+.qa-av { width: 38px; height: 38px; flex: none; border-radius: 50%; background: linear-gradient(135deg, var(--green-2), var(--green)); color: #f3dca4; display: grid; place-items: center; font: 700 14px var(--f-display); }
+.qa-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qa-who b { font-size: 14px; }
+.qa-who small { font-size: 12px; color: var(--ink-2); }
+.qa-chg { font-size: 13px; font-weight: 700; color: var(--green-2); flex: none; }
+.qa-chips { margin: 2px 0 4px; }
+.qa-h { margin: 10px 0 2px; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); font-family: var(--f-body); }
+.qa-rrow { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.qa-rpick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 2px 0; text-align: left; color: var(--ink); }
+.qa-star { border: 0; background: none; font-size: 20px; color: var(--gold); width: 32px; height: 34px; padding: 0; flex: none; }
+.qa-player { flex: none; background: var(--green); color: var(--on-dark); padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .15); width: 100%; max-width: 640px; margin: 0 auto; }
+.qa-pt { display: flex; align-items: flex-start; gap: 8px; }
+.qa-title { flex: 1; min-width: 0; border: 0; background: none; color: inherit; text-align: left; padding: 0; font-weight: 700; font-size: 13.5px; display: flex; flex-direction: column; }
+.qa-title small { font-weight: 500; font-size: 12px; color: var(--on-dark-2); }
+.qa-x { border: 0; background: rgba(255, 255, 255, .12); color: var(--on-dark); width: 28px; height: 28px; border-radius: 50%; flex: none; padding: 0; }
+.qa-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .2); margin: 8px 0; overflow: hidden; }
+.qa-bar i { display: block; height: 100%; background: var(--gold); transition: width .3s; }
+.qa-ctl { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.qa-sm { border: 1px solid rgba(255, 255, 255, .22); background: none; color: var(--on-dark); border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; min-width: 44px; }
+.qa-sm.on { background: var(--gold); border-color: var(--gold); color: var(--green); }
+.qa-ic { border: 0; background: none; color: var(--on-dark); font-size: 16px; width: 34px; height: 34px; padding: 0; }
+.qa-big { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--gold); color: var(--green); font-size: 16px; font-weight: 800; flex: none; padding: 0; }
+.qa-err, .qa-note { margin: 0 0 8px; font-size: 12.5px; color: #f3dca4; }
+.ayah.on { background: var(--gold-soft); box-shadow: inset 3px 0 0 var(--gold); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; }
+.basmala.on { color: var(--gold); }
+button.ayah-n { background: none; cursor: pointer; line-height: 1; }
+.qa-dim { position: absolute; inset: 0; background: var(--scrim); z-index: 2; }
+.qa-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--surface); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px)); max-width: 480px; margin: 0 auto; max-height: 85dvh; overflow-y: auto; display: flex; flex-direction: column; }
+.qa-sh { font-family: var(--f-display); font-size: 22px; }
+.qa-sub { color: var(--ink-2); font-size: 12.5px; margin-bottom: 6px; }
+.qa-opt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.qa-opt > span:first-child { flex: 1; }
+.qa-opt .adh-seg button { min-width: 0; padding: 6px 10px; }
+.qa-optb { border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; width: 100%; }
+.qa-optb.on { color: var(--green-2); font-weight: 700; }
+.qa-range select { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 8px; padding: 4px 6px; font-size: 14px; }
+.qa-hint { margin: 6px 0 0; font-size: 12px; color: var(--ink-2); }
+.qa-go { margin-top: 12px; }
