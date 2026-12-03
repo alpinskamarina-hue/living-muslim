@@ -1,3 +1,4 @@
+import { dayKey } from '../dates';
 import { useEffect, useRef, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState, Habit } from '../types';
@@ -187,7 +188,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
     setSub('set');
   };
 
-  const finish = () => { setOnb('done'); try { localStorage.setItem('lm.fw', 'hide'); } catch { /* */ } };
+  const finish = () => { setOnb('done'); try { localStorage.setItem('lm.fw', `after:${dayKey(new Date())}`); } catch { /* */ } };
 
   const city = s.place;
   /** The city is really known (the phone or the person chose it), not the default or a guess. */

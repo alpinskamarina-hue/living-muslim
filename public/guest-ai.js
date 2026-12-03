@@ -35,6 +35,12 @@
       limit: 'На сегодня вопросы закончились. Напиши команде в WhatsApp или приходи завтра.',
       err: 'Не получилось ответить. Попробуй ещё раз через минуту.', net: 'Нет связи. Проверь интернет.',
       refused: 'На это я не могу ответить. Спроси, пожалуйста, по-другому.',
+      aHello: INV ? 'Ас-саляму алейкум! 👋 Я отвечу на любой вопрос о проекте: как устроено участие, что уже сделано, куда пойдут средства.' : 'Ас-саляму алейкум! 👋 Я отвечу на любой вопрос о приложении: что внутри, бесплатно ли, как поставить на телефон.',
+      aWho: 'Ты брат или сестра?',
+      aBackM: 'С возвращением, брат! Есть вопрос? Спрашивай, я рядом.', aBackF: 'С возвращением, сестра! 🌿 Есть вопрос? Спрашивай, я рядом.',
+      cText: INV ? 'Как устроена мудараба и что получает партнёр? Объясню за минуту, без сложных слов.' : 'Не знаешь, что выбрать? Сейчас, на старте, всё открыто бесплатно. Расскажу, что входит.',
+      cBtn: INV ? [['Объясни', 'Как устроена мудараба?'], ['Минимальная сумма?', 'Минимальная сумма?']] : [['Расскажи', 'Это бесплатно? Что входит?'], ['Что умеет приложение?', 'Что умеет приложение?']],
+      now: 'сейчас', open1: 'Открыть',
     },
     en: {
       fab: 'Ask the assistant', tipT: INV ? 'A question about the project?' : 'A question about the app?',
@@ -55,6 +61,12 @@
       limit: 'That is all the questions for today. Write to the team on WhatsApp or come back tomorrow.',
       err: 'Could not answer. Please try again in a minute.', net: 'No connection. Check your internet.',
       refused: 'I cannot answer that. Please ask in another way.',
+      aHello: INV ? 'Assalamu alaikum! 👋 I can answer any question about the project: how partnership works, what is built already, where the funds go.' : 'Assalamu alaikum! 👋 I can answer any question about the app: what is inside, whether it is free, how to put it on your phone.',
+      aWho: 'Are you a brother or a sister?',
+      aBackM: 'Welcome back, brother! Any question? Just ask.', aBackF: 'Welcome back, sister! 🌿 Any question? Just ask.',
+      cText: INV ? 'How does the mudarabah work and what does a partner get? I can explain in a minute, in plain words.' : 'Not sure what to choose? Right now, at the start, everything is free. I can tell you what is included.',
+      cBtn: INV ? [['Explain', 'How does the mudaraba work?'], ['Minimum amount?', 'Minimum amount?']] : [['Tell me', 'Is it free? What is included?'], ['What can the app do?', 'What can the app do?']],
+      now: 'now', open1: 'Open',
     },
   };
   function t(k) { return S[lang()][k]; }
@@ -62,8 +74,12 @@
   var css = '.lmg-fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:60px;height:60px;border-radius:50%;border:0;padding:3px;cursor:pointer;background:conic-gradient(from 210deg,#8a6420,#f6e2a6,#b8862c,#fff3c8,#9a7224,#f1d896,#8a6420);box-shadow:0 6px 18px rgba(0,0,0,.3);transition:transform .2s}'
     + '.lmg-fab:hover{transform:scale(1.05)}.lmg-fab img,.lmg-av img{width:100%;height:100%;border-radius:50%;display:block}'
     + '.lmg-fab:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(217,173,85,.6);animation:lmg-p 2.4s ease-out infinite}@keyframes lmg-p{from{transform:scale(.9);opacity:1}to{transform:scale(1.25);opacity:0}}'
-    + '.lmg-tip{position:fixed;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:min(270px,calc(100vw - 32px));box-sizing:border-box;background:#fffaf0;color:#1d2a22;border:1.5px solid #d9ad55;border-radius:18px 18px 4px 18px;padding:12px 30px 12px 14px;font:14px/1.4 Manrope,system-ui,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.25);cursor:pointer;animation:lmg-in .35s ease}'
-    + '.lmg-tip b{display:block;color:#0f5132;font-size:14.5px;margin-bottom:2px}.lmg-tip button{position:absolute;top:4px;right:6px;border:0;background:none;color:#8a958e;font-size:15px;cursor:pointer;padding:4px}'
+    + '.lmg-dot{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:#e0413a;color:#fff;font:800 12px/20px Manrope,system-ui,sans-serif;text-align:center;border:2px solid #fff;box-sizing:content-box}'
+    + '.lmg-nudge{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:min(300px,calc(100vw - 32px));box-sizing:border-box;background:#fffaf0;color:#1d2a22;border:1.5px solid #d9ad55;border-radius:18px 18px 4px 18px;padding:11px 14px 12px;font:14px/1.42 Manrope,system-ui,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.3);animation:lmg-in .35s ease}'
+    + '.lmg-nudge .who{display:flex;align-items:center;gap:8px;margin:0 22px 6px 0}.lmg-nudge .who .lmg-av{width:28px;height:28px;padding:2px}.lmg-nudge .who b{color:#0f5132;font-size:14px}.lmg-nudge .who small{margin-left:auto;color:#8a958e;font-size:11.5px}'
+    + '.lmg-nudge>button.x{position:absolute;top:4px;right:6px;border:0;background:none;color:#8a958e;font-size:15px;cursor:pointer;padding:4px}'
+    + '.lmg-nudge .bt{display:flex;gap:6px;margin-top:9px}.lmg-nudge .bt button{flex:1;padding:9px 6px;border-radius:12px;font:800 13.5px Manrope,system-ui,sans-serif;border:1.5px solid #d9ad55;background:#fff4dc;color:#7a5a17;cursor:pointer}.lmg-nudge .bt button+button{background:#fff;border-color:#cfdccf;color:#1f6b45;font-weight:700}'
+    + '.lmg-nudge .lmg-typing{display:inline-block;background:#f1ead8;border-radius:12px;padding:6px 8px}'
     + '@keyframes lmg-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
     + '.lmg-shade{position:fixed;inset:0;z-index:2147483001;background:rgba(5,25,15,.5)}'
     + '.lmg-sheet{position:fixed;z-index:2147483002;left:0;right:0;bottom:0;height:min(86vh,680px);height:min(86dvh,680px);background:#fbf8f0;color:#1d2a22;border-radius:22px 22px 0 0;display:flex;flex-direction:column;font:15px/1.45 Manrope,system-ui,sans-serif;box-shadow:0 -10px 30px rgba(0,0,0,.25);animation:lmg-up .25s ease}'
@@ -102,27 +118,59 @@
   // ── the round button and the one-time bubble ──
   var fab = h('button', 'lmg-fab'); fab.type = 'button'; fab.setAttribute('aria-label', t('fab'));
   var fi = h('img'); fi.src = av(); fi.alt = ''; fab.appendChild(fi);
-  fab.onclick = function () { tipOff(); show(); };
+  fab.onclick = function () { nudgeOff(); dotOff(); show(); };
   document.body.appendChild(fab);
-  var tip = null;
-  function tipOff() { if (tip) { tip.remove(); tip = null; } ls('lm.gai.tip', '1'); }
-  function tipOn() {
-    if (tip || open || ls('lm.gai.tip')) return;
-    tip = h('div', 'lmg-tip'); tip.setAttribute('role', 'button');
-    tip.appendChild(h('b', '', t('tipT'))); tip.appendChild(document.createTextNode(t('tip')));
-    var x = h('button', '', '✕'); x.type = 'button'; x.setAttribute('aria-label', t('close'));
-    x.onclick = function (e) { e.stopPropagation(); tipOff(); };
-    tip.appendChild(x); tip.onclick = function () { tipOff(); show(); };
-    document.body.appendChild(tip);
+  // ── the assistant speaks first (A) and at the right moment (C) ──
+  // A: a few seconds after the page opens, once per visit, until the person has used the chat or closed a bubble with ✕.
+  // C: when the person reaches the prices (landing) or the round (/investors, or after 40 s), once per visit.
+  var nudge = null, dot = null, pending = '';
+  function dotOn() { if (!dot) { dot = h('span', 'lmg-dot', '1'); fab.appendChild(dot); } }
+  function dotOff() { if (dot) { dot.remove(); dot = null; } }
+  function nudgeOff(quiet) {
+    if (nudge) { nudge.remove(); nudge = null; }
+    if (quiet) { ls('lm.gai.no', '1'); ss('lm.gai.quiet', '1'); dotOff(); }
   }
-  // On the landing the bubble waits until the person scrolls past the sign-up form; on /investors after 15 s.
-  if (!ls('lm.gai.tip')) {
-    if (INV) setTimeout(tipOn, 15000);
-    else {
-      var onScroll = function () { if (window.scrollY > window.innerHeight * 1.2) { window.removeEventListener('scroll', onScroll); setTimeout(tipOn, 1200); } };
-      window.addEventListener('scroll', onScroll, { passive: true });
-    }
+  function ask(q) { nudgeOff(); dotOff(); if (!me) { pending = q; show(); return; } show(); send(q); }
+  function say(text, buttons) {
+    if (open || nudge || ss('lm.gai.quiet')) return false;
+    nudge = h('div', 'lmg-nudge'); nudge.setAttribute('role', 'dialog');
+    var w = h('div', 'who'); w.appendChild(avatar()); w.appendChild(h('b', '', name())); w.appendChild(h('small', '', t('now'))); nudge.appendChild(w);
+    var x = h('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', t('close'));
+    x.onclick = function (e) { e.stopPropagation(); nudgeOff(true); };
+    nudge.appendChild(x);
+    var ty = h('span', 'lmg-typing'); ty.innerHTML = '<span></span><span></span><span></span>'; nudge.appendChild(ty);
+    document.body.appendChild(nudge); dotOn();
+    var box = nudge;
+    setTimeout(function () {
+      if (nudge !== box) return;
+      ty.remove();
+      text.split('\n').forEach(function (line, i) { if (i) box.appendChild(h('br')); var b = /^\*\*.*\*\*$/.test(line); box.appendChild(b ? h('b', '', line.slice(2, -2)) : document.createTextNode(line)); });
+      var bt = h('div', 'bt');
+      buttons.forEach(function (o) { var b = h('button', '', o[0]); b.type = 'button'; b.onclick = function (e) { e.stopPropagation(); o[1](); }; bt.appendChild(b); });
+      box.appendChild(bt);
+    }, 1300);
+    return true;
   }
+  function sayA() {
+    if (ss('lm.gai.sawA') || ls('lm.gai.no') || ls('lm.gai.used')) return;
+    var ok = me
+      ? say(me === 'f' ? t('aBackF') : t('aBackM'), [[t('chips')[0], function () { ask(t('chips')[0]); }], [t('chips')[1], function () { ask(t('chips')[1]); }]])
+      : say(t('aHello') + '\n**' + t('aWho') + '**', [[t('bro'), function () { nudgeOff(); dotOff(); show(); pick('m'); }], [t('sis'), function () { nudgeOff(); dotOff(); show(); pick('f'); }]]);
+    if (ok) ss('lm.gai.sawA', '1');
+  }
+  function sayC() {
+    if (ss('lm.gai.sawC')) return;
+    if (nudge) { setTimeout(sayC, 20000); return; } // A is still on the screen: wait
+    var ok = say(t('cText'), t('cBtn').map(function (o) { return [o[0], function () { ask(o[1]); }]; }));
+    if (ok) ss('lm.gai.sawC', '1');
+  }
+  setTimeout(sayA, INV ? 9000 : 6000);
+  var cAt = INV ? document.querySelector('section.round') : document.getElementById('pricing');
+  if (cAt && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); setTimeout(sayC, 1500); } }, { threshold: 0.35 });
+    io.observe(cAt);
+  }
+  if (INV) setTimeout(sayC, 40000);
 
   // ── the chat ──
   function show() {
@@ -150,6 +198,7 @@
     me = v; ls('lm.gai.me', v); fi.src = av();
     msgs.push({ role: 'assistant', content: v === 'f' ? t('hiF') : t('hiM'), hi: true });
     save(); render();
+    if (pending) { var q = pending; pending = ''; send(q); }
   }
 
   // «**bold**» and a trailing [[cta:x]] marker → a button.

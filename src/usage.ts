@@ -48,6 +48,8 @@ export function track(sec: string, act = 'open', n = 1) {
 /** A section was opened. Also notes where the person came from (the section opened before it). */
 export function openSec(sec: string) {
   if (NEVER.has(sec)) return;
+  // The assistant may say one line the first time a section is opened (aiNudge.ts).
+  try { window.dispatchEvent(new CustomEvent('lm:sec', { detail: sec })); } catch { /* */ }
   track(sec, 'open');
   if (last && last !== sec) track(sec, `via:${last}`.slice(0, 48));
   last = sec;
