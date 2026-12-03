@@ -3,6 +3,9 @@ import type { AppState, Mark } from '../types';
 import { _t, _tj, LANG } from '../i18n';
 import { surahTr } from '../quranTr';
 import { track } from '../usage';
+import { DEF_RECITER, RECITERS, reciterById, useQuranPlayer, type Repeat } from '../quranAudio';
+import { hifzAyahs, hifzMap, hifzRefs } from '../goals';
+import { PlayerBar, ReciterPicker, ReciterStrip, RepeatSheet, SleepSheet } from './QuranListen';
 
 // [arabic name, transliteration, russian name, meccan|medinan, [[arabic, russian], ...]]
 type Surah = [string, string, string, string, [string, string][]];
@@ -37,7 +40,8 @@ interface Props {
   onFinish: (m: Mark) => void;
 }
 
-const DEF = { surah: 1, ayah: 1, translation: true, size: 26, lang: 'ru' as QLang, tr: true };
+const DEF = { surah: 1, ayah: 1, translation: true, size: 26, lang: 'ru' as QLang, tr: true, reciter: DEF_RECITER, fav: [] as string[], rate: 1 };
+const RATES = [0.75, 1, 1.25, 1.5];
 
 export function Quran({ state, update, habitName, startSurah, onExit, onFinish }: Props) {
   const q = { ...DEF, ...(state.quran ?? {}) };
@@ -45,7 +49,7 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
   const [data, setData] = useState<Surah[] | null>(null);
   const [err, setErr] = useState(false);
   const okStart = startSurah && startSurah >= 1 && startSurah <= 114 ? startSurah : 0;
-  const [view, setView] = useState<'list' | 'read'>(okStart ? 'read' : 'list');
+  const [view, setView] = useState<'list' | 'read' | 'reciters'>(okStart ? 'read' : 'list');
   const [surah, setSurah] = useState(okStart || q.surah);
   const [find, setFind] = useState('');
   const [finish, setFinish] = useState(false);
@@ -54,6 +58,36 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
 
   useEffect(() => { setErr(false); loadQuran(q.lang).then(setData, () => setErr(true)); }, [q.lang]);
 
+  // ───── Listening ─────
+  const rc = reciterById(q.reciter);
+  const [sheet, setSheet] = useState<'' | 'repeat' | 'sleep'>('');
+  const [note, setNote] = useState('');
+  const sName = (n: number) => (data ? data[n - 1][1] : String(n));
+  const hifzGoals = (n: number) => (state.goals ?? []).filter((g) => g.source === 'hifz' && g.status === 'active' && hifzRefs(g.ref).includes(n));
+  const countGoal = (n: number, rp: Repeat) => {
+    if (!rp.goal || !hifzGoals(n).length) return;
+    // Surah 2 in a hifz goal means its last two ayahs (285–286).
+    const learned = n === 2 ? Math.max(0, Math.min(2, rp.to - 284)) : Math.min(hifzAyahs(n), rp.to);
+    if (!learned) return;
+    update((s) => ({
+      ...s,
+      goals: (s.goals ?? []).map((g) => {
+        if (g.source !== 'hifz' || g.status !== 'active' || !hifzRefs(g.ref).includes(n)) return g;
+        const m = { ...hifzMap(g) };
+        m[n] = Math.max(m[n] ?? 0, learned);
+        return { ...g, hifz: m, manual: Math.min(g.target, Object.values(m).reduce((a, x) => a + x, 0)) };
+      }),
+    }));
+    setNote(_t("Засчитано в цель «Выучить суры»: {0}, аяты 1–{1}.", sName(n), rp.to));
+    track('quran', 'hifz');
+  };
+  const pl = useQuranPlayer({ reciter: rc, rate: q.rate, names: sName, onPassage: countGoal });
+  useEffect(() => { if (!note) return; const t = window.setTimeout(() => setNote(''), 6000); return () => window.clearTimeout(t); }, [note]);
+  const listen = (n: number, a = 0) => { pl.play(n, a); track('quran', 'listen'); };
+  const nextRate = () => setQ({ rate: RATES[(RATES.indexOf(q.rate) + 1) % RATES.length] ?? 1 });
+  // While listening, the reader follows the surah being played.
+  useEffect(() => { if (view === 'read' && pl.v.surah && pl.v.playing && pl.v.surah !== surah) setSurah(pl.v.surah); }, [pl.v.surah]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const list = useMemo(() => {
     if (!data) return [];
     const f = find.trim().toLowerCase();
@@ -61,16 +95,18 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
   }, [data, find]);
 
   const open = (n: number) => { setSurah(n); setView('read'); };
+  const back = useRef<'list' | 'read'>('list');
+  const toReciters = () => { back.current = view === 'read' ? 'read' : 'list'; setView('reciters'); };
 
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={view === 'read' ? () => setView('list') : onExit} aria-label={view === 'read' ? _t("К списку сур") : _t("Выйти")}>
-          {view === 'read' ? '‹' : '✕'}
+        <button type="button" className="icon-btn" onClick={view !== 'list' ? () => setView('list') : onExit} aria-label={view !== 'list' ? _t("К списку сур") : _t("Выйти")}>
+          {view !== 'list' ? '‹' : '✕'}
         </button>
         <div>
-          <b>{view === 'read' && data ? `${surah}. ${data[surah - 1][1]}` : _t("Коран")}</b>
-          <small>{view === 'read' && data ? _t("{0} · {1} аятов", data[surah - 1][2], data[surah - 1][4].length) : habitName ?? _t("Чтение с переводом смыслов")}</small>
+          <b>{view === 'read' && data ? `${surah}. ${data[surah - 1][1]}` : view === 'reciters' ? _t("Выбрать чтеца") : _t("Коран")}</b>
+          <small>{view === 'read' && data ? _t("{0} · {1} аятов", data[surah - 1][2], data[surah - 1][4].length) : view === 'reciters' ? _t("{0} чтецов, слушать бесплатно", RECITERS.length) : habitName ?? _t("Чтение и слушание")}</small>
         </div>
         {view === 'read' && (
           <button type="button" className="done-btn" onClick={() => setFinish(true)}>{_t("Закончить")}</button>
@@ -87,6 +123,7 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
             <b>{_tj("{0}. {1}, аят {2}", q.surah, data[q.surah - 1][1], q.ayah)}</b>
             <span className="ar">{data[q.surah - 1][0]}</span>
           </button>
+          <ReciterStrip rc={rc} onOpen={toReciters} />
           <div className="langs" role="group" aria-label={_t("Язык перевода")}>
             {Q_LANGS.map((l) => (
               <button key={l.id} type="button" aria-pressed={q.lang === l.id} onClick={() => setQ({ lang: l.id })}>{l.label}</button>
@@ -94,14 +131,28 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
           </div>
           <input className="q-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder={_t("Найти суру: номер или название")} />
           {list.map(({ s, n }) => (
-            <button key={n} type="button" className="q-row" onClick={() => open(n)}>
-              <span className="q-n">{n}</span>
-              <span className="q-t"><b>{s[1]}</b><small>{_tj("{0} · {1} аятов · {2}", s[2], s[4].length, s[3] === 'meccan' ? _t("мекканская") : _t("мединская"))}</small></span>
-              <span className="ar">{s[0]}</span>
-            </button>
+            <div key={n} className="q-line">
+              <button type="button" className="q-row" onClick={() => open(n)}>
+                <span className="q-n">{n}</span>
+                <span className="q-t"><b>{s[1]}</b><small>{_tj("{0} · {1} аятов · {2}", s[2], s[4].length, s[3] === 'meccan' ? _t("мекканская") : _t("мединская"))}</small></span>
+                <span className="ar">{s[0]}</span>
+              </button>
+              {pl.v.surah === n
+                ? <button type="button" className="qa-pl on" onClick={pl.toggle} aria-label={pl.v.playing ? _t("Пауза") : _t("Слушать")}>{pl.v.playing ? '❚❚' : '▶'}</button>
+                : <button type="button" className="qa-pl" onClick={() => listen(n)} aria-label={_t("Слушать суру {0}", s[1])}>▶</button>}
+            </div>
           ))}
-          <p className="q-src">{_tj("Арабский текст и перевод ({0}): «Энциклопедия Корана» (quranenc.com), через проект quran-json.", Q_LANGS.find((l) => l.id === q.lang)?.src)}</p>
+          <p className="q-src">{_tj("Арабский текст и перевод ({0}): «Энциклопедия Корана» (quranenc.com), через проект quran-json.", Q_LANGS.find((l) => l.id === q.lang)?.src)} {_t("Аудио: EveryAyah.com.")}</p>
         </div>
+      )}
+
+      {view === 'reciters' && (
+        <ReciterPicker
+          cur={rc.id}
+          fav={q.fav}
+          onPick={(id) => { setQ({ reciter: id }); track('quran', 'reciter'); setView(back.current); }}
+          onFav={(id) => setQ({ fav: q.fav.includes(id) ? q.fav.filter((x) => x !== id) : [...q.fav, id] })}
+        />
       )}
 
       {data && view === 'read' && (
@@ -117,8 +168,31 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
           setQ={setQ}
           onSeen={(id) => { if (!seen.current.has(id)) { seen.current.add(id); track('quran', 'ayah'); setSeenCount(seen.current.size); } }}
           onNext={surah < 114 ? () => setSurah(surah + 1) : undefined}
+          playing={pl.v.surah === surah ? pl.v.ayah : -1}
+          onListen={(a) => listen(surah, a)}
+          onToggle={pl.toggle}
+          onReciter={toReciters}
         />
       )}
+
+      {pl.v.surah > 0 && view !== 'reciters' && (
+        <PlayerBar
+          v={pl.v} rc={rc} rate={q.rate} name={sName(pl.v.surah)} note={note}
+          onOpen={view === 'list' ? () => open(pl.v.surah) : undefined}
+          toggle={pl.toggle} next={pl.next} prev={pl.prev} close={pl.close}
+          onRate={nextRate} onRepeat={() => setSheet('repeat')} onSleep={() => setSheet('sleep')}
+        />
+      )}
+      {sheet === 'repeat' && pl.v.surah > 0 && (
+        <RepeatSheet
+          surah={pl.v.surah} name={sName(pl.v.surah)} ayah={pl.v.ayah} cur={pl.v.repeat}
+          canGoal={hifzGoals(pl.v.surah).length > 0} rate={q.rate} onRate={(r) => setQ({ rate: r })}
+          onStart={(rp) => { pl.setRepeat(rp); setSheet(''); track('quran', 'repeat'); if (view === 'list') open(pl.v.surah); }}
+          onOff={() => { pl.setRepeat(null); setSheet(''); }}
+          onClose={() => setSheet('')}
+        />
+      )}
+      {sheet === 'sleep' && <SleepSheet cur={pl.v.sleep} onPick={pl.setSleep} onClose={() => setSheet('')} />}
 
       {finish && (
         <div className="finish-sheet">
@@ -144,8 +218,14 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
 function Reader(props: {
   n: number; s: Surah; startAyah: number; translation: boolean; tr: boolean; size: number; lang: QLang;
   setQ: (p: Partial<typeof DEF>) => void; onSeen: (id: string) => void; onNext?: () => void;
+  /** The ayah being recited in this surah (0 = basmala), −1 when this surah is not playing. */
+  playing: number; onListen: (ayah: number) => void; onToggle: () => void; onReciter: () => void;
 }) {
-  const { n, s, startAyah, translation, tr, size, lang, setQ, onSeen, onNext } = props;
+  const { n, s, startAyah, translation, tr, size, lang, setQ, onSeen, onNext, playing, onListen, onToggle, onReciter } = props;
+  useEffect(() => {
+    if (playing < 1) return;
+    box.current?.querySelector(`[data-a="${playing}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [playing]);
   const box = useRef<HTMLDivElement>(null);
   // Russian letters for Russian speakers, Latin for everyone else.
   const reading = useMemo(() => (tr ? surahTr(n, s[4], LANG === 'ru' ? 'ru' : 'lat') : null), [n, s, tr]);
@@ -182,6 +262,8 @@ function Reader(props: {
   return (
     <>
       <div className="q-tools">
+        <button type="button" className="qa-listen" aria-pressed={playing >= 0} onClick={() => (playing >= 0 ? onToggle() : onListen(startAyah > 1 ? startAyah : 0))}>{_t("Слушать")}</button>
+        <button type="button" onClick={onReciter} aria-label={_t("Выбрать чтеца")}>{_t("Чтец")}</button>
         <button type="button" aria-pressed={tr} onClick={() => setQ({ tr: !tr })}>{_t("Чтение")}</button>
         <button type="button" aria-pressed={translation} onClick={() => setQ({ translation: !translation })}>{_t("Перевод")}</button>
         <select value={lang} onChange={(e) => setQ({ lang: e.target.value as QLang })} aria-label={_t("Язык перевода")}>
@@ -191,11 +273,11 @@ function Reader(props: {
         <button type="button" onClick={() => setQ({ size: Math.min(40, size + 2) })} aria-label={_t("Крупнее")}>A+</button>
       </div>
       <div className="q-read" ref={box}>
-        {n !== 1 && n !== 9 && <p className="basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>}
+        {n !== 1 && n !== 9 && <p className={'basmala' + (playing === 0 ? ' on' : '')}>بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>}
         {s[4].map(([ar, ru], i) => (
-          <div className="ayah" key={i} data-a={i + 1}>
+          <div className={'ayah' + (playing === i + 1 ? ' on' : '')} key={i} data-a={i + 1}>
             <p className="ayah-ar" lang="ar" dir="rtl" style={{ fontSize: size }}>
-              {ar} <span className="ayah-n">{i + 1}</span>
+              {ar} <button type="button" className="ayah-n" onClick={() => onListen(i + 1)} aria-label={_t("Слушать с аята {0}", i + 1)}>{i + 1}</button>
             </p>
             {reading && <p className="ayah-tr">{reading[i]}</p>}
             {translation && <p className="ayah-ru" lang={lang}><span>{n}:{i + 1}</span> {ru}</p>}
