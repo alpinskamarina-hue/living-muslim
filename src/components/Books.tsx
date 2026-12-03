@@ -131,6 +131,7 @@ export function Books({ state, update, habitName, onExit, onFinish }: Props) {
           const b = books.find((x) => x.id === open.id);
           patchBook(open.id, { notes: [...(b?.notes ?? []), { date: dayKey(new Date()), page, text }] });
         }}
+        onMarks={(marks) => patchBook(open.id, { marks })}
         onClose={() => setOpen(null)}
         onFinish={(m) => { onFinish(m); setOpen(null); onExit(); }}
       />

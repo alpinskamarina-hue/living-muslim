@@ -332,3 +332,39 @@ export function textPageFlow(all: string, page: number): FlowBlock[] {
   return part.split(wrapped ? /\n[ \t]*\n/ : /\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean)
     .map((t) => (t.length < 100 && (HEAD.test(t) || /^#{1,3}\s+\S/.test(t)) ? { t: t.replace(/^#+\s*/, ''), h: true } : { t }));
 }
+
+// ───── Search in the reader ─────
+export interface Hit { page: number; before: string; match: string; after: string }
+const findIn = (text: string, q: string, page: number, out: Hit[], max: number) => {
+  const low = text.toLowerCase(), ql = q.toLowerCase();
+  for (let k = low.indexOf(ql); k >= 0 && out.length < max; k = low.indexOf(ql, k + ql.length)) {
+    out.push({ page, before: k > 50 ? text.slice(k - 50, k).replace(/^\S*\s/, '…') : text.slice(0, k), match: text.slice(k, k + q.length), after: text.slice(k + q.length, k + q.length + 60).replace(/\s\S*$/, '…') });
+  }
+};
+/** Finds a word or phrase in the whole book; onProgress gets the hits so far and how far the search got (0…1). */
+export async function searchBook(src: { doc?: PdfJs.PDFDocumentProxy | null; text?: string | null }, q: string,
+  onProgress: (hits: Hit[], done: number) => void, stop: () => boolean, max = 100): Promise<Hit[]> {
+  const out: Hit[] = [];
+  q = q.trim();
+  if (q.length < 2) return out;
+  if (src.text != null) {
+    const t = src.text;
+    const low = t.toLowerCase(), ql = q.toLowerCase();
+    for (let k = low.indexOf(ql); k >= 0 && out.length < max; k = low.indexOf(ql, k + ql.length)) {
+      const s = Math.max(0, k - 50);
+      out.push({ page: Math.floor(k / PAGE_CHARS) + 1, before: s > 0 ? t.slice(s, k).replace(/\s+/g, ' ').replace(/^\S*\s/, '…') : t.slice(0, k).replace(/\s+/g, ' '), match: t.slice(k, k + q.length), after: t.slice(k + q.length, k + q.length + 60).replace(/\s+/g, ' ').replace(/\s\S*$/, '…') });
+    }
+    onProgress(out, 1);
+    return out;
+  }
+  const doc = src.doc;
+  if (!doc) return out;
+  for (let p = 1; p <= doc.numPages && out.length < max; p++) {
+    if (stop()) return out;
+    const tc = await (await doc.getPage(p)).getTextContent();
+    const text = tc.items.map((it) => ('str' in it ? it.str + (it.hasEOL ? ' ' : '') : '')).join('').replace(/\s+/g, ' ').replace(/([a-zа-яё])[-‐­] (?=[a-zа-яё])/gi, '$1');
+    findIn(text, q, p, out, max);
+    if (p % 8 === 0 || p === doc.numPages) onProgress([...out], p / doc.numPages);
+  }
+  return out;
+}

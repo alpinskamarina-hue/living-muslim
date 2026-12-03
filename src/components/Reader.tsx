@@ -5,14 +5,15 @@ import { useEffect, useRef, useState } from 'react';
 import type * as PdfJs from 'pdfjs-dist';
 import type { BookMeta, Mark } from '../types';
 import { getFile } from '../idb';
-import { PAGE_CHARS, loadPdf, pdfPageFlow, textPageFlow, type FlowBlock } from '../bookFile';
+import { PAGE_CHARS, loadPdf, pdfPageFlow, searchBook, textPageFlow, type FlowBlock, type Hit } from '../bookFile';
 import { _t, _tj } from '../i18n';
 
 type Theme = 'white' | 'sepia' | 'night' | 'contrast';
 type Font = 'serif' | 'sans' | 'big';
 type Space = 'tight' | 'normal' | 'wide';
-interface Prefs { size: number; theme: Theme; font: Font; space: Space; big: boolean; view: 'flow' | 'page'; crop: boolean }
-const DEF: Prefs = { size: 20, theme: 'sepia', font: 'serif', space: 'normal', big: false, view: 'flow', crop: true };
+interface Prefs { size: number; theme: Theme; font: Font; space: Space; big: boolean; view: 'flow' | 'page'; crop: boolean; rate: number }
+const DEF: Prefs = { size: 20, theme: 'sepia', font: 'serif', space: 'normal', big: false, view: 'flow', crop: true, rate: 1 };
+const RATES = [0.8, 1, 1.2, 1.5];
 const KEY = 'lm.reader';
 const MIN = 14, MAX = 36;
 
@@ -58,9 +59,34 @@ const Switch = ({ on, set, label, sub }: { on: boolean; set: (v: boolean) => voi
   </label>
 );
 
-export function Reader({ book, habitName, onPage, onNote, onClose, onFinish }: {
+const esc = (q: string) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The text with every place of the search phrase marked. */
+function Marked({ t, q }: { t: string; q: string }) {
+  if (q.trim().length < 2) return <>{t}</>;
+  const parts = t.split(new RegExp(`(${esc(q.trim())})`, 'gi'));
+  return <>{parts.map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : x))}</>;
+}
+/** Splits a paragraph into pieces short enough for the phone's voice (long ones get cut off on Android). */
+function speechChunks(t: string): string[] {
+  const out: string[] = [];
+  for (const s of t.match(/[^.!?…;]+[.!?…;]*[»”"]?\s*/g) ?? [t]) {
+    if (out.length && out[out.length - 1].length + s.length < 220) out[out.length - 1] += s;
+    else out.push(s);
+  }
+  return out.flatMap((c) => (c.length <= 260 ? [c] : c.match(/.{1,240}(\s|$)/g) ?? [c])).map((c) => c.trim()).filter(Boolean);
+}
+const langOf = (t: string) => (/[\u0600-\u06ff]/.test(t) ? 'ar' : /[а-яё]/i.test(t) ? 'ru-RU' : 'en-US');
+const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+const IcList = () => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></svg>;
+const IcMark = ({ on }: { on: boolean }) => <svg viewBox="0 0 24 24" width="24" height="24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>;
+const IcSpeak = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>;
+
+type Panel = 'toc' | 'marks' | 'notes' | 'search';
+
+export function Reader({ book, habitName, onPage, onNote, onMarks, onClose, onFinish }: {
   book: BookMeta; habitName?: string; onPage: (p: number) => void; onNote: (t: string, p: number) => void;
-  onClose: () => void; onFinish: (m: Mark) => void;
+  onMarks: (m: number[]) => void; onClose: () => void; onFinish: (m: Mark) => void;
 }) {
   const [prefs, setPrefs] = useState(loadPrefs);
   const [page, setPage] = useState(Math.min(Math.max(1, book.page || 1), book.pages));
@@ -73,6 +99,15 @@ export function Reader({ book, habitName, onPage, onNote, onClose, onFinish }: {
   const [zoom, setZoom] = useState(1);
   const [finish, setFinish] = useState(false);
   const [note, setNote] = useState('');
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<{ q: string; list: Hit[]; done: number } | null>(null);
+  const [hl, setHl] = useState('');
+  const [say, setSay] = useState<{ i: number; paused: boolean } | null>(null);
+  const [sel, setSel] = useState('');
+  const [toast, setToast] = useState('');
+  const flowRef = useRef<HTMLElement>(null);
+  const searchId = useRef(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   useWakeLock();
@@ -141,12 +176,13 @@ export function Reader({ book, habitName, onPage, onNote, onClose, onFinish }: {
     if (n === page) return;
     setPage(n);
     onPage(n);
+    setSay((v) => (v ? { ...v, i: 0 } : v));
     wrap.current?.scrollTo({ top: 0, left: 0 });
   };
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (sheet || finish || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      if (sheet || finish || panel || /^(TEXTAREA|INPUT)$/.test((e.target as HTMLElement)?.tagName)) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') go(page + 1);
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(page - 1);
     };
@@ -201,24 +237,95 @@ export function Reader({ book, habitName, onPage, onNote, onClose, onFinish }: {
   const read = Math.max(0, page - startPage);
   const lh = SPACES.find((s) => s.id === prefs.space)?.lh ?? 1.6;
   const blocks = flow?.page === page ? flow.blocks : null;
+  const marks = book.marks ?? [];
+  const marked = marks.includes(page);
+  const flash = (t: string) => { setToast(t); window.setTimeout(() => setToast(''), 2200); };
+  const toggleMark = () => {
+    onMarks(marked ? marks.filter((m) => m !== page) : [...marks, page].sort((a, b) => a - b));
+    flash(marked ? _t("Закладка убрана") : _t("Закладка добавлена"));
+  };
+
+  // «Читать вслух»: paragraph by paragraph, the one being read is lit; at the end of the page it turns the page.
+  const sayKey = blocks ? `${page}:${blocks.length}` : '';
+  useEffect(() => {
+    if (!canSpeak || !say) return;
+    const ss = window.speechSynthesis;
+    ss.cancel();
+    if (say.paused || !blocks) return;
+    if (say.i >= blocks.length) {
+      if (page < book.pages) go(page + 1); else setSay(null);
+      return;
+    }
+    let alive = true;
+    const chunks = speechChunks(blocks[say.i].t);
+    const lang = langOf(blocks[say.i].t);
+    const voice = ss.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
+    chunks.forEach((c, n) => {
+      const u = new SpeechSynthesisUtterance(c);
+      u.lang = lang;
+      if (voice) u.voice = voice;
+      u.rate = prefs.rate;
+      if (n === chunks.length - 1) u.onend = () => { if (alive) setSay((v) => (v && !v.paused ? { ...v, i: v.i + 1 } : v)); };
+      ss.speak(u);
+    });
+    flowRef.current?.children[say.i]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [say?.i, say?.paused, !!say, sayKey, prefs.rate]);
+  useEffect(() => () => { if (canSpeak) window.speechSynthesis.cancel(); }, []);
+  const startSay = () => { if (prefs.view === 'page') set({ view: 'flow' }); setSay({ i: 0, paused: false }); };
+  const stopSay = () => { if (canSpeak) window.speechSynthesis.cancel(); setSay(null); };
+
+  // A piece of text selected on the page can go to the notes.
+  useEffect(() => {
+    const on = () => {
+      const s = window.getSelection();
+      const t = s && !s.isCollapsed && flowRef.current?.contains(s.anchorNode) ? s.toString().replace(/\s+/g, ' ').trim() : '';
+      setSel(t.length >= 3 ? t.slice(0, 1200) : '');
+    };
+    document.addEventListener('selectionchange', on);
+    return () => document.removeEventListener('selectionchange', on);
+  }, []);
+  const saveSel = () => {
+    onNote(`«${sel}»`, page);
+    window.getSelection()?.removeAllRanges();
+    setSel('');
+    flash(_t("Сохранено в заметки"));
+  };
+
+  const runSearch = async () => {
+    const id = ++searchId.current;
+    const query = q.trim();
+    if (query.length < 2) return;
+    setHits({ q: query, list: [], done: 0 });
+    await searchBook({ doc, text }, query, (list, done) => { if (id === searchId.current) setHits({ q: query, list, done }); }, () => id !== searchId.current);
+  };
+  const jump = (p: number, find = '') => { setHl(find); setPanel(null); if (prefs.view === 'page' && find) set({ view: 'flow' }); go(p); };
 
   return (
     <div className={`sess light-sess rd rd-${prefs.theme}${prefs.big ? ' rd-bigmode' : ''}`}>
       <div className="sess-top rd-top">
         <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("К полке")}>‹</button>
         <div><b>{book.title}</b><small>{chapter ? chapter.t : _tj("стр. {0} из {1}", page, book.pages)}</small></div>
+        <button type="button" className="rd-aa" onClick={() => setPanel('toc')} aria-label={_t("Содержание и поиск")}><IcList /></button>
         <button type="button" className="rd-aa" onClick={() => setSheet(true)} aria-label={_t("Вид текста")}>Aa</button>
         <button type="button" className="done-btn" onClick={() => setFinish(true)}>{_t("Закончить")}</button>
       </div>
 
+      {hl && !panel && (
+        <div className="rd-hlbar"><span>{_tj("Найдено: «{0}»", hl)}</span><button type="button" onClick={() => setPanel('search')}>{_t("К списку")}</button><button type="button" onClick={() => setHl('')} aria-label={_t("Закрыть")}>✕</button></div>
+      )}
       <div className={`rd-body ${view === 'page' ? 'rd-pageview' : ''}`} ref={wrap}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { pts.current.delete(e.pointerId); pinch.current = null; }}>
         {err && <p className="q-msg">{err}</p>}
         {!err && view === 'flow' && (
           blocks == null ? <div className="rd-wait">{_t("Открываю страницу…")}</div>
             : blocks.length ? (
-              <article className={`rd-flow rd-f-${prefs.font}`} style={{ fontSize: prefs.size, lineHeight: lh }}>
-                {blocks.map((b, i) => (b.h ? <h3 key={i} dir="auto">{b.t}</h3> : <p key={i} dir="auto">{b.t}</p>))}
+              <article ref={flowRef} className={`rd-flow rd-f-${prefs.font}`} style={{ fontSize: prefs.size, lineHeight: lh }}>
+                {blocks.map((b, i) => {
+                  const T = b.h ? 'h3' : 'p';
+                  return <T key={i} dir="auto" className={say && say.i === i ? 'rd-say' : undefined}><Marked t={b.t} q={hl} /></T>;
+                })}
               </article>
             ) : (
               <div className="rd-scan">
@@ -230,6 +337,25 @@ export function Reader({ book, habitName, onPage, onNote, onClose, onFinish }: {
         )}
         {!err && view === 'page' && <canvas ref={canvas} />}
       </div>
+
+      <button type="button" className={`rd-ribbon${marked ? ' on' : ''}${hl && !panel ? ' low' : ''}`} onClick={toggleMark} aria-label={marked ? _t("Убрать закладку") : _t("Добавить закладку")}><IcMark on={marked} /></button>
+      {canSpeak && !say && view === 'flow' && !!blocks?.length && (
+        <button type="button" className="rd-speak-btn" onClick={startSay} aria-label={_t("Читать вслух")}><IcSpeak /></button>
+      )}
+      {say && (
+        <div className="rd-player">
+          <button type="button" onClick={() => setSay((v) => v && { ...v, paused: !v.paused })}>{say.paused ? '▶' : '❚❚'}</button>
+          <span>{say.paused ? _t("Пауза") : _t("Читаю вслух…")}</span>
+          <button type="button" className="rd-rate" onClick={() => set({ rate: RATES[(RATES.indexOf(prefs.rate) + 1) % RATES.length] ?? 1 })}>{prefs.rate}×</button>
+          <button type="button" onClick={stopSay} aria-label={_t("Остановить")}>✕</button>
+        </div>
+      )}
+      {sel && !say && (
+        <div className="rd-selbar">
+          <button type="button" onClick={saveSel}>✎ {_t("В заметки")}</button>
+        </div>
+      )}
+      {toast && <div className="rd-toast">{toast}</div>}
 
       {view === 'page' && (
         <div className="rd-zoom">
@@ -285,6 +411,66 @@ export function Reader({ book, habitName, onPage, onNote, onClose, onFinish }: {
             {isPdf && <Switch on={view === 'page'} label={_t("Как в книге")} sub={_t("Страница PDF как есть: с картинками и таблицами")} set={(v) => { set({ view: v ? 'page' : 'flow' }); setZoom(1); }} />}
             {isPdf && view === 'page' && <Switch on={prefs.crop} label={_t("Убрать пустые поля")} sub={_t("Текст станет крупнее")} set={(v) => set({ crop: v })} />}
             <button type="button" className="pri-btn" onClick={() => setSheet(false)}>{_t("Готово")}</button>
+          </div>
+        </div>
+      )}
+
+      {panel && (
+        <div className="dim rd-dim" onClick={() => setPanel(null)}>
+          <div className="rd-sheet rd-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="rd-tabs">
+              {([['toc', _t("Содержание")], ['marks', _t("Закладки")], ['notes', _t("Заметки")], ['search', _t("Поиск")]] as [Panel, string][]).map(([k, l]) => (
+                <button key={k} type="button" className={panel === k ? 'on' : ''} onClick={() => setPanel(k)}>{l}</button>
+              ))}
+            </div>
+            {panel === 'toc' && (
+              <div className="rd-list">
+                {chs.length ? chs.map((c, i) => (
+                  <button key={i} type="button" className={i === ci ? 'on' : ''} onClick={() => jump(c.p)}>
+                    <span>{c.t}</span><small>{c.p}</small>
+                  </button>
+                )) : <p className="rd-empty">{_t("В этой книге не нашлось глав. Можно искать по словам во вкладке «Поиск».")}</p>}
+              </div>
+            )}
+            {panel === 'marks' && (
+              <div className="rd-list">
+                <button type="button" className="rd-addmark" onClick={toggleMark}><IcMark on={marked} /> {marked ? _tj("Убрать закладку со стр. {0}", page) : _tj("Добавить закладку на стр. {0}", page)}</button>
+                {marks.length ? marks.map((m) => {
+                  const c = [...chs].reverse().find((x) => x.p <= m);
+                  return <button key={m} type="button" className={m === page ? 'on' : ''} onClick={() => jump(m)}><span>{_tj("Стр. {0}", m)}{c ? ` · ${c.t}` : ''}</span><small>›</small></button>;
+                }) : <p className="rd-empty">{_t("Закладок пока нет. Нажми на ленточку справа вверху страницы.")}</p>}
+              </div>
+            )}
+            {panel === 'notes' && (
+              <div className="rd-list">
+                {(book.notes ?? []).length ? [...(book.notes ?? [])].reverse().map((n, i) => (
+                  <button key={i} type="button" className="rd-note" onClick={() => jump(n.page)}>
+                    <span>{n.text}</span><small>{_tj("стр. {0}", n.page)} · {n.date.split('-').reverse().slice(0, 2).join('.')}</small>
+                  </button>
+                )) : <p className="rd-empty">{_t("Выдели текст пальцем и нажми «В заметки», и он сохранится здесь.")}</p>}
+              </div>
+            )}
+            {panel === 'search' && (
+              <div className="rd-search">
+                <form onSubmit={(e) => { e.preventDefault(); void runSearch(); }}>
+                  <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Слово или фраза")} autoFocus enterKeyHint="search" />
+                  <button type="submit" className="pri-btn" disabled={q.trim().length < 2}>{_t("Найти")}</button>
+                </form>
+                {hits && (
+                  <>
+                    <p className="rd-found">{hits.done < 1 ? _tj("Ищу… {0}%", Math.round(hits.done * 100)) : ''}{hits.done >= 1 || hits.list.length ? ` ${_tj("Найдено: {0}", hits.list.length >= 100 ? '100+' : hits.list.length)}` : ''}</p>
+                    <div className="rd-list">
+                      {hits.list.map((h, i) => (
+                        <button key={i} type="button" onClick={() => jump(h.page, hits.q)}>
+                          <span>{h.before}<mark>{h.match}</mark>{h.after}</span><small>{h.page}</small>
+                        </button>
+                      ))}
+                      {hits.done >= 1 && !hits.list.length && <p className="rd-empty">{_t("Ничего не нашлось. Если это скан, в нём нет текста для поиска.")}</p>}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
