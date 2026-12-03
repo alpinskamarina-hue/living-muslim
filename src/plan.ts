@@ -10,8 +10,9 @@ export const TRIAL_DAYS = 7;
 /** The tariff (7-day Pro countdown, reminder sheets, Free «по 3»). Off since 18.11.2026 (Nasim: «нам нужны пользователи»):
  *  everything is open, no countdown, no Pro row. When switching back on, start a fresh trial for everyone (see read()). */
 export const LIMITS_ON = false;
-export const FREE = { habits: 3, circles: 3, goals: 3, books: 3, courses: 3, quits: 1 } as const;
-export const PRO = { habits: 5, circles: 20, goals: 5, books: 100, courses: 100, quits: 3 } as const;
+export const FREE = { habits: 3, circles: 3, goals: 3, books: 3, courses: 3, quits: 1, aiChapters: 3 } as const;
+/** aiChapters: AI retellings of book chapters per month (Книги → «С пересказом ИИ»). */
+export const PRO = { habits: 5, circles: 20, goals: 5, books: 100, courses: 100, quits: 3, aiChapters: 30 } as const;
 export type LimitKey = keyof typeof FREE;
 /** 19.11.2026 Nasim: while the tariff is off, habits, goals and habits to quit have no cap.
  *  Past ADVISED we only show a gentle note that more than five is hard to keep. */
@@ -124,6 +125,7 @@ export const LIMIT_RU: Record<LimitKey, [string, string]> = {
   books: [_t("книги в библиотеке"), _t("книги")],
   courses: [_t("видеокурсы"), _t("видеокурса")],
   quits: [_t("привычки, которые оставляешь"), _t("привычка, которую оставляешь")],
+  aiChapters: [_t("пересказы глав ИИ в месяц"), _t("пересказа")],
 };
 
 /** Opens the Pro screen from anywhere (App listens). */

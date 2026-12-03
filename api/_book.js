@@ -15,6 +15,8 @@ const GENRE = {
   islam: 'an Islamic book: retell faithfully and carefully, keep every hadith, ayah reference and scholar exactly as the author gives them, add nothing of your own about rulings',
 };
 
+const DIAGRAM = new Set(['tech', 'biz']);
+
 const TOOL = {
   name: 'save_chapter',
   description: 'Save the retelling of this chapter.',
@@ -24,6 +26,23 @@ const TOOL = {
       retell: { type: 'string', description: 'The retelling in your own words: 4 to 9 short paragraphs separated by a blank line. You may use **bold** for key words and lines starting with "- " for a short list.' },
       main: { type: 'string', description: 'The main idea of the chapter in 1 or 2 sentences.' },
       points: { type: 'array', items: { type: 'string' }, description: '3 to 7 key points, one short sentence each.' },
+      cards: {
+        type: 'array',
+        description: '4 to 8 flashcards to remember the chapter: a short question and a short answer (1-2 sentences), only from the text.',
+        items: { type: 'object', properties: { q: { type: 'string' }, a: { type: 'string' } }, required: ['q', 'a'] },
+      },
+      diagram: {
+        type: 'object',
+        description: 'Only when asked for a diagram. Either kind "flow": levels from top to bottom, each level 1 to 4 boxes (t = 1-4 words, n = optional short note up to 6 words), arrows go from each level to the next; use it for processes, causes and effects, structures, a concept and its parts. Or kind "compare": a table, cols = 2 to 4 things compared, rows = 2 to 6 criteria with one short cell per column.',
+        properties: {
+          title: { type: 'string' },
+          kind: { type: 'string', enum: ['flow', 'compare'] },
+          levels: { type: 'array', items: { type: 'array', items: { type: 'object', properties: { t: { type: 'string' }, n: { type: 'string' } }, required: ['t'] } } },
+          cols: { type: 'array', items: { type: 'string' } },
+          rows: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, cells: { type: 'array', items: { type: 'string' } } }, required: ['label', 'cells'] } },
+        },
+        required: ['title', 'kind'],
+      },
       quotes: {
         type: 'array',
         description: '0 to 3 short quotes copied word for word from the text (max 30 words each), only if they are worth remembering.',
@@ -46,7 +65,23 @@ Rules:
 - Quotes must be copied exactly from the text, in its original language, and short. Take the page from the nearest "[стр. N]" marker before the quote. If there is nothing worth quoting, give none.
 - Do not give religious rulings of your own. If the book disagrees with Islam, retell it neutrally as the author's view, without preaching.
 - The book is ${GENRE[b.genre] || GENRE.self}.
+- Cards: questions that check understanding of the chapter's ideas, not trivia; answers short.
+- ${DIAGRAM.has(b.genre) ? 'Also draw one diagram of the chapter (the field diagram) that shows how its main ideas connect: choose "flow" or "compare", keep every label very short, at most 4 levels and 10 boxes in total. Labels in the same language as the retelling.' : 'Do not include a diagram.'}
 - Call save_chapter once with the result.`;
+}
+
+function cleanDiagram(d) {
+  if (!d || typeof d !== 'object') return undefined;
+  const title = str(d.title, 120);
+  if (d.kind === 'compare') {
+    const cols = (Array.isArray(d.cols) ? d.cols : []).slice(0, 4).map((c) => str(c, 60)).filter(Boolean);
+    const rows = (Array.isArray(d.rows) ? d.rows : []).slice(0, 8).map((r) => ({ label: str(r?.label, 80), cells: (Array.isArray(r?.cells) ? r.cells : []).slice(0, cols.length).map((c) => str(c, 120)) })).filter((r) => r.label);
+    return cols.length >= 2 && rows.length ? { title, kind: 'compare', cols, rows } : undefined;
+  }
+  const levels = (Array.isArray(d.levels) ? d.levels : []).slice(0, 6)
+    .map((l) => (Array.isArray(l) ? l : []).slice(0, 4).map((x) => ({ t: str(x?.t, 60), ...(x?.n ? { n: str(x.n, 80) } : {}) })).filter((x) => x.t))
+    .filter((l) => l.length);
+  return levels.length >= 2 ? { title, kind: 'flow', levels } : undefined;
 }
 
 /** op 'book': { title, chapter, genre, lang, you, text } → { retell, main, points, quotes, cut } */
@@ -57,7 +92,7 @@ export async function bookChapter(res, b, client, take) {
   text = text.slice(0, MAX_TEXT);
   const user = `<book title="${str(b.title, 200).replace(/"/g, "'")}">\n<chapter title="${str(b.chapter, 200).replace(/"/g, "'")}">\n${text}\n</chapter>\n</book>${cut ? '\n\nThe chapter is long and was cut: retell the part above.' : ''}`;
   const call = (model) => client.messages.create({
-    model, max_tokens: 5000,
+    model, max_tokens: 8000,
     system: system(b),
     tools: [TOOL], tool_choice: { type: 'tool', name: 'save_chapter' },
     messages: [{ role: 'user', content: user }],
@@ -82,6 +117,9 @@ export async function bookChapter(res, b, client, take) {
       points: (Array.isArray(out.points) ? out.points : []).slice(0, 8).map((p) => str(p, 400)).filter(Boolean),
       quotes: (Array.isArray(out.quotes) ? out.quotes : []).slice(0, 3)
         .map((q) => ({ t: str(q?.text, 400), ...(Number.isInteger(q?.page) ? { p: q.page } : {}) })).filter((q) => q.t),
+      cards: (Array.isArray(out.cards) ? out.cards : []).slice(0, 8)
+        .map((c) => ({ q: str(c?.q, 300), a: str(c?.a, 500) })).filter((c) => c.q && c.a),
+      ...(DIAGRAM.has(b.genre) ? { diagram: cleanDiagram(out.diagram) } : {}),
       cut, left,
     });
   } catch (e) {
