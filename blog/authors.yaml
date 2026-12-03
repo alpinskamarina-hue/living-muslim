@@ -1,0 +1,24 @@
+# Авторы блога. Ключ = адрес страницы автора: /blog/author/<ключ>/ и /en/blog/author/<ключ>/.
+# В статье: author: ilgiz-yusupov (или имя). Без поля author берётся автор с default: true.
+ilgiz-yusupov:
+  default: true
+  photo: /blog/img/authors/ilgiz-yusupov.webp
+  sameAs: []          # ссылки на профили (соцсети, интервью), если появятся
+  ru:
+    name: Ильгиз Юсупов
+    role: основатель Living Muslim
+    bio: >-
+      Основатель Living Muslim. Принял ислам в 27 лет, с 2015 года живёт в разных странах мира.
+      Был ведущим на исламском телеканале Al-Huda TV и вёл передачи о бизнесе.
+      Руководил отделом маркетинга shakird.com, проекта для мусульман на русском и английском с Кораном и курсами:
+      за первый год им стали пользоваться 30 000 человек.
+      Был представителем Международной ассоциации исламского бизнеса и организовывал исламские проекты в Турции.
+  en:
+    name: Ilgiz Yusupov
+    role: founder of Living Muslim
+    bio: >-
+      Founder of Living Muslim. Embraced Islam at 27 and has lived in different countries since 2015.
+      Former presenter on the Islamic TV channel Al-Huda TV, where he hosted business programmes.
+      Headed the marketing department of shakird.com, a Russian and English project for Muslims with the Quran and courses,
+      which reached 30,000 users in its first year.
+      Represented the International Association of Islamic Business and organised Islamic projects in Turkey.

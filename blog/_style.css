@@ -92,3 +92,59 @@ footer{background:var(--green);color:var(--cream);padding:22px 0 30px;font-size:
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 20px}
 footer a{text-decoration:none;opacity:.9}
 .soon{margin:24px 0 0;padding:18px;border:1px dashed var(--line);border-radius:18px;color:var(--ink-2);text-align:center}
+.by .ava{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
+.by a{text-decoration:none}
+.by a:hover b{color:var(--green-2)}
+.hero{margin:16px 0 0}
+.hero .hero-img{margin:0;aspect-ratio:16/9;object-fit:cover;height:auto}
+figcaption{font-size:13px;color:var(--ink-2);margin-top:6px;line-height:1.45}
+.fig{margin:22px 0}
+.fig img{display:block;width:100%;border-radius:18px}
+.scheme{margin:18px 0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;color:var(--ink)}
+.scheme{overflow-x:auto}
+.scheme svg{width:100%;min-width:560px;height:auto;display:block}
+.dua{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:18px 0}
+.dtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.dtabs button,.dfoot button{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.dtabs button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.body .dua .ar{margin:0 0 8px}
+.dua .dtr{font-style:italic;font-size:17px;margin:0 0 6px}
+.dua .dtl{font-size:17px;margin:0 0 6px}
+.dfoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--ink-2)}
+.dfoot span{margin-right:auto}
+.dfoot audio{height:34px;max-width:100%}
+.vid{margin:22px 0}
+.vid iframe,.vid video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:18px;background:#000}
+.soonv div{aspect-ratio:16/9;border-radius:18px;background:var(--green);color:var(--gold-2);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-weight:800;font-size:16px}
+.src ol{font-size:15px;color:var(--ink-2);padding-left:22px}
+.src li{margin-bottom:6px}
+.src a{color:var(--green-2);font-weight:700}
+.acard{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:26px 0}
+.acard img{border-radius:50%;object-fit:cover;flex:none}
+.acard .k{margin:0}
+.acard b{font-size:17px}
+.acard p:not(.k){margin:4px 0 6px;font-size:14.5px;color:var(--ink-2)}
+.acard a{color:var(--green-2);font-weight:700;text-decoration:none;font-size:14px}
+.aprof{display:flex;gap:18px;align-items:center;padding:22px 0 8px}
+.aprof img{width:120px;height:120px;border-radius:50%;object-fit:cover;flex:none}
+.aprof .role{color:var(--ink-2);margin:8px 0 0}
+.rcards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rcard{text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:block}
+.rcard:hover{border-color:var(--gold-2)}
+.rcard .th{height:100px;display:flex;align-items:flex-end;padding:8px}
+.rcard b{display:block;padding:10px 12px;font-family:var(--f-serif);font-size:18px;line-height:1.1}
+.draftbar{background:var(--gold-2);color:#1d1606;font-size:13px;font-weight:700;text-align:center;padding:8px 16px}
+@media (max-width:600px){.rcards{grid-template-columns:1fr}.rcard .th{height:120px}.aprof img{width:88px;height:88px}}
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:18px 0}
+.tool label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.tool select,.tool input{font:inherit;font-size:15px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.tool .tbl{max-height:420px;overflow:auto;margin:12px 0 0}
+.tool table{font-size:14.5px}
+.tool tr.on td{background:var(--gold-soft);font-weight:700}
+.tool .out{font-size:17px;margin:10px 0 0}
+.tool .out b{font-size:22px;color:var(--green-2)}
+.tool .note{font-size:13px;color:var(--ink-2);margin:10px 0 0}
+.count{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0}
+.count div{flex:1;min-width:80px;text-align:center;background:var(--green);color:var(--cream);border-radius:14px;padding:10px 6px}
+.count b{display:block;font-family:var(--f-serif);font-size:34px;line-height:1;color:var(--gold-2)}
+.count span{font-size:12.5px}

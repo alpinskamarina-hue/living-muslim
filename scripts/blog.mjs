@@ -10,6 +10,19 @@ const OUT = process.env.BLOG_OUT || 'dist';
 const TODAY = new Date().toISOString().slice(0, 10);
 const LANGS = ['ru', 'en'];
 const BASE = { ru: '/blog/', en: '/en/blog/' };
+// Test links (Vercel preview) and BLOG_PREVIEW=1: drafts and future posts are built, pages are noindex,
+// and placeholders (video not filmed yet) are shown. Production never shows them.
+const PREVIEW = process.env.BLOG_PREVIEW === '1' || (!!process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
+
+// Authors: blog/authors.yaml. A post's `author:` is a key or a name; no `author:` → the default author.
+const AUTHORS = existsSync('blog/authors.yaml') ? YAML.parse(readFileSync('blog/authors.yaml', 'utf8')) || {} : {};
+const DEFAULT_AUTHOR = Object.keys(AUTHORS).find((k) => AUTHORS[k].default) || null;
+const authorOf = (p) => {
+  const key = p.author ? Object.keys(AUTHORS).find((k) => k === p.author || LANGS.some((l) => AUTHORS[k][l]?.name === p.author)) : DEFAULT_AUTHOR;
+  if (!key) return p.author ? { key: null, name: String(p.author) } : null;
+  const a = AUTHORS[key], l = a[p.lang] || a.ru || a.en;
+  return { key, name: l.name, role: l.role, bio: l.bio, photo: a.photo, sameAs: a.sameAs || [], url: `${BASE[p.lang]}author/${key}/` };
+};
 
 const T = {
   ru: {
@@ -19,6 +32,9 @@ const T = {
     updated: 'обновлено', team: 'Редакция Living Muslim', tryE: 'Попробуй в Living Muslim', free: 'бесплатно',
     fromBlog: 'Из блога', fromH: 'Читайте, пока привычка растёт', allLink: 'Все статьи →', guide: 'Как пользоваться', app: 'Открыть приложение', privacy: 'Конфиденциальность',
     desc: 'Блог Living Muslim: практичные статьи о намазе, Коране, Рамадане, умре, привычках и семье.',
+    sources: 'Источники', author: 'Автор', byAuthor: 'Все статьи автора →', authorPosts: 'Статьи автора', copy: 'Скопировать', copied: 'Скопировано',
+    duaAll: 'Всё сразу', duaAr: 'Арабский', duaTr: 'Транскрипция', duaTl: 'Перевод', listen: 'Послушать', videoSoon: 'Место под видео 20–30 секунд. Видна только на тестовой ссылке, пока видео нет.',
+    draft: 'Черновик: видно только на тестовой ссылке',
     months: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
   },
   en: {
@@ -28,6 +44,9 @@ const T = {
     updated: 'updated', team: 'Living Muslim editorial team', tryE: 'Try it in Living Muslim', free: 'for free',
     fromBlog: 'From the blog', fromH: 'Read while the habit grows', allLink: 'All articles →', guide: 'How to use', app: 'Open the app', privacy: 'Privacy',
     desc: 'Living Muslim blog: practical articles on prayer, Quran, Ramadan, Umrah, habits and family.',
+    sources: 'Sources', author: 'Author', byAuthor: 'All articles by the author →', authorPosts: 'Articles by the author', copy: 'Copy', copied: 'Copied',
+    duaAll: 'All', duaAr: 'Arabic', duaTr: 'Transliteration', duaTl: 'Translation', listen: 'Listen', videoSoon: 'Video slot, 20–30 seconds. Shown only on the test link until the video exists.',
+    draft: 'Draft: visible only on the test link',
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   },
 };
@@ -82,9 +101,9 @@ function load(lang) {
     try { fm = YAML.parse(m[1]) || {}; } catch (e) { throw new Error(`blog/${lang}/${f}: ошибка в шапке: ${e.message}`); }
     const slug = String(fm.slug || f.replace(/\.md$/, '')).toLowerCase().replace(/[^a-z0-9-]/g, '-');
     for (const k of ['title', 'description', 'date']) if (!fm[k]) throw new Error(`blog/${lang}/${f}: не заполнено поле ${k}`);
-    if (fm.draft) continue;
+    if (fm.draft && !PREVIEW) continue;
     const date = ymd(fm.date);
-    if (date > TODAY) continue; // scheduled: appears on the first build on/after its date
+    if (date > TODAY && !PREVIEW) continue; // scheduled: appears on the first build on/after its date
     out.push({ ...fm, lang, slug, date, updated: fm.updated ? ymd(fm.updated) : date, body: m[2], file: f, faq: Array.isArray(fm.faq) ? fm.faq : [] });
   }
   return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.title.localeCompare(b.title)));
@@ -97,10 +116,32 @@ const pairOf = (p) => {
 };
 
 // ---------- markdown ----------
-function render(md) {
+function render(md, lang = 'ru') {
   const toc = [];
   const used = new Set();
+  const used2 = { dua: false };
   const r = new marked.Renderer();
+  // ```dua (YAML: ar, tr, translation, source, audio?) → a card with Arabic / transliteration / translation.
+  // ```video (YAML: src = YouTube link or .mp4, caption) → video; without src a placeholder on the test link only.
+  r.code = function ({ text, lang: kind }) {
+    if (kind === 'dua' || kind === 'video') {
+      let d;
+      try { d = YAML.parse(text) || {}; } catch (e) { throw new Error(`блок ${kind}: ошибка в YAML: ${e.message}`); }
+      const t = T[lang];
+      if (kind === 'dua') {
+        used2.dua = true;
+        return `<div class="dua"><div class="dtabs" role="group"><button type="button" class="on" data-t="all">${t.duaAll}</button><button type="button" data-t="ar">${t.duaAr}</button><button type="button" data-t="tr">${t.duaTr}</button><button type="button" data-t="tl">${t.duaTl}</button></div>
+${d.ar ? `<p class="ar" data-k="ar" dir="rtl" lang="ar">${esc(d.ar)}</p>` : ''}${d.tr ? `<p class="dtr" data-k="tr">${esc(d.tr)}</p>` : ''}${d.translation ? `<p class="dtl" data-k="tl">${esc(d.translation)}</p>` : ''}
+<div class="dfoot"><span>${esc(d.source || '')}</span>${d.audio ? `<audio controls preload="none" src="${esc(d.audio)}"></audio>` : ''}<button type="button" class="dcopy" data-done="${t.copied}">${t.copy}</button></div></div>\n`;
+      }
+      const yt = String(d.src || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+      const cap = d.caption ? `<figcaption>${esc(d.caption)}</figcaption>` : '';
+      if (yt) return `<figure class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}" title="${esc(d.caption || 'video')}" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>${cap}</figure>\n`;
+      if (d.src) return `<figure class="vid"><video controls preload="metadata" playsinline src="${esc(d.src)}"></video>${cap}</figure>\n`;
+      return PREVIEW ? `<figure class="vid soonv"><div>▶ ${t.videoSoon}</div>${cap}</figure>\n` : '';
+    }
+    return `<pre><code>${esc(text)}</code></pre>\n`;
+  };
   r.heading = function ({ tokens, depth }) {
     const text = this.parser.parseInline(tokens);
     let id = slugify(text); while (used.has(id)) id += '-2'; used.add(id);
@@ -112,14 +153,20 @@ function render(md) {
     const ext = /^https?:\/\//.test(href) && !href.startsWith(SITE);
     return `<a href="${esc(href)}"${title ? ` title="${esc(title)}"` : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
   };
+  // ![alt](src "Подпись") → figure with a caption under the photo.
   r.image = function ({ href, title, text }) {
-    return `<img src="${esc(href)}" alt="${esc(text)}" loading="lazy" decoding="async"${title ? ` title="${esc(title)}"` : ''}>`;
+    const img = `<img src="${esc(href)}" alt="${esc(text)}" loading="lazy" decoding="async">`;
+    return title ? `<figure class="fig">${img}<figcaption>${esc(title)}</figcaption></figure>` : img;
   };
   r.table = ((orig) => function (t) { return `<div class="tbl">${orig.call(this, t)}</div>`; })(r.table);
   let html = marked.parse(md, { renderer: r, gfm: true });
+  html = html.replace(/<p>\s*(<figure class="fig">[\s\S]*?<\/figure>)\s*<\/p>/g, '$1');
   // Arabic-only paragraphs: right-to-left, Amiri.
   html = html.replace(/<p>([^<]*?)<\/p>/g, (all, t) => (/[\u0600-\u06FF]/.test(t) && !/[A-Za-zА-Яа-яЁё]/.test(t) ? `<p class="ar" dir="rtl" lang="ar">${t}</p>` : all));
-  return { html, toc };
+  // Links to articles that are not published yet (scheduled for a later day) become plain text, so the live site has no 404 links.
+  const live = new Set(LANGS.flatMap((l) => posts[l].map(url)));
+  html = html.replace(/<a href="((?:\/en)?\/blog\/[a-z0-9-]+\/)">([\s\S]*?)<\/a>/g, (all, h, t) => (live.has(h) || /\/blog\/(author|img)\//.test(h) ? all : t));
+  return { html, toc, dua: used2.dua };
 }
 
 // ---------- shared chunks ----------
@@ -139,7 +186,7 @@ function head({ lang, title, desc, canon, alt, og, type = 'website', extra = '' 
 <link rel="canonical" href="${SITE}${canon}">
 ${alts}
 <meta name="theme-color" content="#0f5132">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="robots" content="${PREVIEW ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}">
 <meta property="og:type" content="${type}">
 <meta property="og:site_name" content="Living Muslim">
 <meta property="og:locale" content="${lang === 'ru' ? 'ru_RU' : 'en_US'}">
@@ -181,6 +228,14 @@ function footer(lang) {
 
 const ORG = { '@type': 'Organization', name: 'Living Muslim', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' } };
 const crumbs = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + u })) });
+const personLd = (a) => a ? (a.key ? { '@type': 'Person', name: a.name, url: SITE + a.url, image: a.photo ? SITE + a.photo : undefined, jobTitle: a.role || undefined, sameAs: a.sameAs.length ? a.sameAs : undefined, worksFor: ORG } : { '@type': 'Person', name: a.name }) : ORG;
+// «Читайте также»: `related:` slugs first, then the same tag, then the newest.
+const relatedOf = (p) => {
+  const pool = posts[p.lang].filter((x) => x !== p);
+  const pick = [...(Array.isArray(p.related) ? p.related.map((s) => pool.find((x) => x.slug === s)).filter(Boolean) : []), ...pool.filter((x) => x.tag && x.tag === p.tag), ...pool];
+  return [...new Set(pick)].slice(0, 3);
+};
+const relCard = (x) => `<a class="rcard" href="${url(x)}"><span class="th" style="${coverCss(x)}">${x.tag ? `<span class="pill">${esc(x.tag)}</span>` : ''}</span><b>${esc(x.title)}</b></a>`;
 const minutes = (p) => Math.max(1, Math.round(strip(marked.parse(p.body)).split(' ').length / 200));
 
 function card(p, big = false) {
@@ -228,53 +283,92 @@ if(tg)tg.addEventListener('click',function(e){var b=e.target.closest('button');i
 }
 
 // ---------- article ----------
+const DUA_JS = `<script>
+document.querySelectorAll('.dua').forEach(function(c){c.querySelectorAll('.dtabs button').forEach(function(b){b.addEventListener('click',function(){c.querySelectorAll('.dtabs button').forEach(function(x){x.classList.toggle('on',x===b);});var k=b.getAttribute('data-t');c.querySelectorAll('[data-k]').forEach(function(p){p.hidden=!(k==='all'||p.getAttribute('data-k')===k);});});});
+var cp=c.querySelector('.dcopy');if(cp)cp.addEventListener('click',function(){var t=[].map.call(c.querySelectorAll('[data-k]'),function(p){return p.textContent;}).join('\\n');try{navigator.clipboard.writeText(t);cp.textContent=cp.getAttribute('data-done');}catch(e){}});});
+</script>`;
+const srcItem = (s) => typeof s === 'string' ? marked.parseInline(s) : s && s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>${s.note ? ` — ${esc(s.note)}` : ''}` : esc(s?.title || '');
+const authorCard = (a, t) => a && a.key ? `<section class="acard" id="author"><img src="${esc(a.photo)}" alt="${esc(a.name)}" width="72" height="72" loading="lazy"><div><p class="k">${t.author}</p><b>${esc(a.name)}</b><p>${esc(a.bio || a.role || '')}</p><a href="${a.url}">${t.byAuthor}</a></div></section>` : '';
+
 function articlePage(p) {
   const t = T[p.lang], lang = p.lang;
   const pair = pairOf(p);
-  const { html, toc } = render(p.body);
+  const a = authorOf(p);
+  const { html, toc, dua } = render(p.body, lang);
   const alt = pair ? { [lang]: url(p), [pair.lang]: url(pair) } : null;
   const og = p.image && p.image.startsWith('/') ? p.image : undefined;
   const tr = TRY[p.try] || TRY.today;
   const [tryH, tryP, tryB] = p.try_title ? [p.try_title, p.try_text || tr[lang][1], p.try_button || tr[lang][2]] : tr[lang];
   const tryUrl = p.try_url || tr.url;
-  const related = [...posts[lang].filter((x) => x !== p && x.tag && x.tag === p.tag), ...posts[lang].filter((x) => x !== p && x.tag !== p.tag)].slice(0, 3);
+  const related = relatedOf(p);
+  const sources = Array.isArray(p.sources) ? p.sources : [];
   const ld = [
     crumbs([[t.home, '/'], [t.blog, BASE[lang]], [p.title, url(p)]]),
     { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.description, inLanguage: lang,
       datePublished: p.date, dateModified: p.updated, mainEntityOfPage: SITE + url(p), url: SITE + url(p), image: SITE + (og || '/blog/og.png'),
-      author: p.author ? { '@type': 'Person', name: p.author } : ORG, publisher: ORG, articleSection: p.tag || undefined,
+      author: personLd(a), publisher: ORG, articleSection: p.tag || undefined,
       keywords: Array.isArray(p.keywords) ? p.keywords.join(', ') : p.keywords || undefined, wordCount: strip(html).split(' ').length },
   ];
   if (p.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map((f) => ({ '@type': 'Question', name: strip(f.q), acceptedAnswer: { '@type': 'Answer', text: strip(marked.parseInline(String(f.a))) } })) });
   const faqHtml = p.faq.length ? `<h2 id="faq">${t.faq}</h2><div class="faq">${p.faq.map((f, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(f.q)}</summary><div>${marked.parse(String(f.a))}</div></details>`).join('')}</div>` : '';
   const tocItems = [...toc, ...(p.faq.length ? [{ id: 'faq', text: t.faq }] : [])];
+  const by = a ? `<div class="by">${a.photo ? `<img class="ava" src="${esc(a.photo)}" alt="${esc(a.name)}" width="44" height="44">` : '<i>LM</i>'}<div>${a.key ? `<a href="${a.url}"><b>${esc(a.name)}</b></a>` : `<b>${esc(a.name)}</b>`}${a.role ? `, ${esc(a.role)}` : ''}<br><time datetime="${p.date}">${human(p.date, lang)}</time>${p.updated !== p.date ? ` · ${t.updated} <time datetime="${p.updated}">${human(p.updated, lang)}</time>` : ''}</div></div>`
+    : `<div class="by"><i>LM</i><div><b>${t.team}</b><br><time datetime="${p.date}">${human(p.date, lang)}</time></div></div>`;
   return head({ lang, title: p.seo_title || `${p.title} · Living Muslim`, desc: p.description, canon: url(p), alt, og, type: 'article',
     extra: ld.map(jsonld).join('\n') + `\n<meta property="article:published_time" content="${p.date}">\n<meta property="article:modified_time" content="${p.updated}">` })
     + header(lang, pair ? url(pair) : (lang === 'ru' ? BASE.en : BASE.ru)) + `
+${PREVIEW && (p.draft || p.date > TODAY) ? `<div class="draftbar">${t.draft}</div>` : ''}
 <main class="wrap narrow">
 <nav class="crumbs" aria-label="breadcrumbs"><a href="/">${t.home}</a> › <a href="${BASE[lang]}">${t.blog}</a>${p.tag ? ` › <span>${esc(p.tag)}</span>` : ''}</nav>
 <article class="art">
 <p class="eyebrow">${p.tag ? esc(p.tag) + ' · ' : ''}${minutes(p)} ${t.min}</p>
 <h1>${esc(p.title)}</h1>
-<div class="by"><i>LM</i><div><b>${esc(p.author || t.team)}</b><br><time datetime="${p.date}">${human(p.date, lang)}</time>${p.updated !== p.date ? ` · ${t.updated} <time datetime="${p.updated}">${human(p.updated, lang)}</time>` : ''}</div></div>
-${p.image ? `<img class="hero-img" src="${esc(p.image)}" alt="${esc(p.image_alt || p.title)}" fetchpriority="high">` : ''}
+${by}
+${p.image ? `<figure class="hero"><img class="hero-img" src="${esc(p.image)}" alt="${esc(p.image_alt || p.title)}" fetchpriority="high">${p.image_caption ? `<figcaption>${esc(p.image_caption)}</figcaption>` : ''}</figure>` : ''}
 ${p.answer ? `<div class="ans"><b>${t.short}</b>${marked.parseInline(String(p.answer))}</div>` : ''}
 ${tocItems.length > 2 ? `<nav class="toc" aria-label="${t.toc}"><div class="h">${t.toc}</div>${tocItems.map((x, i) => `<a href="#${x.id}">${i + 1}. ${esc(x.text)}</a>`).join('')}</nav>` : ''}
 <div class="body">${html}</div>
 <aside class="try"><div class="e">${t.tryE}</div><h3>${esc(tryH)}</h3><p>${esc(tryP)}</p><a class="btn gold" href="${esc(tryUrl)}">${esc(tryB)} ${t.free}</a></aside>
 ${faqHtml}
+${sources.length ? `<section class="src"><h2 id="sources">${t.sources}</h2><ol>${sources.map((s) => `<li>${srcItem(s)}</li>`).join('')}</ol></section>` : ''}
+${authorCard(a, t)}
 </article>
-${related.length ? `<section class="rel"><h2>${t.also}</h2><div class="list">${related.map((x) => card(x)).join('\n')}</div></section>` : ''}
+${related.length ? `<section class="rel"><h2>${t.also}</h2><div class="rcards">${related.map(relCard).join('\n')}</div></section>` : ''}
 <p class="lnav">${pair ? `<a href="${url(pair)}" hreflang="${pair.lang}">${t.other}</a>` : ''}<a href="${BASE[lang]}">${t.allPosts}</a></p>
+</main>
+${dua ? DUA_JS : ''}
+` + footer(lang);
+}
+
+// ---------- author pages ----------
+// Only authors with at least one built post get a page (no empty pages on the live site).
+let ACTIVE_AUTHORS = [];
+function authorPage(key, lang) {
+  const t = T[lang], au = AUTHORS[key], l = au[lang] || au.ru || au.en;
+  const a = authorOf({ author: key, lang });
+  const list = posts[lang].filter((p) => authorOf(p)?.key === key);
+  const other = `${BASE[lang === 'ru' ? 'en' : 'ru']}author/${key}/`;
+  const ld = [crumbs([[t.home, '/'], [t.blog, BASE[lang]], [l.name, a.url]]),
+    { '@context': 'https://schema.org', '@type': 'ProfilePage', url: SITE + a.url, inLanguage: lang, mainEntity: personLd(a) }];
+  return head({ lang, title: `${l.name} · ${l.role} · Living Muslim`, desc: strip(l.bio).slice(0, 158), canon: a.url, alt: { ru: `${BASE.ru}author/${key}/`, en: `${BASE.en}author/${key}/` }, og: au.photo, type: 'profile', extra: ld.map(jsonld).join('\n') })
+    + header(lang, other) + `
+<main class="wrap narrow">
+<nav class="crumbs" aria-label="breadcrumbs"><a href="/">${t.home}</a> › <a href="${BASE[lang]}">${t.blog}</a> › <span>${esc(l.name)}</span></nav>
+<section class="aprof"><img src="${esc(au.photo)}" alt="${esc(l.name)}" width="120" height="120"><div><p class="eyebrow">${t.author}</p><h1>${esc(l.name)}</h1><p class="role">${esc(l.role)}</p></div></section>
+<div class="body"><p>${esc(l.bio)}</p></div>
+${list.length ? `<section class="rel"><h2>${t.authorPosts}</h2><div class="list">${list.map((p) => card(p)).join('\n')}</div></section>` : ''}
+<p class="lnav"><a href="${BASE[lang]}">${t.allPosts}</a></p>
 </main>
 ` + footer(lang);
 }
 
 // ---------- write ----------
+ACTIVE_AUTHORS = Object.keys(AUTHORS).filter((k) => LANGS.some((l) => posts[l].some((p) => authorOf(p)?.key === k)));
 const w = (path, s) => { mkdirSync(path.replace(/\/[^/]*$/, ''), { recursive: true }); writeFileSync(path, s); };
 for (const lang of LANGS) {
   w(`${OUT}${BASE[lang]}index.html`, indexPage(lang));
   for (const p of posts[lang]) w(`${OUT}${url(p)}index.html`, articlePage(p));
+  for (const key of ACTIVE_AUTHORS) w(`${OUT}${BASE[lang]}author/${key}/index.html`, authorPage(key, lang));
   const t = T[lang];
   w(`${OUT}${BASE[lang]}feed.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>Living Muslim · ${t.blog}</title><link>${SITE}${BASE[lang]}</link><description>${esc(t.desc)}</description><language>${lang}</language>
@@ -294,6 +388,7 @@ ${urlTag('/', TODAY)}
 ${urlTag('/guide/', TODAY)}
 ${urlTag(BASE.ru, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${urlTag(BASE.en, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
+${ACTIVE_AUTHORS.map((k) => LANGS.map((l) => urlTag(`${BASE[l]}author/${k}/`, newest || TODAY, { ru: `${BASE.ru}author/${k}/`, en: `${BASE.en}author/${k}/` })).join('\n')).join('\n')}
 ${all.map((p) => { const q = pairOf(p); return urlTag(url(p), p.updated, q ? { [p.lang]: url(p), [q.lang]: url(q) } : null); }).join('\n')}
 </urlset>
 `);
