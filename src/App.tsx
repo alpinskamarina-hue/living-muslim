@@ -528,7 +528,7 @@ export function App() {
         </button>
       )}
 
-      {!aiOpen && <AssistantFab s={state.settings} newbie={newbie} onOpen={() => setAiOpen(true)} />}
+      {!aiOpen && <AssistantFab s={state.settings} newbie={newbie} onOpen={(q) => { setAiAsk(q ?? ''); setAiOpen(true); }} />}
 
       <nav className={`nav${tabs.length > 5 ? ' six' : ''}`} aria-label={_t("Разделы")} style={{ '--tabs': tabs.length } as CSSProperties}>
         {tabs.map((t) => (

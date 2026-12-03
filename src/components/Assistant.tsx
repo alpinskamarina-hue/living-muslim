@@ -17,6 +17,7 @@ import { aiTopics, openLabel, splitOffer } from '../aiTopics';
 import { SCREENS } from '../aiActions';
 import { AI_COLORS, AI_FINISHES, AI_PEOPLE, AI_STYLES, Ai3D, AiFace, aiDefaultStyle, badgeUrl, photoToUrl, setAiPhoto, useAiPhoto } from '../aiLook';
 import { useSec } from '../usage';
+import { type Nudge, greeting, onSection, quietToday, sectionLine, sectionShown } from '../aiNudge';
 
 interface Props {
   state: AppState;
@@ -516,23 +517,67 @@ export function AssistantSettings({ s, set, admin, onOpen }: { s: AppState['sett
   );
 }
 
-/** The round button at the bottom right, on every tab. First time it greets once. */
-export function AssistantFab({ s, onOpen, newbie = false }: { s: AppState['settings']; onOpen: () => void; newbie?: boolean }) {
+/** The round button at the bottom right, on every tab. It speaks first: a greeting (first time, and on a new person's
+ *  first 3 days once a day) and one line the first time a section is opened (aiNudge.ts). */
+export function AssistantFab({ s, onOpen, newbie = false }: { s: AppState['settings']; onOpen: (q?: string) => void; newbie?: boolean }) {
   const onb = useOnb();
   const day = dayKey(new Date());
-  // A new person (first week) sees the topics tip once a day on their first 3 days; everyone else the hello once.
   const tipOf = () => { try { const x = JSON.parse(localStorage.getItem('lm.ai.tipd') || '{}'); return { d: String(x.d || ''), n: Number(x.n) || 0 }; } catch { return { d: '', n: 3 }; } };
-  const [hint0, setHint] = useState(() => {
-    try { if (!localStorage.getItem('lm.ai.hint')) return true; } catch { return false; }
+  const first0 = (() => { try { return !localStorage.getItem('lm.ai.hint'); } catch { return false; } })();
+  const [greet, setGreet] = useState(() => {
+    if (first0) return true;
     const t = tipOf(); return newbie && t.n < 3 && t.d !== day;
   });
   // While the first-day card is on Today, it does the greeting: the bubble would cover it.
-  const hint = hint0 && (onb === 'done' || onb === 'skip');
-  const seen = () => {
-    setHint(false);
+  const ready = onb === 'done' || onb === 'skip';
+  const [nudge, setNudge] = useState<Nudge | null>(null);
+  const [typing, setTyping] = useState(false);
+  const seenGreet = () => {
+    setGreet(false);
     try { localStorage.setItem('lm.ai.hint', '1'); const t = tipOf(); if (newbie && t.d !== day) localStorage.setItem('lm.ai.tipd', JSON.stringify({ d: day, n: t.n + 1 })); } catch { /* */ }
   };
-  useEffect(() => { if (!hint) return; const t = setTimeout(seen, 9000); return () => clearTimeout(t); }, [hint]);
+  const show = (n: Nudge) => { setNudge(n); setTyping(true); };
+  useEffect(() => { if (!typing) return; const t = setTimeout(() => setTyping(false), 1300); return () => clearTimeout(t); }, [typing, nudge]);
+  // A: a moment after the app opens.
+  useEffect(() => {
+    if (!greet || !ready) return;
+    const t = setTimeout(() => { show(greeting(s, newbie, first0)); seenGreet(); }, 2500);
+    return () => clearTimeout(t);
+  }, [greet, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // C: the first time a section is opened.
+  const nudgeNow = useRef<Nudge | null>(null);
+  nudgeNow.current = nudge;
+  useEffect(() => onSection((sec) => {
+    if (!ready || s.aiFab === false) return;
+    const n = sectionLine(sec);
+    if (!n) return;
+    // Wait while a phrase or hadith card (Words.tsx) is on the screen, so the two do not cover each other.
+    let tries = 0;
+    const go = () => {
+      if (document.querySelector('.wd') && tries++ < 12) { setTimeout(go, 1000); return; }
+      if (nudgeNow.current && !nudgeNow.current.key.startsWith('sec:')) return;
+      sectionShown(sec); show(n);
+    };
+    setTimeout(go, 1500);
+  }), [ready, s.aiFab]);
+  // A section line belongs to its screen: it goes when the person moves on.
+  useEffect(() => onSection((sec) => { if (nudgeNow.current?.key.startsWith('sec:') && nudgeNow.current.key !== `sec:${sec}`) setNudge(null); }), []);
+  // The bubble sits just above the round button, wherever the button is on this screen.
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const [bottom, setBottom] = useState(150);
+  useEffect(() => {
+    if (!nudge) return;
+    // Inside a full-screen section the round button is covered: then the bubble sits at the bottom, over the section.
+    const f = () => {
+      const b = fabRef.current; const r = b?.getBoundingClientRect();
+      if (!b || !r || !r.height) return;
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const covered = !hit || !(b === hit || b.contains(hit) || hit.closest('.ai-nudge'));
+      setBottom(covered ? -1 : Math.round(window.innerHeight - r.top + 10));
+    };
+    f(); const t = setInterval(f, 400);
+    return () => clearInterval(t);
+  }, [nudge]);
   // Hide while scrolling down (reading), come back on the first scroll up or at the top.
   const [away, setAway] = useState(false);
   useEffect(() => {
@@ -555,16 +600,25 @@ export function AssistantFab({ s, onOpen, newbie = false }: { s: AppState['setti
   }, []);
   if (s.aiFab === false) return null;
   const name = aiName(s);
+  const close = (quiet: boolean) => { setNudge(null); if (quiet) quietToday(); };
   return (
     <>
-      {hint && (
-        <button type="button" className="ai-tip" onClick={() => { seen(); onOpen(); }}>
-          <b>{name}</b>{newbie ? _t("Спроси меня о поездке, умре, учёбе или халяльной еде. Я покажу, где это в приложении.") : _t("Ас-саляму алейкум! Спроси меня о чём угодно.")}
-        </button>
+      {nudge && (
+        <div className={`ai-nudge${bottom < 0 ? ' over' : ''}`} role="dialog" aria-label={name} style={bottom < 0 ? undefined : { bottom }}>
+          <div className="ai-nudge-who"><AiFace s={s} size={28} /><b>{name}</b><small>{_t("сейчас")}</small></div>
+          <button type="button" className="ai-nudge-x" onClick={() => close(true)} aria-label={_t("Закрыть")}>✕</button>
+          {typing ? <span className="ai-typing"><i /><i /><i /></span> : <>
+            <p>{nudge.text}</p>
+            <div className="ai-nudge-bt">
+              <button type="button" onClick={() => { setNudge(null); onOpen(nudge.ask || undefined); }}>{nudge.yes}</button>
+              <button type="button" onClick={() => close(false)}>{nudge.key.startsWith('sec:') ? _t("Не сейчас") : _t("Позже")}</button>
+            </div>
+          </>}
+        </div>
       )}
-      <button type="button" className={`ai-fab${away && !hint && !unread ? ' away' : ''}`} onClick={() => { seen(); onOpen(); }} aria-label={_t("Открыть помощника: {0}", name)}>
+      <button ref={fabRef} type="button" className={`ai-fab${away && !nudge && !unread ? ' away' : ''}`} onClick={() => { setNudge(null); if (greet) seenGreet(); onOpen(); }} aria-label={_t("Открыть помощника: {0}", name)}>
         <AiFace s={s} size={50} live />
-        {unread > 0 ? <i className="ai-unread">{unread > 9 ? '9+' : unread}</i> : hint && <i className="ai-dot" />}
+        {unread > 0 ? <i className="ai-unread">{unread > 9 ? '9+' : unread}</i> : nudge && <i className="ai-unread">1</i>}
       </button>
     </>
   );
