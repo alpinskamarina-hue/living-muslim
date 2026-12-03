@@ -4,6 +4,9 @@ description: "When does Ramadan 2027 start? Expected Monday 8 February, first ta
 date: 2026-12-22
 tag: Ramadan
 cover: c1
+image: /blog/img/ramadan-2027/cover.webp
+image_alt: "A mosque silhouetted against the night sky with a thin crescent moon"
+image_caption: "A new crescent over a mosque: it marks the start of Ramadan"
 draft: true
 answer: "Astronomical calculations put the start of Ramadan 2027 (1448 AH) on Monday 8 February 2027, with the first taraweeh on the evening of 7 February. The month lasts 29 or 30 days, so Eid al-Fitr will fall on 9 or 10 March. Your local mosque or Islamic council confirms the date after the new crescent is sighted."
 try: ramadan
@@ -84,6 +87,8 @@ An Islamic month begins with the new crescent. The Prophet ﷺ said: «Fast when
 
 Some communities wait for the moon to be seen locally. Others rely on precise astronomical calculation or follow Saudi Arabia or Turkey. Each approach has support among scholars. It is best to follow the mosque or council you fast with.
 
+![A lantern on a windowsill with a crescent moon in the night sky outside](/blog/img/ramadan-2027/lantern.webp "The eve of Ramadan: a lantern, dates and the first sight of the new moon")
+
 ## What dua is said on seeing the new moon?
 
 ```dua
@@ -104,6 +109,8 @@ caption: Ilgiz on welcoming Ramadan 2027
 ## How long is the fast?
 
 Ramadan 2027 is a winter Ramadan, so fasts in the northern hemisphere are short. In London the fast lasts about 11.5 hours on the first day and about 13.3 hours at the end. In Sydney it is the other way round: about 15 hours at the start and 14 at the end. See exact suhoor and iftar times for your city in the [Ramadan 2027 timetable](/en/blog/ramadan-timetable-2027/).
+
+![A blank paper calendar on the wall, dates, tea and a pen on the table](/blog/img/ramadan-2027/calendar.webp "The weeks before the fast are a good time to make your own plan")
 
 ## What to do before Ramadan?
 

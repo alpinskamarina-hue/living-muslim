@@ -4,6 +4,9 @@ description: "How to prepare for Ramadan: make up missed fasts, fast in Sha'ban,
 date: 2026-12-24
 tag: Ramadan
 cover: c6
+image: /blog/img/kak-podgotovitsya-k-ramadanu/cover.webp
+image_alt: "A Quran on a wooden stand, prayer beads and an open notebook on a table by the window"
+image_caption: "A Quran, prayer beads and a notebook: preparation starts with a simple plan"
 draft: true
 answer: "Start four to six weeks before: make up any fasts missed last Ramadan, fast a few days in Sha'ban, go to bed earlier and cut back on caffeine gradually, plan your Quran reading (about 20 pages a day to finish in a month) and decide in advance where your sadaqah will go. Avoid voluntary fasting a day or two before Ramadan."
 try: ramadan
@@ -78,6 +81,8 @@ Ibn Abbas said the Prophet ﷺ was the most generous of people, and most of all 
 
 Check suhoor and iftar times for your city in the [Ramadan 2027 timetable](/en/blog/ramadan-timetable-2027/), stock up on dates and agree iftar times with your family.
 
+![A person writing a plan in a notebook with tea and dates nearby](/blog/img/kak-podgotovitsya-k-ramadanu/planner.webp "Write down your Ramadan goals: how much to read, when to wake up, what to make up")
+
 ## Pre-Ramadan checklist
 
 | Task | When |
@@ -89,6 +94,8 @@ Check suhoor and iftar times for your city in the [Ramadan 2027 timetable](/en/b
 | Make a Quran reading plan | two weeks before |
 | Decide where your sadaqah goes | two weeks before |
 | Get your mosque timetable | one week before |
+
+![A folded prayer mat and prayer beads on the floor by a bright window](/blog/img/kak-podgotovitsya-k-ramadanu/mat.webp "The most important preparation is a sincere intention to draw closer to Allah")
 
 ## What matters most is the intention
 

@@ -4,6 +4,9 @@ description: "Ramadan 2027 suhoor and iftar times for London, Birmingham, Manche
 date: 2026-12-23
 tag: Ramadan
 cover: c2
+image: /blog/img/raspisanie-ramadana-2027/cover.webp
+image_alt: "A table by the window at sunset with dates, soup and two glasses of water"
+image_caption: "Iftar by the window: the fast ends at sunset, when Maghrib begins"
 draft: true
 answer: "On the first day of Ramadan 2027, 8 February, suhoor in London ends at 05:34 and iftar is at 17:02. In Birmingham it is 05:41 and 17:07, in Manchester 05:43 and 17:05, in New York 05:26 and 17:22. Pick your city in the table below to see all 30 days, and follow your local mosque timetable where it differs."
 try: prayer
@@ -58,6 +61,8 @@ s.addEventListener('change',show);show();})();
 | Berlin | 05:40 / 17:05 | 04:42 / 17:59 |
 | Paris | 06:24 / 17:59 | 05:32 / 18:46 |
 
+![A pre-dawn kitchen with porridge, dates, a teapot and a glass of water](/blog/img/raspisanie-ramadana-2027/suhoor.webp "Suhoor before dawn: a light meal and water before Fajr begins")
+
 ## How a fasting day works
 
 <figure class="scheme">
@@ -75,6 +80,8 @@ s.addEventListener('change',show);show();})();
 </figure>
 
 Allah says: «Eat and drink until the white thread of dawn becomes distinct to you from the black thread, then complete the fast until the night» (Quran 2:187). So suhoor ends when Fajr begins, and iftar comes at sunset with the Maghrib adhan.
+
+![A snowy city at dawn with a mosque and two minarets](/blog/img/raspisanie-ramadana-2027/city.webp "In the northern hemisphere February and March days are short, so the fasts are shorter too")
 
 ## Why your mosque timetable may differ
 
