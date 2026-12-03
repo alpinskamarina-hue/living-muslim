@@ -106,6 +106,8 @@ export function App() {
     try { const q = new URLSearchParams(location.search); if (q.has('founder') || q.has('gift')) return 'profile' as Tab; } catch { /* */ }
     try { if (new URLSearchParams(location.search).get('basket')) return 'practice' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.has('sadaqa')) return (q.get('k') === 'support' ? 'profile' : 'practice') as Tab; } catch { /* */ }
+    // Blog «Попробуй в Living Muslim» links: /app/?tab=practice|circle|goals|profile
+    try { const t = new URLSearchParams(location.search).get('tab'); const m: Record<string, Tab> = { practice: 'practice', circle: 'circle', goals: 'progress', profile: 'profile' }; if (t && m[t]) return m[t]; } catch { /* */ }
     return 'today';
   });
   // Anonymous section counter for the owner's analytics; Практика counts itself (its home and each section).
