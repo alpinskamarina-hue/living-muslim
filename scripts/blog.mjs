@@ -283,6 +283,26 @@ if(tg)tg.addEventListener('click',function(e){var b=e.target.closest('button');i
 }
 
 // ---------- article ----------
+// ---------- share, circle ----------
+// Plain links only: no third-party scripts or counters. "Share…" uses the phone's own share sheet where there is one.
+const ICO = { wa: ['#25d366', 'W'], tg: ['#2aabee', 'T'], vk: ['#0077ff', 'VK'], vb: ['#7360f2', 'V'], fb: ['#1877f2', 'f'], x: ['#111', 'X'], em: ['#4f6357', '@'] };
+function shareBlock(p, lang) {
+  const u = SITE + url(p), e = encodeURIComponent, eu = e(u), et = e(p.title), both = e(`${p.title} ${u}`);
+  const nets = lang === 'ru'
+    ? [['wa', 'WhatsApp', `https://wa.me/?text=${both}`], ['tg', 'Telegram', `https://t.me/share/url?url=${eu}&text=${et}`], ['vk', 'ВКонтакте', `https://vk.com/share.php?url=${eu}&title=${et}`], ['vb', 'Viber', `viber://forward?text=${both}`]]
+    : [['wa', 'WhatsApp', `https://wa.me/?text=${both}`], ['tg', 'Telegram', `https://t.me/share/url?url=${eu}&text=${et}`], ['fb', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${eu}`], ['x', 'X', `https://x.com/intent/post?text=${et}&url=${eu}`], ['em', 'Email', `mailto:?subject=${et}&body=${eu}`]];
+  const ru = lang === 'ru';
+  const circleUrl = `/app/?blog=${e(url(p))}&bt=${et}`;
+  return `<section class="share" aria-label="${ru ? 'Поделиться' : 'Share'}"><h2 id="share">${ru ? 'Поделиться статьёй' : 'Share this article'}</h2>
+<div class="sh-row" data-url="${esc(u)}" data-title="${esc(p.title)}"><button type="button" class="sb main sh-native" hidden><i>↗</i>${ru ? 'Поделиться…' : 'Share…'}</button>${nets.map(([k, n, h]) => `<a class="sb" href="${esc(h)}" target="_blank" rel="noopener nofollow"><i style="background:${ICO[k][0]}">${ICO[k][1]}</i>${n}</a>`).join('')}<button type="button" class="sb sh-copy"><i style="background:#4f6357">🔗</i>${ru ? 'Скопировать ссылку' : 'Copy link'}<span class="ok" hidden>${ru ? 'Готово' : 'Copied'}</span></button></div></section>
+<aside class="tocircle"><div><b>${ru ? 'Обсудите статью в своём Круге' : 'Discuss it with your Circle'}</b><p>${ru ? 'Отправьте её братьям или сёстрам из вашего Круга в Living Muslim и прочитайте вместе.' : 'Send it to your brothers or sisters in your Living Muslim Circle and read it together.'}</p></div><a class="btn gold" href="${esc(circleUrl)}" rel="nofollow">${ru ? 'Отправить в Круг' : 'Send to Circle'}</a></aside>`;
+}
+const SHARE_JS = `<script>
+(function(){var r=document.querySelector('.sh-row');if(!r)return;var u=r.dataset.url,t=r.dataset.title,n=r.querySelector('.sh-native'),c=r.querySelector('.sh-copy');
+if(navigator.share){n.hidden=false;n.onclick=function(){navigator.share({title:t,url:u}).catch(function(){});};}
+c.onclick=function(){var k=c.querySelector('.ok');var done=function(){k.hidden=false;setTimeout(function(){k.hidden=true},2000)};if(navigator.clipboard)navigator.clipboard.writeText(u).then(done,function(){prompt('',u)});else prompt('',u);};})();
+</script>`;
+
 const DUA_JS = `<script>
 document.querySelectorAll('.dua').forEach(function(c){c.querySelectorAll('.dtabs button').forEach(function(b){b.addEventListener('click',function(){c.querySelectorAll('.dtabs button').forEach(function(x){x.classList.toggle('on',x===b);});var k=b.getAttribute('data-t');c.querySelectorAll('[data-k]').forEach(function(p){p.hidden=!(k==='all'||p.getAttribute('data-k')===k);});});});
 var cp=c.querySelector('.dcopy');if(cp)cp.addEventListener('click',function(){var t=[].map.call(c.querySelectorAll('[data-k]'),function(p){return p.textContent;}).join('\\n');try{navigator.clipboard.writeText(t);cp.textContent=cp.getAttribute('data-done');}catch(e){}});});
@@ -332,11 +352,13 @@ ${tocItems.length > 2 ? `<nav class="toc" aria-label="${t.toc}"><div class="h">$
 ${faqHtml}
 ${sources.length ? `<section class="src"><h2 id="sources">${t.sources}</h2><ol>${sources.map((s) => `<li>${srcItem(s)}</li>`).join('')}</ol></section>` : ''}
 ${authorCard(a, t)}
+${shareBlock(p, lang)}
 </article>
 ${related.length ? `<section class="rel"><h2>${t.also}</h2><div class="rcards">${related.map(relCard).join('\n')}</div></section>` : ''}
 <p class="lnav">${pair ? `<a href="${url(pair)}" hreflang="${pair.lang}">${t.other}</a>` : ''}<a href="${BASE[lang]}">${t.allPosts}</a></p>
 </main>
 ${dua ? DUA_JS : ''}
+${SHARE_JS}
 ` + footer(lang);
 }
 

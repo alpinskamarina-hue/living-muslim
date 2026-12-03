@@ -22,6 +22,13 @@ import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
 import { useSec } from '../usage';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
+
+/** "Send to Circle" from a blog article: /app/?blog=/blog/slug/&bt=Title, kept until it is sent or dismissed. */
+function blogShare(): { u: string; h: string } | null {
+  try { const x = JSON.parse(sessionStorage.getItem('lm.blogShare') || 'null'); return x && /^\/(en\/)?blog\/[a-z0-9-]+\/$/.test(x.u) ? { u: x.u, h: String(x.h || '').slice(0, 160) } : null; } catch { return null; }
+}
+function clearBlogShare() { try { sessionStorage.removeItem('lm.blogShare'); } catch { /* */ } }
+
 export interface Draft { text: string; ref: MsgRef | null; label?: string }
 
 const QUICK = [_t("🤲 Амин"), _t("✨ МашаАллах"), _t("💪 Я с тобой")];
@@ -83,6 +90,7 @@ export function shortOf(m: Msg, n = 90) {
   if (m.ref?.t === 'poll') return `📊 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'pr') return `✅ ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'post') return `📣 ${m.body.slice(0, n)}`;
+  if (m.ref?.t === 'blog') return `📖 ${(m.ref.h || m.body).slice(0, n)}`;
   if (m.kind === 'photo') return _t("📷 Фото") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   if (m.kind === 'file') return `📄 ${m.file?.name || _t("Файл")}` + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   return m.body.slice(0, n);
@@ -346,6 +354,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const chat = useTopic(all, topic);
   const [text, setText] = useState('');
   const [ref, setRef] = useState<MsgRef | null>(null);
+  // An article from the blog ("Send to Circle" on /blog): it goes as a card with the next message.
+  const [blog, setBlog] = useState<{ u: string; h: string } | null>(() => blogShare());
   const [menu, setMenu] = useState<Msg | null>(null);
   const [opts, setOpts] = useState(false);
   const [note, setNote] = useState('');
@@ -436,8 +446,10 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const prevNow = prev && prev.src === outSrc && prev.to === outTo ? prev : null;
 
   const send = async (body = text, kind: 'text' | 'event' = 'text') => {
-    if (!body.trim()) return;
+    const art = kind === 'text' && body === text ? blog : null;
+    if (!body.trim() && !art) return;
     let r = ref;
+    if (art) { r = { ...(r ?? {}), t: 'blog', u: art.u, h: art.h.slice(0, 160) }; if (!body.trim()) body = art.h; setBlog(null); clearBlogShare(); }
     let out = body;
     if (kind === 'text' && body === text && outNow && chat.code) {
       const src = body.trim();
@@ -752,6 +764,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 {q && <span className="cc-q"><b>{nm(q.uid)}</b>{q.deleted ? _t("Сообщение удалено") : shortOf(q)}</span>}
                 {!q && m.ref?.t === 'st' && m.ref.to && <span className="cc-q cc-st"><b>{m.ref.to === me ? _t("Ответ на твою сторис") : _t("Ответ на сторис: {0}", nm(m.ref.to))}</b>{[m.ref.n, m.ref.k].filter(Boolean).join(' ')}</span>}
                 {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : m.ref?.t === 'loc' ? <LocCard m={m} mine={mine} live={loc.data?.live ?? []} onMap={() => { setLiveMap(true); loc.reload(); }} />
+                  : m.ref?.t === 'blog' && m.ref.u ? <><a className="cc-blog" href={m.ref.u} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}><i aria-hidden="true">☾</i><span><small>{_t("Блог Living Muslim")}</small><b>{m.ref.h || m.body}</b></span></a>{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
                   : m.kind === 'file' && m.file ? <><FileCard m={m} chat={chat} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
@@ -834,6 +847,12 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   : <small>{_t("Выбери язык, и сообщение уйдёт переведённым. Пишешь как обычно")}</small>}
               </div>
             )}
+            {blog && (
+              <div className="cc-blog-out">
+                <span><small>{_t("Статья из блога уйдёт в круг")}</small><b>{blog.h}</b></span>
+                <button type="button" aria-label={_t("Не отправлять статью")} onClick={() => { setBlog(null); clearBlogShare(); }}>✕</button>
+              </div>
+            )}
             <div className="cc-in">
               <input ref={fileIn} type="file" hidden onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
               {!main && chat.filesOn && <button type="button" className="cc-clip" disabled={sending} aria-label={_t("Прикрепить фото или файл")} onClick={() => fileIn.current?.click()}>{sending ? '…' : <Ic e="clip" />}</button>}
@@ -849,8 +868,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   <Globe />{outTo && <b>{outTo.toUpperCase()}</b>}
                 </button>
               )}
-              {file || text.trim() || !recorder.supported || !chat.voiceOn ? (
-                <button type="button" className="cc-send" disabled={(!text.trim() && !file) || sending} aria-label={_t("Отправить")} onClick={() => { if (file) sendFile(); else send(); if (ta.current) ta.current.style.height = 'auto'; }}><Ic e="send" /></button>
+              {file || text.trim() || blog || !recorder.supported || !chat.voiceOn ? (
+                <button type="button" className="cc-send" disabled={(!text.trim() && !file && !blog) || sending} aria-label={_t("Отправить")} onClick={() => { if (file) sendFile(); else send(); if (ta.current) ta.current.style.height = 'auto'; }}><Ic e="send" /></button>
               ) : (
                 <button type="button" className="cc-mic" disabled={sending} aria-label={_t("Удерживай, чтобы записать голосовое")}
                   onPointerDown={(e) => { e.preventDefault(); recorder.start(e.clientX); }}
