@@ -1,6 +1,7 @@
 // «Фото еды»: the phone sends one food photo (already shrunk to ~1024 px JPEG); Claude names the dishes on it
 // with grams, a calorie range and macros. The photo is not stored anywhere: it lives only in this request.
 // Limit: 10 recognised photos a day per person (supabase/food-photo.sql); the owner has none.
+// Also «Корзина»: task 'price' (a price tag, Haiku, not counted) and task 'receipt' (a till receipt, counted).
 import Anthropic from '@anthropic-ai/sdk';
 import { logUsage } from './_route.js';
 
@@ -110,6 +111,88 @@ If the text gives an amount (300 г, 2 шт, большая чашка), use it;
 Give calories for that portion as one middle estimate and protein, fat and carbs in grams. Home cooking of Central Asia, the Caucasus, the Middle East, Russia and Europe is common.
 Write name and portion in the requested language. If the text is not food or drink, set food=false and zeros.`;
 
+// «Корзина»: a price tag in a shop. Cheap (Haiku), so like the text guess it does not take from the 10 photos a day.
+const PRICE_SCHEMA = {
+  type: 'object',
+  properties: {
+    ok: { type: 'boolean', description: 'true if a shelf price tag or a price sticker with a readable price is on the photo' },
+    name: { type: 'string', description: 'short product name as a shopper would say it, in the requested language (translate Dutch/German/etc.), with size if printed, e.g. «Молоко Campina 1 л»' },
+    price: { type: 'number', description: 'the price for ONE item the shopper pays now, before multi-buy deals; if a single-item discount is shown (old price crossed out), the new price' },
+    old_price: { type: 'number', description: 'crossed-out regular price if shown, else 0' },
+    deal: { type: 'string', enum: ['none', '2for1', '3for2', '2nd50', 'pct'], description: 'multi-buy deal printed on the tag: 2for1 = 1+1 gratis / 2e gratis / 2 for the price of 1; 3for2 = 2+1 gratis; 2nd50 = 2e halve prijs / second at half price; pct = a percentage off applied at the till (e.g. 25% korting) that is NOT yet in price; else none' },
+    pct: { type: 'number', description: 'percentage for deal=pct, else 0' },
+    why: { type: 'string', description: 'when ok is false: one short reason in the requested language' },
+  },
+  required: ['ok', 'name', 'price', 'old_price', 'deal', 'pct', 'why'],
+  additionalProperties: false,
+};
+const PRICE_SYSTEM = `You read supermarket price tags for the shopping basket of Living Muslim, a habits app for Muslims.
+Tags may be in Dutch, German, French, English, Turkish, Russian or other languages. Read the product name, the price per item and any deal.
+Prices like "1,49" or "1.49" or "149" in large print with small cents mean 1.49. Ignore unit prices per kg or per litre (per kg, /L, prijs per liter) unless no other price is printed.
+Never invent a price: if no price is readable, set ok=false.`;
+
+// «Корзина»: a till receipt, to check it against the basket. Takes one photo from the daily limit.
+const RECEIPT_SCHEMA = {
+  type: 'object',
+  properties: {
+    ok: { type: 'boolean', description: 'true if a shop receipt with readable lines is on the photo' },
+    shop: { type: 'string', description: 'shop name if printed, else empty' },
+    total: { type: 'number', description: 'the total paid (TOTAAL / SUMME / TOTAL / ИТОГ), 0 if not visible' },
+    lines: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'the line text as printed (short)' },
+          qty: { type: 'number', description: 'quantity on the line, 1 if not shown' },
+          amount: { type: 'number', description: 'the amount of the line; discounts as negative amounts' },
+        },
+        required: ['name', 'qty', 'amount'],
+        additionalProperties: false,
+      },
+    },
+    why: { type: 'string', description: 'when ok is false: one short reason in the requested language' },
+  },
+  required: ['ok', 'shop', 'total', 'lines', 'why'],
+  additionalProperties: false,
+};
+const RECEIPT_SYSTEM = `You read a shop receipt for the shopping basket of Living Muslim. Copy every purchased line with its quantity and amount, in order, as printed (at most 80 lines).
+Discount, bonus or korting lines are separate lines with negative amounts. Skip payment, VAT/BTW, change and loyalty-points lines. Give the total paid.
+Never invent lines: copy only what is readable. If this is not a receipt or nothing is readable, set ok=false.`;
+
+async function priceTag(b, img, type, res) {
+  try {
+    const r = await client.beta.messages.create({
+      model: TEXT_MODEL,
+      max_tokens: 800,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { format: { type: 'json_schema', schema: PRICE_SCHEMA } },
+      system: PRICE_SYSTEM,
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: type, data: img } },
+        { type: 'text', text: `Language: ${b.lang === 'en' ? 'English' : 'Russian'}. Read this price tag.` },
+      ] }],
+    });
+    logUsage('basket-price', TEXT_MODEL, r.usage);
+    const raw = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('');
+    let out;
+    try { out = JSON.parse(raw); } catch { out = null; }
+    const price = Math.round(Math.max(0, Math.min(10000, Number(out?.price) || 0)) * 100) / 100;
+    if (r.stop_reason === 'refusal' || !out || !out.ok || !price) return res.status(200).json({ ok: false, why: String(out?.why || '').slice(0, 200) });
+    const deal = ['2for1', '3for2', '2nd50', 'pct'].includes(out.deal) ? out.deal : '';
+    return res.status(200).json({
+      ok: true, name: String(out.name || '').slice(0, 60), price,
+      old: Math.round(Math.max(0, Math.min(10000, Number(out.old_price) || 0)) * 100) / 100,
+      deal, pct: deal === 'pct' ? Math.max(1, Math.min(90, Math.round(Number(out.pct) || 0))) : 0,
+    });
+  } catch (e) {
+    const status = e?.status || 500;
+    console.error('basket-price failed', status, e?.message);
+    return res.status(status === 429 || status === 529 ? 503 : 502).json({ error: 'model' });
+  }
+}
+
 async function textGuess(b, res) {
   const text = String(b.text || '').trim().slice(0, 120);
   if (text.length < 2) return res.status(400).json({ error: 'text' });
@@ -164,12 +247,47 @@ export default async function handler(req, res) {
   if (user === undefined) return res.status(502).json({ error: 'auth' });
   if (!user) return res.status(401).json({ error: 'signin' });
 
+  if (b.task === 'price') return priceTag(b, img, type, res);
+
   // If food-photo.sql is not run yet, the check is skipped rather than blocking everyone.
   const take = await rpc('lm_photo_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
   if (take.body && take.body.ok === false) return res.status(429).json({ error: take.body.reason || 'limit', limit: take.body.limit });
   const counted = Boolean(take.body?.ok && !take.body.owner);
   const giveBack = () => (counted ? rpc('lm_photo_give', {}, token).catch(() => null) : null);
   const left = take.body?.owner ? null : take.body?.limit ? Math.max(0, take.body.limit - take.body.n) : null;
+
+  if (b.task === 'receipt') {
+    try {
+      const r = await client.beta.messages.create({
+        model: MODEL,
+        max_tokens: 6000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: RECEIPT_SCHEMA } },
+        system: RECEIPT_SYSTEM,
+        messages: [{ role: 'user', content: [
+          { type: 'image', source: { type: 'base64', media_type: type, data: img } },
+          { type: 'text', text: `Language for why: ${b.lang === 'en' ? 'English' : 'Russian'}. Copy the receipt.` },
+        ] }],
+      });
+      logUsage('basket-receipt', MODEL, r.usage);
+      const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('');
+      let out;
+      try { out = JSON.parse(text); } catch { out = null; }
+      const m = (v) => Math.round(Math.max(-10000, Math.min(10000, Number(v) || 0)) * 100) / 100;
+      const lines = Array.isArray(out?.lines) ? out.lines.slice(0, 80).map((l) => ({ name: String(l.name || '').slice(0, 60), qty: Math.max(1, Math.min(99, Math.round(Number(l.qty) || 1))), amount: m(l.amount) })).filter((l) => l.amount) : [];
+      if (r.stop_reason === 'refusal' || !out || !out.ok || !lines.length) {
+        await giveBack();
+        return res.status(200).json({ ok: false, why: String(out?.why || '').slice(0, 200), left: left === null ? null : left + (counted ? 1 : 0) });
+      }
+      return res.status(200).json({ ok: true, shop: String(out.shop || '').slice(0, 40), total: m(out.total), lines, left });
+    } catch (e) {
+      await giveBack();
+      const status = e?.status || 500;
+      console.error('basket-receipt failed', status, e?.message);
+      return res.status(status === 429 || status === 529 ? 503 : 502).json({ error: 'model' });
+    }
+  }
 
   if (b.task === 'ingredients') {
     try {

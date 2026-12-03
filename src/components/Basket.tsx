@@ -12,6 +12,11 @@ import { listen, sttAvailable, type Listening } from '../speech';
 import { _t, _tj, isEn, LOC } from '../i18n';
 import { track } from '../usage';
 import { uid } from '../store';
+import { shrink } from '../foodphoto';
+import { readPrice, readReceipt, compare, type ReceiptResult } from '../basketAi';
+import { makeDetector, validCode } from '../barcode';
+import { checkProduct, findProduct, mineHalal, optsOf, type HProduct } from '../halal';
+import { sharedOf } from '../halalCloud';
 
 interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void }
 
@@ -25,7 +30,7 @@ const key = (name: string) => name.trim().toLowerCase();
 /** A list line «Финики» is covered by «Финики Medjool» in the basket. */
 const covers = (listName: string, itemName: string) => { const l = key(listName), i = key(itemName); return Boolean(l) && (i === l || i.startsWith(l + ' ')); };
 
-type Draft = { id?: string; name: string; price: string; qty: number; deal?: BasketItem['deal']; pct: string; cat?: string; planned?: boolean; listId?: string };
+type Draft = { id?: string; name: string; price: string; qty: number; deal?: BasketItem['deal']; pct: string; cat?: string; planned?: boolean; listId?: string; code?: string; hv?: BasketItem['hv']; old?: number; img?: string };
 const emptyDraft = (): Draft => ({ name: '', price: '', qty: 1, pct: '', planned: false });
 
 export function Basket({ state, update, today, onExit }: Props) {
@@ -45,7 +50,7 @@ export function Basket({ state, update, today, onExit }: Props) {
         ))}
       </div>
       <div className="h-wrap">
-        {tab === 'trip' && (b.trip ? <Trip b={b} trip={b.trip} set={set} update={update} today={today} /> : <Start b={b} set={set} today={today} />)}
+        {tab === 'trip' && (b.trip ? <Trip b={b} trip={b.trip} set={set} update={update} today={today} madhab={state.settings.madhab} /> : <Start b={b} set={set} today={today} />)}
         {tab === 'list' && <ListTab b={b} set={set} />}
         {tab === 'month' && <Month b={b} set={set} today={today} />}
       </div>
@@ -108,7 +113,7 @@ function Start({ b, set, today }: { b: BasketState; set: (fn: (x: BasketState) =
 }
 
 // ---------- the trip ----------
-function Trip({ b, trip, set, update, today }: { b: BasketState; trip: BasketTrip; set: (fn: (x: BasketState) => Partial<BasketState>) => void; update: Props['update']; today: string }) {
+function Trip({ b, trip, set, update, today, madhab }: { b: BasketState; trip: BasketTrip; set: (fn: (x: BasketState) => Partial<BasketState>) => void; update: Props['update']; today: string; madhab: 'hanafi' | 'shafi' }) {
   const sums = tripSums(trip.items);
   const left = r2(trip.budget - sums.total);
   const pct = sums.total / Math.max(0.01, trip.budget);
@@ -119,6 +124,9 @@ function Trip({ b, trip, set, update, today }: { b: BasketState; trip: BasketTri
   const [duaOpen, setDuaOpen] = useState(() => b.dua && trip.items.length === 0);
   const [editBud, setEditBud] = useState<string | null>(null);
   const [voice, setVoice] = useState<{ text: string; l: Listening | null } | null>(null);
+  const [busy, setBusy] = useState<{ what: 'price' | 'code'; img?: string; err?: string } | null>(null);
+  const [scan, setScan] = useState(false);
+  const camIn = useRef<HTMLInputElement>(null);
   const wasOver = useRef(pct > 1);
   // Crossing the budget opens the sheet once; it opens again only after going back under and over again.
   useEffect(() => {
@@ -137,7 +145,7 @@ function Trip({ b, trip, set, update, today }: { b: BasketState; trip: BasketTri
     const it: BasketItem = {
       id: d.id ?? uid(), name: d.name.trim().slice(0, 60), price: r2(price), qty: Math.max(1, d.qty),
       ...(d.deal ? { deal: d.deal } : {}), ...(d.deal === 'pct' ? { pct: Math.min(90, Math.max(1, numIn(d.pct) || 0)) } : {}),
-      ...(d.cat ? { cat: d.cat } : {}), ...(d.planned || b.list.some((l) => !l.got && covers(l.name, d.name)) ? { planned: true } : {}),
+      ...(d.cat ? { cat: d.cat } : {}), ...(d.code ? { code: d.code } : {}), ...(d.hv ? { hv: d.hv } : {}), ...(d.planned || b.list.some((l) => !l.got && covers(l.name, d.name)) ? { planned: true } : {}),
     };
     if (!d.id) track('basket', 'item');
     setTrip((t) => ({ items: d.id ? t.items.map((x) => (x.id === d.id ? it : x)) : [...t.items, it] }));
@@ -154,6 +162,39 @@ function Trip({ b, trip, set, update, today }: { b: BasketState; trip: BasketTri
       setDraft({ ...emptyDraft(), name: p.name, price: p.price !== undefined ? String(p.price) : known ? String(known) : '', qty: p.qty });
     });
     setVoice({ text: '', l });
+  };
+
+  const onPriceFile = async (f?: File) => {
+    if (!f) return;
+    setBusy({ what: 'price' });
+    let data = '', url = '';
+    try { ({ data, url } = await shrink(f, 1024)); } catch { setBusy({ what: 'price', err: _t("Не получилось открыть фото") }); return; }
+    setBusy({ what: 'price', img: url });
+    const r = await readPrice(data);
+    if (!r.ok) { setBusy({ what: 'price', img: url, err: r.why === 'unreadable' ? r.reason || _t("Цену на фото не видно") : failText(r.why) }); return; }
+    setBusy(null);
+    track('basket', 'price');
+    setDraft({ ...emptyDraft(), name: r.name, price: String(r.price), deal: r.deal, pct: r.pct ? String(r.pct) : '', old: r.old > r.price ? r.old : undefined, img: url });
+  };
+  const onCode = async (code: string) => {
+    setScan(false);
+    setBusy({ what: 'code' });
+    const ac = new AbortController();
+    const t = window.setTimeout(() => ac.abort(), 10000);
+    const [r, sh] = await Promise.all([findProduct(code, ac.signal), sharedOf(code, ac.signal).catch(() => null)]);
+    window.clearTimeout(t);
+    let p: HProduct | null = r.ok ? r.p : null;
+    if (sh) {
+      if (!p && (sh.name || sh.ingredients)) p = { code, n: sh.name || _t("Товар без названия"), ing: sh.ingredients || undefined, label: false, t: Date.now() };
+      if (p && !p.ing && sh.ingredients) p = { ...p, ing: sh.ingredients };
+      if (p && sh.ok === true && sh.signs > 0) p = { ...p, label: true };
+    }
+    setBusy(null);
+    track('basket', 'scan');
+    const price = b.prices[code] ?? (p ? b.prices[key(p.n)] : undefined);
+    if (!p) { setDraft({ ...emptyDraft(), code, hv: 'unknown', price: price ? String(price) : '' }); return; }
+    const c = checkProduct(p, optsOf(madhab), mineHalal(code));
+    setDraft({ ...emptyDraft(), name: p.n.slice(0, 60), code, hv: c.verdict, price: price ? String(price) : '' });
   };
 
   const fromList = (x: BasketState['list'][number]) => {
@@ -207,7 +248,7 @@ function Trip({ b, trip, set, update, today }: { b: BasketState; trip: BasketTri
                 <span className="bk-e"><Ic e={catIc(it)} /></span>
                 <button type="button" className="bk-t" onClick={() => setDraft({ id: it.id, name: it.name, price: String(it.price), qty: it.qty, deal: it.deal, pct: it.pct ? String(it.pct) : '', cat: it.cat, planned: it.planned })}>
                   <b>{it.name}</b>
-                  <small>{money(it.price, b.cur)}{dl && <em className="bk-tag">{dl}</em>}{it.planned && <em className="bk-tag ok">{_t("из списка")}</em>}</small>
+                  <small>{money(it.price, b.cur)}{dl && <em className="bk-tag">{dl}</em>}{it.planned && <em className="bk-tag ok">{_t("из списка")}</em>}{it.hv && <HvTag v={it.hv} />}</small>
                 </button>
                 <span className="bk-q">
                   <button type="button" onClick={() => (it.qty > 1 ? setQty(it.id, -1) : remove([it.id]))} aria-label={it.qty > 1 ? _t("Меньше") : _t("Убрать")}>{it.qty > 1 ? '−' : <Ic e="🗑" />}</button>
@@ -222,10 +263,12 @@ function Trip({ b, trip, set, update, today }: { b: BasketState; trip: BasketTri
       )}
 
       <div className="bk-add">
+        <button type="button" className="on" onClick={() => camIn.current?.click()}><Ic e="📷" /><span>{_t("Ценник")}</span></button>
         {sttAvailable() && <button type="button" onClick={startVoice}><Ic e="🎙" /><span>{_t("Голосом")}</span></button>}
-        <button type="button" className="on" onClick={() => setDraft(emptyDraft())}><Ic e="⌨" /><span>{_t("Вручную")}</span></button>
+        <button type="button" onClick={() => setScan(true)}><Ic e="▦" /><span>{_t("Штрихкод")}</span></button>
+        <button type="button" onClick={() => setDraft(emptyDraft())}><Ic e="⌨" /><span>{_t("Вручную")}</span></button>
       </div>
-      <p className="tiny bk-c">{_t("Скоро: фото ценника и штрихкод с отметкой халяль")}</p>
+      <input ref={camIn} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onPriceFile(e.target.files?.[0]); e.target.value = ''; }} />
 
       {trip.items.length > 0 && <button type="button" className="gold-btn bk-big" onClick={() => setFinish(true)}>{_tj("К кассе · {0}", money(sums.total, b.cur))}</button>}
       <button type="button" className="link-btn bk-c" onClick={() => { if (!trip.items.length || confirmCancel()) set(() => ({ trip: null })); }}>{_t("Отменить поход")}</button>
@@ -241,10 +284,91 @@ function Trip({ b, trip, set, update, today }: { b: BasketState; trip: BasketTri
         </Sheet>
       )}
 
+      {busy && (
+        <Sheet onClose={() => setBusy(null)}>
+          <div className="bk-voice">
+            {busy.img ? <img className="bk-shot" src={busy.img} alt="" /> : <span className="bk-mic"><Ic e={busy.what === 'price' ? '📷' : '▦'} /></span>}
+            <b>{busy.err ? busy.err : busy.what === 'price' ? _t("Читаю ценник…") : _t("Ищу товар…")}</b>
+            {busy.err && (
+              <div className="bk-btns">
+                <button type="button" className="ghost-btn" onClick={() => { setBusy(null); camIn.current?.click(); }}>{_t("Ещё фото")}</button>
+                <button type="button" className="pri-btn" onClick={() => { setBusy(null); setDraft(emptyDraft()); }}>{_t("Ввести вручную")}</button>
+              </div>
+            )}
+          </div>
+        </Sheet>
+      )}
+
+      {scan && <ScanSheet onCode={onCode} onClose={() => setScan(false)} />}
+
       {draft && <ItemSheet draft={draft} cur={b.cur} onChange={setDraft} onSave={save} onClose={() => setDraft(null)} onDelete={draft.id ? () => { remove([draft.id!]); setDraft(null); } : undefined} />}
 
       {overOpen && level === 'over' && <OverSheet trip={trip} cur={b.cur} onKeep={() => setOverOpen(false)} onRemove={(ids) => { remove(ids); setOverOpen(false); }} />}
     </>
+  );
+}
+
+const failText = (why: 'signin' | 'limit' | 'net' | 'busy' | 'nokey' | 'image') => ({
+  signin: _t("Чтобы ИИ читал фото, войди в аккаунт: Профиль → Войти"),
+  limit: _t("Фото на сегодня закончились. Завтра будет снова"),
+  net: _t("Нет связи. Проверь интернет и попробуй ещё раз"),
+  busy: _t("ИИ сейчас занят. Попробуй через минуту"),
+  nokey: _t("ИИ пока не подключён"),
+  image: _t("Не получилось отправить фото"),
+})[why];
+
+const HV: Record<NonNullable<BasketItem['hv']>, { t: () => string; c: string; line: () => string }> = {
+  green: { t: () => _t("халяль"), c: 'ok', line: () => _t("Есть знак или сертификат халяль") },
+  clean: { t: () => _t("без запрещённого"), c: 'ok', line: () => _t("В составе не нашли запрещённого (знака халяль нет)") },
+  yellow: { t: () => _t("проверь состав"), c: '', line: () => _t("В составе есть сомнительное. Подробно: Практика → Халяль-сканер") },
+  red: { t: () => _t("есть запрещённое"), c: 'bad', line: () => _t("В составе есть запрещённое. Подробно: Практика → Халяль-сканер") },
+  unknown: { t: () => _t("состава нет"), c: 'grey', line: () => _t("Товара нет в базе, состав не проверен") },
+};
+function HvTag({ v }: { v: NonNullable<BasketItem['hv']> }) { return <em className={`bk-tag ${HV[v].c}`}>{HV[v].t()}</em>; }
+function HvLine({ v }: { v: NonNullable<BasketItem['hv']> }) { return <div className={`bk-hv ${HV[v].c}`}><Ic e="☪" cls="lead" />{HV[v].line()}</div>; }
+
+/** The camera with the barcode reader (the same reader as the Halal scanner), plus typing the number by hand. */
+function ScanSheet({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [err, setErr] = useState('');
+  const [typed, setTyped] = useState('');
+  useEffect(() => {
+    let live = true, timer = 0, stream: MediaStream | null = null;
+    (async () => {
+      if (!navigator.mediaDevices?.getUserMedia) { setErr(_t("Камера недоступна. Введи номер под штрихкодом")); return; }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        if (!live) { stream.getTracks().forEach((t) => t.stop()); return; }
+        const v = video.current!;
+        v.srcObject = stream; await v.play().catch(() => undefined);
+        const detect = await makeDetector();
+        let seen = '';
+        const tick = async () => {
+          if (!live) return;
+          const code = await detect(v).catch(() => null);
+          if (!live) return;
+          if (code && code === seen) { live = false; if (navigator.vibrate) try { navigator.vibrate(40); } catch { /* */ } onCode(code); return; }
+          seen = code ?? '';
+          timer = window.setTimeout(tick, 180);
+        };
+        tick();
+      } catch (e) {
+        setErr((e as Error)?.name === 'NotAllowedError' ? _t("Нет доступа к камере. Разреши его в настройках браузера или введи номер") : _t("Камера недоступна. Введи номер под штрихкодом"));
+      }
+    })();
+    return () => { live = false; window.clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const digits = typed.replace(/\D/g, '');
+  return (
+    <Sheet onClose={onClose}>
+      <b className="bk-sh-h">{_t("Наведи камеру на штрихкод")}</b>
+      {err ? <p className="tiny">{err}</p> : <div className="bk-cam"><video ref={video} playsInline muted /><i /></div>}
+      <div className="task-add">
+        <input inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={_t("или номер: 8710398…")} aria-label={_t("Номер штрихкода")} />
+        <button type="button" className="pri-btn" disabled={!validCode(digits)} onClick={() => onCode(digits)}>OK</button>
+      </div>
+      <small className="bk-lbl">{_t("Покажем, есть ли в составе запрещённое, по той же базе, что и Халяль-сканер")}</small>
+    </Sheet>
   );
 }
 
@@ -275,9 +399,11 @@ function ItemSheet({ draft: d, cur, onChange, onSave, onClose, onDelete }: { dra
   const cat = d.cat ?? guessCat(d.name);
   return (
     <Sheet onClose={onClose}>
-      <b className="bk-sh-h">{d.id ? _t("Изменить товар") : _t("Добавить товар")}</b>
+      <b className="bk-sh-h">{d.id ? _t("Изменить товар") : d.img ? _t("ИИ прочитал ценник, проверь") : d.code ? _tj("Штрихкод {0}", d.code) : _t("Добавить товар")}</b>
+      {d.hv && <HvLine v={d.hv} />}
+      {d.old ? <small className="bk-lbl">{_tj("Было {0}, сейчас со скидкой", money(d.old, cur))}</small> : null}
       <label className="field bk-field">{_t("Название")}
-        <input autoFocus={!d.name} value={d.name} maxLength={60} onChange={(e) => onChange({ ...d, name: e.target.value })} placeholder={_t("Молоко 1 л")} />
+        <input autoFocus={!d.name && !d.code} value={d.name} maxLength={60} onChange={(e) => onChange({ ...d, name: e.target.value })} placeholder={_t("Молоко 1 л")} />
       </label>
       <div className="bk-row2">
         <label className="field bk-field">{_tj("Цена за штуку, {0}", cur)}
@@ -355,7 +481,7 @@ function Finish({ b, trip, set, update, today, onBack }: { b: BasketState; trip:
     update((s) => {
       let x = patchBasket(s, (bb) => {
         const prices = { ...bb.prices };
-        for (const it of trip.items) prices[key(it.name)] = it.price;
+        for (const it of trip.items) { prices[key(it.name)] = it.price; if (it.code) prices[it.code] = it.price; }
         const got = trip.items.filter((it) => it.planned);
         return {
           trip: null,
@@ -373,6 +499,19 @@ function Finish({ b, trip, set, update, today, onBack }: { b: BasketState; trip:
     });
   };
   const ok = sums.total <= trip.budget;
+  const recIn = useRef<HTMLInputElement>(null);
+  const [rec, setRec] = useState<{ img: string; r?: ReceiptResult; err?: string } | null>(null);
+  const onReceipt = async (f?: File) => {
+    if (!f) return;
+    let data = '', url = '';
+    try { ({ data, url } = await shrink(f, 1600)); } catch { setRec({ img: '', err: _t("Не получилось открыть фото") }); return; }
+    setRec({ img: url });
+    const r = await readReceipt(data);
+    track('basket', 'receipt');
+    if (!r.ok) setRec({ img: url, err: r.why === 'unreadable' ? r.reason || _t("Чек на фото не читается") : failText(r.why) });
+    else setRec({ img: url, r });
+  };
+  const cmp = rec?.r?.ok ? compare(trip.items, rec.r.lines, rec.r.total) : null;
   return (
     <>
       <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← К корзине")}</button>
@@ -393,6 +532,23 @@ function Finish({ b, trip, set, update, today, onBack }: { b: BasketState; trip:
           <small className="src">{_t("«Садака не уменьшает имущества». Муслим, 2588")}</small>
         </div>
       )}
+      <div className="h-card bk-rec">
+        <div className="meal-h"><span><b><Ic e="🧾" cls="lead" />{_t("Сверить с чеком")}</b><small>{_t("Фото чека: найдём, если что-то пробили дважды или не по той цене. Одно фото из дневных 10")}</small></span></div>
+        {!rec && <button type="button" className="ghost-btn" onClick={() => recIn.current?.click()}>{_t("Сфотографировать чек")}</button>}
+        {rec && !rec.r && !rec.err && <small>{_t("Читаю чек…")}</small>}
+        {rec?.err && <><small className="bk-bad">{rec.err}</small><button type="button" className="ghost-btn" onClick={() => recIn.current?.click()}>{_t("Ещё фото")}</button></>}
+        {cmp && (
+          <>
+            <div className="bk-sum"><span>{_tj("По чеку {0}, в корзине {1}", money(cmp.paid, b.cur), money(cmp.basket, b.cur))}</span>
+              <b className={Math.abs(cmp.diff) < 0.02 ? 'ok' : 'bad'}>{Math.abs(cmp.diff) < 0.02 ? _t("✓ совпало") : cmp.diff > 0 ? _tj("+{0}", money(cmp.diff, b.cur)) : _tj("−{0}", money(-cmp.diff, b.cur))}</b></div>
+            {cmp.twice.length > 0 && <div className="bk-hv bad"><Ic e="⚠" cls="lead" />{_tj("Похоже, пробили дважды: {0}", cmp.twice.map((r) => `${r.name} ${money(r.amount, b.cur)}`).join(', '))}</div>}
+            {cmp.extra.length > 0 && <small>{_tj("Есть в чеке, нет в корзине: {0}", cmp.extra.map((r) => `${r.name} ${money(r.amount, b.cur)}`).join(', '))}</small>}
+            {cmp.missing.length > 0 && <small>{_tj("В корзине, но в чеке другая сумма или нет: {0}", cmp.missing.map((it) => `${it.name} ${money(lineTotal(it), b.cur)}`).join(', '))}</small>}
+            {!cmp.twice.length && !cmp.extra.length && !cmp.missing.length && <small className="bk-good">{_t("Все строки чека совпали с корзиной")}</small>}
+          </>
+        )}
+        <input ref={recIn} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onReceipt(e.target.files?.[0]); e.target.value = ''; }} />
+      </div>
       {listLeft.length > 0 && <p className="tiny">{_tj("Не купили из списка: {0}. Они останутся в списке на следующий раз.", listLeft.map((x) => x.name).join(', '))}</p>}
       <button type="button" className="pri-btn bk-big" onClick={done}>{_t("Завершить поход")}</button>
     </>

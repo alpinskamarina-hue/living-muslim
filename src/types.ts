@@ -506,7 +506,11 @@ export interface Ping {
 
 /** «Корзина»: shopping with a budget. Kept on the phone only. */
 export type BasketDeal = '2for1' | '3for2' | '2nd50' | 'pct';
-export interface BasketItem { id: string; name: string; price: number; qty: number; deal?: BasketDeal; pct?: number; planned?: boolean; cat?: string }
+export interface BasketItem {
+  id: string; name: string; price: number; qty: number; deal?: BasketDeal; pct?: number; planned?: boolean; cat?: string;
+  /** barcode and the halal checker's verdict, when scanned */
+  code?: string; hv?: 'green' | 'red' | 'yellow' | 'clean' | 'unknown';
+}
 export interface BasketTrip {
   id: string; date: string; shop: string; budget: number; items: BasketItem[];
   /** Set when the trip is finished. */
