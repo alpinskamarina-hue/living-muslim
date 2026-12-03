@@ -13,20 +13,29 @@ import {
   OPEN_KINDS, openList, openView, openJoin, openAskCancel, openMine, openSet, openAnswer, openMe, useCommon, commonJuz, commonDuaAdd,
   commonAmin, commonReport, commonDuaDel, savedGender, rememberGender, type OpenCard, type OpenView, type OpenMine, type OpenSettings, type OpenMe, type OWho,
 } from '../openCircles';
-import { TOPICS, topicOf, subjectsText, useSisCirclesReady, openTopicGet, openTopicSet, myTown, sameTown, type Topic } from '../sisCircles';
+import { topicsFor, topicOf, subjectsText, useSisCirclesReady, openTopicGet, openTopicSet, myTown, sameTown, type Topic } from '../sisCircles';
 import { useSec } from '../usage';
 
 const KIND_BG: Record<string, string> = { brothers: '#e8f3ec', sisters: '#fbe8f0', friends: '#eef0f3', masjid: '#efe7fb', study: '#e6f4f6', startup: '#ece7fb', other: '#f6f0dc' };
 const WHO: Record<OWho, string> = { brothers: _t("только братья"), sisters: _t("только сёстры"), all: _t("для всех, только текст") };
 const nf = (n: number) => n.toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU');
 
-/** The gender the catalog uses: from the profile, else what was picked here. */
-function useGender(fallback: '' | 'm' | 'f') {
-  const [g, setG] = useState<'' | 'm' | 'f'>(() => savedGender() || fallback);
+/** The gender the catalog uses. What the person chose in the app (onboarding or Profile → «Я») wins over a value
+ *  left on this phone or in the cloud profile from before, so a new brother never gets the sisters' catalog. */
+function useGender(sex: '' | 'm' | 'f') {
+  const [g, setG] = useState<'' | 'm' | 'f'>(() => sex || savedGender());
   useEffect(() => {
+    if (sex) { setG(sex); rememberGender(sex); }
     if (!cloudMe()) return;
-    getProfile().then((p) => { if (p?.gender === 'm' || p?.gender === 'f') { setG(p.gender); rememberGender(p.gender); } });
-  }, []);
+    let off = false;
+    getProfile().then((p) => {
+      if (off || !p) return;
+      const pg = p.gender === 'm' || p.gender === 'f' ? p.gender : '';
+      if (sex) { if (pg !== sex) saveProfile({ gender: sex }, p.name || cloudMe()?.name || '').catch(() => {}); return; }
+      if (pg) { setG(pg); rememberGender(pg); }
+    }).catch(() => {});
+    return () => { off = true; };
+  }, [sex]);
   const pick = (v: 'm' | 'f') => {
     setG(v); rememberGender(v);
     if (cloudMe()) saveProfile({ gender: v }, cloudMe()!.name).catch(() => {});
@@ -180,7 +189,7 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
   const [list, setList] = useState<OpenCard[] | null>(null);
   const [k, setK] = useState<CircleKind | ''>('');
   const [tp, setTp] = useState<Topic | 'near' | ''>('');
-  const themes = useSisCirclesReady() && g === 'f';
+  const themes = useSisCirclesReady();
   const town = useMemo(myTown, []);
   useEffect(() => { if (g) openList(g, today).then(setList); }, [g, today]);
   if (!g) {
@@ -194,7 +203,8 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
   }
   const kinds = KIND_FILTERS.filter((x) => !x || (g === 'f' ? x !== 'brothers' : x !== 'sisters'));
   const shown = (list ?? []).filter((c) => (!k || c.kind === k) && (!tp || (tp === 'near' ? sameTown(c.city, town) : c.topic === tp)));
-  const tiles = TOPICS.filter((t) => ['moms', 'new', 'hifz', 'tajwid', 'sport'].includes(t.k) || (list ?? []).some((c) => c.topic === t.k));
+  const topics = topicsFor(g);
+  const tiles = topics.filter((t) => (g === 'f' ? ['moms', 'new', 'hifz', 'tajwid', 'sport'] : ['new', 'hifz', 'tajwid', 'arabic', 'sport']).includes(t.k) || (list ?? []).some((c) => c.topic === t.k));
   const cnt = (n: number) => (n ? _tj("{0} {1}", n, plural(n, _t("круг"), _t("круга"), _t("кругов"))) : _t("пока нет"));
   return (
     <div className={`oc-cat${g === 'f' ? ' sis' : ''}`}>
@@ -202,7 +212,7 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
         <div className="sc-tiles">
           {tiles.map((t) => (
             <button key={t.k} type="button" className="sc-tile" aria-pressed={tp === t.k} style={{ background: t.bg, color: t.fg }} onClick={() => setTp(tp === t.k ? '' : t.k)}>
-              {t.l()}<small>{cnt((list ?? []).filter((c) => c.topic === t.k).length)}</small>
+              {t.l(g)}<small>{cnt((list ?? []).filter((c) => c.topic === t.k).length)}</small>
             </button>
           ))}
           {town && (
@@ -212,7 +222,7 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
           )}
         </div>
       )}
-      {tp && <p className="sc-on">{tp === 'near' ? _tj("Круги в городе {0}", town) : topicOf(tp)?.l()} <button type="button" className="link-btn" onClick={() => setTp('')}>{_t("Показать все")}</button></p>}
+      {tp && <p className="sc-on">{tp === 'near' ? _tj("Круги в городе {0}", town) : topicOf(tp)?.l(g)} <button type="button" className="link-btn" onClick={() => setTp('')}>{_t("Показать все")}</button></p>}
       <div className="wa-filt oc-filt">{kinds.filter((x) => !x || (list ?? []).some((c) => c.kind === x)).map((x) => <button key={x || 'all'} type="button" aria-pressed={k === x} onClick={() => setK(x)}>{x ? kindOf(x)?.ru : _t("Все")}</button>)}</div>
       <div className="oc-lbl">{g === 'f' ? _t("Открытые круги для сестёр") : _t("Открытые круги")}</div>
       {!list && <p className="tiny oc-pad">{_t("Загружаю круги…")}</p>}
@@ -232,7 +242,7 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
               {c.today > 0 && <em className="gr">{_tj("{0} из {1} сегодня в деле", c.today, c.n)}</em>}
               {c.teacher && <em className="gd"><IcT t={g === 'f' ? _t("✓ проверенная учительница") : _t("✓ проверенный учитель")} /></em>}
               {c.verified && !c.teacher && <em className="gd"><IcT t={c.kind === 'masjid' ? _t("✓ проверенная мечеть") : _t("✓ проверено")} /></em>}
-              {c.topic && topicOf(c.topic) && !tp && <em className="tp">{topicOf(c.topic)!.l()}</em>}
+              {c.topic && topicOf(c.topic) && !tp && <em className="tp">{topicOf(c.topic)!.l(g)}</em>}
               {!c.today && <em>{_tj("{0} {1}", c.n, plural(c.n, _t("человек"), _t("человека"), _t("человек")))}</em>}
               <em>{c.city || _t("онлайн")}</em>
               {c.who === 'all' && <em>{_t("только текст")}</em>}
@@ -411,7 +421,7 @@ export function OpenOwnerBox({ code, kind }: { code: string; kind?: CircleKind }
           </div>
         </div>
       )}
-      {m.open && !edit && <TopicPick code={code} />}
+      {m.open && !edit && <TopicPick code={code} g={m.open.who === 'sisters' ? 'f' : m.open.who === 'brothers' ? 'm' : ''} />}
       {m.owner && m.open && !edit && (
         <p className="oc-sum">{[m.open.join === 'open' ? _t("вход сразу") : _t("по просьбе"), WHO[m.open.who], m.open.city || _t("онлайн"), _tj("до {0} человек", m.open.max)].join(' · ')}{m.open.wants_all && !m.open.verified ? _t(" · «для всех» ждёт проверки") : ''}{' '}
           <button type="button" className="link-btn" onClick={() => setEdit(cur)}>{_t("Изменить")}</button></p>
@@ -475,8 +485,8 @@ export function OpenOwnerBox({ code, kind }: { code: string; kind?: CircleKind }
   );
 }
 
-/** The theme of an open circle: sisters find it by the tiles in «Найти круг». Saved at once. */
-function TopicPick({ code }: { code: string }) {
+/** The theme of an open circle: people find it by the tiles in «Найти круг». Saved at once. */
+function TopicPick({ code, g }: { code: string; g: '' | 'm' | 'f' }) {
   const on = useSisCirclesReady();
   const [t, setT] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
@@ -488,10 +498,10 @@ function TopicPick({ code }: { code: string }) {
     if (r === 'ok') setMsg(_t("✓ Тема сохранена")); else { setT(old); setMsg(_t("Не получилось сохранить. Проверь интернет.")); }
   };
   return (
-    <label className="cl-f sc-pick"><span>{_t("Тема круга (по ней сёстры находят круг)")}</span>
+    <label className="cl-f sc-pick"><span>{g === 'f' ? _t("Тема круга (по ней сёстры находят круг)") : _t("Тема круга (по ней находят круг)")}</span>
       <select value={t} onChange={(e) => pick(e.target.value as Topic)}>
         <option value="">{_t("Без темы")}</option>
-        {TOPICS.map((x) => <option key={x.k} value={x.k}>{x.l()}</option>)}
+        {topicsFor(g).filter((x) => x.k === t || g === 'f' || x.k !== 'moms').map((x) => <option key={x.k} value={x.k}>{x.l(g)}</option>)}
       </select>
       {msg && <small className="tiny" role="status">{msg}</small>}
     </label>
