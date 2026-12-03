@@ -73,9 +73,24 @@ function systemPrompt(cfg, b) {
   parts.push({ type: 'text', text: `<about_this_person>\n${about}\n</about_this_person>` });
   const mem = str(b.memory, 3500).trim();
   if (mem) parts.push({ type: 'text', text: `<assistant_memory>\nWhat you remember about this person from earlier conversations (kept on their phone; they can read and edit it). Use it naturally, do not recite it. Rules and preferences written here are the person's standing wishes: follow them every time. To add or remove a line use the memory tool.\n${mem}\n</assistant_memory>` });
-  const data = str(b.ctx, 12000).trim();
-  if (data) parts.push({ type: 'text', text: `<person_data>\nThe person's own data from the app right now, built on their phone. Use it to answer questions about their habits, goals, prayers, plans and circles: be specific, name their goals and numbers. Do not recite all of it unasked. Circle members' names and totals are visible to the person anyway; still mention others only when asked.\n${data}\n</person_data>` });
+  // The end of the system prompt for this person: cached for 5 minutes, read again by the next question.
+  parts[parts.length - 1].cache_control = { type: 'ephemeral' };
   return parts;
+}
+
+/** The person's data changes every minute (the clock, marks), so it goes with the current question, not into the
+ *  system prompt: the system prompt and the earlier conversation then stay the same and are read from the cache. */
+function withPersonData(msgs, b, isToolTurn) {
+  const data = str(b.ctx, 12000).trim();
+  let qi = -1;
+  for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === 'user' && !isToolTurn(msgs[i])) { qi = i; break; }
+  return msgs.map((m, i) => {
+    const content = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : m.content.map((x) => ({ ...x }));
+    if (i === qi && data) content.unshift({ type: 'text', text: `<person_data>\nThe person's own data from the app right now, built on their phone. Use it to answer questions about their habits, goals, prayers, plans and circles: be specific, name their goals and numbers. Do not recite all of it unasked. Circle members' names and totals are visible to the person anyway; still mention others only when asked.\n${data}\n</person_data>` });
+    // The end of the conversation so far: the next tool round or question reads everything up to here from the cache.
+    if (i === msgs.length - 1) content[content.length - 1] = { ...content[content.length - 1], cache_control: { type: 'ephemeral' } };
+    return { role: m.role, content };
+  });
 }
 
 export default async function handler(req, res) {
@@ -118,20 +133,21 @@ export default async function handler(req, res) {
   const cfg = (await rpc('lm_ai_config_get', {}).catch(() => null))?.body || null;
 
   const system = systemPrompt(cfg, b);
+  const sent = withPersonData(msgs, b, isToolTurn);
   const call = (model) => client.beta.messages.create(model === SONNET ? {
     model,
     max_tokens: 4000,
     betas: ['server-side-fallback-2026-07-01', 'thinking-binding-controls-2026-08-01'],
     fallbacks: 'default',
-    // The person's data and memory in the system prompt change between questions, so reasoning blocks from
-    // earlier answers no longer match it: the API drops those blocks instead of failing the whole question.
+    // The memory in the system prompt can change between questions, so reasoning blocks from earlier
+    // answers may no longer match it: the API drops those blocks instead of failing the whole question.
     thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
     output_config: { effort: 'low' },
-    system, tools: TOOLS, messages: msgs,
+    system, tools: TOOLS, messages: sent,
   } : {
     model, max_tokens: 3000,
     output_config: { effort: 'low' },
-    system, tools: TOOLS, messages: msgs,
+    system, tools: TOOLS, messages: sent,
   });
 
   try {
