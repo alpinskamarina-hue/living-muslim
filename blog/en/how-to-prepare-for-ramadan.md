@@ -1,13 +1,12 @@
 ---
 title: "How to Prepare for Ramadan 2027: A 6-Week Plan"
 description: "How to prepare for Ramadan: make up missed fasts, fast in Sha'ban, reset your sleep and plan your Quran reading. A step-by-step six-week plan with a Quran calculator."
-date: 2026-12-24
+date: 2026-12-05
 tag: Ramadan
 cover: c6
 image: /blog/img/kak-podgotovitsya-k-ramadanu/cover.webp
 image_alt: "A Quran on a wooden stand, prayer beads and an open notebook on a table by the window"
 image_caption: "A Quran, prayer beads and a notebook: preparation starts with a simple plan"
-draft: true
 answer: "Start four to six weeks before: make up any fasts missed last Ramadan, fast a few days in Sha'ban, go to bed earlier and cut back on caffeine gradually, plan your Quran reading (about 20 pages a day to finish in a month) and decide in advance where your sadaqah will go. Avoid voluntary fasting a day or two before Ramadan."
 try: ramadan
 keywords: [how to prepare for ramadan, ramadan preparation, ramadan plan, ramadan 2027]

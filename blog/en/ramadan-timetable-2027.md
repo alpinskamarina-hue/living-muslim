@@ -1,13 +1,12 @@
 ---
 title: "Ramadan Timetable 2027: Suhoor and Iftar Times by City"
 description: "Ramadan 2027 suhoor and iftar times for London, Birmingham, Manchester, New York, Toronto, Sydney and more. A 30-day table and why mosque timetables differ."
-date: 2026-12-23
+date: 2026-12-04
 tag: Ramadan
 cover: c2
 image: /blog/img/raspisanie-ramadana-2027/cover.webp
 image_alt: "A table by the window at sunset with dates, soup and two glasses of water"
 image_caption: "Iftar by the window: the fast ends at sunset, when Maghrib begins"
-draft: true
 answer: "On the first day of Ramadan 2027, 8 February, suhoor in London ends at 05:34 and iftar is at 17:02. In Birmingham it is 05:41 and 17:07, in Manchester 05:43 and 17:05, in New York 05:26 and 17:22. Pick your city in the table below to see all 30 days, and follow your local mosque timetable where it differs."
 try: prayer
 keywords: [ramadan timetable 2027, iftar time, suhoor time, ramadan 2027 london, sehri and iftar time]

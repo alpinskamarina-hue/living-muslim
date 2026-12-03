@@ -1,13 +1,12 @@
 ---
 title: "Ramadan 2027: Start and End Dates by Country"
 description: "When does Ramadan 2027 start? Expected Monday 8 February, first taraweeh on 7 February, Eid al-Fitr on 9 or 10 March. Dates by country, Laylat al-Qadr and the new moon dua."
-date: 2026-12-22
+date: 2026-12-03
 tag: Ramadan
 cover: c1
 image: /blog/img/ramadan-2027/cover.webp
 image_alt: "A mosque silhouetted against the night sky with a thin crescent moon"
 image_caption: "A new crescent over a mosque: it marks the start of Ramadan"
-draft: true
 answer: "Astronomical calculations put the start of Ramadan 2027 (1448 AH) on Monday 8 February 2027, with the first taraweeh on the evening of 7 February. The month lasts 29 or 30 days, so Eid al-Fitr will fall on 9 or 10 March. Your local mosque or Islamic council confirms the date after the new crescent is sighted."
 try: ramadan
 keywords: [ramadan 2027, when is ramadan 2027, ramadan 2027 start date, eid al fitr 2027]
