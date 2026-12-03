@@ -247,6 +247,8 @@ export interface BookMeta {
   page: number;
   addedAt: string;
   notes?: { date: string; page: number; text: string }[];
+  /** Bookmarked pages in the reader. */
+  marks?: number[];
   /** «Обычная» (read as is, the default) or «С пересказом ИИ». */
   mode?: 'plain' | 'ai';
   genre?: BookGenre;
