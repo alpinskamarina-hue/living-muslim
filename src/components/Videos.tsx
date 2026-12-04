@@ -138,7 +138,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page 
 
   return (
     <div className="page vids">
-      {!page && <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>}
+      {!page && <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Развитие")} /></button>}
       <h1 className="page-h">{_t("Курсы")}</h1>
       <p className="page-sub">{_t("Короткие уроки, заметки, практика и тесты. В конце сертификат, которым можно поделиться.")}</p>
 
@@ -356,7 +356,7 @@ function Course({ item, vs, setVs, by, stat, lockAt, onOpenItem, onBack, onPlay,
       {msg && <p className="tiny">{msg}</p>}
       {!item.mine && cv.complete && <RateBox item={item} vs={vs} setVs={setVs} />}
       {!item.mine && <Reviews id={item.id} stat={stat} />}
-      <p className="tiny">{_t("Чтобы урок стал привычкой, выбери привычку в Практике, например «Один урок после Иши». Просмотренный урок отметит её сам.")}</p>
+      <p className="tiny">{_t("Чтобы урок стал привычкой, выбери привычку в Развитии, например «Один урок после Иши». Просмотренный урок отметит её сам.")}</p>
       {item.mine && (
         <button type="button" className="link-btn" onClick={() => { if (confirm(_t("Убрать этот курс из «Моё»? Прогресс просмотра сохранится."))) { setVs((v) => ({ ...v, mine: v.mine.filter((m) => m.id !== item.id) })); onBack(); } }}>{_t("Убрать из «Моё»")}</button>
       )}

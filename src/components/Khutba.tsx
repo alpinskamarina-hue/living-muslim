@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { ShareBtn } from './SvcShare';
+import { khutbaSpec } from './SvcSpecs';
 import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState, Habit } from '../types';
 import { _t, LANG } from '../i18n';
@@ -76,6 +78,7 @@ export function Khutba({ state, update, today, onClose, page, gate }: {
       <div className="sess-top">
         {!page && <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>}
         <div><b>{_t("Перевод хутбы")}</b><small>{_t("Хутба, уроки и лекции")}</small></div>
+        {!page && <ShareBtn spec={khutbaSpec()} label="" cls="svt-sh sess-sh" aria={_t("Поделиться")} />}
       </div>
       <div className="kh-setup">
         <div className="kh-mih">

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { LANG, _t } from '../i18n';
 import { track } from '../usage';
 
-export type SvcKey = 'prayer' | 'qibla' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'workout' | 'ask';
+export type SvcKey = 'prayer' | 'qibla' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'workout' | 'ask' | 'halal' | 'services';
 export type TestKey = 'umrah' | 'salah' | 'hard';
 
 /** The path of a service: /prayer, /test/umrah, /quran/94/5, /course/<id>… (wave 2 adds the rest). */
@@ -59,14 +59,16 @@ export interface ShareSpec {
   sec: string;
   /** A title over the sheet («Поделиться аятом»). */
   head?: string;
+  /** No «Отправить картинкой» (the page has no picture of its own). */
+  noPic?: boolean;
 }
 
 /** The button that opens the sheet. */
-export function ShareBtn({ spec, label, ghost, cls }: { spec: ShareSpec; label?: string; ghost?: boolean; cls?: string }) {
+export function ShareBtn({ spec, label, ghost, cls, aria }: { spec: ShareSpec; label?: string; ghost?: boolean; cls?: string; aria?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={cls ?? (ghost ? 'ghost-btn sv-sharebtn' : 'pri-btn sv-sharebtn')} onClick={() => { track(spec.sec, 'share_open'); setOpen(true); }}>
+      <button type="button" className={cls ?? (ghost ? 'ghost-btn sv-sharebtn' : 'pri-btn sv-sharebtn')} aria-label={aria} onClick={(e) => { e.stopPropagation(); track(spec.sec, 'share_open'); setOpen(true); }}>
         <ShareIc />{label ?? _t("Поделиться")}
       </button>
       {open && <SvcShare spec={spec} onClose={() => setOpen(false)} />}
@@ -129,7 +131,7 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
           </i>{_t("Ссылка")}</button>
           {'share' in navigator && <button type="button" onClick={more}><i className="mo">•••</i>{_t("Ещё")}</button>}
         </div>
-        <button type="button" className="ghost-btn" disabled={busy} onClick={asPicture}>{busy ? _t("Готовлю картинку…") : _t("Отправить картинкой")}</button>
+        {!spec.noPic && <button type="button" className="ghost-btn" disabled={busy} onClick={asPicture}>{busy ? _t("Готовлю картинку…") : _t("Отправить картинкой")}</button>}
         {msg && <p className="hs-note" role="status">{msg}</p>}
         <p className="fp-note">{_t("Друг откроет ссылку без входа и без приложения.")}</p>
       </div>

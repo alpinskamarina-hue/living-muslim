@@ -67,6 +67,7 @@ const secOf = (r: Route) => (r.s === 'test' ? (r.k === 'hard' ? 'tests' : `test-
 const moveTo = (p: string) => { try { if (pre() + p !== location.pathname) history.replaceState(null, '', pre() + p); } catch { /* */ } };
 
 const NAMES: Record<SvcKey, () => string> = {
+  halal: () => _t("Халяль-сканер"), services: () => _t("Сервисы"),
   prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), zakat: () => _t("Закят"), test: () => _t("Тесты"),
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курсы"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"),
@@ -84,6 +85,7 @@ const asked = (s: string) => { try { return (JSON.parse(localStorage.getItem(ASK
 const markAsked = (s: string) => { try { const a = JSON.parse(localStorage.getItem(ASKED) || '[]'); localStorage.setItem(ASKED, JSON.stringify([...a, s])); } catch { /* */ } };
 
 const ASK: Record<SvcKey, () => string> = {
+  halal: () => _t("Сохранить твои проверки?"), services: () => _t("Сохранить твои сервисы?"),
   prayer: () => _t("Сохранить твой город и мазхаб?"),
   qibla: () => _t("Сохранить твоё место?"),
   zakat: () => _t("Сохранить расчёт закята?"),

@@ -1,4 +1,6 @@
 import { inRamadan } from '../rplan';
+import { ShareBtn } from './SvcShare';
+import { workoutSpec } from './SvcSpecs';
 import { isSister, mamaOf, sisNow } from '../sisters';
 import { preferFemale } from '../speech';
 import { Ic, IcT } from './LIcon';
@@ -189,6 +191,7 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
         <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Здоровье")}</b><small>{_t("«Твоё тело имеет на тебя право» (аль-Бухари)")}</small></div>
         {onFood && <div className="fsw"><button type="button" aria-pressed="true">{_t("Здоровье")}</button><button type="button" onClick={onFood}>{_t("Питание")}</button></div>}
+        <ShareBtn spec={workoutSpec()} label="" cls="svt-sh sess-sh" aria={_t("Поделиться")} />
       </div>
       <div className="h-wrap">
         {inRamadan(today) && (
