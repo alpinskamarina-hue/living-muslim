@@ -591,12 +591,14 @@ const ShareIc = () => (
 );
 
 /** «Поделиться» (mockup 04.12): what the friend will see, then WhatsApp, Telegram, the link, or the card as a picture. */
-function ShareSheet({ p, v, title, why, onClose }: { p: HProduct; v: Verdict; title: string; why: string; onClose: () => void }) {
+/** With a product: its answer. Without one (the scanner's own page): the scanner itself. */
+export function ShareSheet({ p, v, title, why, onClose }: { p?: HProduct; v?: Verdict; title?: string; why?: string; onClose: () => void }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const url = halalLink(p.code || undefined);
-  const lead = `«${p.n}»: ${title}.${why ? ` ${why}.` : ''}`;
-  const text = `${lead} ${_t("Проверь любой продукт сам, это бесплатно:")}`;
+  const url = halalLink(p?.code || undefined);
+  const text = p
+    ? `«${p.n}»: ${title}.${why ? ` ${why}.` : ''} ${_t("Проверь любой продукт сам, это бесплатно:")}`
+    : _t("Халяль-сканер: наведи камеру на штрихкод в магазине и узнай, нет ли в составе свинины, спирта, желатина и сомнительных добавок. Бесплатно:");
   const enc = encodeURIComponent;
   const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d: ShareData) => boolean };
   const open = (href: string, how: string) => { track('halal', `share_${how}`); window.open(href, '_blank', 'noopener'); };
@@ -605,9 +607,9 @@ function ShareSheet({ p, v, title, why, onClose }: { p: HProduct; v: Verdict; ti
     try { await navigator.clipboard.writeText(`${text} ${url}`); setMsg(_t("Ссылка и текст скопированы. Вставь их в любой чат.")); }
     catch { setMsg(url); }
   };
-  const more = async () => { track('halal', 'share_more'); try { await nav.share!({ title: p.n, text, url }); } catch { /* closed */ } };
+  const more = async () => { track('halal', 'share_more'); try { await nav.share!({ title: p?.n || _t("Халяль-сканер"), text, url }); } catch { /* closed */ } };
   const picture = async () => {
-    if (!p.code) return;
+    if (!p?.code) return;
     track('halal', 'share_image');
     setBusy(true); setMsg('');
     try {
@@ -630,15 +632,18 @@ function ShareSheet({ p, v, title, why, onClose }: { p: HProduct; v: Verdict; ti
       <div className="sheet hs-sheet" role="dialog" aria-modal="true" aria-label={_t("Поделиться")}>
         <span className="em-grab" aria-hidden="true" />
         <small className="fd-lbl">{_t("Так увидит друг")}</small>
-        <div className={`hs-pcard hv-${v}`}>
+        <div className={`hs-pcard hv-${v || 'clean'}`}>
           <div className="hs-pc-hd"><span><HalalMoon />{_t("Халяль-сканер")}</span><b>Living Muslim</b></div>
-          <div className="hs-pc-bd">
+          {p ? <div className="hs-pc-bd">
             <div className="hs-prod">
               {p.img ? <img src={p.img} alt="" referrerPolicy="no-referrer" /> : <span className="hs-ph" aria-hidden="true"><PIcon k="scan" /></span>}
               <span><b>{p.n}</b><small>{[p.brand, p.code ? group(p.code) : ''].filter(Boolean).join(' · ')}</small></span>
             </div>
-            <div className="hv-box"><VIc v={v} /><span><b>{title}</b>{why && <small>{why}</small>}</span></div>
-          </div>
+            <div className="hv-box"><VIc v={v || 'clean'} /><span><b>{title}</b>{why && <small>{why}</small>}</span></div>
+          </div> : <div className="hs-pc-bd hs-pc-gen">
+            <b>{_t("Халяль или нет? Наведи на штрихкод")}</b>
+            <small>{_t("Свинина, спирт, желатин и сомнительные добавки за 5 секунд. Бесплатно.")}</small>
+          </div>}
           <div className="hs-pc-ft"><span>{_t("Проверь своё за 5 секунд")}</span><span>living-muslim.app/halal</span></div>
         </div>
         <div className="hs-apps">
@@ -653,7 +658,7 @@ function ShareSheet({ p, v, title, why, onClose }: { p: HProduct; v: Verdict; ti
           </i>{_t("Ссылка")}</button>
           {'share' in navigator && <button type="button" onClick={more}><i className="mo">•••</i>{_t("Ещё")}</button>}
         </div>
-        {p.code && <button type="button" className="ghost-btn" disabled={busy} onClick={picture}>{busy ? _t("Готовлю картинку…") : _t("Отправить картинкой")}</button>}
+        {p?.code && <button type="button" className="ghost-btn" disabled={busy} onClick={picture}>{busy ? _t("Готовлю картинку…") : _t("Отправить картинкой")}</button>}
         {msg && <p className="hs-note" role="status">{msg}</p>}
         <p className="fp-note">{_t("Друг откроет ссылку без входа и сразу сможет проверить свой продукт. Это подсказка по составу, не фетва.")}</p>
       </div>

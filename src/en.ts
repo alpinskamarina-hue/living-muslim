@@ -8946,4 +8946,13 @@ export const EN: Record<string, string> = {
   "Поход завершён ✓": "Trip done ✓",
   "{0}: {1} из {2}{3}": "{0}: {1} of {2}{3}",
   " · садака {0}": " · sadaqa {0}",
+  "Мой аккаунт": "My account",
+  "Ты вошёл как": "Signed in as",
+  "Проверки без ограничений, история сохраняется на любом телефоне.": "Unlimited checks, your history is kept on any phone.",
+  "Открыть Living Muslim": "Open Living Muslim",
+  "Поделиться сканером с друзьями": "Share the scanner with friends",
+  "WhatsApp, Telegram или ссылкой": "WhatsApp, Telegram or a link",
+  "Халяль-сканер: наведи камеру на штрихкод в магазине и узнай, нет ли в составе свинины, спирта, желатина и сомнительных добавок. Бесплатно:": "Halal scanner: point your camera at a barcode in the shop and see whether the ingredients have pork, alcohol, gelatin or doubtful additives. Free:",
+  "Халяль или нет? Наведи на штрихкод": "Halal or not? Scan the barcode",
+  "Свинина, спирт, желатин и сомнительные добавки за 5 секунд. Бесплатно.": "Pork, alcohol, gelatin and doubtful additives, in 5 seconds. Free.",
 };
