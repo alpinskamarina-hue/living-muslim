@@ -33,6 +33,39 @@ const key = (name: string) => name.trim().toLowerCase();
 /** A list line «Финики» is covered by «Финики Medjool» in the basket. */
 const covers = (listName: string, itemName: string) => { const l = key(listName), i = key(itemName); return Boolean(l) && (i === l || i.startsWith(l + ' ')); };
 
+/** The trip as a message for WhatsApp or Telegram: what was bought, the total against the budget, discounts and sadaqa. */
+function tripText(t: BasketTrip, cur: string, sadaqa?: number) {
+  const sums = tripSums(t.items);
+  const total = t.total ?? sums.total, saved = t.saved ?? sums.saved;
+  const day = new Date(t.at ?? Date.parse(t.date)).toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
+  const lines = t.items.map((it) => `• ${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''} — ${money(lineTotal(it), cur)}${it.deal ? ` (${dealLabel(it)})` : ''}`);
+  const sq = sadaqa ?? t.sadaqa ?? 0;
+  return [
+    `🛒 ${_t("Покупки")} · ${t.shop || _t("магазин")} · ${day}`,
+    ...lines,
+    '',
+    total <= t.budget ? _tj("Итого {0} из бюджета {1} ✓", money(total, cur), money(t.budget, cur)) : _tj("Итого {0}, бюджет {1}", money(total, cur), money(t.budget, cur)),
+    ...(saved > 0 ? [_tj("Скидки сэкономили {0}", money(saved, cur))] : []),
+    ...(sq > 0 ? [_tj("Садака округлением {0} 🤲", money(sq, cur))] : []),
+    '',
+    _tj("Считаю покупки в Living Muslim: {0}", `${location.origin}/app/`),
+  ].join('\n');
+}
+/** Share sheet on the phone, or copy when there is none. */
+async function shareText(text: string): Promise<'shared' | 'copied' | 'cancel'> {
+  try { if (navigator.share) { await navigator.share({ text }); return 'shared'; } } catch { return 'cancel'; }
+  try { await navigator.clipboard.writeText(text); return 'copied'; } catch { return 'cancel'; }
+}
+function ShareTrip({ trip, cur, sadaqa, cls = 'ghost-btn' }: { trip: BasketTrip; cur: string; sadaqa?: number; cls?: string }) {
+  const [st, setSt] = useState<'' | 'shared' | 'copied'>('');
+  const go = async () => {
+    track('basket', 'share_trip');
+    const r = await shareText(tripText(trip, cur, sadaqa));
+    if (r !== 'cancel') { setSt(r); setTimeout(() => setSt(''), 2500); }
+  };
+  return <button type="button" className={`${cls} bk-share-trip`} disabled={!trip.items.length} onClick={() => void go()}><Ic e="📤" cls="lead" />{st === 'copied' ? _t("Скопировано, вставьте в чат") : st === 'shared' ? _t("Отправлено") : _t("Поделиться покупками")}</button>;
+}
+
 type Draft = { id?: string; name: string; price: string; qty: number; deal?: BasketItem['deal']; pct: string; cat?: string; planned?: boolean; listId?: string; code?: string; hv?: BasketItem['hv']; old?: number; img?: string };
 const emptyDraft = (): Draft => ({ name: '', price: '', qty: 1, pct: '', planned: false });
 
@@ -81,8 +114,16 @@ function Start({ b, set, today }: { b: BasketState; set: (fn: (x: BasketState) =
       trip: { id: uid(), date: today, shop: sh, budget: bud, items: [] },
     }));
   };
+  // Right after «Завершить поход»: the result and a way to send it to the family.
+  const fresh = last && last.at && Date.now() - last.at < 3 * 3600e3 ? last : null;
   return (
     <>
+      {fresh && (
+        <div className="h-card bk-done">
+          <div className="meal-h"><span><b>{_t("Поход завершён ✓")}</b><small>{_tj("{0}: {1} из {2}{3}", fresh.shop || _t("магазин"), money(fresh.total ?? 0, b.cur), money(fresh.budget, b.cur), fresh.sadaqa ? _tj(" · садака {0}", money(fresh.sadaqa, b.cur)) : '')}</small></span></div>
+          <ShareTrip trip={fresh} cur={b.cur} cls="pri-btn" />
+        </div>
+      )}
       <div className="h-card">
         <small>{_t("Бюджет на этот раз")}</small>
         <b className="h-big sm">{money(own ? numIn(own) || 0 : budget, b.cur)}</b>
@@ -111,7 +152,7 @@ function Start({ b, set, today }: { b: BasketState; set: (fn: (x: BasketState) =
         </div>
       </div>
       <button type="button" className="pri-btn bk-big" onClick={go}><Ic e="🛒" cls="lead" />{_t("Начать покупки")}</button>
-      {last && <p className="tiny bk-c">{_tj("Прошлый раз: {0}, {1} из {2}", last.shop || _t("магазин"), money(last.total ?? 0, b.cur), money(last.budget, b.cur))}</p>}
+      {last && !fresh && <p className="tiny bk-c">{_tj("Прошлый раз: {0}, {1} из {2}", last.shop || _t("магазин"), money(last.total ?? 0, b.cur), money(last.budget, b.cur))}</p>}
     </>
   );
 }
@@ -557,6 +598,7 @@ function Finish({ b, trip, set, update, today, onBack }: { b: BasketState; trip:
         <input ref={recIn} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onReceipt(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       {listLeft.length > 0 && <p className="tiny">{_tj("Не купили из списка: {0}. Они останутся в списке на следующий раз.", listLeft.map((x) => x.name).join(', '))}</p>}
+      <ShareTrip trip={{ ...trip, total: sums.total, saved: sums.saved }} cur={b.cur} sadaqa={sq} />
       <button type="button" className="pri-btn bk-big" onClick={done}>{_t("Завершить поход")}</button>
     </>
   );
