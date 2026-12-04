@@ -490,7 +490,7 @@ writeFileSync(`${OUT}/llms.txt`, `# Living Muslim
 > Living Muslim is a free web app for Muslims (Russian and English) that builds daily habits around the five prayers: prayer times and adhan, Quran with 240 reciters, morning and evening adhkar, Ramadan mode, Umrah guide, goals, courses, halal food scanner, an AI helper, and a private "Circle" of family and friends for mutual support. No ads, no guilt for missed days. Website: ${SITE}/ · App: ${SITE}/app/
 
 ## Pages
-- [Landing](${SITE}/): what the app does, pricing, FAQ (RU/EN)
+- [Landing](${SITE}/): what the app does, FAQ (RU/EN); everything is free right now
 - [How to use](${SITE}/guide/): guide to every section of the app
 - [Blog, Russian](${SITE}${BASE.ru}): ${T.ru.desc}
 - [Blog, English](${SITE}${BASE.en}): ${T.en.desc}
