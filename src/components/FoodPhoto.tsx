@@ -27,7 +27,9 @@ type Stage = { s: 'scan' } | { s: 'done'; rows: Row[]; check: string } | { s: 'n
 const fmtPieces = (n: number) => (Math.abs(n - 0.5) < 0.01 ? '½' : Math.abs(n % 1 - 0.5) < 0.01 ? `${Math.floor(n)}½` : String(Math.round(n * 10) / 10).replace('.', ','));
 
 /** The camera button and everything it opens. */
-export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange }: { today: string; meal: Meal; mealLabel: string; onAdd: (items: FoodItem[]) => void; onChange?: () => void }) {
+export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange, gate }: { today: string; meal: Meal; mealLabel: string; onAdd: (items: FoodItem[]) => void; onChange?: () => void;
+  /** On its own page (/food): two big buttons instead of the camera icon; the photo asks to sign in first. */
+  gate?: () => boolean }) {
   const [sheet, setSheet] = useState(false);
   const [scan, setScan] = useState(false);
   const [stage, setStage] = useState<Stage | null>(null);
@@ -163,7 +165,12 @@ export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange }: { today:
 
   return (
     <>
-      <button type="button" className="fd-cam" aria-label={_t("Фото еды или штрихкод")} onClick={() => setSheet(true)}><CamIcon /></button>
+      {gate ? (
+        <div className="fp-page">
+          <button type="button" className="pri-btn" onClick={() => { if (!gate()) return; if (out) setStage({ s: 'limit' }); else setSheet(true); }}><CamIcon />{_t("Фото еды")}</button>
+          <button type="button" className="ghost-btn" onClick={() => { setScan(true); onChange?.(); }}><BarIcon />{_t("Штрихкод")}</button>
+        </div>
+      ) : <button type="button" className="fd-cam" aria-label={_t("Фото еды или штрихкод")} onClick={() => setSheet(true)}><CamIcon /></button>}
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
       <input ref={gal} type="file" accept="image/*" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
       {sheet && createPortal(

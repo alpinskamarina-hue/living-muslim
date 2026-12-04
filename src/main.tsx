@@ -25,7 +25,11 @@ navigator.serviceWorker?.addEventListener('message', (e) => {
 
 // Moving from the old address: move.js reloads the page itself, so the app does not start here.
 const moving = Boolean((window as any).__lmMoveIn || (window as any).__lmMoveOut);
-if (!moving) (isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
+// /umrah is the full Umrah app (path, people, documents, guides), as before: the page itself only carries the
+// messenger preview, then the app opens on it.
+const umrahGo = !moving && /^\/(en\/)?umrah\/?$/.test(location.pathname);
+if (umrahGo) location.replace(`/app/?umrah${isEn ? '&lang=en' : ''}`);
+if (!moving && !umrahGo) (isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
   .then(() => (/^\/(en\/)?halal(\/|$)/.test(location.pathname) || /[?&]halal=/.test(location.search) ? import('./halalBoot')
-    : /^\/(en\/)?(prayer|qibla|zakat|azkar|khutba|courses|new|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})\/?$/.test(location.pathname) ? import('./svcBoot') : import('./boot')))
+    : /^\/(en\/)?(prayer|qibla|zakat|azkar|khutba|courses|new|food|umrah|books|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})\/?$/.test(location.pathname) ? import('./svcBoot') : import('./boot')))
   .then(() => setTimeout(() => { try { sessionStorage.removeItem('lm.reloaded'); } catch { /* */ } }, 15000));

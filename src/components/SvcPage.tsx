@@ -23,7 +23,8 @@ import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
 import { Moon, ShareBtn, type SvcKey, type TestKey } from './SvcShare';
-import { coursesSpec, khutbaSpec, prayerSpec, qiblaSpec, quranHomeSpec } from './SvcSpecs';
+import { booksHomeSpec, coursesSpec, foodSpec, khutbaSpec, prayerSpec, qiblaSpec, quranHomeSpec, umrahSpec } from './SvcSpecs';
+import { basketPeek } from '../basketCloud';
 import { lazyNamed } from '../lazy';
 import type { OutGo } from './NewPathScreens';
 
@@ -32,17 +33,22 @@ const Azkar = lazyNamed(() => import('./Azkar').then((m) => m.Azkar));
 const Khutba = lazyNamed(() => import('./Khutba').then((m) => m.Khutba));
 const Videos = lazyNamed(() => import('./Videos').then((m) => m.Videos));
 const PathScreen = lazyNamed(() => import('./NewPathScreens').then((m) => m.PathScreen));
+const Umrah = lazyNamed(() => import('./Umrah').then((m) => m.Umrah));
+const Basket = lazyNamed(() => import('./Basket').then((m) => m.Basket));
+const Books = lazyNamed(() => import('./Books').then((m) => m.Books));
+const PhotoEntry = lazyNamed(() => import('./FoodPhoto').then((m) => m.PhotoEntry));
 
 export interface Route { s: SvcKey; k?: string }
 
 /** Which service this address is, or null. */
 export function svcRoute(path = location.pathname): Route | null {
-  const m = path.match(/^\/(?:en\/)?(prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new)(?:\/([^?#]*?))?\/?$/);
+  const m = path.match(/^\/(?:en\/)?(prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books)(?:\/([^?#]*?))?\/?$/);
   if (!m) return null;
   const s = m[1] as SvcKey, k = m[2] ?? '';
   if (s === 'test') return /^(umrah|salah|hard)?$/.test(k) ? { s, k: (k as TestKey) || 'umrah' } : null;
   if (s === 'quran') return /^(\d{1,3}(\/\d{1,3})?)?$/.test(k) ? { s, k: k || undefined } : null;
   if (s === 'course') return /^[\w-]{1,64}$/.test(k) ? { s, k } : null;
+  if (s === 'basket') return !k ? { s } : /^[a-z0-9]{4,12}$/i.test(k) ? { s, k: k.toUpperCase() } : null;
   return k ? null : { s };
 }
 
@@ -57,6 +63,7 @@ const moveTo = (p: string) => { try { if (pre() + p !== location.pathname) histo
 const NAMES: Record<SvcKey, () => string> = {
   prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), zakat: () => _t("Закят"), test: () => _t("Тесты"),
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курсы"), new: () => _t("Новый путь"),
+  food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"),
 };
 const TESTS: [TestKey, () => string][] = [['umrah', () => _t("Умра")], ['salah', () => _t("Намаз и Коран")], ['hard', () => _t("Что труднее")]];
 
@@ -80,6 +87,10 @@ const ASK: Record<SvcKey, () => string> = {
   courses: () => _t("Сохранить прогресс курса?"),
   course: () => _t("Сохранить прогресс курса?"),
   new: () => _t("Сохранить твой путь?"),
+  food: () => _t("Сохранить дневник еды?"),
+  umrah: () => _t("Сохранить подготовку и свои дуа?"),
+  basket: () => _t("Сохранить список покупок?"),
+  books: () => _t("Сохранить полку и закладки?"),
 };
 
 /** When signing in is needed to go on (not just offered). */
@@ -87,11 +98,14 @@ const NEED: Partial<Record<SvcKey, [() => string, () => string]>> = {
   khutba: [() => _t("Войди, чтобы начать перевод"), () => _t("Перевод делает ИИ, поэтому нужен вход. Это бесплатно, через Google или почту. После входа сразу вернёшься сюда.")],
   course: [() => _t("Войди, чтобы смотреть дальше"), () => _t("Первый урок открыт всем. Чтобы продолжить и сохранить прогресс, войди. Это бесплатно.")],
   courses: [() => _t("Войди, чтобы смотреть дальше"), () => _t("Первый урок открыт всем. Чтобы продолжить и сохранить прогресс, войди. Это бесплатно.")],
+  food: [() => _t("Войди, чтобы считать по фото"), () => _t("Фото распознаёт ИИ, поэтому нужен вход. Это бесплатно, через Google или почту. Штрихкод работает и без входа.")],
+  basket: [() => _t("Войди, чтобы присоединиться"), () => _t("Так ты сможешь отмечать «куплено» и добавлять своё, а все в списке увидят это сразу. Это бесплатно.")],
+  books: [() => _t("Войди, чтобы пересказать главу"), () => _t("Пересказ делает ИИ, поэтому нужен вход. Читать свои книги можно и без него. Это бесплатно.")],
   new: [() => _t("Войди, чтобы идти дальше"), () => _t("Первые 3 шага открыты всем. Дальше войди, чтобы путь сохранился и мы напоминали по шагу в день. Это бесплатно.")],
 };
 /** Services that are a full screen inside the app: on their page they sit in the page's flow. */
-const SESS: SvcKey[] = ['quran', 'azkar', 'khutba', 'new'];
-const ALL: [SvcKey, string?][] = [['prayer'], ['qibla'], ['quran'], ['azkar'], ['zakat'], ['test', 'umrah'], ['courses'], ['new'], ['khutba']];
+const SESS: SvcKey[] = ['quran', 'azkar', 'khutba', 'new', 'umrah', 'basket', 'books'];
+const ALL: [SvcKey, string?][] = [['prayer'], ['qibla'], ['quran'], ['azkar'], ['zakat'], ['umrah'], ['food'], ['books'], ['basket'], ['test', 'umrah'], ['courses'], ['new'], ['khutba']];
 
 export function SvcPage({ route }: { route: Route }) {
   const [state, update] = useAppState();
@@ -121,6 +135,8 @@ export function SvcPage({ route }: { route: Route }) {
     keepBack(); setNeed(true); setAsk(true); track(secOf(route), 'signin_need');
     return false;
   };
+  // Screens inside (books) ask for signing in with an event.
+  useEffect(() => { const on = () => { gate(); }; window.addEventListener('lm:signin', on); return () => window.removeEventListener('lm:signin', on); }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lang = (l: 'ru' | 'en') => {
     if (l === LANG) return;
@@ -139,6 +155,10 @@ export function SvcPage({ route }: { route: Route }) {
   else if (route.s === 'khutba') body = <KhutbaBody state={state} update={update} today={today} gate={gate} />;
   else if (route.s === 'courses' || route.s === 'course') body = <CoursesBody state={state} update={update} id={route.k} gate={gate} />;
   else if (route.s === 'new') body = <NewBody state={state} update={update} today={today} gate={gate} />;
+  else if (route.s === 'food') body = <FoodBody state={state} update={update} today={today} gate={gate} />;
+  else if (route.s === 'umrah') body = <UmrahBody state={state} update={update} />;
+  else if (route.s === 'basket') body = <BasketBody state={state} update={update} today={today} code={route.k} gate={gate} />;
+  else if (route.s === 'books') body = <BooksBody state={state} update={update} />;
   else {
     const k = route.k ?? 'umrah';
     body = (
@@ -163,6 +183,10 @@ export function SvcPage({ route }: { route: Route }) {
     : route.s === 'khutba' ? _t("Телефон слушает имама и показывает перевод текстом. С арабского, турецкого и английского.")
     : route.s === 'courses' || route.s === 'course' ? _t("Короткие видеоуроки с заметками и тестами. Первый урок каждого курса без входа.")
     : route.s === 'new' ? _t("Для тех, кто недавно принял ислам. 40 маленьких шагов, по одному в день.")
+    : route.s === 'food' ? _t("Сфотографируй тарелку, а мы посчитаем калории, белки, жиры и углеводы.")
+    : route.s === 'umrah' ? _t("Обряды шаг за шагом, счётчик кругов тавафа и саи, свои дуа. Без входа.")
+    : route.s === 'basket' ? (route.k ? _t("Общий список покупок. Все в списке видят, что уже куплено.") : _t("Список покупок с бюджетом. Можно вести вместе с семьёй."))
+    : route.s === 'books' ? _t("Читай свои книги: PDF, EPUB, TXT. Пересказ глав по желанию.")
     : _t("Короткие тесты: 3 минуты, ответы видишь только ты.");
 
   return (
@@ -180,7 +204,7 @@ export function SvcPage({ route }: { route: Route }) {
       </header>
       <main className="hp-body sv-body">
         {body}
-        {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
+        {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />
         <nav className="sv-more" aria-label={_t("Ещё сервисы")}>
           <small className="fd-lbl">{_t("Ещё бесплатно")}</small>
@@ -393,6 +417,103 @@ function NewBody({ state, update, today, gate }: { state: St; update: Upd; today
           onGo={(g) => { location.href = OUT[g].startsWith('/app') ? OUT[g] : pre() + OUT[g]; }}
           locked={(n) => n > 3 && !authMe()} onLocked={() => { gate(); }} />
       </div>
+    </>
+  );
+}
+
+
+// ───── Wave 3 (04.12.2026) ─────
+
+const MEALS = (): Record<'b' | 'l' | 'd', string> => ({ b: _t("Завтрак"), l: _t("Обед"), d: _t("Ужин") });
+type FoodLog = NonNullable<NonNullable<St['food']>['log']>[string];
+/** /food: calories by a photo of the plate (signed in, the same daily limit as in the app) or by a barcode (free). */
+function FoodBody({ state, update, today, gate }: { state: St; update: Upd; today: string; gate: () => boolean }) {
+  const h = new Date().getHours();
+  const meal: 'b' | 'l' | 'd' = h < 11 ? 'b' : h < 16 ? 'l' : 'd';
+  const log: FoodLog = state.food?.log?.[today] ?? [];
+  const tot = log.reduce((a, x) => ({ k: a.k + (x.k || 0), p: a.p + (x.p || 0), f: a.f + (x.f || 0), c: a.c + (x.c || 0) }), { k: 0, p: 0, f: 0, c: 0 });
+  const add = (items: FoodLog) => update((s) => {
+    const f = { meals: {}, rules: ['sweet'], clean: {}, sunna: {}, weight: {}, ...(s.food ?? {}) };
+    return { ...s, food: { ...f, log: { ...(f.log ?? {}), [today]: [...(f.log?.[today] ?? []), ...items] } } };
+  });
+  const box = (v: number, l: string) => <div><b>{Math.round(v)}</b><small>{l}</small></div>;
+  return (
+    <>
+      {log.length ? (
+        <div className="h-card sv-food">
+          <small className="fd-lbl">{_t("Сегодня")}</small>
+          <div className="sv-kc">{box(tot.k, _t("ккал"))}{box(tot.p, _t("белки"))}{box(tot.f, _t("жиры"))}{box(tot.c, _t("углеводы"))}</div>
+          <ul className="sv-food-l">{log.slice(-6).map((x) => <li key={x.id}><span>{x.n}</span><small>{_tj("{0} г · {1} ккал", x.g, x.k)}</small></li>)}</ul>
+        </div>
+      ) : (
+        <div className="h-card sv-food">
+          <small className="fd-lbl">{_t("Пример")}</small>
+          <b className="sv-food-h">{_t("Плов с курицей · ~350 г")}</b>
+          <div className="sv-kc">{box(620, _t("ккал"))}{box(32, _t("белки"))}{box(21, _t("жиры"))}{box(74, _t("углеводы"))}</div>
+          <p className="tiny">{_t("Оценка по фото, точность ±20–30%. Граммы можно поправить.")}</p>
+        </div>
+      )}
+      <PhotoEntry today={today} meal={meal} mealLabel={MEALS()[meal]} onAdd={add} gate={gate} />
+      <ShareBtn ghost label={_t("Посоветовать другу")} spec={foodSpec()} />
+      <a className="ghost-btn sv-link" href="/app/?tab=practice">{_t("Весь дневник питания в приложении")}</a>
+    </>
+  );
+}
+
+/** /umrah: the guide (rites, preparation, own duas) with the tawaf and sa'i counters; groups and trips stay in the app. */
+function UmrahBody({ state, update }: { state: St; update: Upd }) {
+  // No assistant here: its button lives in the app.
+  const st = useMemo(() => ({ ...state, settings: { ...state.settings, aiFab: false } }), [state]);
+  return (
+    <>
+      <div className="sv-sess"><Umrah page state={st} update={update} onExit={() => undefined} /></div>
+      <ShareBtn ghost label={_t("Отправить гид тому, кто едет")} spec={umrahSpec()} />
+      <a className="ghost-btn sv-link" href="/app/?umrah">{_t("Группа, гиды и поездка в приложении")}</a>
+    </>
+  );
+}
+
+/** /basket: the list with a budget; /basket/CODE: someone's family list, seen before signing in, joined after. */
+function BasketBody({ state, update, today, code, gate }: { state: St; update: Upd; today: string; code?: string; gate: () => boolean }) {
+  const [peek, setPeek] = useState<Awaited<ReturnType<typeof basketPeek>> | null>(null);
+  useEffect(() => { if (code) void basketPeek(code).then(setPeek); }, [code]);
+  if (!code) return <div className="sv-sess"><Basket page state={state} update={update} today={today} onExit={() => undefined} /></div>;
+  const join = () => { track('basket', 'join_page'); if (gate()) location.href = `/app/?basket=${encodeURIComponent(code)}`; };
+  const p = peek && typeof peek === 'object' ? peek : null;
+  const todo = p ? p.items.filter((x) => !x.got) : [];
+  const got = p ? p.items.filter((x) => x.got) : [];
+  return (
+    <>
+      <div className="h-card sv-bk">
+        {!peek && <p className="tiny">{_t("Открываю список…")}</p>}
+        {peek === 'nocode' && <p>{_t("Такого списка нет. Возможно, его уже удалили. Попроси прислать ссылку ещё раз.")}</p>}
+        {(peek === 'net' || peek === 'nosql') && <p>{_tj("Список с кодом {0}. Чтобы увидеть его, присоединись.", code)}</p>}
+        {p && (
+          <>
+            <b className="sv-bk-h">{p.name ? _tj("Список: {0}", p.name) : _t("Общий список покупок")}</b>
+            <small className="tiny">{_tj("В списке {0} чел. · код {1}", p.members, code)}</small>
+            {todo.length > 0 && <small className="fd-lbl">{_tj("Нужно купить · {0}", todo.length)}</small>}
+            <ul className="sv-bk-l">
+              {todo.map((x, i) => <li key={`t${i}`}><i aria-hidden="true" /><span>{x.name}{x.qty > 1 ? ` × ${x.qty}` : ''}</span>{x.by && <small>{x.by}</small>}</li>)}
+              {got.map((x, i) => <li key={`g${i}`} className="on"><i aria-hidden="true">✓</i><span>{x.name}</span><small>{_t("куплено")}</small></li>)}
+            </ul>
+            {!p.items.length && <p className="tiny">{_t("Пока пусто. Присоединись и добавь первое.")}</p>}
+          </>
+        )}
+      </div>
+      {peek !== 'nocode' && <button type="button" className="pri-btn" onClick={join}>{_t("Присоединиться к списку")}</button>}
+      {!authMe() && peek !== 'nocode' && <p className="tiny sv-c">{_t("Вход через Google или почту, 10 секунд")}</p>}
+      <a className="ghost-btn sv-link" href={`${pre()}/basket`}>{_t("Свой список покупок")}</a>
+    </>
+  );
+}
+
+/** /books: own books stay on the phone; AI retelling after signing in. */
+function BooksBody({ state, update }: { state: St; update: Upd }) {
+  return (
+    <>
+      <div className="sv-sess"><Books page state={state} update={update} onExit={() => undefined} onFinish={() => undefined} /></div>
+      <ShareBtn ghost label={_t("Поделиться")} spec={booksHomeSpec()} />
     </>
   );
 }

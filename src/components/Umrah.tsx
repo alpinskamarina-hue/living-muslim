@@ -23,13 +23,15 @@ interface Props {
   state: AppState;
   update: (fn: (s: AppState) => AppState) => void;
   onExit: () => void;
+  /** On its own page (/umrah): no ✕, the page has its own header. */
+  page?: boolean;
 }
 
 export const umrahOf = (s: AppState): UmrahState => ({ prep: [], duas: [], tawaf: 0, saee: 0, ...(s.umrah ?? {}) });
 const patch = (s: AppState, p: Partial<UmrahState>): AppState => ({ ...s, umrah: { ...umrahOf(s), ...p } });
 export const prepPct = (s: AppState) => Math.round((umrahOf(s).prep.filter((id) => PREP.some((p) => p.id === id)).length / PREP.length) * 100);
 
-export function Umrah({ state, update, onExit }: Props) {
+export function Umrah({ state, update, onExit, page }: Props) {
   const [tab, setTab] = useState<'guide' | 'prep' | 'duas'>('guide');
   const [step, setStep] = useState<Step | null>(null);
   const u = umrahOf(state);
@@ -40,7 +42,7 @@ export function Umrah({ state, update, onExit }: Props) {
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
+        {!page && <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>}
         <div><b>{_t("Умра")}</b><small>{_tj("Гид, подготовка {0}%, мои дуа", prepPct(state))}</small></div>
       </div>
       <div className="seg">

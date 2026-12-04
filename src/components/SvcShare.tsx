@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { LANG, _t } from '../i18n';
 import { track } from '../usage';
 
-export type SvcKey = 'prayer' | 'qibla' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new';
+export type SvcKey = 'prayer' | 'qibla' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books';
 export type TestKey = 'umrah' | 'salah' | 'hard';
 
 /** The path of a service: /prayer, /test/umrah, /quran/94/5, /course/<id>… (wave 2 adds the rest). */

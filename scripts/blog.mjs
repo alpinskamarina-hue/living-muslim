@@ -462,7 +462,7 @@ cpSync('blog/og.png', `${OUT}/blog/og.png`);
 
 // sitemap
 // The tools on their own addresses (api/_svc.js), the Quran's 114 surahs among them.
-const TOOLS = ['/prayer', '/qibla', '/zakat', '/halal', '/quran', '/azkar', '/khutba', '/courses', '/new', '/test/umrah', '/test/salah', '/test/hard',
+const TOOLS = ['/prayer', '/qibla', '/zakat', '/halal', '/quran', '/azkar', '/khutba', '/courses', '/new', '/food', '/umrah', '/books', '/basket', '/test/umrah', '/test/salah', '/test/hard',
   ...Array.from({ length: 114 }, (_, i) => `/quran/${i + 1}`)];
 const urlTag = (loc, lastmod, alts) => `<url><loc>${SITE}${loc}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${alts ? Object.entries(alts).map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join('') : ''}</url>`;
 const all = [...posts.ru, ...posts.en];
@@ -498,7 +498,7 @@ writeFileSync(`${OUT}/llms.txt`, `# Living Muslim
 ## Pages
 - [Landing](${SITE}/): what the app does, FAQ (RU/EN); everything is free right now
 - [How to use](${SITE}/guide/): guide to every section of the app
-- [Free tools](${SITE}/services): prayer times for any city, qibla, the Quran with translation and 240 reciters (${SITE}/quran, a surah: ${SITE}/quran/36), morning and evening adhkar, khutbah translation, halal scanner, zakat calculator, video courses, «New path» for new Muslims and tests, no sign-up (English: ${SITE}/en/services)
+- [Free tools](${SITE}/services): prayer times for any city, qibla, the Quran with translation and 240 reciters (${SITE}/quran, a surah: ${SITE}/quran/36), morning and evening adhkar, khutbah translation, halal scanner, zakat calculator, video courses, «New path» for new Muslims, umrah step by step with a tawaf counter (${SITE}/umrah), calories by food photo, a shopping list with a budget, a book reader and tests, no sign-up (English: ${SITE}/en/services)
 - [Blog, Russian](${SITE}${BASE.ru}): ${T.ru.desc}
 - [Blog, English](${SITE}${BASE.en}): ${T.en.desc}
 

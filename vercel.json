@@ -19,13 +19,6 @@
       ]
     }
   ],
-  "redirects": [
-    {
-      "source": "/umrah",
-      "destination": "/app/?umrah",
-      "permanent": false
-    }
-  ],
   "functions": {
     "api/invest.js": {
       "includeFiles": "{landing/investors-deck.pdf,api/_fonts/*}"
@@ -116,6 +109,26 @@
       "destination": "/api/hit?svc=page&s=new"
     },
     {
+      "source": "/food",
+      "destination": "/api/hit?svc=page&s=food"
+    },
+    {
+      "source": "/umrah",
+      "destination": "/api/hit?svc=page&s=umrah"
+    },
+    {
+      "source": "/books",
+      "destination": "/api/hit?svc=page&s=books"
+    },
+    {
+      "source": "/basket",
+      "destination": "/api/hit?svc=page&s=basket"
+    },
+    {
+      "source": "/basket/:k",
+      "destination": "/api/hit?svc=page&s=basket&k=:k"
+    },
+    {
       "source": "/en/quran",
       "destination": "/api/hit?svc=page&s=quran&en=1"
     },
@@ -146,6 +159,26 @@
     {
       "source": "/en/new",
       "destination": "/api/hit?svc=page&s=new&en=1"
+    },
+    {
+      "source": "/en/food",
+      "destination": "/api/hit?svc=page&s=food&en=1"
+    },
+    {
+      "source": "/en/umrah",
+      "destination": "/api/hit?svc=page&s=umrah&en=1"
+    },
+    {
+      "source": "/en/books",
+      "destination": "/api/hit?svc=page&s=books&en=1"
+    },
+    {
+      "source": "/en/basket",
+      "destination": "/api/hit?svc=page&s=basket&en=1"
+    },
+    {
+      "source": "/en/basket/:k",
+      "destination": "/api/hit?svc=page&s=basket&k=:k&en=1"
     },
     {
       "source": "/circle/:code([A-Za-z0-9]{3,16})",

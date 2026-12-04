@@ -1,6 +1,7 @@
 // «Корзина», step 3: the family list in the cloud (supabase/basket.sql). The phone keeps its own copy and a queue of
 // changes; each sync sends the queue and takes the whole list back. The last change to arrive wins, line by line.
 import { accessToken, authMe } from './auth';
+import { svcUrl } from './components/SvcShare';
 import type { AppState, BasketListItem, BasketState } from './types';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -42,7 +43,22 @@ export const shareSignedIn = () => Boolean(authMe());
 export const myUid = () => authMe()?.id ?? '';
 /** The name others see next to my lines. */
 export const myName = (s: AppState) => (s.settings.name || authMe()?.name || '').trim().slice(0, 40);
-export const shareLink = (code: string) => `${location.origin}/app/?basket=${encodeURIComponent(code)}`;
+/** The list's own page (/basket/CODE, wave 3): the friend sees the list first, then joins. */
+export const shareLink = (code: string) => svcUrl('basket', code.toUpperCase());
+
+/** A look at a list by its code without signing in (supabase/basket-peek.sql): who made it and its lines. */
+export interface BasketPeek { name: string; members: number; items: { name: string; qty: number; got?: boolean; by?: string }[] }
+export async function basketPeek(code: string): Promise<BasketPeek | 'nocode' | 'nosql' | 'net'> {
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_basket_peek`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
+    if (r.status === 404) return 'nosql';
+    if (!r.ok) return 'net';
+    const j = await r.json();
+    if (!j) return 'nocode';
+    const items = (Array.isArray(j.items) ? j.items : []).map(clean).filter((x: BasketListItem | null): x is BasketListItem => Boolean(x));
+    return { name: String(j.name ?? '').slice(0, 40), members: Number(j.members) || 1, items: items.map((x: BasketListItem) => ({ name: x.name, qty: x.qty, ...(x.got ? { got: true } : {}), ...(x.by ? { by: x.by } : {}) })) };
+  } catch { return 'net'; }
+}
 
 export async function shareCreate(name: string, items: BasketListItem[]): Promise<ShareInfo | { err: ShareErr }> {
   try { return info(await call('lm_basket_create', { p_name: name, p_items: items })) ?? { err: 'net' }; } catch (e) { return { err: why(e) }; }

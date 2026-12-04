@@ -21,7 +21,7 @@ import { shareCreate, shareJoin, shareSync, shareLeave, shareLink, shareSignedIn
 import { signInUrl } from '../auth';
 import { openSignIn } from '../emailAsk';
 
-interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; joinCode?: string }
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; joinCode?: string; /** On its own page (/basket): no ✕. */ page?: boolean }
 
 const BUDGETS = [20, 30, 50, 100];
 const MONTHS_RU = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -69,7 +69,7 @@ function ShareTrip({ trip, cur, sadaqa, cls = 'ghost-btn' }: { trip: BasketTrip;
 type Draft = { id?: string; name: string; price: string; qty: number; deal?: BasketItem['deal']; pct: string; cat?: string; planned?: boolean; listId?: string; code?: string; hv?: BasketItem['hv']; old?: number; img?: string };
 const emptyDraft = (): Draft => ({ name: '', price: '', qty: 1, pct: '', planned: false });
 
-export function Basket({ state, update, today, onExit, joinCode }: Props) {
+export function Basket({ state, update, today, onExit, joinCode, page }: Props) {
   const b = basketOf(state);
   const [tab, setTab] = useState<'trip' | 'list' | 'month'>(joinCode ? 'list' : 'trip');
   const set = (fn: (x: BasketState) => Partial<BasketState>) => update((s) => patchBasket(s, fn));
@@ -78,7 +78,7 @@ export function Basket({ state, update, today, onExit, joinCode }: Props) {
   return (
     <div className="sess light-sess bk">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
+        {!page && <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>}
         <div><b>{_t("Корзина")}</b><small>{b.trip ? _tj("{0} · бюджет {1}", b.trip.shop || _t("Магазин"), money(b.trip.budget, b.cur)) : _t("Покупки с бюджетом: всегда видно, сколько выйдет на кассе")}</small></div>
       </div>
       <div className="seg">
