@@ -3838,7 +3838,7 @@ body:has(.wa-fab) .ai-tip { bottom: calc(var(--nav-h) + 92px + env(safe-area-ins
 .c-book{--c1:#3fb27a;--c2:#0f5a36} .c-sun{--c1:#ffcf5c;--c2:#d9821c} .c-moon{--c1:#5b7cff;--c2:#1c2f8f} .c-beads{--c1:#4fc7c0;--c2:#13716d}
 .c-heart{--c1:#ff8fa3;--c2:#c0395a} .c-cart{--c1:#7fd0a8;--c2:#1d6b49} .c-play{--c1:#a48bff;--c2:#5a3fc0} .c-books{--c1:#e0a46a;--c2:#94562a} .c-lang{--c1:#62b3ff;--c2:#1e5fc0}
 .c-leaf{--c1:#b6dd5a;--c2:#5f8f1c} .c-apple{--c1:#ff9f6b;--c2:#c2471f} .c-timer{--c1:#8f9bff;--c2:#3d47b8} .c-test{--c1:#c88bff;--c2:#7a35b8}
-.c-shield{--c1:#9fb3bf;--c2:#4c606c} .c-kaaba{--c1:#5c5c5c;--c2:#141414} .c-compass{--c1:#47c6a5;--c2:#127a63} .c-check{--c1:#5fd08f;--c2:#1f7a4d}
+.c-shield{--c1:#9fb3bf;--c2:#4c606c} .c-kaaba{--c1:#5c5c5c;--c2:#141414} .c-compass{--c1:#47c6a5;--c2:#127a63} .c-check{--c1:#5fd08f;--c2:#1f7a4d} .c-mosque{--c1:#3a8f6a;--c2:#11553a}
 .d3 { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; font-style: normal; color: #fff;
   background: radial-gradient(120% 120% at 30% 20%, var(--c1) 0%, var(--c2) 75%);
   box-shadow: 0 3px 0 color-mix(in srgb, var(--c2) 70%, #000), 0 6px 12px rgba(0,0,0,.2), inset 0 2px 1px rgba(255,255,255,.45), inset 0 -3px 6px rgba(0,0,0,.18); }
@@ -7424,6 +7424,8 @@ body.hp-on { background: var(--bg); }
 .sv-sharebtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0; }
 .sv-sharebtn .hs-sic { width: 18px; height: 18px; }
 .sv-link { display: block; text-align: center; text-decoration: none; margin: 0; }
+.sv-two { display: flex; gap: 8px; }
+.sv-two .sv-link { flex: 1; }
 .sv-qibla { padding: 0; }
 .sv-more { display: flex; flex-direction: column; gap: 6px; }
 .sv-more .fd-lbl { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; color: var(--ink-2); }

@@ -93,6 +93,14 @@
       "destination": "/api/hit?svc=page&s=qibla&en=1"
     },
     {
+      "source": "/mosques",
+      "destination": "/api/hit?svc=page&s=mosques"
+    },
+    {
+      "source": "/en/mosques",
+      "destination": "/api/hit?svc=page&s=mosques&en=1"
+    },
+    {
       "source": "/zakat",
       "destination": "/api/hit?svc=page&s=zakat"
     },
