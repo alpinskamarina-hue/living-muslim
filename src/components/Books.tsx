@@ -19,6 +19,8 @@ interface Props {
   habitName?: string;
   onExit: () => void;
   onFinish: (m: Mark) => void;
+  /** On its own page (/books): no ✕. */
+  page?: boolean;
 }
 
 type Filter = 'all' | 'plain' | 'ai';
@@ -69,7 +71,7 @@ function AddSheet({ meta, onAdd, onCancel }: { meta: BookMeta; onAdd: (m: BookMe
   );
 }
 
-export function Books({ state, update, habitName, onExit, onFinish }: Props) {
+export function Books({ state, update, habitName, onExit, onFinish, page }: Props) {
   const books = state.books ?? [];
   const [open, setOpen] = useState<{ id: string; page?: number; back?: boolean } | null>(null);
   const [aiOpen, setAiOpen] = useState<string | null>(null);
@@ -148,7 +150,7 @@ export function Books({ state, update, habitName, onExit, onFinish }: Props) {
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
+        {!page && <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>}
         <div><b>{_t("Мои книги")}</b><small>{habitName ?? _t("Читать самому или с пересказом ИИ")}</small></div>
       </div>
       <div className="q-list">

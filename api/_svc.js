@@ -14,7 +14,7 @@ import { BUILTIN_INFO } from './_builtin-courses.js';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
-export const SVC = ['prayer', 'qibla', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new'];
+export const SVC = ['prayer', 'qibla', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books'];
 const TESTS = ['umrah', 'salah', 'hard'];
 
 const T = {
@@ -41,6 +41,10 @@ const T = {
     courses: { kick: 'КУРСЫ', title: 'Курсы по исламу и жизни · Living Muslim', h: 'Курсы по исламу и жизни', d: 'Короткие видеоуроки с заметками и тестами: сира, история пророков, намаз, бизнес, здоровье. Первый урок без входа. Бесплатно.', foot: 'Первый урок без входа' },
     course: { kick: 'КУРС', title: 'Курс «{0}» · Living Muslim', h: 'Курс в Living Muslim', d: 'Видеоуроки с заметками и тестом в конце. Первый урок без входа, бесплатно.', by: '{0}. ', foot: 'Первый урок без входа' },
     new: { kick: 'НОВЫЙ ПУТЬ', title: 'Новый путь: для тех, кто недавно принял ислам · Living Muslim', h: 'Новый путь · 40 маленьких шагов', d: 'Для тех, кто недавно принял ислам: шахада, чистота, омовение, первый намаз. По одному шагу в день, спокойно и без спешки. Бесплатно.', foot: 'По одному шагу в день' },
+    food: { kick: 'КАЛОРИИ ПО ФОТО', title: 'Калории по фото еды · Living Muslim', h: 'Сфотографируй еду и узнай калории', d: 'Ккал, белки, жиры и углеводы по одной фотографии тарелки. Штрихкод без входа. Бесплатно.', foot: 'Ккал, белки, жиры, углеводы' },
+    umrah: { kick: 'УМРА', title: 'Умра шаг за шагом: гид и счётчик тавафа · Living Muslim', h: 'Умра шаг за шагом', d: 'Ихрам, таваф и саи со счётчиком кругов, подготовка и свои дуа. Работает без входа. Бесплатно.', foot: 'Обряды шаг за шагом' },
+    basket: { kick: 'ПОКУПКИ', title: 'Список покупок с бюджетом · Living Muslim', h: 'Список покупок с бюджетом', d: 'Покупки с бюджетом, ценником по фото и общим списком для семьи. Бесплатно.', foot: 'Все видят сразу', named: '{0} зовёт в общий список покупок', shared: 'Общий список покупок', cnt: '{0} поз. в списке', joinD: 'Отмечай, что купил, и все в списке увидят это сразу.' },
+    books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     city: 'Время намаза: {0}', names: ['Фаджр', 'Зухр', 'Аср', 'Магриб', 'Иша'],
   },
@@ -67,6 +71,10 @@ const T = {
     courses: { kick: 'COURSES', title: 'Courses on Islam and life · Living Muslim', h: 'Courses on Islam and life', d: 'Short video lessons with notes and tests: seerah, stories of the prophets, prayer, business, health. First lesson without sign-up. Free.', foot: 'First lesson without sign-up' },
     course: { kick: 'COURSE', title: 'Course «{0}» · Living Muslim', h: 'A course on Living Muslim', d: 'Video lessons with notes and a test at the end. First lesson without sign-up, free.', by: '{0}. ', foot: 'First lesson without sign-up' },
     new: { kick: 'NEW PATH', title: 'New path: for those who have just accepted Islam · Living Muslim', h: 'New path · 40 small steps', d: 'For those who have just accepted Islam: shahada, purity, wudu, the first prayer. One step a day, calmly and without hurry. Free.', foot: 'One step a day' },
+    food: { kick: 'CALORIES BY PHOTO', title: 'Calories from a food photo · Living Muslim', h: 'Take a photo of your food, see the calories', d: 'Calories, protein, fat and carbs from one photo of your plate. Barcodes without sign-up. Free.', foot: 'Calories, protein, fat, carbs' },
+    umrah: { kick: 'UMRAH', title: 'Umrah step by step: guide and tawaf counter · Living Muslim', h: 'Umrah step by step', d: 'Ihram, tawaf and sa\'i with a lap counter, preparation and your own duas. Works without sign-up. Free.', foot: 'The rites step by step' },
+    basket: { kick: 'SHOPPING', title: 'Shopping list with a budget · Living Muslim', h: 'Shopping list with a budget', d: 'Shopping with a budget, price tags by photo and a shared family list. Free.', foot: 'Everyone sees it at once', named: '{0} invites you to a shared shopping list', shared: 'A shared shopping list', cnt: '{0} items on the list', joinD: 'Tick what you bought and everyone on the list sees it at once.' },
+    books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     city: 'Prayer times: {0}', names: ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'],
   },
@@ -118,6 +126,14 @@ async function courseInfo(id, lang) {
     return row && !row.hidden ? { t: clean(row.title, 90), c: clean(row.channel, 60) } : null;
   } catch { return null; }
 }
+/** A family list by its code (supabase/basket-peek.sql): the first member's name and the number of lines. */
+async function basketPeek(code) {
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_basket_peek`, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }), signal: AbortSignal.timeout(2500) });
+    const j = r.ok ? await r.json() : null;
+    return j ? { name: clean(j.name, 40), n: Array.isArray(j.items) ? j.items.filter((x) => !x?.got).length : 0 } : null;
+  } catch { return null; }
+}
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '').replace(/[\s.,;:!?-]+$/, '')}…` : s);
 
 /** What a page is about: the words and the address of its picture. */
@@ -153,7 +169,24 @@ async function look(req) {
     const x = t.course;
     return { lang, s, k: id, kick: x.kick, foot: x.foot, h: c?.t || x.h, d: `${c?.c ? fill(x.by, c.c) : ''}${x.d}`, title: c ? fill(x.title, c.t) : x.h, path: `/course/${id}` };
   }
-  if (['khutba', 'courses', 'new'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
+  if (['khutba', 'courses', 'new', 'food', 'umrah'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
+  if (s === 'basket') {
+    const x = t.basket;
+    const code = clean(req.query.k, 12).replace(/[^a-z0-9]/gi, '').toUpperCase();
+    if (!code) return { lang, s, ...x, path: '/basket' };
+    // Only who invites and how many lines: the lines themselves never go into the preview.
+    const pk = await basketPeek(code);
+    const head = pk?.name ? fill(x.named, pk.name) : x.shared;
+    return { lang, s, k: code, kick: x.kick, foot: x.foot, h: head, title: head, d: `${pk ? `${fill(x.cnt, pk.n)}. ` : ''}${x.joinD}`, path: `/basket/${code}`, noindex: true };
+  }
+  if (s === 'books') {
+    const x = t.books;
+    const bt = clean(req.query.t, 80), bc = clean(req.query.c, 80);
+    const pts = String(req.query.p || '').split('\n').map((v) => clean(v, 140)).filter(Boolean).slice(0, 3);
+    if (!bt || !pts.length) return { lang, s, ...x, path: '/books' };
+    const head = fill(x.pts, pts.length, bt);
+    return { lang, s, kick: x.kick, foot: bc ? cut(bc, 40) : x.ch, h: head, title: `${head} · Living Muslim`, d: pts.map((v, i) => `${i + 1}. ${v}`).join(' '), pts, bq: { t: bt, c: bc, p: pts.join('\n') }, path: '/books', noindex: true };
+  }
   if (s === 'circle') {
     const code = clean(req.query.code, 16).replace(/[^a-z0-9]/gi, '');
     const n = clean(req.query.n, 40);
@@ -181,7 +214,7 @@ export async function svcPage(req, res) {
   const keep = new URLSearchParams();
   for (const k of ['lat', 'lng', 'tz', 'm', 'z', 'c']) if (req.query[k]) keep.set(k, clean(req.query[k], 60));
   const sub = L.s === 'quran' && L.n ? `${L.n}${L.a ? `/${L.a}` : ''}` : L.k;
-  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.p ? { p: L.p } : {}) });
+  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}) });
   const img = `${origin}/api/hit?${imgQ}`;
   const pre = L.lang === 'en' ? '/en' : '';
   const desc = L.pt ? `${T[L.lang].names.map((n, i) => `${n} ${L.pt.times[i]}`).join(' · ')}. ${L.d}` : L.d;
@@ -201,7 +234,7 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: L.h });
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: L.h }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '');
   const base = await appShell(host);
   let html;
   if (base) {
@@ -215,7 +248,7 @@ export async function svcPage(req, res) {
     html = `<!doctype html><html lang="${L.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${meta}<meta http-equiv="refresh" content="0;url=${to}"></head><body><script>location.replace(${JSON.stringify(to)})</script></body></html>`;
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', base ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store');
+  res.setHeader('Cache-Control', !base ? 'no-store' : L.s === 'basket' ? 'public, s-maxage=600' : 'public, s-maxage=3600, stale-while-revalidate=86400');
   return res.status(200).send(html);
 }
 
@@ -263,7 +296,7 @@ export async function svcImage(req, res) {
   const L = await look(req);
   if (!L) return res.status(404).end();
   const f = L.ar || L.arName ? [...await loadFonts(), { name: 'Ar', data: await arFont(), weight: 400, style: 'normal' }] : await loadFonts();
-  const site = `living-muslim.app${L.s === 'circle' ? '' : L.s === 'course' ? '/courses' : L.path}`;
+  const site = `living-muslim.app${L.s === 'circle' ? '' : L.s === 'course' ? '/courses' : L.s === 'basket' ? '/basket' : L.path}`;
   const top = h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 56px', height: 110, background: 'linear-gradient(160deg, #0d4634, #1b5f4c)', color: '#FBF4E6' },
     h('div', { display: 'flex', alignItems: 'center', gap: 16, fontFamily: 'Sans', fontWeight: 700, fontSize: 30, letterSpacing: 3 }, crescent(40, '#E0B45C'), L.kick),
     h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: 38 }, 'Living Muslim'));
@@ -285,6 +318,13 @@ export async function svcImage(req, res) {
         h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: 66, color: '#2B2219', lineHeight: 1.1 }, L.h),
         h('div', { display: 'flex', fontFamily: 'Sans', fontSize: 31, color: '#6B5B47', lineHeight: 1.4 }, L.d)),
       h('div', { display: 'flex', fontFamily: 'Ar', fontSize: 120, color: '#11553A' }, arLines(L.arName, 30, 1)[0]));
+  } else if (L.pts) {
+    // A chapter's key points (books): the title, then the points one under another.
+    const sz = L.pts.join('').length > 300 ? 28 : 32;
+    mid = h('div', { display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'center', gap: 14, padding: '0 56px' },
+      h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: L.h.length > 40 ? 46 : 54, color: '#2B2219', lineHeight: 1.1 }, cut(L.h, 70)),
+      ...L.pts.map((v, i) => h('div', { display: 'flex', gap: 14, fontFamily: 'Sans', fontSize: sz, color: '#3E3226', lineHeight: 1.3 },
+        h('div', { display: 'flex', color: '#11553A', fontWeight: 700 }, `${i + 1}.`), h('div', { display: 'flex', flex: 1 }, cut(v, 120)))));
   } else if (L.pt) {
     const names = T[L.lang].names;
     mid = h('div', { display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'center', gap: 26, padding: '0 56px' },
@@ -302,6 +342,6 @@ export async function svcImage(req, res) {
   const img = new ImageResponse(tree, { width: 1200, height: 630, fonts: f });
   const buf = Buffer.from(await img.arrayBuffer());
   res.setHeader('Content-Type', 'image/png');
-  res.setHeader('Cache-Control', L.pt ? 'public, s-maxage=1800' : 'public, s-maxage=86400, stale-while-revalidate=604800');
+  res.setHeader('Cache-Control', L.pt || L.s === 'basket' ? 'public, s-maxage=1800' : 'public, s-maxage=86400, stale-while-revalidate=604800');
   return res.status(200).send(buf);
 }

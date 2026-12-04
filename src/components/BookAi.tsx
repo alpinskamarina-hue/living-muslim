@@ -1,5 +1,7 @@
 // «Книги» → a book «С пересказом ИИ»: its chapters, and one chapter retold (Пересказ · Главное · Оригинал).
 // A chapter is retold only when the person opens it, so the daily AI questions are not spent on the whole book.
+import { ShareBtn } from './SvcShare';
+import { booksSpec } from './SvcSpecs';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, BookDiagram, BookMeta, ChapterAi, Goal, Mark } from '../types';
 import { type DueCard, cardCount, countRetell, dueCards, gradeCard, retellChapter, type RetellError, usedThisMonth } from '../bookAi';
@@ -235,7 +237,12 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
     setBusy(true); setErr('');
     const r = await retellChapter(book, i, state.settings.aiYou);
     setBusy(false);
-    if (r.error || !r.ai) { setErr(ERR[r.error ?? 'busy']()); return; }
+    if (r.error || !r.ai) {
+      setErr(ERR[r.error ?? 'busy']());
+      // On its own page (/books) the page offers signing in right here.
+      if (r.error === 'signin') window.dispatchEvent(new Event('lm:signin'));
+      return;
+    }
     track('books', 'retell');
     update((s) => countRetell({ ...s, books: (s.books ?? []).map((x) => (x.id === book.id ? { ...x, ai: { ...(x.ai ?? {}), [i]: r.ai! } } : x)) }));
   };
@@ -309,6 +316,7 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
           <>
             {a.main && <div className="bk-key"><b>{_t("Главная мысль")}</b>{a.main}</div>}
             <ol className="bk-points">{a.points.map((p, k) => <li key={k}>{p}</li>)}</ol>
+            {a.points.length > 0 && <ShareBtn ghost label={_t("Поделиться главным")} spec={booksSpec(book.title, c.t, a.points)} />}
           </>
         )}
         {a && tab !== 'cards' && (

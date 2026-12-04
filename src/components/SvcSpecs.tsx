@@ -117,3 +117,50 @@ export function newPathSpec(): ShareSpec {
     text: _t("Здесь спокойно и по шагу в день: шахада, чистота, омовение, первый намаз. Может пригодиться:"),
   };
 }
+
+// ───── Wave 3 (04.12.2026): food, umrah, the family list, books ─────
+
+/** Calories by photo: only an invitation, never the person's own meals. */
+export function foodSpec(): ShareSpec {
+  return {
+    s: 'food', sec: 'food', head: _t("Посоветовать другу"), kick: _t("Калории по фото"), foot: _t("Ккал, белки, жиры, углеводы"),
+    body: <><b className="sv-pc-h">{_t("Сфотографируй еду и узнай калории")}</b><small>{_t("По одной фотографии тарелки. Штрихкод без входа.")}</small></>,
+    text: _t("Попробуй, считает калории по фото тарелки:"),
+  };
+}
+
+export function umrahSpec(): ShareSpec {
+  return {
+    s: 'umrah', sec: 'umrah', head: _t("Отправить гид тому, кто едет"), kick: _t("Умра"), foot: _t("Обряды шаг за шагом"),
+    body: <><b className="sv-pc-h">{_t("Умра шаг за шагом")}</b><small>{_t("Ихрам, таваф и саи со счётчиком кругов, свои дуа. Без входа.")}</small></>,
+    text: _t("Гид по умре: обряды по шагам и счётчик кругов тавафа и саи. Пригодится в Мекке:"),
+  };
+}
+
+/** The family list: who invites and how many lines, never the lines themselves. */
+export function basketSpec(code: string, name: string, count: number): ShareSpec {
+  return {
+    s: 'basket', k: code, sec: 'basket', head: _t("Позвать в общий список"), kick: _t("Покупки"), foot: _t("Все видят сразу"),
+    body: <><b className="sv-pc-h">{name ? _tj("{0} зовёт в общий список покупок", name) : _t("Общий список покупок")}</b><small>{_tj("{0} поз. · отмечай, что купил", count)}</small></>,
+    text: _t("Добавил тебя в наш список покупок:"),
+  };
+}
+
+/** «Главное» of a chapter: the book's title and up to three points go into the picture; no text of the book. */
+export function booksSpec(title: string, chapter: string, points: string[]): ShareSpec {
+  const pts = points.slice(0, 3).map((x) => x.replace(/\s+/g, ' ').trim().slice(0, 140));
+  return {
+    s: 'books', sec: 'books', head: _t("Поделиться главным"), kick: _t("Книги"), foot: _t("Главное из главы"),
+    q: { t: title.slice(0, 80), c: chapter.slice(0, 80), p: pts.join('\n') },
+    body: <><b className="sv-pc-h">{_tj("{0} мысли из «{1}»", pts.length, title)}</b><small>{pts.map((x, i) => `${i + 1}. ${x}`).join(' ')}</small></>,
+    text: _tj("Главное из «{0}», {1}:", title, chapter),
+  };
+}
+
+export function booksHomeSpec(): ShareSpec {
+  return {
+    s: 'books', sec: 'books', kick: _t("Книги"), foot: _t("Свои книги, пересказ по желанию"),
+    body: <><b className="sv-pc-h">{_t("Читай свои книги, пересказ глав по желанию")}</b><small>{_t("PDF, EPUB, TXT. Файл остаётся на телефоне.")}</small></>,
+    text: _t("Удобная читалка для своих книг, можно с пересказом глав:"),
+  };
+}
