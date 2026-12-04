@@ -3,11 +3,11 @@
 // signing in, then a sign-in sheet (Google or email code); a friend's link (/halal/<barcode>) is never counted.
 // After signing in: no limit, and the history follows the person to any phone (supabase/halal-hist.sql).
 import { useEffect, useRef, useState } from 'react';
-import { HalalScan, HalalMoon, dayWord, type HalalGate } from './HalalScan';
+import { HalalScan, HalalMoon, ShareSheet, dayWord, type HalalGate } from './HalalScan';
 import { EmailSheet } from './EmailSheet';
 import { PIcon } from './PIcon';
 import { history, syncHistory, type Hist } from '../halal';
-import { authMe } from '../auth';
+import { authMe, signOut } from '../auth';
 import { LANG, _t, _tj } from '../i18n';
 import { track } from '../usage';
 
@@ -37,6 +37,8 @@ export function HalalPage() {
   });
   const [me, setMe] = useState(authMe());
   const [ask, setAsk] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [share, setShare] = useState(false);
   const [, bump] = useState(0);
   const pending = useRef<(() => void) | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -102,7 +104,9 @@ export function HalalPage() {
             <button type="button" aria-pressed={LANG === 'ru'} onClick={() => lang('ru')}>RU</button>
             <button type="button" aria-pressed={LANG === 'en'} onClick={() => lang('en')}>EN</button>
           </div>
-          {me && <span className="hp-me" title={me.email} aria-label={me.email}>{(me.name || me.email || '?').trim()[0]?.toUpperCase()}</span>}
+          <button type="button" className={`hp-me${me ? ' on' : ''}`} aria-label={me ? _t("Мой аккаунт") : _t("Войти")} aria-expanded={menu} onClick={() => (me ? setMenu(!menu) : signIn())}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+          </button>
         </div>
         <p>{_t("Наведи камеру на штрихкод в магазине и узнай, нет ли в составе свинины, спирта, желатина и сомнительных добавок.")}</p>
       </header>
@@ -115,6 +119,10 @@ export function HalalPage() {
           <button type="button" className="ghost-btn" onClick={() => setOpen({ start: 'type' })}>{_t("Ввести цифры")}</button>
           <button type="button" className="ghost-btn" onClick={photo}>{_t("Фото состава")}</button>
         </div>
+        <button type="button" className="hp-share" onClick={() => { track('halal', 'share_app'); setShare(true); }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+          <span><b>{_t("Поделиться сканером с друзьями")}</b><small>{_t("WhatsApp, Telegram или ссылкой")}</small></span>
+        </button>
         {!me && (
           <p className="hp-cnt">
             {Array.from({ length: FREE }, (_, i) => <i key={i} className={i < left ? 'on' : ''} />)}
@@ -142,6 +150,17 @@ export function HalalPage() {
         </a>
         <p className="fp-note">{_t("Это подсказка по составу, не фетва. Данные из открытой базы Open Food Facts и от людей.")} <a href="/privacy.html">{_t("Приватность")}</a></p>
       </main>
+      {share && <div className="hp-ask"><ShareSheet onClose={() => setShare(false)} /></div>}
+      {menu && <div className="hp-menu-dim" onClick={() => setMenu(false)} />}
+      {me && menu && (
+        <div className="hp-menu" role="menu">
+          <small>{_t("Ты вошёл как")}</small>
+          <b>{me.email}</b>
+          <p>{_t("Проверки без ограничений, история сохраняется на любом телефоне.")}</p>
+          <a role="menuitem" href="/app/">{_t("Открыть Living Muslim")}</a>
+          <button type="button" role="menuitem" onClick={async () => { setMenu(false); await signOut(); setMe(null); track('halal', 'signout'); }}>{_t("Выйти")}</button>
+        </div>
+      )}
       {sheet}
     </div>
   );
