@@ -56,7 +56,9 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
   const seen = useRef(new Set<string>());
   const [seenCount, setSeenCount] = useState(0);
 
-  useEffect(() => { setErr(false); loadQuran(q.lang).then(setData, () => setErr(true)); }, [q.lang]);
+  // The translation follows the app's language (RU → Russian, everything else → English); no picker.
+  const lang: QLang = LANG === 'ru' ? 'ru' : 'en';
+  useEffect(() => { setErr(false); loadQuran(lang).then(setData, () => setErr(true)); }, [lang]);
 
   // ───── Listening ─────
   const rc = q.mq && q.mq.id === q.reciter ? q.mq : reciterById(q.reciter);
@@ -134,11 +136,6 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
               <small>{dlN ? _t("скачано сур: {0} ›", dlN) : _t("скачать суры ›")}</small>
             </button>
           )}
-          <div className="langs" role="group" aria-label={_t("Язык перевода")}>
-            {Q_LANGS.map((l) => (
-              <button key={l.id} type="button" aria-pressed={q.lang === l.id} onClick={() => setQ({ lang: l.id })}>{l.label}</button>
-            ))}
-          </div>
           <input className="q-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder={_t("Найти суру: номер или название")} />
           {list.map(({ s, n }) => (
             <div key={n} className="q-line">
@@ -152,7 +149,7 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
                 : <button type="button" className="qa-pl" disabled={!hasSurah(rc, n)} onClick={() => listen(n)} aria-label={hasSurah(rc, n) ? _t("Слушать суру {0}", s[1]) : _t("У этого чтеца нет этой суры")}>▶</button>}
             </div>
           ))}
-          <p className="q-src">{_tj("Арабский текст и перевод ({0}): «Энциклопедия Корана» (quranenc.com), через проект quran-json.", Q_LANGS.find((l) => l.id === q.lang)?.src)} {_t("Аудио: EveryAyah.com и MP3Quran.net.")}</p>
+          <p className="q-src">{_tj("Арабский текст и перевод ({0}): «Энциклопедия Корана» (quranenc.com), через проект quran-json.", Q_LANGS.find((l) => l.id === lang)?.src)} {_t("Аудио: EveryAyah.com и MP3Quran.net.")}</p>
         </div>
       )}
 
@@ -181,7 +178,7 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
           translation={q.translation}
           tr={q.tr}
           size={q.size}
-          lang={q.lang}
+          lang={lang}
           setQ={setQ}
           onSeen={(id) => { if (!seen.current.has(id)) { seen.current.add(id); track('quran', 'ayah'); setSeenCount(seen.current.size); } }}
           onNext={surah < 114 ? () => setSurah(surah + 1) : undefined}
@@ -286,9 +283,6 @@ function Reader(props: {
         {dl}
         <button type="button" aria-pressed={tr} onClick={() => setQ({ tr: !tr })}>{_t("Чтение")}</button>
         <button type="button" aria-pressed={translation} onClick={() => setQ({ translation: !translation })}>{_t("Перевод")}</button>
-        <select value={lang} onChange={(e) => setQ({ lang: e.target.value as QLang })} aria-label={_t("Язык перевода")}>
-          {Q_LANGS.map((l) => <option key={l.id} value={l.id}>{l.id.toUpperCase()}</option>)}
-        </select>
         <button type="button" onClick={() => setQ({ size: Math.max(20, size - 2) })} aria-label={_t("Мельче")}>A−</button>
         <button type="button" onClick={() => setQ({ size: Math.min(40, size + 2) })} aria-label={_t("Крупнее")}>A+</button>
       </div>
