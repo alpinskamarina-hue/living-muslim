@@ -71,7 +71,7 @@ export async function halalLook(code, lang) {
 
 // The app's page, read once per instance: from the deployment's own files, else over the network.
 let shell = null;
-async function appShell(host) {
+export async function appShell(host) {
   if (shell) return shell;
   for (const f of [new URL('../dist/app/index.html', import.meta.url)]) {
     try { shell = await readFile(f, 'utf8'); if (shell.includes('id="root"')) return shell; } catch { /* next */ }
@@ -114,9 +114,9 @@ export async function halalPage(req, res) {
   const base = await appShell(host);
   let html;
   if (base) {
-    html = base.replace(/<title>[^<]*<\/title>/, meta)
+    html = base.replace(/<meta name="apple-mobile-web-app-title"[^>]*>\n?/, '')
+      .replace(/<title>[^<]*<\/title>/, meta)
       .replace('<html lang="ru">', `<html lang="${lang}">`)
-      .replace(/<meta name="apple-mobile-web-app-title"[^>]*>\n?/, '')
       .replace('data-page="app"', 'data-page="halal"');
   } else {
     // The app's page could not be read: a tiny page with the same preview that opens the app's scanner.
@@ -139,7 +139,7 @@ const COL = {
 };
 
 let fonts = null;
-async function loadFonts() {
+export async function loadFonts() {
   if (fonts) return fonts;
   const f = (n) => readFile(new URL(`./_fonts/${n}`, import.meta.url));
   const [r, b, s] = await Promise.all([f('PTSans-Regular.woff'), f('PTSans-Bold.woff'), f('PTSerif-Bold.woff')]);
@@ -154,7 +154,7 @@ async function loadFonts() {
 const h = (type, style, ...children) => ({ type, props: { style, children: children.length === 1 ? children[0] : children } });
 
 /** The crescent and star, drawn (the fonts have no ☪). */
-const crescent = (size, color) => ({
+export const crescent = (size, color) => ({
   type: 'svg',
   props: { width: size, height: size, viewBox: '0 0 24 24', children: [
     { type: 'path', props: { d: 'M15.5 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 1 1 15.5 3.2z', fill: color } },

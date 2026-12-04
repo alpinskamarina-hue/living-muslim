@@ -86,14 +86,14 @@ export let authError = '';
   } catch { /* */ }
 })();
 
-/** Signed in with Google from the halal scanner's own page (/halal): Google lands on /app/, go back there. Lives 30 minutes. */
+/** Signed in with Google from a service's own page (/halal, /prayer, …): Google lands on /app/, go back there. Lives 30 minutes. */
 (function halalBack() {
   try {
     const b = JSON.parse(localStorage.getItem('lm.halalBack') || 'null');
     if (!b) return;
     if (!load()) { if (Date.now() - (b.at || 0) > 30 * 60_000) localStorage.removeItem('lm.halalBack'); return; }
     localStorage.removeItem('lm.halalBack');
-    if (Date.now() - (b.at || 0) < 30 * 60_000 && /^\/(en\/)?halal(\/\d{8,14})?(\?go=(\d{8,14}|photo))?$/.test(b.u) && !/^\/(en\/)?halal/.test(location.pathname)) location.replace(b.u);
+    if (Date.now() - (b.at || 0) < 30 * 60_000 && (/^\/(en\/)?halal(\/\d{8,14})?(\?go=(\d{8,14}|photo))?$/.test(b.u) || /^\/(en\/)?(prayer|qibla|zakat|test\/(umrah|salah|hard))$/.test(b.u)) && !/^\/(en\/)?(halal|prayer|qibla|zakat|test)/.test(location.pathname)) location.replace(b.u);
   } catch { /* */ }
 })();
 

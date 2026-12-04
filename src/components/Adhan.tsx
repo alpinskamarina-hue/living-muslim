@@ -10,6 +10,8 @@ import {
   ownName, playAdhan, playChime, progress, reciterFor, reciterName, saveOwn, setVolume, stopAdhan, unlockAdhan, wasPlayed,
 } from '../adhan';
 import { _t, _tj } from '../i18n';
+import { ShareBtn } from './SvcShare';
+import { prayerSpec } from './SvcSpecs';
 
 type Settings = AppState['settings'];
 type SetFn = (patch: Partial<Settings>) => void;
@@ -140,6 +142,7 @@ export function AdhanSettings({ s, set, times, onTry }: { s: Settings; set: SetF
 
       <button type="button" className="pri-btn big-btn" onClick={() => { unlockAdhan(); onTry(nearestAnchor(times)); }}>{_t("Проверить, как прозвучит в намаз")}</button>
       {msg && <p className="tiny">{msg}</p>}
+      <ShareBtn ghost label={_t("Поделиться временем намаза")} spec={prayerSpec(s, times)} />
 
       <h2 className="sub-h">{_t("Когда телефон заблокирован")}</h2>
       <p className="tiny">{_t("Сайт не может сам включить азан на заблокированном телефоне: так устроены телефоны. Включи напоминания (Профиль → Напоминания). В момент намаза придёт уведомление с именем чтеца, нажми на него, и азан зазвучит. Полный азан на заблокированном экране умеют только приложения из App Store и Google Play.")}</p>

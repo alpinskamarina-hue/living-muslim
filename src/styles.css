@@ -7397,3 +7397,46 @@ body.hp-on { background: var(--bg); }
 .bk-done { gap: 10px; }
 .bk-share-trip { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .bk-done .meal-h > span { display: flex; flex-direction: column; gap: 2px; }
+
+/* ---- Services on their own addresses: /prayer, /qibla, /zakat, /test/… (wave 1, 04.12.2026) ---- */
+.sv .seg { padding: 0; max-width: none; }
+.sv .seg button, .sv .seg a { font-size: 13px; }
+.sv-tests { display: flex; gap: 6px; }
+.sv-tests a { flex: 1; text-align: center; border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 4px; font-weight: 600; color: var(--ink); text-decoration: none; font-size: 13px; }
+.sv-tests a[aria-pressed="true"] { background: var(--green-2); color: #fff; border-color: var(--green-2); }
+.sv-test .page { padding: 0; min-height: 0; }
+.sv-body .h-card { margin: 0; }
+.sv-place { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 700; font-size: 15px; }
+.sv-place > span { flex: 1; min-width: 120px; }
+.sv-chip { border: 0; background: var(--gold-soft); color: var(--brass); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12.5px; font-weight: 700; }
+:root[data-theme="dark"] .sv-chip { color: var(--gold); }
+.sv-next { display: flex; flex-direction: column; gap: 2px; }
+.sv-next small { color: var(--ink-2); font-size: 12.5px; }
+.sv-next b { font-family: var(--f-display); font-size: 27px; line-height: 1.1; color: var(--green); }
+:root[data-theme="dark"] .sv-next b { color: #8fd6a9; }
+.sv-times { padding: 6px 14px; }
+.sv-pt { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; border-top: 1px solid var(--line); font-size: 15px; }
+.sv-pt:first-child { border-top: 0; }
+.sv-pt b { font-variant-numeric: tabular-nums; }
+.sv-pt.now { background: var(--hv-grn-bg, #e2eedf); color: var(--green); border-radius: 12px; margin: 0 -8px; padding: 10px; border-top-color: transparent; font-weight: 800; }
+.sv-pt.now + .sv-pt { border-top-color: transparent; }
+:root[data-theme="dark"] .sv-pt.now { background: #15301f; color: #8fd6a9; }
+.sv-sharebtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0; }
+.sv-sharebtn .hs-sic { width: 18px; height: 18px; }
+.sv-link { display: block; text-align: center; text-decoration: none; margin: 0; }
+.sv-qibla { padding: 0; }
+.sv-more { display: flex; flex-direction: column; gap: 6px; }
+.sv-more .fd-lbl { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; color: var(--ink-2); }
+.sv-more div { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-more a { border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; background: var(--surface); }
+.sv-pc-bd { gap: 6px; }
+.sv-pc-h { font-family: var(--f-display); font-size: 20px; line-height: 1.15; }
+.sv-pc-r { font-weight: 700; color: var(--green); }
+:root[data-theme="dark"] .sv-pc-r { color: #8fd6a9; }
+.sv-pc-bd small { color: var(--ink-2); font-size: 12px; }
+.sv-pc-times { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; }
+.sv-pc-times span { display: flex; flex-direction: column; }
+.sv-pc-times small { font-size: 10.5px; }
+.sv-pc-times b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.sv-times { display: block; }
+.sv-pt { width: 100%; box-sizing: border-box; }

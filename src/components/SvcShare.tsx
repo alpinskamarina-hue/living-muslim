@@ -1,0 +1,130 @@
+// One «Поделиться» sheet for every service on its own address (wave 1, mockup approved 04.12.2026), like the
+// halal scanner's: what the friend will see, then WhatsApp, Telegram, the link, «Ещё», or the card as a picture.
+// The picture is the same one WhatsApp shows under the link (api/_svc.js).
+import { useState, type ReactNode } from 'react';
+import { LANG, _t } from '../i18n';
+import { track } from '../usage';
+
+export type SvcKey = 'prayer' | 'qibla' | 'zakat' | 'test';
+export type TestKey = 'umrah' | 'salah' | 'hard';
+
+/** The service's address on the main site (the friend may not have the app). */
+export function svcUrl(s: SvcKey, k?: TestKey, q?: Record<string, string>): string {
+  const host = /^(www\.)?living-muslim\.(app|vercel\.app)$/.test(location.hostname) ? 'https://living-muslim.app' : location.origin;
+  const qs = q && Object.keys(q).length ? `?${new URLSearchParams(q)}` : '';
+  return `${host}${LANG === 'en' ? '/en' : ''}/${s === 'test' ? `test/${k ?? 'umrah'}` : s}${qs}`;
+}
+
+/** The picture under the link, as a file to send. */
+async function picture(s: SvcKey, k?: TestKey, q?: Record<string, string>): Promise<File | null> {
+  const p = new URLSearchParams({ svc: 'img', s, ...(k ? { k } : {}), ...(LANG === 'en' ? { en: '1' } : {}), ...(q ?? {}) });
+  const r = await fetch(`/api/hit?${p}`);
+  if (!r.ok) return null;
+  return new File([await r.blob()], `living-muslim-${s}${k ? `-${k}` : ''}.png`, { type: 'image/png' });
+}
+
+/** The crescent and star (same mark as the halal scanner's). */
+export const Moon = () => (
+  <svg className="hs-moon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M15.5 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 1 1 15.5 3.2z" fill="currentColor" />
+    <path d="M18 6.2l.9 1.9 2.1.3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.4 2.1-.3z" fill="currentColor" />
+  </svg>
+);
+
+const ShareIc = () => (
+  <svg className="hs-sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+  </svg>
+);
+
+export interface ShareSpec {
+  s: SvcKey;
+  k?: TestKey;
+  /** Extra address parameters (prayer: the place, so the preview shows its times). */
+  q?: Record<string, string>;
+  /** Small caps line on the card. */
+  kick: string;
+  /** The card's body (what the friend will see). */
+  body: ReactNode;
+  /** Left line of the card's foot. */
+  foot: string;
+  /** The message text; the link goes after it. */
+  text: string;
+  /** For the counter: which section. */
+  sec: string;
+}
+
+/** The button that opens the sheet. */
+export function ShareBtn({ spec, label, ghost }: { spec: ShareSpec; label?: string; ghost?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={ghost ? 'ghost-btn sv-sharebtn' : 'pri-btn sv-sharebtn'} onClick={() => { track(spec.sec, 'share_open'); setOpen(true); }}>
+        <ShareIc />{label ?? _t("Поделиться")}
+      </button>
+      {open && <SvcShare spec={spec} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => void }) {
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const url = svcUrl(spec.s, spec.k, spec.q);
+  const short = url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
+  const text = spec.text;
+  const enc = encodeURIComponent;
+  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d: ShareData) => boolean };
+  const open = (href: string, how: string) => { track(spec.sec, `share_${how}`); window.open(href, '_blank', 'noopener'); };
+  const copy = async () => {
+    track(spec.sec, 'share_link');
+    try { await navigator.clipboard.writeText(`${text} ${url}`); setMsg(_t("Ссылка и текст скопированы. Вставь их в любой чат.")); }
+    catch { setMsg(url); }
+  };
+  const more = async () => { track(spec.sec, 'share_more'); try { await nav.share!({ title: 'Living Muslim', text, url }); } catch { /* closed */ } };
+  const asPicture = async () => {
+    track(spec.sec, 'share_image');
+    setBusy(true); setMsg('');
+    try {
+      const f = await picture(spec.s, spec.k, spec.q);
+      if (!f) throw new Error('img');
+      if ('share' in navigator && nav.canShare?.({ files: [f] })) { try { await nav.share({ files: [f], text: `${text} ${url}` }); } catch { /* closed */ } }
+      else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        setMsg(_t("Картинка сохранена. Отправь её из галереи."));
+      }
+    } catch { setMsg(_t("Не получилось сделать картинку. Проверь интернет или отправь ссылкой.")); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <div className="dim hs-dim" onClick={onClose} />
+      <div className="sheet hs-sheet" role="dialog" aria-modal="true" aria-label={_t("Поделиться")}>
+        <span className="em-grab" aria-hidden="true" />
+        <small className="fd-lbl">{_t("Так увидит друг")}</small>
+        <div className="hs-pcard">
+          <div className="hs-pc-hd"><span><Moon />{spec.kick}</span><b>Living Muslim</b></div>
+          <div className="hs-pc-bd sv-pc-bd">{spec.body}</div>
+          <div className="hs-pc-ft"><span>{spec.foot}</span><span>{short}</span></div>
+        </div>
+        <div className="hs-apps">
+          <button type="button" onClick={() => open(`https://wa.me/?text=${enc(`${text} ${url}`)}`, 'wa')}><i className="wa">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z" /></svg>
+          </i>WhatsApp</button>
+          <button type="button" onClick={() => open(`https://t.me/share/url?url=${enc(url)}&text=${enc(text)}`, 'tg')}><i className="tg">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 4.3 18.3 19c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L6.5 12.9 2 11.5c-1-.3-1-1 .2-1.5l17.9-6.9c.8-.3 1.6.2 1.3 1.2Z" /></svg>
+          </i>Telegram</button>
+          <button type="button" onClick={copy}><i className="ln">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></svg>
+          </i>{_t("Ссылка")}</button>
+          {'share' in navigator && <button type="button" onClick={more}><i className="mo">•••</i>{_t("Ещё")}</button>}
+        </div>
+        <button type="button" className="ghost-btn" disabled={busy} onClick={asPicture}>{busy ? _t("Готовлю картинку…") : _t("Отправить картинкой")}</button>
+        {msg && <p className="hs-note" role="status">{msg}</p>}
+        <p className="fp-note">{_t("Друг откроет ссылку без входа и без приложения.")}</p>
+      </div>
+    </>
+  );
+}

@@ -13,6 +13,8 @@ import {
 } from '../mosques';
 import { _t, _tj } from '../i18n';
 import { useSec } from '../usage';
+import { ShareBtn } from './SvcShare';
+import { qiblaSpec } from './SvcSpecs';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 export type QiblaTab = 'qibla' | 'mosques';
@@ -125,6 +127,7 @@ export function QiblaScreen({ state, update, today, start, onClose }: { state: A
       </div>
       <div className="h-wrap">
         {tab === 'qibla' ? <Qibla lat={h.lat} lng={h.lng} place={h.place} /> : <Mosques state={state} update={update} today={today} />}
+        {tab === 'qibla' && <ShareBtn ghost label={_t("Поделиться киблой")} spec={qiblaSpec()} />}
       </div>
     </div>
   );
@@ -132,7 +135,7 @@ export function QiblaScreen({ state, update, today, start, onClose }: { state: A
 
 type Status = 'idle' | 'locating' | 'loading' | 'ready' | 'denied' | 'error';
 
-function Mosques({ state, update, today }: { state: AppState; update: Update; today: string }) {
+export function Mosques({ state, update, today }: { state: AppState; update: Update; today: string }) {
   const ms = mosq(state);
   const mine = ms.mine ?? null;
   const [pos, setPos] = useState<Pos | null>(() => { const p = lastPos(); return p && Date.now() - p.at < 6 * 3600e3 ? p : null; });

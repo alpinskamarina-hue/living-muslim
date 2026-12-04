@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { AppState, SadaqaState, ZakatState } from '../types';
 import { addDays, fromKey } from '../dates';
 import { type Lang, tr, _t } from '../i18n';
+import { ShareBtn } from './SvcShare';
+import { zakatSpec } from './SvcSpecs';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 const zOf = (s: AppState): ZakatState => ({ basis: s.settings.madhab === 'hanafi' ? 'silver' : 'gold', gold: 0, silver: 0, items: {}, paid: [], ...(s.sadaqa?.zakat ?? {}) });
@@ -82,6 +84,7 @@ export function Zakat({ state, update, l }: { state: AppState; update: Update; l
           </>
         )}
       </div>
+      <ShareBtn ghost label={t('Поделиться калькулятором', 'Share the calculator')} spec={zakatSpec()} />
       <p className="q-msg left tiny-note">{t('Закят получают восемь групп из аята 9:60: бедные, нуждающиеся, должники и другие. Расчёт — ориентир; со сложными случаями (бизнес, пенсия, долги) подойди к имаму. Всё хранится только у тебя.', 'Zakat goes to the eight groups in ayah 9:60: the poor, the needy, those in debt and others. This is a guide; take complex cases (business, pension, debts) to an imam. Everything stays on your device.')}</p>
     </>
   );
