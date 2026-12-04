@@ -4,11 +4,10 @@
 // A product the open database does not know can be checked from a photo of its ingredient list (read by AI).
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
-import type { AppState } from '../types';
 import { makeDetector, validCode } from '../barcode';
 import { readIngredients, shrink, PHOTO_LIMIT } from '../foodphoto';
 import {
-  addHistory, checkProduct, findProduct, history, letterText, marksOf, mineHalal, optsOf, ruleName, ruleWhy, setMineHalal, setOpts,
+  addHistory, checkProduct, findProduct, history, letterText, marksOf, mineHalal, optsOf, ruleName, ruleWhy, setMineHalal, setOpts, syncHistory,
   type Check, type Found, type HProduct, type Hist, type Mz, type Opts, type Verdict,
 } from '../halal';
 import { LANG, _t, _tj } from '../i18n';
@@ -94,19 +93,38 @@ function withShared(p: HProduct, sh: Shared | null): HProduct {
   return q;
 }
 
-async function shareText(title: string, text: string) {
-  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
-  if (nav.share) { try { await nav.share({ title, text }); return true; } catch { return false; } }
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+/** Where shared links point: this site (so test links stay on the test site), the real address elsewhere. */
+export function halalLink(code?: string): string {
+  let origin = 'https://living-muslim.app';
+  try { if (/^https:\/\//.test(location.origin) && !/claude|anthropic|localhost/.test(location.hostname)) origin = location.origin; } catch { /* */ }
+  return `${origin}${LANG === 'en' ? '/en' : ''}/halal${code ? `/${code}` : ''}`;
 }
 
-export function HalalScan({ state, today, onClose, start }: { state: AppState; today: string; onClose: () => void; start?: 'cam' | 'hist' }) {
+/** What a gate may say before a check: go on now, or wait (the page asks the person to sign in and calls `go` after). */
+export type HalalGate = (kind: 'scan' | 'photo', go: () => void, code?: string) => boolean;
+
+export function HalalScan({ madhab, today, onClose, start, code: startCode, item, photo, gate, standalone, friend }: {
+  madhab: 'hanafi' | 'shafi'; today: string; onClose: () => void; start?: 'cam' | 'hist' | 'type';
+  /** open this barcode at once (a shared link): never counted by the gate */
+  code?: string;
+  /** open this saved check */
+  item?: Hist;
+  /** a photo of the ingredients picked on the scanner's own page */
+  photo?: File;
+  gate?: HalalGate;
+  /** the scanner's own page (living-muslim.app/halal) */
+  standalone?: boolean;
+  /** opened from a link a friend sent: the answer leads to «Проверить свой продукт» */
+  friend?: boolean;
+}) {
   useSec('halal');
-  const [stage, setStage] = useState<Stage>(start === 'hist' ? { s: 'hist' } : { s: 'cam' });
+  const [stage, setStage] = useState<Stage>(() => startCode ? { s: 'look', code: startCode } : item?.p ? { s: 'result', p: item.p, saved: item.t }
+    : photo ? { s: 'reading', code: '', url: '' } : start === 'hist' ? { s: 'hist' } : start === 'type' ? { s: 'type', code: '' } : { s: 'cam' });
+  const [sheet, setSheet] = useState<{ p: HProduct; v: Verdict; title: string; why: string } | null>(null);
   useEffect(() => { if (stage.s === 'result' || stage.s === 'none') track('halal', 'scan'); }, [stage.s]);
   const [camErr, setCamErr] = useState<'' | 'denied' | 'none'>('');
   const [torch, setTorch] = useState<boolean | null>(null);
-  const [opts, setO] = useState<Opts>(() => optsOf(state.settings.madhab));
+  const [opts, setO] = useState<Opts>(() => optsOf(madhab));
   const [, bump] = useState(0);
   const [note, setNote] = useState('');
   const video = useRef<HTMLVideoElement>(null);
@@ -120,6 +138,13 @@ export function HalalScan({ state, today, onClose, start }: { state: AppState; t
 
   const stopCam = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
   useEffect(() => () => { stopCam(); abort.current?.abort(); }, []);
+  // A shared link opens its product at once; a photo picked on the scanner's page is read at once.
+  useEffect(() => {
+    if (startCode) void find(startCode, true);
+    else if (photo) { photoFor.current = ''; photoKind.current = 'ing'; void onFile(photo); }
+    else if (item?.p) show(item.p, item.t);
+    if (authMe()) void syncHistory().then((ok) => { if (ok) bump((x) => x + 1); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const show = (p: HProduct, saved?: number) => {
     const mine = mineHalal(p.code);
@@ -129,7 +154,8 @@ export function HalalScan({ state, today, onClose, start }: { state: AppState; t
     setStage({ s: 'result', p, saved });
   };
 
-  const find = async (code: string) => {
+  const find = async (code: string, free?: boolean) => {
+    if (!free && gate && !gate('scan', () => find(code, true), code)) { stopCam(); setStage({ s: 'type', code }); return; }
     stopCam();
     if (navigator.vibrate) try { navigator.vibrate(40); } catch { /* */ }
     setStage({ s: 'look', code });
@@ -187,7 +213,10 @@ export function HalalScan({ state, today, onClose, start }: { state: AppState; t
     try { await tr.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] }); setTorch(!torch); } catch { setTorch(null); }
   };
 
-  const takePhoto = (code: string) => { photoFor.current = code; photoKind.current = 'ing'; stopCam(); file.current?.click(); };
+  const takePhoto = (code: string) => {
+    if (gate && !gate('photo', () => setStage({ s: 'none', code }), code)) return;
+    photoFor.current = code; photoKind.current = 'ing'; stopCam(); file.current?.click();
+  };
   const takeSign = (p: HProduct) => { signFor.current = p; photoKind.current = 'sign'; file.current?.click(); };
   const onSignFile = async (f: File) => {
     const p = signFor.current;
@@ -381,10 +410,11 @@ export function HalalScan({ state, today, onClose, start }: { state: AppState; t
       : v === 'yellow' ? (c.found.length > 1 ? _t("Есть то, что бывает и растительным, и животным. По составу не понять.") : _t("Есть то, что бывает и дозволенным, и нет. По составу не понять."))
       : v === 'clean' ? _t("Сертификата в базе нет, но и сомнительного в составе мы не нашли.")
       : _t("Сфотографируй список ингредиентов на упаковке, и я проверю его.");
-    const share = async () => {
-      const ok = await shareText(p.n, `${p.n}: ${title}. ${_t("Проверено халяль-сканером Living Muslim, это подсказка по составу, не фетва.")} https://living-muslim.app`);
-      if (ok && !(navigator as Navigator & { share?: unknown }).share) setNote(_t("Текст скопирован."));
-    };
+    const whyLine = v === 'red' ? _tj("В составе: {0}", reds.map((f) => ruleName(f.id).toLowerCase()).join(', '))
+      : v === 'yellow' ? _tj("Под вопросом: {0}", c.found.map((f) => ruleName(f.id)).slice(0, 3).join(', '))
+      : v === 'clean' ? _t("Сертификата нет, но и запрещённого не нашли")
+      : v === 'green' && mine && !p.label ? _t("Знак халяль вижу на упаковке сам") : '';
+    const share = () => { track('halal', 'share'); setSheet({ p, v, title, why: whyLine }); };
     const letter = async () => {
       const l = letterText(p, c.found);
       const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
@@ -444,12 +474,18 @@ export function HalalScan({ state, today, onClose, start }: { state: AppState; t
         )}
         {note && <p className="hs-note">{note}</p>}
         <span className="hs-grow" />
+        {friend && p.code === startCode && (
+          <div className="hs-friend">
+            <button type="button" className="pri-btn big-btn" onClick={() => { track('halal', 'friend_scan'); setStage({ s: 'cam' }); }}>{_t("Проверить свой продукт")}</button>
+            <small>{_t("Бесплатно и без регистрации. Наведи камеру на штрихкод в магазине.")}</small>
+          </div>
+        )}
         <div className="hs-acts">
           {v === 'unknown' && <button type="button" className="pri-btn" onClick={() => takePhoto(p.code)}>{_t("Сфотографировать состав")}</button>}
           {v === 'yellow' && <button type="button" className="ghost-btn" onClick={letter}>{_t("Написать производителю")}</button>}
           {(v === 'yellow' || v === 'clean' || v === 'unknown') && p.code && <button type="button" className="ghost-btn" onClick={() => mark(true)}>{_t("Вижу знак халяль")}</button>}
-          {(v === 'green' || v === 'clean') && <button type="button" className={v === 'green' ? 'pri-btn' : 'ghost-btn'} onClick={share}>{_t("Поделиться")}</button>}
-          {v === 'red' && <button type="button" className="pri-btn" onClick={() => setStage({ s: 'cam' })}>{_t("Сканировать другой")}</button>}
+          <button type="button" className={friend && p.code === startCode ? 'ghost-btn hs-share' : 'pri-btn hs-share'} onClick={share}><ShareIc />{_t("Поделиться с близкими")}</button>
+          {v === 'red' && <button type="button" className="ghost-btn" onClick={() => setStage({ s: 'cam' })}>{_t("Сканировать другой")}</button>}
         </div>
         {v === 'green' && mine && !p.label && <button type="button" className="link-btn fp-center" onClick={() => mark(false)}>{_t("Убрать мою отметку")}</button>}
         <p className="fp-note">{v === 'yellow' ? _t("Готовое письмо: «Из чего сделаны эти добавки?». Отправь его со своей почты или через сайт производителя.") + ' ' : ''}{_t("Это подсказка по составу, не фетва.")} {p.photo ? '' : p.shared ? _t("Состав добавили люди по фото упаковки.") : _t("Данные из открытой базы Open Food Facts.")}</p>
@@ -517,7 +553,12 @@ export function HalalScan({ state, today, onClose, start }: { state: AppState; t
       </div>
     </>);
   }
-  return <div className="sess light-sess fp-screen hs-screen" role="dialog" aria-modal="true" aria-label={_t("Халяль-сканер")}>{fileInput}{body}</div>;
+  return (
+    <div className={`sess light-sess fp-screen hs-screen${standalone ? ' hs-alone' : ''}`} role="dialog" aria-modal="true" aria-label={_t("Халяль-сканер")}>
+      {fileInput}{body}
+      {sheet && <ShareSheet {...sheet} onClose={() => setSheet(null)} />}
+    </div>
+  );
 }
 
 /** The card on «Сегодня»: a big button into the scanner and the last three checks with coloured dots. */
@@ -542,3 +583,88 @@ export function HalalCard({ onOpen }: { onOpen: (start?: 'cam' | 'hist') => void
     </section>
   );
 }
+
+const ShareIc = () => (
+  <svg className="hs-sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+  </svg>
+);
+
+/** «Поделиться» (mockup 04.12): what the friend will see, then WhatsApp, Telegram, the link, or the card as a picture. */
+function ShareSheet({ p, v, title, why, onClose }: { p: HProduct; v: Verdict; title: string; why: string; onClose: () => void }) {
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const url = halalLink(p.code || undefined);
+  const lead = `«${p.n}»: ${title}.${why ? ` ${why}.` : ''}`;
+  const text = `${lead} ${_t("Проверь любой продукт сам, это бесплатно:")}`;
+  const enc = encodeURIComponent;
+  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d: ShareData) => boolean };
+  const open = (href: string, how: string) => { track('halal', `share_${how}`); window.open(href, '_blank', 'noopener'); };
+  const copy = async () => {
+    track('halal', 'share_link');
+    try { await navigator.clipboard.writeText(`${text} ${url}`); setMsg(_t("Ссылка и текст скопированы. Вставь их в любой чат.")); }
+    catch { setMsg(url); }
+  };
+  const more = async () => { track('halal', 'share_more'); try { await nav.share!({ title: p.n, text, url }); } catch { /* closed */ } };
+  const picture = async () => {
+    if (!p.code) return;
+    track('halal', 'share_image');
+    setBusy(true); setMsg('');
+    try {
+      const r = await fetch(`/api/hit?halal=img&code=${p.code}${LANG === 'en' ? '&en=1' : ''}`);
+      if (!r.ok) throw new Error('img');
+      const f = new File([await r.blob()], `halal-${p.code}.png`, { type: 'image/png' });
+      if ('share' in navigator && nav.canShare?.({ files: [f] })) { try { await nav.share({ files: [f], text: `${text} ${url}` }); } catch { /* closed */ } }
+      else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        setMsg(_t("Картинка сохранена. Отправь её из галереи."));
+      }
+    } catch { setMsg(_t("Не получилось сделать картинку. Проверь интернет или отправь ссылкой.")); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <div className="dim hs-dim" onClick={onClose} />
+      <div className="sheet hs-sheet" role="dialog" aria-modal="true" aria-label={_t("Поделиться")}>
+        <span className="em-grab" aria-hidden="true" />
+        <small className="fd-lbl">{_t("Так увидит друг")}</small>
+        <div className={`hs-pcard hv-${v}`}>
+          <div className="hs-pc-hd"><span><HalalMoon />{_t("Халяль-сканер")}</span><b>Living Muslim</b></div>
+          <div className="hs-pc-bd">
+            <div className="hs-prod">
+              {p.img ? <img src={p.img} alt="" referrerPolicy="no-referrer" /> : <span className="hs-ph" aria-hidden="true"><PIcon k="scan" /></span>}
+              <span><b>{p.n}</b><small>{[p.brand, p.code ? group(p.code) : ''].filter(Boolean).join(' · ')}</small></span>
+            </div>
+            <div className="hv-box"><VIc v={v} /><span><b>{title}</b>{why && <small>{why}</small>}</span></div>
+          </div>
+          <div className="hs-pc-ft"><span>{_t("Проверь своё за 5 секунд")}</span><span>living-muslim.app/halal</span></div>
+        </div>
+        <div className="hs-apps">
+          <button type="button" onClick={() => open(`https://wa.me/?text=${enc(`${text} ${url}`)}`, 'wa')}><i className="wa">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z" /></svg>
+          </i>WhatsApp</button>
+          <button type="button" onClick={() => open(`https://t.me/share/url?url=${enc(url)}&text=${enc(text)}`, 'tg')}><i className="tg">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 4.3 18.3 19c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L6.5 12.9 2 11.5c-1-.3-1-1 .2-1.5l17.9-6.9c.8-.3 1.6.2 1.3 1.2Z" /></svg>
+          </i>Telegram</button>
+          <button type="button" onClick={copy}><i className="ln">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></svg>
+          </i>{_t("Ссылка")}</button>
+          {'share' in navigator && <button type="button" onClick={more}><i className="mo">•••</i>{_t("Ещё")}</button>}
+        </div>
+        {p.code && <button type="button" className="ghost-btn" disabled={busy} onClick={picture}>{busy ? _t("Готовлю картинку…") : _t("Отправить картинкой")}</button>}
+        {msg && <p className="hs-note" role="status">{msg}</p>}
+        <p className="fp-note">{_t("Друг откроет ссылку без входа и сразу сможет проверить свой продукт. Это подсказка по составу, не фетва.")}</p>
+      </div>
+    </>
+  );
+}
+
+/** The crescent and star of the scanner's mark. */
+export const HalalMoon = () => (
+  <svg className="hs-moon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M15.5 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 1 1 15.5 3.2z" fill="currentColor" />
+    <path d="M18 6.2l.9 1.9 2.1.3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.4 2.1-.3z" fill="currentColor" />
+  </svg>
+);

@@ -86,6 +86,17 @@ export let authError = '';
   } catch { /* */ }
 })();
 
+/** Signed in with Google from the halal scanner's own page (/halal): Google lands on /app/, go back there. Lives 30 minutes. */
+(function halalBack() {
+  try {
+    const b = JSON.parse(localStorage.getItem('lm.halalBack') || 'null');
+    if (!b) return;
+    if (!load()) { if (Date.now() - (b.at || 0) > 30 * 60_000) localStorage.removeItem('lm.halalBack'); return; }
+    localStorage.removeItem('lm.halalBack');
+    if (Date.now() - (b.at || 0) < 30 * 60_000 && /^\/(en\/)?halal(\/\d{8,14})?(\?go=(\d{8,14}|photo))?$/.test(b.u) && !/^\/(en\/)?halal/.test(location.pathname)) location.replace(b.u);
+  } catch { /* */ }
+})();
+
 export function authMe(): AuthSession['user'] | null { return load()?.user ?? null; }
 
 /** A valid access token, refreshed if it is about to expire. Null when signed out or the refresh failed. */

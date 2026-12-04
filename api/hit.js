@@ -1,5 +1,7 @@
 // Anonymous visit counter. The browser sends a random id, the page and where it came from;
 // country and city come from Vercel's edge headers. No IP address is stored anywhere.
+import { halalImage, halalPage } from './_halal.js';
+
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse/i;
@@ -57,6 +59,9 @@ function ip(req, res) {
 export default async function handler(req, res) {
   if (req.method === 'GET' && req.query?.wx) return wx(req, res);
   if (req.method === 'GET' && req.query?.ip) return ip(req, res);
+  // living-muslim.app/halal and /halal/<barcode> (rewrites in vercel.json): the scanner page and its link preview.
+  if (req.method === 'GET' && req.query?.halal === 'page') return halalPage(req, res);
+  if (req.method === 'GET' && req.query?.halal === 'img') return halalImage(req, res);
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   if (BOTS.test(req.headers['user-agent'] || '')) return res.status(204).end();

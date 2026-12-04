@@ -53,3 +53,21 @@ export async function dropSign(code: string) { try { await call('lm_halal_unsign
 export interface QueueItem { code: string; name: string; ingredients: string; signs: number; last: string; photos: string[] | null }
 export const halalQueue = () => call<QueueItem[] | null>('lm_halal_queue', {}, true);
 export const halalDecide = (code: string, ok: boolean) => call('lm_halal_decide', { p_code: code, p_ok: ok }, true);
+
+// ---------- history on any phone (supabase/halal-hist.sql), only after sign-in ----------
+
+export interface CloudHist { code: string; n: string; v: string; why: string; t: number }
+
+/** One checked product into the person's list. Quietly does nothing when signed out, offline or before the SQL. */
+export async function histPush(h: { code: string; n: string; v: string; why: string }) {
+  if (!h.code) return;
+  try { await call('lm_halal_hist_add', { p_code: h.code, p_name: h.n, p_v: h.v, p_why: h.why }, true); } catch { /* stays on this phone */ }
+}
+
+/** The person's list from the base, newest first; null when signed out or unreachable. */
+export async function histPull(): Promise<CloudHist[] | null> {
+  try {
+    const j = await call<CloudHist[] | null>('lm_halal_hist_list', {}, true);
+    return Array.isArray(j) ? j.filter((x) => x && typeof x.code === 'string').map((x) => ({ code: x.code, n: String(x.n || ''), v: String(x.v || ''), why: String(x.why || ''), t: Number(x.t) || 0 })) : null;
+  } catch { return null; }
+}
