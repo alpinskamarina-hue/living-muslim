@@ -9,7 +9,7 @@ import {
   ayahAudio, DHIKR, type DhikrId, fade, FARD, gx, LESSONS, type LessonGo, LOST_COUNT, markLesson, nextReview, npOf, pathNow,
   type Pose, prayerSura, setSura, SURA_ORDER, SURAS, teacherStep, turnOff, WEEKS, weekOf,
 } from '../newpath';
-import { type PathView, QuietToggle, startPath } from './NewPath';
+import { type PathView, startPath } from './NewPath';
 import { useSec } from '../usage';
 import { ShareBtn } from './SvcShare';
 import { newPathSpec } from './SvcSpecs';
@@ -71,23 +71,35 @@ export function PathScreen({ state, update, today, prayer, start, onClose, onGo,
 function PathList({ state, update, today, open, f, locked }: { state: AppState; update: Update; today: string; open: (v: PathView) => void; f: boolean; locked?: (n: number) => boolean }) {
   const p = pathNow(state, today);
   const np = p.np;
+  // Weeks are folded (04.12.2026, mockup approved): the week of the next step is open, the rest are one line each.
+  const [wk, setWk] = useState(() => weekOf(p.next?.n ?? 1));
+  const [quietInfo, setQuietInfo] = useState(false);
   return (
     <>
-      {!np.on && (
+      {!np.on ? (
         <div className="np-intro">
           <b>{_t("40 дней, по одному шагу в день")}</b>
           <p>{_t("Омовение, первый намаз с учителем, который считает ракааты, первые суры с чтецом. Без спешки и без вины.")}</p>
           <button type="button" className="pri-btn" onClick={() => startPath(update, today)}>{_t("Начать путь")}</button>
           <small>{_t("Тем, кто недавно принял ислам, Pro на первый год в подарок.")}</small>
         </div>
+      ) : p.next ? (
+        <div className="np-now">
+          <small>{p.todayDone ? _t("Завтра · шаг {0} из {1}", p.next.n, LESSONS.length) : _t("Сегодня · шаг {0} из {1}", p.next.n, LESSONS.length)}</small>
+          <b>{gx(p.next.t, f)}</b>
+          <span className="np-bar"><i style={{ width: `${Math.round((p.doneN / LESSONS.length) * 100)}%` }} /></span>
+          <button type="button" onClick={() => open({ v: 'lesson', n: p.next!.n })}>{_t("Открыть шаг")}</button>
+        </div>
+      ) : (
+        <div className="np-now"><small>{_t("Путь пройден")}</small><b>{_t("40 шагов позади. МашаАллах!")}</b></div>
       )}
       <div className="np-tools">
-        <button type="button" onClick={() => open({ v: 'prayer' })}><b>{_t("Учитель намаза")}</b><small>{_t("Считает ракааты и подсказывает, что дальше")}</small></button>
-        <button type="button" onClick={() => open({ v: 'poses' })}><b>{_t("Позы намаза")}</b><small>{_t("Как стоять, кланяться и сидеть")}</small></button>
+        <button type="button" onClick={() => open({ v: 'prayer' })}><b>{_t("Учитель намаза")}</b><small>{_t("Считает ракааты")}</small></button>
+        <button type="button" onClick={() => open({ v: 'poses' })}><b>{_t("Позы намаза")}</b><small>{_t("Как стоять, кланяться")}</small></button>
       </div>
 
       <h4 className="np-h">{_t("Суры для намаза")}</h4>
-      <div className="np-suras">
+      <div className="np-suras row">
         {SURA_ORDER.map((n) => {
           const s = SURAS[n];
           const sp = np.suras[n];
@@ -103,25 +115,47 @@ function PathList({ state, update, today, open, f, locked }: { state: AppState; 
         })}
       </div>
 
-      {WEEKS.map((w, wi) => (
-        <div key={wi} className="np-week">
-          <h4 className="np-h">{_tj("Неделя {0} · {1}", wi + 1, w)}</h4>
-          {LESSONS.filter((l) => weekOf(l.n) === wi).map((l) => {
-            const done = Boolean(np.done[l.n]);
-            const now = np.on && l.n === p.next?.n;
-            return (
-              <button key={l.n} type="button" className={`np-step${done ? ' ok' : ''}${now ? ' now' : ''}`} onClick={() => open({ v: 'lesson', n: l.n })}>
-                <i aria-hidden="true">{done ? '✓' : l.n}</i>
-                <span><b>{gx(l.t, f)}</b>{now && <small>{p.todayDone ? _t("Следующий, завтра") : _t("Шаг дня")}</small>}</span>
-                <em aria-hidden="true">{!done && locked?.(l.n) ? <Ic e="🔒" /> : '›'}</em>
+      <h4 className="np-h">{_t("Мой путь")}</h4>
+      <div className="np-weeks">
+        {WEEKS.map((w, wi) => {
+          const ls = LESSONS.filter((l) => weekOf(l.n) === wi);
+          const dn = ls.filter((l) => np.done[l.n]).length;
+          const isOpen = wk === wi;
+          const shut = !dn && Boolean(locked?.(ls[0].n));
+          return (
+            <div key={wi} className={`np-week${isOpen ? ' open' : ''}`}>
+              <button type="button" className="np-wh" aria-expanded={isOpen} onClick={() => setWk(isOpen ? -1 : wi)}>
+                <i aria-hidden="true">{wi + 1}</i>
+                <span>
+                  <b>{_tj("Неделя {0} · {1}", wi + 1, w)}</b>
+                  <small>{dn ? _t("{0} из {1} пройдено", dn, ls.length) : _t("{0} шагов", ls.length)}</small>
+                  {isOpen && dn > 0 && <span className="np-bar"><i style={{ width: `${Math.round((dn / ls.length) * 100)}%` }} /></span>}
+                </span>
+                <em aria-hidden="true">{shut && !isOpen ? <Ic e="🔒" /> : isOpen ? '▴' : '▾'}</em>
               </button>
-            );
-          })}
-        </div>
-      ))}
+              {isOpen && ls.map((l) => {
+                const done = Boolean(np.done[l.n]);
+                const now = np.on && l.n === p.next?.n;
+                return (
+                  <button key={l.n} type="button" className={`np-step${done ? ' ok' : ''}${now ? ' now' : ''}`} onClick={() => open({ v: 'lesson', n: l.n })}>
+                    <i aria-hidden="true">{done ? '✓' : l.n}</i>
+                    <span><b>{gx(l.t, f)}</b>{now && <small>{p.todayDone ? _t("Следующий, завтра") : _t("Шаг дня")}</small>}</span>
+                    <em aria-hidden="true">{!done && locked?.(l.n) ? <Ic e="🔒" /> : '›'}</em>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
 
-      <h4 className="np-h">{_t("Настройки")}</h4>
-      <QuietToggle on={Boolean(state.settings.quiet)} onChange={(v) => update((s) => ({ ...s, settings: { ...s.settings, quiet: v } }))} />
+      <label className="np-quiet sm">
+        <span>
+          <b>{_t("Тихий режим")} <button type="button" className="np-i" aria-expanded={quietInfo} aria-label={_t("Что это")} onClick={(e) => { e.preventDefault(); setQuietInfo(!quietInfo); }}>ⓘ</button></b>
+          <small>{quietInfo ? _t("Если близкие пока не знают: уведомления придут без религиозных слов, просто «Время для себя».") : _t("Напоминания без религиозных слов")}</small>
+        </span>
+        <input type="checkbox" role="switch" checked={Boolean(state.settings.quiet)} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, quiet: e.target.checked } }))} />
+      </label>
       {np.on && <button type="button" className="link-btn np-off" onClick={() => update(turnOff)}>{_t("Выключить «Новый путь» на «Сегодня»")}</button>}
       <p className="np-fine">{_t("Тексты общие, без спорных мнений. Где мазхабы расходятся, мы так и пишем: уточни у имама своей мечети.")}</p>
       <ShareBtn ghost label={_t("Отправить тому, кто недавно пришёл в ислам")} spec={newPathSpec()} />
