@@ -25,6 +25,7 @@ import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
 import { Moon, ShareBtn, type SvcKey, type TestKey } from './SvcShare';
+import { SvcMore } from './SvcMore';
 import { arabicSpec, askSpec, booksHomeSpec, coursesSpec, foodSpec, khutbaSpec, mosquesSpec, prayerSpec, qiblaSpec, quranHomeSpec, ramadanSpec, umrahSpec, workoutSpec } from './SvcSpecs';
 import { ramadanDay, ramadanMonth } from '../ramadan';
 import { addDays, fromKey } from '../dates';
@@ -123,7 +124,6 @@ const NEED: Partial<Record<SvcKey, [() => string, () => string]>> = {
 };
 /** Services that are a full screen inside the app: on their page they sit in the page's flow. */
 const SESS: SvcKey[] = ['quran', 'azkar', 'khutba', 'new', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'workout'];
-const ALL: [SvcKey, string?][] = [['prayer'], ['qibla'], ['mosques'], ['ramadan'], ['quran'], ['azkar'], ['arabic'], ['ask'], ['workout'], ['zakat'], ['umrah'], ['food'], ['books'], ['basket'], ['test', 'umrah'], ['courses'], ['new'], ['khutba']];
 
 export function SvcPage({ route }: { route: Route }) {
   const [state, update] = useAppState();
@@ -235,16 +235,7 @@ export function SvcPage({ route }: { route: Route }) {
         {body}
         {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />
-        <nav className="sv-more" aria-label={_t("Ещё сервисы")}>
-          <small className="fd-lbl">{_t("Ещё бесплатно")}</small>
-          <div>
-            {ALL.filter(([s]) => s !== route.s && !(s === 'courses' && route.s === 'course')).map(([s, k]) => (
-              <a key={s} href={`${pre()}/${k ? `${s}/${k}` : s}`} onClick={() => track(secOf(route), `go_${s}`)}>{NAMES[s]()}</a>
-            ))}
-            <a href={`${pre()}/halal`} onClick={() => track(secOf(route), 'go_halal')}>{_t("Халяль-сканер")}</a>
-            <a href={`${pre()}/services`} onClick={() => track(secOf(route), 'go_services')}>{_t("Все сервисы")}</a>
-          </div>
-        </nav>
+        <SvcMore page={route.s} sec={secOf(route)} />
         <a className="hp-lm" href="/app/" onClick={() => track(secOf(route), 'open_app')}>
           <span className="hp-lm-ic" aria-hidden="true"><Moon /></span>
           <span><b>{_t("Это часть Living Muslim")}</b><small>{_t("Намаз, привычки, Коран и круги в одном приложении")}</small></span>

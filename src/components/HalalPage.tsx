@@ -3,6 +3,7 @@
 // signing in, then a sign-in sheet (Google or email code); a friend's link (/halal/<barcode>) is never counted.
 // After signing in: no limit, and the history follows the person to any phone (supabase/halal-hist.sql).
 import { useEffect, useRef, useState } from 'react';
+import { SvcMore } from './SvcMore';
 import { HalalScan, HalalMoon, dayWord, type HalalGate } from './HalalScan';
 import { EmailSheet } from './EmailSheet';
 import { PIcon } from './PIcon';
@@ -137,6 +138,7 @@ export function HalalPage() {
           </div>
         )}
         <span className="hs-grow" />
+        <SvcMore page="halal" sec="halal" />
         <a className="hp-lm" href="/app/" onClick={() => track('halal', 'open_app')}>
           <span className="hp-lm-ic" aria-hidden="true"><HalalMoon /></span>
           <span><b>{_t("Это часть Living Muslim")}</b><small>{_t("Намаз, привычки, Коран и круги в одном приложении")}</small></span>
