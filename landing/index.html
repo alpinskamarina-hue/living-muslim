@@ -11,6 +11,10 @@
 <meta name="apple-mobile-web-app-title" content="Living Muslim">
 <title>Living Muslim · привычки вокруг пяти намазов</title>
 <meta name="description" content="Living Muslim: приложение привычек вокруг пяти намазов. Без вины, без рекламы. Коран, Рамадан, цели и Круг близких.">
+<link rel="canonical" href="https://living-muslim.app/">
+<link rel="alternate" hreflang="ru" href="https://living-muslim.app/">
+<link rel="alternate" hreflang="en" href="https://living-muslim.app/en/">
+<link rel="alternate" hreflang="x-default" href="https://living-muslim.app/">
 <meta property="og:title" content="Living Muslim">
 <meta property="og:description" content="Вера, которая живёт каждый день. Привычки вокруг пяти намазов.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230f5132%22/%3E%3Cg%20transform%3D%22translate%284%2014%29%20scale%280.34%29%22%3E%3Cpath%20d%3D%22M6%2072%20H44%20A18%2018%200%200%201%2080%2072%20H90%20L97%2016%20L104%2072%20H120%20L126%2062%20L132%2072%20H144%22%20fill%3D%22none%22%20stroke%3D%22%23f6ecd4%22%20stroke-width%3D%2211%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2238%22%20r%3D%228%22%20fill%3D%22%23d9ad55%22/%3E%3Ccircle%20cx%3D%22152%22%20cy%3D%2272%22%20r%3D%2210%22%20fill%3D%22%23d9ad55%22/%3E%3C/g%3E%3C/svg%3E">
@@ -84,7 +88,23 @@ section { padding: 72px 0; }
 .top nav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .top nav a.lnk { text-decoration: none; font-size: 14px; font-weight: 600; opacity: .85; padding: 8px 10px; }
 .top nav a.lnk:hover { opacity: 1; }
-.lang { border: 1px solid rgba(246,236,212,.35); background: none; color: inherit; border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+/* Language flags (RU / EN) with a light waving animation */
+.lflags { display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 999px; background: rgba(246,236,212,.12); border: 1px solid rgba(246,236,212,.28); }
+.lflags.light { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.12); }
+.lf { position: relative; display: block; flex: none; width: 27px; height: 19px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; background: #ddd; opacity: .5; filter: saturate(.55); transform: scale(.86); transition: opacity .25s, filter .25s, transform .35s cubic-bezier(.3,1.6,.5,1), box-shadow .25s; -webkit-tap-highlight-color: transparent; text-decoration: none; }
+.lf svg { display: block; width: 100%; height: 100%; transform-origin: 0 50%; }
+.lf::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0,0,0,.22); pointer-events: none; }
+.lf::before { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; width: 300%; z-index: 1; pointer-events: none; opacity: 0; background: repeating-linear-gradient(100deg, rgba(255,255,255,0) 0, rgba(255,255,255,.34) 9%, rgba(255,255,255,0) 17%, rgba(0,0,0,.16) 25%, rgba(255,255,255,0) 33.333%); }
+.lf:hover, .lf:focus-visible { opacity: .85; filter: none; transform: scale(.94); }
+.lf:focus-visible { outline: 2px solid #E0B45C; outline-offset: 2px; }
+html[data-l="ru"] .lf[data-lf="ru"], html[data-l="en"] .lf[data-lf="en"], .lf.on { opacity: 1; filter: none; transform: scale(1.06); box-shadow: 0 0 0 2px #E0B45C, 0 2px 7px rgba(0,0,0,.3); cursor: default; }
+html[data-l="ru"] .lf[data-lf="ru"]::before, html[data-l="en"] .lf[data-lf="en"]::before, .lf.on::before { opacity: 1; animation: lf-wave 2.6s linear infinite; }
+html[data-l="ru"] .lf[data-lf="ru"] svg, html[data-l="en"] .lf[data-lf="en"] svg, .lf.on svg { animation: lf-flutter 2.6s ease-in-out infinite; }
+.lf.pop { animation: lf-pop .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes lf-wave { to { transform: translateX(33.333%); } }
+@keyframes lf-flutter { 0%, 100% { transform: scale(1.08) skewY(0); } 50% { transform: scale(1.08) skewY(-3deg) translateY(.6px); } }
+@keyframes lf-pop { 0% { transform: scale(.7) rotate(-8deg); } 60% { transform: scale(1.25) rotate(3deg); } 100% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .lf::before, .lf svg, .lf.pop { animation: none !important; } }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 14px; border: 0; font: inherit; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; }
 .btn.gold { background: var(--gold-2); color: #1d1606; }
 .btn.gold:hover { filter: brightness(1.05); }
@@ -94,7 +114,8 @@ section { padding: 72px 0; }
 .top nav a.blog-l:hover { background: rgba(246,236,212,.24); }
 html[data-l="ru"] .top nav a.blog-l[href^="/en/"], html[data-l="en"] .top nav a.blog-l[href="/blog/"] { display: none; }
 .brand span, .top .btn { white-space: nowrap; }
-@media (max-width: 440px) { .top .wrap { gap: 8px; } .top nav { gap: 4px; } .brand { gap: 7px; font-size: 18px; } .brand svg { width: 34px; } .top nav a.blog-l { padding: 7px 8px; } .lang { padding: 6px 8px; } .top .btn { padding: 0 10px; } }
+@media (max-width: 440px) { .top .wrap { gap: 8px; } .top nav { gap: 4px; } .brand { gap: 7px; font-size: 18px; } .brand svg { width: 34px; } .top nav a.blog-l { padding: 7px 8px; } .lflags { padding: 3px 5px; gap: 4px; } .lf { width: 24px; height: 17px; } .top .btn { padding: 0 10px; } }
+@media (max-width: 380px) { .top .wrap { gap: 6px; } .brand { font-size: 16px; gap: 5px; } .brand svg { width: 30px; } .lflags { padding: 3px 4px; gap: 3px; } .lf { width: 22px; height: 15px; } .top nav a.blog-l { padding: 6px 6px; font-size: 13px; } .top .btn { padding: 0 9px; font-size: 14px; } }
 @media (max-width: 350px) { .brand span { display: none; } }
 /* «Из блога» (filled at build by scripts/blog.mjs) */
 .bl-s { padding-bottom: 40px; }
@@ -689,7 +710,7 @@ section { padding: 56px 0; }
       <a class="lnk" href="#faq"><span lang="ru">Вопросы</span><span lang="en">FAQ</span></a>
       <a class="lnk" href="/guide/"><span lang="ru">Гид</span><span lang="en">Guide</span></a>
       <a class="blog-l" href="/blog/"><span lang="ru">Блог</span></a><a class="blog-l" href="/en/blog/"><span lang="en">Blog</span></a>
-      <button class="lang" type="button" id="lang" aria-label="Switch language">EN</button>
+      <span class="lflags" id="lang" role="group" aria-label="Язык · Language"><button type="button" class="lf" data-lf="ru" aria-label="Русский" title="Русский"><svg viewBox="0 0 9 6" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg></button><button type="button" class="lf" data-lf="en" aria-label="English" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="lfT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#lfT)" d="M0 0l60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></button></span>
       <a class="btn gold" href="/app/"><span lang="ru">Открыть</span><span lang="en">Open app</span></a>
     </nav>
   </div>
@@ -1285,21 +1306,60 @@ window.lmHuman = (function () {
   var root = document.documentElement;
   var btn = document.getElementById('lang');
 
-  function setLang(l) {
+  // Which language to show. Order: the address (/en/ or ?lang=) → a flag the person tapped earlier →
+  // the phone/browser language → the country (Vercel edge) for everyone else. Robots always get the
+  // language of the address, so Google sees Russian at / and English at /en/.
+  var EN_PATH = /^\/en\/?$/.test(location.pathname);
+  var BOT = navigator.webdriver || /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse/i.test(navigator.userAgent || '');
+  var RU_LANGS = /^(ru|uk|be|kk|uz|ky|tg|tk|az|hy|ka|tt|ba|ce|os|ro-md)\b/i;
+  var RU_COUNTRIES = /^(RU|BY|UA|KZ|UZ|KG|TJ|TM|AZ|AM|GE|MD)$/;
+  function byBrowser() {
+    var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+    for (var i = 0; i < ls.length; i++) { if (RU_LANGS.test(ls[i])) return 'ru'; if (/^en\b/i.test(ls[i])) return 'en'; }
+    return null;
+  }
+  // Keep the address in step with the language on the main page, so a shared link opens the same language.
+  function syncPath(l) {
+    if (BOT) return;
+    var want = l === 'en' ? '/en/' : '/';
+    if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {
+      try { history.replaceState(null, '', want + location.search + location.hash); } catch (e) {}
+      EN_PATH = l === 'en';
+    }
+  }
+  function setLang(l, pick) {
     root.setAttribute('data-l', l); root.lang = l;
-    btn.textContent = l === 'ru' ? 'EN' : 'RU';
+    document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';
+    btn.querySelectorAll('.lf').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lf === l ? 'true' : 'false'); });
     document.querySelectorAll('input[data-ph-en]').forEach(function (i) {
       if (!i.dataset.phRu) i.dataset.phRu = i.placeholder;
       i.placeholder = l === 'en' ? i.dataset.phEn : i.dataset.phRu;
       i.setAttribute('aria-label', i.placeholder);
     });
-    try { localStorage.setItem('lm.lang', l); } catch (e) {}
+    try { localStorage.setItem('lm.lang', l); if (pick) localStorage.setItem('lm.lang.pick', '1'); } catch (e) {}
+    if (pick) syncPath(l);
     document.querySelectorAll('.js-signup button[type=submit]').forEach(function (b) { b.dispatchEvent(new Event('lm-lang')); });
   }
-  var saved = null; try { saved = localStorage.getItem('lm.lang'); } catch (e) {}
+  var saved = null, picked = false;
+  try { saved = localStorage.getItem('lm.lang'); picked = localStorage.getItem('lm.lang.pick') === '1'; } catch (e) {}
+  if (saved !== 'ru' && saved !== 'en') saved = null;
   var q = new URLSearchParams(location.search).get('lang');
-  setLang(q === 'en' || q === 'ru' ? q : saved || (/^ru|^uk|^be|^kk|^uz|^ky|^tg|^az/i.test(navigator.language || '') ? 'ru' : 'en'));
-  btn.addEventListener('click', function () { setLang(root.getAttribute('data-l') === 'ru' ? 'en' : 'ru'); });
+  if (q === 'en' || q === 'ru') setLang(q);
+  else if (BOT || EN_PATH) setLang(EN_PATH ? 'en' : 'ru');
+  else if (picked && saved) { setLang(saved); syncPath(saved); }
+  else {
+    var guess = byBrowser();
+    setLang(guess || saved || 'en'); syncPath(guess || saved || 'en');
+    // Browser language says neither Russian nor English (Turkish, Arabic, German…): ask the country.
+    if (!guess && !saved) fetch('/api/hit?ip=1').then(function (r) { return r.json(); }).then(function (j) {
+      var l = RU_COUNTRIES.test(j && j.country || '') ? 'ru' : 'en';
+      if (l !== root.getAttribute('data-l')) { setLang(l); syncPath(l); }
+    }).catch(function () {});
+  }
+  btn.addEventListener('click', function (e) {
+    var f = e.target.closest('.lf'); if (!f || f.dataset.lf === root.getAttribute('data-l')) return;
+    setLang(f.dataset.lf, true); f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop');
+  });
 
   var T = {
     ru: { name: 'Напиши имя.', email: 'Похоже, в почте опечатка.', sending: 'Отправляю код…', go: 'Открываю приложение…', check: 'Проверяю…',
