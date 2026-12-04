@@ -209,11 +209,23 @@ ${extra}
 <body>`;
 }
 
+const FLAG = {
+  ru: '<svg viewBox="0 0 9 6" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg>',
+  en: '<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="lfT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#lfT)" d="M0 0l60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg>',
+};
+// Both flags; the current language is lit and waves, the other links to the same page in that language.
+function langFlags(lang, other) {
+  const item = (l, name) => l === lang
+    ? `<span class="lf on" data-lf="${l}" aria-current="true" title="${name}">${FLAG[l]}</span>`
+    : `<a class="lf" data-lf="${l}" href="${other}" hreflang="${l}" aria-label="${name}" title="${name}">${FLAG[l]}</a>`;
+  return `<span class="lflags" role="group" aria-label="Язык · Language">${item('ru', 'Русский')}${item('en', 'English')}</span>`;
+}
+
 function header(lang, other) {
   const t = T[lang];
   return `<header class="top"><div class="wrap">
 <a class="brand" href="${lang === 'ru' ? '/' : '/'}" aria-label="Living Muslim">${LOGO}<span>Living Muslim</span></a>
-<nav><a class="blog-l on" href="${BASE[lang]}">${t.blog}</a><a class="lang" href="${other}" hreflang="${lang === 'ru' ? 'en' : 'ru'}" lang="${lang === 'ru' ? 'en' : 'ru'}">${lang === 'ru' ? 'EN' : 'RU'}</a><a class="btn gold" href="/app/">${t.open}</a></nav>
+<nav><a class="blog-l on" href="${BASE[lang]}">${t.blog}</a>${langFlags(lang, other)}<a class="btn gold" href="/app/">${t.open}</a></nav>
 </div></header>`;
 }
 
@@ -454,7 +466,8 @@ const all = [...posts.ru, ...posts.en];
 const newest = all.reduce((m, p) => (p.updated > m ? p.updated : m), '');
 writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${urlTag('/', TODAY)}
+${urlTag('/', TODAY, { ru: '/', en: '/en/', 'x-default': '/' })}
+${urlTag('/en/', TODAY, { ru: '/', en: '/en/', 'x-default': '/' })}
 ${urlTag('/guide/', TODAY)}
 ${urlTag(BASE.ru, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${urlTag(BASE.en, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
@@ -497,5 +510,17 @@ if (existsSync(landing)) {
 <div class="bl-grid">${posts[l].slice(0, 2).map((p) => `<a class="bl-card" href="${url(p)}"><span class="bl-th" style="${coverCss(p)}"></span><span><span class="bl-k">${esc(p.tag || '')}</span><h3>${esc(p.title)}</h3></span></a>`).join('')}</div>
 <a class="bl-all" href="${BASE[l]}">${t.allLink}</a></div></section>`; }).join('\n');
   writeFileSync(landing, readFileSync(landing, 'utf8').replace('<!--BLOG-LATEST-->', block));
+}
+// English landing at /en/: the same page, opened in English, with its own title and canonical for search engines.
+if (existsSync(landing)) {
+  const rep = (h, from, to) => { if (!h.includes(from)) throw new Error(`landing /en/: not found: ${from.slice(0, 60)}`); return h.replace(from, to); };
+  let h = readFileSync(landing, 'utf8');
+  h = rep(h, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
+  h = h.replace(/<title>[^<]*<\/title>/, '<title>Living Muslim · habits around the five daily prayers</title>');
+  h = h.replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="Living Muslim: a habit app built around the five daily prayers. No guilt, no ads. Quran, Ramadan, goals and a Circle of close ones.">');
+  h = h.replace(/<meta property="og:description" content="[^"]*">/, '<meta property="og:description" content="Faith that lives every day. Habits around the five daily prayers.">');
+  h = rep(h, '<link rel="canonical" href="https://living-muslim.app/">', '<link rel="canonical" href="https://living-muslim.app/en/">');
+  mkdirSync(`${OUT}/en`, { recursive: true });
+  writeFileSync(`${OUT}/en/index.html`, h);
 }
 console.log(`blog: ${posts.ru.length} ru, ${posts.en.length} en → ${BASE.ru}, ${BASE.en}, sitemap.xml, robots.txt, llms.txt`);

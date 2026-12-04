@@ -36,8 +36,23 @@ section { padding: 84px 0; }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; color: var(--warm); }
 .brand { display: flex; gap: 10px; align-items: center; font-weight: 800; letter-spacing: .3px; }
 .brand svg { width: 46px; height: 29px; }
-.lang button { background: none; border: 1px solid rgba(241,232,216,.3); color: var(--warm); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin-left: 6px; }
-.lang button.on { background: rgba(241,232,216,.15); }
+/* Language flags (RU / EN) with a light waving animation */
+.lflags { display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 999px; background: rgba(246,236,212,.12); border: 1px solid rgba(246,236,212,.28); }
+.lflags.light { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.12); }
+.lf { position: relative; display: block; flex: none; width: 27px; height: 19px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; background: #ddd; opacity: .5; filter: saturate(.55); transform: scale(.86); transition: opacity .25s, filter .25s, transform .35s cubic-bezier(.3,1.6,.5,1), box-shadow .25s; -webkit-tap-highlight-color: transparent; text-decoration: none; }
+.lf svg { display: block; width: 100%; height: 100%; transform-origin: 0 50%; }
+.lf::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0,0,0,.22); pointer-events: none; }
+.lf::before { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; width: 300%; z-index: 1; pointer-events: none; opacity: 0; background: repeating-linear-gradient(100deg, rgba(255,255,255,0) 0, rgba(255,255,255,.34) 9%, rgba(255,255,255,0) 17%, rgba(0,0,0,.16) 25%, rgba(255,255,255,0) 33.333%); }
+.lf:hover, .lf:focus-visible { opacity: .85; filter: none; transform: scale(.94); }
+.lf:focus-visible { outline: 2px solid #E0B45C; outline-offset: 2px; }
+html[data-l="ru"] .lf[data-lf="ru"], html[data-l="en"] .lf[data-lf="en"], .lf.on { opacity: 1; filter: none; transform: scale(1.06); box-shadow: 0 0 0 2px #E0B45C, 0 2px 7px rgba(0,0,0,.3); cursor: default; }
+html[data-l="ru"] .lf[data-lf="ru"]::before, html[data-l="en"] .lf[data-lf="en"]::before, .lf.on::before { opacity: 1; animation: lf-wave 2.6s linear infinite; }
+html[data-l="ru"] .lf[data-lf="ru"] svg, html[data-l="en"] .lf[data-lf="en"] svg, .lf.on svg { animation: lf-flutter 2.6s ease-in-out infinite; }
+.lf.pop { animation: lf-pop .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes lf-wave { to { transform: translateX(33.333%); } }
+@keyframes lf-flutter { 0%, 100% { transform: scale(1.08) skewY(0); } 50% { transform: scale(1.08) skewY(-3deg) translateY(.6px); } }
+@keyframes lf-pop { 0% { transform: scale(.7) rotate(-8deg); } 60% { transform: scale(1.25) rotate(3deg); } 100% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .lf::before, .lf svg, .lf.pop { animation: none !important; } }
 
 /* hero */
 .hero { position: relative; color: var(--warm); background: radial-gradient(120% 80% at 75% 0%, #1f5a40 0%, #0f3a28 45%, #0b2219 100%); padding: 130px 0 150px; overflow: hidden; }
@@ -238,7 +253,7 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
 
 <div class="top"><div class="wrap">
   <span class="brand"><svg viewBox="0 0 160 100"><path d="M6 72 H44 A18 18 0 0 1 80 72 H90 L97 16 L104 72 H120 L126 62 L132 72 H144" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="152" cy="72" r="7" fill="#E0B45C"/></svg>Living Muslim</span>
-  <span class="lang"><button data-set="ru" class="on">RU</button><button data-set="en">EN</button></span>
+  <span class="lflags" style="margin-left:auto" role="group" aria-label="Язык · Language"><button type="button" class="lf" data-lf="ru" data-set="ru" aria-label="Русский" title="Русский"><svg viewBox="0 0 9 6" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg></button><button type="button" class="lf" data-lf="en" data-set="en" aria-label="English" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="lfT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#lfT)" d="M0 0l60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></button></span>
 </div></div>
 
 <header class="hero">
@@ -492,6 +507,7 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
   document.documentElement.dataset.l = b.dataset.set; document.documentElement.lang = b.dataset.set;
   document.querySelectorAll('[data-set]').forEach(x => x.classList.toggle('on', x === b));
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
 });
 
 /* «Я не робот» без капчи: невидимая проверка Cloudflare Turnstile. Человек ничего не видит; окошко появляется

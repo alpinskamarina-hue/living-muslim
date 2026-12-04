@@ -33,7 +33,24 @@ a { color: inherit; }
 .top .wrap { display: flex; align-items: center; gap: 10px; height: 60px; max-width: 1080px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--f-serif); font-weight: 700; font-size: 22px; }
 .top nav { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.lang { border: 1px solid rgba(246,236,212,.35); background: none; color: inherit; border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+/* Language flags (RU / EN) with a light waving animation */
+.lflags { display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 999px; background: rgba(246,236,212,.12); border: 1px solid rgba(246,236,212,.28); }
+.lflags.light { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.12); }
+.lf { position: relative; display: block; flex: none; width: 27px; height: 19px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; background: #ddd; opacity: .5; filter: saturate(.55); transform: scale(.86); transition: opacity .25s, filter .25s, transform .35s cubic-bezier(.3,1.6,.5,1), box-shadow .25s; -webkit-tap-highlight-color: transparent; text-decoration: none; }
+.lf svg { display: block; width: 100%; height: 100%; transform-origin: 0 50%; }
+.lf::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0,0,0,.22); pointer-events: none; }
+.lf::before { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; width: 300%; z-index: 1; pointer-events: none; opacity: 0; background: repeating-linear-gradient(100deg, rgba(255,255,255,0) 0, rgba(255,255,255,.34) 9%, rgba(255,255,255,0) 17%, rgba(0,0,0,.16) 25%, rgba(255,255,255,0) 33.333%); }
+.lf:hover, .lf:focus-visible { opacity: .85; filter: none; transform: scale(.94); }
+.lf:focus-visible { outline: 2px solid #E0B45C; outline-offset: 2px; }
+html[data-l="ru"] .lf[data-lf="ru"], html[data-l="en"] .lf[data-lf="en"], .lf.on { opacity: 1; filter: none; transform: scale(1.06); box-shadow: 0 0 0 2px #E0B45C, 0 2px 7px rgba(0,0,0,.3); cursor: default; }
+html[data-l="ru"] .lf[data-lf="ru"]::before, html[data-l="en"] .lf[data-lf="en"]::before, .lf.on::before { opacity: 1; animation: lf-wave 2.6s linear infinite; }
+html[data-l="ru"] .lf[data-lf="ru"] svg, html[data-l="en"] .lf[data-lf="en"] svg, .lf.on svg { animation: lf-flutter 2.6s ease-in-out infinite; }
+.lf.pop { animation: lf-pop .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes lf-wave { to { transform: translateX(33.333%); } }
+@keyframes lf-flutter { 0%, 100% { transform: scale(1.08) skewY(0); } 50% { transform: scale(1.08) skewY(-3deg) translateY(.6px); } }
+@keyframes lf-pop { 0% { transform: scale(.7) rotate(-8deg); } 60% { transform: scale(1.25) rotate(3deg); } 100% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .lf::before, .lf svg, .lf.pop { animation: none !important; } }
+@media (max-width: 440px) { .lflags { padding: 3px 5px; gap: 4px; } .lf { width: 24px; height: 17px; } }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 14px; border: 0; font: inherit; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; }
 .btn.gold { background: var(--gold-2); color: #1d1606; }
 .btn.line { background: none; border: 1.5px solid currentColor; }
@@ -125,7 +142,7 @@ footer a { color: var(--ink-2); }
       <span>Living Muslim</span>
     </a>
     <nav>
-      <button class="lang" type="button" id="lang" aria-label="Switch language">EN</button>
+      <span class="lflags" id="lang" role="group" aria-label="Язык · Language"><button type="button" class="lf" data-lf="ru" aria-label="Русский" title="Русский"><svg viewBox="0 0 9 6" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg></button><button type="button" class="lf" data-lf="en" aria-label="English" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="lfT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#lfT)" d="M0 0l60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></button></span>
       <a class="btn gold" href="/app/"><span lang="ru">Открыть</span><span lang="en">Open app</span></a>
     </nav>
   </div>
@@ -843,9 +860,9 @@ footer a { color: var(--ink-2); }
   var root = document.documentElement, btn = document.getElementById('lang');
   function setLang(l, keep) {
     root.setAttribute('data-l', l); root.lang = l;
-    btn.textContent = l === 'ru' ? 'EN' : 'RU';
+    btn.querySelectorAll('.lf').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lf === l ? 'true' : 'false'); });
     document.title = l === 'ru' ? 'Как пользоваться · Living Muslim' : 'How to use · Living Muslim';
-    if (keep) try { localStorage.setItem('lm.lang', l); } catch (e) {}
+    if (keep) try { localStorage.setItem('lm.lang', l); localStorage.setItem('lm.lang.pick', '1'); } catch (e) {}
     // Keep the reader in the same part of the guide after switching.
     var h = location.hash.replace(/^#(ru|en)-/, '#' + l + '-');
     if (h && h !== location.hash && document.querySelector(h)) { history.replaceState(null, '', h); document.querySelector(h).scrollIntoView(); }
@@ -854,7 +871,10 @@ footer a { color: var(--ink-2); }
   var q = new URLSearchParams(location.search).get('lang');
   var hl = (location.hash.match(/^#(ru|en)-/) || [])[1];
   setLang(q === 'en' || q === 'ru' ? q : hl || saved || (/^ru|^uk|^be|^kk|^uz|^ky|^tg|^az/i.test(navigator.language || '') ? 'ru' : 'en'));
-  btn.addEventListener('click', function () { setLang(root.getAttribute('data-l') === 'ru' ? 'en' : 'ru', true); });
+  btn.addEventListener('click', function (e) {
+    var f = e.target.closest('.lf'); if (!f || f.dataset.lf === root.getAttribute('data-l')) return;
+    setLang(f.dataset.lf, true); f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop');
+  });
 
   document.querySelectorAll('.js-share').forEach(function (b) {
     b.addEventListener('click', function () {
