@@ -1,6 +1,7 @@
 // A video playlist as a real course: modules, mini-tests, a final test and a certificate.
 // The content (summaries, practice, questions) comes from the owner's plan; without one a course is just its lessons.
 import type { CoursePlan, Lesson, LessonPlan, QuizQ, VideoItem, VideoState } from './videos';
+import { svcUrl } from './components/SvcShare';
 
 export const PASS = 70;
 
@@ -87,4 +88,5 @@ export function courseView(item: VideoItem, items: Lesson[], vs: VideoState): Co
 /** The module a lesson belongs to. */
 export const moduleAt = (mods: ModuleView[], idx: number) => mods.find((m) => idx >= m.from && idx < m.to);
 
-export const courseLink = (id: string, by?: string) => `${location.origin}/app/?course=${encodeURIComponent(id)}${by ? `&by=${encodeURIComponent(by)}` : ''}`;
+/** The course's own page (opens without the app; the app still understands the old /app/?course= links). */
+export const courseLink = (id: string, by?: string) => svcUrl('course', id, by ? { by } : undefined);

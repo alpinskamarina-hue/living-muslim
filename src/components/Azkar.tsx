@@ -6,6 +6,8 @@ import { plural } from '../dates';
 import { azkarHabits, azkarNow, azkarOf, isDone, markDone, pick, setFor, streak, textOf, type Part } from '../azkar';
 import { _t } from '../i18n';
 import { track } from '../usage';
+import { ShareBtn } from './SvcShare';
+import { azkarSpec } from './SvcSpecs';
 
 // Morning and evening adhkar: one dhikr per screen, a counter for the ones said 3, 7, 10 or 100 times.
 // Finishing the set marks the day (and an «азкары» habit, if the person has one).
@@ -15,9 +17,11 @@ interface Props {
   update: (fn: (s: AppState) => AppState) => void;
   today: string;
   onExit: () => void;
+  /** On the azkar's own page (/azkar): no exit button. */
+  page?: boolean;
 }
 
-export function Azkar({ state, update, today, onExit }: Props) {
+export function Azkar({ state, update, today, onExit, page }: Props) {
   const nowInfo = azkarNow(state, today);
   const [part, setPart] = useState<Part>(nowInfo.part);
   const a = azkarOf(state);
@@ -62,7 +66,7 @@ export function Azkar({ state, update, today, onExit }: Props) {
   return (
     <div className="sess az-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
+        {!page && <button type="button" className="icon-btn light" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>}
         <div><b>{title}</b><small>{part === nowInfo.part ? nowInfo.line : part === 'm' ? _t("Лучшее время: от Фаджра до восхода") : _t("Лучшее время: от Асра до Магриба")}</small></div>
       </div>
 
@@ -80,7 +84,9 @@ export function Azkar({ state, update, today, onExit }: Props) {
           <h2>{part === 'm' ? _t("Утренние азкары прочитаны") : _t("Вечерние азкары прочитаны")}</h2>
           <p>{_t("Да примет Аллах.")}{n > 1 ? ' ' + _t("Серия: {0} {1} подряд.", n, plural(n, _t("день"), _t("дня"), _t("дней"))) : ''}</p>
           {azkarHabits(state, part).length > 0 && <p className="az-note">{_t("Привычка отмечена.")}</p>}
-          <button type="button" className="gold-btn" onClick={onExit}>{_t("Готово")}</button>
+          {page ? <ShareBtn cls="gold-btn az-share" label={_t("Напомнить другу")} spec={azkarSpec(part)} />
+            : <button type="button" className="gold-btn" onClick={onExit}>{_t("Готово")}</button>}
+          {!page && <ShareBtn cls="link-btn light az-remind" label={_t("Напомнить другу")} spec={azkarSpec(part)} />}
           <button type="button" className="link-btn light" onClick={() => { setI(0); setCount(0); setEnd(false); }}>{_t("Прочитать ещё раз")}</button>
         </div>
       ) : (
@@ -116,6 +122,7 @@ export function Azkar({ state, update, today, onExit }: Props) {
             <button type="button" aria-pressed={short} onClick={() => set({ short: !short })}>{short ? _t("Коротко: {0}", setFor(part, true).length) : _t("Полностью: {0}", setFor(part, false).length)}</button>
             <button type="button" aria-pressed={showTr} onClick={() => set({ tr: !showTr })}>{showTr ? _t("Транскрипция: вкл") : _t("Транскрипция: выкл")}</button>
           </div>
+          <ShareBtn cls="link-btn light az-remind" label={_t("Напомнить другу")} spec={azkarSpec(part)} />
         </>
       )}
     </div>

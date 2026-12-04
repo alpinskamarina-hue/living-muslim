@@ -11,6 +11,8 @@ import {
 } from '../newpath';
 import { type PathView, QuietToggle, startPath } from './NewPath';
 import { useSec } from '../usage';
+import { ShareBtn } from './SvcShare';
+import { newPathSpec } from './SvcSpecs';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 export type OutGo = Exclude<LessonGo, { sura: number } | { prayer: Anchor } | { poses: true }>;
@@ -25,14 +27,23 @@ interface Props {
   onClose: () => void;
   /** Lesson buttons that lead to other parts of the app. */
   onGo: (g: OutGo) => void;
+  /** On the path's own page (/new): no close button on the list. */
+  page?: boolean;
+  /** Steps that need signing in first (on /new, after the first three). */
+  locked?: (n: number) => boolean;
+  /** A locked step was opened. */
+  onLocked?: () => void;
 }
 
-export function PathScreen({ state, update, today, prayer, start, onClose, onGo }: Props) {
+export function PathScreen({ state, update, today, prayer, start, onClose, onGo, page, locked, onLocked }: Props) {
   useSec('newpath');
   const [view, setView] = useState<PathView>(start);
   const [stack, setStack] = useState<PathView[]>([]);
   useEffect(() => { setView(start); setStack([]); }, [start]);
-  const open = (v: PathView) => { setStack((s) => [...s, view]); setView(v); };
+  const open = (v: PathView) => {
+    if (v.v === 'lesson' && locked?.(v.n)) { onLocked?.(); return; }
+    setStack((s) => [...s, view]); setView(v);
+  };
   const back = () => { if (!stack.length) { onClose(); return; } setView(stack[stack.length - 1]); setStack((s) => s.slice(0, -1)); };
   const f = state.settings.me === 'f';
 
@@ -43,11 +54,11 @@ export function PathScreen({ state, update, today, prayer, start, onClose, onGo 
   return (
     <div className="sess light-sess np-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={back} aria-label={stack.length ? _t("Назад") : _t("Закрыть")}>{stack.length ? '‹' : '✕'}</button>
+        {(!page || stack.length > 0) && <button type="button" className="icon-btn" onClick={back} aria-label={stack.length ? _t("Назад") : _t("Закрыть")}>{stack.length ? '‹' : '✕'}</button>}
         <div><b>{title}</b><small>{view.v === 'list' && p.np.on ? _t("День {0} из 40 · по шагу в день", p.day) : _t("Для тех, кто недавно принял ислам")}</small></div>
       </div>
       <div className="h-wrap">
-        {view.v === 'list' && <PathList state={state} update={update} today={today} open={open} f={f} />}
+        {view.v === 'list' && <PathList state={state} update={update} today={today} open={open} f={f} locked={locked} />}
         {view.v === 'lesson' && <LessonView state={state} update={update} today={today} n={view.n} open={open} onGo={onGo} f={f} />}
         {view.v === 'poses' && <Poses f={f} />}
       </div>
@@ -57,7 +68,7 @@ export function PathScreen({ state, update, today, prayer, start, onClose, onGo 
 
 // ─── The list: tools, suras, 40 steps, settings ─────────────────────────────
 
-function PathList({ state, update, today, open, f }: { state: AppState; update: Update; today: string; open: (v: PathView) => void; f: boolean }) {
+function PathList({ state, update, today, open, f, locked }: { state: AppState; update: Update; today: string; open: (v: PathView) => void; f: boolean; locked?: (n: number) => boolean }) {
   const p = pathNow(state, today);
   const np = p.np;
   return (
@@ -102,7 +113,7 @@ function PathList({ state, update, today, open, f }: { state: AppState; update: 
               <button key={l.n} type="button" className={`np-step${done ? ' ok' : ''}${now ? ' now' : ''}`} onClick={() => open({ v: 'lesson', n: l.n })}>
                 <i aria-hidden="true">{done ? '✓' : l.n}</i>
                 <span><b>{gx(l.t, f)}</b>{now && <small>{p.todayDone ? _t("Следующий, завтра") : _t("Шаг дня")}</small>}</span>
-                <em aria-hidden="true">›</em>
+                <em aria-hidden="true">{!done && locked?.(l.n) ? <Ic e="🔒" /> : '›'}</em>
               </button>
             );
           })}
@@ -113,6 +124,7 @@ function PathList({ state, update, today, open, f }: { state: AppState; update: 
       <QuietToggle on={Boolean(state.settings.quiet)} onChange={(v) => update((s) => ({ ...s, settings: { ...s.settings, quiet: v } }))} />
       {np.on && <button type="button" className="link-btn np-off" onClick={() => update(turnOff)}>{_t("Выключить «Новый путь» на «Сегодня»")}</button>}
       <p className="np-fine">{_t("Тексты общие, без спорных мнений. Где мазхабы расходятся, мы так и пишем: уточни у имама своей мечети.")}</p>
+      <ShareBtn ghost label={_t("Отправить тому, кто недавно пришёл в ислам")} spec={newPathSpec()} />
     </>
   );
 }

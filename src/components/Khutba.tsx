@@ -41,7 +41,13 @@ export function KhutbaCard({ onOpen, onHide }: { onOpen: () => void; onHide: () 
   );
 }
 
-export function Khutba({ state, update, today, onClose }: { state: AppState; update: Update; today: string; onClose: () => void }) {
+export function Khutba({ state, update, today, onClose, page, gate }: {
+  state: AppState; update: Update; today: string; onClose: () => void;
+  /** On the khutba's own page (/khutba): no exit button on the first screen. */
+  page?: boolean;
+  /** Before listening: false when the person has to sign in first (the translation uses AI). */
+  gate?: () => boolean;
+}) {
   useSec('khutba');
   const k = kh(state);
   const [stage, setStage] = useState<'setup' | 'live' | 'end' | 'saved'>('setup');
@@ -51,23 +57,24 @@ export function Khutba({ state, update, today, onClose }: { state: AppState; upd
   const [open, setOpen] = useState<KhutbaRec | null>(null);
 
   const start = () => {
+    if (gate && !gate()) return;
     update((s) => ({ ...s, khutba: { ...kh(s), from, to } }));
     setStage('live');
   };
 
   if (stage === 'live') {
     return <Live state={state} update={update} from={from} to={to} setFrom={setFrom}
-      onEnd={(lines, mins) => { setResult({ lines, mins }); setStage('end'); }} onClose={onClose} />;
+      onEnd={(lines, mins) => { setResult({ lines, mins }); setStage('end'); }} onClose={page ? () => setStage('setup') : onClose} />;
   }
   if (stage === 'end' && result) {
-    return <End state={state} update={update} today={today} from={from} to={to} lines={result.lines} mins={result.mins} onClose={onClose} />;
+    return <End state={state} update={update} today={today} from={from} to={to} lines={result.lines} mins={result.mins} onClose={page ? () => setStage('setup') : onClose} />;
   }
   if (stage === 'saved' && open) return <Saved rec={open} onBack={() => { setOpen(null); setStage('setup'); }} />;
 
   return (
     <div className="sess light-sess kh-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
+        {!page && <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>}
         <div><b>{_t("Перевод хутбы")}</b><small>{_t("Хутба, уроки и лекции")}</small></div>
       </div>
       <div className="kh-setup">
