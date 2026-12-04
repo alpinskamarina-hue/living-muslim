@@ -5,22 +5,25 @@ import { useState, type ReactNode } from 'react';
 import { LANG, _t } from '../i18n';
 import { track } from '../usage';
 
-export type SvcKey = 'prayer' | 'qibla' | 'zakat' | 'test';
+export type SvcKey = 'prayer' | 'qibla' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new';
 export type TestKey = 'umrah' | 'salah' | 'hard';
 
+/** The path of a service: /prayer, /test/umrah, /quran/94/5, /course/<id>… (wave 2 adds the rest). */
+export const svcPath = (s: SvcKey, k?: string) => `/${s === 'test' ? `test/${k ?? 'umrah'}` : k ? `${s}/${k}` : s}`;
+
 /** The service's address on the main site (the friend may not have the app). */
-export function svcUrl(s: SvcKey, k?: TestKey, q?: Record<string, string>): string {
+export function svcUrl(s: SvcKey, k?: string, q?: Record<string, string>): string {
   const host = /^(www\.)?living-muslim\.(app|vercel\.app)$/.test(location.hostname) ? 'https://living-muslim.app' : location.origin;
   const qs = q && Object.keys(q).length ? `?${new URLSearchParams(q)}` : '';
-  return `${host}${LANG === 'en' ? '/en' : ''}/${s === 'test' ? `test/${k ?? 'umrah'}` : s}${qs}`;
+  return `${host}${LANG === 'en' ? '/en' : ''}${svcPath(s, k)}${qs}`;
 }
 
 /** The picture under the link, as a file to send. */
-async function picture(s: SvcKey, k?: TestKey, q?: Record<string, string>): Promise<File | null> {
+async function picture(s: SvcKey, k?: string, q?: Record<string, string>): Promise<File | null> {
   const p = new URLSearchParams({ svc: 'img', s, ...(k ? { k } : {}), ...(LANG === 'en' ? { en: '1' } : {}), ...(q ?? {}) });
   const r = await fetch(`/api/hit?${p}`);
   if (!r.ok) return null;
-  return new File([await r.blob()], `living-muslim-${s}${k ? `-${k}` : ''}.png`, { type: 'image/png' });
+  return new File([await r.blob()], `living-muslim-${s}${k ? `-${k.replace(/[^\w-]/g, '-')}` : ''}.png`, { type: 'image/png' });
 }
 
 /** The crescent and star (same mark as the halal scanner's). */
@@ -39,7 +42,8 @@ const ShareIc = () => (
 
 export interface ShareSpec {
   s: SvcKey;
-  k?: TestKey;
+  /** The part after the service: a test, «94/5» for an ayah, a course id. */
+  k?: string;
   /** Extra address parameters (prayer: the place, so the preview shows its times). */
   q?: Record<string, string>;
   /** Small caps line on the card. */
@@ -52,14 +56,16 @@ export interface ShareSpec {
   text: string;
   /** For the counter: which section. */
   sec: string;
+  /** A title over the sheet («Поделиться аятом»). */
+  head?: string;
 }
 
 /** The button that opens the sheet. */
-export function ShareBtn({ spec, label, ghost }: { spec: ShareSpec; label?: string; ghost?: boolean }) {
+export function ShareBtn({ spec, label, ghost, cls }: { spec: ShareSpec; label?: string; ghost?: boolean; cls?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={ghost ? 'ghost-btn sv-sharebtn' : 'pri-btn sv-sharebtn'} onClick={() => { track(spec.sec, 'share_open'); setOpen(true); }}>
+      <button type="button" className={cls ?? (ghost ? 'ghost-btn sv-sharebtn' : 'pri-btn sv-sharebtn')} onClick={() => { track(spec.sec, 'share_open'); setOpen(true); }}>
         <ShareIc />{label ?? _t("Поделиться")}
       </button>
       {open && <SvcShare spec={spec} onClose={() => setOpen(false)} />}
@@ -103,6 +109,7 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
       <div className="dim hs-dim" onClick={onClose} />
       <div className="sheet hs-sheet" role="dialog" aria-modal="true" aria-label={_t("Поделиться")}>
         <span className="em-grab" aria-hidden="true" />
+        {spec.head && <b className="sv-sh-h">{spec.head}</b>}
         <small className="fd-lbl">{_t("Так увидит друг")}</small>
         <div className="hs-pcard">
           <div className="hs-pc-hd"><span><Moon />{spec.kick}</span><b>Living Muslim</b></div>

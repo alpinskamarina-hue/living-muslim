@@ -38,8 +38,8 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
   const land = readFileSync('landing/index.html', 'utf8');
   const rep = (h, from, to) => { if (!h.includes(from)) throw new Error(`services: not found ${from.slice(0, 60)}`); return h.split(from).join(to); };
   const TT = {
-    ru: { title: 'Сервисы для мусульман без регистрации · Living Muslim', desc: 'Бесплатно и без регистрации: время намаза для любого города, кибла, халяль-сканер, калькулятор закята и тесты.', og: 'Сервисы · Living Muslim' },
-    en: { title: 'Free Muslim tools, no sign-up · Living Muslim', desc: 'Free, no sign-up: prayer times for any city, qibla, halal scanner, zakat calculator and tests.', og: 'Tools · Living Muslim' },
+    ru: { title: 'Сервисы для мусульман без регистрации · Living Muslim', desc: 'Бесплатно и без регистрации: время намаза для любого города, кибла, Коран с чтецами, азкары, халяль-сканер, калькулятор закята, курсы и тесты.', og: 'Сервисы · Living Muslim' },
+    en: { title: 'Free Muslim tools, no sign-up · Living Muslim', desc: 'Free, no sign-up: prayer times for any city, qibla, the Quran with reciters, adhkar, halal scanner, zakat calculator, courses and tests.', og: 'Tools · Living Muslim' },
   };
   for (const l of ['ru', 'en']) {
     const t = TT[l], path = l === 'en' ? '/en/services' : '/services';

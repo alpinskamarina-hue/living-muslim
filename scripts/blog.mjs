@@ -461,6 +461,9 @@ if (existsSync('blog/img')) cpSync('blog/img', `${OUT}/blog/img`, { recursive: t
 cpSync('blog/og.png', `${OUT}/blog/og.png`);
 
 // sitemap
+// The tools on their own addresses (api/_svc.js), the Quran's 114 surahs among them.
+const TOOLS = ['/prayer', '/qibla', '/zakat', '/halal', '/quran', '/azkar', '/khutba', '/courses', '/new', '/test/umrah', '/test/salah', '/test/hard',
+  ...Array.from({ length: 114 }, (_, i) => `/quran/${i + 1}`)];
 const urlTag = (loc, lastmod, alts) => `<url><loc>${SITE}${loc}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${alts ? Object.entries(alts).map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join('') : ''}</url>`;
 const all = [...posts.ru, ...posts.en];
 const newest = all.reduce((m, p) => (p.updated > m ? p.updated : m), '');
@@ -471,6 +474,7 @@ ${urlTag('/en/', TODAY, { ru: '/', en: '/en/', 'x-default': '/' })}
 ${urlTag('/guide/', TODAY)}
 ${urlTag('/services', TODAY, { ru: '/services', en: '/en/services', 'x-default': '/services' })}
 ${urlTag('/en/services', TODAY, { ru: '/services', en: '/en/services', 'x-default': '/services' })}
+${TOOLS.map((t) => [urlTag(t, null, { ru: t, en: `/en${t}`, 'x-default': t }), urlTag(`/en${t}`, null, { ru: t, en: `/en${t}`, 'x-default': t })].join('\n')).join('\n')}
 ${urlTag(BASE.ru, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${urlTag(BASE.en, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${ACTIVE_AUTHORS.map((k) => LANGS.map((l) => urlTag(`${BASE[l]}author/${k}/`, newest || TODAY, { ru: `${BASE.ru}author/${k}/`, en: `${BASE.en}author/${k}/` })).join('\n')).join('\n')}
@@ -494,7 +498,7 @@ writeFileSync(`${OUT}/llms.txt`, `# Living Muslim
 ## Pages
 - [Landing](${SITE}/): what the app does, FAQ (RU/EN); everything is free right now
 - [How to use](${SITE}/guide/): guide to every section of the app
-- [Free tools](${SITE}/services): prayer times for any city, qibla, halal scanner, zakat calculator and tests, no sign-up (English: ${SITE}/en/services)
+- [Free tools](${SITE}/services): prayer times for any city, qibla, the Quran with translation and 240 reciters (${SITE}/quran, a surah: ${SITE}/quran/36), morning and evening adhkar, khutbah translation, halal scanner, zakat calculator, video courses, «New path» for new Muslims and tests, no sign-up (English: ${SITE}/en/services)
 - [Blog, Russian](${SITE}${BASE.ru}): ${T.ru.desc}
 - [Blog, English](${SITE}${BASE.en}): ${T.en.desc}
 

@@ -31,7 +31,7 @@
       "includeFiles": "{landing/investors-deck.pdf,api/_fonts/*}"
     },
     "api/hit.js": {
-      "includeFiles": "{api/_fonts/*,dist/app/index.html}"
+      "includeFiles": "{api/_fonts/*,dist/app/index.html,public/quran-ru.json,public/quran-en.json}"
     }
   },
   "rewrites": [
@@ -82,6 +82,70 @@
     {
       "source": "/en/test/:k(umrah|salah|hard)",
       "destination": "/api/hit?svc=page&s=test&k=:k&en=1"
+    },
+    {
+      "source": "/quran",
+      "destination": "/api/hit?svc=page&s=quran"
+    },
+    {
+      "source": "/quran/:n(\\d{1,3})",
+      "destination": "/api/hit?svc=page&s=quran&n=:n"
+    },
+    {
+      "source": "/quran/:n(\\d{1,3})/:a(\\d{1,3})",
+      "destination": "/api/hit?svc=page&s=quran&n=:n&a=:a"
+    },
+    {
+      "source": "/azkar",
+      "destination": "/api/hit?svc=page&s=azkar"
+    },
+    {
+      "source": "/khutba",
+      "destination": "/api/hit?svc=page&s=khutba"
+    },
+    {
+      "source": "/courses",
+      "destination": "/api/hit?svc=page&s=courses"
+    },
+    {
+      "source": "/course/:id([A-Za-z0-9_-]{1,64})",
+      "destination": "/api/hit?svc=page&s=course&k=:id"
+    },
+    {
+      "source": "/new",
+      "destination": "/api/hit?svc=page&s=new"
+    },
+    {
+      "source": "/en/quran",
+      "destination": "/api/hit?svc=page&s=quran&en=1"
+    },
+    {
+      "source": "/en/quran/:n(\\d{1,3})",
+      "destination": "/api/hit?svc=page&s=quran&n=:n&en=1"
+    },
+    {
+      "source": "/en/quran/:n(\\d{1,3})/:a(\\d{1,3})",
+      "destination": "/api/hit?svc=page&s=quran&n=:n&a=:a&en=1"
+    },
+    {
+      "source": "/en/azkar",
+      "destination": "/api/hit?svc=page&s=azkar&en=1"
+    },
+    {
+      "source": "/en/khutba",
+      "destination": "/api/hit?svc=page&s=khutba&en=1"
+    },
+    {
+      "source": "/en/courses",
+      "destination": "/api/hit?svc=page&s=courses&en=1"
+    },
+    {
+      "source": "/en/course/:id([A-Za-z0-9_-]{1,64})",
+      "destination": "/api/hit?svc=page&s=course&k=:id&en=1"
+    },
+    {
+      "source": "/en/new",
+      "destination": "/api/hit?svc=page&s=new&en=1"
     },
     {
       "source": "/circle/:code([A-Za-z0-9]{3,16})",

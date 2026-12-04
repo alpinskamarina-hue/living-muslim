@@ -6,6 +6,8 @@ import { track } from '../usage';
 import { DEF_RECITER, canDl, dlList, hasSurah, isDl, isWhole, reciterById, useQuranPlayer, type Reciter, type Repeat } from '../quranAudio';
 import { hifzAyahs, hifzMap, hifzRefs } from '../goals';
 import { DlButton, Downloads, PlayerBar, ReciterPicker, ReciterStrip, RepeatSheet, SleepSheet } from './QuranListen';
+import { ShareBtn, SvcShare } from './SvcShare';
+import { quranSpec } from './SvcSpecs';
 
 // [arabic name, transliteration, russian name, meccan|medinan, [[arabic, russian], ...]]
 type Surah = [string, string, string, string, [string, string][]];
@@ -20,7 +22,8 @@ export const Q_LANGS: { id: QLang; label: string; src: string }[] = [
 const cache: Partial<Record<QLang, Promise<Surah[]>>> = {};
 export function loadQuran(lang: QLang) {
   if (!cache[lang]) {
-    const p = fetch(`./quran-${lang}.json`).then((r) => {
+    // From the site root, so the Quran's own pages (/quran/94/5) find it too; the one-file build keeps it beside.
+    const p = fetch(`${import.meta.env.BASE_URL === '/' ? '/' : './'}quran-${lang}.json`).then((r) => {
       if (!r.ok) throw new Error(String(r.status));
       return r.json() as Promise<Surah[]>;
     });
@@ -38,12 +41,18 @@ interface Props {
   startSurah?: number;
   onExit: () => void;
   onFinish: (m: Mark) => void;
+  /** On the Quran's own page (/quran): no exit, a share button instead of «Закончить». */
+  page?: boolean;
+  /** Opens on this ayah of startSurah and lights it up (a shared link /quran/94/5). */
+  startAyah?: number;
+  /** The surah (0 = the list) and the lit ayah changed: the page keeps its address in step. */
+  onRoute?: (surah: number, ayah?: number) => void;
 }
 
 const DEF = { surah: 1, ayah: 1, translation: true, size: 26, lang: 'ru' as QLang, tr: true, reciter: DEF_RECITER, fav: [] as string[], rate: 1, mq: undefined as Reciter | undefined };
 const RATES = [0.75, 1, 1.25, 1.5];
 
-export function Quran({ state, update, habitName, startSurah, onExit, onFinish }: Props) {
+export function Quran({ state, update, habitName, startSurah, onExit, onFinish, page, startAyah, onRoute }: Props) {
   const q = { ...DEF, ...(state.quran ?? {}) };
   const setQ = (patch: Partial<typeof DEF>) => update((s) => ({ ...s, quran: { ...DEF, ...(s.quran ?? {}), ...patch } }));
   const [data, setData] = useState<Surah[] | null>(null);
@@ -51,6 +60,9 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
   const okStart = startSurah && startSurah >= 1 && startSurah <= 114 ? startSurah : 0;
   const [view, setView] = useState<'list' | 'read' | 'reciters' | 'downloads'>(okStart ? 'read' : 'list');
   const [surah, setSurah] = useState(okStart || q.surah);
+  // The ayah from a shared link: lit up until another is picked.
+  const [lit, setLit] = useState(okStart && startAyah ? startAyah : 0);
+  useEffect(() => { if (view === 'read') onRoute?.(surah, lit || undefined); else if (view === 'list') onRoute?.(0); }, [view, surah, lit]); // eslint-disable-line react-hooks/exhaustive-deps
   const [find, setFind] = useState('');
   const [finish, setFinish] = useState(false);
   const seen = useRef(new Set<string>());
@@ -100,23 +112,26 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
     return data.map((s, i) => ({ s, n: i + 1 })).filter(({ s, n }) => !f || String(n) === f || s[1].toLowerCase().includes(f) || s[2].toLowerCase().includes(f) || s[0].includes(f));
   }, [data, find]);
 
-  const open = (n: number) => { setSurah(n); setView('read'); };
+  const open = (n: number) => { setSurah(n); setLit(0); setView('read'); };
   const back = useRef<'list' | 'read'>('list');
   const toReciters = () => { back.current = view === 'read' ? 'read' : 'list'; setView('reciters'); };
 
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={view !== 'list' ? () => setView('list') : onExit} aria-label={view !== 'list' ? _t("К списку сур") : _t("Выйти")}>
-          {view !== 'list' ? '‹' : '✕'}
-        </button>
+        {(!page || view !== 'list') && (
+          <button type="button" className="icon-btn" onClick={view !== 'list' ? () => setView('list') : onExit} aria-label={view !== 'list' ? _t("К списку сур") : _t("Выйти")}>
+            {view !== 'list' ? '‹' : '✕'}
+          </button>
+        )}
         <div>
           <b>{view === 'read' && data ? `${surah}. ${data[surah - 1][1]}` : view === 'reciters' ? _t("Выбрать чтеца") : view === 'downloads' ? _t("Без интернета") : _t("Коран")}</b>
           <small>{view === 'read' && data ? _t("{0} · {1} аятов", data[surah - 1][2], data[surah - 1][4].length) : view === 'reciters' ? _t("Больше {0} чтецов, слушать бесплатно", 250) : view === 'downloads' ? _t("Скачанные суры") : habitName ?? _t("Чтение и слушание")}</small>
         </div>
-        {view === 'read' && (
+        {view === 'read' && !page && (
           <button type="button" className="done-btn" onClick={() => setFinish(true)}>{_t("Закончить")}</button>
         )}
+        {view === 'read' && page && data && <ShareBtn cls="done-btn" label={_t("Поделиться")} spec={quranSpec(surah, data[surah - 1][1])} />}
       </div>
 
       {err && <p className="q-msg">{_t("Не удалось загрузить текст Корана. Проверь интернет и открой ещё раз.")}</p>}
@@ -174,14 +189,16 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
           key={surah}
           n={surah}
           s={data[surah - 1]}
-          startAyah={surah === 2 && okStart === 2 ? 285 : surah === q.surah ? q.ayah : 1}
+          startAyah={lit && surah === okStart ? lit : surah === 2 && okStart === 2 && !page ? 285 : surah === q.surah ? q.ayah : 1}
+          lit={lit}
+          setLit={setLit}
           translation={q.translation}
           tr={q.tr}
           size={q.size}
           lang={lang}
           setQ={setQ}
           onSeen={(id) => { if (!seen.current.has(id)) { seen.current.add(id); track('quran', 'ayah'); setSeenCount(seen.current.size); } }}
-          onNext={surah < 114 ? () => setSurah(surah + 1) : undefined}
+          onNext={surah < 114 ? () => { setSurah(surah + 1); setLit(0); } : undefined}
           playing={pl.v.surah === surah ? (whole ? -2 : pl.v.ayah) : -1}
           canListen={hasSurah(rc, surah)}
           dl={<DlButton rc={rc} s={surah} onDone={() => setDlTick((x) => x + 1)} onManage={() => setView('downloads')} />}
@@ -232,12 +249,18 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish }
 }
 
 function Reader(props: {
-  n: number; s: Surah; startAyah: number; translation: boolean; tr: boolean; size: number; lang: QLang;
+  n: number; s: Surah; startAyah: number; lit: number; setLit: (a: number) => void; translation: boolean; tr: boolean; size: number; lang: QLang;
   setQ: (p: Partial<typeof DEF>) => void; onSeen: (id: string) => void; onNext?: () => void;
   /** The ayah being recited in this surah (0 = basmala), −1 when this surah is not playing. */
   playing: number; onListen: (ayah: number) => void; onToggle: () => void; onReciter: () => void; canListen: boolean; dl: React.ReactNode;
 }) {
-  const { n, s, startAyah, translation, tr, size, lang, setQ, onSeen, onNext, playing, onListen, onToggle, onReciter, canListen, dl } = props;
+  const { n, s, startAyah, lit, setLit, translation, tr, size, lang, setQ, onSeen, onNext, playing, onListen, onToggle, onReciter, canListen, dl } = props;
+  const [share, setShare] = useState(0);
+  const [copied, setCopied] = useState(0);
+  const copy = async (a: number) => {
+    const [ar, t] = s[4][a - 1];
+    try { await navigator.clipboard.writeText(`${ar}\n\n${t}\n(${_t("Коран")} ${n}:${a})`); setCopied(a); track('quran', 'ayah_copy'); setTimeout(() => setCopied(0), 2500); } catch { /* blocked */ }
+  };
   useEffect(() => {
     if (playing < 1) return;
     box.current?.querySelector(`[data-a="${playing}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -250,7 +273,8 @@ function Reader(props: {
 
   useEffect(() => {
     const el = box.current?.querySelector(`[data-a="${startAyah}"]`);
-    if (el && startAyah > 1) el.scrollIntoView({ block: 'start' });
+    // A shared ayah: its start just under the reader's sticky top line (the page scrolls on /quran/…).
+    if (el && startAyah > 1) { el.scrollIntoView({ block: 'start' }); if (lit && box.current && box.current.scrollHeight <= box.current.clientHeight + 4) window.scrollBy(0, -76); }
     else box.current?.scrollTo({ top: 0 });
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -269,7 +293,8 @@ function Reader(props: {
         // Bookmark follows the reader, at most once a second.
         if (last) setQ({ surah: n, ayah: last });
       },
-      { root, threshold: 0.6 },
+      // On the Quran's own page the whole page scrolls, not the reader.
+      { root: root.scrollHeight > root.clientHeight + 4 ? root : null, threshold: 0.6 },
     );
     root.querySelectorAll('[data-a]').forEach((el) => io.observe(el));
     return () => io.disconnect();
@@ -287,17 +312,27 @@ function Reader(props: {
         <button type="button" onClick={() => setQ({ size: Math.min(40, size + 2) })} aria-label={_t("Крупнее")}>A+</button>
       </div>
       <div className="q-read" ref={box}>
+        {!lit && <p className="q-hint">{_t("Нажми на аят, чтобы послушать, скопировать или поделиться.")}</p>}
         {n !== 1 && n !== 9 && <p className={'basmala' + (playing === 0 ? ' on' : '')}>بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>}
         {s[4].map(([ar, ru], i) => (
-          <div className={'ayah' + (playing === i + 1 ? ' on' : '')} key={i} data-a={i + 1}>
+          <div className={'ayah' + (playing === i + 1 ? ' on' : '') + (lit === i + 1 ? ' lit' : '')} key={i} data-a={i + 1}
+            onClick={(e) => { if (!(e.target as HTMLElement).closest('button')) setLit(lit === i + 1 ? 0 : i + 1); }}>
             <p className="ayah-ar" lang="ar" dir="rtl" style={{ fontSize: size }}>
               {ar} <button type="button" className="ayah-n" onClick={() => onListen(i + 1)} aria-label={_t("Слушать с аята {0}", i + 1)}>{i + 1}</button>
             </p>
             {reading && <p className="ayah-tr">{reading[i]}</p>}
             {translation && <p className="ayah-ru" lang={lang}><span>{n}:{i + 1}</span> {ru}</p>}
+            {lit === i + 1 && (
+              <div className="ayah-act">
+                <button type="button" disabled={!canListen} onClick={() => onListen(i + 1)}>▶ {_t("Слушать")}</button>
+                <button type="button" onClick={() => { setShare(i + 1); track('quran', 'ayah_share'); }}>↗ {_t("Поделиться")}</button>
+                <button type="button" onClick={() => copy(i + 1)}>{copied === i + 1 ? `✓ ${_t("Скопировано")}` : _t("Копировать")}</button>
+              </div>
+            )}
           </div>
         ))}
         {onNext && <button type="button" className="pri-btn next-surah" onClick={onNext}>{_t("Следующая сура")}</button>}
+        {share > 0 && <SvcShare spec={quranSpec(n, s[1], share, s[4][share - 1][0], s[4][share - 1][1])} onClose={() => setShare(0)} />}
         {reading && <p className="q-src">{_t("Чтение русскими буквами составлено по правилам из арабского текста. Оно помогает читать вместе с арабским, но не передаёт все правила таджвида. Сверяйся с арабским текстом и чтецом.")}</p>}
       </div>
     </>

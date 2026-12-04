@@ -2,14 +2,19 @@
 // living-muslim.app/prayer, /qibla, /zakat, /test/umrah|salah|hard (and /en/…), plus /circle/<code> (only a link
 // preview that opens the circle in the app). Each page is the app's own index.html with its own title and
 // link-preview tags; the picture under the link is drawn here. Nothing is stored.
+// Wave 2 (approved 04.12.2026): /quran (/quran/36, /quran/94/5 with the ayah in the picture), /azkar, /khutba,
+// /courses and /course/<id>, /new. The Quran's pages also carry the text for search engines.
 // Reached through api/hit.js (?svc=page | ?svc=img), because the Hobby plan allows only 12 functions.
+import { readFile } from 'node:fs/promises';
 import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes } from 'adhan';
 import { appShell, crescent, loadFonts } from './_halal.js';
+import { arLines } from './_ar.js';
+import { BUILTIN_INFO } from './_builtin-courses.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
-export const SVC = ['prayer', 'qibla', 'zakat', 'test'];
+export const SVC = ['prayer', 'qibla', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new'];
 const TESTS = ['umrah', 'salah', 'hard'];
 
 const T = {
@@ -22,7 +27,20 @@ const T = {
       salah: { kick: 'ТЕСТ', title: 'Тест «Намаз и Коран» · Living Muslim', h: 'Намаз и Коран: где ты сейчас?', d: 'Короткий тест: что уже получается в намазе и чтении Корана и с чего начать. Бесплатно.', foot: 'Пройди тест за 3 минуты' },
       hard: { kick: 'ТЕСТ', title: 'Тест «Что мне даётся труднее» · Living Muslim', h: 'Что мне даётся труднее?', d: 'Вера, тело, питание, ум: короткий тест покажет, где труднее всего и с чего начать. Бесплатно.', foot: 'Пройди тест за 3 минуты' },
     },
-    services: { kick: 'СЕРВИСЫ', title: 'Сервисы · Living Muslim', h: 'Время намаза, кибла, закят, халяль-сканер', d: 'Полезное для мусульманина каждый день. Бесплатно и без регистрации.', foot: 'Бесплатно · без регистрации' },
+    services: { kick: 'СЕРВИСЫ', title: 'Сервисы · Living Muslim', h: 'Намаз, кибла, Коран, азкары, халяль-сканер', d: 'Полезное для мусульманина каждый день. Бесплатно и без регистрации.', foot: 'Бесплатно · без регистрации' },
+    quran: {
+      kick: 'КОРАН', title: 'Коран с переводом смыслов и чтецами · Living Muslim', h: 'Коран с переводом и 240 чтецами',
+      d: '114 сур с переводом смыслов и транскрипцией, слушать любого из 240 чтецов. Бесплатно и без регистрации.', foot: 'Читай и слушай бесплатно',
+      sura: 'КОРАН · СУРА {0}', suraTitle: 'Сура {0} ({1}) с переводом смыслов · Коран · Living Muslim', suraH: 'Сура {0} · {1}',
+      suraD: '{0}: {1} аятов, {2}. Перевод смыслов Э. Кулиева, транскрипция и 240 чтецов. Бесплатно.', suraFoot: '{0} аятов · перевод и чтецы',
+      meccan: 'мекканская', medinan: 'мединская', ayahTitle: '«{0}» · Коран {1}', ayahFoot: 'Сура «{0}», аят {1}',
+      list: 'Все 114 сур', h1: 'Сура {0}. {1} ({2})',
+    },
+    azkar: { kick: 'АЗКАРЫ', title: 'Утренние и вечерние азкары · Living Muslim', h: 'Утренние и вечерние азкары', d: 'По «Крепости мусульманина», с транскрипцией и переводом, счётчик нажатием. 5 минут утром и вечером. Бесплатно.', foot: '5 минут утром и вечером', m: 'Утренние азкары · 5 минут', e: 'Вечерние азкары · 5 минут' },
+    khutba: { kick: 'ПЕРЕВОД ХУТБЫ', title: 'Перевод хутбы в мечети · Living Muslim', h: 'Перевод хутбы прямо в мечети', d: 'Телефон слушает имама и показывает перевод текстом. С арабского, турецкого и английского. Бесплатно, нужен вход.', foot: 'Понимай каждую джуму' },
+    courses: { kick: 'КУРСЫ', title: 'Курсы по исламу и жизни · Living Muslim', h: 'Курсы по исламу и жизни', d: 'Короткие видеоуроки с заметками и тестами: сира, история пророков, намаз, бизнес, здоровье. Первый урок без входа. Бесплатно.', foot: 'Первый урок без входа' },
+    course: { kick: 'КУРС', title: 'Курс «{0}» · Living Muslim', h: 'Курс в Living Muslim', d: 'Видеоуроки с заметками и тестом в конце. Первый урок без входа, бесплатно.', by: '{0}. ', foot: 'Первый урок без входа' },
+    new: { kick: 'НОВЫЙ ПУТЬ', title: 'Новый путь: для тех, кто недавно принял ислам · Living Muslim', h: 'Новый путь · 40 маленьких шагов', d: 'Для тех, кто недавно принял ислам: шахада, чистота, омовение, первый намаз. По одному шагу в день, спокойно и без спешки. Бесплатно.', foot: 'По одному шагу в день' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     city: 'Время намаза: {0}', names: ['Фаджр', 'Зухр', 'Аср', 'Магриб', 'Иша'],
   },
@@ -35,7 +53,20 @@ const T = {
       salah: { kick: 'TEST', title: 'Test: prayer and Quran · Living Muslim', h: 'Prayer and Quran: where are you now?', d: 'A short test: what already works in your prayer and Quran reading, and where to start. Free.', foot: 'Take the test in 3 minutes' },
       hard: { kick: 'TEST', title: 'Test: what is hardest for me? · Living Muslim', h: 'What is hardest for me?', d: 'Faith, body, food, mind: a short test shows where it is hardest and where to start. Free.', foot: 'Take the test in 3 minutes' },
     },
-    services: { kick: 'TOOLS', title: 'Tools · Living Muslim', h: 'Prayer times, qibla, zakat, halal scanner', d: 'Useful things for a Muslim every day. Free, no sign-up.', foot: 'Free · no sign-up' },
+    services: { kick: 'TOOLS', title: 'Tools · Living Muslim', h: 'Prayer, qibla, Quran, adhkar, halal scanner', d: 'Useful things for a Muslim every day. Free, no sign-up.', foot: 'Free · no sign-up' },
+    quran: {
+      kick: 'QURAN', title: 'Quran with translation and reciters · Living Muslim', h: 'The Quran with translation and 240 reciters',
+      d: '114 surahs with translation and transliteration, listen to any of 240 reciters. Free, no sign-up.', foot: 'Read and listen for free',
+      sura: 'QURAN · SURAH {0}', suraTitle: 'Surah {0} ({1}) with translation · Quran · Living Muslim', suraH: 'Surah {0} · {1}',
+      suraD: '{0}: {1} ayahs, {2}. Saheeh International translation, transliteration and 240 reciters. Free.', suraFoot: '{0} ayahs · translation and reciters',
+      meccan: 'Meccan', medinan: 'Medinan', ayahTitle: '«{0}» · Quran {1}', ayahFoot: 'Surah {0}, ayah {1}',
+      list: 'All 114 surahs', h1: 'Surah {0}. {1} ({2})',
+    },
+    azkar: { kick: 'ADHKAR', title: 'Morning and evening adhkar · Living Muslim', h: 'Morning and evening adhkar', d: 'From «Fortress of the Muslim», with transliteration and meaning, a tap counter. 5 minutes in the morning and evening. Free.', foot: '5 minutes morning and evening', m: 'Morning adhkar · 5 minutes', e: 'Evening adhkar · 5 minutes' },
+    khutba: { kick: 'KHUTBAH TRANSLATION', title: 'Khutbah translation in the mosque · Living Muslim', h: 'Khutbah translation right in the mosque', d: 'Your phone listens to the imam and shows the translation as text. From Arabic, Turkish and English. Free, sign-in needed.', foot: 'Understand every Jumuah' },
+    courses: { kick: 'COURSES', title: 'Courses on Islam and life · Living Muslim', h: 'Courses on Islam and life', d: 'Short video lessons with notes and tests: seerah, stories of the prophets, prayer, business, health. First lesson without sign-up. Free.', foot: 'First lesson without sign-up' },
+    course: { kick: 'COURSE', title: 'Course «{0}» · Living Muslim', h: 'A course on Living Muslim', d: 'Video lessons with notes and a test at the end. First lesson without sign-up, free.', by: '{0}. ', foot: 'First lesson without sign-up' },
+    new: { kick: 'NEW PATH', title: 'New path: for those who have just accepted Islam · Living Muslim', h: 'New path · 40 small steps', d: 'For those who have just accepted Islam: shahada, purity, wudu, the first prayer. One step a day, calmly and without hurry. Free.', foot: 'One step a day' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     city: 'Prayer times: {0}', names: ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'],
   },
@@ -65,11 +96,64 @@ function linkTimes(q, lang) {
   return { city: clean(q.c, 40), day, times: [t.fajr, t.dhuhr, t.asr, t.maghrib, t.isha].map(hm) };
 }
 
+// The Quran's text (the same files the app reads), kept for the life of the function.
+const QURAN = {};
+function quranData(lang) {
+  if (!QURAN[lang]) {
+    QURAN[lang] = readFile(new URL(`../public/quran-${lang}.json`, import.meta.url), 'utf8').then(JSON.parse);
+    QURAN[lang].catch(() => { delete QURAN[lang]; });
+  }
+  return QURAN[lang];
+}
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const SBKEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+/** A course's title: a starter one from the catalog, else the owner's list (lm_courses). */
+async function courseInfo(id, lang) {
+  const b = BUILTIN_INFO[id];
+  if (b) return { t: lang === 'en' ? b.te : b.t, c: lang === 'en' ? b.ce : b.c };
+  try {
+    const r = await fetch(`${SB}/rest/v1/lm_courses?yt=eq.${encodeURIComponent(id)}&select=title,channel,hidden&limit=1`, { headers: { apikey: SBKEY }, signal: AbortSignal.timeout(2500) });
+    const [row] = r.ok ? await r.json() : [];
+    return row && !row.hidden ? { t: clean(row.title, 90), c: clean(row.channel, 60) } : null;
+  } catch { return null; }
+}
+const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '').replace(/[\s.,;:!?-]+$/, '')}…` : s);
+
 /** What a page is about: the words and the address of its picture. */
-function look(req) {
+async function look(req) {
   const lang = req.query.en ? 'en' : 'ru';
   const s = String(req.query.s || '');
   const t = T[lang];
+  if (s === 'quran') {
+    const q = t.quran;
+    // /quran/94/5 arrives as n=94&a=5 (rewrites), the picture asks with k=94/5.
+    const [kn, ka] = String(req.query.k || '').split('/');
+    const n = Number(req.query.n || kn), a = Number(req.query.a || ka);
+    if (!(n >= 1 && n <= 114)) return { lang, s, ...q, path: '/quran' };
+    const data = await quranData(lang).catch(() => null);
+    const su = data?.[n - 1];
+    if (!su) return { lang, s, ...q, path: `/quran/${n}` };
+    const [ar, name, mean, kind, ayahs] = su;
+    const base = { lang, s, n, su, name, h1: fill(q.h1, n, name, mean) };
+    if (a >= 1 && a <= ayahs.length) {
+      const [aar, atr] = ayahs[a - 1];
+      return { ...base, a, ar: aar, tr: atr, kick: `${q.kick} · ${n}:${a}`, h: fill(q.ayahFoot, name, a), d: cut(atr, 300), foot: fill(q.ayahFoot, name, a), title: fill(q.ayahTitle, cut(atr, 70), `${n}:${a}`), path: `/quran/${n}/${a}` };
+    }
+    return { ...base, arName: ar, kick: fill(q.sura, n), h: fill(q.suraH, name, mean), d: fill(q.suraD, mean, ayahs.length, kind === 'meccan' ? q.meccan : q.medinan), foot: fill(q.suraFoot, ayahs.length), title: fill(q.suraTitle, name, n), path: `/quran/${n}` };
+  }
+  if (s === 'azkar') {
+    const p = req.query.p === 'm' || req.query.p === 'e' ? req.query.p : '';
+    return { lang, s, ...t.azkar, ...(p ? { h: t.azkar[p], p } : {}), path: '/azkar' };
+  }
+  if (s === 'course') {
+    const id = clean(req.query.k, 64).replace(/[^\w-]/g, '');
+    if (!id) return null;
+    const c = await courseInfo(id, lang);
+    const x = t.course;
+    return { lang, s, k: id, kick: x.kick, foot: x.foot, h: c?.t || x.h, d: `${c?.c ? fill(x.by, c.c) : ''}${x.d}`, title: c ? fill(x.title, c.t) : x.h, path: `/course/${id}` };
+  }
+  if (['khutba', 'courses', 'new'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
   if (s === 'circle') {
     const code = clean(req.query.code, 16).replace(/[^a-z0-9]/gi, '');
     const n = clean(req.query.n, 40);
@@ -81,7 +165,7 @@ function look(req) {
     return { lang, s, k, ...x, path: `/test/${k}` };
   }
   if (s === 'services') return { lang, s, ...t.services, path: '/services' };
-  if (!SVC.includes(s)) return null;
+  if (!['prayer', 'qibla', 'zakat'].includes(s)) return null;
   const x = t[s];
   const pt = s === 'prayer' ? linkTimes(req.query, lang) : null;
   return { lang, s, ...x, pt, path: `/${s}`, title: pt?.city ? `${fill(t.city, pt.city)} · ${pt.day}` : x.title };
@@ -89,14 +173,15 @@ function look(req) {
 
 /** GET ?svc=page&s=…: the service's page with its own title and link preview. */
 export async function svcPage(req, res) {
-  const L = look(req);
+  const L = await look(req);
   if (!L) return res.status(404).end();
   if (L.s === 'services') return res.redirect(302, L.lang === 'en' ? '/en/services' : '/services'); // a page of its own (scripts/landing.mjs)
   const host = hostOf(req);
   const origin = `https://${host}`;
   const keep = new URLSearchParams();
   for (const k of ['lat', 'lng', 'tz', 'm', 'z', 'c']) if (req.query[k]) keep.set(k, clean(req.query[k], 60));
-  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(L.k ? { k: L.k } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}) });
+  const sub = L.s === 'quran' && L.n ? `${L.n}${L.a ? `/${L.a}` : ''}` : L.k;
+  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.p ? { p: L.p } : {}) });
   const img = `${origin}/api/hit?${imgQ}`;
   const pre = L.lang === 'en' ? '/en' : '';
   const desc = L.pt ? `${T[L.lang].names.map((n, i) => `${n} ${L.pt.times[i]}`).join(' · ')}. ${L.d}` : L.d;
@@ -123,7 +208,8 @@ export async function svcPage(req, res) {
     html = base.replace(/<meta name="apple-mobile-web-app-title"[^>]*>\n?/, '')
       .replace(/<title>[^<]*<\/title>/, meta)
       .replace('<html lang="ru">', `<html lang="${L.lang}">`)
-      .replace('data-page="app"', `data-page="${L.s === 'test' ? `test-${L.k}` : L.s}"`);
+      .replace('data-page="app"', `data-page="${L.s === 'test' ? `test-${L.k}` : L.s}"`)
+      .replace('<div id="root">', `${await seoText(L)}<div id="root">`);
   } else {
     const to = `/app/?tab=practice${L.lang === 'en' ? '&lang=en' : ''}`;
     html = `<!doctype html><html lang="${L.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${meta}<meta http-equiv="refresh" content="0;url=${to}"></head><body><script>location.replace(${JSON.stringify(to)})</script></body></html>`;
@@ -131,6 +217,20 @@ export async function svcPage(req, res) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', base ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store');
   return res.status(200).send(html);
+}
+
+/** The Quran's words in the page itself, for search engines and readers without scripts. */
+async function seoText(L) {
+  if (L.s !== 'quran') return '';
+  const pre = L.lang === 'en' ? '/en' : '';
+  if (!L.su) {
+    const data = await quranData(L.lang).catch(() => null);
+    if (!data) return '';
+    const items = data.map((x, i) => `<li><a href="${pre}/quran/${i + 1}">${i + 1}. ${esc(x[1])} (${esc(x[2])})</a></li>`).join('');
+    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(T[L.lang].quran.list)}</h2><ol>${items}</ol></noscript>\n`;
+  }
+  const ayahs = L.su[4].map(([ar, tr], i) => `<p id="a${i + 1}"><span lang="ar" dir="rtl">${esc(ar)}</span><br>${L.n}:${i + 1} ${esc(tr)}</p>`).join('');
+  return `<noscript><h1>${esc(L.h1)}</h1>${ayahs}<p><a href="${pre}/quran">${esc(T[L.lang].quran.list)}</a></p></noscript>\n`;
 }
 
 function ogTags({ title, desc, url, canon, img, app }) {
@@ -153,21 +253,39 @@ function ogTags({ title, desc, url, canon, img, app }) {
 
 // ---------- the preview picture (1200×630 PNG) ----------
 
+let amiri = null;
+const arFont = () => (amiri ??= readFile(new URL('./_fonts/Amiri-Ar.woff', import.meta.url)));
+
 const h = (type, style, ...children) => ({ type, props: { style, children: children.length === 1 ? children[0] : children } });
 
 /** GET ?svc=img&s=…: the picture shown in WhatsApp / Telegram under the link (and «Отправить картинкой»). */
 export async function svcImage(req, res) {
-  const L = look(req);
+  const L = await look(req);
   if (!L) return res.status(404).end();
-  const f = await loadFonts();
-  const site = `living-muslim.app${L.s === 'circle' ? '' : L.path}`;
+  const f = L.ar || L.arName ? [...await loadFonts(), { name: 'Ar', data: await arFont(), weight: 400, style: 'normal' }] : await loadFonts();
+  const site = `living-muslim.app${L.s === 'circle' ? '' : L.s === 'course' ? '/courses' : L.path}`;
   const top = h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 56px', height: 110, background: 'linear-gradient(160deg, #0d4634, #1b5f4c)', color: '#FBF4E6' },
     h('div', { display: 'flex', alignItems: 'center', gap: 16, fontFamily: 'Sans', fontWeight: 700, fontSize: 30, letterSpacing: 3 }, crescent(40, '#E0B45C'), L.kick),
     h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: 38 }, 'Living Muslim'));
   const foot = h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 56px', height: 96, background: '#F1E4C8', color: '#8F6519', fontFamily: 'Sans', fontWeight: 700, fontSize: 32 },
     h('div', { display: 'flex' }, L.foot), h('div', { display: 'flex' }, site));
   let mid;
-  if (L.pt) {
+  if (L.ar) {
+    // One ayah: the Arabic (joined and ordered in _ar.js), then the translation.
+    const letters = [...L.ar].filter((c) => /\p{L}/u.test(c)).length;
+    const [size, per] = letters <= 80 ? [64, 40] : letters <= 120 ? [54, 50] : [46, 60];
+    const lines = arLines(L.ar, per, 2);
+    mid = h('div', { display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'center', gap: 22, padding: '0 56px' },
+      h('div', { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 },
+        ...lines.map((ln) => h('div', { display: 'flex', fontFamily: 'Ar', fontSize: size, color: '#11553A', lineHeight: 1.55 }, ln))),
+      h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: L.tr.length > 120 ? 32 : 38, color: '#2B2219', lineHeight: 1.3 }, cut(L.tr, lines.length > 1 ? 150 : 210)));
+  } else if (L.arName) {
+    mid = h('div', { display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'space-between', gap: 40, padding: '0 56px' },
+      h('div', { display: 'flex', flexDirection: 'column', gap: 18, flex: 1 },
+        h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: 66, color: '#2B2219', lineHeight: 1.1 }, L.h),
+        h('div', { display: 'flex', fontFamily: 'Sans', fontSize: 31, color: '#6B5B47', lineHeight: 1.4 }, L.d)),
+      h('div', { display: 'flex', fontFamily: 'Ar', fontSize: 120, color: '#11553A' }, arLines(L.arName, 30, 1)[0]));
+  } else if (L.pt) {
     const names = T[L.lang].names;
     mid = h('div', { display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'center', gap: 26, padding: '0 56px' },
       h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: 56, color: '#2B2219' }, `${L.pt.city || ''}${L.pt.city ? ' · ' : ''}${L.pt.day}`),
