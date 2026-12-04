@@ -30,4 +30,50 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
   mkdirSync('dist/pricing', { recursive: true });
   writeFileSync('dist/pricing/index.html', `${head}\n<main id="top">\n${readFileSync('landing/pricing-section.html', 'utf8')}\n${join}</main>\n${tail}`);
 }
-console.log('landing at /, app at /app/, hidden pricing at /pricing/');
+
+// Tools page /services and /en/services (04.12.2026): every service that opens without signing in.
+// Built like /pricing/ from the landing's head, header and footer plus landing/services-section.html.
+// Unlike the landing it never sends returning users to the app: the page is for trying things.
+{
+  const land = readFileSync('landing/index.html', 'utf8');
+  const rep = (h, from, to) => { if (!h.includes(from)) throw new Error(`services: not found ${from.slice(0, 60)}`); return h.split(from).join(to); };
+  const TT = {
+    ru: { title: 'Сервисы для мусульман без регистрации · Living Muslim', desc: 'Бесплатно и без регистрации: время намаза для любого города, кибла, халяль-сканер, калькулятор закята и тесты.', og: 'Сервисы · Living Muslim' },
+    en: { title: 'Free Muslim tools, no sign-up · Living Muslim', desc: 'Free, no sign-up: prayer times for any city, qibla, halal scanner, zakat calculator and tests.', og: 'Tools · Living Muslim' },
+  };
+  for (const l of ['ru', 'en']) {
+    const t = TT[l], path = l === 'en' ? '/en/services' : '/services';
+    let head = land.slice(0, land.indexOf('</header>') + '</header>'.length);
+    head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '').replace(/<meta property="og:[^>]*>\n/g, '');
+    head = head.replace(/<title>[^<]*<\/title>/, `<title>${t.title}</title>`);
+    head = head.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${t.desc}">`);
+    head = rep(head, '<meta name="apple-mobile-web-app-title" content="Living Muslim">', [
+      `<meta name="apple-mobile-web-app-title" content="${l === 'en' ? 'Muslim tools' : 'Сервисы'}">`,
+      `<link rel="canonical" href="https://living-muslim.app${path}">`,
+      '<link rel="alternate" hreflang="ru" href="https://living-muslim.app/services">',
+      '<link rel="alternate" hreflang="en" href="https://living-muslim.app/en/services">',
+      '<link rel="alternate" hreflang="x-default" href="https://living-muslim.app/services">',
+      '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Living Muslim">',
+      `<meta property="og:title" content="${t.og}">`, `<meta property="og:description" content="${t.desc}">`,
+      `<meta property="og:url" content="https://living-muslim.app${path}">`,
+      `<meta property="og:image" content="https://living-muslim.app/api/hit?svc=img&amp;s=services${l === 'en' ? '&amp;en=1' : ''}">`,
+      '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+      '<meta name="twitter:card" content="summary_large_image">',
+    ].join('\n'));
+    head = rep(head, "if (q.has('home')) return;", 'return; // the tools page never sends people on to the app');
+    if (l === 'en') head = rep(head, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
+    head = head.replace(/href="#/g, 'href="/#');
+    head = rep(head, '<a class="svc-l" href="/services"', '<a class="svc-l on" aria-current="page" href="/services"');
+    let tail = land.slice(land.indexOf('<footer>'));
+    tail = rep(tail, 'data-page="landing"', 'data-page="services"');
+    // The language flags switch between /services and /en/services, and the title follows.
+    tail = rep(tail, 'var EN_PATH = /^\\/en\\/?$/.test(location.pathname);', 'var EN_PATH = /^\\/en\\/services\\/?$/.test(location.pathname);');
+    tail = rep(tail, "var want = l === 'en' ? '/en/' : '/';", "var want = l === 'en' ? '/en/services' : '/services';");
+    tail = rep(tail, "if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {", "if (/^\\/(en\\/)?services\\/?$/.test(location.pathname) && location.pathname !== want) {");
+    tail = rep(tail, "document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';", `document.title = l === 'en' ? ${JSON.stringify(TT.en.title)} : ${JSON.stringify(TT.ru.title)};`);
+    const out = l === 'en' ? 'dist/en/services' : 'dist/services';
+    mkdirSync(out, { recursive: true });
+    writeFileSync(`${out}/index.html`, `${head}\n<main id="top">\n${readFileSync('landing/services-section.html', 'utf8')}</main>\n${tail}`);
+  }
+}
+console.log('landing at /, app at /app/, hidden pricing at /pricing/, tools at /services');
