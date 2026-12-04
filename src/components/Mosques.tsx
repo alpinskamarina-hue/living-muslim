@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
 import { hhmm } from '../dates';
-import { here } from '../safar';
+import { distanceKm, here } from '../safar';
 import { qibla as qiblaDeg } from '../safar';
 import { Qibla } from './Safar';
 import {
   type CardInfo, type MyMosque, type Near, type Pos, FRIDAY_SUNNAH,
   cachedNear, distLabel, findMosques, hideCard, lastPos, locate, mapsSearchUrl, mosq, mosqueCard,
-  mosqueName, routeUrl, setMine, sortNear, toggleFriday, wayLabel,
+  mosqueName, routeUrl, setMine, sortNear, toggleFriday, wayLabel, walkMin, driveMin,
 } from '../mosques';
 import { _t, _tj } from '../i18n';
+import { GMap, type MapPt } from './GMap';
+import { openState, placePhoto } from '../gmaps';
+import { prayerTimes, windowState } from '../prayer';
 import { useSec } from '../usage';
 import { ShareBtn } from './SvcShare';
 import { qiblaSpec } from './SvcSpecs';
@@ -118,7 +121,7 @@ export function QiblaScreen({ state, update, today, start, onClose }: { state: A
     <div className="sess light-sess">
       <div className="sess-top">
         <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
-        <div><b>{tab === 'qibla' ? _t("Кибла") : _t("Мечети рядом")}</b><small>{tab === 'qibla' ? h.place : _t("В радиусе 3 км · данные OpenStreetMap")}</small></div>
+        <div><b>{tab === 'qibla' ? _t("Кибла") : _t("Мечети рядом")}</b><small>{tab === 'qibla' ? h.place : _t("В радиусе 3 км · Google Карты")}</small></div>
       </div>
       <div className="seg">
         {([['qibla', _t("Кибла")], ['mosques', _t("Мечети рядом")]] as const).map(([k, l]) => (
@@ -144,6 +147,8 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
   const [edit, setEdit] = useState(false);
   const [manual, setManual] = useState(false);
   const [city, setCity] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const [flt, setFlt] = useState<Flt>('all');
 
   const search = async (p: { lat: number; lng: number }, fresh = false) => {
     setStatus('loading');
@@ -173,7 +178,9 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
 
   const choose = ({ km: _km, ...m }: Near) => update((s) => setMine(s, { ...m, jumuah: mine?.id === m.id ? mine.jumuah : undefined, jamaat: mine?.id === m.id ? mine.jamaat : undefined }));
   const mineKm = mine && pos ? sortNear([mine], pos, 1e6)[0].km : null;
-  const others = (list ?? []).filter((m) => m.id !== mine?.id);
+  const shown = (list ?? []).filter((m) => passes(m, flt));
+  const others = shown.filter((m) => m.id !== mine?.id);
+  const selM = sel ? (list ?? []).find((m) => m.id === sel) ?? null : null;
 
   return (
     <>
@@ -224,21 +231,30 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
 
       {status === 'ready' && pos && list && (
         <>
-          <Radar list={list} pos={pos} mineId={mine?.id} />
+          <GMap me={pos} center={pos} height={270} ring={3000} sel={sel} onSel={(id) => setSel(id === sel ? null : id)}
+            pts={mapPts(shown, list, mine?.id)} fallback={<Radar list={list} pos={pos} mineId={mine?.id} />} />
+          {selM && <MosqueSheet m={selM} n={list.indexOf(selM) + 1} state={state} today={today} isMine={selM.id === mine?.id}
+            onMine={() => (selM.id === mine?.id ? update((s) => setMine(s, null)) : choose(selM))} onClose={() => setSel(null)} />}
           {city && <p className="q-msg left">{_tj("Расстояние от центра: {0}. Для точного разреши геолокацию.", here(state, today).place)}</p>}
+          {list.length > 2 && (
+            <div className="seg mq-flt" role="group" aria-label={_t("Показать")}>
+              {FLT.map(([k, l]) => <button key={k} type="button" aria-pressed={flt === k} onClick={() => { setFlt(k); setSel(null); }}>{l()}</button>)}
+            </div>
+          )}
           {!mine && list.length > 0 && <p className="q-msg left">{_t("Отметь свою мечеть звёздочкой: она будет первой, и можно вписать время джамаата и хутбы.")}</p>}
           {list.length === 0 && <p className="q-msg left">{_t("В радиусе 3 км мечетей на карте нет. Попробуй поиск в Google Картах или добавь свою вручную.")}</p>}
+          {list.length > 0 && shown.length === 0 && <p className="q-msg left">{_t("Под этот фильтр ничего не подходит.")}</p>}
           {others.length > 0 && (
             <div className="h-card mq-list">
               {others.map((m) => {
                 const n = list.indexOf(m) + 1;
                 return (
-                  <div key={m.id} className="mq-row">
+                  <div key={m.id} className={`mq-row${m.id === sel ? ' on' : ''}`}>
                     <span className={`mq-n${m.kind === 'musalla' ? ' small' : ''}`}>{n}</span>
-                    <span className="mq-txt">
+                    <button type="button" className="mq-txt mq-open" onClick={() => setSel(m.id === sel ? null : m.id)}>
                       <b>{mosqueName(m)}</b>
-                      <small>{[distLabel(m.km), wayLabel(m.km), m.kind === 'musalla' ? _t("молельная комната") : '', m.addr].filter(Boolean).join(' · ')}</small>
-                    </span>
+                      <small>{[distLabel(m.km), wayLabel(m.km), m.kind === 'musalla' ? _t("молельная комната") : ''].filter(Boolean).join(' · ')}<Extra m={m} /></small>
+                    </button>
                     <a className="mq-route" href={routeUrl(m, m.km)} target="_blank" rel="noopener noreferrer" aria-label={_tj("Маршрут: {0}", mosqueName(m))}>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z" /></svg>
                     </a>
@@ -262,8 +278,78 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
         <span><b>{_t("Мечеть на «Сегодня»")}</b><small>{_t("За 40 минут до намаза, если мечеть ближе 2 км, и в пятницу перед Джума")}</small></span>
       </label>
       {mine && <button type="button" className="link-btn left" onClick={() => update((s) => setMine(s, null))}>{_t("Убрать «мою мечеть»")}</button>}
-      <p className="q-msg left tiny-note">{_t("Данные © участники OpenStreetMap. Время намаза в мечети может отличаться от расчётного: уточни у имама и впиши его сюда.")}</p>
+      <p className="q-msg left tiny-note">{_t("Данные: Google Карты и участники OpenStreetMap. Время намаза в мечети может отличаться от расчётного: уточни у имама и впиши его сюда.")}</p>
     </>
+  );
+}
+
+type Flt = 'all' | 'open' | 'mosque' | 'musalla';
+const FLT: [Flt, () => string][] = [['all', () => _t("Все")], ['open', () => _t("Открыто сейчас")], ['mosque', () => _t("Мечети")], ['musalla', () => _t("Молельные")]];
+function passes(m: Near, f: Flt) {
+  if (f === 'all') return true;
+  if (f === 'open') return openState(m.hours)?.open === true;
+  return m.kind === f;
+}
+
+/** Pins for the map: «★» for my mosque, the list number for the first nine, small dots after that. */
+export function mapPts(shown: Near[], all: Near[], mineId?: string): MapPt[] {
+  return shown.map((m) => {
+    const i = all.indexOf(m);
+    return { id: m.id, lat: m.lat, lng: m.lng, label: m.id === mineId ? '★' : String(i + 1), kind: m.id === mineId ? 'mine' : i < 9 ? 'top' : 'rest' };
+  });
+}
+
+/** « · ★ 4,8 (312) · открыто» after the distance. */
+function Extra({ m }: { m: Near }) {
+  const o = openState(m.hours);
+  return (
+    <>
+      {m.rating ? <> · <span className="mq-star-r">★ {m.rating.toFixed(1).replace('.', _t(","))}</span>{m.nRating ? ` (${m.nRating})` : ''}</> : null}
+      {o && <> · <span className={o.open ? 'mq-on' : 'mq-off'}>{o.open ? _t("открыто") : o.at ? _tj("закрыто до {0}", o.at) : _t("закрыто")}</span></>}
+    </>
+  );
+}
+
+/** The card of one mosque: photo, address, rating, hours, phone, route, «my mosque». */
+function MosqueSheet({ m, n, state, today, isMine, onMine, onClose }: { m: Near; n: number; state: AppState; today: string; isMine: boolean; onMine: () => void; onClose: () => void }) {
+  const [photo, setPhoto] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setPhoto(null);
+    ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (!m.gid) return;
+    let dead = false;
+    placePhoto(m.gid).then((u) => { if (!dead) setPhoto(u); }).catch(() => {});
+    return () => { dead = true; };
+  }, [m.gid, m.id]);
+  const o = openState(m.hours);
+  const now = new Date();
+  const t = prayerTimes({ ...here(state, today), offsets: state.settings.offsets }, now);
+  const { current, next } = windowState(t, now);
+  const way = m.km <= 2 ? walkMin(m.km) : driveMin(m.km);
+  const arrive = new Date(now.getTime() + way * 60000);
+  const pr = next ?? current;
+  return (
+    <div ref={ref} className="h-card mq-sheet">
+      <button type="button" className="mq-x" onClick={onClose} aria-label={_t("Закрыть")}>×</button>
+      {photo && <img className="mq-photo" src={photo} alt="" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />}
+      <b className="mq-sname">{isMine ? '★ ' : n > 0 ? `${n}. ` : ''}{mosqueName(m)}</b>
+      <small>{[m.addr, distLabel(m.km), wayLabel(m.km), m.kind === 'musalla' ? _t("молельная комната") : ''].filter(Boolean).join(' · ')}</small>
+      {(m.rating || o) && (
+        <span className="mq-meta">
+          {m.rating ? <span className="mq-star-r">★ {m.rating.toFixed(1).replace('.', _t(","))}</span> : null}
+          {m.nRating ? ` ${_t("({0} отзывов)", m.nRating)}` : ''}
+          {m.rating && o ? ' · ' : ''}
+          {o && <span className={o.open ? 'mq-on' : 'mq-off'}>{o.open ? (o.at ? _tj("открыто до {0}", o.at) : _t("открыто круглосуточно")) : o.at ? _tj("закрыто, откроется в {0}", o.at) : _t("сейчас закрыто")}</span>}
+        </span>
+      )}
+      {pr && <span className="mq-tip">{_tj("{0} в {1} · выйдешь сейчас, будешь там в {2}", ANCHOR_LABEL[pr].ru, hhmm(t[pr]), hhmm(arrive))}</span>}
+      <div className="mq-btns">
+        <a className="mq-go" href={routeUrl(m, m.km)} target="_blank" rel="noopener noreferrer">{_t("Маршрут")}</a>
+        <button type="button" className="mq-more" onClick={onMine}>{isMine ? _t("Убрать «мою»") : _t("☆ Моя мечеть")}</button>
+        {m.phone && <a className="mq-more mq-tel" href={`tel:${m.phone.replace(/[^\d+]/g, '')}`} aria-label={_tj("Позвонить: {0}", m.phone)}>☎</a>}
+      </div>
+    </div>
   );
 }
 
@@ -324,6 +410,67 @@ function Radar({ list, pos, mineId }: { list: Near[]; pos: Pos; mineId?: string 
         ))}
         <circle cx="0" cy="0" r="13" className="me" />
       </svg>
+    </div>
+  );
+}
+
+/** «Мечеть к Асру» under the prayer times on /prayer: a small map, the nearest (or my) mosque, a route. */
+export function PrayerMosque({ state, today, next, moreHref }: { state: AppState; today: string; next: Anchor | null; moreHref: string }) {
+  const mine = mosq(state).mine ?? null;
+  const [pos, setPos] = useState<Pos | null>(() => { const p = lastPos(); return p && Date.now() - p.at < 6 * 3600e3 ? p : null; });
+  const [list, setList] = useState<Near[] | null>(null);
+  const [st, setSt] = useState<'idle' | 'busy' | 'denied' | 'error' | 'ok'>('idle');
+  // The phone is far from the city chosen for prayer times (planning a trip, a friend's city):
+  // show mosques around that city's centre instead, without the blue dot.
+  const city = here(state, today);
+  const near = (p: Pos): Pos => (distanceKm(p, city) > 30 ? { lat: city.lat, lng: city.lng, at: p.at } : p);
+  const run = async (p0: Pos) => {
+    const p = near(p0);
+    setPos(p); setSt('busy');
+    try { setList(sortNear(await findMosques(p), p)); setSt('ok'); } catch { setSt('error'); }
+  };
+  // Location already allowed: show straight away; otherwise wait for a tap, never a surprise prompt.
+  useEffect(() => {
+    if (pos) { run(pos); return; } // the cached list comes back at once
+    locate(true).then((p) => { if (p) run(p); });
+  }, [city.lat, city.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  const atCity = !!pos && pos.lat === city.lat && pos.lng === city.lng;
+  const ask = async () => { setSt('busy'); const p = await locate(false); if (p) run(p); else setSt('denied'); };
+
+  const all = list ?? [];
+  const mineNear = mine && pos ? { ...mine, km: sortNear([mine], pos, 1e6)[0].km } : null;
+  const top: Near | null = mineNear && mineNear.km <= 5 ? mineNear : all[0] ?? null;
+  const shown = [...(mineNear && mineNear.km <= 5 && !all.some((m) => m.id === mineNear.id) ? [mineNear] : []), ...all.slice(0, 4)];
+  const label = next ? _tj("Мечеть к {0}", ANCHOR_LABEL[next].ru) : _t("Мечеть рядом");
+  return (
+    <div className="h-card pm-card">
+      <small className="sv-lbl">{label}</small>
+      {st !== 'ok' && (
+        <>
+          {st === 'idle' && <p className="tiny">{_t("Покажу ближайшие мечети на карте, с расстоянием и маршрутом.")}</p>}
+          {st === 'busy' && <p className="tiny">{_t("Ищу мечети рядом…")}</p>}
+          {st === 'denied' && <p className="tiny">{_t("Телефон не дал место. Разреши геолокацию в настройках браузера.")}</p>}
+          {st === 'error' && <p className="tiny">{_t("Сервис карт сейчас не отвечает. Попробуй через минуту.")}</p>}
+          {st !== 'busy' && <button type="button" className="mq-go" onClick={ask}><IcT t={_t("📍 Показать мечети рядом")} /></button>}
+        </>
+      )}
+      {st === 'ok' && pos && (
+        <>
+          {atCity && <p className="tiny">{_tj("Мечети около центра: {0}", city.place)}</p>}
+          <GMap key={`${pos.lat},${pos.lng}`} me={atCity ? null : pos} center={pos} height={170} fit={4} pts={mapPts(shown, all, mine?.id)} onSel={() => { location.href = moreHref; }}
+            fallback={null} />
+          {top ? (
+            <div className="pm-row">
+              <span className="mq-txt">
+                <b>{top.id === mine?.id ? '★ ' : ''}{mosqueName(top)}</b>
+                <small>{[distLabel(top.km), wayLabel(top.km)].join(' · ')}<Extra m={top} /></small>
+              </span>
+              <a className="mq-go" href={routeUrl(top, top.km)} target="_blank" rel="noopener noreferrer">{_t("Маршрут")}</a>
+            </div>
+          ) : <p className="tiny">{_t("В радиусе 3 км мечетей на карте нет.")}</p>}
+          <a className="ghost-btn sv-link" href={moreHref}>{_t("Все мечети рядом на карте")}</a>
+        </>
+      )}
     </div>
   );
 }

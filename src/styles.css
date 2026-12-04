@@ -7619,3 +7619,39 @@ body.hp-on { background: var(--bg); }
 .svt-times b { font-variant-numeric: tabular-nums; }
 .sess-top .sess-sh { position: static; flex: none; margin-left: auto; width: 36px; height: 36px; }
 .sess-top .fsw + .sess-sh { margin-left: 6px; }
+
+/* Google Maps (04.12): map instead of the radar, mosque card, place picker. */
+.gmap { position: relative; width: 100%; border-radius: 16px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); margin-bottom: 12px; flex: none; box-sizing: border-box; }
+.gmap-box { position: absolute; inset: 0; }
+.gmap-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-2); font-size: 13px; }
+.gmap-me { position: absolute; left: 10px; bottom: 26px; width: 36px; height: 36px; border-radius: 10px; border: 0; background: #fff; color: #444; box-shadow: 0 1px 4px rgba(0,0,0,.25); display: grid; place-items: center; }
+.gmap-pin { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -26px 0 0 -13px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--green); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); pointer-events: none; }
+.mq-flt { padding: 0 0 10px; max-width: none; flex-wrap: wrap; }
+.mq-flt button { flex: 1 1 auto; font-size: 12.5px; padding: 7px 10px; white-space: nowrap; }
+.mq-open { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.mq-row.on { background: var(--green-soft); }
+.mq-star-r { color: #c38a14; font-weight: 700; }
+.mq-on { color: var(--green-2); font-weight: 700; }
+.mq-off { color: #a8432c; font-weight: 700; }
+.mq-sheet { position: relative; gap: 6px; margin-bottom: 12px; border-color: var(--green-2); flex: none; }
+.mq-sheet .mq-x { position: absolute; right: 8px; top: 8px; margin: 0; background: var(--surface); border-radius: 50%; font-size: 20px; z-index: 1; }
+.mq-photo { width: 100%; height: 150px; object-fit: cover; border-radius: 12px; display: block; background: var(--surface-2); }
+.mq-sname { font-size: 16px; padding-right: 32px; }
+.mq-sheet > small { color: var(--ink-2); font-size: 12.5px; }
+.mq-meta { font-size: 13px; }
+.mq-tip { background: var(--green-soft); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; }
+.mq-tel { flex: 0 0 48px; font-size: 18px; padding: 8px; }
+.pm-card { gap: 8px; flex: none; }
+.pm-card .gmap { margin-bottom: 0; }
+.pm-row { display: flex; gap: 10px; align-items: center; }
+.pm-row .mq-txt b { font-size: 15px; }
+.pm-row .mq-txt small { font-size: 12px; color: var(--ink-2); }
+.pm-row .mq-go { flex: none; padding: 9px 14px; }
+.pk-list { display: flex; flex-direction: column; }
+.pk-list button { text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 9px 4px; color: var(--ink); font: inherit; }
+.pk-list button small { display: block; color: var(--ink-2); font-size: 12px; }
+.pm-card .sv-lbl { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+.pk-card { gap: 8px; flex: none; }
+.pk-card input { width: 100%; box-sizing: border-box; }
+.pk-card .field { display: flex; flex-direction: column; width: 100%; }
+.pk-list button { width: 100%; }

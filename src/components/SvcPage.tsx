@@ -17,7 +17,9 @@ import { friendSignedIn, fromFriend, track } from '../usage';
 import { EmailSheet } from './EmailSheet';
 import { CityPicker } from './CityPicker';
 import { Qibla } from './Safar';
-import { Mosques } from './Mosques';
+import { Mosques, PrayerMosque } from './Mosques';
+import { PlacePicker } from './GMap';
+import { hasGmaps } from '../gmaps';
 import { Zakat } from './Zakat';
 import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
@@ -291,16 +293,19 @@ function usePlace(state: St, update: Upd) {
 
 function PlaceRow({ state, place }: { state: St; place: ReturnType<typeof usePlace> }) {
   const [edit, setEdit] = useState(false);
+  const [onMap, setOnMap] = useState(false);
   const s = state.settings;
   return (
     <>
       <div className="sv-place">
         <span>{place.busy === 'ip' || place.busy === 'phone' ? _t("Ищу, где ты…") : s.place}</span>
-        <button type="button" className="sv-chip" onClick={() => setEdit(!edit)} aria-expanded={edit}>{_t("Сменить город")}</button>
+        <button type="button" className="sv-chip" onClick={() => { setEdit(!edit); setOnMap(false); }} aria-expanded={edit}>{_t("Сменить город")}</button>
         <button type="button" className="sv-chip" onClick={place.whereAmI} disabled={place.busy === 'phone'}>{_t("Где я")}</button>
+        {hasGmaps() && <button type="button" className="sv-chip" onClick={() => { setOnMap(!onMap); setEdit(false); }} aria-expanded={onMap}>{_t("На карте")}</button>}
       </div>
       {place.busy === 'denied' && <p className="tiny">{_t("Телефон не дал место. Выбери город сам.")}</p>}
       {edit && <CityPicker value={{ name: s.place, lat: s.lat, lng: s.lng }} onPick={(p) => { place.pick(p); setEdit(false); }} />}
+      {onMap && <PlacePicker start={{ name: s.place, lat: s.lat, lng: s.lng }} onPick={(p) => { place.pick(p); setOnMap(false); }} onCancel={() => setOnMap(false)} />}
     </>
   );
 }
@@ -329,6 +334,7 @@ function PrayerBody({ state, update }: { state: St; update: Upd }) {
       <PlaceRow state={state} place={place} />
       <div className="h-card sv-next"><small>{day}</small><b>{_tj("{0} через {1}", nextName, left)}</b></div>
       <div className="h-card sv-times">{(['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const).map(row)}</div>
+      <PrayerMosque state={state} today={dayKey(now)} next={next ?? 'fajr'} moreHref={`${pre()}/qibla?tab=mosques`} />
       <div className="seg" role="group" aria-label={_t("Мазхаб для Асра")}>
         {(['shafi', 'hanafi'] as const).map((m) => (
           <button key={m} type="button" aria-pressed={s.madhab === m} onClick={() => update((x) => ({ ...x, settings: { ...x.settings, madhab: m } }))}>
@@ -346,7 +352,7 @@ function PrayerBody({ state, update }: { state: St; update: Upd }) {
 function QiblaBody({ state, update, today }: { state: St; update: Upd; today: string }) {
   const place = usePlace(state, update);
   const s = state.settings;
-  const [tab, setTab] = useState<'qibla' | 'mosques'>('qibla');
+  const [tab, setTab] = useState<'qibla' | 'mosques'>(() => (new URLSearchParams(location.search).get('tab') === 'mosques' ? 'mosques' : 'qibla'));
   return (
     <>
       <PlaceRow state={state} place={place} />
