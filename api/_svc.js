@@ -14,13 +14,14 @@ import { BUILTIN_INFO } from './_builtin-courses.js';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
-export const SVC = ['prayer', 'qibla', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'workout', 'ask'];
+export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'workout', 'ask'];
 const TESTS = ['umrah', 'salah', 'hard'];
 
 const T = {
   ru: {
     prayer: { kick: 'ВРЕМЯ НАМАЗА', title: 'Время намаза · Living Muslim', h: 'Время намаза для твоего города', d: 'Точное время пяти намазов на сегодня для любого города мира, со сменой мазхаба. Бесплатно и без регистрации.', foot: 'Время для твоего города' },
-    qibla: { kick: 'КИБЛА', title: 'Кибла и мечети рядом · Living Muslim', h: 'Где кибла? Компас прямо в телефоне', d: 'Направление на Каабу из любого места и ближайшие мечети. Бесплатно и без регистрации.', foot: 'Кибла из любого места' },
+    qibla: { kick: 'КИБЛА', title: 'Где кибла? Компас онлайн · Living Muslim', h: 'Где кибла? Компас прямо в телефоне', d: 'Направление на Каабу из любого места мира. Бесплатно и без регистрации.', foot: 'Кибла из любого места' },
+    mosques: { kick: 'МЕЧЕТИ РЯДОМ', title: 'Мечети рядом на карте · Living Muslim', h: 'Мечети рядом с тобой', d: 'Мечети и молельные комнаты рядом на карте: рейтинг, часы работы, телефон и маршрут. Бесплатно и без регистрации.', foot: 'Карта · рейтинг · часы работы' },
     zakat: { kick: 'ЗАКЯТ', title: 'Калькулятор закята · Living Muslim', h: 'Посчитай свой закят за минуту', d: 'Нисаб по золоту или серебру, 2,5% от того, что лежит год. Цифры остаются только на твоём телефоне. Бесплатно.', foot: 'Цифры не уходят с телефона' },
     test: {
       umrah: { kick: 'ТЕСТ', title: 'Тест: готов ли ты к умре? · Living Muslim', h: 'Готов ли ты к умре?', d: '12 вопросов, 3 минуты. Узнаешь, что уже готово и что осталось до поездки. Бесплатно.', foot: 'Пройди тест за 3 минуты' },
@@ -54,7 +55,8 @@ const T = {
   },
   en: {
     prayer: { kick: 'PRAYER TIMES', title: 'Prayer times · Living Muslim', h: 'Prayer times for your city', d: 'Exact times of the five prayers today for any city in the world, with your madhab. Free, no sign-up.', foot: 'Times for your city' },
-    qibla: { kick: 'QIBLA', title: 'Qibla and mosques nearby · Living Muslim', h: 'Where is the qibla? A compass in your phone', d: 'The direction of the Kaaba from anywhere, and the nearest mosques. Free, no sign-up.', foot: 'Qibla from anywhere' },
+    qibla: { kick: 'QIBLA', title: 'Qibla finder: a compass online · Living Muslim', h: 'Where is the qibla? A compass in your phone', d: 'The direction of the Kaaba from anywhere in the world. Free, no sign-up.', foot: 'Qibla from anywhere' },
+    mosques: { kick: 'MOSQUES NEARBY', title: 'Mosques near me on a map · Living Muslim', h: 'Mosques near you', d: 'Mosques and prayer rooms near you on a map: ratings, opening hours, phone and directions. Free, no sign-up.', foot: 'Map · ratings · opening hours' },
     zakat: { kick: 'ZAKAT', title: 'Zakat calculator · Living Muslim', h: 'Work out your zakat in a minute', d: 'Nisab by gold or silver, 2.5% of what you have held for a year. Your numbers stay on your phone. Free.', foot: 'Your numbers stay on your phone' },
     test: {
       umrah: { kick: 'TEST', title: 'Test: are you ready for umrah? · Living Muslim', h: 'Are you ready for umrah?', d: '12 questions, 3 minutes. See what is ready and what is left before the trip. Free.', foot: 'Take the test in 3 minutes' },
@@ -209,7 +211,7 @@ async function look(req) {
     const x = t.course;
     return { lang, s, k: id, kick: x.kick, foot: x.foot, h: c?.t || x.h, d: `${c?.c ? fill(x.by, c.c) : ''}${x.d}`, title: c ? fill(x.title, c.t) : x.h, path: `/course/${id}` };
   }
-  if (['khutba', 'courses', 'new', 'food', 'umrah', 'arabic', 'workout', 'ask'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
+  if (['mosques', 'khutba', 'courses', 'new', 'food', 'umrah', 'arabic', 'workout', 'ask'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
   if (s === 'ramadan') {
     const x = t.ramadan;
     const rm = ramadanInfo(req.query, lang);

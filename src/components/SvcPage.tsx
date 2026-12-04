@@ -25,7 +25,7 @@ import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
 import { Moon, ShareBtn, type SvcKey, type TestKey } from './SvcShare';
-import { arabicSpec, askSpec, booksHomeSpec, coursesSpec, foodSpec, khutbaSpec, prayerSpec, qiblaSpec, quranHomeSpec, ramadanSpec, umrahSpec, workoutSpec } from './SvcSpecs';
+import { arabicSpec, askSpec, booksHomeSpec, coursesSpec, foodSpec, khutbaSpec, mosquesSpec, prayerSpec, qiblaSpec, quranHomeSpec, ramadanSpec, umrahSpec, workoutSpec } from './SvcSpecs';
 import { ramadanDay, ramadanMonth } from '../ramadan';
 import { addDays, fromKey } from '../dates';
 import { type AiMsg, loadChat, saveChat } from '../assistant';
@@ -50,7 +50,7 @@ export interface Route { s: SvcKey; k?: string }
 
 /** Which service this address is, or null. */
 export function svcRoute(path = location.pathname): Route | null {
-  const m = path.match(/^\/(?:en\/)?(prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(?:\/([^?#]*?))?\/?$/);
+  const m = path.match(/^\/(?:en\/)?(prayer|qibla|mosques|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(?:\/([^?#]*?))?\/?$/);
   if (!m) return null;
   const s = m[1] as SvcKey, k = m[2] ?? '';
   if (s === 'test') return /^(umrah|salah|hard)?$/.test(k) ? { s, k: (k as TestKey) || 'umrah' } : null;
@@ -70,7 +70,7 @@ const moveTo = (p: string) => { try { if (pre() + p !== location.pathname) histo
 
 const NAMES: Record<SvcKey, () => string> = {
   halal: () => _t("Халяль-сканер"), services: () => _t("Сервисы"),
-  prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), zakat: () => _t("Закят"), test: () => _t("Тесты"),
+  prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), mosques: () => _t("Мечети рядом"), zakat: () => _t("Закят"), test: () => _t("Тесты"),
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курсы"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"),
   ramadan: () => _t("Рамадан"), arabic: () => _t("Арабский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"),
@@ -90,6 +90,7 @@ const ASK: Record<SvcKey, () => string> = {
   halal: () => _t("Сохранить твои проверки?"), services: () => _t("Сохранить твои сервисы?"),
   prayer: () => _t("Сохранить твой город и мазхаб?"),
   qibla: () => _t("Сохранить твоё место?"),
+  mosques: () => _t("Сохранить твою мечеть?"),
   zakat: () => _t("Сохранить расчёт закята?"),
   test: () => _t("Сохранить результат и план?"),
   quran: () => _t("Сохранить закладку и чтеца?"),
@@ -122,7 +123,7 @@ const NEED: Partial<Record<SvcKey, [() => string, () => string]>> = {
 };
 /** Services that are a full screen inside the app: on their page they sit in the page's flow. */
 const SESS: SvcKey[] = ['quran', 'azkar', 'khutba', 'new', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'workout'];
-const ALL: [SvcKey, string?][] = [['prayer'], ['qibla'], ['ramadan'], ['quran'], ['azkar'], ['arabic'], ['ask'], ['workout'], ['zakat'], ['umrah'], ['food'], ['books'], ['basket'], ['test', 'umrah'], ['courses'], ['new'], ['khutba']];
+const ALL: [SvcKey, string?][] = [['prayer'], ['qibla'], ['mosques'], ['ramadan'], ['quran'], ['azkar'], ['arabic'], ['ask'], ['workout'], ['zakat'], ['umrah'], ['food'], ['books'], ['basket'], ['test', 'umrah'], ['courses'], ['new'], ['khutba']];
 
 export function SvcPage({ route }: { route: Route }) {
   const [state, update] = useAppState();
@@ -166,7 +167,8 @@ export function SvcPage({ route }: { route: Route }) {
   const toApp = (q = '') => { track(secOf(route), 'open_app'); location.href = `/app/${q}`; };
   let body: ReactNode;
   if (route.s === 'prayer') body = <PrayerBody state={state} update={update} />;
-  else if (route.s === 'qibla') body = <QiblaBody state={state} update={update} today={today} />;
+  else if (route.s === 'qibla') body = <QiblaBody state={state} update={update} />;
+  else if (route.s === 'mosques') body = <MosquesBody state={state} update={update} today={today} />;
   else if (route.s === 'zakat') body = <Zakat state={state} update={update} l={LANG} />;
   else if (route.s === 'quran') body = <QuranBody state={state} update={update} k={route.k} />;
   else if (route.s === 'azkar') body = <AzkarBody state={state} update={update} today={today} />;
@@ -198,7 +200,8 @@ export function SvcPage({ route }: { route: Route }) {
   }
 
   const lead = route.s === 'prayer' ? _t("Точное время пяти намазов на сегодня для любого города мира.")
-    : route.s === 'qibla' ? _t("Направление на Каабу из любого места и мечети рядом.")
+    : route.s === 'qibla' ? _t("Направление на Каабу из любого места.")
+    : route.s === 'mosques' ? _t("Мечети и молельные комнаты рядом на карте: рейтинг, часы работы, маршрут.")
     : route.s === 'zakat' ? _t("Нисаб по золоту или серебру, 2,5% от того, что лежит год. Цифры остаются только на твоём телефоне.")
     : route.s === 'quran' ? _t("114 сур с переводом смыслов и транскрипцией. 240 чтецов, слушать бесплатно.")
     : route.s === 'azkar' ? _t("Утренние и вечерние азкары по «Крепости мусульманина», счётчик нажатием.")
@@ -334,7 +337,7 @@ function PrayerBody({ state, update }: { state: St; update: Upd }) {
       <PlaceRow state={state} place={place} />
       <div className="h-card sv-next"><small>{day}</small><b>{_tj("{0} через {1}", nextName, left)}</b></div>
       <div className="h-card sv-times">{(['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const).map(row)}</div>
-      <PrayerMosque state={state} today={dayKey(now)} next={next ?? 'fajr'} moreHref={`${pre()}/qibla?tab=mosques`} />
+      <PrayerMosque state={state} today={dayKey(now)} next={next ?? 'fajr'} moreHref={`${pre()}/mosques`} />
       <div className="seg" role="group" aria-label={_t("Мазхаб для Асра")}>
         {(['shafi', 'hanafi'] as const).map((m) => (
           <button key={m} type="button" aria-pressed={s.madhab === m} onClick={() => update((x) => ({ ...x, settings: { ...x.settings, madhab: m } }))}>
@@ -349,23 +352,36 @@ function PrayerBody({ state, update }: { state: St; update: Upd }) {
   );
 }
 
-function QiblaBody({ state, update, today }: { state: St; update: Upd; today: string }) {
+function QiblaBody({ state, update }: { state: St; update: Upd }) {
   const place = usePlace(state, update);
   const s = state.settings;
-  const [tab, setTab] = useState<'qibla' | 'mosques'>(() => (new URLSearchParams(location.search).get('tab') === 'mosques' ? 'mosques' : 'qibla'));
+  // Old links to the mosques tab now go to their own page.
+  useEffect(() => { if (new URLSearchParams(location.search).get('tab') === 'mosques') location.replace(`${pre()}/mosques`); }, []);
   return (
     <>
       <PlaceRow state={state} place={place} />
-      <div className="seg">
-        {([['qibla', _t("Кибла")], ['mosques', _t("Мечети рядом")]] as const).map(([k, l]) => (
-          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
-        ))}
-      </div>
-      <div className="h-wrap sv-qibla">
-        {tab === 'qibla' ? <Qibla lat={s.lat} lng={s.lng} place={s.place} /> : <Mosques state={state} update={update} today={today} />}
-      </div>
+      <div className="h-wrap sv-qibla"><Qibla lat={s.lat} lng={s.lng} place={s.place} /></div>
       <ShareBtn label={_t("Поделиться киблой")} spec={qiblaSpec()} />
-      <a className="ghost-btn sv-link" href={`${pre()}/prayer`}>{_t("Время намаза здесь")}</a>
+      <div className="sv-two">
+        <a className="ghost-btn sv-link" href={`${pre()}/mosques`}>{_t("Мечети рядом")}</a>
+        <a className="ghost-btn sv-link" href={`${pre()}/prayer`}>{_t("Время намаза здесь")}</a>
+      </div>
+    </>
+  );
+}
+
+/** /mosques: the Google map of mosques and prayer rooms around the person (or their city). */
+function MosquesBody({ state, update, today }: { state: St; update: Upd; today: string }) {
+  const place = usePlace(state, update);
+  return (
+    <>
+      <PlaceRow state={state} place={place} />
+      <div className="h-wrap sv-qibla"><Mosques state={state} update={update} today={today} /></div>
+      <ShareBtn label={_t("Поделиться мечетями")} spec={mosquesSpec()} />
+      <div className="sv-two">
+        <a className="ghost-btn sv-link" href={`${pre()}/qibla`}>{_t("Кибла отсюда")}</a>
+        <a className="ghost-btn sv-link" href={`${pre()}/prayer`}>{_t("Время намаза")}</a>
+      </div>
     </>
   );
 }
@@ -438,7 +454,7 @@ function CoursesBody({ state, update, id, gate }: { state: St; update: Upd; id?:
 /** /new: «Новый путь», the first three steps for everyone. */
 function NewBody({ state, update, today, gate }: { state: St; update: Upd; today: string; gate: () => boolean }) {
   const prayer = windowState(prayerTimes(state.settings, new Date()), new Date()).current ?? 'fajr';
-  const OUT: Record<OutGo, string> = { qibla: '/qibla', mosques: '/qibla', azkar: '/azkar', quran: '/quran', circle: '/app/?tab=circle', habit: '/app/?tab=practice' };
+  const OUT: Record<OutGo, string> = { qibla: '/qibla', mosques: '/mosques', azkar: '/azkar', quran: '/quran', circle: '/app/?tab=circle', habit: '/app/?tab=practice' };
   return (
     <>
       <div className="sv-sess">

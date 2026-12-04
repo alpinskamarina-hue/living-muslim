@@ -70,7 +70,7 @@ interface Props {
   /** The profile circle at the top right of the home screen. */
   avatar?: ReactNode;
   times?: DayTimes;
-  onQibla?: () => void;
+  onQibla?: (t?: 'qibla' | 'mosques') => void;
   onAsk?: () => void;
   umPinned?: boolean;
   umBadge?: number;

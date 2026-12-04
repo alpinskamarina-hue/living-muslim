@@ -34,8 +34,16 @@ export function prayerSpec(s: Settings, times: DayTimes): ShareSpec {
 export function qiblaSpec(): ShareSpec {
   return {
     s: 'qibla', sec: 'qibla', kick: _t("Кибла"), foot: _t("Кибла из любого места"),
-    body: <><b className="sv-pc-h">{_t("Где кибла? Компас прямо в телефоне")}</b><small>{_t("Направление на Каабу и ближайшие мечети. Без входа.")}</small></>,
+    body: <><b className="sv-pc-h">{_t("Где кибла? Компас прямо в телефоне")}</b><small>{_t("Направление на Каабу из любого места. Без входа.")}</small></>,
     text: _t("Кибла из любого места, компас прямо в телефоне:"),
+  };
+}
+
+export function mosquesSpec(): ShareSpec {
+  return {
+    s: 'mosques', sec: 'mosques', kick: _t("Мечети рядом"), foot: _t("Карта · рейтинг · часы работы"),
+    body: <><b className="sv-pc-h">{_t("Мечети рядом с тобой")}</b><small>{_t("Карта, часы работы и маршрут. Без входа.")}</small></>,
+    text: _t("Мечети рядом на карте: часы работы, рейтинг и маршрут. Открой, и увидишь ближайшие к тебе:"),
   };
 }
 
