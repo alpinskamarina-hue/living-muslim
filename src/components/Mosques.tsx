@@ -3,7 +3,7 @@ import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
 import { hhmm } from '../dates';
-import { here } from '../safar';
+import { distanceKm, here } from '../safar';
 import { qibla as qiblaDeg } from '../safar';
 import { Qibla } from './Safar';
 import {
@@ -418,14 +418,23 @@ function Radar({ list, pos, mineId }: { list: Near[]; pos: Pos; mineId?: string 
 export function PrayerMosque({ state, today, next, moreHref }: { state: AppState; today: string; next: Anchor | null; moreHref: string }) {
   const mine = mosq(state).mine ?? null;
   const [pos, setPos] = useState<Pos | null>(() => { const p = lastPos(); return p && Date.now() - p.at < 6 * 3600e3 ? p : null; });
-  const [list, setList] = useState<Near[] | null>(() => (pos ? (() => { const c = cachedNear(pos); return c ? sortNear(c, pos) : null; })() : null));
-  const [st, setSt] = useState<'idle' | 'busy' | 'denied' | 'error' | 'ok'>(list ? 'ok' : 'idle');
-  const run = async (p: Pos) => {
+  const [list, setList] = useState<Near[] | null>(null);
+  const [st, setSt] = useState<'idle' | 'busy' | 'denied' | 'error' | 'ok'>('idle');
+  // The phone is far from the city chosen for prayer times (planning a trip, a friend's city):
+  // show mosques around that city's centre instead, without the blue dot.
+  const city = here(state, today);
+  const near = (p: Pos): Pos => (distanceKm(p, city) > 30 ? { lat: city.lat, lng: city.lng, at: p.at } : p);
+  const run = async (p0: Pos) => {
+    const p = near(p0);
     setPos(p); setSt('busy');
     try { setList(sortNear(await findMosques(p), p)); setSt('ok'); } catch { setSt('error'); }
   };
   // Location already allowed: show straight away; otherwise wait for a tap, never a surprise prompt.
-  useEffect(() => { if (!list) locate(true).then((p) => { if (p) run(p); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (pos) { run(pos); return; } // the cached list comes back at once
+    locate(true).then((p) => { if (p) run(p); });
+  }, [city.lat, city.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  const atCity = !!pos && pos.lat === city.lat && pos.lng === city.lng;
   const ask = async () => { setSt('busy'); const p = await locate(false); if (p) run(p); else setSt('denied'); };
 
   const all = list ?? [];
@@ -447,7 +456,8 @@ export function PrayerMosque({ state, today, next, moreHref }: { state: AppState
       )}
       {st === 'ok' && pos && (
         <>
-          <GMap me={pos} center={pos} height={170} fit={4} pts={mapPts(shown, all, mine?.id)} onSel={() => { location.href = moreHref; }}
+          {atCity && <p className="tiny">{_tj("Мечети около центра: {0}", city.place)}</p>}
+          <GMap key={`${pos.lat},${pos.lng}`} me={atCity ? null : pos} center={pos} height={170} fit={4} pts={mapPts(shown, all, mine?.id)} onSel={() => { location.href = moreHref; }}
             fallback={null} />
           {top ? (
             <div className="pm-row">

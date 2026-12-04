@@ -9287,4 +9287,5 @@ export const EN: Record<string, string> = {
   "{0}, точка на карте": "{0}, point on the map",
   "Считать время для этого места": "Use this place for prayer times",
   "На карте": "On the map",
+  "Мечети около центра: {0}": "Mosques around the centre: {0}",
 };
