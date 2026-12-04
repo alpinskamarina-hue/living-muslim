@@ -49,6 +49,41 @@ interface Props {
   onRoute?: (surah: number, ayah?: number) => void;
 }
 
+// ───── Grouping of the surah list ─────
+/** Ayahs in each surah (1–114). */
+const AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+/** Where each of the 30 juz starts: [surah, ayah]. */
+const JUZ: [number, number][] = [[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
+/** The juz (1–30) an ayah is in. */
+export function juzOf(n: number, a = 1): number {
+  let j = 1;
+  JUZ.forEach(([s, x], i) => { if (n > s || (n === s && a >= x)) j = i + 1; });
+  return j;
+}
+/** The surahs (and ayah ranges) of a juz. */
+export function juzParts(j: number): { n: number; from: number; to: number }[] {
+  const [s0, a0] = JUZ[j - 1];
+  const [s1, a1] = JUZ[j] ?? [115, 1];
+  const out: { n: number; from: number; to: number }[] = [];
+  for (let n = s0; n <= Math.min(s1, 114); n++) {
+    const from = n === s0 ? a0 : 1;
+    const to = n === s1 ? a1 - 1 : AYAHS[n - 1];
+    if (to >= from) out.push({ n, from, to });
+  }
+  return out;
+}
+/** Read most often, with when (Friday, before sleep). a = open at this ayah. */
+const POPULAR: { n: number; a?: number; tag?: string; sub?: string; name?: string }[] = [
+  { n: 1, sub: "Открывающая · в каждом намазе" },
+  { n: 36 },
+  { n: 18, tag: "пятница" },
+  { n: 67, tag: "перед сном" },
+  { n: 55 },
+  { n: 56 },
+  { n: 2, a: 255, name: "Аят аль-Курси", sub: "2:255 · сразу к аяту" },
+  { n: 2, a: 285, name: "Конец «Аль-Бакары»", sub: "2:285–286 · перед сном" },
+];
+
 const DEF = { surah: 1, ayah: 1, translation: true, size: 26, lang: 'ru' as QLang, tr: true, reciter: DEF_RECITER, fav: [] as string[], rate: 1, mq: undefined as Reciter | undefined };
 const RATES = [0.75, 1, 1.25, 1.5];
 
@@ -64,6 +99,11 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish, 
   const [lit, setLit] = useState(okStart && startAyah ? startAyah : 0);
   useEffect(() => { if (view === 'read') onRoute?.(surah, lit || undefined); else if (view === 'list') onRoute?.(0); }, [view, surah, lit]); // eslint-disable-line react-hooks/exhaustive-deps
   const [find, setFind] = useState('');
+  // The list is grouped (04.12.2026, mockup approved): often read, by juz, short surahs. Search shows all 114.
+  const [tab, setTab] = useState<'pop' | 'juz' | 'short'>('pop');
+  const [juz, setJuz] = useState(() => juzOf(q.surah, q.ayah));
+  // A surah opened at an ayah from the list (Ayat al-Kursi, the middle of a juz).
+  const [jump, setJump] = useState<{ n: number; a: number } | null>(null);
   const [finish, setFinish] = useState(false);
   const seen = useRef(new Set<string>());
   const [seenCount, setSeenCount] = useState(0);
@@ -112,7 +152,28 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish, 
     return data.map((s, i) => ({ s, n: i + 1 })).filter(({ s, n }) => !f || String(n) === f || s[1].toLowerCase().includes(f) || s[2].toLowerCase().includes(f) || s[0].includes(f));
   }, [data, find]);
 
-  const open = (n: number) => { setSurah(n); setLit(0); setView('read'); };
+  const open = (n: number, a = 0) => { setSurah(n); setLit(a); setJump(a ? { n, a } : null); setView('read'); track('quran', `list_${tab}`); };
+  const pickTab = (t: typeof tab) => { setTab(t); track('quran', `tab_${t}`); };
+  const row = (n: number, sub?: string, tag?: string, a = 0, name?: string) => {
+    const s = data![n - 1];
+    return (
+      <div key={`${n}-${a}`} className="q-line">
+        <button type="button" className="q-row" onClick={() => open(n, a)}>
+          <span className="q-n">{n}</span>
+          <span className="q-t"><b>{name ?? s[1]}{tag && <em className="q-tag">{tag}</em>}</b><small>{sub ?? _tj("{0} · {1} аятов · {2}", s[2], s[4].length, s[3] === 'meccan' ? _t("мекканская") : _t("мединская"))}{isDl(rc, n) && <span className="qa-off"> · ✓ {_t("офлайн")}</span>}</small></span>
+          <span className="ar">{s[0]}</span>
+        </button>
+        {pl.v.surah === n
+          ? <button type="button" className="qa-pl on" onClick={pl.toggle} aria-label={pl.v.playing ? _t("Пауза") : _t("Слушать")}>{pl.v.playing ? '❚❚' : '▶'}</button>
+          : <button type="button" className="qa-pl" disabled={!hasSurah(rc, n)} onClick={() => listen(n, a)} aria-label={hasSurah(rc, n) ? _t("Слушать суру {0}", s[1]) : _t("У этого чтеца нет этой суры")}>▶</button>}
+      </div>
+    );
+  };
+  const tile = (n: number) => (
+    <button key={n} type="button" className="q-tile" onClick={() => open(n)}>
+      <span className="ar">{data![n - 1][0]}</span><b>{n}</b><small>{data![n - 1][1]} · {data![n - 1][4].length}</small>
+    </button>
+  );
   const back = useRef<'list' | 'read'>('list');
   const toReciters = () => { back.current = view === 'read' ? 'read' : 'list'; setView('reciters'); };
 
@@ -152,18 +213,49 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish, 
             </button>
           )}
           <input className="q-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder={_t("Найти суру: номер или название")} />
-          {list.map(({ s, n }) => (
-            <div key={n} className="q-line">
-              <button type="button" className="q-row" onClick={() => open(n)}>
-                <span className="q-n">{n}</span>
-                <span className="q-t"><b>{s[1]}</b><small>{_tj("{0} · {1} аятов · {2}", s[2], s[4].length, s[3] === 'meccan' ? _t("мекканская") : _t("мединская"))}{isDl(rc, n) && <span className="qa-off"> · ✓ {_t("офлайн")}</span>}</small></span>
-                <span className="ar">{s[0]}</span>
-              </button>
-              {pl.v.surah === n
-                ? <button type="button" className="qa-pl on" onClick={pl.toggle} aria-label={pl.v.playing ? _t("Пауза") : _t("Слушать")}>{pl.v.playing ? '❚❚' : '▶'}</button>
-                : <button type="button" className="qa-pl" disabled={!hasSurah(rc, n)} onClick={() => listen(n)} aria-label={hasSurah(rc, n) ? _t("Слушать суру {0}", s[1]) : _t("У этого чтеца нет этой суры")}>▶</button>}
-            </div>
-          ))}
+          {find.trim() ? list.map(({ n }) => row(n)) : (
+            <>
+              <div className="q-tabs" role="tablist">
+                {([['pop', _t("Часто читают")], ['juz', _t("По джузам")], ['short', _t("Короткие")]] as const).map(([k, l]) => (
+                  <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => pickTab(k)}>{l}</button>
+                ))}
+              </div>
+              {tab === 'pop' && (
+                <>
+                  {POPULAR.map((x) => row(x.n, x.sub ? _t(x.sub) : undefined, x.tag ? _t(x.tag) : undefined, x.a, x.name ? _t(x.name) : undefined))}
+                  <button type="button" className="q-more" onClick={() => pickTab('juz')}>{_t("Все 114 сур — по джузам ›")}</button>
+                </>
+              )}
+              {tab === 'juz' && JUZ.map((_, i) => {
+                const j = i + 1;
+                const parts = juzParts(j);
+                const isOpen = juz === j;
+                const mine = juzOf(q.surah, q.ayah) === j;
+                return (
+                  <div key={j} className={`q-juz${isOpen ? ' open' : ''}`}>
+                    <button type="button" className="q-jh" aria-expanded={isOpen} onClick={() => setJuz(isOpen ? 0 : j)}>
+                      <span className="q-jn">{j}</span>
+                      <span className="q-t"><b>{_t("Джуз {0}", j)}{mine && <em className="q-tag">{_t("ты здесь")}</em>}</b><small>{parts.map((p) => `${data[p.n - 1][1]}${p.from === 1 && p.to === data[p.n - 1][4].length ? '' : ` ${p.from}–${p.to}`}`).join(' · ')}</small></span>
+                      <span className="q-chev" aria-hidden="true">{isOpen ? '▴' : '▾'}</span>
+                    </button>
+                    {isOpen && (
+                      <div className="q-jb">
+                        {parts.map((p) => row(p.n, p.from === 1 && p.to === data[p.n - 1][4].length ? undefined : _t("аяты {0}–{1}", p.from, p.to), undefined, p.from > 1 ? p.from : 0))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {tab === 'short' && (
+                <>
+                  <small className="q-lbl">{_t("Для намаза")}</small>
+                  <div className="q-tiles">{[112, 113, 114, 108, 103, 110].map(tile)}</div>
+                  <small className="q-lbl">{_t("Все короткие · 78–114")}</small>
+                  <div className="q-tiles">{Array.from({ length: 37 }, (_, i) => 78 + i).map(tile)}</div>
+                </>
+              )}
+            </>
+          )}
           <p className="q-src">{_tj("Арабский текст и перевод ({0}): «Энциклопедия Корана» (quranenc.com), через проект quran-json.", Q_LANGS.find((l) => l.id === lang)?.src)} {_t("Аудио: EveryAyah.com и MP3Quran.net.")}</p>
         </div>
       )}
@@ -189,7 +281,7 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish, 
           key={surah}
           n={surah}
           s={data[surah - 1]}
-          startAyah={lit && surah === okStart ? lit : surah === 2 && okStart === 2 && !page ? 285 : surah === q.surah ? q.ayah : 1}
+          startAyah={jump && jump.n === surah ? jump.a : lit && surah === okStart ? lit : surah === 2 && okStart === 2 && !page ? 285 : surah === q.surah ? q.ayah : 1}
           lit={lit}
           setLit={setLit}
           translation={q.translation}
