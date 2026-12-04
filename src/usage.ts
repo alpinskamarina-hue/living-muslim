@@ -67,6 +67,25 @@ export function trackOnce(sec: string, act: string) {
   track(sec, act);
 }
 
+// Services (04.12.2026, «Для владельца» → «Сервисы»): who came by a friend's link and who of them signed in later.
+const FF = 'lm.svc.ff';
+/** A service page opened from a link someone shared (?r=s, or a friend's product page): counted once per device and
+ * service; the service is remembered, so a later sign-in on this device counts for it (friendSignedIn). */
+export function fromFriend(sec: string, signedIn: boolean) {
+  trackOnce(sec, 'from_friend');
+  if (signedIn) return; // already has an account: not a sign-in this link brought
+  try { if (!ls()?.getItem(FF)) ls()?.setItem(FF, JSON.stringify({ s: sec, done: false })); } catch { /* */ }
+}
+/** Call when the person is signed in: counts «friend_signin» once for the service that brought them. */
+export function friendSignedIn() {
+  try {
+    const v = JSON.parse(ls()?.getItem(FF) || 'null') as { s: string; done: boolean } | null;
+    if (!v || v.done || !OK.test(v.s)) return;
+    track(v.s, 'friend_signin');
+    ls()?.setItem(FF, JSON.stringify({ ...v, done: true }));
+  } catch { /* */ }
+}
+
 /** Open a section when this screen appears. */
 export function useSec(sec: string | undefined | false) {
   useEffect(() => { if (sec) openSec(sec); }, [sec]);

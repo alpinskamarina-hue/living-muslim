@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { LANG, _t } from '../i18n';
 import { track } from '../usage';
 
-export type SvcKey = 'prayer' | 'qibla' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books';
+export type SvcKey = 'prayer' | 'qibla' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'workout' | 'ask';
 export type TestKey = 'umrah' | 'salah' | 'hard';
 
 /** The path of a service: /prayer, /test/umrah, /quran/94/5, /course/<id>… (wave 2 adds the rest). */
@@ -14,7 +14,8 @@ export const svcPath = (s: SvcKey, k?: string) => `/${s === 'test' ? `test/${k ?
 /** The service's address on the main site (the friend may not have the app). */
 export function svcUrl(s: SvcKey, k?: string, q?: Record<string, string>): string {
   const host = /^(www\.)?living-muslim\.(app|vercel\.app)$/.test(location.hostname) ? 'https://living-muslim.app' : location.origin;
-  const qs = q && Object.keys(q).length ? `?${new URLSearchParams(q)}` : '';
+  // r=s: opened from a shared link (the owner's «Сервисы» counts friends who came this way).
+  const qs = `?${new URLSearchParams({ ...(q ?? {}), r: 's' })}`;
   return `${host}${LANG === 'en' ? '/en' : ''}${svcPath(s, k)}${qs}`;
 }
 

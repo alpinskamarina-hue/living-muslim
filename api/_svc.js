@@ -14,7 +14,7 @@ import { BUILTIN_INFO } from './_builtin-courses.js';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
-export const SVC = ['prayer', 'qibla', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books'];
+export const SVC = ['prayer', 'qibla', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'workout', 'ask'];
 const TESTS = ['umrah', 'salah', 'hard'];
 
 const T = {
@@ -44,6 +44,10 @@ const T = {
     food: { kick: 'КАЛОРИИ ПО ФОТО', title: 'Калории по фото еды · Living Muslim', h: 'Сфотографируй еду и узнай калории', d: 'Ккал, белки, жиры и углеводы по одной фотографии тарелки. Штрихкод без входа. Бесплатно.', foot: 'Ккал, белки, жиры, углеводы' },
     umrah: { kick: 'УМРА', title: 'Умра шаг за шагом: гид и счётчик тавафа · Living Muslim', h: 'Умра шаг за шагом', d: 'Ихрам, таваф и саи со счётчиком кругов, подготовка и свои дуа. Работает без входа. Бесплатно.', foot: 'Обряды шаг за шагом' },
     basket: { kick: 'ПОКУПКИ', title: 'Список покупок с бюджетом · Living Muslim', h: 'Список покупок с бюджетом', d: 'Покупки с бюджетом, ценником по фото и общим списком для семьи. Бесплатно.', foot: 'Все видят сразу', named: '{0} зовёт в общий список покупок', shared: 'Общий список покупок', cnt: '{0} поз. в списке', joinD: 'Отмечай, что купил, и все в списке увидят это сразу.' },
+    ramadan: { kick: 'РАМАДАН', title: 'Рамадан: время сухура и ифтара · Living Muslim', h: 'Рамадан: время сухура и ифтара', d: 'Обратный отсчёт до Рамадана, время сухура и ифтара для твоего города, подготовка, посты и хатм Корана. Бесплатно, без входа.', foot: 'Время для твоего города', next: 'Рамадан через {0}', now: 'Рамадан · день {0}', titleNext: 'До Рамадана {0} · время сухура и ифтара · Living Muslim', titleNow: 'Рамадан, день {0}: время сухура и ифтара · Living Muslim', suhoor: 'Сухур до', iftar: 'Ифтар', first: 'первый день', today: 'сегодня', dNext: 'Рамадан {0} начнётся ≈ {1}. ', starts: 'Начало примерно {0}' },
+    arabic: { kick: 'АРАБСКИЙ ПО ДНЯМ', title: 'Арабский по дням: 10 минут в день · Living Muslim', h: 'Учу арабский по 10 минут в день', d: 'Фусха A1: фразы со звуком, транскрипцией и карточками. Первые 3 дня без входа. Бесплатно.', foot: '10 минут в день, со звуком' },
+    workout: { kick: 'ТРЕНИРОВКА ДНЯ', title: 'Тренировка дома за 10–15 минут · Living Muslim', h: 'Тренировка дома за 10–15 минут', d: 'Таймер, голос и картинки «как правильно». Без инвентаря и без входа. Бесплатно.', foot: 'Дома, без инвентаря' },
+    ask: { kick: 'ПОМОЩНИК', title: 'Спроси помощника Living Muslim', h: 'Спроси помощника о намазе, Коране и привычках', d: 'Юсуф для братьев, Марьям для сестёр. 2 вопроса без входа. Ответы ИИ, не фетва.', foot: 'Ответы ИИ, не фетва' },
     books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     city: 'Время намаза: {0}', names: ['Фаджр', 'Зухр', 'Аср', 'Магриб', 'Иша'],
@@ -74,6 +78,10 @@ const T = {
     food: { kick: 'CALORIES BY PHOTO', title: 'Calories from a food photo · Living Muslim', h: 'Take a photo of your food, see the calories', d: 'Calories, protein, fat and carbs from one photo of your plate. Barcodes without sign-up. Free.', foot: 'Calories, protein, fat, carbs' },
     umrah: { kick: 'UMRAH', title: 'Umrah step by step: guide and tawaf counter · Living Muslim', h: 'Umrah step by step', d: 'Ihram, tawaf and sa\'i with a lap counter, preparation and your own duas. Works without sign-up. Free.', foot: 'The rites step by step' },
     basket: { kick: 'SHOPPING', title: 'Shopping list with a budget · Living Muslim', h: 'Shopping list with a budget', d: 'Shopping with a budget, price tags by photo and a shared family list. Free.', foot: 'Everyone sees it at once', named: '{0} invites you to a shared shopping list', shared: 'A shared shopping list', cnt: '{0} items on the list', joinD: 'Tick what you bought and everyone on the list sees it at once.' },
+    ramadan: { kick: 'RAMADAN', title: 'Ramadan: suhoor and iftar times · Living Muslim', h: 'Ramadan: suhoor and iftar times', d: 'A countdown to Ramadan, suhoor and iftar times for your city, preparation, fasts and a Quran khatm. Free, no sign-up.', foot: 'Times for your city', next: 'Ramadan in {0}', now: 'Ramadan · day {0}', titleNext: '{0} to Ramadan · suhoor and iftar times · Living Muslim', titleNow: 'Ramadan, day {0}: suhoor and iftar times · Living Muslim', suhoor: 'Suhoor until', iftar: 'Iftar', first: 'first day', today: 'today', dNext: 'Ramadan {0} begins ≈ {1}. ', starts: 'Starts around {0}' },
+    arabic: { kick: 'ARABIC DAY BY DAY', title: 'Arabic day by day: 10 minutes a day · Living Muslim', h: 'Learning Arabic 10 minutes a day', d: 'Fusha A1: phrases with audio, transliteration and cards. The first 3 days without sign-up. Free.', foot: '10 minutes a day, with audio' },
+    workout: { kick: 'WORKOUT OF THE DAY', title: 'A home workout in 10–15 minutes · Living Muslim', h: 'A home workout in 10–15 minutes', d: 'A timer, a voice and pictures of the right form. No equipment, no sign-up. Free.', foot: 'At home, no equipment' },
+    ask: { kick: 'ASSISTANT', title: 'Ask the Living Muslim assistant', h: 'Ask about prayer, the Quran and habits', d: 'Yusuf for brothers, Maryam for sisters. 2 questions without sign-up. AI answers, not a fatwa.', foot: 'AI answers, not a fatwa' },
     books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     city: 'Prayer times: {0}', names: ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'],
@@ -102,6 +110,38 @@ function linkTimes(q, lang) {
   const hm = (x) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(x);
   const day = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ru-RU', { timeZone: tz, day: 'numeric', month: 'long' }).format(new Date(Date.UTC(y, mo - 1, d, 12)));
   return { city: clean(q.c, 40), day, times: [t.fajr, t.dhuhr, t.asr, t.maghrib, t.isha].map(hm) };
+}
+
+const HIJRI = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' });
+const hijri = (dt) => { const p = HIJRI.formatToParts(dt); const g = (k) => Number(p.find((v) => v.type === k)?.value); return { day: g('day'), month: g('month'), year: g('year') }; };
+/** Ramadan as seen today (Umm al-Qura, like the app): «через N дней» or «день N», and suhoor/iftar for the place in the
+ * link on its first day (or today), if the link has one. */
+const ruDays = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дня' : 'дней');
+function ramadanInfo(q, lang) {
+  let tz = clean(q.tz, 60);
+  try { new Intl.DateTimeFormat('en', { timeZone: tz || 'UTC' }); } catch { tz = ''; }
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const [y, mo, d] = ymd.split('-').map(Number);
+  let i = 0, h = null;
+  for (; i <= 400; i++) { h = hijri(new Date(Date.UTC(y, mo - 1, d + i, 12))); if (h.month === 9) break; }
+  if (!h || h.month !== 9) return null;
+  const state = i === 0 ? 'now' : 'next';
+  const startI = state === 'now' ? 0 : i;
+  const at = new Date(Date.UTC(y, mo - 1, d + startI, 12));
+  const date = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(at);
+  let times = null;
+  const lat = Number(q.lat), lng = Number(q.lng);
+  if (tz && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && q.lat !== undefined) {
+    const method = CalculationMethod[clean(q.m, 30)] ? clean(q.m, 30) : 'MuslimWorldLeague';
+    const params = CalculationMethod[method]();
+    params.madhab = q.z === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
+    const coords = new Coordinates(lat, lng);
+    params.highLatitudeRule = HighLatitudeRule.recommended(coords);
+    const pt = new PrayerTimes(coords, new Date(y, mo - 1, d + startI, 12), params);
+    const hm = (x) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(x);
+    times = [hm(pt.fajr), hm(pt.maghrib)];
+  }
+  return { state, day: state === 'now' ? h.day : 0, daysTo: i, year: h.year, date, city: clean(q.c, 40), times };
 }
 
 // The Quran's text (the same files the app reads), kept for the life of the function.
@@ -169,7 +209,16 @@ async function look(req) {
     const x = t.course;
     return { lang, s, k: id, kick: x.kick, foot: x.foot, h: c?.t || x.h, d: `${c?.c ? fill(x.by, c.c) : ''}${x.d}`, title: c ? fill(x.title, c.t) : x.h, path: `/course/${id}` };
   }
-  if (['khutba', 'courses', 'new', 'food', 'umrah'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
+  if (['khutba', 'courses', 'new', 'food', 'umrah', 'arabic', 'workout', 'ask'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
+  if (s === 'ramadan') {
+    const x = t.ramadan;
+    const rm = ramadanInfo(req.query, lang);
+    if (!rm) return { lang, s, ...x, path: '/ramadan' };
+    const nd = lang === 'en' ? `${rm.daysTo} day${rm.daysTo === 1 ? '' : 's'}` : `${rm.daysTo} ${ruDays(rm.daysTo)}`;
+    const head = rm.state === 'now' ? fill(x.now, rm.day) : fill(x.next, nd);
+    const tm = rm.times ? `${rm.city ? `${rm.city}: ` : ''}${x.suhoor.toLowerCase()} ${rm.times[0]} · ${x.iftar.toLowerCase()} ${rm.times[1]}. ` : '';
+    return { lang, s, ...x, h: head, rm, d: `${rm.state === 'next' ? fill(x.dNext, rm.year, rm.date) : ''}${tm}${x.d}`, title: rm.state === 'now' ? fill(x.titleNow, rm.day) : fill(x.titleNext, nd), path: '/ramadan' };
+  }
   if (s === 'basket') {
     const x = t.basket;
     const code = clean(req.query.k, 12).replace(/[^a-z0-9]/gi, '').toUpperCase();
@@ -214,7 +263,7 @@ export async function svcPage(req, res) {
   const keep = new URLSearchParams();
   for (const k of ['lat', 'lng', 'tz', 'm', 'z', 'c']) if (req.query[k]) keep.set(k, clean(req.query[k], 60));
   const sub = L.s === 'quran' && L.n ? `${L.n}${L.a ? `/${L.a}` : ''}` : L.k;
-  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}) });
+  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt || L.rm ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}) });
   const img = `${origin}/api/hit?${imgQ}`;
   const pre = L.lang === 'en' ? '/en' : '';
   const desc = L.pt ? `${T[L.lang].names.map((n, i) => `${n} ${L.pt.times[i]}`).join(' · ')}. ${L.d}` : L.d;
@@ -248,7 +297,7 @@ export async function svcPage(req, res) {
     html = `<!doctype html><html lang="${L.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${meta}<meta http-equiv="refresh" content="0;url=${to}"></head><body><script>location.replace(${JSON.stringify(to)})</script></body></html>`;
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', !base ? 'no-store' : L.s === 'basket' ? 'public, s-maxage=600' : 'public, s-maxage=3600, stale-while-revalidate=86400');
+  res.setHeader('Cache-Control', !base ? 'no-store' : L.s === 'basket' ? 'public, s-maxage=600' : L.s === 'ramadan' ? 'public, s-maxage=1800' : 'public, s-maxage=3600, stale-while-revalidate=86400');
   return res.status(200).send(html);
 }
 
@@ -325,6 +374,20 @@ export async function svcImage(req, res) {
       h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: L.h.length > 40 ? 46 : 54, color: '#2B2219', lineHeight: 1.1 }, cut(L.h, 70)),
       ...L.pts.map((v, i) => h('div', { display: 'flex', gap: 14, fontFamily: 'Sans', fontSize: sz, color: '#3E3226', lineHeight: 1.3 },
         h('div', { display: 'flex', color: '#11553A', fontWeight: 700 }, `${i + 1}.`), h('div', { display: 'flex', flex: 1 }, cut(v, 120)))));
+  } else if (L.rm) {
+    // Ramadan: «через N дней» / «день N» large, then suhoor and iftar for the friend's city.
+    const x = T[L.lang].ramadan;
+    const cell = (lb, tm) => h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, background: '#FFFBF4', border: '2px solid #E8DCC6', borderRadius: 24, padding: '14px 0' },
+      h('div', { display: 'flex', fontFamily: 'Sans', fontSize: 28, color: '#6B5B47' }, lb),
+      h('div', { display: 'flex', fontFamily: 'Sans', fontWeight: 700, fontSize: 56, color: '#11553A' }, tm),
+      h('div', { display: 'flex', fontFamily: 'Sans', fontSize: 24, color: '#8F6519' }, L.rm.state === 'now' ? x.today : x.first));
+    mid = h('div', { display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'center', gap: 22, padding: '0 56px' },
+      h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: L.rm.times ? 72 : 88, color: '#2B2219', lineHeight: 1.05 }, L.h),
+      L.rm.times
+        ? h('div', { display: 'flex', gap: 18, alignItems: 'center' },
+          ...(L.rm.city ? [h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: 40, color: '#2B2219', width: 300 }, cut(L.rm.city, 22))] : []),
+          cell(x.suhoor, L.rm.times[0]), cell(x.iftar, L.rm.times[1]))
+        : h('div', { display: 'flex', fontFamily: 'Sans', fontSize: 31, color: '#6B5B47', lineHeight: 1.4 }, L.rm.state === 'next' ? `${fill(x.starts, L.rm.date)} · ${x.d}` : x.d));
   } else if (L.pt) {
     const names = T[L.lang].names;
     mid = h('div', { display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'center', gap: 26, padding: '0 56px' },
@@ -342,6 +405,6 @@ export async function svcImage(req, res) {
   const img = new ImageResponse(tree, { width: 1200, height: 630, fonts: f });
   const buf = Buffer.from(await img.arrayBuffer());
   res.setHeader('Content-Type', 'image/png');
-  res.setHeader('Cache-Control', L.pt || L.s === 'basket' ? 'public, s-maxage=1800' : 'public, s-maxage=86400, stale-while-revalidate=604800');
+  res.setHeader('Cache-Control', L.pt || L.rm || L.s === 'basket' ? 'public, s-maxage=1800' : 'public, s-maxage=86400, stale-while-revalidate=604800');
   return res.status(200).send(buf);
 }

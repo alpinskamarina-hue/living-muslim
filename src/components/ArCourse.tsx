@@ -26,9 +26,14 @@ interface Props {
   habitName?: string;
   onExit: () => void;
   onFinish: (m: Mark) => void;
+  /** On its own page (/arabic): no ✕, and from day 4 on `gate` asks to sign in (false = not yet). */
+  page?: boolean;
+  gate?: () => boolean;
 }
+/** Days open on /arabic without signing in. */
+export const AR_FREE_DAYS = 3;
 
-export function ArCourse({ state, update, habitName, onExit, onFinish }: Props) {
+export function ArCourse({ state, update, habitName, onExit, onFinish, page, gate }: Props) {
   const c = state.courseAr ?? EMPTY;
   const setC = (fn: (x: C) => C) => update((s) => ({ ...s, courseAr: fn(s.courseAr ?? EMPTY) }));
   const [day, setDay] = useState(c.day);
@@ -49,6 +54,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish }: Props) 
 
   const pick = (i: number) => {
     if (!unlocked(i)) return;
+    if (gate && i >= AR_FREE_DAYS && !gate()) return;
     stopClip();
     setDay(i);
     setTab(i < LETTERS.length ? 'letters' : 'lesson');
@@ -86,7 +92,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish }: Props) 
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
+        {!page && <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>}
         <div><b>{_t("Арабский по дням")}</b><small>{_tj("Фусха A1 · {0} уроков", AR1.length)}</small></div>
         <button type="button" className="slow-btn" aria-pressed={slow} onClick={() => setSlow(!slow)} title={_t("Медленная озвучка")}><Ic e="🐢" /></button>
       </div>

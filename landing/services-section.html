@@ -41,6 +41,13 @@
 .sv-apps a, .sv-apps button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
 .sv-apps i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 6px; color: #fff; font-style: normal; }
 .sv-apps svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sv-rm { display: flex; align-items: center; gap: 14px; margin: 6px 0 4px; padding: 16px 18px; border-radius: 20px; text-decoration: none; color: #fbf4e6; background: linear-gradient(140deg, #1d6b4a, #0d3f2b); }
+.sv-rm .sv-ic { background: rgba(224, 180, 92, .2); color: #e0b45c; }
+.sv-rm .tx { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.sv-rm b { font-size: 18px; }
+.sv-rm em { font-style: normal; color: #e0b45c; }
+.sv-rm small { color: rgba(251, 244, 230, .82); }
+.sv-rm .go { font-size: 22px; color: #e0b45c; }
 </style>
 <section class="sv-hero">
   <div class="wrap">
@@ -53,6 +60,7 @@
 </section>
 <section class="sv-page">
   <div class="wrap">
+    <a class="sv-rm" href="/ramadan" data-en="/en/ramadan"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></span><span class="tx"><b><span lang="ru">Рамадан</span><span lang="en">Ramadan</span> <em id="svRmN"></em></b><small><span lang="ru">Обратный отсчёт, время сухура и ифтара для твоего города, подготовка и посты</span><span lang="en">A countdown, suhoor and iftar times for your city, preparation and fasts</span></small></span><span class="go">→</span></a>
     <h3 class="sv-g"><span lang="ru">Каждый день</span><span lang="en">Every day</span></h3>
     <div class="sv-grid">
       <a class="sv-t" href="/prayer" data-en="/en/prayer"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/></svg></span><span class="tx"><b><span lang="ru">Время намаза</span><span lang="en">Prayer times</span></b><small><span lang="ru">Пять намазов для любого города мира</span><span lang="en">The five prayers for any city in the world</span></small></span><span class="go"><span lang="ru">Открыть →</span><span lang="en">Open →</span></span></a>
@@ -77,7 +85,13 @@
     <div class="sv-grid">
       <a class="sv-t" href="/courses" data-en="/en/courses"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span><span class="tx"><b><span lang="ru">Курсы</span><span lang="en">Courses</span><em class="nw"><span lang="ru">новое</span><span lang="en">new</span></em></b><small><span lang="ru">Видеоуроки с тестами, первый урок без входа</span><span lang="en">Video lessons with tests, first lesson without sign-in</span></small></span><span class="go"><span lang="ru">Открыть →</span><span lang="en">Open →</span></span></a>
       <a class="sv-t" href="/new" data-en="/en/new"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h10"/><path d="M12 20V10"/><path d="M12 10c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6z"/><path d="M12 13c0-2.8-2.2-5-5-5 0 2.8 2.2 5 5 5z"/></svg></span><span class="tx"><b><span lang="ru">Новый путь</span><span lang="en">New path</span><em class="nw"><span lang="ru">новое</span><span lang="en">new</span></em></b><small><span lang="ru">Для тех, кто недавно принял ислам</span><span lang="en">For those who have just accepted Islam</span></small></span><span class="go"><span lang="ru">Открыть →</span><span lang="en">Open →</span></span></a>
+      <a class="sv-t" href="/arabic" data-en="/en/arabic"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"/><path d="M9 4v3"/><path d="M5 7c0 4 3 7 8 8"/><path d="M13 7c-1 3-3 6-8 8"/><path d="m14 20 4-9 4 9"/><path d="M15.5 17h5"/></svg></span><span class="tx"><b><span lang="ru">Арабский по дням</span><span lang="en">Arabic day by day</span><em class="nw"><span lang="ru">новое</span><span lang="en">new</span></em></b><small><span lang="ru">10 минут в день, со звуком, 3 дня без входа</span><span lang="en">10 minutes a day with audio, 3 days without sign-up</span></small></span><span class="go"><span lang="ru">Открыть →</span><span lang="en">Open →</span></span></a>
       <a class="sv-t" href="/books" data-en="/en/books"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span class="tx"><b><span lang="ru">Книги</span><span lang="en">Books</span><em class="nw"><span lang="ru">новое</span><span lang="en">new</span></em></b><small><span lang="ru">Своя книга на телефоне, пересказ глав</span><span lang="en">Your own book on your phone, chapter summaries</span></small></span><span class="go"><span lang="ru">Открыть →</span><span lang="en">Open →</span></span></a>
+    </div>
+    <h3 class="sv-g"><span lang="ru">Помощник и здоровье</span><span lang="en">Assistant and health</span></h3>
+    <div class="sv-grid">
+      <a class="sv-t" href="/ask" data-en="/en/ask"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span><span class="tx"><b><span lang="ru">Спроси помощника</span><span lang="en">Ask the assistant</span><em class="nw"><span lang="ru">новое</span><span lang="en">new</span></em></b><small><span lang="ru">Юсуф или Марьям, 2 вопроса без входа</span><span lang="en">Yusuf or Maryam, 2 questions without sign-up</span></small></span><span class="go"><span lang="ru">Открыть →</span><span lang="en">Open →</span></span></a>
+      <a class="sv-t" href="/workout" data-en="/en/workout"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M18 5v14"/><path d="M3 8v8"/><path d="M21 8v8"/><path d="M6 12h12"/></svg></span><span class="tx"><b><span lang="ru">Тренировка дня</span><span lang="en">Workout of the day</span><em class="nw"><span lang="ru">новое</span><span lang="en">new</span></em></b><small><span lang="ru">Дома за 10–15 минут, таймер и голос</span><span lang="en">At home in 10–15 minutes, timer and voice</span></small></span><span class="go"><span lang="ru">Открыть →</span><span lang="en">Open →</span></span></a>
     </div>
     <h3 class="sv-g"><span lang="ru">В мечети и на умре</span><span lang="en">In the mosque and on umrah</span></h3>
     <div class="sv-grid">
@@ -97,6 +111,24 @@
     <button class="btn line sv-share" type="button" id="svShare">↗ <span lang="ru">Поделиться списком сервисов</span><span lang="en">Share the list of tools</span></button>
   </div>
 </section>
+<script>
+(function () {
+  // «через N дней» / «день N»: the same Umm al-Qura calendar as the app.
+  try {
+    var el = document.getElementById('svRmN'); if (!el) return;
+    var E = document.documentElement.lang === 'en';
+    var f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric' });
+    var hj = function (d) { var p = f.formatToParts(d), g = function (t) { return Number((p.find(function (x) { return x.type === t; }) || {}).value); }; return { d: g('day'), m: g('month') }; };
+    var now = new Date(); now.setHours(12, 0, 0, 0);
+    var h0 = hj(now);
+    if (h0.m === 9) { el.textContent = E ? '· day ' + h0.d : '· день ' + h0.d; return; }
+    for (var i = 1; i < 400; i++) { var d = new Date(now.getTime() + i * 864e5); if (hj(d).m === 9) break; }
+    if (i >= 400) return;
+    var ru = i % 10 === 1 && i % 100 !== 11 ? 'день' : i % 10 >= 2 && i % 10 <= 4 && (i % 100 < 10 || i % 100 >= 20) ? 'дня' : 'дней';
+    el.textContent = E ? '· in ' + i + ' day' + (i === 1 ? '' : 's') : '· через ' + i + ' ' + ru;
+  } catch (e) { /* old browser: no number */ }
+})();
+</script>
 <script>
 /* «Поделиться» for /services: WhatsApp, Telegram, copy the link, or the phone's own sheet. */
 (function () {

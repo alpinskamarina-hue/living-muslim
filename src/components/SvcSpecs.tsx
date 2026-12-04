@@ -5,7 +5,7 @@ import type { Settings } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
 import type { DayTimes } from '../prayer';
 import { hhmm } from '../dates';
-import { LOC, _t, _tj } from '../i18n';
+import { LANG, LOC, _t, _tj, nw } from '../i18n';
 import type { ShareSpec } from './SvcShare';
 
 const cityOf = (s: Settings) => String(s.place || '').split(',')[0].trim();
@@ -162,5 +162,50 @@ export function booksHomeSpec(): ShareSpec {
     s: 'books', sec: 'books', kick: _t("Книги"), foot: _t("Свои книги, пересказ по желанию"),
     body: <><b className="sv-pc-h">{_t("Читай свои книги, пересказ глав по желанию")}</b><small>{_t("PDF, EPUB, TXT. Файл остаётся на телефоне.")}</small></>,
     text: _t("Удобная читалка для своих книг, можно с пересказом глав:"),
+  };
+}
+
+// ───── Wave 4 (04.12.2026): Ramadan, Arabic, the workout, the assistant ─────
+
+/** «Рамадан через N дней» (or «день N»): the link carries the place, so the picture shows the friend's times for it. */
+export function ramadanSpec(s: Settings, r: { state: 'now' | 'past' | 'next'; daysTo: number; day: number | null; suhoor: Date; iftar: Date }): ShareSpec {
+  const city = cityOf(s);
+  const zone = tz();
+  const q: Record<string, string> = zone ? { c: city.slice(0, 40), lat: s.lat.toFixed(2), lng: s.lng.toFixed(2), tz: zone, m: s.method, z: s.madhab } : {};
+  const head = r.state === 'now' && r.day ? _tj("Рамадан · день {0}", r.day) : r.state === 'next' ? _tj("Рамадан через {0}", nw(LANG, r.daysTo, ['день', 'дня', 'дней'], ['day', 'days'])) : _t("Рамадан");
+  return {
+    s: 'ramadan', q, sec: 'ramadan', head: _t("Поделиться"), kick: _t("Рамадан"), foot: _t("Время сухура и ифтара для твоего города"),
+    body: (
+      <>
+        <b className="sv-pc-h">{head}</b>
+        <small>{city ? `${city} · ` : ''}{_tj("сухур до {0} · ифтар {1}", hhmm(r.suhoor), hhmm(r.iftar))}</small>
+      </>
+    ),
+    text: r.state === 'next' ? _tj("До Рамадана {0}, давай готовиться вместе 🌙 Время сухура и ифтара для своего города тут:", nw(LANG, r.daysTo, ['день', 'дня', 'дней'], ['day', 'days']))
+      : r.state === 'now' ? _t("Время сухура и ифтара для своего города, отметка постов и хатм:") : _t("Рамадан в Living Muslim: время сухура и ифтара, посты и хатм:"),
+  };
+}
+
+export function arabicSpec(): ShareSpec {
+  return {
+    s: 'arabic', sec: 'arabic', head: _t("Позвать учить вместе"), kick: _t("Арабский по дням"), foot: _t("10 минут в день, со звуком"),
+    body: <><b className="sv-pc-h">{_t("Учу арабский по 10 минут в день")}</b><small>{_t("Фусха A1: фразы со звуком и транскрипцией. Первые 3 дня без входа.")}</small></>,
+    text: _t("Учу арабский по 10 минут в день, со звуком и транскрипцией. Давай вместе?"),
+  };
+}
+
+export function workoutSpec(): ShareSpec {
+  return {
+    s: 'workout', sec: 'health', head: _t("Тренируйся со мной"), kick: _t("Тренировка дня"), foot: _t("Дома, без инвентаря"),
+    body: <><b className="sv-pc-h">{_t("Тренировка дома за 10–15 минут")}</b><small>{_t("Таймер, голос и картинки «как правильно». Без входа.")}</small></>,
+    text: _t("Тренируйся со мной: 10–15 минут дома, таймер и голос подскажут:"),
+  };
+}
+
+export function askSpec(): ShareSpec {
+  return {
+    s: 'ask', sec: 'assistant', kick: _t("Помощник"), foot: _t("Ответы ИИ, не фетва"),
+    body: <><b className="sv-pc-h">{_t("Спроси помощника Living Muslim")}</b><small>{_t("Намаз, Коран, привычки, Рамадан. Юсуф для братьев, Марьям для сестёр.")}</small></>,
+    text: _t("Можно спросить помощника про намаз, Коран, привычки или Рамадан:"),
   };
 }

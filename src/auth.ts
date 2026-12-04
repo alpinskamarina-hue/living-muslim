@@ -1,6 +1,8 @@
 // Email sign-in (Supabase Auth). The landing page signs people in with a one-time code; a click on the
 // link in the same email lands here with the session in the address hash. Both end up in localStorage 'lm.auth'.
 
+import { friendSignedIn } from './usage';
+
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const LS = 'lm.auth';
@@ -10,8 +12,11 @@ export interface AuthSession { access_token: string; refresh_token: string; expi
 function load(): AuthSession | null {
   try { const x = JSON.parse(localStorage.getItem(LS) || 'null'); return x?.access_token && x?.user?.email ? x : null; } catch { return null; }
 }
+
 function save(x: AuthSession | null) {
   try { if (x) localStorage.setItem(LS, JSON.stringify(x)); else localStorage.removeItem(LS); } catch { /* private mode */ }
+  // Signed in after coming by a friend's service link: the owner's «Сервисы» counts it (once).
+  if (x?.user) friendSignedIn();
 }
 
 function decodeJwt(t: string): any {
@@ -93,7 +98,7 @@ export let authError = '';
     if (!b) return;
     if (!load()) { if (Date.now() - (b.at || 0) > 30 * 60_000) localStorage.removeItem('lm.halalBack'); return; }
     localStorage.removeItem('lm.halalBack');
-    if (Date.now() - (b.at || 0) < 30 * 60_000 && (/^\/(en\/)?halal(\/\d{8,14})?(\?go=(\d{8,14}|photo))?$/.test(b.u) || /^\/(en\/)?(prayer|qibla|zakat|azkar|khutba|courses|new|food|umrah|books|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})$/.test(b.u)) && !/^\/(en\/)?(halal|prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books)(\/|$)/.test(location.pathname)) location.replace(b.u);
+    if (Date.now() - (b.at || 0) < 30 * 60_000 && (/^\/(en\/)?halal(\/\d{8,14})?(\?go=(\d{8,14}|photo))?$/.test(b.u) || /^\/(en\/)?(prayer|qibla|zakat|azkar|khutba|courses|new|food|umrah|books|ramadan|arabic|workout|ask|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})$/.test(b.u)) && !/^\/(en\/)?(halal|prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(\/|$)/.test(location.pathname)) location.replace(b.u);
   } catch { /* */ }
 })();
 

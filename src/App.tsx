@@ -190,13 +190,14 @@ export function App() {
   const [safarAt, setSafarAt] = useState<Spot | undefined>();
   const [khutba, setKhutba] = useState(() => { try { return new URLSearchParams(location.search).has('khutba'); } catch { return false; } });
   const [halal, setHalal] = useState<'' | 'cam' | 'hist'>('');
-  const [aiOpen, setAiOpen] = useState(false);
+  // /app/?ask (from living-muslim.app/ask once signed in): the assistant opens at once; ?ask=… sends that question.
+  const [aiOpen, setAiOpen] = useState(() => { try { return new URLSearchParams(location.search).has('ask'); } catch { return false; } });
   // First week in the app (earliest marked prayer or habit): the assistant's button shows the topics tip.
   const newbie = useMemo(() => {
     const first = [...Object.keys(state.prayers ?? {}), ...state.habits.map((h) => h.createdAt)].filter(Boolean).sort()[0];
     return !first || Date.parse(today) - Date.parse(first) < 7 * 864e5;
   }, [state.prayers, state.habits, today]);
-  const [aiAsk, setAiAsk] = useState('');
+  const [aiAsk, setAiAsk] = useState(() => { try { return (new URLSearchParams(location.search).get('ask') || '').slice(0, 500); } catch { return ''; } });
   useEffect(() => { const f = (e: Event) => { setAiAsk(String((e as CustomEvent).detail || '')); setAiOpen(true); }; window.addEventListener('lm:ai', f); return () => window.removeEventListener('lm:ai', f); }, []);
   // Reminders the assistant set: when one comes due, it goes into her chat as a message (the FAB shows how many are new).
   const pingsNow = useRef(state.pings);

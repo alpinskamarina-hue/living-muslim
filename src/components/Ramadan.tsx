@@ -163,7 +163,8 @@ function FastLine({ l, now, times }: { l: Lang; now: Date; times: DayTimes }) {
   );
 }
 
-export function Ramadan({ state, update, today, onClose, start }: { state: AppState; update: Update; today: string; onClose: () => void; start?: Tab }) {
+/** `page`: on its own address (/ramadan) the page has its own header and language, so no ✕ and no RU/EN here. */
+export function Ramadan({ state, update, today, onClose, start, page }: { state: AppState; update: Update; today: string; onClose: () => void; start?: Tab; page?: boolean }) {
   useSec('ramadan');
   const l = langOf(state);
   const t = tr(l);
@@ -176,11 +177,11 @@ export function Ramadan({ state, update, today, onClose, start }: { state: AppSt
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Закрыть', 'Close')}><Ic e="✕" /></button>
+        {!page && <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Закрыть', 'Close')}><Ic e="✕" /></button>}
         <div><b>{t('Рамадан', 'Ramadan')}</b><small>{sub}</small></div>
-        <div className="rm-lang" role="group" aria-label={t('Язык', 'Language')}>
+        {!page && <div className="rm-lang" role="group" aria-label={t('Язык', 'Language')}>
           {(['ru', 'en'] as const).map((x) => <button key={x} type="button" aria-pressed={l === x} onClick={() => setLang(x)}>{x.toUpperCase()}</button>)}
-        </div>
+        </div>}
       </div>
       <div className="seg six">
         {tabs.map(([k, lb]) => (
