@@ -72,7 +72,18 @@ async function addItem(pg, name, price, { qty = 1, deal } = {}) {
   ok(!s.basket.trip.items.some((x) => x.name === 'Шоколад'), 'chocolate (not on the list, newest) put back');
   await pg.locator('.gold-btn', { hasText: 'К кассе' }).click(); await wait(200);
   await pg.screenshot({ path: OUT + 'bk-5-till.png' });
+  // Share the shopping (the share sheet is caught here).
+  await pg.evaluate(() => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d.text); }; });
+  ok(await pg.locator('.bk-share-trip').count() === 1, 'till: «Поделиться покупками» button');
+  await pg.locator('.bk-share-trip').click(); await wait(200);
+  let txt = await pg.evaluate(() => window.__shared[0] || '');
+  ok(txt.includes('Подгузники') && txt.includes('Итого €45.86') && txt.includes('Садака округлением €4.14'), 'shared text: items, total, sadaqa');
   await pg.locator('.bk-big', { hasText: 'Завершить поход' }).click(); await wait(300);
+  ok(await pg.locator('.bk-done .bk-share-trip').count() === 1, 'after finishing: «Поход завершён» card with share');
+  await pg.screenshot({ path: OUT + 'bk-6-done.png' });
+  await pg.locator('.bk-done .bk-share-trip').click(); await wait(200);
+  txt = await pg.evaluate(() => window.__shared[1] || '');
+  ok(txt.includes('Подгузники'), 'shared again from the done card');
   s = await st(pg);
   ok(s.basket.trip === null && s.basket.history.length === 2, 'trip saved to history');
   ok(Math.abs(s.basket.history[0].sadaqa - 4.14) < 0.001, 'rounded 45.86 → 50, 4.14 to sadaqa');

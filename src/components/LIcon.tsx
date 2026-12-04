@@ -229,7 +229,7 @@ const E: Record<string, string> = {
   '📎': 'clip', '🎙': 'mic', '🖼': 'gallery', '➤': 'send', '↩': 'reply', '🗑': 'trash', '🚩': 'flag', '⚔': 'challenge', '👑': 'amir', '👋': 'nudge',
   '➕': 'add', '＋': 'add', '🔍': 'search', '👁': 'views', '🔁': 'repeat', '🕐': 'time', '✏': 'note', '✎': 'edit', '✍': 'pattern-text', '⚠': 'warn',
   '🔕': 'mic-off', '🙈': 'hide', '📌': 'pinned', '🙂': 'emoji', '🗂': 'folder', '📁': 'folder', '👍': 'agree', '☐': 'task', '🙏': 'amin', '🤍': 'love', '🧱': 'task',
-  '🛒': 'cart', '🍗': 'drumstick', '🥛': 'milk', '🍞': 'wheat', '🥕': 'carrot', '🧸': 'baby', '🍫': 'candy', '🧃': 'cup', '🧴': 'soap', '🛍': 'bag', '🧾': 'receipt', '⌨': 'keyboard', '▦': 'barcode',
+  '🛒': 'cart', '🍗': 'drumstick', '🥛': 'milk', '🍞': 'wheat', '🥕': 'carrot', '🧸': 'baby', '🍫': 'candy', '🧃': 'cup', '🧴': 'soap', '🛍': 'bag', '🧾': 'receipt', '📤': 'share', '⌨': 'keyboard', '▦': 'barcode',
   '📄': 'doc', '📝': 'doc', '📋': 'doc', '📱': 'phone', '📍': 'pin', '🔥': 'fire', '🏅': 'medal', '🏆': 'medal', '🚿': 'water', '⚙': 'settings',
 };
 

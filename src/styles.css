@@ -7394,3 +7394,6 @@ body.hp-on { background: var(--bg); }
 .hp .fp-note a { color: inherit; }
 .hs-acts .hs-share { grid-column: 1 / -1; }
 .hs-acts .hs-share + .ghost-btn:last-child { grid-column: 1 / -1; }
+.bk-done { gap: 10px; }
+.bk-share-trip { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bk-done .meal-h > span { display: flex; flex-direction: column; gap: 2px; }
