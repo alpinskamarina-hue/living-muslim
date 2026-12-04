@@ -34,6 +34,8 @@ import { GhuslSheet, PrayerPick, SisBand, SisEnd, useSisSheets } from './Sisters
 import { SunnahRow, SunnahToast, useSunnahTap } from './Sunnah';
 
 interface Props {
+  /** The profile circle (top right, 04.12.2026). */
+  avatar?: React.ReactNode;
   state: AppState;
   update: (fn: (s: AppState) => AppState) => void;
   today: string;
@@ -67,7 +69,7 @@ interface Props {
   onPractice?: (g: 'azkar' | 'quran') => void;
 }
 
-export function Today({ state, update, today, now, times, onEdit, onAdd, circleLine, onSafar, onKhutba, onAssistant, onReview, onRamadan, onGarden, support, firstWeek, plan, onQuit, onPlans, quitCheck, notes, onQibla, pathCard, onPractice }: Props) {
+export function Today({ avatar, state, update, today, now, times, onEdit, onAdd, circleLine, onSafar, onKhutba, onAssistant, onReview, onRamadan, onGarden, support, firstWeek, plan, onQuit, onPlans, quitCheck, notes, onQibla, pathCard, onPractice }: Props) {
   const { current, next, end } = windowState(times, now);
   const [khHidden, setKhHidden] = useState(() => { try { return localStorage.getItem('lm.khutbaHide') ?? ''; } catch { return ''; } });
   const [open, setOpen] = useState<Anchor | null>(null);
@@ -314,6 +316,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
         <div className="d">
           <LogoMark size={18} />{gregorianLabel(now)} · {hijriLabel(now)}
           <ThemeSwitch state={state} update={update} times={times} />
+          {avatar}
         </div>
         <div className="row">
           <div className="top-main">

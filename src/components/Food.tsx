@@ -1,4 +1,6 @@
 import { Fragment, useState } from 'react';
+import { ShareBtn } from './SvcShare';
+import { foodSpec } from './SvcSpecs';
 import { Ic, IcT } from './LIcon';
 import { PIcon } from './PIcon';
 import { ModeLine, ModeSetup, Tracker } from './FoodPlan';
@@ -146,6 +148,7 @@ export function Food({ state, update, today, onExit, onHealth }: Props) {
         <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Питание")}</b><small>{(f.mode ?? 'mera') === 'mera' ? _t("Без калорий") : _t("С калориями")}</small></div>
         {onHealth && <div className="fsw"><button type="button" onClick={onHealth}>{_t("Здоровье")}</button><button type="button" aria-pressed="true">{_t("Питание")}</button></div>}
+        <ShareBtn spec={foodSpec()} label="" cls="svt-sh sess-sh" aria={_t("Поделиться")} />
       </div>
       {!wordHidden && (
         <div className="fd-word"><b>{word.k}</b><span>{word.t} <small>({word.src})</small></span>

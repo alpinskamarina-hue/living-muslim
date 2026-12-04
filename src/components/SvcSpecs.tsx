@@ -209,3 +209,21 @@ export function askSpec(): ShareSpec {
     text: _t("Можно спросить помощника про намаз, Коран, привычки или Рамадан:"),
   };
 }
+
+// ───── The app's «Сервисы» tab (04.12.2026): the scanner and the whole list ─────
+
+export function halalSpec(): ShareSpec {
+  return {
+    s: 'halal', sec: 'halal', kick: _t("Халяль-сканер"), foot: _t("Штрихкод в магазине"), noPic: true,
+    body: <><b className="sv-pc-h">{_t("Есть ли в продукте запрещённое?")}</b><small>{_t("Наведи камеру на штрихкод и узнай за секунду. Без входа.")}</small></>,
+    text: _t("Проверяю продукты на халяль по штрихкоду, удобно в магазине:"),
+  };
+}
+
+export function servicesSpec(): ShareSpec {
+  return {
+    s: 'services', sec: 'services', head: _t("Поделиться всеми сервисами"), kick: _t("Сервисы"), foot: _t("Бесплатно, без входа"), noPic: true,
+    body: <><b className="sv-pc-h">{_t("Время намаза, кибла, Коран, халяль-сканер")}</b><small>{_t("И ещё много полезного для мусульманина. Открывается без регистрации.")}</small></>,
+    text: _t("Полезные сервисы для мусульманина: время намаза, кибла, Коран, халяль-сканер и другое. Без регистрации:"),
+  };
+}

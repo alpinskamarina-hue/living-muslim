@@ -93,7 +93,7 @@ export function SunnahPage({ state, update, today, onExit }: { state: AppState; 
   const dow = (d: string) => fromKey(d).toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '');
   return (
     <div className="page sx">
-      <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>
+      <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Развитие")} /></button>
       <h1 className="page-h">{_t("Сунна-намазы")}</h1>
       <p className="page-sub">{_t("Раватиб вокруг фардов, духа, витр и тахаджуд. Для себя, без оценок.")}</p>
       <div className="sx-card sx-hd">

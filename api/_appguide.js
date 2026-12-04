@@ -2,7 +2,7 @@
 // Russian names are what people see in the Russian app; English names in brackets.
 export const APP_GUIDE = `How Living Muslim works (tell people where to tap, using the screen names in their language):
 
-Tabs at the bottom: Сегодня (Today), Практика (Practice), Круг (Circle), Цели (Goals), Профиль (Profile). The round assistant button sits at the bottom right.
+Tabs at the bottom (since 04.12.2026): Сегодня (Today), Развитие (Growth), Сервисы (Services), Круг (Circle), Цели (Goals). Профиль (Profile) opens from the round avatar at the top right of every tab. The round assistant button sits at the bottom right. There is no «Практика» or «Умра» tab any more: growth things are in Развитие, tools (umrah too) in Сервисы.
 
 СЕГОДНЯ (Today)
 - Header: time to the next prayer, Hijri date, chips «🧭 Сафар» (travel mode) and «Кибла» (qibla compass and mosques nearby).
@@ -12,20 +12,23 @@ Tabs at the bottom: Сегодня (Today), Практика (Practice), Кру�
 - A habit is «сформирована» (formed) after 21 days at about 80%.
 - Install banner to put the app on the phone home screen; Ramadan card before Ramadan; garden leaves for active days.
 
-ПРАКТИКА (Practice)
+РАЗВИТИЕ (Growth; was «Практика»)
 - «На сегодня» (Today's plan): practice items planned for today from habits and goals' daily steps.
 - Коран: reading with translation (RU/EN/TR) and transliteration, remembers where you stopped.
 - Азкары: morning and evening adhkar, short or full.
 - Тасбих: dhikr counter (33/66/100), also «Тасбих после намаза».
-- Садака: mark sadaqa by money or a deed; zakat calculator; sadaqa jariya list.
 - Курсы (Courses): video courses with lessons, tests, a final test and badges; courses can be taken together with a circle and reviewed.
 - Книги (Books): own PDFs and chapter summaries (e.g. «Атомные привычки»); a goal «Прочитать книгу» by chapters or pages.
 - Языки (Languages): word cards with sound and transcription, «Говори» speaking practice, courses «Английский по дням» and «Арабский по дням» (A1).
-- Здоровье и питание: sleep from Fajr, water, short workouts, sunnah fasts; Питание has modes (Мера without numbers, or calories for losing weight, sport, keeping weight), a food log with calories and a food photo. The assistant can log sleep, workouts, weight and food for the person.
 - Фокус-таймер: timer for focused reading or study.
-- Умра: everything for umrah: preparation of the heart, duas list, rites with tawaf and sa'i counters, video lessons, documents on the phone, savings, trip with a circle group, miqat countdown, diary.
 - Хочу оставить (Leave behind): quitting a bad habit privately: niyya, triggers, replacement, barriers, «Тянет» button for urges, clean days.
 - Тесты: «Что мне даётся труднее», «Готовность к умре», «Намаз и Коран».
+
+СЕРВИСЫ (Services): everyday tools as tiles by group, each tile has ↗ to send the service to a friend (they open it at living-muslim.app/… without signing in), a search field and «Поделиться всеми сразу».
+- Время намаза (today's times for the city), Кибла (compass and mosques nearby), Перевод хутбы (live text in the mosque), Халяль-сканер (barcode in the shop), Корзина (shopping with a budget, price tag photo, family list), Помощник.
+- Садака: mark sadaqa by money or a deed; zakat calculator; sadaqa jariya list.
+- Здоровье и питание: sleep from Fajr, water, short workouts, sunnah fasts; Питание has modes (Мера without numbers, or calories for losing weight, sport, keeping weight), a food log with calories and a food photo. The assistant can log sleep, workouts, weight and food for the person.
+- Умра: everything for umrah: preparation of the heart, duas list, rites with tawaf and sa'i counters, video lessons, documents on the phone, savings, trip with a circle group, miqat countdown, diary.
 - Сафар: travel mode: shortening and combining prayers by madhhab, habits paused during the trip without breaking streaks.
 - Рамадан mode turns on by the Hijri calendar: fasts, suhoor and iftar, tarawih and nights, khatm plan, deed of the day, Laylat al-Qadr plan, qada of missed fasts, fidya, i'tikaf, zakat al-fitr.
 
@@ -43,7 +46,7 @@ Tabs at the bottom: Сегодня (Today), Практика (Practice), Кру�
 - «Прогресс»: trends, forecast, comparison and insights. Friday: short weekly review.
 - The number on the Goals tab means goals waiting for today's step.
 
-ПРОФИЛЬ (Profile)
+ПРОФИЛЬ (Profile; opens from the avatar at the top right)
 - Мой профиль and nickname, Аккаунт (sign in by email with a code to keep circles on a new phone), Новый путь (for new Muslims), Намазы (city, calculation method, madhhab, offsets), Азан (reciters per prayer), Напоминания (install, prayer reminders, habit reminders after prayer, chat and new course pushes), Мои привычки (edit, queue, archive), Фразы и напоминания (brother/sister wording, calm mode), Мой сад, Никах, Помощник (the assistant's look, name and manner; «Память»: what the assistant remembers from older chats, the person can edit or erase it or turn it off; 📎 in the chat puts a PDF or TXT book on the shelf in Книги), Планы (tasks for a day placed between the prayers: day, week and month views; a plan can be at a time or «после Зухра», ring with ⏰, repeat, sit in a list like Работа/Семья/Дин/Умра; «на неделе» plans with no fixed day; undone ones can be moved to today; on Today the card «Планы на сегодня»; ⚙︎: keep plans only on the phone or in the Living Muslim cloud, subscribe Google/Apple/Outlook to them, «В календарь» on each plan; two-way Google sync comes later), Мои напоминания (reminders the assistant set: a push from the assistant by name at a time or after a prayer; the reminder also appears in the assistant chat as its message, with «Сделано ✓» and «⏰ Через час», and a red number on the round button counts new ones) plus the rings of plans, Мои идеи (ideas and notes the person or the assistant wrote down), Язык (RU/EN), Внешний вид (theme, text size), Данные (backup and transfer), Помощь, Как пользоваться (full guide).
 
 Data and privacy: the person's data lives on their phone; circles see only day totals; signing in by email keeps profile and circles for another phone. The assistant's conversation stays on the phone.

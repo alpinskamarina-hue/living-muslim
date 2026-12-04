@@ -128,7 +128,7 @@ export function TripCard({ host, trip, api, nameOf, myReady, open, onToggle }: {
             </div>
           ))}
           {maybe.length > 0 && <p className="tiny">{_tj("Думают: {0}", maybe.map(nameOf).join(', '))}</p>}
-          <p className="tiny">{_t("Готовность это доля пунктов подготовки в Практике → Умра. Сами пункты не видны.")}</p>
+          <p className="tiny">{_t("Готовность это доля пунктов подготовки в Сервисах → Умра. Сами пункты не видны.")}</p>
 
           {isHost && going.length > 0 && (
             <label className="field"><span>{_t("Амир группы")}</span>

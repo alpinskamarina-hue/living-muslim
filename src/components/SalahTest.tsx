@@ -25,7 +25,7 @@ export function SalahTest({ state, update, today, onExit, onOpen, standalone }: 
   const [view, setView] = useState<View>(() => (last ? { v: 'result', run: last, prev: runs[runs.length - 2] } : { v: 'intro' }));
   const [a, setA] = useState<number[]>([]);
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
-  const back = standalone ? null : <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>;
+  const back = standalone ? null : <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Развитие")} /></button>;
   const N = SQUESTIONS.length + 1;
 
   if (view.v === 'intro') return (
@@ -187,7 +187,7 @@ function SPlanView({ state, update, today, run, onBack, onDone }: { state: AppSt
           )}
         </div>
       )}
-      {plan.course === 'ar' && <p className="sx-quote">{_t("Курс «Арабский по дням» уже есть в Практике → Языки. Привычка ниже будет открывать его.")}</p>}
+      {plan.course === 'ar' && <p className="sx-quote">{_t("Курс «Арабский по дням» уже есть в Развитии → Языки. Привычка ниже будет открывать его.")}</p>}
 
       <div className="pgl">{_t("Привычки")}</div>
       <div className="sx-list">

@@ -66,7 +66,7 @@ export function CircleGoal({ members, me, today, nameOf, onSet }: Props) {
           <span><b>{n}</b><small>{unit(k, n)}</small></span>
           <button type="button" aria-label={_t("Больше")} onClick={() => setN((v) => (k === 'sadaqa' ? Math.min(people, v + 1) : v + GOAL_KINDS[k].step))}>+</button>
         </div>
-        {k === 'sadaqa' ? <p className="tiny">{_t("Сколько человек из круга отдадут садаку до пятницы, деньгами или добрым делом. Видно только общее число, без сумм и без имён. Считаются те, кто включил «Садака круга» в Практика → Садака.")}</p>
+        {k === 'sadaqa' ? <p className="tiny">{_t("Сколько человек из круга отдадут садаку до пятницы, деньгами или добрым делом. Видно только общее число, без сумм и без имён. Считаются те, кто включил «Садака круга» в Сервисы → Садака.")}</p>
           : <p className="tiny">{_tj("На {0}  {1} это примерно {2} на каждого за неделю. Считается всё, что отмечено с субботы.{3}", people, plural(people, _t("человека"), _t("человек"), _t("человек")), Math.round((n / people) * 10) / 10, k === 'biz' ? _t(" Деловая отметка: любая привычка из раздела «Бизнес». Без сумм и цифр выручки.") : '')}</p>}
         <div className="cg-row">
           <button type="button" className="pri-btn" onClick={save}>{goal ? _t("Сохранить") : _t("Поставить цель")}</button>

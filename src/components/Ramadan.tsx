@@ -571,7 +571,7 @@ function Nights({ state, update, today, mon, l }: P) {
           </div>
         );
       })}
-      {!plan.length && <p className="q-msg left tiny-note">{t('План садаки на эти ночи можно задать в Практике → Садака → Рамадан.', 'You can set a sadaqah plan for these nights in Practice → Sadaqah → Ramadan.')}</p>}
+      {!plan.length && <p className="q-msg left tiny-note">{t('План садаки на эти ночи можно задать в Сервисах → Садака → Рамадан.', 'You can set a sadaqah plan for these nights in Practice → Sadaqah → Ramadan.')}</p>}
     </>
   );
 }
@@ -641,7 +641,7 @@ function ZakatCard({ state, update, l }: { state: AppState; update: Update; l: L
     <>
       <button type="button" className="h-card rm-zk" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="meal-h"><b>{t('Закят аль-маль', 'Zakat al-mal')}</b><small>{open ? t('свернуть', 'close') : t('посчитать ›', 'calculate ›')}</small></span>
-        <small>{t('Закят с имущества. Многие отдают его в Рамадан. Тот же калькулятор есть в Практике → Садака → Закят.', 'Zakat on wealth. Many give it in Ramadan. The same calculator is in Practice → Sadaqah → Zakat.')}</small>
+        <small>{t('Закят с имущества. Многие отдают его в Рамадан. Тот же калькулятор есть в Сервисах → Садака → Закят.', 'Zakat on wealth. Many give it in Ramadan. The same calculator is in Practice → Sadaqah → Zakat.')}</small>
       </button>
       {open && <Zakat state={state} update={update} l={l} />}
     </>
@@ -656,7 +656,7 @@ export const PREP: { id: string; t: [string, string]; why?: [string, string] }[]
   { id: 'sleep', t: [_t("Сдвигать сон: раньше ложиться, раз в неделю вставать на тахаджуд"), 'Shift your sleep: go to bed earlier and wake for tahajjud once a week'] },
   { id: 'coffee', t: [_t("Постепенно меньше кофе и сладкого, чтобы первые дни поста дались легче"), 'Gradually cut down on coffee and sweets so the first fasts are easier'] },
   { id: 'habits', t: [_t("Решить, какие привычки на минимум, а какие взять на 30 дней"), 'Decide which habits go to minimum and which to take on for 30 days'], why: [_t("Ниже на этом экране"), 'Below on this screen'] },
-  { id: 'sadaqa', t: [_t("Составить план садаки на последние 10 ночей"), 'Plan your sadaqah for the last ten nights'], why: [_t("Практика → Садака → Рамадан"), 'Practice → Sadaqah → Ramadan'] },
+  { id: 'sadaqa', t: [_t("Составить план садаки на последние 10 ночей"), 'Plan your sadaqah for the last ten nights'], why: [_t("Сервисы → Садака → Рамадан"), 'Practice → Sadaqah → Ramadan'] },
   { id: 'duas', t: [_t("Записать свой список дуа на Рамадан"), 'Write your du‘a list for Ramadan'], why: [_t("Вкладка «Ночи». Отметка ставится сама, когда в списке три дуа"), 'Nights tab. Ticks itself once the list has three du‘as'] },
   { id: 'iftar', t: [_t("Договориться об ифтаре с братьями или сёстрами"), 'Arrange an iftar with brothers or sisters'], why: [_t("Вкладка «Круг»"), 'Circle tab'] },
 ];

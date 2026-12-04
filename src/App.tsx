@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { WordCard, WordsLayer } from './components/Words';
 import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
-import { isCloud, currentCircle, myCircles, switchCircle } from './cloud';
+import { isCloud, currentCircle, myCircles, switchCircle, signupName } from './cloud';
+import { authMe } from './auth';
+import { IcT } from './components/LIcon';
 import { useChatUnread } from './chat';
 import { markFajrOnce } from './openCircles';
 import type { Anchor, AppState, Habit } from './types';
@@ -57,7 +59,7 @@ import type { Page as ProfilePage } from './components/Profile';
 import { takeFounderStart } from './founders';
 import { takeSadaqaReturn } from './sadaqa';
 import { FirstWeek, Hint } from './components/Guide';
-import { useInvites } from './components/Nick';
+import { useInvites, Ava, cachedProfile } from './components/Nick';
 import { useNikahReady, useNikahMe, nikahTodo } from './nikah';
 import { bizToday, takeBizPick, addBizHabits, useMyShura, useMyAdvice } from './biz';
 import { activeLimit, slotsUsed } from './store';
@@ -82,18 +84,33 @@ import { PlaceWatch } from './components/AutoPlace';
 import type { Spot } from './autoPlace';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
-type Tab = 'today' | 'practice' | 'circle' | 'umrah' | 'progress' | 'profile';
+type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
+/** Opened in «Сервисы» (04.12.2026); the rest of Practice's screens are «Развитие». */
+const SVC_MODES = new Set(['sadaqa', 'basket', 'food', 'health', 'umrah', 'body']);
 const UmrahHub = lazyNamed(() => import('./components/UmrahHub').then((m) => m.UmrahHub));
 
 const ICONS: Record<Tab, JSX.Element> = {
   today: <path d="M12 3l2.6 5.4L20 9.2l-4 4 .9 5.8L12 16.3 7.1 19l.9-5.8-4-4 5.4-.8z" />,
   practice: <path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM13 4h5.5A1.5 1.5 0 0120 5.5v13a1.5 1.5 0 01-1.5 1.5H13z" />,
+  services: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
   circle: <><circle cx="9" cy="8" r="3.5" /><circle cx="17" cy="9" r="2.5" /><path d="M2.5 20a6.5 6.5 0 0113 0M15 20a5 5 0 017-4.5" /></>,
   umrah: <><path d="M4 7l8-4 8 4v10l-8 4-8-4z" /><path d="M4 7l8 4 8-4M12 11v10M4 10.5l8 4 8-4" /></>,
   progress: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0116 0" /></>,
 };
-const LABELS: Record<Tab, string> = { today: _t("Сегодня"), practice: _t("Практика"), circle: _t("Круг"), umrah: _t("Умра"), progress: _t("Цели"), profile: _t("Профиль") };
+const LABELS: Record<Tab, string> = { today: _t("Сегодня"), practice: _t("Развитие"), services: _t("Сервисы"), circle: _t("Круг"), umrah: _t("Умра"), progress: _t("Цели"), profile: _t("Профиль") };
+/** The bottom bar: five tabs; the profile opens from the circle at the top right, umrah lives in «Сервисы». */
+const NAV: Tab[] = ['today', 'practice', 'services', 'circle', 'progress'];
+
+/** The profile circle at the top right of every tab (04.12.2026, instead of the «Профиль» tab). */
+function MeBtn({ name, onOpen, light }: { name: string; onOpen: () => void; light?: boolean }) {
+  const prof = isCloud ? cachedProfile() : null;
+  return (
+    <button type="button" className={`me-btn${light ? ' light' : ''}`} onClick={onOpen} aria-label={_t("Профиль")}>
+      {prof?.avatar ? <Ava pick={prof.avatar} color={prof.color} photo={prof.photo} name={name} size={34} /> : <span className="me-btn-l" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+    </button>
+  );
+}
 
 export function App() {
   const [state, update, replace] = useAppState();
@@ -108,12 +125,14 @@ export function App() {
     try { if (new URLSearchParams(location.search).get('basket')) return 'practice' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.has('sadaqa')) return (q.get('k') === 'support' ? 'profile' : 'practice') as Tab; } catch { /* */ }
     // Blog «Попробуй в Living Muslim» links: /app/?tab=practice|circle|goals|profile
-    try { const t = new URLSearchParams(location.search).get('tab'); const m: Record<string, Tab> = { practice: 'practice', circle: 'circle', goals: 'progress', profile: 'profile' }; if (t && m[t]) return m[t]; } catch { /* */ }
+    try { const t = new URLSearchParams(location.search).get('tab'); const m: Record<string, Tab> = { practice: 'practice', services: 'services', circle: 'circle', goals: 'progress', profile: 'profile' }; if (t && m[t]) return m[t]; } catch { /* */ }
     return 'today';
   });
   // Anonymous section counter for the owner's analytics; Практика counts itself (its home and each section).
   useEffect(() => { if (tab !== 'practice') openSec(tab === 'progress' ? 'goals' : tab); }, [tab]);
   const [umStart, setUmStart] = useState(0);
+  /** Where ✕ goes from the profile and the umrah screen (they are not in the bottom bar). */
+  const [back, setBack] = useState<Tab>('today');
   const [umFrom, setUmFrom] = useState<'group' | undefined>();
   const chatUnread = useChatUnread();
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
@@ -349,11 +368,11 @@ export function App() {
   const umAsks = useUmrahAsks(isCloud);
   if (uCall && !uCall.answered) support.push({ cls: 'invite',
     text: _t("🕋 {0} зовёт тебя на умру «{1}»", circle.names[uCall.c]?.name || umrah.names[uCall.c] || _t("Брат"), umrah.trips[uCall.h]?.title || _t("Умра")),
-    onOpen: () => { window.scrollTo(0, 0); try { sessionStorage.setItem('lm.umHost', uCall.h); } catch { /* */ } setUmFrom(undefined); setUmStart((n) => n + 1); setTab('umrah'); } });
+    onOpen: () => { window.scrollTo(0, 0); try { sessionStorage.setItem('lm.umHost', uCall.h); } catch { /* */ } setUmFrom(undefined); setUmStart((n) => n + 1); setBack('today'); setTab('umrah'); } });
   // Someone asks to join my open umrah group («Ищут людей»).
   if (umAsks.to_me.length) support.push({ cls: 'invite',
     text: umAsks.to_me.length === 1 ? _t("🕋 {0} просится в твою поездку на умру", umAsks.to_me[0].name || _t("Брат")) : _t("🕋 Просятся в твою поездку на умру: {0}", umAsks.to_me.length),
-    onOpen: () => { window.scrollTo(0, 0); setUmFrom('group'); setUmStart((n) => n + 1); setTab('umrah'); } });
+    onOpen: () => { window.scrollTo(0, 0); setUmFrom('group'); setUmStart((n) => n + 1); setBack('today'); setTab('umrah'); } });
   const nkTodo = nikahTodo(nk);
   if (nkTodo.wali.length) support.push({ cls: 'invite', text: _t("💍 {0} просит тебя быть вали в поиске пары", nkTodo.wali[0].name), onOpen: () => go({ profile: 'nikah' }) });
   if (nkTodo.props) support.push({ cls: 'invite', text: _t("💍 {0} для никаха", nkTodo.props === 1 ? _t("Новое предложение") : _t("{0} новых предложения", nkTodo.props)), onOpen: () => go({ profile: 'nikah' }) });
@@ -485,7 +504,12 @@ export function App() {
 
   // «Умра» in the bottom bar while an umrah is ahead; gone once it is made.
   const umTab = umrahTabOn(state, umrah, Boolean(uCall && !uCall.answered), today);
-  const tabs = (Object.keys(LABELS) as Tab[]).filter((t) => t !== 'umrah' || umTab);
+  const tabs = NAV;
+  const svcView = tab === 'services' || (tab === 'practice' && SVC_MODES.has(practiceStart.mode ?? ''));
+  const shownTab: Tab = svcView || tab === 'umrah' ? 'services' : tab;
+  const myName = state.settings.name.trim() || authMe()?.name || signupName() || _t("Друг");
+  const openMe = () => { setBack(shownTab === 'profile' ? 'today' : shownTab); setProfileStart((x) => ({ p: 'main', n: x.n + 1 })); setTab('profile'); window.scrollTo(0, 0); };
+  const me = <MeBtn name={myName} onOpen={openMe} />;
   useEffect(() => { if (tab === 'umrah' && !umTab) setTab('today'); }, [tab, umTab]);
 
   const nextUp = state.habits.find((h) => h.status === 'active' && h.anchor === current && !state.log[today]?.[h.id]);
@@ -495,7 +519,7 @@ export function App() {
       <main className="screen" data-tab={tab}>
         {tab === 'today' && <UmrahMadeCard state={state} update={update} api={umrah} />}
         {tab === 'today' && (
-          <Today state={state} update={update} today={today} now={now} times={times}
+          <Today state={state} update={update} today={today} now={now} times={times} avatar={<MeBtn name={myName} onOpen={openMe} light />}
             circleLine={joined && circleToday.length ? { names: circleToday.map((m) => circle.names[m.id]?.name || _t("Участник")), onOpen: () => setTab('circle') } : undefined}
             onEdit={(h) => setSheet({ editing: h, anchor: h.anchor })} onAdd={(a) => setSheet({ anchor: a })} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onAssistant={state.settings.aiFab === false ? () => setAiOpen(true) : undefined} onQibla={(t) => setQiblaOpen(t)} onRamadan={(t?: unknown) => setRamadan(typeof t === 'string' ? t : 'auto')} onGarden={openGarden} support={support} plan={<TrialDial />}
             onPlans={() => go({ profile: 'plans' })} onQuit={(id) => setQuitOpen({ id, view: 'home' })}
@@ -504,12 +528,13 @@ export function App() {
             onGoal={(id) => { setGoalOpen(id); setReviewOpen(false); setTab('progress'); }} onReview={() => { setGoalOpen(null); setReviewOpen(true); setTab('progress'); }}
             onPractice={(g) => { setPracticeStart((x) => ({ n: x.n + 1, mode: g })); setTab('practice'); window.scrollTo(0, 0); }} />
         )}
+        {(tab === 'circle' || tab === 'progress') && <div className="me-bar">{me}</div>}
         {tab === 'circle' && <Hint id="circle" />}
         {tab === 'circle' && (
           <Circle circle={circle} joined={joined} today={today} summary={summary} onCircleGoal={setMyGoal} myAsk={askLive(myAsk, today) ? myAsk : null} onAsk={setMyAsk} ch={myCh} amir={myAmir} onAmir={setMyAmir} shura={myShura} onShura={setMyShura} adv={myAdv} giveAdv={giveAdv} chatUnread={chatUnread} myCC={myCC} onCC={setMyCC} onOpenCourse={(id) => { window.scrollTo(0, 0); setPracticeStart((x) => ({ n: x.n + 1, mode: 'videos', ref: id })); setTab('practice'); }} onNikah={() => go({ profile: 'nikah' })} onJoin={() => circle.join(summary)} onLeave={() => circle.leave()} umrah={umrah} myReady={umrahReady(state)} khatm={khatm} iftar={iftar} state={state} update={update} current={current} />
         )}
-        {tab === 'umrah' && <UmrahHub key={umStart} start={umFrom} state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} backLabel="Living Muslim" onExit={() => { setTab('today'); window.scrollTo(0, 0); }} />}
-        {tab === 'practice' && <Practice umrah={umrah} circle={circle} joined={joined} umrahStart={practiceStart.mode === 'umrah' ? (practiceStart.ref === 'group' ? 'group' : 'now') : undefined} key={practiceStart.n} start={practiceStart.mode ? { mode: practiceStart.mode, ref: practiceStart.ref } : undefined} state={state} update={update} today={today} suggestedId={nextUp?.id} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onHalal={() => setHalal('cam')} onRamadan={() => { say('ramadan_open'); setRamadan('auto'); }} onQuit={() => setQuitOpen({})} />}
+        {tab === 'umrah' && <UmrahHub key={umStart} start={umFrom} state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} backLabel="Living Muslim" onExit={() => { setTab(back === 'umrah' ? 'today' : back); window.scrollTo(0, 0); }} />}
+        {(tab === 'practice' || tab === 'services') && <Practice view={svcView ? 'services' : undefined} avatar={me} times={times} onQibla={() => setQiblaOpen('qibla')} onAsk={() => { setAiAsk(''); setAiOpen(true); }} umPinned={umTab} umBadge={umAsks.to_me.length} onUmrah={() => { setBack('services'); setUmFrom(umAsks.to_me.length ? 'group' : undefined); setUmStart((n) => n + 1); window.scrollTo(0, 0); setTab('umrah'); }} umrah={umrah} circle={circle} joined={joined} umrahStart={practiceStart.mode === 'umrah' ? (practiceStart.ref === 'group' ? 'group' : 'now') : undefined} key={`${svcView ? 's' : 'p'}${practiceStart.n}`} start={practiceStart.mode ? { mode: practiceStart.mode, ref: practiceStart.ref } : undefined} state={state} update={update} today={today} suggestedId={nextUp?.id} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onHalal={() => setHalal('cam')} onRamadan={() => { say('ramadan_open'); setRamadan('auto'); }} onQuit={() => setQuitOpen({})} />}
         {tab === 'progress' && (
           <div className="page">
             {!goalOpen && !reviewOpen && <Hint id="goals" />}
@@ -520,6 +545,7 @@ export function App() {
             {!goalOpen && !reviewOpen && <WordCard t="goals_open" state={state} today={today} />}
           </div>
         )}
+        {tab === 'profile' && <button type="button" className="link-btn pro-back me-back" onClick={() => { setTab(back === 'profile' ? 'today' : back); window.scrollTo(0, 0); }}><IcT t={`← ${LABELS[back === 'profile' ? 'today' : back]}`} /></button>}
         {tab === 'profile' && (
           <Profile onGo={go} key={profileStart.n} start={profileStart.p} state={state} update={update} replace={replace} times={times} onEdit={(h) => setSheet({ editing: h, anchor: h.anchor })} />
         )}
@@ -536,12 +562,12 @@ export function App() {
 
       <nav className={`nav${tabs.length > 5 ? ' six' : ''}`} aria-label={_t("Разделы")} style={{ '--tabs': tabs.length } as CSSProperties}>
         {tabs.map((t) => (
-          <button key={t} type="button" className={tab === t ? 'on' : ''} onPointerDown={() => { try { navigator.vibrate?.(8); } catch { /* */ } }} aria-current={tab === t ? 'page' : undefined} aria-label={t === 'circle' && invites.length ? _t("{0}, приглашений: {1}", LABELS[t], invites.length) : undefined} onClick={() => { if (t === 'profile') setProfileStart((x) => ({ p: 'main', n: x.n + 1 })); if (t === 'practice') setPracticeStart((x) => ({ n: x.n + 1 })); if (t === 'umrah') { setUmFrom(umAsks.to_me.length ? 'group' : undefined); setUmStart((n) => n + 1); window.scrollTo(0, 0); } setTab(t); }}>
-            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'umrah' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal > 0 && <i className="nav-badge">{invites.length + chatTotal > 9 ? '9+' : invites.length + chatTotal}</i>}</span>
+          <button key={t} type="button" className={shownTab === t ? 'on' : ''} onPointerDown={() => { try { navigator.vibrate?.(8); } catch { /* */ } }} aria-current={shownTab === t ? 'page' : undefined} aria-label={t === 'circle' && invites.length ? _t("{0}, приглашений: {1}", LABELS[t], invites.length) : undefined} onClick={() => { if (t === 'practice' || t === 'services') { setPracticeStart((x) => ({ n: x.n + 1 })); window.scrollTo(0, 0); } setTab(t); }}>
+            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'services' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal > 0 && <i className="nav-badge">{invites.length + chatTotal > 9 ? '9+' : invites.length + chatTotal}</i>}</span>
             <small>{LABELS[t]}</small>
           </button>
         ))}
-        <span className="nav-ind" aria-hidden="true" style={{ '--i': Math.max(0, tabs.indexOf(tab)) } as CSSProperties} />
+        {tabs.includes(shownTab) && <span className="nav-ind" aria-hidden="true" style={{ '--i': tabs.indexOf(shownTab) } as CSSProperties} />}
       </nav>
 
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}

@@ -23,7 +23,7 @@ export function SelfTest({ state, update, today, onExit, standalone }: Props) {
   const [a, setA] = useState<number[]>([]);
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
 
-  const back = standalone ? null : <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>;
+  const back = standalone ? null : <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Развитие")} /></button>;
 
   if (view.v === 'intro') return (
     <div className="page sx">

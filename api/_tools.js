@@ -141,7 +141,7 @@ export const TOOLS = [
   },
   {
     name: 'log_health',
-    description: 'Health (Практика → Здоровье): sleep («лёг в 1:00, встал в 7:00»), a workout (or no_workout to remove one logged by mistake), a sunnah fast day, the daily water goal, or body weight. Sleep is saved for the morning day (date = the day they woke up, default today). For an own workout give workout_type, minutes and intensity when known: in the «Спорт» food mode they set the extra kcal.',
+    description: 'Health (Сервисы → Здоровье): sleep («лёг в 1:00, встал в 7:00»), a workout (or no_workout to remove one logged by mistake), a sunnah fast day, the daily water goal, or body weight. Sleep is saved for the morning day (date = the day they woke up, default today). For an own workout give workout_type, minutes and intensity when known: in the «Спорт» food mode they set the extra kcal.',
     input_schema: { type: 'object', properties: {
       what: { type: 'string', enum: ['sleep', 'workout', 'no_workout', 'fast', 'no_fast', 'water_goal', 'weight'] },
       bed: { type: 'string', description: 'Sleep: went to bed, HH:MM.' }, wake: { type: 'string', description: 'Sleep: woke up, HH:MM.' },
