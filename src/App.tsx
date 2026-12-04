@@ -1,4 +1,5 @@
 import { EmailHost } from './components/EmailSheet';
+import { DataGuard } from './components/DataGuard';
 import { askEmail } from './emailAsk';
 import { QuitCheck, QuitScreen, type QuitView } from './components/Quit';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -573,6 +574,7 @@ export function App() {
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
+      <DataGuard state={state} today={today} replace={replace} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}
       {ramadan && <Ramadan state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}
       {khutba && <Khutba state={state} update={update} today={today} onClose={() => setKhutba(false)} />}

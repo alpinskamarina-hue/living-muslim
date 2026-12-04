@@ -7667,3 +7667,55 @@ body.hp-on { background: var(--bg); }
 .sv-near-g small { color: var(--ink-2); font-size: 12px; line-height: 1.25; }
 .sv-near-all { display: flex; justify-content: space-between; align-items: center; border: 1.5px solid var(--green-2); color: var(--green-2); border-radius: 14px; padding: 11px 14px; font-weight: 700; text-decoration: none; }
 .sv-near-all em { font-style: normal; }
+
+/* «Твои данные — только у тебя» (макет 04.12): шторка 7 дней, «Вернуть мой прогресс», Профиль → Данные */
+:root { --g-text: #11553a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --g-text: #5fd08f; } }
+:root[data-theme="dark"] { --g-text: #5fd08f; }
+.ib-head h3 { color: var(--g-text); }
+.ib-priv { display: flex; gap: 10px; align-items: center; background: var(--green-soft); color: var(--g-text); border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin-bottom: 10px; }
+.ib-priv svg { flex: none; }
+.ib-ic svg { display: block; }
+.ds-sheet { display: flex; flex-direction: column; gap: 10px; }
+.ds-shield { width: 60px; height: 60px; border-radius: 18px; background: linear-gradient(135deg, var(--green-2), var(--green)); color: #fbf4e6; display: grid; place-items: center; margin: 4px auto 0; }
+.ds-shield.cloud { background: linear-gradient(135deg, #2f5d7c, #1f4560); }
+.ds-shield.cloud svg { width: 30px; height: 30px; }
+.ds-h { font-family: var(--f-display); font-size: 21px; text-align: center; margin: 2px 0 0; }
+.ds-p { font-size: 14px; color: var(--ink-2); text-align: center; line-height: 1.5; margin: 0; }
+.ds-p b { color: var(--ink); }
+.ds-ch { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; border: 1.5px solid var(--line); border-radius: 16px; padding: 12px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.ds-ch.rec { border-color: var(--g-text); background: var(--green-soft); }
+.ds-ch:disabled { opacity: .7; cursor: default; }
+.ds-ch b { display: block; font-size: 15px; }
+.ds-ch small { display: block; font-size: 12.5px; color: var(--ink-2); line-height: 1.4; margin-top: 3px; }
+.ds-ic { width: 38px; height: 38px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; flex: none; color: var(--ink); }
+.ds-ch.rec .ds-ic { background: var(--green-2); color: #fff; }
+.ds-tag { display: inline-block; font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 8px; background: var(--green-2); color: #fff; margin-left: 4px; vertical-align: 2px; }
+.ds-tag.gold { background: var(--gold-soft); color: #7a5513; }
+.ds-later { align-self: center; }
+.ds-sum { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.6; }
+.ds-note { font-size: 12px; color: var(--ink-2); text-align: center; margin: 0; line-height: 1.4; }
+.ds-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h, 64px) + 14px + env(safe-area-inset-bottom, 0px)); z-index: 12; width: calc(100% - 32px); max-width: 440px; display: flex; gap: 10px; align-items: center; background: var(--green); color: #fbf4e6; border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 1.4; box-shadow: 0 10px 26px rgba(15, 81, 50, .3); }
+.ds-toast svg { flex: none; }
+.ds-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1.5px solid var(--green); background: var(--green-soft); color: inherit; border-radius: 18px; padding: 12px 14px; margin: 4px 0 18px; font: inherit; cursor: pointer; }
+.ds-card svg { flex: none; }
+.ds-card > span { flex: 1; min-width: 0; }
+.ds-card b { display: block; font-size: 15px; }
+.ds-card small { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; line-height: 1.35; }
+.ds-card i { font-style: normal; font-size: 22px; color: var(--g-text); }
+.ds-card { border-color: var(--g-text); }
+.ds-card svg { color: var(--g-text); }
+.ds-hero { background: linear-gradient(135deg, var(--green-2), var(--green)); color: #fbf4e6; border-radius: 18px; padding: 14px 16px; margin: 4px 0 8px; }
+.ds-hero b { display: block; font-family: var(--f-display); font-size: 18px; margin-bottom: 4px; }
+.ds-hero span { display: block; font-size: 13.5px; line-height: 1.45; opacity: .92; }
+.ds-steps { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 2px 14px; margin-bottom: 10px; }
+.ds-st { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ds-st:last-child { border-bottom: 0; }
+.ds-d { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; flex: none; }
+.ds-d.ok { background: var(--green-soft); color: var(--g-text); }
+.ds-d.no { background: var(--surface-2); color: var(--ink-2); border: 1.5px dashed var(--line); }
+.ds-t { flex: 1; min-width: 0; }
+.ds-t b { display: block; font-size: 14.5px; }
+.ds-t small { display: block; font-size: 12.5px; color: var(--ink-2); line-height: 1.35; margin-top: 2px; }
+.ds-mini { border: 0; background: var(--green-soft); color: var(--g-text); font: inherit; font-size: 13px; font-weight: 700; border-radius: 12px; padding: 8px 12px; cursor: pointer; white-space: nowrap; }
+.ds-sw { width: 22px; height: 22px; accent-color: var(--green-2); flex: none; }

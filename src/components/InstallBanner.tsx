@@ -3,6 +3,8 @@ import { Ic } from './LIcon';
 import { isCloud } from '../cloud';
 import { canPrompt, isIOS, isStandalone, onInstallChange, promptInstall } from '../push';
 import { _t } from '../i18n';
+import { LockIc } from './DataGuard';
+import { movePack } from '../iosMove';
 
 // «Поставь на главный экран» at the bottom of Today (Nasim, 19.11): only on the standalone site, only while
 // the app is not installed. Android/desktop Chrome: the system install window. iPhone: three steps in Safari.
@@ -15,15 +17,6 @@ const isSafari = () => /safari/i.test(navigator.userAgent) && !/crios|fxios|edgi
 
 /** Opened from the landing on an iPhone (/app/?install=1): show the steps right away. */
 const askedFromLanding = () => { try { return new URLSearchParams(location.search).has('install'); } catch { return false; } };
-
-function Logo() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <path d="M3 19h6l2-5 3 9 3-13 3 9h9" stroke="#11553a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M13 9a3 3 0 1 0 4-3 2.4 2.4 0 1 1-4 3z" fill="#b88a2c" />
-    </svg>
-  );
-}
 
 export function InstallBanner() {
   const [, bump] = useState(0);
@@ -42,12 +35,12 @@ export function InstallBanner() {
     <>
       {show && (
         <div className="ib">
-          <span className="ib-ic"><Logo /></span>
+          <span className="ib-ic"><LockIc s={24} /></span>
           <div className="ib-t">
-            <b>{_t("Поставь на главный экран")}</b>
-            <span>{_t("Напомним о привычках и Коране, сообщим о новом курсе и о том, кто написал в круге")}</span>
+            <b>{_t("Твои данные только у тебя")}</b>
+            <span>{_t("Поставь на главный экран: телефон будет беречь твой прогресс")}</span>
           </div>
-          <button type="button" className="ib-go" onClick={install}>{_t("Установить")}</button>
+          <button type="button" className="ib-go" onClick={install}>{_t("Поставить")}</button>
           <button type="button" className="ib-x" onClick={hide} aria-label={_t("Скрыть")}><Ic e="✕" /></button>
         </div>
       )}
@@ -60,6 +53,7 @@ export function InstallBanner() {
 export function InstallSheet({ onClose }: { onClose: () => void }) {
   const ios = isIOS();
   const [copied, setCopied] = useState(false);
+  useEffect(() => { if (ios) void movePack(); }, [ios]);
   const copy = async () => { try { await navigator.clipboard.writeText(`${location.origin}/app/`); setCopied(true); } catch { /* */ } };
   return (
     <>
@@ -70,6 +64,7 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
           <h3>{ios ? _t("Установить на iPhone") : _t("Установить на телефон")}</h3>
           <button type="button" className="ib-close" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         </div>
+        <div className="ib-priv"><LockIc c="currentColor" /><span><b>{_t("Данные остаются только у тебя.")}</b> {ios ? _t("Safari иногда стирает данные сайтов, которые давно не открывали. Приложение с главного экрана он не трогает.") : _t("Браузер иногда чистит данные сайтов. Установленное приложение он бережёт.")}</span></div>
         {ios ? (
           <>
             <p className="ib-p">{_t("Apple не даёт сайтам ставить себя одной кнопкой, поэтому два шага в Safari. Это займёт 10 секунд.")}</p>
@@ -77,7 +72,7 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
               <em aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M8 7l4-4 4 4" /><path d="M6 11H5v10h14V11h-1" /></svg></em></div>
             <div className="ib-step"><i>2</i><span>{_t("Выбери ")}<b>{_t("«На экран „Домой“»")}</b>{_t(" и нажми «Добавить»")}</span>
               <em aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8v8M8 12h8" /></svg></em></div>
-            <div className="ib-step gold"><i>3</i><span>{_t("Открой Living Muslim с иконки и включи уведомления: привычки, новые курсы и сообщения круга")}</span></div>
+            <div className="ib-step gold"><i>3</i><span>{_t("Открой Living Muslim с иконки. Твой прогресс уже там")}</span></div>
             {!isSafari() && (
               <p className="ib-note">{_t("Сейчас открыто не в Safari. Скопируй ссылку и открой её в Safari.")} <button type="button" className="link-btn" onClick={copy}>{copied ? _t("Ссылка скопирована") : _t("Скопировать ссылку")}</button></p>
             )}
