@@ -54,6 +54,9 @@ import { useSadaqaReady } from '../sadaqa';
 import { SupportPage } from './SadaqaPay';
 import { useSisCirclesReady } from '../sisCircles';
 import { openSec } from '../usage';
+import { cloudAt, cloudSave, fileAt, fileFresh, fileSaved, setCloud, shield, statsOf } from '../dataSafe';
+import { InstallSheet } from './InstallBanner';
+import { ShieldIc } from './DataGuard';
 
 interface Props {
   state: AppState;
@@ -169,7 +172,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
       [_t("Аккаунт"), [
         onClaude ? { icon: '👤', title: _t("Имя"), sub: name, go: () => go('account') }
           : { icon: '👤', title: isCloud && nicks ? _t("Аккаунт и приватность") : _t("Аккаунт"), sub: isCloud && nicks ? (prof?.nick ? _t("@{0} · почта, фото, кто может писать", prof.nick) : _t("Ник, почта, фото, кто может писать")) : me ? _t("{0} · имя «{1}»", me.email, name) : _t("Войти по почте, имя"), go: editMe, keys: 'почта ник фото вход email профиль' },
-        { icon: '💾', title: _t("Данные"), sub: _t("Резервная копия, перенос, удаление"), go: () => go('data'), keys: 'копия удалить' },
+        { icon: '💾', title: _t("Данные"), sub: _t("Где хранятся, копия, перенос"), go: () => go('data'), keys: 'копия удалить облако главный экран' },
       ]],
       [_t("Помощь"), [
         { icon: '📖', title: _t("Как пользоваться"), sub: _t("Гид по всем разделам и частые вопросы"), go: () => go('guide'), keys: 'гид' },
@@ -236,6 +239,14 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
           {isCloud && personOn && myUid && <button type="button" onClick={() => openPerson(myUid)}><IcT t={pathOn ? _t("👁 Как видят другие") : _t("👁 Мой профиль")} /></button>}
         </div>
       </div>
+
+      {isCloud && !onClaude && (() => { const sh = shield(); return (
+        <button type="button" className="ds-card" onClick={() => go('data')}>
+          <ShieldIc c="currentColor" s={26} />
+          <span><b>{_t("Данные под твоим контролем")}</b><small>{sh.n === 3 ? _t("Хранятся на телефоне. Все 3 шага защиты") : !fileFresh() && fileAt() ? _t("Пора сохранить копию файлом. Одно касание") : _t("Хранятся на этом телефоне. {0} из 3 шагов защиты", sh.n)}</small></span>
+          <i aria-hidden="true">›</i>
+        </button>
+      ); })()}
 
       {admin && (
         <button type="button" className="pro-entry adm-entry" onClick={() => go('admin')}>
@@ -363,7 +374,7 @@ function AccountPage({ s, set }: { s: AppState['settings']; set: SetFn }) {
         <input value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder={_t("Имя")} maxLength={40} />
       </label>
       <AccountCard />
-      {!onClaude && <p className="tiny">{_t("Почта нужна, чтобы не потерять доступ и получать новости приложения. Привычки и заметки пока хранятся на этом устройстве.")}</p>}
+      {!onClaude && <p className="tiny">{_t("Вход не обязателен: привычки и заметки и так хранятся на этом телефоне. Войди, если хочешь копию в облаке.")}</p>}
     </>
   );
 }
@@ -623,7 +634,13 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
 function DataSettings({ state, replace }: { state: AppState; replace: Props['replace'] }) {
   const [msg, setMsg] = useState('');
   const [wipe, setWipe] = useState('');
+  const [steps, setSteps] = useState(false);
+  const [, tick] = useState(0);
   const file = useRef<HTMLInputElement>(null);
+  useEffect(() => { const f = () => tick((n) => n + 1); window.addEventListener('lm-cloud', f); const off = onInstallChange(f); return () => { window.removeEventListener('lm-cloud', f); off(); }; }, []);
+  const st = statsOf(state);
+  const sh = shield();
+  const me = authMe();
 
   const download = () => {
     const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
@@ -632,6 +649,7 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
     a.download = `living-muslim-${dayKey(new Date())}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    fileSaved(); tick((n) => n + 1);
     setMsg(_t("Файл сохранён. Храни его в надёжном месте, например в облаке телефона."));
   };
   const load = async (f: File) => {
@@ -643,17 +661,41 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
       setMsg(_t("Данные загружены из файла."));
     } catch { setMsg(_t("Это не файл резервной копии Living Muslim.")); }
   };
+  const install = async () => { if (canPrompt()) { await promptInstall(); tick((n) => n + 1); } else setSteps(true); };
+  const ago = (t: number) => { const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? _t("сегодня") : _tj("{0} {1} назад", d, plural(d, _t("день"), _t("дня"), _t("дней"))); };
+  const mins = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? _t("только что") : m < 60 ? _t("{0} мин назад", m) : _t("{0} ч назад", Math.round(m / 60)); };
 
   return (
     <>
-      <p className="page-sub">{_t("Привычки, отметки и заметки хранятся на этом устройстве. Сохраняй резервную копию, чтобы не потерять их при смене телефона.")}</p>
-      <div className="row2 light">
-        <button type="button" onClick={download}>{_t("Скачать копию")}</button>
-        <button type="button" onClick={() => file.current?.click()}>{_t("Загрузить из файла")}</button>
+      <div className="ds-hero">
+        <b>{_t("Твои данные — только у тебя")}</b>
+        <span>{_t("Привычки, намазы и заметки лежат на твоём телефоне, а не на чужом сервере. Без рекламы и без продажи данных. Решаешь ты.")}</span>
       </div>
-      <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f); e.target.value = ''; }} />
+      <div className="pf-h">{_t("Защита прогресса")}</div>
+      <div className="ds-steps">
+        <div className="ds-st"><span className="ds-d ok">✓</span><span className="ds-t"><b>{_t("Хранится на этом телефоне")}</b><small>{_tj("{0} {1} пути · {2} {3} · {4} {5}", st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")), st.habits, plural(st.habits, _t("привычка"), _t("привычки"), _t("привычек")), st.marks, plural(st.marks, _t("отметка"), _t("отметки"), _t("отметок")))}</small></span></div>
+        {isCloud && (
+          <div className="ds-st"><span className={`ds-d ${sh.home ? 'ok' : 'no'}`}>{sh.home ? '✓' : '1'}</span><span className="ds-t"><b>{sh.home ? _t("На главном экране") : _t("Поставить на главный экран")}</b><small>{sh.home ? _t("Телефон бережёт данные приложения, чистка браузера их не трогает") : _t("Телефон не сотрёт данные при чистке браузера")}</small></span>
+            {!sh.home && <button type="button" className="ds-mini" onClick={install}>{_t("Поставить")}</button>}</div>
+        )}
+        <div className="ds-st"><span className={`ds-d ${sh.file ? 'ok' : 'no'}`}>{sh.file ? '✓' : '2'}</span><span className="ds-t"><b>{_t("Копия файлом")}</b><small>{fileAt() ? (sh.file ? _t("Сохранена {0}. Напомним через месяц", ago(fileAt())) : _t("Последняя {0}. Пора сохранить новую", ago(fileAt()))) : _t("Один файл со всем прогрессом. Раз в месяц напомним")}</small></span>
+          <button type="button" className="ds-mini" onClick={download}>{_t("Скачать")}</button></div>
+        {isCloud && (me ? (
+          <label className="ds-st"><span className={`ds-d ${sh.cloud ? 'ok' : 'no'}`}>{sh.cloud ? '✓' : '3'}</span><span className="ds-t"><b>{_t("Копия в облаке")}</b><small>{sh.cloud ? (cloudAt() ? _t("Сохраняется сама · {0}", mins(cloudAt())) : _t("Включена, сохранится после следующей отметки")) : _t("Выключена. Включи, чтобы прогресс вернулся на новом телефоне")}</small></span>
+            <input type="checkbox" className="ds-sw" checked={sh.cloud} onChange={async (e) => {
+              const on = e.target.checked;
+              if (!on && !confirm(_t("Выключить копию в облаке? Копия будет удалена с сервера, а данные останутся на этом телефоне."))) return;
+              await setCloud(on); if (on) void cloudSave(state);
+            }} /></label>
+        ) : (
+          <div className="ds-st"><span className="ds-d no">3</span><span className="ds-t"><b>{_t("Копия в облаке")} <em className="ds-tag gold">{_t("по желанию")}</em></b><small>{_t("Вернётся на новом телефоне. Нужен вход через Google или почту")}</small></span>
+            <button type="button" className="ds-mini" onClick={() => void askEmail('backup')}>{_t("Включить")}</button></div>
+        ))}
+      </div>
       {msg && <p className="tiny">{msg}</p>}
-      <p className="tiny">{_t("Синхронизация между устройствами появится в Pro.")}</p>
+      <p className="tiny">{_t("Главный экран не поможет, если удалить приложение или сменить телефон. Для этого есть копия файлом и облако.")}</p>
+      <button type="button" className="link-btn" onClick={() => file.current?.click()}>{_t("Загрузить из файла")}</button>
+      <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f); e.target.value = ''; }} />
 
       <h2 className="sub-h">{_t("Удалить всё")}</h2>
       <p className="tiny">{_t("Сотрёт все привычки, отметки и заметки на этом устройстве. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.")}</p>
@@ -661,6 +703,7 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
         <input className="wipe" value={wipe} onChange={(e) => setWipe(e.target.value)} placeholder={_t("УДАЛИТЬ")} aria-label={_t("Подтверждение удаления")} />
         <button type="button" className="danger" disabled={wipe.trim().toUpperCase() !== _t("УДАЛИТЬ")} onClick={() => { replace(initialState()); setWipe(''); setMsg(_t("Всё очищено.")); }}>{_t("Стереть")}</button>
       </div>
+      {steps && <InstallSheet onClose={() => setSteps(false)} />}
     </>
   );
 }
@@ -725,7 +768,7 @@ function AccountCard() {
   if (!me) {
     return (
       <a className="acct" href={signInUrl} onClick={(e) => { e.preventDefault(); void askEmail('profile'); }}>
-        <span><b>{_t("Сохранить данные")}</b><small>{_t("Привяжи почту, чтобы ничего не потерять при смене телефона")}</small></span>
+        <span><b>{_t("Копия в облаке")}</b><small>{_t("По желанию: войди, и прогресс вернётся на новом телефоне")}</small></span>
         <i aria-hidden="true">›</i>
       </a>
     );
