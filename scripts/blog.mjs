@@ -469,6 +469,8 @@ writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 ${urlTag('/', TODAY, { ru: '/', en: '/en/', 'x-default': '/' })}
 ${urlTag('/en/', TODAY, { ru: '/', en: '/en/', 'x-default': '/' })}
 ${urlTag('/guide/', TODAY)}
+${urlTag('/services', TODAY, { ru: '/services', en: '/en/services', 'x-default': '/services' })}
+${urlTag('/en/services', TODAY, { ru: '/services', en: '/en/services', 'x-default': '/services' })}
 ${urlTag(BASE.ru, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${urlTag(BASE.en, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${ACTIVE_AUTHORS.map((k) => LANGS.map((l) => urlTag(`${BASE[l]}author/${k}/`, newest || TODAY, { ru: `${BASE.ru}author/${k}/`, en: `${BASE.en}author/${k}/` })).join('\n')).join('\n')}
@@ -492,6 +494,7 @@ writeFileSync(`${OUT}/llms.txt`, `# Living Muslim
 ## Pages
 - [Landing](${SITE}/): what the app does, FAQ (RU/EN); everything is free right now
 - [How to use](${SITE}/guide/): guide to every section of the app
+- [Free tools](${SITE}/services): prayer times for any city, qibla, halal scanner, zakat calculator and tests, no sign-up (English: ${SITE}/en/services)
 - [Blog, Russian](${SITE}${BASE.ru}): ${T.ru.desc}
 - [Blog, English](${SITE}${BASE.en}): ${T.en.desc}
 

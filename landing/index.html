@@ -117,6 +117,29 @@ html[data-l="ru"] .top nav a.blog-l[href^="/en/"], html[data-l="en"] .top nav a.
 @media (max-width: 440px) { .top .wrap { gap: 8px; } .top nav { gap: 4px; } .brand { gap: 7px; font-size: 18px; } .brand svg { width: 34px; } .top nav a.blog-l { padding: 7px 8px; } .lflags { padding: 3px 5px; gap: 4px; } .lf { width: 24px; height: 17px; } .top .btn { padding: 0 10px; } }
 @media (max-width: 380px) { .top .wrap { gap: 6px; } .brand { font-size: 16px; gap: 5px; } .brand svg { width: 30px; } .lflags { padding: 3px 4px; gap: 3px; } .lf { width: 22px; height: 15px; } .top nav a.blog-l { padding: 6px 6px; font-size: 13px; } .top .btn { padding: 0 9px; font-size: 14px; } }
 @media (max-width: 350px) { .brand span { display: none; } }
+/* «Сервисы» (04.12.2026): chip in the header, «Попробуй без регистрации» block, page /services */
+.top nav a.svc-l { text-decoration: none; font-size: 13.5px; font-weight: 800; padding: 7px 11px; border-radius: 10px; background: var(--gold-2); color: #1d1606; box-shadow: 0 0 0 3px rgba(217,173,85,.28); white-space: nowrap; }
+.top nav a.svc-l:hover { filter: brightness(1.06); }
+.top nav a.svc-l.on { box-shadow: 0 0 0 3px rgba(217,173,85,.55); }
+.hero .try { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(246,236,212,.12); color: var(--cream); font-size: 14.5px; font-weight: 700; text-decoration: none; }
+.hero .try:hover { background: rgba(246,236,212,.2); }
+.sv-try { padding: 44px 0 40px; }
+.sv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+@media (max-width: 760px) { .sv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } }
+.sv-t { position: relative; display: flex; flex-direction: column; gap: 6px; text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 14px 13px; transition: border-color .2s, transform .2s; }
+.sv-t:hover { border-color: var(--gold-2); transform: translateY(-2px); }
+.sv-t b { font-size: 15.5px; line-height: 1.2; }
+.sv-t small { font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
+.sv-t .go { font-size: 12.5px; font-weight: 800; color: var(--green-2); margin-top: auto; padding-top: 2px; }
+.sv-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--gold-soft); color: var(--gold); display: grid; place-items: center; flex: none; }
+.sv-ic svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sv-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
+.sv-more .btn { min-height: 48px; }
+.sv-more small { color: var(--ink-2); font-size: 13.5px; }
+@media (max-width: 440px) { .top nav a.svc-l { padding: 7px 8px; } }
+@media (max-width: 400px) { .brand span { display: none; } }
+@media (max-width: 380px) { .top nav a.svc-l { padding: 6px 6px; font-size: 13px; } }
+@media (max-width: 340px) { .top .wrap { padding: 0 12px; gap: 4px; } .top nav { gap: 3px; } .top nav a.svc-l, .top nav a.blog-l { padding: 6px 5px; font-size: 12.5px; } .top .btn { padding: 0 8px; font-size: 13px; } }
 /* «Из блога» (filled at build by scripts/blog.mjs) */
 .bl-s { padding-bottom: 40px; }
 .bl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
@@ -710,6 +733,7 @@ section { padding: 56px 0; }
       <a class="lnk" href="#assistant"><span lang="ru">Помощник</span><span lang="en">Assistant</span></a>
       <a class="lnk" href="#faq"><span lang="ru">Вопросы</span><span lang="en">FAQ</span></a>
       <a class="lnk" href="/guide/"><span lang="ru">Гид</span><span lang="en">Guide</span></a>
+      <a class="svc-l" href="/services" data-en="/en/services"><span lang="ru">Сервисы</span><span lang="en">Tools</span></a>
       <a class="blog-l" href="/blog/"><span lang="ru">Блог</span></a><a class="blog-l" href="/en/blog/"><span lang="en">Blog</span></a>
       <span class="lflags" id="lang" role="group" aria-label="Язык · Language"><button type="button" class="lf" data-lf="ru" aria-label="Русский" title="Русский"><svg viewBox="0 0 9 6" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg></button><button type="button" class="lf" data-lf="en" aria-label="English" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="lfT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#lfT)" d="M0 0l60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></button></span>
       <a class="btn gold" href="/app/"><span lang="ru">Открыть</span><span lang="en">Open app</span></a>
@@ -745,6 +769,7 @@ section { padding: 56px 0; }
         <span lang="ru">Русский и English</span><span lang="en">English &amp; Russian</span>
         <span lang="ru">Работает в браузере</span><span lang="en">Works in your browser</span>
       </div>
+      <a class="try" href="#try"><span lang="ru">Попробовать сервисы без входа →</span><span lang="en">Try the tools without signing in →</span></a>
     </div>
 
     <div class="stage" aria-hidden="true">
@@ -796,6 +821,22 @@ section { padding: 56px 0; }
   </div>
 </section>
 
+<section class="sv-try" id="try">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Сервисы</span><span lang="en">Tools</span></p>
+    <h2><span lang="ru">Попробуй без регистрации</span><span lang="en">Try it without signing up</span></h2>
+    <p class="lead"><span lang="ru">Бесплатно. Открывается сразу, ничего не нужно ставить.</span><span lang="en">Free. Opens straight away, nothing to install.</span></p>
+    <div class="sv-grid">
+      <a class="sv-t" href="/prayer" data-en="/en/prayer"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/></svg></span><b><span lang="ru">Время намаза</span><span lang="en">Prayer times</span></b><small><span lang="ru">Для любого города</span><span lang="en">For any city</span></small></a>
+      <a class="sv-t" href="/qibla" data-en="/en/qibla"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.8 5.41a2 2 0 0 1-1.27 1.27L7.76 16.24l1.8-5.41a2 2 0 0 1 1.27-1.27z"/></svg></span><b><span lang="ru">Кибла</span><span lang="en">Qibla</span></b><small><span lang="ru">Компас в телефоне</span><span lang="en">A compass in your phone</span></small></a>
+      <a class="sv-t" href="/halal" data-en="/en/halal"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span><b><span lang="ru">Халяль-сканер</span><span lang="en">Halal scanner</span></b><small><span lang="ru">Штрихкод в магазине</span><span lang="en">Scan a barcode in the shop</span></small></a>
+      <a class="sv-t" href="/zakat" data-en="/en/zakat"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82"/></svg></span><b><span lang="ru">Закят</span><span lang="en">Zakat</span></b><small><span lang="ru">Посчитать за минуту</span><span lang="en">Work it out in a minute</span></small></a>
+      <a class="sv-t" href="/test/umrah" data-en="/en/test/umrah"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10M3 10.5l9 4 9-4"/></svg></span><b><span lang="ru">Готов к умре?</span><span lang="en">Ready for umrah?</span></b><small><span lang="ru">Тест, 3 минуты</span><span lang="en">A 3-minute test</span></small></a>
+      <a class="sv-t" href="/test/salah" data-en="/en/test/salah"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span><b><span lang="ru">Намаз и Коран</span><span lang="en">Prayer and Quran</span></b><small><span lang="ru">Тест: где ты сейчас</span><span lang="en">Test: where you are now</span></small></a>
+    </div>
+    <div class="sv-more"><a class="btn green" href="/services" data-en="/en/services"><span lang="ru">Все сервисы →</span><span lang="en">All tools →</span></a><small><span lang="ru">Понравится — всё это и больше внутри Living Muslim.</span><span lang="en">Like it? All of this and more is inside Living Muslim.</span></small></div>
+  </div>
+</section>
 <section class="pain">
   <div class="wrap">
     <p class="eyebrow"><span lang="ru">Знакомо?</span><span lang="en">Sound familiar?</span></p>
@@ -1249,6 +1290,8 @@ window.lmHuman = (function () {
       i.placeholder = l === 'en' ? i.dataset.phEn : i.dataset.phRu;
       i.setAttribute('aria-label', i.placeholder);
     });
+    // Links to the tools (/prayer, /services…) open in the same language: /en/… for English.
+    document.querySelectorAll('a[data-en]').forEach(function (x) { if (!x.dataset.ru) x.dataset.ru = x.getAttribute('href'); x.setAttribute('href', l === 'en' ? x.dataset.en : x.dataset.ru); });
     try { localStorage.setItem('lm.lang', l); if (pick) localStorage.setItem('lm.lang.pick', '1'); } catch (e) {}
     if (pick) syncPath(l);
     document.querySelectorAll('.js-signup button[type=submit]').forEach(function (b) { b.dispatchEvent(new Event('lm-lang')); });

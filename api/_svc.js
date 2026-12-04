@@ -22,6 +22,7 @@ const T = {
       salah: { kick: 'ТЕСТ', title: 'Тест «Намаз и Коран» · Living Muslim', h: 'Намаз и Коран: где ты сейчас?', d: 'Короткий тест: что уже получается в намазе и чтении Корана и с чего начать. Бесплатно.', foot: 'Пройди тест за 3 минуты' },
       hard: { kick: 'ТЕСТ', title: 'Тест «Что мне даётся труднее» · Living Muslim', h: 'Что мне даётся труднее?', d: 'Вера, тело, питание, ум: короткий тест покажет, где труднее всего и с чего начать. Бесплатно.', foot: 'Пройди тест за 3 минуты' },
     },
+    services: { kick: 'СЕРВИСЫ', title: 'Сервисы · Living Muslim', h: 'Время намаза, кибла, закят, халяль-сканер', d: 'Полезное для мусульманина каждый день. Бесплатно и без регистрации.', foot: 'Бесплатно · без регистрации' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     city: 'Время намаза: {0}', names: ['Фаджр', 'Зухр', 'Аср', 'Магриб', 'Иша'],
   },
@@ -34,6 +35,7 @@ const T = {
       salah: { kick: 'TEST', title: 'Test: prayer and Quran · Living Muslim', h: 'Prayer and Quran: where are you now?', d: 'A short test: what already works in your prayer and Quran reading, and where to start. Free.', foot: 'Take the test in 3 minutes' },
       hard: { kick: 'TEST', title: 'Test: what is hardest for me? · Living Muslim', h: 'What is hardest for me?', d: 'Faith, body, food, mind: a short test shows where it is hardest and where to start. Free.', foot: 'Take the test in 3 minutes' },
     },
+    services: { kick: 'TOOLS', title: 'Tools · Living Muslim', h: 'Prayer times, qibla, zakat, halal scanner', d: 'Useful things for a Muslim every day. Free, no sign-up.', foot: 'Free · no sign-up' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     city: 'Prayer times: {0}', names: ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'],
   },
@@ -78,6 +80,7 @@ function look(req) {
     const x = t.test[k];
     return { lang, s, k, ...x, path: `/test/${k}` };
   }
+  if (s === 'services') return { lang, s, ...t.services, path: '/services' };
   if (!SVC.includes(s)) return null;
   const x = t[s];
   const pt = s === 'prayer' ? linkTimes(req.query, lang) : null;
@@ -88,6 +91,7 @@ function look(req) {
 export async function svcPage(req, res) {
   const L = look(req);
   if (!L) return res.status(404).end();
+  if (L.s === 'services') return res.redirect(302, L.lang === 'en' ? '/en/services' : '/services'); // a page of its own (scripts/landing.mjs)
   const host = hostOf(req);
   const origin = `https://${host}`;
   const keep = new URLSearchParams();
