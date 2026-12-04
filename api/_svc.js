@@ -116,9 +116,9 @@ export async function svcPage(req, res) {
   const base = await appShell(host);
   let html;
   if (base) {
-    html = base.replace(/<title>[^<]*<\/title>/, meta)
+    html = base.replace(/<meta name="apple-mobile-web-app-title"[^>]*>\n?/, '')
+      .replace(/<title>[^<]*<\/title>/, meta)
       .replace('<html lang="ru">', `<html lang="${L.lang}">`)
-      .replace(/<meta name="apple-mobile-web-app-title"[^>]*>\n?/, '')
       .replace('data-page="app"', `data-page="${L.s === 'test' ? `test-${L.k}` : L.s}"`);
   } else {
     const to = `/app/?tab=practice${L.lang === 'en' ? '&lang=en' : ''}`;

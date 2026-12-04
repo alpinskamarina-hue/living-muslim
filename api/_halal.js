@@ -114,9 +114,9 @@ export async function halalPage(req, res) {
   const base = await appShell(host);
   let html;
   if (base) {
-    html = base.replace(/<title>[^<]*<\/title>/, meta)
+    html = base.replace(/<meta name="apple-mobile-web-app-title"[^>]*>\n?/, '')
+      .replace(/<title>[^<]*<\/title>/, meta)
       .replace('<html lang="ru">', `<html lang="${lang}">`)
-      .replace(/<meta name="apple-mobile-web-app-title"[^>]*>\n?/, '')
       .replace('data-page="app"', 'data-page="halal"');
   } else {
     // The app's page could not be read: a tiny page with the same preview that opens the app's scanner.
