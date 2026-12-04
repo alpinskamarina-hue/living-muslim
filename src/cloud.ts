@@ -102,12 +102,15 @@ export function pendingInvite(): string {
 
 export function cloudMe(): CloudId | null { return load(); }
 
-export function inviteLink(code: string) {
+export function inviteLink(code: string, extra: Record<string, string> = {}) {
   const c = load()?.circles?.find((x) => x.code === code);
-  const q = new URLSearchParams({ c: code });
+  // /circle/<code> (api/_svc.js) only adds a nice preview in WhatsApp / Telegram and opens the circle in the app.
+  const q = new URLSearchParams();
   if (c?.title) q.set('n', c.title);
   if (c?.kind) q.set('k', c.kind);
-  return `${location.origin}/app/?${q}`;
+  for (const [k, v] of Object.entries(extra)) q.set(k, v);
+  const qs = q.toString();
+  return `${location.origin}/circle/${encodeURIComponent(code)}${qs ? `?${qs}` : ''}`;
 }
 
 /** Title and kind that came with the invite link (?n=…&k=…). */

@@ -50,6 +50,42 @@
     {
       "source": "/en/halal/:code(\\d+)",
       "destination": "/api/hit?halal=page&en=1&code=:code"
+    },
+    {
+      "source": "/prayer",
+      "destination": "/api/hit?svc=page&s=prayer"
+    },
+    {
+      "source": "/en/prayer",
+      "destination": "/api/hit?svc=page&s=prayer&en=1"
+    },
+    {
+      "source": "/qibla",
+      "destination": "/api/hit?svc=page&s=qibla"
+    },
+    {
+      "source": "/en/qibla",
+      "destination": "/api/hit?svc=page&s=qibla&en=1"
+    },
+    {
+      "source": "/zakat",
+      "destination": "/api/hit?svc=page&s=zakat"
+    },
+    {
+      "source": "/en/zakat",
+      "destination": "/api/hit?svc=page&s=zakat&en=1"
+    },
+    {
+      "source": "/test/:k(umrah|salah|hard)",
+      "destination": "/api/hit?svc=page&s=test&k=:k"
+    },
+    {
+      "source": "/en/test/:k(umrah|salah|hard)",
+      "destination": "/api/hit?svc=page&s=test&k=:k&en=1"
+    },
+    {
+      "source": "/circle/:code([A-Za-z0-9]{3,16})",
+      "destination": "/api/hit?svc=page&s=circle&code=:code"
     }
   ]
 }

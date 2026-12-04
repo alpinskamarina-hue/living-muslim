@@ -26,5 +26,6 @@ navigator.serviceWorker?.addEventListener('message', (e) => {
 // Moving from the old address: move.js reloads the page itself, so the app does not start here.
 const moving = Boolean((window as any).__lmMoveIn || (window as any).__lmMoveOut);
 if (!moving) (isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
-  .then(() => (/^\/(en\/)?halal(\/|$)/.test(location.pathname) || /[?&]halal=/.test(location.search) ? import('./halalBoot') : import('./boot')))
+  .then(() => (/^\/(en\/)?halal(\/|$)/.test(location.pathname) || /[?&]halal=/.test(location.search) ? import('./halalBoot')
+    : /^\/(en\/)?(prayer|qibla|zakat|test\/(umrah|salah|hard))\/?$/.test(location.pathname) ? import('./svcBoot') : import('./boot')))
   .then(() => setTimeout(() => { try { sessionStorage.removeItem('lm.reloaded'); } catch { /* */ } }, 15000));

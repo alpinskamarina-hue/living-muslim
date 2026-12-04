@@ -11,14 +11,15 @@ import {
   uPartName, uQuestions, uRuns, uScores, uTotal, U_LEVEL, type UHabit,
 } from '../umrahTest';
 import { track } from '../usage';
+import { ShareBtn } from './SvcShare';
 
-interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; onUmrah: () => void }
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; onUmrah: () => void; standalone?: boolean }
 
 type View = { v: 'intro' } | { v: 'q'; i: number } | { v: 'result'; run: TestRun; prev?: TestRun } | { v: 'plan'; run: TestRun; prev?: TestRun } | { v: 'done'; n: number; ticked: number; goal: boolean };
 
 const fmt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
 
-export function UmrahTest({ state, update, today, onExit, onUmrah }: Props) {
+export function UmrahTest({ state, update, today, onExit, onUmrah, standalone }: Props) {
   const me = state.settings.me;
   const QS = uQuestions(me);
   const runs = uRuns(state);
@@ -26,7 +27,7 @@ export function UmrahTest({ state, update, today, onExit, onUmrah }: Props) {
   const [view, setView] = useState<View>(() => (last ? { v: 'result', run: last, prev: runs[runs.length - 2] } : { v: 'intro' }));
   const [a, setA] = useState<number[]>([]);
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
-  const back = <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>;
+  const back = standalone ? null : <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>;
 
   if (view.v === 'intro') return (
     <div className="page sx">
@@ -81,7 +82,7 @@ export function UmrahTest({ state, update, today, onExit, onUmrah }: Props) {
         <p className="sx-muted">{_t("Пройди тест снова через месяц, чтобы увидеть, как выросла готовность.")}</p>
       </div>
       <button type="button" className="pri-btn sx-wide" onClick={onUmrah}>{_t("Открыть подготовку к умре")}</button>
-      <button type="button" className="ghost-btn" onClick={onExit}>{_t("Вернуться в Практику")}</button>
+      <button type="button" className="ghost-btn" onClick={onExit}>{standalone ? _t("Открыть Living Muslim") : _t("Вернуться в Практику")}</button>
     </div>
   );
 
@@ -132,6 +133,9 @@ export function UmrahTest({ state, update, today, onExit, onUmrah }: Props) {
       )}
 
       <button type="button" className="pri-btn sx-wide" onClick={() => go({ v: 'plan', run, prev })}>{run.habits ? _t("Посмотреть план ещё раз") : _t("Мой план подготовки")}</button>
+      <ShareBtn ghost label={_t("Позвать друга пройти тест")} spec={{ s: 'test', k: 'umrah', sec: 'test-umrah', kick: _t("Тест"), foot: _t("Пройди тест за 3 минуты"),
+        body: <><b className="sv-pc-h">{_t("Готов ли ты к умре?")}</b><span className="sv-pc-r">{_tj("Мой результат: «{0}»", uLevelTitle(lv, me))}</span><small>{_t("Без ответов и цифр, только уровень.")}</small></>,
+        text: _tj("Мой результат в тесте «Готов ли ты к умре?»: «{0}». Пройди и ты, это 3 минуты:", uLevelTitle(lv, me)) }} />
       {run.day !== today && (
         <button type="button" className="ghost-btn" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>
           {since >= REPEAT_DAYS ? _t("Пора пройти снова") : _tj("Пройти снова (рекомендуем через {0} дн.)", REPEAT_DAYS - since)}

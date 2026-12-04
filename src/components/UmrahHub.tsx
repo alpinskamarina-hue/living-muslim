@@ -203,7 +203,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   };
   if (inviting === 'nick' && chatCode) {
     const t = tripHost ? trips[tripHost] : null;
-    const url = `${inviteLink(chatCode)}&umrah=group`;
+    const url = inviteLink(chatCode, { umrah: 'group' });
     const mine = (me && circle?.reacts[me]) || {};
     const called = Object.keys(mine).filter((k) => k.startsWith('u:') && diff(mine[k].day, today) <= 30).map((k) => k.slice(2));
     return (
@@ -744,7 +744,7 @@ function InviteSheet({ code, title, onNick, onClose }: { code: string; title: st
   const [nicks, setNicks] = useState(false);
   const [note, setNote] = useState('');
   useEffect(() => { nicksReady().then(setNicks); }, []);
-  const url = `${inviteLink(code)}&umrah=group`;
+  const url = inviteLink(code, { umrah: 'group' });
   const text = _tj("Ассаляму алейкум! Собираемся на умру вместе: «{0}». Присоединяйся, там даты, задачи и наш чат:", title);
   const full = `${text}\n${url}`;
   const more = async () => { try { if (navigator.share) await navigator.share({ title: _t("Умра вместе"), text, url }); else { await navigator.clipboard.writeText(full); setNote(_t("Ссылка скопирована")); } } catch { /* cancelled */ } };
