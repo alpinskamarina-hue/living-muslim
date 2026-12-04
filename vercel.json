@@ -29,6 +29,27 @@
   "functions": {
     "api/invest.js": {
       "includeFiles": "{landing/investors-deck.pdf,api/_fonts/*}"
+    },
+    "api/hit.js": {
+      "includeFiles": "{api/_fonts/*,dist/app/index.html}"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/halal",
+      "destination": "/api/hit?halal=page"
+    },
+    {
+      "source": "/halal/:code(\\d+)",
+      "destination": "/api/hit?halal=page&code=:code"
+    },
+    {
+      "source": "/en/halal",
+      "destination": "/api/hit?halal=page&en=1"
+    },
+    {
+      "source": "/en/halal/:code(\\d+)",
+      "destination": "/api/hit?halal=page&en=1&code=:code"
+    }
+  ]
 }

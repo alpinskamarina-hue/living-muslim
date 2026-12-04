@@ -32,7 +32,7 @@ export function EmailHost({ state, today }: { state: AppState; today: string }) 
   return <EmailSheet key={open.why} why={open.why} name={state.settings.name?.trim() || signupName() || authMe()?.name || ''} onClose={close} />;
 }
 
-function EmailSheet({ why, name, onClose }: { why: Why; name: string; onClose: (r: AskResult | null) => void }) {
+export function EmailSheet({ why, name, onClose }: { why: Why; name: string; onClose: (r: AskResult | null) => void }) {
   const [email, setEmail] = useState('');
   const [news, setNews] = useState(false);
   const [step, setStep] = useState<'mail' | 'code' | 'done'>('mail');
@@ -47,10 +47,12 @@ function EmailSheet({ why, name, onClose }: { why: Why; name: string; onClose: (
     : why === 'streak' ? _t("Сохрани свой путь")
     : why === 'circle' ? _t("Круг с тобой на любом телефоне")
     : why === 'install' ? _t("Приложение на экране, теперь сохрани данные")
+    : why === 'halal' ? _t("Проверяй дальше бесплатно")
     : _t("Вход по почте");
   const text = pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
     : why === 'streak' ? _t("Сейчас всё лежит только на этом телефоне. Привяжи почту, и серия, привычки и круги не потеряются при смене телефона.")
     : why === 'install' ? _t("Привяжи почту, и привычки, серия и круги будут с тобой, даже если сменишь телефон.")
+    : why === 'halal' ? _t("Войди одним нажатием, и сканер запомнит историю проверок и твои отметки «вижу знак халяль» на любом телефоне. Это бесплатно.")
     : why === 'circle' ? '' : _t("Без пароля: пришлём код на почту. Так твои данные сохранятся на любом телефоне.");
 
   const send = async () => {

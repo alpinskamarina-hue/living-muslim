@@ -43,6 +43,12 @@ let EN: Record<string, string> = {};
 export const setEN = (d: Record<string, string>) => { EN = d; };
 
 function startLang(): Lang {
+  // The halal scanner's own address: /en/halal is English, /halal keeps the language picked there (RU · EN).
+  try {
+    const p = location.pathname;
+    if (/^\/en\/halal(\/|$)/.test(p) || (/^\/app\/?$/.test(p) && new URLSearchParams(location.search).get('lang') === 'en')) return 'en';
+    if (/^\/halal(\/|$)/.test(p)) { const h = localStorage.getItem('lm.halal.lang'); if (h === 'ru' || h === 'en') return h; }
+  } catch { /* no location */ }
   try {
     const raw = localStorage.getItem('qadam.v1') ?? localStorage.getItem('istiqama.v1');
     const l = raw ? (JSON.parse(raw)?.settings?.lang as Lang | undefined) : undefined;
