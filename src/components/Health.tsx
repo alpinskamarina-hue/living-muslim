@@ -28,6 +28,8 @@ interface Props {
   onExit: () => void;
   onFinish: (m: Mark) => void;
   onFood?: () => void;
+  /** On its own page (/workout): only the workouts, without the way back to the rest of «Здоровье». */
+  page?: boolean;
 }
 
 type View = 'home' | 'sleep' | 'water' | 'fasts' | 'workouts' | 'wset';
@@ -46,8 +48,8 @@ function sportKcal(s: AppState) {
   return { kg: lastWeight({ ...f, weight: f.weight ?? {} }) };
 }
 
-export function Health({ state, update, today, habitName, onExit, onFinish, onFood }: Props) {
-  const [view, setView] = useState<View>(firstView);
+export function Health({ state, update, today, habitName, onExit, onFinish, onFood, page }: Props) {
+  const [view, setView] = useState<View>(() => (page ? 'workouts' : firstView()));
   const [run, setRun] = useState<Workout | null>(null);
   const [own, setOwn] = useState(false);
   const h = health(state);
@@ -76,9 +78,9 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
     onSave={(min) => addEntry(today, `${run.id}|${min}`)}
     onDone={(m) => { if (m) onFinish(m); setRun(null); }} />;
 
-  const top = (title: string, sub: string, back: () => void, extra?: ReactNode) => (
+  const top = (title: string, sub: string, back: () => void, extra?: ReactNode, noBack = false) => (
     <div className="sess-top">
-      <button type="button" className="icon-btn" onClick={back} aria-label={_t("Назад")}>‹</button>
+      {noBack ? <span aria-hidden="true" /> : <button type="button" className="icon-btn" onClick={back} aria-label={_t("Назад")}>‹</button>}
       <div><b>{title}</b><small>{sub}</small></div>
       {extra}
     </div>
@@ -121,7 +123,7 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
     return (
       <div className="sess light-sess">
         {top(_t("Тренировки"), _t("Дома с таймером или своя"), () => setView('home'),
-          <button type="button" className="icon-btn wk-gear" onClick={() => setView('wset')} aria-label={_t("Настройки тренировок")}><Ic e="⚙" /></button>)}
+          <button type="button" className="icon-btn wk-gear" onClick={() => setView('wset')} aria-label={_t("Настройки тренировок")}><Ic e="⚙" /></button>, page)}
         <div className="h-wrap">
           <div className="h-card wk-week">
             <div className="wk-wh"><b>{_t("Неделя")}</b><small>{_tj("{0} мин · {1} из {2}", weekMin(h, today), wn, goal)}</small></div>

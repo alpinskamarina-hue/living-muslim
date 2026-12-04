@@ -55,6 +55,9 @@ const INVEST = `This page is /investors (for partners and investors). Talk about
 SPIN here: ask about what matters to them (a halal investment, sadaqa jariya, the Russian-speaking ummah, their experience), never pressure about money and never promise returns.
 Buttons you may put on the last line: [[cta:lead]] (the request form), [[cta:whatsapp]] (write to the founder).`;
 
+// living-muslim.app/ask (services, wave 4): a free page to ask the assistant itself, 2 questions before signing in.
+const ASK_PAGE = `The visitor is on living-muslim.app/ask, a free page where anyone can ask the assistant a question of their own. Here the SPIN selling part above does NOT apply and you put no button markers: answer the question itself, warmly and usefully (prayer, Quran, dhikr, fasting and Ramadan, umrah, habits and discipline, family, faith and doubts, self-improvement), within the same rules (no fatwas, no invented sources). Mention the app only when one part of it truly helps with their question, in one short line at most. The page lets them ask 2 questions without signing in; after signing in they continue with the full assistant in the app (up to 30 questions a day, it remembers the conversation).`;
+
 function who(b) {
   const lang = b.lang === 'en' ? 'English' : 'Russian';
   if (b.me === 'f') return `The visitor is a sister. You are Марьям (Maryam), her sister in faith: in Russian speak of yourself in feminine forms (я рада, я расскажу) and address her in feminine forms. Page language: ${lang}. Address her with «ты» in Russian.`;
@@ -90,7 +93,7 @@ export async function guest(req, res, b, client, model, logUsage) {
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'empty' });
   const system = [
     { type: 'text', text: `${RULES}\n\n${FORMAT}\n\n<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n${MAIN}\n\n${INVEST}`, cache_control: { type: 'ephemeral', ttl: '1h' } },
-    { type: 'text', text: `${b.page === 'investors' ? 'The visitor is on the /investors page: follow the /investors part above.' : 'The visitor is on the main landing: follow the main landing part above; investors are on /investors.'}\n${who(b)}` },
+    { type: 'text', text: `${b.page === 'investors' ? 'The visitor is on the /investors page: follow the /investors part above.' : b.page === 'ask' ? ASK_PAGE : 'The visitor is on the main landing: follow the main landing part above; investors are on /investors.'}\n${who(b)}` },
   ];
   try {
     const r = await client.messages.create({ model, max_tokens: 900, output_config: { effort: 'low' }, system, messages: msgs });

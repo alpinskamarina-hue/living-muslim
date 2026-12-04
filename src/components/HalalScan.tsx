@@ -97,7 +97,7 @@ function withShared(p: HProduct, sh: Shared | null): HProduct {
 export function halalLink(code?: string): string {
   let origin = 'https://living-muslim.app';
   try { if (/^https:\/\//.test(location.origin) && !/claude|anthropic|localhost/.test(location.hostname)) origin = location.origin; } catch { /* */ }
-  return `${origin}${LANG === 'en' ? '/en' : ''}/halal${code ? `/${code}` : ''}`;
+  return `${origin}${LANG === 'en' ? '/en' : ''}/halal${code ? `/${code}` : ''}?r=s`;
 }
 
 /** What a gate may say before a check: go on now, or wait (the page asks the person to sign in and calls `go` after). */

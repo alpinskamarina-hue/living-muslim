@@ -12,8 +12,8 @@ import { prayerTimes, windowState } from '../prayer';
 import { ANCHOR_LABEL, type Anchor } from '../types';
 import { cityName, ipSpot, phoneSpot, placeUnset } from '../autoPlace';
 import { authMe } from '../auth';
-import { LANG, LOC, _t, _tj } from '../i18n';
-import { track } from '../usage';
+import { LANG, LOC, _t, _tj, nw } from '../i18n';
+import { friendSignedIn, fromFriend, track } from '../usage';
 import { EmailSheet } from './EmailSheet';
 import { CityPicker } from './CityPicker';
 import { Qibla } from './Safar';
@@ -23,7 +23,10 @@ import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
 import { Moon, ShareBtn, type SvcKey, type TestKey } from './SvcShare';
-import { booksHomeSpec, coursesSpec, foodSpec, khutbaSpec, prayerSpec, qiblaSpec, quranHomeSpec, umrahSpec } from './SvcSpecs';
+import { arabicSpec, askSpec, booksHomeSpec, coursesSpec, foodSpec, khutbaSpec, prayerSpec, qiblaSpec, quranHomeSpec, ramadanSpec, umrahSpec, workoutSpec } from './SvcSpecs';
+import { ramadanDay, ramadanMonth } from '../ramadan';
+import { addDays, fromKey } from '../dates';
+import { type AiMsg, loadChat, saveChat } from '../assistant';
 import { basketPeek } from '../basketCloud';
 import { lazyNamed } from '../lazy';
 import type { OutGo } from './NewPathScreens';
@@ -37,12 +40,15 @@ const Umrah = lazyNamed(() => import('./Umrah').then((m) => m.Umrah));
 const Basket = lazyNamed(() => import('./Basket').then((m) => m.Basket));
 const Books = lazyNamed(() => import('./Books').then((m) => m.Books));
 const PhotoEntry = lazyNamed(() => import('./FoodPhoto').then((m) => m.PhotoEntry));
+const Ramadan = lazyNamed(() => import('./Ramadan').then((m) => m.Ramadan));
+const ArCourse = lazyNamed(() => import('./ArCourse').then((m) => m.ArCourse));
+const Health = lazyNamed(() => import('./Health').then((m) => m.Health));
 
 export interface Route { s: SvcKey; k?: string }
 
 /** Which service this address is, or null. */
 export function svcRoute(path = location.pathname): Route | null {
-  const m = path.match(/^\/(?:en\/)?(prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books)(?:\/([^?#]*?))?\/?$/);
+  const m = path.match(/^\/(?:en\/)?(prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(?:\/([^?#]*?))?\/?$/);
   if (!m) return null;
   const s = m[1] as SvcKey, k = m[2] ?? '';
   if (s === 'test') return /^(umrah|salah|hard)?$/.test(k) ? { s, k: (k as TestKey) || 'umrah' } : null;
@@ -55,7 +61,7 @@ export function svcRoute(path = location.pathname): Route | null {
 const pre = () => (LANG === 'en' ? '/en' : '');
 /** The address now, without /en (the Quran and courses move it as the person reads). */
 const here = () => location.pathname.replace(/^\/en(?=\/)/, '').replace(/\/$/, '') || '/';
-const SEC: Partial<Record<SvcKey, string>> = { zakat: 'sadaqa', courses: 'videos', course: 'videos', new: 'newpath' };
+const SEC: Partial<Record<SvcKey, string>> = { zakat: 'sadaqa', courses: 'videos', course: 'videos', new: 'newpath', workout: 'health', ask: 'assistant' };
 const secOf = (r: Route) => (r.s === 'test' ? (r.k === 'hard' ? 'tests' : `test-${r.k}`) : SEC[r.s] ?? r.s);
 /** Keeps the address in step without a reload. */
 const moveTo = (p: string) => { try { if (pre() + p !== location.pathname) history.replaceState(null, '', pre() + p); } catch { /* */ } };
@@ -64,6 +70,7 @@ const NAMES: Record<SvcKey, () => string> = {
   prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), zakat: () => _t("Закят"), test: () => _t("Тесты"),
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курсы"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"),
+  ramadan: () => _t("Рамадан"), arabic: () => _t("Арабский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"),
 };
 const TESTS: [TestKey, () => string][] = [['umrah', () => _t("Умра")], ['salah', () => _t("Намаз и Коран")], ['hard', () => _t("Что труднее")]];
 
@@ -91,6 +98,10 @@ const ASK: Record<SvcKey, () => string> = {
   umrah: () => _t("Сохранить подготовку и свои дуа?"),
   basket: () => _t("Сохранить список покупок?"),
   books: () => _t("Сохранить полку и закладки?"),
+  ramadan: () => _t("Сохранить подготовку и посты?"),
+  arabic: () => _t("Сохранить прогресс курса?"),
+  workout: () => _t("Сохранить тренировки и серию?"),
+  ask: () => _t("Продолжить разговор с помощником?"),
 };
 
 /** When signing in is needed to go on (not just offered). */
@@ -101,11 +112,13 @@ const NEED: Partial<Record<SvcKey, [() => string, () => string]>> = {
   food: [() => _t("Войди, чтобы считать по фото"), () => _t("Фото распознаёт ИИ, поэтому нужен вход. Это бесплатно, через Google или почту. Штрихкод работает и без входа.")],
   basket: [() => _t("Войди, чтобы присоединиться"), () => _t("Так ты сможешь отмечать «куплено» и добавлять своё, а все в списке увидят это сразу. Это бесплатно.")],
   books: [() => _t("Войди, чтобы пересказать главу"), () => _t("Пересказ делает ИИ, поэтому нужен вход. Читать свои книги можно и без него. Это бесплатно.")],
+  arabic: [() => _t("Войди, чтобы учить дальше"), () => _t("Первые 3 дня открыты всем. Дальше войди, чтобы прогресс сохранился на любом телефоне. Это бесплатно.")],
+  ask: [() => _t("Войди, чтобы спрашивать дальше"), () => _t("Без входа 2 вопроса в день. После входа до 30 вопросов в день, и помощник помнит разговор. Это бесплатно.")],
   new: [() => _t("Войди, чтобы идти дальше"), () => _t("Первые 3 шага открыты всем. Дальше войди, чтобы путь сохранился и мы напоминали по шагу в день. Это бесплатно.")],
 };
 /** Services that are a full screen inside the app: on their page they sit in the page's flow. */
-const SESS: SvcKey[] = ['quran', 'azkar', 'khutba', 'new', 'umrah', 'basket', 'books'];
-const ALL: [SvcKey, string?][] = [['prayer'], ['qibla'], ['quran'], ['azkar'], ['zakat'], ['umrah'], ['food'], ['books'], ['basket'], ['test', 'umrah'], ['courses'], ['new'], ['khutba']];
+const SESS: SvcKey[] = ['quran', 'azkar', 'khutba', 'new', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'workout'];
+const ALL: [SvcKey, string?][] = [['prayer'], ['qibla'], ['ramadan'], ['quran'], ['azkar'], ['arabic'], ['ask'], ['workout'], ['zakat'], ['umrah'], ['food'], ['books'], ['basket'], ['test', 'umrah'], ['courses'], ['new'], ['khutba']];
 
 export function SvcPage({ route }: { route: Route }) {
   const [state, update] = useAppState();
@@ -117,6 +130,7 @@ export function SvcPage({ route }: { route: Route }) {
 
   useEffect(() => {
     track(secOf(route), 'page');
+    if (/[?&]r=s\b/.test(location.search)) fromFriend(secOf(route), Boolean(authMe()));
     const n = visit(key);
     if (n >= 2 && !authMe() && !asked(key) && key !== 'khutba') {
       const t = setTimeout(() => { markAsked(key); setAsk(true); track(secOf(route), 'signin_offer'); }, 8000);
@@ -159,6 +173,10 @@ export function SvcPage({ route }: { route: Route }) {
   else if (route.s === 'umrah') body = <UmrahBody state={state} update={update} />;
   else if (route.s === 'basket') body = <BasketBody state={state} update={update} today={today} code={route.k} gate={gate} />;
   else if (route.s === 'books') body = <BooksBody state={state} update={update} />;
+  else if (route.s === 'ramadan') body = <RamadanBody state={state} update={update} today={today} />;
+  else if (route.s === 'arabic') body = <ArabicBody state={state} update={update} gate={gate} />;
+  else if (route.s === 'workout') body = <WorkoutBody state={state} update={update} today={today} />;
+  else if (route.s === 'ask') body = <AskBody state={state} update={update} gate={gate} />;
   else {
     const k = route.k ?? 'umrah';
     body = (
@@ -187,6 +205,10 @@ export function SvcPage({ route }: { route: Route }) {
     : route.s === 'umrah' ? _t("Обряды шаг за шагом, счётчик кругов тавафа и саи, свои дуа. Без входа.")
     : route.s === 'basket' ? (route.k ? _t("Общий список покупок. Все в списке видят, что уже куплено.") : _t("Список покупок с бюджетом. Можно вести вместе с семьёй."))
     : route.s === 'books' ? _t("Читай свои книги: PDF, EPUB, TXT. Пересказ глав по желанию.")
+    : route.s === 'ramadan' ? _t("Время сухура и ифтара для твоего города, подготовка, посты и хатм Корана.")
+    : route.s === 'arabic' ? _t("Арабский по 10 минут в день: фразы со звуком и транскрипцией. Первые 3 дня без входа.")
+    : route.s === 'workout' ? _t("Тренировка дома на 10–15 минут: таймер, голос и картинки «как правильно».")
+    : route.s === 'ask' ? _t("Спроси про намаз, Коран, привычки или Рамадан. Ответы ИИ, не фетва.")
     : _t("Короткие тесты: 3 минуты, ответы видишь только ты.");
 
   return (
@@ -204,7 +226,7 @@ export function SvcPage({ route }: { route: Route }) {
       </header>
       <main className="hp-body sv-body">
         {body}
-        {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
+        {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />
         <nav className="sv-more" aria-label={_t("Ещё сервисы")}>
           <small className="fd-lbl">{_t("Ещё бесплатно")}</small>
@@ -231,7 +253,7 @@ export function SvcPage({ route }: { route: Route }) {
             onClose={(r) => {
               setAsk(false); setNeed(false);
               try { localStorage.removeItem('lm.halalBack'); } catch { /* */ }
-              if (r?.signedIn) { setMe(authMe()); track(secOf(route), 'signin_done'); }
+              if (r?.signedIn) { setMe(authMe()); track(secOf(route), 'signin_done'); friendSignedIn(); }
             }} />
         </div>
       )}
@@ -514,6 +536,157 @@ function BooksBody({ state, update }: { state: St; update: Upd }) {
     <>
       <div className="sv-sess"><Books page state={state} update={update} onExit={() => undefined} onFinish={() => undefined} /></div>
       <ShareBtn ghost label={_t("Поделиться")} spec={booksHomeSpec()} />
+    </>
+  );
+}
+
+// ───── Wave 4 (04.12.2026) ─────
+
+/** /ramadan: the countdown and the first day's times for the person's city (during Ramadan: today and the time to
+ * iftar), then the whole Ramadan screen of the app (preparation, the day, fasts, khatm, nights, Eid), without signing in. */
+const days = (n: number) => nw(LANG, n, ['день', 'дня', 'дней'], ['day', 'days']);
+function RamadanBody({ state, update, today }: { state: St; update: Upd; today: string }) {
+  const place = usePlace(state, update);
+  const s = state.settings;
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(t); }, []);
+  const mon = useMemo(() => ramadanMonth(today), [today]);
+  const day = ramadanDay(today);
+  const first = mon.days[0] ?? today;
+  // Before: the first day's times. During: today's (after iftar, tomorrow's suhoor).
+  const t = useMemo(() => prayerTimes(s, fromKey(mon.state === 'now' ? today : first)), [s, today, first, mon.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tomorrow = useMemo(() => prayerTimes(s, fromKey(addDays(today, 1))), [s, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const left = (to: Date) => { const m = Math.max(0, Math.round((to.getTime() - now.getTime()) / 60000)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  const fasting = mon.state === 'now' && now >= t.fajr && now < t.maghrib;
+  const suhoor = mon.state === 'now' && now >= t.maghrib ? tomorrow.fajr : t.fajr;
+  const date = new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'long', year: 'numeric' }).format(fromKey(first));
+  const city = String(s.place || '').split(',')[0].trim();
+  return (
+    <>
+      <PlaceRow state={state} place={place} />
+      <div className="h-card sv-rm">
+        {mon.state === 'now' && day ? (
+          <>
+            <small>{fasting ? _tj("День {0} из {1} · до ифтара", day, mon.days.length) : _tj("День {0} из {1} · до сухура", day, mon.days.length)}</small>
+            <b className="sv-rm-big">{left(fasting ? t.maghrib : suhoor)}</b>
+            <small>{_tj("Ифтар в {0} · сухур до {1}", hhmm(t.maghrib), hhmm(suhoor))}</small>
+          </>
+        ) : mon.state === 'next' ? (
+          <>
+            <small>{_tj("До Рамадана {0}", mon.year)}</small>
+            <b className="sv-rm-big">{days(mon.daysTo)}</b>
+            <small>{`≈ ${date}${city ? ` · ${city}` : ''}`}</small>
+          </>
+        ) : (
+          <>
+            <small>{_tj("Рамадан {0} прошёл", mon.year)}</small>
+            <b className="sv-rm-big sm">{_t("Да примет Аллах")}</b>
+            <small>{_t("Шесть дней Шавваля и возмещение пропущенных постов ниже.")}</small>
+          </>
+        )}
+      </div>
+      {mon.state !== 'past' && (
+        <div className="sv-rm-tt">
+          <div><small>{_t("Сухур до")}</small><b>{hhmm(suhoor)}</b><small>{mon.state === 'now' ? (now >= t.maghrib ? _t("завтра") : _t("сегодня")) : _t("первый день")}</small></div>
+          <div><small>{_t("Ифтар")}</small><b>{hhmm(t.maghrib)}</b><small>{mon.state === 'now' ? _t("сегодня") : _t("первый день")}</small></div>
+        </div>
+      )}
+      <ShareBtn label={mon.state === 'next' ? _tj("«Рамадан через {0}» другу", days(mon.daysTo)) : _t("Поделиться временем ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })} />
+      <div className="sv-sess"><Ramadan page state={state} update={update} today={today} onClose={() => undefined} /></div>
+      <p className="tiny">{_t("Сухур до Фаджра, ифтар в Магриб. Расчёт: Всемирная исламская лига; день начала по календарю Умм аль-Кура, в твоей стране он может отличаться на день.")}</p>
+    </>
+  );
+}
+
+/** /arabic: «Арабский по дням», the first 3 days without signing in. */
+function ArabicBody({ state, update, gate }: { state: St; update: Upd; gate: () => boolean }) {
+  return (
+    <>
+      <div className="sv-sess"><ArCourse page state={state} update={update} gate={gate} onExit={() => undefined} onFinish={() => undefined} /></div>
+      <ShareBtn ghost label={_t("«Учу арабский, давай вместе»")} spec={arabicSpec()} />
+      <a className="ghost-btn sv-link" href="/app/?tab=practice">{_t("Карточки и разговорный арабский в приложении")}</a>
+    </>
+  );
+}
+
+/** /workout: the home workouts with the timer and voice; the week and the streak stay on this phone. */
+function WorkoutBody({ state, update, today }: { state: St; update: Upd; today: string }) {
+  return (
+    <>
+      <div className="sv-sess"><Health page state={state} update={update} today={today} onExit={() => undefined} onFinish={() => undefined} /></div>
+      <ShareBtn ghost label={_t("«Тренируйся со мной» другу")} spec={workoutSpec()} />
+      <a className="ghost-btn sv-link" href="/app/?tab=practice">{_t("Сон, вода и посты сунны в приложении")}</a>
+    </>
+  );
+}
+
+const ASK_FREE = 2;
+const ASK_KEY = 'lm.ask.free';
+const askUsed = () => { try { const v = JSON.parse(localStorage.getItem(ASK_KEY) || '{}'); return v.d === dayKey(new Date()) ? Number(v.n) || 0 : 0; } catch { return 0; } };
+const askCount = () => { try { localStorage.setItem(ASK_KEY, JSON.stringify({ d: dayKey(new Date()), n: askUsed() + 1 })); } catch { /* */ } };
+/** **bold** and «- » lines; the landing's button marks ([[cta:…]]) are dropped. */
+const richText = (t: string) => t.replace(/\[\[[^\]]*\]\]/g, '').replace(/^#{1,6}\s+/gm, '').replace(/^(\s*)[*-]\s+/gm, '$1• ').trim()
+  .split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part.replace(/\*\*/g, '')));
+
+/** /ask: Юсуф or Марьям, 2 questions without signing in (the landing's guest mode). The conversation is kept like the
+ * app's own chat, so after signing in it goes on in the app (/app/?ask) with the full assistant. */
+function AskBody({ state, update, gate }: { state: St; update: Upd; gate: () => boolean }) {
+  const me = state.settings.me;
+  const [msgs, setMsgs] = useState<AiMsg[]>(() => loadChat().filter((m) => !m.hidden && typeof m.content === 'string' && m.content).slice(-12));
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const end = useMemo(() => ({ el: null as HTMLDivElement | null }), []);
+  const signed = Boolean(authMe());
+  const toApp = () => { location.replace(`/app/?ask${LANG === 'en' ? '&lang=en' : ''}`); };
+  // Signed in: the full assistant in the app (memory, 30 a day, actions).
+  useEffect(() => { if (signed) toApp(); }, [signed]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { end.el?.scrollIntoView({ block: 'nearest' }); }, [msgs, busy, end]);
+  const name = me === 'f' ? _t("Марьям") : me === 'm' ? _t("Юсуф") : _t("Помощник");
+  const pick = (x: 'm' | 'f') => update((s) => ({ ...s, settings: { ...s.settings, me: x } }));
+  const send = async (q: string) => {
+    q = q.trim().slice(0, 1000);
+    if (!q || busy) return;
+    if (askUsed() >= ASK_FREE) { if (gate()) toApp(); return; }
+    const next: AiMsg[] = [...msgs, { role: 'user', content: q, at: Date.now() }];
+    setMsgs(next); setText(''); setErr(''); setBusy(true);
+    track('assistant', 'ask_page');
+    try {
+      const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guest: true, page: 'ask', lang: LANG, me: me || '', messages: next.map((m) => ({ role: m.role, content: m.content })) }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 429) { setErr(_t("На сегодня вопросы без входа закончились. Войди, и можно спрашивать дальше.")); return; }
+      if (!r.ok || !j.text) { setErr(j.refused ? _t("На это я не могу ответить. Спроси, пожалуйста, по-другому.") : _t("Не получилось ответить. Попробуй ещё раз через минуту.")); return; }
+      askCount();
+      const done: AiMsg[] = [...next, { role: 'assistant', content: String(j.text), at: Date.now() }];
+      setMsgs(done); saveChat(done);
+    } catch { setErr(_t("Нет связи. Проверь интернет.")); } finally { setBusy(false); }
+  };
+  const left = Math.max(0, ASK_FREE - askUsed());
+  const chips = [_t("Как не пропускать Фаджр?"), _t("С чего начать читать Коран?"), _t("Как подготовиться к Рамадану?"), _t("Как вернуться к намазу после перерыва?")];
+  if (signed) return <p className="tiny">{_t("Открываю помощника…")}</p>;
+  return (
+    <>
+      <div className="sv-ask-who" role="group" aria-label={_t("Кто ты?")}>
+        <button type="button" aria-pressed={me === 'm'} onClick={() => pick('m')}><span aria-hidden="true">🧔</span><b>{_t("Юсуф")}</b><small>{_t("для братьев")}</small></button>
+        <button type="button" aria-pressed={me === 'f'} onClick={() => pick('f')}><span aria-hidden="true">🧕</span><b>{_t("Марьям")}</b><small>{_t("для сестёр")}</small></button>
+      </div>
+      <div className="h-card sv-ask">
+        {!msgs.length && <p className="sv-ask-hi">{me ? _tj("Ас-саляму алейкум! Я {0}. Спроси о намазе, Коране, привычках или Рамадане.", name) : _t("Ас-саляму алейкум! Выбери, кто тебе ответит, и задай вопрос.")}</p>}
+        {msgs.map((m, i) => <div key={i} className={`sv-ask-m ${m.role === 'user' ? 'me' : 'it'}`}>{m.role === 'user' ? m.content : richText(m.content)}</div>)}
+        {busy && <div className="sv-ask-m it busy">{_tj("{0} пишет…", name)}</div>}
+        <div ref={(el) => { end.el = el; }} />
+        {!msgs.length && <div className="sv-ask-chips">{chips.map((c) => <button key={c} type="button" onClick={() => void send(c)}>{c}</button>)}</div>}
+      </div>
+      {err && <p className="sv-ask-err">{err}</p>}
+      <form className="sv-ask-in" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+        <textarea rows={2} value={text} maxLength={1000} placeholder={_t("Напиши вопрос…")} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(text); } }} />
+        <button type="submit" className="pri-btn" disabled={busy || !text.trim()}>{_t("Спросить")}</button>
+      </form>
+      <p className="tiny sv-c">{left > 0 ? _tj("Без входа осталось вопросов сегодня: {0}. Ответы ИИ, не фетва, важное уточняй у имама.", left) : _t("Вопросы без входа на сегодня закончились. Войди, и помощник продолжит этот разговор в приложении.")}</p>
+      {left === 0 && <button type="button" className="pri-btn" onClick={() => { if (gate()) toApp(); }}>{_t("Войти и продолжить")}</button>}
+      <ShareBtn ghost label={_t("Посоветовать другу")} spec={askSpec()} />
     </>
   );
 }

@@ -29,6 +29,38 @@
   },
   "rewrites": [
     {
+      "source": "/ask",
+      "destination": "/api/hit?svc=page&s=ask"
+    },
+    {
+      "source": "/en/ask",
+      "destination": "/api/hit?svc=page&s=ask&en=1"
+    },
+    {
+      "source": "/workout",
+      "destination": "/api/hit?svc=page&s=workout"
+    },
+    {
+      "source": "/en/workout",
+      "destination": "/api/hit?svc=page&s=workout&en=1"
+    },
+    {
+      "source": "/arabic",
+      "destination": "/api/hit?svc=page&s=arabic"
+    },
+    {
+      "source": "/en/arabic",
+      "destination": "/api/hit?svc=page&s=arabic&en=1"
+    },
+    {
+      "source": "/ramadan",
+      "destination": "/api/hit?svc=page&s=ramadan"
+    },
+    {
+      "source": "/en/ramadan",
+      "destination": "/api/hit?svc=page&s=ramadan&en=1"
+    },
+    {
       "source": "/halal",
       "destination": "/api/hit?halal=page"
     },

@@ -9,7 +9,7 @@ import { PIcon } from './PIcon';
 import { history, syncHistory, type Hist } from '../halal';
 import { authMe } from '../auth';
 import { LANG, _t, _tj } from '../i18n';
-import { track } from '../usage';
+import { fromFriend, track } from '../usage';
 
 const FREE = 2;
 const FKEY = 'lm.halal.free';
@@ -44,6 +44,8 @@ export function HalalPage() {
 
   useEffect(() => {
     track('halal', 'page');
+    // A friend's link (a product page, or ?r=s): counted for «Сервисы» in the owner's analytics.
+    if (/[?&]r=s\b/.test(location.search) || /\/halal\/\d{8,14}/.test(location.pathname)) fromFriend('halal', Boolean(authMe()));
     // ?go= (back from Google) and ?halal= (the fallback address) are read once; the address stays clean.
     if (location.search) history_replace(location.pathname.replace(/^\/app\/?$/, base));
     if (authMe()) void syncHistory().then((ok) => { if (ok) bump((x) => x + 1); });

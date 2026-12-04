@@ -7541,3 +7541,41 @@ body.hp-on { background: var(--bg); }
 .sv-bk-l li span { flex: 1; min-width: 0; }
 .sv-bk-l li small { color: var(--ink-2); font-size: 12px; }
 .sv-c { text-align: center; }
+
+/* ── Services, wave 4 (04.12.2026): /ramadan, /arabic, /workout, /ask ── */
+.h-card.sv-rm { background: linear-gradient(140deg, #1d6b4a, #0d3f2b); color: #fbf4e6; border: 0; text-align: center; align-items: center; display: flex; flex-direction: column; gap: 2px; padding: 18px 14px; }
+.h-card.sv-rm small { color: rgba(251, 244, 230, .85); opacity: 1; font-size: 12.5px; }
+.h-card.sv-rm .sv-rm-big { color: #fbf4e6; font-family: var(--f-display); font-size: 52px; font-weight: 700; line-height: 1.05; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.h-card.sv-rm .sv-rm-big.sm { font-size: 32px; }
+.sv-rm-tt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sv-rm-tt > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; text-align: center; display: flex; flex-direction: column; }
+.sv-rm-tt small { color: var(--ink-2); font-size: 12px; }
+.sv-rm-tt b { font-size: 24px; color: var(--green); font-variant-numeric: tabular-nums; }
+:root[data-theme="dark"] .sv-rm-tt b { color: #8fd6a9; }
+.sv-ask-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sv-ask-who button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.sv-ask-who button span { font-size: 28px; line-height: 1.2; }
+.sv-ask-who button small { color: var(--ink-2); font-size: 12px; }
+.sv-ask-who button[aria-pressed="true"] { border: 2px solid var(--gold); }
+.sv-ask { display: flex; flex-direction: column; gap: 8px; }
+.sv-ask-hi { margin: 0; font-size: 14.5px; }
+.sv-ask-m { border-radius: 14px; padding: 9px 12px; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; max-width: 88%; }
+.sv-ask-m.me { background: var(--green); color: #fff; align-self: flex-end; }
+.sv-ask-m.it { background: var(--surface-2); border: 1px solid var(--line); align-self: flex-start; }
+.sv-ask-m.busy { color: var(--ink-2); font-style: italic; }
+.sv-ask-m b { background: rgba(224, 180, 92, .28); border-radius: 4px; padding: 0 2px; }
+.sv-ask-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-ask-chips button { border: 1px solid #9cc3ad; color: var(--green); background: transparent; border-radius: 16px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.sv-ask-in { display: flex; gap: 8px; align-items: stretch; }
+.sv-ask-in textarea { flex: 1; min-width: 0; resize: none; border-radius: 14px; border: 1px solid var(--line); padding: 9px 11px; font: inherit; font-size: 15px; background: var(--surface); color: var(--ink); }
+.sv-ask-in .pri-btn { width: auto; padding: 0 16px; }
+.sv-ask-err { color: var(--danger); font-size: 13px; margin: 0; }
+.asv-bars { display: flex; align-items: flex-end; gap: 3px; height: 70px; margin: 10px 0; }
+.asv-bars span { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.asv-bars i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--green-2); }
+.asv-tw { overflow-x: auto; margin: 8px 0; }
+.asv-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.asv-t th { color: var(--ink-2); font-weight: 700; font-size: 11.5px; text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.asv-t td { text-align: right; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+.asv-t th:first-child, .asv-t td:first-child { text-align: left; }
+.asv-t td b { color: var(--green); }

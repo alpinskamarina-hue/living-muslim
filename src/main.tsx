@@ -31,5 +31,5 @@ const umrahGo = !moving && /^\/(en\/)?umrah\/?$/.test(location.pathname);
 if (umrahGo) location.replace(`/app/?umrah${isEn ? '&lang=en' : ''}`);
 if (!moving && !umrahGo) (isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
   .then(() => (/^\/(en\/)?halal(\/|$)/.test(location.pathname) || /[?&]halal=/.test(location.search) ? import('./halalBoot')
-    : /^\/(en\/)?(prayer|qibla|zakat|azkar|khutba|courses|new|food|umrah|books|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})\/?$/.test(location.pathname) ? import('./svcBoot') : import('./boot')))
+    : /^\/(en\/)?(prayer|qibla|zakat|azkar|khutba|courses|new|food|umrah|books|ramadan|arabic|workout|ask|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})\/?$/.test(location.pathname) ? import('./svcBoot') : import('./boot')))
   .then(() => setTimeout(() => { try { sessionStorage.removeItem('lm.reloaded'); } catch { /* */ } }, 15000));
