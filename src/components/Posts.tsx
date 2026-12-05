@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
-import { postAdd, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostRx } from '../posts';
+import { postAdd, postHit, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic, type PostRx } from '../posts';
+import { KatibaFace } from '../aiLook';
 
 const RX: PostRx[] = ['🤲', '❤', '👍'];
 const RX_LABEL: Record<PostRx, string> = { '🤲': _t("Амин"), '❤': _t("Джазак Аллах"), '👍': _t("Буду") };
@@ -26,7 +27,22 @@ function Photo({ id }: { id: number }) {
   return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span className="ps-img ps-img0" />;
 }
 
-const go = (u: string) => { if (u.startsWith('/app/')) location.href = u; else window.open(u, '_blank', 'noopener'); };
+const go = (u: string) => { if (u.startsWith('/')) location.href = u; else window.open(u, '_blank', 'noopener'); };
+
+/** The text of a post in the app's language: Katiba writes in Russian and English. */
+export const postText = (p: Post) => (LANG === 'en' && p.en ? p.en : p.body);
+
+/** The picture block of Katiba's posts (no photo to load: drawn from a word, a line and an emoji). */
+export function PostPic({ c }: { c: PostCardPic }) {
+  const en = LANG === 'en';
+  return (
+    <div className={`ps-pic t-${c.tone || 'green'}`} aria-hidden="true">
+      {c.ic && <span className="ps-pic-ic">{c.ic}</span>}
+      <b>{(en && c.t_en) || c.t}</b>
+      {(c.s || c.s_en) && <small>{(en && c.s_en) || c.s}</small>}
+    </div>
+  );
+}
 
 export function PostCard({ p, boss, react, onChange, share, guest }: {
   p: Post; boss: boolean; react: boolean; onChange: (p?: Post) => void; share?: boolean; guest?: boolean;
@@ -34,6 +50,10 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState<string | null>(null);
   const team = p.role === 'team';
+  const kat = team && p.byk === 'katiba';
+  const text = postText(p);
+  const nl = kat ? text.indexOf('\n') : -1;
+  const linkL = p.link ? (LANG === 'en' && (p.link as { l_en?: string }).l_en) || p.link.l : '';
   const doReact = async (e: PostRx) => { if (!cloudMe()) await ensureMe(signupName()); const r = await postReact(p.id, e); if (r) onChange(r); };
   const act = async (a: 'pin' | 'unpin' | 'del' | 'edit') => {
     setMenu(false);
@@ -44,18 +64,18 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
   const [reported, setReported] = useState(false);
   const report = async () => { setMenu(false); if (!confirm(_t("Пожаловаться на пост? Команда посмотрит. После 3 жалоб пост скрывается."))) return; await postReport(p.id); setReported(true); };
   const doShare = () => {
-    const text = `${p.body.slice(0, 400)}\n\nLiving Muslim`;
+    const text = `${postText(p).slice(0, 400)}\n\nLiving Muslim`;
     if (navigator.share) navigator.share({ text, url: location.origin + '/app/' }).catch(() => {});
     else navigator.clipboard?.writeText(text).catch(() => {});
   };
   return (
     <article className={`ps-card${p.pinned ? ' pin' : ''}${p.hidden ? ' off' : ''}`} data-id={p.id}>
       <header className="ps-by">
-        <i className={team ? 'team' : ''}>{team ? '☪' : (p.by || '?').trim().charAt(0).toUpperCase()}</i>
+        {kat ? <KatibaFace size={38} /> : <i className={team ? 'team' : ''}>{team ? '☪' : (p.by || '?').trim().charAt(0).toUpperCase()}</i>}
         <span>
-          <b>{team ? _t("Команда Living Muslim") : `${p.by || _t("Участник")} · ${p.role === 'owner' ? _t("амир") : _t("помощник")}`}</b>
+          <b>{kat ? <>{_t("Марьям Катиба")} <em className="kt-ok" aria-label={_t("команда")}>✓</em></> : team ? _t("Команда Living Muslim") : `${p.by || _t("Участник")} · ${p.role === 'owner' ? _t("амир") : _t("помощник")}`}</b>
           <small>
-            {when(p.at)}
+            {kat && `${_t("команда Living Muslim")} · `}{when(p.at)}
             {!team && !guest && (p.vis === 'public' ? ` · 🌍 ${_t("видят все")}` : ` · 👥 ${_t("только участникам")}`)}
             {team && boss && p.who !== 'all' && ` · ${p.who === 'brothers' ? _t("только братьям") : _t("только сёстрам")}`}
             {p.edited && ` · ${_t("изменён")}`}
@@ -83,9 +103,11 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
             <button type="button" className="pri-btn" disabled={edit.trim().length < 2} onClick={async () => { const ok = await postSet(p.id, 'edit', edit); if (ok) { setEdit(null); onChange(); } else alert(_t("Не сохранилось. В открытом посте ссылки можно только кругам с галочкой.")); }}>{_t("Сохранить")}</button>
           </div>
         </div>
-      ) : <p className="ps-body">{p.body}</p>}
+      ) : nl > 0 ? <p className="ps-body"><b className="ps-title">{text.slice(0, nl)}</b>{text.slice(nl + 1)}</p> : <p className="ps-body">{text}</p>}
+      {p.card && <PostPic c={p.card} />}
       {p.photo && <Photo id={p.id} />}
-      {p.link && <button type="button" className="ps-link" onClick={() => go(p.link!.u)}><span>{p.link.l}</span><span>›</span></button>}
+      {p.link && <button type="button" className={`ps-link${kat ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
+      {kat && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}
       {reported && <p className="ps-flag">{_t("Спасибо, жалоба отправлена.")}</p>}
       <div className="ps-rx">
         {RX.filter((e) => react || (p.rx[e] ?? 0) > 0).filter((e) => team ? e !== '👍' : true).map((e) => (
@@ -192,6 +214,8 @@ export function PostFeed({ code, open, empty, seenKey, api }: { code: string | n
   const [compose, setCompose] = useState(false);
   const team = code === null;
   useEffect(() => { const top = d?.posts.filter((p) => !p.later).map((p) => p.at).sort().pop(); if (top) markPostSeen(seenKey, top); }, [d, seenKey]);
+  // «Видели»: the posts of the common circle shown on this phone (the first 10 of the feed), once per phone.
+  useEffect(() => { if (team && d && !d.can) postHit(d.posts.filter((p) => !p.later && !p.hidden).slice(0, 10).map((p) => p.id), 'v'); }, [d, team]);
   return (
     <div className="ps-feed">
       {d?.can && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {_t("Новый пост")}</button>}
@@ -207,7 +231,7 @@ export function PostFeed({ code, open, empty, seenKey, api }: { code: string | n
 export function PinBar({ post, onOpen }: { post: Post; onOpen: () => void }) {
   return (
     <button type="button" className="ps-pinbar" onClick={onOpen}>
-      <i><Ic e="📌" /></i><span><b>{_t("Закреплённый пост")}</b>{post.body.replace(/\s+/g, ' ')}</span><em>›</em>
+      <i><Ic e="📌" /></i><span><b>{_t("Закреплённый пост")}</b>{postText(post).replace(/\s+/g, ' ')}</span><em>›</em>
     </button>
   );
 }

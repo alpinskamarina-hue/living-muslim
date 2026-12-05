@@ -14,7 +14,7 @@ import type { AppState } from '../types';
 import { useStories, type StoryGroup } from '../stories';
 import { StoryStrip, StoryViewer, StoryCreate, StoryNudge } from './Stories';
 import { useOpenReady, openPending } from '../openCircles';
-import { FindCircle, CommonCircle } from './OpenCircles';
+import { FindCircle, CommonCircle, CommonRow } from './OpenCircles';
 import { useDmReady, useDms } from '../dm';
 import { DmTab } from './Dm';
 
@@ -169,15 +169,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
         </div>
       )}
       <div className="wa-rows">
-        {openOn && !q.trim() && f === 'all' && (
-          <button type="button" className="wa-row oc-pinrow" onClick={() => setCommon(true)}>
-            <span className="wa-av oc-cav"><Ic e="☪" /></span>
-            <span className="wa-rt">
-              <span className="wa-l1"><b>{_t("Общий круг Living Muslim")}</b></span>
-              <span className="wa-l2"><span>{_t("Аят дня, хатм месяца и просьбы о дуа")}</span></span>
-            </span>
-          </button>
-        )}
+        {/* The main circle is pinned first for everyone (05.12, Ильгиз): with any filter, and in search unless it does not match. */}
+        {openOn && (!q.trim() || /living|muslim|общий|главн|main|common/i.test(q)) && <CommonRow onOpen={() => setCommon(true)} />}
         {list.map((c) => {
           const r = rows[c.code];
           const m = r?.last;

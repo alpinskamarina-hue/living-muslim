@@ -7,7 +7,8 @@ import { _t, _tj, LANG } from '../i18n';
 import { plural } from '../dates';
 import { DAY_AYAHS } from '../ayahs';
 import { usePosts, usePostsReady, postSeen } from '../posts';
-import { PostFeed, PostCard } from './Posts';
+import { PostFeed, PostCard, postText } from './Posts';
+import { commonMuted, setCommonMuted } from '../push';
 import { ensureMe, enterCircle, getProfile, saveProfile, kindOf, cloudMe, signupName, isCloud, type CircleKind } from '../cloud';
 import {
   OPEN_KINDS, openList, openView, openJoin, openAskCancel, openMine, openSet, openAnswer, openMe, useCommon, commonJuz, commonDuaAdd,
@@ -36,8 +37,28 @@ function useGender(fallback: '' | 'm' | 'f') {
 
 // ---------- the common circle ----------
 
+/** The main circle «Living Muslim», pinned first in «Круги» for everyone: the last post and how many are new. */
+export function CommonRow({ onOpen }: { onOpen: () => void }) {
+  const postsOn = usePostsReady();
+  const { api, fresh } = useCommonNew(postsOn);
+  const last = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+  const who = last ? (last.byk === 'katiba' ? _t("Марьям Катиба") : _t("Команда")) : '';
+  const line = last ? postText(last).split('\n')[0].replace(/\s+/g, ' ').slice(0, 80) : _t("Новости приложения, аят дня, хатм месяца и просьбы о дуа");
+  const t = last ? new Date(last.at) : null;
+  const tm = t ? (t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' })) : '';
+  return (
+    <button type="button" className="wa-row oc-pinrow lm-main" onClick={onOpen} aria-label={_t("Главный круг Living Muslim, закреплён")}>
+      <span className="wa-av oc-cav"><Ic e="☪" /></span>
+      <span className="wa-rt">
+        <span className="wa-l1"><b>Living Muslim</b><em className="lm-pin" aria-hidden="true"><Ic e="📌" /></em>{commonMuted() && <em className="lm-mute" aria-label={_t("без звука")}>🔕</em>}{tm && <time className={fresh.length ? 'new' : ''}>{tm}</time>}</span>
+        <span className="wa-l2"><span>{who && <b>{who}: </b>}{line}</span>{fresh.length > 0 && <em>{fresh.length}</em>}</span>
+      </span>
+    </button>
+  );
+}
+
 /** Posts of the common circle I have not seen yet. */
-function useCommonNew(on: boolean) {
+export function useCommonNew(on: boolean) {
   const api = usePosts(on, null);
   const seen = postSeen('common');
   const fresh = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden && p.at > seen);
@@ -57,7 +78,7 @@ export function CommonCard({ today, onOpen, sis }: { today: string; onOpen: () =
         <span><b>{taken} / 30</b>{_t("джузов хатма месяца")}</span>
         <span><b>{c ? c.dua.length : '…'}</b>{_t("просьб о дуа")}</span>
       </span>
-      {fresh.length > 0 && <span className="oc-cpost"><Ic e="📣" cls="lead" /><b>{_t("Новый пост:")}</b> {fresh[0].body.replace(/\s+/g, ' ').slice(0, 90)}</span>}
+      {fresh.length > 0 && <span className="oc-cpost"><Ic e="📣" cls="lead" /><b>{_t("Новый пост:")}</b> {postText(fresh[0]).replace(/\s+/g, ' ').slice(0, 90)}</span>}
     </button>
   );
 }
@@ -79,6 +100,7 @@ export function CommonCircle({ today, onBack, onFind }: { today: string; onBack:
   const tab: 'posts' | 'together' = picked ?? (posts.d && (posts.d.posts.length || posts.d.can) ? 'posts' : 'together');
   const pickTab = (t: 'posts' | 'together') => { setPicked(t); try { sessionStorage.setItem('lm.commonTab', t); } catch { /* */ } };
   const [asking, setAsking] = useState(false);
+  const [muted, setMuted] = useState(commonMuted);
   const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -109,6 +131,10 @@ export function CommonCircle({ today, onBack, onFind }: { today: string; onBack:
     <div className="page oc-page">
       <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Общий круг Living Muslim")}</b></div>
       <p className="oc-sub">{c ? _tj("{0} участников · ведёт команда приложения · без чата и личных сообщений", nf(c.people)) : _t("Ведёт команда приложения")}</p>
+      <p className="oc-sub lm-mainnote">
+        {_t("Главный круг: он всегда первым, выйти из него нельзя.")}{' '}
+        <button type="button" className="link-btn" onClick={() => { const v = !muted; setMuted(v); setCommonMuted(v); }}>{muted ? _t("🔔 Включить звук") : _t("🔕 Без звука")}</button>
+      </p>
       {postsOn && (
         <div className="ps-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'posts'} onClick={() => pickTab('posts')}>{_t("Посты")}{fresh.length > 0 && tab !== 'posts' && <em>{fresh.length}</em>}</button>

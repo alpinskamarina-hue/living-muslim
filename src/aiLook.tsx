@@ -155,3 +155,15 @@ export function AiFace({ s, size = 40, className = '', live = false }: { s: Sett
   const url = s.aiStyle === 'photo' && photo ? photo : badgeUrl(s.aiStyle && s.aiStyle !== 'photo' ? s.aiStyle : aiDefaultStyle(s), s.aiColor || 'green');
   return <Ai3D url={url} size={size} finish={s.aiFinish || 'medal'} live={live} className={className} />;
 }
+
+/** «Марьям Катиба», who writes the posts of the main circle: the sister in a green hijab with a small gold pen. */
+export function KatibaFace({ size = 36, className = '' }: { size?: number; className?: string }) {
+  return (
+    <span className={`kt-face ${className}`} style={{ width: size, height: size }} aria-hidden="true">
+      <Ai3D url={badgeUrl('f3', 'green')} size={size} finish="medal" />
+      <i className="kt-pen" style={{ width: Math.round(size * 0.48), height: Math.round(size * 0.48) }}>
+        <svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L15.5 5.5a2.1 2.1 0 0 1 3 3L8.2 18.8 4 20z" fill="#fff"/><path d="M14 7l3 3" stroke="#b8862c" stroke-width="1.6"/></svg>
+      </i>
+    </span>
+  );
+}
