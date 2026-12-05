@@ -100,7 +100,7 @@ function ShareSheet({ mine, m2, onClose }: { mine: NkMine; m2: NkMine2 | null; o
         {code && (
           <>
             <div className="nksh-grid">
-              <a className="nko-btn" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener" onClick={() => track('nikah', 'share_wa')}>WhatsApp</a>
+              <a className="nko-btn nksh-wa" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener" onClick={() => track('nikah', 'share_wa')}>WhatsApp</a>
               <a className="nko-btn nksh-tg" href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener" onClick={() => track('nikah', 'share_tg')}>Telegram</a>
             </div>
             <button type="button" className="nko-gh" onClick={story}>{_t("Картинка для сторис")}</button>
