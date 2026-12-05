@@ -12,6 +12,8 @@ import {
 } from '../umrahTest';
 import { track } from '../usage';
 import { ShareBtn } from './SvcShare';
+import { ResultShare } from './ResultShare';
+import { umrahTestResSpec } from './SvcSpecs';
 
 interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; onUmrah: () => void; standalone?: boolean }
 
@@ -96,6 +98,9 @@ export function UmrahTest({ state, update, today, onExit, onUmrah, standalone }:
   const ptotal = prev ? uTotal(prev.a) : undefined;
   const left = uLeft(run.a, me);
   const since = daysBetween(run.day, today);
+  const levelShare = <ShareBtn ghost label={_t("Позвать друга пройти тест")} spec={{ s: 'test', k: 'umrah', sec: 'test-umrah', kick: _t("Тест"), foot: _t("Пройди тест за 3 минуты"),
+    body: <><b className="sv-pc-h">{_t("Готов ли ты к умре?")}</b><span className="sv-pc-r">{_tj("Мой результат: «{0}»", uLevelTitle(lv, me))}</span><small>{_t("Без ответов и цифр, только уровень.")}</small></>,
+    text: _tj("Мой результат в тесте «Готов ли ты к умре?»: «{0}». Пройди и ты, это 3 минуты:", uLevelTitle(lv, me)) }} />;
 
   return (
     <div className="page sx">
@@ -109,6 +114,12 @@ export function UmrahTest({ state, update, today, onExit, onUmrah, standalone }:
       {ptotal !== undefined && (
         <p className="sx-muted um-c">{total > ptotal ? _tj("+{0} с прошлого раза ({1})", total - ptotal, fmt(prev!.day)) : total === ptotal ? _tj("Как и в прошлый раз ({0})", fmt(prev!.day)) : _tj("{0} с прошлого раза ({1})", total - ptotal, fmt(prev!.day))}</p>
       )}
+      {run.day === today ? (
+        <ResultShare id="test-umrah" tag="res" title={_t("А сколько у друга?")} sub={_t("Друг проходит тот же тест без входа. Ответы не уходят, только процент.")}
+          card={{ kick: _t("Тест"), h: _tj("Готовность к умре: {0}%", Math.round((total / 24) * 100)), p: _t("Проверь себя за 3 минуты") }}
+          adv={_t("тест «Готовность к умре»")} btn={_t("Сравнить с другом")} spec={umrahTestResSpec(Math.round((total / 24) * 100))}
+          fallback={levelShare} />
+      ) : levelShare}
 
       <div className="sx-bars">
         {UPARTS.map((p) => {
@@ -133,9 +144,6 @@ export function UmrahTest({ state, update, today, onExit, onUmrah, standalone }:
       )}
 
       <button type="button" className="pri-btn sx-wide" onClick={() => go({ v: 'plan', run, prev })}>{run.habits ? _t("Посмотреть план ещё раз") : _t("Мой план подготовки")}</button>
-      <ShareBtn ghost label={_t("Позвать друга пройти тест")} spec={{ s: 'test', k: 'umrah', sec: 'test-umrah', kick: _t("Тест"), foot: _t("Пройди тест за 3 минуты"),
-        body: <><b className="sv-pc-h">{_t("Готов ли ты к умре?")}</b><span className="sv-pc-r">{_tj("Мой результат: «{0}»", uLevelTitle(lv, me))}</span><small>{_t("Без ответов и цифр, только уровень.")}</small></>,
-        text: _tj("Мой результат в тесте «Готов ли ты к умре?»: «{0}». Пройди и ты, это 3 минуты:", uLevelTitle(lv, me)) }} />
       {run.day !== today && (
         <button type="button" className="ghost-btn" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>
           {since >= REPEAT_DAYS ? _t("Пора пройти снова") : _tj("Пройти снова (рекомендуем через {0} дн.)", REPEAT_DAYS - since)}

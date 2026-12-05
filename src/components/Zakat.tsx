@@ -3,6 +3,7 @@ import type { AppState, SadaqaState, ZakatState } from '../types';
 import { addDays, fromKey } from '../dates';
 import { type Lang, tr, _t } from '../i18n';
 import { ShareBtn } from './SvcShare';
+import { ResultShare } from './ResultShare';
 import { zakatSpec } from './SvcSpecs';
 
 type Update = (fn: (s: AppState) => AppState) => void;
@@ -84,7 +85,12 @@ export function Zakat({ state, update, l }: { state: AppState; update: Update; l
           </>
         )}
       </div>
-      <ShareBtn ghost label={t('Поделиться калькулятором', 'Share the calculator')} spec={zakatSpec()} />
+      {due > 0 ? (
+        <ResultShare id="zakat" tag="sum" title={t('Напомнить про закят', 'Remind about zakat')} sub={t('Многие не знают, с чего начать. Твои суммы в карточку не попадают.', 'Many don’t know where to start. Your sums never go into the card.')}
+          card={{ kick: t('Закят', 'Zakat'), h: t('Посчитай свой закят за минуту', 'Work out your zakat in a minute'), p: t('Нисаб по золоту или серебру, цифры остаются у тебя', 'Gold or silver nisab, the numbers stay with you') }}
+          adv={t('калькулятор закята', 'the zakat calculator')} btn={t('Напомнить', 'Remind')} spec={zakatSpec()}
+          fallback={<ShareBtn ghost label={t('Поделиться калькулятором', 'Share the calculator')} spec={zakatSpec()} />} />
+      ) : <ShareBtn ghost label={t('Поделиться калькулятором', 'Share the calculator')} spec={zakatSpec()} />}
       <p className="q-msg left tiny-note">{t('Закят получают восемь групп из аята 9:60: бедные, нуждающиеся, должники и другие. Расчёт — ориентир; со сложными случаями (бизнес, пенсия, долги) подойди к имаму. Всё хранится только у тебя.', 'Zakat goes to the eight groups in ayah 9:60: the poor, the needy, those in debt and others. This is a guide; take complex cases (business, pension, debts) to an imam. Everything stays on your device.')}</p>
     </>
   );

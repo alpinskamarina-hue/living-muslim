@@ -53,6 +53,8 @@ const T = {
     books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     adv: '{0} советует: {1}',
+    // «Поделиться» в момент результата (05.12.2026): only numbers come in the link, the words are ours.
+    res: { wk: '{0} из {1} тренировок на этой неделе', ar: '{0} арабского подряд', en: '{0} английского подряд', test: 'Готовность к умре: {0}%', kh: 'Наш круг прочитал Коран целиком', khD: 'Начни хатм со своими: каждый берёт свободные джузы, в круге видно, сколько прочитано вместе. Бесплатно.' },
     tg: { kick: 'ВМЕСТЕ', azkar: 'Азкары вместе', what: 'утренние и вечерние азкары', K: {
       quran: ['Хатм вместе', 'хатм Корана', 'Каждый берёт свободные джузы. В круге видно, сколько уже прочитано вместе.'],
       workout: ['Тренировка вместе', 'тренировки по 12 минут', '12 минут в день дома. В круге видно только «сделал сегодня», можно мягко напомнить друг другу.'],
@@ -96,6 +98,7 @@ const T = {
     books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     adv: '{0} recommends: {1}',
+    res: { wk: '{0} of {1} workouts this week', ar: '{0} of Arabic in a row', en: '{0} of English in a row', test: 'Ready for umrah: {0}%', kh: 'Our circle read the whole Quran', khD: 'Start a khatm with your people: everyone takes free juz, the circle sees how much is read together. Free.' },
     tg: { kick: 'TOGETHER', azkar: 'Adhkar together', what: 'the morning and evening adhkar', K: {
       quran: ['Khatm together', 'a Quran khatm', 'Everyone takes free juz. The circle sees how much is read together.'],
       workout: ['Workout together', '12-minute workouts', '12 minutes a day at home. The circle only sees «done today», and you can gently remind each other.'],
@@ -201,6 +204,17 @@ async function basketPeek(code) {
     return j ? { name: clean(j.name, 40), n: Array.isArray(j.items) ? j.items.filter((x) => !x?.got).length : 0 } : null;
   } catch { return null; }
 }
+/** A result in the link (only numbers): ?rw=3-4 workouts this week, ?rs=7 days in a row, ?rp=80 test percent. */
+function resOf(q, s, lang) {
+  const x = T[lang].res;
+  if (s === 'workout') { const m = /^(\d{1,2})-(\d{1,2})$/.exec(String(q.rw || '')); if (m && +m[1] > 0 && +m[1] <= +m[2] && +m[2] <= 14) return { h: fill(x.wk, m[1], m[2]), q: { rw: `${m[1]}-${m[2]}` } }; }
+  if (s === 'arabic' || s === 'english') {
+    const n = parseInt(String(q.rs || ''), 10);
+    if ([3, 7, 30].includes(n)) return { h: fill(s === 'arabic' ? x.ar : x.en, lang === 'en' ? `${n} days` : `${n} ${ruDays(n)}`), q: { rs: String(n) } };
+  }
+  if (s === 'test') { const n = parseInt(String(q.rp || ''), 10); if (n >= 0 && n <= 100 && String(n) === String(q.rp)) return { h: fill(x.test, n), q: { rp: String(n) } }; }
+  return null;
+}
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '').replace(/[\s.,;:!?-]+$/, '')}…` : s);
 
 /** What a page is about: the words and the address of its picture. */
@@ -213,7 +227,11 @@ async function look(req) {
     // /quran/94/5 arrives as n=94&a=5 (rewrites), the picture asks with k=94/5.
     const [kn, ka] = String(req.query.k || '').split('/');
     const n = Number(req.query.n || kn), a = Number(req.query.a || ka);
-    if (!(n >= 1 && n <= 114)) return { lang, s, ...q, path: '/quran' };
+    if (!(n >= 1 && n <= 114)) {
+      // A circle finished a khatm: the friend is called to start one, nobody's own count is in it.
+      if (req.query.kh === '1') return { lang, s, ...q, h: t.res.kh, d: t.res.khD, kh: true, path: '/quran' };
+      return { lang, s, ...q, path: '/quran' };
+    }
     const data = await quranData(lang).catch(() => null);
     const su = data?.[n - 1];
     if (!su) return { lang, s, ...q, path: `/quran/${n}` };
@@ -236,7 +254,10 @@ async function look(req) {
     const x = t.course;
     return { lang, s, k: id, kick: x.kick, foot: x.foot, h: c?.t || x.h, d: `${c?.c ? fill(x.by, c.c) : ''}${x.d}`, title: c ? fill(x.title, c.t) : x.h, path: `/course/${id}` };
   }
-  if (['mosques', 'khutba', 'courses', 'new', 'food', 'umrah', 'arabic', 'english', 'workout', 'ask'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
+  if (['mosques', 'khutba', 'courses', 'new', 'food', 'umrah', 'arabic', 'english', 'workout', 'ask'].includes(s)) {
+    const r = resOf(req.query, s, lang);
+    return { lang, s, ...t[s], ...(r ? { h: r.h, res: r.q } : {}), path: `/${s}` };
+  }
   if (s === 'ramadan') {
     const x = t.ramadan;
     const rm = ramadanInfo(req.query, lang);
@@ -283,7 +304,8 @@ async function look(req) {
   if (s === 'test') {
     const k = TESTS.includes(String(req.query.k)) ? String(req.query.k) : 'umrah';
     const x = t.test[k];
-    return { lang, s, k, ...x, path: `/test/${k}` };
+    const r = k === 'umrah' ? resOf(req.query, 'test', lang) : null;
+    return { lang, s, k, ...x, ...(r ? { h: r.h, res: r.q } : {}), path: `/test/${k}` };
   }
   if (s === 'services') return { lang, s, ...t.services, path: '/services' };
   if (!['prayer', 'qibla', 'zakat'].includes(s)) return null;
@@ -308,7 +330,7 @@ export async function svcPage(req, res) {
   const keep = new URLSearchParams();
   for (const k of ['lat', 'lng', 'tz', 'm', 'z', 'c']) if (req.query[k]) keep.set(k, clean(req.query[k], 60));
   const sub = L.s === 'quran' && L.n ? `${L.n}${L.a ? `/${L.a}` : ''}` : L.k;
-  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt || L.rm ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.tg ?? {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}) });
+  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt || L.rm ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.tg ?? {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}), ...(L.res ?? {}), ...(L.kh ? { kh: '1' } : {}) });
   const img = `${origin}/api/hit?${imgQ}`;
   const pre = L.lang === 'en' ? '/en' : '';
   const desc = L.pt ? `${T[L.lang].names.map((n, i) => `${n} ${L.pt.times[i]}`).join(' · ')}. ${L.d}` : L.d;

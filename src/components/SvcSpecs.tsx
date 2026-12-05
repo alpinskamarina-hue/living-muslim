@@ -243,3 +243,46 @@ export function servicesSpec(): ShareSpec {
     text: _t("Полезные сервисы для мусульманина: время намаза, кибла, Коран, халяль-сканер и другое. Без регистрации:"),
   };
 }
+
+// ───── «Поделиться» в момент результата (05.12.2026): only numbers in the link, the words are the server's ─────
+
+/** After a workout: «3 из 4 на этой неделе». */
+export function workoutResSpec(wn: number, goal: number): ShareSpec {
+  const h = _tj("{0} из {1} тренировок на этой неделе", wn, goal);
+  return {
+    ...workoutSpec(), q: { rw: `${wn}-${goal}` }, head: _t("Поделиться тренировкой"),
+    body: <><b className="sv-pc-h">{h}</b><small>{_t("12 минут дома, таймер и голос. Попробуй сам, без входа.")}</small></>,
+    text: _tj("{0}, по 12 минут дома. Попробуй со мной:", h),
+  };
+}
+
+/** A round streak in Arabic or English: 3, 7 or 30 days in a row. */
+export function langResSpec(lang: 'ar' | 'en', n: number): ShareSpec {
+  const base = lang === 'ar' ? arabicSpec() : englishSpec();
+  const days = (k: number) => nw(LANG, k, ['день', 'дня', 'дней'], ['day', 'days']);
+  const h = lang === 'ar' ? _tj("{0} арабского подряд", days(n)) : _tj("{0} английского подряд", days(n));
+  return {
+    ...base, q: { rs: String(n) }, head: _t("Поделиться серией"),
+    body: <><b className="sv-pc-h">{h}</b><small>{_t("Урок 10 минут в день, первые 3 дня без входа.")}</small></>,
+    text: _tj("{0}, по 10 минут в день. Давай вместе?", h),
+  };
+}
+
+/** «Готовность к умре: 80%» (only the percent, never the answers). */
+export function umrahTestResSpec(pct: number): ShareSpec {
+  const h = _tj("Готовность к умре: {0}%", pct);
+  return {
+    s: 'test', k: 'umrah', q: { rp: String(pct) }, sec: 'test-umrah', head: _t("А сколько у друга?"), kick: _t("Тест"), foot: _t("Пройди тест за 3 минуты"),
+    body: <><b className="sv-pc-h">{h}</b><small>{_t("12 вопросов, 3 минуты. Без ответов, только процент.")}</small></>,
+    text: _tj("У меня {0}. А сколько у тебя? Тест за 3 минуты:", h),
+  };
+}
+
+/** A circle finished the whole Quran: an invitation to start one, nobody's own count. */
+export function khatmDoneSpec(): ShareSpec {
+  return {
+    ...quranHomeSpec(), q: { kh: '1' }, head: _t("Позвать на следующий хатм"),
+    body: <><b className="sv-pc-h">{_t("Наш круг прочитал Коран целиком")}</b><small>{_t("Начни хатм со своими: каждый берёт свободные джузы.")}</small></>,
+    text: _t("Наш круг прочитал Коран целиком, альхамдулиллях. Начни хатм со своими, каждый берёт свободные джузы:"),
+  };
+}

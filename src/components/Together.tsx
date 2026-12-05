@@ -13,6 +13,8 @@ import { Niyyah, SvcShare, type ShareSpec } from './SvcShare';
 import { TG_KINDS, fastSpan, myTogether, setTogether, startKhatm, tgDay, tgEnd, tgHit, tgLink, tgMine, tgOf, tgOver, tgSync, type TgKind, type Together } from '../together';
 import { azkarNow } from '../azkar';
 import type { KhatmApi } from '../khatm';
+import { ResultShare } from './ResultShare';
+import { khatmDoneSpec } from './SvcSpecs';
 import { KhatmSection } from './Khatm';
 
 const dayN = (n: number) => plural(n, _t("день"), _t("дня"), _t("дней"));
@@ -162,6 +164,9 @@ export function TgBar({ members, names, me, reacts, today, state, nudge, khatm }
             <b>{_t("Прочитано {0} из 30 джузов", read.size)}</b></span>
           <em>{_t("Открыть ›")}</em>
         </button>
+        {read.size >= 30 && <ResultShare id={`khatm-${code}`} tag="circle" title={_t("Позвать на следующий хатм")} sub={_t("Без имён и без того, кто сколько прочитал")}
+          card={{ kick: _t("Хатм"), h: _t("Наш круг прочитал Коран целиком"), p: _t("Начни хатм со своими, каждый берёт джузы") }}
+          adv={_t("хатм вместе")} btn={_t("Позвать")} spec={khatmDoneSpec()} />}
         {open && (
           <>
             <div className="dim" onClick={() => setOpen(false)} />
