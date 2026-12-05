@@ -1,0 +1,54 @@
+// Errors in people's browsers for «Хаким» («Для владельца» → Хаким, supabase/hakim.sql → rpc lm_err).
+// Only the message, the page path, where in the code (file:line) and the browser family; no names, no content,
+// at most 5 different errors per page load. Only on living-muslim.app, so test links and other sites add nothing.
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+
+const seen = new Set<string>();
+// Noise that is not ours: extensions, aborted loads, the browser's own warnings.
+const SKIP = /ResizeObserver loop|Script error\.?$|extension:\/\/|^AbortError|The user aborted|Load failed$|NotAllowedError|play\(\) request was interrupted|cancelled$/i;
+
+function browser(): string {
+  const u = navigator.userAgent;
+  const os = /iphone|ipad|ipod/i.test(u) ? 'iOS' : /android/i.test(u) ? 'Android' : /windows/i.test(u) ? 'Windows' : /mac os/i.test(u) ? 'Mac' : /linux/i.test(u) ? 'Linux' : '';
+  const b = /SamsungBrowser/i.test(u) ? 'Samsung' : /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'другой';
+  const pwa = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true ? ' · иконка' : '';
+  return `${b} ${os}${pwa}`.trim();
+}
+
+function vid(): string { try { return localStorage.getItem('lm.vid') ?? ''; } catch { return ''; } }
+
+function send(msg: string, src: string) {
+  msg = String(msg || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!msg || SKIP.test(msg) || SKIP.test(src)) return;
+  const key = `${msg}|${src}`;
+  if (seen.has(key) || seen.size >= 5) return;
+  seen.add(key);
+  const path = location.pathname.replace(/\/[A-Za-z0-9]{6,}$/, '/…').slice(0, 120);
+  fetch(`${SB}/rest/v1/rpc/lm_err`, {
+    method: 'POST', keepalive: true,
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_vid: vid(), p_path: path, p_msg: msg, p_src: src.slice(0, 200), p_ua: browser() }),
+  }).catch(() => { /* never break the page */ });
+}
+
+const where = (file?: string, line?: number) => (file ? `${file.replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '')}${line ? `:${line}` : ''}` : '');
+
+export function startErrorLog() {
+  if (!/(^|\.)living-muslim\.app$/.test(location.hostname)) return;
+  window.addEventListener('error', (e) => {
+    // A failed <img>/<script> load has no message: report scripts and styles only (a missing piece of the app).
+    if (!e.message && e.target && (e.target as HTMLElement).tagName) {
+      const t = e.target as HTMLScriptElement & HTMLLinkElement;
+      if (t.tagName === 'SCRIPT' || t.tagName === 'LINK') send(`Не загрузился файл ${t.tagName === 'SCRIPT' ? 'скрипта' : 'стилей'}`, where(t.src || t.href));
+      return;
+    }
+    send(e.message, where(e.filename, e.lineno));
+  }, true);
+  window.addEventListener('unhandledrejection', (e) => {
+    const r = e.reason as { message?: string; stack?: string } | string | undefined;
+    const msg = typeof r === 'string' ? r : r?.message || '';
+    const at = typeof r === 'object' && r?.stack ? /\((https?:[^)]+)\)|at (https?:\S+)/.exec(r.stack) : null;
+    send(msg ? `Promise: ${msg}` : '', at ? where(at[1] || at[2]) : '');
+  });
+}

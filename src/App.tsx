@@ -493,6 +493,8 @@ export function App() {
       const g = u.searchParams.get('go');
       if (g === 'workouts') { try { sessionStorage.setItem('lm.hview', 'workouts'); } catch { /* */ } go({ practice: 'health' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
+      // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
+      if (g === 'hakim') { go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
       if (g === 'plans') setPlanStart({ plan: u.searchParams.get('pl') || undefined, act: u.searchParams.get('do') || undefined, day: u.searchParams.get('d') || undefined });
