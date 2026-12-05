@@ -5,8 +5,12 @@ import { createRoot } from 'react-dom/client';
 import { HalalPage } from './components/HalalPage';
 import './styles.css';
 import './fx';
+import { svcAssistant } from './svcAi';
+import { authMe } from './auth';
+import { _t } from './i18n';
 
 document.body.classList.add('hp-on');
+if (!authMe()) svcAssistant(_t("Халяль-сканер"), 'halal');
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HalalPage />

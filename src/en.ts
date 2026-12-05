@@ -10176,4 +10176,11 @@ export const EN: Record<string, string> = {
   "Имя по желанию, без фамилий: «Аиша, 31» или просто «Сестра, 31»": "A name if you wish, no surnames: «Aisha, 31» or just «Sister, 31»",
   "Путь к никаху по сунне: анкета с именем по желанию, вали по выбору сестры, анкеты рядом с тобой и шаги до никаха.": "The path to nikah by the sunnah: a profile with a name if you wish, a wali by the sister's choice, profiles near you and the steps to nikah.",
   "Мой аккаунт": "My account",
+  "Доступ к данным": "Data access",
+  "Полный доступ к данным": "Full access to my data",
+  "Помощник видит всю твою историю во всех разделах за любой период и может ответить, что было месяц или год назад.": "The assistant sees your whole history in every section for any period and can tell you what happened a month or a year ago.",
+  "Выключено: помощник видит только короткую сводку за сегодня и последние дни.": "Off: the assistant sees only a short summary of today and the last few days.",
+  "Намазы и сунна · привычки · мухасаба · цели и шаги · планы, идеи, напоминания · здоровье: сон, вода, тренировки, пост, вес · питание · садака · азкары · Коран · курсы, языки, книги, тесты · Корзина · Рамадан · умра · поездки · «Хочу оставить» · семья · «Новый путь» · хутбы · мечеть": "Prayers and sunnah · habits · muhasaba · goals and steps · plans, ideas, reminders · health: sleep, water, workouts, fasting, weight · food · sadaqa · adhkar · Quran · courses, languages, books, tests · Basket · Ramadan · umrah · trips · «Leaving behind» · family · «New path» · khutbahs · mosque",
+  "Данные не копируются на сервер: помощник читает нужный кусок с телефона только когда ты спрашиваешь, и только для этого ответа. Дни без намаза в «Для сестёр» он не видит никогда.": "Nothing is copied to a server: the assistant reads the part it needs from your phone only when you ask, and only for that answer. It never sees the days without prayer in «For sisters».",
+  "Что посоветуешь мне сейчас в разделе «{0}»?": "What do you advise me now in «{0}»?",
 };

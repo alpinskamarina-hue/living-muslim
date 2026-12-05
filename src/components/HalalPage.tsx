@@ -11,6 +11,7 @@ import { EmailSheet } from './EmailSheet';
 import { PIcon } from './PIcon';
 import { history, syncHistory, type Hist } from '../halal';
 import { authMe } from '../auth';
+import { SvcOwnAiAlone } from './SvcOwnAi';
 import { LANG, _t, _tj } from '../i18n';
 import { fromFriend, track } from '../usage';
 
@@ -153,6 +154,7 @@ export function HalalPage() {
         </a>
         <p className="fp-note">{_t("Это подсказка по составу, не фетва. Данные из открытой базы Open Food Facts и от людей.")} <a href="/privacy.html">{_t("Приватность")}</a></p>
       </main>
+      {me && <SvcOwnAiAlone sec="halal" />}
       {sheet}
     </div>
   );

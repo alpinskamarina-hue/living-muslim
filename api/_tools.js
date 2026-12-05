@@ -229,6 +229,11 @@ export const TOOLS = [
     input_schema: { type: 'object', properties: { item_id: { type: 'string' }, date: DATE }, required: ['item_id'] },
   },
   {
+    name: 'read_data',
+    description: 'Read the person\'s own history from the app for any period: person_data is only a short summary of today and the last days. Call it for anything older or more detailed («что у меня было месяц назад», «сколько я пропустил Фаджров в ноябре», «что я ел вчера», «как менялся вес», «мои траты в Корзине», «какие цели я закрыл»). section: overview (what is kept and since when), all, or one section. from/to: local days YYYY-MM-DD (default: the last 30 days). Read as many times as needed, narrow the period if the result is cut.',
+    input_schema: { type: 'object', properties: { section: { type: 'string', enum: ['overview', 'all', 'prayers', 'habits', 'muhasaba', 'goals', 'plans', 'ideas', 'health', 'food', 'sadaqa', 'azkar', 'quran', 'learning', 'basket', 'ramadan', 'umrah', 'trips', 'quit', 'family', 'newpath', 'khutba', 'mosque'] }, from: { type: 'string', description: 'YYYY-MM-DD' }, to: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['section'] },
+  },
+  {
     name: 'open_screen',
     description: 'Open a screen of the app for the person (the chat closes). Use only when they ask to open or go somewhere, as the last action (a suggestion uses the [[open:screen]] marker instead). cycle and sisters only for sisters.',
     input_schema: { type: 'object', properties: { screen: { type: 'string', enum: ['today', 'circle', 'goals', 'profile', 'quran', 'tasbih', 'focus', 'books', 'courses', 'languages', 'health', 'food', 'sadaqa', 'umrah', 'ramadan', 'safar', 'add_habit', 'reminders', 'prayer_settings', 'my_habits', 'garden', 'account', 'ideas', 'my_reminders', 'plans', 'azkar', 'tests', 'halal', 'khutba', 'qibla', 'mosques', 'quit', 'nikah', 'adhan', 'cycle', 'sisters'] } }, required: ['screen'] },
@@ -236,6 +241,7 @@ export const TOOLS = [
 ];
 
 export const TOOLS_PROMPT = `You can act in the app with the tools: add or change habits, mark habits and prayers, create and update goals (also «read this book» goals for books on the shelf), add and tick goal steps, write goal notes, add, tick off, move and delete plans («Планы»: tasks for a day, between the prayers), draft a message for someone, save ideas, set and cancel reminders, mark sadaqa, add water, log sleep, workouts, fasts and weight, log food with calories or rate a meal, mark morning/evening adhkar, move the Quran bookmark, set a book page, keep the Ramadan log, log urges/slips in «Хочу оставить», add umrah duas and count tawaf/sa'i, tick children's tasks, change settings, remember rules and preferences in your memory (and forget them), remove a food entry, open a screen. If something in the app can be done by hand, you can do it too; never say you have no tool for a thing listed here.
+- You have FULL ACCESS to the person's own data in every section and for any period with read_data (unless they turned it off). person_data is only today's summary: for any question about the past, a period, totals, trends or details, call read_data first, then answer with concrete dates and numbers. Never say you only see today or a few days.
 - Do what the person asks right away, without asking for confirmation for ordinary things; every action shows on their phone with an «Отменить» (undo) button.
 - Ask a short question only when something essential is missing or ambiguous (which goal or habit, or a prayer for a new habit you cannot sensibly guess).
 - Use ids exactly as given in person_data. Never invent ids.
@@ -272,7 +278,7 @@ export function cleanMessages(list, maxTurns, maxChars) {
         if (m.role !== 'user' || src.type !== 'base64' || !IMG_TYPES.has(src.media_type) || typeof src.data !== 'string' || src.data.length > 2_000_000) return { type: 'text', text: '[a photo that could not be shown]' };
         return { type: 'image', source: { type: 'base64', media_type: src.media_type, data: src.data } };
       }
-      if (x.type === 'tool_result') return { type: 'tool_result', tool_use_id: String(x.tool_use_id || ''), content: String(x.content || '').slice(0, 2000), ...(x.is_error ? { is_error: true } : {}) };
+      if (x.type === 'tool_result') return { type: 'tool_result', tool_use_id: String(x.tool_use_id || ''), content: String(x.content || '').slice(0, 16000), ...(x.is_error ? { is_error: true } : {}) };
       return x; // tool_use and thinking blocks go back exactly as the model sent them
     }).filter((x) => x.type !== 'text' || x.text.trim());
     if (blocks.length) out.push({ role: m.role, content: blocks });

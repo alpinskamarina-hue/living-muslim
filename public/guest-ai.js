@@ -3,11 +3,17 @@
 // First it asks: brother or sister → Юсуф or Марьям answers. Questions go to /api/ask in guest mode.
 // The conversation stays in this tab (sessionStorage); nothing is stored on the server.
 (function () {
-  if (window.__lmGuestAi) return;
+  if (window.__lmGuestAi || window.__lmOwnAi) return;
   window.__lmGuestAi = true;
   var script = document.currentScript;
   var PAGE = (script && script.dataset.page) || 'landing';
   var INV = PAGE === 'investors';
+  // A service's own page (/prayer, /qibla, /halal…): the assistant helps with that service first (05.12).
+  var SVC = PAGE === 'service' ? String((script && script.dataset.name) || '') : '';
+  var SVCK = PAGE === 'service' ? String((script && script.dataset.svc) || '') : '';
+  // Signed in to Living Muslim (05.12): on the main landing the round button opens their own assistant in the app,
+  // the same Марьям or Юсуф with their chat and data, instead of the general one. /investors keeps the project consultant.
+  var OWN = PAGE === 'landing' && (function () { try { var a = JSON.parse(localStorage.getItem('lm.auth') || 'null'); return !!(a && a.access_token && a.user && a.user.email); } catch (e) { return false; } })();
   var LIMIT = 15;
   var WA = 'https://wa.me/359885282094';
 
@@ -41,6 +47,9 @@
       cText: INV ? 'Как устроена мудараба и что получает партнёр? Объясню за минуту, без сложных слов.' : 'Не знаешь, что выбрать? Сейчас, на старте, всё открыто бесплатно. Расскажу, что входит.',
       cBtn: INV ? [['Объясни', 'Как устроена мудараба?'], ['Минимальная сумма?', 'Минимальная сумма?']] : [['Расскажи', 'Это бесплатно? Что входит?'], ['Что умеет приложение?', 'Что умеет приложение?']],
       now: 'сейчас', open1: 'Открыть',
+      sHello: 'Ас-саляму алейкум! 👋 Я помогу разобраться с «' + SVC + '» и отвечу на любой вопрос о Living Muslim.',
+      sHi: 'Спрашивай про «' + SVC + '» или про всё приложение.',
+      sChips: ['Как этим пользоваться?', 'Что ещё есть в Living Muslim?', 'Это бесплатно?'],
     },
     en: {
       fab: 'Ask the assistant', tipT: INV ? 'A question about the project?' : 'A question about the app?',
@@ -67,9 +76,17 @@
       cText: INV ? 'How does the mudarabah work and what does a partner get? I can explain in a minute, in plain words.' : 'Not sure what to choose? Right now, at the start, everything is free. I can tell you what is included.',
       cBtn: INV ? [['Explain', 'How does the mudaraba work?'], ['Minimum amount?', 'Minimum amount?']] : [['Tell me', 'Is it free? What is included?'], ['What can the app do?', 'What can the app do?']],
       now: 'now', open1: 'Open',
+      sHello: 'Assalamu alaikum! 👋 I can help you with «' + SVC + '» and answer any question about Living Muslim.',
+      sHi: 'Ask about «' + SVC + '» or about the whole app.',
+      sChips: ['How do I use this?', 'What else is in Living Muslim?', 'Is it free?'],
     },
   };
-  function t(k) { return S[lang()][k]; }
+  function t(k) {
+    if (SVC) { if (k === 'aHello' || k === 'tip') return S[lang()].sHello; if (k === 'chips') return S[lang()].sChips; }
+    var v = S[lang()][k];
+    if (SVC && (k === 'hiM' || k === 'hiF')) v = v.replace(/Спрашивай о чём угодно в приложении\.|Ask me anything about the app\./, S[lang()].sHi);
+    return v;
+  }
 
   var css = '.lmg-fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:60px;height:60px;border-radius:50%;border:0;padding:3px;cursor:pointer;background:conic-gradient(from 210deg,#8a6420,#f6e2a6,#b8862c,#fff3c8,#9a7224,#f1d896,#8a6420);box-shadow:0 6px 18px rgba(0,0,0,.3);transition:transform .2s}'
     + '.lmg-fab:hover{transform:scale(1.05)}.lmg-fab img,.lmg-av img{width:100%;height:100%;border-radius:50%;display:block}'
@@ -119,7 +136,7 @@
   // ── the round button and the one-time bubble ──
   var fab = h('button', 'lmg-fab'); fab.type = 'button'; fab.setAttribute('aria-label', t('fab'));
   var fi = h('img'); fi.src = av(); fi.alt = ''; fab.appendChild(fi);
-  fab.onclick = function () { nudgeOff(); dotOff(); show(); };
+  fab.onclick = function () { if (OWN) { location.href = '/app/?go=ai'; return; } nudgeOff(); dotOff(); show(); };
   document.body.appendChild(fab);
   // ── the assistant speaks first (A) and at the right moment (C) ──
   // A: a few seconds after the page opens, once per visit, until the person has used the chat or closed a bubble with ✕.
@@ -133,7 +150,7 @@
   }
   function ask(q) { nudgeOff(); dotOff(); if (!me) { pending = q; show(); return; } show(); send(q); }
   function say(text, buttons) {
-    if (open || nudge || ss('lm.gai.quiet')) return false;
+    if (OWN || window.__lmOwnAi || open || nudge || ss('lm.gai.quiet')) return false;
     nudge = h('div', 'lmg-nudge'); nudge.setAttribute('role', 'dialog');
     var w = h('div', 'who'); w.appendChild(avatar()); w.appendChild(h('b', '', name())); w.appendChild(h('small', '', t('now'))); nudge.appendChild(w);
     var x = h('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', t('close'));
@@ -281,7 +298,7 @@
     var hist = msgs.filter(function (m) { return !m.hi; }).slice(-12).map(function (m) { return { role: m.role, content: m.content }; });
     fetch('/api/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guest: true, page: INV ? 'investors' : 'landing', lang: lang(), me: me, messages: hist }),
+      body: JSON.stringify({ guest: true, page: INV ? 'investors' : SVC ? 'service' : 'landing', svc: SVC || undefined, svc_key: SVCK || undefined, lang: lang(), me: me, messages: hist }),
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         busy = false;

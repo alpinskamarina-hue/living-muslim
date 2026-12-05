@@ -42,6 +42,7 @@ import { lazyNamed } from '../lazy';
 import { NikahBody } from './NikahSvc';
 import { ThemeSwitch } from './ThemeSwitch';
 import { AccountBtn } from './AccountBtn';
+import { SvcOwnAi } from './SvcOwnAi';
 import { effectiveTheme, setCurrentTheme, sysPrefersDark, themeMode } from '../theme';
 import { here as placeOf } from '../safar';
 import type { OutGo } from './NewPathScreens';
@@ -86,6 +87,8 @@ const secOf = (r: Route) => (r.s === 'test' ? (r.k === 'hard' ? 'tests' : `test-
 /** Keeps the address in step without a reload. */
 const moveTo = (p: string) => { try { if (pre() + p !== location.pathname) history.replaceState(null, '', pre() + p); } catch { /* */ } };
 
+/** The service's name as people see it (for the assistant on the page). */
+export const svcName = (k: SvcKey) => NAMES[k]();
 const NAMES: Record<SvcKey, () => string> = {
   halal: () => _t("Халяль-сканер"), services: () => _t("Сервисы"),
   prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), mosques: () => _t("Мечети рядом"), zakat: () => _t("Закят"), test: () => _t("Тесты"),
@@ -297,6 +300,7 @@ export function SvcPage({ route }: { route: Route }) {
         </a>
         <p className="fp-note"><a href="/privacy.html">{_t("Приватность")}</a></p>
       </main>
+      {me && route.s !== 'ask' && <SvcOwnAi sec={secOf(route)} state={state} update={update} today={today} times={times} />}
       {ask && (
         <div className="hp-ask">
           <EmailSheet why="svc" name={authMe()?.name || ''}
