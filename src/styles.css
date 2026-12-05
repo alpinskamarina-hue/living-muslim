@@ -7829,3 +7829,31 @@ body.hp-on { background: var(--bg); }
 .tg-khatm .umrah-c { margin: 0 0 10px; }
 .tg-khatm .pri-btn, .tg-khatm .ghost-btn { width: 100%; }
 .lh-tg .tg-open { color: var(--on-dark); border-color: rgba(255, 255, 255, .35); }
+/* Личная ссылка (05.12.2026) */
+.rf-row { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.rf-chk { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; text-align: left; }
+.rf-chk input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--green-2); flex: none; }
+.rf-chk b { display: block; font-size: 14px; color: var(--ink); }
+.rf-chk small { display: block; font-size: 12px; color: var(--ink-2); line-height: 1.35; }
+.rf-name { display: flex; gap: 8px; align-items: center; }
+.rf-name input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: inherit; background: var(--surface); color: var(--ink); }
+.rf-from { display: flex; gap: 8px; align-items: center; background: #fff8e6; border: 1px solid #f0dcae; color: #4a3b17; border-radius: 12px; padding: 9px 12px; font-size: 14px; margin: 0 0 12px; }
+.rf-card { display: flex; flex-direction: column; gap: 8px; }
+.rf-seg { align-self: flex-start; }
+.rf-big { display: flex; align-items: flex-end; gap: 10px; }
+.rf-big b { font-family: var(--f-display); font-size: 46px; line-height: 1; color: var(--green-2); }
+.rf-big span { font-size: 14px; padding-bottom: 6px; color: var(--ink); }
+.rf-kp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rf-kp div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px; text-align: center; }
+.rf-kp b { display: block; font-size: 20px; color: var(--green-2); }
+.rf-kp small { font-size: 11px; color: var(--ink-2); }
+.rf-sv { display: flex; justify-content: space-between; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.rf-sv b { color: var(--green-2); }
+.rf-q { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
+.rf-q b { display: block; font-family: var(--f-display); color: var(--green-2); font-size: 15px; line-height: 1.35; }
+.rf-q small { color: var(--ink-2); font-style: italic; font-size: 12px; }
+.rf-pbadge { position: relative; background: #fff3dc; }
+.rf-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); border: 2px solid var(--surface); }
+.me-btn.rf-has { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201, 154, 62, .45); }
+.rf-toast { position: fixed; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 90; max-width: 460px; margin: 0 auto; background: #11553a; color: #fff; border: 0; border-radius: 14px; padding: 12px 14px; text-align: left; box-shadow: 0 10px 28px rgba(0, 0, 0, .35); font: inherit; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.rf-toast small { opacity: .8; font-size: 12px; }

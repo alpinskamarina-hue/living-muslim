@@ -2,6 +2,7 @@
 // and get one of four answers. The word «халяль» is shown only with a certificate in the database or a sign the person
 // saw on the pack themselves; otherwise the answer says honestly what was and was not found in the ingredients.
 // A product the open database does not know can be checked from a photo of its ingredient list (read by AI).
+import { myRefCode, refOn, withRef } from '../refLink';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import { makeDetector, validCode } from '../barcode';
@@ -97,7 +98,7 @@ function withShared(p: HProduct, sh: Shared | null): HProduct {
 export function halalLink(code?: string): string {
   let origin = 'https://living-muslim.app';
   try { if (/^https:\/\//.test(location.origin) && !/claude|anthropic|localhost/.test(location.hostname)) origin = location.origin; } catch { /* */ }
-  return `${origin}${LANG === 'en' ? '/en' : ''}/halal${code ? `/${code}` : ''}?r=s`;
+  return withRef(`${origin}${LANG === 'en' ? '/en' : ''}/halal${code ? `/${code}` : ''}?r=s`, refOn() ? myRefCode() : null);
 }
 
 /** What a gate may say before a check: go on now, or wait (the page asks the person to sign in and calls `go` after). */

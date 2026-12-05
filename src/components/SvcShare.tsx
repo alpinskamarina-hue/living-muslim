@@ -1,8 +1,10 @@
 // One «Поделиться» sheet for every service on its own address (wave 1, mockup approved 04.12.2026), like the
 // halal scanner's: what the friend will see, then WhatsApp, Telegram, the link, «Ещё», or the card as a picture.
 // The picture is the same one WhatsApp shows under the link (api/_svc.js).
-import { useState, type ReactNode } from 'react';
-import { LANG, _t } from '../i18n';
+import { useEffect, useState, type ReactNode } from 'react';
+import { LANG, _t, _tj } from '../i18n';
+import { isCloud } from '../cloud';
+import { ensureRefCode, myRefCode, myRefName, refOn, setRefOn, withRef } from '../refLink';
 import { track } from '../usage';
 
 export type SvcKey = 'prayer' | 'qibla' | 'mosques' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'english' | 'workout' | 'ask' | 'halal' | 'services';
@@ -105,7 +107,13 @@ export function ShareBtn({ spec, label, ghost, cls, aria }: { spec: ShareSpec; l
 export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => void }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const url = spec.url ?? svcUrl(spec.s, spec.k, spec.q);
+  // Личная ссылка: «Подписать моим именем» (the code goes in the link as ?f=…, the name is shown on the friend's side)
+  const [on, setOn] = useState(refOn());
+  const [code, setCode] = useState(myRefCode());
+  const [nm, setNm] = useState(myRefName());
+  const [nmIn, setNmIn] = useState('');
+  useEffect(() => { if (on && !code && nm) void ensureRefCode(nm).then((c) => c && setCode(c)); }, [on, nm]); // eslint-disable-line react-hooks/exhaustive-deps
+  const url = withRef(spec.url ?? svcUrl(spec.s, spec.k, spec.q), on ? code : null);
   const short = url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
   const text = spec.text;
   const enc = encodeURIComponent;
@@ -157,6 +165,16 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
           </i>{_t("Ссылка")}</button>
           {'share' in navigator && <button type="button" onClick={more}><i className="mo">•••</i>{_t("Ещё")}</button>}
         </div>
+        {isCloud && (
+          <div className="rf-row">
+            <label className="rf-chk"><input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setRefOn(e.target.checked); track(spec.sec, e.target.checked ? 'ref_on' : 'ref_off'); }} />
+              <span><b>{_t("Подписать моим именем")}</b><small>{nm ? _tj("Друг увидит «{0} советует», а ты, сколько людей пришло", nm.split(' ')[0]) : _t("Друг увидит, кто советует, а ты, сколько людей пришло")}</small></span></label>
+            {on && !nm && (
+              <div className="rf-name"><input value={nmIn} maxLength={40} placeholder={_t("Твоё имя")} onChange={(e) => setNmIn(e.target.value)} />
+                <button type="button" className="link-btn" disabled={nmIn.trim().length < 2} onClick={() => setNm(nmIn.trim())}>{_t("Готово")}</button></div>
+            )}
+          </div>
+        )}
         {!spec.noPic && <button type="button" className="ghost-btn" disabled={busy} onClick={asPicture}>{busy ? _t("Готовлю картинку…") : _t("Отправить картинкой")}</button>}
         {msg && <p className="hs-note" role="status">{msg}</p>}
         <p className="fp-note">{_t("Друг откроет ссылку без входа и без приложения.")}</p>

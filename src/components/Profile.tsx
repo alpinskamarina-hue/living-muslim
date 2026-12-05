@@ -1,3 +1,5 @@
+import { RefLinks } from './RefLinks';
+import { refDot } from '../refLink';
 import { CHECK_EVENT } from './AutoPlace';
 import { cityName } from '../autoPlace';
 import { BadgeShelf } from './Badges';
@@ -118,6 +120,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'words') return <Sub title={_t("Фразы и напоминания")} onBack={back} label={bl}><WordsSettings s={s} set={set} /></Sub>;
   if (page === 'lang') return <Sub title="Язык · Language" onBack={back} label={bl}><LangSettings s={s} set={set} /></Sub>;
   if (page === 'look') return <Sub title={_t("Вид и тон")} onBack={back} label={bl}><LookSettings s={s} set={set} /><h3 className="pf-sub">{_t("Фразы и тон")}</h3><WordsSettings s={s} set={set} /></Sub>;
+  if (page === 'refs') return <Sub title={_t("Твои ссылки")} onBack={back} label={bl}><RefLinks onShare={() => { location.href = '/services'; }} /></Sub>;
   if (page === 'data') return <Sub title={_t("Данные")} onBack={back} label={bl}><DataSettings state={state} replace={replace} /></Sub>;
   if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} /></Sub>;
   if (page === 'seekers') return <IntentsFeed onBack={back} />;
@@ -248,6 +251,14 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         </button>
       ); })()}
 
+      {isCloud && !onClaude && (
+        <button type="button" className="pro-entry rf-entry" onClick={() => go('refs')}>
+          <span className="pro-badge rf-pbadge" aria-hidden="true">🤍{refDot() && <i className="rf-dot" />}</span>
+          <span><b>{_t("Твои ссылки")}</b><small>{_t("Сколько людей пришло по тому, чем ты поделился")}</small></span>
+          <i aria-hidden="true">›</i>
+        </button>
+      )}
+
       {admin && (
         <button type="button" className="pro-entry adm-entry" onClick={() => go('admin')}>
           <span className="pro-badge adm-badge"><Ic e="📊" /></span>
@@ -323,7 +334,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
 
 const COUNTED = new Set<string>(['plans', 'pings', 'ideas', 'nikah', 'sisters', 'adhan', 'seek', 'founders', 'support', 'teacher', 'garden', 'guide', 'words', 'remind', 'pro', 'me', 'look']);
 
-export type Page = 'cycle' | 'support' | 'founders' | 'founders-terms' | 'teacher' | 'sisters' | 'settings' | 'dm' | 'seek' | 'seekers' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'adhan' | 'lang' | 'nikah' | 'admin' | 'guide' | 'main' | 'gift' | 'words' | 'me' | 'garden' | 'remind' | 'pro' | 'account' | 'prayer' | 'habits' | 'look' | 'data' | 'help';
+export type Page = 'cycle' | 'support' | 'founders' | 'founders-terms' | 'teacher' | 'sisters' | 'settings' | 'dm' | 'seek' | 'seekers' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'adhan' | 'lang' | 'nikah' | 'admin' | 'guide' | 'main' | 'gift' | 'words' | 'me' | 'garden' | 'remind' | 'pro' | 'account' | 'prayer' | 'habits' | 'look' | 'data' | 'help' | 'refs';
 const onClaude = typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname);
 const SUPPORT_EMAIL = 'alpinskamarina@gmail.com';
 const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
