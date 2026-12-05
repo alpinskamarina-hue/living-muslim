@@ -10,6 +10,8 @@ import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes }
 import { appShell, crescent, loadFonts } from './_halal.js';
 import { arLines } from './_ar.js';
 import { BUILTIN_INFO } from './_builtin-courses.js';
+import { CITIES, CITY, CITY_GROUPS } from '../src/cities.js';
+import QRCode from 'qrcode';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
@@ -53,6 +55,7 @@ const T = {
     books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     adv: '{0} советует: {1}',
+    city6: { title: 'Время намаза {0} сегодня, {1} · Living Muslim', h: 'Время намаза {0}', d: 'Расписание на {0}, кибла и мечети рядом. Бесплатно, без регистрации.', kick: 'ВРЕМЯ НАМАЗА', foot: 'Время для твоего города', month: 'Расписание на {0}', date: 'Дата', sunrise: 'Восход', faq: 'Вопросы', q1: 'Во сколько Фаджр {0} сегодня?', a1: 'В {0}, восход в {1}.', q2: 'Какой метод расчёта?', a2: '{0}, Аср по мазхабу {1}. На странице можно сменить мазхаб.', q3: 'Когда Магриб и ифтар {0} сегодня?', a3: 'Магриб в {0}. В Рамадан это время ифтара.', near: 'Другие города', all: 'Все города', allH: 'Время намаза по городам', allD: 'Время намаза на сегодня и на месяц в {0} городах: Россия, Средняя Азия, Турция, Залив, Европа и Америка. Бесплатно, без регистрации.', hanafi: 'ханафитскому', shafi: 'шафиитскому', methods: { MuslimWorldLeague: 'Всемирная исламская лига', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (Северная Америка)', Egyptian: 'Египетское управление', Karachi: 'Университет Карачи', UmmAlQura: 'Умм аль-Кура (Мекка)', Dubai: 'Дубай', Turkey: 'Диянет (Турция)' } },
     // «Поделиться» в момент результата (05.12.2026): only numbers come in the link, the words are ours.
     res: { wk: '{0} из {1} тренировок на этой неделе', ar: '{0} арабского подряд', en: '{0} английского подряд', test: 'Готовность к умре: {0}%', kh: 'Наш круг прочитал Коран целиком', khD: 'Начни хатм со своими: каждый берёт свободные джузы, в круге видно, сколько прочитано вместе. Бесплатно.' },
     tg: { kick: 'ВМЕСТЕ', azkar: 'Азкары вместе', what: 'утренние и вечерние азкары', K: {
@@ -98,6 +101,7 @@ const T = {
     books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     adv: '{0} recommends: {1}',
+    city6: { title: 'Prayer times in {0} today, {1} · Living Muslim', h: 'Prayer times in {0}', d: 'The timetable for {0}, qibla and mosques nearby. Free, no sign-up.', kick: 'PRAYER TIMES', foot: 'Times for your city', month: 'Timetable for {0}', date: 'Date', sunrise: 'Sunrise', faq: 'Questions', q1: 'What time is Fajr in {0} today?', a1: 'At {0}, sunrise at {1}.', q2: 'Which calculation method is used?', a2: '{0}, Asr by the {1} madhab. You can change the madhab on the page.', q3: 'When are Maghrib and iftar in {0} today?', a3: 'Maghrib is at {0}. In Ramadan this is iftar time.', near: 'Other cities', all: 'All cities', allH: 'Prayer times by city', allD: 'Prayer times for today and the month in {0} cities: Russia, Central Asia, Turkey, the Gulf, Europe and America. Free, no sign-up.', hanafi: 'Hanafi', shafi: 'Shafi', methods: { MuslimWorldLeague: 'Muslim World League', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (North America)', Egyptian: 'Egyptian authority', Karachi: 'University of Karachi', UmmAlQura: 'Umm al-Qura (Mecca)', Dubai: 'Dubai', Turkey: 'Diyanet (Turkey)' } },
     res: { wk: '{0} of {1} workouts this week', ar: '{0} of Arabic in a row', en: '{0} of English in a row', test: 'Ready for umrah: {0}%', kh: 'Our circle read the whole Quran', khD: 'Start a khatm with your people: everyone takes free juz, the circle sees how much is read together. Free.' },
     tg: { kick: 'TOGETHER', azkar: 'Adhkar together', what: 'the morning and evening adhkar', K: {
       quran: ['Khatm together', 'a Quran khatm', 'Everyone takes free juz. The circle sees how much is read together.'],
@@ -217,6 +221,111 @@ function resOf(q, s, lang) {
 }
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '').replace(/[\s.,;:!?-]+$/, '')}…` : s);
 
+// QR-плакаты для мечетей (step 5, 05.12.2026, supabase/posters.sql): /m/<code> is one mosque's prayer times.
+export async function posterGet(code) {
+  if (!/^[a-z0-9-]{3,30}$/.test(code)) return null;
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_poster_get`, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }), signal: AbortSignal.timeout(2500) });
+    const j = r.ok ? await r.json() : null;
+    return j && Number.isFinite(j.lat) ? { code: j.code, name: clean(j.name, 80), addr: clean(j.addr, 120), lat: j.lat, lng: j.lng, tz: clean(j.tz, 40) } : null;
+  } catch { return null; }
+}
+/** The listed city nearest to a point: its method, madhab and (without a zone of its own) its clock. */
+export function nearestCity(lat, lng) {
+  const r = Math.PI / 180;
+  let best = CITIES[0], bd = Infinity;
+  for (const c of CITIES) {
+    const x = (c.lng - lng) * Math.cos(((c.lat + lat) / 2) * r), y = c.lat - lat, d = x * x + y * y;
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+const tzOk = (z) => { try { if (!z) return false; new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch { return false; } };
+/** A mosque as a "city": its own place, the nearest city's method, madhab and neighbours. */
+export function mosqueCity(p) {
+  const n = nearestCity(p.lat, p.lng);
+  return { ...n, lat: p.lat, lng: p.lng, tz: tzOk(p.tz) ? p.tz : n.tz, ru: p.name, en: p.name, inRu: `в мечети «${p.name}»`, slug: `m/${p.code}`, near: n.slug };
+}
+const PT = {
+  ru: { prayer: ['Время намаза этой мечети в твоём телефоне', 'Наведи камеру на код', ['🕌 Пять намазов на каждый день и азан', '📖 Коран: 114 сур, 240 чтецов', '🤲 Утренние и вечерние азкары']],
+    ramadan: ['Сухур и ифтар каждый день в телефоне', 'Время по этой мечети, отсчёт до ифтара', ['🌙 Время сухура и ифтара на весь месяц', '📅 Сразу в календарь телефона', '📖 Общий хатм Корана с братьями']],
+    khutba: ['Понимай хутбу на своём языке', 'Телефон слушает имама и показывает перевод', []],
+    kick: { prayer: 'Мечеть «{0}»', ramadan: 'Рамадан · Мечеть «{0}»', khutba: 'Джума · «{0}»' }, free: 'Бесплатно, без регистрации', noreg: 'Без регистрации',
+    print: 'Распечатать или сохранить PDF', hint: 'Повесь плакат с разрешения имама или управляющего мечети.', title: 'Плакат для мечети «{0}»' },
+  en: { prayer: ['This mosque’s prayer times on your phone', 'Point your camera at the code', ['🕌 Five prayers every day, with the adhan', '📖 Quran: 114 surahs, 240 reciters', '🤲 Morning and evening adhkar']],
+    ramadan: ['Suhoor and iftar every day on your phone', 'Times for this mosque, countdown to iftar', ['🌙 Suhoor and iftar for the whole month', '📅 Straight into your phone’s calendar', '📖 A shared Quran khatm with your brothers']],
+    khutba: ['Understand the khutbah in your language', 'Your phone listens to the imam and shows a translation', []],
+    kick: { prayer: '{0} mosque', ramadan: 'Ramadan · {0} mosque', khutba: 'Jumuah · {0}' }, free: 'Free, no sign-up', noreg: 'No sign-up',
+    print: 'Print or save as PDF', hint: 'Put the poster up with the permission of the imam or the mosque’s managers.', title: 'Poster for {0} mosque' },
+};
+/** GET ?svc=poster&mq=<code>&k=prayer|ramadan|khutba&l=ru|en: an A4 (khutba: A6) page to print, with the QR. */
+export async function posterPrint(req, res) {
+  const code = clean(req.query.mq, 30).toLowerCase();
+  const p = await posterGet(code);
+  if (!p) return res.status(404).end();
+  const k = ['prayer', 'ramadan', 'khutba'].includes(String(req.query.k)) ? String(req.query.k) : 'prayer';
+  const lang = req.query.l === 'en' ? 'en' : 'ru';
+  const x = PT[lang];
+  const pre = lang === 'en' ? '/en' : '';
+  const url = k === 'khutba' ? `https://living-muslim.app${pre}/khutba?mq=${code}` : `https://living-muslim.app${pre}/m/${code}${k === 'ramadan' ? '?r=1' : ''}`;
+  const short = k === 'khutba' ? 'living-muslim.app/khutba' : `living-muslim.app/m/${code}`;
+  const qr = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0d3f2b', light: '#ffffff' } });
+  const [h, sub, list] = x[k];
+  const kick = fill(x.kick[k], p.name);
+  const a6 = k === 'khutba';
+  const dark = k === 'ramadan';
+  const body = a6
+    ? `<div class="sheet a6"><div class="arch"></div><div class="row"><div class="qr">${qr}</div><div><div class="k">${esc(kick)}</div><h1>${esc(h)}</h1><p class="sub">${esc(sub)}</p></div></div><div class="ft">${esc(x.noreg)} · <b>${esc(short)}</b></div></div>`
+    : `<div class="sheet${dark ? ' dark' : ''}"><div class="arch"></div><div class="k">${esc(kick)}</div><h1>${esc(h)}</h1><p class="sub">${esc(sub)}</p><div class="qr">${qr}</div><ul>${list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul><div class="ft">${esc(x.free)} · <b>${esc(short)}</b></div></div>`;
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(fill(x.title, p.name))}</title>
+<style>
+@page{size:${a6 ? 'A6 landscape' : 'A4'};margin:0}
+*{box-sizing:border-box}html,body{margin:0;background:#e9e2d2;font-family:'PT Sans',system-ui,-apple-system,sans-serif;color:#2a2a22}
+.bar{max-width:210mm;margin:12px auto;display:flex;flex-direction:column;gap:8px;padding:0 12px}
+.bar button{background:#11553a;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer}
+.bar p{margin:0;font-size:14px;color:#6b6255;text-align:center}
+.sheet{width:210mm;height:297mm;margin:0 auto 16px;background:#fffdf7;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:18mm 18mm 14mm;box-shadow:0 8px 30px #0002;overflow:hidden}
+.arch{position:absolute;inset:7mm;border:1.2mm solid #c99a3e;border-radius:95mm 95mm 4mm 4mm}
+.k{margin-top:22mm;font-size:5mm;letter-spacing:.14em;text-transform:uppercase;color:#b08532;font-weight:700}
+h1{font-family:'PT Serif',Georgia,serif;font-size:15mm;line-height:1.12;margin:5mm 0 3mm;color:#11553a}
+.sub{font-size:6mm;color:#6b6255;margin:0 0 7mm}
+.qr{background:#fff;border:1.2mm solid #11553a;border-radius:6mm;padding:5mm;width:100mm;height:100mm}.qr svg{width:100%;height:100%;display:block}
+ul{list-style:none;padding:0;margin:9mm 0 0;font-size:6.4mm;text-align:left}li{margin:2.5mm 0}
+.ft{margin-top:auto;font-size:4.6mm;color:#6b6255}.ft b{color:#11553a}
+.dark{background:linear-gradient(180deg,#0d3f2b,#11553a);color:#fff}.dark h1{color:#fff}.dark .sub,.dark .ft{color:#e8dcc0}.dark .ft b{color:#f3e3bd}.dark .k{color:#e0c27a}.dark .qr{border-color:#c99a3e}
+.a6{width:148mm;height:105mm;padding:10mm 12mm 8mm}.a6 .arch{inset:4mm;border-width:.8mm;border-radius:24mm 24mm 3mm 3mm}
+.a6 .row{display:flex;gap:7mm;align-items:center;margin-top:12mm;text-align:left}.a6 .qr{width:48mm;height:48mm;padding:2.5mm;flex:none;border-width:.8mm;border-radius:4mm}
+.a6 .k{margin:0;font-size:3.2mm}.a6 h1{font-size:7.6mm;margin:2mm 0}.a6 .sub{font-size:3.8mm;margin:0}.a6 .ft{font-size:3.2mm}
+@media print{html,body{background:none}.bar{display:none}.sheet{margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media screen and (max-width:820px){.sheet{zoom:.45}.a6{zoom:.6}}
+</style></head><body>
+<div class="bar"><button type="button" onclick="window.print()">${esc(x.print)}</button><p>${esc(x.hint)}</p></div>
+${body}
+</body></html>`;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=3600');
+  return res.status(200).send(html);
+}
+
+/** One city's day and month (step 6, 05.12.2026): today's six times and every day of this month, where the city is. */
+function cityTimes(c, lang) {
+  const params = CalculationMethod[c.method]();
+  params.madhab = c.madhab === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
+  const coords = new Coordinates(c.lat, c.lng);
+  params.highLatitudeRule = HighLatitudeRule.recommended(coords);
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: c.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const [y, mo, d] = ymd.split('-').map(Number);
+  const hm = (x) => new Intl.DateTimeFormat('en-GB', { timeZone: c.tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(x);
+  const at = (dd) => { const t = new PrayerTimes(coords, new Date(y, mo - 1, dd, 12), params); return [t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha].map(hm); };
+  const n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const loc = lang === 'en' ? 'en-GB' : 'ru-RU';
+  const day = new Intl.DateTimeFormat(loc, { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(Date.UTC(y, mo - 1, d, 12)));
+  const month = new Intl.DateTimeFormat(loc, { timeZone: 'UTC', month: 'long' }).format(new Date(Date.UTC(y, mo - 1, 15)));
+  const monthIn = month;
+  const today = at(d);
+  return { day, d, month, monthIn, today, rows: Array.from({ length: n }, (_, i) => [i + 1, ...at(i + 1)]) };
+}
+
 /** What a page is about: the words and the address of its picture. */
 async function look(req) {
   const lang = req.query.en ? 'en' : 'ru';
@@ -308,6 +417,32 @@ async function look(req) {
     return { lang, s, k, ...x, ...(r ? { h: r.h, res: r.q } : {}), path: `/test/${k}` };
   }
   if (s === 'services') return { lang, s, ...t.services, path: '/services' };
+  if (s === 'prayer' && req.query.mq) {
+    const code = clean(req.query.mq, 30).toLowerCase();
+    const p = await posterGet(code);
+    if (!p) return null;
+    const c = mosqueCity(p);
+    const ct = cityTimes(c, lang);
+    const x = t.city6;
+    const rm = req.query.r === '1';
+    const inName = lang === 'en' ? `${p.name} mosque` : c.inRu;
+    const h = rm ? (lang === 'en' ? `Suhoor and iftar at ${inName}` : `Сухур и ифтар ${inName}`) : fill(x.h, inName);
+    return { lang, s, kick: x.kick, foot: x.foot, h, d: fill(x.d, ct.monthIn), title: rm ? `${h}, ${ct.day} · Living Muslim` : fill(x.title, inName, ct.day), city: c, ct, name: p.name, inName, noindex: true,
+      pt: { city: p.name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/m/${code}`, cityQ: { mq: code } };
+  }
+  if (s === 'prayer' && (req.query.city || req.query.k)) {
+    // /prayer/<city> comes as city=…, the picture of a shared city page as k=…
+    const slug = clean(req.query.city || req.query.k, 40).toLowerCase();
+    const x = t.city6;
+    if (slug === 'cities') return { lang, s, kick: x.kick, foot: x.foot, h: x.allH, d: fill(x.allD, CITIES.length), title: `${x.allH} · Living Muslim`, cities: true, path: '/prayer/cities', cityQ: { city: 'cities' } };
+    const c = CITY[slug];
+    if (!c) return null;
+    const ct = cityTimes(c, lang);
+    const name = lang === 'en' ? c.en : c.ru;
+    const inName = lang === 'en' ? c.en : c.inRu;
+    return { lang, s, kick: x.kick, foot: x.foot, h: fill(x.h, inName), d: fill(x.d, ct.monthIn), title: fill(x.title, inName, ct.day), city: c, ct, name, inName,
+      pt: { city: name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/prayer/${slug}`, cityQ: { city: slug } };
+  }
   if (!['prayer', 'qibla', 'zakat'].includes(s)) return null;
   const x = t[s];
   const pt = s === 'prayer' ? linkTimes(req.query, lang) : null;
@@ -354,7 +489,7 @@ export async function svcPage(req, res) {
   const keep = new URLSearchParams();
   for (const k of ['lat', 'lng', 'tz', 'm', 'z', 'c']) if (req.query[k]) keep.set(k, clean(req.query[k], 60));
   const sub = L.s === 'quran' && L.n ? `${L.n}${L.a ? `/${L.a}` : ''}` : L.k;
-  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt || L.rm ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.tg ?? {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}), ...(L.res ?? {}), ...(L.kh ? { kh: '1' } : {}) });
+  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt || L.rm ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.tg ?? {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}), ...(L.res ?? {}), ...(L.kh ? { kh: '1' } : {}), ...(L.cityQ ?? {}) });
   const img = `${origin}/api/hit?${imgQ}`;
   const pre = L.lang === 'en' ? '/en' : '';
   const desc = L.pt ? `${T[L.lang].names.map((n, i) => `${n} ${L.pt.times[i]}`).join(' · ')}. ${L.d}` : L.d;
@@ -376,7 +511,7 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '');
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '');
   const base = await appShell(host);
   let html;
   if (base) {
@@ -391,12 +526,43 @@ export async function svcPage(req, res) {
     html = `<!doctype html><html lang="${L.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${meta}<meta http-equiv="refresh" content="0;url=${to}"></head><body><script>location.replace(${JSON.stringify(to)})</script></body></html>`;
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', !base ? 'no-store' : L.s === 'basket' ? 'public, s-maxage=600' : L.s === 'ramadan' ? 'public, s-maxage=1800' : 'public, s-maxage=3600, stale-while-revalidate=86400');
+  res.setHeader('Cache-Control', !base ? 'no-store' : L.s === 'basket' ? 'public, s-maxage=600' : L.s === 'ramadan' || L.cityQ ? 'public, s-maxage=1800' : 'public, s-maxage=3600, stale-while-revalidate=86400');
   return res.status(200).send(html);
 }
 
 /** The Quran's words in the page itself, for search engines and readers without scripts. */
+/** City pages: RU ↔ EN, and the questions as FAQ data for search. */
+function cityHead(L) {
+  const p = L.path;
+  const alt = `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app${p}">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en${p}">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app${p}">`;
+  if (!L.city) return alt;
+  const f = cityFaq(L);
+  const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+  return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+}
+function cityFaq(L) {
+  const x = T[L.lang].city6, c = L.city, t = L.ct.today;
+  return [[fill(x.q1, L.inName), fill(x.a1, t[0], t[1])], [x.q2, fill(x.a2, x.methods[c.method] || c.method, x[c.madhab])], [fill(x.q3, L.inName), fill(x.a3, t[4])]];
+}
+/** What search engines read before the page's script runs: today, the month, the questions and the neighbours. */
+function cityText(L) {
+  const x = T[L.lang].city6, pre = L.lang === 'en' ? '/en' : '';
+  const nm = (c) => (L.lang === 'en' ? c.en : c.ru);
+  const names = [...T[L.lang].names.slice(0, 1), x.sunrise, ...T[L.lang].names.slice(1)];
+  if (L.cities) {
+    const groups = CITY_GROUPS.map(([g, ru, en]) => `<h2>${esc(L.lang === 'en' ? en : ru)}</h2><ul>${CITIES.filter((c) => c.group === g).map((c) => `<li><a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a></li>`).join('')}</ul>`).join('');
+    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${groups}</noscript>\n`;
+  }
+  const head = `<tr><th>${esc(x.date)}</th>${names.map((n) => `<th>${esc(n)}</th>`).join('')}</tr>`;
+  const rows = L.ct.rows.map((r) => `<tr><td>${r[0]}</td>${r.slice(1).map((v) => `<td>${v}</td>`).join('')}</tr>`).join('');
+  const today = names.map((n, i) => `<li>${esc(n)}: ${L.ct.today[i]}</li>`).join('');
+  const faq = cityFaq(L).map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('');
+  const near = CITIES.filter((c) => c.group === L.city.group && c.slug !== L.city.slug).map((c) => `<a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.ct.day)}</p><ul>${today}</ul><h2>${esc(fill(x.month, L.ct.monthIn))}</h2><table>${head}${rows}</table><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${pre}/prayer/cities">${esc(x.all)}</a></p></noscript>\n`;
+}
+
 async function seoText(L) {
+  if (L.cityQ) return cityText(L);
   if (L.s !== 'quran') return '';
   const pre = L.lang === 'en' ? '/en' : '';
   if (!L.su) {

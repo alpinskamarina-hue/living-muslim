@@ -133,14 +133,14 @@ export function ReturnTomorrow({ s, sec, state, vk }: { s: SvcKey; sec: string; 
   );
 }
 
-function CalSheet({ cal, sec, state, onClose, onDone }: { cal: Cal; sec: string; state: AppState; onClose: () => void; onDone: () => void }) {
+export function CalSheet({ cal, sec, state, onClose, onDone, zone, title }: { cal: Cal; sec: string; state: AppState; onClose: () => void; onDone: () => void; zone?: string; title?: string }) {
   const st = state.settings;
   const [a, setA] = useState(cal === 'azkar' ? 'fajr' : 'fajr');
   const [o, setO] = useState(20);
   const [t, setT] = useState(cal === 'workout' ? '19:00' : '20:00');
   const [w, setW] = useState('135');
   const lastPaid = state.sadaqa?.zakat?.paid?.slice(-1)[0]?.date;
-  const q: Record<string, string> = { svc: cal, tz: tz() || 'UTC', ...(LANG === 'en' ? { lang: 'en' } : {}) };
+  const q: Record<string, string> = { svc: cal, tz: zone || tz() || 'UTC', ...(LANG === 'en' ? { lang: 'en' } : {}) };
   const place = typeof st.lat === 'number' && typeof st.lng === 'number' && !(st.lat === 0 && st.lng === 0);
   if (place) Object.assign(q, { lat: st.lat.toFixed(2), lng: st.lng.toFixed(2), m: st.method, z: st.madhab });
   if (cal === 'azkar') Object.assign(q, { a: a === 'both' ? 'fajr,asr' : a, o: String(o) });
@@ -154,6 +154,7 @@ function CalSheet({ cal, sec, state, onClose, onDone }: { cal: Cal; sec: string;
   // tomorrow's time, as the calendar will show it
   const next = (() => {
     if (!place || (cal !== 'azkar' && cal !== 'quran')) return '';
+    if (zone) return '';
     try { const d = new Date(); d.setDate(d.getDate() + 1); const pt = prayerTimes(st, d) as unknown as Record<string, Date>; const at = pt[a === 'both' ? 'fajr' : a]; return at ? hhmm(new Date(at.getTime() + o * 60000)) : ''; } catch { return ''; }
   })();
   const needPlace = !place && (cal === 'prayer' || cal === 'azkar' || cal === 'quran' || cal === 'ramadan');
@@ -171,7 +172,7 @@ function CalSheet({ cal, sec, state, onClose, onDone }: { cal: Cal; sec: string;
       <div className="dim hs-dim" onClick={onClose} />
       <div className="sheet hs-sheet rt-sheet" role="dialog" aria-modal="true" aria-label={_t("Напоминание в календарь")}>
         <span className="em-grab" aria-hidden="true" />
-        <b className="sv-sh-h">{_t("Напоминание в календарь")}</b>
+        <b className="sv-sh-h">{title ?? _t("Напоминание в календарь")}</b>
         {cal === 'azkar' && <><small className="fd-lbl">{_t("Когда")}</small>{pills(a, setA, [['fajr', _t("После Фаджра")], ['asr', _t("После Асра")], ['both', _t("Оба")]])}</>}
         {cal === 'quran' && <><small className="fd-lbl">{_t("После какого намаза")}</small>{pills(a, setA, [['fajr', _t("Фаджр")], ['dhuhr', _t("Зухр")], ['asr', _t("Аср")], ['maghrib', _t("Магриб")], ['isha', _t("Иша")]])}</>}
         {(cal === 'azkar' || cal === 'quran') && <><small className="fd-lbl">{_t("Через сколько")}</small>{pills(o, setO, [[0, _t("Сразу")], [20, _t("20 мин")], [60, _t("1 час")]])}</>}

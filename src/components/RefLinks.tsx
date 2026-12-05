@@ -5,6 +5,7 @@ import { _t, _tj } from '../i18n';
 import { plural } from '../dates';
 import { myRefCode, refDotOff, refSeenNow, refStats, type RefStats } from '../refLink';
 import { track } from '../usage';
+import { myPosters, type MyPoster } from '../poster';
 
 const NAME: Record<string, () => string> = {
   prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), mosques: () => _t("Мечети рядом"), sadaqa: () => _t("Закят"), zakat: () => _t("Закят"),
@@ -46,6 +47,28 @@ export function RefLinks({ onShare }: { onShare?: () => void }) {
       <div className="rf-q"><b>{_t("«Кто указал на благо, получит награду, как совершивший его»")}</b><small>{_t("Муслим, 1893")}</small></div>
       <p className="tiny">{_t("Ты видишь только числа. Кто именно открыл, их имена и почту не видит никто.")}</p>
       {onShare && <button type="button" className="ghost-btn" onClick={onShare}>{_t("Поделиться ещё сервисом")}</button>}
+      <Posters days={days} />
     </div>
+  );
+}
+
+/** «Твои плакаты» (QR-плакаты для мечетей): how often the QR of the mosques I made posters for was opened. */
+function Posters({ days }: { days: number }) {
+  const [list, setList] = useState<MyPoster[]>([]);
+  useEffect(() => { void myPosters(days).then(setList); }, [days]);
+  if (!list.length) return null;
+  return (
+    <>
+      <b className="rf-ph">{_t("Твои плакаты")}</b>
+      {list.map((x) => (
+        <div key={x.code} className="h-card rf-post">
+          <b>{_tj("Мечеть «{0}»", x.name)}</b>
+          <div className="rf-sv"><span>{_t("Открыли QR")}</span><b>{x.open}</b></div>
+          <div className="rf-sv"><span>{_t("Добавили в календарь")}</span><b>{x.cal}</b></div>
+          <div className="rf-sv"><span>{_t("Сделали своей мечетью")}</span><b>{x.mine}</b></div>
+          {x.khutba > 0 && <div className="rf-sv"><span>{_t("Открыли перевод хутбы")}</span><b>{x.khutba}</b></div>}
+        </div>
+      ))}
+    </>
   );
 }

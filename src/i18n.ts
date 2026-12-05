@@ -46,7 +46,7 @@ function startLang(): Lang {
   // The services' own addresses (/halal, /prayer, /qibla, /zakat, /test/…, /quran, /azkar, /khutba, /course…, /new): /en/… is English, the rest keeps the language picked there (RU · EN).
   try {
     const p = location.pathname;
-    if (/^\/en\/(halal|prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(\/|$)/.test(p) || (/^\/app\/?$/.test(p) && new URLSearchParams(location.search).get('lang') === 'en')) return 'en';
+    if (/^\/en\/(halal|prayer|qibla|mosques|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|english|workout|ask|m)(\/|$)/.test(p) || (/^\/app\/?$/.test(p) && new URLSearchParams(location.search).get('lang') === 'en')) return 'en';
     if (/^\/(halal|prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(\/|$)/.test(p)) { const h = localStorage.getItem('lm.halal.lang'); if (h === 'ru' || h === 'en') return h; }
   } catch { /* no location */ }
   try {
