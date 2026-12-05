@@ -29,7 +29,6 @@ interface Props {
   habitName?: string;
   onExit: () => void;
   onFinish: (m: Mark) => void;
-  onFood?: () => void;
   /** On its own page (/workout): only the workouts, without the way back to the rest of «Здоровье». */
   page?: boolean;
 }
@@ -50,7 +49,7 @@ function sportKcal(s: AppState) {
   return { kg: lastWeight({ ...f, weight: f.weight ?? {} }) };
 }
 
-export function Health({ state, update, today, habitName, onExit, onFinish, onFood, page }: Props) {
+export function Health({ state, update, today, habitName, onExit, onFinish, page }: Props) {
   const [view, setView] = useState<View>(() => (page ? 'workouts' : firstView()));
   const [run, setRun] = useState<Workout | null>(null);
   const [own, setOwn] = useState(false);
@@ -190,7 +189,6 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
       <div className="sess-top">
         <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Здоровье")}</b><small>{_t("«Твоё тело имеет на тебя право» (аль-Бухари)")}</small></div>
-        {onFood && <div className="fsw"><button type="button" aria-pressed="true">{_t("Здоровье")}</button><button type="button" onClick={onFood}>{_t("Питание")}</button></div>}
         <ShareBtn spec={workoutSpec()} label="" cls="svt-sh sess-sh" aria={_t("Поделиться")} />
       </div>
       <div className="h-wrap">

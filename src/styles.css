@@ -3878,9 +3878,6 @@ body:has(.wa-fab) .ai-tip { bottom: calc(var(--nav-h) + 92px + env(safe-area-ins
 .pnow .pnow-it small { color: var(--on-dark-2); text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12.5px; }
 
 /* ---- Food v2 (20.11): one «Сегодня» card, meal balls, fast toggle, Health|Food switch ---- */
-.fsw { flex: none; display: flex; background: var(--surface-2); border-radius: 12px; padding: 3px; }
-.fsw button { border: 0; background: none; border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
-.fsw button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
 .fd-word { display: flex; gap: 8px; align-items: center; margin: 10px 16px 0; padding: 8px 6px 8px 10px; border-radius: 12px; background: var(--surface-2); font-size: 12.5px; color: var(--ink-2); max-width: 448px; }
 .fd-word b { color: var(--gold); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; flex: none; }
 .fd-word span { flex: 1; min-width: 0; } .fd-word small { opacity: .75; }
@@ -7620,7 +7617,6 @@ body.hp-on { background: var(--bg); }
 .svt-times > div:last-child { border: 0; }
 .svt-times b { font-variant-numeric: tabular-nums; }
 .sess-top .sess-sh { position: static; flex: none; margin-left: auto; width: 36px; height: 36px; }
-.sess-top .fsw + .sess-sh { margin-left: 6px; }
 
 /* Google Maps (04.12): map instead of the radar, mosque card, place picker. */
 .gmap { position: relative; width: 100%; border-radius: 16px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); margin-bottom: 12px; flex: none; box-sizing: border-box; }
