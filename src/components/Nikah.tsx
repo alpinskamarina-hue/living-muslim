@@ -11,6 +11,8 @@ import { _t, _tj } from '../i18n';
 import { COUNTRIES } from '../places';
 import { show, useNikahOpenReady, useMine2 } from '../nikahOpen';
 import { lazyNamed } from '../lazy';
+const ShareBox = lazyNamed(() => import('./NikahShare').then((m) => m.ShareBox));
+import { saveFull, useCameByLink } from '../nikahShare';
 
 const NikahWizard = lazyNamed(() => import('./NikahOpen').then((m) => m.NikahWizard));
 const NearCatalog = lazyNamed(() => import('./NikahOpen').then((m) => m.NearCatalog));
@@ -69,13 +71,15 @@ export function NikahPage() {
   const [edit, setEdit] = useState(false);
   const [near, setNear] = useState(false);
   const [shared, setShared] = useState<NkCard[]>([]);
+  const [fresh, setFresh] = useState(false);
   useEffect(() => { if (ready) nikahFeed('').then(setShared); }, [ready]);
+  const came = useCameByLink(me?.mine ?? null);
   if (!ready) return <p className="page-sub">{_t("Этот раздел скоро откроется.")}</p>;
   if (!me) return <p className="page-sub">{_t("Загружаю…")}</p>;
   const mine = me.mine;
   const asks = me.wards.filter((w) => !w.ok);
 
-  if (edit) return v2 ? <NikahWizard mine={mine} onDone={() => { setEdit(false); window.scrollTo(0, 0); }} /> : <NikahForm mine={mine} onDone={() => { setEdit(false); refreshNikah(); }} />;
+  if (edit) return v2 ? <NikahWizard mine={mine} onDone={() => { setEdit(false); setFresh(true); window.scrollTo(0, 0); }} /> : <NikahForm mine={mine} onDone={() => { setEdit(false); refreshNikah(); }} />;
   if (near && mine) return <><button type="button" className="link-btn" onClick={() => setNear(false)}><IcT t={_t("← Мой никах")} /></button><NearCatalog mine={mine} g={mine.gender} onEdit={() => { setNear(false); setEdit(true); }} /></>;
   const selfW = Boolean(v2 && m2?.self_wali);
 
@@ -113,12 +117,14 @@ export function NikahPage() {
           <p className="nk-line">{_tj("Видят: {0}", [...mine.circles.map((c) => { const x = myCircles().find((y) => y.code === c); return x ? `${kindOf(x.kind)?.ic ?? '👥'} ${x.title}` : ''; }).filter(Boolean), ...mine.shared.map((s) => `👤 ${s.name}`)].join(', ') || _t("пока никто"))}</p>
           <div className="da-row">
             <button type="button" className="link-btn" onClick={() => setEdit(true)}>{_t("Изменить")}</button>
-            <button type="button" className="link-btn" onClick={async () => { await saveNikah({ ...mine, shared: mine.shared.map((s) => s.uid), active: !mine.active }); refreshNikah(); }}>{mine.active ? _t("Скрыть") : _t("Показать снова")}</button>
+            <button type="button" className="link-btn" onClick={async () => { await (v2 ? saveFull(mine, m2, { active: !mine.active }) : saveNikah({ ...mine, shared: mine.shared.map((s) => s.uid), active: !mine.active })); refreshNikah(); }}>{mine.active ? _t("Скрыть") : _t("Показать снова")}</button>
             <button type="button" className="link-btn cg-del" onClick={async () => { if (confirm(_t("Удалить анкету и все предложения к ней?"))) { await deleteNikah(); refreshNikah(); } }}>{_t("Удалить")}</button>
           </div>
         </div>
       )}
 
+      {came && <p className="nko-note nko-ok">{came}</p>}
+      {v2 && mine && <ShareBox mine={mine} m2={m2} fresh={fresh} onNear={() => setNear(true)} onClose={() => setFresh(false)} />}
       {v2 && mine && <button type="button" className="nko-btn" onClick={() => setNear(true)}>{mine.gender === 'm' ? _t("Анкеты сестёр рядом с тобой") : _t("Анкеты братьев рядом с тобой")}</button>}
       {v2 && <LikesBox />}
 

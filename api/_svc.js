@@ -52,7 +52,8 @@ const T = {
     nikah: { kick: 'НИКАХ', title: 'Никах по сунне: анкеты рядом, вали, истихара · Living Muslim', h: 'Никах по сунне: анкеты рядом с тобой', d: 'Анкета без имени, вали по выбору сестры, анкеты братьев и сестёр рядом с тобой, «Интересна» → «да» → контакты. Тест «Готов ли я», вопросы для встречи семей, истихара и чек-лист никаха. Бесплатно.', foot: 'Без имён, с вали по выбору',
       test: ['ТЕСТ', 'Тест: готов ли я к никаху? · Living Muslim', 'Готов ли я к никаху?', '12 вопросов о вере, характере, доме, деньгах и семье. Итог видишь только ты. Бесплатно.', '12 вопросов, 3 минуты'],
       questions: ['НИКАХ', 'Вопросы для встречи семей перед никахом · Living Muslim', 'Вопросы для встречи семей', 'Что важно спросить на первой встрече семей перед никахом: намаз, жильё, дети, работа, родители. Список можно отправить родителям.', 'Для встречи семей'],
-      wali: ['НИКАХ', 'Просьба быть вали · Living Muslim', 'Просьба быть вали', 'Тебя просят быть вали в поиске пары для никаха. Открой, чтобы узнать, что это значит. Анкета показывается только после входа.', 'Через семью, с вали'] },
+      wali: ['НИКАХ', 'Просьба быть вали · Living Muslim', 'Просьба быть вали', 'Тебя просят быть вали в поиске пары для никаха. Открой, чтобы узнать, что это значит. Анкета показывается только после входа.', 'Через семью, с вали'],
+      a: { kick: 'АНКЕТА ДЛЯ НИКАХА', f: 'Сестра', m: 'Брат', seekF: 'ищет мужа', seekM: 'ищет жену', title: '{0} · анкета для никаха · Living Muslim', d: 'Анкета без имени и контактов. Если знаешь подходящего человека, перешли ему ссылку.', closed: 'Анкета больше не ищет пару', closedD: 'Человек закрыл ссылку. Посмотри другие анкеты рядом с тобой.', foot: 'Без имени и контактов', yrs: '{0} лет', wali: 'с вали', P: { five: 'намаз 5 раз', try: 'стараюсь 5 раз', start: 'начинаю намаз' }, M: { hanafi: 'ханафи', shafii: 'шафии', maliki: 'малики', hanbali: 'ханбали' } } },
     arabic: { kick: 'АРАБСКИЙ ПО ДНЯМ', title: 'Арабский по дням: 10 минут в день · Living Muslim', h: 'Учу арабский по 10 минут в день', d: 'Фусха A1: фразы со звуком, транскрипцией и карточками. Первые 3 дня без входа. Бесплатно.', foot: '10 минут в день, со звуком' },
     workout: { kick: 'ТРЕНИРОВКА ДНЯ', title: 'Тренировка дома за 10–15 минут · Living Muslim', h: 'Тренировка дома за 10–15 минут', d: 'Таймер, голос и картинки «как правильно». Без инвентаря и без входа. Бесплатно.', foot: 'Дома, без инвентаря' },
     ask: { kick: 'ПОМОЩНИК', title: 'Спроси помощника Living Muslim', h: 'Спроси помощника о намазе, Коране и привычках', d: 'Юсуф для братьев, Марьям для сестёр. 2 вопроса без входа. Ответы ИИ, не фетва.', foot: 'Ответы ИИ, не фетва' },
@@ -102,7 +103,8 @@ const T = {
     nikah: { kick: 'NIKAH', title: 'Nikah by the sunnah: profiles near you, wali, istikhara · Living Muslim', h: 'Nikah by the sunnah: profiles near you', d: 'A profile without your name, a wali by the sister\'s choice, brothers and sisters near you, «Interested» → «yes» → contacts. An «Am I ready» test, questions for the families, istikhara and a nikah checklist. Free.', foot: 'No names, wali by choice',
       test: ['TEST', 'Test: am I ready for nikah? · Living Muslim', 'Am I ready for nikah?', '12 questions on faith, character, home, money and family. Only you see the result. Free.', '12 questions, 3 minutes'],
       questions: ['NIKAH', 'Questions for the families before nikah · Living Muslim', 'Questions for the families meeting', 'What to ask at the first meeting of the families before nikah: prayer, home, children, work, parents. Send the list to your parents.', 'For the families meeting'],
-      wali: ['NIKAH', 'A request to be a wali · Living Muslim', 'A request to be a wali', 'You are asked to be the wali in the search for a spouse. Open to see what it means. The profile is shown only after signing in.', 'Through family, with a wali'] },
+      wali: ['NIKAH', 'A request to be a wali · Living Muslim', 'A request to be a wali', 'You are asked to be the wali in the search for a spouse. Open to see what it means. The profile is shown only after signing in.', 'Through family, with a wali'],
+      a: { kick: 'NIKAH PROFILE', f: 'Sister', m: 'Brother', seekF: 'looking for a husband', seekM: 'looking for a wife', title: '{0} · nikah profile · Living Muslim', d: 'A profile without a name or contacts. If you know someone suitable, forward them the link.', closed: 'This profile is no longer looking', closedD: 'The person closed the link. See other profiles near you.', foot: 'No name, no contacts', yrs: '{0}', wali: 'with a wali', P: { five: 'prays 5 times', try: 'tries 5 times', start: 'starting to pray' }, M: { hanafi: 'Hanafi', shafii: 'Shafi\'i', maliki: 'Maliki', hanbali: 'Hanbali' } } },
     arabic: { kick: 'ARABIC DAY BY DAY', title: 'Arabic day by day: 10 minutes a day · Living Muslim', h: 'Learning Arabic 10 minutes a day', d: 'Fusha A1: phrases with audio, transliteration and cards. The first 3 days without sign-up. Free.', foot: '10 minutes a day, with audio' },
     workout: { kick: 'WORKOUT OF THE DAY', title: 'A home workout in 10–15 minutes · Living Muslim', h: 'A home workout in 10–15 minutes', d: 'A timer, a voice and pictures of the right form. No equipment, no sign-up. Free.', foot: 'At home, no equipment' },
     ask: { kick: 'ASSISTANT', title: 'Ask the Living Muslim assistant', h: 'Ask about prayer, the Quran and habits', d: 'Yusuf for brothers, Maryam for sisters. 2 questions without sign-up. AI answers, not a fatwa.', foot: 'AI answers, not a fatwa' },
@@ -214,6 +216,13 @@ async function basketPeek(code) {
     const r = await fetch(`${SB}/rest/v1/rpc/lm_basket_peek`, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }), signal: AbortSignal.timeout(2500) });
     const j = r.ok ? await r.json() : null;
     return j ? { name: clean(j.name, 40), n: Array.isArray(j.items) ? j.items.filter((x) => !x?.got).length : 0 } : null;
+  } catch { return null; }
+}
+/** A nikah profile by its share link (supabase/nikah-share.sql): no name, no contact; the photo only if the person chose «Видно». */
+async function nikahPeek(code) {
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_nikah_share_peek`, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code, p_count: false }), signal: AbortSignal.timeout(2500) });
+    return r.ok ? await r.json() : null;
   } catch { return null; }
 }
 /** A result in the link (only numbers): ?rw=3-4 workouts this week, ?rs=7 days in a row, ?rp=80 test percent. */
@@ -378,6 +387,20 @@ async function look(req) {
   if (s === 'nikah') {
     // Only the service, the test, the questions or a wali request: no person's data ever reaches a preview.
     const x = t.nikah, k = String(req.query.k || '');
+    const am = /^a\.([a-z0-9]{6,12})$/.exec(k) || (k === 'a' && /^[a-z0-9]{6,12}$/.test(String(req.query.c || '')) ? [0, String(req.query.c)] : null);
+    if (am) {
+      // A profile shared by its owner (05.12.2026): gender, age, city, prayer, madhab, one line; never a name or a contact.
+      const a = x.a, code = am[1], pk = await nikahPeek(code);
+      const base = { lang, s, k: `a.${code}`, kick: a.kick, foot: a.foot, path: `/nikah/a/${code}`, noindex: true };
+      if (!pk || pk.state !== 'ok') return { ...base, h: a.closed, d: a.closedD, title: `${a.closed} · Living Muslim` };
+      const d = pk.data || {}, g = pk.gender === 'f' ? 'f' : 'm';
+      const who = `${g === 'f' ? a.f : a.m}${d.age ? `, ${fill(a.yrs, clean(String(d.age), 3))}` : ''}`;
+      const head = `${who} · ${g === 'f' ? a.seekF : a.seekM}`;
+      const pills = [clean(d.city, 40), a.P[d.prayer], a.M[d.madhab], pk.wali ? a.wali : ''].filter(Boolean);
+      const about = clean(pk.about, 160);
+      const pic = typeof pk.pic === 'string' && /^data:image\/jpeg;base64,/.test(pk.pic) && pk.pic.length < 200000 ? pk.pic : null;
+      return { ...base, h: head, title: fill(a.title, who), d: `${pills.join(' · ')}${about ? `. «${cut(about, 120)}»` : ''}. ${a.d}`, nk: { pills, about, pic } };
+    }
     const sub = ['test', 'questions', 'wali'].includes(k) ? x[k] : null;
     if (!sub) return { lang, s, kick: x.kick, title: x.title, h: x.h, d: x.d, foot: x.foot, path: '/nikah' };
     return { lang, s, k, kick: sub[0], title: sub[1], h: sub[2], d: sub[3], foot: sub[4], path: k === 'wali' ? '/nikah' : `/nikah/${k}`, ...(k === 'wali' ? { noindex: true } : {}) };
@@ -620,7 +643,7 @@ export async function svcImage(req, res) {
   const L = await look(req);
   if (!L) return res.status(404).end();
   const f = L.ar || L.arName ? [...await loadFonts(), { name: 'Ar', data: await arFont(), weight: 400, style: 'normal' }] : await loadFonts();
-  const site = `living-muslim.app${L.s === 'circle' ? '' : L.s === 'course' ? '/courses' : L.s === 'basket' ? '/basket' : L.path}`;
+  const site = `living-muslim.app${L.s === 'circle' ? '' : L.s === 'course' ? '/courses' : L.s === 'basket' ? '/basket' : L.nk ? '/nikah' : L.path}`;
   const top = h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 56px', height: 110, background: 'linear-gradient(160deg, #0d4634, #1b5f4c)', color: '#FBF4E6' },
     h('div', { display: 'flex', alignItems: 'center', gap: 16, fontFamily: 'Sans', fontWeight: 700, fontSize: 30, letterSpacing: 3 }, crescent(40, '#E0B45C'), L.kick),
     h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: 38 }, 'Living Muslim'));
@@ -642,6 +665,15 @@ export async function svcImage(req, res) {
         h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: 66, color: '#2B2219', lineHeight: 1.1 }, L.h),
         h('div', { display: 'flex', fontFamily: 'Sans', fontSize: 31, color: '#6B5B47', lineHeight: 1.4 }, L.d)),
       h('div', { display: 'flex', fontFamily: 'Ar', fontSize: 120, color: '#11553A' }, arLines(L.arName, 30, 1)[0]));
+  } else if (L.nk) {
+    // A shared nikah profile: who and what they look for, a few pills, one line about; the photo only when it is open to all.
+    const pill = (v) => h('div', { display: 'flex', padding: '8px 22px', borderRadius: 40, background: '#FFFBF4', border: '2px solid #E8DCC6', fontFamily: 'Sans', fontSize: 28, color: '#0f5c5a' }, v);
+    const text = h('div', { display: 'flex', flexDirection: 'column', gap: 22, flex: 1 },
+      h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: L.h.length > 34 ? 54 : 62, color: '#2B2219', lineHeight: 1.1 }, L.h),
+      h('div', { display: 'flex', flexWrap: 'wrap', gap: 12 }, ...L.nk.pills.map(pill)),
+      ...(L.nk.about ? [h('div', { display: 'flex', fontFamily: 'Sans', fontSize: 30, color: '#6B5B47', lineHeight: 1.35 }, `«${cut(L.nk.about, 110)}»`)] : []));
+    mid = h('div', { display: 'flex', flex: 1, alignItems: 'center', gap: 40, padding: '0 56px' }, text,
+      ...(L.nk.pic ? [{ type: 'img', props: { src: L.nk.pic, width: 300, height: 360, style: { width: 300, height: 360, objectFit: 'cover', borderRadius: '150px 150px 24px 24px', border: '6px solid #c4623a' } } }] : []));
   } else if (L.pts) {
     // A chapter's key points (books): the title, then the points one under another.
     const sz = L.pts.join('').length > 300 ? 28 : 32;
@@ -680,6 +712,6 @@ export async function svcImage(req, res) {
   const img = new ImageResponse(tree, { width: 1200, height: 630, fonts: f });
   const buf = Buffer.from(await img.arrayBuffer());
   res.setHeader('Content-Type', 'image/png');
-  res.setHeader('Cache-Control', L.pt || L.rm || L.s === 'basket' ? 'public, s-maxage=1800' : 'public, s-maxage=86400, stale-while-revalidate=604800');
+  res.setHeader('Cache-Control', L.pt || L.rm || L.s === 'basket' || L.noindex && L.s === 'nikah' ? 'public, s-maxage=600' : 'public, s-maxage=86400, stale-while-revalidate=604800');
   return res.status(200).send(buf);
 }

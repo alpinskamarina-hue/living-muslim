@@ -70,7 +70,7 @@ export function svcRoute(path = location.pathname): Route | null {
   if (s === 'course') return /^[\w-]{1,64}$/.test(k) ? { s, k } : null;
   if (s === 'prayer') return !k ? { s } : isCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
   if (s === 'basket') return !k ? { s } : /^[a-z0-9]{4,12}$/i.test(k) ? { s, k: k.toUpperCase() } : null;
-  if (s === 'nikah') return !k ? { s } : /^(tools|my|questions|test|wali\/[a-z0-9]{6,12})$/.test(k) ? { s, k } : null;
+  if (s === 'nikah') return !k ? { s } : /^(tools|my|questions|test|(wali|a)\/[a-z0-9]{6,12})$/.test(k) ? { s, k } : null;
   return k ? null : { s };
 }
 
