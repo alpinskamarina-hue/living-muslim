@@ -39,6 +39,7 @@ import { addDays, fromKey } from '../dates';
 import { type AiMsg, loadChat, saveChat } from '../assistant';
 import { basketPeek } from '../basketCloud';
 import { lazyNamed } from '../lazy';
+import { NikahBody } from './NikahSvc';
 import type { OutGo } from './NewPathScreens';
 
 const Quran = lazyNamed(() => import('./Quran').then((m) => m.Quran));
@@ -61,7 +62,7 @@ export function svcRoute(path = location.pathname): Route | null {
   // QR-плакаты для мечетей: /m/<code> is one mosque's prayer times
   const mm = path.match(/^\/(?:en\/)?m\/([a-z0-9-]{3,30})\/?$/);
   if (mm) return { s: 'prayer', k: `m:${mm[1]}` };
-  const m = path.match(/^\/(?:en\/)?(prayer|qibla|mosques|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|english|workout|ask)(?:\/([^?#]*?))?\/?$/);
+  const m = path.match(/^\/(?:en\/)?(prayer|qibla|mosques|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|english|workout|ask|nikah)(?:\/([^?#]*?))?\/?$/);
   if (!m) return null;
   const s = m[1] as SvcKey, k = m[2] ?? '';
   if (s === 'test') return /^(umrah|salah|hard)?$/.test(k) ? { s, k: (k as TestKey) || 'umrah' } : null;
@@ -69,6 +70,7 @@ export function svcRoute(path = location.pathname): Route | null {
   if (s === 'course') return /^[\w-]{1,64}$/.test(k) ? { s, k } : null;
   if (s === 'prayer') return !k ? { s } : isCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
   if (s === 'basket') return !k ? { s } : /^[a-z0-9]{4,12}$/i.test(k) ? { s, k: k.toUpperCase() } : null;
+  if (s === 'nikah') return !k ? { s } : /^(tools|my|questions|test|wali\/[a-z0-9]{6,12})$/.test(k) ? { s, k } : null;
   return k ? null : { s };
 }
 
@@ -85,7 +87,7 @@ const NAMES: Record<SvcKey, () => string> = {
   prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), mosques: () => _t("Мечети рядом"), zakat: () => _t("Закят"), test: () => _t("Тесты"),
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курсы"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"),
-  ramadan: () => _t("Рамадан"), arabic: () => _t("Арабский по дням"), english: () => _t("Английский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"),
+  ramadan: () => _t("Рамадан"), arabic: () => _t("Арабский по дням"), english: () => _t("Английский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"), nikah: () => _t("Никах"),
 };
 const TESTS: [TestKey, () => string][] = [['umrah', () => _t("Умра")], ['salah', () => _t("Намаз и Коран")], ['hard', () => _t("Что труднее")]];
 
@@ -120,6 +122,7 @@ const ASK: Record<SvcKey, () => string> = {
   english: () => _t("Сохранить прогресс курса?"),
   workout: () => _t("Сохранить тренировки и серию?"),
   ask: () => _t("Продолжить разговор с помощником?"),
+  nikah: () => _t("Сохранить ответы и начать анкету?"),
 };
 
 /** When signing in is needed to go on (not just offered). */
@@ -133,6 +136,7 @@ const NEED: Partial<Record<SvcKey, [() => string, () => string]>> = {
   arabic: [() => _t("Войди, чтобы учить дальше"), () => _t("Первые 3 дня открыты всем. Дальше войди, чтобы прогресс сохранился на любом телефоне. Это бесплатно.")],
   english: [() => _t("Войди, чтобы учить дальше"), () => _t("Первые 3 дня открыты всем. Дальше войди, чтобы прогресс сохранился на любом телефоне. Это бесплатно.")],
   ask: [() => _t("Войди, чтобы спрашивать дальше"), () => _t("Без входа 2 вопроса в день. После входа до 30 вопросов в день, и помощник помнит разговор. Это бесплатно.")],
+  nikah: [() => _t("Войди для анкеты никаха"), () => _t("Анкета, вали и предложения доступны только после входа, чтобы всё было только твоим. Это бесплатно, через Google или почту. После входа сразу вернёшься сюда.")],
   new: [() => _t("Войди, чтобы идти дальше"), () => _t("Первые 3 шага открыты всем. Дальше войди, чтобы путь сохранился и мы напоминали по шагу в день. Это бесплатно.")],
 };
 /** Services that are a full screen inside the app: on their page they sit in the page's flow. */
@@ -205,6 +209,7 @@ export function SvcPage({ route }: { route: Route }) {
   else if (route.s === 'arabic' || route.s === 'english') body = <LangBody lang={route.s === 'arabic' ? 'ar' : 'en'} state={state} update={update} gate={gate} />;
   else if (route.s === 'workout') body = <WorkoutBody state={state} update={update} today={today} />;
   else if (route.s === 'ask') body = <AskBody state={state} update={update} gate={gate} />;
+  else if (route.s === 'nikah') body = <NikahBody k={route.k} gate={gate} />;
   else {
     const k = route.k ?? 'umrah';
     body = (
@@ -240,6 +245,7 @@ export function SvcPage({ route }: { route: Route }) {
     : route.s === 'english' ? _t("Английский по 10 минут в день: фразы со звуком, диалоги, разговор вслух. Первые 3 дня без входа.")
     : route.s === 'workout' ? _t("Тренировка дома на 10–15 минут: таймер, голос и картинки «как правильно».")
     : route.s === 'ask' ? _t("Спроси про намаз, Коран, привычки или Рамадан. Ответы ИИ, не фетва.")
+    : route.s === 'nikah' ? _t("Путь к никаху по сунне: через вали и своих людей, без фото и переписки с незнакомыми.")
     : _t("Короткие тесты: 3 минуты, ответы видишь только ты.");
 
   return (
@@ -258,8 +264,8 @@ export function SvcPage({ route }: { route: Route }) {
       <main className="hp-body sv-body">
         {from && <div className="rf-from"><span aria-hidden="true">🤍</span><span>{_tj("Тебе это советует {0}", from)}</span></div>}
         {body}
-        {!(route.s === 'prayer' && route.k) && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
-        {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
+        {!(route.s === 'prayer' && route.k) && route.s !== 'nikah' && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
+        {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : route.s === 'nikah' ? _t("Инструменты без входа, анкета после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />
         <SvcMore page={route.s} sec={secOf(route)} />
         <a className="hp-lm" href="/app/" onClick={() => track(secOf(route), 'open_app')}>

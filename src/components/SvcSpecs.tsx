@@ -286,3 +286,29 @@ export function khatmDoneSpec(): ShareSpec {
     text: _t("Наш круг прочитал Коран целиком, альхамдулиллях. Начни хатм со своими, каждый берёт свободные джузы:"),
   };
 }
+
+// ───── Никах отдельным сервисом (05.12.2026): only the service, a test or the questions are shared, never a profile ─────
+
+export function nikahSpec(): ShareSpec {
+  return {
+    s: 'nikah', sec: 'nikah', head: _t("Поделиться сервисом"), kick: _t("Никах"), foot: _t("Через вали и своих людей"),
+    body: <><b className="sv-pc-h">{_t("Никах через семью и своих людей")}</b><small>{_t("Без фото и переписки с незнакомыми. Путь по сунне, тест, вопросы для встречи семей.")}</small></>,
+    text: _t("Путь к никаху по сунне: через вали и своих людей, без фото и переписки с незнакомыми:"),
+  };
+}
+
+export function nikahTestSpec(): ShareSpec {
+  return {
+    s: 'nikah', k: 'test', sec: 'nikah', head: _t("Отправить тест"), kick: _t("Тест"), foot: _t("12 вопросов, итог видишь только ты"),
+    body: <><b className="sv-pc-h">{_t("Готов ли я к никаху?")}</b><small>{_t("Вера, характер, дом, деньги, семья. 3 минуты.")}</small></>,
+    text: _t("Пройди тест «Готов ли я к никаху?», 12 вопросов, итог видишь только ты:"),
+  };
+}
+
+export function nikahQSpec(): ShareSpec {
+  return {
+    s: 'nikah', k: 'questions', sec: 'nikah', head: _t("Поделиться списком"), kick: _t("Никах"), foot: _t("Для встречи семей"),
+    body: <><b className="sv-pc-h">{_t("Вопросы для встречи семей")}</b><small>{_t("Что важно обсудить до никаха: намаз, жильё, дети, работа, родители.")}</small></>,
+    text: _t("Что важно спросить на встрече семей перед никахом:"),
+  };
+}

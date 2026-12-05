@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isCloud, meRpc, serverHas, cloudMe } from './cloud';
-import { _t } from './i18n';
+import { _t, LANG } from './i18n';
 import { COUNTRIES } from './places';
 
 // «Никах через свои круги»: a short profile without photo or contacts, seen only by chosen circles and trusted people;
@@ -106,3 +106,35 @@ export function nikahTodo(x: NkMe | null): { props: number; wali: NkWard[] } {
   if (!x) return { props: 0, wali: [] };
   return { props: x.inbox.filter((p) => p.status === 'new').length, wali: x.wards.filter((w) => !w.ok) };
 }
+
+// ── «Позвать вали по ссылке» (сервис /nikah, 05.12.2026; supabase/nikah-wali-link.sql) ──
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+let linkP: Promise<boolean> | null = null;
+/** true once nikah-wali-link.sql is in the base. */
+export function waliLinkReady(): Promise<boolean> {
+  if (!isCloud) return Promise.resolve(false);
+  linkP ??= waliPeek('x').then((r) => r !== 'nosql');
+  return linkP;
+}
+export function useWaliLinkReady() {
+  const [ok, setOk] = useState(false);
+  useEffect(() => { waliLinkReady().then(setOk); }, []);
+  return ok;
+}
+/** A new link code for my wali ('' = not allowed now: no profile yet or too many links today). */
+export const waliLink = (rel: string) => meRpc<string>('lm_nikah_wali_link', { p_rel: rel }).then((x) => x || '').catch(() => '');
+export type WaliPeek = { state: 'ok'; name: string; rel: string; gender: 'm' | 'f' } | { state: 'used' | 'old' | 'none' };
+/** What the link says before signing in: only the first name and the relation. */
+export async function waliPeek(code: string): Promise<WaliPeek | 'nosql' | 'net'> {
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_nikah_wali_peek`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
+    if (r.status === 404) return 'nosql';
+    if (!r.ok) return 'net';
+    const j = await r.json();
+    return j && typeof j.state === 'string' ? j : 'net';
+  } catch { return 'net'; }
+}
+/** The signed-in person who opened the link becomes the wali (to confirm with the profile in front of them). */
+export const waliClaim = (code: string) => meRpc<string>('lm_nikah_wali_claim', { p_code: code }).catch(() => 'net');
+export const waliUrl = (code: string) => `https://living-muslim.app${LANG === 'en' ? '/en' : ''}/nikah/wali/${code}`;
