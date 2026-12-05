@@ -425,9 +425,9 @@ async function look(req) {
     const ct = cityTimes(c, lang);
     const x = t.city6;
     const rm = req.query.r === '1';
-    const inName = lang === 'en' ? `at ${p.name}` : c.inRu;
-    const h = rm ? (lang === 'en' ? `Suhoor and iftar ${inName}` : `Сухур и ифтар ${inName}`) : fill(x.h, inName);
-    return { lang, s, kick: x.kick, foot: x.foot, h, d: fill(x.d, ct.monthIn), title: fill(x.title, inName, ct.day), city: c, ct, name: p.name, inName, noindex: true,
+    const inName = lang === 'en' ? `${p.name} mosque` : c.inRu;
+    const h = rm ? (lang === 'en' ? `Suhoor and iftar at ${inName}` : `Сухур и ифтар ${inName}`) : fill(x.h, inName);
+    return { lang, s, kick: x.kick, foot: x.foot, h, d: fill(x.d, ct.monthIn), title: rm ? `${h}, ${ct.day} · Living Muslim` : fill(x.title, inName, ct.day), city: c, ct, name: p.name, inName, noindex: true,
       pt: { city: p.name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/m/${code}`, cityQ: { mq: code } };
   }
   if (s === 'prayer' && (req.query.city || req.query.k)) {

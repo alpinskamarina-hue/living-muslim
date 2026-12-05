@@ -176,7 +176,7 @@ export function MosquePrayerBody({ code, state, update }: { code: string; state:
   const c = useMemo<City | null>(() => {
     if (!p || p === 'none') return null;
     const n = nearestCity(p.lat, p.lng);
-    return { ...n, slug: `m/${p.code}`, lat: p.lat, lng: p.lng, tz: tzOk(p.tz) ? p.tz! : n.tz, ru: p.name, en: p.name, inRu: _tj("в мечети «{0}»", p.name) };
+    return { ...n, slug: `m/${p.code}`, lat: p.lat, lng: p.lng, tz: tzOk(p.tz) ? p.tz! : n.tz, ru: p.name, en: `${p.name} mosque`, inRu: _tj("в мечети «{0}»", p.name) };
   }, [p]);
   if (p === null) return <p className="tiny">{_t("Загружаю…")}</p>;
   if (p === 'none' || !c) return <><p className="q-msg">{_t("Такой мечети нет. Возможно, QR повреждён.")}</p><a className="ghost-btn sv-link" href={`${pre()}/prayer`}>{_t("Время намаза там, где я ›")}</a></>;
