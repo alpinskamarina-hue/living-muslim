@@ -13,6 +13,8 @@ import { ShareRow } from './ShareRow';
 import { useOpenReady } from '../openCircles';
 import { FindCircle, CommonCircle } from './OpenCircles';
 import { dayKey } from '../dates';
+import { pendingTogether, takePendingTogether } from '../together';
+import { TgInvite } from './Together';
 
 function InboxIfReady() {
   const [ok, setOk] = useState(false);
@@ -44,6 +46,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
   const full = mineCodes.length >= limitOf('circles');
   const k = kindOf(kind)!;
   const invited = Boolean(code && code === inv);
+  const inviteTg = invited ? pendingTogether() : null;
   const umrahCall = (() => { try { return Boolean(sessionStorage.getItem('lm.umrahGo')); } catch { return false; } })();
   const run = async (fn: () => Promise<boolean | string>) => {
     if (!ok) { setErr(_t("Напиши имя, хотя бы две буквы.")); return; }
@@ -51,6 +54,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
     try {
       const r = await fn();
       if (r && (invited ? meta.kind === 'biz' : kind === 'biz') && pick.length) rememberBizPick(pick);
+      if (r && invited) takePendingTogether(code, dayKey(new Date()));
       if (r) { try { sessionStorage.setItem('lm.tab', 'circle'); sessionStorage.setItem('lm.autojoin', '1'); } catch { /* */ } location.reload(); return; }
       setErr(_t("Круг с таким кодом не найден. Проверь ссылку."));
     } catch {
@@ -87,6 +91,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
       {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}><IcT t={_t("← Мои круги")} /></button>}
       {openOn && <button type="button" className="link-btn pro-back" onClick={() => setMode('find')}><IcT t={_t("← Найти готовый круг")} /></button>}
       <h1 className="page-h">{invited ? (umrahCall ? _t("Тебя зовут на умру") : _t("Приглашение")) : onCancel ? _t("Новый круг") : _t("Круг")}</h1>
+      {inviteTg && <TgInvite t={inviteTg} />}
       {invited && umrahCall && <p className="page-sub">{_tj("Поездка собирается в круге «{0}». Вступи в круг, и сразу откроется поездка: даты, задачи и общий чат.", meta.title || _t("Круг друзей"))}</p>}
       {invited && !authMe() && (
         <div className="cl-acc">

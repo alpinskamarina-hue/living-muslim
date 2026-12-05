@@ -83,6 +83,7 @@ import { syncPath, usePathReady } from './path';
 import { openSec } from './usage';
 import { PlaceWatch } from './components/AutoPlace';
 import type { Spot } from './autoPlace';
+import { tgFields, tgSync } from './together';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
 type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
@@ -218,6 +219,8 @@ export function App() {
     return !first || Date.parse(today) - Date.parse(first) < 7 * 864e5;
   }, [state.prayers, state.habits, today]);
   const [aiAsk, setAiAsk] = useState(() => { try { return (new URLSearchParams(location.search).get('ask') || '').slice(0, 500); } catch { return ''; } });
+  // «Делать вместе» in a circle: «Прочитать» opens the azkar.
+  useEffect(() => { const f = () => { setPracticeStart((x) => ({ n: x.n + 1, mode: 'azkar' })); setTab('practice'); window.scrollTo(0, 0); }; window.addEventListener('lm:azkar', f); return () => window.removeEventListener('lm:azkar', f); }, []);
   useEffect(() => { const f = (e: Event) => { setAiAsk(String((e as CustomEvent).detail || '')); setAiOpen(true); }; window.addEventListener('lm:ai', f); return () => window.removeEventListener('lm:ai', f); }, []);
   // Reminders the assistant set: when one comes due, it goes into her chat as a message (the FAB shows how many are new).
   const pingsNow = useRef(state.pings);
@@ -353,7 +356,16 @@ export function App() {
       ...(circle.isOwner ? { fam: Boolean(fam.on), promise: fam.promise ?? null } : {}),
     });
   }
+  // «Делать вместе»: the circle's shared deed and my days for it (src/together.ts).
+  if (isCloud) Object.assign(summary, tgFields(state, circle.members, currentCircle()?.code, today));
   const summaryKey = JSON.stringify(summary);
+  const azKey = `${state.azkar?.m?.slice(-3).join()}|${state.azkar?.e?.slice(-3).join()}`;
+  // Other circles with a deed get my days too (the app writes only to the open circle).
+  useEffect(() => {
+    if (!isCloud) return;
+    const t = setTimeout(() => { void tgSync(state, today, currentCircle()?.code); }, 2500);
+    return () => clearTimeout(t);
+  }, [azKey, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keep my circle total in step with what I mark; push only when it actually changes.
   useEffect(() => {
     if (!joined) return;

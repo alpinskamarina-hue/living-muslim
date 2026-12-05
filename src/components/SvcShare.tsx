@@ -61,17 +61,43 @@ export interface ShareSpec {
   head?: string;
   /** No «Отправить картинкой» (the page has no picture of its own). */
   noPic?: boolean;
+  /** A link of its own instead of the service's address (an invite to a circle). */
+  url?: string;
+  /** Worship (azkar, Quran, umrah, fasting, zakat…): ask about the intention first (Nasim's rule, 05.12.2026). */
+  niyyah?: boolean;
+}
+
+/** «Проверь намерение»: a soft pause before sharing anything about worship, so it does not turn into showing off. */
+export function Niyyah({ onGo, onStop, sec }: { onGo: () => void; onStop: () => void; sec: string }) {
+  return (
+    <>
+      <div className="dim hs-dim" onClick={onStop} />
+      <div className="sheet hs-sheet ny-sheet" role="dialog" aria-modal="true" aria-label={_t("Проверь намерение")}>
+        <span className="em-grab" aria-hidden="true" />
+        <div className="ny-box">
+          <span className="ny-ic" aria-hidden="true">🤍</span>
+          <b>{_t("Прежде чем отправить, спроси себя: для чего?")}</b>
+          <p>{_t("Чтобы напомнить и позвать к благому, или чтобы другие увидели, что я делаю?")}</p>
+          <small>{_t("«Деяния оцениваются по намерениям» (аль-Бухари, Муслим)")}</small>
+        </div>
+        <button type="button" className="pri-btn" onClick={() => { track(sec, 'niyyah_go'); onGo(); }}>{_t("Хочу напомнить и позвать")}</button>
+        <button type="button" className="ghost-btn" onClick={() => { track(sec, 'niyyah_stop'); onStop(); }}>{_t("Оставлю между мной и Аллахом")}</button>
+        <p className="fp-note">{_t("В приглашении не будет, сколько и что именно ты сделал. Только приглашение.")}</p>
+      </div>
+    </>
+  );
 }
 
 /** The button that opens the sheet. */
 export function ShareBtn({ spec, label, ghost, cls, aria }: { spec: ShareSpec; label?: string; ghost?: boolean; cls?: string; aria?: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<false | 'ny' | true>(false);
   return (
     <>
-      <button type="button" className={cls ?? (ghost ? 'ghost-btn sv-sharebtn' : 'pri-btn sv-sharebtn')} aria-label={aria} onClick={(e) => { e.stopPropagation(); track(spec.sec, 'share_open'); setOpen(true); }}>
+      <button type="button" className={cls ?? (ghost ? 'ghost-btn sv-sharebtn' : 'pri-btn sv-sharebtn')} aria-label={aria} onClick={(e) => { e.stopPropagation(); track(spec.sec, 'share_open'); setOpen(spec.niyyah ? 'ny' : true); }}>
         <ShareIc />{label ?? _t("Поделиться")}
       </button>
-      {open && <SvcShare spec={spec} onClose={() => setOpen(false)} />}
+      {open === 'ny' && <Niyyah sec={spec.sec} onGo={() => setOpen(true)} onStop={() => setOpen(false)} />}
+      {open === true && <SvcShare spec={spec} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -79,7 +105,7 @@ export function ShareBtn({ spec, label, ghost, cls, aria }: { spec: ShareSpec; l
 export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => void }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const url = svcUrl(spec.s, spec.k, spec.q);
+  const url = spec.url ?? svcUrl(spec.s, spec.k, spec.q);
   const short = url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
   const text = spec.text;
   const enc = encodeURIComponent;
