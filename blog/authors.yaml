@@ -3,6 +3,7 @@
 ilgiz-yusupov:
   default: true
   photo: /blog/img/authors/ilgiz-yusupov.webp
+  handle: '@ilgiz_ysupov'   # ник в приложении Living Muslim
   sameAs: []          # ссылки на профили (соцсети, интервью), если появятся
   ru:
     name: Ильгиз Юсупов
@@ -12,14 +13,18 @@ ilgiz-yusupov:
       Основатель Living Muslim. Принял ислам в 27 лет, с 2015 года живёт в разных странах мира.
       Был ведущим на исламском телеканале Al-Huda TV и вёл передачи о бизнесе.
     bio: |-
-      Основатель Living Muslim, общественный деятель. Принял ислам в 27 лет, с 2015 года живёт в разных странах мира.
+      Ильгиз Юсупов, основатель Living Muslim и общественный деятель. По образованию учитель: окончил Бугульминский профессионально-педагогический колледж в Татарстане. Принял ислам в 27 лет, с 2015 года живёт в разных странах мира.
 
-      Был ведущим на исламском телеканале Al-Huda TV и вёл передачи о бизнесе.
+      Был ведущим на исламском телеканале Al-Huda TV и вёл передачи о бизнесе. Руководил отделом маркетинга shakird.com, проекта для мусульман на русском и английском с Кораном и курсами. Был представителем Международной ассоциации исламского бизнеса и организовывал исламские проекты в Турции.
 
-      Руководил отделом маркетинга shakird.com, проекта для мусульман на русском и английском с Кораном и курсами:
-      за первый год им стали пользоваться 30 000 человек.
+      Living Muslim для Ильгиза дело всей жизни. Он всегда считал, что учиться и расти важнее всего. Но сегодня вокруг много шума: соцсети и бесконечные ленты легко отнимают время и внимание. Поэтому он создал отдельное, спокойное пространство для мусульман, где современные технологии помогают учиться и развиваться.
 
-      Был представителем Международной ассоциации исламского бизнеса и организовывал исламские проекты в Турции.
+      Пример для него сподвижники Пророка ﷺ: на первом месте у них всегда была религия, но они не забывали и о мирской жизни, трудились, торговали и делали причины. Аллах говорит: «Стремись с помощью того, что даровал тебе Аллах, к Последней обители, но не забывай о своей доле в этом мире» (Коран, 28:77). В Living Muslim можно и соблюдать религию, и развиваться во всём остальном: в работе и бизнесе, в языках, в учёбе, вместе с близкими.
+    # quote: обращение к читателям внизу страницы автора, с кнопками «Открыть» и «Поделиться»
+    quote: >-
+      «Living Muslim создан не для меня, а для всех мусульман. Это общая платформа, и каждый может стать её частью:
+      пользоваться, предлагать идеи, рассказывать о ней родным и друзьям. Если она принесла вам пользу, поделитесь ею,
+      и пусть эта польза идёт дальше».
   en:
     name: Ilgiz Yusupov
     role: founder of Living Muslim
@@ -27,11 +32,14 @@ ilgiz-yusupov:
       Founder of Living Muslim. Embraced Islam at 27 and has lived in different countries since 2015.
       Former presenter on the Islamic TV channel Al-Huda TV, where he hosted business programmes.
     bio: |-
-      Founder of Living Muslim and a public figure. Embraced Islam at 27 and has lived in different countries since 2015.
+      Ilgiz Yusupov is the founder of Living Muslim and a public figure. A teacher by training, he graduated from the Bugulma Vocational Teacher Training College in Tatarstan. He embraced Islam at 27 and has lived in different countries since 2015.
 
-      Former presenter on the Islamic TV channel Al-Huda TV, where he hosted business programmes.
+      He was a presenter on the Islamic TV channel Al-Huda TV, where he hosted business programmes. He headed the marketing department of shakird.com, a Russian and English project for Muslims with the Quran and courses. He represented the International Association of Islamic Business and organised Islamic projects in Turkey.
 
-      Headed the marketing department of shakird.com, a Russian and English project for Muslims with the Quran and courses,
-      which reached 30,000 users in its first year.
+      Living Muslim is his life's work. He has always believed that learning and growing matter most. But today there is a lot of noise: social media and endless feeds easily take our time and attention. So he built a separate, calm space for Muslims, where modern technology helps people learn and grow.
 
-      Represented the International Association of Islamic Business and organised Islamic projects in Turkey.
+      His example is the Companions of the Prophet ﷺ: religion always came first for them, yet they did not neglect this world. They worked, traded and took the means. Allah says: "Seek the home of the Hereafter through what Allah has given you, but do not forget your share of this world" (Quran 28:77). In Living Muslim you can practise your faith and grow in everything else: work and business, languages, study, together with the people close to you.
+    quote: >-
+      "Living Muslim was not made for me, but for all Muslims. It is a shared platform, and everyone can be part of it:
+      use it, suggest ideas, tell family and friends about it. If it has brought you benefit, share it
+      and let that benefit travel further."

@@ -28,7 +28,7 @@ const T = {
   ru: {
     blog: 'Блог', home: 'Главная', open: 'Открыть', min: 'мин', all: 'Все', find: 'Найти статью', nothing: 'Ничего не нашлось. Попробуйте другое слово.', soon: 'Первые статьи появятся здесь совсем скоро.',
     h1: 'Вера, которая живёт каждый день', lead: 'Практичные статьи о намазе, Коране, Рамадане, привычках и семье. Коротко, по делу, с источниками.',
-    short: 'Коротко', toc: 'Содержание', faq: 'Частые вопросы', also: 'Читайте также', allPosts: '← Все статьи', other: 'This article in English →', otherIdx: 'Blog in English →',
+    short: 'Коротко', toc: 'Содержание', faq: 'Частые вопросы', also: 'Читайте также', allPosts: '← Все статьи', forAll: 'Платформа для всех', findMe: 'Меня можно найти в Living Muslim:', openApp: 'Открыть Living Muslim', shareLm: 'Поделиться', copied2: 'Ссылка скопирована', other: 'This article in English →', otherIdx: 'Blog in English →',
     updated: 'обновлено', team: 'Редакция Living Muslim', tryE: 'Попробуй в Living Muslim', free: 'бесплатно',
     fromBlog: 'Из блога', fromH: 'Читайте, пока привычка растёт', allLink: 'Все статьи →', guide: 'Как пользоваться', app: 'Открыть приложение', privacy: 'Конфиденциальность',
     desc: 'Блог Living Muslim: практичные статьи о намазе, Коране, Рамадане, умре, привычках и семье.',
@@ -40,7 +40,7 @@ const T = {
   en: {
     blog: 'Blog', home: 'Home', open: 'Open app', min: 'min', all: 'All', find: 'Find an article', nothing: 'Nothing found. Try another word.', soon: 'The first articles are coming very soon.',
     h1: 'Faith that lives every day', lead: 'Practical articles on prayer, Quran, Ramadan, habits and family. Short, to the point, with sources.',
-    short: 'In short', toc: 'Contents', faq: 'Frequently asked questions', also: 'Read next', allPosts: '← All articles', other: 'Эта статья на русском →', otherIdx: 'Блог на русском →',
+    short: 'In short', toc: 'Contents', faq: 'Frequently asked questions', also: 'Read next', allPosts: '← All articles', forAll: 'A platform for everyone', findMe: 'You can find me in Living Muslim:', openApp: 'Open Living Muslim', shareLm: 'Share', copied2: 'Link copied', other: 'Эта статья на русском →', otherIdx: 'Блог на русском →',
     updated: 'updated', team: 'Living Muslim editorial team', tryE: 'Try it in Living Muslim', free: 'for free',
     fromBlog: 'From the blog', fromH: 'Read while the habit grows', allLink: 'All articles →', guide: 'How to use', app: 'Open the app', privacy: 'Privacy',
     desc: 'Living Muslim blog: practical articles on prayer, Quran, Ramadan, Umrah, habits and family.',
@@ -438,6 +438,8 @@ function authorPage(key, lang) {
 <nav class="crumbs" aria-label="breadcrumbs"><a href="/">${t.home}</a> › <a href="${BASE[lang]}">${t.blog}</a> › <span>${esc(l.name)}</span></nav>
 <section class="aprof"><img src="${esc(au.photo)}" alt="${esc(l.name)}" width="120" height="120"><div><p class="eyebrow">${t.author}</p><h1>${esc(l.name)}</h1><p class="role">${esc(l.role)}</p></div></section>
 <div class="body">${String(l.bio || '').split(/\n\s*\n/).map((x) => `<p>${esc(strip(x))}</p>`).join('')}</div>
+${l.quote ? `<aside class="try aq"><div class="e">${t.forAll}</div><blockquote>${esc(strip(l.quote))}</blockquote><p class="aq-by">${esc(l.name)}</p>${au.handle ? `<p class="aq-h">${t.findMe} <b>${esc(au.handle)}</b></p>` : ''}<div class="aq-b"><a class="btn gold" href="/app/">${t.openApp}</a><button type="button" class="btn aq-sh" data-url="${SITE}${lang === 'en' ? '/?lang=en' : '/'}" data-done="${t.copied2}">${t.shareLm}</button></div></aside>
+<script>(function(){var b=document.querySelector('.aq-sh');if(!b)return;b.onclick=function(){var u=b.dataset.url;if(navigator.share){navigator.share({title:'Living Muslim',url:u}).catch(function(){});return}if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.textContent=b.dataset.done})}})();</script>` : ''}
 ${list.length ? `<section class="rel"><h2>${t.authorPosts}</h2><div class="list">${list.map((p) => card(p)).join('\n')}</div></section>` : ''}
 <p class="lnav"><a href="${BASE[lang]}">${t.allPosts}</a></p>
 </main>
