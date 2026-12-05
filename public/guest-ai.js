@@ -8,6 +8,9 @@
   var script = document.currentScript;
   var PAGE = (script && script.dataset.page) || 'landing';
   var INV = PAGE === 'investors';
+  // A service's own page (/prayer, /qibla, /halal…): the assistant helps with that service first (05.12).
+  var SVC = PAGE === 'service' ? String((script && script.dataset.name) || '') : '';
+  var SVCK = PAGE === 'service' ? String((script && script.dataset.svc) || '') : '';
   var LIMIT = 15;
   var WA = 'https://wa.me/359885282094';
 
@@ -41,6 +44,9 @@
       cText: INV ? 'Как устроена мудараба и что получает партнёр? Объясню за минуту, без сложных слов.' : 'Не знаешь, что выбрать? Сейчас, на старте, всё открыто бесплатно. Расскажу, что входит.',
       cBtn: INV ? [['Объясни', 'Как устроена мудараба?'], ['Минимальная сумма?', 'Минимальная сумма?']] : [['Расскажи', 'Это бесплатно? Что входит?'], ['Что умеет приложение?', 'Что умеет приложение?']],
       now: 'сейчас', open1: 'Открыть',
+      sHello: 'Ас-саляму алейкум! 👋 Я помогу разобраться с «' + SVC + '» и отвечу на любой вопрос о Living Muslim.',
+      sHi: 'Спрашивай про «' + SVC + '» или про всё приложение.',
+      sChips: ['Как этим пользоваться?', 'Что ещё есть в Living Muslim?', 'Это бесплатно?'],
     },
     en: {
       fab: 'Ask the assistant', tipT: INV ? 'A question about the project?' : 'A question about the app?',
@@ -67,9 +73,17 @@
       cText: INV ? 'How does the mudarabah work and what does a partner get? I can explain in a minute, in plain words.' : 'Not sure what to choose? Right now, at the start, everything is free. I can tell you what is included.',
       cBtn: INV ? [['Explain', 'How does the mudaraba work?'], ['Minimum amount?', 'Minimum amount?']] : [['Tell me', 'Is it free? What is included?'], ['What can the app do?', 'What can the app do?']],
       now: 'now', open1: 'Open',
+      sHello: 'Assalamu alaikum! 👋 I can help you with «' + SVC + '» and answer any question about Living Muslim.',
+      sHi: 'Ask about «' + SVC + '» or about the whole app.',
+      sChips: ['How do I use this?', 'What else is in Living Muslim?', 'Is it free?'],
     },
   };
-  function t(k) { return S[lang()][k]; }
+  function t(k) {
+    if (SVC) { if (k === 'aHello' || k === 'tip') return S[lang()].sHello; if (k === 'chips') return S[lang()].sChips; }
+    var v = S[lang()][k];
+    if (SVC && (k === 'hiM' || k === 'hiF')) v = v.replace(/Спрашивай о чём угодно в приложении\.|Ask me anything about the app\./, S[lang()].sHi);
+    return v;
+  }
 
   var css = '.lmg-fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:60px;height:60px;border-radius:50%;border:0;padding:3px;cursor:pointer;background:conic-gradient(from 210deg,#8a6420,#f6e2a6,#b8862c,#fff3c8,#9a7224,#f1d896,#8a6420);box-shadow:0 6px 18px rgba(0,0,0,.3);transition:transform .2s}'
     + '.lmg-fab:hover{transform:scale(1.05)}.lmg-fab img,.lmg-av img{width:100%;height:100%;border-radius:50%;display:block}'
@@ -281,7 +295,7 @@
     var hist = msgs.filter(function (m) { return !m.hi; }).slice(-12).map(function (m) { return { role: m.role, content: m.content }; });
     fetch('/api/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guest: true, page: INV ? 'investors' : 'landing', lang: lang(), me: me, messages: hist }),
+      body: JSON.stringify({ guest: true, page: INV ? 'investors' : SVC ? 'service' : 'landing', svc: SVC || undefined, svc_key: SVCK || undefined, lang: lang(), me: me, messages: hist }),
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         busy = false;

@@ -97,3 +97,33 @@ export function onSection(f: (sec: string) => void) {
   window.addEventListener('lm:sec', h);
   return () => window.removeEventListener('lm:sec', h);
 }
+
+// Which section the person is in (05.12.2026, Nasim): the assistant knows that screen in depth (api/_svcguide.js)
+// and, opened there, gives advice from the person's own data in it. «assistant» is the chat itself, not a section.
+let cur = '';
+try { window.addEventListener('lm:sec', (e) => { const v = String((e as CustomEvent).detail || ''); if (v && v !== 'assistant') cur = v; }); } catch { /* */ }
+export const currentSec = () => cur;
+
+/** Sections where, opened the first time today, the assistant gives advice from the person's data at once. */
+function adviceNames(): Record<string, string> {
+  return {
+    today: _t("Сегодня"), practice: _t("Развитие"), health: _t("Здоровье"), food: _t("Питание"), books: _t("Книги"), quran: _t("Коран"),
+    langs: _t("Языки"), sadaqa: _t("Садака"), basket: _t("Корзина"), azkar: _t("Азкары"), sunnah: _t("Сунна-намазы"), videos: _t("Курсы"),
+    goals: _t("Цели"), plans: _t("Планы"), quit: _t("Хочу оставить"), ramadan: _t("Рамадан"), umrah: _t("Умра"), safar: _t("Сафар"),
+  };
+}
+const ADV = 'lm.ai.adv';
+/** The advice question for the section open now, or null (not such a section, already today, or 4 today). */
+export function adviceFor(): { sec: string; q: string } | null {
+  const nm = adviceNames()[cur];
+  if (!nm) return null;
+  let d: { d: string; s: string[] } = { d: '', s: [] };
+  try { d = { ...d, ...(JSON.parse(get(ADV) || '{}') as object) }; } catch { /* */ }
+  if (d.d === today() && (d.s.includes(cur) || d.s.length >= 4)) return null;
+  return { sec: cur, q: _t("Что посоветуешь мне сейчас в разделе «{0}»?", nm) };
+}
+export function adviceGiven(sec: string) {
+  let d: { d: string; s: string[] } = { d: '', s: [] };
+  try { d = { ...d, ...(JSON.parse(get(ADV) || '{}') as object) }; } catch { /* */ }
+  set(ADV, JSON.stringify(d.d === today() ? { d: d.d, s: [...d.s, sec] } : { d: today(), s: [sec] }));
+}

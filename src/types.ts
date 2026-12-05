@@ -76,6 +76,8 @@ export interface Settings {
   aiFinish?: import('./aiLook').AiFinish;
   /** «Память помощника»: false = do not remember between conversations. */
   aiMemory?: boolean;
+  /** «Полный доступ к данным»: the assistant may read the whole history of every section (read_data). Missing = on. */
+  aiData?: boolean;
   /** Badge colour key from AI_COLORS. */
   aiColor?: string;
   /** How it speaks: «ты» or «вы», short or detailed, soft / warm / to the point. */

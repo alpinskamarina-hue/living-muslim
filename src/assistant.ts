@@ -143,7 +143,7 @@ function forModel(history: AiMsg[]) {
   return out;
 }
 
-export async function ask(history: AiMsg[], s: Settings, ctx = ''): Promise<AskResult> {
+export async function ask(history: AiMsg[], s: Settings, ctx = '', sec = '', advise = false): Promise<AskResult> {
   const memory = s.aiMemory === false ? '' : getMemory().text;
   const t = await accessToken();
   if (!t) return { error: 'signin' };
@@ -153,7 +153,7 @@ export async function ask(history: AiMsg[], s: Settings, ctx = ''): Promise<AskR
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({
         messages: forModel(history),
-        lang: LANG, name: s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory,
+        lang: LANG, name: s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory, sec: sec || undefined, advise: advise || undefined,
       }),
     });
     const j = await r.json().catch(() => ({}));
