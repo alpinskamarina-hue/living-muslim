@@ -2,6 +2,7 @@
 title: "Dua for Breaking the Fast: What to Say at Iftar"
 description: "The dua to say at iftar from the Sunnah: Arabic text, transliteration and translation, the hadith source, and the order of breaking the fast."
 date: 2026-12-06
+draft: true
 tag: Ramadan
 cover: c1
 image: /blog/img/dua-na-iftar/cover.webp

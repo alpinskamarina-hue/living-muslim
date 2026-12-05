@@ -2,6 +2,7 @@
 title: "Prayer Times: Why Timetables Differ and Which One to Follow"
 description: "When each of the five daily prayers begins and ends, why apps and mosques show different times, and how to choose the right calculation method for your city."
 date: 2026-12-07
+draft: true
 tag: Prayer
 cover: c1
 image: /blog/img/vremya-namaza/cover.webp
