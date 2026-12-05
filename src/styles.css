@@ -7721,3 +7721,42 @@ body.hp-on { background: var(--bg); }
 .ds-t small { display: block; font-size: 12.5px; color: var(--ink-2); line-height: 1.35; margin-top: 2px; }
 .ds-mini { border: 0; background: var(--green-soft); color: var(--g-text); font: inherit; font-size: 13px; font-weight: 700; border-radius: 12px; padding: 8px 12px; cursor: pointer; white-space: nowrap; }
 .ds-sw { width: 22px; height: 22px; accent-color: var(--green-2); flex: none; }
+
+/* «Языки» as one place (05.12.2026) */
+.lh-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.lh-chips button { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 700; }
+.lh-chips button[aria-selected="true"] { background: var(--green-2); border-color: var(--green-2); color: #fff; }
+.lh-chips button.add { border-style: dashed; }
+.lh-today { border-radius: 20px; background: linear-gradient(135deg, var(--green-2), var(--green)); color: var(--on-dark); padding: 15px; display: flex; flex-direction: column; gap: 3px; }
+.lh-today small { color: var(--gold-soft); font-weight: 700; font-size: 11px; letter-spacing: .06em; }
+.lh-today b { font-family: var(--f-display); font-size: 25px; line-height: 1.15; }
+.lh-steps { color: var(--on-dark-2); font-size: 13px; }
+.lh-path { display: flex; gap: 2px; margin: 10px 0 3px; }
+.lh-path i { flex: 1; height: 7px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+.lh-path i[data-st="d"] { background: #8fd3ab; }
+.lh-path i[data-st="c"] { background: var(--gold); }
+.lh-meta { color: var(--on-dark-2); font-size: 11.5px; margin-bottom: 9px; }
+.lh-btns { display: flex; gap: 8px; }
+.lh-btn { flex: 1; border: 0; border-radius: 14px; background: var(--on-dark); color: var(--green); font-weight: 800; font-size: 15px; padding: 12px; }
+.lh-btn.ghost { background: transparent; color: var(--on-dark); border: 1.5px solid rgba(255, 255, 255, .5); }
+.lh-my { margin-bottom: 4px; }
+.lh-all { display: block; margin: 8px auto 0; }
+.lh-opt { width: 100%; text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 2px; }
+.lh-opt b { font-size: 15px; }
+.lh-opt small { color: var(--ink-2); font-size: 12.5px; }
+.lh-opt[aria-pressed="true"] { border-color: var(--green-2); background: var(--green-soft); }
+.lh-rem { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 11px 14px; margin: 6px 0 12px; }
+.lh-rem span { flex: 1; display: flex; flex-direction: column; }
+.lh-rem small { color: var(--ink-2); font-size: 12px; }
+.lh-rem input { width: 22px; height: 22px; accent-color: var(--green-2); }
+.lh-qw { position: relative; }
+.lh-day { display: block; color: var(--ink-2); font-size: 11.5px; font-weight: 700; margin: 6px 2px 2px; }
+.w-day { display: block; color: var(--ink-2); font-size: 11px; }
+.lflow { margin-bottom: 4px; }
+.lflow .bar { height: 6px; border-radius: 4px; background: var(--line); overflow: hidden; margin-bottom: 10px; }
+.lflow .bar i { display: block; height: 100%; background: var(--green-2); }
+.lflow ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.lflow li { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; font-size: 13.5px; color: var(--ink-2); }
+.lflow li .n { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 11.5px; flex: none; }
+.lflow li[data-st="done"] .n { background: var(--green-2); border-color: var(--green-2); color: #fff; }
+.lflow li[data-st="now"] { border: 2px solid var(--gold); color: var(--ink); font-weight: 700; }

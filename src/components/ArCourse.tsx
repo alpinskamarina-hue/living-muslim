@@ -8,6 +8,10 @@ import { uid } from '../store';
 import { dayKey } from '../dates';
 import { _t, _tj, isEn } from '../i18n';
 import { Speak } from './Course';
+import { dayOpen, markLessonDay } from '../langs';
+import { ShareBtn } from './SvcShare';
+import { arabicSpec } from './SvcSpecs';
+import { LessonSteps, type FlowStep } from './LangFlow';
 
 // Arabic A1 by days: fusha on everyday topics. Same rhythm as the English course (lesson, dialog, cards, speak),
 // plus a «Буквы» tab on the first 7 days. Audio is recorded (public/app/ar), the reading fades out after day 10.
@@ -29,11 +33,14 @@ interface Props {
   /** On its own page (/arabic): no ✕, and from day 4 on `gate` asks to sign in (false = not yet). */
   page?: boolean;
   gate?: () => boolean;
+  /** «Занятие на сегодня»: one stream of steps instead of tabs and day chips; `reviewed` = words repeated before. */
+  flow?: boolean;
+  reviewed?: number;
 }
 /** Days open on /arabic without signing in. */
 export const AR_FREE_DAYS = 3;
 
-export function ArCourse({ state, update, habitName, onExit, onFinish, page, gate }: Props) {
+export function ArCourse({ state, update, habitName, onExit, onFinish, page, gate, flow, reviewed }: Props) {
   const c = state.courseAr ?? EMPTY;
   const setC = (fn: (x: C) => C) => update((s) => ({ ...s, courseAr: fn(s.courseAr ?? EMPTY) }));
   const [day, setDay] = useState(c.day);
@@ -42,7 +49,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
   const [finish, setFinish] = useState(false);
   const chips = useRef<HTMLDivElement>(null);
   const L = AR1[day];
-  const unlocked = (i: number) => i === 0 || c.done.includes(i - 1) || c.done.includes(i);
+  const unlocked = (i: number) => dayOpen(c, i);
   const learnedSet = new Set(c.learned);
   // Reading under the Arabic: always on the first days, then the learner decides (a tap still shows it).
   const showTr = c.tr ?? day < TR_DAYS;
@@ -54,7 +61,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
 
   const pick = (i: number) => {
     if (!unlocked(i)) return;
-    if (gate && i >= AR_FREE_DAYS && !gate()) return;
+    if (gate && i - (c.from ?? 0) >= AR_FREE_DAYS && !gate()) return;
     stopClip();
     setDay(i);
     setTab(i < LETTERS.length ? 'letters' : 'lesson');
@@ -78,8 +85,8 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
       const langs = s.langs ?? { current: 'ar', decks: {} };
       const deck = langs.decks.ar ?? [];
       const have = new Set(deck.map((d) => d.front));
-      const add = L.p.filter(([ar]) => !have.has(ar)).map(([ar, ru, en]) => ({ id: uid(), front: ar, back: isEn ? en : ru, box: 0, due: today }));
-      return { ...s, courseAr: { ...course, done, day: next }, langs: { current: langs.current || 'ar', decks: { ...langs.decks, ar: [...deck, ...add] } } };
+      const add = L.p.filter(([ar]) => !have.has(ar)).map(([ar, ru, en]) => ({ id: uid(), front: ar, back: isEn ? en : ru, box: 0, due: today, day }));
+      return { ...s, courseAr: { ...course, done, day: next }, langs: markLessonDay({ ...langs, current: langs.current || 'ar', decks: { ...langs.decks, ar: [...deck, ...add] } }, 'ar', today) };
     });
     setFinish(true);
   };
@@ -89,14 +96,23 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
     ['lesson', _t("Урок")], ['dialog', _t("Диалог")], ['cards', _t("Карточки")], ['speak', _t("Говори")],
   ];
 
+  const steps: FlowStep[] = [
+    ...(reviewed ? [{ id: 'review', t: _tj("Повтор слов · {0}", reviewed) }] : []),
+    ...(day < LETTERS.length ? [{ id: 'letters', t: _t("Буквы · 4 новые") }] : []),
+    { id: 'lesson', t: _tj("Новые фразы · {0} со звуком", L.p.length) },
+    { id: 'dialog', t: _t("Диалог · ты отвечаешь") },
+    { id: 'speak', t: _t("Говори · запись голоса") },
+  ];
+
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        {!page && <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>}
-        <div><b>{_t("Арабский по дням")}</b><small>{_tj("Фусха A1 · {0} уроков", AR1.length)}</small></div>
+        {(!page || flow) && <button type="button" className="icon-btn" onClick={onExit} aria-label={flow ? _t("Назад") : _t("Выйти")}>{flow ? '‹' : <Ic e="✕" />}</button>}
+        <div><b>{flow ? _tj("День {0} · {1}", day + 1, L2(L.t)) : _t("Арабский по дням")}</b><small>{flow ? _t("Занятие на сегодня") : _tj("Фусха A1 · {0} уроков", AR1.length)}</small></div>
         <button type="button" className="slow-btn" aria-pressed={slow} onClick={() => setSlow(!slow)} title={_t("Медленная озвучка")}><Ic e="🐢" /></button>
       </div>
       <div className="q-list course">
+        {flow ? <LessonSteps steps={steps} at={tab} /> : (<>
         <div className="c-prog">
           <span>{_tj("Выучено фраз: {0} из {1}", c.learned.length, TOTAL)}</span>
           <div className="bar"><i style={{ width: `${(c.learned.length / TOTAL) * 100}%` }} /></div>
@@ -118,6 +134,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
             <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => { stopClip(); setTab(id); }}>{label}</button>
           ))}
         </div>
+        </>)}
 
         <label className="ar-trsw">
           <input type="checkbox" checked={showTr} onChange={(e) => setC((x) => ({ ...x, tr: e.target.checked }))} />
@@ -158,7 +175,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
           </>
         )}
 
-        {tab === 'dialog' && <Dialog day={day} lines={L.d} slow={slow} showTr={showTr} onNext={() => setTab('cards')} />}
+        {tab === 'dialog' && <Dialog day={day} lines={L.d} slow={slow} showTr={showTr} onNext={() => setTab(flow ? 'speak' : 'cards')} flow={flow} />}
         {tab === 'cards' && <Cards day={day} phrases={L.p} slow={slow} onLearn={learn} onNext={() => setTab('speak')} />}
         {tab === 'speak' && (
           <Speak
@@ -177,7 +194,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
       {finish && (
         <div className="finish-sheet">
           <b>{_tj("День {0} пройден", day + 1)}</b>
-          <p>{_tj("{0}Фразы урока добавлены в карточки «Языки → Арабский» для повторения.", day < AR1.length - 1 ? _t("Открыт день {0}. ", day + 2) : _t("Курс пройден, машаАллах! "))}</p>
+          <p>{flow ? _tj("{0}+{1} фраз в «Мои слова», они вернутся на повторение.", day < AR1.length - 1 ? _t("Завтра день {0}. ", day + 2) : _t("Курс пройден, машаАллах! "), L.p.length) : _tj("{0}Фразы урока добавлены в карточки «Языки → Арабский» для повторения.", day < AR1.length - 1 ? _t("Открыт день {0}. ", day + 2) : _t("Курс пройден, машаАллах! "))}</p>
           <div className="row2 light">
             {habitName ? (
               <>
@@ -188,9 +205,14 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
               <button type="button" className="pri-btn" onClick={onExit}>{_t("Готово")}</button>
             )}
           </div>
-          <button type="button" className="link-btn" onClick={() => { setFinish(false); if (day < AR1.length - 1) pick(day + 1); }}>
-            {day < AR1.length - 1 ? _t("Открыть следующий день") : _t("Закрыть")}
-          </button>
+          <ShareBtn ghost label={_t("Позвать учить вместе")} spec={arabicSpec()} />
+          {flow ? (
+            <button type="button" className="link-btn" onClick={onExit}>{_t("К языку")}</button>
+          ) : (
+            <button type="button" className="link-btn" onClick={() => { setFinish(false); if (day < AR1.length - 1) pick(day + 1); }}>
+              {day < AR1.length - 1 ? _t("Открыть следующий день") : _t("Закрыть")}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -209,7 +231,7 @@ function ArText({ ar, show, big }: { ar: string; show: boolean; big?: boolean })
   );
 }
 
-function QuranWord({ q }: { q: ArLesson['q'] }) {
+export function QuranWord({ q }: { q: ArLesson['q'] }) {
   return (
     <div className="ar-quran">
       <small>{_t("Слово из Корана")}</small>
@@ -256,7 +278,7 @@ function Letters({ day, slow, onNext }: { day: number; slow: boolean; onNext: ()
   );
 }
 
-function LetterCard({ x, n, slow }: { x: Letter; n: number; slow: boolean }) {
+export function LetterCard({ x, n, slow }: { x: Letter; n: number; slow: boolean }) {
   const [l, name, sRu, sEn, ex, exRu, exEn] = x;
   const T = 'ـ';
   const joins = !NON_JOIN.includes(l);
@@ -283,7 +305,7 @@ function LetterCard({ x, n, slow }: { x: Letter; n: number; slow: boolean }) {
   );
 }
 
-function Dialog({ day, lines, slow, showTr, onNext }: { day: number; lines: ArLesson['d']; slow: boolean; showTr: boolean; onNext: () => void }) {
+function Dialog({ day, lines, slow, showTr, onNext, flow }: { day: number; lines: ArLesson['d']; slow: boolean; showTr: boolean; onNext: () => void; flow?: boolean }) {
   const [role, setRole] = useState(false);
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [playing, setPlaying] = useState(-1);
@@ -335,7 +357,7 @@ function Dialog({ day, lines, slow, showTr, onNext }: { day: number; lines: ArLe
       </div>
       <div className="row2 light">
         <button type="button" onClick={playing >= 0 ? () => { stop.current = true; stopClip(); setPlaying(-1); } : playAll}>{playing >= 0 ? _t("Стоп") : _t("▶ Проиграть")}</button>
-        <button type="button" className="pri-btn" onClick={onNext}>{_t("Дальше: карточки")}</button>
+        <button type="button" className="pri-btn" onClick={onNext}>{flow ? _t("Дальше: говори") : _t("Дальше: карточки")}</button>
       </div>
     </>
   );

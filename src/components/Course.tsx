@@ -8,6 +8,10 @@ import { dayKey } from '../dates';
 import { _t, _tj } from '../i18n';
 import { speak, ttsAvailable } from '../speech';
 import { deleteFile, getFile, putFile } from '../idb';
+import { dayOpen, markLessonDay } from '../langs';
+import { ShareBtn } from './SvcShare';
+import { englishSpec } from './SvcSpecs';
+import { LessonSteps, type FlowStep } from './LangFlow';
 
 const TOTAL = A1.reduce((n, l) => n + l.p.length, 0);
 type Tab = 'lesson' | 'dialog' | 'cards' | 'speak';
@@ -18,9 +22,17 @@ interface Props {
   habitName?: string;
   onExit: () => void;
   onFinish: (m: Mark) => void;
+  /** On its own page (/english): from day 4 on `gate` asks to sign in (false = not yet). */
+  page?: boolean;
+  gate?: () => boolean;
+  /** «Занятие на сегодня»: one stream of steps instead of tabs and day chips; `reviewed` = words repeated before. */
+  flow?: boolean;
+  reviewed?: number;
 }
+/** Days open on /english without signing in. */
+export const EN_FREE_DAYS = 3;
 
-export function Course({ state, update, habitName, onExit, onFinish }: Props) {
+export function Course({ state, update, habitName, onExit, onFinish, page, gate, flow, reviewed }: Props) {
   const c = state.course ?? { learned: [], done: [], day: 0 };
   const setC = (fn: (x: typeof c) => typeof c) => update((s) => ({ ...s, course: fn(s.course ?? { learned: [], done: [], day: 0 }) }));
   const [day, setDay] = useState(c.day);
@@ -30,7 +42,7 @@ export function Course({ state, update, habitName, onExit, onFinish }: Props) {
   const [finish, setFinish] = useState(false);
   const chips = useRef<HTMLDivElement>(null);
   const L = A1[day];
-  const unlocked = (i: number) => i === 0 || c.done.includes(i - 1) || c.done.includes(i);
+  const unlocked = (i: number) => dayOpen(c, i);
   const learnedSet = new Set(c.learned);
 
   useEffect(() => {
@@ -45,7 +57,7 @@ export function Course({ state, update, habitName, onExit, onFinish }: Props) {
     chips.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [day]);
 
-  const pick = (i: number) => { if (!unlocked(i)) return; setDay(i); setTab('lesson'); setC((x) => ({ ...x, day: i })); };
+  const pick = (i: number) => { if (!unlocked(i)) return; if (gate && i - (c.from ?? 0) >= EN_FREE_DAYS && !gate()) return; setDay(i); setTab('lesson'); setC((x) => ({ ...x, day: i })); };
   const toggle = (key: string) => setC((x) => ({ ...x, learned: x.learned.includes(key) ? x.learned.filter((k) => k !== key) : [...x.learned, key] }));
   const learn = (key: string) => setC((x) => (x.learned.includes(key) ? x : { ...x, learned: [...x.learned, key] }));
 
@@ -65,24 +77,32 @@ export function Course({ state, update, habitName, onExit, onFinish }: Props) {
       const langs = s.langs ?? { current: 'en', decks: {} };
       const deck = langs.decks.en ?? [];
       const have = new Set(deck.map((d) => d.front));
-      const add = L.p.filter(([en]) => !have.has(en)).map(([en, ru]) => ({ id: uid(), front: en, back: ru, box: 0, due: today }));
+      const add = L.p.filter(([en]) => !have.has(en)).map(([en, ru]) => ({ id: uid(), front: en, back: ru, box: 0, due: today, day }));
       return {
         ...s,
         course: { ...course, done, day: next },
-        langs: { current: langs.current || 'en', decks: { ...langs.decks, en: [...deck, ...add] } },
+        langs: markLessonDay({ ...langs, current: langs.current || 'en', decks: { ...langs.decks, en: [...deck, ...add] } }, 'en', today),
       };
     });
     setFinish(true);
   };
 
+  const steps: FlowStep[] = [
+    ...(reviewed ? [{ id: 'review', t: _tj("Повтор слов · {0}", reviewed) }] : []),
+    { id: 'lesson', t: _tj("Новые фразы · {0} со звуком", L.p.length) },
+    { id: 'dialog', t: _t("Диалог · ты отвечаешь") },
+    { id: 'speak', t: _t("Говори · запись голоса") },
+  ];
+
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
-        <div><b>{_t("Английский по дням")}</b><small>{_tj("Разговорный A1 · {0} уроков", A1.length)}</small></div>
+        {(!page || flow) && <button type="button" className="icon-btn" onClick={onExit} aria-label={flow ? _t("Назад") : _t("Выйти")}>{flow ? '‹' : <Ic e="✕" />}</button>}
+        <div><b>{flow ? _tj("День {0} · {1}", day + 1, L.t) : _t("Английский по дням")}</b><small>{flow ? _t("Занятие на сегодня") : _tj("Разговорный A1 · {0} уроков", A1.length)}</small></div>
         <button type="button" className="slow-btn" aria-pressed={slow} onClick={() => setSlow(!slow)} title={_t("Медленная озвучка")}><Ic e="🐢" /></button>
       </div>
       <div className="q-list course">
+        {flow ? <LessonSteps steps={steps} at={tab} /> : (<>
         <div className="c-prog">
           <span>{_tj("Выучено фраз: {0} из {1}", c.learned.length, TOTAL)}</span>
           <div className="bar"><i style={{ width: `${(c.learned.length / TOTAL) * 100}%` }} /></div>
@@ -104,6 +124,7 @@ export function Course({ state, update, habitName, onExit, onFinish }: Props) {
             <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
+        </>)}
 
         {noVoice && (
           <div className="warn">{_t("Озвучка не работает в этом окне. Открой страницу в Chrome или Safari, там звук будет. Транскрипция в скобках поможет и без звука.")}</div>
@@ -134,7 +155,7 @@ export function Course({ state, update, habitName, onExit, onFinish }: Props) {
           </>
         )}
 
-        {tab === 'dialog' && <Dialog lines={L.d} slow={slow} onNext={() => setTab('cards')} />}
+        {tab === 'dialog' && <Dialog lines={L.d} slow={slow} onNext={() => setTab(flow ? 'speak' : 'cards')} flow={flow} />}
         {tab === 'cards' && <Cards day={day} phrases={L.p} slow={slow} onLearn={learn} onNext={() => setTab('speak')} />}
         {tab === 'speak' && <Speak day={day} task={L.task} phrases={L.p} long={day === A1.length - 1} onDone={complete} done={c.done.includes(day)} rec={c.rec ?? {}} onSaved={saveRec} />}
       </div>
@@ -142,7 +163,7 @@ export function Course({ state, update, habitName, onExit, onFinish }: Props) {
       {finish && (
         <div className="finish-sheet">
           <b>{_tj("День {0} пройден", day + 1)}</b>
-          <p>{_tj("{0}Фразы урока добавлены в карточки «Языки → Английский» для повторения.", day < A1.length - 1 ? _t("Открыт день {0}. ", day + 2) : _t("Курс пройден, машаАллах! "))}</p>
+          <p>{flow ? _tj("{0}+{1} фраз в «Мои слова», они вернутся на повторение.", day < A1.length - 1 ? _t("Завтра день {0}. ", day + 2) : _t("Курс пройден, машаАллах! "), L.p.length) : _tj("{0}Фразы урока добавлены в карточки «Языки → Английский» для повторения.", day < A1.length - 1 ? _t("Открыт день {0}. ", day + 2) : _t("Курс пройден, машаАллах! "))}</p>
           <div className="row2 light">
             {habitName ? (
               <>
@@ -153,16 +174,21 @@ export function Course({ state, update, habitName, onExit, onFinish }: Props) {
               <button type="button" className="pri-btn" onClick={onExit}>{_t("Готово")}</button>
             )}
           </div>
-          <button type="button" className="link-btn" onClick={() => { setFinish(false); if (day < A1.length - 1) pick(day + 1); }}>
-            {day < A1.length - 1 ? _t("Открыть следующий день") : _t("Закрыть")}
-          </button>
+          <ShareBtn ghost label={_t("Позвать учить вместе")} spec={englishSpec()} />
+          {flow ? (
+            <button type="button" className="link-btn" onClick={onExit}>{_t("К языку")}</button>
+          ) : (
+            <button type="button" className="link-btn" onClick={() => { setFinish(false); if (day < A1.length - 1) pick(day + 1); }}>
+              {day < A1.length - 1 ? _t("Открыть следующий день") : _t("Закрыть")}
+            </button>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function Dialog({ lines, slow, onNext }: { lines: ['A' | 'B', string, string][]; slow: boolean; onNext: () => void }) {
+function Dialog({ lines, slow, onNext, flow }: { lines: ['A' | 'B', string, string][]; slow: boolean; onNext: () => void; flow?: boolean }) {
   const [role, setRole] = useState(false);
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [playing, setPlaying] = useState(-1);
@@ -214,7 +240,7 @@ function Dialog({ lines, slow, onNext }: { lines: ['A' | 'B', string, string][];
       </div>
       <div className="row2 light">
         <button type="button" onClick={playing >= 0 ? () => { stop.current = true; setPlaying(-1); } : playAll}>{playing >= 0 ? _t("Стоп") : _t("▶ Проиграть")}</button>
-        <button type="button" className="pri-btn" onClick={onNext}>{_t("Дальше: карточки")}</button>
+        <button type="button" className="pri-btn" onClick={onNext}>{flow ? _t("Дальше: говори") : _t("Дальше: карточки")}</button>
       </div>
     </>
   );
@@ -379,7 +405,7 @@ export function Speak({ day, task, phrases, long, onDone, done, rec, onSaved, pr
 }
 
 /** Recordings of other days, to hear how speech changes over the course. */
-function RecList({ days, rec, fmt, prefix }: { days: number[]; rec: Record<number, string>; fmt: (d: string) => string; prefix: string }) {
+export function RecList({ days, rec, fmt, prefix }: { days: number[]; rec: Record<number, string>; fmt: (d: string) => string; prefix: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);

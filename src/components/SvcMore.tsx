@@ -4,7 +4,7 @@ import { LANG, _t, _tj } from '../i18n';
 import { PIcon } from './PIcon';
 import { track } from '../usage';
 
-type K = 'prayer' | 'qibla' | 'mosques' | 'ramadan' | 'quran' | 'azkar' | 'arabic' | 'ask' | 'workout' | 'zakat' | 'umrah' | 'food' | 'books' | 'basket' | 'test' | 'courses' | 'new' | 'khutba' | 'halal';
+type K = 'prayer' | 'qibla' | 'mosques' | 'ramadan' | 'quran' | 'azkar' | 'arabic' | 'english' | 'ask' | 'workout' | 'zakat' | 'umrah' | 'food' | 'books' | 'basket' | 'test' | 'courses' | 'new' | 'khutba' | 'halal';
 
 const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string }> = {
   prayer: { ic: 'clock', t: () => _t("Время намаза"), s: () => _t("Для твоего города") },
@@ -14,6 +14,7 @@ const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string
   quran: { ic: 'book', t: () => _t("Коран"), s: () => _t("С переводом и чтецами") },
   azkar: { ic: 'sun', t: () => _t("Азкары"), s: () => _t("Утро и вечер") },
   arabic: { ic: 'lang', t: () => _t("Арабский по дням"), s: () => _t("10 минут в день") },
+  english: { ic: 'lang', t: () => _t("Английский по дням"), s: () => _t("10 минут в день") },
   ask: { ic: 'chat', t: () => _t("Помощник"), s: () => _t("Спроси о намазе и Коране") },
   workout: { ic: 'dumbbell', t: () => _t("Тренировка дня"), s: () => _t("10–15 минут дома") },
   zakat: { ic: 'scale', t: () => _t("Закят"), s: () => _t("Посчитать за минуту") },
@@ -36,7 +37,8 @@ const NEAR: Record<string, K[]> = {
   ramadan: ['prayer', 'quran', 'zakat', 'azkar'],
   quran: ['azkar', 'arabic', 'courses', 'books'],
   azkar: ['quran', 'prayer', 'arabic', 'ask'],
-  arabic: ['quran', 'courses', 'books', 'azkar'],
+  arabic: ['english', 'quran', 'courses', 'books'],
+  english: ['arabic', 'courses', 'books', 'ask'],
   ask: ['quran', 'prayer', 'courses', 'new'],
   workout: ['food', 'basket', 'prayer', 'ramadan'],
   zakat: ['ramadan', 'umrah', 'halal', 'prayer'],
@@ -57,7 +59,7 @@ const TOTAL = Object.keys(INFO).length;
 
 export function SvcMore({ page, sec }: { page: string; sec: string }) {
   const pre = LANG === 'en' ? '/en' : '';
-  const near = (NEAR[page] ?? ['prayer', 'qibla', 'quran', 'halal']).filter((k) => k !== page).slice(0, 4);
+  const near = (NEAR[page] ?? ['prayer', 'qibla', 'quran', 'halal']).filter((k) => k !== page && (k !== 'english' || LANG !== 'en')).slice(0, 4);
   return (
     <nav className="sv-near" aria-label={_t("Тебе может пригодиться")}>
       <small className="fd-lbl">{_t("Тебе может пригодиться")}</small>
@@ -70,7 +72,7 @@ export function SvcMore({ page, sec }: { page: string; sec: string }) {
           </a>
         ); })}
       </div>
-      <a className="sv-near-all" href={`${pre}/services`} onClick={() => track(sec, 'go_services')}><span>{_tj("Все сервисы · {0}", TOTAL)}</span><em aria-hidden="true">→</em></a>
+      <a className="sv-near-all" href={`${pre}/services`} onClick={() => track(sec, 'go_services')}><span>{_tj("Все сервисы · {0}", LANG === 'en' ? TOTAL - 1 : TOTAL)}</span><em aria-hidden="true">→</em></a>
     </nav>
   );
 }

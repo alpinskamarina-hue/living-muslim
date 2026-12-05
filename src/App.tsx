@@ -117,7 +117,7 @@ export function App() {
   const [state, update, replace] = useAppState();
   const [tab, setTab] = useState<Tab>(() => {
     try { const t = sessionStorage.getItem('lm.tab'); sessionStorage.removeItem('lm.tab'); if (t === 'circle') return 'circle' as Tab; } catch { /* */ }
-    try { const q = new URLSearchParams(location.search); if (q.get('c')) { if (q.has('umrah')) sessionStorage.setItem('lm.umrahGo', '1'); return 'circle' as Tab; } if (q.has('umrah') || q.get('course')) return 'practice' as Tab; } catch { /* */ }
+    try { const q = new URLSearchParams(location.search); if (q.get('c')) { if (q.has('umrah')) sessionStorage.setItem('lm.umrahGo', '1'); return 'circle' as Tab; } if (q.has('umrah') || q.get('course') || q.get('learn')) return 'practice' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); const b = q.get('blog'); if (b && /^\/(en\/)?blog\/[a-z0-9-]+\/$/.test(b)) { sessionStorage.setItem('lm.blogShare', JSON.stringify({ u: b, h: (q.get('bt') || '').slice(0, 160) })); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('common')) { sessionStorage.setItem('lm.commonGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('asks')) { sessionStorage.setItem('lm.asksGo', '1'); return 'circle' as Tab; } } catch { /* */ }
@@ -246,7 +246,7 @@ export function App() {
     // ?basket=CODE: an invite into a family shopping list (Корзина).
     try { const c = new URLSearchParams(location.search).get('basket'); if (c) return { n: 0, mode: 'basket', ref: c.replace(/[^A-Za-z0-9]/g, '').slice(0, 6) }; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.has('sadaqa') && q.get('k') !== 'support') { const r = takeSadaqaReturn(); try { sessionStorage.setItem('lm.sadaqaBack', r?.ok ? 'ok' : 'cancel'); } catch { /* */ } return { n: 0, mode: 'sadaqa', ref: 'gift' }; } } catch { /* */ }
-    try { const q = new URLSearchParams(location.search); if (q.has('umrah') && !q.get('c')) { const r = q.get('umrah') || undefined; if (r === 'open' || r === 'guides' || r === 'become') try { sessionStorage.setItem('lm.umOpen', r === 'open' ? '1' : r); } catch { /* */ } return { n: 0, mode: 'umrah', ref: r === 'open' || r === 'guides' || r === 'become' ? 'group' : r }; } if (q.get('course')) return { n: 0, mode: 'videos', ref: q.get('course') || undefined }; } catch { /* */ }
+    try { const q = new URLSearchParams(location.search); if (q.has('umrah') && !q.get('c')) { const r = q.get('umrah') || undefined; if (r === 'open' || r === 'guides' || r === 'become') try { sessionStorage.setItem('lm.umOpen', r === 'open' ? '1' : r); } catch { /* */ } return { n: 0, mode: 'umrah', ref: r === 'open' || r === 'guides' || r === 'become' ? 'group' : r }; } if (q.get('course')) return { n: 0, mode: 'videos', ref: q.get('course') || undefined }; const lg = q.get('learn'); if (lg === 'ar' || lg === 'en') return { n: 0, mode: 'langs', ref: lg }; } catch { /* */ }
     return { n: 0 };
   });
   const [reviewOpen, setReviewOpen] = useState(false);

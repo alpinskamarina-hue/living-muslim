@@ -464,7 +464,7 @@ cpSync('blog/og.png', `${OUT}/blog/og.png`);
 
 // sitemap
 // The tools on their own addresses (api/_svc.js), the Quran's 114 surahs among them.
-const TOOLS = ['/prayer', '/qibla', '/mosques', '/zakat', '/halal', '/quran', '/azkar', '/khutba', '/courses', '/new', '/food', '/umrah', '/books', '/basket', '/ramadan', '/arabic', '/workout', '/ask', '/test/umrah', '/test/salah', '/test/hard',
+const TOOLS = ['/prayer', '/qibla', '/mosques', '/zakat', '/halal', '/quran', '/azkar', '/khutba', '/courses', '/new', '/food', '/umrah', '/books', '/basket', '/ramadan', '/arabic', '/english', '/workout', '/ask', '/test/umrah', '/test/salah', '/test/hard',
   ...Array.from({ length: 114 }, (_, i) => `/quran/${i + 1}`)];
 const urlTag = (loc, lastmod, alts) => `<url><loc>${SITE}${loc}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${alts ? Object.entries(alts).map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join('') : ''}</url>`;
 const all = [...posts.ru, ...posts.en];

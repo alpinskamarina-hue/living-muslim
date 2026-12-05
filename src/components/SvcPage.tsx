@@ -26,7 +26,7 @@ import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
 import { Moon, ShareBtn, type SvcKey, type TestKey } from './SvcShare';
 import { SvcMore } from './SvcMore';
-import { arabicSpec, askSpec, booksHomeSpec, coursesSpec, foodSpec, khutbaSpec, mosquesSpec, prayerSpec, qiblaSpec, quranHomeSpec, ramadanSpec, umrahSpec, workoutSpec } from './SvcSpecs';
+import { arabicSpec, englishSpec, askSpec, booksHomeSpec, coursesSpec, foodSpec, khutbaSpec, mosquesSpec, prayerSpec, qiblaSpec, quranHomeSpec, ramadanSpec, umrahSpec, workoutSpec } from './SvcSpecs';
 import { ramadanDay, ramadanMonth } from '../ramadan';
 import { addDays, fromKey } from '../dates';
 import { type AiMsg, loadChat, saveChat } from '../assistant';
@@ -44,14 +44,14 @@ const Basket = lazyNamed(() => import('./Basket').then((m) => m.Basket));
 const Books = lazyNamed(() => import('./Books').then((m) => m.Books));
 const PhotoEntry = lazyNamed(() => import('./FoodPhoto').then((m) => m.PhotoEntry));
 const Ramadan = lazyNamed(() => import('./Ramadan').then((m) => m.Ramadan));
-const ArCourse = lazyNamed(() => import('./ArCourse').then((m) => m.ArCourse));
+const Languages = lazyNamed(() => import('./Languages').then((m) => m.Languages));
 const Health = lazyNamed(() => import('./Health').then((m) => m.Health));
 
 export interface Route { s: SvcKey; k?: string }
 
 /** Which service this address is, or null. */
 export function svcRoute(path = location.pathname): Route | null {
-  const m = path.match(/^\/(?:en\/)?(prayer|qibla|mosques|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(?:\/([^?#]*?))?\/?$/);
+  const m = path.match(/^\/(?:en\/)?(prayer|qibla|mosques|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|english|workout|ask)(?:\/([^?#]*?))?\/?$/);
   if (!m) return null;
   const s = m[1] as SvcKey, k = m[2] ?? '';
   if (s === 'test') return /^(umrah|salah|hard)?$/.test(k) ? { s, k: (k as TestKey) || 'umrah' } : null;
@@ -74,7 +74,7 @@ const NAMES: Record<SvcKey, () => string> = {
   prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), mosques: () => _t("Мечети рядом"), zakat: () => _t("Закят"), test: () => _t("Тесты"),
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курсы"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"),
-  ramadan: () => _t("Рамадан"), arabic: () => _t("Арабский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"),
+  ramadan: () => _t("Рамадан"), arabic: () => _t("Арабский по дням"), english: () => _t("Английский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"),
 };
 const TESTS: [TestKey, () => string][] = [['umrah', () => _t("Умра")], ['salah', () => _t("Намаз и Коран")], ['hard', () => _t("Что труднее")]];
 
@@ -106,6 +106,7 @@ const ASK: Record<SvcKey, () => string> = {
   books: () => _t("Сохранить полку и закладки?"),
   ramadan: () => _t("Сохранить подготовку и посты?"),
   arabic: () => _t("Сохранить прогресс курса?"),
+  english: () => _t("Сохранить прогресс курса?"),
   workout: () => _t("Сохранить тренировки и серию?"),
   ask: () => _t("Продолжить разговор с помощником?"),
 };
@@ -119,11 +120,12 @@ const NEED: Partial<Record<SvcKey, [() => string, () => string]>> = {
   basket: [() => _t("Войди, чтобы присоединиться"), () => _t("Так ты сможешь отмечать «куплено» и добавлять своё, а все в списке увидят это сразу. Это бесплатно.")],
   books: [() => _t("Войди, чтобы пересказать главу"), () => _t("Пересказ делает ИИ, поэтому нужен вход. Читать свои книги можно и без него. Это бесплатно.")],
   arabic: [() => _t("Войди, чтобы учить дальше"), () => _t("Первые 3 дня открыты всем. Дальше войди, чтобы прогресс сохранился на любом телефоне. Это бесплатно.")],
+  english: [() => _t("Войди, чтобы учить дальше"), () => _t("Первые 3 дня открыты всем. Дальше войди, чтобы прогресс сохранился на любом телефоне. Это бесплатно.")],
   ask: [() => _t("Войди, чтобы спрашивать дальше"), () => _t("Без входа 2 вопроса в день. После входа до 30 вопросов в день, и помощник помнит разговор. Это бесплатно.")],
   new: [() => _t("Войди, чтобы идти дальше"), () => _t("Первые 3 шага открыты всем. Дальше войди, чтобы путь сохранился и мы напоминали по шагу в день. Это бесплатно.")],
 };
 /** Services that are a full screen inside the app: on their page they sit in the page's flow. */
-const SESS: SvcKey[] = ['quran', 'azkar', 'khutba', 'new', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'workout'];
+const SESS: SvcKey[] = ['quran', 'azkar', 'khutba', 'new', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout'];
 
 export function SvcPage({ route }: { route: Route }) {
   const [state, update] = useAppState();
@@ -180,7 +182,7 @@ export function SvcPage({ route }: { route: Route }) {
   else if (route.s === 'basket') body = <BasketBody state={state} update={update} today={today} code={route.k} gate={gate} />;
   else if (route.s === 'books') body = <BooksBody state={state} update={update} />;
   else if (route.s === 'ramadan') body = <RamadanBody state={state} update={update} today={today} />;
-  else if (route.s === 'arabic') body = <ArabicBody state={state} update={update} gate={gate} />;
+  else if (route.s === 'arabic' || route.s === 'english') body = <LangBody lang={route.s === 'arabic' ? 'ar' : 'en'} state={state} update={update} gate={gate} />;
   else if (route.s === 'workout') body = <WorkoutBody state={state} update={update} today={today} />;
   else if (route.s === 'ask') body = <AskBody state={state} update={update} gate={gate} />;
   else {
@@ -214,6 +216,7 @@ export function SvcPage({ route }: { route: Route }) {
     : route.s === 'books' ? _t("Читай свои книги: PDF, EPUB, TXT. Пересказ глав по желанию.")
     : route.s === 'ramadan' ? _t("Время сухура и ифтара для твоего города, подготовка, посты и хатм Корана.")
     : route.s === 'arabic' ? _t("Арабский по 10 минут в день: фразы со звуком и транскрипцией. Первые 3 дня без входа.")
+    : route.s === 'english' ? _t("Английский по 10 минут в день: фразы со звуком, диалоги, разговор вслух. Первые 3 дня без входа.")
     : route.s === 'workout' ? _t("Тренировка дома на 10–15 минут: таймер, голос и картинки «как правильно».")
     : route.s === 'ask' ? _t("Спроси про намаз, Коран, привычки или Рамадан. Ответы ИИ, не фетва.")
     : _t("Короткие тесты: 3 минуты, ответы видишь только ты.");
@@ -233,7 +236,7 @@ export function SvcPage({ route }: { route: Route }) {
       </header>
       <main className="hp-body sv-body">
         {body}
-        {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
+        {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />
         <SvcMore page={route.s} sec={secOf(route)} />
         <a className="hp-lm" href="/app/" onClick={() => track(secOf(route), 'open_app')}>
@@ -613,13 +616,13 @@ function RamadanBody({ state, update, today }: { state: St; update: Upd; today: 
   );
 }
 
-/** /arabic: «Арабский по дням», the first 3 days without signing in. */
-function ArabicBody({ state, update, gate }: { state: St; update: Upd; gate: () => boolean }) {
+/** /arabic and /english (05.12.2026): the same «Языки» screen as in the app, one language, the first 3 days without signing in. */
+function LangBody({ lang, state, update, gate }: { lang: 'ar' | 'en'; state: St; update: Upd; gate: () => boolean }) {
   return (
     <>
-      <div className="sv-sess"><ArCourse page state={state} update={update} gate={gate} onExit={() => undefined} onFinish={() => undefined} /></div>
-      <ShareBtn ghost label={_t("«Учу арабский, давай вместе»")} spec={arabicSpec()} />
-      <a className="ghost-btn sv-link" href="/app/?tab=practice">{_t("Карточки и разговорный арабский в приложении")}</a>
+      <div className="sv-sess"><Languages page initial={lang} state={state} update={update} gate={gate} onExit={() => undefined} onFinish={() => undefined} /></div>
+      <ShareBtn ghost label={lang === 'ar' ? _t("«Учу арабский, давай вместе»") : _t("«Учу английский, давай вместе»")} spec={lang === 'ar' ? arabicSpec() : englishSpec()} />
+      <a className="ghost-btn sv-link" href={`/app/?learn=${lang}`}>{_t("Открыть в приложении: серия и напоминания")}</a>
     </>
   );
 }

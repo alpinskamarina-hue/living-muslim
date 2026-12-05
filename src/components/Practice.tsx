@@ -23,7 +23,6 @@ import { basketOf, money, tripSums } from '../basket';
 import { Sadaqa, sadaqaOf, sadaqaStreak } from './Sadaqa';
 import { health } from '../health';
 import { debt, ramadanDay, ramadanMonth, ramadanOf } from '../ramadan';
-import { A1 } from '../course/a1';
 import { lazyNamed } from '../lazy';
 const Basket = lazyNamed(() => import('./Basket').then((m) => m.Basket));
 const Books = lazyNamed(() => import('./Books').then((m) => m.Books));
@@ -105,6 +104,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   const [allOpen, setAllOpen] = useState(() => { try { return localStorage.getItem('lm.pall') === '1'; } catch { return false; } });
   const [uStart, setUStart] = useState<HubTab | undefined>();
   const [vref, setVref] = useState<string | undefined>(start?.mode === 'videos' ? start.ref : undefined);
+  const [vcat, setVcat] = useState<'lang' | undefined>();
 
   // Opening a section greets once a day with one fitting ayah or hadith (the sections are full-screen sheets).
   const OPEN: Partial<Record<Mode, Trigger>> = { quran: 'quran_open', langs: 'langs_open', books: 'books_open', health: 'health_open', sadaqa: 'sadaqa_open', umrah: 'umrah_open' };
@@ -119,16 +119,17 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (mode === 'focus') return <Focus habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'quran') return <Quran state={state} update={update} habitName={habit?.action} startSurah={start?.mode === 'quran' && start.ref ? Number(start.ref) : undefined} onExit={() => setMode('home')} onFinish={markHabit} />;
-  if (mode === 'course') return <Course state={state} update={update} habitName={habit?.action} onExit={() => setMode('home')} onFinish={(m) => { markHabit(m); setMode('home'); }} />;
-  if (mode === 'course-ar') return <ArCourse state={state} update={update} habitName={habit?.action} onExit={() => setMode('home')} onFinish={(m) => { markHabit(m); setMode('home'); }} />;
-  if (mode === 'langs') return <Languages state={state} update={update} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} onCourse={() => setMode('course')} onCourseAr={() => setMode('course-ar')} />;
+  // The whole course with all days, opened from «Языки» → «Все 30 уроков»: back goes to «Языки».
+  if (mode === 'course') return <Course state={state} update={update} habitName={habit?.action} onExit={() => { setSref('en'); setMode('langs'); }} onFinish={(m) => { markHabit(m); setSref('en'); setMode('langs'); }} />;
+  if (mode === 'course-ar') return <ArCourse state={state} update={update} habitName={habit?.action} onExit={() => { setSref('ar'); setMode('langs'); }} onFinish={(m) => { markHabit(m); setSref('ar'); setMode('langs'); }} />;
+  if (mode === 'langs') return <Languages state={state} update={update} habitName={habit?.action} initial={sref === 'ar' || sref === 'en' ? sref : undefined} onExit={() => { setSref(undefined); setMode('home'); }} onFinish={markHabit} onCourse={() => setMode('course')} onCourseAr={() => setMode('course-ar')} onVideos={() => { setVref(undefined); setVcat('lang'); setMode('videos'); }} />;
   if (mode === 'books') return <Books state={state} update={update} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'health') return <Health state={state} update={update} today={today} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'sadaqa') return <Sadaqa state={state} update={update} today={today} startSub={sref === 'gift' || sref === 'zakat' ? sref : undefined} onExit={() => setMode('home')} />;
   if (mode === 'basket') return <Basket state={state} update={update} today={today} onExit={() => setMode('home')} joinCode={start?.mode === 'basket' ? start.ref : undefined} />;
   if (mode === 'food') return <Food state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'umrah') return <UmrahHub state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} start={uStart ?? umrahStart ?? 'rites'} backLabel={view === 'services' ? _t("Сервисы") : _t("Развитие")} onExit={() => setMode('home')} />;
-  if (mode === 'videos') return <Videos state={state} update={update} habitName={habit?.action} open={vref} onExit={() => setMode('home')} onFinish={markHabit} />;
+  if (mode === 'videos') return <Videos state={state} update={update} habitName={habit?.action} open={vref} cat={vcat} onExit={() => { if (vcat === 'lang') { setVcat(undefined); setMode('langs'); } else setMode('home'); }} onFinish={markHabit} />;
   if (mode === 'body') return (
     <div className="page">
       <button type="button" className="link-btn pro-back" onClick={() => setMode('home')}><IcT t={backT} /></button>
@@ -172,7 +173,13 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
     sadaqa: { ic: 'heart', title: _t("Садака"), sub: sqToday?.money || sqToday?.deed ? _t("Сегодня есть ✓ · серия {0}", sqN) : sqN ? _t("Серия {0} · доброе дело дня ждёт", sqN) : _t("Каждый день понемногу, в тайне"), open: () => setMode('sadaqa') },
     ...(isCloud ? { videos: { ic: 'play', title: _t("Курсы"), sub: vidDone ? _t("Пройдено уроков: {0}", vidDone) : _t("Уроки, практика, тесты и сертификат"), open: () => setMode('videos') } } : {}),
     books: { ic: 'books', title: _t("Книги"), sub: state.books?.length ? _t("На полке: {0}", state.books.length) : _t("Свои книги и пересказы ИИ"), open: () => setMode('books') },
-    langs: { ic: 'lang', badge: due, title: _t("Языки"), sub: state.course ? _t("Английский A1: день {0}{1}", state.course.day + 1, due ? _t(" · {0} к повторению", due) : '') : state.courseAr ? _t("Арабский A1: день {0}{1}", state.courseAr.day + 1, due ? _t(" · {0} к повторению", due) : '') : due ? _t("{0} карточек к повторению", due) : isEn ? _t("Арабский A1, карточки слов") : _t("Курсы английского и арабского, карточки слов"), pct: state.course ? (state.course.day + 1) / A1.length : state.courseAr ? (state.courseAr.day + 1) / 30 : undefined, open: () => setMode('langs') },
+    langs: (() => {
+      const l = state.langs?.current === 'en' && state.course ? 'en' : state.langs?.current === 'ar' && state.courseAr ? 'ar' : state.courseAr ? 'ar' : state.course ? 'en' : null;
+      const c = l === 'ar' ? state.courseAr : l === 'en' ? state.course : undefined;
+      const rep = due ? _t(" · {0} к повторению", due) : '';
+      const sub = c ? (l === 'ar' ? _t("Арабский: день {0}{1}", c.day + 1, rep) : _t("Английский: день {0}{1}", c.day + 1, rep)) : due ? _t("{0} карточек к повторению", due) : isEn ? _t("Арабский по дням, карточки слов") : _t("Арабский и английский по дням, карточки слов");
+      return { ic: 'lang', badge: due, title: _t("Языки"), sub, pct: c ? c.done.length / 30 : undefined, open: () => setMode('langs') };
+    })(),
     body: { ic: 'leaf', title: _t("Здоровье и питание"), sub: _t("Вода {0}/{1} · еда {2} из 3 · сон, посты", health(state).water[today] ?? 0, health(state).waterGoal, Object.keys(foodOf(state).meals[today] ?? {}).length), open: () => setMode('food') },
     ...(mamaOf(state) ? { nap: { ic: 'moon', title: _t("Пока малыш спит"), sub: (() => { const n = state.sis?.nap?.[today]?.length ?? 0; return n ? _tj("Сегодня сделано: {0}", n) : _t("Дуа, аят, тасбих: по 1–3 минуты"); })(), open: () => setMode('nap') } } : {}),
     basket: { ic: 'cart', title: _t("Корзина"), sub: (() => { const b = basketOf(state); if (b.trip) return _tj("Идёт поход: {0} из {1}", money(tripSums(b.trip.items).total, b.cur), money(b.trip.budget, b.cur)); const n = b.list.filter((x) => !x.got).length; return n ? _tj("В списке {0} · покупки с бюджетом", n) : _t("Покупки с бюджетом: сколько выйдет на кассе"); })(), open: () => setMode('basket') },
@@ -202,11 +209,16 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
     quran: { title: state.quran ? _t("Коран: сура {0}, аят {1}", state.quran.surah, state.quran.ayah) : _t("Коран: несколько аятов"), sub: state.quran ? _t("С закладки, с переводом смыслов") : _t("Начни с суры Аль-Фатиха"), btn: _t("Читать"), go: () => setMode('quran'), short: _t("Коран") },
     azkar: az.live && !az.done ? { title: az.part === 'm' ? _t("Утренние азкары") : _t("Вечерние азкары"), sub: az.line, btn: _t("Начать"), go: () => setMode('azkar'), short: _t("Азкары") } : null,
     tasbih: { title: _t("Тасбих после намаза"), sub: _t("СубханаЛлах 33 · Альхамдулиллях 33 · Аллаху акбар 34"), btn: _t("Начать"), go: () => setMode('tasbih'), short: _t("Тасбих 33·33·34") },
-    langs: due ? { title: _t("Повтори слова: {0}", due), sub: _t("Пара минут на карточки"), btn: _t("Повторить"), go: () => setMode('langs'), short: _t("Слова") } : null,
-    course: state.course ? { title: _t("Английский: день {0}", state.course.day + 1), sub: A1[state.course.day]?.t ?? _t("Урок на 15 минут"), btn: _t("Продолжить"), go: () => setMode('course'), short: _t("Английский") } : null,
-    courseAr: state.courseAr ? { title: _t("Арабский: день {0}", state.courseAr.day + 1), sub: _t("Урок на 15 минут"), btn: _t("Продолжить"), go: () => setMode('course-ar'), short: _t("Арабский") } : null,
+    // One «Занятие на сегодня» for languages (05.12.2026): review + lesson in one stream, not three separate hints.
+    langs: (() => {
+      const l = state.langs?.current === 'en' && state.course ? 'en' : state.courseAr ? 'ar' : state.course ? 'en' : null;
+      const c = l === 'ar' ? state.courseAr : l === 'en' ? state.course : undefined;
+      if (l && c && !state.langs?.days?.[l]?.includes(today) && c.done.length < 30)
+        return { title: _t("Занятие на сегодня: {0}", l === 'ar' ? _t("арабский") : _t("английский")), sub: _tj("День {0}{1} · ≈ 12 минут", c.day + 1, due ? _t(", повтор {0} слов", Math.min(due, 10)) : ''), btn: _t("Начать"), go: () => { setSref(l); setMode('langs'); }, short: l === 'ar' ? _t("Арабский") : _t("Английский") };
+      return due ? { title: _t("Повтори слова: {0}", due), sub: _t("Пара минут на карточки"), btn: _t("Повторить"), go: () => setMode('langs'), short: _t("Слова") } : null;
+    })(),
   };
-  const order = part === _t("утро") ? ['ramadan', 'azkar', 'quran', 'tasbih', 'langs'] : part === _t("день") ? ['ramadan', 'azkar', 'langs', 'course', 'courseAr', 'video', 'quran'] : part === _t("вечер") ? ['ramadan', 'azkar', 'video', 'quran', 'tasbih'] : ['ramadan', 'azkar', 'tasbih', 'quran'];
+  const order = part === _t("утро") ? ['ramadan', 'azkar', 'quran', 'tasbih', 'langs'] : part === _t("день") ? ['ramadan', 'azkar', 'langs', 'video', 'quran'] : part === _t("вечер") ? ['ramadan', 'azkar', 'video', 'quran', 'tasbih'] : ['ramadan', 'azkar', 'tasbih', 'quran'];
   const picks = order.map((k) => cand[k]).filter(Boolean) as Now[];
   const now = picks[0];
 

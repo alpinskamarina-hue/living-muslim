@@ -30,6 +30,8 @@ interface Props {
   open?: string;
   /** On the courses' own pages (/courses, /course/<id>). */
   page?: CoursePage;
+  /** Category to show first (from «Языки» → Видео). */
+  cat?: VideoCat;
 }
 
 export interface CoursePage {
@@ -59,7 +61,7 @@ const sharedBy = (id: string) => {
   } catch { return ''; }
 };
 
-export function Videos({ state, update, habitName, onExit, onFinish, open, page }: Props) {
+export function Videos({ state, update, habitName, onExit, onFinish, open, page, cat: cat0 }: Props) {
   const vs = state.videos ?? emptyVideos();
   const setVs = (fn: (v: VideoState) => VideoState) => update((s) => ({ ...s, videos: fn(s.videos ?? emptyVideos()) }));
   const find = (id?: string) => (id ? [...vs.mine, ...catalog()].find((x) => x.id === id) : undefined);
@@ -67,7 +69,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page 
     const it = find(open);
     return it ? (it.kind === 'list' ? { page: 'item', item: it } : { page: 'play', item: it, idx: 0 }) : { page: 'home' };
   });
-  const [cat, setCat] = useState<VideoCat | 'all'>('all');
+  const [cat, setCat] = useState<VideoCat | 'all'>(cat0 ?? 'all');
   const [more, setMore] = useState(false);
   const [, setTick] = useState(0);
   const stats = useStats();
