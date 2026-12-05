@@ -53,14 +53,15 @@ export function HakimFace({ size = 46, round = false }: { size?: number; round?:
   );
 }
 
-const CORE: Record<string, string> = { site: 'Сайт living-muslim.app', app: 'Приложение /app', db: 'База Supabase', auth: 'Вход', ai: 'Помощник ИИ', mail: 'Письма Brevo', push: 'Пуш-уведомления' };
+const CORE: Record<string, string> = { site: 'Сайт living-muslim.app', app: 'Приложение /app', db: 'База Supabase', auth: 'Вход', ai: 'Помощник ИИ', mail: 'Письма Brevo', push: 'Пуш-уведомления',
+  deploy: 'Выкладка на сайт', domain: 'Домен и сертификат', dns: 'Почтовые записи домена', captcha: 'Защита форм (Turnstile)', tg: 'Telegram-бот', maps: 'Google Карты', ga: 'Google Analytics', yt: 'YouTube-поиск' };
 const PAGES: Record<string, string> = {
   investors: 'Для инвесторов', services: 'Сервисы', blog: 'Блог', guide: 'Гид', prayer: 'Время намаза', qibla: 'Кибла', mosques: 'Мечети рядом', zakat: 'Закят',
   test: 'Тесты', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', new: 'Новый путь', food: 'Питание', umrah: 'Умра', basket: 'Корзина',
   books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировки', ask: 'Помощник', nikah: 'Никах', halal: 'Халяль-сканер',
 };
 const nameOf = (k: string): string => (k.startsWith('slow:') ? nameOf(k.slice(5)) : k.startsWith('pg:') ? PAGES[k.slice(3)] ?? k.slice(3) : CORE[k] ?? (k === 'errors' ? 'Ошибки у людей' : k === 'sql' ? 'SQL в базе' : k));
-const LIGHTS: [string, string[]][] = [['Сайт и приложение', ['site', 'app']], ['База и вход', ['db', 'auth']], ['Помощник ИИ', ['ai']], ['Письма (Brevo)', ['mail']], ['Пуш-уведомления', ['push']], ['Страницы сервисов', ['pg:']]];
+const LIGHTS: [string, string[]][] = [['Сайт и приложение', ['site', 'app']], ['База и вход', ['db', 'auth']], ['Помощник ИИ', ['ai']], ['Письма (Brevo)', ['mail']], ['Пуш-уведомления', ['push']], ['Выкладка и домен', ['deploy', 'domain', 'dns']], ['Подключённые сервисы', ['captcha', 'tg', 'maps', 'ga', 'yt']], ['Страницы сервисов', ['pg:']]];
 
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 const fmtWhen = (iso: string) => {
@@ -225,7 +226,7 @@ function Services({ st, onCheck, busy }: { st: State; onCheck: () => void; busy:
   }, []);
   const day = new Map(st.day.map((d) => [d.k, d]));
   const at = st.last.length ? st.last.reduce((a, c) => (c.at > a ? c.at : a), st.last[0].at) : '';
-  const CORE_ORDER = ['site', 'app', 'db', 'auth', 'ai', 'mail', 'push'];
+  const CORE_ORDER = ['site', 'app', 'db', 'auth', 'ai', 'mail', 'push', 'deploy', 'domain', 'dns', 'captcha', 'tg', 'maps', 'ga', 'yt'];
   const order = (c: Check) => (c.k.startsWith('pg:') ? 100 : CORE_ORDER.indexOf(c.k) + 1 || 50);
   const rows = [...st.last].sort((a, b) => order(a) - order(b));
   const sql = st.open.find((i) => i.k === 'sql');
@@ -236,10 +237,11 @@ function Services({ st, onCheck, busy }: { st: State; onCheck: () => void; busy:
         {!rows.length && <p className="tiny">Первая проверка будет в течение 15 минут после выкладки.</p>}
         {rows.map((c) => {
           const d = day.get(c.k);
-          const slow = c.ok && c.ms > 3000;
+          // «⚠» in a note: works, but worth a look (no alarm). External services are not judged by speed.
+          const slow = c.ok && ((c.ms > 3000 && (['site', 'app', 'db', 'auth'].includes(c.k) || c.k.startsWith('pg:'))) || (c.note || '').startsWith('⚠'));
           return (
             <div key={c.k} className="hk-svc">
-              <i className={`hk-dot ${!c.ok ? 'r' : slow ? 'y' : ''}`} />
+              <i className={`hk-dot ${!c.ok ? (st.open.some((i) => i.k === c.k) ? 'r' : 'y') : slow ? 'y' : ''}`} />
               <span>{nameOf(c.k)}{c.note && <small> · {c.note}</small>}{d && d.fails > 0 && <small className="hk-warn"> · сбоев за сутки: {d.fails}</small>}</span>
               <small>{c.ms ? `${(c.ms / 1000).toFixed(1)} с` : ''}</small>
             </div>
@@ -345,10 +347,17 @@ export function AdminHakim() {
   const light = (keys: string[]) => {
     const list = keys[0] === 'pg:' ? st.last.filter((c) => c.k.startsWith('pg:')) : keys.map((x) => byK.get(x)).filter(Boolean) as Check[];
     if (!list.length) return { cls: 'g', note: 'ещё не проверял' };
-    const bad = list.filter((c) => !c.ok);
-    const slow = list.filter((c) => c.ok && c.ms > 3000);
+    // Red only for what Hakim has confirmed (an open incident = two failed rounds in a row); one failure is «перепроверяю».
+    const openK = new Set(st.open.map((i) => i.k));
+    const bad = list.filter((c) => !c.ok && openK.has(c.k));
+    const once = list.filter((c) => !c.ok && !openK.has(c.k));
+    const own = (c: Check) => ['site', 'app', 'db', 'auth'].includes(c.k) || c.k.startsWith('pg:');
+    const slow = list.filter((c) => c.ok && c.ms > 3000 && own(c));
+    const look = list.filter((c) => c.ok && (c.note || '').startsWith('⚠'));
     if (bad.length) return { cls: 'r', note: keys[0] === 'pg:' ? `не открываются: ${bad.length}` : 'не работает' };
+    if (once.length) return { cls: 'y', note: 'один сбой, перепроверяю' };
     if (slow.length) return { cls: 'y', note: 'медленно' };
+    if (look.length) return { cls: 'y', note: 'посмотреть' };
     return { cls: '', note: '' };
   };
   const red = st.open.filter((i) => i.level === 'red');

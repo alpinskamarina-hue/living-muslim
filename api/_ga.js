@@ -22,7 +22,7 @@ async function rpc(fn, args, bearer) {
   return t ? JSON.parse(t) : null;
 }
 
-async function googleToken(oidc) {
+export async function googleToken(oidc) {
   if (!oidc) throw new Error('no Vercel OIDC token (Project → Settings → Security → Secure backend access with OIDC)');
   const sts = await fetch('https://sts.googleapis.com/v1/token', {
     method: 'POST',
@@ -45,7 +45,7 @@ async function googleToken(oidc) {
   return (await r.json()).accessToken;
 }
 
-async function report(tok, body) {
+export async function report(tok, body) {
   const r = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${PROPERTY}:runReport`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
@@ -106,6 +106,11 @@ export async function gaCron(secret, oidc, at = new Date()) {
   const t = amsterdamNow(at);
   if (t.dow === 0 && t.hh < 7) return 'wait';
   if (t.mm % 15 !== 0) return 'skip';
+  // Every morning at 06:45 refresh the week in progress (before Hakim's 07:00 summary), so it is never days old.
+  if (t.hh === 6 && t.mm === 45) {
+    const cur = await fetchWeek(oidc, t.monday, addDays(t.day, -1));
+    await rpc('lm_ga_save', { p_secret: secret, p_week: t.monday, p_data: cur, p_partial: true });
+  }
   const last = addDays(t.monday, -7);
   if (await rpc('lm_ga_has', { p_secret: secret, p_week: last })) return 'have';
   const data = await fetchWeek(oidc, last);

@@ -15,6 +15,8 @@
 // that is not here comes in the summary as «не знаю этот сервис».
 import webpush from 'web-push';
 import { SONNET, logUsage } from './_route.js';
+import { googleToken, report as gaReport } from './_ga.js';
+import tls from 'node:tls';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -87,11 +89,21 @@ export const CHECKS = {
   ai: { name: 'Помощник ИИ (Claude)', who: 'Марьям и Юсуф, книги, фото еды, перевод', todo: 'Ключ ANTHROPIC_API_KEY в Vercel и баланс в Anthropic Console.' },
   mail: { name: 'Письма (Brevo)', who: 'коды входа по почте, письма инвесторам', todo: 'Brevo → Transactional → Logs (что ушло и что нет); план и лимит писем. Ключ в Vercel ограничен правом «Transactional email», поэтому /v3/account даёт 403 — это норма.' },
   push: { name: 'Пуш-уведомления', who: 'напоминания о намазе и сообщения кругов', todo: 'VAPID-ключи в Vercel.' },
+  tg: { name: 'Telegram-бот заявок', who: 'заявки инвесторов и пуши Хакима в Telegram', todo: 'Токен TG_BOT_TOKEN в Vercel; бот не удалён в @BotFather.' },
+  maps: { name: 'Google Карты', who: '«Мечети рядом», карта во «Время намаза», выбор места', todo: 'Google Cloud → ключ VITE_GMAPS_KEY: включён ли Places API (New), не исчерпана ли квота, есть ли living-muslim.app в разрешённых сайтах.' },
+  captcha: { name: 'Защита форм (Turnstile)', who: 'формы почты и заявок инвесторов', todo: 'Cloudflare → Turnstile: ключ TURNSTILE_SECRET в Vercel совпадает с виджетом.' },
+  ga: { name: 'Google Analytics', who: 'недельная сводка GA и утренний отчёт', todo: 'Google Cloud: доступ ga-reader к GA4 «Living Muslim»; Vercel OIDC включён. GA считает только тех, кто нажал «Принять» в плашке cookies, поэтому людей там меньше, чем в нашем счётчике.' },
+  yt: { name: 'YouTube-поиск', who: 'подбор видео для курсов в «Для владельца»', todo: 'Google Cloud → ключ YT_SEARCH_KEY и квота YouTube Data API.' },
+  deploy: { name: 'Выкладка на сайт', who: 'новое, что смёржено, но не выложено', todo: 'Vercel → Deployments: собралась ли последняя выкладка из main; при ошибке сборки смотреть Build Logs.' },
+  domain: { name: 'Домен и сертификат', who: 'весь сайт, если домен или сертификат истечёт', todo: 'Vercel → Domains: продление living-muslim.app (оплачен до 02.12.2027) и сертификат (Vercel продлевает сам).' },
+  dns: { name: 'Почтовые записи домена', who: 'письма с hello@ попадут в спам или не дойдут; почта Zoho', todo: 'Vercel → Domains → DNS: MX Zoho, SPF (zohomail.eu + spf.brevo.com), DKIM brevo1/zmail, DMARC.' },
   errors: { name: 'Ошибки у людей', who: 'люди видят сломанный экран', todo: 'Открыть отчёт, повторить на таком же браузере.' },
   sql: { name: 'SQL в базе', who: 'функции, для которых не запущен SQL', todo: 'Запустить нужный файл из supabase/ в SQL Editor.' },
 };
 const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
 const SLOW_MS = 3000;
+// Outside services: their speed is not a problem of the site.
+const NOT_SPEED = new Set(['ai', 'mail', 'tg', 'maps', 'captcha', 'ga', 'yt', 'deploy', 'domain', 'dns']);
 
 // ===== small helpers =====
 
@@ -173,9 +185,140 @@ async function checkAi() {
   } catch (e) { return { ok: false, ms: Date.now() - t0, note: `Claude не ответил: ${String(e?.message || e).slice(0, 60)}` }; }
 }
 
+// Rules for every check below, so Hakim never cries wolf:
+// - ok:false only when the service itself is broken or refuses our key (401/invalid key/not found);
+// - a key that works but has fewer rights than a question needs is NOT a failure (Brevo's send-only key taught us);
+// - a key that is not set is ok with a note «не подключено»; an alarm is raised only after two failed rounds in a row.
+const timed = async (fn) => { const t0 = Date.now(); try { const r = await fn(); return { ms: Date.now() - t0, ...r }; } catch (e) { return { ok: false, ms: Date.now() - t0, note: e?.name === 'TimeoutError' ? 'не ответил за 10 с' : `не ответил: ${String(e?.message || e).slice(0, 60)}` }; } };
+const T10 = () => AbortSignal.timeout(10000);
+
+const checkTg = () => timed(async () => {
+  const tok = process.env.TG_BOT_TOKEN;
+  if (!tok) return { ok: true, note: 'не подключено' };
+  const r = await fetch(`https://api.telegram.org/bot${tok}/getMe`, { signal: T10() });
+  if (r.status === 401 || r.status === 404) return { ok: false, note: 'Telegram не принял токен бота (бот удалён или токен заменён)' };
+  if (!r.ok) return { ok: r.status === 429, note: `Telegram ответил ${r.status}` };
+  const j = await r.json().catch(() => ({}));
+  return { ok: true, note: j?.result?.username ? `@${j.result.username}` : '' };
+});
+
+const checkMaps = () => timed(async () => {
+  const key = process.env.VITE_GMAPS_KEY;
+  if (!key) return { ok: true, note: 'не подключено' };
+  // Text Search asking for place ids only (free tier), the way «Мечети рядом» uses Places (New); the key allows our site only.
+  const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method: 'POST', signal: T10(),
+    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'places.id', Referer: `${SITE}/app/` },
+    body: JSON.stringify({ textQuery: 'mosque Amsterdam', pageSize: 1 }),
+  });
+  if (r.ok) return { ok: true, note: '' };
+  const t = (await r.text().catch(() => '')).slice(0, 400);
+  if (/REFERRER|referer/i.test(t)) return { ok: true, note: '⚠ ключ разрешён только для сайта, с сервера не проверить' };
+  if (r.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(t)) return { ok: false, note: 'исчерпана квота Google Карт' };
+  if (/API_KEY_INVALID|expired|not valid/i.test(t)) return { ok: false, note: 'Google не принял ключ Карт' };
+  if (/SERVICE_DISABLED|not been used|disabled/i.test(t)) return { ok: false, note: 'в Google Cloud выключен Places API' };
+  if (/BILLING/i.test(t)) return { ok: false, note: 'Google Cloud: проблема с оплатой (billing)' };
+  return { ok: false, note: `Google Карты ответили ${r.status}` };
+});
+
+const checkCaptcha = () => timed(async () => {
+  const secret = process.env.TURNSTILE_SECRET;
+  if (!secret) return { ok: true, note: 'не подключено' };
+  // A made-up token: Cloudflare must answer «invalid-input-response». «invalid-input-secret» means our key is wrong.
+  const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', signal: T10(), body: new URLSearchParams({ secret, response: 'hakim-health-check' }) });
+  if (!r.ok) return { ok: false, note: `Cloudflare ответил ${r.status}` };
+  const codes = (await r.json().catch(() => ({})))['error-codes'] || [];
+  if (codes.includes('invalid-input-secret') || codes.includes('missing-input-secret')) return { ok: false, note: 'Cloudflare не принял ключ TURNSTILE_SECRET: формы откажут людям' };
+  return { ok: true, note: '' };
+});
+
+const checkGa = (oidc) => timed(async () => {
+  if (!oidc) return { ok: true, note: 'нет OIDC-токена в этом запуске' };
+  const tok = await googleToken(oidc);
+  const rep = await gaReport(tok, { dateRanges: [{ startDate: 'yesterday', endDate: 'yesterday' }, { startDate: '7daysAgo', endDate: 'yesterday' }], metrics: [{ name: 'activeUsers' }] });
+  const by = {};
+  for (const r of rep.rows || []) by[r.dimensionValues?.[0]?.value || 'date_range_0'] = Number(r.metricValues?.[0]?.value || 0);
+  const y = by.date_range_0 || 0, w = by.date_range_1 || 0;
+  // Few people accept cookies, so a quiet day can be 0: only 0 for the whole week is a sign the tag is broken.
+  if (w === 0) return { ok: false, note: 'в GA 0 человек за 7 дней: метка на сайте могла сломаться' };
+  return { ok: true, note: `вчера ${y}, за 7 дней ${w} чел. (согласились на cookies)` };
+});
+
+const checkYt = () => timed(async () => {
+  const key = process.env.YT_SEARCH_KEY;
+  if (!key) return { ok: true, note: 'не подключено' };
+  const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=id&id=jNQXAC9IVRw&key=${encodeURIComponent(key)}`, { signal: T10() });
+  if (r.ok) return { ok: true, note: '' };
+  const t = await r.text().catch(() => '');
+  if (/quotaExceeded|dailyLimit/i.test(t)) return { ok: true, note: '⚠ дневная квота YouTube исчерпана, завтра сбросится' };
+  if (/keyInvalid|API_KEY_INVALID|not valid/i.test(t)) return { ok: false, note: 'Google не принял ключ YouTube' };
+  if (/REFERRER|ipRefererBlocked|forbidden/i.test(t)) return { ok: true, note: '⚠ ключ ограничен, с сервера не проверить' };
+  return { ok: false, note: `YouTube ответил ${r.status}` };
+});
+
+/** Is what is merged into main live? The running deployment knows its own commit. */
+const checkDeploy = () => timed(async () => {
+  const live = process.env.VERCEL_GIT_COMMIT_SHA || '';
+  if (!live) return { ok: true, note: 'выкладка не из GitHub, сравнить не с чем' };
+  const r = await fetch(`https://api.github.com/repos/${REPO}/commits/main`, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'LivingMuslim-Hakim' }, signal: T10() });
+  if (!r.ok) return { ok: true, note: `GitHub ответил ${r.status}, сравню позже` };
+  const c = await r.json();
+  if (c.sha === live) return { ok: true, note: `на сайте последнее (${live.slice(0, 7)})` };
+  const ago = Math.round((Date.now() - Date.parse(c.commit?.committer?.date || c.commit?.author?.date)) / 60000);
+  // A fresh merge is being built right now: give it 30 minutes.
+  if (ago < 30) return { ok: true, note: `собирается новое (${c.sha.slice(0, 7)})` };
+  return { ok: false, note: `в main ${c.sha.slice(0, 7)} уже ${ago} мин, а на сайте ${live.slice(0, 7)}: выкладка не прошла` };
+});
+
+function certDays(host) {
+  return new Promise((resolve, reject) => {
+    const s = tls.connect({ host, port: 443, servername: host, timeout: 10000 }, () => {
+      const c = s.getPeerCertificate(); s.end();
+      resolve(Math.floor((Date.parse(c.valid_to) - Date.now()) / 86400000));
+    });
+    s.on('error', reject); s.on('timeout', () => { s.destroy(); reject(new Error('timeout')); });
+  });
+}
+const DOMAIN = 'living-muslim.app';
+const checkDomain = () => timed(async () => {
+  const [cert, rd] = await Promise.all([
+    certDays(DOMAIN).catch(() => null),
+    fetch(`https://rdap.org/domain/${DOMAIN}`, { signal: T10() }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ]);
+  const exp = rd?.events?.find((e) => e.eventAction === 'expiration')?.eventDate;
+  const dom = exp ? Math.floor((Date.parse(exp) - Date.now()) / 86400000) : null;
+  const parts = [dom !== null ? `домен ещё ${dom} дн.` : 'срок домена не узнал', cert !== null ? `сертификат ${cert} дн.` : 'сертификат не прочитал'];
+  // Vercel renews certificates ~30 days ahead; under 10 days means renewal failed. The domain: warn a month ahead.
+  if ((cert !== null && cert < 10) || (dom !== null && dom < 30)) return { ok: false, note: parts.join(', ') };
+  return { ok: true, note: parts.join(', ') };
+});
+
+const dnsq = async (name, type) => {
+  const r = await fetch(`https://dns.google/resolve?name=${name}&type=${type}`, { headers: { accept: 'application/dns-json' }, signal: T10() });
+  if (!r.ok) throw new Error(`dns ${r.status}`);
+  return ((await r.json()).Answer || []).map((a) => String(a.data || ''));
+};
+const checkDns = () => timed(async () => {
+  const [mx, txt, dmarc, b1, b2, z] = await Promise.all([
+    dnsq(DOMAIN, 'MX'), dnsq(DOMAIN, 'TXT'), dnsq(`_dmarc.${DOMAIN}`, 'TXT'),
+    dnsq(`brevo1._domainkey.${DOMAIN}`, 'CNAME'), dnsq(`brevo2._domainkey.${DOMAIN}`, 'CNAME'), dnsq(`zmail._domainkey.${DOMAIN}`, 'TXT'),
+  ]);
+  const miss = [];
+  if (!mx.some((x) => /zoho/i.test(x))) miss.push('MX Zoho');
+  const spf = txt.find((t) => t.includes('v=spf1')) || '';
+  if (!spf.includes('spf.brevo.com')) miss.push('SPF Brevo');
+  if (!spf.includes('zoho')) miss.push('SPF Zoho');
+  if (!dmarc.some((t) => t.includes('v=DMARC1'))) miss.push('DMARC');
+  if (!b1.length || !b2.length) miss.push('DKIM Brevo');
+  if (!z.length) miss.push('DKIM Zoho');
+  return miss.length ? { ok: false, note: `нет записей: ${miss.join(', ')}` } : { ok: true, note: 'MX, SPF, DKIM, DMARC на месте' };
+});
+
 /** All checks of one round: [{k, ok, ms, note}]. Service pages are 'pg:<k>'. */
-export async function runChecks(secret) {
+export async function runChecks(secret, oidc) {
   const pages = SERVICES.filter((s) => s.path && s.k !== 'landing' && s.k !== 'app');
+  const EXTRA = [['tg', checkTg], ['maps', checkMaps], ['captcha', checkCaptcha], ['ga', () => checkGa(oidc)], ['yt', checkYt], ['deploy', checkDeploy], ['domain', checkDomain], ['dns', checkDns]];
+  const extraP = Promise.all(EXTRA.map(([, f]) => f()));
   const [site, app, auth, ai, mail, ...pg] = await Promise.all([
     probe(`${SITE}/`, { expect: 'Living Muslim' }),
     probe(`${SITE}/app/`, { expect: '<div id="root"' }),
@@ -184,13 +327,14 @@ export async function runChecks(secret) {
     checkMail(),
     ...pages.map((s) => probe(`${SITE}${s.path}`, { expect: s.expect })),
   ]);
+  const extra = await extraP;
   const t0 = Date.now();
   let db;
   try { await rpc('lm_hakim_has_report', { p_secret: secret, p_day: '2000-01-01', p_kind: 'ping' }); db = { ok: true, ms: Date.now() - t0, note: '' }; } catch (e) { db = { ok: false, ms: Date.now() - t0, note: String(e?.message || e).slice(0, 100) }; }
   const pick = (k, r) => ({ k, ok: r.ok, ms: r.ms || 0, note: r.note || '' });
   const vapid = Boolean(process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE);
   return [pick('site', site), pick('app', app), pick('db', db), pick('auth', auth), pick('ai', ai), pick('mail', mail),
-    { k: 'push', ok: vapid, ms: 0, note: vapid ? '' : 'VAPID-ключи не заданы' }, ...pages.map((s, i) => pick(`pg:${s.k}`, pg[i]))];
+    { k: 'push', ok: vapid, ms: 0, note: vapid ? '' : 'VAPID-ключи не заданы' }, ...EXTRA.map(([k], i) => pick(k, extra[i])), ...pages.map((s, i) => pick(`pg:${s.k}`, pg[i]))];
 }
 
 export function checkName(k) {
@@ -248,8 +392,8 @@ async function notify(secret, title, body, { night = false } = {}) {
 // ===== one round =====
 
 /** Run the checks, save them, open and close incidents, send urgent pushes. */
-export async function hakimRound(secret) {
-  const rows = await runChecks(secret);
+export async function hakimRound(secret, oidc) {
+  const rows = await runChecks(secret, oidc);
   const fns = [...new Set(Object.values(SQL_FNS))];
   const st = await rpc('lm_hakim_save_checks', { p_secret: secret, p_rows: rows, p_fns: fns });
   if (!st) return 'no secret';
@@ -262,7 +406,7 @@ export async function hakimRound(secret) {
 
   const raise = async (k, level, row, extra = {}) => {
     // Red only after two failed rounds in a row: one blip of the network is no reason to wake anyone.
-    if (level === 'red' && k !== 'errors' && prev[k] !== false && !open.has(k)) return;
+    if (row && !k.startsWith('slow:') && prev[k] !== false && !open.has(k)) return;
     const r = await inc('open', k, extra.title || `${checkName(k)}: ${row?.note || 'не работает'}`, level, incidentInfo(k, row, extra));
     if (level === 'red' && r && !r.notified && S.urgent !== false) {
       const n = await notify(secret, 'Хаким · срочно', `${r.title}${r.opened ? `, уже ${minsSince(r.opened)} мин` : ''}.`, { night: CRITICAL.has(k) });
@@ -282,10 +426,10 @@ export async function hakimRound(secret) {
   };
 
   for (const row of rows) {
-    const red = CRITICAL.has(row.k) || row.k === 'mail' || row.k.startsWith('pg:');
+    const red = CRITICAL.has(row.k) || row.k === 'mail' || row.k === 'captcha' || row.k === 'domain' || row.k.startsWith('pg:');
     if (!row.ok) await raise(row.k, red ? 'red' : 'yellow', row);
     else await settle(row.k);
-    if (row.ok && row.ms > SLOW_MS && row.k !== 'ai') await raise(`slow:${row.k}`, 'yellow', row, { title: `${checkName(row.k)}: медленно (${(row.ms / 1000).toFixed(1)} с)` });
+    if (row.ok && row.ms > SLOW_MS && !NOT_SPEED.has(row.k)) await raise(`slow:${row.k}`, 'yellow', row, { title: `${checkName(row.k)}: медленно (${(row.ms / 1000).toFixed(1)} с)` });
     else if (row.ok) await settle(`slow:${row.k}`);
   }
   // Many errors in people's browsers within the hour.
@@ -368,7 +512,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
     top_pages_35d: data.pages, sources_35d: data.refs, utm_35d: data.utm, countries_35d: data.countries,
     services_35d: data.services, sections_35d: data.sections,
     errors_top_35d: data.errors_top,
-    checks_last_24h: state.day, open_incidents: openInc, incidents_35d: data.incidents,
+    checks_last_24h: state.day, checks_now: state.last, open_incidents: openInc, incidents_35d: data.incidents,
     ga_weeks: (data.ga || []).slice(0, 2),
     commits_last_24h: commits,
     unknown_to_hakim: gaps,
@@ -381,7 +525,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
         system: HAKIM_VOICE,
         messages: [{ role: 'user', content: `Write the morning summary for ${a.day} about yesterday (UTC day ${k.day}). Each part a short paragraph:
 1) «Ас-саляму алейкум, Ильгиз.» and whether everything works now (from open_incidents and checks_last_24h).
-2) «Главное за вчера:» 1–2 sentences with the most useful facts (people vs the day before, where they came from, which service grew, sign-ins vs the weekly average).
+2) «Главное за вчера:» 1–2 sentences with the most useful facts (people vs the day before, where they came from, which service grew, sign-ins vs the weekly average). If checks_now has them, add in one short sentence: letters sent (k=mail) and people in Google Analytics (k=ga).
 3) «Внимание:» only if there is something: open incidents, errors (what, where, which browser), slow pages, SQL not run, failed checks. Skip it if there is nothing.
 4) «Вчера добавлено:» only if commits_last_24h is not empty: 1–3 short items in plain words of what changed for people, ending with «проверяю с сегодняшнего дня».
 5) «Не знаю этот сервис:» only if unknown_to_hakim has pages or sql: name them and say they need a note in Hakim's list (ask Claude to add them).
@@ -406,20 +550,20 @@ ${JSON.stringify(input).slice(0, 60000)}` }],
 }
 
 /** Minute cron from api/push-tick.js: checks every 15 minutes, the summary from 07:00 Amsterdam. */
-export async function hakimCron(secret, client) {
+export async function hakimCron(secret, client, oidc) {
   const a = amsterdam();
   const out = [];
-  if (a.mm % 15 === 7) out.push(await hakimRound(secret).catch((e) => `round error: ${String(e?.message || e).slice(0, 120)}`));
+  if (a.mm % 15 === 7) out.push(await hakimRound(secret, oidc).catch((e) => `round error: ${String(e?.message || e).slice(0, 120)}`));
   if (a.hh >= 7 && a.hh < 12 && a.mm % 15 === 10) out.push(await hakimMorning(secret, client).catch((e) => `morning error: ${String(e?.message || e).slice(0, 120)}`));
   return out.join('; ') || 'skip';
 }
 
 /** The owner's «Проверить сейчас» / «Собрать сводку» in «Для владельца» → Хаким. */
-export async function hakimOwner(secret, jwt, what, client) {
+export async function hakimOwner(secret, jwt, what, client, oidc) {
   if (!jwt || !(await rpc('lm_is_admin', {}, jwt).catch(() => false))) return { error: 'not owner' };
   if (!secret) return { error: 'PUSH_SECRET is not set for this deployment (preview links have no secrets)' };
   if (what === 'morning') return { ok: true, r: await hakimMorning(secret, client, { force: true }) };
-  return { ok: true, r: await hakimRound(secret) };
+  return { ok: true, r: await hakimRound(secret, oidc) };
 }
 
 // ===== chat =====
@@ -487,9 +631,10 @@ export async function hakimAnswer(token, rawMsgs, client, { days: d, via } = {})
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { status: 400, text: '' };
   const last = msgs[msgs.length - 1];
-  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits }).slice(0, 80000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 120000)}\n</owner_tabs>\n\n${last.content}`;
+  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits, check_guide: CHECKS }).slice(0, 80000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 120000)}\n</owner_tabs>\n\n${last.content}`;
   const system = `${HAKIM_VOICE}
 - Answer the owner's question from <live_data> (the last ${days} days; Amsterdam is UTC+1) and <owner_tabs> (everything he sees in the tabs of «Для владельца»: ${tabsLegend()}). Give real numbers. If he asks about a longer period than the data has, say how many days you see. A part marked unavailable means its SQL is not run or it failed: say so.
+- Service checks: a service is broken only if it has an open incident (two failed checks in a row). One failed check without an incident is a blip: say «один сбой, перепроверяю», not «не работает». A note starting with «⚠» means it works but is worth a look. Google Analytics counts only people who accepted cookies, so it shows fewer people than our own counter; it started collecting on 03.12.2026. Explain what a check means using its «todo» hint; never guess causes.
 - For «where did people come from» use refs (referrer host; «(прямой)» = direct), utm, analytics and GA weeks; for «what broke» use incidents, errors_top and state; for «что ждёт моей проверки» count halal_queue, guides_queue, guides_reports, reports_chat, reports_dm, open_circles to verify, teachers, nikah and blog_comments waiting.
 - Never repeat private messages, phone numbers or e-mails of people in full; names and counts are fine.
 - If something needs fixing, end with one line offering «подготовлю отчёт для Claude». If he asks for that report, write it as a plain block starting with «Отчёт Хакима для Claude:» with: что сломалось, с какого времени, кого касается, что проверено, где в коде искать (from the service notes), что предлагаю.
