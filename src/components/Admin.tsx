@@ -6,6 +6,7 @@ import { accessToken, authMe } from '../auth';
 import { AdminCourses } from './AdminCourses';
 import { AdminSections } from './AdminSections';
 import { AdminServices } from './AdminServices';
+import { AdminNikah } from './AdminNikah';
 import { AdminGa } from './AdminGa';
 import { setOwner } from '../plan';
 
@@ -70,7 +71,7 @@ const lang = (l: string) => (l === '?' ? 'Неизвестно' : langs?.of(l) ?
 const dShort = (d: string) => { const [, m, day] = d.split('-').map(Number); return `${day}.${String(m).padStart(2, '0')}`; };
 
 export function AdminPage() {
-  const [tab, setTab] = useState<'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'blog'>('stats');
+  const [tab, setTab] = useState<'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'blog' | 'nikah'>('stats');
   return (
     <div className="adm">
       <div className="seg adm-tabs">
@@ -85,9 +86,10 @@ export function AdminPage() {
         <button type="button" aria-pressed={tab === 'teach'} onClick={() => setTab('teach')}><Ic e="🎓" cls="lead" />Учителя</button>
         <button type="button" aria-pressed={tab === 'founders'} onClick={() => setTab('founders')}>◆ Основатели</button>
         <button type="button" aria-pressed={tab === 'sadaqa'} onClick={() => setTab('sadaqa')}>Садака</button>
+        <button type="button" aria-pressed={tab === 'nikah'} onClick={() => setTab('nikah')}>Никах</button>
         <button type="button" aria-pressed={tab === 'blog'} onClick={() => setTab('blog')}><Ic e="💬" cls="lead" />Комментарии блога</button>
       </div>
-      {tab === 'stats' ? <AdminStats /> : tab === 'sections' ? <AdminSections /> : tab === 'services' ? <AdminServices /> : tab === 'courses' ? <AdminCourses /> : tab === 'halal' ? <AdminHalal /> : tab === 'guides' ? <AdminGuides /> : tab === 'open' ? <AdminOpen /> : tab === 'teach' ? <AdminTeachers /> : tab === 'founders' ? <AdminFounders /> : tab === 'sadaqa' ? <AdminSadaqa /> : tab === 'blog' ? <AdminBlogComments /> : <AdminReports />}
+      {tab === 'stats' ? <AdminStats /> : tab === 'sections' ? <AdminSections /> : tab === 'services' ? <AdminServices /> : tab === 'courses' ? <AdminCourses /> : tab === 'halal' ? <AdminHalal /> : tab === 'guides' ? <AdminGuides /> : tab === 'open' ? <AdminOpen /> : tab === 'teach' ? <AdminTeachers /> : tab === 'founders' ? <AdminFounders /> : tab === 'sadaqa' ? <AdminSadaqa /> : tab === 'blog' ? <AdminBlogComments /> : tab === 'nikah' ? <AdminNikah /> : <AdminReports />}
     </div>
   );
 }

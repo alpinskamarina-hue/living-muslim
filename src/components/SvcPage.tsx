@@ -245,11 +245,11 @@ export function SvcPage({ route }: { route: Route }) {
     : route.s === 'english' ? _t("Английский по 10 минут в день: фразы со звуком, диалоги, разговор вслух. Первые 3 дня без входа.")
     : route.s === 'workout' ? _t("Тренировка дома на 10–15 минут: таймер, голос и картинки «как правильно».")
     : route.s === 'ask' ? _t("Спроси про намаз, Коран, привычки или Рамадан. Ответы ИИ, не фетва.")
-    : route.s === 'nikah' ? _t("Путь к никаху по сунне: через вали и своих людей, без фото и переписки с незнакомыми.")
+    : route.s === 'nikah' ? _t("Путь к никаху по сунне: анкета без имени, вали по выбору сестры, анкеты рядом с тобой и шаги до никаха.")
     : _t("Короткие тесты: 3 минуты, ответы видишь только ты.");
 
   return (
-    <div className={`hp sv${SESS.includes(route.s) ? ' sv-wide' : ''}`}>
+    <div className={`hp sv${SESS.includes(route.s) ? ' sv-wide' : ''}${route.s === 'nikah' ? ' sv-nikah' : ''}`}>
       <header className="hp-top">
         <div className="hp-bar">
           <b className="hp-brand"><Moon />{NAMES[route.s]()}</b>
