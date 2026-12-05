@@ -9,6 +9,8 @@ import { AdminServices } from './AdminServices';
 import { AdminNikah } from './AdminNikah';
 import { AdminGa } from './AdminGa';
 import { AdminHakim, HakimFace } from './AdminHakim';
+import { AdminKatiba } from './AdminKatiba';
+import { KatibaFace } from '../aiLook';
 import { setOwner } from '../plan';
 
 // Owner analytics: who comes, from where, on what, and what they do. Shown only to emails listed in lm_admins.
@@ -74,11 +76,12 @@ const dShort = (d: string) => { const [, m, day] = d.split('-').map(Number); ret
 export function AdminPage() {
   // In «Для владельца» the owner talks to Хаким: Марьям's round button is hidden here.
   useEffect(() => { document.body.classList.add('lm-owner'); return () => document.body.classList.remove('lm-owner'); }, []);
-  const [tab, setTab] = useState<'hakim' | 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'blog' | 'nikah'>('hakim');
+  const [tab, setTab] = useState<'hakim' | 'katiba' | 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'blog' | 'nikah'>(() => { try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return 'katiba'; } catch { /* */ } return 'hakim'; });
   return (
     <div className="adm">
       <div className="seg adm-tabs">
         <button type="button" aria-pressed={tab === 'hakim'} onClick={() => setTab('hakim')} className="adm-hk-tab"><HakimFace size={18} />Хаким</button>
+        <button type="button" aria-pressed={tab === 'katiba'} onClick={() => setTab('katiba')} className="adm-hk-tab"><KatibaFace size={18} />Катиба</button>
         <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}><Ic e="📊" cls="lead" />Аналитика</button>
         <button type="button" aria-pressed={tab === 'sections'} onClick={() => setTab('sections')}><Ic e="📈" cls="lead" />Разделы</button>
         <button type="button" aria-pressed={tab === 'services'} onClick={() => setTab('services')}><Ic e="🔗" cls="lead" />Сервисы</button>
@@ -93,7 +96,7 @@ export function AdminPage() {
         <button type="button" aria-pressed={tab === 'nikah'} onClick={() => setTab('nikah')}>Никах</button>
         <button type="button" aria-pressed={tab === 'blog'} onClick={() => setTab('blog')}><Ic e="💬" cls="lead" />Комментарии блога</button>
       </div>
-      {tab === 'hakim' ? <AdminHakim /> : tab === 'stats' ? <AdminStats /> : tab === 'sections' ? <AdminSections /> : tab === 'services' ? <AdminServices /> : tab === 'courses' ? <AdminCourses /> : tab === 'halal' ? <AdminHalal /> : tab === 'guides' ? <AdminGuides /> : tab === 'open' ? <AdminOpen /> : tab === 'teach' ? <AdminTeachers /> : tab === 'founders' ? <AdminFounders /> : tab === 'sadaqa' ? <AdminSadaqa /> : tab === 'blog' ? <AdminBlogComments /> : tab === 'nikah' ? <AdminNikah /> : <AdminReports />}
+      {tab === 'hakim' ? <AdminHakim /> : tab === 'katiba' ? <AdminKatiba /> : tab === 'stats' ? <AdminStats /> : tab === 'sections' ? <AdminSections /> : tab === 'services' ? <AdminServices /> : tab === 'courses' ? <AdminCourses /> : tab === 'halal' ? <AdminHalal /> : tab === 'guides' ? <AdminGuides /> : tab === 'open' ? <AdminOpen /> : tab === 'teach' ? <AdminTeachers /> : tab === 'founders' ? <AdminFounders /> : tab === 'sadaqa' ? <AdminSadaqa /> : tab === 'blog' ? <AdminBlogComments /> : tab === 'nikah' ? <AdminNikah /> : <AdminReports />}
     </div>
   );
 }

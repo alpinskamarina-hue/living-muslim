@@ -1,5 +1,6 @@
 // The in-app assistant («Помощник»): the conversation lives only on this device; each question goes to /api/ask,
 // which adds the owner's instructions and asks Claude. Owner-only: reading and saving those instructions.
+import { isOwner } from './plan';
 import { type AiAttach, attachBlocks } from './aiAttach';
 import { accessToken } from './auth';
 import { _t, LANG } from './i18n';
@@ -115,7 +116,9 @@ export async function fold(msgs: AiMsg[], force = false): Promise<void> {
 /** Default helper: a sister helps sisters (Марьям), a brother helps brothers (Юсуф). */
 export const aiDefaultName = (s: Settings) => (s.me === 'f' ? _t("Марьям") : s.me === 'm' ? _t("Юсуф") : '');
 /** The name people see: their own, the default for brother/sister, or simply «Помощник». */
-export const aiName = (s: Settings) => s.aiName?.trim() || aiDefaultName(s) || _t("Помощник");
+const aiName0 = (s: Settings) => s.aiName?.trim() || aiDefaultName(s) || _t("Помощник");
+/** The owner's Марьям also leads the main circle, so for him she is «Марьям Катиба» (05.12). */
+export const aiName = (s: Settings) => { const n = aiName0(s); return isOwner() && /^(марьям|maryam)$/i.test(n) ? `${n} ${_t("Катиба")}` : n; };
 
 export type AskResult = { text: string; left?: number | null; calls?: { id: string; name: string; input: Record<string, unknown> }[]; content?: unknown[] } | { error: 'signin' | 'limit' | 'nokey' | 'refused' | 'net' | 'busy' };
 

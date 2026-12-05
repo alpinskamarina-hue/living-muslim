@@ -398,8 +398,11 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
       return ok({ ...s, food: { ...f, log: { ...(f.log ?? {}), [day]: items.filter((x) => x.id !== it.id) } } }, _t("Убрано из питания: {0} {1} г", it.n, it.g));
     }
     case 'ask_hakim':
+    case 'katiba_post':
+    case 'katiba_act':
+    case 'katiba_stats':
       // Answered on the server; it reaches the phone only when mixed with other tools.
-      return fail('call ask_hakim alone, in its own step');
+      return fail(`call ${c.name} alone, in its own step`);
     case 'open_screen': {
       const g = SCREENS[S(i.screen, 40)]; if (!g) return fail('unknown screen');
       return { s, done: { ok: true, line: '', result: 'opening' }, go: g };

@@ -6,6 +6,7 @@ import { BUILTIN_COURSES } from './_builtin-courses.js';
 import { gaCron, gaRefresh } from './_ga.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { hakimCron, hakimOwner } from './_hakim.js';
+import { katibaCron } from './_katiba.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -349,10 +350,12 @@ async function postPush(secret) {
   let sent = 0;
   for (const p of list) {
     const prefs = p.prefs || {};
+    if (prefs.common === false) continue; // «Без звука» in the main circle
     const en = prefs.lang === 'en';
+    const text = en && p.en ? p.en : p.body;
     const msg = prefs.quiet
       ? { title: 'Living Muslim', body: en ? 'A new post from the team. Open the app to read it.' : 'Новый пост от команды. Открой приложение, чтобы прочитать.' }
-      : { title: en ? '📣 Common circle Living Muslim' : '📣 Общий круг Living Muslim', body: String(p.body || '').replace(/\s+/g, ' ').slice(0, 160) };
+      : { title: 'Living Muslim', body: String(text || '').replace(/\s+/g, ' ').slice(0, 160) };
     try {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `post-${p.id}`, url: '/app/?common=1' }), { TTL: 6 * 3600 });
       sent++;
@@ -419,5 +422,6 @@ export default async function handler(req, res) {
   const posts = await postPush(secret);
   const ga = await gaCron(secret, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   const hakim = await hakimCron(secret, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim });
+  const katiba = await katibaCron(secret, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba });
 }

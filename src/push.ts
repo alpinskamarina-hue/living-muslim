@@ -92,8 +92,18 @@ export function setPings(list: Ping[] | undefined, plans: PlanRing[] = [], worko
   pings = [...own, ...ex, ...pl, ...workouts.slice(0, 7)].sort((a, b) => a.at - b.at).slice(0, 30);
   return pings;
 }
+// «Без звука» in the main circle «Living Muslim»: no pushes of its posts on this phone (api/push-tick.js postPush).
+const COMMON_MUTE = 'lm.commonMute';
+export const commonMuted = () => { try { return localStorage.getItem(COMMON_MUTE) === '1'; } catch { return false; } };
+let lastPrefs: [Settings, ReminderPrefs] | null = null;
+export async function setCommonMuted(on: boolean) {
+  try { if (on) localStorage.setItem(COMMON_MUTE, '1'); else localStorage.removeItem(COMMON_MUTE); } catch { /* */ }
+  if (lastPrefs) await syncPush(...lastPrefs);
+}
 function serverPrefs(s: Settings, p: ReminderPrefs) {
+  lastPrefs = [s, p];
   return {
+    common: !commonMuted(),
     lat: s.lat, lng: s.lng, method: s.method, madhab: s.madhab, offsets: s.offsets ?? {},
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, prayers: p.prayers, before: p.before, muhasaba: p.muhasaba,
     ramadan: rpushOf(p), chat: p.chat !== false, quiet: Boolean(s.quiet), lang: s.lang ?? (/^en\b/i.test(navigator.language) ? 'en' : 'ru'),
