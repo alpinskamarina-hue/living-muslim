@@ -40,6 +40,9 @@ import { type AiMsg, loadChat, saveChat } from '../assistant';
 import { basketPeek } from '../basketCloud';
 import { lazyNamed } from '../lazy';
 import { NikahBody } from './NikahSvc';
+import { ThemeSwitch } from './ThemeSwitch';
+import { effectiveTheme, setCurrentTheme, sysPrefersDark, themeMode } from '../theme';
+import { here as placeOf } from '../safar';
 import type { OutGo } from './NewPathScreens';
 
 const Quran = lazyNamed(() => import('./Quran').then((m) => m.Quran));
@@ -150,6 +153,23 @@ export function SvcPage({ route }: { route: Route }) {
   const [me, setMe] = useState(authMe());
   const [from, setFrom] = useState('');
   const key = route.s === 'course' ? 'courses' : route.s;
+  // The theme as in the app (05.12.2026, Nasim): «после Магриба», light, dark or like the phone; switch in the header.
+  const [now, setNow] = useState(new Date());
+  const [sysDark, setSysDark] = useState(sysPrefersDark);
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60000);
+    const m = matchMedia('(prefers-color-scheme: dark)'); const f = () => setSysDark(m.matches);
+    m.addEventListener?.('change', f);
+    return () => { clearInterval(t); m.removeEventListener?.('change', f); };
+  }, []);
+  const pl = placeOf(state, today);
+  const times = useMemo(() => prayerTimes({ ...pl, offsets: state.settings.offsets }, now), [today, pl.lat, pl.lng, pl.method, pl.madhab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const theme = effectiveTheme(themeMode(state.settings), times, now, sysDark);
+  setCurrentTheme(theme);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('lm.theme', theme); } catch { /* */ }
+  }, [theme]);
 
   useEffect(() => {
     track(secOf(route), 'page');
@@ -257,6 +277,7 @@ export function SvcPage({ route }: { route: Route }) {
             <button type="button" aria-pressed={LANG === 'ru'} onClick={() => lang('ru')}>RU</button>
             <button type="button" aria-pressed={LANG === 'en'} onClick={() => lang('en')}>EN</button>
           </div>
+          <ThemeSwitch state={state} update={update} times={times} />
           {me && <span className="hp-me" title={me.email} aria-label={me.email}>{(me.name || me.email || '?').trim()[0]?.toUpperCase()}</span>}
         </div>
         <p>{lead}</p>
