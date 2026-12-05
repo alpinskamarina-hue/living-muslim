@@ -3,6 +3,7 @@
 ilgiz-yusupov:
   default: true
   photo: /blog/img/authors/ilgiz-yusupov.webp
+  handle: '@ilgiz_yusupov'   # ник в приложении Living Muslim
   sameAs: []          # ссылки на профили (соцсети, интервью), если появятся
   ru:
     name: Ильгиз Юсупов

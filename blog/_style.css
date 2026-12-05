@@ -195,7 +195,9 @@ figcaption{font-size:13px;color:var(--ink-2);margin-top:6px;line-height:1.45}
 .cm .act button.on{color:var(--green-2)}
 @media (max-width:480px){.cm.reply{margin-left:24px}}
 .aq blockquote{margin:6px 0 4px;font-family:var(--f-serif);font-size:clamp(21px,3.4vw,25px);line-height:1.3}
-.aq .aq-by{font-size:14px;font-weight:700;color:var(--gold-2);margin:8px 0 16px;opacity:1}
+.aq .aq-by{font-size:14px;font-weight:700;color:var(--gold-2);margin:8px 0 6px;opacity:1}
+.aq .aq-h{font-size:15px;margin:0 0 16px}
+.aq .aq-h b{color:var(--gold-2)}
 .aq .aq-b{display:flex;flex-wrap:wrap;gap:10px}
 .aq .aq-b .btn{width:auto;flex:1;min-width:180px}
 .aq-sh{border:1px solid rgba(246,236,212,.5);background:transparent;color:var(--cream);font:inherit;font-weight:800;cursor:pointer}
