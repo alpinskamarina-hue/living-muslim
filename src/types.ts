@@ -161,9 +161,10 @@ export interface AppState {
   mosque?: import('./mosques').MosqueSettings;
   quran?: { surah: number; ayah: number; translation: boolean; size: number; lang?: 'ru' | 'en' | 'tr'; /** Reading in Russian or Latin letters under the Arabic; missing means on. */ tr?: boolean; /** Listening: reciter id (src/quranAudio.ts), favourite reciters, speed. */ reciter?: string; fav?: string[]; rate?: number; /** The chosen MP3Quran reciter, kept so it works without loading their list. */ mq?: import('./quranAudio').Reciter };
   langs?: LangState;
-  course?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string> };
+  /** from: the day the learner started at (first-run level question, 05.12.2026); days before it are open. */
+  course?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string>; from?: number };
   /** Arabic A1 course: the same shape as the English one. */
-  courseAr?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string>; tr?: boolean };
+  courseAr?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string>; tr?: boolean; from?: number };
   books?: BookMeta[];
   summaryRead?: string[];
   /** AI retellings of book chapters this month («2026-12»), for the monthly limit. */
@@ -292,11 +293,17 @@ export interface Card {
   box: number; // Leitner box 0..5
   due: string; // YYYY-MM-DD
   tr?: string; // pronunciation (IPA) found for a word the person added
+  /** Course lesson the phrase came from (0-based day), so the word list can say «день 6». */
+  day?: number;
 }
 
 export interface LangState {
   current: string; // language id
   decks: Record<string, Card[]>;
+  /** Languages the learner answered «с какого места» for (05.12.2026): language → start day. */
+  lvl?: Record<string, number>;
+  /** Days with a finished lesson, per language: the streak on the language screen. */
+  days?: Record<string, string[]>;
 }
 
 export interface SleepLog { bed: string; wake: string; q: 1 | 2 | 3 }

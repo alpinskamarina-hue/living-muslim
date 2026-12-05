@@ -202,6 +202,14 @@ export function arabicSpec(): ShareSpec {
   };
 }
 
+export function englishSpec(): ShareSpec {
+  return {
+    s: 'english', sec: 'english', head: _t("Позвать учить вместе"), kick: _t("Английский по дням"), foot: _t("10 минут в день, со звуком"),
+    body: <><b className="sv-pc-h">{_t("Учу английский по 10 минут в день")}</b><small>{_t("Разговорный A1: фразы со звуком, диалоги, «Говори». Первые 3 дня без входа.")}</small></>,
+    text: _t("Учу английский по 10 минут в день: фразы со звуком, диалоги, разговор вслух. Давай вместе?"),
+  };
+}
+
 export function workoutSpec(): ShareSpec {
   return {
     s: 'workout', sec: 'health', head: _t("Тренируйся со мной"), kick: _t("Тренировка дня"), foot: _t("Дома, без инвентаря"),

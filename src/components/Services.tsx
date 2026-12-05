@@ -7,12 +7,12 @@ import type { AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
 import type { DayTimes } from '../prayer';
 import { hhmm } from '../dates';
-import { LANG, _t, _tj, nw } from '../i18n';
+import { LANG, _t, _tj, isEn, nw } from '../i18n';
 import { PIcon } from './PIcon';
 import { Hint } from './Guide';
 import { IcT } from './LIcon';
 import { ShareBtn, type ShareSpec } from './SvcShare';
-import { askSpec, foodSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, ramadanSpec, servicesSpec, umrahSpec, workoutSpec, zakatSpec } from './SvcSpecs';
+import { arabicSpec, englishSpec, askSpec, foodSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, ramadanSpec, servicesSpec, umrahSpec, workoutSpec, zakatSpec } from './SvcSpecs';
 import { ramadanDay, ramadanMonth } from '../ramadan';
 import { umrahReady } from '../umrah/path';
 import { openPath } from './NewPath';
@@ -22,7 +22,7 @@ import { basketOf } from '../basket';
 import { sadaqaOf, sadaqaStreak } from './Sadaqa';
 import { track } from '../usage';
 
-export type SvcMode = 'sadaqa' | 'basket' | 'food' | 'health' | 'umrah';
+export type SvcMode = 'sadaqa' | 'basket' | 'food' | 'health' | 'umrah' | 'langs';
 
 interface Props {
   state: AppState;
@@ -71,6 +71,11 @@ export function Services({ state, today, times, avatar, umPinned, umBadge, onMod
   const b = basketOf(state); const bN = b.list.filter((x) => !x.got).length;
   const hN = halalHistory().length;
   const um: Tile = { id: 'umrah', ic: 'kaaba', title: _t("Умра"), sub: state.umrah?.prep?.length || state.umrah?.ready ? _t("Готовность {0}%", umrahReady(state)) : _t("Полная, с группой и счётчиком"), open: go('umrah', () => (umPinned && onUmrah ? onUmrah() : onMode('umrah'))), spec: umrahSpec, badge: umBadge || undefined };
+  const langSub = (l: 'ar' | 'en') => {
+    const c = l === 'ar' ? state.courseAr : state.course;
+    const n = (state.langs?.decks[l] ?? []).filter((x) => x.due <= today).length;
+    return c ? (n ? _tj("День {0} из 30 · {1} к повтору", c.day + 1, n) : _tj("День {0} из 30", c.day + 1)) : _t("С нуля, 10 минут в день");
+  };
   const groups: [string, Tile[]][] = [
     [_t("Намаз и дорога"), [
       ...(times ? [{ id: 'prayer', ic: 'clock', title: _t("Время намаза"), sub: _t("На сегодня, для твоего города"), open: go('prayer', () => setPrayer(true)), spec: () => prayerSpec(s, times) }] : []),
@@ -78,6 +83,11 @@ export function Services({ state, today, times, avatar, umPinned, umBadge, onMod
         { id: 'mosques', ic: 'mosque', title: _t("Мечети рядом"), sub: _t("Карта, рейтинг, часы"), open: go('mosques', () => onQibla('mosques')), spec: mosquesSpec }] : []),
       ...(umPinned ? [] : [um]),
       { id: 'safar', ic: 'compass', title: _t("Сафар"), sub: state.trip ? _tj("Поездка: {0}", state.trip.place) : _t("Поездка, сокращённые намазы"), open: go('safar', onSafar) },
+    ]],
+    // «Арабский» и «Английский» (05.12.2026): the same «Языки» screen, opened on that language.
+    [_t("Учёба"), [
+      { id: 'arabic', ic: 'lang', title: _t("Арабский"), sub: langSub('ar'), open: go('arabic', () => onMode('langs', 'ar')), spec: arabicSpec },
+      ...(isEn ? [] : [{ id: 'english', ic: 'lang', title: _t("Английский"), sub: langSub('en'), open: go('english', () => onMode('langs', 'en')), spec: englishSpec }]),
     ]],
     [_t("Халяль и дом"), [
       ...(onHalal ? [{ id: 'halal', ic: 'scan', title: _t("Халяль-сканер"), sub: hN ? _tj("Проверено: {0}", hN) : _t("Штрихкод в магазине"), open: go('halal', onHalal), spec: halalSpec }] : []),

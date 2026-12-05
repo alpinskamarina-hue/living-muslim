@@ -14,7 +14,7 @@ import { BUILTIN_INFO } from './_builtin-courses.js';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
-export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'workout', 'ask'];
+export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout', 'ask'];
 const TESTS = ['umrah', 'salah', 'hard'];
 
 const T = {
@@ -46,6 +46,7 @@ const T = {
     umrah: { kick: 'УМРА', title: 'Умра шаг за шагом: гид и счётчик тавафа · Living Muslim', h: 'Умра шаг за шагом', d: 'Ихрам, таваф и саи со счётчиком кругов, подготовка и свои дуа. Работает без входа. Бесплатно.', foot: 'Обряды шаг за шагом' },
     basket: { kick: 'ПОКУПКИ', title: 'Список покупок с бюджетом · Living Muslim', h: 'Список покупок с бюджетом', d: 'Покупки с бюджетом, ценником по фото и общим списком для семьи. Бесплатно.', foot: 'Все видят сразу', named: '{0} зовёт в общий список покупок', shared: 'Общий список покупок', cnt: '{0} поз. в списке', joinD: 'Отмечай, что купил, и все в списке увидят это сразу.' },
     ramadan: { kick: 'РАМАДАН', title: 'Рамадан: время сухура и ифтара · Living Muslim', h: 'Рамадан: время сухура и ифтара', d: 'Обратный отсчёт до Рамадана, время сухура и ифтара для твоего города, подготовка, посты и хатм Корана. Бесплатно, без входа.', foot: 'Время для твоего города', next: 'Рамадан через {0}', now: 'Рамадан · день {0}', titleNext: 'До Рамадана {0} · время сухура и ифтара · Living Muslim', titleNow: 'Рамадан, день {0}: время сухура и ифтара · Living Muslim', suhoor: 'Сухур до', iftar: 'Ифтар', first: 'первый день', today: 'сегодня', dNext: 'Рамадан {0} начнётся ≈ {1}. ', starts: 'Начало примерно {0}' },
+    english: { kick: 'АНГЛИЙСКИЙ ПО ДНЯМ', title: 'Английский по дням: 10 минут в день · Living Muslim', h: 'Учу английский по 10 минут в день', d: 'Разговорный A1: фразы со звуком, диалоги, «Говори» и карточки слов. Первые 3 дня без входа. Бесплатно.', foot: '10 минут в день, со звуком' },
     arabic: { kick: 'АРАБСКИЙ ПО ДНЯМ', title: 'Арабский по дням: 10 минут в день · Living Muslim', h: 'Учу арабский по 10 минут в день', d: 'Фусха A1: фразы со звуком, транскрипцией и карточками. Первые 3 дня без входа. Бесплатно.', foot: '10 минут в день, со звуком' },
     workout: { kick: 'ТРЕНИРОВКА ДНЯ', title: 'Тренировка дома за 10–15 минут · Living Muslim', h: 'Тренировка дома за 10–15 минут', d: 'Таймер, голос и картинки «как правильно». Без инвентаря и без входа. Бесплатно.', foot: 'Дома, без инвентаря' },
     ask: { kick: 'ПОМОЩНИК', title: 'Спроси помощника Living Muslim', h: 'Спроси помощника о намазе, Коране и привычках', d: 'Юсуф для братьев, Марьям для сестёр. 2 вопроса без входа. Ответы ИИ, не фетва.', foot: 'Ответы ИИ, не фетва' },
@@ -81,6 +82,7 @@ const T = {
     umrah: { kick: 'UMRAH', title: 'Umrah step by step: guide and tawaf counter · Living Muslim', h: 'Umrah step by step', d: 'Ihram, tawaf and sa\'i with a lap counter, preparation and your own duas. Works without sign-up. Free.', foot: 'The rites step by step' },
     basket: { kick: 'SHOPPING', title: 'Shopping list with a budget · Living Muslim', h: 'Shopping list with a budget', d: 'Shopping with a budget, price tags by photo and a shared family list. Free.', foot: 'Everyone sees it at once', named: '{0} invites you to a shared shopping list', shared: 'A shared shopping list', cnt: '{0} items on the list', joinD: 'Tick what you bought and everyone on the list sees it at once.' },
     ramadan: { kick: 'RAMADAN', title: 'Ramadan: suhoor and iftar times · Living Muslim', h: 'Ramadan: suhoor and iftar times', d: 'A countdown to Ramadan, suhoor and iftar times for your city, preparation, fasts and a Quran khatm. Free, no sign-up.', foot: 'Times for your city', next: 'Ramadan in {0}', now: 'Ramadan · day {0}', titleNext: '{0} to Ramadan · suhoor and iftar times · Living Muslim', titleNow: 'Ramadan, day {0}: suhoor and iftar times · Living Muslim', suhoor: 'Suhoor until', iftar: 'Iftar', first: 'first day', today: 'today', dNext: 'Ramadan {0} begins ≈ {1}. ', starts: 'Starts around {0}' },
+    english: { kick: 'ENGLISH DAY BY DAY', title: 'English day by day: 10 minutes a day · Living Muslim', h: 'Learning English 10 minutes a day', d: 'Spoken A1 for Russian speakers: phrases with audio, dialogues and speaking. Free.', foot: '10 minutes a day, with audio' },
     arabic: { kick: 'ARABIC DAY BY DAY', title: 'Arabic day by day: 10 minutes a day · Living Muslim', h: 'Learning Arabic 10 minutes a day', d: 'Fusha A1: phrases with audio, transliteration and cards. The first 3 days without sign-up. Free.', foot: '10 minutes a day, with audio' },
     workout: { kick: 'WORKOUT OF THE DAY', title: 'A home workout in 10–15 minutes · Living Muslim', h: 'A home workout in 10–15 minutes', d: 'A timer, a voice and pictures of the right form. No equipment, no sign-up. Free.', foot: 'At home, no equipment' },
     ask: { kick: 'ASSISTANT', title: 'Ask the Living Muslim assistant', h: 'Ask about prayer, the Quran and habits', d: 'Yusuf for brothers, Maryam for sisters. 2 questions without sign-up. AI answers, not a fatwa.', foot: 'AI answers, not a fatwa' },
@@ -211,7 +213,7 @@ async function look(req) {
     const x = t.course;
     return { lang, s, k: id, kick: x.kick, foot: x.foot, h: c?.t || x.h, d: `${c?.c ? fill(x.by, c.c) : ''}${x.d}`, title: c ? fill(x.title, c.t) : x.h, path: `/course/${id}` };
   }
-  if (['mosques', 'khutba', 'courses', 'new', 'food', 'umrah', 'arabic', 'workout', 'ask'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
+  if (['mosques', 'khutba', 'courses', 'new', 'food', 'umrah', 'arabic', 'english', 'workout', 'ask'].includes(s)) return { lang, s, ...t[s], path: `/${s}` };
   if (s === 'ramadan') {
     const x = t.ramadan;
     const rm = ramadanInfo(req.query, lang);
