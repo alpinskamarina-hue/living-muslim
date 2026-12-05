@@ -591,11 +591,17 @@ export function AssistantFab({ s, onOpen, newbie = false }: { s: AppState['setti
   useEffect(() => {
     if (!nudge) return;
     // Inside a full-screen section the round button is covered: then the bubble sits at the bottom, over the section.
+    // The bubble itself is left out of the check, and once it has moved over the section it stays there: before
+    // (05.12 bug) the bubble over the button counted as «not covered», so it jumped up and down every 0.4 s and
+    // could not be tapped.
+    let over = false;
     const f = () => {
+      if (over) return;
       const b = fabRef.current; const r = b?.getBoundingClientRect();
       if (!b || !r || !r.height) return;
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      const covered = !hit || !(b === hit || b.contains(hit) || hit.closest('.ai-nudge'));
+      const hit = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find((e) => !e.closest('.ai-nudge'));
+      const covered = !hit || !(b === hit || b.contains(hit));
+      if (covered) over = true;
       setBottom(covered ? -1 : Math.round(window.innerHeight - r.top + 10));
     };
     f(); const t = setInterval(f, 400);
