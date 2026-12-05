@@ -1,6 +1,10 @@
 // Entry: the English dictionary is a separate download, fetched only for English, and set before any
 // module that translates strings at load time is evaluated.
 import { isEn, setEN } from './i18n';
+import { startErrorLog } from './errlog';
+
+// Errors in people's browsers go to «Хаким» (the owner's technical director).
+startErrorLog();
 
 // After a new release, a lazily loaded part of an old page may be gone from the server: reload once.
 window.addEventListener('vite:preloadError', (e) => {

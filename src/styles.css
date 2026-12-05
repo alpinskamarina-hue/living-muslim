@@ -8168,3 +8168,70 @@ body.hp-on { background: var(--bg); }
 :root[data-theme="dark"] :is(.sv-next b, .sv-pt.now, .sv-pc-r, .sv-rm-tt b, .sv-ask-chips button, .asv-t td b, .ct-qibla a, .ct-t tr.on td, .ct-all, .pm-open, .ct-mq .link-btn, .ct-rm a, .np-now button) { color: #8fd6a9; }
 :root[data-theme="dark"] .sv-ask-chips button { border-color: #3a6b52; }
 :root[data-theme="dark"] .np-now button { background: #1d3526; }
+
+/* «Для владельца» → Хаким, the owner's technical director (05.12.2026) */
+.adm-hk-tab { display: inline-flex; align-items: center; gap: 5px; }
+.adm-hk-tab .hk-face { border-radius: 5px !important; flex: none; }
+.hk { --hk: #1d3b4f; --hk2: #2c5a73; --hk-soft: color-mix(in srgb, #2c5a73 12%, var(--surface)); }
+.hk-face { display: block; flex: none; }
+.hk-who { display: flex; gap: 10px; align-items: center; margin: 4px 2px 10px; }
+.hk-who b { display: block; font-size: 16px; }
+.hk-who small { color: var(--ink-2); font-size: 12px; }
+.hk-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
+.hk-tabs button { white-space: nowrap; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; }
+.hk-tabs button[aria-pressed='true'] { background: var(--hk); border-color: var(--hk); color: #f6ecd4; }
+.hk-tabs em { font-style: normal; background: #b5482f; color: #fff; border-radius: 99px; padding: 0 6px; margin-left: 5px; font-size: 11.5px; }
+.hk-box { border-color: color-mix(in srgb, var(--hk2) 40%, var(--line)); background: linear-gradient(180deg, var(--hk-soft), var(--surface)); }
+.hk-ok { display: flex; align-items: center; gap: 7px; font-weight: 700; color: var(--green-2); font-size: 14px; margin-bottom: 6px; }
+.hk-ok.bad { color: #b5482f; }
+.hk-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green-2); display: inline-block; flex: none; }
+.hk-dot.y { background: #d39b26; } .hk-dot.r { background: #b5482f; }
+.hk-lights { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; font-size: 12.5px; }
+.hk-lights span { display: flex; align-items: center; gap: 6px; }
+.hk-lights small { color: var(--ink-2); }
+.hk-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 10px; }
+.hk-kpi div { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 9px; }
+.hk-kpi b { display: block; font-size: 20px; line-height: 1.1; }
+.hk-kpi small { display: block; font-size: 11.5px; color: var(--ink-2); }
+.hk-d { display: block; font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+.hk-d.u { color: var(--green-2); } .hk-d.n { color: #b5482f; }
+.hk-sum { font-size: 13.5px; margin-top: 10px; padding: 9px 11px; background: var(--surface-2); border-radius: 12px; }
+.hk-sum p { margin: 0 0 7px; } .hk-sum p:last-child { margin: 0; }
+.hk-btns { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.hk-pri { background: var(--hk) !important; border-color: var(--hk) !important; }
+.hk-red { background: #b5482f !important; border-color: #b5482f !important; }
+.hk-inc.red { border-color: #e2a594; background: linear-gradient(180deg, color-mix(in srgb, #b5482f 9%, var(--surface)), var(--surface)); }
+.hk-inc.red h3 { color: #b5482f; }
+.hk-inc.yellow { border-color: #e6c77a; }
+.hk-inc h3 { margin: 0 0 8px; font-size: 15px; }
+.hk-kv { font-size: 13px; }
+.hk-kv div { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.hk-kv div:last-child { border: 0; }
+.hk-kv span { color: var(--ink-2); min-width: 104px; flex: none; }
+.hk-warn { color: #b5482f; }
+.hk-row-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hk-row-h h3 { margin: 0 0 6px; }
+.hk-svc { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.hk-svc:last-of-type { border: 0; }
+.hk-svc small { color: var(--ink-2); font-size: 11.5px; }
+.hk-commit { margin: 4px 0 0 !important; }
+.hk-tog { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.hk-tog:last-of-type { border: 0; }
+.hk-tog small { color: var(--ink-2); }
+.hk-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 8px; }
+.hk-cmp div { border-radius: 14px; padding: 9px 10px; font-size: 12.5px; border: 1.5px solid var(--line); background: var(--surface); }
+.hk-cmp div b { display: block; font-size: 14px; margin-bottom: 4px; }
+.hk-cmp ul { margin: 4px 0 0; padding-left: 16px; }
+.hk-cmp .h { border-color: color-mix(in srgb, var(--hk2) 45%, var(--line)); background: var(--hk-soft); }
+.hk-chat { display: flex; flex-direction: column; gap: 8px; }
+.hk-me { align-self: flex-end; background: var(--hk); color: #f6ecd4; border-radius: 16px 16px 4px 16px; padding: 8px 12px; max-width: 82%; font-size: 14px; white-space: pre-wrap; }
+.hk-him { align-self: flex-start; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 9px 12px; max-width: 94%; font-size: 14px; }
+.hk-him p { margin: 0 0 7px; } .hk-him p:last-child { margin: 0; }
+.hk-him b { background: color-mix(in srgb, var(--hk2) 16%, transparent); padding: 0 3px; border-radius: 4px; }
+.hk-typing { color: var(--ink-2); font-style: italic; }
+.hk-copy { margin-top: 8px; }
+.hk-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.hk-chips button { font: inherit; font-size: 12px; border: 1.5px solid color-mix(in srgb, var(--hk2) 40%, var(--line)); border-radius: 999px; padding: 4px 10px; background: var(--hk-soft); color: var(--ink); font-weight: 600; }
+.hk-input { display: flex; gap: 6px; align-items: flex-end; }
+.hk-input textarea { flex: 1; resize: none; border: 1.5px solid var(--line); border-radius: 14px; padding: 9px 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; min-height: 40px; max-height: 140px; field-sizing: content; }
+.hk-input .pri-btn { background: var(--hk); border-color: var(--hk); min-width: 44px; }

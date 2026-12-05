@@ -9,6 +9,7 @@ import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
 import { guest } from './_guest.js';
 import { bookChapter } from './_book.js';
+import { hakimChat } from './_hakim.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -69,6 +70,7 @@ function systemPrompt(cfg, b) {
     `App language: ${b.lang === 'en' ? 'English' : 'Russian'}.`,
     b.you === 'vy' ? 'In Russian, address the person formally with «вы».' : b.you === 'ty' ? 'In Russian, address the person informally with «ты».' : '',
     b.len === 'short' ? 'The person prefers short answers: 2 to 5 sentences unless they ask for more.' : b.len === 'long' ? 'The person prefers fuller, detailed answers, with steps when useful.' : '',
+    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments) are for Хаким, the technical director: answer in one line that this is for Хаким and that he is in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.' : '',
     b.tone === 'soft' ? 'Tone the person chose: especially gentle and encouraging.' : b.tone === 'warm' ? 'Tone the person chose: warm and friendly.' : b.tone === 'direct' ? 'Tone the person chose: direct and to the point, without extra words.' : '',
   ].filter(Boolean).join('\n');
   const parts = [{ type: 'text', text: BASE }, { type: 'text', text: `<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n<suggest>\n${SUGGEST}\n</suggest>\n\n${TOOLS_PROMPT}` }];
@@ -130,6 +132,9 @@ export default async function handler(req, res) {
   if (user === undefined) return res.status(502).json({ error: 'auth' });
   if (!user) return res.status(401).json({ error: 'signin' });
 
+  // «Для владельца» → Хаким: the owner's technical director, only for the owner (api/_hakim.js). No daily limit.
+  if (b.op === 'hakim') return hakimChat(res, b, token, client);
+
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {
     const t = await rpc('lm_ai_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
@@ -152,6 +157,7 @@ export default async function handler(req, res) {
 
   const cfg = (await rpc('lm_ai_config_get', {}).catch(() => null))?.body || null;
 
+  b.isOwner = Boolean(take.body?.owner);
   const system = systemPrompt(cfg, b);
   const sent = withPersonData(msgs, b, isToolTurn);
   const call = (model) => client.beta.messages.create(model === SONNET ? {

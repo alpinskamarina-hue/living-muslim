@@ -1,0 +1,448 @@
+// «Хаким», the owner's technical director (05.12.2026). Lives only in «Для владельца» → Хаким, nobody else sees him.
+// - Every 15 minutes (api/push-tick.js) he checks the site, the app, the database, sign-in, AI, letters and every
+//   service page, saves the result (supabase/hakim.sql) and opens an incident when something is broken. Something
+//   serious broken twice in a row → a push «Хаким · срочно» to the owner's phone (and Telegram, if switched on);
+//   when it works again → «починилось».
+// - Every morning at 07:00 Amsterdam he writes a summary of yesterday (people, sign-ins, errors, services, what was
+//   put on the site) and pushes it.
+// - In the chat he answers the owner's questions from live numbers (api/ask.js, op 'hakim').
+// He never changes anything: no code, no database rows, no settings. He finds the problem and writes a report that
+// the owner gives to Claude.
+//
+// HOW HAKIM LEARNS A NEW SERVICE: add it to SERVICES below in the same change that adds the service (page, SQL
+// file, what it depends on, a short technical note), and its SQL file to SQL_FNS. Every morning he also reads
+// yesterday's commits on GitHub and compares vercel.json and supabase/*.sql with this list: a new page or SQL file
+// that is not here comes in the summary as «не знаю этот сервис».
+import webpush from 'web-push';
+import { SONNET, logUsage } from './_route.js';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+const SITE = 'https://living-muslim.app';
+const REPO = 'alpinskamarina-hue/living-muslim';
+const TZ = 'Europe/Amsterdam';
+
+/**
+ * Every service of Living Muslim. k: id; name: as the owner calls it; path: the page Hakim opens to check it
+ * (null = no own page); expect: text the page must contain; sql: files in supabase/ it needs; deps: outside
+ * services it relies on; note: what is technically inside, so that Hakim can tell what is wrong.
+ */
+export const SERVICES = [
+  { k: 'landing', name: 'Лендинг', path: '/', expect: 'Living Muslim', sql: ['admin', 'signups', 'mail', 'bot-guard'], deps: ['turnstile', 'brevo', 'ga'], note: 'landing/index.html, счётчик public/hit.js → api/hit.js → rpc lm_hit (таблица visits); почта со страницы → signups; гостевой помощник public/guest-ai.js → api/ask.js (guest, Haiku).' },
+  { k: 'app', name: 'Приложение', path: '/app/', expect: '<div id="root"', sql: ['nicks', 'push', 'assistant', 'usage', 'backup', 'claim-fix'], deps: ['supabase', 'anthropic'], note: 'React-сборка dist/app, данные на телефоне (localStorage) + круги в Supabase; вход Supabase Auth (код на почту через Brevo, Google OAuth); помощник api/ask.js (Sonnet 5.5), счёт разделов src/usage.ts → rpc lm_use; ошибки браузера src/errlog.ts → rpc lm_err.' },
+  { k: 'investors', name: 'Для инвесторов', path: '/investors/', expect: 'Living Muslim', sql: ['invest', 'founders', 'founders-badges'], deps: ['brevo', 'telegram', 'stripe'], note: 'landing/investors.html, заявки api/invest.js → rpc lm_invest_lead + Telegram + письмо с PDF через Brevo; Stripe-ключи ещё не заданы.' },
+  { k: 'services', name: 'Страница «Сервисы»', path: '/services', expect: 'Living Muslim', sql: [], deps: [], note: 'Собирается scripts/landing.mjs из landing/services-section.html.' },
+  { k: 'blog', name: 'Блог', path: '/blog/', expect: 'Living Muslim', sql: ['blog-visits', 'blog-comments'], deps: [], note: 'Статьи blog/ru и blog/en, собираются scripts/blog.mjs; публикует проект «Living Muslim SEO Geo».' },
+  { k: 'guide', name: 'Гид', path: '/guide/', expect: 'Living Muslim', sql: [], deps: [], note: 'landing/guide.html.' },
+  { k: 'prayer', name: 'Время намаза', path: '/prayer', expect: '<html', sql: ['svc-stats', 'posters'], deps: ['gmaps'], note: 'api/hit.js?svc=page&s=prayer → api/_svc.js (adhan), города /prayer/<город>, плакаты /m/<код> (posters.sql), Google Карты.' },
+  { k: 'qibla', name: 'Кибла', path: '/qibla', expect: '<html', sql: [], deps: [], note: 'Страница сервиса из api/_svc.js, компас на телефоне.' },
+  { k: 'mosques', name: 'Мечети рядом', path: '/mosques', expect: '<html', sql: [], deps: ['gmaps'], note: 'Google Карты (ключ VITE_GMAPS_KEY с ограничением по сайту).' },
+  { k: 'zakat', name: 'Закят', path: '/zakat', expect: '<html', sql: [], deps: [], note: 'Калькулятор на телефоне.' },
+  { k: 'test', name: 'Тесты', path: '/test/salah', expect: '<html', sql: [], deps: [], note: '/test/umrah, /test/salah, /test/hard.' },
+  { k: 'quran', name: 'Коран', path: '/quran', expect: '<html', sql: [], deps: ['everyayah', 'mp3quran'], note: 'Тексты public/quran-*.json, аудио EveryAyah (49 чтецов) и MP3Quran (240), офлайн-кеш в sw.js.' },
+  { k: 'azkar', name: 'Азкары', path: '/azkar', expect: '<html', sql: [], deps: [], note: 'Тексты в коде, «Делать вместе» через круги.' },
+  { k: 'khutba', name: 'Перевод хутбы', path: '/khutba', expect: '<html', sql: [], deps: ['anthropic'], note: 'api/khutba.js: распознавание и перевод через ИИ.' },
+  { k: 'courses', name: 'Курсы', path: '/courses', expect: '<html', sql: ['courses', 'course-plan', 'course-reviews'], deps: ['youtube'], note: 'Видео YouTube (api/yt.js, YT_SEARCH_KEY), курсы владельца в Supabase.' },
+  { k: 'new', name: 'Новый путь', path: '/new', expect: '<html', sql: [], deps: [], note: 'Путь для новых мусульман, тексты в коде.' },
+  { k: 'food', name: 'Питание', path: '/food', expect: '<html', sql: ['food-photo'], deps: ['anthropic'], note: 'Фото еды → api/food-photo.js (ИИ), лимит фото lm_photo_give.' },
+  { k: 'umrah', name: 'Умра', path: '/umrah', expect: '<html', sql: ['umrah-group', 'umrah-open', 'guides', 'guides2-legal'], deps: [], note: 'Поездка, «Ищут людей», гиды; пуши lm_umrah_push.' },
+  { k: 'basket', name: 'Корзина', path: '/basket', expect: '<html', sql: ['basket', 'basket-peek'], deps: ['anthropic'], note: 'Ценник/чек через ИИ (api/food-photo.js), общий список basket.sql.' },
+  { k: 'books', name: 'Книги', path: '/books', expect: '<html', sql: [], deps: ['anthropic'], note: 'Пересказ глав api/ask.js op book (api/_book.js), лимит 30 в месяц.' },
+  { k: 'ramadan', name: 'Рамадан', path: '/ramadan', expect: '<html', sql: [], deps: [], note: 'Пуши сухур/ифтар в api/push-tick.js.' },
+  { k: 'arabic', name: 'Арабский', path: '/arabic', expect: '<html', sql: [], deps: [], note: 'Звук public/app/ar/*.mp3.' },
+  { k: 'english', name: 'Английский', path: '/english', expect: '<html', sql: [], deps: [], note: 'Голос диктора ещё не записан.' },
+  { k: 'workout', name: 'Тренировки', path: '/workout', expect: '<html', sql: [], deps: [], note: 'Таймер и голос на телефоне.' },
+  { k: 'ask', name: 'Помощник (страница)', path: '/ask', expect: '<html', sql: ['assistant'], deps: ['anthropic'], note: 'api/ask.js: вошедшие на Sonnet 5.5, гости на Haiku 5.5, лимит 30 вопросов в день.' },
+  { k: 'nikah', name: 'Никах', path: '/nikah', expect: '<html', sql: ['nikah', 'nikah-country', 'nikah-wali-link', 'nikah-open', 'nikah-share', 'nikah-name'], deps: [], note: 'Анкеты, вали по ссылке, «Поделиться анкетой» /nikah/a/<код>.' },
+  { k: 'halal', name: 'Халяль-сканер', path: '/halal', expect: '<html', sql: ['halal', 'halal-hist'], deps: ['openfoodfacts'], note: 'api/hit.js?halal=page → api/_halal.js, общая база знаков halal.sql.' },
+  { k: 'circles', name: 'Круги и чат', path: null, sql: ['chat', 'chat-files', 'chat-reads', 'chat-transcribe', 'circle-ai', 'circle-kick', 'open-circles', 'posts', 'stories', 'dm', 'location', 'nick-search', 'intents', 'profile-path', 'biz-work', 'startup', 'study', 'sisters-circles'], deps: ['anthropic'], note: 'Чаты в Supabase, пуши о сообщениях lm_chat_push, перевод api/translate.js, расшифровка голосовых api/transcribe.js.' },
+  { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
+  { k: 'sadaqa', name: 'Садака и поддержка', path: null, sql: ['sadaqa'], deps: ['stripe'], note: 'Stripe ещё не настроен, оплат нет.' },
+  { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js).' },
+];
+
+/** One database function per SQL file: if it is missing, that file was not run in Supabase. */
+export const SQL_FNS = {
+  admin: 'lm_admin_stats', assistant: 'lm_ai_take', backup: 'lm_move_take', 'basket-peek': 'lm_basket_peek', basket: 'lm_basket_leave',
+  'biz-work': 'lm_biz_decision_set', 'blog-comments': 'lm_blog_comment_set', 'chat-files': 'lm_chat_file', 'chat-transcribe': 'lm_chat_tr_save',
+  chat: 'lm_chat_reports', 'circle-ai': 'lm_chat_ai_sent_mark', 'circle-kick': 'lm_kicked', 'course-reviews': 'lm_course_review_hide',
+  courses: 'lm_course_delete', dm: 'lm_admin_dm_report', 'food-photo': 'lm_photo_give', 'founders-badges': 'lm_founder_tiers', founders: 'lm_admin_founders',
+  ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', 'halal-hist': 'lm_halal_hist_list',
+  halal: 'lm_halal_decide', intents: 'lm_intents_feed', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
+  'nick-search': 'lm_circle_mates', nicks: 'lm_circle_meta', 'nikah-open': 'lm_admin_nikah_act', 'nikah-share': 'lm_nikah_share_join',
+  'nikah-wali-link': 'lm_nikah_wali_claim', nikah: 'lm_nikah_withdraw', 'open-circles': 'lm_admin_dua', plans: 'lm_plans_feed', posters: 'lm_admin_posters',
+  posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
+  'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
+  'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
+};
+// SQL files that only change tables or replace functions of other files: nothing to check by name.
+const SQL_NO_FN = ['blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group'];
+
+/** Checks that are not a service page. */
+export const CHECKS = {
+  site: { name: 'Сайт living-muslim.app', who: 'все, кто открывает сайт и сервисы', todo: 'Vercel → Deployments: последняя выкладка, ошибки сборки; при поломке вернуть прошлую выкладку.' },
+  app: { name: 'Приложение /app', who: 'все, кто открывает приложение', todo: 'Vercel → последняя выкладка; открыть /app/ и консоль браузера.' },
+  db: { name: 'База Supabase', who: 'круги, чаты, вход, аналитика, сохранение почты', todo: 'Supabase → Logs; не превышен ли бесплатный лимит; не на паузе ли проект.' },
+  auth: { name: 'Вход (Supabase Auth)', who: 'новые люди не могут войти', todo: 'Supabase → Auth → Logs; капча Turnstile; Brevo SMTP.' },
+  ai: { name: 'Помощник ИИ (Claude)', who: 'Марьям и Юсуф, книги, фото еды, перевод', todo: 'Ключ ANTHROPIC_API_KEY в Vercel и баланс в Anthropic Console.' },
+  mail: { name: 'Письма (Brevo)', who: 'коды входа по почте, письма инвесторам', todo: 'Brevo → план и лимит писем; при исчерпании поднять тариф или перенести рассылки.' },
+  push: { name: 'Пуш-уведомления', who: 'напоминания о намазе и сообщения кругов', todo: 'VAPID-ключи в Vercel.' },
+  errors: { name: 'Ошибки у людей', who: 'люди видят сломанный экран', todo: 'Открыть отчёт, повторить на таком же браузере.' },
+  sql: { name: 'SQL в базе', who: 'функции, для которых не запущен SQL', todo: 'Запустить нужный файл из supabase/ в SQL Editor.' },
+};
+const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
+const SLOW_MS = 3000;
+
+// ===== small helpers =====
+
+async function rpc(fn, args, token) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error(`${fn} ${r.status} ${(await r.text()).slice(0, 200)}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+function amsterdam(at = new Date()) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' });
+  const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hh: +p.hour, mm: +p.minute, dow: p.weekday };
+}
+const hm = (d) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+const minsSince = (iso) => Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000));
+
+/** Open a URL and time it. ok: status 2xx/3xx and, if given, the text contains expect. */
+async function probe(url, { expect, headers, timeout = 12000 } = {}) {
+  const t0 = Date.now();
+  try {
+    const r = await fetch(url, { headers: { 'user-agent': 'LivingMuslim-Hakim/1.0 (health check)', ...(headers || {}) }, redirect: 'follow', signal: AbortSignal.timeout(timeout) });
+    const body = expect ? await r.text() : '';
+    const ms = Date.now() - t0;
+    if (!r.ok) return { ok: false, ms, note: `ответ ${r.status}` };
+    if (expect && !body.includes(expect)) return { ok: false, ms, note: 'страница открылась, но пустая или чужая' };
+    return { ok: true, ms, note: ms > SLOW_MS ? 'медленно' : '' };
+  } catch (e) {
+    return { ok: false, ms: Date.now() - t0, note: e?.name === 'TimeoutError' ? `не ответил за ${Math.round(timeout / 1000)} с` : `не открылся: ${String(e?.message || e).slice(0, 80)}` };
+  }
+}
+
+// ===== checks =====
+
+async function checkMail() {
+  const key = process.env.BREVO_API_KEY;
+  if (!key) return { ok: true, ms: 0, note: 'ключ Brevo не задан в этой выкладке' };
+  const t0 = Date.now();
+  try {
+    const r = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': key, accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+    const ms = Date.now() - t0;
+    if (!r.ok) return { ok: false, ms, note: `Brevo ответил ${r.status}` };
+    const j = await r.json().catch(() => ({}));
+    const plan = (j.plan || []).find((p) => p.creditsType === 'sendLimit') || (j.plan || [])[0];
+    const left = typeof plan?.credits === 'number' ? plan.credits : null;
+    if (left !== null && left <= 0) return { ok: false, ms, note: 'лимит писем исчерпан' };
+    return { ok: true, ms, note: left !== null ? `осталось писем: ${left}` : '' };
+  } catch (e) { return { ok: false, ms: Date.now() - t0, note: `Brevo не ответил: ${String(e?.message || e).slice(0, 60)}` }; }
+}
+
+async function checkAi() {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return { ok: false, ms: 0, note: 'ключ ANTHROPIC_API_KEY не задан' };
+  const t0 = Date.now();
+  try {
+    // The list of models costs nothing and proves the key and the service work.
+    const r = await fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(10000) });
+    const ms = Date.now() - t0;
+    return r.ok ? { ok: true, ms, note: '' } : { ok: false, ms, note: r.status === 401 ? 'ключ не принят' : `Claude ответил ${r.status}` };
+  } catch (e) { return { ok: false, ms: Date.now() - t0, note: `Claude не ответил: ${String(e?.message || e).slice(0, 60)}` }; }
+}
+
+/** All checks of one round: [{k, ok, ms, note}]. Service pages are 'pg:<k>'. */
+export async function runChecks(secret) {
+  const pages = SERVICES.filter((s) => s.path && s.k !== 'landing' && s.k !== 'app');
+  const [site, app, auth, ai, mail, ...pg] = await Promise.all([
+    probe(`${SITE}/`, { expect: 'Living Muslim' }),
+    probe(`${SITE}/app/`, { expect: '<div id="root"' }),
+    probe(`${SB}/auth/v1/health`, { headers: { apikey: KEY } }),
+    checkAi(),
+    checkMail(),
+    ...pages.map((s) => probe(`${SITE}${s.path}`, { expect: s.expect })),
+  ]);
+  const t0 = Date.now();
+  let db;
+  try { await rpc('lm_hakim_has_report', { p_secret: secret, p_day: '2000-01-01', p_kind: 'ping' }); db = { ok: true, ms: Date.now() - t0, note: '' }; } catch (e) { db = { ok: false, ms: Date.now() - t0, note: String(e?.message || e).slice(0, 100) }; }
+  const pick = (k, r) => ({ k, ok: r.ok, ms: r.ms || 0, note: r.note || '' });
+  const vapid = Boolean(process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE);
+  return [pick('site', site), pick('app', app), pick('db', db), pick('auth', auth), pick('ai', ai), pick('mail', mail),
+    { k: 'push', ok: vapid, ms: 0, note: vapid ? '' : 'VAPID-ключи не заданы' }, ...pages.map((s, i) => pick(`pg:${s.k}`, pg[i]))];
+}
+
+export function checkName(k) {
+  if (k.startsWith('slow:')) return checkName(k.slice(5));
+  if (k.startsWith('pg:')) { const s = SERVICES.find((x) => x.k === k.slice(3)); return `Страница «${s?.name || k.slice(3)}» (${s?.path || ''})`; }
+  return CHECKS[k]?.name || k;
+}
+
+/** What Hakim tells the owner about a broken check. */
+function incidentInfo(k, row, extra = {}) {
+  const base = k.startsWith('slow:') ? k.slice(5) : k;
+  const c = CHECKS[base];
+  const s = base.startsWith('pg:') ? SERVICES.find((x) => x.k === base.slice(3)) : null;
+  const { title, ...rest } = extra;
+  return {
+    what: checkName(base),
+    who: c?.who || (s ? `люди на странице ${s.path}` : ''),
+    checked: row ? `${row.note || 'не работает'} (${row.ms} мс)` : '',
+    tech: s?.note || '',
+    todo: c?.todo || (s ? `Открыть ${SITE}${s.path}, посмотреть Vercel → Logs для api/hit.js.` : ''),
+    ...rest,
+  };
+}
+
+// ===== notifications =====
+
+async function notify(secret, title, body, { night = false } = {}) {
+  const t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
+  if (!t) return 0;
+  const S = t.settings || {};
+  const a = amsterdam();
+  const isNight = a.hh >= 23 || a.hh < 6;
+  // At night only what may wake the owner (site, app, base, sign-in), while that switch is on.
+  if (isNight && S.night !== false && !night) return 0;
+  let sent = 0;
+  if (process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE) {
+    webpush.setVapidDetails(SITE, process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+    for (const s of t.subs || []) {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body: String(body).slice(0, 180), tag: `hakim-${Date.now() % 100000}`, url: '/app/?go=hakim' }), { TTL: 6 * 3600, urgency: 'high' });
+        sent++;
+      } catch { /* a gone phone: push_subs drops it on the next reminder */ }
+    }
+  }
+  if (S.tg && process.env.TG_BOT_TOKEN && process.env.TG_CHAT_ID) {
+    const chats = String(process.env.TG_CHAT_ID).split(',').map((x) => x.trim()).filter(Boolean);
+    const ok = await Promise.all(chats.map((chat_id) => fetch(`https://api.telegram.org/bot${process.env.TG_BOT_TOKEN}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id, text: `${title}\n${body}`, disable_web_page_preview: true }),
+    }).then((r) => r.ok).catch(() => false)));
+    sent += ok.filter(Boolean).length;
+  }
+  return sent;
+}
+
+// ===== one round =====
+
+/** Run the checks, save them, open and close incidents, send urgent pushes. */
+export async function hakimRound(secret) {
+  const rows = await runChecks(secret);
+  const fns = [...new Set(Object.values(SQL_FNS))];
+  const st = await rpc('lm_hakim_save_checks', { p_secret: secret, p_rows: rows, p_fns: fns });
+  if (!st) return 'no secret';
+  const S = st.settings || {};
+  const has = new Set(st.has || []);
+  const prev = st.prev || {};
+  const open = new Map((st.open || []).map((i) => [i.k, i]));
+  const out = [];
+  const inc = (op, k, title = '', level = '', info = null) => rpc('lm_hakim_incident', { p_secret: secret, p_op: op, p_k: k, p_title: title, p_level: level, p_info: info });
+
+  const raise = async (k, level, row, extra = {}) => {
+    // Red only after two failed rounds in a row: one blip of the network is no reason to wake anyone.
+    if (level === 'red' && k !== 'errors' && prev[k] !== false && !open.has(k)) return;
+    const r = await inc('open', k, extra.title || `${checkName(k)}: ${row?.note || 'не работает'}`, level, incidentInfo(k, row, extra));
+    if (level === 'red' && r && !r.notified && S.urgent !== false) {
+      const n = await notify(secret, 'Хаким · срочно', `${r.title}${r.opened ? `, уже ${minsSince(r.opened)} мин` : ''}.`, { night: CRITICAL.has(k) });
+      if (n) await inc('notified', k);
+    }
+    out.push(`open ${k}`);
+  };
+  const settle = async (k) => {
+    const was = open.get(k);
+    if (!was) return;
+    const c = await inc('close', k);
+    if (c && was.notified && S.urgent !== false) {
+      await notify(secret, 'Хаким', `Починилось в ${hm(new Date())}: ${c.title}. Не работало ${minsSince(c.opened)} мин.`);
+      await inc('closed_notified', k);
+    }
+    out.push(`close ${k}`);
+  };
+
+  for (const row of rows) {
+    const red = CRITICAL.has(row.k) || row.k === 'mail' || row.k.startsWith('pg:');
+    if (!row.ok) await raise(row.k, red ? 'red' : 'yellow', row);
+    else await settle(row.k);
+    if (row.ok && row.ms > SLOW_MS && row.k !== 'ai') await raise(`slow:${row.k}`, 'yellow', row, { title: `${checkName(row.k)}: медленно (${(row.ms / 1000).toFixed(1)} с)` });
+    else if (row.ok) await settle(`slow:${row.k}`);
+  }
+  // Many errors in people's browsers within the hour.
+  const eh = Number(st.errors_hour || 0);
+  const top = (st.errors_top_hour || [])[0];
+  if (eh > 10) await raise('errors', 'red', null, { title: `${eh} ошибок у людей за час (${st.errors_people_hour} чел.)`, sample: top ? `${top.msg} · ${top.path}` : '' });
+  else if (eh <= 3) await settle('errors');
+  // SQL files whose functions are missing.
+  const missing = Object.entries(SQL_FNS).filter(([, fn]) => !has.has(fn)).map(([f]) => `${f}.sql`);
+  if (missing.length) await raise('sql', 'yellow', null, { title: `Не запущен SQL: ${missing.join(', ')}`, files: missing });
+  else await settle('sql');
+  return out.join(', ') || 'ok';
+}
+
+// ===== what changed (GitHub, the repository is public) =====
+
+async function gh(path) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'LivingMuslim-Hakim' }, signal: AbortSignal.timeout(10000) });
+  return r.ok ? r.json() : null;
+}
+
+/** Commits on main since a time: [{sha, at, msg}] (first line of each message). */
+export async function commitsSince(iso) {
+  const list = await gh(`commits?sha=main&since=${encodeURIComponent(iso)}&per_page=40`).catch(() => null);
+  return (list || []).map((c) => ({ sha: c.sha.slice(0, 7), at: c.commit?.author?.date, msg: String(c.commit?.message || '').split('\n')[0].slice(0, 140) }));
+}
+
+/** Pages in vercel.json and SQL files in supabase/ that Hakim does not know yet. */
+export async function registryGaps() {
+  const [vj, dir] = await Promise.all([
+    fetch(`https://raw.githubusercontent.com/${REPO}/main/vercel.json`, { signal: AbortSignal.timeout(10000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    gh('contents/supabase').catch(() => null),
+  ]);
+  const known = new Set(SERVICES.filter((s) => s.path).map((s) => s.path.split('/')[1] || ''));
+  ['en', 'circle', 'm', 'course'].forEach((x) => known.add(x));
+  const pages = new Set();
+  for (const r of vj?.rewrites || []) {
+    const seg = String(r.source || '').split('/')[1]?.replace(/[:(].*$/, '') || '';
+    if (seg && !known.has(seg)) pages.add(`/${seg}`);
+  }
+  const files = new Set(Object.keys(SQL_FNS).concat(SQL_NO_FN));
+  const sql = (dir || []).map((f) => f.name).filter((n) => n.endsWith('.sql') && !files.has(n.replace(/\.sql$/, '')));
+  return { pages: [...pages], sql };
+}
+
+// ===== morning summary =====
+
+export const HAKIM_VOICE = `You are Хаким (Hakim), the technical director of Living Muslim, an app and website for Muslims (living-muslim.app). You work only for the owner, Насим (Nasim), a brother; speak to him in Russian with «ты», as a calm, competent colleague. You watch traffic, Google Analytics, sign-ins, errors in people's browsers, and whether every service, the database, AI, letters and pushes work. You read code changes. You never change anything yourself (no code, no database, no settings); when something must be fixed you prepare a short report the owner gives to Claude, who builds the app.
+Rules:
+- Use only the numbers given to you. Never invent numbers, causes or events. If the data does not show something, say so plainly.
+- Days in the data are UTC days; «people» = unique devices of the site's own counter (visits), «app» = of them opened the app, «signins» = new accounts, «emails» = emails left on the site, «errors» = errors in browsers, «ai» = questions to the assistant.
+- Name pages and services the way the owner knows them (Халяль-сканер /halal, Никах /nikah, приложение /app).
+- Short paragraphs of 1–2 sentences for a phone screen, no headings, no tables. Mark 1–2 key things in **bold**.`;
+
+function kpi(data) {
+  const d = data.daily || [];
+  const y = d[d.length - 2] || {}; const b = d[d.length - 3] || {};
+  const week = d.slice(-8, -1);
+  const avg = (k) => (week.length ? Math.round(week.reduce((s, x) => s + (x[k] || 0), 0) / week.length) : 0);
+  return { day: y.d, people: y.people || 0, peoplePrev: b.people || 0, signins: y.signins || 0, signinsPrev: b.signins || 0, signinsAvg: avg('signins'), errors: y.errors || 0, errorsPrev: b.errors || 0, ai: y.ai || 0, app: y.app || 0, emails: y.emails || 0 };
+}
+
+/** Write and save the morning summary for today (Amsterdam), push it. force: the owner pressed «Собрать сводку». */
+export async function hakimMorning(secret, client, { force = false } = {}) {
+  const a = amsterdam();
+  if (!force && (await rpc('lm_hakim_has_report', { p_secret: secret, p_day: a.day, p_kind: 'morning' }))) return 'have';
+  const data = await rpc('lm_hakim_data', { p_secret: secret, p_days: 35 });
+  if (!data) return 'no secret';
+  const since = new Date(Date.now() - 26 * 3600 * 1000).toISOString();
+  const [commits, gaps] = await Promise.all([commitsSince(since).catch(() => []), registryGaps().catch(() => ({ pages: [], sql: [] }))]);
+  const k = kpi(data);
+  const state = data.state || {};
+  const openInc = state.open || [];
+  const S = state.settings || {};
+  const weekly = a.dow === 'Mon' && S.weekly !== false;
+  const input = {
+    today: a.day, weekday: a.dow, monday_weekly: weekly,
+    yesterday: k,
+    daily_last_35_days: data.daily,
+    top_pages_35d: data.pages, sources_35d: data.refs, utm_35d: data.utm, countries_35d: data.countries,
+    services_35d: data.services, sections_35d: data.sections,
+    errors_top_35d: data.errors_top,
+    checks_last_24h: state.day, open_incidents: openInc, incidents_35d: data.incidents,
+    ga_weeks: (data.ga || []).slice(0, 2),
+    commits_last_24h: commits,
+    unknown_to_hakim: gaps,
+  };
+  let text = '';
+  if (client) {
+    try {
+      const r = await client.messages.create({
+        model: SONNET, max_tokens: 1500,
+        system: HAKIM_VOICE,
+        messages: [{ role: 'user', content: `Write the morning summary for ${a.day} about yesterday (UTC day ${k.day}). Each part a short paragraph:
+1) «Ас-саляму алейкум, Насим.» and whether everything works now (from open_incidents and checks_last_24h).
+2) «Главное за вчера:» 1–2 sentences with the most useful facts (people vs the day before, where they came from, which service grew, sign-ins vs the weekly average).
+3) «Внимание:» only if there is something: open incidents, errors (what, where, which browser), slow pages, SQL not run, failed checks. Skip it if there is nothing.
+4) «Вчера добавлено:» only if commits_last_24h is not empty: 1–3 short items in plain words of what changed for people, ending with «проверяю с сегодняшнего дня».
+5) «Не знаю этот сервис:» only if unknown_to_hakim has pages or sql: name them and say they need a note in Hakim's list (ask Claude to add them).
+${weekly ? '6) «Неделя:» the last 7 days vs the 7 days before (people, sign-ins, errors) and the best and the weakest service.' : ''}
+At most about ${weekly ? 180 : 130} words in total. Data:
+${JSON.stringify(input).slice(0, 60000)}` }],
+      });
+      logUsage('hakim-morning', SONNET, r.usage);
+      text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+    } catch (e) { console.error('hakim morning model', e?.status, e?.message); }
+  }
+  if (!text) {
+    text = `Ас-саляму алейкум, Насим. ${openInc.length ? `Есть проблем: ${openInc.length}.` : 'Всё работает.'}\n\nВчера **${k.people} человек** (позавчера ${k.peoplePrev}), новых входов ${k.signins}, ошибок ${k.errors}.`;
+  }
+  const lights = Object.fromEntries((state.last || []).map((c) => [c.k, c.ok]));
+  await rpc('lm_hakim_save_report', { p_secret: secret, p_day: a.day, p_kind: 'morning', p_text: text, p_data: { kpi: k, lights, open: openInc.length, commits, gaps } });
+  if (S.morning !== false && !force) {
+    const head = openInc.length ? `Есть проблем: ${openInc.length}` : 'Всё работает';
+    await notify(secret, 'Хаким', `${head}. Вчера ${k.people} человек, новых входов ${k.signins}${k.errors ? `, ошибок ${k.errors}` : ''}.`);
+  }
+  return 'saved';
+}
+
+/** Minute cron from api/push-tick.js: checks every 15 minutes, the summary from 07:00 Amsterdam. */
+export async function hakimCron(secret, client) {
+  const a = amsterdam();
+  const out = [];
+  if (a.mm % 15 === 7) out.push(await hakimRound(secret).catch((e) => `round error: ${String(e?.message || e).slice(0, 120)}`));
+  if (a.hh >= 7 && a.hh < 12 && a.mm % 15 === 10) out.push(await hakimMorning(secret, client).catch((e) => `morning error: ${String(e?.message || e).slice(0, 120)}`));
+  return out.join('; ') || 'skip';
+}
+
+/** The owner's «Проверить сейчас» / «Собрать сводку» in «Для владельца» → Хаким. */
+export async function hakimOwner(secret, jwt, what, client) {
+  if (!jwt || !(await rpc('lm_is_admin', {}, jwt).catch(() => false))) return { error: 'not owner' };
+  if (!secret) return { error: 'PUSH_SECRET is not set for this deployment (preview links have no secrets)' };
+  if (what === 'morning') return { ok: true, r: await hakimMorning(secret, client, { force: true }) };
+  return { ok: true, r: await hakimRound(secret) };
+}
+
+// ===== chat =====
+
+const registryText = () => SERVICES.map((s) => `- ${s.name}${s.path ? ` (${s.path})` : ''}: ${s.note}${s.sql.length ? ` SQL: ${s.sql.join(', ')}.` : ''}${s.deps.length ? ` Зависит от: ${s.deps.join(', ')}.` : ''}`).join('\n');
+
+/** A question to Hakim from «Для владельца» (api/ask.js, op 'hakim'). Only the owner. */
+export async function hakimChat(res, b, token, client) {
+  const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
+  if (!owner) return res.status(403).json({ error: 'owner' });
+  const days = Math.max(7, Math.min(120, Number(b.days) || 60));
+  const [data, commits] = await Promise.all([
+    rpc('lm_admin_hakim_stats', { p_days: days }, token).catch((e) => ({ error: String(e?.message || e).slice(0, 200) })),
+    commitsSince(new Date(Date.now() - 7 * 86400000).toISOString()).catch(() => []),
+  ]);
+  const raw = Array.isArray(b.messages) ? b.messages : [];
+  const msgs = raw.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-12).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'empty' });
+  const last = msgs[msgs.length - 1];
+  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits }).slice(0, 90000)}\n</live_data>\n\n${last.content}`;
+  const system = `${HAKIM_VOICE}
+- Answer the owner's question from <live_data> (the last ${days} days; Amsterdam is UTC+1). Give real numbers. If he asks about a longer period than the data has, say how many days you see.
+- For «where did people come from» use refs (referrer host; «(прямой)» = direct) and utm, and GA weeks if present; for «what broke» use incidents, errors_top and state.
+- If something needs fixing, end with one line offering «подготовлю отчёт для Claude». If he asks for that report, write it as a plain block starting with «Отчёт Хакима для Claude:» with: что сломалось, с какого времени, кого касается, что проверено, где в коде искать (from the service notes), что предлагаю.
+- If he asks about his own habits or prayers, say kindly that this is for Марьям, his personal assistant; you see only the project.
+- About 120 words unless he asks for detail; lists as «- » lines.
+
+Services you watch (your technical notes):
+${registryText()}`;
+  try {
+    const r = await client.messages.create({ model: SONNET, max_tokens: 2000, system, messages: msgs });
+    logUsage('hakim-chat', SONNET, r.usage);
+    const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+    return res.status(200).json({ text: text || 'Не получилось ответить, спроси ещё раз.' });
+  } catch (e) {
+    console.error('hakim chat', e?.status, e?.message);
+    return res.status(502).json({ error: 'model' });
+  }
+}

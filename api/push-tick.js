@@ -4,6 +4,8 @@ import webpush from 'web-push';
 import adhan from 'adhan';
 import { BUILTIN_COURSES } from './_builtin-courses.js';
 import { gaCron, gaRefresh } from './_ga.js';
+import Anthropic from '@anthropic-ai/sdk';
+import { hakimCron, hakimOwner } from './_hakim.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -374,6 +376,16 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
     }
   }
+  // The owner's «Проверить сейчас» / «Собрать сводку» in «Для владельца» → Хаким (api/_hakim.js).
+  if (req.query?.hakim === 'check' || req.query?.hakim === 'morning') {
+    const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    try {
+      const out = await hakimOwner(secret, jwt, req.query.hakim, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null);
+      return res.status(out.error ? 403 : 200).json(out);
+    } catch (e) {
+      return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
+    }
+  }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
   webpush.setVapidDetails('mailto:alpinskamarina@gmail.com', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
 
@@ -406,5 +418,6 @@ export default async function handler(req, res) {
   const asks = await askPush(secret);
   const posts = await postPush(secret);
   const ga = await gaCron(secret, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga });
+  const hakim = await hakimCron(secret, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim });
 }
