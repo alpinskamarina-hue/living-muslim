@@ -85,7 +85,7 @@ export const CHECKS = {
   db: { name: 'База Supabase', who: 'круги, чаты, вход, аналитика, сохранение почты', todo: 'Supabase → Logs; не превышен ли бесплатный лимит; не на паузе ли проект.' },
   auth: { name: 'Вход (Supabase Auth)', who: 'новые люди не могут войти', todo: 'Supabase → Auth → Logs; капча Turnstile; Brevo SMTP.' },
   ai: { name: 'Помощник ИИ (Claude)', who: 'Марьям и Юсуф, книги, фото еды, перевод', todo: 'Ключ ANTHROPIC_API_KEY в Vercel и баланс в Anthropic Console.' },
-  mail: { name: 'Письма (Brevo)', who: 'коды входа по почте, письма инвесторам', todo: 'Brevo → план и лимит писем; при исчерпании поднять тариф или перенести рассылки.' },
+  mail: { name: 'Письма (Brevo)', who: 'коды входа по почте, письма инвесторам', todo: 'Brevo → Transactional → Logs (что ушло и что нет); план и лимит писем. Ключ в Vercel ограничен правом «Transactional email», поэтому /v3/account даёт 403 — это норма.' },
   push: { name: 'Пуш-уведомления', who: 'напоминания о намазе и сообщения кругов', todo: 'VAPID-ключи в Vercel.' },
   errors: { name: 'Ошибки у людей', who: 'люди видят сломанный экран', todo: 'Открыть отчёт, повторить на таком же браузере.' },
   sql: { name: 'SQL в базе', who: 'функции, для которых не запущен SQL', todo: 'Запустить нужный файл из supabase/ в SQL Editor.' },
@@ -131,18 +131,33 @@ async function probe(url, { expect, headers, timeout = 12000 } = {}) {
 // ===== checks =====
 
 async function checkMail() {
+  // The Vercel key is restricted in Brevo to the "Transactional email" scope (safer), so /v3/account answers 403
+  // for it. Check the key with a transactional endpoint instead; 401 = key refused, 403 = scope only (still sends).
   const key = process.env.BREVO_API_KEY;
   if (!key) return { ok: true, ms: 0, note: 'ключ Brevo не задан в этой выкладке' };
   const t0 = Date.now();
+  const h = { headers: { 'api-key': key, accept: 'application/json' }, signal: AbortSignal.timeout(10000) };
   try {
-    const r = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': key, accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+    const r = await fetch('https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1', h);
     const ms = Date.now() - t0;
-    if (!r.ok) return { ok: false, ms, note: `Brevo ответил ${r.status}` };
-    const j = await r.json().catch(() => ({}));
-    const plan = (j.plan || []).find((p) => p.creditsType === 'sendLimit') || (j.plan || [])[0];
-    const left = typeof plan?.credits === 'number' ? plan.credits : null;
-    if (left !== null && left <= 0) return { ok: false, ms, note: 'лимит писем исчерпан' };
-    return { ok: true, ms, note: left !== null ? `осталось писем: ${left}` : '' };
+    if (r.status === 401) return { ok: false, ms, note: 'Brevo не принял ключ (401): ключ отозван или заменён' };
+    if (r.ok) {
+      const j = await r.json().catch(() => ({}));
+      const sent = Number(j.requests) || 0, bad = (Number(j.hardBounces) || 0) + (Number(j.blocked) || 0) + (Number(j.invalid) || 0);
+      if (sent >= 5 && bad / sent > 0.5) return { ok: false, ms, note: `за сутки ${sent} писем, не дошло ${bad}` };
+      return { ok: true, ms, note: `за сутки писем: ${sent}${bad ? `, не дошло ${bad}` : ''}` };
+    }
+    // other scope limits: try the account (plan and credits) only as a bonus
+    const a = await fetch('https://api.brevo.com/v3/account', h).catch(() => null);
+    if (a?.ok) {
+      const j = await a.json().catch(() => ({}));
+      const plan = (j.plan || []).find((p) => p.creditsType === 'sendLimit') || (j.plan || [])[0];
+      const left = typeof plan?.credits === 'number' ? plan.credits : null;
+      if (left !== null && left <= 0) return { ok: false, ms, note: 'лимит писем исчерпан' };
+      return { ok: true, ms, note: left !== null ? `осталось писем: ${left}` : '' };
+    }
+    if (r.status === 403 || a?.status === 403) return { ok: true, ms, note: 'ключ рабочий (права только на отправку)' };
+    return { ok: false, ms, note: `Brevo ответил ${r.status}` };
   } catch (e) { return { ok: false, ms: Date.now() - t0, note: `Brevo не ответил: ${String(e?.message || e).slice(0, 60)}` }; }
 }
 
