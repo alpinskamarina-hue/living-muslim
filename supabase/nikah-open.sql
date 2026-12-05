@@ -163,7 +163,8 @@ language sql stable security definer set search_path = public as $$
     'km', _lm_nk_about_km(_lm_nk_km(v.lat, v.lng, p.lat, p.lng)), 'wali', case when p.gender = 'f' and not p.self_wali then true else false end,
     'photo', p.photo,
     'pic', case when p.pic is null then null when p.photo = 'open' then p.pic
-      when p.photo = 'blur' and exists (select 1 from nikah_likes l where l.from_uid = v.uid and l.to_uid = p.uid and l.photo_ok) then p.pic else null end,
+      when p.photo = 'blur' and exists (select 1 from nikah_likes l where (l.from_uid = v.uid and l.to_uid = p.uid and l.photo_ok)
+        or (l.status = 'yes' and l.from_uid = p.uid and l.to_uid = v.uid)) then p.pic else null end,
     'blur', case when p.photo = 'blur' then p.pic_blur else null end,
     'like', (select l.status from nikah_likes l where l.from_uid = v.uid and l.to_uid = p.uid),
     'contact', case when exists (select 1 from nikah_likes l where l.status = 'yes' and ((l.from_uid = v.uid and l.to_uid = p.uid) or (l.from_uid = p.uid and l.to_uid = v.uid))) then p.contact else '' end);

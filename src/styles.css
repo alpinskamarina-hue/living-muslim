@@ -8079,3 +8079,11 @@ body.hp-on { background: var(--bg); }
 .sv-nikah .nks-shield { background: #e3f0ee; color: #0f4a47; }
 .sv-nikah .pri-btn { background: linear-gradient(180deg, #c4623a, #a94f2c); border-color: #a94f2c; box-shadow: 0 3px 0 #8a3f22; color: #fff; }
 .sv-nikah .tiny, .sv-nikah .page-sub, .sv-nikah .fd-lbl { color: #86735f; }
+.nko { color-scheme: light; }
+.sv-nikah .nks-tabs button { background: transparent; color: #86735f; border-color: transparent; box-shadow: none; }
+.sv-nikah .nks-tabs button[aria-pressed="true"] { border-color: transparent; box-shadow: 0 1px 0 #e6d2b0; }
+.sv-nikah .nks-tile b { color: #0f5c5a; }
+.sv-nikah .nks-tile small { color: #86735f; }
+.sv-nikah .nks-shield b { color: #0f5c5a; }
+.sv-nikah .link-btn { color: #0f5c5a; }
+.sv-nikah .ghost-btn { border-color: #16736f; color: #0f5c5a; background: #fff; }
