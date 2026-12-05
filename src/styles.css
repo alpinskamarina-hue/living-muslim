@@ -7817,3 +7817,15 @@ body.hp-on { background: var(--bg); }
 .ny-sheet .ny-box p { color: var(--ink); }
 .ny-sheet .fp-note, .tg-sheet .fp-note, .hs-sheet .hs-note { color: var(--ink-2); }
 .az-end .tg-card b { color: var(--ink); }
+/* «Делать вместе» in the other services (05.12.2026) */
+.wk-tg { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.wk-tg .tg-card b { color: var(--ink); }
+.wk-tg .tg-open { color: var(--on-dark); border-color: rgba(255, 255, 255, .35); }
+.lh-tg { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.lh-tg .tg-card { max-width: none; box-shadow: none; border: 1px solid var(--line); }
+.q-list > .tg-card, .sv-tg .tg-card { max-width: none; margin: 14px 0 6px; box-shadow: none; border: 1px solid var(--line); }
+.q-list > .tg-open { margin-bottom: 8px; }
+.tg-khatm { max-height: 86vh; overflow: auto; }
+.tg-khatm .umrah-c { margin: 0 0 10px; }
+.tg-khatm .pri-btn, .tg-khatm .ghost-btn { width: 100%; }
+.lh-tg .tg-open { color: var(--on-dark); border-color: rgba(255, 255, 255, .35); }

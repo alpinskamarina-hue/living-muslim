@@ -5,6 +5,8 @@
 // (a course after lesson 1, «Новый путь» after step 3). They use the same data on this phone as the app (one store), so a
 // person who already uses the app sees their own city, madhab and zakat. No limit (nothing here costs money);
 // signing in is offered gently once, on the second visit, to keep everything on any phone.
+import { TgStart } from './Together';
+import { isCloud } from '../cloud';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAppState } from '../store';
 import { dayKey, hhmm } from '../dates';
@@ -610,6 +612,7 @@ function RamadanBody({ state, update, today }: { state: St; update: Upd; today: 
         </div>
       )}
       <ShareBtn label={mon.state === 'next' ? _tj("«Рамадан через {0}» другу", days(mon.daysTo)) : _t("Поделиться временем ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })} />
+      {isCloud && <div className="sv-tg"><TgStart k="fast" state={state} today={today} /></div>}
       <div className="sv-sess"><Ramadan page state={state} update={update} today={today} onClose={() => undefined} /></div>
       <p className="tiny">{_t("Сухур до Фаджра, ифтар в Магриб. Расчёт: Всемирная исламская лига; день начала по календарю Умм аль-Кура, в твоей стране он может отличаться на день.")}</p>
     </>

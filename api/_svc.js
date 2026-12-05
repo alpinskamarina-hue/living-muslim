@@ -52,7 +52,12 @@ const T = {
     ask: { kick: 'ПОМОЩНИК', title: 'Спроси помощника Living Muslim', h: 'Спроси помощника о намазе, Коране и привычках', d: 'Юсуф для братьев, Марьям для сестёр. 2 вопроса без входа. Ответы ИИ, не фетва.', foot: 'Ответы ИИ, не фетва' },
     books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
-    tg: { kick: 'ВМЕСТЕ', azkar: 'Азкары вместе', what: 'утренние и вечерние азкары', days: (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дня' : 'дней'}`, by: '{0} зовёт тебя: {1} вместе', anon: 'Тебя зовут: {0} вместе', d: '5 минут утром и вечером. В круге видно только «прочитал сегодня», можно мягко напомнить друг другу.', foot: 'Вместе легче не бросать' },
+    tg: { kick: 'ВМЕСТЕ', azkar: 'Азкары вместе', what: 'утренние и вечерние азкары', K: {
+      quran: ['Хатм вместе', 'хатм Корана', 'Каждый берёт свободные джузы. В круге видно, сколько уже прочитано вместе.'],
+      workout: ['Тренировка вместе', 'тренировки по 12 минут', '12 минут в день дома. В круге видно только «сделал сегодня», можно мягко напомнить друг другу.'],
+      arabic: ['Арабский вместе', 'учить арабский', 'Урок дня 10–15 минут. В круге видно только «позанимался сегодня», можно мягко напомнить.'],
+      english: ['Английский вместе', 'учить английский', 'Урок дня 10–15 минут. В круге видно только «позанимался сегодня», можно мягко напомнить.'],
+      fast: ['Постимся вместе', 'пост в Рамадан', 'В круге видно только «постился сегодня». Причины пропуска не видит никто.'] }, days: (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дня' : 'дней'}`, by: '{0} зовёт тебя: {1} вместе', anon: 'Тебя зовут: {0} вместе', d: '5 минут утром и вечером. В круге видно только «прочитал сегодня», можно мягко напомнить друг другу.', foot: 'Вместе легче не бросать' },
     city: 'Время намаза: {0}', names: ['Фаджр', 'Зухр', 'Аср', 'Магриб', 'Иша'],
   },
   en: {
@@ -89,7 +94,12 @@ const T = {
     ask: { kick: 'ASSISTANT', title: 'Ask the Living Muslim assistant', h: 'Ask about prayer, the Quran and habits', d: 'Yusuf for brothers, Maryam for sisters. 2 questions without sign-up. AI answers, not a fatwa.', foot: 'AI answers, not a fatwa' },
     books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
-    tg: { kick: 'TOGETHER', azkar: 'Adhkar together', what: 'the morning and evening adhkar', days: (n) => `${n} ${n === 1 ? 'day' : 'days'}`, by: '{0} invites you: {1} together', anon: 'You are invited: {0} together', d: '5 minutes morning and evening. The circle only sees «read today», and you can gently remind each other.', foot: 'Easier to keep going together' },
+    tg: { kick: 'TOGETHER', azkar: 'Adhkar together', what: 'the morning and evening adhkar', K: {
+      quran: ['Khatm together', 'a Quran khatm', 'Everyone takes free juz. The circle sees how much is read together.'],
+      workout: ['Workout together', '12-minute workouts', '12 minutes a day at home. The circle only sees «done today», and you can gently remind each other.'],
+      arabic: ['Arabic together', 'learning Arabic', 'A 10–15 minute lesson a day. The circle only sees «studied today».'],
+      english: ['English together', 'learning English', 'A 10–15 minute lesson a day. The circle only sees «studied today».'],
+      fast: ['Fasting together', 'the Ramadan fast', 'The circle only sees «fasted today». Nobody sees the reasons for a missed day.'] }, days: (n) => `${n} ${n === 1 ? 'day' : 'days'}`, by: '{0} invites you: {1} together', anon: 'You are invited: {0} together', d: '5 minutes morning and evening. The circle only sees «read today», and you can gently remind each other.', foot: 'Easier to keep going together' },
     city: 'Prayer times: {0}', names: ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'],
   },
 };
@@ -246,14 +256,16 @@ async function look(req) {
     const code = clean(req.query.code, 16).replace(/[^a-z0-9]/gi, '');
     const n = clean(req.query.n, 40);
     // «Делать вместе» (05.12.2026): the invite carries the shared deed and who invites.
-    if (req.query.t === 'azkar') {
+    const tk = String(req.query.t || '');
+    if (tk === 'azkar' || (tk && t.tg.K[tk])) {
       const x = t.tg;
+      const [kh, kw, kd] = tk === 'azkar' ? [x.azkar, x.what, x.d] : x.K[tk];
       const days = Math.max(0, Math.min(365, parseInt(String(req.query.d || '0'), 10) || 0));
       const by = clean(req.query.by, 30);
-      const head = days ? `${x.azkar} · ${x.days(days)}` : x.azkar;
-      const title = by ? fill(x.by, by, x.what) : fill(x.anon, x.what);
-      const tg = { t: 'azkar', ...(days ? { d: String(days) } : {}), ...(by ? { by } : {}), ...(/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.ts || '')) ? { ts: String(req.query.ts) } : {}) };
-      return { lang, s, code, n, kick: x.kick, h: head, d: by ? `${title}. ${x.d}` : x.d, foot: x.foot, title, tg };
+      const head = days ? `${kh} · ${x.days(days)}` : kh;
+      const title = by ? fill(x.by, by, kw) : fill(x.anon, kw);
+      const tg = { t: tk, ...(days ? { d: String(days) } : {}), ...(by ? { by } : {}), ...(/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.ts || '')) ? { ts: String(req.query.ts) } : {}) };
+      return { lang, s, code, n, kick: x.kick, h: head, d: by ? `${title}. ${kd}` : kd, foot: x.foot, title, tg };
     }
     return { lang, s, code, n, kick: t.circle.kick, h: n ? fill(t.circle.named, n) : t.circle.h, d: t.circle.d, foot: t.circle.foot, title: n ? fill(t.circle.named, n) : t.circle.h };
   }

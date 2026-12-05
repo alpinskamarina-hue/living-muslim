@@ -1,3 +1,5 @@
+import { TgStart } from './Together';
+import { isCloud } from '../cloud';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, Card, LangState, Mark } from '../types';
 import { uid } from '../store';
@@ -385,6 +387,7 @@ function TodayCard({ lang, state, today, due, onStart, onReview }: { lang: Cours
       ) : (
         <button type="button" className="lh-btn" onClick={finished ? onReview : onStart}>{finished ? _t("Повторить слова") : c.done.length || c.day > (c.from ?? 0) ? _t("Продолжить") : _t("Начать занятие")}</button>
       )}
+      {doneToday && isCloud && <div className="lh-tg"><TgStart k={lang === 'ar' ? 'arabic' : 'english'} state={state} today={today} /></div>}
     </div>
   );
 }
