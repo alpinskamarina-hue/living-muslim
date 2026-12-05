@@ -4,7 +4,7 @@ import { LANG, _t, _tj } from '../i18n';
 import { PIcon } from './PIcon';
 import { track } from '../usage';
 
-type K = 'prayer' | 'qibla' | 'mosques' | 'ramadan' | 'quran' | 'azkar' | 'arabic' | 'english' | 'ask' | 'workout' | 'zakat' | 'umrah' | 'food' | 'books' | 'basket' | 'test' | 'courses' | 'new' | 'khutba' | 'halal';
+type K = 'prayer' | 'qibla' | 'mosques' | 'ramadan' | 'quran' | 'azkar' | 'arabic' | 'english' | 'ask' | 'workout' | 'zakat' | 'umrah' | 'food' | 'books' | 'basket' | 'test' | 'courses' | 'new' | 'khutba' | 'halal' | 'nikah';
 
 const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string }> = {
   prayer: { ic: 'clock', t: () => _t("Время намаза"), s: () => _t("Для твоего города") },
@@ -27,6 +27,7 @@ const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string
   new: { ic: 'sunrise', t: () => _t("Новый путь"), s: () => _t("Для новых мусульман") },
   khutba: { ic: 'mic', t: () => _t("Перевод хутбы"), s: () => _t("Живой текст в мечети") },
   halal: { ic: 'scan', t: () => _t("Халяль-сканер"), s: () => _t("Штрихкод в магазине") },
+  nikah: { ic: 'rings', t: () => _t("Никах"), s: () => _t("Через вали и своих людей") },
 };
 
 /** Four neighbours for each page, by what a person there needs next. */
@@ -52,6 +53,7 @@ const NEAR: Record<string, K[]> = {
   new: ['prayer', 'quran', 'azkar', 'ask'],
   khutba: ['mosques', 'prayer', 'quran', 'arabic'],
   halal: ['basket', 'food', 'zakat', 'prayer'],
+  nikah: ['courses', 'test', 'ask', 'quran'],
 };
 
 /** How many services there are (each one in INFO has its own page). */

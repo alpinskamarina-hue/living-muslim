@@ -7932,3 +7932,49 @@ body.hp-on { background: var(--bg); }
 .rf-ph { display: block; margin: 14px 2px 6px; font-size: 16px; }
 .rf-post { padding: 10px 12px; margin-bottom: 8px; text-align: left; }
 .asv-post { margin-top: 18px; }
+
+/* Никах отдельным сервисом /nikah (05.12.2026) */
+.nks { display: flex; flex-direction: column; gap: 12px; }
+.nks-tabs { padding: 0; max-width: none; }
+.nks-tabs button { font-size: 13.5px; padding: 8px 4px; }
+.nks-path { display: flex; flex-direction: column; gap: 4px; }
+.nks-st { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--line); }
+.nks-st:first-of-type { border-top: 0; }
+.nks-st b { display: block; font-size: 14.5px; }
+.nks-st small { display: block; color: var(--ink-2); font-size: 12.5px; line-height: 1.35; margin-top: 2px; }
+.nks-n { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--green-2); background: var(--surface); }
+.nks-lbl { margin: 4px 2px -4px; }
+.nks-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nks-tile { text-align: left; border: 1.5px solid var(--green-soft); background: var(--surface); border-radius: 14px; padding: 11px 12px; color: var(--ink); }
+.nks-tile b { display: block; color: var(--green-2); font-size: 14px; }
+.nks-tile small { color: var(--ink-2); font-size: 12px; }
+.nks-shield { display: flex; flex-direction: column; gap: 4px; background: var(--green-soft); border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.4; color: var(--ink); }
+.nks-shield b { font-size: 14px; color: var(--green-2); }
+.nks-back { align-self: flex-start; }
+.nks-h { font-family: var(--serif, inherit); font-size: 20px; margin: 0; }
+.nks-list { display: flex; flex-direction: column; }
+.nks-q { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.35; }
+.nks-q:first-child { border-top: 0; }
+.nks-q input { flex: none; width: 19px; height: 19px; margin-top: 1px; accent-color: var(--green-2); }
+.nks-q b { display: block; }
+.nks-q small { display: block; color: var(--ink-2); font-size: 12px; }
+.nks-a { text-align: center; text-decoration: none; display: block; }
+.nks-bar { height: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.nks-bar i { display: block; height: 100%; background: var(--green-2); transition: width .2s; }
+.nks-tq b { font-size: 17px; line-height: 1.35; }
+.nks-ans { display: flex; flex-direction: column; gap: 8px; }
+.nks-res b { font-size: 18px; display: block; }
+.nks-res p { margin: 8px 0 0; color: var(--ink-2); font-size: 14px; }
+.nks-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.nks-pills span { font-size: 12px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.nks-hadith { background: #f3e3bd; color: #6a4c10; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.4; }
+.nks-ist p { font-size: 14px; line-height: 1.45; }
+.nks-ar { font-family: Amiri, 'Noto Naskh Arabic', serif; font-size: 22px; line-height: 2; color: var(--green-2); text-align: right; }
+.nks-tr { color: var(--ink-2); }
+.nks-in b { display: block; font-size: 16px; margin-bottom: 4px; }
+.nks-in p { color: var(--ink-2); font-size: 14px; line-height: 1.4; margin: 6px 0; }
+.nk-wl-btn { margin-top: 10px; }
+.nk-wl { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border: 1.5px dashed var(--green-2); border-radius: 14px; text-align: left; }
+.nk-wl .da-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.nk-wl .da-row a, .nk-wl .da-row button { flex: 1; text-align: center; text-decoration: none; }
+.nk-wl-url { font-size: 12px; word-break: break-all; background: var(--surface-2, #f6efe0); border-radius: 8px; padding: 6px 8px; }

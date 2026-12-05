@@ -12,7 +12,7 @@ import { PIcon } from './PIcon';
 import { Hint } from './Guide';
 import { IcT } from './LIcon';
 import { ShareBtn, type ShareSpec } from './SvcShare';
-import { arabicSpec, englishSpec, askSpec, foodSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, ramadanSpec, servicesSpec, umrahSpec, workoutSpec, zakatSpec } from './SvcSpecs';
+import { arabicSpec, englishSpec, askSpec, foodSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, ramadanSpec, servicesSpec, nikahSpec, umrahSpec, workoutSpec, zakatSpec } from './SvcSpecs';
 import { ramadanDay, ramadanMonth } from '../ramadan';
 import { umrahReady } from '../umrah/path';
 import { openPath } from './NewPath';
@@ -106,6 +106,9 @@ export function Services({ state, today, times, avatar, umPinned, umBadge, onMod
     [_t("Особые дни"), [
       { id: 'ramadan', ic: 'moon', title: _t("Рамадан"), sub: rDay ? _tj("День {0}", rDay) : rm.state === 'next' ? _tj("Через {0}", days(rm.daysTo)) : _t("Пост, хатм, ночи"), open: go('ramadan', onRamadan), spec: rSpec },
       { id: 'new', ic: 'sunrise', title: _t("Новый путь"), sub: state.newpath?.on ? _tj("День {0} из 40", pathNow(state, today).day) : _t("Для новых мусульман"), open: go('new', () => openPath({ v: 'list' })), spec: newPathSpec },
+    ]],
+    [_t("Семья"), [
+      { id: 'nikah', ic: 'rings', title: _t("Никах"), sub: _t("Через вали и своих людей"), open: go('nikah', () => { location.href = `${LANG === 'en' ? '/en' : ''}/nikah`; }), spec: nikahSpec },
     ]],
   ];
   const needle = q.trim().toLowerCase();

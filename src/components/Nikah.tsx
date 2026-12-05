@@ -4,7 +4,7 @@ import { myCircles, kindOf, cloudMe } from '../cloud';
 import type { Reacts } from '../circle';
 import {
   FIELDS, STEPS, NEXT, MEET_QUESTIONS, brief, where, countryName, useNikahMe, refreshNikah, saveNikah, deleteNikah, answerWali, nikahFeed, nikahPeople,
-  propose, answerProp, withdrawProp, useNikahReady,
+  propose, answerProp, withdrawProp, useNikahReady, useWaliLinkReady, waliLink, waliUrl,
   type NkData, type NkMine, type NkCard, type NkPerson, type NkProp, type NkStatus,
 } from '../nikah';
 import { _t, _tj } from '../i18n';
@@ -94,6 +94,7 @@ export function NikahPage() {
           {mine.about && <q className="nk-about">{mine.about}</q>}
           <p className="nk-line">{mine.wali ? <>{_t("Вали: ")}<b>{mine.wali_name}</b>{mine.wali_rel ? `, ${mine.wali_rel}` : ''} · {mine.wali_ok ? _t("✓ подтвердил") : _t("ждём подтверждения")}</> : _t("Вали не выбран")}</p>
           {mine.gender === 'f' && !mine.wali_ok && <p className="tiny">{_t("Анкету сестры видно только после того, как вали подтвердит.")}</p>}
+          {!mine.wali_ok && <WaliLink />}
           <p className="nk-line">{_tj("Видят: {0}", [...mine.circles.map((c) => { const x = myCircles().find((y) => y.code === c); return x ? `${kindOf(x.kind)?.ic ?? '👥'} ${x.title}` : ''; }).filter(Boolean), ...mine.shared.map((s) => `👤 ${s.name}`)].join(', ') || _t("пока никто"))}</p>
           <div className="da-row">
             <button type="button" className="link-btn" onClick={() => setEdit(true)}>{_t("Изменить")}</button>
@@ -125,6 +126,46 @@ export function NikahPage() {
         </>
       )}
       <p className="tiny nk-priv"><IcT t={_t("🔒 Фото и контакты в анкетах не показываются. Контакт вали другой семьи откроется только после истихары. Отказ мягкий: никто не узнает, о ком шла речь.")} /></p>
+    </div>
+  );
+}
+
+/** «Позвать вали по ссылке»: the wali does not have to be in my circles (supabase/nikah-wali-link.sql). */
+export function WaliLink() {
+  const on = useWaliLinkReady();
+  const [open, setOpen] = useState(false);
+  const [rel, setRel] = useState(_t("отец"));
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
+  if (!on) return null;
+  if (!open) return <button type="button" className="pri-btn nk-wl-btn" onClick={() => setOpen(true)}>{_t("Позвать вали по ссылке")}</button>;
+  const url = code ? waliUrl(code) : '';
+  const text = _t("Ассаляму алейкум. Прошу тебя быть моим вали в поиске пары для никаха в Living Muslim. Открой, там всё объяснено:");
+  const make = async () => { setBusy(true); setErr(''); const c = await waliLink(rel); setBusy(false); if (c) setCode(c); else setErr(_t("Не получилось создать ссылку. Попробуй позже.")); };
+  return (
+    <div className="nk-wl">
+      <b>{_t("Позвать вали")}</b>
+      <p className="tiny">{_t("Ссылка работает 7 дней и для одного человека. В превью нет твоей анкеты, только просьба. Анкету он увидит после входа.")}</p>
+      {!code ? (
+        <>
+          <span className="tiny">{_t("Кто он тебе")}</span>
+          <div className="nk-opts">{RELS.map((r) => <button key={r} type="button" aria-pressed={rel === r} onClick={() => setRel(r)}>{r}</button>)}</div>
+          {err && <div className="warn">{err}</div>}
+          <button type="button" className="pri-btn" disabled={busy} onClick={make}>{busy ? _t("Создаю…") : _t("Создать ссылку")}</button>
+        </>
+      ) : (
+        <>
+          <code className="nk-wl-url">{url}</code>
+          <div className="da-row">
+            <a className="pri-btn" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener">WhatsApp</a>
+            <a className="ghost-btn" href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener">Telegram</a>
+            <button type="button" className="ghost-btn" onClick={() => { void navigator.clipboard?.writeText(`${text} ${url}`).then(() => setCopied(true)); }}>{copied ? _t("Скопировано") : _t("Скопировать")}</button>
+          </div>
+        </>
+      )}
+      <button type="button" className="link-btn" onClick={() => { setOpen(false); setCode(''); }}>{_t("Закрыть")}</button>
     </div>
   );
 }
@@ -169,7 +210,7 @@ function NikahForm({ mine, onDone }: { mine: NkMine | null; onDone: () => void }
       </div>
       <div className="nk-card">
         <span className="k">{_t("Вали")}</span>
-        <p className="tiny">{_t("Отец, брат или другой мужчина из семьи. Он должен быть в одном из твоих кругов и подтвердить у себя.")}</p>
+        <p className="tiny">{_t("Отец, брат или другой мужчина из семьи. Выбери его из своих кругов или после сохранения позови по ссылке, ему не нужно быть в твоих кругах.")}</p>
         <select value={wali} onChange={(e) => setWali(e.target.value)}>
           <option value="">{gender === 'f' ? _t("Выбери вали") : _t("Без вали (можно добавить позже)")}</option>
           {people.map((p) => <option key={p.uid} value={p.uid}>{p.name}{p.nick ? ` · @${p.nick}` : ''}</option>)}
@@ -188,8 +229,8 @@ function NikahForm({ mine, onDone }: { mine: NkMine | null; onDone: () => void }
         </div>
       </div>
       {err && <div className="warn">{err}</div>}
-      <button type="button" className="pri-btn big-btn" disabled={!ok || busy || (gender === 'f' && !wali)} onClick={save}>{busy ? _t("Сохраняю…") : _t("Сохранить анкету")}</button>
-      {!ok && <p className="tiny">{_tj("Нужно выбрать, кто ищет, страну, и написать возраст и город.{0}", gender === 'f' && !wali ? _t(" Сестре нужен вали.") : '')}</p>}
+      <button type="button" className="pri-btn big-btn" disabled={!ok || busy} onClick={save}>{busy ? _t("Сохраняю…") : _t("Сохранить анкету")}</button>
+      {!ok && <p className="tiny">{_t("Нужно выбрать, кто ищет, страну, и написать возраст и город.")}</p>}
       <p className="tiny nk-priv"><IcT t={_t("🔒 Фото, фамилия и контакты в анкете не показываются никогда.")} /></p>
     </div>
   );

@@ -29,6 +29,30 @@
   },
   "rewrites": [
     {
+      "source": "/nikah",
+      "destination": "/api/hit?svc=page&s=nikah"
+    },
+    {
+      "source": "/nikah/:k(tools|my|questions|test)",
+      "destination": "/api/hit?svc=page&s=nikah&k=:k"
+    },
+    {
+      "source": "/nikah/wali/:code([a-z0-9]{6,12})",
+      "destination": "/api/hit?svc=page&s=nikah&k=wali"
+    },
+    {
+      "source": "/en/nikah",
+      "destination": "/api/hit?svc=page&s=nikah&en=1"
+    },
+    {
+      "source": "/en/nikah/:k(tools|my|questions|test)",
+      "destination": "/api/hit?svc=page&s=nikah&k=:k&en=1"
+    },
+    {
+      "source": "/en/nikah/wali/:code([a-z0-9]{6,12})",
+      "destination": "/api/hit?svc=page&s=nikah&k=wali&en=1"
+    },
+    {
       "source": "/ask",
       "destination": "/api/hit?svc=page&s=ask"
     },
