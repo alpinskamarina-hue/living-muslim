@@ -29,6 +29,8 @@ export interface Member {
   cc?: import('./courseSocial').CCourse | null; // a course I suggested to the circle
   cp?: import('./courseSocial').CProg | null; // my place in the circle's course (lessons watched only)
   bd?: { ic: string; t: string } | null; // one course badge shown next to my name
+  tg?: import('./together').Together | null; // the circle's shared deed («Делать вместе»), newest wins
+  td?: import('./together').TgDays; // days I did each part of the deed, last 31
   // Business circles only:
   biz?: { d: number; t: number }; // business habits marked today / active, counts only
   shura?: import('./biz').Shura | null; // my three lines for this week

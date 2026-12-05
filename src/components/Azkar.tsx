@@ -8,6 +8,8 @@ import { _t } from '../i18n';
 import { track } from '../usage';
 import { ShareBtn } from './SvcShare';
 import { azkarSpec } from './SvcSpecs';
+import { TgStart } from './Together';
+import { isCloud } from '../cloud';
 
 // Morning and evening adhkar: one dhikr per screen, a counter for the ones said 3, 7, 10 or 100 times.
 // Finishing the set marks the day (and an «азкары» habit, if the person has one).
@@ -84,7 +86,8 @@ export function Azkar({ state, update, today, onExit, page }: Props) {
           <h2>{part === 'm' ? _t("Утренние азкары прочитаны") : _t("Вечерние азкары прочитаны")}</h2>
           <p>{_t("Да примет Аллах.")}{n > 1 ? ' ' + _t("Серия: {0} {1} подряд.", n, plural(n, _t("день"), _t("дня"), _t("дней"))) : ''}</p>
           {azkarHabits(state, part).length > 0 && <p className="az-note">{_t("Привычка отмечена.")}</p>}
-          {page ? <ShareBtn cls="gold-btn az-share" label={_t("Напомнить другу")} spec={azkarSpec(part)} />
+          {isCloud && <TgStart k="azkar" state={state} today={today} />}
+          {page ? <ShareBtn cls="link-btn light az-remind" label={_t("Напомнить другу")} spec={azkarSpec(part)} />
             : <button type="button" className="gold-btn" onClick={onExit}>{_t("Готово")}</button>}
           {!page && <ShareBtn cls="link-btn light az-remind" label={_t("Напомнить другу")} spec={azkarSpec(part)} />}
           <button type="button" className="link-btn light" onClick={() => { setI(0); setCount(0); setEnd(false); }}>{_t("Прочитать ещё раз")}</button>

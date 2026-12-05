@@ -13,6 +13,8 @@ import { ShareRow } from './ShareRow';
 import { useOpenReady } from '../openCircles';
 import { FindCircle, CommonCircle } from './OpenCircles';
 import { dayKey } from '../dates';
+import { pendingTogether, takePendingTogether } from '../together';
+import { TgInvite } from './Together';
 
 function InboxIfReady() {
   const [ok, setOk] = useState(false);
@@ -44,6 +46,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
   const full = mineCodes.length >= limitOf('circles');
   const k = kindOf(kind)!;
   const invited = Boolean(code && code === inv);
+  const inviteTg = invited ? pendingTogether() : null;
   const umrahCall = (() => { try { return Boolean(sessionStorage.getItem('lm.umrahGo')); } catch { return false; } })();
   const run = async (fn: () => Promise<boolean | string>) => {
     if (!ok) { setErr(_t("Напиши имя, хотя бы две буквы.")); return; }
@@ -51,6 +54,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
     try {
       const r = await fn();
       if (r && (invited ? meta.kind === 'biz' : kind === 'biz') && pick.length) rememberBizPick(pick);
+      if (r && invited) takePendingTogether(code, dayKey(new Date()));
       if (r) { try { sessionStorage.setItem('lm.tab', 'circle'); sessionStorage.setItem('lm.autojoin', '1'); } catch { /* */ } location.reload(); return; }
       setErr(_t("Круг с таким кодом не найден. Проверь ссылку."));
     } catch {
@@ -108,6 +112,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
               <i><Ic e={kindOf(meta.kind)?.ic ?? '👥'} /></i>
               <span><b>{meta.title || _t("Круг друзей")}</b><small>{_tj("{0} · код {1}", kindOf(meta.kind)?.ru ?? _t("Круг"), code)}</small></span>
             </div>
+            {inviteTg && <TgInvite t={inviteTg} />}
             {full ? <ProGate k="circles" have={mineCodes.length} /> : <>
             {meta.kind === 'biz' && <BizPick pick={pick} setPick={setPick} />}
             <button type="button" className="pri-btn big-btn" disabled={busy} onClick={() => run(() => joinCircle(name, code, meta.title, meta.kind))}>{_t("Вступить в круг")}</button>

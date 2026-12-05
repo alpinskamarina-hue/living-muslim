@@ -49,7 +49,7 @@ export function mosquesSpec(): ShareSpec {
 
 export function zakatSpec(): ShareSpec {
   return {
-    s: 'zakat', sec: 'sadaqa', kick: _t("Закят"), foot: _t("Цифры не уходят с телефона"),
+    s: 'zakat', sec: 'sadaqa', kick: _t("Закят"), foot: _t("Цифры не уходят с телефона"), niyyah: true,
     body: <><b className="sv-pc-h">{_t("Посчитай свой закят за минуту")}</b><small>{_t("Нисаб по золоту или серебру. Твои суммы в карточку не попадают.")}</small></>,
     text: _t("Удобный калькулятор закята: нисаб по золоту или серебру, всё считает сам. Цифры остаются только на телефоне:"),
   };
@@ -61,7 +61,7 @@ export function zakatSpec(): ShareSpec {
 export function quranSpec(n: number, name: string, a?: number, ar?: string, tr?: string): ShareSpec {
   const ref = a ? `${n}:${a}` : String(n);
   return {
-    s: 'quran', k: a ? `${n}/${a}` : String(n), sec: 'quran', head: a ? _t("Поделиться аятом") : _t("Поделиться сурой"),
+    s: 'quran', k: a ? `${n}/${a}` : String(n), sec: 'quran', head: a ? _t("Поделиться аятом") : _t("Поделиться сурой"), niyyah: true,
     kick: a ? `${_t("Коран")} · ${ref}` : `${_t("Коран")} · ${_tj("сура {0}", n)}`,
     foot: a ? _tj("Сура «{0}», аят {1}", name, a) : _tj("Сура «{0}»", name),
     body: (
@@ -78,7 +78,7 @@ export function quranSpec(n: number, name: string, a?: number, ar?: string, tr?:
 
 export function quranHomeSpec(): ShareSpec {
   return {
-    s: 'quran', sec: 'quran', kick: _t("Коран"), foot: _t("Читай и слушай бесплатно"),
+    s: 'quran', sec: 'quran', kick: _t("Коран"), foot: _t("Читай и слушай бесплатно"), niyyah: true,
     body: <><b className="sv-pc-h">{_t("Коран с переводом и 240 чтецами")}</b><small>{_t("114 сур, перевод смыслов и транскрипция. Без входа.")}</small></>,
     text: _t("Коран с переводом смыслов, транскрипцией и 240 чтецами, бесплатно:"),
   };
@@ -88,7 +88,7 @@ export function quranHomeSpec(): ShareSpec {
 export function azkarSpec(part: 'm' | 'e'): ShareSpec {
   const t = part === 'm' ? _t("Утренние азкары") : _t("Вечерние азкары");
   return {
-    s: 'azkar', q: { p: part }, sec: 'azkar', head: _t("Напомнить другу"), kick: _t("Азкары"), foot: _t("5 минут утром и вечером"),
+    s: 'azkar', q: { p: part }, sec: 'azkar', head: _t("Напомнить другу"), kick: _t("Азкары"), foot: _t("5 минут утром и вечером"), niyyah: true,
     body: <><b className="sv-pc-h">{`${t} · ${_t("5 минут")}`}</b><small>{_t("С транскрипцией и переводом, счётчик нажатием. Без входа.")}</small></>,
     text: part === 'm' ? _t("Напоминаю про утренние азкары, тут всё по порядку со счётчиком:") : _t("Напоминаю про вечерние азкары, тут всё по порядку со счётчиком:"),
   };
@@ -139,7 +139,7 @@ export function foodSpec(): ShareSpec {
 
 export function umrahSpec(): ShareSpec {
   return {
-    s: 'umrah', sec: 'umrah', head: _t("Отправить гид тому, кто едет"), kick: _t("Умра"), foot: _t("Обряды шаг за шагом"),
+    s: 'umrah', sec: 'umrah', head: _t("Отправить гид тому, кто едет"), kick: _t("Умра"), foot: _t("Обряды шаг за шагом"), niyyah: true,
     body: <><b className="sv-pc-h">{_t("Умра шаг за шагом")}</b><small>{_t("Ихрам, таваф и саи со счётчиком кругов, свои дуа. Без входа.")}</small></>,
     text: _t("Гид по умре: обряды по шагам и счётчик кругов тавафа и саи. Пригодится в Мекке:"),
   };
@@ -182,7 +182,7 @@ export function ramadanSpec(s: Settings, r: { state: 'now' | 'past' | 'next'; da
   const q: Record<string, string> = zone ? { c: city.slice(0, 40), lat: s.lat.toFixed(2), lng: s.lng.toFixed(2), tz: zone, m: s.method, z: s.madhab } : {};
   const head = r.state === 'now' && r.day ? _tj("Рамадан · день {0}", r.day) : r.state === 'next' ? _tj("Рамадан через {0}", nw(LANG, r.daysTo, ['день', 'дня', 'дней'], ['day', 'days'])) : _t("Рамадан");
   return {
-    s: 'ramadan', q, sec: 'ramadan', head: _t("Поделиться"), kick: _t("Рамадан"), foot: _t("Время сухура и ифтара для твоего города"),
+    s: 'ramadan', q, sec: 'ramadan', head: _t("Поделиться"), kick: _t("Рамадан"), foot: _t("Время сухура и ифтара для твоего города"), niyyah: true,
     body: (
       <>
         <b className="sv-pc-h">{head}</b>
