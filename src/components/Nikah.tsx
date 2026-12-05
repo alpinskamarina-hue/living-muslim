@@ -9,8 +9,15 @@ import {
 } from '../nikah';
 import { _t, _tj } from '../i18n';
 import { COUNTRIES } from '../places';
+import { show, useNikahOpenReady, useMine2 } from '../nikahOpen';
+import { lazyNamed } from '../lazy';
 
-const RELS = [_t("отец"), _t("брат"), _t("дядя"), _t("дедушка"), _t("имам"), _t("другой")];
+const NikahWizard = lazyNamed(() => import('./NikahOpen').then((m) => m.NikahWizard));
+const NearCatalog = lazyNamed(() => import('./NikahOpen').then((m) => m.NearCatalog));
+const LikesBox = lazyNamed(() => import('./NikahOpen').then((m) => m.LikesBox));
+const Fill = lazyNamed(() => import('./NikahOpen').then((m) => m.Fill));
+
+export const RELS = [_t("отец"), _t("брат"), _t("дядя"), _t("дедушка"), _t("имам"), _t("другой")];
 const STATUS_RU: Record<NkStatus, string> = { new: _t("ждёт ответа"), interested: _t("интересно, идёт истихара"), contacts: _t("семьи на связи"), meet: _t("встреча семей"), done: _t("решение принято"), declined: _t("с уважением, нет") };
 
 function DataFields({ d, set, lead }: { d: NkData; set: (d: NkData) => void; lead?: string }) {
@@ -32,7 +39,7 @@ function DataFields({ d, set, lead }: { d: NkData; set: (d: NkData) => void; lea
 }
 
 /** Country from our list, or «Другая страна» typed by hand. */
-function CountryField({ v, set }: { v: string; set: (v: string) => void }) {
+export function CountryField({ v, set }: { v: string; set: (v: string) => void }) {
   const listed = COUNTRIES.some((c) => c.id === v);
   const [other, setOther] = useState(Boolean(v) && !listed);
   return (
@@ -47,17 +54,20 @@ function CountryField({ v, set }: { v: string; set: (v: string) => void }) {
   );
 }
 
-function Facts({ d }: { d: NkData }) {
+function Facts({ d, g = '' }: { d: NkData; g?: 'm' | 'f' | '' }) {
   const list = FIELDS.filter((f) => d[f.k]);
   if (!list.length) return null;
-  return <div className="nk-facts">{list.map((f) => <div key={f.k}><small>{f.label}</small><b>{f.k === 'country' ? countryName(d.country) : d[f.k]}</b></div>)}</div>;
+  return <div className="nk-facts">{list.map((f) => <div key={f.k}><small>{f.label}</small><b>{f.k === 'country' ? countryName(d.country) : show(f.k, d[f.k], g)}</b></div>)}</div>;
 }
 
 /** Profile → «Никах»: my profile, wali requests, proposals and their steps. */
 export function NikahPage() {
   const ready = useNikahReady();
   const me = useNikahMe(ready);
+  const v2 = useNikahOpenReady();
+  const m2 = useMine2(v2);
   const [edit, setEdit] = useState(false);
+  const [near, setNear] = useState(false);
   const [shared, setShared] = useState<NkCard[]>([]);
   useEffect(() => { if (ready) nikahFeed('').then(setShared); }, [ready]);
   if (!ready) return <p className="page-sub">{_t("Этот раздел скоро откроется.")}</p>;
@@ -65,7 +75,9 @@ export function NikahPage() {
   const mine = me.mine;
   const asks = me.wards.filter((w) => !w.ok);
 
-  if (edit) return <NikahForm mine={mine} onDone={() => { setEdit(false); refreshNikah(); }} />;
+  if (edit) return v2 ? <NikahWizard mine={mine} onDone={() => { setEdit(false); window.scrollTo(0, 0); }} /> : <NikahForm mine={mine} onDone={() => { setEdit(false); refreshNikah(); }} />;
+  if (near && mine) return <><button type="button" className="link-btn" onClick={() => setNear(false)}><IcT t={_t("← Мой никах")} /></button><NearCatalog mine={mine} g={mine.gender} onEdit={() => { setNear(false); setEdit(true); }} /></>;
+  const selfW = Boolean(v2 && m2?.self_wali);
 
   return (
     <div className="nk">
@@ -73,7 +85,7 @@ export function NikahPage() {
         <div key={w.uid} className="nk-card nk-ask">
           <span className="k">{_t("Просьба быть вали")}</span>
           <p><b>{w.name}</b>{_tj(" просит тебя быть вали{0} в поиске пары для никаха. Ты увидишь анкету и все предложения, а {1}.", w.rel ? ` (${w.rel})` : '', w.gender === 'f' ? _t("её анкета без тебя не будет видна никому") : _t("семьи будут говорить через тебя"))}</p>
-          <Facts d={w.data} />
+          <Facts d={w.data} g={w.gender} />
           <div className="da-row">
             <button type="button" className="pri-btn" onClick={async () => { await answerWali(w.uid, true); refreshNikah(); }}>{_t("Подтвердить")}</button>
             <button type="button" className="link-btn" onClick={async () => { await answerWali(w.uid, false); refreshNikah(); }}>{_t("Отказаться")}</button>
@@ -84,17 +96,20 @@ export function NikahPage() {
       {!mine ? (
         <div className="nk-card">
           <span className="k">{_t("Ищу пару для никаха")}</span>
-          <p>{_t("Короткая анкета без фото и контактов. Её видят только круги и люди, которых ты выберешь. Тот, кто знает подходящую семью, сначала спрашивает их, а потом отправляет анкету тебе и твоему вали. Переписки с незнакомыми людьми нет.")}</p>
+          <p>{v2 ? _t("Анкета из 5 коротких шагов, без имени. Её видят твои круги и, если включишь, братья или сёстры поблизости. Никто не пишет незнакомым: «Интересна» → «да» → контакты.") : _t("Короткая анкета без фото и контактов. Её видят только круги и люди, которых ты выберешь. Тот, кто знает подходящую семью, сначала спрашивает их, а потом отправляет анкету тебе и твоему вали. Переписки с незнакомыми людьми нет.")}</p>
           <button type="button" className="pri-btn big-btn" onClick={() => setEdit(true)}>{_t("Заполнить анкету")}</button>
         </div>
       ) : (
         <div className="nk-card">
           <span className="k">{_tj("Моя анкета {0}", mine.active ? '' : _t("· скрыта"))}</span>
-          <Facts d={mine.data} />
+          <Facts d={mine.data} g={mine.gender} />
           {mine.about && <q className="nk-about">{mine.about}</q>}
-          <p className="nk-line">{mine.wali ? <>{_t("Вали: ")}<b>{mine.wali_name}</b>{mine.wali_rel ? `, ${mine.wali_rel}` : ''} · {mine.wali_ok ? _t("✓ подтвердил") : _t("ждём подтверждения")}</> : _t("Вали не выбран")}</p>
-          {mine.gender === 'f' && !mine.wali_ok && <p className="tiny">{_t("Анкету сестры видно только после того, как вали подтвердит.")}</p>}
-          {!mine.wali_ok && <WaliLink />}
+          {v2 && <Fill d={mine.data} onEdit={() => setEdit(true)} />}
+          {v2 && m2 && <p className="nk-line">{_tj("Фото: {0} · поблизости: {1}", m2.photo === 'open' ? _t("видно") : m2.photo === 'blur' ? _t("размыто") : _t("нет"), m2.listed ? _t("показывается") : m2.open ? _t("ещё не показывается") : _t("выключено"))}</p>}
+          {v2 && m2?.open && !m2.listed && <p className="tiny">{!m2.place ? _t("Нужен город: выбери его в «Время намаза» и сохрани анкету ещё раз.") : mine.gender === 'f' && !m2.self_wali && !mine.wali_ok ? _t("Анкету покажем после подтверждения вали или если ты выберешь «Решаю сама».") : !mine.active ? _t("Анкета скрыта.") : ''}</p>}
+          {selfW ? <p className="nk-line">{_t("Вали: решаю сама")}</p> : <p className="nk-line">{mine.wali ? <>{_t("Вали: ")}<b>{mine.wali_name}</b>{mine.wali_rel ? `, ${mine.wali_rel}` : ''} · {mine.wali_ok ? _t("✓ подтвердил") : _t("ждём подтверждения")}</> : _t("Вали не выбран")}</p>}
+          {mine.gender === 'f' && !mine.wali_ok && !selfW && <p className="tiny">{_t("Анкету сестры видно только после того, как вали подтвердит.")}</p>}
+          {!mine.wali_ok && !selfW && <WaliLink />}
           <p className="nk-line">{_tj("Видят: {0}", [...mine.circles.map((c) => { const x = myCircles().find((y) => y.code === c); return x ? `${kindOf(x.kind)?.ic ?? '👥'} ${x.title}` : ''; }).filter(Boolean), ...mine.shared.map((s) => `👤 ${s.name}`)].join(', ') || _t("пока никто"))}</p>
           <div className="da-row">
             <button type="button" className="link-btn" onClick={() => setEdit(true)}>{_t("Изменить")}</button>
@@ -103,6 +118,9 @@ export function NikahPage() {
           </div>
         </div>
       )}
+
+      {v2 && mine && <button type="button" className="nko-btn" onClick={() => setNear(true)}>{mine.gender === 'm' ? _t("Анкеты сестёр рядом с тобой") : _t("Анкеты братьев рядом с тобой")}</button>}
+      {v2 && <LikesBox />}
 
       {me.inbox.length > 0 && <h3 className="ch-h">{_t("Предложения")}</h3>}
       {me.inbox.map((p) => <PropCard key={p.id} p={p} forWard={p.to !== cloudMe()?.uid ? p.to_name : ''} />)}
@@ -125,7 +143,7 @@ export function NikahPage() {
           ))}
         </>
       )}
-      <p className="tiny nk-priv"><IcT t={_t("🔒 Фото и контакты в анкетах не показываются. Контакт вали другой семьи откроется только после истихары. Отказ мягкий: никто не узнает, о ком шла речь.")} /></p>
+      <p className="tiny nk-priv"><IcT t={v2 ? _t("🔒 Имя не показывается никому. Фото только по твоему выбору, контакт только после взаимного «да». Отказ мягкий: никто не узнает.") : _t("🔒 Фото и контакты в анкетах не показываются. Контакт вали другой семьи откроется только после истихары. Отказ мягкий: никто не узнает, о ком шла речь.")} /></p>
     </div>
   );
 }
@@ -249,7 +267,7 @@ function PropCard({ p, forWard }: { p: NkProp; forWard: string }) {
     <div className="nk-card nk-prop">
       <span className="k">{_tj("{0}предложил: {1}", forWard ? _t("Для: {0} · ", forWard) : '', p.from_name)}</span>
       <b className="nk-who">{p.data.age ? _t("{0} лет", p.data.age) : _t("Кандидат")}{where(p.data) ? ` · ${where(p.data)}` : ''}</b>
-      <p className="nk-line">{brief({ ...p.data, age: undefined, city: undefined, country: undefined })}</p>
+      <p className="nk-line">{brief({ ...p.data, age: undefined, city: undefined, country: undefined }, '')}</p>
       {p.note && <q className="nk-about">{p.note}</q>}
       {p.contact && <p className="nk-contact"><IcT t={_t("📞 Контакт вали: ")} /><b>{p.contact}</b></p>}
       <div className="nk-steps">
@@ -293,7 +311,7 @@ export function SeekerCard({ c, code, dua }: { c: NkCard; code: string; dua?: { 
       <span className="k"><Ic e="💍" cls="lead" />{c.gender === 'm' ? _t("Ищет жену") : _t("Ищет мужа")}</span>
       <div className="nk-who-row"><span className="av" style={{ background: c.color || '#1f7a4d' }}>{(c.name || '?').slice(0, 1).toUpperCase()}</span>
         <span><b>{c.name}</b><small>{c.wali_name ? _t("вали: {0}{1}", c.wali_rel ? `${c.wali_rel}, ` : '', c.wali_name) : _t("без вали")}</small></span></div>
-      <Facts d={c.data} />
+      <Facts d={c.data} g={c.gender} />
       {c.about && <q className="nk-about">{c.about}</q>}
       {msg && <p className="nk-line">{msg}</p>}
       {open ? (

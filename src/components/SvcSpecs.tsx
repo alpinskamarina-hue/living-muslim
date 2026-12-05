@@ -291,7 +291,7 @@ export function khatmDoneSpec(): ShareSpec {
 
 export function nikahSpec(): ShareSpec {
   return {
-    s: 'nikah', sec: 'nikah', head: _t("Поделиться сервисом"), kick: _t("Никах"), foot: _t("Через вали и своих людей"),
+    s: 'nikah', sec: 'nikah', head: _t("Поделиться сервисом"), kick: _t("Никах"), foot: _t("Анкеты рядом, вали по выбору"),
     body: <><b className="sv-pc-h">{_t("Никах через семью и своих людей")}</b><small>{_t("Без фото и переписки с незнакомыми. Путь по сунне, тест, вопросы для встречи семей.")}</small></>,
     text: _t("Путь к никаху по сунне: через вали и своих людей, без фото и переписки с незнакомыми:"),
   };

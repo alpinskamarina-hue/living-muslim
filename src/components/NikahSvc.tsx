@@ -9,7 +9,9 @@ import { LANG, _t, _tj } from '../i18n';
 import { authMe } from '../auth';
 import { ensureMe } from '../cloud';
 import { track } from '../usage';
-import { MEET_QUESTIONS, refreshNikah, useNikahReady, waliClaim, waliPeek, type WaliPeek } from '../nikah';
+import { MEET_QUESTIONS, refreshNikah, useNikahReady, useNikahMe, waliClaim, waliPeek, type WaliPeek } from '../nikah';
+import { useNikahOpenReady, useMine2 } from '../nikahOpen';
+import { Arch } from './NikahArch';
 import { ShareBtn } from './SvcShare';
 import { nikahSpec, nikahQSpec, nikahTestSpec } from './SvcSpecs';
 import { lazyNamed } from '../lazy';
@@ -26,20 +28,20 @@ type Tool = '' | 'questions' | 'test' | 'istikhara' | 'checklist';
 
 const PATH = (): [string, string][] => [
   [_t("Намерение и дуа"), _t("Никах ради Аллаха: сохранить себя и создать семью. Начни с дуа.")],
-  [_t("Короткая анкета"), _t("Без фото, фамилии и контактов. Её видят только твои круги и до 5 доверенных людей.")],
-  [_t("Вали подтверждает"), _t("Отец, брат или другой мужчина из семьи. Анкету сестры не видит никто, пока вали не подтвердил.")],
-  [_t("Предложение через знакомых"), _t("Тот, кто знает подходящую семью, сначала спрашивает их, потом отправляет анкету тебе и вали.")],
-  [_t("Истихара"), _t("Два ракаата и дуа истихары (Бухари, 1162). Контакт вали другой семьи открывается после неё.")],
+  [_t("Анкета"), _t("5 коротких шагов, без имени. Фото только по твоему выбору.")],
+  [_t("Вали подтвердил"), _t("Или сестра решает сама. Брату вали не обязателен.")],
+  [_t("Знакомство"), _t("«Рядом с тобой» или через знакомых. «Интересна» → «да» → контакты.")],
+  [_t("Истихара"), _t("Два ракаата и дуа истихары (Бухари, 1162).")],
   [_t("Встреча семей"), _t("При махраме, с вопросами, которые важно обсудить заранее.")],
   [_t("Никах и валима"), _t("Вали, два свидетеля, махр, имам. Потом валима, угощение для близких.")],
 ];
 
 const RULES = () => [
-  _t("Нет каталога анкет и поиска «листать всех»"),
-  _t("Брат не видит сестёр, сестра не получает сообщений от незнакомых"),
-  _t("Анкета сестры скрыта, пока вали не подтвердил"),
-  _t("Контакт вали другой семьи открывается только после истихары"),
-  _t("Отказ мягкий: данные кандидата удаляются, никто не узнает, о ком шла речь"),
+  _t("Без имён: в анкете только «Сестра, 31» или «Брат, 34»"),
+  _t("Анкеты рядом видят только те, кто заполнил свою и принял правила"),
+  _t("Никто не пишет незнакомым: «Интересна» → «да» → контакты"),
+  _t("Фото по выбору: нет, размыто до разрешения или видно"),
+  _t("Скрыть и пожаловаться на каждой анкете, жалобы проверяет владелец сервиса"),
 ];
 
 export function NikahBody({ k, gate }: { k?: string; gate: () => boolean }) {
@@ -71,18 +73,47 @@ export function NikahBody({ k, gate }: { k?: string; gate: () => boolean }) {
   );
 }
 
+/** What the app already knows is done on the path (profile, wali, a mutual «да», istikhara). */
+function useAutoDone(): number[] {
+  const signed = Boolean(authMe());
+  const ready = useNikahReady();
+  const me = useNikahMe(ready && signed);
+  const v2 = useNikahOpenReady();
+  const m2 = useMine2(v2 && signed);
+  const mine = me?.mine;
+  const out: number[] = [];
+  if (mine) out.push(1);
+  if (mine && (mine.wali_ok || m2?.self_wali || (mine.gender === 'm' && mine.wali))) out.push(2);
+  if (load('lm.nk.ist', 0) > 0) out.push(4);
+  return out;
+}
+
 function PathTab({ onStart, onTool }: { onStart: () => void; onTool: (t: Tool) => void }) {
+  const auto = useAutoDone();
+  const [own, setOwn] = useState<Record<number, boolean>>(() => load('lm.nk.path', {}));
+  const done = (i: number) => own[i] ?? auto.includes(i);
+  const tap = (i: number) => { const n = { ...own, [i]: !done(i) }; setOwn(n); keep('lm.nk.path', n); if (!done(i)) track('nikah', `path_${i + 1}`); };
+  const list = PATH();
+  const n = list.filter((_, i) => done(i)).length;
   return (
     <>
-      <div className="h-card nks-path">
-        <small className="fd-lbl">{_t("Путь по сунне")}</small>
-        {PATH().map(([t, s], i) => (
-          <div key={t} className="nks-st"><span className="nks-n">{i + 1}</span><span><b>{t}</b><small>{s}</small></span></div>
-        ))}
+      <div className="nko">
+        <Arch t={_t("Мой путь к никаху")} s={_tj("{0} из {1} · да облегчит Аллах", n, list.length)} />
+        <div className="nko-in">
+          <div className="nko-card">
+            <div className="nko-prog"><i style={{ width: `${(n / list.length) * 100}%` }} /></div>
+            {list.map(([t, s], i) => (
+              <button key={t} type="button" className={`nko-st${done(i) ? ' done' : ''}`} aria-pressed={done(i)} onClick={() => tap(i)}>
+                <span className="nko-box"><span>{done(i) ? '✓' : ''}</span></span><span className="tx"><b>{t}</b><small>{s}</small></span>
+              </button>
+            ))}
+          </div>
+          <p className="nko-note">{_t("Нажми на шаг, когда он сделан. Отметки видишь только ты.")}</p>
+        </div>
       </div>
       <small className="fd-lbl nks-lbl">{_t("Без регистрации")}</small>
       <ToolTiles onTool={onTool} />
-      <button type="button" className="pri-btn big-btn" onClick={onStart}>{_t("Начать свою анкету")}</button>
+      <button type="button" className="nko-btn" onClick={onStart}>{authMe() ? _t("Мой никах и анкеты рядом") : _t("Начать свою анкету")}</button>
       <div className="nks-shield">
         <b>{_t("Правила сервиса")}</b>
         {RULES().map((r) => <span key={r}>✓ {r}</span>)}
@@ -271,7 +302,7 @@ function MyTab({ gate }: { gate: () => boolean }) {
     return (
       <div className="h-card nks-in">
         <b>{_t("Твоя анкета и шаги")}</b>
-        <p>{_t("Короткая анкета без фото и контактов, вали, предложения от знакомых и шаги до никаха. Анкету видят только твои круги и до 5 доверенных людей.")}</p>
+        <p>{_t("Анкета из 5 шагов без имени, вали по выбору, анкеты братьев или сестёр рядом с тобой и шаги до никаха.")}</p>
         <button type="button" className="pri-btn big-btn" onClick={() => gate()}>{_t("Войти и начать")}</button>
         <p className="tiny">{_t("Вход нужен, чтобы анкета и предложения были только твоими. Это бесплатно.")}</p>
       </div>

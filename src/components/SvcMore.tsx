@@ -27,7 +27,7 @@ const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string
   new: { ic: 'sunrise', t: () => _t("Новый путь"), s: () => _t("Для новых мусульман") },
   khutba: { ic: 'mic', t: () => _t("Перевод хутбы"), s: () => _t("Живой текст в мечети") },
   halal: { ic: 'scan', t: () => _t("Халяль-сканер"), s: () => _t("Штрихкод в магазине") },
-  nikah: { ic: 'rings', t: () => _t("Никах"), s: () => _t("Через вали и своих людей") },
+  nikah: { ic: 'rings', t: () => _t("Никах"), s: () => _t("Анкеты рядом, вали по выбору") },
 };
 
 /** Four neighbours for each page, by what a person there needs next. */
