@@ -93,7 +93,7 @@ export const CHECKS = {
   maps: { name: 'Google Карты', who: '«Мечети рядом», карта во «Время намаза», выбор места', todo: 'Google Cloud → ключ VITE_GMAPS_KEY: включён ли Places API (New), не исчерпана ли квота, есть ли living-muslim.app в разрешённых сайтах.' },
   captcha: { name: 'Защита форм (Turnstile)', who: 'формы почты и заявок инвесторов', todo: 'Cloudflare → Turnstile: ключ TURNSTILE_SECRET в Vercel совпадает с виджетом.' },
   ga: { name: 'Google Analytics', who: 'недельная сводка GA и утренний отчёт', todo: 'Google Cloud: доступ ga-reader к GA4 «Living Muslim»; Vercel OIDC включён. GA считает только тех, кто нажал «Принять» в плашке cookies, поэтому людей там меньше, чем в нашем счётчике.' },
-  yt: { name: 'YouTube-поиск', who: 'подбор видео для курсов в «Для владельца»', todo: 'Google Cloud → ключ YT_SEARCH_KEY и квота YouTube Data API.' },
+  yt: { name: 'Видео YouTube', who: 'видео в курсах и прямые трансляции (api/yt.js)', todo: 'api/yt.js читает страницы YouTube без ключа: если YouTube поменял страницу, поправить разбор ytInitialData.' },
   deploy: { name: 'Выкладка на сайт', who: 'новое, что смёржено, но не выложено', todo: 'Vercel → Deployments: собралась ли последняя выкладка из main; при ошибке сборки смотреть Build Logs.' },
   domain: { name: 'Домен и сертификат', who: 'весь сайт, если домен или сертификат истечёт', todo: 'Vercel → Domains: продление living-muslim.app (оплачен до 02.12.2027) и сертификат (Vercel продлевает сам).' },
   dns: { name: 'Почтовые записи домена', who: 'письма с hello@ попадут в спам или не дойдут; почта Zoho', todo: 'Vercel → Domains → DNS: MX Zoho, SPF (zohomail.eu + spf.brevo.com), DKIM brevo1/zmail, DMARC.' },
@@ -244,16 +244,13 @@ const checkGa = (oidc) => timed(async () => {
   return { ok: true, note: `вчера ${y}, за 7 дней ${w} чел. (согласились на cookies)` };
 });
 
+// Videos of courses and live streams come through our own /api/yt (it reads YouTube pages, no Google key;
+// YT_SEARCH_KEY is only the owner's password for the curation search). So check that /api/yt still reads a video.
 const checkYt = () => timed(async () => {
-  const key = process.env.YT_SEARCH_KEY;
-  if (!key) return { ok: true, note: 'не подключено' };
-  const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=id&id=jNQXAC9IVRw&key=${encodeURIComponent(key)}`, { signal: T10() });
+  const r = await fetch(`${SITE}/api/yt?v=jNQXAC9IVRw`, { headers: { 'user-agent': 'LivingMuslim-Hakim/1.0 (health check)' }, signal: T10() });
   if (r.ok) return { ok: true, note: '' };
-  const t = await r.text().catch(() => '');
-  if (/quotaExceeded|dailyLimit/i.test(t)) return { ok: true, note: '⚠ дневная квота YouTube исчерпана, завтра сбросится' };
-  if (/keyInvalid|API_KEY_INVALID|not valid/i.test(t)) return { ok: false, note: 'Google не принял ключ YouTube' };
-  if (/REFERRER|ipRefererBlocked|forbidden/i.test(t)) return { ok: true, note: '⚠ ключ ограничен, с сервера не проверить' };
-  return { ok: false, note: `YouTube ответил ${r.status}` };
+  const t = (await r.text().catch(() => '')).slice(0, 80);
+  return { ok: false, note: `не читает видео с YouTube (${r.status}${t ? `: ${t}` : ''})` };
 });
 
 /** Is what is merged into main live? The running deployment knows its own commit. */
@@ -283,7 +280,7 @@ const DOMAIN = 'living-muslim.app';
 const checkDomain = () => timed(async () => {
   const [cert, rd] = await Promise.all([
     certDays(DOMAIN).catch(() => null),
-    fetch(`https://rdap.org/domain/${DOMAIN}`, { signal: T10() }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch(`https://pubapi.registry.google/rdap/domain/${DOMAIN}`, { headers: { accept: 'application/rdap+json' }, signal: T10() }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
   const exp = rd?.events?.find((e) => e.eventAction === 'expiration')?.eventDate;
   const dom = exp ? Math.floor((Date.parse(exp) - Date.now()) / 86400000) : null;

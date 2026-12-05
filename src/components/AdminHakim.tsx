@@ -54,7 +54,7 @@ export function HakimFace({ size = 46, round = false }: { size?: number; round?:
 }
 
 const CORE: Record<string, string> = { site: 'Сайт living-muslim.app', app: 'Приложение /app', db: 'База Supabase', auth: 'Вход', ai: 'Помощник ИИ', mail: 'Письма Brevo', push: 'Пуш-уведомления',
-  deploy: 'Выкладка на сайт', domain: 'Домен и сертификат', dns: 'Почтовые записи домена', captcha: 'Защита форм (Turnstile)', tg: 'Telegram-бот', maps: 'Google Карты', ga: 'Google Analytics', yt: 'YouTube-поиск' };
+  deploy: 'Выкладка на сайт', domain: 'Домен и сертификат', dns: 'Почтовые записи домена', captcha: 'Защита форм (Turnstile)', tg: 'Telegram-бот', maps: 'Google Карты', ga: 'Google Analytics', yt: 'Видео YouTube' };
 const PAGES: Record<string, string> = {
   investors: 'Для инвесторов', services: 'Сервисы', blog: 'Блог', guide: 'Гид', prayer: 'Время намаза', qibla: 'Кибла', mosques: 'Мечети рядом', zakat: 'Закят',
   test: 'Тесты', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', new: 'Новый путь', food: 'Питание', umrah: 'Умра', basket: 'Корзина',
