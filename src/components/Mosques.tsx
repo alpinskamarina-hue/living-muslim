@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PosterMaker } from './PosterMaker';
 import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
@@ -145,6 +146,7 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
   const [list, setList] = useState<Near[] | null>(() => (pos ? (() => { const c = cachedNear(pos); return c ? sortNear(c, pos) : null; })() : null));
   const [status, setStatus] = useState<Status>(list ? 'ready' : 'idle');
   const [edit, setEdit] = useState(false);
+  const [poster, setPoster] = useState(false);
   const [manual, setManual] = useState(false);
   const [city, setCity] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
@@ -205,6 +207,8 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
             <button type="button" className="mq-more" aria-expanded={edit} onClick={() => setEdit(!edit)}>{_t("Время джамаата")}</button>
           </div>
           {edit && <Jamaat mine={mine} update={update} />}
+          {!poster && <button type="button" className="link-btn left pm-open" onClick={() => setPoster(true)}>{_t("🖨 Плакат с QR для моей мечети")}</button>}
+          {poster && <PosterMaker m={{ id: mine.gid ? `g/${mine.gid}` : mine.id, name: mosqueName(mine), addr: mine.addr, lat: mine.lat, lng: mine.lng }} onClose={() => setPoster(false)} />}
         </div>
       )}
 
@@ -313,9 +317,11 @@ function Extra({ m }: { m: Near }) {
 /** The card of one mosque: photo, address, rating, hours, phone, route, «my mosque». */
 function MosqueSheet({ m, n, state, today, isMine, onMine, onClose }: { m: Near; n: number; state: AppState; today: string; isMine: boolean; onMine: () => void; onClose: () => void }) {
   const [photo, setPhoto] = useState<string | null>(null);
+  const [poster, setPoster] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setPhoto(null);
+    setPoster(false);
     ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     if (!m.gid) return;
     let dead = false;
@@ -349,6 +355,8 @@ function MosqueSheet({ m, n, state, today, isMine, onMine, onClose }: { m: Near;
         <button type="button" className="mq-more" onClick={onMine}>{isMine ? _t("Убрать «мою»") : _t("☆ Моя мечеть")}</button>
         {m.phone && <a className="mq-more mq-tel" href={`tel:${m.phone.replace(/[^\d+]/g, '')}`} aria-label={_tj("Позвонить: {0}", m.phone)}>☎</a>}
       </div>
+      {!poster && <button type="button" className="link-btn left pm-open" onClick={() => setPoster(true)}>{_t("🖨 Плакат с QR для этой мечети")}</button>}
+      {poster && <PosterMaker m={{ id: m.gid ? `g/${m.gid}` : m.id, name: mosqueName(m), addr: m.addr, lat: m.lat, lng: m.lng }} onClose={() => setPoster(false)} />}
     </div>
   );
 }

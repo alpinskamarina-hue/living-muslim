@@ -8,7 +8,8 @@
 import { TgStart } from './Together';
 import { ResultShare } from './ResultShare';
 import { ReturnTomorrow } from './ReturnTomorrow';
-import { PrayerCityBody, CitiesBody, isCity, cityLead } from './CityPrayer';
+import { posterHit } from '../poster';
+import { PrayerCityBody, CitiesBody, MosquePrayerBody, isCity, cityLead } from './CityPrayer';
 import { isCloud } from '../cloud';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAppState } from '../store';
@@ -57,6 +58,9 @@ export interface Route { s: SvcKey; k?: string }
 
 /** Which service this address is, or null. */
 export function svcRoute(path = location.pathname): Route | null {
+  // QR-плакаты для мечетей: /m/<code> is one mosque's prayer times
+  const mm = path.match(/^\/(?:en\/)?m\/([a-z0-9-]{3,30})\/?$/);
+  if (mm) return { s: 'prayer', k: `m:${mm[1]}` };
   const m = path.match(/^\/(?:en\/)?(prayer|qibla|mosques|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|english|workout|ask)(?:\/([^?#]*?))?\/?$/);
   if (!m) return null;
   const s = m[1] as SvcKey, k = m[2] ?? '';
@@ -146,6 +150,8 @@ export function SvcPage({ route }: { route: Route }) {
   useEffect(() => {
     track(secOf(route), 'page');
     if (/[?&]pwa=1\b/.test(location.search)) track(secOf(route), 'pwa_open');
+    // the Friday table card of a mosque poster (QR-плакаты): /khutba?mq=<code>
+    if (route.s === 'khutba') { const mq = new URLSearchParams(location.search).get('mq'); if (mq) posterHit(mq.toLowerCase(), 'khutba', 'open'); }
     if (/[?&]r=s\b/.test(location.search)) fromFriend(secOf(route), Boolean(authMe()));
     const f = refOpened(secOf(route));
     if (f) void refNameOf(f).then((n) => n && setFrom(n));
@@ -180,7 +186,8 @@ export function SvcPage({ route }: { route: Route }) {
   // A test opens straight on its own screens (they bring their own header).
   const toApp = (q = '') => { track(secOf(route), 'open_app'); location.href = `/app/${q}`; };
   let body: ReactNode;
-  if (route.s === 'prayer' && route.k) body = route.k === 'cities' ? <CitiesBody /> : <PrayerCityBody slug={route.k} state={state} />;
+  if (route.s === 'prayer' && route.k?.startsWith('m:')) body = <MosquePrayerBody code={route.k.slice(2)} state={state} update={update} />;
+  else if (route.s === 'prayer' && route.k) body = route.k === 'cities' ? <CitiesBody /> : <PrayerCityBody slug={route.k} state={state} />;
   else if (route.s === 'prayer') body = <PrayerBody state={state} update={update} />;
   else if (route.s === 'qibla') body = <QiblaBody state={state} update={update} />;
   else if (route.s === 'mosques') body = <MosquesBody state={state} update={update} today={today} />;

@@ -98,7 +98,7 @@ export let authError = '';
     if (!b) return;
     if (!load()) { if (Date.now() - (b.at || 0) > 30 * 60_000) localStorage.removeItem('lm.halalBack'); return; }
     localStorage.removeItem('lm.halalBack');
-    if (Date.now() - (b.at || 0) < 30 * 60_000 && (/^\/(en\/)?halal(\/\d{8,14})?(\?go=(\d{8,14}|photo))?$/.test(b.u) || /^\/(en\/)?(prayer(\/[a-z0-9-]{2,40})?|qibla|zakat|azkar|khutba|courses|new|food|umrah|books|ramadan|arabic|workout|ask|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})$/.test(b.u)) && !/^\/(en\/)?(halal|prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(\/|$)/.test(location.pathname)) location.replace(b.u);
+    if (Date.now() - (b.at || 0) < 30 * 60_000 && (/^\/(en\/)?halal(\/\d{8,14})?(\?go=(\d{8,14}|photo))?$/.test(b.u) || /^\/(en\/)?(prayer(\/[a-z0-9-]{2,40})?|m\/[a-z0-9-]{3,30}|qibla|zakat|azkar|khutba|courses|new|food|umrah|books|ramadan|arabic|workout|ask|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})$/.test(b.u)) && !/^\/(en\/)?(halal|prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(\/|$)/.test(location.pathname)) location.replace(b.u);
   } catch { /* */ }
 })();
 

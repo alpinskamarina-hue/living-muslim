@@ -7914,3 +7914,21 @@ body.hp-on { background: var(--bg); }
 .ct-chips a { padding: 7px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
 .ct-all { display: block; margin: 12px auto 0; text-align: center; color: var(--green); font-weight: 700; text-decoration: none; }
 .ct-find { width: 100%; max-width: 400px; align-self: center; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 16px; }
+
+/* ───── QR-плакаты для мечетей (05.12.2026) ───── */
+.pm-open { margin-top: 8px; color: var(--green); font-weight: 700; }
+.pm-card { position: relative; margin-top: 10px; padding: 12px; border: 1.5px solid color-mix(in srgb, var(--gold, #c9a24a) 55%, var(--line)); border-radius: 16px; background: var(--surface); display: flex; flex-direction: column; gap: 7px; text-align: left; }
+.pm-h { font-size: 16px; }
+.pm-l { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2, #6b6255); font-weight: 700; margin-top: 4px; }
+.pm-opt { display: flex; gap: 10px; align-items: center; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 9px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.pm-opt.on { border: 2px solid var(--green); }
+.pm-opt i { font-style: normal; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--gold, #c9a24a) 18%, transparent); display: grid; place-items: center; flex: none; }
+.pm-opt span { display: flex; flex-direction: column; }
+.pm-opt small { color: var(--ink-2, #6b6255); font-size: 12px; }
+.ct-mq { flex-wrap: wrap; }
+.ct-mq .link-btn { margin-left: auto; font-weight: 800; color: var(--green); }
+.ct-rm { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; text-align: left; }
+.ct-rm a { color: var(--green); font-weight: 700; text-decoration: none; font-size: 14px; }
+.rf-ph { display: block; margin: 14px 2px 6px; font-size: 16px; }
+.rf-post { padding: 10px 12px; margin-bottom: 8px; text-align: left; }
+.asv-post { margin-top: 18px; }

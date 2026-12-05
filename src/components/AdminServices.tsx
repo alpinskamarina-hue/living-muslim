@@ -85,6 +85,41 @@ export function AdminServices() {
           </p>
         </div>
       )}
+      <AdminPosters days={days} />
+    </div>
+  );
+}
+
+interface PRow { code: string; name: string; addr?: string; opens: number; cals: number; mines: number }
+/** QR-плакаты для мечетей (05.12.2026, supabase/posters.sql): mosques with a poster and how often their QR was opened. */
+function AdminPosters({ days }: { days: number }) {
+  const [d, setD] = useState<{ mosques: number; open: number; top: PRow[] } | null | 'off'>(null);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const t = await accessToken();
+        if (!t) return;
+        const r = await fetch(`${SB}/rest/v1/rpc/lm_admin_posters`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_days: days }) });
+        setD(r.ok ? await r.json() : 'off');
+      } catch { setD('off'); }
+    })();
+  }, [days]);
+  if (!d || d === 'off') return null;
+  return (
+    <div className="asv-post">
+      <b>QR-плакаты в мечетях</b>
+      <div className="adm-kpi asv-kpi">
+        <div><b>{fmt(d.mosques)}</b><small>мечетей с плакатом</small></div>
+        <div><b>{fmt(d.open)}</b><small>открыли QR за {days} дн.</small></div>
+      </div>
+      {d.top.length > 0 ? (
+        <div className="asv-tw">
+          <table className="asv-t">
+            <thead><tr><th>Мечеть</th><th>Открыли</th><th>Календ.</th><th>Своей</th></tr></thead>
+            <tbody>{d.top.map((x) => <tr key={x.code}><td><a href={`/m/${x.code}`} target="_blank" rel="noopener noreferrer">{x.name}</a></td><td>{fmt(x.opens)}</td><td>{fmt(x.cals)}</td><td>{fmt(x.mines)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      ) : <p className="tiny">Пока никто не сделал плакат. Он делается в «Мечети рядом» → карточка мечети → «Плакат с QR».</p>}
     </div>
   );
 }

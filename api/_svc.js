@@ -11,6 +11,7 @@ import { appShell, crescent, loadFonts } from './_halal.js';
 import { arLines } from './_ar.js';
 import { BUILTIN_INFO } from './_builtin-courses.js';
 import { CITIES, CITY, CITY_GROUPS } from '../src/cities.js';
+import QRCode from 'qrcode';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
@@ -220,6 +221,92 @@ function resOf(q, s, lang) {
 }
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '').replace(/[\s.,;:!?-]+$/, '')}…` : s);
 
+// QR-плакаты для мечетей (step 5, 05.12.2026, supabase/posters.sql): /m/<code> is one mosque's prayer times.
+export async function posterGet(code) {
+  if (!/^[a-z0-9-]{3,30}$/.test(code)) return null;
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_poster_get`, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }), signal: AbortSignal.timeout(2500) });
+    const j = r.ok ? await r.json() : null;
+    return j && Number.isFinite(j.lat) ? { code: j.code, name: clean(j.name, 80), addr: clean(j.addr, 120), lat: j.lat, lng: j.lng, tz: clean(j.tz, 40) } : null;
+  } catch { return null; }
+}
+/** The listed city nearest to a point: its method, madhab and (without a zone of its own) its clock. */
+export function nearestCity(lat, lng) {
+  const r = Math.PI / 180;
+  let best = CITIES[0], bd = Infinity;
+  for (const c of CITIES) {
+    const x = (c.lng - lng) * Math.cos(((c.lat + lat) / 2) * r), y = c.lat - lat, d = x * x + y * y;
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+const tzOk = (z) => { try { if (!z) return false; new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch { return false; } };
+/** A mosque as a "city": its own place, the nearest city's method, madhab and neighbours. */
+export function mosqueCity(p) {
+  const n = nearestCity(p.lat, p.lng);
+  return { ...n, lat: p.lat, lng: p.lng, tz: tzOk(p.tz) ? p.tz : n.tz, ru: p.name, en: p.name, inRu: `в мечети «${p.name}»`, slug: `m/${p.code}`, near: n.slug };
+}
+const PT = {
+  ru: { prayer: ['Время намаза этой мечети в твоём телефоне', 'Наведи камеру на код', ['🕌 Пять намазов на каждый день и азан', '📖 Коран: 114 сур, 240 чтецов', '🤲 Утренние и вечерние азкары']],
+    ramadan: ['Сухур и ифтар каждый день в телефоне', 'Время по этой мечети, отсчёт до ифтара', ['🌙 Время сухура и ифтара на весь месяц', '📅 Сразу в календарь телефона', '📖 Общий хатм Корана с братьями']],
+    khutba: ['Понимай хутбу на своём языке', 'Телефон слушает имама и показывает перевод', []],
+    kick: { prayer: 'Мечеть «{0}»', ramadan: 'Рамадан · Мечеть «{0}»', khutba: 'Джума · «{0}»' }, free: 'Бесплатно, без регистрации', noreg: 'Без регистрации',
+    print: 'Распечатать или сохранить PDF', hint: 'Повесь плакат с разрешения имама или управляющего мечети.', title: 'Плакат для мечети «{0}»' },
+  en: { prayer: ['This mosque’s prayer times on your phone', 'Point your camera at the code', ['🕌 Five prayers every day, with the adhan', '📖 Quran: 114 surahs, 240 reciters', '🤲 Morning and evening adhkar']],
+    ramadan: ['Suhoor and iftar every day on your phone', 'Times for this mosque, countdown to iftar', ['🌙 Suhoor and iftar for the whole month', '📅 Straight into your phone’s calendar', '📖 A shared Quran khatm with your brothers']],
+    khutba: ['Understand the khutbah in your language', 'Your phone listens to the imam and shows a translation', []],
+    kick: { prayer: '{0} mosque', ramadan: 'Ramadan · {0} mosque', khutba: 'Jumuah · {0}' }, free: 'Free, no sign-up', noreg: 'No sign-up',
+    print: 'Print or save as PDF', hint: 'Put the poster up with the permission of the imam or the mosque’s managers.', title: 'Poster for {0} mosque' },
+};
+/** GET ?svc=poster&mq=<code>&k=prayer|ramadan|khutba&l=ru|en: an A4 (khutba: A6) page to print, with the QR. */
+export async function posterPrint(req, res) {
+  const code = clean(req.query.mq, 30).toLowerCase();
+  const p = await posterGet(code);
+  if (!p) return res.status(404).end();
+  const k = ['prayer', 'ramadan', 'khutba'].includes(String(req.query.k)) ? String(req.query.k) : 'prayer';
+  const lang = req.query.l === 'en' ? 'en' : 'ru';
+  const x = PT[lang];
+  const pre = lang === 'en' ? '/en' : '';
+  const url = k === 'khutba' ? `https://living-muslim.app${pre}/khutba?mq=${code}` : `https://living-muslim.app${pre}/m/${code}${k === 'ramadan' ? '?r=1' : ''}`;
+  const short = k === 'khutba' ? 'living-muslim.app/khutba' : `living-muslim.app/m/${code}`;
+  const qr = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0d3f2b', light: '#ffffff' } });
+  const [h, sub, list] = x[k];
+  const kick = fill(x.kick[k], p.name);
+  const a6 = k === 'khutba';
+  const dark = k === 'ramadan';
+  const body = a6
+    ? `<div class="sheet a6"><div class="arch"></div><div class="row"><div class="qr">${qr}</div><div><div class="k">${esc(kick)}</div><h1>${esc(h)}</h1><p class="sub">${esc(sub)}</p></div></div><div class="ft">${esc(x.noreg)} · <b>${esc(short)}</b></div></div>`
+    : `<div class="sheet${dark ? ' dark' : ''}"><div class="arch"></div><div class="k">${esc(kick)}</div><h1>${esc(h)}</h1><p class="sub">${esc(sub)}</p><div class="qr">${qr}</div><ul>${list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul><div class="ft">${esc(x.free)} · <b>${esc(short)}</b></div></div>`;
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(fill(x.title, p.name))}</title>
+<style>
+@page{size:${a6 ? 'A6 landscape' : 'A4'};margin:0}
+*{box-sizing:border-box}html,body{margin:0;background:#e9e2d2;font-family:'PT Sans',system-ui,-apple-system,sans-serif;color:#2a2a22}
+.bar{max-width:210mm;margin:12px auto;display:flex;flex-direction:column;gap:8px;padding:0 12px}
+.bar button{background:#11553a;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer}
+.bar p{margin:0;font-size:14px;color:#6b6255;text-align:center}
+.sheet{width:210mm;height:297mm;margin:0 auto 16px;background:#fffdf7;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:18mm 18mm 14mm;box-shadow:0 8px 30px #0002;overflow:hidden}
+.arch{position:absolute;inset:7mm;border:1.2mm solid #c99a3e;border-radius:95mm 95mm 4mm 4mm}
+.k{margin-top:22mm;font-size:5mm;letter-spacing:.14em;text-transform:uppercase;color:#b08532;font-weight:700}
+h1{font-family:'PT Serif',Georgia,serif;font-size:15mm;line-height:1.12;margin:5mm 0 3mm;color:#11553a}
+.sub{font-size:6mm;color:#6b6255;margin:0 0 7mm}
+.qr{background:#fff;border:1.2mm solid #11553a;border-radius:6mm;padding:5mm;width:100mm;height:100mm}.qr svg{width:100%;height:100%;display:block}
+ul{list-style:none;padding:0;margin:9mm 0 0;font-size:6.4mm;text-align:left}li{margin:2.5mm 0}
+.ft{margin-top:auto;font-size:4.6mm;color:#6b6255}.ft b{color:#11553a}
+.dark{background:linear-gradient(180deg,#0d3f2b,#11553a);color:#fff}.dark h1{color:#fff}.dark .sub,.dark .ft{color:#e8dcc0}.dark .ft b{color:#f3e3bd}.dark .k{color:#e0c27a}.dark .qr{border-color:#c99a3e}
+.a6{width:148mm;height:105mm;padding:10mm 12mm 8mm}.a6 .arch{inset:4mm;border-width:.8mm;border-radius:24mm 24mm 3mm 3mm}
+.a6 .row{display:flex;gap:7mm;align-items:center;margin-top:12mm;text-align:left}.a6 .qr{width:48mm;height:48mm;padding:2.5mm;flex:none;border-width:.8mm;border-radius:4mm}
+.a6 .k{margin:0;font-size:3.2mm}.a6 h1{font-size:7.6mm;margin:2mm 0}.a6 .sub{font-size:3.8mm;margin:0}.a6 .ft{font-size:3.2mm}
+@media print{html,body{background:none}.bar{display:none}.sheet{margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media screen and (max-width:820px){.sheet{zoom:.45}.a6{zoom:.6}}
+</style></head><body>
+<div class="bar"><button type="button" onclick="window.print()">${esc(x.print)}</button><p>${esc(x.hint)}</p></div>
+${body}
+</body></html>`;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=3600');
+  return res.status(200).send(html);
+}
+
 /** One city's day and month (step 6, 05.12.2026): today's six times and every day of this month, where the city is. */
 function cityTimes(c, lang) {
   const params = CalculationMethod[c.method]();
@@ -330,6 +417,19 @@ async function look(req) {
     return { lang, s, k, ...x, ...(r ? { h: r.h, res: r.q } : {}), path: `/test/${k}` };
   }
   if (s === 'services') return { lang, s, ...t.services, path: '/services' };
+  if (s === 'prayer' && req.query.mq) {
+    const code = clean(req.query.mq, 30).toLowerCase();
+    const p = await posterGet(code);
+    if (!p) return null;
+    const c = mosqueCity(p);
+    const ct = cityTimes(c, lang);
+    const x = t.city6;
+    const rm = req.query.r === '1';
+    const inName = lang === 'en' ? `at ${p.name}` : c.inRu;
+    const h = rm ? (lang === 'en' ? `Suhoor and iftar ${inName}` : `Сухур и ифтар ${inName}`) : fill(x.h, inName);
+    return { lang, s, kick: x.kick, foot: x.foot, h, d: fill(x.d, ct.monthIn), title: fill(x.title, inName, ct.day), city: c, ct, name: p.name, inName, noindex: true,
+      pt: { city: p.name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/m/${code}`, cityQ: { mq: code } };
+  }
   if (s === 'prayer' && (req.query.city || req.query.k)) {
     // /prayer/<city> comes as city=…, the picture of a shared city page as k=…
     const slug = clean(req.query.city || req.query.k, 40).toLowerCase();

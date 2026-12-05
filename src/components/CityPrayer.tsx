@@ -4,11 +4,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes } from 'adhan';
 import type { AppState, MethodId } from '../types';
+type Update = (fn: (s: AppState) => AppState) => void;
 import { LANG, _t, _tj } from '../i18n';
 import { CITIES, CITY, CITY_GROUPS, type City } from '../cities';
 import { track } from '../usage';
 import { ShareBtn, type ShareSpec } from './SvcShare';
 import { CalSheet } from './ReturnTomorrow';
+import { posterGet, posterHit, type Poster, type PosterKind } from '../poster';
+import { mosq, setMine } from '../mosques';
 
 const pre = () => (LANG === 'en' ? '/en' : '');
 const nameOf = (c: City) => (LANG === 'en' ? c.en : c.ru);
@@ -54,19 +57,31 @@ function useCity(c: City, madhab: 'shafi' | 'hanafi') {
 }
 
 export function PrayerCityBody({ slug, state }: { slug: string; state: AppState }) {
-  const c = CITY[slug];
+  return <CityBody c={CITY[slug]} state={state} />;
+}
+
+interface Mq { p: Poster; kind: PosterKind; update: Update }
+function CityBody({ c, state, mq }: { c: City; state: AppState; mq?: Mq }) {
   const [madhab, setMadhab] = useState<'shafi' | 'hanafi'>(c.madhab);
   const [cal, setCal] = useState(false);
   const [calDone, setCalDone] = useState(false);
   const x = useCity(c, madhab);
-  useEffect(() => { track('prayer', 'city'); }, []);
+  useEffect(() => { track('prayer', mq ? 'mosque' : 'city'); if (mq) posterHit(mq.p.code, mq.kind, 'open'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const isMine = !!mq && mosq(state).mine?.id === mq.p.place;
+  const makeMine = () => {
+    if (!mq) return;
+    const p = mq.p;
+    mq.update((s) => setMine(s, { id: p.place, name: p.name, lat: p.lat, lng: p.lng, kind: 'mosque', addr: p.addr || undefined, ...(p.place.startsWith('g/') ? { gid: p.place.slice(2) } : {}) }));
+    posterHit(p.code, mq.kind, 'mine');
+    track('prayer', 'mosque_mine');
+  };
   const labels = LABEL();
   const left = x.mins >= 60 ? _tj("{0} ч {1} мин", Math.floor(x.mins / 60), x.mins % 60) : _tj("{0} мин", x.mins);
   // the calendar and the share use this city, not the person's saved place
   const st: AppState = { ...state, settings: { ...state.settings, lat: c.lat, lng: c.lng, method: c.method as MethodId, madhab, place: nameOf(c), offsets: {} } };
   const t5 = [0, 2, 3, 4, 5].map((i) => x.fmt(x.today[i]));
   const spec: ShareSpec = {
-    s: 'prayer', k: c.slug, sec: 'prayer', kick: _t("Время намаза"), foot: _t("Время для твоего города"),
+    s: 'prayer', ...(mq ? { q: { mq: mq.p.code }, url: `${location.origin}${pre()}/m/${mq.p.code}` } : { k: c.slug }), sec: 'prayer', kick: _t("Время намаза"), foot: _t("Время для твоего города"),
     body: <><b className="sv-pc-h">{nameOf(c)}</b><span className="sv-pc-times">{t5.map((v, i) => <span key={i}><small>{labels[[0, 2, 3, 4, 5][i]]}</small><b>{v}</b></span>)}</span></>,
     text: _tj("Время намаза {0} на сегодня и на весь месяц:", inOf(c)),
   };
@@ -78,6 +93,12 @@ export function PrayerCityBody({ slug, state }: { slug: string; state: AppState 
   ];
   return (
     <>
+      {mq && (isMine
+        ? <div className="rf-from"><span aria-hidden="true">🕌</span><span>{_tj("«{0}» — твоя мечеть", mq.p.name)}</span></div>
+        : <div className="rf-from ct-mq"><span aria-hidden="true">🕌</span><span>{_tj("Ты из мечети «{0}». Сделать её своей?", mq.p.name)}</span><button type="button" className="link-btn" onClick={makeMine}>{_t("Сделать")}</button></div>)}
+      {mq?.kind === 'ramadan' && (
+        <div className="h-card ct-rm"><b>{_tj("Сухур до {0} · ифтар в {1}", x.fmt(x.today[0]), x.fmt(x.today[4]))}</b><a href={`${pre()}/ramadan`}>{_t("Рамадан: посты, дуа и хатм ›")}</a></div>
+      )}
       <div className="h-card sv-next"><small>{x.date}</small><b>{_tj("{0} через {1}", labels[x.ni], left)}</b></div>
       <div className="h-card sv-times">{x.today.map((v, i) => <div key={i} className={`sv-pt${i === x.ni ? ' now' : ''}`}><span>{labels[i]}</span><b>{x.fmt(v)}</b></div>)}</div>
       <div className="seg" role="group" aria-label={_t("Мазхаб для Асра")}>
@@ -92,7 +113,7 @@ export function PrayerCityBody({ slug, state }: { slug: string; state: AppState 
           <button type="button" className="pri-btn" onClick={() => { track('prayer', 'rt_go_cal'); setCal(true); }}>{_t("Добавить")}</button>
         </div>
       )}
-      {cal && <CalSheet cal="prayer" sec="prayer" state={st} zone={c.tz} title={_tj("Намаз {0} в календарь", nameOf(c))} onClose={() => setCal(false)} onDone={() => { setCal(false); setCalDone(true); }} />}
+      {cal && <CalSheet cal="prayer" sec="prayer" state={st} zone={c.tz} title={_tj("Намаз {0} в календарь", nameOf(c))} onClose={() => setCal(false)} onDone={() => { setCal(false); setCalDone(true); if (mq) posterHit(mq.p.code, mq.kind, 'cal'); }} />}
       <ShareBtn label={_tj("Поделиться временем: {0}", nameOf(c))} spec={spec} />
       <a className="ghost-btn sv-link" href={`${pre()}/prayer`}>{_t("Не мой город? Определить ›")}</a>
 
@@ -136,5 +157,32 @@ export function CitiesBody() {
   );
 }
 
+/** The listed city nearest to a point: its method, madhab and neighbours (the server has the same in api/_svc.js). */
+function nearestCity(lat: number, lng: number): City {
+  const r = Math.PI / 180;
+  let best = CITIES[0], bd = Infinity;
+  for (const c of CITIES) {
+    const x = (c.lng - lng) * Math.cos(((c.lat + lat) / 2) * r), y = c.lat - lat, d = x * x + y * y;
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+const tzOk = (z?: string) => { try { if (!z) return false; new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch { return false; } };
+
+/** /m/<code>: a mosque's poster QR (QR-плакаты, 05.12.2026). The nearest city lends its method and neighbours. */
+export function MosquePrayerBody({ code, state, update }: { code: string; state: AppState; update: Update }) {
+  const [p, setP] = useState<Poster | null | 'none'>(null);
+  useEffect(() => { void posterGet(code).then((x) => setP(x ?? 'none')); }, [code]);
+  const c = useMemo<City | null>(() => {
+    if (!p || p === 'none') return null;
+    const n = nearestCity(p.lat, p.lng);
+    return { ...n, slug: `m/${p.code}`, lat: p.lat, lng: p.lng, tz: tzOk(p.tz) ? p.tz! : n.tz, ru: p.name, en: p.name, inRu: _tj("в мечети «{0}»", p.name) };
+  }, [p]);
+  if (p === null) return <p className="tiny">{_t("Загружаю…")}</p>;
+  if (p === 'none' || !c) return <><p className="q-msg">{_t("Такой мечети нет. Возможно, QR повреждён.")}</p><a className="ghost-btn sv-link" href={`${pre()}/prayer`}>{_t("Время намаза там, где я ›")}</a></>;
+  const kind: PosterKind = new URLSearchParams(location.search).get('r') === '1' ? 'ramadan' : 'prayer';
+  return <CityBody c={c} state={state} mq={{ p, kind, update }} />;
+}
+
 export const isCity = (k?: string) => !!k && (k === 'cities' || !!CITY[k]);
-export const cityLead = (k: string) => (k === 'cities' ? _t("Время намаза на сегодня и на месяц по городам.") : _tj("Время намаза {0} на сегодня и на месяц.", inOf(CITY[k])));
+export const cityLead = (k: string) => k.startsWith('m:') ? _t("Время намаза этой мечети на сегодня и на месяц.") : (k === 'cities' ? _t("Время намаза на сегодня и на месяц по городам.") : _tj("Время намаза {0} на сегодня и на месяц.", inOf(CITY[k])));

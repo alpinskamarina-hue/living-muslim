@@ -89,6 +89,18 @@
       "destination": "/api/hit?svc=page&s=prayer"
     },
     {
+      "source": "/m/:code/print",
+      "destination": "/api/hit?svc=poster&mq=:code"
+    },
+    {
+      "source": "/m/:code",
+      "destination": "/api/hit?svc=page&s=prayer&mq=:code"
+    },
+    {
+      "source": "/en/m/:code",
+      "destination": "/api/hit?svc=page&s=prayer&mq=:code&en=1"
+    },
+    {
       "source": "/prayer/:city",
       "destination": "/api/hit?svc=page&s=prayer&city=:city"
     },
