@@ -71,7 +71,7 @@ import { usePlan, dueSheet, PRO_EVENT } from './plan';
 import { dayPlan, goalsWaiting } from './dayplan';
 import { TrialDial, PlanSheet } from './components/Plan';
 import { useIsAdmin } from './components/Admin';
-import { _t } from './i18n';
+import { _t, _tj } from './i18n';
 import { PathChoice, PathToday, PATH_EVENT, type PathView } from './components/NewPath';
 import { OnboardCard, useOnb } from './components/Onboard';
 import { npOf } from './newpath';
@@ -84,6 +84,8 @@ import { openSec } from './usage';
 import { PlaceWatch } from './components/AutoPlace';
 import type { Spot } from './autoPlace';
 import { tgFields, tgSync } from './together';
+import { refDot, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
+import { one, refSecName } from './components/RefLinks';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
 type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
@@ -107,8 +109,11 @@ const NAV: Tab[] = ['today', 'practice', 'services', 'circle', 'progress'];
 /** The profile circle at the top right of every tab (04.12.2026, instead of the «Профиль» tab). */
 function MeBtn({ name, onOpen, light }: { name: string; onOpen: () => void; light?: boolean }) {
   const prof = isCloud ? cachedProfile() : null;
+  // the dot: someone came by my link and I have not looked at «Твои ссылки» yet
+  const [dot, setDot] = useState(refDot());
+  useEffect(() => { const f = () => setDot(refDot()); window.addEventListener('lm:refdot', f); return () => window.removeEventListener('lm:refdot', f); }, []);
   return (
-    <button type="button" className={`me-btn${light ? ' light' : ''}`} onClick={onOpen} aria-label={_t("Профиль")}>
+    <button type="button" className={`me-btn${light ? ' light' : ''}${dot ? ' rf-has' : ''}`} onClick={onOpen} aria-label={_t("Профиль")}>
       {prof?.avatar ? <Ava pick={prof.avatar} color={prof.color} photo={prof.photo} name={name} size={34} /> : <span className="me-btn-l" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
     </button>
   );
@@ -221,6 +226,15 @@ export function App() {
   const [aiAsk, setAiAsk] = useState(() => { try { return (new URLSearchParams(location.search).get('ask') || '').slice(0, 500); } catch { return ''; } });
   // «Делать вместе» in a circle: «Прочитать» opens the azkar.
   useEffect(() => { const f = () => { setPracticeStart((x) => ({ n: x.n + 1, mode: 'azkar' })); setTab('practice'); window.scrollTo(0, 0); }; window.addEventListener('lm:azkar', f); return () => window.removeEventListener('lm:azkar', f); }, []);
+  // Личная ссылка: a friend's code in the address (circle invites carry it too), «начали сами», and my own news.
+  const [refNote, setRefNote] = useState<RefStats | null>(null);
+  useEffect(() => {
+    if (!isCloud) return;
+    try { if (refInUrl()) refOpened(new URLSearchParams(location.search).get('c') ? 'circle' : 'app'); } catch { /* */ }
+    refStarted();
+    const t = setTimeout(() => { void refNews().then((s) => { if (s) { setRefNote(s); setTimeout(() => setRefNote(null), 9000); } }); }, 4000);
+    return () => clearTimeout(t);
+  }, []);
   // «Делать вместе»: the circle's deed opens its service (src/components/Together.tsx)
   useEffect(() => {
     const f = (e: Event) => {
@@ -608,6 +622,12 @@ export function App() {
       {aiOpen && <Assistant state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
+      {refNote && (
+        <button type="button" className="rf-toast" onClick={() => { setRefNote(null); go({ profile: 'refs' }); }}>
+          <span>🤍 {refNote.newsec ? _tj(one(refNote.new) ? "По твоей ссылке ({0}) пришёл ещё {1}" : "По твоей ссылке ({0}) пришли ещё {1}", refSecName(refNote.newsec), `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`) : _tj(one(refNote.new) ? "По твоим ссылкам пришёл ещё {0}" : "По твоим ссылкам пришли ещё {0}", `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`)}</span>
+          <small>{_t("Да воздаст тебе Аллах. Подробнее в Профиле ›")}</small>
+        </button>
+      )}
       {pathOpen && <PathScreen state={state} update={update} today={today} prayer={teachA} start={pathOpen} onClose={() => setPathOpen(null)} onGo={pathGo} />}
       {qiblaOpen && <QiblaScreen state={state} update={update} today={today} start={qiblaOpen} onClose={() => setQiblaOpen(null)} />}
 

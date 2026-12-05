@@ -16,6 +16,7 @@ import { cityName, ipSpot, phoneSpot, placeUnset } from '../autoPlace';
 import { authMe } from '../auth';
 import { LANG, LOC, _t, _tj, nw } from '../i18n';
 import { friendSignedIn, fromFriend, track } from '../usage';
+import { refNameOf, refOpened, refStarted } from '../refLink';
 import { EmailSheet } from './EmailSheet';
 import { CityPicker } from './CityPicker';
 import { Qibla } from './Safar';
@@ -135,11 +136,15 @@ export function SvcPage({ route }: { route: Route }) {
   const [ask, setAsk] = useState(false);
   const [need, setNeed] = useState(false);
   const [me, setMe] = useState(authMe());
+  const [from, setFrom] = useState('');
   const key = route.s === 'course' ? 'courses' : route.s;
 
   useEffect(() => {
     track(secOf(route), 'page');
     if (/[?&]r=s\b/.test(location.search)) fromFriend(secOf(route), Boolean(authMe()));
+    const f = refOpened(secOf(route));
+    if (f) void refNameOf(f).then((n) => n && setFrom(n));
+    refStarted(Boolean(authMe()));
     const n = visit(key);
     if (n >= 2 && !authMe() && !asked(key) && key !== 'khutba') {
       const t = setTimeout(() => { markAsked(key); setAsk(true); track(secOf(route), 'signin_offer'); }, 8000);
@@ -237,6 +242,7 @@ export function SvcPage({ route }: { route: Route }) {
         <p>{lead}</p>
       </header>
       <main className="hp-body sv-body">
+        {from && <div className="rf-from"><span aria-hidden="true">🤍</span><span>{_tj("Тебе это советует {0}", from)}</span></div>}
         {body}
         {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />

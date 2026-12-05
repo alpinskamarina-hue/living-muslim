@@ -2,6 +2,7 @@
 // It opens straight on the scanner, without the landing and without the app's tabs. Two checks a day without
 // signing in, then a sign-in sheet (Google or email code); a friend's link (/halal/<barcode>) is never counted.
 // After signing in: no limit, and the history follows the person to any phone (supabase/halal-hist.sql).
+import { refNameOf, refOpened, refStarted } from '../refLink';
 import { useEffect, useRef, useState } from 'react';
 import { SvcMore } from './SvcMore';
 import { HalalScan, HalalMoon, dayWord, type HalalGate } from './HalalScan';
@@ -38,6 +39,7 @@ export function HalalPage() {
   });
   const [me, setMe] = useState(authMe());
   const [ask, setAsk] = useState(false);
+  const [from, setFrom] = useState('');
   const [, bump] = useState(0);
   const pending = useRef<(() => void) | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -47,6 +49,9 @@ export function HalalPage() {
     track('halal', 'page');
     // A friend's link (a product page, or ?r=s): counted for «Сервисы» in the owner's analytics.
     if (/[?&]r=s\b/.test(location.search) || /\/halal\/\d{8,14}/.test(location.pathname)) fromFriend('halal', Boolean(authMe()));
+    const f = refOpened('halal');
+    if (f) void refNameOf(f).then((n) => n && setFrom(n));
+    refStarted(Boolean(authMe()));
     // ?go= (back from Google) and ?halal= (the fallback address) are read once; the address stays clean.
     if (location.search) history_replace(location.pathname.replace(/^\/app\/?$/, base));
     if (authMe()) void syncHistory().then((ok) => { if (ok) bump((x) => x + 1); });
@@ -110,6 +115,7 @@ export function HalalPage() {
         <p>{_t("Наведи камеру на штрихкод в магазине и узнай, нет ли в составе свинины, спирта, желатина и сомнительных добавок.")}</p>
       </header>
       <main className="hp-body">
+        {from && <div className="rf-from"><span aria-hidden="true">🤍</span><span>{_tj("Тебе это советует {0}", from)}</span></div>}
         <button type="button" className="hp-go" onClick={() => setOpen({ start: 'cam' })}>
           <PIcon k="scan" />
           <span><b>{_t("Сканировать штрихкод")}</b><small>{me ? _t("без ограничений") : _t("камера телефона")}</small></span>

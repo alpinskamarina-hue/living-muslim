@@ -16,7 +16,7 @@ function load(): AuthSession | null {
 function save(x: AuthSession | null) {
   try { if (x) localStorage.setItem(LS, JSON.stringify(x)); else localStorage.removeItem(LS); } catch { /* private mode */ }
   // Signed in after coming by a friend's service link: the owner's «Сервисы» counts it (once).
-  if (x?.user) friendSignedIn();
+  if (x?.user) { friendSignedIn(); void import('./refLink').then((m) => m.refStarted(true)); }
 }
 
 function decodeJwt(t: string): any {

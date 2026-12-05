@@ -52,6 +52,7 @@ const T = {
     ask: { kick: 'ПОМОЩНИК', title: 'Спроси помощника Living Muslim', h: 'Спроси помощника о намазе, Коране и привычках', d: 'Юсуф для братьев, Марьям для сестёр. 2 вопроса без входа. Ответы ИИ, не фетва.', foot: 'Ответы ИИ, не фетва' },
     books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
+    adv: '{0} советует: {1}',
     tg: { kick: 'ВМЕСТЕ', azkar: 'Азкары вместе', what: 'утренние и вечерние азкары', K: {
       quran: ['Хатм вместе', 'хатм Корана', 'Каждый берёт свободные джузы. В круге видно, сколько уже прочитано вместе.'],
       workout: ['Тренировка вместе', 'тренировки по 12 минут', '12 минут в день дома. В круге видно только «сделал сегодня», можно мягко напомнить друг другу.'],
@@ -94,6 +95,7 @@ const T = {
     ask: { kick: 'ASSISTANT', title: 'Ask the Living Muslim assistant', h: 'Ask about prayer, the Quran and habits', d: 'Yusuf for brothers, Maryam for sisters. 2 questions without sign-up. AI answers, not a fatwa.', foot: 'AI answers, not a fatwa' },
     books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
+    adv: '{0} recommends: {1}',
     tg: { kick: 'TOGETHER', azkar: 'Adhkar together', what: 'the morning and evening adhkar', K: {
       quran: ['Khatm together', 'a Quran khatm', 'Everyone takes free juz. The circle sees how much is read together.'],
       workout: ['Workout together', '12-minute workouts', '12 minutes a day at home. The circle only sees «done today», and you can gently remind each other.'],
@@ -171,6 +173,15 @@ function quranData(lang) {
 }
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+/** The first name behind a personal link's code (supabase/ref-links.sql). */
+async function refNameOf(code) {
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_ref_name`, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }), signal: AbortSignal.timeout(2000) });
+    if (!r.ok) return '';
+    const n = await r.json();
+    return typeof n === 'string' ? n.replace(/[<>"&]/g, '').slice(0, 30) : '';
+  } catch { return ''; }
+}
 const SBKEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 /** A course's title: a starter one from the catalog, else the owner's list (lm_courses). */
 async function courseInfo(id, lang) {
@@ -285,6 +296,12 @@ async function look(req) {
 export async function svcPage(req, res) {
   const L = await look(req);
   if (!L) return res.status(404).end();
+  // Личная ссылка (05.12.2026): ?f=CODE of who shared it → «Насим советует: …» in the preview.
+  const f = clean(req.query.f, 10).toLowerCase();
+  if (/^[a-z0-9]{4,10}$/.test(f) && !(L.tg && L.tg.by)) {
+    const nm = await refNameOf(f);
+    if (nm) L.title = fill(T[L.lang].adv, nm, L.title || L.h);
+  }
   if (L.s === 'services') return res.redirect(302, L.lang === 'en' ? '/en/services' : '/services'); // a page of its own (scripts/landing.mjs)
   const host = hostOf(req);
   const origin = `https://${host}`;
@@ -304,6 +321,7 @@ export async function svcPage(req, res) {
     const um = clean(req.query.umrah, 12).replace(/[^a-z]/g, '');
     if (um) q.set('umrah', um);
     for (const [kk, vv] of Object.entries(L.tg ?? {})) q.set(kk, vv);
+    if (/^[a-z0-9]{4,10}$/.test(f)) q.set('f', f);
     if (L.lang === 'en') q.set('lang', 'en');
     const to = `/app/?${q}`;
     const meta = ogTags({ title: L.title, desc, url: `${origin}/circle/${L.code}`, img, app: 'Living Muslim' });

@@ -14,6 +14,7 @@ import { useOpenReady } from '../openCircles';
 import { FindCircle, CommonCircle } from './OpenCircles';
 import { dayKey } from '../dates';
 import { pendingTogether, takePendingTogether } from '../together';
+import { refJoinedCircle } from '../refLink';
 import { TgInvite } from './Together';
 
 function InboxIfReady() {
@@ -54,7 +55,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
     try {
       const r = await fn();
       if (r && (invited ? meta.kind === 'biz' : kind === 'biz') && pick.length) rememberBizPick(pick);
-      if (r && invited) takePendingTogether(code, dayKey(new Date()));
+      if (r && invited) { takePendingTogether(code, dayKey(new Date())); refJoinedCircle(); }
       if (r) { try { sessionStorage.setItem('lm.tab', 'circle'); sessionStorage.setItem('lm.autojoin', '1'); } catch { /* */ } location.reload(); return; }
       setErr(_t("Круг с таким кодом не найден. Проверь ссылку."));
     } catch {
