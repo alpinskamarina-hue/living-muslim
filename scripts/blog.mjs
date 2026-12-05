@@ -21,7 +21,7 @@ const authorOf = (p) => {
   const key = p.author ? Object.keys(AUTHORS).find((k) => k === p.author || LANGS.some((l) => AUTHORS[k][l]?.name === p.author)) : DEFAULT_AUTHOR;
   if (!key) return p.author ? { key: null, name: String(p.author) } : null;
   const a = AUTHORS[key], l = a[p.lang] || a.ru || a.en;
-  return { key, name: l.name, role: l.role, bio: l.bio, photo: a.photo, sameAs: a.sameAs || [], url: `${BASE[p.lang]}author/${key}/` };
+  return { key, name: l.name, role: l.role, bio: l.bio, short: l.short, photo: a.photo, sameAs: a.sameAs || [], url: `${BASE[p.lang]}author/${key}/` };
 };
 
 const T = {
@@ -32,7 +32,7 @@ const T = {
     updated: 'обновлено', team: 'Редакция Living Muslim', tryE: 'Попробуй в Living Muslim', free: 'бесплатно',
     fromBlog: 'Из блога', fromH: 'Читайте, пока привычка растёт', allLink: 'Все статьи →', guide: 'Как пользоваться', app: 'Открыть приложение', privacy: 'Конфиденциальность',
     desc: 'Блог Living Muslim: практичные статьи о намазе, Коране, Рамадане, умре, привычках и семье.',
-    sources: 'Источники', author: 'Автор', byAuthor: 'Все статьи автора →', authorPosts: 'Статьи автора', copy: 'Скопировать', copied: 'Скопировано',
+    sources: 'Источники', author: 'Автор', byAuthor: 'Подробнее об авторе →', authorPosts: 'Статьи автора', copy: 'Скопировать', copied: 'Скопировано',
     duaAll: 'Всё сразу', duaAr: 'Арабский', duaTr: 'Транскрипция', duaTl: 'Перевод', listen: 'Послушать', videoSoon: 'Место под видео 20–30 секунд. Видна только на тестовой ссылке, пока видео нет.',
     draft: 'Черновик: видно только на тестовой ссылке',
     months: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
@@ -44,7 +44,7 @@ const T = {
     updated: 'updated', team: 'Living Muslim editorial team', tryE: 'Try it in Living Muslim', free: 'for free',
     fromBlog: 'From the blog', fromH: 'Read while the habit grows', allLink: 'All articles →', guide: 'How to use', app: 'Open the app', privacy: 'Privacy',
     desc: 'Living Muslim blog: practical articles on prayer, Quran, Ramadan, Umrah, habits and family.',
-    sources: 'Sources', author: 'Author', byAuthor: 'All articles by the author →', authorPosts: 'Articles by the author', copy: 'Copy', copied: 'Copied',
+    sources: 'Sources', author: 'Author', byAuthor: 'More about the author →', authorPosts: 'Articles by the author', copy: 'Copy', copied: 'Copied',
     duaAll: 'All', duaAr: 'Arabic', duaTr: 'Transliteration', duaTl: 'Translation', listen: 'Listen', videoSoon: 'Video slot, 20–30 seconds. Shown only on the test link until the video exists.',
     draft: 'Draft: visible only on the test link',
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
@@ -240,7 +240,7 @@ function footer(lang) {
 
 const ORG = { '@type': 'Organization', name: 'Living Muslim', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' } };
 const crumbs = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + u })) });
-const personLd = (a) => a ? (a.key ? { '@type': 'Person', name: a.name, url: SITE + a.url, image: a.photo ? SITE + a.photo : undefined, jobTitle: a.role || undefined, sameAs: a.sameAs.length ? a.sameAs : undefined, worksFor: ORG } : { '@type': 'Person', name: a.name }) : ORG;
+const personLd = (a) => a ? (a.key ? { '@type': 'Person', name: a.name, url: SITE + a.url, image: a.photo ? SITE + a.photo : undefined, jobTitle: a.role || undefined, description: a.bio ? strip(a.bio) : undefined, sameAs: a.sameAs.length ? a.sameAs : undefined, worksFor: ORG } : { '@type': 'Person', name: a.name }) : ORG;
 // «Читайте также»: `related:` slugs first, then the same tag, then the newest.
 const relatedOf = (p) => {
   const pool = posts[p.lang].filter((x) => x !== p);
@@ -366,7 +366,7 @@ document.querySelectorAll('.dua').forEach(function(c){c.querySelectorAll('.dtabs
 var cp=c.querySelector('.dcopy');if(cp)cp.addEventListener('click',function(){var t=[].map.call(c.querySelectorAll('[data-k]'),function(p){return p.textContent;}).join('\\n');try{navigator.clipboard.writeText(t);cp.textContent=cp.getAttribute('data-done');}catch(e){}});});
 </script>`;
 const srcItem = (s) => typeof s === 'string' ? marked.parseInline(s) : s && s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>${s.note ? ` — ${esc(s.note)}` : ''}` : esc(s?.title || '');
-const authorCard = (a, t) => a && a.key ? `<section class="acard" id="author"><img src="${esc(a.photo)}" alt="${esc(a.name)}" width="72" height="72" loading="lazy"><div><p class="k">${t.author}</p><b>${esc(a.name)}</b><p>${esc(a.bio || a.role || '')}</p><a href="${a.url}">${t.byAuthor}</a></div></section>` : '';
+const authorCard = (a, t) => a && a.key ? `<section class="acard" id="author"><img src="${esc(a.photo)}" alt="${esc(a.name)}" width="72" height="72" loading="lazy"><div><p class="k">${t.author}</p><b>${esc(a.name)}</b><p>${esc(a.short || a.bio || a.role || '')}</p><a href="${a.url}">${t.byAuthor}</a></div></section>` : '';
 
 function articlePage(p) {
   const t = T[p.lang], lang = p.lang;
@@ -437,7 +437,7 @@ function authorPage(key, lang) {
 <main class="wrap narrow">
 <nav class="crumbs" aria-label="breadcrumbs"><a href="/">${t.home}</a> › <a href="${BASE[lang]}">${t.blog}</a> › <span>${esc(l.name)}</span></nav>
 <section class="aprof"><img src="${esc(au.photo)}" alt="${esc(l.name)}" width="120" height="120"><div><p class="eyebrow">${t.author}</p><h1>${esc(l.name)}</h1><p class="role">${esc(l.role)}</p></div></section>
-<div class="body"><p>${esc(l.bio)}</p></div>
+<div class="body">${String(l.bio || '').split(/\n\s*\n/).map((x) => `<p>${esc(strip(x))}</p>`).join('')}</div>
 ${list.length ? `<section class="rel"><h2>${t.authorPosts}</h2><div class="list">${list.map((p) => card(p)).join('\n')}</div></section>` : ''}
 <p class="lnav"><a href="${BASE[lang]}">${t.allPosts}</a></p>
 </main>
