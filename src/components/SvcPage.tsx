@@ -7,6 +7,7 @@
 // signing in is offered gently once, on the second visit, to keep everything on any phone.
 import { TgStart } from './Together';
 import { ResultShare } from './ResultShare';
+import { ReturnTomorrow } from './ReturnTomorrow';
 import { isCloud } from '../cloud';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAppState } from '../store';
@@ -142,6 +143,7 @@ export function SvcPage({ route }: { route: Route }) {
 
   useEffect(() => {
     track(secOf(route), 'page');
+    if (/[?&]pwa=1\b/.test(location.search)) track(secOf(route), 'pwa_open');
     if (/[?&]r=s\b/.test(location.search)) fromFriend(secOf(route), Boolean(authMe()));
     const f = refOpened(secOf(route));
     if (f) void refNameOf(f).then((n) => n && setFrom(n));
@@ -245,6 +247,7 @@ export function SvcPage({ route }: { route: Route }) {
       <main className="hp-body sv-body">
         {from && <div className="rf-from"><span aria-hidden="true">🤍</span><span>{_tj("Тебе это советует {0}", from)}</span></div>}
         {body}
+        <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />
         {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />
         <SvcMore page={route.s} sec={secOf(route)} />

@@ -314,6 +314,30 @@ async function look(req) {
   return { lang, s, ...x, pt, path: `/${s}`, title: pt?.city ? `${fill(t.city, pt.city)} · ${pt.day}` : x.title };
 }
 
+// Шаг 4 (05.12.2026): an icon of one service on the home screen opens that service, under its own short name.
+const SHORT = {
+  ru: { prayer: 'Намаз', qibla: 'Кибла', mosques: 'Мечети', zakat: 'Закят', test: 'Тест', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Калории', umrah: 'Умра', basket: 'Покупки', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировка', ask: 'Помощник' },
+  en: { prayer: 'Prayer', qibla: 'Qibla', mosques: 'Mosques', zakat: 'Zakat', test: 'Test', quran: 'Quran', azkar: 'Adhkar', khutba: 'Khutba', courses: 'Courses', course: 'Course', new: 'New path', food: 'Calories', umrah: 'Umrah', basket: 'Shopping', books: 'Books', ramadan: 'Ramadan', arabic: 'Arabic', english: 'English', workout: 'Workout', ask: 'Assistant' },
+};
+const shortOf = (lang, s) => SHORT[lang][s] || 'Living Muslim';
+
+/** GET ?svc=man&s=…: a web app manifest of one service (its own id, name and start address). */
+export function svcManifest(req, res) {
+  const lang = req.query.en ? 'en' : 'ru';
+  const s = String(req.query.s || '');
+  if (!SVC.includes(s) || s === 'circle') return res.status(404).end();
+  const k = s === 'test' ? (TESTS.includes(String(req.query.k)) ? String(req.query.k) : 'umrah') : '';
+  const path = `${lang === 'en' ? '/en' : ''}/${s === 'test' ? `test/${k}` : s}`;
+  const name = shortOf(lang, s);
+  res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=86400');
+  return res.status(200).send(JSON.stringify({
+    id: path, name: `${name} · Living Muslim`, short_name: name, lang, start_url: `${path}?pwa=1`, scope: '/', display: 'standalone',
+    background_color: '#0f5132', theme_color: '#0f5132',
+    icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
+  }));
+}
+
 /** GET ?svc=page&s=…: the service's page with its own title and link preview. */
 export async function svcPage(req, res) {
   const L = await look(req);
@@ -352,12 +376,13 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: L.h }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '');
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '');
   const base = await appShell(host);
   let html;
   if (base) {
     html = base.replace(/<meta name="apple-mobile-web-app-title"[^>]*>\n?/, '')
       .replace(/<title>[^<]*<\/title>/, meta)
+      .replace('<link rel="manifest" href="/manifest.webmanifest">', `<link rel="manifest" href="/api/hit?svc=man&s=${L.s}${L.s === 'test' ? `&k=${L.k}` : ''}${L.lang === 'en' ? '&en=1' : ''}">`)
       .replace('<html lang="ru">', `<html lang="${L.lang}">`)
       .replace('data-page="app"', `data-page="${L.s === 'test' ? `test-${L.k}` : L.s}"`)
       .replace('<div id="root">', `${await seoText(L)}<div id="root">`);
