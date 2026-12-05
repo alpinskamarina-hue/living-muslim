@@ -91,6 +91,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
       {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}><IcT t={_t("← Мои круги")} /></button>}
       {openOn && <button type="button" className="link-btn pro-back" onClick={() => setMode('find')}><IcT t={_t("← Найти готовый круг")} /></button>}
       <h1 className="page-h">{invited ? (umrahCall ? _t("Тебя зовут на умру") : _t("Приглашение")) : onCancel ? _t("Новый круг") : _t("Круг")}</h1>
+      {inviteTg && <TgInvite t={inviteTg} />}
       {invited && umrahCall && <p className="page-sub">{_tj("Поездка собирается в круге «{0}». Вступи в круг, и сразу откроется поездка: даты, задачи и общий чат.", meta.title || _t("Круг друзей"))}</p>}
       {invited && !authMe() && (
         <div className="cl-acc">
@@ -112,7 +113,6 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
               <i><Ic e={kindOf(meta.kind)?.ic ?? '👥'} /></i>
               <span><b>{meta.title || _t("Круг друзей")}</b><small>{_tj("{0} · код {1}", kindOf(meta.kind)?.ru ?? _t("Круг"), code)}</small></span>
             </div>
-            {inviteTg && <TgInvite t={inviteTg} />}
             {full ? <ProGate k="circles" have={mineCodes.length} /> : <>
             {meta.kind === 'biz' && <BizPick pick={pick} setPick={setPick} />}
             <button type="button" className="pri-btn big-btn" disabled={busy} onClick={() => run(() => joinCircle(name, code, meta.title, meta.kind))}>{_t("Вступить в круг")}</button>

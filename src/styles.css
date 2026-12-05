@@ -7812,3 +7812,8 @@ body.hp-on { background: var(--bg); }
 .ny-box p { margin: 0; font-size: 14px; line-height: 1.45; }
 .ny-box small { color: var(--ink-2); font-style: italic; font-size: 12px; }
 .ny-sheet .pri-btn, .ny-sheet .ghost-btn { width: 100%; margin: 0; }
+/* Sheets opened from the dark azkar screen keep the sheet's own colours. */
+.tg-sheet .tg-sub, .tg-sheet p.tg-sub { color: var(--ink-2); }
+.ny-sheet .ny-box p { color: var(--ink); }
+.ny-sheet .fp-note, .tg-sheet .fp-note, .hs-sheet .hs-note { color: var(--ink-2); }
+.az-end .tg-card b { color: var(--ink); }
