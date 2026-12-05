@@ -397,6 +397,9 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
       const it = items.find((x) => x.id === i.item_id); if (!it) return fail('no food item with this id on that day');
       return ok({ ...s, food: { ...f, log: { ...(f.log ?? {}), [day]: items.filter((x) => x.id !== it.id) } } }, _t("Убрано из питания: {0} {1} г", it.n, it.g));
     }
+    case 'ask_hakim':
+      // Answered on the server; it reaches the phone only when mixed with other tools.
+      return fail('call ask_hakim alone, in its own step');
     case 'open_screen': {
       const g = SCREENS[S(i.screen, 40)]; if (!g) return fail('unknown screen');
       return { s, done: { ok: true, line: '', result: 'opening' }, go: g };

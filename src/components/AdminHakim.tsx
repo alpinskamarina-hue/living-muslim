@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { accessToken } from '../auth';
 import { currentSubscription } from '../push';
+import { hush, listen, sttAvailable, type Listening } from '../speech';
 
 // «Для владельца» → Хаким (05.12.2026): the owner's technical director. Morning summary, what is broken right now,
 // a chat on live numbers, the state of every service and his settings. Data: supabase/hakim.sql; checks, summary
@@ -134,13 +135,35 @@ function IncCard({ i }: { i: Inc }) {
 // ===== chat =====
 
 const CHAT = 'lm.hakim.chat';
-const CHIPS = ['Откуда пришли люди за неделю?', 'Что сломалось за неделю?', 'Какой сервис растёт?', 'Сколько вопросов к ИИ в этом месяце?'];
+const CHIPS = ['Что ждёт моей проверки?', 'Откуда пришли люди за неделю?', 'Что сломалось за неделю?', 'Какой сервис растёт?'];
 
 function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(localStorage.getItem(CHAT) || '[]'); } catch { return []; } });
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  // Voice, as with Марьям: the text appears in the field, he reads it and sends with ➤ (or adds more).
+  const mic = useRef<Listening | null>(null);
+  const [rec, setRec] = useState(false);
+  const [micErr, setMicErr] = useState('');
+  useEffect(() => () => mic.current?.abort(), []);
+  const startMic = () => {
+    if (busy || rec) return;
+    setMicErr(''); hush();
+    if (!sttAvailable()) { setMicErr('Здесь запись голоса не работает. Нажми микрофон на клавиатуре телефона и говори, текст появится в поле.'); return; }
+    const before = q.trim();
+    const l = listen('ru-RU', (t) => setQ(before ? `${before} ${t}` : t), (t0, e) => {
+      const t = before ? `${before} ${t0}`.trim() : t0;
+      mic.current = null; setRec(false);
+      if (e === 'not-allowed' || e === 'service-not-allowed') { setMicErr('Нет доступа к микрофону. Разреши его в настройках браузера для этого сайта.'); return; }
+      if (e && !t) { setMicErr('Не получилось распознать. Попробуй ещё раз или напиши.'); return; }
+      setQ((x) => (t || x).trim());
+    });
+    if (!l) { setMicErr('Не получилось включить микрофон.'); return; }
+    mic.current = l; setRec(true);
+    try { navigator.vibrate?.(10); } catch { /* */ }
+  };
+  const cancelMic = () => { mic.current?.abort(); mic.current = null; setRec(false); setQ(''); };
   useEffect(() => { try { localStorage.setItem(CHAT, JSON.stringify(msgs.slice(-30))); } catch { /* */ } end.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy]);
 
   const ask = async (text: string) => {
@@ -160,7 +183,7 @@ function Chat() {
 
   return (
     <div className="hk-chat">
-      {!msgs.length && <p className="tiny">Спроси про посещаемость, регистрации, ошибки, сервисы или код. Я вижу живые цифры за 60 дней.</p>}
+      {!msgs.length && <p className="tiny">Спроси голосом или текстом: посещаемость, регистрации, ошибки, сервисы, код и всё из вкладок «Для владельца» (жалобы, халяль, гиды, круги, курсы, никах, садака). Я вижу живые цифры за 60 дней.</p>}
       {msgs.map((m, i) => (
         <div key={i} className={m.role === 'user' ? 'hk-me' : 'hk-him'}>
           {m.role === 'user' ? m.content : <Rich text={m.content} />}
@@ -170,10 +193,18 @@ function Chat() {
       {busy && <div className="hk-him hk-typing">Хаким смотрит данные…</div>}
       <div ref={end} />
       <div className="hk-chips">{CHIPS.map((c) => <button key={c} type="button" onClick={() => ask(c)} disabled={busy}>{c}</button>)}</div>
-      <form className="hk-input" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-        <textarea value={q} onChange={(e) => setQ(e.target.value)} placeholder="Спроси Хакима…" rows={1} maxLength={2000} />
-        <button type="submit" className="pri-btn" disabled={busy || !q.trim()}>➤</button>
+      <form className={`hk-input${rec ? ' rec' : ''}`} onSubmit={(e) => { e.preventDefault(); if (rec) mic.current?.stop(); else ask(q); }}>
+        {rec && <button type="button" className="hk-mic-x" onClick={cancelMic} aria-label="Отменить запись">✕</button>}
+        <textarea value={q} onChange={(e) => setQ(e.target.value)} readOnly={rec} placeholder={rec ? 'Говори, я слушаю… Нажми ■, когда закончишь' : 'Напиши или скажи вопрос…'} rows={1} maxLength={2000} />
+        {rec
+          ? <button key="stop" type="submit" className="hk-mic on" aria-label="Остановить запись"><i /></button>
+          : q.trim()
+            ? <button key="send" type="submit" className="pri-btn" disabled={busy}>➤</button>
+            : <button key="mic" type="button" className="hk-mic" disabled={busy} onClick={startMic} aria-label="Сказать голосом">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+              </button>}
       </form>
+      {micErr && <p className="tiny hk-warn">{micErr}</p>}
       {msgs.length > 0 && <button type="button" className="link-btn" onClick={() => setMsgs([])}>Очистить переписку</button>}
     </div>
   );
@@ -277,12 +308,8 @@ function SettingsView({ st, reload }: { st: State; reload: () => void }) {
         {msg && <p className="tiny hk-warn">{msg}</p>}
       </section>
       <section className="adm-box">
-        <h3>Кто за что отвечает</h3>
-        <div className="hk-cmp">
-          <div><b>Марьям</b>твоя личная помощница, как у всех<ul><li>твои привычки, намаз, цели</li><li>как пользоваться сервисами</li><li>видна всем (у братьев Юсуф)</li></ul></div>
-          <div className="h"><b>Хаким</b>технический директор проекта<ul><li>посещаемость, GA, регистрации</li><li>ошибки, сервисы, база, код</li><li>виден только тебе</li></ul></div>
-        </div>
-        <p className="tiny">Хаким не знает твоих личных привычек и не смешивает их с проектом. Каждый новый сервис попадает в его список вместе с технической запиской, и он начинает его проверять.</p>
+        <h3>Что видит Хаким</h3>
+        <p className="tiny">Все вкладки «Для владельца»: аналитику, разделы, сервисы, курсы, жалобы, халяль, гидов, открытые круги, учителей, основателей, садаку, никах и комментарии блога. Плюс ошибки, проверки сервисов и код за неделю. Каждый новый сервис попадает в его список вместе с технической запиской, и он начинает его проверять.</p>
       </section>
     </>
   );
@@ -348,7 +375,7 @@ export function AdminHakim() {
         <>
           {red.map((i) => <IncCard key={i.id} i={i} />)}
           <section className="adm-box hk-box">
-            <div className={`hk-ok ${red.length ? 'bad' : ''}`}><i className={`hk-dot ${red.length ? 'r' : yellow.length ? 'y' : ''}`} />{red.length ? `Сейчас не работает: ${red.length}` : 'Ас-саляму алейкум, Насим. Всё работает.'}</div>
+            <div className={`hk-ok ${red.length ? 'bad' : ''}`}><i className={`hk-dot ${red.length ? 'r' : yellow.length ? 'y' : ''}`} />{red.length ? `Сейчас не работает: ${red.length}` : 'Ас-саляму алейкум, Ильгиз. Всё работает.'}</div>
             <div className="hk-lights">
               {LIGHTS.map(([t, keys]) => { const l = light(keys); return <span key={t}><i className={`hk-dot ${l.cls}`} />{t}{l.note && <small> · {l.note}</small>}</span>; })}
             </div>

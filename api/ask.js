@@ -9,7 +9,7 @@ import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
 import { guest } from './_guest.js';
 import { bookChapter } from './_book.js';
-import { hakimChat } from './_hakim.js';
+import { hakimAnswer, hakimChat } from './_hakim.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -61,6 +61,12 @@ async function who(token) {
   return j?.id ? j : null;
 }
 
+const ASK_HAKIM = {
+  name: 'ask_hakim',
+  description: 'Owner only. Ask Хаким, the technical director of Living Muslim, a question about the project: visitors, sources, sign-ins, Google Analytics, errors, whether services work, code changes, and everything in «Для владельца» (sections, services, courses, complaints, halal queue, guides, open circles, teachers, founders, sadaqa, nikah, blog comments). Returns his answer with real numbers.',
+  input_schema: { type: 'object', properties: { question: { type: 'string', description: 'The owner\'s question for Hakim, in Russian, self-contained.' } }, required: ['question'] },
+};
+
 function systemPrompt(cfg, b) {
   const about = [
     b.name && `The assistant's name, chosen by the person: ${str(b.name, 40)}.`,
@@ -70,7 +76,7 @@ function systemPrompt(cfg, b) {
     `App language: ${b.lang === 'en' ? 'English' : 'Russian'}.`,
     b.you === 'vy' ? 'In Russian, address the person formally with «вы».' : b.you === 'ty' ? 'In Russian, address the person informally with «ты».' : '',
     b.len === 'short' ? 'The person prefers short answers: 2 to 5 sentences unless they ask for more.' : b.len === 'long' ? 'The person prefers fuller, detailed answers, with steps when useful.' : '',
-    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments) are for Хаким, the technical director: answer in one line that this is for Хаким and that he is in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.' : '',
+    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.' : '',
     b.tone === 'soft' ? 'Tone the person chose: especially gentle and encouraging.' : b.tone === 'warm' ? 'Tone the person chose: warm and friendly.' : b.tone === 'direct' ? 'Tone the person chose: direct and to the point, without extra words.' : '',
   ].filter(Boolean).join('\n');
   const parts = [{ type: 'text', text: BASE }, { type: 'text', text: `<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n<suggest>\n${SUGGEST}\n</suggest>\n\n${TOOLS_PROMPT}` }];
@@ -160,6 +166,8 @@ export default async function handler(req, res) {
   b.isOwner = Boolean(take.body?.owner);
   const system = systemPrompt(cfg, b);
   const sent = withPersonData(msgs, b, isToolTurn);
+  // Only the owner can ask Хаким through his assistant; the server asks Hakim itself and continues the answer.
+  const tools = b.isOwner ? [...TOOLS, ASK_HAKIM] : TOOLS;
   const call = (model) => client.beta.messages.create(model === SONNET ? {
     model,
     max_tokens: 4000,
@@ -169,11 +177,11 @@ export default async function handler(req, res) {
     // answers may no longer match it: the API drops those blocks instead of failing the whole question.
     thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
     output_config: { effort: 'low' },
-    system, tools: TOOLS, messages: sent,
+    system, tools, messages: sent,
   } : {
     model, max_tokens: 3000,
     output_config: { effort: 'low' },
-    system, tools: TOOLS, messages: sent,
+    system, tools, messages: sent,
   });
 
   try {
@@ -189,6 +197,19 @@ export default async function handler(req, res) {
       logUsage('ask', model, r.usage); model = SONNET; r = await call(model);
     }
     logUsage('ask', model, r.usage);
+    // ask_hakim runs here, not on the phone: Hakim reads the project data with the owner's sign-in.
+    for (let round = 0; round < 2 && r.stop_reason === 'tool_use' && b.isOwner; round++) {
+      const uses = r.content.filter((c) => c.type === 'tool_use');
+      if (!uses.length || uses.some((c) => c.name !== 'ask_hakim')) break;
+      const results = await Promise.all(uses.map(async (c) => {
+        const q = str(c.input?.question, 2000);
+        const h = q ? await hakimAnswer(token, [{ role: 'user', content: q }], client, { via: 'maryam' }) : { status: 400, text: '' };
+        return { type: 'tool_result', tool_use_id: c.id, content: h.status === 200 ? h.text : h.status === 403 ? 'error: Хаким отвечает только владельцу' : 'error: Хаким сейчас не ответил, пусть владелец спросит его в «Для владельца»' };
+      }));
+      sent.push({ role: 'assistant', content: r.content }, { role: 'user', content: results });
+      r = await call(model);
+      logUsage('ask', model, r.usage);
+    }
     const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     if (r.stop_reason === 'refusal') return res.status(200).json({ text: '', refused: true });
     if (r.stop_reason === 'tool_use') {
