@@ -82,3 +82,21 @@ end $$;
 
 revoke all on function public.lm_ref_code(uuid,text), public.lm_ref_name(text), public.lm_ref_hit(text,text,text,text), public.lm_ref_stats(uuid,text,int,timestamptz) from public;
 grant execute on function public.lm_ref_code(uuid,text), public.lm_ref_name(text), public.lm_ref_hit(text,text,text,text), public.lm_ref_stats(uuid,text,int,timestamptz) to anon, authenticated;
+
+-- 05.12 fix: the name behind a code is the one the person typed in «Профиль» (sent by the app),
+-- not the Google or e-mail account name. Safe to run again.
+alter table public.lm_refs add column if not exists name text;
+create or replace function public.lm_ref_setname(p_uid uuid, p_token text, p_name text) returns boolean
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not _lm_ok(p_uid, p_token) then raise exception 'auth'; end if;
+  update lm_refs set name = nullif(left(split_part(trim(coalesce(p_name, '')), ' ', 1), 30), '') where uid = p_uid;
+  return found;
+end $$;
+create or replace function public.lm_ref_name(p_code text) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce(nullif(r.name, ''), split_part(trim(u.name), ' ', 1)) from lm_refs r join users u on u.uid = r.uid
+  where r.code = lower(trim(p_code)) and length(trim(p_code)) between 4 and 10;
+$$;
+revoke all on function public.lm_ref_setname(uuid,text,text) from public;
+grant execute on function public.lm_ref_setname(uuid,text,text) to anon, authenticated;

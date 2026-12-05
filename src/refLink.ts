@@ -20,18 +20,32 @@ const put = (k: string, v: string) => { try { localStorage.setItem(k, v); } catc
 export const refOn = () => isCloud && get(ON) !== '0';
 export const setRefOn = (v: boolean) => put(ON, v ? '1' : '0');
 export const myRefCode = () => { const c = get(MINE); return c && REF_RE.test(c) ? c : null; };
-export const myRefName = () => (authMe()?.name || cloudMe()?.name || signupName() || '').trim();
+/** The name from «Профиль» settings (what the person typed) wins over the Google or e-mail account name. */
+const settingsName = () => { try { return String(JSON.parse(localStorage.getItem('qadam.v1') || '{}')?.settings?.name || '').trim(); } catch { return ''; } };
+export const myRefName = () => (settingsName() || authMe()?.name || cloudMe()?.name || signupName() || '').trim();
+const NAMED = 'lm.ref.named';
+
+/** Tell the server which first name to show behind my code (once per change of name). */
+export async function syncRefName(name = myRefName()): Promise<void> {
+  const nm = name.trim().split(/\s+/)[0]?.slice(0, 30) ?? '';
+  if (!isCloud || nm.length < 2 || !myRefCode() || get(NAMED) === nm) return;
+  try {
+    const me = await ensureMe(name.trim());
+    await cloudRpc('lm_ref_setname', { p_uid: me.uid, p_token: me.token, p_name: nm });
+    put(NAMED, nm);
+  } catch { /* old server without the function, or offline: try again next time */ }
+}
 
 /** My code: made once on the server (needs a name for the circle identity). */
 export async function ensureRefCode(name?: string): Promise<string | null> {
   const have = myRefCode();
-  if (have) return have;
+  if (have) { void syncRefName(name || myRefName()); return have; }
   const nm = (name || myRefName()).trim();
   if (!isCloud || nm.length < 2) return null;
   try {
     const me = await ensureMe(nm);
     const c = await cloudRpc<string>('lm_ref_code', { p_uid: me.uid, p_token: me.token });
-    if (c && REF_RE.test(c)) { put(MINE, c); return c; }
+    if (c && REF_RE.test(c)) { put(MINE, c); void syncRefName(nm); return c; }
   } catch { /* offline: the link goes without a name */ }
   return null;
 }
