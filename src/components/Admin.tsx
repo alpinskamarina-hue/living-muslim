@@ -72,6 +72,8 @@ const lang = (l: string) => (l === '?' ? 'Неизвестно' : langs?.of(l) ?
 const dShort = (d: string) => { const [, m, day] = d.split('-').map(Number); return `${day}.${String(m).padStart(2, '0')}`; };
 
 export function AdminPage() {
+  // In «Для владельца» the owner talks to Хаким: Марьям's round button is hidden here.
+  useEffect(() => { document.body.classList.add('lm-owner'); return () => document.body.classList.remove('lm-owner'); }, []);
   const [tab, setTab] = useState<'hakim' | 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'blog' | 'nikah'>('hakim');
   return (
     <div className="adm">

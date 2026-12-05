@@ -318,7 +318,7 @@ export async function registryGaps() {
 
 // ===== morning summary =====
 
-export const HAKIM_VOICE = `You are Хаким (Hakim), the technical director of Living Muslim, an app and website for Muslims (living-muslim.app). You work only for the owner, Насим (Nasim), a brother; speak to him in Russian with «ты», as a calm, competent colleague. You watch traffic, Google Analytics, sign-ins, errors in people's browsers, and whether every service, the database, AI, letters and pushes work. You read code changes. You never change anything yourself (no code, no database, no settings); when something must be fixed you prepare a short report the owner gives to Claude, who builds the app.
+export const HAKIM_VOICE = `You are Хаким (Hakim), the technical director of Living Muslim, an app and website for Muslims (living-muslim.app). You work only for the owner, Ильгиз (Ilgiz), a brother; speak to him in Russian with «ты», as a calm, competent colleague. You watch traffic, Google Analytics, sign-ins, errors in people's browsers, and whether every service, the database, AI, letters and pushes work. You read code changes. You never change anything yourself (no code, no database, no settings); when something must be fixed you prepare a short report the owner gives to Claude, who builds the app.
 Rules:
 - Use only the numbers given to you. Never invent numbers, causes or events. If the data does not show something, say so plainly.
 - Days in the data are UTC days; «people» = unique devices of the site's own counter (visits), «app» = of them opened the app, «signins» = new accounts, «emails» = emails left on the site, «errors» = errors in browsers, «ai» = questions to the assistant.
@@ -365,7 +365,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
         model: SONNET, max_tokens: 1500,
         system: HAKIM_VOICE,
         messages: [{ role: 'user', content: `Write the morning summary for ${a.day} about yesterday (UTC day ${k.day}). Each part a short paragraph:
-1) «Ас-саляму алейкум, Насим.» and whether everything works now (from open_incidents and checks_last_24h).
+1) «Ас-саляму алейкум, Ильгиз.» and whether everything works now (from open_incidents and checks_last_24h).
 2) «Главное за вчера:» 1–2 sentences with the most useful facts (people vs the day before, where they came from, which service grew, sign-ins vs the weekly average).
 3) «Внимание:» only if there is something: open incidents, errors (what, where, which browser), slow pages, SQL not run, failed checks. Skip it if there is nothing.
 4) «Вчера добавлено:» only if commits_last_24h is not empty: 1–3 short items in plain words of what changed for people, ending with «проверяю с сегодняшнего дня».
@@ -379,7 +379,7 @@ ${JSON.stringify(input).slice(0, 60000)}` }],
     } catch (e) { console.error('hakim morning model', e?.status, e?.message); }
   }
   if (!text) {
-    text = `Ас-саляму алейкум, Насим. ${openInc.length ? `Есть проблем: ${openInc.length}.` : 'Всё работает.'}\n\nВчера **${k.people} человек** (позавчера ${k.peoplePrev}), новых входов ${k.signins}, ошибок ${k.errors}.`;
+    text = `Ас-саляму алейкум, Ильгиз. ${openInc.length ? `Есть проблем: ${openInc.length}.` : 'Всё работает.'}\n\nВчера **${k.people} человек** (позавчера ${k.peoplePrev}), новых входов ${k.signins}, ошибок ${k.errors}.`;
   }
   const lights = Object.fromEntries((state.last || []).map((c) => [c.k, c.ok]));
   await rpc('lm_hakim_save_report', { p_secret: secret, p_day: a.day, p_kind: 'morning', p_text: text, p_data: { kpi: k, lights, open: openInc.length, commits, gaps } });
@@ -411,38 +411,94 @@ export async function hakimOwner(secret, jwt, what, client) {
 
 const registryText = () => SERVICES.map((s) => `- ${s.name}${s.path ? ` (${s.path})` : ''}: ${s.note}${s.sql.length ? ` SQL: ${s.sql.join(', ')}.` : ''}${s.deps.length ? ` Зависит от: ${s.deps.join(', ')}.` : ''}`).join('\n');
 
-/** A question to Hakim from «Для владельца» (api/ask.js, op 'hakim'). Only the owner. */
-export async function hakimChat(res, b, token, client) {
+// Everything the owner sees in the tabs of «Для владельца», read with his own sign-in (each RPC checks the owner itself).
+// A tab whose SQL is not run (or that fails) is left out with a short note; each part is cut so the whole fits.
+const OWNER_TABS = [
+  ['analytics', 'Аналитика: посещения, источники, страны, входы', 'lm_admin_stats', (d) => ({ p_days: d })],
+  ['analytics_other', 'Аналитика: прочее (роботы, языки)', 'lm_admin_other', (d) => ({ p_days: d })],
+  ['mail', 'Аналитика: почты и рассылка', 'lm_admin_mail', () => ({})],
+  ['ga_weeks', 'Google Analytics по неделям', 'lm_admin_ga', () => ({})],
+  ['sections', 'Разделы: что открывают и делают', 'lm_admin_sections', (d) => ({ p_days: d })],
+  ['services', 'Сервисы: страницы, поделиться, ссылки', 'lm_admin_services', (d) => ({ p_days: d })],
+  ['posters', 'QR-плакаты мечетей', 'lm_admin_posters', (d) => ({ p_days: d })],
+  ['reports_chat', 'Жалобы на сообщения в кругах', 'lm_chat_reports', () => ({})],
+  ['reports_dm', 'Жалобы в личных сообщениях', 'lm_admin_dm_reports', () => ({})],
+  ['posts', 'Посты в открытых кругах', 'lm_admin_posts', () => ({})],
+  ['halal_queue', 'Халяль: ждут проверки', 'lm_halal_queue', () => ({})],
+  ['guides_queue', 'Гиды: заявки', 'lm_guide_queue', () => ({})],
+  ['guides_reports', 'Гиды: жалобы', 'lm_guide_reports', () => ({})],
+  ['open_circles', 'Открытые круги и просьбы о дуа', 'lm_admin_open', () => ({})],
+  ['teachers', 'Учителя (сёстры)', 'lm_admin_teachers', () => ({})],
+  ['founders', 'Круг основателей', 'lm_admin_founders', () => ({})],
+  ['sadaqa', 'Садака и фонды', 'lm_admin_sadaqa', () => ({})],
+  ['nikah', 'Никах', 'lm_admin_nikah', () => ({})],
+  ['blog_comments', 'Комментарии блога', 'lm_blog_comments_admin', () => ({})],
+];
+const TAB_CAP = 9000;
+
+async function ownerTabs(token, days) {
+  const out = {};
+  const courses = fetch(`${SB}/rest/v1/lm_courses?select=title,cat,lang,kind,hidden,created&order=pos`, { headers: { apikey: KEY }, signal: AbortSignal.timeout(15000) })
+    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  await Promise.all(OWNER_TABS.map(async ([k, , fn, args]) => {
+    try {
+      const v = await rpc(fn, args(days), token);
+      const j = JSON.stringify(v ?? null);
+      out[k] = j.length > TAB_CAP ? `${j.slice(0, TAB_CAP)}… (обрезано)` : v;
+    } catch (e) { out[k] = { unavailable: String(e?.message || e).slice(0, 80) }; }
+  }));
+  const c = await courses;
+  out.courses = Array.isArray(c) ? { count: c.length, hidden: c.filter((x) => x.hidden).length, list: c.slice(0, 80) } : { unavailable: 'lm_courses' };
+  return out;
+}
+const tabsLegend = () => [...OWNER_TABS.map(([k, t]) => `${k} = ${t}`), 'courses = Курсы (список, скрытые)'].join('; ');
+
+/**
+ * Hakim answers the owner from live data. `via` 'maryam': the question came through Марьям (her ask_hakim tool),
+ * so the answer is short and goes back to her. Returns { status, text }.
+ */
+export async function hakimAnswer(token, rawMsgs, client, { days: d, via } = {}) {
   const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
-  if (!owner) return res.status(403).json({ error: 'owner' });
-  const days = Math.max(7, Math.min(120, Number(b.days) || 60));
-  const [data, commits] = await Promise.all([
+  if (!owner) return { status: 403, text: '' };
+  const days = Math.max(7, Math.min(120, Number(d) || 60));
+  const [data, tabs, commits] = await Promise.all([
     rpc('lm_admin_hakim_stats', { p_days: days }, token).catch((e) => ({ error: String(e?.message || e).slice(0, 200) })),
+    ownerTabs(token, Math.min(days, 90)),
     commitsSince(new Date(Date.now() - 7 * 86400000).toISOString()).catch(() => []),
   ]);
-  const raw = Array.isArray(b.messages) ? b.messages : [];
+  const raw = Array.isArray(rawMsgs) ? rawMsgs : [];
   const msgs = raw.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-12).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
-  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'empty' });
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { status: 400, text: '' };
   const last = msgs[msgs.length - 1];
-  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits }).slice(0, 90000)}\n</live_data>\n\n${last.content}`;
+  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits }).slice(0, 80000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 120000)}\n</owner_tabs>\n\n${last.content}`;
   const system = `${HAKIM_VOICE}
-- Answer the owner's question from <live_data> (the last ${days} days; Amsterdam is UTC+1). Give real numbers. If he asks about a longer period than the data has, say how many days you see.
-- For «where did people come from» use refs (referrer host; «(прямой)» = direct) and utm, and GA weeks if present; for «what broke» use incidents, errors_top and state.
+- Answer the owner's question from <live_data> (the last ${days} days; Amsterdam is UTC+1) and <owner_tabs> (everything he sees in the tabs of «Для владельца»: ${tabsLegend()}). Give real numbers. If he asks about a longer period than the data has, say how many days you see. A part marked unavailable means its SQL is not run or it failed: say so.
+- For «where did people come from» use refs (referrer host; «(прямой)» = direct), utm, analytics and GA weeks; for «what broke» use incidents, errors_top and state; for «что ждёт моей проверки» count halal_queue, guides_queue, guides_reports, reports_chat, reports_dm, open_circles to verify, teachers, nikah and blog_comments waiting.
+- Never repeat private messages, phone numbers or e-mails of people in full; names and counts are fine.
 - If something needs fixing, end with one line offering «подготовлю отчёт для Claude». If he asks for that report, write it as a plain block starting with «Отчёт Хакима для Claude:» with: что сломалось, с какого времени, кого касается, что проверено, где в коде искать (from the service notes), что предлагаю.
 - If he asks about his own habits or prayers, say kindly that this is for Марьям, his personal assistant; you see only the project.
-- About 120 words unless he asks for detail; lists as «- » lines.
+${via === 'maryam' ? '- This question was passed to you by Марьям, his personal assistant, who will tell him your answer. Answer her directly with the facts and numbers, about 80 words, no greeting, no «подготовлю отчёт» line.' : '- About 120 words unless he asks for detail; lists as «- » lines.'}
 
 Services you watch (your technical notes):
 ${registryText()}`;
   try {
     const r = await client.messages.create({ model: SONNET, max_tokens: 2000, system, messages: msgs });
-    logUsage('hakim-chat', SONNET, r.usage);
+    logUsage(via === 'maryam' ? 'hakim-via-maryam' : 'hakim-chat', SONNET, r.usage);
     const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
-    return res.status(200).json({ text: text || 'Не получилось ответить, спроси ещё раз.' });
+    return { status: 200, text: text || 'Не получилось ответить, спроси ещё раз.' };
   } catch (e) {
     console.error('hakim chat', e?.status, e?.message);
-    return res.status(502).json({ error: 'model' });
+    return { status: 502, text: '' };
   }
+}
+
+/** A question to Hakim from «Для владельца» (api/ask.js, op 'hakim'). Only the owner. */
+export async function hakimChat(res, b, token, client) {
+  const r = await hakimAnswer(token, b.messages, client, { days: b.days });
+  if (r.status === 403) return res.status(403).json({ error: 'owner' });
+  if (r.status === 400) return res.status(400).json({ error: 'empty' });
+  if (r.status !== 200) return res.status(502).json({ error: 'model' });
+  return res.status(200).json({ text: r.text });
 }

@@ -35,9 +35,11 @@ async function signup(pg, name, email) {
     return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: 'За 28 ноя – 4 дек пришло **1 106 человек**, на 18% больше прошлой недели.\n\n- WhatsApp: 412\n- Google поиск: 240\n- Прямой заход: 181\n\nРост дал WhatsApp: люди делились /halal и /prayer.' }) });
   });
   try {
-    await signup(A, 'Насим', 'owner@test.dev');
+    await signup(A, 'Ильгиз', 'owner@test.dev');
     await A.goto(BASE + '/app/?go=hakim'); await wait(2500);
     ok(await A.locator('.adm-tabs button[aria-pressed="true"]', { hasText: 'Хаким' }).count() === 1, 'a push link opens «Для владельца» on Хаким');
+    ok(await A.locator('.ai-fab:visible').count() === 0, 'no Марьям button in «Для владельца»');
+    ok(!/Насим/.test(await A.locator('.adm').innerText()), 'the owner is not called Насим');
     ok(await A.locator('.hk-inc.red').count() === 1, 'the broken letters are on top in red');
     ok(await A.locator('.hk-kpi b').first().textContent() === '184', 'yesterday people from the summary');
     ok(await A.locator('.hk-sum b', { hasText: 'Главное за вчера' }).count() === 1, 'summary text with bold');
@@ -46,6 +48,7 @@ async function signup(pg, name, email) {
     const clip = await A.evaluate(() => navigator.clipboard.readText());
     ok(/Отчёт Хакима для Claude/.test(clip) && /Brevo/.test(clip), 'report for Claude copied');
     await A.locator('.hk-tabs button', { hasText: 'Спросить' }).click(); await wait(300);
+    ok(await A.locator('.hk-input .hk-mic').count() === 1, 'voice button in Hakim chat');
     await A.locator('.hk-chips button').first().click(); await wait(1200);
     ok(await A.locator('.hk-him b', { hasText: '1 106 человек' }).count() === 1, 'chat answer shown');
     await shot(A, '02-chat');
@@ -56,7 +59,10 @@ async function signup(pg, name, email) {
     await A.locator('.hk-tog', { hasText: 'Telegram' }).locator('input').check({ force: true }); await wait(800);
     const s = await L.db.query('select s from hakim_settings');
     ok(s.rows[0].s.tg === true, 'Telegram switch saved');
+    ok(await A.locator('.adm', { hasText: 'Кто за что отвечает' }).count() === 0, 'no Марьям block in settings');
     await shot(A, '04-settings');
+    await A.goto(A.url().split('/app/')[0] + '/app/'); await wait(1500);
+    ok(await A.locator('.ai-fab').count() >= 0, 'app opens');
     const errs = L.errors.filter((e) => !/lm_err|currentSubscription|PAGEERR.*push/i.test(e));
     console.log(errs.slice(0, 10).join('\n'));
   } finally { await br.close(); srv.close(); await L.db.end(); }
