@@ -8,23 +8,130 @@ import type { Member } from './circle';
 import { addDays } from './dates';
 import { azkarOf } from './azkar';
 import { cloudMe, cloudRpc, inviteLink, myCircles } from './cloud';
+import { health } from './health';
+import { ramadanMonth, ramadanOf } from './ramadan';
 import { _t } from './i18n';
 
-export type TgKind = 'azkar';
+export type TgKind = 'azkar' | 'quran' | 'workout' | 'arabic' | 'english' | 'fast';
 /** A shared deed: what, from which day, for how many days (0 = no end), who started it. */
 export interface Together { k: TgKind; s: string; n: number; by?: string; at: string }
-/** Days (last 31) each part of the deed was done: azkar m = morning, e = evening. */
+/** Days (last 31) each part of the deed was done: azkar m = morning, e = evening; others one part. */
 export type TgDays = Record<string, string[]>;
 
-export const TG_KINDS: Record<TgKind, { title: () => string; what: () => string; parts: { id: string; label: () => string; ic: string }[]; href: string; worship: boolean }> = {
+export interface TgKindSpec {
+  title: () => string;
+  /** For «{name} зовёт тебя: {what}». */
+  what: () => string;
+  /** The card under the service: heading, text, button. */
+  card: () => [string, string, string];
+  /** Under the sheet's heading. */
+  sub: () => string;
+  /** «прочитал сегодня» / «сделал сегодня». */
+  did: () => string;
+  /** The friend's invite: how it works, first line, and the link to look first. */
+  how: () => string;
+  look: () => string;
+  /** The message to send: n days (0 = no end). */
+  invite: (n: number, days: string) => string;
+  parts: { id: string; label: () => string; ic: string }[];
+  href: string;
+  worship: boolean;
+  /** Lengths offered in the sheet (0 = no end); the first is chosen. */
+  lens: number[];
+  days: (s: AppState, from: string, today: string) => TgDays;
+}
+
+const inR = (l: string[] | undefined, from: string, today: string) => (l ?? []).filter((d) => d >= from && d <= today).sort();
+const lesson = (lang: 'ar' | 'en'): TgKindSpec['days'] => (s, from, today) => ({ l: inR(s.langs?.days?.[lang], from, today) });
+
+export const TG_KINDS: Record<TgKind, TgKindSpec> = {
   azkar: {
     title: () => _t("Азкары вместе"),
     what: () => _t("утренние и вечерние азкары"),
+    card: () => [_t("Читать вместе легче"), _t("Позови семью или друзей. Каждый день будет видно, кто уже прочитал, и можно мягко напомнить."), _t("👥 Позвать и читать вместе")],
+    sub: () => _t("Утро и вечер. В круге видно только «прочитал сегодня» или нет."),
+    did: () => _t("прочитал сегодня"),
+    how: () => _t("Читаешь азкары здесь или на странице азкаров"),
+    look: () => _t("Сначала посмотреть азкары ›"),
+    invite: (n, d) => (n > 0 ? _t("Ассаляму алейкум! Давай {0} {1} читать {2} вместе, будем напоминать друг другу 🤍", n, d, _t("утренние и вечерние азкары")) : _t("Ассаляму алейкум! Давай читать {0} вместе, будем напоминать друг другу 🤍", _t("утренние и вечерние азкары"))),
     parts: [{ id: 'm', label: () => _t("Утренние"), ic: '☀️' }, { id: 'e', label: () => _t("Вечерние"), ic: '🌙' }],
-    href: '/azkar',
-    worship: true,
+    href: '/azkar', worship: true, lens: [7, 30, 0],
+    days: (s, from, today) => { const a = azkarOf(s); return { m: inR(a.m, from, today), e: inR(a.e, from, today) }; },
+  },
+  quran: {
+    title: () => _t("Хатм вместе"),
+    what: () => _t("хатм Корана"),
+    card: () => [_t("Прочитать Коран вместе"), _t("Общий хатм: каждый берёт свободные джузы, в круге видно, сколько уже прочитано всеми."), _t("👥 Начать хатм с друзьями")],
+    sub: () => _t("Каждый берёт свои джузы. В круге видно, сколько прочитано вместе."),
+    did: () => _t("читает"),
+    how: () => _t("Берёшь свободные джузы в круге и читаешь здесь или на странице Корана"),
+    look: () => _t("Сначала открыть Коран ›"),
+    invite: (n, d) => _t("Ассаляму алейкум! Давай за {0} {1} вместе прочитаем Коран целиком: каждый возьмёт свои джузы 🤍", n || 30, d),
+    parts: [{ id: 'q', label: () => _t("Джузы"), ic: '📖' }],
+    href: '/quran', worship: true, lens: [14, 30, 60],
+    days: () => ({}),
+  },
+  workout: {
+    title: () => _t("Тренировка вместе"),
+    what: () => _t("тренировки по 12 минут"),
+    card: () => [_t("Вместе легче не бросить"), _t("Позови друга или семью: каждый день будет видно, кто уже сделал тренировку, и можно мягко напомнить."), _t("👥 Позвать тренироваться вместе")],
+    sub: () => _t("12 минут в день. В круге видно только «сделал сегодня» или нет."),
+    did: () => _t("сделал сегодня"),
+    how: () => _t("Делаешь тренировку 12 минут здесь или на странице тренировок"),
+    look: () => _t("Сначала посмотреть тренировки ›"),
+    invite: (n, d) => (n > 0 ? _t("Ассаляму алейкум! Давай {0} {1} делать тренировку по 12 минут вместе, будем напоминать друг другу 💪", n, d) : _t("Ассаляму алейкум! Давай делать тренировку по 12 минут вместе, будем напоминать друг другу 💪")),
+    parts: [{ id: 'w', label: () => _t("Тренировка"), ic: '💪' }],
+    href: '/workout', worship: false, lens: [7, 30, 0],
+    days: (s, from, today) => ({ w: inR(Object.keys(health(s).workouts).filter((d) => (health(s).workouts[d]?.length ?? 0) > 0), from, today) }),
+  },
+  arabic: {
+    title: () => _t("Арабский вместе"),
+    what: () => _t("учить арабский"),
+    card: () => [_t("Учить вместе веселее"), _t("Позови друга: каждый день будет видно, кто уже позанимался, и можно мягко напомнить."), _t("👥 Позвать учить вместе")],
+    sub: () => _t("Урок дня 10–15 минут. В круге видно только «позанимался сегодня»."),
+    did: () => _t("позанимался сегодня"),
+    how: () => _t("Проходишь урок дня здесь или на странице «Арабский»"),
+    look: () => _t("Сначала посмотреть урок ›"),
+    invite: (n, d) => (n > 0 ? _t("Ассаляму алейкум! Давай {0} {1} учить арабский вместе, по уроку в день. Будем напоминать друг другу 🤍", n, d) : _t("Ассаляму алейкум! Давай учить арабский вместе, по уроку в день. Будем напоминать друг другу 🤍")),
+    parts: [{ id: 'l', label: () => _t("Урок"), ic: '📚' }],
+    href: '/arabic', worship: false, lens: [7, 30, 0],
+    days: lesson('ar'),
+  },
+  english: {
+    title: () => _t("Английский вместе"),
+    what: () => _t("учить английский"),
+    card: () => [_t("Учить вместе веселее"), _t("Позови друга: каждый день будет видно, кто уже позанимался, и можно мягко напомнить."), _t("👥 Позвать учить вместе")],
+    sub: () => _t("Урок дня 10–15 минут. В круге видно только «позанимался сегодня»."),
+    did: () => _t("позанимался сегодня"),
+    how: () => _t("Проходишь урок дня здесь или на странице «Английский»"),
+    look: () => _t("Сначала посмотреть урок ›"),
+    invite: (n, d) => (n > 0 ? _t("Ассаляму алейкум! Давай {0} {1} учить английский вместе, по уроку в день. Будем напоминать друг другу 🤍", n, d) : _t("Ассаляму алейкум! Давай учить английский вместе, по уроку в день. Будем напоминать друг другу 🤍")),
+    parts: [{ id: 'l', label: () => _t("Урок"), ic: '📚' }],
+    href: '/english', worship: false, lens: [7, 30, 0],
+    days: lesson('en'),
+  },
+  fast: {
+    title: () => _t("Постимся вместе"),
+    what: () => _t("пост в Рамадан"),
+    card: () => [_t("Поститься вместе"), _t("Позови семью и друзей: в круге видно только «постился сегодня». Причины пропуска не видит никто."), _t("👥 Позвать поститься вместе")],
+    sub: () => _t("Весь Рамадан. В круге видно только «постился сегодня», причины пропуска не видит никто."),
+    did: () => _t("постился сегодня"),
+    how: () => _t("Отмечаешь пост в приложении или на странице Рамадана"),
+    look: () => _t("Сначала посмотреть Рамадан ›"),
+    invite: () => _t("Ассаляму алейкум! Давай держать пост в Рамадан вместе и напоминать друг другу о сухуре 🤍"),
+    parts: [{ id: 'f', label: () => _t("Пост"), ic: '🌙' }],
+    href: '/ramadan', worship: true, lens: [],
+    // only «fasted»: a missed day and its reason never leave the phone
+    days: (s, from, today) => ({ f: inR(Object.keys(ramadanOf(s).fasts).filter((d) => ramadanOf(s).fasts[d] === 'fast'), from, today) }),
   },
 };
+/** The Ramadan to fast together: from today (or its first day) to its end; null after it. */
+export function fastSpan(today: string): { s: string; n: number } | null {
+  const r = ramadanMonth(today);
+  if (r.state === 'past' || !r.days.length) return null;
+  const left = r.days.filter((d) => d >= today);
+  return left.length ? { s: left[0], n: left.length } : null;
+}
 export const isTgKind = (k: unknown): k is TgKind => typeof k === 'string' && k in TG_KINDS;
 
 const LS = 'lm.tg';
@@ -60,13 +167,10 @@ export const tgOver = (t: Together, today: string) => t.n > 0 && today > tgEnd(t
 
 /** My days for the deed, last 31. */
 export function tgDays(s: AppState, k: TgKind, today: string): TgDays {
-  const from = addDays(today, -30);
-  if (k === 'azkar') {
-    const a = azkarOf(s);
-    return { m: a.m.filter((d) => d >= from && d <= today).sort(), e: a.e.filter((d) => d >= from && d <= today).sort() };
-  }
-  return {};
+  return TG_KINDS[k].days(s, addDays(today, -30), today);
 }
+/** Did I do this part on this day (from this phone, fresher than my member doc). */
+export const tgMine = (s: AppState, k: TgKind, part: string, d: string) => Boolean(tgDays(s, k, d)[part]?.includes(d));
 export const tgHit = (m: Member | undefined, part: string, d: string) => Boolean(m?.td?.[part]?.includes(d));
 
 /** What goes into my member doc of a circle with a deed. */
@@ -128,4 +232,12 @@ export async function tgSync(s: AppState, today: string, skip?: string | null) {
     } catch { /* next time */ }
   }
   try { localStorage.setItem(SENT, JSON.stringify(sent)); } catch { /* */ }
+}
+
+/** «Хатм вместе»: the deed is the circle's shared khatm (src/khatm.ts), started in my name. */
+export async function startKhatm(code: string, t: Together): Promise<boolean> {
+  const me = cloudMe();
+  if (!me) return false;
+  const due = tgEnd(t) || addDays(t.s, 29);
+  return cloudRpc<boolean>('lm_write', { p_uid: me.uid, p_token: me.token, p_code: code, p_coll: 'khatm', p_data: { title: _t("Хатм вместе"), due, created: new Date().toISOString() } }).catch(() => false);
 }

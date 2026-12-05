@@ -1,3 +1,6 @@
+import { TgStart } from './Together';
+import { isCloud } from '../cloud';
+import { dayKey } from '../dates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Mark } from '../types';
 import { _t, _tj, LANG } from '../i18n';
@@ -256,6 +259,7 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish, 
               )}
             </>
           )}
+          {isCloud && !find.trim() && <TgStart k="quran" state={state} today={dayKey(new Date())} />}
           <p className="q-src">{_tj("Арабский текст и перевод ({0}): «Энциклопедия Корана» (quranenc.com), через проект quran-json.", Q_LANGS.find((l) => l.id === lang)?.src)} {_t("Аудио: EveryAyah.com и MP3Quran.net.")}</p>
         </div>
       )}

@@ -645,7 +645,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         )}
         {isCloud && nicks && <InviteInbox />}
         {asks.list.length > 0 && <button type="button" className="wa-asks" onClick={() => { setListOn(true); window.scrollTo(0, 0); }}><IcT t={_tj("📩 {0} хочет написать тебе ›", asks.list.length === 1 ? asks.list[0].from.name : _t("{0} человека", asks.list.length))} /></button>}
-        {isCloud && !dmChat && <TgBar members={members} names={names} me={me} reacts={reacts} today={today} state={state} nudge={circle.nudge} />}
+        {isCloud && !dmChat && <TgBar members={members} names={names} me={me} reacts={reacts} today={today} state={state} nudge={circle.nudge} khatm={khatm} />}
         {uCall && (
           <button type="button" className="um-call" onClick={() => openTrip(uCall.h)}>
             <i aria-hidden="true"><Ic e="🕋" /></i>

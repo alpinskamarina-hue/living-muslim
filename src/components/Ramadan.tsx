@@ -1,3 +1,4 @@
+import { TgStart } from './Together';
 import { useEffect, useState } from 'react';
 import { Ic } from './LIcon';
 import { ayahIndex } from '../goals';
@@ -192,6 +193,7 @@ export function Ramadan({ state, update, today, onClose, start, page }: { state:
         {tab === 'prep' && <Prep state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'day' && <DayTab state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'fast' && <Fasts state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
+        {tab === 'fast' && !page && isCloud && <TgStart k="fast" state={state} today={today} />}
         {tab === 'quran' && <Khatm state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'nights' && <Nights state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'eid' && <Eid state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}

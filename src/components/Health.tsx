@@ -1,3 +1,5 @@
+import { TgStart } from './Together';
+import { isCloud } from '../cloud';
 import { inRamadan } from '../rplan';
 import { ShareBtn } from './SvcShare';
 import { workoutSpec } from './SvcSpecs';
@@ -74,7 +76,7 @@ export function Health({ state, update, today, habitName, onExit, onFinish, page
   useEffect(() => { preferFemale(sister); }, [sister]);
   const timers = WORKOUTS.filter((w) => (sister && wseg === 'sis' ? Boolean(w.sis) : !w.sis));
 
-  if (run) return <Runner w={run} h={h} g0={picG(state)} today={today} habitName={habitName} onClose={() => setRun(null)}
+  if (run) return <Runner state={state} w={run} h={h} g0={picG(state)} today={today} habitName={habitName} onClose={() => setRun(null)}
     onSound={(v) => setH(() => ({ wsound: v }))}
     onSave={(min) => addEntry(today, `${run.id}|${min}`)}
     onDone={(m) => { if (m) onFinish(m); setRun(null); }} />;
@@ -575,7 +577,8 @@ function HowTo({ id, name, g, onClose }: { id: string; name: string; g: PicG; on
     </div>, document.body);
 }
 
-function Runner({ w, h, g0, today, habitName, onClose, onSound, onSave, onDone }: {
+function Runner({ state, w, h, g0, today, habitName, onClose, onSound, onSave, onDone }: {
+  state: AppState;
   w: Workout; h: HealthState; g0: PicG; today: string; habitName?: string;
   onClose: () => void; onSound: (v: Sound) => void; onSave: (min: number) => void; onDone: (m: Mark | null) => void;
 }) {
@@ -699,6 +702,7 @@ function Runner({ w, h, g0, today, habitName, onClose, onSound, onSave, onDone }
             <span><b>{_tj("{0} из {1}", wn, goal)}</b><small>{_t("на этой неделе")}</small></span>
             <span><b>{streak}</b><small>{_t("недель подряд")}</small></span>
           </div>
+          {isCloud && <div className="wk-tg"><TgStart k="workout" state={state} today={today} /></div>}
           <blockquote className="wk-quote">{_t("Сильный верующий лучше и любимее Аллахом, чем слабый, но в каждом из них благо.")}<small>{_t("Муслим, 2664")}</small></blockquote>
           {habitName ? (
             <div className="wk-fbtns">

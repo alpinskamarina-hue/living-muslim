@@ -221,6 +221,18 @@ export function App() {
   const [aiAsk, setAiAsk] = useState(() => { try { return (new URLSearchParams(location.search).get('ask') || '').slice(0, 500); } catch { return ''; } });
   // «Делать вместе» in a circle: «Прочитать» opens the azkar.
   useEffect(() => { const f = () => { setPracticeStart((x) => ({ n: x.n + 1, mode: 'azkar' })); setTab('practice'); window.scrollTo(0, 0); }; window.addEventListener('lm:azkar', f); return () => window.removeEventListener('lm:azkar', f); }, []);
+  // «Делать вместе»: the circle's deed opens its service (src/components/Together.tsx)
+  useEffect(() => {
+    const f = (e: Event) => {
+      const k = String((e as CustomEvent).detail || '');
+      if (k === 'fast') { setRamadan('auto'); return; }
+      if (k === 'workout') try { sessionStorage.setItem('lm.hview', 'workouts'); } catch { /* */ }
+      const to: Record<string, { mode: string; ref?: string }> = { azkar: { mode: 'azkar' }, quran: { mode: 'quran' }, workout: { mode: 'health' }, arabic: { mode: 'langs', ref: 'ar' }, english: { mode: 'langs', ref: 'en' } };
+      const x = to[k]; if (!x) return;
+      setPracticeStart((p) => ({ n: p.n + 1, ...x })); setTab('practice'); window.scrollTo(0, 0);
+    };
+    window.addEventListener('lm:tg', f); return () => window.removeEventListener('lm:tg', f);
+  }, []);
   useEffect(() => { const f = (e: Event) => { setAiAsk(String((e as CustomEvent).detail || '')); setAiOpen(true); }; window.addEventListener('lm:ai', f); return () => window.removeEventListener('lm:ai', f); }, []);
   // Reminders the assistant set: when one comes due, it goes into her chat as a message (the FAB shows how many are new).
   const pingsNow = useRef(state.pings);
@@ -359,7 +371,7 @@ export function App() {
   // «Делать вместе»: the circle's shared deed and my days for it (src/together.ts).
   if (isCloud) Object.assign(summary, tgFields(state, circle.members, currentCircle()?.code, today));
   const summaryKey = JSON.stringify(summary);
-  const azKey = `${state.azkar?.m?.slice(-3).join()}|${state.azkar?.e?.slice(-3).join()}`;
+  const azKey = `${state.azkar?.m?.slice(-3).join()}|${state.azkar?.e?.slice(-3).join()}|${Object.keys(state.health?.workouts ?? {}).length}|${state.langs?.days?.ar?.length ?? 0}|${state.langs?.days?.en?.length ?? 0}|${Object.keys(state.ramadan?.fasts ?? {}).length}`;
   // Other circles with a deed get my days too (the app writes only to the open circle).
   useEffect(() => {
     if (!isCloud) return;
