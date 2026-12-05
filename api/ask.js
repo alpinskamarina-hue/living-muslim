@@ -63,7 +63,7 @@ async function who(token) {
 
 const ASK_HAKIM = {
   name: 'ask_hakim',
-  description: 'Owner only. Ask Хаким, the technical director of Living Muslim, a question about the project: visitors, sources, sign-ins, Google Analytics, errors, whether services work, code changes, and everything in «Для владельца» (sections, services, courses, complaints, halal queue, guides, open circles, teachers, founders, sadaqa, nikah, blog comments). Returns his answer with real numbers.',
+  description: 'Owner only. Ask Хаким, the technical director of Living Muslim, a question about the project: visitors, sources, sign-ins, Google Analytics, errors, whether services work, code changes, and everything in «Для владельца» (sections, services, courses, complaints, «Обращения» = problems, questions and wishes people passed through their assistant, halal queue, guides, open circles, teachers, founders, sadaqa, nikah, blog comments). Returns his answer with real numbers.',
   input_schema: { type: 'object', properties: { question: { type: 'string', description: 'The owner\'s question for Hakim, in Russian, self-contained.' } }, required: ['question'] },
 };
 
@@ -76,7 +76,7 @@ function systemPrompt(cfg, b) {
     `App language: ${b.lang === 'en' ? 'English' : 'Russian'}.`,
     b.you === 'vy' ? 'In Russian, address the person formally with «вы».' : b.you === 'ty' ? 'In Russian, address the person informally with «ты».' : '',
     b.len === 'short' ? 'The person prefers short answers: 2 to 5 sentences unless they ask for more.' : b.len === 'long' ? 'The person prefers fuller, detailed answers, with steps when useful.' : '',
-    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.' : '',
+    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.' : '',
     b.tone === 'soft' ? 'Tone the person chose: especially gentle and encouraging.' : b.tone === 'warm' ? 'Tone the person chose: warm and friendly.' : b.tone === 'direct' ? 'Tone the person chose: direct and to the point, without extra words.' : '',
   ].filter(Boolean).join('\n');
   const parts = [{ type: 'text', text: BASE }, { type: 'text', text: `<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n<suggest>\n${SUGGEST}\n</suggest>\n\n${TOOLS_PROMPT}` }];
