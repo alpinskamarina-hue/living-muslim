@@ -7371,7 +7371,15 @@ body.hp-on { background: var(--bg); }
 .hp-lang { display: flex; border: 1px solid rgba(251,244,230,.35); border-radius: 999px; overflow: hidden; }
 .hp-lang button { border: 0; background: none; color: rgba(251,244,230,.8); font-size: 12px; font-weight: 700; padding: 5px 10px; }
 .hp-lang button[aria-pressed="true"] { background: #fbf4e6; color: #11553a; }
-.hp-me { width: 32px; height: 32px; border-radius: 50%; background: #e0b45c; color: #11553a; display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+.hp-acc { position: relative; flex: none; }
+.hp-me { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(251,244,230,.35); background: rgba(255,255,255,.1); color: #fbf4e6; display: grid; place-items: center; padding: 0; }
+.hp-acc-menu { position: absolute; right: 0; top: 40px; z-index: 30; min-width: 220px; max-width: 78vw; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.22); padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.hp-acc-menu small { font-size: 11.5px; color: var(--ink-2); }
+.hp-acc-menu b { font-size: 13.5px; overflow-wrap: anywhere; margin-bottom: 6px; }
+.hp-acc-menu a, .hp-acc-menu button { display: block; text-align: left; border: 0; background: none; padding: 9px 4px; font-size: 14.5px; font-weight: 700; color: var(--green); text-decoration: none; border-top: 1px solid var(--line); }
+.hp-acc-menu button { color: var(--danger); }
+:root[data-theme="dark"] .hp-acc-menu a { color: #8fd6a9; }
+:root[data-theme="dark"] .hp-acc-menu button { color: #f0a08f; }
 .hp-top p { margin: 12px 0 0; font-size: 14.5px; line-height: 1.5; color: rgba(251,244,230,.9); }
 .hp-body { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
 .hp-go { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; border-radius: 20px; padding: 16px; background: var(--green); color: #fbf4e6; text-align: left; box-shadow: 0 6px 0 rgba(0,0,0,.14); }

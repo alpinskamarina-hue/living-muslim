@@ -10,11 +10,11 @@ import { track } from '../usage';
 import { shareCard } from '../share';
 import { refreshNikah, useNikahMe, useNikahReady, type NkMine, type NkData } from '../nikah';
 import { show, type NkMine2 } from '../nikahOpen';
-import { pillsOf } from './NikahOpen';
+import { pillsOf, whoName } from './NikahOpen';
 import { Arch } from './NikahArch';
 import { CAME, FROM, getK, saveFull, setK, shareClose, shareLike, shareLink, sharePeek, shareStats, shareUrl, useNikahShareReady, type NkPeek, type NkShareStats } from '../nikahShare';
 
-const whoOf = (g: 'm' | 'f', d: NkData) => (g === 'f' ? _tj("Сестра, {0}", d.age || '?') : _tj("Брат, {0}", d.age || '?'));
+const whoOf = (g: 'm' | 'f', d: NkData) => whoName(g, d);
 const seekOf = (g: 'm' | 'f') => (g === 'f' ? _t("ищет мужа") : _t("ищет жену"));
 const shortPills = (g: 'm' | 'f', d: NkData) => [d.city, d.prayer && _tj("намаз {0}", show('prayer', d.prayer, g)), d.madhab && d.madhab !== 'any' ? show('madhab', d.madhab, g) : ''].filter(Boolean) as string[];
 
@@ -38,7 +38,7 @@ export function ShareBox({ mine, m2, fresh, onNear, onClose }: { mine: NkMine; m
       )}
       <div className="nko-card">
         <b>{_t("Поделиться анкетой")}</b>
-        <small>{_t("Ссылка без имени и контактов. Фото только при выборе «Видно».")}</small>
+        <small>{_t("Ссылка без фамилии и контактов, имя только если оно указано в анкете. Фото только при выборе «Видно».")}</small>
         {!shown && <p className="nko-note">{!mine.active ? _t("Анкета скрыта: по ссылке её не увидят.") : _t("По ссылке анкету увидят после подтверждения вали или если ты выберешь «Решаю сама».")}</p>}
         <button type="button" className="nko-btn" onClick={() => setSheet(true)}>{_t("Поделиться анкетой")}</button>
         <button type="button" className="nko-gh" onClick={() => setCirc((x) => !x)}>{_t("Показать в моих кругах")}</button>
@@ -73,13 +73,13 @@ function ShareSheet({ mine, m2, onClose }: { mine: NkMine; m2: NkMine2 | null; o
   const g = mine.gender, d = mine.data;
   const url = code ? shareUrl(code) : '';
   const text = g === 'm'
-    ? _t("Ассаляму алейкум. Ищу жену для никаха по сунне. Анкета без имени, по ссылке. Если знаете подходящую сестру, перешлите ей или её семье:")
-    : mine.wali_ok ? _t("Ассаляму алейкум. Ищу мужа для никаха по сунне, с вали. Анкета без имени, по ссылке. Если знаете подходящего брата, перешлите ему или его семье:")
-      : _t("Ассаляму алейкум. Ищу мужа для никаха по сунне. Анкета без имени, по ссылке. Если знаете подходящего брата, перешлите ему или его семье:");
+    ? _t("Ассаляму алейкум. Ищу жену для никаха по сунне. Анкета по ссылке, без контактов. Если знаете подходящую сестру, перешлите ей или её семье:")
+    : mine.wali_ok ? _t("Ассаляму алейкум. Ищу мужа для никаха по сунне, с вали. Анкета по ссылке, без контактов. Если знаете подходящего брата, перешлите ему или его семье:")
+      : _t("Ассаляму алейкум. Ищу мужа для никаха по сунне. Анкета по ссылке, без контактов. Если знаете подходящего брата, перешлите ему или его семье:");
   const pills = shortPills(g, d);
   const story = async () => {
     track('nikah', 'share_story');
-    await shareCard({ theme: 'sand', kicker: _t("Анкета для никаха"), title: whoOf(g, d), body: `${seekOf(g)}\n${pills.join(' · ')}${mine.about ? `\n«${mine.about.slice(0, 140)}»` : ''}`, foot: _t("Без имени и контактов. «Интересна» → «да» → контакты.") }, 'nikah', `${text} ${url}`);
+    await shareCard({ theme: 'sand', kicker: _t("Анкета для никаха"), title: whoOf(g, d), body: `${seekOf(g)}\n${pills.join(' · ')}${mine.about ? `\n«${mine.about.slice(0, 140)}»` : ''}`, foot: _t("Без контактов. «Интересна» → «да» → контакты.") }, 'nikah', `${text} ${url}`);
   };
   return (
     <div className="nksh-sheet" role="dialog" aria-label={_t("Поделиться анкетой")}>
@@ -94,7 +94,7 @@ function ShareSheet({ mine, m2, onClose }: { mine: NkMine; m2: NkMine2 | null; o
             <span>{pills.join(' · ')}</span>
           </div>
         </div>
-        <p className="tiny">{_t("Без имени и контакта. Ответ приходит в «Мой никах», писать тебе напрямую никто не сможет.")}</p>
+        <p className="tiny">{_t("Без контакта. Ответ приходит в «Мой никах», писать тебе напрямую никто не сможет.")}</p>
         {err && <div className="warn">{err}</div>}
         {!code && !err && <p className="tiny">{_t("Делаю ссылку…")}</p>}
         {code && (
@@ -172,7 +172,7 @@ export function NikahLinkPage({ code, gate, onMy }: { code: string; gate: () => 
       <div className="nko">
         <Arch t={_t("Анкета больше не ищет пару")} s={_t("Человек закрыл ссылку или скрыл анкету.")} />
         <div className="nko-in">
-          <p className="nko-note">{_t("Да облегчит Аллах путь каждому, кто ищет никах. Посмотри анкеты рядом с тобой: это бесплатно и без имён.")}</p>
+          <p className="nko-note">{_t("Да облегчит Аллах путь каждому, кто ищет никах. Посмотри анкеты рядом с тобой: это бесплатно и без контактов.")}</p>
           <button type="button" className="nko-btn" onClick={onMy}>{_t("Анкеты рядом с тобой")}</button>
         </div>
       </div>
@@ -182,7 +182,7 @@ export function NikahLinkPage({ code, gate, onMy }: { code: string; gate: () => 
   const myG = me?.mine?.gender;
   const same = Boolean(myG && myG === g);
   const url = shareUrl(code);
-  const fwd = g === 'f' ? _t("Посмотри анкету сестры для никаха (без имени). Если подходит, нажми «Интересна»:") : _t("Посмотри анкету брата для никаха (без имени). Если подходит, нажми «Интересен»:");
+  const fwd = g === 'f' ? _t("Посмотри анкету сестры для никаха (без контактов). Если подходит, нажми «Интересна»:") : _t("Посмотри анкету брата для никаха (без контактов). Если подходит, нажми «Интересен»:");
   const forward = async () => {
     track('nikah', 'share_fwd');
     try { if (navigator.share) { await navigator.share({ text: fwd, url }); return; } } catch { return; }
@@ -203,14 +203,14 @@ export function NikahLinkPage({ code, gate, onMy }: { code: string; gate: () => 
         {need && (
           <div className="nko-shield">
             <b>{_t("Сначала своя анкета")}</b><br />
-            {_t("Анкету видят только те, кто заполнил свою. 5 коротких шагов без имени. После сохранения твой интерес отправим сами.")}
+            {_t("Анкету видят только те, кто заполнил свою. 5 коротких шагов, имя по желанию. После сохранения твой интерес отправим сами.")}
             <button type="button" className="nko-btn" onClick={onMy}>{_t("Заполнить свою анкету")}</button>
           </div>
         )}
         {!msg && !need && !same && <button type="button" className="nko-btn" disabled={busy} onClick={like}>{busy ? _t("Секунду…") : g === 'f' ? _t("Интересна") : _t("Интересен")}</button>}
         {!msg && !need && !same && !signed && <p className="nko-note">{_t("Нужно войти и заполнить свою анкету. Это бесплатно.")}</p>}
         <button type="button" className="nko-gh" onClick={forward}>{g === 'f' ? _t("Знаю подходящего брата · переслать") : _t("Знаю подходящую сестру · переслать")}</button>
-        <div className="nko-shield">{_t("Никто не пишет незнакомым: «Интересна» → ответ (и вали, если он есть) → контакты. Имя не показывается.")}</div>
+        <div className="nko-shield">{_t("Никто не пишет незнакомым: «Интересна» → ответ (и вали, если он есть) → контакты.")}</div>
         <button type="button" className="link-btn" onClick={onMy}>{me?.mine ? _t("Мой никах") : _t("Заполнить свою анкету")}</button>
       </div>
     </div>

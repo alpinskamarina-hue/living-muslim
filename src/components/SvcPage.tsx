@@ -41,6 +41,7 @@ import { basketPeek } from '../basketCloud';
 import { lazyNamed } from '../lazy';
 import { NikahBody } from './NikahSvc';
 import { ThemeSwitch } from './ThemeSwitch';
+import { AccountBtn } from './AccountBtn';
 import { effectiveTheme, setCurrentTheme, sysPrefersDark, themeMode } from '../theme';
 import { here as placeOf } from '../safar';
 import type { OutGo } from './NewPathScreens';
@@ -265,7 +266,7 @@ export function SvcPage({ route }: { route: Route }) {
     : route.s === 'english' ? _t("Английский по 10 минут в день: фразы со звуком, диалоги, разговор вслух. Первые 3 дня без входа.")
     : route.s === 'workout' ? _t("Тренировка дома на 10–15 минут: таймер, голос и картинки «как правильно».")
     : route.s === 'ask' ? _t("Спроси про намаз, Коран, привычки или Рамадан. Ответы ИИ, не фетва.")
-    : route.s === 'nikah' ? _t("Путь к никаху по сунне: анкета без имени, вали по выбору сестры, анкеты рядом с тобой и шаги до никаха.")
+    : route.s === 'nikah' ? _t("Путь к никаху по сунне: анкета с именем по желанию, вали по выбору сестры, анкеты рядом с тобой и шаги до никаха.")
     : _t("Короткие тесты: 3 минуты, ответы видишь только ты.");
 
   return (
@@ -278,7 +279,7 @@ export function SvcPage({ route }: { route: Route }) {
             <button type="button" aria-pressed={LANG === 'en'} onClick={() => lang('en')}>EN</button>
           </div>
           <ThemeSwitch state={state} update={update} times={times} />
-          {me && <span className="hp-me" title={me.email} aria-label={me.email}>{(me.name || me.email || '?').trim()[0]?.toUpperCase()}</span>}
+          <AccountBtn />
         </div>
         <p>{lead}</p>
       </header>

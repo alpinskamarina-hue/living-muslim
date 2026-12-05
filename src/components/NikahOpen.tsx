@@ -129,7 +129,8 @@ export function NikahWizard({ mine, onDone }: { mine: NkMine | null; onDone: () 
             <F l={_t("Страна и город")} req><CountryField v={d.country ?? ''} set={(v) => setD({ ...d, country: v })} /><Inp k="city" d={d} set={setD} ph={_t("Амстердам")} /></F>
             <F l={_t("Происхождение (по желанию)")}><Inp k="origin" d={d} set={setD} ph={g === 'f' ? _t("татарка") : _t("татарин")} /></F>
             <F l={LABEL('langs', g)}><Chips k="langs" d={d} set={setD} g={g} multi={MULTI.langs} /></F>
-            <p className="nko-note">{_t("Имя не показывается никому. В анкете будет только «Сестра, 31» или «Брат, 34».")}</p>
+            <F l={_t("Имя (по желанию)")}><Inp k="name" d={d} set={setD} ph={g === 'f' ? _t("Аиша") : _t("Юсуф")} /></F>
+            <p className="nko-note">{_t("Имя пишешь, только если хочешь. Без имени в анкете будет «Сестра, 31» или «Брат, 34». Фамилию и контакты сюда не пиши.")}</p>
           </div>
         )}
         {step === 1 && (
@@ -258,7 +259,9 @@ export function Fill({ d, onEdit }: { d: NkData; onEdit: () => void }) {
 const PILLS: (keyof NkData)[] = ['marital', 'have', 'prayer', 'quran', 'madhab', 'dress', 'edu', 'work', 'move', 'kids', 'wWork', 'wChild', 'wPoly', 'langs', 'origin', 'traits'];
 /** The pills of a profile in words (also on the share-link page). */
 export const pillsOf = (d: NkData, g: 'm' | 'f') => PILLS.filter((k) => d[k]).map((k) => ({ k, t: k === 'wPoly' ? `${polyQ(g)} ${show(k, d[k], g)}` : k === 'kids' ? _tj("дети в будущем: {0}", show(k, d[k], g)) : k === 'have' ? _tj("дети сейчас: {0}", show(k, d[k], g)) : k === 'wWork' ? _tj("работа после никаха: {0}", show(k, d[k], g)) : k === 'wChild' ? show(k, d[k], g) : k === 'prayer' ? _tj("намаз {0}", show(k, d[k], g)) : show(k, d[k], g) }));
-const who = (c: NkOpen) => (c.gender === 'f' ? _tj("Сестра, {0}", c.data.age || '?') : _tj("Брат, {0}", c.data.age || '?'));
+/** «Аиша, 26» if the person wrote a name, else «Сестра, 26». */
+export const whoName = (g: 'm' | 'f', d: NkData) => (d.name?.trim() ? `${d.name.trim()}, ${d.age || '?'}` : g === 'f' ? _tj("Сестра, {0}", d.age || '?') : _tj("Брат, {0}", d.age || '?'));
+const who = (c: NkOpen) => whoName(c.gender, c.data);
 const place = (c: NkOpen) => [c.data.city, c.km ? _tj("≈ {0} км", c.km) : ''].filter(Boolean).join(' · ');
 
 /** A photo in a golden arch: open, blurred (tiny picture, blurred more by CSS) or none; the viewer's name as a watermark. */
@@ -321,7 +324,7 @@ function Consent({ g, onOk }: { g: 'm' | 'f'; onOk: () => void }) {
     <div className="nko-card nko-rules">
       <b>{_t("Перед тем как смотреть анкеты")}</b>
       {[
-        _t("Без имён и фамилий: «Сестра, 31» или «Брат, 34»"),
+        _t("Имя по желанию, без фамилий: «Аиша, 31» или просто «Сестра, 31»"),
         _t("Только примерное расстояние по городу"),
         _t("10 новых анкет в день, не больше"),
         _t("Никто никому не пишет. «Интересна» → ответ «да» → контакты"),
