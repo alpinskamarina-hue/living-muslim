@@ -50,7 +50,7 @@
     },
     {
       "source": "/en/english",
-      "destination": "/api/hit?svc=page&s=arabic&en=1"
+      "destination": "/api/hit?svc=page&s=english&en=1"
     },
     {
       "source": "/arabic",

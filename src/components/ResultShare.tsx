@@ -2,7 +2,7 @@
 // /mnt/project-files/services-result/). A soft card right under the result: what the friend will get, «Отправить»
 // and «Не сейчас». Worship never shows my own numbers (a reminder and an invitation only, Nasim's rule) and still
 // asks about the intention first; zakat never carries sums. At most once a day per service.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { _t, _tj } from '../i18n';
 import { dayKey } from '../dates';
 import { myRefName, refOn } from '../refLink';
@@ -42,6 +42,8 @@ export interface ResultShareProps {
 export function ResultShare({ id, tag, title, sub, card, adv, btn, spec, extra, fallback }: ResultShareProps) {
   const [gone, setGone] = useState(() => shownToday(id));
   const [open, setOpen] = useState<false | 'ny' | true>(false);
+  // a result on a service page is also the moment for «Напомнить мне завтра» (ReturnTomorrow, step 4)
+  useEffect(() => { window.dispatchEvent(new Event('lm:result')); }, []);
   if (gone && !open) return <>{fallback ?? null}</>;
   const name = refOn() ? myRefName().split(' ')[0] : '';
   const close = () => { markToday(id); setGone(true); };

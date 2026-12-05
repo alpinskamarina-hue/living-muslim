@@ -1,4 +1,4 @@
--- Living Muslim: «Для владельца» → «Сервисы» (04.12.2026). Run once in Supabase → SQL Editor, after usage.sql.
+-- Living Muslim: «Для владельца» → «Сервисы» (04.12.2026; 05.12: cal = added to a calendar, icon = put the icon / opened from it). Run once in Supabase → SQL Editor, after usage.sql.
 -- For every service page (living-muslim.app/prayer, /halal, /quran …): visits, «Поделиться» sent, people who came by a
 -- friend's link, and how many of those signed in later. Counted from the anonymous section counter (table usage):
 -- act 'page' = the page opened, 'share_*' = sent (share_open only opened the sheet), 'from_friend' = came by a shared
@@ -20,7 +20,9 @@ begin
              coalesce(sum(n) filter (where act like 'share\_%' and act <> 'share_open'), 0) shares,
              count(distinct vid) filter (where act = 'from_friend') friends,
              count(distinct vid) filter (where act = 'friend_signin') signed,
-             count(distinct vid) filter (where act = 'signin_done') signins
+             count(distinct vid) filter (where act = 'signin_done') signins,
+             count(distinct vid) filter (where act like 'rt\_cal\_%') cal,
+             count(distinct vid) filter (where act in ('rt_icon', 'rt_icon_ios', 'pwa_open')) icon
       from usage
       where day >= d0 and sec in (select sec from usage where day >= d0 and act in ('page', 'from_friend') group by sec)
       group by sec) x

@@ -8,7 +8,7 @@ import { accessToken } from '../auth';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-interface Row { k: string; views: number; people: number; shares: number; friends: number; signed: number; signins: number }
+interface Row { k: string; views: number; people: number; shares: number; friends: number; signed: number; signins: number; cal?: number; icon?: number }
 interface Data { from: string; days: number; rows: Row[]; series: { d: string; v: number; f: number }[] }
 
 /** The section name the pages count under → what the owner reads. */
@@ -65,12 +65,12 @@ export function AdminServices() {
           {rows.length ? (
             <div className="asv-tw">
               <table className="asv-t">
-                <thead><tr><th>Сервис</th><th>Заходы</th><th>Люди</th><th>Подел.</th><th>От друзей</th><th>Вошли</th></tr></thead>
+                <thead><tr><th>Сервис</th><th>Заходы</th><th>Люди</th><th>Подел.</th><th>От друзей</th><th>Вошли</th><th>Календ.</th><th>Иконка</th></tr></thead>
                 <tbody>
                   {rows.map((x) => (
                     <tr key={x.k}>
                       <td>{NAME[x.k] ?? x.k}</td><td>{fmt(x.views)}</td><td>{fmt(x.people)}</td><td>{fmt(x.shares)}</td><td>{fmt(x.friends)}</td>
-                      <td>{x.signed ? <b>{fmt(x.signed)}</b> : '0'}</td>
+                      <td>{x.signed ? <b>{fmt(x.signed)}</b> : '0'}</td><td>{fmt(x.cal ?? 0)}</td><td>{fmt(x.icon ?? 0)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -81,7 +81,7 @@ export function AdminServices() {
           <p className="tiny">
             «Заходы» — открытия страницы сервиса. «Подел.» — сколько раз отправили ссылку или картинку. «От друзей» — открыли ссылку,
             которой кто-то поделился (с 04.12, по одному разу на телефон). «Вошли» — из них потом вошли в аккаунт. Счёт анонимный,
-            роботы отсеиваются. Закят считается вместе с разделом «Садака» приложения.
+            роботы отсеиваются. «Календ.» — добавили напоминание в свой календарь, «Иконка» — поставили иконку сервиса или открыли с неё (с 05.12). Закят считается вместе с разделом «Садака» приложения.
           </p>
         </div>
       )}
