@@ -3,15 +3,24 @@
 // so nothing new is asked. Checked on open and on return to the app, at most once every 15 minutes.
 import { useEffect, useState } from 'react';
 
-export type Wet = 'rain' | 'heavy' | 'storm' | 'after';
+/** snow: snowflakes in the header, no dua line (the duas are for rain). */
+export type Wet = 'rain' | 'heavy' | 'storm' | 'after' | 'snow';
+/** What has a dua: everything except snow. */
+export type RainWet = Exclude<Wet, 'snow'>;
 export interface Wx { wet: Wet | null; temp: number | null }
 
 const KEY = 'lm.wx';
 const TTL = 15 * 60_000;
 
 /** WMO weather code + rain in the last 15 minutes → what is falling now. */
-export function wetOf(code: number, pNow: number, pPast: number[]): Wet | null {
+/** Snow by the weather code (71–77 snow, 85–86 snow showers), or wet weather at or below freezing. */
+export const isSnow = (code: number, temp: number | null) =>
+  (code >= 71 && code <= 77) || code === 85 || code === 86 || (temp != null && temp <= 0 && code !== 66 && code !== 67);
+
+export function wetOf(code: number, pNow: number, pPast: number[], temp: number | null = null): Wet | null {
   if (code >= 95) return 'storm';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+  if ((pNow > 0 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82)) && isSnow(code, temp)) return 'snow';
   const rainy = (code >= 51 && code <= 67) || (code >= 80 && code <= 82);
   // Even light drizzle counts (0.1 mm in an hour is 0.025 mm per 15 minutes).
   if (rainy || pNow > 0) return code === 65 || code === 67 || code === 82 || pNow >= 1 ? 'heavy' : 'rain';
@@ -35,8 +44,11 @@ async function load(lat: number, lng: number): Promise<Wx> {
       if (j.radar) {
         const mm = Number(j.radar.now) || 0;
         let wet: Wet | null = null;
-        if (mm > 0) { wet = storm ? 'storm' : mm >= 4 ? 'heavy' : 'rain'; markWet(); }
+        const code = Number(j.om?.code ?? 0);
+        if (mm > 0 && !storm && isSnow(code, j.om?.temp ?? null)) wet = 'snow';
+        else if (mm > 0) { wet = storm ? 'storm' : mm >= 4 ? 'heavy' : 'rain'; markWet(); }
         else if (storm) wet = 'storm';
+        else if (isSnow(code, null)) wet = 'snow';
         else if (Date.now() - lastWet() < 60 * 60_000) wet = 'after';
         return { wet, temp };
       }
@@ -47,8 +59,8 @@ async function load(lat: number, lng: number): Promise<Wx> {
         let i = t.findIndex((x) => x > String(j.om.time));
         i = i < 0 ? p.length : i;
         const pNow = Math.max(p[i - 1] ?? 0, (Number(j.om.p) || 0) / 4);
-        const wet = wetOf(Number(j.om.code), pNow, p.slice(Math.max(0, i - 5), i - 1));
-        if (wet && wet !== 'after') markWet();
+        const wet = wetOf(Number(j.om.code), pNow, p.slice(Math.max(0, i - 5), i - 1), j.om.temp ?? null);
+        if (wet && wet !== 'after' && wet !== 'snow') markWet();
         return { wet, temp };
       }
     }
@@ -70,14 +82,15 @@ async function loadModel(lat: number, lng: number): Promise<Wx> {
   i = i < 0 ? p.length : i;
   const pNow = p[i - 1] ?? 0;
   const pPast = p.slice(Math.max(0, i - 5), i - 1);
-  return { wet: wetOf(code, pNow, pPast), temp: j.current?.temperature_2m != null ? Math.round(j.current.temperature_2m) : null };
+  const tc = j.current?.temperature_2m ?? null;
+  return { wet: wetOf(code, pNow, pPast, tc), temp: j.current?.temperature_2m != null ? Math.round(j.current.temperature_2m) : null };
 }
 
-/** For testing on any day: /app/?wx=rain|heavy|storm|after (or ?wx=off). */
+/** For testing on any day: /app/?wx=rain|heavy|storm|after|snow (or ?wx=off). */
 function forced(): Wet | null | undefined {
   try {
     const v = new URLSearchParams(location.search).get('wx');
-    if (v === 'rain' || v === 'heavy' || v === 'storm' || v === 'after') return v;
+    if (v === 'rain' || v === 'heavy' || v === 'storm' || v === 'after' || v === 'snow') return v;
     if (v === 'off') return null;
   } catch { /* no location */ }
   return undefined;

@@ -6755,6 +6755,12 @@ button > .li:only-child, .icon-btn > .li { display: inline-block; width: 20px; h
 @keyframes wx-rip { 0% { transform: scale(.2); opacity: .8; } 100% { transform: scale(1.6); opacity: 0; } }
 @keyframes wx-flash { 0%, 90%, 94%, 100% { opacity: 0; } 91% { opacity: .3; } 92% { opacity: .05; } 93% { opacity: .22; } }
 @media (prefers-reduced-motion: reduce) { .wx-drops i { animation: none; top: auto; bottom: 30%; } .wx-drops span, .wx-flash { animation: none; } }
+/* Snow: soft cold sky, white flakes falling slowly and swaying; no dua line. */
+.top.sky[data-wx="snow"]:is([data-sky="dawn"], [data-sky="day"], [data-sky="asr"]) { background: linear-gradient(180deg, #34475a 0%, #4f6475 55%, #74838a 100%); }
+.wx-snow b { position: absolute; top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(255, 255, 255, .6); animation-name: wx-snow-fall, wx-snow-sway; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: normal, alternate; }
+@keyframes wx-snow-fall { to { top: calc(100% + 12px); } }
+@keyframes wx-snow-sway { from { margin-left: -14px; } to { margin-left: 14px; } }
+@media (prefers-reduced-motion: reduce) { .wx-snow b { animation: none; top: auto; } .wx-snow b:nth-child(3n) { top: 20%; } .wx-snow b:nth-child(3n+1) { top: 50%; } .wx-snow b:nth-child(3n+2) { top: 78%; } }
 .wx-pill { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 12px; text-align: left; font: inherit; color: inherit; background: rgba(255, 251, 244, .14); border: 1px solid rgba(232, 200, 119, .55); border-radius: 999px; padding: 6px 6px 6px 11px; cursor: pointer; }
 .wx-pill.done { background: rgba(58, 157, 107, .2); border-color: rgba(120, 200, 150, .5); cursor: default; }
 .wx-pill .wx-ic { width: 24px; height: 24px; flex: none; color: #e8c877; }

@@ -339,7 +339,7 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
             <span>{light.lit ? <Sun /> : <small>{_t("свет")}</small>}</span>
           </button>
         </div>
-        {wx.wet && !state.settings.quiet && <RainDuaLine key={wx.wet} wet={wx.wet} forced={wxForced} sister={sister} />}
+        {wx.wet && wx.wet !== 'snow' && !state.settings.quiet && <RainDuaLine key={wx.wet} wet={wx.wet} forced={wxForced} sister={sister} />}
         <svg className="arch" viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 20 L0 14 C110 14 160 9 180 0 C200 9 250 14 360 14 L360 20 Z" /></svg>
       </header>
 
