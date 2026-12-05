@@ -85,7 +85,7 @@ import { PlaceWatch } from './components/AutoPlace';
 import type { Spot } from './autoPlace';
 import { tgFields, tgSync } from './together';
 import { refDot, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
-import { refSecName } from './components/RefLinks';
+import { one, refSecName } from './components/RefLinks';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
 type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
@@ -624,7 +624,7 @@ export function App() {
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
       {refNote && (
         <button type="button" className="rf-toast" onClick={() => { setRefNote(null); go({ profile: 'refs' }); }}>
-          <span>🤍 {refNote.newsec ? _tj("По твоей ссылке ({0}) пришли ещё {1}", refSecName(refNote.newsec), `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`) : _tj("По твоим ссылкам пришли ещё {0}", `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`)}</span>
+          <span>🤍 {refNote.newsec ? _tj(one(refNote.new) ? "По твоей ссылке ({0}) пришёл ещё {1}" : "По твоей ссылке ({0}) пришли ещё {1}", refSecName(refNote.newsec), `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`) : _tj(one(refNote.new) ? "По твоим ссылкам пришёл ещё {0}" : "По твоим ссылкам пришли ещё {0}", `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`)}</span>
           <small>{_t("Да воздаст тебе Аллах. Подробнее в Профиле ›")}</small>
         </button>
       )}

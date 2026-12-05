@@ -15,6 +15,8 @@ const NAME: Record<string, () => string> = {
   'test-umrah': () => _t("Тест: умра"), 'test-salah': () => _t("Тест: намаз и Коран"), tests: () => _t("Тест: что труднее"),
 };
 export const refSecName = (s: string) => NAME[s]?.() ?? s;
+/** «1 человек пришёл», «21 человек пришёл», but «2 человека пришли». */
+export const one = (n: number) => n % 10 === 1 && n % 100 !== 11;
 const people = (n: number) => plural(n, _t("человек"), _t("человека"), _t("человек"));
 
 export function RefLinks({ onShare }: { onShare?: () => void }) {
@@ -33,7 +35,7 @@ export function RefLinks({ onShare }: { onShare?: () => void }) {
       <div className="seg rf-seg" role="group">
         {[7, 30].map((x) => <button key={x} type="button" aria-pressed={days === x} onClick={() => setDays(x)}>{_tj("{0} дней", x)}</button>)}
       </div>
-      <div className="rf-big"><b>{s.open}</b><span>{_tj("{0} пришли по твоим ссылкам", people(s.open))}</span></div>
+      <div className="rf-big"><b>{s.open}</b><span>{one(s.open) ? _tj("{0} пришёл по твоим ссылкам", people(s.open)) : _tj("{0} пришли по твоим ссылкам", people(s.open))}</span></div>
       <div className="rf-kp">
         <div><b>{s.open}</b><small>{_t("открыли")}</small></div>
         <div><b>{s.start}</b><small>{_t("начали сами")}</small></div>
