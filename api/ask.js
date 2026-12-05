@@ -4,6 +4,7 @@
 // Nothing of the conversation is stored on the server.
 import Anthropic from '@anthropic-ai/sdk';
 import { APP_GUIDE, SUGGEST } from './_appguide.js';
+import { svcGuide, SVC_RULE } from './_svcguide.js';
 import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
 import { guest } from './_guest.js';
@@ -86,14 +87,25 @@ function systemPrompt(cfg, b) {
   return parts;
 }
 
+/** The section of the app the person opened the chat from: its full guide, and on opening, advice from their data. */
+function openSection(b) {
+  const key = str(b.sec, 30);
+  const g = svcGuide(key);
+  if (!g) return '';
+  const advise = b.advise === true ? `\nThe person has just opened you in this section, and the app asked for advice on their behalf (they did not type it). Give advice for TODAY from their own data in this section: first call read_data for the matching section (the last 30 days; for «today» or «practice» use overview or the relevant sections), then answer: one warm line on what is going well with a real number, then 2–3 concrete steps for today as «- » lines (for example «выпей ещё 3 стакана воды до Иши», «прочитай сегодня 10 страниц: до цели осталось 40»), each based on their data, not general tips. If there is almost no data yet, say so in one line and give the 2 best first steps in this section. End by offering to do one of them for them with a tool («Поставить напоминание?», «Добавить привычку?»). Keep it short, about 70 words.` : '';
+  return `<open_section key="${key}">\nThe person is in this section of the app right now (or opened you from it). What it has:\n${g}\n${SVC_RULE} Give advice and suggestions that fit this section and their data in it.${advise}\n</open_section>`;
+}
+
 /** The person's data changes every minute (the clock, marks), so it goes with the current question, not into the
  *  system prompt: the system prompt and the earlier conversation then stay the same and are read from the cache. */
 function withPersonData(msgs, b, isToolTurn) {
   const data = str(b.ctx, 12000).trim();
+  const sec = openSection(b);
   let qi = -1;
   for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === 'user' && !isToolTurn(msgs[i])) { qi = i; break; }
   return msgs.map((m, i) => {
     const content = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : m.content.map((x) => ({ ...x }));
+    if (i === qi && sec) content.unshift({ type: 'text', text: sec });
     if (i === qi && data) content.unshift({ type: 'text', text: `<person_data>\nThe person's own data from the app right now, built on their phone. Use it to answer questions about their habits, goals, prayers, plans and circles: be specific, name their goals and numbers. Do not recite all of it unasked. Circle members' names and totals are visible to the person anyway; still mention others only when asked.\n${data}\n</person_data>` });
     // The end of the conversation so far: the next tool round or question reads everything up to here from the cache.
     if (i === msgs.length - 1) content[content.length - 1] = { ...content[content.length - 1], cache_control: { type: 'ephemeral' } };

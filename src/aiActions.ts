@@ -1,3 +1,4 @@
+import { readData } from './aiHistory';
 // The assistant's hands: each tool call from /api/ask is carried out here, on the person's own data.
 // All calls of one answer are applied to a copy of the state; the chat then saves it in one step and keeps
 // the state from before, so «Отменить» can put everything back.
@@ -49,9 +50,14 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
   const setGoal = (id: string, patch: Partial<Goal>) => ({ ...s, goals: (s.goals ?? []).map((g) => (g.id === id ? { ...g, ...patch } : g)) });
   const day = isDay(i.date) ? (i.date as string) : today;
   // Marks cannot be made for days ahead; a reminder is about the future.
-  if (day > today && !['set_reminder', 'add_plan', 'update_plan', 'draft_message', 'change_setting', 'memory', 'set_quran_place', 'set_book_page', 'umrah'].includes(c.name)) return fail('the date is in the future');
+  if (day > today && !['set_reminder', 'add_plan', 'update_plan', 'draft_message', 'change_setting', 'memory', 'set_quran_place', 'set_book_page', 'umrah', 'read_data'].includes(c.name)) return fail('the date is in the future');
 
   switch (c.name) {
+    case 'read_data': {
+      // Reading only: nothing changes and nothing shows under the answer.
+      const r = readData(s, i, today, s.settings.aiData !== false);
+      return { s, done: { ok: r.ok, line: '', result: r.result } };
+    }
     case 'add_habit': {
       const action = S(i.action, 120), min = S(i.minimum, 80);
       if (!action) return fail('no action');

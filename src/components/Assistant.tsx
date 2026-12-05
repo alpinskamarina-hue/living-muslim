@@ -17,7 +17,7 @@ import { aiTopics, openLabel, splitOffer } from '../aiTopics';
 import { SCREENS } from '../aiActions';
 import { AI_COLORS, AI_FINISHES, AI_PEOPLE, AI_STYLES, Ai3D, AiFace, aiDefaultStyle, badgeUrl, photoToUrl, setAiPhoto, useAiPhoto } from '../aiLook';
 import { useSec } from '../usage';
-import { type Nudge, greeting, onSection, quietToday, sectionLine, sectionShown } from '../aiNudge';
+import { type Nudge, adviceFor, adviceGiven, currentSec, greeting, onSection, quietToday, sectionLine, sectionShown } from '../aiNudge';
 
 interface Props {
   state: AppState;
@@ -115,8 +115,12 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     el.style.height = `${Math.min(el.scrollHeight + 2, Math.round(window.innerHeight * 0.42))}px`;
   }, [text]);
 
+  // The section the chat was opened from (its guide goes with every question); advice asked on opening.
+  const secAt = useRef(currentSec());
+  const adviseNext = useRef(false);
   const send = async (q = text, voice = false, withAtt = false) => {
     const v = q.trim();
+    const advise = adviseNext.current; adviseNext.current = false;
     const att = withAtt ? pending : [];
     if ((!v && !att.length) || busy || reading) return;
     const at = Date.now();
@@ -132,7 +136,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     let ctx = '';
     try { ctx = context?.(cur) ?? ''; } catch { /* answer without it */ }
     for (let round = 0; round < 5; round++) {
-      const r = await ask(hist.slice(-40), s, ctx);
+      const r = await ask(hist.slice(-40), s, ctx, secAt.current, advise);
       // After actions the model may have nothing more to say: that is not a refusal.
       if ('error' in r && r.error === 'refused' && round > 0) break;
       if ('error' in r) {
@@ -250,6 +254,15 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
   // A question from a rite page goes out at once (only signed in: otherwise the hello asks to sign in).
   const asked = useRef(false);
   useEffect(() => { if (question && signed && !asked.current) { asked.current = true; void send(question); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened in a section for the first time today: advice from the person's own data there, without being asked
+  // (05.12.2026, Nasim: «открываешь помощника, а он уже тебе говорит, что лучше сделать»). Once per section a day, 4 a day.
+  useEffect(() => {
+    if (question || !signed || asked.current || um || s.aiData === false) return;
+    const a = adviceFor();
+    if (!a) return;
+    asked.current = true; adviceGiven(a.sec); adviseNext.current = true;
+    void send(a.q);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className={`sess light-sess ai-sess ai-glow-${s.aiGlow || 'ring'}`}>
@@ -503,6 +516,16 @@ export function AssistantSettings({ s, set, admin, onOpen }: { s: AppState['sett
       </div>
 
       <AiMemoryBox on={s.aiMemory !== false} set={(v) => set({ aiMemory: v })} />
+
+      <h4 className="ai-h">{_t("Доступ к данным")}</h4>
+      <label className="ai-switch">
+        <span><b>{_t("Полный доступ к данным")}</b><small>{s.aiData !== false
+          ? _t("Помощник видит всю твою историю во всех разделах за любой период и может ответить, что было месяц или год назад.")
+          : _t("Выключено: помощник видит только короткую сводку за сегодня и последние дни.")}</small></span>
+        <input type="checkbox" checked={s.aiData !== false} onChange={(e) => set({ aiData: e.target.checked })} />
+      </label>
+      {s.aiData !== false && <p className="tiny ai-data-list">{_t("Намазы и сунна · привычки · мухасаба · цели и шаги · планы, идеи, напоминания · здоровье: сон, вода, тренировки, пост, вес · питание · садака · азкары · Коран · курсы, языки, книги, тесты · Корзина · Рамадан · умра · поездки · «Хочу оставить» · семья · «Новый путь» · хутбы · мечеть")}</p>}
+      <p className="tiny">{_t("Данные не копируются на сервер: помощник читает нужный кусок с телефона только когда ты спрашиваешь, и только для этого ответа. Дни без намаза в «Для сестёр» он не видит никогда.")}</p>
 
       <h4 className="ai-h">{_t("Кнопка")}</h4>
       <label className="ai-switch">

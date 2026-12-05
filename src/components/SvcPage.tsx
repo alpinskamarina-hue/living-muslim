@@ -85,6 +85,8 @@ const secOf = (r: Route) => (r.s === 'test' ? (r.k === 'hard' ? 'tests' : `test-
 /** Keeps the address in step without a reload. */
 const moveTo = (p: string) => { try { if (pre() + p !== location.pathname) history.replaceState(null, '', pre() + p); } catch { /* */ } };
 
+/** The service's name as people see it (for the assistant on the page). */
+export const svcName = (k: SvcKey) => NAMES[k]();
 const NAMES: Record<SvcKey, () => string> = {
   halal: () => _t("Халяль-сканер"), services: () => _t("Сервисы"),
   prayer: () => _t("Время намаза"), qibla: () => _t("Кибла"), mosques: () => _t("Мечети рядом"), zakat: () => _t("Закят"), test: () => _t("Тесты"),
