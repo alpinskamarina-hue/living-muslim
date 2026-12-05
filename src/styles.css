@@ -8116,3 +8116,47 @@ body.hp-on { background: var(--bg); }
 .nksh-tg { background: linear-gradient(180deg, #2aa3dc, #1d86b9) !important; box-shadow: 0 3px 0 #16698f !important; }
 .nksh-in .tiny { color: #86735f; }
 .nko-shield .nko-btn { margin-top: 8px; }
+
+/* Сервисы следуют теме приложения (05.12.2026): переключатель в шапке, тёмный марокканский никах. */
+.hp-bar .theme-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .1); color: #fbf4e6; font-size: 11.5px; font-weight: 700; }
+:root[data-theme="dark"] .nko { --tl: #6cc7bf; --tl2: #5bb8b0; --tc: #e0855e; --cr: #101c1b; --cr2: #182726; --ln: #2c3e3c; --tt: #f1e6d2; --mt: #a99a88; --rose: #e48a80; color-scheme: dark;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23203230' stroke-width='1'%3E%3Cpath d='M28 6l6 16 16 6-16 6-6 16-6-16-16-6 16-6z'/%3E%3Crect x='18' y='18' width='20' height='20' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .nko.nko-likes, :root[data-theme="dark"] .nko.nksh { background-image: none; }
+:root[data-theme="dark"] .nko-hd { background: linear-gradient(160deg, #0b3f3d, #072b2a); }
+:root[data-theme="dark"] .nko-hd::after { background: #101c1b; }
+:root[data-theme="dark"] .nko-card { box-shadow: 0 2px 0 #0a1312; }
+:root[data-theme="dark"] .nko-dots button, :root[data-theme="dark"] .nko-prog { background: #2c3e3c; }
+:root[data-theme="dark"] .nko-inp, :root[data-theme="dark"] .nko-f .nk-country, :root[data-theme="dark"] .nko-f input:not(.nko-inp),
+:root[data-theme="dark"] .nko-chips button, :root[data-theme="dark"] .nko-gh { background: #0f1a19; color: var(--tt); }
+:root[data-theme="dark"] .nko-chips button[aria-pressed="true"], :root[data-theme="dark"] .nko-pill.g, :root[data-theme="dark"] .nko-match { background: #143532; color: #8fe0d7; }
+:root[data-theme="dark"] .nko-gh { border-color: #5bb8b0; color: #8fe0d7; }
+:root[data-theme="dark"] .nko-gh.red { border-color: #e48a80; color: #f0a59c; }
+:root[data-theme="dark"] .nko-poly, :root[data-theme="dark"] .nko-tip, :root[data-theme="dark"] .nko-badge, :root[data-theme="dark"] .nks-hadith { background: #33280f; border-color: #5c4920; color: #f0d29a; }
+:root[data-theme="dark"] .nko-seg { background: #0f1a19; }
+:root[data-theme="dark"] .nko-seg button[aria-pressed="true"] { background: #22322f; }
+:root[data-theme="dark"] .nko-shield, :root[data-theme="dark"] .sv-nikah .nks-shield { background: #12302d; border-color: #1f4a46; color: #cfe9e5; }
+:root[data-theme="dark"] .nko-st.done .tx b { color: #7d6f60; }
+:root[data-theme="dark"] .nko-pc { background: #182726; }
+:root[data-theme="dark"] .nko-pill { background: #22312f; color: var(--tt); }
+:root[data-theme="dark"] .nko-arch.none { background: #22312f; }
+:root[data-theme="dark"] .nko-bl-t { background: #101c1bcc; color: #f1e6d2; }
+:root[data-theme="dark"] .sv-nikah .hp-top { background: linear-gradient(160deg, #0b3f3d, #072b2a); }
+:root[data-theme="dark"] .sv-nikah .hp-body { background: #101c1b; color: #f1e6d2; }
+:root[data-theme="dark"] .sv-nikah .nks-tabs { background: #182726; }
+:root[data-theme="dark"] .sv-nikah .nks-tabs button { color: #a99a88; }
+:root[data-theme="dark"] .sv-nikah .nks-tabs button[aria-pressed="true"] { background: #22322f; color: #e0855e; box-shadow: none; }
+:root[data-theme="dark"] .sv-nikah .h-card, :root[data-theme="dark"] .sv-nikah .nks-tile { background: #182726; border-color: #2c3e3c; color: #f1e6d2; }
+:root[data-theme="dark"] .sv-nikah .nks-tile b, :root[data-theme="dark"] .sv-nikah .nks-shield b, :root[data-theme="dark"] .sv-nikah .link-btn { color: #8fe0d7; }
+:root[data-theme="dark"] .sv-nikah .tiny, :root[data-theme="dark"] .sv-nikah .page-sub, :root[data-theme="dark"] .sv-nikah .fd-lbl, :root[data-theme="dark"] .sv-nikah .nks-tile small { color: #a99a88; }
+:root[data-theme="dark"] .sv-nikah .ghost-btn { background: #0f1a19; border-color: #5bb8b0; color: #8fe0d7; }
+:root[data-theme="dark"] .nksh-nums span, :root[data-theme="dark"] .nksh .nk-wl-url, :root[data-theme="dark"] .nksh-in .nk-wl-url { background: #0f1a19; color: #c9bba8; }
+:root[data-theme="dark"] .nksh-nums i { color: #8fe0d7; }
+:root[data-theme="dark"] .nksh-sheet { color-scheme: dark; }
+:root[data-theme="dark"] .nksh-in { background: #101c1b; color: #f1e6d2; }
+:root[data-theme="dark"] .nksh-prev { background: #182726; border-color: #2c3e3c; }
+:root[data-theme="dark"] .nksh-prev small, :root[data-theme="dark"] .nksh-in .tiny { color: #a99a88; }
+:root[data-theme="dark"] .nksh-prev span { color: #c9bba8; }
+/* Text that used the dark-theme --green (almost background) on service pages */
+:root[data-theme="dark"] :is(.sv-next b, .sv-pt.now, .sv-pc-r, .sv-rm-tt b, .sv-ask-chips button, .asv-t td b, .ct-qibla a, .ct-t tr.on td, .ct-all, .pm-open, .ct-mq .link-btn, .ct-rm a, .np-now button) { color: #8fd6a9; }
+:root[data-theme="dark"] .sv-ask-chips button { border-color: #3a6b52; }
+:root[data-theme="dark"] .np-now button { background: #1d3526; }
