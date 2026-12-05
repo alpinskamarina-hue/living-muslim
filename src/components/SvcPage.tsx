@@ -8,6 +8,7 @@
 import { TgStart } from './Together';
 import { ResultShare } from './ResultShare';
 import { ReturnTomorrow } from './ReturnTomorrow';
+import { PrayerCityBody, CitiesBody, isCity, cityLead } from './CityPrayer';
 import { isCloud } from '../cloud';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAppState } from '../store';
@@ -62,6 +63,7 @@ export function svcRoute(path = location.pathname): Route | null {
   if (s === 'test') return /^(umrah|salah|hard)?$/.test(k) ? { s, k: (k as TestKey) || 'umrah' } : null;
   if (s === 'quran') return /^(\d{1,3}(\/\d{1,3})?)?$/.test(k) ? { s, k: k || undefined } : null;
   if (s === 'course') return /^[\w-]{1,64}$/.test(k) ? { s, k } : null;
+  if (s === 'prayer') return !k ? { s } : isCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
   if (s === 'basket') return !k ? { s } : /^[a-z0-9]{4,12}$/i.test(k) ? { s, k: k.toUpperCase() } : null;
   return k ? null : { s };
 }
@@ -178,7 +180,8 @@ export function SvcPage({ route }: { route: Route }) {
   // A test opens straight on its own screens (they bring their own header).
   const toApp = (q = '') => { track(secOf(route), 'open_app'); location.href = `/app/${q}`; };
   let body: ReactNode;
-  if (route.s === 'prayer') body = <PrayerBody state={state} update={update} />;
+  if (route.s === 'prayer' && route.k) body = route.k === 'cities' ? <CitiesBody /> : <PrayerCityBody slug={route.k} state={state} />;
+  else if (route.s === 'prayer') body = <PrayerBody state={state} update={update} />;
   else if (route.s === 'qibla') body = <QiblaBody state={state} update={update} />;
   else if (route.s === 'mosques') body = <MosquesBody state={state} update={update} today={today} />;
   else if (route.s === 'zakat') body = <Zakat state={state} update={update} l={LANG} />;
@@ -211,7 +214,8 @@ export function SvcPage({ route }: { route: Route }) {
     );
   }
 
-  const lead = route.s === 'prayer' ? _t("Точное время пяти намазов на сегодня для любого города мира.")
+  const lead = route.s === 'prayer' && route.k ? cityLead(route.k)
+    : route.s === 'prayer' ? _t("Точное время пяти намазов на сегодня для любого города мира.")
     : route.s === 'qibla' ? _t("Направление на Каабу из любого места.")
     : route.s === 'mosques' ? _t("Мечети и молельные комнаты рядом на карте: рейтинг, часы работы, маршрут.")
     : route.s === 'zakat' ? _t("Нисаб по золоту или серебру, 2,5% от того, что лежит год. Цифры остаются только на твоём телефоне.")
@@ -247,7 +251,7 @@ export function SvcPage({ route }: { route: Route }) {
       <main className="hp-body sv-body">
         {from && <div className="rf-from"><span aria-hidden="true">🤍</span><span>{_tj("Тебе это советует {0}", from)}</span></div>}
         {body}
-        <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />
+        {!(route.s === 'prayer' && route.k) && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
         {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />
         <SvcMore page={route.s} sec={secOf(route)} />
@@ -353,6 +357,7 @@ function PrayerBody({ state, update }: { state: St; update: Upd }) {
       </div>
       <ShareBtn label={_t("Поделиться временем намаза")} spec={prayerSpec(s, times)} />
       <a className="ghost-btn sv-link" href={`${pre()}/qibla`}>{_t("Кибла отсюда")}</a>
+      <a className="link-btn ct-all" href={`${pre()}/prayer/cities`}>{_t("Время намаза по городам ›")}</a>
       <p className="tiny">{_t("Расчёт: Всемирная исламская лига. В приложении можно выбрать другой способ и подогнать минуты под свою мечеть, там же азан.")}</p>
     </>
   );

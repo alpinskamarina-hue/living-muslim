@@ -89,6 +89,14 @@
       "destination": "/api/hit?svc=page&s=prayer"
     },
     {
+      "source": "/prayer/:city",
+      "destination": "/api/hit?svc=page&s=prayer&city=:city"
+    },
+    {
+      "source": "/en/prayer/:city",
+      "destination": "/api/hit?svc=page&s=prayer&city=:city&en=1"
+    },
+    {
       "source": "/en/prayer",
       "destination": "/api/hit?svc=page&s=prayer&en=1"
     },

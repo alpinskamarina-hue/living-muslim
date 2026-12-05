@@ -7893,3 +7893,24 @@ body.hp-on { background: var(--bg); }
 .rt-ic small { color: var(--ink-2); font-size: 12px; }
 .rt-app img { width: 54px; height: 54px; border-radius: 14px; display: block; }
 .rt-steps { margin: 0; padding: 10px 10px 10px 30px; background: var(--surface-2); border-radius: 12px; font-size: 13.5px; line-height: 1.6; }
+
+/* ───── /prayer/<city>: city pages ───── */
+.ct-h { font-size: 17px; margin: 18px 2px 6px; text-align: left; width: 100%; max-width: 400px; align-self: center; }
+.ct-qibla { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; font-size: 14px; }
+.ct-qibla a { color: var(--green); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.ct-tw { padding: 4px 6px; overflow-x: auto; }
+.ct-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ct-t th { font-size: 11px; font-weight: 700; color: var(--ink-2, #6b6255); padding: 6px 3px; text-align: center; }
+.ct-t td { padding: 5px 3px; text-align: center; border-top: 1px solid var(--line); }
+.ct-t td:first-child, .ct-t th:first-child { text-align: left; font-weight: 700; }
+.ct-t tr.on td { background: var(--hv-grn-bg, #e2eedf); color: var(--green); font-weight: 800; }
+:root[data-theme="dark"] .ct-t tr.on td { background: #15301f; color: #8fd6a9; }
+.ct-faq { padding: 6px 14px; text-align: left; }
+.ct-faq > div { padding: 10px 0; border-top: 1px solid var(--line); }
+.ct-faq > div:first-child { border-top: 0; }
+.ct-faq b { font-size: 14px; }
+.ct-faq p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2, #6b6255); }
+.ct-chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; max-width: 400px; align-self: center; }
+.ct-chips a { padding: 7px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
+.ct-all { display: block; margin: 12px auto 0; text-align: center; color: var(--green); font-weight: 700; text-decoration: none; }
+.ct-find { width: 100%; max-width: 400px; align-self: center; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 16px; }
