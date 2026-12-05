@@ -103,6 +103,8 @@ export function onSection(f: (sec: string) => void) {
 let cur = '';
 try { window.addEventListener('lm:sec', (e) => { const v = String((e as CustomEvent).detail || ''); if (v && v !== 'assistant') cur = v; }); } catch { /* */ }
 export const currentSec = () => cur;
+/** A service page sets its section itself (it may open before the chat's code is loaded). */
+export const setCurrentSec = (v: string) => { if (v) cur = v; };
 
 /** Sections where, opened the first time today, the assistant gives advice from the person's data at once. */
 function adviceNames(): Record<string, string> {
