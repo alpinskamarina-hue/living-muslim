@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { _t } from '../i18n';
-import { duaQuiet, duaRest, type Wet } from '../weather';
+import { duaQuiet, duaRest, type RainWet, type Wet } from '../weather';
 import { Ic } from './LIcon';
 
-interface Dua { k: Wet; chip: string; title: string; ar: string; tr: string; mean: string; src: string }
+interface Dua { k: RainWet; chip: string; title: string; ar: string; tr: string; mean: string; src: string }
 
 const DUAS = (): Dua[] => [
   { k: 'rain', chip: _t("Дождь"), title: _t("Дуа во время дождя"), ar: 'اللَّهُمَّ صَيِّبًا نَافِعًا', tr: _t("Аллахумма саййибан нафи‘а"), mean: _t("«О Аллах, пусть это будет дождь полезный»"), src: _t("аль-Бухари, 1032") },
@@ -17,6 +17,25 @@ const DUAS = (): Dua[] => [
 
 /** Falling drops (and ripples at the arch) inside the header. Positions are fixed so they do not jump on re-render. */
 export function RainDrops({ wet }: { wet: Wet }) {
+  if (wet === 'snow') return <SnowFlakes />;
+  return <Rain wet={wet} />;
+}
+
+/** Snow: slow flakes that drift side to side. No dua line with snow. */
+function SnowFlakes() {
+  const flakes = useMemo(() => {
+    let s = 11;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    return Array.from({ length: 46 }, () => ({ l: r() * 104 - 2, z: 3 + Math.round(r() * 5), o: 0.5 + r() * 0.5, d: 5 + r() * 5, de: r() * 10, w: 4 + r() * 6 }));
+  }, []);
+  return (
+    <div className="wx-drops wx-snow" aria-hidden="true">
+      {flakes.map((f, i) => <b key={i} style={{ left: `${f.l}%`, width: f.z, height: f.z, opacity: f.o, animationDuration: `${f.d}s, ${f.w}s`, animationDelay: `-${f.de}s, -${f.de}s` }} />)}
+    </div>
+  );
+}
+
+function Rain({ wet }: { wet: Wet }) {
   const drops = useMemo(() => {
     let s = 7;
     const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -33,7 +52,7 @@ export function RainDrops({ wet }: { wet: Wet }) {
   );
 }
 
-const LINE: Record<Wet, () => [string, string, string]> = {
+const LINE: Record<RainWet, () => [string, string, string]> = {
   rain: () => [_t("Идёт дождь"), _t("Время, когда дуа не отвергается"), _t("К дуа")],
   heavy: () => [_t("Сильный дождь"), _t("Попроси Аллаха о пользе и защите"), _t("К дуа")],
   storm: () => [_t("Гром"), _t("Восславь Того, Кого он славит"), _t("Зикр")],
@@ -41,7 +60,7 @@ const LINE: Record<Wet, () => [string, string, string]> = {
 };
 
 /** The line under the countdown + the sheet with the duas. */
-export function RainDuaLine({ wet, forced, sister }: { wet: Wet; forced: boolean; sister: boolean }) {
+export function RainDuaLine({ wet, forced, sister }: { wet: RainWet; forced: boolean; sister: boolean }) {
   const [quiet, setQuiet] = useState(() => !forced && duaQuiet());
   const [done, setDone] = useState(false);
   const [open, setOpen] = useState(false);
@@ -77,9 +96,9 @@ export function RainDuaLine({ wet, forced, sister }: { wet: Wet; forced: boolean
   );
 }
 
-function RainDuaSheet({ wet, sister, onClose }: { wet: Wet; sister: boolean; onClose: (k: 'done' | 'today' | 'x') => void }) {
+function RainDuaSheet({ wet, sister, onClose }: { wet: RainWet; sister: boolean; onClose: (k: 'done' | 'today' | 'x') => void }) {
   const all = DUAS();
-  const [k, setK] = useState<Wet>(wet);
+  const [k, setK] = useState<RainWet>(wet);
   const d = all.find((x) => x.k === k)!;
   return (
     <>
