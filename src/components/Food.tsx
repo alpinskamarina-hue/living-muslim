@@ -12,7 +12,7 @@ import { health, hijri, patchHealth, sunnahFast } from '../health';
 import { _t, _tj, LOC, isEn } from '../i18n';
 import { track } from '../usage';
 
-interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; onHealth?: () => void }
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void }
 
 export const foodOf = (s: AppState): FoodState => ({ meals: {}, rules: ['sweet'], clean: {}, sunna: {}, weight: {}, ...(s.food ?? {}) });
 const patch = (s: AppState, fn: (f: FoodState) => Partial<FoodState>): AppState => { const f = foodOf(s); return { ...s, food: { ...f, ...fn(f) } }; };
@@ -77,7 +77,7 @@ export function fastingInfo(state: AppState, today: string) {
 export const ruleLabel = (f: FoodState, id: string) => RULES.find((x) => x.id === id)?.l ?? f.own?.find((x) => x.id === id)?.l;
 const times = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? _t("раз") : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? _t("раза") : _t("раз"));
 
-export function Food({ state, update, today, onExit, onHealth }: Props) {
+export function Food({ state, update, today, onExit }: Props) {
   const [tab, setTab] = useState<'day' | 'clean' | 'sunna' | 'weight' | 'adab'>('day');
   const [pick, setPick] = useState<Meal | null>(null);
   const [duaOpen, setDuaOpen] = useState(false);
@@ -147,7 +147,6 @@ export function Food({ state, update, today, onExit, onHealth }: Props) {
       <div className="sess-top">
         <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Питание")}</b><small>{(f.mode ?? 'mera') === 'mera' ? _t("Без калорий") : _t("С калориями")}</small></div>
-        {onHealth && <div className="fsw"><button type="button" onClick={onHealth}>{_t("Здоровье")}</button><button type="button" aria-pressed="true">{_t("Питание")}</button></div>}
         <ShareBtn spec={foodSpec()} label="" cls="svt-sh sess-sh" aria={_t("Поделиться")} />
       </div>
       {!wordHidden && (
