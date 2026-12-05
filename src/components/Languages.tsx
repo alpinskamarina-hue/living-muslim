@@ -10,6 +10,7 @@ import { _t, _tj, isEn } from '../i18n';
 import { hasVoice, speak, speechLang } from '../speech';
 import { lookupIpa, needsLookup, pronOf } from '../pron';
 import { sayAr } from '../course/arAudio';
+import { sayEn } from '../course/enAudio';
 import { track } from '../usage';
 import { A1 } from '../course/a1';
 import { AR1, LETTERS } from '../course/ar1';
@@ -436,6 +437,7 @@ function SayBtn({ lang, text, small, slow }: { lang: string; text: string; small
   const say = () => {
     // Arabic: the recorded course clip when there is one, else the phone voice.
     if (lang === 'ar') { void sayAr(text, slow).then((ok) => setNone(!ok)); return; }
+    if (lang === 'en') { void sayEn(text, slow).then((ok) => setNone(!ok)); return; }
     if (hasVoice(code) === false) { setNone(true); return; }
     void speak(text, slow, code);
   };
@@ -479,6 +481,7 @@ function Review({ lang, cards, habitName, onGrade, onTr, onBack, onFinish, next 
   useEffect(() => {
     if (!card || !code) return;
     if (lang.id === 'ar') { const t = setTimeout(() => void sayAr(card.front), 250); return () => clearTimeout(t); }
+    if (lang.id === 'en') { const t = setTimeout(() => void sayEn(card.front), 250); return () => clearTimeout(t); }
     if (hasVoice(code) === false) return;
     const t = setTimeout(() => void speak(card.front, false, code), 250);
     return () => clearTimeout(t);
