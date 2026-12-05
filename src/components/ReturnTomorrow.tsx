@@ -5,7 +5,8 @@
 import { useEffect, useState } from 'react';
 import type { AppState } from '../types';
 import { LANG, _t } from '../i18n';
-import { addDays, dayKey } from '../dates';
+import { addDays, dayKey, hhmm } from '../dates';
+import { prayerTimes } from '../prayer';
 import { canPrompt, isIOS, isStandalone, onInstallChange, promptInstall } from '../push';
 import { track } from '../usage';
 import type { SvcKey } from './SvcShare';
@@ -50,8 +51,13 @@ export function ReturnTomorrow({ s, sec, state, vk }: { s: SvcKey; sec: string; 
   const standalone = isStandalone();
   const [ready, setReady] = useState(() => {
     if (hidden(s)) return false;
-    // read before this visit is counted: one earlier visit = this is the second
-    try { return (Number(JSON.parse(localStorage.getItem('lm.svc.visits') || '{}')[vk]) || 0) >= 1; } catch { return false; }
+    // From a later visit, but not on the same visit as the sign-in offer (SvcPage asks on the second visit):
+    // read before this visit is counted, so ≥ 1 is the second visit, and that service's offer must be behind.
+    try {
+      const n = Number(JSON.parse(localStorage.getItem('lm.svc.visits') || '{}')[vk]) || 0;
+      const asked = (JSON.parse(localStorage.getItem('lm.svc.asked') || '[]') as string[]).includes(vk);
+      return n >= 1 && (asked || n >= 2);
+    } catch { return false; }
   });
   const [gone, setGone] = useState(() => hidden(s));
   const [pick, setPick] = useState<'cal' | 'icon'>(cal ? 'cal' : 'icon');
@@ -145,6 +151,11 @@ function CalSheet({ cal, sec, state, onClose, onDone }: { cal: Cal; sec: string;
   const url = `${site()}/api/plans-ics?${new URLSearchParams(q)}`;
   const webcal = url.replace(/^https?:/, 'webcal:');
   const calName = `Living Muslim · ${(NAME[cal as SvcKey] ?? (() => ''))()}`;
+  // tomorrow's time, as the calendar will show it
+  const next = (() => {
+    if (!place || (cal !== 'azkar' && cal !== 'quran')) return '';
+    try { const d = new Date(); d.setDate(d.getDate() + 1); const pt = prayerTimes(st, d) as unknown as Record<string, Date>; const at = pt[a === 'both' ? 'fajr' : a]; return at ? hhmm(new Date(at.getTime() + o * 60000)) : ''; } catch { return ''; }
+  })();
   const needPlace = !place && (cal === 'prayer' || cal === 'azkar' || cal === 'quran' || cal === 'ramadan');
   const open = (how: 'google' | 'apple' | 'outlook') => {
     track(sec, `rt_cal_${how}`);
@@ -180,7 +191,7 @@ function CalSheet({ cal, sec, state, onClose, onDone }: { cal: Cal; sec: string;
               <button type="button" onClick={() => open('apple')}>Apple</button>
               <button type="button" onClick={() => open('outlook')}>Outlook</button>
             </div>
-            {(cal === 'prayer' || cal === 'azkar' || cal === 'quran' || cal === 'ramadan') && <p className="rt-note">{_t("Время меняется само вместе с намазом твоего города.")}</p>}
+            {(cal === 'prayer' || cal === 'azkar' || cal === 'quran' || cal === 'ramadan') && <p className="rt-note">{next ? `${_t("Завтра в {0}.", next)} ` : ''}{_t("Время меняется само вместе с намазом твоего города.")}</p>}
           </>
         )}
         <p className="fp-note">{_t("В ссылке только город и время, без имени и почты. Удалить можно в самом календаре.")}</p>
