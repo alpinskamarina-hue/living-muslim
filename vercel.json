@@ -41,6 +41,14 @@
       "destination": "/api/hit?svc=page&s=nikah&k=wali"
     },
     {
+      "source": "/nikah/a/:code([a-z0-9]{6,12})",
+      "destination": "/api/hit?svc=page&s=nikah&k=a&c=:code"
+    },
+    {
+      "source": "/en/nikah/a/:code([a-z0-9]{6,12})",
+      "destination": "/api/hit?svc=page&s=nikah&k=a&c=:code&en=1"
+    },
+    {
       "source": "/en/nikah",
       "destination": "/api/hit?svc=page&s=nikah&en=1"
     },

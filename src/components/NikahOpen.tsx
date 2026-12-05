@@ -256,6 +256,8 @@ export function Fill({ d, onEdit }: { d: NkData; onEdit: () => void }) {
 
 // ── «Рядом с тобой» ──
 const PILLS: (keyof NkData)[] = ['marital', 'have', 'prayer', 'quran', 'madhab', 'dress', 'edu', 'work', 'move', 'kids', 'wWork', 'wChild', 'wPoly', 'langs', 'origin', 'traits'];
+/** The pills of a profile in words (also on the share-link page). */
+export const pillsOf = (d: NkData, g: 'm' | 'f') => PILLS.filter((k) => d[k]).map((k) => ({ k, t: k === 'wPoly' ? `${polyQ(g)} ${show(k, d[k], g)}` : k === 'kids' ? _tj("дети в будущем: {0}", show(k, d[k], g)) : k === 'have' ? _tj("дети сейчас: {0}", show(k, d[k], g)) : k === 'wWork' ? _tj("работа после никаха: {0}", show(k, d[k], g)) : k === 'wChild' ? show(k, d[k], g) : k === 'prayer' ? _tj("намаз {0}", show(k, d[k], g)) : show(k, d[k], g) }));
 const who = (c: NkOpen) => (c.gender === 'f' ? _tj("Сестра, {0}", c.data.age || '?') : _tj("Брат, {0}", c.data.age || '?'));
 const place = (c: NkOpen) => [c.data.city, c.km ? _tj("≈ {0} км", c.km) : ''].filter(Boolean).join(' · ');
 
@@ -341,7 +343,7 @@ function OpenProfile({ c, me, g, onBack }: { c: NkOpen; me: NkMine; g: 'm' | 'f'
   const [why, setWhy] = useState('');
   const m = match(me.data, c.data, c.km, g);
   const hit = (k: keyof NkData) => (k === 'kids' && m.hits.includes('kids')) || (k === 'prayer' && m.hits.includes('prayer')) || (k === 'madhab' && m.hits.includes('madhab')) || (k === 'wWork' && m.hits.includes('work')) || (k === 'wPoly' && m.hits.includes('poly')) || (k === 'move' && m.hits.includes('move'));
-  const pills = PILLS.filter((k) => c.data[k]).map((k) => ({ k, t: k === 'wPoly' ? `${polyQ(c.gender)} ${show(k, c.data[k], c.gender)}` : k === 'kids' ? _tj("дети в будущем: {0}", show(k, c.data[k], c.gender)) : k === 'have' ? _tj("дети сейчас: {0}", show(k, c.data[k], c.gender)) : k === 'wWork' ? _tj("работа после никаха: {0}", show(k, c.data[k], c.gender)) : k === 'wChild' ? show(k, c.data[k], c.gender) : k === 'prayer' ? _tj("намаз {0}", show(k, c.data[k], c.gender)) : show(k, c.data[k], c.gender) }));
+  const pills = pillsOf(c.data, c.gender);
   const doLike = async () => {
     const r = await nikahLike(c.uid);
     if (r === 'ok') { setLike('new'); track('nikah', 'like'); setMsg(c.wali ? _t("Отправлено ей и её вали. Ответ увидишь в «Мой никах».") : _t("Отправлено. Ответ увидишь в «Мой никах».")); }

@@ -17,6 +17,7 @@ import { nikahSpec, nikahQSpec, nikahTestSpec } from './SvcSpecs';
 import { lazyNamed } from '../lazy';
 
 const NikahPage = lazyNamed(() => import('./Nikah').then((m) => m.NikahPage));
+const NikahLinkPage = lazyNamed(() => import('./NikahShare').then((m) => m.NikahLinkPage));
 
 const pre = () => (LANG === 'en' ? '/en' : '');
 const moveTo = (p: string) => { try { if (pre() + p !== location.pathname) history.replaceState(null, '', pre() + p); } catch { /* */ } };
@@ -46,21 +47,24 @@ const RULES = () => [
 
 export function NikahBody({ k, gate }: { k?: string; gate: () => boolean }) {
   const wali = k?.startsWith('wali/') ? k.slice(5) : '';
-  const first: Tab = k === 'my' || wali ? 'my' : k && k !== 'tools' ? 'tools' : k === 'tools' ? 'tools' : 'path';
+  // /nikah/a/<code>: a profile someone shared (supabase/nikah-share.sql); the tabs lead away from it.
+  const [acode, setAcode] = useState(k?.startsWith('a/') ? k.slice(2) : '');
+  const first: Tab = k === 'my' || wali ? 'my' : k && k !== 'tools' && !k.startsWith('a/') ? 'tools' : k === 'tools' ? 'tools' : 'path';
   const [tab, setTab] = useState<Tab>(first);
   const [tool, setTool] = useState<Tool>(k === 'questions' || k === 'test' ? k : '');
   const go = (t: Tab, x: Tool = '') => {
-    setTab(t); setTool(x); window.scrollTo(0, 0);
+    setTab(t); setTool(x); setAcode(''); window.scrollTo(0, 0);
     moveTo(t === 'path' ? '/nikah' : t === 'my' ? (wali ? `/nikah/wali/${wali}` : '/nikah/my') : x === 'questions' || x === 'test' ? `/nikah/${x}` : '/nikah/tools');
   };
 
   return (
     <div className="nks">
       <div className="seg nks-tabs" role="group" aria-label={_t("Никах")}>
-        <button type="button" aria-pressed={tab === 'path'} onClick={() => go('path')}>{_t("Путь")}</button>
-        <button type="button" aria-pressed={tab === 'tools'} onClick={() => go('tools')}>{_t("Инструменты")}</button>
-        <button type="button" aria-pressed={tab === 'my'} onClick={() => go('my')}>{_t("Мой никах")}</button>
+        <button type="button" aria-pressed={!acode && tab === 'path'} onClick={() => go('path')}>{_t("Путь")}</button>
+        <button type="button" aria-pressed={!acode && tab === 'tools'} onClick={() => go('tools')}>{_t("Инструменты")}</button>
+        <button type="button" aria-pressed={!acode && tab === 'my'} onClick={() => go('my')}>{_t("Мой никах")}</button>
       </div>
+      {acode ? <NikahLinkPage code={acode} gate={gate} onMy={() => go('my')} /> : <>
       {tab === 'path' && <PathTab onStart={() => go('my')} onTool={(x) => go('tools', x)} />}
       {tab === 'tools' && (tool === '' ? <ToolsList onTool={(x) => go('tools', x)} />
         : <><button type="button" className="link-btn nks-back" onClick={() => go('tools')}>{_t("← Все инструменты")}</button>
@@ -69,6 +73,7 @@ export function NikahBody({ k, gate }: { k?: string; gate: () => boolean }) {
           {tool === 'istikhara' && <Istikhara />}
           {tool === 'checklist' && <Checklist />}</>)}
       {tab === 'my' && (wali ? <WaliPage code={wali} gate={gate} /> : <MyTab gate={gate} />)}
+      </>}
     </div>
   );
 }
