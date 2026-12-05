@@ -41,6 +41,7 @@ import { basketPeek } from '../basketCloud';
 import { lazyNamed } from '../lazy';
 import { NikahBody } from './NikahSvc';
 import { ThemeSwitch } from './ThemeSwitch';
+import { SvcOwnAi } from './SvcOwnAi';
 import { effectiveTheme, setCurrentTheme, sysPrefersDark, themeMode } from '../theme';
 import { here as placeOf } from '../safar';
 import type { OutGo } from './NewPathScreens';
@@ -298,6 +299,7 @@ export function SvcPage({ route }: { route: Route }) {
         </a>
         <p className="fp-note"><a href="/privacy.html">{_t("Приватность")}</a></p>
       </main>
+      {me && route.s !== 'ask' && <SvcOwnAi sec={secOf(route)} state={state} update={update} today={today} times={times} />}
       {ask && (
         <div className="hp-ask">
           <EmailSheet why="svc" name={authMe()?.name || ''}

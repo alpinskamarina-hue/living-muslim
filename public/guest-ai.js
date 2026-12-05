@@ -3,7 +3,7 @@
 // First it asks: brother or sister → Юсуф or Марьям answers. Questions go to /api/ask in guest mode.
 // The conversation stays in this tab (sessionStorage); nothing is stored on the server.
 (function () {
-  if (window.__lmGuestAi) return;
+  if (window.__lmGuestAi || window.__lmOwnAi) return;
   window.__lmGuestAi = true;
   var script = document.currentScript;
   var PAGE = (script && script.dataset.page) || 'landing';
@@ -11,6 +11,9 @@
   // A service's own page (/prayer, /qibla, /halal…): the assistant helps with that service first (05.12).
   var SVC = PAGE === 'service' ? String((script && script.dataset.name) || '') : '';
   var SVCK = PAGE === 'service' ? String((script && script.dataset.svc) || '') : '';
+  // Signed in to Living Muslim (05.12): on the main landing the round button opens their own assistant in the app,
+  // the same Марьям or Юсуф with their chat and data, instead of the general one. /investors keeps the project consultant.
+  var OWN = PAGE === 'landing' && (function () { try { var a = JSON.parse(localStorage.getItem('lm.auth') || 'null'); return !!(a && a.access_token && a.user && a.user.email); } catch (e) { return false; } })();
   var LIMIT = 15;
   var WA = 'https://wa.me/359885282094';
 
@@ -133,7 +136,7 @@
   // ── the round button and the one-time bubble ──
   var fab = h('button', 'lmg-fab'); fab.type = 'button'; fab.setAttribute('aria-label', t('fab'));
   var fi = h('img'); fi.src = av(); fi.alt = ''; fab.appendChild(fi);
-  fab.onclick = function () { nudgeOff(); dotOff(); show(); };
+  fab.onclick = function () { if (OWN) { location.href = '/app/?go=ai'; return; } nudgeOff(); dotOff(); show(); };
   document.body.appendChild(fab);
   // ── the assistant speaks first (A) and at the right moment (C) ──
   // A: a few seconds after the page opens, once per visit, until the person has used the chat or closed a bubble with ✕.
@@ -147,7 +150,7 @@
   }
   function ask(q) { nudgeOff(); dotOff(); if (!me) { pending = q; show(); return; } show(); send(q); }
   function say(text, buttons) {
-    if (open || nudge || ss('lm.gai.quiet')) return false;
+    if (OWN || window.__lmOwnAi || open || nudge || ss('lm.gai.quiet')) return false;
     nudge = h('div', 'lmg-nudge'); nudge.setAttribute('role', 'dialog');
     var w = h('div', 'who'); w.appendChild(avatar()); w.appendChild(h('b', '', name())); w.appendChild(h('small', '', t('now'))); nudge.appendChild(w);
     var x = h('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', t('close'));
