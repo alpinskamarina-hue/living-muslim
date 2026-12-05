@@ -87,7 +87,7 @@ export function Zakat({ state, update, l }: { state: AppState; update: Update; l
       </div>
       {due > 0 ? (
         <ResultShare id="zakat" tag="sum" title={t('Напомнить про закят', 'Remind about zakat')} sub={t('Многие не знают, с чего начать. Твои суммы в карточку не попадают.', 'Many don’t know where to start. Your sums never go into the card.')}
-          card={{ kick: t('Закят', 'Zakat'), h: t('Посчитай закят за 2 минуты', 'Work out your zakat in 2 minutes'), p: t('Нисаб по золоту или серебру, цифры остаются у тебя', 'Gold or silver nisab, the numbers stay with you') }}
+          card={{ kick: t('Закят', 'Zakat'), h: t('Посчитай свой закят за минуту', 'Work out your zakat in a minute'), p: t('Нисаб по золоту или серебру, цифры остаются у тебя', 'Gold or silver nisab, the numbers stay with you') }}
           adv={t('калькулятор закята', 'the zakat calculator')} btn={t('Напомнить', 'Remind')} spec={zakatSpec()}
           fallback={<ShareBtn ghost label={t('Поделиться калькулятором', 'Share the calculator')} spec={zakatSpec()} />} />
       ) : <ShareBtn ghost label={t('Поделиться калькулятором', 'Share the calculator')} spec={zakatSpec()} />}
