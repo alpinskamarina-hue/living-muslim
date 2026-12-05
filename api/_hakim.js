@@ -60,6 +60,7 @@ export const SERVICES = [
   { k: 'circles', name: 'Круги и чат', path: null, sql: ['chat', 'chat-files', 'chat-reads', 'chat-transcribe', 'circle-ai', 'circle-kick', 'open-circles', 'posts', 'stories', 'dm', 'location', 'nick-search', 'intents', 'profile-path', 'biz-work', 'startup', 'study', 'sisters-circles'], deps: ['anthropic'], note: 'Чаты в Supabase, пуши о сообщениях lm_chat_push, перевод api/translate.js, расшифровка голосовых api/transcribe.js.' },
   { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
   { k: 'sadaqa', name: 'Садака и поддержка', path: null, sql: ['sadaqa'], deps: ['stripe'], note: 'Stripe ещё не настроен, оплат нет.' },
+  { k: 'feedback', name: 'Обращения (жалобы и пожелания)', path: null, sql: ['feedback'], deps: ['anthropic'], note: 'Помощник (api/ask.js, инструмент send_feedback в api/_tools.js) передаёт сообщение после согласия человека: src/feedback.ts → rpc lm_fb_send (таблица lm_feedback, с устройством, последней ошибкой из src/errlog.ts и скриншотом). Вопрос «Всё ли получается?» в пузыре помощника (AssistantFab). «Для владельца» → «Обращения» (AdminFeedback.tsx, lm_fb_admin, lm_fb_set); ответ и «Починили» доходят человеку через lm_fb_news в чате помощника. Пуш Хакима, если одна проблема у 3+ человек за 3 часа (lm_fb_burst).' },
   { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js).' },
 ];
 
@@ -76,6 +77,7 @@ export const SQL_FNS = {
   posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
+  feedback: 'lm_fb_send',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
 const SQL_NO_FN = ['blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group'];
@@ -434,6 +436,21 @@ export async function hakimRound(secret, oidc) {
   const top = (st.errors_top_hour || [])[0];
   if (eh > 10) await raise('errors', 'red', null, { title: `${eh} ошибок у людей за час (${st.errors_people_hour} чел.)`, sample: top ? `${top.msg} · ${top.path}` : '' });
   else if (eh <= 3) await settle('errors');
+  // «Обращения»: the same problem in one section from 3 or more people within 3 hours (supabase/feedback.sql).
+  const burst = await rpc('lm_fb_burst', { p_secret: secret }).catch(() => null);
+  if (Array.isArray(burst)) {
+    const now = new Set(burst.map((b) => `fb:${b.sec}`));
+    for (const b of burst) {
+      if (open.has(`fb:${b.sec}`)) continue;
+      const r = await inc('open', `fb:${b.sec}`, `Жалобы: ${b.n} чел. пишут о проблеме в разделе «${b.sec}» за 3 часа («${b.sample || ''}»)`, 'red', { what: 'Обращения людей', who: `${b.n} человек`, todo: 'Открыть «Для владельца» → «Обращения», нажать «Отчёт для Claude».' });
+      if (r && !r.notified && S.urgent !== false) {
+        const n = await notify(secret, 'Хаким · жалобы', `${b.n} чел. за 3 часа: «${b.sample || b.sec}». Смотри «Обращения».`);
+        if (n) await inc('notified', `fb:${b.sec}`);
+      }
+      out.push(`open fb:${b.sec}`);
+    }
+    for (const k of open.keys()) if (k.startsWith('fb:') && !now.has(k)) await settle(k);
+  }
   // SQL files whose functions are missing.
   const missing = Object.entries(SQL_FNS).filter(([, fn]) => !has.has(fn)).map(([f]) => `${f}.sql`);
   if (missing.length) await raise('sql', 'yellow', null, { title: `Не запущен SQL: ${missing.join(', ')}`, files: missing });
@@ -496,7 +513,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
   const data = await rpc('lm_hakim_data', { p_secret: secret, p_days: 35 });
   if (!data) return 'no secret';
   const since = new Date(Date.now() - 26 * 3600 * 1000).toISOString();
-  const [commits, gaps] = await Promise.all([commitsSince(since).catch(() => []), registryGaps().catch(() => ({ pages: [], sql: [] }))]);
+  const [commits, gaps, feedback] = await Promise.all([commitsSince(since).catch(() => []), registryGaps().catch(() => ({ pages: [], sql: [] })), rpc('lm_fb_digest', { p_secret: secret }).catch(() => null)]);
   const k = kpi(data);
   const state = data.state || {};
   const openInc = state.open || [];
@@ -513,6 +530,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
     ga_weeks: (data.ga || []).slice(0, 2),
     commits_last_24h: commits,
     unknown_to_hakim: gaps,
+    feedback_from_people: feedback,
   };
   let text = '';
   if (client) {
@@ -525,6 +543,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
 2) «Главное за вчера:» 1–2 sentences with the most useful facts (people vs the day before, where they came from, which service grew, sign-ins vs the weekly average). If checks_now has them, add in one short sentence: letters sent (k=mail) and people in Google Analytics (k=ga).
 3) «Внимание:» only if there is something: open incidents, errors (what, where, which browser), slow pages, SQL not run, failed checks. Skip it if there is nothing.
 4) «Вчера добавлено:» only if commits_last_24h is not empty: 1–3 short items in plain words of what changed for people, ending with «проверяю с сегодняшнего дня».
+4b) «Люди пишут:» only if feedback_from_people has something yesterday or open bugs: how many problems, questions, ideas and «всё нравится» yesterday, the open problems in a few words (section + what), and the ideas of the week grouped by what is asked most («3 человека просят …»). Skip if empty.
 5) «Не знаю этот сервис:» only if unknown_to_hakim has pages or sql: name them and say they need a note in Hakim's list (ask Claude to add them).
 ${weekly ? '6) «Неделя:» the last 7 days vs the 7 days before (people, sign-ins, errors) and the best and the weakest service.' : ''}
 At most about ${weekly ? 180 : 130} words in total. Data:
@@ -589,6 +608,7 @@ const OWNER_TABS = [
   ['sadaqa', 'Садака и фонды', 'lm_admin_sadaqa', () => ({})],
   ['nikah', 'Никах', 'lm_admin_nikah', () => ({})],
   ['blog_comments', 'Комментарии блога', 'lm_blog_comments_admin', () => ({})],
+  ['feedback', 'Обращения: жалобы (bug), вопросы, идеи и «спасибо» людей через их помощника; moods = ответы на «Всё ли получается?»; same = ещё людей с той же проблемой в разделе за сутки; err_near = ошибки на этом телефоне рядом по времени; status new/plan/later/done/closed', 'lm_fb_admin', (d) => ({ p_days: Math.min(d, 60) })],
 ];
 const TAB_CAP = 9000;
 

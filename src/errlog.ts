@@ -8,7 +8,7 @@ const seen = new Set<string>();
 // Noise that is not ours: extensions, aborted loads, the browser's own warnings.
 const SKIP = /ResizeObserver loop|Script error\.?$|extension:\/\/|^AbortError|The user aborted|Load failed$|NotAllowedError|play\(\) request was interrupted|cancelled$/i;
 
-function browser(): string {
+export function browser(): string {
   const u = navigator.userAgent;
   const os = /iphone|ipad|ipod/i.test(u) ? 'iOS' : /android/i.test(u) ? 'Android' : /windows/i.test(u) ? 'Windows' : /mac os/i.test(u) ? 'Mac' : /linux/i.test(u) ? 'Linux' : '';
   const b = /SamsungBrowser/i.test(u) ? 'Samsung' : /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'другой';
@@ -18,9 +18,19 @@ function browser(): string {
 
 function vid(): string { try { return localStorage.getItem('lm.vid') ?? ''; } catch { return ''; } }
 
+// The last errors on this phone (any site): they go with a complaint the person sends through the assistant,
+// and an error makes the assistant offer «Похоже, что-то пошло не так. Рассказать мне?» (src/feedback.ts).
+const recent: { at: number; msg: string; path: string }[] = [];
+export const recentErrors = (mins = 30) => recent.filter((e) => e.at > Date.now() - mins * 60000);
+let toServer = false;
+
 function send(msg: string, src: string) {
   msg = String(msg || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   if (!msg || SKIP.test(msg) || SKIP.test(src)) return;
+  recent.push({ at: Date.now(), msg, path: location.pathname.slice(0, 80) });
+  if (recent.length > 5) recent.shift();
+  try { window.dispatchEvent(new CustomEvent('lm:err', { detail: msg })); } catch { /* */ }
+  if (!toServer) return;
   const key = `${msg}|${src}`;
   if (seen.has(key) || seen.size >= 5) return;
   seen.add(key);
@@ -35,7 +45,7 @@ function send(msg: string, src: string) {
 const where = (file?: string, line?: number) => (file ? `${file.replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '')}${line ? `:${line}` : ''}` : '');
 
 export function startErrorLog() {
-  if (!/(^|\.)living-muslim\.app$/.test(location.hostname)) return;
+  toServer = /(^|\.)living-muslim\.app$/.test(location.hostname);
   window.addEventListener('error', (e) => {
     // A failed <img>/<script> load has no message: report scripts and styles only (a missing piece of the app).
     if (!e.message && e.target && (e.target as HTMLElement).tagName) {

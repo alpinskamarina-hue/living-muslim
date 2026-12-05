@@ -79,12 +79,14 @@ $$;
 revoke all on function public.lm_fb_news() from public;
 grant execute on function public.lm_fb_news() to authenticated;
 
-create or replace function public.lm_fb_seen(p_ids bigint[])
+drop function if exists public.lm_fb_seen(bigint[]);
+create or replace function public.lm_fb_seen(p_ids jsonb)
 returns void language sql volatile security definer set search_path = public as $$
-  update lm_feedback set delivered = true where auth.uid() is not null and uid = auth.uid() and id = any(p_ids);
+  update lm_feedback set delivered = true where auth.uid() is not null and uid = auth.uid()
+    and id in (select (x #>> '{}')::bigint from jsonb_array_elements(coalesce(p_ids, '[]'::jsonb)) x where jsonb_typeof(x) = 'number');
 $$;
-revoke all on function public.lm_fb_seen(bigint[]) from public;
-grant execute on function public.lm_fb_seen(bigint[]) to authenticated;
+revoke all on function public.lm_fb_seen(jsonb) from public;
+grant execute on function public.lm_fb_seen(jsonb) to authenticated;
 
 -- The owner: «Обращения». For each message Hakim's notes: how many other people wrote about a problem in the
 -- same section within a day, and errors on that phone around that time (lm_errors from hakim.sql).
