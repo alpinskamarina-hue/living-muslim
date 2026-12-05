@@ -2,6 +2,7 @@
 // It opens straight on the scanner, without the landing and without the app's tabs. Two checks a day without
 // signing in, then a sign-in sheet (Google or email code); a friend's link (/halal/<barcode>) is never counted.
 // After signing in: no limit, and the history follows the person to any phone (supabase/halal-hist.sql).
+import { AccountBtn } from './AccountBtn';
 import { refNameOf, refOpened, refStarted } from '../refLink';
 import { useEffect, useRef, useState } from 'react';
 import { SvcMore } from './SvcMore';
@@ -111,7 +112,7 @@ export function HalalPage() {
             <button type="button" aria-pressed={LANG === 'ru'} onClick={() => lang('ru')}>RU</button>
             <button type="button" aria-pressed={LANG === 'en'} onClick={() => lang('en')}>EN</button>
           </div>
-          {me && <span className="hp-me" title={me.email} aria-label={me.email}>{(me.name || me.email || '?').trim()[0]?.toUpperCase()}</span>}
+          <AccountBtn />
         </div>
         <p>{_t("Наведи камеру на штрихкод в магазине и узнай, нет ли в составе свинины, спирта, желатина и сомнительных добавок.")}</p>
       </header>

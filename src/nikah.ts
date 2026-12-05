@@ -9,6 +9,8 @@ import { show } from './nikahOpen';
 // Server: supabase/nikah.sql. Until it is run, every nikah screen stays hidden.
 
 export interface NkData {
+  /** By choice (05.12.2026, Nasim): a first name or nothing; without it the profile is «Сестра, 31». */
+  name?: string;
   age?: string; country?: string; city?: string; prayer?: string; madhab?: string; kids?: string; move?: string; work?: string;
   // v2 (05.12.2026, supabase/nikah-open.sql): a deeper profile and «Кого ищу». Choices are kept as codes (see nikahOpen.ts).
   height?: string; marital?: string; have?: string; origin?: string; langs?: string; quran?: string; dress?: string; edu?: string; traits?: string;
