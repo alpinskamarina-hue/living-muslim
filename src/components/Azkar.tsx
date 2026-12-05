@@ -9,6 +9,7 @@ import { track } from '../usage';
 import { ShareBtn } from './SvcShare';
 import { azkarSpec } from './SvcSpecs';
 import { TgStart } from './Together';
+import { ResultShare } from './ResultShare';
 import { isCloud } from '../cloud';
 
 // Morning and evening adhkar: one dhikr per screen, a counter for the ones said 3, 7, 10 or 100 times.
@@ -86,10 +87,12 @@ export function Azkar({ state, update, today, onExit, page }: Props) {
           <h2>{part === 'm' ? _t("Утренние азкары прочитаны") : _t("Вечерние азкары прочитаны")}</h2>
           <p>{_t("Да примет Аллах.")}{n > 1 ? ' ' + _t("Серия: {0} {1} подряд.", n, plural(n, _t("день"), _t("дня"), _t("дней"))) : ''}</p>
           {azkarHabits(state, part).length > 0 && <p className="az-note">{_t("Привычка отмечена.")}</p>}
+          <ResultShare id={`azkar-${part}`} tag="wor" title={_t("Напомнить другу")} sub={_t("Сначала «Проверь намерение», потом карточка")}
+            card={{ kick: _t("Азкары"), h: part === 'm' ? _t("Утренние азкары, 5 минут") : _t("Вечерние азкары, 5 минут"), p: _t("Защита на весь день, со счётчиком") }}
+            adv={part === 'm' ? _t("утренние азкары") : _t("вечерние азкары")} btn={_t("Напомнить")} spec={azkarSpec(part)}
+            fallback={<ShareBtn cls="link-btn light az-remind" label={_t("Напомнить другу")} spec={azkarSpec(part)} />} />
           {isCloud && <TgStart k="azkar" state={state} today={today} />}
-          {page ? <ShareBtn cls="link-btn light az-remind" label={_t("Напомнить другу")} spec={azkarSpec(part)} />
-            : <button type="button" className="gold-btn" onClick={onExit}>{_t("Готово")}</button>}
-          {!page && <ShareBtn cls="link-btn light az-remind" label={_t("Напомнить другу")} spec={azkarSpec(part)} />}
+          {!page && <button type="button" className="gold-btn" onClick={onExit}>{_t("Готово")}</button>}
           <button type="button" className="link-btn light" onClick={() => { setI(0); setCount(0); setEnd(false); }}>{_t("Прочитать ещё раз")}</button>
         </div>
       ) : (

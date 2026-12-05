@@ -1,4 +1,6 @@
 import { TgStart } from './Together';
+import { ResultShare } from './ResultShare';
+import { langResSpec } from './SvcSpecs';
 import { isCloud } from '../cloud';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, Card, LangState, Mark } from '../types';
@@ -387,6 +389,9 @@ function TodayCard({ lang, state, today, due, onStart, onReview }: { lang: Cours
       ) : (
         <button type="button" className="lh-btn" onClick={finished ? onReview : onStart}>{finished ? _t("Повторить слова") : c.done.length || c.day > (c.from ?? 0) ? _t("Продолжить") : _t("Начать занятие")}</button>
       )}
+      {doneToday && [3, 7, 30].includes(streak) && <div className="lh-tg"><ResultShare id={`lang-${lang}-${streak}`} tag="res" title={_t("Поделиться серией")} sub={_t("Друг увидит твою серию и первый урок без входа")}
+        card={{ kick: lang === 'ar' ? _t("Арабский") : _t("Английский"), h: lang === 'ar' ? _tj("{0} арабского подряд", `${streak} ${plural(streak, _t("день"), _t("дня"), _t("дней"))}`) : _tj("{0} английского подряд", `${streak} ${plural(streak, _t("день"), _t("дня"), _t("дней"))}`), p: lang === 'ar' ? _t("Урок 10 минут · начни с букв") : _t("Урок 10 минут · фразы со звуком") }}
+        adv={lang === 'ar' ? _t("арабский по 10 минут") : _t("английский по 10 минут")} spec={langResSpec(lang === 'ar' ? 'ar' : 'en', streak)} /></div>}
       {doneToday && isCloud && <div className="lh-tg"><TgStart k={lang === 'ar' ? 'arabic' : 'english'} state={state} today={today} /></div>}
     </div>
   );

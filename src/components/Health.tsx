@@ -1,8 +1,9 @@
 import { TgStart } from './Together';
+import { ResultShare } from './ResultShare';
 import { isCloud } from '../cloud';
 import { inRamadan } from '../rplan';
 import { ShareBtn } from './SvcShare';
-import { workoutSpec } from './SvcSpecs';
+import { workoutResSpec, workoutSpec } from './SvcSpecs';
 import { isSister, mamaOf, sisNow } from '../sisters';
 import { preferFemale } from '../speech';
 import { Ic, IcT } from './LIcon';
@@ -702,6 +703,8 @@ function Runner({ state, w, h, g0, today, habitName, onClose, onSound, onSave, o
             <span><b>{_tj("{0} из {1}", wn, goal)}</b><small>{_t("на этой неделе")}</small></span>
             <span><b>{streak}</b><small>{_t("недель подряд")}</small></span>
           </div>
+          {wn > 0 && <ResultShare id="workout" tag="res" title={_t("Поделиться тренировкой")} sub={_t("Карточка с твоей неделей и ссылка «Попробуй сам»")}
+            card={{ kick: _t("Тренировка"), h: _tj("{0} из {1} на этой неделе", wn, goal), p: _t("12 минут дома, таймер и голос") }} adv={_t("тренировка дня")} spec={workoutResSpec(wn, goal)} />}
           {isCloud && <div className="wk-tg"><TgStart k="workout" state={state} today={today} /></div>}
           <blockquote className="wk-quote">{_t("Сильный верующий лучше и любимее Аллахом, чем слабый, но в каждом из них благо.")}<small>{_t("Муслим, 2664")}</small></blockquote>
           {habitName ? (

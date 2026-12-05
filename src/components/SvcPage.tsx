@@ -6,6 +6,7 @@
 // person who already uses the app sees their own city, madhab and zakat. No limit (nothing here costs money);
 // signing in is offered gently once, on the second visit, to keep everything on any phone.
 import { TgStart } from './Together';
+import { ResultShare } from './ResultShare';
 import { isCloud } from '../cloud';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAppState } from '../store';
@@ -617,7 +618,12 @@ function RamadanBody({ state, update, today }: { state: St; update: Upd; today: 
           <div><small>{_t("Ифтар")}</small><b>{hhmm(t.maghrib)}</b><small>{mon.state === 'now' ? _t("сегодня") : _t("первый день")}</small></div>
         </div>
       )}
-      <ShareBtn label={mon.state === 'next' ? _tj("«Рамадан через {0}» другу", days(mon.daysTo)) : _t("Поделиться временем ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })} />
+      {mon.state === 'now' && day ? (
+        <ResultShare id="ramadan" tag="wor" title={_t("Время ифтара для близких")} sub={_t("Друг увидит время для своего города. Не «я пощусь», а польза.")}
+          card={{ kick: _t("Рамадан"), h: _tj("{0}-й день Рамадана", day), p: _tj("Ифтар {0} · дуа на разговение", hhmm(t.maghrib)) }}
+          adv={_t("время ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })}
+          fallback={<ShareBtn label={_t("Поделиться временем ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })} />} />
+      ) : <ShareBtn label={mon.state === 'next' ? _tj("«Рамадан через {0}» другу", days(mon.daysTo)) : _t("Поделиться временем ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })} />}
       {isCloud && <div className="sv-tg"><TgStart k="fast" state={state} today={today} /></div>}
       <div className="sv-sess"><Ramadan page state={state} update={update} today={today} onClose={() => undefined} /></div>
       <p className="tiny">{_t("Сухур до Фаджра, ифтар в Магриб. Расчёт: Всемирная исламская лига; день начала по календарю Умм аль-Кура, в твоей стране он может отличаться на день.")}</p>
