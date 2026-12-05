@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { LANG, _t, _tj } from '../i18n';
 import { isCloud } from '../cloud';
-import { ensureRefCode, myRefCode, myRefName, refOn, setRefOn, withRef } from '../refLink';
+import { ensureRefCode, myRefCode, myRefName, refOn, setRefOn, syncRefName, withRef } from '../refLink';
 import { track } from '../usage';
 
 export type SvcKey = 'prayer' | 'qibla' | 'mosques' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'english' | 'workout' | 'ask' | 'nikah' | 'halal' | 'services';
@@ -113,6 +113,7 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
   const [nm, setNm] = useState(myRefName());
   const [nmIn, setNmIn] = useState('');
   useEffect(() => { if (on && !code && nm) void ensureRefCode(nm).then((c) => c && setCode(c)); }, [on, nm]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (on && code && nm) void syncRefName(nm); }, [on, code, nm]);
   const url = withRef(spec.url ?? svcUrl(spec.s, spec.k, spec.q), on ? code : null);
   const short = url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
   const text = spec.text;
