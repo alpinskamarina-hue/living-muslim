@@ -68,7 +68,7 @@ export const TG_KINDS: Record<TgKind, TgKindSpec> = {
     look: () => _t("Сначала открыть Коран ›"),
     invite: (n, d) => _t("Ассаляму алейкум! Давай за {0} {1} вместе прочитаем Коран целиком: каждый возьмёт свои джузы 🤍", n || 30, d),
     parts: [{ id: 'q', label: () => _t("Джузы"), ic: '📖' }],
-    href: '/quran', worship: true, lens: [30, 14, 60],
+    href: '/quran', worship: true, lens: [14, 30, 60],
     days: () => ({}),
   },
   workout: {

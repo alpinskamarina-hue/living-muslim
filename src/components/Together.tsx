@@ -6,8 +6,8 @@ import type { AppState } from '../types';
 import type { Member, Reacts } from '../circle';
 import { authMe } from '../auth';
 import { cloudMe, createCircle, myCircles, signupName, currentCircle } from '../cloud';
-import { addDays, plural } from '../dates';
-import { _t, _tj } from '../i18n';
+import { addDays, fromKey, plural } from '../dates';
+import { _t, _tj, LOC } from '../i18n';
 import { track } from '../usage';
 import { Niyyah, SvcShare, type ShareSpec } from './SvcShare';
 import { TG_KINDS, fastSpan, myTogether, setTogether, startKhatm, tgDay, tgEnd, tgHit, tgLink, tgMine, tgOf, tgOver, tgSync, type TgKind, type Together } from '../together';
@@ -36,7 +36,7 @@ export function TgStart({ k, state, today }: { k: TgKind; state: AppState; today
   const K = TG_KINDS[k];
   const [step, setStep] = useState<'' | 'sheet' | 'ny' | 'share'>('');
   const fs = k === 'fast' ? fastSpan(today) : null;
-  const [n, setN] = useState(K.lens[0] ?? 0);
+  const [n, setN] = useState(k === 'quran' ? 30 : K.lens[0] ?? 0);
   const circles = myCircles().filter((c) => !myTogether(c.code));
   const [where, setWhere] = useState<string>('new');
   const [name, setName] = useState(myName());
@@ -79,7 +79,7 @@ export function TgStart({ k, state, today }: { k: TgKind; state: AppState; today
                 {K.lens.map((x) => <button key={x} type="button" aria-pressed={n === x} onClick={() => setN(x)}>{x ? `${x} ${dayN(x)}` : _t("Без срока")}</button>)}
               </div>
             </>}
-            {fs && <p className="tg-sub">{_tj("С {0}, {1}", fs.s.split('-').reverse().slice(0, 2).join('.'), `${fs.n} ${dayN(fs.n)}`)}</p>}
+            {fs && <p className="tg-sub">{_tj("С {0}, {1}", fromKey(fs.s).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }), `${fs.n} ${dayN(fs.n)}`)}</p>}
             <small className="fd-lbl">{_t("Где")}</small>
             <button type="button" className="tg-opt" aria-pressed={where === 'new'} onClick={() => setWhere('new')}><i /><span><b>{_tj("Новый круг «{0}»", K.title())}</b><small>{_t("Только ты и те, кого позовёшь")}</small></span></button>
             {circles.slice(0, 4).map((c) => (
