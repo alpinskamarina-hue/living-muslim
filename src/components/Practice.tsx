@@ -11,7 +11,7 @@ import { say, type Trigger } from '../words';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Services } from './Services';
 import type { DayTimes } from '../prayer';
-import type { AppState, Mark } from '../types';
+import type { AppState, Habit, Mark } from '../types';
 import { setMark } from '../store';
 import { Quran } from './Quran';
 import { umrahReady } from '../umrah/path';
@@ -43,7 +43,7 @@ import { daysBetween } from '../dates';
 import { isCloud } from '../cloud';
 import { catalog as catalogItems } from '../videos';
 import { _t, _tj, isEn } from '../i18n';
-import { dayPlan, markStarted, type PlanItem } from '../dayplan';
+import { dayPlan, markStarted, modeOfHabit, type PlanItem } from '../dayplan';
 import { Azkar } from './Azkar';
 import { activeQuits, cleanDays } from '../quit';
 import { azkarNow, streak as azkarStreak } from '../azkar';
@@ -85,8 +85,20 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   const backT = view === 'services' ? _t("← Сервисы") : _t("← Развитие");
   const active = state.habits.filter((h) => h.status === 'active');
   const [habitId, setHabitId] = useState<string>(suggestedId ?? active[0]?.id ?? '');
-  const habit = active.find((h) => h.id === habitId);
-  const markHabit = (m: Mark) => { track(mode === 'home' ? 'practice' : mode, 'finish'); if (habitId) update((s) => setMark(s, today, habitId, m)); };
+  // The habit a practice offers to tick must belong to that practice (05.12.2026: the Quran offered «Английский 20 минут»).
+  // The picked/suggested habit is kept only if it fits; otherwise the first fitting habit not yet done today; otherwise none.
+  // The timer (focus) works for any habit, so it keeps the picked one.
+  const habit = (() => {
+    const picked = active.find((h) => h.id === habitId);
+    if (mode === 'focus') return picked;
+    const fam = (m: string | null) => (m === 'course' || m === 'course-ar' ? 'langs' : m);
+    const want = fam(mode);
+    const fits = (h: Habit) => fam(modeOfHabit(h, state)) === want;
+    if (picked && fits(picked)) return picked;
+    const all = active.filter(fits);
+    return all.find((h) => state.log[today]?.[h.id] !== 'done') ?? all[0];
+  })();
+  const markHabit = (m: Mark) => { track(mode === 'home' ? 'practice' : mode, 'finish'); if (habit) update((s) => setMark(s, today, habit.id, m)); };
   const [editFav, setEditFav] = useState(false);
   const [testsOpen, setTestsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
