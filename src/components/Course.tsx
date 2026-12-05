@@ -6,7 +6,7 @@ import { TR } from '../course/tr';
 import { uid } from '../store';
 import { dayKey } from '../dates';
 import { _t, _tj } from '../i18n';
-import { speak, ttsAvailable } from '../speech';
+import { sayEn, stopClip } from '../course/enAudio';
 import { deleteFile, getFile, putFile } from '../idb';
 import { dayOpen, markLessonDay } from '../langs';
 import { ShareBtn } from './SvcShare';
@@ -38,20 +38,11 @@ export function Course({ state, update, habitName, onExit, onFinish, page, gate,
   const [day, setDay] = useState(c.day);
   const [tab, setTab] = useState<Tab>('lesson');
   const [slow, setSlow] = useState(false);
-  const [noVoice, setNoVoice] = useState(false);
   const [finish, setFinish] = useState(false);
   const chips = useRef<HTMLDivElement>(null);
   const L = A1[day];
   const unlocked = (i: number) => dayOpen(c, i);
   const learnedSet = new Set(c.learned);
-
-  useEffect(() => {
-    if (!ttsAvailable()) { setNoVoice(true); return; }
-    const check = () => { try { if (!speechSynthesis.getVoices().length) setNoVoice(true); else setNoVoice(false); } catch { setNoVoice(true); } };
-    const t = setTimeout(check, 1200);
-    try { speechSynthesis.addEventListener('voiceschanged', check); } catch { /* ignore */ }
-    return () => { clearTimeout(t); try { speechSynthesis.removeEventListener('voiceschanged', check); } catch { /* ignore */ } };
-  }, []);
 
   useEffect(() => {
     chips.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -126,10 +117,6 @@ export function Course({ state, update, habitName, onExit, onFinish, page, gate,
         </div>
         </>)}
 
-        {noVoice && (
-          <div className="warn">{_t("Озвучка не работает в этом окне. Открой страницу в Chrome или Safari, там звук будет. Транскрипция в скобках поможет и без звука.")}</div>
-        )}
-
         {tab === 'lesson' && (
           <>
             <p className="tiny">{_t("Нажми на динамик, чтобы послушать, повтори вслух 3 раза. Галочка — «выучил».")}</p>
@@ -145,7 +132,7 @@ export function Course({ state, update, habitName, onExit, onFinish, page, gate,
                     <span className="pru">{ru}</span>
                   </div>
                   <div className="pbtns">
-                    <button type="button" className="sq" onClick={() => speak(en, slow)} aria-label={_t("Послушать")}><Ic e="🔊" /></button>
+                    <button type="button" className="sq" onClick={() => void sayEn(en, slow)} aria-label={_t("Послушать")}><Ic e="🔊" /></button>
                     <button type="button" className="sq chk2" aria-pressed={ok} onClick={() => toggle(key)} aria-label={_t("Выучил")}><Ic e="✓" /></button>
                   </div>
                 </div>
@@ -204,12 +191,12 @@ function Dialog({ lines, slow, onNext, flow }: { lines: ['A' | 'B', string, stri
         continue;
       }
       setPlaying(i);
-      await speak(lines[i][1], slow);
+      await sayEn(lines[i][1], slow);
       await new Promise((r) => setTimeout(r, 300));
     }
     setPlaying(-1);
   };
-  useEffect(() => () => { stop.current = true; try { speechSynthesis.cancel(); } catch { /* ignore */ } }, []);
+  useEffect(() => () => { stop.current = true; stopClip(); try { speechSynthesis.cancel(); } catch { /* ignore */ } }, []);
 
   return (
     <>
@@ -224,12 +211,12 @@ function Dialog({ lines, slow, onNext, flow }: { lines: ['A' | 'B', string, stri
           return (
             <div key={i} className={`bub ${who === 'B' ? 'me' : ''}`} data-on={playing === i || undefined}>
               {hidden ? (
-                <button type="button" className="bub-hidden" onClick={() => { setOpen(new Set([...open, i])); speak(en, slow); }}>
+                <button type="button" className="bub-hidden" onClick={() => { setOpen(new Set([...open, i])); void sayEn(en, slow); }}>
                   <small>{_t("Твоя реплика:")}</small> {ru}
                   <em>{_t("нажми, чтобы сверить")}</em>
                 </button>
               ) : (
-                <button type="button" className="bub-text" onClick={() => speak(en, slow)}>
+                <button type="button" className="bub-text" onClick={() => void sayEn(en, slow)}>
                   <b>{en}</b>
                   <small>{ru}</small>
                 </button>
@@ -266,7 +253,7 @@ function Cards({ day, phrases, slow, onLearn, onNext }: { day: number; phrases: 
   return (
     <>
       <p className="tiny">{_tj("Скажи по-английски, потом открой и сверь. {0} из {1}", i + 1, queue.length)}</p>
-      <button type="button" className="flash" onClick={() => { setShown(true); speak(en, slow); }}>
+      <button type="button" className="flash" onClick={() => { setShown(true); void sayEn(en, slow); }}>
         <span className="flash-b" style={{ color: 'var(--ink)' }}>{ru}</span>
         {shown ? (
           <>
