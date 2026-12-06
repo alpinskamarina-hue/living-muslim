@@ -89,6 +89,8 @@ import type { Spot } from './autoPlace';
 import { tgFields, tgSync } from './together';
 import { refDot, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
 import { one, refSecName } from './components/RefLinks';
+import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
+import { useMe } from './regStatus';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
 type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
@@ -115,9 +117,11 @@ function MeBtn({ name, onOpen, light }: { name: string; onOpen: () => void; ligh
   // the dot: someone came by my link and I have not looked at «Твои ссылки» yet
   const [dot, setDot] = useState(refDot());
   useEffect(() => { const f = () => setDot(refDot()); window.addEventListener('lm:refdot', f); return () => window.removeEventListener('lm:refdot', f); }, []);
+  const signed = Boolean(useMe());
   return (
-    <button type="button" className={`me-btn${light ? ' light' : ''}${dot ? ' rf-has' : ''}`} onClick={onOpen} aria-label={_t("Профиль")}>
+    <button type="button" className={`me-btn${light ? ' light' : ''}${dot ? ' rf-has' : ''}`} onClick={onOpen} aria-label={regLabel(signed)}>
       {prof?.avatar ? <Ava pick={prof.avatar} color={prof.color} photo={prof.photo} name={name} size={34} /> : <span className="me-btn-l" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+      <RegDot />
     </button>
   );
 }
@@ -571,7 +575,10 @@ export function App() {
   const shownTab: Tab = svcView || tab === 'umrah' ? 'services' : tab;
   const myName = state.settings.name.trim() || authMe()?.name || signupName() || _t("Друг");
   const openMe = () => { setBack(shownTab === 'profile' ? 'today' : shownTab); setProfileStart((x) => ({ p: 'main', n: x.n + 1 })); setTab('profile'); window.scrollTo(0, 0); };
-  const me = <MeBtn name={myName} onOpen={openMe} />;
+  // «Ты зарегистрирован» (06.12): a tap on the photo first shows the account status (guest / registered), Profile is one tap further.
+  const [peek, setPeek] = useState(false);
+  const openPeek = () => (/claude|anthropic/.test(location.hostname) ? openMe() : setPeek(true));
+  const me = <MeBtn name={myName} onOpen={openPeek} />;
   useEffect(() => { if (tab === 'umrah' && !umTab) setTab('today'); }, [tab, umTab]);
 
   const nextUp = state.habits.find((h) => h.status === 'active' && h.anchor === current && !state.log[today]?.[h.id]);
@@ -581,7 +588,7 @@ export function App() {
       <main className="screen" data-tab={tab}>
         {tab === 'today' && <UmrahMadeCard state={state} update={update} api={umrah} />}
         {tab === 'today' && (
-          <Today state={state} update={update} today={today} now={now} times={times} avatar={<MeBtn name={myName} onOpen={openMe} light />}
+          <Today state={state} update={update} today={today} now={now} times={times} avatar={<MeBtn name={myName} onOpen={openPeek} light />}
             circleLine={joined && circleToday.length ? { names: circleToday.map((m) => circle.names[m.id]?.name || _t("Участник")), onOpen: () => setTab('circle') } : undefined}
             onEdit={(h) => setSheet({ editing: h, anchor: h.anchor })} onAdd={(a) => setSheet({ anchor: a })} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onAssistant={state.settings.aiFab === false ? () => setAiOpen(true) : undefined} onQibla={(t) => setQiblaOpen(t)} onRamadan={(t?: unknown) => setRamadan(typeof t === 'string' ? t : 'auto')} onGarden={openGarden} support={support} plan={<TrialDial />}
             onPlans={() => go({ profile: 'plans' })} onQuit={(id) => setQuitOpen({ id, view: 'home' })}
@@ -635,6 +642,8 @@ export function App() {
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
+      {peek && <MePeek state={state} name={myName} onProfile={openMe} onClose={() => setPeek(false)} />}
+      <WelcomeHost name={myName} she={state.settings.me === 'f'} />
       <DataGuard state={state} today={today} replace={replace} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}
       {ramadan && <Ramadan state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}

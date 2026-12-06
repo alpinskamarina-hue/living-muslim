@@ -1,3 +1,4 @@
+import { RegLine } from './RegStatus';
 import { RefLinks } from './RefLinks';
 import { refDot } from '../refLink';
 import { CHECK_EVENT } from './AutoPlace';
@@ -221,12 +222,13 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
               : <span className="me-av" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
             <span className="me-txt">
               <b>{name}</b>
-              <small>{[prof?.nick ? `@${prof.nick}` : (!isCloud || !nicks) && me?.email, _tj("с нами {0}  {1}", st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")))].filter(Boolean).join(' · ')}</small>
+              <small>{[prof?.nick ? `@${prof.nick}` : (!isCloud || !nicks) && !me && '', _tj("с нами {0}  {1}", st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")))].filter(Boolean).join(' · ')}</small>
               {prof?.bio && <small>{prof.bio}</small>}
             </span>
           </button>
           <button type="button" className="pf-gear" onClick={() => go('settings')} aria-label={_t("Настройки")}><Ic e="⚙" /></button>
         </div>
+        <RegLine she={s.me === 'f'} />
         {isCloud && personOn && (
           <div className="pf-chips">
             {seek.map((i) => <button key={i.kind} type="button" className="pf-chip" onClick={() => go('seek')}>{INTENTS[i.kind].ic} {i.kind === 'nikah' ? _t("Ищу никах") : modeOf(i).tag}</button>)}

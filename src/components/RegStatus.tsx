@@ -1,0 +1,135 @@
+// «Ты зарегистрирован» (макет 06.12, вариант Б). The ✓ / «!» on the profile photo, what a tap on the photo shows,
+// the one-time welcome screen after signing in, and the status line at the top of Profile.
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { AppState } from '../types';
+import { _t, LANG } from '../i18n';
+import { signInWithGoogle } from '../auth';
+import { askEmail } from '../emailAsk';
+import { cloudAt } from '../dataSafe';
+import { setWelcomeHere, dayMonth, profileFilled, regAt, regDateOnce, signOutAsk, useMe, viaGoogle, welcomeCall, welcomeDue, welcomeSeen, type WelcomeInfo } from '../regStatus';
+import { GoogleG } from './EmailSheet';
+
+const onClaude = () => typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname);
+
+/** The small mark on the photo: green ✓ = account, amber «!» = guest. */
+export function RegDot() {
+  const me = useMe();
+  if (onClaude()) return null;
+  return me
+    ? <span className="rg-dot ok" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9"><path d="M2.5 6.3 5 8.6 9.6 3.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+    : <span className="rg-dot gu" aria-hidden="true">!</span>;
+}
+
+/** Status words for screen readers on the photo button. */
+export const regLabel = (signed: boolean) => (signed ? _t("Профиль, зарегистрирован") : _t("Профиль, гость"));
+
+function Tick({ on }: { on: boolean }) {
+  return <i className={`rg-t${on ? '' : ' no'}`} aria-hidden="true">{on ? '✓' : ''}</i>;
+}
+
+function whenText(t: number): string {
+  if (!t) return '';
+  const d = new Date(t), now = new Date();
+  const hm = d.toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === now.toDateString() ? _t("сегодня {0}", hm) : `${dayMonth(t, LANG)} ${hm}`;
+}
+
+/** A tap on the photo. Guest: a sheet «Ты пока гость» with the two ways to save. Signed in: a small card with the account. */
+export function MePeek({ state, name, onProfile, onClose }: { state: AppState; name: string; onProfile: () => void; onClose: () => void }) {
+  const me = useMe();
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [onClose]);
+  const filled = profileFilled(state);
+  const s = state.settings;
+  const f = s.me === 'f';
+  const who = [s.me === 'f' ? _t("сестра") : s.me === 'm' ? _t("брат") : '', s.place || '', state.habits.length ? _t("привычек: {0}", state.habits.length) : ''].filter(Boolean).join(', ');
+  if (me) {
+    const at = regAt(), c = cloudAt();
+    return createPortal(
+      <>
+        <div className="rg-scrim" onClick={onClose} />
+        <div className="rg-pop" role="dialog" aria-label={_t("Мой аккаунт")}>
+          <span className="rg-badge ok">✓ {f ? _t("Зарегистрирована") : _t("Зарегистрирован")}{at ? ` ${_t("с {0}", dayMonth(at, LANG))}` : ''}</span>
+          <b className="rg-mail">{me.email}</b>
+          <small>{[viaGoogle() ? _t("Вход через Google") : _t("Вход по почте"), c ? _t("копия в облаке {0}", whenText(c)) : _t("всё сохраняется в облаке")].join(' · ')}</small>
+          <button type="button" className="rg-row" onClick={() => { onClose(); onProfile(); }}>{_t("Мой профиль")}<i aria-hidden="true">›</i></button>
+          <button type="button" className="rg-row rg-out" onClick={() => { onClose(); void signOutAsk(); }}>{_t("Выйти")}</button>
+        </div>
+      </>, document.body);
+  }
+  return createPortal(
+    <>
+      <div className="dim rg-dim" onClick={onClose} />
+      <div className="sheet rg-sheet" role="dialog" aria-modal="true" aria-label={_t("Ты пока гость")}>
+        <span className="em-grab" aria-hidden="true" />
+        <div className="rg-who"><span className="me-av" aria-hidden="true">{(name || '?').slice(0, 1).toUpperCase()}</span>
+          <span><b>{name || _t("Гость")}</b><span className="rg-badge gu">● {_t("Гость: аккаунта ещё нет")}</span></span></div>
+        <p className="rg-p">{_t("Всё, что ты отмечаешь, хранится только на этом телефоне. Сменишь телефон или почистишь браузер, и путь начнётся заново.")}</p>
+        <div className="rg-list">
+          <div><Tick on={filled} /><span>{filled ? (who ? _t("Профиль заполнен: {0}", who) : _t("Профиль заполнен")) : _t("Профиль: брат или сестра, город, первая привычка")}</span></div>
+          <div><Tick on={false} /><span>{_t("Аккаунт: копия в облаке, вход с любого телефона")}</span></div>
+        </div>
+        <button type="button" className="g-btn" onClick={() => signInWithGoogle('peek', false, LANG)}><GoogleG />{_t("Сохранить через Google")}</button>
+        <button type="button" className="ghost-btn rg-mailbtn" onClick={() => { onClose(); void askEmail('peek'); }}>{_t("Сохранить по почте")}</button>
+        <div className="rg-links">
+          <button type="button" className="link-btn" onClick={() => { onClose(); onProfile(); }}>{_t("Открыть профиль")}</button>
+          <button type="button" className="link-btn" onClick={onClose}>{_t("Позже")}</button>
+        </div>
+      </div>
+    </>, document.body);
+}
+
+/** Once after a new sign-in on this phone: «Ты зарегистрирован». Also learns the registration date of older accounts quietly. */
+export function WelcomeHost({ name, she }: { name: string; she: boolean }) {
+  const me = useMe();
+  const [due, setDue] = useState(false);
+  const [info, setInfo] = useState<WelcomeInfo | null>(null);
+  useEffect(() => { setWelcomeHere(!onClaude()); return () => setWelcomeHere(false); }, []);
+  useEffect(() => {
+    if (onClaude()) return;
+    if (welcomeDue()) {
+      setDue(true);
+      void welcomeCall(LANG).then(setInfo);
+    } else regDateOnce(LANG);
+  }, [me?.id]);
+  if (!due || !me) return null;
+  const close = () => { welcomeSeen(); setDue(false); };
+  const n = (name || me.name || '').trim().split(/\s+/)[0];
+  const returning = info && !info.fresh;
+  return createPortal(
+    <div className="rg-welcome" role="dialog" aria-modal="true" aria-label={_t("Ты зарегистрирован")}>
+      <div className="rg-wbox">
+        <div className="rg-big" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36"><path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+        <h2 className="rg-h">{returning ? (n ? _t("С возвращением, {0}", n) : _t("С возвращением")) : she ? (n ? _t("Ты зарегистрирована, {0}", n) : _t("Ты зарегистрирована")) : (n ? _t("Ты зарегистрирован, {0}", n) : _t("Ты зарегистрирован"))}</h2>
+        <p className="rg-sub">
+          {returning ? _t("Твой аккаунт {0} снова на этом телефоне.", me.email) : _t("Аккаунт {0} создан.", me.email)}
+          {info?.sent ? ` ${_t("Мы прислали письмо «Добро пожаловать».")}` : ''}
+        </p>
+        <div className="rg-list card-like">
+          <div><Tick on /><span>{_t("Привычки и намазы сохраняются в облаке")}</span></div>
+          <div><Tick on /><span>{viaGoogle() ? _t("Войдёшь с любого телефона через Google") : _t("Войдёшь с любого телефона по этой почте")}</span></div>
+          <div><Tick on /><span>{_t("Круги, никах и оплата привязаны к тебе")}</span></div>
+        </div>
+        <p className="rg-note">{_t("Значок ✓ у твоей фотографии наверху значит: аккаунт есть, всё сохраняется.")}</p>
+        <button type="button" className="pri-btn big-btn" onClick={close} autoFocus>{_t("Отлично")}</button>
+      </div>
+    </div>, document.body);
+}
+
+/** Top of Profile: «✓ Зарегистрирован с 6 декабря · почта» or «Ты пока гость · Сохранить». */
+export function RegLine({ she, onSave }: { she?: boolean; onSave?: () => void }) {
+  const me = useMe();
+  if (onClaude()) return null;
+  if (me) {
+    const at = regAt();
+    return <small className="rg-line ok">✓ {at ? (she ? _t("Зарегистрирована с {0}", dayMonth(at, LANG)) : _t("Зарегистрирован с {0}", dayMonth(at, LANG))) : she ? _t("Зарегистрирована") : _t("Зарегистрирован")} · {me.email}</small>;
+  }
+  return (
+    <span className="rg-line gu"><span>{_t("Ты пока гость: данные только на этом телефоне")}</span>
+      <button type="button" className="rg-save" onClick={(e) => { e.stopPropagation(); if (onSave) onSave(); else void askEmail('profile'); }}>{_t("Сохранить")}</button></span>
+  );
+}

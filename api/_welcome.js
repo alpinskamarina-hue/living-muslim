@@ -1,0 +1,52 @@
+// «Ты зарегистрирован» (06.12.2026): the app calls this once after a sign-in on a phone.
+// Answers when the account was created; a NEW account (made in the last 2 days) gets the letter «Добро пожаловать»
+// once ever (the mark lives in the person's own user_metadata.lm_welcomed, so no table is needed).
+import { brevo, esc, rawBody, siteOf } from './_founders.js';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+const FRESH = 2 * 864e5;
+
+function letter(name, en, site) {
+  const hi = name ? (en ? `Assalamu alaikum, ${esc(name)}!` : `Ассаляму алейкум, ${esc(name)}!`) : (en ? 'Assalamu alaikum!' : 'Ассаляму алейкум!');
+  const li = (t) => `<tr><td style="padding:5px 10px 5px 0;color:#11553a;font-weight:bold;vertical-align:top">✓</td><td style="padding:5px 0">${t}</td></tr>`;
+  const rows = en
+    ? [li('Your habits and prayers are saved in the cloud'), li('Sign in on any phone with this email or Google, and everything comes back'), li('Circles, nikah and payments are tied to you')]
+    : [li('Привычки и намазы сохраняются в облаке'), li('Войдёшь с любого телефона по этой почте или через Google, и всё вернётся'), li('Круги, никах и оплаты привязаны к тебе')];
+  return `<div style="font-family:Arial,sans-serif;color:#2b2219;max-width:520px;line-height:1.5">
+<h2 style="font-family:Georgia,serif;color:#11553a;margin:0 0 6px">${en ? 'You are registered in Living Muslim' : 'Ты зарегистрирован в Living Muslim'}</h2>
+<p>${hi}</p>
+<p>${en ? 'Your account is ready. Here is what it gives you:' : 'Твой аккаунт готов. Вот что это даёт:'}</p>
+<table style="border-collapse:collapse">${rows.join('')}</table>
+<p><a href="${site}/app/" style="display:inline-block;background:#11553a;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">${en ? 'Open Living Muslim' : 'Открыть Living Muslim'}</a></p>
+<p>${en ? 'A tip: add the app to your home screen, then it opens like a normal app.' : 'Совет: добавь приложение на главный экран телефона, тогда оно открывается как обычное.'}</p>
+<p style="font-style:italic">${en ? 'BarakAllahu feek.' : 'БаракаЛлаху фик.'}</p>
+<p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
+}
+
+export default async function welcome(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return res.status(401).json({ error: 'auth' });
+  const r = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${token}` } });
+  if (!r.ok) return res.status(401).json({ error: 'auth' });
+  const u = await r.json().catch(() => null);
+  if (!u?.id) return res.status(401).json({ error: 'auth' });
+  let b = {};
+  try { b = JSON.parse((await rawBody(req)).toString('utf8') || '{}'); } catch { /* */ }
+  const en = b.lang === 'en';
+  const created = u.created_at || '';
+  const fresh = Date.now() - (Date.parse(created) || 0) < FRESH;
+  let sent = false;
+  const sender = process.env.BREVO_SENDER;
+  if (fresh && !u.user_metadata?.lm_welcomed && u.email && sender && process.env.BREVO_API_KEY) {
+    // mark first, so two phones at once do not both send
+    const m = await fetch(`${SB}/auth/v1/user`, { method: 'PUT', headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { lm_welcomed: new Date().toISOString() } }) });
+    if (m.ok) {
+      const name = String(u.user_metadata?.name || u.user_metadata?.full_name || '').split(/\s+/)[0].slice(0, 40);
+      sent = await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: u.email }], subject: en ? 'Welcome to Living Muslim' : 'Добро пожаловать в Living Muslim', htmlContent: letter(name, en, siteOf(req)) }, 'welcome');
+    } else console.error('welcome: mark', m.status);
+  }
+  return res.status(200).json({ created_at: created, fresh, sent });
+}

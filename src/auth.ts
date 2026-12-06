@@ -7,14 +7,18 @@ const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const LS = 'lm.auth';
 
-export interface AuthSession { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email: string; name?: string } }
+export interface AuthSession { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email: string; name?: string; via?: string } }
 
 function load(): AuthSession | null {
   try { const x = JSON.parse(localStorage.getItem(LS) || 'null'); return x?.access_token && x?.user?.email ? x : null; } catch { return null; }
 }
 
 function save(x: AuthSession | null) {
+  const was = load()?.user?.id ?? '';
   try { if (x) localStorage.setItem(LS, JSON.stringify(x)); else localStorage.removeItem(LS); } catch { /* private mode */ }
+  // «Ты зарегистрирован» (06.12): a new sign-in on this phone (not a token refresh) is noted, the app shows the welcome once.
+  if (x?.user && x.user.id !== was) { try { localStorage.setItem('lm.authNew', x.user.id); } catch { /* */ } }
+  try { window.dispatchEvent(new Event('lm:auth')); } catch { /* */ }
   // Signed in after coming by a friend's service link: the owner's «Сервисы» counts it (once).
   if (x?.user) { friendSignedIn(); void import('./refLink').then((m) => m.refStarted(true)); }
 }
@@ -33,7 +37,7 @@ function fromTokens(access_token: string, refresh_token: string, expires_in?: nu
   return {
     access_token, refresh_token,
     expires_at: c.exp ? c.exp * 1000 : Date.now() + (expires_in || 3600) * 1000,
-    user: { id: c.sub, email: c.email, name: c.user_metadata?.name || c.user_metadata?.full_name || undefined },
+    user: { id: c.sub, email: c.email, name: c.user_metadata?.name || c.user_metadata?.full_name || undefined, via: c.app_metadata?.provider || undefined },
   };
 }
 
