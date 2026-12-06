@@ -87,12 +87,15 @@ export function Goals({ avatar, state, update, today, openId, setOpenId, reviewO
 
   return (
     <div className="g-list">
-      {/* one line with the profile circle, like Развитие and Сервисы (06.12, Ильгиз) */}
-      <div className="svt-hrow"><h1 className="page-h">{_t("Цели")}</h1>{avatar}</div>
-      <div className="g-seg">
-        <button type="button" aria-pressed={seg === 'goals'} onClick={() => setSeg('goals')}>{_t("Цели")}</button>
-        {plans && <button type="button" aria-pressed={seg === 'plans'} onClick={() => setSeg('plans')}>{_t("Планы")}</button>}
-        <button type="button" aria-pressed={seg === 'stats'} onClick={() => setSeg('stats')}>{_t("Прогресс")}</button>
+      {/* one line at the very top: «Цели», the three tabs and the profile circle, like Круг (06.12, Ильгиз) */}
+      <div className="g-head">
+        <h1 className="page-h">{_t("Цели")}</h1>
+        <div className="g-seg">
+          <button type="button" aria-pressed={seg === 'goals'} onClick={() => setSeg('goals')}>{_t("Цели")}</button>
+          {plans && <button type="button" aria-pressed={seg === 'plans'} onClick={() => setSeg('plans')}>{_t("Планы")}</button>}
+          <button type="button" aria-pressed={seg === 'stats'} onClick={() => setSeg('stats')}>{_t("Прогресс")}</button>
+        </div>
+        {avatar}
       </div>
       {seg === 'stats' ? stats : seg === 'plans' && plans ? plans : (
         <>
