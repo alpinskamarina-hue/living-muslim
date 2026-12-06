@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSent, sentTime, copyText } from '../sentMark';
 import { accessToken } from '../auth';
 import { currentSubscription } from '../push';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
@@ -110,15 +111,14 @@ function reportFor(i: Inc) {
   ].filter(Boolean).join('\n');
 }
 
-async function copy(text: string) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
-}
+const copy = copyText;
 
 function IncCard({ i }: { i: Inc }) {
-  const [done, setDone] = useState(false);
+  const [at, mark] = useSent(`inc:${i.id}`);
+  const send = async () => { if (await copy(reportFor(i))) mark(); };
   const f = i.info || {};
   return (
-    <section className={`adm-box hk-inc ${i.level}`}>
+    <section className={`adm-box hk-inc ${i.level}${at ? ' hk-sent' : ''}`}>
       <h3>{i.level === 'red' ? '🔴' : '🟡'} {i.title}</h3>
       <div className="hk-kv">
         <div><span>С какого времени</span>{fmtWhen(i.opened)} ({dur(mins(i.opened))})</div>
@@ -128,9 +128,11 @@ function IncCard({ i }: { i: Inc }) {
         {f.todo && <div><span>Что делать</span>{f.todo}</div>}
       </div>
       <div className="hk-btns">
-        <button type="button" className={i.level === 'red' ? 'pri-btn hk-red' : 'ghost-btn'} onClick={async () => setDone(await copy(reportFor(i)))}>{done ? 'Скопировано ✓' : 'Скопировать отчёт для Claude'}</button>
+        {at
+          ? <button type="button" className="ghost-btn hk-ok" onClick={send}>✓ Отправлено Claude · {sentTime(at)}</button>
+          : <button type="button" className={i.level === 'red' ? 'pri-btn hk-red' : 'ghost-btn'} onClick={send}>Скопировать отчёт для Claude</button>}
       </div>
-      {done && <p className="tiny">Вставь отчёт в чат с Claude, он исправит через тестовую ссылку.</p>}
+      {at && <p className="tiny">Отчёт скопирован. Вставь его в чат с Claude, он исправит через тестовую ссылку.</p>}
     </section>
   );
 }
