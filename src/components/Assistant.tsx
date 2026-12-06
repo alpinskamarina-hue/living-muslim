@@ -6,12 +6,13 @@ import { type FbOut, bookGoal, pingWhen, runTool } from '../aiActions';
 import { askingOn, errLineDue, fbSeen, moodAsk, pulseDue, pulseShown, secName, sendFeedback, setAsking, shotFrom, type Mood } from '../feedback';
 import { readBook } from '../bookFile';
 import { ATTACH_ACCEPT, type AiAttach, MAX_ATTACH, isBookLike, peekAskDoc, readAttachment, setAskDoc } from '../aiAttach';
-import { limitOf } from '../plan';
+import { limitOf, openPro } from '../plan';
+import { renewDue, renewShown } from '../cryptoPay';
 import type { GoTo } from '../guide';
 import { dayKey } from '../dates';
 import { type AiConfig, type AiMsg, addDuePings, attsOf, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onMemory, onUnread, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
 import { authMe } from '../auth';
-import { _t, _tj, LANG } from '../i18n';
+import { _t, _tj, LANG, LOC } from '../i18n';
 import { hush, listen, speak, sttAvailable, ttsAvailable, type Listening } from '../speech';
 import { useOnb } from './Onboard';
 import { aiTopics, openLabel, splitOffer } from '../aiTopics';
@@ -589,6 +590,18 @@ export function AssistantFab({ s, onOpen, newbie = false }: { s: AppState['setti
     const t = setTimeout(() => { show(greeting(s, newbie, first0)); seenGreet(); }, 2500);
     return () => clearTimeout(t);
   }, [greet, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «За 3 дня до конца» (оплата криптой, 06.12.2026): Pro ends within 3 days; once a day; nothing renews by itself.
+  useEffect(() => {
+    if (!ready || s.aiFab === false) return;
+    const t = setTimeout(() => {
+      const r = renewDue();
+      if (!r || nudgeNow.current) return;
+      renewShown();
+      const when = r.until.toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
+      show({ key: 'renew', text: _t("Ассаляму алейкум! Твой Pro заканчивается {0}. Ничего само не спишется. Продлить?", when), yes: _t("Продлить"), ask: '', act: openPro });
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   // C: the first time a section is opened.
   const nudgeNow = useRef<Nudge | null>(null);
   nudgeNow.current = nudge;
@@ -711,7 +724,7 @@ export function AssistantFab({ s, onOpen, newbie = false }: { s: AppState['setti
           </>) : <>
             <p>{nudge.text}</p>
             <div className="ai-nudge-bt">
-              <button type="button" onClick={() => { setNudge(null); onOpen(nudge.ask || undefined); }}>{nudge.yes}</button>
+              <button type="button" onClick={() => { setNudge(null); if (nudge.act) nudge.act(); else onOpen(nudge.ask || undefined); }}>{nudge.yes}</button>
               <button type="button" onClick={() => close(false)}>{nudge.key.startsWith('sec:') ? _t("Не сейчас") : _t("Позже")}</button>
             </div>
           </>}

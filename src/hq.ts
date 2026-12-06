@@ -13,7 +13,7 @@ const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 /** The old tabs of «Для владельца»; each one is now a tile in «Вручную». */
-export type ManualKey = 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'nikah' | 'blog';
+export type ManualKey = 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'nikah' | 'blog' | 'pay';
 export const MANUAL: Record<ManualKey, [string, string]> = {
   stats: ['Аналитика', 'посещения, откуда, почты'],
   sections: ['Разделы', 'что открывают и делают'],
@@ -27,6 +27,7 @@ export const MANUAL: Record<ManualKey, [string, string]> = {
   halal: ['Халяль', 'знаки на проверку'],
   founders: ['Основатели', 'взносы'],
   sadaqa: ['Садака', 'фонды'],
+  pay: ['Оплаты', 'крипта: тарифы и статусы'],
   courses: ['Курсы', 'видео и порядок'],
 };
 
@@ -50,7 +51,7 @@ export const AGENTS: Agent[] = [
   // Амин = the company mail since 06.12.2026 (src/amin.ts, components/AdminAmin.tsx, api/_amin.js, supabase/amin.sql).
   { id: 'amin', name: 'Амин', role: 'Почта admin@ и hello@', does: 'Разбирает почту каждые 15 минут, пишет черновики ответов', manual: [] },
   { id: 'mod', name: 'Модератор', role: 'Жалобы, анкеты никаха, гиды, учителя, халяль-знаки', does: '', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'], soon: true, letter: 'М' },
-  { id: 'khazin', name: 'Хазин · казначей', role: 'Садака, основатели, будущие оплаты', does: '', manual: ['founders', 'sadaqa', 'courses'], soon: true, letter: 'Х' },
+  { id: 'khazin', name: 'Хазин · казначей', role: 'Садака, основатели, будущие оплаты', does: '', manual: ['pay', 'founders', 'sadaqa', 'courses'], soon: true, letter: 'Х' },
 ];
 export const agentOf = (id: AgentId) => AGENTS.find((a) => a.id === id)!;
 
