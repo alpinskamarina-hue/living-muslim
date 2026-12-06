@@ -8,7 +8,11 @@ import { signupName } from './cloud';
 import { aiName } from './assistant';
 import { _t } from './i18n';
 
-export interface Nudge { key: string; text: string; yes: string; ask: string }
+export interface Nudge {
+  key: string; text: string; yes: string; ask: string;
+  /** «Всё ли получается?» (src/feedback.ts): four one-tap answers and «Не спрашивай меня больше». */
+  pulse?: { trig: string; sec: string };
+}
 
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const set = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };

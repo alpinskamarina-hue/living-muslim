@@ -18,6 +18,7 @@ import type { FastMark, FoodItem, FoodState, Meal, UmrahState } from './types';
 import type { GoTo } from './guide';
 import { _t, _tj, LANG } from './i18n';
 import { getMemory, setMemory } from './assistant';
+import { setAsking } from './feedback';
 
 export interface ToolCall { id: string; name: string; input: Record<string, unknown> }
 export interface ActDone { ok: boolean; line: string; result: string }
@@ -41,7 +42,10 @@ export const SCREENS: Record<string, GoTo> = {
 
 /** Runs one call on `s`. Returns the new state (or the same one on failure) and what happened. */
 export interface Draft { to: string; text: string }
-export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState; done: ActDone; go?: GoTo; draft?: Draft } {
+/** A message for the team (send_feedback): the chat sends it after the tool round (src/feedback.ts). */
+export interface FbOut { kind: 'bug' | 'question' | 'idea' | 'praise'; sec: string; title: string; body: string; anon: boolean; notify: boolean; shot: boolean }
+const FB_KINDS = ['bug', 'question', 'idea', 'praise'];
+export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState; done: ActDone; go?: GoTo; draft?: Draft; fb?: FbOut } {
   const i = c.input ?? {};
   const fail = (why: string): { s: AppState; done: ActDone } => ({ s, done: { ok: false, line: '', result: `error: ${why}` } });
   const ok = (next: AppState, line: string, result = 'done'): { s: AppState; done: ActDone } => ({ s: next, done: { ok: true, line, result } });
@@ -50,7 +54,7 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
   const setGoal = (id: string, patch: Partial<Goal>) => ({ ...s, goals: (s.goals ?? []).map((g) => (g.id === id ? { ...g, ...patch } : g)) });
   const day = isDay(i.date) ? (i.date as string) : today;
   // Marks cannot be made for days ahead; a reminder is about the future.
-  if (day > today && !['set_reminder', 'add_plan', 'update_plan', 'draft_message', 'change_setting', 'memory', 'set_quran_place', 'set_book_page', 'umrah', 'read_data'].includes(c.name)) return fail('the date is in the future');
+  if (day > today && !['send_feedback', 'stop_asking_feedback', 'set_reminder', 'add_plan', 'update_plan', 'draft_message', 'change_setting', 'memory', 'set_quran_place', 'set_book_page', 'umrah', 'read_data'].includes(c.name)) return fail('the date is in the future');
 
   switch (c.name) {
     case 'read_data': {
@@ -206,6 +210,16 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
     case 'draft_message': {
       const text = S(i.text, 2000); if (!text) return fail('empty message');
       return { s, done: { ok: true, line: '', result: 'shown to the person with copy and WhatsApp buttons; they send it themselves' }, draft: { to: S(i.to, 60), text } };
+    }
+    case 'send_feedback': {
+      const title = S(i.title, 200); if (!title) return fail('empty title');
+      const kind = FB_KINDS.includes(String(i.kind)) ? (i.kind as FbOut['kind']) : 'question';
+      const fb: FbOut = { kind, sec: S(i.section, 40), title, body: S(i.details, 3000), anon: i.anonymous === true, notify: i.notify !== false && (kind === 'bug' || i.notify === true), shot: i.screenshot === true };
+      return { s, done: { ok: true, line: kind === 'idea' ? _t("Идея передана команде: «{0}»", title) : kind === 'praise' ? _t("Передано команде") : _t("Передано команде: «{0}»", title), result: 'sending' }, fb };
+    }
+    case 'stop_asking_feedback': {
+      setAsking(false);
+      return { s, done: { ok: true, line: _t("Больше не спрашиваю «всё ли получается»"), result: 'done: the questions are off; Профиль → Помощник turns them on again' } };
     }
     case 'save_idea': {
       const text = S(i.text, 1000); if (!text) return fail('empty idea');

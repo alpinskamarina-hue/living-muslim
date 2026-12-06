@@ -48,6 +48,8 @@ import { Khutba } from './components/Khutba';
 import { HalalScan } from './components/HalalScan';
 import { Assistant, AssistantFab } from './components/Assistant';
 import { deliverPings } from './assistant';
+import { deliverFbNews, fbInit } from './feedback';
+import { firstName } from './aiNudge';
 import { buildContext } from './aiContext';
 import { QiblaScreen, type QiblaTab } from './components/Mosques';
 import { Ramadan } from './components/Ramadan';
@@ -251,9 +253,13 @@ export function App() {
   // Reminders the assistant set: when one comes due, it goes into her chat as a message (the FAB shows how many are new).
   const pingsNow = useRef(state.pings);
   pingsNow.current = state.pings;
+  const meNow = useRef(state.settings.me);
+  meNow.current = state.settings.me;
+  useEffect(() => { fbInit(); }, []);
   useEffect(() => {
     if (aiOpen) return;
-    const tick = () => { if (document.visibilityState === 'visible') deliverPings(pingsNow.current); };
+    // «Спасибо, починили»: news about the person's own messages to the team (src/feedback.ts, at most every 10 min).
+    const tick = () => { if (document.visibilityState === 'visible') { deliverPings(pingsNow.current); void deliverFbNews(meNow.current === 'f', firstName()); } };
     tick();
     const t = setInterval(tick, 20000);
     document.addEventListener('visibilitychange', tick);

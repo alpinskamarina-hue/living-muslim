@@ -48,8 +48,12 @@ export function openLabel(screen: string): string | null {
 }
 
 /** «…text\n[[open:safar]]» → the text without the marker, and the screen. */
-export function splitOffer(t: string): { text: string; screen?: string } {
+export function splitOffer(t0: string): { text: string; screen?: string; asks?: string[] } {
+  // «…Передать?\n[[ask:Да, передай|Не надо]]» → reply buttons under the answer.
+  let asks: string[] | undefined;
+  const t = t0.replace(/\[\[ask:([^\]]{1,200})\]\]\s*$/, (_x, a: string) => { asks = a.split('|').map((x) => x.trim()).filter(Boolean).slice(0, 3); return ''; })
+    .replace(/\[\[ask:[^\]]*\]\]/g, '').trimEnd();
   const m = t.match(/\[\[open:([a-z_]+)\]\]\s*$/);
-  if (!m) return { text: t.replace(/\[\[open:[a-z_]+\]\]/g, '').trimEnd() };
-  return { text: t.slice(0, m.index).trimEnd(), screen: m[1] };
+  if (!m) return { text: t.replace(/\[\[open:[a-z_]+\]\]/g, '').trimEnd(), ...(asks?.length ? { asks } : {}) };
+  return { text: t.slice(0, m.index).trimEnd(), screen: m[1], ...(asks?.length ? { asks } : {}) };
 }
