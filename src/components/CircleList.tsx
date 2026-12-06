@@ -13,7 +13,7 @@ import { InviteInbox } from './Nick';
 import type { AppState } from '../types';
 import { useStories, type StoryGroup } from '../stories';
 import { StoryStrip, StoryViewer, StoryCreate, StoryNudge } from './Stories';
-import { useOpenReady, openPending } from '../openCircles';
+import { useOpenReady, openPending, savedGender } from '../openCircles';
 import { usePostsReady } from '../posts';
 import { FindCircle, CommonCircle } from './OpenCircles';
 import { useDmReady, useDms } from '../dm';
@@ -196,6 +196,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
 
       {tab === 'feed' ? (
         <CircleFeed api={feed} postsOn={postsOn} newsOnly={newsOnly} strip={storyStrip} personOn={personOn} openOn={openOn}
+          me={me ? names[me] : undefined} sister={(sex || savedGender()) === 'f'}
+          onReply={(code) => { const c = byCode.get(code); if (c) onOpen(c); }}
           onSeekers={() => setSeekers(true)}
           onTogether={() => { try { sessionStorage.setItem('lm.commonTab', 'together'); } catch { /* */ } setCommon(true); }} />
       ) : <>

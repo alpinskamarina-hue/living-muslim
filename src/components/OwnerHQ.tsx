@@ -13,6 +13,8 @@ import { aminLoad, aminRules, aminWaiting, type AminRules, type AminState } from
 import { AdminKhazin, khazinCards, khazinDone } from './AdminKhazin';
 import { KZ_RULES, khazinLoad, khazinRules, kzWaiting, type KhazinState, type KzRules } from '../khazin';
 import { AdminKhabar, khabarCards, khabarDone } from './AdminKhabar';
+import { upostCards } from './AdminUPosts';
+import { upostQueue, upostCheck, type UPostAdmin } from '../userPosts';
 import { khWaiting, khabarCfgSet, khabarLoad, type KhabarState } from '../khabar';
 
 // «Для владельца» → «Штаб» (06.12.2026, макет /mnt/project-files/owner-hq/mockup.png утверждён). The assistants work
@@ -22,17 +24,17 @@ import { khWaiting, khabarCfgSet, khabarLoad, type KhabarState } from '../khabar
 
 type View = 'inbox' | 'team' | 'ask' | 'manual';
 interface Data {
-  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null;
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; uposts: UPostAdmin[] | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, uposts: null, manual: {}, at: 0 };
 
 async function loadAll(): Promise<Data> {
   const safe = <T,>(p: Promise<T>) => p.then((x) => x ?? null).catch(() => null);
-  const [hakim, katiba, blog, fb, amin, khazin, khabar, manual] = await Promise.all([
-    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), manualCounts().catch(() => ({})),
+  const [hakim, katiba, blog, fb, amin, khazin, khabar, uposts, manual] = await Promise.all([
+    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(upostQueue()), manualCounts().catch(() => ({})),
   ]);
-  return { hakim, katiba, blog, fb, amin, khazin, khabar, manual, at: Date.now() };
+  return { hakim, katiba, blog, fb, amin, khazin, khabar, uposts, manual, at: Date.now() };
 }
 
 /** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
@@ -69,6 +71,8 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   for (const c of khazinCards(d.khazin, reload)) out.push({ key: c.key, agent: 'khazin', tag: c.tag, rank: c.rank, node: c.node });
   // Хабар: news to publish and «Умма за день».
   for (const c of khabarCards(d.khabar, reload)) out.push({ key: c.key, agent: 'khabar', tag: c.tag, rank: c.rank, node: c.node });
+  // Посты людей «для всех» и посты с жалобами: Марьям Катиба ведёт главный круг, ей и решать вместе с владельцем.
+  for (const c of upostCards(d.uposts, reload)) out.push({ key: c.key, agent: 'katiba', tag: c.tag, rank: c.rank, node: c.node });
   // A question that came by mail is answered by Амин's card above, not twice.
   for (const x of (d.fb?.items ?? []).filter((x) => x.status === 'new' && x.kind !== 'praise' && x.trig !== 'mail')) {
     out.push({ key: `fb${x.id}`, agent: 'fb', tag: x.kind === 'bug' ? ['баг', 'bug'] : x.kind === 'idea' ? ['идея', 'idea'] : ['вопрос', 'q'], rank: x.kind === 'bug' ? 1 : x.kind === 'question' ? 6 : 7, node: <FbCard x={x} onChange={reload} /> });
@@ -133,7 +137,7 @@ function Inbox({ d, loading, reload, openRoom, openManual }: { d: Data; loading:
         const a = agentOf(c.agent);
         return (
           <div key={c.key} className="hq-dec">
-            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar') && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
+            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
             {c.node}
           </div>
         );
@@ -473,6 +477,14 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     return () => clearInterval(t);
   }, []);
   useEffect(() => { if (room) setView('team'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // posts of people without the model's note: ask once per load, then show the notes
+  const asked = useRef(new Set<number>());
+  useEffect(() => {
+    const ids = (d.uposts ?? []).filter((x) => x.status === 'review' && !x.ai && !asked.current.has(x.id)).map((x) => x.id);
+    if (!ids.length) return;
+    ids.forEach((i) => asked.current.add(i));
+    upostCheck().then((k) => { if (k > 0) loadAll().then(setD).catch(() => {}); }).catch(() => {});
+  }, [d.uposts]);
   const scrollTop = () => top.current?.scrollIntoView({ block: 'start' });
   const go = (v: View) => { setView(v); setRoom(null); setMan(null); scrollTop(); };
   const openRoom = (id: AgentId, v?: string) => { if (v === 'blog') { try { sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } } setView('team'); setRoom({ id, v }); setMan(null); scrollTop(); };
