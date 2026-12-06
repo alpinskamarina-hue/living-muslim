@@ -2,7 +2,6 @@
 // sign-in and daily limit in Supabase, adds the owner's instructions and knowledge, and asks Claude.
 // The Claude API key (ANTHROPIC_API_KEY) lives only here, in Vercel settings, never in the browser.
 // Nothing of the conversation is stored on the server.
-import Anthropic from '@anthropic-ai/sdk';
 import { APP_GUIDE, SUGGEST } from './_appguide.js';
 import { svcGuide, SVC_RULE } from './_svcguide.js';
 import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
@@ -12,6 +11,7 @@ import { bookChapter } from './_book.js';
 import { hakimAnswer, hakimChat } from './_hakim.js';
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
+import { aiClient } from './_aicost.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -20,7 +20,9 @@ const DAILY_LIMIT = 30;
 const MAX_TURNS = 14;
 const MAX_CHARS = 4000;
 
-const client = new Anthropic();
+// Every answer is counted for «Оплаты» (api/_aicost.js), by who spends it.
+const client = aiClient('app');
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -177,7 +179,7 @@ export default async function handler(req, res) {
   b = b || {};
 
   // A visitor on the landing or /investors: no sign-in, no tools (api/_guest.js).
-  if (b.guest === true) return guest(req, res, b, client, HAIKU, logUsage);
+  if (b.guest === true) return guest(req, res, b, AI.guest, HAIKU, logUsage);
 
   const token = str((req.headers.authorization || '').replace(/^Bearer\s+/i, ''), 4000);
   const user = await who(token).catch(() => undefined);
@@ -185,17 +187,17 @@ export default async function handler(req, res) {
   if (!user) return res.status(401).json({ error: 'signin' });
 
   // «Для владельца» → Хаким: the owner's technical director, only for the owner (api/_hakim.js). No daily limit.
-  if (b.op === 'hakim') return hakimChat(res, b, token, client);
+  if (b.op === 'hakim') return hakimChat(res, b, token, AI.hakim);
   // «Для владельца» → Катиба: «Поправить», «Написать пост», «Собрать черновики» (api/_katiba.js).
-  if (b.op === 'katiba') return katibaOwner(res, b, token, client, process.env.PUSH_SECRET);
+  if (b.op === 'katiba') return katibaOwner(res, b, token, AI.katiba, process.env.PUSH_SECRET);
   // «Для владельца» → Катиба → «Статьи блога»: «Утвердить», «Поправить», читать черновик (api/_blog.js).
-  if (b.op === 'blog') return blogOwner(res, b, token, client, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
+  if (b.op === 'blog') return blogOwner(res, b, token, AI.blog, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
 
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {
     const t = await rpc('lm_ai_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
     if (t.body && t.body.ok === false) return res.status(429).json({ error: t.body.reason || 'limit', limit: t.body.limit });
-    return bookChapter(res, b, client, t.body);
+    return bookChapter(res, b, AI.book, t.body);
   }
 
   // Conversation from the browser: alternating turns, last one from the person.

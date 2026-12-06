@@ -2,7 +2,7 @@
 // with grams, a calorie range and macros. The photo is not stored anywhere: it lives only in this request.
 // Limit: 10 recognised photos a day per person (supabase/food-photo.sql); the owner has none.
 // Also «Корзина»: task 'price' (a price tag, Haiku, not counted) and task 'receipt' (a till receipt, counted).
-import Anthropic from '@anthropic-ai/sdk';
+import { aiClient } from './_aicost.js';
 import { logUsage } from './_route.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -11,7 +11,7 @@ const MODEL = 'claude-sonnet-5-5';
 const DAILY_LIMIT = 10;
 const MAX_B64 = 3_000_000; // ~2.2 MB image
 
-const client = new Anthropic();
+const client = aiClient('food'); // counted for «Оплаты» (api/_aicost.js)
 
 async function rpc(fn, args, token) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {

@@ -3,14 +3,14 @@
 // server stores nothing: text in, translation out.
 //   mode "tr":  { from, to, text, prev }  → { lines: [{ text, terms }], ayahs: [{ s, a }], other }
 //   mode "sum": { to, text }              → { points: [..3], habit: { action, minimum, after_prayer } | null }
-import Anthropic from '@anthropic-ai/sdk';
+import { aiClient } from './_aicost.js';
 import { logUsage } from './_route.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const MODEL = 'claude-haiku-5-5';
 
-const client = new Anthropic();
+const client = aiClient('khutba'); // counted for «Оплаты» (api/_aicost.js)
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const LANGS = { ar: 'Arabic', tr: 'Turkish', en: 'English', ru: 'Russian' };
 
