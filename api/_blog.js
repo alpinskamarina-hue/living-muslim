@@ -4,7 +4,7 @@
 //   blog_articles (supabase/blog-approve.sql). A new article or a new version waits for the owner; Марьям Катиба
 //   sends it to him by a push («Для владельца» → Катиба → «Статьи блога»).
 // - «Утвердить» (api/ask.js op 'blog'): on its date at 08:00 Amsterdam Хаким asks Vercel to rebuild the site
-//   (deploy hook BLOG_DEPLOY_HOOK); scripts/blog.mjs puts on the site only approved articles (lm_blog_public).
+//   (VERCEL_TOKEN → Vercel API, or deploy hook BLOG_DEPLOY_HOOK); scripts/blog.mjs puts on the site only approved articles (lm_blog_public).
 //   An article approved after its date goes out at once (rebuild right after «Утвердить»).
 // - «Поправить»: his words go to the authors through blog/_review.json (.github/workflows/blog-review.yml).
 // - Хаким: from 08:20 checks that an approved article is on living-muslim.app, sends it to IndexNow (Bing, Yandex;
@@ -100,13 +100,27 @@ async function sync(secret, have) {
 
 // ===== rebuild the site =====
 
-/** Ask Vercel to build main again (production). At most once in 5 minutes. */
+/** Ask Vercel to build main again (production). At most once in 5 minutes.
+ *  The Vercel project is not connected to Git, so no deploy hook: VERCEL_TOKEN (made by the owner in Vercel →
+ *  Account → Tokens, scope Habibi) creates a production deployment of main through the API. BLOG_DEPLOY_HOOK still works if set. */
+const TEAM = 'team_5AeV5NIiQQNi3idPkPxlcqCU';
+const PROJECT = 'prj_PK4Ae1JKqTl9THx82rAuYCCUqvsW';
 export async function rebuild(secret, why, state) {
   const hook = process.env.BLOG_DEPLOY_HOOK;
-  if (!hook) return 'no hook';
+  const token = process.env.VERCEL_TOKEN;
+  if (!hook && !token) return 'no hook';
   if (state?.deploy_at && Date.now() - Date.parse(state.deploy_at) < 5 * 60000) return 'recent';
-  const r = await fetch(hook, { method: 'POST', signal: AbortSignal.timeout(15000) }).catch(() => null);
-  if (!r?.ok) return `hook ${r?.status || 'error'}`;
+  let r;
+  if (hook) r = await fetch(hook, { method: 'POST', signal: AbortSignal.timeout(15000) }).catch(() => null);
+  else {
+    r = await fetch(`https://api.vercel.com/v13/deployments?teamId=${TEAM}&forceNew=1`, {
+      method: 'POST', signal: AbortSignal.timeout(20000),
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'living-muslim', project: PROJECT, target: 'production', gitSource: { type: 'github', org: 'alpinskamarina-hue', repo: 'living-muslim', ref: 'main' } }),
+    }).catch(() => null);
+    if (r && !r.ok) console.error('[blog] rebuild', r.status, (await r.text().catch(() => '')).slice(0, 300));
+  }
+  if (!r?.ok) return `${hook ? 'hook' : 'api'} ${r?.status || 'error'}`;
   await rpc('lm_blog_mark', { p_secret: secret, p_lang: '*', p_slug: 'state', p_patch: { deploy_at: new Date().toISOString(), deploy_why: String(why).slice(0, 200) } }).catch(() => {});
   return 'rebuild';
 }
@@ -210,8 +224,9 @@ export async function blogCron(secret, client, oidc, { force = false } = {}) {
     }
   }
 
-  // 4) From 08:00: approved articles of today (or late ones) — on the site already? If not, rebuild the site.
-  if (a.hh >= 8 && a.hh < 22) {
+  // 4) From 07:45 (round at 07:49, site rebuilt by ~07:52): approved articles of today (or late ones) — on the site
+  //    already? If not, rebuild the site.
+  if ((a.hh >= 8 || (a.hh === 7 && a.mm >= 45)) && a.hh < 22) {
     const due = list.filter((x) => x.status === 'approved' && !x.live_at && pubOf(x) <= today && pubOf(x) >= addDays(today, -14)).slice(0, 8);
     const fresh = []; const missing = [];
     for (const x of due) ((await isLive(x)) ? fresh : missing).push(x);
