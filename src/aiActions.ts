@@ -412,6 +412,8 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
       return ok({ ...s, food: { ...f, log: { ...(f.log ?? {}), [day]: items.filter((x) => x.id !== it.id) } } }, _t("Убрано из питания: {0} {1} г", it.n, it.g));
     }
     case 'ask_hakim':
+    case 'ask_team':
+    case 'fb_act':
     case 'katiba_post':
     case 'katiba_act':
     case 'katiba_stats':
