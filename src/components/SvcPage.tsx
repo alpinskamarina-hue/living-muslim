@@ -298,7 +298,7 @@ export function SvcPage({ route }: { route: Route }) {
           <span><b>{_t("Это часть Living Muslim")}</b><small>{_t("Намаз, привычки, Коран и круги в одном приложении")}</small></span>
           <em>{_t("Открыть")}</em>
         </a>
-        <p className="fp-note"><a href="/privacy.html">{_t("Приватность")}</a></p>
+        <p className="fp-note"><a href="/privacy">{_t("Приватность")}</a></p>
       </main>
       {me && route.s !== 'ask' && <SvcOwnAi sec={secOf(route)} state={state} update={update} today={today} times={times} />}
       {ask && (

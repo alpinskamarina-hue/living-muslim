@@ -28,6 +28,10 @@
     }
   },
   "rewrites": [
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/rules", "destination": "/rules.html" },
+    { "source": "/contacts", "destination": "/contacts.html" },
     {
       "source": "/news-sitemap.xml",
       "destination": "/api/hit?news=map"
