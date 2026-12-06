@@ -516,6 +516,7 @@ Disallow: /api/
 Disallow: /investors/
 
 Sitemap: ${SITE}/sitemap.xml
+Sitemap: ${SITE}/news-sitemap.xml
 `);
 
 // llms.txt (https://llmstxt.org): a plain map of the site for AI assistants and AI search.
@@ -557,5 +558,23 @@ if (existsSync(landing)) {
   h = rep(h, '<link rel="canonical" href="https://living-muslim.app/">', '<link rel="canonical" href="https://living-muslim.app/en/">');
   mkdirSync(`${OUT}/en`, { recursive: true });
   writeFileSync(`${OUT}/en/index.html`, h);
+}
+// The shell of the news pages /news and /en/news (rendered live by api/_news.js from Хабар's published news):
+// the same head, header and footer as the blog, with %%PLACEHOLDERS%% the function fills in.
+{
+  const NEWS = { ru: { news: 'Новости', base: '/news/' }, en: { news: 'News', base: '/en/news/' } };
+  const shell = {};
+  for (const lang of LANGS) {
+    const t = T[lang];
+    const h = head({ lang, title: '%%TITLE%%', desc: '%%DESC%%', canon: '%%CANON%%', alt: { ru: '%%ALTRU%%', en: '%%ALTEN%%' }, og: '%%OG%%', type: '%%TYPE%%', extra: '%%EXTRA%%' })
+      .replace('data-page="blog"', 'data-page="news"')
+      .replace(/<link rel="alternate" type="application\/rss\+xml"[^>]*>\n?/, '');
+    const top = `<header class="top"><div class="wrap">
+<a class="brand" href="/" aria-label="Living Muslim">${LOGO}<span>Living Muslim</span></a>
+<nav><a class="blog-l on" href="${NEWS[lang].base}">${NEWS[lang].news}</a><a class="blog-l" href="${BASE[lang]}">${t.blog}</a>${langFlags(lang, '%%OTHER%%')}<a class="btn gold" href="/app/">${t.open}</a></nav>
+</div></header>`;
+    shell[lang] = { head: h, header: top, footer: footer(lang).replace(`<a href="${BASE[lang]}">`, `<a href="${NEWS[lang].base}">${NEWS[lang].news}</a><a href="${BASE[lang]}">`) };
+  }
+  w(`${OUT}/news-shell.json`, JSON.stringify(shell));
 }
 console.log(`blog: ${posts.ru.length} ru, ${posts.en.length} en → ${BASE.ru}, ${BASE.en}, sitemap.xml, robots.txt, llms.txt`);
