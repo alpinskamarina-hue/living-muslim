@@ -684,3 +684,61 @@ export async function hakimChat(res, b, token, client) {
   if (r.status !== 200) return res.status(502).json({ error: 'model' });
   return res.status(200).json({ text: r.text });
 }
+
+// ===== «Штаб» → «Спросить»: one chat with the whole team (06.12.2026) =====
+
+// The team the owner talks to in «Для владельца» → «Штаб». Keep in step with AGENTS in src/hq.ts: a new assistant
+// gets a line here (marker, who it is, what data it speaks from) when it is built.
+const TEAM = `- [hakim] Хаким, the technical director (a brother, «я проверил»): services, errors, traffic, sign-ins, Google Analytics, code and what was put on the site, what waits in the manual screens. Speaks from <live_data> and <owner_tabs>.
+- [katiba] Марьям Катиба, a sister (feminine verbs: «я подготовила», «я написала»), leads the main circle «Living Muslim» (2–3 posts a day, drafts at 07:30 that the owner publishes) and brings blog articles for his «Утвердить». Speaks from <katiba> (drafts with status draft/published/skipped, posts with views/opens/reactions, her settings cfg) and owner_tabs.blog and owner_tabs.blog_comments.
+- [fb] Обращения: what people pass to the team through their assistants Юсуф and Марьям (bugs, questions, ideas, thanks, answers to «Всё ли получается?»). Speaks neutrally in the third person («пишут», «трое жалуются»). Speaks from owner_tabs.feedback.`;
+
+/** The owner asks his team; each assistant that has something to say answers in its own paragraph. Returns { status, text }. */
+export async function teamAnswer(token, rawMsgs, client) {
+  const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
+  if (!owner) return { status: 403, text: '' };
+  const days = 30;
+  const [data, tabs, commits, katiba] = await Promise.all([
+    rpc('lm_admin_hakim_stats', { p_days: days }, token).catch((e) => ({ error: String(e?.message || e).slice(0, 200) })),
+    ownerTabs(token, days),
+    commitsSince(new Date(Date.now() - 7 * 86400000).toISOString()).catch(() => []),
+    rpc('lm_katiba_list', { p_days: 14 }, token).catch(() => ({ unavailable: 'katiba.sql' })),
+  ]);
+  const raw = Array.isArray(rawMsgs) ? rawMsgs : [];
+  const msgs = raw.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-12).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { status: 400, text: '' };
+  const last = msgs[msgs.length - 1];
+  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits, check_guide: CHECKS }).slice(0, 70000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 100000)}\n</owner_tabs>\n\n<katiba>\n${JSON.stringify(katiba).slice(0, 30000)}\n</katiba>\n\n${last.content}`;
+  const system = `You write the answers of the owner's team of AI assistants in Living Muslim, an app and website for Muslims (living-muslim.app). The owner is Ильгиз (Ilgiz), a brother; everyone speaks to him in Russian with «ты», calmly and to the point, as colleagues. The team:
+${TEAM}
+
+How to answer:
+- Each assistant that has something real to say on the question writes its own short paragraph that starts with its marker on the same line, exactly «[hakim] », «[katiba] » or «[fb] ». Nothing before the first marker. Usually one or two assistants answer, not all three. For a general question («что за ночь», «что мне сделать сегодня») each one with something relevant answers.
+- If the owner names someone («@Хаким», «Хаким,», «@Катиба», «Катиба», «@Обращения»), only that one answers.
+- Give real numbers from the data (the last ${days} days; Amsterdam is UTC+1). A part marked unavailable means its SQL is not run or it failed: say so. Never invent a number.
+- Service checks: something is broken only if it has an open incident; one failed check without an incident is «один сбой, перепроверяю».
+- What waits for the owner is in «Решить» (Katiba's drafts, articles to approve, new обращения, Hakim's incidents) and in «Вручную» (halal_queue, guides_queue, guides_reports, reports_chat, reports_dm, open_circles to verify, teachers, nikah, blog_comments). When he asks what to do, say where it is («в "Решить" ждёт…»).
+- Nobody here can publish, change code, the database or settings from this chat. Katiba publishes only by his button in «Решить». If a fix is needed, Хаким offers «подготовлю отчёт для Claude»; if asked for it, Хаким writes a plain block starting with «Отчёт Хакима для Claude:».
+- Never repeat private messages, phone numbers or e-mails of people in full; nicks and counts are fine. No fatwas. His own habits and prayers are for his personal Марьям, not this team.
+- About 120 words in total unless he asks for detail; lists as «- » lines; **bold** only for key numbers.`;
+  try {
+    const r = await client.messages.create({ model: SONNET, max_tokens: 2000, system, messages: msgs });
+    logUsage('hq-chat', SONNET, r.usage);
+    const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+    return { status: 200, text: text || '[hakim] Не получилось ответить, спроси ещё раз.' };
+  } catch (e) {
+    console.error('hq chat', e?.status, e?.message);
+    return { status: 502, text: '' };
+  }
+}
+
+/** «Штаб» → «Спросить» (api/ask.js, op 'hq'). Only the owner. */
+export async function teamChat(res, b, token, client) {
+  const r = await teamAnswer(token, b.messages, client);
+  if (r.status === 403) return res.status(403).json({ error: 'owner' });
+  if (r.status === 400) return res.status(400).json({ error: 'empty' });
+  if (r.status !== 200) return res.status(502).json({ error: 'model' });
+  return res.status(200).json({ text: r.text });
+}

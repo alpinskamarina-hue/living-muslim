@@ -21,15 +21,15 @@ export interface Art {
   history: { at: string; act: string; note?: string }[]; first_seen: string; changed: string; live_at: string | null; indexnow_at: string | null;
   google: '' | 'yes' | 'no' | 'err'; google_note: string; google_at: string | null; sitemap_at: string | null; ai: '' | 'yes' | 'no' | 'err'; ai_note: string; ai_at: string | null;
 }
-interface Data { today: string; state: { last_sync: string | null; deploy_at: string | null; deploy_why: string } | null; list: Art[] }
+export interface BlogData { today: string; state: { last_sync: string | null; deploy_at: string | null; deploy_why: string } | null; list: Art[] }
 
-async function loadBlog(): Promise<Data> {
+export async function loadBlog(): Promise<BlogData> {
   const t = await accessToken();
   const r = await fetch(`${SB}/rest/v1/rpc/lm_blog_admin`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t ?? KEY}`, 'Content-Type': 'application/json' }, body: '{}' });
   if (!r.ok) throw new Error(r.status === 404 ? 'nosql' : String(r.status));
   const d = await r.json();
   if (!d) throw new Error('owner');
-  return d as Data;
+  return d as BlogData;
 }
 async function op<T>(body: Record<string, unknown>): Promise<T & { error?: string }> {
   const t = await accessToken();
@@ -218,9 +218,23 @@ function Card({ a, list, today, open }: { a: Art; list: Art[]; today: string; op
   );
 }
 
+/** «Штаб» → «Решить»: one article waiting for «Утвердить», with the same buttons as in Катиба → «Статьи блога». */
+export function BlogDecision({ a, d, onDone, onOpen }: { a: Art; d: BlogData; onDone: () => void; onOpen: () => void }) {
+  const [fix, setFix] = useState(false);
+  const pair = pairOf(a, d.list);
+  return (
+    <div className="bl-dec">
+      <Card a={a} list={d.list} today={d.today} open={onOpen} />
+      <Actions a={a} pair={pair} fix={fix} setFix={setFix} onDone={onDone} />
+    </div>
+  );
+}
+/** Articles that wait for the owner (RU first, an EN pair inside its RU card). */
+export const blogWaiting = (d: BlogData) => groups(d.list).filter((a) => a.status === 'pending' || a.changed_after);
+
 /** Катиба → «Статьи блога». */
 export function BlogReview({ onCount }: { onCount?: (n: number) => void }) {
-  const [d, setD] = useState<Data | null>(null);
+  const [d, setD] = useState<BlogData | null>(null);
   const [err, setErr] = useState('');
   const [openK, setOpenK] = useState<string | null>(null);
   const load = () => loadBlog().then((x) => { setD(x); setErr(''); onCount?.(x.list.filter((a) => a.status === 'pending').length); }, (e) => setErr(String(e.message)));
@@ -278,7 +292,7 @@ function LateCard({ a, text }: { a: Art; text: string }) {
 }
 
 export function HakimBlog() {
-  const [d, setD] = useState<Data | null>(null);
+  const [d, setD] = useState<BlogData | null>(null);
   const [err, setErr] = useState('');
   useEffect(() => { loadBlog().then(setD, (e) => setErr(String(e.message))); }, []);
   if (err === 'nosql') return <section className="adm-box hk-box"><b>Блог</b><p className="tiny">Нужно запустить blog-approve.sql в Supabase.</p></section>;

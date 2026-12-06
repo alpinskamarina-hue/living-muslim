@@ -9,7 +9,7 @@ import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
 import { guest } from './_guest.js';
 import { bookChapter } from './_book.js';
-import { hakimAnswer, hakimChat } from './_hakim.js';
+import { hakimAnswer, hakimChat, teamChat } from './_hakim.js';
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
 
@@ -186,6 +186,8 @@ export default async function handler(req, res) {
 
   // «Для владельца» → Хаким: the owner's technical director, only for the owner (api/_hakim.js). No daily limit.
   if (b.op === 'hakim') return hakimChat(res, b, token, client);
+  // «Для владельца» → «Штаб» → «Спросить»: one chat with the whole team (Хаким, Катиба, Обращения).
+  if (b.op === 'hq') return teamChat(res, b, token, client);
   // «Для владельца» → Катиба: «Поправить», «Написать пост», «Собрать черновики» (api/_katiba.js).
   if (b.op === 'katiba') return katibaOwner(res, b, token, client, process.env.PUSH_SECRET);
   // «Для владельца» → Катиба → «Статьи блога»: «Утвердить», «Поправить», читать черновик (api/_blog.js).

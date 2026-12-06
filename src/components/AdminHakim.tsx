@@ -15,12 +15,12 @@ const REPO = 'alpinskamarina-hue/living-muslim';
 
 interface Check { k: string; ok: boolean; ms: number; note: string; at: string }
 interface DayRow { k: string; runs: number; fails: number; avg: number; max: number }
-interface Inc { id: number; k: string; title: string; level: 'red' | 'yellow'; info: Record<string, any>; opened: string; closed?: string | null }
+export interface Inc { id: number; k: string; title: string; level: 'red' | 'yellow'; info: Record<string, any>; opened: string; closed?: string | null }
 interface Kpi { day?: string; people: number; peoplePrev: number; signins: number; signinsAvg: number; signinsPrev?: number; errors: number; errorsPrev?: number }
 interface Report { day: string; kind: string; text: string; data: { kpi?: Kpi; commits?: { sha: string; msg: string }[]; gaps?: { pages: string[]; sql: string[] } }; at: string }
-interface Settings { morning?: boolean; urgent?: boolean; night?: boolean; tg?: boolean; weekly?: boolean }
-interface State {
-  last: Check[]; day: DayRow[]; open: Inc[]; settings: Settings; reports: Report[]; incidents: Inc[];
+export interface HakimSettings { morning?: boolean; urgent?: boolean; night?: boolean; tg?: boolean; weekly?: boolean }
+export interface HakimState {
+  last: Check[]; day: DayRow[]; open: Inc[]; settings: HakimSettings; reports: Report[]; incidents: Inc[];
   today: { people: number; signins: number; errors: number }; subs: number;
 }
 interface Msg { role: 'user' | 'assistant'; content: string }
@@ -112,7 +112,7 @@ function reportFor(i: Inc) {
 
 const copy = copyText;
 
-function IncCard({ i }: { i: Inc }) {
+export function IncCard({ i }: { i: Inc }) {
   const [at, mark] = useSent(`inc:${i.id}`);
   const send = async () => { if (await copy(reportFor(i))) mark(); };
   const f = i.info || {};
@@ -135,6 +135,11 @@ function IncCard({ i }: { i: Inc }) {
     </section>
   );
 }
+
+/** Hakim's state (for «Штаб»). */
+export const hakimLoad = () => call<HakimState>('lm_admin_hakim');
+export const hakimSet = (p: HakimSettings) => call<HakimSettings>('lm_admin_hakim_set', { p_settings: p });
+export { Rich };
 
 // ===== chat =====
 
@@ -221,7 +226,7 @@ function CopyBtn({ text }: { text: string }) {
 
 // ===== services =====
 
-function Services({ st, onCheck, busy }: { st: State; onCheck: () => void; busy: boolean }) {
+function Services({ st, onCheck, busy }: { st: HakimState; onCheck: () => void; busy: boolean }) {
   const [commits, setCommits] = useState<{ sha: string; msg: string; at: string }[] | null>(null);
   useEffect(() => {
     const since = new Date(Date.now() - 7 * 86400000).toISOString();
@@ -277,8 +282,8 @@ function Services({ st, onCheck, busy }: { st: State; onCheck: () => void; busy:
 
 // ===== settings =====
 
-function SettingsView({ st, reload }: { st: State; reload: () => void }) {
-  const [s, setS] = useState<Settings>(st.settings || {});
+function SettingsView({ st, reload }: { st: HakimState; reload: () => void }) {
+  const [s, setS] = useState<HakimSettings>(st.settings || {});
   const [here, setHere] = useState<boolean | null>(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -287,9 +292,9 @@ function SettingsView({ st, reload }: { st: State; reload: () => void }) {
       setHere(Boolean(await call<boolean>('lm_admin_hakim_has_sub', { p_endpoint: sub.endpoint }).catch(() => false)));
     }).catch(() => setHere(false));
   }, []);
-  const flip = async (k: keyof Settings, v: boolean) => {
+  const flip = async (k: keyof HakimSettings, v: boolean) => {
     setS({ ...s, [k]: v });
-    try { setS(await call<Settings>('lm_admin_hakim_set', { p_settings: { [k]: v } })); } catch { setMsg('Не сохранилось, попробуй ещё раз.'); }
+    try { setS(await call<HakimSettings>('lm_admin_hakim_set', { p_settings: { [k]: v } })); } catch { setMsg('Не сохранилось, попробуй ещё раз.'); }
   };
   const phone = async (on: boolean) => {
     setMsg('');
@@ -298,7 +303,7 @@ function SettingsView({ st, reload }: { st: State; reload: () => void }) {
     const r = await call<string>('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: on }).catch(() => 'err');
     if (r === 'ok') { setHere(on); reload(); } else setMsg(r === 'no push' ? 'Сначала включи уведомления на этом телефоне: Профиль → Напоминания.' : 'Не получилось, попробуй ещё раз.');
   };
-  const T = ({ k, label, def = true }: { k: keyof Settings; label: string; def?: boolean }) => (
+  const T = ({ k, label, def = true }: { k: keyof HakimSettings; label: string; def?: boolean }) => (
     <label className="hk-tog"><span>{label}</span><span className="switch"><input type="checkbox" checked={s[k] ?? def} onChange={(e) => flip(k, e.target.checked)} /><span /></span></label>
   );
   return (
@@ -323,12 +328,12 @@ function SettingsView({ st, reload }: { st: State; reload: () => void }) {
 // ===== main =====
 
 export function AdminHakim() {
-  const [st, setSt] = useState<State | null>(null);
+  const [st, setSt] = useState<HakimState | null>(null);
   const [err, setErr] = useState('');
   const [view, setView] = useState<'main' | 'chat' | 'svc' | 'set'>('main');
   const [busy, setBusy] = useState('');
 
-  const load = () => call<State>('lm_admin_hakim').then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
+  const load = () => call<HakimState>('lm_admin_hakim').then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
   useEffect(() => { load(); }, []);
 
   const run = async (what: 'check' | 'morning') => {

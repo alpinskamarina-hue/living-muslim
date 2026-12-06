@@ -1,0 +1,435 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { accessToken } from '../auth';
+import { hush, listen, sttAvailable, type Listening } from '../speech';
+import { KatibaFace } from '../aiLook';
+import { fbAdmin, type FbAdmin } from '../feedback';
+import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } from '../hq';
+import { AdminHakim, HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
+import { AdminKatiba, DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type KatibaData } from './AdminKatiba';
+import { AdminFeedback, FbCard } from './AdminFeedback';
+import { BlogDecision, blogWaiting, loadBlog, type BlogData } from './AdminBlogReview';
+
+// «Для владельца» → «Штаб» (06.12.2026, макет /mnt/project-files/owner-hq/mockup.png утверждён). The assistants work
+// by themselves; the owner only decides. Four views: «Решить» (one feed of everything that waits for him, from every
+// assistant), «Команда» (each assistant: room, work, trust rules, its manual screens), «Спросить» (one chat with the
+// whole team, api/ask.js op 'hq') and «Вручную» (all old tabs, nothing removed). The registry is src/hq.ts.
+
+type View = 'inbox' | 'team' | 'ask' | 'manual';
+interface Data {
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null;
+  manual: Partial<Record<ManualKey, number>>; at: number;
+}
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, manual: {}, at: 0 };
+
+async function loadAll(): Promise<Data> {
+  const safe = <T,>(p: Promise<T>) => p.then((x) => x ?? null).catch(() => null);
+  const [hakim, katiba, blog, fb, manual] = await Promise.all([
+    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), manualCounts().catch(() => ({})),
+  ]);
+  return { hakim, katiba, blog, fb, manual, at: Date.now() };
+}
+
+/** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
+export function AgentFace({ id, size = 24 }: { id: AgentId; size?: number }) {
+  if (id === 'hakim') return <HakimFace size={size} round />;
+  if (id === 'katiba') return <KatibaFace size={size} />;
+  if (id === 'fb') return <span className="hq-sign fb" style={{ width: size, height: size, fontSize: size * 0.36 }}>Ю·М</span>;
+  return <span className="hq-sign soon" style={{ width: size, height: size, fontSize: size * 0.45 }}>{agentOf(id).letter}</span>;
+}
+
+// ===== what waits for the owner =====
+
+interface Card { key: string; agent: AgentId; tag: [string, string]; rank: number; node: ReactNode }
+
+function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void): Card[] {
+  const out: Card[] = [];
+  for (const i of d.hakim?.open ?? []) {
+    out.push({ key: `inc${i.id}`, agent: 'hakim', tag: i.level === 'red' ? ['не работает', 'bug'] : ['посмотреть', 'look'], rank: i.level === 'red' ? 0 : 5, node: <IncCard i={i} /> });
+  }
+  const today = katibaDay(new Date());
+  const tomorrow = katibaDay(new Date(Date.now() + 86400000));
+  for (const x of (d.katiba?.drafts ?? []).filter((x) => x.status === 'draft' && x.day <= tomorrow).sort((a, b) => a.at.localeCompare(b.at))) {
+    out.push({ key: `kt${x.id}`, agent: 'katiba', tag: ['пост', 'post'], rank: x.day === today ? 2 : 4, node: <DraftCard d={x} reload={reload} /> });
+  }
+  if (d.blog) {
+    for (const a of blogWaiting(d.blog)) {
+      out.push({ key: `bl${a.lang}${a.slug}`, agent: 'katiba', tag: ['статья', 'post'], rank: 3, node: <BlogDecision a={a} d={d.blog} onDone={reload} onOpen={() => openRoom('katiba', 'blog')} /> });
+    }
+  }
+  for (const x of (d.fb?.items ?? []).filter((x) => x.status === 'new' && x.kind !== 'praise')) {
+    out.push({ key: `fb${x.id}`, agent: 'fb', tag: x.kind === 'bug' ? ['баг', 'bug'] : x.kind === 'idea' ? ['идея', 'idea'] : ['вопрос', 'q'], rank: x.kind === 'bug' ? 1 : x.kind === 'question' ? 6 : 7, node: <FbCard x={x} onChange={reload} /> });
+  }
+  return out.sort((a, b) => a.rank - b.rank);
+}
+
+const manualWaiting = (d: Data) => (Object.entries(d.manual) as [ManualKey, number][]).filter(([, v]) => v > 0);
+/** The number on «Решить»: cards + the manual screens that have something waiting. */
+const waitCount = (d: Data) => inboxCards(d, () => {}, () => {}).length + manualWaiting(d).reduce((s, [, v]) => s + v, 0);
+const countFor = (d: Data, id: AgentId) => {
+  const cards = inboxCards(d, () => {}, () => {}).filter((c) => c.agent === id).length;
+  const man = agentOf(id).manual.reduce((s, k) => s + (d.manual[k] ?? 0), 0);
+  return cards + man;
+};
+
+/** What the team did by itself in the last day, from data each assistant already keeps. */
+function doneLine(d: Data): string[] {
+  const out: string[] = [];
+  const day = Date.now() - 86400000;
+  const rounds = d.hakim?.day?.find((r) => r.k === 'site')?.runs;
+  if (rounds) out.push(`Хаким проверил сервисы ${rounds} раз`);
+  if (d.hakim?.reports?.some((r) => r.kind === 'morning' && r.day === katibaDay(new Date()))) out.push('утренняя сводка готова');
+  const today = katibaDay(new Date());
+  const pub = (d.katiba?.drafts ?? []).filter((x) => x.status === 'published' && x.day === today).length;
+  if (pub) out.push(`Катиба: постов сегодня ${pub}`);
+  const told = (d.fb?.items ?? []).filter((x) => x.delivered && x.done_at && Date.parse(x.done_at) > day).length;
+  if (told) out.push(`людям сообщили ответ: ${told}`);
+  const live = (d.blog?.list ?? []).filter((a) => a.live_at && Date.parse(a.live_at) > day).length;
+  if (live) out.push(`статей вышло: ${live}`);
+  return out;
+}
+
+function Health({ st, onOpen }: { st: HakimState | null; onOpen: () => void }) {
+  if (!st) return null;
+  const red = st.open.filter((i) => i.level === 'red').length;
+  const k = st.reports.find((r) => r.kind === 'morning')?.data?.kpi;
+  return (
+    <button type="button" className={`hq-health${red ? ' bad' : ''}`} onClick={onOpen}>
+      <HakimFace size={36} round />
+      <span>
+        <b>Хаким: {red ? `не работает ${red}` : 'всё работает'}</b>
+        {' · '}{k ? `${k.people} человек вчера` : `${st.today.people} человек сегодня`}{' · '}{st.today.errors ? `ошибок за сутки ${st.today.errors}` : 'ошибок нет'}
+      </span>
+    </button>
+  );
+}
+
+function Inbox({ d, loading, reload, openRoom, openManual }: { d: Data; loading: boolean; reload: () => void; openRoom: (a: AgentId, v?: string) => void; openManual: (k: ManualKey) => void }) {
+  const cards = inboxCards(d, reload, openRoom);
+  const man = manualWaiting(d);
+  const done = doneLine(d);
+  if (loading && !d.at) return <p className="tiny">Собираю, что ждёт тебя…</p>;
+  return (
+    <div className="hq-inbox">
+      <Health st={d.hakim} onOpen={() => openRoom('hakim')} />
+      <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{cards.length > 0 && <i>сначала срочное</i>}</div>
+      {!cards.length && !man.length && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
+      {cards.map((c) => {
+        const a = agentOf(c.agent);
+        return (
+          <div key={c.key} className="hq-dec">
+            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{c.agent === 'hakim' && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
+            {c.node}
+          </div>
+        );
+      })}
+      {man.length > 0 && (
+        <div className="hq-dec hq-man">
+          <div className="hq-dec-h"><span className="hq-sign soon" style={{ width: 22, height: 22, fontSize: 10 }}>✓</span><b>Проверки вручную</b><span className="hq-tag look">пока без помощника</span></div>
+          <p className="tiny">Здесь пока нет помощника, нужно посмотреть самому:</p>
+          <div className="hq-chips">{man.map(([k, v]) => <button key={k} type="button" onClick={() => openManual(k)}>{MANUAL[k][0]} · {v}</button>)}</div>
+        </div>
+      )}
+      {done.length > 0 && <button type="button" className="hq-done" onClick={() => openRoom('hakim')}>✓ Сделали сами: {done.join(' · ')} ›</button>}
+      <button type="button" className="link-btn" onClick={reload} disabled={loading}>{loading ? 'Обновляю…' : '↻ Обновить'}</button>
+    </div>
+  );
+}
+
+// ===== the team =====
+
+function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
+  const [how, setHow] = useState(false);
+  const live = AGENTS.filter((a) => !a.soon);
+  const soon = AGENTS.filter((a) => a.soon);
+  const status = (id: AgentId) => {
+    if (id === 'hakim') { const red = d.hakim?.open.filter((i) => i.level === 'red').length ?? 0; return red ? `не работает: ${red}` : d.hakim ? 'всё работает' : ''; }
+    if (id === 'katiba') { const next = (d.katiba?.drafts ?? []).filter((x) => x.status === 'draft').sort((a, b) => a.at.localeCompare(b.at))[0]; return next ? `ждёт тебя пост на ${new Date(next.at).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' })}` : 'постов на утверждение нет'; }
+    if (id === 'fb') { const c = d.fb?.counts; return c ? `новых: ${c.new}${c.bug ? `, баги: ${c.bug}` : ''}` : ''; }
+    return '';
+  };
+  return (
+    <div className="hq-team">
+      <p className="tiny">{live.length} работают · {soon.length} можно добавить</p>
+      {live.map((a) => {
+        const n = countFor(d, a.id);
+        return (
+          <button key={a.id} type="button" className="hq-ag" onClick={() => openRoom(a.id)}>
+            <AgentFace id={a.id} size={46} />
+            <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em>{status(a.id) || a.does}</em></span>
+            {n > 0 && <i className="hq-cnt">{n}</i>}
+          </button>
+        );
+      })}
+      <div className="hq-sec"><span>Можно добавить</span><i>мои идеи</i></div>
+      {soon.map((a) => {
+        const n = a.manual.reduce((s, k) => s + (d.manual[k] ?? 0), 0);
+        return (
+          <div key={a.id} className="hq-ag soon">
+            <AgentFace id={a.id} size={46} />
+            <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em>Сейчас это {a.manual.length} ручных экранов{n ? `, ждут ${n}` : ''}</em></span>
+          </div>
+        );
+      })}
+      <button type="button" className="hq-add" onClick={() => setHow((v) => !v)}>+ Новый помощник</button>
+      {how && <p className="hq-note">Скажи Claude, что новый помощник должен делать и что ему можно без тебя. Он нарисует макет, а после «утверждаю» помощник появится здесь со своей комнатой и правилами, а его карточки сами придут в «Решить». Кабинет перестраивать не нужно.</p>}
+    </div>
+  );
+}
+
+// ===== trust rules =====
+
+type Mode = string;
+interface RuleRow { label: string; value?: Mode; opts?: [Mode, string][]; set?: (v: Mode) => Promise<void>; fixed?: string; note?: string }
+
+function RuleItem({ r }: { r: RuleRow }) {
+  const [v, setV] = useState(r.value);
+  const [busy, setBusy] = useState(false);
+  const pick = async (m: Mode) => {
+    if (!r.set || m === v) return;
+    const was = v; setV(m); setBusy(true);
+    try { await r.set(m); } catch { setV(was); alert('Не сохранилось. Проверь интернет.'); }
+    setBusy(false);
+  };
+  return (
+    <div className="hq-rule">
+      <b>{r.label}</b>
+      {r.fixed ? <span className="hq-fixed">🔒 {r.fixed}</span> : (
+        <div className="hq-tri">{(r.opts ?? []).map(([m, t]) => <button key={m} type="button" disabled={busy} aria-pressed={v === m} onClick={() => pick(m)}>{t}</button>)}</div>
+      )}
+      {r.note && <small>{r.note}</small>}
+    </div>
+  );
+}
+
+function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) {
+  let rows: RuleRow[] = [];
+  let never = '';
+  if (id === 'hakim') {
+    const s: HakimSettings = d.hakim?.settings ?? {};
+    const set = (p: HakimSettings) => hakimSet(p).then(reload);
+    rows = [
+      { label: 'Если что-то сломалось', value: s.urgent !== false ? 'self' : 'tell', opts: [['self', 'Сразу пуш тебе'], ['tell', 'Только в сводке']], set: (v) => set({ urgent: v === 'self' }) },
+      { label: 'Ночью', value: s.night !== false ? 'crit' : 'all', opts: [['crit', 'Будить только из-за сайта и входа'], ['all', 'Из-за любой поломки']], set: (v) => set({ night: v === 'crit' }) },
+      { label: 'Утренняя сводка в 07:00', value: s.morning !== false ? 'on' : 'off', opts: [['on', 'Сам присылает'], ['off', 'Не надо']], set: (v) => set({ morning: v === 'on' }) },
+      { label: 'Отчёт для Claude, если надо чинить', fixed: 'Готовит сам, отправляешь ты' },
+    ];
+    never = 'менять код, базу и настройки, выкладывать на сайт.';
+  } else if (id === 'katiba') {
+    const c: Cfg = d.katiba?.cfg ?? {};
+    const set = (p: Cfg) => katibaCfgSet(p).then(reload);
+    rows = [
+      { label: 'Пост в главный круг', value: c.auto ? 'self' : 'ask', opts: [['ask', 'Спросит меня'], ['self', 'Сама, если я молчу до 12:00']], set: (v) => set({ auto: v === 'self' }), note: c.auto ? 'Если ты не ответил до 12:00, черновики выйдут в своё время.' : 'Если ты не ответил до 12:00, пост не выйдет.' },
+      { label: 'Черновики каждое утро (07:30)', value: c.off ? 'off' : 'on', opts: [['on', 'Готовит сама'], ['off', 'Выключено']], set: (v) => set({ off: v === 'off' }) },
+      { label: 'Пуш людям на главный пост дня', value: c.push !== false ? 'on' : 'off', opts: [['on', 'Да, не чаще 1 в день'], ['off', 'Без пушей']], set: (v) => set({ push: v === 'on' }) },
+      { label: 'Статья в блог', fixed: 'Всегда ждёт твоё «Утвердить» (твоё правило)' },
+    ];
+    never = 'писать о ценах и поломках, раскрывать данные людей, давать фетвы.';
+  } else if (id === 'fb') {
+    rows = [
+      { label: 'Пуш тебе о поломке', fixed: 'Только если у 3 и больше человек за 3 часа' },
+      { label: 'Идеи и вопросы', fixed: 'Без пушей: в «Решить» и в сводку Хакима' },
+      { label: 'Сказать человеку «починили»', fixed: 'Помощник человека скажет сам после твоего ✓' },
+      { label: '«Всё ли получается?»', fixed: 'Спрашивает мягко: не чаще раза в 4 дня, не в намаз' },
+    ];
+    never = 'показывать ник человека, если он просил без ника.';
+  }
+  return (
+    <div className="hq-rules">
+      <p className="tiny">Здесь решаешь, что помощник делает без тебя. Начинаем осторожно, отпускаешь, когда доверяешь.</p>
+      {rows.map((r) => <RuleItem key={`${id}${r.label}${r.value ?? ''}`} r={r} />)}
+      {never && <div className="hq-never"><b>Никогда, при любых правилах:</b> {never}</div>}
+    </div>
+  );
+}
+
+// ===== a room =====
+
+function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void }) {
+  const a = agentOf(id);
+  const [view, setView] = useState<'work' | 'rules' | 'manual'>('work');
+  const work = id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : null;
+  return (
+    <div className={`hq-room r-${id}`}>
+      <div className="hq-room-h">
+        <button type="button" className="hq-back" onClick={back} aria-label="Назад к команде">‹</button>
+        <AgentFace id={id} size={40} />
+        <span className="hq-t"><b>{a.name}</b><small>{a.role}</small></span>
+      </div>
+      <div className="hk-tabs hq-room-tabs">
+        <button type="button" aria-pressed={view === 'work'} onClick={() => setView('work')}>Работа</button>
+        <button type="button" aria-pressed={view === 'rules'} onClick={() => setView('rules')}>Правила</button>
+        {a.manual.length > 0 && <button type="button" aria-pressed={view === 'manual'} onClick={() => setView('manual')}>Ручные экраны</button>}
+      </div>
+      {view === 'work' && work}
+      {view === 'rules' && <Rules id={id} d={d} reload={reload} />}
+      {view === 'manual' && (
+        <div className="hq-links">
+          <p className="tiny">На случай, если захочешь проверить сам.</p>
+          {a.manual.map((k) => <button key={k} type="button" className="hq-link" onClick={() => openManual(k)}><span className="hq-t">{MANUAL[k][0]}<small>{MANUAL[k][1]}</small></span>{d.manual[k] ? <i className="hq-cnt">{d.manual[k]}</i> : <em>›</em>}</button>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ===== one chat with the whole team =====
+
+interface Msg { role: 'user' | 'assistant'; content: string }
+const CHAT = 'lm.hq.chat';
+const CHIPS = ['Что у нас за ночь и что мне сделать сегодня?', '@Хаким откуда пришли люди за неделю?', '@Катиба какие посты зашли лучше всего?', '@Обращения что чаще всего просят люди?'];
+const WHO: Record<string, AgentId> = { hakim: 'hakim', katiba: 'katiba', fb: 'fb' };
+
+/** «[hakim] … [katiba] …» → one line per assistant. Text without a marker is Хаким's. */
+function parts(text: string): [AgentId, string][] {
+  const out: [AgentId, string][] = [];
+  const re = /\[(hakim|katiba|fb)\]/g;
+  let m: RegExpExecArray | null; let last = 0; let who: AgentId = 'hakim';
+  while ((m = re.exec(text))) {
+    const t = text.slice(last, m.index).trim();
+    if (t) out.push([who, t]);
+    who = WHO[m[1]]; last = m.index + m[0].length;
+  }
+  const t = text.slice(last).trim();
+  if (t) out.push([who, t]);
+  return out;
+}
+
+function TeamChat() {
+  const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(localStorage.getItem(CHAT) || '[]'); } catch { return []; } });
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [rec, setRec] = useState(false);
+  const [micErr, setMicErr] = useState('');
+  const mic = useRef<Listening | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => () => mic.current?.abort(), []);
+  useEffect(() => { try { localStorage.setItem(CHAT, JSON.stringify(msgs.slice(-30))); } catch { /* */ } end.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy]);
+  const startMic = () => {
+    if (busy || rec) return;
+    setMicErr(''); hush();
+    if (!sttAvailable()) { setMicErr('Здесь запись голоса не работает. Нажми микрофон на клавиатуре телефона.'); return; }
+    const before = q.trim();
+    const l = listen('ru-RU', (t) => setQ(before ? `${before} ${t}` : t), (t0, e) => {
+      mic.current = null; setRec(false);
+      if (e === 'not-allowed' || e === 'service-not-allowed') setMicErr('Нет доступа к микрофону. Разреши его в настройках браузера.');
+      else if (t0) setQ(before ? `${before} ${t0}`.trim() : t0);
+    });
+    if (!l) { setMicErr('Не получилось включить микрофон.'); return; }
+    mic.current = l; setRec(true);
+  };
+  const ask = async (text: string) => {
+    text = text.trim();
+    if (!text || busy) return;
+    const next: Msg[] = [...msgs, { role: 'user', content: text }];
+    setMsgs(next); setQ(''); setBusy(true);
+    try {
+      const t = await accessToken();
+      const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'hq', messages: next.slice(-12) }) });
+      const j = await r.json().catch(() => ({}));
+      setMsgs([...next, { role: 'assistant', content: r.ok && j.text ? j.text : r.status === 403 ? 'Команда отвечает только владельцу. Войди своей почтой.' : 'Не получилось ответить, попробуй ещё раз через минуту.' }]);
+    } catch { setMsgs([...next, { role: 'assistant', content: 'Нет связи. Попробуй ещё раз.' }]); }
+    setBusy(false);
+  };
+  return (
+    <div className="hk-chat hq-chat">
+      <p className="tiny">Пиши как в группу: отвечает тот, чьё это дело, или несколько сразу. Позвать одного: @Хаким, @Катиба, @Обращения.</p>
+      {msgs.map((m, i) => m.role === 'user' ? <div key={i} className="hk-me">{m.content}</div> : (
+        <div key={i} className="hq-ans">
+          {parts(m.content).map(([who, t], j) => (
+            <div key={j} className="hq-from"><AgentFace id={who} size={24} /><div><b>{agentOf(who).name}</b><Rich text={t} /></div></div>
+          ))}
+        </div>
+      ))}
+      {busy && <div className="hq-ans hk-typing">Команда смотрит данные…</div>}
+      <div ref={end} />
+      <div className="hk-chips">{CHIPS.map((c) => <button key={c} type="button" onClick={() => ask(c)} disabled={busy}>{c}</button>)}</div>
+      <form className={`hk-input${rec ? ' rec' : ''}`} onSubmit={(e) => { e.preventDefault(); if (rec) mic.current?.stop(); else void ask(q); }}>
+        <textarea value={q} onChange={(e) => setQ(e.target.value)} readOnly={rec} placeholder={rec ? 'Говори… Нажми ■, когда закончишь' : 'Спроси команду…'} rows={1} maxLength={2000} />
+        {rec ? <button type="submit" className="hk-mic on" aria-label="Остановить запись"><i /></button>
+          : q.trim() ? <button type="submit" className="pri-btn" disabled={busy}>➤</button>
+            : <button type="button" className="hk-mic" disabled={busy} onClick={startMic} aria-label="Сказать голосом"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg></button>}
+      </form>
+      {micErr && <p className="tiny hk-warn">{micErr}</p>}
+      {msgs.length > 0 && <button type="button" className="link-btn" onClick={() => setMsgs([])}>Очистить переписку</button>}
+    </div>
+  );
+}
+
+// ===== the old screens =====
+
+function Manual({ d, open }: { d: Data; open: (k: ManualKey) => void }) {
+  const groups = AGENTS.filter((a) => a.manual.length);
+  return (
+    <div className="hq-manual">
+      <p className="tiny">Все старые вкладки здесь, ничего не удалено. Они сгруппированы по тому, кто за них отвечает. Когда появится новый помощник, его плитки переедут к нему.</p>
+      {groups.map((a) => (
+        <div key={a.id} className="hq-grp">
+          <h4><AgentFace id={a.id} size={22} />{a.soon ? `Пока без помощника: ${a.id === 'amin' ? 'проверки' : 'деньги и курсы'}` : `Под присмотром: ${a.name}`}</h4>
+          <div className="hq-tiles">
+            {a.manual.map((k) => (
+              <button key={k} type="button" onClick={() => open(k)}>
+                <b>{MANUAL[k][0]}</b><small>{MANUAL[k][1]}</small>
+                {d.manual[k] ? <i className="hq-cnt">{d.manual[k]}</i> : null}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ===== the page =====
+
+export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNode> }) {
+  const [d, setD] = useState<Data>(EMPTY);
+  const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<View>('inbox');
+  const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
+    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; } catch { /* */ }
+    return null;
+  });
+  const [man, setMan] = useState<ManualKey | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const reload = () => { setLoading(true); loadAll().then(setD).finally(() => setLoading(false)); };
+  useEffect(() => {
+    reload();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') loadAll().then(setD).catch(() => {}); }, 120000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => { if (room) setView('team'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const scrollTop = () => top.current?.scrollIntoView({ block: 'start' });
+  const go = (v: View) => { setView(v); setRoom(null); setMan(null); scrollTop(); };
+  const openRoom = (id: AgentId, v?: string) => { if (v === 'blog') { try { sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } } setView('team'); setRoom({ id, v }); setMan(null); scrollTop(); };
+  const openManual = (k: ManualKey) => { setView('manual'); setMan(k); setRoom(null); scrollTop(); };
+  const n = d.at ? waitCount(d) : 0;
+  const TABS: [View, string][] = [['inbox', 'Решить'], ['team', 'Команда'], ['ask', 'Спросить'], ['manual', 'Вручную']];
+  return (
+    <div className="hq" ref={top}>
+      <nav className="hq-nav" aria-label="Штаб">
+        {TABS.map(([v, t]) => (
+          <button key={v} type="button" aria-pressed={view === v} onClick={() => go(v)}>
+            <HqIcon v={v} />{t}{v === 'inbox' && n > 0 && <em>{n}</em>}
+          </button>
+        ))}
+      </nav>
+      {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} />}
+      {view === 'team' && (room ? <Room key={room.id} id={room.id} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team d={d} openRoom={(id) => openRoom(id)} />)}
+      {view === 'ask' && <TeamChat />}
+      {view === 'manual' && (man ? (
+        <div className="hq-man-open">
+          <div className="hq-room-h"><button type="button" className="hq-back" onClick={() => { setMan(null); reload(); }} aria-label="Назад">‹</button><span className="hq-t"><b>{MANUAL[man][0]}</b><small>{MANUAL[man][1]}</small></span></div>
+          {screens[man]()}
+        </div>
+      ) : <Manual d={d} open={openManual} />)}
+    </div>
+  );
+}
+
+function HqIcon({ v }: { v: View }) {
+  const p = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  if (v === 'inbox') return <svg {...p}><path d="M4 13l3-8h10l3 8v6H4z" /><path d="M4 13h5l1 2h4l1-2h5" /></svg>;
+  if (v === 'team') return <svg {...p}><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4" /></svg>;
+  if (v === 'ask') return <svg {...p}><path d="M4 5h16v10H9l-5 4z" /><path d="M8 9h8M8 12h5" /></svg>;
+  return <svg {...p}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>;
+}
