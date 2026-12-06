@@ -1,0 +1,38 @@
+# Blog review for the authors (06.12.2026). The owner approves every article in «Для владельца» → Катиба → «Статьи блога»
+# (supabase/blog-approve.sql). Every 20 minutes this copies the list of articles with their status and his «Поправить»
+# words into blog/_review.json on the separate branch «blog-review», so the project «Living Muslim SEO Geo» can read it:
+# https://raw.githubusercontent.com/alpinskamarina-hue/living-muslim/blog-review/blog/_review.json
+# It never touches main (so the site and Хаким's deploy check are not disturbed). No secrets: the list is public.
+name: blog-review
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: blog-review
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the review list
+        run: |
+          curl -sf -X POST 'https://pbpllsoiesquknuibyyj.supabase.co/rest/v1/rpc/lm_blog_review' \
+            -H 'apikey: sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo' -H 'Content-Type: application/json' -d '{}' \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); d.pop("updated",None); print(json.dumps(d,ensure_ascii=False,indent=1,sort_keys=True))' > /tmp/review.json
+      - name: Save to the blog-review branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q r && cd r
+          git config user.name 'Living Muslim review' && git config user.email 'review@living-muslim.app'
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin blog-review; then git checkout -q -B blog-review FETCH_HEAD; else git checkout -q --orphan blog-review; fi
+          mkdir -p blog
+          if [ -f blog/_review.json ] && cmp -s /tmp/review.json blog/_review.json; then echo 'no change'; exit 0; fi
+          cp /tmp/review.json blog/_review.json
+          printf '# blog-review\n\nThe status of every blog article for the authors. Written by .github/workflows/blog-review.yml on main. Read blog/README.md on main.\n' > README.md
+          git add blog/_review.json README.md
+          git commit -q -m "blog review $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin blog-review

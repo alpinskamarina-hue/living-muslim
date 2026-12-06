@@ -7,6 +7,7 @@ import { gaCron, gaRefresh } from './_ga.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { hakimCron, hakimOwner } from './_hakim.js';
 import { katibaCron } from './_katiba.js';
+import { blogCron } from './_blog.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -423,5 +424,6 @@ export default async function handler(req, res) {
   const ga = await gaCron(secret, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   const hakim = await hakimCron(secret, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   const katiba = await katibaCron(secret, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba });
+  const blog = await blogCron(secret, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog });
 }

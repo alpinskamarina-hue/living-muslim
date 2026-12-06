@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { accessToken } from '../auth';
 import { currentSubscription } from '../push';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
+import { HakimBlog } from './AdminBlogReview';
 
 // «Для владельца» → Хаким (05.12.2026): the owner's technical director. Morning summary, what is broken right now,
 // a chat on live numbers, the state of every service and his settings. Data: supabase/hakim.sql; checks, summary
@@ -415,6 +416,7 @@ export function AdminHakim() {
             </div>
           </section>
           {yellow.map((i) => <IncCard key={i.id} i={i} />)}
+          <HakimBlog />
           {!st.subs && <p className="tiny">Чтобы сводка и тревоги приходили пушем, включи «Пуши Хакима на этот телефон» в Настройках.</p>}
         </>
       )}
