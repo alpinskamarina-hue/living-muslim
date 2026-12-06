@@ -1,5 +1,6 @@
-// «Тебе может пригодиться» at the foot of every service page (mockup approved 04.12.2026): four services that fit
-// this page, as tiles with an icon and a short line, and one button to /services. Replaced 19 equal pill links.
+// «Тебе может пригодиться» at the foot of every service page (mockup approved 04.12.2026): two services that fit
+// this page (four took too much room, owner 06.12.2026), as tiles with an icon and a short line, and one button to
+// /services. Replaced 19 equal pill links.
 import { LANG, _t, _tj } from '../i18n';
 import { PIcon } from './PIcon';
 import { track } from '../usage';
@@ -30,7 +31,7 @@ const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string
   nikah: { ic: 'rings', t: () => _t("Никах"), s: () => _t("Анкеты рядом, вали по выбору") },
 };
 
-/** Four neighbours for each page, by what a person there needs next. */
+/** Neighbours for each page, best first: the first two are shown (the rest stand in if one is the page itself). */
 const NEAR: Record<string, K[]> = {
   prayer: ['qibla', 'mosques', 'ramadan', 'quran'],
   qibla: ['prayer', 'mosques', 'quran', 'azkar'],
@@ -61,7 +62,7 @@ const TOTAL = Object.keys(INFO).length;
 
 export function SvcMore({ page, sec }: { page: string; sec: string }) {
   const pre = LANG === 'en' ? '/en' : '';
-  const near = (NEAR[page] ?? ['prayer', 'qibla', 'quran', 'halal']).filter((k) => k !== page && (k !== 'english' || LANG !== 'en')).slice(0, 4);
+  const near = (NEAR[page] ?? ['prayer', 'qibla', 'quran', 'halal']).filter((k) => k !== page && (k !== 'english' || LANG !== 'en')).slice(0, 2);
   return (
     <nav className="sv-near" aria-label={_t("Тебе может пригодиться")}>
       <small className="fd-lbl">{_t("Тебе может пригодиться")}</small>
