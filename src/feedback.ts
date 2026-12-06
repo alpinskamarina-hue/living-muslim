@@ -24,6 +24,8 @@ interface FbState {
   sent?: number;          // the person wrote to the team (any kind)
   secs?: Record<string, string[]>; // days a section was opened (up to 2)
   errAt?: number;         // the last «что-то пошло не так» line
+  real?: boolean;         // `first` was moved back to the real start (earliest prayer or habit), see fbInit
+  today?: [string, string[]]; // sections opened today (for the first-day question)
 }
 
 const get = (): FbState => {
@@ -36,9 +38,16 @@ const dayStr = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 
 export const askingOn = () => !get().never;
 export function setAsking(on: boolean) { const s = get(); put({ ...s, never: !on }); }
-/** The first run of this code counts as day 1 (people who came before it are asked from now on, not at once). */
-export function fbInit() {
-  const s = get();
+/** Day 1 is the day the person really started (earliest marked prayer or habit), not the day this code first ran:
+ *  06.12 bug: everyone who came before 06.12 counted «day 1» on 06.12, so nobody was asked for days. */
+export function fbInit(st?: { prayers?: Record<string, unknown>; habits?: { createdAt?: string }[] }) {
+  let s = get();
+  if (!s.real && st) {
+    const d = [...Object.keys(st.prayers ?? {}), ...(st.habits ?? []).map((h) => h.createdAt ?? '')].filter((x) => /^\d{4}-\d\d-\d\d$/.test(x)).sort()[0];
+    const t = d ? Date.parse(d) : NaN;
+    s = { ...s, first: Number.isFinite(t) ? Math.min(s.first, t) : s.first, real: true };
+    put(s);
+  }
   if (!localStorage.getItem(LS)) put(s);
   // For checking on a test link: ?pulsetest = «day 3» now (limits reset), ?errtest = an error on the screen in 4 s.
   try {
@@ -58,6 +67,11 @@ export const secName = (sec: string) => (sec ? secInfo(sec).t : '');
 
 /** Remember that a section was opened today (two different days make it «second time»). */
 export function fbSeen(sec: string) {
+  if (sec) {
+    const s0 = get(); const d0 = dayStr();
+    const td: [string, string[]] = s0.today?.[0] === d0 ? s0.today : [d0, []];
+    if (!td[1].includes(sec) && td[1].length < 10) put({ ...s0, today: [d0, [...td[1], sec]] });
+  }
   if (!ASK_SECS.has(sec)) return;
   const s = get();
   const secs = { ...(s.secs ?? {}) };
@@ -85,6 +99,9 @@ export function pulseDue(sec: string, name: string): Pulse | null {
   const has = (k: string) => s.keys.includes(k);
   if (day >= 7 && !has('d7')) return { key: 'd7', trig: 'd7', sec, text: C(_t("ты с нами уже неделю 🌿 Всё ли получается? Скажи честно: мне важно, а обидеть меня невозможно 🙂")) };
   if (day >= 3 && day < 7 && !has('d3')) return { key: 'd3', trig: 'd3', sec, text: C(_t("ты с нами уже 3 дня 🌿 Скажи честно, всё ли получается? Мне важно, а обидеть меня невозможно 🙂")) };
+  // Day 1-2: once the person has looked around (2 sections opened today), ask about the first impression.
+  const seenToday = s.today?.[0] === dayStr() ? s.today[1].length : 0;
+  if (day <= 2 && seenToday >= 2 && !has('d1')) return { key: 'd1', trig: 'd1', sec, text: C(_t("как тебе первое знакомство с приложением? Всё понятно и удобно? Скажи честно: мне важно, а обидеть меня невозможно 🙂")) };
   if (sec && ASK_SECS.has(sec) && (s.secs?.[sec]?.length ?? 0) >= 2 && !has(`s:${sec}`) && day >= 2) {
     return { key: `s:${sec}`, trig: `s:${sec}`, sec, text: _t("Как тебе «{0}»? Всё понятно и работает как надо? Мне важно знать.", secName(sec)) };
   }
