@@ -8458,3 +8458,7 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .hk-blog .hk-inc.hk-sent { background: #eef6f0; }
 .ghost-btn.hk-ok { color: #2f7a4f; border-color: #2f7a4f; }
 .hk-raw { white-space: pre-wrap; font-size: 11px; user-select: all; background: #fff; padding: 8px; border-radius: 8px; }
+
+/* Team of the owner's assistants, one style «Михраб» (06.12.2026): components/TeamFace.tsx */
+.team-face { display: inline-block; flex: none; vertical-align: middle; overflow: visible; }
+.adm-hk-tab .team-face { border-radius: 0 !important; }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TeamFace } from './TeamFace';
 import { useSent, sentTime, copyText } from '../sentMark';
 import { accessToken } from '../auth';
 import { currentSubscription } from '../push';
@@ -33,27 +34,9 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
   return (await r.json()) as T;
 }
 
-/** Hakim's face: «Дежурный» — kufi, headset with a microphone, beard, a gold pulse badge; no eyes or nose. */
-export function HakimFace({ size = 46, round = false }: { size?: number; round?: boolean }) {
-  return (
-    <svg className="hk-face" width={size} height={size} viewBox="0 0 100 100" style={{ borderRadius: round ? '50%' : size * 0.26 }} aria-label="Хаким" role="img">
-      <defs><radialGradient id="hkg" cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#2c5a73" /><stop offset="1" stopColor="#14293a" /></radialGradient></defs>
-      <rect width="100" height="100" fill="url(#hkg)" />
-      <polygon points="86.96,61.31 71.65,67.65 65.31,82.96 50,76.62 34.69,82.96 28.35,67.65 13.04,61.31 19.38,46 13.04,30.69 28.35,24.35 34.69,9.04 50,15.38 65.31,9.04 71.65,24.35 86.96,30.69 80.62,46" fill="none" stroke="#d9b25f" strokeWidth="1" opacity=".35" />
-      <path d="M16 100 C18 80 33 71 50 71 C67 71 82 80 84 100Z" fill="#1f3b2f" />
-      <path d="M42 72 L50 80 L58 72" stroke="#f4f1e8" strokeWidth="2" fill="none" />
-      <rect x="43" y="58" width="14" height="14" fill="#e6c3a3" />
-      <ellipse cx="50" cy="44" rx="17" ry="21" fill="#e6c3a3" />
-      <ellipse cx="33.5" cy="45" rx="2.6" ry="4.5" fill="#e6c3a3" /><ellipse cx="66.5" cy="45" rx="2.6" ry="4.5" fill="#e6c3a3" />
-      <path d="M33 44 C33 62 40 74 50 76 C60 74 67 62 67 44 C64 54 58 58 50 58 C42 58 36 54 33 44Z" fill="#2a1d14" />
-      <path d="M44 56 Q50 53 56 56" stroke="#2a1d14" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M33 33 C33 19 67 19 67 33 Z" fill="#f4f1e8" /><path d="M34 30.5 H66" stroke="#d9b25f" strokeWidth="1.4" strokeDasharray="2 2" />
-      <path d="M31 42 C30 24 70 24 69 42" stroke="#111" strokeWidth="3" fill="none" />
-      <rect x="27.5" y="38" width="7" height="12" rx="3" fill="#1d1d1d" /><rect x="65.5" y="38" width="7" height="12" rx="3" fill="#1d1d1d" />
-      <path d="M31 50 C33 60 40 62 45 61" stroke="#111" strokeWidth="1.8" fill="none" /><circle cx="46" cy="61" r="2.2" fill="#4fd1a5" />
-      <g transform="translate(55 84)"><rect width="20" height="10" rx="3" fill="#d9b25f" /><polyline points="2.5,5 6.5,5 8.5,2 11,8 13,4 14.5,5 17.5,5" fill="none" stroke="#14293a" strokeWidth="1.3" strokeLinejoin="round" /></g>
-    </svg>
-  );
+/** Hakim's face: the team style «Михраб» (06.12.2026) — blue arch, kufi, beard, gold pulse badge; see TeamFace.tsx. */
+export function HakimFace({ size = 46, status }: { size?: number; round?: boolean; status?: 'ok' | 'wait' | 'sleep' }) {
+  return <TeamFace id="hakim" size={size} status={status} className="hk-face" />;
 }
 
 const CORE: Record<string, string> = { site: 'Сайт living-muslim.app', app: 'Приложение /app', db: 'База Supabase', auth: 'Вход', ai: 'Помощник ИИ', mail: 'Письма Brevo', push: 'Пуш-уведомления',

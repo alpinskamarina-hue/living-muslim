@@ -13,6 +13,7 @@ import { AdminFeedback } from './AdminFeedback';
 import { fbAdmin } from '../feedback';
 import { AdminKatiba } from './AdminKatiba';
 import { KatibaFace } from '../aiLook';
+import { TeamFace } from './TeamFace';
 import { setOwner } from '../plan';
 
 // Owner analytics: who comes, from where, on what, and what they do. Shown only to emails listed in lm_admins.
@@ -87,7 +88,7 @@ export function AdminPage() {
       <div className="seg adm-tabs">
         <button type="button" aria-pressed={tab === 'hakim'} onClick={() => setTab('hakim')} className="adm-hk-tab"><HakimFace size={18} />Хаким</button>
         <button type="button" aria-pressed={tab === 'katiba'} onClick={() => setTab('katiba')} className="adm-hk-tab"><KatibaFace size={18} />Катиба</button>
-        <button type="button" aria-pressed={tab === 'fb'} onClick={() => setTab('fb')}><Ic e="💬" cls="lead" />Обращения{fbNew ? ` ${fbNew}` : ''}</button>
+        <button type="button" aria-pressed={tab === 'fb'} onClick={() => setTab('fb')} className="adm-hk-tab"><TeamFace id="feedback" size={18} />Обращения{fbNew ? ` ${fbNew}` : ''}</button>
         <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}><Ic e="📊" cls="lead" />Аналитика</button>
         <button type="button" aria-pressed={tab === 'sections'} onClick={() => setTab('sections')}><Ic e="📈" cls="lead" />Разделы</button>
         <button type="button" aria-pressed={tab === 'services'} onClick={() => setTab('services')}><Ic e="🔗" cls="lead" />Сервисы</button>
