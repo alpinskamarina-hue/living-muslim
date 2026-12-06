@@ -8990,3 +8990,40 @@ body:has(.cf-menu) .ai-fab { display: none; }
 :root[data-theme="dark"] .du-tr { color: #8fd6a9; }
 :root[data-theme="dark"] .du-note { background: #2c2618; color: #e9d7a8; }
 .du-play { width: 100%; max-width: 400px; align-self: center; }
+
+/* «Как совершать намаз» (06.12.2026): /namaz and /en/how-to-pray */
+.nz-seg { max-width: 400px; padding: 0; align-self: center; }
+.nz-toc, .nz-step, .nz-plan, .nz-table, .nz-mz, .nz-cta { width: 100%; max-width: 400px; align-self: center; box-sizing: border-box; text-align: left; }
+.nz-toc { display: flex; flex-direction: column; padding: 12px 14px; }
+.nz-toc b { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2, #6b6255); margin-bottom: 4px; }
+.nz-toc a { padding: 7px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14.5px; }
+.nz-toc a:first-of-type { border-top: 0; }
+.nz-step { padding: 14px; scroll-margin-top: 70px; }
+.nz-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.nz-head b { font-size: 16px; }
+.nz-n { width: 28px; height: 28px; border-radius: 50%; background: var(--green-2); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+.nz-pic { display: block; width: 100%; max-width: 260px; height: auto; aspect-ratio: 1; object-fit: contain; margin: 0 auto 8px; border-radius: 14px; background: var(--surface-2, #efe5cf); }
+.nz-d { margin: 0 0 8px; font-size: 14.5px; line-height: 1.5; }
+.nz-words { display: block; width: 100%; box-sizing: border-box; align-self: stretch; background: var(--surface-2, #f6efe0); border-radius: 12px; padding: 10px 12px; margin: 6px 0 4px; }
+.nz-ar { margin: 0 0 6px; text-align: right; line-height: 1.9; font-size: 22px; }
+.nz-tr { margin: 0 0 4px; font-style: italic; color: var(--green); font-size: 14.5px; }
+.nz-tr em { font-style: normal; color: var(--ink-2, #6b6255); }
+.nz-m { margin: 0; font-size: 13.5px; color: var(--ink-2, #6b6255); }
+.nz-more { display: inline-block; margin-top: 6px; font-size: 14px; }
+.nz-plan { padding: 12px 14px; font-size: 14.5px; line-height: 1.5; }
+.nz-plan ol, .nz-plan ul { margin: 6px 0; padding-left: 20px; }
+.nz-plan li { margin: 4px 0; }
+.nz-table { padding: 4px 14px; }
+.nz-table > div { display: grid; grid-template-columns: 80px 64px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; align-items: baseline; }
+.nz-table > div:first-child { border-top: 0; }
+.nz-table small { color: var(--ink-2, #6b6255); font-size: 12.5px; }
+.nz-mz { padding: 4px 12px; font-size: 13px; }
+.nz-mz > div { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.nz-mz > div:first-child { border-top: 0; }
+.nz-mz > div > span:first-child { font-weight: 600; }
+.nz-mz-h b { color: var(--green); }
+.nz-note { max-width: 400px; align-self: center; text-align: left; }
+.nz-cta { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.nz-cta p { margin: 0; font-size: 14px; color: var(--ink-2, #6b6255); }
+.nz-cta a { text-align: center; text-decoration: none; }
+:root[data-theme="dark"] .nz-tr, :root[data-theme="dark"] .nz-mz-h b { color: #8fd6a9; }
