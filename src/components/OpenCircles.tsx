@@ -8,7 +8,8 @@ import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { plural } from '../dates';
 import { DAY_AYAHS } from '../ayahs';
-import { usePosts, usePostsReady, postSeen } from '../posts';
+import { usePosts, usePostsReady, postSeen, type Post } from '../posts';
+import { countryOf } from '../places';
 import { PostFeed, PostCard, postText } from './Posts';
 import { commonMuted, setCommonMuted } from '../push';
 import { ensureMe, enterCircle, getProfile, saveProfile, kindOf, cloudMe, signupName, isCloud, type CircleKind } from '../cloud';
@@ -108,15 +109,43 @@ export function NewsRow({ card }: { card?: boolean }) {
   );
 }
 
+// «Новости с пользой» topics, the same keys as api/_khabar.js USEFUL.
+const UTOPIC: Record<string, string> = { ramadan: _t("Рамадан"), umrah: _t("Умра и хадж"), mosque: _t("Мечети"), halal: _t("Халяль"), study: _t("Учёба") };
+/** The reader's country (ISO, upper case) from the place of prayer times, or ''. */
+function myCountry(): string {
+  try {
+    const s = JSON.parse(localStorage.getItem('qadam.v1') || '{}')?.settings;
+    return s && Number.isFinite(s.lat) ? countryOf({ name: s.place, lat: s.lat, lng: s.lng }).toUpperCase() : '';
+  } catch { return ''; }
+}
+type NewsPick = '' | 'me' | `t:${string}`;
+
 function NewsCircle({ api, count, onBack }: { api: ReturnType<typeof usePosts>; count: number; onBack: () => void }) {
   useSec('open');
+  const [pick, setPick] = useState<NewsPick>('');
+  const cc = useMemo(myCountry, []);
+  const posts = useMemo(() => (api.d?.posts ?? []).filter((p) => p.byk === 'khabar'), [api.d]);
+  const uOf = (p: Post) => p.card?.news?.u;
+  const topics = useMemo(() => Object.keys(UTOPIC).filter((t) => posts.some((p) => uOf(p)?.topic === t)), [posts]);
+  const mine = useMemo(() => cc ? posts.filter((p) => uOf(p)?.country === cc).length : 0, [posts, cc]);
+  const only = useMemo(() => !pick ? undefined
+    : pick === 'me' ? (p: Post) => !!uOf(p) && (!uOf(p)!.country || uOf(p)!.country === cc)
+      : (p: Post) => uOf(p)?.topic === pick.slice(2), [pick, cc]);
+  const ccName = cc ? new Intl.DisplayNames([LANG === 'en' ? 'en' : 'ru'], { type: 'region' }).of(cc) : '';
   return (
     <div className="lm-newsov">
       <div className="page oc-page">
         <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>Living Muslim News</b></div>
         <p className="oc-sub">{_t("Новости уммы со всего мира: только факты, у каждой новости источники. Ведёт Хабар, публикует команда.")}</p>
         <p className="oc-sub lm-mainnote">{_t("Закреплён у всех, выйти из него нельзя.")}{count > 0 && <> · {_tj("новостей: {0}", String(count))}</>}</p>
-        <PostFeed code={null} api={api} place="news" seenKey="news" empty={_t("Скоро здесь появятся первые новости уммы.")} />
+        {(topics.length > 0 || mine > 0) && (
+          <div className="kh-chips lm-newschips">
+            <button type="button" aria-pressed={!pick} onClick={() => setPick('')}>{_t("Все")}</button>
+            {mine > 0 && <button type="button" aria-pressed={pick === 'me'} onClick={() => setPick('me')}>{_tj("Для тебя · {0}", ccName || cc)}</button>}
+            {topics.map((t) => <button key={t} type="button" aria-pressed={pick === `t:${t}`} onClick={() => setPick(`t:${t}`)}>{UTOPIC[t]}</button>)}
+          </div>
+        )}
+        <PostFeed code={null} api={api} place="news" seenKey="news" only={only} empty={pick ? _t("По этой теме новостей пока нет.") : _t("Скоро здесь появятся первые новости уммы.")} />
       </div>
     </div>
   );

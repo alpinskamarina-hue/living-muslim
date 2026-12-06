@@ -8726,6 +8726,13 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .kh-tag.hj { background: #fbefc9; color: #7a5a14; } .kh-tag.hu { background: #fde3dd; color: #a2321e; } .kh-tag.cu { background: #e9e4f7; color: #4b3a8a; }
 .kh-tag.ms { background: #e2f0ee; color: #1f5f5a; } .kh-tag.sc { background: #e2ebf7; color: #244a7a; } .kh-tag.dg { background: #22305e; color: #f1d896; }
 .kh-tag.hold { background: #fff1d6; color: #8a5a00; }
+.kh-tag.use { background: #d9efe0; color: #14532d; }
+/* «Новости с пользой»: the fact and «Что делать» (Штаб card, news circle) */
+.kh-use { background: color-mix(in srgb, #c9a24a 12%, var(--surface)); border: 1px solid color-mix(in srgb, #c9a24a 35%, var(--line)); border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 13px; }
+.kh-use > b { display: block; font-size: 13.5px; }
+.kh-use small { display: block; margin-top: 5px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; color: var(--ink-2); }
+.kh-use ol { margin: 3px 0 0; padding-left: 18px; }
+.kh-use li { margin: 2px 0; }
 .kh-why { margin: 4px 0 0; font-size: 12px; color: #8a5a00; }
 .kh-mean { background: color-mix(in srgb, #1f6a3f 8%, var(--surface)); border: 1px solid color-mix(in srgb, #1f6a3f 22%, var(--line)); border-radius: 10px; padding: 7px 9px; margin-top: 6px !important; font-size: 12.5px !important; }
 .kh-dua, .ps-dua { display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, #b8862c 10%, var(--surface)); border: 1px solid color-mix(in srgb, #b8862c 35%, var(--line)); border-radius: 10px; padding: 7px 10px; margin-top: 6px; }
@@ -8760,6 +8767,7 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .lm-newsav { background: #22305e; display: grid; place-items: center; overflow: hidden; }
 .lm-newsav > * { width: 100%; height: 100%; }
 .lm-newsov { position: fixed; inset: 0; z-index: 4; background: var(--bg); overflow-y: auto; padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px)); }
+.lm-newschips { margin: 4px 0 10px; }
 .lm-newsfind { margin: 10px 0 4px; }
 .lm-newscard { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 
@@ -8902,3 +8910,11 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .cf-head .wa-lt h1 { font-size: 24px; }
 .cf-head .cf-seg { flex: 1; min-width: 0; margin: 0; }
 .cf-head .cf-seg button { padding: 7px 0; font-size: 13.5px; }
+
+/* /prayer/<city>: news of Living Muslim News about the city (CityPrayer.tsx CityNews) */
+.ct-news { display: grid; gap: 6px; }
+.ct-news > small { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; color: #22305e; }
+:root[data-theme="dark"] .ct-news > small { color: #b8c4ef; }
+.ct-news > b { font-size: 15px; }
+.ct-news a { display: grid; gap: 2px; padding: 8px 0 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; }
+.ct-news a em { font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--ink-2); }
