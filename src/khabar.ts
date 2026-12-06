@@ -1,6 +1,7 @@
 // «Хабар», Living Muslim News (06.12.2026): data of «Штаб» → Хабар (supabase/khabar.sql) and his server actions
 // (api/ask.js op 'khabar' → api/_khabar.js). Nothing goes to the common circle without the owner's «Опубликовать».
 import { accessToken } from './auth';
+import type { NewsLook } from './newsLook';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -18,8 +19,30 @@ export interface KhItem {
   srcs: KhSrc[]; official: boolean; link: { l: string; l_en?: string; u: string } | null; status: 'draft' | 'held' | 'published' | 'skipped'; why: string;
   at: string | null; created: string; post_id: number | null;
   post: { views: number; opens: number; pushed: boolean; rx: number; dua: number } | null;
+  u?: KhUseful | null;
+  look?: NewsLook | null; has_photo?: boolean;
 }
-export interface KhCfg { hired?: boolean; off?: boolean; every?: number; max?: number; src?: Record<string, boolean>; digest?: boolean; digest_at?: string; push?: boolean }
+/** «Новости с пользой»: what a reader can do with the news (api/_khabar.js usefulOf). */
+export interface KhUseful { topic: KhUTopic; country: string | null; city: string | null; fact: string; fact_en: string; todo: string[]; todo_en: string[] }
+export type KhUTopic = 'ramadan' | 'umrah' | 'mosque' | 'halal' | 'study';
+// The same as api/_khabar.js USEFUL / COUNTRIES (names only).
+export const KH_UTOPIC: Record<KhUTopic, [string, string, string, boolean?]> = {
+  // Russian, English, what he looks for, off by default
+  ramadan: ['Рамадан и праздники', 'Ramadan and Eid', 'даты поста и праздников по странам'],
+  umrah: ['Умра и хадж', 'Umrah and Hajj', 'визы, квоты, правила для паломников'],
+  mosque: ['Мечети в городах', 'Mosques in cities', 'новые мечети, открытия, пятничный намаз'],
+  halal: ['Халяль', 'Halal', 'сертификаты, правила, продукты'],
+  study: ['Учёба и курсы', 'Learning', 'конкурсы чтецов, медресе, хафизы', true],
+};
+export const KH_COUNTRY: Record<string, [string, string]> = {
+  RU: ['Россия', 'Russia'], KZ: ['Казахстан', 'Kazakhstan'], UZ: ['Узбекистан', 'Uzbekistan'], KG: ['Кыргызстан', 'Kyrgyzstan'], TJ: ['Таджикистан', 'Tajikistan'],
+  AZ: ['Азербайджан', 'Azerbaijan'], TR: ['Турция', 'Turkey'], DE: ['Германия', 'Germany'], NL: ['Нидерланды', 'Netherlands'], BG: ['Болгария', 'Bulgaria'],
+  FR: ['Франция', 'France'], GB: ['Великобритания', 'United Kingdom'], BE: ['Бельгия', 'Belgium'], AT: ['Австрия', 'Austria'], SE: ['Швеция', 'Sweden'],
+  US: ['США', 'USA'], SA: ['Саудовская Аравия', 'Saudi Arabia'], AE: ['ОАЭ', 'UAE'], EG: ['Египет', 'Egypt'],
+};
+export const KH_COUNTRIES_ON = ['RU', 'KZ', 'DE', 'NL', 'BG', 'TR'];
+export interface KhUseCfg { on?: Partial<Record<KhUTopic, boolean>>; countries?: string[]; per?: number }
+export interface KhCfg { hired?: boolean; off?: boolean; every?: number; max?: number; src?: Record<string, boolean>; digest?: boolean; digest_at?: string; push?: boolean; useful?: KhUseCfg }
 export interface KhabarState {
   cfg: KhCfg; st: { last?: string; errors?: Record<string, string>; read?: number; error?: string | null };
   items: KhItem[];
@@ -56,7 +79,9 @@ export async function khabarOp<T = Record<string, unknown>>(body: Record<string,
 export const khabarLoad = (days = 7) => rpc<KhabarState | null>('lm_khabar_state', { p_days: days });
 export const khabarCfgSet = (c: KhCfg) => rpc<KhCfg>('lm_khabar_cfg_set', { p_cfg: c });
 export const khabarAct = (id: number, act: 'publish' | 'skip' | 'back' | 'unpublish') => rpc<{ r: string; push?: boolean; at?: string }>('lm_khabar_act', { p_id: id, p_act: act });
-export const khabarEdit = (id: number, patch: Partial<Pick<KhItem, 'body' | 'en' | 'mean' | 'mean_en' | 'dua' | 'link' | 'tag'>>) => rpc<unknown>('lm_khabar_edit', { p_id: id, p_patch: patch });
+export type KhPatch = Partial<Pick<KhItem, 'body' | 'en' | 'mean' | 'mean_en' | 'dua' | 'link' | 'tag' | 'u' | 'look' | 'srcs'>> & { photo?: { mime: string; b64: string } | null };
+export const khabarPhoto = (id: number) => rpc<{ mime: string; b64: string } | null>('lm_khabar_photo', { p_id: id });
+export const khabarEdit = (id: number, patch: KhPatch) => rpc<unknown>('lm_khabar_edit', { p_id: id, p_patch: patch });
 
 /** What waits for the owner in «Решить»: news of the last 2 days and today's digest. */
 export function khWaiting(s: KhabarState | null): KhItem[] {

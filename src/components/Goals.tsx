@@ -22,6 +22,7 @@ import { SOFT } from '../plan';
 import { track } from '../usage';
 
 interface Props {
+  avatar?: import('react').ReactNode;
   state: AppState;
   update: (fn: (s: AppState) => AppState) => void;
   today: string;
@@ -60,7 +61,7 @@ export function isReviewDay(state: AppState, today: string) {
   return fri && active && (!state.goalReview || daysBetween(state.goalReview, today) >= 6);
 }
 
-export function Goals({ state, update, today, openId, setOpenId, reviewOpen, setReviewOpen, stats, plans, onDo, onCircle }: Props) {
+export function Goals({ avatar, state, update, today, openId, setOpenId, reviewOpen, setReviewOpen, stats, plans, onDo, onCircle }: Props) {
   const [wizard, setWizard] = useState(false);
   const [seg, setSeg] = useState<'goals' | 'plans' | 'stats'>('goals');
   const goals = state.goals ?? [];
@@ -86,7 +87,8 @@ export function Goals({ state, update, today, openId, setOpenId, reviewOpen, set
 
   return (
     <div className="g-list">
-      <h1 className="page-h">{_t("Цели")}</h1>
+      {/* one line with the profile circle, like Развитие and Сервисы (06.12, Ильгиз) */}
+      <div className="svt-hrow"><h1 className="page-h">{_t("Цели")}</h1>{avatar}</div>
       <div className="g-seg">
         <button type="button" aria-pressed={seg === 'goals'} onClick={() => setSeg('goals')}>{_t("Цели")}</button>
         {plans && <button type="button" aria-pressed={seg === 'plans'} onClick={() => setSeg('plans')}>{_t("Планы")}</button>}

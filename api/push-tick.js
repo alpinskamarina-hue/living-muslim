@@ -403,7 +403,7 @@ export default async function handler(req, res) {
     return res.redirect(302, to);
   }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
-  webpush.setVapidDetails('mailto:alpinskamarina@gmail.com', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+  webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
 
   const now = Date.now();
   const subs = (await rpc('lm_push_list', { p_secret: secret })) || [];

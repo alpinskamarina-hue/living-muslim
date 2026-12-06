@@ -478,6 +478,7 @@ export interface ZakatState {
   basis: 'gold' | 'silver';
   gold: number; // price of 1 g of gold
   silver: number; // price of 1 g of silver
+  manual?: boolean; // the person typed the price; otherwise today's price is used (06.12.2026)
   items: Record<string, number>; // cash, bank, gold, silver, invest, goods, owed, debts
   paid: { date: string; amt: number }[];
 }

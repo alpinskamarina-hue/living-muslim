@@ -4,7 +4,8 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, cpSync } from 'node:fs';
 import { marked } from 'marked';
 import YAML from 'yaml';
-import { CITIES } from '../src/cities.js';
+import { CITIES, COUNTRIES } from '../src/cities.js';
+import { DUAS } from '../src/duas.js';
 
 const SITE = 'https://living-muslim.app';
 const OUT = process.env.BLOG_OUT || 'dist';
@@ -52,7 +53,7 @@ const T = {
     h1: 'Вера, которая живёт каждый день', lead: 'Практичные статьи о намазе, Коране, Рамадане, привычках и семье. Коротко, по делу, с источниками.',
     short: 'Коротко', toc: 'Содержание', faq: 'Частые вопросы', also: 'Читайте также', allPosts: '← Все статьи', forAll: 'Платформа для всех', findMe: 'Меня можно найти в Living Muslim:', openApp: 'Открыть Living Muslim', shareLm: 'Поделиться', copied2: 'Ссылка скопирована', other: 'This article in English →', otherIdx: 'Blog in English →',
     updated: 'обновлено', team: 'Редакция Living Muslim', tryE: 'Попробуй в Living Muslim', free: 'бесплатно',
-    fromBlog: 'Из блога', fromH: 'Читайте, пока привычка растёт', allLink: 'Все статьи →', guide: 'Как пользоваться', app: 'Открыть приложение', privacy: 'Конфиденциальность',
+    fromBlog: 'Из блога', fromH: 'Читайте, пока привычка растёт', allLink: 'Все статьи →', guide: 'Как пользоваться', app: 'Открыть приложение', privacy: 'Конфиденциальность', terms: 'Условия', contacts: 'Контакты',
     desc: 'Блог Living Muslim: практичные статьи о намазе, Коране, Рамадане, умре, привычках и семье.',
     sources: 'Источники', author: 'Автор', byAuthor: 'Подробнее об авторе →', authorPosts: 'Статьи автора', copy: 'Скопировать', copied: 'Скопировано',
     duaAll: 'Всё сразу', duaAr: 'Арабский', duaTr: 'Транскрипция', duaTl: 'Перевод', listen: 'Послушать', videoSoon: 'Место под видео 20–30 секунд. Видна только на тестовой ссылке, пока видео нет.',
@@ -64,7 +65,7 @@ const T = {
     h1: 'Faith that lives every day', lead: 'Practical articles on prayer, Quran, Ramadan, habits and family. Short, to the point, with sources.',
     short: 'In short', toc: 'Contents', faq: 'Frequently asked questions', also: 'Read next', allPosts: '← All articles', forAll: 'A platform for everyone', findMe: 'You can find me in Living Muslim:', openApp: 'Open Living Muslim', shareLm: 'Share', copied2: 'Link copied', other: 'Эта статья на русском →', otherIdx: 'Блог на русском →',
     updated: 'updated', team: 'Living Muslim editorial team', tryE: 'Try it in Living Muslim', free: 'for free',
-    fromBlog: 'From the blog', fromH: 'Read while the habit grows', allLink: 'All articles →', guide: 'How to use', app: 'Open the app', privacy: 'Privacy',
+    fromBlog: 'From the blog', fromH: 'Read while the habit grows', allLink: 'All articles →', guide: 'How to use', app: 'Open the app', privacy: 'Privacy', terms: 'Terms', contacts: 'Contacts',
     desc: 'Living Muslim blog: practical articles on prayer, Quran, Ramadan, Umrah, habits and family.',
     sources: 'Sources', author: 'Author', byAuthor: 'More about the author →', authorPosts: 'Articles by the author', copy: 'Copy', copied: 'Copied',
     duaAll: 'All', duaAr: 'Arabic', duaTr: 'Transliteration', duaTl: 'Translation', listen: 'Listen', videoSoon: 'Video slot, 20–30 seconds. Shown only on the test link until the video exists.',
@@ -259,7 +260,7 @@ function footer(lang) {
   const t = T[lang];
   return `<footer><div class="wrap">
 <span>© ${new Date().getFullYear()} Living Muslim</span>
-<a href="${BASE[lang]}">${t.blog}</a><a href="/guide/">${t.guide}</a><a href="/privacy.html">${t.privacy}</a><a href="/app/">${t.app}</a>
+<a href="${BASE[lang]}">${t.blog}</a><a href="/guide/">${t.guide}</a><a href="/privacy">${t.privacy}</a><a href="/terms">${t.terms}</a><a href="/contacts">${t.contacts}</a><a href="/app/">${t.app}</a>
 </div></footer>
 </body></html>`;
 }
@@ -490,7 +491,7 @@ cpSync('blog/og.png', `${OUT}/blog/og.png`);
 
 // sitemap
 // The tools on their own addresses (api/_svc.js), the Quran's 114 surahs among them.
-const TOOLS = ['/prayer', '/prayer/cities', ...CITIES.map((c) => `/prayer/${c.slug}`), '/qibla', '/mosques', '/zakat', '/halal', '/quran', '/azkar', '/khutba', '/courses', '/new', '/food', '/umrah', '/books', '/basket', '/ramadan', '/arabic', '/english', '/workout', '/ask', '/nikah', '/nikah/test', '/nikah/questions', '/test/umrah', '/test/salah', '/test/hard',
+const TOOLS = ['/prayer', '/prayer/cities', ...CITIES.map((c) => `/prayer/${c.slug}`), ...COUNTRIES.map((k) => `/prayer/country/${k.slug}`), '/qibla', ...CITIES.map((c) => `/qibla/${c.slug}`), '/dua', ...DUAS.map((d) => `/dua/${d.slug}`), '/mosques', '/zakat', '/halal', '/quran', '/azkar', '/khutba', '/courses', '/new', '/food', '/umrah', '/books', '/basket', '/ramadan', '/ramadan-2027', ...CITIES.map((c) => `/ramadan-2027/${c.slug}`), '/arabic', '/english', '/workout', '/ask', '/nikah', '/nikah/test', '/nikah/questions', '/test/umrah', '/test/salah', '/test/hard',
   ...Array.from({ length: 114 }, (_, i) => `/quran/${i + 1}`)];
 const urlTag = (loc, lastmod, alts) => `<url><loc>${SITE}${loc}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${alts ? Object.entries(alts).map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join('') : ''}</url>`;
 const all = [...posts.ru, ...posts.en];
@@ -502,6 +503,8 @@ ${urlTag('/en/', TODAY, { ru: '/', en: '/en/', 'x-default': '/' })}
 ${urlTag('/guide/', TODAY)}
 ${urlTag('/services', TODAY, { ru: '/services', en: '/en/services', 'x-default': '/services' })}
 ${urlTag('/en/services', TODAY, { ru: '/services', en: '/en/services', 'x-default': '/services' })}
+${urlTag('/namaz', null, { ru: '/namaz', en: '/en/how-to-pray', 'x-default': '/namaz' })}
+${urlTag('/en/how-to-pray', null, { ru: '/namaz', en: '/en/how-to-pray', 'x-default': '/namaz' })}
 ${TOOLS.map((t) => [urlTag(t, null, { ru: t, en: `/en${t}`, 'x-default': t }), urlTag(`/en${t}`, null, { ru: t, en: `/en${t}`, 'x-default': t })].join('\n')).join('\n')}
 ${urlTag(BASE.ru, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${urlTag(BASE.en, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
@@ -516,6 +519,7 @@ Disallow: /api/
 Disallow: /investors/
 
 Sitemap: ${SITE}/sitemap.xml
+Sitemap: ${SITE}/news-sitemap.xml
 `);
 
 // llms.txt (https://llmstxt.org): a plain map of the site for AI assistants and AI search.
@@ -557,5 +561,23 @@ if (existsSync(landing)) {
   h = rep(h, '<link rel="canonical" href="https://living-muslim.app/">', '<link rel="canonical" href="https://living-muslim.app/en/">');
   mkdirSync(`${OUT}/en`, { recursive: true });
   writeFileSync(`${OUT}/en/index.html`, h);
+}
+// The shell of the news pages /news and /en/news (rendered live by api/_news.js from Хабар's published news):
+// the same head, header and footer as the blog, with %%PLACEHOLDERS%% the function fills in.
+{
+  const NEWS = { ru: { news: 'Новости', base: '/news/' }, en: { news: 'News', base: '/en/news/' } };
+  const shell = {};
+  for (const lang of LANGS) {
+    const t = T[lang];
+    const h = head({ lang, title: '%%TITLE%%', desc: '%%DESC%%', canon: '%%CANON%%', alt: { ru: '%%ALTRU%%', en: '%%ALTEN%%' }, og: '%%OG%%', type: '%%TYPE%%', extra: '%%EXTRA%%' })
+      .replace('data-page="blog"', 'data-page="news"')
+      .replace(/<link rel="alternate" type="application\/rss\+xml"[^>]*>\n?/, '');
+    const top = `<header class="top"><div class="wrap">
+<a class="brand" href="/" aria-label="Living Muslim">${LOGO}<span>Living Muslim</span></a>
+<nav><a class="blog-l on" href="${NEWS[lang].base}">${NEWS[lang].news}</a><a class="blog-l" href="${BASE[lang]}">${t.blog}</a>${langFlags(lang, '%%OTHER%%')}<a class="btn gold" href="/app/">${t.open}</a></nav>
+</div></header>`;
+    shell[lang] = { head: h, header: top, footer: footer(lang).replace(`<a href="${BASE[lang]}">`, `<a href="${NEWS[lang].base}">${NEWS[lang].news}</a><a href="${BASE[lang]}">`) };
+  }
+  w(`${OUT}/news-shell.json`, JSON.stringify(shell));
 }
 console.log(`blog: ${posts.ru.length} ru, ${posts.en.length} en → ${BASE.ru}, ${BASE.en}, sitemap.xml, robots.txt, llms.txt`);

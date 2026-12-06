@@ -4,9 +4,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
+import { KhabarEditor } from './KhabarEditor';
+import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
 import {
-  KH_GROUP, KH_OFF, KH_SOURCES, KH_TAG, khHeld, khSrcOn, khTitle, khText, khWaiting, khabarAct, khabarCfgSet, khabarLoad, khabarOp,
-  type KhCfg, type KhFeed, type KhItem, type KhabarState,
+  KH_COUNTRIES_ON, KH_COUNTRY, KH_GROUP, KH_OFF, KH_SOURCES, KH_TAG, KH_UTOPIC, khHeld, khSrcOn, khTitle, khText, khWaiting, khabarAct, khabarCfgSet, khabarLoad, khabarOp, khabarPhoto,
+  type KhCfg, type KhFeed, type KhItem, type KhUTopic, type KhUseCfg, type KhUseful, type KhabarState,
 } from '../khabar';
 
 const TZ = 'Europe/Amsterdam';
@@ -40,7 +42,7 @@ function useMic(set: (f: (x: string) => string) => void) {
   return { rec, err, start };
 }
 
-const FIX_CHIPS = ['Короче', 'Проще словами', 'Убери «что это значит»', 'Добавь дуа за них', 'Без кнопки'];
+const FIX_CHIPS = ['Крупнее заголовок', 'Больше воздуха', 'Разбей на абзацы', 'Списком', 'Короче', 'Проще словами', 'Убери «что это значит»', 'Добавь дуа за них', 'Без кнопки'];
 
 function Fix({ x, onSaved }: { x: KhItem; onSaved: () => void }) {
   const [q, setQ] = useState('');
@@ -75,8 +77,17 @@ function Fix({ x, onSaved }: { x: KhItem; onSaved: () => void }) {
 export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
   const [en, setEn] = useState(false);
   const [fix, setFix] = useState(false);
+  const [mode, setMode] = useState<'ask' | 'self'>('ask');
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
   const digest = x.kind === 'digest';
+  const look = cleanLook(x.look);
+  useEffect(() => {
+    let on = true;
+    if (x.has_photo && look.cover === 'photo') khabarPhoto(x.id).then((p) => { if (on && p) setPhoto(`data:${p.mime};base64,${p.b64}`); }).catch(() => {});
+    else setPhoto(null);
+    return () => { on = false; };
+  }, [x.id, x.has_photo, look.cover]);
   const act = async (a: 'publish' | 'skip' | 'back' | 'unpublish') => {
     if (a === 'unpublish' && !confirm('Снять новость из главного круга? Она вернётся на проверку.')) return;
     setBusy(true);
@@ -96,18 +107,23 @@ export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
     <div className={`kt-dr kh-dr st-${x.status}`}>
       <div className="kt-hd">
         <span className={`kh-tag ${digest ? 'dg' : cls}`}>{digest ? 'Умма за день' : tagRu}</span>
+        {x.u && <span className="kh-tag use">С пользой{x.u.country ? ` · ${KH_COUNTRY[x.u.country]?.[0] ?? x.u.country}` : ''}</span>}
         {x.status === 'held' && <span className="kh-tag hold">отложил</span>}
         <span className="kt-tm">{digest && x.at ? `выйдет в ${hm(x.at)}` : ago(x.created)}</span>
       </div>
       {x.status === 'held' && x.why && <p className="kh-why">Хабар отложил: {x.why}</p>}
       {x.en && <div className="kt-lang"><button type="button" className={!en ? 'on' : ''} onClick={() => setEn(false)}>RU</button><button type="button" className={en ? 'on' : ''} onClick={() => setEn(true)}>EN</button></div>}
-      <div className="kt-prev kh-prev">
-        <p><b>{khTitle(text)}</b>{'\n'}{khText(text)}</p>
+      {!(fix && mode === 'self' && !digest) && <div className="kt-prev kh-prev">
+        {digest ? <p><b>{khTitle(text)}</b>{'\n'}{khText(text)}</p> : <>
+          <NewsHead look={look} tagCls={cls} small={lookLabel(look, en ? KH_TAG[x.tag]?.[1] ?? '' : tagRu, en)} title={khTitle(text)} photo={photo} />
+          <RichText text={khText(text)} space={look.space} cls="kh-txt" />
+        </>}
+        {x.u && <UsefulBox u={x.u} en={en} />}
         {mean && <p className="kh-mean"><b>{en ? 'What it means for you:' : 'Что это значит для тебя:'}</b> {mean}</p>}
         {x.dua?.ar && !digest && <div className="kh-dua"><span lang="ar" dir="rtl">{x.dua.ar}</span><small>{en ? x.dua.en : x.dua.ru}</small></div>}
         {x.link && !/sadaqa/i.test(x.link.u) && <span className="kt-btnprev">{(en && x.link.l_en) || x.link.l} › <small>{x.link.u}</small></span>}
-      </div>
-      {!digest && (
+      </div>}
+      {!digest && !(fix && mode === 'self') && (
         <div className="kh-srcs">
           {x.srcs.map((s, i) => <a key={i} href={s.u} target="_blank" rel="noopener noreferrer" title={host(s.u)}>{s.n} ↗</a>)}
           {nsrc >= 2 || x.official ? <span className="ok">✓ {x.official && nsrc < 2 ? 'официальный источник' : `${nsrc} источника`}</span> : <span className="one">1 источник: проверь по ссылке</span>}
@@ -115,7 +131,14 @@ export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
       )}
       {(x.status === 'draft' || x.status === 'held') && (
         <>
-          {fix && <Fix x={x} onSaved={reload} />}
+          {fix && !digest && (
+            <div className="ke-mode">
+              <button type="button" aria-pressed={mode === 'ask'} onClick={() => setMode('ask')}>Попросить Хабара</button>
+              <button type="button" aria-pressed={mode === 'self'} onClick={() => setMode('self')}>Сам</button>
+            </div>
+          )}
+          {fix && (mode === 'ask' || digest) && <Fix x={x} onSaved={reload} />}
+          {fix && mode === 'self' && !digest && <KhabarEditor x={x} onSaved={reload} onClose={() => setFix(false)} />}
           <div className="kt-acts">
             <button type="button" className="p" disabled={busy} onClick={() => act('publish')}>{digest ? (future ? `Утвердить (выйдет в ${hm(x.at!)})` : 'Утвердить') : 'Опубликовать'}</button>
             <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>
@@ -130,6 +153,17 @@ export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
         </div>
       )}
       {x.status === 'skipped' && <div className="kt-done"><span>Убрана</span><button type="button" className="link-btn" disabled={busy} onClick={() => act('back')}>Вернуть</button></div>}
+    </div>
+  );
+}
+
+/** «Что делать» of a useful news item (the same look in the news circle: Posts.tsx). */
+function UsefulBox({ u, en }: { u: KhUseful; en: boolean }) {
+  const todo = en && u.todo_en?.length ? u.todo_en : u.todo;
+  return (
+    <div className="kh-use">
+      <b>{en ? u.fact_en || u.fact : u.fact}</b>
+      {todo.length > 0 && <><small>{en ? 'What to do' : 'Что делать'}</small><ol>{todo.map((t, i) => <li key={i}>{t}</li>)}</ol></>}
     </div>
   );
 }
@@ -198,6 +232,35 @@ function Sources({ s, reload }: { s: KhabarState; reload: () => void }) {
   );
 }
 
+function Useful({ cfg, reload }: { cfg: KhCfg; reload: () => void }) {
+  const u = cfg.useful || {};
+  const set = async (p: KhUseCfg) => { try { await khabarCfgSet({ useful: { ...u, ...p } }); reload(); } catch { alert('Не сохранилось.'); } };
+  const per = u.per ?? 2;
+  const tOn = (t: KhUTopic) => (u.on && t in u.on ? u.on[t] !== false : !KH_UTOPIC[t][3]);
+  const cs = u.countries?.length ? u.countries : KH_COUNTRIES_ON;
+  const flip = (c: string) => { const next = cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c]; if (next.length) set({ countries: next }); };
+  return (
+    <div className="kh-src">
+      <p className="tiny">Кроме новостей уммы Хабар ищет практичные: то, с чем читатель может что-то сделать. У таких новостей есть блок «Что делать» и кнопка в нужный сервис. Даты только от официального источника или из двух СМИ.</p>
+      <div className="hq-sec"><span>Темы</span></div>
+      {(Object.keys(KH_UTOPIC) as KhUTopic[]).map((t) => {
+        const on = tOn(t);
+        return (
+          <div key={t} className="kh-tog">
+            <span>{KH_UTOPIC[t][0]}<small>{KH_UTOPIC[t][2]}</small></span>
+            <button type="button" className={`uo-sw${on ? ' on' : ''}`} aria-pressed={on} aria-label={KH_UTOPIC[t][0]} onClick={() => set({ on: { ...(u.on || {}), [t]: !on } })}><i /></button>
+          </div>
+        );
+      })}
+      <div className="hq-sec"><span>Страны читателей</span><i>в первую очередь</i></div>
+      <div className="kh-chips">
+        {Object.entries(KH_COUNTRY).map(([c, [ru]]) => <button key={c} type="button" aria-pressed={cs.includes(c)} onClick={() => flip(c)}>{ru}</button>)}
+      </div>
+      <div className="hq-rule"><b>Сколько полезных в день, не больше</b><div className="hq-tri">{[0, 1, 2, 3].map((n) => <button key={n} type="button" aria-pressed={per === n} onClick={() => set({ per: n })}>{n ? n : 'Не надо'}</button>)}</div><small>Сверх обычных новостей. Каждая тоже ждёт твоего «Опубликовать».</small></div>
+    </div>
+  );
+}
+
 function Settings({ cfg, reload }: { cfg: KhCfg; reload: () => void }) {
   const set = async (p: KhCfg) => { try { await khabarCfgSet(p); reload(); } catch { alert('Не сохранилось.'); } };
   const every = cfg.every ?? 4;
@@ -216,7 +279,7 @@ function Settings({ cfg, reload }: { cfg: KhCfg; reload: () => void }) {
 export function AdminKhabar({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<KhabarState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'news' | 'src' | 'cfg'>('news');
+  const [view, setView] = useState<'news' | 'src' | 'use' | 'cfg'>('news');
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [all, setAll] = useState(false);
@@ -245,9 +308,11 @@ export function AdminKhabar({ onChange }: { onChange?: () => void }) {
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'news'} onClick={() => setView('news')}>Новости</button>
         <button type="button" aria-pressed={view === 'src'} onClick={() => setView('src')}>Источники</button>
+        <button type="button" aria-pressed={view === 'use'} onClick={() => setView('use')}>Полезные темы</button>
         <button type="button" aria-pressed={view === 'cfg'} onClick={() => setView('cfg')}>Настройки</button>
       </div>
       {view === 'src' && <Sources s={s} reload={reload} />}
+      {view === 'use' && <Useful cfg={s.cfg} reload={reload} />}
       {view === 'cfg' && <Settings cfg={s.cfg} reload={reload} />}
       {view === 'news' && <>
         <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.last ? `Читал ленты ${ago(s.st.last)}.` : 'Ещё не читал ленты.'}{s.st?.error ? ` Ошибка: ${s.st.error}` : ''}</p>

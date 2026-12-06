@@ -7630,6 +7630,31 @@ body.hp-on { background: var(--bg); }
 .svt-times > div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
 .svt-times > div:last-child { border: 0; }
 .svt-times b { font-variant-numeric: tabular-nums; }
+/* «Сервисы» вариант Б (06.12.2026): «Частые» крупно + все остальные фирменными значками по 4 в ряд */
+.svt-page { -webkit-touch-callout: none; }
+.svt-page .svt-q { margin-top: 10px; }
+.svt-strip { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #1d6b49, #11553a); color: #f6ecd6; padding: 9px 14px; font-size: 14px; text-align: left; margin-bottom: 4px; }
+.svt-strip .d3 { width: 26px; height: 26px; background: rgba(255,255,255,.12); color: #e8c170; flex: none; }
+.svt-strip span { flex: 1; }.svt-strip b { color: #e8c170; }.svt-strip em { font-style: normal; opacity: .8; }
+.svt-lbl { display: flex; justify-content: space-between; align-items: center; }
+.svt-lbl .link-btn { font-size: 13px; text-transform: none; letter-spacing: 0; padding: 0; }
+.svt-big { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px; text-align: left; color: var(--ink); user-select: none; -webkit-user-select: none; }
+.svt-big b { font-size: 15px; line-height: 1.2; margin-top: 6px; }
+.svt-big small { color: var(--green-2); font-weight: 700; font-size: 12.5px; line-height: 1.25; }
+.svt-ic { position: relative; display: inline-block; line-height: 0; }
+.svt-ic u { position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: #c0392b; color: #fff; font-size: 11px; font-weight: 800; text-decoration: none; display: grid; place-items: center; padding: 0 4px; line-height: 1; }
+.svi { display: block; filter: drop-shadow(0 3px 6px rgba(40, 25, 10, .18)); }
+.svt-icons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; }
+.svt-sm { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; background: none; padding: 2px 0; color: var(--ink); font-size: 11.5px; line-height: 1.2; text-align: center; user-select: none; -webkit-user-select: none; }
+.svt-sm.on .svi { outline: 2.5px solid var(--gold); outline-offset: 2px; border-radius: 17px; }
+.svt-ok { position: absolute; right: -5px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: #fff; font-style: normal; font-size: 12px; font-weight: 800; display: grid; place-items: center; line-height: 1; }
+.svt-allshare { text-align: center; margin: 22px 0 6px; }
+.svt-alll { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.svt-alll .hs-sic { width: 15px; height: 15px; margin: 0; }
+.svt-menu .svt-mh { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.svt-menu .svt-mh b { display: block; font-size: 17px; }.svt-menu .svt-mh small { color: var(--ink-2); font-size: 13px; }
+.svt-row { width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); padding: 14px 4px; font-size: 15.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.svt-menu .svt-icons { margin: 12px 0 10px; }
 .sess-top .sess-sh { position: static; flex: none; margin-left: auto; width: 36px; height: 36px; }
 
 /* Google Maps (04.12): map instead of the radar, mosque card, place picker. */
@@ -8007,6 +8032,9 @@ body.hp-on { background: var(--bg); }
 .nko-likes > .nko-lbl { margin-top: 14px; }
 .nko-note { font-size: 12.5px; color: var(--mt, #86735f); line-height: 1.4; margin: 6px 0; }
 .nko-note.nko-ok { color: var(--tl2, #16736f); font-weight: 700; }
+.nko-ok18 { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 6px; font-size: 13px; line-height: 1.45; color: var(--mt, #86735f); }
+.nko-ok18 input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--tl2, #16736f); }
+.nko-ok18 a { color: var(--tl2, #16736f); }
 .nko-dots { display: flex; gap: 5px; justify-content: center; margin: 2px 0 10px; }
 .nko-dots button { width: 26px; height: 6px; border-radius: 3px; background: #e3cfac; border: 0; padding: 0; }
 .nko-dots button.on { background: var(--tc); }
@@ -8723,6 +8751,13 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .kh-tag.hj { background: #fbefc9; color: #7a5a14; } .kh-tag.hu { background: #fde3dd; color: #a2321e; } .kh-tag.cu { background: #e9e4f7; color: #4b3a8a; }
 .kh-tag.ms { background: #e2f0ee; color: #1f5f5a; } .kh-tag.sc { background: #e2ebf7; color: #244a7a; } .kh-tag.dg { background: #22305e; color: #f1d896; }
 .kh-tag.hold { background: #fff1d6; color: #8a5a00; }
+.kh-tag.use { background: #d9efe0; color: #14532d; }
+/* «Новости с пользой»: the fact and «Что делать» (Штаб card, news circle) */
+.kh-use { background: color-mix(in srgb, #c9a24a 12%, var(--surface)); border: 1px solid color-mix(in srgb, #c9a24a 35%, var(--line)); border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 13px; }
+.kh-use > b { display: block; font-size: 13.5px; }
+.kh-use small { display: block; margin-top: 5px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; color: var(--ink-2); }
+.kh-use ol { margin: 3px 0 0; padding-left: 18px; }
+.kh-use li { margin: 2px 0; }
 .kh-why { margin: 4px 0 0; font-size: 12px; color: #8a5a00; }
 .kh-mean { background: color-mix(in srgb, #1f6a3f 8%, var(--surface)); border: 1px solid color-mix(in srgb, #1f6a3f 22%, var(--line)); border-radius: 10px; padding: 7px 9px; margin-top: 6px !important; font-size: 12.5px !important; }
 .kh-dua, .ps-dua { display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, #b8862c 10%, var(--surface)); border: 1px solid color-mix(in srgb, #b8862c 35%, var(--line)); border-radius: 10px; padding: 7px 10px; margin-top: 6px; }
@@ -8757,6 +8792,7 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .lm-newsav { background: #22305e; display: grid; place-items: center; overflow: hidden; }
 .lm-newsav > * { width: 100%; height: 100%; }
 .lm-newsov { position: fixed; inset: 0; z-index: 4; background: var(--bg); overflow-y: auto; padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px)); }
+.lm-newschips { margin: 4px 0 10px; }
 .lm-newsfind { margin: 10px 0 4px; }
 .lm-newscard { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 
@@ -8905,3 +8941,194 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .if-page.if-in .wa-filt { background: none; padding: 0 0 8px; }
 .if-page.if-in .if-card { width: 100%; margin: 0 0 8px; border-radius: 16px; border: 1px solid var(--line); }
 .cf-seekf em { font-style: normal; margin-left: 5px; background: var(--gold); color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 0 6px; }
+/* /prayer/<city>: news of Living Muslim News about the city (CityPrayer.tsx CityNews) */
+.ct-news { display: grid; gap: 6px; }
+.ct-news > small { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; color: #22305e; }
+:root[data-theme="dark"] .ct-news > small { color: #b8c4ef; }
+.ct-news > b { font-size: 15px; }
+.ct-news a { display: grid; gap: 2px; padding: 8px 0 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; }
+.ct-news a em { font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--ink-2); }
+
+/* «Рамадан 2027 в <городе>» (06.12.2026): src/components/RamadanCity.tsx */
+.rmc-crumb { width: 100%; max-width: 400px; align-self: center; font-size: 12px; color: var(--ink-2, #6b6255); text-align: left; }
+.rmc-crumb a { color: inherit; text-decoration: none; }
+.rmc-crumb b { color: var(--green); }
+.rmc-h1 { width: 100%; max-width: 400px; align-self: center; font-family: var(--f-display); font-size: 24px; line-height: 1.2; margin: 4px 0 8px; text-align: left; }
+.rmc-span { width: 100%; max-width: 400px; align-self: center; margin: 4px 0 6px; font-size: 13px; color: var(--ink-2, #6b6255); text-align: left; }
+.rmc-t td b { font-weight: 800; }
+.rmc-t .rmc-len { color: var(--ink-2, #6b6255); }
+.rmc-t tr.rmc-maybe td { opacity: .6; }
+.rmc-note { margin: 4px 6px 6px; text-align: left; }
+.rmc-act { display: flex; gap: 8px; width: 100%; max-width: 400px; align-self: center; margin-top: 8px; }
+.rmc-act .ghost-btn { flex: 1; margin: 0; }
+:root[data-theme="dark"] .rmc-crumb b { color: #8fd6a9; }
+@media print {
+  .rmc-page .hp-top, .rmc-page .hp-body > :not(.rmc-print), .rmc-page .hs-grow { display: none !important; }
+  .rmc-page, .rmc-page .hp-body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+  .rmc-page .ct-tw { box-shadow: none !important; border: 0 !important; overflow: visible !important; }
+  .rmc-page .ct-t td, .rmc-page .ct-t th { color: #000 !important; padding: 3px !important; }
+}
+
+/* «Кибла в <городе>» и страницы стран (06.12.2026): QiblaCity.tsx, CityPrayer.tsx CountryBody/CityFinder */
+.qc-card { display: flex; flex-direction: column; align-items: center; padding: 14px; gap: 8px; }
+.qc-dial { width: min(64vw, 230px); height: auto; }
+.qc-ring { fill: var(--surface-2); stroke: #d9bf86; stroke-width: 2; }
+.qc-face { fill: var(--surface); }
+.qc-n { font-size: 11px; font-weight: 700; fill: var(--ink-2, #6b6255); text-anchor: middle; }
+.qc-arrow { stroke: var(--green); stroke-width: 4; stroke-linecap: round; }
+.qc-mid { fill: var(--green); }
+.qc-k { font-size: 20px; text-anchor: middle; }
+.qc-two { display: flex; gap: 8px; width: 100%; }
+.qc-two > div { flex: 1; text-align: center; border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px; background: var(--surface); }
+.qc-two b { display: block; font-family: var(--f-display); font-size: 24px; }
+.qc-two small { color: var(--ink-2, #6b6255); font-size: 12px; }
+.qc-dir { margin: 0; font-size: 14px; color: var(--ink-2, #6b6255); }
+.ct-chips a small { color: var(--ink-2, #6b6255); font-size: 12px; margin-left: 2px; }
+.ct-list { padding: 4px 12px; }
+.ct-row { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.ct-row:first-child { border-top: 0; }
+.ct-row a { color: var(--green); text-decoration: none; font-weight: 600; white-space: nowrap; }
+.ct-row .ct-row-n { flex: 1; color: var(--ink); font-weight: 700; white-space: normal; }
+.ct-q-l { color: inherit; text-decoration: none; }
+:root[data-theme="dark"] :is(.ct-row a:not(.ct-row-n)) { color: #8fd6a9; }
+:root[data-theme="dark"] .qc-arrow { stroke: #8fd6a9; }
+:root[data-theme="dark"] .qc-mid { fill: #8fd6a9; }
+.sv-body a.pri-btn { text-decoration: none; display: block; text-align: center; }
+
+/* «Дуа на каждый случай» (06.12.2026): /dua and /dua/<slug> */
+.du-cat { width: 100%; max-width: 400px; align-self: center; padding: 0; overflow: hidden; scroll-margin-top: 70px; }
+.du-cat-h { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; background: none; border: 0; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.du-cat-h i { font-style: normal; width: 38px; height: 38px; border-radius: 11px; background: var(--surface-2, #efe5cf); display: grid; place-items: center; font-size: 19px; flex: none; }
+.du-cat-h span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.du-cat-h b { font-size: 15px; }
+.du-cat-h small { color: var(--ink-2, #6b6255); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.du-cat-h em { font-style: normal; color: var(--ink-2, #6b6255); font-size: 18px; }
+.du-list { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
+.du-cat .du-list { border-top: 1px solid var(--line); }
+.du-list[hidden] { display: none; }
+.du-list a { display: flex; flex-direction: column; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; text-align: left; }
+.du-list a:first-child { border-top: 0; }
+.du-list a b { font-size: 14.5px; font-weight: 600; }
+.du-list a small { color: var(--ink-2, #6b6255); font-size: 12px; }
+.h-card.du-list { width: 100%; max-width: 400px; align-self: center; padding: 0; }
+.du-card { width: 100%; max-width: 400px; align-self: center; text-align: left; padding: 16px; }
+.du-ar { margin: 0 0 12px; text-align: right; white-space: pre-line; line-height: 2; }
+.du-tr { margin: 0 0 10px; font-style: italic; color: var(--green); font-size: 15px; line-height: 1.5; }
+.du-m { margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
+.du-src { margin: 0; font-size: 12.5px; color: var(--ink-2, #6b6255); }
+.du-note { width: 100%; max-width: 400px; align-self: center; box-sizing: border-box; text-align: left; font-size: 14px; padding: 12px 14px; background: #fff8e6; border: 1px dashed #c99a3e; color: #6b5420; }
+:root[data-theme="dark"] .du-tr { color: #8fd6a9; }
+:root[data-theme="dark"] .du-note { background: #2c2618; color: #e9d7a8; }
+.du-play { width: 100%; max-width: 400px; align-self: center; }
+
+/* «Как совершать намаз» (06.12.2026): /namaz and /en/how-to-pray */
+.nz-seg { max-width: 400px; padding: 0; align-self: center; }
+.nz-toc, .nz-step, .nz-plan, .nz-table, .nz-mz, .nz-cta { width: 100%; max-width: 400px; align-self: center; box-sizing: border-box; text-align: left; }
+.nz-toc { display: flex; flex-direction: column; padding: 12px 14px; }
+.nz-toc b { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2, #6b6255); margin-bottom: 4px; }
+.nz-toc a { padding: 7px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14.5px; }
+.nz-toc a:first-of-type { border-top: 0; }
+.nz-step { padding: 14px; scroll-margin-top: 70px; }
+.nz-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.nz-head b { font-size: 16px; }
+.nz-n { width: 28px; height: 28px; border-radius: 50%; background: var(--green-2); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+.nz-pic { display: block; width: 100%; max-width: 260px; height: auto; aspect-ratio: 1; object-fit: contain; margin: 0 auto 8px; border-radius: 14px; background: var(--surface-2, #efe5cf); }
+.nz-d { margin: 0 0 8px; font-size: 14.5px; line-height: 1.5; }
+.nz-words { display: block; width: 100%; box-sizing: border-box; align-self: stretch; background: var(--surface-2, #f6efe0); border-radius: 12px; padding: 10px 12px; margin: 6px 0 4px; }
+.nz-ar { margin: 0 0 6px; text-align: right; line-height: 1.9; font-size: 22px; }
+.nz-tr { margin: 0 0 4px; font-style: italic; color: var(--green); font-size: 14.5px; }
+.nz-tr em { font-style: normal; color: var(--ink-2, #6b6255); }
+.nz-m { margin: 0; font-size: 13.5px; color: var(--ink-2, #6b6255); }
+.nz-more { display: inline-block; margin-top: 6px; font-size: 14px; }
+.nz-plan { padding: 12px 14px; font-size: 14.5px; line-height: 1.5; }
+.nz-plan ol, .nz-plan ul { margin: 6px 0; padding-left: 20px; }
+.nz-plan li { margin: 4px 0; }
+.nz-table { padding: 4px 14px; }
+.nz-table > div { display: grid; grid-template-columns: 80px 64px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; align-items: baseline; }
+.nz-table > div:first-child { border-top: 0; }
+.nz-table small { color: var(--ink-2, #6b6255); font-size: 12.5px; }
+.nz-mz { padding: 4px 12px; font-size: 13px; }
+.nz-mz > div { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.nz-mz > div:first-child { border-top: 0; }
+.nz-mz > div > span:first-child { font-weight: 600; }
+.nz-mz-h b { color: var(--green); }
+.nz-note { max-width: 400px; align-self: center; text-align: left; }
+.nz-cta { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.nz-cta p { margin: 0; font-size: 14px; color: var(--ink-2, #6b6255); }
+.nz-cta a { text-align: center; text-decoration: none; }
+:root[data-theme="dark"] .nz-tr, :root[data-theme="dark"] .nz-mz-h b { color: #8fd6a9; }
+.zk-faq { margin-top: 18px; text-align: left; }
+.zk-faq h2 { font-size: 17px; margin: 16px 4px 8px; }
+.zk-steps { margin: 6px 0 4px; padding-left: 20px; }
+.zk-steps li { padding: 3px 0; }
+
+/* Хабар: the card editor's looks (src/newsLook.tsx). Colours, headline size, icon, own photo. */
+.ps-news { position: relative; overflow: hidden; }
+.ps-news.t-xgr { background: radial-gradient(120% 90% at 20% 10%, rgba(255, 255, 255, .12), transparent 60%), linear-gradient(135deg, #0b3d26, #1f6a3f); color: #f3e7c4; }
+.ps-news.t-xhj { background: radial-gradient(120% 90% at 20% 10%, rgba(255, 255, 255, .18), transparent 60%), linear-gradient(135deg, #6b4a12, #b8862c); color: #fff7e0; }
+.ps-news.t-xhu { background: radial-gradient(120% 90% at 20% 10%, rgba(255, 255, 255, .14), transparent 60%), linear-gradient(135deg, #6a2c1b, #b4583a); color: #fff1e6; }
+.ps-news.t-xli { background: #fffbf4; border: 1.5px solid #e3cf9e; color: #22305e; }
+.ps-news.t-xli small { color: #7a5a14; }
+.ps-news.t-xnt { background: radial-gradient(120% 90% at 80% 0%, rgba(217, 173, 85, .18), transparent 55%), #13171f; color: #f1d896; }
+.ps-news.sz-s b { font-size: 16px; }
+.ps-news.sz-l b { font-size: 25px; line-height: 1.12; }
+.ps-news.ph { min-height: 170px; background-size: cover; background-position: center; color: #fff; }
+.ps-news.ph small { color: rgba(255, 255, 255, .88); }
+.ps-news .ps-nic { position: absolute; right: 12px; top: 10px; font-size: 28px; line-height: 1; }
+.ps-news:has(.ps-nic) small, .ps-news:has(.ps-nic) b { padding-right: 34px; }
+/* The text of a news item: each line a paragraph, lists (no more «всё слитно») */
+.nrt { white-space: normal; }
+.nrt p { margin: 0 0 8px; }
+.nrt ul, .nrt ol { margin: 0 0 8px; padding-left: 20px; }
+.nrt li { margin: 2px 0; }
+.nrt > :last-child { margin-bottom: 0; }
+.nrt.sp-tight p, .nrt.sp-tight ul, .nrt.sp-tight ol { margin-bottom: 3px; }
+.nrt.sp-loose p, .nrt.sp-loose ul, .nrt.sp-loose ol { margin-bottom: 16px; }
+.nrt a { color: inherit; text-decoration: underline; }
+
+/* «Поправить» → «Сам»: the owner's card editor (KhabarEditor.tsx, 06.12) */
+.ke-mode { display: flex; gap: 6px; margin: 10px 0 6px; padding: 3px; border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.05)); }
+.ke-mode button { flex: 1; border: 0; border-radius: 10px; padding: 9px 8px; font-size: 13.5px; font-weight: 700; background: transparent; color: var(--ink-2, var(--ink)); }
+.ke-mode button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.ke { margin: 8px 0; padding: 10px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.ke > .ps-news { margin: 0; }
+.ke-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.ke-tabs button { flex: none; border: 0; background: none; padding: 8px 10px; font-size: 13.5px; font-weight: 700; color: var(--muted, #888); border-bottom: 2.5px solid transparent; }
+.ke-tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--green); }
+.ke-lang { display: flex; align-items: center; gap: 6px; }
+.ke-lang > button:not(.link-btn) { border: 1.5px solid var(--line); border-radius: 99px; padding: 4px 12px; font-size: 12.5px; font-weight: 800; background: var(--surface); color: var(--ink); }
+.ke-lang > button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.ke-lang .link-btn { margin-left: auto; font-size: 12.5px; }
+.ke-l { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; color: var(--muted, #888); margin-top: 4px; }
+.ke-l i { font-style: normal; font-weight: 600; text-transform: none; }
+.ke-f { width: 100%; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 1.45; background: var(--surface); color: var(--ink); resize: vertical; }
+.ke-f.big { font-family: var(--f-display); font-size: 18px; font-weight: 700; line-height: 1.25; }
+.ke-tb { display: flex; flex-wrap: wrap; gap: 4px; }
+.ke-tb button { min-width: 34px; height: 32px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 14px; }
+.ke-sw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ke-sw .ps-news { min-height: 52px; margin: 0; padding: 8px; border: 2px solid transparent; justify-content: flex-end; }
+.ke-sw .ps-news.t-xli small { color: #6b5a2e; }
+.ke-sw .ps-news[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 0 0 2px var(--surface) inset; }
+.ke-cov { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ke-cov button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 4px; background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 700; }
+.ke-cov button em { font-style: normal; font-size: 20px; }
+.ke-cov button[aria-pressed="true"] { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--surface)); }
+.ke-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ke-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted, #888); }
+.ke-row select, .ke-row input, .ke-add input, .ke-src input { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; background: var(--surface); color: var(--ink); min-width: 0; }
+.ke-step { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+.ke-step > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ke-step small { color: var(--muted, #888); font-size: 12px; }
+.ke-step button { border: 0; background: none; color: var(--muted, #888); font-size: 15px; padding: 2px 6px; }
+.ke-add, .ke-src { display: flex; gap: 6px; flex-wrap: wrap; }
+.ke-add input { flex: 1; }
+.ke-src input { flex: 1 1 100%; }
+.ke-foot { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--line); }
+.ke-site { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ke-url { padding: 6px 10px; font-size: 12px; color: var(--muted, #888); background: var(--surface-2, rgba(0,0,0,.04)); }
+.ke-sitein { padding: 12px; }
+.ke-post { margin: 0; }
+.kh-prev .ps-news { margin-top: 0; }
+.kh-txt { font-size: 14.5px; }
+.ke-foot button { flex: 1 1 0; width: auto; min-width: 0; margin: 0; padding-left: 8px; padding-right: 8px; }
+.ke-foot .pri-btn { flex-grow: 1.3; }
