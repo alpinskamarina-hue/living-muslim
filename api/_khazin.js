@@ -3,6 +3,7 @@
 // comes first, this is the safety net), catches underpayments, sends the «Pro ends in 3 days» letter and the digest.
 // The owner's buttons come through api/ask.js op 'khazin' → khazinOwner.
 // He never moves money: no refunds, no payouts, no changes in NOWPayments. A refund is the owner's own click there.
+import webpush from 'web-push';
 import { rpc as sb, brevo, esc, isEmail } from './_founders.js';
 import { key as npKey, np, save, notifyOwner } from './_crypto.js';
 import { notify } from './_hakim.js';
@@ -72,16 +73,60 @@ async function renewLetter(p) {
   return send(p.email, en ? `Living Muslim: ${plan} ends on ${until}` : `Living Muslim: ${plan} заканчивается ${until}`, html);
 }
 
+/** «Каждый месяц криптой» (supabase/crypto-monthly.sql): the due day's letter and push with the link to pay. */
+const SUB_NAME = { month: ['Pro · месяц', 'Pro · 1 month'], gift: ['Подари Pro', 'Pro as a gift'], support: ['Поддержка проекта', 'Supporting the project'] };
+async function subLetter(x) {
+  const en = x.lang === 'en';
+  const what = (SUB_NAME[x.plan] || [x.plan, x.plan])[en ? 1 : 0];
+  const mon = new Date(x.next_due).toLocaleDateString(en ? 'en-GB' : 'ru-RU', { month: 'long', timeZone: 'Europe/Amsterdam' });
+  const pay = `https://living-muslim.app/app/?go=cpay&s=${x.id}`;
+  const stop = `https://living-muslim.app/api/invest?op=crypto-stop&s=${x.id}&k=${x.k}`;
+  const btn = `<a href="${pay}" style="display:inline-block;background:#11553a;color:#fbf4e6;padding:11px 20px;border-radius:12px;text-decoration:none;font-weight:bold">${en ? `Pay for ${mon}` : `Оплатить за ${mon}`}</a>`;
+  const again = x.reminded > 0;
+  const html = en
+    ? letter('en', again ? `A gentle reminder: ${what}` : `Time for this month: ${what}`, [`Assalamu alaykum! ${again ? 'A few days ago we wrote about' : 'A month has passed since your last payment for'} <b>${esc(what)}</b>, €${x.eur}${x.coin ? ` (${esc(coin(x.coin))})` : ''}. Shall we continue?`, btn, `Nothing is charged by itself. <a href="${stop}" style="color:#6b5b47">Stop</a>${again ? ' · this is the last reminder for this month.' : ''}`])
+    : letter('ru', again ? `Мягкое напоминание: ${what}` : `Пора ежемесячной оплаты: ${what}`, [`Ассаляму алейкум! ${again ? 'Несколько дней назад мы писали про' : 'Прошёл месяц с твоей оплаты за'} <b>${esc(what)}</b>, €${x.eur}${x.coin ? ` (${esc(coin(x.coin))})` : ''}. Продолжим?`, btn, `Само ничего не спишется. <a href="${stop}" style="color:#6b5b47">Остановить</a>${again ? ' · это последнее напоминание в этом месяце.' : ''}`]);
+  return send(x.email, en ? `Living Muslim: ${what}, €${x.eur} for ${mon}` : `Living Muslim: ${what}, €${x.eur} за ${mon}`, html);
+}
+async function subPush(x) {
+  if (!process.env.VAPID_PUBLIC || !process.env.VAPID_PRIVATE || !(x.subs || []).length) return 0;
+  webpush.setVapidDetails('https://living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+  const en = x.lang === 'en';
+  const what = (SUB_NAME[x.plan] || [x.plan, x.plan])[en ? 1 : 0];
+  const body = en ? `Time for this month: ${what}, €${x.eur}. Pay with crypto in two taps?` : `Пора ежемесячной оплаты: ${what}, €${x.eur}. Оплатить криптой в два нажатия?`;
+  let n = 0;
+  for (const s of x.subs) {
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: 'Living Muslim', body, tag: `cpay-${x.id}`, url: `/app/?go=cpay&s=${x.id}` }), { TTL: 24 * 3600 }); n++; } catch { /* a gone phone */ }
+  }
+  return n;
+}
+export async function subReminders(secret) {
+  const h = ams().hh;
+  if (h < 9 || h >= 21) return 0; // letters and pushes in the daytime (Amsterdam), not at night
+  const due = await sb('lm_crypto_sub_due', { p_secret: secret }).catch(() => null); // crypto-monthly.sql not run yet → null
+  let n = 0;
+  for (const x of due || []) {
+    const mailed = await subLetter(x).catch((e) => { console.error('khazin: sub letter', e?.message); return false; });
+    const pushed = await subPush(x).catch(() => 0);
+    await sb('lm_crypto_sub_mark', { p_secret: secret, p_id: x.id }).catch(() => null);
+    if (mailed || pushed) {
+      n++;
+      await sb('lm_khazin_note', { p_secret: secret, p_kind: 'remind', p_text: `Напомнил о ежемесячной оплате${x.reminded > 0 ? ' (второй раз)' : ''}: ${(SUB_NAME[x.plan] || [x.plan])[0]}, €${x.eur}, ${x.nick ? '@' + x.nick : x.name || 'без ника'}`, p_pay: null, p_st: null }).catch(() => null);
+    }
+  }
+  return n;
+}
+
 // ===== one round =====
 
 export async function khazinRound(secret, { force = false } = {}) {
   const d = await sb('lm_khazin_cron', { p_secret: secret });
   if (!d) return 'nosql';
-  if (!d.hired && !force) return 'not hired';
+  if (!d.hired && !force) return { monthly: await subReminders(secret).catch(() => 0), hired: false }; // the person's own choice: goes even without Хазин
   const R = { ...RULES, ...(d.rules || {}) };
   const note = (kind, text, pay = null, st = null) => sb('lm_khazin_note', { p_secret: secret, p_kind: kind, p_text: text, p_pay: pay, p_st: st }).catch(() => null);
   const push = (title, body) => (R.push === false ? 0 : notify(secret, title, body, { url: URL_ROOM }).catch(() => 0));
-  const out = { checked: 0, fresh: 0, partial: 0, grace: 0, reminded: 0, digest: false };
+  const out = { checked: 0, fresh: 0, partial: 0, grace: 0, reminded: 0, monthly: 0, digest: false };
 
   // 1. stuck payments: ask NOWPayments (only with the real key; test links have none)
   if (npKey()) {
@@ -125,6 +170,9 @@ export async function khazinRound(secret, { force = false } = {}) {
       if (ok) { out.reminded++; await note('remind', `Напомнил о продлении: ${NAME[p.plan] || p.plan} до ${new Date(p.until).toLocaleDateString('ru-RU')}`, p.id); }
     }
   }
+
+  // 3b. «Каждый месяц криптой»: what the person chose, so it goes even when the «Pro ends» rule is «ask»
+  out.monthly = await subReminders(secret).catch(() => 0);
 
   // 4. the digest at 08:00 Amsterdam: every day, on Mondays (the week), or only on days with payments
   const a = ams();

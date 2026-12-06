@@ -4,7 +4,7 @@ import { TeamFace } from './TeamFace';
 import { HakimPay } from './HakimPay';
 import {
   KZ_RULES, PAY_ST, PLAN_NAME, byMonth, coin, exportCsv, exportPdf, isPaid, khazinAct, khazinHire, khazinLoad, khazinOp, khazinSeen,
-  kzDigest, kzInFlight, kzPartial, kzRenewAsk, monthName, shortEur, type KhazinState, type KzLog, type KzPay, type KzRenew,
+  kzDigest, kzInFlight, kzPartial, kzRenewAsk, monthName, shortEur, khazinSubs, type KhazinState, type KzLog, type KzPay, type KzRenew, type KzSub,
 } from '../khazin';
 
 // «Штаб» → Хазин, казначей (06.12.2026, макет /mnt/project-files/khazin/mockup.png утверждён, «вся касса»).
@@ -188,6 +188,7 @@ function Kassa({ s, reload }: { s: KhazinState; reload: () => void }) {
         <small>Выплаты: USDT TRC20 → Trust Wallet · комиссия ≈ 0,5%{weekOut ? ` · выплачено за неделю ${weekOut.toFixed(2)} USDT` : ''}</small>
       </div>
       <div className="kz-pay kz-dim"><span className="kz-ic n">♡</span><span className="kz-n"><b>Садака и «Круг основателей»</b><small>платежи через Stripe, он ещё не подключён</small></span><span className="kz-v">ждут Stripe</span></div>
+      <Monthly />
       <div className="hq-sec"><span>Последние оплаты</span>{s.pays.length > 8 && <button type="button" className="link-btn" onClick={() => setAll((v) => !v)}>{all ? 'свернуть' : `все (${s.pays.length})`}</button>}</div>
       {!s.pays.length && <p className="tiny">Оплат пока не было. Как только кто-то заплатит, она появится здесь, а Хазин проследит до конца.</p>}
       {list.map((p) => <PayRow key={p.id} p={p} onCheck={one} />)}
@@ -203,6 +204,31 @@ function Kassa({ s, reload }: { s: KhazinState; reload: () => void }) {
       {msg && <p className="tiny">{msg}</p>}
     </div>
   );
+}
+
+// «Ежемесячные криптой» (макет экран 5): people paying every month by the letter's link; late ones marked «Ждём».
+const SUBN: Record<string, string> = { month: 'Pro', gift: 'Подари Pro', support: 'Поддержка' };
+function Monthly() {
+  const [l, setL] = useState<KzSub[] | null>(null);
+  useEffect(() => { khazinSubs().then(setL); }, []);
+  const act = (l ?? []).filter((x) => x.status === 'active');
+  if (!l || !l.length) return null;
+  const sum = act.reduce((a, x) => a + Number(x.eur), 0);
+  const d = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('ru-RU', { timeZone: TZ, day: 'numeric', month: 'short' }) : '—');
+  return (<>
+    <div className="hq-sec"><span>Ежемесячные криптой · {act.length} · {eur(sum)} в месяц</span></div>
+    {l.map((x) => {
+      const late = x.status === 'active' && x.next_due && Date.parse(x.next_due) < Date.now();
+      return (
+        <div key={x.id} className={`kz-pay${x.status === 'stopped' ? ' kz-dim' : ''}`}>
+          <span className={`kz-ic ${x.status === 'stopped' ? 'n' : late ? 'w' : 'ok'}`}>{x.status === 'stopped' ? '■' : late ? '!' : '✓'}</span>
+          <span className="kz-n"><b>{who(x)} · {SUBN[x.plan] || x.plan} {eur(x.eur)}</b>
+            <small>{x.status === 'stopped' ? `остановил(а) ${d(x.stopped)} · месяцев ${x.months}` : `${x.last_paid ? `оплатил(а) ${d(x.last_paid)}` : 'первый платёж ещё не пришёл'} · след. ${d(x.next_due)}${late ? ` · напомнили ${x.reminded} раз` : ''}`}</small></span>
+          <span className="kz-v">{x.status === 'stopped' ? 'стоп' : late ? 'Ждём' : `${x.months} мес`}</span>
+        </div>
+      );
+    })}
+  </>);
 }
 
 interface Bill { pic: { data: { items: { k: string; name: string; kind: string; value: string; sub?: string; level: string }[]; spent: number; forecast: number } } | null }

@@ -1,4 +1,5 @@
 import { EmailHost } from './components/EmailSheet';
+import { CryptoSubLink } from './components/CryptoSubs';
 import { DataGuard } from './components/DataGuard';
 import { askEmail } from './emailAsk';
 import { QuitCheck, QuitScreen, type QuitView } from './components/Quit';
@@ -219,6 +220,8 @@ export function App() {
   const [khutba, setKhutba] = useState(() => { try { return new URLSearchParams(location.search).has('khutba'); } catch { return false; } });
   const [halal, setHalal] = useState<'' | 'cam' | 'hist'>('');
   // /app/?ask (from living-muslim.app/ask once signed in): the assistant opens at once; ?ask=… sends that question.
+  // «Каждый месяц криптой»: the link from the monthly letter or push opens that month's payment (components/CryptoSubs.tsx).
+  const [cpay, setCpay] = useState('');
   const [aiOpen, setAiOpen] = useState(() => { try { return new URLSearchParams(location.search).has('ask'); } catch { return false; } });
   // First week in the app (earliest marked prayer or habit): the assistant's button shows the topics tip.
   const newbie = useMemo(() => {
@@ -509,13 +512,14 @@ export function App() {
       if (g === 'amin') { try { sessionStorage.setItem('lm.admTab', 'amin'); const r = u.searchParams.get('amin'); if (r) sessionStorage.setItem('lm.aminRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
+      if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
       if (g === 'plans') setPlanStart({ plan: u.searchParams.get('pl') || undefined, act: u.searchParams.get('do') || undefined, day: u.searchParams.get('d') || undefined });
       go({ profile: g });
       return true;
     };
     try {
-      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
+      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
     } catch { /* */ }
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') handle(e.data.url); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);
@@ -634,6 +638,7 @@ export function App() {
       {halal && <HalalScan madhab={state.settings.madhab} today={today} start={halal} onClose={() => setHalal('')} />}
       {safar && <Safar state={state} update={update} today={today} at={safarAt} onClose={() => { setSafar(false); setSafarAt(undefined); }} circle={circle} joined={joined} />}
       <PlaceWatch state={state} update={update} today={today} onSafar={(p) => { setSafarAt(p); setSafar(true); }} />
+      {cpay && <CryptoSubLink id={cpay} onClose={() => setCpay('')} />}
       {aiOpen && <Assistant state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}

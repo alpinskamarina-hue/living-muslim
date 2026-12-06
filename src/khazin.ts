@@ -38,6 +38,9 @@ export const khazinLoad = (days = 400) => rpc<KhazinState | null>('lm_khazin_sta
 export const khazinHire = (on: boolean) => rpc<boolean>('lm_khazin_hire', { p_on: on });
 export const khazinRules = (r: KzRules) => rpc<KzRules>('lm_khazin_rules', { p_rules: r });
 export const khazinAct = (id: string, act: KzAct | 'back') => rpc<unknown>('lm_khazin_act', { p_id: id, p_act: act });
+/** «Каждый месяц криптой» (crypto-monthly.sql): who pays monthly, who is late. */
+export interface KzSub { id: string; kind: 'pro' | 'sadaqa'; plan: string; eur: number; coin: string; status: 'active' | 'stopped' | 'new'; created: string; next_due: string | null; last_paid: string | null; months: number; reminded: number; stopped: string | null; nick: string | null; name: string | null }
+export const khazinSubs = () => rpc<KzSub[] | null>('lm_admin_crypto_subs').catch(() => null);
 export const khazinSeen = (id: number) => rpc<boolean>('lm_khazin_seen', { p_log: id });
 
 export const PLAN_NAME: Record<string, string> = { month: 'Pro · месяц', year: 'Pro · год', family: 'Семья · год', gift: 'Садака · Подари Pro', support: 'Поддержка проекта', f100: 'Основатель', f250: 'Основатель · Ансар', f500: 'Основатель · Мухсин', f1000: 'Основатель · Партнёр' };
