@@ -5099,7 +5099,7 @@ body.pp-on { overflow: hidden; }
 .hint:has(+ .page.if-page) { display: none; }
 .if-page .wa-filt { background: var(--surface); padding-bottom: 10px; }
 .if-empty { padding: 30px 24px; }
-.if-card { display: flex; gap: 10px; width: calc(100% - 20px); margin: 8px 10px 0; background: var(--surface); border: 0; border-radius: 14px; padding: 10px 12px; text-align: left; color: var(--ink); }
+.if-card { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; width: calc(100% - 20px); margin: 8px 10px 0; background: var(--surface); border: 0; border-radius: 14px; padding: 10px 12px; text-align: left; color: var(--ink); }
 .if-av { position: relative; flex: none; }
 .if-av em { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 13px; background: var(--surface); border-radius: 50%; width: 21px; height: 21px; display: grid; place-items: center; }
 .if-x { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
@@ -8899,3 +8899,9 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .cf-head .wa-lt h1 { font-size: 24px; }
 .cf-head .cf-seg { flex: 1; min-width: 0; margin: 0; }
 .cf-head .cf-seg button { padding: 7px 0; font-size: 13.5px; }
+
+/* «Кто что ищет» as the «Ищут» filter of «Лента» (06.12) */
+.if-page.if-in { padding: 0 12px 12px; }
+.if-page.if-in .wa-filt { background: none; padding: 0 0 8px; }
+.if-page.if-in .if-card { width: 100%; margin: 0 0 8px; border-radius: 16px; border: 1px solid var(--line); }
+.cf-seekf em { font-style: normal; margin-left: 5px; background: var(--gold); color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 0 6px; }

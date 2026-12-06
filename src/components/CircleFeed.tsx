@@ -2,13 +2,15 @@
 // news of Хабар (Living Muslim News) and posts of Living Muslim (Марьям Катиба and the team), newest first.
 // The data is the same as before (supabase/posts.sql, katiba.sql, khabar.sql); only the place changed.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Ic, IcT } from './LIcon';
+import { IcT } from './LIcon';
 import { _t, _tj } from '../i18n';
 import { usePosts, postSeen, markPostSeen, type Post } from '../posts';
 import { PostFeed } from './Posts';
 import { useSec } from '../usage';
 import { useUPostsReady, useUPosts } from '../userPosts';
 import { ComposeBar, UPostCompose, UPostCard } from './UserPosts';
+import { IntentsFeed } from './Person';
+import { intentsFeed, type FeedItem } from '../person';
 
 const live = (p: Post) => !p.later && !p.hidden;
 const isNews = (p: Post) => p.byk === 'khabar';
@@ -23,7 +25,7 @@ export function useFeedPosts(on: boolean) {
 }
 export type FeedApi = ReturnType<typeof useFeedPosts>;
 
-type Only = 'all' | 'news' | 'team' | 'people';
+type Only = 'all' | 'news' | 'team' | 'people' | 'seek';
 
 export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, onSeekers, onTogether, me, sister, onReply }: {
   api: FeedApi; postsOn: boolean; newsOnly: boolean; strip: ReactNode; personOn: boolean; openOn: boolean;
@@ -36,6 +38,10 @@ export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, on
   const upOn = useUPostsReady();
   const ups = useUPosts(upOn);
   const [compose, setCompose] = useState<null | { photo: boolean }>(null);
+  // «Кто что ищет» is a filter of the feed now (06.12, Ильгиз: the line on top took room); the number = new in 24 h
+  const [seek, setSeek] = useState<FeedItem[] | null>(null);
+  useEffect(() => { if (personOn) intentsFeed().then(setSeek); }, [personOn]);
+  const seekNew = (seek ?? []).filter((x) => Date.now() - Date.parse(x.updated) < 86400000).length;
   const [sent, setSent] = useState('');
   const people = (ups.list ?? []).map((p) => ({ key: `u${p.id}`, at: p.at, node: <UPostCard key={`u${p.id}`} p={p} onChange={ups.patch} onGone={() => ups.drop(p.id)} onReply={onReply} /> }));
   const posts = api.d?.posts ?? [];
@@ -51,24 +57,18 @@ export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, on
   return (
     <div className="cf-feed">
       {strip}
-      {personOn && (
-        <button type="button" className="cf-seek" onClick={onSeekers}>
-          <span className="cf-seek-ic"><Ic e="🧭" /></span>
-          <span><b>{_t("Кто что ищет")}</b><small>{_t("умра, никах, работа, бизнес")}</small></span>
-          <em>{_t("Смотреть")}</em>
-        </button>
-      )}
       {upOn && <ComposeBar me={me} sister={sister} onOpen={(photo) => setCompose({ photo })} />}
       {sent && <p className="up-sent" role="status">{sent}</p>}
-      {postsOn && (hasNews || people.length > 0 || only !== 'all') && (
+      {postsOn && (hasNews || people.length > 0 || personOn || only !== 'all') && (
         <div className="wa-filt cf-only">
           <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')}>{_t("Всё")}</button>
           {(hasNews || only === 'news') && <button type="button" aria-pressed={only === 'news'} onClick={() => setOnly('news')}>{_t("Новости")}</button>}
           {upOn && <button type="button" aria-pressed={only === 'people'} onClick={() => setOnly('people')}>{_t("Люди")}</button>}
+          {personOn && <button type="button" className="cf-seekf" aria-pressed={only === 'seek'} onClick={() => setOnly('seek')}>{_t("Ищут")}{seekNew > 0 && <em>{seekNew}</em>}</button>}
           <button type="button" aria-pressed={only === 'team'} onClick={() => setOnly('team')}>Living Muslim</button>
         </div>
       )}
-      {only === 'people' ? (
+      {only === 'seek' ? <IntentsFeed items={seek} /> : only === 'people' ? (
         <div className="ps-feed">
           {ups.list === null && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
           {ups.list && !people.length && <p className="tiny oc-pad ps-empty">{_t("Пока никто не поделился. Будь первым: нажми «Чем поделишься?».")}</p>}
