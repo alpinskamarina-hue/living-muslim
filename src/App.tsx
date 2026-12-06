@@ -513,6 +513,7 @@ export function App() {
       if (g === 'amin') { try { sessionStorage.setItem('lm.admTab', 'amin'); const r = u.searchParams.get('amin'); if (r) sessionStorage.setItem('lm.aminRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // «Хабар» (новости уммы): his push «принёс новости» / «Умма за день».
       if (g === 'khabar') { try { sessionStorage.setItem('lm.admTab', 'khabar'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'bashir') { try { sessionStorage.setItem('lm.admTab', 'bashir'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
       if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }

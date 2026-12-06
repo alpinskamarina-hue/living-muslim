@@ -11,6 +11,7 @@ import { aminCallback, aminCron } from './_amin.js';
 import { blogCron } from './_blog.js';
 import { khazinCron } from './_khazin.js';
 import { khabarCron } from './_khabar.js';
+import { bashirCron } from './_bashir.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -442,5 +443,7 @@ export default async function handler(req, res) {
   const khazin = await khazinCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Хабар (новости уммы): the feeds every few hours, «Умма за день» at 18:30 (api/_khabar.js).
   const khabar = await khabarCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('khabar') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin, khazin, khabar });
+  // Башир (маркетолог): at the chosen hours finds questions online and drafts replies for the owner (api/_bashir.js). Never posts.
+  const bashir = await bashirCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('bashir') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin, khazin, khabar, bashir });
 }

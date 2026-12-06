@@ -16,6 +16,8 @@ import { AdminKhabar, khabarCards, khabarDone } from './AdminKhabar';
 import { upostCards } from './AdminUPosts';
 import { upostQueue, upostCheck, type UPostAdmin } from '../userPosts';
 import { khWaiting, khabarCfgSet, khabarLoad, type KhabarState } from '../khabar';
+import { AdminBashir, bashirCards, bashirDone } from './AdminBashir';
+import { bashirCfgSet, bashirLoad, bsWaiting, type BashirState } from '../bashir';
 
 // «Для владельца» → «Штаб» (06.12.2026, макет /mnt/project-files/owner-hq/mockup.png утверждён). The assistants work
 // by themselves; the owner only decides. Four views: «Решить» (one feed of everything that waits for him, from every
@@ -24,17 +26,17 @@ import { khWaiting, khabarCfgSet, khabarLoad, type KhabarState } from '../khabar
 
 type View = 'inbox' | 'team' | 'ask' | 'manual';
 interface Data {
-  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; uposts: UPostAdmin[] | null;
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; uposts: UPostAdmin[] | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, uposts: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, uposts: null, manual: {}, at: 0 };
 
 async function loadAll(): Promise<Data> {
   const safe = <T,>(p: Promise<T>) => p.then((x) => x ?? null).catch(() => null);
-  const [hakim, katiba, blog, fb, amin, khazin, khabar, uposts, manual] = await Promise.all([
-    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(upostQueue()), manualCounts().catch(() => ({})),
+  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, uposts, manual] = await Promise.all([
+    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(upostQueue()), manualCounts().catch(() => ({})),
   ]);
-  return { hakim, katiba, blog, fb, amin, khazin, khabar, uposts, manual, at: Date.now() };
+  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, uposts, manual, at: Date.now() };
 }
 
 /** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
@@ -71,6 +73,8 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   for (const c of khazinCards(d.khazin, reload)) out.push({ key: c.key, agent: 'khazin', tag: c.tag, rank: c.rank, node: c.node });
   // Хабар: news to publish and «Умма за день».
   for (const c of khabarCards(d.khabar, reload)) out.push({ key: c.key, agent: 'khabar', tag: c.tag, rank: c.rank, node: c.node });
+  // Башир: questions online with a reply ready; the owner posts it himself.
+  for (const c of bashirCards(d.bashir, reload)) out.push({ key: c.key, agent: 'bashir', tag: c.tag, rank: c.rank, node: c.node });
   // Посты людей «для всех» и посты с жалобами: Марьям Катиба ведёт главный круг, ей и решать вместе с владельцем.
   for (const c of upostCards(d.uposts, reload)) out.push({ key: c.key, agent: 'katiba', tag: c.tag, rank: c.rank, node: c.node });
   // A question that came by mail is answered by Амин's card above, not twice.
@@ -105,6 +109,7 @@ function doneLine(d: Data): string[] {
   if (live) out.push(`статей вышло: ${live}`);
   out.push(...khazinDone(d.khazin));
   out.push(...khabarDone(d.khabar));
+  out.push(...bashirDone(d.bashir));
   return out;
 }
 
@@ -137,7 +142,7 @@ function Inbox({ d, loading, reload, openRoom, openManual }: { d: Data; loading:
         const a = agentOf(c.agent);
         return (
           <div key={c.key} className="hq-dec">
-            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
+            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
             {c.node}
           </div>
         );
@@ -189,6 +194,15 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
       const w = khWaiting(k).length;
       return w ? `ждут тебя новостей: ${w}` : k.st?.last ? `читал ленты в ${new Date(k.st.last).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' })}` : '';
     }
+    if (id === 'bashir') {
+      const b = d.bashir;
+      if (!b) return '';
+      if (!b.cfg?.hired) return 'Ещё не нанят: открой, одна кнопка';
+      if (b.st?.error === 'notoken') return 'Нужен ключ Treg: открой';
+      if (b.cfg.off) return 'на паузе';
+      const w = bsWaiting(b).length;
+      return w ? `ждут ответа: ${w}` : b.st?.last ? `искал в ${new Date(b.st.last).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' })}` : '';
+    }
     return '';
   };
   return (
@@ -198,7 +212,7 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
         const n = countFor(d, a.id);
         return (
           <button key={a.id} type="button" className="hq-ag" onClick={() => openRoom(a.id)}>
-            <AgentFace id={a.id} size={46} status={(a.id === 'amin' && !d.amin?.connected) || (a.id === 'khazin' && !d.khazin?.hired) || (a.id === 'khabar' && !d.khabar?.cfg?.hired) ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
+            <AgentFace id={a.id} size={46} status={(a.id === 'amin' && !d.amin?.connected) || (a.id === 'khazin' && !d.khazin?.hired) || (a.id === 'khabar' && !d.khabar?.cfg?.hired) || (a.id === 'bashir' && !d.bashir?.cfg?.hired) ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
             <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em>{status(a.id) || a.does}</em></span>
             {n > 0 && <i className="hq-cnt">{n}</i>}
           </button>
@@ -311,6 +325,17 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
       { label: 'Пуш людям', fixed: 'Только на «Умму за день», не чаще 1 раза в день' },
     ];
     never = 'публиковать без тебя, писать мнения и политику, брать споры между течениями и фетвы, копировать чужой текст и фото, жестокие подробности.';
+  } else if (id === 'bashir') {
+    const c = d.bashir?.cfg ?? {};
+    const set = (p: Parameters<typeof bashirCfgSet>[0]) => bashirCfgSet(p).then(reload);
+    rows = [
+      { label: 'Публиковать ответ', fixed: 'Никогда сам. Публикуешь ты со своего аккаунта' },
+      { label: 'Находок на одну площадку за раз', value: String(c.per_plat ?? 5), opts: [['3', 'до 3'], ['5', 'до 5'], ['7', 'до 7']], set: (v) => set({ per_plat: Number(v) }), note: 'Больше ответов в день с одного аккаунта выглядит как спам.' },
+      { label: 'Ссылка на приложение не чаще', value: String(c.link_every ?? 4), opts: [['3', '1 из 3'], ['4', '1 из 4'], ['5', '1 из 5']], set: (v) => set({ link_every: Number(v) }), note: 'Остальные ответы только польза. Где площадка запрещает ссылки, Башир советует без неё.' },
+      { label: 'Говорить, что ты автор Living Muslim', fixed: 'Всегда, если есть ссылка: «я делаю приложение»' },
+      { label: 'Один и тот же текст дважды', fixed: 'Никогда: каждый ответ свой' },
+    ];
+    never = 'публиковать сам и заходить в твои аккаунты, писать людям в личку, ставить ссылку там, где её запрещают, спорить о мазхабах, фетвах и политике, отвечать рекламой на чужое горе, брать посты старше 7 дней.';
   }
   return (
     <div className="hq-rules">
@@ -326,7 +351,7 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void }) {
   const a = agentOf(id);
   const [view, setView] = useState<'work' | 'rules' | 'manual'>('work');
-  const work = id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : null;
+  const work = id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : null;
   return (
     <div className={`hq-room r-${id}`}>
       <div className="hq-room-h">
@@ -465,7 +490,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<View>('inbox');
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
-    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; if (t === 'khabar') return { id: 'khabar' }; } catch { /* */ }
+    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; if (t === 'khabar') return { id: 'khabar' }; if (t === 'bashir') return { id: 'bashir' }; } catch { /* */ }
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);

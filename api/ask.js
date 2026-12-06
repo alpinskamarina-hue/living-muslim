@@ -15,6 +15,7 @@ import { aiClient } from './_aicost.js';
 import { aminOwner } from './_amin.js';
 import { khazinOwner } from './_khazin.js';
 import { khabarOwner } from './_khabar.js';
+import { bashirOwner } from './_bashir.js';
 import { upostOwner } from './_upost.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -26,7 +27,7 @@ const MAX_CHARS = 4000;
 
 // Every answer is counted for «Оплаты» (api/_aicost.js), by who spends it.
 const client = aiClient('app');
-const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), upost: aiClient('upost') };
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), upost: aiClient('upost') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -238,6 +239,8 @@ export default async function handler(req, res) {
   if (b.op === 'khazin') return khazinOwner(res, b, token, process.env.PUSH_SECRET);
   // «Штаб» → Хабар (новости уммы): «Поправить», «Искать сейчас», «Собрать сводку», «Проверить источники» (api/_khabar.js).
   if (b.op === 'khabar') return khabarOwner(res, b, token, AI.khabar, process.env.PUSH_SECRET);
+  // «Штаб» → Башир (маркетолог): «Поправить» ответ, «Искать сейчас» (api/_bashir.js). Публикует только владелец сам.
+  if (b.op === 'bashir') return bashirOwner(res, b, token, AI.bashir, process.env.PUSH_SECRET);
   // «Штаб» → «Решить»: посты людей «для всех» — короткая пометка ИИ, что может быть спорным (api/_upost.js). Решает только владелец.
   if (b.op === 'upost') return upostOwner(res, b, token, AI.upost);
 
