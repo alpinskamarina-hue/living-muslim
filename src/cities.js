@@ -4,6 +4,8 @@
 // Row: [slug, name ru, «в …» ru, name en, lat, lng, time zone, method, madhab, group]
 // Methods are adhan's: the country's usual one; Russia and most of Europe use the Muslim World League, as /prayer does.
 
+import { WORLD, OLD_CC, COUNTRY_ROWS } from './citiesWorld.js';
+
 /** @type {[string, string, string, string, number, number, string, string, 'shafi' | 'hanafi', string][]} */
 const ROWS = [
   // Россия
@@ -152,12 +154,34 @@ const ROWS = [
   ['melbourne', 'Мельбурн', 'в Мельбурне', 'Melbourne', -37.81, 144.96, 'Australia/Melbourne', 'MuslimWorldLeague', 'shafi', 'am'],
 ];
 
-/** @typedef {{ slug: string, ru: string, inRu: string, en: string, lat: number, lng: number, tz: string, method: string, madhab: 'shafi' | 'hanafi', group: string }} City */
+// 06.12.2026 (SEO step 2): about 1 120 more cities from src/citiesWorld.js; method, madhab and group come from the country.
+const HANAFI = new Set('RU KZ UZ KG TJ TM BY UA MD GE AM TR PK IN BD AF BA AL MK XK RS BG GR AT FI PL CZ SK HU RO LV LT EE HR SI ME'.split(' '));
+const METHOD_OF = { TR: 'Turkey', SA: 'UmmAlQura', QA: 'UmmAlQura', KW: 'UmmAlQura', BH: 'UmmAlQura', YE: 'UmmAlQura', AE: 'Dubai', EG: 'Egyptian', SD: 'Egyptian', PK: 'Karachi', IN: 'Karachi', BD: 'Karachi', AF: 'Karachi', GB: 'MoonsightingCommittee', US: 'NorthAmerica', CA: 'NorthAmerica', IR: 'Tehran', ID: 'Singapore', MY: 'Singapore', SG: 'Singapore', BN: 'Singapore' };
+const GROUP_OF = (cc) => (cc === 'RU' ? 'ru' : 'KZ UZ KG TJ TM AZ GE AM'.includes(cc) ? 'asia'
+  : 'GB IE DE NL BE FR AT CH SE NO DK FI PL CZ ES IT GR BG BA AL MK XK RS ME HR SI SK HU RO LV LT EE PT UA BY MD CY'.includes(cc) ? 'eu'
+  : 'US CA MX BR AR CL CO PE VE EC BO CU DO HT GT PR AU NZ'.includes(cc) ? 'am' : 'me');
+
+/** @typedef {{ slug: string, ru: string, inRu: string, en: string, lat: number, lng: number, tz: string, method: string, madhab: 'shafi' | 'hanafi', group: string, cc: string, extra?: boolean }} City */
 /** @type {City[]} */
-export const CITIES = ROWS.map(([slug, ru, inRu, en, lat, lng, tz, method, madhab, group]) => ({ slug, ru, inRu, en, lat, lng, tz, method, madhab, group }));
+export const CITIES = [
+  ...ROWS.map(([slug, ru, inRu, en, lat, lng, tz, method, madhab, group]) => ({ slug, ru, inRu, en, lat, lng, tz, method, madhab, group, cc: OLD_CC[slug] || '' })),
+  ...WORLD.map(([slug, ru, inRu, en, lat, lng, tz, cc]) => ({ slug, ru, inRu: inRu || `в городе ${ru}`, en, lat, lng, tz, method: METHOD_OF[cc] || 'MuslimWorldLeague', madhab: /** @type {'shafi' | 'hanafi'} */ (HANAFI.has(cc) ? 'hanafi' : 'shafi'), group: GROUP_OF(cc), cc, extra: true })),
+];
 /** @type {Record<string, City>} */
 export const CITY = Object.fromEntries(CITIES.map((c) => [c.slug, c]));
 export const CITY_GROUPS = [
   ['ru', 'Россия', 'Russia'], ['asia', 'Средняя Азия и Кавказ', 'Central Asia and the Caucasus'], ['me', 'Турция, Ближний Восток, Азия и Африка', 'Turkey, the Middle East, Asia and Africa'],
   ['eu', 'Европа', 'Europe'], ['am', 'Америка и Австралия', 'America and Australia'],
 ];
+/** Countries with their cities, most cities first: { cc, slug, ru, en, group, cities }. */
+export const COUNTRIES = COUNTRY_ROWS.map(([cc, slug, ru, en]) => ({ cc, slug, ru, en, group: GROUP_OF(cc), cities: CITIES.filter((c) => c.cc === cc) }))
+  .filter((k) => k.cities.length).sort((a, b) => b.cities.length - a.cities.length);
+/** @type {Record<string, typeof COUNTRIES[number]>} */
+export const COUNTRY = Object.fromEntries(COUNTRIES.map((k) => [k.slug, k]));
+export const COUNTRY_BY_CC = Object.fromEntries(COUNTRIES.map((k) => [k.cc, k]));
+/** The nearest listed cities to one (its neighbours on the page). */
+export function nearOf(c, n = 12) {
+  const r = Math.PI / 180;
+  return CITIES.filter((o) => o.slug !== c.slug).map((o) => { const x = (o.lng - c.lng) * Math.cos(((o.lat + c.lat) / 2) * r), y = o.lat - c.lat; return [x * x + y * y, o]; })
+    .sort((a, b) => a[0] - b[0]).slice(0, n).map((v) => v[1]);
+}

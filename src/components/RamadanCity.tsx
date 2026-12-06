@@ -4,15 +4,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, MethodId } from '../types';
 import { LANG, _t, _tj, nw } from '../i18n';
-import { CITIES, CITY, CITY_GROUPS, type City } from '../cities';
+import { CITIES, CITY, nearOf } from '../cities';
+import { CityFinder } from './CityPrayer';
 import { RM_PATH, RM_YEAR, fastLen, ramadanNow, ramadanTable } from '../ramadanCity';
 import { track } from '../usage';
 import { ShareBtn, type ShareSpec } from './SvcShare';
 import { CalSheet } from './ReturnTomorrow';
 
 const pre = () => (LANG === 'en' ? '/en' : '');
-const nameOf = (c: City) => (LANG === 'en' ? c.en : c.ru);
-const inOf = (c: City) => (LANG === 'en' ? c.en : c.inRu);
+const nameOf = (c: typeof CITIES[number]) => (LANG === 'en' ? c.en : c.ru);
+const inOf = (c: typeof CITIES[number]) => (LANG === 'en' ? c.en : c.inRu);
 const days = (n: number) => nw(LANG, n, ['день', 'дня', 'дней'], ['day', 'days']);
 const METHOD: Record<string, () => string> = {
   MuslimWorldLeague: () => _t("Всемирная исламская лига"), MoonsightingCommittee: () => 'Moonsighting Committee', NorthAmerica: () => _t("ISNA (Северная Америка)"),
@@ -48,7 +49,7 @@ export function RamadanCityBody({ slug, state }: { slug: string; state: AppState
     body: <><b className="sv-pc-h">{nameOf(c)}</b><span className="sv-pc-times"><span><small>{_t("Сухур до")}</small><b>{rt.s}</b></span><span><small>{_t("Ифтар")}</small><b>{rt.i}</b></span></span></>,
     text: _tj("Рамадан {0} {1}: сухур и ифтар на каждый день", RM_YEAR, inOf(c)),
   };
-  const near = CITIES.filter((o) => o.group === c.group && o.slug !== c.slug);
+  const near = nearOf(c);
   const faq: [string, string][] = [
     [_tj("Когда начинается Рамадан {0} {1}?", RM_YEAR, inOf(c)), _tj("По календарю Умм аль-Кура первый пост {0}, вечером накануне таравих. Точный день решает луна, возможен сдвиг на день.", dm(r0.utc))],
     [_tj("До скольки можно есть сухур {0}?", inOf(c)), _tj("До Фаджра: в первый день до {0}, в последний до {1}.", r0.s, rl.s)],
@@ -111,7 +112,7 @@ export function RamadanCityBody({ slug, state }: { slug: string; state: AppState
       <h2 className="ct-h">{_tj("Ещё про {0}", LANG === 'en' ? c.en : c.ru)}</h2>
       <div className="ct-chips">
         <a href={`${pre()}/prayer/${c.slug}`}>{_tj("Время намаза {0} ›", inOf(c))}</a>
-        <a href={`${pre()}/qibla`}>{_t("Кибла")}</a>
+        <a href={`${pre()}/qibla/${c.slug}`}>{_t("Кибла")}</a>
         <a href={`${pre()}/mosques`}>{_t("Мечети рядом")}</a>
       </div>
       <a className="link-btn ct-all" href={`${pre()}${RM_PATH}`}>{_tj("Рамадан {0} во всех городах · {1}", RM_YEAR, CITIES.length)}</a>
@@ -120,24 +121,11 @@ export function RamadanCityBody({ slug, state }: { slug: string; state: AppState
 }
 
 export function RamadanCitiesBody() {
-  const [q, setQ] = useState('');
   useEffect(() => { track('ramadan', 'cities'); }, []);
-  const f = q.trim().toLowerCase();
-  const hit = (c: City) => !f || c.ru.toLowerCase().includes(f) || c.en.toLowerCase().includes(f);
   return (
     <>
       <h1 className="rmc-h1">{_tj("Рамадан {0}: сухур и ифтар по городам", RM_YEAR)}</h1>
-      <input className="ct-find" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Найти город")} aria-label={_t("Найти город")} />
-      {CITY_GROUPS.map(([g, ru, en]) => {
-        const list = CITIES.filter((c) => c.group === g && hit(c));
-        if (!list.length) return null;
-        return (
-          <div key={g}>
-            <h2 className="ct-h">{LANG === 'en' ? en : ru}</h2>
-            <div className="ct-chips">{list.map((c) => <a key={c.slug} href={`${pre()}${RM_PATH}/${c.slug}`}>{nameOf(c)}</a>)}</div>
-          </div>
-        );
-      })}
+      <CityFinder to={(c) => `${pre()}${RM_PATH}/${c.slug}`} />
       <a className="ghost-btn sv-link" href={`${pre()}/ramadan`}>{_t("Рамадан там, где я ›")}</a>
     </>
   );

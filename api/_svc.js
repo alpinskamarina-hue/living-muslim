@@ -10,7 +10,7 @@ import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes }
 import { appShell, crescent, loadFonts } from './_halal.js';
 import { arLines } from './_ar.js';
 import { BUILTIN_INFO } from './_builtin-courses.js';
-import { CITIES, CITY, CITY_GROUPS } from '../src/cities.js';
+import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf } from '../src/cities.js';
 import { RM_PATH, RM_YEAR, fastLen, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
 import QRCode from 'qrcode';
 
@@ -61,6 +61,12 @@ const T = {
     books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     adv: '{0} советует: {1}',
+    qc: { kick: 'КИБЛА', foot: 'Кибла из твоего города', h: 'Кибла {0}', title: 'Кибла {0}: {1}°, {2} · Living Muslim', d: 'Направление на Каабу {0}: {1}° от севера по часовой стрелке ({2}), до Мекки {3} км. Компас онлайн в телефоне, бесплатно.', faq: 'Частые вопросы',
+      q1: 'В какую сторону кибла {0}?', a1: '{0}° от севера по часовой стрелке, это {1}.', q2: 'Сколько километров до Мекки, если ты {0}?', a2: 'Около {0} км по прямой (по дуге большого круга).',
+      q3: 'Как найти киблу без компаса?', a3: 'Встань лицом на север и повернись по часовой стрелке на {0}°. Или посмотри на михраб ближайшей мечети: он всегда к кибле.', q4: 'Почему на карте линия кажется кривой?', a4: 'Кибла считается по кратчайшему пути на шаре Земли, поэтому на плоской карте он выглядит дугой.',
+      prayer: 'Время намаза {0}', rm: 'Рамадан 2027 {0}', near: 'Рядом', all: 'Все города', compass: 'Компас онлайн',
+      dirs: ['север', 'северо-северо-восток', 'северо-восток', 'восток-северо-восток', 'восток', 'восток-юго-восток', 'юго-восток', 'юго-юго-восток', 'юг', 'юго-юго-запад', 'юго-запад', 'запад-юго-запад', 'запад', 'запад-северо-запад', 'северо-запад', 'северо-северо-запад'] },
+    cty: { kick: 'ВРЕМЯ НАМАЗА', foot: 'Время для твоего города', h: 'Время намаза: {0}', title: 'Время намаза: {0}, {1} городов · Living Muslim', d: 'Время намаза, Рамадан 2027 и кибла в {0} городах страны «{1}». Бесплатно, без регистрации.', prayer: 'Намаз', rm: 'Рамадан', qibla: 'Кибла', all: 'Все страны', allD: 'Время намаза, Рамадан 2027 и кибла в {0} городах {1} стран. Бесплатно, без регистрации.' },
     rmc: { kick: 'РАМАДАН {0}', foot: 'Сухур и ифтар', h: 'Рамадан {0} {1}', title: 'Рамадан {0} {1}: сухур и ифтар на каждый день · Living Muslim', d: '{0} – {1} {2}. Сухур до {3}, ифтар в {4} в первый день. Таблица на 30 дней, календарь, напоминания. Бесплатно.', day: 'День', date: 'Дата', suhoor: 'Сухур до', iftar: 'Ифтар', len: 'Пост', maybe: 'если в месяце 30 дней', faq: 'Частые вопросы',
       q1: 'Когда начинается Рамадан {0} {1}?', a1: 'По календарю Умм аль-Кура первый пост {0}, вечером накануне таравих. Точный день решает луна, возможен сдвиг на день.',
       q2: 'До скольки можно есть сухур {0}?', a2: 'До Фаджра: в первый день до {0}, в последний до {1}.',
@@ -120,6 +126,12 @@ const T = {
     books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     adv: '{0} recommends: {1}',
+    qc: { kick: 'QIBLA', foot: 'Qibla from your city', h: 'Qibla direction in {0}', title: 'Qibla in {0}: {1}°, {2} · Living Muslim', d: 'The direction of the Kaaba from {0}: {1}° clockwise from north ({2}), {3} km to Mecca. A compass online on your phone, free.', faq: 'Questions',
+      q1: 'Which way is the qibla in {0}?', a1: '{0}° clockwise from north, that is {1}.', q2: 'How far is Mecca from {0}?', a2: 'About {0} km in a straight line (along the great circle).',
+      q3: 'How do I find the qibla without a compass?', a3: 'Face north and turn clockwise by {0}°. Or look at the mihrab of the nearest mosque: it always faces the qibla.', q4: 'Why does the line look curved on a map?', a4: 'The qibla follows the shortest path over the globe, so on a flat map it looks like an arc.',
+      prayer: 'Prayer times in {0}', rm: 'Ramadan 2027 in {0}', near: 'Nearby', all: 'All cities', compass: 'Compass online',
+      dirs: ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'] },
+    cty: { kick: 'PRAYER TIMES', foot: 'Times for your city', h: 'Prayer times in {0}', title: 'Prayer times in {0}: {1} cities · Living Muslim', d: 'Prayer times, Ramadan 2027 and qibla in {0} cities of {1}. Free, no sign-up.', prayer: 'Prayer', rm: 'Ramadan', qibla: 'Qibla', all: 'All countries', allD: 'Prayer times, Ramadan 2027 and qibla in {0} cities of {1} countries. Free, no sign-up.' },
     rmc: { kick: 'RAMADAN {0}', foot: 'Suhoor and iftar', h: 'Ramadan {0} in {1}', title: 'Ramadan {0} in {1}: suhoor & iftar timetable · Living Muslim', d: '{0} – {1} {2}. Suhoor until {3}, iftar at {4} on day one. Full 30-day table, calendar, reminders. Free.', day: 'Day', date: 'Date', suhoor: 'Suhoor until', iftar: 'Iftar', len: 'Fast', maybe: 'if the month has 30 days', faq: 'Questions',
       q1: 'When does Ramadan {0} start in {1}?', a1: 'By the Umm al-Qura calendar the first fast is on {0}, with tarawih the evening before. The moon decides the exact day, it may move by one day.',
       q2: 'Until what time can I eat suhoor in {0}?', a2: 'Until Fajr: {0} on the first day, {1} on the last.',
@@ -360,6 +372,17 @@ function cityTimes(c, lang) {
   return { day, d, month, monthIn, today, rows: Array.from({ length: n }, (_, i) => [i + 1, ...at(i + 1)]) };
 }
 
+const KAABA = [21.4225, 39.8262];
+/** Degrees from north to the Kaaba and the great-circle distance in km. */
+export function qiblaOf(lat, lng) {
+  const r = Math.PI / 180, f1 = lat * r, f2 = KAABA[0] * r, dl = (KAABA[1] - lng) * r;
+  const deg = Math.round(((Math.atan2(Math.sin(dl), Math.cos(f1) * Math.tan(f2) - Math.sin(f1) * Math.cos(dl)) / r) + 360) % 360);
+  const a = Math.sin((f2 - f1) / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin(dl / 2) ** 2;
+  return { deg, km: Math.round(2 * 6371 * Math.asin(Math.sqrt(a))) };
+}
+const dirOf = (deg, lang) => T[lang].qc.dirs[Math.round(deg / 22.5) % 16];
+const kmStr = (km, lang) => km.toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU').replace(/\u00a0/g, ' ');
+
 /** What a page is about: the words and the address of its picture. */
 async function look(req) {
   const lang = req.query.en ? 'en' : 'ru';
@@ -504,11 +527,27 @@ async function look(req) {
     return { lang, s, kick: x.kick, foot: x.foot, h, d: fill(x.d, ct.monthIn), title: rm ? `${h}, ${ct.day} · Living Muslim` : fill(x.title, inName, ct.day), city: c, ct, name: p.name, inName, noindex: true,
       pt: { city: p.name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/m/${code}`, cityQ: { mq: code } };
   }
+  if (s === 'qibla' && req.query.city) {
+    // «Кибла в <городе>» (SEO step 2, 06.12.2026): /qibla/<city>
+    const slug = clean(req.query.city, 40).toLowerCase();
+    const c = CITY[slug];
+    if (!c) return null;
+    const x = t.qc, q = qiblaOf(c.lat, c.lng), dir = dirOf(q.deg, lang);
+    const name = lang === 'en' ? c.en : c.ru, inName = lang === 'en' ? c.en : c.inRu;
+    return { lang, s, kick: x.kick, foot: x.foot, h: fill(x.h, inName), title: fill(x.title, inName, q.deg, dir), d: fill(x.d, inName, q.deg, dir, kmStr(q.km, lang)),
+      city: c, qc: { ...q, dir }, name, inName, path: `/qibla/${slug}`, cityQ: { city: slug } };
+  }
+  if (s === 'prayer' && req.query.country) {
+    const k = COUNTRY[clean(req.query.country, 40).toLowerCase()];
+    if (!k) return null;
+    const x = t.cty, kn = lang === 'en' ? k.en : k.ru;
+    return { lang, s, kick: x.kick, foot: x.foot, h: fill(x.h, kn), title: fill(x.title, kn, k.cities.length), d: fill(x.d, k.cities.length, kn), country: k, path: `/prayer/country/${k.slug}`, cityQ: { country: k.slug } };
+  }
   if (s === 'prayer' && (req.query.city || req.query.k)) {
     // /prayer/<city> comes as city=…, the picture of a shared city page as k=…
     const slug = clean(req.query.city || req.query.k, 40).toLowerCase();
     const x = t.city6;
-    if (slug === 'cities') return { lang, s, kick: x.kick, foot: x.foot, h: x.allH, d: fill(x.allD, CITIES.length), title: `${x.allH} · Living Muslim`, cities: true, path: '/prayer/cities', cityQ: { city: 'cities' } };
+    if (slug === 'cities') return { lang, s, kick: x.kick, foot: x.foot, h: x.allH, d: fill(t.cty.allD, CITIES.length, COUNTRIES.length), title: `${x.allH} · Living Muslim`, cities: true, path: '/prayer/cities', cityQ: { city: 'cities' } };
     const c = CITY[slug];
     if (!c) return null;
     const ct = cityTimes(c, lang);
@@ -613,9 +652,13 @@ function cityHead(L) {
   const alt = `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app${p}">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en${p}">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app${p}">`;
   const crumbs = L.rmc || L.rmCities ? `\n<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Living Muslim', '/'], [fill(T[L.lang].rmc.all, RM_YEAR), RM_PATH], ...(L.rmc ? [[L.name, L.path]] : [])].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://living-muslim.app${i && L.lang === 'en' ? '/en' : ''}${i === 0 && L.lang === 'en' ? '/en/' : u}` })) }).replace(/</g, '\\u003c')}</script>` : '';
   if (!L.city) return alt + crumbs;
-  const f = L.rmc ? rmcFaq(L) : cityFaq(L);
+  const f = L.rmc ? rmcFaq(L) : L.qc ? qcFaq(L) : cityFaq(L);
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
   return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${crumbs}`;
+}
+function qcFaq(L) {
+  const x = T[L.lang].qc, q = L.qc;
+  return [[fill(x.q1, L.inName), fill(x.a1, q.deg, q.dir)], [fill(x.q2, L.inName), fill(x.a2, kmStr(q.km, L.lang))], [x.q3, fill(x.a3, q.deg)], [x.q4, x.a4]];
 }
 function rmcFaq(L) {
   const x = T[L.lang].rmc, en = L.lang === 'en', { tb, dm, r0, rl } = L.rmc;
@@ -634,29 +677,38 @@ function cityText(L) {
   const nm = (c) => (L.lang === 'en' ? c.en : c.ru);
   const names = [...T[L.lang].names.slice(0, 1), x.sunrise, ...T[L.lang].names.slice(1)];
   if (L.rmCities || L.rmc) return rmcText(L, nm, pre);
-  if (L.cities) {
-    const groups = CITY_GROUPS.map(([g, ru, en]) => `<h2>${esc(L.lang === 'en' ? en : ru)}</h2><ul>${CITIES.filter((c) => c.group === g).map((c) => `<li><a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a></li>`).join('')}</ul>`).join('');
-    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${groups}</noscript>\n`;
+  if (L.cities) return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${countryList(L.lang, pre)}</noscript>\n`;
+  if (L.country) {
+    const y = T[L.lang].cty, k = L.country;
+    const li = k.cities.map((c) => `<li><a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a> · <a href="${pre}${RM_PATH}/${c.slug}">${esc(y.rm)}</a> · <a href="${pre}/qibla/${c.slug}">${esc(y.qibla)}</a></li>`).join('');
+    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><ul>${li}</ul><p><a href="${pre}/prayer/cities">${esc(y.all)}</a></p></noscript>\n`;
+  }
+  if (L.qc) {
+    const y = T[L.lang].qc, q = L.qc;
+    const faq = qcFaq(L).map(([a, b]) => `<h3>${esc(a)}</h3><p>${esc(b)}</p>`).join('');
+    const near = nearOf(L.city).map((c) => `<a href="${pre}/qibla/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
+    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><p>${q.deg}° · ${esc(q.dir)} · ${kmStr(q.km, L.lang)} km</p><h2>${esc(y.faq)}</h2>${faq}<h2>${esc(y.near)}</h2><p>${near}</p><p><a href="${pre}/prayer/${L.city.slug}">${esc(fill(y.prayer, L.inName))}</a> · <a href="${pre}${RM_PATH}/${L.city.slug}">${esc(fill(y.rm, L.inName))}</a> · <a href="${pre}/qibla">${esc(y.compass)}</a></p></noscript>\n`;
   }
   const head = `<tr><th>${esc(x.date)}</th>${names.map((n) => `<th>${esc(n)}</th>`).join('')}</tr>`;
   const rows = L.ct.rows.map((r) => `<tr><td>${r[0]}</td>${r.slice(1).map((v) => `<td>${v}</td>`).join('')}</tr>`).join('');
   const today = names.map((n, i) => `<li>${esc(n)}: ${L.ct.today[i]}</li>`).join('');
   const faq = cityFaq(L).map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('');
-  const near = CITIES.filter((c) => c.group === L.city.group && c.slug !== L.city.slug).map((c) => `<a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
-  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.ct.day)}</p><ul>${today}</ul><h2>${esc(fill(x.month, L.ct.monthIn))}</h2><table>${head}${rows}</table><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${pre}/prayer/cities">${esc(x.all)}</a></p></noscript>\n`;
+  const near = nearOf(L.city).map((c) => `<a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.ct.day)}</p><ul>${today}</ul><h2>${esc(fill(x.month, L.ct.monthIn))}</h2><table>${head}${rows}</table><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${pre}${RM_PATH}/${L.city.slug}">${esc(fill(T[L.lang].qc.rm, L.inName))}</a> · <a href="${pre}/qibla/${L.city.slug}">${esc(fill(T[L.lang].qc.h, L.inName))}</a> · <a href="${pre}/prayer/cities">${esc(x.all)}</a></p></noscript>\n`;
 }
 
+/** Regions → countries with links to their pages (every city is linked from there). */
+function countryList(lang, pre) {
+  return CITY_GROUPS.map(([g, ru, en]) => `<h2>${esc(lang === 'en' ? en : ru)}</h2><ul>${COUNTRIES.filter((k) => k.group === g).map((k) => `<li><a href="${pre}/prayer/country/${k.slug}">${esc(lang === 'en' ? k.en : k.ru)}</a> (${k.cities.length})</li>`).join('')}</ul>`).join('');
+}
 function rmcText(L, nm, pre) {
   const x = T[L.lang].rmc, P = `${pre}${RM_PATH}`;
-  if (L.rmCities) {
-    const groups = CITY_GROUPS.map(([g, ru, en]) => `<h2>${esc(L.lang === 'en' ? en : ru)}</h2><ul>${CITIES.filter((c) => c.group === g).map((c) => `<li><a href="${P}/${c.slug}">${esc(nm(c))}</a></li>`).join('')}</ul>`).join('');
-    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${groups}</noscript>\n`;
-  }
+  if (L.rmCities) return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${countryList(L.lang, pre)}</noscript>\n`;
   const { tb, dm } = L.rmc;
   const en = L.lang === 'en';
   const rows = tb.rows.map((r) => `<tr><td>${r.n}${r.maybe ? '*' : ''}</td><td>${esc(dm(r.utc))}</td><td>${r.s}</td><td>${r.i}</td><td>${esc(fastLen(r.len, en))}</td></tr>`).join('');
   const faq = rmcFaq(L).map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('');
-  const near = CITIES.filter((c) => c.group === L.city.group && c.slug !== L.city.slug).map((c) => `<a href="${P}/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
+  const near = nearOf(L.city).map((c) => `<a href="${P}/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
   return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><table><tr><th>${x.day}</th><th>${x.date}</th><th>${x.suhoor}</th><th>${x.iftar}</th><th>${x.len}</th></tr>${rows}</table><p>* ${esc(x.maybe)}</p><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${P}">${esc(fill(x.all, RM_YEAR))}</a> · <a href="${pre}/prayer/${L.city.slug}">${esc(fill(x.prayer, L.inName))}</a> · <a href="${pre}/ramadan">${esc(x.home)}</a></p></noscript>\n`;
 }
 

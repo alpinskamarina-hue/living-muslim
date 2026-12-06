@@ -6,7 +6,7 @@ import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes }
 import type { AppState, MethodId } from '../types';
 type Update = (fn: (s: AppState) => AppState) => void;
 import { LANG, _t, _tj } from '../i18n';
-import { CITIES, CITY, CITY_GROUPS, type City } from '../cities';
+import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf, type City, type Country } from '../cities';
 import { track } from '../usage';
 import { ShareBtn, type ShareSpec } from './SvcShare';
 import { CalSheet } from './ReturnTomorrow';
@@ -114,7 +114,7 @@ function CityBody({ c, state, mq }: { c: City; state: AppState; mq?: Mq }) {
     body: <><b className="sv-pc-h">{nameOf(c)}</b><span className="sv-pc-times">{t5.map((v, i) => <span key={i}><small>{labels[[0, 2, 3, 4, 5][i]]}</small><b>{v}</b></span>)}</span></>,
     text: _tj("Время намаза {0} на сегодня и на весь месяц:", inOf(c)),
   };
-  const near = CITIES.filter((o) => o.group === c.group && o.slug !== c.slug);
+  const near = mq ? [] : nearOf(c);
   const faq: [string, string][] = [
     [_tj("Во сколько Фаджр {0} сегодня?", inOf(c)), _tj("В {0}, восход в {1}.", x.fmt(x.today[0]), x.fmt(x.today[1]))],
     [_t("Какой метод расчёта?"), _tj("{0}, Аср по мазхабу: {1}. Мазхаб можно сменить выше.", (METHOD[c.method] ?? (() => c.method))(), madhab === 'hanafi' ? _t("ханафитский") : _t("шафиитский"))],
@@ -135,7 +135,7 @@ function CityBody({ c, state, mq }: { c: City; state: AppState; mq?: Mq }) {
       </div>
       {!mq && <CityNews c={c} />}
       {!mq && <a className="link-btn ct-all ct-rm2027" href={`${pre()}/ramadan-2027/${c.slug}`}>{_tj("Рамадан 2027 {0} ›", inOf(c))}</a>}
-      <div className="h-card ct-qibla"><span>🧭 {_tj("Кибла: {0}° от севера", qibla(c.lat, c.lng))}</span><a href={`${pre()}/mosques`}>{_t("Мечети рядом ›")}</a></div>
+      <div className="h-card ct-qibla">{mq ? <span>🧭 {_tj("Кибла: {0}° от севера", qibla(c.lat, c.lng))}</span> : <a className="ct-q-l" href={`${pre()}/qibla/${c.slug}`}>🧭 {_tj("Кибла: {0}° от севера", qibla(c.lat, c.lng))}</a>}<a href={`${pre()}/mosques`}>{_t("Мечети рядом ›")}</a></div>
       {!calDone && (
         <div className="rs-card rt-card">
           <span className="rs-tag rt-tag">{_t("вернуться завтра")}</span>
@@ -164,26 +164,64 @@ function CityBody({ c, state, mq }: { c: City; state: AppState; mq?: Mq }) {
   );
 }
 
-export function CitiesBody() {
+/** Search over every city (both languages), then the countries by region: /prayer/cities and /ramadan-2027. */
+export function CityFinder({ to }: { to: (c: City) => string }) {
   const [q, setQ] = useState('');
-  useEffect(() => { track('prayer', 'cities'); }, []);
   const f = q.trim().toLowerCase();
-  const hit = (c: City) => !f || c.ru.toLowerCase().includes(f) || c.en.toLowerCase().includes(f);
+  const found = f.length < 2 ? [] : CITIES.filter((c) => c.ru.toLowerCase().includes(f) || c.en.toLowerCase().includes(f)).slice(0, 40);
+  const kn = (k: Country) => (LANG === 'en' ? k.en : k.ru);
   return (
     <>
       <input className="ct-find" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Найти город")} aria-label={_t("Найти город")} />
-      {CITY_GROUPS.map(([g, ru, en]) => {
-        const list = CITIES.filter((c) => c.group === g && hit(c));
-        if (!list.length) return null;
+      {f.length >= 2 && (found.length
+        ? <div className="ct-chips ct-found">{found.map((c) => <a key={c.slug} href={to(c)}>{nameOf(c)}</a>)}</div>
+        : <p className="tiny">{_t("Такого города нет в списке. На странице «Время намаза» можно выбрать любой город мира.")}</p>)}
+      {!f && CITY_GROUPS.map(([g, ru, en]) => {
+        const list = COUNTRIES.filter((k) => k.group === g);
         return (
           <div key={g}>
             <h2 className="ct-h">{LANG === 'en' ? en : ru}</h2>
-            <div className="ct-chips">{list.map((c) => <a key={c.slug} href={`${pre()}/prayer/${c.slug}`}>{nameOf(c)}</a>)}</div>
+            <div className="ct-chips">{list.map((k) => <a key={k.cc} href={`${pre()}/prayer/country/${k.slug}`}>{kn(k)} <small>{k.cities.length}</small></a>)}</div>
           </div>
         );
       })}
+    </>
+  );
+}
+
+export function CitiesBody() {
+  useEffect(() => { track('prayer', 'cities'); }, []);
+  return (
+    <>
+      <CityFinder to={(c) => `${pre()}/prayer/${c.slug}`} />
       <a className="ghost-btn sv-link" href={`${pre()}/prayer`}>{_t("Время намаза там, где я ›")}</a>
       <p className="tiny">{_t("Нет твоего города? На странице «Время намаза» можно выбрать любой город мира.")}</p>
+    </>
+  );
+}
+
+/** /prayer/country/<slug>: every listed city of one country, each with its prayer times, Ramadan 2027 and qibla pages. */
+export function CountryBody({ slug }: { slug: string }) {
+  const k = COUNTRY[slug];
+  const [q, setQ] = useState('');
+  useEffect(() => { track('prayer', 'country'); }, []);
+  const f = q.trim().toLowerCase();
+  const list = k.cities.filter((c) => !f || c.ru.toLowerCase().includes(f) || c.en.toLowerCase().includes(f));
+  return (
+    <>
+      <nav className="rmc-crumb" aria-label={_t("Навигация")}><a href={`${pre()}/prayer/cities`}>{_t("Все страны")}</a> › <b>{LANG === 'en' ? k.en : k.ru}</b></nav>
+      <h1 className="rmc-h1">{_tj("Время намаза: {0}", LANG === 'en' ? k.en : k.ru)}</h1>
+      {k.cities.length > 12 && <input className="ct-find" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Найти город")} aria-label={_t("Найти город")} />}
+      <div className="h-card ct-list">
+        {list.map((c) => (
+          <div key={c.slug} className="ct-row">
+            <a className="ct-row-n" href={`${pre()}/prayer/${c.slug}`}>{nameOf(c)}</a>
+            <a href={`${pre()}/ramadan-2027/${c.slug}`}>{_t("Рамадан")}</a>
+            <a href={`${pre()}/qibla/${c.slug}`}>{_t("Кибла")}</a>
+          </div>
+        ))}
+      </div>
+      <a className="link-btn ct-all" href={`${pre()}/prayer/cities`}>{_tj("Все страны · {0}", COUNTRIES.length)}</a>
     </>
   );
 }
@@ -215,5 +253,5 @@ export function MosquePrayerBody({ code, state, update }: { code: string; state:
   return <CityBody c={c} state={state} mq={{ p, kind, update }} />;
 }
 
-export const isCity = (k?: string) => !!k && (k === 'cities' || !!CITY[k]);
-export const cityLead = (k: string) => k.startsWith('m:') ? _t("Время намаза этой мечети на сегодня и на месяц.") : (k === 'cities' ? _t("Время намаза на сегодня и на месяц по городам.") : _tj("Время намаза {0} на сегодня и на месяц.", inOf(CITY[k])));
+export const isCity = (k?: string) => !!k && (k === 'cities' || !!CITY[k] || (k.startsWith('country/') && !!COUNTRY[k.slice(8)]));
+export const cityLead = (k: string) => k.startsWith('country/') ? _tj("Время намаза, Рамадан и кибла в {0} городах.", COUNTRY[k.slice(8)].cities.length) : k.startsWith('m:') ? _t("Время намаза этой мечети на сегодня и на месяц.") : (k === 'cities' ? _t("Время намаза на сегодня и на месяц по городам.") : _tj("Время намаза {0} на сегодня и на месяц.", inOf(CITY[k])));

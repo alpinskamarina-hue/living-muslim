@@ -193,6 +193,14 @@
       "destination": "/api/hit?svc=page&s=prayer&mq=:code&en=1"
     },
     {
+      "source": "/prayer/country/:c([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=prayer&country=:c"
+    },
+    {
+      "source": "/en/prayer/country/:c([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=prayer&country=:c&en=1"
+    },
+    {
       "source": "/prayer/:city",
       "destination": "/api/hit?svc=page&s=prayer&city=:city"
     },
@@ -203,6 +211,14 @@
     {
       "source": "/en/prayer",
       "destination": "/api/hit?svc=page&s=prayer&en=1"
+    },
+    {
+      "source": "/qibla/:city([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=qibla&city=:city"
+    },
+    {
+      "source": "/en/qibla/:city([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=qibla&city=:city&en=1"
     },
     {
       "source": "/qibla",

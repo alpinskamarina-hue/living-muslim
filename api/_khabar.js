@@ -97,7 +97,7 @@ Topics: ${uc.on.map((t) => `${t} (${USEFUL[t].en})`).join(', ')}.
 Readers' countries first: ${uc.countries.map((c) => `${c} ${COUNTRIES[c][1]}`).join(', ')}; other countries only if the news is big for many Muslims.
 For each useful story fill «useful»: topic, country, city, fact (dates only if an official body or two sources give them; else say «ожидается», never guess), todo (1–3 steps, no rulings, no money).
 A useful story may also be a plain good news story (a mosque opened): then the tag is as usual and «useful» is filled too.
-City slugs (only these): ${CITIES.map((c) => c.slug).join(' ')}
+City slugs (only these): ${CITIES.filter((c) => !c.extra).map((c) => c.slug).join(' ')}
 `;
 /** The model's «useful» → what we keep, or null. */
 export function usefulOf(x) {
