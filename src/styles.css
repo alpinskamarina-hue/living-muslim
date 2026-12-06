@@ -8435,9 +8435,9 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .hp-n small { display: block; color: var(--ink-2); font-size: 11.5px; line-height: 1.35; }
 .hp-v { text-align: right; font-weight: 800; font-size: 13px; white-space: nowrap; }
 .hp-v small { display: block; font-weight: 600; color: var(--ink-2); font-size: 11px; }
-.hp-bar { height: 7px; border-radius: 9px; background: var(--surface-2); overflow: hidden; margin-top: 5px; }
-.hp-bar i { display: block; height: 100%; background: var(--green-2); }
-.hp-bar i.y { background: #d39b26; } .hp-bar i.r { background: #b5482f; }
+.hkp-bar { height: 7px; border-radius: 9px; background: var(--surface-2); overflow: hidden; margin-top: 5px; }
+.hkp-bar i { display: block; height: 100%; background: var(--green-2); }
+.hkp-bar i.y { background: #d39b26; } .hkp-bar i.r { background: #b5482f; }
 .hp-big { font-size: 26px; font-weight: 800; line-height: 1.15; }
 .hp-big small { font-size: 14px; color: var(--ink-2); font-weight: 600; }
 .hp-note { font-size: 13px; margin: 8px 0; }

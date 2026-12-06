@@ -65,7 +65,7 @@ function aiItem(raw: Raw, S: PaySettings, base?: Item): Item {
 }
 
 const Dot = ({ l }: { l: Level }) => <i className={`hk-dot ${l === 'ok' ? '' : l === 'na' ? 'g' : l}`} />;
-const Bar = ({ p, l }: { p?: number; l: Level }) => (p == null ? null : <div className="hp-bar"><i className={l === 'ok' || l === 'na' ? '' : l} style={{ width: `${Math.min(100, Math.max(2, p))}%` }} /></div>);
+const Bar = ({ p, l }: { p?: number; l: Level }) => (p == null ? null : <div className="hkp-bar"><i className={l === 'ok' || l === 'na' ? '' : l} style={{ width: `${Math.min(100, Math.max(2, p))}%` }} /></div>);
 
 function Row({ it, onOpen }: { it: Item; onOpen: () => void }) {
   return (
