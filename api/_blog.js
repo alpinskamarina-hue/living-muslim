@@ -107,7 +107,8 @@ const TEAM = 'team_5AeV5NIiQQNi3idPkPxlcqCU';
 const PROJECT = 'prj_PK4Ae1JKqTl9THx82rAuYCCUqvsW';
 export async function rebuild(secret, why, state) {
   const hook = process.env.BLOG_DEPLOY_HOOK;
-  const token = process.env.VERCEL_TOKEN;
+  // the owner saved it as VERSEL_TOKEN (06.12); the same key is also VERCEL_BILLING_TOKEN
+  const token = process.env.VERCEL_TOKEN || process.env.VERSEL_TOKEN || process.env.VERCEL_BILLING_TOKEN;
   if (!hook && !token) return 'no hook';
   if (state?.deploy_at && Date.now() - Date.parse(state.deploy_at) < 5 * 60000) return 'recent';
   let r;
