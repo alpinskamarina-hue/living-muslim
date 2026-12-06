@@ -134,6 +134,7 @@ function CityBody({ c, state, mq }: { c: City; state: AppState; mq?: Mq }) {
         {(['shafi', 'hanafi'] as const).map((m) => <button key={m} type="button" aria-pressed={madhab === m} onClick={() => setMadhab(m)}>{m === 'shafi' ? _t("Аср: шафии, малики, ханбали") : _t("Аср: ханафи")}</button>)}
       </div>
       {!mq && <CityNews c={c} />}
+      {!mq && <a className="link-btn ct-all ct-rm2027" href={`${pre()}/ramadan-2027/${c.slug}`}>{_tj("Рамадан 2027 {0} ›", inOf(c))}</a>}
       <div className="h-card ct-qibla"><span>🧭 {_tj("Кибла: {0}° от севера", qibla(c.lat, c.lng))}</span><a href={`${pre()}/mosques`}>{_t("Мечети рядом ›")}</a></div>
       {!calDone && (
         <div className="rs-card rt-card">

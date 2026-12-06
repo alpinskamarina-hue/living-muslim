@@ -137,6 +137,22 @@
       "destination": "/api/hit?svc=page&s=arabic&en=1"
     },
     {
+      "source": "/ramadan-2027",
+      "destination": "/api/hit?svc=page&s=ramadan&city=cities"
+    },
+    {
+      "source": "/en/ramadan-2027",
+      "destination": "/api/hit?svc=page&s=ramadan&city=cities&en=1"
+    },
+    {
+      "source": "/ramadan-2027/:city([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=ramadan&city=:city"
+    },
+    {
+      "source": "/en/ramadan-2027/:city([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=ramadan&city=:city&en=1"
+    },
+    {
       "source": "/ramadan",
       "destination": "/api/hit?svc=page&s=ramadan"
     },
