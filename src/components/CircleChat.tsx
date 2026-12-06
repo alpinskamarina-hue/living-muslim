@@ -362,6 +362,20 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const [sending, setSending] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  // Late growth (dua replies, ayah card, web fonts, photos) happens after the jump to the bottom on open.
+  // While I am at the bottom, follow it, so the last card never stays hidden under the «Сообщение» field.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const r = rootRef.current;
+    if (!r || typeof ResizeObserver === 'undefined') return;
+    const doc = document.documentElement;
+    let stick = true;
+    const onScroll = () => { stick = window.innerHeight + window.scrollY > doc.scrollHeight - 80; };
+    const ro = new ResizeObserver(() => { if (stick) window.scrollTo(0, doc.scrollHeight); });
+    ro.observe(r);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { ro.disconnect(); window.removeEventListener('scroll', onScroll); };
+  }, []);
   const nm = (id: string) => (id === me ? _t("Ты") : names[id]?.name || other || _t("Участник"));
   const byId = new Map(chat.msgs.map((m) => [m.id, m]));
   const quiet = prayerNow(state);
@@ -563,7 +577,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   ] : [];
 
   return (
-    <div className="cc">
+    <div className="cc" ref={rootRef}>
       <div className="cc-bar">
         <span>{main ? '' : _tj("{0}  {1} · видят только люди круга", members.length, plural(members.length, _t("участник"), _t("участника"), _t("участников")))}</span>
         <button type="button" className="cc-dots" aria-label={_t("Настройки чата")} onClick={() => setOpts((v) => !v)}>⋯</button>
