@@ -11,6 +11,7 @@ import { guest } from './_guest.js';
 import { bookChapter } from './_book.js';
 import { hakimAnswer, hakimChat } from './_hakim.js';
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
+import { blogOwner } from './_blog.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -187,6 +188,8 @@ export default async function handler(req, res) {
   if (b.op === 'hakim') return hakimChat(res, b, token, client);
   // «Для владельца» → Катиба: «Поправить», «Написать пост», «Собрать черновики» (api/_katiba.js).
   if (b.op === 'katiba') return katibaOwner(res, b, token, client, process.env.PUSH_SECRET);
+  // «Для владельца» → Катиба → «Статьи блога»: «Утвердить», «Поправить», читать черновик (api/_blog.js).
+  if (b.op === 'blog') return blogOwner(res, b, token, client, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
 
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {

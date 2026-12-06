@@ -15,6 +15,27 @@ const BASE = { ru: '/blog/', en: '/en/blog/' };
 // and placeholders (video not filmed yet) are shown. Production never shows them.
 const PREVIEW = process.env.BLOG_PREVIEW === '1' || (!!process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
 
+// The owner approves every article (06.12.2026, supabase/blog-approve.sql, api/_blog.js). On the real site an article
+// is built only if he pressed «Утвердить» (lm_blog_public gives its slug and date; he may move the date). Articles
+// dated up to 06.12.2026 without `draft: true` were on the site before and stay. If the list cannot be read on
+// Vercel, the build stops, so the live site keeps the previous version instead of losing articles.
+const LEGACY_UNTIL = '2026-12-06';
+let APPROVED = null; // Map "lang/slug" → date
+if (!PREVIEW) {
+  try {
+    const r = await fetch('https://pbpllsoiesquknuibyyj.supabase.co/rest/v1/rpc/lm_blog_public', {
+      method: 'POST', headers: { apikey: 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo', 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(20000),
+    });
+    if (r.status === 404) APPROVED = new Map(); // blog-approve.sql not run yet: only the old articles
+    else if (!r.ok) throw new Error(`lm_blog_public ${r.status}`);
+    else APPROVED = new Map((await r.json()).map((x) => [`${x.lang}/${x.slug}`, String(x.date || '').slice(0, 10)]));
+  } catch (e) {
+    if (process.env.VERCEL) throw new Error(`blog: не получилось узнать утверждённые статьи (${e.message}); сборка остановлена, на сайте остаётся прошлая версия`);
+    console.warn(`blog: no approvals (${e.message}), building only the old articles`);
+    APPROVED = new Map();
+  }
+}
+
 // Authors: blog/authors.yaml. A post's `author:` is a key or a name; no `author:` → the default author.
 const AUTHORS = existsSync('blog/authors.yaml') ? YAML.parse(readFileSync('blog/authors.yaml', 'utf8')) || {} : {};
 const DEFAULT_AUTHOR = Object.keys(AUTHORS).find((k) => AUTHORS[k].default) || null;
@@ -102,9 +123,13 @@ function load(lang) {
     try { fm = YAML.parse(m[1]) || {}; } catch (e) { throw new Error(`blog/${lang}/${f}: ошибка в шапке: ${e.message}`); }
     const slug = String(fm.slug || f.replace(/\.md$/, '')).toLowerCase().replace(/[^a-z0-9-]/g, '-');
     for (const k of ['title', 'description', 'date']) if (!fm[k]) throw new Error(`blog/${lang}/${f}: не заполнено поле ${k}`);
-    if (fm.draft && !PREVIEW) continue;
-    const date = ymd(fm.date);
-    if (date > TODAY && !PREVIEW) continue; // scheduled: appears on the first build on/after its date
+    let date = ymd(fm.date);
+    if (!PREVIEW) {
+      const ok = APPROVED.get(`${lang}/${slug}`);
+      if (ok) date = ok || date;                                     // approved (maybe moved to another day)
+      else if (fm.draft || date > LEGACY_UNTIL) continue;            // waits for «Утвердить»
+    }
+    if (date > TODAY && !PREVIEW) continue; // scheduled: appears on the first build on/after its date (08:00 rebuild)
     out.push({ ...fm, lang, slug, date, updated: fm.updated ? ymd(fm.updated) : date, body: m[2], file: f, faq: Array.isArray(fm.faq) ? fm.faq : [] });
   }
   return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.title.localeCompare(b.title)));

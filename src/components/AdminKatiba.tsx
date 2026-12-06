@@ -4,6 +4,7 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { KatibaFace } from '../aiLook';
 import { PostPic } from './Posts';
 import type { PostCardPic } from '../posts';
+import { BlogReview } from './AdminBlogReview';
 
 // «Для владельца» → Катиба (05.12.2026): «Марьям Катиба», the owner's Марьям who leads the main circle «Living Muslim».
 // Every morning at 07:30 Amsterdam she prepares 2–3 drafts (api/_katiba.js); here the owner presses «Опубликовать»,
@@ -267,7 +268,8 @@ function Setup({ cfg, onSave }: { cfg: Cfg; onSave: (c: Cfg) => void }) {
 export function AdminKatiba() {
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'drafts' | 'stats' | 'set'>('drafts');
+  const [view, setView] = useState<'drafts' | 'blog' | 'stats' | 'set'>(() => { try { const v = sessionStorage.getItem('lm.ktView'); sessionStorage.removeItem('lm.ktView'); if (v === 'blog') return 'blog'; } catch { /* */ } return 'drafts'; });
+  const [blogN, setBlogN] = useState(0);
   const [making, setMaking] = useState(false);
   const [msg, setMsg] = useState('');
   const load = () => call<Data | null>('lm_katiba_list', { p_days: 3 }).then((x) => { if (x) setD(x); else setErr('owner'); }, (e) => setErr(String(e.message)));
@@ -297,10 +299,12 @@ export function AdminKatiba() {
       </div>
       <div className="seg kt-tabs">
         <button type="button" aria-pressed={view === 'drafts'} onClick={() => setView('drafts')}>Черновики{waiting ? ` · ${waiting}` : ''}</button>
+        <button type="button" aria-pressed={view === 'blog'} onClick={() => setView('blog')}>Статьи блога{blogN ? ` · ${blogN}` : ''}</button>
         <button type="button" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>Как зашли</button>
         <button type="button" aria-pressed={view === 'set'} onClick={() => setView('set')}>Настройки</button>
       </div>
-      {view === 'set' ? <Setup cfg={d.cfg || {}} onSave={saveCfg} /> : view === 'stats' ? (
+      <div hidden={view !== 'blog'}><BlogReview onCount={setBlogN} /></div>
+      {view === 'blog' ? null : view === 'set' ? <Setup cfg={d.cfg || {}} onSave={saveCfg} /> : view === 'stats' ? (
         <div className="kt-stats">
           <p className="tiny">Посты главного круга за 30 дней. 👁 видели, ↗ нажали кнопку, 🤲 реакции. Твой телефон не считается.</p>
           {!d.posts.length && <p className="tiny">Постов пока нет.</p>}

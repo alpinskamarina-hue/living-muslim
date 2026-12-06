@@ -17,6 +17,7 @@ import webpush from 'web-push';
 import { SONNET, logUsage } from './_route.js';
 import { googleToken, report as gaReport } from './_ga.js';
 import tls from 'node:tls';
+import { blogLine } from './_blog.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -34,7 +35,7 @@ export const SERVICES = [
   { k: 'app', name: 'Приложение', path: '/app/', expect: '<div id="root"', sql: ['nicks', 'push', 'assistant', 'usage', 'backup', 'claim-fix'], deps: ['supabase', 'anthropic'], note: 'React-сборка dist/app, данные на телефоне (localStorage) + круги в Supabase; вход Supabase Auth (код на почту через Brevo, Google OAuth); помощник api/ask.js (Sonnet 5.5), счёт разделов src/usage.ts → rpc lm_use; ошибки браузера src/errlog.ts → rpc lm_err.' },
   { k: 'investors', name: 'Для инвесторов', path: '/investors/', expect: 'Living Muslim', sql: ['invest', 'founders', 'founders-badges'], deps: ['brevo', 'telegram', 'stripe'], note: 'landing/investors.html, заявки api/invest.js → rpc lm_invest_lead + Telegram + письмо с PDF через Brevo; Stripe-ключи ещё не заданы.' },
   { k: 'services', name: 'Страница «Сервисы»', path: '/services', expect: 'Living Muslim', sql: [], deps: [], note: 'Собирается scripts/landing.mjs из landing/services-section.html.' },
-  { k: 'blog', name: 'Блог', path: '/blog/', expect: 'Living Muslim', sql: ['blog-visits', 'blog-comments'], deps: [], note: 'Статьи blog/ru и blog/en, собираются scripts/blog.mjs; публикует проект «Living Muslim SEO Geo».' },
+  { k: 'blog', name: 'Блог', path: '/blog/', expect: 'Living Muslim', sql: ['blog-visits', 'blog-comments', 'blog-approve'], deps: ['github', 'vercel-hook', 'gsc', 'indexnow'], note: 'Статьи blog/ru и blog/en пишет проект «Living Muslim SEO Geo», собираются scripts/blog.mjs. С 06.12 каждая статья выходит только после «Утвердить» владельца (Катиба → «Статьи блога», api/_blog.js, таблица blog_articles, сборка спрашивает lm_blog_public). В дату выхода в 08:00 Амстердам сайт пересобирается (BLOG_DEPLOY_HOOK); с 08:15 я проверяю, что статья на сайте, отправляю её в IndexNow (Bing/Яндекс), через сутки проверяю Google (Search Console, URL Inspection), раз в неделю ИИ-поиск. «Поправить» уходит авторам через blog/_review.json (GitHub Action blog-review.yml).' },
   { k: 'guide', name: 'Гид', path: '/guide/', expect: 'Living Muslim', sql: [], deps: [], note: 'landing/guide.html.' },
   { k: 'prayer', name: 'Время намаза', path: '/prayer', expect: '<html', sql: ['svc-stats', 'posters'], deps: ['gmaps'], note: 'api/hit.js?svc=page&s=prayer → api/_svc.js (adhan), города /prayer/<город>, плакаты /m/<код> (posters.sql), Google Карты.' },
   { k: 'qibla', name: 'Кибла', path: '/qibla', expect: '<html', sql: [], deps: [], note: 'Страница сервиса из api/_svc.js, компас на телефоне.' },
@@ -78,7 +79,7 @@ export const SQL_FNS = {
   posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
-  feedback: 'lm_fb_send',
+  feedback: 'lm_fb_send', 'blog-approve': 'lm_blog_admin',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
 const SQL_NO_FN = ['blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group'];
@@ -514,7 +515,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
   const data = await rpc('lm_hakim_data', { p_secret: secret, p_days: 35 });
   if (!data) return 'no secret';
   const since = new Date(Date.now() - 26 * 3600 * 1000).toISOString();
-  const [commits, gaps, feedback] = await Promise.all([commitsSince(since).catch(() => []), registryGaps().catch(() => ({ pages: [], sql: [] })), rpc('lm_fb_digest', { p_secret: secret }).catch(() => null)]);
+  const [commits, gaps, feedback, blogData] = await Promise.all([commitsSince(since).catch(() => []), registryGaps().catch(() => ({ pages: [], sql: [] })), rpc('lm_fb_digest', { p_secret: secret }).catch(() => null), rpc('lm_blog_cron', { p_secret: secret }).catch(() => null)]);
   const k = kpi(data);
   const state = data.state || {};
   const openInc = state.open || [];
@@ -532,6 +533,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
     commits_last_24h: commits,
     unknown_to_hakim: gaps,
     feedback_from_people: feedback,
+    blog: blogLine(blogData),
   };
   let text = '';
   if (client) {
@@ -545,6 +547,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
 3) «Внимание:» only if there is something: open incidents, errors (what, where, which browser), slow pages, SQL not run, failed checks. Skip it if there is nothing.
 4) «Вчера добавлено:» only if commits_last_24h is not empty: 1–3 short items in plain words of what changed for people, ending with «проверяю с сегодняшнего дня».
 4b) «Люди пишут:» only if feedback_from_people has something yesterday or open bugs: how many problems, questions, ideas and «всё нравится» yesterday, the open problems in a few words (section + what), and the ideas of the week grouped by what is asked most («3 человека просят …»). Skip if empty.
+4c) «Блог:» one sentence from blog: did today's article come out (today[].live) or does it wait (status pending = ждёт твоего «Утвердить», fix = на правке у авторов), tomorrow's article and its status, how many of the last 30 days are in Google (in_google_30d), titles not in Google for 3 days. Skip if blog is null or has nothing.
 5) «Не знаю этот сервис:» only if unknown_to_hakim has pages or sql: name them and say they need a note in Hakim's list (ask Claude to add them).
 ${weekly ? '6) «Неделя:» the last 7 days vs the 7 days before (people, sign-ins, errors) and the best and the weakest service.' : ''}
 At most about ${weekly ? 180 : 130} words in total. Data:
@@ -609,6 +612,7 @@ const OWNER_TABS = [
   ['sadaqa', 'Садака и фонды', 'lm_admin_sadaqa', () => ({})],
   ['nikah', 'Никах', 'lm_admin_nikah', () => ({})],
   ['blog_comments', 'Комментарии блога', 'lm_blog_comments_admin', () => ({})],
+  ['blog', 'Блог: статьи (status pending = ждёт утверждения владельца, fix = на правке у авторов, approved, skip), pub = дата выхода, live_at = когда я увидел её на сайте, google yes/no, ai = ссылается ли ИИ-поиск, deploy_at = последняя пересборка', 'lm_blog_admin', () => ({})],
   ['feedback', 'Обращения: жалобы (bug), вопросы, идеи и «спасибо» людей через их помощника; moods = ответы на «Всё ли получается?»; same = ещё людей с той же проблемой в разделе за сутки; err_near = ошибки на этом телефоне рядом по времени; status new/plan/later/done/closed', 'lm_fb_admin', (d) => ({ p_days: Math.min(d, 60) })],
 ];
 const TAB_CAP = 9000;

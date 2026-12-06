@@ -22,7 +22,7 @@ async function rpc(fn, args, bearer) {
   return t ? JSON.parse(t) : null;
 }
 
-export async function googleToken(oidc) {
+export async function googleToken(oidc, scopes = ['https://www.googleapis.com/auth/analytics.readonly']) {
   if (!oidc) throw new Error('no Vercel OIDC token (Project → Settings → Security → Secure backend access with OIDC)');
   const sts = await fetch('https://sts.googleapis.com/v1/token', {
     method: 'POST',
@@ -39,7 +39,7 @@ export async function googleToken(oidc) {
   const r = await fetch(`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${SA}:generateAccessToken`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${fed}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ scope: ['https://www.googleapis.com/auth/analytics.readonly'] }),
+    body: JSON.stringify({ scope: scopes }),
   });
   if (!r.ok) throw new Error(`iam ${r.status} ${(await r.text()).slice(0, 300)}`);
   return (await r.json()).accessToken;
