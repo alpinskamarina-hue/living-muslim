@@ -29,6 +29,10 @@
   },
   "rewrites": [
     {
+      "source": "/amin/zoho",
+      "destination": "/api/push-tick?amin=cb"
+    },
+    {
       "source": "/nikah",
       "destination": "/api/hit?svc=page&s=nikah"
     },
