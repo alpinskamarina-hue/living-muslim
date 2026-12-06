@@ -106,7 +106,7 @@ export async function checkFeeds(cfg) {
 const LINKS = [
   '/umrah — Умра (поездки, «Ищут людей»)', '/app/?umrah=open — Умра: собрать круг и поехать вместе', '/app/?go=sadaqa — Садака',
   '/quran — Коран', '/prayer — время намаза', '/mosques — мечети рядом', '/ramadan — Рамадан', '/zakat — закят', '/halal — халяль-сканер',
-  '/app/?common=1 — главный круг', '/new — «Новый путь» для новых мусульман', '/courses — курсы',
+  '/app/?news=1 — круг Living Muslim News', '/app/?common=1 — главный круг', '/new — «Новый путь» для новых мусульман', '/courses — курсы',
 ];
 const linkOk = (u) => typeof u === 'string' && /^\/[a-z0-9/_?=&.-]*$/i.test(u) && u.length < 120;
 const TAGS = ['ummah', 'umrah', 'help', 'mosque', 'culture', 'science'];
@@ -158,6 +158,19 @@ const NEWS_TOOL = {
 };
 
 /** One round: read the feeds, let the model pick and write, save. force: the owner pressed «Искать сейчас». */
+/** The model answers through a tool. Sonnet 5.5 refuses a forced tool_choice, so ask for it in words (auto) and try once more if it wrote text. */
+async function askTool(client, params, name) {
+  const msgs = params.messages;
+  const nudge = `\n\nAnswer only by calling the ${name} tool, once, with every field filled. No text outside the tool call.`;
+  const last = msgs[msgs.length - 1];
+  const withNudge = [...msgs.slice(0, -1), { ...last, content: String(last.content) + nudge }];
+  let r = await client.messages.create({ ...params, tool_choice: { type: 'auto' }, messages: withNudge });
+  if (!r.content.some((x) => x.type === 'tool_use' && x.name === name)) {
+    r = await client.messages.create({ ...params, tool_choice: { type: 'auto' }, messages: [...withNudge, { role: 'assistant', content: r.content.filter((x) => x.type === 'text' && x.text.trim()).length ? r.content.filter((x) => x.type === 'text') : [{ type: 'text', text: '…' }] }, { role: 'user', content: `Call the ${name} tool now.` }] });
+  }
+  return r;
+}
+
 export async function khabarRun(secret, client, { force = false } = {}) {
   const data = await rpc('lm_khabar_data', { p_secret: secret });
   if (!data) return 'no secret';
@@ -200,11 +213,11 @@ Allowed button links:
 ${LINKS.join('\n')}`;
   let r;
   try {
-    r = await client.messages.create({
+    r = await askTool(client, {
       model: SONNET, max_tokens: 8000, system: VOICE,
-      tools: [NEWS_TOOL], tool_choice: { type: 'tool', name: 'save_news' },
+      tools: [NEWS_TOOL],
       messages: [{ role: 'user', content: input }],
-    });
+    }, 'save_news');
   } catch (e) {
     // Not again in 10 minutes: the next round is at its time.
     await rpc('lm_khabar_save', { p_secret: secret, p_day: a.day, p_items: [], p_seen: [], p_st: { ...st, error: String(e?.message || e).slice(0, 160) } }).catch(() => {});
@@ -269,7 +282,7 @@ export async function khabarDigest(secret, { force = false } = {}) {
   const time = /^\d{1,2}:\d{2}$/.test(cfg.digest_at || '') ? cfg.digest_at : '19:30';
   let at = atAmsterdam(a.day, time);
   if (Date.parse(at) < Date.now()) at = new Date(Date.now() + 2 * 60000).toISOString();
-  const id = await rpc('lm_khabar_digest', { p_secret: secret, p_day: a.day, p_d: { body, en, dua: help?.dua || null, srcs: srcs.slice(0, 8), link: { l: 'Все новости', l_en: 'All news', u: '/app/?common=1' }, at } });
+  const id = await rpc('lm_khabar_digest', { p_secret: secret, p_day: a.day, p_d: { body, en, dua: help?.dua || null, srcs: srcs.slice(0, 8), link: { l: 'Все новости', l_en: 'All news', u: '/app/?news=1' }, at } });
   if (id > 0 && cfg.push !== false) await notify(secret, 'Хабар · Умма за день', `Сводка из ${top.length} новостей готова. Утверди до ${time}, иначе она не уйдёт.`, { url: '/app/?go=khabar' }).catch(() => {});
   return `digest ${id}`;
 }
@@ -308,15 +321,15 @@ export async function khabarRewrite(token, client, id, ask) {
   const d = (st.items || []).find((x) => x.id === Number(id));
   if (!d || d.status === 'published') return { error: 'none' };
   const [t, x] = split(d.body); const [te, xe] = split(d.en);
-  const r = await client.messages.create({
+  const r = await askTool(client, {
     model: SONNET, max_tokens: 2000, system: VOICE,
-    tools: [REWRITE_TOOL], tool_choice: { type: 'tool', name: 'save_news' },
+    tools: [REWRITE_TOOL],
     messages: [{ role: 'user', content: `The owner asks to change this news item: «${String(ask).slice(0, 600)}».
 Keep what he did not ask to change. Change both languages the same way. Do not add facts that are not in the item or in his words. Allowed button links:\n${LINKS.join('\n')}
 
 Item now:
 ${JSON.stringify({ title: t, text: x, title_en: te, text_en: xe, mean: d.mean, mean_en: d.mean_en, dua: d.dua, button: d.link ? { label: d.link.l, label_en: d.link.l_en, url: d.link.u } : null, sources: d.srcs })}` }],
-  });
+  }, 'save_news');
   logUsage('khabar-rewrite', SONNET, r.usage);
   const u = r.content.find((c) => c.type === 'tool_use')?.input;
   if (!u) return { error: 'model' };

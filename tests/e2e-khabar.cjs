@@ -130,16 +130,26 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     await signup(A, 'Абдулла', 'a-kh@test.lm');
     await nav(A, 'Круг');
     await pickGender(A, 'Я брат');
+    // The main circle keeps only the team's posts; Хабар's news live in «Living Muslim News», pinned second.
     await A.goto(BASE + '/app/?common=1'); await wait(3500);
-    if (!(await A.locator('.ps-card').count())) { await A.locator('text=Общий круг Living Muslim').first().click(); await wait(2500); }
     await A.locator('.ps-tabs button', { hasText: 'Посты' }).click().catch(() => {}); await wait(800);
-    const card = A.locator('.ps-card', { hasText: 'Виза для умры' });
+    check(await A.locator('.ps-card', { hasText: 'Виза для умры' }).count() === 0, 'news are not in the main circle');
+    await A.goto(BASE + '/app/'); await wait(2500); await nav(A, 'Круг'); await wait(1500);
+    check(await A.locator('.lm-news', { hasText: 'Living Muslim News' }).count() === 1, 'the row «Living Muslim News» is there for a new brother');
+    await shot(A, 'kh-7-row', true);
+    await A.locator('.lm-news').first().click(); await wait(2500);
+    check(await A.locator('.lm-newsov .wa-ibar b', { hasText: 'Living Muslim News' }).count() === 1, 'the news circle opens');
+    const card = A.locator('.lm-newsov .ps-card', { hasText: 'Виза для умры' });
     check(await card.locator('.ps-by b', { hasText: 'Хабар' }).count() === 1, 'the post is signed by Хабар');
     check(await card.locator('.ps-news', { hasText: 'Living Muslim News' }).count() === 1, 'the headline card');
     check(await card.locator('.ps-srcs a').count() === 2 && await card.locator('.ps-mean').count() === 1, 'sources and «что это значит для тебя»');
-    check(await A.locator('.ps-card', { hasText: 'Пакистане' }).locator('.ps-dua').count() === 1, 'the dua under the news about Pakistan');
-    check(await A.locator('.ps-filt button').count() === 3, 'filter Все · Новости · Объявления');
+    check(await A.locator('.lm-newsov .ps-card', { hasText: 'Пакистане' }).locator('.ps-dua').count() === 1, 'the dua under the news about Pakistan');
+    check(await A.locator('.lm-newsov .ps-new').count() === 0, 'no «Новый пост» in the news circle');
     await shot(A, 'kh-6-circle', true);
+    await A.goBack(); await wait(1200);
+    check(await A.locator('.lm-newsov').count() === 0, 'back closes the news circle');
+    await A.goto(BASE + '/app/?news=1'); await wait(3500);
+    check(await A.locator('.lm-newsov .ps-card', { hasText: 'Виза для умры' }).count() === 1, '/app/?news=1 opens the news circle');
   } catch (e) {
     console.log('FAILED', e.message); fails++;
   } finally {

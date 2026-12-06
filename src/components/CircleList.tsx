@@ -14,7 +14,7 @@ import type { AppState } from '../types';
 import { useStories, type StoryGroup } from '../stories';
 import { StoryStrip, StoryViewer, StoryCreate, StoryNudge } from './Stories';
 import { useOpenReady, openPending } from '../openCircles';
-import { FindCircle, CommonCircle, CommonRow } from './OpenCircles';
+import { FindCircle, CommonCircle, CommonRow, NewsRow } from './OpenCircles';
 import { useDmReady, useDms } from '../dm';
 import { DmTab } from './Dm';
 
@@ -171,6 +171,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
       <div className="wa-rows">
         {/* The main circle is pinned first for everyone (05.12, Ильгиз): with any filter, and in search unless it does not match. */}
         {openOn && (!q.trim() || /living|muslim|общий|главн|main|common/i.test(q)) && <CommonRow onOpen={() => setCommon(true)} />}
+        {/* Living Muslim News is pinned second for everyone (06.12, Ильгиз). */}
+        {openOn && (!q.trim() || /living|muslim|news|новост|хабар/i.test(q)) && <NewsRow />}
         {list.map((c) => {
           const r = rows[c.code];
           const m = r?.last;
