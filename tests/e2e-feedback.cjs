@@ -60,6 +60,21 @@ function fakeAsk(rt) {
     await A.locator('button', { hasText: 'Я сестра' }).first().click().catch(() => {}); await wait(800);
     await A.locator('button', { hasText: /Разберусь сам|Позже|Пропустить/ }).first().click().catch(() => {}); await wait(500);
     await A.evaluate(() => { localStorage.setItem('lm.ai.hint', '1'); localStorage.setItem('lm.ai.tipd', JSON.stringify({ d: new Date().toISOString().slice(0, 10), n: 3 })); });
+    // 06.12 bug: a person who started days before this code still counted «day 1» and was never asked.
+    await A.evaluate(() => {
+      const st = JSON.parse(localStorage.getItem('qadam.v1') || '{}');
+      const d = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10);
+      st.prayers = { ...(st.prayers || {}), [d]: {} }; localStorage.setItem('qadam.v1', JSON.stringify(st));
+      localStorage.setItem('lm.fb', JSON.stringify({ first: Date.now(), asked: [], keys: [] }));
+    });
+    await A.reload(); await wait(12500);
+    ok(/3 дня/.test(await A.locator('.ai-nudge p').innerText().catch(() => '')), 'an earlier user (started 5 days ago) is asked at once');
+    await shot(A, '00a-old-user');
+    // A brand-new person: on day 1, after opening two sections.
+    await A.evaluate(() => { localStorage.setItem('lm.fb', JSON.stringify({ first: Date.now(), asked: [], keys: [], real: true, today: [new Date().toISOString().slice(0, 10), ['practice', 'services']] })); });
+    await A.reload(); await wait(12500);
+    ok(/первое знакомство/.test(await A.locator('.ai-nudge p').innerText().catch(() => '')), 'a new person is asked on day 1 after looking around');
+    await shot(A, '00b-day1');
     await A.goto(BASE + '/app/?pulsetest'); await wait(12500);
     await shot(A, '00-before');
     ok(await A.locator('.ai-nudge .ai-pulse button').count() === 4, 'the assistant asks «всё ли получается?» with 4 answers');

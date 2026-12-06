@@ -259,7 +259,7 @@ export function App() {
   pingsNow.current = state.pings;
   const meNow = useRef(state.settings.me);
   meNow.current = state.settings.me;
-  useEffect(() => { fbInit(); }, []);
+  useEffect(() => { fbInit(state); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (aiOpen) return;
     // «Спасибо, починили»: news about the person's own messages to the team (src/feedback.ts, at most every 10 min).

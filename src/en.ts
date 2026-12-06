@@ -31,6 +31,7 @@ export const EN: Record<string, string> = {
   "как тебе последние недели в приложении? Может, что-то мешает или чего-то не хватает?": "how have the last weeks in the app been? Is anything in the way or missing?",
   "ответ команды на твоё сообщение": "the team's answer to your message",
   "твоя идея уже в приложении!": "your idea is in the app now!",
+  "как тебе первое знакомство с приложением? Всё понятно и удобно? Скажи честно: мне важно, а обидеть меня невозможно 🙂": "how is your first look at the app? Is everything clear and easy? Be honest: it matters to me, and you can't offend me 🙂",
   "ты с нами уже 3 дня 🌿 Скажи честно, всё ли получается? Мне важно, а обидеть меня невозможно 🙂": "you've been with us for 3 days 🌿 Honestly, is everything working for you? It matters to me, and you can't offend me 🙂",
   "ты с нами уже неделю 🌿 Всё ли получается? Скажи честно: мне важно, а обидеть меня невозможно 🙂": "you've been with us for a week 🌿 Is everything working for you? Be honest: it matters to me, and you can't offend me 🙂",
   "хорошая новость. Ты писал:": "good news. You wrote:",
