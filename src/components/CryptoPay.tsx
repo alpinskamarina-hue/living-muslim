@@ -121,7 +121,7 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
   const owe = pay && st === 'part' && pay.actually_paid != null ? Math.max(0, Math.round((pay.pay_amount - pay.actually_paid) * 1e6) / 1e6) : 0;
 
   return (
-    <div className="cp" role="dialog" aria-label={head[0]}>
+    <div className="cp-wrap" role="dialog" aria-label={head[0]}>
       <div className="cp-top">
         <button type="button" className="icon-btn" onClick={stage === 'done' ? onClose : back} aria-label={_t("Назад")}>{stage === 'done' || stage === 'wait' ? '✕' : '←'}</button>
         <div><b>{head[0]}</b>{head[1] && <small>{head[1]}</small>}</div>
