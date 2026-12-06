@@ -22,6 +22,7 @@ import { Garden } from './Garden';
 import { garden, journey } from '../gamify';
 import { authMe, mailMe, mailSet, signInUrl, signOut } from '../auth';
 import { askEmail } from '../emailAsk';
+import { sendFeedback } from '../feedback';
 import { useEffect, useRef, useState } from 'react';
 import { ShareRow } from './ShareRow';
 import { RamadanPushFields } from './Ramadan';
@@ -337,7 +338,7 @@ const COUNTED = new Set<string>(['plans', 'pings', 'ideas', 'nikah', 'sisters', 
 
 export type Page = 'cycle' | 'support' | 'founders' | 'founders-terms' | 'teacher' | 'sisters' | 'settings' | 'dm' | 'seek' | 'seekers' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'adhan' | 'lang' | 'nikah' | 'admin' | 'guide' | 'main' | 'gift' | 'words' | 'me' | 'garden' | 'remind' | 'pro' | 'account' | 'prayer' | 'habits' | 'look' | 'data' | 'help' | 'refs';
 const onClaude = typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname);
-const SUPPORT_EMAIL = 'alpinskamarina@gmail.com';
+const SUPPORT_EMAIL = 'hello@living-muslim.app';
 const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 function stats(state: AppState) {
@@ -715,7 +716,45 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
         <input className="wipe" value={wipe} onChange={(e) => setWipe(e.target.value)} placeholder={_t("УДАЛИТЬ")} aria-label={_t("Подтверждение удаления")} />
         <button type="button" className="danger" disabled={wipe.trim().toUpperCase() !== _t("УДАЛИТЬ")} onClick={() => { replace(initialState()); setWipe(''); setMsg(_t("Всё очищено.")); }}>{_t("Стереть")}</button>
       </div>
+      <DeleteAccount />
       {steps && <InstallSheet onClose={() => setSteps(false)} />}
+    </>
+  );
+}
+
+/** «Удалить аккаунт» (06.12.2026, legal docs): GDPR erasure. A request goes to the team («Обращения», trig 'delete')
+ *  with the sign-in email; the team deletes the account and server data within 30 days and replies by email.
+ *  Without sign-in there is no account on the server: the button opens a letter to admin@ instead. */
+function DeleteAccount() {
+  const me = authMe();
+  const [state, setState] = useState<'' | 'ask' | 'busy' | 'sent' | 'fail'>('');
+  const mail = `mailto:admin@living-muslim.app?subject=${encodeURIComponent(_t("Удалить аккаунт"))}`;
+  const send = async () => {
+    if (!me) return;
+    setState('busy');
+    const id = await sendFeedback({
+      kind: 'question', trig: 'delete', sec: 'account', title: _t("Удалить аккаунт"), notify: true,
+      body: `Прошу удалить мой аккаунт Living Muslim и все мои данные на сервере (GDPR, ст. 17). Почта входа: ${me.email}. ID: ${me.id}`,
+    });
+    setState(id ? 'sent' : 'fail');
+  };
+  return (
+    <>
+      <h2 className="sub-h">{_t("Удалить аккаунт")}</h2>
+      <p className="tiny">{_t("Удалит аккаунт и всё, что о тебе хранится на сервере: профиль, круги, сообщения, посты, анкету никаха, копию в облаке. Сделаем в течение 30 дней и напишем на почту.")} <a href="/privacy#rights">{_t("Подробнее")}</a></p>
+      {!me ? <a className="link-btn" href={mail}>{_t("Написать на admin@living-muslim.app")}</a>
+        : state === 'sent' ? <p className="tiny"><b>{_t("Запрос отправлен.")}</b> {_tj("Мы удалим аккаунт в течение 30 дней и напишем на {0}.", me.email)}</p>
+        : state === 'ask' || state === 'busy' ? (
+          <div className="row2">
+            <button type="button" className="danger" disabled={state === 'busy'} onClick={() => void send()}>{state === 'busy' ? _t("Отправляю…") : _t("Да, удалить аккаунт")}</button>
+            <button type="button" className="link-btn" onClick={() => setState('')}>{_t("Отмена")}</button>
+          </div>
+        ) : (
+          <>
+            <button type="button" className="link-btn" onClick={() => setState('ask')}>{_t("Удалить аккаунт…")}</button>
+            {state === 'fail' && <p className="tiny">{_t("Не получилось отправить.")} <a href={mail}>{_t("Напиши нам на почту")}</a></p>}
+          </>
+        )}
     </>
   );
 }
@@ -739,9 +778,19 @@ function HelpPage() {
           <i aria-hidden="true">›</i>
         </a>
       )}
-      <a className="menu-row" href="/privacy.html" target="_blank" rel="noopener">
+      <a className="menu-row" href="/privacy" target="_blank" rel="noopener">
         <span className="mi" aria-hidden="true"><Ic e="🔒" /></span>
         <span className="mt"><b>{_t("Конфиденциальность")}</b><small>{_t("Что мы храним и что нет")}</small></span>
+        <i aria-hidden="true">›</i>
+      </a>
+      <a className="menu-row" href="/terms" target="_blank" rel="noopener">
+        <span className="mi" aria-hidden="true"><Ic e="⚖" /></span>
+        <span className="mt"><b>{_t("Условия и правила")}</b><small>{_t("Условия использования, оплата и возврат, правила сообщества")}</small></span>
+        <i aria-hidden="true">›</i>
+      </a>
+      <a className="menu-row" href="/contacts" target="_blank" rel="noopener">
+        <span className="mi" aria-hidden="true"><Ic e="📄" /></span>
+        <span className="mt"><b>{_t("Контакты")}</b><small>{_t("Почта и реквизиты компании")}</small></span>
         <i aria-hidden="true">›</i>
       </a>
     </div>

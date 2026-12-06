@@ -269,8 +269,8 @@ export function FounderTerms() {
       <p><b>The recorded contribution.</b> The payment minus the price of the privileges (€15 / €30 / €60 / €100) is recorded in your account as your contribution to the project. It is not a share in the company, not a loan, not a promise of income, and it is not paid back. If the project later offers founders a way to take part in a round, members of the Circle are told first; the terms of that will be a separate agreement.</p>
       <p><b>Refunds.</b> Within 14 days of payment, on request by email, if the gift codes have not been used, in full. After that the privileges stay for their whole time and the payment is not refunded.</p>
       <p><b>Fair play.</b> No ads, no sale of data, no gambling mechanics. The wall shows only what you typed in «show on the wall». The certificate code is personal: whoever has the link can open the PDF.</p>
-      <p><b>Taxes and payments.</b> Payments go through Stripe; the receipt comes from Stripe. Cards issued in Russia are not accepted. Prices include VAT where it applies.</p>
-      <p className="tiny">This text is the plain-words version of the terms and will be reviewed by a lawyer. Where the two differ, the reviewed version applies.</p>
+      <p><b>Taxes and payments.</b> Payments go by card through Stripe (the receipt comes from Stripe) or in crypto through NOWPayments. Cards issued in Russia are not accepted. Prices include VAT where it applies.</p>
+      <p className="tiny">This text is the plain-words version of the terms. The general <a href="/terms#payments-en">Terms of Use</a> also apply.</p>
     </div>
   );
   return (
@@ -279,8 +279,8 @@ export function FounderTerms() {
       <p><b>Запись вклада.</b> Платёж минус стоимость привилегий (€15 / €30 / €60 / €100) записывается в вашем кабинете как ваш вклад в проект. Это не доля в компании, не займ, не обещание дохода, и он не возвращается. Если проект позже предложит основателям участие в раунде, членам Круга скажут первыми; условия этого будут отдельным соглашением.</p>
       <p><b>Возврат.</b> В течение 14 дней после оплаты, по письму на почту, если подарочные коды не использованы, полностью. После этого привилегии действуют весь срок, а платёж не возвращается.</p>
       <p><b>Честно.</b> Без рекламы, продажи данных и азартных механик. На стене показывается только то, что вы сами написали в поле «на стене показать». Код сертификата личный: у кого ссылка, тот и откроет PDF.</p>
-      <p><b>Налоги и оплата.</b> Оплата идёт через Stripe, чек приходит от Stripe. Карты, выпущенные в России, не принимаются. Цены включают НДС там, где он применяется.</p>
-      <p className="tiny">Это условия простыми словами, их проверит юрист. Если тексты расходятся, действует проверенная версия.</p>
+      <p><b>Налоги и оплата.</b> Оплата картой через Stripe (чек приходит от Stripe) или криптовалютой через NOWPayments. Карты, выпущенные в России, не принимаются. Цены включают НДС там, где он применяется.</p>
+      <p className="tiny">Это условия простыми словами. Также действуют общие <a href="/terms#payments">Условия использования</a>.</p>
     </div>
   );
 }

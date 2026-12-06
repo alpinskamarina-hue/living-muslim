@@ -52,7 +52,7 @@ const T = {
     h1: 'Вера, которая живёт каждый день', lead: 'Практичные статьи о намазе, Коране, Рамадане, привычках и семье. Коротко, по делу, с источниками.',
     short: 'Коротко', toc: 'Содержание', faq: 'Частые вопросы', also: 'Читайте также', allPosts: '← Все статьи', forAll: 'Платформа для всех', findMe: 'Меня можно найти в Living Muslim:', openApp: 'Открыть Living Muslim', shareLm: 'Поделиться', copied2: 'Ссылка скопирована', other: 'This article in English →', otherIdx: 'Blog in English →',
     updated: 'обновлено', team: 'Редакция Living Muslim', tryE: 'Попробуй в Living Muslim', free: 'бесплатно',
-    fromBlog: 'Из блога', fromH: 'Читайте, пока привычка растёт', allLink: 'Все статьи →', guide: 'Как пользоваться', app: 'Открыть приложение', privacy: 'Конфиденциальность',
+    fromBlog: 'Из блога', fromH: 'Читайте, пока привычка растёт', allLink: 'Все статьи →', guide: 'Как пользоваться', app: 'Открыть приложение', privacy: 'Конфиденциальность', terms: 'Условия', contacts: 'Контакты',
     desc: 'Блог Living Muslim: практичные статьи о намазе, Коране, Рамадане, умре, привычках и семье.',
     sources: 'Источники', author: 'Автор', byAuthor: 'Подробнее об авторе →', authorPosts: 'Статьи автора', copy: 'Скопировать', copied: 'Скопировано',
     duaAll: 'Всё сразу', duaAr: 'Арабский', duaTr: 'Транскрипция', duaTl: 'Перевод', listen: 'Послушать', videoSoon: 'Место под видео 20–30 секунд. Видна только на тестовой ссылке, пока видео нет.',
@@ -64,7 +64,7 @@ const T = {
     h1: 'Faith that lives every day', lead: 'Practical articles on prayer, Quran, Ramadan, habits and family. Short, to the point, with sources.',
     short: 'In short', toc: 'Contents', faq: 'Frequently asked questions', also: 'Read next', allPosts: '← All articles', forAll: 'A platform for everyone', findMe: 'You can find me in Living Muslim:', openApp: 'Open Living Muslim', shareLm: 'Share', copied2: 'Link copied', other: 'Эта статья на русском →', otherIdx: 'Блог на русском →',
     updated: 'updated', team: 'Living Muslim editorial team', tryE: 'Try it in Living Muslim', free: 'for free',
-    fromBlog: 'From the blog', fromH: 'Read while the habit grows', allLink: 'All articles →', guide: 'How to use', app: 'Open the app', privacy: 'Privacy',
+    fromBlog: 'From the blog', fromH: 'Read while the habit grows', allLink: 'All articles →', guide: 'How to use', app: 'Open the app', privacy: 'Privacy', terms: 'Terms', contacts: 'Contacts',
     desc: 'Living Muslim blog: practical articles on prayer, Quran, Ramadan, Umrah, habits and family.',
     sources: 'Sources', author: 'Author', byAuthor: 'More about the author →', authorPosts: 'Articles by the author', copy: 'Copy', copied: 'Copied',
     duaAll: 'All', duaAr: 'Arabic', duaTr: 'Transliteration', duaTl: 'Translation', listen: 'Listen', videoSoon: 'Video slot, 20–30 seconds. Shown only on the test link until the video exists.',
@@ -259,7 +259,7 @@ function footer(lang) {
   const t = T[lang];
   return `<footer><div class="wrap">
 <span>© ${new Date().getFullYear()} Living Muslim</span>
-<a href="${BASE[lang]}">${t.blog}</a><a href="/guide/">${t.guide}</a><a href="/privacy.html">${t.privacy}</a><a href="/app/">${t.app}</a>
+<a href="${BASE[lang]}">${t.blog}</a><a href="/guide/">${t.guide}</a><a href="/privacy">${t.privacy}</a><a href="/terms">${t.terms}</a><a href="/contacts">${t.contacts}</a><a href="/app/">${t.app}</a>
 </div></footer>
 </body></html>`;
 }
