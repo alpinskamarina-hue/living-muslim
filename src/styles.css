@@ -8573,7 +8573,7 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .cp-tag.gold { background: var(--gold-soft); color: var(--gold); }
 .cp-note { font-size: 12px; color: var(--ink-2); line-height: 1.4; margin: 4px 0 0; }
 .cp-note.c, .link-btn.c { text-align: center; display: block; }
-.cp { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
+.cp-wrap { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
 .cp-top { display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 10px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .cp-top b { display: block; font-size: 16px; }
 .cp-top small { color: var(--ink-2); font-size: 12px; }
