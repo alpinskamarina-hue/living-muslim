@@ -35,5 +35,10 @@ async function run(b, habits, shot) {
   ok(t.includes('Читать Коран') && !t.includes('Английский'), 'offers the Quran habit, not English');
   t = await run(b, [H('a', 'Английский 20 минут')], 'quran-habit-2.png');
   ok(!t.includes('Английский') && t.includes('Закладка сохранена'), 'no Quran habit: nothing offered');
+  // 06.12.2026: a plain read does not tick a memorising habit («Учить суру…»).
+  t = await run(b, [H('m', 'Учить суру: 30 минут после Фаджра'), H('a', 'Английский 20 минут')], 'quran-habit-3.png');
+  ok(!t.includes('Учить суру') && t.includes('Закладка сохранена'), 'memorising habit is not offered for reading');
+  t = await run(b, [H('m', 'Учить суру: 30 минут после Фаджра'), H('q', 'Читать Коран 1 страницу')], 'quran-habit-4.png');
+  ok(t.includes('Читать Коран') && !t.includes('Учить суру'), 'reading habit offered, memorising one skipped');
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });
