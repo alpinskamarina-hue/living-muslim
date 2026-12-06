@@ -188,10 +188,13 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
 
   return (
     <div className={`page wa-list cf-${tab}`}>
+      {/* one line (06.12, Ильгиз): «Круг», «Лента / Чаты», and the profile circle (App .me-bar sits over the right end) */}
+      <div className="cf-head">
       <div className="wa-lt"><h1>{_t("Круг")}</h1></div>
       <div className="oc-seg cf-seg" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'feed'} onClick={() => setTab('feed')}>{_t("Лента")}{tab !== 'feed' && feed.fresh > 0 && <em className="dm-segn">{feed.fresh}</em>}</button>
         <button type="button" role="tab" aria-selected={tab === 'chats'} onClick={() => setTab('chats')}>{_t("Чаты")}{chatsBadge > 0 && <em className="dm-segn">{chatsBadge}</em>}</button>
+      </div>
       </div>
 
       {tab === 'feed' ? (

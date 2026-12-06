@@ -6,8 +6,8 @@ import { cloudMe, cloudRpc, isCloud } from './cloud';
 import { accessToken } from './auth';
 import { savedGender } from './openCircles';
 
-export type UpRx = '🤲' | '✨' | '🤍';
-export const UP_RX: { e: UpRx; ru: string }[] = [{ e: '🤲', ru: 'Амин' }, { e: '✨', ru: 'МашаАллах' }, { e: '🤍', ru: 'БаракАллах' }];
+// 8 reactions (supabase/reactions8.sql), drawn by components/Reactions.tsx
+export type UpRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' | '👍';
 export interface UPost {
   id: number; uid: string; body: string; photo: boolean; aud: 'circles' | 'all'; status: 'live' | 'review' | 'ok' | 'circles'; who: 'all' | 'brothers' | 'sisters';
   at: string; edited: boolean; hidden: boolean; mine: boolean; by: string; color: string | null; avatar: Record<string, string> | null; pic: string | null;

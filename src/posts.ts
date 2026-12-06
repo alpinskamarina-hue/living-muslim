@@ -5,7 +5,7 @@ import { cloudMe, cloudRpc, isCloud } from './cloud';
 import { accessToken, authMe } from './auth';
 import { savedGender } from './openCircles';
 
-export type PostRx = '🤲' | '❤' | '👍';
+export type PostRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' | '👍';
 export interface Post {
   id: number; code: string | null; body: string; link: { l: string; u: string } | null; photo: boolean; vis: 'public' | 'members';
   who: 'all' | 'brothers' | 'sisters'; pinned: boolean; at: string; edited: boolean; hidden: boolean; later: boolean; push: boolean;
