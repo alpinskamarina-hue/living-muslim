@@ -33,6 +33,7 @@ import { Mosques, PrayerMosque } from './Mosques';
 import { PlacePicker } from './GMap';
 import { hasGmaps } from '../gmaps';
 import { Zakat } from './Zakat';
+import { ZakatFaq } from './ZakatFaq';
 import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
@@ -238,7 +239,7 @@ export function SvcPage({ route }: { route: Route }) {
   else if (route.s === 'qibla' && route.k) body = <QiblaCityBody slug={route.k} />;
   else if (route.s === 'qibla') body = <QiblaBody state={state} update={update} />;
   else if (route.s === 'mosques') body = <MosquesBody state={state} update={update} today={today} />;
-  else if (route.s === 'zakat') body = <Zakat state={state} update={update} l={LANG} />;
+  else if (route.s === 'zakat') body = <><Zakat state={state} update={update} l={LANG} /><ZakatFaq /></>;
   else if (route.s === 'quran') body = <QuranBody state={state} update={update} k={route.k} />;
   else if (route.s === 'azkar') body = <AzkarBody state={state} update={update} today={today} />;
   else if (route.s === 'khutba') body = <KhutbaBody state={state} update={update} today={today} gate={gate} />;
