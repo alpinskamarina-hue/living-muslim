@@ -13,6 +13,7 @@ import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
 import { aiClient } from './_aicost.js';
 import { aminOwner } from './_amin.js';
+import { khazinOwner } from './_khazin.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -76,10 +77,10 @@ const ASK_HAKIM = {
 // new assistant added there is reachable from her chat with no change here.
 const ASK_TEAM = {
   name: 'ask_team',
-  description: `Owner only. Ask the owner's team of assistants in «Для владельца» → «Штаб» a question about the project and get each one's answer (paragraphs marked [hakim], [fb] …). The team (you, Марьям Катиба, are the [katiba] member and do not ask yourself):\n${TEAM}\nUse who="hakim", who="fb" or who="amin" (the mail: letters of investors, partners, press) to ask only one of them, who="all" for a general question («что у нас за ночь», «спроси у всей команды»).`,
+  description: `Owner only. Ask the owner's team of assistants in «Для владельца» → «Штаб» a question about the project and get each one's answer (paragraphs marked [hakim], [fb] …). The team (you, Марьям Катиба, are the [katiba] member and do not ask yourself):\n${TEAM}\nUse who="hakim", who="fb" or who="amin" (the mail: letters of investors, partners, press), who="khazin" (money: payments, crypto, spending on services) to ask only one of them, who="all" for a general question («что у нас за ночь», «спроси у всей команды»).`,
   input_schema: { type: 'object', properties: {
     question: { type: 'string', description: 'The owner\'s question, in Russian, self-contained.' },
-    who: { type: 'string', enum: ['all', 'hakim', 'fb', 'amin'], description: 'Whom to ask. Default all.' },
+    who: { type: 'string', enum: ['all', 'hakim', 'fb', 'amin', 'khazin'], description: 'Whom to ask. Default all.' },
   }, required: ['question'] },
 };
 const FB_ACT = {
@@ -121,7 +122,7 @@ async function serverTool(c, token) {
   }
   if (c.name === 'ask_team') {
     const q = str(c.input?.question, 2000);
-    const who = ['hakim', 'fb', 'amin'].includes(c.input?.who) ? c.input.who : 'all';
+    const who = ['hakim', 'fb', 'amin', 'khazin'].includes(c.input?.who) ? c.input.who : 'all';
     const h = q ? await teamAnswer(token, [{ role: 'user', content: q }], AI.hq, { via: 'maryam', who }) : { status: 400, text: '' };
     return h.status === 200 ? h.text : h.status === 403 ? 'error: команда отвечает только владельцу' : 'error: команда сейчас не ответила, пусть владелец спросит в «Для владельца» → «Спросить»';
   }
@@ -231,6 +232,8 @@ export default async function handler(req, res) {
   if (b.op === 'blog') return blogOwner(res, b, token, AI.blog, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
   // «Штаб» → Амин (почта): «Разрешить» в Zoho, «Проверить почту», «Поправить» черновик, «Отправить» (api/_amin.js).
   if (b.op === 'amin') return aminOwner(res, b, token, AI.amin, process.env.PUSH_SECRET);
+  // «Штаб» → Хазин (казна): «Попросить доплатить», «Напомнить», «Проверить сейчас» (api/_khazin.js). Money never moves here.
+  if (b.op === 'khazin') return khazinOwner(res, b, token, process.env.PUSH_SECRET);
 
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {

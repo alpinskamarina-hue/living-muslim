@@ -46,12 +46,14 @@ export interface Agent {
 
 export const AGENTS: Agent[] = [
   { id: 'hakim', name: 'Хаким', role: 'Технический директор', does: 'Проверяет сервисы каждые 15 минут, утром сводка', manual: ['stats', 'sections', 'services'] },
-  { id: 'katiba', name: 'Марьям Катиба', role: 'Ведёт главный круг и блог', does: 'Утром черновики постов, статьи на утверждение', manual: ['blog', 'open'] },
+  { id: 'katiba', name: 'Марьям Катиба', role: 'Ведёт главный круг и блог', does: 'Утром черновики постов, статьи на утверждение', manual: ['blog', 'open', 'courses'] },
   { id: 'fb', name: 'Обращения', role: 'Юсуф и Марьям приносят от людей', does: 'Жалобы, вопросы и идеи; Хаким сверяет с ошибками', manual: [] },
   // Амин = the company mail since 06.12.2026 (src/amin.ts, components/AdminAmin.tsx, api/_amin.js, supabase/amin.sql).
   { id: 'amin', name: 'Амин', role: 'Почта admin@ и hello@', does: 'Разбирает почту каждые 15 минут, пишет черновики ответов', manual: [] },
   { id: 'mod', name: 'Модератор', role: 'Жалобы, анкеты никаха, гиды, учителя, халяль-знаки', does: '', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'], soon: true, letter: 'М' },
-  { id: 'khazin', name: 'Хазин · казначей', role: 'Садака, основатели, будущие оплаты', does: '', manual: ['pay', 'founders', 'sadaqa', 'courses'], soon: true, letter: 'Х' },
+  // Хазин = вся касса since 06.12.2026 (src/khazin.ts, components/AdminKhazin.tsx, api/_khazin.js, supabase/khazin.sql):
+  // payments in, spending on services out (Хаким's «Оплаты» moved here), the export for the accountant.
+  { id: 'khazin', name: 'Хазин', role: 'Казначей: оплаты и расходы', does: 'Проверяет оплаты каждые 15 минут, ловит недоплаты, сводка', manual: ['pay', 'founders', 'sadaqa'] },
 ];
 export const agentOf = (id: AgentId) => AGENTS.find((a) => a.id === id)!;
 

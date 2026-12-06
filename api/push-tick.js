@@ -9,6 +9,7 @@ import { hakimCron, hakimOwner } from './_hakim.js';
 import { katibaCron } from './_katiba.js';
 import { aminCallback, aminCron } from './_amin.js';
 import { blogCron } from './_blog.js';
+import { khazinCron } from './_khazin.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -433,5 +434,7 @@ export default async function handler(req, res) {
   const katiba = await katibaCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('katiba') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   const blog = await blogCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('blog') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   const amin = await aminCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('amin') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin });
+  // Хазин (казна): stuck payments, underpayments, «Pro ends in 3 days», the digest (api/_khazin.js).
+  const khazin = await khazinCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin, khazin });
 }

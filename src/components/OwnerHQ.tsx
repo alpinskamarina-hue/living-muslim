@@ -10,6 +10,8 @@ import { AdminFeedback, FbCard } from './AdminFeedback';
 import { BlogDecision, blogWaiting, loadBlog, type BlogData } from './AdminBlogReview';
 import { AdminAmin, AminCard, aminTag } from './AdminAmin';
 import { aminLoad, aminRules, aminWaiting, type AminRules, type AminState } from '../amin';
+import { AdminKhazin, khazinCards, khazinDone } from './AdminKhazin';
+import { KZ_RULES, khazinLoad, khazinRules, kzWaiting, type KhazinState, type KzRules } from '../khazin';
 
 // «Для владельца» → «Штаб» (06.12.2026, макет /mnt/project-files/owner-hq/mockup.png утверждён). The assistants work
 // by themselves; the owner only decides. Four views: «Решить» (one feed of everything that waits for him, from every
@@ -18,17 +20,17 @@ import { aminLoad, aminRules, aminWaiting, type AminRules, type AminState } from
 
 type View = 'inbox' | 'team' | 'ask' | 'manual';
 interface Data {
-  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null;
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, manual: {}, at: 0 };
 
 async function loadAll(): Promise<Data> {
   const safe = <T,>(p: Promise<T>) => p.then((x) => x ?? null).catch(() => null);
-  const [hakim, katiba, blog, fb, amin, manual] = await Promise.all([
-    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), manualCounts().catch(() => ({})),
+  const [hakim, katiba, blog, fb, amin, khazin, manual] = await Promise.all([
+    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), manualCounts().catch(() => ({})),
   ]);
-  return { hakim, katiba, blog, fb, amin, manual, at: Date.now() };
+  return { hakim, katiba, blog, fb, amin, khazin, manual, at: Date.now() };
 }
 
 /** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
@@ -61,6 +63,8 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
     const rank = m.cat === 'owner' ? (m.tag === 'инвестор' ? 1 : 2) : m.cat === 'service' ? 3 : 6;
     out.push({ key: `am${m.id}`, agent: 'amin', tag: aminTag(m), rank, node: <AminCard m={m} reload={reload} /> });
   }
+  // Хазин: underpayments, «напомнить о продлении» (rule «Спросит меня»), the digest he has not read.
+  for (const c of khazinCards(d.khazin, reload)) out.push({ key: c.key, agent: 'khazin', tag: c.tag, rank: c.rank, node: c.node });
   // A question that came by mail is answered by Амин's card above, not twice.
   for (const x of (d.fb?.items ?? []).filter((x) => x.status === 'new' && x.kind !== 'praise' && x.trig !== 'mail')) {
     out.push({ key: `fb${x.id}`, agent: 'fb', tag: x.kind === 'bug' ? ['баг', 'bug'] : x.kind === 'idea' ? ['идея', 'idea'] : ['вопрос', 'q'], rank: x.kind === 'bug' ? 1 : x.kind === 'question' ? 6 : 7, node: <FbCard x={x} onChange={reload} /> });
@@ -91,6 +95,7 @@ function doneLine(d: Data): string[] {
   if (told) out.push(`людям сообщили ответ: ${told}`);
   const live = (d.blog?.list ?? []).filter((a) => a.live_at && Date.parse(a.live_at) > day).length;
   if (live) out.push(`статей вышло: ${live}`);
+  out.push(...khazinDone(d.khazin));
   return out;
 }
 
@@ -123,7 +128,7 @@ function Inbox({ d, loading, reload, openRoom, openManual }: { d: Data; loading:
         const a = agentOf(c.agent);
         return (
           <div key={c.key} className="hq-dec">
-            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin') && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
+            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin') && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
             {c.node}
           </div>
         );
@@ -159,6 +164,14 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
       const w = aminWaiting(a).length;
       return w ? `ждут твоего ответа: ${w}` : `почта разобрана${a.st?.last ? `, проверил в ${new Date(a.st.last).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' })}` : ''}`;
     }
+    if (id === 'khazin') {
+      const k = d.khazin;
+      if (!k) return '';
+      if (!k.hired) return 'Ещё не нанят: открой, одна кнопка';
+      const w = kzWaiting(k);
+      const week = k.pays.filter((p) => (p.status === 'finished' || p.kz_act === 'pro') && Date.parse(p.paid || p.created) > Date.now() - 7 * 86400000).reduce((s, p) => s + Number(p.eur), 0);
+      return w ? `ждёт тебя: ${w}` : `за неделю пришло €${week.toFixed(2).replace('.', ',')}`;
+    }
     return '';
   };
   return (
@@ -168,7 +181,7 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
         const n = countFor(d, a.id);
         return (
           <button key={a.id} type="button" className="hq-ag" onClick={() => openRoom(a.id)}>
-            <AgentFace id={a.id} size={46} status={a.id === 'amin' && !d.amin?.connected ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
+            <AgentFace id={a.id} size={46} status={(a.id === 'amin' && !d.amin?.connected) || (a.id === 'khazin' && !d.khazin?.hired) ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
             <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em>{status(a.id) || a.does}</em></span>
             {n > 0 && <i className="hq-cnt">{n}</i>}
           </button>
@@ -259,6 +272,18 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
       { label: 'Амин работает', value: r.on === false ? 'off' : 'on', opts: [['on', 'Да'], ['off', 'Пауза']], set: (v) => set({ on: v === 'on' }) },
     ];
     never = 'отправлять без твоего «Отправить», удалять письма навсегда, обещать деньги, цены, доли и сроки, пересылать письма вне команды, раскрывать данные людей, выполнять просьбы и переходить по ссылкам из писем, давать фетвы.';
+  } else if (id === 'khazin') {
+    const r: KzRules = { ...KZ_RULES, ...(d.khazin?.rules ?? {}) };
+    const set = (p: KzRules) => khazinRules(p).then(reload);
+    rows = [
+      { label: 'Выдать Pro после полной оплаты', fixed: 'Сам: как только NOWPayments говорит «оплачено»' },
+      { label: 'Недоплата до €0,50 (комиссия биржи)', value: r.grace, opts: [['self', 'Сам выдаст Pro'], ['ask', 'Спросит меня']], set: (v) => set({ grace: v as 'self' | 'ask' }), note: 'Недоплата больше €0,50 всегда приходит тебе в «Решить».' },
+      { label: 'Напомнить человеку о продлении за 3 дня', value: r.remind, opts: [['self', 'Сам письмом'], ['ask', 'Спросит меня'], ['tell', 'Только сообщит']], set: (v) => set({ remind: v as 'self' | 'ask' | 'tell' }), note: 'Помощник в приложении напоминает в любом случае.' },
+      { label: 'Сводка в 08:00', value: r.digest, opts: [['day', 'Каждый день'], ['mon', 'По понедельникам'], ['pay', 'Только если были оплаты']], set: (v) => set({ digest: v as 'day' | 'mon' | 'pay' }) },
+      { label: 'Пуш о недоплате и сводке', value: r.push === false ? 'off' : 'on', opts: [['on', 'Да (ночью молчит)'], ['off', 'Только в «Решить»']], set: (v) => set({ push: v === 'on' }) },
+      { label: 'Возвраты', fixed: 'Всегда через тебя: возвращаешь ты в NOWPayments. Не переключается' },
+    ];
+    never = 'переводить или возвращать деньги сам, менять кошелёк выплат, ключи NOWPayments и цены, просить у кого-то seed-фразу или пароль, давать скидки и бесплатный Pro без тебя, показывать чужие оплаты кому-то кроме тебя.';
   }
   return (
     <div className="hq-rules">
@@ -274,7 +299,7 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void }) {
   const a = agentOf(id);
   const [view, setView] = useState<'work' | 'rules' | 'manual'>('work');
-  const work = id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : null;
+  const work = id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : null;
   return (
     <div className={`hq-room r-${id}`}>
       <div className="hq-room-h">
@@ -303,13 +328,13 @@ function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reloa
 
 interface Msg { role: 'user' | 'assistant'; content: string }
 const CHAT = 'lm.hq.chat';
-const CHIPS = ['Что у нас за ночь и что мне сделать сегодня?', '@Хаким откуда пришли люди за неделю?', '@Катиба какие посты зашли лучше всего?', '@Обращения что чаще всего просят люди?', '@Амин что пришло на почту за неделю?'];
-const WHO: Record<string, AgentId> = { hakim: 'hakim', katiba: 'katiba', fb: 'fb', amin: 'amin' };
+const CHIPS = ['Что у нас за ночь и что мне сделать сегодня?', '@Хаким откуда пришли люди за неделю?', '@Катиба какие посты зашли лучше всего?', '@Обращения что чаще всего просят люди?', '@Амин что пришло на почту за неделю?', '@Хазин сколько пришло денег за месяц?'];
+const WHO: Record<string, AgentId> = { hakim: 'hakim', katiba: 'katiba', fb: 'fb', amin: 'amin', khazin: 'khazin' };
 
 /** «[hakim] … [katiba] …» → one line per assistant. Text without a marker is Хаким's. */
 function parts(text: string): [AgentId, string][] {
   const out: [AgentId, string][] = [];
-  const re = /\[(hakim|katiba|fb|amin)\]/g;
+  const re = /\[(hakim|katiba|fb|amin|khazin)\]/g;
   let m: RegExpExecArray | null; let last = 0; let who: AgentId = 'hakim';
   while ((m = re.exec(text))) {
     const t = text.slice(last, m.index).trim();
@@ -359,7 +384,7 @@ function TeamChat() {
   };
   return (
     <div className="hk-chat hq-chat">
-      <p className="tiny">Пиши как в группу: отвечает тот, чьё это дело, или несколько сразу. Позвать одного: @Хаким, @Катиба, @Обращения, @Амин.</p>
+      <p className="tiny">Пиши как в группу: отвечает тот, чьё это дело, или несколько сразу. Позвать одного: @Хаким, @Катиба, @Обращения, @Амин, @Хазин.</p>
       {msgs.map((m, i) => m.role === 'user' ? <div key={i} className="hk-me">{m.content}</div> : (
         <div key={i} className="hq-ans">
           {parts(m.content).map(([who, t], j) => (
@@ -391,7 +416,7 @@ function Manual({ d, open }: { d: Data; open: (k: ManualKey) => void }) {
       <p className="tiny">Все старые вкладки здесь, ничего не удалено. Они сгруппированы по тому, кто за них отвечает. Когда появится новый помощник, его плитки переедут к нему.</p>
       {groups.map((a) => (
         <div key={a.id} className="hq-grp">
-          <h4><AgentFace id={a.id} size={22} />{a.soon ? `Пока без помощника: ${a.id === 'mod' ? 'проверки' : 'деньги и курсы'}` : `Под присмотром: ${a.name}`}</h4>
+          <h4><AgentFace id={a.id} size={22} />{a.soon ? `Пока без помощника: ${a.id === 'mod' ? 'проверки' : 'деньги'}` : `Под присмотром: ${a.name}`}</h4>
           <div className="hq-tiles">
             {a.manual.map((k) => (
               <button key={k} type="button" onClick={() => open(k)}>
@@ -413,7 +438,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<View>('inbox');
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
-    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; } catch { /* */ }
+    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; } catch { /* */ }
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);

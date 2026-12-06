@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { accessToken } from '../auth';
 
-// «Для владельца» → Хаким → Оплаты (06.12.2026): how much money each paid service has left, what it spends, the next
+// «Для владельца» → Хазин → Расходы (moved from Хаким) (06.12.2026): how much money each paid service has left, what it spends, the next
 // charge and when the money runs out. The picture is made by api/_billing.js once a day (06:30 Amsterdam) and by
 // «Обновить»; Claude's balance is recomputed here from the counted answers and the owner's marks, so «Я пополнил»
 // shows at once. Data: supabase/billing.sql (lm_admin_billing, lm_admin_billing_mark).
@@ -133,14 +133,14 @@ function Detail({ it, raw, reload, back }: { it: Item; raw: Raw; reload: () => v
           </>
         ) : (
           <div className="hp-note">
-            <p>Хаким пока не видит расход Vercel: нужен токен с доступом к счёту. Сделай один раз:</p>
+            <p>Хазин пока не видит расход Vercel: нужен токен с доступом к счёту. Сделай один раз:</p>
             <ol>
               <li>vercel.com → аватар → <b>Account Settings → Tokens</b> → Create.</li>
               <li>Имя «Hakim billing», Scope: команда <b>Habibi</b>, срок: без срока или 1 год.</li>
               <li>Скопируй токен → проект living-muslim → <b>Settings → Environment Variables</b> → имя <b>VERCEL_BILLING_TOKEN</b>, значение токен, Production, тип Sensitive.</li>
-              <li>Напиши Claude «токен вписал» — он выложит, и Хаким начнёт считать.</li>
+              <li>Напиши Claude «токен вписал» — он выложит, и Хазин начнёт считать.</li>
             </ol>
-            <p className="tiny">Хаким только читает расходы, ничего не меняет.</p>
+            <p className="tiny">Хазин только читает расходы, ничего не меняет.</p>
           </div>
         ))}
         {it.k === 'ai' && (() => {
@@ -154,13 +154,13 @@ function Detail({ it, raw, reload, back }: { it: Item; raw: Raw; reload: () => v
                   <Bar p={it.pct} l={it.level} />
                   <p className="hp-note">{a.mark!.kind === 'topup' ? 'Пополнил' : 'Отметка'} {ddmm(a.mark!.at)} на {money(Number(a.mark!.usd))}. С тех пор потрачено {money(Number(raw.ai_spent) - Number(a.mark!.spent_at))}{a.avg > 0 && <>, в среднем <b>{money(a.avg)} в день</b>. Хватит до <b>{dmy(new Date(Date.now() + Math.max(0, a.daysLeft ?? 0) * 86400000).toISOString())}</b></>}.</p>
                 </>
-              ) : <p className="hp-note">Отметь, сколько сейчас на счёте в <b>console.anthropic.com → Billing</b>, и Хаким будет вести остаток сам. В этом месяце уже насчитано {money(a.month)}.</p>}
+              ) : <p className="hp-note">Отметь, сколько сейчас на счёте в <b>console.anthropic.com → Billing</b>, и Хазин будет вести остаток сам. В этом месяце уже насчитано {money(a.month)}.</p>}
               <h3 className="hp-h">Кто тратит в этом месяце</h3>
               {raw.ai_month_src.length ? raw.ai_month_src.map((x) => <div className="hp-kv" key={x.src}><span>{SRC[x.src] || x.src} <small>· {x.n} отв.</small></span><b>{money(Number(x.usd))}</b></div>)
-                : <p className="tiny">Хаким начал считать с этой выкладки, цифры появятся после первых ответов.</p>}
+                : <p className="tiny">Хазин начал считать с этой выкладки, цифры появятся после первых ответов.</p>}
               <h3 className="hp-h">Отметить пополнение</h3>
               <MarkForm k="ai" kinds={['topup', 'balance']} onDone={reload} />
-              <p className="tiny">Anthropic не даёт узнать баланс через API, поэтому Хаким сам считает каждый ответ ИИ по ценам Claude. Раз в неделю сверь с console.anthropic.com кнопкой «Сейчас там столько». Если ИИ ответит «мало средств», Хаким напишет сразу, даже ночью.</p>
+              <p className="tiny">Anthropic не даёт узнать баланс через API, поэтому Хазин сам считает каждый ответ ИИ по ценам Claude. Раз в неделю сверь с console.anthropic.com кнопкой «Сейчас там столько». Если ИИ ответит «мало средств», Хазин напишет сразу, даже ночью.</p>
             </>
           );
         })()}
@@ -169,7 +169,7 @@ function Detail({ it, raw, reload, back }: { it: Item; raw: Raw; reload: () => v
             <p className="hp-note">{it.note}</p>
             <h3 className="hp-h">Сколько там сейчас</h3>
             <MarkForm k="treg" kinds={['balance']} onDone={reload} />
-            <p className="tiny">Treg не даёт Хакиму смотреть баланс, поэтому это твоя отметка. Можно спросить Claude «сколько на Treg», он посмотрит и скажет.</p>
+            <p className="tiny">Treg не даёт Хазину смотреть баланс, поэтому это твоя отметка. Можно спросить Claude «сколько на Treg», он посмотрит и скажет.</p>
           </>
         )}
         {it.k === 'maps' && (
@@ -228,7 +228,7 @@ export function HakimPay({ start }: { start?: string }) {
     } catch (e) { setErr(String(e)); } finally { setBusy(false); }
   };
 
-  if (!raw) return <section className="adm-box"><p className="tiny">{err || 'Хаким считает оплаты…'}</p></section>;
+  if (!raw) return <section className="adm-box"><p className="tiny">{err || 'Хазин считает расходы…'}</p></section>;
   const S = raw.settings?.pay || {};
   const pic = raw.pic?.data;
   const base = pic?.items || [];
