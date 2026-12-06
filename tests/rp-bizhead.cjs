@@ -37,12 +37,15 @@ const covered = (pg) => pg.evaluate(() => { const e = document.elementFromPoint(
     const ch = A.locator('button', { hasText: 'Чаты' }); if (await ch.count()) { await ch.first().click(); await wait(800); }
     const r = A.locator('.wa-row', { hasText: 'Ria' }); if (await r.count()) { await r.first().click(); await wait(2000); }
     await A.screenshot({ path: `/tmp/rp/${k}-chat.png` });
+    console.log(label, 'profile strip in chat:', await A.locator('.me-bar').isVisible(), 'head top:', Math.round((await A.locator('.wa-head').boundingBox()).y));
     console.log(label, 'chat, header buttons:', await A.locator('.wa-hbtn').count(), await covered(A));
     await A.locator('.wa-hbtn').first().click(); await wait(1500);
+    console.log(label, 'profile strip in info:', await A.locator('.me-bar').isVisible());
     await A.screenshot({ path: `/tmp/rp/${k}-panel.png` });
     console.log(label, 'after target:', await A.locator('.wa-info').count() ? 'Данные круга open' : 'NO PANEL', await covered(A));
     await A.evaluate(() => window.scrollTo(0, 0)); await wait(300); await A.screenshot({ path: `/tmp/rp/${k}-panel-top.png` });
   }
+  { const A = (await br.contexts())[0].pages()[0]; await A.goBack(); await wait(800); await A.goBack(); await wait(1200); await A.screenshot({ path: '/tmp/rp/list.png' }); console.log('list, profile strip visible:', await A.locator('.me-bar').isVisible()); }
   console.log(L.errors.slice(0, 10));
   await br.close(); srv.close(); process.exit(0);
 })().catch((e) => { console.error(e); console.log(L.errors.slice(0,10)); process.exit(1); });
