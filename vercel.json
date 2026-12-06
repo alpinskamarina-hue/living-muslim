@@ -24,10 +24,38 @@
       "includeFiles": "{landing/investors-deck.pdf,api/_fonts/*}"
     },
     "api/hit.js": {
-      "includeFiles": "{api/_fonts/*,dist/app/index.html,public/quran-ru.json,public/quran-en.json}"
+      "includeFiles": "{api/_fonts/*,dist/app/index.html,dist/news-shell.json,public/quran-ru.json,public/quran-en.json}"
     }
   },
   "rewrites": [
+    {
+      "source": "/news-sitemap.xml",
+      "destination": "/api/hit?news=map"
+    },
+    {
+      "source": "/news",
+      "destination": "/api/hit?news=list"
+    },
+    {
+      "source": "/news/",
+      "destination": "/api/hit?news=list"
+    },
+    {
+      "source": "/en/news",
+      "destination": "/api/hit?news=list&en=1"
+    },
+    {
+      "source": "/en/news/",
+      "destination": "/api/hit?news=list&en=1"
+    },
+    {
+      "source": "/news/:id([0-9]+(?:-[a-z0-9-]*)?)",
+      "destination": "/api/hit?news=item&id=:id"
+    },
+    {
+      "source": "/en/news/:id([0-9]+(?:-[a-z0-9-]*)?)",
+      "destination": "/api/hit?news=item&id=:id&en=1"
+    },
     {
       "source": "/amin/zoho",
       "destination": "/api/push-tick?amin=cb"
