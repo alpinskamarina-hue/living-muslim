@@ -1,0 +1,114 @@
+{
+ "articles": [
+  {
+   "date": "2026-12-07",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/vremya-namaza.md",
+   "slug": "vremya-namaza",
+   "status": "pending",
+   "title": "Время намаза: почему расписания разные и какое выбрать"
+  },
+  {
+   "date": "2026-12-07",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/prayer-times.md",
+   "slug": "prayer-times",
+   "status": "pending",
+   "title": "Prayer Times: Why Timetables Differ and Which One to Follow"
+  },
+  {
+   "date": "2026-12-06",
+   "decided": "2026-12-06T05:24:50.120711+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/dua-na-iftar.md",
+   "slug": "dua-na-iftar",
+   "status": "approved",
+   "title": "Дуа на ифтар: что говорить при разговении"
+  },
+  {
+   "date": "2026-12-06",
+   "decided": "2026-12-06T05:24:50.120711+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/dua-for-breaking-fast.md",
+   "slug": "dua-for-breaking-fast",
+   "status": "approved",
+   "title": "Dua for Breaking the Fast: What to Say at Iftar"
+  },
+  {
+   "date": "2026-12-05",
+   "decided": "2026-12-06T05:24:50.120711+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/kak-podgotovitsya-k-ramadanu.md",
+   "slug": "kak-podgotovitsya-k-ramadanu",
+   "status": "approved",
+   "title": "Как подготовиться к Рамадану 2027: план на 6 недель"
+  },
+  {
+   "date": "2026-12-05",
+   "decided": "2026-12-06T05:24:50.120711+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/how-to-prepare-for-ramadan.md",
+   "slug": "how-to-prepare-for-ramadan",
+   "status": "approved",
+   "title": "How to Prepare for Ramadan 2027: A 6-Week Plan"
+  },
+  {
+   "date": "2026-12-04",
+   "decided": "2026-12-06T05:24:50.120711+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/raspisanie-ramadana-2027.md",
+   "slug": "raspisanie-ramadana-2027",
+   "status": "approved",
+   "title": "Расписание Рамадана 2027: время сухура и ифтара по городам"
+  },
+  {
+   "date": "2026-12-04",
+   "decided": "2026-12-06T05:24:50.120711+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/ramadan-timetable-2027.md",
+   "slug": "ramadan-timetable-2027",
+   "status": "approved",
+   "title": "Ramadan Timetable 2027: Suhoor and Iftar Times by City"
+  },
+  {
+   "date": "2026-12-03",
+   "decided": "2026-12-06T05:24:50.120711+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/ramadan-2027.md",
+   "slug": "ramadan-2027",
+   "status": "approved",
+   "title": "Рамадан 2027: когда начинается и заканчивается, даты по странам"
+  },
+  {
+   "date": "2026-12-03",
+   "decided": "2026-12-06T05:24:50.120711+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/ramadan-2027.md",
+   "slug": "ramadan-2027",
+   "status": "approved",
+   "title": "Ramadan 2027: Start and End Dates by Country"
+  }
+ ]
+}
