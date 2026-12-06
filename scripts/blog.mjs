@@ -503,6 +503,8 @@ ${urlTag('/en/', TODAY, { ru: '/', en: '/en/', 'x-default': '/' })}
 ${urlTag('/guide/', TODAY)}
 ${urlTag('/services', TODAY, { ru: '/services', en: '/en/services', 'x-default': '/services' })}
 ${urlTag('/en/services', TODAY, { ru: '/services', en: '/en/services', 'x-default': '/services' })}
+${urlTag('/namaz', null, { ru: '/namaz', en: '/en/how-to-pray', 'x-default': '/namaz' })}
+${urlTag('/en/how-to-pray', null, { ru: '/namaz', en: '/en/how-to-pray', 'x-default': '/namaz' })}
 ${TOOLS.map((t) => [urlTag(t, null, { ru: t, en: `/en${t}`, 'x-default': t }), urlTag(`/en${t}`, null, { ru: t, en: `/en${t}`, 'x-default': t })].join('\n')).join('\n')}
 ${urlTag(BASE.ru, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${urlTag(BASE.en, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
