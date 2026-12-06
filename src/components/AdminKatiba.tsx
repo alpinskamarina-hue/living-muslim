@@ -17,14 +17,19 @@ const TZ = 'Europe/Amsterdam';
 
 type Kind = 'new' | 'svc' | 'life' | 'ayah' | 'day' | 'own';
 interface Link { l: string; l_en?: string; u: string }
-interface Draft {
+export interface Draft {
   id: number; day: string; at: string; kind: Kind; body: string; en: string; link: Link | null; card: PostCardPic | null;
   who: 'all' | 'brothers' | 'sisters'; push: boolean; pin: boolean; status: 'draft' | 'published' | 'skipped'; src: 'auto' | 'owner'; topic: string;
   post: { at: string; views: number; opens: number; rx: number; pushed: boolean } | null;
 }
 interface PostStat { id: number; at: string; title: string; views: number; opens: number; rx: number; byk: string | null }
-interface Cfg { n?: number; times?: string[]; en?: boolean; push?: boolean; auto?: boolean; off?: boolean; topics?: Partial<Record<Kind, boolean>> }
-interface Data { cfg: Cfg; drafts: Draft[]; posts: PostStat[] }
+export interface Cfg { n?: number; times?: string[]; en?: boolean; push?: boolean; auto?: boolean; off?: boolean; topics?: Partial<Record<Kind, boolean>> }
+export interface KatibaData { cfg: Cfg; drafts: Draft[]; posts: PostStat[] }
+type Data = KatibaData;
+/** Drafts, posts and settings (for «Штаб»). */
+export const katibaLoad = () => call<KatibaData | null>('lm_katiba_list', { p_days: 3 });
+export const katibaCfgSet = (c: Cfg) => call<Cfg>('lm_katiba_cfg_set', { p_cfg: c });
+export const katibaDay = (d: Date) => dayOf(d);
 
 async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const t = await accessToken();
@@ -158,7 +163,7 @@ function Fix({ d, onSaved, onClose }: { d: Draft; onSaved: (d?: Draft) => void; 
   );
 }
 
-function DraftCard({ d, reload }: { d: Draft; reload: () => void }) {
+export function DraftCard({ d, reload }: { d: Draft; reload: () => void }) {
   const [en, setEn] = useState(false);
   const [fix, setFix] = useState(false);
   const [busy, setBusy] = useState(false);

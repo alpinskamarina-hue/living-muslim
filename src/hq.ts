@@ -1,0 +1,84 @@
+// «Для владельца» → «Штаб» (06.12.2026). The owner's team of AI assistants in one place:
+// «Решить» (everything that waits for him, from every assistant), «Команда» (each assistant, its room and its trust
+// rules), «Спросить» (one chat with the whole team, api/ask.js op 'hq') and «Вручную» (the old manual screens).
+//
+// HOW TO ADD AN ASSISTANT: add one entry to AGENTS (id, name, role, face, the manual screens it now watches) and,
+// in src/components/OwnerHQ.tsx, its room (ROOMS), its cards for «Решить» (inbox loader) and its rules (RULES).
+// Until it is built, an entry with `soon: true` shows as an idea in «Команда» and groups its screens in «Вручную».
+import { accessToken } from './auth';
+import { halalQueue } from './halalCloud';
+import { guideQueue, guideReports } from './guides';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+
+/** The old tabs of «Для владельца»; each one is now a tile in «Вручную». */
+export type ManualKey = 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'nikah' | 'blog';
+export const MANUAL: Record<ManualKey, [string, string]> = {
+  stats: ['Аналитика', 'посещения, откуда, почты'],
+  sections: ['Разделы', 'что открывают и делают'],
+  services: ['Сервисы', 'страницы, «Поделиться», GA'],
+  blog: ['Комментарии блога', 'одобрить или скрыть'],
+  open: ['Открытые круги', 'проверка, посты, дуа'],
+  reports: ['Жалобы', 'сообщения, сторис, личка'],
+  nikah: ['Никах', 'жалобы на анкеты'],
+  guides: ['Гиды', 'заявки и жалобы'],
+  teach: ['Учителя', 'проверка сестёр'],
+  halal: ['Халяль', 'знаки на проверку'],
+  founders: ['Основатели', 'взносы'],
+  sadaqa: ['Садака', 'фонды'],
+  courses: ['Курсы', 'видео и порядок'],
+};
+
+export type AgentId = 'hakim' | 'katiba' | 'fb' | 'amin' | 'khazin';
+export interface Agent {
+  id: AgentId;
+  name: string;
+  role: string;
+  /** What it does by itself, one line for «Команда». */
+  does: string;
+  manual: ManualKey[];
+  /** Not built yet: an idea shown in «Команда»; its screens stay manual. */
+  soon?: boolean;
+  letter?: string;
+}
+
+export const AGENTS: Agent[] = [
+  { id: 'hakim', name: 'Хаким', role: 'Технический директор', does: 'Проверяет сервисы каждые 15 минут, утром сводка', manual: ['stats', 'sections', 'services'] },
+  { id: 'katiba', name: 'Марьям Катиба', role: 'Ведёт главный круг и блог', does: 'Утром черновики постов, статьи на утверждение', manual: ['blog', 'open'] },
+  { id: 'fb', name: 'Обращения', role: 'Юсуф и Марьям приносят от людей', does: 'Жалобы, вопросы и идеи; Хаким сверяет с ошибками', manual: [] },
+  { id: 'amin', name: 'Амин · модератор', role: 'Жалобы, анкеты никаха, гиды, учителя, халяль-знаки', does: '', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'], soon: true, letter: 'А' },
+  { id: 'khazin', name: 'Хазин · казначей', role: 'Садака, основатели, будущие оплаты', does: '', manual: ['founders', 'sadaqa', 'courses'], soon: true, letter: 'Х' },
+];
+export const agentOf = (id: AgentId) => AGENTS.find((a) => a.id === id)!;
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T | null> {
+  const t = await accessToken();
+  if (!t) return null;
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json()) as T;
+}
+
+const n = async (p: Promise<number>) => { try { return await p; } catch { return 0; } };
+const len = (x: unknown[] | null | undefined) => (Array.isArray(x) ? x.length : 0);
+
+/** How many things wait on each manual screen (same rules as the screens themselves). A screen whose SQL is not run counts 0. */
+export async function manualCounts(): Promise<Partial<Record<ManualKey, number>>> {
+  type Del = { deleted?: boolean }[];
+  const [chat, story, dm, nikah, gq, gr, teach, halal, blog, open, posts] = await Promise.all([
+    n(rpc<Del>('lm_chat_reports').then((r) => (r ?? []).filter((x) => !x.deleted).length)),
+    n(rpc<Del>('lm_story_reports').then((r) => (r ?? []).filter((x) => !x.deleted).length)),
+    n(rpc<{ done: boolean }[]>('lm_admin_dm_reports').then((r) => (r ?? []).filter((x) => !x.done).length)),
+    n(rpc<{ reports: unknown[] }>('lm_admin_nikah').then((r) => len(r?.reports))),
+    n(guideQueue().then(len)),
+    n(guideReports().then(len)),
+    n(rpc<{ status: string }[]>('lm_admin_teachers').then((r) => (r ?? []).filter((x) => x.status === 'pending').length)),
+    n(halalQueue().then(len)),
+    n(rpc<{ status: string }[]>('lm_blog_comments_admin').then((r) => (r ?? []).filter((x) => x.status === 'wait').length)),
+    n(rpc<{ circles: { wants_all: boolean; verified: boolean }[]; dua: { reports: number; hidden: boolean }[] }>('lm_admin_open')
+      .then((r) => (r?.circles ?? []).filter((c) => c.wants_all && !c.verified).length + (r?.dua ?? []).filter((x) => x.reports > 0 && !x.hidden).length)),
+    n(rpc<{ reports: number; hidden: boolean }[]>('lm_admin_posts').then((r) => (r ?? []).filter((x) => x.reports > 0 && !x.hidden).length)),
+  ]);
+  return { reports: chat + story + dm, nikah, guides: gq + gr, teach, halal, blog, open: open + posts };
+}
