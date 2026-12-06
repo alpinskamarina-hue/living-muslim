@@ -2,18 +2,15 @@
 // module that translates strings at load time is evaluated.
 import { isEn, setEN } from './i18n';
 import { startErrorLog } from './errlog';
+import { staleReload } from './stale';
 
 // Errors in people's browsers go to «Хаким» (the owner's technical director).
 startErrorLog();
 
-// After a new release, a lazily loaded part of an old page may be gone from the server: reload once.
+// After a new release, a lazily loaded part of an old page may be gone from the server: reload to the new one
+// (src/stale.ts). Vite then gives the import nothing, so the screen waits quietly until the reload.
 window.addEventListener('vite:preloadError', (e) => {
-  try {
-    if (sessionStorage.getItem('lm.reloaded')) return;
-    sessionStorage.setItem('lm.reloaded', '1');
-  } catch { /* storage blocked */ }
-  e.preventDefault();
-  location.reload();
+  if (staleReload()) e.preventDefault();
 });
 
 // The install prompt can fire before the app code arrives: keep it for push.ts.
@@ -40,4 +37,4 @@ const movedIn = !moving && !umrahGo && /iphone|ipad|ipod/i.test(navigator.userAg
 if (!moving && !umrahGo) movedIn.then(() => isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
   .then(() => (/^\/(en\/)?halal(\/|$)/.test(location.pathname) || /[?&]halal=/.test(location.search) ? import('./halalBoot')
     : /^\/(en\/)?(prayer(\/[a-z0-9-]{2,40})?|m\/[a-z0-9-]{3,30}|qibla|mosques|zakat|azkar|khutba|courses|new|food|umrah|books|ramadan|arabic|english|workout|ask|nikah(\/(tools|my|questions|test|(wali|a)\/[a-z0-9]{6,12}))?|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})\/?$/.test(location.pathname) ? import('./svcBoot') : import('./boot')))
-  .then(() => setTimeout(() => { try { sessionStorage.removeItem('lm.reloaded'); } catch { /* */ } }, 15000));
+  .catch(() => { staleReload(); });

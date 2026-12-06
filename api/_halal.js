@@ -124,7 +124,7 @@ export async function halalPage(req, res) {
     html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${meta}<meta http-equiv="refresh" content="0;url=${to}"></head><body><script>location.replace(${JSON.stringify(to)})</script></body></html>`;
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', base ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store');
+  res.setHeader('Cache-Control', base ? 'public, max-age=0, must-revalidate, s-maxage=3600, stale-while-revalidate=86400' : 'no-store');
   return res.status(200).send(html);
 }
 

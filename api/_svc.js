@@ -565,7 +565,9 @@ export async function svcPage(req, res) {
     html = `<!doctype html><html lang="${L.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${meta}<meta http-equiv="refresh" content="0;url=${to}"></head><body><script>location.replace(${JSON.stringify(to)})</script></body></html>`;
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', !base ? 'no-store' : L.s === 'basket' ? 'public, s-maxage=600' : L.s === 'ramadan' || L.cityQ ? 'public, s-maxage=1800' : 'public, s-maxage=3600, stale-while-revalidate=86400');
+  // The browser asks again each time (max-age=0): a saved old page would ask for /app/assets files of an older
+  // release that are gone (src/stale.ts). Our CDN still keeps the page (s-maxage).
+  res.setHeader('Cache-Control', !base ? 'no-store' : L.s === 'basket' ? 'public, max-age=0, must-revalidate, s-maxage=600' : L.s === 'ramadan' || L.cityQ ? 'public, max-age=0, must-revalidate, s-maxage=1800' : 'public, max-age=0, must-revalidate, s-maxage=3600, stale-while-revalidate=86400');
   return res.status(200).send(html);
 }
 
