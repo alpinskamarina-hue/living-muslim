@@ -6,6 +6,7 @@
 // written by scripts/blog.mjs). Cached on Vercel's edge for 5 minutes.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CITY } from '../src/cities.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -28,6 +29,7 @@ const T = {
     lead: 'Новости мусульманского мира каждый день. Только факты, без политики и споров, у каждой новости источники. Готовит Хабар, помощник Living Muslim, публикует команда.',
     mean: 'Что это значит для тебя', srcs: 'Источники', more: 'Ещё новости', all: 'Все новости', empty: 'Скоро здесь появятся первые новости.',
     app: 'Читать новости в приложении', appSub: 'Круг «Living Muslim News» в приложении: новости каждый день и «Умма за день» вечером. Бесплатно.',
+    todo: 'Что делать', hubs: 'Подборки', hubEmpty: 'Хабар следит за этой темой. Как только появятся проверенные новости, они будут здесь.', country: 'Страна', what: 'Что известно', when: 'Обновлено', hubNews: 'Новости по теме',
     open: 'Открыть', tool: 'Полезно по теме', none: 'Такой новости нет или её сняли.', back: '← Все новости',
     months: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
   },
@@ -38,6 +40,7 @@ const T = {
     lead: 'News of the Muslim world every day. Facts only, no politics and no disputes, every item with its sources. Prepared by Khabar, the Living Muslim assistant, published by the team.',
     mean: 'What it means for you', srcs: 'Sources', more: 'More news', all: 'All news', empty: 'The first news will appear here soon.',
     app: 'Read the news in the app', appSub: 'The «Living Muslim News» circle in the app: news every day and «The Ummah today» in the evening. Free.',
+    todo: 'What to do', hubs: 'Collections', hubEmpty: 'Khabar follows this topic. As soon as there is verified news, it will be here.', country: 'Country', what: 'What is known', when: 'Updated', hubNews: 'News on this topic',
     open: 'Open', tool: 'Useful on this topic', none: 'This news item does not exist or was taken down.', back: '← All news',
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   },
@@ -55,6 +58,48 @@ const TOOLS = {
   new: ['/new', '«Новый путь» для новых мусульман', 'New path for new Muslims'],
   azkar: ['/azkar', 'Азкары утром и вечером', 'Morning and evening adhkar'],
 };
+// «Новости с пользой» collections: /news/<hub>, one per topic of api/_khabar.js USEFUL.
+const HUBS = {
+  'ramadan-2027': { topic: 'ramadan', table: true, tool: 'ramadan',
+    ru: ['Рамадан 2027: даты по странам', 'Когда начнётся Рамадан 2027 и праздники в разных странах: решения муфтиятов и официальных органов, со ссылками на источники.'],
+    en: ['Ramadan 2027: dates by country', 'When Ramadan 2027 and Eid begin in different countries: decisions of muftiates and official bodies, with sources.'] },
+  'umrah-hajj-2027': { topic: 'umrah', table: true, tool: 'umrah',
+    ru: ['Умра и хадж 2027: визы, квоты, правила', 'Новое о визах на умру, квотах на хадж и правилах для паломников по странам. Только проверенные факты со ссылками.'],
+    en: ['Umrah and Hajj 2027: visas, quotas, rules', 'News on Umrah visas, Hajj quotas and rules for pilgrims by country. Verified facts with sources only.'] },
+  mosques: { topic: 'mosque', tool: 'mosque',
+    ru: ['Новые мечети в городах', 'Где открылись новые мечети и что нового в мечетях городов, где живут наши читатели.'],
+    en: ['New mosques in cities', 'Where new mosques opened and what is new in mosques of the cities our readers live in.'] },
+  halal: { topic: 'halal', tool: 'halal',
+    ru: ['Халяль: новости и правила', 'Сертификаты, стандарты и новости о халяль-продуктах по странам.'],
+    en: ['Halal: news and rules', 'Certificates, standards and news about halal products by country.'] },
+  study: { topic: 'study', tool: 'quran',
+    ru: ['Учёба: Коран, медресе, конкурсы', 'Конкурсы чтецов Корана, медресе и курсы: новости для тех, кто учится.'],
+    en: ['Learning: Quran, schools, competitions', 'Quran recitation competitions, Islamic schools and courses: news for learners.'] },
+};
+const HUB_OF = Object.fromEntries(Object.entries(HUBS).map(([k, h]) => [h.topic, k]));
+const COUNTRY = {
+  RU: ['Россия', 'Russia'], KZ: ['Казахстан', 'Kazakhstan'], UZ: ['Узбекистан', 'Uzbekistan'], KG: ['Кыргызстан', 'Kyrgyzstan'], TJ: ['Таджикистан', 'Tajikistan'],
+  AZ: ['Азербайджан', 'Azerbaijan'], TR: ['Турция', 'Turkey'], DE: ['Германия', 'Germany'], NL: ['Нидерланды', 'Netherlands'], BG: ['Болгария', 'Bulgaria'],
+  FR: ['Франция', 'France'], GB: ['Великобритания', 'United Kingdom'], BE: ['Бельгия', 'Belgium'], AT: ['Австрия', 'Austria'], SE: ['Швеция', 'Sweden'],
+  US: ['США', 'USA'], SA: ['Саудовская Аравия', 'Saudi Arabia'], AE: ['ОАЭ', 'UAE'], EG: ['Египет', 'Egypt'],
+};
+const L = (lang) => (lang === 'en' ? 1 : 0);
+/** A useful item: its own tool first (a city mosque → prayer times of that city), then the collection. */
+function usefulLinks(n, lang) {
+  const u = n.u;
+  if (!u?.topic) return [];
+  const pre = lang === 'en' ? '/en' : '';
+  const out = [];
+  const c = u.city && CITY[u.city];
+  if (c) out.push([`${pre}/prayer/${u.city}`, lang === 'en' ? `Prayer times in ${c.en}` : `Время намаза ${c.inRu}`]);
+  const h = HUB_OF[u.topic];
+  if (h) {
+    const tk = HUBS[h].tool;
+    if (TOOLS[tk] && !(c && tk === 'mosque')) out.push([`${pre}${TOOLS[tk][0]}`, TOOLS[tk][lang === 'en' ? 2 : 1]]);
+    out.push([`${BASE[lang]}${h}`, HUBS[h][lang][0]]);
+  }
+  return out;
+}
 function toolsOf(n) {
   const text = `${n.body}\n${n.en}`.toLowerCase();
   const out = [];
@@ -75,10 +120,10 @@ function toolsOf(n) {
 }
 
 // ---------- data ----------
-async function load(id, limit) {
+export async function load(id, limit, { topic = null, city = null } = {}) {
   const r = await fetch(`${SB}/rest/v1/rpc/lm_news_public`, {
     method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_id: id ?? null, p_limit: limit }),
+    body: JSON.stringify(topic || city ? { p_id: id ?? null, p_limit: limit, p_topic: topic, p_city: city } : { p_id: id ?? null, p_limit: limit }),
   });
   if (!r.ok) throw new Error(`news ${r.status}`);
   return (await r.json()) || [];
@@ -136,6 +181,13 @@ const CSS = `<style>
 .nw-app a{display:inline-block;background:#d9ad55;color:#1b1208;font-weight:800;border-radius:12px;padding:10px 16px;text-decoration:none}
 @media(max-width:440px){.top .brand span{display:none}}
 .nw h3{font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:#6b5b47;margin:28px 0 10px}
+.nw-use{background:#fbf3df;border:1px solid #e3cf9e;border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:16px;line-height:1.5}.nw-use>b{display:block;font-size:17px}
+.nw-use span{display:block;margin:8px 0 2px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#7a5a14}.nw-use ol{margin:0;padding-left:20px}
+.nw-hubs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-8px 0 20px;font-size:14px;color:#6b5b47}.nw-hubs a{padding:6px 12px;border-radius:999px;background:#e5e9f6;color:#22305e;font-weight:700;text-decoration:none}
+.nw-tab{width:100%;border-collapse:collapse;margin:0 0 22px;font-size:15px;background:#fffbf4;border:1px solid #e8dcc6;border-radius:14px;overflow:hidden}
+.nw-tab th,.nw-tab td{text-align:left;padding:10px 12px;border-bottom:1px solid #efe5d3;vertical-align:top}.nw-tab th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#6b5b47;background:#f6eedf}
+.nw-tab td a{color:#22305e;font-weight:600}.nw-tab td:last-child{white-space:nowrap;color:#6b5b47;font-size:13px}
+@media(max-width:520px){.nw-tab td:last-child,.nw-tab th:last-child{display:none}}
 </style>`;
 
 function page(lang, { title, desc, canon, alt, other, type = 'website', ld = [], body }) {
@@ -159,7 +211,7 @@ function listPage(lang, list) {
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: t.title, description: t.desc, url: SITE + BASE[lang], inLanguage: lang, publisher: ORG,
       mainEntity: { '@type': 'ItemList', itemListElement: list.slice(0, 30).map((n, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + pathOf(n, lang), name: parts(n, lang).title })) } },
   ];
-  const body = `<h1>${t.h1}</h1><p class="lead">${t.lead}</p>`
+  const body = `<h1>${t.h1}</h1><p class="lead">${t.lead}</p>${hubLinks(lang, list)}`
     + (list.length ? `<ul class="nw-list">${list.map((n) => card(n, lang)).join('')}</ul>` : `<p class="lead">${t.empty}</p>`) + appBox(lang);
   return page(lang, { title: t.title, desc: t.desc, canon: BASE[lang], alt: BASE, other: lang === 'en' ? BASE.ru : BASE.en, ld, body });
 }
@@ -169,7 +221,11 @@ function itemPage(lang, n, more) {
   const canon = pathOf(n, lang);
   const desc = (p.text || p.title).replace(/\s+/g, ' ').slice(0, 158);
   const srcs = (Array.isArray(n.srcs) ? n.srcs : []).filter((s) => s && /^https?:\/\//.test(s.u));
-  const tools = toolsOf(n);
+  const ul = usefulLinks(n, lang);
+  const tools = ul.length ? [] : toolsOf(n);
+  const u = n.u;
+  const todo = u ? (lang === 'en' && u.todo_en?.length ? u.todo_en : u.todo || []) : [];
+  const fact = u ? (lang === 'en' ? u.fact_en || u.fact : u.fact) : '';
   const ld = [
     crumbs([[t.home, lang === 'en' ? '/en/' : '/'], [t.news, BASE[lang]], [p.title, canon]]),
     { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: p.title.slice(0, 110), description: desc, inLanguage: lang,
@@ -182,15 +238,46 @@ function itemPage(lang, n, more) {
   const body = `<div class="crumbs"><a href="${BASE[lang]}">${t.back}</a></div>
 <article class="nw-art"><div class="hd"><span class="pill">Living Muslim News · ${esc(TAG[n.tag]?.[lang === 'en' ? 1 : 0] || '')}</span><h1>${esc(p.title)}</h1><div class="meta"><time datetime="${new Date(n.at).toISOString()}">${human(n.at, lang)}</time></div></div>
 ${p.text ? `<p class="tx">${esc(p.text)}</p>` : ''}
+${fact ? `<div class="nw-use"><b>${esc(fact)}</b>${todo.length ? `<span>${t.todo}</span><ol>${todo.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div>` : ''}
 ${p.mean ? `<div class="nw-mean"><b>${t.mean}:</b> ${esc(p.mean)}</div>` : ''}
 ${dua}
 ${srcs.length ? `<div class="nw-srcs">${t.srcs}: ${srcs.map((s) => `<a href="${esc(s.u)}" rel="nofollow noopener" target="_blank">${esc(s.n || host(s.u))} ↗</a>`).join('')}</div>` : ''}
+${ul.length ? `<div class="nw-tools"><b>${t.tool}</b>${ul.map(([h, l]) => `<a href="${h}"><span>${esc(l)}</span><span>›</span></a>`).join('')}</div>` : ''}
 ${tools.length ? `<div class="nw-tools"><b>${t.tool}</b>${tools.map((k) => `<a href="${lang === 'en' ? '/en' : ''}${TOOLS[k][0]}"><span>${TOOLS[k][lang === 'en' ? 2 : 1]}</span><span>›</span></a>`).join('')}</div>` : ''}
 </article>
 ${appBox(lang)}
 ${more.length ? `<h3>${t.more}</h3><ul class="nw-list">${more.map((x) => card(x, lang)).join('')}</ul>` : ''}`;
   return page(lang, { title: `${p.title} · Living Muslim News`, desc, canon, alt: { ru: pathOf(n, 'ru'), en: pathOf(n, 'en') }, other: pathOf(n, lang === 'en' ? 'ru' : 'en'), type: 'article', ld, body });
 }
+
+function hubPage(lang, key, list) {
+  const h = HUBS[key], t = T[lang];
+  const [h1, desc] = h[lang];
+  const canon = `${BASE[lang]}${key}`;
+  // The table: the newest fact for each country (the list is newest first).
+  const rows = [];
+  if (h.table) for (const n of list) if (n.u?.fact && !rows.some((r) => r.u.country === n.u.country)) rows.push(n);
+  const name = (c) => (c && COUNTRY[c] ? COUNTRY[c][L(lang)] : lang === 'en' ? 'Worldwide' : 'Весь мир');
+  const tk = h.tool;
+  const ld = [
+    crumbs([[t.home, lang === 'en' ? '/en/' : '/'], [t.news, BASE[lang]], [h1, canon]]),
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: h1, description: desc, url: SITE + canon, inLanguage: lang, publisher: ORG,
+      mainEntity: { '@type': 'ItemList', itemListElement: list.slice(0, 30).map((n, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + pathOf(n, lang), name: parts(n, lang).title })) } },
+  ];
+  const table = rows.length ? `<table class="nw-tab"><thead><tr><th>${t.country}</th><th>${t.what}</th><th>${t.when}</th></tr></thead><tbody>${rows.map((n) => `<tr><td>${esc(name(n.u.country))}</td><td><a href="${pathOf(n, lang)}">${esc(lang === 'en' ? n.u.fact_en || n.u.fact : n.u.fact)}</a></td><td>${human(n.at, lang)}</td></tr>`).join('')}</tbody></table>` : '';
+  const body = `<div class="crumbs"><a href="${BASE[lang]}">${t.back}</a></div><h1>${esc(h1)}</h1><p class="lead">${esc(desc)}</p>${table}
+${TOOLS[tk] ? `<div class="nw-tools"><b>${t.tool}</b><a href="${lang === 'en' ? '/en' : ''}${TOOLS[tk][0]}"><span>${TOOLS[tk][lang === 'en' ? 2 : 1]}</span><span>›</span></a></div>` : ''}
+${list.length ? `<h3>${t.hubNews}</h3><ul class="nw-list">${list.map((n) => card(n, lang)).join('')}</ul>` : `<p class="lead">${t.hubEmpty}</p>`}
+${appBox(lang)}`;
+  const html = page(lang, { title: `${h1} · Living Muslim News`, desc, canon, alt: { ru: `${BASE.ru}${key}`, en: `${BASE.en}${key}` }, other: `${BASE[lang === 'en' ? 'ru' : 'en']}${key}`, ld, body });
+  // An empty collection is not for search yet.
+  return list.length ? html : html.replace('<meta name="robots" content="index, follow, max-image-preview:large">', '<meta name="robots" content="noindex">');
+}
+/** Links to the collections that have news, for the list page. */
+const hubLinks = (lang, list) => {
+  const have = Object.keys(HUBS).filter((k) => list.some((n) => n.u?.topic === HUBS[k].topic));
+  return have.length ? `<div class="nw-hubs"><b>${T[lang].hubs}:</b>${have.map((k) => `<a href="${BASE[lang]}${k}">${esc(HUBS[k][lang][0])}</a>`).join('')}</div>` : '';
+};
 
 function sitemap(list) {
   const u = (loc, mod, alts) => `<url><loc>${SITE}${loc}</loc><lastmod>${mod}</lastmod>${Object.entries(alts).map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join('')}</url>`;
@@ -199,7 +286,7 @@ function sitemap(list) {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${u(BASE.ru, newest, BASE)}
 ${u(BASE.en, newest, BASE)}
-${list.map((n) => { const a = { ru: pathOf(n, 'ru'), en: pathOf(n, 'en') }; return `${u(a.ru, ymd(n.edited || n.at), a)}\n${u(a.en, ymd(n.edited || n.at), a)}`; }).join('\n')}
+${Object.keys(HUBS).map((k) => { const l = list.filter((n) => n.u?.topic === HUBS[k].topic); if (!l.length) return ''; const a = { ru: `${BASE.ru}${k}`, en: `${BASE.en}${k}` }; return `${u(a.ru, ymd(l[0].at), a)}\n${u(a.en, ymd(l[0].at), a)}\n`; }).join('')}${list.map((n) => { const a = { ru: pathOf(n, 'ru'), en: pathOf(n, 'en') }; return `${u(a.ru, ymd(n.edited || n.at), a)}\n${u(a.en, ymd(n.edited || n.at), a)}`; }).join('\n')}
 </urlset>
 `;
 }
@@ -214,6 +301,13 @@ export async function newsPage(req, res) {
       const list = await load(null, 500);
       cache(); res.setHeader('Content-Type', 'application/xml; charset=utf-8');
       return res.status(200).send(sitemap(list));
+    }
+    if (q.news === 'hub') {
+      const key = String(q.h || '');
+      if (!HUBS[key]) { res.setHeader('Location', BASE[lang]); return res.status(302).end(); }
+      const list = await load(null, 100, { topic: HUBS[key].topic });
+      cache(); res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(200).send(hubPage(lang, key, list));
     }
     if (q.news === 'item') {
       const id = Number(String(q.id || '').split('-')[0]);

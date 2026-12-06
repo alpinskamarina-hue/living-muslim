@@ -56,6 +56,35 @@ function useCity(c: City, madhab: 'shafi' | 'hanafi') {
   }, [c, madhab, Math.floor(now.getTime() / 60000)]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+interface CityNewsItem { id: number; at: string; body: string; en: string; u?: { fact?: string; fact_en?: string } | null }
+/** «Мусульмане <города>: новости»: published news of Living Muslim News about this city (supabase/news-public.sql p_city), the last 60 days only. */
+function CityNews({ c }: { c: City }) {
+  const [list, setList] = useState<CityNewsItem[]>([]);
+  useEffect(() => {
+    let on = true;
+    fetch('https://pbpllsoiesquknuibyyj.supabase.co/rest/v1/rpc/lm_news_public', {
+      method: 'POST', headers: { apikey: 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_id: null, p_limit: 3, p_topic: null, p_city: c.slug }),
+    }).then((r) => (r.ok ? r.json() : [])).then((x: CityNewsItem[]) => {
+      if (on && Array.isArray(x)) setList(x.filter((n) => Date.parse(n.at) > Date.now() - 60 * 86400000));
+    }).catch(() => {});
+    return () => { on = false; };
+  }, [c.slug]);
+  if (!list.length) return null;
+  const en = LANG === 'en';
+  return (
+    <div className="h-card ct-news">
+      <small>Living Muslim News</small>
+      <b>{_tj("Мусульмане {0}: новости", en ? c.en : c.ru)}</b>
+      {list.map((n) => {
+        const title = ((en && n.en) || n.body).split('\n')[0];
+        const fact = n.u ? (en && n.u.fact_en) || n.u.fact : '';
+        return <a key={n.id} href={`${pre()}/news/${n.id}`}><span>{title}</span>{fact && <em>{fact}</em>}</a>;
+      })}
+    </div>
+  );
+}
+
 export function PrayerCityBody({ slug, state }: { slug: string; state: AppState }) {
   return <CityBody c={CITY[slug]} state={state} />;
 }
@@ -104,6 +133,7 @@ function CityBody({ c, state, mq }: { c: City; state: AppState; mq?: Mq }) {
       <div className="seg" role="group" aria-label={_t("Мазхаб для Асра")}>
         {(['shafi', 'hanafi'] as const).map((m) => <button key={m} type="button" aria-pressed={madhab === m} onClick={() => setMadhab(m)}>{m === 'shafi' ? _t("Аср: шафии, малики, ханбали") : _t("Аср: ханафи")}</button>)}
       </div>
+      {!mq && <CityNews c={c} />}
       <div className="h-card ct-qibla"><span>🧭 {_tj("Кибла: {0}° от севера", qibla(c.lat, c.lng))}</span><a href={`${pre()}/mosques`}>{_t("Мечети рядом ›")}</a></div>
       {!calDone && (
         <div className="rs-card rt-card">

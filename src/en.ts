@@ -10357,4 +10357,9 @@ export const EN: Record<string, string> = {
   "Закреплён у всех, выйти из него нельзя.": "Pinned for everyone, it can't be left.",
   "новостей: {0}": "news: {0}",
   "Скоро здесь появятся первые новости уммы.": "The first news of the Ummah will appear here soon.",
+  "с пользой": "useful",
+  "Что делать": "What to do",
+  "Для тебя · {0}": "For you · {0}",
+  "По этой теме новостей пока нет.": "No news on this topic yet.",
+  "Мусульмане {0}: новости": "Muslims of {0}: news",
 };

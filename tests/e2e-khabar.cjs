@@ -54,6 +54,12 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
       '[{"n":"Islamnews","u":"https://islamnews.ru/5"}]', false, null, 'draft', '', 'islamnews.ru/5'),
     (current_date, 'ummah', E'Спор о дате начала месяца\\nДва совета по-разному определили начало месяца.', E'Dispute over the start of the month\\nx', '', '', null,
       '[{"n":"5Pillars","u":"https://5pillarsuk.com/6"}]', false, null, 'held', 'спор между советами, рядом с фикхом', '5pillarsuk.com/6')`);
+  // «Новости с пользой»: a practical item with the fact and «Что делать».
+  await L.q(`insert into khabar_items(day, tag, body, en, mean, mean_en, srcs, official, status, k, u) values
+    (current_date, 'ummah', E'Духовное управление Казахстана назвало дату начала Рамадана\\nРамадан 2027 в Казахстане начнётся 8 февраля, сообщило ДУМК.',
+      E'Kazakhstan names the start of Ramadan\\nRamadan 2027 in Kazakhstan begins on 8 February, the Spiritual Administration said.', '', '',
+      '[{"n":"ДУМК","u":"https://muftyat.kz/1"},{"n":"Kazinform","u":"https://inform.kz/2"}]', true, 'draft', 'muftyat.kz/1',
+      '{"topic":"ramadan","country":"KZ","city":null,"fact":"Начало Рамадана в Казахстане: 8 февраля 2027","fact_en":"Ramadan in Kazakhstan begins on 8 February 2027","todo":["Уточни время сухура в своей мечети","Поставь цель на Рамадан"],"todo_en":["Check suhoor time in your mosque","Set a Ramadan goal"]}')`);
   await L.q(`insert into khabar_seen(k, v) select 'x.com/' || g, (array['off','off','off','politics','dup','fiqh'])[1 + g % 6] from generate_series(1, 30) g`);
   const srv = L.server(PORT);
   const br = await L.chromium.launch();
@@ -77,7 +83,10 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     await signup(O, 'Ильгиз', 'owner@test.dev');
     await O.goto(BASE + '/app/?go=khabar'); await wait(3500);
     check(await O.locator('.hq-room.r-khabar').count() === 1, 'a push link opens Хабар\'s room');
-    check(await O.locator('.kh-room .kh-dr.st-draft').count() === 3, 'three news wait');
+    check(await O.locator('.kh-room .kh-dr.st-draft').count() === 4, 'four news wait');
+    const rm = O.locator('.kh-dr', { hasText: 'Казахстана' });
+    check(await rm.locator('.kh-tag.use', { hasText: 'Казахстан' }).count() === 1, '«С пользой · Казахстан» badge');
+    check(await rm.locator('.kh-use li').count() === 2 && await rm.locator('.kh-use small', { hasText: 'Что делать' }).count() === 1, '«Что делать» with 2 steps');
     check(await O.locator('.kh-room .kh-dr.st-held').count() === 1, 'one put aside («Отложил сам»)');
     check(await O.locator('.kh-off').count() >= 3, '«Отсеял сам» shows the reasons');
     check(await O.locator('.kh-dr', { hasText: 'Казани' }).locator('.kh-srcs .one').count() === 1, '1 source is marked');
@@ -98,6 +107,8 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     const posts = await L.q("select by_k, push, en is not null en, card->'news'->>'tag' tag, card->'news'->'src' src from circle_posts where code is null order by id");
     check(posts.length === 2 && posts.every((p) => p.by_k === 'khabar' && !p.push && p.en) && posts[0].tag === 'umrah' && posts[0].src.length === 2, 'db: two news posts in the common circle, no push, with EN and sources');
     check((await L.q("select status from khabar_items where k = 'islamnews.ru/5'"))[0].status === 'skipped', 'db: «Убрать» saved');
+    await O.locator('.kh-dr', { hasText: 'Казахстана' }).locator('.kt-acts button.p').click(); await wait(1800);
+    check((await L.q("select card->'news'->'u'->>'country' c from circle_posts where body like 'Духовное%'"))[0]?.c === 'KZ', 'db: the post card keeps «useful»');
     // «Умма за день»
     await O.locator('.kh-run button', { hasText: 'Умму за день' }).click(); await wait(2000);
     const dg = O.locator('.kh-dr', { hasText: 'Умма за день' });
@@ -112,6 +123,14 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     await O.locator('.kh-src .ghost-btn').click(); await wait(1200);
     check(await O.locator('.kh-tog', { hasText: 'Al Jazeera' }).locator('small', { hasText: 'новостей: 25' }).count() === 1, '«Проверить источники» shows the answer of each feed');
     await shot(O, 'kh-3-sources', true);
+    await O.locator('.kh-room .hk-tabs button', { hasText: 'Полезные темы' }).click(); await wait(500);
+    check(await O.locator('.kh-tog', { hasText: 'Рамадан и праздники' }).locator('.uo-sw.on').count() === 1, 'useful topics: Ramadan is on by default');
+    await O.locator('.kh-tog', { hasText: 'Учёба и курсы' }).locator('.uo-sw').click(); await wait(900);
+    await O.locator('.kh-chips button', { hasText: 'Франция' }).click(); await wait(900);
+    await O.locator('.hq-rule', { hasText: 'полезных в день' }).locator('button', { hasText: '3' }).click(); await wait(900);
+    const ucfg = (await L.q('select cfg from khabar_cfg'))[0].cfg.useful || {};
+    check(ucfg.on?.study === true && ucfg.per === 3 && ucfg.countries?.includes('FR') && ucfg.countries?.includes('KZ'), 'db: useful topics, countries and per day saved');
+    await shot(O, 'kh-3b-useful', true);
     await O.locator('.kh-room .hk-tabs button', { hasText: 'Настройки' }).click(); await wait(400);
     await O.locator('.hq-rule', { hasText: 'Как часто' }).locator('button', { hasText: '6 ч' }).click(); await wait(900);
     check((await L.q('select cfg from khabar_cfg'))[0].cfg.every === 6, 'db: every 6 hours');
@@ -146,6 +165,10 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     check(await A.locator('.lm-newsov .ps-card', { hasText: 'Пакистане' }).locator('.ps-dua').count() === 1, 'the dua under the news about Pakistan');
     check(await A.locator('.lm-newsov .ps-new').count() === 0, 'no «Новый пост» in the news circle');
     await shot(A, 'kh-6-circle', true);
+    await A.locator('.lm-newschips button', { hasText: 'Рамадан' }).click(); await wait(600);
+    check(await A.locator('.lm-newsov .ps-card').count() === 1 && await A.locator('.lm-newsov .ps-card .kh-use li').count() === 2, 'the «Рамадан» chip shows the useful news with «Что делать»');
+    await shot(A, 'kh-6b-chip', true);
+    await A.locator('.lm-newschips button', { hasText: 'Все' }).click(); await wait(400);
     await A.goBack(); await wait(1200);
     check(await A.locator('.lm-newsov').count() === 0, 'back closes the news circle');
     await A.goto(BASE + '/app/?news=1'); await wait(3500);

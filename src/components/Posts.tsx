@@ -62,9 +62,16 @@ function NewsParts({ p, head }: { p: Post; head?: boolean }) {
   const digest = n.kind === 'digest';
   const [tag, cls] = digest ? [_t("Умма за день"), 'dg'] : NEWS_TAG[n.tag] ?? NEWS_TAG.ummah;
   const mean = en ? n.mean_en : n.mean;
-  if (head) return digest ? null : <div className={`ps-news t-${cls}`}><small>Living Muslim News · {tag}</small><b>{(en && n.t_en) || n.t}</b></div>;
+  if (head) return digest ? null : <div className={`ps-news t-${cls}`}><small>Living Muslim News · {tag}{n.u ? ` · ${_t("с пользой")}` : ''}</small><b>{(en && n.t_en) || n.t}</b></div>;
+  const todo = (en && n.u?.todo_en?.length ? n.u.todo_en : n.u?.todo) ?? [];
   return (
     <>
+      {n.u?.fact && (
+        <div className="kh-use">
+          <b>{(en && n.u.fact_en) || n.u.fact}</b>
+          {todo.length > 0 && <><small>{_t("Что делать")}</small><ol>{todo.map((t, i) => <li key={i}>{t}</li>)}</ol></>}
+        </div>
+      )}
       {mean && <p className="ps-mean"><b>{_t("Что это значит для тебя:")}</b> {mean}</p>}
       {n.dua?.ar && <div className="ps-dua"><span lang="ar" dir="rtl">{n.dua.ar}</span><small>{(en ? n.dua.en : n.dua.ru) || ''}</small></div>}
       {!!n.src?.length && (
@@ -242,12 +249,15 @@ export function PostComposer({ code, team, open, onClose, onDone }: { code: stri
 
 /** A whole feed: the common circle (code null) or one of my circles. */
 /** place (only for the common feed, code null): 'news' = Хабар's posts only (the circle «Living Muslim News»), 'team' = all the others. */
-export function PostFeed({ code, open, empty, seenKey, api, place, extra }: { code: string | null; open?: boolean; empty?: string; seenKey: string; api?: ReturnType<typeof usePosts>; place?: 'news' | 'team'; extra?: { key: string; at: string; node: ReactNode }[] }) {
+export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }: { code: string | null; open?: boolean; empty?: string; seenKey: string; api?: ReturnType<typeof usePosts>; place?: 'news' | 'team'; extra?: { key: string; at: string; node: ReactNode }[]; only?: (p: Post) => boolean }) {
   const own = usePosts(!api, code);
   const { d, load, patch } = api ?? own;
   const [compose, setCompose] = useState(false);
   const team = code === null;
-  const list = useMemo(() => d && (team && place ? d.posts.filter((p) => (place === 'news') === (p.byk === 'khabar')) : d.posts), [d, team, place]);
+  const list = useMemo(() => {
+    const l = d && (team && place ? d.posts.filter((p) => (place === 'news') === (p.byk === 'khabar')) : d.posts);
+    return l && only ? l.filter(only) : l;
+  }, [d, team, place, only]);
   useEffect(() => { const top = list?.filter((p) => !p.later).map((p) => p.at).sort().pop(); if (top) markPostSeen(seenKey, top); }, [list, seenKey]);
   // «Видели»: the posts of the common circle shown on this phone (the first 10 of the feed), once per phone.
   useEffect(() => { if (team && d && !d.can && list) postHit(list.filter((p) => !p.later && !p.hidden).slice(0, 10).map((p) => p.id), 'v'); }, [list, d, team]);

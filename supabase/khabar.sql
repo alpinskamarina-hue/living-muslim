@@ -29,6 +29,8 @@ create table if not exists public.khabar_items (
   created timestamptz not null default now(),
   edited timestamptz
 );
+-- «Новости с пользой» (06.12): {topic, country, city, fact, fact_en, todo: [..], todo_en: [..]} — what to do and for whom.
+alter table public.khabar_items add column if not exists u jsonb;
 create unique index if not exists khabar_items_k on public.khabar_items (k) where k is not null;
 create index if not exists khabar_items_day on public.khabar_items (day desc, id desc);
 
@@ -62,7 +64,7 @@ begin
     and not exists (select 1 from circle_posts x where x.code is null and x.by_k = 'khabar' and x.push and x.at > v_at - interval '20 hours');
   t := split_part(d.body, E'\n', 1);
   card := jsonb_build_object('news', jsonb_build_object('tag', d.tag, 'kind', d.kind, 'src', d.srcs, 'mean', d.mean, 'mean_en', d.mean_en, 'dua', d.dua,
-    't', left(t, 90), 't_en', left(split_part(d.en, E'\n', 1), 90)));
+    't', left(t, 90), 't_en', left(split_part(d.en, E'\n', 1), 90), 'u', d.u));
   insert into circle_posts(code, uid, body, en, link, card, by_k, vis, who, pinned, push, at)
   values (null, null, left(d.body, 2400), nullif(left(d.en, 2400), ''), d.link, card, 'khabar', 'public', 'all', false, pu, v_at)
   returning id into pid;
@@ -82,7 +84,8 @@ begin
     'st', (select st from khabar_cfg where id = 1),
     'seen', (select coalesce(jsonb_agg(k), '[]'::jsonb) from khabar_seen where at > now() - interval '4 days'),
     'recent', (select coalesce(jsonb_agg(split_part(body, E'\n', 1) order by id desc), '[]'::jsonb)
-               from (select body, id from khabar_items where kind = 'news' and created > now() - interval '3 days' order by id desc limit 60) x));
+               from (select body, id from khabar_items where kind = 'news' and created > now() - interval '3 days' order by id desc limit 60) x),
+    'useful_today', (select count(*) from khabar_items where kind = 'news' and u is not null and created > now() - interval '20 hours'));
 end $$;
 
 -- Save what he read: p_items (the news he brings) and p_seen ([{"k","v"}] every link he read, with the verdict).
@@ -96,11 +99,12 @@ begin
   delete from khabar_seen where at < now() - interval '10 days';
   for x in select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) limit 12 loop
     nid := null;
-    insert into khabar_items(day, kind, tag, body, en, mean, mean_en, dua, srcs, official, link, status, why, k)
+    insert into khabar_items(day, kind, tag, body, en, mean, mean_en, dua, srcs, official, link, status, why, k, u)
     values (p_day, 'news', left(coalesce(x->>'tag', 'ummah'), 20), left(coalesce(x->>'body', ''), 2400), left(coalesce(x->>'en', ''), 2400),
       left(coalesce(x->>'mean', ''), 600), left(coalesce(x->>'mean_en', ''), 600), nullif(x->'dua', 'null'::jsonb), coalesce(x->'srcs', '[]'::jsonb),
       coalesce((x->>'official')::boolean, false), nullif(x->'link', 'null'::jsonb),
-      case when x->>'status' = 'held' then 'held' else 'draft' end, left(coalesce(x->>'why', ''), 300), left(x->>'k', 400))
+      case when x->>'status' = 'held' then 'held' else 'draft' end, left(coalesce(x->>'why', ''), 300), left(x->>'k', 400),
+      case when jsonb_typeof(x->'u') = 'object' then x->'u' end)
     on conflict do nothing returning id into nid;
     if nid is not null then n := n + 1; end if;
   end loop;
@@ -145,7 +149,7 @@ begin
     'st', (select st from khabar_cfg where id = 1),
     'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'day', i.day, 'kind', i.kind, 'tag', i.tag, 'body', i.body, 'en', i.en,
         'mean', i.mean, 'mean_en', i.mean_en, 'dua', i.dua, 'srcs', i.srcs, 'official', i.official, 'link', i.link, 'status', i.status, 'why', i.why,
-        'at', i.at, 'created', i.created, 'post_id', i.post_id,
+        'at', i.at, 'created', i.created, 'post_id', i.post_id, 'u', i.u,
         'post', (select jsonb_build_object('views', p.views, 'opens', p.opens, 'pushed', p.push, 'rx', (select count(*) from jsonb_object_keys(p.reacts)),
             'dua', (select count(*) from jsonb_each_text(p.reacts) r where r.value = '🤲')) from circle_posts p where p.id = i.post_id))
         order by i.id desc), '[]'::jsonb)
@@ -197,6 +201,7 @@ begin
     dua = case when x ? 'dua' then nullif(x->'dua', 'null'::jsonb) else dua end,
     link = case when x ? 'link' then nullif(x->'link', 'null'::jsonb) else link end,
     tag = case when x ? 'tag' then left(x->>'tag', 20) else tag end,
+    u = case when x ? 'u' then case when jsonb_typeof(x->'u') = 'object' then x->'u' end else u end,
     edited = now()
   where id = d.id returning * into d;
   return to_jsonb(d);

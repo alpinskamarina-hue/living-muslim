@@ -49,6 +49,14 @@
       "destination": "/api/hit?news=list&en=1"
     },
     {
+      "source": "/news/:h(ramadan-2027|umrah-hajj-2027|mosques|halal|study)",
+      "destination": "/api/hit?news=hub&h=:h"
+    },
+    {
+      "source": "/en/news/:h(ramadan-2027|umrah-hajj-2027|mosques|halal|study)",
+      "destination": "/api/hit?news=hub&h=:h&en=1"
+    },
+    {
       "source": "/news/:id([0-9]+(?:-[a-z0-9-]*)?)",
       "destination": "/api/hit?news=item&id=:id"
     },
