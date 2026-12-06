@@ -1,0 +1,69 @@
+// «Хабар», Living Muslim News (06.12.2026): data of «Штаб» → Хабар (supabase/khabar.sql) and his server actions
+// (api/ask.js op 'khabar' → api/_khabar.js). Nothing goes to the common circle without the owner's «Опубликовать».
+import { accessToken } from './auth';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+
+export type KhTag = 'ummah' | 'umrah' | 'help' | 'mosque' | 'culture' | 'science';
+export const KH_TAG: Record<KhTag, [string, string, string]> = {
+  // Russian, English, css class
+  ummah: ['Умма', 'Ummah', 'um'], umrah: ['Умра и хадж', 'Umrah & Hajj', 'hj'], help: ['Помощь', 'Help', 'hu'],
+  mosque: ['Мечети', 'Mosques', 'ms'], culture: ['Культура', 'Culture', 'cu'], science: ['Наука', 'Science', 'sc'],
+};
+export interface KhSrc { n: string; u: string }
+export interface KhDua { ar: string; ru?: string; en?: string }
+export interface KhItem {
+  id: number; day: string; kind: 'news' | 'digest'; tag: KhTag; body: string; en: string; mean: string; mean_en: string; dua: KhDua | null;
+  srcs: KhSrc[]; official: boolean; link: { l: string; l_en?: string; u: string } | null; status: 'draft' | 'held' | 'published' | 'skipped'; why: string;
+  at: string | null; created: string; post_id: number | null;
+  post: { views: number; opens: number; pushed: boolean; rx: number; dua: number } | null;
+}
+export interface KhCfg { hired?: boolean; off?: boolean; every?: number; max?: number; src?: Record<string, boolean>; digest?: boolean; digest_at?: string; push?: boolean }
+export interface KhabarState {
+  cfg: KhCfg; st: { last?: string; errors?: Record<string, string>; read?: number; error?: string | null };
+  items: KhItem[];
+  day: { read: number; brought: number; published: number; off: Record<string, number> };
+  week: { views: number; opens: number; dua: number; posts: number };
+}
+export interface KhFeed { k: string; n: string; on: boolean; items: number; error: string | null; url: string | null }
+
+// The same list as api/_khabar.js SOURCES (names and groups only), for «Источники».
+export const KH_SOURCES: { k: string; n: string; g: 'en' | 'ru' | 'off' | 'more' }[] = [
+  { k: 'aljazeera', n: 'Al Jazeera', g: 'en' }, { k: 'anadolu', n: 'Anadolu', g: 'en' }, { k: 'trt', n: 'TRT World', g: 'en' },
+  { k: 'arabnews', n: 'Arab News', g: 'en' }, { k: 'mee', n: 'Middle East Eye', g: 'en' }, { k: '5pillars', n: '5Pillars', g: 'en' },
+  { k: 'islamnews', n: 'Islamnews', g: 'ru' }, { k: 'ansar', n: 'Ансар', g: 'ru' }, { k: 'muslimru', n: 'Muslim.ru', g: 'ru' }, { k: 'islamtoday', n: 'Islam-Today', g: 'ru' },
+  { k: 'saudigazette', n: 'Saudi Gazette', g: 'off' }, { k: 'spa', n: 'SPA, агентство Саудовской Аравии', g: 'off' },
+  { k: 'aboutislam', n: 'AboutIslam', g: 'more' }, { k: 'mntv', n: 'Muslim Network TV', g: 'more' },
+];
+export const KH_GROUP: Record<string, string> = { en: 'Мировые, на английском', ru: 'Россия и СНГ, на русском', off: 'Саудовская Аравия: хадж, умра, Две Святыни', more: 'Ещё (больше общих новостей)' };
+export const khSrcOn = (cfg: KhCfg | undefined, k: string, g: string) => (cfg?.src && k in cfg.src ? cfg.src[k] !== false : g !== 'more');
+export const KH_OFF: Record<string, string> = { off: 'Не про умму', politics: 'Политика и мнения без фактов', dup: 'Повторы одной новости', fiqh: 'Споры между течениями, фетвы', blood: 'Жестокие подробности', one: 'Только 1 источник' };
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const t = await accessToken();
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t ?? KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(r.status === 404 ? 'nosql' : String(r.status));
+  return (await r.json()) as T;
+}
+
+export async function khabarOp<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T & { error?: string; detail?: string }> {
+  const t = await accessToken();
+  const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'khabar', ...body }) });
+  return r.json().catch(() => ({ error: 'net' }));
+}
+
+export const khabarLoad = (days = 7) => rpc<KhabarState | null>('lm_khabar_state', { p_days: days });
+export const khabarCfgSet = (c: KhCfg) => rpc<KhCfg>('lm_khabar_cfg_set', { p_cfg: c });
+export const khabarAct = (id: number, act: 'publish' | 'skip' | 'back' | 'unpublish') => rpc<{ r: string; push?: boolean; at?: string }>('lm_khabar_act', { p_id: id, p_act: act });
+export const khabarEdit = (id: number, patch: Partial<Pick<KhItem, 'body' | 'en' | 'mean' | 'mean_en' | 'dua' | 'link' | 'tag'>>) => rpc<unknown>('lm_khabar_edit', { p_id: id, p_patch: patch });
+
+/** What waits for the owner in «Решить»: news of the last 2 days and today's digest. */
+export function khWaiting(s: KhabarState | null): KhItem[] {
+  if (!s?.cfg?.hired) return [];
+  const since = Date.now() - 2 * 86400000;
+  return s.items.filter((x) => x.status === 'draft' && (x.kind === 'digest' ? !x.at || Date.parse(x.at) > Date.now() - 3 * 3600000 : Date.parse(x.created) > since));
+}
+export const khHeld = (s: KhabarState | null) => (s?.items ?? []).filter((x) => x.status === 'held' && Date.parse(x.created) > Date.now() - 2 * 86400000);
+export const khTitle = (body: string) => { const i = body.indexOf('\n'); return i < 0 ? body : body.slice(0, i); };
+export const khText = (body: string) => { const i = body.indexOf('\n'); return i < 0 ? '' : body.slice(i + 1); };

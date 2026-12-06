@@ -10,6 +10,7 @@ import { katibaCron } from './_katiba.js';
 import { aminCallback, aminCron } from './_amin.js';
 import { blogCron } from './_blog.js';
 import { khazinCron } from './_khazin.js';
+import { khabarCron } from './_khabar.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -358,7 +359,10 @@ async function postPush(secret) {
     const text = en && p.en ? p.en : p.body;
     const msg = prefs.quiet
       ? { title: 'Living Muslim', body: en ? 'A new post from the team. Open the app to read it.' : 'Новый пост от команды. Открой приложение, чтобы прочитать.' }
-      : { title: 'Living Muslim', body: String(text || '').replace(/\s+/g, ' ').slice(0, 160) };
+      : p.byk === 'khabar'
+        // «Умма за день»: the first line is the title, the news follow.
+        ? { title: String(text || '').split('\n')[0].slice(0, 60), body: String(text || '').split('\n').slice(1).join(' ').replace(/\s+/g, ' ').slice(0, 160) }
+        : { title: 'Living Muslim', body: String(text || '').replace(/\s+/g, ' ').slice(0, 160) };
     try {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `post-${p.id}`, url: '/app/?common=1' }), { TTL: 6 * 3600 });
       sent++;
@@ -436,5 +440,7 @@ export default async function handler(req, res) {
   const amin = await aminCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('amin') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Хазин (казна): stuck payments, underpayments, «Pro ends in 3 days», the digest (api/_khazin.js).
   const khazin = await khazinCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin, khazin });
+  // Хабар (новости уммы): the feeds every few hours, «Умма за день» at 18:30 (api/_khabar.js).
+  const khabar = await khabarCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('khabar') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin, khazin, khabar });
 }

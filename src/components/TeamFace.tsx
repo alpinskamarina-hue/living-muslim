@@ -17,6 +17,8 @@ export const TEAM: Record<string, TeamMember> = {
   amin: { name: 'Амин', role: 'почта', c1: '#b4583a', c2: '#6a2c1b', sign: 'mail', look: 'brother2' },
   mod: { name: 'Модератор', role: 'проверки', c1: '#6d6a8a', c2: '#2f2d45', sign: 'shield', look: 'brother' },
   // Хазин, the treasurer (hired 06.12.2026)
+  // Хабар, the news of the Ummah (hired 06.12.2026)
+  khabar: { name: 'Хабар', role: 'новости уммы', c1: '#5b6fb0', c2: '#22305e', sign: 'globe', look: 'brother' },
   khazin: { name: 'Хазин', role: 'казна и оплаты', c1: '#a8792a', c2: '#5e4010', sign: 'coin', look: 'brother3' },
 };
 

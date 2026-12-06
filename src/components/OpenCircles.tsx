@@ -42,7 +42,7 @@ export function CommonRow({ onOpen }: { onOpen: () => void }) {
   const postsOn = usePostsReady();
   const { api, fresh } = useCommonNew(postsOn);
   const last = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
-  const who = last ? (last.byk === 'katiba' ? _t("Марьям Катиба") : _t("Команда")) : '';
+  const who = last ? (last.byk === 'katiba' ? _t("Марьям Катиба") : last.byk === 'khabar' ? _t("Хабар") : _t("Команда")) : '';
   const line = last ? postText(last).split('\n')[0].replace(/\s+/g, ' ').slice(0, 80) : _t("Новости приложения, аят дня, хатм месяца и просьбы о дуа");
   const t = last ? new Date(last.at) : null;
   const tm = t ? (t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' })) : '';

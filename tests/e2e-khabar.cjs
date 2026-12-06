@@ -1,0 +1,152 @@
+// «Хабар», Living Muslim News (supabase/khabar.sql, api/_khabar.js): the owner sees the news Хабар brought in «Штаб»
+// (his room and «Решить»), changes one with «Поправить» (the model is faked here), publishes one, removes one, builds
+// «Умма за день»; a brother opens the main circle and sees the news post with its card, sources and the filter.
+// Needs lmtest with posts.sql, open-circles.sql, hakim.sql, katiba.sql and khabar.sql.
+// Run: npm run build, then LM_DIST=$PWD/dist node tests/e2e-khabar.cjs
+const L = require('./e2e-lib.cjs');
+const OUT = __dirname + '/shots/khabar/';
+require('fs').mkdirSync(OUT, { recursive: true });
+const PORT = 5198, BASE = `http://localhost:${PORT}`;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const shot = (pg, n, full = false) => pg.screenshot({ path: OUT + n + '.png', fullPage: full });
+const nav = async (pg, t) => { await pg.locator('nav.nav button', { hasText: t }).click(); await wait(1200); };
+let fails = 0;
+const check = (ok, what) => { console.log(ok ? '  ✓' : '  ✗', what); if (!ok) fails++; };
+
+async function signup(pg, name, email) {
+  await pg.goto(BASE + '/');
+  const f = pg.locator('.js-signup').first();
+  await f.locator('input[name=name]').fill(name);
+  await f.locator('input[name=email]').fill(email);
+  await f.locator('button[type=submit]').click();
+  await f.locator('input[name=code]').waitFor({ timeout: 5000 });
+  await f.locator('input[name=code]').fill(L.CODE);
+  await f.locator('button[type=submit]').click();
+  await pg.waitForURL('**/app/**', { timeout: 8000 });
+  await wait(2500);
+  for (const t of ['Пропустить', 'Не сейчас', 'Позже']) { const b = pg.locator('button', { hasText: t }); if (await b.count()) await b.first().click().catch(() => {}); }
+}
+const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', { hasText: t }); if (await b.count()) { await b.first().click(); await wait(1500); } };
+
+(async () => {
+  await L.db.connect();
+  await L.q('truncate users cascade');
+  await L.q('delete from circle_posts');
+  await L.q('delete from khabar_items');
+  await L.q('delete from khabar_seen');
+  await L.q(`update khabar_cfg set cfg = '{"hired": true}'::jsonb, st = jsonb_build_object('last', now() - interval '20 minutes', 'errors', '{"ansar": "HTTP 404"}'::jsonb)`);
+  await L.q("insert into lm_admins(email) values ('owner@test.dev') on conflict do nothing");
+  // What api/_khabar.js saves after a round: two news, one put aside, and the verdicts of what he read.
+  await L.q(`insert into khabar_items(day, tag, body, en, mean, mean_en, dua, srcs, official, link, status, why, k) values
+    (current_date, 'umrah', E'Саудовская Аравия продлила визу для умры до 90 дней\\nМинистерство хаджа и умры сообщило, что с 1 января виза для умры будет действовать 90 дней вместо 30 для паломников из всех стран.',
+      E'Saudi Arabia extends the Umrah visa to 90 days\\nThe Ministry of Hajj and Umrah said that from 1 January the Umrah visa will be valid for 90 days instead of 30, for pilgrims from all countries.',
+      'Больше времени на поездку: можно собрать круг и поехать вместе.', 'More time for the trip: you can gather a circle and go together.', null,
+      '[{"n":"Arab News","u":"https://www.arabnews.com/node/1"},{"n":"SPA (Саудовское агентство)","u":"https://www.spa.gov.sa/2"}]', true,
+      '{"l":"Собрать круг на умру","l_en":"Gather an Umrah circle","u":"/app/?umrah=open"}', 'draft', '', 'arabnews.com/node/1'),
+    (current_date, 'help', E'Наводнение в Пакистане: 40 000 семей без крова\\nВ трёх провинциях закрыты школы, фонды собирают помощь пострадавшим.',
+      E'Floods in Pakistan: 40,000 families without shelter\\nSchools are closed in three provinces, charities are collecting aid.',
+      'Можно помочь садакой через проверенные фонды.', 'You can help with sadaqa through trusted charities.',
+      '{"ar":"اللَّهُمَّ ارْحَمْهُمْ وَاحْفَظْهُمْ","ru":"О Аллах, помилуй их и защити их","en":"O Allah, have mercy on them and protect them"}',
+      '[{"n":"Anadolu","u":"https://www.aa.com.tr/en/3"},{"n":"Al Jazeera","u":"https://www.aljazeera.com/news/4"}]', false,
+      '{"l":"Садака","l_en":"Sadaqa","u":"/app/?go=sadaqa"}', 'draft', '', 'aa.com.tr/en/3'),
+    (current_date, 'culture', E'В Казани открыли мечеть, построенную на средства жителей\\nМечеть на 500 человек строили три года.',
+      E'A mosque built by residents opens in Kazan\\nThe mosque for 500 people took three years to build.', '', '', null,
+      '[{"n":"Islamnews","u":"https://islamnews.ru/5"}]', false, null, 'draft', '', 'islamnews.ru/5'),
+    (current_date, 'ummah', E'Спор о дате начала месяца\\nДва совета по-разному определили начало месяца.', E'Dispute over the start of the month\\nx', '', '', null,
+      '[{"n":"5Pillars","u":"https://5pillarsuk.com/6"}]', false, null, 'held', 'спор между советами, рядом с фикхом', '5pillarsuk.com/6')`);
+  await L.q(`insert into khabar_seen(k, v) select 'x.com/' || g, (array['off','off','off','politics','dup','fiqh'])[1 + g % 6] from generate_series(1, 30) g`);
+  const srv = L.server(PORT);
+  const br = await L.chromium.launch();
+  try {
+    // 1. The owner: a push link opens Хабар's room in «Штаб»
+    const O = await L.phone(br, 'O');
+    await O.route('**/api/ask', async (rt) => {
+      const b = JSON.parse(rt.request().postData() || '{}');
+      if (b.op !== 'khabar') return rt.fulfill({ status: 204 });
+      if (b.act === 'rewrite') {
+        await L.q(`update khabar_items set body = E'Виза для умры теперь 90 дней\\nС 1 января виза для умры действует 90 дней вместо 30, для паломников из всех стран.', edited = now() where id = $1`, [b.id]);
+        return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ item: { id: b.id }, reply: 'Сделал короче, на обоих языках.' }) });
+      }
+      if (b.act === 'check') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ feeds: [{ k: 'aljazeera', n: 'Al Jazeera', on: true, items: 25, error: null }, { k: 'ansar', n: 'Ансар', on: true, items: 0, error: 'HTTP 404' }] }) });
+      if (b.act === 'digest') {
+        await L.q(`insert into khabar_items(day, kind, tag, body, en, srcs, link, status, at) values (current_date, 'digest', 'ummah', E'Умма за день · 6 декабря\\n1. Виза для умры теперь 90 дней\\n2. Наводнение в Пакистане: 40 000 семей без крова\\n\\nДуа дня: О Аллах, помилуй их и защити их', E'The Ummah today · 6 December\\n1. Umrah visa now 90 days', '[]', '{"l":"Все новости","l_en":"All news","u":"/app/?common=1"}', 'draft', now() + interval '1 hour')`);
+        return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ r: 'digest 9' }) });
+      }
+      return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ r: 'read 0, saved 0' }) });
+    });
+    await signup(O, 'Ильгиз', 'owner@test.dev');
+    await O.goto(BASE + '/app/?go=khabar'); await wait(3500);
+    check(await O.locator('.hq-room.r-khabar').count() === 1, 'a push link opens Хабар\'s room');
+    check(await O.locator('.kh-room .kh-dr.st-draft').count() === 3, 'three news wait');
+    check(await O.locator('.kh-room .kh-dr.st-held').count() === 1, 'one put aside («Отложил сам»)');
+    check(await O.locator('.kh-off').count() >= 3, '«Отсеял сам» shows the reasons');
+    check(await O.locator('.kh-dr', { hasText: 'Казани' }).locator('.kh-srcs .one').count() === 1, '1 source is marked');
+    check(await O.locator('.kh-dr', { hasText: 'Пакистане' }).locator('.kh-dua').count() === 1, 'the dua is shown for people in trouble');
+    await shot(O, 'kh-1-room', true);
+    const visa = O.locator('.kh-dr', { hasText: 'Arab News' }).first();
+    await visa.locator('.kt-lang button', { hasText: 'EN' }).click(); await wait(300);
+    check(await visa.locator('.kt-prev', { hasText: 'Saudi Arabia extends' }).count() === 1, 'EN preview');
+    await visa.locator('.kt-lang button', { hasText: 'RU' }).click();
+    await visa.locator('.kt-acts button', { hasText: 'Поправить' }).click(); await wait(300);
+    await O.locator('.kt-fix .kt-chips button', { hasText: 'Короче' }).click(); await wait(2000);
+    check(await O.locator('.kt-fix p.her', { hasText: 'Сделал короче' }).count() === 1, 'Хабар answers after «Короче»');
+    check(await O.locator('.kh-dr', { hasText: 'Виза для умры теперь 90 дней' }).count() === 1, 'the item shows the new text');
+    await shot(O, 'kh-2-fix', true);
+    await O.locator('.kh-dr', { hasText: 'Виза для умры теперь' }).locator('.kt-acts button.p').click(); await wait(1800);
+    await O.locator('.kh-dr', { hasText: 'Пакистане' }).locator('.kt-acts button.p').click(); await wait(1800);
+    await O.locator('.kh-dr', { hasText: 'Казани' }).locator('.kt-acts button', { hasText: 'Убрать' }).click(); await wait(1500);
+    const posts = await L.q("select by_k, push, en is not null en, card->'news'->>'tag' tag, card->'news'->'src' src from circle_posts where code is null order by id");
+    check(posts.length === 2 && posts.every((p) => p.by_k === 'khabar' && !p.push && p.en) && posts[0].tag === 'umrah' && posts[0].src.length === 2, 'db: two news posts in the common circle, no push, with EN and sources');
+    check((await L.q("select status from khabar_items where k = 'islamnews.ru/5'"))[0].status === 'skipped', 'db: «Убрать» saved');
+    // «Умма за день»
+    await O.locator('.kh-run button', { hasText: 'Умму за день' }).click(); await wait(2000);
+    const dg = O.locator('.kh-dr', { hasText: 'Умма за день' });
+    check(await dg.count() === 1 && await dg.locator('.kt-acts button.p', { hasText: 'Утвердить' }).count() === 1, '«Умма за день» waits for «Утвердить»');
+    await dg.locator('.kt-acts button.p').click(); await wait(1800);
+    const d = await L.q("select push, at > now() later from circle_posts where card->'news'->>'kind' = 'digest'");
+    check(d.length === 1 && d[0].push && d[0].later, 'db: the digest goes out at its time with one push');
+    await O.locator('.kh-room .hk-tabs button', { hasText: 'Источники' }).click(); await wait(500);
+    check(await O.locator('.kh-tog', { hasText: 'Ансар' }).locator('small', { hasText: 'HTTP 404' }).count() === 1, 'a feed that failed last time is shown');
+    await O.locator('.kh-tog', { hasText: 'AboutIslam' }).locator('.uo-sw').click(); await wait(1000);
+    check((await L.q('select cfg from khabar_cfg'))[0].cfg.src.aboutislam === true, 'db: a source switched on');
+    await O.locator('.kh-src .ghost-btn').click(); await wait(1200);
+    check(await O.locator('.kh-tog', { hasText: 'Al Jazeera' }).locator('small', { hasText: 'новостей: 25' }).count() === 1, '«Проверить источники» shows the answer of each feed');
+    await shot(O, 'kh-3-sources', true);
+    await O.locator('.kh-room .hk-tabs button', { hasText: 'Настройки' }).click(); await wait(400);
+    await O.locator('.hq-rule', { hasText: 'Как часто' }).locator('button', { hasText: '6 ч' }).click(); await wait(900);
+    check((await L.q('select cfg from khabar_cfg'))[0].cfg.every === 6, 'db: every 6 hours');
+    // «Решить» and «Команда»
+    await O.locator('.hq-nav button', { hasText: 'Команда' }).click(); await wait(800);
+    check(await O.locator('.hq-ag', { hasText: 'Хабар' }).count() === 1, 'Хабар is in «Команда»');
+    await shot(O, 'kh-4-team');
+    await L.q(`insert into khabar_items(day, tag, body, en, srcs, status, k) values (current_date, 'mosque', E'В Берлине открылась первая мечеть с солнечными панелями\\nМечеть сама даёт себе электричество.', E'x\\ny', '[{"n":"TRT World","u":"https://trtworld.com/7"},{"n":"Anadolu","u":"https://aa.com.tr/8"}]', 'draft', 'trtworld.com/7')`);
+    await O.locator('.hq-nav button', { hasText: 'Решить' }).click(); await wait(800);
+    await O.locator('.hq-inbox .link-btn', { hasText: 'Обновить' }).click(); await wait(2500);
+    check(await O.locator('.hq-dec', { hasText: 'Берлине' }).locator('.hq-dec-h b', { hasText: 'Хабар' }).count() === 1, 'a new news item is in «Решить» from Хабар');
+    await shot(O, 'kh-5-inbox');
+
+    // 2. A brother: the news in the main circle
+    const A = await L.phone(br, 'A');
+    await signup(A, 'Абдулла', 'a-kh@test.lm');
+    await nav(A, 'Круг');
+    await pickGender(A, 'Я брат');
+    await A.goto(BASE + '/app/?common=1'); await wait(3500);
+    if (!(await A.locator('.ps-card').count())) { await A.locator('text=Общий круг Living Muslim').first().click(); await wait(2500); }
+    await A.locator('.ps-tabs button', { hasText: 'Посты' }).click().catch(() => {}); await wait(800);
+    const card = A.locator('.ps-card', { hasText: 'Виза для умры' });
+    check(await card.locator('.ps-by b', { hasText: 'Хабар' }).count() === 1, 'the post is signed by Хабар');
+    check(await card.locator('.ps-news', { hasText: 'Living Muslim News' }).count() === 1, 'the headline card');
+    check(await card.locator('.ps-srcs a').count() === 2 && await card.locator('.ps-mean').count() === 1, 'sources and «что это значит для тебя»');
+    check(await A.locator('.ps-card', { hasText: 'Пакистане' }).locator('.ps-dua').count() === 1, 'the dua under the news about Pakistan');
+    check(await A.locator('.ps-filt button').count() === 3, 'filter Все · Новости · Объявления');
+    await shot(A, 'kh-6-circle', true);
+  } catch (e) {
+    console.log('FAILED', e.message); fails++;
+  } finally {
+    await br.close(); srv.close(); await L.db.end();
+    const errs = L.errors.filter((e) => !/lm_push|lm_hit|lm_err|lm_use|lm_ai|lm_svc|lm_move|lm_backup|lm_fb|lm_ref|lm_founder|lm_mail|404/.test(e));
+    if (errs.length) { console.log('errors:'); errs.slice(0, 25).forEach((e) => console.log('  ', e)); }
+    console.log(fails ? `${fails} FAILED` : 'ALL OK');
+    process.exit(fails ? 1 : 0);
+  }
+})();

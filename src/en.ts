@@ -10339,4 +10339,16 @@ export const EN: Record<string, string> = {
   "как в прошлый раз": "as last time",
   "оплачено месяцев: {0}": "months paid: {0}",
   "почту из входа": "your sign-in email",
+  // Living Muslim News (Хабар, 06.12.2026)
+  "Умма": "Ummah",
+  "Умра и хадж": "Umrah & Hajj",
+  "Культура": "Culture",
+  "Наука": "Science",
+  "Умма за день": "The Ummah today",
+  "Что это значит для тебя:": "What it means for you:",
+  "Источники:": "Sources:",
+  "Хабар": "Khabar",
+  "новости уммы": "news of the Ummah",
+  "Новости": "News",
+  "Объявления": "Announcements",
 };
