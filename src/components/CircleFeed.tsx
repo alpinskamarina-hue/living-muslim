@@ -1,0 +1,70 @@
+// «Лента» of «Круг» (06.12, Ильгиз): stories on top, «Кто что ищет» as one line, then the posts of the main circle:
+// news of Хабар (Living Muslim News) and posts of Living Muslim (Марьям Катиба and the team), newest first.
+// The data is the same as before (supabase/posts.sql, katiba.sql, khabar.sql); only the place changed.
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Ic, IcT } from './LIcon';
+import { _t, _tj } from '../i18n';
+import { usePosts, postSeen, markPostSeen, type Post } from '../posts';
+import { PostFeed } from './Posts';
+import { useSec } from '../usage';
+
+const live = (p: Post) => !p.later && !p.hidden;
+const isNews = (p: Post) => p.byk === 'khabar';
+
+/** Posts of the main circle and how many are new for me (news and Living Muslim each keep their own «seen»). */
+export function useFeedPosts(on: boolean) {
+  const api = usePosts(on, null, null, 60);
+  const posts = api.d?.posts ?? [];
+  const sn = postSeen('news'), sc = postSeen('common');
+  const fresh = posts.filter((p) => live(p) && p.at > (isNews(p) ? sn : sc)).length;
+  return { ...api, fresh };
+}
+export type FeedApi = ReturnType<typeof useFeedPosts>;
+
+type Only = 'all' | 'news' | 'team';
+
+export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, onSeekers, onTogether }: {
+  api: FeedApi; postsOn: boolean; newsOnly: boolean; strip: ReactNode; personOn: boolean; openOn: boolean;
+  onSeekers: () => void; onTogether: () => void;
+}) {
+  useSec('feed');
+  const [only, setOnly] = useState<Only>(newsOnly ? 'news' : 'all');
+  const posts = api.d?.posts ?? [];
+  const hasNews = posts.some(isNews);
+  // what is on the screen counts as seen, for both places
+  useEffect(() => {
+    const top = (f: (p: Post) => boolean) => posts.filter((p) => live(p) && f(p)).map((p) => p.at).sort().pop();
+    const n = top(isNews), c = top((p) => !isNews(p));
+    if (n && only !== 'team') markPostSeen('news', n);
+    if (c && only !== 'news') markPostSeen('common', c);
+  }, [posts, only]);
+  const place = only === 'all' ? undefined : only;
+  const empty = useMemo(() => (only === 'news' ? _t("Скоро здесь появятся первые новости уммы.") : _t("Здесь будут новости уммы и посты Living Muslim.")), [only]);
+  return (
+    <div className="cf-feed">
+      {strip}
+      {personOn && (
+        <button type="button" className="cf-seek" onClick={onSeekers}>
+          <span className="cf-seek-ic"><Ic e="🧭" /></span>
+          <span><b>{_t("Кто что ищет")}</b><small>{_t("умра, никах, работа, бизнес")}</small></span>
+          <em>{_t("Смотреть")}</em>
+        </button>
+      )}
+      {postsOn && (hasNews || only !== 'all') && (
+        <div className="wa-filt cf-only">
+          <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')}>{_t("Всё")}</button>
+          <button type="button" aria-pressed={only === 'news'} onClick={() => setOnly('news')}>{_t("Новости")}</button>
+          <button type="button" aria-pressed={only === 'team'} onClick={() => setOnly('team')}>Living Muslim</button>
+        </div>
+      )}
+      {postsOn ? <PostFeed code={null} api={api} place={place} seenKey={only === 'news' ? 'news' : 'common'} empty={empty} />
+        : <p className="tiny oc-pad">{_t("Лента появится, когда заработают посты.")}</p>}
+      {openOn && (
+        <button type="button" className="cf-together" onClick={onTogether}>
+          <IcT t={_t("☪ Общий круг: хатм месяца и просьбы о дуа")} /><em>›</em>
+        </button>
+      )}
+      {posts.length >= 60 && <p className="tiny oc-pad">{_tj("Показаны последние {0}", 60)}</p>}
+    </div>
+  );
+}
