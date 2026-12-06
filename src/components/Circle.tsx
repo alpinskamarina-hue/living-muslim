@@ -639,7 +639,6 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
             <span className="wa-hav"><Ic e={kindOf(kind)?.ic ?? '👥'} /></span>
             <span className="wa-ht"><b>{cur?.title || _t("Круг")}</b><small>{others.length ? `${_t("Ты")}, ${others.join(', ')}` : _t("Ты")}</small></span>
           </button>
-          <button type="button" className="wa-hbtn" aria-label={_t("Общие дела")} onClick={() => openPanel(chips[0]?.k === 'n' ? 'cx-goal' : undefined)}><Ic e="goal" /></button>
           <button type="button" className="wa-hbtn" aria-label={_t("Данные круга")} onClick={() => openPanel()}>⋮</button>
         </header>
         )}
