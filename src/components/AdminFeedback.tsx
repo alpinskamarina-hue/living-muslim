@@ -70,12 +70,12 @@ export function AdminFeedback() {
         <label className="tiny adm-fb-days">За <select value={days} onChange={(e) => setDays(Number(e.target.value))}>{[7, 30, 90, 180].map((n) => <option key={n} value={n}>{n} дней</option>)}</select></label>
       </section>
       {!list.length && <p className="page-sub">{f === 'all' ? 'Пока никто ничего не передал. Как только кто-то напишет помощнику, это появится здесь.' : 'Здесь пусто.'}</p>}
-      {list.map((x) => <Item key={x.id} x={x} onChange={load} />)}
+      {list.map((x) => <FbCard key={x.id} x={x} onChange={load} />)}
     </div>
   );
 }
 
-function Item({ x, onChange }: { x: FbItem; onChange: () => void }) {
+export function FbCard({ x, onChange }: { x: FbItem; onChange: () => void }) {
   const [shot, setShot] = useState<string | null>(null);
   const [reply, setReply] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

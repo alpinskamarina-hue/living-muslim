@@ -8458,3 +8458,69 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .hk-blog .hk-inc.hk-sent { background: #eef6f0; }
 .ghost-btn.hk-ok { color: #2f7a4f; border-color: #2f7a4f; }
 .hk-raw { white-space: pre-wrap; font-size: 11px; user-select: all; background: #fff; padding: 8px; border-radius: 8px; }
+
+/* «Для владельца» → «Штаб» (06.12.2026): Решить · Команда · Спросить · Вручную (src/components/OwnerHQ.tsx). */
+.hq { --hk: #1d3b4f; --hk2: #2c5a73; --hk-soft: color-mix(in srgb, #2c5a73 12%, var(--surface)); display: flex; flex-direction: column; gap: 9px; scroll-margin-top: 8px; }
+.hq-nav { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; margin: 0 -4px 2px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 18px; }
+.hq-nav button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px 6px; border: 0; border-radius: 13px; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 700; }
+.hq-nav button svg { width: 22px; height: 22px; }
+.hq-nav button[aria-pressed='true'] { background: var(--hk); color: #f6ecd4; }
+.hq-nav em { position: absolute; top: 2px; right: calc(50% - 26px); font-style: normal; background: #b5482f; color: #fff; border-radius: 99px; padding: 0 6px; font-size: 11px; line-height: 17px; border: 2px solid var(--bg); }
+.hq-health { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 16px; padding: 10px 12px; background: var(--hk); color: #f6ecd4; font-size: 13px; line-height: 1.4; }
+.hq-health b { color: #f1d896; }
+.hq-health.bad { background: #7d2f1f; }
+.hq-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 2px 0; font-size: 12px; font-weight: 800; color: var(--ink-2); text-transform: uppercase; letter-spacing: .4px; }
+.hq-sec i { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--green-2); font-weight: 700; }
+.hq-empty { margin: 2px; padding: 14px; border-radius: 16px; background: var(--green-soft); color: var(--green-2); font-weight: 600; font-size: 14px; }
+.hq-dec { background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 9px 10px 10px; }
+.hq-dec-h { display: flex; align-items: center; gap: 7px; font-size: 12.5px; margin-bottom: 4px; }
+.hq-dec > .adm-box, .hq-dec > .kt-dr, .hq-dec > .adm-fb-it, .hq-dec .bl-card { margin-top: 4px; border: 0; padding: 4px 2px 2px; background: transparent; box-shadow: none; }
+.hq-dec .bl-card { width: 100%; text-align: left; }
+.hq-tag { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 7px; text-transform: uppercase; letter-spacing: .3px; }
+.hq-tag.bug { background: #fde3dd; color: #a2321e; } .hq-tag.post { background: #e3f1e7; color: #1f6a3f; } .hq-tag.look { background: #fbefc9; color: #7a5a14; }
+.hq-tag.idea { background: #fbefc9; color: #7a5a14; } .hq-tag.q { background: #e2ebf7; color: #244a7a; }
+.hq-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.hq-chips button { border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 99px; padding: 6px 11px; font-size: 13px; font-weight: 700; }
+.hq-done { width: 100%; text-align: left; border: 1px solid color-mix(in srgb, var(--green-2) 30%, var(--line)); background: var(--green-soft); color: var(--green-2); border-radius: 14px; padding: 9px 12px; font-size: 12.5px; line-height: 1.5; }
+.hq-sign { display: inline-grid; place-items: center; border-radius: 50%; font-weight: 800; color: #fff; flex: none; }
+.hq-sign.fb { background: linear-gradient(135deg, #2f6b4c, #b0533f); }
+.hq-sign.soon { background: #8a978e; }
+.hq-team { display: flex; flex-direction: column; gap: 8px; }
+.hq-ag { display: flex; gap: 11px; align-items: center; width: 100%; text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 10px 12px; color: var(--ink); }
+.hq-ag .hq-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.hq-ag b { font-size: 15px; } .hq-ag small { font-size: 12px; color: var(--ink-2); } .hq-ag em { font-style: normal; font-size: 12px; color: var(--green-2); margin-top: 2px; }
+.hq-ag.soon { background: transparent; border-style: dashed; }
+.hq-ag.soon em { color: var(--ink-2); }
+.hq-cnt { font-style: normal; background: #b5482f; color: #fff; font-weight: 800; font-size: 12px; border-radius: 10px; padding: 2px 8px; flex: none; }
+.hq-add { border: 1.5px dashed var(--green-2); background: transparent; color: var(--green-2); border-radius: 16px; padding: 11px; font-weight: 800; }
+.hq-note { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 13px; }
+.hq-room, .hq-man-open { display: flex; flex-direction: column; gap: 8px; }
+.hq-room-h { display: flex; gap: 10px; align-items: center; }
+.hq-room-h .hq-t { display: flex; flex-direction: column; } .hq-room-h b { font-size: 16px; } .hq-room-h small { font-size: 12px; color: var(--ink-2); }
+.hq-back { border: 0; background: var(--surface-2); color: var(--ink); width: 34px; height: 34px; border-radius: 50%; font-size: 22px; line-height: 1; flex: none; }
+.hq-room-tabs button[aria-pressed='true'] { background: var(--hk); border-color: var(--hk); }
+.hq-room .hk-who, .hq-room .kt-top { display: none; }
+.hq-rules { display: flex; flex-direction: column; gap: 8px; }
+.hq-rule { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; }
+.hq-rule small { color: var(--ink-2); font-size: 12px; }
+.hq-tri { display: flex; border: 1.5px solid var(--line); border-radius: 11px; overflow: hidden; }
+.hq-tri button { flex: 1; border: 0; background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 700; padding: 7px 4px; line-height: 1.25; }
+.hq-tri button + button { border-left: 1px solid var(--line); }
+.hq-tri button[aria-pressed='true'] { background: var(--green-2); color: #fff; }
+.hq-fixed { font-size: 12.5px; color: var(--ink-2); background: var(--surface-2); border-radius: 10px; padding: 6px 9px; }
+.hq-never { background: color-mix(in srgb, #b5482f 8%, var(--surface)); border: 1px solid color-mix(in srgb, #b5482f 35%, var(--line)); color: var(--ink); border-radius: 14px; padding: 9px 11px; font-size: 12.5px; }
+.hq-never b { color: #b5482f; }
+.hq-links { display: flex; flex-direction: column; gap: 6px; }
+.hq-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 13px; padding: 9px 12px; color: var(--ink); font-weight: 700; font-size: 14px; }
+.hq-link .hq-t { display: flex; flex-direction: column; } .hq-link small { font-weight: 500; font-size: 11.5px; color: var(--ink-2); } .hq-link em { font-style: normal; color: var(--ink-2); }
+.hq-ans { align-self: stretch; display: flex; flex-direction: column; gap: 9px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 14px; }
+.hq-from { display: flex; gap: 8px; align-items: flex-start; }
+.hq-from > div { min-width: 0; } .hq-from > div > b { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 1px; }
+.hq-from p { margin: 0 0 6px; } .hq-from p:last-child { margin: 0; }
+.hq-manual { display: flex; flex-direction: column; gap: 9px; }
+.hq-grp { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 10px; }
+.hq-grp h4 { margin: 0 0 8px; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+.hq-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hq-tiles button { position: relative; text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 9px; color: var(--ink); display: flex; flex-direction: column; }
+.hq-tiles b { font-size: 13px; } .hq-tiles small { font-size: 11px; color: var(--ink-2); }
+.hq-tiles .hq-cnt { position: absolute; top: 6px; right: 6px; font-size: 11px; padding: 1px 6px; }

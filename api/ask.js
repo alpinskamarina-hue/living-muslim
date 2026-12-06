@@ -8,7 +8,7 @@ import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
 import { guest } from './_guest.js';
 import { bookChapter } from './_book.js';
-import { hakimAnswer, hakimChat } from './_hakim.js';
+import { hakimAnswer, hakimChat, teamChat } from './_hakim.js';
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
 import { aiClient } from './_aicost.js';
@@ -22,7 +22,7 @@ const MAX_CHARS = 4000;
 
 // Every answer is counted for «Оплаты» (api/_aicost.js), by who spends it.
 const client = aiClient('app');
-const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book') };
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -188,6 +188,8 @@ export default async function handler(req, res) {
 
   // «Для владельца» → Хаким: the owner's technical director, only for the owner (api/_hakim.js). No daily limit.
   if (b.op === 'hakim') return hakimChat(res, b, token, AI.hakim);
+  // «Для владельца» → «Штаб» → «Спросить»: one chat with the whole team (Хаким, Катиба, Обращения).
+  if (b.op === 'hq') return teamChat(res, b, token, AI.hq);
   // «Для владельца» → Катиба: «Поправить», «Написать пост», «Собрать черновики» (api/_katiba.js).
   if (b.op === 'katiba') return katibaOwner(res, b, token, AI.katiba, process.env.PUSH_SECRET);
   // «Для владельца» → Катиба → «Статьи блога»: «Утвердить», «Поправить», читать черновик (api/_blog.js).

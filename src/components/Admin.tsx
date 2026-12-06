@@ -8,11 +8,8 @@ import { AdminSections } from './AdminSections';
 import { AdminServices } from './AdminServices';
 import { AdminNikah } from './AdminNikah';
 import { AdminGa } from './AdminGa';
-import { AdminHakim, HakimFace } from './AdminHakim';
-import { AdminFeedback } from './AdminFeedback';
-import { fbAdmin } from '../feedback';
-import { AdminKatiba } from './AdminKatiba';
-import { KatibaFace } from '../aiLook';
+import { OwnerHQ } from './OwnerHQ';
+import type { ManualKey } from '../hq';
 import { setOwner } from '../plan';
 
 // Owner analytics: who comes, from where, on what, and what they do. Shown only to emails listed in lm_admins.
@@ -76,36 +73,18 @@ const lang = (l: string) => (l === '?' ? 'Неизвестно' : langs?.of(l) ?
 const dShort = (d: string) => { const [, m, day] = d.split('-').map(Number); return `${day}.${String(m).padStart(2, '0')}`; };
 
 export function AdminPage() {
-  // In «Для владельца» the owner talks to Хаким: Марьям's round button is hidden here.
+  // In «Для владельца» the owner talks to his team: Марьям's round button is hidden here.
   useEffect(() => { document.body.classList.add('lm-owner'); return () => document.body.classList.remove('lm-owner'); }, []);
-  // Новые обращения: their number on the tab.
-  const [fbNew, setFbNew] = useState(0);
-  useEffect(() => { fbAdmin(30).then((x) => setFbNew(x?.counts.new ?? 0)).catch(() => { /* feedback.sql not run */ }); }, []);
-  const [tab, setTab] = useState<'hakim' | 'katiba' | 'fb' | 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'blog' | 'nikah'>(() => { try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return 'katiba'; } catch { /* */ } return 'hakim'; });
-  return (
-    <div className="adm">
-      <div className="seg adm-tabs">
-        <button type="button" aria-pressed={tab === 'hakim'} onClick={() => setTab('hakim')} className="adm-hk-tab"><HakimFace size={18} />Хаким</button>
-        <button type="button" aria-pressed={tab === 'katiba'} onClick={() => setTab('katiba')} className="adm-hk-tab"><KatibaFace size={18} />Катиба</button>
-        <button type="button" aria-pressed={tab === 'fb'} onClick={() => setTab('fb')}><Ic e="💬" cls="lead" />Обращения{fbNew ? ` ${fbNew}` : ''}</button>
-        <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}><Ic e="📊" cls="lead" />Аналитика</button>
-        <button type="button" aria-pressed={tab === 'sections'} onClick={() => setTab('sections')}><Ic e="📈" cls="lead" />Разделы</button>
-        <button type="button" aria-pressed={tab === 'services'} onClick={() => setTab('services')}><Ic e="🔗" cls="lead" />Сервисы</button>
-        <button type="button" aria-pressed={tab === 'courses'} onClick={() => setTab('courses')}><Ic e="🎬" cls="lead" />Курсы</button>
-        <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}><Ic e="🚩" cls="lead" />Жалобы</button>
-        <button type="button" aria-pressed={tab === 'halal'} onClick={() => setTab('halal')}><Ic e="☪" cls="lead" />Халяль</button>
-        <button type="button" aria-pressed={tab === 'guides'} onClick={() => setTab('guides')}><Ic e="🧭" cls="lead" />Гиды</button>
-        <button type="button" aria-pressed={tab === 'open'} onClick={() => setTab('open')}><Ic e="👥" cls="lead" />Открытые круги</button>
-        <button type="button" aria-pressed={tab === 'teach'} onClick={() => setTab('teach')}><Ic e="🎓" cls="lead" />Учителя</button>
-        <button type="button" aria-pressed={tab === 'founders'} onClick={() => setTab('founders')}>◆ Основатели</button>
-        <button type="button" aria-pressed={tab === 'sadaqa'} onClick={() => setTab('sadaqa')}>Садака</button>
-        <button type="button" aria-pressed={tab === 'nikah'} onClick={() => setTab('nikah')}>Никах</button>
-        <button type="button" aria-pressed={tab === 'blog'} onClick={() => setTab('blog')}><Ic e="💬" cls="lead" />Комментарии блога</button>
-      </div>
-      {tab === 'hakim' ? <AdminHakim /> : tab === 'katiba' ? <AdminKatiba /> : tab === 'fb' ? <AdminFeedback /> : tab === 'stats' ? <AdminStats /> : tab === 'sections' ? <AdminSections /> : tab === 'services' ? <AdminServices /> : tab === 'courses' ? <AdminCourses /> : tab === 'halal' ? <AdminHalal /> : tab === 'guides' ? <AdminGuides /> : tab === 'open' ? <AdminOpen /> : tab === 'teach' ? <AdminTeachers /> : tab === 'founders' ? <AdminFounders /> : tab === 'sadaqa' ? <AdminSadaqa /> : tab === 'blog' ? <AdminBlogComments /> : tab === 'nikah' ? <AdminNikah /> : <AdminReports />}
-    </div>
-  );
+  return <OwnerHQ screens={SCREENS} />;
 }
+
+// The old tabs, now tiles in «Штаб» → «Вручную» (src/hq.ts MANUAL). Nothing removed.
+const SCREENS: Record<ManualKey, () => React.ReactNode> = {
+  stats: () => <AdminStats />, sections: () => <AdminSections />, services: () => <AdminServices />, courses: () => <AdminCourses />,
+  reports: () => <AdminReports />, halal: () => <AdminHalal />, guides: () => <AdminGuides />, open: () => <AdminOpen />,
+  teach: () => <AdminTeachers />, founders: () => <AdminFounders />, sadaqa: () => <AdminSadaqa />, nikah: () => <AdminNikah />,
+  blog: () => <AdminBlogComments />,
+};
 
 interface Mail { profiles: number; with_email: number; news: number; news_wait: number; moments: { k: string; n: number }[]; list: string[] }
 const MOMENT: Record<string, string> = { landing: 'Лендинг', streak: '3 дня подряд', circle: 'Первый круг', install: 'Установка', pay: 'Оплата', profile: 'Профиль', other: 'Другое (ссылки «Войти»)', '?': 'Раньше (до 02.12)' };
