@@ -138,7 +138,8 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
       ) : nl > 0 ? <p className="ps-body"><b className="ps-title">{text.slice(0, nl)}</b>{text.slice(nl + 1)}</p> : kh ? <><NewsParts p={p} head /><p className="ps-body">{shown}</p><NewsParts p={p} /></> : <p className="ps-body">{text}</p>}
       {p.card && !kh && <PostPic c={p.card} />}
       {p.photo && <Photo id={p.id} />}
-      {p.link && <button type="button" className={`ps-link${kat || kh ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
+      {/* Хабар: no «Садака» button until there are verified funds (06.12, Ильгиз). */}
+      {p.link && !(kh && /sadaqa/i.test(p.link.u)) && <button type="button" className={`ps-link${kat || kh ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
       {(kat || kh) && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}
       {reported && <p className="ps-flag">{_t("Спасибо, жалоба отправлена.")}</p>}
       <div className="ps-rx">

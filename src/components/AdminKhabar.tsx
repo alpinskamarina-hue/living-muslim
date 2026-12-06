@@ -105,7 +105,7 @@ export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
         <p><b>{khTitle(text)}</b>{'\n'}{khText(text)}</p>
         {mean && <p className="kh-mean"><b>{en ? 'What it means for you:' : 'Что это значит для тебя:'}</b> {mean}</p>}
         {x.dua?.ar && !digest && <div className="kh-dua"><span lang="ar" dir="rtl">{x.dua.ar}</span><small>{en ? x.dua.en : x.dua.ru}</small></div>}
-        {x.link && <span className="kt-btnprev">{(en && x.link.l_en) || x.link.l} › <small>{x.link.u}</small></span>}
+        {x.link && !/sadaqa/i.test(x.link.u) && <span className="kt-btnprev">{(en && x.link.l_en) || x.link.l} › <small>{x.link.u}</small></span>}
       </div>
       {!digest && (
         <div className="kh-srcs">

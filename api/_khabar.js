@@ -105,11 +105,12 @@ export async function checkFeeds(cfg) {
 
 // Sections of the app a news item may lead to.
 const LINKS = [
-  '/umrah — Умра (поездки, «Ищут людей»)', '/app/?umrah=open — Умра: собрать круг и поехать вместе', '/app/?go=sadaqa — Садака',
+  '/umrah — Умра (поездки, «Ищут людей»)', '/app/?umrah=open — Умра: собрать круг и поехать вместе',
   '/quran — Коран', '/prayer — время намаза', '/mosques — мечети рядом', '/ramadan — Рамадан', '/zakat — закят', '/halal — халяль-сканер',
   '/app/?news=1 — круг Living Muslim News', '/app/?common=1 — главный круг', '/new — «Новый путь» для новых мусульман', '/courses — курсы',
 ];
-const linkOk = (u) => typeof u === 'string' && /^\/[a-z0-9/_?=&.-]*$/i.test(u) && u.length < 120;
+// No sadaqa/donation buttons until the app has verified funds (06.12, Ильгиз).
+const linkOk = (u) => typeof u === 'string' && /^\/[a-z0-9/_?=&.-]*$/i.test(u) && u.length < 120 && !/sadaqa|donat|founder|gift/i.test(u);
 const TAGS = ['ummah', 'umrah', 'help', 'mosque', 'culture', 'science'];
 const clip = (s, n) => String(s || '').trim().slice(0, n);
 
@@ -121,7 +122,7 @@ Rules you never break:
 - No blood, no graphic details, no crime gossip, no celebrity gossip.
 - Your own words, never copy the source text.
 What to pick (the Ummah): Hajj and Umrah, the Two Holy Mosques, mosques and Muslim communities in any country, Muslims in need (disasters, refugees, aid), Islamic culture, learning, Quran, science and achievements of Muslims, Ramadan/Eid news, halal, important decisions about Muslims' daily life (visas for Umrah, rights, bans), good news.
-Style: calm and warm, «ты» is not needed (news style), Russian first, then a natural English version for English-speaking Muslims. Title up to 70 characters, no emoji, no capital letters for emphasis. Text: 1–3 short sentences, up to 300 characters, who/what/where/when. «Что это значит для тебя» (mean): one line, a practical meaning for a Muslim reader or how to help, never a ruling; empty if there is none. Dua: only for people in trouble (disaster, war, illness, refugees): a short well-known dua in Arabic with its Russian and English meaning, e.g. «اللَّهُمَّ ارْحَمْهُمْ وَاحْفَظْهُمْ».`;
+Style: calm and warm, «ты» is not needed (news style), Russian first, then a natural English version for English-speaking Muslims. Title up to 70 characters, no emoji, no capital letters for emphasis. Text: 1–3 short sentences, up to 300 characters, who/what/where/when. «Что это значит для тебя» (mean): one line, a practical meaning for a Muslim reader (dua, awareness, patience), never a ruling; empty if there is none. Never ask for money, sadaqa or donations and never name funds or collections: the app has no verified funds yet. Dua: only for people in trouble (disaster, war, illness, refugees): a short well-known dua in Arabic with its Russian and English meaning, e.g. «اللَّهُمَّ ارْحَمْهُمْ وَاحْفَظْهُمْ».`;
 
 const NEWS_TOOL = {
   name: 'save_news',
@@ -142,7 +143,7 @@ const NEWS_TOOL = {
             mean: { type: 'string', description: 'Russian «Что это значит для тебя», one line, or empty' },
             mean_en: { type: 'string' },
             dua: { type: 'object', properties: { ar: { type: 'string' }, ru: { type: 'string' }, en: { type: 'string' } }, description: 'Only for people in trouble' },
-            button: { type: 'object', properties: { label: { type: 'string', description: 'Russian, 2–3 words' }, label_en: { type: 'string' }, url: { type: 'string', description: 'One of the allowed links' } }, description: 'Only if a section of the app really fits (Umrah news → Umrah, aid → Садака)' },
+            button: { type: 'object', properties: { label: { type: 'string', description: 'Russian, 2–3 words' }, label_en: { type: 'string' }, url: { type: 'string', description: 'One of the allowed links' } }, description: 'Only if a section of the app really fits (Umrah news → Umrah). Never a sadaqa or donation button.' },
             careful: { type: 'string', description: 'If the story is sensitive (politics close, a dispute possible), say why in Russian in a few words; it will wait aside for the owner.' },
           },
           required: ['ids', 'tag', 'title', 'text', 'title_en', 'text_en', 'mean', 'mean_en'],
