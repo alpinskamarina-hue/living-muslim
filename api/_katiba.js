@@ -9,6 +9,7 @@
 import { SONNET, logUsage } from './_route.js';
 import { APP_GUIDE } from './_appguide.js';
 import { SERVICES, commitsSince, notify } from './_hakim.js';
+import { askTool } from './_tool.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -132,11 +133,11 @@ ${team ? `Posts in the circle lately:\n${team}` : ''}
 <app_guide>
 ${APP_GUIDE}
 </app_guide>`;
-  const r = await client.messages.create({
+  const r = await askTool(client, {
     model: SONNET, max_tokens: 3000, system: VOICE,
-    tools: [DRAFTS_TOOL], tool_choice: { type: 'tool', name: 'save_drafts' },
+    tools: [DRAFTS_TOOL],
     messages: [{ role: 'user', content: input }],
-  });
+  }, 'save_drafts');
   logUsage(ask ? 'katiba-ask' : 'katiba-morning', SONNET, r.usage);
   const use = r.content.find((x) => x.type === 'tool_use');
   const list = Array.isArray(use?.input?.drafts) ? use.input.drafts : [];
@@ -212,15 +213,15 @@ export async function katibaRewrite(token, client, id, ask) {
   const d = (list.drafts || []).find((x) => x.id === Number(id));
   if (!d || d.status === 'published') return { error: 'none' };
   const [t, x] = split(d.body); const [te, xe] = split(d.en);
-  const r = await client.messages.create({
+  const r = await askTool(client, {
     model: SONNET, max_tokens: 1500, system: VOICE,
-    tools: [REWRITE_TOOL], tool_choice: { type: 'tool', name: 'save_post' },
+    tools: [REWRITE_TOOL],
     messages: [{ role: 'user', content: `The owner asks to change this post: «${String(ask).slice(0, 600)}».
 Keep what he did not ask to change. Change both languages the same way. Allowed button links:\n${LINKS.join('\n')}
 
 Post now:
 ${JSON.stringify({ title: t, text: x, title_en: te, text_en: xe, button: d.link ? { label: d.link.l, label_en: d.link.l_en, url: d.link.u } : null, card: d.card })}` }],
-  });
+  }, 'save_post');
   logUsage('katiba-rewrite', SONNET, r.usage);
   const u = r.content.find((c) => c.type === 'tool_use')?.input;
   if (!u) return { error: 'model' };

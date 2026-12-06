@@ -15,6 +15,7 @@ import YAML from 'yaml';
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { googleToken } from './_ga.js';
+import { askTool } from './_tool.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -320,12 +321,12 @@ const NOTE_TOOL = {
 async function tidyNote(client, a, words) {
   if (!client) return { points: [words], reply: '' };
   try {
-    const r = await client.messages.create({
+    const r = await askTool(client, {
       model: SONNET, max_tokens: 600,
       system: 'You are Марьям Катиба, the writer of Living Muslim. The owner, Ильгиз, read a draft article of the blog and says what to change. Turn his words (often spoken, with filler) into short clear points for the authors. Keep his meaning exactly, add nothing of your own.',
-      tools: [NOTE_TOOL], tool_choice: { type: 'tool', name: 'save_note' },
+      tools: [NOTE_TOOL],
       messages: [{ role: 'user', content: `Article: «${a.title}» (${a.lang}).\nHis words: «${String(words).slice(0, 1500)}»` }],
-    });
+    }, 'save_note');
     logUsage('blog-note', SONNET, r.usage);
     const u = r.content.find((c) => c.type === 'tool_use')?.input;
     const points = (u?.points || []).map((p) => String(p).trim()).filter(Boolean).slice(0, 12);
