@@ -501,6 +501,8 @@ export function App() {
       if (g === 'ai') { setAiOpen(true); return true; }
       // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
       if (g === 'hakim') { try { if (u.searchParams.get('tab') === 'pay') sessionStorage.setItem('lm.hkView', 'pay'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Амин» (почта): his push, or the way back from Zoho after «Разрешить» (?go=amin&amin=ok|plan|…).
+      if (g === 'amin') { try { sessionStorage.setItem('lm.admTab', 'amin'); const r = u.searchParams.get('amin'); if (r) sessionStorage.setItem('lm.aminRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
@@ -509,7 +511,7 @@ export function App() {
       return true;
     };
     try {
-      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
+      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
     } catch { /* */ }
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') handle(e.data.url); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);

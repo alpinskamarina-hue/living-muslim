@@ -5,7 +5,7 @@
 // owner's last «Я пополнил» / «Сейчас там $…» minus what was counted since.
 // An answer refused for money («credit balance is too low») is written to lm_ai_cost_err: Hakim pushes at once.
 // src names who spends: app (Марьям и Юсуф), guest (лендинг), hakim, katiba, blog, book, food, translate, khutba,
-// circle, remember, transcribe. Prices: $ per million tokens, from the Claude API price list (03.11.2026).
+// circle, remember, transcribe, hq, amin. Prices: $ per million tokens, from the Claude API price list (03.11.2026).
 import Anthropic from '@anthropic-ai/sdk';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';

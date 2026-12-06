@@ -7,6 +7,7 @@ import { gaCron, gaRefresh } from './_ga.js';
 import { aiClient } from './_aicost.js';
 import { hakimCron, hakimOwner } from './_hakim.js';
 import { katibaCron } from './_katiba.js';
+import { aminCallback, aminCron } from './_amin.js';
 import { blogCron } from './_blog.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
@@ -390,6 +391,12 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
     }
   }
+  // Амин: Zoho sends the owner back here after «Разрешить» (vercel.json /amin/zoho → ?amin=cb, api/_amin.js).
+  if (req.query?.amin === 'cb') {
+    const to = await aminCallback(secret, req.query).catch((e) => { console.error('amin cb', e?.message); return 'https://living-muslim.app/app/?go=amin&amin=error'; });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(302, to);
+  }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
   webpush.setVapidDetails('mailto:alpinskamarina@gmail.com', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
 
@@ -425,5 +432,6 @@ export default async function handler(req, res) {
   const hakim = await hakimCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('hakim') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   const katiba = await katibaCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('katiba') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   const blog = await blogCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('blog') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog });
+  const amin = await aminCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('amin') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin });
 }
