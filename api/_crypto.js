@@ -23,8 +23,8 @@ const TOP = [
 // Demo rates (only for test links, so the screens show believable numbers).
 const DEMO_RATE = { usdttrc20: 1.082, usdterc20: 1.082, usdtbsc: 1.082, eth: 0.000313, btc: 0.0000113, sol: 0.0071, ton: 0.205, ltc: 0.0118, trx: 4.05, bnb: 0.0016, usdcsol: 1.082 };
 
-const key = () => process.env.NOWPAYMENTS_API_KEY || '';
-const np = async (path, init = {}) => {
+export const key = () => process.env.NOWPAYMENTS_API_KEY || '';
+export const np = async (path, init = {}) => {
   const r = await fetch(`${NP}${path}`, { ...init, headers: { 'x-api-key': key(), 'Content-Type': 'application/json', ...(init.headers || {}) }, signal: AbortSignal.timeout(15000) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`np ${path} ${r.status} ${JSON.stringify(j).slice(0, 200)}`);
@@ -105,6 +105,9 @@ async function newOp(req, res) {
         order_description: `Living Muslim ${NAME[plan]}`, ipn_callback_url: `${site}/api/invest?op=crypto-ipn`, is_fee_paid_by_user: false,
       }),
     });
+    // The buyer's country for the accountant (EU VAT on digital services goes by it); khazin.sql, best-effort.
+    const country = String(req.headers['x-vercel-ip-country'] || '').slice(0, 2);
+    if (country) await rpc('lm_khazin_country', { p_secret: secret, p_id: p.id, p_country: country }).catch(() => null);
     const saved = await rpc('lm_crypto_attach', { p_secret: secret, p_id: p.id, p_np_id: String(j.payment_id), p_cur: j.pay_currency, p_amount: Number(j.pay_amount), p_address: j.pay_address, p_status: j.payment_status || 'waiting' });
     return res.status(200).json({ ok: true, id: p.id, no: saved?.no ?? p.no, plan, eur: PLANS[plan], pay_currency: j.pay_currency, pay_amount: Number(j.pay_amount), pay_address: j.pay_address, extra: j.payin_extra_id || null, expires: j.expiration_estimate_date || null, status: j.payment_status || 'waiting' });
   } catch (e) {
@@ -113,7 +116,7 @@ async function newOp(req, res) {
   }
 }
 
-async function save(np_id, j) {
+export async function save(np_id, j) {
   return rpc('lm_crypto_update', {
     p_secret: process.env.PUSH_SECRET, p_np_id: String(np_id), p_status: j.payment_status || null,
     p_paid: j.actually_paid != null ? Number(j.actually_paid) : null, p_out: j.outcome_amount != null ? Number(j.outcome_amount) : null, p_out_cur: j.outcome_currency || null,
@@ -157,9 +160,9 @@ async function receipt(p) {
 <p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
   await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: p.email }], subject: en ? `Living Muslim receipt ${p.no}` : `Чек Living Muslim ${p.no}`, htmlContent: html }, 'crypto');
 }
-async function notifyOwner(p) {
+export async function notifyOwner(p) {
   await receipt(p).catch((e) => console.error('crypto: receipt', e?.message));
-  await telegram([`<b>Оплата криптой</b> 💚`, `${NAME[p.plan] || p.plan} · €${p.eur}`, `${p.actually_paid ?? p.pay_amount} ${String(p.pay_currency || '').toUpperCase()}`, p.until ? `Pro до ${new Date(p.until).toLocaleDateString('ru-RU')}` : '', '', 'Все: Для владельца → Оплаты'].filter(Boolean).join('\n'), 'crypto');
+  await telegram([`<b>Оплата криптой</b> 💚`, `${NAME[p.plan] || p.plan} · €${p.eur}`, `${p.actually_paid ?? p.pay_amount} ${String(p.pay_currency || '').toUpperCase()}`, p.until ? `Pro до ${new Date(p.until).toLocaleDateString('ru-RU')}` : '', '', 'Все: Штаб → Хазин'].filter(Boolean).join('\n'), 'crypto');
 }
 
 async function ipnOp(req, res) {

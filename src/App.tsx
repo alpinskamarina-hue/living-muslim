@@ -500,7 +500,11 @@ export function App() {
       if (g === 'workouts') { try { sessionStorage.setItem('lm.hview', 'workouts'); } catch { /* */ } go({ practice: 'health' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
       // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
-      if (g === 'hakim') { try { if (u.searchParams.get('tab') === 'pay') sessionStorage.setItem('lm.hkView', 'pay'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Оплаты» moved from Хаким to Хазин (06.12.2026): old pushes ?go=hakim&tab=pay open Хазин → Расходы.
+      if (g === 'hakim') { try { if (u.searchParams.get('tab') === 'pay') { sessionStorage.setItem('lm.admTab', 'khazin'); sessionStorage.setItem('lm.kzView', 'spend'); } } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'khazin') { try { sessionStorage.setItem('lm.admTab', 'khazin'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Pro заканчивается» letter from Хазин: straight to «Мой тариф».
+      if (g === 'pro') { go({ profile: 'pro' }); return true; }
       // «Амин» (почта): his push, or the way back from Zoho after «Разрешить» (?go=amin&amin=ok|plan|…).
       if (g === 'amin') { try { sessionStorage.setItem('lm.admTab', 'amin'); const r = u.searchParams.get('amin'); if (r) sessionStorage.setItem('lm.aminRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }

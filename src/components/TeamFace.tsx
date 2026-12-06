@@ -16,7 +16,7 @@ export const TEAM: Record<string, TeamMember> = {
   fb: { name: 'Обращения', role: 'Юсуф и Марьям', c1: '#2f8f88', c2: '#14504c', sign: 'chat', look: 'pair' },
   amin: { name: 'Амин', role: 'почта', c1: '#b4583a', c2: '#6a2c1b', sign: 'mail', look: 'brother2' },
   mod: { name: 'Модератор', role: 'проверки', c1: '#6d6a8a', c2: '#2f2d45', sign: 'shield', look: 'brother' },
-  // ideas, not hired yet (Штаб shows them as «можно добавить»): mod above and khazin
+  // Хазин, the treasurer (hired 06.12.2026)
   khazin: { name: 'Хазин', role: 'казна и оплаты', c1: '#a8792a', c2: '#5e4010', sign: 'coin', look: 'brother3' },
 };
 

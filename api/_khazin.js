@@ -1,0 +1,198 @@
+// «Хазин», казначей в «Штабе» (06.12.2026, supabase/khazin.sql, макет /mnt/project-files/khazin/mockup.png).
+// Every 15 minutes (api/push-tick.js → khazinCron): asks NOWPayments about payments that are stuck (the IPN usually
+// comes first, this is the safety net), catches underpayments, sends the «Pro ends in 3 days» letter and the digest.
+// The owner's buttons come through api/ask.js op 'khazin' → khazinOwner.
+// He never moves money: no refunds, no payouts, no changes in NOWPayments. A refund is the owner's own click there.
+import { rpc as sb, brevo, esc, isEmail } from './_founders.js';
+import { key as npKey, np, save, notifyOwner } from './_crypto.js';
+import { notify } from './_hakim.js';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+const NAME = { month: 'Pro · месяц', year: 'Pro · год', family: 'Family · год' };
+const NAME_EN = { month: 'Pro · 1 month', year: 'Pro · 1 year', family: 'Family · 1 year' };
+const URL_ROOM = '/app/?go=khazin';
+export const RULES = { grace: 'ask', remind: 'self', digest: 'mon', push: true };
+
+async function asOwner(fn, args, token) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+function ams(at = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map((x) => [x.type, x.value]));
+  return { hh: +p.hour, mm: +p.minute, wd: p.weekday };
+}
+const coin = (c) => String(c || '').toUpperCase().replace(/^USDT(TRC20|ERC20|BSC|SOL)$/, 'USDT $1').replace(/^USDT BSC$/, 'USDT BEP20');
+const eur = (n) => `€${(Math.round(Number(n || 0) * 100) / 100).toFixed(2)}`;
+/** How much is missing, in euro (the shortfall share of the price). */
+export function shortEur(p) {
+  const need = Number(p.pay_amount) || 0, got = Number(p.actually_paid) || 0;
+  if (!need || got >= need) return 0;
+  return Math.round(((need - got) / need) * Number(p.eur) * 100) / 100;
+}
+
+// ===== letters to the person (from hello@, Амин reads the replies) =====
+
+function letter(lang, title, paras) {
+  const en = lang === 'en';
+  return `<div style="font-family:Arial,sans-serif;color:#2b2219;max-width:520px">
+<h2 style="font-family:Georgia,serif;color:#11553a">${esc(title)}</h2>
+${paras.map((x) => `<p>${x}</p>`).join('\n')}
+<p style="font-style:italic">${en ? 'BarakAllahu feek.' : 'БаракаЛлаху фика.'}</p>
+<p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
+}
+async function send(to, subject, html) {
+  const sender = process.env.BREVO_SENDER;
+  if (!sender || !process.env.BREVO_API_KEY || !isEmail(String(to || ''))) return false;
+  await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: to }], subject, htmlContent: html }, 'khazin');
+  return true;
+}
+/** «Попросить доплатить»: we got less; reply to this letter and we help (top up or refund). No link to pay. */
+async function askPayLetter(p) {
+  const en = p.lang === 'en';
+  const need = `${p.pay_amount} ${coin(p.pay_currency)}`, got = `${p.actually_paid ?? 0} ${coin(p.pay_currency)}`;
+  const diff = `${Math.round((Number(p.pay_amount) - Number(p.actually_paid || 0)) * 1e6) / 1e6} ${coin(p.pay_currency)}`;
+  const plan = (en ? NAME_EN : NAME)[p.plan] || p.plan;
+  const html = en
+    ? letter('en', 'Your payment came in not in full', [`Assalamu alaykum! We received <b>${esc(got)}</b> of <b>${esc(need)}</b> for ${esc(plan)} (receipt ${esc(p.no)}). <b>${esc(diff)}</b> is missing. This often happens when an exchange or a wallet takes its fee from the amount.`, 'Just reply to this letter and we will help: tell you how to send the rest, or return the transfer. Nothing is charged by itself.'])
+    : letter('ru', 'Оплата пришла не полностью', [`Ассаляму алейкум! Мы получили <b>${esc(got)}</b> из <b>${esc(need)}</b> за ${esc(plan)} (чек ${esc(p.no)}). Не хватает <b>${esc(diff)}</b>. Так бывает, когда биржа или кошелёк вычитает свою комиссию из суммы.`, 'Просто ответь на это письмо, и мы поможем: подскажем, как доплатить, или вернём перевод. Само ничего не спишется.']);
+  return send(p.email, en ? `Living Muslim: payment ${p.no} is not complete` : `Living Muslim: оплата ${p.no} пришла не полностью`, html);
+}
+/** «Pro заканчивается через 3 дня»: nothing renews by itself. */
+async function renewLetter(p) {
+  const en = p.lang === 'en';
+  const until = new Date(p.until).toLocaleDateString(en ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
+  const plan = (en ? NAME_EN : NAME)[p.plan] || p.plan;
+  const link = 'https://living-muslim.app/app/?go=pro';
+  const html = en
+    ? letter('en', `Your ${plan} ends on ${until}`, ['Assalamu alaykum! Nothing renews by itself and nothing will be charged.', `If you want to keep Pro, you can pay for the next period in the app: <a href="${link}">Profile → My plan</a>. If not, everything you made stays, only Pro features close.`])
+    : letter('ru', `Твой ${plan} заканчивается ${until}`, ['Ассаляму алейкум! Ничего не продлится само и ничего не спишется.', `Если хочешь остаться в Pro, оплати следующий срок в приложении: <a href="${link}">Профиль → Мой тариф</a>. Если нет, всё твоё останется, закроются только возможности Pro.`]);
+  return send(p.email, en ? `Living Muslim: ${plan} ends on ${until}` : `Living Muslim: ${plan} заканчивается ${until}`, html);
+}
+
+// ===== one round =====
+
+export async function khazinRound(secret, { force = false } = {}) {
+  const d = await sb('lm_khazin_cron', { p_secret: secret });
+  if (!d) return 'nosql';
+  if (!d.hired && !force) return 'not hired';
+  const R = { ...RULES, ...(d.rules || {}) };
+  const note = (kind, text, pay = null, st = null) => sb('lm_khazin_note', { p_secret: secret, p_kind: kind, p_text: text, p_pay: pay, p_st: st }).catch(() => null);
+  const push = (title, body) => (R.push === false ? 0 : notify(secret, title, body, { url: URL_ROOM }).catch(() => 0));
+  const out = { checked: 0, fresh: 0, partial: 0, grace: 0, reminded: 0, digest: false };
+
+  // 1. stuck payments: ask NOWPayments (only with the real key; test links have none)
+  if (npKey()) {
+    for (const p of d.stuck || []) {
+      try {
+        const j = await np(`/payment/${encodeURIComponent(p.np_id)}`);
+        const s = await save(p.np_id, j);
+        out.checked++;
+        if (s?.fresh) {
+          out.fresh++;
+          await notifyOwner(s).catch(() => false);
+          await note('pro', `Оплата ${s.no} подтвердилась при проверке: ${NAME[s.plan] || s.plan}, ${eur(s.eur)}, Pro выдан`, s.id);
+        } else if (j.payment_status && j.payment_status !== p.status) {
+          await note('check', `Оплата ${NAME[p.plan] || p.plan}: «${p.status}» → «${j.payment_status}»`, p.id);
+        }
+      } catch (e) { console.error('khazin: check', p.np_id, e?.message); }
+      await sb('lm_khazin_mark', { p_secret: secret, p_id: p.id, p_what: 'checked' }).catch(() => null);
+    }
+  }
+
+  // 2. underpayments: a small one may get Pro by itself (rule «grace»), the rest go to «Решить» with a push once
+  const again = await sb('lm_khazin_cron', { p_secret: secret }).catch(() => d);
+  for (const p of again?.partial || []) {
+    const short = shortEur(p);
+    if (R.grace === 'self' && short > 0 && short <= 0.5) {
+      const g = await sb('lm_khazin_grant', { p_secret: secret, p_id: p.id }).catch(() => null);
+      if (g) { out.grace++; await note('grace', `Недоплата ${eur(short)} (комиссия биржи): Pro выдал сам по твоему правилу`, p.id); continue; }
+    }
+    out.partial++;
+    await note('partial', `Недоплата: ${p.actually_paid ?? 0} из ${p.pay_amount} ${coin(p.pay_currency)} за ${NAME[p.plan] || p.plan}, не хватает ${eur(short)}`, p.id);
+    await push('Хазин · недоплата', `Прислали ${p.actually_paid ?? 0} из ${p.pay_amount} ${coin(p.pay_currency)} (${NAME[p.plan] || p.plan}). Решить: дать Pro, попросить доплатить или вернуть.`);
+  }
+
+  // 3. «Pro ends in 3 days»: the letter (rule remind = self); «ask» waits for his button in «Решить»
+  if (R.remind === 'self') {
+    for (const p of d.renew || []) {
+      const full = await sb('lm_khazin_pay', { p_secret: secret, p_id: p.id }).catch(() => null);
+      if (!full) continue;
+      const ok = await renewLetter(full).catch(() => false);
+      await sb('lm_khazin_mark', { p_secret: secret, p_id: p.id, p_what: 'reminded' }).catch(() => null);
+      if (ok) { out.reminded++; await note('remind', `Напомнил о продлении: ${NAME[p.plan] || p.plan} до ${new Date(p.until).toLocaleDateString('ru-RU')}`, p.id); }
+    }
+  }
+
+  // 4. the digest at 08:00 Amsterdam: every day, on Mondays (the week), or only on days with payments
+  const a = ams();
+  const today = new Date().toISOString().slice(0, 10);
+  const want = a.hh === 8 && a.mm < 15 && d.st?.digest_day !== today && (R.digest === 'day' || (R.digest === 'mon' && a.wd === 'Mon') || (R.digest === 'pay' && Number(d.day?.n) > 0));
+  if (want || force === 'digest') {
+    const w = R.digest === 'mon' || force === 'digest' ? d.week : d.day;
+    const span = R.digest === 'mon' || force === 'digest' ? 'Неделя' : 'Сутки';
+    const plans = Object.entries(w?.plans || {}).map(([k, n]) => `${NAME[k] || k}: ${n}`).join(', ');
+    const text = Number(w?.n) ? `${span}: пришло ${eur(w.eur)}, оплат ${w.n}${plans ? ` (${plans})` : ''}${w.out ? `. Выплачено в Trust Wallet ${Math.round(Number(w.out) * 100) / 100} USDT` : ''}.${d.open ? ` Ждут тебя: ${d.open}.` : ''}` : `${span}: оплат не было.${d.open ? ` Ждут тебя: ${d.open}.` : ''}`;
+    await note('digest', text, null, { digest_day: today });
+    if (force !== 'digest') await push('Хазин · касса', text);
+    out.digest = true;
+  }
+
+  await note('', '', null, { last: new Date().toISOString(), error: null, n: out });
+  return out;
+}
+
+export async function khazinCron(secret) {
+  const m = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', minute: '2-digit' }).format(new Date()));
+  if (m % 15 !== 7) return 'skip';
+  try { return await khazinRound(secret); } catch (e) {
+    await sb('lm_khazin_note', { p_secret: secret, p_kind: 'error', p_text: String(e?.message || e).slice(0, 300), p_pay: null, p_st: { error: String(e?.message || e).slice(0, 200) } }).catch(() => null);
+    throw e;
+  }
+}
+
+// ===== the owner's buttons =====
+
+export async function khazinOwner(res, b, token, secret) {
+  const owner = token && (await asOwner('lm_is_admin', {}, token).catch(() => false));
+  if (!owner) return res.status(403).json({ error: 'owner' });
+  if (!secret) return res.status(400).json({ error: 'nosecret' });
+  try {
+    if (b.act === 'check') return res.status(200).json({ r: await khazinRound(secret, { force: true }) });
+    if (b.act === 'digest') return res.status(200).json({ r: await khazinRound(secret, { force: 'digest' }) });
+    const id = String(b.id || '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return res.status(400).json({ error: 'id' });
+    const p = await sb('lm_khazin_pay', { p_secret: secret, p_id: id });
+    if (!p) return res.status(404).json({ error: 'none' });
+    if (b.act === 'askpay') {
+      if (!isEmail(String(p.email || ''))) return res.status(400).json({ error: 'noemail' });
+      const ok = await askPayLetter(p);
+      if (!ok) return res.status(502).json({ error: 'mail' });
+      await asOwner('lm_khazin_act', { p_id: id, p_act: 'askpay' }, token);
+      return res.status(200).json({ ok: true });
+    }
+    if (b.act === 'remind') {
+      if (!isEmail(String(p.email || ''))) return res.status(400).json({ error: 'noemail' });
+      const ok = await renewLetter(p);
+      if (!ok) return res.status(502).json({ error: 'mail' });
+      await sb('lm_khazin_mark', { p_secret: secret, p_id: id, p_what: 'reminded' });
+      await sb('lm_khazin_note', { p_secret: secret, p_kind: 'remind', p_text: `Напомнил о продлении по твоей кнопке: ${NAME[p.plan] || p.plan}`, p_pay: id, p_st: null });
+      return res.status(200).json({ ok: true });
+    }
+    if (b.act === 'np') {
+      // «Проверить в NOWPayments» on one payment
+      if (!npKey() || !p.np_id) return res.status(400).json({ error: 'nokey' });
+      const j = await np(`/payment/${encodeURIComponent(p.np_id)}`);
+      const s = await save(p.np_id, j);
+      if (s?.fresh) await notifyOwner(s).catch(() => false);
+      await sb('lm_khazin_mark', { p_secret: secret, p_id: id, p_what: 'checked' });
+      return res.status(200).json({ ok: true, status: j.payment_status, paid: j.actually_paid });
+    }
+    return res.status(400).json({ error: 'act' });
+  } catch (e) {
+    console.error('khazin owner', e?.message);
+    return res.status(500).json({ error: 'fail', detail: String(e?.message || e).slice(0, 200) });
+  }
+}

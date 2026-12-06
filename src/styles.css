@@ -8652,3 +8652,46 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .amn-steps input { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 11px; background: var(--surface); font-size: 14px; }
 .amn-steps .link-btn { padding: 0 4px; font-size: 12px; }
 .amn-allow { background: #1b4f9c !important; }
+
+/* «Штаб» → Хазин, казначей (06.12.2026): латунь #a8792a / #5e4010 */
+.hq-tag.cash { background: #f5e6c4; color: #6b4a12; } .hq-tag.ok { background: #e3f1e7; color: #1f6a3f; }
+.kz { display: flex; flex-direction: column; gap: 8px; }
+.kz-card { display: flex; flex-direction: column; gap: 6px; }
+.hq-dec > .kz-card { margin-top: 4px; }
+.kz-t { font-weight: 800; font-size: 14px; line-height: 1.35; }
+.kz-acts { flex-wrap: wrap; }
+.kz-acts button, .kz-acts a { min-width: 28%; }
+.kz-acts button.n { border-color: var(--line); color: var(--ink-2); }
+.kz-note { background: #fff4e0; border: 1px solid #efd58c; color: #6b5414; border-radius: 12px; padding: 9px 11px; font-size: 12.8px; line-height: 1.45; display: flex; flex-direction: column; gap: 7px; }
+.kz-note code { background: rgba(255,255,255,.6); padding: 1px 5px; border-radius: 6px; font-size: 12px; overflow-wrap: anywhere; }
+.kz-err { color: #a2321e; }
+.kz-hire { background: color-mix(in srgb, #a8792a 10%, var(--surface)); border-color: color-mix(in srgb, #a8792a 40%, var(--line)); }
+.kz-hire h3 { color: #5e4010; }
+.kz-btn { background: #8a6420 !important; border-color: #8a6420 !important; }
+.kz-src { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.kz-src b { display: flex; align-items: center; gap: 7px; }
+.kz-src small { color: var(--ink-2); font-size: 11.8px; line-height: 1.4; }
+.kz-pay { display: flex; align-items: center; gap: 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 12.8px; }
+.kz-pay.kz-dim { opacity: .75; }
+.kz-n { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kz-n small { color: var(--ink-2); font-size: 11.3px; }
+.kz-chk { align-self: flex-start; padding: 0; font-size: 11.5px; }
+.kz-v { text-align: right; font-weight: 800; white-space: nowrap; display: flex; flex-direction: column; }
+.kz-v small { color: var(--ink-2); font-weight: 500; font-size: 10.8px; }
+.kz-ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; background: var(--surface-2); color: var(--ink-2); }
+.kz-ic.ok { background: #e3f1e7; color: #1f6a3f; } .kz-ic.w { background: #fbefc9; color: #7a5a14; } .kz-ic.x { background: #fde3dd; color: #a2321e; }
+.kz-tot { background: #13294b; color: #fff; border-radius: 14px; padding: 11px 13px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+.kz-tot span { display: flex; flex-direction: column; } .kz-tot small { opacity: .75; font-size: 11.5px; }
+.kz-tot b { color: #f1d896; font-size: 20px; } .kz-tot.neg b { color: #ffb4a3; }
+.kz-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px; }
+.kz-box h4 { margin: 0 0 4px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+.kz-box h4 .link-btn { padding: 0; font-size: 12px; }
+.kz-r { display: flex; justify-content: space-between; gap: 10px; font-size: 12.8px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.kz-r:last-child { border-bottom: 0; } .kz-r small { color: var(--ink-2); font-weight: 500; }
+.kz-bar { height: 8px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin-top: 5px; }
+.kz-bar i { display: block; height: 100%; background: #b8862c; }
+.kz-cols { font-family: ui-monospace, Menlo, monospace; font-size: 11px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 9px; line-height: 1.55; color: var(--ink-2); }
+.kz-dl { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.kz-dl small { margin-left: auto; font-weight: 500; color: var(--ink-2); font-size: 11.5px; }
+.kz-months { margin-bottom: 0; }
+.kz-fire { align-self: center; color: var(--ink-2); font-size: 12px; margin-top: 6px; }
