@@ -62,9 +62,9 @@ export const postPhoto = (id: number) => {
 };
 
 /** Posts of one place, reloaded every 2 minutes while shown. */
-export function usePosts(on: boolean, code: string | null, open: string | null = null) {
+export function usePosts(on: boolean, code: string | null, open: string | null = null, limit = 30) {
   const [d, setD] = useState<PostList | null>(null);
-  const load = useCallback(() => postsGet(code, open).then((r) => { if (r) setD(r); }), [code, open]);
+  const load = useCallback(() => postsGet(code, open, limit).then((r) => { if (r) setD(r); }), [code, open, limit]);
   useEffect(() => {
     if (!on) return;
     setD(null); load();

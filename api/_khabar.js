@@ -106,7 +106,7 @@ export async function checkFeeds(cfg) {
 const LINKS = [
   '/umrah — Умра (поездки, «Ищут людей»)', '/app/?umrah=open — Умра: собрать круг и поехать вместе', '/app/?go=sadaqa — Садака',
   '/quran — Коран', '/prayer — время намаза', '/mosques — мечети рядом', '/ramadan — Рамадан', '/zakat — закят', '/halal — халяль-сканер',
-  '/app/?common=1 — главный круг', '/new — «Новый путь» для новых мусульман', '/courses — курсы',
+  '/app/?news=1 — круг Living Muslim News', '/app/?common=1 — главный круг', '/new — «Новый путь» для новых мусульман', '/courses — курсы',
 ];
 const linkOk = (u) => typeof u === 'string' && /^\/[a-z0-9/_?=&.-]*$/i.test(u) && u.length < 120;
 const TAGS = ['ummah', 'umrah', 'help', 'mosque', 'culture', 'science'];
@@ -282,7 +282,7 @@ export async function khabarDigest(secret, { force = false } = {}) {
   const time = /^\d{1,2}:\d{2}$/.test(cfg.digest_at || '') ? cfg.digest_at : '19:30';
   let at = atAmsterdam(a.day, time);
   if (Date.parse(at) < Date.now()) at = new Date(Date.now() + 2 * 60000).toISOString();
-  const id = await rpc('lm_khabar_digest', { p_secret: secret, p_day: a.day, p_d: { body, en, dua: help?.dua || null, srcs: srcs.slice(0, 8), link: { l: 'Все новости', l_en: 'All news', u: '/app/?common=1' }, at } });
+  const id = await rpc('lm_khabar_digest', { p_secret: secret, p_day: a.day, p_d: { body, en, dua: help?.dua || null, srcs: srcs.slice(0, 8), link: { l: 'Все новости', l_en: 'All news', u: '/app/?news=1' }, at } });
   if (id > 0 && cfg.push !== false) await notify(secret, 'Хабар · Умма за день', `Сводка из ${top.length} новостей готова. Утверди до ${time}, иначе она не уйдёт.`, { url: '/app/?go=khabar' }).catch(() => {});
   return `digest ${id}`;
 }

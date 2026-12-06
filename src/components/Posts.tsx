@@ -1,6 +1,6 @@
 // Posts: the feed of a circle (or of the common circle), one post card, the «Новый пост» sheet and the pinned bar
 // over a circle's chat. Server side: supabase/posts.sql.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
@@ -240,28 +240,21 @@ export function PostComposer({ code, team, open, onClose, onDone }: { code: stri
 }
 
 /** A whole feed: the common circle (code null) or one of my circles. */
-export function PostFeed({ code, open, empty, seenKey, api }: { code: string | null; open?: boolean; empty?: string; seenKey: string; api?: ReturnType<typeof usePosts> }) {
+/** place (only for the common feed, code null): 'news' = Хабар's posts only (the circle «Living Muslim News»), 'team' = all the others. */
+export function PostFeed({ code, open, empty, seenKey, api, place }: { code: string | null; open?: boolean; empty?: string; seenKey: string; api?: ReturnType<typeof usePosts>; place?: 'news' | 'team' }) {
   const own = usePosts(!api, code);
   const { d, load, patch } = api ?? own;
   const [compose, setCompose] = useState(false);
   const team = code === null;
-  // The common circle: «Все · Новости · Объявления», once Хабар's news are there (Living Muslim News).
-  const [only, setOnly] = useState<'all' | 'news' | 'team'>('all');
-  const hasNews = team && Boolean(d?.posts.some((p) => p.byk === 'khabar'));
-  const list = !hasNews || only === 'all' ? d?.posts : d?.posts.filter((p) => (only === 'news') === (p.byk === 'khabar'));
-  useEffect(() => { const top = d?.posts.filter((p) => !p.later).map((p) => p.at).sort().pop(); if (top) markPostSeen(seenKey, top); }, [d, seenKey]);
+  const list = useMemo(() => d && (team && place ? d.posts.filter((p) => (place === 'news') === (p.byk === 'khabar')) : d.posts), [d, team, place]);
+  useEffect(() => { const top = list?.filter((p) => !p.later).map((p) => p.at).sort().pop(); if (top) markPostSeen(seenKey, top); }, [list, seenKey]);
   // «Видели»: the posts of the common circle shown on this phone (the first 10 of the feed), once per phone.
-  useEffect(() => { if (team && d && !d.can) postHit(d.posts.filter((p) => !p.later && !p.hidden).slice(0, 10).map((p) => p.id), 'v'); }, [d, team]);
+  useEffect(() => { if (team && d && !d.can && list) postHit(list.filter((p) => !p.later && !p.hidden).slice(0, 10).map((p) => p.id), 'v'); }, [list, d, team]);
   return (
     <div className="ps-feed">
-      {d?.can && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {_t("Новый пост")}</button>}
+      {d?.can && place !== 'news' && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {_t("Новый пост")}</button>}
       {!d && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
-      {d && !d.posts.length && empty !== '' && <p className="tiny oc-pad ps-empty">{empty ?? _t("Постов пока нет.")}</p>}
-      {hasNews && (
-        <div className="ps-filt" role="tablist">
-          {([['all', _t("Все")], ['news', _t("Новости")], ['team', _t("Объявления")]] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={only === k} onClick={() => setOnly(k)}>{l}</button>)}
-        </div>
-      )}
+      {list && !list.length && empty !== '' && <p className="tiny oc-pad ps-empty">{empty ?? _t("Постов пока нет.")}</p>}
       {d && list?.map((p) => <PostCard key={p.id} p={p} boss={d.can} react onChange={(x) => (x ? patch(x) : load())} share={team} />)}
       {compose && <PostComposer code={code} team={team} open={open} onClose={() => setCompose(false)} onDone={() => { setCompose(false); load(); }} />}
     </div>

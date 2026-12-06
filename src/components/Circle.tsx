@@ -129,7 +129,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const asks = useAsks(personOn && isCloud);
   const [listOn, setListOn] = useState(() => {
     if (!isCloud || !myCircles().length) return false;
-    try { if (sessionStorage.getItem('lm.asksGo') || sessionStorage.getItem('lm.commonGo')) return true; } catch { /* */ }
+    try { if (sessionStorage.getItem('lm.asksGo') || sessionStorage.getItem('lm.commonGo') || sessionStorage.getItem('lm.newsGo')) return true; } catch { /* */ }
     try { if (sessionStorage.getItem('lm.chat') === chatCode || (!cLinkUsed && new URLSearchParams(location.search).get('c')) || sessionStorage.getItem('lm.umrahGo') || sessionStorage.getItem('lm.autojoin')) return false; } catch { /* */ }
     return true;
   });

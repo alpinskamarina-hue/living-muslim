@@ -10351,4 +10351,10 @@ export const EN: Record<string, string> = {
   "новости уммы": "news of the Ummah",
   "Новости": "News",
   "Объявления": "Announcements",
+  "Новости уммы: только факты, с источниками": "News of the Ummah: facts only, with sources",
+  "Living Muslim News, закреплён": "Living Muslim News, pinned",
+  "Новости уммы со всего мира: только факты, у каждой новости источники. Ведёт Хабар, публикует команда.": "News of the Ummah from around the world: facts only, every item with its sources. Run by Khabar, published by the team.",
+  "Закреплён у всех, выйти из него нельзя.": "Pinned for everyone, it can't be left.",
+  "новостей: {0}": "news: {0}",
+  "Скоро здесь появятся первые новости уммы.": "The first news of the Ummah will appear here soon.",
 };

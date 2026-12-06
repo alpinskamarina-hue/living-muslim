@@ -364,7 +364,7 @@ async function postPush(secret) {
         ? { title: String(text || '').split('\n')[0].slice(0, 60), body: String(text || '').split('\n').slice(1).join(' ').replace(/\s+/g, ' ').slice(0, 160) }
         : { title: 'Living Muslim', body: String(text || '').replace(/\s+/g, ' ').slice(0, 160) };
     try {
-      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `post-${p.id}`, url: '/app/?common=1' }), { TTL: 6 * 3600 });
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `post-${p.id}`, url: p.byk === 'khabar' ? '/app/?news=1' : '/app/?common=1' }), { TTL: 6 * 3600 });
       sent++;
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
