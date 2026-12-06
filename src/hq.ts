@@ -13,7 +13,7 @@ const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 /** The old tabs of «Для владельца»; each one is now a tile in «Вручную». */
-export type ManualKey = 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'nikah' | 'blog';
+export type ManualKey = 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'nikah' | 'blog' | 'pay';
 export const MANUAL: Record<ManualKey, [string, string]> = {
   stats: ['Аналитика', 'посещения, откуда, почты'],
   sections: ['Разделы', 'что открывают и делают'],
@@ -27,6 +27,7 @@ export const MANUAL: Record<ManualKey, [string, string]> = {
   halal: ['Халяль', 'знаки на проверку'],
   founders: ['Основатели', 'взносы'],
   sadaqa: ['Садака', 'фонды'],
+  pay: ['Оплаты', 'крипта: тарифы и статусы'],
   courses: ['Курсы', 'видео и порядок'],
 };
 
@@ -48,7 +49,7 @@ export const AGENTS: Agent[] = [
   { id: 'katiba', name: 'Марьям Катиба', role: 'Ведёт главный круг и блог', does: 'Утром черновики постов, статьи на утверждение', manual: ['blog', 'open'] },
   { id: 'fb', name: 'Обращения', role: 'Юсуф и Марьям приносят от людей', does: 'Жалобы, вопросы и идеи; Хаким сверяет с ошибками', manual: [] },
   { id: 'amin', name: 'Амин · модератор', role: 'Жалобы, анкеты никаха, гиды, учителя, халяль-знаки', does: '', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'], soon: true, letter: 'А' },
-  { id: 'khazin', name: 'Хазин · казначей', role: 'Садака, основатели, будущие оплаты', does: '', manual: ['founders', 'sadaqa', 'courses'], soon: true, letter: 'Х' },
+  { id: 'khazin', name: 'Хазин · казначей', role: 'Садака, основатели, будущие оплаты', does: '', manual: ['pay', 'founders', 'sadaqa', 'courses'], soon: true, letter: 'Х' },
 ];
 export const agentOf = (id: AgentId) => AGENTS.find((a) => a.id === id)!;
 

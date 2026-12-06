@@ -83,7 +83,7 @@ const SCREENS: Record<ManualKey, () => React.ReactNode> = {
   stats: () => <AdminStats />, sections: () => <AdminSections />, services: () => <AdminServices />, courses: () => <AdminCourses />,
   reports: () => <AdminReports />, halal: () => <AdminHalal />, guides: () => <AdminGuides />, open: () => <AdminOpen />,
   teach: () => <AdminTeachers />, founders: () => <AdminFounders />, sadaqa: () => <AdminSadaqa />, nikah: () => <AdminNikah />,
-  blog: () => <AdminBlogComments />,
+  blog: () => <AdminBlogComments />, pay: () => <AdminCrypto />,
 };
 
 interface Mail { profiles: number; with_email: number; news: number; news_wait: number; moments: { k: string; n: number }[]; list: string[] }
@@ -586,6 +586,52 @@ function AdminFounders() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+// «Оплаты» (06.12.2026): crypto payments through NOWPayments (supabase/crypto-pay.sql, api/_crypto.js).
+interface APay { id: string; plan: string; eur: number; status: string; pay_currency: string | null; pay_amount: number | null; actually_paid: number | null; outcome_amount: number | null; outcome_currency: string | null; created: string; paid: string | null; until: string | null; email: string; np_id: string | null; nick: string | null; name: string | null }
+interface ACrypto { week_eur: number; week_n: number; all_eur: number; all_n: number; wait_n: number; list: APay[] }
+const PAY_PLAN: Record<string, string> = { month: 'Pro месяц', year: 'Pro год', family: 'Family' };
+const PAY_ST: Record<string, [string, string]> = {
+  finished: ['оплачено', 'ok'], waiting: ['ждём перевод', 'w'], confirming: ['ждём сеть', 'w'], confirmed: ['ждём сеть', 'w'], sending: ['отправляем тебе', 'w'],
+  partially_paid: ['мало, доплата', 'x'], expired: ['время вышло', 'n'], failed: ['ошибка', 'x'], refunded: ['возврат', 'n'],
+};
+function AdminCrypto() {
+  const [d, setD] = useState<ACrypto | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { call<ACrypto>('lm_admin_crypto', {}).then((r) => setD(r)).catch((e) => setErr(/404|Could not find/.test(String(e)) ? 'Сначала запусти supabase/crypto-pay.sql в Supabase → SQL Editor.' : 'Не получилось загрузить. Проверь интернет.')); }, []);
+  if (err) return <p className="pro-note">{err}</p>;
+  if (!d) return <p className="tiny">Загружаю…</p>;
+  const dt = (x: string | null) => (x ? new Date(x).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+  const csv = () => {
+    const head = ['Дата', 'Тариф', 'Цена EUR', 'Статус', 'Монета', 'Сумма', 'Получено', 'Пришло тебе', 'Валюта', 'Pro до', 'Почта', 'Ник', 'NOWPayments ID'];
+    const rows = d.list.map((x) => [x.paid || x.created, PAY_PLAN[x.plan] ?? x.plan, x.eur, PAY_ST[x.status]?.[0] ?? x.status, (x.pay_currency || '').toUpperCase(), x.pay_amount ?? '', x.actually_paid ?? '', x.outcome_amount ?? '', (x.outcome_currency || '').toUpperCase(), x.until ?? '', x.email, x.nick ?? '', x.np_id ?? '']);
+    const text = [head, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
+    a.download = `living-muslim-oplaty-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  };
+  return (
+    <div className="adm-sec">
+      <div className="cpa-kp"><div><b>€{Number(d.week_eur).toLocaleString('ru-RU')}</b><small>за 7 дней</small></div><div><b>{d.week_n}</b><small>оплат</small></div><div><b>{d.wait_n}</b><small>ждут</small></div></div>
+      <p className="tiny">Всего: €{Number(d.all_eur).toLocaleString('ru-RU')}, оплат: {d.all_n}. Всё уходит на USDT TRC20 (Trust Wallet), комиссия NOWPayments ≈ 0,5%. Подробности каждой оплаты: в панели NOWPayments → Payments history.</p>
+      {!d.list.length && <p className="tiny">Пока оплат нет.</p>}
+      <div className="fd-alist">
+        {d.list.map((x) => {
+          const st = PAY_ST[x.status] ?? [x.status, 'n'];
+          return (
+            <div key={x.id} className="fd-arow">
+              <b>{PAY_PLAN[x.plan] ?? x.plan} · €{x.eur} · <span className={`cpa-pill ${st[1]}`}>{st[0]}</span></b>
+              <small>{x.actually_paid ?? x.pay_amount ?? '—'} {(x.pay_currency || '').toUpperCase()}{x.outcome_amount ? ` → тебе ${x.outcome_amount} ${(x.outcome_currency || '').toUpperCase()}` : ''} · {dt(x.paid || x.created)}</small>
+              <small>{x.nick ? `@${x.nick}` : x.name || 'без ника'}{x.email ? ` · ${x.email}` : ''}{x.until ? ` · Pro до ${new Date(x.until).toLocaleDateString('ru-RU')}` : ''}</small>
+            </div>
+          );
+        })}
+      </div>
+      {d.list.length > 0 && <button type="button" className="ghost-btn big-btn" onClick={csv}>Выгрузить для бухгалтера (CSV)</button>}
     </div>
   );
 }

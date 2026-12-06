@@ -12,6 +12,8 @@ export interface Nudge {
   key: string; text: string; yes: string; ask: string;
   /** «Всё ли получается?» (src/feedback.ts): four one-tap answers and «Не спрашивай меня больше». */
   pulse?: { trig: string; sec: string };
+  /** Instead of opening the chat, «yes» does this (e.g. the renewal reminder opens the Pro screen). */
+  act?: () => void;
 }
 
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };

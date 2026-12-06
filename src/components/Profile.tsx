@@ -47,7 +47,7 @@ import { METHODS, type DayTimes } from '../prayer';
 import { CityPicker } from './CityPicker';
 import { addDays, dayKey, daysBetween, hhmm, plural } from '../dates';
 import { activeLimit, initialState, slotsUsed } from '../store';
-import { _t, _tj, LANG } from '../i18n';
+import { _t, _tj, LANG, LOC } from '../i18n';
 import { TeacherPage } from './Teacher';
 import { FoundersPage, FounderTerms, tierName, type FounderStart } from './Founders';
 import { FounderBadge } from './FounderBadge';
@@ -283,10 +283,11 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         </button>
       )}
 
-      {LIMITS_ON && (
+      {/* 06.12.2026: while tariffs are off, only the owner (to check crypto payment) and people who paid see this row («Мой тариф»). */}
+      {(LIMITS_ON || plan.owner || (plan.founder && !cachedFounder()?.tier)) && (
       <button type="button" className="pro-entry" onClick={() => go('pro')}>
         <span className="pro-badge">PRO</span>
-        <span><b>Living Muslim Pro</b><small>{plan.owner ? _t("Ты владелец: всё открыто, без тарифа") : plan.gift ? _t("Pro в подарок на первый год") : plan.early ? _t("Ты в списке первых: Pro открыт") : plan.trial ? _t("Pro открыт ещё {0} {1}. Потом по 3", plan.daysLeft, plural(plan.daysLeft, _t("день"), _t("дня"), _t("дней"))) : _t("Сейчас бесплатный: по 3. Первый год Pro −37%")}</small></span>
+        <span><b>Living Muslim Pro</b><small>{plan.owner ? _t("Ты владелец: всё открыто. Здесь можно проверить оплату криптой") : plan.founder && !cachedFounder()?.tier ? (plan.founderUntil ? _t("Мой тариф: Pro до {0}", plan.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long' })) : _t("Мой тариф: Pro навсегда")) : plan.gift ? _t("Pro в подарок на первый год") : plan.early ? _t("Ты в списке первых: Pro открыт") : plan.trial ? _t("Pro открыт ещё {0} {1}. Потом по 3", plan.daysLeft, plural(plan.daysLeft, _t("день"), _t("дня"), _t("дней"))) : _t("Сейчас бесплатный: по 3. Первый год Pro −37%")}</small></span>
         <i aria-hidden="true">›</i>
       </button>
       )}

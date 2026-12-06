@@ -3,6 +3,8 @@ import { IcT } from './LIcon';
 import { plural } from '../dates';
 import { FREE, PRO as PRO_LIM, PRICES, type PlanId, usePlan, joinEarly, earlyPlan, leftLabel, inviteFriend } from '../plan';
 import { _t, _tj, LOC } from '../i18n';
+import { CryptoPay } from './CryptoPay';
+import { cachedFounder } from '../founders';
 
 // Pricing screen. 7 days of Pro open from the first day, then Free «по 3». No payments yet:
 // «Оформить» puts the person on the list of first buyers and keeps Pro open until payment starts.
@@ -28,10 +30,10 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
   const [note, setNote] = useState('');
   const mine = earlyPlan();
 
-  const buy = () => {
-    joinEarly(plan);
-    setNote(_t("Ты в списке первых. Оплату ещё не подключили, поэтому Pro остаётся открытым, пока она не появится. Тогда приложение спросит тебя, само ничего не спишется."));
-  };
+  // 06.12.2026: оплата криптой через NOWPayments (CryptoPay.tsx). Nothing renews by itself.
+  const [paying, setPaying] = useState(false);
+  const buy = () => setPaying(true);
+  const paid = p.founder && !cachedFounder()?.tier; // Pro I paid for (crypto) or got as a gift, not a founder level
   const soon = (what: string) => setNote(_t("{0} появится, когда подключим оплату.", what));
 
   return (
@@ -45,6 +47,8 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
 
       {p.owner ? (
         <div className="pro-on"><IcT t={_t("✓ Ты владелец приложения: всё открыто, тарифов для тебя нет")} /></div>
+      ) : paid ? (
+        <div className="pro-on">{p.founderUntil ? _tj("✓ Pro до {0}", p.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })) : _t("✓ Pro навсегда")}<small>{_t("Ничего не продлится само. Продлить можно здесь в любой момент")}</small></div>
       ) : p.founder ? (
         <div className="pro-on"><IcT t={p.founderUntil ? _tj("✓ Pro от Круга основателей, до {0}", p.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })) : _t("✓ Pro навсегда: вы в Круге основателей")} /><small>{_t("ДжазакаЛлаху хайран за вклад в приложение")}</small></div>
       ) : p.gift && p.giftEnds ? (
@@ -72,7 +76,9 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
         <small>{PRICES[plan].note}</small>
       </div>
 
-      {!p.early && !p.owner && !p.gift && <button type="button" className="pri-btn big-btn" onClick={buy}>{_tj("{0} за {1}", p.trial ? _t("Оставить Pro") : _t("Вернуть Pro"), PRICES[plan].price)}</button>}
+      {!p.owner && !p.gift && (!p.founder || paid) && <button type="button" className="pri-btn big-btn" onClick={buy}>{_tj("{0} за {1}", paid ? _t("Продлить") : p.trial ? _t("Оставить Pro") : _t("Оформить Pro"), PRICES[plan].price)}</button>}
+      {p.owner && <button type="button" className="ghost-btn big-btn" onClick={buy}>{_tj("Проверить оплату криптой за {0} (видишь только ты)", PRICES[plan].price)}</button>}
+      {paying && <CryptoPay plan={plan} onClose={() => setPaying(false)} />}
       {note && <p className="pro-note">{note}</p>}
 
       <div className="pro-cols">
