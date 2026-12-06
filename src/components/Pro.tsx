@@ -4,6 +4,7 @@ import { plural } from '../dates';
 import { FREE, PRO as PRO_LIM, PRICES, type PlanId, usePlan, joinEarly, earlyPlan, leftLabel, inviteFriend } from '../plan';
 import { _t, _tj, LOC } from '../i18n';
 import { CryptoPay } from './CryptoPay';
+import { CryptoSubs } from './CryptoSubs';
 import { cachedFounder } from '../founders';
 
 // Pricing screen. 7 days of Pro open from the first day, then Free «по 3». No payments yet:
@@ -32,6 +33,7 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
 
   // 06.12.2026: оплата криптой через NOWPayments (CryptoPay.tsx). Nothing renews by itself.
   const [paying, setPaying] = useState(false);
+  const [bump, setBump] = useState(0);
   const buy = () => setPaying(true);
   const paid = p.founder && !cachedFounder()?.tier; // Pro I paid for (crypto) or got as a gift, not a founder level
   const soon = (what: string) => setNote(_t("{0} появится, когда подключим оплату.", what));
@@ -78,7 +80,9 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
 
       {!p.owner && !p.gift && (!p.founder || paid) && <button type="button" className="pri-btn big-btn" onClick={buy}>{_tj("{0} за {1}", paid ? _t("Продлить") : p.trial ? _t("Оставить Pro") : _t("Оформить Pro"), PRICES[plan].price)}</button>}
       {p.owner && <button type="button" className="ghost-btn big-btn" onClick={buy}>{_tj("Проверить оплату криптой за {0} (видишь только ты)", PRICES[plan].price)}</button>}
-      {paying && <CryptoPay plan={plan} onClose={() => setPaying(false)} />}
+      {paying && <CryptoPay order={{ kind: 'pro', plan, monthly: plan === 'month' }} onClose={() => { setPaying(false); setBump((x) => x + 1); }} />}
+      {plan === 'month' && <p className="tiny pro-month-note">{_t("Месяц криптой: раз в месяц пришлём письмо и уведомление со ссылкой на оплату. Ничего не спишется само, остановить можно в один тап.")}</p>}
+      <CryptoSubs only="pro" bump={bump} />
       {note && <p className="pro-note">{note}</p>}
 
       <div className="pro-cols">

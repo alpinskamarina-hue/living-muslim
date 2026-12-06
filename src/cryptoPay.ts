@@ -7,15 +7,19 @@ import { _t } from './i18n';
 
 export type PayPlan = 'month' | 'year' | 'family';
 /** What is bought with crypto: Pro, a founder's level or a one-time sadaqa (both next to the card, supabase/crypto-more.sql). */
+/** monthly: «Каждый месяц криптой» (supabase/crypto-monthly.sql): the first payment makes the monthly row; sub: the next
+ *  month of an existing one; coin: the coin chosen last time (shown first). */
+interface Monthly { monthly?: boolean; sub?: string; coin?: string }
 export type CryptoOrder =
-  | { kind: 'pro'; plan: PayPlan }
+  | ({ kind: 'pro'; plan: PayPlan } & Monthly)
   | { kind: 'founder'; tier: string; name: string; email: string; country: string; wall: string; eur: number; title: string }
-  | { kind: 'sadaqa'; skind: 'gift' | 'support'; eur: number; sign: 'secret' | 'nick'; wall: string; title: string };
+  | ({ kind: 'sadaqa'; skind: 'gift' | 'support'; eur: number; sign: 'secret' | 'nick'; wall: string; title: string } & Monthly);
 export interface Coin { code: string; name: string; note: string; tk: string; net: string; amount: number | null }
 export interface Coins { demo: boolean; plan: PayPlan; eur: number; top: Coin[]; other: string[] }
 export interface Payment {
   id: string; no?: string; demo?: boolean; kind?: CryptoOrder['kind']; plan: string; eur: number; pay_currency: string; pay_amount: number; pay_address: string;
   extra?: string | null; expires?: string | null; status: string; actually_paid?: number | null; until?: string | null; created?: string;
+  monthly?: boolean; sub?: string | null;
 }
 
 export const PLAN_NAME: Record<PayPlan, string> = { month: _t("Pro на месяц"), year: _t("Pro на год"), family: _t("Family на год") };
@@ -42,8 +46,9 @@ export async function payStart(o: CryptoOrder, coin: string, lang: string, email
   if (!me) return { error: 'auth' };
   const { kind } = o;
   const what = o.kind === 'pro' ? { plan: o.plan, email } : o.kind === 'founder' ? { tier: o.tier, name: o.name, email: o.email, country: o.country, wall: o.wall } : { skind: o.skind, eur: o.eur, sign: o.sign, wall: o.wall, email };
+  const m = o.kind === 'founder' ? {} : { monthly: Boolean(o.monthly || o.sub), sub: o.sub };
   try {
-    const r = await fetch('/api/invest?op=crypto-new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ...what, coin, lang, uid: me.uid, token: me.token }) });
+    const r = await fetch('/api/invest?op=crypto-new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ...what, ...m, coin, lang, uid: me.uid, token: me.token }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok) return j as Payment;
     return { error: j.error || 'net' };
@@ -121,3 +126,22 @@ export function renewDue(now = Date.now()): { until: Date } | null {
   return { until: fp.until };
 }
 export function renewShown(now = Date.now()) { try { localStorage.setItem(RENEW, new Date(now).toISOString().slice(0, 10)); } catch { /* */ } }
+
+// ===== «Каждый месяц криптой» (06.12.2026, supabase/crypto-monthly.sql) =====
+export interface CryptoSub {
+  id: string; kind: 'pro' | 'sadaqa'; plan: 'month' | 'gift' | 'support'; eur: number; sign: 'secret' | 'nick'; wall: string; coin: string;
+  status: 'new' | 'active' | 'stopped'; created: string; next_due: string | null; last_paid: string | null; months: number; reminded: number; stopped: string | null;
+}
+export const SUB_NAME: Record<CryptoSub['plan'], string> = { month: _t("Pro · месяц"), gift: _t("Подари Pro"), support: _t("Поддержка проекта") };
+export const mySubs = () => meRpc<CryptoSub[] | null>('lm_crypto_subs').catch(() => null);
+export const subGet = (id: string) => meRpc<CryptoSub | null>('lm_crypto_sub_get', { p_id: id }).catch(() => null);
+export const subStop = (id: string) => meRpc<boolean>('lm_crypto_sub_stop', { p_id: id }).catch(() => false);
+/** The order that pays the next month of a monthly one (the server takes the amount from its row). */
+export function subOrder(s: CryptoSub): CryptoOrder {
+  if (s.kind === 'pro') return { kind: 'pro', plan: 'month', sub: s.id, coin: s.coin };
+  return { kind: 'sadaqa', skind: s.plan === 'gift' ? 'gift' : 'support', eur: Number(s.eur), sign: s.sign, wall: s.wall, title: SUB_NAME[s.plan], sub: s.id, coin: s.coin };
+}
+// A link from the monthly letter or push (/app/?go=cpay&s=<id>): kept until the app shows the payment.
+const CPAY = 'lm.cpay';
+export function takeCpay(): string | null { try { const v = sessionStorage.getItem(CPAY); sessionStorage.removeItem(CPAY); return v; } catch { return null; } }
+export function keepCpay(id: string) { try { sessionStorage.setItem(CPAY, id); } catch { /* */ } }

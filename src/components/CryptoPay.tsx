@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { _t, _tj, LOC, LANG } from '../i18n';
 import {
   type PayPlan, type CryptoOrder, type Coins, type Payment, NOTE, orderEur, orderTitle, payCoins, payStart, payCheck, payRefresh, demoStatus, stepOf,
-  walletLink, coinLabel, netOf,
+  walletLink, coinLabel, netOf, mySubs,
 } from '../cryptoPay';
 import { authMe } from '../auth';
 
@@ -19,8 +19,14 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
   // Pro opens on «Как оплатить?»; founders and sadaqa already chose crypto next to the card, so they start at the coin.
   const order = useMemo<CryptoOrder>(() => given ?? { kind: 'pro', plan: plan ?? 'year' }, [given, plan]);
   const kind = order.kind;
-  const title = orderTitle(order), price = orderEur(order);
-  const [stage, setStage] = useState<Stage>(kind === 'pro' ? 'method' : 'coin');
+  // «Каждый месяц криптой» (crypto-monthly.sql): the first payment of a monthly one, or the next month of one (sub).
+  const monthly = order.kind !== 'founder' && Boolean(order.monthly || order.sub);
+  const nextOf = order.kind !== 'founder' && Boolean(order.sub);
+  const lastCoin = order.kind !== 'founder' ? order.coin ?? '' : '';
+  const title = orderTitle(order) + (monthly ? _t(" · каждый месяц") : ''), price = orderEur(order);
+  const [stage, setStage] = useState<Stage>(kind === 'pro' && !nextOf ? 'method' : 'coin');
+  const [subId, setSubId] = useState('');
+  const [nextDue, setNextDue] = useState('');
   const [coins, setCoins] = useState<Coins | null>(null);
   const [coinsErr, setCoinsErr] = useState(false);
   const [q, setQ] = useState('');
@@ -51,7 +57,14 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
       const merged = { ...p, ...n, demo: p.demo, id: p.id };
       setPay(merged);
       const st = stepOf(merged.status);
-      if (st === 'done') { if (!p.demo) { await payRefresh(); onPaid?.(); } setStage('done'); }
+      if (st === 'done') {
+        if (!p.demo) { await payRefresh(); onPaid?.(); }
+        if (monthly) {
+          if (p.demo) setNextDue(new Date(Date.now() + 30 * 86400000).toISOString());
+          else mySubs().then((l) => { const x = l?.find((y) => y.id === (subId || p.sub)); if (x?.next_due) setNextDue(x.next_due); });
+        }
+        setStage('done');
+      }
       else if (st !== 'wait' && stage === 'pay') setStage('wait');
     };
     const t = setInterval(tick, pay.demo ? 3000 : 15000);
@@ -67,6 +80,7 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
       setErr(r.error === 'input' && kind === 'founder' ? _t("Проверьте имя и почту.") : r.error === 'prepare' && kind !== 'pro' ? _t("Сервер ещё не готов. Попробуй чуть позже.") : r.error === 'small' ? _t("Для этой монеты сумма слишком маленькая. Выбери USDT Tron или другую монету.") : r.error === 'many' ? _t("Слишком много попыток за час. Попробуй чуть позже.") : r.error === 'auth' ? _t("Сначала войди по почте: Профиль → Аккаунт.") : _t("Не получилось создать оплату. Проверь интернет и попробуй ещё раз."));
       return;
     }
+    if (r.sub) setSubId(r.sub);
     setPay(r); setStage('pay');
   };
   const copy = async (what: string, text: string) => { try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(''), 1500); } catch { /* */ } };
@@ -97,12 +111,12 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
           <span><b>{_t("Картой")} <em className="cp-tag gold">{_t("скоро")}</em></b><small>Visa, Mastercard, Apple Pay.</small></span>
         </div>
         <button type="button" className="pri-btn big-btn" onClick={() => setStage('coin')}>{_t("Дальше")}</button>
-        <p className="cp-note c">{_t("Без автосписаний: платишь за срок вперёд. За 3 дня до конца напомним сами.")}</p>
+        <p className="cp-note c">{monthly ? _t("Каждый месяц: сейчас первый платёж, дальше раз в месяц пришлём письмо и уведомление со ссылкой. Само ничего не спишется.") : _t("Без автосписаний: платишь за срок вперёд. За 3 дня до конца напомним сами.")}</p>
       </div>
     </>
   );
 
-  const head = stage === 'coin' ? [_t("Оплата криптой"), _t("Шаг 1 из 2")] : stage === 'pay' ? [_t("Оплата"), _t("Шаг 2 из 2")] : stage === 'wait' ? [_t("Оплата"), pay ? coinLabel(pay.pay_currency) : ''] : [_t("Спасибо!"), ''];
+  const head = stage === 'coin' ? [_t("Оплата криптой"), nextOf ? _t("Следующий месяц") : monthly ? _t("Первый месяц") : _t("Шаг 1 из 2")] : stage === 'pay' ? [_t("Оплата"), _t("Шаг 2 из 2")] : stage === 'wait' ? [_t("Оплата"), pay ? coinLabel(pay.pay_currency) : ''] : [_t("Спасибо!"), ''];
   const st = pay ? stepOf(pay.status) : 'wait';
   const owe = pay && st === 'part' && pay.actually_paid != null ? Math.max(0, Math.round((pay.pay_amount - pay.actually_paid) * 1e6) / 1e6) : 0;
 
@@ -120,7 +134,7 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
           <div className="cp-h">{_t("Чем заплатишь")}</div>
           {!coins && !coinsErr && <p className="tiny">{_t("Загружаю курсы…")}</p>}
           {coinsErr && <p className="pro-note">{_t("Не получилось загрузить монеты. Проверь интернет.")}</p>}
-          {coins?.top.map((c, i) => {
+          {coins && [...coins.top].sort((a, b) => Number(b.code === lastCoin) - Number(a.code === lastCoin)).map((c, i) => {
             const [bg, l] = COLORS[c.code] ?? ['#6b5b47', c.tk[0]];
             return (
               <button key={c.code} type="button" className={`cp-coin${i === 0 ? ' rec' : ''}`} disabled={Boolean(busy)} onClick={() => start(c.code)}>
@@ -139,7 +153,14 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
               <span className="cp-cn"><b>{_t("Другая монета")}</b><small>{_t("Поиск: SOL, TON, LTC, USDC…")}</small></span>
             </button>
           ))}
+          {lastCoin && !coins?.top.some((c) => c.code === lastCoin) && coins?.other.includes(lastCoin) && (
+            <button type="button" className="cp-coin rec" disabled={Boolean(busy)} onClick={() => start(lastCoin)}>
+              <span className="cp-lg" style={{ background: 'var(--ink-2)' }}>{coinLabel(lastCoin)[0]}</span>
+              <span className="cp-cn"><b>{coinLabel(lastCoin)}</b><small>{_t("как в прошлый раз")}</small></span>
+            </button>
+          )}
           {err && <p className="pro-note">{err}</p>}
+          {monthly && !nextOf && <p className="cp-note">{_tj("Раз в месяц пришлём письмо на {0} и уведомление на телефон. Монету запомним, в следующий раз она будет выбрана сразу.", authMe()?.email || _t("почту из входа"))}</p>}
           <p className="cp-note">{_t("Сумма в монете считается по курсу сейчас и держится 20 минут.")}</p>
         </>}
 
@@ -181,6 +202,7 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
           <span className="cp-ok"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4"><path d="M5 12l5 5L20 7" /></svg></span>
           <p className="cp-big">{kind === 'founder' ? _t("Добро пожаловать в Круг основателей") : kind === 'sadaqa' ? (order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Подарок отправлен") : _t("Спасибо за поддержку")) : order.kind === 'pro' && order.plan === 'family' ? _t("Family открыт") : _t("Pro открыт")}</p>
           {kind === 'pro' && pay.until && <p className="cp-sp">{_t("до")} <b>{fmtD(pay.until)}</b></p>}
+          {monthly && <div className="cp-card l cp-next">{nextDue ? _tj("Следующий платёж {0}: пришлём письмо и уведомление со ссылкой.", fmtD(nextDue)) : _t("Через месяц пришлём письмо и уведомление со ссылкой.")}<br /><small>{_t("Остановить можно в любой момент: Профиль → Поддержать → «Мои ежемесячные».")}</small></div>}
           <p className="cp-sp i">{kind === 'sadaqa' && order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Pro откроется тем, кто просит. Джазак Аллаху хайран! Пусть Аллах примет.") : _t("БаракаЛлаху фика. Пусть это станет поддержкой в твоём пути.")}</p>
           <div className="cp-card l">{_tj("Оплачено: {0} {1} (≈ €{2})", pay.actually_paid ?? pay.pay_amount, coinLabel(pay.pay_currency).split(' ')[0], pay.eur)}<br />{kind === 'founder' ? _t("Сертификат отправлен на почту") : _t("Чек отправлен на почту")}{pay.no ? <><br />{_t("Номер")}: {pay.no}</> : null}</div>
           <button type="button" className="pri-btn big-btn" onClick={onClose}>{_t("Готово")}</button>
