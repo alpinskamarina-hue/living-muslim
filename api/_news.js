@@ -146,6 +146,32 @@ const human = (d, lang) => {
 };
 const host = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return ''; } };
 
+// ---------- the owner's card look and the small markdown (the same rules as src/newsLook.tsx) ----------
+const plain = (s) => String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*\n]+)\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^\s*(?:[-•]|\d{1,2}[.)])\s+/gm, '');
+const inl = (s) => esc(s)
+  .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, t, u) => `<a href="${u}" rel="nofollow noopener" target="_blank">${t}</a>`)
+  .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\*([^*\n]+)\*/g, '<i>$1</i>');
+export function richHtml(text) {
+  const out = []; let list = null;
+  const close = () => { if (list) { out.push(`<${list.k}>${list.items.map((x) => `<li>${x}</li>`).join('')}</${list.k}>`); list = null; } };
+  for (const raw of String(text || '').split('\n')) {
+    const l = raw.trim();
+    if (!l) { close(); continue; }
+    const ul = l.match(/^[-•]\s+(.*)$/), ol = l.match(/^\d{1,2}[.)]\s+(.*)$/);
+    const k = ul ? 'ul' : ol ? 'ol' : '';
+    if (k) { if (!list || list.k !== k) { close(); list = { k, items: [] }; } list.items.push(inl((ul || ol)[1])); continue; }
+    close(); out.push(`<p>${inl(l)}</p>`);
+  }
+  close();
+  return out.join('');
+}
+const LOOK = {
+  color: { gr: 'linear-gradient(135deg,#0b3d26,#1f6a3f)', hj: 'linear-gradient(135deg,#6b4a12,#b8862c)', hu: 'linear-gradient(135deg,#6a2c1b,#b4583a)', li: '#fffbf4', nt: 'linear-gradient(135deg,#0d1226,#22305e)' },
+  icons: ['🌙', '🕋', '🕌', '📖', '🤲', '☪️', '🌍', '✨'],
+  label: { urgent: ['Срочно', 'Urgent'], good: ['Хорошая новость', 'Good news'], official: ['Официально', 'Official'] },
+};
+const lookOf = (n) => (n.look && typeof n.look === 'object' ? n.look : {});
+
 // ---------- the shell from the blog ----------
 let SHELL = null;
 function shell() {
@@ -170,7 +196,11 @@ const CSS = `<style>
 .nw-art .hd{background:linear-gradient(135deg,#22305e,#3b4f8f);color:#fff;border-radius:20px;padding:22px 20px;margin:10px 0 18px}
 .nw-art .hd .pill{background:rgba(255,255,255,.16);color:#fff}
 .nw-art .hd h1{color:#fff;font-size:34px;margin:10px 0 6px}.nw-art .hd .meta{color:rgba(255,255,255,.8)}
-.nw-art .tx{font-size:18px;line-height:1.65;color:#2b2219;margin:0 0 16px}
+.nw-art .tx{font-size:18px;line-height:1.65;color:#2b2219;margin:0 0 16px}.nw-art .tx p{margin:0 0 12px}.nw-art .tx.sp-tight p{margin:0 0 4px}.nw-art .tx.sp-loose p{margin:0 0 22px}
+.nw-art .tx ul,.nw-art .tx ol{margin:0 0 12px;padding-left:22px}.nw-art .tx li{margin:0 0 4px}.nw-art .tx a{color:#22305e}
+.nw-art .hd{position:relative;overflow:hidden}.nw-art .hd.sz-s h1{font-size:26px}.nw-art .hd.sz-l h1{font-size:42px}.nw-art .hd.ph{min-height:220px;display:flex;flex-direction:column;justify-content:flex-end}
+.nw-art .hd.li{border:1.5px solid #e3cf9e}.nw-art .hd.li h1{color:#22305e}.nw-art .hd.li .pill{background:#f4ecdf;color:#7a5a14}.nw-art .hd.li .meta{color:#6b5b47}
+.nw-art .hd .nic{position:absolute;right:18px;top:14px;font-size:44px;opacity:.9}
 .nw-mean{background:#eef3ee;border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:16px;line-height:1.5}
 .nw-dua{border:1px solid #e3cf9e;background:#fdf6e6;border-radius:14px;padding:12px 14px;margin:0 0 14px}
 .nw-dua .ar{font-family:Amiri,serif;font-size:24px;direction:rtl;text-align:right;margin:0 0 4px}
@@ -190,10 +220,10 @@ const CSS = `<style>
 @media(max-width:520px){.nw-tab td:last-child,.nw-tab th:last-child{display:none}}
 </style>`;
 
-function page(lang, { title, desc, canon, alt, other, type = 'website', ld = [], body }) {
+function page(lang, { title, desc, canon, alt, other, type = 'website', ld = [], body, og = '/blog/og.png' }) {
   const s = shell()[lang];
   const fill = (h) => h.replace(/%%TITLE%%/g, esc(title)).replace(/%%DESC%%/g, esc(desc)).replace(/%%CANON%%/g, canon)
-    .replace(/%%ALTRU%%/g, alt.ru).replace(/%%ALTEN%%/g, alt.en).replace(/%%OG%%/g, '/blog/og.png').replace(/%%TYPE%%/g, type)
+    .replace(/%%ALTRU%%/g, alt.ru).replace(/%%ALTEN%%/g, alt.en).replace(/%%OG%%/g, og).replace(/%%TYPE%%/g, type)
     .replace('%%EXTRA%%', CSS + ld.map(jsonld).join('\n')).replace(/%%OTHER%%/g, other);
   return fill(s.head) + fill(s.header) + `<main class="nw">${body}</main>` + s.footer;
 }
@@ -201,7 +231,7 @@ const appBox = (lang) => `<div class="nw-app"><b>${T[lang].app}</b><p>${T[lang].
 const crumbs = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + u })) });
 const card = (n, lang) => {
   const p = parts(n, lang);
-  return `<li class="nw-it"><a href="${pathOf(n, lang)}"><span class="pill">${esc(TAG[n.tag]?.[lang === 'en' ? 1 : 0] || '')}</span><h2>${esc(p.title)}</h2><p>${esc(p.text)}</p><div class="meta">${human(n.at, lang)}</div></a></li>`;
+  return `<li class="nw-it"><a href="${pathOf(n, lang)}"><span class="pill">${esc(TAG[n.tag]?.[lang === 'en' ? 1 : 0] || '')}</span><h2>${esc(p.title)}</h2><p>${esc(plain(p.text))}</p><div class="meta">${human(n.at, lang)}</div></a></li>`;
 };
 
 function listPage(lang, list) {
@@ -219,7 +249,7 @@ function listPage(lang, list) {
 function itemPage(lang, n, more) {
   const t = T[lang], p = parts(n, lang);
   const canon = pathOf(n, lang);
-  const desc = (p.text || p.title).replace(/\s+/g, ' ').slice(0, 158);
+  const desc = plain(p.text || p.title).replace(/\s+/g, ' ').slice(0, 158);
   const srcs = (Array.isArray(n.srcs) ? n.srcs : []).filter((s) => s && /^https?:\/\//.test(s.u));
   const ul = usefulLinks(n, lang);
   const tools = ul.length ? [] : toolsOf(n);
@@ -234,10 +264,20 @@ function itemPage(lang, n, more) {
       articleSection: TAG[n.tag]?.[lang === 'en' ? 1 : 0], author: ORG, publisher: ORG,
       isBasedOn: srcs.map((s) => s.u), citation: srcs.map((s) => ({ '@type': 'CreativeWork', name: s.n, url: s.u })) },
   ];
+  const lk = lookOf(n);
+  const ph = lk.cover === 'photo' && n.photo;
+  const img = ph ? `${SITE}/news/img/${n.id}` : SITE + '/blog/og.png';
+  const bg = ph ? `linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.72)),url(/news/img/${n.id}) center/cover` : LOOK.color[lk.color] || '';
+  const hdCls = `hd sz-${['s', 'm', 'l'].includes(lk.size) ? lk.size : 'm'}${lk.color === 'li' && !ph ? ' li' : ''}${ph ? ' ph' : ''}`;
+  const hdStyle = bg ? ` style="background:${bg}"` : '';
+  const icon = lk.cover === 'icon' && LOOK.icons.includes(lk.icon) ? `<span class="nic" aria-hidden="true">${lk.icon}</span>` : '';
+  const label = LOOK.label[lk.label]?.[lang === 'en' ? 1 : 0] || TAG[n.tag]?.[lang === 'en' ? 1 : 0] || '';
+  const sp = ['tight', 'normal', 'loose'].includes(lk.space) ? lk.space : 'normal';
+  ld[1].image = [img];
   const dua = n.dua?.ar ? `<div class="nw-dua"><p class="ar" lang="ar">${esc(n.dua.ar)}</p><span>${esc(lang === 'en' ? n.dua.en || n.dua.ru : n.dua.ru || n.dua.en)}</span></div>` : '';
   const body = `<div class="crumbs"><a href="${BASE[lang]}">${t.back}</a></div>
-<article class="nw-art"><div class="hd"><span class="pill">Living Muslim News · ${esc(TAG[n.tag]?.[lang === 'en' ? 1 : 0] || '')}</span><h1>${esc(p.title)}</h1><div class="meta"><time datetime="${new Date(n.at).toISOString()}">${human(n.at, lang)}</time></div></div>
-${p.text ? `<p class="tx">${esc(p.text)}</p>` : ''}
+<article class="nw-art"><div class="${hdCls}"${hdStyle}><span class="pill">Living Muslim News · ${esc(label)}</span><h1>${esc(p.title)}</h1><div class="meta"><time datetime="${new Date(n.at).toISOString()}">${human(n.at, lang)}</time></div>${icon}</div>
+${p.text ? `<div class="tx sp-${sp}">${richHtml(p.text)}</div>` : ''}
 ${fact ? `<div class="nw-use"><b>${esc(fact)}</b>${todo.length ? `<span>${t.todo}</span><ol>${todo.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div>` : ''}
 ${p.mean ? `<div class="nw-mean"><b>${t.mean}:</b> ${esc(p.mean)}</div>` : ''}
 ${dua}
@@ -247,7 +287,7 @@ ${tools.length ? `<div class="nw-tools"><b>${t.tool}</b>${tools.map((k) => `<a h
 </article>
 ${appBox(lang)}
 ${more.length ? `<h3>${t.more}</h3><ul class="nw-list">${more.map((x) => card(x, lang)).join('')}</ul>` : ''}`;
-  return page(lang, { title: `${p.title} · Living Muslim News`, desc, canon, alt: { ru: pathOf(n, 'ru'), en: pathOf(n, 'en') }, other: pathOf(n, lang === 'en' ? 'ru' : 'en'), type: 'article', ld, body });
+  return page(lang, { title: `${p.title} · Living Muslim News`, desc, canon, alt: { ru: pathOf(n, 'ru'), en: pathOf(n, 'en') }, other: pathOf(n, lang === 'en' ? 'ru' : 'en'), type: 'article', ld, body, og: ph ? `/news/img/${n.id}` : undefined });
 }
 
 function hubPage(lang, key, list) {
@@ -297,6 +337,14 @@ export async function newsPage(req, res) {
   const lang = q.en ? 'en' : 'ru';
   const cache = () => res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
   try {
+    if (q.news === 'img') {
+      const id = Number(q.id);
+      const r = Number.isFinite(id) && id > 0 ? await fetch(`${SB}/rest/v1/rpc/lm_news_photo`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id }) }) : null;
+      const x = r && r.ok ? await r.json() : null;
+      if (!x?.b64 || !/^image\/(jpeg|png|webp)$/.test(x.mime)) { res.setHeader('Cache-Control', 'public, s-maxage=60'); return res.status(404).end(); }
+      res.setHeader('Content-Type', x.mime); res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+      return res.status(200).send(Buffer.from(x.b64, 'base64'));
+    }
     if (q.news === 'map') {
       const list = await load(null, 500);
       cache(); res.setHeader('Content-Type', 'application/xml; charset=utf-8');

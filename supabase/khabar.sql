@@ -31,6 +31,16 @@ create table if not exists public.khabar_items (
 );
 -- «Новости с пользой» (06.12): {topic, country, city, fact, fact_en, todo: [..], todo_en: [..]} — what to do and for whom.
 alter table public.khabar_items add column if not exists u jsonb;
+-- Редактор карточки (06.12): {size: s|m|l, color: tag|gr|hj|hu|li|nt, cover: icon|photo|none, icon, label: tag|urgent|good|official, space: tight|normal|loose}.
+alter table public.khabar_items add column if not exists look jsonb;
+-- The owner's own cover photo (never a media photo): copied to circle_post_photo when published.
+create table if not exists public.khabar_photo (
+  id bigint primary key references public.khabar_items(id) on delete cascade,
+  mime text not null,
+  data bytea not null
+);
+alter table public.khabar_photo enable row level security;
+revoke all on public.khabar_photo from anon, authenticated;
 create unique index if not exists khabar_items_k on public.khabar_items (k) where k is not null;
 create index if not exists khabar_items_day on public.khabar_items (day desc, id desc);
 
@@ -64,10 +74,14 @@ begin
     and not exists (select 1 from circle_posts x where x.code is null and x.by_k = 'khabar' and x.push and x.at > v_at - interval '20 hours');
   t := split_part(d.body, E'\n', 1);
   card := jsonb_build_object('news', jsonb_build_object('tag', d.tag, 'kind', d.kind, 'src', d.srcs, 'mean', d.mean, 'mean_en', d.mean_en, 'dua', d.dua,
-    't', left(t, 90), 't_en', left(split_part(d.en, E'\n', 1), 90), 'u', d.u));
-  insert into circle_posts(code, uid, body, en, link, card, by_k, vis, who, pinned, push, at)
-  values (null, null, left(d.body, 2400), nullif(left(d.en, 2400), ''), d.link, card, 'khabar', 'public', 'all', false, pu, v_at)
+    't', left(t, 90), 't_en', left(split_part(d.en, E'\n', 1), 90), 'u', d.u, 'look', d.look));
+  insert into circle_posts(code, uid, body, en, link, card, by_k, vis, who, pinned, push, at, photo)
+  values (null, null, left(d.body, 2400), nullif(left(d.en, 2400), ''), d.link, card, 'khabar', 'public', 'all', false, pu, v_at,
+    exists (select 1 from khabar_photo f where f.id = d.id) and coalesce(d.look->>'cover', '') = 'photo')
   returning id into pid;
+  if coalesce(d.look->>'cover', '') = 'photo' then
+    insert into circle_post_photo(id, mime, data) select pid, f.mime, f.data from khabar_photo f where f.id = d.id on conflict (id) do nothing;
+  end if;
   update khabar_items set status = 'published', post_id = pid, at = v_at where id = d.id;
   update khabar_seen set v = 'pick' where k = d.k;
   return pid;
@@ -149,7 +163,7 @@ begin
     'st', (select st from khabar_cfg where id = 1),
     'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'day', i.day, 'kind', i.kind, 'tag', i.tag, 'body', i.body, 'en', i.en,
         'mean', i.mean, 'mean_en', i.mean_en, 'dua', i.dua, 'srcs', i.srcs, 'official', i.official, 'link', i.link, 'status', i.status, 'why', i.why,
-        'at', i.at, 'created', i.created, 'post_id', i.post_id, 'u', i.u,
+        'at', i.at, 'created', i.created, 'post_id', i.post_id, 'u', i.u, 'look', i.look, 'has_photo', exists (select 1 from khabar_photo f where f.id = i.id),
         'post', (select jsonb_build_object('views', p.views, 'opens', p.opens, 'pushed', p.push, 'rx', (select count(*) from jsonb_object_keys(p.reacts)),
             'dua', (select count(*) from jsonb_each_text(p.reacts) r where r.value = '🤲')) from circle_posts p where p.id = i.post_id))
         order by i.id desc), '[]'::jsonb)
@@ -202,10 +216,29 @@ begin
     link = case when x ? 'link' then nullif(x->'link', 'null'::jsonb) else link end,
     tag = case when x ? 'tag' then left(x->>'tag', 20) else tag end,
     u = case when x ? 'u' then case when jsonb_typeof(x->'u') = 'object' then x->'u' end else u end,
+    look = case when x ? 'look' then case when jsonb_typeof(x->'look') = 'object' then x->'look' end else look end,
+    srcs = case when x ? 'srcs' and jsonb_typeof(x->'srcs') = 'array' then x->'srcs' else srcs end,
     edited = now()
   where id = d.id returning * into d;
+  -- photo: {mime, b64} puts the owner's own cover, null takes it away.
+  if x ? 'photo' then
+    if jsonb_typeof(x->'photo') = 'object' and coalesce(x->'photo'->>'mime', '') ~ '^image/(jpeg|png|webp)$' and length(coalesce(x->'photo'->>'b64', '')) between 100 and 820000 then
+      insert into khabar_photo(id, mime, data) values (d.id, x->'photo'->>'mime', decode(x->'photo'->>'b64', 'base64'))
+      on conflict (id) do update set mime = excluded.mime, data = excluded.data;
+    else delete from khabar_photo where id = d.id; end if;
+  end if;
   return to_jsonb(d);
 end $$;
+
+-- The cover photo of an item for the owner's editor.
+create or replace function public.lm_khabar_photo(p_id bigint) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not _lm_is_admin() then return null; end if;
+  return (select jsonb_build_object('mime', mime, 'b64', encode(data, 'base64')) from khabar_photo where id = p_id);
+end $$;
+revoke all on function public.lm_khabar_photo(bigint) from public;
+grant execute on function public.lm_khabar_photo(bigint) to authenticated;
 
 -- «Нанять», sources, how often, the digest, pause.
 create or replace function public.lm_khabar_cfg_set(p_cfg jsonb) returns jsonb

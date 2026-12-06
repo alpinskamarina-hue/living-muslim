@@ -8,6 +8,7 @@ import { postAdd, postHit, postPhoto, postReact, postReport, postSet, shrinkPhot
 import { KatibaFace } from '../aiLook';
 import { RxRow, type RxKind } from './Reactions';
 import { TeamFace } from './TeamFace';
+import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
 
 /** Which 3 reactions fit the post: news of people in trouble (a dua or «Помощь») = sad, «Умма» without a dua = neutral, mosques/umrah/culture/science = good, «Умма за день», the team, an amir in a circle. */
 const rxKind = (p: Post): RxKind => {
@@ -62,7 +63,11 @@ function NewsParts({ p, head }: { p: Post; head?: boolean }) {
   const digest = n.kind === 'digest';
   const [tag, cls] = digest ? [_t("Умма за день"), 'dg'] : NEWS_TAG[n.tag] ?? NEWS_TAG.ummah;
   const mean = en ? n.mean_en : n.mean;
-  if (head) return digest ? null : <div className={`ps-news t-${cls}`}><small>Living Muslim News · {tag}{n.u ? ` · ${_t("с пользой")}` : ''}</small><b>{(en && n.t_en) || n.t}</b></div>;
+  if (head) {
+    if (digest) return null;
+    const look = n.look ? cleanLook(n.look) : null;
+    return <NewsHead look={look} tagCls={cls} postId={p.photo ? p.id : undefined} small={`Living Muslim News · ${lookLabel(look, tag, en)}${n.u ? ` · ${_t("с пользой")}` : ''}`} title={(en && n.t_en) || n.t} />;
+  }
   const todo = (en && n.u?.todo_en?.length ? n.u.todo_en : n.u?.todo) ?? [];
   return (
     <>
@@ -147,9 +152,9 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
             <button type="button" className="pri-btn" disabled={edit.trim().length < 2} onClick={async () => { const ok = await postSet(p.id, 'edit', edit); if (ok) { setEdit(null); onChange(); } else alert(_t("Не сохранилось. В открытом посте ссылки можно только кругам с галочкой.")); }}>{_t("Сохранить")}</button>
           </div>
         </div>
-      ) : nl > 0 ? <p className="ps-body"><b className="ps-title">{text.slice(0, nl)}</b>{text.slice(nl + 1)}</p> : kh ? <><NewsParts p={p} head /><p className="ps-body">{shown}</p><NewsParts p={p} /></> : <p className="ps-body">{text}</p>}
+      ) : nl > 0 ? <p className="ps-body"><b className="ps-title">{text.slice(0, nl)}</b>{text.slice(nl + 1)}</p> : kh ? <><NewsParts p={p} head />{digest ? <p className="ps-body">{shown}</p> : <RichText text={shown} space={cleanLook(p.card?.news?.look).space} cls="ps-body" />}<NewsParts p={p} /></> : <p className="ps-body">{text}</p>}
       {p.card && !kh && <PostPic c={p.card} />}
-      {p.photo && <Photo id={p.id} />}
+      {p.photo && !(kh && p.card?.news?.look?.cover === 'photo') && <Photo id={p.id} />}
       {/* Хабар: no «Садака» button until there are verified funds (06.12, Ильгиз). */}
       {p.link && !(kh && /sadaqa/i.test(p.link.u)) && <button type="button" className={`ps-link${kat || kh ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
       {(kat || kh) && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}

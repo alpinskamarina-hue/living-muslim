@@ -15,7 +15,7 @@ export interface Post {
 }
 export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: string; ic?: string; tone?: 'green' | 'blue' | 'gold' | 'night' | 'rose'; news?: PostNews }
 /** supabase/khabar.sql: the parts of a news post of Хабар (Living Muslim News). */
-export interface PostNews { tag: string; kind: 'news' | 'digest'; t: string; t_en?: string; mean?: string; mean_en?: string; dua?: { ar: string; ru?: string; en?: string } | null; src?: { n: string; u: string }[]; u?: PostUseful | null }
+export interface PostNews { tag: string; kind: 'news' | 'digest'; t: string; t_en?: string; mean?: string; mean_en?: string; dua?: { ar: string; ru?: string; en?: string } | null; src?: { n: string; u: string }[]; u?: PostUseful | null; look?: { size?: string; color?: string; cover?: string; icon?: string; label?: string; space?: string } | null }
 /** «Новости с пользой» (api/_khabar.js usefulOf): the fact and «Что делать». */
 export interface PostUseful { topic: string; country: string | null; city: string | null; fact: string; fact_en?: string; todo?: string[]; todo_en?: string[] }
 export interface PostList { can: boolean; posts: Post[] }
