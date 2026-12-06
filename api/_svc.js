@@ -12,12 +12,13 @@ import { arLines } from './_ar.js';
 import { BUILTIN_INFO } from './_builtin-courses.js';
 import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf } from '../src/cities.js';
 import { RM_PATH, RM_YEAR, fastLen, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
+import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
 import QRCode from 'qrcode';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
-export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout', 'ask', 'nikah'];
+export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout', 'ask', 'nikah', 'dua'];
 const TESTS = ['umrah', 'salah', 'hard'];
 
 const T = {
@@ -61,6 +62,7 @@ const T = {
     books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     adv: '{0} советует: {1}',
+    dua: { kick: 'ДУА', foot: 'Арабский · транскрипция · перевод', h: 'Дуа на каждый случай', title: 'Дуа на каждый случай: {0} дуа с транскрипцией и переводом · Living Muslim', d: '{0} дуа из «Крепости мусульманина» и Корана по разделам: дом, еда, сон, дорога, намаз, погода, трудности, Рамадан. Текст на арабском, транскрипция, перевод и источник. Бесплатно.', one: '{0}: текст на арабском, транскрипция и перевод · Living Muslim', oneD: '{0} Перевод: «{1}» Источник: {2}.', src: 'Источник', note: 'Как читать', all: 'Все дуа', more: 'Ещё в разделе «{0}»', home: 'Дуа', azkar: 'Утренние и вечерние азкары' },
     qc: { kick: 'КИБЛА', foot: 'Кибла из твоего города', h: 'Кибла {0}', title: 'Кибла {0}: {1}°, {2} · Living Muslim', d: 'Направление на Каабу {0}: {1}° от севера по часовой стрелке ({2}), до Мекки {3} км. Компас онлайн в телефоне, бесплатно.', faq: 'Частые вопросы',
       q1: 'В какую сторону кибла {0}?', a1: '{0}° от севера по часовой стрелке, это {1}.', q2: 'Сколько километров до Мекки, если ты {0}?', a2: 'Около {0} км по прямой (по дуге большого круга).',
       q3: 'Как найти киблу без компаса?', a3: 'Встань лицом на север и повернись по часовой стрелке на {0}°. Или посмотри на михраб ближайшей мечети: он всегда к кибле.', q4: 'Почему на карте линия кажется кривой?', a4: 'Кибла считается по кратчайшему пути на шаре Земли, поэтому на плоской карте он выглядит дугой.',
@@ -126,6 +128,7 @@ const T = {
     books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     adv: '{0} recommends: {1}',
+    dua: { kick: 'DUA', foot: 'Arabic · transliteration · meaning', h: 'Duas for every occasion', title: 'Duas for every occasion: {0} duas with transliteration and translation · Living Muslim', d: '{0} duas from Hisn al-Muslim and the Quran by section: home, food, sleep, travel, prayer, weather, hardship, Ramadan. Arabic text, transliteration, meaning and source. Free.', one: '{0}: Arabic text, transliteration and meaning · Living Muslim', oneD: '{0} Meaning: “{1}” Source: {2}.', src: 'Source', note: 'How to say it', all: 'All duas', more: 'More in “{0}”', home: 'Duas', azkar: 'Morning and evening adhkar' },
     qc: { kick: 'QIBLA', foot: 'Qibla from your city', h: 'Qibla direction in {0}', title: 'Qibla in {0}: {1}°, {2} · Living Muslim', d: 'The direction of the Kaaba from {0}: {1}° clockwise from north ({2}), {3} km to Mecca. A compass online on your phone, free.', faq: 'Questions',
       q1: 'Which way is the qibla in {0}?', a1: '{0}° clockwise from north, that is {1}.', q2: 'How far is Mecca from {0}?', a2: 'About {0} km in a straight line (along the great circle).',
       q3: 'How do I find the qibla without a compass?', a3: 'Face north and turn clockwise by {0}°. Or look at the mihrab of the nearest mosque: it always faces the qibla.', q4: 'Why does the line look curved on a map?', a4: 'The qibla follows the shortest path over the globe, so on a flat map it looks like an arc.',
@@ -527,6 +530,16 @@ async function look(req) {
     return { lang, s, kick: x.kick, foot: x.foot, h, d: fill(x.d, ct.monthIn), title: rm ? `${h}, ${ct.day} · Living Muslim` : fill(x.title, inName, ct.day), city: c, ct, name: p.name, inName, noindex: true,
       pt: { city: p.name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/m/${code}`, cityQ: { mq: code } };
   }
+  if (s === 'dua') {
+    // «Дуа на каждый случай» (SEO step 2.1, 06.12.2026): /dua and /dua/<slug> (the picture asks with k=<slug>)
+    const x = t.dua, en = lang === 'en', i = en ? 1 : 0;
+    const slug = clean(req.query.d || req.query.k, 60).toLowerCase();
+    if (!slug) return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: fill(x.title, DUAS.length), d: fill(x.d, DUAS.length), path: DUA_PATH, duaQ: true };
+    const d = DUA[slug];
+    if (!d) return null;
+    return { lang, s, kick: x.kick, foot: duaShort(d, en), h: d.t[i], title: fill(x.one, d.t[i]), d: cut(fill(x.oneD, d.tr[i].length <= 120 ? d.tr[i] : '', d.m[i].replace(/\.$/, ''), d.src[i]).trim(), 300), dua: d, k: slug, path: `${DUA_PATH}/${slug}`, duaQ: true,
+      ...(d.ar.length <= 140 ? { ar: d.ar, tr: d.m[i] } : {}) };
+  }
   if (s === 'qibla' && req.query.city) {
     // «Кибла в <городе>» (SEO step 2, 06.12.2026): /qibla/<city>
     const slug = clean(req.query.city, 40).toLowerCase();
@@ -564,8 +577,8 @@ async function look(req) {
 
 // Шаг 4 (05.12.2026): an icon of one service on the home screen opens that service, under its own short name.
 const SHORT = {
-  ru: { prayer: 'Намаз', qibla: 'Кибла', mosques: 'Мечети', zakat: 'Закят', test: 'Тест', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Калории', umrah: 'Умра', basket: 'Покупки', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировка', ask: 'Помощник', nikah: 'Никах' },
-  en: { prayer: 'Prayer', qibla: 'Qibla', mosques: 'Mosques', zakat: 'Zakat', test: 'Test', quran: 'Quran', azkar: 'Adhkar', khutba: 'Khutba', courses: 'Courses', course: 'Course', new: 'New path', food: 'Calories', umrah: 'Umrah', basket: 'Shopping', books: 'Books', ramadan: 'Ramadan', arabic: 'Arabic', english: 'English', workout: 'Workout', ask: 'Assistant', nikah: 'Nikah' },
+  ru: { prayer: 'Намаз', qibla: 'Кибла', mosques: 'Мечети', zakat: 'Закят', test: 'Тест', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Калории', umrah: 'Умра', basket: 'Покупки', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировка', ask: 'Помощник', nikah: 'Никах', dua: 'Дуа' },
+  en: { prayer: 'Prayer', qibla: 'Qibla', mosques: 'Mosques', zakat: 'Zakat', test: 'Test', quran: 'Quran', azkar: 'Adhkar', khutba: 'Khutba', courses: 'Courses', course: 'Course', new: 'New path', food: 'Calories', umrah: 'Umrah', basket: 'Shopping', books: 'Books', ramadan: 'Ramadan', arabic: 'Arabic', english: 'English', workout: 'Workout', ask: 'Assistant', nikah: 'Nikah', dua: 'Duas' },
 };
 const shortOf = (lang, s) => SHORT[lang][s] || 'Living Muslim';
 
@@ -624,7 +637,7 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '');
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '');
   const base = await appShell(host);
   let html;
   if (base) {
@@ -712,8 +725,30 @@ function rmcText(L, nm, pre) {
   return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><table><tr><th>${x.day}</th><th>${x.date}</th><th>${x.suhoor}</th><th>${x.iftar}</th><th>${x.len}</th></tr>${rows}</table><p>* ${esc(x.maybe)}</p><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${P}">${esc(fill(x.all, RM_YEAR))}</a> · <a href="${pre}/prayer/${L.city.slug}">${esc(fill(x.prayer, L.inName))}</a> · <a href="${pre}/ramadan">${esc(x.home)}</a></p></noscript>\n`;
 }
 
+/** Dua pages: RU ↔ EN and the breadcrumbs for search. */
+function duaHead(L) {
+  const p = L.path, en = L.lang === 'en', x = T[L.lang].dua, abs = (u) => `https://living-muslim.app${en ? '/en' : ''}${u}`;
+  const alt = `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app${p}">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en${p}">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app${p}">`;
+  const items = [['Living Muslim', abs('/')], [x.home, abs(DUA_PATH)], ...(L.dua ? [[duaShort(L.dua, en), abs(p)]] : [])];
+  const ld = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: u })) };
+  return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+}
+/** What search engines read before the script runs: every dua by section, or one dua in full. */
+function duaText(L) {
+  const x = T[L.lang].dua, en = L.lang === 'en', i = en ? 1 : 0, pre = en ? '/en' : '';
+  const link = (d) => `<a href="${pre}${DUA_PATH}/${d.slug}">${esc(d.t[i])}</a>`;
+  if (!L.dua) {
+    const secs = DUA_CATS.map(([k, , ru, enN]) => `<h2 id="${k}">${esc(en ? enN : ru)}</h2><ul>${DUAS.filter((d) => d.cat === k).map((d) => `<li>${link(d)}</li>`).join('')}</ul>`).join('');
+    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${secs}<p><a href="${pre}/azkar">${esc(x.azkar)}</a></p></noscript>\n`;
+  }
+  const d = L.dua, cat = DUA_CATS.find((c) => c[0] === d.cat);
+  const more = DUAS.filter((o) => o.cat === d.cat && o.slug !== d.slug).map(link).join(' · ');
+  return `<noscript><h1>${esc(d.t[i])}</h1><p lang="ar" dir="rtl">${esc(d.ar).replace(/\n/g, '<br>')}</p><p>${esc(d.tr[i])}</p><p>${esc(d.m[i])}</p><p>${esc(x.src)}: ${esc(d.src[i])}</p>${d.note ? `<h2>${esc(x.note)}</h2><p>${esc(d.note[i])}</p>` : ''}<h2>${esc(fill(x.more, cat ? (en ? cat[3] : cat[2]) : ''))}</h2><p>${more}</p><p><a href="${pre}${DUA_PATH}">${esc(x.all)}</a></p></noscript>\n`;
+}
+
 async function seoText(L) {
   if (L.cityQ) return cityText(L);
+  if (L.duaQ) return duaText(L);
   if (L.s !== 'quran') return '';
   const pre = L.lang === 'en' ? '/en' : '';
   if (!L.su) {

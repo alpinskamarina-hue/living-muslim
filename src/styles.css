@@ -8964,3 +8964,29 @@ body:has(.cf-menu) .ai-fab { display: none; }
 :root[data-theme="dark"] .qc-arrow { stroke: #8fd6a9; }
 :root[data-theme="dark"] .qc-mid { fill: #8fd6a9; }
 .sv-body a.pri-btn { text-decoration: none; display: block; text-align: center; }
+
+/* «Дуа на каждый случай» (06.12.2026): /dua and /dua/<slug> */
+.du-cat { width: 100%; max-width: 400px; align-self: center; padding: 0; overflow: hidden; scroll-margin-top: 70px; }
+.du-cat-h { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; background: none; border: 0; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.du-cat-h i { font-style: normal; width: 38px; height: 38px; border-radius: 11px; background: var(--surface-2, #efe5cf); display: grid; place-items: center; font-size: 19px; flex: none; }
+.du-cat-h span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.du-cat-h b { font-size: 15px; }
+.du-cat-h small { color: var(--ink-2, #6b6255); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.du-cat-h em { font-style: normal; color: var(--ink-2, #6b6255); font-size: 18px; }
+.du-list { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
+.du-cat .du-list { border-top: 1px solid var(--line); }
+.du-list[hidden] { display: none; }
+.du-list a { display: flex; flex-direction: column; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; text-align: left; }
+.du-list a:first-child { border-top: 0; }
+.du-list a b { font-size: 14.5px; font-weight: 600; }
+.du-list a small { color: var(--ink-2, #6b6255); font-size: 12px; }
+.h-card.du-list { width: 100%; max-width: 400px; align-self: center; padding: 0; }
+.du-card { width: 100%; max-width: 400px; align-self: center; text-align: left; padding: 16px; }
+.du-ar { margin: 0 0 12px; text-align: right; white-space: pre-line; line-height: 2; }
+.du-tr { margin: 0 0 10px; font-style: italic; color: var(--green); font-size: 15px; line-height: 1.5; }
+.du-m { margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
+.du-src { margin: 0; font-size: 12.5px; color: var(--ink-2, #6b6255); }
+.du-note { width: 100%; max-width: 400px; align-self: center; box-sizing: border-box; text-align: left; font-size: 14px; padding: 12px 14px; background: #fff8e6; border: 1px dashed #c99a3e; color: #6b5420; }
+:root[data-theme="dark"] .du-tr { color: #8fd6a9; }
+:root[data-theme="dark"] .du-note { background: #2c2618; color: #e9d7a8; }
+.du-play { width: 100%; max-width: 400px; align-self: center; }

@@ -213,6 +213,22 @@
       "destination": "/api/hit?svc=page&s=prayer&en=1"
     },
     {
+      "source": "/dua/:d([a-z0-9-]{2,60})",
+      "destination": "/api/hit?svc=page&s=dua&d=:d"
+    },
+    {
+      "source": "/en/dua/:d([a-z0-9-]{2,60})",
+      "destination": "/api/hit?svc=page&s=dua&d=:d&en=1"
+    },
+    {
+      "source": "/dua",
+      "destination": "/api/hit?svc=page&s=dua"
+    },
+    {
+      "source": "/en/dua",
+      "destination": "/api/hit?svc=page&s=dua&en=1"
+    },
+    {
       "source": "/qibla/:city([a-z0-9-]{2,40})",
       "destination": "/api/hit?svc=page&s=qibla&city=:city"
     },
