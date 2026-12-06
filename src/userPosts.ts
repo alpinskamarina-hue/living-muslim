@@ -1,0 +1,93 @@
+// Posts from every person in «Круг» → «Лента» (06.12.2026, supabase/user-posts.sql).
+// «Мои круги»: the chosen circles see it at once. «Все в Living Muslim»: the owner decides in «Штаб» → «Решить».
+// Hidden until the SQL is run (the probe lm_upost_feed answers 404 before that).
+import { useCallback, useEffect, useState } from 'react';
+import { cloudMe, cloudRpc, isCloud } from './cloud';
+import { accessToken } from './auth';
+import { savedGender } from './openCircles';
+
+export type UpRx = '🤲' | '✨' | '🤍';
+export const UP_RX: { e: UpRx; ru: string }[] = [{ e: '🤲', ru: 'Амин' }, { e: '✨', ru: 'МашаАллах' }, { e: '🤍', ru: 'БаракАллах' }];
+export interface UPost {
+  id: number; uid: string; body: string; photo: boolean; aud: 'circles' | 'all'; status: 'live' | 'review' | 'ok' | 'circles'; who: 'all' | 'brothers' | 'sisters';
+  at: string; edited: boolean; hidden: boolean; mine: boolean; by: string; color: string | null; avatar: Record<string, string> | null; pic: string | null;
+  in: { code: string; title: string }[]; circles: string[] | null; rx: Partial<Record<UpRx, number>>; my: UpRx | null;
+}
+export interface UPostAdmin { id: number; uid: string; body: string; photo: boolean; status: UPost['status']; aud: UPost['aud']; who: UPost['who']; ai: string | null; reports: number; hidden: boolean; at: string; by: string; color: string | null; n: number }
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+
+const me = () => { const m = cloudMe(); return { p_uid: m?.uid ?? null, p_token: m?.token ?? null }; };
+const call = <T>(fn: string, a: Record<string, unknown> = {}) => cloudRpc<T>(fn, { ...me(), ...a });
+
+let ready: boolean | null = null;
+const waiters = new Set<(v: boolean) => void>();
+export function useUPostsReady(): boolean {
+  const [ok, setOk] = useState(Boolean(ready));
+  useEffect(() => {
+    if (!isCloud) return;
+    if (ready !== null) { setOk(ready); return; }
+    waiters.add(setOk);
+    if (waiters.size === 1) {
+      cloudRpc('lm_upost_feed', { p_uid: null, p_token: null, p_gender: '', p_limit: 1 })
+        .then(() => true, () => false)
+        .then((v) => { ready = v; waiters.forEach((f) => f(v)); waiters.clear(); });
+    }
+    return () => { waiters.delete(setOk); };
+  }, []);
+  return ok;
+}
+
+/** The posts of people I may see; reloaded every 2 minutes while shown. */
+export function useUPosts(on: boolean) {
+  const [list, setList] = useState<UPost[] | null>(null);
+  const load = useCallback(async () => {
+    if (!cloudMe()) { setList([]); return; }
+    const r = await call<{ posts: UPost[] } | null>('lm_upost_feed', { p_gender: savedGender(), p_limit: 40 }).catch(() => null);
+    if (r) setList(r.posts ?? []);
+  }, []);
+  useEffect(() => {
+    if (!on) return;
+    load();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 120000);
+    return () => clearInterval(t);
+  }, [on, load]);
+  const patch = (p: UPost) => setList((l) => (l ? l.map((x) => (x.id === p.id ? p : x)) : l));
+  const drop = (id: number) => setList((l) => (l ? l.filter((x) => x.id !== id) : l));
+  return { list, load, patch, drop };
+}
+export type UPostsApi = ReturnType<typeof useUPosts>;
+
+export const upostAdd = (body: string, circles: string[], all: boolean, photo?: { mime: string; b64: string } | null) =>
+  call<{ r: string; id?: number; status?: string }>('lm_upost_add', { p_body: body, p_circles: circles, p_all: all, p_mime: photo?.mime ?? null, p_b64: photo?.b64 ?? null })
+    .catch(() => ({ r: 'error' } as { r: string; id?: number; status?: string }));
+export const upostSet = (id: number, act: 'edit' | 'del', body = '') => call<boolean>('lm_upost_set', { p_id: id, p_act: act, p_body: body }).catch(() => false);
+export const upostReact = (id: number, e: UpRx) => call<UPost | null>('lm_upost_react', { p_id: id, p_emoji: e }).catch(() => null);
+export const upostReport = (id: number) => call<boolean>('lm_upost_report', { p_id: id }).catch(() => false);
+
+const photos = new Map<number, Promise<string | null>>();
+export const upostPhoto = (id: number) => {
+  if (!photos.has(id)) photos.set(id, call<{ mime: string; b64: string } | null>('lm_upost_photo', { p_id: id, p_gender: savedGender() }).then((r) => (r ? `data:${r.mime};base64,${r.b64}` : null), () => null));
+  return photos.get(id)!;
+};
+
+// ---------- the owner ----------
+async function adm<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const t = await accessToken();
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t ?? KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(r.status === 404 ? 'nosql' : String(r.status));
+  return (await r.json()) as T;
+}
+export const upostQueue = () => adm<UPostAdmin[] | null>('lm_admin_uposts');
+export const upostDecide = (id: number, act: 'ok' | 'circles' | 'del' | 'show') => adm<boolean>('lm_admin_upost', { p_id: id, p_act: act });
+/** Ask the model to mark what is doubtful in the waiting posts (api/ask.js op 'upost'); notes are saved on the posts. */
+export async function upostCheck(): Promise<number> {
+  const t = await accessToken();
+  if (!t) return 0;
+  const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'upost', act: 'check' }) });
+  const j = await r.json().catch(() => ({})) as { n?: number };
+  return j.n ?? 0;
+}
+export const upostAdminPhoto = (id: number) =>
+  adm<{ mime: string; b64: string } | null>('lm_upost_photo', { p_uid: null, p_token: null, p_id: id, p_gender: '' }).then((r) => (r ? `data:${r.mime};base64,${r.b64}` : null), () => null);

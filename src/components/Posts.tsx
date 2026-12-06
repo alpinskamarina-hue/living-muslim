@@ -1,6 +1,6 @@
 // Posts: the feed of a circle (or of the common circle), one post card, the «Новый пост» sheet and the pinned bar
 // over a circle's chat. Server side: supabase/posts.sql.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
@@ -242,7 +242,7 @@ export function PostComposer({ code, team, open, onClose, onDone }: { code: stri
 
 /** A whole feed: the common circle (code null) or one of my circles. */
 /** place (only for the common feed, code null): 'news' = Хабар's posts only (the circle «Living Muslim News»), 'team' = all the others. */
-export function PostFeed({ code, open, empty, seenKey, api, place }: { code: string | null; open?: boolean; empty?: string; seenKey: string; api?: ReturnType<typeof usePosts>; place?: 'news' | 'team' }) {
+export function PostFeed({ code, open, empty, seenKey, api, place, extra }: { code: string | null; open?: boolean; empty?: string; seenKey: string; api?: ReturnType<typeof usePosts>; place?: 'news' | 'team'; extra?: { key: string; at: string; node: ReactNode }[] }) {
   const own = usePosts(!api, code);
   const { d, load, patch } = api ?? own;
   const [compose, setCompose] = useState(false);
@@ -255,8 +255,13 @@ export function PostFeed({ code, open, empty, seenKey, api, place }: { code: str
     <div className="ps-feed">
       {d?.can && place !== 'news' && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {_t("Новый пост")}</button>}
       {!d && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
-      {list && !list.length && empty !== '' && <p className="tiny oc-pad ps-empty">{empty ?? _t("Постов пока нет.")}</p>}
-      {d && list?.map((p) => <PostCard key={p.id} p={p} boss={d.can} react onChange={(x) => (x ? patch(x) : load())} share={team} />)}
+      {list && !list.length && !extra?.length && empty !== '' && <p className="tiny oc-pad ps-empty">{empty ?? _t("Постов пока нет.")}</p>}
+      {d && list && (() => {
+        // posts of people (src/userPosts.ts) go between the team's by time; pinned posts of the team stay on top
+        const card = (p: Post) => ({ key: `t${p.id}`, at: p.pinned ? '9' : p.at, node: <PostCard key={p.id} p={p} boss={d.can} react onChange={(x) => (x ? patch(x) : load())} share={team} /> });
+        const rows = extra?.length ? [...list.map(card), ...extra].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)) : list.map(card);
+        return rows.map((r) => <Fragment key={r.key}>{r.node}</Fragment>);
+      })()}
       {compose && <PostComposer code={code} team={team} open={open} onClose={() => setCompose(false)} onDone={() => { setCompose(false); load(); }} />}
     </div>
   );

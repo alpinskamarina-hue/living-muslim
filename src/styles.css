@@ -8823,3 +8823,48 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .sc-modes button { border: 0; background: none; color: rgba(255, 255, 255, .8); font: inherit; font-size: 14px; padding: 6px 9px; border-radius: 999px; }
 .sc-modes button[aria-selected="true"] { color: #f5d27a; font-weight: 700; background: rgba(255, 255, 255, .1); }
 .sc-foot { margin: 8px 0 0; text-align: center; font-size: 11.5px; opacity: .7; }
+
+/* ===== Посты от каждого (06.12, components/UserPosts.tsx, AdminUPosts.tsx) ===== */
+.up-bar { display: flex; align-items: center; gap: 10px; margin: 10px 12px 2px; padding: 8px 10px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.up-face { display: grid; place-items: center; flex: none; border-radius: 50%; object-fit: cover; color: #fff; font-style: normal; font-weight: 700; font-size: 14px; }
+.up-bar-t { flex: 1; min-width: 0; text-align: left; border: 0; background: var(--surface-2); color: var(--ink-2); border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 14.5px; }
+.up-bar-ph { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--green-soft); color: var(--green-2); display: grid; place-items: center; flex: none; font-size: 18px; }
+.up-sent { margin: 8px 12px 0; padding: 9px 12px; border-radius: 12px; background: var(--green-soft); color: var(--ink); font-size: 13.5px; }
+.up-new { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+.up-hd { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.up-hd > button:first-child { width: 38px; height: 38px; border: 0; background: none; color: var(--ink); border-radius: 50%; font-size: 18px; display: grid; place-items: center; }
+.up-hd > b { flex: 1; font-size: 16.5px; }
+.up-go { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--green-2); color: #fff; font: inherit; font-weight: 700; font-size: 14px; }
+.up-go:disabled { opacity: .45; }
+.up-body { flex: 1; overflow-y: auto; padding: 12px 14px calc(env(safe-area-inset-bottom, 0px) + 24px); display: flex; flex-direction: column; gap: 10px; }
+.up-ta { width: 100%; min-height: 130px; resize: vertical; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 12px; font: inherit; font-size: 15.5px; line-height: 1.45; }
+.up-prev { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.up-prev img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
+.up-prev button { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; }
+.up-att { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.up-chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; background: var(--surface-2); color: var(--ink); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.up-count { font-size: 12px; color: var(--ink-2); }
+.up-lbl { margin: 6px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
+.up-aud { display: grid; gap: 8px; }
+.up-aud button { display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 11px 12px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+.up-aud button i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); flex: none; margin-top: 2px; }
+.up-aud button[aria-pressed="true"] { border-color: var(--green-2); background: var(--green-soft); }
+.up-aud button[aria-pressed="true"] i { border-color: var(--green-2); background: radial-gradient(circle, var(--green-2) 45%, transparent 50%); }
+.up-aud span { display: flex; flex-direction: column; gap: 2px; }
+.up-aud b { font-size: 14.5px; }
+.up-aud small { font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
+.up-cks { padding: 2px 4px; }
+.up-hint { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
+.up-card .ps-by .up-face { margin-right: 2px; }
+.up-tag { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--green-soft); color: var(--green-2); white-space: nowrap; }
+.up-pend { margin: 6px 0 2px; padding: 7px 10px; border-radius: 10px; background: var(--gold-soft); color: var(--ink); font-size: 12.5px; }
+.upa-by { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.upa-by i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 11px; font-weight: 700; flex: none; }
+.upa-by small { color: var(--ink-2); font-size: 11.5px; }
+.upa-what { margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.upa .kt-prev p { white-space: pre-wrap; }
+.upa-img { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; margin-top: 6px; }
+.upa-ai { margin: 0; padding: 7px 10px; border-radius: 10px; background: var(--gold-soft); color: var(--ink); font-size: 12.5px; }
+.upa-ai::before { content: 'ИИ: '; font-weight: 700; }
+.upa-ai.ok { background: var(--green-soft); }
+.upa-ai.wait { background: var(--surface-2); color: var(--ink-2); }
