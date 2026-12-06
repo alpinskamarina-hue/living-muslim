@@ -1,6 +1,7 @@
 // «Хабар», Living Muslim News (06.12.2026): data of «Штаб» → Хабар (supabase/khabar.sql) and his server actions
 // (api/ask.js op 'khabar' → api/_khabar.js). Nothing goes to the common circle without the owner's «Опубликовать».
 import { accessToken } from './auth';
+import type { NewsLook } from './newsLook';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -19,6 +20,7 @@ export interface KhItem {
   at: string | null; created: string; post_id: number | null;
   post: { views: number; opens: number; pushed: boolean; rx: number; dua: number } | null;
   u?: KhUseful | null;
+  look?: NewsLook | null; has_photo?: boolean;
 }
 /** «Новости с пользой»: what a reader can do with the news (api/_khabar.js usefulOf). */
 export interface KhUseful { topic: KhUTopic; country: string | null; city: string | null; fact: string; fact_en: string; todo: string[]; todo_en: string[] }
@@ -77,7 +79,9 @@ export async function khabarOp<T = Record<string, unknown>>(body: Record<string,
 export const khabarLoad = (days = 7) => rpc<KhabarState | null>('lm_khabar_state', { p_days: days });
 export const khabarCfgSet = (c: KhCfg) => rpc<KhCfg>('lm_khabar_cfg_set', { p_cfg: c });
 export const khabarAct = (id: number, act: 'publish' | 'skip' | 'back' | 'unpublish') => rpc<{ r: string; push?: boolean; at?: string }>('lm_khabar_act', { p_id: id, p_act: act });
-export const khabarEdit = (id: number, patch: Partial<Pick<KhItem, 'body' | 'en' | 'mean' | 'mean_en' | 'dua' | 'link' | 'tag' | 'u'>>) => rpc<unknown>('lm_khabar_edit', { p_id: id, p_patch: patch });
+export type KhPatch = Partial<Pick<KhItem, 'body' | 'en' | 'mean' | 'mean_en' | 'dua' | 'link' | 'tag' | 'u' | 'look' | 'srcs'>> & { photo?: { mime: string; b64: string } | null };
+export const khabarPhoto = (id: number) => rpc<{ mime: string; b64: string } | null>('lm_khabar_photo', { p_id: id });
+export const khabarEdit = (id: number, patch: KhPatch) => rpc<unknown>('lm_khabar_edit', { p_id: id, p_patch: patch });
 
 /** What waits for the owner in «Решить»: news of the last 2 days and today's digest. */
 export function khWaiting(s: KhabarState | null): KhItem[] {

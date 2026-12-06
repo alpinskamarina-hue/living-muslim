@@ -143,6 +143,46 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     await O.locator('.hq-inbox .link-btn', { hasText: 'Обновить' }).click(); await wait(2500);
     check(await O.locator('.hq-dec', { hasText: 'Берлине' }).locator('.hq-dec-h b', { hasText: 'Хабар' }).count() === 1, 'a new news item is in «Решить» from Хабар');
     await shot(O, 'kh-5-inbox');
+    // «Поправить» → «Сам»: the owner's own card editor
+    const bd = O.locator('.hq-dec', { hasText: 'Берлине' });
+    await bd.locator('.kt-acts button', { hasText: 'Поправить' }).click(); await wait(300);
+    check(await bd.locator('.ke-mode button', { hasText: 'Попросить Хабара' }).count() === 1 && await bd.locator('.kt-chips button', { hasText: 'Больше воздуха' }).count() === 1, '«Поправить»: two modes and the new chips');
+    await bd.locator('.ke-mode button', { hasText: 'Сам' }).click(); await wait(300);
+    const ke = O.locator('.ke');
+    check(await ke.locator('.ps-news', { hasText: 'В Берлине открылась' }).count() === 1, 'the editor shows the live card');
+    await ke.locator('textarea.ke-f.big').fill('Первая «солнечная» мечеть Берлина');
+    await ke.locator('.hq-tri button', { hasText: 'L' }).click();
+    await ke.locator('.kh-chips button', { hasText: 'Хорошая новость' }).click(); await wait(200);
+    check(await ke.locator('.ps-news.sz-l', { hasText: 'Первая «солнечная» мечеть' }).count() === 1 && await ke.locator('.ps-news small', { hasText: 'Хорошая новость' }).count() === 1, 'the card follows the title, size L and the label');
+    await ke.locator('.ke-tabs button', { hasText: 'Текст' }).click();
+    await ke.locator('textarea.ke-f').first().fill('Мечеть сама даёт себе электричество.\n- 120 панелей на крыше\n- излишки уходят в город\n**Открыта для всех** по пятницам.');
+    await ke.locator('.hq-tri button', { hasText: 'Свободно' }).click();
+    await shot(O, 'kh-5a-editor-text', true);
+    await ke.locator('.ke-tabs button', { hasText: 'Вид' }).click();
+    await ke.locator('.ke-sw button', { hasText: 'Золото' }).click();
+    await ke.locator('input[type=file]').setInputFiles(require('path').join(__dirname, '../public/icon-512.png')); await wait(1200);
+    check(await ke.locator('.ps-news.ph.t-xhj').count() === 1, 'own photo and gold colour on the card');
+    await shot(O, 'kh-5a-editor-look', true);
+    await ke.locator('.ke-tabs button', { hasText: 'Источники' }).click();
+    await ke.locator('.ke-step', { hasText: 'Anadolu' }).locator('button').click();
+    await ke.locator('.ke-src input').first().fill('https://www.dw.com/de/9');
+    await ke.locator('.ke-src input').nth(1).fill('DW');
+    await ke.locator('.ke-src button').click(); await wait(200);
+    check(await ke.locator('.kh-srcs .ok', { hasText: '2 источника' }).count() === 1, 'sources: one removed, one added');
+    await ke.locator('.ke-foot button', { hasText: 'Как увидят' }).click(); await wait(300);
+    check(await ke.locator('.ke-post .nrt.sp-loose ul li').count() === 2, '«Как увидят»: paragraphs and the list');
+    await ke.locator('.ke-tabs button', { hasText: 'На сайте' }).click(); await wait(200);
+    check(await ke.locator('.ke-url').count() === 1, '«Как увидят» on the site');
+    await ke.locator('.ke-foot button', { hasText: 'Сохранить' }).click(); await wait(2500);
+    const ed = (await L.q("select body, look, srcs, exists (select 1 from khabar_photo f where f.id = i.id) ph from khabar_items i where k = 'trtworld.com/7'"))[0];
+    check(ed.body.startsWith('Первая «солнечная» мечеть Берлина\nМечеть сама') && ed.look.size === 'l' && ed.look.space === 'loose' && ed.look.color === 'hj' && ed.look.cover === 'photo' && ed.look.label === 'good', 'db: title, text and look saved');
+    check(ed.ph && ed.srcs.length === 2 && ed.srcs.some((x) => x.n === 'DW') && !ed.srcs.some((x) => x.n === 'Anadolu'), 'db: own photo and sources saved');
+    const bd2 = O.locator('.hq-dec', { hasText: 'солнечная' });
+    check(await bd2.locator('.kh-prev .ps-news.sz-l').count() === 1 && await bd2.locator('.kh-prev .nrt.sp-loose li').count() === 2, 'the card in «Решить» shows the new look');
+    await shot(O, 'kh-5b-editor', true);
+    await bd2.locator('.kt-acts button.p').click(); await wait(2000);
+    const bp = (await L.q("select p.photo, p.card->'news'->'look'->>'size' sz, exists (select 1 from circle_post_photo f where f.id = p.id) ph from circle_posts p where body like 'Первая «солнечная»%'"))[0];
+    check(bp && bp.photo && bp.sz === 'l' && bp.ph, 'db: the published post carries the look and the photo');
 
     // 2. A brother: the news in the main circle
     const A = await L.phone(br, 'A');
@@ -165,6 +205,9 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     check(await A.locator('.lm-newsov .ps-card', { hasText: 'Пакистане' }).locator('.ps-dua').count() === 1, 'the dua under the news about Pakistan');
     check(await A.locator('.lm-newsov .ps-new').count() === 0, 'no «Новый пост» in the news circle');
     await shot(A, 'kh-6-circle', true);
+    const sun = A.locator('.lm-newsov .ps-card', { hasText: 'солнечная' });
+    check(await sun.locator('.ps-news.sz-l.ph').count() === 1 && await sun.locator('.nrt.sp-loose ul li').count() === 2 && await sun.locator('.nrt b', { hasText: 'Открыта для всех' }).count() === 1, 'a brother sees the edited card: big title, photo, paragraphs, list, bold');
+    check(await sun.locator('.ps-photo, .ps-ph').count() === 0, 'the cover photo is not repeated under the post');
     await A.locator('.lm-newschips button', { hasText: 'Рамадан' }).click(); await wait(600);
     check(await A.locator('.lm-newsov .ps-card').count() === 1 && await A.locator('.lm-newsov .ps-card .kh-use li').count() === 2, 'the «Рамадан» chip shows the useful news with «Что делать»');
     await shot(A, 'kh-6b-chip', true);

@@ -7,7 +7,7 @@ create or replace function public.lm_news_public(p_id bigint default null, p_lim
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x order by (x->>'at') desc), '[]'::jsonb) from (
     select jsonb_build_object('id', i.id, 'at', p.at, 'edited', coalesce(i.edited, p.at), 'tag', i.tag, 'body', i.body, 'en', i.en,
-      'mean', i.mean, 'mean_en', i.mean_en, 'dua', i.dua, 'srcs', i.srcs, 'official', i.official, 'link', i.link, 'u', i.u) x
+      'mean', i.mean, 'mean_en', i.mean_en, 'dua', i.dua, 'srcs', i.srcs, 'official', i.official, 'link', i.link, 'u', i.u, 'look', i.look, 'photo', p.photo) x
     from khabar_items i join circle_posts p on p.id = i.post_id
     where i.status = 'published' and i.kind = 'news' and not p.hidden and p.at <= now()
       and (p_id is null or i.id = p_id)
@@ -18,4 +18,12 @@ language sql stable security definer set search_path = public as $$
   ) q;
 $$;
 grant execute on function public.lm_news_public(bigint, int, text, text) to anon, authenticated;
+-- The cover photo of a published news item, for /news pages (only Хабар's published posts).
+create or replace function public.lm_news_photo(p_id bigint) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('mime', f.mime, 'b64', encode(f.data, 'base64'))
+  from khabar_items i join circle_posts p on p.id = i.post_id join circle_post_photo f on f.id = p.id
+  where i.id = p_id and i.status = 'published' and not p.hidden and p.at <= now();
+$$;
+grant execute on function public.lm_news_photo(bigint) to anon, authenticated;
 select 'news-public ready';

@@ -13,6 +13,9 @@ import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
 import { CITIES, CITY } from '../src/cities.js';
 
+// The card editor's icons (src/newsLook.tsx LOOK_ICONS).
+const LOOK_ICONS = ['🌙', '🕋', '🕌', '📖', '🤲', '☪️', '🌍', '✨'];
+
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const TZ = 'Europe/Amsterdam';
@@ -382,11 +385,51 @@ const REWRITE_TOOL = {
       mean: { type: 'string' }, mean_en: { type: 'string' },
       dua: { type: 'object', properties: { ar: { type: 'string' }, ru: { type: 'string' }, en: { type: 'string' } } },
       button: { type: 'object', properties: { label: { type: 'string' }, label_en: { type: 'string' }, url: { type: 'string' } } },
+      look: {
+        type: 'object',
+        description: 'How the card looks. Change only what he asked about the look; else send it back as it is.',
+        properties: {
+          size: { type: 'string', enum: ['s', 'm', 'l'], description: 'headline size' },
+          color: { type: 'string', enum: ['tag', 'gr', 'hj', 'hu', 'li', 'nt'], description: 'tag = by section, gr green, hj gold, hu terracotta, li light, nt night' },
+          cover: { type: 'string', enum: ['icon', 'photo', 'none'] },
+          icon: { type: 'string', enum: LOOK_ICONS },
+          label: { type: 'string', enum: ['tag', 'urgent', 'good', 'official'], description: 'the small line above the headline' },
+          space: { type: 'string', enum: ['tight', 'normal', 'loose'], description: 'space between paragraphs' },
+        },
+      },
       reply: { type: 'string', description: 'One short line to the owner in Russian about what you changed' },
     },
     required: ['title', 'text', 'title_en', 'text_en', 'mean', 'mean_en', 'reply'],
   },
 };
+// The card editor's look (src/newsLook.tsx): only known values.
+export function lookOf(x) {
+  const o = x && typeof x === 'object' ? x : {};
+  const out = {};
+  if (['s', 'm', 'l'].includes(o.size)) out.size = o.size;
+  if (['tag', 'gr', 'hj', 'hu', 'li', 'nt'].includes(o.color)) out.color = o.color;
+  if (['icon', 'photo', 'none'].includes(o.cover)) out.cover = o.cover;
+  if (LOOK_ICONS.includes(o.icon)) out.icon = o.icon;
+  if (['tag', 'urgent', 'good', 'official'].includes(o.label)) out.label = o.label;
+  if (['tight', 'normal', 'loose'].includes(o.space)) out.space = o.space;
+  return out;
+}
+const TR_TOOL = { name: 'save_translation', description: 'Save the translation.', input_schema: { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string' }, mean: { type: 'string' } }, required: ['title', 'text', 'mean'] } };
+/** «↻ перевести»: the owner changed one language by hand; the other follows. Keeps the small markdown. */
+export async function khabarTranslate(client, b) {
+  const to = b.to === 'ru' ? 'Russian' : 'English';
+  const src = { title: clip(b.title, 120), text: clip(b.text, 1200), mean: clip(b.mean, 400) };
+  const r = await askTool(client, {
+    model: SONNET, max_tokens: 1500, system: VOICE,
+    tools: [TR_TOOL],
+    messages: [{ role: 'user', content: `Translate this news item into natural ${to} for Muslim readers. Keep the meaning and facts exactly, the line breaks, «- » and «1. » list lines, **bold**, *italic* and [links](url). An empty field stays empty.
+
+${JSON.stringify(src)}` }],
+  }, 'save_translation');
+  logUsage('khabar-translate', SONNET, r.usage);
+  const u = r.content.find((c) => c.type === 'tool_use')?.input;
+  return u ? { title: clip(u.title, 90), text: clip(u.text, 900), mean: clip(u.mean, 300) } : { error: 'model' };
+}
 const split = (s) => { const t = String(s || ''); const i = t.indexOf('\n'); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)]; };
 
 export async function khabarRewrite(token, client, id, ask) {
@@ -399,20 +442,24 @@ export async function khabarRewrite(token, client, id, ask) {
     model: SONNET, max_tokens: 2000, system: VOICE,
     tools: [REWRITE_TOOL],
     messages: [{ role: 'user', content: `The owner asks to change this news item: «${String(ask).slice(0, 600)}».
-Keep what he did not ask to change. Change both languages the same way. Do not add facts that are not in the item or in his words. Allowed button links:\n${LINKS.join('\n')}
+Keep what he did not ask to change. Change both languages the same way. Do not add facts that are not in the item or in his words.
+You can change the look too, never say it is «set by the design»: headline size (look.size s/m/l), colour, icon, the label above the headline, the space between paragraphs (look.space tight/normal/loose).
+The text may use a small markdown: each line is its own paragraph, «- » starts a list item, «1. » a numbered one, **bold**, *italic*. «Разбей на абзацы» = put each thought on its own line; «больше воздуха / расстояние» = look.space loose; «крупнее заголовок» = look.size l.
+Allowed button links:\n${LINKS.join('\n')}
 
 Item now:
-${JSON.stringify({ title: t, text: x, title_en: te, text_en: xe, mean: d.mean, mean_en: d.mean_en, dua: d.dua, button: d.link ? { label: d.link.l, label_en: d.link.l_en, url: d.link.u } : null, sources: d.srcs })}` }],
+${JSON.stringify({ title: t, text: x, title_en: te, text_en: xe, mean: d.mean, mean_en: d.mean_en, dua: d.dua, button: d.link ? { label: d.link.l, label_en: d.link.l_en, url: d.link.u } : null, look: d.look || {}, sources: d.srcs })}` }],
   }, 'save_news');
   logUsage('khabar-rewrite', SONNET, r.usage);
   const u = r.content.find((c) => c.type === 'tool_use')?.input;
   if (!u) return { error: 'model' };
   const patch = {
-    body: `${clip(u.title, 90)}\n${clip(u.text, 420)}`.trim(), en: `${clip(u.title_en, 90)}\n${clip(u.text_en, 420)}`.trim(),
+    body: `${clip(u.title, 90)}\n${clip(u.text, 900)}`.trim(), en: `${clip(u.title_en, 90)}\n${clip(u.text_en, 900)}`.trim(),
     mean: clip(u.mean, 300), mean_en: clip(u.mean_en, 300),
   };
   if (u.dua && 'ar' in u.dua) patch.dua = u.dua.ar ? { ar: clip(u.dua.ar, 200), ru: clip(u.dua.ru, 200), en: clip(u.dua.en, 200) } : null;
   if (u.button && linkOk(u.button.url)) patch.link = { l: clip(u.button.label, 30), l_en: clip(u.button.label_en, 30), u: u.button.url };
+  if (u.look && typeof u.look === 'object') patch.look = lookOf({ ...(d.look || {}), ...u.look });
   const saved = await rpc('lm_khabar_edit', { p_id: d.id, p_patch: patch }, token);
   return { item: saved, reply: clip(u.reply, 200) || 'Готово.' };
 }
@@ -424,6 +471,10 @@ export async function khabarOwner(res, b, token, client, secret) {
   try {
     if (b.act === 'rewrite') {
       const r = await khabarRewrite(token, client, b.id, String(b.ask || '').slice(0, 600));
+      return res.status(r.error ? 400 : 200).json(r);
+    }
+    if (b.act === 'translate') {
+      const r = await khabarTranslate(client, b);
       return res.status(r.error ? 400 : 200).json(r);
     }
     if (b.act === 'check') {
