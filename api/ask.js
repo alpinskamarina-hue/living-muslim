@@ -14,6 +14,7 @@ import { blogOwner } from './_blog.js';
 import { aiClient } from './_aicost.js';
 import { aminOwner } from './_amin.js';
 import { khazinOwner } from './_khazin.js';
+import { khabarOwner } from './_khabar.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -24,7 +25,7 @@ const MAX_CHARS = 4000;
 
 // Every answer is counted for «Оплаты» (api/_aicost.js), by who spends it.
 const client = aiClient('app');
-const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin') };
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -234,6 +235,8 @@ export default async function handler(req, res) {
   if (b.op === 'amin') return aminOwner(res, b, token, AI.amin, process.env.PUSH_SECRET);
   // «Штаб» → Хазин (казна): «Попросить доплатить», «Напомнить», «Проверить сейчас» (api/_khazin.js). Money never moves here.
   if (b.op === 'khazin') return khazinOwner(res, b, token, process.env.PUSH_SECRET);
+  // «Штаб» → Хабар (новости уммы): «Поправить», «Искать сейчас», «Собрать сводку», «Проверить источники» (api/_khabar.js).
+  if (b.op === 'khabar') return khabarOwner(res, b, token, AI.khabar, process.env.PUSH_SECRET);
 
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {
