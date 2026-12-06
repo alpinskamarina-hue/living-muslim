@@ -9027,3 +9027,7 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .nz-cta p { margin: 0; font-size: 14px; color: var(--ink-2, #6b6255); }
 .nz-cta a { text-align: center; text-decoration: none; }
 :root[data-theme="dark"] .nz-tr, :root[data-theme="dark"] .nz-mz-h b { color: #8fd6a9; }
+.zk-faq { margin-top: 18px; text-align: left; }
+.zk-faq h2 { font-size: 17px; margin: 16px 4px 8px; }
+.zk-steps { margin: 6px 0 4px; padding-left: 20px; }
+.zk-steps li { padding: 3px 0; }

@@ -213,6 +213,14 @@
       "destination": "/api/hit?svc=page&s=prayer&en=1"
     },
     {
+      "source": "/quran/:slug([a-z][a-z'-]{1,30})",
+      "destination": "/api/hit?svc=page&s=quran&slug=:slug"
+    },
+    {
+      "source": "/en/quran/:slug([a-z][a-z'-]{1,30})",
+      "destination": "/api/hit?svc=page&s=quran&slug=:slug&en=1"
+    },
+    {
       "source": "/namaz",
       "destination": "/api/hit?svc=page&s=namaz"
     },
