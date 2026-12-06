@@ -572,11 +572,43 @@ ${JSON.stringify(input).slice(0, 60000)}` }],
   }
   const lights = Object.fromEntries((state.last || []).map((c) => [c.k, c.ok]));
   await rpc('lm_hakim_save_report', { p_secret: secret, p_day: a.day, p_kind: 'morning', p_text: text, p_data: { kpi: k, lights, open: openInc.length, commits, gaps } });
+  await claudeDigest(secret, a.day, { text, k, state, openInc, incidents: data.incidents, commits, gaps, bill, blogData }).catch((e) => console.error('hakim claude digest', e?.message));
   if (S.morning !== false && !force) {
     const head = openInc.length ? `Есть проблем: ${openInc.length}` : 'Всё работает';
     await notify(secret, 'Хаким', `${head}. Вчера ${k.people} человек, новых входов ${k.signins}${k.errors ? `, ошибок ${k.errors}` : ''}.`);
   }
   return 'saved';
+}
+
+/**
+ * The morning «отчёт для Claude» (06.12, Ильгиз chose «каждое утро»). A scheduled Claude session reads it at
+ * 07:30 Amsterdam from this project's Vercel runtime logs (lines «[hakim-claude i/n] …», query «hakim-claude»),
+ * so no key leaves the server. Vercel Pro keeps runtime logs for a day; the morning summary itself stays in hakim_reports.
+ * Only technical facts: no names, emails or message texts of people.
+ */
+async function claudeDigest(secret, day, { text, k, state, openInc, incidents, commits, gaps, bill, blogData }) {
+  const since = Date.now() - 26 * 3600 * 1000;
+  const errors = (await rpc('lm_hakim_errs', { p_secret: secret, p_hours: 26 }).catch(() => null)) || [];
+  const d = {
+    day,
+    summary_for_owner: text,
+    people_yesterday: k?.people, errors_yesterday: k?.errors,
+    open_incidents: (openInc || []).map((i) => ({ k: i.k, title: i.title, level: i.level, info: i.info, opened: i.opened })),
+    incidents_26h: (incidents || []).filter((i) => i.closed && Date.parse(i.closed) > since).map((i) => ({ k: i.k, title: i.title, opened: i.opened, closed: i.closed })),
+    checks_failed_24h: (state?.day || []).filter((c) => c.fails > 0).map((c) => ({ k: c.k, runs: c.runs, fails: c.fails })),
+    checks_not_ok_now: (state?.last || []).filter((c) => !c.ok || /⚠/.test(c.note || '')).map((c) => ({ k: c.k, ok: c.ok, note: String(c.note || '').slice(0, 160) })),
+    slow_checks: (state?.day || []).filter((c) => c.max > 8000).map((c) => ({ k: c.k, avg_ms: c.avg, max_ms: c.max })),
+    browser_errors_26h: errors,
+    commits_26h: (commits || []).slice(0, 25),
+    unknown_to_hakim: gaps,
+    payments_alerts: (bill?.prev?.data?.alerts || []).map((x) => x.text),
+    blog: blogLine(blogData),
+  };
+  const json = JSON.stringify(d);
+  // Log lines stay well under Vercel's per-line limit: 3500 characters each, numbered so the reader can join them.
+  const parts = json.match(/[\s\S]{1,3500}/g) || [];
+  parts.forEach((x, i) => console.log(`[hakim-claude ${i + 1}/${parts.length}] ${x}`));
+  return parts.length;
 }
 
 /** Minute cron from api/push-tick.js: checks every 15 minutes, the summary from 07:00 Amsterdam. */
