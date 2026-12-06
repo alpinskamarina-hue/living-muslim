@@ -9194,3 +9194,5 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .bs-bars i { display: block; height: 12px; border-radius: 5px; background: #2f9a8f; }
 .bs-bars b { margin-left: auto; color: #0b4f4a; }
 :root[data-theme="dark"] .bs-bars b { color: #9fe0d6; }
+/* 06.12 Ильгиз: inside an open circle chat (and its «Данные круга») no profile strip above the green header */
+.screen[data-tab="circle"]:has(.page.cx.wa, .page.wa-info) > .me-bar { display: none; }
