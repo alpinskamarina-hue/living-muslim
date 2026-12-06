@@ -7630,6 +7630,31 @@ body.hp-on { background: var(--bg); }
 .svt-times > div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
 .svt-times > div:last-child { border: 0; }
 .svt-times b { font-variant-numeric: tabular-nums; }
+/* «Сервисы» вариант Б (06.12.2026): «Частые» крупно + все остальные фирменными значками по 4 в ряд */
+.svt-page { -webkit-touch-callout: none; }
+.svt-page .svt-q { margin-top: 10px; }
+.svt-strip { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #1d6b49, #11553a); color: #f6ecd6; padding: 9px 14px; font-size: 14px; text-align: left; margin-bottom: 4px; }
+.svt-strip .d3 { width: 26px; height: 26px; background: rgba(255,255,255,.12); color: #e8c170; flex: none; }
+.svt-strip span { flex: 1; }.svt-strip b { color: #e8c170; }.svt-strip em { font-style: normal; opacity: .8; }
+.svt-lbl { display: flex; justify-content: space-between; align-items: center; }
+.svt-lbl .link-btn { font-size: 13px; text-transform: none; letter-spacing: 0; padding: 0; }
+.svt-big { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px; text-align: left; color: var(--ink); user-select: none; -webkit-user-select: none; }
+.svt-big b { font-size: 15px; line-height: 1.2; margin-top: 6px; }
+.svt-big small { color: var(--green-2); font-weight: 700; font-size: 12.5px; line-height: 1.25; }
+.svt-ic { position: relative; display: inline-block; line-height: 0; }
+.svt-ic u { position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: #c0392b; color: #fff; font-size: 11px; font-weight: 800; text-decoration: none; display: grid; place-items: center; padding: 0 4px; line-height: 1; }
+.svi { display: block; filter: drop-shadow(0 3px 6px rgba(40, 25, 10, .18)); }
+.svt-icons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; }
+.svt-sm { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; background: none; padding: 2px 0; color: var(--ink); font-size: 11.5px; line-height: 1.2; text-align: center; user-select: none; -webkit-user-select: none; }
+.svt-sm.on .svi { outline: 2.5px solid var(--gold); outline-offset: 2px; border-radius: 17px; }
+.svt-ok { position: absolute; right: -5px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: #fff; font-style: normal; font-size: 12px; font-weight: 800; display: grid; place-items: center; line-height: 1; }
+.svt-allshare { text-align: center; margin: 22px 0 6px; }
+.svt-alll { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.svt-alll .hs-sic { width: 15px; height: 15px; margin: 0; }
+.svt-menu .svt-mh { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.svt-menu .svt-mh b { display: block; font-size: 17px; }.svt-menu .svt-mh small { color: var(--ink-2); font-size: 13px; }
+.svt-row { width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); padding: 14px 4px; font-size: 15.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.svt-menu .svt-icons { margin: 12px 0 10px; }
 .sess-top .sess-sh { position: static; flex: none; margin-left: auto; width: 36px; height: 36px; }
 
 /* Google Maps (04.12): map instead of the radar, mosque card, place picker. */
