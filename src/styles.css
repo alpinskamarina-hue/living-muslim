@@ -8007,6 +8007,9 @@ body.hp-on { background: var(--bg); }
 .nko-likes > .nko-lbl { margin-top: 14px; }
 .nko-note { font-size: 12.5px; color: var(--mt, #86735f); line-height: 1.4; margin: 6px 0; }
 .nko-note.nko-ok { color: var(--tl2, #16736f); font-weight: 700; }
+.nko-ok18 { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 6px; font-size: 13px; line-height: 1.45; color: var(--mt, #86735f); }
+.nko-ok18 input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--tl2, #16736f); }
+.nko-ok18 a { color: var(--tl2, #16736f); }
 .nko-dots { display: flex; gap: 5px; justify-content: center; margin: 2px 0 10px; }
 .nko-dots button { width: 26px; height: 6px; border-radius: 3px; background: #e3cfac; border: 0; padding: 0; }
 .nko-dots button.on { background: var(--tc); }

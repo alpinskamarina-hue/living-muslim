@@ -4,7 +4,36 @@ mkdirSync('dist/app', { recursive: true });
 renameSync('dist/index.html', 'dist/app/index.html');
 for (const f of readdirSync('dist')) if (/^quran-.*\.json$/.test(f)) copyFileSync(`dist/${f}`, `dist/app/${f}`);
 copyFileSync('landing/index.html', 'dist/index.html');
-copyFileSync('landing/privacy.html', 'dist/privacy.html');
+// Legal pages (06.12.2026): privacy, terms (with payments and refunds), community rules, contacts.
+// One shell (landing/legal/shell.html) + RU/EN body per page. Company details live here, in one place.
+// Served at /privacy, /terms, /rules, /contacts (rewrites in vercel.json) and the old /privacy.html.
+{
+  const TODO = (t) => `<span class="todo">${t}</span>`;
+  const CO = {
+    CO_RU: '«НАВО МОТЪРС БЪЛГАРИЯ» ЕООД', CO_EN: 'NAVO MOTORS BULGARIA EOOD', EIK: '200117125',
+    ADDR_RU: TODO('уточняется'), ADDR_EN: TODO('to be added'),
+    MGR_RU: TODO('уточняется'), MGR_EN: TODO('to be added'),
+    HELLO: 'hello@living-muslim.app', ADMIN: 'admin@living-muslim.app',
+    DATE_RU: '6 декабря 2026', DATE_EN: '6 December 2026',
+  };
+  const PAGES = [
+    ['privacy', 'Конфиденциальность', 'Privacy', 'Какие данные хранит Living Muslim, где и зачем. Privacy policy of Living Muslim.'],
+    ['terms', 'Условия использования', 'Terms of Use', 'Условия использования Living Muslim, оплата и возврат. Terms of use, payments and refunds.'],
+    ['rules', 'Правила сообщества', 'Community Rules', 'Правила общения в кругах, чатах и постах Living Muslim. Community rules.'],
+    ['contacts', 'Контакты', 'Contacts', 'Почта и реквизиты компании, которая ведёт Living Muslim. Contacts and company details.'],
+  ];
+  const shell = readFileSync('landing/legal/shell.html', 'utf8');
+  const fill = (h) => h.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => { if (!(k in CO)) throw new Error(`legal: unknown ${m}`); return CO[k]; });
+  for (const [slug, ru, en, desc] of PAGES) {
+    const docs = `<div class="docs">${PAGES.map(([s, r, e]) => `<a href="/${s}"${s === slug ? ' class="on"' : ''}><span lang="ru">${r}</span><span lang="en">${e}</span></a>`).join('')}</div>`;
+    const foot = `<div class="foot"><p lang="ru">Living Muslim ведёт ${CO.CO_RU}, ЕИК ${CO.EIK}, Болгария.</p><p lang="en">Living Muslim is run by ${CO.CO_EN}, company no. ${CO.EIK}, Bulgaria.</p><p><a href="mailto:${CO.HELLO}">${CO.HELLO}</a> · <a href="mailto:${CO.ADMIN}">${CO.ADMIN}</a></p></div>`;
+    const body = readFileSync(`landing/legal/${slug}.html`, 'utf8');
+    let page = shell.replace('{{TITLE}}', `${ru} · ${en}`).replace('{{DESC}}', desc).replace('{{SLUG}}', slug).replace('{{DOCS}}', docs);
+    page += `\n${body}\n${foot}\n</main>\n<script>var l='';try{l=localStorage.getItem('lm.lang')}catch(e){}if(/[?&]lang=en/.test(location.search))l='en';if(/[?&]lang=ru/.test(location.search))l='ru';document.documentElement.dataset.l = (l || (/^ru|^uk|^be|^kk/i.test(navigator.language) ? 'ru' : 'en'));</script>\n<script src="/hit.js" data-page="${slug}" defer></script>\n<script src="/ga.js" defer></script>\n</body>\n</html>\n`;
+    page = fill(page);
+    writeFileSync(`dist/${slug}.html`, page);
+  }
+}
 mkdirSync('dist/guide', { recursive: true });
 copyFileSync('landing/guide.html', 'dist/guide/index.html');
 mkdirSync('dist/investors', { recursive: true });

@@ -152,7 +152,7 @@ export function HalalPage() {
           <span><b>{_t("Это часть Living Muslim")}</b><small>{_t("Намаз, привычки, Коран и круги в одном приложении")}</small></span>
           <em>{_t("Открыть")}</em>
         </a>
-        <p className="fp-note">{_t("Это подсказка по составу, не фетва. Данные из открытой базы Open Food Facts и от людей.")} <a href="/privacy.html">{_t("Приватность")}</a></p>
+        <p className="fp-note">{_t("Это подсказка по составу, не фетва. Данные из открытой базы Open Food Facts и от людей.")} <a href="/privacy">{_t("Приватность")}</a></p>
       </main>
       {me && <SvcOwnAiAlone sec="halal" />}
       {sheet}
