@@ -9,10 +9,12 @@ import { addDays, plural } from './dates';
 import { DAY_AYAHS } from './ayahs';
 import { _t, LANG } from './i18n';
 
-export type StoryKind = 'ach' | 'photo' | 'text' | 'ayah';
+export type StoryKind = 'ach' | 'photo' | 'video' | 'text' | 'ayah';
 export type StoryBg = 'green' | 'night' | 'dawn' | 'sand';
 /** What a card shows: icon, title, small line, background; ar: Arabic of an ayah. */
-export interface StoryCard { ic?: string; t?: string; s?: string; bg?: StoryBg; ar?: string }
+export interface StoryCard { ic?: string; t?: string; s?: string; bg?: StoryBg; ar?: string; /** video length, seconds */ sec?: number }
+/** A photo or a short video for a story, made on the phone (StoryCamera or the gallery). */
+export interface StoryMedia { kind: 'photo' | 'video'; blob: Blob; mime: string; url: string; w: number; h: number; thumb: string; sec?: number }
 export interface Story {
   id: number; uid: string; kind: StoryKind; body: string; card: StoryCard;
   w: number | null; h: number | null; thumb: string | null; at: string;
@@ -46,7 +48,7 @@ export interface StoriesApi {
   ready: boolean;
   list: Story[];
   reload: () => Promise<void>;
-  add: (kind: StoryKind, body: string, card: StoryCard, circles: string[], photo?: { blob: Blob; w: number; h: number; thumb: string }) => Promise<string>;
+  add: (kind: StoryKind, body: string, card: StoryCard, circles: string[], photo?: { blob: Blob; w: number; h: number; thumb: string; mime?: string }) => Promise<string>;
   seen: (id: number, react?: string) => void;
   viewers: (id: number) => Promise<Viewer[]>;
   remove: (id: number) => Promise<boolean>;
@@ -84,7 +86,7 @@ export function useStories(): StoriesApi {
   const add: StoriesApi['add'] = async (kind, body, card, circles, photo) => {
     try {
       const args: Record<string, unknown> = { p_kind: kind, p_body: body, p_card: card, p_circles: circles };
-      if (photo) Object.assign(args, { p_mime: 'image/jpeg', p_b64: await toB64(photo.blob), p_w: photo.w, p_h: photo.h, p_thumb: photo.thumb });
+      if (photo) Object.assign(args, { p_mime: (photo.mime || 'image/jpeg').split(';')[0], p_b64: await toB64(photo.blob), p_w: photo.w, p_h: photo.h, p_thumb: photo.thumb });
       const r = await meRpc<{ id?: number; error?: string }>('lm_story_add', args);
       if (r?.error) return r.error;
       await reload();
@@ -132,7 +134,7 @@ export function groupStories(list: Story[], me: string | null): StoryGroup[] {
 }
 
 /** Photos for a story: up to 1280 px, JPEG ~80%, and a tiny preview. */
-export async function shrinkStoryPhoto(f: File): Promise<{ blob: Blob; thumb: string; w: number; h: number; url: string }> {
+export async function shrinkStoryPhoto(f: File): Promise<StoryMedia> {
   const url = URL.createObjectURL(f);
   const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
   const draw = (max: number) => {
@@ -147,7 +149,35 @@ export async function shrinkStoryPhoto(f: File): Promise<{ blob: Blob; thumb: st
   const big = draw(1280);
   const blob = await new Promise<Blob>((res, rej) => big.toBlob((b) => (b ? res(b) : rej(new Error('jpeg'))), 'image/jpeg', 0.8));
   const thumb = draw(40).toDataURL('image/jpeg', 0.6);
-  return { blob, thumb, w: big.width, h: big.height, url };
+  return { kind: 'photo' as const, mime: 'image/jpeg', blob, thumb, w: big.width, h: big.height, url };
+}
+
+/** Longest story video, seconds; the server takes up to ~5 MB. */
+export const VIDEO_SEC = 30;
+export const VIDEO_MAX = 5_000_000;
+
+/** A video from the gallery: up to 30 s and 5 MB, with its first frame as a tiny preview. */
+export async function storyVideoFile(f: File): Promise<StoryMedia | 'long' | 'big' | 'bad'> {
+  if (f.size > VIDEO_MAX) return 'big';
+  const url = URL.createObjectURL(f);
+  try {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    await new Promise<void>((res, rej) => { v.onloadeddata = () => res(); v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('timeout')), 8000); });
+    if (Number.isFinite(v.duration) && v.duration > VIDEO_SEC + 1) return 'long';
+    return { kind: 'video', blob: f, mime: f.type || 'video/mp4', url, w: v.videoWidth, h: v.videoHeight, thumb: frameThumb(v), sec: Math.round(v.duration || 0) };
+  } catch { return 'bad'; }
+}
+
+/** A 40 px JPEG of what a video (or the camera) shows now. */
+export function frameThumb(v: HTMLVideoElement): string {
+  try {
+    const k = 40 / Math.max(v.videoWidth || 40, v.videoHeight || 40);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round((v.videoWidth || 40) * k)); c.height = Math.max(1, Math.round((v.videoHeight || 40) * k));
+    c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.6);
+  } catch { return ''; }
 }
 
 const fajrStreak = (s: AppState, today: string) => {
