@@ -31,7 +31,7 @@ export const MANUAL: Record<ManualKey, [string, string]> = {
   courses: ['Курсы', 'видео и порядок'],
 };
 
-export type AgentId = 'hakim' | 'katiba' | 'fb' | 'amin' | 'khazin';
+export type AgentId = 'hakim' | 'katiba' | 'fb' | 'amin' | 'mod' | 'khazin';
 export interface Agent {
   id: AgentId;
   name: string;
@@ -48,7 +48,9 @@ export const AGENTS: Agent[] = [
   { id: 'hakim', name: 'Хаким', role: 'Технический директор', does: 'Проверяет сервисы каждые 15 минут, утром сводка', manual: ['stats', 'sections', 'services'] },
   { id: 'katiba', name: 'Марьям Катиба', role: 'Ведёт главный круг и блог', does: 'Утром черновики постов, статьи на утверждение', manual: ['blog', 'open'] },
   { id: 'fb', name: 'Обращения', role: 'Юсуф и Марьям приносят от людей', does: 'Жалобы, вопросы и идеи; Хаким сверяет с ошибками', manual: [] },
-  { id: 'amin', name: 'Амин · модератор', role: 'Жалобы, анкеты никаха, гиды, учителя, халяль-знаки', does: '', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'], soon: true, letter: 'А' },
+  // Амин = the company mail since 06.12.2026 (src/amin.ts, components/AdminAmin.tsx, api/_amin.js, supabase/amin.sql).
+  { id: 'amin', name: 'Амин', role: 'Почта admin@ и hello@', does: 'Разбирает почту каждые 15 минут, пишет черновики ответов', manual: [] },
+  { id: 'mod', name: 'Модератор', role: 'Жалобы, анкеты никаха, гиды, учителя, халяль-знаки', does: '', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'], soon: true, letter: 'М' },
   { id: 'khazin', name: 'Хазин · казначей', role: 'Садака, основатели, будущие оплаты', does: '', manual: ['pay', 'founders', 'sadaqa', 'courses'], soon: true, letter: 'Х' },
 ];
 export const agentOf = (id: AgentId) => AGENTS.find((a) => a.id === id)!;

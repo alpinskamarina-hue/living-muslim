@@ -12,6 +12,7 @@ import { TEAM, hakimAnswer, hakimChat, teamAnswer, teamChat } from './_hakim.js'
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
 import { aiClient } from './_aicost.js';
+import { aminOwner } from './_amin.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -22,7 +23,7 @@ const MAX_CHARS = 4000;
 
 // Every answer is counted for «Оплаты» (api/_aicost.js), by who spends it.
 const client = aiClient('app');
-const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq') };
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -75,10 +76,10 @@ const ASK_HAKIM = {
 // new assistant added there is reachable from her chat with no change here.
 const ASK_TEAM = {
   name: 'ask_team',
-  description: `Owner only. Ask the owner's team of assistants in «Для владельца» → «Штаб» a question about the project and get each one's answer (paragraphs marked [hakim], [fb] …). The team (you, Марьям Катиба, are the [katiba] member and do not ask yourself):\n${TEAM}\nUse who="hakim" or who="fb" to ask only one of them, who="all" for a general question («что у нас за ночь», «спроси у всей команды»).`,
+  description: `Owner only. Ask the owner's team of assistants in «Для владельца» → «Штаб» a question about the project and get each one's answer (paragraphs marked [hakim], [fb] …). The team (you, Марьям Катиба, are the [katiba] member and do not ask yourself):\n${TEAM}\nUse who="hakim", who="fb" or who="amin" (the mail: letters of investors, partners, press) to ask only one of them, who="all" for a general question («что у нас за ночь», «спроси у всей команды»).`,
   input_schema: { type: 'object', properties: {
     question: { type: 'string', description: 'The owner\'s question, in Russian, self-contained.' },
-    who: { type: 'string', enum: ['all', 'hakim', 'fb'], description: 'Whom to ask. Default all.' },
+    who: { type: 'string', enum: ['all', 'hakim', 'fb', 'amin'], description: 'Whom to ask. Default all.' },
   }, required: ['question'] },
 };
 const FB_ACT = {
@@ -120,7 +121,7 @@ async function serverTool(c, token) {
   }
   if (c.name === 'ask_team') {
     const q = str(c.input?.question, 2000);
-    const who = ['hakim', 'fb'].includes(c.input?.who) ? c.input.who : 'all';
+    const who = ['hakim', 'fb', 'amin'].includes(c.input?.who) ? c.input.who : 'all';
     const h = q ? await teamAnswer(token, [{ role: 'user', content: q }], AI.hq, { via: 'maryam', who }) : { status: 400, text: '' };
     return h.status === 200 ? h.text : h.status === 403 ? 'error: команда отвечает только владельцу' : 'error: команда сейчас не ответила, пусть владелец спросит в «Для владельца» → «Спросить»';
   }
@@ -158,7 +159,7 @@ function systemPrompt(cfg, b) {
     `App language: ${b.lang === 'en' ? 'English' : 'Russian'}.`,
     b.you === 'vy' ? 'In Russian, address the person formally with «вы».' : b.you === 'ty' ? 'In Russian, address the person informally with «ты».' : '',
     b.len === 'short' ? 'The person prefers short answers: 2 to 5 sentences unless they ask for more.' : b.len === 'long' ? 'The person prefers fuller, detailed answers, with steps when useful.' : '',
-    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. You can also reach the whole team of «Штаб» (Хаким, «Обращения» and every assistant added later): for «спроси у команды / у всех», «что пишут люди», «что у нас за ночь», or any question that is not only technical, call ask_team (who all, hakim or fb) and retell each answer under its name («Хаким говорит:», «В Обращениях:»). When he asks you to pass something on («передай Хакиму…», «скажи человеку, что починили», «поставь идею в план»), do it: a question or task for Hakim goes through ask_team who=hakim (he answers or prepares «Отчёт для Claude»); an action on an обращение goes through fb_act, only when he clearly asks, then confirm what you did. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.\nFor him you are also «Марьям Катиба»: you write the posts of the main circle «Общий круг Living Muslim» (2–3 a day, drafts every morning in «Для владельца» → Катиба). When he asks for a post, call katiba_post, then show him the draft and ask «Опубликовать?»; publish only when he says so (katiba_act). For «как зашли посты» call katiba_stats and answer with the numbers.' : '',
+    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. You can also reach the whole team of «Штаб» (Хаким, «Обращения» and every assistant added later): for «спроси у команды / у всех», «что пишут люди», «что у нас за ночь», or any question that is not only technical, call ask_team (who all, hakim, fb or amin for the mail) and retell each answer under its name («Хаким говорит:», «В Обращениях:»). When he asks you to pass something on («передай Хакиму…», «скажи человеку, что починили», «поставь идею в план»), do it: a question or task for Hakim goes through ask_team who=hakim (he answers or prepares «Отчёт для Claude»); an action on an обращение goes through fb_act, only when he clearly asks, then confirm what you did. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.\nFor him you are also «Марьям Катиба»: you write the posts of the main circle «Общий круг Living Muslim» (2–3 a day, drafts every morning in «Для владельца» → Катиба). When he asks for a post, call katiba_post, then show him the draft and ask «Опубликовать?»; publish only when he says so (katiba_act). For «как зашли посты» call katiba_stats and answer with the numbers.' : '',
     b.tone === 'soft' ? 'Tone the person chose: especially gentle and encouraging.' : b.tone === 'warm' ? 'Tone the person chose: warm and friendly.' : b.tone === 'direct' ? 'Tone the person chose: direct and to the point, without extra words.' : '',
   ].filter(Boolean).join('\n');
   const parts = [{ type: 'text', text: BASE }, { type: 'text', text: `<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n<suggest>\n${SUGGEST}\n</suggest>\n\n${TOOLS_PROMPT}` }];
@@ -228,6 +229,8 @@ export default async function handler(req, res) {
   if (b.op === 'katiba') return katibaOwner(res, b, token, AI.katiba, process.env.PUSH_SECRET);
   // «Для владельца» → Катиба → «Статьи блога»: «Утвердить», «Поправить», читать черновик (api/_blog.js).
   if (b.op === 'blog') return blogOwner(res, b, token, AI.blog, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
+  // «Штаб» → Амин (почта): «Разрешить» в Zoho, «Проверить почту», «Поправить» черновик, «Отправить» (api/_amin.js).
+  if (b.op === 'amin') return aminOwner(res, b, token, AI.amin, process.env.PUSH_SECRET);
 
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {

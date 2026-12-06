@@ -5,7 +5,7 @@ import { useId } from 'react';
 // a gold badge with the role sign. Own: the role colour and the role sign.
 // A new assistant = one entry in TEAM below; everything else is drawn by <TeamFace id="…" />.
 
-export type TeamSign = 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe';
+export type TeamSign = 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe' | 'mail';
 export type TeamLook = 'brother' | 'brother2' | 'brother3' | 'sister' | 'pair';
 export interface TeamMember { name: string; role: string; c1: string; c2: string; sign: TeamSign; look: TeamLook }
 
@@ -14,8 +14,9 @@ export const TEAM: Record<string, TeamMember> = {
   katiba: { name: 'Марьям Катиба', role: 'круг и блог', c1: '#1f7a4d', c2: '#0b3f27', sign: 'quill', look: 'sister' },
   feedback: { name: 'Обращения', role: 'Юсуф и Марьям', c1: '#2f8f88', c2: '#14504c', sign: 'chat', look: 'pair' },
   fb: { name: 'Обращения', role: 'Юсуф и Марьям', c1: '#2f8f88', c2: '#14504c', sign: 'chat', look: 'pair' },
-  // ideas, not hired yet (Штаб shows them as «можно добавить»)
-  amin: { name: 'Амин', role: 'модерация', c1: '#b4583a', c2: '#6a2c1b', sign: 'shield', look: 'brother2' },
+  amin: { name: 'Амин', role: 'почта', c1: '#b4583a', c2: '#6a2c1b', sign: 'mail', look: 'brother2' },
+  mod: { name: 'Модератор', role: 'проверки', c1: '#6d6a8a', c2: '#2f2d45', sign: 'shield', look: 'brother' },
+  // ideas, not hired yet (Штаб shows them as «можно добавить»): mod above and khazin
   khazin: { name: 'Хазин', role: 'казна и оплаты', c1: '#a8792a', c2: '#5e4010', sign: 'coin', look: 'brother3' },
 };
 
@@ -27,6 +28,7 @@ const SIGN: Record<TeamSign, JSX.Element> = {
   coin: <><ellipse cx="12" cy="7" rx="7" ry="3" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M5 7 V12 C5 14 19 14 19 12 V7 M5 12 V17 C5 19 19 19 19 17 V12" fill="none" stroke="currentColor" strokeWidth="2" /></>,
   book: <path d="M4 5 C8 4 10 5 12 7 C14 5 16 4 20 5 V18 C16 17 14 18 12 19 C10 18 8 17 4 18 Z M12 7 V19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />,
   heart: <path d="M12 20 C5 15 3 11 4.5 8 C6 5 10 5 12 8 C14 5 18 5 19.5 8 C21 11 19 15 12 20Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />,
+  mail: <><rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 7 L12 13 L20 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></>,
   globe: <><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 12 H20 M12 4 C8 8 8 16 12 20 C16 16 16 8 12 4" fill="none" stroke="currentColor" strokeWidth="1.7" /></>,
 };
 
