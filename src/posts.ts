@@ -5,7 +5,7 @@ import { cloudMe, cloudRpc, isCloud } from './cloud';
 import { accessToken, authMe } from './auth';
 import { savedGender } from './openCircles';
 
-export type PostRx = '🤲' | '❤' | '👍';
+export type PostRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' | '👍';
 export interface Post {
   id: number; code: string | null; body: string; link: { l: string; u: string } | null; photo: boolean; vis: 'public' | 'members';
   who: 'all' | 'brothers' | 'sisters'; pinned: boolean; at: string; edited: boolean; hidden: boolean; later: boolean; push: boolean;
@@ -13,7 +13,11 @@ export interface Post {
   // supabase/katiba.sql: English text, a picture card, 'katiba' = written by Марьям Катиба, counters of the common circle
   en?: string | null; card?: PostCardPic | null; byk?: string | null; views?: number; opens?: number;
 }
-export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: string; ic?: string; tone?: 'green' | 'blue' | 'gold' | 'night' | 'rose' }
+export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: string; ic?: string; tone?: 'green' | 'blue' | 'gold' | 'night' | 'rose'; news?: PostNews }
+/** supabase/khabar.sql: the parts of a news post of Хабар (Living Muslim News). */
+export interface PostNews { tag: string; kind: 'news' | 'digest'; t: string; t_en?: string; mean?: string; mean_en?: string; dua?: { ar: string; ru?: string; en?: string } | null; src?: { n: string; u: string }[]; u?: PostUseful | null; look?: { size?: string; color?: string; cover?: string; icon?: string; label?: string; space?: string } | null }
+/** «Новости с пользой» (api/_khabar.js usefulOf): the fact and «Что делать». */
+export interface PostUseful { topic: string; country: string | null; city: string | null; fact: string; fact_en?: string; todo?: string[]; todo_en?: string[] }
 export interface PostList { can: boolean; posts: Post[] }
 export interface PostDraft { body: string; link?: { l: string; u: string } | null; vis?: 'public' | 'members'; who?: 'all' | 'brothers' | 'sisters'; pin?: boolean; push?: boolean; at?: string | null; photo?: { mime: string; b64: string } | null }
 
@@ -60,9 +64,9 @@ export const postPhoto = (id: number) => {
 };
 
 /** Posts of one place, reloaded every 2 minutes while shown. */
-export function usePosts(on: boolean, code: string | null, open: string | null = null) {
+export function usePosts(on: boolean, code: string | null, open: string | null = null, limit = 30) {
   const [d, setD] = useState<PostList | null>(null);
-  const load = useCallback(() => postsGet(code, open).then((r) => { if (r) setD(r); }), [code, open]);
+  const load = useCallback(() => postsGet(code, open, limit).then((r) => { if (r) setD(r); }), [code, open, limit]);
   useEffect(() => {
     if (!on) return;
     setD(null); load();

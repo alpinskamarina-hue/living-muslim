@@ -69,6 +69,8 @@ export function NikahWizard({ mine, onDone }: { mine: NkMine | null; onDone: () 
   const [people, setPeople] = useState<NkPerson[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  // 18+ and consent (06.12.2026, legal docs): a new profile needs the tick; an existing one already agreed.
+  const [ok18, setOk18] = useState(Boolean(mine));
   useEffect(() => { void nikahPeople().then(setPeople); }, []);
   const sw = selfWali ?? m2?.self_wali ?? false;
   const op = open ?? m2?.open ?? true;
@@ -78,11 +80,12 @@ export function NikahWizard({ mine, onDone }: { mine: NkMine | null; onDone: () 
   const toggle = (l: string[], v: string) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]);
 
   const need = [
-    !g || !d.age || !d.country || !d.city ? _t("Выбери, кто ищет, напиши возраст, страну и город.") : '',
+    !g || !d.age || !d.country || !d.city ? _t("Выбери, кто ищет, напиши возраст, страну и город.")
+      : Number(d.age) < 18 ? _t("Анкету никаха можно создать только с 18 лет.") : '',
     !d.prayer ? _t("Отметь намаз.") : '',
     '',
     !d.wPoly ? (g === 'f' ? _t("Ответь, готова ли ты быть второй женой.") : _t("Выбери, какую жену ищешь.")) : '',
-    '',
+    !ok18 ? _t("Подтверди, что тебе есть 18 лет и ты согласен с условиями.") : '',
   ];
   const next = () => { if (need[step]) { setErr(need[step]); return; } setErr(''); setStep(step + 1); window.scrollTo(0, 0); };
   const save = async () => {
@@ -229,6 +232,12 @@ export function NikahWizard({ mine, onDone }: { mine: NkMine | null; onDone: () 
               {op && !myPlace() && <p className="nko-note">{_t("Чтобы показывать поблизости, выбери свой город в «Время намаза».")}</p>}
             </div>
           </>
+        )}
+        {step === 4 && (
+          <label className="nko-ok18">
+            <input type="checkbox" checked={ok18} onChange={(e) => setOk18(e.target.checked)} />
+            <span>{_t("Мне есть 18 лет. Я согласен(на), чтобы анкету видели люди, которых я выбрал, и понимаю, что она говорит о моей вере.")} <a href="/terms#nikah" target="_blank" rel="noopener">{_t("Условия никаха")}</a> · <a href="/rules" target="_blank" rel="noopener">{_t("Правила")}</a></span>
+          </label>
         )}
         {err && <div className="warn">{err}</div>}
         {step < 4

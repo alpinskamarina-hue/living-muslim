@@ -24,10 +24,54 @@
       "includeFiles": "{landing/investors-deck.pdf,api/_fonts/*}"
     },
     "api/hit.js": {
-      "includeFiles": "{api/_fonts/*,dist/app/index.html,public/quran-ru.json,public/quran-en.json}"
+      "includeFiles": "{api/_fonts/*,dist/app/index.html,dist/news-shell.json,public/quran-ru.json,public/quran-en.json}"
     }
   },
   "rewrites": [
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/rules", "destination": "/rules.html" },
+    { "source": "/contacts", "destination": "/contacts.html" },
+    {
+      "source": "/news-sitemap.xml",
+      "destination": "/api/hit?news=map"
+    },
+    {
+      "source": "/news",
+      "destination": "/api/hit?news=list"
+    },
+    {
+      "source": "/news/",
+      "destination": "/api/hit?news=list"
+    },
+    {
+      "source": "/en/news",
+      "destination": "/api/hit?news=list&en=1"
+    },
+    {
+      "source": "/en/news/",
+      "destination": "/api/hit?news=list&en=1"
+    },
+    {
+      "source": "/news/:h(ramadan-2027|umrah-hajj-2027|mosques|halal|study)",
+      "destination": "/api/hit?news=hub&h=:h"
+    },
+    {
+      "source": "/en/news/:h(ramadan-2027|umrah-hajj-2027|mosques|halal|study)",
+      "destination": "/api/hit?news=hub&h=:h&en=1"
+    },
+    {
+      "source": "/news/img/:id([0-9]+)",
+      "destination": "/api/hit?news=img&id=:id"
+    },
+    {
+      "source": "/news/:id([0-9]+(?:-[a-z0-9-]*)?)",
+      "destination": "/api/hit?news=item&id=:id"
+    },
+    {
+      "source": "/en/news/:id([0-9]+(?:-[a-z0-9-]*)?)",
+      "destination": "/api/hit?news=item&id=:id&en=1"
+    },
     {
       "source": "/amin/zoho",
       "destination": "/api/push-tick?amin=cb"
@@ -97,6 +141,22 @@
       "destination": "/api/hit?svc=page&s=arabic&en=1"
     },
     {
+      "source": "/ramadan-2027",
+      "destination": "/api/hit?svc=page&s=ramadan&city=cities"
+    },
+    {
+      "source": "/en/ramadan-2027",
+      "destination": "/api/hit?svc=page&s=ramadan&city=cities&en=1"
+    },
+    {
+      "source": "/ramadan-2027/:city([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=ramadan&city=:city"
+    },
+    {
+      "source": "/en/ramadan-2027/:city([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=ramadan&city=:city&en=1"
+    },
+    {
       "source": "/ramadan",
       "destination": "/api/hit?svc=page&s=ramadan"
     },
@@ -137,6 +197,14 @@
       "destination": "/api/hit?svc=page&s=prayer&mq=:code&en=1"
     },
     {
+      "source": "/prayer/country/:c([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=prayer&country=:c"
+    },
+    {
+      "source": "/en/prayer/country/:c([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=prayer&country=:c&en=1"
+    },
+    {
       "source": "/prayer/:city",
       "destination": "/api/hit?svc=page&s=prayer&city=:city"
     },
@@ -147,6 +215,54 @@
     {
       "source": "/en/prayer",
       "destination": "/api/hit?svc=page&s=prayer&en=1"
+    },
+    {
+      "source": "/quran/:slug([a-z][a-z'-]{1,30})",
+      "destination": "/api/hit?svc=page&s=quran&slug=:slug"
+    },
+    {
+      "source": "/en/quran/:slug([a-z][a-z'-]{1,30})",
+      "destination": "/api/hit?svc=page&s=quran&slug=:slug&en=1"
+    },
+    {
+      "source": "/namaz",
+      "destination": "/api/hit?svc=page&s=namaz"
+    },
+    {
+      "source": "/how-to-pray",
+      "destination": "/api/hit?svc=page&s=namaz"
+    },
+    {
+      "source": "/en/namaz",
+      "destination": "/api/hit?svc=page&s=namaz&en=1"
+    },
+    {
+      "source": "/en/how-to-pray",
+      "destination": "/api/hit?svc=page&s=namaz&en=1"
+    },
+    {
+      "source": "/dua/:d([a-z0-9-]{2,60})",
+      "destination": "/api/hit?svc=page&s=dua&d=:d"
+    },
+    {
+      "source": "/en/dua/:d([a-z0-9-]{2,60})",
+      "destination": "/api/hit?svc=page&s=dua&d=:d&en=1"
+    },
+    {
+      "source": "/dua",
+      "destination": "/api/hit?svc=page&s=dua"
+    },
+    {
+      "source": "/en/dua",
+      "destination": "/api/hit?svc=page&s=dua&en=1"
+    },
+    {
+      "source": "/qibla/:city([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=qibla&city=:city"
+    },
+    {
+      "source": "/en/qibla/:city([a-z0-9-]{2,40})",
+      "destination": "/api/hit?svc=page&s=qibla&city=:city&en=1"
     },
     {
       "source": "/qibla",

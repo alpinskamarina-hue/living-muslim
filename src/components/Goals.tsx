@@ -22,6 +22,7 @@ import { SOFT } from '../plan';
 import { track } from '../usage';
 
 interface Props {
+  avatar?: import('react').ReactNode;
   state: AppState;
   update: (fn: (s: AppState) => AppState) => void;
   today: string;
@@ -60,7 +61,7 @@ export function isReviewDay(state: AppState, today: string) {
   return fri && active && (!state.goalReview || daysBetween(state.goalReview, today) >= 6);
 }
 
-export function Goals({ state, update, today, openId, setOpenId, reviewOpen, setReviewOpen, stats, plans, onDo, onCircle }: Props) {
+export function Goals({ avatar, state, update, today, openId, setOpenId, reviewOpen, setReviewOpen, stats, plans, onDo, onCircle }: Props) {
   const [wizard, setWizard] = useState(false);
   const [seg, setSeg] = useState<'goals' | 'plans' | 'stats'>('goals');
   const goals = state.goals ?? [];
@@ -86,11 +87,15 @@ export function Goals({ state, update, today, openId, setOpenId, reviewOpen, set
 
   return (
     <div className="g-list">
-      <h1 className="page-h">{_t("Цели")}</h1>
-      <div className="g-seg">
-        <button type="button" aria-pressed={seg === 'goals'} onClick={() => setSeg('goals')}>{_t("Цели")}</button>
-        {plans && <button type="button" aria-pressed={seg === 'plans'} onClick={() => setSeg('plans')}>{_t("Планы")}</button>}
-        <button type="button" aria-pressed={seg === 'stats'} onClick={() => setSeg('stats')}>{_t("Прогресс")}</button>
+      {/* one line at the very top: «Цели», the three tabs and the profile circle, like Круг (06.12, Ильгиз) */}
+      <div className="g-head">
+        <h1 className="page-h">{_t("Цели")}</h1>
+        <div className="g-seg">
+          <button type="button" aria-pressed={seg === 'goals'} onClick={() => setSeg('goals')}>{_t("Цели")}</button>
+          {plans && <button type="button" aria-pressed={seg === 'plans'} onClick={() => setSeg('plans')}>{_t("Планы")}</button>}
+          <button type="button" aria-pressed={seg === 'stats'} onClick={() => setSeg('stats')}>{_t("Прогресс")}</button>
+        </div>
+        {avatar}
       </div>
       {seg === 'stats' ? stats : seg === 'plans' && plans ? plans : (
         <>

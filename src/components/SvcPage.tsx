@@ -10,6 +10,11 @@ import { ResultShare } from './ResultShare';
 import { ReturnTomorrow } from './ReturnTomorrow';
 import { posterHit } from '../poster';
 import { PrayerCityBody, CitiesBody, MosquePrayerBody, isCity, cityLead } from './CityPrayer';
+import { RamadanCityBody, RamadanCitiesBody, isRmCity, rmLead } from './RamadanCity';
+import { QiblaCityBody, isQiblaCity, qiblaLead } from './QiblaCity';
+import { DuaBody, DuaHomeBody, duaLead, isDua } from './DuaPage';
+import { NamazBody, namazLead } from './NamazPage';
+import { CountryBody } from './CityPrayer';
 import { isCloud } from '../cloud';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAppState } from '../store';
@@ -28,6 +33,7 @@ import { Mosques, PrayerMosque } from './Mosques';
 import { PlacePicker } from './GMap';
 import { hasGmaps } from '../gmaps';
 import { Zakat } from './Zakat';
+import { ZakatFaq } from './ZakatFaq';
 import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
@@ -67,6 +73,14 @@ export function svcRoute(path = location.pathname): Route | null {
   // QR-плакаты для мечетей: /m/<code> is one mosque's prayer times
   const mm = path.match(/^\/(?:en\/)?m\/([a-z0-9-]{3,30})\/?$/);
   if (mm) return { s: 'prayer', k: `m:${mm[1]}` };
+  // «Рамадан 2027 в <городе>» (06.12.2026): /ramadan-2027 and /ramadan-2027/<city>
+  const rc = path.match(/^\/(?:en\/)?ramadan-2027(?:\/([a-z0-9-]{2,40}))?\/?$/);
+  if (rc) { const k = rc[1] ?? 'cities'; return isRmCity(k) ? { s: 'ramadan', k } : null; }
+  // «Дуа на каждый случай» (06.12.2026): /dua and /dua/<slug>
+  const du = path.match(/^\/(?:en\/)?dua(?:\/([a-z0-9-]{2,60}))?\/?$/);
+  if (du) return isDua(du[1]) ? { s: 'dua', k: du[1] } : null;
+  // «Как совершать намаз» (06.12.2026): /namaz, /en/how-to-pray
+  if (/^\/(?:en\/)?(?:namaz|how-to-pray)\/?$/.test(path)) return { s: 'namaz' };
   const m = path.match(/^\/(?:en\/)?(prayer|qibla|mosques|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|english|workout|ask|nikah)(?:\/([^?#]*?))?\/?$/);
   if (!m) return null;
   const s = m[1] as SvcKey, k = m[2] ?? '';
@@ -74,6 +88,7 @@ export function svcRoute(path = location.pathname): Route | null {
   if (s === 'quran') return /^(\d{1,3}(\/\d{1,3})?)?$/.test(k) ? { s, k: k || undefined } : null;
   if (s === 'course') return /^[\w-]{1,64}$/.test(k) ? { s, k } : null;
   if (s === 'prayer') return !k ? { s } : isCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
+  if (s === 'qibla') return !k ? { s } : isQiblaCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
   if (s === 'basket') return !k ? { s } : /^[a-z0-9]{4,12}$/i.test(k) ? { s, k: k.toUpperCase() } : null;
   if (s === 'nikah') return !k ? { s } : /^(tools|my|questions|test|(wali|a)\/[a-z0-9]{6,12})$/.test(k) ? { s, k } : null;
   return k ? null : { s };
@@ -95,6 +110,7 @@ const NAMES: Record<SvcKey, () => string> = {
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курсы"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"),
   ramadan: () => _t("Рамадан"), arabic: () => _t("Арабский по дням"), english: () => _t("Английский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"), nikah: () => _t("Никах"),
+  dua: () => _t("Дуа"), namaz: () => _t("Как совершать намаз"),
 };
 const TESTS: [TestKey, () => string][] = [['umrah', () => _t("Умра")], ['salah', () => _t("Намаз и Коран")], ['hard', () => _t("Что труднее")]];
 
@@ -130,6 +146,8 @@ const ASK: Record<SvcKey, () => string> = {
   workout: () => _t("Сохранить тренировки и серию?"),
   ask: () => _t("Продолжить разговор с помощником?"),
   nikah: () => _t("Сохранить ответы и начать анкету?"),
+  dua: () => _t("Сохранить твои дуа?"),
+  namaz: () => _t("Сохранить твой путь в намазе?"),
 };
 
 /** When signing in is needed to go on (not just offered). */
@@ -208,18 +226,20 @@ export function SvcPage({ route }: { route: Route }) {
   const lang = (l: 'ru' | 'en') => {
     if (l === LANG) return;
     try { localStorage.setItem('lm.halal.lang', l); } catch { /* */ }
-    location.href = l === 'en' ? `/en${here()}` : here();
+    location.href = route.s === 'namaz' ? (l === 'en' ? '/en/how-to-pray' : '/namaz') : l === 'en' ? `/en${here()}` : here();
   };
 
   // A test opens straight on its own screens (they bring their own header).
   const toApp = (q = '') => { track(secOf(route), 'open_app'); location.href = `/app/${q}`; };
   let body: ReactNode;
   if (route.s === 'prayer' && route.k?.startsWith('m:')) body = <MosquePrayerBody code={route.k.slice(2)} state={state} update={update} />;
+  else if (route.s === 'prayer' && route.k?.startsWith('country/')) body = <CountryBody slug={route.k.slice(8)} />;
   else if (route.s === 'prayer' && route.k) body = route.k === 'cities' ? <CitiesBody /> : <PrayerCityBody slug={route.k} state={state} />;
   else if (route.s === 'prayer') body = <PrayerBody state={state} update={update} />;
+  else if (route.s === 'qibla' && route.k) body = <QiblaCityBody slug={route.k} />;
   else if (route.s === 'qibla') body = <QiblaBody state={state} update={update} />;
   else if (route.s === 'mosques') body = <MosquesBody state={state} update={update} today={today} />;
-  else if (route.s === 'zakat') body = <Zakat state={state} update={update} l={LANG} />;
+  else if (route.s === 'zakat') body = <><Zakat state={state} update={update} l={LANG} /><ZakatFaq /></>;
   else if (route.s === 'quran') body = <QuranBody state={state} update={update} k={route.k} />;
   else if (route.s === 'azkar') body = <AzkarBody state={state} update={update} today={today} />;
   else if (route.s === 'khutba') body = <KhutbaBody state={state} update={update} today={today} gate={gate} />;
@@ -229,11 +249,14 @@ export function SvcPage({ route }: { route: Route }) {
   else if (route.s === 'umrah') body = <UmrahBody state={state} update={update} />;
   else if (route.s === 'basket') body = <BasketBody state={state} update={update} today={today} code={route.k} gate={gate} />;
   else if (route.s === 'books') body = <BooksBody state={state} update={update} />;
+  else if (route.s === 'ramadan' && route.k) body = route.k === 'cities' ? <RamadanCitiesBody /> : <RamadanCityBody slug={route.k} state={state} />;
   else if (route.s === 'ramadan') body = <RamadanBody state={state} update={update} today={today} />;
   else if (route.s === 'arabic' || route.s === 'english') body = <LangBody lang={route.s === 'arabic' ? 'ar' : 'en'} state={state} update={update} gate={gate} />;
   else if (route.s === 'workout') body = <WorkoutBody state={state} update={update} today={today} />;
   else if (route.s === 'ask') body = <AskBody state={state} update={update} gate={gate} />;
   else if (route.s === 'nikah') body = <NikahBody k={route.k} gate={gate} />;
+  else if (route.s === 'namaz') body = <NamazBody />;
+  else if (route.s === 'dua') body = route.k ? <DuaBody slug={route.k} /> : <DuaHomeBody />;
   else {
     const k = route.k ?? 'umrah';
     body = (
@@ -250,7 +273,10 @@ export function SvcPage({ route }: { route: Route }) {
     );
   }
 
-  const lead = route.s === 'prayer' && route.k ? cityLead(route.k)
+  const lead = route.s === 'namaz' ? namazLead() : route.s === 'dua' ? duaLead(route.k)
+    : route.s === 'ramadan' && route.k ? rmLead(route.k)
+    : route.s === 'qibla' && route.k ? qiblaLead(route.k)
+    : route.s === 'prayer' && route.k ? cityLead(route.k)
     : route.s === 'prayer' ? _t("Точное время пяти намазов на сегодня для любого города мира.")
     : route.s === 'qibla' ? _t("Направление на Каабу из любого места.")
     : route.s === 'mosques' ? _t("Мечети и молельные комнаты рядом на карте: рейтинг, часы работы, маршрут.")
@@ -273,7 +299,7 @@ export function SvcPage({ route }: { route: Route }) {
     : _t("Короткие тесты: 3 минуты, ответы видишь только ты.");
 
   return (
-    <div className={`hp sv${SESS.includes(route.s) ? ' sv-wide' : ''}${route.s === 'nikah' ? ' sv-nikah' : ''}`}>
+    <div className={`hp sv${SESS.includes(route.s) && !(route.s === 'ramadan' && route.k) ? ' sv-wide' : ''}${(route.s === 'ramadan' && route.k) || route.s === 'dua' || route.s === 'namaz' ? ' rmc-page' : ''}${route.s === 'nikah' ? ' sv-nikah' : ''}`}>
       <header className="hp-top">
         <div className="hp-bar">
           <b className="hp-brand"><Moon />{NAMES[route.s]()}</b>
@@ -289,7 +315,7 @@ export function SvcPage({ route }: { route: Route }) {
       <main className="hp-body sv-body">
         {from && <div className="rf-from"><span aria-hidden="true">🤍</span><span>{_tj("Тебе это советует {0}", from)}</span></div>}
         {body}
-        {!(route.s === 'prayer' && route.k) && route.s !== 'nikah' && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
+        {!((route.s === 'prayer' || route.s === 'ramadan' || route.s === 'qibla') && route.k) && route.s !== 'nikah' && route.s !== 'dua' && route.s !== 'namaz' && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
         {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : route.s === 'nikah' ? _t("Инструменты без входа, анкета после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />
         <SvcMore page={route.s} sec={secOf(route)} />
@@ -298,7 +324,7 @@ export function SvcPage({ route }: { route: Route }) {
           <span><b>{_t("Это часть Living Muslim")}</b><small>{_t("Намаз, привычки, Коран и круги в одном приложении")}</small></span>
           <em>{_t("Открыть")}</em>
         </a>
-        <p className="fp-note"><a href="/privacy.html">{_t("Приватность")}</a></p>
+        <p className="fp-note"><a href="/privacy">{_t("Приватность")}</a></p>
       </main>
       {me && route.s !== 'ask' && <SvcOwnAi sec={secOf(route)} state={state} update={update} today={today} times={times} />}
       {ask && (
@@ -673,6 +699,7 @@ function RamadanBody({ state, update, today }: { state: St; update: Upd; today: 
       ) : <ShareBtn label={mon.state === 'next' ? _tj("«Рамадан через {0}» другу", days(mon.daysTo)) : _t("Поделиться временем ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })} />}
       {isCloud && <div className="sv-tg"><TgStart k="fast" state={state} today={today} /></div>}
       <div className="sv-sess"><Ramadan page state={state} update={update} today={today} onClose={() => undefined} /></div>
+      <a className="link-btn ct-all" href={`${pre()}/ramadan-2027`}>{_t("Рамадан 2027 по городам ›")}</a>
       <p className="tiny">{_t("Сухур до Фаджра, ифтар в Магриб. Расчёт: Всемирная исламская лига; день начала по календарю Умм аль-Кура, в твоей стране он может отличаться на день.")}</p>
     </>
   );

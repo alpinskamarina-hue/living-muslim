@@ -1,4 +1,5 @@
 import { EmailHost } from './components/EmailSheet';
+import { CryptoSubLink } from './components/CryptoSubs';
 import { DataGuard } from './components/DataGuard';
 import { askEmail } from './emailAsk';
 import { QuitCheck, QuitScreen, type QuitView } from './components/Quit';
@@ -127,6 +128,7 @@ export function App() {
     try { const t = sessionStorage.getItem('lm.tab'); sessionStorage.removeItem('lm.tab'); if (t === 'circle') return 'circle' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.get('c')) { if (q.has('umrah')) sessionStorage.setItem('lm.umrahGo', '1'); return 'circle' as Tab; } if (q.has('umrah') || q.get('course') || q.get('learn')) return 'practice' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); const b = q.get('blog'); if (b && /^\/(en\/)?blog\/[a-z0-9-]+\/$/.test(b)) { sessionStorage.setItem('lm.blogShare', JSON.stringify({ u: b, h: (q.get('bt') || '').slice(0, 160) })); return 'circle' as Tab; } } catch { /* */ }
+    try { if (new URLSearchParams(location.search).has('news')) { sessionStorage.setItem('lm.newsGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('common')) { sessionStorage.setItem('lm.commonGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('asks')) { sessionStorage.setItem('lm.asksGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { const c = new URLSearchParams(location.search).get('chat'); if (c) { sessionStorage.setItem('lm.chat', c); return 'circle' as Tab; } } catch { /* */ }
@@ -219,6 +221,8 @@ export function App() {
   const [khutba, setKhutba] = useState(() => { try { return new URLSearchParams(location.search).has('khutba'); } catch { return false; } });
   const [halal, setHalal] = useState<'' | 'cam' | 'hist'>('');
   // /app/?ask (from living-muslim.app/ask once signed in): the assistant opens at once; ?ask=… sends that question.
+  // «Каждый месяц криптой»: the link from the monthly letter or push opens that month's payment (components/CryptoSubs.tsx).
+  const [cpay, setCpay] = useState('');
   const [aiOpen, setAiOpen] = useState(() => { try { return new URLSearchParams(location.search).has('ask'); } catch { return false; } });
   // First week in the app (earliest marked prayer or habit): the assistant's button shows the topics tip.
   const newbie = useMemo(() => {
@@ -255,7 +259,7 @@ export function App() {
   pingsNow.current = state.pings;
   const meNow = useRef(state.settings.me);
   meNow.current = state.settings.me;
-  useEffect(() => { fbInit(); }, []);
+  useEffect(() => { fbInit(state); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (aiOpen) return;
     // «Спасибо, починили»: news about the person's own messages to the team (src/feedback.ts, at most every 10 min).
@@ -500,18 +504,26 @@ export function App() {
       if (g === 'workouts') { try { sessionStorage.setItem('lm.hview', 'workouts'); } catch { /* */ } go({ practice: 'health' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
       // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
-      if (g === 'hakim') { try { if (u.searchParams.get('tab') === 'pay') sessionStorage.setItem('lm.hkView', 'pay'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Оплаты» moved from Хаким to Хазин (06.12.2026): old pushes ?go=hakim&tab=pay open Хазин → Расходы.
+      if (g === 'hakim') { try { if (u.searchParams.get('tab') === 'pay') { sessionStorage.setItem('lm.admTab', 'khazin'); sessionStorage.setItem('lm.kzView', 'spend'); } } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'khazin') { try { sessionStorage.setItem('lm.admTab', 'khazin'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Pro заканчивается» letter from Хазин: straight to «Мой тариф».
+      if (g === 'pro') { go({ profile: 'pro' }); return true; }
       // «Амин» (почта): his push, or the way back from Zoho after «Разрешить» (?go=amin&amin=ok|plan|…).
       if (g === 'amin') { try { sessionStorage.setItem('lm.admTab', 'amin'); const r = u.searchParams.get('amin'); if (r) sessionStorage.setItem('lm.aminRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Хабар» (новости уммы): his push «принёс новости» / «Умма за день».
+      if (g === 'khabar') { try { sessionStorage.setItem('lm.admTab', 'khabar'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'bashir') { try { sessionStorage.setItem('lm.admTab', 'bashir'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
+      if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
       if (g === 'plans') setPlanStart({ plan: u.searchParams.get('pl') || undefined, act: u.searchParams.get('do') || undefined, day: u.searchParams.get('d') || undefined });
       go({ profile: g });
       return true;
     };
     try {
-      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
+      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
     } catch { /* */ }
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') handle(e.data.url); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);
@@ -578,7 +590,7 @@ export function App() {
             onGoal={(id) => { setGoalOpen(id); setReviewOpen(false); setTab('progress'); }} onReview={() => { setGoalOpen(null); setReviewOpen(true); setTab('progress'); }}
             onPractice={(g) => { setPracticeStart((x) => ({ n: x.n + 1, mode: g })); setTab('practice'); window.scrollTo(0, 0); }} />
         )}
-        {(tab === 'circle' || tab === 'progress') && <div className="me-bar">{me}</div>}
+        {(tab === 'circle' || (tab === 'progress' && (goalOpen || reviewOpen))) && <div className="me-bar">{me}</div>}
         {tab === 'circle' && <Hint id="circle" />}
         {tab === 'circle' && (
           <Circle circle={circle} joined={joined} today={today} summary={summary} onCircleGoal={setMyGoal} myAsk={askLive(myAsk, today) ? myAsk : null} onAsk={setMyAsk} ch={myCh} amir={myAmir} onAmir={setMyAmir} shura={myShura} onShura={setMyShura} adv={myAdv} giveAdv={giveAdv} chatUnread={chatUnread} myCC={myCC} onCC={setMyCC} onOpenCourse={(id) => { window.scrollTo(0, 0); setPracticeStart((x) => ({ n: x.n + 1, mode: 'videos', ref: id })); setTab('practice'); }} onNikah={() => go({ profile: 'nikah' })} onJoin={() => circle.join(summary)} onLeave={() => circle.leave()} umrah={umrah} myReady={umrahReady(state)} khatm={khatm} iftar={iftar} state={state} update={update} current={current} />
@@ -588,7 +600,7 @@ export function App() {
         {tab === 'progress' && (
           <div className="page">
             {!goalOpen && !reviewOpen && <Hint id="goals" />}
-            <Goals state={state} update={update} today={today} openId={goalOpen} setOpenId={setGoalOpen} reviewOpen={reviewOpen} setReviewOpen={setReviewOpen} stats={<Progress state={state} today={today} onOpenGoal={setGoalOpen} />}
+            <Goals avatar={me} state={state} update={update} today={today} openId={goalOpen} setOpenId={setGoalOpen} reviewOpen={reviewOpen} setReviewOpen={setReviewOpen} stats={<Progress state={state} today={today} onOpenGoal={setGoalOpen} />}
               plans={<PlansPage state={state} update={update} today={today} onAsk={() => go({ assistant: true })} />}
               onDo={(st) => { window.scrollTo(0, 0); if (st.action === 'today') { setTab('today'); return; } setPracticeStart((x) => ({ n: x.n + 1, mode: st.action, ref: st.ref })); setTab('practice'); }}
               onCircle={() => { window.scrollTo(0, 0); setTab('circle'); }} />
@@ -630,6 +642,7 @@ export function App() {
       {halal && <HalalScan madhab={state.settings.madhab} today={today} start={halal} onClose={() => setHalal('')} />}
       {safar && <Safar state={state} update={update} today={today} at={safarAt} onClose={() => { setSafar(false); setSafarAt(undefined); }} circle={circle} joined={joined} />}
       <PlaceWatch state={state} update={update} today={today} onSafar={(p) => { setSafarAt(p); setSafar(true); }} />
+      {cpay && <CryptoSubLink id={cpay} onClose={() => setCpay('')} />}
       {aiOpen && <Assistant state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}

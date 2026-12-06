@@ -61,7 +61,7 @@ const REF: [RegExp, string][] = [
   [/vk\.com|vk\.ru/, 'ВКонтакте'], [/bing\./, 'Bing'], [/claude\.ai/, 'Claude'], [/vercel\.app$/, 'Другие ссылки Vercel'],
 ];
 const refName = (k: string) => REF.find(([r]) => r.test(k))?.[1] ?? k;
-const PAGE: Record<string, string> = { landing: 'Главная', app: 'Приложение', guide: 'Гид', privacy: 'Конфиденциальность' };
+const PAGE: Record<string, string> = { landing: 'Главная', app: 'Приложение', guide: 'Гид', privacy: 'Конфиденциальность', terms: 'Условия', rules: 'Правила', contacts: 'Контакты' };
 const DEV: Record<string, string> = { mobile: '📱 Телефон', tablet: '📲 Планшет', desktop: '💻 Компьютер', '?': 'Неизвестно' };
 const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '🌐');
 let regions: Intl.DisplayNames | null = null;
@@ -593,7 +593,7 @@ function AdminFounders() {
 // «Оплаты» (06.12.2026): crypto payments through NOWPayments (supabase/crypto-pay.sql, api/_crypto.js).
 interface APay { id: string; plan: string; eur: number; status: string; pay_currency: string | null; pay_amount: number | null; actually_paid: number | null; outcome_amount: number | null; outcome_currency: string | null; created: string; paid: string | null; until: string | null; email: string; np_id: string | null; nick: string | null; name: string | null }
 interface ACrypto { week_eur: number; week_n: number; all_eur: number; all_n: number; wait_n: number; list: APay[] }
-const PAY_PLAN: Record<string, string> = { month: 'Pro месяц', year: 'Pro год', family: 'Family' };
+const PAY_PLAN: Record<string, string> = { month: 'Pro месяц', year: 'Pro год', family: 'Family', gift: 'Подари Pro', support: 'Поддержка', f100: 'Основатель', f250: 'Ансар', f500: 'Мухсин', f1000: 'Партнёр' };
 const PAY_ST: Record<string, [string, string]> = {
   finished: ['оплачено', 'ok'], waiting: ['ждём перевод', 'w'], confirming: ['ждём сеть', 'w'], confirmed: ['ждём сеть', 'w'], sending: ['отправляем тебе', 'w'],
   partially_paid: ['мало, доплата', 'x'], expired: ['время вышло', 'n'], failed: ['ошибка', 'x'], refunded: ['возврат', 'n'],

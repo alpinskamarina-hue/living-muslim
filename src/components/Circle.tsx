@@ -129,7 +129,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const asks = useAsks(personOn && isCloud);
   const [listOn, setListOn] = useState(() => {
     if (!isCloud || !myCircles().length) return false;
-    try { if (sessionStorage.getItem('lm.asksGo') || sessionStorage.getItem('lm.commonGo')) return true; } catch { /* */ }
+    try { if (sessionStorage.getItem('lm.asksGo') || sessionStorage.getItem('lm.commonGo') || sessionStorage.getItem('lm.newsGo')) return true; } catch { /* */ }
     try { if (sessionStorage.getItem('lm.chat') === chatCode || (!cLinkUsed && new URLSearchParams(location.search).get('c')) || sessionStorage.getItem('lm.umrahGo') || sessionStorage.getItem('lm.autojoin')) return false; } catch { /* */ }
     return true;
   });
@@ -639,7 +639,6 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
             <span className="wa-hav"><Ic e={kindOf(kind)?.ic ?? '👥'} /></span>
             <span className="wa-ht"><b>{cur?.title || _t("Круг")}</b><small>{others.length ? `${_t("Ты")}, ${others.join(', ')}` : _t("Ты")}</small></span>
           </button>
-          <button type="button" className="wa-hbtn" aria-label={_t("Общие дела")} onClick={() => openPanel(chips[0]?.k === 'n' ? 'cx-goal' : undefined)}><Ic e="goal" /></button>
           <button type="button" className="wa-hbtn" aria-label={_t("Данные круга")} onClick={() => openPanel()}>⋮</button>
         </header>
         )}

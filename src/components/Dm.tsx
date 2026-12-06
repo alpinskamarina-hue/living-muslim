@@ -44,22 +44,7 @@ export function DmTab({ list, rows, unread, me, circles, onOpen, asks }: {
       <input className="wa-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("🔍 Поиск по имени или нику")} />
       {asks}
       <div className="wa-rows dm-rows">
-        {shown.map((d) => {
-          const r = rows[d.code];
-          const m = r?.last;
-          const n = unread[d.code] ?? 0;
-          const text = !m ? _t("Сообщений пока нет") : `${m.uid === me ? `${_t("Ты")}: ` : ''}${shortOf(m, 60)}`;
-          return (
-            <button key={d.code} type="button" className="wa-row dm-row" onClick={() => onOpen(mine.get(d.code)!)}>
-              <span className="dm-av"><Ava pick={d.avatar} color={d.color} photo={d.photo} name={d.name} size={50} /></span>
-              <span className="wa-rt">
-                <span className="wa-l1"><b>{d.pinned ? '📌 ' : ''}{d.name || _t("Участник")}{d.muted ? ' 🔕' : ''}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
-                <span className="wa-l2"><span>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r?.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
-                {srcLine(d.src) && <span className="dm-src">{srcLine(d.src)}</span>}
-              </span>
-            </button>
-          );
-        })}
+        {shown.map((d) => <DmRow key={d.code} d={d} r={rows[d.code]} n={unread[d.code] ?? 0} me={me} onOpen={() => onOpen(mine.get(d.code)!)} />)}
         {!shown.length && (s ? <p className="wa-none">{_t("Ничего не найдено")}</p> : (
           <div className="dm-empty">
             <b>{_t("Личных чатов пока нет")}</b>
@@ -72,8 +57,24 @@ export function DmTab({ list, rows, unread, me, circles, onOpen, asks }: {
   );
 }
 
+/** One personal chat in a list (the «Личные» tab and the merged «Чаты» of «Круг»). */
+export function DmRow({ d, r, n, me, onOpen }: { d: Dm; r: Row | undefined; n: number; me: string | null; onOpen: () => void }) {
+  const m = r?.last;
+  const text = !m ? _t("Сообщений пока нет") : `${m.uid === me ? `${_t("Ты")}: ` : ''}${shortOf(m, 60)}`;
+  return (
+    <button type="button" className="wa-row dm-row" onClick={onOpen}>
+      <span className="dm-av"><Ava pick={d.avatar} color={d.color} photo={d.photo} name={d.name} size={50} /></span>
+      <span className="wa-rt">
+        <span className="wa-l1"><b>{d.pinned ? '📌 ' : ''}{d.name || _t("Участник")}{d.muted ? ' 🔕' : ''}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
+        <span className="wa-l2"><span>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r?.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
+        {srcLine(d.src) && <span className="dm-src">{srcLine(d.src)}</span>}
+      </span>
+    </button>
+  );
+}
+
 /** «✎ Написать»: people of my circles. */
-function NewDm({ onClose }: { onClose: () => void }) {
+export function NewDm({ onClose }: { onClose: () => void }) {
   const [l, setL] = useState<DmPerson[] | null>(null);
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState('');

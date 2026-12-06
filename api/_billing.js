@@ -167,7 +167,7 @@ export function aiEstimate(raw, now = new Date()) {
 // ===== the picture =====
 
 const SRC_NAMES = { app: 'Марьям и Юсуф в приложении', guest: 'Помощник на лендинге', hakim: 'Хаким', katiba: 'Катиба (главный круг)', blog: 'Статьи блога', book: 'Книги с пересказом',
-  food: 'Фото еды и чеки', translate: 'Перевод в кругах', khutba: 'Перевод хутбы', circle: 'ИИ в кругах', remember: 'Память помощника', transcribe: 'Итоги голосовых', hq: 'Штаб: «Спросить команду»', amin: 'Амин (почта)' };
+  food: 'Фото еды и чеки', translate: 'Перевод в кругах', khutba: 'Перевод хутбы', circle: 'ИИ в кругах', remember: 'Память помощника', transcribe: 'Итоги голосовых', hq: 'Штаб: «Спросить команду»', amin: 'Амин (почта)', khabar: 'Хабар (новости)', bashir: 'Башир (маркетолог)' };
 
 export async function billingPicture(raw, oidc, now = new Date()) {
   const S = { days: 7, pct: 80, spike: 3, remind: 3, ...(raw.settings?.pay || {}) };
@@ -292,7 +292,7 @@ export async function billingRound(secret, oidc, { force = false } = {}) {
     const id = `${a.k}|${a.level}`;
     pushed.push(id);
     if (sent.has(id) || S.paypush === false) continue;
-    await notify(secret, a.level === 'r' ? 'Хаким · Оплаты · срочно' : 'Хаким · Оплаты', a.text, { url: '/app/?go=hakim&tab=pay' }).catch(() => null);
+    await notify(secret, a.level === 'r' ? 'Хазин · расходы · срочно' : 'Хазин · расходы', a.text, { url: '/app/?go=hakim&tab=pay' }).catch(() => null);
   }
   pic.pushed = pushed;
   await rpc('lm_hakim_billing_save', { p_secret: secret, p_day: day, p_data: pic });

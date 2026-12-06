@@ -1,0 +1,494 @@
+// «Хабар» (06.12.2026, mockup /mnt/project-files/news-khabar approved): Living Muslim News.
+// - Every 4 hours (api/push-tick.js) he reads the news feeds below, keeps what matters to the Ummah and writes each story
+//   short in Russian and English with its sources (supabase/khabar.sql). Facts only, at least 2 sources (an official one
+//   is enough alone), no opinions, no disputes between madhhabs and groups, no fatwas, no blood. Own words, never the
+//   sources' text or photos; the link to the source is always there.
+// - The news waits in «Штаб» → «Решить»: «Опубликовать» puts it in the common circle (by_k 'khabar'), «Поправить»
+//   rewrites it (api/ask.js op 'khabar'), «Убрать» drops it. Nothing goes out without the owner.
+// - At 18:30 Amsterdam he gathers «Умма за день» from the news published today; it goes out at 19:30 with one push, only
+//   if the owner pressed «Утвердить».
+// Not a Vercel function (the file name starts with «_»): api/ stays at 12 functions.
+import { SONNET, logUsage } from './_route.js';
+import { notify } from './_hakim.js';
+import { askTool } from './_tool.js';
+import { CITIES, CITY } from '../src/cities.js';
+
+// The card editor's icons (src/newsLook.tsx LOOK_ICONS).
+const LOOK_ICONS = ['🌙', '🕋', '🕌', '📖', '🤲', '☪️', '🌍', '✨'];
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+const TZ = 'Europe/Amsterdam';
+
+async function rpc(fn, args, token) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error(`${fn} ${r.status} ${(await r.text()).slice(0, 200)}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+function amsterdam(at = new Date()) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hh: +p.hour, mm: +p.minute };
+}
+function atAmsterdam(day, hm) {
+  const [h, m] = String(hm).split(':').map(Number);
+  const guess = new Date(`${day}T${String(h).padStart(2, '0')}:${String(m || 0).padStart(2, '0')}:00Z`);
+  const a = amsterdam(guess);
+  const off = (a.hh * 60 + a.mm) - (h * 60 + (m || 0));
+  const fix = off > 720 ? off - 1440 : off < -720 ? off + 1440 : off;
+  return new Date(guess.getTime() - fix * 60000).toISOString();
+}
+
+// The feeds. Each has a few addresses: the first that answers with items is used. g: group in «Источники».
+export const SOURCES = [
+  { k: 'aljazeera', n: 'Al Jazeera', g: 'en', urls: ['https://www.aljazeera.com/xml/rss/all.xml'] },
+  { k: 'anadolu', n: 'Anadolu', g: 'en', urls: ['https://www.aa.com.tr/en/rss/default?cat=guncel', 'https://www.aa.com.tr/en/rss/default?cat=world'] },
+  { k: 'trt', n: 'TRT World', g: 'en', urls: ['https://www.trtworld.com/feed/rss', 'https://www.trtworld.com/rss'] },
+  { k: 'arabnews', n: 'Arab News', g: 'en', urls: ['https://www.arabnews.com/cat/1/rss.xml', 'https://www.arabnews.com/rss.xml'] },
+  { k: 'mee', n: 'Middle East Eye', g: 'en', urls: ['https://www.middleeasteye.net/rss'] },
+  { k: '5pillars', n: '5Pillars', g: 'en', urls: ['https://5pillarsuk.com/feed/'] },
+  { k: 'aboutislam', n: 'AboutIslam', g: 'more', urls: ['https://aboutislam.net/feed/'] },
+  { k: 'mntv', n: 'Muslim Network TV', g: 'more', urls: ['https://muslimnetwork.tv/feed/'] },
+  { k: 'islamnews', n: 'Islamnews', g: 'ru', urls: ['https://islamnews.ru/rss/', 'https://islamnews.ru/rss.xml'] },
+  { k: 'ansar', n: 'Ансар', g: 'ru', urls: ['https://www.ansar.ru/rss/all', 'https://www.ansar.ru/rss', 'https://ansar.ru/rss'] },
+  { k: 'muslimru', n: 'Muslim.ru', g: 'ru', urls: ['https://muslim.ru/rss', 'https://muslim.ru/rss.xml'] },
+  { k: 'islamtoday', n: 'Islam-Today', g: 'ru', urls: ['https://islam-today.ru/rss/', 'https://islam-today.ru/feed/'] },
+  { k: 'saudigazette', n: 'Saudi Gazette', g: 'off', official: false, urls: ['https://saudigazette.com.sa/rssFeed/74', 'https://saudigazette.com.sa/rss'] },
+  { k: 'spa', n: 'SPA (Саудовское агентство)', g: 'off', official: true, urls: ['https://www.spa.gov.sa/en/rss', 'https://www.spa.gov.sa/rss'] },
+];
+/** By default the two of «Ещё» are off (more general news, more noise). */
+export const srcOn = (cfg, s) => (cfg?.src && s.k in cfg.src ? cfg.src[s.k] !== false : s.g !== 'more');
+
+// ---------- «Новости с пользой» (06.12, approved mockup /mnt/project-files/news-useful/) ----------
+// Practical topics: a reader can do something with the news (a date of Ramadan in his country, Umrah visas, a new mosque in
+// his city, halal). Read from Google News searches in Russian and English, besides the feeds above.
+const gn = (q, lang) => lang === 'ru'
+  ? `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:3d`)}&hl=ru&gl=RU&ceid=RU:ru`
+  : `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:3d`)}&hl=en-US&gl=US&ceid=US:en`;
+export const USEFUL = {
+  ramadan: { ru: 'Рамадан и праздники', en: 'Ramadan and Eid', q: ['Рамадан 2027 OR Ураза-байрам OR Курбан-байрам OR "начало поста"', 'Ramadan 2027 OR "Eid al-Fitr" OR "Eid al-Adha" date'], url: '/ramadan' },
+  umrah: { ru: 'Умра и хадж', en: 'Umrah and Hajj', q: ['умра виза OR хадж квота OR паломники хадж OR "хадж 2027"', '"Umrah visa" OR "Hajj quota" OR "Hajj 2027" OR pilgrims rules'], url: '/umrah' },
+  mosque: { ru: 'Мечети в городах', en: 'Mosques in cities', q: ['"открылась мечеть" OR "новая мечеть" OR "открытие мечети" OR "пятничный намаз"', '"mosque opens" OR "new mosque" OR "mosque opening"'], url: '/mosques' },
+  halal: { ru: 'Халяль', en: 'Halal', q: ['халяль сертификат OR халяльная продукция OR "стандарт халяль"', '"halal certification" OR "halal food" OR "halal standard"'], url: '/halal' },
+  study: { ru: 'Учёба и курсы', en: 'Learning', q: ['"конкурс чтецов Корана" OR медресе OR "хафиз Корана"', '"Quran competition" OR "Quran memorization" OR "Islamic school"'], url: '/quran', off: true },
+};
+export const UTOPICS = Object.keys(USEFUL);
+export const COUNTRIES = {
+  RU: ['Россия', 'Russia'], KZ: ['Казахстан', 'Kazakhstan'], UZ: ['Узбекистан', 'Uzbekistan'], KG: ['Кыргызстан', 'Kyrgyzstan'], TJ: ['Таджикистан', 'Tajikistan'],
+  AZ: ['Азербайджан', 'Azerbaijan'], TR: ['Турция', 'Turkey'], DE: ['Германия', 'Germany'], NL: ['Нидерланды', 'Netherlands'], BG: ['Болгария', 'Bulgaria'],
+  FR: ['Франция', 'France'], GB: ['Великобритания', 'United Kingdom'], BE: ['Бельгия', 'Belgium'], AT: ['Австрия', 'Austria'], SE: ['Швеция', 'Sweden'],
+  US: ['США', 'USA'], SA: ['Саудовская Аравия', 'Saudi Arabia'], AE: ['ОАЭ', 'UAE'], EG: ['Египет', 'Egypt'],
+};
+export const COUNTRIES_ON = ['RU', 'KZ', 'DE', 'NL', 'BG', 'TR'];
+/** The owner's choice in «Полезные темы»: topics on, readers' countries, how many a day. */
+export const usefulCfg = (cfg) => {
+  const u = cfg?.useful || {};
+  const on = UTOPICS.filter((t) => (u.on && t in u.on ? u.on[t] !== false : !USEFUL[t].off));
+  const countries = Array.isArray(u.countries) && u.countries.length ? u.countries.filter((c) => c in COUNTRIES) : COUNTRIES_ON;
+  const per = [0, 1, 2, 3].includes(Number(u.per)) ? Number(u.per) : 2;
+  return { on: per ? on : [], countries, per };
+};
+/** The part of the task about useful news: topics, countries, cities, how many are still allowed today. */
+const usefulTask = (uc, left) => !uc.on.length ? '' : `
+USEFUL news (candidates marked useful:<topic>): practical news a reader can act on. ${left ? `Bring at most ${left} of them in this round (besides the usual ones), only real and fresh, often none.` : 'The quota for today is used: bring none of them.'}
+Topics: ${uc.on.map((t) => `${t} (${USEFUL[t].en})`).join(', ')}.
+Readers' countries first: ${uc.countries.map((c) => `${c} ${COUNTRIES[c][1]}`).join(', ')}; other countries only if the news is big for many Muslims.
+For each useful story fill «useful»: topic, country, city, fact (dates only if an official body or two sources give them; else say «ожидается», never guess), todo (1–3 steps, no rulings, no money).
+A useful story may also be a plain good news story (a mosque opened): then the tag is as usual and «useful» is filled too.
+City slugs (only these): ${CITIES.filter((c) => !c.extra).map((c) => c.slug).join(' ')}
+`;
+/** The model's «useful» → what we keep, or null. */
+export function usefulOf(x) {
+  if (!x || typeof x !== 'object' || !UTOPICS.includes(x.topic) || !x.fact) return null;
+  const arr = (a) => (Array.isArray(a) ? a : []).map((t) => clip(t, 160)).filter(Boolean).slice(0, 3);
+  const country = String(x.country || '').toUpperCase();
+  return {
+    topic: x.topic, country: country in COUNTRIES ? country : null, city: CITY[x.city] ? x.city : null,
+    fact: clip(x.fact, 140), fact_en: clip(x.fact_en, 140), todo: arr(x.todo), todo_en: arr(x.todo_en),
+  };
+}
+/** No button from the model: the service of the topic (a city mosque → prayer times of that city). */
+export function usefulButton(u) {
+  const t = USEFUL[u.topic];
+  if (u.city && u.topic === 'mosque') return { l: `Намаз: ${CITY[u.city].ru}`.slice(0, 30), l_en: `Prayer: ${CITY[u.city].en}`.slice(0, 30), u: `/prayer/${u.city}` };
+  return { l: t.ru.split(' ')[0], l_en: t.en.split(' ')[0], u: t.url };
+}
+const usefulSources = (cfg) => usefulCfg(cfg).on.flatMap((t) => ['ru', 'en'].map((l, i) => ({ k: `u-${t}-${l}`, n: `Google News · ${USEFUL[t][l]}`, g: 'useful', topic: t, urls: [gn(USEFUL[t].q[i], l)] })));
+
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', laquo: '«', raquo: '»', mdash: '—', ndash: '–', hellip: '…' };
+const unent = (s) => String(s || '').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? m);
+const strip = (s) => unent(String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const tag = (x, t) => { const m = x.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`, 'i')); return m ? m[1] : ''; };
+/** A link without tracking, to know the same story twice. */
+export const keyOf = (u) => { try { const x = new URL(u); [...x.searchParams.keys()].filter((k) => /^(utm_|fbclid|gclid|ref$|from$)/.test(k)).forEach((k) => x.searchParams.delete(k)); return `${x.host.replace(/^www\./, '')}${x.pathname.replace(/\/$/, '')}${x.search}`.slice(0, 380); } catch { return String(u).slice(0, 380); } };
+
+/** RSS or Atom → [{title, link, at, text}]. */
+export function parseFeed(xml) {
+  const out = [];
+  const blocks = String(xml).match(/<item[\s>][\s\S]*?<\/item>/gi) || String(xml).match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
+  for (const b of blocks.slice(0, 40)) {
+    const title = strip(tag(b, 'title'));
+    let link = strip(tag(b, 'link'));
+    if (!/^https?:/.test(link)) link = (b.match(/<link[^>]*href="([^"]+)"/i) || [])[1] || strip(tag(b, 'guid'));
+    const when = strip(tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date'));
+    const text = strip(tag(b, 'description') || tag(b, 'summary') || tag(b, 'content')).slice(0, 420);
+    const at = Date.parse(when);
+    // Google News: <source>Name</source> and the title ends with « - Name».
+    const by = strip(tag(b, 'source'));
+    const t2 = by && title.endsWith(` - ${by}`) ? title.slice(0, -by.length - 3) : title;
+    if (title && /^https?:\/\//.test(link)) out.push({ title: t2.slice(0, 220), link: unent(link), at: Number.isFinite(at) ? at : null, text: by && text.startsWith(t2) ? '' : text, by: by.slice(0, 60) });
+  }
+  return out;
+}
+
+async function getFeed(s) {
+  let last = '';
+  for (const u of s.urls) {
+    try {
+      const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; LivingMuslimNews/1.0; +https://living-muslim.app)', Accept: 'application/rss+xml, application/xml, text/xml, */*' }, redirect: 'follow', signal: AbortSignal.timeout(9000) });
+      if (!r.ok) { last = `HTTP ${r.status}`; continue; }
+      const items = parseFeed(await r.text());
+      if (items.length) return { k: s.k, url: u, items };
+      last = 'нет новостей в ленте';
+    } catch (e) { last = String(e?.name === 'TimeoutError' ? 'не ответила за 9 с' : e?.message || e).slice(0, 80); }
+  }
+  return { k: s.k, items: [], error: last || 'не ответила' };
+}
+
+/** «Проверить источники»: which feeds answer and how many news each has. */
+export async function checkFeeds(cfg) {
+  const list = await Promise.all([...SOURCES, ...usefulSources(cfg)].map(async (s) => ({ s, f: await getFeed(s) })));
+  return list.map(({ s, f }) => ({ k: s.k, n: s.n, on: srcOn(cfg, s), items: f.items.length, error: f.error || null, url: f.url || null }));
+}
+
+// Sections of the app a news item may lead to.
+const LINKS = [
+  '/umrah — Умра (поездки, «Ищут людей»)', '/app/?umrah=open — Умра: собрать круг и поехать вместе',
+  '/quran — Коран', '/prayer — время намаза', '/mosques — мечети рядом', '/ramadan — Рамадан', '/zakat — закят', '/halal — халяль-сканер',
+  '/app/?news=1 — круг Living Muslim News', '/app/?common=1 — главный круг', '/new — «Новый путь» для новых мусульман', '/courses — курсы',
+];
+// No sadaqa/donation buttons until the app has verified funds (06.12, Ильгиз).
+const linkOk = (u) => typeof u === 'string' && /^\/[a-z0-9/_?=&.-]*$/i.test(u) && u.length < 120 && !/sadaqa|donat|founder|gift/i.test(u);
+const TAGS = ['ummah', 'umrah', 'help', 'mosque', 'culture', 'science'];
+const clip = (s, n) => String(s || '').trim().slice(0, n);
+
+const VOICE = `You are «Хабар» (Khabar), the news editor of Living Muslim (living-muslim.app), an app for Russian- and English-speaking Muslims around the world. You pick the news that matters to the Ummah and write it short for the main circle of the app. The owner, Ильгиз, approves each item before it goes out.
+Rules you never break:
+- Facts only, as written in the sources given to you. Never add facts, numbers, names, dates or quotes that are not in them. If the snippets are too thin to tell what happened, do not pick it.
+- No opinions, no blame, no political sides, no calls to action against anyone; neutral words for every country and group. War and conflict: only when Muslims are directly affected (people killed or in need, mosques, aid), told as the human fact plus aid, without who is right.
+- Nothing about disputes between madhhabs, sects or groups (Sunni/Shia polemics, «who is a true Muslim»), no fatwas or rulings, no takfir. Such stories: skip with verdict «fiqh».
+- No blood, no graphic details, no crime gossip, no celebrity gossip.
+- Your own words, never copy the source text.
+What to pick (the Ummah): Hajj and Umrah, the Two Holy Mosques, mosques and Muslim communities in any country, Muslims in need (disasters, refugees, aid), Islamic culture, learning, Quran, science and achievements of Muslims, Ramadan/Eid news, halal, important decisions about Muslims' daily life (visas for Umrah, rights, bans), good news.
+Style: calm and warm, «ты» is not needed (news style), Russian first, then a natural English version for English-speaking Muslims. Title up to 70 characters, no emoji, no capital letters for emphasis. Text: 1–3 short sentences, up to 300 characters, who/what/where/when. «Что это значит для тебя» (mean): one line, a practical meaning for a Muslim reader (dua, awareness, patience), never a ruling; empty if there is none. Never ask for money, sadaqa or donations and never name funds or collections: the app has no verified funds yet. Dua: only for people in trouble (disaster, war, illness, refugees): a short well-known dua in Arabic with its Russian and English meaning, e.g. «اللَّهُمَّ ارْحَمْهُمْ وَاحْفَظْهُمْ».`;
+
+const NEWS_TOOL = {
+  name: 'save_news',
+  description: 'Save the news you picked and the verdict for the rest.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      news: {
+        type: 'array',
+        description: 'The stories worth bringing, most important first. One story may come from several sources: list all their ids.',
+        items: {
+          type: 'object',
+          properties: {
+            ids: { type: 'array', items: { type: 'integer' }, description: 'ids of the candidates that tell this same story' },
+            tag: { type: 'string', enum: TAGS, description: 'ummah = Muslims and communities; umrah = Hajj, Umrah, the Two Holy Mosques; help = Muslims in trouble and aid; mosque = mosques; culture = culture, learning, Quran; science = science, achievements' },
+            title: { type: 'string' }, text: { type: 'string' },
+            title_en: { type: 'string' }, text_en: { type: 'string' },
+            mean: { type: 'string', description: 'Russian «Что это значит для тебя», one line, or empty' },
+            mean_en: { type: 'string' },
+            dua: { type: 'object', properties: { ar: { type: 'string' }, ru: { type: 'string' }, en: { type: 'string' } }, description: 'Only for people in trouble' },
+            button: { type: 'object', properties: { label: { type: 'string', description: 'Russian, 2–3 words' }, label_en: { type: 'string' }, url: { type: 'string', description: 'One of the allowed links' } }, description: 'Only if a section of the app really fits (Umrah news → Umrah). Never a sadaqa or donation button.' },
+            useful: {
+              type: 'object',
+              description: 'Only for a «useful» story (see USEFUL in the task): what a reader can do with it. Leave out for other news.',
+              properties: {
+                topic: { type: 'string', enum: UTOPICS },
+                country: { type: 'string', description: 'ISO code of the country it is about, e.g. RU, KZ, DE, or empty if worldwide' },
+                city: { type: 'string', description: 'A city slug from the list in the task if the story is about one of those cities (a new mosque), else empty' },
+                fact: { type: 'string', description: 'Russian: the one practical fact in a few words, e.g. «Начало Рамадана в Казахстане: 8 февраля»' },
+                fact_en: { type: 'string' },
+                todo: { type: 'array', items: { type: 'string' }, description: 'Russian «Что делать»: 1–3 short practical steps from the facts (check the date in your mosque, renew the passport before applying). No rulings, no money.' },
+                todo_en: { type: 'array', items: { type: 'string' } },
+              },
+              required: ['topic', 'fact', 'fact_en', 'todo', 'todo_en'],
+            },
+            careful: { type: 'string', description: 'If the story is sensitive (politics close, a dispute possible), say why in Russian in a few words; it will wait aside for the owner.' },
+          },
+          required: ['ids', 'tag', 'title', 'text', 'title_en', 'text_en', 'mean', 'mean_en'],
+        },
+      },
+      skip: {
+        type: 'array',
+        description: 'Verdicts for candidates you did not pick (others count as «off»).',
+        items: { type: 'object', properties: { id: { type: 'integer' }, v: { type: 'string', enum: ['off', 'politics', 'dup', 'fiqh', 'blood'] } }, required: ['id', 'v'] },
+      },
+    },
+    required: ['news'],
+  },
+};
+
+/** One round: read the feeds, let the model pick and write, save. force: the owner pressed «Искать сейчас». */
+export async function khabarRun(secret, client, { force = false } = {}) {
+  const data = await rpc('lm_khabar_data', { p_secret: secret });
+  if (!data) return 'no secret';
+  const cfg = data.cfg || {};
+  if (!cfg.hired) return 'not hired';
+  if (cfg.off && !force) return 'paused';
+  const every = [2, 4, 6, 12].includes(Number(cfg.every)) ? Number(cfg.every) : 4;
+  const last = Date.parse(data.st?.last || 0) || 0;
+  if (!force && Date.now() - last < every * 3600000 - 10 * 60000) return 'later';
+  const seen = new Set(data.seen || []);
+  const uc = usefulCfg(cfg);
+  const srcs = [...SOURCES.filter((s) => srcOn(cfg, s)), ...usefulSources(cfg)];
+  const feeds = await Promise.all(srcs.map(getFeed));
+  const since = Date.now() - 30 * 3600000;
+  const cand = [];
+  const errors = {};
+  feeds.forEach((f, i) => {
+    if (f.error) errors[f.k] = f.error;
+    for (const it of f.items.filter((x) => !x.at || x.at > (srcs[i].topic ? since - 42 * 3600000 : since)).slice(0, srcs[i].topic ? 8 : 15)) {
+      const k = keyOf(it.link);
+      if (seen.has(k) || cand.some((c) => c.k === k)) continue;
+      cand.push({ ...it, k, src: srcs[i] });
+    }
+  });
+  cand.sort((a, b) => (b.at || 0) - (a.at || 0));
+  // Useful candidates have their own place: the general news must not push them out (and back).
+  const gen = cand.filter((c) => !c.src.topic).slice(0, 90);
+  const use = uc.on.length ? cand.filter((c) => c.src.topic).slice(0, 40) : [];
+  const list = [...gen, ...use].map((c, i) => ({ ...c, id: i + 1 }));
+  const left = Math.max(0, uc.per - (Number(data.useful_today) || 0));
+  const st = { last: new Date().toISOString(), errors, read: list.length, error: null };
+  const a = amsterdam();
+  if (!list.length) { await rpc('lm_khabar_save', { p_secret: secret, p_day: a.day, p_items: [], p_seen: [], p_st: st }); return 'nothing new'; }
+  if (!client) return 'no ai';
+  const max = Math.max(2, Math.min(10, Number(cfg.max) || 6));
+  const input = `Candidates (id. [source] title — snippet). Pick at most ${max} stories for the Ummah; often fewer is right. Several candidates about the same event are ONE story: list all their ids (that is how we know 2 sources agree).
+Do not bring again what was brought lately (titles below).
+
+${list.map((c) => `${c.id}. [${c.src.topic ? `useful:${c.src.topic}, ${c.by || 'Google News'}` : c.src.n}${c.src.official ? ', official' : ''}] ${c.title}${c.text ? ` — ${c.text}` : ''}`).join('\n')}
+${usefulTask(uc, left)}
+
+Brought lately (do not repeat):
+${(data.recent || []).slice(0, 40).join('\n') || '(none)'}
+
+Allowed button links:
+${LINKS.join('\n')}`;
+  let r;
+  try {
+    r = await askTool(client, {
+      model: SONNET, max_tokens: 8000, system: VOICE,
+      tools: [NEWS_TOOL],
+      messages: [{ role: 'user', content: input }],
+    }, 'save_news');
+  } catch (e) {
+    // Not again in 10 minutes: the next round is at its time.
+    await rpc('lm_khabar_save', { p_secret: secret, p_day: a.day, p_items: [], p_seen: [], p_st: { ...st, error: String(e?.message || e).slice(0, 160) } }).catch(() => {});
+    throw e;
+  }
+  logUsage('khabar', SONNET, r.usage);
+  const out = r.content.find((x) => x.type === 'tool_use')?.input || {};
+  const byId = new Map(list.map((c) => [c.id, c]));
+  const verdict = new Map();
+  for (const s of Array.isArray(out.skip) ? out.skip : []) if (byId.has(s.id)) verdict.set(s.id, s.v);
+  const items = [];
+  let nu = 0;
+  for (const n of (Array.isArray(out.news) ? out.news : []).slice(0, max + left)) {
+    const ids = (Array.isArray(n.ids) ? n.ids : []).filter((id) => byId.has(id));
+    if (!ids.length || !n.title || !n.text) continue;
+    ids.forEach((id) => verdict.set(id, 'pick'));
+    const cs = ids.map((id) => byId.get(id));
+    const uniq = [];
+    for (const c of cs) if (!uniq.some((u) => u.src.k === c.src.k)) uniq.push(c);
+    const official = uniq.some((c) => c.src.official);
+    const u = nu < left ? usefulOf(n.useful) : null;
+    if (u) nu += 1;
+    else if (items.length - nu >= max) continue;
+    let b = n.button && linkOk(n.button.url) ? { l: clip(n.button.label, 30), l_en: clip(n.button.label_en, 30), u: n.button.url } : null;
+    if (u && !b) b = usefulButton(u);
+    const dua = n.dua?.ar ? { ar: clip(n.dua.ar, 200), ru: clip(n.dua.ru, 200), en: clip(n.dua.en, 200) } : null;
+    items.push({
+      tag: TAGS.includes(n.tag) ? n.tag : 'ummah',
+      body: `${clip(n.title, 90)}\n${clip(n.text, 420)}`, en: `${clip(n.title_en, 90)}\n${clip(n.text_en, 420)}`,
+      mean: clip(n.mean, 300), mean_en: clip(n.mean_en, 300), dua, link: b, official,
+      srcs: uniq.slice(0, 4).map((c) => ({ n: c.src.n, u: c.link })),
+      status: n.careful ? 'held' : 'draft', why: clip(n.careful, 200), k: cs[0].k, u,
+    });
+  }
+  // The rest is seen too, with why he left it («Отклонил сам»).
+  const seenList = list.map((c) => ({ k: c.k, v: verdict.get(c.id) || 'off' }));
+  const saved = await rpc('lm_khabar_save', { p_secret: secret, p_day: a.day, p_items: items, p_seen: seenList, p_st: st });
+  const fresh = items.filter((x) => x.status === 'draft').length;
+  if (saved > 0 && fresh > 0 && cfg.push !== false && a.hh >= 8 && a.hh < 22) {
+    await notify(secret, 'Хабар', `Новости на проверку: ${fresh}. ${items[0].body.split('\n')[0]}`, { url: '/app/?go=khabar' }).catch(() => {});
+  }
+  return `read ${list.length}, saved ${saved}`;
+}
+
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** «Умма за день»: today's published news in one post (no model: the titles as they are). */
+export async function khabarDigest(secret, { force = false } = {}) {
+  const a = amsterdam();
+  const d = await rpc('lm_khabar_day', { p_secret: secret, p_day: a.day });
+  if (!d) return 'no secret';
+  const cfg = d.cfg || {};
+  if (!cfg.hired || (cfg.digest === false && !force)) return 'off';
+  if (d.have) return 'have';
+  const news = d.news || [];
+  if (news.length < (force ? 1 : 2)) return 'few';
+  // The most read first, at most 5.
+  const top = [...news].sort((x, y) => (y.views + y.rx * 3) - (x.views + x.rx * 3)).slice(0, 5);
+  const [, mm, dd] = a.day.split('-').map(Number);
+  const t1 = (s) => String(s || '').split('\n')[0];
+  const help = top.find((n) => n.dua?.ar);
+  const body = `Умма за день · ${dd} ${MONTHS[mm - 1]}\n${top.map((n, i) => `${i + 1}. ${t1(n.body)}`).join('\n')}${help ? `\n\nДуа дня: ${help.dua.ru || 'за тех, кто в беде'}` : ''}`;
+  const en = `The Ummah today · ${dd} ${MONTHS_EN[mm - 1]}\n${top.map((n, i) => `${i + 1}. ${t1(n.en || n.body)}`).join('\n')}${help ? `\n\nDua of the day: ${help.dua.en || 'for those in need'}` : ''}`;
+  const srcs = [];
+  for (const n of top) for (const s of n.srcs || []) if (!srcs.some((x) => x.n === s.n)) srcs.push(s);
+  const time = /^\d{1,2}:\d{2}$/.test(cfg.digest_at || '') ? cfg.digest_at : '19:30';
+  let at = atAmsterdam(a.day, time);
+  if (Date.parse(at) < Date.now()) at = new Date(Date.now() + 2 * 60000).toISOString();
+  const id = await rpc('lm_khabar_digest', { p_secret: secret, p_day: a.day, p_d: { body, en, dua: help?.dua || null, srcs: srcs.slice(0, 8), link: { l: 'Все новости', l_en: 'All news', u: '/app/?news=1' }, at } });
+  if (id > 0 && cfg.push !== false) await notify(secret, 'Хабар · Умма за день', `Сводка из ${top.length} новостей готова. Утверди до ${time}, иначе она не уйдёт.`, { url: '/app/?go=khabar' }).catch(() => {});
+  return `digest ${id}`;
+}
+
+/** Minute cron from api/push-tick.js: the round every few hours (06:00–23:00), the digest at 18:30. */
+export async function khabarCron(secret, client) {
+  const a = amsterdam();
+  const out = [];
+  if (a.hh >= 6 && a.hh < 23 && a.mm % 10 === 7) out.push(await khabarRun(secret, client).catch((e) => `run error: ${String(e?.message || e).slice(0, 160)}`));
+  if (a.hh === 18 && a.mm >= 30 && a.mm % 10 === 3) out.push(await khabarDigest(secret).catch((e) => `digest error: ${String(e?.message || e).slice(0, 120)}`));
+  return out.join('; ') || 'skip';
+}
+
+// ===== the owner: «Поправить», «Искать сейчас», «Собрать сводку», «Проверить источники» (api/ask.js op 'khabar') =====
+
+const REWRITE_TOOL = {
+  name: 'save_news',
+  description: 'Save the changed news item.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      title: { type: 'string' }, text: { type: 'string' }, title_en: { type: 'string' }, text_en: { type: 'string' },
+      mean: { type: 'string' }, mean_en: { type: 'string' },
+      dua: { type: 'object', properties: { ar: { type: 'string' }, ru: { type: 'string' }, en: { type: 'string' } } },
+      button: { type: 'object', properties: { label: { type: 'string' }, label_en: { type: 'string' }, url: { type: 'string' } } },
+      look: {
+        type: 'object',
+        description: 'How the card looks. Change only what he asked about the look; else send it back as it is.',
+        properties: {
+          size: { type: 'string', enum: ['s', 'm', 'l'], description: 'headline size' },
+          color: { type: 'string', enum: ['tag', 'gr', 'hj', 'hu', 'li', 'nt'], description: 'tag = by section, gr green, hj gold, hu terracotta, li light, nt night' },
+          cover: { type: 'string', enum: ['icon', 'photo', 'none'] },
+          icon: { type: 'string', enum: LOOK_ICONS },
+          label: { type: 'string', enum: ['tag', 'urgent', 'good', 'official'], description: 'the small line above the headline' },
+          space: { type: 'string', enum: ['tight', 'normal', 'loose'], description: 'space between paragraphs' },
+        },
+      },
+      reply: { type: 'string', description: 'One short line to the owner in Russian about what you changed' },
+    },
+    required: ['title', 'text', 'title_en', 'text_en', 'mean', 'mean_en', 'reply'],
+  },
+};
+// The card editor's look (src/newsLook.tsx): only known values.
+export function lookOf(x) {
+  const o = x && typeof x === 'object' ? x : {};
+  const out = {};
+  if (['s', 'm', 'l'].includes(o.size)) out.size = o.size;
+  if (['tag', 'gr', 'hj', 'hu', 'li', 'nt'].includes(o.color)) out.color = o.color;
+  if (['icon', 'photo', 'none'].includes(o.cover)) out.cover = o.cover;
+  if (LOOK_ICONS.includes(o.icon)) out.icon = o.icon;
+  if (['tag', 'urgent', 'good', 'official'].includes(o.label)) out.label = o.label;
+  if (['tight', 'normal', 'loose'].includes(o.space)) out.space = o.space;
+  return out;
+}
+const TR_TOOL = { name: 'save_translation', description: 'Save the translation.', input_schema: { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string' }, mean: { type: 'string' } }, required: ['title', 'text', 'mean'] } };
+/** «↻ перевести»: the owner changed one language by hand; the other follows. Keeps the small markdown. */
+export async function khabarTranslate(client, b) {
+  const to = b.to === 'ru' ? 'Russian' : 'English';
+  const src = { title: clip(b.title, 120), text: clip(b.text, 1200), mean: clip(b.mean, 400) };
+  const r = await askTool(client, {
+    model: SONNET, max_tokens: 1500, system: VOICE,
+    tools: [TR_TOOL],
+    messages: [{ role: 'user', content: `Translate this news item into natural ${to} for Muslim readers. Keep the meaning and facts exactly, the line breaks, «- » and «1. » list lines, **bold**, *italic* and [links](url). An empty field stays empty.
+
+${JSON.stringify(src)}` }],
+  }, 'save_translation');
+  logUsage('khabar-translate', SONNET, r.usage);
+  const u = r.content.find((c) => c.type === 'tool_use')?.input;
+  return u ? { title: clip(u.title, 90), text: clip(u.text, 900), mean: clip(u.mean, 300) } : { error: 'model' };
+}
+const split = (s) => { const t = String(s || ''); const i = t.indexOf('\n'); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)]; };
+
+export async function khabarRewrite(token, client, id, ask) {
+  const st = await rpc('lm_khabar_state', { p_days: 30 }, token);
+  if (!st) return { error: 'owner' };
+  const d = (st.items || []).find((x) => x.id === Number(id));
+  if (!d || d.status === 'published') return { error: 'none' };
+  const [t, x] = split(d.body); const [te, xe] = split(d.en);
+  const r = await askTool(client, {
+    model: SONNET, max_tokens: 2000, system: VOICE,
+    tools: [REWRITE_TOOL],
+    messages: [{ role: 'user', content: `The owner asks to change this news item: «${String(ask).slice(0, 600)}».
+Keep what he did not ask to change. Change both languages the same way. Do not add facts that are not in the item or in his words.
+You can change the look too, never say it is «set by the design»: headline size (look.size s/m/l), colour, icon, the label above the headline, the space between paragraphs (look.space tight/normal/loose).
+The text may use a small markdown: each line is its own paragraph, «- » starts a list item, «1. » a numbered one, **bold**, *italic*. «Разбей на абзацы» = put each thought on its own line; «больше воздуха / расстояние» = look.space loose; «крупнее заголовок» = look.size l.
+Allowed button links:\n${LINKS.join('\n')}
+
+Item now:
+${JSON.stringify({ title: t, text: x, title_en: te, text_en: xe, mean: d.mean, mean_en: d.mean_en, dua: d.dua, button: d.link ? { label: d.link.l, label_en: d.link.l_en, url: d.link.u } : null, look: d.look || {}, sources: d.srcs })}` }],
+  }, 'save_news');
+  logUsage('khabar-rewrite', SONNET, r.usage);
+  const u = r.content.find((c) => c.type === 'tool_use')?.input;
+  if (!u) return { error: 'model' };
+  const patch = {
+    body: `${clip(u.title, 90)}\n${clip(u.text, 900)}`.trim(), en: `${clip(u.title_en, 90)}\n${clip(u.text_en, 900)}`.trim(),
+    mean: clip(u.mean, 300), mean_en: clip(u.mean_en, 300),
+  };
+  if (u.dua && 'ar' in u.dua) patch.dua = u.dua.ar ? { ar: clip(u.dua.ar, 200), ru: clip(u.dua.ru, 200), en: clip(u.dua.en, 200) } : null;
+  if (u.button && linkOk(u.button.url)) patch.link = { l: clip(u.button.label, 30), l_en: clip(u.button.label_en, 30), u: u.button.url };
+  if (u.look && typeof u.look === 'object') patch.look = lookOf({ ...(d.look || {}), ...u.look });
+  const saved = await rpc('lm_khabar_edit', { p_id: d.id, p_patch: patch }, token);
+  return { item: saved, reply: clip(u.reply, 200) || 'Готово.' };
+}
+
+/** api/ask.js op 'khabar'. */
+export async function khabarOwner(res, b, token, client, secret) {
+  const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
+  if (!owner) return res.status(403).json({ error: 'owner' });
+  try {
+    if (b.act === 'rewrite') {
+      const r = await khabarRewrite(token, client, b.id, String(b.ask || '').slice(0, 600));
+      return res.status(r.error ? 400 : 200).json(r);
+    }
+    if (b.act === 'translate') {
+      const r = await khabarTranslate(client, b);
+      return res.status(r.error ? 400 : 200).json(r);
+    }
+    if (b.act === 'check') {
+      const st = await rpc('lm_khabar_state', { p_days: 1 }, token);
+      return res.status(200).json({ feeds: await checkFeeds(st?.cfg || {}) });
+    }
+    if (b.act === 'run' || b.act === 'digest') {
+      if (!secret) return res.status(400).json({ error: 'nosecret' });
+      const r = b.act === 'run' ? await khabarRun(secret, client, { force: true }) : await khabarDigest(secret, { force: true });
+      return res.status(200).json({ r });
+    }
+  } catch (e) {
+    console.error('khabar', e?.status, e?.message);
+    return res.status(502).json({ error: 'model', detail: String(e?.message || e).slice(0, 200) });
+  }
+  return res.status(400).json({ error: 'act' });
+}

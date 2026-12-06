@@ -3,6 +3,7 @@
 // the retelling goes back to the phone and is kept in the person's profile there.
 // Called from api/ask.js with op: 'book' (Vercel Hobby allows only 12 functions).
 import { HAIKU, SONNET, logUsage } from './_route.js';
+import { askTool } from './_tool.js';
 
 const MAX_TEXT = 80000;
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
@@ -91,12 +92,12 @@ export async function bookChapter(res, b, client, take) {
   const cut = text.length > MAX_TEXT || b.cut === true;
   text = text.slice(0, MAX_TEXT);
   const user = `<book title="${str(b.title, 200).replace(/"/g, "'")}">\n<chapter title="${str(b.chapter, 200).replace(/"/g, "'")}">\n${text}\n</chapter>\n</book>${cut ? '\n\nThe chapter is long and was cut: retell the part above.' : ''}`;
-  const call = (model) => client.messages.create({
+  const call = (model) => askTool(client, {
     model, max_tokens: 8000,
     system: system(b),
-    tools: [TOOL], tool_choice: { type: 'tool', name: 'save_chapter' },
+    tools: [TOOL],
     messages: [{ role: 'user', content: user }],
-  });
+  }, 'save_chapter');
   try {
     let model = HAIKU;
     let r;

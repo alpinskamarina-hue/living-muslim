@@ -10,13 +10,18 @@ import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes }
 import { appShell, crescent, loadFonts } from './_halal.js';
 import { arLines } from './_ar.js';
 import { BUILTIN_INFO } from './_builtin-courses.js';
-import { CITIES, CITY, CITY_GROUPS } from '../src/cities.js';
+import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf } from '../src/cities.js';
+import { RM_PATH, RM_YEAR, fastLen, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
+import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
+import * as NZ from '../src/namaz.js';
+import { surahTr } from './_quranTr.js';
+import { SURAH_RU } from '../src/surahRu.js';
 import QRCode from 'qrcode';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
-export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout', 'ask', 'nikah'];
+export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout', 'ask', 'nikah', 'dua', 'namaz'];
 const TESTS = ['umrah', 'salah', 'hard'];
 
 const T = {
@@ -24,7 +29,14 @@ const T = {
     prayer: { kick: 'ВРЕМЯ НАМАЗА', title: 'Время намаза · Living Muslim', h: 'Время намаза для твоего города', d: 'Точное время пяти намазов на сегодня для любого города мира, со сменой мазхаба. Бесплатно и без регистрации.', foot: 'Время для твоего города' },
     qibla: { kick: 'КИБЛА', title: 'Где кибла? Компас онлайн · Living Muslim', h: 'Где кибла? Компас прямо в телефоне', d: 'Направление на Каабу из любого места мира. Бесплатно и без регистрации.', foot: 'Кибла из любого места' },
     mosques: { kick: 'МЕЧЕТИ РЯДОМ', title: 'Мечети рядом на карте · Living Muslim', h: 'Мечети рядом с тобой', d: 'Мечети и молельные комнаты рядом на карте: рейтинг, часы работы, телефон и маршрут. Бесплатно и без регистрации.', foot: 'Карта · рейтинг · часы работы' },
-    zakat: { kick: 'ЗАКЯТ', title: 'Калькулятор закята · Living Muslim', h: 'Посчитай свой закят за минуту', d: 'Нисаб по золоту или серебру, 2,5% от того, что лежит год. Цифры остаются только на твоём телефоне. Бесплатно.', foot: 'Цифры не уходят с телефона' },
+    zakat: { kick: 'ЗАКЯТ', title: 'Калькулятор закята онлайн: нисаб на сегодня · Living Muslim', h: 'Посчитай свой закят за минуту', d: 'Нисаб по золоту или серебру, 2,5% от того, что лежит год. Цифры остаются только на твоём телефоне. Бесплатно.', foot: 'Цифры не уходят с телефона',
+      dNow: 'Нисаб на сегодня: {0} € по золоту (85 г), {1} € по серебру (595 г). Закят — 2,5% от того, что лежит год сверх нисаба. Цифры остаются на твоём телефоне. Бесплатно.',
+      ex: 'Пример', exT: 'У тебя 6 000 € на счетах и 1 200 € в золоте, долг к оплате 500 €. Итого 6 700 €. Если это больше нисаба и лежит год, закят = 6 700 × 2,5% = 167,50 €.',
+      faq: [['Что такое нисаб?', 'Минимум, с которого платят закят: стоимость 85 г золота или 595 г серебра. Ханафиты и многие современные советы считают по серебру, остальные чаще по золоту.'],
+        ['Сколько платить закята?', '2,5% (одна сороковая) от денег, золота, серебра, товара и вложений, если сумма была не меньше нисаба целый лунный год (354 дня).'],
+        ['С чего не платят закят?', 'С жилья, машины для себя, одежды, мебели и вещей для работы. Долги к оплате сейчас вычитают.'],
+        ['Кому отдать закят?', 'Восьми категориям из Корана (9:60): бедным, нуждающимся, сборщикам закята, тем, чьи сердца привлекают, на освобождение невольников, должникам, на пути Аллаха и путникам.'],
+        ['Когда платить закят?', 'Когда прошёл лунный год с того дня, как имущество достигло нисаба. Многие платят в Рамадан, но срок считается от твоей даты.']] },
     test: {
       umrah: { kick: 'ТЕСТ', title: 'Тест: готов ли ты к умре? · Living Muslim', h: 'Готов ли ты к умре?', d: '12 вопросов, 3 минуты. Узнаешь, что уже готово и что осталось до поездки. Бесплатно.', foot: 'Пройди тест за 3 минуты' },
       salah: { kick: 'ТЕСТ', title: 'Тест «Намаз и Коран» · Living Muslim', h: 'Намаз и Коран: где ты сейчас?', d: 'Короткий тест: что уже получается в намазе и чтении Корана и с чего начать. Бесплатно.', foot: 'Пройди тест за 3 минуты' },
@@ -34,10 +46,10 @@ const T = {
     quran: {
       kick: 'КОРАН', title: 'Коран с переводом смыслов и чтецами · Living Muslim', h: 'Коран с переводом и 240 чтецами',
       d: '114 сур с переводом смыслов и транскрипцией, слушать любого из 240 чтецов. Бесплатно и без регистрации.', foot: 'Читай и слушай бесплатно',
-      sura: 'КОРАН · СУРА {0}', suraTitle: 'Сура {0} ({1}) с переводом смыслов · Коран · Living Muslim', suraH: 'Сура {0} · {1}',
-      suraD: '{0}: {1} аятов, {2}. Перевод смыслов Э. Кулиева, транскрипция и 240 чтецов. Бесплатно.', suraFoot: '{0} аятов · перевод и чтецы',
+      sura: 'КОРАН · СУРА {0}', suraTitle: 'Сура {0}: текст на арабском, транскрипция и перевод смыслов · Коран · Living Muslim', suraH: 'Сура {0} · {1}',
+      suraD: '{0}: {1} аятов, {2}. Текст на арабском, транскрипция русскими буквами, перевод смыслов Э. Кулиева и 240 чтецов. Бесплатно.', suraFoot: '{0} аятов · перевод и чтецы',
       meccan: 'мекканская', medinan: 'мединская', ayahTitle: '«{0}» · Коран {1}', ayahFoot: 'Сура «{0}», аят {1}',
-      list: 'Все 114 сур', h1: 'Сура {0}. {1} ({2})',
+      list: 'Все 114 сур', h1: 'Сура {1} ({0}): текст на арабском, транскрипция и перевод', faqN: 'Сколько аятов в суре {0}?', faqA: '{0} аятов, сура {1}, {2}-я по порядку в Мусхафе.', faqT: 'Где найти транскрипцию суры {0}?', faqTA: 'Транскрипция русскими буквами стоит под каждым аятом на этой странице. Она помогает читать вслед за чтецом, но не заменяет арабский текст и учителя таджвида.', trNote: 'Транскрипция',
     },
     azkar: { kick: 'АЗКАРЫ', title: 'Утренние и вечерние азкары · Living Muslim', h: 'Утренние и вечерние азкары', d: 'По «Крепости мусульманина», с транскрипцией и переводом, счётчик нажатием. 5 минут утром и вечером. Бесплатно.', foot: '5 минут утром и вечером', m: 'Утренние азкары · 5 минут', e: 'Вечерние азкары · 5 минут' },
     khutba: { kick: 'ПЕРЕВОД ХУТБЫ', title: 'Перевод хутбы в мечети · Living Muslim', h: 'Перевод хутбы прямо в мечети', d: 'Телефон слушает имама и показывает перевод текстом. С арабского, турецкого и английского. Бесплатно, нужен вход.', foot: 'Понимай каждую джуму' },
@@ -60,6 +72,22 @@ const T = {
     books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     adv: '{0} советует: {1}',
+    namaz: { kick: 'КАК СОВЕРШАТЬ НАМАЗ', foot: 'По шагам, с картинками', h: 'Как совершать намаз: по шагам, с картинками', title: 'Как совершать намаз: пошагово с картинками для начинающих (брат и сестра) · Living Muslim', d: 'Как правильно совершать намаз по шагам: омовение, такбир, Фатиха, руку, суджуд, ташаххуд и салам. Слова на арабском с транскрипцией и переводом, 2, 3 и 4 ракаата, для братьев и сестёр, ханафи и шафии.', steps: 'Намаз по шагам', plan: 'Сколько ракаатов и что читать', read: 'Что читать в намазе', wudu: 'Омовение (вуду) по шагам', after: 'После омовения скажи:', madhab: 'Ханафи и шафии: в чём разница', hanafi: 'Ханафи', shafii: 'Шафии', mistakes: 'Частые ошибки новичков', faq: 'Частые вопросы', sister: 'Сестре', fard: 'фард', test: 'Тест «Намаз и Коран»', newp: 'Новый путь для новых мусульман', duas: 'Дуа на каждый случай', prayer: 'Время намаза', home: 'Как совершать намаз' },
+    dua: { kick: 'ДУА', foot: 'Арабский · транскрипция · перевод', h: 'Дуа на каждый случай', title: 'Дуа на каждый случай: {0} дуа с транскрипцией и переводом · Living Muslim', d: '{0} дуа из «Крепости мусульманина» и Корана по разделам: дом, еда, сон, дорога, намаз, погода, трудности, Рамадан. Текст на арабском, транскрипция, перевод и источник. Бесплатно.', one: '{0}: текст на арабском, транскрипция и перевод · Living Muslim', oneD: '{0} Перевод: «{1}» Источник: {2}.', src: 'Источник', note: 'Как читать', all: 'Все дуа', more: 'Ещё в разделе «{0}»', home: 'Дуа', azkar: 'Утренние и вечерние азкары' },
+    qc: { kick: 'КИБЛА', foot: 'Кибла из твоего города', h: 'Кибла {0}', title: 'Кибла {0}: {1}°, {2} · Living Muslim', d: 'Направление на Каабу {0}: {1}° от севера по часовой стрелке ({2}), до Мекки {3} км. Компас онлайн в телефоне, бесплатно.', faq: 'Частые вопросы',
+      q1: 'В какую сторону кибла {0}?', a1: '{0}° от севера по часовой стрелке, это {1}.', q2: 'Сколько километров до Мекки, если ты {0}?', a2: 'Около {0} км по прямой (по дуге большого круга).',
+      q3: 'Как найти киблу без компаса?', a3: 'Встань лицом на север и повернись по часовой стрелке на {0}°. Или посмотри на михраб ближайшей мечети: он всегда к кибле.', q4: 'Почему на карте линия кажется кривой?', a4: 'Кибла считается по кратчайшему пути на шаре Земли, поэтому на плоской карте он выглядит дугой.',
+      prayer: 'Время намаза {0}', rm: 'Рамадан 2027 {0}', near: 'Рядом', all: 'Все города', compass: 'Компас онлайн',
+      dirs: ['север', 'северо-северо-восток', 'северо-восток', 'восток-северо-восток', 'восток', 'восток-юго-восток', 'юго-восток', 'юго-юго-восток', 'юг', 'юго-юго-запад', 'юго-запад', 'запад-юго-запад', 'запад', 'запад-северо-запад', 'северо-запад', 'северо-северо-запад'] },
+    cty: { kick: 'ВРЕМЯ НАМАЗА', foot: 'Время для твоего города', h: 'Время намаза: {0}', title: 'Время намаза: {0}, {1} городов · Living Muslim', d: 'Время намаза, Рамадан 2027 и кибла в {0} городах страны «{1}». Бесплатно, без регистрации.', prayer: 'Намаз', rm: 'Рамадан', qibla: 'Кибла', all: 'Все страны', allD: 'Время намаза, Рамадан 2027 и кибла в {0} городах {1} стран. Бесплатно, без регистрации.' },
+    rmc: { kick: 'РАМАДАН {0}', foot: 'Сухур и ифтар', h: 'Рамадан {0} {1}', title: 'Рамадан {0} {1}: сухур и ифтар на каждый день · Living Muslim', d: '{0} – {1} {2}. Сухур до {3}, ифтар в {4} в первый день. Таблица на 30 дней, календарь, напоминания. Бесплатно.', day: 'День', date: 'Дата', suhoor: 'Сухур до', iftar: 'Ифтар', len: 'Пост', maybe: 'если в месяце 30 дней', faq: 'Частые вопросы',
+      q1: 'Когда начинается Рамадан {0} {1}?', a1: 'По календарю Умм аль-Кура первый пост {0}, вечером накануне таравих. Точный день решает луна, возможен сдвиг на день.',
+      q2: 'До скольки можно есть сухур {0}?', a2: 'До Фаджра: в первый день до {0}, в последний до {1}.',
+      q3: 'Во сколько ифтар {0}?', a3: 'В Магриб: в первый день в {0}, в последний в {1}.',
+      q4: 'Сколько длится пост {0}?', a4: 'От {0} в начале до {1} в конце месяца.',
+      q5: 'Когда Ураза-байрам {0}?', a5: 'Ожидается {0}, если в месяце 29 дней, или на день позже.',
+      q6: 'По какому методу время?', a6: '{0}. В мечети время может отличаться на несколько минут.',
+      near: 'Рядом', more: 'Ещё про {0}', prayer: 'Время намаза {0}', all: 'Рамадан {0} во всех городах', allH: 'Рамадан {0}: сухур и ифтар по городам', allD: 'Расписание сухура и ифтара на Рамадан {0} в {1} городах: Россия, Средняя Азия, Турция, Залив, Европа и Америка. Бесплатно.', home: 'Рамадан' },
     city6: { title: 'Время намаза {0} сегодня, {1} · Living Muslim', h: 'Время намаза {0}', d: 'Расписание на {0}, кибла и мечети рядом. Бесплатно, без регистрации.', kick: 'ВРЕМЯ НАМАЗА', foot: 'Время для твоего города', month: 'Расписание на {0}', date: 'Дата', sunrise: 'Восход', faq: 'Вопросы', q1: 'Во сколько Фаджр {0} сегодня?', a1: 'В {0}, восход в {1}.', q2: 'Какой метод расчёта?', a2: '{0}, Аср по мазхабу {1}. На странице можно сменить мазхаб.', q3: 'Когда Магриб и ифтар {0} сегодня?', a3: 'Магриб в {0}. В Рамадан это время ифтара.', near: 'Другие города', all: 'Все города', allH: 'Время намаза по городам', allD: 'Время намаза на сегодня и на месяц в {0} городах: Россия, Средняя Азия, Турция, Залив, Европа и Америка. Бесплатно, без регистрации.', hanafi: 'ханафитскому', shafi: 'шафиитскому', methods: { MuslimWorldLeague: 'Всемирная исламская лига', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (Северная Америка)', Egyptian: 'Египетское управление', Karachi: 'Университет Карачи', UmmAlQura: 'Умм аль-Кура (Мекка)', Dubai: 'Дубай', Turkey: 'Диянет (Турция)' } },
     // «Поделиться» в момент результата (05.12.2026): only numbers come in the link, the words are ours.
     res: { wk: '{0} из {1} тренировок на этой неделе', ar: '{0} арабского подряд', en: '{0} английского подряд', test: 'Готовность к умре: {0}%', kh: 'Наш круг прочитал Коран целиком', khD: 'Начни хатм со своими: каждый берёт свободные джузы, в круге видно, сколько прочитано вместе. Бесплатно.' },
@@ -75,7 +103,14 @@ const T = {
     prayer: { kick: 'PRAYER TIMES', title: 'Prayer times · Living Muslim', h: 'Prayer times for your city', d: 'Exact times of the five prayers today for any city in the world, with your madhab. Free, no sign-up.', foot: 'Times for your city' },
     qibla: { kick: 'QIBLA', title: 'Qibla finder: a compass online · Living Muslim', h: 'Where is the qibla? A compass in your phone', d: 'The direction of the Kaaba from anywhere in the world. Free, no sign-up.', foot: 'Qibla from anywhere' },
     mosques: { kick: 'MOSQUES NEARBY', title: 'Mosques near me on a map · Living Muslim', h: 'Mosques near you', d: 'Mosques and prayer rooms near you on a map: ratings, opening hours, phone and directions. Free, no sign-up.', foot: 'Map · ratings · opening hours' },
-    zakat: { kick: 'ZAKAT', title: 'Zakat calculator · Living Muslim', h: 'Work out your zakat in a minute', d: 'Nisab by gold or silver, 2.5% of what you have held for a year. Your numbers stay on your phone. Free.', foot: 'Your numbers stay on your phone' },
+    zakat: { kick: 'ZAKAT', title: 'Zakat calculator online: today’s nisab · Living Muslim', h: 'Work out your zakat in a minute', d: 'Nisab by gold or silver, 2.5% of what you have held for a year. Your numbers stay on your phone. Free.', foot: 'Your numbers stay on your phone',
+      dNow: 'Nisab today: €{0} by gold (85 g), €{1} by silver (595 g). Zakat is 2.5% of what you have held above the nisab for a year. Your numbers stay on your phone. Free.',
+      ex: 'Example', exT: 'You have €6,000 in the bank and €1,200 in gold, and a debt of €500 due now. That is €6,700. If it is above the nisab and was held for a year, zakat = 6,700 × 2.5% = €167.50.',
+      faq: [['What is the nisab?', 'The minimum from which zakat is paid: the value of 85 g of gold or 595 g of silver. Hanafis and many modern councils use silver, most others gold.'],
+        ['How much zakat do I pay?', '2.5% (one fortieth) of money, gold, silver, goods for sale and investments, if the total stayed at or above the nisab for a whole lunar year (354 days).'],
+        ['What is zakat not paid on?', 'Your home, your own car, clothes, furniture and tools for work. Debts due now are subtracted.'],
+        ['Who can receive zakat?', 'The eight groups named in the Quran (9:60): the poor, the needy, zakat collectors, those whose hearts are to be won, freeing captives, debtors, in the way of Allah and travellers.'],
+        ['When is zakat paid?', 'When a lunar year has passed since your wealth reached the nisab. Many pay in Ramadan, but the date is counted from your own start.']] },
     test: {
       umrah: { kick: 'TEST', title: 'Test: are you ready for umrah? · Living Muslim', h: 'Are you ready for umrah?', d: '12 questions, 3 minutes. See what is ready and what is left before the trip. Free.', foot: 'Take the test in 3 minutes' },
       salah: { kick: 'TEST', title: 'Test: prayer and Quran · Living Muslim', h: 'Prayer and Quran: where are you now?', d: 'A short test: what already works in your prayer and Quran reading, and where to start. Free.', foot: 'Take the test in 3 minutes' },
@@ -85,10 +120,10 @@ const T = {
     quran: {
       kick: 'QURAN', title: 'Quran with translation and reciters · Living Muslim', h: 'The Quran with translation and 240 reciters',
       d: '114 surahs with translation and transliteration, listen to any of 240 reciters. Free, no sign-up.', foot: 'Read and listen for free',
-      sura: 'QURAN · SURAH {0}', suraTitle: 'Surah {0} ({1}) with translation · Quran · Living Muslim', suraH: 'Surah {0} · {1}',
-      suraD: '{0}: {1} ayahs, {2}. Saheeh International translation, transliteration and 240 reciters. Free.', suraFoot: '{0} ayahs · translation and reciters',
+      sura: 'QURAN · SURAH {0}', suraTitle: 'Surah {0}: Arabic text, transliteration and translation · Quran · Living Muslim', suraH: 'Surah {0} · {1}',
+      suraD: '{0}: {1} ayahs, {2}. Arabic text, transliteration in English letters, Saheeh International translation and 240 reciters. Free.', suraFoot: '{0} ayahs · translation and reciters',
       meccan: 'Meccan', medinan: 'Medinan', ayahTitle: '«{0}» · Quran {1}', ayahFoot: 'Surah {0}, ayah {1}',
-      list: 'All 114 surahs', h1: 'Surah {0}. {1} ({2})',
+      list: 'All 114 surahs', h1: 'Surah {1} ({0}): Arabic text, transliteration and translation', faqN: 'How many ayahs are in Surah {0}?', faqA: '{0} ayahs, a {1} surah, number {2} in the Mushaf.', faqT: 'Where can I find the transliteration of Surah {0}?', faqTA: 'The transliteration in English letters is under every ayah on this page. It helps to read along with the reciter but does not replace the Arabic text and a tajweed teacher.', trNote: 'Transliteration',
     },
     azkar: { kick: 'ADHKAR', title: 'Morning and evening adhkar · Living Muslim', h: 'Morning and evening adhkar', d: 'From «Fortress of the Muslim», with transliteration and meaning, a tap counter. 5 minutes in the morning and evening. Free.', foot: '5 minutes morning and evening', m: 'Morning adhkar · 5 minutes', e: 'Evening adhkar · 5 minutes' },
     khutba: { kick: 'KHUTBAH TRANSLATION', title: 'Khutbah translation in the mosque · Living Muslim', h: 'Khutbah translation right in the mosque', d: 'Your phone listens to the imam and shows the translation as text. From Arabic, Turkish and English. Free, sign-in needed.', foot: 'Understand every Jumuah' },
@@ -111,6 +146,22 @@ const T = {
     books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     adv: '{0} recommends: {1}',
+    namaz: { kick: 'HOW TO PRAY', foot: 'Step by step, with pictures', h: 'How to pray in Islam: step by step, with pictures', title: 'How to pray Salah: a step-by-step guide with pictures for beginners (men and women) · Living Muslim', d: 'How to perform the Muslim prayer step by step: wudu, takbir, al-Fatiha, ruku, sujud, tashahhud and salam. The words in Arabic with transliteration and meaning, 2, 3 and 4 rak‘ahs, for brothers and sisters, Hanafi and Shafi‘i.', steps: 'The prayer step by step', plan: 'How many rak‘ahs and what to recite', read: 'What to recite in the prayer', wudu: 'Wudu step by step', after: 'After wudu say:', madhab: 'Hanafi and Shafi‘i: the differences', hanafi: 'Hanafi', shafii: 'Shafi‘i', mistakes: 'Common beginner mistakes', faq: 'Questions', sister: 'For sisters', fard: 'fard', test: 'Test: Prayer and Quran', newp: 'New path for new Muslims', duas: 'Duas for every occasion', prayer: 'Prayer times', home: 'How to pray' },
+    dua: { kick: 'DUA', foot: 'Arabic · transliteration · meaning', h: 'Duas for every occasion', title: 'Duas for every occasion: {0} duas with transliteration and translation · Living Muslim', d: '{0} duas from Hisn al-Muslim and the Quran by section: home, food, sleep, travel, prayer, weather, hardship, Ramadan. Arabic text, transliteration, meaning and source. Free.', one: '{0}: Arabic text, transliteration and meaning · Living Muslim', oneD: '{0} Meaning: “{1}” Source: {2}.', src: 'Source', note: 'How to say it', all: 'All duas', more: 'More in “{0}”', home: 'Duas', azkar: 'Morning and evening adhkar' },
+    qc: { kick: 'QIBLA', foot: 'Qibla from your city', h: 'Qibla direction in {0}', title: 'Qibla in {0}: {1}°, {2} · Living Muslim', d: 'The direction of the Kaaba from {0}: {1}° clockwise from north ({2}), {3} km to Mecca. A compass online on your phone, free.', faq: 'Questions',
+      q1: 'Which way is the qibla in {0}?', a1: '{0}° clockwise from north, that is {1}.', q2: 'How far is Mecca from {0}?', a2: 'About {0} km in a straight line (along the great circle).',
+      q3: 'How do I find the qibla without a compass?', a3: 'Face north and turn clockwise by {0}°. Or look at the mihrab of the nearest mosque: it always faces the qibla.', q4: 'Why does the line look curved on a map?', a4: 'The qibla follows the shortest path over the globe, so on a flat map it looks like an arc.',
+      prayer: 'Prayer times in {0}', rm: 'Ramadan 2027 in {0}', near: 'Nearby', all: 'All cities', compass: 'Compass online',
+      dirs: ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'] },
+    cty: { kick: 'PRAYER TIMES', foot: 'Times for your city', h: 'Prayer times in {0}', title: 'Prayer times in {0}: {1} cities · Living Muslim', d: 'Prayer times, Ramadan 2027 and qibla in {0} cities of {1}. Free, no sign-up.', prayer: 'Prayer', rm: 'Ramadan', qibla: 'Qibla', all: 'All countries', allD: 'Prayer times, Ramadan 2027 and qibla in {0} cities of {1} countries. Free, no sign-up.' },
+    rmc: { kick: 'RAMADAN {0}', foot: 'Suhoor and iftar', h: 'Ramadan {0} in {1}', title: 'Ramadan {0} in {1}: suhoor & iftar timetable · Living Muslim', d: '{0} – {1} {2}. Suhoor until {3}, iftar at {4} on day one. Full 30-day table, calendar, reminders. Free.', day: 'Day', date: 'Date', suhoor: 'Suhoor until', iftar: 'Iftar', len: 'Fast', maybe: 'if the month has 30 days', faq: 'Questions',
+      q1: 'When does Ramadan {0} start in {1}?', a1: 'By the Umm al-Qura calendar the first fast is on {0}, with tarawih the evening before. The moon decides the exact day, it may move by one day.',
+      q2: 'Until what time can I eat suhoor in {0}?', a2: 'Until Fajr: {0} on the first day, {1} on the last.',
+      q3: 'What time is iftar in {0}?', a3: 'At Maghrib: {0} on the first day, {1} on the last.',
+      q4: 'How long is the fast in {0}?', a4: 'From {0} at the start to {1} at the end of the month.',
+      q5: 'When is Eid al-Fitr in {0}?', a5: 'Expected on {0} if the month has 29 days, or a day later.',
+      q6: 'Which calculation method is used?', a6: '{0}. Your mosque may differ by a few minutes.',
+      near: 'Nearby', more: 'More about {0}', prayer: 'Prayer times in {0}', all: 'Ramadan {0} in all cities', allH: 'Ramadan {0}: suhoor and iftar by city', allD: 'Suhoor and iftar timetables for Ramadan {0} in {1} cities: Russia, Central Asia, Turkey, the Gulf, Europe and America. Free.', home: 'Ramadan' },
     city6: { title: 'Prayer times in {0} today, {1} · Living Muslim', h: 'Prayer times in {0}', d: 'The timetable for {0}, qibla and mosques nearby. Free, no sign-up.', kick: 'PRAYER TIMES', foot: 'Times for your city', month: 'Timetable for {0}', date: 'Date', sunrise: 'Sunrise', faq: 'Questions', q1: 'What time is Fajr in {0} today?', a1: 'At {0}, sunrise at {1}.', q2: 'Which calculation method is used?', a2: '{0}, Asr by the {1} madhab. You can change the madhab on the page.', q3: 'When are Maghrib and iftar in {0} today?', a3: 'Maghrib is at {0}. In Ramadan this is iftar time.', near: 'Other cities', all: 'All cities', allH: 'Prayer times by city', allD: 'Prayer times for today and the month in {0} cities: Russia, Central Asia, Turkey, the Gulf, Europe and America. Free, no sign-up.', hanafi: 'Hanafi', shafi: 'Shafi', methods: { MuslimWorldLeague: 'Muslim World League', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (North America)', Egyptian: 'Egyptian authority', Karachi: 'University of Karachi', UmmAlQura: 'Umm al-Qura (Mecca)', Dubai: 'Dubai', Turkey: 'Diyanet (Turkey)' } },
     res: { wk: '{0} of {1} workouts this week', ar: '{0} of Arabic in a row', en: '{0} of English in a row', test: 'Ready for umrah: {0}%', kh: 'Our circle read the whole Quran', khD: 'Start a khatm with your people: everyone takes free juz, the circle sees how much is read together. Free.' },
     tg: { kick: 'TOGETHER', azkar: 'Adhkar together', what: 'the morning and evening adhkar', K: {
@@ -343,6 +394,17 @@ function cityTimes(c, lang) {
   return { day, d, month, monthIn, today, rows: Array.from({ length: n }, (_, i) => [i + 1, ...at(i + 1)]) };
 }
 
+const KAABA = [21.4225, 39.8262];
+/** Degrees from north to the Kaaba and the great-circle distance in km. */
+export function qiblaOf(lat, lng) {
+  const r = Math.PI / 180, f1 = lat * r, f2 = KAABA[0] * r, dl = (KAABA[1] - lng) * r;
+  const deg = Math.round(((Math.atan2(Math.sin(dl), Math.cos(f1) * Math.tan(f2) - Math.sin(f1) * Math.cos(dl)) / r) + 360) % 360);
+  const a = Math.sin((f2 - f1) / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin(dl / 2) ** 2;
+  return { deg, km: Math.round(2 * 6371 * Math.asin(Math.sqrt(a))) };
+}
+const dirOf = (deg, lang) => T[lang].qc.dirs[Math.round(deg / 22.5) % 16];
+const kmStr = (km, lang) => km.toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU').replace(/\u00a0/g, ' ');
+
 /** What a page is about: the words and the address of its picture. */
 async function look(req) {
   const lang = req.query.en ? 'en' : 'ru';
@@ -361,7 +423,9 @@ async function look(req) {
     const data = await quranData(lang).catch(() => null);
     const su = data?.[n - 1];
     if (!su) return { lang, s, ...q, path: `/quran/${n}` };
-    const [ar, name, mean, kind, ayahs] = su;
+    const [ar, name0, mean, kind, ayahs] = su;
+    // Russian pages name the surah in Russian («Сура Аль-Фатиха»), as people search for it.
+    const name = lang === 'ru' && SURAH_RU[n - 1] ? SURAH_RU[n - 1][0].toUpperCase() + SURAH_RU[n - 1].slice(1) : name0;
     const base = { lang, s, n, su, name, h1: fill(q.h1, n, name, mean) };
     if (a >= 1 && a <= ayahs.length) {
       const [aar, atr] = ayahs[a - 1];
@@ -405,6 +469,24 @@ async function look(req) {
     const sub = ['test', 'questions', 'wali'].includes(k) ? x[k] : null;
     if (!sub) return { lang, s, kick: x.kick, title: x.title, h: x.h, d: x.d, foot: x.foot, path: '/nikah' };
     return { lang, s, k, kick: sub[0], title: sub[1], h: sub[2], d: sub[3], foot: sub[4], path: k === 'wali' ? '/nikah' : `/nikah/${k}`, ...(k === 'wali' ? { noindex: true } : {}) };
+  }
+  if (s === 'ramadan' && req.query.city) {
+    // «Рамадан 2027 в <городе>» (06.12.2026): /ramadan-2027/<city> comes as city=…, /ramadan-2027 as city=cities.
+    const slug = clean(req.query.city, 40).toLowerCase();
+    const x = t.rmc, Y = RM_YEAR;
+    const cityQ = { city: slug };
+    if (slug === 'cities') return { lang, s, kick: fill(x.kick, Y), foot: x.foot, h: fill(x.allH, Y), d: fill(x.allD, Y, CITIES.length), title: `${fill(x.allH, Y)} · Living Muslim`, rmCities: true, path: RM_PATH, cityQ };
+    const c = CITY[slug];
+    const tb = c && ramadanTable(c, Y);
+    if (!tb) return null;
+    const name = lang === 'en' ? c.en : c.ru, inName = lang === 'en' ? c.en : c.inRu;
+    const loc = lang === 'en' ? 'en-GB' : 'ru-RU';
+    const dm = (u) => new Intl.DateTimeFormat(loc, { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(u);
+    const r0 = tb.rows[0], rl = tb.rows[tb.n - 1];
+    const now = ramadanNow(tb, c.tz);
+    const rm = { state: now.state === 'now' ? 'now' : 'next', day: now.day, daysTo: now.daysTo, year: tb.hy, date: dm(r0.utc), city: name, times: [r0.s, r0.i] };
+    return { lang, s, kick: fill(x.kick, Y), foot: x.foot, h: fill(x.h, Y, inName), title: fill(x.title, Y, inName), d: fill(x.d, dm(r0.utc), dm(rl.utc), Y, r0.s, r0.i),
+      city: c, rmc: { tb, dm, r0, rl }, rm, name, inName, path: `${RM_PATH}/${slug}`, cityQ };
   }
   if (s === 'ramadan') {
     const x = t.ramadan;
@@ -469,11 +551,42 @@ async function look(req) {
     return { lang, s, kick: x.kick, foot: x.foot, h, d: fill(x.d, ct.monthIn), title: rm ? `${h}, ${ct.day} · Living Muslim` : fill(x.title, inName, ct.day), city: c, ct, name: p.name, inName, noindex: true,
       pt: { city: p.name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/m/${code}`, cityQ: { mq: code } };
   }
+  if (s === 'namaz') {
+    // «Как совершать намаз» (SEO step 2.2, 06.12.2026): /namaz and /en/how-to-pray
+    const x = t.namaz;
+    return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: x.title, d: x.d, path: lang === 'en' ? NZ.NAMAZ_PATH_EN : NZ.NAMAZ_PATH, namazQ: true };
+  }
+  if (s === 'dua') {
+    // «Дуа на каждый случай» (SEO step 2.1, 06.12.2026): /dua and /dua/<slug> (the picture asks with k=<slug>)
+    const x = t.dua, en = lang === 'en', i = en ? 1 : 0;
+    const slug = clean(req.query.d || req.query.k, 60).toLowerCase();
+    if (!slug) return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: fill(x.title, DUAS.length), d: fill(x.d, DUAS.length), path: DUA_PATH, duaQ: true };
+    const d = DUA[slug];
+    if (!d) return null;
+    return { lang, s, kick: x.kick, foot: duaShort(d, en), h: d.t[i], title: fill(x.one, d.t[i]), d: cut(fill(x.oneD, d.tr[i].length <= 120 ? d.tr[i] : '', d.m[i].replace(/\.$/, ''), d.src[i]).trim(), 300), dua: d, k: slug, path: `${DUA_PATH}/${slug}`, duaQ: true,
+      ...(d.ar.length <= 140 ? { ar: d.ar, tr: d.m[i] } : {}) };
+  }
+  if (s === 'qibla' && req.query.city) {
+    // «Кибла в <городе>» (SEO step 2, 06.12.2026): /qibla/<city>
+    const slug = clean(req.query.city, 40).toLowerCase();
+    const c = CITY[slug];
+    if (!c) return null;
+    const x = t.qc, q = qiblaOf(c.lat, c.lng), dir = dirOf(q.deg, lang);
+    const name = lang === 'en' ? c.en : c.ru, inName = lang === 'en' ? c.en : c.inRu;
+    return { lang, s, kick: x.kick, foot: x.foot, h: fill(x.h, inName), title: fill(x.title, inName, q.deg, dir), d: fill(x.d, inName, q.deg, dir, kmStr(q.km, lang)),
+      city: c, qc: { ...q, dir }, name, inName, path: `/qibla/${slug}`, cityQ: { city: slug } };
+  }
+  if (s === 'prayer' && req.query.country) {
+    const k = COUNTRY[clean(req.query.country, 40).toLowerCase()];
+    if (!k) return null;
+    const x = t.cty, kn = lang === 'en' ? k.en : k.ru;
+    return { lang, s, kick: x.kick, foot: x.foot, h: fill(x.h, kn), title: fill(x.title, kn, k.cities.length), d: fill(x.d, k.cities.length, kn), country: k, path: `/prayer/country/${k.slug}`, cityQ: { country: k.slug } };
+  }
   if (s === 'prayer' && (req.query.city || req.query.k)) {
     // /prayer/<city> comes as city=…, the picture of a shared city page as k=…
     const slug = clean(req.query.city || req.query.k, 40).toLowerCase();
     const x = t.city6;
-    if (slug === 'cities') return { lang, s, kick: x.kick, foot: x.foot, h: x.allH, d: fill(x.allD, CITIES.length), title: `${x.allH} · Living Muslim`, cities: true, path: '/prayer/cities', cityQ: { city: 'cities' } };
+    if (slug === 'cities') return { lang, s, kick: x.kick, foot: x.foot, h: x.allH, d: fill(t.cty.allD, CITIES.length, COUNTRIES.length), title: `${x.allH} · Living Muslim`, cities: true, path: '/prayer/cities', cityQ: { city: 'cities' } };
     const c = CITY[slug];
     if (!c) return null;
     const ct = cityTimes(c, lang);
@@ -481,6 +594,11 @@ async function look(req) {
     const inName = lang === 'en' ? c.en : c.inRu;
     return { lang, s, kick: x.kick, foot: x.foot, h: fill(x.h, inName), d: fill(x.d, ct.monthIn), title: fill(x.title, inName, ct.day), city: c, ct, name, inName,
       pt: { city: name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/prayer/${slug}`, cityQ: { city: slug } };
+  }
+  if (s === 'zakat') {
+    const x = t.zakat, nb = nisabEur(await Promise.race([metalNow(), new Promise((r) => setTimeout(() => r(null), 2500))]));
+    const loc = lang === 'en' ? 'en-GB' : 'ru-RU', n = (v) => v.toLocaleString(loc).replace(/\u00a0/g, ' ');
+    return { lang, s, ...x, d: nb ? fill(x.dNow, n(nb.gold), n(nb.silver)) : x.d, path: '/zakat', zakatQ: true };
   }
   if (!['prayer', 'qibla', 'zakat'].includes(s)) return null;
   const x = t[s];
@@ -490,8 +608,8 @@ async function look(req) {
 
 // Шаг 4 (05.12.2026): an icon of one service on the home screen opens that service, under its own short name.
 const SHORT = {
-  ru: { prayer: 'Намаз', qibla: 'Кибла', mosques: 'Мечети', zakat: 'Закят', test: 'Тест', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Калории', umrah: 'Умра', basket: 'Покупки', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировка', ask: 'Помощник', nikah: 'Никах' },
-  en: { prayer: 'Prayer', qibla: 'Qibla', mosques: 'Mosques', zakat: 'Zakat', test: 'Test', quran: 'Quran', azkar: 'Adhkar', khutba: 'Khutba', courses: 'Courses', course: 'Course', new: 'New path', food: 'Calories', umrah: 'Umrah', basket: 'Shopping', books: 'Books', ramadan: 'Ramadan', arabic: 'Arabic', english: 'English', workout: 'Workout', ask: 'Assistant', nikah: 'Nikah' },
+  ru: { prayer: 'Намаз', qibla: 'Кибла', mosques: 'Мечети', zakat: 'Закят', test: 'Тест', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Калории', umrah: 'Умра', basket: 'Покупки', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировка', ask: 'Помощник', nikah: 'Никах', dua: 'Дуа', namaz: 'Намаз' },
+  en: { prayer: 'Prayer', qibla: 'Qibla', mosques: 'Mosques', zakat: 'Zakat', test: 'Test', quran: 'Quran', azkar: 'Adhkar', khutba: 'Khutba', courses: 'Courses', course: 'Course', new: 'New path', food: 'Calories', umrah: 'Umrah', basket: 'Shopping', books: 'Books', ramadan: 'Ramadan', arabic: 'Arabic', english: 'English', workout: 'Workout', ask: 'Assistant', nikah: 'Nikah', dua: 'Duas', namaz: 'How to pray' },
 };
 const shortOf = (lang, s) => SHORT[lang][s] || 'Living Muslim';
 
@@ -514,6 +632,12 @@ export function svcManifest(req, res) {
 
 /** GET ?svc=page&s=…: the service's page with its own title and link preview. */
 export async function svcPage(req, res) {
+  if (req.query.s === 'quran' && req.query.slug) {
+    const n = await quranSlug(clean(req.query.slug, 40), req.query.en ? 'en' : 'ru');
+    if (!n) return res.status(404).end();
+    res.setHeader('Cache-Control', 'public, s-maxage=86400');
+    return res.redirect(301, `${req.query.en ? '/en' : ''}/quran/${n}`);
+  }
   const L = await look(req);
   if (!L) return res.status(404).end();
   // Личная ссылка (05.12.2026): ?f=CODE of who shared it → «Насим советует: …» in the preview.
@@ -550,7 +674,7 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '');
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '');
   const base = await appShell(host);
   let html;
   if (base) {
@@ -576,10 +700,22 @@ export async function svcPage(req, res) {
 function cityHead(L) {
   const p = L.path;
   const alt = `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app${p}">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en${p}">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app${p}">`;
-  if (!L.city) return alt;
-  const f = cityFaq(L);
+  const crumbs = L.rmc || L.rmCities ? `\n<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Living Muslim', '/'], [fill(T[L.lang].rmc.all, RM_YEAR), RM_PATH], ...(L.rmc ? [[L.name, L.path]] : [])].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://living-muslim.app${i && L.lang === 'en' ? '/en' : ''}${i === 0 && L.lang === 'en' ? '/en/' : u}` })) }).replace(/</g, '\\u003c')}</script>` : '';
+  if (!L.city) return alt + crumbs;
+  const f = L.rmc ? rmcFaq(L) : L.qc ? qcFaq(L) : cityFaq(L);
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
-  return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+  return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${crumbs}`;
+}
+function qcFaq(L) {
+  const x = T[L.lang].qc, q = L.qc;
+  return [[fill(x.q1, L.inName), fill(x.a1, q.deg, q.dir)], [fill(x.q2, L.inName), fill(x.a2, kmStr(q.km, L.lang))], [x.q3, fill(x.a3, q.deg)], [x.q4, x.a4]];
+}
+function rmcFaq(L) {
+  const x = T[L.lang].rmc, en = L.lang === 'en', { tb, dm, r0, rl } = L.rmc;
+  const lens = tb.rows.slice(0, tb.n).map((r) => r.len);
+  return [[fill(x.q1, RM_YEAR, L.inName), fill(x.a1, dm(r0.utc))], [fill(x.q2, L.inName), fill(x.a2, r0.s, rl.s)], [fill(x.q3, L.inName), fill(x.a3, r0.i, rl.i)],
+    [fill(x.q4, L.inName), fill(x.a4, fastLen(Math.min(...lens), en), fastLen(Math.max(...lens), en))], [fill(x.q5, L.inName), fill(x.a5, dm(tb.eid))],
+    [x.q6, fill(x.a6, T[L.lang].city6.methods[L.city.method] || L.city.method)]];
 }
 function cityFaq(L) {
   const x = T[L.lang].city6, c = L.city, t = L.ct.today;
@@ -590,30 +726,164 @@ function cityText(L) {
   const x = T[L.lang].city6, pre = L.lang === 'en' ? '/en' : '';
   const nm = (c) => (L.lang === 'en' ? c.en : c.ru);
   const names = [...T[L.lang].names.slice(0, 1), x.sunrise, ...T[L.lang].names.slice(1)];
-  if (L.cities) {
-    const groups = CITY_GROUPS.map(([g, ru, en]) => `<h2>${esc(L.lang === 'en' ? en : ru)}</h2><ul>${CITIES.filter((c) => c.group === g).map((c) => `<li><a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a></li>`).join('')}</ul>`).join('');
-    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${groups}</noscript>\n`;
+  if (L.rmCities || L.rmc) return rmcText(L, nm, pre);
+  if (L.cities) return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${countryList(L.lang, pre)}</noscript>\n`;
+  if (L.country) {
+    const y = T[L.lang].cty, k = L.country;
+    const li = k.cities.map((c) => `<li><a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a> · <a href="${pre}${RM_PATH}/${c.slug}">${esc(y.rm)}</a> · <a href="${pre}/qibla/${c.slug}">${esc(y.qibla)}</a></li>`).join('');
+    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><ul>${li}</ul><p><a href="${pre}/prayer/cities">${esc(y.all)}</a></p></noscript>\n`;
+  }
+  if (L.qc) {
+    const y = T[L.lang].qc, q = L.qc;
+    const faq = qcFaq(L).map(([a, b]) => `<h3>${esc(a)}</h3><p>${esc(b)}</p>`).join('');
+    const near = nearOf(L.city).map((c) => `<a href="${pre}/qibla/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
+    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><p>${q.deg}° · ${esc(q.dir)} · ${kmStr(q.km, L.lang)} km</p><h2>${esc(y.faq)}</h2>${faq}<h2>${esc(y.near)}</h2><p>${near}</p><p><a href="${pre}/prayer/${L.city.slug}">${esc(fill(y.prayer, L.inName))}</a> · <a href="${pre}${RM_PATH}/${L.city.slug}">${esc(fill(y.rm, L.inName))}</a> · <a href="${pre}/qibla">${esc(y.compass)}</a></p></noscript>\n`;
   }
   const head = `<tr><th>${esc(x.date)}</th>${names.map((n) => `<th>${esc(n)}</th>`).join('')}</tr>`;
   const rows = L.ct.rows.map((r) => `<tr><td>${r[0]}</td>${r.slice(1).map((v) => `<td>${v}</td>`).join('')}</tr>`).join('');
   const today = names.map((n, i) => `<li>${esc(n)}: ${L.ct.today[i]}</li>`).join('');
   const faq = cityFaq(L).map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('');
-  const near = CITIES.filter((c) => c.group === L.city.group && c.slug !== L.city.slug).map((c) => `<a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
-  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.ct.day)}</p><ul>${today}</ul><h2>${esc(fill(x.month, L.ct.monthIn))}</h2><table>${head}${rows}</table><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${pre}/prayer/cities">${esc(x.all)}</a></p></noscript>\n`;
+  const near = nearOf(L.city).map((c) => `<a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.ct.day)}</p><ul>${today}</ul><h2>${esc(fill(x.month, L.ct.monthIn))}</h2><table>${head}${rows}</table><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${pre}${RM_PATH}/${L.city.slug}">${esc(fill(T[L.lang].qc.rm, L.inName))}</a> · <a href="${pre}/qibla/${L.city.slug}">${esc(fill(T[L.lang].qc.h, L.inName))}</a> · <a href="${pre}/prayer/cities">${esc(x.all)}</a></p></noscript>\n`;
+}
+
+/** Regions → countries with links to their pages (every city is linked from there). */
+function countryList(lang, pre) {
+  return CITY_GROUPS.map(([g, ru, en]) => `<h2>${esc(lang === 'en' ? en : ru)}</h2><ul>${COUNTRIES.filter((k) => k.group === g).map((k) => `<li><a href="${pre}/prayer/country/${k.slug}">${esc(lang === 'en' ? k.en : k.ru)}</a> (${k.cities.length})</li>`).join('')}</ul>`).join('');
+}
+function rmcText(L, nm, pre) {
+  const x = T[L.lang].rmc, P = `${pre}${RM_PATH}`;
+  if (L.rmCities) return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${countryList(L.lang, pre)}</noscript>\n`;
+  const { tb, dm } = L.rmc;
+  const en = L.lang === 'en';
+  const rows = tb.rows.map((r) => `<tr><td>${r.n}${r.maybe ? '*' : ''}</td><td>${esc(dm(r.utc))}</td><td>${r.s}</td><td>${r.i}</td><td>${esc(fastLen(r.len, en))}</td></tr>`).join('');
+  const faq = rmcFaq(L).map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('');
+  const near = nearOf(L.city).map((c) => `<a href="${P}/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><table><tr><th>${x.day}</th><th>${x.date}</th><th>${x.suhoor}</th><th>${x.iftar}</th><th>${x.len}</th></tr>${rows}</table><p>* ${esc(x.maybe)}</p><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${P}">${esc(fill(x.all, RM_YEAR))}</a> · <a href="${pre}/prayer/${L.city.slug}">${esc(fill(x.prayer, L.inName))}</a> · <a href="${pre}/ramadan">${esc(x.home)}</a></p></noscript>\n`;
+}
+
+/** Gold and silver per gram today (USD) and currency rates for the zakat nisab (SEO step 2.3, 06.12.2026). Free sources
+ * without keys: api.gold-api.com (spot XAU/XAG per troy ounce) and open.er-api.com (USD rates). Kept for 6 hours. */
+let METAL = null;
+const OZ = 31.1034768;
+async function getJson(u, ms = 3500) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, { signal: c.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(t); }
+}
+export async function metalNow() {
+  if (METAL && Date.now() - METAL.t < 6 * 3600_000) return METAL.v;
+  const [g, sv, fx] = await Promise.all([getJson('https://api.gold-api.com/price/XAU'), getJson('https://api.gold-api.com/price/XAG'), getJson('https://open.er-api.com/v6/latest/USD')]);
+  if (!(g?.price > 0) || !(sv?.price > 0) || !fx?.rates) return METAL?.v ?? null;
+  const keep = ['EUR', 'USD', 'RUB', 'GBP', 'KZT', 'UZS', 'TRY', 'AED', 'SAR'];
+  const v = { at: new Date().toISOString(), gold: g.price / OZ, silver: sv.price / OZ, rates: Object.fromEntries(keep.filter((k) => fx.rates[k] > 0).map((k) => [k, fx.rates[k]])) };
+  METAL = { t: Date.now(), v };
+  return v;
+}
+/** GET ?svc=metal: today's prices per gram in USD with rates, for the zakat calculator. */
+export async function metalPrices(req, res) {
+  const v = await metalNow();
+  res.setHeader('Cache-Control', v ? 'public, s-maxage=21600, stale-while-revalidate=86400' : 'no-store');
+  return v ? res.status(200).json(v) : res.status(503).json({ error: 'unavailable' });
+}
+const nisabEur = (m) => (m && m.rates.EUR ? { gold: Math.round(m.gold * 85 * m.rates.EUR), silver: Math.round(m.silver * 595 * m.rates.EUR) } : null);
+/** /zakat: the questions as FAQ data and the text for readers without scripts. */
+function zakatHead(L) {
+  const x = T[L.lang].zakat;
+  const alt = `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app/zakat">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en/zakat">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app/zakat">`;
+  const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: x.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+  return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+}
+function zakatText(L) {
+  const x = T[L.lang].zakat;
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(x.ex)}</h2><p>${esc(x.exT)}</p>${x.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</noscript>\n`;
+}
+
+/** «Как совершать намаз»: RU ↔ EN (different addresses), the questions, the steps and the breadcrumbs for search. */
+function namazHead(L) {
+  const en = L.lang === 'en', i = en ? 1 : 0, x = T[L.lang].namaz;
+  const ru = `https://living-muslim.app${NZ.NAMAZ_PATH}`, enU = `https://living-muslim.app/en${NZ.NAMAZ_PATH_EN}`, me = en ? enU : ru;
+  const alt = `\n<link rel="alternate" hreflang="ru" href="${ru}">\n<link rel="alternate" hreflang="en" href="${enU}">\n<link rel="alternate" hreflang="x-default" href="${ru}">`;
+  const faq = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: NZ.FAQ.map(([q, a]) => ({ '@type': 'Question', name: q[i], acceptedAnswer: { '@type': 'Answer', text: a[i] } })) };
+  const how = { '@context': 'https://schema.org', '@type': 'HowTo', name: x.h, description: x.d, inLanguage: L.lang, step: NZ.STEPS.map((st, n) => ({ '@type': 'HowToStep', position: n + 1, name: st.t[i], text: st.d[i], image: `https://living-muslim.app/app/salah/m-${st.f}.webp`, url: `${me}#steps` })) };
+  const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Living Muslim', `https://living-muslim.app${en ? '/en/' : '/'}`], [x.home, me]].map(([n, u], k) => ({ '@type': 'ListItem', position: k + 1, name: n, item: u })) };
+  return alt + [faq, how, crumbs].map((o) => `\n<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('');
+}
+function namazText(L) {
+  const en = L.lang === 'en', i = en ? 1 : 0, x = T[L.lang].namaz, pre = en ? '/en' : '';
+  const words = (ar, tr, m) => `<p lang="ar" dir="rtl">${esc(ar)}</p><p>${esc(tr)}</p><p>${esc(m)}</p>`;
+  const steps = NZ.STEPS.map((st, n) => { const d = st.dua ? DUA[st.dua] : null;
+    return `<h3>${n + 1}. ${esc(st.t[i])}</h3><p>${esc(st.d[i])}</p>${st.dw ? `<p>${esc(x.sister)}: ${esc(st.dw[i])}</p>` : ''}${st.ar ? words(st.ar, st.tr[i], st.m[i]) : ''}${st.read && d ? words(d.ar, d.tr[i], d.m[i]) : ''}`; }).join('');
+  const plans = [2, 3, 4].map((r) => `<h3>${esc(NZ.PLANS[r].names[i])}</h3><ol>${NZ.PLANS[r].rows.map((w) => `<li>${esc(w[i])}</li>`).join('')}</ol>`).join('');
+  const rak = `<ul>${NZ.RAKAHS.map(([ru, enN, n]) => `<li>${esc(en ? enN : ru)}: ${n} ${x.fard}</li>`).join('')}</ul>`;
+  const read = NZ.READ.map((r) => `<h3>${esc(r.t[i])}</h3>${words(r.ar, r.tr[i], r.m[i])}`).join('') + ['tashahhud', 'salavat'].map((k) => `<h3><a href="${pre}${DUA_PATH}/${k}">${esc(DUA[k].t[i])}</a></h3>${words(DUA[k].ar, DUA[k].tr[i], DUA[k].m[i])}`).join('');
+  const wudu = `<ol>${NZ.WUDU.map(([t, d]) => `<li>${esc(t[i])}. ${esc(d[i])}</li>`).join('')}</ol><p>${esc(x.after)}</p>${words(NZ.WUDU_DUA.ar, NZ.WUDU_DUA.tr[i], NZ.WUDU_DUA.m[i])}<p>${esc(NZ.WUDU_BREAK[i])}</p>`;
+  const mz = `<table><tr><th></th><th>${x.hanafi}</th><th>${x.shafii}</th></tr>${NZ.MADHAB.map(([a, b, c]) => `<tr><td>${esc(a[i])}</td><td>${esc(b[i])}</td><td>${esc(c[i])}</td></tr>`).join('')}</table><p>${esc(NZ.MADHAB_NOTE[i])}</p>`;
+  const faq = NZ.FAQ.map(([q, a]) => `<h3>${esc(q[i])}</h3><p>${esc(a[i])}</p>`).join('');
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(x.steps)}</h2>${steps}<h2>${esc(x.plan)}</h2>${rak}${plans}<p>${esc(NZ.LOUD[i])}</p><h2>${esc(x.read)}</h2>${read}<h2>${esc(x.wudu)}</h2>${wudu}<h2>${esc(x.madhab)}</h2>${mz}<h2>${esc(x.mistakes)}</h2><ul>${NZ.MISTAKES.map((m) => `<li>${esc(m[i])}</li>`).join('')}</ul><h2>${esc(x.faq)}</h2>${faq}<p><a href="${pre}/test/salah">${esc(x.test)}</a> · <a href="${pre}/new">${esc(x.newp)}</a> · <a href="${pre}${DUA_PATH}">${esc(x.duas)}</a> · <a href="${pre}/prayer">${esc(x.prayer)}</a></p></noscript>\n`;
+}
+
+/** Dua pages: RU ↔ EN and the breadcrumbs for search. */
+function duaHead(L) {
+  const p = L.path, en = L.lang === 'en', x = T[L.lang].dua, abs = (u) => `https://living-muslim.app${en ? '/en' : ''}${u}`;
+  const alt = `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app${p}">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en${p}">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app${p}">`;
+  const items = [['Living Muslim', abs('/')], [x.home, abs(DUA_PATH)], ...(L.dua ? [[duaShort(L.dua, en), abs(p)]] : [])];
+  const ld = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: u })) };
+  return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+}
+/** What search engines read before the script runs: every dua by section, or one dua in full. */
+function duaText(L) {
+  const x = T[L.lang].dua, en = L.lang === 'en', i = en ? 1 : 0, pre = en ? '/en' : '';
+  const link = (d) => `<a href="${pre}${DUA_PATH}/${d.slug}">${esc(d.t[i])}</a>`;
+  if (!L.dua) {
+    const secs = DUA_CATS.map(([k, , ru, enN]) => `<h2 id="${k}">${esc(en ? enN : ru)}</h2><ul>${DUAS.filter((d) => d.cat === k).map((d) => `<li>${link(d)}</li>`).join('')}</ul>`).join('');
+    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${secs}<p><a href="${pre}/azkar">${esc(x.azkar)}</a></p></noscript>\n`;
+  }
+  const d = L.dua, cat = DUA_CATS.find((c) => c[0] === d.cat);
+  const more = DUAS.filter((o) => o.cat === d.cat && o.slug !== d.slug).map(link).join(' · ');
+  return `<noscript><h1>${esc(d.t[i])}</h1><p lang="ar" dir="rtl">${esc(d.ar).replace(/\n/g, '<br>')}</p><p>${esc(d.tr[i])}</p><p>${esc(d.m[i])}</p><p>${esc(x.src)}: ${esc(d.src[i])}</p>${d.note ? `<h2>${esc(x.note)}</h2><p>${esc(d.note[i])}</p>` : ''}<h2>${esc(fill(x.more, cat ? (en ? cat[3] : cat[2]) : ''))}</h2><p>${more}</p><p><a href="${pre}${DUA_PATH}">${esc(x.all)}</a></p></noscript>\n`;
 }
 
 async function seoText(L) {
   if (L.cityQ) return cityText(L);
+  if (L.duaQ) return duaText(L);
+  if (L.namazQ) return namazText(L);
+  if (L.zakatQ) return zakatText(L);
   if (L.s !== 'quran') return '';
   const pre = L.lang === 'en' ? '/en' : '';
   if (!L.su) {
     const data = await quranData(L.lang).catch(() => null);
     if (!data) return '';
-    const items = data.map((x, i) => `<li><a href="${pre}/quran/${i + 1}">${i + 1}. ${esc(x[1])} (${esc(x[2])})</a></li>`).join('');
+    const items = data.map((x, i) => `<li><a href="${pre}/quran/${i + 1}">${i + 1}. ${esc(L.lang === 'ru' && SURAH_RU[i] ? SURAH_RU[i][0].toUpperCase() + SURAH_RU[i].slice(1) : x[1])} (${esc(x[2])})</a></li>`).join('');
     return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(T[L.lang].quran.list)}</h2><ol>${items}</ol></noscript>\n`;
   }
-  const ayahs = L.su[4].map(([ar, tr], i) => `<p id="a${i + 1}"><span lang="ar" dir="rtl">${esc(ar)}</span><br>${L.n}:${i + 1} ${esc(tr)}</p>`).join('');
-  return `<noscript><h1>${esc(L.h1)}</h1>${ayahs}<p><a href="${pre}/quran">${esc(T[L.lang].quran.list)}</a></p></noscript>\n`;
+  const q = T[L.lang].quran;
+  if (L.a) {
+    const tl = surahTr(L.n, L.su[4], L.lang === 'en' ? 'lat' : 'ru')[L.a - 1];
+    return `<noscript><h1>${esc(L.h1)}</h1><p lang="ar" dir="rtl">${esc(L.ar)}</p><p>${esc(tl)}</p><p>${L.n}:${L.a} ${esc(L.tr)}</p><p><a href="${pre}/quran/${L.n}">${esc(L.name)}</a> · <a href="${pre}/quran">${esc(q.list)}</a></p></noscript>\n`;
+  }
+  // SEO step 2.3 (06.12.2026): the transliteration of every ayah is in the page too («сура … транскрипция»).
+  const tls = surahTr(L.n, L.su[4], L.lang === 'en' ? 'lat' : 'ru');
+  const ayahs = L.su[4].map(([ar, tr], i) => `<p id="a${i + 1}"><span lang="ar" dir="rtl">${esc(ar)}</span><br><i>${esc(tls[i])}</i><br>${L.n}:${i + 1} ${esc(tr)}</p>`).join('');
+  const faq = suraFaq(L).map(([a, b]) => `<h3>${esc(a)}</h3><p>${esc(b)}</p>`).join('');
+  return `<noscript><h1>${esc(L.h1)}</h1><p>${esc(L.d)}</p>${ayahs}${faq}<p><a href="${pre}/quran">${esc(q.list)}</a></p></noscript>\n`;
+}
+function quranHead(L) {
+  const p = L.path;
+  const alt = `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app${p}">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en${p}">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app${p}">`;
+  const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: suraFaq(L).map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+  return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+}
+/** Short addresses by name: /quran/al-fatiha, /quran/yasin, /quran/al-mulk → /quran/<n>. */
+const slugKey = (x) => String(x).toLowerCase().replace(/['’ʿʾ`]/g, '').replace(/[^a-z]+/g, '').replace(/h$/, '');
+export async function quranSlug(slug, lang) {
+  const data = await quranData(lang).catch(() => null);
+  const k = slugKey(slug);
+  const i = data ? data.findIndex((x) => slugKey(x[1]) === k) : -1;
+  return i >= 0 ? i + 1 : 0;
+}
+function suraFaq(L) {
+  const q = T[L.lang].quran;
+  return [[fill(q.faqN, L.name), fill(q.faqA, L.su[4].length, L.su[3] === 'meccan' ? q.meccan : q.medinan, L.n)], [fill(q.faqT, L.name), q.faqTA]];
 }
 
 function ogTags({ title, desc, url, canon, img, app }) {
