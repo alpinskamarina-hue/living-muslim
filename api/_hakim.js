@@ -441,7 +441,10 @@ export async function hakimRound(secret, oidc) {
   // Many errors in people's browsers within the hour.
   const eh = Number(st.errors_hour || 0);
   const top = (st.errors_top_hour || [])[0];
-  if (eh > 10) await raise('errors', 'red', null, { title: `${eh} ошибок у людей за час (${st.errors_people_hour} чел.)`, sample: top ? `${top.msg} · ${top.path}` : '' });
+  // One phone with a bad connection can log 30 «errors» in a minute (06.12, Spain, Safari): red only when 2+ people
+  // have errors; one phone is a yellow «посмотреть».
+  const ep = Number(st.errors_people_hour || 0);
+  if (eh > 10) await raise('errors', ep >= 2 ? 'red' : 'yellow', null, { title: `${eh} ошибок у людей за час (${ep} чел.)`, sample: top ? `${top.msg} · ${top.path}` : '' });
   else if (eh <= 3) await settle('errors');
   // «Обращения»: the same problem in one section from 3 or more people within 3 hours (supabase/feedback.sql).
   const burst = await rpc('lm_fb_burst', { p_secret: secret }).catch(() => null);
