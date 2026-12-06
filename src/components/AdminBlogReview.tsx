@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSent, sentTime, copyText } from '../sentMark';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { KatibaFace } from '../aiLook';
@@ -256,6 +257,26 @@ export function BlogReview({ onCount }: { onCount?: (n: number) => void }) {
 
 const mark = (v: string, yes = '✓') => (v === 'yes' ? <span className="g">{yes}</span> : v === 'no' ? <span className="y">нет</span> : v === 'err' ? <span className="y">?</span> : <span className="n">—</span>);
 
+const amsHM = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hour12: false });
+
+function LateCard({ a, text }: { a: Art; text: string }) {
+  const [at, mark] = useSent(`blog:${a.lang}/${a.slug}:${a.pub}`);
+  const [fail, setFail] = useState(false);
+  const send = async () => { if (await copyText(text)) { mark(); setFail(false); } else setFail(true); };
+  return (
+    <div className={`hk-inc${at ? ' hk-sent' : ''}`}>
+      <b>«{a.title}» утверждена, но на сайте её нет.</b>
+      <div className="hk-btns">
+        {at
+          ? <button type="button" className="ghost-btn hk-ok" onClick={send}>✓ Отправлено Claude · {sentTime(at)}</button>
+          : <button type="button" className="ghost-btn" onClick={send}>Отчёт для Claude</button>}
+      </div>
+      {at && <p className="tiny">Отчёт скопирован. Вставь его в чат с Claude, если ещё не вставил. Нажми ещё раз, чтобы скопировать снова.</p>}
+      {fail && <pre className="hk-raw">{text}</pre>}
+    </div>
+  );
+}
+
 export function HakimBlog() {
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState('');
@@ -269,11 +290,13 @@ export function HakimBlog() {
   const live = d.list.filter((a) => a.live_at).sort((x, y) => String(y.live_at).localeCompare(String(x.live_at)));
   const recent = live.filter((a) => Date.now() - Date.parse(a.live_at!) < 30 * 86400000);
   const lost = recent.filter((a) => a.google === 'no' && Date.now() - Date.parse(a.live_at!) >= 3 * 86400000);
-  const notOut = d.list.filter((a) => a.status === 'approved' && !a.live_at && a.pub && a.pub <= t);
+  // Хаким checks the site from 08:00 (rebuild, retries until 12:00); before 09:15 a missing article is not an alarm yet
+  const checked = (a: Art) => (a.pub! < t ? amsHM() >= '08:30' : amsHM() >= '09:15');
+  const notOut = d.list.filter((a) => a.status === 'approved' && !a.live_at && a.pub && a.pub <= t && checked(a));
   const stLine = (a: Art | undefined, when: string) => {
     if (!a) return <>{when}: статьи нет.</>;
     if (a.live_at) return <>{when} <b>«{a.title}»</b> вышла {new Date(a.live_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} ✓</>;
-    if (a.status === 'approved') return <>{when}: «{a.title}» утверждена, выйдет в 08:00.</>;
+    if (a.status === 'approved') return <>{when}: «{a.title}» утверждена, {a.pub === t && amsHM() >= '08:00' ? 'проверяю, есть ли она на сайте' : 'выйдет в 08:00'}.</>;
     if (a.status === 'fix') return <>{when}: «{a.title}» <b>на правке у авторов</b>.</>;
     if (a.status === 'skip') return <>{when}: «{a.title}» ты решил не публиковать.</>;
     return <>{when}: «{a.title}» <b>ждёт твоего «Утвердить»</b>. Без него не выйдет.</>;
@@ -283,12 +306,7 @@ export function HakimBlog() {
     <section className="adm-box hk-box hk-blog">
       <b className="hk-bt">Блог</b>
       <div className="kt-sum">{stLine(todayA, 'Сегодня')}<br />{stLine(tmrA, 'Завтра')}</div>
-      {notOut.map((a) => (
-        <div key={a.slug + a.lang} className="hk-inc">
-          <b>«{a.title}» утверждена, но на сайте её нет.</b>
-          <div className="hk-btns"><button type="button" className="ghost-btn" onClick={() => navigator.clipboard?.writeText(report(a)).then(() => alert('Отчёт скопирован. Отправь его Claude.'), () => alert(report(a)))}>Отчёт для Claude</button></div>
-        </div>
-      ))}
+      {notOut.map((a) => <LateCard key={a.slug + a.lang} a={a} text={report(a)} />)}
       {recent.length > 0 && (
         <table className="hk-tbl">
           <thead><tr><th>Статья</th><th>Вышла</th><th>Google</th><th>Bing*</th><th>ИИ</th></tr></thead>

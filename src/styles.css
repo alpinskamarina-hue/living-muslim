@@ -8424,3 +8424,9 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .hk-blog .hk-inc { background: #fff4ef; border: 1px solid #efc5b4; border-radius: 14px; padding: 10px; font-size: 13px; color: #3a2a20; }
 .kt-tabs { flex-wrap: wrap; }
 .kt-tabs button { min-width: 40%; }
+/* «Отчёт для Claude» already sent: struck through + green ✓ */
+.hk-sent > b, .hk-sent > h3 { text-decoration: line-through; opacity: .6; }
+.hk-blog .hk-inc.hk-sent, .hk-inc.hk-sent { background: color-mix(in srgb, #2f7a4f 7%, var(--surface)); border-color: #9cc9ac; }
+.hk-blog .hk-inc.hk-sent { background: #eef6f0; }
+.ghost-btn.hk-ok { color: #2f7a4f; border-color: #2f7a4f; }
+.hk-raw { white-space: pre-wrap; font-size: 11px; user-select: all; background: #fff; padding: 8px; border-radius: 8px; }
