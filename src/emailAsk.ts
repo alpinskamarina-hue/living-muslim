@@ -3,7 +3,7 @@
 // never when signed in. The person's own taps (Профиль, «Войти по почте», оплата) always open it.
 import { authMe } from './auth';
 
-export type Why = 'streak' | 'circle' | 'install' | 'pay' | 'profile' | 'halal' | 'svc' | 'backup' | 'other';
+export type Why = 'streak' | 'circle' | 'install' | 'pay' | 'profile' | 'halal' | 'svc' | 'backup' | 'peek' | 'onboard' | 'other';
 const AUTO: Why[] = ['streak', 'circle', 'install'];
 const KEY = 'lm.ask';
 const WEEK = 7 * 864e5;
