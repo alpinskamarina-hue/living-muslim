@@ -7,7 +7,7 @@ const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 export type KzAct = 'pro' | 'askpay' | 'refund' | 'ok';
 export interface KzPay {
-  id: string; no: string; plan: 'month' | 'year' | 'family'; eur: number; status: string;
+  id: string; no: string; plan: string; eur: number; status: string;
   pay_currency: string | null; pay_amount: number | null; actually_paid: number | null; outcome_amount: number | null; outcome_currency: string | null;
   created: string; updated: string; paid: string | null; until: string | null; email: string; lang: string; np_id: string | null; country: string;
   kz_act: KzAct | null; kz_at: string | null; kz_checked: string | null; reminded: string | null; nick: string | null; name: string | null;
@@ -40,7 +40,7 @@ export const khazinRules = (r: KzRules) => rpc<KzRules>('lm_khazin_rules', { p_r
 export const khazinAct = (id: string, act: KzAct | 'back') => rpc<unknown>('lm_khazin_act', { p_id: id, p_act: act });
 export const khazinSeen = (id: number) => rpc<boolean>('lm_khazin_seen', { p_log: id });
 
-export const PLAN_NAME: Record<string, string> = { month: 'Pro · месяц', year: 'Pro · год', family: 'Семья · год' };
+export const PLAN_NAME: Record<string, string> = { month: 'Pro · месяц', year: 'Pro · год', family: 'Семья · год', gift: 'Садака · Подари Pro', support: 'Поддержка проекта', f100: 'Основатель', f250: 'Основатель · Ансар', f500: 'Основатель · Мухсин', f1000: 'Основатель · Партнёр' };
 export const PAY_ST: Record<string, [string, 'ok' | 'w' | 'x' | 'n']> = {
   finished: ['оплачено', 'ok'], waiting: ['ждём перевод', 'w'], confirming: ['сеть подтверждает', 'w'], confirmed: ['сеть подтверждает', 'w'], sending: ['идёт тебе', 'w'],
   partially_paid: ['недоплата', 'x'], expired: ['не заплатил', 'n'], failed: ['ошибка', 'x'], refunded: ['возврат', 'n'],
