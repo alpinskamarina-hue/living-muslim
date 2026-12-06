@@ -18,6 +18,7 @@ import { SONNET, logUsage } from './_route.js';
 import { googleToken, report as gaReport } from './_ga.js';
 import tls from 'node:tls';
 import { blogLine } from './_blog.js';
+import { billingRound } from './_billing.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -63,6 +64,7 @@ export const SERVICES = [
   { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
   { k: 'sadaqa', name: 'Садака и поддержка', path: null, sql: ['sadaqa'], deps: ['stripe'], note: 'Stripe ещё не настроен, оплат нет.' },
   { k: 'feedback', name: 'Обращения (жалобы и пожелания)', path: null, sql: ['feedback'], deps: ['anthropic'], note: 'Помощник (api/ask.js, инструмент send_feedback в api/_tools.js) передаёт сообщение после согласия человека: src/feedback.ts → rpc lm_fb_send (таблица lm_feedback, с устройством, последней ошибкой из src/errlog.ts и скриншотом). Вопрос «Всё ли получается?» в пузыре помощника (AssistantFab). «Для владельца» → «Обращения» (AdminFeedback.tsx, lm_fb_admin, lm_fb_set); ответ и «Починили» доходят человеку через lm_fb_news в чате помощника. Пуш Хакима, если одна проблема у 3+ человек за 3 часа (lm_fb_burst).' },
+  { k: 'billing', name: 'Оплаты (Хаким)', path: null, sql: ['billing'], deps: ['anthropic', 'vercel', 'gmaps'], note: 'api/_billing.js: раз в день в 06:30 Амстердам и по «Обновить» картина оплат в hakim_billing (Vercel Pro по токену VERCEL_BILLING_TOKEN, AI Gateway /v1/credits по OIDC, Google Карты из бюджета €10 через Pub/Sub lm-billing-hakim, Treg и Claude по отметкам владельца hakim_marks, Supabase и Brevo лимиты). Каждый ответ Claude считается в api/_aicost.js (aiClient(src) → rpc lm_ai_cost_add, таблица lm_ai_cost); отказ «мало средств» → lm_ai_cost_err → срочный пуш из круга проверок. Вкладка «Оплаты» у Хакима (src/components/HakimPay.tsx).' },
   { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js).' },
 ];
 
@@ -79,7 +81,7 @@ export const SQL_FNS = {
   posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
-  feedback: 'lm_fb_send', 'blog-approve': 'lm_blog_admin',
+  feedback: 'lm_fb_send', 'blog-approve': 'lm_blog_admin', billing: 'lm_ai_cost_add',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
 const SQL_NO_FN = ['blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group'];
@@ -101,6 +103,7 @@ export const CHECKS = {
   deploy: { name: 'Выкладка на сайт', who: 'новое, что смёржено, но не выложено', todo: 'Vercel → Deployments: собралась ли последняя выкладка из main; при ошибке сборки смотреть Build Logs.' },
   domain: { name: 'Домен и сертификат', who: 'весь сайт, если домен или сертификат истечёт', todo: 'Vercel → Domains: продление living-muslim.app (оплачен до 02.12.2027) и сертификат (Vercel продлевает сам).' },
   dns: { name: 'Почтовые записи домена', who: 'письма с hello@ попадут в спам или не дойдут; почта Zoho', todo: 'Vercel → Domains → DNS: MX Zoho, SPF (zohomail.eu + spf.brevo.com), DKIM brevo1/zmail, DMARC.' },
+  ai_money: { name: 'Деньги на счёте Claude', who: 'Марьям, Юсуф, Хаким, книги, фото еды, перевод: все ИИ молчат', todo: 'Пополнить баланс на console.anthropic.com → Billing, потом в «Оплатах» нажать «Я пополнил».' },
   errors: { name: 'Ошибки у людей', who: 'люди видят сломанный экран', todo: 'Открыть отчёт, повторить на таком же браузере.' },
   sql: { name: 'SQL в базе', who: 'функции, для которых не запущен SQL', todo: 'Запустить нужный файл из supabase/ в SQL Editor.' },
 };
@@ -453,6 +456,10 @@ export async function hakimRound(secret, oidc) {
     }
     for (const k of open.keys()) if (k.startsWith('fb:') && !now.has(k)) await settle(k);
   }
+  // Claude refused answers for money in the last 20 minutes (api/_aicost.js): every assistant is silent.
+  const money = await rpc('lm_hakim_ai_err', { p_secret: secret, p_min: 20 }).catch(() => null);
+  if (money && money.n > 0) await raise('ai_money', 'red', null, { title: `Claude не отвечает: мало средств на счёте Anthropic (${money.n} отказ.)`, sample: money.msg || '' });
+  else if (money) await settle('ai_money');
   // SQL files whose functions are missing.
   const missing = Object.entries(SQL_FNS).filter(([, fn]) => !has.has(fn)).map(([f]) => `${f}.sql`);
   if (missing.length) await raise('sql', 'yellow', null, { title: `Не запущен SQL: ${missing.join(', ')}`, files: missing });
@@ -515,7 +522,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
   const data = await rpc('lm_hakim_data', { p_secret: secret, p_days: 35 });
   if (!data) return 'no secret';
   const since = new Date(Date.now() - 26 * 3600 * 1000).toISOString();
-  const [commits, gaps, feedback, blogData] = await Promise.all([commitsSince(since).catch(() => []), registryGaps().catch(() => ({ pages: [], sql: [] })), rpc('lm_fb_digest', { p_secret: secret }).catch(() => null), rpc('lm_blog_cron', { p_secret: secret }).catch(() => null)]);
+  const [commits, gaps, feedback, blogData, bill] = await Promise.all([commitsSince(since).catch(() => []), registryGaps().catch(() => ({ pages: [], sql: [] })), rpc('lm_fb_digest', { p_secret: secret }).catch(() => null), rpc('lm_blog_cron', { p_secret: secret }).catch(() => null), rpc('lm_hakim_billing_raw', { p_secret: secret }).catch(() => null)]);
   const k = kpi(data);
   const state = data.state || {};
   const openInc = state.open || [];
@@ -534,6 +541,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
     unknown_to_hakim: gaps,
     feedback_from_people: feedback,
     blog: blogLine(blogData),
+    payments: bill?.prev?.data ? { day: bill.prev.day, line: bill.prev.data.line, alerts: (bill.prev.data.alerts || []).map((x) => x.text) } : null,
   };
   let text = '';
   if (client) {
@@ -548,6 +556,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
 4) «Вчера добавлено:» only if commits_last_24h is not empty: 1–3 short items in plain words of what changed for people, ending with «проверяю с сегодняшнего дня».
 4b) «Люди пишут:» only if feedback_from_people has something yesterday or open bugs: how many problems, questions, ideas and «всё нравится» yesterday, the open problems in a few words (section + what), and the ideas of the week grouped by what is asked most («3 человека просят …»). Skip if empty.
 4c) «Блог:» one sentence from blog: did today's article come out (today[].live) or does it wait (status pending = ждёт твоего «Утвердить», fix = на правке у авторов), tomorrow's article and its status, how many of the last 30 days are in Google (in_google_30d), titles not in Google for 3 days. Skip if blog is null or has nothing.
+4d) «Оплаты:» one sentence from payments.line (and payments.alerts if any): is everything paid, the nearest charge, how long Claude's money lasts. Skip if payments is null.
 5) «Не знаю этот сервис:» only if unknown_to_hakim has pages or sql: name them and say they need a note in Hakim's list (ask Claude to add them).
 ${weekly ? '6) «Неделя:» the last 7 days vs the 7 days before (people, sign-ins, errors) and the best and the weakest service.' : ''}
 At most about ${weekly ? 180 : 130} words in total. Data:
@@ -574,6 +583,8 @@ export async function hakimCron(secret, client, oidc) {
   const a = amsterdam();
   const out = [];
   if (a.mm % 15 === 7) out.push(await hakimRound(secret, oidc).catch((e) => `round error: ${String(e?.message || e).slice(0, 120)}`));
+  // «Оплаты»: one picture a day from 06:30, before the morning summary (api/_billing.js).
+  if (a.hh >= 6 && a.hh < 12 && (a.hh > 6 || a.mm >= 30) && a.mm % 15 === 4) out.push(await billingRound(secret, oidc).catch((e) => `billing error: ${String(e?.message || e).slice(0, 120)}`));
   if (a.hh >= 7 && a.hh < 12 && a.mm % 15 === 10) out.push(await hakimMorning(secret, client).catch((e) => `morning error: ${String(e?.message || e).slice(0, 120)}`));
   return out.join('; ') || 'skip';
 }
@@ -583,6 +594,7 @@ export async function hakimOwner(secret, jwt, what, client, oidc) {
   if (!jwt || !(await rpc('lm_is_admin', {}, jwt).catch(() => false))) return { error: 'not owner' };
   if (!secret) return { error: 'PUSH_SECRET is not set for this deployment (preview links have no secrets)' };
   if (what === 'morning') return { ok: true, r: await hakimMorning(secret, client, { force: true }) };
+  if (what === 'billing') return { ok: true, r: await billingRound(secret, oidc, { force: true }) };
   return { ok: true, r: await hakimRound(secret, oidc) };
 }
 
@@ -613,6 +625,7 @@ const OWNER_TABS = [
   ['nikah', 'Никах', 'lm_admin_nikah', () => ({})],
   ['blog_comments', 'Комментарии блога', 'lm_blog_comments_admin', () => ({})],
   ['blog', 'Блог: статьи (status pending = ждёт утверждения владельца, fix = на правке у авторов, approved, skip), pub = дата выхода, live_at = когда я увидел её на сайте, google yes/no, ai = ссылается ли ИИ-поиск, deploy_at = последняя пересборка', 'lm_blog_admin', () => ({})],
+  ['billing', 'Оплаты: ai_days/ai_month_src = расход Claude по дням и по тому, кто тратит ($), marks = отметки владельца (bal = остаток после отметки, spent_at = сколько было насчитано тогда; остаток Claude ≈ bal − (ai_spent − spent_at)), db_bytes/files_bytes = размер базы и файлов Supabase (лимит Free 500 МБ и 1 ГБ), pic = картинка оплат дня (items: Vercel Pro, Claude, Google Карты, Treg, AI Gateway, домен, Supabase, Brevo; alerts; line)', 'lm_admin_billing', () => ({})],
   ['feedback', 'Обращения: жалобы (bug), вопросы, идеи и «спасибо» людей через их помощника; moods = ответы на «Всё ли получается?»; same = ещё людей с той же проблемой в разделе за сутки; err_near = ошибки на этом телефоне рядом по времени; status new/plan/later/done/closed', 'lm_fb_admin', (d) => ({ p_days: Math.min(d, 60) })],
 ];
 const TAB_CAP = 9000;

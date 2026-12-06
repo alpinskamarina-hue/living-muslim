@@ -4,7 +4,7 @@ import webpush from 'web-push';
 import adhan from 'adhan';
 import { BUILTIN_COURSES } from './_builtin-courses.js';
 import { gaCron, gaRefresh } from './_ga.js';
-import Anthropic from '@anthropic-ai/sdk';
+import { aiClient } from './_aicost.js';
 import { hakimCron, hakimOwner } from './_hakim.js';
 import { katibaCron } from './_katiba.js';
 import { blogCron } from './_blog.js';
@@ -381,10 +381,10 @@ export default async function handler(req, res) {
     }
   }
   // The owner's «Проверить сейчас» / «Собрать сводку» in «Для владельца» → Хаким (api/_hakim.js).
-  if (req.query?.hakim === 'check' || req.query?.hakim === 'morning') {
+  if (req.query?.hakim === 'check' || req.query?.hakim === 'morning' || req.query?.hakim === 'billing') {
     const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     try {
-      const out = await hakimOwner(secret, jwt, req.query.hakim, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null, oidc);
+      const out = await hakimOwner(secret, jwt, req.query.hakim, process.env.ANTHROPIC_API_KEY ? aiClient('hakim') : null, oidc);
       return res.status(out.error ? 403 : 200).json(out);
     } catch (e) {
       return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
@@ -422,8 +422,8 @@ export default async function handler(req, res) {
   const asks = await askPush(secret);
   const posts = await postPush(secret);
   const ga = await gaCron(secret, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const hakim = await hakimCron(secret, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const katiba = await katibaCron(secret, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const blog = await blogCron(secret, process.env.ANTHROPIC_API_KEY ? new Anthropic() : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const hakim = await hakimCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('hakim') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const katiba = await katibaCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('katiba') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const blog = await blogCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('blog') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog });
 }

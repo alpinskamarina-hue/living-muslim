@@ -4,6 +4,7 @@ import { accessToken } from '../auth';
 import { currentSubscription } from '../push';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { HakimBlog } from './AdminBlogReview';
+import { HakimPay } from './HakimPay';
 
 // «Для владельца» → Хаким (05.12.2026): the owner's technical director. Morning summary, what is broken right now,
 // a chat on live numbers, the state of every service and his settings. Data: supabase/hakim.sql; checks, summary
@@ -330,7 +331,8 @@ function SettingsView({ st, reload }: { st: HakimState; reload: () => void }) {
 export function AdminHakim() {
   const [st, setSt] = useState<HakimState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'main' | 'chat' | 'svc' | 'set'>('main');
+  // A push «Хаким · Оплаты» opens straight on «Оплаты» (App.tsx keeps ?tab=pay in sessionStorage).
+  const [view, setView] = useState<'main' | 'chat' | 'svc' | 'pay' | 'set'>(() => { try { const v = sessionStorage.getItem('lm.hkView'); sessionStorage.removeItem('lm.hkView'); return v === 'pay' ? 'pay' : 'main'; } catch { return 'main'; } });
   const [busy, setBusy] = useState('');
 
   const load = () => call<HakimState>('lm_admin_hakim').then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
@@ -373,7 +375,7 @@ export function AdminHakim() {
 
   const tabs = (
     <div className="hk-tabs">
-      {([['main', 'Сводка'], ['chat', 'Спросить'], ['svc', 'Все сервисы'], ['set', 'Настройки']] as const).map(([v, t]) => (
+      {([['main', 'Сводка'], ['chat', 'Спросить'], ['svc', 'Все сервисы'], ['pay', 'Оплаты'], ['set', 'Настройки']] as const).map(([v, t]) => (
         <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t}{v === 'main' && st.open.length ? <em>{st.open.length}</em> : null}</button>
       ))}
     </div>
@@ -429,6 +431,7 @@ export function AdminHakim() {
       )}
       {view === 'chat' && <Chat />}
       {view === 'svc' && <Services st={st} onCheck={() => run('check')} busy={busy === 'check'} />}
+      {view === 'pay' && <HakimPay />}
       {view === 'set' && <SettingsView st={st} reload={load} />}
     </div>
   );

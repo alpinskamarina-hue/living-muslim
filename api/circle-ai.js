@@ -3,7 +3,7 @@
 // and an optional reminder, and posts the answer to the chat as a message of kind 'ai' (supabase/circle-ai.sql).
 // Reminders for one person or for the whole circle are pushed by /api/push-tick. Only the asked message and
 // the circle's day totals are sent to the model, never the rest of the conversation.
-import Anthropic from '@anthropic-ai/sdk';
+import { aiClient } from './_aicost.js';
 import { HAIKU, SONNET, logUsage } from './_route.js';
 import adhan from 'adhan';
 import { zoned } from './plans-ics.js';
@@ -13,7 +13,7 @@ const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const MODEL = SONNET;
 const DAILY = 20;
-const client = new Anthropic();
+const client = aiClient('circle'); // counted for «Оплаты» (api/_aicost.js)
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 async function rpc(fn, args) {
