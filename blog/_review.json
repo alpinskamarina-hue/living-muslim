@@ -2,24 +2,24 @@
  "articles": [
   {
    "date": "2026-12-07",
-   "decided": null,
+   "decided": "2026-12-06T05:38:40.552266+00:00",
    "lang": "ru",
    "live": false,
    "note": "",
    "path": "blog/ru/vremya-namaza.md",
    "slug": "vremya-namaza",
-   "status": "pending",
+   "status": "approved",
    "title": "Время намаза: почему расписания разные и какое выбрать"
   },
   {
    "date": "2026-12-07",
-   "decided": null,
+   "decided": "2026-12-06T05:38:40.891833+00:00",
    "lang": "en",
    "live": false,
    "note": "",
    "path": "blog/en/prayer-times.md",
    "slug": "prayer-times",
-   "status": "pending",
+   "status": "approved",
    "title": "Prayer Times: Why Timetables Differ and Which One to Follow"
   },
   {
