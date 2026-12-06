@@ -51,10 +51,17 @@ async function coins() {
   return list;
 }
 
+// NOWPayments limits parallel /estimate calls: ask one coin at a time, keep each answer 2 minutes.
+const estCache = new Map();
 async function estimate(eur, coin) {
   if (!key()) return round(eur * (DEMO_RATE[coin] ?? 1), coin);
+  const k = `${eur}:${coin}`;
+  const hit = estCache.get(k);
+  if (hit && hit.at > Date.now() - 120_000) return hit.v;
   const j = await np(`/estimate?amount=${eur}&currency_from=eur&currency_to=${encodeURIComponent(coin)}`);
-  return Number(j.estimated_amount) || null;
+  const v = Number(j.estimated_amount) || null;
+  if (v) estCache.set(k, { at: Date.now(), v });
+  return v;
 }
 
 async function coinsOp(req, res) {
@@ -63,7 +70,8 @@ async function coinsOp(req, res) {
   try {
     const all = await coins();
     const top = TOP.filter((c) => all.includes(c.code));
-    const est = await Promise.all(top.map((c) => estimate(PLANS[plan], c.code).catch(() => null)));
+    const est = [];
+    for (const c of top) est.push(await estimate(PLANS[plan], c.code).catch((e) => { console.error('crypto-estimate', c.code, e?.message); return null; }));
     return res.status(200).json({ demo: !key(), plan, eur: PLANS[plan], top: top.map((c, i) => ({ ...c, amount: est[i] })), other: all.filter((c) => !TOP.some((t) => t.code === c)).slice(0, 400) });
   } catch (e) { console.error('crypto-coins', e?.message); return res.status(502).json({ error: 'np' }); }
 }
