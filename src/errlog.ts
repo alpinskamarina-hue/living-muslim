@@ -1,7 +1,7 @@
 // Errors in people's browsers for «Хаким» («Для владельца» → Хаким, supabase/hakim.sql → rpc lm_err).
 // Only the message, the page path, where in the code (file:line) and the browser family; no names, no content,
 // at most 5 different errors per page load. Only on living-muslim.app, so test links and other sites add nothing.
-import { isOwnAsset, reloading, STALE_MSG, staleReload } from './stale';
+import { assetFailed, isOwnAsset, reloading, STALE_MSG, staleReload } from './stale';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -48,7 +48,11 @@ function send(msg: string, src: string) {
 
 const where = (file?: string, line?: number) => (file ? `${file.replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '')}${line ? `:${line}` : ''}` : '');
 
+let leaving = false;
+
 export function startErrorLog() {
+  ['pagehide', 'beforeunload'].forEach((t) => window.addEventListener(t, () => { leaving = true; }));
+  window.addEventListener('pageshow', () => { leaving = false; });
   toServer = /(^|\.)living-muslim\.app$/.test(location.hostname);
   window.addEventListener('error', (e) => {
     // A failed <img>/<script> load has no message: report scripts and styles only (a missing piece of the app).
@@ -56,10 +60,18 @@ export function startErrorLog() {
       const t = e.target as HTMLScriptElement & HTMLLinkElement;
       if (t.tagName !== 'SCRIPT' && t.tagName !== 'LINK') return;
       const url = t.src || t.href || '';
-      // A file of an older release, gone after a new one: reload to the new release instead of reporting.
-      if (isOwnAsset(url) && staleReload()) return;
+      // The page is leaving (a reload, another page): Safari reports every unfinished load as failed.
+      if (leaving) return;
       // <link rel="modulepreload"> is a script too; only rel="stylesheet" is a file of styles.
       const css = t.tagName === 'LINK' && /stylesheet/i.test(t.rel) || /\.css(\?|$)/.test(url);
+      if (isOwnAsset(url)) {
+        // Gone after a new release → reload (stale.ts); still there → a cut load, not an error; no answer → one
+        // line per page about the connection instead of one per file.
+        void assetFailed(url).then((r) => {
+          if (r === 'offline' && !leaving) send('Нет связи с сайтом: файлы приложения не загрузились', 'сеть телефона');
+        });
+        return;
+      }
       send(`Не загрузился файл ${css ? 'стилей' : 'скрипта'}`, where(url));
       return;
     }

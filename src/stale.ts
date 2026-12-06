@@ -36,3 +36,16 @@ export function staleReload(): boolean {
   fresh.then(() => location.reload());
   return true;
 }
+
+/**
+ * A file of ours did not load. Gone after a new release (404) → reload to the new release. Still on the server →
+ * the load was cut (the page was leaving, or the phone's connection dropped): not our error. No answer at all →
+ * the phone has no connection to the site. Never throws.
+ */
+export async function assetFailed(url: string): Promise<'gone' | 'there' | 'offline'> {
+  try {
+    const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+    if (r.status === 404) { staleReload(); return 'gone'; }
+    return 'there';
+  } catch { return 'offline'; }
+}
