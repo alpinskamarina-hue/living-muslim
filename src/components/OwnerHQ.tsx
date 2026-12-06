@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
-import { KatibaFace } from '../aiLook';
+import { TeamFace } from './TeamFace';
 import { fbAdmin, type FbAdmin } from '../feedback';
 import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } from '../hq';
 import { AdminHakim, HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
@@ -30,11 +30,9 @@ async function loadAll(): Promise<Data> {
 }
 
 /** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
-export function AgentFace({ id, size = 24 }: { id: AgentId; size?: number }) {
-  if (id === 'hakim') return <HakimFace size={size} round />;
-  if (id === 'katiba') return <KatibaFace size={size} />;
-  if (id === 'fb') return <span className="hq-sign fb" style={{ width: size, height: size, fontSize: size * 0.36 }}>Ю·М</span>;
-  return <span className="hq-sign soon" style={{ width: size, height: size, fontSize: size * 0.45 }}>{agentOf(id).letter}</span>;
+export function AgentFace({ id, size = 24, status }: { id: AgentId; size?: number; status?: 'ok' | 'wait' | 'sleep' }) {
+  // one team style «Михраб» (06.12.2026): components/TeamFace.tsx
+  return <TeamFace id={id} size={size} status={status} />;
 }
 
 // ===== what waits for the owner =====
@@ -154,7 +152,7 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
         const n = countFor(d, a.id);
         return (
           <button key={a.id} type="button" className="hq-ag" onClick={() => openRoom(a.id)}>
-            <AgentFace id={a.id} size={46} />
+            <AgentFace id={a.id} size={46} status={n > 0 ? 'wait' : 'ok'} />
             <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em>{status(a.id) || a.does}</em></span>
             {n > 0 && <i className="hq-cnt">{n}</i>}
           </button>
@@ -165,7 +163,7 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
         const n = a.manual.reduce((s, k) => s + (d.manual[k] ?? 0), 0);
         return (
           <div key={a.id} className="hq-ag soon">
-            <AgentFace id={a.id} size={46} />
+            <AgentFace id={a.id} size={46} status="sleep" />
             <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em>Сейчас это {a.manual.length} ручных экранов{n ? `, ждут ${n}` : ''}</em></span>
           </div>
         );

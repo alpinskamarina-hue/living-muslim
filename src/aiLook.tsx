@@ -1,6 +1,7 @@
 // How the assistant looks: a round Moroccan-style badge (gold ornament on a colour the person picks) or their own photo.
 // The photo stays on this device only (localStorage), it is never synced or sent anywhere.
 import { useEffect, useState } from 'react';
+import { TeamFace } from './components/TeamFace';
 import type { Settings } from './types';
 
 export const AI_STYLES = ['fes', 'zellige', 'arch', 'rose'] as const;
@@ -158,12 +159,6 @@ export function AiFace({ s, size = 40, className = '', live = false }: { s: Sett
 
 /** «Марьям Катиба», who writes the posts of the main circle: the sister in a green hijab with a small gold pen. */
 export function KatibaFace({ size = 36, className = '' }: { size?: number; className?: string }) {
-  return (
-    <span className={`kt-face ${className}`} style={{ width: size, height: size }} aria-hidden="true">
-      <Ai3D url={badgeUrl('f3', 'green')} size={size} finish="medal" />
-      <i className="kt-pen" style={{ width: Math.round(size * 0.48), height: Math.round(size * 0.48) }}>
-        <svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L15.5 5.5a2.1 2.1 0 0 1 3 3L8.2 18.8 4 20z" fill="#fff"/><path d="M14 7l3 3" stroke="#b8862c" stroke-width="1.6"/></svg>
-      </i>
-    </span>
-  );
+  // team style «Михраб» (06.12.2026): emerald arch, hijab, gold quill badge — see components/TeamFace.tsx
+  return <TeamFace id="katiba" size={size} className={`kt-face ${className}`} />;
 }

@@ -8524,3 +8524,7 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .hq-tiles button { position: relative; text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 9px; color: var(--ink); display: flex; flex-direction: column; }
 .hq-tiles b { font-size: 13px; } .hq-tiles small { font-size: 11px; color: var(--ink-2); }
 .hq-tiles .hq-cnt { position: absolute; top: 6px; right: 6px; font-size: 11px; padding: 1px 6px; }
+
+/* Team of the owner's assistants, one style «Михраб» (06.12.2026): components/TeamFace.tsx */
+.team-face { display: inline-block; flex: none; vertical-align: middle; overflow: visible; }
+.adm-hk-tab .team-face { border-radius: 0 !important; }
