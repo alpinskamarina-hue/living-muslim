@@ -11,6 +11,8 @@ import { ReturnTomorrow } from './ReturnTomorrow';
 import { posterHit } from '../poster';
 import { PrayerCityBody, CitiesBody, MosquePrayerBody, isCity, cityLead } from './CityPrayer';
 import { RamadanCityBody, RamadanCitiesBody, isRmCity, rmLead } from './RamadanCity';
+import { QiblaCityBody, isQiblaCity, qiblaLead } from './QiblaCity';
+import { CountryBody } from './CityPrayer';
 import { isCloud } from '../cloud';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAppState } from '../store';
@@ -78,6 +80,7 @@ export function svcRoute(path = location.pathname): Route | null {
   if (s === 'quran') return /^(\d{1,3}(\/\d{1,3})?)?$/.test(k) ? { s, k: k || undefined } : null;
   if (s === 'course') return /^[\w-]{1,64}$/.test(k) ? { s, k } : null;
   if (s === 'prayer') return !k ? { s } : isCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
+  if (s === 'qibla') return !k ? { s } : isQiblaCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
   if (s === 'basket') return !k ? { s } : /^[a-z0-9]{4,12}$/i.test(k) ? { s, k: k.toUpperCase() } : null;
   if (s === 'nikah') return !k ? { s } : /^(tools|my|questions|test|(wali|a)\/[a-z0-9]{6,12})$/.test(k) ? { s, k } : null;
   return k ? null : { s };
@@ -219,8 +222,10 @@ export function SvcPage({ route }: { route: Route }) {
   const toApp = (q = '') => { track(secOf(route), 'open_app'); location.href = `/app/${q}`; };
   let body: ReactNode;
   if (route.s === 'prayer' && route.k?.startsWith('m:')) body = <MosquePrayerBody code={route.k.slice(2)} state={state} update={update} />;
+  else if (route.s === 'prayer' && route.k?.startsWith('country/')) body = <CountryBody slug={route.k.slice(8)} />;
   else if (route.s === 'prayer' && route.k) body = route.k === 'cities' ? <CitiesBody /> : <PrayerCityBody slug={route.k} state={state} />;
   else if (route.s === 'prayer') body = <PrayerBody state={state} update={update} />;
+  else if (route.s === 'qibla' && route.k) body = <QiblaCityBody slug={route.k} />;
   else if (route.s === 'qibla') body = <QiblaBody state={state} update={update} />;
   else if (route.s === 'mosques') body = <MosquesBody state={state} update={update} today={today} />;
   else if (route.s === 'zakat') body = <Zakat state={state} update={update} l={LANG} />;
@@ -256,6 +261,7 @@ export function SvcPage({ route }: { route: Route }) {
   }
 
   const lead = route.s === 'ramadan' && route.k ? rmLead(route.k)
+    : route.s === 'qibla' && route.k ? qiblaLead(route.k)
     : route.s === 'prayer' && route.k ? cityLead(route.k)
     : route.s === 'prayer' ? _t("Точное время пяти намазов на сегодня для любого города мира.")
     : route.s === 'qibla' ? _t("Направление на Каабу из любого места.")
@@ -295,7 +301,7 @@ export function SvcPage({ route }: { route: Route }) {
       <main className="hp-body sv-body">
         {from && <div className="rf-from"><span aria-hidden="true">🤍</span><span>{_tj("Тебе это советует {0}", from)}</span></div>}
         {body}
-        {!((route.s === 'prayer' || route.s === 'ramadan') && route.k) && route.s !== 'nikah' && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
+        {!((route.s === 'prayer' || route.s === 'ramadan' || route.s === 'qibla') && route.k) && route.s !== 'nikah' && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
         {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : route.s === 'nikah' ? _t("Инструменты без входа, анкета после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <span className="hs-grow" />
         <SvcMore page={route.s} sec={secOf(route)} />
