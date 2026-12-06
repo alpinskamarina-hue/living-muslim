@@ -10430,7 +10430,7 @@ export const EN: Record<string, string> = {
   "Направление на Каабу и расстояние до Мекки: {0}.": "The direction of the Kaaba and the distance to Mecca: {0}.",
   "В какую сторону кибла {0}?": "Which way is the qibla in {0}?",
   "{0}° от севера по часовой стрелке, это {1}.": "{0}° clockwise from north, that is {1}.",
-  "Сколько километров до Мекки {0}?": "How far is Mecca from {0}?",
+  "Сколько километров до Мекки, если ты {0}?": "How far is Mecca from {0}?",
   "Около {0} км по прямой (по дуге большого круга).": "About {0} km in a straight line (along the great circle).",
   "Как найти киблу без компаса?": "How do I find the qibla without a compass?",
   "Встань лицом на север и повернись по часовой стрелке на {0}°. Или посмотри на михраб ближайшей мечети: он всегда к кибле.": "Face north and turn clockwise by {0}°. Or look at the mihrab of the nearest mosque: it always faces the qibla.",
