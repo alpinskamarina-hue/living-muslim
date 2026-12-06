@@ -10,6 +10,7 @@ import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
 import { guest } from './_guest.js';
 import { bookChapter } from './_book.js';
 import { hakimAnswer, hakimChat } from './_hakim.js';
+import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -67,6 +68,50 @@ const ASK_HAKIM = {
   input_schema: { type: 'object', properties: { question: { type: 'string', description: 'The owner\'s question for Hakim, in Russian, self-contained.' } }, required: ['question'] },
 };
 
+const KATIBA_POST = {
+  name: 'katiba_post',
+  description: 'Owner only. You are also «Марьям Катиба», who writes the posts of the main circle «Общий круг Living Muslim». Write a draft post about what the owner asks (it is saved as a draft in «Для владельца» → Катиба; nothing is published until he says so). Returns the draft id, its time and text.',
+  input_schema: { type: 'object', properties: {
+    topic: { type: 'string', description: 'What the post is about, in the owner\'s words, self-contained (Russian).' },
+    when: { type: 'string', description: 'morning | day | evening | now | HH:MM (Amsterdam). Default evening.' },
+  }, required: ['topic'] },
+};
+const KATIBA_ACT = {
+  name: 'katiba_act',
+  description: 'Owner only. Publish a draft of the main circle the owner approved in this chat («опубликуй», «выпусти сейчас»), or drop it («не надо»). Use the id from katiba_post or katiba_stats. Only when he clearly asks.',
+  input_schema: { type: 'object', properties: { id: { type: 'integer' }, act: { type: 'string', enum: ['publish', 'now', 'skip'] } }, required: ['id', 'act'] },
+};
+const KATIBA_STATS = {
+  name: 'katiba_stats',
+  description: 'Owner only. How the posts of the main circle did (saw, pressed the button, reactions) for the last 30 days, and which drafts wait for him.',
+  input_schema: { type: 'object', properties: {} },
+};
+const SERVER_TOOLS = new Set(['ask_hakim', 'katiba_post', 'katiba_act', 'katiba_stats']);
+
+/** A tool of the owner's assistant that runs on the server with his sign-in. Returns the text for tool_result. */
+async function serverTool(c, token) {
+  if (c.name === 'ask_hakim') {
+    const q = str(c.input?.question, 2000);
+    const h = q ? await hakimAnswer(token, [{ role: 'user', content: q }], client, { via: 'maryam' }) : { status: 400, text: '' };
+    return h.status === 200 ? h.text : h.status === 403 ? 'error: Хаким отвечает только владельцу' : 'error: Хаким сейчас не ответил, пусть владелец спросит его в «Для владельца»';
+  }
+  try {
+    if (c.name === 'katiba_post') {
+      const r = await katibaAsk(token, client, str(c.input?.topic, 600), str(c.input?.when, 10));
+      if (r.error) return `error: ${r.error}`;
+      const t = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(r.at));
+      return `Черновик №${r.id} на ${t} (Амстердам), ждёт «Опубликовать» в «Для владельца» → Катиба или здесь:\n${r.body}`;
+    }
+    if (c.name === 'katiba_act') {
+      const r = await rpc('lm_katiba_act', { p_id: Number(c.input?.id), p_act: str(c.input?.act, 10) }, token).catch(() => null);
+      const ok = r?.body?.r === 'ok';
+      return ok ? (c.input?.act === 'skip' ? 'Черновик убран.' : `Опубликовано${r.body.push ? ' с пушем' : ''}.`) : 'error: не получилось (уже опубликован или нет такого черновика)';
+    }
+    if (c.name === 'katiba_stats') return JSON.stringify(await katibaStats(token) ?? { error: 'only owner' });
+  } catch (e) { return `error: ${String(e?.message || e).slice(0, 120)}`; }
+  return 'error: unknown tool';
+}
+
 function systemPrompt(cfg, b) {
   const about = [
     b.name && `The assistant's name, chosen by the person: ${str(b.name, 40)}.`,
@@ -76,7 +121,7 @@ function systemPrompt(cfg, b) {
     `App language: ${b.lang === 'en' ? 'English' : 'Russian'}.`,
     b.you === 'vy' ? 'In Russian, address the person formally with «вы».' : b.you === 'ty' ? 'In Russian, address the person informally with «ты».' : '',
     b.len === 'short' ? 'The person prefers short answers: 2 to 5 sentences unless they ask for more.' : b.len === 'long' ? 'The person prefers fuller, detailed answers, with steps when useful.' : '',
-    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.' : '',
+    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.\nFor him you are also «Марьям Катиба»: you write the posts of the main circle «Общий круг Living Muslim» (2–3 a day, drafts every morning in «Для владельца» → Катиба). When he asks for a post, call katiba_post, then show him the draft and ask «Опубликовать?»; publish only when he says so (katiba_act). For «как зашли посты» call katiba_stats and answer with the numbers.' : '',
     b.tone === 'soft' ? 'Tone the person chose: especially gentle and encouraging.' : b.tone === 'warm' ? 'Tone the person chose: warm and friendly.' : b.tone === 'direct' ? 'Tone the person chose: direct and to the point, without extra words.' : '',
   ].filter(Boolean).join('\n');
   const parts = [{ type: 'text', text: BASE }, { type: 'text', text: `<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n<suggest>\n${SUGGEST}\n</suggest>\n\n${TOOLS_PROMPT}` }];
@@ -140,6 +185,8 @@ export default async function handler(req, res) {
 
   // «Для владельца» → Хаким: the owner's technical director, only for the owner (api/_hakim.js). No daily limit.
   if (b.op === 'hakim') return hakimChat(res, b, token, client);
+  // «Для владельца» → Катиба: «Поправить», «Написать пост», «Собрать черновики» (api/_katiba.js).
+  if (b.op === 'katiba') return katibaOwner(res, b, token, client, process.env.PUSH_SECRET);
 
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {
@@ -167,7 +214,7 @@ export default async function handler(req, res) {
   const system = systemPrompt(cfg, b);
   const sent = withPersonData(msgs, b, isToolTurn);
   // Only the owner can ask Хаким through his assistant; the server asks Hakim itself and continues the answer.
-  const tools = b.isOwner ? [...TOOLS, ASK_HAKIM] : TOOLS;
+  const tools = b.isOwner ? [...TOOLS, ASK_HAKIM, KATIBA_POST, KATIBA_ACT, KATIBA_STATS] : TOOLS;
   const call = (model) => client.beta.messages.create(model === SONNET ? {
     model,
     max_tokens: 4000,
@@ -198,14 +245,11 @@ export default async function handler(req, res) {
     }
     logUsage('ask', model, r.usage);
     // ask_hakim runs here, not on the phone: Hakim reads the project data with the owner's sign-in.
-    for (let round = 0; round < 2 && r.stop_reason === 'tool_use' && b.isOwner; round++) {
+    // Katiba's tools too (api/_katiba.js).
+    for (let round = 0; round < 3 && r.stop_reason === 'tool_use' && b.isOwner; round++) {
       const uses = r.content.filter((c) => c.type === 'tool_use');
-      if (!uses.length || uses.some((c) => c.name !== 'ask_hakim')) break;
-      const results = await Promise.all(uses.map(async (c) => {
-        const q = str(c.input?.question, 2000);
-        const h = q ? await hakimAnswer(token, [{ role: 'user', content: q }], client, { via: 'maryam' }) : { status: 400, text: '' };
-        return { type: 'tool_result', tool_use_id: c.id, content: h.status === 200 ? h.text : h.status === 403 ? 'error: Хаким отвечает только владельцу' : 'error: Хаким сейчас не ответил, пусть владелец спросит его в «Для владельца»' };
-      }));
+      if (!uses.length || uses.some((c) => !SERVER_TOOLS.has(c.name))) break;
+      const results = await Promise.all(uses.map(async (c) => ({ type: 'tool_result', tool_use_id: c.id, content: await serverTool(c, token) })));
       sent.push({ role: 'assistant', content: r.content }, { role: 'user', content: results });
       r = await call(model);
       logUsage('ask', model, r.usage);

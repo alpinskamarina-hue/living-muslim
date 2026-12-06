@@ -78,12 +78,17 @@ interface Props {
 
 type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket';
 
+/** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
+const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
+
 export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah }: Props) {
   const [mode, setMode] = useState<Mode>((start?.mode as Mode) ?? 'home');
   const [sref, setSref] = useState<string | undefined>(start?.ref);
   const backT = view === 'services' ? _t("← Сервисы") : _t("← Развитие");
   const active = state.habits.filter((h) => h.status === 'active');
   const [habitId, setHabitId] = useState<string>(suggestedId ?? active[0]?.id ?? '');
+  /** The habit the person started on purpose (a «На сегодня» item), not just the suggestion of the day. */
+  const [chosen, setChosen] = useState('');
   // The habit a practice offers to tick must belong to that practice (05.12.2026: the Quran offered «Английский 20 минут»).
   // The picked/suggested habit is kept only if it fits; otherwise the first fitting habit not yet done today; otherwise none.
   // The timer (focus) works for any habit, so it keeps the picked one.
@@ -92,7 +97,9 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
     if (mode === 'focus') return picked;
     const fam = (m: string | null) => (m === 'course' || m === 'course-ar' ? 'langs' : m);
     const want = fam(mode);
-    const fits = (h: Habit) => fam(modeOfHabit(h, state)) === want;
+    // 06.12.2026: reading the Quran is not memorising it. «Учить суру…» is offered only when it was the item started
+    // from «На сегодня»; a plain read never ticks a memorising habit on its own.
+    const fits = (h: Habit) => fam(modeOfHabit(h, state)) === want && (want !== 'quran' || h.id === chosen || !MEMO.test(h.action.toLowerCase()));
     if (picked && fits(picked)) return picked;
     const all = active.filter(fits);
     return all.find((h) => state.log[today]?.[h.id] !== 'done') ?? all[0];
@@ -226,7 +233,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   const plan = dayPlan(state, today);
   const go = (it: PlanItem, min?: boolean) => {
     update((s) => { const x = markStarted(s, today, it.key); return min && it.habitId ? setMark(x, today, it.habitId, 'min') : x; });
-    if (it.habitId) setHabitId(it.habitId);
+    if (it.habitId) { setHabitId(it.habitId); setChosen(it.habitId); }
     setVref(it.ref);
     setMode(it.mode === 'focus' ? 'focus' : it.mode);
   };

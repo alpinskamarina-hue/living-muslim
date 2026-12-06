@@ -58,6 +58,7 @@ export const SERVICES = [
   { k: 'nikah', name: 'Никах', path: '/nikah', expect: '<html', sql: ['nikah', 'nikah-country', 'nikah-wali-link', 'nikah-open', 'nikah-share', 'nikah-name'], deps: [], note: 'Анкеты, вали по ссылке, «Поделиться анкетой» /nikah/a/<код>.' },
   { k: 'halal', name: 'Халяль-сканер', path: '/halal', expect: '<html', sql: ['halal', 'halal-hist'], deps: ['openfoodfacts'], note: 'api/hit.js?halal=page → api/_halal.js, общая база знаков halal.sql.' },
   { k: 'circles', name: 'Круги и чат', path: null, sql: ['chat', 'chat-files', 'chat-reads', 'chat-transcribe', 'circle-ai', 'circle-kick', 'open-circles', 'posts', 'stories', 'dm', 'location', 'nick-search', 'intents', 'profile-path', 'biz-work', 'startup', 'study', 'sisters-circles'], deps: ['anthropic'], note: 'Чаты в Supabase, пуши о сообщениях lm_chat_push, перевод api/translate.js, расшифровка голосовых api/transcribe.js.' },
+  { k: 'katiba', name: 'Марьям Катиба (главный круг)', path: null, sql: ['katiba'], deps: ['anthropic', 'github'], note: 'api/_katiba.js: черновики постов общего круга в 07:30 Амстердам (push-tick, Sonnet), «Для владельца» → Катиба (api/ask.js op katiba), автопубликация в 12:00 только если включена; таблицы katiba_drafts, katiba_cfg; просмотры и нажатия постов circle_post_hits.' },
   { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
   { k: 'sadaqa', name: 'Садака и поддержка', path: null, sql: ['sadaqa'], deps: ['stripe'], note: 'Stripe ещё не настроен, оплат нет.' },
   { k: 'feedback', name: 'Обращения (жалобы и пожелания)', path: null, sql: ['feedback'], deps: ['anthropic'], note: 'Помощник (api/ask.js, инструмент send_feedback в api/_tools.js) передаёт сообщение после согласия человека: src/feedback.ts → rpc lm_fb_send (таблица lm_feedback, с устройством, последней ошибкой из src/errlog.ts и скриншотом). Вопрос «Всё ли получается?» в пузыре помощника (AssistantFab). «Для владельца» → «Обращения» (AdminFeedback.tsx, lm_fb_admin, lm_fb_set); ответ и «Починили» доходят человеку через lm_fb_news в чате помощника. Пуш Хакима, если одна проблема у 3+ человек за 3 часа (lm_fb_burst).' },
@@ -70,7 +71,7 @@ export const SQL_FNS = {
   'biz-work': 'lm_biz_decision_set', 'blog-comments': 'lm_blog_comment_set', 'chat-files': 'lm_chat_file', 'chat-transcribe': 'lm_chat_tr_save',
   chat: 'lm_chat_reports', 'circle-ai': 'lm_chat_ai_sent_mark', 'circle-kick': 'lm_kicked', 'course-reviews': 'lm_course_review_hide',
   courses: 'lm_course_delete', dm: 'lm_admin_dm_report', 'food-photo': 'lm_photo_give', 'founders-badges': 'lm_founder_tiers', founders: 'lm_admin_founders',
-  ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', 'halal-hist': 'lm_halal_hist_list',
+  ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', 'halal-hist': 'lm_halal_hist_list',
   halal: 'lm_halal_decide', intents: 'lm_intents_feed', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
   'nick-search': 'lm_circle_mates', nicks: 'lm_circle_meta', 'nikah-open': 'lm_admin_nikah_act', 'nikah-share': 'lm_nikah_share_join',
   'nikah-wali-link': 'lm_nikah_wali_claim', nikah: 'lm_nikah_withdraw', 'open-circles': 'lm_admin_dua', plans: 'lm_plans_feed', posters: 'lm_admin_posters',
@@ -360,7 +361,7 @@ function incidentInfo(k, row, extra = {}) {
 
 // ===== notifications =====
 
-async function notify(secret, title, body, { night = false } = {}) {
+export async function notify(secret, title, body, { night = false, url = '/app/?go=hakim' } = {}) {
   const t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
   if (!t) return 0;
   const S = t.settings || {};
@@ -373,7 +374,7 @@ async function notify(secret, title, body, { night = false } = {}) {
     webpush.setVapidDetails(SITE, process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
     for (const s of t.subs || []) {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body: String(body).slice(0, 180), tag: `hakim-${Date.now() % 100000}`, url: '/app/?go=hakim' }), { TTL: 6 * 3600, urgency: 'high' });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body: String(body).slice(0, 180), tag: `hakim-${Date.now() % 100000}`, url }), { TTL: 6 * 3600, urgency: 'high' });
         sent++;
       } catch { /* a gone phone: push_subs drops it on the next reminder */ }
     }
