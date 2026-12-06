@@ -6,10 +6,15 @@ import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
 import { postAdd, postHit, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic, type PostRx } from '../posts';
 import { KatibaFace } from '../aiLook';
+import { RxRow, type RxKind } from './Reactions';
 import { TeamFace } from './TeamFace';
 
-const RX: PostRx[] = ['🤲', '❤', '👍'];
-const RX_LABEL: Record<PostRx, string> = { '🤲': _t("Амин"), '❤': _t("Джазак Аллах"), '👍': _t("Буду") };
+/** Which 3 reactions fit the post: news of people in trouble (a dua or «Помощь») = sad, «Умма» without a dua = neutral, mosques/umrah/culture/science = good, «Умма за день», the team, an amir in a circle. */
+const rxKind = (p: Post): RxKind => {
+  const n = p.byk === 'khabar' ? p.card?.news : null;
+  if (n) return n.kind === 'digest' ? 'digest' : n.tag === 'help' || n.dua?.ar ? 'sad' : n.tag === 'ummah' ? 'news' : 'good';
+  return 'team';
+};
 
 function when(iso: string) {
   const d = new Date(iso), now = new Date();
@@ -142,14 +147,9 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
       {p.link && !(kh && /sadaqa/i.test(p.link.u)) && <button type="button" className={`ps-link${kat || kh ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
       {(kat || kh) && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}
       {reported && <p className="ps-flag">{_t("Спасибо, жалоба отправлена.")}</p>}
-      <div className="ps-rx">
-        {RX.filter((e) => react || (p.rx[e] ?? 0) > 0).filter((e) => team ? e !== '👍' : true).map((e) => (
-          <button key={e} type="button" className={p.my === e ? 'on' : ''} disabled={!react} aria-label={RX_LABEL[e]} onClick={() => doReact(e)}>
-            {(() => { const n = p.rx[e] ?? 0; const lbl = p.my === e || !n; return `${e} ${lbl ? RX_LABEL[e] : ''}${n ? `${lbl ? ' · ' : ''}${n.toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU')}` : ''}`; })()}
-          </button>
-        ))}
+      <RxRow kind={rxKind(p)} rx={p.rx} my={p.my} off={!react} onReact={doReact}>
         {share && <button type="button" onClick={doShare}>{_t("Поделиться")}</button>}
-      </div>
+      </RxRow>
     </article>
   );
 }

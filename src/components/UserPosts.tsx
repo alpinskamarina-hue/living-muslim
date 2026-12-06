@@ -5,8 +5,9 @@ import { Ic } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { myCircles, ensureMe, signupName, cloudMe, isDm } from '../cloud';
 import { avatarUrl } from '../avatar';
+import { RxRow, type Rx8 } from './Reactions';
 import { shrinkPhoto } from '../posts';
-import { UP_RX, upostAdd, upostPhoto, upostReact, upostReport, upostSet, type UPost, type UpRx } from '../userPosts';
+import { upostAdd, upostPhoto, upostReact, upostReport, upostSet, type UPost } from '../userPosts';
 
 const MIXED_OK = new Set(['sisters', 'family']);
 
@@ -138,7 +139,7 @@ export function UPostCard({ p, onChange, onGone, onReply }: { p: UPost; onChange
   const [edit, setEdit] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const src = p.in.length ? _tj("из круга «{0}»", p.in[0].title) : p.aud === 'all' ? _t("для всех") : _t("мои круги");
-  const react = async (e: UpRx) => { const r = await upostReact(p.id, e); if (r) onChange(r); };
+  const react = async (e: Rx8) => { const r = await upostReact(p.id, e); if (r) onChange(r); };
   const status = p.mine && p.aud === 'all'
     ? p.status === 'review' ? _t("⏳ На проверке у команды. Пока видят только твои круги.")
       : p.status === 'circles' ? _t("Команда оставила этот пост только для твоих кругов.") : ''
@@ -175,14 +176,9 @@ export function UPostCard({ p, onChange, onGone, onReply }: { p: UPost; onChange
       ) : p.body && <p className="ps-body">{p.body}</p>}
       {p.photo && <Photo id={p.id} />}
       {note && <p className="ps-flag">{note}</p>}
-      <div className="ps-rx">
-        {UP_RX.map((r) => {
-          const n = p.rx[r.e] ?? 0;
-          if (p.mine && !n) return null;
-          return <button key={r.e} type="button" className={p.my === r.e ? 'on' : ''} disabled={p.mine} onClick={() => react(r.e)}>{r.e} {_t(r.ru)}{n ? ` · ${n}` : ''}</button>;
-        })}
+      <RxRow kind="person" rx={p.rx} my={p.my} off={p.mine} onReact={react}>
         {!p.mine && onReply && p.in.length > 0 && <button type="button" onClick={() => onReply(p.in[0].code)}>{_t("Ответить")}</button>}
-      </div>
+      </RxRow>
     </article>
   );
 }

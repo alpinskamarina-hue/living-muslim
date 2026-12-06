@@ -130,8 +130,33 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok(await pc.locator('.up-tag').count() === 1, 'marked «для всех»');
     ok(await pc.locator('.ps-img').count() === 1, 'with the photo');
     await pc.locator('.ps-rx button', { hasText: 'Амин' }).click(); await wait(1200);
-    ok((await pc.locator('.ps-rx button.on').innerText()).includes('1'), 'reaction «Амин»');
+    ok((await pc.locator('.ps-rx button.on').innerText()).includes('Амин'), 'reaction «Амин»');
     ok(await pc.locator('.ps-rx', { hasText: /нрав|Like|❤/ }).count() === 0, 'no likes');
+    ok((await pc.locator('.ps-rx button:not(.rx8-plus)').allInnerTexts()).join('|').includes('БаракАллаху фик'), 'a post of a person: МашаАллах, БаракАллаху фик, Амин');
+    ok(await pc.locator('.ps-rx .li.rx').count() >= 3, 'reactions are our own icons');
+    await pc.locator('.rx8-plus').click(); await wait(500);
+    ok(await C.locator('.rx8-grid button').count() === 8, '«＋» opens all 8 reactions');
+    await shot(C, 'up-8-rx-sheet-night');
+    await C.locator('.rx8-grid button', { hasText: 'СубханАллах' }).click(); await wait(1200);
+    ok((await D.query(`select reacts::text r from user_posts where body like '%Амстердаме%'`)).rows[0].r.includes('📿'), 'a reaction from «＋» is saved');
+    ok(await pc.locator('.ps-rx button.on', { hasText: 'СубханАллах' }).count() === 1, 'it shows under the post');
+    // one line: «Круг», «Лента / Чаты» and the profile circle
+    const hb = await C.locator('.cf-seg').boundingBox(), mb = await C.locator('.me-bar .me-btn').boundingBox();
+    ok(Math.abs((hb.y + hb.height / 2) - (mb.y + mb.height / 2)) < 8 && mb.x > hb.x + hb.width, 'title, tabs and profile in one line');
+    // a news of people in trouble: Амин, Инна лилляхи, СубханАллах
+    await D.query(`insert into circle_posts(code, body, by_k, vis, who, at, card) values (null, 'Газа: дожди затопили палатки' || chr(10) || 'Тысячи семей без укрытия.', 'khabar', 'public', 'all', now(),
+      '{"news":{"tag":"help","kind":"news","t":"Газа: дожди затопили палатки","dua":{"ar":"اللهم","ru":"О Аллах"},"src":[{"n":"Anadolu","u":"https://aa.com.tr"}]}}'),
+      (null, 'В Казани открыли мечеть' || chr(10) || 'Строили три года.', 'khabar', 'public', 'all', now() - interval '1 minute', '{"news":{"tag":"mosque","kind":"news","t":"В Казани открыли мечеть","src":[{"n":"Islamnews","u":"https://islamnews.ru"}]}}')`);
+    await C.reload(); await wait(2500); await toList(C);
+    const sad = C.locator('.ps-card', { hasText: 'Газа' });
+    const sadRx = (await sad.locator('.ps-rx button:not(.rx8-plus)').allInnerTexts()).join('|');
+    ok(sadRx.includes('Инна лилляхи') && !sadRx.includes('МашаАллах'), 'sad news: Амин, Инна лилляхи, СубханАллах');
+    const goodRx = (await C.locator('.ps-card', { hasText: 'Казани' }).locator('.ps-rx button:not(.rx8-plus)').allInnerTexts()).join('|');
+    ok(goodRx.includes('Альхамдулиллях') && goodRx.includes('Джазак'), 'good news: Альхамдулиллях, МашаАллах, Джазак Аллаху хайран');
+    await sad.locator('.ps-rx button', { hasText: 'Амин' }).click(); await wait(1200);
+    ok(await sad.locator('.ps-rx button.on', { hasText: 'Амин' }).count() === 1, 'Амин on a news');
+    await sad.scrollIntoViewIfNeeded();
+    await shot(C, 'up-9-news-day');
     await C.locator('.cf-only button', { hasText: 'Люди' }).click(); await wait(800);
     ok(await C.locator('.ps-card').count() === 1 && await C.locator('.up-card').count() === 1, 'filter «Люди»');
     await pc.locator('.ps-more').click(); await wait(300);
