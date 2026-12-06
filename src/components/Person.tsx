@@ -324,16 +324,19 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
 }
 
 /** «Кто что ищет» in my circles. */
-export function IntentsFeed({ onBack }: { onBack?: () => void }) {
-  const [list, setList] = useState<FeedItem[] | null>(null);
+/** «Кто что ищет». As a page (Профиль, old links) or inside «Круг» → «Лента» → «Ищут» (06.12: `items` given, no header). */
+export function IntentsFeed({ onBack, items }: { onBack?: () => void; items?: FeedItem[] | null }) {
+  const [own, setList] = useState<FeedItem[] | null>(null);
   const [f, setF] = useState<IntentKind | ''>('');
-  useEffect(() => { intentsFeed().then(setList); }, []);
+  const embedded = items !== undefined;
+  useEffect(() => { if (!embedded) intentsFeed().then(setList); }, [embedded]);
+  const list = embedded ? items : own;
   const kinds = KINDS.filter((k) => list?.some((x) => x.kind === k));
   const shown = (list ?? []).filter((x) => !f || x.kind === f);
   const circleOf = (code: string | null) => myCircles().find((c) => c.code === code)?.title;
   return (
-    <div className="page if-page">
-      <div className="pp-top">{onBack && <button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button>}<b>{_t("Кто что ищет")}</b></div>
+    <div className={embedded ? 'if-page if-in' : 'page if-page'}>
+      {!embedded && <div className="pp-top">{onBack && <button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button>}<b>{_t("Кто что ищет")}</b></div>}
       {kinds.length > 1 && (
         <div className="wa-filt">
           <button type="button" aria-pressed={!f} onClick={() => setF('')}>{_t("Все")}</button>

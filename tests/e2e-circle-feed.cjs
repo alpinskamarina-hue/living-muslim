@@ -66,7 +66,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok(await A.locator('.cf-seg [role=tab]').count() === 2, 'two tabs: Лента and Чаты');
     ok((await A.locator('.cf-seg [aria-selected=true]').innerText()).includes('Лента'), 'opens on «Лента»');
     ok(await A.locator('.cf-feed .st-strip').count() === 1, 'stories strip in the feed');
-    ok(await A.locator('.cf-seek').count() === 1, '«Кто что ищет» as one line');
+    ok(await A.locator('.cf-seek').count() === 0 && await A.locator('.cf-only .cf-seekf').count() === 1, '«Кто что ищет» is the «Ищут» filter, no line on top');
     await A.locator('.ps-card').first().waitFor({ timeout: 8000 });
     ok(await A.locator('.ps-card').count() === 2, 'news of Хабар and the post of Living Muslim in one feed');
     ok((await A.locator('.ps-card').first().innerText()).includes('Хабар'), 'newest first (the news)');

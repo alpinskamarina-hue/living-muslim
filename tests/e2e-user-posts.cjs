@@ -157,6 +157,14 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok(await sad.locator('.ps-rx button.on', { hasText: 'Амин' }).count() === 1, 'Амин on a news');
     await sad.scrollIntoViewIfNeeded();
     await shot(C, 'up-9-news-day');
+    // «Ищут»: B is looking for umrah company
+    await D.query(`insert into intents(uid, kind, mode, title, note, vis, updated) select uid, 'umrah', '', 'Март, из Амстердама', 'Ищем ещё двоих', 'all', now() from users where name = 'Рустам' on conflict do nothing`).catch((e) => say('intent', e.message));
+    // the feed of people looking shows circle mates: A shares «Братья» with B
+    await A.goto(BASE + '/app/'); await wait(2500); await toList(A);
+    ok(await A.locator('.cf-seek').count() === 0, 'no «Кто что ищет» line on top');
+    await A.locator('.cf-only .cf-seekf').click(); await wait(1200);
+    ok(await A.locator('.if-in .if-card', { hasText: 'Рустам' }).count() === 1, '«Ищут» shows who is looking, in the feed');
+    await shot(A, 'up-10-seek-day');
     await C.locator('.cf-only button', { hasText: 'Люди' }).click(); await wait(800);
     ok(await C.locator('.ps-card').count() === 1 && await C.locator('.up-card').count() === 1, 'filter «Люди»');
     await pc.locator('.ps-more').click(); await wait(300);
