@@ -6,10 +6,15 @@ import { myFounder, founderPro, cachedFounder } from './founders';
 import { _t } from './i18n';
 
 export type PayPlan = 'month' | 'year' | 'family';
+/** What is bought with crypto: Pro, a founder's level or a one-time sadaqa (both next to the card, supabase/crypto-more.sql). */
+export type CryptoOrder =
+  | { kind: 'pro'; plan: PayPlan }
+  | { kind: 'founder'; tier: string; name: string; email: string; country: string; wall: string; eur: number; title: string }
+  | { kind: 'sadaqa'; skind: 'gift' | 'support'; eur: number; sign: 'secret' | 'nick'; wall: string; title: string };
 export interface Coin { code: string; name: string; note: string; tk: string; net: string; amount: number | null }
 export interface Coins { demo: boolean; plan: PayPlan; eur: number; top: Coin[]; other: string[] }
 export interface Payment {
-  id: string; no?: string; demo?: boolean; plan: PayPlan; eur: number; pay_currency: string; pay_amount: number; pay_address: string;
+  id: string; no?: string; demo?: boolean; kind?: CryptoOrder['kind']; plan: string; eur: number; pay_currency: string; pay_amount: number; pay_address: string;
   extra?: string | null; expires?: string | null; status: string; actually_paid?: number | null; until?: string | null; created?: string;
 }
 
@@ -22,18 +27,23 @@ export const NOTE: Record<string, string> = {
   slow: _t("Подтверждение до 30 минут"),
 };
 
-export async function payCoins(plan: PayPlan): Promise<Coins | null> {
+export const orderEur = (o: CryptoOrder) => (o.kind === 'pro' ? PLAN_EUR[o.plan] : o.eur);
+export const orderTitle = (o: CryptoOrder) => (o.kind === 'pro' ? PLAN_NAME[o.plan] : o.title);
+
+export async function payCoins(o: CryptoOrder): Promise<Coins | null> {
   try {
-    const r = await fetch(`/api/invest?op=crypto-coins&plan=${plan}`);
+    const r = await fetch(`/api/invest?op=crypto-coins&${o.kind === 'pro' ? `plan=${o.plan}` : `eur=${o.eur}`}`);
     return r.ok ? ((await r.json()) as Coins) : null;
   } catch { return null; }
 }
 
-export async function payStart(plan: PayPlan, coin: string, lang: string, email = ''): Promise<Payment | { error: string }> {
+export async function payStart(o: CryptoOrder, coin: string, lang: string, email = ''): Promise<Payment | { error: string }> {
   const me = cloudMe();
   if (!me) return { error: 'auth' };
+  const { kind } = o;
+  const what = o.kind === 'pro' ? { plan: o.plan, email } : o.kind === 'founder' ? { tier: o.tier, name: o.name, email: o.email, country: o.country, wall: o.wall } : { skind: o.skind, eur: o.eur, sign: o.sign, wall: o.wall, email };
   try {
-    const r = await fetch('/api/invest?op=crypto-new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan, coin, lang, email, uid: me.uid, token: me.token }) });
+    const r = await fetch('/api/invest?op=crypto-new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ...what, coin, lang, uid: me.uid, token: me.token }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok) return j as Payment;
     return { error: j.error || 'net' };

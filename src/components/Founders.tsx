@@ -6,9 +6,12 @@ import { cloudMe } from '../cloud';
 import { authMe } from '../auth';
 import { cachedProfile } from './Nick';
 import { _t, _tj, LANG, LOC } from '../i18n';
+import { CryptoPay } from './CryptoPay';
+import type { CryptoOrder } from '../cryptoPay';
 
 // «Круг основателей» in the Profile: the levels and the payment, «Мой вклад» after it, gift codes, the wall.
-// Payment: Stripe Checkout through /api/invest?op=checkout; the owner (lm_admins) has a test record without paying.
+// Payment: Stripe Checkout through /api/invest?op=checkout, or crypto (NOWPayments, CryptoPay.tsx, 06.12.2026) next to it;
+// the owner (lm_admins) has a test record without paying.
 
 export interface FounderStart { tier?: Tier; ok?: boolean; cancel?: boolean; mine?: boolean; terms?: boolean; gift?: string }
 const dateOf = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }) : '');
@@ -169,6 +172,8 @@ function Order({ start, admin, hasOne, onTerms, onDone }: { start?: FounderStart
   useEffect(() => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ tier, name, email, country, anon, wall, agree } satisfies Draft)); } catch { /* */ } }, [tier, name, email, country, anon, wall, agree]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [crypto, setCrypto] = useState<CryptoOrder | null>(null);
+  const cryptoPaid = useRef(false);
   const [open, setOpen] = useState(!hasOne || Boolean(start?.tier));
   useEffect(() => { if (start?.tier) setOpen(true); }, [start?.tier]);
   const t = tierOf(tier);
@@ -223,9 +228,17 @@ function Order({ start, admin, hasOne, onTerms, onDone }: { start?: FounderStart
         <button type="button" className="pri-btn big-btn fd-pay" disabled={!ok || busy} onClick={pay}>
           {_t("Оплатить {0}", eur(t.amount))}<small>{_t("карта · Apple Pay · Google Pay · безопасно через Stripe")}</small>
         </button>
+        <button type="button" className="ghost-btn fd-crypto" disabled={!ok || busy} onClick={() => { setMsg(''); setCrypto({ kind: 'founder', ...order(), eur: t.amount / 100, title: `${_t("Круг основателей")} · ${tierName(tier)}` }); }}>
+          {_t("Оплатить криптой")}<small>{_t("USDT, BTC, ETH и ещё 300+ монет")}</small>
+        </button>
+        {crypto && <CryptoPay order={crypto} onPaid={() => { cryptoPaid.current = true; try { sessionStorage.removeItem(DRAFT); } catch { /* */ } }} onClose={() => {
+          setCrypto(null);
+          // After «Готово» on a paid one: the new record, as after the card (the done screen stays until then).
+          if (cryptoPaid.current) myFounder().then((m) => { const r = [...(m?.list ?? [])].sort((a, b) => String(b.paid).localeCompare(String(a.paid)))[0]; if (r) { setOpen(false); onDone(r); } }).catch(() => null);
+        }} />}
         {admin && <button type="button" className="ghost-btn" disabled={busy} onClick={test}>{_t("Тестовая запись без оплаты (только владелец)")}</button>}
         {msg && <p className="pro-note">{msg}</p>}
-        <p className="tiny">{_t("Сертификат и чек придут на почту сразу после оплаты. Привилегии включаются сами.")}</p>
+        <p className="tiny">{_t("Сертификат и чек придут на почту сразу после оплаты, картой или криптой. Привилегии включаются сами.")}</p>
       </div>
     </div>
   );
