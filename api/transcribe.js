@@ -4,7 +4,7 @@
 // Mode "sum": { uid, token, code, items: [{ name, text }] } → a short demo-day summary (startup circle).
 // Mode "study": { uid, token, code, title, text } → 3 main points and review cards of a lesson (study circle notes).
 import { transcribe } from 'ai';
-import Anthropic from '@anthropic-ai/sdk';
+import { aiClient } from './_aicost.js';
 import { HAIKU, SONNET, logUsage } from './_route.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
     const code = str(b.code, 40);
     try { const ctx = await rpc('lm_chat_ai_ctx', { p_secret: secret, p_uid: uid, p_token: token, p_code: code }); if (!ctx?.ok) return res.status(403).json({ error: 'auth' }); } catch { return res.status(503).json({ error: 'nosql' }); }
     try {
-      const client = new Anthropic();
+      const client = aiClient('transcribe');
       const r = await client.messages.create({ model: HAIKU, max_tokens: 900, system: SUM_SYSTEM, messages: [{ role: 'user', content: items.map((x) => `${x.name}: ${x.text}`).join('\n\n') }] });
       logUsage('demo-day', HAIKU, r.usage);
       const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
@@ -92,7 +92,7 @@ export default async function handler(req, res) {
     const code = str(b.code, 40);
     try { const ctx = await rpc('lm_chat_ai_ctx', { p_secret: secret, p_uid: uid, p_token: token, p_code: code }); if (!ctx?.ok) return res.status(403).json({ error: 'auth' }); } catch { return res.status(503).json({ error: 'nosql' }); }
     try {
-      const client = new Anthropic();
+      const client = aiClient('transcribe');
       const model = text.length > 3000 ? SONNET : HAIKU;
       const r = await client.messages.create({ model, max_tokens: 1500, output_config: { effort: 'low', format: { type: 'json_schema', schema: STUDY_SCHEMA } }, system: STUDY_SYSTEM, messages: [{ role: 'user', content: `Lesson: ${str(b.title, 120)}\n\n${text}` }] });
       logUsage('study-notes', model, r.usage);
