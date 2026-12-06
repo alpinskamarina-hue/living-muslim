@@ -1,6 +1,8 @@
 // Errors in people's browsers for «Хаким» («Для владельца» → Хаким, supabase/hakim.sql → rpc lm_err).
 // Only the message, the page path, where in the code (file:line) and the browser family; no names, no content,
 // at most 5 different errors per page load. Only on living-muslim.app, so test links and other sites add nothing.
+import { isOwnAsset, reloading, STALE_MSG, staleReload } from './stale';
+
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
@@ -26,6 +28,8 @@ let toServer = false;
 
 function send(msg: string, src: string) {
   msg = String(msg || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  // The page is reloading to the new release (src/stale.ts): what the old page says on the way out is not an error.
+  if (reloading()) return;
   if (!msg || SKIP.test(msg) || SKIP.test(src)) return;
   recent.push({ at: Date.now(), msg, path: location.pathname.slice(0, 80) });
   if (recent.length > 5) recent.shift();
@@ -50,7 +54,13 @@ export function startErrorLog() {
     // A failed <img>/<script> load has no message: report scripts and styles only (a missing piece of the app).
     if (!e.message && e.target && (e.target as HTMLElement).tagName) {
       const t = e.target as HTMLScriptElement & HTMLLinkElement;
-      if (t.tagName === 'SCRIPT' || t.tagName === 'LINK') send(`Не загрузился файл ${t.tagName === 'SCRIPT' ? 'скрипта' : 'стилей'}`, where(t.src || t.href));
+      if (t.tagName !== 'SCRIPT' && t.tagName !== 'LINK') return;
+      const url = t.src || t.href || '';
+      // A file of an older release, gone after a new one: reload to the new release instead of reporting.
+      if (isOwnAsset(url) && staleReload()) return;
+      // <link rel="modulepreload"> is a script too; only rel="stylesheet" is a file of styles.
+      const css = t.tagName === 'LINK' && /stylesheet/i.test(t.rel) || /\.css(\?|$)/.test(url);
+      send(`Не загрузился файл ${css ? 'стилей' : 'скрипта'}`, where(url));
       return;
     }
     send(e.message, where(e.filename, e.lineno));
@@ -58,6 +68,7 @@ export function startErrorLog() {
   window.addEventListener('unhandledrejection', (e) => {
     const r = e.reason as { message?: string; stack?: string } | string | undefined;
     const msg = typeof r === 'string' ? r : r?.message || '';
+    if (STALE_MSG.test(msg) && staleReload()) return;
     const at = typeof r === 'object' && r?.stack ? /\((https?:[^)]+)\)|at (https?:\S+)/.exec(r.stack) : null;
     send(msg ? `Promise: ${msg}` : '', at ? where(at[1] || at[2]) : '');
   });
