@@ -15,6 +15,7 @@ import { bashirCron } from './_bashir.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron } from './_muhtasib.js';
 import { khadijaCron } from './_khadija.js';
+import { pauseCron, pausedNow, pauseText } from './_pause.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -22,6 +23,8 @@ const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const WINDOW_MS = 15 * 60 * 1000;
 const NAMES = { fajr: 'Фаджр', dhuhr: 'Зухр', asr: 'Аср', maghrib: 'Магриб', isha: 'Иша' };
 const AFTER = { fajr: 'Фаджра', dhuhr: 'Зухра', asr: 'Асра', maghrib: 'Магриба', isha: 'Иши' };
+
+const rpcTargets = (secret) => rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
 
 async function rpc(fn, args) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
@@ -393,6 +396,8 @@ export default async function handler(req, res) {
   // The owner's «Проверить сейчас» / «Собрать сводку» in «Для владельца» → Хаким (api/_hakim.js).
   if (req.query?.hakim === 'check' || req.query?.hakim === 'morning' || req.query?.hakim === 'billing') {
     const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const hp = await pausedNow('hakim');
+    if (hp) return res.status(423).json({ error: 'paused', text: `Хаким ${pauseText(hp)}. Включи его в Штабе → Команда.` });
     try {
       const out = await hakimOwner(secret, jwt, req.query.hakim, process.env.ANTHROPIC_API_KEY ? aiClient('hakim') : null, oidc);
       return res.status(out.error ? 403 : 200).json(out);
@@ -438,21 +443,24 @@ export default async function handler(req, res) {
   const asks = await askPush(secret);
   const posts = await postPush(secret);
   const ga = await gaCron(secret, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const hakim = await hakimCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('hakim') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const katiba = await katibaCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('katiba') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const blog = await blogCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('blog') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const amin = await aminCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('amin') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.
+  const pz = await pauseCron(secret, await rpcTargets(secret)).catch((e) => ({ paused: new Set(), log: `error: ${String(e?.message || e).slice(0, 200)}` }));
+  const off = (a) => pz.paused.has(a);
+  const hakim = off('hakim') ? 'paused' : await hakimCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('hakim') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const katiba = off('katiba') ? 'paused' : await katibaCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('katiba') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const blog = off('hakim') ? 'paused' : await blogCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('blog') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const amin = off('amin') ? 'paused' : await aminCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('amin') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Хазин (казна): stuck payments, underpayments, «Pro ends in 3 days», the digest (api/_khazin.js).
-  const khazin = await khazinCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const khazin = off('khazin') ? 'paused' : await khazinCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Хабар (новости уммы): the feeds every few hours, «Умма за день» at 18:30 (api/_khabar.js).
-  const khabar = await khabarCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('khabar') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const khabar = off('khabar') ? 'paused' : await khabarCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('khabar') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Башир (маркетолог): at the chosen hours finds questions online and drafts replies for the owner (api/_bashir.js). Never posts.
-  const bashir = await bashirCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('bashir') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const bashir = off('bashir') ? 'paused' : await bashirCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('bashir') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
-  const khadija = await khadijaCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const khadija = off('khadija') ? 'paused' : await khadijaCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
-  const rashid = await rashidCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('rashid') : null, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const rashid = off('rashid') ? 'paused' : await rashidCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('rashid') : null, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Мухтасиб (модератор): complaints, nikah profiles, guides, teachers, halal signs, doubtful new posts every 5 minutes (api/_muhtasib.js).
-  const muhtasib = await muhtasibCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muhtasib') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin, khazin, khabar, bashir, rashid, muhtasib, khadija });
+  const muhtasib = off('muhtasib') ? 'paused' : await muhtasibCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muhtasib') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, rashid, muhtasib, khadija });
 }
