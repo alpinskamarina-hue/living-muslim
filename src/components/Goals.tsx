@@ -112,7 +112,8 @@ export function Goals({ avatar, state, update, today, openId, setOpenId, reviewO
               <span><b>{_tj("Сегодня ждут шага: {0}", waiting.map((g) => `«${g.title}»`).join(', '))}</b>{_t("Это цифра на вкладке «Цели». Они отмечены ниже. Нажми кнопку шага в карточке, и цифра уменьшится.")}</span>
             </p>
           )}
-          {active.map((g) => <GoalCard key={g.id} g={g} state={state} today={today} waiting={waitIds.has(g.id)} onOpen={() => setOpenId(g.id)} onAct={(st) => act(g, st)} />)}
+          {/* on a phone the wrapper does nothing; on a tablet and laptop the goals stand in two columns (07.12.2026) */}
+          <div className="g-cards">{active.map((g) => <GoalCard key={g.id} g={g} state={state} today={today} waiting={waitIds.has(g.id)} onOpen={() => setOpenId(g.id)} onAct={(st) => act(g, st)} />)}</div>
           <button type="button" className="g-new" onClick={() => setWizard(true)}>{SOFT ? _t("+ Новая цель") : _tj("+ Новая цель · {0}", active.length < goalLimit() ? _t("свободно {0} из {1}", goalLimit() - active.length, goalLimit()) : _t("встанет в «Потом»"))}</button>
           {active.length > 0 && !isReviewDay(state, today) && <button type="button" className="link-btn" onClick={() => setReviewOpen(true)}>{_t("Пересмотреть неделю сейчас")}</button>}
           {later.length > 0 && (

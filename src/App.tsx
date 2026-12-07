@@ -16,6 +16,10 @@ import type { Anchor, AppState, Habit } from './types';
 import { useAppState } from './store';
 import { dayKey, addDays, fromKey, plural } from './dates';
 import { prayerTimes, windowState } from './prayer';
+import { useWide } from './wide';
+import { DeskRail } from './components/DeskRail';
+import { LogoMark } from './components/Logo';
+import { AiFace } from './aiLook';
 import { workoutRings } from './health';
 import { AdhanPlayer, AdhanToast, useAdhanClock } from './components/Adhan';
 import { adhanServer } from './adhan';
@@ -583,8 +587,14 @@ export function App() {
 
   const nextUp = state.habits.find((h) => h.status === 'active' && h.anchor === current && !state.log[today]?.[h.id]);
 
+  // «Ноутбук и планшет» (07.12.2026): the same app, only the layout changes. Menu on the left from 700px,
+  // the useful column on the right from 1100px (not in Круг, where the chat needs the room, and not in Profile).
+  const wide = useWide();
+  const railOn = wide === 'desk' && tab !== 'circle' && tab !== 'profile' && tab !== 'umrah';
+  const toToday = () => { setTab('today'); window.scrollTo(0, 0); };
+
   return (
-    <div className="app">
+    <div className={`app${wide !== 'phone' ? ` wide ${wide}` : ''}${railOn ? ' rail-on' : ''}`} data-tab={tab}>
       <main className="screen" data-tab={tab}>
         {tab === 'today' && <UmrahMadeCard state={state} update={update} api={umrah} />}
         {tab === 'today' && (
@@ -629,7 +639,10 @@ export function App() {
 
       {!aiOpen && <AssistantFab s={state.settings} newbie={newbie} onOpen={(q) => { setAiAsk(q ?? ''); setAiOpen(true); }} />}
 
+      {railOn && <DeskRail state={state} times={times} now={now} place={place.place} nextUp={nextUp} onStart={() => (nextUp ? toToday() : setSheet({ anchor: current }))} onAsk={() => { setAiAsk(''); setAiOpen(true); }} />}
+
       <nav className={`nav${tabs.length > 5 ? ' six' : ''}`} aria-label={_t("Разделы")} style={{ '--tabs': tabs.length } as CSSProperties}>
+        {wide !== 'phone' && <button type="button" className="nav-logo" onClick={toToday} aria-label="Living Muslim"><LogoMark size={26} /><b>Living Muslim</b></button>}
         {tabs.map((t) => (
           <button key={t} type="button" className={shownTab === t ? 'on' : ''} onPointerDown={() => { try { navigator.vibrate?.(8); } catch { /* */ } }} aria-current={shownTab === t ? 'page' : undefined} aria-label={t === 'circle' && invites.length ? _t("{0}, приглашений: {1}", LABELS[t], invites.length) : undefined} onClick={() => { if (t === 'practice' || t === 'services') { setPracticeStart((x) => ({ n: x.n + 1 })); window.scrollTo(0, 0); } setTab(t); }}>
             <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'services' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal > 0 && <i className="nav-badge">{invites.length + chatTotal > 9 ? '9+' : invites.length + chatTotal}</i>}</span>
@@ -637,6 +650,12 @@ export function App() {
           </button>
         ))}
         {tabs.includes(shownTab) && <span className="nav-ind" aria-hidden="true" style={{ '--i': tabs.indexOf(shownTab) } as CSSProperties} />}
+        {wide !== 'phone' && (
+          <div className="nav-foot">
+            <button type="button" className="nav-ask" onClick={() => { setAiAsk(''); setAiOpen(true); }}><AiFace s={state.settings} size={28} /><small>{wide === 'desk' && tab !== 'circle' ? _t("Спросить помощника") : _t("Помощник")}</small></button>
+            <button type="button" className={`nav-me${tab === 'profile' ? ' on' : ''}`} onClick={openMe}><span className="nav-me-a" aria-hidden="true">{(myName.trim()[0] || '·').toUpperCase()}</span><small><b>{myName}</b>{_t("Профиль")}</small></button>
+          </div>
+        )}
       </nav>
 
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
