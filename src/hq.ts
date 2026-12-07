@@ -31,7 +31,7 @@ export const MANUAL: Record<ManualKey, [string, string]> = {
   courses: ['Курсы', 'видео и порядок'],
 };
 
-export type AgentId = 'khadija' | 'hakim' | 'katiba' | 'fb' | 'amin' | 'mod' | 'khazin' | 'khabar' | 'bashir' | 'rashid';
+export type AgentId = 'khadija' | 'hakim' | 'katiba' | 'fb' | 'amin' | 'muhtasib' | 'khazin' | 'khabar' | 'bashir' | 'rashid';
 export interface Agent {
   id: AgentId;
   name: string;
@@ -59,7 +59,9 @@ export const AGENTS: Agent[] = [
   { id: 'bashir', name: 'Башир', role: 'Маркетолог', does: 'Ищет вопросы в соцсетях и блогах, пишет ответы твоим голосом', manual: [] },
   // Рашид = SEO и GEO since 07.12.2026 (src/rashid.ts, components/AdminRashid.tsx, api/_rashid.js, supabase/rashid.sql).
   { id: 'rashid', name: 'Рашид', role: 'SEO и GEO', does: 'Следит, чтобы нас находили в Google и в ИИ-поиске; проверяет статьи до выхода', manual: [] },
-  { id: 'mod', name: 'Модератор', role: 'Жалобы, анкеты никаха, гиды, учителя, халяль-знаки', does: '', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'], soon: true, letter: 'М' },
+  // Мухтасиб = модератор since 07.12.2026 (src/muhtasib.ts, components/AdminMuhtasib.tsx, api/_muhtasib.js, supabase/muhtasib.sql):
+  // complaints, nikah profiles, guides and teachers, halal signs, new posts. Hides and marks; punishes only the owner.
+  { id: 'muhtasib', name: 'Мухтасиб', role: 'Модератор: жалобы, Никах, гиды, халяль, посты', does: 'Смотрит жалобы и анкеты каждые 5 минут, сам только скрывает и помечает', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'] },
   // Хазин = вся касса since 06.12.2026 (src/khazin.ts, components/AdminKhazin.tsx, api/_khazin.js, supabase/khazin.sql):
   // payments in, spending on services out (Хаким's «Оплаты» moved here), the export for the accountant.
   { id: 'khazin', name: 'Хазин', role: 'Казначей: оплаты и расходы', does: 'Проверяет оплаты каждые 15 минут, ловит недоплаты, сводка', manual: ['pay', 'founders', 'sadaqa'] },
