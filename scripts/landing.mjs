@@ -8,11 +8,10 @@ copyFileSync('landing/index.html', 'dist/index.html');
 // One shell (landing/legal/shell.html) + RU/EN body per page. Company details live here, in one place.
 // Served at /privacy, /terms, /rules, /contacts (rewrites in vercel.json) and the old /privacy.html.
 {
-  const TODO = (t) => `<span class="todo">${t}</span>`;
   const CO = {
     CO_RU: '«НАВО МОТЪРС БЪЛГАРИЯ» ЕООД', CO_EN: 'NAVO MOTORS BULGARIA EOOD', EIK: '200117125',
-    ADDR_RU: TODO('уточняется'), ADDR_EN: TODO('to be added'),
-    MGR_RU: TODO('уточняется'), MGR_EN: TODO('to be added'),
+    ADDR_RU: 'ул. «Брегова» № 39, 9101 гр. Бяла, обл. Варна, Болгария', ADDR_EN: '39 Bregova St., 9101 Byala, Varna Province, Bulgaria',
+    MGR_RU: 'Илгиз Юсупов', MGR_EN: 'Ilgiz Yusupov',
     HELLO: 'hello@living-muslim.app', ADMIN: 'admin@living-muslim.app',
     DATE_RU: '6 декабря 2026', DATE_EN: '6 December 2026',
   };
