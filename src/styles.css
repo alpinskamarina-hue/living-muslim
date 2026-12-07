@@ -9061,6 +9061,8 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .zk-faq h2 { font-size: 17px; margin: 16px 4px 8px; }
 .zk-steps { margin: 6px 0 4px; padding-left: 20px; }
 .zk-steps li { padding: 3px 0; }
+.sa-about .ct-faq > p { margin: 8px 0; color: var(--ink, inherit); }
+.sa-about .ct-faq h3 { font-size: 14px; margin: 0; font-weight: 700; }
 
 /* Хабар: the card editor's looks (src/newsLook.tsx). Colours, headline size, icon, own photo. */
 .ps-news { position: relative; overflow: hidden; }

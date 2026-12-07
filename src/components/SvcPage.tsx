@@ -34,6 +34,7 @@ import { PlacePicker } from './GMap';
 import { hasGmaps } from '../gmaps';
 import { Zakat } from './Zakat';
 import { ZakatFaq } from './ZakatFaq';
+import { SvcAbout } from './SvcAbout';
 import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
@@ -317,6 +318,7 @@ export function SvcPage({ route }: { route: Route }) {
         {body}
         {!((route.s === 'prayer' || route.s === 'ramadan' || route.s === 'qibla') && route.k) && route.s !== 'nikah' && route.s !== 'dua' && route.s !== 'namaz' && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
         {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : route.s === 'nikah' ? _t("Инструменты без входа, анкета после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
+        <SvcAbout s={route.s} k={route.k} />
         <span className="hs-grow" />
         <SvcMore page={route.s} sec={secOf(route)} />
         <a className="hp-lm" href="/app/" onClick={() => track(secOf(route), 'open_app')}>
