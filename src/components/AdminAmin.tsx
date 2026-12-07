@@ -3,6 +3,7 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { fbSet } from '../feedback';
 import { AMIN_REDIRECT, aminAct, aminApp, aminLoad, aminOff, aminOp, type AminCat, type AminMail, type AminState } from '../amin';
 import { TeamFace } from './TeamFace';
+import { AgentAsk } from './AgentAsk';
 
 // «Штаб» → Амин (06.12.2026, макет /mnt/project-files/amin-mail утверждён): the company mail admin@ / hello@.
 // His room: connecting Zoho once («Разрешить»), what came and where he put it, and the cards of «Решить»
@@ -229,6 +230,7 @@ export function AdminAmin({ onChange }: { onChange?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [show, setShow] = useState<AminCat | null>(null);
+  const [view, setView] = useState<'mail' | 'ask'>('mail');
   const load = () => aminLoad(14).then((x) => setS(x ?? 'err')).catch(() => setS('err'));
   const reload = () => { void load(); onChange?.(); };
   useEffect(() => { void load(); }, []);
@@ -257,6 +259,11 @@ export function AdminAmin({ onChange }: { onChange?: () => void }) {
   return (
     <div className="amn-room">
       {top}
+      <div className="hk-tabs">
+        <button type="button" aria-pressed={view === 'mail'} onClick={() => setView('mail')}>Почта</button>
+        <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
+      </div>
+      {view === 'ask' ? <AgentAsk agent="amin" /> : <>
       <div className="kv amn-kv"><div><b>{recent.length}</b>за сутки</div><div><b>{wait.length}</b>ждут тебя</div><div><b>{later.length}</b>на завтра</div></div>
       <p className="tiny">{s.email || 'admin@living-muslim.app'} · отвечает с {s.from || 'hello@living-muslim.app'}{s.st?.last ? ` · проверил ${when(s.st.last)}` : ''}{s.rules?.on === false ? ' · на паузе' : ''}</p>
       {s.st?.block ? <p className="amn-warn">{ERR.plan}</p> : s.st?.error ? <p className="amn-warn">Последняя проверка не прошла: {s.st.error}</p> : null}
@@ -299,6 +306,7 @@ export function AdminAmin({ onChange }: { onChange?: () => void }) {
         <button type="button" className="link-btn" onClick={async () => { if (confirm('Уволить Амина? Он забудет ключи Zoho и перестанет читать почту. Письма в ящике останутся.')) { await aminOff().catch(() => {}); reload(); } }}>Уволить</button>
       </div>
       {note && <p className="tiny">{note}</p>}
+      </>}
     </div>
   );
 }

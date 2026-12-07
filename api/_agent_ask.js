@@ -1,0 +1,73 @@
+// «Спросить» in the room of every assistant of «Штаб» (07.12.2026, Ильгиз: «чтобы у всех помощников была отдельная
+// вкладка "Спросить"»). One assistant answers by itself, from its own data (the same owner-only state its room reads),
+// in its own voice. If the owner gives a lasting instruction, an assistant that has rules offers to remember it; the
+// room saves it (the owner's own call), nothing is changed here. Not a Vercel function (the «_»); api/ask.js op 'agent'.
+// Хаким and Рашид have their own chats (api/_hakim.js hakimChat, api/_rashid.js act 'chat').
+import { SONNET, logUsage } from './_route.js';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+
+async function rpc(fn, args, token) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+/** Who answers: name, how they speak, what they do, where their data comes from, whether they keep rules. */
+export const AGENTS = {
+  khadija: { name: 'Хадиджа', she: true, fn: ['lm_kh_state', {}], rules: false,
+    about: 'the owner\'s personal secretary of the whole team: she gathers what every assistant has for him into two digests a day (08:00 and 20:00 Amsterdam) and sends urgent things at once. Her data: digests, the queue of urgent items, her settings.' },
+  katiba: { name: 'Марьям Катиба', she: true, fn: ['lm_katiba_list', { p_days: 14 }], rules: false,
+    about: 'leads the main circle «Living Muslim»: 2–3 posts a day (drafts at 07:30 that the owner publishes), and brings the blog articles for his «Утвердить». Her data: drafts (status draft/published/skipped), posts with views, opens and reactions, her settings.' },
+  amin: { name: 'Амин', fn: ['lm_amin_state', { p_days: 14 }], rules: false,
+    about: 'reads the company mail admin@ / hello@living-muslim.app: sorts letters (spam, service letters, people\'s questions, investors, partners, press), writes draft replies and sends one only after the owner\'s «Отправить». His data: the letters of 14 days with category, short gist and status.' },
+  khazin: { name: 'Хазин', fn: ['lm_khazin_state', { p_days: 90 }], rules: false,
+    about: 'the treasurer: every payment (crypto through NOWPayments; sadaqa and the founders\' circle once Stripe is set), stuck and underpaid payments, money in and out by month, spending on services, the export for the accountant. He never moves money himself. His data: payments, months, waiting and partial payments, his log.' },
+  khabar: { name: 'Хабар', fn: ['lm_khabar_state', { p_days: 7 }], rules: true,
+    about: 'brings the news of the Muslim world (Living Muslim News): reads the sources every few hours, retells facts in his own words with two sources, the owner publishes. His data: news items of 7 days (status, sources, what he skipped and why), the sources, the owner\'s rules («Навыки»), settings.' },
+  bashir: { name: 'Башир', fn: ['lm_bashir_state', { p_days: 7 }], rules: true,
+    about: 'the marketer: finds questions of people on Reddit, X, YouTube, Telegram and the web where Living Muslim helps, and writes a short warm reply in the owner\'s voice; the owner posts it himself. His data: finds of 7 days, results (what was answered, clicks), where he looks, the voice rules.' },
+  fb: { name: 'Обращения', team: true, fn: ['lm_fb_admin', { p_days: 30 }], rules: false,
+    about: 'are what people pass to the team through their assistants Юсуф and Марьям: bugs, questions, ideas, thanks, answers to «Всё ли получается?», and who got stuck. Speak neutrally in the third person («пишут», «трое жалуются»), as the inbox of the team. The data: messages of 30 days with type, status and replies, the stuck list, campaigns.' },
+  muhtasib: { name: 'Мухтасиб', fn: ['lm_mh_state', { p_days: 7 }], rules: true,
+    about: 'the moderator: checks posts, chats, profiles and complaints, proposes an action (hide, warn, mute) and the owner decides. His data: the queues, the log of decisions, appeals, the owner\'s rules.' },
+};
+
+/** POST /api/ask { op: 'agent', agent, q, hist } → { say, rule? }. Only the owner. */
+export async function agentAsk(res, b, token, clients) {
+  const a = AGENTS[b.agent];
+  if (!a) return res.status(400).json({ error: 'agent' });
+  if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) return res.status(403).json({ error: 'owner' });
+  const q = String(b.q || '').trim().slice(0, 1500);
+  if (!q) return res.status(400).json({ error: 'q' });
+  const data = await rpc(a.fn[0], a.fn[1], token).catch((e) => ({ unavailable: String(e?.message || e).slice(0, 80) }));
+  const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-8).map((m) => ({ role: m?.me ? 'user' : 'assistant', content: String(m?.t || '').slice(0, 1500) })).filter((m) => m.content);
+  const msgs = [...hist, { role: 'user', content: q }];
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  const system = `You are ${a.team ? '«Обращения»' : a.name}, one of the AI assistants of the owner's team in Living Muslim, an app and website for Muslims (living-muslim.app). You ${a.about}
+The owner is Ильгиз, a brother. Answer him in Russian with «ты», as a colleague, calmly and to the point, ${a.team ? 'in the third person about the people («пишут», «жалуются»)' : a.she ? 'in feminine verbs («я подготовила», «я проверила»)' : 'in masculine verbs («я проверил», «я нашёл»)'}.
+Answer only from YOUR DATA below. Give real numbers and examples from it; if it has no answer, say honestly what you do not see and what you would check. A part marked unavailable means its SQL is not run or failed: say so. Never invent a number.
+2–6 short paragraphs or a short list of «- » lines, no tables. You cannot change anything from this chat: say where in your room or in «Решить» he can do it.
+Never repeat e-mails, phones or private messages of people in full (nicks and counts are fine). No fatwas.
+${a.rules ? 'If his message is a lasting instruction for your work (always / never / from now on), answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». Otherwise no such line.' : 'You keep no rules of your own; if he asks you to always do something, say you will pass it on to Claude, who changes your work after his «утверждаю».'}
+Now (UTC): ${new Date().toISOString()}. Amsterdam is UTC+1.
+YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;
+  const client = clients[b.agent] || clients.hq;
+  try {
+    const r = await client.messages.create({ model: SONNET, max_tokens: 2500, system, messages: msgs });
+    logUsage(`ask-${b.agent}`, SONNET, r.usage);
+    let say = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+    let rule = null;
+    const m = a.rules ? say.match(/\n?ПРАВИЛО:\s*(.+)\s*$/) : null;
+    if (m) { rule = m[1].trim().slice(0, 300); say = say.slice(0, m.index).trim(); }
+    return res.status(200).json({ say: say || 'Не получилось ответить, спроси ещё раз.', rule });
+  } catch (e) {
+    console.error('agent ask', b.agent, e?.status, e?.message);
+    return res.status(502).json({ error: 'model' });
+  }
+}

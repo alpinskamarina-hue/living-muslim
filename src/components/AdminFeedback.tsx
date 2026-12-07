@@ -3,6 +3,7 @@ import { type FbAdmin, type FbItem, fbAdmin, fbSet, fbShot, secName } from '../f
 import { HakimFace } from './AdminHakim';
 import { AdminCamps, AdminStuck, AnswerBox } from './AdminNudges';
 import { nudgeAdmin } from '../steps';
+import { AgentAsk } from './AgentAsk';
 
 // «Для владельца» → «Обращения» (05.12.2026): what people passed to the team through Юсуф / Марьям.
 // Hakim's notes come from the database (supabase/feedback.sql → lm_fb_admin): how many other people wrote about a
@@ -46,16 +47,16 @@ function report(x: FbItem): string {
 
 /** The room of «Обращения»: «Застряли» (07.12.2026), all messages, «Кампании» of the assistants. */
 export function AdminFeedback() {
-  const [v, setV] = useState<'stuck' | 'all' | 'camps'>(() => { try { return (sessionStorage.getItem('lm.fbView') as 'stuck' | 'all' | 'camps') || 'stuck'; } catch { return 'stuck'; } });
+  const [v, setV] = useState<'stuck' | 'all' | 'camps' | 'ask'>(() => { try { return (sessionStorage.getItem('lm.fbView') as 'stuck' | 'all' | 'camps' | 'ask') || 'stuck'; } catch { return 'stuck'; } });
   const pick = (x: typeof v) => { setV(x); try { sessionStorage.setItem('lm.fbView', x); } catch { /* */ } };
   return (
     <>
       <div className="seg adm-fb-f adm-nd-tabs">
-        {([['stuck', 'Застряли'], ['all', 'Все обращения'], ['camps', 'Кампании']] as [typeof v, string][]).map(([k, t]) => (
+        {([['stuck', 'Застряли'], ['all', 'Все обращения'], ['ask', 'Спросить'], ['camps', 'Кампании']] as [typeof v, string][]).map(([k, t]) => (
           <button key={k} type="button" aria-pressed={v === k} onClick={() => pick(k)}>{t}</button>
         ))}
       </div>
-      {v === 'stuck' ? <AdminStuck onAll={() => pick('all')} /> : v === 'camps' ? <AdminCamps /> : <AdminFbAll />}
+      {v === 'ask' ? <AgentAsk agent="fb" /> : v === 'stuck' ? <AdminStuck onAll={() => pick('all')} /> : v === 'camps' ? <AdminCamps /> : <AdminFbAll />}
     </>
   );
 }

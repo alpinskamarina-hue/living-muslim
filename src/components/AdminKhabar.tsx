@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
+import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
 import { KhabarEditor } from './KhabarEditor';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
@@ -360,7 +361,7 @@ function Settings({ cfg, reload }: { cfg: KhCfg; reload: () => void }) {
 export function AdminKhabar({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<KhabarState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'news' | 'skill' | 'src' | 'use' | 'cfg'>('news');
+  const [view, setView] = useState<'news' | 'ask' | 'skill' | 'src' | 'use' | 'cfg'>('news');
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [all, setAll] = useState(false);
@@ -388,12 +389,14 @@ export function AdminKhabar({ onChange }: { onChange?: () => void }) {
     <div className="kh-room">
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'news'} onClick={() => setView('news')}>Новости</button>
+        <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'skill'} onClick={() => setView('skill')}>Навыки · {(s.cfg.rules ?? []).length}</button>
         <button type="button" aria-pressed={view === 'src'} onClick={() => setView('src')}>Источники</button>
         <button type="button" aria-pressed={view === 'use'} onClick={() => setView('use')}>Полезные темы</button>
         <button type="button" aria-pressed={view === 'cfg'} onClick={() => setView('cfg')}>Настройки</button>
       </div>
       {view === 'skill' && <><RashidInbox to="khabar" accept onAccept={reload} note="«Принять» добавит задачу в правила ниже, Хабар будет так делать в каждой новости." /><Skills s={s} reload={reload} /></>}
+      {view === 'ask' && <AgentAsk agent="khabar" onRule={reload} />}
       {view === 'src' && <Sources s={s} reload={reload} />}
       {view === 'use' && <Useful cfg={s.cfg} reload={reload} />}
       {view === 'cfg' && <Settings cfg={s.cfg} reload={reload} />}

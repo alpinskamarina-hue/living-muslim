@@ -93,6 +93,7 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
       const b = JSON.parse(rt.request().postData() || '{}');
       ops.push(b);
       const ok = (o) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+      if (b.op === 'agent') return ok({ say: b.agent === 'khabar' ? 'За неделю я принёс 12 новостей, ты опубликовал 7. Чаще всего пропускаю повторы.' : 'Готово.', rule: /всегда/i.test(b.q) ? 'Всегда ставить флаг страны в заголовок' : null });
       if (b.op === 'blog' && b.act === 'fix') { await L.q("update blog_articles set status = 'fix', note = $1 where slug = $2", [b.note, b.slug]); return ok({ r: 'ok', note: b.note, reply: 'Записала, Ильгиз 🌿' }); }
       if (b.op !== 'rashid') return rt.fulfill({ status: 204 });
       if (b.act === 'run' && b.what === 'sitemap') {
@@ -189,6 +190,9 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
     const ht = O.locator('.rsd-rep .rsd-task', { hasText: 'битые ссылки' });
     check(await ht.locator('.rsd-flow span.on').count() === 1 && await ht.locator('.rsd-where', { hasText: 'комнате Хакима' }).count() === 1, 'a sent task: «Ждёт» and where it is');
     await shot(O, 'rs-7b-sent');
+    check(await O.locator('.rsd-rep .rsd-chat').count() === 0, 'the chat is not hidden in «Отчёт» any more');
+    await tab('Спросить');
+    check(await O.locator('.rsd-ask .rsd-chat').count() === 1, 'Рашид: «Спросить» is its own tab');
     await O.locator('.rsd-chat textarea').fill('Почему упал halal scanner?');
     await O.locator('.rsd-chat button[type=submit]').click(); await wait(1500);
     check(await O.locator('.rsd-chat p.her', { hasText: '1 500 слов' }).count() === 1, 'chat answer');
@@ -228,6 +232,18 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
     await O.locator('.hq-nav button, .hk-tabs button', { hasText: 'Команда' }).first().click().catch(() => {}); await wait(800);
     check(await O.locator('.hq-ag', { hasText: 'Рашид' }).count() === 1, '«Команда»: Рашид is listed');
     await shot(O, 'rs-10-team');
+
+    // 5. «Спросить» in every room: Хабар answers by himself and offers to remember a rule
+    await L.q(`update khabar_cfg set cfg = cfg || '{"hired":true}'::jsonb`).catch(() => {});
+    await O.goto(BASE + '/app/?go=khabar'); await wait(4000);
+    await O.locator('.hk-tabs button', { hasText: 'Спросить' }).first().click(); await wait(500);
+    await O.locator('.agt-ask textarea').fill('Всегда ставь флаг страны');
+    await O.locator('.agt-ask button[type=submit]').click(); await wait(1500);
+    const ag = ops.find((b) => b.op === 'agent');
+    check(ag && ag.agent === 'khabar', 'Хабар: «Спросить» asks him (op agent)');
+    await O.locator('.agt-ask .rsd-mem button', { hasText: 'Запомнить' }).click(); await wait(2000);
+    check(((await L.q('select cfg from khabar_cfg'))[0].cfg.rules || []).some((x) => x.t.includes('флаг') && x.from === 'из чата'), 'db: Хабар remembered the rule');
+    await shot(O, 'rs-11-ask-khabar');
   } catch (e) { console.log('ERROR', e); fails++; }
   console.log(L.errors.filter((e) => !/api\/|404|401/.test(e)).slice(0, 10).join('\n'));
   await br.close(); srv.close(); await L.db.end();
