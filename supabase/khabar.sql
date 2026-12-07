@@ -33,6 +33,8 @@ create table if not exists public.khabar_items (
 alter table public.khabar_items add column if not exists u jsonb;
 -- Редактор карточки (06.12): {size: s|m|l, color: tag|gr|hj|hu|li|nt, cover: icon|photo|none, icon, label: tag|urgent|good|official, space: tight|normal|loose}.
 alter table public.khabar_items add column if not exists look jsonb;
+-- Хабар учится (07.12): meta = {rules: [{id, t}] the owner's rules he applied, full: {n, w} the article he read whole, snip: true when only the feed's teaser}.
+alter table public.khabar_items add column if not exists meta jsonb;
 -- The owner's own cover photo (never a media photo): copied to circle_post_photo when published.
 create table if not exists public.khabar_photo (
   id bigint primary key references public.khabar_items(id) on delete cascade,
@@ -113,12 +115,12 @@ begin
   delete from khabar_seen where at < now() - interval '10 days';
   for x in select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) limit 12 loop
     nid := null;
-    insert into khabar_items(day, kind, tag, body, en, mean, mean_en, dua, srcs, official, link, status, why, k, u)
+    insert into khabar_items(day, kind, tag, body, en, mean, mean_en, dua, srcs, official, link, status, why, k, u, meta)
     values (p_day, 'news', left(coalesce(x->>'tag', 'ummah'), 20), left(coalesce(x->>'body', ''), 2400), left(coalesce(x->>'en', ''), 2400),
       left(coalesce(x->>'mean', ''), 600), left(coalesce(x->>'mean_en', ''), 600), nullif(x->'dua', 'null'::jsonb), coalesce(x->'srcs', '[]'::jsonb),
       coalesce((x->>'official')::boolean, false), nullif(x->'link', 'null'::jsonb),
       case when x->>'status' = 'held' then 'held' else 'draft' end, left(coalesce(x->>'why', ''), 300), left(x->>'k', 400),
-      case when jsonb_typeof(x->'u') = 'object' then x->'u' end)
+      case when jsonb_typeof(x->'u') = 'object' then x->'u' end, case when jsonb_typeof(x->'meta') = 'object' then x->'meta' end)
     on conflict do nothing returning id into nid;
     if nid is not null then n := n + 1; end if;
   end loop;
@@ -163,7 +165,7 @@ begin
     'st', (select st from khabar_cfg where id = 1),
     'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'day', i.day, 'kind', i.kind, 'tag', i.tag, 'body', i.body, 'en', i.en,
         'mean', i.mean, 'mean_en', i.mean_en, 'dua', i.dua, 'srcs', i.srcs, 'official', i.official, 'link', i.link, 'status', i.status, 'why', i.why,
-        'at', i.at, 'created', i.created, 'post_id', i.post_id, 'u', i.u, 'look', i.look, 'has_photo', exists (select 1 from khabar_photo f where f.id = i.id),
+        'at', i.at, 'created', i.created, 'post_id', i.post_id, 'u', i.u, 'look', i.look, 'meta', i.meta, 'has_photo', exists (select 1 from khabar_photo f where f.id = i.id),
         'post', (select jsonb_build_object('views', p.views, 'opens', p.opens, 'pushed', p.push, 'rx', (select count(*) from jsonb_object_keys(p.reacts)),
             'dua', (select count(*) from jsonb_each_text(p.reacts) r where r.value = '🤲')) from circle_posts p where p.id = i.post_id))
         order by i.id desc), '[]'::jsonb)
@@ -218,6 +220,7 @@ begin
     u = case when x ? 'u' then case when jsonb_typeof(x->'u') = 'object' then x->'u' end else u end,
     look = case when x ? 'look' then case when jsonb_typeof(x->'look') = 'object' then x->'look' end else look end,
     srcs = case when x ? 'srcs' and jsonb_typeof(x->'srcs') = 'array' then x->'srcs' else srcs end,
+    meta = case when x ? 'meta' then coalesce(meta, '{}'::jsonb) || case when jsonb_typeof(x->'meta') = 'object' then x->'meta' else '{}'::jsonb end else meta end,
     edited = now()
   where id = d.id returning * into d;
   -- photo: {mime, b64} puts the owner's own cover, null takes it away.
