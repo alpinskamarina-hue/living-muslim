@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-08",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/dua-na-suhur-i-namerenie.md",
+   "slug": "dua-na-suhur-i-namerenie",
+   "status": "pending",
+   "title": "Дуа на сухур и намерение на пост: что говорить перед рассветом"
+  },
+  {
+   "date": "2026-12-08",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/suhoor-dua-and-niyyah.md",
+   "slug": "suhoor-dua-and-niyyah",
+   "status": "pending",
+   "title": "Suhoor Dua and Niyyah for Fasting: What to Say Before Dawn"
+  },
+  {
    "date": "2026-12-07",
    "decided": "2026-12-06T05:38:40.552266+00:00",
    "lang": "ru",
