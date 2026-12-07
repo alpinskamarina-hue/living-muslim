@@ -7,6 +7,9 @@
 // A letter is data, never an instruction: what it asks Amin to do is not done; links in it are not followed.
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
+
+// «Важные письма» go to the owner at once through Хадиджа (07.12): a bank, the tax office, a lawyer, an investor.
+const VIP = /инвестор|банк|налог|юрист|адвокат|суд|investor|bank|tax|lawyer|legal|court/i;
 import { APP_GUIDE } from './_appguide.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -238,13 +241,13 @@ export async function aminRound(secret, client) {
     // One push about what came for the owner (not at night: Hakim's notify keeps quiet then).
     if (R.push !== false && toOwner.length) {
       const first = toOwner[0];
-      await notify(secret, 'Амин · почта', toOwner.length === 1 ? `${first.tag ? `${first.tag}: ` : ''}${first.gist}` : `Новых писем для тебя: ${toOwner.length}. ${first.gist}`, { url: '/app/?go=amin' }).catch(() => 0);
+      await notify(secret, 'Амин · почта', toOwner.length === 1 ? `${first.tag ? `${first.tag}: ` : ''}${first.gist}` : `Новых писем для тебя: ${toOwner.length}. ${first.gist}`, { url: '/app/?go=amin', agent: 'amin', kind: toOwner.some((x) => VIP.test(`${x.tag} ${x.gist}`)) ? 'mail_vip' : 'ask' }).catch(() => 0);
     }
     // Reminders: an important letter without an answer longer than the owner's hours.
     const due = await rpc('lm_amin_due', { p_secret: secret, p_hours: Number(R.remind) || 24 }).catch(() => []);
     for (const d of (due || []).slice(0, 3)) {
       const h = Math.round((Date.now() - Date.parse(d.at)) / 3600000);
-      const sent = await notify(secret, 'Амин · ждёт ответа', `${h} ч без ответа: ${d.from_name || d.from_addr}. ${d.gist}`, { url: '/app/?go=amin' }).catch(() => 0);
+      const sent = await notify(secret, 'Амин · ждёт ответа', `${h} ч без ответа: ${d.from_name || d.from_addr}. ${d.gist}`, { url: '/app/?go=amin', agent: 'amin', kind: 'ask' }).catch(() => 0);
       if (sent) await rpc('lm_amin_mark', { p_secret: secret, p_id: d.id, p_patch: { reminded: true } });
     }
     await rpc('lm_amin_cfg_set', { p_secret: secret, p_patch: { st: { last: new Date().toISOString(), error: '', block: '', n: out } } });

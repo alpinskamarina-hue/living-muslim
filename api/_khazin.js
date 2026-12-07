@@ -125,7 +125,7 @@ export async function khazinRound(secret, { force = false } = {}) {
   if (!d.hired && !force) return { monthly: await subReminders(secret).catch(() => 0), hired: false }; // the person's own choice: goes even without Хазин
   const R = { ...RULES, ...(d.rules || {}) };
   const note = (kind, text, pay = null, st = null) => sb('lm_khazin_note', { p_secret: secret, p_kind: kind, p_text: text, p_pay: pay, p_st: st }).catch(() => null);
-  const push = (title, body) => (R.push === false ? 0 : notify(secret, title, body, { url: URL_ROOM }).catch(() => 0));
+  const push = (title, body, kind = 'info') => (R.push === false ? 0 : notify(secret, title, body, { url: URL_ROOM, agent: 'khazin', kind }).catch(() => 0));
   const out = { checked: 0, fresh: 0, partial: 0, grace: 0, reminded: 0, monthly: 0, digest: false };
 
   // 1. stuck payments: ask NOWPayments (only with the real key; test links have none)
@@ -157,7 +157,7 @@ export async function khazinRound(secret, { force = false } = {}) {
     }
     out.partial++;
     await note('partial', `Недоплата: ${p.actually_paid ?? 0} из ${p.pay_amount} ${coin(p.pay_currency)} за ${NAME[p.plan] || p.plan}, не хватает ${eur(short)}`, p.id);
-    await push('Хазин · недоплата', `Прислали ${p.actually_paid ?? 0} из ${p.pay_amount} ${coin(p.pay_currency)} (${NAME[p.plan] || p.plan}). Решить: дать Pro, попросить доплатить или вернуть.`);
+    await push('Хазин · недоплата', `Прислали ${p.actually_paid ?? 0} из ${p.pay_amount} ${coin(p.pay_currency)} (${NAME[p.plan] || p.plan}). Решить: дать Pro, попросить доплатить или вернуть.`, 'money_bad');
   }
 
   // 3. «Pro ends in 3 days»: the letter (rule remind = self); «ask» waits for his button in «Решить»

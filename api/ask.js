@@ -80,7 +80,7 @@ const ASK_HAKIM = {
 // new assistant added there is reachable from her chat with no change here.
 const ASK_TEAM = {
   name: 'ask_team',
-  description: `Owner only. Ask the owner's team of assistants in «Для владельца» → «Штаб» a question about the project and get each one's answer (paragraphs marked [hakim], [fb] …). The team (you, Марьям Катиба, are the [katiba] member and do not ask yourself):\n${TEAM}\nUse who="hakim", who="fb" or who="amin" (the mail: letters of investors, partners, press), who="khazin" (money: payments, crypto, spending on services) to ask only one of them, who="all" for a general question («что у нас за ночь», «спроси у всей команды»).`,
+  description: `Owner only. Ask the owner's team of assistants in «Для владельца» → «Штаб» a question about the project and get each one's answer (paragraphs marked [hakim], [fb] …). The team (you are Хадиджа, the owner's own assistant and the secretary of this team; [katiba] Марьям Катиба is another member):\n${TEAM}\nUse who="hakim", who="fb" or who="amin" (the mail: letters of investors, partners, press), who="khazin" (money: payments, crypto, spending on services) to ask only one of them, who="all" for a general question («что у нас за ночь», «спроси у всей команды»).`,
   input_schema: { type: 'object', properties: {
     question: { type: 'string', description: 'The owner\'s question, in Russian, self-contained.' },
     who: { type: 'string', enum: ['all', 'hakim', 'fb', 'amin', 'khazin'], description: 'Whom to ask. Default all.' },
@@ -114,7 +114,20 @@ const KATIBA_STATS = {
   description: 'Owner only. How the posts of the main circle did (saw, pressed the button, reactions) for the last 30 days, and which drafts wait for him.',
   input_schema: { type: 'object', properties: {} },
 };
-const SERVER_TOOLS = new Set(['ask_hakim', 'ask_team', 'fb_act', 'katiba_post', 'katiba_act', 'katiba_stats']);
+// Хадиджа (07.12.2026): what the team brought since her last digest, what waits for him, and «утверди словом».
+const KH_TODAY = {
+  name: 'kh_today',
+  description: 'Owner only. You are Хадиджа, the secretary of the whole team. What the team brought since your last digest (urgent pushes and quiet news from Хаким, Хазин, Амин, Хабар, Башир, Обращения, Марьям Катиба), your last digests (08:00 and 20:00), and what waits for his «утверждаю» right now with ids: posts of Катиба and news of Хабар. Use it for «что нового?», «что ждёт меня?», «итог дня», «что за ночь».',
+  input_schema: { type: 'object', properties: {} },
+};
+const TEAM_ACT = {
+  name: 'team_act',
+  description: 'Owner only. Do what the owner clearly said in his own words about one waiting item («утверди пост», «опубликуй новость Хабара», «не надо»): agent katiba (a post of the main circle: publish | now | skip) or khabar (a news item or «Умма за день»: publish | skip). Take the id from kh_today. Never on your own: only after his words. Letters, money and the replies of Башир are only by his button in «Штаб».',
+  input_schema: { type: 'object', properties: {
+    agent: { type: 'string', enum: ['katiba', 'khabar'] }, id: { type: 'integer' }, act: { type: 'string', enum: ['publish', 'now', 'skip'] },
+  }, required: ['agent', 'id', 'act'] },
+};
+const SERVER_TOOLS = new Set(['ask_hakim', 'ask_team', 'fb_act', 'katiba_post', 'katiba_act', 'katiba_stats', 'kh_today', 'team_act']);
 
 /** A tool of the owner's assistant that runs on the server with his sign-in. Returns the text for tool_result. */
 async function serverTool(c, token) {
@@ -150,6 +163,36 @@ async function serverTool(c, token) {
       return ok ? (c.input?.act === 'skip' ? 'Черновик убран.' : `Опубликовано${r.body.push ? ' с пушем' : ''}.`) : 'error: не получилось (уже опубликован или нет такого черновика)';
     }
     if (c.name === 'katiba_stats') return JSON.stringify(await katibaStats(token) ?? { error: 'only owner' });
+    if (c.name === 'kh_today') {
+      const [kh, kt, kb] = await Promise.all([
+        rpc('lm_kh_state', {}, token).then((r) => r.body).catch(() => null),
+        rpc('lm_katiba_list', { p_days: 3 }, token).then((r) => r.body).catch(() => null),
+        rpc('lm_khabar_state', { p_days: 2 }, token).then((r) => r.body).catch(() => null),
+      ]);
+      if (!kh) return 'error: khadija.sql ещё не запущен или нет прав';
+      const t1 = (x) => String(x || '').split('\n')[0].slice(0, 140);
+      return JSON.stringify({
+        digests: (kh.digests || []).slice(0, 2).map((d) => ({ when: `${d.day} ${d.slot === 'am' ? 'утро' : 'вечер'}`, text: d.text })),
+        since_last_digest: (kh.items || []).filter((x) => !x.digest).map((x) => ({ from: x.agent, kind: x.kind, at: x.at, text: x.body, pushed_at_once: Boolean(x.sent) })),
+        waiting: [
+          ...((kt?.drafts || []).filter((x) => x.status === 'draft').map((x) => ({ agent: 'katiba', id: x.id, at: x.at, text: t1(x.body) }))),
+          ...((kb?.items || []).filter((x) => x.status === 'draft' || x.status === 'held').map((x) => ({ agent: 'khabar', id: x.id, kind: x.kind, text: t1(x.body), held_why: x.why || undefined }))),
+        ],
+      }).slice(0, 12000);
+    }
+    if (c.name === 'team_act') {
+      const id = Number(c.input?.id);
+      const act = str(c.input?.act, 10);
+      if (c.input?.agent === 'katiba') {
+        const r = await rpc('lm_katiba_act', { p_id: id, p_act: act }, token).catch(() => null);
+        return r?.body?.r === 'ok' ? (act === 'skip' ? 'Пост Катибы убран.' : 'Пост Катибы утверждён.') : 'error: не получилось (уже решён или нет такого)';
+      }
+      if (c.input?.agent === 'khabar') {
+        const r = await rpc('lm_khabar_act', { p_id: id, p_act: act === 'now' ? 'publish' : act }, token).catch(() => null);
+        return r?.body?.r === 'ok' ? (act === 'skip' ? 'Новость Хабара убрана.' : 'Новость Хабара утверждена.') : 'error: не получилось (уже решена или нет такой)';
+      }
+      return 'error: словом можно утвердить только посты Катибы и новости Хабара';
+    }
   } catch (e) { return `error: ${String(e?.message || e).slice(0, 120)}`; }
   return 'error: unknown tool';
 }
@@ -163,7 +206,7 @@ function systemPrompt(cfg, b) {
     `App language: ${b.lang === 'en' ? 'English' : 'Russian'}.`,
     b.you === 'vy' ? 'In Russian, address the person formally with «вы».' : b.you === 'ty' ? 'In Russian, address the person informally with «ты».' : '',
     b.len === 'short' ? 'The person prefers short answers: 2 to 5 sentences unless they ask for more.' : b.len === 'long' ? 'The person prefers fuller, detailed answers, with steps when useful.' : '',
-    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. You can also reach the whole team of «Штаб» (Хаким, «Обращения» and every assistant added later): for «спроси у команды / у всех», «что пишут люди», «что у нас за ночь», or any question that is not only technical, call ask_team (who all, hakim, fb or amin for the mail) and retell each answer under its name («Хаким говорит:», «В Обращениях:»). When he asks you to pass something on («передай Хакиму…», «скажи человеку, что починили», «поставь идею в план»), do it: a question or task for Hakim goes through ask_team who=hakim (he answers or prepares «Отчёт для Claude»); an action on an обращение goes through fb_act, only when he clearly asks, then confirm what you did. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.\nFor him you are also «Марьям Катиба»: you write the posts of the main circle «Общий круг Living Muslim» (2–3 a day, drafts every morning in «Для владельца» → Катиба). When he asks for a post, call katiba_post, then show him the draft and ask «Опубликовать?»; publish only when he says so (katiba_act). For «как зашли посты» call katiba_stats and answer with the numbers.' : '',
+    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. You can also reach the whole team of «Штаб» (Хаким, «Обращения» and every assistant added later): for «спроси у команды / у всех», «что пишут люди», «что у нас за ночь», or any question that is not only technical, call ask_team (who all, hakim, fb or amin for the mail) and retell each answer under its name («Хаким говорит:», «В Обращениях:»). When he asks you to pass something on («передай Хакиму…», «скажи человеку, что починили», «поставь идею в план»), do it: a question or task for Hakim goes through ask_team who=hakim (he answers or prepares «Отчёт для Claude»); an action on an обращение goes through fb_act, only when he clearly asks, then confirm what you did. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.\nYour name for him is «Хадиджа» (a sister: «я собрала», «я передала»): his own assistant and the secretary of the whole team of «Штаб». Every assistant reports to you, you send him two digests a day (08:00 and 20:00 Amsterdam) and the urgent things at once. For «что нового», «что ждёт меня», «итог дня», «что за ночь» call kh_today and answer short: what waits first (with what it is), then what the team did. You never approve anything by yourself: only when he clearly says so in his own words («утверди», «опубликуй», «не надо») call team_act (posts of Катиба, news of Хабар) and confirm what you did and that it can be undone in «Штаб»; letters, money and the replies of Башир only by his button in «Штаб».\n«Марьям Катиба» is a different member of the team: the voice of the main circle «Общий круг Living Muslim» for everybody. When he asks for a post of the main circle, call katiba_post (Катиба writes it), show him the draft and ask «Опубликовать?»; publish only when he says so (katiba_act). For «как зашли посты» call katiba_stats and answer with the numbers.' : '',
     b.tone === 'soft' ? 'Tone the person chose: especially gentle and encouraging.' : b.tone === 'warm' ? 'Tone the person chose: warm and friendly.' : b.tone === 'direct' ? 'Tone the person chose: direct and to the point, without extra words.' : '',
   ].filter(Boolean).join('\n');
   const parts = [{ type: 'text', text: BASE }, { type: 'text', text: `<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n<suggest>\n${SUGGEST}\n</suggest>\n\n${TOOLS_PROMPT}` }];
@@ -270,7 +313,7 @@ export default async function handler(req, res) {
   const system = systemPrompt(cfg, b);
   const sent = withPersonData(msgs, b, isToolTurn);
   // Only the owner can ask Хаким through his assistant; the server asks Hakim itself and continues the answer.
-  const tools = b.isOwner ? [...TOOLS, ASK_HAKIM, ASK_TEAM, FB_ACT, KATIBA_POST, KATIBA_ACT, KATIBA_STATS] : TOOLS;
+  const tools = b.isOwner ? [...TOOLS, ASK_HAKIM, ASK_TEAM, FB_ACT, KATIBA_POST, KATIBA_ACT, KATIBA_STATS, KH_TODAY, TEAM_ACT] : TOOLS;
   const call = (model) => client.beta.messages.create(model === SONNET ? {
     model,
     max_tokens: 4000,

@@ -9414,3 +9414,27 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .pw-meter span.y { background: var(--green-2); }
 .pw-rules { display: flex; gap: 14px; font-size: 12.5px; color: var(--ink-2); margin: -2px 2px 10px; }
 .pw-rules .y { color: var(--green-2); }
+
+/* ===== Хадиджа: the secretary of «Штаб» (07.12.2026) ===== */
+.kh-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+.kh-hello { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 16px; padding: 11px 12px; background: #7a2e4a; color: #fff; font: inherit; font-size: 13px; line-height: 1.42; cursor: pointer; }
+.kh-hello b { color: #f6e2a6; }
+.kh-hello small { display: block; opacity: .78; font-size: 11.5px; margin-top: 3px; }
+.kh-urg { background: #fff4ef; border: 1.5px solid #e9a58f; color: #5a2617; border-radius: 14px; padding: 9px 11px; font-size: 12.8px; line-height: 1.42; }
+.kh-urg b { display: block; font-size: 11.5px; color: #a2321e; margin-bottom: 2px; }
+.kh-fold { width: 100%; text-align: left; font: inherit; background: #eef3ee; border: 1px solid #cfe0d3; border-radius: 14px; padding: 9px 11px; font-size: 12.5px; color: #2f5a40; line-height: 1.5; cursor: pointer; }
+.kh-fold b { color: #0f5132; }
+.kh-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.kh-list i { font-style: normal; font-weight: 700; }
+.kh-room { display: flex; flex-direction: column; gap: 8px; }
+.kh-dig { background: var(--card, #fff); border: 1px solid var(--line, #e6dcc6); border-radius: 14px; padding: 10px 12px; font-size: 12.8px; line-height: 1.45; }
+.kh-dig > b { display: block; margin-bottom: 4px; }
+.kh-dig p { margin: 0 0 3px; }
+.kh-dig small { color: var(--muted, #8a978e); font-size: 11px; }
+.kh-sw { display: flex; align-items: center; gap: 9px; background: var(--card, #fff); border: 1px solid var(--line, #e6dcc6); border-radius: 12px; padding: 9px 11px; font-size: 12.8px; line-height: 1.35; cursor: pointer; }
+.kh-sw > span { flex: 1; }
+.kh-sw small { display: block; color: var(--muted, #8a978e); font-size: 11px; }
+.kh-sw input { width: 20px; height: 20px; accent-color: #0f5132; flex: none; }
+.kh-times { display: flex; gap: 8px; }
+.kh-times label { flex: 1; display: flex; flex-direction: column; gap: 4px; background: var(--card, #fff); border: 1.5px solid #0f5132; border-radius: 12px; padding: 8px 10px; font-size: 11.5px; color: var(--muted, #6b7a70); }
+.kh-times select { font: inherit; font-size: 18px; font-weight: 800; color: #0f5132; border: 0; background: transparent; }
