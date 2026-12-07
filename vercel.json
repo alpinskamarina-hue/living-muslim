@@ -17,6 +17,13 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/hq(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
     }
   ],
   "functions": {
@@ -28,6 +35,8 @@
     }
   },
   "rewrites": [
+    { "source": "/hq", "destination": "/app/index.html" },
+    { "source": "/hq/:path*", "destination": "/app/index.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/rules", "destination": "/rules.html" },

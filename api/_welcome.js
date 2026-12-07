@@ -82,3 +82,34 @@ export async function pwDone(req, res) {
   const sent = await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: u.email }], subject: en ? 'Living Muslim: password changed' : 'Living Muslim: пароль изменён', htmlContent: html }, 'pwdone');
   return res.status(200).json({ sent });
 }
+
+// «Штаб» команды (07.12.2026): the invitation letter. The server asks Supabase, as the super-admin who called,
+// for this invite (lm_team_invite_info answers only to a super-admin and only for 10 minutes after the invite).
+const ROLE_RU = { country: 'админ страны', mod: 'модератор', journalist: 'журналист', marketer: 'маркетолог', dev: 'программист', custom: 'своя роль' };
+export async function teamInvite(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return res.status(401).json({ error: 'auth' });
+  let b = {};
+  try { b = JSON.parse((await rawBody(req)).toString('utf8') || '{}'); } catch { /* */ }
+  const r = await fetch(`${SB}/rest/v1/rpc/lm_team_invite_info`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_email: String(b.email || '') }) });
+  const inv = r.ok ? await r.json().catch(() => null) : null;
+  if (!inv?.email) return res.status(200).json({ sent: false });
+  const sender = process.env.BREVO_SENDER;
+  if (!sender || !process.env.BREVO_API_KEY) return res.status(200).json({ sent: false });
+  const site = siteOf(req);
+  const where = (inv.countries || []).length ? ` (${inv.countries.join(', ')})` : '';
+  const till = inv.until ? `<p>Доступ до ${new Date(inv.until).toLocaleDateString('ru-RU', { timeZone: 'UTC' })}.</p>` : '';
+  const html = `<div style="font-family:Arial,sans-serif;color:#2b2219;max-width:520px;line-height:1.5">
+<h2 style="font-family:Georgia,serif;color:#13294b;margin:0 0 6px">Приглашение в команду Living Muslim</h2>
+<p>Ассаляму алейкум${inv.name ? `, ${esc(inv.name)}` : ''}!</p>
+<p>Тебя пригласили в Штаб Living Muslim. Роль: <b>${esc(ROLE_RU[inv.role] || inv.role)}${esc(where)}</b>.</p>
+${till}
+<p>Вход — только с этой почты (${esc(inv.email)}), кодом из письма. Пароль можно задать потом, в Штабе.</p>
+<p><a href="${site}/hq" style="display:inline-block;background:#13294b;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">Открыть Штаб</a></p>
+<p style="color:#6b5b47;font-size:12px">Всё, что ты делаешь в Штабе, пишется в журнал. Данные людей не выносятся из Штаба и не пересылаются никому. Если ты не ждал этого письма, просто удали его.</p>
+<p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
+  const sent = await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: inv.email }], subject: 'Приглашение в Штаб Living Muslim', htmlContent: html }, 'teaminvite');
+  return res.status(200).json({ sent });
+}

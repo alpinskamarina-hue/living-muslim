@@ -1,0 +1,323 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { authMe, sendCode, signOut, verifyCode } from '../auth';
+import { humanToken, warmHuman } from '../human';
+import {
+  COUNTRIES, NEVER, ROLES, SECTIONS, countryName, flag, inviteMail, moveAccept, moveCancel, moveStart, roleName, teamFreeze, teamJournal,
+  teamList, teamMe, teamPut, teamSwitch, teamUndo, type LogRow, type Lvl, type Me, type Member, type Perms, type Role,
+} from '../team';
+
+// «Штаб» команды на своём адресе living-muslim.app/hq (07.12.2026, макет /mnt/project-files/hq-roles/mockup.png утверждён).
+// Вход: почта + пароль, потом код из письма (сервер пускает только сессию, открытую кодом за последние 30 дней).
+// Супер-админ: вкладки «Помощники» (весь прежний Штаб), «Люди», «Журнал», «Настройки». Остальные люди команды видят
+// только свои разделы. Права проверяет supabase/team.sql, не эта страница.
+
+const AdminPage = lazy(() => import('./Admin').then((m) => ({ default: m.AdminPage })));
+const LoginWays = lazy(() => import('./PasswordSheet').then((m) => ({ default: m.LoginWays })));
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+
+const ROLE_COLOR: Record<Role, string> = { super: '#13294b', country: '#2f7a52', mod: '#3d4c66', journalist: '#b8862c', marketer: '#7a2e4a', dev: '#244a7a', custom: '#8a7a5a' };
+const LVL: [Lvl, string][] = [['none', 'Нет'], ['view', 'Видит'], ['ask', 'С «утв.»'], ['do', 'Делает']];
+const lvlName = (l?: Lvl) => LVL.find((x) => x[0] === (l ?? 'none'))?.[1] ?? 'Нет';
+const ago = (iso: string | null) => {
+  if (!iso) return 'ещё не входил';
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  return m < 2 ? 'сейчас в Штабе' : m < 60 ? `был ${m} мин назад` : m < 1440 ? `был ${Math.round(m / 60)} ч назад` : `был ${new Date(iso).toLocaleDateString('ru-RU')}`;
+};
+const tm = (iso: string) => new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function Av({ name, role, size = 38 }: { name: string; role: Role; size?: number }) {
+  return <span className="hqx-av" style={{ width: size, height: size, fontSize: size * 0.4, background: ROLE_COLOR[role], color: role === 'super' ? '#f1d896' : '#fff' }}>{(name || '?').trim().charAt(0).toUpperCase()}</span>;
+}
+const Badge = ({ role }: { role: Role }) => <span className={`hqx-role hqx-r-${role}`}>{roleName(role)}</span>;
+
+// ===== вход =====
+
+function Login({ onIn, note }: { onIn: () => void; note?: string }) {
+  const [email, setEmail] = useState(authMe()?.email ?? '');
+  const [pw, setPw] = useState('');
+  const [step, setStep] = useState<'pw' | 'code'>('pw');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  const okMail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+
+  const send = async () => {
+    const ts = await humanToken(box.current);
+    const r = await sendCode(email.trim().toLowerCase(), '', 'ru', ts);
+    if (r === 'ok') { setStep('code'); setErr(''); return; }
+    setErr(r === 'wait' ? 'Код уже отправлен, подожди минуту.' : r === 'net' ? 'Нет связи.' : 'Не получилось отправить код. Попробуй ещё раз.');
+  };
+  const withPw = async () => {
+    if (!okMail || pw.length < 8) { setErr('Почта и пароль (не меньше 8 знаков).'); return; }
+    setBusy(true); setErr('');
+    try {
+      // The password is checked here and its session thrown away: the Штаб opens only with the code that follows.
+      const ts = await humanToken(box.current);
+      const r = await fetch(`${SB}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password: pw, gotrue_meta_security: { captcha_token: ts } }) });
+      if (!r.ok) { setErr('Почта или пароль не подошли. Если пароля ещё нет, войди только кодом и задай пароль в Настройках.'); return; }
+      await send();
+    } catch { setErr('Нет связи.'); } finally { setBusy(false); }
+  };
+  const onlyCode = async () => { if (!okMail) { setErr('Введи почту.'); return; } setBusy(true); try { await send(); } finally { setBusy(false); } };
+  const check = async () => {
+    setBusy(true); setErr('');
+    const s = await verifyCode(email.trim().toLowerCase(), code.trim());
+    setBusy(false);
+    if (!s) { setErr('Код не подошёл или устарел.'); return; }
+    onIn();
+  };
+
+  return (
+    <div className="hqx-login">
+      <div className="hqx-logo">☪</div>
+      <h1>Штаб Living Muslim</h1>
+      <p className="tiny">Только для команды. Обычный вход в приложение — на <a href="/app/">living-muslim.app</a></p>
+      {note && <p className="hqx-note">{note}</p>}
+      {step === 'pw' ? <>
+        <label className="hqx-field"><small>Почта</small><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={() => warmHuman(box.current)} /></label>
+        <label className="hqx-field"><small>Пароль</small><input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void withPw(); }} /></label>
+        <button type="button" className="hqx-btn" disabled={busy} onClick={withPw}>{busy ? '…' : 'Дальше'}</button>
+        <button type="button" className="link-btn" disabled={busy} onClick={onlyCode}>Пароля ещё нет — войти только кодом</button>
+      </> : <>
+        <p className="hqx-step">Шаг 2 · код из письма на {email.trim()}</p>
+        <input className="hqx-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') void check(); }} autoFocus />
+        <p className="tiny">Код действует 10 минут. Это устройство запомнится на 30 дней, потом снова код.</p>
+        <button type="button" className="hqx-btn g" disabled={busy || code.length < 6} onClick={check}>{busy ? '…' : 'Войти в Штаб'}</button>
+        <button type="button" className="link-btn" onClick={() => { setStep('pw'); setCode(''); }}>‹ Другая почта</button>
+      </>}
+      {err && <p className="hqx-err">{err}</p>}
+      <div ref={box} className="hqx-ts" />
+      <p className="tiny hqx-fine">Если почты нет в команде, Штаб откроется пустым. Подбирать адреса бесполезно.</p>
+    </div>
+  );
+}
+
+// ===== Люди =====
+
+function MemberSheet({ m, onClose, onSaved }: { m: Member | null; onClose: () => void; onSaved: () => void }) {
+  const [who, setWho] = useState(m?.email ?? '');
+  const [name, setName] = useState(m?.name ?? '');
+  const [role, setRole] = useState<Exclude<Role, 'super'>>((m?.role as Exclude<Role, 'super'>) ?? 'country');
+  const [cc, setCc] = useState<string[]>(m?.countries ?? ['DE']);
+  const [perms, setPerms] = useState<Perms>(m?.perms ?? ROLES.country.perms);
+  const [days, setDays] = useState(m ? (m.until ? Math.max(1, Math.round((Date.parse(m.until) - Date.now()) / 86400000)) : 0) : 90);
+  const [more, setMore] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const pickRole = (r: Exclude<Role, 'super'>) => { setRole(r); if (r !== 'custom') setPerms(ROLES[r].perms); if (!ROLES[r].country && r !== 'custom') setCc([]); else if (!cc.length && r !== 'custom') setCc(['DE']); };
+  const sees = SECTIONS.filter((s) => (perms[s.k] ?? 'none') !== 'none');
+  const where = cc.length ? cc.map((c) => `${flag(c)} ${countryName(c)}`).join(', ') : 'все страны';
+  const save = async () => {
+    if (!who.trim()) { setErr('Ник или почта.'); return; }
+    setBusy(true); setErr('');
+    try {
+      const r = await teamPut({ who: who.trim(), name, role, countries: cc, perms, days });
+      if (!r || r.error) { setErr({ nick: 'Такого ника нет.', email: 'Почта не похожа на почту.', self: 'Это ты сам.', super: 'Супер-админа здесь не меняют.', auth: 'Нужен вход кодом заново.' }[r?.error ?? ''] ?? 'Не получилось.'); return; }
+      if (r.new && r.email) await inviteMail(r.email);
+      onSaved();
+    } catch { setErr('Не получилось.'); } finally { setBusy(false); }
+  };
+  return (
+    <div className="hqx-dim" onClick={onClose}>
+      <div className="hqx-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="hqx-grab" />
+        <h3>{m ? `Права: ${m.name || m.email}` : 'Пригласить в команду'}</h3>
+        {!m && <label className="hqx-field"><small>Ник или почта</small><input value={who} placeholder="@nick или почта" onChange={(e) => setWho(e.target.value)} /></label>}
+        <label className="hqx-field"><small>Имя (как его зовут в команде)</small><input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
+        <div className="hqx-sec">Роль</div>
+        <div className="hqx-chips">{(Object.keys(ROLES) as Exclude<Role, 'super'>[]).map((r) => <button type="button" key={r} className={`hqx-chip${role === r ? ' on' : ''}`} onClick={() => pickRole(r)}>{ROLES[r].name}</button>)}</div>
+        <p className="tiny">{ROLES[role].about}</p>
+        <div className="hqx-sec">Страна</div>
+        <div className="hqx-chips">
+          <button type="button" className={`hqx-chip${cc.length === 0 ? ' on' : ''}`} onClick={() => setCc([])}>🌐 Все</button>
+          {[...new Set([...COUNTRIES, ...cc])].map((c) => <button type="button" key={c} className={`hqx-chip${cc.includes(c) ? ' on' : ''}`} onClick={() => setCc(cc.includes(c) ? cc.filter((x) => x !== c) : [...cc, c])}>{flag(c)} {countryName(c)}</button>)}
+          <input className="hqx-cc" placeholder="+ код" maxLength={2} value={more} onChange={(e) => { const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); setMore(v); if (v.length === 2) { setCc([...new Set([...cc, v])]); setMore(''); } }} />
+        </div>
+        <div className="hqx-sec">Доступ до</div>
+        <div className="hqx-chips">{([[30, '1 месяц'], [90, '3 месяца'], [365, '1 год'], [0, 'Без срока']] as [number, string][]).map(([d, l]) => <button type="button" key={d} className={`hqx-chip${days === d ? ' on' : ''}`} onClick={() => setDays(d)}>{l}</button>)}</div>
+        <div className="hqx-sec">Права по разделам</div>
+        <div className="hqx-perm">
+          {SECTIONS.map((s) => (
+            <div className="hqx-prow" key={s.k}>
+              <div><b>{s.name}</b><small>{s.hint}</small></div>
+              <div className="hqx-tri">{LVL.map(([l, t]) => <button type="button" key={l} className={(perms[s.k] ?? 'none') === l ? `on ${l}` : ''} onClick={() => { setPerms({ ...perms, [s.k]: l }); if (role !== 'custom' && JSON.stringify({ ...perms, [s.k]: l }) !== JSON.stringify(ROLES[role].perms)) setRole('custom'); }}>{t}</button>)}</div>
+            </div>
+          ))}
+        </div>
+        <p className="tiny"><b>«С утв.»</b> — делает сам, но наружу выходит только после твоего «утверждаю». Набрался доверия — переключаешь на «Делает».</p>
+        <div className="hqx-ok"><b>Увидит:</b> {sees.length ? sees.map((s) => `${s.name} (${lvlName(perms[s.k]).toLowerCase()})`).join(', ') : 'пока ничего'} — {where}.<br /><b>Не увидит никогда:</b> {NEVER}.</div>
+        {err && <p className="hqx-err">{err}</p>}
+        <button type="button" className="hqx-btn" disabled={busy} onClick={save}>{busy ? '…' : m ? 'Сохранить' : 'Отправить приглашение'}</button>
+        {!m && <p className="tiny" style={{ textAlign: 'center' }}>Придёт письмо со ссылкой на Штаб. Войти можно только с этой почты, кодом из письма.</p>}
+      </div>
+    </div>
+  );
+}
+
+function People() {
+  const [list, setList] = useState<Member[] | null>(null);
+  const [edit, setEdit] = useState<Member | null | 'new'>(null);
+  const load = () => teamList().then((x) => setList(x ?? [])).catch(() => setList([]));
+  useEffect(() => { void load(); }, []);
+  const flip = async (m: Member) => { setList((l) => l?.map((x) => (x.email === m.email ? { ...x, active: !m.active } : x)) ?? null); await teamSwitch(m.email, !m.active).catch(() => null); void load(); };
+  if (!list) return <p className="tiny hqx-pad">Загружаю…</p>;
+  return (
+    <div className="hqx-body">
+      <button type="button" className="hqx-btn" onClick={() => setEdit('new')}>＋ Пригласить человека</button>
+      {list.map((m) => {
+        const left = m.until && Date.parse(m.until) < Date.now();
+        return (
+          <div key={m.email} className={`hqx-person${m.active && !left ? '' : ' off'}`} onClick={() => m.role !== 'super' && setEdit(m)}>
+            <Av name={m.name || m.email} role={m.role} />
+            <div className="hqx-pm">
+              <b>{m.name || m.email}{m.role === 'super' && m.email === authMe()?.email?.toLowerCase() ? ' (ты)' : ''}</b>
+              <small>{m.nick ? `@${m.nick} · ` : ''}{m.role === 'super' ? m.email : !m.active ? 'выключен · доступа нет' : left ? 'срок доступа закончился' : `${m.countries.length ? m.countries.map(flag).join(' ') + ' · ' : ''}${m.joined_at ? ago(m.seen_at) : 'приглашён, ещё не входил'}`}</small>
+              {m.until && m.role !== 'super' && !left && <small>доступ до {new Date(m.until).toLocaleDateString('ru-RU')}</small>}
+              {m.role === 'super' && m.until && <small>супер-админ до {tm(m.until)} (перенос роли)</small>}
+            </div>
+            <div className="hqx-pr">
+              <Badge role={m.role} />
+              {m.role !== 'super' && <button type="button" aria-label={m.active ? 'Выключить' : 'Включить'} className={`hqx-sw${m.active ? '' : ' off'}`} onClick={(e) => { e.stopPropagation(); void flip(m); }} />}
+            </div>
+          </div>
+        );
+      })}
+      <p className="tiny">Тап по человеку — права. Выключатель закрывает Штаб сразу на всех его устройствах.</p>
+      <div className="hqx-card">
+        <b>Программист</b> работает вне Штаба: свой GitHub, изменения через pull request, в main сливаешь ты по правилу «выложи». В Vercel — только тестовые ссылки, в Supabase — отдельная тестовая база. Ключи в чате не передаются. Ушёл — выключи его здесь и убери из GitHub и Vercel.
+      </div>
+      {edit && <MemberSheet m={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); void load(); }} />}
+    </div>
+  );
+}
+
+// ===== Журнал =====
+
+function Journal({ mine }: { mine?: boolean }) {
+  const [kind, setKind] = useState<string | null>(null);
+  const [rows, setRows] = useState<LogRow[] | null>(null);
+  const load = () => teamJournal(200, kind).then((x) => setRows(x ?? [])).catch(() => setRows([]));
+  useEffect(() => { void load(); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const undo = async (id: number) => { await teamUndo(id).catch(() => null); void load(); };
+  const icon = (k: string) => ({ team: '👥', enter: '🔑', security: '🛡', transfer: '👑' } as Record<string, string>)[k] ?? '•';
+  return (
+    <div className="hqx-body">
+      {!mine && <div className="hqx-chips">{([[null, 'Все'], ['team', 'Люди и права'], ['enter', 'Входы'], ['security', 'Безопасность'], ['transfer', 'Супер-админ']] as [string | null, string][]).map(([k, l]) => <button type="button" key={l} className={`hqx-chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{l}</button>)}</div>}
+      {!rows ? <p className="tiny">Загружаю…</p> : rows.length === 0 ? <p className="tiny">Пока пусто.</p> : rows.map((r) => (
+        <div key={r.id} className={`hqx-log${r.undone_at ? ' undone' : ''}${r.kind === 'security' ? ' sec' : ''}`}>
+          <span className="hqx-li">{icon(r.kind)}</span>
+          <div><b>{r.actor_name || r.actor}</b> {r.what}{r.target && r.kind !== 'enter' ? <> · <i>{r.target}</i></> : ''}{r.kind === 'enter' && r.target ? ` · ${r.target}` : ''}
+            <small>{tm(r.at)}{r.undone_at ? ` · отменено ${tm(r.undone_at)}` : ''}</small></div>
+          {r.can_undo && <button type="button" className="hqx-un" onClick={() => undo(r.id)}>Отменить</button>}
+        </div>
+      ))}
+      <p className="tiny">Журнал не может стереть никто, даже супер-админ. Хранится 2 года.</p>
+    </div>
+  );
+}
+
+// ===== Настройки супер-админа =====
+
+function Settings({ me, reload }: { me: Me; reload: () => void }) {
+  const [to, setTo] = useState('');
+  const [msg, setMsg] = useState('');
+  const [sure, setSure] = useState(false);
+  const mv = typeof me.move === 'object' && me.move ? me.move : null;
+  const start = async () => {
+    const r = await moveStart(to.trim()).catch(() => null);
+    setMsg(r?.ok ? 'Готово. Теперь открой living-muslim.app/hq, войди с новой почты кодом и нажми «Принять роль». Ссылка действует 24 часа.' : 'Не получилось: проверь почту.');
+    reload();
+  };
+  const freeze = async () => { const n = await teamFreeze().catch(() => -1); setSure(false); setMsg((n ?? -1) >= 0 ? `Выключено людей: ${n}. Включать обратно — по одному, во вкладке «Люди».` : 'Не получилось.'); };
+  return (
+    <div className="hqx-body">
+      <div className="hqx-sec">Только у тебя</div>
+      {[['💶', 'Деньги, выплаты, оплаты', 'Хазин и «Вручную» → Оплаты'], ['👥', 'Выдача и снятие ролей', 'вкладка «Люди»'], ['🗑', 'Удаление данных людей', 'по запросу GDPR'], ['🗄', 'Рабочая база и ключи сервисов', 'Supabase и Vercel только у тебя']].map(([i, t, s]) => (
+        <div key={t} className="hqx-set"><div><b>{i} {t}</b><small>{s}</small></div><span>🔒</span></div>
+      ))}
+      <div className="hqx-never"><b>Никогда, ни для одной роли:</b> {NEVER}. Это проверяет сервер.</div>
+      <div className="hqx-sec">Безопасность</div>
+      <div className="hqx-set"><div><b>Код на почту при входе</b><small>всегда включён: без кода Штаб не открывается; знакомое устройство помнит 30 дней</small></div><span className="hqx-sw" /></div>
+      <Suspense fallback={null}><LoginWays /></Suspense>
+      <div className="hqx-sec">Почта супер-админа</div>
+      <div className="hqx-set gold"><div><b>Сейчас: {me.email}</b><small>{mv ? `перенос на ${mv.to} начат, ждёт входа с новой почты до ${tm(new Date(Date.parse(mv.at) + 86400000).toISOString())}` : 'перенести роль на новую почту — когда заведёшь отдельный ящик'}</small></div></div>
+      {mv ? <button type="button" className="hqx-btn o" onClick={async () => { await moveCancel(); reload(); }}>Отменить перенос</button> : <>
+        <label className="hqx-field"><small>Новая почта супер-админа</small><input type="email" value={to} placeholder="например ilgiz@living-muslim.app" onChange={(e) => setTo(e.target.value)} /></label>
+        <button type="button" className="hqx-btn o" disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to.trim())} onClick={start}>Начать перенос</button>
+      </>}
+      <p className="tiny">1) Новая почта здесь → 2) вход на /hq с новой почты кодом → 3) «Принять роль» → 4) старая почта остаётся супер-админом ещё 24 часа, потом становится обычным аккаунтом. Привычки и данные приложения не трогаются.</p>
+      <div className="hqx-sec">Аварийно</div>
+      {!sure ? <button type="button" className="hqx-btn red" onClick={() => setSure(true)}>⛔ Выключить всех людей команды</button>
+        : <div className="hqx-never"><b>Точно выключить всех, кроме тебя?</b> Помощники продолжат работать.<div className="hqx-row2"><button type="button" className="hqx-btn red" onClick={freeze}>Да, выключить</button><button type="button" className="hqx-btn o" onClick={() => setSure(false)}>Нет</button></div></div>}
+      {msg && <p className="hqx-note">{msg}</p>}
+    </div>
+  );
+}
+
+// ===== Штаб человека команды (не супер-админа) =====
+
+function MemberHq({ me }: { me: Me }) {
+  const [tab, setTab] = useState<'mine' | 'log'>('mine');
+  const perms = me.perms ?? {};
+  const mine = SECTIONS.filter((s) => (perms[s.k] ?? 'none') !== 'none');
+  const where = me.countries?.length ? me.countries.map((c) => `${flag(c)} ${countryName(c)}`).join(', ') : 'все страны';
+  return <>
+    <div className="hqx-tabs"><button type="button" className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>Мои разделы</button><button type="button" className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>Мой журнал</button></div>
+    {tab === 'log' ? <Journal mine /> : (
+      <div className="hqx-body">
+        <div className="hqx-scope">{me.countries?.length ? `Ты видишь только: ${where}.` : 'Твои разделы — по всем странам.'} Деньги, другие страны и почты людей закрыты.</div>
+        {mine.length === 0 ? <p className="tiny">Ильгиз ещё не открыл тебе разделы.</p> : mine.map((s) => (
+          <div key={s.k} className="hqx-set"><div><b>{s.name}</b><small>{s.hint}</small></div><span className={`hqx-lvl ${perms[s.k]}`}>{lvlName(perms[s.k])}</span></div>
+        ))}
+        <div className="hqx-card">Разделы открываются здесь по одному, по мере того как Ильгиз подключает их для команды. Всё, что ты делаешь, пишется в журнал; то, что отмечено «С утв.», выходит наружу только после «утверждаю» Ильгиза.</div>
+        {me.until && <p className="tiny">Доступ до {new Date(me.until).toLocaleDateString('ru-RU')}.</p>}
+      </div>
+    )}
+  </>;
+}
+
+// ===== страница =====
+
+type SView = 'hq' | 'people' | 'log' | 'set';
+
+export function HqApp() {
+  const [me, setMe] = useState<Me | null | 'nosql' | undefined>(undefined);
+  const [view, setView] = useState<SView>(() => { const v = new URLSearchParams(location.search).get('v'); return (['hq', 'people', 'log', 'set'] as SView[]).includes(v as SView) ? (v as SView) : 'hq'; });
+  const load = () => { if (!authMe()) { setMe(null); return; } void teamMe().then(setMe); };
+  useEffect(() => { document.title = 'Штаб · Living Muslim'; load(); }, []);
+  const go = (v: SView) => { setView(v); window.scrollTo(0, 0); const u = new URL(location.href); if (v === 'hq') u.searchParams.delete('v'); else u.searchParams.set('v', v); history.replaceState(null, '', u.toString()); };
+  const out = async () => { await signOut(); setMe(null); };
+
+  if (me === undefined) return <div className="hqx"><p className="tiny hqx-pad">Загружаю Штаб…</p></div>;
+  if (me === 'nosql') return <div className="hqx"><div className="hqx-login"><h1>Штаб готовится</h1><p className="tiny">Нужно один раз запустить team.sql в Supabase. До этого Штаб открывается в приложении, как раньше: Профиль → «Для владельца».</p><a className="hqx-btn" href="/app/?go=hq">Открыть в приложении</a></div></div>;
+  if (!authMe() || (me && me.fresh === false && !me.move)) return <div className="hqx"><Login onIn={load} note={authMe() && me?.fresh === false ? 'Для Штаба нужен вход кодом из письма (раз в 30 дней на этом устройстве).' : undefined} /></div>;
+  if (me && me.move === true) {
+    if (!me.fresh) return <div className="hqx"><Login onIn={load} note="Подтверди новую почту супер-админа кодом из письма." /></div>;
+    return <div className="hqx"><div className="hqx-login"><div className="hqx-logo">👑</div><h1>Принять роль супер-админа</h1><p className="tiny">На эту почту ({authMe()?.email}) переносится роль супер-админа Living Muslim. Старая почта останется супер-админом ещё 24 часа.</p>
+      <button type="button" className="hqx-btn g" onClick={async () => { await moveAccept().catch(() => null); load(); }}>Принять роль</button></div></div>;
+  }
+  if (!me) return <div className="hqx"><div className="hqx-login"><div className="hqx-logo">☪</div><h1>Нет доступа</h1><p className="tiny">Почта {authMe()?.email} не в команде Штаба, или доступ выключен.</p><button type="button" className="hqx-btn o" onClick={out}>Войти с другой почты</button><a className="link-btn" href="/app/">Открыть приложение</a></div></div>;
+
+  const sup = me.role === 'super';
+  return (
+    <div className={`hqx${sup && view === 'hq' ? ' wide' : ''}`}>
+      <header className="hqx-top">
+        <Av name={me.name || me.email || '?'} role={me.role!} />
+        <div className="hqx-who"><b>{me.name || me.email}</b><span><Badge role={me.role!} /> {sup ? 'видишь всё' : me.countries?.length ? me.countries.map(flag).join(' ') : ''}</span></div>
+        <a className="hqx-ic" href="/app/" title="Приложение">📱</a>
+        <button type="button" className="hqx-ic" title="Выйти" onClick={out}>⎋</button>
+      </header>
+      {sup ? <>
+        <nav className="hqx-tabs">{([['hq', 'Помощники'], ['people', 'Люди'], ['log', 'Журнал'], ['set', 'Настройки']] as [SView, string][]).map(([v, l]) => <button type="button" key={v} className={view === v ? 'on' : ''} onClick={() => go(v)}>{l}</button>)}</nav>
+        {view === 'hq' && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><AdminPage /></Suspense>}
+        {view === 'people' && <People />}
+        {view === 'log' && <Journal />}
+        {view === 'set' && <Settings me={me} reload={load} />}
+      </> : <MemberHq me={me} />}
+    </div>
+  );
+}
