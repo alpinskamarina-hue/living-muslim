@@ -24,6 +24,15 @@ navigator.serviceWorker?.addEventListener('message', (e) => {
   if (e.data?.type === 'lm-update' && !touched && Date.now() - openedAt < 8000) location.reload();
 });
 
+// Tell the service worker this window is the home-screen app, so a tap on a notification lands here and not in a
+// browser tab (public/sw.js, notificationclick).
+if (matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true) {
+  const say = () => { try { navigator.serviceWorker?.controller?.postMessage({ type: 'lm-standalone' }); } catch { /* */ } };
+  say();
+  navigator.serviceWorker?.addEventListener('controllerchange', say);
+  navigator.serviceWorker?.ready.then(say).catch(() => {});
+}
+
 // Moving from the old address: move.js reloads the page itself, so the app does not start here.
 const moving = Boolean((window as any).__lmMoveIn || (window as any).__lmMoveOut);
 // /umrah is the full Umrah app (path, people, documents, guides), as before: the page itself only carries the
