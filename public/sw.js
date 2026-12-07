@@ -128,12 +128,60 @@ self.addEventListener('push', (e) => {
   }));
 });
 
+// A tap on a notification must land in the home-screen app, not in the browser.
+// 1. The app window tells this worker it runs as an installed app (main.tsx, {type:'lm-standalone'}); such a window
+//    wins over a browser tab with the same page. 2. Once the app was installed on this phone, a tap with no app
+//    window open opens a new one (Android hands in-scope links to the installed app) instead of focusing an old
+//    browser tab. 3. Notifications from the old address (living-muslim.vercel.app) open the new address.
+const OLD_HOST = 'living-muslim.vercel.app';
+const NEW_SITE = 'https://living-muslim.app';
+async function appMarks() {
+  try {
+    const c = await caches.open('lm-local');
+    const r = await c.match('/__lm-standalone');
+    const j = r ? await r.json() : null;
+    return { ids: Array.isArray(j && j.ids) ? j.ids : [], installed: Boolean(j && j.installed) };
+  } catch { return { ids: [], installed: false }; }
+}
+async function markApp(id) {
+  try {
+    const m = await appMarks();
+    const ids = [id, ...m.ids.filter((x) => x !== id)].slice(0, 20);
+    const c = await caches.open('lm-local');
+    await c.put('/__lm-standalone', new Response(JSON.stringify({ ids, installed: true })));
+  } catch { /* */ }
+}
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'lm-standalone' && e.source && e.source.id) e.waitUntil(markApp(e.source.id));
+});
+
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   let url = (e.notification.data && e.notification.data.url) || '/app/';
   if (e.action) url += (url.includes('?') ? '&' : '?') + 'do=' + encodeURIComponent(e.action);
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => {
-    for (const w of ws) if (w.url.includes('/app/') && 'focus' in w) { w.postMessage({ type: 'open', url }); return w.focus(); }
-    return self.clients.openWindow(url);
+  if (location.hostname === OLD_HOST && url.startsWith('/')) url = NEW_SITE + url;
+  const abs = new URL(url, location.origin).href;
+  const sameSite = new URL(abs).origin === location.origin;
+  e.waitUntil(Promise.all([self.clients.matchAll({ type: 'window', includeUncontrolled: true }), appMarks()]).then(async ([ws, m]) => {
+    const pass = (w) => w && 'focus' in w;
+    const show = (w) => { w.postMessage({ type: 'open', url: abs }); return w.focus(); };
+    if (sameSite) {
+      // The home-screen app window first.
+      const app = ws.find((w) => m.ids.includes(w.id) && pass(w));
+      if (app) {
+        if (new URL(app.url).pathname.startsWith('/app')) return show(app);
+        // The app is on another of our pages (a service, /hq): bring it to the page of the notification.
+        if ('navigate' in app) { try { const n = await app.navigate(abs); if (n) return n.focus(); } catch { /* */ } }
+        return show(app);
+      }
+      // No app window: if this phone has the app, open it there; otherwise reuse an open tab with the app.
+      const tab = ws.find((w) => w.url.includes('/app/') && pass(w));
+      if (tab && !m.installed) return show(tab);
+    }
+    const opened = await self.clients.openWindow(abs).catch(() => null);
+    if (opened) return opened;
+    const any = ws.find((w) => w.url.includes('/app/') && pass(w));
+    if (any) return show(any);
+    return null;
   }));
 });
