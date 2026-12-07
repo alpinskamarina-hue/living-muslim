@@ -119,7 +119,8 @@ export const aiDefaultName = (s: Settings) => (s.me === 'f' ? _t("Марьям")
 const aiName0 = (s: Settings) => s.aiName?.trim() || aiDefaultName(s) || _t("Помощник");
 /** The owner's own assistant is «Хадиджа», the secretary of his team (07.12, his choice). «Марьям Катиба» is now only
  *  the voice of the main circle, a separate member of «Штаб». */
-export const aiName = (s: Settings) => { const n = aiName0(s); return isOwner() && /^(марьям|maryam|марьям катиба)$/i.test(n) ? _t("Хадиджа") : n; };
+// 07.12.2026 Ильгиз: у супер-админа (isOwner = активный super в lm_team) главная помощница всегда Хадиджа, не Марьям.
+export const aiName = (s: Settings) => (isOwner() ? _t("Хадиджа") : aiName0(s));
 
 export type AskResult = { text: string; left?: number | null; calls?: { id: string; name: string; input: Record<string, unknown> }[]; content?: unknown[] } | { error: 'signin' | 'limit' | 'nokey' | 'refused' | 'net' | 'busy' };
 
@@ -157,7 +158,7 @@ export async function ask(history: AiMsg[], s: Settings, ctx = '', sec = '', adv
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({
         messages: forModel(history),
-        lang: LANG, name: s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory, sec: sec || undefined, advise: advise || undefined,
+        lang: LANG, name: isOwner() ? 'Хадиджа' : s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory, sec: sec || undefined, advise: advise || undefined,
       }),
     });
     const j = await r.json().catch(() => ({}));
