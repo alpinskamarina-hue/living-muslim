@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
-import { RashidCheck } from './AdminBlogReview';
+import { RashidCheck, blogFix, loadBlog, rashidNote, type Art } from './AdminBlogReview';
 import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
 import {
   RS_TO, rashidCfgSet, rashidKvSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTaskText, rsTasksNew, scInspect,
@@ -257,15 +257,37 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
 
 function Articles({ s, run, busy }: { s: RashidState; run: (w: string) => void; busy: string }) {
   const list = rsReviews(s);
+  const [arts, setArts] = useState<Art[] | null>(null);
+  const [sent, setSent] = useState<Record<string, string>>({});
+  const loadArts = () => loadBlog().then((d) => setArts(d.list)).catch(() => setArts([]));
+  useEffect(() => { void loadArts(); }, []);
+  const fix = async (lang: string, slug: string, note: string) => {
+    const k = `${lang}:${slug}`;
+    setSent((m) => ({ ...m, [k]: 'busy' }));
+    const r = await blogFix(lang, slug, note);
+    setSent((m) => ({ ...m, [k]: r.r === 'ok' ? 'ok' : 'err' }));
+    void loadArts();
+  };
   const blog = (s.urls.fresh || []).filter((u) => u.sec === 'blog');
   return (
     <div className="rsd-art">
-      <p className="tiny">Рашид проверяет каждую статью «SEO Geo», пока она ждёт твоего «Утвердить». Его оценка видна прямо в карточке утверждения (Решить → статья), там же кнопка «Вернуть с замечаниями Рашида». Сам он файл не правит.</p>
+      <p className="tiny">Рашид проверяет каждую статью «SEO Geo», пока она ждёт твоего «Утвердить». Его оценка видна прямо в карточке утверждения (Решить → статья), там же и здесь кнопка «Вернуть авторам с замечаниями Рашида»: замечания уходят в проект «SEO Geo» (blog/_review.json), статья не выйдет, пока не придёт исправленная. Сам Рашид файл не правит.</p>
       {!list.length && <p className="hq-empty">Пока не проверил ни одной статьи. Проверяет по одной каждые 15 минут, когда есть ждущие.</p>}
       {list.slice(0, 12).map((r) => (
         <div key={`${r.lang}${r.slug}`} className="rsd-artc">
           <div className="rsd-art-h"><b>{r.title}</b><small>blog/{r.lang} · {r.slug} · {ago(r.at)}</small></div>
-          <RashidCheck r={r} old={false} busy={false} />
+          {(() => {
+            const a = arts?.find((x) => x.lang === r.lang && x.slug === r.slug);
+            const k = `${r.lang}:${r.slug}`;
+            const can = a && !a.live_at && a.status !== 'fix' && a.status !== 'skip' && a.sha === r.sha && sent[k] !== 'ok';
+            return <>
+              <RashidCheck r={r} old={Boolean(a && a.sha !== r.sha)} busy={sent[k] === 'busy'} onFix={can ? () => fix(r.lang, r.slug, rashidNote(r)) : undefined} />
+              {sent[k] === 'ok' && <p className="tiny rsd-msg">✓ Ушло авторам «SEO Geo». Статья не выйдет, пока не придёт исправленная.</p>}
+              {sent[k] === 'err' && <p className="tiny hk-warn">Не получилось отправить. Проверь интернет и попробуй ещё раз.</p>}
+              {a?.status === 'fix' && sent[k] !== 'ok' && <p className="tiny">У авторов на исправлении.</p>}
+              {a?.live_at && <p className="tiny">Уже вышла: исправить её можно только новой версией от авторов.</p>}
+            </>;
+          })()}
           {r.fixes.length > 0 && <details className="rsd-fx"><summary>Замечания для авторов · {r.fixes.length}</summary><ol>{r.fixes.map((f, i) => <li key={i}>{f}</li>)}</ol></details>}
         </div>
       ))}
