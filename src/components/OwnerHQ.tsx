@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
+import { AgentLearn, TeamLearn } from './AgentLearn';
 import { TeamFace } from './TeamFace';
 import { fbAdmin, type FbAdmin } from '../feedback';
 import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } from '../hq';
@@ -180,8 +181,9 @@ function Inbox({ d, loading, reload, openRoom, openManual }: { d: Data; loading:
 
 // ===== the team =====
 
-function Team({ d, openRoom, reload }: { d: Data; openRoom: (a: AgentId) => void; reload: () => void }) {
+function Team({ d, openRoom, reload }: { d: Data; openRoom: (a: AgentId, v?: string) => void; reload: () => void }) {
   const [how, setHow] = useState(false);
+  const [learn, setLearn] = useState(false);
   const [sheet, setSheet] = useState<AgentId | null>(null);
   const [panel, setPanel] = useState(false);
   const live = AGENTS.filter((a) => !a.soon);
@@ -261,6 +263,9 @@ function Team({ d, openRoom, reload }: { d: Data; openRoom: (a: AgentId) => void
           </div>
         );
       })}
+      {/* «Обучение команды» (07.12.2026): the shared folder «Знания Living Muslim» and every shelf (components/AgentLearn.tsx) */}
+      <button type="button" className="hq-add aln-open" aria-expanded={learn} onClick={() => setLearn((v) => !v)}>{learn ? '▴' : '▾'} 📚 Обучение команды</button>
+      {learn && <TeamLearn openRoom={(a) => openRoom(a as AgentId, 'learn')} />}
       <div className="hq-sec"><span>Можно добавить</span><i>мои идеи</i></div>
       {soon.map((a) => {
         const n = a.manual.reduce((s, k) => s + (d.manual[k] ?? 0), 0);
@@ -428,9 +433,9 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 
 // ===== a room =====
 
-function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void }) {
+function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void; tab?: string }) {
   const a = agentOf(id);
-  const [view, setView] = useState<'work' | 'rules' | 'manual'>('work');
+  const [view, setView] = useState<'work' | 'rules' | 'learn' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : 'work');
   const [sheet, setSheet] = useState(false);
   const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : id === 'rashid' ? <AdminRashid onChange={reload} /> : id === 'muhtasib' ? <AdminMuhtasib onChange={reload} /> : null;
   return (
@@ -446,10 +451,12 @@ function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reloa
       <div className="hk-tabs hq-room-tabs">
         <button type="button" aria-pressed={view === 'work'} onClick={() => setView('work')}>Работа</button>
         <button type="button" aria-pressed={view === 'rules'} onClick={() => setView('rules')}>Правила</button>
+        {id !== 'fb' && <button type="button" aria-pressed={view === 'learn'} onClick={() => setView('learn')}>Обучение</button>}
         {a.manual.length > 0 && <button type="button" aria-pressed={view === 'manual'} onClick={() => setView('manual')}>Ручные экраны</button>}
       </div>
       {view === 'work' && work}
       {view === 'rules' && <Rules id={id} d={d} reload={reload} />}
+      {view === 'learn' && id !== 'fb' && <AgentLearn agent={id} />}
       {view === 'manual' && (
         <div className="hq-links">
           <p className="tiny">На случай, если захочешь проверить сам.</p>
@@ -597,7 +604,8 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     upostCheck().then((k) => { if (k > 0) loadAll().then(setD).catch(() => {}); }).catch(() => {});
   }, [d.uposts]);
   const scrollTop = () => top.current?.scrollIntoView({ block: 'start' });
-  const go = (v: View) => { setView(v); setRoom(null); setMan(null); scrollTop(); };
+  const [navN, setNavN] = useState(0); // a tap on a tab starts that tab from its top (Команда → list, not an open panel)
+  const go = (v: View) => { setView(v); setRoom(null); setMan(null); setNavN((x) => x + 1); scrollTop(); };
   const openRoom = (id: AgentId, v?: string) => { if (v === 'blog') { try { sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } } setView('team'); setRoom({ id, v }); setMan(null); scrollTop(); };
   const openManual = (k: ManualKey) => { setView('manual'); setMan(k); setRoom(null); scrollTop(); };
   const n = d.at ? waitCount(d) : 0;
@@ -612,7 +620,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
         ))}
       </nav>
       {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} />}
-      {view === 'team' && (room ? <Room key={room.id} id={room.id} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team d={d} openRoom={(id) => openRoom(id)} reload={reload} />)}
+      {view === 'team' && (room ? <Room key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} />)}
       {view === 'ask' && <TeamChat />}
       {view === 'manual' && (man ? (
         <div className="hq-man-open">

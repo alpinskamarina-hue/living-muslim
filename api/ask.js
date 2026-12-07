@@ -19,6 +19,7 @@ import { khabarOwner } from './_khabar.js';
 import { bashirOwner } from './_bashir.js';
 import { rashidOwner } from './_rashid.js';
 import { agentAsk } from './_agent_ask.js';
+import { learnOwner } from './_learn.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
 
@@ -31,7 +32,7 @@ const MAX_CHARS = 4000;
 
 // Every answer is counted for «Оплаты» (api/_aicost.js), by who spends it.
 const client = aiClient('app');
-const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost') };
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost'), khazin: aiClient('khazin'), learn: aiClient('learn') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -298,6 +299,8 @@ export default async function handler(req, res) {
   if (b.op === 'bashir') return bashirOwner(res, b, token, AI.bashir, process.env.PUSH_SECRET);
   // «Спросить» in the room of one assistant (Хадиджа, Катиба, Амин, Хазин, Хабар, Башир, Мухтасиб): api/_agent_ask.js.
   if (b.op === 'agent') return agentAsk(res, b, token, AI);
+  // «Обучение» of the assistants (07.12.2026): add a material, read it, propose rules (api/_learn.js). Only the owner.
+  if (b.op === 'learn') return learnOwner(res, b, token, AI.learn);
   // «Штаб» → Рашид (SEO и GEO): «Проверить сейчас», «Спросить Рашида» (api/_rashid.js). Сам ничего не публикует.
   if (b.op === 'rashid') return rashidOwner(res, b, token, AI.rashid, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
   // «Штаб» → Мухтасиб (модератор): «Проверить сейчас» (api/_muhtasib.js). Наказывает только владелец.
