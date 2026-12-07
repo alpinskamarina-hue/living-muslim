@@ -9241,6 +9241,24 @@ body:has(.cf-menu) .ai-fab { display: none; }
 @keyframes rgPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rg-welcome, .rg-big { animation: none; } }
 
+/* Consent sheet (07.12.2026) */
+.cs-dim, .cs-sheet { z-index: 70; }
+.cs-chk { display: flex; gap: 10px; align-items: flex-start; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 8px 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); cursor: pointer; }
+.cs-chk input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--green-2); }
+.cs-chk em { font-style: normal; font-size: 11px; font-weight: 800; color: #a2321e; margin-left: 2px; }
+.cs-chk small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 3px; }
+.cs-chk a, .cs-sheet .em-p a, .onb-legal a { color: var(--gold, #9a7224); text-decoration: underline; }
+.cs-sheet .big-btn { width: 100%; margin-top: 8px; }
+.cs-sheet .big-btn:disabled { opacity: .45; }
+.cs-sheet a.em-later { display: block; text-align: center; }
+.onb-legal { font-size: 11.5px; color: var(--ink-2); line-height: 1.45; text-align: center; margin: 10px 4px 0; }
+.cs-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+.cs-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+.cs-row small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+.cs-row a, .cs-row .link-btn { flex: none; color: var(--gold); font-size: 13px; }
+.cs-warn { background: var(--gold-soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin: 6px 0 10px; }
+.cs-warn p { margin: 0 0 8px; }
+
 /* ===== Ноутбук и планшет (07.12.2026, макет desktop-layout утверждён Ильгизом) =====
    One app, only the layout changes. Phone (< 700px): untouched. Tablet (700–1099px): a narrow column of tabs on the left.
    Laptop (≥ 1100px): menu on the left, the content column in the middle, a useful column (.dk-rail) on the right.

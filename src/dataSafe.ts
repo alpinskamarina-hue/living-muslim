@@ -1,6 +1,7 @@
 // «Твои данные — только у тебя» (макет 04.12, утверждён). Personal data lives on the phone (qadam.v1).
 // Three ways to protect it: the home screen (the browser stops clearing it), a file copy, and, for people
 // who signed in, a copy in the cloud (supabase/backup.sql) that comes back on a new phone.
+import { needConsent } from './consent';
 import type { AppState } from './types';
 import { accessToken, authMe } from './auth';
 import { isCounted } from './store';
@@ -66,6 +67,7 @@ export async function cloudGet(): Promise<AppState | null> { try { const d = (aw
 export async function setCloud(on: boolean) {
   const id = authMe()?.id;
   if (!id) return;
+  if (on && !(await needConsent('cloud'))) return;
   if (on) put(OFF, null);
   else { put(OFF, id); put(AT, null); meta.at = ''; saveMeta(); await call('lm_backup_delete').catch(() => {}); }
   window.dispatchEvent(new Event('lm-cloud'));
