@@ -273,6 +273,11 @@ const checkDeploy = () => timed(async () => {
   const ago = Math.round((Date.now() - Date.parse(c.commit?.committer?.date || c.commit?.author?.date)) / 60000);
   // A fresh merge is being built right now: give it 30 minutes.
   if (ago < 30) return { ok: true, note: `собирается новое (${c.sha.slice(0, 7)})` };
+  // Only blog drafts since the live commit (blog/*): they go out with the blog rebuild at 07:49 (api/_blog.js),
+  // not a failed deploy (07.12: 10 false yellow checks a night for a draft of tomorrow's article).
+  const cmp = await fetch(`https://api.github.com/repos/${REPO}/compare/${live}...${c.sha}`, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'LivingMuslim-Hakim' }, signal: T10() }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  const files = (cmp?.files || []).map((f) => f.filename);
+  if (cmp?.status === 'ahead' && files.length && files.length < 300 && files.every((f) => f.startsWith('blog/'))) return { ok: true, note: `в main только статьи блога (${c.sha.slice(0, 7)}), выйдут с пересборкой в 07:49` };
   return { ok: false, note: `в main ${c.sha.slice(0, 7)} уже ${ago} мин, а на сайте ${live.slice(0, 7)}: выкладка не прошла` };
 });
 
