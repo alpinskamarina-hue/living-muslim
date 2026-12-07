@@ -22,8 +22,8 @@ export const KH_DEFAULT = {
 };
 export const khCfg = (S) => { const c = { ...KH_DEFAULT, ...((S && S.kh) || {}) }; c.rules = { ...KH_DEFAULT.rules, ...(((S && S.kh) || {}).rules || {}) }; return c; };
 
-export const AGENT_NAME = { hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', fb: 'Обращений', katiba: 'Марьям Катибы' };
-export const AGENT_NOM = { hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', fb: 'Обращения', katiba: 'Марьям Катиба' };
+export const AGENT_NAME = { hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', rashid: 'Рашида', fb: 'Обращений', katiba: 'Марьям Катибы' };
+export const AGENT_NOM = { hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', rashid: 'Рашид', fb: 'Обращения', katiba: 'Марьям Катиба' };
 const URGENT = new Set(['break', 'security', 'crowd', 'money_bad', 'money_big', 'spend', 'mail_vip']);
 
 function amsterdam(at = new Date()) {
@@ -41,6 +41,7 @@ export function guessAgent(title) {
   if (t.startsWith('амин')) return 'amin';
   if (t.startsWith('хабар')) return 'khabar';
   if (t.startsWith('башир')) return 'bashir';
+  if (t.startsWith('рашид')) return 'rashid';
   if (t.includes('катиба')) return 'katiba';
   return 'hakim';
 }

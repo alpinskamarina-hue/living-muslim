@@ -5,7 +5,7 @@ import { useId } from 'react';
 // a gold badge with the role sign. Own: the role colour and the role sign.
 // A new assistant = one entry in TEAM below; everything else is drawn by <TeamFace id="…" />.
 
-export type TeamSign = 'list' | 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe' | 'mail' | 'horn';
+export type TeamSign = 'list' | 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe' | 'mail' | 'horn' | 'seo';
 export type TeamLook = 'brother' | 'brother2' | 'brother3' | 'sister' | 'pair';
 export interface TeamMember { name: string; role: string; c1: string; c2: string; sign: TeamSign; look: TeamLook }
 
@@ -23,6 +23,8 @@ export const TEAM: Record<string, TeamMember> = {
   khabar: { name: 'Хабар', role: 'новости уммы', c1: '#5b6fb0', c2: '#22305e', sign: 'globe', look: 'brother' },
   // Башир, the marketer (hired 06.12.2026)
   bashir: { name: 'Башир', role: 'маркетолог', c1: '#2f9a8f', c2: '#0b4f4a', sign: 'horn', look: 'brother2' },
+  // Рашид, SEO и GEO (hired 07.12.2026)
+  rashid: { name: 'Рашид', role: 'SEO и GEO', c1: '#8a5fb8', c2: '#3d2260', sign: 'seo', look: 'brother' },
   khazin: { name: 'Хазин', role: 'казна и оплаты', c1: '#a8792a', c2: '#5e4010', sign: 'coin', look: 'brother3' },
 };
 
@@ -37,6 +39,7 @@ const SIGN: Record<TeamSign, JSX.Element> = {
   heart: <path d="M12 20 C5 15 3 11 4.5 8 C6 5 10 5 12 8 C14 5 18 5 19.5 8 C21 11 19 15 12 20Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />,
   mail: <><rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 7 L12 13 L20 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></>,
   horn: <><path d="M4 10 V14 H7 L15 18 V6 L7 10 Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M18 9 C19.5 10.5 19.5 13.5 18 15 M8 14 L9 19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></>,
+  seo: <><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M15.3 15.3 L21 21" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /><polyline points="7,13 9.5,10.5 11,12 14,8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>,
   globe: <><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 12 H20 M12 4 C8 8 8 16 12 20 C16 16 16 8 12 4" fill="none" stroke="currentColor" strokeWidth="1.7" /></>,
 };
 

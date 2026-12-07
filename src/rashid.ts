@@ -1,0 +1,80 @@
+// «Рашид · SEO и GEO» (07.12.2026, mockup /mnt/project-files/rashid approved): data of «Штаб» → Рашид
+// (supabase/rashid.sql) and his server actions (api/ask.js op 'rashid' → api/_rashid.js).
+// He finds, explains and proposes; he never changes the site, the base or an article himself.
+import { accessToken } from './auth';
+import type { RsTrack } from './rashidBase';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+
+export type RsTo = 'hakim' | 'blog' | 'khabar' | 'bashir' | 'owner';
+export const RS_TO: Record<RsTo, string> = { hakim: 'Хаким', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', owner: 'Ты' };
+export type RsSec = 'news' | 'blog' | 'cities' | 'quran' | 'pages';
+
+export interface RsRule { id: string; t: string; on?: boolean; at: string; from?: string }
+export interface RsProp { id: string; t: string; why: string; at: string }
+export interface RsCfg {
+  hired?: boolean; off?: boolean; limit?: number; treg?: number;
+  rules?: RsRule[]; props?: RsProp[]; props_no?: string[]; base_off?: Record<string, boolean>;
+  qs?: string[]; track?: RsTrack[]; engines_off?: Record<string, boolean>;
+}
+export interface RsQuery { q: string; clicks: number; impr: number; pos: number; was: number | null }
+export interface RsGsc {
+  until: string; week: { clicks: number; impr: number; from: string }; prev: { clicks: number; impr: number };
+  spark: { d: string; impr: number; clicks: number }[]; pages: number; pages_by: Partial<Record<RsSec, number>>;
+  queries: RsQuery[]; near: RsQuery[]; countries: { c: string; impr: number; clicks: number }[];
+}
+export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
+export interface RsDay { at: string; gsc: RsGsc; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
+export interface RsTask { id: string; to: RsTo; t: string; why: string; st: 'new' | 'ok' | 'done' | 'no'; at: string; from: string }
+export interface RsWeek { at: string; numbers: Record<string, unknown>; head: string; best: string; worst: string; steps: RsTask[] }
+export interface RsEngineRes { named?: boolean; cited?: boolean; brands?: string[]; hosts?: string[]; said?: string; error?: string }
+export interface RsGeoQ { q: string; ru: boolean; at: string; by: Record<string, RsEngineRes> }
+export interface RsGeo { at: string; total: number; named: number; by_engine: Record<string, { named: number; cited: number; asked: number }>; brands: [string, number][]; res: RsGeoQ[]; summary?: string; actions?: { to: RsTo; t: string }[] }
+export interface RsSerpRow { q: string; lang: string; c: string; pos: number | null; url: string | null; top?: string[]; was?: number | null; error?: string }
+export interface RsReview { sha: string; lang: string; slug: string; title: string; at: string; score: number; checks: { st: 'ok' | 'warn' | 'bad'; t: string }[]; fixes: string[]; summary: string; facts?: Record<string, unknown> }
+export interface RsUrl { url: string; sec: RsSec; first_seen: string; google: '' | 'yes' | 'no' | 'err'; note: string; checked: string | null; sent: string | null }
+type Kv<T> = { k: string; v: T; at: string };
+export interface RashidState {
+  cfg: RsCfg;
+  st: {
+    last?: string; day?: string; week?: string; spent?: { m: string; ai: number; treg: number };
+    sitemap?: { at: string; n: number; fresh: number; seed: boolean }; sitemap_err?: string; day_err?: string; week_err?: string;
+    geo?: { on: boolean; week: string; i?: number; res?: RsGeoQ[]; done?: string };
+  };
+  days: Kv<RsDay>[]; weeks: Kv<RsWeek>[]; geo: Kv<RsGeo>[]; serp: Kv<{ at: string; rows: RsSerpRow[] }>[];
+  reviews: Record<string, RsReview>; tasks: { list: RsTask[] } | null;
+  urls: { known: number; fresh: RsUrl[]; by: Partial<Record<RsSec, { n: number; yes: number; no: number }>> };
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const t = await accessToken();
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t ?? KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(r.status === 404 ? 'nosql' : String(r.status));
+  return (await r.json()) as T;
+}
+export async function rashidOp<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T & { error?: string; detail?: string }> {
+  const t = await accessToken();
+  const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'rashid', ...body }) });
+  return r.json().catch(() => ({ error: 'net' }));
+}
+
+export const rashidLoad = (days = 8) => rpc<RashidState | null>('lm_rashid_state', { p_days: days });
+export const rashidCfgSet = (c: RsCfg) => rpc<RsCfg>('lm_rashid_cfg_set', { p_cfg: c });
+export const rashidKvSet = (k: string, v: unknown) => rpc<unknown>('lm_rashid_kv_set', { p_k: k, p_v: v });
+
+/** Weekly steps waiting for the owner's «Подтвердить». */
+export const rsTasksNew = (s: RashidState | null) => (s?.cfg?.hired ? (s.tasks?.list || []).filter((x) => x.st === 'new') : []);
+/** Skill proposals he made and the owner has not answered. */
+export const rsPropsNew = (s: RashidState | null) => {
+  if (!s?.cfg?.hired) return [];
+  const no = new Set(s.cfg.props_no || []);
+  const have = new Set((s.cfg.rules || []).map((r) => r.from));
+  return (s.cfg.props || []).filter((p) => !no.has(p.id) && !have.has(p.id));
+};
+/** Articles he reviewed (newest first). */
+export const rsReviews = (s: RashidState | null) => Object.values(s?.reviews || {}).sort((a, b) => b.at.localeCompare(a.at));
+/** The text a task gets when it is copied for Claude, Хаким or the project «SEO Geo». */
+export const rsTaskText = (x: RsTask) => `Задача от Рашида (SEO и GEO) для ${RS_TO[x.to] ?? x.to}: ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}`;
+/** Search Console page for one address, where the owner presses «Запросить индексацию». */
+export const scInspect = (url: string) => `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent('sc-domain:living-muslim.app')}&id=${encodeURIComponent(url.startsWith('http') ? url : `https://living-muslim.app${url}`)}`;

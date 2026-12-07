@@ -9631,6 +9631,106 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .hqx-toapp { flex: none; padding: 8px 11px; border-radius: 10px; background: rgba(255,255,255,.14); color: #fff; text-decoration: none; font: 700 12.5px var(--f-body); white-space: nowrap; }
 @media (min-width: 760px) { .hqx-side .hqx-top .hqx-toapp { display: none; } }
 
+/* ===== Рашид · SEO и GEO (07.12.2026, components/AdminRashid.tsx). Prefix rsd- ===== */
+.rsd-room { --rsd: #3d2260; --rsd2: #8a5fb8; }
+.rsd-room .hk-tabs button[aria-pressed='true'] { background: #3d2260; border-color: #3d2260; }
+.rsd-btn { background: #3d2260 !important; border-color: #3d2260 !important; }
+.rsd-hire { background: color-mix(in srgb, #8a5fb8 10%, var(--surface)); border-color: color-mix(in srgb, #8a5fb8 40%, var(--line)); text-align: center; }
+.rsd-hire h3 { color: #3d2260; }
+:root[data-theme="dark"] .rsd-hire h3 { color: #d7bff0; }
+.rsd-does { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 11px; }
+.rsd-does p { margin: 5px 0; font-size: 13px; line-height: 1.4; }
+.rsd-msg { background: color-mix(in srgb, #8a5fb8 10%, var(--surface)); border-radius: 10px; padding: 6px 9px; }
+.rsd-hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; }
+.rsd-hero.one { grid-template-columns: 1fr; }
+.rsd-hero > div { background: linear-gradient(135deg, #3d2260, #6b4296); color: #f3eafc; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; }
+.rsd-hero > div + div { background: color-mix(in srgb, #8a5fb8 14%, var(--surface)); color: var(--ink); border: 1px solid color-mix(in srgb, #8a5fb8 35%, var(--line)); }
+.rsd-hero b { font-size: 24px; line-height: 1.1; }
+.rsd-hero span { font-size: 12.5px; font-weight: 600; }
+.rsd-hero small { font-size: 11px; opacity: .8; }
+.rsd-d { display: block; font-size: 11px; font-weight: 700; color: #6b4296; }
+:root[data-theme="dark"] .rsd-d { color: #d7bff0; }
+.rsd-spark { display: flex; align-items: flex-end; gap: 3px; height: 56px; padding: 4px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.rsd-spark i { flex: 1; background: #8a5fb8; border-radius: 3px 3px 0 0; }
+.rsd-say { display: flex; gap: 8px; align-items: flex-start; background: color-mix(in srgb, #8a5fb8 9%, var(--surface)); border: 1px solid color-mix(in srgb, #8a5fb8 30%, var(--line)); border-radius: 14px; padding: 8px 10px; }
+.rsd-say p { margin: 0; font-size: 13px; line-height: 1.5; }
+.rsd-say.big p { font-size: 14px; }
+.rsd-adv, .rsd-task { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.rsd-adv p, .rsd-task p { margin: 0; font-size: 13.2px; line-height: 1.45; }
+.rsd-adv small, .rsd-task small { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+.rsd-adv .kt-acts, .rsd-task .kt-acts { margin-top: 2px; }
+.rsd-prop { border-color: color-mix(in srgb, #d9a400 45%, var(--line)); }
+.rsd-task.rsd-ts-done, .rsd-task.rsd-ts-no { opacity: .65; }
+.rsd-tasks { display: flex; flex-direction: column; gap: 6px; }
+.rsd-to { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 7px; margin-right: 3px; background: #efe6f8; color: #3d2260; vertical-align: 1px; }
+.rsd-to.t-hakim { background: #e1ebf4; color: #132a40; } .rsd-to.t-khabar { background: #e4e8f5; color: #22305e; }
+.rsd-to.t-bashir { background: #dff1ee; color: #0b4f4a; } .rsd-to.t-blog { background: #e3f1e8; color: #0b3f27; } .rsd-to.t-owner { background: #f6ead2; color: #5e4010; }
+:root[data-theme="dark"] .rsd-to { filter: brightness(.85); }
+.rsd-sec { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; }
+.rsd-sec-h { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; background: none; border: 0; padding: 3px 0; font: inherit; color: var(--ink); text-align: left; flex-wrap: wrap; }
+.rsd-sec-h b { font-size: 13.5px; }
+.rsd-g { font-style: normal; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
+.rsd-g.ok { background: #e2f2e6; color: #1f6a3f; } .rsd-g.bad { background: #fbe4de; color: #a2321e; } .rsd-g.wait { background: #efeae0; color: #6b5d45; }
+.rsd-url { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 5px 0; border-top: 1px dashed var(--line); font-size: 12.5px; }
+.rsd-url a { color: var(--ink); word-break: break-all; }
+.rsd-url small { flex-basis: 100%; color: var(--ink-2); font-size: 11.8px; line-height: 1.4; }
+.rsd-url small a { color: #6b4296; font-weight: 700; }
+.rsd-tbl { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.rsd-tr { display: grid; grid-template-columns: 1fr 64px 44px 52px; gap: 4px; padding: 6px 10px; font-size: 12.5px; border-top: 1px solid var(--line); align-items: center; }
+.rsd-tr.s { grid-template-columns: 1fr 44px 72px; }
+.rsd-tr.h { border-top: 0; font-size: 11px; font-weight: 700; color: var(--ink-2); background: color-mix(in srgb, #8a5fb8 7%, var(--surface)); }
+.rsd-tr > span:not(:first-child) { text-align: right; }
+.rsd-tr small { display: block; font-size: 10.8px; color: var(--ink-2); }
+.rsd-mv { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink-2); }
+.rsd-mv.mv-up { color: #1f6a3f; } .rsd-mv.mv-down { color: #a2321e; }
+.rsd-f { margin: 0; }
+.rsd-cc span { font-size: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 3px 9px; }
+.rsd-eng { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px; display: flex; flex-direction: column; gap: 7px; }
+.rsd-eng > div { display: grid; grid-template-columns: 82px 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.rsd-eng i { display: block; height: 10px; border-radius: 5px; background: #8a5fb8; }
+.rsd-eng b { font-size: 12px; white-space: nowrap; }
+.rsd-e { font-weight: 700; }
+.rsd-ex { display: flex; flex-direction: column; gap: 4px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; font: inherit; color: var(--ink); }
+.rsd-ex b { font-size: 13px; }
+.rsd-ex > span { display: flex; flex-wrap: wrap; gap: 4px; }
+.rsd-ex > span i { font-style: normal; font-size: 11px; border-radius: 99px; padding: 1px 7px; background: #efeae0; color: #6b5d45; }
+.rsd-ex > span i.yes { background: #e2f2e6; color: #1f6a3f; } .rsd-ex > span i.no { background: #fbe4de; color: #a2321e; }
+.rsd-ex small { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+.rsd-said { border-top: 1px dashed var(--line); padding-top: 4px; }
+.rsd-check { background: color-mix(in srgb, #8a5fb8 7%, var(--surface)); border: 1px solid color-mix(in srgb, #8a5fb8 30%, var(--line)); border-radius: 14px; padding: 7px 10px; display: flex; flex-direction: column; gap: 3px; margin: 6px 0; }
+.rsd-check-h { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; width: 100%; }
+.rsd-check-h > span { flex: 1; display: flex; flex-direction: column; }
+.rsd-check-h b { font-size: 13px; } .rsd-check-h small { font-size: 11.8px; color: var(--ink-2); line-height: 1.35; }
+.rsd-score { font-style: normal; font-weight: 800; font-size: 16px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; background: #1f6a3f; }
+.rsd-score.mid { background: #b07d12; } .rsd-score.low { background: #a2321e; }
+.rsd-ck { margin: 0; font-size: 12.5px; line-height: 1.4; display: flex; gap: 6px; }
+.rsd-ck i { font-style: normal; font-weight: 800; width: 16px; flex: none; text-align: center; }
+.rsd-ck.ok i { color: #1f6a3f; } .rsd-ck.warn i { color: #b07d12; } .rsd-ck.bad i { color: #a2321e; }
+.rsd-fixbtn { align-self: flex-start; margin-top: 3px; }
+.rsd-artc { display: flex; flex-direction: column; gap: 2px; }
+.rsd-art-h b { display: block; font-size: 13.5px; } .rsd-art-h small { font-size: 11.5px; color: var(--ink-2); }
+.rsd-fx { font-size: 12.5px; } .rsd-fx summary { cursor: pointer; color: #6b4296; font-weight: 700; margin: 2px 0; }
+.rsd-fx ol { margin: 4px 0; padding-left: 20px; line-height: 1.45; }
+.rsd-rule > span:first-child { display: flex; flex-direction: column; font-size: 13px; }
+.rsd-rule small { font-size: 11px; color: var(--ink-2); }
+.rsd-rule-a { display: flex; align-items: center; gap: 8px; flex: none; }
+.rsd-base-h { display: flex; gap: 8px; align-items: center; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; flex: 1; font-size: 13px; }
+.rsd-base-h small { display: block; font-size: 11px; color: var(--ink-2); }
+.rsd-ic { font-size: 18px; }
+.rsd-rules { margin: 2px 0 8px; padding-left: 22px; font-size: 12.3px; line-height: 1.45; color: var(--ink-2); }
+.rsd-rules li { margin: 3px 0; }
+.rsd-bw { margin: 0; font-size: 13px; line-height: 1.45; }
+.rsd-bw .ok { color: #1f6a3f; } .rsd-bw .bad { color: #a2321e; }
+.rsd-line { display: contents; }
+.rsd-mem { align-self: stretch; display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #f6efe0; border: 1px solid #e5d5ae; border-radius: 12px; padding: 6px 9px; font-size: 12.3px; }
+:root[data-theme="dark"] .rsd-mem { background: #352d1d; border-color: #5d4f2e; }
+.rsd-set select { border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
+.rsd-runs .ghost-btn { font-size: 12px; padding: 6px 10px; }
+.rsd-pane { display: flex; flex-direction: column; gap: 4px; }
+.rsd-room .bs-add .ghost-btn { width: auto; flex: none; min-height: 0; margin: 0; padding: 8px 12px; }
+.rsd-room .kh-run .ghost-btn { width: auto; flex: 1 1 140px; }
+.rsd-pane .kh-off span, .rsd-pane .kh-tog > span { color: var(--ink); }
+.rsd-pane .kh-tog small, .rsd-pane .kh-off small { display: block; color: var(--ink-2); font-size: 11px; }
 /* Штаб → «Аналитика» (HqStats.tsx) и «Пользователи» (HqUsers.tsx), 07.12.2026. Prefixes .hqx-st- and .hqx-u- only. */
 @media (max-width: 759px) {
   .hqx-tabs { overflow-x: auto; scrollbar-width: none; }

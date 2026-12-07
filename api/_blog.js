@@ -136,7 +136,7 @@ async function isLive(a) {
   return t.includes('BlogPosting') && !t.includes('class="draftbar"');
 }
 
-async function indexNow(urls) {
+export async function indexNow(urls) {
   if (!urls.length) return false;
   const r = await fetch('https://api.indexnow.org/indexnow', {
     method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -146,8 +146,8 @@ async function indexNow(urls) {
   return Boolean(r && (r.status === 200 || r.status === 202));
 }
 
-const GSC_SCOPES = ['https://www.googleapis.com/auth/webmasters'];
-async function googleIndexed(tok, url) {
+export const GSC_SCOPES = ['https://www.googleapis.com/auth/webmasters'];
+export async function googleIndexed(tok, url) {
   const r = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
     method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ inspectionUrl: url, siteUrl: GSC_SITE, languageCode: 'ru' }), signal: AbortSignal.timeout(20000),
@@ -156,7 +156,7 @@ async function googleIndexed(tok, url) {
   const s = (await r.json()).inspectionResult?.indexStatusResult || {};
   return { yes: s.verdict === 'PASS', note: String(s.coverageState || s.verdict || '').slice(0, 200) };
 }
-async function resubmitSitemap(tok) {
+export async function resubmitSitemap(tok) {
   const r = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(GSC_SITE)}/sitemaps/${encodeURIComponent(`${SITE}/sitemap.xml`)}`, {
     method: 'PUT', headers: { Authorization: `Bearer ${tok}` }, signal: AbortSignal.timeout(15000),
   }).catch(() => null);

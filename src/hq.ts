@@ -31,7 +31,7 @@ export const MANUAL: Record<ManualKey, [string, string]> = {
   courses: ['Курсы', 'видео и порядок'],
 };
 
-export type AgentId = 'khadija' | 'hakim' | 'katiba' | 'fb' | 'amin' | 'mod' | 'khazin' | 'khabar' | 'bashir';
+export type AgentId = 'khadija' | 'hakim' | 'katiba' | 'fb' | 'amin' | 'mod' | 'khazin' | 'khabar' | 'bashir' | 'rashid';
 export interface Agent {
   id: AgentId;
   name: string;
@@ -57,6 +57,8 @@ export const AGENTS: Agent[] = [
   { id: 'khabar', name: 'Хабар', role: 'Новости уммы', does: 'Читает новостные ленты каждые 4 часа, приносит новости на проверку', manual: [] },
   // Башир = маркетолог since 06.12.2026 (src/bashir.ts, components/AdminBashir.tsx, api/_bashir.js, supabase/bashir.sql).
   { id: 'bashir', name: 'Башир', role: 'Маркетолог', does: 'Ищет вопросы в соцсетях и блогах, пишет ответы твоим голосом', manual: [] },
+  // Рашид = SEO и GEO since 07.12.2026 (src/rashid.ts, components/AdminRashid.tsx, api/_rashid.js, supabase/rashid.sql).
+  { id: 'rashid', name: 'Рашид', role: 'SEO и GEO', does: 'Следит, чтобы нас находили в Google и в ИИ-поиске; проверяет статьи до выхода', manual: [] },
   { id: 'mod', name: 'Модератор', role: 'Жалобы, анкеты никаха, гиды, учителя, халяль-знаки', does: '', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'], soon: true, letter: 'М' },
   // Хазин = вся касса since 06.12.2026 (src/khazin.ts, components/AdminKhazin.tsx, api/_khazin.js, supabase/khazin.sql):
   // payments in, spending on services out (Хаким's «Оплаты» moved here), the export for the accountant.
