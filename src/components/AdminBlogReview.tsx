@@ -3,6 +3,8 @@ import { useSent, sentTime, copyText } from '../sentMark';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { KatibaFace } from '../aiLook';
+import { rashidLoad, type RsReview } from '../rashid';
+import { TeamFace } from './TeamFace';
 
 // Blog under the owner's control (06.12.2026). The SEO Geo project puts articles into blog/ru and blog/en; every
 // article waits for him here («Для владельца» → Катиба → «Статьи блога»): read it in full, «Утвердить» (it goes out
@@ -146,12 +148,44 @@ function Reader({ a, pair, onClose, onDone }: { a: Art; pair: Art | null; onClos
 
 const FIX_CHIPS = ['Неточность в хадисе или аяте', 'Короче', 'Другой заголовок', 'Проще язык'];
 
+// Рашид (SEO и GEO) reviews each article while it waits (api/_rashid.js → rashid_kv 'rev:<lang>:<slug>'). One load per page.
+let rsReviews: Promise<Record<string, RsReview>> | null = null;
+function useRsReview(a: Art) {
+  const [r, setR] = useState<RsReview | null>(null);
+  useEffect(() => {
+    rsReviews ||= rashidLoad(1).then((s) => (s?.cfg?.hired ? s.reviews || {} : {})).catch(() => ({}));
+    let on = true;
+    rsReviews.then((m) => { if (on) setR(m[`${a.lang}:${a.slug}`] ?? null); });
+    return () => { on = false; };
+  }, [a.lang, a.slug]);
+  return r;
+}
+const RS_ICON = { ok: '✓', warn: '!', bad: '✕' } as const;
+/** «Рашид проверил»: score, checks and «Вернуть с замечаниями Рашида» (the points go to the authors like «Поправить»). */
+export function RashidCheck({ r, old, busy, onFix }: { r: RsReview; old: boolean; busy: boolean; onFix?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const cls = r.score >= 80 ? 'ok' : r.score >= 60 ? 'mid' : 'low';
+  const shown = open ? r.checks : r.checks.filter((c) => c.st !== 'ok').slice(0, 3);
+  return (
+    <div className="rsd-check">
+      <button type="button" className="rsd-check-h" onClick={() => setOpen((v) => !v)}>
+        <TeamFace id="rashid" size={22} /><span><b>Рашид проверил</b><small>{old ? 'проверял прошлую версию' : r.summary}</small></span><i className={`rsd-score ${cls}`}>{r.score}</i>
+      </button>
+      {shown.map((c, i) => <p key={i} className={`rsd-ck ${c.st}`}><i>{RS_ICON[c.st]}</i>{c.t}</p>)}
+      {!open && r.checks.length > shown.length && <button type="button" className="link-btn" onClick={() => setOpen(true)}>Все проверки ({r.checks.length})</button>}
+      {onFix && r.fixes.length > 0 && <button type="button" className="ghost-btn rsd-fixbtn" disabled={busy} onClick={onFix}>Вернуть с замечаниями Рашида ({r.fixes.length})</button>}
+    </div>
+  );
+}
+export const rashidNote = (r: RsReview) => `Замечания Рашида (SEO и GEO):\n${r.fixes.map((f, i) => `${i + 1}. ${f}`).join('\n')}`;
+
 function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; fix: boolean; setFix: (v: boolean) => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState('');
   const [move, setMove] = useState(false);
   const mic = useMic(setQ);
+  const rs = useRsReview(a);
   const both = pair ? `${a.lang.toUpperCase()} + ${pair.lang.toUpperCase()}` : '';
   const go = async (act: string, extra: Record<string, unknown> = {}) => {
     setBusy(true); setMsg('');
@@ -177,6 +211,7 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
     <div className="bl-acts">
       {msg && <p className="tiny bl-msg">{msg}</p>}
       {a.status === 'fix' && !msg && <p className="tiny bl-msg">Твои правки у авторов:{'\n'}{a.note}</p>}
+      {rs && <RashidCheck r={rs} old={rs.sha !== a.sha} busy={busy} onFix={a.status === 'fix' || rs.sha !== a.sha ? undefined : () => go('fix', { note: rashidNote(rs) })} />}
       {fix ? (
         <div className="kt-fix">
           <div className="kt-chips">

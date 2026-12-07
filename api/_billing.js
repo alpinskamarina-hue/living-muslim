@@ -167,7 +167,7 @@ export function aiEstimate(raw, now = new Date()) {
 // ===== the picture =====
 
 const SRC_NAMES = { app: 'Марьям и Юсуф в приложении', guest: 'Помощник на лендинге', hakim: 'Хаким', katiba: 'Катиба (главный круг)', blog: 'Статьи блога', book: 'Книги с пересказом',
-  food: 'Фото еды и чеки', translate: 'Перевод в кругах', khutba: 'Перевод хутбы', circle: 'ИИ в кругах', remember: 'Память помощника', transcribe: 'Итоги голосовых', hq: 'Штаб: «Спросить команду»', amin: 'Амин (почта)', khabar: 'Хабар (новости)', bashir: 'Башир (маркетолог)' };
+  food: 'Фото еды и чеки', translate: 'Перевод в кругах', khutba: 'Перевод хутбы', circle: 'ИИ в кругах', remember: 'Память помощника', transcribe: 'Итоги голосовых', hq: 'Штаб: «Спросить команду»', amin: 'Амин (почта)', khabar: 'Хабар (новости)', bashir: 'Башир (маркетолог)', rashid: 'Рашид (SEO и GEO)' };
 
 export async function billingPicture(raw, oidc, now = new Date()) {
   const S = { days: 7, pct: 80, spike: 3, remind: 3, ...(raw.settings?.pay || {}) };

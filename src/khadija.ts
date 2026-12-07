@@ -42,5 +42,5 @@ export async function khDigestNow(): Promise<{ ok: boolean; r?: string; error?: 
   return r.ok ? { ok: true, r: String(j.r ?? '') } : { ok: false, error: String(j.error ?? r.status) };
 }
 
-export const AGENT_RU: Record<string, string> = { hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', fb: 'Обращения', katiba: 'Марьям Катиба' };
+export const AGENT_RU: Record<string, string> = { hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', rashid: 'Рашид', fb: 'Обращения', katiba: 'Марьям Катиба' };
 export const hmAms = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' });

@@ -18,6 +18,8 @@ import { upostQueue, upostCheck, type UPostAdmin } from '../userPosts';
 import { khWaiting, khabarCfgSet, khabarLoad, type KhabarState } from '../khabar';
 import { AdminBashir, bashirCards, bashirDone } from './AdminBashir';
 import { bashirCfgSet, bashirLoad, bsWaiting, type BashirState } from '../bashir';
+import { AdminRashid, rashidCards, rashidDone } from './AdminRashid';
+import { rashidCfgSet, rashidLoad, rsTasksNew, type RashidState } from '../rashid';
 import { AdminKhadija, KhHead } from './AdminKhadija';
 import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
 
@@ -28,17 +30,17 @@ import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
 
 type View = 'inbox' | 'team' | 'ask' | 'manual';
 interface Data {
-  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; uposts: UPostAdmin[] | null; kh: KhState | null;
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; rashid: RashidState | null; uposts: UPostAdmin[] | null; kh: KhState | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, uposts: null, kh: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, rashid: null, uposts: null, kh: null, manual: {}, at: 0 };
 
 async function loadAll(): Promise<Data> {
   const safe = <T,>(p: Promise<T>) => p.then((x) => x ?? null).catch(() => null);
-  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, uposts, kh, manual] = await Promise.all([
-    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(upostQueue()), safe(khLoad()), manualCounts().catch(() => ({})),
+  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, rashid, uposts, kh, manual] = await Promise.all([
+    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(rashidLoad(8)), safe(upostQueue()), safe(khLoad()), manualCounts().catch(() => ({})),
   ]);
-  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, uposts, kh, manual, at: Date.now() };
+  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, rashid, uposts, kh, manual, at: Date.now() };
 }
 
 /** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
@@ -77,6 +79,8 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   for (const c of khabarCards(d.khabar, reload)) out.push({ key: c.key, agent: 'khabar', tag: c.tag, rank: c.rank, node: c.node });
   // Башир: questions online with a reply ready; the owner posts it himself.
   for (const c of bashirCards(d.bashir, reload)) out.push({ key: c.key, agent: 'bashir', tag: c.tag, rank: c.rank, node: c.node });
+  // Рашид (SEO и GEO): steps of the week to confirm, skills he proposes.
+  for (const c of rashidCards(d.rashid, reload)) out.push({ key: c.key, agent: 'rashid', tag: c.tag, rank: c.rank, node: c.node });
   // Посты людей «для всех» и посты с жалобами: Марьям Катиба ведёт главный круг, ей и решать вместе с владельцем.
   for (const c of upostCards(d.uposts, reload)) out.push({ key: c.key, agent: 'katiba', tag: c.tag, rank: c.rank, node: c.node });
   // A question that came by mail is answered by Амин's card above, not twice.
@@ -112,6 +116,7 @@ function doneLine(d: Data): string[] {
   out.push(...khazinDone(d.khazin));
   out.push(...khabarDone(d.khabar));
   out.push(...bashirDone(d.bashir));
+  out.push(...rashidDone(d.rashid));
   return out;
 }
 
@@ -146,7 +151,7 @@ function Inbox({ d, loading, reload, openRoom, openManual }: { d: Data; loading:
         const a = agentOf(c.agent);
         return (
           <div key={c.key} className="hq-dec">
-            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
+            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.agent === 'rashid' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
             {c.node}
           </div>
         );
@@ -208,6 +213,15 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
       const w = bsWaiting(b).length;
       return w ? `ждут ответа: ${w}` : b.st?.last ? `искал в ${new Date(b.st.last).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' })}` : '';
     }
+    if (id === 'rashid') {
+      const r = d.rashid;
+      if (!r) return '';
+      if (!r.cfg?.hired) return 'Ещё не нанят: открой, одна кнопка';
+      if (r.cfg.off) return 'на паузе';
+      const w = rsTasksNew(r).length;
+      const g = r.days[0]?.v?.gsc;
+      return w ? `задач ждут тебя: ${w}` : g ? `показов за неделю ${g.week.impr.toLocaleString('ru-RU')}, кликов ${g.week.clicks}` : r.st?.last ? `работал в ${new Date(r.st.last).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' })}` : '';
+    }
     return '';
   };
   return (
@@ -217,7 +231,7 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
         const n = countFor(d, a.id);
         return (
           <button key={a.id} type="button" className="hq-ag" onClick={() => openRoom(a.id)}>
-            <AgentFace id={a.id} size={46} status={(a.id === 'amin' && !d.amin?.connected) || (a.id === 'khazin' && !d.khazin?.hired) || (a.id === 'khabar' && !d.khabar?.cfg?.hired) || (a.id === 'bashir' && !d.bashir?.cfg?.hired) ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
+            <AgentFace id={a.id} size={46} status={(a.id === 'amin' && !d.amin?.connected) || (a.id === 'khazin' && !d.khazin?.hired) || (a.id === 'khabar' && !d.khabar?.cfg?.hired) || (a.id === 'bashir' && !d.bashir?.cfg?.hired) || (a.id === 'rashid' && !d.rashid?.cfg?.hired) ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
             <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em>{status(a.id) || a.does}</em></span>
             {n > 0 && <i className="hq-cnt">{n}</i>}
           </button>
@@ -349,6 +363,17 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
       { label: 'Один и тот же текст дважды', fixed: 'Никогда: каждый ответ свой' },
     ];
     never = 'публиковать сам и заходить в твои аккаунты, писать людям в личку, ставить ссылку там, где её запрещают, спорить о мазхабах, фетвах и политике, отвечать рекламой на чужое горе, брать посты старше 7 дней.';
+  } else if (id === 'rashid') {
+    const c = d.rashid?.cfg ?? {};
+    rows = [
+      { label: 'Новые адреса в IndexNow и карта сайта в Google', fixed: 'Сам, каждый день в 07:20' },
+      { label: '«Запросить индексацию» в Search Console', fixed: 'Только ты: Google не даёт это роботам. Рашид даёт ссылку' },
+      { label: 'Замечания к статье «SEO Geo»', fixed: 'Отправляешь ты кнопкой «Вернуть с замечаниями Рашида»' },
+      { label: 'Задачи команде из недельного отчёта', fixed: 'Только после твоего «Подтвердить»' },
+      { label: 'Новые навыки', fixed: 'Предлагает сам, включаешь ты' },
+      { label: 'Лимит расходов в месяц', value: String(c.limit || 60), opts: [['30', '$30'], ['60', '$60'], ['100', '$100']], set: (v) => rashidCfgSet({ limit: Number(v) }).then(reload), note: 'Claude Opus 5.5 и Treg вместе. Дойдёт до лимита, остановится, Хадиджа скажет.' },
+    ];
+    never = 'менять сайт, код, базу и статьи, публиковать, трогать деньги и выкладку, покупать ссылки и отзывы, писать текст ради робота в ущерб человеку.';
   }
   return (
     <div className="hq-rules">
@@ -364,7 +389,7 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void }) {
   const a = agentOf(id);
   const [view, setView] = useState<'work' | 'rules' | 'manual'>('work');
-  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : null;
+  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : id === 'rashid' ? <AdminRashid onChange={reload} /> : null;
   return (
     <div className={`hq-room r-${id}`}>
       <div className="hq-room-h">
@@ -503,7 +528,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<View>('inbox');
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
-    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; if (t === 'khabar') return { id: 'khabar' }; if (t === 'bashir') return { id: 'bashir' }; } catch { /* */ }
+    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; if (t === 'khabar') return { id: 'khabar' }; if (t === 'bashir') return { id: 'bashir' }; if (t === 'rashid') return { id: 'rashid' }; } catch { /* */ }
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);
