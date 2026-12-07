@@ -181,3 +181,51 @@ export async function mailMe(): Promise<{ news: boolean } | null> {
 export async function mailConsentByEmail(email: string, why: string): Promise<void> {
   try { await post('/rest/v1/rpc/lm_mail_consent', { p_email: email, p_why: why }); } catch { /* */ }
 }
+
+// ---- Свой пароль (07.12.2026): Профиль → Аккаунт. A password is an extra way in; the code by email and Google keep working. ----
+
+export interface LoginInfo { google: boolean; pwAt: string | null; lastSignIn: number }
+
+/** How this account signs in: Google linked? Password set (date)? When was the last real sign-in (not a token refresh)? */
+export async function loginInfo(): Promise<LoginInfo | null> {
+  const t = await accessToken();
+  if (!t) return null;
+  try {
+    const r = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${t}` } });
+    if (!r.ok) return null;
+    const u = await r.json();
+    const ids: string[] = (u.identities || []).map((i: any) => i.provider);
+    const provs: string[] = u.app_metadata?.providers || [];
+    return { google: ids.includes('google') || provs.includes('google'), pwAt: u.user_metadata?.lm_pw_at || null, lastSignIn: Date.parse(u.last_sign_in_at || '') || 0 };
+  } catch { return null; }
+}
+
+export const pwLikeMail = (pw: string, email: string) => { const u = (email || '').split('@')[0].toLowerCase(), p = pw.toLowerCase(); return u.length >= 3 && (p.includes(u) || u.includes(p)); };
+
+/** Sets the password. 'reauth' = signed in too long ago (Supabase asks for a fresh sign-in), 'same' = the old one, 'weak' = refused. */
+export async function setPassword(pw: string, others: boolean, lang: string): Promise<'ok' | 'reauth' | 'same' | 'weak' | 'fail' | 'net'> {
+  const t = await accessToken();
+  if (!t) return 'fail';
+  try {
+    const r = await fetch(`${SB}/auth/v1/user`, { method: 'PUT', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw, data: { lm_pw_at: new Date().toISOString() } }) });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      const m = `${j.error_code || j.code || ''} ${j.msg || j.message || ''}`;
+      if (/reauthentication/i.test(m)) return 'reauth';
+      if (/same_password|different from the old/i.test(m)) return 'same';
+      if (/weak|short|characters/i.test(m)) return 'weak';
+      return 'fail';
+    }
+    if (others) await fetch(`${SB}/auth/v1/logout?scope=others`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}` } }).catch(() => {});
+    void fetch('/api/invest?op=pwdone', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ lang }) }).catch(() => {});
+    return 'ok';
+  } catch { return 'net'; }
+}
+
+/** Sign out on every other phone and computer; this one stays signed in. */
+export async function signOutOthers(): Promise<boolean> {
+  const t = await accessToken();
+  if (!t) return false;
+  try { const r = await fetch(`${SB}/auth/v1/logout?scope=others`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}` } }); return r.ok; } catch { return false; }
+}

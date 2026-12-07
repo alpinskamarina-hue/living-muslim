@@ -720,6 +720,54 @@ section { padding: 56px 0; }
 .final .hq .ar { font-family: var(--f-ar); color: var(--gold-2); font-size: 22px; margin-bottom: 8px; }
 .final .hq p { margin: 0; font-family: var(--f-serif); font-size: clamp(22px, 3.4vw, 30px); line-height: 1.2; font-weight: 700; }
 .final .hq cite { display: block; margin-top: 8px; font-style: normal; opacity: .7; font-size: 13px; }
+/* «Уже пользуешься? Войти» (07.12.2026): header button, hero plaque and the sign-in sheet. */
+.top nav a.in-l { min-height: 38px; padding: 0 14px; font-size: 14.5px; color: var(--gold-2); border-color: var(--gold-2); }
+@media (max-width: 440px) { .top nav a.in-l { padding: 0 9px; font-size: 13.5px; } }
+@media (max-width: 400px) { .top nav a.in-l { display: none; } }
+.back-in { display: flex; align-items: center; gap: 12px; max-width: 480px; margin: 6px 0 16px; padding: 11px 12px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1.5px solid rgba(217,173,85,.55); color: var(--cream); text-decoration: none; }
+.back-in > i { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--gold-2); color: #1d1606; display: grid; place-items: center; font-style: normal; font-weight: 800; }
+.back-in .bi-t { flex: 1; min-width: 0; line-height: 1.3; }
+.back-in .bi-t b { display: block; font-size: 15px; }
+.back-in .bi-t small { display: block; font-size: 12.5px; opacity: .8; }
+.back-in .bi-go { flex: none; background: var(--gold-2); color: #1d1606; font-weight: 800; border-radius: 11px; padding: 9px 13px; font-size: 14px; }
+.back-in:hover .bi-go { filter: brightness(1.06); }
+.li-dim { position: fixed; inset: 0; z-index: 2147483600; background: rgba(6,20,13,.62); }
+.li-sheet { position: fixed; z-index: 2147483601; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 440px; max-height: 92dvh; overflow-y: auto; box-sizing: border-box; background: #fbfaf6; color: #14261c; border-radius: 24px 24px 0 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px)); font-size: 15px; }
+@media (min-width: 700px) { .li-sheet { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 24px; } }
+.li-sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: #d5d9d2; margin: 0 auto 12px; }
+.li-sheet .x { position: absolute; right: 12px; top: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #eef0ea; color: #4f6357; font-size: 18px; cursor: pointer; }
+.li-sheet h3 { font-family: var(--f-serif); font-size: 30px; line-height: 1.05; margin: 2px 0 4px; }
+.li-sheet .sub { color: #4f6357; font-size: 13.5px; margin: 0 0 10px; }
+.li-tabs { display: flex; background: #eef0ea; border-radius: 12px; padding: 3px; margin: 4px 0 6px; }
+.li-tabs button { flex: 1; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; padding: 9px; border-radius: 10px; color: #4f6357; cursor: pointer; }
+.li-tabs button[aria-pressed="true"] { background: #fff; color: #14261c; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.li-sheet label.lab { display: block; font-size: 12px; font-weight: 700; color: #4f6357; margin: 8px 0 4px 3px; }
+.li-sheet .fld { position: relative; }
+.li-sheet input.in { width: 100%; box-sizing: border-box; min-height: 48px; border: 1.5px solid #e3e8e2; background: #fff; color: #14261c; border-radius: 13px; padding: 0 14px; font: inherit; font-size: 16px; }
+.li-sheet input.in:focus { outline: none; border-color: #1f7a4d; box-shadow: 0 0 0 3px rgba(31,122,77,.15); }
+.li-sheet input.code { text-align: center; letter-spacing: .35em; font-size: 22px; font-weight: 800; }
+.li-sheet .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; font-size: 13px; font-weight: 700; color: #1f7a4d; cursor: pointer; padding: 8px; font-family: inherit; }
+.li-sheet .fld input.in { padding-right: 76px; }
+.li-sheet .lnk { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13.5px; font-weight: 700; color: #1f7a4d; cursor: pointer; }
+.li-sheet .r { text-align: right; }
+.li-sheet .go { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #0f5132; color: #fff; font: inherit; font-weight: 800; font-size: 16px; margin: 8px 0 4px; cursor: pointer; }
+.li-sheet .go:disabled { opacity: .6; cursor: default; }
+.li-sheet .go2 { width: 100%; min-height: 46px; border: 1.5px solid #e3e8e2; border-radius: 14px; background: none; color: #14261c; font: inherit; font-weight: 700; font-size: 15px; margin: 4px 0; cursor: pointer; }
+.li-sheet .g-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border: 1.5px solid #e3e8e2; border-radius: 14px; background: #fff; color: #14261c; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.li-sheet .or { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #4f6357; margin: 10px 0; }
+.li-sheet .or::before, .li-sheet .or::after { content: ''; flex: 1; height: 1px; background: #e3e8e2; }
+.li-sheet .li-warn { background: #fdf3e1; border: 1px solid #ecd3a0; border-radius: 13px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin: 8px 0; }
+.li-sheet .li-ok { background: #e1efe5; border: 1px solid #b9d9c4; border-radius: 13px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin: 8px 0; }
+.li-sheet .err { color: #a3361f; font-size: 13.5px; margin: 6px 0 0; min-height: 0; }
+.li-sheet .meter { display: flex; gap: 4px; margin: 6px 2px 2px; }
+.li-sheet .meter span { flex: 1; height: 4px; border-radius: 3px; background: #dfe3dc; }
+.li-sheet .meter span.y { background: #1f7a4d; }
+.li-sheet .rules { font-size: 12.5px; color: #4f6357; margin: 4px 2px; }
+.li-sheet .rules b { color: #1f7a4d; }
+.li-sheet .rules .no { color: #a8b3ab; }
+.li-sheet .foot { font-size: 12.5px; color: #4f6357; text-align: center; margin: 8px 0 0; }
+.li-sheet .note { font-size: 12px; color: #4f6357; margin: 6px 0 0; }
+.li-sheet [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -740,6 +788,7 @@ section { padding: 56px 0; }
       <a class="blog-l news-l" href="/news/"><span lang="ru">Новости</span></a><a class="blog-l news-l" href="/en/news/"><span lang="en">News</span></a>
       <a class="blog-l" href="/blog/"><span lang="ru">Блог</span></a><a class="blog-l" href="/en/blog/"><span lang="en">Blog</span></a>
       <span class="lflags" id="lang" role="group" aria-label="Язык · Language"><button type="button" class="lf" data-lf="ru" aria-label="Русский" title="Русский"><svg viewBox="0 0 9 6" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg></button><button type="button" class="lf" data-lf="en" aria-label="English" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="lfT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#lfT)" d="M0 0l60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></button></span>
+      <a class="btn line in-l js-login" href="/?home&amp;login"><span lang="ru">Войти</span><span lang="en">Sign in</span></a>
       <a class="btn gold" href="/app/"><span lang="ru">Открыть</span><span lang="en">Open app</span></a>
     </nav>
   </div>
@@ -751,6 +800,11 @@ section { padding: 56px 0; }
   <div class="wrap">
     <div>
       <p class="ayah" lang="ar">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا</p>
+      <a class="back-in js-login" href="/?home&amp;login">
+        <i aria-hidden="true">✓</i>
+        <span class="bi-t"><b><span lang="ru">Уже пользуешься приложением?</span><span lang="en">Already using the app?</span></b><small><span lang="ru">Войди почтой и паролем, кодом или через Google</span><span lang="en">Sign in with email and password, a code or Google</span></small></span>
+        <span class="bi-go"><span lang="ru">Войти</span><span lang="en">Sign in</span></span>
+      </a>
       <h1>
         <span lang="ru">Вера, которая <em>живёт</em> каждый день</span>
         <span lang="en">Faith that <em>lives</em> every day</span>
@@ -1207,7 +1261,7 @@ section { padding: 56px 0; }
     <span><a href="/guide/"><span lang="ru">Как пользоваться</span><span lang="en">How to use</span></a></span>
     <span><a href="/news/" lang="ru">Новости</a><a href="/en/news/" lang="en">News</a></span>
     <span><a href="/blog/" lang="ru">Блог</a><a href="/en/blog/" lang="en">Blog</a></span>
-    <span><a href="/?home&amp;login#join"><span lang="ru">Войти по почте</span><span lang="en">Sign in with email</span></a></span>
+    <span><a class="js-login" href="/?home&amp;login"><span lang="ru">Войти</span><span lang="en">Sign in</span></a></span>
     <span><a href="/app/"><span lang="ru">Уже пользуюсь, открыть приложение</span><span lang="en">Already using it? Open the app</span></a></span>
     <span><a href="/investors/" style="color:var(--gold);font-weight:700">◆ <span lang="ru">Для инвесторов</span><span lang="en">For investors</span></a></span>
   </div>
@@ -1344,7 +1398,7 @@ window.lmHuman = (function () {
       skip: 'Continue without signing in', net: 'No connection. Check your internet.', resent: 'We sent a new email.', start: 'Start for free', login: 'Get a code' }
   };
   var L = function () { return T[root.getAttribute('data-l')]; };
-  var loginMode = new URLSearchParams(location.search).has('login');
+  var loginMode = false; // ?login opens the sign-in sheet now (script «Войти» below)
   var G_LOGO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
   var APP = '/app/';
 
@@ -1476,6 +1530,289 @@ window.lmHuman = (function () {
       sendCode(false);
     });
   });
+})();
+</script>
+<script>
+/* «Уже пользуешься? Войти» (07.12.2026, макет утверждён): sheet with three ways in for people who already have an account.
+   1) email + password (Supabase grant_type=password), 2) code by email (the same OTP letter as sign-up), 3) Google.
+   «Забыл пароль?» = a one-time code by email (lives 10 min) → new password → other devices signed out + letter «Пароль изменён».
+   The answer never says whether an email is registered. 5 wrong passwords in a row → 15 minutes pause on this device. */
+(function () {
+  var SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+  var KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+  var APP = '/app/';
+  var root = document.documentElement;
+  var en = function () { return root.getAttribute('data-l') === 'en'; };
+  var T = {
+    ru: { email: 'Похоже, в почте опечатка.', pw: 'Введи пароль.', bad: 'Почта или пароль не подошли.', nopw: 'Если ты раньше входил кодом или через Google, пароля у тебя пока нет. Войди кодом, а пароль задашь в Профиле за минуту.',
+      lock: 'Слишком много попыток. Подожди {0} мин или войди кодом.', net: 'Нет связи. Проверь интернет.', human: 'Не прошла проверка «я не робот». Попробуй ещё раз.', wait: 'Слишком часто. Подожди минуту и попробуй снова.',
+      fail: 'Не получилось. Попробуй ещё раз чуть позже.', sent: 'Если такая почта у нас есть, мы отправили на неё код. Он действует 10 минут. Нет письма? Загляни в «Спам».',
+      sentLogin: 'Отправили код на {0}. Если письма нет, загляни в «Спам».', code: 'Код не подошёл или устарел. Проверь письмо или запроси новый.', short: 'Пароль должен быть не короче 8 символов.', likeMail: 'Пароль не должен быть похож на почту.',
+      weak: 'Пароль слишком простой. Добавь цифры или другие буквы.', same: 'Это твой прежний пароль. Придумай новый.', check: 'Проверяю…', sending: 'Отправляю…', go: 'Открываю приложение…', show: 'Показать', hide: 'Скрыть',
+      resendIn: 'Отправить ещё раз можно через {0} сек.', resend: 'Отправить код ещё раз', you: 'Ты вошёл как {0}', open: 'Открыть' },
+    en: { email: 'That email looks off.', pw: 'Enter your password.', bad: 'The email or password didn’t match.', nopw: 'If you used to sign in with a code or Google, you don’t have a password yet. Sign in with a code and set one in Profile in a minute.',
+      lock: 'Too many tries. Wait {0} min or sign in with a code.', net: 'No connection. Check your internet.', human: 'The “not a robot” check failed. Please try again.', wait: 'Too often. Wait a minute and try again.',
+      fail: 'That didn’t work. Please try again a bit later.', sent: 'If this email is registered with us, we have sent it a code. It is valid for 10 minutes. No email? Check Spam.',
+      sentLogin: 'We sent a code to {0}. No email? Check Spam.', code: 'That code didn’t work or has expired. Check the email or ask for a new one.', short: 'The password must be at least 8 characters.', likeMail: 'The password must not look like your email.',
+      weak: 'That password is too simple. Add digits or other letters.', same: 'That is your old password. Choose a new one.', check: 'Checking…', sending: 'Sending…', go: 'Opening the app…', show: 'Show', hide: 'Hide',
+      resendIn: 'You can resend in {0} s.', resend: 'Send the code again', you: 'Signed in as {0}', open: 'Open' }
+  };
+  function L(k, a) { var t = T[en() ? 'en' : 'ru'][k] || k; return a === undefined ? t : t.replace('{0}', a); }
+  var okMail = function (e) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); };
+  function api(path, body, bearer, method) {
+    var h = { apikey: KEY, 'Content-Type': 'application/json' }; if (bearer) h.Authorization = 'Bearer ' + bearer;
+    return fetch(SB + path, { method: method || 'POST', headers: h, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j || {} }; }); });
+  }
+  function jwt(t) { try { var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p + '==='.slice((p.length + 3) % 4))))); } catch (e) { return null; } }
+  function keep(b) {
+    var c = jwt(b.access_token) || {}, md = c.user_metadata || {};
+    try {
+      localStorage.setItem('lm.auth', JSON.stringify({ access_token: b.access_token, refresh_token: b.refresh_token,
+        expires_at: c.exp ? c.exp * 1000 : Date.now() + (b.expires_in || 3600) * 1000,
+        user: { id: c.sub, email: c.email, name: md.name || md.full_name || undefined, via: (c.app_metadata && c.app_metadata.provider) || undefined } }));
+      localStorage.setItem('lm.lang', en() ? 'en' : 'ru');
+    } catch (e) {}
+  }
+  function errMsg(r) { return String((r.body && (r.body.error_code || r.body.code || '')) + ' ' + (r.body && (r.body.msg || r.body.message || r.body.error_description || r.body.error) || '')); }
+  var signed = null; try { var a0 = JSON.parse(localStorage.getItem('lm.auth') || 'null'); signed = a0 && a0.user && a0.user.email; } catch (e) {}
+
+  // Hero plaque on a phone that is already signed in: «Ты вошёл как …» + Открыть.
+  if (signed) document.querySelectorAll('.back-in').forEach(function (a) {
+    a.href = APP; a.classList.remove('js-login');
+    var paint = function () { a.querySelector('.bi-t').innerHTML = ''; var b = document.createElement('b'); b.textContent = L('you', signed); a.querySelector('.bi-t').appendChild(b); a.querySelector('.bi-go').textContent = L('open'); };
+    paint(); new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-l'] });
+  });
+
+  // 5 wrong passwords in a row → 15 minutes pause (on top of Supabase's own limits and the captcha).
+  var FAIL = 'lm.pwfail';
+  function lockLeft() { try { var f = JSON.parse(localStorage.getItem(FAIL) || 'null'); return f && f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 60000) : 0; } catch (e) { return 0; } }
+  function failed() { try { var f = JSON.parse(localStorage.getItem(FAIL) || 'null') || { n: 0 }; if (f.until && f.until < Date.now()) f = { n: 0 }; f.n++; if (f.n >= 5) f.until = Date.now() + 15 * 60000; localStorage.setItem(FAIL, JSON.stringify(f)); } catch (e) {} }
+  function passed() { try { localStorage.removeItem(FAIL); } catch (e) {} }
+
+  var G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  var R = function (ru, e) { return '<span lang="ru">' + ru + '</span><span lang="en">' + e + '</span>'; };
+  var EYE = '<button type="button" class="eye">' + R('Показать', 'Show') + '</button>';
+  var html =
+    '<div class="grab" aria-hidden="true"></div><button type="button" class="x" aria-label="Close">✕</button>' +
+    // password / code
+    '<form class="m-in" novalidate>' +
+      '<h3>' + R('С возвращением', 'Welcome back') + '</h3><p class="sub">' + R('Войди так же, как раньше', 'Sign in the way you did before') + '</p>' +
+      '<div class="li-tabs" role="group"><button type="button" data-t="pw">' + R('Пароль', 'Password') + '</button><button type="button" data-t="code">' + R('Код на почту', 'Code by email') + '</button></div>' +
+      '<label class="lab">' + R('Почта', 'Email') + '</label><input class="in" name="email" type="email" inputmode="email" autocomplete="username" maxlength="120">' +
+      '<div class="pw-part"><label class="lab">' + R('Пароль', 'Password') + '</label><div class="fld"><input class="in" name="password" type="password" autocomplete="current-password" maxlength="72">' + EYE + '</div>' +
+        '<div class="r"><button type="button" class="lnk forgot">' + R('Забыл пароль?', 'Forgot password?') + '</button></div></div>' +
+      '<div class="code-part" hidden><div class="li-ok sent-login"></div><label class="lab">' + R('Код из письма', 'Code from the email') + '</label><input class="in code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">' +
+        '<div class="r"><button type="button" class="lnk again"></button></div></div>' +
+      '<div class="li-warn nopw" hidden></div><div class="lm-ts"></div><p class="err" role="alert"></p>' +
+      '<button type="submit" class="go"></button><button type="button" class="go2 retry" hidden>' + R('Попробовать ещё раз', 'Try again') + '</button>' +
+      '<div class="or">' + R('или', 'or') + '</div><button type="button" class="g-btn">' + G + R('Войти через Google', 'Sign in with Google') + '</button>' +
+      '<p class="foot">' + R('Нет аккаунта?', 'No account?') + ' <a class="lnk new" href="#join">' + R('Начать бесплатно', 'Start for free') + '</a></p>' +
+    '</form>' +
+    // forgot password
+    '<form class="m-fg" novalidate hidden>' +
+      '<h3>' + R('Новый пароль', 'New password') + '</h3>' +
+      '<div class="fg1"><p class="sub">' + R('Пришлём код на почту. По нему задашь новый пароль.', 'We will email you a code. Use it to set a new password.') + '</p>' +
+        '<label class="lab">' + R('Почта', 'Email') + '</label><input class="in" name="email" type="email" inputmode="email" autocomplete="username" maxlength="120"></div>' +
+      '<div class="fg2" hidden><div class="li-ok"></div>' +
+        '<label class="lab">' + R('Код из письма', 'Code from the email') + '</label><input class="in code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">' +
+        '<label class="lab">' + R('Новый пароль', 'New password') + '</label><div class="fld"><input class="in" name="password" type="password" autocomplete="new-password" maxlength="72">' + EYE + '</div>' +
+        '<div class="meter"><span></span><span></span><span></span><span></span></div><div class="rules"></div>' +
+        '<p class="note again-note"></p></div>' +
+      '<div class="lm-ts"></div><p class="err" role="alert"></p><button type="submit" class="go"></button>' +
+      '<p class="foot"><button type="button" class="lnk back">' + R('← Назад ко входу', '← Back to sign in') + '</button></p>' +
+    '</form>';
+
+  var dim = null, sh = null, mode = 'pw', codeSent = '', fgEmail = '', timer = 0;
+  function $(sel) { return sh.querySelector(sel); }
+  function build() {
+    dim = document.createElement('div'); dim.className = 'li-dim';
+    sh = document.createElement('div'); sh.className = 'li-sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.innerHTML = html;
+    document.body.appendChild(dim); document.body.appendChild(sh);
+    dim.addEventListener('click', close); $('.x').addEventListener('click', close);
+    sh.querySelectorAll('.eye').forEach(function (b) { b.addEventListener('click', function () { var i = b.parentNode.querySelector('input'); var on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.innerHTML = on ? R('Скрыть', 'Hide') : R('Показать', 'Show'); }); });
+    sh.querySelectorAll('.li-tabs button').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.t); }); });
+    $('.forgot').addEventListener('click', function () { openForgot(); });
+    $('.back').addEventListener('click', function () { $('.m-fg').hidden = true; $('.m-in').hidden = false; setMode('pw'); });
+    $('.retry').addEventListener('click', function () { $('.nopw').hidden = true; $('.retry').hidden = true; var p = $('.m-in [name=password]'); p.value = ''; p.focus(); paint(); });
+    $('.again').addEventListener('click', function () { sendLoginCode(); });
+    $('.new').addEventListener('click', function (e) { close(); if (!document.getElementById('join')) { e.preventDefault(); location.href = '/?home#join'; } });
+    $('.g-btn').addEventListener('click', function () {
+      try { localStorage.setItem('lm.lang', en() ? 'en' : 'ru'); localStorage.setItem('lm.gpend', JSON.stringify({ why: 'login', news: false, lang: en() ? 'en' : 'ru', at: Date.now() })); } catch (x) {}
+      location.href = SB + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + APP);
+    });
+    $('.m-in').addEventListener('submit', function (e) { e.preventDefault(); submitIn(); });
+    $('.m-fg').addEventListener('submit', function (e) { e.preventDefault(); submitFg(); });
+    $('.m-fg [name=password]').addEventListener('input', rules);
+    sh.querySelectorAll('form').forEach(function (f) { f.addEventListener('focusin', function () { window.lmHuman && window.lmHuman.warm(f); }); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sh && !sh.hidden) close(); });
+    new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-l'] });
+  }
+  function open() {
+    if (!sh) build();
+    dim.hidden = false; sh.hidden = false; $('.m-fg').hidden = true; $('.m-in').hidden = false; setMode(mode);
+    try { var rec = JSON.parse(localStorage.getItem('lm.signup') || 'null'); var e = $('.m-in [name=email]'); if (!e.value && rec && rec.email) e.value = rec.email; } catch (x) {}
+    setTimeout(function () { var e = $('.m-in [name=email]'); (e.value ? $('.m-in [name=password]') : e).focus(); }, 60);
+  }
+  function close() { if (!sh) return; dim.hidden = true; sh.hidden = true; }
+  function setMode(m) {
+    mode = m;
+    sh.querySelectorAll('.li-tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === m ? 'true' : 'false'); });
+    $('.pw-part').hidden = m !== 'pw'; $('.code-part').hidden = !(m === 'code' && codeSent);
+    $('.nopw').hidden = true; $('.retry').hidden = true; $('.m-in .err').textContent = ''; paint();
+  }
+  function paint() {
+    if (!sh) return;
+    var busy = $('.m-in .go').disabled;
+    if (!busy) $('.m-in .go').textContent = mode === 'pw' ? (en() ? 'Sign in' : 'Войти') : codeSent ? (en() ? 'Sign in' : 'Войти') : (en() ? 'Get a code' : 'Получить код');
+    $('.m-in [name=email]').placeholder = en() ? 'Email' : 'Почта';
+    $('.m-in [name=password]').placeholder = en() ? 'Password' : 'Пароль';
+    $('.m-in [name=code]').placeholder = en() ? 'Code' : 'Код';
+    $('.sent-login').textContent = codeSent ? L('sentLogin', codeSent) : '';
+    $('.again').textContent = L('resend');
+    if (!$('.nopw').hidden) $('.nopw').innerHTML = '<b>' + esc(L('bad')) + '</b><br>' + esc(L('nopw'));
+    if (!$('.retry').hidden) $('.m-in .go').textContent = en() ? 'Email me a code' : 'Прислать код на почту';
+    var fb = $('.m-fg .go'); if (!fb.disabled) fb.textContent = fgEmail ? (en() ? 'Save and sign in' : 'Сохранить и войти') : (en() ? 'Send a code' : 'Прислать код');
+    $('.m-fg .li-ok').textContent = L('sent'); $('.m-fg [name=email]').placeholder = en() ? 'Email' : 'Почта';
+    rules();
+  }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function busy(btn, on) { btn.disabled = on; if (on) btn.textContent = L('check'); else paint(); }
+  function token(f) { return window.lmHuman ? window.lmHuman.token(f) : Promise.resolve(''); }
+  function done(b) { keep(b); passed(); var btn = sh.querySelectorAll('.go'); btn.forEach(function (x) { x.disabled = true; x.textContent = L('go'); }); location.href = APP; }
+
+  function submitIn() {
+    var f = $('.m-in'), err = $('.m-in .err'), btn = $('.m-in .go');
+    var email = f.email.value.trim().toLowerCase();
+    err.textContent = '';
+    if (!okMail(email)) { err.textContent = L('email'); f.email.focus(); return; }
+    if (mode === 'code' || !$('.retry').hidden) { if (!$('.retry').hidden) { setMode('code'); } return codeSent === email && f.code.value ? verifyLogin() : sendLoginCode(); }
+    var left = lockLeft(); if (left) { err.textContent = L('lock', left); return; }
+    var pw = f.password.value; if (!pw) { err.textContent = L('pw'); f.password.focus(); return; }
+    busy(btn, true);
+    token(f).then(function (ts) { return api('/auth/v1/token?grant_type=password', { email: email, password: pw, gotrue_meta_security: { captcha_token: ts } }); })
+      .then(function (r) {
+        if (r.ok && r.body.access_token) return done(r.body);
+        busy(btn, false);
+        var m = errMsg(r);
+        if (r.status === 429) { err.textContent = L('wait'); return; }
+        if (/captcha/i.test(m)) { err.textContent = L('human'); return; }
+        if (r.status === 400 || /invalid_credentials|invalid login/i.test(m)) {
+          failed(); var l2 = lockLeft(); if (l2) { err.textContent = L('lock', l2); return; }
+          $('.nopw').hidden = false; $('.retry').hidden = false; paint(); return;
+        }
+        err.textContent = L('fail');
+      }, function () { busy(btn, false); err.textContent = L('net'); });
+  }
+  function sendLoginCode() {
+    var f = $('.m-in'), err = $('.m-in .err'), btn = $('.m-in .go');
+    var email = f.email.value.trim().toLowerCase();
+    if (!okMail(email)) { err.textContent = L('email'); f.email.focus(); return; }
+    busy(btn, true); err.textContent = '';
+    token(f).then(function (ts) {
+      return api('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + APP), { email: email, create_user: true, data: { lang: en() ? 'en' : 'ru' }, gotrue_meta_security: { captcha_token: ts } });
+    }).then(function (r) {
+      busy(btn, false);
+      if (r.ok || r.status === 429) {
+        codeSent = email; mode = 'code'; setMode('code'); if (r.status === 429) err.textContent = L('wait');
+        setTimeout(function () { f.code.focus(); }, 50); return;
+      }
+      var m = errMsg(r); err.textContent = /captcha/i.test(m) ? L('human') : (r.status === 400 && /email/i.test(m)) ? L('email') : L('fail');
+    }, function () { busy(btn, false); err.textContent = L('net'); });
+  }
+  function verifyLogin() {
+    var f = $('.m-in'), err = $('.m-in .err'), btn = $('.m-in .go');
+    var c = f.code.value.replace(/\D/g, ''); if (c.length < 6) { err.textContent = L('code'); return; }
+    busy(btn, true);
+    api('/auth/v1/verify', { type: 'email', email: codeSent, token: c }).then(function (r) {
+      if (r.ok && r.body.access_token) return done(r.body);
+      busy(btn, false); err.textContent = L('code'); f.code.select();
+    }, function () { busy(btn, false); err.textContent = L('net'); });
+  }
+
+  // ---- Забыл пароль ----
+  function openForgot() {
+    $('.m-in').hidden = true; var g = $('.m-fg'); g.hidden = false; fgEmail = ''; fgSession = null; g.code.value = ''; g.password.value = '';
+    $('.fg1').hidden = false; $('.fg2').hidden = true; g.querySelector('.err').textContent = '';
+    g.email.value = $('.m-in [name=email]').value.trim(); paint(); setTimeout(function () { g.email.focus(); }, 50);
+  }
+  function strength(pw, email) {
+    var n = 0; if (pw.length >= 8) n++; if (pw.length >= 12) n++; if (/\d/.test(pw) && /[a-zа-яё]/i.test(pw)) n++; if (/[^a-zа-яё0-9]/i.test(pw) || (/[a-zа-я]/.test(pw) && /[A-ZА-Я]/.test(pw))) n++;
+    return n;
+  }
+  function likeMail(pw, email) { var u = (email || '').split('@')[0].toLowerCase(); var p = pw.toLowerCase(); return !!u && u.length >= 3 && (p.indexOf(u) >= 0 || u.indexOf(p) >= 0); }
+  function rules() {
+    if (!sh) return;
+    var g = $('.m-fg'), pw = g.password.value, em = fgEmail || g.email.value;
+    var n = pw ? strength(pw, em) : 0;
+    g.querySelectorAll('.meter span').forEach(function (s, i) { s.className = i < n ? 'y' : ''; });
+    var a = pw.length >= 8, b = pw && !likeMail(pw, em);
+    g.querySelector('.rules').innerHTML = '<span class="' + (a ? '' : 'no') + '"><b>' + (a ? '✓' : '○') + '</b> ' + (en() ? 'at least 8 characters' : 'не меньше 8 символов') + '</span> &nbsp; <span class="' + (b ? '' : 'no') + '"><b>' + (b ? '✓' : '○') + '</b> ' + (en() ? 'not like your email' : 'не похож на почту') + '</span>';
+  }
+  function tick(sec) {
+    clearInterval(timer); var n = sec, p = $('.again-note');
+    var show = function () { if (n > 0) p.textContent = L('resendIn', n); else { p.innerHTML = ''; var b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.textContent = L('resend'); b.onclick = function () { sendFgCode(true); }; p.appendChild(b); clearInterval(timer); } };
+    show(); timer = setInterval(function () { n--; show(); }, 1000);
+  }
+  function sendFgCode(again) {
+    var g = $('.m-fg'), err = g.querySelector('.err'), btn = g.querySelector('.go');
+    var email = (again ? fgEmail : g.email.value.trim().toLowerCase());
+    if (!okMail(email)) { err.textContent = L('email'); g.email.focus(); return; }
+    btn.disabled = true; btn.textContent = L('sending'); err.textContent = '';
+    token(g).then(function (ts) {
+      // create_user false: no new accounts here. Whatever Supabase answers about the address, the screen is the same.
+      return api('/auth/v1/otp', { email: email, create_user: false, gotrue_meta_security: { captcha_token: ts } });
+    }).then(function (r) {
+      btn.disabled = false;
+      var m = errMsg(r);
+      if (!r.ok && /captcha/i.test(m)) { paint(); err.textContent = L('human'); return; }
+      if (!r.ok && r.status >= 500) { paint(); err.textContent = L('fail'); return; }
+      fgEmail = email; $('.fg1').hidden = true; $('.fg2').hidden = false; paint(); tick(60);
+      if (r.status === 429) err.textContent = L('wait');
+      setTimeout(function () { g.code.focus(); }, 50);
+    }, function () { btn.disabled = false; paint(); err.textContent = L('net'); });
+  }
+  var fgSession = null; // the code is used up once verified: a refused password is retried with this session
+  function setPw(s) {
+    var g = $('.m-fg'), err = g.querySelector('.err'), btn = g.querySelector('.go'), pw = g.password.value;
+    return api('/auth/v1/user', { password: pw, data: { lm_pw_at: new Date().toISOString() } }, s.access_token, 'PUT').then(function (u) {
+      if (u.ok) return finishPw(s);
+      fgSession = s; busy(btn, false); var m = errMsg(u);
+      err.textContent = /same_password|different from the old/i.test(m) ? L('same') : /weak|short|characters/i.test(m) ? L('weak') : L('fail');
+    });
+  }
+  function submitFg() {
+    if (!fgEmail) return sendFgCode(false);
+    var g = $('.m-fg'), err = g.querySelector('.err'), btn = g.querySelector('.go');
+    var c = g.code.value.replace(/\D/g, ''), pw = g.password.value;
+    err.textContent = '';
+    if (c.length < 6) { err.textContent = L('code'); g.code.focus(); return; }
+    if (pw.length < 8) { err.textContent = L('short'); g.password.focus(); return; }
+    if (likeMail(pw, fgEmail)) { err.textContent = L('likeMail'); g.password.focus(); return; }
+    busy(btn, true);
+    if (fgSession) return setPw(fgSession).catch(function () { busy(btn, false); err.textContent = L('net'); });
+    api('/auth/v1/verify', { type: 'email', email: fgEmail, token: c }).then(function (r) {
+      if (!r.ok || !r.body.access_token) { busy(btn, false); err.textContent = L('code'); g.code.select(); return; }
+      return setPw(r.body);
+    }).catch(function () { busy(btn, false); err.textContent = L('net'); });
+  }
+  // New password saved: sign out every other device, send «Пароль изменён», open the app.
+  function finishPw(s) {
+    var t = s.access_token;
+    return Promise.all([
+      fetch(SB + '/auth/v1/logout?scope=others', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t } }).catch(function () {}),
+      fetch('/api/invest?op=pwdone', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: en() ? 'en' : 'ru' }) }).catch(function () {})
+    ]).then(function () { done(s); });
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.js-login'); if (!a) return;
+    e.preventDefault(); open();
+  });
+  if (new URLSearchParams(location.search).has('login')) {
+    if (signed) location.replace(APP);
+    else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else open();
+  }
 })();
 </script>
 <script>
