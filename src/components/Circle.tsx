@@ -40,7 +40,7 @@ import { useOpenReady, openMe } from '../openCircles';
 import { usePostsReady, usePosts, postSeen } from '../posts';
 import { PostFeed, PinBar } from './Posts';
 import { openPerson, personOk, usePersonReady, useAsks } from '../person';
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { CH_KINDS, CH_DAYS, goalFor, circleTotals, valOf, weekStart, amirOf } from '../cweek';
 import { addDays } from '../dates';
 import { _t, _tj } from '../i18n';
@@ -51,6 +51,7 @@ import { StartupPane } from './Startup';
 import { useStartup, useStartupReady } from '../startup';
 import { StudyPane, StudyLessons } from './Study';
 import { useStudy, useStudyReady, revFromSubs, syncHomework, hasPlan } from '../study';
+import { useWide } from '../wide';
 import { BizTabs, BizTasks, BizCalendar, BizPlanPane, BizSheet, guessDay, type BizTab, type BizDraft } from './BizWork';
 
 interface Props {
@@ -150,6 +151,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   // «open» marks messages as read, so it must stay off while the list of circles is on screen:
   // otherwise the current circle's new messages were read silently and its number never showed.
   const listShown = listOn && isCloud && myCircles().length > 0;
+  const wide = useWide();
   // business circle: tabs Чат · Дела · Календарь · План (supabase/biz-work.sql)
   const isSu = currentCircle()?.kind === 'startup';
   // study circle: tabs Чат · Учёба · Занятия (supabase/study.sql + biz-work.sql for the lessons)
@@ -348,14 +350,20 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   if (umra) return <UmrahHub state={state} update={update} today={today} api={umrah} nameOf={umraName} start={umra} circle={circle} joined={joined} backLabel={_t("Круг")} onExit={() => { setUmra(false); window.scrollTo(0, 0); }} />;
   if (adding) return <CloudSetup onCancel={() => setAdding(false)} />;
   if (inviting && cur) return <InviteByNick code={cur.code} onBack={() => { setInviting(false); window.scrollTo(0, 0); }} />;
-  if (listOn && isCloud && myCircles().length && !kicked)
-    return <CircleList state={state} me={me} unread={chatUnread ?? {}} members={members} names={names} today={today} onNew={() => setAdding(true)}
+  const split = wide === 'desk' && isCloud && myCircles().length > 0 && !kicked;
+  const listEl = (
+    <CircleList state={state} me={me} unread={chatUnread ?? {}} members={members} names={names} today={today} onNew={() => setAdding(true)}
       onOpen={(c) => {
-        if (c.code === cur?.code) { setListOn(false); pushNav(); window.scrollTo(0, document.documentElement.scrollHeight); return; }
+        if (c.code === cur?.code) { setListOn(false); if (!split) pushNav(); window.scrollTo(0, document.documentElement.scrollHeight); return; }
         try { sessionStorage.setItem('lm.chat', c.code); } catch { /* */ }
         switchCircle(c.code);
-      }} />;
-  const backToList = isCloud && myCircles().length > 0 ? () => goBack(() => { setListOn(true); window.scrollTo(0, 0); }) : null;
+      }} />
+  );
+  // Laptop (07.12.2026): like WhatsApp Web, the list of circles stays on the left and the open chat is on the right.
+  const inSplit = (main: ReactNode) => (split ? <div className="cw-split"><aside className="cw-list">{listEl}</aside><div className="cw-main">{main}</div></div> : main);
+  if (listOn && isCloud && myCircles().length && !kicked)
+    return split ? inSplit(<div className="cw-empty"><span><Ic e="chat" /></span><b>{_t("Выбери круг слева")}</b><small>{_t("Переписка откроется здесь, а список кругов останется под рукой.")}</small></div>) : listEl;
+  const backToList = isCloud && myCircles().length > 0 && !split ? () => goBack(() => { setListOn(true); window.scrollTo(0, 0); }) : null;
 
   const membersBlock = members.length > 0 && !(alone && isCloud) && (
       <>
@@ -580,7 +588,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     const dmChat = dmOn && isDm(cur?.code);
     const backBtn = backToList ? <button type="button" className="wa-back" aria-label={_t("Назад к кругам")} onClick={backToList}><Ic e="←" cls="lead" />{(() => { const n = Object.entries(chatUnread ?? {}).filter(([c]) => c !== cur?.code).reduce((a, [, v]) => a + v, 0); return n ? <em>{n > 99 ? '99+' : n}</em> : null; })()}</button> : null;
     if (panel) {
-      return (
+      return inSplit(
         <div className="page wa-info">
           <div className="wa-ibar">
             <button type="button" aria-label={_t("Назад")} onClick={() => goBack(() => setPanel(false))}><Ic e="←" /></button>
@@ -630,7 +638,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         </div>
       );
     }
-    return (
+    return inSplit(
       <div className="page cx wa">
         {dmChat ? <DmHead d={dmOf(cur?.code)} code={cur?.code} title={cur?.title || _t("Чат")} onBack={backToList ?? undefined} back={backBtn} /> : (
         <header className="wa-head">

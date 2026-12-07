@@ -4754,7 +4754,7 @@ body:has(.wa-fab) .ai-tip { bottom: calc(var(--nav-h) + 92px + env(safe-area-ins
 .ns-nav span { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--ink-2); }
 .ns-nav i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: width .2s; }
 .ns-nav i.on { background: var(--gold); width: 16px; border-radius: 4px; }
-.scroll > .safar-bar { margin: 10px 14px 0; }
+.scroll > .safar-bar, .td-side > .safar-bar { margin: 10px 14px 0; }
 .dayline { margin: 14px 14px 0; }
 .dl-node { display: flex; gap: 10px; position: relative; padding-bottom: 12px; }
 .dl-node:not(:last-child)::before { content: ""; position: absolute; left: 21px; top: 46px; bottom: 2px; width: 2px; border-radius: 2px; background: var(--line); }
@@ -9258,3 +9258,124 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .cs-row a, .cs-row .link-btn { flex: none; color: var(--gold); font-size: 13px; }
 .cs-warn { background: var(--gold-soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin: 6px 0 10px; }
 .cs-warn p { margin: 0 0 8px; }
+
+/* ===== Ноутбук и планшет (07.12.2026, макет desktop-layout утверждён Ильгизом) =====
+   One app, only the layout changes. Phone (< 700px): untouched. Tablet (700–1099px): a narrow column of tabs on the left.
+   Laptop (≥ 1100px): menu on the left, the content column in the middle, a useful column (.dk-rail) on the right.
+   Everything that the phone layout pins to «the middle 480px of the screen» (sheets, fabs, the chat field) is moved
+   onto the content column through the --lm-* variables below. Class prefixes: .dk-* (rail), .td-* (Today), .nav-* (menu). */
+.td-side, .td-main, .g-cards { display: contents; }
+@media (min-width: 700px) {
+  .app.wide {
+    --nav-h: 0px; --lm-side: 92px; --lm-rail: 0px; --lm-colmax: 860px;
+    --lm-avail: calc(100vw - var(--lm-side) - var(--lm-rail));
+    --lm-col: min(var(--lm-avail), var(--lm-colmax));
+    --lm-l: calc(var(--lm-side) + (var(--lm-avail) - var(--lm-col)) / 2);
+    --lm-r: calc(var(--lm-rail) + (var(--lm-avail) - var(--lm-col)) / 2);
+    --lm-cx: calc(var(--lm-l) + var(--lm-col) / 2);
+    max-width: none; margin: 0; padding: 0 var(--lm-rail) 0 var(--lm-side); box-shadow: none; background: var(--bg);
+  }
+  .app.wide > .screen { max-width: var(--lm-colmax); margin: 0 auto; padding-bottom: 72px; background: var(--surface); min-height: 100dvh; box-shadow: 0 0 0 1px var(--line); }
+  .app.wide.rail-on { --lm-rail: 316px; }
+  .app.wide[data-tab="circle"] { --lm-colmax: 100vw; }
+
+  /* the menu: a column on the left */
+  .app.wide .nav { left: 0; top: 0; bottom: 0; transform: none; width: var(--lm-side); max-width: none; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    border-top: 0; border-right: 1px solid var(--line); padding: 14px 6px 14px; box-sizing: border-box; overflow-y: auto; background: var(--surface-2); }
+  .app.wide .nav > button:not(.nav-logo) { width: 100%; flex: none; }
+  .app.wide .nav-ind { display: none; }
+  .app.wide .nav .nav-logo { flex-direction: row; }
+  .nav-logo { border: 0; background: none; display: flex; align-items: center; gap: 10px; padding: 4px 0 14px; color: var(--green); cursor: pointer; }
+  .nav-logo b { display: none; font-family: var(--f-serif, 'Cormorant Garamond', Georgia, serif); font-size: 19px; font-weight: 700; white-space: nowrap; }
+  .nav-foot { margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+  .nav-foot button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; color: var(--ink-2); font: inherit; font-size: 11px; cursor: pointer; text-align: center; }
+  .nav-foot small b { display: none; }
+  .nav-me-a { width: 36px; height: 36px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+  .nav-me.on .nav-me-a { box-shadow: 0 0 0 3px var(--gold-soft), 0 0 0 4.5px var(--gold); }
+
+  /* sheets, notes and the chat field follow the content column, not the middle of the screen */
+  .app.wide :is(.sheet, .cc-note, .cc-compose, .cc-menu, .um-next, .um-nav, .pp, .place-ask, .ds-toast, .adh-toast) { left: var(--lm-cx); }
+  .app.wide :is(.cc-compose, .um-nav) { max-width: var(--lm-col); }
+  .app.wide :is(.fab, .wa-fab, .ai-fab, .bw-fab, .dm-fab, .cf-menu) { right: calc(var(--lm-r) + 20px); }
+  .app.wide .ai-tip { right: calc(var(--lm-r) + 92px); }
+  .app.wide .ai-nudge { right: calc(var(--lm-r) + 16px); }
+  .app.wide .dm-menu { right: calc(var(--lm-r) + 10px); }
+  .app.wide .cx-rail { left: var(--lm-l); }
+  .app.wide .cx .cc-compose { left: auto; right: var(--lm-r); transform: none; width: calc(var(--lm-col) - var(--rail)); }
+  .app.wide .cx-panel { right: var(--lm-r); }
+
+}
+
+/* two columns inside the content only where it is wide enough: a tablet, and a laptop from 1360px
+   (between 1100 and 1360 the menu and the right column leave too little room, so it stays one column) */
+@media (min-width: 700px) and (max-width: 1099px), (min-width: 1360px) {
+  /* Today: the day by prayers on the left, the cards on the right */
+  .app.wide .scroll { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 6px; align-items: start; }
+  .app.wide .td-main { display: block; grid-column: 1; grid-row: 1; min-width: 0; }
+  .app.wide .td-side { display: block; grid-column: 2; grid-row: 1; min-width: 0; }
+  .app.wide .td-side:empty { display: none; }
+  .app.wide .scroll:has(.td-side:empty) { grid-template-columns: minmax(0, 1fr); }
+
+  /* Goals: two columns of goal cards */
+  .app.wide .g-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+}
+
+/* laptop: the full menu with words, the useful column on the right, sheets open in the middle of the screen */
+@media (min-width: 1100px) {
+  .app.wide.desk:not([data-tab="circle"]) { --lm-side: 240px; }
+  .app.desk:not([data-tab="circle"]) .nav { align-items: stretch; padding: 18px 14px; gap: 4px; }
+  .app.desk:not([data-tab="circle"]) .nav > button:not(.nav-logo) { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 4px 10px; border-radius: 14px; font-size: 15px; }
+  .app.desk:not([data-tab="circle"]) .nav > button:not(.nav-logo) .k { width: 40px; height: 36px; }
+  .app.desk:not([data-tab="circle"]) .nav > button:not(.nav-logo) small { font-size: 15px; }
+  .app.desk:not([data-tab="circle"]) .nav > button.on { background: var(--green-soft); }
+  .app.desk:not([data-tab="circle"]) .nav-logo { padding: 4px 10px 18px; }
+  .app.desk:not([data-tab="circle"]) .nav-logo b { display: inline; }
+  .app.desk:not([data-tab="circle"]) .nav-foot button { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 10px; font-size: 14px; text-align: left; border-radius: 14px; }
+  .app.desk:not([data-tab="circle"]) .nav-ask { border: 1px solid var(--line) !important; background: var(--surface) !important; color: var(--ink) !important; }
+  .app.desk:not([data-tab="circle"]) .nav-me { border-top: 1px solid var(--line) !important; border-radius: 0 !important; padding-top: 12px !important; }
+  .app.desk:not([data-tab="circle"]) .nav-foot small b { display: block; color: var(--ink); font-size: 15px; }
+  .app.desk .sheet { bottom: auto; top: 50%; transform: translate(-50%, -50%); max-width: 560px; border-radius: 24px; max-height: 86dvh; box-shadow: 0 24px 60px rgba(0, 0, 0, .25); }
+
+  .dk-rail { position: fixed; top: 0; right: 0; bottom: 0; width: 316px; box-sizing: border-box; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    border-left: 1px solid var(--line); background: var(--surface-2); z-index: 4; }
+  .dk-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+  .dk-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 700; font-family: inherit; }
+  .dk-h small { margin-left: auto; color: var(--ink-2); font-weight: 400; font-size: 12px; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dk-pr { display: flex; align-items: baseline; gap: 8px; padding: 5px 8px; border-radius: 9px; font-size: 14px; color: var(--ink-2); }
+  .dk-pr span { width: 70px; } .dk-pr b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .dk-pr i { margin-left: auto; font-style: normal; font-size: 12px; color: var(--green-2); }
+  .dk-pr.next { background: var(--gold-soft); color: var(--ink); font-weight: 700; }
+  .dk-pr.next i { color: var(--gold); font-weight: 700; }
+  .dk-now-t { margin: 0; font-family: var(--f-serif, 'Cormorant Garamond', Georgia, serif); font-size: 18px; font-weight: 700; line-height: 1.25; }
+  .dk-now-s { margin: 3px 0 10px; color: var(--ink-2); font-size: 13px; }
+  .dk-btn { border: 0; border-radius: 22px; padding: 8px 18px; background: var(--green-2); color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .dk-ai-b { margin: 0; background: var(--green-soft); border-radius: 12px 12px 12px 4px; padding: 9px 11px; font-size: 13.5px; line-height: 1.4; }
+  .dk-ai-in { display: block; width: 100%; margin-top: 10px; text-align: left; border: 1px solid var(--line); border-radius: 20px; padding: 8px 12px; background: var(--bg); color: var(--ink-2); font: inherit; font-size: 13px; cursor: text; }
+  /* the floating helper button is in the right column on a laptop */
+  .app.rail-on .ai-fab, .app.rail-on .ai-tip { display: none; }
+}
+
+/* Круг на ноутбуке как WhatsApp Web (07.12.2026): the list of circles on the left, the open chat on the right.
+   The chat column gets its own --lm-* values, so the message field and the sheets sit over the chat, not the list. */
+@media (min-width: 1100px) {
+  .app.wide .cw-main {
+    --lm-side: 472px;
+    --lm-avail: calc(100vw - var(--lm-side) - var(--lm-rail));
+    --lm-col: min(var(--lm-avail), var(--lm-colmax));
+    --lm-l: calc(var(--lm-side) + (var(--lm-avail) - var(--lm-col)) / 2);
+    --lm-r: calc(var(--lm-rail) + (var(--lm-avail) - var(--lm-col)) / 2);
+    --lm-cx: calc(var(--lm-l) + var(--lm-col) / 2);
+    flex: 1; min-width: 0; min-height: 100dvh;
+  }
+  .cw-split { display: flex; align-items: flex-start; min-height: 100dvh; }
+  .cw-list { position: sticky; top: 0; width: 380px; flex: none; height: 100dvh; overflow-y: auto; border-right: 1px solid var(--line); background: var(--surface);
+    --lm-r: calc(100vw - 472px); --lm-cx: calc(92px + 190px); --lm-col: 380px; }
+  .cw-list .page.wa-list { padding-bottom: 96px; }
+  .cw-empty { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 40px; text-align: center; color: var(--ink-2); background: var(--surface-2); }
+  .cw-empty span { width: 72px; height: 72px; border-radius: 50%; background: var(--gold-soft); color: var(--gold); display: grid; place-items: center; font-size: 30px; }
+  .cw-empty span svg { width: 34px; height: 34px; }
+  .cw-empty b { color: var(--ink); font-family: var(--f-serif, 'Cormorant Garamond', Georgia, serif); font-size: 24px; }
+  .cw-empty small { max-width: 320px; font-size: 14px; }
+  .app.wide[data-tab="circle"] > .screen:has(.cw-split) { background: var(--surface-2); padding-bottom: 0; }
+  .app.wide > .screen:has(.cw-split) > :is(.hint, .me-bar) { display: none; }
+}
