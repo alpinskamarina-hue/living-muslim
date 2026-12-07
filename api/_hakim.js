@@ -20,6 +20,7 @@ import tls from 'node:tls';
 import { blogLine } from './_blog.js';
 import { billingRound } from './_billing.js';
 import { khRoute, khadijaDigest } from './_khadija.js';
+import { KNOW, PROPOSALS, activeRules, ruleFor, learnText, learnDigest, weeklyLearn, ruleHits, proposeRule } from './_hakim_learn.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -69,6 +70,15 @@ export const SERVICES = [
   { k: 'amin', name: 'Амин (почта)', path: null, sql: ['amin'], deps: ['zoho', 'anthropic'], note: 'api/_amin.js: каждые 15 минут (push-tick, минуты 2/17/32/47) читает ящик Zoho admin@living-muslim.app по OAuth владельца (accounts.zoho.eu, ключи в amin_cfg), сортирует письма (Sonnet): спам → папка «Амин · убрано», сервисные → мне (таблица amin_mail, cat service, act = нужно действие владельца), вопросы людей → «Обращения» (lm_amin_fb), люди/инвесторы/партнёры → «Решить» с черновиком. Отправляет с hello@ только по «Отправить» владельца (api/ask.js op amin). Ошибки раунда в amin_cfg.st (error, block = тариф Zoho без API).' },
   { k: 'khazin', name: 'Хазин (казна)', path: null, sql: ['khazin', 'crypto-pay'], deps: [], note: 'api/_khazin.js: каждые 15 минут (push-tick, минуты 7/22/37/52), только если владелец нанял Хазина: спрашивает NOWPayments о зависших оплатах (lm_khazin_cron → /payment/{id} → lm_crypto_update), недоплаты в «Решить» с пушем, письмо «Pro заканчивается через 3 дня» (Brevo), сводка в 08:00. Комната: src/components/AdminKhazin.tsx.' },
   { k: 'billing', name: 'Оплаты (Хазин, расходы)', path: null, sql: ['billing'], deps: ['anthropic', 'vercel', 'gmaps'], note: 'api/_billing.js: раз в день в 06:30 Амстердам и по «Обновить» картина оплат в hakim_billing (Vercel Pro по токену VERCEL_BILLING_TOKEN, AI Gateway /v1/credits по OIDC, Google Карты из бюджета €10 через Pub/Sub lm-billing-hakim, Treg и Claude по отметкам владельца hakim_marks, Supabase и Brevo лимиты). Каждый ответ Claude считается в api/_aicost.js (aiClient(src) → rpc lm_ai_cost_add, таблица lm_ai_cost); отказ «мало средств» → lm_ai_cost_err → срочный пуш из круга проверок. Вкладка «Оплаты» у Хакима (src/components/HakimPay.tsx).' },
+  // Added 07.12 by Claude (Хаким учится: «Не знаю этот сервис» → знания).
+  { k: 'news', name: 'Новости (Хабар)', path: '/news', expect: '<html', sql: ['khabar', 'news-public'], deps: ['anthropic'], note: 'Открытые новости Хабара: api/hit.js?news=list|item|hub|img|map → api/_news.js, только опубликованные владельцем (lm_news_public, lm_news_photo); /news-sitemap.xml для Google News. Черновики и «Умма за день» — Штаб → Хабар (api/_khabar.js, khabar.sql).' },
+  { k: 'ramadan27', name: 'Рамадан 2027 по городам', path: '/ramadan-2027', expect: '<html', sql: [], deps: [], note: 'api/hit.js?svc=page&s=ramadan&city=… → api/_svc.js: календарь Рамадана 2027 по городам (/ramadan-2027/<город>).' },
+  { k: 'namaz', name: 'Как совершать намаз', path: '/namaz', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=namaz; /how-to-pray ведёт туда же.' },
+  { k: 'dua', name: 'Дуа', path: '/dua', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=dua, отдельные дуа /dua/<слаг>.' },
+  { k: 'legal', name: 'Документы (условия, конфиденциальность, правила, контакты)', path: '/terms', expect: '<html', sql: ['consent'], deps: [], note: 'Статичные /terms.html, /privacy.html, /rules.html, /contacts.html; согласие вошедших с версией документов — consent.sql (lm_consent_set, lm_consent_mine).' },
+  { k: 'hq', name: 'Штаб команды', path: '/hq', expect: '<div id="root"', sql: ['team', 'bashir', 'khabar'], deps: ['anthropic'], note: 'Приложение /app на адресе /hq: «Штаб» владельца и команды (роли и права team.sql, журнал), помощники Хадиджа, Хаким, Катиба, Амин, Хазин, Хабар (khabar.sql), Башир (bashir.sql).' },
+  { k: 'uposts', name: 'Лента постов людей', path: null, sql: ['user-posts', 'reactions8', 'stories-video'], deps: [], note: 'Посты каждого человека в «Круг» → «Лента» (user-posts.sql: lm_upost_feed, lm_upost_add, жалобы lm_upost_report, проверка владельцем lm_admin_uposts), 8 реакций (reactions8.sql), видео-сторис до 30 с (stories-video.sql).' },
+  { k: 'crypto', name: 'Оплата криптой (NOWPayments)', path: null, sql: ['crypto-pay', 'crypto-more', 'crypto-monthly'], deps: ['nowpayments'], note: 'Pro/семья криптой (crypto-pay.sql), круг основателей и садака криптой (crypto-more.sql), «каждый месяц криптой» с напоминанием (crypto-monthly.sql); статусы оплат обновляет Хазин.' },
   { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js).' },
 ];
 
@@ -86,9 +96,12 @@ export const SQL_FNS = {
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
   feedback: 'lm_fb_send', 'blog-approve': 'lm_blog_admin', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
+  // 07.12 (Хаким учится): the SQL files he did not know yet.
+  bashir: 'lm_bashir_state', consent: 'lm_consent_set', 'crypto-pay': 'lm_crypto_prepare', 'crypto-more': 'lm_crypto_prepare_ref',
+  'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group'];
+const SQL_NO_FN = ['blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {
@@ -431,10 +444,26 @@ export async function hakimRound(secret, oidc) {
   const out = [];
   const inc = (op, k, title = '', level = '', info = null) => rpc('lm_hakim_incident', { p_secret: secret, p_op: op, p_k: k, p_title: title, p_level: level, p_info: info });
 
-  const raise = async (k, level, row, extra = {}) => {
+  // «Хаким учится» (07.12): the owner's rules (and Claude's he accepted) can silence or soften an alarm. A silenced
+  // alarm stays in the history with level 'quiet' and info.rule, so the owner sees «промолчал по правилу» and the
+  // rule's count; a softened one is yellow without an urgent push. Never for a check the rule does not name.
+  const rules = activeRules(S);
+  const raise = async (k, level0, row, extra = {}) => {
     // Red only after two failed rounds in a row: one blip of the network is no reason to wake anyone.
     if (row && !k.startsWith('slow:') && prev[k] !== false && !open.has(k)) return;
-    const r = await inc('open', k, extra.title || `${checkName(k)}: ${row?.note || 'не работает'}`, level, incidentInfo(k, row, extra));
+    const title = extra.title || `${checkName(k)}: ${row?.note || 'не работает'}`;
+    const info = incidentInfo(k, row, extra);
+    let level = level0;
+    // The site, the app, the database and sign-in going down always alarm: no rule touches them (their slowness may).
+    const rule = CRITICAL.has(k) ? null : ruleFor(rules, k, `${title} ${info.sample || ''} ${info.checked || ''}`);
+    if (rule && (rule.do === 'mute' || level0 === 'red')) {
+      level = rule.do === 'mute' ? 'quiet' : 'yellow';
+      info.rule = { id: rule.id, t: String(rule.t).slice(0, 160), do: rule.do };
+    }
+    // The alarm is open at another level (a rule was added or switched off since): close it quietly and open anew.
+    const was = open.get(k);
+    if (was && was.level && was.level !== level) { await inc('close', k); open.delete(k); out.push(`relevel ${k} ${level}`); }
+    const r = await inc('open', k, title, level, info);
     if (level === 'red' && r && !r.notified && S.urgent !== false) {
       const sec = SECURITY.has(k);
       const n = await notify(secret, 'Хаким · срочно', `${r.title}${r.opened ? `, уже ${minsSince(r.opened)} мин` : ''}.`, { night: CRITICAL.has(k) || sec, agent: 'hakim', kind: sec ? 'security' : 'break' });
@@ -514,7 +543,8 @@ export async function registryGaps() {
     gh('contents/supabase').catch(() => null),
   ]);
   const known = new Set(SERVICES.filter((s) => s.path).map((s) => s.path.split('/')[1] || ''));
-  ['en', 'circle', 'm', 'course'].forEach((x) => known.add(x));
+  // Not pages: the Zoho sign-in callback of Амин, the news sitemap, the second address of /namaz, the other documents.
+  ['en', 'circle', 'm', 'course', 'amin', 'news-sitemap.xml', 'how-to-pray', 'privacy', 'rules', 'contacts'].forEach((x) => known.add(x));
   const pages = new Set();
   for (const r of vj?.rewrites || []) {
     const seg = String(r.source || '').split('/')[1]?.replace(/[:(].*$/, '') || '';
@@ -552,9 +582,11 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
   const [commits, gaps, feedback, blogData, bill] = await Promise.all([commitsSince(since).catch(() => []), registryGaps().catch(() => ({ pages: [], sql: [] })), rpc('lm_fb_digest', { p_secret: secret }).catch(() => null), rpc('lm_blog_cron', { p_secret: secret }).catch(() => null), rpc('lm_hakim_billing_raw', { p_secret: secret }).catch(() => null)]);
   const k = kpi(data);
   const state = data.state || {};
-  const openInc = state.open || [];
+  // An alarm silenced by a rule (level 'quiet') is not a problem for the summary.
+  const openInc = (state.open || []).filter((i) => i.level !== 'quiet');
   const S = state.settings || {};
   const weekly = a.dow === 'Mon' && S.weekly !== false;
+  const learn = learnText(S);
   const input = {
     today: a.day, weekday: a.dow, monday_weekly: weekly,
     yesterday: k,
@@ -569,13 +601,14 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
     feedback_from_people: feedback,
     blog: blogLine(blogData),
     payments: bill?.prev?.data ? { day: bill.prev.day, line: bill.prev.data.line, alerts: (bill.prev.data.alerts || []).map((x) => x.text) } : null,
+    silenced_by_rules_35d: (data.incidents || []).filter((i) => i.info?.rule).length,
   };
   let text = '';
   if (client) {
     try {
       const r = await client.messages.create({
         model: SONNET, max_tokens: 1500,
-        system: HAKIM_VOICE,
+        system: learn ? `${HAKIM_VOICE}\n${learn}` : HAKIM_VOICE,
         messages: [{ role: 'user', content: `Write the morning summary for ${a.day} about yesterday (UTC day ${k.day}). Each part a short paragraph:
 1) «Ас-саляму алейкум, Ильгиз.» and whether everything works now (from open_incidents and checks_last_24h).
 2) «Главное за вчера:» 1–2 sentences with the most useful facts (people vs the day before, where they came from, which service grew, sign-ins vs the weekly average). If checks_now has them, add in one short sentence: letters sent (k=mail) and people in Google Analytics (k=ga).
@@ -597,7 +630,12 @@ ${JSON.stringify(input).slice(0, 60000)}` }],
     text = `Ас-саляму алейкум, Ильгиз. ${openInc.length ? `Есть проблем: ${openInc.length}.` : 'Всё работает.'}\n\nВчера **${k.people} человек** (позавчера ${k.peoplePrev}), новых входов ${k.signins}, ошибок ${k.errors}.`;
   }
   const lights = Object.fromEntries((state.last || []).map((c) => [c.k, c.ok]));
-  await rpc('lm_hakim_save_report', { p_secret: secret, p_day: a.day, p_kind: 'morning', p_text: text, p_data: { kpi: k, lights, open: openInc.length, commits, gaps } });
+  await rpc('lm_hakim_save_report', { p_secret: secret, p_day: a.day, p_kind: 'morning', p_text: text, p_data: { kpi: k, lights, open: openInc.length, commits, gaps, hits: ruleHits(data.incidents) } });
+  // Monday: «Чему я научился за неделю» (report kind 'learn', shown in Hakim's «Сводка» and «Навыки»).
+  if (weekly) {
+    const wl = weeklyLearn(data.incidents, S);
+    await rpc('lm_hakim_save_report', { p_secret: secret, p_day: a.day, p_kind: 'learn', p_text: wl.text, p_data: wl.data }).catch(() => null);
+  }
   await claudeDigest(secret, a.day, { text, k, state, openInc, incidents: data.incidents, commits, gaps, bill, blogData }).catch((e) => console.error('hakim claude digest', e?.message));
   if (S.morning !== false && !force) {
     const head = openInc.length ? `Есть проблем: ${openInc.length}` : 'Всё работает';
@@ -629,6 +667,10 @@ async function claudeDigest(secret, day, { text, k, state, openInc, incidents, c
     unknown_to_hakim: gaps,
     payments_alerts: (bill?.prev?.data?.alerts || []).map((x) => x.text),
     blog: blogLine(blogData),
+    // «Хаким учится»: the owner's «Правильно / Ложная тревога» of the last day, the rules and how often each worked.
+    // Claude answers with lessons (KNOW) and proposed rules (PROPOSALS) in api/_hakim_learn.js, through «выложи».
+    learn: learnDigest(state?.settings, incidents),
+    quiet_by_rules_26h: (incidents || []).filter((i) => i.info?.rule && Date.parse(i.opened) > since).map((i) => ({ k: i.k, title: i.title, rule: i.info.rule.t })),
   };
   const json = JSON.stringify(d);
   // Log lines stay well under Vercel's per-line limit: 3500 characters each, numbered so the reader can join them.
@@ -736,6 +778,8 @@ export async function hakimAnswer(token, rawMsgs, client, { days: d, via } = {})
 - If he asks about his own habits or prayers, say kindly that this is for Марьям, his personal assistant; you see only the project.
 ${via === 'maryam' ? '- This question was passed to you by Марьям, his personal assistant, who will tell him your answer. Answer her directly with the facts and numbers, about 80 words, no greeting, no «подготовлю отчёт» line.' : '- About 120 words unless he asks for detail; lists as «- » lines.'}
 
+${learnText(data?.state?.settings)}
+
 Services you watch (your technical notes):
 ${registryText()}`;
   try {
@@ -751,6 +795,7 @@ ${registryText()}`;
 
 /** A question to Hakim from «Для владельца» (api/ask.js, op 'hakim'). Only the owner. */
 export async function hakimChat(res, b, token, client) {
+  if (b.learn) return hakimLearn(res, b.learn, token, client);
   const r = await hakimAnswer(token, b.messages, client, { days: b.days });
   if (r.status === 403) return res.status(403).json({ error: 'owner' });
   if (r.status === 400) return res.status(400).json({ error: 'empty' });
@@ -818,4 +863,24 @@ export async function teamChat(res, b, token, client) {
   if (r.status === 400) return res.status(400).json({ error: 'empty' });
   if (r.status !== 200) return res.status(502).json({ error: 'model' });
   return res.status(200).json({ text: r.text });
+}
+
+// ===== «Хаким учится»: a rule from the owner's «Ложная тревога» or from his own words (api/_hakim_learn.js) =====
+
+/** The keys an alarm rule can name: every check, every service page, groups slow: and pg:. */
+const ruleKeys = () => [...Object.keys(CHECKS), 'site', 'app', 'db', 'auth', 'push', ...SERVICES.filter((x) => x.path && x.k !== 'landing' && x.k !== 'app').map((x) => `pg:${x.k}`), 'slow:', 'pg:', 'fb:', '*'];
+
+async function hakimLearn(res, L, token, client) {
+  if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) return res.status(403).json({ error: 'owner' });
+  // What Claude taught him (lessons and proposed rules live in the code: api/_hakim_learn.js).
+  if (L.get) return res.status(200).json({ know: KNOW, props: PROPOSALS });
+  const st = await rpc('lm_admin_hakim_set', { p_settings: {} }, token).catch(() => null);
+  const rules = Array.isArray(st?.learn_rules) ? st.learn_rules : [];
+  const inc = L.inc && typeof L.inc === 'object' ? { k: String(L.inc.k || '').slice(0, 60), title: String(L.inc.title || '').slice(0, 240), what: String(L.inc.what || '').slice(0, 120), sample: String(L.inc.sample || '').slice(0, 240), checked: String(L.inc.checked || '').slice(0, 200) } : null;
+  const free = typeof L.free === 'string' ? L.free.slice(0, 400) : '';
+  if (!inc && !free) return res.status(400).json({ error: 'empty' });
+  const keys = [...new Set(ruleKeys())];
+  const rule = await proposeRule(client, { inc, why: String(L.why || '').slice(0, 300), free, keys, rules });
+  if (rule.k !== '*' && !keys.includes(rule.k) && !rule.k.endsWith(':') && !(inc && rule.k === inc.k)) rule.k = inc?.k || '*';
+  return res.status(200).json({ rule });
 }
