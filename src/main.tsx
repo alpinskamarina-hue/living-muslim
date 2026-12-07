@@ -35,6 +35,7 @@ const movedIn = !moving && !umrahGo && /iphone|ipad|ipod/i.test(navigator.userAg
   ? import('./iosMove').then((m) => Promise.race([m.moveIn(), new Promise((r) => setTimeout(r, 6000))])).catch(() => {})
   : Promise.resolve();
 if (!moving && !umrahGo) movedIn.then(() => isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
-  .then(() => (/^\/(en\/)?halal(\/|$)/.test(location.pathname) || /[?&]halal=/.test(location.search) ? import('./halalBoot')
+  .then(() => (/^\/hq(\/|$)/.test(location.pathname) ? import('./hqBoot')
+    : /^\/(en\/)?halal(\/|$)/.test(location.pathname) || /[?&]halal=/.test(location.search) ? import('./halalBoot')
     : /^\/(en\/)?(prayer(\/[a-z0-9-]{2,40}|\/country\/[a-z0-9-]{2,40})?|m\/[a-z0-9-]{3,30}|qibla(\/[a-z0-9-]{2,40})?|dua(\/[a-z0-9-]{2,60})?|namaz|how-to-pray|mosques|zakat|azkar|khutba|courses|new|food|umrah|books|ramadan(-2027(\/[a-z0-9-]{2,40})?)?|arabic|english|workout|ask|nikah(\/(tools|my|questions|test|(wali|a)\/[a-z0-9]{6,12}))?|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})\/?$/.test(location.pathname) ? import('./svcBoot') : import('./boot')))
   .catch(() => { staleReload(); });
