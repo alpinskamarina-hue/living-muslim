@@ -1,0 +1,194 @@
+// «Хаким учится» (07.12.2026, макет /mnt/project-files/hakim/learn/mockup.png утверждён Ильгизом).
+// Ильгиз: «Надо постоянно обучать Хакима, чтобы он совершенствовался как технический директор и лучше работал».
+//
+// Three ways Hakim learns, all visible in his «Навыки» tab and all can be switched off or deleted:
+// 1. The owner judges an alarm: «Правильно» / «Ложная тревога» → «Почему?» → Hakim proposes a rule → «Запомнить».
+//    Marks and rules live in hakim_settings.s (keys learn_marks, learn_rules, learn_props), saved by the owner
+//    through lm_admin_hakim_set: no new SQL.
+// 2. Every morning Claude reads Hakim's digest (api/_hakim.js claudeDigest, it carries the marks) and teaches him
+//    through the code, like any fix (test link → «выложи»): new pages and SQL go into SERVICES / SQL_FNS, lessons go
+//    into KNOW below, alarm rules into PROPOSALS below. A proposal works only after the owner's «Принять».
+// 3. On Monday Hakim writes «Чему я научился за неделю» (report kind 'learn' in hakim_reports).
+//
+// A rule: {id, t, on, at, src: 'owner'|'claude', from, k, m, do}. k = the alarm's key ('errors', 'deploy', 'mail',
+// 'slow:site', 'pg:halal' …; a key ending in ':' is a prefix, '*' = any alarm); m = words that must be in the alarm's
+// text (optional, case does not matter); do: 'mute' = do not alarm (the alarm is kept quietly in the history as
+// level 'quiet'), 'yellow' = only yellow, no urgent push, 'note' = knowledge for his answers only.
+
+import { SONNET, logUsage } from './_route.js';
+
+/** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
+export const KNOW = [
+  {
+    at: '2026-12-07',
+    t: 'Новые страницы в моём списке: /news (новости Хабара), /privacy, /terms, /rules, /contacts, /ramadan-2027, /namaz, /dua, /hq (Штаб). Проверяю их каждые 15 минут.',
+  },
+  {
+    at: '2026-12-07',
+    t: 'Новый SQL в моём списке: bashir, consent, crypto-pay, crypto-more, crypto-monthly, khabar, news-public, team, user-posts. Если какой-то не запущен, покажу жёлтым. reactions8 и stories-video только меняют старые функции, их не проверяю.',
+  },
+  {
+    at: '2026-12-07',
+    t: 'Уроки первой недели, уже в моём коде: ошибки роботов и чужих файлов (шрифты Google, аналитика) не пишу; ошибки одного телефона только жёлтым; черновики блога в main не считаю непрошедшей выкладкой; Brevo 403 на /v3/account — норма для ключа «только письма»; старые файлы после выкладки — страница сама перезагружается.',
+  },
+];
+
+/** Alarm rules Claude proposes after the morning review. They work only after the owner's «Принять» in «Навыки». */
+export const PROPOSALS = [
+  // { id: 'c-2026-12-08-1', at: '2026-12-08', t: '…', k: 'errors', m: '', do: 'yellow', why: 'за что: …' },
+];
+
+export const REASONS = {
+  robots: 'Это роботы, а не люди',
+  stale: 'Старые вкладки после выкладки',
+  phone: 'Один телефон, плохая связь',
+  foreign: 'Это не наш файл (шрифты, реклама)',
+};
+
+const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+/** The rules that work now: the owner's own and Claude's he accepted; switched off ones are left out. */
+export function activeRules(S) {
+  const list = Array.isArray(S?.learn_rules) ? S.learn_rules : [];
+  return list.filter((r) => r && r.id && r.on !== false && typeof r.t === 'string' && r.t.trim());
+}
+
+/** The first alarm rule that fits this alarm (k = its key, text = title + sample + note). */
+export function ruleFor(rules, k, text) {
+  const low = String(text || '').toLowerCase();
+  for (const r of rules) {
+    if (r.do !== 'mute' && r.do !== 'yellow') continue;
+    const rk = String(r.k || '');
+    const kOk = rk === '*' || rk === k || (rk.endsWith(':') && k.startsWith(rk));
+    if (!kOk) continue;
+    const words = String(r.m || '').toLowerCase().split('|').map((x) => x.trim()).filter(Boolean);
+    if (words.length && !words.some((w) => low.includes(w))) continue;
+    return r;
+  }
+  return null;
+}
+
+/** For Hakim's prompts: what he has learned (rules and Claude's lessons). */
+export function learnText(S) {
+  const rules = activeRules(S);
+  const lines = [
+    ...rules.map((r) => `- Правило${r.src === 'claude' ? ' (от Claude, принято Ильгизом)' : ' Ильгиза'}: ${r.t}`),
+    ...KNOW.slice(0, 8).map((x) => `- Урок от Claude (${x.at}): ${x.t}`),
+  ];
+  return lines.length ? `What you have learned (follow it; an alarm with level «quiet» was silenced by one of these rules and is not a problem):\n${lines.join('\n')}` : '';
+}
+
+const DO_RU = { mute: 'не тревожить', yellow: 'только жёлтое, без срочного пуша', note: 'учитывать в ответах' };
+
+/**
+ * Hakim proposes a rule in plain words, from an alarm the owner called false (inc + why) or from the owner's own
+ * words (free). Returns {t, k, m, do} or a simple rule if the model is not there.
+ */
+export async function proposeRule(client, { inc, why, free, keys, rules }) {
+  const fallback = () => {
+    if (free) return { t: clip(free, 200), k: '*', m: '', do: 'note' };
+    const k = inc?.k || '*';
+    const reason = clip(REASONS[why] || why, 120);
+    return { t: `«${clip(inc?.what || inc?.title, 60)}»: ${reason.toLowerCase()} — только жёлтое, без срочного пуша`, k, m: '', do: 'yellow' };
+  };
+  if (!client) return fallback();
+  const task = free
+    ? `The owner wrote a new rule for you in his own words: «${clip(free, 400)}».`
+    : `The owner says this alarm of yours was FALSE. Alarm key k=${inc?.k}; title: «${clip(inc?.title, 200)}»; example: «${clip(inc?.sample, 200)}»; what was checked: «${clip(inc?.checked, 160)}». His reason: «${clip(REASONS[why] || why, 300)}».`;
+  try {
+    const r = await client.messages.create({
+      model: SONNET, max_tokens: 500,
+      system: 'You are Хаким, the technical director of the app Living Muslim. You turn the owner\'s feedback into one lasting rule for your alarms. Be narrow: a rule must silence only this kind of false alarm, never a real breakage of the site, the app, the database or sign-in. Prefer do="yellow" (still visible, no urgent push) over do="mute" unless the owner clearly says it is never a problem. Use m (words from the alarm text, several variants joined by |) to make the rule narrow when the key alone is too wide. If the wish cannot be checked by key and words, use do="note".',
+      tools: [{
+        name: 'rule',
+        description: 'The rule',
+        input_schema: {
+          type: 'object',
+          properties: {
+            t: { type: 'string', description: 'The rule as one short Russian line for the owner, e.g. «Ошибки одного телефона — только жёлтое, без срочного пуша».' },
+            k: { type: 'string', description: `The alarm key it applies to: one of ${keys.join(', ')}; a prefix ending in «:» (slow:, pg:) for a group; * for any alarm.` },
+            m: { type: 'string', description: 'Words that must be in the alarm text, variants joined by |, lower case. Empty = any alarm with this key.' },
+            do: { type: 'string', enum: ['mute', 'yellow', 'note'] },
+          },
+          required: ['t', 'k', 'm', 'do'],
+        },
+      }],
+      tool_choice: { type: 'tool', name: 'rule' },
+      messages: [{ role: 'user', content: `${task}\nRules you already have:\n${rules.map((x) => `- ${x.t}`).join('\n') || '- none'}\nPropose one rule.` }],
+    });
+    logUsage('hakim-learn', SONNET, r.usage);
+    const u = r.content.find((c) => c.type === 'tool_use')?.input || {};
+    const t = clip(u.t, 200);
+    if (!t) return fallback();
+    const k = clip(u.k, 40) || '*';
+    return { t, k, m: clip(u.m, 160).toLowerCase(), do: ['mute', 'yellow', 'note'].includes(u.do) ? u.do : 'yellow' };
+  } catch (e) {
+    console.error('hakim learn model', e?.status, e?.message);
+    return fallback();
+  }
+}
+
+export const doRu = (d) => DO_RU[d] || DO_RU.yellow;
+
+/** How often each rule worked: incidents that carry info.rule.id (hakimRound puts it there). */
+export function ruleHits(incidents) {
+  const n = {};
+  for (const i of incidents || []) { const id = i?.info?.rule?.id; if (id) n[id] = (n[id] || 0) + 1; }
+  return n;
+}
+
+/**
+ * Monday «Чему я научился за неделю». incidents: the last 35 days (lm_hakim_data), S: settings with marks and rules.
+ * Plain numbers, no model: what he alarmed about, what the owner called false, what the rules silenced.
+ */
+export function weeklyLearn(incidents, S, now = new Date()) {
+  const to = new Date(now); to.setUTCHours(0, 0, 0, 0);
+  const from = new Date(to.getTime() - 7 * 86400000);
+  const prevFrom = new Date(from.getTime() - 7 * 86400000);
+  const inW = (i, a, b) => { const t = new Date(i.opened).getTime(); return t >= a.getTime() && t < b.getTime(); };
+  const marks = Array.isArray(S?.learn_marks) ? S.learn_marks : [];
+  const markOf = (i) => marks.find((m) => (i.id && m.id === i.id) || (m.k === i.k && m.opened === i.opened));
+  const rules = Array.isArray(S?.learn_rules) ? S.learn_rules : [];
+  const week = (incidents || []).filter((i) => inW(i, from, to));
+  const prev = (incidents || []).filter((i) => inW(i, prevFrom, from));
+  const loud = (l) => l.filter((i) => i.level !== 'quiet');
+  const stat = (l) => {
+    const a = loud(l);
+    const f = a.filter((i) => markOf(i)?.v === 'false').length;
+    const ok = a.filter((i) => markOf(i)?.v === 'ok').length;
+    return { alarms: a.length, false: f, ok, marked: f + ok, quiet: l.filter((i) => i.level === 'quiet' || i.info?.rule).length };
+  };
+  const w = stat(week); const p = stat(prev);
+  const acc = (s) => (s.marked ? Math.round((s.ok / s.marked) * 100) : null);
+  const hits30 = ruleHits(incidents);
+  const newRules = rules.filter((r) => r.at && new Date(r.at) >= from);
+  const top = rules.filter((r) => hits30[r.id]).sort((a, b) => hits30[b.id] - hits30[a.id])[0];
+  const unused = rules.filter((r) => r.on !== false && r.do !== 'note' && r.at && new Date(r.at) < new Date(to.getTime() - 14 * 86400000) && !hits30[r.id]);
+  const know = KNOW.filter((x) => new Date(x.at) >= from);
+  // If today's rules had worked all week: false alarms they would have caught.
+  const act = activeRules(S);
+  const wouldCatch = loud(week).filter((i) => markOf(i)?.v === 'false' && ruleFor(act, i.k, `${i.title} ${i.info?.sample || ''} ${i.info?.checked || ''}`)).length;
+  const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const fmt = (d) => `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+  const lines = [];
+  lines.push(`**${fmt(from)} – ${fmt(new Date(to.getTime() - 86400000))}.** Тревог: ${w.alarms}, ты отметил ${w.marked}: правильных ${w.ok}, ложных ${w.false}. Промолчал по правилам: ${w.quiet}.`);
+  if (acc(w) !== null) lines.push(`Точность: ${acc(p) !== null ? `${acc(p)}% → ` : ''}**${acc(w)}%**.`);
+  if (w.false) lines.push(wouldCatch ? `Если бы сегодняшние правила работали всю неделю, ложных было бы ${w.false - wouldCatch} из ${w.alarms}.` : 'Ни одну из ложных тревог правила пока не ловят: скажи «Почему?» в тревоге, и я предложу правило.');
+  lines.push(`Новых правил: ${newRules.length}${newRules.length ? ` (от тебя ${newRules.filter((r) => r.src !== 'claude').length}, от Claude ${newRules.filter((r) => r.src === 'claude').length})` : ''}. Уроков от Claude: ${know.length}.`);
+  if (top) lines.push(`Самое частое правило: «${clip(top.t, 80)}» (${hits30[top.id]} раз за 30 дней).`);
+  if (unused.length) lines.push(`Ни разу не сработало за 30 дней: ${unused.slice(0, 3).map((r) => `«${clip(r.t, 60)}»`).join(', ')}. Можно выключить в «Навыках».`);
+  if (!w.marked && w.alarms) lines.push('Отмечай тревоги «Правильно» или «Ложная тревога»: так я учусь быстрее.');
+  return { text: lines.join('\n\n'), data: { from: from.toISOString().slice(0, 10), w, p, acc: acc(w), accPrev: acc(p), wouldCatch, newRules: newRules.length, know: know.length, top: top ? { id: top.id, t: top.t, n: hits30[top.id] } : null, unused: unused.map((r) => r.id) } };
+}
+
+/** For Claude's morning digest: the owner's marks of the last 26 hours and the rules. */
+export function learnDigest(S, incidents) {
+  const since = Date.now() - 26 * 3600 * 1000;
+  const marks = (Array.isArray(S?.learn_marks) ? S.learn_marks : []).filter((m) => new Date(m.at).getTime() > since);
+  const hits = ruleHits(incidents);
+  return {
+    marks_26h: marks.map((m) => ({ k: m.k, v: m.v, why: m.why, title: clip(m.title, 140), rule: m.rule || null })),
+    rules: (Array.isArray(S?.learn_rules) ? S.learn_rules : []).map((r) => ({ id: r.id, t: r.t, k: r.k, m: r.m, do: r.do, on: r.on !== false, src: r.src, hits_35d: hits[r.id] || 0 })),
+    proposals_waiting: PROPOSALS.filter((p) => !(S?.learn_props || {})[p.id]).map((p) => p.id),
+  };
+}

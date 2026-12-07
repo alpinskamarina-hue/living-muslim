@@ -5,6 +5,8 @@ import { accessToken } from '../auth';
 import { currentSubscription } from '../push';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { HakimBlog } from './AdminBlogReview';
+import { HakimSkills, AlarmLearn, LearnWeek, hiddenByMark } from './HakimSkills';
+import type { HkLearn } from '../hakimLearn';
 
 // «Для владельца» → Хаким (05.12.2026): the owner's technical director. Morning summary, what is broken right now,
 // a chat on live numbers, the state of every service and his settings. Data: supabase/hakim.sql; checks, summary
@@ -16,10 +18,11 @@ const REPO = 'alpinskamarina-hue/living-muslim';
 
 interface Check { k: string; ok: boolean; ms: number; note: string; at: string }
 interface DayRow { k: string; runs: number; fails: number; avg: number; max: number }
-export interface Inc { id: number; k: string; title: string; level: 'red' | 'yellow'; info: Record<string, any>; opened: string; closed?: string | null }
+export interface Inc { id: number; k: string; title: string; level: 'red' | 'yellow' | 'quiet'; info: Record<string, any>; opened: string; closed?: string | null }
 interface Kpi { day?: string; people: number; peoplePrev: number; signins: number; signinsAvg: number; signinsPrev?: number; errors: number; errorsPrev?: number }
-interface Report { day: string; kind: string; text: string; data: { kpi?: Kpi; commits?: { sha: string; msg: string }[]; gaps?: { pages: string[]; sql: string[] } }; at: string }
-export interface HakimSettings { morning?: boolean; urgent?: boolean; night?: boolean; tg?: boolean; weekly?: boolean }
+export interface Report { day: string; kind: string; text: string; data: { kpi?: Kpi; commits?: { sha: string; msg: string }[]; gaps?: { pages: string[]; sql: string[] }; hits?: Record<string, number> }; at: string }
+export type HkSwitch = 'morning' | 'urgent' | 'night' | 'tg' | 'weekly';
+export interface HakimSettings extends HkLearn { morning?: boolean; urgent?: boolean; night?: boolean; tg?: boolean; weekly?: boolean }
 export interface HakimState {
   last: Check[]; day: DayRow[]; open: Inc[]; settings: HakimSettings; reports: Report[]; incidents: Inc[];
   today: { people: number; signins: number; errors: number }; subs: number;
@@ -33,6 +36,16 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
   return (await r.json()) as T;
 }
 
+/**
+ * Hakim's state for the screens. «Хаким учится» (07.12): an alarm a rule silenced (level 'quiet') is only history,
+ * and one the owner called «Ложная тревога» leaves «Решить» and «Сводку» at once (the next round closes it by the rule).
+ */
+async function loadState(): Promise<HakimState> {
+  const s = await call<HakimState>('lm_admin_hakim');
+  if (s) s.open = (s.open || []).filter((i) => i.level !== 'quiet' && !hiddenByMark(s.settings, i));
+  return s;
+}
+
 /** Hakim's face: the team style «Михраб» (06.12.2026) — blue arch, kufi, beard, gold pulse badge; see TeamFace.tsx. */
 export function HakimFace({ size = 46, status }: { size?: number; round?: boolean; status?: 'ok' | 'wait' | 'sleep' }) {
   return <TeamFace id="hakim" size={size} status={status} className="hk-face" />;
@@ -44,6 +57,7 @@ const PAGES: Record<string, string> = {
   investors: 'Для инвесторов', services: 'Сервисы', blog: 'Блог', guide: 'Гид', prayer: 'Время намаза', qibla: 'Кибла', mosques: 'Мечети рядом', zakat: 'Закят',
   test: 'Тесты', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', new: 'Новый путь', food: 'Питание', umrah: 'Умра', basket: 'Корзина',
   books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировки', ask: 'Помощник', nikah: 'Никах', halal: 'Халяль-сканер',
+  news: 'Новости', ramadan27: 'Рамадан 2027', namaz: 'Как совершать намаз', dua: 'Дуа', legal: 'Документы', hq: 'Штаб',
 };
 const nameOf = (k: string): string => (k.startsWith('slow:') ? nameOf(k.slice(5)) : k.startsWith('pg:') ? PAGES[k.slice(3)] ?? k.slice(3) : CORE[k] ?? (k === 'errors' ? 'Ошибки у людей' : k === 'sql' ? 'SQL в базе' : k));
 const LIGHTS: [string, string[]][] = [['Сайт и приложение', ['site', 'app']], ['База и вход', ['db', 'auth']], ['Помощник ИИ', ['ai']], ['Письма (Brevo)', ['mail']], ['Пуш-уведомления', ['push']], ['Выкладка и домен', ['deploy', 'domain', 'dns']], ['Подключённые сервисы', ['captcha', 'tg', 'maps', 'ga', 'yt']], ['Страницы сервисов', ['pg:']]];
@@ -95,7 +109,7 @@ function reportFor(i: Inc) {
 
 const copy = copyText;
 
-export function IncCard({ i }: { i: Inc }) {
+export function IncCard({ i, s, onLearn }: { i: Inc; s?: HkLearn; onLearn?: () => void }) {
   const [at, mark] = useSent(`inc:${i.id}`);
   const send = async () => { if (await copy(reportFor(i))) mark(); };
   const f = i.info || {};
@@ -115,12 +129,13 @@ export function IncCard({ i }: { i: Inc }) {
           : <button type="button" className={i.level === 'red' ? 'pri-btn hk-red' : 'ghost-btn'} onClick={send}>Скопировать отчёт для Claude</button>}
       </div>
       {at && <p className="tiny">Отчёт скопирован. Вставь его в чат с Claude, он исправит через тестовую ссылку.</p>}
+      <AlarmLearn i={i} s={s} onDone={onLearn} />
     </section>
   );
 }
 
 /** Hakim's state (for «Штаб»). */
-export const hakimLoad = () => call<HakimState>('lm_admin_hakim');
+export const hakimLoad = loadState;
 export const hakimSet = (p: HakimSettings) => call<HakimSettings>('lm_admin_hakim_set', { p_settings: p });
 export { Rich };
 
@@ -254,7 +269,7 @@ function Services({ st, onCheck, busy }: { st: HakimState; onCheck: () => void; 
         <section className="adm-box">
           <h3>История сбоев</h3>
           {st.incidents.slice(0, 12).map((i) => (
-            <div key={i.id} className="hk-svc"><i className={`hk-dot ${i.closed ? '' : i.level === 'red' ? 'r' : 'y'}`} /><span>{i.title}</span><small>{fmtWhen(i.opened)}{i.closed ? ` · ${dur(mins(i.opened, i.closed))}` : ' · сейчас'}</small></div>
+            <div key={i.id} className="hk-svc"><i className={`hk-dot ${i.closed || i.level === 'quiet' ? '' : i.level === 'red' ? 'r' : 'y'}`} /><span>{i.title}{i.info?.rule && <small> · 🤫 {i.level === 'quiet' ? 'промолчал' : 'только жёлтое'} по правилу «{String(i.info.rule.t).slice(0, 60)}»</small>}</span><small>{fmtWhen(i.opened)}{i.closed ? ` · ${dur(mins(i.opened, i.closed))}` : ' · сейчас'}</small></div>
           ))}
         </section>
       )}
@@ -275,7 +290,7 @@ function SettingsView({ st, reload }: { st: HakimState; reload: () => void }) {
       setHere(Boolean(await call<boolean>('lm_admin_hakim_has_sub', { p_endpoint: sub.endpoint }).catch(() => false)));
     }).catch(() => setHere(false));
   }, []);
-  const flip = async (k: keyof HakimSettings, v: boolean) => {
+  const flip = async (k: HkSwitch, v: boolean) => {
     setS({ ...s, [k]: v });
     try { setS(await call<HakimSettings>('lm_admin_hakim_set', { p_settings: { [k]: v } })); } catch { setMsg('Не сохранилось, попробуй ещё раз.'); }
   };
@@ -286,7 +301,7 @@ function SettingsView({ st, reload }: { st: HakimState; reload: () => void }) {
     const r = await call<string>('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: on }).catch(() => 'err');
     if (r === 'ok') { setHere(on); reload(); } else setMsg(r === 'no push' ? 'Сначала включи уведомления на этом телефоне: Профиль → Напоминания.' : 'Не получилось, попробуй ещё раз.');
   };
-  const T = ({ k, label, def = true }: { k: keyof HakimSettings; label: string; def?: boolean }) => (
+  const T = ({ k, label, def = true }: { k: HkSwitch; label: string; def?: boolean }) => (
     <label className="hk-tog"><span>{label}</span><span className="switch"><input type="checkbox" checked={s[k] ?? def} onChange={(e) => flip(k, e.target.checked)} /><span /></span></label>
   );
   return (
@@ -314,10 +329,10 @@ export function AdminHakim() {
   const [st, setSt] = useState<HakimState | null>(null);
   const [err, setErr] = useState('');
   // «Оплаты» moved to Хазин, the treasurer (06.12.2026): a push «Хаким · Оплаты» opens Хазин → Расходы (App.tsx).
-  const [view, setView] = useState<'main' | 'chat' | 'svc' | 'set'>('main');
+  const [view, setView] = useState<'main' | 'chat' | 'svc' | 'skills' | 'set'>(() => (/[?&]tab=skills/.test(location.search) ? 'skills' : 'main'));
   const [busy, setBusy] = useState('');
 
-  const load = () => call<HakimState>('lm_admin_hakim').then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
+  const load = () => loadState().then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
   useEffect(() => { load(); }, []);
 
   const run = async (what: 'check' | 'morning') => {
@@ -357,7 +372,7 @@ export function AdminHakim() {
 
   const tabs = (
     <div className="hk-tabs">
-      {([['main', 'Сводка'], ['chat', 'Спросить'], ['svc', 'Все сервисы'], ['set', 'Настройки']] as const).map(([v, t]) => (
+      {([['main', 'Сводка'], ['chat', 'Спросить'], ['svc', 'Все сервисы'], ['skills', 'Навыки'], ['set', 'Настройки']] as const).map(([v, t]) => (
         <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t}{v === 'main' && st.open.length ? <em>{st.open.length}</em> : null}</button>
       ))}
     </div>
@@ -374,7 +389,7 @@ export function AdminHakim() {
 
       {view === 'main' && (
         <>
-          {red.map((i) => <IncCard key={i.id} i={i} />)}
+          {red.map((i) => <IncCard key={i.id} i={i} s={st.settings} onLearn={load} />)}
           <section className="adm-box hk-box">
             <div className={`hk-ok ${red.length ? 'bad' : ''}`}><i className={`hk-dot ${red.length ? 'r' : yellow.length ? 'y' : ''}`} />{red.length ? `Сейчас не работает: ${red.length}` : 'Ас-саляму алейкум, Ильгиз. Всё работает.'}</div>
             <div className="hk-lights">
@@ -406,13 +421,15 @@ export function AdminHakim() {
               <button type="button" className="link-btn" onClick={() => run('morning')} disabled={!!busy}>{busy === 'morning' ? 'Собираю…' : '↻ Собрать сводку сейчас'}</button>
             </div>
           </section>
-          {yellow.map((i) => <IncCard key={i.id} i={i} />)}
+          <LearnWeek st={st} onOpen={() => setView('skills')} />
+          {yellow.map((i) => <IncCard key={i.id} i={i} s={st.settings} onLearn={load} />)}
           <HakimBlog />
           {!st.subs && <p className="tiny">Чтобы сводка и тревоги приходили пушем, включи «Пуши Хакима на этот телефон» в Настройках.</p>}
         </>
       )}
       {view === 'chat' && <Chat />}
       {view === 'svc' && <Services st={st} onCheck={() => run('check')} busy={busy === 'check'} />}
+      {view === 'skills' && <HakimSkills st={st} reload={load} />}
       {view === 'set' && <SettingsView st={st} reload={load} />}
     </div>
   );

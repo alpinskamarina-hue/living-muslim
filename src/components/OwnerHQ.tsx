@@ -54,7 +54,7 @@ interface Card { key: string; agent: AgentId; tag: [string, string]; rank: numbe
 function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void): Card[] {
   const out: Card[] = [];
   for (const i of d.hakim?.open ?? []) {
-    out.push({ key: `inc${i.id}`, agent: 'hakim', tag: i.level === 'red' ? ['не работает', 'bug'] : ['посмотреть', 'look'], rank: i.level === 'red' ? 0 : 5, node: <IncCard i={i} /> });
+    out.push({ key: `inc${i.id}`, agent: 'hakim', tag: i.level === 'red' ? ['не работает', 'bug'] : ['посмотреть', 'look'], rank: i.level === 'red' ? 0 : 5, node: <IncCard i={i} s={d.hakim?.settings} onLearn={reload} /> });
   }
   const today = katibaDay(new Date());
   const tomorrow = katibaDay(new Date(Date.now() + 86400000));
