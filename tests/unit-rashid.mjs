@@ -42,7 +42,7 @@ globalThis.fetch = async (u, o = {}) => {
   if (u.endsWith('/news-sitemap.xml')) return new Response('<urlset></urlset>');
   if (u.includes('sts.googleapis.com')) return json({ access_token: 'fed' });
   if (u.includes('iamcredentials')) return json({ accessToken: 'tok' });
-  if (u.includes('urlInspection')) return json({ inspectionResult: { indexStatusResult: body.inspectionUrl.includes('news') ? { verdict: 'PASS', coverageState: 'Submitted and indexed' } : { verdict: 'NEUTRAL', coverageState: 'Discovered - currently not indexed' } } });
+  if (u.includes('urlInspection')) return json({ inspectionResult: { indexStatusResult: body.inspectionUrl.includes('news') || body.inspectionUrl.includes('qibla') ? { verdict: 'PASS', coverageState: 'Submitted and indexed' } : body.inspectionUrl.includes('/blog/new/') ? { verdict: 'FAIL', coverageState: 'Not found (404)' } : { verdict: 'NEUTRAL', coverageState: 'Discovered - currently not indexed' } } });
   if (u.includes('searchAnalytics')) {
     const d = body.dimensions[0];
     if (d === 'date') return json({ rows: Array.from({ length: 28 }, (_, i) => ({ keys: [new Date(Date.parse(body.endDate) - (27 - i) * 864e5).toISOString().slice(0, 10)], clicks: i % 3, impressions: 20 + i * 2 })) });
@@ -90,7 +90,17 @@ check(calls.some((u) => u.includes('/sitemaps/')), 'sitemap resubmitted to Googl
 check((await q('select count(*)::int n from rashid_urls where not old and sent is not null'))[0].n === 3, 'the 3 new are marked sent');
 
 console.log('inspect');
+// A task for Рашид from Хаким (a page works again): he checks it in Google and closes it himself.
+await q(`update rashid_kv set v = '{"list":[]}' where k = 'tasks'`);
+await q(`insert into rashid_kv(k, v) values ('tasks', '{"list":[]}') on conflict (k) do nothing`);
+const { teamTaskAdd } = await import('../api/_rashid_tasks.js');
+check(await teamTaskAdd(S, { to: 'rashid', url: 'https://living-muslim.app/qibla', t: 'Страница снова работает, проверь Google', from: 'hakim:auto' }), 'Хаким gives Рашид a task');
+check(!(await teamTaskAdd(S, { to: 'rashid', url: 'https://living-muslim.app/qibla', t: 'ещё раз', from: 'hakim:auto' })), 'the same open task is not added twice');
 r = await rashidCron(S, client, 'oidc', { force: 'inspect' });
+const tl = (await q("select v from rashid_kv where k = 'tasks'"))[0].v.list;
+check(tl.find((x) => x.to === 'rashid')?.st === 'done' && tl.find((x) => x.to === 'rashid').res.includes('Google'), `Рашид closed his task (${r})`);
+const th = tl.find((x) => x.to === 'hakim');
+check(th && th.from === 'rashid:auto' && th.st === 'ok' && th.t.includes('/blog/new/') && th.t.includes('404'), 'a 404 in Google goes to Хаким by itself');
 const g = await q("select url, google, note from rashid_urls where not old order by url");
 check(g.find((x) => x.url.includes('news')).google === 'yes' && g.find((x) => x.url.includes('utrecht')).google === 'no', `statuses saved (${r})`);
 

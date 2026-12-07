@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { accessToken } from '../auth';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
+import { RashidInbox } from './RashidInbox';
 import { HakimPay } from './HakimPay';
 import {
   KZ_RULES, PAY_ST, PLAN_NAME, byMonth, coin, exportCsv, exportPdf, isPaid, khazinAct, khazinHire, khazinLoad, khazinOp, khazinSeen,
@@ -313,6 +314,7 @@ export function AdminKhazin({ onChange }: { onChange?: () => void }) {
   if (!s.hired) return <Hire onDone={reload} />;
   return (
     <div className="kz">
+      <RashidInbox to="khazin" note="Хазин сам деньги не двигает: задачи про оплаты и выгрузки ты отмечаешь «Сделано», когда готово." />
       <div className="hk-tabs">
         {([['kassa', 'Касса'], ['ask', 'Спросить'], ['month', 'Месяц'], ['spend', 'Расходы'], ['export', 'Выгрузка']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
       </div>

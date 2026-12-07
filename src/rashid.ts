@@ -7,8 +7,34 @@ import type { RsTrack } from './rashidBase';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-export type RsTo = 'hakim' | 'blog' | 'khabar' | 'bashir' | 'owner';
-export const RS_TO: Record<RsTo, string> = { hakim: 'Хаким', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', owner: 'Ты' };
+export type RsTo = 'hakim' | 'rashid' | 'blog' | 'khabar' | 'bashir' | 'katiba' | 'muhtasib' | 'amin' | 'khazin' | 'owner';
+export const RS_TO: Record<RsTo, string> = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', owner: 'Ты' };
+/** «ушло Хакиму», «ушло Катибе». */
+export const RS_DAT: Record<RsTo, string> = { hakim: 'Хакиму', rashid: 'Рашиду', blog: 'авторам «SEO Geo»', khabar: 'Хабару', bashir: 'Баширу', katiba: 'Катибе', muhtasib: 'Мухтасибу', amin: 'Амину', khazin: 'Хазину', owner: 'тебе в «Решить»' };
+/** «Задача для Хакима». */
+export const RS_GEN: Record<RsTo, string> = { hakim: 'Хакима', rashid: 'Рашида', blog: 'авторов «SEO Geo»', khabar: 'Хабара', bashir: 'Башира', katiba: 'Катибы', muhtasib: 'Мухтасиба', amin: 'Амина', khazin: 'Хазина', owner: 'тебя' };
+/** Where the one it is for sees a task. */
+export const RS_WHERE: Record<RsTo, string> = {
+  hakim: 'в комнате Хакима; утром Claude разберёт и пришлёт тебе тестовую ссылку',
+  rashid: 'у Рашида во вкладке «Сегодня»; страницу он сам проверит в Google и закроет задачу',
+  blog: 'в файле для авторов «SEO Geo» (раз в 20 минут), как замечания к статьям',
+  khabar: 'у Хабара в «Навыки», ждёт твоего «Принять»',
+  bashir: 'у Башира в «Голос», ждёт твоего «Принять»',
+  katiba: 'у Катибы наверху комнаты; что сделать в коде, Claude возьмёт утром',
+  muhtasib: 'у Мухтасиба в «Правила», ждёт твоего «Принять»',
+  amin: 'у Амина наверху «Почты»',
+  khazin: 'у Хазина наверху комнаты',
+  owner: 'у тебя в «Решить»',
+};
+const AG_GEN: Record<string, string> = { hakim: 'Хакимом', rashid: 'Рашидом', khabar: 'Хабаром', bashir: 'Баширом', katiba: 'Катибой', muhtasib: 'Мухтасибом', amin: 'Амином', khazin: 'Хазином', khadija: 'Хадиджей', fb: '«Обращениями»' };
+const AG_FROM: Record<string, string> = { hakim: 'Хаким', rashid: 'Рашид' };
+/** Who gave a task: «Рашид», «Хаким сам», «ты, в чате с Хабаром». */
+export function rsFrom(from?: string) {
+  const f = String(from || '');
+  if (f.endsWith(':auto')) return `${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)} сам`;
+  if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
+  return 'Рашид';
+}
 export type RsSec = 'news' | 'blog' | 'cities' | 'quran' | 'pages';
 
 export interface RsRule { id: string; t: string; on?: boolean; at: string; from?: string }
@@ -28,7 +54,7 @@ export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
 export interface RsDay { at: string; gsc: RsGsc; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
 /** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
 export type RsTaskSt = 'new' | 'ok' | 'took' | 'done' | 'no';
-export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string }
+export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string }
 export interface RsWeek { at: string; numbers: Record<string, unknown>; head: string; best: string; worst: string; steps: RsTask[]; tasks?: { done: number; total: number; lines: { to: RsTo; t: string; st: RsTaskSt; res: string }[] } }
 export interface RsEngineRes { named?: boolean; cited?: boolean; brands?: string[]; hosts?: string[]; said?: string; error?: string }
 export interface RsGeoQ { q: string; ru: boolean; at: string; by: Record<string, RsEngineRes> }
@@ -95,16 +121,16 @@ export async function rsTasksPatch(ch: Record<string, Partial<RsTask>>) {
   return list;
 }
 /** Add tasks (sent at once: the owner pressed «В задачи» / «Поставить задачи всем»). */
-export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string }[], from: string) {
+export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: string }[], from: string) {
   const s = await rashidLoad(1);
   const list = s?.tasks?.list || [];
   const now = new Date().toISOString();
-  const add = xs.filter((x) => !list.some((y) => y.t === x.t)).map((x, i): RsTask => ({ id: `t${Date.now().toString(36)}${i}`, to: x.to, t: x.t, why: x.why || '', st: 'ok', at: now, sent: now, from }));
+  const add = xs.filter((x) => !list.some((y) => y.t === x.t)).map((x, i): RsTask => ({ id: `t${Date.now().toString(36)}${i}`, to: x.to, t: x.t, why: x.why || '', st: 'ok', at: now, sent: now, from, ...(x.url ? { url: x.url } : {}) }));
   if (add.length) await rashidKvSet('tasks', { list: [...add, ...list].slice(0, 40) });
   return add.length;
 }
 export const RS_ST: Record<RsTaskSt, string> = { new: 'черновик', ok: 'Ждёт', took: 'Взял', done: 'Сделано', no: 'Не надо' };
 /** The text a task gets when it is copied for Claude, Хаким or the project «SEO Geo». */
-export const rsTaskText = (x: RsTask) => `Задача от Рашида (SEO и GEO) для ${RS_TO[x.to] ?? x.to}: ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}`;
+export const rsTaskText = (x: RsTask) => `Задача (дал: ${rsFrom(x.from)}) для ${RS_TO[x.to] ?? x.to}: ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}`;
 /** Search Console page for one address, where the owner presses «Запросить индексацию». */
 export const scInspect = (url: string) => `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent('sc-domain:living-muslim.app')}&id=${encodeURIComponent(url.startsWith('http') ? url : `https://living-muslim.app${url}`)}`;

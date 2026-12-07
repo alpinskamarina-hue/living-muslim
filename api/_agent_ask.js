@@ -4,6 +4,7 @@
 // room saves it (the owner's own call), nothing is changed here. Not a Vercel function (the «_»); api/ask.js op 'agent'.
 // Хаким and Рашид have their own chats (api/_hakim.js hakimChat, api/_rashid.js act 'chat').
 import { SONNET, logUsage } from './_route.js';
+import { taskPrompt, taskOf } from './_rashid_tasks.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -21,7 +22,7 @@ async function rpc(fn, args, token) {
 /** Who answers: name, how they speak, what they do, where their data comes from, whether they keep rules. */
 export const AGENTS = {
   khadija: { name: 'Хадиджа', she: true, fn: ['lm_kh_state', {}], rules: false,
-    about: 'the owner\'s personal secretary of the whole team: she gathers what every assistant has for him into two digests a day (08:00 and 20:00 Amsterdam) and sends urgent things at once. Her data: digests, the queue of urgent items, her settings.' },
+    about: 'the owner\'s personal secretary of the whole team: she gathers what every assistant has for him into two digests a day (08:00 and 20:00 Amsterdam) and sends urgent things at once. Her data: digests, the queue of urgent items, her settings, and team_tasks: all tasks between the assistants (to = who does it, from = who gave it, st ok = sent and waits, took = taken, done = done). Point out the stuck ones (more than 3 days).' },
   katiba: { name: 'Марьям Катиба', she: true, fn: ['lm_katiba_list', { p_days: 14 }], rules: false,
     about: 'leads the main circle «Living Muslim»: 2–3 posts a day (drafts at 07:30 that the owner publishes), and brings the blog articles for his «Утвердить». Her data: drafts (status draft/published/skipped), posts with views, opens and reactions, her settings.' },
   amin: { name: 'Амин', fn: ['lm_amin_state', { p_days: 14 }], rules: false,
@@ -45,7 +46,12 @@ export async function agentAsk(res, b, token, clients) {
   if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) return res.status(403).json({ error: 'owner' });
   const q = String(b.q || '').trim().slice(0, 1500);
   if (!q) return res.status(400).json({ error: 'q' });
-  const data = await rpc(a.fn[0], a.fn[1], token).catch((e) => ({ unavailable: String(e?.message || e).slice(0, 80) }));
+  let data = await rpc(a.fn[0], a.fn[1], token).catch((e) => ({ unavailable: String(e?.message || e).slice(0, 80) }));
+  // Хадиджа sees all the tasks between the assistants (who gave, to whom, status «ok» = ждёт, «took» = взял, «done»).
+  if (b.agent === 'khadija') {
+    const tasks = (await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null))?.tasks?.list || [];
+    data = { ...(data || {}), team_tasks: tasks.slice(0, 40).map((x) => ({ to: x.to, from: x.from, t: String(x.t || '').slice(0, 300), st: x.st, sent: x.sent, took: x.took, done: x.done, res: x.res })) };
+  }
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-8).map((m) => ({ role: m?.me ? 'user' : 'assistant', content: String(m?.t || '').slice(0, 1500) })).filter((m) => m.content);
   const msgs = [...hist, { role: 'user', content: q }];
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
@@ -55,6 +61,7 @@ Answer only from YOUR DATA below. Give real numbers and examples from it; if it 
 2–6 short paragraphs or a short list of «- » lines, no tables. You cannot change anything from this chat: say where in your room or in «Решить» he can do it.
 Never repeat e-mails, phones or private messages of people in full (nicks and counts are fine). No fatwas.
 ${a.rules ? 'If his message is a lasting instruction for your work (always / never / from now on), answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». Otherwise no such line.' : 'You keep no rules of your own; if he asks you to always do something, say you will pass it on to Claude, who changes your work after his «утверждаю».'}
+${taskPrompt(b.agent)}
 Now (UTC): ${new Date().toISOString()}. Amsterdam is UTC+1.
 YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;
   const client = clients[b.agent] || clients.hq;
@@ -62,10 +69,11 @@ YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;
     const r = await client.messages.create({ model: SONNET, max_tokens: 2500, system, messages: msgs });
     logUsage(`ask-${b.agent}`, SONNET, r.usage);
     let say = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+    const tk = taskOf(say); say = tk.text;
     let rule = null;
     const m = a.rules ? say.match(/\n?ПРАВИЛО:\s*(.+)\s*$/) : null;
     if (m) { rule = m[1].trim().slice(0, 300); say = say.slice(0, m.index).trim(); }
-    return res.status(200).json({ say: say || 'Не получилось ответить, спроси ещё раз.', rule });
+    return res.status(200).json({ say: say || 'Не получилось ответить, спроси ещё раз.', rule, task: tk.task });
   } catch (e) {
     console.error('agent ask', b.agent, e?.status, e?.message);
     return res.status(502).json({ error: 'model' });

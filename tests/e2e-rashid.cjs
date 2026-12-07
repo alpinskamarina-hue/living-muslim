@@ -93,7 +93,7 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
       const b = JSON.parse(rt.request().postData() || '{}');
       ops.push(b);
       const ok = (o) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
-      if (b.op === 'agent') return ok({ say: b.agent === 'khabar' ? 'За неделю я принёс 12 новостей, ты опубликовал 7. Чаще всего пропускаю повторы.' : 'Готово.', rule: /всегда/i.test(b.q) ? 'Всегда ставить флаг страны в заголовок' : null });
+      if (b.op === 'agent') return ok({ say: b.agent === 'khabar' ? 'За неделю я принёс 12 новостей, ты опубликовал 7. Чаще всего пропускаю повторы.' : 'Готово.', rule: /всегда/i.test(b.q) ? 'Всегда ставить флаг страны в заголовок' : null, task: /задани/i.test(b.q) ? { to: b.agent === 'khabar' ? 'rashid' : 'muhtasib', t: b.agent === 'khabar' ? 'Проверь, что /news/ramadan-2027 есть в Google.' : 'Скрывай посты с номерами телефонов в общем круге.' } : null });
       if (b.op === 'blog' && b.act === 'fix') { await L.q("update blog_articles set status = 'fix', note = $1 where slug = $2", [b.note, b.slug]); return ok({ r: 'ok', note: b.note, reply: 'Записала, Ильгиз 🌿' }); }
       if (b.op !== 'rashid') return rt.fulfill({ status: 204 });
       if (b.act === 'run' && b.what === 'sitemap') {
@@ -244,6 +244,36 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
     await O.locator('.agt-ask .rsd-mem button', { hasText: 'Запомнить' }).click(); await wait(2000);
     check(((await L.q('select cfg from khabar_cfg'))[0].cfg.rules || []).some((x) => x.t.includes('флаг') && x.from === 'из чата'), 'db: Хабар remembered the rule');
     await shot(O, 'rs-11-ask-khabar');
+
+    // 6. tasks between the assistants (07.12): at the owner's word, from any «Спросить»
+    await O.locator('.agt-ask textarea').fill('Дай Рашиду задание проверить подборку про Рамадан');
+    await O.locator('.agt-ask button[type=submit]').click(); await wait(1500);
+    check(await O.locator('.agt-ask .rsd-offer', { hasText: 'Задача для Рашида' }).count() === 1, 'Хабар: a task card for Рашид');
+    await shot(O, 'rs-12-offer');
+    await O.locator('.agt-ask .rsd-offer button', { hasText: 'Поставить' }).click(); await wait(2000);
+    const tk = (await L.q("select v from rashid_kv where k = 'tasks'"))[0].v.list.find((x) => x.to === 'rashid');
+    check(tk && tk.st === 'ok' && tk.from === 'chat:khabar' && tk.t.includes('ramadan-2027'), 'db: the task went to Рашид («Ждёт»)');
+    check(await O.locator('.agt-ask .bs-mem', { hasText: 'Ушло Рашиду' }).count() === 1, '«✓ Ушло Рашиду»');
+    await O.goto(BASE + '/app/?go=rashid'); await wait(4000);
+    check(await O.locator('.rsd-inbox', { hasText: 'Задачи для Рашида' }).locator('.rsd-tt', { hasText: 'ramadan-2027' }).count() === 1, 'Рашид: the task is in his «Сегодня»');
+    check(await O.locator('.rsd-inbox', { hasText: 'ты, в чате с Хабаром' }).count() === 1, 'who gave it: «ты, в чате с Хабаром»');
+    await shot(O, 'rs-13-rashid-inbox');
+    // Мухтасиб gets one through Катиба's chat, and «Принять» makes it his rule
+    await L.q(`update mh_cfg set cfg = cfg || '{"hired":true}'::jsonb`);
+    await L.q(`update katiba_cfg set cfg = cfg || '{"hired":true}'::jsonb`).catch((e) => console.log('katiba cfg', e.message));
+    await O.goto(BASE + '/app/?go=katiba'); await wait(4000);
+    await O.locator('.kt-tabs button', { hasText: 'Спросить' }).first().click(); await wait(500);
+    await O.locator('.agt-ask textarea').fill('Дай Мухтасибу задание про телефоны');
+    await O.locator('.agt-ask button[type=submit]').click(); await wait(1500);
+    await O.locator('.agt-ask .rsd-offer button', { hasText: 'Поставить' }).click(); await wait(2000);
+    const tm = (await L.q("select v from rashid_kv where k = 'tasks'"))[0].v.list.find((x) => x.to === 'muhtasib');
+    check(tm && tm.from === 'chat:katiba' && tm.st === 'ok', 'db: Катиба\'s chat gave Мухтасиб a task');
+    await O.goto(BASE + '/app/?go=muhtasib'); await wait(4000);
+    const mi = O.locator('.rsd-inbox', { hasText: 'Задачи для Мухтасиба' });
+    check(await mi.count() === 1, 'Мухтасиб: the task is in his room');
+    await shot(O, 'rs-14-muhtasib-inbox');
+    await mi.locator('button', { hasText: 'Принять' }).click(); await wait(2500);
+    check(((await L.q('select cfg from mh_cfg'))[0].cfg.rules || []).some((x) => x.t.includes('телефон')), 'db: «Принять» → Мухтасиб\'s rule');
   } catch (e) { console.log('ERROR', e); fails++; }
   console.log(L.errors.filter((e) => !/api\/|404|401/.test(e)).slice(0, 10).join('\n'));
   await br.close(); srv.close(); await L.db.end();

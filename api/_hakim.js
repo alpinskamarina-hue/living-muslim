@@ -19,7 +19,7 @@ import { googleToken, report as gaReport } from './_ga.js';
 import tls from 'node:tls';
 import { blogLine } from './_blog.js';
 import { billingRound } from './_billing.js';
-import { rashidTasksFor } from './_rashid_tasks.js';
+import { rashidTasksFor, taskPrompt, taskOf, teamTaskAdd } from './_rashid_tasks.js';
 import { khRoute, khadijaDigest } from './_khadija.js';
 import { KNOW, PROPOSALS, activeRules, ruleFor, learnText, learnDigest, weeklyLearn, ruleHits, proposeRule } from './_hakim_learn.js';
 
@@ -481,6 +481,15 @@ export async function hakimRound(secret, oidc) {
       await notify(secret, 'Хаким', `Починилось в ${hm(new Date())}: ${c.title}. Не работало ${minsSince(c.opened)} мин.`, { agent: 'hakim', kind: 'fixed', night: CRITICAL.has(k) || SECURITY.has(k) });
       await inc('closed_notified', k);
     }
+    // Own area (07.12.2026): a service page works again → Рашид checks that Google still sees it.
+    if (k.startsWith('pg:') && was.level !== 'quiet') {
+      const s = SERVICES.find((x) => x.k === k.slice(3));
+      if (s?.path) {
+        const url = `https://living-muslim.app${s.path}`;
+        await teamTaskAdd(secret, { to: 'rashid', url, from: 'hakim:auto', t: `Страница «${s.name || s.k}» (${s.path}) снова работает после сбоя. Проверь, что Google её видит, и при надобности отправь на переобход.`, why: `Не работала ${minsSince(c?.opened || was.opened)} мин, Хаким починил или она поднялась сама.` }).catch(() => {});
+        out.push(`task rashid ${k}`);
+      }
+    }
     out.push(`close ${k}`);
   };
 
@@ -793,6 +802,8 @@ export async function hakimAnswer(token, rawMsgs, client, { days: d, via } = {})
 - If he asks about his own habits or prayers, say kindly that this is for Марьям, his personal assistant; you see only the project.
 ${via === 'maryam' ? '- This question was passed to you by Марьям, his personal assistant, who will tell him your answer. Answer her directly with the facts and numbers, about 80 words, no greeting, no «подготовлю отчёт» line.' : '- About 120 words unless he asks for detail; lists as «- » lines.'}
 
+${via ? '' : taskPrompt('hakim')}
+
 ${learnText(data?.state?.settings)}
 
 Services you watch (your technical notes):
@@ -815,7 +826,8 @@ export async function hakimChat(res, b, token, client) {
   if (r.status === 403) return res.status(403).json({ error: 'owner' });
   if (r.status === 400) return res.status(400).json({ error: 'empty' });
   if (r.status !== 200) return res.status(502).json({ error: 'model' });
-  return res.status(200).json({ text: r.text });
+  const tk = taskOf(r.text);
+  return res.status(200).json({ text: tk.text, task: tk.task });
 }
 
 // ===== «Штаб» → «Спросить»: one chat with the whole team (06.12.2026) =====

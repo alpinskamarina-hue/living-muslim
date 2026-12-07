@@ -44,3 +44,59 @@ export async function rashidBlogTasks(req, res) {
     return res.status(502).json({ error: String(e?.message || e).slice(0, 120) });
   }
 }
+
+// ---------- tasks between the team (07.12.2026, Ильгиз «давай»: any assistant can give a task by his word; by
+// themselves only in their own area: Рашид → Хаким technical SEO breakages, Хаким → Рашид pages fixed again; Хадиджа
+// watches the stuck ones). The same list as Рашид's tasks.
+export const TASK_TO = {
+  hakim: 'Хаким (техника, код сайта)', rashid: 'Рашид (Google и ИИ-поиск)', blog: 'авторы «SEO Geo» (статьи блога)',
+  khabar: 'Хабар (новости)', bashir: 'Башир (маркетинг, соцсети)', katiba: 'Марьям Катиба (главный круг, посты)',
+  muhtasib: 'Мухтасиб (модерация)', amin: 'Амин (почта)', khazin: 'Хазин (казна)', owner: 'сам Ильгиз',
+};
+export const TASK_NAME = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', owner: 'Ты' };
+
+/** The words for a chat system prompt: a task for another assistant only when the owner asks for it. */
+export const taskPrompt = (self) => `If (and only if) the owner asks you to give a task to another assistant («дай Рашиду задание…», «поручи Хакиму…», «передай Хабару…»), answer briefly that you prepared it, and put on its own line at the very end: «ЗАДАЧА: <who> | <the task in one or two clear sentences, in Russian, with the page or detail he named>». <who> is one of: ${Object.entries(TASK_TO).filter(([k]) => k !== self).map(([k, v]) => `${k} = ${v}`).join('; ')}. He confirms it with a button; never claim it is already sent.`;
+
+/** Take the «ЗАДАЧА:» line off an answer. */
+export function taskOf(text) {
+  const s = String(text || '');
+  const m = s.match(/(^|\n)[«"*\s]*ЗАДАЧА:\s*([a-z]+)\s*\|\s*([^\n]+)/);
+  if (!m || !TASK_TO[m[2]]) return { text: s, task: null };
+  const t = m[3].replace(/[»"*\s]+$/, '').trim().slice(0, 1500);
+  return { text: (s.slice(0, m.index) + s.slice(m.index + m[0].length)).trim(), task: t ? { to: m[2], t } : null };
+}
+
+/** An assistant gives a task by itself (own area only). Sent at once («Ждёт»); the same open task is not added twice. */
+export async function teamTaskAdd(secret, x) {
+  const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 });
+  const list = view?.tasks?.list || [];
+  const key = x.url || x.t;
+  if (list.some((y) => y.to === x.to && (y.st === 'ok' || y.st === 'took' || y.st === 'new') && (y.url || y.t) === key)) return false;
+  const iso = new Date().toISOString();
+  const t = { id: `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, to: x.to, t: String(x.t).slice(0, 1500), why: String(x.why || '').slice(0, 800), st: 'ok', at: iso, sent: iso, from: x.from, url: x.url || undefined };
+  await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: [t, ...list].slice(0, 40) } }], p_st: {} });
+  return true;
+}
+
+/** All open tasks (for Хадиджа). */
+export async function teamTasksOpen(secret) {
+  const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
+  return (view?.tasks?.list || []).filter((x) => x.st === 'ok' || x.st === 'took');
+}
+/** Save the whole list after a change (Рашид closing his own tasks). */
+export async function teamTasksSave(secret, list) {
+  await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list } }], p_st: {} });
+}
+
+/** Хадиджа's line about stuck tasks: sent (or taken) more than 3 days ago and not done. '' when none. */
+export function stuckLine(list, now = Date.now()) {
+  const days = (x) => Math.floor((now - Date.parse(x.sent || x.at || 0)) / 86400000);
+  const stuck = (list || []).filter((x) => (x.st === 'ok' || x.st === 'took') && days(x) >= 3).sort((a, b) => days(b) - days(a));
+  if (!stuck.length) return '';
+  const by = {};
+  for (const x of stuck) by[x.to] = (by[x.to] || 0) + 1;
+  const old = stuck[0];
+  const t = String(old.t || '').replace(/\s+/g, ' ');
+  return `Задачи зависли (больше 3 дней): ${Object.entries(by).map(([k, n]) => `${TASK_NAME[k] || k} ${n}`).join(', ')}. Дольше всех: «${t.length > 90 ? `${t.slice(0, 90)}…` : t}» (${TASK_NAME[old.to] || old.to}, ${days(old)} дн., ${old.st === 'took' ? 'взял, не сделал' : 'ещё не взял'}).`;
+}

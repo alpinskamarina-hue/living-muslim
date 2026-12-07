@@ -9727,6 +9727,10 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .rsd-line { display: contents; }
 .rsd-mem { align-self: stretch; display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #f6efe0; border: 1px solid #e5d5ae; border-radius: 12px; padding: 6px 9px; font-size: 12.3px; }
 :root[data-theme="dark"] .rsd-mem { background: #352d1d; border-color: #5d4f2e; }
+.rsd-offer { flex-wrap: wrap; background: #efe9f7; border-color: #cdbbe6; }
+.rsd-offer > span:first-child { flex: 1 1 200px; }
+.rsd-offer .kt-acts { display: flex; gap: 6px; margin: 0; }
+:root[data-theme="dark"] .rsd-offer { background: #2d2540; border-color: #4b3d6b; }
 .rsd-set select { border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
 .rsd-runs .ghost-btn { font-size: 12px; padding: 6px 10px; }
 .rsd-pane { display: flex; flex-direction: column; gap: 4px; }
