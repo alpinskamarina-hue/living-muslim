@@ -1,3 +1,4 @@
+import { STEPS, STEP_NAME, type NudgeStats, nudgeStats } from '../steps';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { secInfo } from '../sections';
 import { countryName, flag } from '../team';
@@ -103,6 +104,8 @@ export function HqStats({ sup, mine }: { sup: boolean; mine?: string[] }) {
           {!all && <p className="tiny">Почты и входы не привязаны к стране, поэтому они видны только во «Все страны».</p>}
         </div>
 
+        {all && <StepsCard days={Math.max(days, 7)} />}
+
         <div className="hqx-st-grid">
           <section className="hqx-st-card"><b>{d.ccs ? 'Города' : 'Страны'}</b>{d.ccs ? <Bars rows={d.cities} name={(k) => k} /> : <Bars rows={d.countries} name={ccName} />}</section>
           <section className="hqx-st-card"><b>Откуда пришли</b><Bars rows={d.refs} name={refName} tone="g" /></section>
@@ -130,6 +133,26 @@ export function HqStats({ sup, mine }: { sup: boolean; mine?: string[] }) {
           </Suspense>
         </>}
       </>}
+    </div>
+  );
+}
+
+/** «Незавершённые шаги» (07.12.2026, src/steps.ts): of the phones that opened the app in these days, how many did each
+ *  step, and the campaigns of Юсуф / Марьям that run now. Numbers only. */
+function StepsCard({ days }: { days: number }) {
+  const [d, setD] = useState<NudgeStats | null | 'none'>(null);
+  useEffect(() => { let live = true; nudgeStats(days).then((x) => { if (live) setD(x ?? 'none'); }).catch(() => { if (live) setD('none'); }); return () => { live = false; }; }, [days]);
+  if (d === null || d === 'none') return null;
+  const rows = STEPS.map((k) => [k, d.steps[k]] as const).filter(([, v]) => v && v.of > 0);
+  return (
+    <div className="hqx-st-card">
+      <b>Незавершённые шаги · {d.phones} телефонов за {days} дн.</b>
+      {!rows.length && <p className="tiny">Цифры появятся, когда люди откроют приложение с новой версией.</p>}
+      {rows.map(([k, v]) => { const p = Math.round((v!.done / v!.of) * 100); return (
+        <div key={k}><div className="hqx-nd-row"><span>{STEP_NAME[k]}</span><b>{p}% <small>({v!.done} из {v!.of})</small></b></div><div className="hqx-nd-bar"><i style={{ width: `${p}%` }} /></div></div>
+      ); })}
+      {d.live.map((c) => <p key={c.step} className="tiny">Идёт кампания «{STEP_NAME[c.step]}» до {new Date(c.ends).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}: услышали {c.shown}, сделали {c.done}.</p>)}
+      <p className="tiny">Юсуф и Марьям сами мягко напоминают о шагах; кампании запускаются в «Обращения» → «Кампании».</p>
     </div>
   );
 }

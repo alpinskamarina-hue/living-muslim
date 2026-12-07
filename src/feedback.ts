@@ -10,6 +10,7 @@ import { browser, recentErrors } from './errlog';
 import { type AiMsg, getUnread, loadChat, saveChat, setUnread } from './assistant';
 import { secInfo } from './sections';
 import { _t, LANG } from './i18n';
+import { stepAsks } from './steps';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -37,6 +38,8 @@ const vid = () => { try { return localStorage.getItem('lm.vid') ?? ''; } catch {
 const dayStr = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 
 export const askingOn = () => !get().never;
+/** When the «всё ли получается?» bubble was shown (src/steps.ts counts them with its own reminders). */
+export const pulseAsks = (): number[] => get().asked;
 export function setAsking(on: boolean) { const s = get(); put({ ...s, never: !on }); }
 /** Day 1 is the day the person really started (earliest marked prayer or habit), not the day this code first ran:
  *  06.12 bug: everyone who came before 06.12 counted «day 1» on 06.12, so nobody was asked for days. */
@@ -94,6 +97,10 @@ export function pulseDue(sec: string, name: string): Pulse | null {
   const last = Math.max(0, ...s.asked);
   if (now - last < 4 * DAY) return null;
   if (s.asked.filter((t) => now - t < 30 * DAY).length >= 3) return null;
+  // Together with the step reminders (src/steps.ts, 07.12): not within 3 days of one, at most 2 a week in all.
+  const st = stepAsks();
+  if (st.some((t) => now - t < 3 * DAY)) return null;
+  if ([...st, ...s.asked].filter((t) => now - t < 7 * DAY).length >= 2) return null;
   const day = Math.floor((now - s.first) / DAY) + 1;
   const C = (x: string) => (name ? `${name}, ${x}` : x.charAt(0).toUpperCase() + x.slice(1));
   const has = (k: string) => s.keys.includes(k);
