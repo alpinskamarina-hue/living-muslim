@@ -187,6 +187,58 @@ Rules you never break:
 What to pick (the Ummah): Hajj and Umrah, the Two Holy Mosques, mosques and Muslim communities in any country, Muslims in need (disasters, refugees, aid), Islamic culture, learning, Quran, science and achievements of Muslims, Ramadan/Eid news, halal, important decisions about Muslims' daily life (visas for Umrah, rights, bans), good news.
 Style: calm and warm, «ты» is not needed (news style), Russian first, then a natural English version for English-speaking Muslims. Title up to 70 characters, no emoji, no capital letters for emphasis. Text: 1–3 short sentences, up to 300 characters, who/what/where/when. «Что это значит для тебя» (mean): one line, a practical meaning for a Muslim reader (dua, awareness, patience), never a ruling; empty if there is none. Never ask for money, sadaqa or donations and never name funds or collections: the app has no verified funds yet. Dua: only for people in trouble (disaster, war, illness, refugees): a short well-known dua in Arabic with its Russian and English meaning, e.g. «اللَّهُمَّ ارْحَمْهُمْ وَاحْفَظْهُمْ».`;
 
+// ---------- Хабар учится (07.12, mockup /mnt/project-files/khabar-learn) ----------
+// The owner's lasting rules («Навыки», cfg.rules [{id, t, on, at, from}]) go into every round and every rewrite; the length
+// of the retelling (cfg.len s|m|l) and reading the article itself (cfg.full, official sources always) make it fuller.
+export const LENS = {
+  s: 'Text: 1–3 short sentences, up to 300 characters, one paragraph.',
+  m: 'Text: 2–3 short paragraphs, each on its own line, up to 750 characters in all: what happened, the key details and numbers, what comes next.',
+  l: 'Text: up to 4 short paragraphs, each on its own line, up to 1200 characters in all; key numbers may go as «- » list lines.',
+};
+const TEXT_MAX = { s: 420, m: 1000, l: 1500 };
+export const lenOf = (cfg) => (['s', 'm', 'l'].includes(cfg?.len) ? cfg.len : 'm');
+export function rulesOf(cfg) {
+  return (Array.isArray(cfg?.rules) ? cfg.rules : []).filter((r) => r && r.on !== false && typeof r.t === 'string' && r.t.trim() && r.id)
+    .slice(0, 30).map((r) => ({ id: String(r.id).slice(0, 24), t: clip(r.t, 240) }));
+}
+const rulesTask = (rules) => (rules.length ? `
+The owner's lasting rules for you (his «Навыки»). Follow each one in every item it fits; they win over the style above (an emoji or flag in a title is fine if a rule asks for it), never over the rules you never break. Put the ids of the rules you really applied to an item in its rules_used.
+${rules.map((r) => `${r.id}: ${r.t}`).join('\n')}
+` : '');
+const usedOf = (ids, rules) => (Array.isArray(ids) ? rules.filter((r) => ids.map(String).includes(r.id)).map((r) => ({ id: r.id, t: clip(r.t, 80) })) : []);
+
+const UA = 'Mozilla/5.0 (compatible; LivingMuslimNews/1.0; +https://living-muslim.app/news)';
+const JUNK = /cookie|subscribe|newsletter|all rights reserved|javascript|sign up|log in|advertis|©|follow us|read more:|related:/i;
+/** The text of an article page: the paragraphs of its biggest <article> (or of the page). */
+export function articleOf(html) {
+  const h = String(html || '').replace(/<(script|style|noscript|svg|header|footer|nav|aside|form|figure|figcaption|button)\b[\s\S]*?<\/\1>/gi, ' ');
+  const arts = [...h.matchAll(/<article\b[\s\S]*?<\/article>/gi)].map((m) => m[0]).sort((a, b) => (b.match(/<p\b/gi) || []).length - (a.match(/<p\b/gi) || []).length);
+  const body = arts[0] && (arts[0].match(/<p\b/gi) || []).length >= 3 ? arts[0] : h;
+  const ps = [...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => strip(m[1])).filter((t) => t.length > 50 && !JUNK.test(t));
+  const out = [];
+  for (const t of ps) if (!out.includes(t)) out.push(t);
+  return out.join('\n').slice(0, 6000);
+}
+/** Open one article (not Google News: its links are a script page). '' if it does not open or has no text. */
+export async function readArticle(u) {
+  if (!/^https?:\/\//.test(String(u)) || /news\.google\./.test(u)) return '';
+  try {
+    const r = await fetch(u, { headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'en,ru;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(9000) });
+    if (!r.ok || !/html/i.test(r.headers.get('content-type') || '')) return '';
+    const t = articleOf((await r.text()).slice(0, 2000000));
+    return t.length >= 400 ? t : '';
+  } catch { return ''; }
+}
+/** The first source of a story that opens (official ones first). */
+async function readStory(srcs) {
+  const list = [...srcs].sort((a, b) => Number(Boolean(b.official)) - Number(Boolean(a.official))).slice(0, 2);
+  for (const s of list) {
+    const t = await readArticle(s.u);
+    if (t) return { n: s.n, t: t.slice(0, 4500), w: t.split(/\s+/).length };
+  }
+  return null;
+}
+
 const NEWS_TOOL = {
   name: 'save_news',
   description: 'Save the news you picked and the verdict for the rest.',
@@ -222,6 +274,7 @@ const NEWS_TOOL = {
               required: ['topic', 'fact', 'fact_en', 'todo', 'todo_en'],
             },
             careful: { type: 'string', description: 'If the story is sensitive (politics close, a dispute possible), say why in Russian in a few words; it will wait aside for the owner.' },
+            rules_used: { type: 'array', items: { type: 'string' }, description: 'ids of the owner\'s rules you applied to this item' },
           },
           required: ['ids', 'tag', 'title', 'text', 'title_en', 'text_en', 'mean', 'mean_en'],
         },
@@ -233,6 +286,62 @@ const NEWS_TOOL = {
       },
     },
     required: ['news'],
+  },
+};
+
+/** Open the article of each picked story and write it again from the full text at the owner's length. */
+async function deepen(client, items, len, rules, all = true) {
+  const got = await Promise.all(items.map((it) => (it._src?.length && ((all && len !== 's') || it.official) ? readStory(it._src) : null)));
+  items.forEach((it, i) => { if (!got[i] && all && len !== 's' && it._src?.length) it.meta.snip = true; });
+  const todo = items.map((it, i) => ({ it, a: got[i], n: i + 1 })).filter((x) => x.a);
+  if (!todo.length || !client) return;
+  const r = await askTool(client, {
+    model: SONNET, max_tokens: 9000, system: VOICE,
+    tools: [DEEP_TOOL],
+    messages: [{ role: 'user', content: `You picked these stories from the feeds' short teasers. Here is now the full article of a source of each. Write each story again from its article: same story, the facts only from the article (never add anything), your own words, Russian and English.
+Length (this wins over the style above): ${LENS[len]}
+${rulesTask(rules)}
+${todo.map(({ it, a, n }) => `--- Item ${n}
+Now: ${JSON.stringify({ title: it.body.split('\n')[0], text: it.body.split('\n').slice(1).join('\n'), mean: it.mean })}
+Article (${a.n}):
+${a.t}`).join('\n\n')}` }],
+  }, 'save_texts');
+  logUsage('khabar-deep', SONNET, r.usage);
+  const out = r.content.find((c) => c.type === 'tool_use')?.input || {};
+  for (const x of Array.isArray(out.items) ? out.items : []) {
+    const t = todo.find((y) => y.n === Number(x.n));
+    if (!t || !x.title || !x.text) continue;
+    const { it, a } = t;
+    it.body = `${clip(x.title, 90)}\n${clip(x.text, TEXT_MAX[len])}`;
+    if (x.title_en && x.text_en) it.en = `${clip(x.title_en, 90)}\n${clip(x.text_en, TEXT_MAX[len])}`;
+    if (typeof x.mean === 'string') { it.mean = clip(x.mean, 300); it.mean_en = clip(x.mean_en, 300); }
+    const used = usedOf(x.rules_used, rules);
+    for (const u0 of used) if (!it.meta.rules.some((q) => q.id === u0.id)) it.meta.rules.push(u0);
+    it.meta.full = { n: a.n, w: a.w };
+  }
+}
+
+const DEEP_TOOL = {
+  name: 'save_texts',
+  description: 'Save the fuller texts written from the articles.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            n: { type: 'integer', description: 'the number of the item' },
+            title: { type: 'string' }, text: { type: 'string' }, title_en: { type: 'string' }, text_en: { type: 'string' },
+            mean: { type: 'string' }, mean_en: { type: 'string' },
+            rules_used: { type: 'array', items: { type: 'string' } },
+          },
+          required: ['n', 'title', 'text', 'title_en', 'text_en', 'mean', 'mean_en'],
+        },
+      },
+    },
+    required: ['items'],
   },
 };
 
@@ -272,6 +381,8 @@ export async function khabarRun(secret, client, { force = false } = {}) {
   if (!list.length) { await rpc('lm_khabar_save', { p_secret: secret, p_day: a.day, p_items: [], p_seen: [], p_st: st }); return 'nothing new'; }
   if (!client) return 'no ai';
   const max = Math.max(2, Math.min(10, Number(cfg.max) || 6));
+  const len = lenOf(cfg);
+  const rules = rulesOf(cfg);
   const input = `Candidates (id. [source] title — snippet). Pick at most ${max} stories for the Ummah; often fewer is right. Several candidates about the same event are ONE story: list all their ids (that is how we know 2 sources agree).
 Do not bring again what was brought lately (titles below).
 
@@ -281,6 +392,8 @@ ${usefulTask(uc, left)}
 Brought lately (do not repeat):
 ${(data.recent || []).slice(0, 40).join('\n') || '(none)'}
 
+Length (this wins over the style above): ${LENS[len]}
+${rulesTask(rules)}
 Allowed button links:
 ${LINKS.join('\n')}`;
   let r;
@@ -318,12 +431,20 @@ ${LINKS.join('\n')}`;
     const dua = n.dua?.ar ? { ar: clip(n.dua.ar, 200), ru: clip(n.dua.ru, 200), en: clip(n.dua.en, 200) } : null;
     items.push({
       tag: TAGS.includes(n.tag) ? n.tag : 'ummah',
-      body: `${clip(n.title, 90)}\n${clip(n.text, 420)}`, en: `${clip(n.title_en, 90)}\n${clip(n.text_en, 420)}`,
+      body: `${clip(n.title, 90)}\n${clip(n.text, TEXT_MAX[len])}`, en: `${clip(n.title_en, 90)}\n${clip(n.text_en, TEXT_MAX[len])}`,
       mean: clip(n.mean, 300), mean_en: clip(n.mean_en, 300), dua, link: b, official,
       srcs: uniq.slice(0, 4).map((c) => ({ n: c.src.n, u: c.link })),
       status: n.careful ? 'held' : 'draft', why: clip(n.careful, 200), k: cs[0].k, u,
+      meta: { rules: usedOf(n.rules_used, rules) },
+      _src: uniq.filter((c) => !/news\.google\./.test(c.link)).map((c) => ({ n: c.src.n, u: c.link, official: Boolean(c.src.official) })),
     });
   }
+  // The article itself (07.12): the feed gives a teaser; for the stories he picked he opens the source and writes fuller.
+  if (items.length && (cfg.full !== false || cfg.full_off !== false)) await deepen(client, items, len, rules, cfg.full !== false).catch((e) => console.error('khabar deepen', e?.message));
+  for (const it of items) delete it._src;
+  const ruleN = { ...(data.st?.rule_n || {}) };
+  for (const it of items) for (const r0 of it.meta?.rules || []) ruleN[r0.id] = (ruleN[r0.id] || 0) + 1;
+  if (rules.length) st.rule_n = ruleN;
   // The rest is seen too, with why he left it («Отклонил сам»).
   const seenList = list.map((c) => ({ k: c.k, v: verdict.get(c.id) || 'off' }));
   const saved = await rpc('lm_khabar_save', { p_secret: secret, p_day: a.day, p_items: items, p_seen: seenList, p_st: st });
@@ -398,6 +519,8 @@ const REWRITE_TOOL = {
         },
       },
       reply: { type: 'string', description: 'One short line to the owner in Russian about what you changed' },
+      rule: { type: 'string', description: 'If his words are a lasting wish for all future news (he says «всегда», «каждый раз», «впредь», «во всех новостях», or it is clearly about how every news item should be, like a country flag in titles or numbers in digits): that rule as one short Russian imperative line, e.g. «Ставь флаг страны в начале заголовка». Else empty.' },
+      rules_used: { type: 'array', items: { type: 'string' }, description: 'ids of the owner\'s rules applied to this item' },
     },
     required: ['title', 'text', 'title_en', 'text_en', 'mean', 'mean_en', 'reply'],
   },
@@ -418,7 +541,7 @@ const TR_TOOL = { name: 'save_translation', description: 'Save the translation.'
 /** «↻ перевести»: the owner changed one language by hand; the other follows. Keeps the small markdown. */
 export async function khabarTranslate(client, b) {
   const to = b.to === 'ru' ? 'Russian' : 'English';
-  const src = { title: clip(b.title, 120), text: clip(b.text, 1200), mean: clip(b.mean, 400) };
+  const src = { title: clip(b.title, 120), text: clip(b.text, 1800), mean: clip(b.mean, 400) };
   const r = await askTool(client, {
     model: SONNET, max_tokens: 1500, system: VOICE,
     tools: [TR_TOOL],
@@ -428,16 +551,22 @@ ${JSON.stringify(src)}` }],
   }, 'save_translation');
   logUsage('khabar-translate', SONNET, r.usage);
   const u = r.content.find((c) => c.type === 'tool_use')?.input;
-  return u ? { title: clip(u.title, 90), text: clip(u.text, 900), mean: clip(u.mean, 300) } : { error: 'model' };
+  return u ? { title: clip(u.title, 90), text: clip(u.text, 1500), mean: clip(u.mean, 300) } : { error: 'model' };
 }
 const split = (s) => { const t = String(s || ''); const i = t.indexOf('\n'); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)]; };
 
-export async function khabarRewrite(token, client, id, ask) {
+export const MORE_RE = /подробн|из источник|целиком|больше (информац|деталей|фактов)|полн(ее|ый текст)|more detail|full article/i;
+export async function khabarRewrite(token, client, id, ask, { full = false } = {}) {
   const st = await rpc('lm_khabar_state', { p_days: 30 }, token);
   if (!st) return { error: 'owner' };
   const d = (st.items || []).find((x) => x.id === Number(id));
   if (!d || d.status === 'published') return { error: 'none' };
   const [t, x] = split(d.body); const [te, xe] = split(d.en);
+  const cfg = st.cfg || {};
+  const rules = rulesOf(cfg);
+  const more = full || MORE_RE.test(String(ask));
+  const art = more ? await readStory((d.srcs || []).map((s0) => ({ ...s0, official: d.official }))) : null;
+  const len = more ? 'l' : lenOf(cfg);
   const r = await askTool(client, {
     model: SONNET, max_tokens: 2000, system: VOICE,
     tools: [REWRITE_TOOL],
@@ -445,6 +574,7 @@ export async function khabarRewrite(token, client, id, ask) {
 Keep what he did not ask to change. Change both languages the same way. Do not add facts that are not in the item or in his words.
 You can change the look too, never say it is «set by the design»: headline size (look.size s/m/l), colour, icon, the label above the headline, the space between paragraphs (look.space tight/normal/loose).
 The text may use a small markdown: each line is its own paragraph, «- » starts a list item, «1. » a numbered one, **bold**, *italic*. «Разбей на абзацы» = put each thought on its own line; «больше воздуха / расстояние» = look.space loose; «крупнее заголовок» = look.size l.
+${more ? (art ? `He wants more from the source. The full article (${art.n}) is below: write the text fuller from it, facts only from it. ${LENS[len]}\n\nArticle:\n${art.t}\n` : 'He wants more from the source, but the source pages did not open: keep the facts you have and say in reply that the article could not be opened.\n') : ''}${rulesTask(rules)}
 Allowed button links:\n${LINKS.join('\n')}
 
 Item now:
@@ -454,14 +584,20 @@ ${JSON.stringify({ title: t, text: x, title_en: te, text_en: xe, mean: d.mean, m
   const u = r.content.find((c) => c.type === 'tool_use')?.input;
   if (!u) return { error: 'model' };
   const patch = {
-    body: `${clip(u.title, 90)}\n${clip(u.text, 900)}`.trim(), en: `${clip(u.title_en, 90)}\n${clip(u.text_en, 900)}`.trim(),
+    body: `${clip(u.title, 90)}\n${clip(u.text, 1500)}`.trim(), en: `${clip(u.title_en, 90)}\n${clip(u.text_en, 1500)}`.trim(),
     mean: clip(u.mean, 300), mean_en: clip(u.mean_en, 300),
   };
   if (u.dua && 'ar' in u.dua) patch.dua = u.dua.ar ? { ar: clip(u.dua.ar, 200), ru: clip(u.dua.ru, 200), en: clip(u.dua.en, 200) } : null;
   if (u.button && linkOk(u.button.url)) patch.link = { l: clip(u.button.label, 30), l_en: clip(u.button.label_en, 30), u: u.button.url };
   if (u.look && typeof u.look === 'object') patch.look = lookOf({ ...(d.look || {}), ...u.look });
+  const used = usedOf(u.rules_used, rules);
+  const meta = {};
+  if (used.length) meta.rules = [...(d.meta?.rules || []).filter((q) => !used.some((y) => y.id === q.id)), ...used];
+  if (art) { meta.full = { n: art.n, w: art.w }; meta.snip = false; }
+  if (Object.keys(meta).length) patch.meta = meta;
   const saved = await rpc('lm_khabar_edit', { p_id: d.id, p_patch: patch }, token);
-  return { item: saved, reply: clip(u.reply, 200) || 'Готово.' };
+  const rule = clip(u.rule, 200);
+  return { item: saved, reply: clip(u.reply, 200) || 'Готово.', rule: rule && !rules.some((r0) => r0.t === rule) ? rule : '' };
 }
 
 /** api/ask.js op 'khabar'. */
@@ -470,7 +606,7 @@ export async function khabarOwner(res, b, token, client, secret) {
   if (!owner) return res.status(403).json({ error: 'owner' });
   try {
     if (b.act === 'rewrite') {
-      const r = await khabarRewrite(token, client, b.id, String(b.ask || '').slice(0, 600));
+      const r = await khabarRewrite(token, client, b.id, String(b.ask || '').slice(0, 600), { full: Boolean(b.full) });
       return res.status(r.error ? 400 : 200).json(r);
     }
     if (b.act === 'translate') {

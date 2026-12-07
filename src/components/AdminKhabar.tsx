@@ -1,14 +1,14 @@
 // «Штаб» → Хабар (06.12.2026, mockup /mnt/project-files/news-khabar approved): Living Muslim News.
 // Hire, the news he brought (RU/EN, «что это значит для тебя», sources, dua) with «Опубликовать» / «Поправить» / «Убрать»,
 // «Умма за день», what he left out by himself, sources and settings. Data: src/khabar.ts, server: api/_khabar.js.
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { KhabarEditor } from './KhabarEditor';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
 import {
-  KH_COUNTRIES_ON, KH_COUNTRY, KH_GROUP, KH_OFF, KH_SOURCES, KH_TAG, KH_UTOPIC, khHeld, khSrcOn, khTitle, khText, khWaiting, khabarAct, khabarCfgSet, khabarLoad, khabarOp, khabarPhoto,
-  type KhCfg, type KhFeed, type KhItem, type KhUTopic, type KhUseCfg, type KhUseful, type KhabarState,
+  KH_COUNTRIES_ON, KH_COUNTRY, KH_GROUP, KH_OFF, KH_SOURCES, KH_TAG, KH_UTOPIC, khHeld, khSrcOn, khTitle, khText, khWaiting, khabarAct, khabarCfgSet, khabarLoad, khabarOp, khabarPhoto, khabarRemember,
+  type KhCfg, type KhFeed, type KhItem, type KhRule, type KhUTopic, type KhUseCfg, type KhUseful, type KhabarState,
 } from '../khabar';
 
 const TZ = 'Europe/Amsterdam';
@@ -42,34 +42,74 @@ function useMic(set: (f: (x: string) => string) => void) {
   return { rec, err, start };
 }
 
-const FIX_CHIPS = ['Крупнее заголовок', 'Больше воздуха', 'Разбей на абзацы', 'Списком', 'Короче', 'Проще словами', 'Убери «что это значит»', 'Добавь дуа за них', 'Без кнопки'];
+const MORE = 'Подробнее из источника';
+const FIX_CHIPS = [MORE, 'Крупнее заголовок', 'Больше воздуха', 'Разбей на абзацы', 'Списком', 'Короче', 'Проще словами', 'Убери «что это значит»', 'Добавь дуа за них', 'Без кнопки'];
 
 function Fix({ x, onSaved }: { x: KhItem; onSaved: () => void }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
-  const [lines, setLines] = useState<{ me: boolean; t: string }[]>([]);
+  const [lines, setLines] = useState<{ me: boolean; t: string; rule?: string; kept?: 'yes' | 'no' }[]>([]);
   const mic = useMic(setQ);
+  const title = khTitle(x.body);
   const ask = async (text: string) => {
     text = text.trim();
     if (!text || busy) return;
     setLines((l) => [...l, { me: true, t: text }]); setQ(''); setBusy(true);
-    const r = await khabarOp<{ item?: unknown; reply?: string }>({ act: 'rewrite', id: x.id, ask: text });
+    const r = await khabarOp<{ item?: unknown; reply?: string; rule?: string }>({ act: 'rewrite', id: x.id, ask: text, full: text === MORE });
     setBusy(false);
-    if (r.item) { setLines((l) => [...l, { me: false, t: r.reply || 'Готово.' }]); onSaved(); }
+    if (r.item) { setLines((l) => [...l, { me: false, t: r.reply || 'Готово.', rule: r.rule || '' }]); onSaved(); }
     else setLines((l) => [...l, { me: false, t: r.error === 'model' ? 'Не получилось переписать, попробуй ещё раз.' : 'Не получилось: новость уже вышла или нет связи.' }]);
+  };
+  const keep = async (i: number, yes: boolean) => {
+    const rule = lines[i].rule!;
+    if (yes) { try { await khabarRemember(rule, title); } catch { alert('Не запомнилось. Попробуй ещё раз.'); return; } }
+    setLines((l) => l.map((m, j) => (j === i ? { ...m, kept: yes ? 'yes' : 'no' } : m)));
+  };
+  const lastMine = [...lines].reverse().find((l) => l.me && l.t !== MORE)?.t;
+  const rememberLast = async () => {
+    if (!lastMine) return;
+    try { await khabarRemember(lastMine, title); setLines((l) => [...l, { me: false, t: `Запомнил ✓ «${lastMine}». Правило видно в «Навыках».` }]); } catch { alert('Не запомнилось.'); }
   };
   return (
     <div className="kt-fix">
-      {lines.map((l, i) => <p key={i} className={l.me ? 'me' : 'her'}>{!l.me && <TeamFace id="khabar" size={20} />}{l.t}</p>)}
-      {busy && <p className="her">Переписываю на двух языках…</p>}
-      <div className="kt-chips">{FIX_CHIPS.map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}</div>
+      {lines.map((l, i) => (
+        <Fragment key={i}>
+          <p className={l.me ? 'me' : 'her'}>{!l.me && <TeamFace id="khabar" size={20} />}{l.t}</p>
+          {l.rule && !l.kept && (
+            <div className="kh-keep">
+              <span>Запомнить как правило для всех новостей? <b>«{l.rule}»</b></span>
+              <div><button type="button" className="pri-btn" onClick={() => keep(i, true)}>Запомнить</button><button type="button" className="ghost-btn" onClick={() => keep(i, false)}>Только здесь</button></div>
+            </div>
+          )}
+          {l.kept === 'yes' && <p className="her kh-kept">Запомнил ✓ Теперь так во всех новостях. Правило видно в «Навыках».</p>}
+        </Fragment>
+      ))}
+      {busy && <p className="her">{lines[lines.length - 1]?.t === MORE ? 'Открываю статью и пишу подробнее…' : 'Переписываю на двух языках…'}</p>}
+      <div className="kt-chips">
+        {FIX_CHIPS.map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}
+        {lastMine && <button type="button" disabled={busy} onClick={rememberLast}>＋ Запомнить последнее</button>}
+      </div>
       <form className={`hk-input${mic.rec ? ' rec' : ''}`} onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
-        <textarea value={q} rows={1} maxLength={600} onChange={(e) => setQ(e.target.value)} placeholder={mic.rec ? 'Говори…' : 'Что поправить? Например: убери про визу'} />
+        <textarea value={q} rows={1} maxLength={600} onChange={(e) => setQ(e.target.value)} placeholder={mic.rec ? 'Говори…' : 'Что поправить? «Всегда…» — запомнит'} />
         {q.trim() ? <button type="submit" className="pri-btn" disabled={busy}>➤</button>
           : <button type="button" className={`hk-mic${mic.rec ? ' on' : ''}`} onClick={() => mic.start(q)} aria-label="Сказать голосом">{mic.rec ? <i /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>}</button>}
       </form>
       {mic.err && <p className="tiny hk-warn">{mic.err}</p>}
     </div>
+  );
+}
+
+/** What Хабар did on this item: the article read whole (or only the teaser), the owner's rules applied. */
+function MetaNote({ x }: { x: KhItem }) {
+  const m = x.meta;
+  if (!m) return null;
+  const w = (n: number) => (n >= 1000 ? `~${(Math.round(n / 100) * 100).toLocaleString('ru-RU')}` : String(n));
+  return (
+    <>
+      {m.full && <p className="kh-mnote">📄 Прочитал статью целиком: {m.full.n}, {w(m.full.w)} слов.</p>}
+      {!m.full && m.snip && <p className="kh-mnote snip">Только анонс из ленты: сайт источника не открылся. «{MORE}» попробует ещё раз.</p>}
+      {!!m.rules?.length && <p className="kh-mnote">🧠 Применил правила: {m.rules.map((r) => r.t).join(' · ')}</p>}
+    </>
   );
 }
 
@@ -123,6 +163,7 @@ export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
         {x.dua?.ar && !digest && <div className="kh-dua"><span lang="ar" dir="rtl">{x.dua.ar}</span><small>{en ? x.dua.en : x.dua.ru}</small></div>}
         {x.link && !/sadaqa/i.test(x.link.u) && <span className="kt-btnprev">{(en && x.link.l_en) || x.link.l} › <small>{x.link.u}</small></span>}
       </div>}
+      {!digest && !(fix && mode === 'self') && <MetaNote x={x} />}
       {!digest && !(fix && mode === 'self') && (
         <div className="kh-srcs">
           {x.srcs.map((s, i) => <a key={i} href={s.u} target="_blank" rel="noopener noreferrer" title={host(s.u)}>{s.n} ↗</a>)}
@@ -261,12 +302,51 @@ function Useful({ cfg, reload }: { cfg: KhCfg; reload: () => void }) {
   );
 }
 
+function Skills({ s, reload }: { s: KhabarState; reload: () => void }) {
+  const rules = s.cfg.rules ?? [];
+  const [nu, setNu] = useState('');
+  const [edit, setEdit] = useState<{ id: string; t: string } | null>(null);
+  const save = async (next: KhRule[]) => { try { await khabarCfgSet({ rules: next }); reload(); } catch { alert('Не сохранилось.'); } };
+  const add = async () => { const t = nu.trim(); if (!t) return; try { await khabarRemember(t, 'добавлено вручную'); setNu(''); reload(); } catch { alert('Не сохранилось.'); } };
+  const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('ru-RU', { timeZone: TZ, day: 'numeric', month: 'short' }) : '');
+  return (
+    <div className="kh-skills">
+      <div className="hq-sec"><span>Чему я научился от тебя · {rules.length}</span></div>
+      {!rules.length && <p className="hq-empty">Пока ничего. Скажи Хабару в «Поправить», например: «всегда ставь флаг страны в начале заголовка», и он предложит запомнить.</p>}
+      {rules.map((r) => (
+        <div key={r.id} className={`kh-rule${r.on === false ? ' off' : ''}`}>
+          {edit?.id === r.id ? (
+            <form className="kh-rulef" onSubmit={(e) => { e.preventDefault(); const t = edit.t.trim(); if (t) void save(rules.map((x) => (x.id === r.id ? { ...x, t: t.slice(0, 240) } : x))); setEdit(null); }}>
+              <textarea value={edit.t} rows={2} maxLength={240} onChange={(e) => setEdit({ id: r.id, t: e.target.value })} />
+              <div><button type="submit" className="pri-btn">Сохранить</button><button type="button" className="link-btn" onClick={() => { if (confirm('Удалить это правило? Хабар перестанет так делать.')) void save(rules.filter((x) => x.id !== r.id)); setEdit(null); }}>Удалить</button></div>
+            </form>
+          ) : (
+            <button type="button" className="kh-rulet" onClick={() => setEdit({ id: r.id, t: r.t })}>
+              <b>{r.t}</b>
+              <small>{[r.at ? `с ${day(r.at)}` : '', r.from ? (r.from === 'добавлено вручную' ? r.from : `из правки «${r.from.slice(0, 30)}${r.from.length > 30 ? '…' : ''}»`) : '', `сработало ${s.st?.rule_n?.[r.id] ?? 0}`].filter(Boolean).join(' · ')}</small>
+            </button>
+          )}
+          <button type="button" className={`uo-sw${r.on !== false ? ' on' : ''}`} aria-pressed={r.on !== false} aria-label="Включено" onClick={() => save(rules.map((x) => (x.id === r.id ? { ...x, on: x.on === false } : x)))}><i /></button>
+        </div>
+      ))}
+      <form className="kh-ruleadd" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+        <input value={nu} maxLength={240} onChange={(e) => setNu(e.target.value)} placeholder="Новое правило: «пиши…», «не бери…»" />
+        <button type="submit" className="pri-btn" disabled={!nu.trim() || rules.length >= 30}>Добавить</button>
+      </form>
+      <p className="tiny">Правила идут во все новые новости и в правки. Нажми на правило, чтобы изменить слова или удалить. До 30 правил.</p>
+    </div>
+  );
+}
+
 function Settings({ cfg, reload }: { cfg: KhCfg; reload: () => void }) {
   const set = async (p: KhCfg) => { try { await khabarCfgSet(p); reload(); } catch { alert('Не сохранилось.'); } };
   const every = cfg.every ?? 4;
   const max = cfg.max ?? 6;
   return (
     <div className="hq-rules">
+      <div className="hq-rule"><b>Длина пересказа</b><div className="hq-tri">{([['s', 'Коротко'], ['m', 'Обычно'], ['l', 'Подробно']] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={(cfg.len ?? 'm') === k} onClick={() => set({ len: k })}>{t}</button>)}</div><small>Коротко: 1 абзац. Обычно: 2–3 абзаца. Подробно: до 4 абзацев и цифры списком.</small></div>
+      <div className="hq-rule"><b>Открывать статью целиком</b><div className="hq-tri"><button type="button" aria-pressed={cfg.full !== false} onClick={() => set({ full: true })}>Да</button><button type="button" aria-pressed={cfg.full === false} onClick={() => set({ full: false })}>Только анонс</button></div><small>Для новостей, которые он берёт к тебе: пересказ из самой статьи, а не из анонса ленты.</small></div>
+      <div className="hq-rule"><b>Официальные источники — всегда целиком</b><div className="hq-tri"><button type="button" aria-pressed={cfg.full_off !== false} onClick={() => set({ full_off: true })}>Да</button><button type="button" aria-pressed={cfg.full_off === false} onClick={() => set({ full_off: false })}>Нет</button></div><small>SPA, Минхадж, муфтияты. Чтение статей добавляет примерно $3–5 в месяц к ИИ Хабара.</small></div>
       <div className="hq-rule"><b>Как часто читать ленты</b><div className="hq-tri">{[2, 4, 6, 12].map((h) => <button key={h} type="button" aria-pressed={every === h} onClick={() => set({ every: h })}>{h} ч</button>)}</div><small>Ночью (23:00–06:00 по Амстердаму) не читает.</small></div>
       <div className="hq-rule"><b>Сколько новостей за раз, не больше</b><div className="hq-tri">{[3, 6, 10].map((n) => <button key={n} type="button" aria-pressed={max === n} onClick={() => set({ max: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>«Умма за день» в 19:30</b><div className="hq-tri"><button type="button" aria-pressed={cfg.digest !== false} onClick={() => set({ digest: true })}>Собирать</button><button type="button" aria-pressed={cfg.digest === false} onClick={() => set({ digest: false })}>Не надо</button></div><small>В 18:30 собирает сводку из вышедших за день новостей. Без твоего «Утвердить» не уходит.</small></div>
@@ -279,7 +359,7 @@ function Settings({ cfg, reload }: { cfg: KhCfg; reload: () => void }) {
 export function AdminKhabar({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<KhabarState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'news' | 'src' | 'use' | 'cfg'>('news');
+  const [view, setView] = useState<'news' | 'skill' | 'src' | 'use' | 'cfg'>('news');
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [all, setAll] = useState(false);
@@ -307,10 +387,12 @@ export function AdminKhabar({ onChange }: { onChange?: () => void }) {
     <div className="kh-room">
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'news'} onClick={() => setView('news')}>Новости</button>
+        <button type="button" aria-pressed={view === 'skill'} onClick={() => setView('skill')}>Навыки · {(s.cfg.rules ?? []).length}</button>
         <button type="button" aria-pressed={view === 'src'} onClick={() => setView('src')}>Источники</button>
         <button type="button" aria-pressed={view === 'use'} onClick={() => setView('use')}>Полезные темы</button>
         <button type="button" aria-pressed={view === 'cfg'} onClick={() => setView('cfg')}>Настройки</button>
       </div>
+      {view === 'skill' && <Skills s={s} reload={reload} />}
       {view === 'src' && <Sources s={s} reload={reload} />}
       {view === 'use' && <Useful cfg={s.cfg} reload={reload} />}
       {view === 'cfg' && <Settings cfg={s.cfg} reload={reload} />}

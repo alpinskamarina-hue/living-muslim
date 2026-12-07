@@ -157,7 +157,7 @@ export function KhabarEditor({ x, onSaved, onClose }: { x: KhItem; onSaved: () =
 
       {tab === 'text' && <>
         {langTabs}
-        <label className="ke-l">Текст {lang.toUpperCase()} <i>{side.text.length} / 900</i></label>
+        <label className="ke-l">Текст {lang.toUpperCase()} <i>{side.text.length} / 1500</i></label>
         <div className="ke-tb">
           <button type="button" title="Жирный" onClick={() => wrap('**')}><b>Ж</b></button>
           <button type="button" title="Курсив" onClick={() => wrap('*')}><i>К</i></button>
@@ -166,7 +166,7 @@ export function KhabarEditor({ x, onSaved, onClose }: { x: KhItem; onSaved: () =
           <button type="button" title="Ссылка" onClick={() => wrap('[', '](https://)')}>🔗</button>
           {EMO.map((e) => <button key={e} type="button" onClick={() => insert(e)}>{e}</button>)}
         </div>
-        <textarea ref={ta} className="ke-f" rows={7} maxLength={900} value={side.text} onChange={(e) => setSide({ text: e.target.value })} />
+        <textarea ref={ta} className="ke-f" rows={7} maxLength={1500} value={side.text} onChange={(e) => setSide({ text: e.target.value })} />
         <p className="tiny">Каждая строка — свой абзац. «- » в начале строки — список, **так** — жирный.</p>
         <label className="ke-l">Расстояние между абзацами</label>
         <div className="hq-tri">{([['tight', 'Плотно'], ['normal', 'Обычно'], ['loose', 'Свободно']] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={(look.space ?? 'normal') === k} onClick={() => L({ space: k })}>{t}</button>)}</div>
