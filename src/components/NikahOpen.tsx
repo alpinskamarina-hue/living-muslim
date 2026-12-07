@@ -2,6 +2,7 @@
 // Rules kept from the mockup: no names and no messages between strangers; distance by city (≈ км); 10 new profiles a
 // day; contacts and a blurred photo open only after «да»; hide and report on every profile; a sister decides herself
 // whether she searches with a wali (then «Интересна» also goes to him). Server: supabase/nikah-open.sql.
+import { needConsent } from '../consent';
 import { useEffect, useState } from 'react';
 import { _t, _tj } from '../i18n';
 import { cloudMe, meRpc, myCircles, kindOf } from '../cloud';
@@ -91,6 +92,7 @@ export function NikahWizard({ mine, onDone }: { mine: NkMine | null; onDone: () 
   const save = async () => {
     const bad = need.findIndex(Boolean);
     if (bad >= 0) { setStep(bad); setErr(need[bad]); return; }
+    if (!(await needConsent('nikah'))) return;
     setBusy(true); setErr('');
     const place = myPlace();
     const p = {

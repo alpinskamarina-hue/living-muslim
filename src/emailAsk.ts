@@ -2,6 +2,7 @@
 // Rules: each moment once; «Позже» = no asking for 7 days; at most one ask a week; never on the first day;
 // never when signed in. The person's own taps (Профиль, «Войти по почте», оплата) always open it.
 import { authMe } from './auth';
+import { needConsent } from './consent';
 
 export type Why = 'streak' | 'circle' | 'install' | 'pay' | 'profile' | 'halal' | 'svc' | 'backup' | 'peek' | 'onboard' | 'other';
 const AUTO: Why[] = ['streak', 'circle', 'install'];
@@ -16,6 +17,9 @@ const save = (s: St) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } 
 (() => { if (typeof localStorage === 'undefined') return; const s = load(); if (!s.first) save({ ...s, first: Date.now() }); })();
 
 const offClaude = () => typeof location === 'undefined' || !/claude|anthropic/.test(location.hostname);
+
+/** Whole days since this phone first ran the app (for the assistant's day-3 «сохрани аккаунт»). */
+export function daysSinceFirst(): number { const f = load().first; return f ? Math.floor((Date.now() - f) / 864e5) : 0; }
 
 /** May the app ask on its own for this moment now? */
 export function mayAsk(why: Why): boolean {
@@ -34,9 +38,11 @@ let opener: Opener | null = null;
 export function registerEmailSheet(f: Opener | null) { opener = f; }
 
 /** Opens the sheet (if allowed for an automatic moment). Resolves with the email, or null if the person said «Позже». */
-export function askEmail(why: Why): Promise<AskResult | null> {
-  if (!opener) return Promise.resolve(null);
-  if (AUTO.includes(why)) { if (!mayAsk(why)) return Promise.resolve(null); mark(why); }
+export async function askEmail(why: Why): Promise<AskResult | null> {
+  if (!opener) return null;
+  if (AUTO.includes(why)) { if (!mayAsk(why)) return null; mark(why); }
+  // GDPR (07.12.2026): the account lives on the server, so the consent sheet comes first (once). Payment asks too.
+  if (!authMe() && !(await needConsent('signin'))) return null;
   return opener(why);
 }
 

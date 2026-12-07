@@ -1,4 +1,5 @@
 import { EmailHost } from './components/EmailSheet';
+import { ConsentHost } from './components/ConsentSheet';
 import { CryptoSubLink } from './components/CryptoSubs';
 import { DataGuard } from './components/DataGuard';
 import { askEmail } from './emailAsk';
@@ -7,7 +8,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { WordCard, WordsLayer } from './components/Words';
 import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
-import { isCloud, currentCircle, myCircles, switchCircle, signupName } from './cloud';
+import { isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
 import { authMe } from './auth';
 import { IcT } from './components/LIcon';
 import { useChatUnread } from './chat';
@@ -661,6 +662,7 @@ export function App() {
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
+      <ConsentHost hasServer={Boolean(authMe() || consentCloudMe())} />
       {peek && <MePeek state={state} name={myName} onProfile={openMe} onClose={() => setPeek(false)} />}
       <WelcomeHost name={myName} she={state.settings.me === 'f'} />
       <DataGuard state={state} today={today} replace={replace} />

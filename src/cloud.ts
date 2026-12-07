@@ -2,6 +2,7 @@
 // window.claude; everywhere else this module installs a small stand-in with the same db/user
 // surface, backed by Supabase RPC functions. Identity is an anonymous id + secret kept on the device.
 
+import { needConsent } from './consent';
 import { avatarUrl, type AvatarPick } from './avatar';
 import { authMe, accessToken } from './auth';
 import { _t } from './i18n';
@@ -179,6 +180,8 @@ function pushMeta(me: CloudId, c: CircleRef) {
 async function ensureId(name: string): Promise<CloudId> {
   let me = load();
   if (!me) {
+    // GDPR (07.12.2026): a circle identity is the first thing on the server for many people: ask consent once.
+    if (!(await needConsent('circle'))) throw new Error('consent');
     const r = await rpc<{ uid: string; token: string }>('lm_register', { p_name: name });
     me = { uid: r.uid, token: r.token, name };
   } else if (name && name !== me.name) {

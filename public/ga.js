@@ -67,8 +67,8 @@
   };
 
   var TXT = {
-    ru: { t: 'Мы используем Google Analytics, чтобы понимать, какие страницы полезны. Включим только с твоего согласия.', y: 'Принять', n: 'Отказаться', more: 'Подробнее' },
-    en: { t: 'We use Google Analytics to see which pages help people. It only turns on if you agree.', y: 'Accept', n: 'Decline', more: 'Details' }
+    ru: { l: 'Пользуясь сайтом, ты принимаешь <a href="/terms">Условия</a> и <a href="/privacy">Конфиденциальность</a>.', t: 'Мы используем Google Analytics, чтобы понимать, какие страницы полезны. Включим только с твоего согласия.', y: 'Принять', n: 'Отказаться', more: 'Подробнее' },
+    en: { l: 'By using the site you accept the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.', t: 'We use Google Analytics to see which pages help people. It only turns on if you agree.', y: 'Accept', n: 'Decline', more: 'Details' }
   };
 
   var bar = null;
@@ -92,7 +92,7 @@
       '#lm-consent .y{background:#0f5132;color:#f6ecd4}#lm-consent .n{background:transparent;color:#0f5132}' +
       '@media (prefers-color-scheme:dark){#lm-consent{background:#13221a;color:#ecf1ed;border-color:#2a4034}#lm-consent a{color:#d9ad55}' +
       '#lm-consent .n{color:#ecf1ed;border-color:#4f6a5b}#lm-consent .y{background:#d9ad55;color:#14261c;border-color:#d9ad55}}</style>' +
-      '<p>' + t.t + ' <a href="/privacy.html#analytics' + (lang() === 'en' ? '-en' : '') + '">' + t.more + '</a></p>' +
+      '<p>' + t.l + ' ' + t.t + ' <a href="/privacy#analytics' + (lang() === 'en' ? '-en' : '') + '">' + t.more + '</a></p>' +
       '<div class="b"><button type="button" class="n">' + t.n + '</button><button type="button" class="y">' + t.y + '</button></div>';
     bar.querySelector('.y').onclick = function () { set('yes'); hide(); load(); };
     bar.querySelector('.n').onclick = function () {
