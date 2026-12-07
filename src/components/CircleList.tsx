@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { meRpc, myCircles, currentCircle, kindOf, isDm, type CircleRef } from '../cloud';
+import { meRpc, cloudMe, myCircles, currentCircle, kindOf, isDm, type CircleRef } from '../cloud';
 import type { Member } from '../circle';
 import { FounderMark } from './FounderBadge';
 import { readsReady, readStateOf, type Msg } from '../chat';
@@ -15,7 +15,7 @@ import { useStories, type StoryGroup } from '../stories';
 import { StoryStrip, StoryViewer, StoryCreate, StoryNudge } from './Stories';
 import { useOpenReady, openPending, savedGender } from '../openCircles';
 import { usePostsReady } from '../posts';
-import { FindCircle, CommonCircle } from './OpenCircles';
+import { FindCircle, CommonCircle, CommonRow, NewsRow } from './OpenCircles';
 import { useDmReady, useDms } from '../dm';
 import { DmRow, NewDm } from './Dm';
 import { CircleFeed, useFeedPosts } from './CircleFeed';
@@ -82,11 +82,13 @@ type Filt = 'all' | 'unread' | 'circles' | 'dm';
 
 /** «Круг» (06.12, Ильгиз): two tabs. «Лента»: stories, «Кто что ищет», news of Хабар and posts of Living Muslim.
  *  «Чаты»: only my circles and personal chats, one list like WhatsApp; «＋» opens: new circle, find a circle, write to a person. */
-export function CircleList({ state, me, unread, members, names, today, onOpen, onNew, onWide }: {
+export function CircleList({ state, me, unread, members, names, today, onOpen, onNew, onWide, newcomer }: {
   state: AppState; me: string | null; unread: Record<string, number>; members: Member[]; names: Names; today: string;
   onOpen: (c: CircleRef) => void; onNew: () => void;
   /** Laptop (07.12.2026): true while the list shows something that needs the whole width (Лента, «Найти круг», «Ищут», общий круг); the chat on the right is then hidden. */
   onWide?: (wide: boolean) => void;
+  /** No circle yet (07.12.2026, Ильгиз): the main circle Living Muslim and Living Muslim News are pinned in «Чаты», the Лента opens first. */
+  newcomer?: boolean;
 }) {
   const all = myCircles();
   const rows = useLastMessages(all);
@@ -167,7 +169,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
     </div>
   );
 
-  const storyStrip = stories.ready ? (
+  const storyStrip = newcomer && !cloudMe() ? null : stories.ready ? (
     <>
       <StoryStrip api={stories} me={me} members={members} names={names} today={today}
         onPerson={(id) => (personOn ? openPerson(id) : cur && onOpen(cur))} onCreate={() => setCamera(true)} onView={(groups, i) => setWatch({ groups, i })} />
@@ -222,6 +224,12 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
           {dmOn && <button type="button" aria-pressed={f === 'circles'} onClick={() => setF('circles')}>{_t("Круги")}</button>}
           {dmOn && <button type="button" aria-pressed={f === 'dm'} onClick={() => setF('dm')}>{_t("Личные")}</button>}
         </div>
+        {newcomer && (
+          <div className="wa-rows cf-pinned">
+            {openOn && <CommonRow onOpen={() => setCommon(true)} />}
+            <NewsRow />
+          </div>
+        )}
         <div className="wa-rows">
           {items.map((it) => {
             const r = rows[it.code];
@@ -244,9 +252,15 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
               </button>
             );
           })}
-          {!items.length && <p className="wa-none">{s || f !== 'all' ? _t("Ничего не найдено") : _t("Пока нет ни одного круга. Создай свой или найди открытый.")}</p>}
+          {!items.length && (newcomer && !s && f === 'all' ? (
+            <div className="cf-start">
+              <p className="wa-none">{_t("Здесь будут твои круги: семья, братья или сёстры, учёба, бизнес. Создай свой или вступи в открытый.")}</p>
+              <button type="button" className="pri-btn" onClick={onNew}>{_t("Создать свой круг")}</button>
+              {openOn && <button type="button" className="ghost-btn" onClick={() => setFinding(true)}>{_t("Найти круг")}</button>}
+            </div>
+          ) : <p className="wa-none">{s || f !== 'all' ? _t("Ничего не найдено") : _t("Пока нет ни одного круга. Создай свой или найди открытый.")}</p>)}
         </div>
-        {openOn && <button type="button" className="cf-findrow" onClick={() => setFinding(true)}>＋ {_t("Найти круг")}</button>}
+        {openOn && !(newcomer && !items.length) && <button type="button" className="cf-findrow" onClick={() => setFinding(true)}>＋ {_t("Найти круг")}</button>}
         {menu && (
           <div className="cf-menu-bg" onClick={() => setMenu(false)}>
             <div className="cf-menu" role="menu" onClick={(e) => e.stopPropagation()}>

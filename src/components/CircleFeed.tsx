@@ -11,6 +11,7 @@ import { useUPostsReady, useUPosts } from '../userPosts';
 import { ComposeBar, UPostCompose, UPostCard } from './UserPosts';
 import { IntentsFeed } from './Person';
 import { intentsFeed, type FeedItem } from '../person';
+import { cloudMe, ensureMe } from '../cloud';
 
 const live = (p: Post) => !p.later && !p.hidden;
 const isNews = (p: Post) => p.byk === 'khabar';
@@ -57,7 +58,7 @@ export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, on
   return (
     <div className="cf-feed">
       {strip}
-      {upOn && <ComposeBar me={me} sister={sister} onOpen={(photo) => setCompose({ photo })} />}
+      {upOn && <ComposeBar me={me} sister={sister} onOpen={async (photo) => { if (!cloudMe()) await ensureMe('').catch(() => null); setCompose({ photo }); }} />}
       {sent && <p className="up-sent" role="status">{sent}</p>}
       {postsOn && (hasNews || people.length > 0 || personOn || only !== 'all') && (
         <div className="wa-filt cf-only">

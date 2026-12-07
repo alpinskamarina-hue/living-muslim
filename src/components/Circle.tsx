@@ -155,7 +155,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   // the list's own page needs the whole width (Лента, «Найти круг»…): then no chat on the right (07.12.2026, Ильгиз)
   // A chat that opens straight away (a link, a push) shows with the list of chats next to it.
   const [listWide, setListWide] = useState(() => {
-    try { if (!listOn) { sessionStorage.setItem('lm.circleTab', 'chats'); return false; } return sessionStorage.getItem('lm.circleTab') !== 'chats'; } catch { return !listOn ? false : true; }
+    try { if (!listOn) { if (myCircles().length) sessionStorage.setItem('lm.circleTab', 'chats'); return false; } return sessionStorage.getItem('lm.circleTab') !== 'chats'; } catch { return !listOn ? false : true; }
   });
   // business circle: tabs Чат · Дела · Календарь · План (supabase/biz-work.sql)
   const isSu = currentCircle()?.kind === 'startup';
@@ -266,6 +266,12 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   if (status === 'loading')
     return <div className="page"><h1 className="page-h">{_t("Круг")}</h1><p className="page-sub">{_t("Подключаюсь…")}</p></div>;
 
+  // A newcomer with no circle (07.12.2026, Ильгиз): the same «Круг» as everyone, the Лента with the main circle Living Muslim
+  // and Living Muslim News already inside, nothing to join by hand. Creating or finding a circle stays one tap away (＋).
+  if (status === 'off' && isCloud && !pendingInvite()) {
+    if (adding) return <CloudSetup onCancel={() => setAdding(false)} />;
+    return <CircleList state={state} me={null} unread={{}} members={[]} names={{}} today={today} newcomer onNew={() => { setAdding(true); window.scrollTo(0, 0); }} onOpen={(c) => switchCircle(c.code)} />;
+  }
   if (status === 'off' && isCloud) return asks.list.length ? <><div className="page"><AsksBox list={asks.list} reload={asks.reload} /></div><CloudSetup /></> : <CloudSetup />;
   if (isCloud && pendingInvite() && !myCircles().some((c) => c.code === pendingInvite())) return <CloudSetup onCancel={() => { try { sessionStorage.removeItem('lm.invite'); } catch { /* */ } location.reload(); }} />;
 
