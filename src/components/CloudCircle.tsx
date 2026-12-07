@@ -89,7 +89,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
 
   return (
     <div className="page">
-      {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}><IcT t={_t("← Мои круги")} /></button>}
+      {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}><IcT t={mineCodes.length ? _t("← Мои круги") : _t("← Круг")} /></button>}
       {openOn && <button type="button" className="link-btn pro-back" onClick={() => setMode('find')}><IcT t={_t("← Найти готовый круг")} /></button>}
       <h1 className="page-h">{invited ? (umrahCall ? _t("Тебя зовут на умру") : _t("Приглашение")) : onCancel ? _t("Новый круг") : _t("Круг")}</h1>
       {inviteTg && <TgInvite t={inviteTg} />}
