@@ -12,6 +12,7 @@ import type { GoTo } from '../guide';
 import { dayKey } from '../dates';
 import { type AiConfig, type AiMsg, addDuePings, attsOf, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onMemory, onUnread, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
 import { authMe } from '../auth';
+import { askEmail, daysSinceFirst } from '../emailAsk';
 import { _t, _tj, LANG, LOC } from '../i18n';
 import { hush, listen, speak, sttAvailable, ttsAvailable, type Listening } from '../speech';
 import { useOnb } from './Onboard';
@@ -600,6 +601,16 @@ export function AssistantFab({ s, onOpen, newbie = false }: { s: AppState['setti
       const when = r.until.toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
       show({ key: 'renew', text: _t("Ассаляму алейкум! Твой Pro заканчивается {0}. Ничего само не спишется. Продлить?", when), yes: _t("Продлить"), ask: '', act: openPro });
     }, 6000);
+    return () => clearTimeout(t);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Сохрани аккаунт» на 3-й день (макет согласий 07.12.2026, screen 5): only for people not signed in, once.
+  useEffect(() => {
+    if (!ready || s.aiFab === false || authMe()) return;
+    const t = setTimeout(() => {
+      if (nudgeNow.current || daysSinceFirst() < 3) return;
+      try { if (localStorage.getItem('lm.ai.acct3')) return; localStorage.setItem('lm.ai.acct3', String(Date.now())); } catch { return; }
+      show({ key: 'acct3', text: _t("Ты с нами уже 3 дня, МашаАллах 🤍 Сейчас всё лежит только на этом телефоне: если он потеряется, путь пропадёт. Сохрани аккаунт, это 10 секунд и без пароля."), yes: _t("Сохранить аккаунт"), ask: '', act: () => { void askEmail('profile'); } });
+    }, 9000);
     return () => clearTimeout(t);
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   // C: the first time a section is opened.

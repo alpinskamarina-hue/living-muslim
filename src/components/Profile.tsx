@@ -24,6 +24,7 @@ import { garden, journey } from '../gamify';
 import { authMe, mailMe, mailSet, signInUrl, signOut } from '../auth';
 import { askEmail } from '../emailAsk';
 import { sendFeedback } from '../feedback';
+import { DOCS_VER, getConsent, needConsent, withdrawFaith } from '../consent';
 import { useEffect, useRef, useState } from 'react';
 import { ShareRow } from './ShareRow';
 import { RamadanPushFields } from './Ramadan';
@@ -718,8 +719,58 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
         <input className="wipe" value={wipe} onChange={(e) => setWipe(e.target.value)} placeholder={_t("УДАЛИТЬ")} aria-label={_t("Подтверждение удаления")} />
         <button type="button" className="danger" disabled={wipe.trim().toUpperCase() !== _t("УДАЛИТЬ")} onClick={() => { replace(initialState()); setWipe(''); setMsg(_t("Всё очищено.")); }}>{_t("Стереть")}</button>
       </div>
+      <MyConsents />
       <DeleteAccount />
       {steps && <InstallSheet onClose={() => setSteps(false)} />}
+    </>
+  );
+}
+
+/** «Мои согласия» (макет 07.12.2026, screen 6): what was accepted and when; withdrawing is as easy as giving.
+ *  Withdrawing the faith consent turns the cloud copy off at once and asks the team to take the person out of circles
+ *  and hide the nikah profile (done by hand, like account deletion). Data on the phone stays. */
+function MyConsents() {
+  const [c, setC] = useState(getConsent);
+  const [ga, setGa] = useState(() => { try { return localStorage.getItem('lm.consent'); } catch { return null; } });
+  const [ask, setAsk] = useState(false);
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    const f = () => { setC(getConsent()); try { setGa(localStorage.getItem('lm.consent')); } catch { /* */ } };
+    window.addEventListener('lm-consent', f); window.addEventListener('focus', f);
+    return () => { window.removeEventListener('lm-consent', f); window.removeEventListener('focus', f); };
+  }, []);
+  const when = (t?: number) => (t ? new Date(t).toLocaleString(LOC, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+  const ver = new Date(`${DOCS_VER}T12:00:00`).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
+  const withdraw = async () => {
+    setAsk(false);
+    withdrawFaith();
+    const me = authMe();
+    if (me) {
+      await setCloud(false).catch(() => {});
+      await sendFeedback({ kind: 'question', trig: 'withdraw', sec: 'account', title: _t("Отозвано согласие о вере"), notify: true,
+        body: `Отозвано согласие по ст. 9 GDPR. Убрать человека из кругов и скрыть анкету никаха. Почта: ${me.email}. ID: ${me.id}` });
+    }
+    setNote(_t("Согласие отозвано. Копия в облаке выключена, из кругов и никаха уберём в течение 30 дней. Всё на телефоне осталось."));
+  };
+  return (
+    <>
+      <h2 className="sub-h">{_t("Мои согласия")}</h2>
+      <div className="cs-list">
+        <div className="cs-row"><span><b>{_t("Условия и конфиденциальность")}</b><small>{c.v ? _t("Версия от {0} · принято {1}", c.v === DOCS_VER ? ver : c.v, when(c.at)) : _t("Действуют с первого открытия приложения")}</small></span>
+          <a href="/terms" target="_blank" rel="noopener">{_t("Читать")}</a></div>
+        <div className="cs-row"><span><b>{_t("Данные о религиозной практике")}</b><small>{c.faith ? _t("Принято {0}", when(c.faith)) : c.off ? _t("Отозвано {0}", when(c.off)) : _t("Не давалось: всё хранится только на телефоне")}</small></span>
+          {c.faith ? <button type="button" className="link-btn" onClick={() => setAsk(true)}>{_t("Отозвать")}</button>
+            : <button type="button" className="link-btn" onClick={() => void needConsent('cloud').then(() => setC(getConsent()))}>{_t("Дать")}</button>}</div>
+        <div className="cs-row"><span><b>Google Analytics</b><small>{ga === 'yes' ? _t("Разрешено") : ga === 'no' ? _t("Отказался") : _t("Не выбрано")}</small></span>
+          <button type="button" className="link-btn" onClick={() => (window as { lmConsent?: () => void }).lmConsent?.()}>{_t("Изменить")}</button></div>
+      </div>
+      {ask && (
+        <div className="cs-warn">
+          <p>{_t("Отозвать согласие о вере? Выключим копию в облаке, уберём тебя из кругов и скроем анкету никаха. Всё на телефоне останется. Удалить аккаунт полностью можно ниже.")}</p>
+          <div className="row2"><button type="button" className="danger" onClick={() => void withdraw()}>{_t("Отозвать")}</button><button type="button" className="link-btn" onClick={() => setAsk(false)}>{_t("Отмена")}</button></div>
+        </div>
+      )}
+      {note && <p className="tiny">{note}</p>}
     </>
   );
 }

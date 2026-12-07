@@ -72,6 +72,7 @@ export function OnboardCard({ state, update, times, today, onGo }: { state: AppS
           <button type="button" className="onb-go" onClick={() => update((x) => ({ ...x, settings: { ...x.settings, me: 'f' } }))}><Ic e="🧕" cls="lead" />{_t("Я сестра")}</button>
         </div>
         <button type="button" className="onb-skip" onClick={skip}>{f ? _t("Разберусь сама") : _t("Разберусь сам")}</button>
+        <p className="onb-legal">{_t("Продолжая, ты принимаешь")} <a href="/terms" target="_blank" rel="noopener">{_t("Условия использования")}</a> {_t("и")} <a href="/privacy" target="_blank" rel="noopener">{_t("Политику конфиденциальности")}</a>. {_t("Твои привычки и намазы хранятся на этом телефоне.")}</p>
       </div>
     );
   }
