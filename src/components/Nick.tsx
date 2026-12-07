@@ -47,7 +47,8 @@ const KIND_RU: Record<AvatarKind, string> = { photo: _t("Фото"), initials: _
 
 /** Profile → «Мой профиль»: picture, name, nick, about, privacy. */
 export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: string) => void; onSex?: (g: 'm' | 'f') => void }) {
-  const [p, setP] = useState<Profile>({ ...DEFAULTS, ...cachedProfile(), name });
+  // The name the person saved on the server comes first; the Google/email name is only the last fallback (07.12).
+  const [p, setP] = useState<Profile>(() => { const c = cachedProfile(); return { ...DEFAULTS, ...c, name: (c?.name || '').trim() || name }; });
   const [nick, setNick] = useState(p.nick ?? '');
   const [nickState, setNickState] = useState<'' | 'checking' | 'ok' | 'taken' | 'bad' | 'mine'>('');
   const [busy, setBusy] = useState(false);
@@ -61,6 +62,7 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
       if (!r) return;
       const merged = { ...DEFAULTS, ...r, name: r.name || name, avatar: r.avatar?.k ? r.avatar : { k: 'initials' as const } };
       setP(merged); setNick(r.nick ?? ''); savedNick.current = r.nick ?? ''; cache(merged);
+      if (r.name && r.name.trim() !== name.trim()) onName(r.name.trim()); // this device catches up with the saved name
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

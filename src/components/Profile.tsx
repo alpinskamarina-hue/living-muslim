@@ -95,7 +95,14 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   useEffect(() => { nicksReady().then(setNicks); }, []);
   // Anonymous section counter (owner analytics). «Мой цикл» is never counted.
   useEffect(() => { if (COUNTED.has(page)) openSec(page); }, [page]);
-  useEffect(() => { if (isCloud && page === 'main') refreshProfile().then((ch) => ch && bump((n) => n + 1)); }, [page]);
+  useEffect(() => {
+    if (isCloud && page === 'main') refreshProfile().then((ch) => {
+      // The name saved in the profile wins over a name this device got from Google or an old copy (07.12).
+      const saved = (cachedProfile()?.name || '').trim();
+      if (saved && saved !== s.name.trim()) set({ name: saved });
+      if (ch) bump((n) => n + 1);
+    });
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pages opened from «Настройки» go back there; everything else goes back to the profile.
   const [parent, setParent] = useState<Page>('main');
   const [cyView, setCyView] = useState<CyView>('main');
@@ -137,7 +144,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'pings') return <Sub title={_t("Мои напоминания")} onBack={back} label={bl}><PingsPage state={state} update={update} onAsk={() => onGo?.({ assistant: true })} onRemind={() => go('remind')} /></Sub>;
   if (page === 'ideas') return <Sub title={_t("Мои идеи")} onBack={back} label={bl}><IdeasPage state={state} update={update} onAsk={() => onGo?.({ assistant: true })} /></Sub>;
   if (page === 'help') return <Sub title={_t("Помощь")} onBack={back} label={bl}><HelpPage /></Sub>;
-  if (page === 'me') return <Sub title={_t("Аккаунт и приватность")} onBack={back} label={bl}><MyProfile name={s.name.trim() || authMe()?.name || ''} onName={(n) => set({ name: n })} onSex={(g) => set({ me: g })} />{!onClaude && <><h3 className="pf-sub">{_t("Вход по почте")}</h3><AccountCard /><LoginWays /></>}</Sub>;
+  if (page === 'me') return <Sub title={_t("Аккаунт и приватность")} onBack={back} label={bl}><MyProfile name={s.name.trim() || cloudMe()?.name || signupName() || authMe()?.name || ''} onName={(n) => set({ name: n })} onSex={(g) => set({ me: g })} />{!onClaude && <><h3 className="pf-sub">{_t("Вход по почте")}</h3><AccountCard /><LoginWays /></>}</Sub>;
   if (page === 'teacher') return <Sub title={_t("Я учительница")} onBack={back} label={bl}><TeacherPage /></Sub>;
   if (page === 'support') return <Sub title={_t("Поддержать Living Muslim")} onBack={back} label={bl}><SupportPage onFounders={foundersOn ? () => go('founders') : undefined} /></Sub>;
   if (page === 'founders') return <Sub title={_t("Круг основателей")} onBack={back} label={bl}><FoundersPage start={founderStart} admin={admin} onTerms={() => { setParent('founders'); setPage('founders-terms'); window.scrollTo(0, 0); }} /></Sub>;

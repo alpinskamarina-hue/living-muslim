@@ -22,7 +22,7 @@ export const setRefOn = (v: boolean) => put(ON, v ? '1' : '0');
 export const myRefCode = () => { const c = get(MINE); return c && REF_RE.test(c) ? c : null; };
 /** The name from «Профиль» settings (what the person typed) wins over the Google or e-mail account name. */
 const settingsName = () => { try { return String(JSON.parse(localStorage.getItem('qadam.v1') || '{}')?.settings?.name || '').trim(); } catch { return ''; } };
-export const myRefName = () => (settingsName() || authMe()?.name || cloudMe()?.name || signupName() || '').trim();
+export const myRefName = () => (settingsName() || cloudMe()?.name || signupName() || authMe()?.name || '').trim();
 const NAMED = 'lm.ref.named';
 
 /** Tell the server which first name to show behind my code (once per change of name). */

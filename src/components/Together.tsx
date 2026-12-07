@@ -31,7 +31,7 @@ export function tgSpec(code: string, t: Together): ShareSpec {
   };
 }
 
-const myName = () => (authMe()?.name || cloudMe()?.name || signupName() || '').trim();
+const myName = () => (cloudMe()?.name || signupName() || authMe()?.name || '').trim();
 
 /** The card under a finished service: «Читать вместе легче». */
 export function TgStart({ k, state, today }: { k: TgKind; state: AppState; today: string }) {
