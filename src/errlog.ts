@@ -53,7 +53,9 @@ let leaving = false;
 export function startErrorLog() {
   ['pagehide', 'beforeunload'].forEach((t) => window.addEventListener(t, () => { leaving = true; }));
   window.addEventListener('pageshow', () => { leaving = false; });
-  toServer = /(^|\.)living-muslim\.app$/.test(location.hostname);
+  // Robots and automated browsers (search engines rendering pages, SEO tools) are not people: nothing to the server.
+  const robot = navigator.webdriver === true || /bot|crawl|spider|slurp|headless|lighthouse|preview|google-inspectiontool|chrome-lighthouse/i.test(navigator.userAgent);
+  toServer = !robot && /(^|\.)living-muslim\.app$/.test(location.hostname);
   window.addEventListener('error', (e) => {
     // A failed <img>/<script> load has no message: report scripts and styles only (a missing piece of the app).
     if (!e.message && e.target && (e.target as HTMLElement).tagName) {
@@ -72,6 +74,9 @@ export function startErrorLog() {
         });
         return;
       }
+      // Google fonts, Analytics and other outside files: the page works without them (system fonts), and
+      // blockers and robots cut them all the time (07.12: 75 «errors» an hour from robots on /en/* pages).
+      if (!isOwnAsset(url) && /^https?:/.test(url) && !url.startsWith(location.origin)) return;
       send(`Не загрузился файл ${css ? 'стилей' : 'скрипта'}`, where(url));
       return;
     }
