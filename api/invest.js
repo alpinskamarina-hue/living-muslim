@@ -4,6 +4,7 @@
 //   POST /api/invest?op=paid        the Stripe webhook                   (api/_founder-paid.js)
 //   GET  /api/invest?op=cert&code=  the certificate PDF by its code      (api/_founder-cert.js)
 //   GET/POST /api/invest?op=crypto-* оплата криптой через NOWPayments (api/_crypto.js)
+//   POST /api/invest?op=pwdone      после смены пароля: письмо «Пароль изменён» (api/_welcome.js)
 //   POST /api/invest?op=welcome     после входа: дата регистрации + письмо «Добро пожаловать» (api/_welcome.js)
 //   POST /api/invest?op=sadaqa      «Подари Pro» / «Поддержать» Checkout  (api/_sadaqa-checkout.js; its webhook events also come to op=paid)
 // The body is left raw (the webhook checks Stripe's signature over it); the others parse their JSON themselves.
@@ -13,7 +14,7 @@ import paid from './_founder-paid.js';
 import cert from './_founder-cert.js';
 import sadaqa from './_sadaqa-checkout.js';
 import cryptoOp from './_crypto.js';
-import welcome from './_welcome.js';
+import welcome, { pwDone } from './_welcome.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -25,6 +26,7 @@ export default async function handler(req, res) {
   if (op === 'lead') return lead(req, res);
   if (op === 'sadaqa') return sadaqa(req, res);
   if (op === 'welcome') return welcome(req, res);
+  if (op === 'pwdone') return pwDone(req, res);
   if (op.startsWith('crypto-')) return cryptoOp(op, req, res);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(404).json({ error: 'op' });

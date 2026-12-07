@@ -50,3 +50,35 @@ export default async function welcome(req, res) {
   }
   return res.status(200).json({ created_at: created, fresh, sent });
 }
+
+// «Пароль изменён» (07.12.2026): after the person sets or changes a password, one letter to the account's own address.
+// Sent only when user_metadata.lm_pw_at (set together with the password) is under 10 minutes old and not mailed yet.
+export async function pwDone(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return res.status(401).json({ error: 'auth' });
+  const r = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${token}` } });
+  if (!r.ok) return res.status(401).json({ error: 'auth' });
+  const u = await r.json().catch(() => null);
+  const at = u?.user_metadata?.lm_pw_at;
+  if (!u?.email || !at || Date.now() - (Date.parse(at) || 0) > 10 * 60_000 || u.user_metadata?.lm_pw_mailed === at) return res.status(200).json({ sent: false });
+  let b = {};
+  try { b = JSON.parse((await rawBody(req)).toString('utf8') || '{}'); } catch { /* */ }
+  const en = b.lang === 'en';
+  const sender = process.env.BREVO_SENDER;
+  if (!sender || !process.env.BREVO_API_KEY) return res.status(200).json({ sent: false });
+  const m = await fetch(`${SB}/auth/v1/user`, { method: 'PUT', headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { lm_pw_mailed: at } }) });
+  if (!m.ok) return res.status(200).json({ sent: false });
+  const site = siteOf(req);
+  const when = new Date(at).toLocaleString(en ? 'en-GB' : 'ru-RU', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC';
+  const html = `<div style="font-family:Arial,sans-serif;color:#2b2219;max-width:520px;line-height:1.5">
+<h2 style="font-family:Georgia,serif;color:#11553a;margin:0 0 6px">${en ? 'Your password was changed' : 'Пароль изменён'}</h2>
+<p>${en ? `The password for your Living Muslim account (${esc(u.email)}) was set or changed on ${when}. Other devices were signed out.` : `Пароль аккаунта Living Muslim (${esc(u.email)}) задан или изменён ${when}. На других устройствах выполнен выход.`}</p>
+<p>${en ? 'If it was you, nothing else to do.' : 'Если это был ты, больше ничего делать не нужно.'}</p>
+<p><b>${en ? 'If it was not you:' : 'Если это был не ты:'}</b> ${en ? 'open the sign-in page, choose «Forgot password?», set a new password with a code from this email, and write to us at hello@living-muslim.app.' : 'открой вход, нажми «Забыл пароль?», задай новый пароль по коду из письма и напиши нам на hello@living-muslim.app.'}</p>
+<p><a href="${site}/?home&login" style="display:inline-block;background:#11553a;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">${en ? 'Sign in' : 'Войти'}</a></p>
+<p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
+  const sent = await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: u.email }], subject: en ? 'Living Muslim: password changed' : 'Living Muslim: пароль изменён', htmlContent: html }, 'pwdone');
+  return res.status(200).json({ sent });
+}
