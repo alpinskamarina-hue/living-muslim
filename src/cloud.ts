@@ -177,14 +177,16 @@ function pushMeta(me: CloudId, c: CircleRef) {
   rpc('lm_circle_meta', { p_uid: me.uid, p_token: me.token, p_code: c.code, p_title: c.title, p_kind: c.kind ?? '' }).catch(() => { /* older server */ });
 }
 
-async function ensureId(name: string): Promise<CloudId> {
+/** `byUser`: the person typed this name themselves (Profile, circle form). Only then is an existing name changed:
+ *  a name from Google or the email account must never overwrite the one the person chose (07.12). */
+async function ensureId(name: string, byUser = false): Promise<CloudId> {
   let me = load();
   if (!me) {
     // GDPR (07.12.2026): a circle identity is the first thing on the server for many people: ask consent once.
     if (!(await needConsent('circle'))) throw new Error('consent');
     const r = await rpc<{ uid: string; token: string }>('lm_register', { p_name: name });
     me = { uid: r.uid, token: r.token, name };
-  } else if (name && name !== me.name) {
+  } else if (name && name !== me.name && (byUser || !me.name)) {
     await rpc('lm_set_name', { p_uid: me.uid, p_token: me.token, p_name: name });
     me = { ...me, name };
   }
@@ -197,8 +199,11 @@ const addCircle = (me: CloudId, ref: CircleRef): CloudId => ({ ...me, circle: re
 /** «Почта в нужный момент»: after creating or joining a circle (once, see emailAsk.ts). Loaded lazily: cloud.ts is imported by EmailSheet. */
 function circleMoment() { setTimeout(() => { void import('./emailAsk').then((m) => m.askEmail('circle')); }, 1200); }
 
+/** The circle forms are prefilled; a prefilled name that is just the Google one is not the person's own choice. */
+const typed = (name: string) => Boolean(name.trim()) && name.trim() !== (authMe()?.name || '').trim();
+
 export async function createCircle(name: string, title = _t("Мой круг"), kind?: CircleKind): Promise<string> {
-  const me = await ensureId(name);
+  const me = await ensureId(name, typed(name));
   const code = await rpc<string>('lm_create_circle', { p_uid: me.uid, p_token: me.token });
   const ref = { code, title: title.trim().slice(0, 40) || _t("Мой круг"), kind };
   save(addCircle(me, ref));
@@ -208,7 +213,7 @@ export async function createCircle(name: string, title = _t("Мой круг"), 
 }
 
 export async function joinCircle(name: string, code: string, title = '', kind?: CircleKind): Promise<boolean> {
-  const me = await ensureId(name);
+  const me = await ensureId(name, typed(name));
   const c = code.toLowerCase().trim();
   const ok = await rpc<boolean>('lm_join', { p_uid: me.uid, p_token: me.token, p_code: c });
   if (ok) {
@@ -222,7 +227,7 @@ export async function joinCircle(name: string, code: string, title = '', kind?: 
   return ok;
 }
 
-export async function setName(name: string) { await ensureId(name); }
+export async function setName(name: string) { await ensureId(name, true); }
 
 /** Makes sure I have an identity (open circles, the common circle). */
 export async function ensureMe(name: string): Promise<CloudId> { return ensureId(name || load()?.name || signupName() || _t("Участник")); }
@@ -291,7 +296,7 @@ export async function nickFree(nick: string): Promise<string> {
 /** Saves profile fields; creates my identity on first use. Returns 'ok' or a reason (nick_taken, nick_bad, photo_big, error). */
 export async function saveProfile(p: Partial<Profile>, name: string): Promise<string> {
   try {
-    const me = await ensureId(p.name ?? name);
+    const me = await ensureId(p.name ?? name, p.name !== undefined);
     const r = await rpc<string>('lm_profile_set', { p_uid: me.uid, p_token: me.token, p });
     if (r === 'ok' && p.name) save({ ...me, name: p.name });
     return r;

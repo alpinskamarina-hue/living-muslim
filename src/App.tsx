@@ -578,7 +578,7 @@ export function App() {
   const tabs = NAV;
   const svcView = tab === 'services' || (tab === 'practice' && SVC_MODES.has(practiceStart.mode ?? ''));
   const shownTab: Tab = svcView || tab === 'umrah' ? 'services' : tab;
-  const myName = state.settings.name.trim() || authMe()?.name || signupName() || _t("Друг");
+  const myName = state.settings.name.trim() || consentCloudMe()?.name || signupName() || authMe()?.name || _t("Друг");
   const openMe = () => { setBack(shownTab === 'profile' ? 'today' : shownTab); setProfileStart((x) => ({ p: 'main', n: x.n + 1 })); setTab('profile'); window.scrollTo(0, 0); };
   // «Ты зарегистрирован» (06.12): a tap on the photo first shows the account status (guest / registered), Profile is one tap further.
   const [peek, setPeek] = useState(false);
