@@ -16,6 +16,7 @@ import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
 import * as NZ from '../src/namaz.js';
 import { surahTr } from './_quranTr.js';
 import { SURAH_RU } from '../src/surahRu.js';
+import { ABOUT } from '../src/svcAbout.js';
 import QRCode from 'qrcode';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -674,7 +675,7 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '') + (L.noindex || L.cityQ || L.duaQ || L.namazQ || L.zakatQ || (L.s === 'quran' && L.su && !L.a) ? '' : langAlt(L.path));
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '') + aboutHead(L) + (L.noindex || L.cityQ || L.duaQ || L.namazQ || L.zakatQ || (L.s === 'quran' && L.su && !L.a) ? '' : langAlt(L.path));
   const base = await appShell(host);
   let html;
   if (base) {
@@ -695,6 +696,25 @@ export async function svcPage(req, res) {
   return res.status(200).send(html);
 }
 
+/** «О сервисе» (07.12.2026, src/svcAbout.js): only the main page of a service, as /prayer or /test/umrah. */
+function aboutOf(L) {
+  if (L.noindex || !L.path || (L.s === 'nikah' && L.k)) return null;
+  const a = ABOUT[L.path.slice(1).replace('/', '-')];
+  return a ? a[L.lang === 'en' ? 'en' : 'ru'] : null;
+}
+function aboutText(L) {
+  const a = aboutOf(L);
+  if (!a) return '';
+  const faq = L.lang === 'en' ? 'Questions' : 'Частые вопросы';
+  const h1 = L.s === 'quran' ? '' : `<h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>`;
+  return `<noscript>${h1}<h2>${esc(a.h)}</h2>${a.p.map((x) => `<p>${esc(x)}</p>`).join('')}<h3>${esc(a.how)}</h3><ol>${a.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h2>${esc(faq)}</h2>${a.q.map(([q, x]) => `<h3>${esc(q)}</h3><p>${esc(x)}</p>`).join('')}</noscript>\n`;
+}
+function aboutHead(L) {
+  const a = aboutOf(L);
+  if (!a) return '';
+  const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: a.q.map(([q, x]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: x } })) };
+  return `\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+}
 /** RU ↔ EN for every other service page (07.12.2026): Google sees /x and /en/x as one page in two languages. */
 function langAlt(p) {
   return `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app${p}">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en${p}">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app${p}">`;
@@ -848,6 +868,8 @@ function duaText(L) {
 }
 
 async function seoText(L) {
+  const ab = aboutText(L);
+  if (ab && !(L.s === 'quran')) return ab;
   if (L.cityQ) return cityText(L);
   if (L.duaQ) return duaText(L);
   if (L.namazQ) return namazText(L);
@@ -858,7 +880,7 @@ async function seoText(L) {
     const data = await quranData(L.lang).catch(() => null);
     if (!data) return '';
     const items = data.map((x, i) => `<li><a href="${pre}/quran/${i + 1}">${i + 1}. ${esc(L.lang === 'ru' && SURAH_RU[i] ? SURAH_RU[i][0].toUpperCase() + SURAH_RU[i].slice(1) : x[1])} (${esc(x[2])})</a></li>`).join('');
-    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(T[L.lang].quran.list)}</h2><ol>${items}</ol></noscript>\n`;
+    return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(T[L.lang].quran.list)}</h2><ol>${items}</ol></noscript>\n${ab}`;
   }
   const q = T[L.lang].quran;
   if (L.a) {
