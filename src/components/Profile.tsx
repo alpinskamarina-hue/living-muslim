@@ -12,6 +12,7 @@ import { themeMode } from '../theme';
 import { themeLabel } from './ThemeSwitch';
 import { GuidePage } from './Guide';
 import { AdminPage, useIsAdmin } from './Admin';
+import { inTeamCached } from '../team';
 import type { GoTo } from '../guide';
 import { WordCard } from './Words';
 import { LogoLockup } from './Logo';
@@ -271,12 +272,12 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         </button>
       )}
 
-      {admin && (
-        <button type="button" className="pro-entry adm-entry" onClick={() => go('admin')}>
-          <span className="pro-badge adm-badge"><Ic e="📊" /></span>
-          <span><b>{_t("Аналитика и курсы")}</b><small>{_t("Кто заходит и откуда, курсы приложения. Видно только тебе")}</small></span>
+      {(admin || inTeamCached()) && (
+        <a className="pro-entry adm-entry hq-entry" href="/hq">
+          <span className="pro-badge adm-badge">☪</span>
+          <span><b>{_t("Штаб")}</b><small>{admin ? _t("Помощники, люди команды, журнал. Видно только тебе") : _t("Твои разделы в команде Living Muslim")}</small></span>
           <i aria-hidden="true">›</i>
-        </button>
+        </a>
       )}
 
       {foundersOn && (

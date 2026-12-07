@@ -79,6 +79,7 @@ import { usePlan, dueSheet, PRO_EVENT } from './plan';
 import { dayPlan, goalsWaiting } from './dayplan';
 import { TrialDial, PlanSheet } from './components/Plan';
 import { useIsAdmin } from './components/Admin';
+import { inTeamCached } from './team';
 import { _t, _tj } from './i18n';
 import { PathChoice, PathToday, PATH_EVENT, type PathView } from './components/NewPath';
 import { OnboardCard, useOnb } from './components/Onboard';
@@ -527,6 +528,8 @@ export function App() {
       if (g === 'bashir') { try { sessionStorage.setItem('lm.admTab', 'bashir'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
+      // «В приложение» from the Штаб (/hq): back to the Profile, where the «Штаб» button is.
+      if (g === 'me') { go({ tab: 'profile' }); return true; }
       if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
       if (g === 'plans') setPlanStart({ plan: u.searchParams.get('pl') || undefined, act: u.searchParams.get('do') || undefined, day: u.searchParams.get('d') || undefined });
@@ -548,7 +551,8 @@ export function App() {
   // Gold numbers on Practice and Goals: what is planned for today and not started yet.
   const planN = useMemo(() => dayPlan(state, today).length, [state, today]);
   const goalsN = useMemo(() => goalsWaiting(state, today).length, [state, today]);
-  useIsAdmin(); // marks the owner, who never sees a tariff
+  const isOwner = useIsAdmin(); // marks the owner, who never sees a tariff
+  const hqOn = isOwner || inTeamCached();
   const [planSheet, setPlanSheet] = useState<5 | 7 | 8 | null>(null);
   useEffect(() => { update((s) => s); }, [plan.pro]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const k = dueSheet(); if (k && k !== planSheet) setPlanSheet(k); }, [plan.day, plan.trial, plan.early]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -655,6 +659,7 @@ export function App() {
         {tabs.includes(shownTab) && <span className="nav-ind" aria-hidden="true" style={{ '--i': tabs.indexOf(shownTab) } as CSSProperties} />}
         {wide !== 'phone' && (
           <div className="nav-foot">
+            {hqOn && <a className="nav-hq" href="/hq"><span className="nav-hq-a" aria-hidden="true">☪</span><small><b>{_t("Штаб")}</b>{_t("команда и помощники")}</small></a>}
             <button type="button" className="nav-ask" onClick={() => { setAiAsk(''); setAiOpen(true); }}><AiFace s={state.settings} size={28} /><small>{wide === 'desk' && tab !== 'circle' ? _t("Спросить помощника") : _t("Помощник")}</small></button>
             <button type="button" className={`nav-me${tab === 'profile' ? ' on' : ''}`} onClick={openMe}><span className="nav-me-a" aria-hidden="true">{(myName.trim()[0] || '·').toUpperCase()}</span><small><b>{myName}</b>{_t("Профиль")}</small></button>
           </div>
