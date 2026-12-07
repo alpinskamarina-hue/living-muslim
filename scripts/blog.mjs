@@ -252,7 +252,7 @@ function header(lang, other) {
   const t = T[lang];
   return `<header class="top"><div class="wrap">
 <a class="brand" href="${lang === 'ru' ? '/' : '/'}" aria-label="Living Muslim">${LOGO}<span>Living Muslim</span></a>
-<nav><a class="blog-l on" href="${BASE[lang]}">${t.blog}</a>${langFlags(lang, other)}<a class="btn gold" href="/app/">${t.open}</a></nav>
+<nav><a class="blog-l" href="${lang === 'en' ? '/en/news/' : '/news/'}">${lang === 'en' ? 'News' : 'Новости'}</a><a class="blog-l on" href="${BASE[lang]}">${t.blog}</a>${langFlags(lang, other)}<a class="btn gold" href="/app/">${t.open}</a></nav>
 </div></header>`;
 }
 

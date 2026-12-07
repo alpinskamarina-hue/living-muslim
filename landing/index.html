@@ -112,7 +112,8 @@ html[data-l="ru"] .lf[data-lf="ru"] svg, html[data-l="en"] .lf[data-lf="en"] svg
 .btn.line { background: none; border: 1.5px solid currentColor; }
 .top nav a.blog-l { text-decoration: none; font-size: 13.5px; font-weight: 800; padding: 7px 11px; border-radius: 10px; background: rgba(246,236,212,.14); }
 .top nav a.blog-l:hover { background: rgba(246,236,212,.24); }
-html[data-l="ru"] .top nav a.blog-l[href^="/en/"], html[data-l="en"] .top nav a.blog-l[href="/blog/"] { display: none; }
+html[data-l="ru"] .top nav a.blog-l[href^="/en/"], html[data-l="en"] .top nav a.blog-l[href="/blog/"], html[data-l="en"] .top nav a.blog-l[href="/news/"] { display: none; }
+@media (max-width: 480px) { .top nav a.blog-l:not(.news-l) { display: none; } }
 .brand span, .top .btn { white-space: nowrap; }
 @media (max-width: 440px) { .top .wrap { gap: 8px; } .top nav { gap: 4px; } .brand { gap: 7px; font-size: 18px; } .brand svg { width: 34px; } .top nav a.blog-l { padding: 7px 8px; } .lflags { padding: 3px 5px; gap: 4px; } .lf { width: 24px; height: 17px; } .top .btn { padding: 0 10px; } }
 @media (max-width: 380px) { .top .wrap { gap: 6px; } .brand { font-size: 16px; gap: 5px; } .brand svg { width: 30px; } .lflags { padding: 3px 4px; gap: 3px; } .lf { width: 22px; height: 15px; } .top nav a.blog-l { padding: 6px 6px; font-size: 13px; } .top .btn { padding: 0 9px; font-size: 14px; } }
@@ -736,6 +737,7 @@ section { padding: 56px 0; }
       <a class="lnk" href="#faq"><span lang="ru">Вопросы</span><span lang="en">FAQ</span></a>
       <a class="lnk" href="/guide/"><span lang="ru">Гид</span><span lang="en">Guide</span></a>
       <a class="svc-l" href="/services" data-en="/en/services"><span lang="ru">Сервисы</span><span lang="en">Tools</span></a>
+      <a class="blog-l news-l" href="/news/"><span lang="ru">Новости</span></a><a class="blog-l news-l" href="/en/news/"><span lang="en">News</span></a>
       <a class="blog-l" href="/blog/"><span lang="ru">Блог</span></a><a class="blog-l" href="/en/blog/"><span lang="en">Blog</span></a>
       <span class="lflags" id="lang" role="group" aria-label="Язык · Language"><button type="button" class="lf" data-lf="ru" aria-label="Русский" title="Русский"><svg viewBox="0 0 9 6" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg></button><button type="button" class="lf" data-lf="en" aria-label="English" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="lfT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#lfT)" d="M0 0l60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></button></span>
       <a class="btn gold" href="/app/"><span lang="ru">Открыть</span><span lang="en">Open app</span></a>
@@ -1203,6 +1205,7 @@ section { padding: 56px 0; }
   <div class="wrap">
     <span>© 2026 Living Muslim</span>
     <span><a href="/guide/"><span lang="ru">Как пользоваться</span><span lang="en">How to use</span></a></span>
+    <span><a href="/news/" lang="ru">Новости</a><a href="/en/news/" lang="en">News</a></span>
     <span><a href="/blog/" lang="ru">Блог</a><a href="/en/blog/" lang="en">Blog</a></span>
     <span><a href="/?home&amp;login#join"><span lang="ru">Войти по почте</span><span lang="en">Sign in with email</span></a></span>
     <span><a href="/app/"><span lang="ru">Уже пользуюсь, открыть приложение</span><span lang="en">Already using it? Open the app</span></a></span>
