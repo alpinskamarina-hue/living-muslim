@@ -674,7 +674,7 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '');
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '') + (L.noindex || L.cityQ || L.duaQ || L.namazQ || L.zakatQ || (L.s === 'quran' && L.su && !L.a) ? '' : langAlt(L.path));
   const base = await appShell(host);
   let html;
   if (base) {
@@ -695,6 +695,10 @@ export async function svcPage(req, res) {
   return res.status(200).send(html);
 }
 
+/** RU ↔ EN for every other service page (07.12.2026): Google sees /x and /en/x as one page in two languages. */
+function langAlt(p) {
+  return `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app${p}">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en${p}">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app${p}">`;
+}
 /** The Quran's words in the page itself, for search engines and readers without scripts. */
 /** City pages: RU ↔ EN, and the questions as FAQ data for search. */
 function cityHead(L) {
