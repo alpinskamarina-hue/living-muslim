@@ -9983,3 +9983,10 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .rsd-wk { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .rsd-wk p { margin: 0; font-size: 12.5px; line-height: 1.4; } .rsd-wk small { color: var(--ink-2); }
 :root[data-theme="dark"] .rsd-st, :root[data-theme="dark"] .rsd-flow span.on { filter: brightness(.9); }
+/* «Спросить» (07.12.2026): bubbles inside .rsd-line (display: contents) of Рашид and of every assistant (AgentAsk). */
+.kt-fix > .rsd-line > p { margin: 0; font-size: 13px; padding: 7px 10px; border-radius: 12px; max-width: 92%; display: flex; gap: 6px; align-items: flex-start; white-space: pre-wrap; line-height: 1.45; }
+.kt-fix > .rsd-line > p.me { align-self: flex-end; background: var(--green-2); color: #fff; }
+.kt-fix > .rsd-line > p.her { align-self: flex-start; background: var(--surface-2); }
+.kt-fix > .rsd-line > p.bs-mem { align-self: stretch; max-width: none; background: #eef3ee; border: 1px solid #cfe0d3; color: #2f5a40; font-size: 12px; }
+:root[data-theme="dark"] .kt-fix > .rsd-line > p.bs-mem { background: #1d2a22; border-color: #2f4a38; color: #b7dcc2; }
+.agt-ask > .link-btn { align-self: center; }

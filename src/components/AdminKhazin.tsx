@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { accessToken } from '../auth';
 import { TeamFace } from './TeamFace';
+import { AgentAsk } from './AgentAsk';
 import { HakimPay } from './HakimPay';
 import {
   KZ_RULES, PAY_ST, PLAN_NAME, byMonth, coin, exportCsv, exportPdf, isPaid, khazinAct, khazinHire, khazinLoad, khazinOp, khazinSeen,
@@ -303,7 +304,7 @@ function Export({ s }: { s: KhazinState }) {
 export function AdminKhazin({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<KhazinState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'kassa' | 'month' | 'spend' | 'export'>(() => { try { const v = sessionStorage.getItem('lm.kzView'); sessionStorage.removeItem('lm.kzView'); return v === 'spend' ? 'spend' : 'kassa'; } catch { return 'kassa'; } });
+  const [view, setView] = useState<'kassa' | 'month' | 'spend' | 'export' | 'ask'>(() => { try { const v = sessionStorage.getItem('lm.kzView'); sessionStorage.removeItem('lm.kzView'); return v === 'spend' ? 'spend' : 'kassa'; } catch { return 'kassa'; } });
   const load = () => khazinLoad().then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String((e as Error).message) === 'nosql' ? 'Нужно запустить khazin.sql в Supabase.' : 'Не получилось загрузить кассу.'));
   useEffect(() => { load(); }, []);
   const reload = () => { load(); onChange?.(); };
@@ -313,7 +314,7 @@ export function AdminKhazin({ onChange }: { onChange?: () => void }) {
   return (
     <div className="kz">
       <div className="hk-tabs">
-        {([['kassa', 'Касса'], ['month', 'Месяц'], ['spend', 'Расходы'], ['export', 'Выгрузка']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
+        {([['kassa', 'Касса'], ['ask', 'Спросить'], ['month', 'Месяц'], ['spend', 'Расходы'], ['export', 'Выгрузка']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
       </div>
       {view === 'kassa' && (<>
         {khazinCards(s, reload).map((c) => <div key={c.key} className="hq-dec">{c.node}</div>)}
@@ -322,6 +323,7 @@ export function AdminKhazin({ onChange }: { onChange?: () => void }) {
       {view === 'month' && <Month s={s} openSpend={() => setView('spend')} />}
       {view === 'spend' && <HakimPay />}
       {view === 'export' && <Export s={s} />}
+      {view === 'ask' && <AgentAsk agent="khazin" />}
       <button type="button" className="link-btn kz-fire" onClick={async () => { if (!confirm('Уволить Хазина? Оплаты продолжат работать, но без присмотра: зависшие никто не проверит, недоплаты не придут в «Решить».')) return; await khazinHire(false).catch(() => {}); reload(); }}>Уволить Хазина</button>
     </div>
   );

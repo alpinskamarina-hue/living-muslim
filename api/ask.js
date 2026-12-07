@@ -18,6 +18,7 @@ import { khazinOwner } from './_khazin.js';
 import { khabarOwner } from './_khabar.js';
 import { bashirOwner } from './_bashir.js';
 import { rashidOwner } from './_rashid.js';
+import { agentAsk } from './_agent_ask.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
 
@@ -295,6 +296,8 @@ export default async function handler(req, res) {
   if (b.op === 'khabar') return khabarOwner(res, b, token, AI.khabar, process.env.PUSH_SECRET);
   // «Штаб» → Башир (маркетолог): «Поправить» ответ, «Искать сейчас» (api/_bashir.js). Публикует только владелец сам.
   if (b.op === 'bashir') return bashirOwner(res, b, token, AI.bashir, process.env.PUSH_SECRET);
+  // «Спросить» in the room of one assistant (Хадиджа, Катиба, Амин, Хазин, Хабар, Башир, Мухтасиб): api/_agent_ask.js.
+  if (b.op === 'agent') return agentAsk(res, b, token, AI);
   // «Штаб» → Рашид (SEO и GEO): «Проверить сейчас», «Спросить Рашида» (api/_rashid.js). Сам ничего не публикует.
   if (b.op === 'rashid') return rashidOwner(res, b, token, AI.rashid, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
   // «Штаб» → Мухтасиб (модератор): «Проверить сейчас» (api/_muhtasib.js). Наказывает только владелец.

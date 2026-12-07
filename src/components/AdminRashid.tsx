@@ -467,8 +467,6 @@ function Report({ s, reload, set, run, busy }: { s: RashidState; reload: () => v
         <RashidTasks s={s} reload={reload} />
       </>}
       <div className="kh-run"><button type="button" className="ghost-btn" disabled={!!busy} onClick={() => run('week')}>{busy === 'week' ? 'Разбираю неделю… (до 2 минут)' : '↻ Сделать отчёт сейчас'}</button></div>
-      <div className="hq-sec"><span>Спросить Рашида</span></div>
-      <Chat s={s} set={set} />
     </div>
   );
 }
@@ -549,7 +547,7 @@ function Hire({ onDone }: { onDone: () => void }) {
   );
 }
 
-type View = 'today' | 'q' | 'geo' | 'art' | 'skills' | 'rep' | 'set';
+type View = 'today' | 'ask' | 'q' | 'geo' | 'art' | 'skills' | 'rep' | 'set';
 const RUN_SAY: Record<string, (r: string) => string> = {
   sitemap: (r) => (/seed/.test(r) ? 'Запомнил все адреса сайта.' : /\+0\b/.test(r) ? 'Новых адресов нет.' : `Готово: ${r.replace('sitemap', 'адресов в карте')}.`),
   inspect: (r) => (/inspect (\d+)/.test(r) ? `Проверил в Google: ${r.match(/inspect (\d+)/)![1]}.` : 'Нечего проверять: все новые адреса уже проверены сегодня.'),
@@ -560,7 +558,7 @@ const RUN_SAY: Record<string, (r: string) => string> = {
 export function AdminRashid({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<RashidState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<View>(() => { try { const t = sessionStorage.getItem('lm.rsTab'); sessionStorage.removeItem('lm.rsTab'); if (t && ['today', 'q', 'geo', 'art', 'skills', 'rep', 'set'].includes(t)) return t as View; } catch { /* */ } return 'today'; });
+  const [view, setView] = useState<View>(() => { try { const t = sessionStorage.getItem('lm.rsTab'); sessionStorage.removeItem('lm.rsTab'); if (t && ['today', 'ask', 'q', 'geo', 'art', 'skills', 'rep', 'set'].includes(t)) return t as View; } catch { /* */ } return 'today'; });
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const reload = () => { rashidLoad(8).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
@@ -580,7 +578,7 @@ export function AdminRashid({ onChange }: { onChange?: () => void }) {
   };
   const tasksNew = rsTasksNew(s).length;
   const props = rsPropsNew(s).length;
-  const tabs: [View, string, number?][] = [['today', 'Сегодня'], ['q', 'Запросы'], ['geo', 'ИИ-поиск'], ['art', 'Статьи'], ['skills', 'Навыки', props], ['rep', 'Отчёт', tasksNew], ['set', 'Настройки']];
+  const tabs: [View, string, number?][] = [['today', 'Сегодня'], ['ask', 'Спросить'], ['q', 'Запросы'], ['geo', 'ИИ-поиск'], ['art', 'Статьи'], ['skills', 'Навыки', props], ['rep', 'Отчёт', tasksNew], ['set', 'Настройки']];
   const last = s.st.last;
   const fresh = s.st.sitemap?.fresh;
   return (
@@ -591,6 +589,7 @@ export function AdminRashid({ onChange }: { onChange?: () => void }) {
       </div>
       {msg && <p className="tiny rsd-msg" role="status">{msg}</p>}
       {view === 'today' && <Today s={s} reload={reload} run={run} busy={busy} />}
+      {view === 'ask' && <div className="rsd-ask"><p className="tiny">Спроси Рашида про Google, ИИ-поиск, статьи и страницы сайта. Он отвечает по своим данным. Если скажешь «всегда…» или «никогда…», он предложит запомнить это как правило.</p><Chat s={s} set={set} /></div>}
       {view === 'q' && <Queries s={s} run={run} busy={busy} />}
       {view === 'geo' && <Geo s={s} reload={reload} run={run} busy={busy} />}
       {view === 'art' && <Articles s={s} run={run} busy={busy} />}

@@ -5,6 +5,7 @@
 // Data: src/muhtasib.ts, server: api/_muhtasib.js, base: supabase/muhtasib.sql.
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
+import { AgentAsk } from './AgentAsk';
 import {
   MH_ACT, MH_LABEL, MH_QUEUE, MH_QUEUES, MH_WHERE, mhActs, mhAppealAnswer, mhCfgSet, mhDecide, mhLoad, mhOp, mhPropText, mhPropsNew, mhUnmute, mhWaiting,
   type MhCfg, type MhItem, type MhQueue, type MhRule, type MhState,
@@ -280,7 +281,7 @@ function Settings({ s, reload }: { s: MhState; reload: () => void }) {
 export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<MhState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'q' | 'skill' | 'log' | 'cfg'>('q');
+  const [view, setView] = useState<'q' | 'ask' | 'skill' | 'log' | 'cfg'>('q');
   const [q, setQ] = useState<MhQueue | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -309,9 +310,11 @@ export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'q'} onClick={() => setView('q')}>Очереди{wait.length ? ` · ${wait.length}` : ''}</button>
         <button type="button" aria-pressed={view === 'skill'} onClick={() => setView('skill')}>Навыки · {(s.cfg.rules ?? []).length}{mhPropsNew(s).length ? ' ✦' : ''}</button>
+        <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'log'} onClick={() => setView('log')}>Журнал</button>
         <button type="button" aria-pressed={view === 'cfg'} onClick={() => setView('cfg')}>Настройки</button>
       </div>
+      {view === 'ask' && <AgentAsk agent="muhtasib" onRule={reload} />}
       {view === 'skill' && <Skills s={s} reload={reload} />}
       {view === 'log' && <Journal s={s} reload={reload} />}
       {view === 'cfg' && <Settings s={s} reload={reload} />}

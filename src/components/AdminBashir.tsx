@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
+import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
 import {
   BS_OFF, BS_PLAT, BS_PLATS, BS_TOPIC, bashirAct, bashirCfgSet, bashirEdit, bashirLoad, bashirOp, bsMode, bsText, bsWaiting,
@@ -267,7 +268,7 @@ function Hire({ onDone }: { onDone: () => void }) {
 export function AdminBashir({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<BashirState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'finds' | 'res' | 'where' | 'voice'>('finds');
+  const [view, setView] = useState<'finds' | 'ask' | 'res' | 'where' | 'voice'>('finds');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [all, setAll] = useState(false);
@@ -293,6 +294,7 @@ export function AdminBashir({ onChange }: { onChange?: () => void }) {
     <div className="kh-room bs-room">
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'finds'} onClick={() => setView('finds')}>Находки</button>
+        <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'res'} onClick={() => setView('res')}>Итоги</button>
         <button type="button" aria-pressed={view === 'where'} onClick={() => setView('where')}>Где искать</button>
         <button type="button" aria-pressed={view === 'voice'} onClick={() => setView('voice')}>Голос</button>
@@ -300,6 +302,7 @@ export function AdminBashir({ onChange }: { onChange?: () => void }) {
       {s.st?.error === 'notoken' && (
         <div className="bs-warn"><b>Баширу нужен ключ Treg.</b> Открой treg.to → Dashboard → API keys, создай ключ и добавь его в Vercel (проект living-muslim → Settings → Environment Variables) как <code>TREG_TOKEN</code>. Или пришли ключ Claude, он добавит сам.</div>
       )}
+      {view === 'ask' && <AgentAsk agent="bashir" onRule={reload} />}
       {view === 'res' && <Results s={s} />}
       {view === 'where' && <Where cfg={s.cfg} set={set} />}
       {view === 'voice' && <><RashidInbox to="bashir" accept onAccept={reload} note="«Принять» добавит задачу в твои правила ниже, Башир будет так делать всегда." /><Voice s={s} set={set} /></>}
