@@ -102,7 +102,8 @@ export const khText = (body: string) => { const i = body.indexOf('\n'); return i
 export async function khabarRemember(t: string, from = ''): Promise<KhRule[]> {
   const s = await khabarLoad(1);
   const rules = (s?.cfg.rules ?? []).slice();
-  const text = t.trim().slice(0, 240);
+  // Рашид's tasks are longer than a rule said in a word (07.12): keep them whole.
+  const text = t.trim().slice(0, from === 'от Рашида' ? 600 : 240);
   if (!text || rules.some((r) => r.t.trim().toLowerCase() === text.toLowerCase())) return rules;
   rules.push({ id: `r${Date.now().toString(36)}`, t: text, on: true, at: new Date().toISOString(), from: from.slice(0, 80) });
   await khabarCfgSet({ rules: rules.slice(-30) });

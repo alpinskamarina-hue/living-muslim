@@ -60,6 +60,7 @@ const TASKS = { list: [
   { id: 't1', to: 'hakim', t: 'Дописать текст /nikah и /halal, починить 3 битые ссылки', why: 'страницы тонкие', st: 'new', at: new Date().toISOString(), from: 'week:2026-12-07' },
   { id: 't2', to: 'khabar', t: 'Новости о Рамадане 2027 по городам NL', why: 'ищут с годом', st: 'new', at: new Date().toISOString(), from: 'week:2026-12-07' },
   { id: 't3', to: 'blog', t: '2 темы: «кибла онлайн», «halal food check»', why: 'почти топ-10', st: 'new', at: new Date().toISOString(), from: 'week:2026-12-07' },
+  { id: 't4', to: 'owner', t: 'Добавить сайт в 3 каталога «Muslim apps»', why: 'ссылки на сайт видят Google и ИИ', st: 'new', at: new Date().toISOString(), from: 'week:2026-12-07' },
 ] };
 const GEO = (named, total) => ({
   at: new Date().toISOString(), total, named, brands: [['Muslim Pro', 14], ['Umma', 8], ['Athan', 5]],
@@ -134,9 +135,10 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
     check(await pg.locator('a', { hasText: 'Запросить индексацию' }).first().getAttribute('href').then((h) => h.includes('search-console/inspect') && h.includes('nikah')), 'Search Console link for /nikah');
     check(await O.locator('.rsd-spark i').count() === 14, '14 bars of impressions');
     await shot(O, 'rs-2-today');
-    await O.locator('.rsd-adv', { hasText: '/nikah' }).locator('button', { hasText: 'В задачи' }).click(); await wait(1500);
+    await O.locator('.rsd-adv', { hasText: '/nikah' }).locator('button', { hasText: 'Отправить: Хаким' }).click(); await wait(1500);
     const tl = (await L.q("select v from rashid_kv where k = 'tasks'"))[0].v.list;
-    check(tl.some((x) => x.t.includes('Как это работает') && x.st === 'ok' && x.to === 'hakim'), 'db: the advice is a confirmed task for Хаким');
+    check(tl.some((x) => x.t.includes('Как это работает') && x.st === 'ok' && x.to === 'hakim' && x.sent), 'db: the advice is sent to Хаким («Ждёт»)');
+    check(await O.locator('.rsd-adv', { hasText: '/nikah' }).locator('.tiny', { hasText: 'Ушло Хакиму' }).count() === 1, '«Ушло Хакиму» shown');
 
     // 3. tabs
     const tab = async (t) => { await O.locator('.rsd-room .hk-tabs button', { hasText: t }).first().click(); await wait(500); };
@@ -181,12 +183,12 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
     await tab('Отчёт');
     check(await O.locator('.rsd-say.big', { hasText: '+38%' }).count() === 1, 'the week head');
     await shot(O, 'rs-7a-report');
-    await O.locator('button', { hasText: 'Подтвердить все' }).click({ timeout: 4000 }); await wait(1500);
+    await O.locator('.rsd-rep button', { hasText: 'Отправить всем (4)' }).click({ timeout: 4000 }); await wait(1500);
     const tl2 = (await L.q("select v from rashid_kv where k = 'tasks'"))[0].v.list;
-    check(tl2.filter((x) => x.st === 'ok').length === 4, 'db: all steps confirmed');
-    await O.locator('.rsd-task', { hasText: 'битые ссылки' }).locator('button', { hasText: 'Скопировать для Claude' }).click(); await wait(400);
-    const clip = await O.evaluate(() => navigator.clipboard.readText()).catch(() => '');
-    check(clip.includes('Хаким') && clip.includes('битые ссылки'), 'the task is copied for Claude');
+    check(tl2.filter((x) => x.st === 'ok' && x.sent).length === 5, 'db: all steps sent');
+    const ht = O.locator('.rsd-rep .rsd-task', { hasText: 'битые ссылки' });
+    check(await ht.locator('.rsd-flow span.on').count() === 1 && await ht.locator('.rsd-where', { hasText: 'комнате Хакима' }).count() === 1, 'a sent task: «Ждёт» and where it is');
+    await shot(O, 'rs-7b-sent');
     await O.locator('.rsd-chat textarea').fill('Почему упал halal scanner?');
     await O.locator('.rsd-chat button[type=submit]').click(); await wait(1500);
     check(await O.locator('.rsd-chat p.her', { hasText: '1 500 слов' }).count() === 1, 'chat answer');
@@ -204,7 +206,20 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
     await O.goto(BASE + '/app/?go=hq'); await wait(4000);
     const card = O.locator('.hq-dec', { hasText: 'Как совершать намаз в поезде' });
     check(await card.locator('.rsd-check .rsd-score', { hasText: '78' }).count() === 1, '«Решить»: the article shows «Рашид проверил: 78»');
-    check(await O.locator('.hq-dec', { hasText: 'задачи недели' }).count() === 1, '«Решить»: a weekly step waits');
+    check(await O.locator('.hq-dec', { hasText: 'задачи команде' }).count() === 1, '«Решить»: a draft step waits for «Отправить»');
+    await L.q(`update rashid_kv set v = jsonb_set(v, '{list,0,st}', '"ok"') where k = 'tasks'`);
+    await O.goto(BASE + '/app/?go=hq'); await wait(4000);
+    const own = O.locator('.hq-dec', { hasText: 'каталога' });
+    check(await own.locator('button', { hasText: 'Сделал' }).count() === 1, '«Решить»: the owner\'s own task');
+    const kh = O.locator('.hq-dec', { hasText: 'Рамадане 2027' });
+    check(await kh.locator('button', { hasText: 'Принять' }).count() === 1, '«Решить»: a rule for Хабар waits for «Принять»');
+    await shot(O, 'rs-9a-inbox-tasks');
+    await kh.locator('button', { hasText: 'Принять' }).click(); await wait(2500);
+    const kc = (await L.q('select cfg from khabar_cfg'))[0].cfg;
+    check((kc.rules || []).some((x) => x.t.includes('Рамадане 2027') && x.from === 'от Рашида' && x.on), 'db: Хабар got the rule');
+    check((await L.q("select v from rashid_kv where k = 'tasks'"))[0].v.list.find((x) => x.id === 't2')?.st === 'done', 'db: the task is done');
+    await O.locator('.hq-dec', { hasText: 'каталога' }).locator('button', { hasText: 'Сделал' }).click(); await wait(2000);
+    check((await L.q("select v from rashid_kv where k = 'tasks'"))[0].v.list.find((x) => x.id === 't4')?.st === 'done', 'db: the owner did his task');
     await shot(O, 'rs-9-inbox');
     await card.locator('button', { hasText: 'Вернуть авторам с замечаниями Рашида' }).click(); await wait(2000);
     const fx = ops.find((b) => b.op === 'blog' && b.act === 'fix' && b.slug === 'namaz-v-poezde');

@@ -7,6 +7,7 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { HakimBlog } from './AdminBlogReview';
 import { HakimSkills, AlarmLearn, LearnWeek, hiddenByMark } from './HakimSkills';
 import type { HkLearn } from '../hakimLearn';
+import { RashidInbox } from './RashidInbox';
 
 // «Для владельца» → Хаким (05.12.2026): the owner's technical director. Morning summary, what is broken right now,
 // a chat on live numbers, the state of every service and his settings. Data: supabase/hakim.sql; checks, summary
@@ -390,6 +391,7 @@ export function AdminHakim() {
       {view === 'main' && (
         <>
           {red.map((i) => <IncCard key={i.id} i={i} s={st.settings} onLearn={load} />)}
+          <RashidInbox to="hakim" note="Утром в 07:37 Claude получает эти задачи вместе с разбором Хакима (статус «Взял») и присылает тебе тестовую ссылку. На сайт только после твоего «выложи»." />
           <section className="adm-box hk-box">
             <div className={`hk-ok ${red.length ? 'bad' : ''}`}><i className={`hk-dot ${red.length ? 'r' : yellow.length ? 'y' : ''}`} />{red.length ? `Сейчас не работает: ${red.length}` : 'Ас-саляму алейкум, Ильгиз. Всё работает.'}</div>
             <div className="hk-lights">
