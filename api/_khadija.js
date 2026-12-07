@@ -4,6 +4,7 @@
 // She approves nothing by herself. Settings: hakim_settings.s.kh (supabase/khadija.sql), edited in «Штаб» → Хадиджа.
 import { pushNow } from './_hakim.js';
 import { isPaused } from './_pause.js';
+import { teamTasksOpen, stuckLine } from './_rashid_tasks.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -131,6 +132,7 @@ export function digestText(slot, d) {
     const rest = xs.filter((x) => x.kind !== 'morning');
     lines.push(`${AGENT_NOM[k] || k}: ${rest.slice(-2).map((x) => x.body).join(' ')}${rest.length > 2 ? ` (и ещё ${rest.length - 2})` : ''}`);
   }
+  if (d.stuck) lines.push(d.stuck);
   for (const x of urgent) lines.push(`Срочно было (${AGENT_NOM[x.agent] || x.agent}, ${hm(new Date(x.at))}): ${x.body}`);
   const done = quiet.length;
   const push = slot === 'am'
@@ -157,6 +159,7 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   const d = await rpc('lm_kh_take', { p_secret: secret, p_day: a.day, p_slot: slot }).catch((e) => ({ error: String(e?.message || e) }));
   if (!d) return 'have';
   if (d.error) return `error ${d.error.slice(0, 120)}`;
+  d.stuck = stuckLine(await teamTasksOpen(secret).catch(() => []));
   const g = digestText(slot, d);
   let pushed = 0;
   if (g.total || g.urgent || !cfg.empty || force) {

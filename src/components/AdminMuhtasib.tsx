@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
+import { RashidInbox } from './RashidInbox';
 import {
   MH_ACT, MH_LABEL, MH_QUEUE, MH_QUEUES, MH_WHERE, mhActs, mhAppealAnswer, mhCfgSet, mhDecide, mhLoad, mhOp, mhPropText, mhPropsNew, mhUnmute, mhWaiting,
   type MhCfg, type MhItem, type MhQueue, type MhRule, type MhState,
@@ -307,6 +308,7 @@ export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
   const urgent = wait.filter((x) => x.sev === 'urgent').length;
   return (
     <div className="kh-room mh-room">
+      <RashidInbox to="muhtasib" accept note="После «Принять» задача становится правилом Мухтасиба во вкладке «Навыки»." onAccept={reload} />
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'q'} onClick={() => setView('q')}>Очереди{wait.length ? ` · ${wait.length}` : ''}</button>
         <button type="button" aria-pressed={view === 'skill'} onClick={() => setView('skill')}>Навыки · {(s.cfg.rules ?? []).length}{mhPropsNew(s).length ? ' ✦' : ''}</button>

@@ -6,6 +6,7 @@ import { PostPic } from './Posts';
 import type { PostCardPic } from '../posts';
 import { BlogReview } from './AdminBlogReview';
 import { AgentAsk } from './AgentAsk';
+import { RashidInbox } from './RashidInbox';
 
 // «Для владельца» → Катиба (05.12.2026): «Марьям Катиба», the owner's Марьям who leads the main circle «Living Muslim».
 // Every morning at 07:30 Amsterdam she prepares 2–3 drafts (api/_katiba.js); here the owner presses «Опубликовать»,
@@ -303,6 +304,7 @@ export function AdminKatiba() {
         <KatibaFace size={44} />
         <div><b>Марьям Катиба</b><small>ведёт главный круг Living Muslim</small></div>
       </div>
+      <RashidInbox to="katiba" note="Что Катибе нужно поменять в коде её работы, Claude берёт утром и присылает тестовую ссылку." />
       <div className="seg kt-tabs">
         <button type="button" aria-pressed={view === 'drafts'} onClick={() => setView('drafts')}>Черновики{waiting ? ` · ${waiting}` : ''}</button>
         <button type="button" aria-pressed={view === 'blog'} onClick={() => setView('blog')}>Статьи блога{blogN ? ` · ${blogN}` : ''}</button>

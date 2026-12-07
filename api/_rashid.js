@@ -19,6 +19,10 @@ import { googleToken } from './_ga.js';
 import { GSC_SCOPES, googleIndexed, indexNow, parseArticle, rawFile, resubmitSitemap } from './_blog.js';
 import { costOf } from './_aicost.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
+import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave } from './_rashid_tasks.js';
+
+// Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
+export const TECH_RE = /404|5xx|robots\.txt|noindex|redirect error|ошибка переадресации|server error|ошибка сервера/i;
 
 export const OPUS = 'claude-opus-5-5';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -459,6 +463,23 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
   // 2) Search Console: is each new address in Google? (8 per round, every 10 minutes in the daytime)
   if (oidc && is('inspect', day && a.mm % 10 === 5 && !(a.hh === 7 && a.mm < 25))) {
     const due = (data.due || []).filter((u) => !u.checked || hours(u.checked) > 20).slice(0, force ? 12 : 8);
+    // Tasks given to Рашид about a page (from Хаким or the owner): check it in Google and close the task when it is in.
+    try {
+      const list = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }))?.tasks?.list || [];
+      const mine = list.filter((x) => x.to === 'rashid' && x.url && (x.st === 'ok' || x.st === 'took') && (!x.chk || hours(x.chk) > 6)).slice(0, 3);
+      if (mine.length) {
+        const tok = await googleToken(oidc, GSC_SCOPES);
+        const iso = new Date().toISOString();
+        for (const x of mine) {
+          const g = await googleIndexed(tok, x.url).catch((e) => ({ err: err(e) }));
+          if (g.err) continue;
+          Object.assign(x, { chk: iso, took: x.took || iso }, g.yes ? { st: 'done', done: iso, by: 'Рашид', res: 'Google видит страницу' } : { st: 'took', res: `Пока не в Google: ${g.note || 'нет данных'}` });
+          if (!g.yes) await indexNow([x.url]).catch(() => false);
+        }
+        await teamTasksSave(secret, list);
+        out.push(`my tasks ${mine.length} (${mine.filter((x) => x.st === 'done').length} done)`);
+      }
+    } catch (e) { out.push(`my tasks error: ${err(e)}`); }
     if (due.length) {
       try {
         const tok = await googleToken(oidc, GSC_SCOPES);
@@ -469,6 +490,11 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
         }
         await rpc('lm_rashid_urls_mark', { p_secret: secret, p_marks: marks });
         out.push(`inspect ${marks.length} (${marks.filter((m) => m.google === 'yes').length} yes)`);
+        // Own area (07.12.2026): a technical breakage goes to Хаким by itself (once per open task and address).
+        for (const m of marks.filter((x) => x.google === 'no' && TECH_RE.test(x.note || '')).slice(0, 3)) {
+          const path = m.url.replace(SITE, '') || '/';
+          if (await teamTaskAdd(secret, { to: 'hakim', url: m.url, from: 'rashid:auto', t: `Google не может взять страницу ${path}: «${m.note}». Посмотри, что с ней (ответ сервера, robots.txt, noindex, переадресация), и почини.`, why: 'Рашид увидел это в Search Console при проверке индексации.' }).catch(() => false)) out.push(`task hakim ${path}`);
+        }
       } catch (e) { out.push(`inspect error: ${err(e)}`); }
     }
   }
@@ -578,17 +604,19 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
         model: OPUS, max_tokens: 8000, output_config: { effort: 'medium' },
         system: `${system(cfg)}\n\nYou talk with Ильгиз in «Штаб». Answer his question from the data below; if the data has no answer, say what you would check and when. 2–6 short paragraphs or a short list, no tables.
 If his message is a lasting instruction for your work (always/never/from now on), answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». Otherwise no such line.
+${taskPrompt('rashid')}
 DATA (JSON): ${JSON.stringify(ctx)}`,
         messages: msgs,
       });
       spentAi += costOf(OPUS, r.usage);
       let say = (r.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+      const tk = taskOf(say); say = tk.text;
       let rule = '';
       const m = say.match(/\n?ПРАВИЛО:\s*(.+)\s*$/);
       if (m) { rule = clip(m[1], 300); say = say.slice(0, m.index).trim(); }
       else if (RULE_RE.test(q) && q.length < 300) rule = '';
       await addSpent(secret);
-      return res.status(200).json({ say: say || 'Не получилось ответить, попробуй ещё раз.', rule });
+      return res.status(200).json({ say: say || 'Не получилось ответить, попробуй ещё раз.', rule, task: tk.task });
     }
   } catch (e) {
     console.error('rashid owner', e?.message);

@@ -34,7 +34,7 @@ const asked = [];
 const client = { messages: { create: async (p) => {
   asked.push(p);
   const last = p.messages[p.messages.length - 1].content;
-  const text = /всегда/i.test(last) ? 'Хорошо, так и буду.\nПРАВИЛО: Всегда ставить флаг страны в заголовок' : 'За неделю 3 новости, 2 опубликованы.';
+  const text = /задани/i.test(last) ? 'Подготовил задачу, нажми «Поставить».\nЗАДАЧА: rashid | Проверь, что /news/ramadan-2027 есть в Google.' : /всегда/i.test(last) ? 'Хорошо, так и буду.\nПРАВИЛО: Всегда ставить флаг страны в заголовок' : 'За неделю 3 новости, 2 опубликованы.';
   return { content: [{ type: 'text', text }], usage: { input_tokens: 2000, output_tokens: 200 }, stop_reason: 'end_turn' };
 } } };
 const { agentAsk, AGENTS } = await import('../api/_agent_ask.js');
@@ -57,6 +57,19 @@ r = await call({ agent: 'khazin', q: 'Всегда пиши суммы в евр
 check(!r.body.rule && asked[asked.length - 1].system.includes('keep no rules'), 'khazin: keeps no rules');
 r = await call({ agent: 'khabar', q: 'x' }, tok('stranger@test.dev'));
 check(r.code === 403, 'a stranger gets 403');
+// Tasks between the assistants (07.12.2026): only at the owner's word, the card comes back as task.
+r = await call({ agent: 'khabar', q: 'Дай Рашиду задание проверить подборку про Рамадан' });
+check(r.body.task?.to === 'rashid' && r.body.task.t.includes('ramadan-2027') && !r.body.say.includes('ЗАДАЧА'), 'khabar: a task for Рашид comes back as a card');
+check(asked[asked.length - 1].system.includes('ЗАДАЧА:') && !/khabar = /.test(asked[asked.length - 1].system), 'the task words are in the prompt, without himself');
+r = await call({ agent: 'khadija', q: 'Что зависло?' });
+check(asked[asked.length - 1].system.includes('team_tasks'), 'khadija sees the team tasks');
+const { taskOf, stuckLine } = await import('../api/_rashid_tasks.js');
+check(taskOf('Ок.\nЗАДАЧА: nobody | x').task === null, 'taskOf: an unknown assistant is not a task');
+check(taskOf('Готово.\n**ЗАДАЧА: hakim | Почини /qibla.**').task?.t === 'Почини /qibla.', 'taskOf: markdown around the line');
+const old = new Date(Date.now() - 5 * 86400000).toISOString();
+const line = stuckLine([{ to: 'hakim', t: 'Почини /qibla', st: 'ok', sent: old }, { to: 'hakim', t: 'b', st: 'took', sent: old }, { to: 'rashid', t: 'c', st: 'ok', sent: new Date().toISOString() }, { to: 'khabar', t: 'd', st: 'done', sent: old }]);
+check(line.includes('Хаким 2') && !line.includes('Рашид') && line.includes('Почини /qibla') && line.includes('5 дн.'), `stuckLine: ${line}`);
+check(stuckLine([]) === '', 'stuckLine: nothing stuck → no line');
 r = await call({ agent: 'nobody', q: 'x' });
 check(r.code === 400, 'an unknown assistant: 400');
 await db.end();

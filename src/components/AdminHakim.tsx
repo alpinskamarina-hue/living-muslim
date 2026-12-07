@@ -7,7 +7,7 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { HakimBlog } from './AdminBlogReview';
 import { HakimSkills, AlarmLearn, LearnWeek, hiddenByMark } from './HakimSkills';
 import type { HkLearn } from '../hakimLearn';
-import { RashidInbox } from './RashidInbox';
+import { RashidInbox, TaskOffer } from './RashidInbox';
 
 // «Для владельца» → Хаким (05.12.2026): the owner's technical director. Morning summary, what is broken right now,
 // a chat on live numbers, the state of every service and his settings. Data: supabase/hakim.sql; checks, summary
@@ -28,7 +28,7 @@ export interface HakimState {
   last: Check[]; day: DayRow[]; open: Inc[]; settings: HakimSettings; reports: Report[]; incidents: Inc[];
   today: { people: number; signins: number; errors: number }; subs: number;
 }
-interface Msg { role: 'user' | 'assistant'; content: string }
+interface Msg { role: 'user' | 'assistant'; content: string; task?: { to: string; t: string } }
 
 async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const t = await accessToken();
@@ -183,7 +183,7 @@ function Chat() {
       const t = await accessToken();
       const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'hakim', messages: next.slice(-12) }) });
       const j = await r.json().catch(() => ({}));
-      setMsgs([...next, { role: 'assistant', content: r.ok ? j.text : r.status === 403 ? 'Я отвечаю только владельцу. Войди своей почтой.' : 'Не получилось ответить, попробуй ещё раз через минуту.' }]);
+      setMsgs([...next, { role: 'assistant', task: r.ok && j.task ? j.task : undefined, content: r.ok ? j.text : r.status === 403 ? 'Я отвечаю только владельцу. Войди своей почтой.' : 'Не получилось ответить, попробуй ещё раз через минуту.' }]);
     } catch {
       setMsgs([...next, { role: 'assistant', content: 'Нет связи. Попробуй ещё раз.' }]);
     } finally { setBusy(false); }
@@ -196,6 +196,7 @@ function Chat() {
         <div key={i} className={m.role === 'user' ? 'hk-me' : 'hk-him'}>
           {m.role === 'user' ? m.content : <Rich text={m.content} />}
           {m.role === 'assistant' && /Отчёт Хакима для Claude/.test(m.content) && <CopyBtn text={m.content.slice(m.content.indexOf('Отчёт Хакима'))} />}
+          {m.task && <TaskOffer task={m.task} from="chat:hakim" />}
         </div>
       ))}
       {busy && <div className="hk-him hk-typing">Хаким смотрит данные…</div>}

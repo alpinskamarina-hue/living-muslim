@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
+import { TaskOffer } from './RashidInbox';
 import { khabarRemember } from '../khabar';
 import { bashirCfgSet, bashirLoad } from '../bashir';
 import { mhCfgSet, mhLoad } from '../muhtasib';
@@ -63,7 +64,7 @@ function useMic(set: (f: (x: string) => string) => void) {
   return { rec, err, start };
 }
 
-type Line = { me: boolean; t: string; rule?: string; saved?: string };
+type Line = { me: boolean; t: string; rule?: string; saved?: string; task?: { to: string; t: string } };
 const store = (a: AskAgent) => `lm.ask.${a}`;
 
 export function AgentAsk({ agent, onRule }: { agent: AskAgent; onRule?: () => void }) {
@@ -78,14 +79,14 @@ export function AgentAsk({ agent, onRule }: { agent: AskAgent; onRule?: () => vo
     if (!text || busy) return;
     const hist = lines.map((l) => ({ me: l.me, t: l.t }));
     setLines((l) => [...l, { me: true, t: text }]); setQ(''); setBusy(true);
-    let r: { say?: string; rule?: string | null; error?: string } = {};
+    let r: { say?: string; rule?: string | null; task?: { to: string; t: string } | null; error?: string } = {};
     try {
       const tok = await accessToken();
       const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify({ op: 'agent', agent, q: text, hist }) });
       r = await res.json().catch(() => ({ error: 'net' }));
     } catch { r = { error: 'net' }; }
     setBusy(false);
-    setLines((l) => [...l, { me: false, t: r.say || (r.error === 'owner' ? 'Это только для владельца.' : 'Не получилось ответить. Попробуй ещё раз.'), rule: r.rule || undefined }]);
+    setLines((l) => [...l, { me: false, t: r.say || (r.error === 'owner' ? 'Это только для владельца.' : 'Не получилось ответить. Попробуй ещё раз.'), rule: r.rule || undefined, task: r.task || undefined }]);
   };
   const keep = async (i: number, t: string) => {
     try { const where = await remember(agent, t); setLines((l) => l.map((x, j) => (j === i ? { ...x, saved: where } : x))); onRule?.(); } catch { alert('Не сохранилось.'); }
@@ -98,6 +99,7 @@ export function AgentAsk({ agent, onRule }: { agent: AskAgent; onRule?: () => vo
           <p className={l.me ? 'me' : 'her'}>{!l.me && <TeamFace id={agent} size={20} />}{l.t}</p>
           {l.rule && (l.saved != null ? <p className="her bs-mem">✓ Запомнил{she ? 'а' : ''}: «{l.rule}». Правило {l.saved}.</p>
             : <div className="rsd-mem"><span>Запомнить как правило? «{l.rule}»</span><button type="button" className="ghost-btn" onClick={() => keep(i, l.rule!)}>Запомнить</button></div>)}
+          {l.task && <TaskOffer task={l.task} from={`chat:${agent}`} />}
         </div>
       ))}
       {busy && <p className="her">Думаю… (до 30 секунд)</p>}

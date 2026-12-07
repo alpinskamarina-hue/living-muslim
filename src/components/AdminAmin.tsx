@@ -4,6 +4,7 @@ import { fbSet } from '../feedback';
 import { AMIN_REDIRECT, aminAct, aminApp, aminLoad, aminOff, aminOp, type AminCat, type AminMail, type AminState } from '../amin';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
+import { RashidInbox } from './RashidInbox';
 
 // «Штаб» → Амин (06.12.2026, макет /mnt/project-files/amin-mail утверждён): the company mail admin@ / hello@.
 // His room: connecting Zoho once («Разрешить»), what came and where he put it, and the cards of «Решить»
@@ -259,6 +260,7 @@ export function AdminAmin({ onChange }: { onChange?: () => void }) {
   return (
     <div className="amn-room">
       {top}
+      <RashidInbox to="amin" note="Письма Амин отправляет только после твоего «Отправить»." />
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'mail'} onClick={() => setView('mail')}>Почта</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>

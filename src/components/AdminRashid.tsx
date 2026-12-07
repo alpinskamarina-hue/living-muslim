@@ -9,9 +9,10 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { RashidCheck, blogFix, loadBlog, rashidNote, type Art } from './AdminBlogReview';
 import { rashidAccept } from '../rashidAccept';
+import { RashidInbox, TaskOffer } from './RashidInbox';
 import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
 import {
-  RS_ST, RS_TO, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksFor, rsTasksNew, rsTasksPatch, scInspect,
+  RS_DAT, RS_ST, RS_TO, RS_WHERE, rsFrom, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksFor, rsTasksNew, rsTasksPatch, scInspect,
   type RashidState, type RsAdvice, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl,
 } from '../rashid';
 
@@ -57,7 +58,7 @@ function ToChip({ to }: { to: RsTo }) {
   return <span className={`rsd-to t-${to}`}>{to === 'blog' ? '📝 ' : ''}{RS_TO[to] ?? to}</span>;
 }
 
-const sentTo = (to: RsTo) => (to === 'owner' ? 'тебе в «Решить»' : to === 'blog' ? 'авторам «SEO Geo»' : `${RS_TO[to]}у`);
+const sentTo = (to: RsTo) => RS_DAT[to] ?? to;
 
 function Advice({ s, x, from, reload }: { s: RashidState; x: RsAdvice | { to: RsTo; t: string; why?: string; url?: string }; from: string; reload: () => void }) {
   const [sent, setSent] = useState(() => (s.tasks?.list || []).some((y) => y.t === x.t));
@@ -356,13 +357,7 @@ function Skills({ s, set }: { s: RashidState; set: (c: RsCfg) => Promise<void> }
   );
 }
 
-const WHERE: Record<RsTo, string> = {
-  hakim: 'в комнате Хакима; утром Claude разберёт и пришлёт тебе тестовую ссылку',
-  blog: 'в файле для авторов «SEO Geo» (раз в 20 минут), как замечания к статьям',
-  khabar: 'у Хабара в «Навыки», ждёт твоего «Принять»',
-  bashir: 'у Башира в «Голос», ждёт твоего «Принять»',
-  owner: 'у тебя в «Решить»',
-};
+const WHERE = RS_WHERE;
 
 function Flow({ st }: { st: RsTask['st'] }) {
   const n = st === 'ok' ? 0 : st === 'took' ? 1 : st === 'done' ? 2 : -1;
@@ -373,7 +368,7 @@ function Flow({ st }: { st: RsTask['st'] }) {
 function TaskRow({ x, set }: { x: RsTask; set: (id: string, p: Partial<RsTask>) => void }) {
   return (
     <div className={`rsd-task rsd-ts-${x.st}`}>
-      <p><ToChip to={x.to} /> <span className={`rsd-st rsd-s-${x.st}`}>{RS_ST[x.st]}</span></p>
+      <p><ToChip to={x.to} /> <span className={`rsd-st rsd-s-${x.st}`}>{RS_ST[x.st]}</span>{x.from && (x.from.endsWith(':auto') || x.from.startsWith('chat:')) ? <small> · дал: {rsFrom(x.from)}</small> : null}</p>
       <p className="rsd-tt">{x.t}</p>
       {x.why && <small>Зачем: {x.why}</small>}
       {x.st !== 'new' && <Flow st={x.st} />}
@@ -411,16 +406,16 @@ const ASK_CHIPS = ['Что важнее всего сделать на этой 
 function Chat({ s, set }: { s: RashidState; set: (c: RsCfg) => Promise<void> }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
-  const [lines, setLines] = useState<{ me: boolean; t: string; rule?: string; saved?: boolean }[]>([]);
+  const [lines, setLines] = useState<{ me: boolean; t: string; rule?: string; saved?: boolean; task?: { to: string; t: string } }[]>([]);
   const mic = useMic(setQ);
   const ask = async (text: string) => {
     text = text.trim();
     if (!text || busy) return;
     const hist = lines.map((l) => ({ me: l.me, t: l.t }));
     setLines((l) => [...l, { me: true, t: text }]); setQ(''); setBusy(true);
-    const r = await rashidOp<{ say?: string; rule?: string }>({ act: 'chat', q: text, hist });
+    const r = await rashidOp<{ say?: string; rule?: string; task?: { to: string; t: string } | null }>({ act: 'chat', q: text, hist });
     setBusy(false);
-    setLines((l) => [...l, { me: false, t: r.say || (r.error === 'owner' ? 'Это только для владельца.' : 'Не получилось ответить. Попробуй ещё раз.'), rule: r.rule || undefined }]);
+    setLines((l) => [...l, { me: false, t: r.say || (r.error === 'owner' ? 'Это только для владельца.' : 'Не получилось ответить. Попробуй ещё раз.'), rule: r.rule || undefined, task: r.task || undefined }]);
   };
   const remember = async (i: number, t: string) => {
     await set({ rules: [...(s.cfg.rules || []), { id: uid(), t, on: true, at: new Date().toISOString() }].slice(-30) });
@@ -433,6 +428,7 @@ function Chat({ s, set }: { s: RashidState; set: (c: RsCfg) => Promise<void> }) 
           <p className={l.me ? 'me' : 'her'}>{!l.me && <TeamFace id="rashid" size={20} />}{l.t}</p>
           {l.rule && (l.saved ? <p className="her bs-mem">✓ Запомнил: «{l.rule}». Правило во вкладке «Навыки».</p>
             : <div className="rsd-mem"><span>Запомнить как правило? «{l.rule}»</span><button type="button" className="ghost-btn" onClick={() => remember(i, l.rule!)}>Запомнить</button></div>)}
+          {l.task && <TaskOffer task={l.task} from="chat:rashid" />}
         </div>
       ))}
       {busy && <p className="her">Думаю… (Opus 5.5, до минуты)</p>}
@@ -588,7 +584,7 @@ export function AdminRashid({ onChange }: { onChange?: () => void }) {
         {tabs.map(([k, t, n]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => { setView(k); setMsg(''); }}>{t}{n ? <em>{n}</em> : null}</button>)}
       </div>
       {msg && <p className="tiny rsd-msg" role="status">{msg}</p>}
-      {view === 'today' && <Today s={s} reload={reload} run={run} busy={busy} />}
+      {view === 'today' && <><RashidInbox to="rashid" note="Страницы из этих задач Рашид сам проверяет в Google и закрывает, когда она там." /><Today s={s} reload={reload} run={run} busy={busy} /></>}
       {view === 'ask' && <div className="rsd-ask"><p className="tiny">Спроси Рашида про Google, ИИ-поиск, статьи и страницы сайта. Он отвечает по своим данным. Если скажешь «всегда…» или «никогда…», он предложит запомнить это как правило.</p><Chat s={s} set={set} /></div>}
       {view === 'q' && <Queries s={s} run={run} busy={busy} />}
       {view === 'geo' && <Geo s={s} reload={reload} run={run} busy={busy} />}
