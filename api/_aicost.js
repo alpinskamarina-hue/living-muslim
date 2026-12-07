@@ -7,6 +7,7 @@
 // src names who spends: app (Марьям и Юсуф), guest (лендинг), hakim, katiba, blog, book, food, translate, khutba,
 // circle, remember, transcribe, hq, amin. Prices: $ per million tokens, from the Claude API price list (03.11.2026).
 import Anthropic from '@anthropic-ai/sdk';
+import { guardSrc } from './_pause.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -66,6 +67,8 @@ async function countError(src, e) {
 function wrap(target, src) {
   const create = target.create.bind(target);
   target.create = async (params, opts) => {
+    // A paused assistant (Штаб → Команда, api/_pause.js) makes no calls at all.
+    await guardSrc(src);
     let r;
     try { r = await create(params, opts); } catch (e) { await countError(src, e); throw e; }
     // a stream (stream: true) has no usage yet: those are not used in this app

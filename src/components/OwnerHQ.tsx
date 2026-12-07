@@ -24,6 +24,8 @@ import { AdminMuhtasib, muhtasibCards, muhtasibDone } from './AdminMuhtasib';
 import { mhLoad, mhWaiting, type MhState } from '../muhtasib';
 import { AdminKhadija, KhHead } from './AdminKhadija';
 import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
+import { PauseBand, PauseKey, PausePanel, PauseSheet, PauseSummary } from './TeamPause';
+import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
 
 // «Для владельца» → «Штаб» (06.12.2026, макет /mnt/project-files/owner-hq/mockup.png утверждён). The assistants work
 // by themselves; the owner only decides. Four views: «Решить» (one feed of everything that waits for him, from every
@@ -32,17 +34,17 @@ import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
 
 type View = 'inbox' | 'team' | 'ask' | 'manual';
 interface Data {
-  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; kh: KhState | null;
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; kh: KhState | null; pz: PauseData | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, rashid: null, mh: null, uposts: null, kh: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, rashid: null, mh: null, uposts: null, kh: null, pz: null, manual: {}, at: 0 };
 
 async function loadAll(): Promise<Data> {
   const safe = <T,>(p: Promise<T>) => p.then((x) => x ?? null).catch(() => null);
-  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, rashid, mh, uposts, kh, manual] = await Promise.all([
-    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(rashidLoad(8)), safe(mhLoad(7)), safe(upostQueue()), safe(khLoad()), manualCounts().catch(() => ({})),
+  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, rashid, mh, uposts, kh, pz, manual] = await Promise.all([
+    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(rashidLoad(8)), safe(mhLoad(7)), safe(upostQueue()), safe(khLoad()), safe(pauseLoad()), manualCounts().catch(() => ({})),
   ]);
-  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, rashid, mh, uposts, kh, manual, at: Date.now() };
+  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, rashid, mh, uposts, kh, pz, manual, at: Date.now() };
 }
 
 /** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
@@ -178,8 +180,10 @@ function Inbox({ d, loading, reload, openRoom, openManual }: { d: Data; loading:
 
 // ===== the team =====
 
-function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
+function Team({ d, openRoom, reload }: { d: Data; openRoom: (a: AgentId) => void; reload: () => void }) {
   const [how, setHow] = useState(false);
+  const [sheet, setSheet] = useState<AgentId | null>(null);
+  const [panel, setPanel] = useState(false);
   const live = AGENTS.filter((a) => !a.soon);
   const soon = AGENTS.filter((a) => a.soon);
   const status = (id: AgentId) => {
@@ -241,15 +245,20 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
   };
   return (
     <div className="hq-team">
-      <p className="tiny">{live.length} работают · {soon.length} можно добавить</p>
+      <PauseSummary d={d.pz} ids={live.map((a) => a.id)} />
+      {!d.pz && <p className="tiny">{live.length} работают · {soon.length} можно добавить</p>}
       {live.map((a) => {
         const n = countFor(d, a.id);
+        const pz = pausedOf(d.pz, a.id);
         return (
-          <button key={a.id} type="button" className="hq-ag" onClick={() => openRoom(a.id)}>
-            <AgentFace id={a.id} size={46} status={(a.id === 'amin' && !d.amin?.connected) || (a.id === 'khazin' && !d.khazin?.hired) || (a.id === 'khabar' && !d.khabar?.cfg?.hired) || (a.id === 'bashir' && !d.bashir?.cfg?.hired) || (a.id === 'rashid' && !d.rashid?.cfg?.hired) || (a.id === 'muhtasib' && !d.mh?.cfg?.hired) ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
-            <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em>{status(a.id) || a.does}</em></span>
+          <div key={a.id} className={`tpz-row${pz ? (pz.mode === 'off' ? ' off' : ' paused') : ''}`}>
+          <button type="button" className="hq-ag" onClick={() => openRoom(a.id)}>
+            <AgentFace id={a.id} size={46} status={pz ? (pz.mode === 'off' ? 'sleep' : 'wait') : (a.id === 'amin' && !d.amin?.connected) || (a.id === 'khazin' && !d.khazin?.hired) || (a.id === 'khabar' && !d.khabar?.cfg?.hired) || (a.id === 'bashir' && !d.bashir?.cfg?.hired) || (a.id === 'rashid' && !d.rashid?.cfg?.hired) || (a.id === 'muhtasib' && !d.mh?.cfg?.hired) ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
+            <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em className={pz ? 'tpz-st' : undefined}>{pz ? pauseLine(pz) : status(a.id) || a.does}</em></span>
             {n > 0 && <i className="hq-cnt">{n}</i>}
           </button>
+          <PauseKey id={a.id} d={d.pz} onPause={() => setSheet(a.id)} onDone={reload} />
+          </div>
         );
       })}
       <div className="hq-sec"><span>Можно добавить</span><i>мои идеи</i></div>
@@ -264,6 +273,14 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
       })}
       <button type="button" className="hq-add" onClick={() => setHow((v) => !v)}>+ Новый помощник</button>
       {how && <p className="hq-note">Скажи Claude, что новый помощник должен делать и что ему можно без тебя. Он нарисует макет, а после «утверждаю» помощник появится здесь со своей комнатой и правилами, а его карточки сами придут в «Решить». Кабинет перестраивать не нужно.</p>}
+      {d.pz && (
+        <>
+          <p className="tiny">Кнопка ❚❚ справа: пауза или выключить. ▶ включает сразу.</p>
+          <button type="button" className="hq-add tpz-more" aria-expanded={panel} onClick={() => setPanel((v) => !v)}>{panel ? '▴' : '▾'} Пауза всей команде, автопауза, журнал</button>
+          {panel && <PausePanel d={d.pz} ids={live.map((a) => a.id)} onDone={reload} />}
+        </>
+      )}
+      {sheet && <PauseSheet id={sheet} d={d.pz} onClose={() => setSheet(null)} onDone={reload} />}
     </div>
   );
 }
@@ -414,6 +431,7 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void }) {
   const a = agentOf(id);
   const [view, setView] = useState<'work' | 'rules' | 'manual'>('work');
+  const [sheet, setSheet] = useState(false);
   const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : id === 'rashid' ? <AdminRashid onChange={reload} /> : id === 'muhtasib' ? <AdminMuhtasib onChange={reload} /> : null;
   return (
     <div className={`hq-room r-${id}`}>
@@ -421,7 +439,10 @@ function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reloa
         <button type="button" className="hq-back" onClick={back} aria-label="Назад к команде">‹</button>
         <AgentFace id={id} size={40} />
         <span className="hq-t"><b>{a.name}</b><small>{a.role}</small></span>
+        {!pausedOf(d.pz, id) && <PauseKey id={id} d={d.pz} onPause={() => setSheet(true)} onDone={reload} />}
       </div>
+      <PauseBand id={id} d={d.pz} onDone={reload} onPause={() => setSheet(true)} />
+      {sheet && <PauseSheet id={id} d={d.pz} onClose={() => setSheet(false)} onDone={reload} />}
       <div className="hk-tabs hq-room-tabs">
         <button type="button" aria-pressed={view === 'work'} onClick={() => setView('work')}>Работа</button>
         <button type="button" aria-pressed={view === 'rules'} onClick={() => setView('rules')}>Правила</button>
@@ -553,6 +574,8 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<View>('inbox');
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
+    // a note of Хадиджа about a pause: /hq?agent=bashir opens that assistant's room (api/_pause.js)
+    try { const g = new URLSearchParams(location.search).get('agent'); if (g && AGENTS.some((a) => a.id === g)) return { id: g as AgentId }; } catch { /* */ }
     try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; if (t === 'khabar') return { id: 'khabar' }; if (t === 'bashir') return { id: 'bashir' }; if (t === 'rashid') return { id: 'rashid' }; if (t === 'muhtasib') return { id: 'muhtasib' }; } catch { /* */ }
     return null;
   });
@@ -589,7 +612,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
         ))}
       </nav>
       {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} />}
-      {view === 'team' && (room ? <Room key={room.id} id={room.id} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team d={d} openRoom={(id) => openRoom(id)} />)}
+      {view === 'team' && (room ? <Room key={room.id} id={room.id} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team d={d} openRoom={(id) => openRoom(id)} reload={reload} />)}
       {view === 'ask' && <TeamChat />}
       {view === 'manual' && (man ? (
         <div className="hq-man-open">

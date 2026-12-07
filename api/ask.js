@@ -12,6 +12,7 @@ import { TEAM, hakimAnswer, hakimChat, teamAnswer, teamChat } from './_hakim.js'
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
 import { aiClient } from './_aicost.js';
+import { pausedNow, pauseText, NOM } from './_pause.js';
 import { aminOwner } from './_amin.js';
 import { khazinOwner } from './_khazin.js';
 import { khabarOwner } from './_khabar.js';
@@ -270,6 +271,14 @@ export default async function handler(req, res) {
   if (user === undefined) return res.status(502).json({ error: 'auth' });
   if (!user) return res.status(401).json({ error: 'signin' });
 
+  // Пауза помощников (Штаб → Команда, api/_pause.js): «run now» and model work of a paused assistant are refused;
+  // the buttons on what it already made (publish, send, approve) still work.
+  const PAUSE_ACTS = { hakim: null, hq: null, katiba: ['morning', 'new', 'rewrite'], amin: ['check', 'redraft'], khazin: ['check', 'digest'], khabar: ['run', 'digest', 'check', 'rewrite', 'translate'], bashir: ['run', 'fix'], rashid: ['run', 'chat'], muhtasib: ['run'] };
+  if (b.op in PAUSE_ACTS && (PAUSE_ACTS[b.op] === null || PAUSE_ACTS[b.op].includes(b.act))) {
+    const agent = b.op === 'hq' ? 'khadija' : b.op;
+    const p = await pausedNow(agent);
+    if (p) return res.status(423).json({ error: 'paused', text: `${NOM[agent]} ${pauseText(p)}. Включи в Штабе → Команда.` });
+  }
   // «Для владельца» → Хаким: the owner's technical director, only for the owner (api/_hakim.js). No daily limit.
   if (b.op === 'hakim') return hakimChat(res, b, token, AI.hakim);
   // «Для владельца» → «Штаб» → «Спросить»: one chat with the whole team (Хаким, Катиба, Обращения).

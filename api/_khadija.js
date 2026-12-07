@@ -3,6 +3,7 @@
 // at once under her name, the rest wait in kh_items for her two digests (08:00 and 20:00 Amsterdam by default).
 // She approves nothing by herself. Settings: hakim_settings.s.kh (supabase/khadija.sql), edited in «Штаб» → Хадиджа.
 import { pushNow } from './_hakim.js';
+import { isPaused } from './_pause.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -79,7 +80,8 @@ export async function khRoute(secret, t, title, body, opts = {}) {
   const S = t.settings || {};
   const cfg = khCfg(S);
   const { night = false, url } = opts;
-  if (cfg.on === false) return pushNow(secret, t, title, body, { night, url });
+  // Хадиджа off or on a pause (Штаб → Команда): the team writes to him directly, as before her.
+  if (cfg.on === false || isPaused(S, 'khadija')) return pushNow(secret, t, title, body, { night, url });
   const agent = opts.agent || guessAgent(title);
   let kind = opts.kind || (/срочно/i.test(title) ? 'break' : 'info');
   if (kind === 'money') kind = Number(opts.eur) >= Number(cfg.big || 100) ? 'money_big' : 'info';
