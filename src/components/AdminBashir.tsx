@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
+import { RashidInbox } from './RashidInbox';
 import {
   BS_OFF, BS_PLAT, BS_PLATS, BS_TOPIC, bashirAct, bashirCfgSet, bashirEdit, bashirLoad, bashirOp, bsMode, bsText, bsWaiting,
   type BashirState, type BsCfg, type BsItem, type BsPlat,
@@ -301,7 +302,7 @@ export function AdminBashir({ onChange }: { onChange?: () => void }) {
       )}
       {view === 'res' && <Results s={s} />}
       {view === 'where' && <Where cfg={s.cfg} set={set} />}
-      {view === 'voice' && <Voice s={s} set={set} />}
+      {view === 'voice' && <><RashidInbox to="bashir" accept onAccept={reload} note="«Принять» добавит задачу в твои правила ниже, Башир будет так делать всегда." /><Voice s={s} set={set} /></>}
       {view === 'finds' && <>
         <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.last ? `Искал ${ago(s.st.last)}${s.st.last ? ` (в ${hm(s.st.last)})` : ''}, просмотрел ${nf(s.st.read ?? 0)}.` : 'Ещё не искал.'} Ищет в {at}.{s.st?.error && s.st.error !== 'notoken' ? ` Ошибка: ${s.st.error}` : ''}</p>
         <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={run}>{busy ? 'Ищу…' : '↻ Искать сейчас'}</button></div>

@@ -1,6 +1,6 @@
 # Blog review for the authors (06.12.2026). The owner approves every article in «Для владельца» → Катиба → «Статьи блога»
 # (supabase/blog-approve.sql). Every 20 minutes this copies the list of articles with their status and his «Поправить»
-# words into blog/_review.json on the separate branch «blog-review», so the project «Living Muslim SEO Geo» can read it:
+# words, and the tasks of Рашид (SEO и GEO, «tasks»), into blog/_review.json on the separate branch «blog-review», so the project «Living Muslim SEO Geo» can read it:
 # https://raw.githubusercontent.com/alpinskamarina-hue/living-muslim/blog-review/blog/_review.json
 # It never touches main (so the site and Хаким's deploy check are not disturbed). No secrets: the list is public.
 name: blog-review
@@ -20,7 +20,10 @@ jobs:
         run: |
           curl -sf -X POST 'https://pbpllsoiesquknuibyyj.supabase.co/rest/v1/rpc/lm_blog_review' \
             -H 'apikey: sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo' -H 'Content-Type: application/json' -d '{}' \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin); d.pop("updated",None); print(json.dumps(d,ensure_ascii=False,indent=1,sort_keys=True))' > /tmp/review.json
+            > /tmp/articles.json
+          # Tasks of Рашид (SEO и GEO) for the authors: new articles and fixes to make (api/_rashid_tasks.js). Optional.
+          curl -sf 'https://living-muslim.app/api/hit?rashid=blog' > /tmp/tasks.json || echo '{"tasks":[]}' > /tmp/tasks.json
+          python3 -c 'import json; d=json.load(open("/tmp/articles.json")); d.pop("updated",None); t=json.load(open("/tmp/tasks.json")); d["tasks"]=t.get("tasks",[]) if isinstance(t,dict) else []; print(json.dumps(d,ensure_ascii=False,indent=1,sort_keys=True))' > /tmp/review.json
       - name: Save to the blog-review branch
         env:
           GH_TOKEN: ${{ github.token }}

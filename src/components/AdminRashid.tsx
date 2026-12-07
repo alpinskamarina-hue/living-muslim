@@ -8,9 +8,10 @@ import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { RashidCheck, blogFix, loadBlog, rashidNote, type Art } from './AdminBlogReview';
+import { rashidAccept } from '../rashidAccept';
 import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
 import {
-  RS_TO, rashidCfgSet, rashidKvSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTaskText, rsTasksNew, scInspect,
+  RS_ST, RS_TO, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksFor, rsTasksNew, rsTasksPatch, scInspect,
   type RashidState, type RsAdvice, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl,
 } from '../rashid';
 
@@ -32,10 +33,6 @@ const SECS: RsSec[] = ['news', 'blog', 'cities', 'pages', 'quran'];
 const isRu = (q: string) => /[а-яё]/i.test(q);
 const uid = () => Math.random().toString(36).slice(2, 9);
 
-async function copy(text: string) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { prompt('Скопируй:', text); return false; }
-}
-
 function useMic(set: (f: (x: string) => string) => void) {
   const mic = useRef<Listening | null>(null);
   const [rec, setRec] = useState(false);
@@ -56,31 +53,31 @@ function useMic(set: (f: (x: string) => string) => void) {
   return { rec, err, start };
 }
 
-/** Add a step to his task list (the owner's «В задачи» on an advice or an AI-search action). */
-async function addTask(s: RashidState, x: { to: RsTo; t: string; why?: string }, from: string) {
-  const list = s.tasks?.list || [];
-  if (list.some((y) => y.t === x.t)) return;
-  const t: RsTask = { id: uid(), to: x.to, t: x.t, why: x.why || '', st: 'ok', at: new Date().toISOString(), from };
-  await rashidKvSet('tasks', { list: [t, ...list].slice(0, 30) });
-}
-
 function ToChip({ to }: { to: RsTo }) {
   return <span className={`rsd-to t-${to}`}>{to === 'blog' ? '📝 ' : ''}{RS_TO[to] ?? to}</span>;
 }
 
+const sentTo = (to: RsTo) => (to === 'owner' ? 'тебе в «Решить»' : to === 'blog' ? 'авторам «SEO Geo»' : `${RS_TO[to]}у`);
+
 function Advice({ s, x, from, reload }: { s: RashidState; x: RsAdvice | { to: RsTo; t: string; why?: string; url?: string }; from: string; reload: () => void }) {
-  const [st, setSt] = useState<'' | 'added' | 'copied'>(() => ((s.tasks?.list || []).some((y) => y.t === x.t) ? 'added' : ''));
+  const [sent, setSent] = useState(() => (s.tasks?.list || []).some((y) => y.t === x.t));
   return (
     <div className="rsd-adv">
       <p><ToChip to={x.to} /> {x.t}</p>
       {x.why && <small>{x.why}</small>}
       {x.url && <small><a href={x.url.startsWith('http') ? x.url : `https://living-muslim.app${x.url}`} target="_blank" rel="noopener noreferrer">{path(x.url)}</a></small>}
       <div className="kt-acts">
-        {st === 'added' ? <span className="tiny">✓ В задачах</span> : <button type="button" className="p" onClick={async () => { await addTask(s, x, from).catch(() => alert('Не сохранилось.')); setSt('added'); reload(); }}>В задачи</button>}
-        <button type="button" onClick={async () => { await copy(rsTaskText({ id: '', to: x.to, t: x.t, why: x.why || '', st: 'ok', at: '', from })); setSt((v) => (v === 'added' ? v : 'copied')); }}>{st === 'copied' ? '✓ Скопировано' : 'Скопировать'}</button>
+        {sent ? <span className="tiny">✓ Ушло {sentTo(x.to)}</span> : <button type="button" className="p" onClick={async () => { try { await rsTasksAdd([x], from); setSent(true); reload(); } catch { alert('Не сохранилось.'); } }}>Отправить: {RS_TO[x.to] ?? x.to}</button>}
       </div>
     </div>
   );
+}
+
+/** «Отправить всем»: every advice of a list goes as a task to the one it is for. */
+function SendAll({ s, xs, from, reload }: { s: RashidState; xs: { to: RsTo; t: string; why?: string }[]; from: string; reload: () => void }) {
+  const left = xs.filter((x) => !(s.tasks?.list || []).some((y) => y.t === x.t));
+  if (left.length < 2) return null;
+  return <button type="button" className="pri-btn big-btn rsd-btn" onClick={async () => { try { await rsTasksAdd(left, from); } catch { alert('Не сохранилось.'); } reload(); }}>Отправить всем ({left.length})</button>;
 }
 
 function Spark({ pts }: { pts: { d: string; impr: number; clicks: number }[] }) {
@@ -144,6 +141,7 @@ function Today({ s, reload, run, busy }: { s: RashidState; reload: () => void; r
       {(d?.advice || []).length > 0 && <>
         <div className="hq-sec"><span>Советы на сегодня · {d!.advice!.length}</span></div>
         {d!.advice!.map((x, i) => <Advice key={i} s={s} x={x} from={`day:${s.days[0].k}`} reload={reload} />)}
+        <SendAll s={s} xs={d!.advice!} from={`day:${s.days[0].k}`} reload={reload} />
       </>}
       <div className="hq-sec"><span>Новое за 30 дней</span><i>{s.st.sitemap ? `карта сайта ${hm(s.st.sitemap.at)}` : 'ещё не смотрел'}</i></div>
       {!bySec.length && <p className="hq-empty">{s.st.sitemap?.seed ? 'Запомнил все адреса сайта. Дальше буду следить за каждым новым.' : 'Новых адресов пока нет.'}</p>}
@@ -235,6 +233,7 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
         {(g.actions || []).length > 0 && <>
           <div className="hq-sec"><span>Что сделать, чтобы нас цитировали</span></div>
           {g.actions!.map((x, i) => <Advice key={i} s={s} x={x} from={`geo:${s.geo[0].k}`} reload={reload} />)}
+          <SendAll s={s} xs={g.actions!} from={`geo:${s.geo[0].k}`} reload={reload} />
         </>}
         {examples.length > 0 && <>
           <div className="hq-sec"><span>Примеры вопросов</span><i>{examples.length}</i></div>
@@ -357,40 +356,52 @@ function Skills({ s, set }: { s: RashidState; set: (c: RsCfg) => Promise<void> }
   );
 }
 
-const T_ST: Record<RsTask['st'], string> = { new: 'ждёт тебя', ok: 'подтверждена', done: 'сделано', no: 'не надо' };
+const WHERE: Record<RsTo, string> = {
+  hakim: 'в комнате Хакима; утром Claude разберёт и пришлёт тебе тестовую ссылку',
+  blog: 'в файле для авторов «SEO Geo» (раз в 20 минут), как замечания к статьям',
+  khabar: 'у Хабара в «Навыки», ждёт твоего «Принять»',
+  bashir: 'у Башира в «Голос», ждёт твоего «Принять»',
+  owner: 'у тебя в «Решить»',
+};
 
-function TaskRow({ x, set }: { x: RsTask; set: (id: string, st: RsTask['st']) => void }) {
-  const [cp, setCp] = useState(false);
+function Flow({ st }: { st: RsTask['st'] }) {
+  const n = st === 'ok' ? 0 : st === 'took' ? 1 : st === 'done' ? 2 : -1;
+  if (n < 0) return null;
+  return <div className="rsd-flow">{['Ждёт', 'Взял', 'Сделано'].map((x, i) => <span key={x} className={i <= n ? 'on' : ''}>{x}</span>)}</div>;
+}
+
+function TaskRow({ x, set }: { x: RsTask; set: (id: string, p: Partial<RsTask>) => void }) {
   return (
     <div className={`rsd-task rsd-ts-${x.st}`}>
-      <p><ToChip to={x.to} /> {x.t}</p>
-      {x.why && <small>{x.why}</small>}
+      <p><ToChip to={x.to} /> <span className={`rsd-st rsd-s-${x.st}`}>{RS_ST[x.st]}</span></p>
+      <p className="rsd-tt">{x.t}</p>
+      {x.why && <small>Зачем: {x.why}</small>}
+      {x.st !== 'new' && <Flow st={x.st} />}
+      {(x.st === 'ok' || x.st === 'took') && <small className="rsd-where">Где: {WHERE[x.to]}.{x.by ? ` ${x.by}.` : ''}</small>}
+      {x.res && <small className="rsd-where">Итог: {x.res}</small>}
       <div className="kt-acts">
-        {x.st === 'new' && <><button type="button" className="p" onClick={() => set(x.id, 'ok')}>Подтвердить</button><button type="button" onClick={() => set(x.id, 'no')}>Не надо</button></>}
-        {x.st === 'ok' && <><button type="button" onClick={async () => { await copy(rsTaskText(x)); setCp(true); }}>{cp ? '✓ Скопировано' : x.to === 'hakim' ? 'Скопировать для Claude' : x.to === 'blog' ? 'Скопировать для SEO Geo' : 'Скопировать'}</button><button type="button" className="p" onClick={() => set(x.id, 'done')}>Сделано ✓</button></>}
-        {(x.st === 'done' || x.st === 'no') && <><span className="tiny">{T_ST[x.st]}</span><button type="button" className="link-btn" onClick={() => set(x.id, x.st === 'no' ? 'new' : 'ok')}>Вернуть</button></>}
+        {x.st === 'new' && <><button type="button" className="p" onClick={() => set(x.id, { st: 'ok' })}>Отправить: {RS_TO[x.to] ?? x.to}</button><button type="button" onClick={() => set(x.id, { st: 'no' })}>Не надо</button></>}
+        {(x.st === 'ok' || x.st === 'took') && <><button type="button" className="p" onClick={() => set(x.id, { st: 'done', by: 'отметил ты' })}>Сделано ✓</button><button type="button" onClick={() => set(x.id, { st: 'no' })}>Отменить</button></>}
+        {(x.st === 'done' || x.st === 'no') && <button type="button" className="link-btn" onClick={() => set(x.id, { st: x.st === 'no' ? 'new' : 'ok', res: '' })}>Вернуть</button>}
       </div>
     </div>
   );
 }
 
-/** The weekly steps; also the «Решить» card. */
+/** The tasks for the team; also the «Решить» card of his drafts. */
 export function RashidTasks({ s, reload, only }: { s: RashidState; reload: () => void; only?: 'new' }) {
-  const list = (s.tasks?.list || []).filter((x) => !only || x.st === only);
-  const set = async (id: string, st: RsTask['st']) => {
-    try { await rashidKvSet('tasks', { list: (s.tasks?.list || []).map((x) => (x.id === id ? { ...x, st } : x)) }); } catch { alert('Не сохранилось.'); }
-    reload();
-  };
-  const okAll = async () => {
-    try { await rashidKvSet('tasks', { list: (s.tasks?.list || []).map((x) => (x.st === 'new' ? { ...x, st: 'ok' as const } : x)) }); } catch { alert('Не сохранилось.'); }
-    reload();
-  };
-  const fresh = list.filter((x) => x.st === 'new').length;
+  const all = s.tasks?.list || [];
+  const list = all.filter((x) => (only ? x.st === only : true));
+  const set = async (id: string, p: Partial<RsTask>) => { try { await rsTasksPatch({ [id]: p }); } catch { alert('Не сохранилось.'); } reload(); };
+  const fresh = list.filter((x) => x.st === 'new');
+  const sendAll = async () => { try { await rsTasksPatch(Object.fromEntries(fresh.map((x) => [x.id, { st: 'ok' as const }]))); } catch { alert('Не сохранилось.'); } reload(); };
+  const open = all.filter((x) => x.st === 'ok' || x.st === 'took').length;
+  const done = all.filter((x) => x.st === 'done' && x.done && Date.now() - Date.parse(x.done) < 7 * 86400000).length;
   return (
     <div className="rsd-tasks">
+      {!only && (open + done > 0) && <p className="tiny">В работе {open}, сделано за неделю {done}.</p>}
+      {fresh.length > 0 && <button type="button" className="pri-btn big-btn rsd-btn" onClick={sendAll}>Отправить всем ({fresh.length})</button>}
       {list.map((x) => <TaskRow key={x.id} x={x} set={set} />)}
-      {fresh > 1 && <button type="button" className="pri-btn big-btn rsd-btn" onClick={okAll}>Подтвердить все ({fresh})</button>}
-      {list.some((x) => x.st === 'ok') && <p className="tiny">Задачу для Хакима скопируй и пришли Claude, для «SEO Geo» вставь в тот проект. Нажми «Сделано», когда готово.</p>}
     </div>
   );
 }
@@ -446,9 +457,13 @@ function Report({ s, reload, set, run, busy }: { s: RashidState; reload: () => v
         <div className="rsd-say big"><TeamFace id="rashid" size={26} /><p>{w.v.head}</p></div>
         {w.v.best && <p className="rsd-bw"><b className="ok">Лучшее:</b> {w.v.best}</p>}
         {w.v.worst && <p className="rsd-bw"><b className="bad">Хуже:</b> {w.v.worst}</p>}
+        {!!w.v.tasks?.total && <div className="rsd-wk">
+          <b>Задачи прошлой недели: сделано {w.v.tasks.done} из {w.v.tasks.total}</b>
+          {w.v.tasks.lines.map((x, i) => <p key={i}><ToChip to={x.to} /> <span className={`rsd-st rsd-s-${x.st}`}>{RS_ST[x.st]}</span> {x.t}{x.res ? <small> · {x.res}</small> : null}</p>)}
+        </div>}
       </>}
       {(s.tasks?.list || []).length > 0 && <>
-        <div className="hq-sec"><span>Задачи команде</span><i>{rsTasksNew(s).length ? `ждут тебя ${rsTasksNew(s).length}` : 'ты подтверждаешь'}</i></div>
+        <div className="hq-sec"><span>Задачи команде</span><i>{rsTasksNew(s).length ? `ждут «Отправить» ${rsTasksNew(s).length}` : 'Ждёт → Взял → Сделано'}</i></div>
         <RashidTasks s={s} reload={reload} />
       </>}
       <div className="kh-run"><button type="button" className="ghost-btn" disabled={!!busy} onClick={() => run('week')}>{busy === 'week' ? 'Разбираю неделю… (до 2 минут)' : '↻ Сделать отчёт сейчас'}</button></div>
@@ -592,7 +607,30 @@ export interface RsCard { key: string; tag: [string, string]; rank: number; node
 export function rashidCards(s: RashidState | null, reload: () => void): RsCard[] {
   if (!s?.cfg?.hired) return [];
   const out: RsCard[] = [];
-  if (rsTasksNew(s).length) out.push({ key: 'rs-tasks', tag: ['задачи недели', 'look'], rank: 5, node: <><p className="tiny">{s.weeks[0]?.v?.head}</p><RashidTasks s={s} reload={reload} only="new" /></> });
+  if (rsTasksNew(s).length) out.push({ key: 'rs-tasks', tag: ['задачи команде', 'look'], rank: 5, node: <><p className="tiny">{s.weeks[0]?.v?.head}</p><RashidTasks s={s} reload={reload} only="new" /></> });
+  const set = async (id: string, p: Partial<RsTask>) => { try { await rsTasksPatch({ [id]: p }); } catch { alert('Не сохранилось.'); } reload(); };
+  // Tasks for the owner himself: «Сделал / Позже / Не нужно».
+  for (const x of rsTasksFor(s, 'owner')) out.push({ key: `rs-o-${x.id}`, tag: ['Рашид просит тебя', 'look'], rank: 6, node: (
+    <div className="rsd-task">
+      <p className="rsd-tt">{x.t}</p>
+      {x.why && <small>Зачем: {x.why}</small>}
+      <div className="kt-acts">
+        <button type="button" className="p" onClick={() => set(x.id, { st: 'done', by: 'ты сделал' })}>Сделал</button>
+        <button type="button" onClick={() => set(x.id, { later: new Date(Date.now() + 86400000).toISOString() })}>Позже</button>
+        <button type="button" onClick={() => set(x.id, { st: 'no', by: 'ты: не нужно' })}>Не нужно</button>
+      </div>
+    </div>) });
+  // New rules for Хабар and Башир: they work only after «Принять».
+  for (const to of ['khabar', 'bashir'] as const) for (const x of rsTasksFor(s, to)) out.push({ key: `rs-a-${x.id}`, tag: [`Рашид → ${RS_TO[to]}у`, 'idea'], rank: 7, node: (
+    <div className="rsd-task">
+      <p className="rsd-tt">{x.t}</p>
+      {x.why && <small>Зачем: {x.why}</small>}
+      <small className="rsd-where">После «Принять» {RS_TO[to]} делает так всегда (правило в его «{to === 'khabar' ? 'Навыки' : 'Голос'}»).</small>
+      <div className="kt-acts">
+        <button type="button" className="p" onClick={async () => { try { await rashidAccept(to, x.t); } catch { alert('Не сохранилось.'); return; } await set(x.id, { st: 'done', by: 'ты принял, работает всегда', res: 'принято в навыки' }); }}>Принять</button>
+        <button type="button" onClick={() => set(x.id, { st: 'no', by: 'ты отклонил' })}>Отклонить</button>
+      </div>
+    </div>) });
   for (const p of rsPropsNew(s)) out.push({ key: `rs-${p.id}`, tag: ['новый навык', 'idea'], rank: 7, node: <PropCard p={p} cfg={s.cfg} set={async (c) => { try { await rashidCfgSet(c); } catch { alert('Не сохранилось.'); } reload(); }} /> });
   return out;
 }

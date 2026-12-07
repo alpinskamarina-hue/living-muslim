@@ -295,12 +295,13 @@ const ADVICE = {
   },
 };
 const WEEK = {
-  type: 'object', additionalProperties: false, required: ['head', 'best', 'worst', 'steps', 'props'],
+  type: 'object', additionalProperties: false, required: ['head', 'best', 'worst', 'steps', 'props', 'task_check'],
   properties: {
     head: { type: 'string', description: 'The week in one or two sentences, with the main numbers' },
     best: { type: 'string' }, worst: { type: 'string' },
     steps: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['to', 't', 'why'], properties: { to: { type: 'string', enum: ['hakim', 'blog', 'khabar', 'bashir', 'owner'] }, t: { type: 'string' }, why: { type: 'string' } } } },
     props: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['t', 'why'], properties: { t: { type: 'string', description: 'A new lasting rule (skill) for Рашид, «всегда …» / «не …»' }, why: { type: 'string' } } } },
+    task_check: { type: 'array', description: 'For each open task given: is it done, judging by the data (new pages in Google, articles, numbers)', items: { type: 'object', additionalProperties: false, required: ['id', 'done', 'res'], properties: { id: { type: 'string' }, done: { type: 'boolean' }, res: { type: 'string', description: 'One short line in Russian: what it gave, or what is still missing' } } } },
   },
 };
 const GEOSUM = {
@@ -332,7 +333,7 @@ async function daySummary(client, cfg, oidc, a, data) {
 Главные запросы (q, клики, показы, место, место неделю назад): ${JSON.stringify(g.queries.slice(0, 30))}.
 Напиши summary (1–2 предложения) и до 4 советов на сегодня: только то, что реально сдвинет поиск. Кому: hakim (техника, текст на странице сервиса, ссылки), blog (тема или правка для проекта SEO Geo), khabar (новости), bashir (упоминания на других сайтах), owner (решает сам). Если сказать нечего, советов нет.`,
     });
-    ai = { summary: clip(json.summary, 400), advice: (json.advice || []).slice(0, 4).map((x) => ({ t: clip(x.t, 300), why: clip(x.why, 300), to: x.to, url: clip(x.url, 200) })) };
+    ai = { summary: clip(json.summary, 400), advice: (json.advice || []).slice(0, 4).map((x) => ({ t: clip(x.t, 1500), why: clip(x.why, 800), to: x.to, url: clip(x.url, 200) })) };
   }
   const v = { at: new Date().toISOString(), gsc: g, fresh: bySec, stuck, known: data.known, ...ai };
   await rpc('lm_rashid_save', { p_secret: process.env.PUSH_SECRET, p_kv: [{ k: `day:${a.day}`, v }], p_st: { day: a.day } });
@@ -357,6 +358,7 @@ async function weekReport(client, cfg, oidc, a) {
     new_urls: Object.values(by).reduce((s, x) => s + Number(x.n || 0), 0), new_in_google: Object.values(by).reduce((s, x) => s + Number(x.yes || 0), 0),
     geo: geo ? { named: geo.named, total: geo.total } : null, geo_prev: geoPrev ? { named: geoPrev.named, total: geoPrev.total } : null,
   };
+  const open = (view?.tasks?.list || []).filter((x) => x.st === 'ok' || x.st === 'took').slice(0, 20);
   const { json } = await opus(client, {
     system: system(cfg), effort: 'high', max: 20000, schema: WEEK,
     user: `Недельный отчёт для Ильгиза (его прочитает Хадиджа в утренней сводке). Неделя до ${a.day}.
@@ -367,15 +369,29 @@ Search Console: запросы ${JSON.stringify(g?.queries?.slice(0, 40) || [])}
 ИИ-поиск: ${geo ? JSON.stringify({ named: geo.named, total: geo.total, by: geo.by_engine, summary: geo.summary }) : 'ещё не проверяли'}.
 Статьи, которые я проверил: ${JSON.stringify(revs)}.
 Советы прошлых дней: ${JSON.stringify((view?.days || []).slice(0, 7).map((d) => d.v?.advice || []).flat().slice(0, 12).map((x) => x.t))}.
-Задачи, которые уже есть: ${JSON.stringify((view?.tasks?.list || []).filter((x) => x.st !== 'done').map((x) => x.t).slice(0, 12))}.
-head: неделя в 1–2 предложениях с главными цифрами. best и worst: по одной строке. steps: 3 (максимум 5) шага на неделю, каждый кому (hakim, blog, khabar, bashir, owner), что сделать и зачем; не повторяй задачи, которые уже есть. props: 0–2 новых навыка для тебя самого (правило «всегда/не…»), только если неделя чему-то научила; Ильгиз включит их сам.`,
+Задачи команде, которые уже отправлены и ещё не сделаны (id, кому, что, статус, дней прошло): ${JSON.stringify(open.map((x) => ({ id: x.id, to: x.to, t: x.t, st: x.st === 'took' ? 'взял' : 'ждёт', days: Math.floor(hours(x.sent || x.at) / 24) })))}.
+Статьи, которые недавно вышли: ${JSON.stringify(revs.map((x) => x.title))}.
+task_check: по каждой отправленной задаче выше — сделана ли она, судя по данным, и что это дало (или чего не хватает); не придумывай: если данных нет, done=false и res «пока не видно». head: неделя в 1–2 предложениях с главными цифрами. best и worst: по одной строке. steps: 3 (максимум 5) шага на неделю, каждый кому (hakim, blog, khabar, bashir, owner), что сделать и зачем; не повторяй задачи, которые уже есть. props: 0–2 новых навыка для тебя самого (правило «всегда/не…»), только если неделя чему-то научила; Ильгиз включит их сам.`,
   });
-  const steps = (json.steps || []).slice(0, 5).map((x, i) => ({ id: `w${a.monday}-${i}`, to: x.to, t: clip(x.t, 300), why: clip(x.why, 300), st: 'new', at: new Date().toISOString(), from: `week:${a.monday}` }));
-  const v = { at: new Date().toISOString(), numbers, head: clip(json.head, 500), best: clip(json.best, 300), worst: clip(json.worst, 300), steps };
-  const tasks = { list: [...steps, ...((view?.tasks?.list || []).filter((x) => x.st !== 'done' || hours(x.at) < 24 * 30))].slice(0, 30) };
+  const iso = new Date().toISOString();
+  const steps = (json.steps || []).slice(0, 5).map((x, i) => ({ id: `w${a.monday}-${i}`, to: x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'new', at: iso, from: `week:${a.monday}` }));
+  // His check of the tasks sent before: done ones by the data, a reminder once for those waiting over 7 days.
+  const chk = Object.fromEntries((json.task_check || []).filter((x) => open.some((y) => y.id === x.id)).map((x) => [x.id, x]));
+  let remind = 0;
+  const old = (view?.tasks?.list || []).map((x) => {
+    const c = chk[x.id];
+    if (c?.done) return { ...x, st: 'done', done: iso, by: 'Рашид увидел результат', res: clip(c.res, 300) };
+    if (c) x = { ...x, res: clip(c.res, 300) };
+    if ((x.st === 'ok' || x.st === 'took') && !x.rem && hours(x.sent || x.at) > 24 * 7) { remind++; return { ...x, rem: iso }; }
+    return x;
+  });
+  const lastWeek = old.filter((x) => x.st !== 'new' && x.st !== 'no' && hours(x.sent || x.at) < 24 * 8);
+  const sum = { done: lastWeek.filter((x) => x.st === 'done').length, total: lastWeek.length, lines: lastWeek.slice(0, 10).map((x) => ({ to: x.to, t: clip(x.t, 140), st: x.st, res: x.res || '' })) };
+  const v = { at: iso, numbers, head: clip(json.head, 500), best: clip(json.best, 300), worst: clip(json.worst, 300), steps, tasks: sum };
+  const tasks = { list: [...steps, ...old.filter((x) => (x.st !== 'done' && x.st !== 'no') || hours(x.done || x.at) < 24 * 30)].slice(0, 40) };
   const props = [...(Array.isArray(cfg.props) ? cfg.props : []), ...(json.props || []).slice(0, 2).map((x, i) => ({ id: `p${a.monday}-${i}`, t: clip(x.t, 300), why: clip(x.why, 300), at: new Date().toISOString() }))].slice(-6);
   await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: `week:${a.monday}`, v }, { k: 'tasks', v: tasks }], p_st: { week: a.monday }, p_cfg: { props } });
-  await notify(secret, 'Рашид', `Неделя в поиске: ${v.head}${steps.length ? ` Шагов на неделю: ${steps.length}, ждут твоего «Подтвердить».` : ''}`, { agent: 'rashid', kind: 'ask', url: '/app/?go=rashid&tab=rep' }).catch(() => 0);
+  await notify(secret, 'Рашид', `Неделя в поиске: ${v.head}${sum.total ? ` Задачи прошлой недели: сделано ${sum.done} из ${sum.total}.` : ''}${remind ? ` Ждут больше недели: ${remind}.` : ''}${steps.length ? ` Новых задач: ${steps.length}, ждут твоего «Отправить».` : ''}`, { agent: 'rashid', kind: 'ask', url: '/app/?go=rashid&tab=rep' }).catch(() => 0);
   return `week ${steps.length} steps`;
 }
 
@@ -396,7 +412,7 @@ async function geoFinish(client, cfg, g) {
 Ответы (вопрос → по каждому движку: назвали ли нас, процитировали ли сайт, кого назвали, какие сайты в источниках): ${JSON.stringify(res.map((r) => ({ q: r.q, by: Object.fromEntries(Object.entries(r.by || {}).map(([k, x]) => [k, x.error ? 'ошибка' : { named: x.named, cited: x.cited, brands: x.brands, hosts: x.hosts }])) })))}.
 summary: 2–3 предложения, честно. actions: 3–5 действий, чтобы нас чаще называли и цитировали (кому: hakim, blog, khabar, bashir, owner).`,
     });
-    ai = { summary: clip(json.summary, 600), actions: (json.actions || []).slice(0, 5).map((x) => ({ to: x.to, t: clip(x.t, 300) })) };
+    ai = { summary: clip(json.summary, 600), actions: (json.actions || []).slice(0, 5).map((x) => ({ to: x.to, t: clip(x.t, 1500) })) };
   }
   return { at: new Date().toISOString(), total: res.length, named, by_engine, brands: top, res, ...ai };
 }

@@ -19,6 +19,7 @@ import { googleToken, report as gaReport } from './_ga.js';
 import tls from 'node:tls';
 import { blogLine } from './_blog.js';
 import { billingRound } from './_billing.js';
+import { rashidTasksFor } from './_rashid_tasks.js';
 import { khRoute, khadijaDigest } from './_khadija.js';
 import { KNOW, PROPOSALS, activeRules, ruleFor, learnText, learnDigest, weeklyLearn, ruleHits, proposeRule } from './_hakim_learn.js';
 
@@ -664,6 +665,8 @@ ${JSON.stringify(input).slice(0, 60000)}` }],
 async function claudeDigest(secret, day, { text, k, state, openInc, incidents, commits, gaps, bill, blogData }) {
   const since = Date.now() - 26 * 3600 * 1000;
   const errors = (await rpc('lm_hakim_errs', { p_secret: secret, p_hours: 26 }).catch(() => null)) || [];
+  // Рашид's technical tasks (SEO): Claude does them like a fix, through a test link and the owner's «выложи». Taking them here = «Взял».
+  const rashid = await rashidTasksFor(secret, 'hakim', { take: 'Claude получил в утреннем разборе' }).catch(() => []);
   const d = {
     day,
     summary_for_owner: text,
@@ -681,6 +684,7 @@ async function claudeDigest(secret, day, { text, k, state, openInc, incidents, c
     // «Хаким учится»: the owner's «Правильно / Ложная тревога» of the last day, the rules and how often each worked.
     // Claude answers with lessons (KNOW) and proposed rules (PROPOSALS) in api/_hakim_learn.js, through «выложи».
     learn: learnDigest(state?.settings, incidents),
+    rashid_tasks: rashid.map((x) => ({ id: x.id, task: x.t, why: x.why || '', sent: x.sent || x.at, status: x.st === 'ok' ? 'new' : 'already taken' })),
     quiet_by_rules_26h: (incidents || []).filter((i) => i.info?.rule && Date.parse(i.opened) > since).map((i) => ({ k: i.k, title: i.title, rule: i.info.rule.t })),
   };
   const json = JSON.stringify(d);

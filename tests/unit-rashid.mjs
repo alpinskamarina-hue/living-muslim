@@ -69,7 +69,7 @@ const client = { messages: { create: async (p) => {
   if (p.tools) return { content: [{ type: 'text', text: 'Muslim Pro', citations: [] }], usage, stop_reason: 'end_turn' };
   let o = { summary: 'Неделя спокойная.', advice: [{ t: 'Дописать текст на /nikah', why: 'страница тонкая', to: 'hakim', url: '/nikah' }] };
   if (s?.required?.includes('score')) o = { score: 72, checks: [{ st: 'ok', t: 'Заголовок' }, { st: 'bad', t: 'Хадис без источника' }], fixes: ['Добавь источник хадиса'], summary: 'Почти готова.' };
-  if (s?.required?.includes('head')) o = { head: 'Показы растут.', best: 'намаз амстердам 9 место', worst: 'qibla online 15', steps: [{ to: 'blog', t: 'Статья про киблу', why: 'почти топ-10' }], props: [{ t: 'Всегда год в заголовках Рамадана', why: 'ищут с годом' }] };
+  if (s?.required?.includes('head')) o = { head: 'Показы растут.', best: 'намаз амстердам 9 место', worst: 'qibla online 15', steps: [{ to: 'blog', t: 'Статья про киблу', why: 'почти топ-10' }], props: [{ t: 'Всегда год в заголовках Рамадана', why: 'ищут с годом' }], task_check: [{ id: 'x2', done: true, res: 'статья вышла, 40 показов' }, { id: 'zz', done: true, res: 'чужая' }] };
   if (s?.required?.includes('actions')) o = { summary: 'Нас называют редко.', actions: [{ to: 'bashir', t: 'Упоминания на Reddit' }] };
   if (!s) return { content: [{ type: 'text', text: 'Потому что страница тонкая.\nПРАВИЛО: всегда проверять длину текста' }], usage, stop_reason: 'end_turn' };
   return { content: [{ type: 'text', text: JSON.stringify(o) }], usage, stop_reason: 'end_turn' };
@@ -121,9 +121,35 @@ const serp = (await q("select v from rashid_kv where k like 'serp:%'"))[0]?.v;
 check(serp && serp.rows.length === 12 && serp.rows[0].pos === 7 && serp.rows[0].top[0] === 'muslimpro.com', `places saved (${r})`);
 
 console.log('week');
+const old10 = new Date(Date.now() - 10 * 86400000).toISOString();
+await q(`insert into rashid_kv(k, v) values ('tasks', $1) on conflict (k) do update set v = excluded.v`, [{ list: [
+  { id: 'x1', to: 'hakim', t: 'Уникальный title у /prayer/<город>', why: 'не в индексе', st: 'ok', at: old10, sent: old10, from: 'geo' },
+  { id: 'x2', to: 'blog', t: 'Статья «лучшее приложение для намаза»', why: 'ChatGPT называет Noor', st: 'took', at: old10, sent: old10, from: 'geo' },
+] }]);
 r = await rashidCron(S, client, 'oidc', { force: 'week' });
 const tasks = (await q("select v from rashid_kv where k = 'tasks'"))[0]?.v;
-check(tasks?.list?.[0]?.st === 'new' && tasks.list[0].to === 'blog', `tasks for the owner (${r})`);
+check(tasks?.list?.[0]?.st === 'new' && tasks.list[0].to === 'blog', `new drafts wait for «Отправить» (${r})`);
+const tx = Object.fromEntries(tasks.list.map((x) => [x.id, x]));
+check(tx.x2?.st === 'done' && tx.x2.res.includes('40 показов') && !tx.zz, 'Рашид marks a task done by the data');
+check(tx.x1?.st === 'ok' && tx.x1.rem, 'a task waiting over 7 days gets one reminder');
+const wk = (await q("select v from rashid_kv where k like 'week:%'"))[0]?.v;
+check(wk?.tasks?.total === 0 || wk?.tasks?.done >= 0, 'the week keeps a task summary');
+check(asked.some((p) => JSON.stringify(p.messages).includes('x1')), 'open tasks go to his weekly check');
+
+console.log('tasks reach the team');
+const { rashidTasksFor, rashidBlogTasks } = await import('../api/_rashid_tasks.js');
+await q(`update rashid_kv set v = jsonb_set(v, '{list}', (v->'list') || $1::jsonb) where k = 'tasks'`, [JSON.stringify([{ id: 'x3', to: 'blog', t: 'Новая статья про киблу', why: 'почти топ-10', st: 'ok', at: new Date().toISOString(), sent: new Date().toISOString(), from: 'week' }])]);
+const hk = await rashidTasksFor(S, 'hakim', { take: 'Claude получил в утреннем разборе' });
+check(hk.length === 1 && hk[0].id === 'x1', 'Хаким: his open task for the morning digest');
+const after = Object.fromEntries((await q("select v from rashid_kv where k = 'tasks'"))[0].v.list.map((x) => [x.id, x]));
+check(after.x1.st === 'took' && after.x1.by.includes('утреннем'), '«Взял» when the digest took it');
+const bres = { code: 0, body: null, h: {}, setHeader(k, v) { this.h[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+await rashidBlogTasks({ query: { rashid: 'blog' } }, bres);
+const bt = bres.body?.tasks || [];
+check(bres.code === 200 && bt.some((x) => x.id === 'x3' && x.status === 'todo') && bt.some((x) => x.id === 'x2' && x.status === 'done'), `SEO Geo: tasks for _review.json (${bt.length})`);
+check(!JSON.stringify(bt).includes('hakim'), 'only the blog tasks');
+const after2 = Object.fromEntries((await q("select v from rashid_kv where k = 'tasks'"))[0].v.list.map((x) => [x.id, x]));
+check(after2.x3.st === 'took', 'SEO Geo «Взял» once the file has it');
 const cfg = (await q('select cfg, st from rashid_cfg'))[0];
 check(cfg.cfg.props?.[0]?.t.includes('год'), 'a skill proposal');
 

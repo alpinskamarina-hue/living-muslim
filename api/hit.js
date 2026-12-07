@@ -3,6 +3,7 @@
 import { halalImage, halalPage } from './_halal.js';
 import { posterPrint, svcImage, svcManifest, svcPage, metalPrices } from './_svc.js';
 import { newsPage } from './_news.js';
+import { rashidBlogTasks } from './_rashid_tasks.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -72,6 +73,8 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && req.query?.svc === 'metal') return metalPrices(req, res);
   // Living Muslim News on the open site: /news, /news/<id>-<slug>, /en/news…, /news-sitemap.xml (api/_news.js).
   if (req.method === 'GET' && req.query?.news) return newsPage(req, res);
+  // Tasks of Рашид for the authors of «SEO Geo»: the workflow blog-review puts them into blog/_review.json (api/_rashid_tasks.js).
+  if (req.method === 'GET' && req.query?.rashid === 'blog') return rashidBlogTasks(req, res);
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   if (BOTS.test(req.headers['user-agent'] || '')) return res.status(204).end();

@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
+import { RashidInbox } from './RashidInbox';
 import { KhabarEditor } from './KhabarEditor';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
 import {
@@ -323,7 +324,7 @@ function Skills({ s, reload }: { s: KhabarState; reload: () => void }) {
           ) : (
             <button type="button" className="kh-rulet" onClick={() => setEdit({ id: r.id, t: r.t })}>
               <b>{r.t}</b>
-              <small>{[r.at ? `с ${day(r.at)}` : '', r.from ? (r.from === 'добавлено вручную' ? r.from : `из правки «${r.from.slice(0, 30)}${r.from.length > 30 ? '…' : ''}»`) : '', `сработало ${s.st?.rule_n?.[r.id] ?? 0}`].filter(Boolean).join(' · ')}</small>
+              <small>{[r.at ? `с ${day(r.at)}` : '', r.from ? (r.from === 'добавлено вручную' || r.from === 'от Рашида' ? r.from : `из правки «${r.from.slice(0, 30)}${r.from.length > 30 ? '…' : ''}»`) : '', `сработало ${s.st?.rule_n?.[r.id] ?? 0}`].filter(Boolean).join(' · ')}</small>
             </button>
           )}
           <button type="button" className={`uo-sw${r.on !== false ? ' on' : ''}`} aria-pressed={r.on !== false} aria-label="Включено" onClick={() => save(rules.map((x) => (x.id === r.id ? { ...x, on: x.on === false } : x)))}><i /></button>
@@ -392,7 +393,7 @@ export function AdminKhabar({ onChange }: { onChange?: () => void }) {
         <button type="button" aria-pressed={view === 'use'} onClick={() => setView('use')}>Полезные темы</button>
         <button type="button" aria-pressed={view === 'cfg'} onClick={() => setView('cfg')}>Настройки</button>
       </div>
-      {view === 'skill' && <Skills s={s} reload={reload} />}
+      {view === 'skill' && <><RashidInbox to="khabar" accept onAccept={reload} note="«Принять» добавит задачу в правила ниже, Хабар будет так делать в каждой новости." /><Skills s={s} reload={reload} /></>}
       {view === 'src' && <Sources s={s} reload={reload} />}
       {view === 'use' && <Useful cfg={s.cfg} reload={reload} />}
       {view === 'cfg' && <Settings cfg={s.cfg} reload={reload} />}

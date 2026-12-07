@@ -26,8 +26,10 @@ export interface RsGsc {
 }
 export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
 export interface RsDay { at: string; gsc: RsGsc; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
-export interface RsTask { id: string; to: RsTo; t: string; why: string; st: 'new' | 'ok' | 'done' | 'no'; at: string; from: string }
-export interface RsWeek { at: string; numbers: Record<string, unknown>; head: string; best: string; worst: string; steps: RsTask[] }
+/** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
+export type RsTaskSt = 'new' | 'ok' | 'took' | 'done' | 'no';
+export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string }
+export interface RsWeek { at: string; numbers: Record<string, unknown>; head: string; best: string; worst: string; steps: RsTask[]; tasks?: { done: number; total: number; lines: { to: RsTo; t: string; st: RsTaskSt; res: string }[] } }
 export interface RsEngineRes { named?: boolean; cited?: boolean; brands?: string[]; hosts?: string[]; said?: string; error?: string }
 export interface RsGeoQ { q: string; ru: boolean; at: string; by: Record<string, RsEngineRes> }
 export interface RsGeo { at: string; total: number; named: number; by_engine: Record<string, { named: number; cited: number; asked: number }>; brands: [string, number][]; res: RsGeoQ[]; summary?: string; actions?: { to: RsTo; t: string }[] }
@@ -63,7 +65,7 @@ export const rashidLoad = (days = 8) => rpc<RashidState | null>('lm_rashid_state
 export const rashidCfgSet = (c: RsCfg) => rpc<RsCfg>('lm_rashid_cfg_set', { p_cfg: c });
 export const rashidKvSet = (k: string, v: unknown) => rpc<unknown>('lm_rashid_kv_set', { p_k: k, p_v: v });
 
-/** Weekly steps waiting for the owner's «Подтвердить». */
+/** His drafts waiting for the owner's «Отправить». */
 export const rsTasksNew = (s: RashidState | null) => (s?.cfg?.hired ? (s.tasks?.list || []).filter((x) => x.st === 'new') : []);
 /** Skill proposals he made and the owner has not answered. */
 export const rsPropsNew = (s: RashidState | null) => {
@@ -74,6 +76,34 @@ export const rsPropsNew = (s: RashidState | null) => {
 };
 /** Articles he reviewed (newest first). */
 export const rsReviews = (s: RashidState | null) => Object.values(s?.reviews || {}).sort((a, b) => b.at.localeCompare(a.at));
+/** Sent tasks for one of the team that it has not finished yet («Ждёт» or «Взял»). */
+export const rsTasksFor = (s: RashidState | null, to: RsTo) => (s?.cfg?.hired ? (s.tasks?.list || []).filter((x) => x.to === to && (x.st === 'ok' || x.st === 'took') && !(x.later && Date.parse(x.later) > Date.now())) : []);
+/** Change tasks on the freshest list (the server also writes it: «Взял» at the morning digest, the blog file). */
+export async function rsTasksPatch(ch: Record<string, Partial<RsTask>>) {
+  const s = await rashidLoad(1);
+  const now = new Date().toISOString();
+  const list = (s?.tasks?.list || []).map((x) => {
+    const p = ch[x.id];
+    if (!p) return x;
+    const y = { ...x, ...p };
+    if (p.st === 'ok' && x.st !== 'ok') y.sent = now;
+    if (p.st === 'took' && !x.took) y.took = now;
+    if (p.st === 'done') y.done = now;
+    return y;
+  });
+  await rashidKvSet('tasks', { list });
+  return list;
+}
+/** Add tasks (sent at once: the owner pressed «В задачи» / «Поставить задачи всем»). */
+export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string }[], from: string) {
+  const s = await rashidLoad(1);
+  const list = s?.tasks?.list || [];
+  const now = new Date().toISOString();
+  const add = xs.filter((x) => !list.some((y) => y.t === x.t)).map((x, i): RsTask => ({ id: `t${Date.now().toString(36)}${i}`, to: x.to, t: x.t, why: x.why || '', st: 'ok', at: now, sent: now, from }));
+  if (add.length) await rashidKvSet('tasks', { list: [...add, ...list].slice(0, 40) });
+  return add.length;
+}
+export const RS_ST: Record<RsTaskSt, string> = { new: 'черновик', ok: 'Ждёт', took: 'Взял', done: 'Сделано', no: 'Не надо' };
 /** The text a task gets when it is copied for Claude, Хаким or the project «SEO Geo». */
 export const rsTaskText = (x: RsTask) => `Задача от Рашида (SEO и GEO) для ${RS_TO[x.to] ?? x.to}: ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}`;
 /** Search Console page for one address, where the owner presses «Запросить индексацию». */

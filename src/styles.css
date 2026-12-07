@@ -9970,3 +9970,16 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .tpz-log { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
 .tpz-log small { display: block; color: var(--ink-2); font-size: 11.5px; }
 .hqx-main .hq-team > .tpz-sum, .hqx-main .hq-team > .tpz-panel, .hqx-main .hq-team > .tpz-more, .hqx-main .hq-team > p { grid-column: 1 / -1; }
+/* Рашид: задачи доходят до каждого (07.12.2026, mockup /mnt/project-files/rashid/tasks). */
+.rsd-task .rsd-tt { font-size: 13.2px; }
+.rsd-st { display: inline-block; font-size: 10.5px; font-weight: 800; border-radius: 99px; padding: 1px 7px; vertical-align: 1px; background: #efe6d4; color: #6b5a2e; }
+.rsd-st.rsd-s-took { background: #e6dcf3; color: #3d2260; } .rsd-st.rsd-s-done { background: #dcefe2; color: #1f7a4d; } .rsd-st.rsd-s-no { background: #f6dcd6; color: #a2321e; }
+.rsd-st.rsd-s-new { background: transparent; border: 1px dashed var(--line); color: var(--ink-2); }
+.rsd-flow { display: flex; gap: 4px; margin-top: 2px; }
+.rsd-flow span { flex: 1; text-align: center; font-size: 10.5px; font-weight: 700; padding: 3px 0; border-radius: 6px; background: var(--line); color: var(--ink-2); }
+.rsd-flow span.on { background: #3d2260; color: #fff; }
+.rsd-task .rsd-where { font-style: italic; }
+.rsd-inbox { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
+.rsd-wk { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.rsd-wk p { margin: 0; font-size: 12.5px; line-height: 1.4; } .rsd-wk small { color: var(--ink-2); }
+:root[data-theme="dark"] .rsd-st, :root[data-theme="dark"] .rsd-flow span.on { filter: brightness(.9); }
