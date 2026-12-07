@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { authMe, sendCode, signOut, verifyCode } from '../auth';
 import { humanToken, warmHuman } from '../human';
 import {
-  COUNTRIES, NEVER, ROLES, SECTIONS, countryName, flag, inviteMail, moveAccept, moveCancel, moveStart, roleName, teamFreeze, teamJournal,
+  COUNTRIES, NEVER, rememberTeam, ROLES, SECTIONS, countryName, flag, inviteMail, moveAccept, moveCancel, moveStart, roleName, teamFreeze, teamJournal,
   teamList, teamMe, teamPut, teamSwitch, teamUndo, type LogRow, type Lvl, type Me, type Member, type Perms, type Role,
 } from '../team';
 
@@ -295,7 +295,7 @@ export function HqApp() {
   const [me, setMe] = useState<Me | null | 'nosql' | undefined>(undefined);
   const [view, setView] = useState<SView>(() => { const v = new URLSearchParams(location.search).get('v'); return (['hq', 'people', 'log', 'set'] as SView[]).includes(v as SView) ? (v as SView) : 'hq'; });
   const [mtab, setMtab] = useState<'mine' | 'log'>('mine');
-  const load = () => { if (!authMe()) { setMe(null); return; } void teamMe().then(setMe); };
+  const load = () => { if (!authMe()) { setMe(null); return; } void teamMe().then((m) => { setMe(m); if (m === null) rememberTeam(false); else if (m && m !== 'nosql' && m.role && m.role !== 'super') rememberTeam(true); }); };
   useEffect(() => { document.title = 'Штаб · Living Muslim'; load(); }, []);
   const go = (v: SView) => { setView(v); window.scrollTo(0, 0); const u = new URL(location.href); if (v === 'hq') u.searchParams.delete('v'); else u.searchParams.set('v', v); history.replaceState(null, '', u.toString()); };
   const out = async () => { await signOut(); setMe(null); };
@@ -322,12 +322,12 @@ export function HqApp() {
         <header className="hqx-top">
           <Av name={me.name || me.email || '?'} role={me.role!} />
           <div className="hqx-who"><b>{me.name || me.email}</b><span><Badge role={me.role!} /> {sup ? 'видишь всё' : me.countries?.length ? me.countries.map(flag).join(' ') : ''}</span></div>
-          <a className="hqx-ic" href="/app/" title="Приложение">📱</a>
+          <a className="hqx-toapp" href="/app/?go=me" title="Вернуться в приложение">В приложение</a>
           <button type="button" className="hqx-ic" title="Выйти" onClick={out}>⎋</button>
         </header>
         <nav className="hqx-tabs">{tabs.map(([v, l]) => <button type="button" key={v} className={cur === v ? 'on' : ''} onClick={() => pick(v)}><TabIcon v={v} />{l}</button>)}</nav>
         <div className="hqx-side-foot">
-          <a href="/app/">📱 Открыть приложение</a>
+          <a href="/app/?go=me">← В приложение</a>
           <button type="button" onClick={out}>⎋ Выйти из Штаба</button>
           <small>Штаб Living Muslim · {me.email}</small>
         </div>
