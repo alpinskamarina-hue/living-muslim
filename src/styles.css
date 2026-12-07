@@ -9540,3 +9540,57 @@ body.hqx-on { background: #e9e4d6; }
 .hqx-lvl { font: 800 10.5px var(--f-body); padding: 3px 8px; border-radius: 8px; background: #13294b; color: #fff; }
 .hqx-lvl.ask { background: #b8862c; } .hqx-lvl.view { background: var(--surface-2); color: var(--ink); }
 @media (prefers-color-scheme: dark) { .hqx-ok, .hqx-never, .hqx-log.sec, .hqx-scope { color: var(--ink); background: var(--surface-2); border-color: var(--line); } }
+
+/* Штаб /hq на ноутбуке и планшете (07.12.2026): меню слева, работа на всю ширину, карточки в две колонки. */
+.hqx-side { display: contents; }
+.hqx-side-foot, .hqx-ti { display: none; }
+.hqx-tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+@media (min-width: 760px) {
+  body.hqx-on { background: var(--bg); }
+  .hqx.hqx-shell { max-width: none; box-shadow: none; display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
+  .hqx-side { display: flex; flex-direction: column; position: sticky; top: 0; height: 100dvh; background: #13294b; color: #fff; overflow-y: auto; }
+  .hqx-side .hqx-top { flex-wrap: wrap; padding: 20px 16px 14px; background: none; }
+  .hqx-side .hqx-top .hqx-ic { display: none; }
+  .hqx-side .hqx-tabs { position: static; flex-direction: column; gap: 4px; padding: 8px 12px; background: none; border: 0; }
+  .hqx-side .hqx-tabs button { justify-content: flex-start; gap: 12px; padding: 11px 12px; font-size: 15px; color: rgba(255,255,255,.78); text-align: left; }
+  .hqx-side .hqx-tabs button:hover { background: rgba(255,255,255,.08); }
+  .hqx-side .hqx-tabs button.on { background: rgba(241,216,150,.16); color: #f1d896; }
+  .hqx-ti { display: block; width: 22px; height: 22px; flex: none; }
+  .hqx-side-foot { display: flex; flex-direction: column; gap: 4px; margin-top: auto; padding: 14px 12px 20px; border-top: 1px solid rgba(255,255,255,.12); }
+  .hqx-side-foot a, .hqx-side-foot button { display: block; text-align: left; border: 0; background: none; color: rgba(255,255,255,.8); font: 600 14px var(--f-body); padding: 9px 12px; border-radius: 12px; text-decoration: none; cursor: pointer; }
+  .hqx-side-foot a:hover, .hqx-side-foot button:hover { background: rgba(255,255,255,.08); }
+  .hqx-side-foot small { padding: 6px 12px 0; color: rgba(255,255,255,.45); font-size: 11px; overflow-wrap: anywhere; }
+  .hqx-main { min-width: 0; padding: 22px 28px 60px; }
+  .hqx-main > * { max-width: 1180px; margin-left: auto; margin-right: auto; }
+  .hqx-main > .hqx-body { padding: 0; }
+  /* «Помощники»: the whole former Штаб, wider. */
+  .hqx-main .hq-nav { max-width: 640px; margin: 0 0 6px; }
+  .hqx-main .hq-inbox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .hqx-main .hq-inbox > * { grid-column: 1 / -1; }
+  .hqx-main .hq-inbox > .hq-dec:not(.hq-man) { grid-column: auto; margin: 0; }
+  .hqx-main .hq-inbox > .link-btn { justify-self: start; }
+  .hqx-main .hq-team, .hqx-main .hq-manual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .hqx-main .hq-team > :not(.hq-ag), .hqx-main .hq-manual > :not(.hq-grp) { grid-column: 1 / -1; }
+  .hqx-main .hq-room, .hqx-main .hq-man-open { max-width: 900px; }
+  /* «Люди»: cards in two columns; «Журнал» and «Настройки» a readable column. */
+  .hqx-main .hqx-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  .hqx-main .hqx-people > :not(.hqx-person) { grid-column: 1 / -1; }
+  .hqx-main .hqx-people > .hqx-btn { justify-self: start; width: auto; padding: 12px 22px; }
+  .hqx-main .hqx-narrow { max-width: 760px; }
+  .hqx-dim { align-items: center; }
+  .hqx-sheet { max-width: 640px; border-radius: 22px; max-height: 88dvh; box-shadow: 0 24px 60px rgba(0,0,0,.25); }
+  .hqx-sheet .hqx-grab { display: none; }
+  .hqx-login { max-width: 420px; margin: 0 auto; padding-top: 12vh; }
+  .hqx:not(.hqx-shell) { max-width: none; box-shadow: none; }
+}
+@media (min-width: 1280px) {
+  .hqx-main .hq-inbox, .hqx-main .hq-team, .hqx-main .hqx-people { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 760px) and (max-width: 1023px) {
+  .hqx.hqx-shell { grid-template-columns: 210px minmax(0, 1fr); }
+  .hqx-main { padding: 18px 18px 60px; }
+}
+.hqx-sheet > * { flex-shrink: 0; }
+@media (min-width: 760px) {
+  .hqx-side .hqx-who span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+}
