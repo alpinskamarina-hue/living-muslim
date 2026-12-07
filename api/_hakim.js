@@ -97,7 +97,7 @@ export const SQL_FNS = {
   posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
-  feedback: 'lm_fb_send', 'blog-approve': 'lm_blog_admin', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
+  feedback: 'lm_fb_send', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
   // 07.12 (Хаким учится): the SQL files he did not know yet.
   bashir: 'lm_bashir_state', rashid: 'lm_rashid_state', muhtasib: 'lm_mh_state', consent: 'lm_consent_set', 'crypto-pay': 'lm_crypto_prepare', 'crypto-more': 'lm_crypto_prepare_ref',
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',

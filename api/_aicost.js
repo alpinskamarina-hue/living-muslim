@@ -8,6 +8,7 @@
 // circle, remember, transcribe, hq, amin. Prices: $ per million tokens, from the Claude API price list (03.11.2026).
 import Anthropic from '@anthropic-ai/sdk';
 import { guardSrc } from './_pause.js';
+import { withLearn } from './_learn.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -69,6 +70,8 @@ function wrap(target, src) {
   target.create = async (params, opts) => {
     // A paused assistant (Штаб → Команда, api/_pause.js) makes no calls at all.
     await guardSrc(src);
+    // «Обучение» (07.12.2026, api/_learn.js): the assistant's accepted rules and the pieces of its materials that fit.
+    params = await withLearn(src, params);
     let r;
     try { r = await create(params, opts); } catch (e) { await countError(src, e); throw e; }
     // a stream (stream: true) has no usage yet: those are not used in this app
