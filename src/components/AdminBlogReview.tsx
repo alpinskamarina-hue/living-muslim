@@ -173,10 +173,12 @@ export function RashidCheck({ r, old, busy, onFix }: { r: RsReview; old: boolean
       </button>
       {shown.map((c, i) => <p key={i} className={`rsd-ck ${c.st}`}><i>{RS_ICON[c.st]}</i>{c.t}</p>)}
       {!open && r.checks.length > shown.length && <button type="button" className="link-btn" onClick={() => setOpen(true)}>Все проверки ({r.checks.length})</button>}
-      {onFix && r.fixes.length > 0 && <button type="button" className="ghost-btn rsd-fixbtn" disabled={busy} onClick={onFix}>Вернуть с замечаниями Рашида ({r.fixes.length})</button>}
+      {onFix && r.fixes.length > 0 && <button type="button" className="ghost-btn rsd-fixbtn" disabled={busy} onClick={() => { if (confirm(`Вернуть статью авторам «SEO Geo» с замечаниями Рашида (${r.fixes.length})? Она не выйдет, пока не придёт исправленная.`)) onFix(); }}>Вернуть авторам с замечаниями Рашида ({r.fixes.length})</button>}
     </div>
   );
 }
+/** «Вернуть авторам» from Рашид's room: the same as «Поправить» (status «fix», the note goes to blog/_review.json). */
+export const blogFix = (lang: string, slug: string, note: string) => op<{ r?: string; note?: string }>({ act: 'fix', lang, slug, note });
 export const rashidNote = (r: RsReview) => `Замечания Рашида (SEO и GEO):\n${r.fixes.map((f, i) => `${i + 1}. ${f}`).join('\n')}`;
 
 function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; fix: boolean; setFix: (v: boolean) => void; onDone: () => void }) {
@@ -202,6 +204,7 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
       <div className="bl-acts">
         {msg && <p className="tiny bl-msg">{msg}</p>}
         <p className="tiny">{a.live_at ? `Вышла ${shortDay(a.live_at)}.` : `Утверждена. Выйдет ${day(a.pub)} в 08:00.`}</p>
+        {rs && <RashidCheck r={rs} old={rs.sha !== a.sha} busy={busy} onFix={a.live_at || rs.sha !== a.sha ? undefined : () => go('fix', { note: rashidNote(rs) })} />}
         {!a.live_at && <button type="button" className="link-btn" disabled={busy} onClick={() => go('back')}>Вернуть в «Ждёт тебя»</button>}
       </div>
     );

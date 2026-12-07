@@ -92,7 +92,7 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
       const b = JSON.parse(rt.request().postData() || '{}');
       ops.push(b);
       const ok = (o) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
-      if (b.op === 'blog' && b.act === 'fix') { await L.q("update blog_articles set status = 'fix', note = $1 where slug = 'namaz-v-poezde'", [b.note]); return ok({ r: 'ok', note: b.note, reply: 'Записала, Ильгиз 🌿' }); }
+      if (b.op === 'blog' && b.act === 'fix') { await L.q("update blog_articles set status = 'fix', note = $1 where slug = $2", [b.note, b.slug]); return ok({ r: 'ok', note: b.note, reply: 'Записала, Ильгиз 🌿' }); }
       if (b.op !== 'rashid') return rt.fulfill({ status: 204 });
       if (b.act === 'run' && b.what === 'sitemap') {
         // first run: remember everything, then (as the next days would) new addresses with statuses and the reports
@@ -155,6 +155,18 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
     await shot(O, 'rs-4-geo');
     await tab('Статьи');
     check(await O.locator('.rsd-score', { hasText: '78' }).count() === 1, 'article review: 78');
+    // an approved article (not out yet) can still go back to the authors from Рашид's room
+    await L.q(`insert into blog_articles(lang, slug, path, sha, title, descr, status, pub_date, words) values ('en', 'suhoor', 'blog/en/suhoor.md', 'sha-s', 'Suhoor dua', 'd', 'approved', current_date + 1, 700)`);
+    await L.q(`insert into rashid_kv(k, v) values ('rev:en:suhoor', $1)`, [{ ...REV, sha: 'sha-s', lang: 'en', slug: 'suhoor', title: 'Suhoor dua', at: new Date(Date.now() + 1000).toISOString() }]);
+    await O.locator('.rsd-room .hk-tabs button', { hasText: 'Сегодня' }).click(); await wait(300);
+    await O.goto(BASE + '/app/?go=rashid&tab=art'); await wait(3500);
+    const sc = O.locator('.rsd-artc', { hasText: 'Suhoor dua' });
+    check(await sc.locator('button', { hasText: 'Вернуть авторам с замечаниями Рашида' }).count() === 1, 'approved article: «Вернуть авторам» in his room');
+    await sc.locator('button', { hasText: 'Вернуть авторам с замечаниями Рашида' }).click(); await wait(2000);
+    const fx0 = ops.find((b) => b.op === 'blog' && b.act === 'fix' && b.slug === 'suhoor');
+    check(fx0 && fx0.note.includes('источник хадиса'), 'his points go to the authors');
+    check(await sc.locator('.rsd-msg', { hasText: 'Ушло авторам' }).count() === 1, '«Ушло авторам» shown');
+    await shot(O, 'rs-5b-articles-sent');
     await shot(O, 'rs-5-articles');
     await tab('Навыки');
     check(await O.locator('.rsd-prop', { hasText: 'Рамадан' }).count() === 1, 'a skill proposal');
@@ -194,8 +206,8 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
     check(await card.locator('.rsd-check .rsd-score', { hasText: '78' }).count() === 1, '«Решить»: the article shows «Рашид проверил: 78»');
     check(await O.locator('.hq-dec', { hasText: 'задачи недели' }).count() === 1, '«Решить»: a weekly step waits');
     await shot(O, 'rs-9-inbox');
-    await card.locator('button', { hasText: 'Вернуть с замечаниями Рашида' }).click(); await wait(2000);
-    const fx = ops.find((b) => b.op === 'blog' && b.act === 'fix');
+    await card.locator('button', { hasText: 'Вернуть авторам с замечаниями Рашида' }).click(); await wait(2000);
+    const fx = ops.find((b) => b.op === 'blog' && b.act === 'fix' && b.slug === 'namaz-v-poezde');
     check(fx && fx.note.includes('Замечания Рашида') && fx.note.includes('источник хадиса'), 'his points go to the authors as «fix»');
     // team list
     await O.locator('.hq-nav button, .hk-tabs button', { hasText: 'Команда' }).first().click().catch(() => {}); await wait(800);
