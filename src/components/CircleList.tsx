@@ -82,9 +82,11 @@ type Filt = 'all' | 'unread' | 'circles' | 'dm';
 
 /** «Круг» (06.12, Ильгиз): two tabs. «Лента»: stories, «Кто что ищет», news of Хабар and posts of Living Muslim.
  *  «Чаты»: only my circles and personal chats, one list like WhatsApp; «＋» opens: new circle, find a circle, write to a person. */
-export function CircleList({ state, me, unread, members, names, today, onOpen, onNew }: {
+export function CircleList({ state, me, unread, members, names, today, onOpen, onNew, onWide }: {
   state: AppState; me: string | null; unread: Record<string, number>; members: Member[]; names: Names; today: string;
   onOpen: (c: CircleRef) => void; onNew: () => void;
+  /** Laptop (07.12.2026): true while the list shows something that needs the whole width (Лента, «Найти круг», «Ищут», общий круг); the chat on the right is then hidden. */
+  onWide?: (wide: boolean) => void;
 }) {
   const all = myCircles();
   const rows = useLastMessages(all);
@@ -124,6 +126,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const [common, setCommon] = useState(() => { try { const g = sessionStorage.getItem('lm.commonGo'); sessionStorage.removeItem('lm.commonGo'); return Boolean(g); } catch { return false; } });
   useBack(common, () => setCommon(false), 'lmCommon');
   const [finding, setFinding] = useState(false);
+  const wideNow = tab === 'feed' || seekers || common || finding;
+  useEffect(() => { onWide?.(wideNow); }, [wideNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useBack(finding, () => setFinding(false), 'lmFind');
   const [writing, setWriting] = useState(false);
   const [menu, setMenu] = useState(false);

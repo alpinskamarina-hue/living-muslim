@@ -17,8 +17,17 @@ async function signup(pg, name, email) {
   await f.locator('button[type=submit]').click();
   await pg.waitForURL('**/app/**', { timeout: 8000 });
   await wait(2500);
+  await consent(pg);
 }
-const nav = async (pg, t) => { await pg.locator('nav.nav > button', { hasText: t }).first().click(); await wait(1200); };
+// «Подтверди согласие» (PR #196) covers the screen for a new account: tick both and go on.
+async function consent(pg) {
+  const go = pg.locator('button', { hasText: 'Согласен, продолжить' });
+  if (!(await go.count())) return;
+  const boxes = pg.locator('.cs-sheet .cs-chk input');
+  for (let i = 0; i < await boxes.count(); i++) await boxes.nth(i).check({ force: true }).catch(() => {});
+  await go.click().catch(() => {}); await wait(1200);
+}
+const nav = async (pg, t) => { await consent(pg); await pg.locator('nav.nav > button', { hasText: t }).first().click(); await wait(1200); await consent(pg); };
 (async () => {
   await L.db.connect();
   await L.db.query(`do $$ declare r record; begin for r in select tablename from pg_tables where schemaname = 'public' and tablename <> 'lm_admins' loop execute format('truncate public.%I cascade', r.tablename); end loop; end $$; truncate auth.users cascade;`);
@@ -28,7 +37,7 @@ const nav = async (pg, t) => { await pg.locator('nav.nav > button', { hasText: t
     const A = await L.phone(br, 'A');
     await signup(A, 'Ильгиз', 'ilgiz@test.dev');
     await nav(A, 'Круг');
-    await A.locator('[role=tab]', { hasText: 'Создать свой' }).click(); await wait(800);
+    await A.locator('[role=tab]', { hasText: 'Создать свой' }).click({ timeout: 8000 }); await wait(800);
     await A.locator('button', { hasText: 'Братья' }).first().click();
     const t = A.locator('input[placeholder^="Например"]'); if (await t.count()) await t.fill('Утренний Коран');
     await A.locator('button', { hasText: 'Создать круг' }).click(); await wait(2500);
@@ -49,7 +58,7 @@ const nav = async (pg, t) => { await pg.locator('nav.nav > button', { hasText: t
     // A on a laptop
     for (const [w, h, n] of [[1440, 900, 'd'], [1100, 760, 'd2'], [834, 1112, 't'], [390, 844, 'p']]) {
       await A.setViewportSize({ width: w, height: h });
-      await A.goto(BASE + '/app/'); await wait(2500);
+      await A.goto(BASE + '/app/'); await wait(2500); await consent(A);
       await A.screenshot({ path: `${OUT}${n}-today.png` });
       await nav(A, 'Цели'); await A.screenshot({ path: `${OUT}${n}-goals.png` });
       await nav(A, 'Круг'); await A.screenshot({ path: `${OUT}${n}-circle.png` });
@@ -58,6 +67,10 @@ const nav = async (pg, t) => { await pg.locator('nav.nav > button', { hasText: t
       const row = A.locator('.wa-row'); if (await row.count()) { await row.first().click(); await wait(1500); }
       const c2 = A.locator('.cc-tabs button', { hasText: 'Чат' }); if (await c2.count()) { await c2.click(); await wait(800); }
       await A.screenshot({ path: `${OUT}${n}-chat.png` });
+      const feedTab = A.locator('.cf-seg [role=tab]', { hasText: 'Лента' }); if (await feedTab.count()) { await feedTab.first().click(); await wait(1200); }
+      await A.screenshot({ path: `${OUT}${n}-feed.png` });
+      const chatsTab = A.locator('.cf-seg [role=tab]', { hasText: 'Чаты' }); if (await chatsTab.count()) { await chatsTab.first().click(); await wait(1200); }
+      await A.screenshot({ path: `${OUT}${n}-chats-again.png` });
       await nav(A, 'Развитие'); await A.screenshot({ path: `${OUT}${n}-practice.png` });
       await nav(A, 'Сервисы'); await A.screenshot({ path: `${OUT}${n}-services.png` });
       await nav(A, 'Сегодня');

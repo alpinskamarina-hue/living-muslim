@@ -9370,6 +9370,16 @@ body:has(.cf-menu) .ai-fab { display: none; }
     flex: 1; min-width: 0; min-height: 100dvh;
   }
   .cw-split { display: flex; align-items: flex-start; min-height: 100dvh; }
+  /* «Лента», «Найти круг», «Ищут»: one wide column in the middle, no chat on the right */
+  .app.wide .cw-feed {
+    --lm-colmax: 760px;
+    --lm-avail: calc(100vw - var(--lm-side) - var(--lm-rail));
+    --lm-col: min(var(--lm-avail), var(--lm-colmax));
+    --lm-l: calc(var(--lm-side) + (var(--lm-avail) - var(--lm-col)) / 2);
+    --lm-r: calc(var(--lm-rail) + (var(--lm-avail) - var(--lm-col)) / 2);
+    --lm-cx: calc(var(--lm-l) + var(--lm-col) / 2);
+    max-width: 760px; margin: 0 auto; min-height: 100dvh; background: var(--surface); box-shadow: 0 0 0 1px var(--line);
+  }
   .cw-list { position: sticky; top: 0; width: 380px; flex: none; height: 100dvh; overflow-y: auto; border-right: 1px solid var(--line); background: var(--surface);
     --lm-r: calc(100vw - 472px); --lm-cx: calc(92px + 190px); --lm-col: 380px; }
   .cw-list .page.wa-list { padding-bottom: 96px; }
@@ -9378,8 +9388,8 @@ body:has(.cf-menu) .ai-fab { display: none; }
   .cw-empty span svg { width: 34px; height: 34px; }
   .cw-empty b { color: var(--ink); font-family: var(--f-serif, 'Cormorant Garamond', Georgia, serif); font-size: 24px; }
   .cw-empty small { max-width: 320px; font-size: 14px; }
-  .app.wide[data-tab="circle"] > .screen:has(.cw-split) { background: var(--surface-2); padding-bottom: 0; }
-  .app.wide > .screen:has(.cw-split) > :is(.hint, .me-bar) { display: none; }
+  .app.wide[data-tab="circle"] > .screen:has(.cw-split, .cw-feed) { background: var(--surface-2); padding-bottom: 0; }
+  .app.wide > .screen:has(.cw-split, .cw-feed) > :is(.hint, .me-bar) { display: none; }
 }
 
 /* «Как ты входишь» + свой пароль (07.12.2026), PasswordSheet.tsx */
