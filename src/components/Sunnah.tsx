@@ -92,29 +92,29 @@ export function SunnahPage({ state, update, today, onExit }: { state: AppState; 
   };
   const dow = (d: string) => fromKey(d).toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '');
   return (
-    <div className="page sx">
+    <div className="page snx">
       <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Развитие")} /></button>
       <h1 className="page-h">{_t("Сунна-намазы")}</h1>
       <p className="page-sub">{_t("Раватиб вокруг фардов, духа, витр и тахаджуд. Для себя, без оценок.")}</p>
-      <div className="sx-card sx-hd">
-        <span className="sx-q">{_t("«Тому, кто совершает двенадцать ракаатов днём и ночью, Аллах построит дом в Раю»")}</span>
+      <div className="snx-card snx-hd">
+        <span className="snx-q">{_t("«Тому, кто совершает двенадцать ракаатов днём и ночью, Аллах построит дом в Раю»")}</span>
         <small>{_t("Умм Хабиба, Муслим, 728")}</small>
       </div>
       {prefs.rawatib && (
-        <div className="sx-card">
-          <div className="sx-big"><b>{_tj("{0} из {1}", rak, RAWATIB_RAK)}</b><span>{_t("ракаатов раватиб сегодня")}</span></div>
-          <div className="sx-bar"><i style={{ width: `${Math.round((rak / RAWATIB_RAK) * 100)}%` }} /></div>
-          {streak > 0 && <span className="sx-streak">{_t("Серия: {0} дн. все 12", streak)}</span>}
+        <div className="snx-card">
+          <div className="snx-big"><b>{_tj("{0} из {1}", rak, RAWATIB_RAK)}</b><span>{_t("ракаатов раватиб сегодня")}</span></div>
+          <div className="sn-prog"><i style={{ width: `${Math.round((rak / RAWATIB_RAK) * 100)}%` }} /></div>
+          {streak > 0 && <span className="snx-streak">{_t("Серия: {0} дн. все 12", streak)}</span>}
         </div>
       )}
-      <div className="sx-card">
+      <div className="snx-card">
         {ANCHORS.map((a) => {
           const list = sunnahShown(state, a);
           if (!list.length) return null;
           return (
-            <div key={a} className="sx-r">
+            <div key={a} className="snx-r">
               <span><b>{ANCHOR_LABEL[a].ru}</b>{NOTE[a] && list.some((x) => x.at === a && x.g !== 'rawatib' && x.g !== 'extra') && <small>{NOTE[a]!()}</small>}</span>
-              <div className="sx-chips">{list.map((it) => <Chip key={it.id} it={it} on={sunnahDone(state, today, it.id)} onTap={() => sn.tap(it)} />)}</div>
+              <div className="snx-chips">{list.map((it) => <Chip key={it.id} it={it} on={sunnahDone(state, today, it.id)} onTap={() => sn.tap(it)} />)}</div>
             </div>
           );
         })}
@@ -122,9 +122,9 @@ export function SunnahPage({ state, update, today, onExit }: { state: AppState; 
       </div>
 
       {rows.length > 0 && <>
-        <h3 className="sx-h">{_t("Неделя")}</h3>
-        <div className="sx-card">
-          <div className="sx-wk">
+        <h3 className="snx-h">{_t("Неделя")}</h3>
+        <div className="snx-card">
+          <div className="snx-wk">
             <span />{week.map((d) => <span key={d} className="h">{dow(d)}</span>)}
             {rows.map((r) => [
               <span key={r.k} className="n">{r.t()}</span>,
@@ -137,7 +137,7 @@ export function SunnahPage({ state, update, today, onExit }: { state: AppState; 
         </div>
       </>}
 
-      <h3 className="sx-h">{_t("Что отмечать")}</h3>
+      <h3 className="snx-h">{_t("Что отмечать")}</h3>
       <div className="nk-grp">
         {GROUPS.map((x) => (
           <label key={x.g} className="nk-r"><span>{x.t()}<small>{x.s()}</small></span>
