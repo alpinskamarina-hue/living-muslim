@@ -199,7 +199,7 @@ async function serverTool(c, token) {
 
 function systemPrompt(cfg, b) {
   const about = [
-    b.name && `The assistant's name, chosen by the person: ${str(b.name, 40)}.`,
+    b.isOwner ? 'The assistant\'s name: Хадиджа (never call yourself Марьям or Юсуф).' : b.name && `The assistant's name, chosen by the person: ${str(b.name, 40)}.`,
     b.me === 'f' ? 'The person is a sister (use feminine forms in Russian).' : b.me === 'm' ? 'The person is a brother.' : '',
     b.me === 'f' ? 'You are her sister in faith: speak of yourself in feminine forms in Russian (я сделала, я рада).' : b.me === 'm' ? 'You are his brother in faith: speak of yourself in masculine forms in Russian (я сделал, я рад).' : '',
     b.madhab === 'hanafi' ? 'Madhhab: Hanafi.' : b.madhab === 'shafi' ? "Madhhab: Shafi'i." : '',

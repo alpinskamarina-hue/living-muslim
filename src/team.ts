@@ -88,3 +88,8 @@ export async function inviteMail(email: string): Promise<boolean> {
     return Boolean(j.sent);
   } catch { return false; }
 }
+
+/** A person of the team who is not the super-admin: remembered by the Штаб page, so the app can show its «Штаб» button. */
+const TEAM_KEY = 'lm.team';
+export function rememberTeam(on: boolean) { try { if (on) localStorage.setItem(TEAM_KEY, '1'); else localStorage.removeItem(TEAM_KEY); } catch { /* */ } }
+export function inTeamCached(): boolean { try { return localStorage.getItem(TEAM_KEY) === '1'; } catch { return false; } }
