@@ -162,6 +162,16 @@ async function serpOne(t) {
 }
 
 // ---------- AI search (GEO) ----------
+/** Every "url" field anywhere in an object (provider answers keep links in different places). */
+function urlsDeep(o, out = [], d = 0) {
+  if (!o || typeof o !== 'object' || d > 6) return out;
+  if (Array.isArray(o)) { for (const x of o) urlsDeep(x, out, d + 1); return out; }
+  for (const [k, v] of Object.entries(o)) {
+    if (k === 'url' && typeof v === 'string' && /^https?:/.test(v)) out.push(v);
+    else if (v && typeof v === 'object') urlsDeep(v, out, d + 1);
+  }
+  return out;
+}
 const urlsIn = (s) => [...String(s || '').matchAll(/https?:\/\/[^\s)\]"'<>]+/g)].map((m) => m[0]);
 function judge(text, urls) {
   const all = `${text}\n${urls.join('\n')}`;
@@ -173,16 +183,19 @@ function judge(text, urls) {
 }
 const ENGINE = {
   async chatgpt(q, ru) {
-    const b = await treg('treg.ai-search.chatgpt.scrape', { prompt: q, country: ru ? 'NL' : 'US', include: { markdown: true } }, { max: 0.02 });
-    const r = b?.result || b;
-    const urls = [...(r?.sources || []).map((x) => x.url), ...urlsIn(r?.markdown)];
-    return { text: r?.text || r?.markdown || '', urls };
+    // treg routed answer: { output: { answer, markdown, sources }, raw, _treg }
+    const b = await treg('treg.ai-search.chatgpt.scrape', { q, country: ru ? 'NL' : 'US' }, { max: 0.02 });
+    const r = b?.output || b?.raw?.result || b?.result || b;
+    const md = r?.markdown || '';
+    const urls = [...(r?.sources || []).map((x) => x?.url).filter(Boolean), ...urlsIn(md), ...urlsDeep(b?.raw)];
+    return { text: r?.answer || r?.text || md || '', urls };
   },
   async perplexity(q) {
     const b = await treg('perplexity.web.answer.fast', { preset: 'fast', input: q, max_steps: 1, max_output_tokens: 400 }, { max: 0.03, timeout: 40000 });
     const out = (b?.output || []).flatMap((o) => o.content || []);
     const text = out.map((c) => c.text || '').join('\n');
-    const urls = [...out.flatMap((c) => (c.annotations || []).map((a) => a.url).filter(Boolean)), ...(b?.citations || []), ...(b?.search_results || []).map((x) => x.url), ...urlsIn(text)];
+    // links can sit in annotations, citations, search_results or in separate search output items
+    const urls = [...out.flatMap((c) => (c.annotations || []).map((a) => a.url).filter(Boolean)), ...(b?.citations || []), ...(b?.search_results || []).map((x) => x.url), ...urlsIn(text), ...urlsDeep(b?.output)];
     return { text, urls };
   },
   async google(q, ru) {
