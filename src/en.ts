@@ -10547,4 +10547,9 @@ export const EN: Record<string, string> = {
   "Пока без аккаунта": "Not now",
   "Сохрани аккаунт": "Save your account",
   "Без пароля: пришлём код на почту. После этого ты зарегистрирован, и твой путь не потеряется на другом телефоне.": "No password: we'll email you a code. Then you are registered, and your path won't get lost on another phone.",
+  "Подтянули {0} {1} с другого устройства": "Brought in {0} {1} from your other device",
+  "отметку": "mark",
+  "Одинаково на всех твоих устройствах · {0}": "The same on all your devices · {0}",
+  "Выключена. Включи, чтобы отметки были одинаковыми на телефоне и ноутбуке": "Off. Turn it on to see the same marks on your phone and laptop",
+  "Сотрёт все привычки, отметки и заметки на всех твоих устройствах, где ты вошёл в аккаунт. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.": "Erases all habits, marks and notes on every device where you are signed in. This can't be undone. To confirm, type the word DELETE.",
 };

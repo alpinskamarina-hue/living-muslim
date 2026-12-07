@@ -58,7 +58,7 @@ import { useSadaqaReady } from '../sadaqa';
 import { SupportPage } from './SadaqaPay';
 import { useSisCirclesReady } from '../sisCircles';
 import { openSec } from '../usage';
-import { cloudAt, cloudSave, fileAt, fileFresh, fileSaved, setCloud, shield, statsOf } from '../dataSafe';
+import { cloudAt, fileAt, fileFresh, fileSaved, setCloud, shield, statsOf } from '../dataSafe';
 import { InstallSheet } from './InstallBanner';
 import { ShieldIc } from './DataGuard';
 
@@ -696,11 +696,11 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
         <div className="ds-st"><span className={`ds-d ${sh.file ? 'ok' : 'no'}`}>{sh.file ? '✓' : '2'}</span><span className="ds-t"><b>{_t("Копия файлом")}</b><small>{fileAt() ? (sh.file ? _t("Сохранена {0}. Напомним через месяц", ago(fileAt())) : _t("Последняя {0}. Пора сохранить новую", ago(fileAt()))) : _t("Один файл со всем прогрессом. Раз в месяц напомним")}</small></span>
           <button type="button" className="ds-mini" onClick={download}>{_t("Скачать")}</button></div>
         {isCloud && (me ? (
-          <label className="ds-st"><span className={`ds-d ${sh.cloud ? 'ok' : 'no'}`}>{sh.cloud ? '✓' : '3'}</span><span className="ds-t"><b>{_t("Копия в облаке")}</b><small>{sh.cloud ? (cloudAt() ? _t("Сохраняется сама · {0}", mins(cloudAt())) : _t("Включена, сохранится после следующей отметки")) : _t("Выключена. Включи, чтобы прогресс вернулся на новом телефоне")}</small></span>
+          <label className="ds-st"><span className={`ds-d ${sh.cloud ? 'ok' : 'no'}`}>{sh.cloud ? '✓' : '3'}</span><span className="ds-t"><b>{_t("Копия в облаке")}</b><small>{sh.cloud ? (cloudAt() ? _t("Одинаково на всех твоих устройствах · {0}", mins(cloudAt())) : _t("Включена, сохранится после следующей отметки")) : _t("Выключена. Включи, чтобы отметки были одинаковыми на телефоне и ноутбуке")}</small></span>
             <input type="checkbox" className="ds-sw" checked={sh.cloud} onChange={async (e) => {
               const on = e.target.checked;
               if (!on && !confirm(_t("Выключить копию в облаке? Копия будет удалена с сервера, а данные останутся на этом телефоне."))) return;
-              await setCloud(on); if (on) void cloudSave(state);
+              await setCloud(on); if (on) window.dispatchEvent(new Event('lm-sync'));
             }} /></label>
         ) : (
           <div className="ds-st"><span className="ds-d no">3</span><span className="ds-t"><b>{_t("Копия в облаке")} <em className="ds-tag gold">{_t("по желанию")}</em></b><small>{_t("Вернётся на новом телефоне. Нужен вход через Google или почту")}</small></span>
@@ -713,7 +713,7 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f); e.target.value = ''; }} />
 
       <h2 className="sub-h">{_t("Удалить всё")}</h2>
-      <p className="tiny">{_t("Сотрёт все привычки, отметки и заметки на этом устройстве. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.")}</p>
+      <p className="tiny">{sh.cloud ? _t("Сотрёт все привычки, отметки и заметки на всех твоих устройствах, где ты вошёл в аккаунт. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.") : _t("Сотрёт все привычки, отметки и заметки на этом устройстве. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.")}</p>
       <div className="row2">
         <input className="wipe" value={wipe} onChange={(e) => setWipe(e.target.value)} placeholder={_t("УДАЛИТЬ")} aria-label={_t("Подтверждение удаления")} />
         <button type="button" className="danger" disabled={wipe.trim().toUpperCase() !== _t("УДАЛИТЬ")} onClick={() => { replace(initialState()); setWipe(''); setMsg(_t("Всё очищено.")); }}>{_t("Стереть")}</button>

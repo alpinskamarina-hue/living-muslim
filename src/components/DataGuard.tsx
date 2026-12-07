@@ -1,52 +1,59 @@
-// «Твои данные — только у тебя» (макет 04.12, утверждён): the cloud copy for people who signed in, the
-// «Вернуть мой прогресс» sheet on a new phone, and the one-time choice at 7 days (home screen or cloud).
-import { useEffect, useRef, useState } from 'react';
+// «Твои данные — только у тебя» (макет 04.12, утверждён): the cloud copy for people who signed in, kept in sync
+// between their devices (07.12: phone and laptop see the same marks), and the one-time choice at 7 days.
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { AppState } from '../types';
-import { _t, LOC } from '../i18n';
+import { _t } from '../i18n';
 import { isCloud } from '../cloud';
 import { activeDays } from '../cweek';
 import { askEmail } from '../emailAsk';
 import { canPrompt, isStandalone, promptInstall } from '../push';
-import { cloudGet, cloudOn, cloudPeek, cloudSave, isEmpty, restoreAsked, restoreDone, safeAskDue, safeAskSeen, signedIn, statsOf, type Peek } from '../dataSafe';
+import { cloudOn, isEmpty, noteChange, safeAskDue, safeAskSeen, signedIn, syncNow } from '../dataSafe';
 import { InstallSheet } from './InstallBanner';
 import { plural } from '../dates';
 import { movePack, needsMove } from '../iosMove';
 
 const SAVE_AFTER = 8000;
 
-export function DataGuard({ state, today, replace }: { state: AppState; today: string; replace: (s: AppState) => void }) {
-  const [peek, setPeek] = useState<Peek | null>(null);
-  const [ready, setReady] = useState(() => !signedIn() || restoreAsked());
+export function DataGuard({ state, today, replace }: { state: AppState; today: string; replace: Dispatch<SetStateAction<AppState>> }) {
   const [ask, setAsk] = useState(false);
   const [steps, setSteps] = useState(false);
+  const [came, setCame] = useState(0);
   const last = useRef(state);
   last.current = state;
 
-  // New phone (or first sign-in here): is there a copy in the cloud worth bringing back?
+  // Sync between devices (07.12): every change here is noted with its time; merged copies from the cloud are not.
+  const prev = useRef(state);
+  const merged = useRef<AppState | null>(null);
   useEffect(() => {
-    if (!isCloud || ready || !cloudOn()) { if (!ready) setReady(true); return; }
-    let live = true;
-    void cloudPeek().then((p) => {
-      if (!live) return;
-      const mine = statsOf(last.current);
-      if (p?.stats && (p.stats.marks > mine.marks || (p.stats.habits > 0 && isEmpty(last.current)))) setPeek(p);
-      else { restoreDone(); setReady(true); }
-    });
-    return () => { live = false; };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Save to the cloud a few seconds after each change, and when the app goes to the background.
-  useEffect(() => {
-    if (!isCloud || !ready || !cloudOn()) return;
-    const t = setTimeout(() => { void cloudSave(last.current); }, SAVE_AFTER);
-    return () => clearTimeout(t);
-  }, [state, ready]);
+    if (state !== prev.current && state !== merged.current) noteChange(prev.current, state);
+    prev.current = state;
+  }, [state]);
+  const sync = useRef<() => void>(() => {});
+  sync.current = () => {
+    if (!isCloud || !cloudOn()) return;
+    void syncNow(() => last.current, (fn) => replace((cur) => { const n = fn(cur); if (n !== cur) merged.current = n; return n; }))
+      .then((n) => { if (n > 0) setCame(n); });
+  };
+  // On open, on sign-in, when the app comes back to the screen, every minute while it is open,
+  // a few seconds after each change, and when it goes to the background.
   useEffect(() => {
     if (!isCloud) return;
-    const f = () => { if (document.visibilityState === 'hidden' && ready && cloudOn()) void cloudSave(last.current); };
-    document.addEventListener('visibilitychange', f);
-    return () => document.removeEventListener('visibilitychange', f);
-  }, [ready]);
+    const go = () => sync.current();
+    const vis = () => go();
+    go();
+    window.addEventListener('lm:auth', go);
+    window.addEventListener('lm-sync', go);
+    window.addEventListener('focus', go);
+    document.addEventListener('visibilitychange', vis);
+    const iv = setInterval(() => { if (document.visibilityState === 'visible') go(); }, 60_000);
+    return () => { window.removeEventListener('lm:auth', go); window.removeEventListener('lm-sync', go); window.removeEventListener('focus', go); document.removeEventListener('visibilitychange', vis); clearInterval(iv); };
+  }, []);
+  useEffect(() => {
+    if (!isCloud || !cloudOn() || state === merged.current) return;
+    const t = setTimeout(() => sync.current(), SAVE_AFTER);
+    return () => clearTimeout(t);
+  }, [state]);
+  useEffect(() => { if (!came) return; const t = setTimeout(() => setCame(0), 5000); return () => clearTimeout(t); }, [came]);
 
   // iPhone in Safari: keep the encrypted moving copy fresh, so the home-screen app starts with everything (iosMove.ts).
   useEffect(() => {
@@ -60,37 +67,13 @@ export function DataGuard({ state, today, replace }: { state: AppState; today: s
   // The one-time choice: 7 days with marks, not on the home screen yet, and not on a day the app already asked for an email.
   const days7 = activeDays(state, today, 90).length >= 7;
   useEffect(() => {
-    if (!isCloud || !days7 || isStandalone() || !safeAskDue() || peek) return;
+    if (!isCloud || !days7 || isStandalone() || !safeAskDue()) return;
     try { const a = JSON.parse(localStorage.getItem('lm.ask') || '{}'); if (a.last && Date.now() - a.last < 864e5) return; } catch { /* */ }
     const t = setTimeout(() => setAsk(true), 2500);
     return () => clearTimeout(t);
-  }, [days7, peek]);
+  }, [days7]);
 
-  if (peek) {
-    const st = peek.stats;
-    const when = new Date(peek.updated_at);
-    const fresh = isEmpty(state);
-    const done = (s: AppState | null) => { restoreDone(); setPeek(null); setReady(true); if (s) replace(s); };
-    return (
-      <>
-        <div className="dim" />
-        <div className="sheet ds-sheet" role="dialog" aria-label={_t("Вернуть мой прогресс")}>
-          <div className="grab" />
-          <div className="ds-shield cloud" aria-hidden="true"><CloudIc /></div>
-          <h3 className="ds-h">{_t("С возвращением")}</h3>
-          <p className="ds-p">{_t("Нашли твою копию в облаке от {0}", when.toLocaleString(LOC, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</p>
-          <div className="ds-sum">
-            {_t("{0} {1} · {2} {3} пути", st.habits, plural(st.habits, _t("привычка"), _t("привычки"), _t("привычек")), st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")))}<br />
-            {_t("{0} {1}", st.marks, plural(st.marks, _t("отметка"), _t("отметки"), _t("отметок")))}{st.notes ? ` · ${_t("{0} {1}", st.notes, plural(st.notes, _t("заметка"), _t("заметки"), _t("заметок")))}` : ''}
-          </div>
-          <button type="button" className="pri-btn big-btn" onClick={async () => { const d = await cloudGet(); done(d && Array.isArray(d.habits) ? d : null); }}>{_t("Вернуть мой прогресс")}</button>
-          <button type="button" className="ghost-btn" onClick={() => done(null)}>{fresh ? _t("Начать с чистого листа") : _t("Оставить как на этом телефоне")}</button>
-          <p className="ds-note">{_t("Копия видна только тебе. Выключить: Профиль → Настройки → Данные")}</p>
-        </div>
-      </>
-    );
-  }
-
+  if (came) return <div className="ds-toast" role="status"><CloudIc /> {_t("Подтянули {0} {1} с другого устройства", came, plural(came, _t("отметку"), _t("отметки"), _t("отметок")))}</div>;
   if (moved) return <div className="ds-toast" role="status"><ShieldIc s={18} /> {_t("Твой прогресс перенесён из Safari. Теперь он хранится в приложении")}</div>;
   if (steps) return <InstallSheet onClose={() => setSteps(false)} />;
   if (!ask) return null;
