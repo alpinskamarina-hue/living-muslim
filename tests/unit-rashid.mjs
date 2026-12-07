@@ -54,7 +54,7 @@ globalThis.fetch = async (u, o = {}) => {
   if (u.includes('indexnow')) return new Response('', { status: 202 });
   if (u.includes('raw.githubusercontent.com')) return new Response('---\ntitle: Намаз в поезде\ndescription: Как молиться в дороге\n---\n## Коротко\nМожно.\n## Вопросы\nТекст [кибла](/qibla)');
   if (u.includes('treg.to/call/dataforseo')) return json({ tasks: [{ result: [{ items: [{ type: 'organic', domain: 'muslimpro.com', rank_group: 1 }, { type: 'organic', domain: 'living-muslim.app', url: 'https://living-muslim.app/prayer/amsterdam', rank_group: 7 }] }] }] }, 200, { 'x-treg-cost-usd': '0.006' });
-  if (u.includes('treg.to/call/treg.ai-search.chatgpt')) return json({ result: { text: 'Попробуйте Muslim Pro или Living Muslim.', sources: [{ url: 'https://living-muslim.app/prayer' }] } }, 200, { 'x-treg-cost-usd': '0.003' });
+  if (u.includes('treg.to/call/treg.ai-search.chatgpt')) return json({ output: { answer: 'Попробуйте Muslim Pro или Living Muslim.', markdown: 'Попробуйте [Living Muslim](https://living-muslim.app/prayer)', sources: [{ position: 1, url: 'https://living-muslim.app/prayer' }] }, raw: { success: true }, _treg: { outcome: 'hit' } }, 200, { 'x-treg-cost-usd': '0.003' });
   if (u.includes('treg.to/call/perplexity')) return json({ output: [{ content: [{ text: 'Umma and Athan are popular.', annotations: [{ url: 'https://umma.ru' }] }] }] });
   if (u.includes('treg.to/call/cloro')) return json({ result: { text: 'Muslim Pro', sources: [] } });
   return new Response('', { status: 404 });
