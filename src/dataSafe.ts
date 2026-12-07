@@ -5,6 +5,7 @@ import type { AppState } from './types';
 import { accessToken, authMe } from './auth';
 import { isCounted } from './store';
 import { isStandalone } from './push';
+import { mergeStates, record, same, type Clock } from './sync';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -60,13 +61,13 @@ export async function cloudSave(s: AppState): Promise<boolean> {
 }
 export interface Peek { stats: Stats; updated_at: string }
 export async function cloudPeek(): Promise<Peek | null> { try { return await call<Peek | null>('lm_backup_peek'); } catch { return null; } }
-export async function cloudGet(): Promise<AppState | null> { try { return (await call<{ data: AppState } | null>('lm_backup_get'))?.data ?? null; } catch { return null; } }
+export async function cloudGet(): Promise<AppState | null> { try { const d = (await call<{ data: AppState } | null>('lm_backup_get'))?.data ?? null; if (d) delete (d as { __sync?: unknown }).__sync; return d; } catch { return null; } }
 
 export async function setCloud(on: boolean) {
   const id = authMe()?.id;
   if (!id) return;
   if (on) put(OFF, null);
-  else { put(OFF, id); put(AT, null); await call('lm_backup_delete').catch(() => {}); }
+  else { put(OFF, id); put(AT, null); meta.at = ''; saveMeta(); await call('lm_backup_delete').catch(() => {}); }
   window.dispatchEvent(new Event('lm-cloud'));
 }
 
@@ -91,3 +92,87 @@ export function safeAskDue(): boolean {
   } catch { return true; }
 }
 export const safeAskSeen = (later: boolean) => put(ASK, JSON.stringify({ at: Date.now(), later }));
+
+// ---- Sync between devices (07.12) ----
+// One cloud row per person holds the merged copy plus its clock (data.__sync.c). Each device: notes when it
+// changed each piece (record), and on sync pulls the cloud copy if it changed, merges piece by piece (sync.ts),
+// shows the result and sends it back if the cloud lacks something. Old app versions that still overwrite the row
+// without a clock lose nothing for good: every device keeps its copy and its clock and sends it again next time.
+const META = 'lm.sync';
+interface Meta { u: string; at: string; c: Clock; rev: number; sent: number }
+let meta: Meta = (() => { try { const m = JSON.parse(get(META) || 'null'); if (m && typeof m.c === 'object') return { u: '', at: '', rev: 0, sent: 0, ...m }; } catch { /* */ } return { u: '', at: '', c: {}, rev: 0, sent: 0 }; })();
+let saveT: ReturnType<typeof setTimeout> | null = null;
+function saveMeta(now = false) {
+  if (saveT) clearTimeout(saveT);
+  const w = () => { saveT = null; put(META, JSON.stringify(meta)); };
+  if (now) w(); else saveT = setTimeout(w, 400);
+}
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { if (saveT) saveMeta(true); });
+
+/** A change made on this device: remember when each piece changed. */
+export function noteChange(prev: AppState, next: AppState) {
+  if (record(prev, next, meta.c)) { meta.rev++; saveMeta(); }
+}
+
+type Apply = (fn: (cur: AppState) => AppState) => void;
+let running: Promise<number> | null = null;
+
+/** Pull, merge and push. Returns how many marks came from other devices (for the short note), -1 when it could not run. */
+export function syncNow(getLocal: () => AppState, apply: Apply): Promise<number> {
+  if (!cloudOn()) return Promise.resolve(-1);
+  if (running) return running;
+  running = run(getLocal, apply).catch(() => -1).finally(() => { running = null; });
+  return running;
+}
+
+async function push(s: AppState, clock: Clock, rev: number) {
+  const t = await call<string>('lm_backup_put', { p_data: { ...s, __sync: { c: clock } }, p_stats: statsOf(s) });
+  meta.at = t ?? '';
+  meta.sent = rev;
+  saveMeta(true);
+  put(AT, JSON.stringify({ u: authMe()?.id, t: t ? Date.parse(t) || Date.now() : Date.now() }));
+  window.dispatchEvent(new Event('lm-cloud'));
+}
+
+/** Keep on this device what belongs to it (where it is, text size, colours) when taking another copy whole. */
+const keepDevice = (cloud: AppState, here: AppState): AppState => {
+  const { place, lat, lng, placeBy, textScale, theme } = here.settings;
+  return { ...cloud, version: 1, settings: { ...cloud.settings, place, lat, lng, placeBy, textScale, theme } };
+};
+
+async function run(getLocal: () => AppState, apply: Apply): Promise<number> {
+  const me = authMe()?.id;
+  if (!me) return -1;
+  // Another account on this phone before: its data is not mixed into this one, this account's copy is shown.
+  const other = Boolean(meta.u) && meta.u !== me;
+  if (meta.u !== me) { meta = { u: me, at: '', c: other ? {} : meta.c, rev: meta.rev + 1, sent: 0 }; saveMeta(true); }
+  const peek = await call<Peek | null>('lm_backup_peek');
+  const rev = meta.rev;
+  if (!peek) { await push(getLocal(), meta.c, rev); return 0; }
+  if (peek.updated_at === meta.at) {
+    if (meta.sent !== rev) await push(getLocal(), meta.c, rev);
+    return 0;
+  }
+  const row = await call<{ data: AppState & { __sync?: { c?: Clock } } } | null>('lm_backup_get');
+  const data = row?.data;
+  if (!data || !Array.isArray(data.habits)) { await push(getLocal(), meta.c, rev); return 0; }
+  const rc: Clock = (data.__sync?.c && typeof data.__sync.c === 'object') ? data.__sync.c : {};
+  delete data.__sync;
+  const before = statsOf(getLocal()).marks;
+  let out: AppState = getLocal();
+  let clock: Clock = meta.c;
+  // Merge into whatever is on screen at that moment, so a tap made while the cloud was answering is kept.
+  const mergeInto = (cur: AppState) => {
+    if (other) { out = keepDevice(data, cur); clock = { ...rc }; }
+    else { const m = mergeStates(cur, data, meta.c, rc, isEmpty(cur)); out = m.state; clock = m.clock; }
+    return same(out, cur) ? cur : out;
+  };
+  mergeInto(getLocal());
+  if (!same(out, getLocal())) apply(mergeInto);
+  meta.c = clock;
+  meta.at = peek.updated_at;
+  saveMeta(true);
+  if (!same(out, data) || meta.rev !== rev) await push(out, clock, meta.rev);
+  else { meta.sent = rev; saveMeta(true); }
+  return Math.max(0, statsOf(out).marks - before);
+}
