@@ -1,5 +1,6 @@
 import { EmailHost } from './components/EmailSheet';
 import { ConsentHost } from './components/ConsentSheet';
+import { MhNoticeHost } from './components/MhNotice';
 import { CryptoSubLink } from './components/CryptoSubs';
 import { DataGuard } from './components/DataGuard';
 import { askEmail } from './emailAsk';
@@ -527,6 +528,8 @@ export function App() {
       if (g === 'khabar') { try { sessionStorage.setItem('lm.admTab', 'khabar'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'bashir') { try { sessionStorage.setItem('lm.admTab', 'bashir'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // «Рашид» (SEO и GEO): his notes through Хадиджа; ?go=rashid&tab=geo opens a tab of his room.
+      // «Мухтасиб» (модератор): his notes through Хадиджа.
+      if (g === 'muhtasib') { try { sessionStorage.setItem('lm.admTab', 'muhtasib'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'rashid') { try { sessionStorage.setItem('lm.admTab', 'rashid'); const t = u.searchParams.get('tab'); if (t) sessionStorage.setItem('lm.rsTab', t); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
@@ -672,6 +675,8 @@ export function App() {
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
       <ConsentHost hasServer={Boolean(authMe() || consentCloudMe())} />
+      {/* Мухтасиб (07.12.2026): the reason of a moderation decision and «Не согласен» */}
+      <MhNoticeHost />
       {peek && <MePeek state={state} name={myName} onProfile={openMe} onClose={() => setPeek(false)} />}
       <WelcomeHost name={myName} she={state.settings.me === 'f'} />
       <DataGuard state={state} today={today} replace={replace} />

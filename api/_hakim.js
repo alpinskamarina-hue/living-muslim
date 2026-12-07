@@ -77,7 +77,7 @@ export const SERVICES = [
   { k: 'namaz', name: 'Как совершать намаз', path: '/namaz', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=namaz; /how-to-pray ведёт туда же.' },
   { k: 'dua', name: 'Дуа', path: '/dua', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=dua, отдельные дуа /dua/<слаг>.' },
   { k: 'legal', name: 'Документы (условия, конфиденциальность, правила, контакты)', path: '/terms', expect: '<html', sql: ['consent'], deps: [], note: 'Статичные /terms.html, /privacy.html, /rules.html, /contacts.html; согласие вошедших с версией документов — consent.sql (lm_consent_set, lm_consent_mine).' },
-  { k: 'hq', name: 'Штаб команды', path: '/hq', expect: '<div id="root"', sql: ['team', 'bashir', 'khabar', 'rashid'], deps: ['anthropic'], note: 'Приложение /app на адресе /hq: «Штаб» владельца и команды (роли и права team.sql, журнал), помощники Хадиджа, Хаким, Катиба, Амин, Хазин, Хабар (khabar.sql), Башир (bashir.sql), Рашид SEO и GEO (rashid.sql).' },
+  { k: 'hq', name: 'Штаб команды', path: '/hq', expect: '<div id="root"', sql: ['team', 'bashir', 'khabar', 'rashid', 'muhtasib'], deps: ['anthropic'], note: 'Приложение /app на адресе /hq: «Штаб» владельца и команды (роли и права team.sql, журнал), помощники Хадиджа, Хаким, Катиба, Амин, Хазин, Хабар (khabar.sql), Башир (bashir.sql), Рашид SEO и GEO (rashid.sql), Мухтасиб модератор (muhtasib.sql).' },
   { k: 'uposts', name: 'Лента постов людей', path: null, sql: ['user-posts', 'reactions8', 'stories-video'], deps: [], note: 'Посты каждого человека в «Круг» → «Лента» (user-posts.sql: lm_upost_feed, lm_upost_add, жалобы lm_upost_report, проверка владельцем lm_admin_uposts), 8 реакций (reactions8.sql), видео-сторис до 30 с (stories-video.sql).' },
   { k: 'crypto', name: 'Оплата криптой (NOWPayments)', path: null, sql: ['crypto-pay', 'crypto-more', 'crypto-monthly'], deps: ['nowpayments'], note: 'Pro/семья криптой (crypto-pay.sql), круг основателей и садака криптой (crypto-more.sql), «каждый месяц криптой» с напоминанием (crypto-monthly.sql); статусы оплат обновляет Хазин.' },
   { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js).' },
@@ -98,7 +98,7 @@ export const SQL_FNS = {
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
   feedback: 'lm_fb_send', 'blog-approve': 'lm_blog_admin', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
   // 07.12 (Хаким учится): the SQL files he did not know yet.
-  bashir: 'lm_bashir_state', rashid: 'lm_rashid_state', consent: 'lm_consent_set', 'crypto-pay': 'lm_crypto_prepare', 'crypto-more': 'lm_crypto_prepare_ref',
+  bashir: 'lm_bashir_state', rashid: 'lm_rashid_state', muhtasib: 'lm_mh_state', consent: 'lm_consent_set', 'crypto-pay': 'lm_crypto_prepare', 'crypto-more': 'lm_crypto_prepare_ref',
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.

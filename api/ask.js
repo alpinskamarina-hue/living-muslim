@@ -17,6 +17,7 @@ import { khazinOwner } from './_khazin.js';
 import { khabarOwner } from './_khabar.js';
 import { bashirOwner } from './_bashir.js';
 import { rashidOwner } from './_rashid.js';
+import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -28,7 +29,7 @@ const MAX_CHARS = 4000;
 
 // Every answer is counted for «Оплаты» (api/_aicost.js), by who spends it.
 const client = aiClient('app');
-const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), rashid: aiClient('rashid'), upost: aiClient('upost') };
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -287,6 +288,8 @@ export default async function handler(req, res) {
   if (b.op === 'bashir') return bashirOwner(res, b, token, AI.bashir, process.env.PUSH_SECRET);
   // «Штаб» → Рашид (SEO и GEO): «Проверить сейчас», «Спросить Рашида» (api/_rashid.js). Сам ничего не публикует.
   if (b.op === 'rashid') return rashidOwner(res, b, token, AI.rashid, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
+  // «Штаб» → Мухтасиб (модератор): «Проверить сейчас» (api/_muhtasib.js). Наказывает только владелец.
+  if (b.op === 'muhtasib') return muhtasibOwner(res, b, token, AI.muhtasib, process.env.PUSH_SECRET);
   // «Штаб» → «Решить»: посты людей «для всех» — короткая пометка ИИ, что может быть спорным (api/_upost.js). Решает только владелец.
   if (b.op === 'upost') return upostOwner(res, b, token, AI.upost);
 

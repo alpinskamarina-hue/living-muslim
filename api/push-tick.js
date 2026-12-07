@@ -13,6 +13,7 @@ import { khazinCron } from './_khazin.js';
 import { khabarCron } from './_khabar.js';
 import { bashirCron } from './_bashir.js';
 import { rashidCron } from './_rashid.js';
+import { muhtasibCron } from './_muhtasib.js';
 import { khadijaCron } from './_khadija.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
@@ -451,5 +452,7 @@ export default async function handler(req, res) {
   const khadija = await khadijaCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
   const rashid = await rashidCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('rashid') : null, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin, khazin, khabar, bashir, rashid, khadija });
+  // Мухтасиб (модератор): complaints, nikah profiles, guides, teachers, halal signs, doubtful new posts every 5 minutes (api/_muhtasib.js).
+  const muhtasib = await muhtasibCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muhtasib') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, hakim, katiba, blog, amin, khazin, khabar, bashir, rashid, muhtasib, khadija });
 }
