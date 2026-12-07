@@ -344,6 +344,9 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
       </header>
 
       <div className="scroll">
+        {/* «Ноутбук и планшет» (07.12.2026): on a phone both wrappers do nothing (display: contents);
+            from 700px the day by prayers stands on the left and the cards on the right. */}
+        <div className="td-side">
         {pathCard}
         <NowSlot>{slot}</NowSlot>
         {active.length === 0 && state.settings.path && !state.newpath?.on && (
@@ -356,6 +359,8 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
         )}
         <TravelBar state={state} update={update} today={today} now={now} times={times} />
         {sd && <SisBand state={state} update={update} today={today} onEnd={() => ss.setEnd(true)} />}
+        </div>
+        <div className="td-main">
         <section className="dayline" aria-label={_t("День по намазам")}>
           {ANCHORS.map(node)}
         </section>
@@ -365,6 +370,7 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
         {newToPrayers && sister && !sd && <p className="dl-tip dl-hint">{_t("Кружок слева — намаз: касание откроет выбор «вовремя», «с опозданием» или «дни без намаза».")}</p>}
         <SunnahToast msg={sn.msg} />
         {newToPrayers && !sister && <p className="dl-tip dl-hint">{_t("Кружок слева — намаз: касание — вовремя (две галочки), ещё касание — с опозданием (одна), ещё — снять.")}</p>}
+        </div>
       </div>
     </>
   );
