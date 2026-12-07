@@ -1,0 +1,189 @@
+// «Хадиджа» — the owner's personal assistant and the secretary of «Штаб» (07.12.2026, Ильгиз approved the mockup
+// /mnt/project-files/khadija/mockup.png). Every assistant's push comes through notify() → khRoute(): urgent things go
+// at once under her name, the rest wait in kh_items for her two digests (08:00 and 20:00 Amsterdam by default).
+// She approves nothing by herself. Settings: hakim_settings.s.kh (supabase/khadija.sql), edited in «Штаб» → Хадиджа.
+import { pushNow } from './_hakim.js';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+const TZ = 'Europe/Amsterdam';
+
+async function rpc(fn, args) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`${fn} ${r.status} ${(await r.text()).slice(0, 200)}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+export const KH_DEFAULT = {
+  on: true, am: '08:00', pm: '20:00', empty: true, tg: false, fri: false, big: 100,
+  // «Срочное сразу»: each switch of the mockup's screen 4.
+  rules: { break: true, crowd: true, money_bad: true, money_big: true, spend: true, security: true, mail_vip: true, repeat: false },
+};
+export const khCfg = (S) => { const c = { ...KH_DEFAULT, ...((S && S.kh) || {}) }; c.rules = { ...KH_DEFAULT.rules, ...(((S && S.kh) || {}).rules || {}) }; return c; };
+
+export const AGENT_NAME = { hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', fb: 'Обращений', katiba: 'Марьям Катибы' };
+export const AGENT_NOM = { hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', fb: 'Обращения', katiba: 'Марьям Катиба' };
+const URGENT = new Set(['break', 'security', 'crowd', 'money_bad', 'money_big', 'spend', 'mail_vip']);
+
+function amsterdam(at = new Date()) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' });
+  const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hh: +p.hour, mm: +p.minute, dow: p.weekday };
+}
+const hm = (d) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+const mins = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
+
+/** Who sent it, when the caller did not say: the first word of the old title («Хаким · срочно» → hakim). */
+export function guessAgent(title) {
+  const t = String(title || '').toLowerCase();
+  if (t.startsWith('хазин')) return 'khazin';
+  if (t.startsWith('амин')) return 'amin';
+  if (t.startsWith('хабар')) return 'khabar';
+  if (t.startsWith('башир')) return 'bashir';
+  if (t.includes('катиба')) return 'katiba';
+  return 'hakim';
+}
+
+/** UTC instant of a wall-clock time in Amsterdam on a day (YYYY-MM-DD). */
+function zoned(day, minutes) {
+  const [y, mo, d] = day.split('-').map(Number);
+  const guess = Date.UTC(y, mo - 1, d, Math.floor(minutes / 60), minutes % 60);
+  const p = amsterdam(new Date(guess));
+  const off = Date.UTC(+p.day.slice(0, 4), +p.day.slice(5, 7) - 1, +p.day.slice(8, 10), p.hh, p.mm) - guess;
+  return new Date(guess - off);
+}
+
+/** The next digest time after now (a Date), with the owner's times and the Friday rule. */
+export function nextDigest(cfg, now = new Date()) {
+  let best = null;
+  for (let k = 0; k < 3; k++) {
+    const a = amsterdam(new Date(now.getTime() + k * 86400000));
+    for (const slot of ['am', 'pm']) {
+      const t = mins(cfg[slot]);
+      if (t === null || (slot === 'am' && cfg.fri && a.dow === 'Fri')) continue;
+      const at = zoned(a.day, t);
+      if (at > now && (!best || at < best)) best = at;
+    }
+  }
+  return best || new Date(now.getTime() + 12 * 3600000);
+}
+
+/**
+ * The route of one push. Returns how many phones got it now, or 1 when it waits for the digest (so the callers that
+ * mark «already told» do so: Хадиджа will tell him).
+ */
+export async function khRoute(secret, t, title, body, opts = {}) {
+  const S = t.settings || {};
+  const cfg = khCfg(S);
+  const { night = false, url } = opts;
+  if (cfg.on === false) return pushNow(secret, t, title, body, { night, url });
+  const agent = opts.agent || guessAgent(title);
+  let kind = opts.kind || (/срочно/i.test(title) ? 'break' : 'info');
+  if (kind === 'money') kind = Number(opts.eur) >= Number(cfg.big || 100) ? 'money_big' : 'info';
+  const from = AGENT_NAME[agent] || 'команды';
+  const add = (sent) => rpc('lm_kh_add', { p_secret: secret, p: { agent, kind, title, body, url, due: opts.due || null, sent } }).catch(() => null);
+
+  const urgent = URGENT.has(kind) && cfg.rules[kind] !== false;
+  // «Починилось» goes at once only after a «сломалось» that went at once.
+  const fixed = kind === 'fixed' && cfg.rules.break !== false;
+  if (urgent || fixed) {
+    const n = await pushNow(secret, t, fixed ? `Хадиджа · от ${from}` : `Хадиджа · срочно · от ${from}`, body, { night: night || kind === 'security', url });
+    await add(n > 0);
+    return n || 1;
+  }
+  // An «утверди до …» that would miss its time if it waited for the digest.
+  if (kind === 'ask' && opts.due && Date.parse(opts.due) < nextDigest(cfg).getTime()) {
+    const n = await pushNow(secret, t, `Хадиджа · ждёт до ${hm(new Date(opts.due))} · от ${from}`, body, { night: false, url });
+    await add(n > 0);
+    return n || 1;
+  }
+  await add(false);
+  return 1;
+}
+
+// ===== the digest =====
+
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
+const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения' };
+
+/** The text of a digest from what came since the last one and what waits now (no model: facts as they are). */
+export function digestText(slot, d) {
+  const items = d.items || [];
+  const wait = d.wait || {};
+  const waitList = Object.entries(wait).filter(([, n]) => Number(n) > 0);
+  const total = waitList.reduce((s, [, n]) => s + Number(n), 0);
+  const urgent = items.filter((x) => URGENT.has(x.kind) && x.sent);
+  const quiet = items.filter((x) => !URGENT.has(x.kind) && x.kind !== 'fixed');
+  const by = {};
+  for (const x of quiet) (by[x.agent] ||= []).push(x);
+  const morning = items.filter((x) => x.kind === 'morning').pop();
+  const head = slot === 'am' ? 'Ас-саляму алейкум, Ильгиз.' : 'Итог дня, Ильгиз.';
+  const lines = [];
+  lines.push(`${head} ${urgent.length ? `Срочного было: ${urgent.length}.` : 'Срочного нет.'} ${total ? `Ждут тебя ${total}: ${waitList.map(([k, n]) => `${WAIT_LABEL[k] || k} ${n}`).join(', ')}.` : 'Ничего не ждёт тебя.'}`);
+  if (morning) lines.push(`Хаким: ${morning.body}`);
+  for (const [k, xs] of Object.entries(by)) {
+    if (k === 'hakim' && xs.every((x) => x.kind === 'morning')) continue;
+    const rest = xs.filter((x) => x.kind !== 'morning');
+    lines.push(`${AGENT_NOM[k] || k}: ${rest.slice(-2).map((x) => x.body).join(' ')}${rest.length > 2 ? ` (и ещё ${rest.length - 2})` : ''}`);
+  }
+  for (const x of urgent) lines.push(`Срочно было (${AGENT_NOM[x.agent] || x.agent}, ${hm(new Date(x.at))}): ${x.body}`);
+  const done = quiet.length;
+  const push = slot === 'am'
+    ? `Ас-саляму алейкум, Ильгиз. ${total ? `Ждут тебя ${total}` : 'Ничего не ждёт тебя'}, ${urgent.length ? `срочных было ${urgent.length}` : 'срочного нет'}.${done ? ` От команды ${done} ${plural(done, 'новость', 'новости', 'новостей')}.` : ''}`
+    : `Итог дня. ${total ? `Ждут тебя ${total}` : 'Ничего не ждёт тебя'}${urgent.length ? `, срочных было ${urgent.length}` : ''}.${done ? ` От команды ${done} ${plural(done, 'новость', 'новости', 'новостей')}.` : ''}`;
+  return { text: lines.join('\n'), push, total, urgent: urgent.length, done };
+}
+
+async function telegram(text) {
+  if (!process.env.TG_BOT_TOKEN || !process.env.TG_CHAT_ID) return 0;
+  const chats = String(process.env.TG_CHAT_ID).split(',').map((x) => x.trim()).filter(Boolean);
+  const ok = await Promise.all(chats.map((chat_id) => fetch(`https://api.telegram.org/bot${process.env.TG_BOT_TOKEN}/sendMessage`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id, text: text.slice(0, 3900), disable_web_page_preview: true }),
+  }).then((r) => r.ok).catch(() => false)));
+  return ok.filter(Boolean).length;
+}
+
+/** One digest now (cron at the owner's times, or ?khadija=am|pm from «Собрать сводку сейчас»). */
+export async function khadijaDigest(secret, slot, { force = false } = {}) {
+  const t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
+  if (!t) return 'no secret';
+  const cfg = khCfg(t.settings);
+  const a = amsterdam();
+  const d = await rpc('lm_kh_take', { p_secret: secret, p_day: a.day, p_slot: slot }).catch((e) => ({ error: String(e?.message || e) }));
+  if (!d) return 'have';
+  if (d.error) return `error ${d.error.slice(0, 120)}`;
+  const g = digestText(slot, d);
+  let pushed = 0;
+  if (g.total || g.urgent || !cfg.empty || force) {
+    pushed = await pushNow(secret, t, slot === 'am' ? 'Хадиджа · утро' : 'Хадиджа · вечер', g.push, { night: false, url: '/app/?go=hq' });
+  }
+  if (cfg.tg) pushed += await telegram(`Хадиджа · ${slot === 'am' ? 'утро' : 'вечер'}\n${g.text}`);
+  await rpc('lm_kh_digest_save', { p_secret: secret, p_id: d.id, p_text: g.text, p_data: { wait: d.wait, total: g.total, urgent: g.urgent, done: g.done, push: g.push }, p_pushed: pushed });
+  return `digest ${slot} ${g.total}/${g.urgent}/${g.done} pushed ${pushed}`;
+}
+
+/** Minute cron from api/push-tick.js: the digests at the owner's times, «ещё раз» for unopened urgent pushes. */
+export async function khadijaCron(secret) {
+  const t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
+  if (!t) return 'no secret';
+  const cfg = khCfg(t.settings);
+  if (cfg.on === false) return 'off';
+  const a = amsterdam();
+  const m = a.hh * 60 + a.mm;
+  const out = [];
+  for (const slot of ['am', 'pm']) {
+    const at = mins(cfg[slot]);
+    if (at === null || m < at || m >= at + 15) continue;
+    if (slot === 'am' && cfg.fri && a.dow === 'Fri') continue;
+    out.push(await khadijaDigest(secret, slot));
+  }
+  if (cfg.rules.repeat) {
+    const list = await rpc('lm_kh_repeat', { p_secret: secret }).catch(() => []);
+    for (const x of list || []) {
+      await pushNow(secret, t, `Хадиджа · ещё раз · от ${AGENT_NAME[x.agent] || 'команды'}`, x.body, { night: x.kind === 'security', url: x.url || '/app/?go=hq' });
+      out.push('repeat');
+    }
+  }
+  return out.join('; ') || 'skip';
+}

@@ -515,6 +515,8 @@ export function App() {
       // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
       // «Оплаты» moved from Хаким to Хазин (06.12.2026): old pushes ?go=hakim&tab=pay open Хазин → Расходы.
       if (g === 'hakim') { try { if (u.searchParams.get('tab') === 'pay') { sessionStorage.setItem('lm.admTab', 'khazin'); sessionStorage.setItem('lm.kzView', 'spend'); } } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // Хадиджа (07.12): her digest and urgent pushes open «Штаб» → «Решить».
+      if (g === 'hq') { go({ profile: 'admin' }); return true; }
       if (g === 'khazin') { try { sessionStorage.setItem('lm.admTab', 'khazin'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // «Pro заканчивается» letter from Хазин: straight to «Мой тариф».
       if (g === 'pro') { go({ profile: 'pro' }); return true; }

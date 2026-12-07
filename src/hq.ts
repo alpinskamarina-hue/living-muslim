@@ -31,7 +31,7 @@ export const MANUAL: Record<ManualKey, [string, string]> = {
   courses: ['Курсы', 'видео и порядок'],
 };
 
-export type AgentId = 'hakim' | 'katiba' | 'fb' | 'amin' | 'mod' | 'khazin' | 'khabar' | 'bashir';
+export type AgentId = 'khadija' | 'hakim' | 'katiba' | 'fb' | 'amin' | 'mod' | 'khazin' | 'khabar' | 'bashir';
 export interface Agent {
   id: AgentId;
   name: string;
@@ -45,6 +45,9 @@ export interface Agent {
 }
 
 export const AGENTS: Agent[] = [
+  // Хадиджа = the owner's own assistant and the secretary of the team since 07.12.2026 (src/khadija.ts, api/_khadija.js,
+  // supabase/khadija.sql): every push of the team goes through her; two digests a day, the urgent at once.
+  { id: 'khadija', name: 'Хадиджа', role: 'Твоя помощница и секретарша команды', does: 'Собирает всё от команды: сводка утром и вечером, срочное сразу', manual: [] },
   { id: 'hakim', name: 'Хаким', role: 'Технический директор', does: 'Проверяет сервисы каждые 15 минут, утром сводка', manual: ['stats', 'sections', 'services'] },
   { id: 'katiba', name: 'Марьям Катиба', role: 'Ведёт главный круг и блог', does: 'Утром черновики постов, статьи на утверждение', manual: ['blog', 'open', 'courses'] },
   { id: 'fb', name: 'Обращения', role: 'Юсуф и Марьям приносят от людей', does: 'Жалобы, вопросы и идеи; Хаким сверяет с ошибками', manual: [] },

@@ -18,6 +18,8 @@ import { upostQueue, upostCheck, type UPostAdmin } from '../userPosts';
 import { khWaiting, khabarCfgSet, khabarLoad, type KhabarState } from '../khabar';
 import { AdminBashir, bashirCards, bashirDone } from './AdminBashir';
 import { bashirCfgSet, bashirLoad, bsWaiting, type BashirState } from '../bashir';
+import { AdminKhadija, KhHead } from './AdminKhadija';
+import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
 
 // «Для владельца» → «Штаб» (06.12.2026, макет /mnt/project-files/owner-hq/mockup.png утверждён). The assistants work
 // by themselves; the owner only decides. Four views: «Решить» (one feed of everything that waits for him, from every
@@ -26,17 +28,17 @@ import { bashirCfgSet, bashirLoad, bsWaiting, type BashirState } from '../bashir
 
 type View = 'inbox' | 'team' | 'ask' | 'manual';
 interface Data {
-  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; uposts: UPostAdmin[] | null;
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; uposts: UPostAdmin[] | null; kh: KhState | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, uposts: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, uposts: null, kh: null, manual: {}, at: 0 };
 
 async function loadAll(): Promise<Data> {
   const safe = <T,>(p: Promise<T>) => p.then((x) => x ?? null).catch(() => null);
-  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, uposts, manual] = await Promise.all([
-    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(upostQueue()), manualCounts().catch(() => ({})),
+  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, uposts, kh, manual] = await Promise.all([
+    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(upostQueue()), safe(khLoad()), manualCounts().catch(() => ({})),
   ]);
-  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, uposts, manual, at: Date.now() };
+  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, uposts, kh, manual, at: Date.now() };
 }
 
 /** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
@@ -132,9 +134,11 @@ function Inbox({ d, loading, reload, openRoom, openManual }: { d: Data; loading:
   const cards = inboxCards(d, reload, openRoom);
   const man = manualWaiting(d);
   const done = doneLine(d);
+  useEffect(() => { void khSeen(); }, []);
   if (loading && !d.at) return <p className="tiny">Собираю, что ждёт тебя…</p>;
   return (
     <div className="hq-inbox">
+      <KhHead kh={d.kh} wait={waitCount(d)} onOpen={() => openRoom('khadija')} />
       <Health st={d.hakim} onOpen={() => openRoom('hakim')} />
       <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{cards.length > 0 && <i>сначала срочное</i>}</div>
       {!cards.length && !man.length && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
@@ -167,6 +171,7 @@ function Team({ d, openRoom }: { d: Data; openRoom: (a: AgentId) => void }) {
   const live = AGENTS.filter((a) => !a.soon);
   const soon = AGENTS.filter((a) => a.soon);
   const status = (id: AgentId) => {
+    if (id === 'khadija') { const c = khCfg(d.kh?.cfg); const last = d.kh?.digests[0]; return !d.kh ? '' : !c.on ? 'на паузе: помощники пишут тебе сами' : `сводки в ${c.am} и ${c.pm}${last ? `, последняя в ${new Date(last.at).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' })}` : ''}`; }
     if (id === 'hakim') { const red = d.hakim?.open.filter((i) => i.level === 'red').length ?? 0; return red ? `не работает: ${red}` : d.hakim ? 'всё работает' : ''; }
     if (id === 'katiba') { const next = (d.katiba?.drafts ?? []).filter((x) => x.status === 'draft').sort((a, b) => a.at.localeCompare(b.at))[0]; return next ? `ждёт тебя пост на ${new Date(next.at).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' })}` : 'постов на утверждение нет'; }
     if (id === 'fb') { const c = d.fb?.counts; return c ? `новых: ${c.new}${c.bug ? `, баги: ${c.bug}` : ''}` : ''; }
@@ -262,7 +267,15 @@ function RuleItem({ r }: { r: RuleRow }) {
 function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) {
   let rows: RuleRow[] = [];
   let never = '';
-  if (id === 'hakim') {
+  if (id === 'khadija') {
+    rows = [
+      { label: 'Пуши команды тебе', fixed: 'Все идут через Хадиджу: срочное сразу, остальное в сводку' },
+      { label: 'Что срочно', fixed: 'Настраивается в «Работа» → «Срочное сразу»' },
+      { label: 'Утвердить пост, новость, письмо, деньги', fixed: 'Только ты: кнопкой в «Решить» или своими словами в её чате' },
+      { label: 'Ночью (23:00–06:00)', fixed: 'Будит только поломка сайта или входа и безопасность' },
+    ];
+    never = 'утверждать за тебя, отправлять письма, переводить или возвращать деньги, менять код, базу и настройки помощников.';
+  } else if (id === 'hakim') {
     const s: HakimSettings = d.hakim?.settings ?? {};
     const set = (p: HakimSettings) => hakimSet(p).then(reload);
     rows = [
@@ -351,7 +364,7 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 function Room({ id, d, reload, back, openManual }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void }) {
   const a = agentOf(id);
   const [view, setView] = useState<'work' | 'rules' | 'manual'>('work');
-  const work = id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : null;
+  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : null;
   return (
     <div className={`hq-room r-${id}`}>
       <div className="hq-room-h">

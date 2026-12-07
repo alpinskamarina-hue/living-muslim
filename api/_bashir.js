@@ -300,7 +300,7 @@ ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max
   if (saved > 0 && cfg.push !== false && a.hh >= 8 && a.hh < 22) {
     const by = {};
     for (const x of items) by[PLATS[x.plat].n] = (by[PLATS[x.plat].n] || 0) + 1;
-    await notify(secret, 'Башир', `${saved} ${saved === 1 ? 'вопрос ждёт' : 'вопроса ждут'} ответа: ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(' · ')}. На каждый около минуты.`, { url: '/app/?go=bashir' }).catch(() => {});
+    await notify(secret, 'Башир', `${saved} ${saved === 1 ? 'вопрос ждёт' : 'вопроса ждут'} ответа: ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(' · ')}. На каждый около минуты.`, { url: '/app/?go=bashir', agent: 'bashir', kind: 'ask' }).catch(() => {});
   }
   return `read ${list.length}, saved ${saved}, $${spent.toFixed(3)}`;
 }

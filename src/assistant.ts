@@ -117,8 +117,9 @@ export async function fold(msgs: AiMsg[], force = false): Promise<void> {
 export const aiDefaultName = (s: Settings) => (s.me === 'f' ? _t("Марьям") : s.me === 'm' ? _t("Юсуф") : '');
 /** The name people see: their own, the default for brother/sister, or simply «Помощник». */
 const aiName0 = (s: Settings) => s.aiName?.trim() || aiDefaultName(s) || _t("Помощник");
-/** The owner's Марьям also leads the main circle, so for him she is «Марьям Катиба» (05.12). */
-export const aiName = (s: Settings) => { const n = aiName0(s); return isOwner() && /^(марьям|maryam)$/i.test(n) ? `${n} ${_t("Катиба")}` : n; };
+/** The owner's own assistant is «Хадиджа», the secretary of his team (07.12, his choice). «Марьям Катиба» is now only
+ *  the voice of the main circle, a separate member of «Штаб». */
+export const aiName = (s: Settings) => { const n = aiName0(s); return isOwner() && /^(марьям|maryam|марьям катиба)$/i.test(n) ? _t("Хадиджа") : n; };
 
 export type AskResult = { text: string; left?: number | null; calls?: { id: string; name: string; input: Record<string, unknown> }[]; content?: unknown[] } | { error: 'signin' | 'limit' | 'nokey' | 'refused' | 'net' | 'busy' };
 

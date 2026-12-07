@@ -171,7 +171,7 @@ export async function katibaMorning(secret, client) {
   const list = await katibaWrite(client, { day: a.day, cfg: data.cfg, ctx: data, commits });
   if (!list.length) return 'nothing';
   const n = await rpc('lm_katiba_save', { p_secret: secret, p_day: a.day, p_list: list });
-  if (n > 0) await notify(secret, 'Марьям Катиба', `Черновики на сегодня: ${n}. Посмотри и нажми «Опубликовать».`, { url: '/app/?go=katiba' }).catch(() => {});
+  if (n > 0) await notify(secret, 'Марьям Катиба', `Черновики на сегодня: ${n}. Посмотри и нажми «Опубликовать».`, { url: '/app/?go=katiba', agent: 'katiba', kind: 'ask' }).catch(() => {});
   return `saved ${n}`;
 }
 

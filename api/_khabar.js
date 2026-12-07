@@ -450,7 +450,7 @@ ${LINKS.join('\n')}`;
   const saved = await rpc('lm_khabar_save', { p_secret: secret, p_day: a.day, p_items: items, p_seen: seenList, p_st: st });
   const fresh = items.filter((x) => x.status === 'draft').length;
   if (saved > 0 && fresh > 0 && cfg.push !== false && a.hh >= 8 && a.hh < 22) {
-    await notify(secret, 'Хабар', `Новости на проверку: ${fresh}. ${items[0].body.split('\n')[0]}`, { url: '/app/?go=khabar' }).catch(() => {});
+    await notify(secret, 'Хабар', `Новости на проверку: ${fresh}. ${items[0].body.split('\n')[0]}`, { url: '/app/?go=khabar', agent: 'khabar', kind: 'ask' }).catch(() => {});
   }
   return `read ${list.length}, saved ${saved}`;
 }
@@ -481,7 +481,7 @@ export async function khabarDigest(secret, { force = false } = {}) {
   let at = atAmsterdam(a.day, time);
   if (Date.parse(at) < Date.now()) at = new Date(Date.now() + 2 * 60000).toISOString();
   const id = await rpc('lm_khabar_digest', { p_secret: secret, p_day: a.day, p_d: { body, en, dua: help?.dua || null, srcs: srcs.slice(0, 8), link: { l: 'Все новости', l_en: 'All news', u: '/app/?news=1' }, at } });
-  if (id > 0 && cfg.push !== false) await notify(secret, 'Хабар · Умма за день', `Сводка из ${top.length} новостей готова. Утверди до ${time}, иначе она не уйдёт.`, { url: '/app/?go=khabar' }).catch(() => {});
+  if (id > 0 && cfg.push !== false) await notify(secret, 'Хабар · Умма за день', `Сводка из ${top.length} новостей готова. Утверди до ${time}, иначе она не уйдёт.`, { url: '/app/?go=khabar', agent: 'khabar', kind: 'ask', due: at }).catch(() => {});
   return `digest ${id}`;
 }
 

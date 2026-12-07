@@ -10274,6 +10274,7 @@ export const EN: Record<string, string> = {
   "без звука": "muted",
   "Главный круг: он всегда первым, выйти из него нельзя.": "The main circle: always first, it can't be left.",
   "Катиба": "Katiba",
+  "Хадиджа": "Khadija",
   "Поиск: SOL, TON, LTC, USDC…": "Search: SOL, TON, LTC, USDC…",
   "Ассаляму алейкум! Твой Pro заканчивается {0}. Ничего само не спишется. Продлить?": "Assalamu alaikum! Your Pro ends on {0}. Nothing will be charged automatically. Renew?",
   "до 30 минут": "up to 30 minutes",

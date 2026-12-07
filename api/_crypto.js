@@ -13,6 +13,7 @@
 // Without NOWPAYMENTS_API_KEY (test links) everything answers in demo mode: the screens work, nothing is charged
 // and no Pro is given. Every coin is converted by NOWPayments to the owner's main payout wallet (USDT TRC20).
 import crypto from 'node:crypto';
+import { notify } from './_hakim.js';
 import { str, rpc, siteOf, rawBody, telegram, brevo, esc, isEmail, TIERS, eur as eurOf, certificatePdf, founderMail } from './_founders.js';
 
 const NP = 'https://api.nowpayments.io/v1';
@@ -209,6 +210,17 @@ ${ms ? `<p>${en ? `Every month: on ${esc(next)} we will send a letter and a noti
   await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: p.email }], subject: en ? `Living Muslim receipt ${p.no}` : `Чек Living Muslim ${p.no}`, htmlContent: html }, 'crypto');
 }
 export async function notifyOwner(p, site = 'https://living-muslim.app') {
+  await khadijaPay(p).catch(() => 0);
+  return notifyOwner0(p, site);
+}
+/** Хадиджа (07.12): a payment of €100 and more goes to the owner at once (rule «Пришла оплата от €100»), the rest into her evening digest. */
+async function khadijaPay(p) {
+  const secret = process.env.PUSH_SECRET;
+  if (!secret) return 0;
+  const what = p.kind === 'founder' ? 'Круг основателей' : p.kind === 'sadaqa' ? (p.sadaqa?.kind === 'gift' ? 'Подарили Pro' : 'Поддержка проекта') : (NAME[p.plan] || p.plan || 'оплата');
+  return notify(secret, 'Хазин · оплата', `Пришла оплата: ${what}, €${p.eur}.`, { agent: 'khazin', kind: 'money', eur: Number(p.eur) || 0, url: '/app/?go=khazin' });
+}
+async function notifyOwner0(p, site) {
   if (p.kind === 'founder' && p.founder) return founderDone(p, site);
   if (p.kind === 'sadaqa' && p.sadaqa) {
     await receipt(p).catch((e) => console.error('crypto: receipt', e?.message));

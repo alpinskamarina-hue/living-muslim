@@ -5,11 +5,13 @@ import { useId } from 'react';
 // a gold badge with the role sign. Own: the role colour and the role sign.
 // A new assistant = one entry in TEAM below; everything else is drawn by <TeamFace id="…" />.
 
-export type TeamSign = 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe' | 'mail' | 'horn';
+export type TeamSign = 'list' | 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe' | 'mail' | 'horn';
 export type TeamLook = 'brother' | 'brother2' | 'brother3' | 'sister' | 'pair';
 export interface TeamMember { name: string; role: string; c1: string; c2: string; sign: TeamSign; look: TeamLook }
 
 export const TEAM: Record<string, TeamMember> = {
+  // Хадиджа, the owner's own assistant and the secretary of the team (07.12.2026)
+  khadija: { name: 'Хадиджа', role: 'твоя помощница', c1: '#8a3354', c2: '#4a1328', sign: 'list', look: 'sister' },
   hakim: { name: 'Хаким', role: 'техника', c1: '#2f5f86', c2: '#132a40', sign: 'pulse', look: 'brother' },
   katiba: { name: 'Марьям Катиба', role: 'круг и блог', c1: '#1f7a4d', c2: '#0b3f27', sign: 'quill', look: 'sister' },
   feedback: { name: 'Обращения', role: 'Юсуф и Марьям', c1: '#2f8f88', c2: '#14504c', sign: 'chat', look: 'pair' },
@@ -25,6 +27,7 @@ export const TEAM: Record<string, TeamMember> = {
 };
 
 const SIGN: Record<TeamSign, JSX.Element> = {
+  list: <><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M9 4 V2.5 H15 V4 M8.5 10 L10 11.5 L12.5 9 M14 10.5 H16 M8.5 15.5 L10 17 L12.5 14.5 M14 16 H16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>,
   pulse: <polyline points="2,12 7,12 9,6 12,18 15,9 17,12 22,12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />,
   quill: <path d="M20 3 C12 4 7 9 6 17 L4 21 M6 17 C12 16 17 12 20 3 M9 14 L13 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
   chat: <><path d="M4 5 H20 V15 H11 L6 19 V15 H4 Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M8 10 H16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></>,

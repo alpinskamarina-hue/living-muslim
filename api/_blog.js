@@ -208,7 +208,7 @@ export async function blogCron(secret, client, oidc, { force = false } = {}) {
       const when = pubOf(first) === addDays(today, 1) ? 'на завтра' : pubOf(first) === today ? 'на сегодня' : `на ${pubOf(first).slice(8, 10)}.${pubOf(first).slice(5, 7)}`;
       const again = (first.history || []).some((h) => h.act === 'version');
       const body = waiting.length > 2 ? `Статей ждут тебя: ${waiting.length}. Первая ${when}: «${short(first.title)}»` : `${again ? 'Исправленная статья' : 'Статья'} ${when} ждёт тебя: «${short(first.title)}»`;
-      const n = await notify(secret, 'Марьям Катиба', `Ильгиз, ${body}.`, { url: '/app/?go=katiba&blog=1' }).catch(() => 0);
+      const n = await notify(secret, 'Марьям Катиба', `Ильгиз, ${body}.`, { url: '/app/?go=katiba&blog=1', agent: 'katiba', kind: 'ask' }).catch(() => 0);
       if (n) for (const x of waiting) await mark(x, { asked_pushed: x.sha });
       out.push(`asked ${waiting.length}`);
     }
@@ -220,7 +220,7 @@ export async function blogCron(secret, client, oidc, { force = false } = {}) {
     const open = list.filter((x) => pubOf(x) === tm && (x.status === 'pending' || x.status === 'fix') && ymd(x.tmr_pushed) !== today);
     if (open.length) {
       const f = open.find((x) => x.lang === 'ru') || open[0];
-      await notify(secret, 'Хаким', `Завтра статья не выйдет: «${short(f.title)}» ${f.status === 'fix' ? 'ещё на правке у авторов' : 'ещё не утверждена'}. Открыть?`, { url: '/app/?go=katiba&blog=1' }).catch(() => 0);
+      await notify(secret, 'Хаким', `Завтра статья не выйдет: «${short(f.title)}» ${f.status === 'fix' ? 'ещё на правке у авторов' : 'ещё не утверждена'}. Открыть?`, { url: '/app/?go=katiba&blog=1', agent: 'hakim', kind: 'ask' }).catch(() => 0);
       for (const x of open) await mark(x, { tmr_pushed: today });
       out.push(`tmr ${open.length}`);
     }
@@ -246,7 +246,7 @@ export async function blogCron(secret, client, oidc, { force = false } = {}) {
       if (!builtToday || (Date.now() - since > 40 * 60000 && a.hh < 12)) out.push(await rebuild(secret, `статьи дня: ${missing.map((x) => x.slug).join(', ')}`, st));
       if (a.hh > 9 || (a.hh === 9 && a.mm >= 15)) {
         for (const x of missing.filter((y) => pubOf(y) === today && ymd(y.late_pushed) !== today)) {
-          await notify(secret, 'Хаким', `Статья «${short(x.title)}» утверждена, но на сайте её нет. Разбираюсь, отчёт для Claude в «Хаким → Блог».`).catch(() => 0);
+          await notify(secret, 'Хаким', `Статья «${short(x.title)}» утверждена, но на сайте её нет. Разбираюсь, отчёт для Claude в «Хаким → Блог».`, { agent: 'hakim', kind: 'info' }).catch(() => 0);
           await mark(x, { late_pushed: today });
         }
       }
@@ -268,7 +268,7 @@ export async function blogCron(secret, client, oidc, { force = false } = {}) {
             if (!g.yes && daysSince(x.live_at) >= 3 && !x.sitemap_at) {
               const ok = await resubmitSitemap(tok);
               await mark(x, { sitemap_at: new Date().toISOString() });
-              await notify(secret, 'Хаким', `«${short(x.title)}» 3 дня нет в Google. ${ok ? 'Карту сайта отправил заново. ' : ''}Нажми «Запросить в Google» в «Хаким → Блог».`).catch(() => 0);
+              await notify(secret, 'Хаким', `«${short(x.title)}» 3 дня нет в Google. ${ok ? 'Карту сайта отправил заново. ' : ''}Нажми «Запросить в Google» в «Хаким → Блог».`, { agent: 'hakim', kind: 'ask' }).catch(() => 0);
             }
           } catch (e) { await mark(x, { google: 'err', google_note: String(e?.message || e).slice(0, 200) }); }
         }

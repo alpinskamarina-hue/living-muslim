@@ -292,7 +292,7 @@ export async function billingRound(secret, oidc, { force = false } = {}) {
     const id = `${a.k}|${a.level}`;
     pushed.push(id);
     if (sent.has(id) || S.paypush === false) continue;
-    await notify(secret, a.level === 'r' ? 'Хазин · расходы · срочно' : 'Хазин · расходы', a.text, { url: '/app/?go=hakim&tab=pay' }).catch(() => null);
+    await notify(secret, a.level === 'r' ? 'Хазин · расходы · срочно' : 'Хазин · расходы', a.text, { url: '/app/?go=hakim&tab=pay', agent: 'khazin', kind: a.level === 'r' ? 'spend' : 'info' }).catch(() => null);
   }
   pic.pushed = pushed;
   await rpc('lm_hakim_billing_save', { p_secret: secret, p_day: day, p_data: pic });

@@ -19,6 +19,7 @@ import { googleToken, report as gaReport } from './_ga.js';
 import tls from 'node:tls';
 import { blogLine } from './_blog.js';
 import { billingRound } from './_billing.js';
+import { khRoute, khadijaDigest } from './_khadija.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -60,6 +61,7 @@ export const SERVICES = [
   { k: 'nikah', name: 'Никах', path: '/nikah', expect: '<html', sql: ['nikah', 'nikah-country', 'nikah-wali-link', 'nikah-open', 'nikah-share', 'nikah-name'], deps: [], note: 'Анкеты, вали по ссылке, «Поделиться анкетой» /nikah/a/<код>.' },
   { k: 'halal', name: 'Халяль-сканер', path: '/halal', expect: '<html', sql: ['halal', 'halal-hist'], deps: ['openfoodfacts'], note: 'api/hit.js?halal=page → api/_halal.js, общая база знаков halal.sql.' },
   { k: 'circles', name: 'Круги и чат', path: null, sql: ['chat', 'chat-files', 'chat-reads', 'chat-transcribe', 'circle-ai', 'circle-kick', 'open-circles', 'posts', 'stories', 'dm', 'location', 'nick-search', 'intents', 'profile-path', 'biz-work', 'startup', 'study', 'sisters-circles'], deps: ['anthropic'], note: 'Чаты в Supabase, пуши о сообщениях lm_chat_push, перевод api/translate.js, расшифровка голосовых api/transcribe.js.' },
+  { k: 'khadija', name: 'Хадиджа (секретарша команды)', path: null, sql: ['khadija'], deps: [], note: 'api/_khadija.js: все пуши помощников идут через notify() → khRoute (срочное сразу под её именем, остальное в kh_items), сводки 08:00/20:00 Амстердам (push-tick khadijaCron), «ещё раз» через 30 мин; настройки hakim_settings.s.kh; «Штаб» → Решить (lm_kh_state, lm_kh_seen).' },
   { k: 'katiba', name: 'Марьям Катиба (главный круг)', path: null, sql: ['katiba'], deps: ['anthropic', 'github'], note: 'api/_katiba.js: черновики постов общего круга в 07:30 Амстердам (push-tick, Sonnet), «Для владельца» → Катиба (api/ask.js op katiba), автопубликация в 12:00 только если включена; таблицы katiba_drafts, katiba_cfg; просмотры и нажатия постов circle_post_hits.' },
   { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
   { k: 'sadaqa', name: 'Садака и поддержка', path: null, sql: ['sadaqa'], deps: ['stripe'], note: 'Stripe ещё не настроен, оплат нет.' },
@@ -76,7 +78,7 @@ export const SQL_FNS = {
   'biz-work': 'lm_biz_decision_set', 'blog-comments': 'lm_blog_comment_set', 'chat-files': 'lm_chat_file', 'chat-transcribe': 'lm_chat_tr_save',
   chat: 'lm_chat_reports', 'circle-ai': 'lm_chat_ai_sent_mark', 'circle-kick': 'lm_kicked', 'course-reviews': 'lm_course_review_hide',
   courses: 'lm_course_delete', dm: 'lm_admin_dm_report', 'food-photo': 'lm_photo_give', 'founders-badges': 'lm_founder_tiers', founders: 'lm_admin_founders',
-  ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', 'halal-hist': 'lm_halal_hist_list',
+  ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', khadija: 'lm_kh_state', 'halal-hist': 'lm_halal_hist_list',
   halal: 'lm_halal_decide', intents: 'lm_intents_feed', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
   'nick-search': 'lm_circle_mates', nicks: 'lm_circle_meta', 'nikah-open': 'lm_admin_nikah_act', 'nikah-share': 'lm_nikah_share_join',
   'nikah-wali-link': 'lm_nikah_wali_claim', nikah: 'lm_nikah_withdraw', 'open-circles': 'lm_admin_dua', plans: 'lm_plans_feed', posters: 'lm_admin_posters',
@@ -110,6 +112,8 @@ export const CHECKS = {
   sql: { name: 'SQL в базе', who: 'функции, для которых не запущен SQL', todo: 'Запустить нужный файл из supabase/ в SQL Editor.' },
 };
 const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
+// Хадиджа sends these as «безопасность» (07.12): the robot shield, the domain and its certificate, the mail records.
+const SECURITY = new Set(['captcha', 'domain', 'dns']);
 const SLOW_MS = 3000;
 // Outside services: their speed is not a problem of the site.
 const NOT_SPEED = new Set(['ai', 'mail', 'tg', 'maps', 'captcha', 'ga', 'yt', 'deploy', 'domain', 'dns']);
@@ -372,8 +376,20 @@ function incidentInfo(k, row, extra = {}) {
 
 // ===== notifications =====
 
-export async function notify(secret, title, body, { night = false, url = '/app/?go=hakim' } = {}) {
+/**
+ * Every assistant's push to the owner. Since 07.12.2026 it goes through Хадиджа (api/_khadija.js): the urgent ones at
+ * once, signed «Хадиджа · срочно · от …», the rest wait for her digest at 08:00 / 20:00. Pass `kind` (see KINDS there)
+ * and `agent`; without them she guesses from the title.
+ */
+export async function notify(secret, title, body, opts = {}) {
   const t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
+  if (!t) return 0;
+  return khRoute(secret, t, title, body, opts);
+}
+
+/** A push straight to the owner's phones (and Telegram if Хаким's switch is on). Хадиджа decides when to call it. */
+export async function pushNow(secret, t, title, body, { night = false, url = '/app/?go=hakim' } = {}) {
+  if (!t) t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
   if (!t) return 0;
   const S = t.settings || {};
   const a = amsterdam();
@@ -420,7 +436,8 @@ export async function hakimRound(secret, oidc) {
     if (row && !k.startsWith('slow:') && prev[k] !== false && !open.has(k)) return;
     const r = await inc('open', k, extra.title || `${checkName(k)}: ${row?.note || 'не работает'}`, level, incidentInfo(k, row, extra));
     if (level === 'red' && r && !r.notified && S.urgent !== false) {
-      const n = await notify(secret, 'Хаким · срочно', `${r.title}${r.opened ? `, уже ${minsSince(r.opened)} мин` : ''}.`, { night: CRITICAL.has(k) });
+      const sec = SECURITY.has(k);
+      const n = await notify(secret, 'Хаким · срочно', `${r.title}${r.opened ? `, уже ${minsSince(r.opened)} мин` : ''}.`, { night: CRITICAL.has(k) || sec, agent: 'hakim', kind: sec ? 'security' : 'break' });
       if (n) await inc('notified', k);
     }
     out.push(`open ${k}`);
@@ -430,7 +447,7 @@ export async function hakimRound(secret, oidc) {
     if (!was) return;
     const c = await inc('close', k);
     if (c && was.notified && S.urgent !== false) {
-      await notify(secret, 'Хаким', `Починилось в ${hm(new Date())}: ${c.title}. Не работало ${minsSince(c.opened)} мин.`);
+      await notify(secret, 'Хаким', `Починилось в ${hm(new Date())}: ${c.title}. Не работало ${minsSince(c.opened)} мин.`, { agent: 'hakim', kind: 'fixed', night: CRITICAL.has(k) || SECURITY.has(k) });
       await inc('closed_notified', k);
     }
     out.push(`close ${k}`);
@@ -459,7 +476,7 @@ export async function hakimRound(secret, oidc) {
       if (open.has(`fb:${b.sec}`)) continue;
       const r = await inc('open', `fb:${b.sec}`, `Жалобы: ${b.n} чел. пишут о проблеме в разделе «${b.sec}» за 3 часа («${b.sample || ''}»)`, 'red', { what: 'Обращения людей', who: `${b.n} человек`, todo: 'Открыть «Для владельца» → «Обращения», нажать «Отчёт для Claude».' });
       if (r && !r.notified && S.urgent !== false) {
-        const n = await notify(secret, 'Хаким · жалобы', `${b.n} чел. за 3 часа: «${b.sample || b.sec}». Смотри «Обращения».`);
+        const n = await notify(secret, 'Хаким · жалобы', `${b.n} чел. за 3 часа: «${b.sample || b.sec}». Смотри «Обращения».`, { agent: 'fb', kind: 'crowd' });
         if (n) await inc('notified', `fb:${b.sec}`);
       }
       out.push(`open fb:${b.sec}`);
@@ -584,7 +601,7 @@ ${JSON.stringify(input).slice(0, 60000)}` }],
   await claudeDigest(secret, a.day, { text, k, state, openInc, incidents: data.incidents, commits, gaps, bill, blogData }).catch((e) => console.error('hakim claude digest', e?.message));
   if (S.morning !== false && !force) {
     const head = openInc.length ? `Есть проблем: ${openInc.length}` : 'Всё работает';
-    await notify(secret, 'Хаким', `${head}. Вчера ${k.people} человек, новых входов ${k.signins}${k.errors ? `, ошибок ${k.errors}` : ''}.`);
+    await notify(secret, 'Хаким', `${head}. Вчера ${k.people} человек, новых входов ${k.signins}${k.errors ? `, ошибок ${k.errors}` : ''}.`, { agent: 'hakim', kind: 'morning' });
   }
   return 'saved';
 }
@@ -637,6 +654,7 @@ export async function hakimOwner(secret, jwt, what, client, oidc) {
   if (!secret) return { error: 'PUSH_SECRET is not set for this deployment (preview links have no secrets)' };
   if (what === 'morning') return { ok: true, r: await hakimMorning(secret, client, { force: true }) };
   if (what === 'billing') return { ok: true, r: await billingRound(secret, oidc, { force: true }) };
+  if (what === 'digest') return { ok: true, r: await khadijaDigest(secret, amsterdam().hh < 14 ? 'am' : 'pm', { force: true }) };
   return { ok: true, r: await hakimRound(secret, oidc) };
 }
 
@@ -781,7 +799,7 @@ How to answer:
 - What waits for the owner is in «Решить» (Katiba's drafts, articles to approve, new обращения, Hakim's incidents) and in «Вручную» (halal_queue, guides_queue, guides_reports, reports_chat, reports_dm, open_circles to verify, teachers, nikah, blog_comments). When he asks what to do, say where it is («в "Решить" ждёт…»).
 - Nobody here can publish, change code, the database or settings from this chat. Katiba publishes only by his button in «Решить»; Амин sends a reply only by his «Отправить» in «Решить». If a fix is needed, Хаким offers «подготовлю отчёт для Claude»; if asked for it, Хаким writes a plain block starting with «Отчёт Хакима для Claude:».
 - Never repeat private messages, phone numbers or e-mails of people in full; nicks and counts are fine. No fatwas. His own habits and prayers are for his personal Марьям, not this team.
-${via === 'maryam' ? `- This question comes from Марьям, the owner's personal assistant (she is also Марьям Катиба, so [katiba] does not answer: she has her own data). She will retell the answers to him in her chat. Answer her directly, facts and numbers, no greeting, about 90 words in total, still one paragraph per assistant with its marker.${who && who !== 'all' ? ` She asks only ${who === 'fb' ? 'Обращения [fb]' : who === 'amin' ? 'Амин [amin]' : who === 'khazin' ? 'Хазин [khazin]' : 'Хаким [hakim]'}: only that one answers.` : ''}` : '- About 120 words in total unless he asks for detail; lists as «- » lines; **bold** only for key numbers.'}`;
+${via === 'maryam' ? `- This question comes from Хадиджа, the owner's personal assistant (Хадиджа, the secretary of the whole team; Марьям Катиба is a separate member who leads the main circle, she answers as usual). She will retell the answers to him in her chat. Answer her directly, facts and numbers, no greeting, about 90 words in total, still one paragraph per assistant with its marker.${who && who !== 'all' ? ` She asks only ${who === 'fb' ? 'Обращения [fb]' : who === 'amin' ? 'Амин [amin]' : who === 'khazin' ? 'Хазин [khazin]' : 'Хаким [hakim]'}: only that one answers.` : ''}` : '- About 120 words in total unless he asks for detail; lists as «- » lines; **bold** only for key numbers.'}`;
   try {
     const r = await client.messages.create({ model: SONNET, max_tokens: 2000, system, messages: msgs });
     logUsage(via === 'maryam' ? 'hq-via-maryam' : 'hq-chat', SONNET, r.usage);
