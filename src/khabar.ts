@@ -21,7 +21,12 @@ export interface KhItem {
   post: { views: number; opens: number; pushed: boolean; rx: number; dua: number } | null;
   u?: KhUseful | null;
   look?: NewsLook | null; has_photo?: boolean;
+  meta?: KhMeta | null;
 }
+/** What Хабар did on an item (07.12): the owner's rules he applied, the article he read whole, or only the feed's teaser. */
+export interface KhMeta { rules?: { id: string; t: string }[]; full?: { n: string; w: number } | null; snip?: boolean }
+/** One of the owner's lasting rules («Навыки»). */
+export interface KhRule { id: string; t: string; on?: boolean; at?: string; from?: string }
 /** «Новости с пользой»: what a reader can do with the news (api/_khabar.js usefulOf). */
 export interface KhUseful { topic: KhUTopic; country: string | null; city: string | null; fact: string; fact_en: string; todo: string[]; todo_en: string[] }
 export type KhUTopic = 'ramadan' | 'umrah' | 'mosque' | 'halal' | 'study';
@@ -42,9 +47,9 @@ export const KH_COUNTRY: Record<string, [string, string]> = {
 };
 export const KH_COUNTRIES_ON = ['RU', 'KZ', 'DE', 'NL', 'BG', 'TR'];
 export interface KhUseCfg { on?: Partial<Record<KhUTopic, boolean>>; countries?: string[]; per?: number }
-export interface KhCfg { hired?: boolean; off?: boolean; every?: number; max?: number; src?: Record<string, boolean>; digest?: boolean; digest_at?: string; push?: boolean; useful?: KhUseCfg }
+export interface KhCfg { len?: 's' | 'm' | 'l'; full?: boolean; full_off?: boolean; rules?: KhRule[]; hired?: boolean; off?: boolean; every?: number; max?: number; src?: Record<string, boolean>; digest?: boolean; digest_at?: string; push?: boolean; useful?: KhUseCfg }
 export interface KhabarState {
-  cfg: KhCfg; st: { last?: string; errors?: Record<string, string>; read?: number; error?: string | null };
+  cfg: KhCfg; st: { rule_n?: Record<string, number>; last?: string; errors?: Record<string, string>; read?: number; error?: string | null };
   items: KhItem[];
   day: { read: number; brought: number; published: number; off: Record<string, number> };
   week: { views: number; opens: number; dua: number; posts: number };
@@ -92,3 +97,14 @@ export function khWaiting(s: KhabarState | null): KhItem[] {
 export const khHeld = (s: KhabarState | null) => (s?.items ?? []).filter((x) => x.status === 'held' && Date.parse(x.created) > Date.now() - 2 * 86400000);
 export const khTitle = (body: string) => { const i = body.indexOf('\n'); return i < 0 ? body : body.slice(0, i); };
 export const khText = (body: string) => { const i = body.indexOf('\n'); return i < 0 ? '' : body.slice(i + 1); };
+
+/** «Запомнить»: a new lasting rule for Хабар (the list is small, kept in his settings). */
+export async function khabarRemember(t: string, from = ''): Promise<KhRule[]> {
+  const s = await khabarLoad(1);
+  const rules = (s?.cfg.rules ?? []).slice();
+  const text = t.trim().slice(0, 240);
+  if (!text || rules.some((r) => r.t.trim().toLowerCase() === text.toLowerCase())) return rules;
+  rules.push({ id: `r${Date.now().toString(36)}`, t: text, on: true, at: new Date().toISOString(), from: from.slice(0, 80) });
+  await khabarCfgSet({ rules: rules.slice(-30) });
+  return rules;
+}

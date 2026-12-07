@@ -25,6 +25,15 @@ async function signup(pg, name, email) {
   await pg.waitForURL('**/app/**', { timeout: 8000 });
   await wait(2500);
   for (const t of ['Пропустить', 'Не сейчас', 'Позже']) { const b = pg.locator('button', { hasText: t }); if (await b.count()) await b.first().click().catch(() => {}); }
+  await consent(pg);
+}
+// «Подтверди согласие» covers the screen for a new account: tick both and go on.
+async function consent(pg) {
+  const go = pg.locator('button', { hasText: 'Согласен, продолжить' });
+  if (!(await go.count())) return;
+  const boxes = pg.locator('.cs-sheet .cs-chk input');
+  for (let i = 0; i < await boxes.count(); i++) await boxes.nth(i).check({ force: true }).catch(() => {});
+  await go.click().catch(() => {}); await wait(1200);
 }
 const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', { hasText: t }); if (await b.count()) { await b.first().click(); await wait(1500); } };
 
@@ -66,9 +75,18 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
   try {
     // 1. The owner: a push link opens Хабар's room in «Штаб»
     const O = await L.phone(br, 'O');
+    await O.addLocatorHandler(O.locator('.cs-sheet'), () => consent(O));
     await O.route('**/api/ask', async (rt) => {
       const b = JSON.parse(rt.request().postData() || '{}');
       if (b.op !== 'khabar') return rt.fulfill({ status: 204 });
+      if (b.act === 'rewrite' && /Всегда/.test(b.ask)) {
+        await L.q(`update khabar_items set body = '🇸🇦 ' || body, meta = jsonb_build_object('rules', '[]'::jsonb) where id = $1`, [b.id]);
+        return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ item: { id: b.id }, reply: 'Поставил флаг 🇸🇦.', rule: 'Ставь флаг страны в начале заголовка' }) });
+      }
+      if (b.act === 'rewrite' && b.full) {
+        await L.q(`update khabar_items set body = body || E'\\nКаждой визе дают 90 дней.\\nПродлевать на месте не нужно.', meta = coalesce(meta, '{}') || '{"full": {"n": "SPA", "w": 1800}}' where id = $1`, [b.id]);
+        return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ item: { id: b.id }, reply: 'Открыл статью SPA и дописал два абзаца.' }) });
+      }
       if (b.act === 'rewrite') {
         await L.q(`update khabar_items set body = E'Виза для умры теперь 90 дней\\nС 1 января виза для умры действует 90 дней вместо 30, для паломников из всех стран.', edited = now() where id = $1`, [b.id]);
         return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ item: { id: b.id }, reply: 'Сделал короче, на обоих языках.' }) });
@@ -81,7 +99,7 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
       return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ r: 'read 0, saved 0' }) });
     });
     await signup(O, 'Ильгиз', 'owner@test.dev');
-    await O.goto(BASE + '/app/?go=khabar'); await wait(3500);
+    await O.goto(BASE + '/app/?go=khabar'); await wait(3500); await consent(O);
     check(await O.locator('.hq-room.r-khabar').count() === 1, 'a push link opens Хабар\'s room');
     check(await O.locator('.kh-room .kh-dr.st-draft').count() === 4, 'four news wait');
     const rm = O.locator('.kh-dr', { hasText: 'Казахстана' });
@@ -101,6 +119,18 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     check(await O.locator('.kt-fix p.her', { hasText: 'Сделал короче' }).count() === 1, 'Хабар answers after «Короче»');
     check(await O.locator('.kh-dr', { hasText: 'Виза для умры теперь 90 дней' }).count() === 1, 'the item shows the new text');
     await shot(O, 'kh-2-fix', true);
+    // Хабар учится: «всегда…» → «Запомнить как правило?»
+    await O.locator('.kt-fix textarea').fill('Всегда ставь флаг страны в начале заголовка');
+    await O.locator('.kt-fix button[type=submit]').click(); await wait(2000);
+    check(await O.locator('.kh-keep', { hasText: 'Ставь флаг страны' }).count() === 1, 'Хабар offers to remember a lasting wish');
+    await O.locator('.kh-keep button', { hasText: 'Запомнить' }).click(); await wait(1500);
+    const rl = (await L.q('select cfg from khabar_cfg'))[0].cfg.rules || [];
+    check(rl.length === 1 && rl[0].t === 'Ставь флаг страны в начале заголовка' && rl[0].on === true, 'db: the rule is saved in «Навыки»');
+    check(await O.locator('.kt-fix p.kh-kept').count() === 1, '«Запомнил ✓»');
+    await O.locator('.kt-fix .kt-chips button', { hasText: 'Подробнее из источника' }).click(); await wait(2200);
+    check(await O.locator('.kh-dr', { hasText: 'Продлевать на месте' }).locator('.kh-mnote', { hasText: 'Прочитал статью целиком: SPA' }).count() === 1, '«Подробнее из источника»: fuller text and «Прочитал статью целиком»');
+    check(await O.locator('.kh-dr', { hasText: 'Продлевать на месте' }).locator('.kh-txt p').count() >= 3, 'the fuller text is in paragraphs');
+    await shot(O, 'kh-2b-learn', true);
     await O.locator('.kh-dr', { hasText: 'Виза для умры теперь' }).locator('.kt-acts button.p').click(); await wait(1800);
     await O.locator('.kh-dr', { hasText: 'Пакистане' }).locator('.kt-acts button.p').click(); await wait(1800);
     await O.locator('.kh-dr', { hasText: 'Казани' }).locator('.kt-acts button', { hasText: 'Убрать' }).click(); await wait(1500);
@@ -131,7 +161,20 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     const ucfg = (await L.q('select cfg from khabar_cfg'))[0].cfg.useful || {};
     check(ucfg.on?.study === true && ucfg.per === 3 && ucfg.countries?.includes('FR') && ucfg.countries?.includes('KZ'), 'db: useful topics, countries and per day saved');
     await shot(O, 'kh-3b-useful', true);
+    await O.locator('.kh-room .hk-tabs button', { hasText: 'Навыки' }).click(); await wait(500);
+    check(await O.locator('.kh-room .hk-tabs button', { hasText: 'Навыки · 1' }).count() === 1 && await O.locator('.kh-rule', { hasText: 'Ставь флаг страны' }).count() === 1, '«Навыки» shows the rule');
+    await O.locator('.kh-ruleadd input').fill('Числа пиши цифрами, не словами');
+    await O.locator('.kh-ruleadd button').click(); await wait(1500);
+    await O.locator('.kh-rule', { hasText: 'Ставь флаг' }).locator('.uo-sw').click(); await wait(1200);
+    const rl2 = (await L.q('select cfg from khabar_cfg'))[0].cfg.rules || [];
+    check(rl2.length === 2 && rl2[0].on === false && rl2[1].t.startsWith('Числа'), 'db: a rule added by hand, one switched off');
+    await L.q(`update khabar_cfg set st = st || jsonb_build_object('rule_n', jsonb_build_object($1::text, 4))`, [rl2[1].id]); 
+    await O.locator('.kh-room .hk-tabs button', { hasText: 'Новости' }).click(); await wait(300);
+    await O.locator('.kh-room .hk-tabs button', { hasText: 'Навыки' }).click(); await wait(1500);
+    await shot(O, 'kh-3c-skills', true);
     await O.locator('.kh-room .hk-tabs button', { hasText: 'Настройки' }).click(); await wait(400);
+    await O.locator('.hq-rule', { hasText: 'Длина пересказа' }).locator('button', { hasText: 'Подробно' }).click(); await wait(900);
+    check((await L.q('select cfg from khabar_cfg'))[0].cfg.len === 'l', 'db: length «Подробно»');
     await O.locator('.hq-rule', { hasText: 'Как часто' }).locator('button', { hasText: '6 ч' }).click(); await wait(900);
     check((await L.q('select cfg from khabar_cfg'))[0].cfg.every === 6, 'db: every 6 hours');
     // «Решить» and «Команда»
@@ -186,14 +229,15 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
 
     // 2. A brother: the news in the main circle
     const A = await L.phone(br, 'A');
+    await A.addLocatorHandler(A.locator('.cs-sheet'), () => consent(A));
     await signup(A, 'Абдулла', 'a-kh@test.lm');
     await nav(A, 'Круг');
     await pickGender(A, 'Я брат');
     // The main circle keeps only the team's posts; Хабар's news live in «Living Muslim News», pinned second.
-    await A.goto(BASE + '/app/?common=1'); await wait(3500);
+    await A.goto(BASE + '/app/?common=1'); await wait(3500); await consent(A);
     await A.locator('.ps-tabs button', { hasText: 'Посты' }).click().catch(() => {}); await wait(800);
     check(await A.locator('.ps-card', { hasText: 'Виза для умры' }).count() === 0, 'news are not in the main circle');
-    await A.goto(BASE + '/app/'); await wait(2500); await nav(A, 'Круг'); await wait(1500);
+    await A.goto(BASE + '/app/'); await wait(2500); await consent(A); await nav(A, 'Круг'); await wait(1500);
     check(await A.locator('.lm-news', { hasText: 'Living Muslim News' }).count() === 1, 'the row «Living Muslim News» is there for a new brother');
     await shot(A, 'kh-7-row', true);
     await A.locator('.lm-news').first().click(); await wait(2500);
@@ -214,7 +258,7 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
     await A.locator('.lm-newschips button', { hasText: 'Все' }).click(); await wait(400);
     await A.goBack(); await wait(1200);
     check(await A.locator('.lm-newsov').count() === 0, 'back closes the news circle');
-    await A.goto(BASE + '/app/?news=1'); await wait(3500);
+    await A.goto(BASE + '/app/?news=1'); await wait(3500); await consent(A);
     check(await A.locator('.lm-newsov .ps-card', { hasText: 'Виза для умры' }).count() === 1, '/app/?news=1 opens the news circle');
   } catch (e) {
     console.log('FAILED', e.message); fails++;
