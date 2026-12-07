@@ -91,7 +91,7 @@ import { usePersonReady, useAsks } from './person';
 import { syncPath, usePathReady } from './path';
 import { openSec } from './usage';
 import { PlaceWatch } from './components/AutoPlace';
-import type { Spot } from './autoPlace';
+import { placeGuess, type Spot } from './autoPlace';
 import { tgFields, tgSync } from './together';
 import { refDot, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
 import { one, refSecName } from './components/RefLinks';
@@ -646,7 +646,7 @@ export function App() {
         </button>
       )}
 
-      {!aiOpen && <AssistantFab s={state.settings} newbie={newbie} onOpen={(q) => { setAiAsk(q ?? ''); setAiOpen(true); }} />}
+      {!aiOpen && <AssistantFab s={state.settings} newbie={newbie} facts={{ placeGuess: placeGuess(state), nick: isCloud ? (cachedProfile() ?? undefined)?.nick : undefined }} onGo={go} onOpen={(q) => { setAiAsk(q ?? ''); setAiOpen(true); }} />}
 
       {railOn && <DeskRail state={state} times={times} now={now} place={place.place} nextUp={nextUp} onStart={() => (nextUp ? toToday() : setSheet({ anchor: current }))} onAsk={() => { setAiAsk(''); setAiOpen(true); }} />}
 

@@ -4,6 +4,7 @@
 // B: her line over the «Первая неделя» steps (see Guide.tsx).
 // Limits: section lines at most once per section and 3 a day; ✕ on a bubble stops section lines for that day.
 import type { Settings } from './types';
+import type { Step, Task } from './steps';
 import { signupName } from './cloud';
 import { aiName } from './assistant';
 import { _t } from './i18n';
@@ -14,6 +15,10 @@ export interface Nudge {
   pulse?: { trig: string; sec: string };
   /** Instead of opening the chat, «yes» does this (e.g. the renewal reminder opens the Pro screen). */
   act?: () => void;
+  /** A forgotten step (src/steps.ts): «Не сейчас» and «Мне это не нужно» under it. */
+  step?: Step; taskId?: number | null;
+  /** An answer from «Обращения» told by the assistant. */
+  task?: Task;
 }
 
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };

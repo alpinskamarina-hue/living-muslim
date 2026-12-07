@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { type FbAdmin, type FbItem, fbAdmin, fbSet, fbShot, secName } from '../feedback';
 import { HakimFace } from './AdminHakim';
+import { AdminCamps, AdminStuck, AnswerBox } from './AdminNudges';
+import { nudgeAdmin } from '../steps';
 
 // «Для владельца» → «Обращения» (05.12.2026): what people passed to the team through Юсуф / Марьям.
 // Hakim's notes come from the database (supabase/feedback.sql → lm_fb_admin): how many other people wrote about a
@@ -42,11 +44,28 @@ function report(x: FbItem): string {
   ].filter(Boolean).join('\n');
 }
 
+/** The room of «Обращения»: «Застряли» (07.12.2026), all messages, «Кампании» of the assistants. */
 export function AdminFeedback() {
+  const [v, setV] = useState<'stuck' | 'all' | 'camps'>(() => { try { return (sessionStorage.getItem('lm.fbView') as 'stuck' | 'all' | 'camps') || 'stuck'; } catch { return 'stuck'; } });
+  const pick = (x: typeof v) => { setV(x); try { sessionStorage.setItem('lm.fbView', x); } catch { /* */ } };
+  return (
+    <>
+      <div className="seg adm-fb-f adm-nd-tabs">
+        {([['stuck', 'Застряли'], ['all', 'Все обращения'], ['camps', 'Кампании']] as [typeof v, string][]).map(([k, t]) => (
+          <button key={k} type="button" aria-pressed={v === k} onClick={() => pick(k)}>{t}</button>
+        ))}
+      </div>
+      {v === 'stuck' ? <AdminStuck onAll={() => pick('all')} /> : v === 'camps' ? <AdminCamps /> : <AdminFbAll />}
+    </>
+  );
+}
+
+function AdminFbAll() {
   const [d, setD] = useState<FbAdmin | null | 'err'>(null);
   const [f, setF] = useState<Filter>('all');
   const [days, setDays] = useState(30);
-  const load = () => fbAdmin(days).then((x) => setD(x ?? 'err')).catch(() => setD('err'));
+  const [ans, setAns] = useState<Record<string, string>>({});
+  const load = () => { void nudgeAdmin().then((x) => setAns(x?.answers ?? {})).catch(() => {}); return fbAdmin(days).then((x) => setD(x ?? 'err')).catch(() => setD('err')); };
   useEffect(() => { void load(); }, [days]); // eslint-disable-line react-hooks/exhaustive-deps
   if (d === null) return <p className="page-sub">Загружаю…</p>;
   if (d === 'err') return <p className="page-sub">Не загрузилось. Проверь, что feedback.sql запущен и ты вошёл почтой владельца.</p>;
@@ -70,12 +89,15 @@ export function AdminFeedback() {
         <label className="tiny adm-fb-days">За <select value={days} onChange={(e) => setDays(Number(e.target.value))}>{[7, 30, 90, 180].map((n) => <option key={n} value={n}>{n} дней</option>)}</select></label>
       </section>
       {!list.length && <p className="page-sub">{f === 'all' ? 'Пока никто ничего не передал. Как только кто-то напишет помощнику, это появится здесь.' : 'Здесь пусто.'}</p>}
-      {list.map((x) => <FbCard key={x.id} x={x} onChange={load} />)}
+      {list.map((x) => <FbCard key={x.id} x={x} onChange={load} answered={ans[String(x.id)]} />)}
     </div>
   );
 }
 
-export function FbCard({ x, onChange }: { x: FbItem; onChange: () => void }) {
+const ANS: Record<string, string> = { new: 'ждёт, когда человек зайдёт', shown: 'помощник сказал', done: 'человек прочитал ✓', later: 'ждёт', expired: 'не дошло за 30 дней' };
+
+export function FbCard({ x, onChange, answered }: { x: FbItem; onChange: () => void; answered?: string }) {
+  const [via, setVia] = useState(false);
   const [shot, setShot] = useState<string | null>(null);
   const [reply, setReply] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -103,7 +125,8 @@ export function FbCard({ x, onChange }: { x: FbItem; onChange: () => void }) {
       {x.reply && <p className="tiny adm-fb-reply">Твой ответ: {x.reply}</p>}
       {done && <p className="tiny">{STATUS[x.status]}{x.done_at ? ` ${when(x.done_at)}` : ''}{(x.status === 'done' && x.notify) || x.reply ? (x.delivered ? ' · человеку сообщено ✓' : ' · помощник скажет человеку при следующем открытии') : ''}</p>}
       {!done && x.status !== 'new' && <p className="tiny">Статус: {STATUS[x.status]}</p>}
-      {reply !== null ? (
+      {answered && <p className="tiny adm-fb-reply">Ответ через помощника: {ANS[answered] ?? answered}</p>}
+      {via ? <AnswerBox ids={[x.id]} onCancel={() => setVia(false)} onDone={() => { setVia(false); onChange(); }} /> : reply !== null ? (
         <div className="adm-fb-rep">
           <textarea rows={3} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Что передать человеку? Помощник скажет это в чате от команды." />
           <div className="adm-fb-acts">
@@ -116,6 +139,7 @@ export function FbCard({ x, onChange }: { x: FbItem; onChange: () => void }) {
           {x.kind === 'bug' && !done && <button type="button" className="p" onClick={() => { void navigator.clipboard?.writeText(report(x)).then(() => setCopied(true)); }}>{copied ? 'Скопировано ✓' : 'Отчёт для Claude'}</button>}
           {x.kind === 'idea' && !done && x.status !== 'plan' && <button type="button" disabled={busy} onClick={() => set('plan')}>В план</button>}
           {x.kind === 'idea' && !done && x.status !== 'later' && <button type="button" disabled={busy} onClick={() => set('later')}>Позже</button>}
+          {x.kind !== 'praise' && !done && !answered && <button type="button" disabled={busy} onClick={() => setVia(true)}>Через помощника</button>}
           {x.kind !== 'praise' && <button type="button" disabled={busy} onClick={() => setReply(x.reply || '')}>Ответить</button>}
           {!done && (x.kind === 'bug' || x.kind === 'idea') && <button type="button" disabled={busy} onClick={() => set('done')}>{x.kind === 'bug' ? 'Починили ✓' : 'Сделано ✓'}</button>}
           {!done && <button type="button" disabled={busy} onClick={() => set('closed')}>Закрыть</button>}

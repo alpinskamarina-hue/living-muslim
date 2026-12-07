@@ -67,6 +67,7 @@ export const SERVICES = [
   { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
   { k: 'sadaqa', name: 'Садака и поддержка', path: null, sql: ['sadaqa'], deps: ['stripe'], note: 'Stripe ещё не настроен, оплат нет.' },
   { k: 'feedback', name: 'Обращения (жалобы и пожелания)', path: null, sql: ['feedback'], deps: ['anthropic'], note: 'Помощник (api/ask.js, инструмент send_feedback в api/_tools.js) передаёт сообщение после согласия человека: src/feedback.ts → rpc lm_fb_send (таблица lm_feedback, с устройством, последней ошибкой из src/errlog.ts и скриншотом). Вопрос «Всё ли получается?» в пузыре помощника (AssistantFab). «Для владельца» → «Обращения» (AdminFeedback.tsx, lm_fb_admin, lm_fb_set); ответ и «Починили» доходят человеку через lm_fb_news в чате помощника. Пуш Хакима, если одна проблема у 3+ человек за 3 часа (lm_fb_burst).' },
+  { k: 'nudges', name: 'Забытые шаги и задания помощникам', path: null, sql: ['nudges'], deps: [], note: 'src/steps.ts: Юсуф/Марьям сами напоминают о шагах (аккаунт, город, ник, письма, установка) пузырём у круглой кнопки (AssistantFab), не раньше 3-го дня, не чаще раза в 3 дня; очередь lm_nudges: ответы из «Обращения» → «Застряли»/«Через помощника» (lm_nudge_answer) и кампании Штаба (lm_nudge_camp, AdminNudges.tsx); раз в день телефон шлёт lm_nudge_steps_put; Аналитика → «Незавершённые шаги» (lm_nudge_stats); 3+ застрявших → задача Хадидже (lm_nudge_stuck_due).' },
   { k: 'amin', name: 'Амин (почта)', path: null, sql: ['amin'], deps: ['zoho', 'anthropic'], note: 'api/_amin.js: каждые 15 минут (push-tick, минуты 2/17/32/47) читает ящик Zoho admin@living-muslim.app по OAuth владельца (accounts.zoho.eu, ключи в amin_cfg), сортирует письма (Sonnet): спам → папка «Амин · убрано», сервисные → мне (таблица amin_mail, cat service, act = нужно действие владельца), вопросы людей → «Обращения» (lm_amin_fb), люди/инвесторы/партнёры → «Решить» с черновиком. Отправляет с hello@ только по «Отправить» владельца (api/ask.js op amin). Ошибки раунда в amin_cfg.st (error, block = тариф Zoho без API).' },
   { k: 'khazin', name: 'Хазин (казна)', path: null, sql: ['khazin', 'crypto-pay'], deps: [], note: 'api/_khazin.js: каждые 15 минут (push-tick, минуты 7/22/37/52), только если владелец нанял Хазина: спрашивает NOWPayments о зависших оплатах (lm_khazin_cron → /payment/{id} → lm_crypto_update), недоплаты в «Решить» с пушем, письмо «Pro заканчивается через 3 дня» (Brevo), сводка в 08:00. Комната: src/components/AdminKhazin.tsx.' },
   { k: 'billing', name: 'Оплаты (Хазин, расходы)', path: null, sql: ['billing'], deps: ['anthropic', 'vercel', 'gmaps'], note: 'api/_billing.js: раз в день в 06:30 Амстердам и по «Обновить» картина оплат в hakim_billing (Vercel Pro по токену VERCEL_BILLING_TOKEN, AI Gateway /v1/credits по OIDC, Google Карты из бюджета €10 через Pub/Sub lm-billing-hakim, Treg и Claude по отметкам владельца hakim_marks, Supabase и Brevo лимиты). Каждый ответ Claude считается в api/_aicost.js (aiClient(src) → rpc lm_ai_cost_add, таблица lm_ai_cost); отказ «мало средств» → lm_ai_cost_err → срочный пуш из круга проверок. Вкладка «Оплаты» у Хакима (src/components/HakimPay.tsx).' },
@@ -84,7 +85,7 @@ export const SERVICES = [
 
 /** One database function per SQL file: if it is missing, that file was not run in Supabase. */
 export const SQL_FNS = {
-  admin: 'lm_admin_stats', assistant: 'lm_ai_take', backup: 'lm_move_take', 'basket-peek': 'lm_basket_peek', basket: 'lm_basket_leave',
+  admin: 'lm_admin_stats', nudges: 'lm_nudge_next', assistant: 'lm_ai_take', backup: 'lm_move_take', 'basket-peek': 'lm_basket_peek', basket: 'lm_basket_leave',
   'biz-work': 'lm_biz_decision_set', 'blog-comments': 'lm_blog_comment_set', 'chat-files': 'lm_chat_file', 'chat-transcribe': 'lm_chat_tr_save',
   chat: 'lm_chat_reports', 'circle-ai': 'lm_chat_ai_sent_mark', 'circle-kick': 'lm_kicked', 'course-reviews': 'lm_course_review_hide',
   courses: 'lm_course_delete', dm: 'lm_admin_dm_report', 'food-photo': 'lm_photo_give', 'founders-badges': 'lm_founder_tiers', founders: 'lm_admin_founders',
@@ -511,6 +512,16 @@ export async function hakimRound(secret, oidc) {
       out.push(`open fb:${b.sec}`);
     }
     for (const k of open.keys()) if (k.startsWith('fb:') && !now.has(k)) await settle(k);
+  }
+  // «Застряли» (07.12.2026, supabase/nudges.sql): 3+ people stuck in one section within a week → «улучшить экран» into
+  // Хадиджа's digest (not urgent), once a week per section. People themselves get answers through their Юсуф / Марьям.
+  const stuck = await rpc('lm_nudge_stuck_due', { p_secret: secret }).catch(() => null);
+  if (Array.isArray(stuck)) {
+    for (const g of stuck.slice(0, 3)) {
+      await notify(secret, 'Обращения · улучшить экран', `${g.n} чел. за неделю застряли в разделе «${g.sec}» («${g.sample || ''}»). Предлагаю сделать это место понятнее; людям можно ответить через их помощников: «Обращения» → «Застряли».`, { agent: 'fb', kind: 'stuck' });
+      await rpc('lm_nudge_stuck_told', { p_secret: secret, p_sec: g.sec, p_n: g.n }).catch(() => null);
+      out.push(`stuck ${g.sec}`);
+    }
   }
   // Claude refused answers for money in the last 20 minutes (api/_aicost.js): every assistant is silent.
   const money = await rpc('lm_hakim_ai_err', { p_secret: secret, p_min: 20 }).catch(() => null);
