@@ -27,16 +27,17 @@ export const SF_SRC: Record<string, string> = { khabar: 'Хабар', blog: 'б�
 
 export type SfStatus = 'plan' | 'todo' | 'script' | 'shoot' | 'ready' | 'sched' | 'out' | 'skip' | 'fail';
 export interface SfFrame { t: string; d: string; prompt: string; img: string; err?: string }
+export interface SfSlide { d: string; prompt: string; img: string; err?: string }
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; sura?: number; ayah?: number };
+  script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; sura?: number; ayah?: number };
   media: { video?: string; cover?: string; img?: string; size?: number };
   pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>> };
   err: string; edited: string | null;
 }
 export interface SfCfg {
-  hired?: boolean; off?: boolean; budget?: number; tg_chat?: string; plan_dow?: number; plan_hh?: number; reels?: number; tgs?: number;
+  hired?: boolean; off?: boolean; budget?: number; tg_chat?: string; plan_dow?: number; plan_hh?: number; reels?: number; tgs?: number; igs?: number;
   model?: string; dur?: number; tg_auto?: boolean; plats?: SfPlat[]; voice?: string[]; yt_private?: boolean;
   apps?: { yt?: { id: string; secret: boolean | string }; ig?: { id: string; secret: boolean | string } };
 }
@@ -65,6 +66,11 @@ export const safirLoad = (days = 14) => rpc<SafirState | null>('lm_safir_state',
 export const safirCfgSet = (c: Omit<SfCfg, 'apps'> & { disc?: SfPlat; apps?: Record<string, { id: string; secret: string }> }) => rpc<SfCfg>('lm_safir_cfg_set', { p_cfg: c });
 export const safirAct = (id: number | null, act: 'plan_ok' | 'go' | 'skip' | 'back', at?: string) => rpc<{ r: string; n?: number }>('lm_safir_act', { p_id: id, p_act: act, p_at: at ?? null });
 export const safirEdit = (id: number, patch: Record<string, unknown>) => rpc<SfItem | null>('lm_safir_edit', { p_id: id, p_patch: patch });
+
+/** A post that goes only to Instagram (a carousel), kept as kind tg. */
+export const sfIsIg = (x: Pick<SfItem, 'kind' | 'plats' | 'script'>) => x.kind === 'tg' && (x.script?.fmt === 'ig' || (x.plats.length > 0 && !x.plats.includes('tg')));
+/** Its text and pictures are written already. */
+export const sfHasDraft = (x: SfItem) => Boolean(x.kind === 'reel' ? x.script?.video_prompt : sfIsIg(x) ? x.script?.slides?.length : x.script?.text);
 
 /** What waits for the owner in «Решить»: the plan to approve, reels to shoot, ready things to publish, failures. */
 export function sfWaiting(s: SafirState | null) {
