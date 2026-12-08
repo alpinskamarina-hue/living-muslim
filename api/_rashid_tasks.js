@@ -48,6 +48,22 @@ export async function rashidBlogTasks(req, res) {
   }
 }
 
+/** GET /api/hit?blog=review: the same list as blog/_review.json, but live (08.12.2026). GitHub runs the 20-minute
+ *  workflow only 2–3 times a day, so the file on the branch blog-review can be hours behind Ильгиз's «Поправить».
+ *  The authors read this first and the file only as a fallback. Public, like the file. */
+export async function blogReviewLive(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const d = await rpc('lm_blog_review', {});
+    const list = await rashidTasksFor(process.env.PUSH_SECRET, 'blog', { take: 'авторы «SEO Geo» получили в /api/hit?blog=review', doneDays: 14 }).catch(() => []);
+    const tasks = list.map((x) => ({ id: x.id, from: 'Рашид (SEO и GEO)', task: x.t, why: x.why || '', status: x.st === 'done' ? 'done' : 'todo', sent: x.sent || x.at, result: x.res || '' }));
+    const articles = d?.articles || [];
+    return res.status(200).json({ updated: d?.updated || new Date().toISOString(), to_fix: articles.filter((a) => a.status === 'fix').length, articles, tasks });
+  } catch (e) {
+    return res.status(502).json({ error: String(e?.message || e).slice(0, 120) });
+  }
+}
+
 // ---------- tasks between the team (07.12.2026, Ильгиз «давай»: any assistant can give a task by his word; by
 // themselves only in their own area: Рашид → Хаким technical SEO breakages, Хаким → Рашид pages fixed again; Хадиджа
 // watches the stuck ones). The same list as Рашид's tasks.
