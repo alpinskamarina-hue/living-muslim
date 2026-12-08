@@ -39,7 +39,7 @@ faq:
     a: "Yes, you can call on Allah in any language. The time before dawn is especially valuable for dua and seeking forgiveness (Bukhari 1145)."
 ---
 
-Suhoor (also called sehri) is the pre-dawn meal that starts a day of fasting. Search for "suhoor dua" and you will find many different texts. Here is what to say before and after eating, how to make the niyyah for fasting, and why these minutes before Fajr matter so much.
+Suhoor (also called sehri) is the pre-dawn meal that starts a day of fasting. Search for "suhoor dua" and you will find many different texts. Here is what to say before and after eating, how to make the niyyah for fasting, and why these minutes before Fajr (the dawn prayer, whose time begins at dawn) matter so much.
 
 ## Is there a special dua for suhoor?
 
@@ -73,9 +73,9 @@ source: Worded by scholars, not the text of a hadith
 
 Scholars wrote these words to help people express the intention. You may say them, but the fast rests on the decision of the heart, not on exact words.
 
-## When to make the niyyah: the schools of fiqh
+## When should you make the niyyah for fasting in each madhhab?
 
-Scholars differ here. The table only shows their views; choose together with the imam of your community.
+Scholars of the different madhhabs (schools of Islamic law) differ here. The table only shows their views; choose together with the imam of your community.
 
 | School | When the intention for a Ramadan fast is made |
 |---|---|
@@ -86,7 +86,7 @@ Scholars differ here. The table only shows their views; choose together with the
 
 ## Why suhoor matters
 
-- **It carries blessing.** The Prophet ﷺ said: "Take suhoor, for in suhoor there is blessing" (Bukhari 1923; Muslim 1095).
+- **It carries blessing.** The Prophet ﷺ said: "Take suhoor, for in suhoor there is blessing (barakah)" (Bukhari 1923; Muslim 1095).
 - **It sets our fast apart.** "The difference between our fasting and that of the People of the Book is eating suhoor" (Muslim 1096).
 - **It is eaten late, not the night before.** Zayd ibn Thabit said that between suhoor with the Prophet ﷺ and the prayer there was about the time it takes to recite fifty verses (Bukhari 1921).
 - **Even a simple suhoor is good.** "How excellent dates are as the believer's suhoor" (Abu Dawud 2345).
@@ -97,7 +97,9 @@ Scholars differ here. The table only shows their views; choose together with the
 
 Allah says: "Eat and drink until the white thread of dawn becomes distinct to you from the black thread. Then complete the fast until the night" ([Quran 2:187](/en/quran/2)). You may eat and drink [until Fajr time begins](/en/prayer). Many timetables also show "imsak" 5 to 10 minutes before Fajr as a safety margin.
 
-Find exact suhoor and iftar times for your city in the [Ramadan 2027 timetable](/en/blog/ramadan-timetable-2027/) or in the [Ramadan service](/en/ramadan), which shows suhoor and iftar times by city.
+Find exact suhoor and iftar times for your city in the [Ramadan 2027 timetable](/en/blog/ramadan-timetable-2027/) or in the [Ramadan service](/en/ramadan). Living Muslim is a free app for Muslims in English and Russian, and it shows suhoor and iftar times for your city. For example: [Ramadan 2027 in Amsterdam](/en/ramadan-2027/amsterdam), [in Berlin](/en/ramadan-2027/berlin), [in Moscow](/en/ramadan-2027/moscow).
+
+The diagram below shows the night before a day of fasting, from Isha (the night prayer) to the start of Fajr.
 
 <figure class="scheme">
 <svg viewBox="0 0 680 170" role="img" aria-label="The night before a fast: Isha, sleep, suhoor in the last third of the night with dua and niyyah, the start of Fajr">
@@ -125,3 +127,5 @@ Allah praises those who "seek forgiveness before dawn" ([Quran 3:17](/en/quran/3
 3. **Renew your intention** for today's fast.
 
 And in the evening, when it is time to break the fast, you will need the [dua for breaking the fast](/en/blog/dua-for-breaking-fast/).
+
+*This article was prepared with the help of AI and checked against the sources below; Ilgiz Yusupov reviewed it before publication.*
