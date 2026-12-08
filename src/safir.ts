@@ -31,7 +31,7 @@ export interface SfSlide { d: string; prompt: string; img: string; err?: string 
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; sura?: number; ayah?: number };
+  script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number };
   media: { video?: string; cover?: string; img?: string; size?: number };
   pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>> };
   err: string; edited: string | null;
@@ -68,7 +68,7 @@ export const safirAct = (id: number | null, act: 'plan_ok' | 'go' | 'skip' | 'ba
 export const safirEdit = (id: number, patch: Record<string, unknown>) => rpc<SfItem | null>('lm_safir_edit', { p_id: id, p_patch: patch });
 
 /** A post that goes only to Instagram (a carousel), kept as kind tg. */
-export const sfIsIg = (x: Pick<SfItem, 'kind' | 'plats' | 'script'>) => x.kind === 'tg' && (x.script?.fmt === 'ig' || (x.plats.length > 0 && !x.plats.includes('tg')));
+export const sfIsIg = (x: Pick<SfItem, 'kind' | 'plats' | 'script'>) => x.kind === 'tg' && x.script?.fmt === 'ig';
 /** The caption as Instagram gets it (api/_safir.js igCaption): Russian only, no links → «Ссылка в профиле», hashtags at the end. */
 export function sfIgCaption(x: SfItem) {
   const sc = x.script || {};
@@ -95,3 +95,47 @@ export function sfWaiting(s: SafirState | null) {
     fail: it.filter((x) => x.status === 'fail' && Date.parse(x.at || x.created) > Date.now() - 3 * 86400000),
   };
 }
+
+// ===== a channel post edited by hand (the same rules as tgParse in api/_safir.js) =====
+interface SfTgParts { title?: string; ayah?: { ar: string; ru: string; name: string; ref: string }; quote?: string; paras: string[]; cta?: string }
+const nb = (x?: string) => String(x || '').replace(/\s+/g, ' ').trim();
+/** Text → parts: an empty line starts a new paragraph, the first short line is the title, the Arabic is the ayah, 👉 is the link. */
+export function sfTgParse(text: string, hint: Partial<SfTgParts> = {}): SfTgParts {
+  const t = String(text || '').replace(/\r/g, '').trim();
+  const blocks = (/\n[ \t]*\n/.test(t) ? t.split(/\n[ \t]*\n+/) : t.split(/\n+/))
+    .map((x) => x.split('\n').map((l) => l.trim()).filter(Boolean).join('\n')).filter(Boolean);
+  const p: SfTgParts = { paras: [] };
+  blocks.forEach((b, i) => {
+    if (/^(https?:\/\/)?living-muslim\.app\S*$/.test(b)) return;
+    const c = b.match(/^👉\s*([\s\S]*?)(?::?\s*(?:https?:\/\/)?living-muslim\.app\S*)?$/);
+    if (c && !b.includes('\n')) { p.cta = c[1].replace(/:\s*$/, '').trim(); return; }
+    if (/[؀-ۿ]/.test(b) && !/[а-яёa-z]/i.test(b) && !p.ayah) { p.ayah = { ar: b, ru: '', name: '', ref: '' }; return; }
+    const m = b.match(/^«([\s\S]+)»\s*(?:\(сура ([^,]+), ([^)]+)\)|[—-]\s*сура ([^,\n]+), (.+))$/);
+    if (m && p.ayah && !p.ayah.ru) { Object.assign(p.ayah, { ru: m[1].trim(), name: (m[2] || m[4]).trim(), ref: (m[3] || m[5]).trim() }); return; }
+    if (hint.title && nb(b) === nb(hint.title) && !p.title) { p.title = b; return; }
+    if (hint.quote && nb(b) === nb(hint.quote) && !p.quote) { p.quote = b; return; }
+    if (i === 0 && !hint.title && !p.title && b.length <= 80 && !b.includes('\n') && !/[.!?…:,;]$/.test(b) && /[а-яё]/i.test(b)) { p.title = b; return; }
+    p.paras.push(b);
+  });
+  if (p.ayah && !p.ayah.ru) { p.paras.unshift(p.ayah.ar); delete p.ayah; }
+  return p;
+}
+const escT = (t: string) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** How the edited text will look in the channel (Telegram HTML, as the server sends it). */
+export function sfTgHtml(x: Pick<SfItem, 'id' | 'link'>, text: string, hint: Partial<SfTgParts> = {}) {
+  const p = sfTgParse(text, hint);
+  const url = `https://living-muslim.app${x.link && x.link !== '/' ? x.link : ''}?src=s${x.id}`;
+  const H: string[] = [];
+  if (p.title) H.push(`<b>${escT(p.title)}</b>`);
+  if (p.ayah) H.push(`<b>${escT(p.ayah.ar)}</b>`, `<blockquote><i>«${escT(p.ayah.ru)}»</i>\n— сура ${escT(p.ayah.name)}, ${escT(p.ayah.ref)}</blockquote>`);
+  if (p.quote) H.push(`<blockquote><i>${escT(p.quote)}</i></blockquote>`);
+  for (const z of p.paras) H.push(escT(z).replace(/^(Что сделать сегодня:|Сегодня:|Совет:)/, '<b>$1</b>'));
+  H.push(`👉 <a href="${escT(url)}" target="_blank" rel="noopener">${escT(p.cta || 'Открыть в приложении')}</a>`);
+  return H.join('\n\n');
+}
+/** He changed the words by hand: the text no longer matches what Сафир wrote. */
+export const sfTgEdited = (x: SfItem) => {
+  const sc = x.script || {};
+  const bare = (t?: string) => String(t || '').replace(/👉[^\n]*/g, '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  return Boolean(sc.text && sc.html && bare(sc.html) !== bare(sc.text));
+};

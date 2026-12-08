@@ -340,7 +340,8 @@ const IGPOST_TOOL = {
   },
 };
 /** A post that goes only to Instagram (a carousel): kept as kind tg with script.fmt 'ig'. */
-export const isIgPost = (d) => d.kind === 'tg' && (d.script?.fmt === 'ig' || (Array.isArray(d.plats) && d.plats.length > 0 && !d.plats.includes('tg')));
+// only by its own mark: a channel post sent to Instagram alone (Telegram switched off) stays a channel post
+export const isIgPost = (d) => d.kind === 'tg' && d.script?.fmt === 'ig';
 const linkOf = (d) => `${SITE}${d.link && d.link !== '/' ? d.link : ''}?src=s${d.id}`;
 
 // ---------- how a Telegram post looks (Ильгиз 08.12: by paragraphs, beautiful) ----------
@@ -367,23 +368,44 @@ export function tgPost(d, p) {
 }
 /** The visible length of Telegram HTML (the caption of a photo may hold 1024 of them). */
 const htmlLen = (h) => String(h).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').length;
-/** A post written before 08.12 (one plain text): split into paragraphs, the Arabic alone, the bare address → a word link. */
-export function tgFromText(d, text) {
-  const lines = String(text || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
-  if (lines.length && /^(https?:\/\/)?living-muslim\.app\S*$/.test(lines[lines.length - 1])) lines.pop(); // the address becomes a word link
+/** Plain text of a post → its parts. Blocks are split by an empty line (Ильгиз edits the text by hand: an empty line = a new
+ * paragraph); an old post without empty lines is split by lines. The first short line is the bold title, the Arabic alone is the
+ * ayah, «…» with «— сура» under it is its translation, the line with 👉 is the word link. hint = the parts it was written with. */
+export function tgParse(text, hint = {}) {
+  const t = String(text || '').replace(/\r/g, '').trim();
+  const nb = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+  const blocks = (/\n[ \t]*\n/.test(t) ? t.split(/\n[ \t]*\n+/) : t.split(/\n+/))
+    .map((x) => x.split('\n').map((l) => l.trim()).filter(Boolean).join('\n')).filter(Boolean);
   const p = { paras: [] };
-  for (const l of lines) {
-    if (/[\u0600-\u06FF]/.test(l) && !/[а-яё]/i.test(l) && !p.ayah) { p.ayah = { ar: l, ru: '', name: '', ref: '' }; continue; }
-    const m = l.match(/^«(.+)»\s*\(сура ([^,]+), ([\d:–-]+)\)$/);
-    if (m && p.ayah && !p.ayah.ru) { Object.assign(p.ayah, { ru: m[1], name: m[2], ref: m[3] }); continue; }
-    p.paras.push(l);
-  }
+  blocks.forEach((b, i) => {
+    if (/^(https?:\/\/)?living-muslim\.app\S*$/.test(b)) return; // a bare address becomes the word link
+    const c = b.match(/^👉\s*([\s\S]*?)(?::?\s*(?:https?:\/\/)?living-muslim\.app\S*)?$/);
+    if (c && !b.includes('\n')) { p.cta = c[1].replace(/:\s*$/, '').trim(); return; }
+    if (/[\u0600-\u06FF]/.test(b) && !/[а-яёa-z]/i.test(b) && !p.ayah) { p.ayah = { ar: b, ru: '', name: '', ref: '' }; return; }
+    const m = b.match(/^«([\s\S]+)»\s*(?:\(сура ([^,]+), ([^)]+)\)|[—-]\s*сура ([^,\n]+), (.+))$/);
+    if (m && p.ayah && !p.ayah.ru) { Object.assign(p.ayah, { ru: m[1].trim(), name: (m[2] || m[4]).trim(), ref: (m[3] || m[5]).trim() }); return; }
+    if (hint.title && nb(b) === nb(hint.title) && !p.title) { p.title = b; return; }
+    if (hint.quote && nb(b) === nb(hint.quote) && !p.quote) { p.quote = b; return; }
+    if (i === 0 && !hint.title && !p.title && b.length <= 80 && !b.includes('\n') && !/[.!?…:,;]$/.test(b) && /[а-яё]/i.test(b)) { p.title = b; return; }
+    p.paras.push(b);
+  });
   if (p.ayah && !p.ayah.ru) { p.paras.unshift(p.ayah.ar); delete p.ayah; }
-  const r = tgPost(d, p);
-  return r;
+  return p;
 }
-/** Telegram HTML of any post: the new ones keep it, the old ones are made from their text. */
-const tgHtmlOf = (d) => (d.script?.parts?.paras?.length ? tgPost(d, d.script.parts).html : d.script?.html && /\n\n/.test(d.script.html) ? d.script.html : tgFromText(d, d.script?.text).html);
+export const tgFromText = (d, text, hint) => tgPost(d, tgParse(text, hint));
+/** The words of a post without its link line: to see whether he changed the text by hand. */
+const bare = (t) => String(t || '').replace(/👉[^\n]*/g, '').replace(/\s+/g, ' ').trim();
+/** Telegram HTML of any post: from its parts while the text is as Сафир wrote it, from the text once Ильгиз edited it. */
+function tgHtmlOf(d) {
+  const s = d.script || {};
+  if (s.parts?.paras?.length) {
+    const r = tgPost(d, s.parts);
+    if (!s.text || bare(r.text) === bare(s.text)) return r.html;
+    return tgFromText(d, s.text, s.parts).html;
+  }
+  if (s.html && /\n\n/.test(s.html) && !s.text) return s.html;
+  return tgFromText(d, s.text).html;
+}
 /** The caption of a reel in the channel: bold title, the caption by paragraphs, the word link, the tags. */
 function reelHtml(d) {
   const s = d.script || {};
@@ -847,7 +869,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const d = (data?.items || []).find((x) => x.id === Number(b.id));
       if (!d || !['plan', 'todo', 'script', 'ready', 'fail'].includes(d.status)) return res.status(400).json({ error: 'state' });
       const ask = b.act === 'redo' ? 'Напиши заново, другой подход к той же теме, новые кадры.' : String(b.ask || '').slice(0, 600);
-      if (b.act === 'redo') d.script = {};
+      if (b.act === 'redo') d.script = d.script?.fmt ? { fmt: d.script.fmt } : {};
       const s = await writeOne(secret, client, data.cfg || {}, d, oidc, ask);
       return res.status(200).json({ ok: true, script: s });
     }

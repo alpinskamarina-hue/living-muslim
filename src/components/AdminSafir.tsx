@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import {
-  SF_DEF_VIDEO, SF_PLAT, SF_PLATS, SF_SRC, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIgCaption, sfIsIg, sfWaiting,
+  SF_DEF_VIDEO, SF_PLAT, SF_PLATS, SF_SRC, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIgCaption, sfIsIg, sfTgEdited, sfTgHtml, sfWaiting,
   type SafirState, type SfCfg, type SfItem, type SfPlat,
 } from '../safir';
 
@@ -105,23 +105,49 @@ function Look({ x }: { x: SfItem }) {
   }
   if (!sc.text) return null;
   // as in the channel: the HTML the server made (its words are escaped there), or the old plain text by paragraphs
-  const html = sc.html ? (/\n\n/.test(sc.html) ? sc.html : sc.html.replace(/\n(?!— )/g, '\n\n')) : tgOld(sc.text);
+  const html = sc.html && !sfTgEdited(x) ? (/\n\n/.test(sc.html) ? sc.html : sc.html.replace(/\n(?!— )/g, '\n\n')) : sfTgHtml(x, sc.text, sc.parts);
   return <>
     <div className="sf-post sf-tgp">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p dangerouslySetInnerHTML={{ __html: html }} /></div>
     {x.plats.includes('ig') && <IgLook x={x} />}
   </>;
 }
 
-const escH = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-/** A post written before the new look: every line a paragraph, the Arabic in bold, the address as a word link. */
-function tgOld(text: string) {
-  return text.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => (/^(https?:\/\/)?living-muslim\.app\S*$/.test(l) ? `👉 <a href="https://${escH(l.replace(/^https?:\/\//, ''))}" target="_blank" rel="noopener">Открыть в приложении</a>` : /[\u0600-\u06FF]/.test(l) && !/[а-яё]/i.test(l) ? `<b>${escH(l)}</b>` : escH(l))).join('\n\n');
+/** «Редактировать текст»: the words right in the post. A channel post is one text (an empty line = a new paragraph);
+ * an Instagram post and a reel have the caption and the tags. */
+function EditText({ x, onDone }: { x: SfItem; onDone: () => void }) {
+  const sc = x.script || {};
+  const tg = x.kind === 'tg' && !sfIsIg(x);
+  const [text, setText] = useState(tg ? sc.text || '' : sc.caption || '');
+  const [tags, setTags] = useState((sc.tags || []).map((t) => `#${String(t).replace(/^#/, '')}`).join(' '));
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    const patch: Record<string, unknown> = tg ? { text: text.trim() } : { caption: text.trim(), tags: tags.split(/[\s,]+/).map((t) => t.replace(/^#/, '')).filter(Boolean).slice(0, 30) };
+    const r = await safirEdit(x.id, patch).catch(() => null);
+    setBusy(false);
+    if (!r) { alert('Не сохранилось. Обнови страницу.'); return; }
+    onDone();
+  };
+  const rows = Math.min(24, Math.max(8, text.split('\n').length + 2));
+  return (
+    <div className="sf-edit">
+      <p className="tiny">{tg ? 'Пустая строка — новый абзац. Первая короткая строка — жирный заголовок. Строку с 👉 оставь: это ссылка, её текст можно поменять.' : 'Первая строка видна до «ещё» (до 125 знаков). Ссылки Instagram не открывает: Сафир заменит их на «👉 Ссылка в профиле».'}</p>
+      <textarea value={text} rows={rows} maxLength={tg ? 4000 : 2200} onChange={(e) => setText(e.target.value)} />
+      {!tg && <label className="sf-tags">Хэштеги<input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="#ислам #коран" /></label>}
+      {tg && text.trim() && <div className="sf-post sf-tgp"><small>Так будет в Telegram</small><p dangerouslySetInnerHTML={{ __html: sfTgHtml(x, text, sc.parts) }} /></div>}
+      <div className="kt-acts">
+        <button type="button" className="p" disabled={busy || !text.trim()} onClick={save}>{busy ? '…' : 'Сохранить'}</button>
+        <button type="button" disabled={busy} onClick={onDone}>Отмена</button>
+      </div>
+    </div>
+  );
 }
 
 /** One item of the plan, opened: its draft, «Поправить», «Убрать». */
 function PlanItem({ x, reload }: { x: SfItem; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const [fix, setFix] = useState(false);
+  const [edit, setEdit] = useState(false);
   const [say, setSay] = useState('');
   const draft = sfHasDraft(x);
   const now = async () => {
@@ -140,7 +166,9 @@ function PlanItem({ x, reload }: { x: SfItem; reload: () => void }) {
       {x.err && <p className="bs-warn">{x.err}</p>}
       {say && <p className="tiny" role="status">{say}</p>}
       {fix && <Fix x={x} onSaved={reload} />}
+      {edit && <EditText x={x} onDone={() => { setEdit(false); reload(); }} />}
       <div className="kt-acts">
+        {draft && !edit && <button type="button" disabled={busy} onClick={() => setEdit(true)}>Редактировать текст</button>}
         {draft && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
         <button type="button" disabled={busy} onClick={() => safirAct(x.id, 'skip').then(reload)}>Убрать</button>
       </div>
@@ -206,6 +234,7 @@ function When({ x, conn, onSaved }: { x: SfItem; conn: SafirState['conn']; onSav
 
 export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: () => void }) {
   const [fix, setFix] = useState(false);
+  const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [say, setSay] = useState('');
   const sc = x.script || {};
@@ -260,6 +289,7 @@ export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
       {x.err && x.status !== 'out' && <p className="bs-warn">{x.err}</p>}
       {say && <p className="tiny" role="status">{say}</p>}
       {fix && <Fix x={x} onSaved={reload} />}
+      {edit && <EditText x={x} onDone={() => { setEdit(false); reload(); }} />}
 
       <div className="kt-acts">
         {x.status === 'plan' && <><button type="button" className="p" disabled={busy} onClick={() => act('plan_ok')}>Утвердить</button><button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button></>}
@@ -268,6 +298,7 @@ export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
         {(x.status === 'ready' || (x.kind === 'tg' && x.status === 'script')) && <><button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать сейчас</button><button type="button" disabled={busy} onClick={() => act('go')}>По расписанию · {when(x.at)}</button></>}
         {x.status === 'fail' && (x.kind === 'tg' ? Boolean(x.script?.text || x.script?.slides?.length) : Boolean(x.media?.video)) && <button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать сейчас</button>}
         {x.kind === 'reel' && x.status === 'ready' && <button type="button" disabled={busy} onClick={shoot}>Снять заново</button>}
+        {['script', 'ready', 'fail', 'sched'].includes(x.status) && sfHasDraft(x) && !edit && <button type="button" disabled={busy} onClick={() => setEdit(true)}>Редактировать текст</button>}
         {['script', 'ready', 'fail'].includes(x.status) && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
         {['todo', 'script', 'ready', 'fail'].includes(x.status) && <button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button>}
       </div>
