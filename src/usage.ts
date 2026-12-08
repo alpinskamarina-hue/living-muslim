@@ -39,13 +39,47 @@ let last = '';
 // out the moment the person agrees; with «Отказаться» they are dropped. Same rule as the counter: sections and
 // actions only, never content.
 declare global { interface Window { posthog?: { capture: (e: string, p?: Record<string, unknown>) => void }; __lmPh?: [string, Record<string, unknown>][] | null } }
-function ph(event: string, props: Record<string, unknown>) {
+export function ph(event: string, props: Record<string, unknown> = {}) {
   try {
     if (window.posthog?.capture) { window.posthog.capture(event, props); return; }
     if (window.__lmPh === null) return; // consent refused
     (window.__lmPh ??= []).push([event, props]);
     if (window.__lmPh.length > 200) window.__lmPh.shift();
   } catch { /* */ }
+}
+
+// Funnel steps for PostHog (08.12.2026, Хаким's weekly «где теряем людей»): each goes once per device, no content.
+const PH_ONCE = 'lm.ph.once';
+/** Sends `event` to PostHog only the first time on this device. */
+export function phOnce(event: string, props: Record<string, unknown> = {}) {
+  const s = ls();
+  let seen: string[] = [];
+  try { seen = JSON.parse(s?.getItem(PH_ONCE) || '[]') as string[]; } catch { /* */ }
+  if (seen.includes(event)) return;
+  seen.push(event);
+  try { s?.setItem(PH_ONCE, JSON.stringify(seen)); } catch { /* */ }
+  ph(event, props);
+}
+
+/**
+ * «first_habit» and «first_mark» from the app state. The first time this runs on a device that already has habits
+ * (people from before 08.12), their steps are noted silently, so old users do not look like new ones in the funnel.
+ */
+export function phMilestones(habits: number, markedFn: () => boolean) {
+  const s = ls();
+  if (!s) return;
+  const raw = s.getItem(PH_ONCE);
+  if (raw && raw.includes('first_habit') && raw.includes('first_mark')) return;
+  const marked = markedFn();
+  if (raw === null) {
+    const seen: string[] = [];
+    if (habits > 0) seen.push('first_habit');
+    if (marked) seen.push('first_mark');
+    try { s.setItem(PH_ONCE, JSON.stringify(seen)); } catch { /* */ }
+    return;
+  }
+  if (habits > 0) phOnce('first_habit');
+  if (marked) phOnce('first_mark');
 }
 
 /** Count one action in a section (act 'open' when the section is opened). */
