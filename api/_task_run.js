@@ -1,0 +1,152 @@
+// The assistant a task is for answers it by itself (08.12.2026, Ильгиз: «чтобы они мне там отвечали, а не ты»).
+// Until now a task reached the one it is for («Ждёт → Взял → Сделано»), but nobody answered: Хаким's tasks went to
+// Claude's morning review. Now, right after the owner's «Поставить» (or «Ответить сейчас» in the room), the assistant
+// takes the task as a question in its own chat, with its own live data and a fresh server check (keys set or not,
+// NOWPayments answering, …), and answers in its own voice. The answer is kept on the task (ans), shown under it and
+// sent to the owner through Хадиджа (kind 'answer'). A task that needs code, the database or settings is not done
+// here: the assistant says so and passes it to Claude (st «Взял», code: true) — the morning review takes it.
+// api/ask.js op 'task' { id, again? } → { ans, st, code }. Only the owner (his sign-in reads the assistant's data).
+import { hakimAnswer, notify } from './_hakim.js';
+import { agentAsk } from './_agent_ask.js';
+import { rashidOwner } from './_rashid.js';
+import { key as npKey, np } from './_crypto.js';
+import { pausedNow, pauseText, NOM } from './_pause.js';
+import { taskRules } from './_rashid_tasks.js';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+
+async function rpc(fn, args, token) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+/** Who can answer a task by itself. «blog» (the authors of «SEO Geo») and «owner» cannot. */
+export const ANSWERS = new Set(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib']);
+const SHE = new Set(['katiba']);
+/** Their tasks become rules by the owner's «Принять» (src/components/RashidInbox.tsx): an answer does not close those. */
+const ACCEPT = new Set(['khabar', 'bashir', 'muhtasib']);
+/** Рашид checks a page task (with url) in Google and closes it himself: no answer for those. */
+export const answerable = (x) => ANSWERS.has(x.to) && !(x.to === 'rashid' && x.url);
+
+const has = (k) => Boolean(process.env[k]);
+
+/** A fresh check on the server for this task: which keys are set (never their values) and the live services it names. */
+export async function liveChecks(to, text) {
+  const t = String(text || '');
+  const f = {
+    checked_at: new Date().toISOString(),
+    deployment: process.env.VERCEL_ENV || 'local',
+    note: process.env.VERCEL_ENV === 'production' ? 'основной сайт living-muslim.app' : 'тестовая ссылка: ключей основного сайта тут может не быть',
+    keys_set: {
+      ANTHROPIC_API_KEY: has('ANTHROPIC_API_KEY'), BREVO_API_KEY: has('BREVO_API_KEY'), VAPID: has('VAPID_PUBLIC') && has('VAPID_PRIVATE'),
+      TG_BOT_TOKEN: has('TG_BOT_TOKEN'), TURNSTILE_SECRET: has('TURNSTILE_SECRET'), TREG_TOKEN: has('TREG_TOKEN'),
+      NOWPAYMENTS_API_KEY: has('NOWPAYMENTS_API_KEY'), NOWPAYMENTS_IPN_SECRET: has('NOWPAYMENTS_IPN_SECRET'),
+      STRIPE_SECRET_KEY: has('STRIPE_SECRET_KEY'), STRIPE_WEBHOOK_SECRET: has('STRIPE_WEBHOOK_SECRET'),
+      PUSH_SECRET: has('PUSH_SECRET'), SUPABASE_SERVICE_KEY: has('SUPABASE_SERVICE_KEY'),
+    },
+  };
+  const money = to === 'khazin' || /крипт|crypto|nowpay|usdt|оплат|плат[её]ж|основател|founder|садак|stripe|страйп/i.test(t);
+  if (money) {
+    const n = {
+      api_key_set: has('NOWPAYMENTS_API_KEY'), ipn_secret_set: has('NOWPAYMENTS_IPN_SECRET'),
+      ipn_url: 'https://living-muslim.app/api/invest?op=crypto-ipn',
+      where_in_code: 'Кнопка оплаты криптой есть в: Pro и Family (src/components/Pro.tsx → CryptoPay), Круг основателей (src/components/Founders.tsx, kind founder, после выбора уровня, рядом с картой), Садака и «Поддержать проект» (SadaqaPay.tsx). Сервер: api/_crypto.js через /api/invest?op=crypto-*. Без NOWPAYMENTS_API_KEY на сервере всё работает в демо-режиме: экраны есть, деньги не списываются. Для Круга основателей и садаки нужен supabase/crypto-more.sql (функция lm_crypto_prepare_ref).',
+    };
+    try {
+      const s = await fetch('https://api.nowpayments.io/v1/status', { signal: AbortSignal.timeout(8000) });
+      n.api_status = s.ok ? ((await s.json().catch(() => ({})))?.message || 'OK') : `ответ ${s.status}`;
+    } catch (e) { n.api_status = `нет ответа: ${String(e?.message || e).slice(0, 60)}`; }
+    if (npKey()) {
+      try {
+        const j = await np('/merchant/coins');
+        const list = j.selectedCurrencies || j.currencies || [];
+        n.key_works = true; n.coins_on = list.length; n.coins_sample = list.slice(0, 8);
+      } catch (e) { n.key_works = false; n.key_error = String(e?.message || e).slice(0, 160); }
+    }
+    // Is the SQL for the founders' and sadaqa crypto run? A wrong call of an existing function is 400, a missing one 404.
+    try {
+      const r = await fetch(`${SB}/rest/v1/rpc/lm_crypto_prepare_ref`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(8000) });
+      const body = await r.text();
+      n.founders_sql = r.status === 404 && /PGRST202|Could not find/i.test(body) ? 'функции lm_crypto_prepare_ref нет: crypto-more.sql не запущен' : 'функция lm_crypto_prepare_ref есть в базе (crypto-more.sql запущен)';
+    } catch { n.founders_sql = 'не удалось проверить'; }
+    f.nowpayments = n;
+  }
+  return f;
+}
+
+/** A small stand-in for the response object, to call an assistant's own chat handler and keep its answer. */
+function sink() {
+  return { code: 200, body: null, status(c) { this.code = c; return this; }, json(j) { this.body = j; return this; }, setHeader() {} };
+}
+
+/** The assistant's answer in its own chat, with the task rules and the live checks. Returns the text or ''. */
+async function answerOf(x, facts, token, AI, secret, oidc) {
+  const from = String(x.from || '').startsWith('chat:') ? 'Ильгиз в чате' : String(x.from || '').endsWith(':auto') ? `${NOM[x.from.slice(0, -5)] || 'помощник'} сам` : 'Рашид';
+  const q = `Задача (дал: ${from}): ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}`;
+  if (x.to === 'hakim') {
+    const r = await hakimAnswer(token, [{ role: 'user', content: q }], AI.hakim, { via: 'task', facts });
+    return r.status === 200 ? r.text : '';
+  }
+  const res = sink();
+  if (x.to === 'rashid') await rashidOwner(res, { act: 'chat', q, task: { rules: taskRules(false), facts } }, token, AI.rashid, secret, oidc);
+  else await agentAsk(res, { agent: x.to, q, task: { rules: taskRules(ACCEPT.has(x.to)), facts } }, token, AI);
+  return res.code === 200 ? String(res.body?.say || '') : '';
+}
+
+/** First sentence of an answer, for the short «Итог» line. */
+const firstLine = (s) => {
+  const l = String(s || '').split('\n').map((y) => y.replace(/^[-*•\s]+/, '').replace(/\*\*/g, '').trim()).find(Boolean) || '';
+  return l.length > 160 ? `${l.slice(0, 158)}…` : l;
+};
+
+/** POST /api/ask { op: 'task', id, again? }. */
+export async function taskRun(res, b, token, AI, secret, oidc) {
+  if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) return res.status(403).json({ error: 'owner' });
+  const id = String(b.id || '').slice(0, 60);
+  const view = await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null);
+  const x = (view?.tasks?.list || []).find((y) => y.id === id);
+  if (!x) return res.status(404).json({ error: 'none' });
+  if (!answerable(x)) return res.status(400).json({ error: 'noagent' });
+  if (x.ans && !b.again) return res.status(200).json({ ans: x.ans, st: x.st, code: !!x.code });
+  if (x.st !== 'ok' && x.st !== 'took' && !b.again) return res.status(409).json({ error: 'closed' });
+  const p = await pausedNow(x.to).catch(() => null);
+  if (p) return res.status(423).json({ error: 'paused', text: `${NOM[x.to]} ${pauseText(p)}. Включи в Штабе → Команда.` });
+
+  const facts = await liveChecks(x.to, `${x.t} ${x.why || ''}`);
+  let ans = '';
+  try { ans = (await answerOf(x, facts, token, AI, secret, oidc)).trim(); } catch (e) { console.error('task run', x.to, e?.message); }
+  if (!ans) return res.status(502).json({ error: 'model' });
+  const m = ans.match(/\n?\s*КОД:\s*да\s*\.?\s*$/i);
+  const code = !!m;
+  if (m) ans = ans.slice(0, m.index).trim();
+  const a = ACCEPT.has(x.to) ? ans.match(/\n?\s*ПРИНЯТЬ:\s*да\s*\.?\s*$/i) : null;
+  const accept = !!a;
+  if (a) ans = ans.slice(0, a.index).trim();
+  ans = ans.slice(0, 3000);
+
+  // Save on the freshest list (the morning review or another tab may have written it meanwhile).
+  const iso = new Date().toISOString();
+  const fresh = (await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null))?.tasks?.list || view.tasks.list;
+  const she = SHE.has(x.to);
+  const list = fresh.map((y) => {
+    if (y.id !== id) return y;
+    const base = { ...y, ans, ans_at: iso };
+    if (code) return { ...base, st: 'took', took: y.took || iso, code: true, by: `${she ? 'ответила и передала' : 'ответил и передал'} Claude в утренний разбор` };
+    if (accept) return { ...base, st: 'took', took: y.took || iso, code: false, by: 'ответил, ждёт твоего «Принять»' };
+    return { ...base, st: 'done', done: iso, code: false, by: `${she ? 'ответила' : 'ответил'} сам${she ? 'а' : ''}`, res: firstLine(ans) };
+  });
+  await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list } }, token);
+
+  // To the owner through Хадиджа: «answer» goes at once by default (her switch «Ответ на твою задачу»).
+  if (secret) {
+    const name = NOM[x.to] || x.to;
+    await notify(secret, `${name} ${she ? 'ответила' : 'ответил'} на задачу`, `${firstLine(ans)}${code ? ' Передано Claude.' : accept ? ' Ждёт твоего «Принять».' : ''}`, { agent: x.to, kind: 'answer', url: `/app/?go=${x.to === 'katiba' ? 'katiba' : x.to}` }).catch(() => 0);
+  }
+  return res.status(200).json({ ans, st: code || accept ? 'took' : 'done', code, accept });
+}

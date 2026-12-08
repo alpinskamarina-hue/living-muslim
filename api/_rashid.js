@@ -604,7 +604,7 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
         model: OPUS, max_tokens: 8000, output_config: { effort: 'medium' },
         system: `${system(cfg)}\n\nYou talk with Ильгиз in «Штаб». Answer his question from the data below; if the data has no answer, say what you would check and when. 2–6 short paragraphs or a short list, no tables.
 If his message is a lasting instruction for your work (always/never/from now on), answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». Otherwise no such line.
-${taskPrompt('rashid')}
+${b.task ? `${b.task.rules}\n<live_checks>${JSON.stringify(b.task.facts || {}).slice(0, 12000)}</live_checks>` : taskPrompt('rashid')}
 DATA (JSON): ${JSON.stringify(ctx)}`,
         messages: msgs,
       });
