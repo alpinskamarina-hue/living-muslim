@@ -9,10 +9,10 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { RashidCheck, blogFix, loadBlog, rashidNote, type Art } from './AdminBlogReview';
 import { rashidAccept } from '../rashidAccept';
-import { RashidInbox, TaskOffer } from './RashidInbox';
+import { RashidInbox, TaskAnswer, TaskOffer } from './RashidInbox';
 import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
 import {
-  RS_DAT, RS_ST, RS_TO, RS_WHERE, rsFrom, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksFor, rsTasksNew, rsTasksPatch, scInspect,
+  RS_DAT, RS_ST, RS_TO, RS_WHERE, rsFrom, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksAnswer, rsTasksFor, rsTasksNew, rsTasksPatch, scInspect,
   type RashidState, type RsAdvice, type RsBing, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl,
 } from '../rashid';
 
@@ -68,7 +68,7 @@ function Advice({ s, x, from, reload }: { s: RashidState; x: RsAdvice | { to: Rs
       {x.why && <small>{x.why}</small>}
       {x.url && <small><a href={x.url.startsWith('http') ? x.url : `https://living-muslim.app${x.url}`} target="_blank" rel="noopener noreferrer">{path(x.url)}</a></small>}
       <div className="kt-acts">
-        {sent ? <span className="tiny">✓ Ушло {sentTo(x.to)}</span> : <button type="button" className="p" onClick={async () => { try { await rsTasksAdd([x], from); setSent(true); reload(); } catch { alert('Не сохранилось.'); } }}>Отправить: {RS_TO[x.to] ?? x.to}</button>}
+        {sent ? <span className="tiny">✓ Ушло {sentTo(x.to)}</span> : <button type="button" className="p" onClick={async () => { try { rsTasksAnswer(await rsTasksAdd([x], from), reload); setSent(true); reload(); } catch { alert('Не сохранилось.'); } }}>Отправить: {RS_TO[x.to] ?? x.to}</button>}
       </div>
     </div>
   );
@@ -78,7 +78,7 @@ function Advice({ s, x, from, reload }: { s: RashidState; x: RsAdvice | { to: Rs
 function SendAll({ s, xs, from, reload }: { s: RashidState; xs: { to: RsTo; t: string; why?: string }[]; from: string; reload: () => void }) {
   const left = xs.filter((x) => !(s.tasks?.list || []).some((y) => y.t === x.t));
   if (left.length < 2) return null;
-  return <button type="button" className="pri-btn big-btn rsd-btn" onClick={async () => { try { await rsTasksAdd(left, from); } catch { alert('Не сохранилось.'); } reload(); }}>Отправить всем ({left.length})</button>;
+  return <button type="button" className="pri-btn big-btn rsd-btn" onClick={async () => { try { rsTasksAnswer(await rsTasksAdd(left, from), reload); } catch { alert('Не сохранилось.'); } reload(); }}>Отправить всем ({left.length})</button>;
 }
 
 function Spark({ pts }: { pts: { d: string; impr: number; clicks: number }[] }) {
@@ -399,7 +399,7 @@ function TaskRow({ x, set }: { x: RsTask; set: (id: string, p: Partial<RsTask>) 
       {x.why && <small>Зачем: {x.why}</small>}
       {x.st !== 'new' && <Flow st={x.st} />}
       {(x.st === 'ok' || x.st === 'took') && <small className="rsd-where">Где: {WHERE[x.to]}.{x.by ? ` ${x.by}.` : ''}</small>}
-      {x.res && <small className="rsd-where">Итог: {x.res}</small>}
+      {x.ans ? <TaskAnswer x={x} /> : x.res && <small className="rsd-where">Итог: {x.res}</small>}
       <div className="kt-acts">
         {x.st === 'new' && <><button type="button" className="p" onClick={() => set(x.id, { st: 'ok' })}>Отправить: {RS_TO[x.to] ?? x.to}</button><button type="button" onClick={() => set(x.id, { st: 'no' })}>Не надо</button></>}
         {(x.st === 'ok' || x.st === 'took') && <><button type="button" className="p" onClick={() => set(x.id, { st: 'done', by: 'отметил ты' })}>Сделано ✓</button><button type="button" onClick={() => set(x.id, { st: 'no' })}>Отменить</button></>}
@@ -413,9 +413,10 @@ function TaskRow({ x, set }: { x: RsTask; set: (id: string, p: Partial<RsTask>) 
 export function RashidTasks({ s, reload, only }: { s: RashidState; reload: () => void; only?: 'new' }) {
   const all = s.tasks?.list || [];
   const list = all.filter((x) => (only ? x.st === only : true));
-  const set = async (id: string, p: Partial<RsTask>) => { try { await rsTasksPatch({ [id]: p }); } catch { alert('Не сохранилось.'); } reload(); };
+  // «Отправить»: the one it is for answers by itself right after (api/_task_run.js, 08.12.2026).
+  const set = async (id: string, p: Partial<RsTask>) => { try { const l = await rsTasksPatch({ [id]: p }); if (p.st === 'ok') rsTasksAnswer(l.filter((y) => y.id === id && !y.ans), reload); } catch { alert('Не сохранилось.'); } reload(); };
   const fresh = list.filter((x) => x.st === 'new');
-  const sendAll = async () => { try { await rsTasksPatch(Object.fromEntries(fresh.map((x) => [x.id, { st: 'ok' as const }]))); } catch { alert('Не сохранилось.'); } reload(); };
+  const sendAll = async () => { try { const l = await rsTasksPatch(Object.fromEntries(fresh.map((x) => [x.id, { st: 'ok' as const }]))); rsTasksAnswer(l.filter((y) => fresh.some((f) => f.id === y.id)), reload); } catch { alert('Не сохранилось.'); } reload(); };
   const open = all.filter((x) => x.st === 'ok' || x.st === 'took').length;
   const done = all.filter((x) => x.st === 'done' && x.done && Date.now() - Date.parse(x.done) < 7 * 86400000).length;
   return (

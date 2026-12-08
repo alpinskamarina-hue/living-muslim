@@ -10066,3 +10066,18 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .hq-add.aln-open { border-style: solid; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.aln, .aln-team) { --ln-t: #cdb0f0; --ln-soft: color-mix(in srgb, #7a4fa3 26%, var(--surface)); } }
 :root[data-theme="dark"] :is(.aln, .aln-team) { --ln-t: #cdb0f0; --ln-soft: color-mix(in srgb, #7a4fa3 26%, var(--surface)); }
+
+/* The answer of the one a task is for (08.12.2026, api/_task_run.js). */
+.tsa { margin-top: 4px; padding: 8px 10px; border-radius: 12px; background: #eef4f9; border: 1px solid #cfdeea; display: flex; flex-direction: column; gap: 3px; }
+.tsa p { margin: 0; font-size: 13.2px; line-height: 1.45; }
+.tsa .tsa-h { display: flex; align-items: center; gap: 6px; }
+.tsa .tsa-li { padding-left: 14px; position: relative; }
+.tsa .tsa-li::before { content: '•'; position: absolute; left: 3px; color: var(--ink-2); }
+.tsa .tsa-code { color: #8a5a24; }
+.tsa-busy { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); margin: 2px 0; animation: tsa-pulse 1.4s ease-in-out infinite; }
+@keyframes tsa-pulse { 50% { opacity: .55; } }
+.tsa-done { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.rsd-task.rsd-ts-answered { opacity: 1; }
+.rsd-offer-done { display: flex; flex-direction: column; gap: 4px; }
+:root[data-theme="dark"] .tsa { background: #1d2a36; border-color: #34495c; }
+:root[data-theme="dark"] .tsa .tsa-code { color: #e0b07a; }
