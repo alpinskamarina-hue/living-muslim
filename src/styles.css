@@ -10475,6 +10475,11 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .sf-ig-pic .n { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 10px; }
 .sf-ig-dots { display: flex; justify-content: center; gap: 4px; margin: 6px 0 2px; }
 .sf-ig-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); } .sf-ig-dots i.on { background: #d6246e; }
+.sf-tgp { max-width: 420px; border-radius: 14px 14px 14px 4px; }
+.sf-tgp p { white-space: pre-wrap; font-size: 14px; line-height: 1.45; padding: 9px 12px 11px; }
+.sf-tgp blockquote { margin: 0; padding: 4px 10px; border-left: 3px solid #2aa3e0; background: color-mix(in srgb, #2aa3e0 9%, transparent); border-radius: 4px 8px 8px 4px; white-space: pre-wrap; }
+.sf-tgp a { color: #1b6e98; text-decoration: none; font-weight: 600; }
+:root[data-theme="dark"] .sf-tgp a { color: #8fd3f5; }
 .sf-redo { margin: 8px 0; } .sf-redo textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13.5px; background: var(--surface); color: var(--ink); resize: vertical; }
 .sf-row .d { color: var(--ink-2); font-size: 11.5px; } .sf-row .t { display: flex; flex-direction: column; min-width: 0; }
 .sf-row .t small { color: var(--ink-2); font-size: 11.3px; line-height: 1.35; } .sf-row b { font-size: 11.5px; color: var(--ink-2); }

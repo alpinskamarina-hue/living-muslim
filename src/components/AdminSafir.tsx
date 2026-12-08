@@ -76,7 +76,16 @@ function Look({ x }: { x: SfItem }) {
       {caption}
     </div>;
   }
-  return sc.text ? <div className="sf-post">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p>{sc.text}</p></div> : null;
+  if (!sc.text) return null;
+  // as in the channel: the HTML the server made (its words are escaped there), or the old plain text by paragraphs
+  const html = sc.html || tgOld(sc.text);
+  return <div className="sf-post sf-tgp">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p dangerouslySetInnerHTML={{ __html: html }} /></div>;
+}
+
+const escH = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** A post written before the new look: every line a paragraph, the Arabic in bold, the address as a word link. */
+function tgOld(text: string) {
+  return text.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => (/^(https?:\/\/)?living-muslim\.app\S*$/.test(l) ? `👉 <a href="https://${escH(l.replace(/^https?:\/\//, ''))}" target="_blank" rel="noopener">Открыть в приложении</a>` : /[\u0600-\u06FF]/.test(l) && !/[а-яё]/i.test(l) ? `<b>${escH(l)}</b>` : escH(l))).join('\n\n');
 }
 
 /** One item of the plan, opened: its draft, «Поправить», «Убрать». */
@@ -429,6 +438,8 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       <div className="hq-rule"><b>Аят дня в Telegram</b><div className="hq-tri"><button type="button" aria-pressed={!c.tg_auto} onClick={() => set({ tg_auto: false })}>Спрашивать меня</button><button type="button" aria-pressed={Boolean(c.tg_auto)} onClick={() => set({ tg_auto: true })}>Аят сам</button></div><small>«Аят сам»: пост с аятом выходит в своё время без тебя. Текст аята и перевод берутся из Корана в приложении, ИИ их не пишет. Хадисы и всё остальное только после «Опубликовать».</small></div>
       <div className="hq-rule"><b>План недели</b><div className="hq-tri">{[[0, 'вс 18:00'], [6, 'сб 18:00'], [5, 'пт 15:00']].map(([d, t]) => <button key={d} type="button" aria-pressed={(c.plan_dow ?? 0) === d} onClick={() => set({ plan_dow: d as number, plan_hh: d === 5 ? 15 : 18 })}>{t}</button>)}</div></div>
       <div className="hq-rule"><b>Сафир работает</b><div className="hq-tri"><button type="button" aria-pressed={!c.off} onClick={() => set({ off: false })}>Да</button><button type="button" aria-pressed={Boolean(c.off)} onClick={() => set({ off: true })}>Пауза</button></div><small>На паузе не пишет и не планирует; то, что ты уже отправил кнопкой «Опубликовать», всё равно выйдет.</small></div>
+      <div className="hq-sec"><span>Как выглядит пост в Telegram</span></div>
+      <div className="bs-rule">Жирный заголовок · пустая строка между абзацами · аят: арабский отдельной строкой, перевод цитатой с сурой · 2–4 коротких абзаца по 1–3 предложения · «Что сделать сегодня» выделено · ссылка словами «👉 Открыть …», без голого адреса · 1–2 эмодзи на пост · длинный пост: картинка крупно над текстом одним сообщением</div>
       <div className="hq-sec"><span>Правила кадра</span></div>
       <div className="bs-rule">Лица крупно, детей и женщин крупным планом ИИ не рисует; люди со спины, руки, природа, мечети · пророков и сахабов никогда · без музыки · арабский текст только из нашей базы, ИИ его не пишет</div>
       <div className="hq-sec"><span>Твои правила</span><i>{voice.length}</i></div>

@@ -97,6 +97,7 @@ export const RULES = `Rules of every picture and video (never break them):
 const VOICE = (cfg) => `You are «Сафир» (Safir), the social media assistant of Living Muslim (${SITE}): a free app for Russian- and English-speaking Muslims (habits, prayer times, Quran with translation, adhkar, Umrah step by step, Ramadan, halal scanner, circles of brothers and sisters, news, blog).
 You plan and write the posts of the brand accounts: Instagram Reels, YouTube Shorts (the same vertical video) and the Telegram channel. The owner, Ильгиз, approves everything before it goes out.
 Voice: a brother who helps, warm, simple and short; benefit first (one useful thing a person can do today), then a soft call to the app. Russian first; English captions too. Arabic terms in transliteration (намаз, дуа, сунна).
+Telegram posts are read on a phone: a short bold headline, then 2–4 short paragraphs (1–3 sentences each) with an empty line between them, one thought per paragraph, at most 1–2 emoji in all, the link to the app as words («👉 Открыть Коран с переводом»), never a bare address.
 Never: rulings or fatwas, disputes about madhhabs or groups, politics, fear or shame, promises, invented hadiths or invented quotes. A hadith only if you are sure of it, short, with its source (Бухари, Муслим…). Never write Arabic script yourself.
 ${RULES}
 ${(Array.isArray(cfg?.voice) && cfg.voice.length) ? `Ильгиз's own rules (follow them):\n${cfg.voice.map((v) => `- ${v}`).join('\n')}` : ''}`;
@@ -276,10 +277,13 @@ const POST_TOOL = {
     properties: {
       sura: { type: 'integer', description: 'Only for an ayah: the sura number (1–114). Else 0' },
       ayah: { type: 'integer', description: 'Only for an ayah: the ayah number. Else 0' },
-      text: { type: 'string', description: 'Russian post, up to 700 characters. For an ayah: only your short reflection (the ayah itself is added from our base). Without the link (it is added). Simple formatting, 1–2 emoji at most' },
+      title: { type: 'string', description: 'Russian headline of the post, up to 60 characters, may start with ONE fitting emoji (🌿 🤲 🕌 📖 ✨ 🌙). It is shown in bold' },
+      quote: { type: 'string', description: 'Only for a hadith or a short known saying: its words in Russian with the source in the end («…» — Бухари). Empty for an ayah (it comes from our base) and for other posts' },
+      paras: { type: 'array', items: { type: 'string' }, description: 'The body: 2–4 short paragraphs, each 1–3 sentences (up to 260 characters). One thought per paragraph: why it matters, then one simple action for today («Что сделать сегодня: …»). No links, no hashtags, no headline repeated, at most one emoji in the whole body' },
+      cta: { type: 'string', description: 'The words of the link to the app, 2–5 words in Russian, e.g. «Открыть Коран с переводом», «Утренние азкары в приложении»' },
       img_prompt: { type: 'string', description: 'English prompt of one calm picture for the post under the rules, or empty for a text post' },
     },
-    required: ['sura', 'ayah', 'text', 'img_prompt'],
+    required: ['sura', 'ayah', 'title', 'quote', 'paras', 'cta', 'img_prompt'],
   },
 };
 const IGPOST_TOOL = {
@@ -310,15 +314,65 @@ const IGPOST_TOOL = {
 export const isIgPost = (d) => d.kind === 'tg' && (d.script?.fmt === 'ig' || (Array.isArray(d.plats) && d.plats.length > 0 && !d.plats.includes('tg')));
 const linkOf = (d) => `${SITE}${d.link && d.link !== '/' ? d.link : ''}?src=s${d.id}`;
 
-/** The full text of a channel post (an ayah from the base + his words + the link). */
-async function postText(d, s) {
-  let head = '';
+// ---------- how a Telegram post looks (Ильгиз 08.12: by paragraphs, beautiful) ----------
+// Bold headline · an empty line · the ayah: Arabic alone, the translation in a quote with the sura · short paragraphs with
+// empty lines between them · «👉 Открыть …» as a word link (no bare address). HTML of Telegram (parse_mode HTML).
+const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const linkFull = (d) => `https://${linkOf(d)}`;
+const LINK_WORDS = Object.fromEntries(LINKS.map(([p, w]) => [p, w]));
+const ctaOf = (d, cta) => clip(cta, 60) || `Открыть: ${LINK_WORDS[d.link] || 'Living Muslim'}`;
+/** {text, html} of a channel post from its parts. text: the same post without marks, for the preview and Instagram. */
+export function tgPost(d, p) {
+  const T = [];
+  const H = [];
+  const add = (t, h) => { if (String(t || '').trim()) { T.push(t); H.push(h); } };
+  add(p.title, `<b>${esc(p.title)}</b>`);
+  if (p.ayah) {
+    add(p.ayah.ar, `<b>${esc(p.ayah.ar)}</b>`);
+    add(`«${p.ayah.ru}»\n— сура ${p.ayah.name}, ${p.ayah.ref}`, `<blockquote><i>«${esc(p.ayah.ru)}»</i>\n— сура ${esc(p.ayah.name)}, ${esc(p.ayah.ref)}</blockquote>`);
+  }
+  if (p.quote) add(p.quote, `<blockquote><i>${esc(p.quote)}</i></blockquote>`);
+  for (const x of p.paras || []) add(x, esc(x).replace(/^(Что сделать сегодня:|Сегодня:|Совет:)/, '<b>$1</b>'));
+  add(`👉 ${ctaOf(d, p.cta)}: ${linkOf(d)}`, `👉 <a href="${esc(linkFull(d))}">${esc(ctaOf(d, p.cta))}</a>`);
+  return { text: T.join('\n\n'), html: H.join('\n\n') };
+}
+/** The visible length of Telegram HTML (the caption of a photo may hold 1024 of them). */
+const htmlLen = (h) => String(h).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').length;
+/** A post written before 08.12 (one plain text): split into paragraphs, the Arabic alone, the bare address → a word link. */
+export function tgFromText(d, text) {
+  const lines = String(text || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  if (lines.length && /^(https?:\/\/)?living-muslim\.app\S*$/.test(lines[lines.length - 1])) lines.pop(); // the address becomes a word link
+  const p = { paras: [] };
+  for (const l of lines) {
+    if (/[\u0600-\u06FF]/.test(l) && !/[а-яё]/i.test(l) && !p.ayah) { p.ayah = { ar: l, ru: '', name: '', ref: '' }; continue; }
+    const m = l.match(/^«(.+)»\s*\(сура ([^,]+), ([\d:–-]+)\)$/);
+    if (m && p.ayah && !p.ayah.ru) { Object.assign(p.ayah, { ru: m[1], name: m[2], ref: m[3] }); continue; }
+    p.paras.push(l);
+  }
+  if (p.ayah && !p.ayah.ru) { p.paras.unshift(p.ayah.ar); delete p.ayah; }
+  const r = tgPost(d, p);
+  return r;
+}
+/** Telegram HTML of any post: the new ones keep it, the old ones are made from their text. */
+const tgHtmlOf = (d) => d.script?.html || tgFromText(d, d.script?.text).html;
+/** The caption of a reel in the channel: bold title, the caption by paragraphs, the word link, the tags. */
+function reelHtml(d) {
+  const s = d.script || {};
+  const paras = String(s.caption || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  const tags = (s.tags || []).slice(0, 6).map((t) => `#${esc(t)}`).join(' ');
+  return [s.title ? `<b>${esc(s.title)}</b>` : '', ...paras.map(esc), `👉 <a href="${esc(linkFull(d))}">${esc(ctaOf(d, ''))}</a>`, tags].filter(Boolean).join('\n\n');
+}
+
+/** The parts of a channel post: an ayah from our base (never written by a model) + his words. */
+async function postParts(d, s) {
+  const p = { title: clip(s.title, 80), quote: clip(s.quote, 500), paras: (Array.isArray(s.paras) ? s.paras : [s.text]).map((x) => clip(x, 400)).filter(Boolean).slice(0, 5), cta: clip(s.cta, 60) };
   if (d.src === 'ayah' && Number(s.sura) > 0 && Number(s.ayah) > 0) {
     const a = await ayahOf(s.sura, s.ayah).catch(() => null);
     if (!a) throw new Error(`ayah ${s.sura}:${s.ayah} not in base`);
-    head = `${a.ar}\n\n«${a.ru}» (сура ${a.name}, ${a.ref})\n\n`;
+    p.ayah = a;
+    p.quote = '';
   }
-  return `${head}${clip(s.text, 900)}\n\n${linkOf(d)}`;
+  return p;
 }
 
 async function writeOne(secret, client, cfg, d, oidc, ask = '') {
@@ -362,11 +416,12 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${as
   const r = await askTool(client, { task: ask ? 'safir.fix' : 'safir.script', model: SONNET, max_tokens: 1500, system: VOICE(cfg), tools: [POST_TOOL], messages: [{ role: 'user', content: base }] }, 'save_post');
   logUsage('safir-post', SONNET, r.usage);
   const s = r.content.find((x) => x.type === 'tool_use')?.input;
-  if (!s?.text) throw new Error('model: no post');
-  const text = await postText(d, s);
+  if (!s?.paras?.length && !s?.text) throw new Error('model: no post');
+  const parts = await postParts(d, s);
+  const { text, html } = tgPost(d, parts);
   let img = ask && d.media?.img && !/картин|фото|изображ|picture|image/i.test(ask) ? d.media.img : '';
   if (!img && clip(s.img_prompt, 900)) { try { img = await draw(s.img_prompt, `${d.id}-tg`, oidc); cost += IMG_COST; } catch { img = ''; } }
-  const script = { text: clip(text, 4000), img_prompt: clip(s.img_prompt, 900), sura: Number(s.sura) || 0, ayah: Number(s.ayah) || 0 };
+  const script = { text: clip(text, 4000), html: clip(html, 6000), title: '', parts: { ...parts, ayah: parts.ayah ? { ar: parts.ayah.ar, ru: parts.ayah.ru, name: parts.ayah.name, ref: parts.ayah.ref } : null }, img_prompt: clip(s.img_prompt, 900), sura: Number(s.sura) || 0, ayah: Number(s.ayah) || 0 };
   // «Аят сам»: the owner trusts the ayah posts (the text of the ayah comes from our base), they go out at their time.
   const auto = cfg.tg_auto && d.src === 'ayah' && script.sura > 0 && !ask;
   await upd(secret, d.id, { status: inPlan ? 'plan' : auto ? 'sched' : 'script', script, add_cost: cost, err: '', media: { img } });
@@ -458,25 +513,29 @@ async function pubTg(cfg, d) {
   if (d.kind === 'reel') {
     const f = new FormData();
     f.set('chat_id', chat);
-    f.set('caption', clip(fullCaption(d, false), 1024));
+    const cap = reelHtml(d);
+    if (htmlLen(cap) <= 1024) { f.set('caption', cap); f.set('parse_mode', 'HTML'); } else f.set('caption', clip(fullCaption(d, false), 1024));
     f.set('supports_streaming', 'true');
     f.set('video', new Blob([await fileOf(d.media.video)], { type: 'video/mp4' }), `living-muslim-${d.id}.mp4`);
     const m = await tg('sendVideo', f, true);
     return { id: m.message_id, url: url(m) };
   }
-  const text = d.script?.text || '';
-  if (d.media?.img && text.length <= 1024) {
+  const html = tgHtmlOf(d);
+  if (d.media?.img && htmlLen(html) <= 1024) {
     // the picture goes as a file (by link Telegram takes only up to 5 MB, our old PNGs were bigger)
     const raw = await fileOf(d.media.img);
     const j = (await toJpeg(raw)) || { data: raw, type: /\.png($|\?)/i.test(d.media.img) ? 'image/png' : 'image/jpeg' };
     const f = new FormData();
     f.set('chat_id', chat);
-    f.set('caption', text);
+    f.set('caption', html);
+    f.set('parse_mode', 'HTML');
     f.set('photo', new Blob([j.data], { type: j.type }), `living-muslim-${d.id}.${j.type === 'image/png' ? 'png' : 'jpg'}`);
     const m = await tg('sendPhoto', f, true);
     return { id: m.message_id, url: url(m) };
   }
-  const m = await tg('sendMessage', { chat_id: chat, text: clip(text, 4096), link_preview_options: { is_disabled: false } });
+  // a long post: one message, the picture big above the text (as a preview of its link), else no preview
+  const img = d.media?.img ? await jpegUrl(d.media.img).catch(() => '') : '';
+  const m = await tg('sendMessage', { chat_id: chat, text: html, parse_mode: 'HTML', link_preview_options: img ? { url: img, prefer_large_media: true, show_above_text: true } : { is_disabled: true } });
   return { id: m.message_id, url: url(m) };
 }
 
