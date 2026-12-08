@@ -10159,7 +10159,8 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .kh-stuck b { color: #c0503a; }
 
 /* «Офис» помощников (08.12.2026, components/HqOffice.tsx, mockup /mnt/project-files/hq-office): only on a laptop */
-.hqx-main .hq-team.hq-office { display: flex; }
+.hqx-main .hq-team.hq-office { display: flex; align-items: stretch; }
+.hq-office > .hqo { width: 100%; }
 .hq-office { gap: 10px; }
 .hqo { display: flex; flex-direction: column; gap: 8px; }
 .hqo-top { display: flex; gap: 16px; justify-content: flex-end; font-size: 13px; font-weight: 700; color: var(--ink-2); flex-wrap: wrap; }
