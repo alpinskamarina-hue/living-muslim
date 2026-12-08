@@ -113,7 +113,7 @@ export function seoChecks(x: KhItem): { ok: boolean; t: string }[] {
   const n = [...title].length;
   return [
     { ok: n >= 25 && n <= 90, t: n < 25 ? 'заголовок короткий' : n > 90 ? 'заголовок длинный (> 90)' : 'заголовок' },
-    { ok: Boolean(x.mean && x.mean.length >= 40), t: x.mean ? 'коротко «что значит»' : 'нет «что это значит»' },
+    { ok: Boolean((x.mean && x.mean.length >= 40) || x.u?.fact), t: x.mean || x.u?.fact ? 'коротко «что значит»' : 'нет «что это значит»' },
     { ok: x.srcs.some((s) => /^https?:\/\//.test(s.u)), t: x.srcs.length ? 'источник со ссылкой' : 'нет источника' },
     { ok: Boolean(x.link?.u), t: x.link?.u ? 'ссылка на сервис' : 'нет ссылки на сервис' },
     { ok: Boolean(x.en && x.en.length > 40), t: x.en ? 'EN' : 'нет EN' },
