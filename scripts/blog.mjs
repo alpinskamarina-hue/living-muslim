@@ -559,6 +559,8 @@ if (existsSync(landing)) {
   h = h.replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="Living Muslim: a habit app built around the five daily prayers. No guilt, no ads. Quran, Ramadan, goals and a Circle of close ones.">');
   h = h.replace(/<meta property="og:description" content="[^"]*">/, '<meta property="og:description" content="Faith that lives every day. Habits around the five daily prayers.">');
   h = rep(h, '<link rel="canonical" href="https://living-muslim.app/">', '<link rel="canonical" href="https://living-muslim.app/en/">');
+  h = rep(h, '<meta property="og:url" content="https://living-muslim.app/">', '<meta property="og:url" content="https://living-muslim.app/en/">');
+  h = rep(h, 's=home">', 's=home&amp;en=1">');
   mkdirSync(`${OUT}/en`, { recursive: true });
   writeFileSync(`${OUT}/en/index.html`, h);
 }

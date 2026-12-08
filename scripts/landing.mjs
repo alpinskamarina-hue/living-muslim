@@ -47,7 +47,7 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
   const cut = (from, to) => { const i = land.indexOf(from), j = land.indexOf(to, i); if (i < 0 || j < 0) throw new Error(`pricing: not found ${from}`); return land.slice(i, j); };
   const rep = (h, from, to) => { if (!h.includes(from)) throw new Error(`pricing: not found ${from.slice(0, 60)}`); return h.split(from).join(to); };
   let head = land.slice(0, land.indexOf('</header>') + '</header>'.length);
-  head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '');
+  head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '').replace(/<script type="application\/ld\+json">.*<\/script>\n/, '');
   head = rep(head, '<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">');
   head = head.replace(/<title>[^<]*<\/title>/, '<title>Living Muslim · Тарифы · Pricing</title>');
   head = rep(head, "if (q.has('home')) return;", 'return; // the pricing page never redirects to the app');
@@ -72,7 +72,7 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
   for (const l of ['ru', 'en']) {
     const t = TT[l], path = l === 'en' ? '/en/services' : '/services';
     let head = land.slice(0, land.indexOf('</header>') + '</header>'.length);
-    head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '').replace(/<meta property="og:[^>]*>\n/g, '');
+    head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '').replace(/<meta property="og:[^>]*>\n/g, '').replace(/<meta name="twitter:card"[^>]*>\n/, '').replace(/<script type="application\/ld\+json">.*<\/script>\n/, '');
     head = head.replace(/<title>[^<]*<\/title>/, `<title>${t.title}</title>`);
     head = head.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${t.desc}">`);
     head = rep(head, '<meta name="apple-mobile-web-app-title" content="Living Muslim">', [

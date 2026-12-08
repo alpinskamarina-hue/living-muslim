@@ -43,6 +43,7 @@ const T = {
       salah: { kick: 'ТЕСТ', title: 'Тест «Намаз и Коран» · Living Muslim', h: 'Намаз и Коран: где ты сейчас?', d: 'Короткий тест: что уже получается в намазе и чтении Корана и с чего начать. Бесплатно.', foot: 'Пройди тест за 3 минуты' },
       hard: { kick: 'ТЕСТ', title: 'Тест «Что мне даётся труднее» · Living Muslim', h: 'Что мне даётся труднее?', d: 'Вера, тело, питание, ум: короткий тест покажет, где труднее всего и с чего начать. Бесплатно.', foot: 'Пройди тест за 3 минуты' },
     },
+    home: { kick: 'ПРИЛОЖЕНИЕ', title: 'Living Muslim', h: 'Вера, которая живёт каждый день', d: 'Привычки вокруг пяти намазов: Коран, азкары, Рамадан, цели и Круг близких. Без рекламы.', foot: 'Бесплатно · RU / EN' },
     services: { kick: 'СЕРВИСЫ', title: 'Сервисы · Living Muslim', h: 'Намаз, кибла, Коран, азкары, халяль-сканер', d: 'Полезное для мусульманина каждый день. Бесплатно и без регистрации.', foot: 'Бесплатно · без регистрации' },
     quran: {
       kick: 'КОРАН', title: 'Коран с переводом смыслов и чтецами · Living Muslim', h: 'Коран с переводом и 240 чтецами',
@@ -117,6 +118,7 @@ const T = {
       salah: { kick: 'TEST', title: 'Test: prayer and Quran · Living Muslim', h: 'Prayer and Quran: where are you now?', d: 'A short test: what already works in your prayer and Quran reading, and where to start. Free.', foot: 'Take the test in 3 minutes' },
       hard: { kick: 'TEST', title: 'Test: what is hardest for me? · Living Muslim', h: 'What is hardest for me?', d: 'Faith, body, food, mind: a short test shows where it is hardest and where to start. Free.', foot: 'Take the test in 3 minutes' },
     },
+    home: { kick: 'APP', title: 'Living Muslim', h: 'Faith that lives every day', d: 'Habits around the five daily prayers: Quran, adhkar, Ramadan, goals and a Circle of close ones. No ads.', foot: 'Free · EN / RU' },
     services: { kick: 'TOOLS', title: 'Tools · Living Muslim', h: 'Prayer, qibla, Quran, adhkar, halal scanner', d: 'Useful things for a Muslim every day. Free, no sign-up.', foot: 'Free · no sign-up' },
     quran: {
       kick: 'QURAN', title: 'Quran with translation and reciters · Living Muslim', h: 'The Quran with translation and 240 reciters',
@@ -538,6 +540,7 @@ async function look(req) {
     const r = k === 'umrah' ? resOf(req.query, 'test', lang) : null;
     return { lang, s, k, ...x, ...(r ? { h: r.h, res: r.q } : {}), path: `/test/${k}` };
   }
+  if (s === 'home') return { lang, s, ...t.home, path: '' };
   if (s === 'services') return { lang, s, ...t.services, path: '/services' };
   if (s === 'prayer' && req.query.mq) {
     const code = clean(req.query.mq, 30).toLowerCase();
@@ -648,6 +651,7 @@ export async function svcPage(req, res) {
     if (nm) L.title = fill(T[L.lang].adv, nm, L.title || L.h);
   }
   if (L.s === 'services') return res.redirect(302, L.lang === 'en' ? '/en/services' : '/services'); // a page of its own (scripts/landing.mjs)
+  if (L.s === 'home') return res.redirect(302, L.lang === 'en' ? '/en/' : '/'); // the landing itself; ?svc=img&s=home is only its preview picture
   const host = hostOf(req);
   const origin = `https://${host}`;
   const keep = new URLSearchParams();
