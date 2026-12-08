@@ -10166,18 +10166,25 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .hqo-top b { color: var(--ink); }
 .hqo-top .bad b, .hqo-top .bad { color: #b5482f; }
 .hqo-top .rp { background: var(--gold); color: #1b1208; border-radius: 8px; padding: 1px 8px; }
-.hqo-main { display: flex; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 16px; overflow: hidden; min-height: 640px; }
-.hqo-stage { flex: 1; min-width: 0; position: relative; display: flex; justify-content: center; align-items: flex-start; padding: 10px 0 100px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fbf6ea, #efe5cf); }
+.hqo-main { display: flex; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 16px; overflow: hidden; height: max(560px, calc(100vh - 190px)); }
+.hqo-stage { flex: 1; min-width: 0; position: relative; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fbf6ea, #efe5cf); }
 .hqo.hqo-night .hqo-stage { background: radial-gradient(circle at 50% 40%, #2a3046, #171b29); }
 .hqo-room { position: relative; flex: none; }
 .hqo-in { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .hqo-in svg { display: block; }
+.hqo-ov { position: absolute; inset: 0; pointer-events: none; }
+.hqo-ov > * { pointer-events: auto; }
+.hqo-scroll { position: absolute; inset: 0; overflow: hidden; display: flex; padding: 10px 0 100px; }
+.hqo-scroll .hqo-room { margin: 0 auto; }
+.hqo-scroll.big { overflow: auto; }
 .hqo-desk { cursor: pointer; }
 .hqo-desk:hover { filter: brightness(1.08); }
-.hqo-bub { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 5px; max-width: 250px; background: #fff; color: #1d2a22; border: 0; border-radius: 10px; padding: 2px 8px 2px 2px; font: inherit; font-size: 10.5px; font-weight: 700; white-space: nowrap; overflow: visible; box-shadow: 0 2px 6px rgba(0,0,0,.15); cursor: pointer; z-index: 1; }
+.hqo-bub { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 4px; height: 22px; box-sizing: border-box; background: #fff; color: #1d2a22; border: 0; border-radius: 10px; padding: 2px 8px 2px 2px; font: inherit; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: visible; box-shadow: 0 2px 6px rgba(0,0,0,.15); cursor: pointer; z-index: 1; }
 .hqo-bub:hover { z-index: 3; box-shadow: 0 3px 10px rgba(0,0,0,.25); }
 .hqo-bub::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-top-color: #fff; border-bottom: 0; }
-.hqo-bub b { font-weight: 800; }
+.hqo-bub b { font-weight: 800; flex: none; }
+.hqo-bub > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hqo-bub > i { flex: none; }
 .hqo-bub svg { flex: none; }
 .hqo-bub.bad { background: #fdecea; color: #8a1f12; box-shadow: 0 0 0 1px #e7b4a8, 0 2px 6px rgba(0,0,0,.15); }
 .hqo-bub.bad::after { border-top-color: #fdecea; }
@@ -10232,7 +10239,7 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .hqo-tl button { border: 0; padding: 3px 6px; }
 .hqo-ctrl { position: absolute; left: 16px; bottom: 12px; display: flex; gap: 6px; }
 .hqo.hqo-night .hqo-tl, .hqo.hqo-night .hqo-ctrl button, .hqo.hqo-night .hqo-tl button { background: #2c3345; border-color: #454d66; color: #f1e6c8; }
-.hqo-side { width: 320px; flex: none; border-left: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); background: var(--surface); padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.4; max-height: 760px; overflow-y: auto; }
+.hqo-side { width: 320px; flex: none; border-left: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); background: var(--surface); padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.4; overflow-y: auto; }
 .hqo-side .sec { font-size: 11.5px; font-weight: 800; color: var(--ink-2); text-transform: uppercase; letter-spacing: .5px; display: flex; gap: 6px; align-items: center; margin-top: 4px; }
 .hqo-side .sec em { margin-left: auto; font-style: normal; text-transform: none; letter-spacing: 0; color: #2e9e5b; }
 .hqo-side .ev { display: flex; gap: 9px; align-items: flex-start; text-align: left; background: color-mix(in srgb, var(--ink) 3%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); border-radius: 12px; padding: 8px 10px; font: inherit; color: var(--ink); cursor: pointer; }

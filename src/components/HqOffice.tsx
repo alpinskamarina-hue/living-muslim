@@ -25,7 +25,7 @@ export interface OfficeProps {
 }
 
 // ===== geometry: a 14 × 13 hall, tiles 60 × 30, walls 4.2 high =====
-const TW = 30, TH = 15, ZH = 30, GW = 14, GD = 13, WALLH = 4.2;
+const TW = 30, TH = 15, ZH = 30, GW = 14, GD = 14, WALLH = 4.2;
 const OX = GD * TW + 10, OY = WALLH * ZH + 20;
 const VW = (GW + GD) * TW + 20, VH = (GW + GD) * TH + WALLH * ZH + 50;
 type Pt = [number, number];
@@ -38,15 +38,19 @@ const shade = (hex: string, f: number) => {
 };
 
 type Id = 'khadija' | 'hakim' | 'katiba' | 'amin' | 'khabar' | 'bashir' | 'rashid' | 'muhtasib' | 'khazin';
-const IDS: Id[] = ['hakim', 'khazin', 'amin', 'katiba', 'rashid', 'khabar', 'muhtasib', 'bashir', 'khadija'];
-const GRID: Pt[] = [[2.5, 2.5], [6.3, 2.5], [10.1, 2.5], [2.5, 6.3], [6.3, 6.3], [10.1, 6.3], [2.5, 10.1], [6.3, 10.1], [10.1, 10.1]];
-const OWNER: Pt = [12.4, 5.6];
+// Brothers in the main hall, sisters (Хадиджа, Катиба) in their own part behind a glass partition (Ильгиз, 08.12).
+const IDS: Id[] = ['hakim', 'khazin', 'amin', 'rashid', 'muhtasib', 'khabar', 'bashir', 'katiba', 'khadija'];
+const GRID: Pt[] = [[1.8, 2.3], [5.0, 2.3], [8.2, 2.3], [11.4, 2.3], [3.0, 5.9], [6.2, 5.9], [9.4, 5.9], [3.6, 10.6], [8.0, 10.6]];
+const OWNER: Pt = [12.0, 5.8];
+/** The glass partition: along gy = GLASS from the left wall to the door at its right end. */
+const GLASS = 9.0, DOOR = 12.1;
 const SHE = new Set<string>(['katiba', 'khadija']);
 const SHORT: Record<Id, string> = { khadija: 'Хадиджа', hakim: 'Хаким', katiba: 'Катиба', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', rashid: 'Рашид', muhtasib: 'Мухтасиб', khazin: 'Хазин' };
 const DAT: Record<string, string> = { hakim: 'Хакиму', rashid: 'Рашиду', katiba: 'Катибе', khabar: 'Хабару', bashir: 'Баширу', muhtasib: 'Мухтасибу', amin: 'Амину', khazin: 'Хазину', khadija: 'Хадидже', owner: 'тебе', blog: 'авторам блога' };
 const SKIN: Record<string, string> = { brother: '#e6c3a3', brother2: '#c99572', brother3: '#f1d3b8', sister: '#a8754c', pair: '#e6c3a3' };
 const BEARD: Record<string, string> = { brother: '#2a1d14', brother2: '#1c140e', brother3: '#4a3322', pair: '#2a1d14' };
 const WALK_MS = 20 * 60000;
+const BUB_W = 168, BUB_H = 22;
 const DAY = 86400000;
 const cut = (s: string, n = 24) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 const hm = (t: number) => new Date(t).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' });
@@ -212,9 +216,10 @@ function archPts(u0: number, u1: number, v0: number, v1: number, plane: (u: numb
 
 /** A walk between two desks along the corridors between the rows. */
 function route(a: Pt, b: Pt): Pt[] {
-  const lanes = [4.9, 8.75, 12.0];
+  const lanes = [4.45, 7.65, 10.85, 12.9];
   const lane = (x: number) => lanes.reduce((p, l) => (Math.abs(l - (x + 1.3)) < Math.abs(p - (x + 1.3)) ? l : p), lanes[0]);
-  const la = lane(a[0]);
+  // from one side of the glass to the other: through the door at its right end
+  const la = (a[1] < GLASS) !== (b[1] < GLASS) ? 12.9 : lane(a[0]);
   const ya = a[1] + 0.65, yb = b[1] + 0.65;
   const bx = b[0] + (la > b[0] ? 1.65 : -0.35);
   return [[a[0] + 1.6, ya], [la, ya], [la, yb], [bx, yb]];
@@ -230,8 +235,13 @@ export default function HqOffice({ d, decide, openRoom, openInbox, onPause, relo
   const [mirror, setMirror] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [w, setW] = useState(900);
+  const [vh, setVh] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 900));
+  useEffect(() => { const f = () => setVh(window.innerHeight); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   const stage = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  // zooming in keeps the middle of the hall in the middle; drag the scrollbars or the trackpad to look around
+  useEffect(() => { const el = scroller.current; if (el) { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; el.scrollTop = (el.scrollHeight - el.clientHeight) / 2.4; } }, [zoom]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
   useEffect(() => {
     const el = stage.current;
@@ -253,8 +263,31 @@ export default function HqOffice({ d, decide, openRoom, openInbox, onPause, relo
   const { desks, walking, evs, stuckAll } = useMemo(() => compute(d, T, live), [d, T, live]);
   const pos = (i: number): Pt => (mirror ? [GRID[i][1], GRID[i][0]] : GRID[i]);
   const own: Pt = mirror ? [OWNER[1], OWNER[0]] : OWNER;
-  const deskOf = (id: string): Pt => (id === 'owner' ? [own[0] - 0.2, own[1] + 0.2] : pos(Math.max(0, IDS.indexOf(id as Id))));
-  const k = Math.max(0.6, Math.min(1.6, (w - 8) / VW)) * zoom;
+  const M = (gx: number, gy: number): Pt => (mirror ? [gy, gx] : [gx, gy]);
+  const Q = (gx: number, gy: number, z = 0) => { const [a, b] = M(gx, gy); return P(a, b, z); };
+  const deskOf = (id: string): Pt => (id === 'owner' ? [OWNER[0] - 0.2, OWNER[1] + 0.2] : GRID[Math.max(0, IDS.indexOf(id as Id))]);
+  // fit the whole hall into the stage (width and the laptop's height), then the owner's zoom on top of it
+  const fit = Math.max(0.5, Math.min(1.25, (w - 8) / VW, (Math.max(560, vh - 190) - 110) / VH));
+  const k = fit * zoom;
+  // bubbles stay the same size at any zoom (not scaled with the hall) and never cover each other
+  const bubs = useMemo(() => {
+    const placed: { x: number; y: number; w: number }[] = [];
+    const list = desks.map((x, i) => {
+      const [gx, gy] = pos(i);
+      const [bx, by0] = P(gx - 0.2, gy - 0.2, 0.42);
+      return { ...x, x: bx * k, y: (by0 - 44 + (x.tone === 'away' || x.tone === 'gray' ? 18 : 0)) * k, w: Math.min(BUB_W, 46 + (SHORT[x.id].length + x.line.length) * 6.1) };
+    }).sort((a, b) => a.y - b.y);
+    // a bubble that would cover another one moves one step up or down; if both are taken, it gets narrower instead
+    const hit = (b: { x: number; y: number; w: number }) => placed.filter((p) => Math.abs(p.x - b.x) < (p.w + b.w) / 2 + 4 && Math.abs(p.y - b.y) < BUB_H + 3);
+    for (const b of list) {
+      const y0 = b.y;
+      const free = [0, -(BUB_H + 3), BUB_H + 3].find((dy) => !hit({ ...b, y: y0 + dy }).length);
+      if (free != null) b.y = y0 + free;
+      else for (const p of hit(b)) b.w = Math.max(64, Math.min(b.w, 2 * (Math.abs(p.x - b.x) - p.w / 2 - 4)));
+      placed.push(b);
+    }
+    return list;
+  }, [desks, k, mirror]); // eslint-disable-line react-hooks/exhaustive-deps
   const theme = night ? 'n' : 'd';
   const trim = night ? '#8c7440' : '#c8a86a';
   const working = desks.filter((x) => x.hired && !x.pause).length;
@@ -318,7 +351,7 @@ export default function HqOffice({ d, decide, openRoom, openInbox, onPause, relo
       <Box x0={mirror ? ogx + 0.55 : ogx + 1.65} y0={mirror ? ogy + 1.65 : ogy + 0.55} z0={0.45} dx={mirror ? 0.8 : 0.12} dy={mirror ? 0.12 : 0.8} dz={0.8} top="#1f7a4d" left="#17603c" right="#0f4a2d" />
     </g>
   ) });
-  for (const [pgx, pgy] of [[0.6, 0.6], [GW - 0.7, 0.6], [0.6, GD - 0.8]] as Pt[]) {
+  for (const [pgx, pgy] of ([[0.6, 0.6], [GW - 0.7, 0.6], [0.6, GD - 0.8], [0.6, GLASS - 0.6]] as Pt[]).map(([a, b]) => M(a, b))) {
     const [px, py] = P(pgx, pgy, 0.5);
     const pc = night ? '#235c38' : '#2f7a4a';
     items.push({ z: pgx + pgy, el: (
@@ -328,11 +361,26 @@ export default function HqOffice({ d, decide, openRoom, openInbox, onPause, relo
       </g>
     ) });
   }
+  // the glass partition, in 1-unit panes so it sorts in depth with the desks around it
+  for (let u = 0; u < DOOR; u += 1) {
+    const u1 = Math.min(DOOR, u + 1);
+    const g = (x: number, z: number) => Q(x, GLASS, z);
+    items.push({ z: u + 0.5 + GLASS + 0.2, el: (
+      <g key={`gl${u}`} className="hqo-glass">
+        <polygon points={pts(g(u, 0), g(u1, 0), g(u1, 2.3), g(u, 2.3))} fill={night ? 'rgba(150,190,220,.16)' : 'rgba(170,215,235,.32)'} />
+        <polyline points={pts(g(u + 0.15, 0.4), g(u + 0.5, 1.9))} stroke="#fff" strokeWidth="1.2" opacity={night ? 0.25 : 0.55} />
+        <polyline points={pts(g(u, 0), g(u, 2.3))} stroke={trim} strokeWidth="2" />
+        <polyline points={pts(g(u, 2.3), g(u1, 2.3))} stroke={trim} strokeWidth="2.5" />
+        <polyline points={pts(g(u, 0.08), g(u1, 0.08))} stroke={trim} strokeWidth="2.5" />
+        {u1 === DOOR && <polyline points={pts(g(u1, 0), g(u1, 2.3))} stroke={trim} strokeWidth="2" />}
+      </g>
+    ) });
+  }
   items.sort((a, b) => a.z - b.z);
 
   // walkers: a figure going along the corridors, again and again while the task is fresh (20 minutes)
   const walkEls = walking.map((wk) => {
-    const path = route(deskOf(wk.from === 'owner' ? 'owner' : wk.who), deskOf(wk.to)).map(([gx, gy]) => P(gx, gy));
+    const path = route(deskOf(wk.from === 'owner' ? 'owner' : wk.who), deskOf(wk.to)).map(([gx, gy]) => Q(gx, gy));
     const dpath = `M${path.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L')}`;
     const len = path.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
     const dur = Math.max(4, len / 40);
@@ -360,7 +408,8 @@ export default function HqOffice({ d, decide, openRoom, openInbox, onPause, relo
         {!live && <span className="rp">Повтор · {hm(T)}</span>}
       </div>
       <div className="hqo-main">
-        <div className="hqo-stage" ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setPick(null); }}>
+        <div className="hqo-stage" ref={stage}>
+          <div className={`hqo-scroll${zoom > 1 ? ' big' : ''}`} ref={scroller} onClick={(e) => { if (e.target === e.currentTarget) setPick(null); }}>
           <div className="hqo-room" style={{ width: VW * k, height: VH * k }}>
             <div className="hqo-in" style={{ width: VW, height: VH, transform: `scale(${k})` }}>
               <svg ref={svg} viewBox={`0 0 ${VW} ${VH}`} width={VW} height={VH} aria-hidden="false" role="img" aria-label="Офис помощников">
@@ -380,11 +429,14 @@ export default function HqOffice({ d, decide, openRoom, openInbox, onPause, relo
                 {night && (() => { const [cx, cy] = P(0, 2.55, 3.2); return <path d={`M${cx - 4} ${cy - 7} a8 8 0 1 0 8 12 a6.5 6.5 0 1 1 -8 -12Z`} fill="#f1d896" />; })()}
                 {night && [1.6, 5.2, 8.8].map((u) => { const [cx, cy] = P(u + 0.95, 0, 3.0); return <g key={`st${u}`}><circle cx={cx + 6} cy={cy - 4} r="1.2" fill="#fff" /><circle cx={cx - 7} cy={cy + 8} r="1" fill="#fff" /></g>; })}
                 {Array.from({ length: GW * GD }, (_, n) => { const i = n % GW, j = Math.floor(n / GW); return <polygon key={`f${n}`} points={pts(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1))} fill={(i + j) % 2 ? (night ? '#3a3f52' : '#efe3cb') : (night ? '#33384a' : '#e7d8bb')} />; })}
-                <polygon points={pts(P(1.6, 1.6), P(GW - 1.2, 1.6), P(GW - 1.2, GD - 1.0), P(1.6, GD - 1.0))} fill={night ? '#5a221c' : '#7a2e24'} />
-                <polygon points={pts(P(2.0, 2.0), P(GW - 1.6, 2.0), P(GW - 1.6, GD - 1.4), P(2.0, GD - 1.4))} fill="none" stroke="#d9b25f" strokeWidth="2" strokeDasharray="6 3" opacity=".8" />
+                <polygon points={pts(Q(1.0, 1.2), Q(GW - 0.6, 1.2), Q(GW - 0.6, GLASS - 0.5), Q(1.0, GLASS - 0.5))} fill={night ? '#5a221c' : '#7a2e24'} />
+                <polygon points={pts(Q(1.4, 1.6), Q(GW - 1.0, 1.6), Q(GW - 1.0, GLASS - 0.9), Q(1.4, GLASS - 0.9))} fill="none" stroke="#d9b25f" strokeWidth="2" strokeDasharray="6 3" opacity=".8" />
+                {/* the sisters' part: its own carpet behind the glass */}
+                <polygon points={pts(Q(1.8, GLASS + 0.7), Q(11.4, GLASS + 0.7), Q(11.4, GD - 0.8), Q(1.8, GD - 0.8))} fill={night ? '#1f3d4a' : '#2f5f6e'} />
+                <polygon points={pts(Q(2.2, GLASS + 1.1), Q(11.0, GLASS + 1.1), Q(11.0, GD - 1.2), Q(2.2, GD - 1.2))} fill="none" stroke="#d9b25f" strokeWidth="2" strokeDasharray="6 3" opacity=".8" />
                 {items.map((x) => x.el)}
                 {walkEls}
-                {([[4.4, 0.25], [8.0, 0.25], [11.6, 0.25], [0.25, 4.3], [0.25, 8.3]] as Pt[]).map(([gx, gy]) => {
+                {([[4.4, 0.25], [8.0, 0.25], [11.6, 0.25], [0.25, 4.3], [0.25, 11.3]] as Pt[]).map(([a, b]) => M(a, b)).map(([gx, gy]) => {
                   const [x, y] = P(gx, gy, 2.7);
                   const top = P(gx, gy, 3.6)[1];
                   return (
@@ -396,25 +448,23 @@ export default function HqOffice({ d, decide, openRoom, openInbox, onPause, relo
                   );
                 })}
               </svg>
-              {desks.map((x, i) => {
-                const [gx, gy] = pos(i);
-                const [bx, by0] = P(gx - 0.2, gy - 0.2, 0.42);
-                const by = by0 - 52 + (x.tone === 'away' || x.tone === 'gray' ? 20 : 0);
-                return (
-                  <button key={`b${x.id}`} type="button" className={`hqo-bub ${x.tone}`} style={{ left: bx, top: by }} title={x.full} onClick={() => setPick(x.id)}>
-                    <TeamFace id={x.id} size={18} />
-                    <b>{SHORT[x.id]}</b>
-                    {x.tone === 'bad' ? <i className="hqo-fold" /> : x.tone === 'zz' ? <i className="hqo-zz">z<sup>z</sup></i> : x.tone === 'ok' ? <i className="hqo-dt g" /> : x.tone === 'wait' || x.tone === 'away' ? <i className="hqo-dt a" /> : null}
-                    {x.line}
-                  </button>
-                );
-              })}
+            </div>
+            <div className="hqo-ov">
+              {bubs.map((x) => (
+                <button key={`b${x.id}`} type="button" className={`hqo-bub ${x.tone}`} style={{ left: x.x, top: x.y, maxWidth: x.w }} title={`${SHORT[x.id]}: ${x.full}`} onClick={() => setPick(x.id)}>
+                  <TeamFace id={x.id} size={16} />
+                  <b>{SHORT[x.id]}</b>
+                  {x.tone === 'bad' ? <i className="hqo-fold" /> : x.tone === 'zz' ? <i className="hqo-zz">z<sup>z</sup></i> : x.tone === 'ok' ? <i className="hqo-dt g" /> : x.tone === 'wait' || x.tone === 'away' ? <i className="hqo-dt a" /> : null}
+                  <span>{x.line}</span>
+                </button>
+              ))}
               {(() => { const [x, y] = P(ogx + (mirror ? 2 : 1) * 0.5, ogy + (mirror ? 1 : 2)); return (
-                <button type="button" className="hqo-own" style={{ left: x - 8, top: y + 6 }} onClick={openInbox}>
+                <button type="button" className="hqo-own" style={{ left: (x - 8) * k, top: (y + 6) * k }} onClick={openInbox}>
                   <span>★ Стол Ильгиза</span><em>{decide ? `${decide} на утверждение` : 'всё решено'}</em>
                 </button>
               ); })()}
             </div>
+          </div>
           </div>
           {sel && (
             <div className="hqo-card" role="dialog" aria-label={SHORT[sel.id]}>
@@ -440,8 +490,8 @@ export default function HqOffice({ d, decide, openRoom, openInbox, onPause, relo
             {!live && <button type="button" onClick={() => { setPlaying(false); setReplay(null); }}>Сейчас</button>}
           </div>
           <div className="hqo-ctrl">
-            <button type="button" onClick={() => setZoom((z) => Math.min(1.6, z + 0.15))} aria-label="Крупнее">＋</button>
-            <button type="button" onClick={() => setZoom((z) => Math.max(0.6, z - 0.15))} aria-label="Мельче">−</button>
+            <button type="button" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))} aria-label="Крупнее">＋</button>
+            <button type="button" onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.1).toFixed(2)))} aria-label="Мельче">−</button>
             <button type="button" onClick={() => setMirror((v) => !v)}>⟲ повернуть</button>
             <button type="button" onClick={() => setNight((v) => !v)}>{night ? '☀ день' : '☾ ночь'}</button>
             <button type="button" onClick={() => setStill((v) => !v)}>{still ? '▶ анимация' : '❚❚ без анимации'}</button>
