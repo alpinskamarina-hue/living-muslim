@@ -19,7 +19,7 @@ revoke all on public.learn_hits from anon, authenticated;
 -- so «Навыки» shows how often a rule really came into play in 7 days.
 create or replace function public.lm_learn_for(p_secret text, p_agent text, p_q text, p_k int) returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
-declare words text; q tsquery; hits jsonb; picked jsonb; cap int := 15;
+declare words text; q tsquery; found jsonb; picked jsonb; cap int := 15;
 begin
   if not _lm_secret_ok(p_secret) or not _lm_learn_agent(p_agent) then return null; end if;
   select string_agg(w, ' | ') into words from (
@@ -31,8 +31,8 @@ begin
       from learn_chunks c join learn_docs d on d.id = c.doc_id
       where d.status = 'ready' and d.agent in (p_agent, 'all') and c.tsv @@ q
       order by rk desc limit greatest(least(coalesce(p_k, 4), 8), 0))
-    select coalesce(jsonb_agg(jsonb_build_object('doc', doc_id, 'title', title, 'page', page, 'body', body)), '[]'::jsonb) into hits from h;
-    update learn_docs set used = used + 1, used_at = now() where id in (select (x->>'doc')::bigint from jsonb_array_elements(hits) x);
+    select coalesce(jsonb_agg(jsonb_build_object('doc', doc_id, 'title', title, 'page', page, 'body', body)), '[]'::jsonb) into found from h;
+    update learn_docs set used = used + 1, used_at = now() where id in (select (x->>'doc')::bigint from jsonb_array_elements(found) x);
   end if;
   with r as (
     select r.id, r.t, r.kind, r.page, d.title, r.agent, r.hits,
@@ -45,7 +45,7 @@ begin
   -- count the rules that fitted this task
   insert into learn_hits(rule_id, n) select (x->>'id')::bigint, 1 from jsonb_array_elements(picked) x where (x->>'fit')::boolean
     on conflict (rule_id, day) do update set n = learn_hits.n + 1;
-  update learn_rules set hits = hits + 1, hit_at = now() where id in (select (x->>'id')::bigint from jsonb_array_elements(picked) x where (x->>'fit')::boolean);
+  update learn_rules lr set hits = lr.hits + 1, hit_at = now() where id in (select (x->>'id')::bigint from jsonb_array_elements(picked) x where (x->>'fit')::boolean);
   delete from learn_hits where day < (now() at time zone 'utc')::date - 60;
   return jsonb_build_object(
     'rules', picked,
@@ -54,7 +54,7 @@ begin
               from (select * from learn_docs where status = 'ready' and kind in ('good', 'bad') and agent in (p_agent, 'all') order by created_at desc limit 4) e),
     'notes', (select coalesce(jsonb_agg(jsonb_build_object('title', title, 'body', left(body, 1500))), '[]'::jsonb)
               from (select * from learn_docs where status = 'ready' and kind = 'text' and agent in (p_agent, 'all') order by agent = 'all', created_at desc limit 4) n),
-    'hits', coalesce(hits, '[]'::jsonb));
+    'hits', coalesce(found, '[]'::jsonb));
 end $$;
 revoke all on function public.lm_learn_for(text, text, text, int) from public, anon, authenticated;
 grant execute on function public.lm_learn_for(text, text, text, int) to anon, authenticated;
