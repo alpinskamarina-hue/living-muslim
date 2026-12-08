@@ -392,7 +392,7 @@ export function AdminHakim() {
       {view === 'main' && (
         <>
           {red.map((i) => <IncCard key={i.id} i={i} s={st.settings} onLearn={load} />)}
-          <RashidInbox to="hakim" note="Утром в 07:37 Claude получает эти задачи вместе с разбором Хакима (статус «Взял») и присылает тебе тестовую ссылку. На сайт только после твоего «выложи»." />
+          <RashidInbox to="hakim" note="Хаким сам проверяет и отвечает на задачу. Если нужна правка кода, он передаёт её Claude: утром в 07:37 тот берёт её с разбором и присылает тебе тестовую ссылку. На сайт только после твоего «выложи»." />
           <section className="adm-box hk-box">
             <div className={`hk-ok ${red.length ? 'bad' : ''}`}><i className={`hk-dot ${red.length ? 'r' : yellow.length ? 'y' : ''}`} />{red.length ? `Сейчас не работает: ${red.length}` : 'Ас-саляму алейкум, Ильгиз. Всё работает.'}</div>
             <div className="hk-lights">

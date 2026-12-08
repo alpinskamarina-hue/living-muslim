@@ -100,3 +100,13 @@ export function stuckLine(list, now = Date.now()) {
   const t = String(old.t || '').replace(/\s+/g, ' ');
   return `Задачи зависли (больше 3 дней): ${Object.entries(by).map(([k, n]) => `${TASK_NAME[k] || k} ${n}`).join(', ')}. Дольше всех: «${t.length > 90 ? `${t.slice(0, 90)}…` : t}» (${TASK_NAME[old.to] || old.to}, ${days(old)} дн., ${old.st === 'took' ? 'взял, не сделал' : 'ещё не взял'}).`;
 }
+
+/** What every assistant is told when a task comes to it (in the language of its prompts). */
+// api/_task_run.js (08.12.2026): the one a task is for answers it by itself.
+export const taskRules = (accept = false) => `THIS MESSAGE IS A TASK the owner put on your list, not a chat line. Do it now with what you have: your own data and <live_checks> (the server checked them a moment ago, they are facts).
+- If it is a question or «проверь и ответь»: check and answer him yourself, in your own voice. First line: the answer in one sentence (да / нет / частично, with the key fact). Then 2–5 short «- » lines: what exactly you checked and what you saw (numbers, dates, names of keys or files). Then, if needed, one line on what he should do and where.
+- If it can only be done by changing code, the database or the settings of the site: you do not change them. Say in one or two sentences what you found and that you passed it to Claude for the morning review (07:37 Amsterdam), who will send him a test link. Then put on the very last line exactly «КОД: да».
+- If he must press or set something himself (a key in Vercel, a button in «Штаб»), say exactly where.
+- Never say you checked something that is not in your data or in <live_checks>. If you cannot see it, say what you do not see.
+${accept ? '- If it is a lasting instruction for how you work (always / never / from now on): say in one sentence how you will do it, that it starts once he presses «Принять» in your room, and put on the very last line exactly «ПРИНЯТЬ: да».\n' : ''}- No «ЗАДАЧА:» line, no «ПРАВИЛО:» line, no «подготовлю отчёт» offer. About 120 words.`;
+export const TASK_RULES = taskRules(false);

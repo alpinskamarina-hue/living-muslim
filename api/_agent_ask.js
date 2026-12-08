@@ -50,7 +50,7 @@ export async function agentAsk(res, b, token, clients) {
   // Хадиджа sees all the tasks between the assistants (who gave, to whom, status «ok» = ждёт, «took» = взял, «done»).
   if (b.agent === 'khadija') {
     const tasks = (await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null))?.tasks?.list || [];
-    data = { ...(data || {}), team_tasks: tasks.slice(0, 40).map((x) => ({ to: x.to, from: x.from, t: String(x.t || '').slice(0, 300), st: x.st, sent: x.sent, took: x.took, done: x.done, res: x.res })) };
+    data = { ...(data || {}), team_tasks: tasks.slice(0, 40).map((x) => ({ to: x.to, from: x.from, t: String(x.t || '').slice(0, 300), st: x.st, sent: x.sent, took: x.took, done: x.done, res: x.res, answer: x.ans ? String(x.ans).slice(0, 400) : undefined, needs_code: x.code || undefined })) };
   }
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-8).map((m) => ({ role: m?.me ? 'user' : 'assistant', content: String(m?.t || '').slice(0, 1500) })).filter((m) => m.content);
   const msgs = [...hist, { role: 'user', content: q }];
@@ -61,13 +61,13 @@ Answer only from YOUR DATA below. Give real numbers and examples from it; if it 
 2–6 short paragraphs or a short list of «- » lines, no tables. You cannot change anything from this chat: say where in your room or in «Решить» he can do it.
 Never repeat e-mails, phones or private messages of people in full (nicks and counts are fine). No fatwas.
 ${a.rules ? 'If his message is a lasting instruction for your work (always / never / from now on), answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». Otherwise no such line.' : 'You keep no rules of your own; if he asks you to always do something, say you will pass it on to Claude, who changes your work after his «утверждаю».'}
-${taskPrompt(b.agent)}
+${b.task ? `${b.task.rules}\n<live_checks>${JSON.stringify(b.task.facts || {}).slice(0, 12000)}</live_checks>` : taskPrompt(b.agent)}
 Now (UTC): ${new Date().toISOString()}. Amsterdam is UTC+1.
 YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;
   const client = clients[b.agent] || clients.hq;
   try {
     const r = await client.messages.create({ model: SONNET, max_tokens: 2500, system, messages: msgs });
-    logUsage(`ask-${b.agent}`, SONNET, r.usage);
+    logUsage(`${b.task ? 'task' : 'ask'}-${b.agent}`, SONNET, r.usage);
     let say = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     const tk = taskOf(say); say = tk.text;
     let rule = null;

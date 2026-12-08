@@ -19,7 +19,7 @@ import { googleToken, report as gaReport } from './_ga.js';
 import tls from 'node:tls';
 import { blogLine } from './_blog.js';
 import { billingRound } from './_billing.js';
-import { rashidTasksFor, taskPrompt, taskOf, teamTaskAdd } from './_rashid_tasks.js';
+import { rashidTasksFor, taskPrompt, taskOf, teamTaskAdd, teamTasksOpen, TASK_RULES } from './_rashid_tasks.js';
 import { khRoute, khadijaDigest } from './_khadija.js';
 import { KNOW, PROPOSALS, activeRules, ruleFor, learnText, learnDigest, weeklyLearn, ruleHits, proposeRule } from './_hakim_learn.js';
 
@@ -676,6 +676,8 @@ async function claudeDigest(secret, day, { text, k, state, openInc, incidents, c
   const errors = (await rpc('lm_hakim_errs', { p_secret: secret, p_hours: 26 }).catch(() => null)) || [];
   // Рашид's technical tasks (SEO): Claude does them like a fix, through a test link and the owner's «выложи». Taking them here = «Взял».
   const rashid = await rashidTasksFor(secret, 'hakim', { take: 'Claude получил в утреннем разборе' }).catch(() => []);
+  // Tasks an assistant answered by itself but that need code (api/_task_run.js, 08.12.2026): Claude takes them too.
+  const coded = (await teamTasksOpen(secret).catch(() => [])).filter((x) => x.code && x.to !== 'hakim');
   const d = {
     day,
     summary_for_owner: text,
@@ -693,7 +695,7 @@ async function claudeDigest(secret, day, { text, k, state, openInc, incidents, c
     // «Хаким учится»: the owner's «Правильно / Ложная тревога» of the last day, the rules and how often each worked.
     // Claude answers with lessons (KNOW) and proposed rules (PROPOSALS) in api/_hakim_learn.js, through «выложи».
     learn: learnDigest(state?.settings, incidents),
-    rashid_tasks: rashid.map((x) => ({ id: x.id, task: x.t, why: x.why || '', sent: x.sent || x.at, status: x.st === 'ok' ? 'new' : 'already taken' })),
+    rashid_tasks: [...rashid, ...coded].map((x) => ({ id: x.id, to: x.to, task: x.t, why: x.why || '', sent: x.sent || x.at, status: x.st === 'ok' ? 'new' : 'already taken', needs_code: !!x.code, assistant_answer: x.ans ? String(x.ans).slice(0, 800) : undefined })),
     quiet_by_rules_26h: (incidents || []).filter((i) => i.info?.rule && Date.parse(i.opened) > since).map((i) => ({ k: i.k, title: i.title, rule: i.info.rule.t })),
   };
   const json = JSON.stringify(d);
@@ -777,7 +779,7 @@ const tabsLegend = () => [...OWNER_TABS.map(([k, t]) => `${k} = ${t}`), 'courses
  * Hakim answers the owner from live data. `via` 'maryam': the question came through Марьям (her ask_hakim tool),
  * so the answer is short and goes back to her. Returns { status, text }.
  */
-export async function hakimAnswer(token, rawMsgs, client, { days: d, via } = {}) {
+export async function hakimAnswer(token, rawMsgs, client, { days: d, via, facts } = {}) {
   const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
   if (!owner) return { status: 403, text: '' };
   const days = Math.max(7, Math.min(120, Number(d) || 60));
@@ -792,7 +794,7 @@ export async function hakimAnswer(token, rawMsgs, client, { days: d, via } = {})
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { status: 400, text: '' };
   const last = msgs[msgs.length - 1];
-  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits, check_guide: CHECKS }).slice(0, 80000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 120000)}\n</owner_tabs>\n\n${last.content}`;
+  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits, check_guide: CHECKS }).slice(0, 80000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 120000)}\n</owner_tabs>\n\n${facts ? `<live_checks>\n${JSON.stringify(facts).slice(0, 12000)}\n</live_checks>\n\n` : ''}${last.content}`;
   const system = `${HAKIM_VOICE}
 - Answer the owner's question from <live_data> (the last ${days} days; Amsterdam is UTC+1) and <owner_tabs> (everything he sees in the tabs of «Для владельца»: ${tabsLegend()}). Give real numbers. If he asks about a longer period than the data has, say how many days you see. A part marked unavailable means its SQL is not run or it failed: say so.
 - Service checks: a service is broken only if it has an open incident (two failed checks in a row). One failed check without an incident is a blip: say «один сбой, перепроверяю», not «не работает». A note starting with «⚠» means it works but is worth a look. Google Analytics counts only people who accepted cookies, so it shows fewer people than our own counter; it started collecting on 03.12.2026. Explain what a check means using its «todo» hint; never guess causes.
@@ -800,7 +802,7 @@ export async function hakimAnswer(token, rawMsgs, client, { days: d, via } = {})
 - Never repeat private messages, phone numbers or e-mails of people in full; names and counts are fine.
 - If something needs fixing, end with one line offering «подготовлю отчёт для Claude». If he asks for that report, write it as a plain block starting with «Отчёт Хакима для Claude:» with: что сломалось, с какого времени, кого касается, что проверено, где в коде искать (from the service notes), что предлагаю.
 - If he asks about his own habits or prayers, say kindly that this is for Марьям, his personal assistant; you see only the project.
-${via === 'maryam' ? '- This question was passed to you by Марьям, his personal assistant, who will tell him your answer. Answer her directly with the facts and numbers, about 80 words, no greeting, no «подготовлю отчёт» line.' : '- About 120 words unless he asks for detail; lists as «- » lines.'}
+${via === 'maryam' ? '- This question was passed to you by Марьям, his personal assistant, who will tell him your answer. Answer her directly with the facts and numbers, about 80 words, no greeting, no «подготовлю отчёт» line.' : via === 'task' ? TASK_RULES : '- About 120 words unless he asks for detail; lists as «- » lines.'}
 
 ${via ? '' : taskPrompt('hakim')}
 
@@ -810,7 +812,7 @@ Services you watch (your technical notes):
 ${registryText()}`;
   try {
     const r = await client.messages.create({ model: SONNET, max_tokens: 2000, system, messages: msgs });
-    logUsage(via === 'maryam' ? 'hakim-via-maryam' : 'hakim-chat', SONNET, r.usage);
+    logUsage(via === 'maryam' ? 'hakim-via-maryam' : via === 'task' ? 'hakim-task' : 'hakim-chat', SONNET, r.usage);
     const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     return { status: 200, text: text || 'Не получилось ответить, спроси ещё раз.' };
   } catch (e) {
