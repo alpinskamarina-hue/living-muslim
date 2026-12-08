@@ -12,6 +12,7 @@ import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
 import { trustCron } from './_trust.js';
+import { rvTick } from './_khabar_rv.js';
 import { CITIES, CITY } from '../src/cities.js';
 
 // The card editor's icons (src/newsLook.tsx LOOK_ICONS).
@@ -178,7 +179,7 @@ const linkOk = (u) => typeof u === 'string' && /^\/[a-z0-9/_?=&.-]*$/i.test(u) &
 const TAGS = ['ummah', 'umrah', 'help', 'mosque', 'culture', 'science'];
 const clip = (s, n) => String(s || '').trim().slice(0, n);
 
-const VOICE = `You are «Хабар» (Khabar), the news editor of Living Muslim (living-muslim.app), an app for Russian- and English-speaking Muslims around the world. You pick the news that matters to the Ummah and write it short for the main circle of the app. The owner, Ильгиз, approves each item before it goes out.
+export const VOICE = `You are «Хабар» (Khabar), the news editor of Living Muslim (living-muslim.app), an app for Russian- and English-speaking Muslims around the world. You pick the news that matters to the Ummah and write it short for the main circle of the app. The owner, Ильгиз, approves each item before it goes out.
 Rules you never break:
 - Facts only, as written in the sources given to you. Never add facts, numbers, names, dates or quotes that are not in them. If the snippets are too thin to tell what happened, do not pick it.
 - No opinions, no blame, no political sides, no calls to action against anyone; neutral words for every country and group. War and conflict: only when Muslims are directly affected (people killed or in need, mosques, aid), told as the human fact plus aid, without who is right.
@@ -493,7 +494,11 @@ export async function khabarCron(secret, client) {
   if (a.hh >= 6 && a.hh < 23 && a.mm % 10 === 7) out.push(await khabarRun(secret, client).catch((e) => `run error: ${String(e?.message || e).slice(0, 160)}`));
   if (a.hh === 18 && a.mm >= 30 && a.mm % 10 === 3) out.push(await khabarDigest(secret).catch((e) => `digest error: ${String(e?.message || e).slice(0, 120)}`));
   // «Доверие» (08.12): what the owner trusts goes out by itself, 07:00–23:00.
-  if (a.hh >= 7 && a.hh < 23 && a.mm % 5 === 1) out.push(await trustCron(secret).catch((e) => `trust error: ${String(e?.message || e).slice(0, 120)}`));
+  if (a.hh >= 7 && a.hh < 23 && a.mm % 5 === 1) {
+    // «После Рашида» (08.12): Рашид checks the new drafts, Хабар fixes what he returned; then what may go out, goes.
+    out.push(await rvTick(secret, client).catch((e) => `rv error: ${String(e?.message || e).slice(0, 120)}`));
+    out.push(await trustCron(secret).catch((e) => `trust error: ${String(e?.message || e).slice(0, 120)}`));
+  }
   return out.join('; ') || 'skip';
 }
 

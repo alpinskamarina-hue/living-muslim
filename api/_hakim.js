@@ -103,6 +103,8 @@ export const SQL_FNS = {
   feedback: 'lm_fb_send', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
   // 08.12 (утренний разбор): Штаб → Аналитика и Пользователи, пауза помощников.
   'hq-users': 'lm_hq_users', 'team-pause': 'lm_admin_agent_pauses',
+  // 08.12: команда (доверие, навыки, связи, польза) и «После Рашида».
+  'team-boost': 'lm_team_use', 'khabar-rashid': 'lm_khabar_rv',
   // 07.12 (Хаким учится): the SQL files he did not know yet.
   bashir: 'lm_bashir_state', rashid: 'lm_rashid_state', muhtasib: 'lm_mh_state', consent: 'lm_consent_set', 'crypto-pay': 'lm_crypto_prepare', 'crypto-more': 'lm_crypto_prepare_ref',
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',

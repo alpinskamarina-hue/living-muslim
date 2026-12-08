@@ -3,7 +3,7 @@ import { TeamFace } from './TeamFace';
 import { NewsCard } from './AdminKhabar';
 import { DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type Draft, type KatibaData } from './AdminKatiba';
 import { KH_TAG, khTitle, type KhabarState, type KhItem } from '../khabar';
-import { ASK_DEFAULT, ASK_LABEL, amsDay, goesAt, okOf, trustSet, type Trust, type TrustLvl } from '../trust';
+import { ASK_DEFAULT, ASK_LABEL, amsDay, goesAt, okOf, trustSet, withRashid, type Trust, type TrustLvl } from '../trust';
 
 // «Доверие» и «Выйдет само» (08.12.2026, макет /mnt/project-files/team-boost/mockup.png, экраны 1–2): what goes out by
 // itself unless the owner stops it, and the trust level of Хабар in his room. Катиба keeps her own «Сама до 12:00».
@@ -28,7 +28,7 @@ export function ktGoes(x: Draft, c: Cfg | undefined): number {
   return Math.max(noon, Date.parse(x.at) || noon);
 }
 
-interface Row { key: string; agent: 'khabar' | 'katiba'; at: number; title: string; sub: string; kh?: KhItem; kt?: Draft }
+interface Row { key: string; agent: 'khabar' | 'katiba'; at: number; title: string; sub: string; kh?: KhItem; kt?: Draft; rs?: string }
 
 /** «Выйдет само» in «Решить». */
 export function AutoOut({ khabar, katiba, reload }: { khabar: KhabarState | null; katiba: KatibaData | null; reload: () => void }) {
@@ -44,17 +44,20 @@ export function AutoOut({ khabar, katiba, reload }: { khabar: KhabarState | null
   if (khabar?.cfg?.hired) {
     for (const x of khabar.items) {
       const at = goesAt(x, t, day);
-      if (!at) continue;
+      const rs = at ? '' : withRashid(x, t, day);
+      if (!at && !rs) continue;
       const n = x.srcs.length;
-      rows.push({ key: `kh${x.id}`, agent: 'khabar', at, kh: x, title: x.kind === 'digest' ? 'Умма за день' : khTitle(x.body),
-        sub: x.kind === 'digest' ? 'сводка' : `${(KH_TAG[x.tag] ?? KH_TAG.ummah)[0].toLowerCase()} · ${x.official && n < 2 ? 'официальный источник' : `${n} источника`} · проверка Рашида ✓` });
+      const rv = x.meta?.rv;
+      const rvLine = rv?.st === 'ok' ? `Рашид ✓ ${hm(Date.parse(rv.at))}${rv.changed?.length ? ` · поправил ${rv.changed.map((c) => c.f).join(', ')}` : ''}` : 'проверка Рашида ✓';
+      rows.push({ key: `kh${x.id}`, agent: 'khabar', at: at || Infinity, kh: x, rs, title: x.kind === 'digest' ? 'Умма за день' : khTitle(x.body),
+        sub: x.kind === 'digest' ? 'сводка' : rs || `${(KH_TAG[x.tag] ?? KH_TAG.ummah)[0].toLowerCase()} · ${x.official && n < 2 ? 'официальный источник' : `${n} ${n === 1 ? 'источник' : n < 5 ? 'источника' : 'источников'}`} · ${rvLine}` });
     }
   }
   for (const x of katiba?.drafts ?? []) {
     const at = ktGoes(x, kc);
     if (at) rows.push({ key: `kt${x.id}`, agent: 'katiba', at, kt: x, title: `пост «${khTitle(x.body).slice(0, 70)}»`, sub: 'Катиба · «Сама до 12:00» в правилах' });
   }
-  rows.sort((a, b) => a.at - b.at);
+  rows.sort((a, b) => (a.at === b.at ? 0 : a.at < b.at ? -1 : 1));
   const stoppedToday = t?.stop === day || kc?.stop === day;
   if (!rows.length && !stoppedToday) return null;
   const stopOne = async (r: Row) => {
@@ -86,7 +89,7 @@ export function AutoOut({ khabar, katiba, reload }: { khabar: KhabarState | null
               <b>{r.agent === 'khabar' ? 'Хабар' : 'Катиба'} · {r.title}</b>
               <small>{r.sub}</small>
             </button>
-            <span className="tbx-at">{inTime(r.at)}</span>
+            <span className="tbx-at">{r.rs ? 'у Рашида' : inTime(r.at)}</span>
           </div>
           {open === r.key && (r.kh ? <NewsCard x={r.kh} reload={reload} trust={t} /> : r.kt ? <DraftCard d={r.kt} reload={reload} /> : null)}
           <div className="tbx-acts">
@@ -103,6 +106,7 @@ export function AutoOut({ khabar, katiba, reload }: { khabar: KhabarState | null
 
 const LVL: [TrustLvl, string, string][] = [
   ['ask', 'Всегда спрашивать', 'каждая новость ждёт твоего «Опубликовать»'],
+  ['rashid', 'После проверки Рашида', 'Рашид смотрит SEO/GEO и одобряет, потом Хабар выкладывает сам через 10 мин'],
   ['hour', 'Сам через час, если ты не остановил', 'новость видна в «Решить» → «Выйдет само», час на то, чтобы остановить'],
   ['now', 'Сам сразу', 'только если ты доверяешь Хабару полностью'],
 ];
@@ -138,10 +142,12 @@ export function KhabarTrust({ s, reload }: { s: KhabarState | null; reload: () =
       {up && <p className="tbx-up">Ты одобрил {ok} из {n} последних новостей без правок. Можно доверить Хабару «Сам через час». <button type="button" className="link-btn" disabled={busy} onClick={() => save({ lvl: 'hour', up_at: new Date().toISOString(), back: null })}>Поднять доверие</button></p>}
       <b className="tbx-sub">Всегда спрашивать про</b>
       <div className="tbx-asks">
-        {ASK_LABEL.map(([k, l]) => (
-          <label key={k}><input type="checkbox" checked={ask[k]} disabled={busy} onChange={(e) => save({ ask: { ...ask, [k]: e.target.checked } })} /> {l}</label>
+        {ASK_LABEL.map(([k, l]) => (lvl === 'rashid' && (k === 'one' || k === 'seo')
+          ? <label key={k} className="krv-off"><input type="checkbox" checked={false} disabled /> {l} <small>Рашид проверит сам</small></label>
+          : <label key={k}><input type="checkbox" checked={ask[k]} disabled={busy} onChange={(e) => save({ ask: { ...ask, [k]: e.target.checked } })} /> {l}</label>
         ))}
       </div>
+      {lvl === 'rashid' && <p className="krv-how">Если Рашид вернул новость, Хабар правит её по замечаниям и отдаёт снова. После 2 возвратов новость приходит тебе. Без «✓» Рашида сама ничего не выходит.</p>}
       <small>Откат: если ты поправишь или уберёшь 2 из 5 последних новостей, Хабар сам вернётся к «Всегда спрашивать» и скажет почему.</small>
     </div>
   );

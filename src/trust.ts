@@ -1,10 +1,11 @@
 // «Доверие» (08.12.2026, разбор команды, макет /mnt/project-files/team-boost/mockup.png утверждён). What Хабар may
 // publish by himself; the server does it (api/_trust.js, every 5 minutes), the same rules are here for «Выйдет само».
-// Stored in khabar_cfg.cfg.trust. The owner's actions on news are logged (log): if he edits or removes 2 of the last
+// Stored in khabar_cfg.cfg.trust. «После Рашида» (lvl 'rashid', 08.12, макет /mnt/project-files/khabar-rashid): Рашид
+// checks each news first (api/_khabar_rv.js), approved ones go out 10 minutes later. The owner's actions on news are logged (log): if he edits or removes 2 of the last
 // 5, Хабар goes back to «Всегда спрашивать» by himself and says why.
 import { khabarCfgSet, khabarLoad, khTitle, type KhItem } from './khabar';
 
-export type TrustLvl = 'ask' | 'hour' | 'now';
+export type TrustLvl = 'ask' | 'rashid' | 'hour' | 'now';
 export interface TrustAsk { help?: boolean; war?: boolean; one?: boolean; seo?: boolean; digest?: boolean }
 export interface TrustLog { a: 'ok' | 'edit' | 'skip'; id: number; at: string }
 export interface Trust { lvl?: TrustLvl; ask?: TrustAsk; stop?: string | null; stop_ids?: number[]; log?: TrustLog[]; back?: { at: string; why: string } | null; up_at?: string }
@@ -29,23 +30,57 @@ export function seoBad(x: KhItem): string[] {
   return bad;
 }
 
-/** Why the news waits for the owner ('' = it may go out by itself). The same as api/_trust.js whyAsk. */
-export function whyAsk(x: KhItem, t: Trust | undefined): string {
+/** What always waits for the owner, at any level. The same as api/_trust.js whyOwner. */
+export function whyOwner(x: KhItem, t: Trust | undefined): string {
   const ask = { ...ASK_DEFAULT, ...(t?.ask ?? {}) };
   if (x.kind === 'digest') return ask.digest ? 'сводку всегда спрашиваю' : '';
   if (ask.help && (x.tag === 'help' || /sadaqa|donat|сбор/i.test(`${x.link?.u ?? ''} ${khTitle(x.body)}`))) return 'Про деньги и помощь всегда спрашиваю тебя.';
   if (ask.war && WAR_RE.test(`${x.body} ${x.mean ?? ''}`)) return 'Войны и политику всегда спрашиваю тебя.';
+  return '';
+}
+
+/** «После Рашида»: Рашид did not let it through. The same as api/_trust.js rvOwner. */
+export function rvOwner(x: KhItem): string {
+  const rv = x.meta?.rv;
+  if (rv?.st !== 'owner') return '';
+  return rv.err ? 'Рашид не смог проверить эту новость. Решай ты.' : `Рашид вернул ${rv.n ?? 2} раза: ${(rv.notes ?? []).join('; ')}. Решай ты.`;
+}
+
+/** Why the news waits for the owner ('' = it may go out by itself, or it is with Рашид). The same as api/_trust.js whyAsk. */
+export function whyAsk(x: KhItem, t: Trust | undefined): string {
+  const o = whyOwner(x, t);
+  if (o) return o;
+  if (t?.lvl === 'rashid') return x.kind === 'digest' ? '' : rvOwner(x);
+  const ask = { ...ASK_DEFAULT, ...(t?.ask ?? {}) };
+  if (x.kind === 'digest') return '';
   if (ask.one && x.srcs.length < 2 && !x.official) return 'Один источник: проверь по ссылке.';
   if (ask.seo && seoBad(x).length) return `Проверка Рашида: ${seoBad(x).join(', ')}.`;
   return '';
 }
 
-/** When the draft goes out by itself (ms), 0 if it waits for the owner. */
+/** «После Рашида»: the draft is with Рашид now (he checks it, or Хабар fixes it after him). Then it is neither the
+ *  owner's nor «выйдет само» yet. '' = not with Рашид. */
+export function withRashid(x: KhItem, t: Trust | undefined, day = amsDay()): string {
+  if (t?.lvl !== 'rashid' || x.kind !== 'news' || x.status !== 'draft' || t.stop === day || (t.stop_ids ?? []).includes(x.id) || whyAsk(x, t)) return '';
+  if (Date.parse(x.created) < Date.now() - 86400000) return '';
+  const rv = x.meta?.rv;
+  if (!rv) return 'Рашид проверяет';
+  if (rv.st === 'back') return `Рашид вернул · Хабар правит, ${rv.n ?? 1} из 2`;
+  if (rv.st === 'fixed') return 'Хабар поправил · Рашид смотрит снова';
+  if (rv.st === 'err') return 'Рашид проверяет (повтор)';
+  return '';
+}
+
+/** When the draft goes out by itself (ms), 0 if it waits (for the owner, or for Рашид). */
 export function goesAt(x: KhItem, t: Trust | undefined, day = amsDay()): number {
   const lvl = t?.lvl ?? 'ask';
   if (x.status !== 'draft' || lvl === 'ask' || t?.stop === day || (t?.stop_ids ?? []).includes(x.id) || whyAsk(x, t)) return 0;
   if (Date.parse(x.created) < Date.now() - 86400000) return 0;
   const made = Date.parse(x.created) || Date.now();
+  if (lvl === 'rashid' && x.kind !== 'digest') {
+    const rv = x.meta?.rv;
+    return rv?.st === 'ok' ? (Date.parse(rv.at) || made) + 10 * 60000 : 0;
+  }
   const at = lvl === 'now' ? made : made + 3600000;
   if (x.kind === 'digest' && x.at) return Math.max(at, Date.parse(x.at) - 5 * 60000);
   // the server looks every 5 minutes

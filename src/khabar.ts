@@ -24,7 +24,9 @@ export interface KhItem {
   meta?: KhMeta | null;
 }
 /** What Хабар did on an item (07.12): the owner's rules he applied, the article he read whole, or only the feed's teaser. */
-export interface KhMeta { rules?: { id: string; t: string }[]; full?: { n: string; w: number } | null; snip?: boolean }
+/** Рашид's check of a draft («После Рашида», 08.12, api/_khabar_rv.js). */
+export interface KhRv { st: 'ok' | 'back' | 'fixed' | 'owner' | 'err'; at: string; checks?: { ok: boolean; t: string }[]; notes?: string[]; changed?: { f: string; from: string; to: string }[]; n?: number; tries?: number; err?: string; key?: string; hist?: { st: string; at: string }[] }
+export interface KhMeta { rules?: { id: string; t: string }[]; full?: { n: string; w: number } | null; snip?: boolean; rv?: KhRv | null; auto?: boolean }
 /** One of the owner's lasting rules («Навыки»). */
 export interface KhRule { id: string; t: string; on?: boolean; at?: string; from?: string }
 /** «Новости с пользой»: what a reader can do with the news (api/_khabar.js usefulOf). */

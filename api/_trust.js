@@ -1,7 +1,7 @@
 // «Доверие» (08.12.2026, разбор команды, макет /mnt/project-files/team-boost/mockup.png утверждён): what Хабар may
 // publish by himself. The owner picks the level in the room («Правила» → «Доверие»): ask (every news waits for him),
-// hour (out by itself an hour after it came, unless he stopped it), now (at once). Some news always wait for him
-// (the exceptions). The same rules are in src/trust.ts (what «Решить» shows as «Выйдет само»).
+// rashid (08.12: out 10 minutes after Рашид approved it, api/_khabar_rv.js), hour (out by itself an hour after it came,
+// unless he stopped it), now (at once). Some news always wait for him (the exceptions). The same rules are in src/trust.ts (what «Решить» shows as «Выйдет само»).
 const amsDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -28,22 +28,43 @@ export function seoBad(x) {
   return bad;
 }
 
-/** Why a draft must wait for the owner ('' = it may go out by itself). */
-export function whyAsk(x, trust) {
+/** What always waits for the owner, at any level (help and money, war and politics, the digest). '' = nothing. */
+export function whyOwner(x, trust) {
   const ask = { ...ASK_DEFAULT, ...(trust?.ask || {}) };
   if (x.kind === 'digest') return ask.digest ? 'сводку всегда спрашиваю' : '';
   if (ask.help && (x.tag === 'help' || /sadaqa|donat|сбор/i.test(`${x.link?.u || ''} ${title(x.body)}`))) return 'про помощь и деньги спрашиваю тебя';
   if (ask.war && WAR_RE.test(`${x.body} ${x.mean || ''}`)) return 'войны и политику спрашиваю тебя';
+  return '';
+}
+
+/** «После Рашида»: Рашид did not let it through (returned it 2 times, or could not check it). */
+export function rvOwner(x) {
+  const rv = x.meta?.rv;
+  if (rv?.st !== 'owner') return '';
+  return rv.err ? 'Рашид не смог проверить' : `Рашид вернул ${rv.n || 2} раза: ${(rv.notes || []).join('; ')}`;
+}
+
+/** Why a draft must wait for the owner ('' = it may go out by itself, or it is with Рашид). */
+export function whyAsk(x, trust) {
+  const o = whyOwner(x, trust);
+  if (o) return o;
+  if (trust?.lvl === 'rashid') return x.kind === 'digest' ? '' : rvOwner(x);
+  const ask = { ...ASK_DEFAULT, ...(trust?.ask || {}) };
+  if (x.kind === 'digest') return '';
   if (ask.one && (x.srcs || []).length < 2 && !x.official) return 'один источник';
   if (ask.seo && seoBad(x).length) return `проверка Рашида: ${seoBad(x).join(', ')}`;
   return '';
 }
 
-/** When a draft goes out by itself (ms), or 0 if it waits for the owner. */
+/** When a draft goes out by itself (ms), or 0 if it waits (for the owner, or for Рашид). */
 export function goesAt(x, trust, day) {
   const lvl = trust?.lvl || 'ask';
   if (lvl === 'ask' || trust?.stop === day || (trust?.stop_ids || []).includes(x.id) || whyAsk(x, trust)) return 0;
   const made = Date.parse(x.created) || Date.now();
+  if (lvl === 'rashid' && x.kind !== 'digest') {
+    const rv = x.meta?.rv;
+    return rv?.st === 'ok' ? (Date.parse(rv.at) || made) + 10 * 60000 : 0;
+  }
   const at = lvl === 'now' ? made : made + 3600000;
   if (x.kind === 'digest' && x.at) return Math.max(at, Date.parse(x.at) - 5 * 60000);
   return at;
