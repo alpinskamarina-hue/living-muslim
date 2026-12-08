@@ -69,6 +69,18 @@ export const safirEdit = (id: number, patch: Record<string, unknown>) => rpc<SfI
 
 /** A post that goes only to Instagram (a carousel), kept as kind tg. */
 export const sfIsIg = (x: Pick<SfItem, 'kind' | 'plats' | 'script'>) => x.kind === 'tg' && (x.script?.fmt === 'ig' || (x.plats.length > 0 && !x.plats.includes('tg')));
+/** The caption as Instagram gets it (api/_safir.js igCaption): Russian only, no links → «Ссылка в профиле», hashtags at the end. */
+export function sfIgCaption(x: SfItem) {
+  const sc = x.script || {};
+  const noLinks = (t: string) => String(t || '').split('\n')
+    .map((l) => (/(https?:\/\/|living-muslim\.app)/i.test(l) ? (/👉/.test(l) ? '👉 Ссылка в профиле' : l.replace(/(https?:\/\/)?\S*living-muslim\.app\S*/gi, '').trim()) : l))
+    .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  let body = noLinks((x.kind === 'tg' && !sfIsIg(x) ? sc.text : sc.caption) || '');
+  if (!/ссылка в профиле/i.test(body)) body += '\n\n👉 Ссылка в профиле';
+  const all = (sc.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean);
+  const tags = [...new Set(all)].slice(0, 30).map((t) => `#${t}`).join(' ');
+  return { body: body.slice(0, 2200 - tags.length - 2), tags, nTags: new Set(all).size, len: body.length + (tags ? tags.length + 2 : 0) };
+}
 /** Its text and pictures are written already. */
 export const sfHasDraft = (x: SfItem) => Boolean(x.kind === 'reel' ? x.script?.video_prompt : sfIsIg(x) ? x.script?.slides?.length : x.script?.text);
 

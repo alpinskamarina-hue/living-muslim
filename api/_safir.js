@@ -59,7 +59,8 @@ export function nextMonday(now = new Date()) {
   return t.toISOString().slice(0, 10);
 }
 const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-const clip = (s, n) => String(s ?? '').replace(/\s+\n/g, '\n').trim().slice(0, n);
+// trailing spaces of a line go, empty lines between paragraphs stay (they make the post readable)
+const clip = (s, n) => String(s ?? '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
 
 // ---------- what he may use ----------
 /** Video models (AI Gateway). s = $ per second at 720p without sound (the catalog of 08.12.2026). */
@@ -134,10 +135,39 @@ async function jpegUrl(url) {
   jpegCache.set(url, u);
   return u;
 }
+/** Instagram standard of a feed picture: 4:5, 1080×1350, JPEG (a carousel takes the size of its first one). */
+const IG_W = 1080, IG_H = 1350;
+const igCache = new Map();
+async function igJpegUrl(url) {
+  if (igCache.has(url)) return igCache.get(url);
+  let out = url;
+  try {
+    const sharp = (await import('sharp')).default;
+    const buf = await sharp(await fileOf(url)).rotate().resize({ width: IG_W, height: IG_H, fit: 'cover', position: 'attention' }).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
+    out = await keep(`${String(url).split('/').pop().replace(/-[A-Za-z0-9]{20,}\.(png|jpe?g)$/i, '').replace(/\.(png|jpe?g)$/i, '')}-ig.jpg`, buf, 'image/jpeg');
+  } catch (e) { console.error('safir ig jpeg', e?.message); out = await jpegUrl(url); }
+  igCache.set(url, out);
+  return out;
+}
+/** The caption of Instagram (the account is in Russian only): no links (they are not clickable there) → «Ссылка в профиле»,
+ *  the hashtags at the end (at most 30), at most 2200 characters. */
+export function igCaption(d) {
+  const s = d.script || {};
+  const noLinks = (t) => String(t || '').split('\n')
+    .map((l) => (/(https?:\/\/|living-muslim\.app)/i.test(l) ? (/👉/.test(l) ? '👉 Ссылка в профиле' : l.replace(/(https?:\/\/)?\S*living-muslim\.app\S*/gi, '').trim()) : l))
+    .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  let body = noLinks(d.kind === 'tg' && !isIgPost(d) ? s.text : s.caption);
+  if (!/ссылка в профиле/i.test(body)) body += '\n\n👉 Ссылка в профиле';
+  const tags = [...new Set((s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean))].slice(0, 30).map((t) => `#${t}`).join(' ');
+  return `${clip(body, 2200 - tags.length - 2)}${tags ? `\n\n${tags}` : ''}`;
+}
 /** One frame of the storyboard (9:16) → its public URL. */
 async function draw(prompt, name, oidc, ratio = '9:16') {
   gwAuth(oidc);
-  const r = await generateImage({ model: IMG_MODEL, prompt: `${clip(prompt, 900)}\n${ratio === '1:1' ? 'Square' : 'Vertical'} ${ratio}, soft natural light, cinematic, no text, no letters.\n${RULES}`, aspectRatio: ratio, maxRetries: 1, abortSignal: AbortSignal.timeout(90000) });
+  const gen = (rt) => generateImage({ model: IMG_MODEL, prompt: `${clip(prompt, 900)}\n${rt === '1:1' ? 'Square' : 'Vertical'} ${rt}, soft natural light, cinematic, the main subject in the centre, no text, no letters.\n${RULES}`, aspectRatio: rt, maxRetries: 1, abortSignal: AbortSignal.timeout(90000) });
+  let r;
+  // Instagram feed is 4:5; if the model does not take it, 3:4 (cut to 4:5 when it goes out)
+  try { r = await gen(ratio); } catch (e) { if (ratio !== '4:5' || !/aspect|ratio|size|invalid/i.test(String(e?.message))) throw e; r = await gen('3:4'); }
   const img = r.images?.[0] || r.image;
   if (!img) throw new Error('image: none');
   const j = await toJpeg(Buffer.from(img.uint8Array));
@@ -249,7 +279,7 @@ const SCRIPT_TOOL = {
     properties: {
       title: { type: 'string', description: 'YouTube title, Russian, up to 80 characters, without #Shorts' },
       hook: { type: 'string', description: 'Russian: what the first 2 seconds show, so a person stops scrolling' },
-      caption: { type: 'string', description: 'Russian caption for Instagram and YouTube: 2–5 short lines, the benefit, a soft call to the app. Without the link (it is added) and without hashtags' },
+      caption: { type: 'string', description: 'Russian caption for Instagram and YouTube: the FIRST LINE is the hook up to 125 characters (all that is seen before «ещё»), then 2–5 short lines of benefit, a soft call to the app. Without links or addresses (added where they work) and without hashtags' },
       caption_en: { type: 'string', description: 'The same caption in English' },
       tags: { type: 'array', items: { type: 'string' }, description: '5–8 hashtags without #, Russian and English' },
       frames: {
@@ -292,11 +322,10 @@ const IGPOST_TOOL = {
   input_schema: {
     type: 'object',
     properties: {
-      caption: { type: 'string', description: 'Russian caption: a strong first line, then 3–6 short lines of benefit, a soft call «ссылка в профиле». Without hashtags' },
-      caption_en: { type: 'string', description: 'The same caption in English, shorter' },
-      tags: { type: 'array', items: { type: 'string' }, description: '5–10 hashtags without #, Russian and English' },
+      caption: { type: 'string', description: 'Russian only (the account is Russian). The FIRST LINE is the hook, up to 125 characters: it is all a person sees before «ещё». Then an empty line and 3–6 short lines of benefit with empty lines between groups, one simple action for today, and the last line «👉 Ссылка в профиле». No links or addresses (Instagram does not open them), no hashtags (they are added), 1–3 emoji. 600–1200 characters' },
+      tags: { type: 'array', items: { type: 'string' }, description: '8–15 hashtags without #: Russian ones mostly (мусульмане, ислам, намаз, коран, дуа …) and 2–3 English (muslim, islam)' },
       slides: {
-        type: 'array', description: '2–5 pictures of the carousel in order (square 1:1)',
+        type: 'array', description: '2–5 pictures of the carousel in order (portrait 4:5, the first one stops the scroll)',
         items: {
           type: 'object',
           properties: {
@@ -307,7 +336,7 @@ const IGPOST_TOOL = {
         },
       },
     },
-    required: ['caption', 'caption_en', 'tags', 'slides'],
+    required: ['caption', 'tags', 'slides'],
   },
 };
 /** A post that goes only to Instagram (a carousel): kept as kind tg with script.fmt 'ig'. */
@@ -354,7 +383,7 @@ export function tgFromText(d, text) {
   return r;
 }
 /** Telegram HTML of any post: the new ones keep it, the old ones are made from their text. */
-const tgHtmlOf = (d) => d.script?.html || tgFromText(d, d.script?.text).html;
+const tgHtmlOf = (d) => (d.script?.parts?.paras?.length ? tgPost(d, d.script.parts).html : d.script?.html && /\n\n/.test(d.script.html) ? d.script.html : tgFromText(d, d.script?.text).html);
 /** The caption of a reel in the channel: bold title, the caption by paragraphs, the word link, the tags. */
 function reelHtml(d) {
   const s = d.script || {};
@@ -407,9 +436,9 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${as
     const slides = (Array.isArray(s.slides) ? s.slides : []).slice(0, 5).map((f, i) => ({ d: clip(f.d, 300), prompt: clip(f.prompt, 900), img: old[i]?.prompt === clip(f.prompt, 900) ? old[i].img : '' }));
     for (const [i, f] of slides.entries()) {
       if (f.img) continue;
-      try { f.img = await draw(f.prompt, `${d.id}-s${i + 1}`, oidc, '1:1'); cost += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); }
+      try { f.img = await draw(f.prompt, `${d.id}-s${i + 1}`, oidc, '4:5'); cost += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); }
     }
-    const script = { fmt: 'ig', caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1200), tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 12), slides };
+    const script = { fmt: 'ig', caption: clip(s.caption, 1900), caption_en: '', tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 20), slides };
     await upd(secret, d.id, { status: inPlan ? 'plan' : 'script', script, add_cost: cost, err: '', media: { img: slides.find((x) => x.img)?.img || '' } });
     return script;
   }
@@ -596,15 +625,15 @@ async function pubIg(cfg, tok, d) {
   const cont = d.pub?.ig?.container;
   if (!cont) {
     if (d.kind === 'reel') {
-      const c = await igCall(`/${user}/media`, { media_type: 'REELS', video_url: d.media.video, caption: clip(fullCaption(d), 2200), share_to_feed: 'true', access_token: t.token }, 'POST', base);
+      const c = await igCall(`/${user}/media`, { media_type: 'REELS', video_url: d.media.video, caption: igCaption(d), share_to_feed: 'true', access_token: t.token }, 'POST', base);
       return { wait: true, container: c.id };
     }
     // a post: a carousel of its slides, or one picture (a channel post sent to Instagram too)
     const imgs = (d.script?.slides || []).map((x) => x.img).filter(Boolean);
     if (!imgs.length && d.media?.img) imgs.push(d.media.img);
     if (!imgs.length) throw new Error('instagram: у поста нет картинки');
-    for (const [k, u] of imgs.entries()) imgs[k] = await jpegUrl(u); // Instagram takes only JPEG
-    const caption = clip(isIgPost(d) ? fullCaption(d) : (d.script?.text || d.topic), 2200);
+    for (const [k, u] of imgs.entries()) imgs[k] = await igJpegUrl(u); // Instagram: JPEG 4:5, 1080×1350
+    const caption = igCaption(d);
     if (imgs.length === 1) {
       const c = await igCall(`/${user}/media`, { image_url: imgs[0], caption, access_token: t.token }, 'POST', base);
       return { wait: true, container: c.id };
