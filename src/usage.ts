@@ -35,6 +35,19 @@ function writeQ(q: Q) { try { ls()?.setItem(QK, JSON.stringify(q)); } catch { /*
 let timer: ReturnType<typeof setTimeout> | undefined;
 let last = '';
 
+// PostHog (public/ga.js loads it only after the cookie consent). Before that, events wait in window.__lmPh and go
+// out the moment the person agrees; with «Отказаться» they are dropped. Same rule as the counter: sections and
+// actions only, never content.
+declare global { interface Window { posthog?: { capture: (e: string, p?: Record<string, unknown>) => void }; __lmPh?: [string, Record<string, unknown>][] | null } }
+function ph(event: string, props: Record<string, unknown>) {
+  try {
+    if (window.posthog?.capture) { window.posthog.capture(event, props); return; }
+    if (window.__lmPh === null) return; // consent refused
+    (window.__lmPh ??= []).push([event, props]);
+    if (window.__lmPh.length > 200) window.__lmPh.shift();
+  } catch { /* */ }
+}
+
 /** Count one action in a section (act 'open' when the section is opened). */
 export function track(sec: string, act = 'open', n = 1) {
   if (NEVER.has(sec) || !OK.test(sec) || !OK_ACT.test(act) || !(n > 0)) return;
@@ -43,6 +56,7 @@ export function track(sec: string, act = 'open', n = 1) {
   q[k] = Math.min(100000, (q[k] ?? 0) + Math.round(n));
   writeQ(q);
   if (!timer) timer = setTimeout(flush, 5000);
+  if (act !== 'open' && !act.startsWith('via:')) ph('section_action', { section: sec, action: act });
 }
 
 /** A section was opened. Also notes where the person came from (the section opened before it). */
@@ -52,6 +66,7 @@ export function openSec(sec: string) {
   try { window.dispatchEvent(new CustomEvent('lm:sec', { detail: sec })); } catch { /* */ }
   track(sec, 'open');
   if (last && last !== sec) track(sec, `via:${last}`.slice(0, 48));
+  ph('section_open', { section: sec, from: last || undefined });
   last = sec;
 }
 
