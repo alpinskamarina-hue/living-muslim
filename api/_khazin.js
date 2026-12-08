@@ -7,6 +7,7 @@ import webpush from 'web-push';
 import { rpc as sb, brevo, esc, isEmail } from './_founders.js';
 import { key as npKey, np, save, notifyOwner } from './_crypto.js';
 import { notify } from './_hakim.js';
+import { linkTask } from './_link_task.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -141,6 +142,8 @@ export async function khazinRound(secret, { force = false } = {}) {
           await note('pro', `Оплата ${s.no} подтвердилась при проверке: ${NAME[s.plan] || s.plan}, ${eur(s.eur)}, Pro выдан`, s.id);
         } else if (j.payment_status && j.payment_status !== p.status) {
           await note('check', `Оплата ${NAME[p.plan] || p.plan}: «${p.status}» → «${j.payment_status}»`, p.id);
+          // «Связи» (08.12): a payment that failed may be the site's fault (the page, the callback) → a task for Хаким.
+          if (j.payment_status === 'failed') await linkTask(secret, 'khazin_hakim', { key: `p${p.id}`, t: `Оплата ${NAME[p.plan] || p.plan} через NOWPayments не прошла (статус failed). Проверь, не ошибка ли сайта: страница оплаты, ответ NOWPayments, обработка подтверждения.`, why: 'Хазин увидел неудачную оплату.' }).catch(() => false);
         }
       } catch (e) { console.error('khazin: check', p.np_id, e?.message); }
       await sb('lm_khazin_mark', { p_secret: secret, p_id: p.id, p_what: 'checked' }).catch(() => null);

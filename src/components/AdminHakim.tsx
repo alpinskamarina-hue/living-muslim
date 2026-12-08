@@ -23,7 +23,7 @@ export interface Inc { id: number; k: string; title: string; level: 'red' | 'yel
 interface Kpi { day?: string; people: number; peoplePrev: number; signins: number; signinsAvg: number; signinsPrev?: number; errors: number; errorsPrev?: number }
 export interface Report { day: string; kind: string; text: string; data: { kpi?: Kpi; commits?: { sha: string; msg: string }[]; gaps?: { pages: string[]; sql: string[] }; hits?: Record<string, number> }; at: string }
 export type HkSwitch = 'morning' | 'urgent' | 'night' | 'tg' | 'weekly';
-export interface HakimSettings extends HkLearn { morning?: boolean; urgent?: boolean; night?: boolean; tg?: boolean; weekly?: boolean }
+export interface HakimSettings extends HkLearn { morning?: boolean; urgent?: boolean; night?: boolean; tg?: boolean; weekly?: boolean; links?: Record<string, boolean> }
 export interface HakimState {
   last: Check[]; day: DayRow[]; open: Inc[]; settings: HakimSettings; reports: Report[]; incidents: Inc[];
   today: { people: number; signins: number; errors: number }; subs: number;

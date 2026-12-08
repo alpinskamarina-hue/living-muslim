@@ -27,6 +27,9 @@ import { AdminKhadija, KhHead } from './AdminKhadija';
 import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
 import { PauseBand, PauseKey, PausePanel, PauseSheet, PauseSummary } from './TeamPause';
 import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
+import { AutoOut, KhabarTrust, ktGoes } from './TeamTrust';
+import { TeamLinks } from './TeamLinks';
+import { TeamUse } from './TeamUse';
 import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
 import { tkAll, tkCounts } from '../teamTasks';
 import { lazyNamed } from '../lazy';
@@ -73,7 +76,7 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   }
   const today = katibaDay(new Date());
   const tomorrow = katibaDay(new Date(Date.now() + 86400000));
-  for (const x of (d.katiba?.drafts ?? []).filter((x) => x.status === 'draft' && x.day <= tomorrow).sort((a, b) => a.at.localeCompare(b.at))) {
+  for (const x of (d.katiba?.drafts ?? []).filter((x) => x.status === 'draft' && x.day <= tomorrow && !ktGoes(x, d.katiba?.cfg)).sort((a, b) => a.at.localeCompare(b.at))) {
     out.push({ key: `kt${x.id}`, agent: 'katiba', tag: ['пост', 'post'], rank: x.day === today ? 2 : 4, node: <DraftCard d={x} reload={reload} /> });
   }
   if (d.blog) {
@@ -163,6 +166,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
     <div className="hq-inbox">
       <KhHead kh={d.kh} wait={waitCount(d)} onOpen={() => openRoom('khadija')} stuck={tkCounts(tkAll(d.rashid)).stuck} onBoard={openBoard} />
       <Health st={d.hakim} onOpen={() => openRoom('hakim')} />
+      <TeamUse inbox openRoom={(id) => openRoom(id)} />
       <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{cards.length > 0 && <i>сначала срочное</i>}</div>
       {!cards.length && !man.length && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
       {cards.map((c) => {
@@ -174,6 +178,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
           </div>
         );
       })}
+      <AutoOut khabar={d.khabar} katiba={d.katiba} reload={reload} />
       {man.length > 0 && (
         <div className="hq-dec hq-man">
           <div className="hq-dec-h"><span className="hq-sign soon" style={{ width: 22, height: 22, fontSize: 10 }}>✓</span><b>Проверки вручную</b><span className="hq-tag look">пока без помощника</span></div>
@@ -189,7 +194,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
 
 // ===== the team =====
 
-type TeamSub = 'list' | 'board' | 'who' | 'office';
+type TeamSub = 'list' | 'board' | 'who' | 'links' | 'office';
 function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox }: { d: Data; openRoom: (a: AgentId, v?: string) => void; reload: () => void; sub?: TeamSub; setSub: (v: TeamSub) => void; decide?: number; openInbox?: () => void }) {
   const [how, setHow] = useState(false);
   const [learn, setLearn] = useState(false);
@@ -258,13 +263,14 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
   // «Помощники · Доска задач · Кто чем занят» (08.12.2026, mockup /mnt/project-files/team-tasks)
   const subs = (
     <div className="tk-subs" role="tablist">
-      {([['list', 'Помощники'], ['board', 'Доска задач'], ['who', 'Кто чем занят'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
+      {([['list', 'Помощники'], ['board', 'Доска задач'], ['who', 'Кто чем занят'], ['links', 'Связи'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)}>{l}{k === 'board' && tc.stuck + tc.wait + tc.work > 0 && <em className={tc.stuck ? 'bad' : ''}>{tc.stuck || tc.wait + tc.work}</em>}</button>
       ))}
     </div>
   );
   if (sub === 'board') return <div className="hq-team">{subs}<TeamBoard d={d} reload={reload} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
   if (sub === 'who') return <div className="hq-team">{subs}<WhoBusy d={d} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
+  if (sub === 'links') return <div className="hq-team">{subs}<TeamLinks st={d.hakim} reload={reload} /></div>;
   if (sub === 'office') return (
     <div className="hq-team hq-office">
       {subs}
@@ -410,13 +416,12 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
   } else if (id === 'khabar') {
     const c = d.khabar?.cfg ?? {};
     rows = [
-      { label: 'Новость в главный круг', fixed: 'Всегда спрашивает. Выходит только после твоего «Опубликовать»' },
       { label: '«Умма за день» в 19:30', value: c.digest === false ? 'off' : 'on', opts: [['on', 'Собирает, ждёт «Утвердить»'], ['off', 'Не надо']], set: (v) => khabarCfgSet({ digest: v === 'on' }).then(reload) },
       { label: 'Спорная тема (рядом с политикой)', fixed: 'Откладывает в сторону, решаешь ты' },
       { label: 'Новость из одного источника', fixed: 'Приносит с пометкой «1 источник», проверь по ссылке' },
       { label: 'Пуш людям', fixed: 'Только на «Умму за день», не чаще 1 раза в день' },
     ];
-    never = 'публиковать без тебя, писать мнения и политику, брать споры между течениями и фетвы, копировать чужой текст и фото, жестокие подробности.';
+    never = 'публиковать без твоего доверия, писать мнения и политику, брать споры между течениями и фетвы, копировать чужой текст и фото, жестокие подробности.';
   } else if (id === 'bashir') {
     const c = d.bashir?.cfg ?? {};
     const set = (p: Parameters<typeof bashirCfgSet>[0]) => bashirCfgSet(p).then(reload);
@@ -446,13 +451,14 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
       { label: 'Замечания к статье «SEO Geo»', fixed: 'Отправляешь ты кнопкой «Вернуть авторам с замечаниями Рашида»' },
       { label: 'Задачи команде из недельного отчёта', fixed: 'Только после твоего «Подтвердить»' },
       { label: 'Новые навыки', fixed: 'Предлагает сам, включаешь ты' },
-      { label: 'Лимит расходов в месяц', value: String(c.limit || 60), opts: [['30', '$30'], ['60', '$60'], ['100', '$100']], set: (v) => rashidCfgSet({ limit: Number(v) }).then(reload), note: 'Claude Opus 5.5 и Treg вместе. Дойдёт до лимита, остановится, Хадиджа скажет.' },
+      { label: 'Лимит расходов в месяц', value: String(c.limit || 60), opts: [['30', '$30'], ['60', '$60'], ['100', '$100']], set: (v) => rashidCfgSet({ limit: Number(v) }).then(reload), note: 'Claude (Sonnet каждый день, Opus по понедельникам) и Treg вместе. Дойдёт до лимита, остановится, Хадиджа скажет.' },
     ];
     never = 'менять сайт, код, базу и статьи, публиковать, трогать деньги и выкладку, покупать ссылки и отзывы, писать текст ради робота в ущерб человеку.';
   }
   return (
     <div className="hq-rules">
       <p className="tiny">Здесь решаешь, что помощник делает без тебя. Начинаем осторожно, отпускаешь, когда доверяешь.</p>
+      {id === 'khabar' && <KhabarTrust s={d.khabar} reload={reload} />}
       {rows.map((r) => <RuleItem key={`${id}${r.label}${r.value ?? ''}`} r={r} />)}
       {never && <div className="hq-never"><b>Никогда, при любых правилах:</b> {never}</div>}
     </div>
@@ -618,7 +624,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);
-  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
+  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('links') ? 'links' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
   const top = useRef<HTMLDivElement>(null);
   const reload = () => { setLoading(true); loadAll().then(setD).finally(() => setLoading(false)); };
   useEffect(() => {

@@ -11,6 +11,7 @@
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
+import { trustCron } from './_trust.js';
 import { CITIES, CITY } from '../src/cities.js';
 
 // The card editor's icons (src/newsLook.tsx LOOK_ICONS).
@@ -491,6 +492,8 @@ export async function khabarCron(secret, client) {
   const out = [];
   if (a.hh >= 6 && a.hh < 23 && a.mm % 10 === 7) out.push(await khabarRun(secret, client).catch((e) => `run error: ${String(e?.message || e).slice(0, 160)}`));
   if (a.hh === 18 && a.mm >= 30 && a.mm % 10 === 3) out.push(await khabarDigest(secret).catch((e) => `digest error: ${String(e?.message || e).slice(0, 120)}`));
+  // «Доверие» (08.12): what the owner trusts goes out by itself, 07:00–23:00.
+  if (a.hh >= 7 && a.hh < 23 && a.mm % 5 === 1) out.push(await trustCron(secret).catch((e) => `trust error: ${String(e?.message || e).slice(0, 120)}`));
   return out.join('; ') || 'skip';
 }
 

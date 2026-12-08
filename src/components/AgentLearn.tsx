@@ -53,6 +53,7 @@ export function AgentLearn({ agent }: { agent: LnAgent }) {
         <button type="button" className="aln-add" onClick={() => setView({ v: 'add' })}>＋ Добавить материал</button>
         <button type="button" className="aln-where" onClick={() => setView({ v: 'where' })}>Где взять?</button>
       </div>
+      {agent !== 'all' && s && <Skills agent={agent} s={s} reload={load} />}
       {c.prop > 0 && <p className="aln-wait">✦ Ждут твоего «Принять»: {lnN(c.prop, 'правило', 'правила', 'правил')}. Открой материал с отметкой ✦.</p>}
       {docs.length === 0 ? (
         <p className="tiny">{agent === 'all'
@@ -364,5 +365,118 @@ export function TeamLearn({ openRoom }: { openRoom: (a: LnAgent) => void }) {
       </div>
       <p className="tiny">Каждый помощник берёт в работу свои принятые правила, правила общей папки и подходящие куски своих материалов. Новые правила начинают работать только после твоего «Принять».</p>
     </div>
+  );
+}
+
+// ===== «Навыки: что реально работает» (08.12.2026, макет team-boost экран 4) =====
+// Each rule is counted when it fits a task (supabase/team-boost.sql lm_learn_for); only 15 fitting ones go into the work.
+export const SKILL_CAP = 15;
+const words = (t: string) => new Set(t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4).map((w) => w.slice(0, 6)));
+function like(a: string, b: string) {
+  const x = words(a), y = words(b);
+  if (x.size < 2 || y.size < 2) return 0;
+  let n = 0; x.forEach((w) => { if (y.has(w)) n += 1; });
+  return n >= 3 ? n / Math.min(x.size, y.size) : 0;
+}
+const KEEP = 'lm-skill-keep';
+const GEN: Record<LnAgent, string> = { khadija: 'Хадиджи', hakim: 'Хакима', katiba: 'Катибы', amin: 'Амина', khazin: 'Хазина', khabar: 'Хабара', bashir: 'Башира', rashid: 'Рашида', muhtasib: 'Мухтасиба', all: 'команды' };
+const kept = (): string[] => { try { return JSON.parse(localStorage.getItem(KEEP) || '[]'); } catch { return []; } };
+
+function Skills({ agent, s, reload }: { agent: LnAgent; s: LnState; reload: () => Promise<void> | void }) {
+  const [busy, setBusy] = useState(false);
+  const [, bump] = useState(0);
+  const [allOff, setAllOff] = useState(false);
+  const on = s.rules.filter((r) => r.status === 'on' && (r.agent === agent || r.agent === 'all'));
+  const mine = on.filter((r) => r.agent === agent);
+  if (!on.length) return null;
+  const work = [...on].filter((r) => (r.hits7 ?? 0) > 0).sort((a, b) => (b.hits7 ?? 0) - (a.hits7 ?? 0));
+  const since = s.since ? Date.parse(s.since) : 0;
+  const counted = since > 0 && Date.now() - since >= 7 * 86400000;
+  const unused = counted ? mine.filter((r) => !(r.hits ?? 0) && Date.parse(r.at) < Date.now() - 7 * 86400000) : [];
+  const k = kept();
+  const pairs: [LnRule, LnRule][] = [];
+  for (let i = 0; i < mine.length && pairs.length < 3; i++) for (let j = i + 1; j < mine.length && pairs.length < 3; j++) {
+    const a = mine[i], b = mine[j];
+    if (!k.includes(`${a.id}-${b.id}`) && like(a.t, b.t) >= 0.7 && !pairs.some(([x, y]) => [x.id, y.id].some((id) => id === a.id || id === b.id))) pairs.push([a, b]);
+  }
+  const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); await reload(); } catch { alert('Не сохранилось. Проверь интернет.'); } setBusy(false); };
+  const merge = (a: LnRule, b: LnRule) => run(async () => {
+    const t = `${a.t.replace(/[.\s]+$/, '')}. ${b.t}`.slice(0, 400);
+    await learnRule(a.id, a.agent, t);
+    await learnDecide([], [], [b.id]);
+  });
+  const keepBoth = (a: LnRule, b: LnRule) => { try { localStorage.setItem(KEEP, JSON.stringify([...k, `${a.id}-${b.id}`].slice(-100))); } catch { /* private */ } bump((n) => n + 1); };
+  return (
+    <div className="aln-skills">
+      <div className="aln-sk-top">
+        <b>{on.length}</b>
+        <span>{lnN(on.length, 'правило', 'правила', 'правил').replace(/^\d+ /, '')} у {GEN[agent]}{on.length > SKILL_CAP ? `, в работу идут ${SKILL_CAP}: те, что подходят к задаче` : ', все идут в работу'}.
+          <small>Каждое правило уходит в каждый вопрос модели и стоит денег. Лишние лучше выключить.</small></span>
+      </div>
+      {work.length > 0 && <>
+        <div className="aln-sec">Работают <i>за 7 дней</i></div>
+        <div className="aln-box">{work.slice(0, 5).map((r) => <div key={r.id} className="aln-sk"><span>{r.t}</span><small>сработало {lnN(r.hits7 ?? 0, 'раз', 'раза', 'раз')}</small></div>)}</div>
+      </>}
+      {pairs.map(([a, b]) => (
+        <div key={`${a.id}-${b.id}`} className="aln-box aln-merge">
+          <small>Похожие · слить в одно?</small>
+          <p>«{a.t}» + «{b.t}»</p>
+          <span><button type="button" className="aln-b p" disabled={busy} onClick={() => merge(a, b)}>Слить</button><button type="button" className="aln-b" onClick={() => keepBoth(a, b)}>Оставить оба</button></span>
+        </div>
+      ))}
+      {!counted && <p className="tiny">Счётчик правил идёт с {s.since ? new Date(s.since).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : 'сегодняшнего дня'}. Через неделю покажу, какие ни разу не пригодились.</p>}
+      {unused.length > 0 && <>
+        <div className="aln-sec">Ни разу не пригодились · {unused.length}</div>
+        <div className="aln-box">
+          {(allOff ? unused : unused.slice(0, 3)).map((r) => (
+            <div key={r.id} className="aln-sk off">
+              <span>{r.t}</span><small>0 раз · принято {day(r.at)}</small>
+              <span><button type="button" className="aln-lnk" disabled={busy} onClick={() => run(() => learnDecide([], [], [r.id]))}>выключить</button></span>
+            </div>
+          ))}
+          {unused.length > 3 && !allOff && <button type="button" className="aln-lnk" onClick={() => setAllOff(true)}>показать все {unused.length}</button>}
+          <button type="button" className="aln-b" disabled={busy} onClick={() => run(() => learnDecide([], [], unused.map((r) => r.id)))}>Выключить все {unused.length} неработающие</button>
+          <small className="aln-small">Выключенное не удаляется: включишь обратно в один тап.</small>
+        </div>
+      </>}
+    </div>
+  );
+}
+
+// ===== «Учить на своих примерах» (08.12.2026, макет team-boost экран 5) =====
+/** After the owner changed a draft: «было / стало» → «Запомнить» as an example; the assistant reads it and proposes a rule. */
+export function EditLesson({ agent, before, after, onClose }: { agent: LnAgent; before: string; after: string; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const cut = (t: string) => (t.length > 220 ? `${t.slice(0, 220)}…` : t);
+  if (done) return <p className="aln-wait">Запомнил{agent === 'katiba' ? 'а' : ''}. {LN_NAME[agent]} прочитает пример и предложит правило в «Обучение», оно заработает после твоего «Принять».</p>;
+  const save = async () => {
+    setBusy(true);
+    try {
+      await learnAdd({ agent, kind: 'bad', title: `Твоя правка: ${before.split('\n')[0].slice(0, 70)}`, why: 'Ильгиз поправил черновик: «было» как не надо, «стало» как надо',
+        text: `Было (так не надо):\n${before}\n\nСтало (так надо, поправил Ильгиз):\n${after}` });
+      setDone(true);
+    } catch { alert('Не сохранилось. Проверь интернет.'); }
+    setBusy(false);
+  };
+  return (
+    <div className="aln-lesson">
+      <b>Ты поправил {agent === 'katiba' ? 'пост Катибы' : 'новость Хабара'}</b>
+      <p><small>Было:</small> {cut(before)}</p>
+      <p><small>Стало:</small> {cut(after)}</p>
+      <span><button type="button" className="aln-b p" disabled={busy} onClick={save}>Запомнить как пример</button><button type="button" className="aln-b" onClick={onClose}>Только этот раз</button></span>
+    </div>
+  );
+}
+
+/** «Это хороший пример» under a published post that people liked. */
+export function GoodExample({ agent, text, stat }: { agent: LnAgent; text: string; stat: string }) {
+  const [st, setSt] = useState<'' | 'busy' | 'done'>('');
+  if (st === 'done') return <small className="aln-good">👍 Запомнил{agent === 'katiba' ? 'а' : ''} как хороший пример</small>;
+  return (
+    <button type="button" className="aln-lnk aln-good" disabled={st === 'busy'} onClick={async () => {
+      setSt('busy');
+      try { await learnAdd({ agent, kind: 'good', title: `Хороший пример: ${text.split('\n')[0].slice(0, 70)}`, why: `понравилось людям: ${stat}`, text }); setSt('done'); } catch { setSt(''); alert('Не сохранилось.'); }
+    }}>👍 Это хороший пример</button>
   );
 }

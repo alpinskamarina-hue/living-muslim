@@ -12,11 +12,13 @@ import { rashidOwner } from './_rashid.js';
 import { key as npKey, np } from './_crypto.js';
 import { pausedNow, pauseText, NOM } from './_pause.js';
 import { taskRules } from './_rashid_tasks.js';
+import { SVC, svcRpc } from './_svc_owner.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 async function rpc(fn, args, token) {
+  if (token === SVC) return svcRpc(fn, args); // «Связи»: the server answers a task as the owner (api/_svc_owner.js)
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
     signal: AbortSignal.timeout(15000),

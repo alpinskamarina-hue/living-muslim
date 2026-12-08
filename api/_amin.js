@@ -11,6 +11,9 @@ import { notify } from './_hakim.js';
 // «Важные письма» go to the owner at once through Хадиджа (07.12): a bank, the tax office, a lawyer, an investor.
 const VIP = /инвестор|банк|налог|юрист|адвокат|суд|investor|bank|tax|lawyer|legal|court/i;
 import { APP_GUIDE } from './_appguide.js';
+import { linkTask } from './_link_task.js';
+// A letter about a breakage («не приходит код», «не открывается», «ошибка»).
+const BROKEN = /не приход|не открыва|не работа|не загруж|ошибк|завис|вылета|не могу войти|не получается войти|сломал|bug|error|doesn'?t work|not working|can'?t (log|sign) ?in|crash|won'?t open|no code/i;
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -233,6 +236,10 @@ export async function aminRound(secret, client) {
       if (s.cat === 'user') {
         row.status = 'wait';
         row.fb_id = await rpc('lm_amin_fb', { p_secret: secret, p_title: s.gist || m.subject, p_body: `Письмо на почту от ${m.from_name || 'человека'}.\nТема: ${m.subject}\n\n${m.body.slice(0, 3000)}`, p_lang: s.lang }).catch(() => null);
+      }
+      // «Связи» (08.12): a person writes that something does not work → a task for Хаким (at most 3 a day, switch in «Связи»).
+      if (s.cat === 'user' && BROKEN.test(`${m.subject} ${s.gist} ${m.body.slice(0, 1500)}`)) {
+        await linkTask(secret, 'amin_hakim', { key: `m${mid}`, t: `Человек пишет на почту, что что-то не работает: «${String(s.gist || m.subject).slice(0, 200)}». Проверь этот раздел и вход, есть ли ошибка у других людей.`, why: 'Амин получил письмо о поломке.' }).catch(() => false);
       }
       const id = await rpc('lm_amin_save', { p_secret: secret, p_m: row });
       out[s.cat]++;

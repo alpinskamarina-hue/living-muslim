@@ -15,8 +15,9 @@ export interface LnDoc {
   id: number; agent: LnAgent; kind: LnKind; title: string; src: string; why: string; body: string; pages: number; chars: number;
   status: 'reading' | 'ready' | 'error'; summary: string[]; note: string; cost: number; used: number; used_at: string | null; at: string;
 }
-export interface LnRule { id: number; agent: LnAgent; doc: number | null; t: string; kind: 'do' | 'never'; page: number | null; status: 'prop' | 'on' | 'off'; at: string }
-export interface LnState { docs: LnDoc[]; rules: LnRule[] }
+export interface LnRule { id: number; agent: LnAgent; doc: number | null; t: string; kind: 'do' | 'never'; page: number | null; status: 'prop' | 'on' | 'off'; at: string; hits?: number; hits7?: number; hit_at?: string | null }
+/** since: the first day the rules were counted (team-boost.sql, 08.12). */
+export interface LnState { docs: LnDoc[]; rules: LnRule[]; since?: string | null }
 
 export const LN_KIND: Record<LnKind, [string, string, string]> = {
   file: ['PDF', 'Файл', 'PDF, Word, TXT. Книга, руководство, инструкция'],

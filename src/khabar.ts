@@ -47,7 +47,7 @@ export const KH_COUNTRY: Record<string, [string, string]> = {
 };
 export const KH_COUNTRIES_ON = ['RU', 'KZ', 'DE', 'NL', 'BG', 'TR'];
 export interface KhUseCfg { on?: Partial<Record<KhUTopic, boolean>>; countries?: string[]; per?: number }
-export interface KhCfg { len?: 's' | 'm' | 'l'; full?: boolean; full_off?: boolean; rules?: KhRule[]; hired?: boolean; off?: boolean; every?: number; max?: number; src?: Record<string, boolean>; digest?: boolean; digest_at?: string; push?: boolean; useful?: KhUseCfg }
+export interface KhCfg { len?: 's' | 'm' | 'l'; full?: boolean; full_off?: boolean; rules?: KhRule[]; hired?: boolean; off?: boolean; every?: number; max?: number; src?: Record<string, boolean>; digest?: boolean; digest_at?: string; push?: boolean; useful?: KhUseCfg; trust?: import('./trust').Trust }
 export interface KhabarState {
   cfg: KhCfg; st: { rule_n?: Record<string, number>; last?: string; errors?: Record<string, string>; read?: number; error?: string | null };
   items: KhItem[];
