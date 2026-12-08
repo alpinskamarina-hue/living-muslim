@@ -7,13 +7,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
-import { RashidCheck, blogFix, loadBlog, rashidNote, type Art } from './AdminBlogReview';
+import { FIX_FLOW, RashidCheck, blogFix, loadBlog, type Art } from './AdminBlogReview';
 import { rashidAccept } from '../rashidAccept';
 import { RashidInbox, TaskAnswer, TaskOffer } from './RashidInbox';
 import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
 import {
   RS_DAT, RS_ST, RS_TO, RS_WHERE, rsFrom, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksAnswer, rsTasksFor, rsTasksNew, rsTasksPatch, scInspect,
-  type RashidState, type RsAdvice, type RsBing, type RsYandex, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl,
+  type RashidState, type RsAdvice, type RsBing, type RsYandex, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl, type RsReview,
 } from '../rashid';
 
 const TZ = 'Europe/Amsterdam';
@@ -309,10 +309,10 @@ function Articles({ s, run, busy }: { s: RashidState; run: (w: string) => void; 
   const [sent, setSent] = useState<Record<string, string>>({});
   const loadArts = () => loadBlog().then((d) => setArts(d.list)).catch(() => setArts([]));
   useEffect(() => { void loadArts(); }, []);
-  const fix = async (lang: string, slug: string, note: string) => {
-    const k = `${lang}:${slug}`;
+  const fix = async (rv: RsReview, pairSlug?: string) => {
+    const k = `${rv.lang}:${rv.slug}`;
     setSent((m) => ({ ...m, [k]: 'busy' }));
-    const r = await blogFix(lang, slug, note);
+    const r = await blogFix(rv.lang, rv.slug, rv, pairSlug);
     setSent((m) => ({ ...m, [k]: r.r === 'ok' ? 'ok' : 'err' }));
     void loadArts();
   };
@@ -329,10 +329,10 @@ function Articles({ s, run, busy }: { s: RashidState; run: (w: string) => void; 
             const k = `${r.lang}:${r.slug}`;
             const can = a && !a.live_at && a.status !== 'fix' && a.status !== 'skip' && a.sha === r.sha && sent[k] !== 'ok';
             return <>
-              <RashidCheck r={r} old={Boolean(a && a.sha !== r.sha)} busy={sent[k] === 'busy'} onFix={can ? () => fix(r.lang, r.slug, rashidNote(r)) : undefined} />
-              {sent[k] === 'ok' && <p className="tiny rsd-msg">✓ Ушло авторам «SEO Geo». Статья не выйдет, пока не придёт исправленная.</p>}
+              <RashidCheck r={r} old={Boolean(a && a.sha !== r.sha)} busy={sent[k] === 'busy'} onFix={can ? () => fix(r, a.pair || arts?.find((x) => x.pair === a.slug)?.slug) : undefined} />
+              {sent[k] === 'ok' && <p className="tiny rsd-msg">✓ Ушло авторам «SEO Geo». Статья не выйдет, пока не придёт исправленная. {FIX_FLOW}</p>}
               {sent[k] === 'err' && <p className="tiny hk-warn">Не получилось отправить. Проверь интернет и попробуй ещё раз.</p>}
-              {a?.status === 'fix' && sent[k] !== 'ok' && <p className="tiny">У авторов на исправлении.</p>}
+              {a?.status === 'fix' && sent[k] !== 'ok' && <p className="tiny">У авторов на исправлении{a.decided ? ` с ${new Date(a.decided).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}. {FIX_FLOW}</p>}
               {a?.live_at && <p className="tiny">Уже вышла: исправить её можно только новой версией от авторов.</p>}
             </>;
           })()}

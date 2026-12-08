@@ -256,7 +256,8 @@ export function factsOf(fm, body, lang) {
   const links = [...String(body).matchAll(/\]\((\/[^)\s]*|https:\/\/living-muslim\.app[^)\s]*)\)/g)].map((m) => m[1].replace('https://living-muslim.app', ''));
   const heads = [...String(body).matchAll(/^#{2,3}\s+(.+)$/gm)].map((m) => m[1].trim());
   const faq = heads.some((h) => /вопрос|faq|questions/i.test(h)) || Array.isArray(fm.faq);
-  const short = /^(\*\*)?(коротко|кратко|in short|tl;?dr|short answer)/im.test(String(body).slice(0, 1200));
+  // the field answer: is shown on top as «Коротко» / «In short» by scripts/blog.mjs (08.12: it was flagged as missing)
+  const short = Boolean(String(fm.answer || '').trim()) || /^(\*\*)?(коротко|кратко|in short|tl;?dr|short answer)/im.test(String(body).slice(0, 1200));
   const words = String(body).split(/\s+/).filter(Boolean).length;
   return { lang, title, title_len: title.length, descr_len: descr.length, words, links: [...new Set(links)].slice(0, 20), h2: heads.slice(0, 14), faq, short, pair: Boolean(fm.pair || fm.translation), date: fm.date || null };
 }

@@ -355,13 +355,19 @@ export async function blogOwner(res, b, token, client, secret, oidc) {
       if (!a) return res.status(404).json({ error: 'none' });
       const pair = b.one ? null : list.find((x) => x.lang !== lang && (x.slug === a.pair || x.pair === a.slug));
       let note = ''; let reply = '';
-      if (b.act === 'fix') {
+      let pairNote = '';
+      if (b.act === 'fix' && b.raw) {
+        // Рашид's notes are already clear points (08.12): no rewording, and the pair gets its own review, not this one
+        note = String(b.note || '').trim().slice(0, 2000);
+        pairNote = String(b.pair_note || '').trim().slice(0, 2000)
+          || (note ? `Замечания были к статье-паре на другом языке (${a.lang.toUpperCase()}, ${a.slug}). Исправьте здесь то же самое по смыслу, где это применимо:\n${note}`.slice(0, 2000) : '');
+      } else if (b.act === 'fix') {
         const t = await tidyNote(client, a, String(b.note || '').trim());
         note = t.points.map((p, i) => `${i + 1}. ${p}`).join('\n'); reply = t.reply;
       }
-      const args = (x) => ({ p_lang: x.lang, p_slug: x.slug, p_act: b.act, p_note: note || String(b.note || '').slice(0, 500), p_date: b.date || null });
-      const r1 = await rpc('lm_blog_decide', args(a), token);
-      const r2 = pair ? await rpc('lm_blog_decide', args(pair), token).catch(() => null) : null;
+      const args = (x, n) => ({ p_lang: x.lang, p_slug: x.slug, p_act: b.act, p_note: n || String(b.note || '').slice(0, 500), p_date: b.date || null });
+      const r1 = await rpc('lm_blog_decide', args(a, note), token);
+      const r2 = pair ? await rpc('lm_blog_decide', args(pair, pairNote || note), token).catch(() => null) : null;
       let built = '';
       if (b.act === 'approve' && secret) {
         const today = ymd(r1?.today);

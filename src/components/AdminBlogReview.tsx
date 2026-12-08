@@ -146,6 +146,8 @@ function Reader({ a, pair, onClose, onDone }: { a: Art; pair: Art | null; onClos
   );
 }
 
+/** What happens after «Поправить» / «Вернуть авторам» (08.12, Ильгиз запутался, когда статья вернётся). */
+export const FIX_FLOW = 'Авторы проверяют правки 4 раза в день (утром, около 11:00, 15:00 и 19:00 по Амстердаму). Исправленная версия сама вернётся к тебе на «Утвердить», Рашид проверит её ещё раз.';
 const FIX_CHIPS = ['Неточность в хадисе или аяте', 'Короче', 'Другой заголовок', 'Проще язык'];
 
 // Рашид (SEO и GEO) reviews each article while it waits (api/_rashid.js → rashid_kv 'rev:<lang>:<slug>'). One load per page.
@@ -178,8 +180,17 @@ export function RashidCheck({ r, old, busy, onFix }: { r: RsReview; old: boolean
   );
 }
 /** «Вернуть авторам» from Рашид's room: the same as «Поправить» (status «fix», the note goes to blog/_review.json). */
-export const blogFix = (lang: string, slug: string, note: string) => op<{ r?: string; note?: string }>({ act: 'fix', lang, slug, note });
-export const rashidNote = (r: RsReview) => `Замечания Рашида (SEO и GEO):\n${r.fixes.map((f, i) => `${i + 1}. ${f}`).join('\n')}`;
+export const rashidNote = (r: RsReview) => `Замечания Рашида (SEO и GEO), по пунктам:\n${r.fixes.map((f, i) => `${i + 1}. ${f}`).join('\n')}`;
+/** Рашид's notes for one article and, for its pair on the other language, Рашид's own review of the pair (08.12: the EN
+ *  article used to get the RU points). raw: the server keeps the points as they are. */
+async function rashidFixArgs(lang: string, slug: string, r: RsReview, pairSlug?: string) {
+  rsReviews ||= rashidLoad(1).then((s) => (s?.cfg?.hired ? s.reviews || {} : {})).catch(() => ({}));
+  const all = Object.values(await rsReviews);
+  const p = all.find((x) => x.lang !== lang && (pairSlug ? x.slug === pairSlug : false));
+  return { note: rashidNote(r), raw: true, pair_note: p && p.fixes.length ? rashidNote(p) : '' };
+}
+export const blogFix = async (lang: string, slug: string, r: RsReview, pairSlug?: string) =>
+  op<{ r?: string; note?: string }>({ act: 'fix', lang, slug, ...(await rashidFixArgs(lang, slug, r, pairSlug)) });
 
 function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; fix: boolean; setFix: (v: boolean) => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -204,7 +215,7 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
       <div className="bl-acts">
         {msg && <p className="tiny bl-msg">{msg}</p>}
         <p className="tiny">{a.live_at ? `Вышла ${shortDay(a.live_at)}.` : `Утверждена. Выйдет ${day(a.pub)} в 08:00.`}</p>
-        {rs && <RashidCheck r={rs} old={rs.sha !== a.sha} busy={busy} onFix={a.live_at || rs.sha !== a.sha ? undefined : () => go('fix', { note: rashidNote(rs) })} />}
+        {rs && <RashidCheck r={rs} old={rs.sha !== a.sha} busy={busy} onFix={a.live_at || rs.sha !== a.sha ? undefined : async () => go('fix', await rashidFixArgs(a.lang, a.slug, rs, pair?.slug))} />}
         {!a.live_at && <button type="button" className="link-btn" disabled={busy} onClick={() => go('back')}>Вернуть в «Ждёт тебя»</button>}
       </div>
     );
@@ -213,8 +224,8 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
   return (
     <div className="bl-acts">
       {msg && <p className="tiny bl-msg">{msg}</p>}
-      {a.status === 'fix' && !msg && <p className="tiny bl-msg">Твои правки у авторов:{'\n'}{a.note}</p>}
-      {rs && <RashidCheck r={rs} old={rs.sha !== a.sha} busy={busy} onFix={a.status === 'fix' || rs.sha !== a.sha ? undefined : () => go('fix', { note: rashidNote(rs) })} />}
+      {a.status === 'fix' && !msg && <p className="tiny bl-msg">У авторов на исправлении{a.decided ? ` с ${shortDay(a.decided)}` : ''}. {FIX_FLOW}{'\n\n'}{a.note}</p>}
+      {rs && <RashidCheck r={rs} old={rs.sha !== a.sha} busy={busy} onFix={a.status === 'fix' || rs.sha !== a.sha ? undefined : async () => go('fix', await rashidFixArgs(a.lang, a.slug, rs, pair?.slug))} />}
       {fix ? (
         <div className="kt-fix">
           <div className="kt-chips">
