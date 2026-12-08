@@ -31,7 +31,7 @@ export interface SfSlide { d: string; prompt: string; img: string; err?: string 
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; sura?: number; ayah?: number };
+  script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; sura?: number; ayah?: number };
   media: { video?: string; cover?: string; img?: string; size?: number };
   pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>> };
   err: string; edited: string | null;
