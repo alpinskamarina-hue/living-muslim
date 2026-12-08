@@ -85,6 +85,8 @@
       "source": "/amin/zoho",
       "destination": "/api/push-tick?amin=cb"
     },
+    { "source": "/safir/yt", "destination": "/api/push-tick?safir=yt" },
+    { "source": "/safir/ig", "destination": "/api/push-tick?safir=ig" },
     {
       "source": "/nikah",
       "destination": "/api/hit?svc=page&s=nikah"

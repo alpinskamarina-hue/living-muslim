@@ -31,7 +31,7 @@ export const MANUAL: Record<ManualKey, [string, string]> = {
   courses: ['Курсы', 'видео и порядок'],
 };
 
-export type AgentId = 'khadija' | 'hakim' | 'katiba' | 'fb' | 'amin' | 'muhtasib' | 'khazin' | 'khabar' | 'bashir' | 'rashid';
+export type AgentId = 'khadija' | 'hakim' | 'katiba' | 'fb' | 'amin' | 'muhtasib' | 'khazin' | 'khabar' | 'bashir' | 'safir' | 'rashid';
 export interface Agent {
   id: AgentId;
   name: string;
@@ -57,6 +57,8 @@ export const AGENTS: Agent[] = [
   { id: 'khabar', name: 'Хабар', role: 'Новости уммы', does: 'Читает новостные ленты каждые 4 часа, приносит новости на проверку', manual: [] },
   // Башир = маркетолог since 06.12.2026 (src/bashir.ts, components/AdminBashir.tsx, api/_bashir.js, supabase/bashir.sql).
   { id: 'bashir', name: 'Башир', role: 'Маркетолог', does: 'Ищет вопросы в соцсетях и блогах, пишет ответы твоим голосом', manual: [] },
+  // Сафир = соцсети since 08.12.2026 (src/safir.ts, components/AdminSafir.tsx, api/_safir.js, supabase/safir.sql).
+  { id: 'safir', name: 'Сафир', role: 'Соцсети', does: 'Ролики и посты для Instagram, YouTube Shorts и Telegram по твоему «Опубликовать»', manual: [] },
   // Рашид = SEO и GEO since 07.12.2026 (src/rashid.ts, components/AdminRashid.tsx, api/_rashid.js, supabase/rashid.sql).
   { id: 'rashid', name: 'Рашид', role: 'SEO и GEO', does: 'Следит, чтобы нас находили в Google и в ИИ-поиске; проверяет статьи до выхода', manual: [] },
   // Мухтасиб = модератор since 07.12.2026 (src/muhtasib.ts, components/AdminMuhtasib.tsx, api/_muhtasib.js, supabase/muhtasib.sql):

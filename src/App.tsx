@@ -527,6 +527,8 @@ export function App() {
       // «Хабар» (новости уммы): his push «принёс новости» / «Умма за день».
       if (g === 'khabar') { try { sessionStorage.setItem('lm.admTab', 'khabar'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'bashir') { try { sessionStorage.setItem('lm.admTab', 'bashir'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Сафир» (соцсети): his push, or the way back from Google / Instagram after «Разрешить» (?go=safir&safir=yt-ok|ig-denied|…).
+      if (g === 'safir') { try { sessionStorage.setItem('lm.admTab', 'safir'); const r = u.searchParams.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // «Рашид» (SEO и GEO): his notes through Хадиджа; ?go=rashid&tab=geo opens a tab of his room.
       // «Мухтасиб» (модератор): his notes through Хадиджа.
       if (g === 'muhtasib') { try { sessionStorage.setItem('lm.admTab', 'muhtasib'); } catch { /* */ } go({ profile: 'admin' }); return true; }
