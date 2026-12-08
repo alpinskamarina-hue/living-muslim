@@ -29,11 +29,11 @@ export interface BsItem {
 }
 export interface BsCfg {
   hired?: boolean; off?: boolean; topics?: Record<string, boolean>; plats?: Partial<Record<BsPlat, boolean>>; tg?: string[];
-  at?: number[]; max?: number; per_plat?: number; link_every?: number; honest?: boolean; push?: boolean; voice?: string[];
+  at?: number[]; max?: number; per_plat?: number; link_every?: number; honest?: boolean; push?: boolean; voice?: string[]; keep?: string[];
 }
 export interface BashirState {
   cfg: BsCfg;
-  st: { last?: string; read?: number; errors?: Record<string, string>; error?: string | null; week?: { from: string; usd: number } };
+  st: { last?: string; read?: number; errors?: Record<string, string>; error?: string | null; week?: { from: string; usd: number }; stopped?: string[] };
   items: BsItem[];
   week: { found: number; brought: number; done: number; links: number; clicks: number; app: number; by: Partial<Record<BsPlat, { done: number; clicks: number }>>; off: Record<string, number> };
   today: Partial<Record<BsPlat, number>>;

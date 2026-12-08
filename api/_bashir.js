@@ -233,7 +233,11 @@ export async function bashirRun(secret, client, { force = false } = {}) {
   spent = 0;
   const seen = new Set(data.seen || []);
   const errors = {};
-  const got = await Promise.all(plan(cfg, round).map((j) => j().catch((e) => { errors[String(e?.message || e).split(' ')[0]] = String(e?.message || e).slice(0, 120); return []; })));
+  // A topic the owner keeps skipping (3 skips, no reply in 14 days) is not searched (08.12, «Доверие»): he sees why in the room.
+  const tp = await rpc('lm_bashir_topics', { p_secret: secret }).catch(() => null);
+  const stopped = tp ? Object.entries(tp).filter(([t, v]) => t in TOPICS && v.skip >= 3 && !v.done && !(cfg.keep || []).includes(t)).map(([t]) => t) : [];
+  const cfgRun = stopped.length ? { ...cfg, topics: { ...(cfg.topics || {}), ...Object.fromEntries(stopped.map((t) => [t, false])) } } : cfg;
+  const got = await Promise.all(plan(cfgRun, round).map((j) => j().catch((e) => { errors[String(e?.message || e).split(' ')[0]] = String(e?.message || e).slice(0, 120); return []; })));
   const fresh = [];
   for (const c of got.flat()) {
     if (!c.url || !c.body && !c.title) continue;
@@ -244,7 +248,7 @@ export async function bashirRun(secret, client, { force = false } = {}) {
   }
   const list = fresh.slice(0, 70).map((c, i) => ({ ...c, id: i + 1 }));
   const week = (st0.week && Date.parse(st0.week.from) > Date.now() - 7 * DAY) ? st0.week : { from: now, usd: 0 };
-  const st = { last: now, round, read: list.length, errors, error: null };
+  const st = { last: now, round, read: list.length, errors, error: null, stopped };
   if (!list.length) { st.week = { ...week, usd: +(week.usd + spent).toFixed(4) }; await rpc('lm_bashir_save', { p_secret: secret, p_items: [], p_seen: [], p_st: st }); return 'nothing new'; }
   if (!client) return 'no ai';
   const max = Math.max(3, Math.min(15, Number(cfg.max) || 10));

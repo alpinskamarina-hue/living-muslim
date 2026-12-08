@@ -27,6 +27,7 @@ import { AdminKhadija, KhHead } from './AdminKhadija';
 import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
 import { PauseBand, PauseKey, PausePanel, PauseSheet, PauseSummary } from './TeamPause';
 import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
+import { AutoOut, KhabarTrust, ktGoes } from './TeamTrust';
 import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
 import { tkAll, tkCounts } from '../teamTasks';
 import { lazyNamed } from '../lazy';
@@ -73,7 +74,7 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   }
   const today = katibaDay(new Date());
   const tomorrow = katibaDay(new Date(Date.now() + 86400000));
-  for (const x of (d.katiba?.drafts ?? []).filter((x) => x.status === 'draft' && x.day <= tomorrow).sort((a, b) => a.at.localeCompare(b.at))) {
+  for (const x of (d.katiba?.drafts ?? []).filter((x) => x.status === 'draft' && x.day <= tomorrow && !ktGoes(x, d.katiba?.cfg)).sort((a, b) => a.at.localeCompare(b.at))) {
     out.push({ key: `kt${x.id}`, agent: 'katiba', tag: ['пост', 'post'], rank: x.day === today ? 2 : 4, node: <DraftCard d={x} reload={reload} /> });
   }
   if (d.blog) {
@@ -174,6 +175,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
           </div>
         );
       })}
+      <AutoOut khabar={d.khabar} katiba={d.katiba} reload={reload} />
       {man.length > 0 && (
         <div className="hq-dec hq-man">
           <div className="hq-dec-h"><span className="hq-sign soon" style={{ width: 22, height: 22, fontSize: 10 }}>✓</span><b>Проверки вручную</b><span className="hq-tag look">пока без помощника</span></div>
@@ -410,13 +412,12 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
   } else if (id === 'khabar') {
     const c = d.khabar?.cfg ?? {};
     rows = [
-      { label: 'Новость в главный круг', fixed: 'Всегда спрашивает. Выходит только после твоего «Опубликовать»' },
       { label: '«Умма за день» в 19:30', value: c.digest === false ? 'off' : 'on', opts: [['on', 'Собирает, ждёт «Утвердить»'], ['off', 'Не надо']], set: (v) => khabarCfgSet({ digest: v === 'on' }).then(reload) },
       { label: 'Спорная тема (рядом с политикой)', fixed: 'Откладывает в сторону, решаешь ты' },
       { label: 'Новость из одного источника', fixed: 'Приносит с пометкой «1 источник», проверь по ссылке' },
       { label: 'Пуш людям', fixed: 'Только на «Умму за день», не чаще 1 раза в день' },
     ];
-    never = 'публиковать без тебя, писать мнения и политику, брать споры между течениями и фетвы, копировать чужой текст и фото, жестокие подробности.';
+    never = 'публиковать без твоего доверия, писать мнения и политику, брать споры между течениями и фетвы, копировать чужой текст и фото, жестокие подробности.';
   } else if (id === 'bashir') {
     const c = d.bashir?.cfg ?? {};
     const set = (p: Parameters<typeof bashirCfgSet>[0]) => bashirCfgSet(p).then(reload);
@@ -446,13 +447,14 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
       { label: 'Замечания к статье «SEO Geo»', fixed: 'Отправляешь ты кнопкой «Вернуть авторам с замечаниями Рашида»' },
       { label: 'Задачи команде из недельного отчёта', fixed: 'Только после твоего «Подтвердить»' },
       { label: 'Новые навыки', fixed: 'Предлагает сам, включаешь ты' },
-      { label: 'Лимит расходов в месяц', value: String(c.limit || 60), opts: [['30', '$30'], ['60', '$60'], ['100', '$100']], set: (v) => rashidCfgSet({ limit: Number(v) }).then(reload), note: 'Claude Opus 5.5 и Treg вместе. Дойдёт до лимита, остановится, Хадиджа скажет.' },
+      { label: 'Лимит расходов в месяц', value: String(c.limit || 60), opts: [['30', '$30'], ['60', '$60'], ['100', '$100']], set: (v) => rashidCfgSet({ limit: Number(v) }).then(reload), note: 'Claude (Sonnet каждый день, Opus по понедельникам) и Treg вместе. Дойдёт до лимита, остановится, Хадиджа скажет.' },
     ];
     never = 'менять сайт, код, базу и статьи, публиковать, трогать деньги и выкладку, покупать ссылки и отзывы, писать текст ради робота в ущерб человеку.';
   }
   return (
     <div className="hq-rules">
       <p className="tiny">Здесь решаешь, что помощник делает без тебя. Начинаем осторожно, отпускаешь, когда доверяешь.</p>
+      {id === 'khabar' && <KhabarTrust s={d.khabar} reload={reload} />}
       {rows.map((r) => <RuleItem key={`${id}${r.label}${r.value ?? ''}`} r={r} />)}
       {never && <div className="hq-never"><b>Никогда, при любых правилах:</b> {never}</div>}
     </div>

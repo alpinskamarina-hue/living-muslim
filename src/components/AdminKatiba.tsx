@@ -25,7 +25,7 @@ export interface Draft {
   post: { at: string; views: number; opens: number; rx: number; pushed: boolean } | null;
 }
 interface PostStat { id: number; at: string; title: string; views: number; opens: number; rx: number; byk: string | null }
-export interface Cfg { n?: number; times?: string[]; en?: boolean; push?: boolean; auto?: boolean; off?: boolean; topics?: Partial<Record<Kind, boolean>> }
+export interface Cfg { n?: number; times?: string[]; en?: boolean; push?: boolean; auto?: boolean; off?: boolean; topics?: Partial<Record<Kind, boolean>>; stop?: string | null; stop_ids?: number[] }
 export interface KatibaData { cfg: Cfg; drafts: Draft[]; posts: PostStat[] }
 type Data = KatibaData;
 /** Drafts, posts and settings (for «Штаб»). */

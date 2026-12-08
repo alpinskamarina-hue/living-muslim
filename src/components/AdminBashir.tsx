@@ -309,6 +309,13 @@ export function AdminBashir({ onChange }: { onChange?: () => void }) {
       {view === 'finds' && <>
         <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.last ? `Искал ${ago(s.st.last)}${s.st.last ? ` (в ${hm(s.st.last)})` : ''}, просмотрел ${nf(s.st.read ?? 0)}.` : 'Ещё не искал.'} Ищет в {at}.{s.st?.error && s.st.error !== 'notoken' ? ` Ошибка: ${s.st.error}` : ''}</p>
         <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={run}>{busy ? 'Ищу…' : '↻ Искать сейчас'}</button></div>
+        <p className="tiny">За неделю: найдено {s.week.found}, ты ответил {s.week.done}. После 3 пропусков одной темы без ответа Башир перестаёт её искать.</p>
+        {(s.st?.stopped ?? []).length > 0 && (
+          <div className="bs-stopped">
+            <b>Не ищу сейчас:</b> {(s.st?.stopped ?? []).map((t) => BS_TOPIC[t]?.[0] ?? t).join(', ')}. За 2 недели ты пропустил их 3 раза и ни разу не ответил.
+            <button type="button" className="link-btn" onClick={() => set({ keep: [...(s.cfg.keep ?? []), ...(s.st?.stopped ?? [])] })}>Искать всё равно</button>
+          </div>
+        )}
         {msg && <p className="tiny" role="status">{msg}</p>}
         <div className="hq-sec"><span>Ждут ответа · {wait.length}</span><i>на каждый около минуты</i></div>
         {!wait.length && <p className="hq-empty">Новых вопросов нет.</p>}

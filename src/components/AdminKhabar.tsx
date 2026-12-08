@@ -1,6 +1,7 @@
 // «Штаб» → Хабар (06.12.2026, mockup /mnt/project-files/news-khabar approved): Living Muslim News.
 // Hire, the news he brought (RU/EN, «что это значит для тебя», sources, dua) with «Опубликовать» / «Поправить» / «Убрать»,
 // «Умма за день», what he left out by himself, sources and settings. Data: src/khabar.ts, server: api/_khabar.js.
+import { goesAt, markEdited, trustLog, whyAsk, type Trust } from '../trust';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
@@ -143,7 +144,8 @@ function MetaNote({ x }: { x: KhItem }) {
 }
 
 /** One news item (or «Умма за день») as the owner checks it: in «Решить» and in the room. */
-export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
+export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; trust?: Trust }) {
+  const why = trust && (trust.lvl ?? 'ask') !== 'ask' && x.status === 'draft' ? whyAsk(x, trust) : '';
   const [en, setEn] = useState(false);
   const [fix, setFix] = useState(false);
   const [mode, setMode] = useState<'ask' | 'self'>('ask');
@@ -163,7 +165,10 @@ export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
     try {
       const r = await khabarAct(x.id, a);
       if (r?.r !== 'ok') alert('Не получилось. Обнови страницу.');
-      else if (a === 'publish' && digest && !r.push) alert('Сводка выйдет без пуша: пуш новостей сегодня уже был или пуши выключены.');
+      else {
+        if (a !== 'back') void trustLog(a, x);
+        if (a === 'publish' && digest && !r.push) alert('Сводка выйдет без пуша: пуш новостей сегодня уже был или пуши выключены.');
+      }
     } catch { alert('Нет связи. Попробуй ещё раз.'); }
     setBusy(false); setFix(false); reload();
   };
@@ -181,6 +186,7 @@ export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
         <span className="kt-tm">{digest && x.at ? `выйдет в ${hm(x.at)}` : ago(x.created)}</span>
       </div>
       {x.status === 'held' && x.why && <p className="kh-why">Хабар отложил: {x.why}</p>}
+      {why && <p className="kh-why kh-ask">{why}</p>}
       {x.en && <div className="kt-lang"><button type="button" className={!en ? 'on' : ''} onClick={() => setEn(false)}>RU</button><button type="button" className={en ? 'on' : ''} onClick={() => setEn(true)}>EN</button></div>}
       {!(fix && mode === 'self' && !digest) && <div className="kt-prev kh-prev">
         {digest ? <p><b>{khTitle(text)}</b>{'\n'}{khText(text)}</p> : <>
@@ -208,8 +214,8 @@ export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
               <button type="button" aria-pressed={mode === 'self'} onClick={() => setMode('self')}>Сам</button>
             </div>
           )}
-          {fix && (mode === 'ask' || digest) && <Fix x={x} onSaved={reload} />}
-          {fix && mode === 'self' && !digest && <KhabarEditor x={x} onSaved={reload} onClose={() => setFix(false)} />}
+          {fix && (mode === 'ask' || digest) && <Fix x={x} onSaved={() => { markEdited(x.id); reload(); }} />}
+          {fix && mode === 'self' && !digest && <KhabarEditor x={x} onSaved={() => { markEdited(x.id); reload(); }} onClose={() => setFix(false)} />}
           <div className="kt-acts">
             <button type="button" className="p" disabled={busy} onClick={() => act('publish')}>{digest ? (future ? `Утвердить (выйдет в ${hm(x.at!)})` : 'Утвердить') : 'Опубликовать'}</button>
             <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>
@@ -242,9 +248,11 @@ function UsefulBox({ u, en }: { u: KhUseful; en: boolean }) {
 export interface KhCard { key: string; tag: [string, string]; rank: number; node: JSX.Element }
 /** Everything of Хабар that waits for the owner, for «Решить». */
 export function khabarCards(s: KhabarState | null, reload: () => void): KhCard[] {
-  return khWaiting(s).map((x) => ({
+  const t = s?.cfg?.trust;
+  // What goes out by itself is in «Выйдет само» (08.12), not here.
+  return khWaiting(s).filter((x) => !goesAt(x, t)).map((x) => ({
     key: `kh${x.id}`, tag: x.kind === 'digest' ? ['сводка', 'post'] : ['новость', 'post'], rank: x.kind === 'digest' ? 2 : x.tag === 'help' ? 3 : 4,
-    node: <NewsCard x={x} reload={reload} />,
+    node: <NewsCard x={x} reload={reload} trust={t} />,
   }));
 }
 /** What he did by himself in the last day, for «Сделали сами». */
