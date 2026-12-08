@@ -1,6 +1,7 @@
 // «Штаб» → Хабар (06.12.2026, mockup /mnt/project-files/news-khabar approved): Living Muslim News.
 // Hire, the news he brought (RU/EN, «что это значит для тебя», sources, dua) with «Опубликовать» / «Поправить» / «Убрать»,
 // «Умма за день», what he left out by himself, sources and settings. Data: src/khabar.ts, server: api/_khabar.js.
+import { EditLesson, GoodExample } from './AgentLearn';
 import { goesAt, markEdited, trustLog, whyAsk, type Trust } from '../trust';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
@@ -146,6 +147,8 @@ function MetaNote({ x }: { x: KhItem }) {
 /** One news item (or «Умма за день») as the owner checks it: in «Решить» and in the room. */
 export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; trust?: Trust }) {
   const why = trust && (trust.lvl ?? 'ask') !== 'ask' && x.status === 'draft' ? whyAsk(x, trust) : '';
+  const [before, setBefore] = useState<string | null>(null);
+  const edited = () => { markEdited(x.id); if (before == null) setBefore(x.body); reload(); };
   const [en, setEn] = useState(false);
   const [fix, setFix] = useState(false);
   const [mode, setMode] = useState<'ask' | 'self'>('ask');
@@ -214,8 +217,8 @@ export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; 
               <button type="button" aria-pressed={mode === 'self'} onClick={() => setMode('self')}>Сам</button>
             </div>
           )}
-          {fix && (mode === 'ask' || digest) && <Fix x={x} onSaved={() => { markEdited(x.id); reload(); }} />}
-          {fix && mode === 'self' && !digest && <KhabarEditor x={x} onSaved={() => { markEdited(x.id); reload(); }} onClose={() => setFix(false)} />}
+          {fix && (mode === 'ask' || digest) && <Fix x={x} onSaved={edited} />}
+          {fix && mode === 'self' && !digest && <KhabarEditor x={x} onSaved={edited} onClose={() => setFix(false)} />}
           <div className="kt-acts">
             <button type="button" className="p" disabled={busy} onClick={() => act('publish')}>{digest ? (future ? `Утвердить (выйдет в ${hm(x.at!)})` : 'Утвердить') : 'Опубликовать'}</button>
             <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>
@@ -223,9 +226,10 @@ export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; 
           </div>
         </>
       )}
+      {before != null && !digest && before !== x.body && !fix && <EditLesson agent="khabar" before={before} after={x.body} onClose={() => setBefore(null)} />}
       {x.status === 'published' && (
         <div className="kt-done">
-          <span>{x.at && Date.parse(x.at) > Date.now() ? `🕒 выйдет в ${hm(x.at)}` : `👁 ${nf(x.post?.views ?? 0)} · 🤲 ${nf(x.post?.dua ?? 0)} · ↗ ${nf(x.post?.opens ?? 0)}`}</span>
+          <span>{x.at && Date.parse(x.at) > Date.now() ? `🕒 выйдет в ${hm(x.at)}` : `👁 ${nf(x.post?.views ?? 0)} · 🤲 ${nf(x.post?.dua ?? 0)} · ↗ ${nf(x.post?.opens ?? 0)}`}{!digest && (x.post?.views ?? 0) >= 100 && <GoodExample agent="khabar" text={x.body} stat={`${x.post?.views} просмотров, ${x.post?.dua ?? 0} дуа`} />}</span>
           <button type="button" className="link-btn" disabled={busy} onClick={() => act('unpublish')}>Снять</button>
         </div>
       )}

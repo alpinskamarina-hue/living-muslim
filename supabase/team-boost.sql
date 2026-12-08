@@ -71,7 +71,8 @@ begin
     'rules', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'agent', r.agent, 'doc', r.doc_id, 't', r.t, 'kind', r.kind, 'page', r.page,
               'status', r.status, 'at', r.created_at, 'hits', r.hits, 'hit_at', r.hit_at,
               'hits7', (select coalesce(sum(n), 0) from learn_hits h where h.rule_id = r.id and h.day > (now() at time zone 'utc')::date - 7)) order by r.created_at), '[]'::jsonb)
-              from learn_rules r));
+              from learn_rules r),
+    'since', (select min(day) from learn_hits));
 end $$;
 revoke all on function public.lm_admin_learn_state() from public;
 grant execute on function public.lm_admin_learn_state() to authenticated;

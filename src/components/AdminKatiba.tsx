@@ -1,3 +1,4 @@
+import { EditLesson, GoodExample } from './AgentLearn';
 import { useEffect, useRef, useState } from 'react';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
@@ -169,6 +170,7 @@ export function DraftCard({ d, reload }: { d: Draft; reload: () => void }) {
   const [en, setEn] = useState(false);
   const [fix, setFix] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [before, setBefore] = useState<string | null>(null);
   const act = async (a: 'publish' | 'now' | 'skip' | 'back' | 'unpublish') => {
     if (a === 'unpublish' && !confirm('Снять пост из главного круга? Он вернётся в черновики.')) return;
     setBusy(true);
@@ -192,7 +194,7 @@ export function DraftCard({ d, reload }: { d: Draft; reload: () => void }) {
       </div>
       {d.en && <div className="kt-lang"><button type="button" className={!en ? 'on' : ''} onClick={() => setEn(false)}>RU</button><button type="button" className={en ? 'on' : ''} onClick={() => setEn(true)}>EN</button></div>}
       <Preview d={d} en={en} />
-      {d.status === 'draft' && (fix ? <Fix d={d} onSaved={reload} onClose={() => setFix(false)} /> : (
+      {d.status === 'draft' && (fix ? <Fix d={d} onSaved={() => { if (before == null) setBefore(d.body); reload(); }} onClose={() => setFix(false)} /> : (
         <div className="kt-acts">
           <button type="button" className="p" disabled={busy} onClick={() => act('publish')}>{future ? `Опубликовать в ${hm(d.at)}` : 'Опубликовать'}</button>
           <button type="button" disabled={busy} onClick={() => setFix(true)}>Поправить</button>
@@ -200,9 +202,10 @@ export function DraftCard({ d, reload }: { d: Draft; reload: () => void }) {
         </div>
       ))}
       {d.status === 'draft' && fix && <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => act(future ? 'publish' : 'now')}>{future ? `Опубликовать в ${hm(d.at)}` : 'Опубликовать'}</button>{future && <button type="button" disabled={busy} onClick={() => act('now')}>Сейчас</button>}</div>}
+      {before != null && before !== d.body && <EditLesson agent="katiba" before={before} after={d.body} onClose={() => setBefore(null)} />}
       {d.status === 'published' && (
         <div className="kt-done">
-          <span>{d.post && Date.parse(d.post.at) > Date.now() ? `🕒 выйдет в ${hm(d.post.at)}` : `👁 ${nf(d.post?.views ?? 0)} · ↗ ${nf(d.post?.opens ?? 0)} · 🤲 ${nf(d.post?.rx ?? 0)}`}</span>
+          <span>{d.post && Date.parse(d.post.at) > Date.now() ? `🕒 выйдет в ${hm(d.post.at)}` : `👁 ${nf(d.post?.views ?? 0)} · ↗ ${nf(d.post?.opens ?? 0)} · 🤲 ${nf(d.post?.rx ?? 0)}`}{(d.post?.views ?? 0) >= 60 && <GoodExample agent="katiba" text={d.body} stat={`${d.post?.views} просмотров, ${d.post?.opens ?? 0} открытий`} />}</span>
           <button type="button" className="link-btn" disabled={busy} onClick={() => act('unpublish')}>Снять</button>
         </div>
       )}
