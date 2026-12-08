@@ -771,7 +771,7 @@ function MyConsents() {
         <div className="cs-row"><span><b>{_t("Данные о религиозной практике")}</b><small>{c.faith ? _t("Принято {0}", when(c.faith)) : c.off ? _t("Отозвано {0}", when(c.off)) : _t("Не давалось: всё хранится только на телефоне")}</small></span>
           {c.faith ? <button type="button" className="link-btn" onClick={() => setAsk(true)}>{_t("Отозвать")}</button>
             : <button type="button" className="link-btn" onClick={() => void needConsent('cloud').then(() => setC(getConsent()))}>{_t("Дать")}</button>}</div>
-        <div className="cs-row"><span><b>Google Analytics</b><small>{ga === 'yes' ? _t("Разрешено") : ga === 'no' ? _t("Отказался") : _t("Не выбрано")}</small></span>
+        <div className="cs-row"><span><b>Google Analytics + PostHog</b><small>{ga === 'yes' ? _t("Разрешено") : ga === 'no' ? _t("Отказался") : _t("Не выбрано")}</small></span>
           <button type="button" className="link-btn" onClick={() => (window as { lmConsent?: () => void }).lmConsent?.()}>{_t("Изменить")}</button></div>
       </div>
       {ask && (
