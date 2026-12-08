@@ -80,7 +80,7 @@ export async function rashidReview(client, d) {
   const prev = d.meta?.rv || {};
   const again = prev.st === 'fixed' ? `\nThis is the item after Хабар fixed it by your notes: ${JSON.stringify(prev.notes || [])}. Check whether he did.` : '';
   const r = await askTool(client, {
-    model: SONNET, max_tokens: 1500, system: RASHID, tools: [RV_TOOL],
+    task: 'khabar.rv', model: SONNET, max_tokens: 1500, system: RASHID, tools: [RV_TOOL],
     messages: [{ role: 'user', content: `News item from Хабар:${again}\n${JSON.stringify(itemOf(d))}` }],
   }, 'review_news');
   logUsage('khabar-rv', SONNET, r.usage);
@@ -110,7 +110,7 @@ export async function rashidReview(client, d) {
 export async function khabarFix(client, d) {
   const rv = d.meta?.rv || {};
   const r = await askTool(client, {
-    model: SONNET, max_tokens: 2000, system: VOICE, tools: [FIX_TOOL],
+    task: 'khabar.edit', model: SONNET, max_tokens: 2000, system: VOICE, tools: [FIX_TOOL],
     messages: [{ role: 'user', content: `Рашид (SEO/GEO) sent this news item back. His notes:\n${(rv.notes || []).map((s) => `- ${s}`).join('\n')}
 Fix the item by his notes, in both languages the same way. Facts only from the item and its sources as given: never add facts, numbers, names or quotes that are not there. Keep the small markdown (line breaks, «- » lists, **bold**). If a note asks for a fact you do not have, write around it honestly.
 

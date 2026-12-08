@@ -264,7 +264,7 @@ ${ex.length ? `\nReplies Ильгиз posted lately (his voice):\n${ex.map((e) =
 ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max(1, Math.round(c.age / 3600000))} h` : ''}${c.stats?.comments != null ? `, ${c.stats.comments} replies` : ''}] ${clip(c.title, 160)}${c.title ? ' — ' : ''}${clip(c.body, 500)}`).join('\n')}`;
   let r;
   try {
-    r = await askTool(client, { model: SONNET, max_tokens: 9000, system: VOICE(cfg), tools: [PICK_TOOL], messages: [{ role: 'user', content: input }] }, 'save_finds');
+    r = await askTool(client, { task: 'bashir.find', model: SONNET, max_tokens: 9000, system: VOICE(cfg), tools: [PICK_TOOL], messages: [{ role: 'user', content: input }] }, 'save_finds');
   } catch (e) {
     await rpc('lm_bashir_save', { p_secret: secret, p_items: [], p_seen: [], p_st: { ...st, error: String(e?.message || e).slice(0, 160) } }).catch(() => {});
     throw e;
@@ -344,7 +344,7 @@ export async function bashirFix(token, client, id, ask) {
   const d = (st.items || []).find((x) => x.id === Number(id));
   if (!d || d.status !== 'draft') return { error: 'none' };
   const r = await askTool(client, {
-    model: SONNET, max_tokens: 1500, system: VOICE(st.cfg || {}), tools: [FIX_TOOL],
+    task: 'bashir.fix', model: SONNET, max_tokens: 1500, system: VOICE(st.cfg || {}), tools: [FIX_TOOL],
     messages: [{ role: 'user', content: `Ильгиз asks to change the reply: «${String(ask).slice(0, 600)}».
 Keep what he did not ask to change. If he asks for another language, write in it.
 The post (${d.plat}, ${d.place}): ${clip(d.title, 200)} ${clip(d.body, 700)}

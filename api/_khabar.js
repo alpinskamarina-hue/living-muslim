@@ -298,7 +298,7 @@ async function deepen(client, items, len, rules, all = true) {
   const todo = items.map((it, i) => ({ it, a: got[i], n: i + 1 })).filter((x) => x.a);
   if (!todo.length || !client) return;
   const r = await askTool(client, {
-    model: SONNET, max_tokens: 9000, system: VOICE,
+    task: 'khabar.write', model: SONNET, max_tokens: 9000, system: VOICE,
     tools: [DEEP_TOOL],
     messages: [{ role: 'user', content: `You picked these stories from the feeds' short teasers. Here is now the full article of a source of each. Write each story again from its article: same story, the facts only from the article (never add anything), your own words, Russian and English.
 Length (this wins over the style above): ${LENS[len]}
@@ -401,7 +401,7 @@ ${LINKS.join('\n')}`;
   let r;
   try {
     r = await askTool(client, {
-      model: SONNET, max_tokens: 8000, system: VOICE,
+      task: 'khabar.pick', model: SONNET, max_tokens: 8000, system: VOICE,
       tools: [NEWS_TOOL],
       messages: [{ role: 'user', content: input }],
     }, 'save_news');
@@ -551,7 +551,7 @@ export async function khabarTranslate(client, b) {
   const to = b.to === 'ru' ? 'Russian' : 'English';
   const src = { title: clip(b.title, 120), text: clip(b.text, 1800), mean: clip(b.mean, 400) };
   const r = await askTool(client, {
-    model: SONNET, max_tokens: 1500, system: VOICE,
+    task: 'khabar.edit', model: SONNET, max_tokens: 1500, system: VOICE,
     tools: [TR_TOOL],
     messages: [{ role: 'user', content: `Translate this news item into natural ${to} for Muslim readers. Keep the meaning and facts exactly, the line breaks, «- » and «1. » list lines, **bold**, *italic* and [links](url). An empty field stays empty.
 
@@ -576,7 +576,7 @@ export async function khabarRewrite(token, client, id, ask, { full = false } = {
   const art = more ? await readStory((d.srcs || []).map((s0) => ({ ...s0, official: d.official }))) : null;
   const len = more ? 'l' : lenOf(cfg);
   const r = await askTool(client, {
-    model: SONNET, max_tokens: 2000, system: VOICE,
+    task: 'khabar.edit', model: SONNET, max_tokens: 2000, system: VOICE,
     tools: [REWRITE_TOOL],
     messages: [{ role: 'user', content: `The owner asks to change this news item: «${String(ask).slice(0, 600)}».
 Keep what he did not ask to change. Change both languages the same way. Do not add facts that are not in the item or in his words.

@@ -12,6 +12,7 @@ import { TEAM, hakimAnswer, hakimChat, teamAnswer, teamChat } from './_hakim.js'
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
 import { aiClient } from './_aicost.js';
+import { modelsOwner, setOidc, TASKS } from './_models.js';
 import { pausedNow, pauseText, NOM } from './_pause.js';
 import { aminOwner } from './_amin.js';
 import { khazinOwner } from './_khazin.js';
@@ -33,6 +34,8 @@ const MAX_CHARS = 4000;
 
 // Every answer is counted for «Оплаты» (api/_aicost.js), by who spends it.
 const client = aiClient('app');
+// Which client (source of spending) a task's «Проба» uses: the one its own code uses.
+const SRC_OF = { 'hakim.blog': 'blog', 'agent.ask': 'hq', 'learn.read': 'learn', 'khabar.rv': 'rashid' };
 const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost'), khazin: aiClient('khazin'), learn: aiClient('learn') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
@@ -282,6 +285,9 @@ export default async function handler(req, res) {
     const p = await pausedNow(agent);
     if (p) return res.status(423).json({ error: 'paused', text: `${NOM[agent]} ${pauseText(p)}. Включи в Штабе → Команда.` });
   }
+  setOidc(req.headers['x-vercel-oidc-token']); // «Другая модель» через AI Gateway (api/_models.js)
+  // «Штаб» → «Модели и расходы»: «Проба» of a cheaper model on the last 5 real tasks (api/_models.js). Only the owner.
+  if (b.op === 'models') return modelsOwner(res, b, token, (task) => AI[SRC_OF[task] || (TASKS[task]?.agent === 'team' ? 'hq' : TASKS[task]?.agent)] || AI.hq);
   // «Для владельца» → Хаким: the owner's technical director, only for the owner (api/_hakim.js). No daily limit.
   if (b.op === 'hakim') return hakimChat(res, b, token, AI.hakim);
   // «Для владельца» → «Штаб» → «Спросить»: one chat with the whole team (Хаким, Катиба, Обращения).

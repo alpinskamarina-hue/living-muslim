@@ -656,7 +656,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
     try {
       const r = await client.messages.create({
         // 08.12: with 1500 the summary came back without any text (out=1500) and the plain fallback went out instead.
-        model: SONNET, max_tokens: 4000,
+        task: 'hakim.morning', model: SONNET, max_tokens: 4000,
         system: learn ? `${HAKIM_VOICE}\n${learn}` : HAKIM_VOICE,
         messages: [{ role: 'user', content: `Write the morning summary for ${a.day} about yesterday (UTC day ${k.day}). Each part a short paragraph:
 1) «Ас-саляму алейкум, Ильгиз.» and whether everything works now (from open_incidents and checks_last_24h).
@@ -842,7 +842,7 @@ ${learnText(data?.state?.settings)}
 Services you watch (your technical notes):
 ${registryText()}`;
   try {
-    const r = await client.messages.create({ model: SONNET, max_tokens: 2000, system, messages: msgs });
+    const r = await client.messages.create({ task: 'hakim.chat', model: SONNET, max_tokens: 2000, system, messages: msgs });
     logUsage(via === 'maryam' ? 'hakim-via-maryam' : via === 'task' ? 'hakim-task' : 'hakim-chat', SONNET, r.usage);
     const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     return { status: 200, text: text || 'Не получилось ответить, спроси ещё раз.' };
@@ -906,7 +906,7 @@ How to answer:
 - Never repeat private messages, phone numbers or e-mails of people in full; nicks and counts are fine. No fatwas. His own habits and prayers are for his personal Марьям, not this team.
 ${via === 'maryam' ? `- This question comes from Хадиджа, the owner's personal assistant (Хадиджа, the secretary of the whole team; Марьям Катиба is a separate member who leads the main circle, she answers as usual). She will retell the answers to him in her chat. Answer her directly, facts and numbers, no greeting, about 90 words in total, still one paragraph per assistant with its marker.${who && who !== 'all' ? ` She asks only ${who === 'fb' ? 'Обращения [fb]' : who === 'amin' ? 'Амин [amin]' : who === 'khazin' ? 'Хазин [khazin]' : 'Хаким [hakim]'}: only that one answers.` : ''}` : '- About 120 words in total unless he asks for detail; lists as «- » lines; **bold** only for key numbers.'}`;
   try {
-    const r = await client.messages.create({ model: SONNET, max_tokens: 2000, system, messages: msgs });
+    const r = await client.messages.create({ task: 'hakim.chat', model: SONNET, max_tokens: 2000, system, messages: msgs });
     logUsage(via === 'maryam' ? 'hq-via-maryam' : 'hq-chat', SONNET, r.usage);
     const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     return { status: 200, text: text || '[hakim] Не получилось ответить, спроси ещё раз.' };

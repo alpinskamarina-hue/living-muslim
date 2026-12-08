@@ -5,6 +5,7 @@ import adhan from 'adhan';
 import { BUILTIN_COURSES } from './_builtin-courses.js';
 import { gaCron, gaRefresh } from './_ga.js';
 import { aiClient } from './_aicost.js';
+import { setOidc } from './_models.js';
 import { hakimCron, hakimOwner } from './_hakim.js';
 import { katibaCron } from './_katiba.js';
 import { aminCallback, aminCron } from './_amin.js';
@@ -384,6 +385,7 @@ async function postPush(secret) {
 export default async function handler(req, res) {
   const secret = process.env.PUSH_SECRET;
   const oidc = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
+  setOidc(oidc); // «Другая модель» через AI Gateway (api/_models.js)
   // The owner's «Обновить» in «Для владельца» → Аналитика: Google Analytics summary (api/_ga.js).
   if (req.query?.ga === '1') {
     const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');

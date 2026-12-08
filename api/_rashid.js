@@ -77,13 +77,13 @@ const tregLimitOf = (cfg) => Math.max(1, Number(cfg?.treg) || TREG_USD);
 
 // ---------- Claude Opus 5.5 ----------
 /** One answer of Opus. With a schema the answer is JSON by structured outputs (no forced tool use on Opus 5.5). */
-export async function opus(client, { system, user, schema, effort = 'medium', max = 12000, tools, model = SONNET }) {
+export async function opus(client, { system, user, schema, effort = 'medium', max = 12000, tools, model = SONNET, task }) {
   const r = await client.messages.create({
-    model, max_tokens: max, system, messages: [{ role: 'user', content: user }],
+    ...(task ? { task } : {}), model, max_tokens: max, system, messages: [{ role: 'user', content: user }],
     output_config: { effort, ...(schema ? { format: { type: 'json_schema', schema } } : {}) },
     ...(tools ? { tools } : {}),
   });
-  spentAi += costOf(model, r.usage);
+  spentAi += costOf(r.model || model, r.usage);
   if (r.stop_reason === 'refusal') throw new Error('refusal');
   const text = (r.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
   if (!schema) return { text, r };
@@ -218,7 +218,7 @@ const ENGINE = {
   },
   async claude(q, ru, client) {
     const r = await client.messages.create({
-      model: OPUS, max_tokens: 3000, output_config: { effort: 'low' },
+      task: 'rashid.engine', model: OPUS, max_tokens: 3000, output_config: { effort: 'low' },
       tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 3 }],
       messages: [{ role: 'user', content: `${q}\n\n${ru ? 'Ответь кратко, как обычному человеку, найди ответ в интернете.' : 'Answer briefly, as to an ordinary person, using a web search.'}` }],
     });
@@ -272,7 +272,7 @@ async function reviewArticle(client, cfg, a) {
   if (!p) throw new Error('parse');
   const f = factsOf(p.fm, p.body, a.lang);
   const { json } = await opus(client, {
-    system: system(cfg), effort: 'high', max: 16000, schema: REVIEW,
+    task: 'rashid.article', system: system(cfg), effort: 'high', max: 16000, schema: REVIEW,
     user: `Проверь статью блога до выхода. Она ждёт «Утвердить» Ильгиза; твои замечания он может отправить авторам (проект «Living Muslim SEO Geo»).
 Оцени: заголовок и описание (длина, главный запрос), структура (H2 как вопросы), блок «Коротко» в начале, вопросы-ответы в конце, внутренние ссылки на сервисы и города (что именно подходит этой статье: /prayer, /qibla, /quran, /azkar, /halal, /zakat, /ramadan, /umrah, /mosques, /new, /prayer/<город> …), пара на другом языке, источники хадисов и аятов (сборник и номер, сура и аят), факты с цифрами, честность, всё ли понятно новичку. Ничего не выдумывай про статью.
 checks: 5–9 строк (ok/warn/bad), коротко. fixes: только то, что стоит исправить, по одному действию, понятно авторам. score: честно.
@@ -337,7 +337,7 @@ async function daySummary(client, cfg, oidc, a, data) {
   let ai = { summary: '', advice: [] };
   if (client) {
     const { json } = await opus(client, {
-      system: system(cfg), effort: 'medium', max: 10000, schema: ADVICE,
+      task: 'rashid.day', system: system(cfg), effort: 'medium', max: 10000, schema: ADVICE,
       user: `Утренний разбор поиска за ${a.day}. Данные Search Console отстают на 2–3 дня (последний день с данными ${g.until}).
 Новые адреса за сутки по разделам: ${JSON.stringify(bySec)}.
 Новые адреса, которых Google не взял за 3+ дня (с тем, что пишет Google): ${JSON.stringify(stuck)}.
@@ -375,7 +375,7 @@ async function weekReport(client, cfg, oidc, a) {
   };
   const open = (view?.tasks?.list || []).filter((x) => x.st === 'ok' || x.st === 'took').slice(0, 20);
   const { json } = await opus(client, {
-    system: system(cfg), effort: 'high', max: 20000, schema: WEEK, model: OPUS,
+    task: 'rashid.week', system: system(cfg), effort: 'high', max: 20000, schema: WEEK, model: OPUS,
     user: `Недельный отчёт для Ильгиза (его прочитает Хадиджа в утренней сводке). Неделя до ${a.day}.
 Цифры (посчитаны кодом, используй только их): ${JSON.stringify(numbers)}.
 Search Console: запросы ${JSON.stringify(g?.queries?.slice(0, 40) || [])}; почти в топ-10 ${JSON.stringify(g?.near || [])}; страны ${JSON.stringify(g?.countries || [])}; страниц с показами по разделам ${JSON.stringify(g?.pages_by || {})}.
@@ -428,7 +428,7 @@ async function geoFinish(client, cfg, g) {
   let ai = { summary: '', actions: [] };
   if (client) {
     const { json } = await opus(client, {
-      system: system(cfg), effort: 'high', max: 12000, schema: GEOSUM, model: OPUS,
+      task: 'rashid.geo', system: system(cfg), effort: 'high', max: 12000, schema: GEOSUM, model: OPUS,
       user: `Итог недельной проверки ИИ-поиска. Вопросов ${res.length}, нас назвали хотя бы один раз в ${named}.
 По движкам: ${JSON.stringify(by_engine)}. Кого называют вместо нас (сколько раз): ${JSON.stringify(top)}.
 Ответы (вопрос → по каждому движку: назвали ли нас, процитировали ли сайт, кого назвали, какие сайты в источниках): ${JSON.stringify(res.map((r) => ({ q: r.q, by: Object.fromEntries(Object.entries(r.by || {}).map(([k, x]) => [k, x.error ? 'ошибка' : { named: x.named, cited: x.cited, brands: x.brands, hosts: x.hosts }])) })))}.
@@ -634,7 +634,7 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
       const msgs = [...hist, { role: 'user', content: q }];
       while (msgs.length && msgs[0].role !== 'user') msgs.shift();
       const r = await client.messages.create({
-        model: SONNET, max_tokens: 8000, output_config: { effort: 'medium' },
+        task: 'rashid.chat', model: SONNET, max_tokens: 8000, output_config: { effort: 'medium' },
         system: `${system(cfg)}\n\nYou talk with Ильгиз in «Штаб». Answer his question from the data below; if the data has no answer, say what you would check and when. 2–6 short paragraphs or a short list, no tables.
 ${b.task ? '' : canLine('rashid')}
 If his message is a lasting instruction for your work (always/never/from now on) that you can follow with what you really can do, answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». If it needs a new ability, no such line: say it must be built. Otherwise no such line.

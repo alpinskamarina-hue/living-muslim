@@ -190,9 +190,17 @@ function parseJson(t) {
 
 async function sortLetter(client, m) {
   const text = `<letter>\nFrom: ${m.from_name} <${m.from_addr}>\nTo: ${m.to_addr}\nSubject: ${m.subject}\nReceived: ${m.at}\n\n${m.body.slice(0, 7000)}\n</letter>`;
-  const r = await client.messages.create({ model: SONNET, max_tokens: 1500, system: [{ type: 'text', text: SORT(), cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: text }] });
-  logUsage('amin-sort', SONNET, r.usage);
-  const j = parseJson(r.content.filter((c) => c.type === 'text').map((c) => c.text).join('')) || {};
+  const ask = (task) => client.messages.create({ task, model: SONNET, max_tokens: 1500, system: [{ type: 'text', text: SORT(), cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: text }] });
+  const r = await ask('amin.sort');
+  logUsage('amin-sort', r.model || SONNET, r.usage);
+  let j = parseJson(r.content.filter((c) => c.type === 'text').map((c) => c.text).join('')) || {};
+  // «Модель под задачу» (08.12.2026): sorting may go to a cheaper model, but a reply to a person is always written by
+  // Sonnet: a letter that needs one is read once more as 'amin.fix' (Sonnet unless the owner changes that too).
+  if (!/sonnet|opus/.test(String(r.model || '')) && ['owner', 'user'].includes(j.cat) && !j.susp && String(j.draft || '').trim()) {
+    const again = await ask('amin.fix').catch(() => null);
+    const j2 = again && parseJson(again.content.filter((c) => c.type === 'text').map((c) => c.text).join(''));
+    if (j2?.draft) j = { ...j, draft: j2.draft };
+  }
   let cat = ['spam', 'service', 'user', 'owner', 'info'].includes(j.cat) ? j.cat : 'owner';
   // Rule 08.12: invitations and access grants of services are never hidden in «Амин · убрано».
   if ((cat === 'spam' || cat === 'info') && INVITE_RE.test(`${m.subject}\n${m.body.slice(0, 600)}`)) { cat = 'service'; j.act = true; j.tag = 'доступ'; }
@@ -304,7 +312,7 @@ export async function aminOwner(res, b, token, client, secret) {
       const ask = String(b.ask || '').slice(0, 800).trim();
       if (!ask) return res.status(400).json({ error: 'empty' });
       const r = await client.messages.create({
-        model: SONNET, max_tokens: 1500, system: FIX,
+        task: 'amin.fix', model: SONNET, max_tokens: 1500, system: FIX,
         messages: [{ role: 'user', content: `<letter>\nFrom: ${m.from_name} <${m.from_addr}>\nSubject: ${m.subject}\n\n${String(m.body).slice(0, 6000)}\n</letter>\n\n<draft>\n${m.draft}\n</draft>\n\nИльгиз: ${ask}` }],
       });
       logUsage('amin-fix', SONNET, r.usage);

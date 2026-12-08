@@ -169,7 +169,7 @@ async function judgeCases(client, cfg, cases) {
   for (let i = 0; i < cases.length; i += 12) {
     const part = cases.slice(i, i + 12);
     const user = part.map((c) => `### case ${c.k}${c.flags?.length ? ` (code saw: ${c.flags.join(', ')})` : ''}\n${c.text}`).join('\n\n');
-    const r = await askTool(client, { model: SONNET, max_tokens: 3000, system: SYS_CASES + skills(cfg), tools: [CASE_TOOL], messages: [{ role: 'user', content: user }] }, 'cases');
+    const r = await askTool(client, { task: 'muhtasib.cases', model: SONNET, max_tokens: 3000, system: SYS_CASES + skills(cfg), tools: [CASE_TOOL], messages: [{ role: 'user', content: user }] }, 'cases');
     track(SONNET, r);
     const use = r.content.find((x) => x.type === 'tool_use' && x.name === 'cases');
     for (const v of use?.input?.cases || []) res[v.k] = v;
@@ -181,7 +181,7 @@ async function judgeCases(client, cfg, cases) {
 async function confirmUrgent(client, cases) {
   if (!cases.length) return {};
   const r = await askTool(client, {
-    model: OPUS, max_tokens: 1500,
+    task: 'muhtasib.urgent', model: OPUS, max_tokens: 1500,
     system: 'You double-check cases a first moderator marked URGENT in Living Muslim, an app for Muslims. Urgent means: a real threat to someone\'s life or body, a person speaking about killing themselves, anything sexual or harmful about a child, or money being collected from people by a scam right now. A joke, a quote, a hadith or ayah about punishment, or an angry but empty phrase is NOT urgent. Answer for each case.',
     tools: [{ name: 'urgent', description: 'Is each case really urgent?', input_schema: { type: 'object', required: ['list'], properties: { list: { type: 'array', items: { type: 'object', required: ['k', 'urgent', 'why'], properties: { k: { type: 'string' }, urgent: { type: 'boolean' }, why: { type: 'string' } } } } } } }],
     messages: [{ role: 'user', content: cases.map((c) => `### case ${c.k}\n${c.text}`).join('\n\n') }],
@@ -193,7 +193,7 @@ async function confirmUrgent(client, cases) {
 
 // ---------- 2. pictures: nikah photos, guide and teacher documents, halal signs ----------
 async function look(client, system, blocks, tool) {
-  const r = await askTool(client, { model: SONNET, max_tokens: 1200, system, tools: [tool], messages: [{ role: 'user', content: blocks }] }, tool.name);
+  const r = await askTool(client, { task: 'muhtasib.look', model: SONNET, max_tokens: 1200, system, tools: [tool], messages: [{ role: 'user', content: blocks }] }, tool.name);
   track(SONNET, r);
   return r.content.find((x) => x.type === 'tool_use' && x.name === tool.name)?.input || null;
 }

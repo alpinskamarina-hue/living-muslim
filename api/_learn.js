@@ -159,7 +159,7 @@ ${part ? '(A long material: you see evenly spread parts of it, «…» marks a g
 </material>${d.why ? `\n\nИльгиз: ${clip(d.why, 1000)}` : ''}
 
 Write what you understood and propose the rules.`;
-  const r = await client.messages.create({ model, max_tokens: 4000, system, messages: [{ role: 'user', content: user }], output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } } });
+  const r = await client.messages.create({ task: 'learn.read', model, max_tokens: 4000, system, messages: [{ role: 'user', content: user }], output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } } });
   const cost = costOf(model, r.usage);
   const raw = (r.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
   let j;
