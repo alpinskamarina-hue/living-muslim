@@ -7,7 +7,8 @@
 // src names who spends: app (Марьям и Юсуф), guest (лендинг), hakim, katiba, blog, book, food, translate, khutba,
 // circle, remember, transcribe, hq, amin. Prices: $ per million tokens, from the Claude API price list (03.11.2026).
 import Anthropic from '@anthropic-ai/sdk';
-import { guardSrc } from './_pause.js';
+import { guardSrc, pauseSettings } from './_pause.js';
+import { TASKS, routeOf, withCache, gwCreate, gwCost, weak, countTask, keepSample, keyOf } from './_models.js';
 import { withLearn } from './_learn.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -70,12 +71,47 @@ function wrap(target, src) {
   target.create = async (params, opts) => {
     // A paused assistant (Штаб → Команда, api/_pause.js) makes no calls at all.
     await guardSrc(src);
+    // «Модель под задачу» (08.12.2026, api/_models.js): the task of the call and the model the owner chose for it.
+    let task = null, trial = null;
+    if (params && ('task' in params || 'trial' in params)) { ({ task = null, trial = null } = params); params = { ...params }; delete params.task; delete params.trial; }
+    let route = null;
+    if (task) {
+      const S = trial ? { models: { [task]: trial } } : await pauseSettings(process.env.PUSH_SECRET || '').catch(() => null);
+      route = routeOf(task, params?.model, S);
+    }
     // «Обучение» (07.12.2026, api/_learn.js): the assistant's accepted rules and the pieces of its materials that fit.
+    const raw = params; // kept for «Проба» without the training (it is added again then)
     params = await withLearn(src, params);
-    let r;
-    try { r = await create(params, opts); } catch (e) { await countError(src, e); throw e; }
-    // a stream (stream: true) has no usage yet: those are not used in this app
-    if (r && r.usage) await countAnswer(src, r.model || params?.model, r.usage);
+    if (route && TASKS[task]?.cache && !route.gw) params = withCache(params);
+    // the usual way: as the code wrote it
+    if (!route || (route.model === params.model && !route.gw)) {
+      let r;
+      try { r = await create(params, opts); } catch (e) { await countError(src, e); throw e; }
+      // a stream (stream: true) has no usage yet: those are not used in this app
+      if (r && r.usage) await countAnswer(src, r.model || params?.model, r.usage);
+      if (route && r?.usage) { await countTask(task, route.key, costOf(r.model || params.model, r.usage)); if (!trial) await keepSample(task, raw, r, route.key); }
+      return r;
+    }
+    // the owner's choice; a miss of a cheaper one goes again on the usual model at once
+    let r = null, miss = false;
+    try {
+      r = route.gw ? await gwCreate(route.gw, params) : await create({ ...params, model: route.model }, opts);
+    } catch (e) {
+      if (!route.cheaper || trial) { await countError(src, e); throw e; }
+      miss = true;
+    }
+    if (r?.usage) {
+      const usd = route.gw ? gwCost(route.key, r.usage) : costOf(r.model || route.model, r.usage);
+      if (!route.gw) await countAnswer(src, r.model || route.model, r.usage);
+      if (!miss && route.cheaper && !trial && weak(r, params)) miss = true;
+      await countTask(task, route.key, usd, miss);
+    }
+    if (miss) {
+      try { r = await create(params, opts); } catch (e) { await countError(src, e); throw e; }
+      if (r?.usage) { await countAnswer(src, r.model || params.model, r.usage); await countTask(task, keyOf(params.model), costOf(r.model || params.model, r.usage)); }
+      return r;
+    }
+    if (!trial && r) await keepSample(task, raw, r, route.key);
     return r;
   };
 }

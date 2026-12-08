@@ -101,7 +101,7 @@ export async function proposeRule(client, { inc, why, free, keys, rules }) {
     : `The owner says this alarm of yours was FALSE. Alarm key k=${inc?.k}; title: «${clip(inc?.title, 200)}»; example: «${clip(inc?.sample, 200)}»; what was checked: «${clip(inc?.checked, 160)}». His reason: «${clip(REASONS[why] || why, 300)}».`;
   try {
     const r = await client.messages.create({
-      model: SONNET, max_tokens: 500,
+      task: 'hakim.learn', model: SONNET, max_tokens: 500,
       system: 'You are Хаким, the technical director of the app Living Muslim. You turn the owner\'s feedback into one lasting rule for your alarms. Be narrow: a rule must silence only this kind of false alarm, never a real breakage of the site, the app, the database or sign-in. Prefer do="yellow" (still visible, no urgent push) over do="mute" unless the owner clearly says it is never a problem. Use m (words from the alarm text, several variants joined by |) to make the rule narrow when the key alone is too wide. If the wish cannot be checked by key and words, use do="note".',
       tools: [{
         name: 'rule',

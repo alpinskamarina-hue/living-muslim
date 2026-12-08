@@ -167,7 +167,7 @@ export async function resubmitSitemap(tok) {
 async function aiSees(client, a) {
   const q = a.lang === 'en' ? `${a.title}` : `${a.title}`;
   const r = await client.messages.create({
-    model: SONNET, max_tokens: 700,
+    task: 'hakim.blog', model: SONNET, max_tokens: 700,
     tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 2 }],
     messages: [{ role: 'user', content: `${q}\n\n${a.lang === 'en' ? 'Answer briefly using a web search.' : 'Ответь кратко, найди ответ в интернете.'}` }],
   });
@@ -322,7 +322,7 @@ async function tidyNote(client, a, words) {
   if (!client) return { points: [words], reply: '' };
   try {
     const r = await askTool(client, {
-      model: SONNET, max_tokens: 600,
+      task: 'hakim.blog', model: SONNET, max_tokens: 600,
       system: 'You are Марьям Катиба, the writer of Living Muslim. The owner, Ильгиз, read a draft article of the blog and says what to change. Turn his words (often spoken, with filler) into short clear points for the authors. Keep his meaning exactly, add nothing of your own.',
       tools: [NOTE_TOOL],
       messages: [{ role: 'user', content: `Article: «${a.title}» (${a.lang}).\nHis words: «${String(words).slice(0, 1500)}»` }],

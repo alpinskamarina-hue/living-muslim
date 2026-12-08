@@ -30,6 +30,7 @@ import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
 import { AutoOut, KhabarTrust, ktGoes } from './TeamTrust';
 import { TeamLinks } from './TeamLinks';
 import { TeamUse } from './TeamUse';
+import { AgentModel, TeamModels } from './TeamModels';
 import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
 import { tkAll, tkCounts } from '../teamTasks';
 import { lazyNamed } from '../lazy';
@@ -194,7 +195,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
 
 // ===== the team =====
 
-type TeamSub = 'list' | 'board' | 'who' | 'links' | 'office';
+type TeamSub = 'list' | 'board' | 'who' | 'links' | 'models' | 'office';
 function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox }: { d: Data; openRoom: (a: AgentId, v?: string) => void; reload: () => void; sub?: TeamSub; setSub: (v: TeamSub) => void; decide?: number; openInbox?: () => void }) {
   const [how, setHow] = useState(false);
   const [learn, setLearn] = useState(false);
@@ -263,7 +264,7 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
   // «Помощники · Доска задач · Кто чем занят» (08.12.2026, mockup /mnt/project-files/team-tasks)
   const subs = (
     <div className="tk-subs" role="tablist">
-      {([['list', 'Помощники'], ['board', 'Доска задач'], ['who', 'Кто чем занят'], ['links', 'Связи'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
+      {([['list', 'Помощники'], ['board', 'Доска задач'], ['who', 'Кто чем занят'], ['links', 'Связи'], ['models', 'Модели'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)}>{l}{k === 'board' && tc.stuck + tc.wait + tc.work > 0 && <em className={tc.stuck ? 'bad' : ''}>{tc.stuck || tc.wait + tc.work}</em>}</button>
       ))}
     </div>
@@ -271,6 +272,8 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
   if (sub === 'board') return <div className="hq-team">{subs}<TeamBoard d={d} reload={reload} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
   if (sub === 'who') return <div className="hq-team">{subs}<WhoBusy d={d} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
   if (sub === 'links') return <div className="hq-team">{subs}<TeamLinks st={d.hakim} reload={reload} /></div>;
+  // «Модели и расходы» (08.12.2026, components/TeamModels.tsx)
+  if (sub === 'models') return <div className="hq-team">{subs}<TeamModels openRoom={(id) => openRoom(id, 'model')} /></div>;
   if (sub === 'office') return (
     <div className="hq-team hq-office">
       {subs}
@@ -469,7 +472,7 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 
 function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void; tab?: string }) {
   const a = agentOf(id);
-  const [view, setView] = useState<'work' | 'tasks' | 'rules' | 'learn' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : 'work');
+  const [view, setView] = useState<'work' | 'tasks' | 'rules' | 'learn' | 'model' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : tab === 'model' && id !== 'fb' ? 'model' : 'work');
   const tn = id === 'khadija' ? tkCounts(tkAll(d.rashid)).stuck : agentTaskCount(d.rashid, id);
   const [sheet, setSheet] = useState(false);
   const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : id === 'rashid' ? <AdminRashid onChange={reload} /> : id === 'muhtasib' ? <AdminMuhtasib onChange={reload} /> : null;
@@ -488,12 +491,14 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
         <button type="button" aria-pressed={view === 'tasks'} onClick={() => setView('tasks')}>Задачи{tn > 0 && <em>{tn}</em>}</button>
         <button type="button" aria-pressed={view === 'rules'} onClick={() => setView('rules')}>Правила</button>
         {id !== 'fb' && <button type="button" aria-pressed={view === 'learn'} onClick={() => setView('learn')}>Обучение</button>}
+        {id !== 'fb' && <button type="button" aria-pressed={view === 'model'} onClick={() => setView('model')}>Модель</button>}
         {a.manual.length > 0 && <button type="button" aria-pressed={view === 'manual'} onClick={() => setView('manual')}>Ручные экраны</button>}
       </div>
       {view === 'work' && work}
       {view === 'tasks' && <AgentTasks id={id} d={d} reload={reload} />}
       {view === 'rules' && <Rules id={id} d={d} reload={reload} />}
       {view === 'learn' && id !== 'fb' && <AgentLearn agent={id} />}
+      {view === 'model' && id !== 'fb' && <AgentModel id={id} />}
       {view === 'manual' && (
         <div className="hq-links">
           <p className="tiny">На случай, если захочешь проверить сам.</p>

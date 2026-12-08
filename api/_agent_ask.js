@@ -69,7 +69,7 @@ Now (UTC): ${new Date().toISOString()}. Amsterdam is UTC+1.
 YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;
   const client = clients[b.agent] || clients.hq;
   try {
-    const r = await client.messages.create({ model: SONNET, max_tokens: 2500, system, messages: msgs });
+    const r = await client.messages.create({ task: 'agent.ask', model: SONNET, max_tokens: 2500, system, messages: msgs });
     logUsage(`${b.task ? 'task' : 'ask'}-${b.agent}`, SONNET, r.usage);
     let say = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     const tk = taskOf(say); say = tk.text;
