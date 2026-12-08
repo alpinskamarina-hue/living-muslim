@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import {
-  SF_DEF_VIDEO, SF_PLAT, SF_PLATS, SF_SRC, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfWaiting,
+  SF_DEF_VIDEO, SF_PLAT, SF_PLATS, SF_SRC, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfWaiting,
   type SafirState, type SfCfg, type SfItem, type SfPlat,
 } from '../safir';
 
@@ -39,10 +39,83 @@ function Plats({ x }: { x: Pick<SfItem, 'plats'> }) {
   return <span className="sf-pl">{x.plats.map((p) => <i key={p} className={`p-${p}`}>{SF_PLAT[p][1]}</i>)}</span>;
 }
 
+// ===== how it will look =====
+
+/** The whole post as it will go out: the storyboard and caption of a reel, the carousel of an Instagram post, the channel post. */
+function Look({ x }: { x: SfItem }) {
+  const sc = x.script || {};
+  const [i, setI] = useState(0);
+  const caption = (sc.caption || sc.caption_en || sc.tags?.length) ? (
+    <div className="sf-cap"><small>Подпись{sc.title ? ` · ${sc.title}` : ''}</small><p>{sc.caption}</p>{sc.caption_en && <p className="en">{sc.caption_en}</p>}{sc.tags?.length ? <p className="tags">{sc.tags.map((t) => `#${t}`).join(' ')}</p> : null}</div>
+  ) : null;
+  if (x.kind === 'reel') return <>
+    {sc.frames?.length ? <>
+      {sc.hook && <p className="sf-hook"><b>Первые 2 секунды:</b> {sc.hook}</p>}
+      <div className="sf-frames">{sc.frames.map((f, k) => (
+        <figure key={k}>{f.img ? <img src={f.img} alt={f.d} loading="lazy" /> : <div className="sf-noimg">кадр не нарисован</div>}<figcaption><b>{f.t}</b> {f.d}</figcaption></figure>
+      ))}</div>
+    </> : null}
+    {x.media?.video && <video className="sf-video" src={x.media.video} controls playsInline preload="metadata" poster={x.media.cover} />}
+    {caption}
+  </>;
+  if (sfIsIg(x)) {
+    const sl = sc.slides || [];
+    if (!sl.length) return null;
+    const cur = sl[Math.min(i, sl.length - 1)];
+    return <div className="sf-ig">
+      <div className="sf-ig-pic">
+        {cur.img ? <img src={cur.img} alt={cur.d} loading="lazy" /> : <div className="sf-noimg">картинка не нарисована</div>}
+        {sl.length > 1 && <>
+          <button type="button" className="prev" aria-label="Назад" disabled={i === 0} onClick={() => setI(i - 1)}>‹</button>
+          <button type="button" className="next" aria-label="Дальше" disabled={i >= sl.length - 1} onClick={() => setI(i + 1)}>›</button>
+          <span className="n">{Math.min(i, sl.length - 1) + 1}/{sl.length}</span>
+        </>}
+      </div>
+      {sl.length > 1 && <div className="sf-ig-dots">{sl.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>}
+      <p className="tiny">{cur.d}</p>
+      {caption}
+    </div>;
+  }
+  return sc.text ? <div className="sf-post">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p>{sc.text}</p></div> : null;
+}
+
+/** One item of the plan, opened: its draft, «Поправить», «Убрать». */
+function PlanItem({ x, reload }: { x: SfItem; reload: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [fix, setFix] = useState(false);
+  const [say, setSay] = useState('');
+  const draft = sfHasDraft(x);
+  const now = async () => {
+    setBusy(true); setSay('');
+    const r = await safirOp({ act: 'preview', id: x.id });
+    setBusy(false);
+    if (r.error) setSay(errText(r)); else reload();
+  };
+  return (
+    <div className="sf-open">
+      <p className="sf-idea">{x.idea}<small> · {SF_SRC[x.src] ?? x.src} · ведёт на {x.link} · {when(x.at)}</small></p>
+      {draft ? <Look x={x} /> : <div className="sf-wait-d">
+        <p className="tiny">{busy ? (x.kind === 'reel' ? 'Пишу сценарий и рисую кадры, около минуты…' : 'Пишу пост и рисую картинку…') : 'Черновик ещё пишется: Сафир дописывает план по 2 пункта каждые 5 минут.'}</p>
+        <button type="button" className="ghost-btn" disabled={busy} onClick={now}>{busy ? '…' : 'Показать сейчас'}</button>
+      </div>}
+      {x.err && <p className="bs-warn">{x.err}</p>}
+      {say && <p className="tiny" role="status">{say}</p>}
+      {fix && <Fix x={x} onSaved={reload} />}
+      <div className="kt-acts">
+        {draft && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
+        <button type="button" disabled={busy} onClick={() => safirAct(x.id, 'skip').then(reload)}>Убрать</button>
+      </div>
+    </div>
+  );
+}
+
 // ===== one item =====
 
 const FIX_REEL = ['Короче подпись', 'Другой первый кадр', 'Теплее', 'Добавь английский', 'Без людей в кадре'];
 const FIX_TG = ['Короче', 'Теплее', 'Другая картинка', 'Без картинки', 'Другой аят'];
+const FIX_IG = ['Короче подпись', 'Другие картинки', 'Больше слайдов', 'Теплее', 'Добавь английский'];
+const kindLabel = (x: SfItem, short = false) => (x.kind === 'reel' ? (short ? '▶' : '▶ Ролик') : sfIsIg(x) ? (short ? 'IG' : 'IG пост') : (short ? 'TG' : 'TG пост'));
+const kindCls = (x: SfItem) => (x.kind === 'reel' ? 'k-reel' : sfIsIg(x) ? 'k-ig' : 'k-tg');
 
 function Fix({ x, onSaved }: { x: SfItem; onSaved: () => void }) {
   const [q, setQ] = useState('');
@@ -60,7 +133,7 @@ function Fix({ x, onSaved }: { x: SfItem; onSaved: () => void }) {
     <div className="kt-fix">
       {say && <p className="her"><TeamFace id="safir" size={20} />{say}</p>}
       {busy && <p className="her">Переписываю и перерисовываю кадры…</p>}
-      <div className="kt-chips">{(x.kind === 'reel' ? FIX_REEL : FIX_TG).map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}
+      <div className="kt-chips">{(x.kind === 'reel' ? FIX_REEL : sfIsIg(x) ? FIX_IG : FIX_TG).map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}
         <button type="button" disabled={busy} onClick={() => ask('', true)}>Написать заново</button></div>
       <form className="hk-input" onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
         <textarea value={q} rows={1} maxLength={600} onChange={(e) => setQ(e.target.value)} placeholder="Что изменить…" />
@@ -81,7 +154,7 @@ function When({ x, conn, onSaved }: { x: SfItem; conn: SafirState['conn']; onSav
   };
   return (
     <div className="sf-when">
-      <div className="sf-to">{(x.kind === 'tg' ? ['tg'] as SfPlat[] : SF_PLATS).map((p) => (
+      <div className="sf-to">{(x.kind === 'reel' ? SF_PLATS : sfIsIg(x) ? ['ig'] as SfPlat[] : (x.media?.img ? ['tg', 'ig'] as SfPlat[] : ['tg'] as SfPlat[])).map((p) => (
         <button key={p} type="button" aria-pressed={x.plats.includes(p)} onClick={() => toggle(p)} className={can(p) ? '' : 'no'}>
           {SF_PLAT[p][0]}{!can(p) && <small>не подключён</small>}
         </button>))}</div>
@@ -116,22 +189,14 @@ export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
   return (
     <div className={`kt-dr sf-dr sf-${x.status}`}>
       <div className="kt-hd">
-        <span className={`sf-k k-${x.kind}`}>{x.kind === 'reel' ? '▶ Ролик' : 'TG пост'}</span>
+        <span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>
         <b className="sf-top">{x.topic}</b>
         <span className="kt-tm">{when(x.at)}</span>
       </div>
       <p className="sf-idea">{x.idea}<small> · {SF_SRC[x.src] ?? x.src} · {x.link}</small></p>
       {x.status === 'todo' && <p className="tiny">✍ Сафир пишет сценарий и рисует кадры (несколько минут).</p>}
 
-      {x.kind === 'reel' && sc.frames?.length ? <>
-        {sc.hook && <p className="sf-hook"><b>Первые 2 секунды:</b> {sc.hook}</p>}
-        <div className="sf-frames">{sc.frames.map((f, i) => (
-          <figure key={i}>{f.img ? <img src={f.img} alt={f.d} loading="lazy" /> : <div className="sf-noimg">кадр не нарисован</div>}<figcaption><b>{f.t}</b> {f.d}</figcaption></figure>
-        ))}</div>
-      </> : null}
-      {x.media?.video && <video className="sf-video" src={x.media.video} controls playsInline preload="metadata" poster={x.media.cover} />}
-      {x.kind === 'tg' && sc.text && <div className="sf-post">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p>{sc.text}</p></div>}
-      {x.kind === 'reel' && sc.caption && <div className="sf-cap"><small>Подпись · {sc.title}</small><p>{sc.caption}</p>{sc.caption_en && <p className="en">{sc.caption_en}</p>}{sc.tags?.length ? <p className="tags">{sc.tags.map((t) => `#${t}`).join(' ')}</p> : null}</div>}
+      <Look x={x} />
 
       {x.kind === 'reel' && ['script', 'ready', 'fail'].includes(x.status) && sc.video_prompt && (
         <div className="sf-models">
@@ -187,26 +252,58 @@ export function safirDone(s: SafirState | null): string[] {
 
 // ===== the plan =====
 
+const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const weekName = (w?: string | null) => (w ? `${fmtDay(w)} – ${fmtDay(new Date(Date.parse(`${w}T12:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10))}` : '');
+
 function PlanBlock({ s, reload, short = false }: { s: SafirState; reload: () => void; short?: boolean }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [open, setOpen] = useState<number | null>(null);
+  const [redo, setRedo] = useState(false);
+  const [wish, setWish] = useState('');
+  const [say, setSay] = useState('');
   const plan = s.items.filter((x) => x.status === 'plan').sort((a, b) => Date.parse(a.at || '') - Date.parse(b.at || ''));
   const est = plan.reduce((a, x) => a + Number(x.est || 0), 0);
-  const ok = async () => { setBusy(true); try { await safirAct(null, 'plan_ok'); } catch { alert('Нет связи.'); } setBusy(false); reload(); };
-  if (!plan.length) return null;
+  const ready = plan.filter(sfHasDraft).length;
+  const week = plan[0]?.week || s.st?.plan_week;
+  const ok = async () => { setBusy('ok'); try { await safirAct(null, 'plan_ok'); } catch { alert('Нет связи.'); } setBusy(''); reload(); };
+  const again = async (act: 'replan' | 'clear') => {
+    setBusy(act); setSay('');
+    const r = await safirOp<{ r?: string }>({ act, wish: wish.trim() });
+    setBusy('');
+    if (r.error) setSay(errText(r)); else { setRedo(false); setWish(''); setOpen(null); setSay(act === 'clear' ? 'Убрал весь план.' : 'Новый план готов. Черновики допишу за полчаса.'); }
+    reload();
+  };
+  if (!plan.length) return say ? <p className="tiny" role="status">{say}</p> : null;
+  const n = { reel: plan.filter((x) => x.kind === 'reel').length, ig: plan.filter(sfIsIg).length };
   return (
     <div className="kt-dr sf-plan">
-      <div className="kt-hd"><TeamFace id="safir" size={22} /><b>План недели · {plan.length}</b><span className="kt-tm">≈ {usd(est)} если снять всё</span></div>
+      <div className="kt-hd"><TeamFace id="safir" size={22} /><b>План недели{week ? ` · ${weekName(week)}` : ''}</b><span className="kt-tm">≈ {usd(est)} если снять всё</span></div>
       {s.st?.plan_say && <p className="sf-idea">{s.st.plan_say}</p>}
+      <p className="tiny">{n.reel} {n.reel === 1 ? 'ролик' : 'ролика'} (Instagram Reels, YouTube Shorts, Telegram) · {n.ig} в Instagram · {plan.length - n.reel - n.ig} в Telegram. {short ? '' : `Нажми на строку, чтобы открыть пост целиком. Черновики готовы: ${ready} из ${plan.length}.`}</p>
       <div className="sf-days">{plan.map((x) => (
-        <div key={x.id} className="sf-row">
-          <span className="d">{dayOf(x.at)}</span>
-          <span className={`sf-k k-${x.kind}`}>{x.kind === 'reel' ? '▶' : 'TG'}</span>
-          <span className="t">{x.topic}{!short && <small>{x.idea}</small>}</span>
-          <b>{x.est ? usd(x.est) : '¢'}</b>
-          {!short && <button type="button" className="link-btn" onClick={() => safirAct(x.id, 'skip').then(reload)}>Убрать</button>}
+        <div key={x.id} className={`sf-item${open === x.id ? ' on' : ''}`}>
+          <button type="button" className="sf-row" disabled={short} aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>
+            <span className="d">{dayOf(x.at)}</span>
+            <span className={`sf-k ${kindCls(x)}`}>{kindLabel(x, true)}</span>
+            <span className="t">{x.topic}{!short && <small>{x.idea}</small>}</span>
+            <span className="r"><Plats x={x} /><b>{x.est ? usd(x.est) : '¢'}</b>{!short && <i>{sfHasDraft(x) ? (open === x.id ? '▴' : '▾') : '…'}</i>}</span>
+          </button>
+          {open === x.id && <PlanItem x={x} reload={reload} />}
         </div>))}</div>
-      <p className="tiny">Утвердить = бесплатно: Сафир напишет сценарии и нарисует кадры (центы). Платишь за видео только кнопкой «Снимать».</p>
-      <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={ok}>Утвердить план</button></div>
+      <p className="tiny">Утвердить = бесплатно: черновики уже написаны (центы). Платишь за видео только кнопкой «Снимать» у ролика.</p>
+      {say && <p className="tiny" role="status">{say}</p>}
+      {redo && !short && <div className="sf-redo">
+        <textarea value={wish} rows={2} maxLength={600} onChange={(e) => setWish(e.target.value)} placeholder="Что не так? Например: меньше новостей, больше про намаз и азкары, один ролик про умру" />
+        <div className="kt-acts">
+          <button type="button" className="p" disabled={!!busy} onClick={() => again('replan')}>{busy === 'replan' ? 'Составляю, около минуты…' : 'Убрать всё и составить заново'}</button>
+          <button type="button" disabled={!!busy} onClick={() => { if (confirm('Убрать весь план недели? Новый придёт в воскресенье или по кнопке «Составить план сейчас».')) void again('clear'); }}>{busy === 'clear' ? '…' : 'Просто убрать всё'}</button>
+          <button type="button" className="link-btn" disabled={!!busy} onClick={() => setRedo(false)}>Отмена</button>
+        </div>
+      </div>}
+      <div className="kt-acts">
+        <button type="button" className="p" disabled={!!busy} onClick={ok}>{busy === 'ok' ? '…' : 'Утвердить план'}</button>
+        {!short && !redo && <button type="button" disabled={!!busy} onClick={() => setRedo(true)}>Не нравится план</button>}
+      </div>
     </div>
   );
 }
@@ -318,6 +415,7 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       <div className="hq-sec"><span>Ритм и деньги</span></div>
       <div className="hq-rule"><b>Лимит в месяц на картинки и видео</b><div className="hq-tri">{[15, 40, 120].map((n) => <button key={n} type="button" aria-pressed={budget === n} onClick={() => set({ budget: n })}>${n}</button>)}</div><small>У лимита Сафир останавливается и спрашивает. $15 эконом, $40 советую, $120 ролик каждый день.</small></div>
       <div className="hq-rule"><b>Роликов в неделю</b><div className="hq-tri">{[1, 2, 3, 5].map((n) => <button key={n} type="button" aria-pressed={(c.reels ?? 2) === n} onClick={() => set({ reels: n })}>{n}</button>)}</div></div>
+      <div className="hq-rule"><b>Постов в Instagram в неделю</b><div className="hq-tri">{[0, 2, 3, 5].map((n) => <button key={n} type="button" aria-pressed={(c.igs ?? 2) === n} onClick={() => set({ igs: n })}>{n}</button>)}</div><small>Карусели из 2–5 картинок с подписью. Ролики и так идут в Instagram Reels.</small></div>
       <div className="hq-rule"><b>Постов в Telegram в неделю</b><div className="hq-tri">{[3, 7, 14].map((n) => <button key={n} type="button" aria-pressed={(c.tgs ?? 7) === n} onClick={() => set({ tgs: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>Модель видео по умолчанию</b><div className="sf-models">{Object.entries(SF_VIDEO).map(([k, m]) => <button key={k} type="button" aria-pressed={(c.model || SF_DEF_VIDEO) === k} onClick={() => set({ model: k, dur: sfFitDur(k, c.dur || 8) })}><span>{m.n}<small>{m.note}</small></span><b>{usd(sfEst(k, c.dur || 8))}</b></button>)}</div></div>
       <div className="hq-rule"><b>Аят дня в Telegram</b><div className="hq-tri"><button type="button" aria-pressed={!c.tg_auto} onClick={() => set({ tg_auto: false })}>Спрашивать меня</button><button type="button" aria-pressed={Boolean(c.tg_auto)} onClick={() => set({ tg_auto: true })}>Аят сам</button></div><small>«Аят сам»: пост с аятом выходит в своё время без тебя. Текст аята и перевод берутся из Корана в приложении, ИИ их не пишет. Хадисы и всё остальное только после «Опубликовать».</small></div>
@@ -410,7 +508,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
         <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={() => op('plan')}>{busy ? 'Составляю…' : '↻ Составить план сейчас'}</button></div>
         <PlanBlock s={s} reload={reload} />
         {!w.plan.length && <p className="hq-empty">Нового плана нет. Утверждённое во вкладке «Ролики».</p>}
-        {posts.length > 0 && <><div className="hq-sec"><span>Посты Telegram · {posts.length}</span></div>{posts.map((x) => <ItemCard key={x.id} x={x} s={s} reload={reload} />)}</>}
+        {posts.length > 0 && <><div className="hq-sec"><span>Посты в работе · {posts.length}</span></div>{posts.map((x) => <ItemCard key={x.id} x={x} s={s} reload={reload} />)}</>}
       </>}
       {view === 'reels' && <>
         <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={() => op('run')}>{busy ? 'Работаю…' : '↻ Написать сценарии сейчас'}</button></div>

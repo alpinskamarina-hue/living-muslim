@@ -113,9 +113,9 @@ async function keep(path, data, type) {
   return b.url;
 }
 /** One frame of the storyboard (9:16) → its public URL. */
-async function draw(prompt, name, oidc) {
+async function draw(prompt, name, oidc, ratio = '9:16') {
   gwAuth(oidc);
-  const r = await generateImage({ model: IMG_MODEL, prompt: `${clip(prompt, 900)}\nVertical 9:16, soft natural light, cinematic, no text, no letters.\n${RULES}`, aspectRatio: '9:16', maxRetries: 1, abortSignal: AbortSignal.timeout(90000) });
+  const r = await generateImage({ model: IMG_MODEL, prompt: `${clip(prompt, 900)}\n${ratio === '1:1' ? 'Square' : 'Vertical'} ${ratio}, soft natural light, cinematic, no text, no letters.\n${RULES}`, aspectRatio: ratio, maxRetries: 1, abortSignal: AbortSignal.timeout(90000) });
   const img = r.images?.[0] || r.image;
   if (!img) throw new Error('image: none');
   const type = img.mediaType || 'image/png';
@@ -148,7 +148,7 @@ const PLAN_TOOL = {
         items: {
           type: 'object',
           properties: {
-            kind: { type: 'string', enum: ['reel', 'tg'], description: 'reel: a vertical video for Instagram + YouTube Shorts (+ the channel); tg: a post of the Telegram channel' },
+            kind: { type: 'string', enum: ['reel', 'tg', 'ig'], description: 'reel: a vertical video for Instagram Reels + YouTube Shorts (+ the channel); tg: a post of the Telegram channel; ig: an Instagram carousel post (2–5 calm pictures with a useful caption)' },
             day: { type: 'integer', description: '0 = Monday … 6 = Sunday' },
             hh: { type: 'integer', description: 'hour in Amsterdam, 7–21' },
             topic: { type: 'string', description: 'Russian, up to 8 words' },
@@ -165,7 +165,7 @@ const PLAN_TOOL = {
   },
 };
 
-export async function safirPlan(secret, client, { force = false } = {}) {
+export async function safirPlan(secret, client, { force = false, wish = '' } = {}) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   if (!data) return 'no secret';
   const cfg = data.cfg || {};
@@ -173,36 +173,45 @@ export async function safirPlan(secret, client, { force = false } = {}) {
   const week = nextMonday();
   if (!force && data.st?.plan_week === week) return 'planned';
   if (!client) return 'no ai';
+  // one week only: what is left of an older or a rejected plan goes away (never what he approved)
+  const old = (data.items || []).filter((x) => x.status === 'plan');
   const reels = Math.max(0, Math.min(7, Number(cfg.reels ?? 2)));
   const tgs = Math.max(0, Math.min(14, Number(cfg.tgs ?? 7)));
+  const igOn = Boolean(data.tok?.ig?.token);
+  const igs = igOn ? Math.max(0, Math.min(7, Number(cfg.igs ?? 2))) : 0;
   const plats = Array.isArray(cfg.plats) && cfg.plats.length ? cfg.plats : ['ig', 'yt', 'tg'];
   const model = VIDEO[cfg.model] ? cfg.model : DEF_VIDEO;
-  const input = `Plan the week from Monday ${week}: exactly ${reels} reels and ${tgs} posts of the Telegram channel (one a day, mostly at 8–9 in the morning; Friday is Jumu'ah).
+  const input = `Plan ONE week only, from Monday ${week} to Sunday ${addDays(week, 6)}: exactly ${reels} reels, ${tgs} posts of the Telegram channel (one a day, mostly at 8–9 in the morning; Friday is Jumu'ah)${igs ? ` and ${igs} Instagram carousel posts (kind ig, best at 12–13 or 19–20, on days without a reel)` : ''}.
 Reels: one strong idea each, a calm scene that can be filmed by a video model in ${fitDur(model, cfg.dur || 8)} seconds under the rules; best days Tue–Thu, 18–20 h.
 Channel posts: an ayah of the day (src ayah), a short known hadith with its source (src hadith), a useful tip about a service of the app (svc), a news story of Хабар (khabar), a blog article (blog), a day of the Islamic calendar (day). Mix them.
 Allowed links (the section of the app each item leads to):\n${LINKS.map(([p, d]) => `- ${p} — ${d}`).join('\n')}
 ${(data.news || []).length ? `\nNews Хабар published lately (material):\n${data.news.map((n) => `- [${n.tag}] ${clip(n.body, 220)}`).join('\n')}` : ''}
-${(data.past || []).length ? `\nAlready out in the last 4 weeks (do not repeat):\n${data.past.map((p) => `- ${p.kind}: ${p.topic}`).join('\n')}` : ''}`;
+${(data.past || []).length ? `\nAlready out in the last 4 weeks (do not repeat):\n${data.past.map((p) => `- ${p.kind}: ${p.topic}`).join('\n')}` : ''}
+${force && old.length ? `\nИльгиз did not like this plan and asked for a new one (do not repeat these topics):\n${old.map((x) => `- ${x.topic}`).join('\n')}` : ''}
+${wish ? `\nИльгиз's wish for the new plan (follow it): «${clip(wish, 600)}»` : ''}`;
   const r = await askTool(client, { task: 'safir.plan', model: SONNET, max_tokens: 6000, system: VOICE(cfg), tools: [PLAN_TOOL], messages: [{ role: 'user', content: input }] }, 'save_plan');
   logUsage('safir-plan', SONNET, r.usage);
   const out = r.content.find((x) => x.type === 'tool_use')?.input || {};
-  const items = (Array.isArray(out.items) ? out.items : []).slice(0, reels + tgs + 2).map((x) => {
-    const kind = x.kind === 'tg' ? 'tg' : 'reel';
+  const items = (Array.isArray(out.items) ? out.items : []).filter((x) => x.kind !== 'ig' || igs).slice(0, reels + tgs + igs + 2).map((x) => {
+    // an Instagram post is kept as a «post» (kind tg) that goes only to Instagram: the base needs no change
+    const ig = x.kind === 'ig';
+    const kind = x.kind === 'tg' || ig ? 'tg' : 'reel';
     const day = addDays(week, Math.max(0, Math.min(6, Number(x.day) || 0)));
-    const hh = Math.max(7, Math.min(21, Number(x.hh) || (kind === 'tg' ? 8 : 19)));
+    const hh = Math.max(7, Math.min(21, Number(x.hh) || (ig ? 12 : kind === 'tg' ? 8 : 19)));
     const dur = fitDur(model, cfg.dur || 8);
     return {
-      week, at: amsAt(day, hh, kind === 'tg' ? 30 : 0).toISOString(), kind, plats: kind === 'tg' ? ['tg'] : plats,
+      week, at: amsAt(day, hh, kind === 'tg' ? 30 : 0).toISOString(), kind, plats: ig ? ['ig'] : kind === 'tg' ? ['tg'] : plats, script: ig ? { fmt: 'ig' } : {},
       topic: clip(x.topic, 160), idea: clip(x.idea, 600), src: ['khabar', 'blog', 'svc', 'ayah', 'hadith', 'day'].includes(x.src) ? x.src : 'svc',
       link: LINK_SET.has(x.link) ? x.link : '/', model: kind === 'reel' ? model : '', dur: kind === 'reel' ? dur : 0, est: kind === 'reel' ? +(estOf(model, dur) + 4 * IMG_COST).toFixed(2) : 0,
     };
   }).filter((x) => x.topic);
   if (!items.length) return 'empty plan';
+  if (old.length) await srv(secret, { upd: old.map((x) => ({ id: x.id, patch: { status: 'skip' } })) });
   await srv(secret, { add: items, st: { plan_week: week, plan_at: new Date().toISOString(), plan_say: clip(out.say, 300), error: null } });
   const a = amsterdam();
   if (a.hh >= 8 && a.hh < 22) {
     const nr = items.filter((x) => x.kind === 'reel').length;
-    await notify(secret, 'Сафир', `План недели готов: ${nr} ${nr === 1 ? 'ролик' : 'ролика'} и ${items.length - nr} постов в канал. Утверди, пока это бесплатно.`, { url: '/app/?go=safir', agent: 'safir', kind: 'ask' }).catch(() => {});
+    await notify(secret, 'Сафир', `План недели готов: ${nr} ${nr === 1 ? 'ролик' : 'ролика'} и ${items.length - nr} постов. Черновики допишу за полчаса, открой любой и посмотри.`, { url: '/app/?go=safir', agent: 'safir', kind: 'ask' }).catch(() => {});
   }
   return `planned ${items.length}`;
 }
@@ -250,6 +259,32 @@ const POST_TOOL = {
     required: ['sura', 'ayah', 'text', 'img_prompt'],
   },
 };
+const IGPOST_TOOL = {
+  name: 'save_ig',
+  description: 'Save the Instagram carousel post.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      caption: { type: 'string', description: 'Russian caption: a strong first line, then 3–6 short lines of benefit, a soft call «ссылка в профиле». Without hashtags' },
+      caption_en: { type: 'string', description: 'The same caption in English, shorter' },
+      tags: { type: 'array', items: { type: 'string' }, description: '5–10 hashtags without #, Russian and English' },
+      slides: {
+        type: 'array', description: '2–5 pictures of the carousel in order (square 1:1)',
+        items: {
+          type: 'object',
+          properties: {
+            d: { type: 'string', description: 'Russian: what is seen and what the slide says (the caption explains it, the picture has no text)' },
+            prompt: { type: 'string', description: 'English prompt of this picture for an image model, under the rules, no text' },
+          },
+          required: ['d', 'prompt'],
+        },
+      },
+    },
+    required: ['caption', 'caption_en', 'tags', 'slides'],
+  },
+};
+/** A post that goes only to Instagram (a carousel): kept as kind tg with script.fmt 'ig'. */
+export const isIgPost = (d) => d.kind === 'tg' && (d.script?.fmt === 'ig' || (Array.isArray(d.plats) && d.plats.length > 0 && !d.plats.includes('tg')));
 const linkOf = (d) => `${SITE}${d.link && d.link !== '/' ? d.link : ''}?src=s${d.id}`;
 
 /** The full text of a channel post (an ayah from the base + his words + the link). */
@@ -264,7 +299,9 @@ async function postText(d, s) {
 }
 
 async function writeOne(secret, client, cfg, d, oidc, ask = '') {
-  const base = `Item: ${d.kind === 'reel' ? `a reel of ${d.dur} s for Instagram Reels and YouTube Shorts${d.plats.includes('tg') ? ' (and the channel)' : ''}` : 'a post of the Telegram channel'}.
+  // a draft written while the item is still in the plan stays in the plan: he looks at it before «Утвердить»
+  const inPlan = d.status === 'plan';
+  const base = `Item: ${d.kind === 'reel' ? `a reel of ${d.dur} s for Instagram Reels and YouTube Shorts${d.plats.includes('tg') ? ' (and the channel)' : ''}` : isIgPost(d) ? 'an Instagram carousel post' : 'a post of the Telegram channel'}.
 Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${ask ? `\n\nИльгиз asks to change it: «${clip(ask, 600)}». Keep what he did not ask to change.\nNow: ${JSON.stringify(d.script).slice(0, 3000)}` : ''}`;
   let cost = 0;
   if (d.kind === 'reel') {
@@ -281,7 +318,22 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${as
     const script = { title: clip(s.title, 90), hook: clip(s.hook, 300), caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1500), tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 10), frames, video_prompt: clip(s.video_prompt, 1800) };
     // a text fix of a shot reel keeps the video (the owner can shoot again); a new script needs a new video
     const keepVideo = ask && d.status === 'ready' && d.media?.video && d.script?.video_prompt;
-    await upd(secret, d.id, { status: keepVideo ? 'ready' : 'script', script, add_cost: cost, err: '', media: frames[0]?.img ? { cover: frames[0].img } : {} });
+    await upd(secret, d.id, { status: inPlan ? 'plan' : keepVideo ? 'ready' : 'script', script, add_cost: cost, err: '', media: frames[0]?.img ? { cover: frames[0].img } : {} });
+    return script;
+  }
+  if (isIgPost(d)) {
+    const r = await askTool(client, { task: ask ? 'safir.fix' : 'safir.script', model: SONNET, max_tokens: 2500, system: VOICE(cfg), tools: [IGPOST_TOOL], messages: [{ role: 'user', content: base }] }, 'save_ig');
+    logUsage('safir-ig', SONNET, r.usage);
+    const s = r.content.find((x) => x.type === 'tool_use')?.input;
+    if (!s?.caption) throw new Error('model: no post');
+    const old = Array.isArray(d.script?.slides) ? d.script.slides : [];
+    const slides = (Array.isArray(s.slides) ? s.slides : []).slice(0, 5).map((f, i) => ({ d: clip(f.d, 300), prompt: clip(f.prompt, 900), img: old[i]?.prompt === clip(f.prompt, 900) ? old[i].img : '' }));
+    for (const [i, f] of slides.entries()) {
+      if (f.img) continue;
+      try { f.img = await draw(f.prompt, `${d.id}-s${i + 1}`, oidc, '1:1'); cost += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); }
+    }
+    const script = { fmt: 'ig', caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1200), tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 12), slides };
+    await upd(secret, d.id, { status: inPlan ? 'plan' : 'script', script, add_cost: cost, err: '', media: { img: slides.find((x) => x.img)?.img || '' } });
     return script;
   }
   const r = await askTool(client, { task: ask ? 'safir.fix' : 'safir.script', model: SONNET, max_tokens: 1500, system: VOICE(cfg), tools: [POST_TOOL], messages: [{ role: 'user', content: base }] }, 'save_post');
@@ -294,7 +346,7 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${as
   const script = { text: clip(text, 4000), img_prompt: clip(s.img_prompt, 900), sura: Number(s.sura) || 0, ayah: Number(s.ayah) || 0 };
   // «Аят сам»: the owner trusts the ayah posts (the text of the ayah comes from our base), they go out at their time.
   const auto = cfg.tg_auto && d.src === 'ayah' && script.sura > 0 && !ask;
-  await upd(secret, d.id, { status: auto ? 'sched' : 'script', script, add_cost: cost, err: '', media: { img } });
+  await upd(secret, d.id, { status: inPlan ? 'plan' : auto ? 'sched' : 'script', script, add_cost: cost, err: '', media: { img } });
   return script;
 }
 
@@ -454,7 +506,22 @@ async function pubIg(cfg, tok, d) {
   const base = t.fb ? FB : IG;
   const cont = d.pub?.ig?.container;
   if (!cont) {
-    const c = await igCall(`/${user}/media`, { media_type: 'REELS', video_url: d.media.video, caption: clip(fullCaption(d), 2200), share_to_feed: 'true', access_token: t.token }, 'POST', base);
+    if (d.kind === 'reel') {
+      const c = await igCall(`/${user}/media`, { media_type: 'REELS', video_url: d.media.video, caption: clip(fullCaption(d), 2200), share_to_feed: 'true', access_token: t.token }, 'POST', base);
+      return { wait: true, container: c.id };
+    }
+    // a post: a carousel of its slides, or one picture (a channel post sent to Instagram too)
+    const imgs = (d.script?.slides || []).map((x) => x.img).filter(Boolean);
+    if (!imgs.length && d.media?.img) imgs.push(d.media.img);
+    if (!imgs.length) throw new Error('instagram: у поста нет картинки');
+    const caption = clip(isIgPost(d) ? fullCaption(d) : (d.script?.text || d.topic), 2200);
+    if (imgs.length === 1) {
+      const c = await igCall(`/${user}/media`, { image_url: imgs[0], caption, access_token: t.token }, 'POST', base);
+      return { wait: true, container: c.id };
+    }
+    const kids = [];
+    for (const u of imgs.slice(0, 10)) kids.push((await igCall(`/${user}/media`, { image_url: u, is_carousel_item: 'true', access_token: t.token }, 'POST', base)).id);
+    const c = await igCall(`/${user}/media`, { media_type: 'CAROUSEL', children: kids.join(','), caption, access_token: t.token }, 'POST', base);
     return { wait: true, container: c.id };
   }
   const s = await igCall(`/${cont}`, { fields: 'status_code,status', access_token: t.token }, 'GET', base);
@@ -573,6 +640,9 @@ async function igRefresh(secret, tok) {
 }
 
 // ---------- the minute cron (api/push-tick.js) ----------
+/** The text (and pictures) are written already. */
+export const hasDraft = (d) => Boolean(d.kind === 'reel' ? d.script?.video_prompt : isIgPost(d) ? d.script?.slides?.length : d.script?.text);
+
 export async function safirCron(secret, client, oidc, { force = false, paused = false } = {}) {
   const data = await rpc('lm_safir_data', { p_secret: secret }).catch(() => null);
   const cfg = data?.cfg || {};
@@ -585,12 +655,22 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   if ((cfg.off || paused) && !force) return log.filter(Boolean).join(' | ') || 'paused';
   // scripts of the approved items: 2 at a time, every 5 minutes
   if (force || a.mm % 5 === 2) {
-    const todo = (data.items || []).filter((x) => x.status === 'todo').sort((x, y) => Date.parse(x.at) - Date.parse(y.at)).slice(0, 2);
+    // approved items whose draft he already saw: no new text, straight on
+    const items = data.items || [];
+    const drafted = items.filter((x) => x.status === 'todo' && hasDraft(x));
+    for (const d of drafted) {
+      const auto = cfg.tg_auto && d.kind === 'tg' && !isIgPost(d) && d.src === 'ayah' && Number(d.script?.sura) > 0;
+      await upd(secret, d.id, { status: auto ? 'sched' : 'script' }).catch(() => {});
+    }
+    if (drafted.length) log.push(`${drafted.length} drafted`);
+    // approved first, then the drafts of the plan (so he can open every item before «Утвердить»)
+    const todo = [...items.filter((x) => x.status === 'todo' && !hasDraft(x)), ...items.filter((x) => x.status === 'plan' && !hasDraft(x) && !x.err)]
+      .sort((x, y) => (x.status === y.status ? Date.parse(x.at) - Date.parse(y.at) : x.status === 'todo' ? -1 : 1)).slice(0, 2);
     for (const d of todo) {
       if (!client) break;
       try { await writeOne(secret, client, cfg, d, oidc); log.push(`${d.id} script`); } catch (e) { await upd(secret, d.id, { err: String(e?.message || e).slice(0, 300) }).catch(() => {}); log.push(`${d.id} ${String(e?.message || e).slice(0, 60)}`); }
     }
-    if (todo.length && !(data.items || []).some((x) => x.status === 'todo' && !todo.includes(x)) && a.hh >= 8 && a.hh < 22) {
+    if (todo.some((x) => x.status === 'todo') && !items.some((x) => x.status === 'todo' && !hasDraft(x) && !todo.includes(x)) && a.hh >= 8 && a.hh < 22) {
       await notify(secret, 'Сафир', 'Сценарии и раскадровки готовы. Посмотри и нажми «Снимать» у роликов.', { url: '/app/?go=safir', agent: 'safir', kind: 'ask' }).catch(() => {});
     }
   }
@@ -609,6 +689,21 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
   if (!secret) return res.status(400).json({ error: 'nosecret' });
   try {
     if (b.act === 'plan') return res.status(200).json({ r: await safirPlan(secret, client, { force: true }) });
+    // «Составить заново»: the whole plan goes away and a new one comes (with his wish), or «Убрать всё» without a new one
+    if (b.act === 'replan' || b.act === 'clear') {
+      const data = await rpc('lm_safir_data', { p_secret: secret });
+      const old = (data?.items || []).filter((x) => x.status === 'plan');
+      if (b.act === 'clear') { if (old.length) await srv(secret, { upd: old.map((x) => ({ id: x.id, patch: { status: 'skip' } })) }); return res.status(200).json({ r: `cleared ${old.length}` }); }
+      return res.status(200).json({ r: await safirPlan(secret, client, { force: true, wish: String(b.wish || '').slice(0, 600) }) });
+    }
+    // «Показать сейчас»: the draft of one item of the plan, without waiting for the cron
+    if (b.act === 'preview') {
+      const data = await rpc('lm_safir_data', { p_secret: secret });
+      const d = (data?.items || []).find((x) => x.id === Number(b.id));
+      if (!d || !['plan', 'todo'].includes(d.status)) return res.status(400).json({ error: 'state' });
+      const s = await writeOne(secret, client, data.cfg || {}, d, oidc);
+      return res.status(200).json({ ok: true, script: s });
+    }
     if (b.act === 'run') return res.status(200).json({ r: await safirCron(secret, client, oidc, { force: true }) });
     if (b.act === 'shoot') { const r = await safirShoot(secret, b.id, oidc); return res.status(r.error ? 400 : 200).json(r); }
     if (b.act === 'auth') { const r = await safirAuth(secret, b.p === 'ig' ? 'ig' : 'yt'); return res.status(r.error ? 400 : 200).json(r); }
@@ -623,7 +718,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     if (b.act === 'fix' || b.act === 'redo') {
       const data = await rpc('lm_safir_data', { p_secret: secret });
       const d = (data?.items || []).find((x) => x.id === Number(b.id));
-      if (!d || !['todo', 'script', 'ready', 'fail'].includes(d.status)) return res.status(400).json({ error: 'state' });
+      if (!d || !['plan', 'todo', 'script', 'ready', 'fail'].includes(d.status)) return res.status(400).json({ error: 'state' });
       const ask = b.act === 'redo' ? 'Напиши заново, другой подход к той же теме, новые кадры.' : String(b.ask || '').slice(0, 600);
       if (b.act === 'redo') d.script = {};
       const s = await writeOne(secret, client, data.cfg || {}, d, oidc, ask);
