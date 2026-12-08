@@ -1,3 +1,4 @@
+import { TeamUse } from './TeamUse';
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
@@ -108,7 +109,7 @@ export function AdminKhadija({ onChange }: { onChange?: () => void }) {
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [view, setView] = useState<'dig' | 'set' | 'urg' | 'ask'>('dig');
+  const [view, setView] = useState<'dig' | 'set' | 'urg' | 'ask' | 'use'>('dig');
   const load = () => khLoad().then((x) => { setKh(x); setErr(x ? '' : 'Только для владельца.'); }).catch(() => setErr('Не загрузилось. Может, ещё не запущен khadija.sql.'));
   useEffect(() => { void load(); }, []);
   if (err) return <p className="tiny hk-warn">{err}</p>;
@@ -133,8 +134,10 @@ export function AdminKhadija({ onChange }: { onChange?: () => void }) {
         <button type="button" aria-pressed={view === 'dig'} onClick={() => setView('dig')}>Сводки</button>
         <button type="button" aria-pressed={view === 'set'} onClick={() => setView('set')}>Время</button>
         <button type="button" aria-pressed={view === 'urg'} onClick={() => setView('urg')}>Срочное сразу</button>
+        <button type="button" aria-pressed={view === 'use'} onClick={() => setView('use')}>Польза</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
       </div>
+      {view === 'use' && <TeamUse />}
       {view === 'ask' && <AgentAsk agent="khadija" />}
       {view === 'dig' && (
         <>

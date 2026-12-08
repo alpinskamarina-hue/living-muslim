@@ -8560,6 +8560,34 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .tbx-asks { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
 .tbx-asks label { display: flex; align-items: center; gap: 7px; }
 .kh-why.kh-ask { color: var(--ink-2); }
+/* «Команда» → «Связи» (08.12, components/TeamLinks.tsx) */
+.lnk { display: flex; flex-direction: column; gap: 7px; }
+.lnk-row { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 10px; cursor: pointer; }
+.lnk-row.off { opacity: .6; }
+.lnk-ar { color: var(--green-2); font-weight: 800; }
+.lnk-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; margin-left: 4px; }
+.lnk-t b { font-size: 13px; }
+.lnk-t small { font-size: 11.5px; color: var(--ink-2); line-height: 1.35; }
+.lnk-sw { flex: none; width: 20px; height: 20px; accent-color: var(--green-2); }
+.lnk-ans { margin-top: 4px; }
+/* «Польза за неделю» (08.12, components/TeamUse.tsx) */
+.tus { background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+.tus-top { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: var(--ink); display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+.tus-top b { font-size: 13.5px; }
+.tus-top small { font-size: 12.3px; color: var(--ink-2); line-height: 1.4; }
+.tus-row { display: flex; align-items: center; gap: 8px; border: 0; border-top: 1px solid var(--line); background: none; padding: 7px 0 2px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.tus-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tus-row b { font-size: 13px; }
+.tus-row small { font-size: 11.5px; color: var(--ink-2); line-height: 1.35; }
+.tus-m { flex: none; font-style: normal; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; }
+.tus-m.m-use { background: color-mix(in srgb, var(--green-2) 14%, var(--surface)); color: var(--green-2); }
+.tus-m.m-low { background: #fff1d6; color: #8a6414; }
+.tus-m.m-idle { background: var(--surface-2); color: var(--ink-2); }
+:root[data-theme="dark"] .tus-m.m-low { background: #3a3220; color: #f1dc9c; }
+.tus-h { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.tus-n { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 5px; }
+.tus-n span { color: var(--ink-2); }
+.tus-tip { margin: 0; padding: 7px 9px; border-radius: 10px; background: #fff8e5; color: #6b5414; font-size: 12.5px; }
 .hq-links { display: flex; flex-direction: column; gap: 6px; }
 .hq-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 13px; padding: 9px 12px; color: var(--ink); font-weight: 700; font-size: 14px; }
 .hq-link .hq-t { display: flex; flex-direction: column; } .hq-link small { font-weight: 500; font-size: 11.5px; color: var(--ink-2); } .hq-link em { font-style: normal; color: var(--ink-2); }

@@ -28,6 +28,8 @@ import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
 import { PauseBand, PauseKey, PausePanel, PauseSheet, PauseSummary } from './TeamPause';
 import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
 import { AutoOut, KhabarTrust, ktGoes } from './TeamTrust';
+import { TeamLinks } from './TeamLinks';
+import { TeamUse } from './TeamUse';
 import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
 import { tkAll, tkCounts } from '../teamTasks';
 import { lazyNamed } from '../lazy';
@@ -164,6 +166,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
     <div className="hq-inbox">
       <KhHead kh={d.kh} wait={waitCount(d)} onOpen={() => openRoom('khadija')} stuck={tkCounts(tkAll(d.rashid)).stuck} onBoard={openBoard} />
       <Health st={d.hakim} onOpen={() => openRoom('hakim')} />
+      <TeamUse inbox openRoom={(id) => openRoom(id)} />
       <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{cards.length > 0 && <i>сначала срочное</i>}</div>
       {!cards.length && !man.length && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
       {cards.map((c) => {
@@ -191,7 +194,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
 
 // ===== the team =====
 
-type TeamSub = 'list' | 'board' | 'who' | 'office';
+type TeamSub = 'list' | 'board' | 'who' | 'links' | 'office';
 function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox }: { d: Data; openRoom: (a: AgentId, v?: string) => void; reload: () => void; sub?: TeamSub; setSub: (v: TeamSub) => void; decide?: number; openInbox?: () => void }) {
   const [how, setHow] = useState(false);
   const [learn, setLearn] = useState(false);
@@ -260,13 +263,14 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
   // «Помощники · Доска задач · Кто чем занят» (08.12.2026, mockup /mnt/project-files/team-tasks)
   const subs = (
     <div className="tk-subs" role="tablist">
-      {([['list', 'Помощники'], ['board', 'Доска задач'], ['who', 'Кто чем занят'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
+      {([['list', 'Помощники'], ['board', 'Доска задач'], ['who', 'Кто чем занят'], ['links', 'Связи'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)}>{l}{k === 'board' && tc.stuck + tc.wait + tc.work > 0 && <em className={tc.stuck ? 'bad' : ''}>{tc.stuck || tc.wait + tc.work}</em>}</button>
       ))}
     </div>
   );
   if (sub === 'board') return <div className="hq-team">{subs}<TeamBoard d={d} reload={reload} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
   if (sub === 'who') return <div className="hq-team">{subs}<WhoBusy d={d} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
+  if (sub === 'links') return <div className="hq-team">{subs}<TeamLinks st={d.hakim} reload={reload} /></div>;
   if (sub === 'office') return (
     <div className="hq-team hq-office">
       {subs}
@@ -620,7 +624,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);
-  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
+  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('links') ? 'links' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
   const top = useRef<HTMLDivElement>(null);
   const reload = () => { setLoading(true); loadAll().then(setD).finally(() => setLoading(false)); };
   useEffect(() => {

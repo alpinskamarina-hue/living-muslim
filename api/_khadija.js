@@ -5,6 +5,7 @@
 import { pushNow } from './_hakim.js';
 import { isPaused } from './_pause.js';
 import { teamTasksOpen, stuckLine } from './_rashid_tasks.js';
+import { teamUse } from './_team_use.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -134,6 +135,7 @@ export function digestText(slot, d) {
     lines.push(`${AGENT_NOM[k] || k}: ${rest.slice(-2).map((x) => x.body).join(' ')}${rest.length > 2 ? ` (и ещё ${rest.length - 2})` : ''}`);
   }
   if (d.stuck) lines.push(d.stuck);
+  if (d.use) lines.push(`${d.use} Карточка: Штаб → Решить → «Польза за неделю».`);
   for (const x of urgent) lines.push(`Срочно было (${AGENT_NOM[x.agent] || x.agent}, ${hm(new Date(x.at))}): ${x.body}`);
   const done = quiet.length;
   const push = slot === 'am'
@@ -161,6 +163,8 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   if (!d) return 'have';
   if (d.error) return `error ${d.error.slice(0, 120)}`;
   d.stuck = stuckLine(await teamTasksOpen(secret).catch(() => []));
+  // «Польза за неделю» (08.12): on Monday morning, what each assistant did last week (api/_team_use.js).
+  if (slot === 'am' && a.dow === 'Mon') d.use = (await teamUse(secret, a.day).catch(() => null))?.head || '';
   const g = digestText(slot, d);
   let pushed = 0;
   if (g.total || g.urgent || !cfg.empty || force) {

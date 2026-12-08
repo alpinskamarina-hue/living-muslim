@@ -24,6 +24,7 @@ import { khRoute, khadijaDigest } from './_khadija.js';
 import { KNOW, PROPOSALS, activeRules, ruleFor, learnText, learnDigest, weeklyLearn, ruleHits, proposeRule } from './_hakim_learn.js';
 import { SVC, svcRpc } from './_svc_owner.js';
 import { linkTask } from './_link_task.js';
+import { teamUse } from './_team_use.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -745,6 +746,8 @@ export async function hakimOwner(secret, jwt, what, client, oidc) {
   if (what === 'morning') return { ok: true, r: await hakimMorning(secret, client, { force: true }) };
   if (what === 'billing') return { ok: true, r: await billingRound(secret, oidc, { force: true }) };
   if (what === 'digest') return { ok: true, r: await khadijaDigest(secret, amsterdam().hh < 14 ? 'am' : 'pm', { force: true }) };
+  // «Польза за неделю» now (the owner's «Посчитать сейчас»): last full week, Monday of this week.
+  if (what === 'use') { const d = new Date(`${amsterdam().day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return { ok: true, r: await teamUse(secret, d.toISOString().slice(0, 10)) }; }
   return { ok: true, r: await hakimRound(secret, oidc) };
 }
 
