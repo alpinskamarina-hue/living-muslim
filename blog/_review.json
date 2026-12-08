@@ -1,25 +1,69 @@
 {
  "articles": [
   {
-   "date": "2026-12-08",
-   "decided": "2026-12-07T08:00:14.422657+00:00",
+   "date": "2026-12-10",
+   "decided": null,
    "lang": "ru",
    "live": false,
    "note": "",
+   "path": "blog/ru/chto-takoe-iftar-i-suhur.md",
+   "slug": "chto-takoe-iftar-i-suhur",
+   "status": "pending",
+   "title": "Что такое ифтар и сухур: простое объяснение для Рамадана"
+  },
+  {
+   "date": "2026-12-10",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/what-is-iftar-and-suhoor.md",
+   "slug": "what-is-iftar-and-suhoor",
+   "status": "pending",
+   "title": "What Is Iftar and Suhoor? A Simple Guide for Ramadan"
+  },
+  {
+   "date": "2026-12-09",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/ayat-al-kursi.md",
+   "slug": "ayat-al-kursi",
+   "status": "pending",
+   "title": "Аятуль-Курси: текст на арабском, транскрипция и перевод"
+  },
+  {
+   "date": "2026-12-09",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/ayatul-kursi.md",
+   "slug": "ayatul-kursi",
+   "status": "pending",
+   "title": "Ayatul Kursi: Arabic Text, Transliteration and English Translation"
+  },
+  {
+   "date": "2026-12-08",
+   "decided": "2026-12-07T18:23:52.489547+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "1. Замечания Рашида (SEO и GEO):\n2. Сократите title до «Дуа на сухур и намерение на пост: что говорить до рассвета» (58 знаков).\n3. Уберите «(ният) » из описания, получится 157 знаков.\n4. Сократите поле answer до 3 предложений: удалите последнее, про благословенное время. Проверьте, что answer выводится в начале статьи как блок «Коротко».\n5. Добавьте в список источников «Муслим, «Сахих», 1095» со ссылкой https://sunnah.com/muslim:1095.\n6. Рядом со ссылкой на расписание Рамадана 2027 добавьте ссылку на сервис /ramadan, где есть время сухура и ифтара по городам.\n7. Сделайте ссылку на /prayer в фразе «до начала времени Фаджра», чтобы читатель нашёл точное время Фаджра в своём городе.\n8. Превратите ссылки на аяты в ссылки на страницы сур: «Коран, 2:187» на /quran/2, «3:17» на /quran/3, «51:18» на /quran/51.\n9. Поставьте ссылку на /azkar в шаге «Попросите прощения» (истигфар).",
    "path": "blog/ru/dua-na-suhur-i-namerenie.md",
    "slug": "dua-na-suhur-i-namerenie",
-   "status": "approved",
+   "status": "fix",
    "title": "Дуа на сухур и намерение на пост: что говорить перед рассветом"
   },
   {
    "date": "2026-12-08",
-   "decided": "2026-12-07T08:00:14.758352+00:00",
+   "decided": "2026-12-07T18:23:52.908636+00:00",
    "lang": "en",
    "live": false,
-   "note": "",
+   "note": "1. Замечания Рашида (SEO и GEO):\n2. Сократите title до «Дуа на сухур и намерение на пост: что говорить до рассвета» (58 знаков).\n3. Уберите «(ният) » из описания, получится 157 знаков.\n4. Сократите поле answer до 3 предложений: удалите последнее, про благословенное время. Проверьте, что answer выводится в начале статьи как блок «Коротко».\n5. Добавьте в список источников «Муслим, «Сахих», 1095» со ссылкой https://sunnah.com/muslim:1095.\n6. Рядом со ссылкой на расписание Рамадана 2027 добавьте ссылку на сервис /ramadan, где есть время сухура и ифтара по городам.\n7. Сделайте ссылку на /prayer в фразе «до начала времени Фаджра», чтобы читатель нашёл точное время Фаджра в своём городе.\n8. Превратите ссылки на аяты в ссылки на страницы сур: «Коран, 2:187» на /quran/2, «3:17» на /quran/3, «51:18» на /quran/51.\n9. Поставьте ссылку на /azkar в шаге «Попросите прощения» (истигфар).",
    "path": "blog/en/suhoor-dua-and-niyyah.md",
    "slug": "suhoor-dua-and-niyyah",
-   "status": "approved",
+   "status": "fix",
    "title": "Suhoor Dua and Niyyah for Fasting: What to Say Before Dawn"
   },
   {
@@ -131,6 +175,17 @@
    "slug": "ramadan-2027",
    "status": "approved",
    "title": "Ramadan 2027: Start and End Dates by Country"
+  }
+ ],
+ "tasks": [
+  {
+   "from": "Рашид (SEO и GEO)",
+   "id": "r53nkev",
+   "result": "",
+   "sent": "2026-12-07T20:48:01.589Z",
+   "status": "todo",
+   "task": "Взять темы, где сильного бренда в ответах нет: «Чек-лист для первой умры», «Как проверить, халяль ли продукт, по штрихкоду», «Трекер привычек для мусульман», «Утренние и вечерние азкары», «how to start praying salah as a beginner». Каждую статью делать на RU и EN (/en/blog). Обязательно: блок «Корот",
+   "why": ""
   }
  ]
 }
