@@ -143,7 +143,9 @@ async function setup(secret, cfg) {
   const inbox = (folders || []).find((f) => String(f.folderType).toLowerCase() === 'inbox') || (folders || []).find((f) => /^inbox$/i.test(f.folderName));
   let spam = (folders || []).find((f) => f.folderName === SPAM_FOLDER);
   if (!spam) spam = await zoho(secret, cfg, 'POST', `/api/accounts/${account}/folders`, { folderName: SPAM_FOLDER }).catch(() => null);
-  const tok = { account, from, email: String(acc.primaryEmailAddress || '').toLowerCase(), inbox: inbox ? String(inbox.folderId) : '', spam_f: spam?.folderId ? String(spam.folderId) : '' };
+  // Zoho puts newsletters and notifications (Product Hunt, services) into its own folders, not the inbox (08.12).
+  const more = (folders || []).filter((f) => /^(newsletter|notification)s?$/i.test(String(f.folderType || '')) || /^(newsletters?|notifications?|рассылки|уведомления)$/i.test(String(f.folderName || ''))).map((f) => String(f.folderId)).filter((id) => id !== String(inbox?.folderId || ''));
+  const tok = { account, from, email: String(acc.primaryEmailAddress || '').toLowerCase(), inbox: inbox ? String(inbox.folderId) : '', spam_f: spam?.folderId ? String(spam.folderId) : '', more };
   await rpc('lm_amin_cfg_set', { p_secret: secret, p_patch: { tok } });
   cfg.tok = { ...cfg.tok, ...tok };
   return { ok: true };
@@ -204,9 +206,12 @@ export async function aminRound(secret, client) {
   const R = { spam: 'self', remind: 24, push: true, on: true, ...(cfg.rules || {}) };
   if (R.on === false) return 'paused';
   try {
-    if (!cfg.tok.account || !cfg.tok.inbox) await setup(secret, cfg);
+    if (!cfg.tok.account || !cfg.tok.inbox || !Array.isArray(cfg.tok.more)) await setup(secret, cfg);
     const acc = cfg.tok.account;
-    const list = await zoho(secret, cfg, 'GET', `/api/accounts/${acc}/messages/view?folderId=${cfg.tok.inbox}&limit=40&sortorder=false&includeto=true`);
+    // The inbox plus Zoho's «Newsletter» and «Notification» folders (Product Hunt letters land there).
+    const view = (fid, n) => zoho(secret, cfg, 'GET', `/api/accounts/${acc}/messages/view?folderId=${fid}&limit=${n}&sortorder=false&includeto=true`);
+    const extra = await Promise.all((cfg.tok.more || []).slice(0, 4).map((fid) => view(fid, 20).then((l) => (l || []).map((x) => ({ ...x, folderId: x.folderId || fid }))).catch(() => [])));
+    const list = [...((await view(cfg.tok.inbox, 40)) || []), ...extra.flat()];
     const since = cfg.since ? Date.parse(cfg.since) : Date.now() - 3 * 86400000;
     const own = new Set([cfg.tok.from, cfg.tok.email, SEND_FROM].filter(Boolean));
     const fresh = (list || []).filter((x) => Number(x.receivedTime) >= since && !own.has(String(x.fromAddress || '').toLowerCase()));
