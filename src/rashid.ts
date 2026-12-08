@@ -57,6 +57,10 @@ export interface RsBing {
   near: { q: string; clicks: number; impr: number; pos: number }[]; pages: { url: string; clicks: number; impr: number }[]; pages_n: number;
   index: number | null; crawl7: number; issues: { url: string; code: number; issues: string[] }[]; errors: string[];
 }
+export interface RsYandex {
+  at: string; searchable?: number; excluded?: number; sqi?: number | null; problems?: { code: string; severity: string }[];
+  sitemaps?: { url: string; st: string; why?: string }[]; sent: string[]; quota?: { daily: number; left: number }; errors: string[];
+}
 export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
 export interface RsDay { at: string; gsc: RsGsc; bing?: RsBing | null; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
 /** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
@@ -76,6 +80,7 @@ export interface RashidState {
     last?: string; day?: string; week?: string; spent?: { m: string; ai: number; treg: number };
     sitemap?: { at: string; n: number; fresh: number; seed: boolean }; sitemap_err?: string; day_err?: string; week_err?: string;
     geo?: { on: boolean; week: string; i?: number; res?: RsGeoQ[]; done?: string };
+    yandex?: RsYandex; yandex_err?: string;
   };
   days: Kv<RsDay>[]; weeks: Kv<RsWeek>[]; geo: Kv<RsGeo>[]; serp: Kv<{ at: string; rows: RsSerpRow[] }>[];
   reviews: Record<string, RsReview>; tasks: { list: RsTask[] } | null;

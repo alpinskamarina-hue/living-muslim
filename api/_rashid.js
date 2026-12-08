@@ -19,6 +19,7 @@ import { googleToken } from './_ga.js';
 import { GSC_SCOPES, googleIndexed, indexNow, parseArticle, rawFile, resubmitSitemap } from './_blog.js';
 import { costOf } from './_aicost.js';
 import { bingNumbers, bingOn, bingLine } from './_bing.js';
+import { yandexOn, yandexRound, yandexLine } from './_yandex.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
 import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim } from './_rashid_tasks.js';
 
@@ -337,6 +338,7 @@ async function daySummary(client, cfg, oidc, a, data) {
 Почти в топ-10 (места 9–20): ${JSON.stringify(g.near)}.
 Главные запросы (q, клики, показы, место, место неделю назад): ${JSON.stringify(g.queries.slice(0, 30))}.
 ${bingLine(bing)} (Через Bing ищут ChatGPT и Copilot, поэтому Bing важен для ИИ-поиска.)
+${yandexOn() ? yandexLine(data.st?.yandex || null) : ''}
 Напиши summary (1–2 предложения) и до 4 советов на сегодня: только то, что реально сдвинет поиск. Кому: hakim (техника, текст на странице сервиса, ссылки), blog (тема или правка для проекта SEO Geo), khabar (новости), bashir (упоминания на других сайтах), owner (решает сам). Если сказать нечего, советов нет.`,
     });
     ai = { summary: clip(json.summary, 400), advice: (json.advice || []).slice(0, 4).map((x) => ({ t: clip(x.t, 1500), why: clip(x.why, 800), to: x.to, url: clip(x.url, 200) })) };
@@ -372,6 +374,7 @@ async function weekReport(client, cfg, oidc, a) {
 Search Console: запросы ${JSON.stringify(g?.queries?.slice(0, 40) || [])}; почти в топ-10 ${JSON.stringify(g?.near || [])}; страны ${JSON.stringify(g?.countries || [])}; страниц с показами по разделам ${JSON.stringify(g?.pages_by || {})}.
 Новые адреса за 30 дней по разделам (n, в Google, не взял): ${JSON.stringify(by)}.
 ${bingLine(view?.days?.[0]?.v?.bing || null)}
+${yandexOn() ? yandexLine((await rpc('lm_rashid_data', { p_secret: secret }).catch(() => null))?.st?.yandex || null) : ''}
 Места в Google по запросам, которые мы отслеживаем (Treg): ${JSON.stringify(serp?.rows || [])}.
 ИИ-поиск: ${geo ? JSON.stringify({ named: geo.named, total: geo.total, by: geo.by_engine, summary: geo.summary }) : 'ещё не проверяли'}.
 Статьи, которые я проверил: ${JSON.stringify(revs)}.
@@ -502,6 +505,19 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
     }
   }
 
+  // 2b) Yandex Webmaster (07:35 daily): summary, problems, add the sitemaps until Yandex lets us, recrawl key + new pages
+  if (yandexOn() && is('yandex', a.hh === 7 && a.mm === 35 && st.yandex?.at?.slice(0, 10) !== new Date().toISOString().slice(0, 10))) {
+    try {
+      const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
+      const fresh = (view?.urls?.fresh || []).filter((u) => hours(u.first_seen) < 30).map((u) => u.url);
+      const seen = Object.fromEntries(Object.entries(st.ya_seen || {}).filter(([, t]) => hours(t) < 24 * 14));
+      const y = await yandexRound({ fresh, seen });
+      for (const u of y.sent) seen[u] = y.at;
+      stPatch.yandex = y; stPatch.ya_seen = seen;
+      out.push(`yandex ${y.searchable ?? '?'} in search, sent ${y.sent.length}${y.errors.length ? `, ${y.errors.length} errors` : ''}`);
+    } catch (e) { stPatch.yandex_err = err(e); out.push(`yandex error: ${err(e)}`); }
+  }
+
   // 3) the day (07:45)
   if (oidc && is('day', a.hh === 7 && a.mm === 45 && st.day !== a.day)) {
     try { out.push(await daySummary(ai, cfg, oidc, a, data)); } catch (e) { stPatch.day_err = err(e); out.push(`day error: ${err(e)}`); }
@@ -583,7 +599,7 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
   spentAi = 0; spentTreg = 0;
   try {
     if (b.act === 'run') {
-      const what = ['sitemap', 'inspect', 'day', 'rev', 'serp', 'week', 'geo'].includes(b.what) ? b.what : '';
+      const what = ['sitemap', 'inspect', 'yandex', 'day', 'rev', 'serp', 'week', 'geo'].includes(b.what) ? b.what : '';
       if (!what) return res.status(400).json({ error: 'what' });
       return res.status(200).json({ r: await rashidCron(secret, client, oidc, { force: what }) });
     }
@@ -596,6 +612,7 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
         day: view?.days?.[0]?.v ? { day: view.days[0].k, summary: view.days[0].v.summary, week: view.days[0].v.gsc?.week, prev: view.days[0].v.gsc?.prev, near: view.days[0].v.gsc?.near, queries: view.days[0].v.gsc?.queries?.slice(0, 25), advice: view.days[0].v.advice, stuck: view.days[0].v.stuck } : null,
         week: view?.weeks?.[0]?.v ? { head: view.weeks[0].v.head, best: view.weeks[0].v.best, worst: view.weeks[0].v.worst } : null,
         geo: view?.geo?.[0]?.v ? { named: view.geo[0].v.named, total: view.geo[0].v.total, summary: view.geo[0].v.summary, brands: view.geo[0].v.brands } : null,
+        yandex: view?.st?.yandex ? (({ at, searchable, excluded, sqi, problems, sitemaps, sent, quota, errors }) => ({ at, searchable, excluded, sqi, problems, sitemaps, sent: sent?.length || 0, quota, errors }))(view.st.yandex) : null,
         bing: view?.days?.[0]?.v?.bing ? (({ until, week, prev, index, crawl7, near, issues, queries, pages }) => ({ until, week, prev, index, crawl7, near, issues: issues.slice(0, 10), queries: queries.slice(0, 25), pages: pages.slice(0, 10) }))(view.days[0].v.bing) : null,
         serp: view?.serp?.[0]?.v?.rows || null,
         urls: view?.urls?.by || null,
