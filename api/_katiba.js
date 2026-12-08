@@ -129,6 +129,7 @@ Life of the project (last 7 days): ${JSON.stringify(ctx?.life || {})}
 Posts written lately (do not repeat):
 ${recent || '(none)'}
 ${team ? `Posts in the circle lately:\n${team}` : ''}
+${(ctx?.tasks || []).length ? `Tasks from the team for you (write a post for each that fits today, kind «own»; they are the most useful first):\n${ctx.tasks.map((x) => `- ${x.t}`).join('\n')}` : ''}
 
 <app_guide>
 ${APP_GUIDE}
@@ -168,7 +169,10 @@ export async function katibaMorning(secret, client) {
   const c = katibaCfg(data.cfg);
   if (c.off) return 'off';
   const commits = await commitsSince(new Date(Date.now() - 26 * 3600 * 1000).toISOString()).catch(() => []);
-  const list = await katibaWrite(client, { day: a.day, cfg: data.cfg, ctx: data, commits });
+  // «Связи» (08.12): the open tasks the team gave her (Хабар: an important Ramadan/Umrah news, Мухтасиб: a rules reminder).
+  const tv = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
+  const tasks = (tv?.tasks?.list || []).filter((x) => x.to === 'katiba' && (x.st === 'ok' || x.st === 'took')).slice(0, 3).map((x) => ({ t: String(x.t).slice(0, 400) }));
+  const list = await katibaWrite(client, { day: a.day, cfg: data.cfg, ctx: { ...data, tasks }, commits });
   if (!list.length) return 'nothing';
   const n = await rpc('lm_katiba_save', { p_secret: secret, p_day: a.day, p_list: list });
   if (n > 0) await notify(secret, 'Марьям Катиба', `Черновики на сегодня: ${n}. Посмотри и нажми «Опубликовать».`, { url: '/app/?go=katiba', agent: 'katiba', kind: 'ask' }).catch(() => {});

@@ -88,7 +88,9 @@ begin
     'cfg', (select cfg from khabar_cfg where id = 1),
     'drafts', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'tag', tag, 'body', body, 'en', en, 'mean', mean, 'srcs', srcs,
         'official', official, 'link', link, 'u', u, 'created', created, 'at', at, 'meta', meta) order by id), '[]'::jsonb)
-      from khabar_items where status = 'draft' and created > now() - interval '24 hours'));
+      from khabar_items where status = 'draft' and created > now() - interval '24 hours'),
+    'published', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'tag', tag, 'u', u, 't', split_part(body, E'\n', 1), 'at', at)), '[]'::jsonb)
+      from khabar_items where kind = 'news' and status = 'published' and at > now() - interval '3 hours'));
 end $$;
 revoke all on function public.lm_khabar_trust_data(text) from public, anon, authenticated;
 grant execute on function public.lm_khabar_trust_data(text) to anon;
@@ -152,9 +154,13 @@ begin
       'lm_amin_state', 'lm_khazin_state', 'lm_khabar_state', 'lm_bashir_state', 'lm_fb_admin', 'lm_mh_state',
       'lm_admin_stats', 'lm_admin_other', 'lm_admin_mail', 'lm_admin_ga', 'lm_admin_sections', 'lm_admin_services', 'lm_admin_posters',
       'lm_chat_reports', 'lm_admin_dm_reports', 'lm_admin_posts', 'lm_halal_queue', 'lm_guide_queue', 'lm_guide_reports', 'lm_admin_open',
-      'lm_admin_teachers', 'lm_admin_founders', 'lm_admin_sadaqa', 'lm_admin_nikah', 'lm_blog_comments_admin', 'lm_blog_admin', 'lm_admin_billing') then
+      'lm_admin_teachers', 'lm_admin_founders', 'lm_admin_sadaqa', 'lm_admin_nikah', 'lm_blog_comments_admin', 'lm_blog_admin', 'lm_admin_billing',
+      'lm_amin_brief', 'lm_khazin_brief', 'lm_courses', 'lm_admin_hakim_set') then
     raise exception 'fn not allowed';
   end if;
+  -- Хаким reads his settings by an empty «set»: only that, nothing is changed through here.
+  if p_fn = 'lm_rashid_kv_set' and p_args->>'p_k' <> 'tasks' then raise exception 'fn not allowed'; end if;
+  if p_fn = 'lm_admin_hakim_set' and coalesce(p_args->'p_settings', '{}'::jsonb) <> '{}'::jsonb then raise exception 'fn not allowed'; end if;
   select t.email into em from lm_team t where t.role = 'super' and t.active and (t.until is null or t.until > now()) order by t.invited_at limit 1;
   if em is null then select a.email into em from lm_admins a limit 1; end if;
   if em is null then return null; end if;
@@ -175,6 +181,17 @@ begin
 end $$;
 revoke all on function public.lm_team_owner_call(text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.lm_team_owner_call(text, text, jsonb) to anon;
+
+-- Мухтасиб → Катиба: what people break most often in 7 days (labels only, no people).
+create or replace function public.lm_mh_labels(p_secret text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when not _lm_secret_ok(p_secret) then null else (
+    select coalesce(jsonb_object_agg(label, n), '{}'::jsonb) from (
+      select label, count(*) n from mh_items where created > now() - interval '7 days' and label in ('spam', 'rude', 'scam', 'contact', 'photo', 'false')
+      group by label) x) end;
+$$;
+revoke all on function public.lm_mh_labels(text) from public, anon, authenticated;
+grant execute on function public.lm_mh_labels(text) to anon;
 
 -- ===== 5. Польза за неделю: what each assistant did and what reached people (Monday, Хадиджа) =====
 create or replace function public.lm_team_week(p_secret text, p_from date, p_to date) returns jsonb

@@ -16,6 +16,7 @@ import { rashidCron } from './_rashid.js';
 import { muhtasibCron } from './_muhtasib.js';
 import { khadijaCron } from './_khadija.js';
 import { pauseCron, pausedNow, pauseText } from './_pause.js';
+import { linksCron } from './_links.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -462,5 +463,7 @@ export default async function handler(req, res) {
   const rashid = off('rashid') ? 'paused' : await rashidCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('rashid') : null, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Мухтасиб (модератор): complaints, nikah profiles, guides, teachers, halal signs, doubtful new posts every 5 minutes (api/_muhtasib.js).
   const muhtasib = off('muhtasib') ? 'paused' : await muhtasibCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muhtasib') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, rashid, muhtasib, khadija });
+  // «Связи» (08.12): the assistants' tasks to each other are answered every 15 minutes without the owner (api/_links.js).
+  const links = await linksCron(secret, oidc, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, rashid, muhtasib, khadija, links });
 }

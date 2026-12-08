@@ -93,7 +93,7 @@ export async function teamTaskAdd(secret, x) {
   const key = x.url || x.t;
   if (list.some((y) => y.to === x.to && (y.st === 'ok' || y.st === 'took' || y.st === 'new') && (y.url || y.t) === key)) return false;
   const iso = new Date().toISOString();
-  const t = { id: `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, to: x.to, t: String(x.t).slice(0, 1500), why: String(x.why || '').slice(0, 800), st: 'ok', at: iso, sent: iso, from: x.from, url: x.url || undefined };
+  const t = { id: `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, to: x.to, t: String(x.t).slice(0, 1500), why: String(x.why || '').slice(0, 800), st: 'ok', at: iso, sent: iso, from: x.from, url: x.url || undefined, link: x.link || undefined };
   await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: tasksTrim([t, ...list]) } }], p_st: {} });
   return true;
 }

@@ -1,0 +1,55 @@
+// «Связи» (08.12.2026): an assistant gives another a task by itself on one of the occasions (api/_links.js answers them).
+// Light on purpose (no model, no answering code), so any assistant's module can import it.
+import { teamTaskAdd } from './_rashid_tasks.js';
+import { svcRpc, svcUse } from './_svc_owner.js';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+async function rpc(fn, args) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+/** The occasions. off: off by default. The same list is in src/teamLinks.ts. */
+export const LINKS = {
+  amin_hakim: { from: 'amin', to: 'hakim' },
+  fb_hakim: { from: 'fb', to: 'hakim' },
+  khazin_hakim: { from: 'khazin', to: 'hakim' },
+  khabar_katiba: { from: 'khabar', to: 'katiba' },
+  muhtasib_katiba: { from: 'muhtasib', to: 'katiba', off: true },
+  rashid_khabar: { from: 'rashid', to: 'khabar' },
+  bashir_rashid: { from: 'bashir', to: 'rashid' },
+};
+export const PER_DAY = 3;
+
+let cfgCache = null;
+export async function links(secret) {
+  if (cfgCache && Date.now() - cfgCache.at < 60000) return cfgCache.v;
+  svcUse(secret);
+  const s = await svcRpc('lm_admin_hakim_set', { p_settings: {} }).catch(() => null);
+  cfgCache = { at: Date.now(), v: s?.links || {} };
+  return cfgCache.v;
+}
+export const linkOn = (cfg, k) => (k in (cfg || {}) ? cfg[k] !== false : !LINKS[k]?.off);
+
+/**
+ * An assistant gives a task by itself on one of the occasions. key: the same occasion is not given twice in 7 days.
+ * Returns true when the task was added.
+ */
+export async function linkTask(secret, k, { t, why = '', key = '' }) {
+  const L = LINKS[k];
+  if (!L || !secret) return false;
+  const cfg = await links(secret).catch(() => ({}));
+  if (!linkOn(cfg, k)) return false;
+  const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
+  const list = view?.tasks?.list || [];
+  const from = `${L.from}:auto`;
+  const today = new Date().toISOString().slice(0, 10);
+  if (list.filter((y) => y.from === from && String(y.sent || y.at || '').slice(0, 10) === today).length >= PER_DAY) return false;
+  const link = `${k}:${key || t.slice(0, 60)}`;
+  if (list.some((y) => y.link === link && Date.now() - Date.parse(y.at || 0) < 7 * 86400000)) return false;
+  return teamTaskAdd(secret, { to: L.to, from, t, why, link });
+}
+

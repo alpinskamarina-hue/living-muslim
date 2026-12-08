@@ -22,6 +22,8 @@ import { billingRound } from './_billing.js';
 import { rashidTasksFor, taskPrompt, taskOf, teamTaskAdd, teamTasksOpen, TASK_RULES } from './_rashid_tasks.js';
 import { khRoute, khadijaDigest } from './_khadija.js';
 import { KNOW, PROPOSALS, activeRules, ruleFor, learnText, learnDigest, weeklyLearn, ruleHits, proposeRule } from './_hakim_learn.js';
+import { SVC, svcRpc } from './_svc_owner.js';
+import { linkTask } from './_link_task.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -137,6 +139,7 @@ const NOT_SPEED = new Set(['ai', 'mail', 'tg', 'maps', 'captcha', 'ga', 'yt', 'd
 // ===== small helpers =====
 
 async function rpc(fn, args, token) {
+  if (token === SVC) return svcRpc(fn, args); // «Связи»: the server answers a task as the owner (api/_svc_owner.js)
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
     signal: AbortSignal.timeout(15000),
@@ -532,6 +535,8 @@ export async function hakimRound(secret, oidc) {
     for (const b of burst) {
       if (open.has(`fb:${b.sec}`)) continue;
       const r = await inc('open', `fb:${b.sec}`, `Жалобы: ${b.n} чел. пишут о проблеме в разделе «${b.sec}» за 3 часа («${b.sample || ''}»)`, 'red', { what: 'Обращения людей', who: `${b.n} человек`, todo: 'Открыть «Для владельца» → «Обращения», нажать «Отчёт для Claude».' });
+      // «Связи» (08.12): the same complaint of 3+ people becomes Хаким's own task, so it gets an answer (or goes to Claude).
+      if (r && !r.notified) await linkTask(secret, 'fb_hakim', { key: `fb${b.sec}`, t: `${b.n} человек за 3 часа пишут о проблеме в разделе «${b.sec}»: «${String(b.sample || '').slice(0, 200)}». Найди причину по ошибкам и проверкам; если нужен код, передай Claude.`, why: 'Обращения: одна жалоба у 3+ людей.' }).catch(() => false);
       if (r && !r.notified && S.urgent !== false) {
         const n = await notify(secret, 'Хаким · жалобы', `${b.n} чел. за 3 часа: «${b.sample || b.sec}». Смотри «Обращения».`, { agent: 'fb', kind: 'crowd' });
         if (n) await inc('notified', `fb:${b.sec}`);

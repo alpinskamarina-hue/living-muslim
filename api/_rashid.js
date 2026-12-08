@@ -22,6 +22,8 @@ import { bingNumbers, bingOn, bingLine } from './_bing.js';
 import { yandexOn, yandexRound, yandexLine } from './_yandex.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
 import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim, canLine } from './_rashid_tasks.js';
+import { SVC, svcRpc } from './_svc_owner.js';
+import { linkOn, links } from './_link_task.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
 export const TECH_RE = /404|5xx|robots\.txt|noindex|redirect error|ошибка переадресации|server error|ошибка сервера/i;
@@ -40,6 +42,7 @@ export const LIMIT_USD = 60;      // all of Рашид in a month (AI + Treg), t
 export const TREG_USD = 15;       // of it, Treg
 
 async function rpc(fn, args, token) {
+  if (token === SVC) return svcRpc(fn, args); // «Связи»: the server answers a task as the owner (api/_svc_owner.js)
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
     signal: AbortSignal.timeout(20000),
@@ -388,7 +391,12 @@ ${yandexOn() ? yandexLine((await rpc('lm_rashid_data', { p_secret: secret }).cat
 task_check: по каждой отправленной задаче выше — сделана ли она, судя по данным, и что это дало (или чего не хватает); не придумывай: если данных нет, done=false и res «пока не видно». head: неделя в 1–2 предложениях с главными цифрами. best и worst: по одной строке. steps: 3 (максимум 5) шага на неделю, каждый кому (hakim, blog, khabar, bashir, owner), что сделать и зачем; не повторяй задачи, которые уже есть. props: 0–2 новых навыка для тебя самого (правило «всегда/не…»), только если неделя чему-то научила; Ильгиз включит их сам.`,
   });
   const iso = new Date().toISOString();
-  const steps = (json.steps || []).slice(0, 5).map((x, i) => ({ id: `w${a.monday}-${i}`, to: x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'new', at: iso, from: `week:${a.monday}` }));
+  // «Связи» (08.12): a step for Хабар (a topic people search and we have no news about) goes to him at once, if the
+  // owner keeps the switch «Рашид → Хабар» on; the rest waits for his «Подтвердить» as before.
+  const toKhabar = linkOn(await links(secret).catch(() => ({})), 'rashid_khabar');
+  const steps = (json.steps || []).slice(0, 5).map((x, i) => (x.to === 'khabar' && toKhabar
+    ? { id: `w${a.monday}-${i}`, to: x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'ok', at: iso, sent: iso, from: 'rashid:auto' }
+    : { id: `w${a.monday}-${i}`, to: x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'new', at: iso, from: `week:${a.monday}` }));
   // His check of the tasks sent before: done ones by the data, a reminder once for those waiting over 7 days.
   const chk = Object.fromEntries((json.task_check || []).filter((x) => open.some((y) => y.id === x.id)).map((x) => [x.id, x]));
   let remind = 0;
