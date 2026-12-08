@@ -1,7 +1,7 @@
 // Living Muslim: Google Analytics 4 and PostHog with consent (GDPR). Usage: <script src="/ga.js" defer></script>
 // Nothing goes to Google or PostHog until the visitor taps «Принять» / «Accept» on the small bottom bar.
 // PostHog (EU cloud, project «Living Muslim»): product analytics — which screens people open, funnels, retention,
-// session replay is off. The app sends its section events through window.posthog (src/usage.ts).
+// session replay is off, clicked elements are sent without their text. The app sends its section events through window.posthog (src/usage.ts).
 // The choice is kept on the device (localStorage lm.consent = 'yes' | 'no'); «Отказаться» means GA never loads.
 // Consent Mode v2: defaults are 'denied', switched to 'granted' for analytics only (no ads, no ad personalisation).
 // Change the choice later: Privacy page → «Настройки cookies», or call window.lmConsent() from anywhere.
@@ -40,6 +40,9 @@
       capture_pageview: true,
       capture_pageleave: true,
       autocapture: true,
+      // Never send what is written on screen: clicks in chats, DMs, nikah, assistant carry no message text.
+      mask_all_text: true,
+      mask_all_element_attributes: true,
       disable_session_recording: true,
       persistence: 'localStorage+cookie',
       opt_out_capturing_by_default: false
@@ -121,13 +124,23 @@
       '#lm-consent .n{color:#ecf1ed;border-color:#4f6a5b}#lm-consent .y{background:#d9ad55;color:#14261c;border-color:#d9ad55}}</style>' +
       '<p>' + t.l + ' ' + t.t + ' <a href="/privacy#analytics' + (lang() === 'en' ? '-en' : '') + '">' + t.more + '</a></p>' +
       '<div class="b"><button type="button" class="n">' + t.n + '</button><button type="button" class="y">' + t.y + '</button></div>';
-    bar.querySelector('.y').onclick = function () { set('yes'); hide(); load(); };
+    bar.querySelector('.y').onclick = function () {
+      set('yes'); hide();
+      if (loaded) gtag('consent', 'update', { analytics_storage: 'granted' });
+      load();
+      // Accept again after «Отказаться» on the same page: PostHog is already loaded, switch it back on.
+      if (phLoaded && window.posthog) { try { window.posthog.set_config({ disable_persistence: false }); window.posthog.opt_in_capturing(); } catch (e) {} }
+    };
     bar.querySelector('.n').onclick = function () {
       var was = get() === 'yes';
       set('no'); hide();
       if (loaded || was) { gtag('consent', 'update', { analytics_storage: 'denied' }); clearCookies(); }
       window.__lmPh = null;
-      if (phLoaded && window.posthog) { try { window.posthog.opt_out_capturing(); window.posthog.reset(); } catch (e) {} }
+      // Opt out first and never call reset() after it: reset() wipes the opt-out flag and PostHog keeps sending.
+      if (phLoaded && window.posthog) {
+        try { window.posthog.opt_out_capturing(); window.posthog.set_config({ disable_persistence: true }); } catch (e) {}
+        try { Object.keys(ls || {}).forEach(function (k) { if (/^ph_/.test(k)) ls.removeItem(k); }); } catch (e) {}
+      }
     };
     document.body.appendChild(bar);
   };
