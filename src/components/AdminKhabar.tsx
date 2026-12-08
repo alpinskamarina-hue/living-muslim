@@ -2,7 +2,7 @@
 // Hire, the news he brought (RU/EN, «что это значит для тебя», sources, dua) with «Опубликовать» / «Поправить» / «Убрать»,
 // «Умма за день», what he left out by himself, sources and settings. Data: src/khabar.ts, server: api/_khabar.js.
 import { EditLesson, GoodExample } from './AgentLearn';
-import { goesAt, markEdited, trustLog, whyAsk, type Trust } from '../trust';
+import { goesAt, markEdited, trustLog, whyAsk, withRashid, type Trust } from '../trust';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
@@ -131,6 +131,23 @@ function SeoNote({ x }: { x: KhItem }) {
   );
 }
 
+/** «После Рашида» (08.12, api/_khabar_rv.js): what Рашид said about the draft and what he changed himself. */
+export function RvNote({ x }: { x: KhItem }) {
+  const rv = x.meta?.rv;
+  if (!rv) return null;
+  const t = new Date(rv.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+  const head = rv.st === 'ok' ? `Рашид ✓ одобрил · ${t}` : rv.st === 'back' ? `Рашид ↩ вернул · ${t} · Хабар правит, ${rv.n ?? 1} из 2`
+    : rv.st === 'fixed' ? `Хабар поправил · ${t} · Рашид смотрит снова` : rv.st === 'owner' ? (rv.err ? 'Рашид не смог проверить · решай ты' : `Рашид вернул ${rv.n ?? 2} раза · решай ты`) : 'Рашид проверяет…';
+  return (
+    <div className={`krv-note${rv.st === 'ok' ? '' : rv.st === 'fixed' || rv.st === 'err' ? ' wait' : ' bad'}`}>
+      <b>{head}</b>
+      {(rv.checks ?? []).map((c, i) => <span key={i} className="krv-ck"><i className={c.ok ? 'y' : 'n'}>{c.ok ? '✓' : '✗'}</i>{c.t}</span>)}
+      {(rv.notes ?? []).length > 0 && rv.st !== 'ok' && <span className="krv-notes">{rv.st === 'fixed' ? 'Замечания были: ' : 'Замечания: '}{(rv.notes ?? []).join(' · ')}</span>}
+      {(rv.changed ?? []).map((c, i) => <span key={`c${i}`} className="krv-chg">Поправил {c.f}: <s>{c.from || '(пусто)'}</s> → <u>{c.to}</u></span>)}
+    </div>
+  );
+}
+
 function MetaNote({ x }: { x: KhItem }) {
   const m = x.meta;
   if (!m) return null;
@@ -202,7 +219,7 @@ export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; 
         {x.link && !/sadaqa/i.test(x.link.u) && <span className="kt-btnprev">{(en && x.link.l_en) || x.link.l} › <small>{x.link.u}</small></span>}
       </div>}
       {!digest && !(fix && mode === 'self') && <MetaNote x={x} />}
-      {!digest && !(fix && mode === 'self') && (x.status === 'draft' || x.status === 'held') && <SeoNote x={x} />}
+      {!digest && !(fix && mode === 'self') && (x.status === 'draft' || x.status === 'held') && (x.meta?.rv ? <RvNote x={x} /> : <SeoNote x={x} />)}
       {!digest && !(fix && mode === 'self') && (
         <div className="kh-srcs">
           {x.srcs.map((s, i) => <a key={i} href={s.u} target="_blank" rel="noopener noreferrer" title={host(s.u)}>{s.n} ↗</a>)}
@@ -254,7 +271,8 @@ export interface KhCard { key: string; tag: [string, string]; rank: number; node
 export function khabarCards(s: KhabarState | null, reload: () => void): KhCard[] {
   const t = s?.cfg?.trust;
   // What goes out by itself is in «Выйдет само» (08.12), not here.
-  return khWaiting(s).filter((x) => !goesAt(x, t)).map((x) => ({
+  // «После Рашида»: what is with Рашид now is not the owner's either (it shows in «Выйдет само» as «у Рашида»).
+  return khWaiting(s).filter((x) => !goesAt(x, t) && !withRashid(x, t)).map((x) => ({
     key: `kh${x.id}`, tag: x.kind === 'digest' ? ['сводка', 'post'] : ['новость', 'post'], rank: x.kind === 'digest' ? 2 : x.tag === 'help' ? 3 : 4,
     node: <NewsCard x={x} reload={reload} trust={t} />,
   }));

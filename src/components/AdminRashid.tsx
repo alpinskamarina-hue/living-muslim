@@ -6,6 +6,7 @@
 // «Настройки». Data: src/rashid.ts, server: api/_rashid.js. He never changes the site, the base or an article himself.
 import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
+import { RashidNews } from './RashidNews';
 import { TeamFace } from './TeamFace';
 import { FIX_FLOW, RashidCheck, blogFix, loadBlog, type Art } from './AdminBlogReview';
 import { rashidAccept } from '../rashidAccept';
@@ -592,7 +593,7 @@ function Hire({ onDone }: { onDone: () => void }) {
   );
 }
 
-type View = 'today' | 'ask' | 'q' | 'geo' | 'art' | 'skills' | 'rep' | 'set';
+type View = 'today' | 'ask' | 'q' | 'geo' | 'art' | 'news' | 'skills' | 'rep' | 'set';
 const RUN_SAY: Record<string, (r: string) => string> = {
   sitemap: (r) => (/seed/.test(r) ? 'Запомнил все адреса сайта.' : /\+0\b/.test(r) ? 'Новых адресов нет.' : `Готово: ${r.replace('sitemap', 'адресов в карте')}.`),
   inspect: (r) => (/inspect (\d+)/.test(r) ? `Проверил в Google: ${r.match(/inspect (\d+)/)![1]}.` : 'Нечего проверять: все новые адреса уже проверены сегодня.'),
@@ -604,9 +605,10 @@ const RUN_SAY: Record<string, (r: string) => string> = {
 export function AdminRashid({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<RashidState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<View>(() => { try { const t = sessionStorage.getItem('lm.rsTab'); sessionStorage.removeItem('lm.rsTab'); if (t && ['today', 'ask', 'q', 'geo', 'art', 'skills', 'rep', 'set'].includes(t)) return t as View; } catch { /* */ } return 'today'; });
+  const [view, setView] = useState<View>(() => { try { const t = sessionStorage.getItem('lm.rsTab'); sessionStorage.removeItem('lm.rsTab'); if (t && ['today', 'ask', 'q', 'geo', 'art', 'news', 'skills', 'rep', 'set'].includes(t)) return t as View; } catch { /* */ } return 'today'; });
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
+  const [newsN, setNewsN] = useState(0);
   const reload = () => { rashidLoad(8).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
   useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (err === 'nosql') return <p className="tiny hk-warn">Рашиду нужна своя таблица: запусти supabase/rashid.sql в Supabase.</p>;
@@ -624,7 +626,7 @@ export function AdminRashid({ onChange }: { onChange?: () => void }) {
   };
   const tasksNew = rsTasksNew(s).length;
   const props = rsPropsNew(s).length;
-  const tabs: [View, string, number?][] = [['today', 'Сегодня'], ['ask', 'Спросить'], ['q', 'Запросы'], ['geo', 'ИИ-поиск'], ['art', 'Статьи'], ['skills', 'Навыки', props], ['rep', 'Отчёт', tasksNew], ['set', 'Настройки']];
+  const tabs: [View, string, number?][] = [['today', 'Сегодня'], ['ask', 'Спросить'], ['q', 'Запросы'], ['geo', 'ИИ-поиск'], ['art', 'Статьи'], ['news', 'Новости', newsN], ['skills', 'Навыки', props], ['rep', 'Отчёт', tasksNew], ['set', 'Настройки']];
   const last = s.st.last;
   const fresh = s.st.sitemap?.fresh;
   return (
@@ -639,6 +641,7 @@ export function AdminRashid({ onChange }: { onChange?: () => void }) {
       {view === 'q' && <Queries s={s} run={run} busy={busy} />}
       {view === 'geo' && <Geo s={s} reload={reload} run={run} busy={busy} />}
       {view === 'art' && <Articles s={s} run={run} busy={busy} />}
+      {view === 'news' && <RashidNews onCount={setNewsN} />}
       {view === 'skills' && <Skills s={s} set={set} />}
       {view === 'rep' && <Report s={s} reload={reload} set={set} run={run} busy={busy} />}
       {view === 'set' && <Settings s={s} set={set} run={run} busy={busy} />}
