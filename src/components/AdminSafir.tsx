@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import {
-  SF_DEF_VIDEO, SF_PLAT, SF_PLATS, SF_SRC, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfWaiting,
+  SF_DEF_VIDEO, SF_PLAT, SF_PLATS, SF_SRC, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIgCaption, sfIsIg, sfWaiting,
   type SafirState, type SfCfg, type SfItem, type SfPlat,
 } from '../safir';
 
@@ -41,10 +41,49 @@ function Plats({ x }: { x: Pick<SfItem, 'plats'> }) {
 
 // ===== how it will look =====
 
+/** «Так будет в Instagram»: the profile line, the picture cut to 4:5 (a reel 9:16), the caption up to «ещё», and the checks of the standards. */
+function IgLook({ x }: { x: SfItem }) {
+  const [i, setI] = useState(0);
+  const [more, setMore] = useState(false);
+  const sc = x.script || {};
+  const reel = x.kind === 'reel';
+  const pics = reel ? [x.media?.cover || sc.frames?.[0]?.img || ''] : (sc.slides?.length ? sc.slides.map((z) => z.img) : [x.media?.img || '']);
+  const c = sfIgCaption(x);
+  if (!pics[0] && !c.body) return null;
+  const cur = pics[Math.min(i, pics.length - 1)];
+  const first = c.body.split('\n')[0];
+  const cut = c.body.length > 125 ? c.body.slice(0, 125).replace(/\s+\S*$/, '') : c.body;
+  const checks: [boolean, string][] = [
+    [true, reel ? 'Видео 9:16 (Reels), уходит и в ленту' : `Фото 4:5, 1080×1350, JPEG — Сафир обрежет и сожмёт сам${pics.length > 1 ? ` · ${pics.length} в карусели (до 10)` : ''}`],
+    [!!pics[0], pics[0] ? 'Картинка есть' : 'Нет картинки: в Instagram пост без картинки не выйдет'],
+    [c.len <= 2200, `Подпись ${c.len} из 2200 знаков`],
+    [first.length <= 125, `Первая строка ${first.length} знаков${first.length > 125 ? ': длиннее 125, крючок обрежется до «ещё»' : ' — видна целиком до «ещё»'}`],
+    [c.nTags <= 30, `Хэштегов ${c.nTags} из 30`],
+    [true, 'Ссылки в тексте Instagram не открывает: вместо них «👉 Ссылка в профиле»'],
+    [true, 'Только русский'],
+  ];
+  return (
+    <div className="sf-igl">
+      <div className="hq-sec"><span>Так будет в Instagram</span></div>
+      <div className={`sf-igp${reel ? ' reel' : ''}`}>
+        <div className="sf-igp-hd"><i>LM</i><b>livingmuslimapp</b><span>•••</span></div>
+        <div className="sf-igp-pic">
+          {reel && x.media?.video ? <video src={x.media.video} muted playsInline controls preload="metadata" poster={pics[0]} /> : cur ? <img src={cur} alt="" loading="lazy" /> : <div className="sf-noimg">нет картинки</div>}
+          {pics.length > 1 && <><button type="button" className="prev" disabled={i === 0} onClick={() => setI(i - 1)}>‹</button><button type="button" className="next" disabled={i >= pics.length - 1} onClick={() => setI(i + 1)}>›</button><span className="n">{i + 1}/{pics.length}</span></>}
+          {reel && <span className="sf-igp-reel">▶ Reels</span>}
+        </div>
+        <div className="sf-igp-act"><span>♡</span><span>💬</span><span>➤</span><span className="r">🔖</span></div>
+        {pics.length > 1 && <div className="sf-ig-dots">{pics.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>}
+        <p className="sf-igp-cap"><b>livingmuslimapp</b> {more ? <>{c.body}{c.tags && <><br /><br /><span className="tg">{c.tags}</span></>}</> : <>{cut}{c.body.length > cut.length || c.tags ? <>… <button type="button" className="link-btn" onClick={() => setMore(true)}>ещё</button></> : null}</>}</p>
+      </div>
+      <ul className="sf-igchk">{checks.map(([ok, t]) => <li key={t} className={ok ? 'ok' : 'no'}>{ok ? '✓' : '⚠'} {t}</li>)}</ul>
+    </div>
+  );
+}
+
 /** The whole post as it will go out: the storyboard and caption of a reel, the carousel of an Instagram post, the channel post. */
 function Look({ x }: { x: SfItem }) {
   const sc = x.script || {};
-  const [i, setI] = useState(0);
   const caption = (sc.caption || sc.caption_en || sc.tags?.length) ? (
     <div className="sf-cap"><small>Подпись{sc.title ? ` · ${sc.title}` : ''}</small><p>{sc.caption}</p>{sc.caption_en && <p className="en">{sc.caption_en}</p>}{sc.tags?.length ? <p className="tags">{sc.tags.map((t) => `#${t}`).join(' ')}</p> : null}</div>
   ) : null;
@@ -57,29 +96,20 @@ function Look({ x }: { x: SfItem }) {
     </> : null}
     {x.media?.video && <video className="sf-video" src={x.media.video} controls playsInline preload="metadata" poster={x.media.cover} />}
     {caption}
+    {x.plats.includes('ig') && sc.caption && <IgLook x={x} />}
   </>;
   if (sfIsIg(x)) {
     const sl = sc.slides || [];
     if (!sl.length) return null;
-    const cur = sl[Math.min(i, sl.length - 1)];
-    return <div className="sf-ig">
-      <div className="sf-ig-pic">
-        {cur.img ? <img src={cur.img} alt={cur.d} loading="lazy" /> : <div className="sf-noimg">картинка не нарисована</div>}
-        {sl.length > 1 && <>
-          <button type="button" className="prev" aria-label="Назад" disabled={i === 0} onClick={() => setI(i - 1)}>‹</button>
-          <button type="button" className="next" aria-label="Дальше" disabled={i >= sl.length - 1} onClick={() => setI(i + 1)}>›</button>
-          <span className="n">{Math.min(i, sl.length - 1) + 1}/{sl.length}</span>
-        </>}
-      </div>
-      {sl.length > 1 && <div className="sf-ig-dots">{sl.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>}
-      <p className="tiny">{cur.d}</p>
-      {caption}
-    </div>;
+    return <IgLook x={x} />;
   }
   if (!sc.text) return null;
   // as in the channel: the HTML the server made (its words are escaped there), or the old plain text by paragraphs
-  const html = sc.html || tgOld(sc.text);
-  return <div className="sf-post sf-tgp">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p dangerouslySetInnerHTML={{ __html: html }} /></div>;
+  const html = sc.html ? (/\n\n/.test(sc.html) ? sc.html : sc.html.replace(/\n(?!— )/g, '\n\n')) : tgOld(sc.text);
+  return <>
+    <div className="sf-post sf-tgp">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p dangerouslySetInnerHTML={{ __html: html }} /></div>
+    {x.plats.includes('ig') && <IgLook x={x} />}
+  </>;
 }
 
 const escH = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
