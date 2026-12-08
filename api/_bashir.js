@@ -7,6 +7,7 @@
 //   whether to add it. Places that remove links are marked (link_ok false).
 // - He NEVER posts and never logs in anywhere: the owner copies the reply, posts it himself and presses «Я ответил».
 // Data: supabase/bashir.sql. Owner actions: api/ask.js op 'bashir'.
+import { kzSpend } from './_kzspend.js';
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
@@ -77,6 +78,7 @@ async function treg(endpoint, params, { get = false, max = 0.02 } = {}) {
   });
   const c = Number(r.headers.get('x-treg-cost-usd') || r.headers.get('x-treg-charged-usd') || 0);
   spent += Number.isFinite(c) && c > 0 ? c : 0.001;
+  await kzSpend('treg', 'bashir', Number.isFinite(c) && c > 0 ? c : 0.001);
   if (!r.ok) throw new Error(`${endpoint} ${r.status} ${(await r.text().catch(() => '')).slice(0, 120)}`);
   const j = await r.json();
   const b = j && typeof j === 'object' && 'body' in j && j.status ? j.body : j;

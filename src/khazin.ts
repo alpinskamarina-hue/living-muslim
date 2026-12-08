@@ -1,6 +1,8 @@
 // «Хазин», казначей (06.12.2026): data of «Штаб» → Хазин (supabase/khazin.sql) and his server actions
 // (api/ask.js op 'khazin' → api/_khazin.js). He never moves money: a refund is the owner's own click in NOWPayments.
 import { accessToken } from './auth';
+import type { KzAlert, KzFin, KzLim } from './kzcalc';
+export type { KzAlert, KzFin, KzLim };
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -18,6 +20,8 @@ export interface KzRules { grace?: 'ask' | 'self'; remind?: 'self' | 'ask' | 'te
 export interface KhazinState {
   hired: boolean; rules: KzRules; st: { last?: string; error?: string | null; seen?: number; digest_day?: string };
   pays: KzPay[]; renew: KzRenew[]; log: KzLog[];
+  /** Limits and warnings about the spending (khazin-all.sql), for «Решить». */
+  alerts?: KzAlert[];
 }
 export const KZ_RULES: Required<KzRules> = { grace: 'ask', remind: 'self', digest: 'mon', push: true };
 
@@ -34,7 +38,19 @@ export async function khazinOp<T = Record<string, unknown>>(body: Record<string,
   return r.json().catch(() => ({ error: 'net' }));
 }
 
-export const khazinLoad = (days = 400) => rpc<KhazinState | null>('lm_khazin_state', { p_days: days });
+export async function khazinLoad(days = 400): Promise<KhazinState | null> {
+  const [s, a] = await Promise.all([rpc<KhazinState | null>('lm_khazin_state', { p_days: days }), rpc<KzAlert[] | null>('lm_kz_alerts').catch(() => null)]);
+  return s ? { ...s, alerts: a ?? [] } : s;
+}
+// «Все финансы» (08.12.2026, supabase/khazin-all.sql)
+export const kzFin = () => rpc<KzFin | null>('lm_kz_fin');
+export const kzSvcSave = (p: Record<string, unknown>) => rpc<{ ok?: boolean; error?: string }>('lm_kz_svc_save', { p });
+export const kzSvcDel = (k: string) => rpc<boolean>('lm_kz_svc_del', { p_k: k });
+export const kzEntryAdd = (p: Record<string, unknown>) => rpc<{ ok?: boolean; error?: string; mark?: string | null }>('lm_kz_entry_add', { p });
+export const kzEntryDel = (id: number) => rpc<boolean>('lm_kz_entry_del', { p_id: id });
+export const kzEntryPic = (id: number) => rpc<string | null>('lm_kz_entry_pic', { p_id: id });
+export const kzLimits = (p: Record<string, unknown>) => rpc<KzLim>('lm_kz_limits', { p });
+export const kzAlertDone = (id: number) => rpc<boolean>('lm_kz_alert_done', { p_id: id });
 export const khazinHire = (on: boolean) => rpc<boolean>('lm_khazin_hire', { p_on: on });
 export const khazinRules = (r: KzRules) => rpc<KzRules>('lm_khazin_rules', { p_rules: r });
 export const khazinAct = (id: string, act: KzAct | 'back') => rpc<unknown>('lm_khazin_act', { p_id: id, p_act: act });
@@ -64,7 +80,7 @@ export const kzPartial = (s: KhazinState | null) => (s?.pays ?? []).filter((p) =
 export const kzRenewAsk = (s: KhazinState | null) => ((s?.rules.remind ?? KZ_RULES.remind) === 'ask' ? (s?.renew ?? []).filter((r) => !r.reminded && r.email) : []);
 /** The newest digest he has not read yet. */
 export const kzDigest = (s: KhazinState | null) => { const d = (s?.log ?? []).find((l) => l.kind === 'digest'); return d && d.id > (s?.st.seen ?? 0) ? d : null; };
-export const kzWaiting = (s: KhazinState | null) => (s?.hired ? kzPartial(s).length + kzRenewAsk(s).length + (kzDigest(s) ? 1 : 0) : 0);
+export const kzWaiting = (s: KhazinState | null) => (s?.hired ? kzPartial(s).length + kzRenewAsk(s).length + (kzDigest(s) ? 1 : 0) + (s.alerts ?? []).length : 0);
 export const kzInFlight = (s: KhazinState | null) => (s?.pays ?? []).filter((p) => WAIT.has(p.status) && Date.now() - Date.parse(p.created) < 2 * 86400000);
 
 export interface MonthSum { key: string; n: number; eur: number; out: number; countries: number; list: KzPay[] }

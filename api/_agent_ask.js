@@ -6,6 +6,7 @@
 import { SONNET, logUsage } from './_route.js';
 import { taskPrompt, taskOf, canLine } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
+import { finBrief } from '../src/kzcalc.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -30,7 +31,7 @@ export const AGENTS = {
   amin: { name: 'Амин', fn: ['lm_amin_state', { p_days: 14 }], rules: false,
     about: 'reads the company mail admin@ / hello@living-muslim.app: sorts letters (spam, service letters, people\'s questions, investors, partners, press), writes draft replies and sends one only after the owner\'s «Отправить». His data: the letters of 14 days with category, short gist and status.' },
   khazin: { name: 'Хазин', fn: ['lm_khazin_state', { p_days: 90 }], rules: false,
-    about: 'the treasurer: every payment (crypto through NOWPayments; sadaqa and the founders\' circle once Stripe is set), stuck and underpaid payments, money in and out by month, spending on services, the export for the accountant. He never moves money himself. His data: payments, months, waiting and partial payments, his log.' },
+    about: 'the treasurer of ALL the money of the project (since 08.12.2026): every payment that came in (crypto through NOWPayments; sadaqa and the founders\' circle once Stripe is set), stuck and underpaid payments, and every spending: each paid service (the register: what for, how much, when charged, on which mail), Claude for each assistant of «Штаб» and for the AI in the app, Treg, Сафир\'s video, Vercel, Google Maps, the owner\'s own records, prepaid balances and how long they last, limits and warnings, in minus out by month. Money is in $ unless € is said; the rate is in fin.usd_to_eur. Numbers for the current month are «so far» plus «by the month end». Counting of Claude began when fin.counted_since says; before that he does not know. If a service is missing, tell the owner to add it in «Сервисы» (or say it by voice in «Записать»). He never moves money himself: no payments, top-ups, plan changes or pausing assistants. His data: payments, months, waiting and partial payments, his log, and fin (all the spending).' },
   khabar: { name: 'Хабар', fn: ['lm_khabar_state', { p_days: 7 }], rules: true,
     about: 'brings the news of the Muslim world (Living Muslim News): reads the sources every few hours, retells facts in his own words with two sources, the owner publishes. His data: news items of 7 days (status, sources, what he skipped and why), the sources, the owner\'s rules («Навыки»), settings.' },
   bashir: { name: 'Башир', fn: ['lm_bashir_state', { p_days: 7 }], rules: true,
@@ -55,6 +56,11 @@ export async function agentAsk(res, b, token, clients) {
   if (b.agent === 'khadija') {
     const tasks = (await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null))?.tasks?.list || [];
     data = { ...(data || {}), team_tasks: tasks.slice(0, 40).map((x) => ({ to: x.to, from: x.from, t: String(x.t || '').slice(0, 300), st: x.st, sent: x.sent, took: x.took, done: x.done, res: x.res, answer: x.ans ? String(x.ans).slice(0, 400) : undefined, needs_code: x.code || undefined })) };
+  }
+  // Хазин: all the money of the project (supabase/khazin-all.sql), as a short summary.
+  if (b.agent === 'khazin') {
+    const fin = await rpc('lm_kz_fin', {}, token).catch(() => null);
+    if (fin) data = { fin: finBrief(fin), ...(data || {}), pays: (data?.pays || []).slice(0, 60) };
   }
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-8).map((m) => ({ role: m?.me ? 'user' : 'assistant', content: String(m?.t || '').slice(0, 1500) })).filter((m) => m.content);
   const msgs = [...hist, { role: 'user', content: q }];

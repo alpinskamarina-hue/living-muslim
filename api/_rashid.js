@@ -20,6 +20,7 @@ import { GSC_SCOPES, googleIndexed, indexNow, parseArticle, rawFile, resubmitSit
 import { costOf } from './_aicost.js';
 import { bingNumbers, bingOn, bingLine } from './_bing.js';
 import { yandexOn, yandexRound, yandexLine } from './_yandex.js';
+import { kzSpend } from './_kzspend.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
 import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim, canLine } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
@@ -159,6 +160,7 @@ async function treg(endpoint, params, { max = 0.05, timeout = 70000 } = {}) {
   });
   const c = Number(r.headers.get('x-treg-cost-usd') || r.headers.get('x-treg-charged-usd') || 0);
   spentTreg += Number.isFinite(c) && c > 0 ? c : 0.004;
+  await kzSpend('treg', 'rashid', Number.isFinite(c) && c > 0 ? c : 0.004);
   if (!r.ok) throw new Error(`${endpoint} ${r.status} ${(await r.text().catch(() => '')).slice(0, 120)}`);
   const j = await r.json();
   return j && typeof j === 'object' && 'body' in j && j.status ? j.body : j;
