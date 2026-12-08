@@ -16,6 +16,7 @@
 <li><a href="#rights">Твои права и удаление аккаунта</a></li>
 <li><a href="#age">Возраст</a></li>
 <li><a href="#analytics">Реклама, cookies и аналитика</a></li>
+<li><a href="#youtube">Наш канал YouTube и YouTube API</a></li>
 <li><a href="#changes">Изменения</a></li>
 </ol></div>
 
@@ -121,7 +122,12 @@
 <p><b>Наш анонимный счётчик</b> работает без cookies и без Google: случайный номер браузера (хранится только у тебя), страница, сайт, с которого ты пришёл, страна и город по сети, тип устройства и язык. IP-адрес не хранится. В приложении так же анонимно считается, какие разделы открывают и главные действия в них. Без имён, почт и текстов; суммы садаки и «Мой цикл» не считаются совсем.</p>
 <p><b>Хранилище браузера.</b> Приложение хранит твои данные в памяти браузера (localStorage, IndexedDB) на устройстве. Это нужно для работы приложения, поэтому согласия не требует.</p>
 
-<h2 id="changes">13. Изменения</h2>
+<h2 id="youtube">13. Наш канал YouTube и YouTube API</h2>
+<p>Свои короткие ролики мы публикуем на нашем канале <a href="https://www.youtube.com/@livingmuslimapp" rel="noopener">Living Muslim на YouTube</a>. Для этого внутренний инструмент владельца (помощник «Сафир» в панели администратора) использует YouTube API Services. Пользователи приложения этим инструментом не пользуются, и он не получает доступа к их аккаунтам Google или YouTube.</p>
+<p>Через YouTube API мы работаем только с нашим собственным каналом: загружаем ролики, которые владелец сам проверил и одобрил (videos.insert), и один раз узнаём название канала (channels.list). Мы не читаем и не храним данные других пользователей или каналов YouTube. На нашем сервере хранятся только ключи доступа к нашему каналу (их не видно в браузере) и номера загруженных роликов со ссылками. Ключи удаляются, когда мы отключаем канал; доступ можно отозвать в любой момент на странице <a href="https://myaccount.google.com/permissions" rel="noopener">настроек безопасности Google</a>.</p>
+<p>Пользуясь YouTube через наши ролики или ссылки, ты соглашаешься с <a href="https://www.youtube.com/t/terms" rel="noopener">Условиями использования YouTube</a>. Как Google обрабатывает данные, описано в <a href="https://policies.google.com/privacy" rel="noopener">Политике конфиденциальности Google</a>.</p>
+
+<h2 id="changes">14. Изменения</h2>
 <p>Если мы изменим эту политику, обновим дату вверху. О важных изменениях расскажем в приложении или письмом.</p>
 </div>
 
@@ -143,6 +149,7 @@
 <li><a href="#rights-en">Your rights and deleting your account</a></li>
 <li><a href="#age-en">Age</a></li>
 <li><a href="#analytics-en">Ads, cookies and analytics</a></li>
+<li><a href="#youtube-en">Our YouTube channel and the YouTube API</a></li>
 <li><a href="#changes-en">Changes</a></li>
 </ol></div>
 
@@ -248,6 +255,11 @@
 <p><b>Our own anonymous counter</b> works without cookies and without Google: a random browser id (kept only on your device), the page, the site you came from, country and city from the network, device type and language. No IP address is stored. Inside the app we count, just as anonymously, which sections are opened and their main actions. No names, emails or texts; sadaqa amounts and «My cycle» are not counted at all.</p>
 <p><b>Browser storage.</b> The app keeps your data in the browser's storage (localStorage, IndexedDB) on your device. The app needs this to work, so it does not require consent.</p>
 
-<h2 id="changes-en">13. Changes</h2>
+<h2 id="youtube-en">13. Our YouTube channel and the YouTube API</h2>
+<p>We publish our short videos on our own channel, <a href="https://www.youtube.com/@livingmuslimapp" rel="noopener">Living Muslim on YouTube</a>. To do this, an internal tool used only by the owner (the «Safir» assistant in our admin panel) uses YouTube API Services. App users do not use this tool, and it never gets access to their Google or YouTube accounts.</p>
+<p>Through the YouTube API we work only with our own channel: we upload videos that the owner has reviewed and approved (videos.insert) and read our channel's name once (channels.list). We do not read or store any data of other YouTube users or channels. Our server stores only the access tokens for our channel (never shown in a browser) and the IDs and links of the uploaded videos. The tokens are deleted when we disconnect the channel, and access can be revoked at any time on the <a href="https://myaccount.google.com/permissions" rel="noopener">Google security settings page</a>.</p>
+<p>By using YouTube through our videos or links you agree to the <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms of Service</a>. How Google handles data is described in the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>.</p>
+
+<h2 id="changes-en">14. Changes</h2>
 <p>If we change this policy, we update the date at the top. We tell you about important changes in the app or by email.</p>
 </div>

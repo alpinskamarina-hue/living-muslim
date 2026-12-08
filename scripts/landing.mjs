@@ -13,7 +13,7 @@ copyFileSync('landing/index.html', 'dist/index.html');
     ADDR_RU: 'ул. «Брегова» № 39, 9101 гр. Бяла, обл. Варна, Болгария', ADDR_EN: '39 Bregova St., 9101 Byala, Varna Province, Bulgaria',
     MGR_RU: 'Илгиз Юсупов', MGR_EN: 'Ilgiz Yusupov',
     HELLO: 'hello@living-muslim.app', ADMIN: 'admin@living-muslim.app',
-    DATE_RU: '6 декабря 2026', DATE_EN: '6 December 2026',
+    DATE_RU: '8 декабря 2026', DATE_EN: '8 December 2026',
   };
   const PAGES = [
     ['privacy', 'Конфиденциальность', 'Privacy', 'Какие данные хранит Living Muslim, где и зачем. Privacy policy of Living Muslim.'],
