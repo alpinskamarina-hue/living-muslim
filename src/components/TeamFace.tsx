@@ -5,7 +5,7 @@ import { useId } from 'react';
 // a gold badge with the role sign. Own: the role colour and the role sign.
 // A new assistant = one entry in TEAM below; everything else is drawn by <TeamFace id="…" />.
 
-export type TeamSign = 'list' | 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe' | 'mail' | 'horn' | 'seo' | 'scales';
+export type TeamSign = 'list' | 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe' | 'mail' | 'horn' | 'seo' | 'scales' | 'play';
 export type TeamLook = 'brother' | 'brother2' | 'brother3' | 'sister' | 'pair';
 export interface TeamMember { name: string; role: string; c1: string; c2: string; sign: TeamSign; look: TeamLook }
 
@@ -24,6 +24,8 @@ export const TEAM: Record<string, TeamMember> = {
   // Башир, the marketer (hired 06.12.2026)
   bashir: { name: 'Башир', role: 'маркетолог', c1: '#2f9a8f', c2: '#0b4f4a', sign: 'horn', look: 'brother2' },
   // Рашид, SEO и GEO (hired 07.12.2026)
+  // Сафир = соцсети since 08.12.2026 (src/safir.ts, components/AdminSafir.tsx, api/_safir.js, supabase/safir.sql).
+  safir: { name: 'Сафир', role: 'соцсети', c1: '#c2416e', c2: '#7a1d43', sign: 'play', look: 'brother' },
   rashid: { name: 'Рашид', role: 'SEO и GEO', c1: '#8a5fb8', c2: '#3d2260', sign: 'seo', look: 'brother' },
   // Мухтасиб, the moderator (hired 07.12.2026)
   muhtasib: { name: 'Мухтасиб', role: 'модератор', c1: '#8a5a24', c2: '#4a2c0c', sign: 'scales', look: 'brother3' },
@@ -41,6 +43,7 @@ const SIGN: Record<TeamSign, JSX.Element> = {
   heart: <path d="M12 20 C5 15 3 11 4.5 8 C6 5 10 5 12 8 C14 5 18 5 19.5 8 C21 11 19 15 12 20Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />,
   mail: <><rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 7 L12 13 L20 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></>,
   horn: <><path d="M4 10 V14 H7 L15 18 V6 L7 10 Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M18 9 C19.5 10.5 19.5 13.5 18 15 M8 14 L9 19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></>,
+  play: <><rect x="3.5" y="5" width="17" height="14" rx="3.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M10 9 L15.5 12 L10 15 Z" fill="currentColor" /></>,
   seo: <><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M15.3 15.3 L21 21" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /><polyline points="7,13 9.5,10.5 11,12 14,8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>,
   scales: <><path d="M12 3 V20 M7 20 H17 M5 7 H19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M5 7 L2.5 13 H7.5 Z M19 7 L16.5 13 H21.5 Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></>,
   globe: <><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 12 H20 M12 4 C8 8 8 16 12 20 C16 16 16 8 12 4" fill="none" stroke="currentColor" strokeWidth="1.7" /></>,

@@ -14,7 +14,7 @@ async function rpc(fn, args) {
 }
 
 /** Which sources of the model (aiClient(src)) belong to which assistant. */
-export const AGENT_SRC = { hakim: ['hakim', 'blog'], katiba: ['katiba'], amin: ['amin'], khabar: ['khabar'], bashir: ['bashir'], rashid: ['rashid'], muhtasib: ['muhtasib'], khadija: ['hq'], khazin: [] };
+export const AGENT_SRC = { hakim: ['hakim', 'blog'], katiba: ['katiba'], amin: ['amin'], khabar: ['khabar'], bashir: ['bashir'], safir: ['safir'], rashid: ['rashid'], muhtasib: ['muhtasib'], khadija: ['hq'], khazin: [] };
 export const SRC_AGENT = Object.fromEntries(Object.entries(AGENT_SRC).flatMap(([a, ss]) => ss.map((s) => [s, a])));
 /** These watch over safety and money: a pause of at most 7 days, never paused by the automatic rules. */
 export const GUARDS = new Set(['hakim', 'muhtasib', 'khadija']);
@@ -22,7 +22,7 @@ const SHE = new Set(['khadija', 'katiba']);
 const back = (a) => (SHE.has(a) ? 'вернулась' : 'вернулся');
 const spent = (a) => (SHE.has(a) ? 'потратила' : 'потратил');
 const offed = (a) => (SHE.has(a) ? 'выключена' : 'выключен');
-export const NOM = { khadija: 'Хадиджа', hakim: 'Хаким', katiba: 'Марьям Катиба', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', rashid: 'Рашид', muhtasib: 'Мухтасиб', khazin: 'Хазин' };
+export const NOM = { khadija: 'Хадиджа', hakim: 'Хаким', katiba: 'Марьям Катиба', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', rashid: 'Рашид', muhtasib: 'Мухтасиб', khazin: 'Хазин' };
 
 /** The entry of an assistant if it is paused or off right now, else null. */
 export function pausedEntry(S, agent, now = Date.now()) {

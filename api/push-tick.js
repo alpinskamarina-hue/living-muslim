@@ -13,6 +13,7 @@ import { blogCron } from './_blog.js';
 import { khazinCron } from './_khazin.js';
 import { khabarCron } from './_khabar.js';
 import { bashirCron } from './_bashir.js';
+import { safirCron, safirCallback } from './_safir.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron } from './_muhtasib.js';
 import { khadijaCron } from './_khadija.js';
@@ -414,6 +415,13 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.redirect(302, to);
   }
+  // Сафир: Google / Instagram send the owner back here after «Разрешить» (vercel.json /safir/yt|ig → ?safir=yt|ig).
+  if (req.query?.safir === 'yt' || req.query?.safir === 'ig') {
+    const p = req.query.safir;
+    const to = await safirCallback(secret, p, req.query).catch((e) => { console.error('safir cb', e?.message); return `https://living-muslim.app/app/?go=safir&safir=${p}-error`; });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(302, to);
+  }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
   webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
 
@@ -460,6 +468,8 @@ export default async function handler(req, res) {
   // Башир (маркетолог): at the chosen hours finds questions online and drafts replies for the owner (api/_bashir.js). Never posts.
   const bashir = off('bashir') ? 'paused' : await bashirCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('bashir') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
+  // Сафир (соцсети): план недели, сценарии, видео через AI Gateway, публикация того, что владелец отправил (api/_safir.js).
+  const safir = await safirCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('safir') : null, oidc, { paused: off('safir') }).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   const khadija = off('khadija') ? 'paused' : await khadijaCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
   const rashid = off('rashid') ? 'paused' : await rashidCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('rashid') : null, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
@@ -467,5 +477,5 @@ export default async function handler(req, res) {
   const muhtasib = off('muhtasib') ? 'paused' : await muhtasibCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muhtasib') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // «Связи» (08.12): the assistants' tasks to each other are answered every 15 minutes without the owner (api/_links.js).
   const links = await linksCron(secret, oidc, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, rashid, muhtasib, khadija, links });
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, rashid, muhtasib, khadija, links });
 }

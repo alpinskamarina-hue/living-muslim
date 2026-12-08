@@ -25,8 +25,8 @@ export const KH_DEFAULT = {
 };
 export const khCfg = (S) => { const c = { ...KH_DEFAULT, ...((S && S.kh) || {}) }; c.rules = { ...KH_DEFAULT.rules, ...(((S && S.kh) || {}).rules || {}) }; return c; };
 
-export const AGENT_NAME = { hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы' };
-export const AGENT_NOM = { hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба' };
+export const AGENT_NAME = { hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', safir: 'Сафира', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы' };
+export const AGENT_NOM = { hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба' };
 // answer (08.12): an assistant answered the owner's task (api/_task_run.js).
 const URGENT = new Set(['break', 'security', 'crowd', 'money_bad', 'money_big', 'spend', 'mail_vip', 'safety', 'answer']);
 
@@ -45,6 +45,7 @@ export function guessAgent(title) {
   if (t.startsWith('амин')) return 'amin';
   if (t.startsWith('хабар')) return 'khabar';
   if (t.startsWith('башир')) return 'bashir';
+  if (t.startsWith('сафир')) return 'safir';
   if (t.startsWith('рашид')) return 'rashid';
   if (t.startsWith('мухтасиб')) return 'muhtasib';
   if (t.includes('катиба')) return 'katiba';
