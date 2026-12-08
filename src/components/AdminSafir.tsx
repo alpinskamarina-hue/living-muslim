@@ -172,11 +172,15 @@ export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
   const sc = x.script || {};
   const model = SF_VIDEO[x.model] ? x.model : (s.cfg.model && SF_VIDEO[s.cfg.model] ? s.cfg.model : SF_DEF_VIDEO);
   const dur = sfFitDur(model, x.dur || s.cfg.dur || 8);
-  const act = async (a: 'go' | 'skip' | 'back' | 'plan_ok') => {
-    setBusy(true);
+  const act = async (a: 'go' | 'skip' | 'back' | 'plan_ok' | 'now') => {
+    setBusy(true); setSay('');
     try {
-      if (a === 'go' && (x.status === 'fail' || Object.keys(x.pub?.err || {}).length)) await safirOp({ act: 'unerr', id: x.id, to: x.status === 'fail' ? (x.kind === 'reel' ? 'ready' : 'script') : undefined });
-      const r = await safirAct(x.id, a); if (r?.r !== 'ok') alert('Не получилось. Обнови страницу.');
+      // «Опубликовать сейчас»: a scheduled one is taken back first, then it goes with the time «now» (the minute cron sends it)
+      if (a === 'now' && x.status === 'sched') await safirAct(x.id, 'back');
+      if ((a === 'go' || a === 'now') && (x.status === 'fail' || Object.keys(x.pub?.err || {}).length)) await safirOp({ act: 'unerr', id: x.id, to: x.status === 'fail' ? (x.kind === 'reel' ? 'ready' : 'script') : undefined });
+      const r = a === 'now' ? await safirAct(x.id, 'go', new Date().toISOString()) : await safirAct(x.id, a);
+      if (r?.r !== 'ok') alert('Не получилось. Обнови страницу.');
+      else if (a === 'now') setSay('Отправляю: выйдет в течение минуты.');
     } catch { alert('Нет связи.'); }
     setBusy(false); reload();
   };
@@ -222,13 +226,13 @@ export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
         {x.status === 'plan' && <><button type="button" className="p" disabled={busy} onClick={() => act('plan_ok')}>Утвердить</button><button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button></>}
         {x.kind === 'reel' && x.status === 'script' && <button type="button" className="p" disabled={busy} onClick={shoot}>Снимать · {usd(sfEst(model, dur))}</button>}
         {x.kind === 'reel' && x.status === 'fail' && x.script?.video_prompt && !x.media?.video && <button type="button" className="p" disabled={busy} onClick={shoot}>Снять ещё раз · {usd(sfEst(model, dur))}</button>}
-        {(x.status === 'ready' || (x.kind === 'tg' && x.status === 'script')) && <button type="button" className="p" disabled={busy} onClick={() => act('go')}>Опубликовать</button>}
-        {x.status === 'fail' && (x.kind === 'tg' ? Boolean(x.script?.text || x.script?.slides?.length) : Boolean(x.media?.video)) && <button type="button" className="p" disabled={busy} onClick={() => act('go')}>Опубликовать ещё раз</button>}
+        {(x.status === 'ready' || (x.kind === 'tg' && x.status === 'script')) && <><button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать сейчас</button><button type="button" disabled={busy} onClick={() => act('go')}>По расписанию · {when(x.at)}</button></>}
+        {x.status === 'fail' && (x.kind === 'tg' ? Boolean(x.script?.text || x.script?.slides?.length) : Boolean(x.media?.video)) && <button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать сейчас</button>}
         {x.kind === 'reel' && x.status === 'ready' && <button type="button" disabled={busy} onClick={shoot}>Снять заново</button>}
         {['script', 'ready', 'fail'].includes(x.status) && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
         {['todo', 'script', 'ready', 'fail'].includes(x.status) && <button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button>}
       </div>
-      {x.status === 'sched' && <div className="kt-done"><span>⏱ Выйдет {when(x.at)} · <Plats x={x} /></span><button type="button" className="link-btn" disabled={busy} onClick={() => act('back')}>Отменить</button></div>}
+      {x.status === 'sched' && <div className="kt-done"><span>⏱ Выйдет {when(x.at)} · <Plats x={x} /></span>{Date.parse(x.at || '') > Date.now() + 60000 && <button type="button" className="link-btn" disabled={busy} onClick={() => act('now')}>Сейчас</button>}<button type="button" className="link-btn" disabled={busy} onClick={() => act('back')}>Отменить</button></div>}
       {x.status === 'out' && <div className="kt-done sf-out"><span>✓ Вышло {when(x.at)}</span>{SF_PLATS.filter((p) => x.pub?.[p]?.url || x.pub?.[p]?.id).map((p) => x.pub[p]?.url ? <a key={p} href={x.pub[p]!.url} target="_blank" rel="noopener">{SF_PLAT[p][0]}</a> : <span key={p}>{SF_PLAT[p][0]} ✓</span>)}</div>}
       {errs.length > 0 && <p className="tiny hk-warn">{errs.map(([p, e]) => `${SF_PLAT[p][0]}: ${e.m}${e.n >= 3 ? ' (3 попытки, сдался)' : ''}`).join(' · ')}</p>}
       {x.status === 'skip' && <div className="kt-done"><span>Убрано</span><button type="button" className="link-btn" disabled={busy} onClick={() => act('back')}>Вернуть</button></div>}
