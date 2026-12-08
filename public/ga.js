@@ -1,7 +1,7 @@
 // Living Muslim: Google Analytics 4 and PostHog with consent (GDPR). Usage: <script src="/ga.js" defer></script>
 // Nothing goes to Google or PostHog until the visitor taps «Принять» / «Accept» on the small bottom bar.
 // PostHog (EU cloud, project «Living Muslim»): product analytics — which screens people open, funnels, retention,
-// session replay is off. The app sends its section events through window.posthog (src/usage.ts).
+// session replay is off, clicked elements are sent without their text. The app sends its section events through window.posthog (src/usage.ts).
 // The choice is kept on the device (localStorage lm.consent = 'yes' | 'no'); «Отказаться» means GA never loads.
 // Consent Mode v2: defaults are 'denied', switched to 'granted' for analytics only (no ads, no ad personalisation).
 // Change the choice later: Privacy page → «Настройки cookies», or call window.lmConsent() from anywhere.
@@ -40,6 +40,9 @@
       capture_pageview: true,
       capture_pageleave: true,
       autocapture: true,
+      // Never send what is written on screen: clicks in chats, DMs, nikah, assistant carry no message text.
+      mask_all_text: true,
+      mask_all_element_attributes: true,
       disable_session_recording: true,
       persistence: 'localStorage+cookie',
       opt_out_capturing_by_default: false
