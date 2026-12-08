@@ -376,7 +376,7 @@ function like(a: string, b: string) {
   const x = words(a), y = words(b);
   if (x.size < 2 || y.size < 2) return 0;
   let n = 0; x.forEach((w) => { if (y.has(w)) n += 1; });
-  return n / Math.min(x.size, y.size);
+  return n >= 3 ? n / Math.min(x.size, y.size) : 0;
 }
 const KEEP = 'lm-skill-keep';
 const GEN: Record<LnAgent, string> = { khadija: 'Хадиджи', hakim: 'Хакима', katiba: 'Катибы', amin: 'Амина', khazin: 'Хазина', khabar: 'Хабара', bashir: 'Башира', rashid: 'Рашида', muhtasib: 'Мухтасиба', all: 'команды' };
@@ -397,7 +397,7 @@ function Skills({ agent, s, reload }: { agent: LnAgent; s: LnState; reload: () =
   const pairs: [LnRule, LnRule][] = [];
   for (let i = 0; i < mine.length && pairs.length < 3; i++) for (let j = i + 1; j < mine.length && pairs.length < 3; j++) {
     const a = mine[i], b = mine[j];
-    if (!k.includes(`${a.id}-${b.id}`) && like(a.t, b.t) >= 0.6 && !pairs.some(([x, y]) => [x.id, y.id].some((id) => id === a.id || id === b.id))) pairs.push([a, b]);
+    if (!k.includes(`${a.id}-${b.id}`) && like(a.t, b.t) >= 0.7 && !pairs.some(([x, y]) => [x.id, y.id].some((id) => id === a.id || id === b.id))) pairs.push([a, b]);
   }
   const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); await reload(); } catch { alert('Не сохранилось. Проверь интернет.'); } setBusy(false); };
   const merge = (a: LnRule, b: LnRule) => run(async () => {
@@ -410,7 +410,7 @@ function Skills({ agent, s, reload }: { agent: LnAgent; s: LnState; reload: () =
     <div className="aln-skills">
       <div className="aln-sk-top">
         <b>{on.length}</b>
-        <span>{lnN(on.length, 'правило', 'правила', 'правил')} у {GEN[agent]}{on.length > SKILL_CAP ? `, в работу идут ${SKILL_CAP}: те, что подходят к задаче` : ', все идут в работу'}.
+        <span>{lnN(on.length, 'правило', 'правила', 'правил').replace(/^\d+ /, '')} у {GEN[agent]}{on.length > SKILL_CAP ? `, в работу идут ${SKILL_CAP}: те, что подходят к задаче` : ', все идут в работу'}.
           <small>Каждое правило уходит в каждый вопрос модели и стоит денег. Лишние лучше выключить.</small></span>
       </div>
       {work.length > 0 && <>
