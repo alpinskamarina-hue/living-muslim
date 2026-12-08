@@ -13,7 +13,7 @@ import { RashidInbox, TaskAnswer, TaskOffer } from './RashidInbox';
 import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
 import {
   RS_DAT, RS_ST, RS_TO, RS_WHERE, rsFrom, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksAnswer, rsTasksFor, rsTasksNew, rsTasksPatch, scInspect,
-  type RashidState, type RsAdvice, type RsBing, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl,
+  type RashidState, type RsAdvice, type RsBing, type RsYandex, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl,
 } from '../rashid';
 
 const TZ = 'Europe/Amsterdam';
@@ -135,6 +135,27 @@ function BingBox({ b, run, busy }: { b?: RsBing | null; run: (w: string) => void
   );
 }
 
+const YA_HOME = 'https://webmaster.yandex.ru/site/https:living-muslim.app:443/dashboard/';
+function YandexBox({ y, err: e, run, busy }: { y?: RsYandex; err?: string; run: (w: string) => void; busy: string }) {
+  const btn = <button type="button" className="link-btn" disabled={!!busy} onClick={() => run('yandex')}>{busy === 'yandex' ? 'Смотрю…' : 'Проверить сейчас'}</button>;
+  if (!y) return <p className="tiny">Яндекс: Рашид смотрит каждый день в 07:35. {e ? `Ошибка: ${e}. ` : ''}{btn} · <a href={YA_HOME} target="_blank" rel="noopener noreferrer">Вебмастер ›</a></p>;
+  const sm = (y.sitemaps || []);
+  return (
+    <>
+      <div className="hq-sec"><span>Яндекс</span><i>{dm(y.at.slice(0, 10))} {hm(y.at)} · <a href={YA_HOME} target="_blank" rel="noopener noreferrer">открыть ›</a></i></div>
+      <div className="kh-kv">
+        <div><b>{y.searchable == null ? '—' : nf(y.searchable)}</b>страниц в поиске</div>
+        <div><b>{y.excluded == null ? '—' : nf(y.excluded)}</b>исключено</div>
+        <div><b>{y.sent.length}</b>на переобход сегодня{y.quota ? <small> из {y.quota.daily}</small> : null}</div>
+      </div>
+      {sm.length > 0 && <p className="tiny">Карты сайта: {sm.map((x) => `${x.url.replace('https://living-muslim.app', '')} — ${x.st}`).join(' · ')}{sm.some((x) => x.st === 'не дал') ? '. Яндекс пока не даёт добавить, Рашид пробует каждый день.' : ''}</p>}
+      {(y.problems || []).length > 0 && <p className="tiny">Проблемы в Яндексе: {y.problems!.map((x) => x.code).join(', ')}</p>}
+      {y.errors.length > 0 && <p className="tiny">Яндекс ответил не на всё: {y.errors[0]}</p>}
+      <p className="tiny">{btn}</p>
+    </>
+  );
+}
+
 function Today({ s, reload, run, busy }: { s: RashidState; reload: () => void; run: (w: string) => void; busy: string }) {
   const d = s.days[0]?.v;
   const g = d?.gsc;
@@ -155,6 +176,7 @@ function Today({ s, reload, run, busy }: { s: RashidState; reload: () => void; r
         </div>
       )}
       <BingBox b={d?.bing} run={run} busy={busy} />
+      <YandexBox y={s.st.yandex} err={s.st.yandex_err} run={run} busy={busy} />
       {g && <><div className="hq-sec"><span>Показы за 14 дней</span><i>данные Google до {dm(g.until)}</i></div><Spark pts={g.spark} /></>}
       {!g && <p className="tiny">Цифры Search Console появятся после утреннего разбора (07:45). {s.days.length ? '' : <button type="button" className="link-btn" disabled={!!busy} onClick={() => run('day')}>Разобрать сейчас</button>}</p>}
       {d?.summary && <div className="rsd-say"><TeamFace id="rashid" size={22} /><p>{d.summary}</p></div>}
