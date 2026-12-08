@@ -13,7 +13,7 @@ import { RashidInbox, TaskAnswer, TaskOffer } from './RashidInbox';
 import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
 import {
   RS_DAT, RS_ST, RS_TO, RS_WHERE, rsFrom, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksAnswer, rsTasksFor, rsTasksNew, rsTasksPatch, scInspect,
-  type RashidState, type RsAdvice, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl,
+  type RashidState, type RsAdvice, type RsBing, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl,
 } from '../rashid';
 
 const TZ = 'Europe/Amsterdam';
@@ -117,6 +117,24 @@ function SecBox({ sec, list }: { sec: RsSec; list: RsUrl[] }) {
   );
 }
 
+const BING_HOME = 'https://www.bing.com/webmasters/home?siteUrl=https://living-muslim.app/';
+function BingBox({ b, run, busy }: { b?: RsBing | null; run: (w: string) => void; busy: string }) {
+  if (!b) return <p className="tiny">Bing: цифры появятся после утреннего разбора (07:45). <button type="button" className="link-btn" disabled={!!busy} onClick={() => run('day')}>{busy === 'day' ? 'Разбираю…' : 'Разобрать сейчас'}</button> · <a href={BING_HOME} target="_blank" rel="noopener noreferrer">Bing Webmaster ›</a></p>;
+  return (
+    <>
+      <div className="hq-sec"><span>Bing</span><i>данные до {dm(b.until)} · <a href={BING_HOME} target="_blank" rel="noopener noreferrer">открыть ›</a></i></div>
+      <div className="kh-kv">
+        <div><b>{nf(b.week.impr)}</b>показов, 7 дн.<small className="rsd-d">{pct(b.week.impr, b.prev.impr)}</small></div>
+        <div><b>{nf(b.week.clicks)}</b>кликов, 7 дн.<small className="rsd-d">{pct(b.week.clicks, b.prev.clicks)}</small></div>
+        <div><b>{b.index == null ? '—' : nf(b.index)}</b>в индексе Bing</div>
+      </div>
+      {b.issues.length > 0 && <p className="tiny">Ошибки сканирования в Bing: {b.issues.length}. {b.issues.slice(0, 3).map((x) => `${x.url} (${x.code || x.issues.join(', ')})`).join(' · ')}</p>}
+      <p className="tiny">Цитаты в Copilot Bing пока не отдаёт роботам: смотри <a href="https://www.bing.com/webmasters/aiperformance?siteUrl=https://living-muslim.app/" target="_blank" rel="noopener noreferrer">AI Performance ›</a></p>
+      {b.errors.length > 0 && <p className="tiny">Bing ответил не на всё: {b.errors[0]}</p>}
+    </>
+  );
+}
+
 function Today({ s, reload, run, busy }: { s: RashidState; reload: () => void; run: (w: string) => void; busy: string }) {
   const d = s.days[0]?.v;
   const g = d?.gsc;
@@ -136,6 +154,7 @@ function Today({ s, reload, run, busy }: { s: RashidState; reload: () => void; r
           <div><b>{g.near.length}</b>почти в топ-10</div>
         </div>
       )}
+      <BingBox b={d?.bing} run={run} busy={busy} />
       {g && <><div className="hq-sec"><span>Показы за 14 дней</span><i>данные Google до {dm(g.until)}</i></div><Spark pts={g.spark} /></>}
       {!g && <p className="tiny">Цифры Search Console появятся после утреннего разбора (07:45). {s.days.length ? '' : <button type="button" className="link-btn" disabled={!!busy} onClick={() => run('day')}>Разобрать сейчас</button>}</p>}
       {d?.summary && <div className="rsd-say"><TeamFace id="rashid" size={22} /><p>{d.summary}</p></div>}
@@ -191,6 +210,13 @@ function Queries({ s, run, busy }: { s: RashidState; run: (w: string) => void; b
           <div className="hq-sec"><span>Страны</span><i>показы · клики</i></div>
           <div className="kh-chips rsd-cc">{g.countries.map((c) => <span key={c.c}>{c.c.toUpperCase()} {c.impr} · {c.clicks}</span>)}</div>
         </>}
+      </>}
+      {(s.days[0]?.v?.bing?.queries || []).length > 0 && <>
+        <div className="hq-sec"><span>Запросы в Bing · 7 дней</span><i>через Bing ищут ChatGPT и Copilot</i></div>
+        <div className="rsd-tbl">
+          <div className="rsd-tr h"><span>Запрос</span><span>Место</span><span>Клики</span><span>Показы</span></div>
+          {s.days[0]!.v!.bing!.queries.filter((q) => f === 'all' || (f === 'ru' ? isRu(q.q) : !isRu(q.q))).slice(0, all ? 60 : 10).map((q) => <div key={q.q} className="rsd-tr"><span>{q.q}</span><span>{Math.round(q.pos)}</span><span>{q.clicks}</span><span>{q.impr}</span></div>)}
+        </div>
       </>}
       <div className="hq-sec"><span>Места в Google</span><i>{serp ? `Treg · ${dm(serp.at)}` : 'по понедельникам'}</i></div>
       {!serp && <p className="tiny">Каждый понедельник в 07:30 Рашид смотрит, на каком мы месте по {(s.cfg.track?.length || DEFAULT_TRACK.length)} запросам (топ-30 Google, телефон).</p>}

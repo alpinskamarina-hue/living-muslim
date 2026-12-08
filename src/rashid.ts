@@ -50,8 +50,14 @@ export interface RsGsc {
   spark: { d: string; impr: number; clicks: number }[]; pages: number; pages_by: Partial<Record<RsSec, number>>;
   queries: RsQuery[]; near: RsQuery[]; countries: { c: string; impr: number; clicks: number }[];
 }
+export interface RsBing {
+  at: string; until: string; week: { clicks: number; impr: number }; prev: { clicks: number; impr: number };
+  spark: { d: string; clicks: number; impr: number }[]; queries: { q: string; clicks: number; impr: number; pos: number }[];
+  near: { q: string; clicks: number; impr: number; pos: number }[]; pages: { url: string; clicks: number; impr: number }[]; pages_n: number;
+  index: number | null; crawl7: number; issues: { url: string; code: number; issues: string[] }[]; errors: string[];
+}
 export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
-export interface RsDay { at: string; gsc: RsGsc; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
+export interface RsDay { at: string; gsc: RsGsc; bing?: RsBing | null; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
 /** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
 export type RsTaskSt = 'new' | 'ok' | 'took' | 'done' | 'no';
 export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean }
