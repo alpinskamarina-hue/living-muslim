@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-08',
+    t: 'Новый SQL в моём списке: hq-users (Штаб → Аналитика и Пользователи) и team-pause (пауза помощников). Отказ человека от согласия («Не сейчас») больше не считаю ошибкой браузера.',
+  },
+  {
     at: '2026-12-07',
     t: 'Новые страницы в моём списке: /news (новости Хабара), /privacy, /terms, /rules, /contacts, /ramadan-2027, /namaz, /dua, /hq (Штаб). Проверяю их каждые 15 минут.',
   },

@@ -78,7 +78,7 @@ export const SERVICES = [
   { k: 'namaz', name: 'Как совершать намаз', path: '/namaz', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=namaz; /how-to-pray ведёт туда же.' },
   { k: 'dua', name: 'Дуа', path: '/dua', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=dua, отдельные дуа /dua/<слаг>.' },
   { k: 'legal', name: 'Документы (условия, конфиденциальность, правила, контакты)', path: '/terms', expect: '<html', sql: ['consent'], deps: [], note: 'Статичные /terms.html, /privacy.html, /rules.html, /contacts.html; согласие вошедших с версией документов — consent.sql (lm_consent_set, lm_consent_mine).' },
-  { k: 'hq', name: 'Штаб команды', path: '/hq', expect: '<div id="root"', sql: ['team', 'bashir', 'khabar', 'rashid', 'muhtasib'], deps: ['anthropic'], note: 'Приложение /app на адресе /hq: «Штаб» владельца и команды (роли и права team.sql, журнал), помощники Хадиджа, Хаким, Катиба, Амин, Хазин, Хабар (khabar.sql), Башир (bashir.sql), Рашид SEO и GEO (rashid.sql), Мухтасиб модератор (muhtasib.sql).' },
+  { k: 'hq', name: 'Штаб команды', path: '/hq', expect: '<div id="root"', sql: ['team', 'bashir', 'khabar', 'rashid', 'muhtasib', 'hq-users', 'team-pause'], deps: ['anthropic'], note: 'Приложение /app на адресе /hq: «Штаб» владельца и команды (роли и права team.sql, журнал; «Аналитика» и «Пользователи» hq-users.sql: lm_hq_stats, lm_hq_users; пауза и выключение помощников team-pause.sql: lm_admin_agent_pause, lm_agent_pause_srv), помощники Хадиджа, Хаким, Катиба, Амин, Хазин, Хабар (khabar.sql), Башир (bashir.sql), Рашид SEO и GEO (rashid.sql), Мухтасиб модератор (muhtasib.sql).' },
   { k: 'uposts', name: 'Лента постов людей', path: null, sql: ['user-posts', 'reactions8', 'stories-video'], deps: [], note: 'Посты каждого человека в «Круг» → «Лента» (user-posts.sql: lm_upost_feed, lm_upost_add, жалобы lm_upost_report, проверка владельцем lm_admin_uposts), 8 реакций (reactions8.sql), видео-сторис до 30 с (stories-video.sql).' },
   { k: 'crypto', name: 'Оплата криптой (NOWPayments)', path: null, sql: ['crypto-pay', 'crypto-more', 'crypto-monthly'], deps: ['nowpayments'], note: 'Pro/семья криптой (crypto-pay.sql), круг основателей и садака криптой (crypto-more.sql), «каждый месяц криптой» с напоминанием (crypto-monthly.sql); статусы оплат обновляет Хазин.' },
   { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js).' },
@@ -98,6 +98,8 @@ export const SQL_FNS = {
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
   feedback: 'lm_fb_send', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
+  // 08.12 (утренний разбор): Штаб → Аналитика и Пользователи, пауза помощников.
+  'hq-users': 'lm_hq_users', 'team-pause': 'lm_admin_agent_pauses',
   // 07.12 (Хаким учится): the SQL files he did not know yet.
   bashir: 'lm_bashir_state', rashid: 'lm_rashid_state', muhtasib: 'lm_mh_state', consent: 'lm_consent_set', 'crypto-pay': 'lm_crypto_prepare', 'crypto-more': 'lm_crypto_prepare_ref',
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
@@ -628,7 +630,8 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
   if (client) {
     try {
       const r = await client.messages.create({
-        model: SONNET, max_tokens: 1500,
+        // 08.12: with 1500 the summary came back without any text (out=1500) and the plain fallback went out instead.
+        model: SONNET, max_tokens: 4000,
         system: learn ? `${HAKIM_VOICE}\n${learn}` : HAKIM_VOICE,
         messages: [{ role: 'user', content: `Write the morning summary for ${a.day} about yesterday (UTC day ${k.day}). Each part a short paragraph:
 1) «Ас-саляму алейкум, Ильгиз.» and whether everything works now (from open_incidents and checks_last_24h).
@@ -645,6 +648,7 @@ ${JSON.stringify(input).slice(0, 60000)}` }],
       });
       logUsage('hakim-morning', SONNET, r.usage);
       text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+      if (!text || r.stop_reason === 'max_tokens') console.error('hakim morning: no full text', r.stop_reason, r.content.map((c) => c.type).join(','), text.length);
     } catch (e) { console.error('hakim morning model', e?.status, e?.message); }
   }
   if (!text) {

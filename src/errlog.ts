@@ -86,6 +86,8 @@ export function startErrorLog() {
     const r = e.reason as { message?: string; stack?: string } | string | undefined;
     const msg = typeof r === 'string' ? r : r?.message || '';
     if (STALE_MSG.test(msg) && staleReload()) return;
+    // The person chose «Не сейчас» in the consent sheet (cloud.ts ensureId): their choice, not an error (08.12).
+    if (msg === 'consent') return;
     const at = typeof r === 'object' && r?.stack ? /\((https?:[^)]+)\)|at (https?:\S+)/.exec(r.stack) : null;
     send(msg ? `Promise: ${msg}` : '', at ? where(at[1] || at[2]) : '');
   });
