@@ -129,6 +129,7 @@ function BingBox({ b }: { b?: RsBing | null }) {
         <div><b>{b.index == null ? '—' : nf(b.index)}</b>в индексе Bing</div>
       </div>
       {b.issues.length > 0 && <p className="tiny">Ошибки сканирования в Bing: {b.issues.length}. {b.issues.slice(0, 3).map((x) => `${x.url} (${x.code || x.issues.join(', ')})`).join(' · ')}</p>}
+      <p className="tiny">Цитаты в Copilot Bing пока не отдаёт роботам: смотри <a href="https://www.bing.com/webmasters/aiperformance?siteUrl=https://living-muslim.app/" target="_blank" rel="noopener noreferrer">AI Performance ›</a></p>
       {b.errors.length > 0 && <p className="tiny">Bing ответил не на всё: {b.errors[0]}</p>}
     </>
   );

@@ -7,7 +7,7 @@ const BASE = 'https://ssl.bing.com/webmaster/api.svc/json/';
 export const BING_SITE = 'https://living-muslim.app/';
 const READ = new Set(['GetQueryStats', 'GetRankAndTrafficStats', 'GetPageStats', 'GetCrawlStats', 'GetCrawlIssues', 'GetUrlInfo']);
 export const bingOn = () => Boolean(process.env.BING_WMT_KEY);
-export const BING_AI_URL = `https://www.bing.com/webmasters/aiperformance?siteUrl=${encodeURIComponent(BING_SITE)}`;
+export const BING_AI_URL = `https://www.bing.com/webmasters/aiperformance?siteUrl=${encodeURIComponent(BING_SITE)}`; // checked 08.12
 
 async function call(method, params = {}, fetcher = fetch) {
   if (!READ.has(method)) throw new Error(`bing: ${method} is not a read method`);
