@@ -18,6 +18,7 @@ import { notify } from './_hakim.js';
 import { googleToken } from './_ga.js';
 import { GSC_SCOPES, googleIndexed, indexNow, parseArticle, rawFile, resubmitSitemap } from './_blog.js';
 import { costOf } from './_aicost.js';
+import { bingNumbers, bingOn, bingLine } from './_bing.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
 import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave } from './_rashid_tasks.js';
 
@@ -318,7 +319,7 @@ const GEOSUM = {
 
 async function daySummary(client, cfg, oidc, a, data) {
   const tok = await googleToken(oidc, GSC_SCOPES);
-  const g = await searchNumbers(tok, a.day);
+  const [g, bing] = await Promise.all([searchNumbers(tok, a.day), bingOn() ? bingNumbers(a.day).catch(() => null) : null]);
   const view = await rpc('lm_rashid_recent', { p_secret: process.env.PUSH_SECRET, p_days: 2 }).catch(() => null);
   const fresh = (view?.urls?.fresh || []).filter((u) => hours(u.first_seen) < 24 * 30);
   const day = (u) => hours(u.first_seen) < 30;
@@ -335,11 +336,12 @@ async function daySummary(client, cfg, oidc, a, data) {
 Неделя ${g.week.from}…${g.until}: показов ${g.week.impr}, кликов ${g.week.clicks}; неделя до: показов ${g.prev.impr}, кликов ${g.prev.clicks}. Страниц с показами за 28 дней: ${g.pages}.
 Почти в топ-10 (места 9–20): ${JSON.stringify(g.near)}.
 Главные запросы (q, клики, показы, место, место неделю назад): ${JSON.stringify(g.queries.slice(0, 30))}.
+${bingLine(bing)} (Через Bing ищут ChatGPT и Copilot, поэтому Bing важен для ИИ-поиска.)
 Напиши summary (1–2 предложения) и до 4 советов на сегодня: только то, что реально сдвинет поиск. Кому: hakim (техника, текст на странице сервиса, ссылки), blog (тема или правка для проекта SEO Geo), khabar (новости), bashir (упоминания на других сайтах), owner (решает сам). Если сказать нечего, советов нет.`,
     });
     ai = { summary: clip(json.summary, 400), advice: (json.advice || []).slice(0, 4).map((x) => ({ t: clip(x.t, 1500), why: clip(x.why, 800), to: x.to, url: clip(x.url, 200) })) };
   }
-  const v = { at: new Date().toISOString(), gsc: g, fresh: bySec, stuck, known: data.known, ...ai };
+  const v = { at: new Date().toISOString(), gsc: g, bing, fresh: bySec, stuck, known: data.known, ...ai };
   await rpc('lm_rashid_save', { p_secret: process.env.PUSH_SECRET, p_kv: [{ k: `day:${a.day}`, v }], p_st: { day: a.day } });
   if (ai.summary && (ai.advice.length || stuck.length)) {
     await notify(process.env.PUSH_SECRET, 'Рашид', `${ai.summary}${ai.advice.length ? ` Советов на сегодня: ${ai.advice.length}.` : ''}`, { agent: 'rashid', kind: 'info', url: '/app/?go=rashid' }).catch(() => 0);
@@ -369,6 +371,7 @@ async function weekReport(client, cfg, oidc, a) {
 Цифры (посчитаны кодом, используй только их): ${JSON.stringify(numbers)}.
 Search Console: запросы ${JSON.stringify(g?.queries?.slice(0, 40) || [])}; почти в топ-10 ${JSON.stringify(g?.near || [])}; страны ${JSON.stringify(g?.countries || [])}; страниц с показами по разделам ${JSON.stringify(g?.pages_by || {})}.
 Новые адреса за 30 дней по разделам (n, в Google, не взял): ${JSON.stringify(by)}.
+${bingLine(view?.days?.[0]?.v?.bing || null)}
 Места в Google по запросам, которые мы отслеживаем (Treg): ${JSON.stringify(serp?.rows || [])}.
 ИИ-поиск: ${geo ? JSON.stringify({ named: geo.named, total: geo.total, by: geo.by_engine, summary: geo.summary }) : 'ещё не проверяли'}.
 Статьи, которые я проверил: ${JSON.stringify(revs)}.
@@ -593,6 +596,7 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
         day: view?.days?.[0]?.v ? { day: view.days[0].k, summary: view.days[0].v.summary, week: view.days[0].v.gsc?.week, prev: view.days[0].v.gsc?.prev, near: view.days[0].v.gsc?.near, queries: view.days[0].v.gsc?.queries?.slice(0, 25), advice: view.days[0].v.advice, stuck: view.days[0].v.stuck } : null,
         week: view?.weeks?.[0]?.v ? { head: view.weeks[0].v.head, best: view.weeks[0].v.best, worst: view.weeks[0].v.worst } : null,
         geo: view?.geo?.[0]?.v ? { named: view.geo[0].v.named, total: view.geo[0].v.total, summary: view.geo[0].v.summary, brands: view.geo[0].v.brands } : null,
+        bing: view?.days?.[0]?.v?.bing ? (({ until, week, prev, index, crawl7, near, issues, queries, pages }) => ({ until, week, prev, index, crawl7, near, issues: issues.slice(0, 10), queries: queries.slice(0, 25), pages: pages.slice(0, 10) }))(view.days[0].v.bing) : null,
         serp: view?.serp?.[0]?.v?.rows || null,
         urls: view?.urls?.by || null,
         reviews: Object.values(view?.reviews || {}).slice(0, 6).map((x) => ({ title: x.title, score: x.score, summary: x.summary })),
