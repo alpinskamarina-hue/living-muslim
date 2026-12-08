@@ -18,6 +18,9 @@ async function rpc(fn, args) {
   return t ? JSON.parse(t) : null;
 }
 
+/** The list keeps every open task and the closed ones for 30 days (the board «Сделано», 08.12.2026), at most 200. */
+export const tasksTrim = (list) => (list || []).filter((x) => (x.st !== 'done' && x.st !== 'no') || Date.now() - Date.parse(x.done || x.ans_at || x.at) < 30 * 86400000).slice(0, 200);
+
 /** Sent tasks for one of the team; take = mark «Ждёт» ones as «Взял» with a note where they went. */
 export async function rashidTasksFor(secret, to, { take = '', doneDays = 0 } = {}) {
   const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 });
@@ -75,7 +78,7 @@ export async function teamTaskAdd(secret, x) {
   if (list.some((y) => y.to === x.to && (y.st === 'ok' || y.st === 'took' || y.st === 'new') && (y.url || y.t) === key)) return false;
   const iso = new Date().toISOString();
   const t = { id: `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, to: x.to, t: String(x.t).slice(0, 1500), why: String(x.why || '').slice(0, 800), st: 'ok', at: iso, sent: iso, from: x.from, url: x.url || undefined };
-  await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: [t, ...list].slice(0, 40) } }], p_st: {} });
+  await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: tasksTrim([t, ...list]) } }], p_st: {} });
   return true;
 }
 
@@ -98,7 +101,7 @@ export function stuckLine(list, now = Date.now()) {
   for (const x of stuck) by[x.to] = (by[x.to] || 0) + 1;
   const old = stuck[0];
   const t = String(old.t || '').replace(/\s+/g, ' ');
-  return `Задачи зависли (больше 3 дней): ${Object.entries(by).map(([k, n]) => `${TASK_NAME[k] || k} ${n}`).join(', ')}. Дольше всех: «${t.length > 90 ? `${t.slice(0, 90)}…` : t}» (${TASK_NAME[old.to] || old.to}, ${days(old)} дн., ${old.st === 'took' ? 'взял, не сделал' : 'ещё не взял'}).`;
+  return `Задачи зависли (больше 3 дней): ${Object.entries(by).map(([k, n]) => `${TASK_NAME[k] || k} ${n}`).join(', ')}. Дольше всех: «${t.length > 90 ? `${t.slice(0, 90)}…` : t}» (${TASK_NAME[old.to] || old.to}, ${days(old)} дн., ${old.st === 'took' ? 'взял, не сделал' : 'ещё не взял'}). Все на доске: Штаб → Команда → «Доска задач».`;
 }
 
 /** What every assistant is told when a task comes to it (in the language of its prompts). */

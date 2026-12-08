@@ -10,7 +10,7 @@ const TIMES = ['07:00', '07:30', '08:00', '08:30', '09:00', '10:00'];
 const TIMES_PM = ['18:00', '19:00', '20:00', '20:30', '21:00', '22:00'];
 
 /** The top of «Решить»: Хадиджа's greeting, what came at once and was not opened, what the team brought since her digest. */
-export function KhHead({ kh, wait, onOpen }: { kh: KhState | null; wait: number; onOpen: () => void }) {
+export function KhHead({ kh, wait, onOpen, stuck = 0, onBoard }: { kh: KhState | null; wait: number; onOpen: () => void; stuck?: number; onBoard?: () => void }) {
   const [open, setOpen] = useState(false);
   if (!kh) return null;
   const cfg = khCfg(kh.cfg);
@@ -31,6 +31,7 @@ export function KhHead({ kh, wait, onOpen }: { kh: KhState | null; wait: number;
           <small>{cfg.on ? `Сводки в ${cfg.am} и ${cfg.pm}${last ? ` · последняя в ${hmAms(last.at)}` : ''}` : 'Хадиджа на паузе: помощники пишут тебе сами'}</small>
         </span>
       </button>
+      {stuck > 0 && onBoard && <button type="button" className="kh-fold kh-stuck" onClick={onBoard}><b>Зависли задачи команды: {stuck}</b> дольше 3 дней без движения · Открыть доску ›</button>}
       {urgent.map((x) => (
         <div key={x.id} className="kh-urg"><b>Срочно · {AGENT_RU[x.agent] || x.agent} · {hmAms(x.at)}</b>{x.body}</div>
       ))}

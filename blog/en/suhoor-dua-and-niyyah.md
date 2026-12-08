@@ -1,6 +1,6 @@
 ---
 title: "Suhoor Dua and Niyyah for Fasting: What to Say Before Dawn"
-description: "Is there a special dua for suhoor (sehri)? How to make the niyyah for fasting in Ramadan, the Arabic wording with translation, when to stop eating and what to say before Fajr."
+description: "Is there a special dua for suhoor (sehri)? How to make the niyyah for fasting in Ramadan, the Arabic with translation, and when to stop eating before Fajr."
 date: 2026-12-08
 tag: Ramadan
 cover: c3
@@ -10,7 +10,7 @@ image_caption: "Suhoor before dawn: a light meal, water and a few quiet minutes 
 pair: dua-na-suhur-i-namerenie
 author: ilgiz-yusupov
 draft: true
-answer: "There is no special suhoor dua in the Sunnah. Say \"Bismillah\" before eating and praise Allah after. The niyyah (intention) for fasting is made in the heart at night, before dawn. Many also say \"Wa bi sawmi ghadin nawaytu…\", a wording by scholars, not a hadith. The pre-dawn hour is a blessed time for dua and seeking forgiveness."
+answer: "There is no special suhoor dua in the Sunnah: say \"Bismillah\" before eating and praise Allah after. The niyyah (intention) for fasting is made in the heart at night, before dawn. Many also say \"Wa bi sawmi ghadin nawaytu…\", a wording by scholars, not a hadith."
 try: ramadan
 keywords: [dua for fasting, suhoor dua, sehri dua, niyyah for fasting, intention for fasting ramadan]
 related: [dua-for-breaking-fast, ramadan-timetable-2027]
@@ -21,6 +21,7 @@ sources:
   - { title: "Sunan Abi Dawud 2454", url: "https://sunnah.com/abudawud:2454", note: "intention before dawn" }
   - { title: "Jami at-Tirmidhi 730", url: "https://sunnah.com/tirmidhi:730" }
   - { title: "Sahih al-Bukhari 1923", url: "https://sunnah.com/bukhari:1923", note: "blessing in suhoor" }
+  - { title: "Sahih Muslim 1095", url: "https://sunnah.com/muslim:1095", note: "blessing in suhoor" }
   - { title: "Sahih Muslim 1096", url: "https://sunnah.com/muslim:1096" }
   - { title: "Sahih al-Bukhari 1921", url: "https://sunnah.com/bukhari:1921", note: "suhoor shortly before Fajr" }
   - { title: "Sunan Abi Dawud 2345", url: "https://sunnah.com/abudawud:2345", note: "dates for suhoor" }
@@ -59,7 +60,7 @@ source: Al-Bukhari 5458
 
 The Prophet ﷺ said: "Actions are only by intentions" (Bukhari 1). The niyyah for fasting is a decision in the heart: tomorrow I will fast for Allah. Getting up for suhoor in order to fast already shows that decision.
 
-Hafsah narrated that the Prophet ﷺ said: "Whoever does not resolve to fast before dawn has no fast" (Abu Dawud 2454; Tirmidhi 730). So the intention is usually made at night, before Fajr begins.
+Hafsah narrated that the Prophet ﷺ said: "Whoever does not resolve to fast before dawn has no fast" (Abu Dawud 2454; Tirmidhi 730). So the intention is usually made at night, [before Fajr begins](/en/prayer).
 
 Many Muslims, especially in South Asia, say this wording at sehri:
 
@@ -94,9 +95,9 @@ Scholars differ here. The table only shows their views; choose together with the
 
 ## Until what time can you eat at suhoor?
 
-Allah says: "Eat and drink until the white thread of dawn becomes distinct to you from the black thread. Then complete the fast until the night" (Quran 2:187). You may eat and drink until Fajr time begins. Many timetables also show "imsak" 5 to 10 minutes before Fajr as a safety margin.
+Allah says: "Eat and drink until the white thread of dawn becomes distinct to you from the black thread. Then complete the fast until the night" ([Quran 2:187](/en/quran/2)). You may eat and drink [until Fajr time begins](/en/prayer). Many timetables also show "imsak" 5 to 10 minutes before Fajr as a safety margin.
 
-Find exact suhoor and iftar times for your city in the [Ramadan 2027 timetable](/en/blog/ramadan-timetable-2027/).
+Find exact suhoor and iftar times for your city in the [Ramadan 2027 timetable](/en/blog/ramadan-timetable-2027/) or in the [Ramadan service](/en/ramadan), which shows suhoor and iftar times by city.
 
 <figure class="scheme">
 <svg viewBox="0 0 680 170" role="img" aria-label="The night before a fast: Isha, sleep, suhoor in the last third of the night with dua and niyyah, the start of Fajr">
@@ -117,9 +118,9 @@ Find exact suhoor and iftar times for your city in the [Ramadan 2027 timetable](
 
 Suhoor falls in the last third of the night, and that is a special time. The Prophet ﷺ said that in the last third of every night Allah says: "Who is calling upon Me, that I may answer him? Who is asking of Me, that I may give him? Who is seeking My forgiveness, that I may forgive him?" (Bukhari 1145).
 
-Allah praises those who "seek forgiveness before dawn" (Quran 3:17; 51:18). So after you eat and before Fajr comes in:
+Allah praises those who "seek forgiveness before dawn" ([Quran 3:17](/en/quran/3); [51:18](/en/quran/51)). So after you eat and before Fajr comes in:
 
-1. **Ask for forgiveness.** A simple "Astaghfirullah" a few times is enough.
+1. **Ask for forgiveness.** A simple "Astaghfirullah" a few times is enough; more forms of istighfar are in [Azkar](/en/azkar).
 2. **Make dua in your own words.** For yourself, your family, whatever weighs on you. Any language is fine.
 3. **Renew your intention** for today's fast.
 

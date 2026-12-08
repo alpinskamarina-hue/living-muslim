@@ -164,7 +164,7 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   const g = digestText(slot, d);
   let pushed = 0;
   if (g.total || g.urgent || !cfg.empty || force) {
-    pushed = await pushNow(secret, t, slot === 'am' ? 'Хадиджа · утро' : 'Хадиджа · вечер', g.push, { night: false, url: '/app/?go=hq' });
+    pushed = await pushNow(secret, t, slot === 'am' ? 'Хадиджа · утро' : 'Хадиджа · вечер', g.push, { night: false, url: d.stuck ? '/hq?board=1' : '/app/?go=hq' });
   }
   if (cfg.tg) pushed += await telegram(`Хадиджа · ${slot === 'am' ? 'утро' : 'вечер'}\n${g.text}`);
   await rpc('lm_kh_digest_save', { p_secret: secret, p_id: d.id, p_text: g.text, p_data: { wait: d.wait, total: g.total, urgent: g.urgent, done: g.done, push: g.push }, p_pushed: pushed });

@@ -33,6 +33,7 @@ export function rsFrom(from?: string) {
   const f = String(from || '');
   if (f.endsWith(':auto')) return `${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)} сам`;
   if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
+  if (f === 'board') return 'ты, с доски задач';
   return 'Рашид';
 }
 export type RsSec = 'news' | 'blog' | 'cities' | 'quran' | 'pages';
@@ -126,13 +127,15 @@ export async function rsTasksPatch(ch: Record<string, Partial<RsTask>>) {
   await rashidKvSet('tasks', { list });
   return list;
 }
+/** The list keeps every open task and the closed ones for 30 days («Сделано» on the board, 08.12.2026), at most 200. */
+export const rsTrim = (list: RsTask[]) => list.filter((x) => (x.st !== 'done' && x.st !== 'no') || Date.now() - Date.parse(x.done || x.ans_at || x.at) < 30 * 86400000).slice(0, 200);
 /** Add tasks (sent at once: the owner pressed «В задачи» / «Поставить задачи всем»). Returns the added ones. */
 export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: string }[], from: string): Promise<RsTask[]> {
   const s = await rashidLoad(1);
   const list = s?.tasks?.list || [];
   const now = new Date().toISOString();
   const add = xs.filter((x) => !list.some((y) => y.t === x.t)).map((x, i): RsTask => ({ id: `t${Date.now().toString(36)}${i}`, to: x.to, t: x.t, why: x.why || '', st: 'ok', at: now, sent: now, from, ...(x.url ? { url: x.url } : {}) }));
-  if (add.length) await rashidKvSet('tasks', { list: [...add, ...list].slice(0, 40) });
+  if (add.length) await rashidKvSet('tasks', { list: rsTrim([...add, ...list]) });
   return add;
 }
 // The one a task is for answers it by itself (08.12.2026, api/_task_run.js). Same as ANSWERS / answerable there.
