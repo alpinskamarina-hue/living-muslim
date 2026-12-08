@@ -8,6 +8,8 @@ import { rpc as sb, brevo, esc, isEmail } from './_founders.js';
 import { key as npKey, np, save, notifyOwner } from './_crypto.js';
 import { notify } from './_hakim.js';
 import { linkTask } from './_link_task.js';
+import { aiClient } from './_aicost.js';
+import { kzChecks } from '../src/kzcalc.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -195,9 +197,55 @@ export async function khazinRound(secret, { force = false } = {}) {
   return out;
 }
 
+// ===== «все финансы» (08.12.2026, supabase/khazin-all.sql): limits and warnings once an hour =====
+
+const USD_EUR = 0.86; // the same rough rate the room uses when the day's rate is not known
+export async function kzWatch(secret, { force = false } = {}) {
+  const raw = await sb('lm_kz_raw', { p_secret: secret }).catch(() => null);
+  if (!raw?.cfg?.hired) return 'off';
+  const hour = new Date().toISOString().slice(0, 13);
+  if (!force && raw.cfg.st?.kz_hour === hour) return 'have';
+  const push = raw.cfg.rules?.push !== false;
+  let fresh = 0;
+  for (const a of kzChecks(raw, USD_EUR)) {
+    const isNew = await sb('lm_kz_alert', { p_secret: secret, p_key: a.key, p_level: a.level, p_title: a.title, p_text: a.text, p_st: null }).catch(() => false);
+    if (!isNew) continue;
+    fresh++;
+    if (push && a.level !== 'i') await notify(secret, a.level === 'r' ? 'Хазин · срочно' : 'Хазин', `${a.title}. ${a.text}`, { url: URL_ROOM, agent: 'khazin', kind: a.level === 'r' ? 'spend' : 'info' }).catch(() => 0);
+  }
+  await sb('lm_kz_alert', { p_secret: secret, p_key: null, p_level: 'i', p_title: '', p_text: '', p_st: { kz_hour: hour } }).catch(() => null);
+  return `alerts ${fresh}`;
+}
+
+// «Пополнил Anthropic на 50 долларов» → a record the owner checks before «Записать» (never saved here).
+const PARSE = `You turn one short phrase of the owner of the app Living Muslim (Russian or English, often spoken) about money into one JSON record. Reply with JSON only:
+{"kind":"spend|topup|income","k":"<service key or empty>","usd":<number>,"cur":"$|€","every":"once|month|year","at":"YYYY-MM-DD or empty","note":"<short Russian note>"}
+kind: spend = paid for something; topup = put money on a prepaid balance (пополнил); income = money came in.
+k: one of the keys of the services below if the phrase names one, else "".
+Dollars unless euros are said (евро, €). every: month for «каждый месяц», «подписка в месяц»; year for «в год»; else once.
+at: only when a date is said (today is TODAY). If there is no amount, put usd 0.`;
+async function parsePhrase(text, services) {
+  const today = new Date().toISOString().slice(0, 10);
+  const list = (services || []).map((s) => `${s.k}: ${s.name}`).join('\n');
+  const r = await aiClient('khazin').messages.create({
+    model: 'claude-haiku-5-5', max_tokens: 300,
+    system: `${PARSE.replace('TODAY', today)}\nServices:\n${list}`,
+    messages: [{ role: 'user', content: String(text).slice(0, 400) }],
+  });
+  const t = (r.content || []).map((c) => c.text || '').join('');
+  const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+  const okK = (services || []).some((s) => s.k === j.k) ? j.k : '';
+  return {
+    kind: ['spend', 'topup', 'income'].includes(j.kind) ? j.kind : 'spend', k: okK, usd: Math.max(0, Number(j.usd) || 0),
+    cur: j.cur === '€' ? '€' : '$', every: ['month', 'year'].includes(j.every) ? j.every : 'once',
+    at: /^\d{4}-\d{2}-\d{2}$/.test(j.at || '') ? j.at : today, note: String(j.note || '').slice(0, 200),
+  };
+}
+
 export async function khazinCron(secret) {
   const m = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', minute: '2-digit' }).format(new Date()));
   if (m % 15 !== 7) return 'skip';
+  if (m === 7) await kzWatch(secret).catch((e) => console.error('kzWatch', e?.message));
   try { return await khazinRound(secret); } catch (e) {
     await sb('lm_khazin_note', { p_secret: secret, p_kind: 'error', p_text: String(e?.message || e).slice(0, 300), p_pay: null, p_st: { error: String(e?.message || e).slice(0, 200) } }).catch(() => null);
     throw e;
@@ -213,6 +261,11 @@ export async function khazinOwner(res, b, token, secret) {
   try {
     if (b.act === 'check') return res.status(200).json({ r: await khazinRound(secret, { force: true }) });
     if (b.act === 'digest') return res.status(200).json({ r: await khazinRound(secret, { force: 'digest' }) });
+    if (b.act === 'watch') return res.status(200).json({ r: await kzWatch(secret, { force: true }) });
+    if (b.act === 'parse') {
+      const fin = await asOwner('lm_kz_fin', {}, token).catch(() => null);
+      try { return res.status(200).json({ rec: await parsePhrase(String(b.text || ''), fin?.services) }); } catch { return res.status(200).json({ error: 'parse' }); }
+    }
     const id = String(b.id || '');
     if (!/^[0-9a-f-]{36}$/.test(id)) return res.status(400).json({ error: 'id' });
     const p = await sb('lm_khazin_pay', { p_secret: secret, p_id: id });

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { accessToken } from '../auth';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
 import { HakimPay } from './HakimPay';
+import { FinKassa, FinLimits, FinMonth, FinRecord, FinServices, FinTeam, KzAlertCard, useFin } from './KhazinFin';
 import {
   KZ_RULES, PAY_ST, PLAN_NAME, byMonth, coin, exportCsv, exportPdf, isPaid, khazinAct, khazinHire, khazinLoad, khazinOp, khazinSeen,
   kzDigest, kzInFlight, kzPartial, kzRenewAsk, monthName, shortEur, khazinSubs, type KhazinState, type KzLog, type KzPay, type KzRenew, type KzSub,
@@ -17,7 +17,6 @@ import {
 
 const TZ = 'Europe/Amsterdam';
 const eur = (n: number) => `€${(Math.round(Number(n || 0) * 100) / 100).toFixed(2).replace('.', ',')}`;
-const usd = (n: number) => `$${(Math.round(Number(n || 0) * 100) / 100).toFixed(2).replace('.', ',')}`;
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 const ago = (iso: string) => {
   const m = Math.floor((Date.now() - Date.parse(iso)) / 60000);
@@ -108,6 +107,8 @@ export function khazinCards(s: KhazinState | null, reload: () => void): KzCard[]
   for (const r of kzRenewAsk(s)) out.push({ key: `kzr${r.id}`, tag: ['продление', 'look'], rank: 5, node: <RenewCard r={r} reload={reload} /> });
   const d = kzDigest(s);
   if (d) out.push({ key: `kzd${d.id}`, tag: ['касса', 'cash'], rank: 6, node: <DigestCard l={d} reload={reload} /> });
+  // limits and warnings about the spending (khazin-all.sql)
+  for (const a of s.alerts ?? []) out.push({ key: `kza${a.id}`, tag: a.level === 'r' ? ['лимит', 'bug'] : a.level === 'y' ? ['расходы', 'look'] : ['касса', 'cash'], rank: a.level === 'r' ? 1 : a.level === 'y' ? 4 : 7, node: <KzAlertCard a={a} reload={reload} /> });
   return out;
 }
 /** What he did by himself in the last day, for «Сделали сами». */
@@ -233,54 +234,6 @@ function Monthly() {
   </>);
 }
 
-interface Bill { pic: { data: { items: { k: string; name: string; kind: string; value: string; sub?: string; level: string }[]; spent: number; forecast: number } } | null }
-function Month({ s, openSpend }: { s: KhazinState; openSpend: () => void }) {
-  const [bill, setBill] = useState<Bill | null>(null);
-  const [rate, setRate] = useState(0.86);
-  const [exact, setExact] = useState(false);
-  useEffect(() => {
-    (async () => {
-      const t = await accessToken();
-      const r = await fetch('https://pbpllsoiesquknuibyyj.supabase.co/rest/v1/rpc/lm_admin_billing', { method: 'POST', headers: { apikey: 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo', Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: '{}' });
-      if (r.ok) setBill(await r.json());
-    })().catch(() => {});
-    fetch('https://api.frankfurter.app/latest?from=USD&to=EUR').then((r) => r.json()).then((j) => { if (j?.rates?.EUR) { setRate(j.rates.EUR); setExact(true); } }).catch(() => {});
-  }, []);
-  const key = new Date().toISOString().slice(0, 7);
-  const m = byMonth(s.pays).find((x) => x.key === key);
-  const inEur = m?.eur ?? 0;
-  const pic = bill?.pic?.data;
-  const outUsd = pic?.forecast ?? 0;
-  const outEur = outUsd * rate;
-  const total = inEur - outEur;
-  const pct = outEur > 0 ? Math.min(100, Math.round((inEur / outEur) * 100)) : 100;
-  const paid = (pic?.items ?? []).filter((x) => x.kind === 'paid');
-  return (
-    <div className="amn-room">
-      {pic ? <div className={`kz-tot${total < 0 ? ' neg' : ''}`}><span>Итог: {monthName(key)}<small>пришло минус расходы к концу месяца</small></span><b>{total >= 0 ? '+' : '−'}{eur(Math.abs(total))}</b></div>
-        : <div className="kz-tot"><span>Пришло: {monthName(key)}<small>расходы ещё считаются, итог появится после 06:30</small></span><b>{eur(inEur)}</b></div>}
-      <div className="kz-box">
-        <h4>Пришло</h4>
-        <div className="kz-r"><span>Крипта · оплат {m?.n ?? 0}</span><b>{eur(inEur)}</b></div>
-        <div className="kz-r"><span>Садака, основатели</span><small>ждут Stripe</small></div>
-      </div>
-      <div className="kz-box">
-        <h4>Ушло <button type="button" className="link-btn" onClick={openSpend}>подробно ›</button></h4>
-        {!pic && <p className="tiny">Расходы считаются раз в день в 06:30. Пока картины нет.</p>}
-        {paid.map((x) => <div key={x.k} className="kz-r"><span>{x.name}</span><b>{x.value}{x.sub ? <small> {x.sub}</small> : null}</b></div>)}
-        {m && m.out > 0 && <div className="kz-r"><span>Комиссия NOWPayments ≈ 0,5%</span><b>{eur(inEur * 0.005)}</b></div>}
-        {pic && <div className="kz-r"><span>К концу месяца</span><b>{usd(outUsd)} ≈ {eur(outEur)}</b></div>}
-      </div>
-      <div className="kz-box">
-        <h4>Хватит ли на сервисы</h4>
-        <p className="tiny">{outEur <= 0 ? 'Расходов пока не видно.' : inEur >= outEur ? `Да: оплаты покрывают все расходы месяца, запас ${eur(total)}.` : `Оплаты покрывают ${pct}% расходов месяца.`}</p>
-        {outEur > 0 && <div className="kz-bar"><i style={{ width: `${Math.max(2, pct)}%` }} /></div>}
-      </div>
-      <p className="tiny">Курс доллара {exact ? 'на сегодня' : 'примерный'}: $1 ≈ €{rate.toFixed(2)}. Хаким остаётся техником: следит, чтобы сервисы работали, и тревожит, если вот-вот отключат. Цифры и счета у Хазина.</p>
-    </div>
-  );
-}
-
 function Export({ s }: { s: KhazinState }) {
   const months = byMonth(s.pays);
   const [k, setK] = useState(months[0]?.key ?? new Date().toISOString().slice(0, 7));
@@ -302,31 +255,40 @@ function Export({ s }: { s: KhazinState }) {
   );
 }
 
+type View = 'kassa' | 'svc' | 'team' | 'month' | 'ask' | 'add' | 'lim' | 'pay';
 export function AdminKhazin({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<KhazinState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'kassa' | 'month' | 'spend' | 'export' | 'ask'>(() => { try { const v = sessionStorage.getItem('lm.kzView'); sessionStorage.removeItem('lm.kzView'); return v === 'spend' ? 'spend' : 'kassa'; } catch { return 'kassa'; } });
+  const fin = useFin();
+  const [view, setView] = useState<View>(() => { try { const v = sessionStorage.getItem('lm.kzView'); sessionStorage.removeItem('lm.kzView'); return v === 'spend' ? 'pay' : (['svc', 'team', 'month', 'add', 'lim'] as const).find((x) => x === v) ?? 'kassa'; } catch { return 'kassa'; } });
   const load = () => khazinLoad().then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String((e as Error).message) === 'nosql' ? 'Нужно запустить khazin.sql в Supabase.' : 'Не получилось загрузить кассу.'));
   useEffect(() => { load(); }, []);
-  const reload = () => { load(); onChange?.(); };
+  const reload = () => { load(); fin.reload(); onChange?.(); };
   if (err) return <p className="pro-note">{err}</p>;
   if (!s) return <p className="tiny">Хазин открывает кассу…</p>;
   if (!s.hired) return <Hire onDone={reload} />;
+  const tab = view === 'add' || view === 'lim' ? 'kassa' : view === 'pay' ? 'svc' : view;
+  const wait = <p className="tiny">{fin.err || 'Хазин считает…'}</p>;
   return (
     <div className="kz">
       <RashidInbox to="khazin" note="Хазин сам деньги не двигает: задачи про оплаты и выгрузки ты отмечаешь «Сделано», когда готово." />
       <div className="hk-tabs">
-        {([['kassa', 'Касса'], ['ask', 'Спросить'], ['month', 'Месяц'], ['spend', 'Расходы'], ['export', 'Выгрузка']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
+        {([['kassa', 'Касса'], ['svc', 'Сервисы'], ['team', 'Команда ИИ'], ['month', 'Месяц'], ['ask', 'Спросить']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={tab === v} onClick={() => setView(v)}>{t}</button>)}
       </div>
       {view === 'kassa' && (<>
         {khazinCards(s, reload).map((c) => <div key={c.key} className="hq-dec">{c.node}</div>)}
+        {fin.d ? <FinKassa d={fin.d} rate={fin.rate} go={setView} /> : wait}
+        <div className="hq-sec"><span>Оплаты людей</span></div>
         <Kassa s={s} reload={reload} />
       </>)}
-      {view === 'month' && <Month s={s} openSpend={() => setView('spend')} />}
-      {view === 'spend' && <HakimPay />}
-      {view === 'export' && <Export s={s} />}
+      {view === 'add' && (fin.d ? <FinRecord d={fin.d} reload={reload} back={() => setView('kassa')} /> : wait)}
+      {view === 'lim' && (fin.d ? <FinLimits d={fin.d} reload={reload} back={() => setView('kassa')} /> : wait)}
+      {view === 'svc' && (fin.d ? <FinServices d={fin.d} rate={fin.rate} reload={fin.reload} openPay={() => setView('pay')} /> : wait)}
+      {view === 'pay' && (<><button type="button" className="link-btn kzf-back" onClick={() => setView('svc')}>‹ Сервисы</button><HakimPay /></>)}
+      {view === 'team' && (fin.d ? <FinTeam d={fin.d} rate={fin.rate} /> : wait)}
+      {view === 'month' && (fin.d ? <FinMonth d={fin.d} rate={fin.rate}><div className="hq-sec"><span>Оплаты людей для бухгалтера</span></div><Export s={s} /></FinMonth> : wait)}
       {view === 'ask' && <AgentAsk agent="khazin" />}
-      <button type="button" className="link-btn kz-fire" onClick={async () => { if (!confirm('Уволить Хазина? Оплаты продолжат работать, но без присмотра: зависшие никто не проверит, недоплаты не придут в «Решить».')) return; await khazinHire(false).catch(() => {}); reload(); }}>Уволить Хазина</button>
+      <button type="button" className="link-btn kz-fire" onClick={async () => { if (!confirm('Уволить Хазина? Оплаты продолжат работать, но без присмотра: зависшие никто не проверит, недоплаты и лимиты не придут в «Решить».')) return; await khazinHire(false).catch(() => {}); reload(); }}>Уволить Хазина</button>
     </div>
   );
 }
