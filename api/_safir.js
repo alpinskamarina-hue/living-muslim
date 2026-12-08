@@ -112,12 +112,35 @@ async function keep(path, data, type) {
   const b = await put(`safir/${path}`, data, { access: 'public', contentType: type, addRandomSuffix: true });
   return b.url;
 }
+/** A picture as a JPEG of at most 1440 px (Telegram takes photos by link only up to 5 MB, Instagram only JPEG). */
+async function toJpeg(buf) {
+  try {
+    const sharp = (await import('sharp')).default;
+    return { data: await sharp(buf).rotate().resize({ width: 1440, height: 1440, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 86, mozjpeg: true }).toBuffer(), type: 'image/jpeg' };
+  } catch (e) {
+    console.error('safir jpeg', e?.message);
+    return null;
+  }
+}
+/** A public JPEG of a picture we keep (old pictures were big PNGs): made once and reused. */
+const jpegCache = new Map();
+async function jpegUrl(url) {
+  if (/\.jpe?g($|\?)/i.test(url)) return url;
+  if (jpegCache.has(url)) return jpegCache.get(url);
+  const j = await toJpeg(await fileOf(url));
+  if (!j) return url;
+  const u = await keep(`${String(url).split('/').pop().replace(/-[A-Za-z0-9]{20,}\.png$/, '').replace(/\.png$/, '')}.jpg`, j.data, j.type);
+  jpegCache.set(url, u);
+  return u;
+}
 /** One frame of the storyboard (9:16) → its public URL. */
 async function draw(prompt, name, oidc, ratio = '9:16') {
   gwAuth(oidc);
   const r = await generateImage({ model: IMG_MODEL, prompt: `${clip(prompt, 900)}\n${ratio === '1:1' ? 'Square' : 'Vertical'} ${ratio}, soft natural light, cinematic, no text, no letters.\n${RULES}`, aspectRatio: ratio, maxRetries: 1, abortSignal: AbortSignal.timeout(90000) });
   const img = r.images?.[0] || r.image;
   if (!img) throw new Error('image: none');
+  const j = await toJpeg(Buffer.from(img.uint8Array));
+  if (j) return keep(`${name}.jpg`, j.data, j.type);
   const type = img.mediaType || 'image/png';
   return keep(`${name}.${type.includes('jpeg') ? 'jpg' : 'png'}`, Buffer.from(img.uint8Array), type);
 }
@@ -443,7 +466,14 @@ async function pubTg(cfg, d) {
   }
   const text = d.script?.text || '';
   if (d.media?.img && text.length <= 1024) {
-    const m = await tg('sendPhoto', { chat_id: chat, photo: d.media.img, caption: text });
+    // the picture goes as a file (by link Telegram takes only up to 5 MB, our old PNGs were bigger)
+    const raw = await fileOf(d.media.img);
+    const j = (await toJpeg(raw)) || { data: raw, type: /\.png($|\?)/i.test(d.media.img) ? 'image/png' : 'image/jpeg' };
+    const f = new FormData();
+    f.set('chat_id', chat);
+    f.set('caption', text);
+    f.set('photo', new Blob([j.data], { type: j.type }), `living-muslim-${d.id}.${j.type === 'image/png' ? 'png' : 'jpg'}`);
+    const m = await tg('sendPhoto', f, true);
     return { id: m.message_id, url: url(m) };
   }
   const m = await tg('sendMessage', { chat_id: chat, text: clip(text, 4096), link_preview_options: { is_disabled: false } });
@@ -514,6 +544,7 @@ async function pubIg(cfg, tok, d) {
     const imgs = (d.script?.slides || []).map((x) => x.img).filter(Boolean);
     if (!imgs.length && d.media?.img) imgs.push(d.media.img);
     if (!imgs.length) throw new Error('instagram: у поста нет картинки');
+    for (const [k, u] of imgs.entries()) imgs[k] = await jpegUrl(u); // Instagram takes only JPEG
     const caption = clip(isIgPost(d) ? fullCaption(d) : (d.script?.text || d.topic), 2200);
     if (imgs.length === 1) {
       const c = await igCall(`/${user}/media`, { image_url: imgs[0], caption, access_token: t.token }, 'POST', base);
@@ -695,6 +726,14 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const old = (data?.items || []).filter((x) => x.status === 'plan');
       if (b.act === 'clear') { if (old.length) await srv(secret, { upd: old.map((x) => ({ id: x.id, patch: { status: 'skip' } })) }); return res.status(200).json({ r: `cleared ${old.length}` }); }
       return res.status(200).json({ r: await safirPlan(secret, client, { force: true, wish: String(b.wish || '').slice(0, 600) }) });
+    }
+    // «Опубликовать» again after a failure: the old errors are forgotten, so it gets 3 new tries
+    if (b.act === 'unerr') {
+      // a failed one comes back to «ready to publish» (the base does not hand failed items to the server, so the owner's page says which)
+      const patch = { pub: { err: {} }, err: '' };
+      if (['script', 'ready'].includes(b.to)) patch.status = b.to;
+      await srv(secret, { upd: [{ id: Number(b.id), patch }] });
+      return res.status(200).json({ ok: true });
     }
     // «Показать сейчас»: the draft of one item of the plan, without waiting for the cron
     if (b.act === 'preview') {
