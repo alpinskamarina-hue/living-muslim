@@ -10560,3 +10560,8 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .kzf-bars i.out, .kzf-dot.out { background: #b8862c; } .kzf-bars i.in, .kzf-dot.in { background: #1f6a3f; }
 .kzf-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 6px; vertical-align: middle; }
 .kz-tot b { white-space: nowrap; }
+.sf-edit { display: grid; gap: 8px; margin: 8px 0; }
+.sf-edit textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; line-height: 1.45; padding: 10px; border-radius: 10px; border: 1px solid var(--line, #d8cdb8); background: var(--card, #fffaf0); color: inherit; resize: vertical; }
+.sf-edit .sf-tags { display: grid; gap: 4px; font-size: 12px; opacity: .85; }
+.sf-edit .sf-tags input { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #d8cdb8); background: var(--card, #fffaf0); color: inherit; }
+.sf-edit .sf-tgp small { display: block; font-size: 11px; opacity: .6; margin-bottom: 4px; }
