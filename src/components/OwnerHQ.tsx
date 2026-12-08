@@ -29,6 +29,12 @@ import { PauseBand, PauseKey, PausePanel, PauseSheet, PauseSummary } from './Tea
 import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
 import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
 import { tkAll, tkCounts } from '../teamTasks';
+import { lazyNamed } from '../lazy';
+import type { OfficeProps } from './HqOffice';
+
+// «Офис» (08.12.2026): the isometric hall of the team, its own chunk, only on a laptop (mockup /mnt/project-files/hq-office).
+const HqOffice = lazyNamed<OfficeProps>(() => import('./HqOffice').then((m) => m.default));
+const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1000px)').matches;
 
 // «Для владельца» → «Штаб» (06.12.2026, макет /mnt/project-files/owner-hq/mockup.png утверждён). The assistants work
 // by themselves; the owner only decides. Four views: «Решить» (one feed of everything that waits for him, from every
@@ -183,8 +189,8 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
 
 // ===== the team =====
 
-type TeamSub = 'list' | 'board' | 'who';
-function Team({ d, openRoom, reload, sub = 'list', setSub }: { d: Data; openRoom: (a: AgentId, v?: string) => void; reload: () => void; sub?: TeamSub; setSub: (v: TeamSub) => void }) {
+type TeamSub = 'list' | 'board' | 'who' | 'office';
+function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox }: { d: Data; openRoom: (a: AgentId, v?: string) => void; reload: () => void; sub?: TeamSub; setSub: (v: TeamSub) => void; decide?: number; openInbox?: () => void }) {
   const [how, setHow] = useState(false);
   const [learn, setLearn] = useState(false);
   const [sheet, setSheet] = useState<AgentId | null>(null);
@@ -252,13 +258,20 @@ function Team({ d, openRoom, reload, sub = 'list', setSub }: { d: Data; openRoom
   // «Помощники · Доска задач · Кто чем занят» (08.12.2026, mockup /mnt/project-files/team-tasks)
   const subs = (
     <div className="tk-subs" role="tablist">
-      {([['list', 'Помощники'], ['board', 'Доска задач'], ['who', 'Кто чем занят']] as [TeamSub, string][]).map(([k, l]) => (
+      {([['list', 'Помощники'], ['board', 'Доска задач'], ['who', 'Кто чем занят'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)}>{l}{k === 'board' && tc.stuck + tc.wait + tc.work > 0 && <em className={tc.stuck ? 'bad' : ''}>{tc.stuck || tc.wait + tc.work}</em>}</button>
       ))}
     </div>
   );
   if (sub === 'board') return <div className="hq-team">{subs}<TeamBoard d={d} reload={reload} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
   if (sub === 'who') return <div className="hq-team">{subs}<WhoBusy d={d} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
+  if (sub === 'office') return (
+    <div className="hq-team hq-office">
+      {subs}
+      <HqOffice d={d} decide={decide} openRoom={openRoom} openInbox={() => openInbox?.()} onPause={(id) => setSheet(id)} reload={reload} />
+      {sheet && <PauseSheet id={sheet} d={d.pz} onClose={() => setSheet(null)} onDone={reload} />}
+    </div>
+  );
   return (
     <div className="hq-team">
       {subs}
@@ -605,7 +618,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);
-  const [sub, setSub] = useState<TeamSub>(() => { try { return new URLSearchParams(location.search).get('board') ? 'board' : 'list'; } catch { return 'list'; } });
+  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
   const top = useRef<HTMLDivElement>(null);
   const reload = () => { setLoading(true); loadAll().then(setD).finally(() => setLoading(false)); };
   useEffect(() => {
@@ -640,7 +653,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
         ))}
       </nav>
       {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} openBoard={openBoard} />}
-      {view === 'team' && (room ? <Room key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} sub={sub} setSub={setSub} />)}
+      {view === 'team' && (room ? <Room key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} sub={sub} setSub={setSub} decide={n} openInbox={() => go('inbox')} />)}
       {view === 'ask' && <TeamChat />}
       {view === 'manual' && (man ? (
         <div className="hq-man-open">
