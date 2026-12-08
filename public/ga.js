@@ -124,13 +124,23 @@
       '#lm-consent .n{color:#ecf1ed;border-color:#4f6a5b}#lm-consent .y{background:#d9ad55;color:#14261c;border-color:#d9ad55}}</style>' +
       '<p>' + t.l + ' ' + t.t + ' <a href="/privacy#analytics' + (lang() === 'en' ? '-en' : '') + '">' + t.more + '</a></p>' +
       '<div class="b"><button type="button" class="n">' + t.n + '</button><button type="button" class="y">' + t.y + '</button></div>';
-    bar.querySelector('.y').onclick = function () { set('yes'); hide(); load(); };
+    bar.querySelector('.y').onclick = function () {
+      set('yes'); hide();
+      if (loaded) gtag('consent', 'update', { analytics_storage: 'granted' });
+      load();
+      // Accept again after «Отказаться» on the same page: PostHog is already loaded, switch it back on.
+      if (phLoaded && window.posthog) { try { window.posthog.set_config({ disable_persistence: false }); window.posthog.opt_in_capturing(); } catch (e) {} }
+    };
     bar.querySelector('.n').onclick = function () {
       var was = get() === 'yes';
       set('no'); hide();
       if (loaded || was) { gtag('consent', 'update', { analytics_storage: 'denied' }); clearCookies(); }
       window.__lmPh = null;
-      if (phLoaded && window.posthog) { try { window.posthog.opt_out_capturing(); window.posthog.reset(); } catch (e) {} }
+      // Opt out first and never call reset() after it: reset() wipes the opt-out flag and PostHog keeps sending.
+      if (phLoaded && window.posthog) {
+        try { window.posthog.opt_out_capturing(); window.posthog.set_config({ disable_persistence: true }); } catch (e) {}
+        try { Object.keys(ls || {}).forEach(function (k) { if (/^ph_/.test(k)) ls.removeItem(k); }); } catch (e) {}
+      }
     };
     document.body.appendChild(bar);
   };
