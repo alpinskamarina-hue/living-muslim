@@ -20,7 +20,7 @@ import { GSC_SCOPES, googleIndexed, indexNow, parseArticle, rawFile, resubmitSit
 import { costOf } from './_aicost.js';
 import { bingNumbers, bingOn, bingLine } from './_bing.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
-import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave } from './_rashid_tasks.js';
+import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim } from './_rashid_tasks.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
 export const TECH_RE = /404|5xx|robots\.txt|noindex|redirect error|ошибка переадресации|server error|ошибка сервера/i;
@@ -395,7 +395,7 @@ task_check: по каждой отправленной задаче выше —
   const lastWeek = old.filter((x) => x.st !== 'new' && x.st !== 'no' && hours(x.sent || x.at) < 24 * 8);
   const sum = { done: lastWeek.filter((x) => x.st === 'done').length, total: lastWeek.length, lines: lastWeek.slice(0, 10).map((x) => ({ to: x.to, t: clip(x.t, 140), st: x.st, res: x.res || '' })) };
   const v = { at: iso, numbers, head: clip(json.head, 500), best: clip(json.best, 300), worst: clip(json.worst, 300), steps, tasks: sum };
-  const tasks = { list: [...steps, ...old.filter((x) => (x.st !== 'done' && x.st !== 'no') || hours(x.done || x.at) < 24 * 30)].slice(0, 40) };
+  const tasks = { list: tasksTrim([...steps, ...old]) };
   const props = [...(Array.isArray(cfg.props) ? cfg.props : []), ...(json.props || []).slice(0, 2).map((x, i) => ({ id: `p${a.monday}-${i}`, t: clip(x.t, 300), why: clip(x.why, 300), at: new Date().toISOString() }))].slice(-6);
   await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: `week:${a.monday}`, v }, { k: 'tasks', v: tasks }], p_st: { week: a.monday }, p_cfg: { props } });
   await notify(secret, 'Рашид', `Неделя в поиске: ${v.head}${sum.total ? ` Задачи прошлой недели: сделано ${sum.done} из ${sum.total}.` : ''}${remind ? ` Ждут больше недели: ${remind}.` : ''}${steps.length ? ` Новых задач: ${steps.length}, ждут твоего «Отправить».` : ''}`, { agent: 'rashid', kind: 'ask', url: '/app/?go=rashid&tab=rep' }).catch(() => 0);
