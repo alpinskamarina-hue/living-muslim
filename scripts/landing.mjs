@@ -25,7 +25,7 @@ copyFileSync('landing/index.html', 'dist/index.html');
   const fill = (h) => h.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => { if (!(k in CO)) throw new Error(`legal: unknown ${m}`); return CO[k]; });
   for (const [slug, ru, en, desc] of PAGES) {
     const docs = `<div class="docs">${PAGES.map(([s, r, e]) => `<a href="/${s}"${s === slug ? ' class="on"' : ''}><span lang="ru">${r}</span><span lang="en">${e}</span></a>`).join('')}</div>`;
-    const foot = `<div class="foot"><p lang="ru">Living Muslim ведёт ${CO.CO_RU}, ЕИК ${CO.EIK}, Болгария.</p><p lang="en">Living Muslim is run by ${CO.CO_EN}, company no. ${CO.EIK}, Bulgaria.</p><p><a href="mailto:${CO.HELLO}">${CO.HELLO}</a> · <a href="mailto:${CO.ADMIN}">${CO.ADMIN}</a></p></div>`;
+    const foot = `<div class="foot"><p lang="ru">Living Muslim — продукт ${CO.CO_RU} (${CO.CO_EN}), ЕИК ${CO.EIK}, ${CO.ADDR_RU}.</p><p lang="en">Living Muslim is a product of ${CO.CO_EN}, company no. (EIK) ${CO.EIK}, ${CO.ADDR_EN}.</p><p><a href="mailto:${CO.HELLO}">${CO.HELLO}</a> · <a href="mailto:${CO.ADMIN}">${CO.ADMIN}</a></p></div>`;
     const body = readFileSync(`landing/legal/${slug}.html`, 'utf8');
     let page = shell.replace('{{TITLE}}', `${ru} · ${en}`).replace('{{DESC}}', desc).replace('{{SLUG}}', slug).replace('{{DOCS}}', docs);
     page += `\n${body}\n${foot}\n</main>\n<script>var l='';try{l=localStorage.getItem('lm.lang')}catch(e){}if(/[?&]lang=en/.test(location.search))l='en';if(/[?&]lang=ru/.test(location.search))l='ru';document.documentElement.dataset.l = (l || (/^ru|^uk|^be|^kk/i.test(navigator.language) ? 'ru' : 'en'));</script>\n<script src="/hit.js" data-page="${slug}" defer></script>\n<script src="/ga.js" defer></script>\n</body>\n</html>\n`;
