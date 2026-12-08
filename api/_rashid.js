@@ -514,7 +514,7 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
       const y = await yandexRound({ fresh, seen });
       for (const u of y.sent) seen[u] = y.at;
       stPatch.yandex = y; stPatch.ya_seen = seen;
-      out.push(`yandex ${y.searchable ?? '?'} in search, sent ${y.sent.length}${y.errors.length ? `, ${y.errors.length} errors` : ''}`);
+      out.push(`yandex ${y.searchable ?? '?'} in search, sent ${y.sent.length}${y.errors.length ? `, ${y.errors.length} skipped` : ''}`);
     } catch (e) { stPatch.yandex_err = err(e); out.push(`yandex error: ${err(e)}`); }
   }
 
