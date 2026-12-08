@@ -1,7 +1,7 @@
 // Email sign-in (Supabase Auth). The landing page signs people in with a one-time code; a click on the
 // link in the same email lands here with the session in the address hash. Both end up in localStorage 'lm.auth'.
 
-import { friendSignedIn } from './usage';
+import { friendSignedIn, phOnce } from './usage';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -20,6 +20,8 @@ function save(x: AuthSession | null) {
   if (x?.user && x.user.id !== was) { try { localStorage.setItem('lm.authNew', x.user.id); } catch { /* */ } }
   try { window.dispatchEvent(new Event('lm:auth')); } catch { /* */ }
   // Signed in after coming by a friend's service link: the owner's «Сервисы» counts it (once).
+  // PostHog funnel step «signed_in» (once per device, only how: code or Google; never the email).
+  if (x?.user && x.user.id !== was) phOnce('signed_in', { via: x.user.via === 'google' ? 'google' : 'code' });
   if (x?.user) { friendSignedIn(); void import('./refLink').then((m) => m.refStarted(true)); }
 }
 

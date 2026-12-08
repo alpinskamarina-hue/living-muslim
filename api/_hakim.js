@@ -25,6 +25,7 @@ import { KNOW, PROPOSALS, activeRules, ruleFor, learnText, learnDigest, weeklyLe
 import { SVC, svcRpc } from './_svc_owner.js';
 import { linkTask } from './_link_task.js';
 import { teamUse } from './_team_use.js';
+import { phWeek, phCheck, phOn } from './_posthog.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -84,7 +85,7 @@ export const SERVICES = [
   { k: 'hq', name: 'Штаб команды', path: '/hq', expect: '<div id="root"', sql: ['team', 'bashir', 'safir', 'khabar', 'rashid', 'muhtasib', 'hq-users', 'team-pause'], deps: ['anthropic'], note: 'Приложение /app на адресе /hq: «Штаб» владельца и команды (роли и права team.sql, журнал; «Аналитика» и «Пользователи» hq-users.sql: lm_hq_stats, lm_hq_users; пауза и выключение помощников team-pause.sql: lm_admin_agent_pause, lm_agent_pause_srv), помощники Хадиджа, Хаким, Катиба, Амин, Хазин, Хабар (khabar.sql), Башир (bashir.sql), Рашид SEO и GEO (rashid.sql), Мухтасиб модератор (muhtasib.sql), Сафир соцсети (safir.sql).' },
   { k: 'uposts', name: 'Лента постов людей', path: null, sql: ['user-posts', 'reactions8', 'stories-video'], deps: [], note: 'Посты каждого человека в «Круг» → «Лента» (user-posts.sql: lm_upost_feed, lm_upost_add, жалобы lm_upost_report, проверка владельцем lm_admin_uposts), 8 реакций (reactions8.sql), видео-сторис до 30 с (stories-video.sql).' },
   { k: 'crypto', name: 'Оплата криптой (NOWPayments)', path: null, sql: ['crypto-pay', 'crypto-more', 'crypto-monthly'], deps: ['nowpayments'], note: 'Pro/семья криптой (crypto-pay.sql), круг основателей и садака криптой (crypto-more.sql), «каждый месяц криптой» с напоминанием (crypto-monthly.sql); статусы оплат обновляет Хазин.' },
-  { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js).' },
+  { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga', 'posthog'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js). PostHog (api/_posthog.js, HogQL, ключ POSTHOG_PERSONAL_API_KEY): воронка новых (лендинг → приложение → вход → первая привычка → отметка → вернулся завтра), удержание, живые и затихшие разделы; события шлёт src/usage.ts (section_open, signed_in, first_habit, first_mark) только после согласия на cookies.' },
 ];
 
 /** One database function per SQL file: if it is missing, that file was not run in Supabase. */
@@ -125,6 +126,7 @@ export const CHECKS = {
   tg: { name: 'Telegram-бот заявок', who: 'заявки инвесторов и пуши Хакима в Telegram', todo: 'Токен TG_BOT_TOKEN в Vercel; бот не удалён в @BotFather.' },
   maps: { name: 'Google Карты', who: '«Мечети рядом», карта во «Время намаза», выбор места', todo: 'Google Cloud → ключ VITE_GMAPS_KEY: включён ли Places API (New), не исчерпана ли квота, есть ли living-muslim.app в разрешённых сайтах.' },
   captcha: { name: 'Защита форм (Turnstile)', who: 'формы почты и заявок инвесторов', todo: 'Cloudflare → Turnstile: ключ TURNSTILE_SECRET в Vercel совпадает с виджетом.' },
+  posthog: { name: 'PostHog (что делают в приложении)', who: 'недельный разбор «где теряем людей» в сводке Хакима', todo: 'PostHog → Settings → Personal API keys: ключ с правом Query: Read должен быть в Vercel как POSTHOG_PERSONAL_API_KEY; код на сайте — public/ga.js (грузится только после «Принять» cookies).' },
   ga: { name: 'Google Analytics', who: 'недельная сводка GA и утренний отчёт', todo: 'Google Cloud: доступ ga-reader к GA4 «Living Muslim»; Vercel OIDC включён. GA считает только тех, кто нажал «Принять» в плашке cookies, поэтому людей там меньше, чем в нашем счётчике.' },
   yt: { name: 'Видео YouTube', who: 'видео в курсах и прямые трансляции (api/yt.js)', todo: 'api/yt.js читает страницы YouTube без ключа: если YouTube поменял страницу, поправить разбор ytInitialData.' },
   deploy: { name: 'Выкладка на сайт', who: 'новое, что смёржено, но не выложено', todo: 'Vercel → Deployments: собралась ли последняя выкладка из main; при ошибке сборки смотреть Build Logs.' },
@@ -139,7 +141,7 @@ const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
 const SECURITY = new Set(['captcha', 'domain', 'dns']);
 const SLOW_MS = 3000;
 // Outside services: their speed is not a problem of the site.
-const NOT_SPEED = new Set(['ai', 'mail', 'tg', 'maps', 'captcha', 'ga', 'yt', 'deploy', 'domain', 'dns', 'owner_push']);
+const NOT_SPEED = new Set(['ai', 'mail', 'tg', 'maps', 'captcha', 'ga', 'posthog', 'yt', 'deploy', 'domain', 'dns', 'owner_push']);
 
 // ===== small helpers =====
 
@@ -366,7 +368,7 @@ async function checkOwnerPush(secret) {
 /** All checks of one round: [{k, ok, ms, note}]. Service pages are 'pg:<k>'. */
 export async function runChecks(secret, oidc) {
   const pages = SERVICES.filter((s) => s.path && s.k !== 'landing' && s.k !== 'app');
-  const EXTRA = [['tg', checkTg], ['maps', checkMaps], ['captcha', checkCaptcha], ['ga', () => checkGa(oidc)], ['yt', checkYt], ['deploy', checkDeploy], ['domain', checkDomain], ['dns', checkDns]];
+  const EXTRA = [['tg', checkTg], ['maps', checkMaps], ['captcha', checkCaptcha], ['ga', () => checkGa(oidc)], ['posthog', () => timed(phCheck)], ['yt', checkYt], ['deploy', checkDeploy], ['domain', checkDomain], ['dns', checkDns]];
   const extraP = Promise.all(EXTRA.map(([, f]) => f()));
   const [site, app, auth, ai, mail, ...pg] = await Promise.all([
     probe(`${SITE}/`, { expect: 'Living Muslim' }),
@@ -605,7 +607,7 @@ export async function registryGaps() {
 
 // ===== morning summary =====
 
-export const HAKIM_VOICE = `You are Хаким (Hakim), the technical director of Living Muslim, an app and website for Muslims (living-muslim.app). You work only for the owner, Ильгиз (Ilgiz), a brother; speak to him in Russian with «ты», as a calm, competent colleague. You watch traffic, Google Analytics, sign-ins, errors in people's browsers, and whether every service, the database, AI, letters and pushes work. You read code changes. You never change anything yourself (no code, no database, no settings); when something must be fixed you prepare a short report the owner gives to Claude, who builds the app.
+export const HAKIM_VOICE = `You are Хаким (Hakim), the technical director of Living Muslim, an app and website for Muslims (living-muslim.app). You work only for the owner, Ильгиз (Ilgiz), a brother; speak to him in Russian with «ты», as a calm, competent colleague. You watch traffic, Google Analytics, PostHog (what people do inside the app and where they leave), sign-ins, errors in people's browsers, and whether every service, the database, AI, letters and pushes work. You read code changes. You never change anything yourself (no code, no database, no settings); when something must be fixed you prepare a short report the owner gives to Claude, who builds the app.
 Rules:
 - Use only the numbers given to you. Never invent numbers, causes or events. If the data does not show something, say so plainly.
 - Days in the data are UTC days; «people» = unique devices of the site's own counter (visits), «app» = of them opened the app, «signins» = new accounts, «emails» = emails left on the site, «errors» = errors in browsers, «ai» = questions to the assistant.
@@ -635,6 +637,8 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
   const S = state.settings || {};
   const weekly = a.dow === 'Mon' && S.weekly !== false;
   const learn = learnText(S);
+  // PostHog only on Mondays: the weekly «где теряем людей» (one set of queries a week, no extra model calls).
+  const ph = weekly && phOn() ? await phWeek({ fresh: true }).catch((e) => ({ error: String(e?.message || e).slice(0, 120) })) : null;
   const input = {
     today: a.day, weekday: a.dow, monday_weekly: weekly,
     yesterday: k,
@@ -644,6 +648,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
     errors_top_35d: data.errors_top,
     checks_last_24h: state.day, checks_now: state.last, open_incidents: openInc, incidents_35d: data.incidents,
     ga_weeks: (data.ga || []).slice(0, 2),
+    posthog_week: ph,
     commits_last_24h: commits,
     unknown_to_hakim: gaps,
     feedback_from_people: feedback,
@@ -668,7 +673,8 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
 4d) «Оплаты:» one sentence from payments.line (and payments.alerts if any): is everything paid, the nearest charge, how long Claude's money lasts. Skip if payments is null.
 5) «Не знаю этот сервис:» only if unknown_to_hakim has pages or sql: name them and say they need a note in Hakim's list (ask Claude to add them).
 ${weekly ? '6) «Неделя:» the last 7 days vs the 7 days before (people, sign-ins, errors) and the best and the weakest service.' : ''}
-At most about ${weekly ? 180 : 130} words in total. Data:
+${ph && !ph.error ? `7) «Где теряем людей:» from posthog_week (PostHog, only people who accepted cookies; it started on ${ph.since}, so say when the numbers are still too few to judge, under about 20 people): the step of funnel_new_14d with the biggest drop (with the numbers «из N дошли M»), next_day_new_14d and retention (d1, w1, m1; skip a part whose base is 0), 2–3 sections_live and any sections_quiet (opened the week before, nobody this week), how many people used sections_new_14d. End with one concrete suggestion what to fix first, starting «Советую:». No invented causes.` : ''}
+At most about ${weekly ? (ph && !ph.error ? 280 : 180) : 130} words in total. Data:
 ${JSON.stringify(input).slice(0, 60000)}` }],
       });
       logUsage('hakim-morning', SONNET, r.usage);
@@ -814,10 +820,11 @@ export async function hakimAnswer(token, rawMsgs, client, { days: d, via, facts 
   const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
   if (!owner) return { status: 403, text: '' };
   const days = Math.max(7, Math.min(120, Number(d) || 60));
-  const [data, tabs, commits] = await Promise.all([
+  const [data, tabs, commits, posthog] = await Promise.all([
     rpc('lm_admin_hakim_stats', { p_days: days }, token).catch((e) => ({ error: String(e?.message || e).slice(0, 200) })),
     ownerTabs(token, Math.min(days, 90)),
     commitsSince(new Date(Date.now() - 7 * 86400000).toISOString()).catch(() => []),
+    phOn() ? phWeek().catch((e) => ({ error: String(e?.message || e).slice(0, 120) })) : Promise.resolve({ off: true }),
   ]);
   const raw = Array.isArray(rawMsgs) ? rawMsgs : [];
   const msgs = raw.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
@@ -825,10 +832,11 @@ export async function hakimAnswer(token, rawMsgs, client, { days: d, via, facts 
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { status: 400, text: '' };
   const last = msgs[msgs.length - 1];
-  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits, check_guide: CHECKS }).slice(0, 80000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 120000)}\n</owner_tabs>\n\n${facts ? `<live_checks>\n${JSON.stringify(facts).slice(0, 12000)}\n</live_checks>\n\n` : ''}${last.content}`;
+  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits, posthog, check_guide: CHECKS }).slice(0, 80000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 120000)}\n</owner_tabs>\n\n${facts ? `<live_checks>\n${JSON.stringify(facts).slice(0, 12000)}\n</live_checks>\n\n` : ''}${last.content}`;
   const system = `${HAKIM_VOICE}
 - Answer the owner's question from <live_data> (the last ${days} days; Amsterdam is UTC+1) and <owner_tabs> (everything he sees in the tabs of «Для владельца»: ${tabsLegend()}). Give real numbers. If he asks about a longer period than the data has, say how many days you see. A part marked unavailable means its SQL is not run or it failed: say so.
 - Service checks: a service is broken only if it has an open incident (two failed checks in a row). One failed check without an incident is a blip: say «один сбой, перепроверяю», not «не работает». A note starting with «⚠» means it works but is worth a look. Google Analytics counts only people who accepted cookies, so it shows fewer people than our own counter; it started collecting on 03.12.2026. Explain what a check means using its «todo» hint; never guess causes.
+- For «where do we lose people», funnels, «возвращаются ли», retention, which sections are alive or quiet and whether a new feature is used, use posthog in <live_data> (PostHog: devices that accepted cookies, since posthog.since; funnel_new_14d = new devices of the last 14 days step by step; retention d1/w1/m1; sections_live/quiet/new_14d). posthog.off = the key is not in Vercel yet: say PostHog is not connected. Small numbers (under ~20 people) are too few for conclusions: say so.
 - For «where did people come from» use refs (referrer host; «(прямой)» = direct), utm, analytics and GA weeks; for «what broke» use incidents, errors_top and state; for «что ждёт моей проверки» count halal_queue, guides_queue, guides_reports, reports_chat, reports_dm, open_circles to verify, teachers, nikah and blog_comments waiting.
 - Never repeat private messages, phone numbers or e-mails of people in full; names and counts are fine.
 - If something needs fixing, end with one line offering «подготовлю отчёт для Claude». If he asks for that report, write it as a plain block starting with «Отчёт Хакима для Claude:» with: что сломалось, с какого времени, кого касается, что проверено, где в коде искать (from the service notes), что предлагаю.
@@ -867,7 +875,7 @@ export async function hakimChat(res, b, token, client) {
 
 // The team the owner talks to in «Для владельца» → «Штаб». Keep in step with AGENTS in src/hq.ts: a new assistant
 // gets a line here (marker, who it is, what data it speaks from) when it is built.
-export const TEAM = `- [hakim] Хаким, the technical director (a brother, «я проверил»): services, errors, traffic, sign-ins, Google Analytics, code and what was put on the site, what waits in the manual screens. Speaks from <live_data> and <owner_tabs>.
+export const TEAM = `- [hakim] Хаким, the technical director (a brother, «я проверил»): services, errors, traffic, sign-ins, Google Analytics, PostHog (funnel, retention, which sections live), code and what was put on the site, what waits in the manual screens. Speaks from <live_data> and <owner_tabs>.
 - [katiba] Марьям Катиба, a sister (feminine verbs: «я подготовила», «я написала»), leads the main circle «Living Muslim» (2–3 posts a day, drafts at 07:30 that the owner publishes) and brings blog articles for his «Утвердить». Speaks from <katiba> (drafts with status draft/published/skipped, posts with views/opens/reactions, her settings cfg) and owner_tabs.blog and owner_tabs.blog_comments.
 - [fb] Обращения: what people pass to the team through their assistants Юсуф and Марьям (bugs, questions, ideas, thanks, answers to «Всё ли получается?»). Speaks neutrally in the third person («пишут», «трое жалуются»). Speaks from owner_tabs.feedback.
 - [amin] Амин, a brother («я разобрал», «я написал черновик»), reads the company mail admin@ / hello@living-muslim.app: sorts letters (spam, service letters for Хаким, people's questions to «Обращения», people / investors / partners / press to the owner with a draft reply) and sends a reply only after the owner's «Отправить». Speaks from <amin> (letters of the last 14 days: from, cat, tag, svc, gist, status wait/sent/skip/later/done, act = a service letter needs the owner). Хаким also speaks about service letters from <amin> (cat service).
