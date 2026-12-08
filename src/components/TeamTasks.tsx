@@ -1,0 +1,387 @@
+// «Задачи» of every assistant (a tab in its room) + the board of all tasks in «Команда» (08.12.2026, mockup
+// /mnt/project-files/team-tasks approved by Ильгиз «Утверждаю»). The tasks are the same list as before (src/rashid.ts);
+// what an assistant did by itself («Сам сделал») is read from the data each one already keeps, nothing new is checked.
+import { useState } from 'react';
+import { TeamFace } from './TeamFace';
+import { TaskAnswer } from './RashidInbox';
+import { rashidAccept } from '../rashidAccept';
+import { RS_GEN, RS_TO, rsAnswerable, rsTaskRun, rsTasksAdd, rsTasksPatch, type RashidState, type RsTask, type RsTo } from '../rashid';
+import { TK_AGENTS, TK_COL, tkAll, tkCol, tkCounts, tkDoneToday, tkFor, tkFrom, tkFromFace, tkPath, tkShown, tkStuck, tkWhen, tkWhere, type TkCol } from '../teamTasks';
+import type { HakimState } from './AdminHakim';
+import type { KatibaData } from './AdminKatiba';
+import type { BlogData } from './AdminBlogReview';
+import type { FbAdmin } from '../feedback';
+import type { AminState } from '../amin';
+import type { KhazinState } from '../khazin';
+import type { KhabarState } from '../khabar';
+import type { BashirState } from '../bashir';
+import type { MhState } from '../muhtasib';
+import type { KhState } from '../khadija';
+
+/** What «Задачи» and the board read (the same data «Штаб» already loads). */
+export interface TkData {
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null;
+  khabar: KhabarState | null; bashir: BashirState | null; rashid: RashidState | null; mh: MhState | null; kh: KhState | null;
+}
+
+const SHE = new Set(['katiba', 'khadija']);
+const ACCEPT = new Set<string>(['khabar', 'bashir', 'muhtasib']);
+const NAME: Record<string, string> = { ...RS_TO, katiba: 'Марьям Катиба', khadija: 'Хадиджа', fb: 'Обращения', owner: 'Ты', blog: 'SEO Geo' };
+const isTo = (id: string): id is RsTo => id in RS_TO;
+const DAY = 86400000;
+const n0 = (n: number) => n.toLocaleString('ru-RU');
+const recent = (iso?: string | null, days = 2) => !!iso && Date.now() - Date.parse(iso) < days * DAY;
+
+// ===== «Сам сделал»: own work by the schedule, from the data each one keeps =====
+
+export interface SelfLine { t: string; at?: string; ok?: string }
+export function selfDone(d: TkData, id: string): SelfLine[] {
+  const out: SelfLine[] = [];
+  if (id === 'hakim' && d.hakim) {
+    const h = d.hakim;
+    const runs = h.day.find((r) => r.k === 'site')?.runs;
+    const red = h.open.filter((i) => i.level === 'red').length;
+    if (runs) out.push({ t: `Проверил сайт и сервисы ${runs} раз за сутки`, ok: red ? `не работает ${red}` : 'всё работает', at: h.last[0]?.at });
+    for (const r of h.reports.filter((r) => recent(r.at))) out.push({ t: r.kind === 'morning' ? 'Утренняя сводка для тебя и Claude' : r.kind === 'weekly' ? 'Недельная сводка' : `Сводка: ${r.kind}`, at: r.at, ok: '✓' });
+    for (const i of h.incidents.filter((i) => recent(i.closed))) out.push({ t: `Сбой закрыт: ${i.title}`, at: i.closed!, ok: '✓' });
+    if (h.today.errors) out.push({ t: `Ошибки у людей за сутки: ${h.today.errors}`, ok: 'разобрал' });
+  }
+  if (id === 'katiba') {
+    for (const x of (d.katiba?.drafts ?? []).filter((x) => x.status === 'published' && recent(x.post?.at || x.at))) out.push({ t: `Пост в главном круге: «${x.body.replace(/\s+/g, ' ').slice(0, 60)}…»`, at: x.post?.at || x.at, ok: x.post ? `${x.post.views} просм.` : '✓' });
+    const drafts = (d.katiba?.drafts ?? []).filter((x) => x.status === 'draft').length;
+    if (drafts) out.push({ t: `Черновиков постов ждут тебя: ${drafts}` });
+    for (const a of (d.blog?.list ?? []).filter((a) => recent(a.live_at))) out.push({ t: `Статья вышла: «${a.title}»`, at: a.live_at!, ok: '✓' });
+  }
+  if (id === 'fb' && d.fb) {
+    const fresh = d.fb.items.filter((x) => recent(x.at, 1)).length;
+    if (fresh) out.push({ t: `Принесли обращений от людей: ${fresh}` });
+    for (const x of d.fb.items.filter((x) => x.delivered && recent(x.done_at))) out.push({ t: `Сообщили ответ: «${x.title || x.body.slice(0, 50)}»`, at: x.done_at!, ok: '✓' });
+  }
+  if (id === 'amin' && d.amin) {
+    const a = d.amin;
+    const got = a.mails.filter((m) => recent(m.at, 1));
+    if (got.length) out.push({ t: `Разобрал писем: ${got.length}`, at: a.st.last, ok: a.st.block ? 'стоит' : '✓' });
+    for (const m of a.mails.filter((m) => m.status === 'sent' && recent(m.decided))) out.push({ t: `Ответ ушёл: «${m.subject.slice(0, 50)}»`, at: m.decided!, ok: '✓' });
+    if (a.st.block) out.push({ t: 'Zoho не пускает: нужен тариф Mail Lite', ok: 'стоит' });
+  }
+  if (id === 'khazin' && d.khazin?.hired) {
+    for (const l of d.khazin.log.filter((l) => recent(l.at)).slice(0, 6)) out.push({ t: l.text, at: l.at, ok: '✓' });
+    if (d.khazin.st.last) out.push({ t: `Проверил оплаты${d.khazin.st.seen ? `: ${d.khazin.st.seen}` : ''}`, at: d.khazin.st.last, ok: d.khazin.st.error ? 'ошибка' : '✓' });
+  }
+  if (id === 'khabar' && d.khabar?.cfg?.hired) {
+    const k = d.khabar;
+    if (k.day.read) out.push({ t: `Прочитал новостей ${n0(k.day.read)}, принёс тебе ${k.day.brought}`, at: k.st.last, ok: k.day.published ? `вышло ${k.day.published}` : '✓' });
+    for (const x of k.items.filter((x) => x.status === 'published' && recent(x.at))) out.push({ t: `Новость вышла: «${x.body.replace(/\s+/g, ' ').slice(0, 55)}…»`, at: x.at!, ok: x.post ? `${x.post.views} просм.` : '✓' });
+  }
+  if (id === 'bashir' && d.bashir?.cfg?.hired) {
+    const b = d.bashir;
+    if (b.st.read && recent(b.st.last, 1)) out.push({ t: `Просмотрел обсуждений: ${n0(b.st.read)}`, at: b.st.last, ok: '✓' });
+    if (b.week.found) out.push({ t: `За неделю нашёл ${b.week.found}, ответили ${b.week.done}, переходов ${b.week.clicks}` });
+  }
+  if (id === 'rashid' && d.rashid?.cfg?.hired) {
+    const r = d.rashid;
+    for (const day of r.days.filter((x) => recent(x.v?.at || x.at))) {
+      const g = day.v?.gsc;
+      out.push({ t: g ? `Утренний разбор: показов за неделю ${n0(g.week.impr)}, кликов ${g.week.clicks}` : 'Утренний разбор', at: day.v?.at || day.at, ok: '✓' });
+      if (day.v?.bing) out.push({ t: `Bing Webmaster: страниц ${day.v.bing.pages_n}${day.v.bing.index != null ? `, в индексе ${day.v.bing.index}` : ''}`, at: day.v.bing.at, ok: '✓' });
+    }
+    for (const v of Object.values(r.reviews || {}).filter((v) => recent(v.at))) out.push({ t: `Проверил статью «${v.title}»`, at: v.at, ok: `${v.score}/100` });
+    const yes = (r.urls.fresh || []).filter((u) => u.google === 'yes' && recent(u.checked, 1)).length;
+    if (yes) out.push({ t: `Новых страниц в Google: ${yes}`, ok: '✓' });
+  }
+  if (id === 'muhtasib' && d.mh?.cfg?.hired) {
+    const m = d.mh;
+    if (m.day?.seen) out.push({ t: `Проверил ${m.day.seen}, сам решил ${m.day.auto}${m.day.hidden ? `, скрыл ${m.day.hidden}` : ''}`, at: m.st.last, ok: '✓' });
+    for (const l of m.log.filter((l) => recent(l.created) && l.did).slice(0, 4)) out.push({ t: `${l.label}: ${l.did}`, at: l.created, ok: '✓' });
+  }
+  if (id === 'khadija' && d.kh) {
+    for (const g of d.kh.digests.filter((g) => recent(g.at))) out.push({ t: `${g.slot === 'am' ? 'Утренняя' : 'Вечерняя'} сводка${g.data.total ? `: ${g.data.total} пунктов` : ''}`, at: g.at, ok: g.pushed ? 'пришла тебе' : '✓' });
+    const urg = d.kh.items.filter((x) => x.sent && recent(x.at, 1)).length;
+    if (urg) out.push({ t: `Срочное сразу тебе: ${urg}` });
+  }
+  return out.sort((a, b) => (b.at || '9').localeCompare(a.at || '9'));
+}
+
+function SelfDone({ d, id, limit }: { d: TkData; id: string; limit?: number }) {
+  const [all, setAll] = useState(false);
+  const xs = selfDone(d, id);
+  if (!xs.length) return <p className="tiny">Пока ничего: своя работа по расписанию появится здесь.</p>;
+  const day = (x: SelfLine) => (x.at ? (tkWhen(x.at).startsWith('вчера') ? 'вчера' : tkWhen(x.at).startsWith('сегодня') ? 'сегодня' : 'раньше') : 'сегодня');
+  const shown = all || !limit ? xs : xs.slice(0, limit);
+  const groups = ['сегодня', 'вчера', 'раньше'].map((g) => [g, shown.filter((x) => day(x) === g)] as const).filter(([, l]) => l.length);
+  return (
+    <>
+      {groups.map(([g, l]) => (
+        <div key={g}>
+          {groups.length > 1 && <div className="tk-sub">{g}</div>}
+          <div className="tk-self">
+            {l.map((x, i) => (
+              <p key={i}><em>{x.at ? tkWhen(x.at).replace(/^(сегодня|вчера) /, '') : ''}</em><span>{x.t}</span>{x.ok && <b className={x.ok === 'стоит' || x.ok === 'ошибка' || x.ok.startsWith('не работает') ? 'bad' : ''}>{x.ok === '✓' ? '✓' : x.ok}</b>}</p>
+            ))}
+          </div>
+        </div>
+      ))}
+      {limit && xs.length > limit && <button type="button" className="link-btn" onClick={() => setAll(!all)}>{all ? 'Свернуть' : `Ещё ${xs.length - limit} ›`}</button>}
+    </>
+  );
+}
+
+// ===== one task =====
+
+function Where({ x }: { x: RsTask }) {
+  const w = tkWhere(x);
+  return <p className={`tk-where ${w.tone}`}>{w.t}</p>;
+}
+
+function TaskCard({ x, showTo, onOpen }: { x: RsTask; showTo?: boolean; onOpen: () => void }) {
+  const f = tkFromFace(x.from);
+  const col = tkCol(x);
+  return (
+    <button type="button" className={`tk-card${tkStuck(x) ? ' stuck' : col === 'work' ? ' work' : ''}${col === 'done' ? ' done' : ''}`} onClick={onOpen}>
+      <span className="tk-h">
+        {showTo ? <>{isTo(x.to) && x.to !== 'owner' && x.to !== 'blog' ? <TeamFace id={x.to} size={22} /> : null}<b>{NAME[x.to] ?? x.to}</b><i>← {tkFrom(x.from).replace(/^ты, /, 'от тебя, ')}</i></>
+          : <>{f && <TeamFace id={f} size={22} />}<i>от: {tkFrom(x.from)}</i></>}
+        <i>· {col === 'done' ? tkWhen(x.done || x.ans_at || x.at) : tkFor(x)}</i>
+        <span className={`tk-st ${tkStuck(x) ? 'bad' : col}`}>{x.st === 'no' ? 'Не надо' : x.st === 'new' ? 'черновик' : TK_COL[col]}</span>
+      </span>
+      <span className="tk-t">{x.t}</span>
+      {!showTo && x.why && <span className="tk-why">Зачем: {x.why}</span>}
+      {x.ans && col !== 'done' && <span className="tk-ans"><b>{NAME[x.to]}:</b> {x.res || x.ans.split('\n').find((l) => l.trim())?.replace(/\*\*/g, '')}</span>}
+      <Where x={x} />
+    </button>
+  );
+}
+
+/** A task opened: its whole path, the answer and the buttons that were there before. */
+function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const set = async (p: Partial<RsTask>) => { setBusy(true); try { await rsTasksPatch({ [x.id]: p }); } catch { alert('Не сохранилось.'); } setBusy(false); reload(); back(); };
+  const ask = async () => {
+    setBusy(true);
+    const r = await rsTaskRun(x.id, !!x.ans);
+    setBusy(false);
+    if (r.error === 'paused') alert(r.text || 'Помощник на паузе.');
+    else if (r.error && r.error !== 'closed') alert('Сейчас не получилось ответить, попробуй ещё раз через минуту.');
+    reload(); back();
+  };
+  const f = tkFromFace(x.from);
+  const col = tkCol(x);
+  const open = x.st === 'ok' || x.st === 'took';
+  return (
+    <div className="tk-open">
+      <button type="button" className="link-btn" onClick={back}>‹ Назад к задачам</button>
+      <div className={`tk-card${tkStuck(x) ? ' stuck' : col === 'work' ? ' work' : ''}`}>
+        <span className="tk-h">{f && <TeamFace id={f} size={22} />}<i>от: {tkFrom(x.from)}</i><span className={`tk-st ${tkStuck(x) ? 'bad' : col}`}>{TK_COL[col]}{open ? ` · ${tkFor(x)}` : ''}</span></span>
+        <span className="tk-t big">{x.t}</span>
+        {x.why && <span className="tk-why">Зачем: {x.why}</span>}
+        {x.url && <a className="tk-why" href={x.url.startsWith('http') ? x.url : `https://living-muslim.app${x.url}`} target="_blank" rel="noreferrer">{x.url}</a>}
+      </div>
+      <div className="hq-sec"><span>Путь задачи</span></div>
+      <div className="tk-path">
+        {tkPath(x).map((s, i) => (
+          <p key={i} className={s.k}><b>{s.t}</b>{s.sub && <span> · {s.sub}</span>}<small>{s.at ? tkWhen(s.at) : s.k === 'next' ? 'дальше' : ''}</small></p>
+        ))}
+      </div>
+      {x.ans && <><div className="hq-sec"><span>Ответ</span></div><TaskAnswer x={x} /></>}
+      {x.res && !x.ans && <p className="tiny">Итог: {x.res}</p>}
+      {open && (
+        <div className="kt-acts tk-acts">
+          {ACCEPT.has(x.to) && !rsAnswerable(x) ? <>
+            <button type="button" className="p" disabled={busy} onClick={async () => { try { await rashidAccept(x.to, x.t); await set({ st: 'done', by: 'ты принял, работает всегда', res: 'принято в навыки' }); } catch { alert('Не сохранилось.'); } }}>Принять</button>
+          </> : <button type="button" className="p" disabled={busy} onClick={() => set({ st: 'done', by: 'отметил ты' })}>Сделано ✓</button>}
+          {ACCEPT.has(x.to) && /Принять/.test(x.by || '') && <button type="button" disabled={busy} onClick={async () => { try { await rashidAccept(x.to, x.t); await set({ st: 'done', by: 'ты принял, работает всегда', res: 'принято в навыки' }); } catch { alert('Не сохранилось.'); } }}>Принять</button>}
+          {rsAnswerable(x) && <button type="button" disabled={busy} onClick={() => void ask()}>{busy ? 'Отвечает…' : x.ans ? 'Спросить ещё раз' : 'Ответить сейчас'}</button>}
+          <button type="button" className="link-btn" disabled={busy} onClick={() => set({ st: 'no', by: 'ты отменил' })}>Не надо</button>
+        </div>
+      )}
+      {x.st === 'new' && <p className="tiny">Это черновик Рашида: отправь его у Рашида во вкладке «Сегодня».</p>}
+    </div>
+  );
+}
+
+function Seg({ c, on, set }: { c: { wait: number; work: number; done: number }; on: TkCol; set: (k: TkCol) => void }) {
+  return (
+    <div className="tk-seg" role="tablist">
+      {(['wait', 'work', 'done'] as TkCol[]).map((k) => (
+        <button key={k} type="button" role="tab" aria-selected={on === k} onClick={() => set(k)}><b>{c[k]}</b>{TK_COL[k]}</button>
+      ))}
+    </div>
+  );
+}
+
+const byCol = (xs: RsTask[], k: TkCol) => xs.filter((x) => tkShown(x) && tkCol(x) === k).sort((a, b) => (k === 'done' ? (b.done || b.at).localeCompare(a.done || a.at) : Number(tkStuck(b)) - Number(tkStuck(a)) || (b.sent || b.at).localeCompare(a.sent || a.at)));
+
+/** The number on the tab «Задачи» of one assistant: waiting + in work. */
+export function agentTaskCount(s: RashidState | null, id: string) {
+  const c = tkCounts(tkAll(s).filter((x) => x.to === id));
+  return c.wait + c.work;
+}
+
+/** The tab «Задачи» in the room of one assistant. */
+export function AgentTasks({ id, d, reload }: { id: string; d: TkData; reload: () => void }) {
+  const all = tkAll(d.rashid);
+  // Хадиджа has no tasks of her own: she watches the stuck ones of the whole team.
+  const mine = id === 'khadija' ? all.filter((x) => tkStuck(x)) : all.filter((x) => x.to === id);
+  const c = tkCounts(mine);
+  const [col, setCol] = useState<TkCol>(() => (c.work ? 'work' : c.wait ? 'wait' : 'done'));
+  const [open, setOpen] = useState<string | null>(null);
+  const x = open ? mine.find((y) => y.id === open) : null;
+  if (x) return <TaskOpen x={x} back={() => setOpen(null)} reload={reload} />;
+  const list = byCol(mine, col);
+  const she = SHE.has(id);
+  return (
+    <div className="tk-room">
+      {id === 'khadija' ? (
+        <>
+          <div className="hq-sec"><span>Слежу: зависли дольше 3 дней</span><i>{mine.length}</i></div>
+          {!mine.length && <p className="tiny">Ничего не зависло, альхамдулиллях. Если задача стоит дольше 3 дней, напишу в вечерней сводке.</p>}
+          {mine.map((y) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} />)}
+        </>
+      ) : !isTo(id) ? null : (
+        <>
+          <Seg c={c} on={col} set={setCol} />
+          {!list.length && <p className="tiny">{col === 'wait' ? 'Новых задач нет.' : col === 'work' ? 'Сейчас ничего не в работе.' : 'За 30 дней закрытых задач нет.'}</p>}
+          {list.map((y) => <TaskCard key={y.id} x={y} onOpen={() => setOpen(y.id)} />)}
+          {!d.rashid?.cfg?.hired && <p className="tiny">Задачи команды хранит Рашид: пока он не нанят, их нет.</p>}
+        </>
+      )}
+      <div className="hq-sec"><span>{she ? 'Сама сделала' : 'Сам сделал'}</span><i>за сутки</i></div>
+      <SelfDone d={d} id={id} limit={6} />
+    </div>
+  );
+}
+
+// ===== the board in «Команда» =====
+
+const BOARD_FACES: string[] = ['khadija', ...TK_AGENTS];
+
+/** «Доска задач»: all tasks of the team, a face filter, Зависло / Ждёт / В работе / Сделано сегодня. */
+export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => void; openRoom: (id: string) => void }) {
+  const all = tkAll(d.rashid);
+  const [who, setWho] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [add, setAdd] = useState(false);
+  const [doneAll, setDoneAll] = useState(false);
+  const x = open ? all.find((y) => y.id === open) : null;
+  if (x) return <TaskOpen x={x} back={() => setOpen(null)} reload={reload} />;
+  const xs = who === 'khadija' ? all.filter((y) => tkStuck(y)) : who ? all.filter((y) => y.to === who) : all;
+  const c = tkCounts(xs);
+  const stuck = xs.filter((y) => tkStuck(y));
+  const wait = byCol(xs, 'wait').filter((y) => !tkStuck(y));
+  const work = byCol(xs, 'work').filter((y) => !tkStuck(y));
+  const today = byCol(xs, 'done').filter(tkDoneToday);
+  const older = byCol(xs, 'done').filter((y) => !tkDoneToday(y));
+  const card = (y: RsTask) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} />;
+  if (!d.rashid?.cfg?.hired) return <p className="tiny">Задачи команды хранит Рашид. Найми его в «Команде», и здесь появится доска.</p>;
+  return (
+    <div className="tk-board">
+      <div className="tk-faces" role="tablist" aria-label="Чьи задачи">
+        <button type="button" aria-selected={!who} onClick={() => setWho(null)}><span className="tk-all">Все</span>Все</button>
+        {BOARD_FACES.map((id) => {
+          const n = id === 'khadija' ? tkCounts(all).stuck : agentTaskCount(d.rashid, id);
+          return <button key={id} type="button" aria-selected={who === id} onClick={() => setWho(who === id ? null : id)}><TeamFace id={id} size={36} />{n > 0 && <i>{n}</i>}{(NAME[id] || id).replace('Марьям ', '')}</button>;
+        })}
+      </div>
+      <div className="tk-kp">
+        <div className="bad"><b>{c.stuck}</b><small>Зависло</small></div>
+        <div className="me"><b>{c.wait}</b><small>Ждёт</small></div>
+        <div><b>{c.work}</b><small>В работе</small></div>
+        <div className="ok"><b>{c.today}</b><small>Сделано сегодня</small></div>
+      </div>
+      <button type="button" className="hq-add" onClick={() => setAdd(!add)}>{add ? '▴ Свернуть' : '+ Задача'}</button>
+      {add && <NewTask to={who && isTo(who) && who !== 'owner' ? who : null} onDone={() => { setAdd(false); reload(); }} />}
+      {who && who !== 'khadija' && <button type="button" className="link-btn" onClick={() => openRoom(who)}>Открыть комнату: {NAME[who]} ›</button>}
+      {stuck.length > 0 && <><div className="hq-sec tk-bad"><span>Зависло · дольше 3 дней</span><i>Хадиджа напомнит в 20:00</i></div>{stuck.map(card)}</>}
+      {wait.length > 0 && <><div className="hq-sec"><span>Ждёт</span><i>{wait.length}</i></div>{wait.map(card)}</>}
+      {work.length > 0 && <><div className="hq-sec"><span>В работе</span><i>{work.length}</i></div>{work.map(card)}</>}
+      {today.length > 0 && <><div className="hq-sec"><span>Сделано сегодня</span><i>{today.length}</i></div>{today.map(card)}</>}
+      {older.length > 0 && <button type="button" className="link-btn" onClick={() => setDoneAll(!doneAll)}>{doneAll ? '▾' : '▸'} Сделано раньше, за 30 дней: {older.length}</button>}
+      {doneAll && older.map(card)}
+      {!xs.length && <p className="tiny">{who ? `У ${RS_GEN[who as RsTo] ?? NAME[who]} задач нет.` : 'Задач пока нет.'}</p>}
+    </div>
+  );
+}
+
+/** «+ Задача» from the board: to whom (faces), what, why. The one it is for answers right away, as after «Поставить». */
+function NewTask({ to: first, onDone }: { to: RsTo | null; onDone: () => void }) {
+  const [to, setTo] = useState<RsTo | null>(first);
+  const [t, setT] = useState('');
+  const [why, setWhy] = useState('');
+  const [st, setSt] = useState<'' | 'busy' | 'sent'>('');
+  const [ans, setAns] = useState<{ x: RsTask; ans?: string; code?: boolean; accept?: boolean; err?: string } | null>(null);
+  const put = async () => {
+    if (!to || !t.trim() || st) return;
+    setSt('busy');
+    let added: RsTask[] = [];
+    try { added = await rsTasksAdd([{ to, t: t.trim(), why: why.trim() }], 'board'); } catch { alert('Не сохранилось.'); setSt(''); return; }
+    if (!added.length) { alert('Такая задача уже есть.'); setSt(''); return; }
+    const x = added[0];
+    if (!rsAnswerable(x)) { setAns({ x }); setSt('sent'); return; }
+    const r = await rsTaskRun(x.id);
+    setAns({ x, ans: r.ans, code: r.code, accept: r.accept, err: r.error === 'paused' ? r.text : r.error ? 'Сразу ответить не получилось: ответит по «Ответить сейчас».' : undefined });
+    setSt('sent');
+  };
+  if (st === 'busy' && to) return <p className="tk-where ok"><TeamFace id={to} size={20} /> Ушло. {RS_TO[to]} проверяет и отвечает… до 30 секунд</p>;
+  if (st === 'sent' && ans) return (
+    <div className="tk-new">
+      <p className="tk-where ok">✓ Задача у {RS_GEN[ans.x.to]}.</p>
+      {ans.ans && <TaskAnswer x={{ to: ans.x.to, ans: ans.ans, ans_at: new Date().toISOString(), code: ans.code, st: ans.code || ans.accept ? 'took' : 'done', by: ans.accept ? 'ответил, ждёт твоего «Принять»' : '' }} />}
+      {ans.err && <p className="tiny">{ans.err}</p>}
+      <button type="button" className="ghost-btn" onClick={onDone}>Готово</button>
+    </div>
+  );
+  return (
+    <div className="tk-new">
+      <small>Кому</small>
+      <div className="tk-faces small">{TK_AGENTS.map((id) => <button key={id} type="button" aria-selected={to === id} onClick={() => setTo(id)}><TeamFace id={id} size={32} />{RS_TO[id]}</button>)}</div>
+      <small>Что сделать</small>
+      <textarea rows={2} maxLength={1500} value={t} onChange={(e) => setT(e.target.value)} placeholder="Например: проверь, как нас видит Bing по «время намаза Амстердам»" />
+      <small>Зачем (необязательно)</small>
+      <input maxLength={800} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Чтобы помощник понял, что важно" />
+      <button type="button" className="pri-btn" disabled={!to || !t.trim()} onClick={() => void put()}>Поставить{to ? `: ${RS_TO[to]}` : ''}</button>
+    </div>
+  );
+}
+
+// ===== «Кто чем занят» =====
+
+/** What one is doing right now, in a few words. */
+function nowLine(d: TkData, id: string, mine: RsTask[]): string {
+  const work = mine.filter((x) => x.st === 'took').sort((a, b) => (b.took || b.at).localeCompare(a.took || a.at))[0];
+  const wait = mine.filter((x) => x.st === 'ok')[0];
+  const stuck = mine.find((x) => tkStuck(x));
+  if (stuck) return `Стоит: ${tkWhere(stuck).t.replace(/^[⏱✋✓]\s*/, '')}`;
+  if (work) return `Сейчас: ${work.t.length > 70 ? `${work.t.slice(0, 70)}…` : work.t}`;
+  if (wait) return `Ждёт: ${wait.t.length > 70 ? `${wait.t.slice(0, 70)}…` : wait.t}`;
+  if (id === 'amin' && d.amin?.st.block) return 'Стоит: нужен тариф Zoho Mail Lite';
+  const s = selfDone(d, id)[0];
+  return s ? `Свободен${SHE.has(id) ? 'а' : ''} · ${s.t}` : `Свободен${SHE.has(id) ? 'а' : ''}`;
+}
+
+export function WhoBusy({ d, openRoom }: { d: TkData; openRoom: (id: string) => void }) {
+  const all = tkAll(d.rashid);
+  return (
+    <div className="tk-who">
+      {BOARD_FACES.map((id) => {
+        const mine = id === 'khadija' ? all.filter((x) => tkStuck(x)) : all.filter((x) => x.to === id);
+        const c = tkCounts(mine);
+        const self = selfDone(d, id).filter((x) => !x.at || tkWhen(x.at).startsWith('сегодня')).length;
+        return (
+          <button key={id} type="button" onClick={() => openRoom(id)}>
+            <TeamFace id={id} size={36} />
+            <span>
+              <b>{NAME[id]}</b>
+              <small>{nowLine(d, id, id === 'khadija' ? [] : mine)}</small>
+              <span className="tk-pills">
+                {(id === 'khadija' ? mine.length : c.stuck) > 0 && <em className="bad">зависло {id === 'khadija' ? mine.length : c.stuck}</em>}
+                {id !== 'khadija' && c.wait > 0 && <em className="me">ждёт {c.wait}</em>}
+                {id !== 'khadija' && c.work > 0 && <em className="work">в работе {c.work}</em>}
+                {(c.today + self) > 0 && <em className="ok">сделано {c.today + self}</em>}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
