@@ -118,8 +118,8 @@ function SecBox({ sec, list }: { sec: RsSec; list: RsUrl[] }) {
 }
 
 const BING_HOME = 'https://www.bing.com/webmasters/home?siteUrl=https://living-muslim.app/';
-function BingBox({ b }: { b?: RsBing | null }) {
-  if (!b) return <p className="tiny">Bing: цифры появятся после утреннего разбора (07:45), когда подключён ключ Bing. <a href={BING_HOME} target="_blank" rel="noopener noreferrer">Bing Webmaster ›</a></p>;
+function BingBox({ b, run, busy }: { b?: RsBing | null; run: (w: string) => void; busy: string }) {
+  if (!b) return <p className="tiny">Bing: цифры появятся после утреннего разбора (07:45). <button type="button" className="link-btn" disabled={!!busy} onClick={() => run('day')}>{busy === 'day' ? 'Разбираю…' : 'Разобрать сейчас'}</button> · <a href={BING_HOME} target="_blank" rel="noopener noreferrer">Bing Webmaster ›</a></p>;
   return (
     <>
       <div className="hq-sec"><span>Bing</span><i>данные до {dm(b.until)} · <a href={BING_HOME} target="_blank" rel="noopener noreferrer">открыть ›</a></i></div>
@@ -154,7 +154,7 @@ function Today({ s, reload, run, busy }: { s: RashidState; reload: () => void; r
           <div><b>{g.near.length}</b>почти в топ-10</div>
         </div>
       )}
-      <BingBox b={d?.bing} />
+      <BingBox b={d?.bing} run={run} busy={busy} />
       {g && <><div className="hq-sec"><span>Показы за 14 дней</span><i>данные Google до {dm(g.until)}</i></div><Spark pts={g.spark} /></>}
       {!g && <p className="tiny">Цифры Search Console появятся после утреннего разбора (07:45). {s.days.length ? '' : <button type="button" className="link-btn" disabled={!!busy} onClick={() => run('day')}>Разобрать сейчас</button>}</p>}
       {d?.summary && <div className="rsd-say"><TeamFace id="rashid" size={22} /><p>{d.summary}</p></div>}
