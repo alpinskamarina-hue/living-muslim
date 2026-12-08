@@ -432,11 +432,14 @@ async function pubYt(secret, cfg, tok, d) {
   return { id: j.id, url: `https://youtube.com/shorts/${j.id}`, privacy: j.status?.privacyStatus || '' };
 }
 
-// Instagram (API with Instagram Login): a container by the public link, then «publish» when it is FINISHED.
+// Instagram: a container by the public link, then «publish» when it is FINISHED.
+// Two ways in: Instagram Login (graph.instagram.com, 60-day token) or, for new Meta apps where that login
+// is closed, a never-expiring System User token of the business portfolio (graph.facebook.com, tok.ig.fb).
 const IG = 'https://graph.instagram.com/v23.0';
+const FB = 'https://graph.facebook.com/v23.0';
 const IG_REDIRECT = `${HOME}/safir/ig`;
-async function igCall(path, params, method = 'GET') {
-  const u = new URL(path.startsWith('http') ? path : `${IG}${path}`);
+async function igCall(path, params, method = 'GET', base = IG) {
+  const u = new URL(path.startsWith('http') ? path : `${base}${path}`);
   if (method === 'GET') u.search = new URLSearchParams(params).toString();
   const r = await fetch(u, method === 'GET' ? { signal: AbortSignal.timeout(20000) } : { method, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params), signal: AbortSignal.timeout(30000) });
   const j = await r.json().catch(() => ({}));
@@ -448,16 +451,17 @@ async function pubIg(cfg, tok, d) {
   const t = tok.ig || {};
   if (!t.token) throw new Error('instagram: не подключён');
   const user = t.user || 'me';
+  const base = t.fb ? FB : IG;
   const cont = d.pub?.ig?.container;
   if (!cont) {
-    const c = await igCall(`/${user}/media`, { media_type: 'REELS', video_url: d.media.video, caption: clip(fullCaption(d), 2200), share_to_feed: 'true', access_token: t.token }, 'POST');
+    const c = await igCall(`/${user}/media`, { media_type: 'REELS', video_url: d.media.video, caption: clip(fullCaption(d), 2200), share_to_feed: 'true', access_token: t.token }, 'POST', base);
     return { wait: true, container: c.id };
   }
-  const s = await igCall(`/${cont}`, { fields: 'status_code,status', access_token: t.token });
+  const s = await igCall(`/${cont}`, { fields: 'status_code,status', access_token: t.token }, 'GET', base);
   if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error(`instagram: ${s.status || s.status_code}`);
   if (s.status_code !== 'FINISHED') return { wait: true, container: cont };
-  const p = await igCall(`/${user}/media_publish`, { creation_id: cont, access_token: t.token }, 'POST');
-  const m = await igCall(`/${p.id}`, { fields: 'permalink', access_token: t.token }).catch(() => ({}));
+  const p = await igCall(`/${user}/media_publish`, { creation_id: cont, access_token: t.token }, 'POST', base);
+  const m = await igCall(`/${p.id}`, { fields: 'permalink', access_token: t.token }, 'GET', base).catch(() => ({}));
   return { done: true, id: p.id, url: m.permalink || '' };
 }
 
@@ -506,6 +510,7 @@ export async function safirAuth(secret, p) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   const app = data?.cfg?.apps?.[p];
   if (!app?.id || !app?.secret) return { error: 'noapp' };
+  if (p === 'ig' && /^EAA/.test(app.secret)) return igSysConnect(secret, app);
   const state = `${p}.${rand()}`;
   await srv(secret, { oauth: state });
   if (p === 'yt') {
@@ -516,6 +521,17 @@ export async function safirAuth(secret, p) {
   const u = new URL('https://www.instagram.com/oauth/authorize');
   u.search = new URLSearchParams({ client_id: app.id, redirect_uri: IG_REDIRECT, response_type: 'code', scope: 'instagram_business_basic,instagram_business_content_publish', state }).toString();
   return { url: u.toString() };
+}
+/** System User token of the business portfolio: id = the Instagram profile ID, secret = the token. No redirect, never expires. */
+async function igSysConnect(secret, app) {
+  if (!/^\d{5,30}$/.test(String(app.id))) return { error: 'igid' };
+  try {
+    const me = await igCall(`/${app.id}`, { fields: 'id,username', access_token: app.secret }, 'GET', FB);
+    await srv(secret, { oauth: '', tok: { ig: { token: app.secret, fb: true, exp: '', user: String(me.id || app.id), name: me.username || '' } } });
+    return { ok: true, name: me.username || '' };
+  } catch (e) {
+    return { error: 'igtoken', m: String(e?.message || e).replace(/^instagram: /, '').slice(0, 200) };
+  }
 }
 /** Google / Instagram send the owner back here (vercel.json /safir/yt|ig → api/push-tick.js?safir=yt|ig). */
 export async function safirCallback(secret, p, q) {
@@ -550,7 +566,7 @@ export async function safirCallback(secret, p, q) {
 /** The Instagram token lives 60 days: renewed when less than 10 are left. */
 async function igRefresh(secret, tok) {
   const t = tok.ig;
-  if (!t?.token || Date.parse(t.exp || 0) - Date.now() > 10 * DAY) return '';
+  if (!t?.token || t.fb || Date.parse(t.exp || 0) - Date.now() > 10 * DAY) return '';
   const j = await igCall('https://graph.instagram.com/refresh_access_token', { grant_type: 'ig_refresh_token', access_token: t.token });
   await srv(secret, { tok: { ig: { ...t, token: j.access_token, exp: new Date(Date.now() + (Number(j.expires_in) || 5184000) * 1000).toISOString() } } });
   return 'ig renewed';

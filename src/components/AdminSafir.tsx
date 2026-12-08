@@ -30,7 +30,7 @@ const fromLocal = (v: string) => {
 const ERR: Record<string, string> = {
   budget: 'Не хватает месячного лимита. Подними лимит в «Комнате» или выбери модель дешевле.', state: 'Уже изменилось. Обнови страницу.',
   paused: 'Сафир на паузе. Включи в Штабе → Команда.', nosecret: 'На тестовой ссылке Сафир не работает с базой: проверь на сайте после «выложи».',
-  noapp: 'Сначала впиши ключи приложения (ID и секрет).', nochat: 'Впиши канал, например @livingmuslim.', model: 'Не получилось, попробуй ещё раз через минуту.',
+  noapp: 'Сначала впиши ключи приложения (ID и секрет).', igid: 'ID профиля Instagram — только цифры (Meta Business → Профили Instagram).', igtoken: 'Meta не приняла ключ. Проверь, что системному пользователю выданы профиль Instagram и приложение.', nochat: 'Впиши канал, например @livingmuslim.', model: 'Не получилось, попробуй ещё раз через минуту.',
   owner: 'Только для владельца.', net: 'Нет связи.',
 };
 const errText = (r: { error?: string; text?: string; detail?: string }) => r.text || ERR[r.error || ''] || `Не получилось: ${r.detail || r.error}`;
@@ -234,9 +234,11 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
   const connect = async (p: 'yt' | 'ig') => {
     setBusy(true); setMsg('');
     if (id.trim() || sec.trim()) await safirCfgSet({ apps: { [p]: { id: id.trim() || String(s.cfg.apps?.[p]?.id || ''), secret: sec.trim() } } }).catch(() => {});
-    const r = await safirOp<{ url?: string }>({ act: 'auth', p });
+    const r = await safirOp<{ url?: string; ok?: boolean; name?: string; m?: string }>({ act: 'auth', p });
     setBusy(false);
-    if (r.url) window.location.href = r.url; else setMsg(errText(r));
+    if (r.url) window.location.href = r.url;
+    else if (r.ok) { setMsg(`Instagram подключён ✓ @${r.name || ''}`); setId(''); setSec(''); reload(); }
+    else setMsg(r.m ? `${errText(r)} (${r.m})` : errText(r));
   };
   const app = (p: 'yt' | 'ig') => s.cfg.apps?.[p];
   const row = (p: SfPlat, sub: string, ok: boolean) => (
@@ -251,13 +253,13 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
       {open === 'ig' && (
         <div className="sf-how">
           <ol>
-            <li>Создай аккаунт Instagram на hello@living-muslim.app и переключи его в «Профессиональный» (Автор или Бизнес).</li>
-            <li>На <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a> (вход тем же hello@) создай приложение → продукт «Instagram» → «API setup with Instagram login».</li>
-            <li>В «Business login settings» добавь адрес возврата: <code>https://living-muslim.app/safir/ig</code></li>
-            <li>Скопируй «Instagram app ID» и «Instagram app secret» сюда и нажми «Подключить». Или скажи Claude, он сделает это в твоём Chrome.</li>
+            <li>Профиль Instagram (профессиональный) добавлен в бизнес-портфолио: <a href="https://business.facebook.com/latest/settings/instagram_account" target="_blank" rel="noopener">Meta Business → Профили Instagram</a>.</li>
+            <li>Там же «Системные пользователи» → системный пользователь-админ → «Назначить объекты»: профиль Instagram и приложение.</li>
+            <li>«Сгенерировать маркер» → приложение, срок «Никогда», разрешения <code>instagram_basic</code>, <code>instagram_content_publish</code>.</li>
+            <li>Впиши сюда ID профиля Instagram (цифры) и вставь маркер, нажми «Подключить». Маркер не истекает.</li>
           </ol>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('ig')?.id ? `ID: ${app('ig')?.id}` : 'Instagram app ID'} />
-          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('ig')?.secret ? 'секрет сохранён' : 'Instagram app secret'} type="password" autoComplete="off" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('ig')?.id ? `ID: ${app('ig')?.id}` : 'ID профиля Instagram (цифры)'} inputMode="numeric" />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('ig')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} type="password" autoComplete="off" />
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('ig')}>Подключить Instagram</button>{s.conn.ig.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'ig' }).then(reload)}>Отключить</button>}</div>
         </div>
       )}
