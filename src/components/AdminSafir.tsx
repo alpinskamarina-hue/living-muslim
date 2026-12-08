@@ -174,7 +174,10 @@ export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
   const dur = sfFitDur(model, x.dur || s.cfg.dur || 8);
   const act = async (a: 'go' | 'skip' | 'back' | 'plan_ok') => {
     setBusy(true);
-    try { const r = await safirAct(x.id, a); if (r?.r !== 'ok') alert('Не получилось. Обнови страницу.'); } catch { alert('Нет связи.'); }
+    try {
+      if (a === 'go' && (x.status === 'fail' || Object.keys(x.pub?.err || {}).length)) await safirOp({ act: 'unerr', id: x.id, to: x.status === 'fail' ? (x.kind === 'reel' ? 'ready' : 'script') : undefined });
+      const r = await safirAct(x.id, a); if (r?.r !== 'ok') alert('Не получилось. Обнови страницу.');
+    } catch { alert('Нет связи.'); }
     setBusy(false); reload();
   };
   const shoot = async () => {
@@ -220,6 +223,7 @@ export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
         {x.kind === 'reel' && x.status === 'script' && <button type="button" className="p" disabled={busy} onClick={shoot}>Снимать · {usd(sfEst(model, dur))}</button>}
         {x.kind === 'reel' && x.status === 'fail' && x.script?.video_prompt && !x.media?.video && <button type="button" className="p" disabled={busy} onClick={shoot}>Снять ещё раз · {usd(sfEst(model, dur))}</button>}
         {(x.status === 'ready' || (x.kind === 'tg' && x.status === 'script')) && <button type="button" className="p" disabled={busy} onClick={() => act('go')}>Опубликовать</button>}
+        {x.status === 'fail' && (x.kind === 'tg' ? Boolean(x.script?.text || x.script?.slides?.length) : Boolean(x.media?.video)) && <button type="button" className="p" disabled={busy} onClick={() => act('go')}>Опубликовать ещё раз</button>}
         {x.kind === 'reel' && x.status === 'ready' && <button type="button" disabled={busy} onClick={shoot}>Снять заново</button>}
         {['script', 'ready', 'fail'].includes(x.status) && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
         {['todo', 'script', 'ready', 'fail'].includes(x.status) && <button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button>}
