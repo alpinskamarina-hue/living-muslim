@@ -120,6 +120,7 @@ process.env.TG_BOT_TOKEN = 'x'; process.env.TG_CHAT_ID = '1';
     check(/Ильгиз, (доброе утро|добрый день|добрый вечер)/.test(ht) && ht.includes('Сводки в 08:00 и 20:00'), `шапка: «${ht.replace(/\n/g, ' ').slice(0, 120)}»`);
     check(await O.locator('.kh-fold', { hasText: 'Новое от команды после сводки · 1' }).count() === 1, 'письмо Амина после сводки видно в «Новое от команды»');
     await O.screenshot({ path: OUT + '1-inbox.png' });
+    check(await O.locator('.kh-push', { hasText: 'Пуши команды не приходят на этот телефон' }).count() === 1, 'без подписки на этом телефоне видна полоса «Включить пуши здесь»');
     const seen = (await L.q("select count(*)::int n from kh_items where sent is not null and seen is null"))[0].n;
     check(seen === 0, 'открыл Штаб — срочное отмечено просмотренным');
     await head.click(); await wait(1500);

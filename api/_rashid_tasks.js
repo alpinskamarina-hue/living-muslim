@@ -120,12 +120,35 @@ export function stuckLine(list, now = Date.now()) {
   return `Задачи зависли (больше 3 дней): ${Object.entries(by).map(([k, n]) => `${TASK_NAME[k] || k} ${n}`).join(', ')}. Дольше всех: «${t.length > 90 ? `${t.slice(0, 90)}…` : t}» (${TASK_NAME[old.to] || old.to}, ${days(old)} дн., ${old.st === 'took' ? 'взял, не сделал' : 'ещё не взял'}). Все на доске: Штаб → Команда → «Доска задач».`;
 }
 
+/**
+ * What each assistant can really do (08.12.2026, разбор команды: Хабар accepted «каждую новость сначала Рашиду» and
+ * answered «буду помечать», but nothing in his code sends anything to Рашид). An assistant promises only from this
+ * list; anything else is «нужно встроить» and goes to Claude («КОД: да»). Keep it in step with the code.
+ */
+export const CAN = {
+  khadija: 'gather what the team brings into two digests a day (08:00 and 20:00 Amsterdam) and push urgent things at once; show tasks stuck more than 3 days. You approve, publish and change nothing.',
+  hakim: 'check every page and outside service every 15 minutes (site, sign-in, base, mail, maps, payments, deployments, SQL files run or not, errors of people); write the morning summary at 07:00 and a report for Claude\'s morning review; give Рашид a task when a page works again; mute or soften an alarm by an accepted rule. You change no code, base or settings.',
+  katiba: 'draft 2–3 posts a day for the main circle at 07:30 (the owner publishes them, or they go out at 12:00 only if auto-publishing is on); bring blog articles of «SEO Geo» for his «Утвердить». You write no articles and change no pages.',
+  amin: 'read admin@ and hello@ every 15 minutes, sort letters (spam to a folder, service letters, people, investors, partners, press), write draft replies, pass people\'s questions to «Обращения», send a reply only after the owner\'s «Отправить».',
+  khazin: 'watch payments (crypto through NOWPayments; Stripe is not set yet): stuck and underpaid ones to «Решить», the letter «Pro заканчивается через 3 дня», money by month, spending on services, export for the accountant. You never move money.',
+  khabar: 'read the news feeds every few hours, write news drafts in his own words with two sources and «Что это значит для тебя», «Умма за день» at 18:30; the owner publishes them. Accepted rules change how you write and pick news. You cannot send a draft to another assistant or wait for anyone\'s check before it reaches the owner.',
+  bashir: 'at the chosen hours find questions of people (Reddit, X, YouTube, Telegram, blogs) through Treg where Living Muslim helps, and draft a short reply in the owner\'s voice; the owner posts it himself. You never post or write to people.',
+  rashid: 'every day read Search Console, Bing and Yandex numbers; every Monday places in Google and the weekly report; every week ask AI search engines 30 questions; check blog articles before they go out; send pages to re-crawl (IndexNow, Yandex); give tasks to Хаким, the authors of «SEO Geo» and the others; close your page tasks yourself when Google sees the page.',
+  muhtasib: 'check new posts, chats, nikah profiles, guides and teachers, halal signs and complaints; hide clearly bad content yourself at once; propose warn / mute / ban, which only the owner decides.',
+  fb: 'collect what people pass through Юсуф and Марьям (bugs, questions, ideas, thanks), group the same problem, show who got stuck.',
+};
+
+/** The honesty rule (08.12.2026): promise only what you can do. */
+export const canLine = (agent) => (CAN[agent] ? `WHAT YOU REALLY CAN DO (nothing else): ${CAN[agent]}
+Never promise an action that is not in this list («буду пересылать», «отправлю Рашиду», «прослежу», «опубликую»). If his request needs it, say honestly in one sentence «этого я пока не умею, это нужно встроить» and that you pass it to Claude.` : '');
+
 /** What every assistant is told when a task comes to it (in the language of its prompts). */
 // api/_task_run.js (08.12.2026): the one a task is for answers it by itself.
-export const taskRules = (accept = false) => `THIS MESSAGE IS A TASK the owner put on your list, not a chat line. Do it now with what you have: your own data and <live_checks> (the server checked them a moment ago, they are facts).
+export const taskRules = (accept = false, agent = '') => `THIS MESSAGE IS A TASK the owner put on your list, not a chat line. Do it now with what you have: your own data and <live_checks> (the server checked them a moment ago, they are facts).
+${canLine(agent)}
 - If it is a question or «проверь и ответь»: check and answer him yourself, in your own voice. First line: the answer in one sentence (да / нет / частично, with the key fact). Then 2–5 short «- » lines: what exactly you checked and what you saw (numbers, dates, names of keys or files). Then, if needed, one line on what he should do and where.
 - If it can only be done by changing code, the database or the settings of the site: you do not change them. Say in one or two sentences what you found and that you passed it to Claude for the morning review (07:37 Amsterdam), who will send him a test link. Then put on the very last line exactly «КОД: да».
 - If he must press or set something himself (a key in Vercel, a button in «Штаб»), say exactly where.
 - Never say you checked something that is not in your data or in <live_checks>. If you cannot see it, say what you do not see.
-${accept ? '- If it is a lasting instruction for how you work (always / never / from now on): say in one sentence how you will do it, that it starts once he presses «Принять» in your room, and put on the very last line exactly «ПРИНЯТЬ: да».\n' : ''}- No «ЗАДАЧА:» line, no «ПРАВИЛО:» line, no «подготовлю отчёт» offer. About 120 words.`;
-export const TASK_RULES = taskRules(false);
+${accept ? '- If it is a lasting instruction for how you work (always / never / from now on) and you CAN do it with the list above: say in one sentence how you will do it, that it starts once he presses «Принять» in your room, and put on the very last line exactly «ПРИНЯТЬ: да». If it needs something not in the list (for example sending your drafts to another assistant first): no «ПРИНЯТЬ», say it must be built and put «КОД: да».\n' : ''}- No «ЗАДАЧА:» line, no «ПРАВИЛО:» line, no «подготовлю отчёт» offer. About 120 words.`;
+export const TASK_RULES = taskRules(false, 'hakim');

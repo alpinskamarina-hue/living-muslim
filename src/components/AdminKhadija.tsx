@@ -1,13 +1,46 @@
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
-import { AGENT_RU, URGENT_KINDS, hmAms, khCfg, khDigestNow, khLoad, khSave, type KhCfg, type KhRuleKey, type KhState } from '../khadija';
+import { AGENT_RU, URGENT_KINDS, hmAms, khCall, khCfg, khDigestNow, khLoad, khSave, type KhCfg, type KhRuleKey, type KhState } from '../khadija';
+import { ownerPushCheck, ownerPushOn } from '../push';
 
 // «Штаб» → Хадиджа (07.12.2026, макет /mnt/project-files/khadija/mockup.png). KhHead opens «Решить» with her words;
 // AdminKhadija is her room: the digests, the times and «Срочное сразу».
 
 const TIMES = ['07:00', '07:30', '08:00', '08:30', '09:00', '10:00'];
 const TIMES_PM = ['18:00', '19:00', '20:00', '20:30', '21:00', '22:00'];
+
+/**
+ * «Пуши команды на этот телефон» (08.12.2026, разбор команды). Since 07.12 no push reached Ильгиз: his phone's
+ * subscription was gone and nothing said so. Each visit links this phone again quietly; with no subscription a band
+ * with «Включить» shows. On a laptop (no pushes wanted there) «Не здесь» hides it for this browser.
+ */
+function OwnerPush() {
+  const [st, setSt] = useState<'on' | 'off' | 'denied' | 'no' | null>(null);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [hide, setHide] = useState(() => { try { return localStorage.getItem('lm-kh-push-hide') === '1'; } catch { return false; } });
+  useEffect(() => { ownerPushCheck(khCall).then(setSt).catch(() => setSt(null)); }, []);
+  if ((st !== 'off' && st !== 'denied') || hide) return null;
+  const on = async () => {
+    setBusy(true); setMsg('');
+    const e = await ownerPushOn(khCall).catch(() => 'Не получилось, попробуй ещё раз.');
+    setBusy(false);
+    if (e) setMsg(e); else setSt('on');
+  };
+  return (
+    <div className="kh-urg kh-push">
+      <b>Пуши команды не приходят на этот телефон</b>
+      Срочное и сводки Хадиджи сейчас видны, только когда ты открываешь Штаб.
+      {st === 'denied' && ' Уведомления для living-muslim.app запрещены в настройках браузера: разреши их там (значок замка у адреса → Уведомления), потом открой Штаб снова.'}
+      <span className="kh-push-btns">
+        {st === 'off' && <button type="button" className="pri-btn" disabled={busy} onClick={on}>{busy ? 'Включаю…' : 'Включить пуши здесь'}</button>}
+        <button type="button" className="ghost-btn" onClick={() => { try { localStorage.setItem('lm-kh-push-hide', '1'); } catch { /* */ } setHide(true); }}>Не здесь</button>
+      </span>
+      {msg && <small>{msg}</small>}
+    </div>
+  );
+}
 
 /** The top of «Решить»: Хадиджа's greeting, what came at once and was not opened, what the team brought since her digest. */
 export function KhHead({ kh, wait, onOpen, stuck = 0, onBoard }: { kh: KhState | null; wait: number; onOpen: () => void; stuck?: number; onBoard?: () => void }) {
@@ -31,6 +64,7 @@ export function KhHead({ kh, wait, onOpen, stuck = 0, onBoard }: { kh: KhState |
           <small>{cfg.on ? `Сводки в ${cfg.am} и ${cfg.pm}${last ? ` · последняя в ${hmAms(last.at)}` : ''}` : 'Хадиджа на паузе: помощники пишут тебе сами'}</small>
         </span>
       </button>
+      <OwnerPush />
       {stuck > 0 && onBoard && <button type="button" className="kh-fold kh-stuck" onClick={onBoard}><b>Зависли задачи команды: {stuck}</b> дольше 3 дней без движения · Открыть доску ›</button>}
       {urgent.map((x) => (
         <div key={x.id} className="kh-urg"><b>Срочно · {AGENT_RU[x.agent] || x.agent} · {hmAms(x.at)}</b>{x.body}</div>

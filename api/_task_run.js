@@ -94,8 +94,8 @@ async function answerOf(x, facts, token, AI, secret, oidc) {
     return r.status === 200 ? r.text : '';
   }
   const res = sink();
-  if (x.to === 'rashid') await rashidOwner(res, { act: 'chat', q, task: { rules: taskRules(false), facts } }, token, AI.rashid, secret, oidc);
-  else await agentAsk(res, { agent: x.to, q, task: { rules: taskRules(ACCEPT.has(x.to)), facts } }, token, AI);
+  if (x.to === 'rashid') await rashidOwner(res, { act: 'chat', q, task: { rules: taskRules(false, 'rashid'), facts } }, token, AI.rashid, secret, oidc);
+  else await agentAsk(res, { agent: x.to, q, task: { rules: taskRules(ACCEPT.has(x.to), x.to), facts } }, token, AI);
   return res.code === 200 ? String(res.body?.say || '') : '';
 }
 

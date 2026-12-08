@@ -10,11 +10,11 @@
 //    («📘 SEO Starter Guide, стр. 14»), never in public texts.
 // Nothing here gives an assistant new access: money, the base and deployments stay as they are.
 import { costOf } from './_aicost.js';
+import { canLine } from './_rashid_tasks.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const SONNET = 'claude-sonnet-5-5';
-const OPUS = 'claude-opus-5-5';
 
 export const LEARN_AGENTS = ['khadija', 'hakim', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'rashid', 'muhtasib', 'all'];
 /** Which sources of the model (aiClient(src), api/_aicost.js) belong to which assistant. */
@@ -145,13 +145,14 @@ const KIND_RU = { file: 'a file (book, guide, instruction)', link: 'a web page',
 
 /** Claude reads a material as its assistant and proposes rules. Returns the saved result. */
 async function readDoc(client, token, id, d) {
-  const model = d.agent === 'rashid' ? OPUS : SONNET; // Рашид works on Opus everywhere (Ильгиз, 07.12)
+  const model = SONNET; // 08.12: Рашид reads materials on Sonnet too (Opus only for his weekly reports)
   const { text, part } = d.chunks?.length ? forReading(d.chunks) : { text: d.body, part: false };
   const known = await rpc('lm_admin_learn_state', {}, token).catch(() => null);
   const rulesNow = (known?.rules || []).filter((r) => r.status === 'on' && (r.agent === d.agent || r.agent === 'all')).map((r) => `- ${r.t}`).slice(0, 40).join('\n');
   const system = `You are ${WHO[d.agent] || 'an assistant of the owner'} in «Штаб» of Living Muslim, an app and website that helps Muslims (Russian- and English-speaking, worldwide) build habits around the five daily prayers: prayer times, habits, Quran, dhikr, circles of friends, umrah, nikah, news, a blog. The owner is Ильгиз.
 Ильгиз gives you a material to learn from. Read it as a professional in your own role: take only what makes your work for Living Muslim better, concrete and checkable. Ignore what does not concern your role. Islamic values and the calm, respectful tone of Living Muslim come first; if the material suggests something against them (clickbait, pressure, deception, haram), say so in «doubt» and do not make a rule of it.
-Rules: short, concrete, each one something you can check your own work by. Do not repeat a rule that already works. For a bad example make «never» rules from the owner's explanation; for a good example say what exactly makes it good.
+Rules: short, concrete, each one something you can check your own work by, and only about work you already do: never a rule that needs a new ability (that goes in «doubt» as «нужно встроить»).
+${canLine(d.agent === 'all' ? '' : d.agent)} Do not repeat a rule that already works. For a bad example make «never» rules from the owner's explanation; for a good example say what exactly makes it good.
 ${rulesNow ? `Rules that already work:\n${rulesNow}` : ''}`;
   const user = `<material kind="${KIND_RU[d.kind] || d.kind}" title="${clip(d.title, 200)}"${d.src ? ` source="${clip(d.src, 300)}"` : ''}${d.pages ? ` pages="${d.pages}"` : ''}>
 ${part ? '(A long material: you see evenly spread parts of it, «…» marks a gap.)\n' : ''}${text}

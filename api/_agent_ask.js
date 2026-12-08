@@ -4,7 +4,7 @@
 // room saves it (the owner's own call), nothing is changed here. Not a Vercel function (the «_»); api/ask.js op 'agent'.
 // Хаким and Рашид have their own chats (api/_hakim.js hakimChat, api/_rashid.js act 'chat').
 import { SONNET, logUsage } from './_route.js';
-import { taskPrompt, taskOf } from './_rashid_tasks.js';
+import { taskPrompt, taskOf, canLine } from './_rashid_tasks.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -60,7 +60,8 @@ The owner is Ильгиз, a brother. Answer him in Russian with «ты», as a 
 Answer only from YOUR DATA below. Give real numbers and examples from it; if it has no answer, say honestly what you do not see and what you would check. A part marked unavailable means its SQL is not run or failed: say so. Never invent a number.
 2–6 short paragraphs or a short list of «- » lines, no tables. You cannot change anything from this chat: say where in your room or in «Решить» he can do it.
 Never repeat e-mails, phones or private messages of people in full (nicks and counts are fine). No fatwas.
-${a.rules ? 'If his message is a lasting instruction for your work (always / never / from now on), answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». Otherwise no such line.' : 'You keep no rules of your own; if he asks you to always do something, say you will pass it on to Claude, who changes your work after his «утверждаю».'}
+${b.task ? '' : canLine(b.agent)}
+${a.rules ? 'If his message is a lasting instruction for your work (always / never / from now on) that you can follow with what you really can do, answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». If it needs a new ability, no such line: say it must be built. Otherwise no such line.' : 'You keep no rules of your own; if he asks you to always do something, say you will pass it on to Claude, who changes your work after his «утверждаю».'}
 ${b.task ? `${b.task.rules}\n<live_checks>${JSON.stringify(b.task.facts || {}).slice(0, 12000)}</live_checks>` : taskPrompt(b.agent)}
 Now (UTC): ${new Date().toISOString()}. Amsterdam is UTC+1.
 YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;

@@ -113,6 +113,7 @@ export const CHECKS = {
   auth: { name: 'Вход (Supabase Auth)', who: 'новые люди не могут войти', todo: 'Supabase → Auth → Logs; капча Turnstile; Brevo SMTP.' },
   ai: { name: 'Помощник ИИ (Claude)', who: 'Марьям и Юсуф, книги, фото еды, перевод', todo: 'Ключ ANTHROPIC_API_KEY в Vercel и баланс в Anthropic Console.' },
   mail: { name: 'Письма (Brevo)', who: 'коды входа по почте, письма инвесторам', todo: 'Brevo → Transactional → Logs (что ушло и что нет); план и лимит писем. Ключ в Vercel ограничен правом «Transactional email», поэтому /v3/account даёт 403 — это норма.' },
+  owner_push: { name: 'Пуши команды тебе', who: 'срочное и сводки Хадиджи, ответы на задачи', todo: 'Открой Штаб на своём телефоне и нажми «Включить пуши здесь» (на iPhone — из установленного приложения).' },
   push: { name: 'Пуш-уведомления', who: 'напоминания о намазе и сообщения кругов', todo: 'VAPID-ключи в Vercel.' },
   tg: { name: 'Telegram-бот заявок', who: 'заявки инвесторов и пуши Хакима в Telegram', todo: 'Токен TG_BOT_TOKEN в Vercel; бот не удалён в @BotFather.' },
   maps: { name: 'Google Карты', who: '«Мечети рядом», карта во «Время намаза», выбор места', todo: 'Google Cloud → ключ VITE_GMAPS_KEY: включён ли Places API (New), не исчерпана ли квота, есть ли living-muslim.app в разрешённых сайтах.' },
@@ -131,7 +132,7 @@ const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
 const SECURITY = new Set(['captcha', 'domain', 'dns']);
 const SLOW_MS = 3000;
 // Outside services: their speed is not a problem of the site.
-const NOT_SPEED = new Set(['ai', 'mail', 'tg', 'maps', 'captcha', 'ga', 'yt', 'deploy', 'domain', 'dns']);
+const NOT_SPEED = new Set(['ai', 'mail', 'tg', 'maps', 'captcha', 'ga', 'yt', 'deploy', 'domain', 'dns', 'owner_push']);
 
 // ===== small helpers =====
 
@@ -344,6 +345,16 @@ const checkDns = () => timed(async () => {
   return miss.length ? { ok: false, note: `нет записей: ${miss.join(', ')}` } : { ok: true, note: 'MX, SPF, DKIM, DMARC на месте' };
 });
 
+/** Do the team's pushes reach the owner (08.12.2026)? A living subscription of his phone linked in «Штаб». */
+async function checkOwnerPush(secret) {
+  const t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
+  if (!t) return { k: 'owner_push', ok: true, ms: 0, note: 'не удалось проверить' };
+  const n = (t.subs || []).length;
+  const tg = Boolean(process.env.TG_BOT_TOKEN && process.env.TG_CHAT_ID);
+  return n ? { k: 'owner_push', ok: true, ms: 0, note: `телефонов: ${n}` }
+    : { k: 'owner_push', ok: false, ms: 0, note: `ни один твой телефон не подписан, пуши Хадиджи не доходят${tg ? ' (копии идут в Telegram)' : ''}: открой Штаб на телефоне → «Включить пуши здесь»` };
+}
+
 /** All checks of one round: [{k, ok, ms, note}]. Service pages are 'pg:<k>'. */
 export async function runChecks(secret, oidc) {
   const pages = SERVICES.filter((s) => s.path && s.k !== 'landing' && s.k !== 'app');
@@ -364,7 +375,7 @@ export async function runChecks(secret, oidc) {
   const pick = (k, r) => ({ k, ok: r.ok, ms: r.ms || 0, note: r.note || '' });
   const vapid = Boolean(process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE);
   return [pick('site', site), pick('app', app), pick('db', db), pick('auth', auth), pick('ai', ai), pick('mail', mail),
-    { k: 'push', ok: vapid, ms: 0, note: vapid ? '' : 'VAPID-ключи не заданы' }, ...EXTRA.map(([k], i) => pick(k, extra[i])), ...pages.map((s, i) => pick(`pg:${s.k}`, pg[i]))];
+    { k: 'push', ok: vapid, ms: 0, note: vapid ? '' : 'VAPID-ключи не заданы' }, await checkOwnerPush(secret), ...EXTRA.map(([k], i) => pick(k, extra[i])), ...pages.map((s, i) => pick(`pg:${s.k}`, pg[i]))];
 }
 
 export function checkName(k) {
@@ -418,10 +429,16 @@ export async function pushNow(secret, t, title, body, { night = false, url = '/a
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body: String(body).slice(0, 180), tag: `hakim-${Date.now() % 100000}`, url }), { TTL: 6 * 3600, urgency: 'high' });
         sent++;
-      } catch { /* a gone phone: push_subs drops it on the next reminder */ }
+      } catch (e) {
+        // A gone phone (404/410): drop it now, so «Штаб» shows «Включить пуши здесь» (08.12.2026: since 07.12 every push
+        // of Хадиджа went to a dead subscription and nobody knew). Other errors go to the log.
+        if (e?.statusCode === 404 || e?.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: s.endpoint }).catch(() => {});
+        else console.error('owner push', e?.statusCode || '', String(e?.message || e).slice(0, 120));
+      }
     }
   }
-  if (S.tg && process.env.TG_BOT_TOKEN && process.env.TG_CHAT_ID) {
+  // No phone got it: a copy goes to Telegram (when the bot is set), even with the Telegram switch off.
+  if ((S.tg || !sent) && process.env.TG_BOT_TOKEN && process.env.TG_CHAT_ID) {
     const chats = String(process.env.TG_CHAT_ID).split(',').map((x) => x.trim()).filter(Boolean);
     const ok = await Promise.all(chats.map((chat_id) => fetch(`https://api.telegram.org/bot${process.env.TG_BOT_TOKEN}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id, text: `${title}\n${body}`, disable_web_page_preview: true }),

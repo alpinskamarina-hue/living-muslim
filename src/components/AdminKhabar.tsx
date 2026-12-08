@@ -102,6 +102,33 @@ function Fix({ x, onSaved }: { x: KhItem; onSaved: () => void }) {
 }
 
 /** What Хабар did on this item: the article read whole (or only the teaser), the owner's rules applied. */
+/**
+ * «Проверка Рашида» on every news draft (08.12.2026). Рашид asked that each news gets his SEO/GEO check before it goes
+ * out; Хабар had accepted it as a rule, but nothing did it. Now the same checklist runs on the draft itself (no AI,
+ * nothing extra to wait for): the title, «Что это значит» (the short answer AI search quotes), a source with a link,
+ * a link to a section of the app, the English version. Рашид's page check in Google follows after publishing.
+ */
+export function seoChecks(x: KhItem): { ok: boolean; t: string }[] {
+  const title = khTitle(x.body).trim();
+  const n = [...title].length;
+  return [
+    { ok: n >= 25 && n <= 90, t: n < 25 ? 'заголовок короткий' : n > 90 ? 'заголовок длинный (> 90)' : 'заголовок' },
+    { ok: Boolean(x.mean && x.mean.length >= 40), t: x.mean ? 'коротко «что значит»' : 'нет «что это значит»' },
+    { ok: x.srcs.some((s) => /^https?:\/\//.test(s.u)), t: x.srcs.length ? 'источник со ссылкой' : 'нет источника' },
+    { ok: Boolean(x.link?.u), t: x.link?.u ? 'ссылка на сервис' : 'нет ссылки на сервис' },
+    { ok: Boolean(x.en && x.en.length > 40), t: x.en ? 'EN' : 'нет EN' },
+  ];
+}
+function SeoNote({ x }: { x: KhItem }) {
+  const c = seoChecks(x);
+  const bad = c.filter((y) => !y.ok);
+  return (
+    <p className={`kh-seo${bad.length ? ' warn' : ''}`}>
+      <b>Проверка Рашида:</b> {bad.length ? bad.map((y) => `⚠ ${y.t}`).join(' · ') : `✓ ${c.map((y) => y.t).join(' · ')}`}
+    </p>
+  );
+}
+
 function MetaNote({ x }: { x: KhItem }) {
   const m = x.meta;
   if (!m) return null;
@@ -166,6 +193,7 @@ export function NewsCard({ x, reload }: { x: KhItem; reload: () => void }) {
         {x.link && !/sadaqa/i.test(x.link.u) && <span className="kt-btnprev">{(en && x.link.l_en) || x.link.l} › <small>{x.link.u}</small></span>}
       </div>}
       {!digest && !(fix && mode === 'self') && <MetaNote x={x} />}
+      {!digest && !(fix && mode === 'self') && (x.status === 'draft' || x.status === 'held') && <SeoNote x={x} />}
       {!digest && !(fix && mode === 'self') && (
         <div className="kh-srcs">
           {x.srcs.map((s, i) => <a key={i} href={s.u} target="_blank" rel="noopener noreferrer" title={host(s.u)}>{s.n} ↗</a>)}
