@@ -140,3 +140,39 @@ export async function disablePush() {
   await rpc('lm_push_delete', { p_endpoint: sub.endpoint }).catch(() => {});
   await sub.unsubscribe().catch(() => {});
 }
+
+/**
+ * The owner's phone and the team's pushes (08.12.2026, разбор команды: since 07.12 no push of Хадиджа reached
+ * Ильгиз, his phone's subscription was gone and nothing said so). On every visit to «Штаб» this links a living
+ * subscription of this phone to the team's pushes (hakim_subs), quietly. Returns 'on' (pushes come here),
+ * 'off' (this phone has no subscription: show «Включить»), 'denied' (notifications blocked in the browser's settings),
+ * 'no' (this browser cannot get pushes).
+ */
+export async function ownerPushCheck(call: (fn: string, a: Record<string, unknown>) => Promise<unknown>): Promise<'on' | 'off' | 'denied' | 'no'> {
+  if (!pushSupported()) return 'no';
+  if (Notification.permission === 'denied') return 'denied';
+  const sub = await currentSubscription().catch(() => null);
+  if (!sub || Notification.permission !== 'granted') return 'off';
+  const linked = Boolean(await call('lm_admin_hakim_has_sub', { p_endpoint: sub.endpoint }).catch(() => true));
+  if (!linked) {
+    // The phone's subscription is not on the server any more (dropped after a 404/410): save it again, then link it.
+    const j = sub.toJSON();
+    await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: lastPrefs ? serverPrefs(...lastPrefs) : {} }).catch(() => {});
+    await call('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: true }).catch(() => {});
+  }
+  return 'on';
+}
+
+/** «Включить» on the owner's banner: ask, subscribe this phone and link it to the team's pushes. '' or an error. */
+export async function ownerPushOn(call: (fn: string, a: Record<string, unknown>) => Promise<unknown>): Promise<string> {
+  if (!pushSupported()) return isIOS() && !isStandalone() ? 'На iPhone пуши работают только из установленного приложения (Поделиться → На экран «Домой»).' : 'Этот браузер не умеет пуши.';
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return 'Телефон не разрешил уведомления. Разреши их для living-muslim.app в настройках браузера.';
+  const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.register('/sw.js'));
+  await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) }));
+  const j = sub.toJSON();
+  await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: lastPrefs ? serverPrefs(...lastPrefs) : {} });
+  const r = await call('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: true }).catch(() => 'err');
+  return r === 'ok' ? '' : 'Подписка есть, но не привязалась к Штабу. Попробуй ещё раз.';
+}

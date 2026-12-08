@@ -93,7 +93,8 @@ check(r.code === 403, 'not the owner: refused');
 r = res();
 await L.learnOwner(r, { act: 'add', agent: 'rashid', kind: 'link', src: 'https://example.org/guide' }, OWNER, client);
 check(r.code === 200 && r.body.ok && r.body.rules.length === 3, `link read, ${r.body?.rules?.length} rules proposed`);
-check(calls[0].model === 'claude-opus-5-5', 'Рашид reads on Opus');
+check(calls[0].model === 'claude-sonnet-5-5', 'Рашид reads on Sonnet (08.12: Opus only for weekly reports)');
+check(String(calls[0].system).includes('WHAT YOU REALLY CAN DO'), 'the reader knows what Рашид really can do');
 check(calls[0].output_config?.format?.type === 'json_schema', 'structured output');
 const linkId = r.body.id;
 

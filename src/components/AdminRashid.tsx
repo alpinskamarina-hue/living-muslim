@@ -480,7 +480,7 @@ function Chat({ s, set }: { s: RashidState; set: (c: RsCfg) => Promise<void> }) 
           {l.task && <TaskOffer task={l.task} from="chat:rashid" />}
         </div>
       ))}
-      {busy && <p className="her">Думаю… (Opus 5.5, до минуты)</p>}
+      {busy && <p className="her">Думаю… (до минуты)</p>}
       {!lines.length && <div className="kt-chips">{ASK_CHIPS.map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}</div>}
       <form className={`hk-input${mic.rec ? ' rec' : ''}`} onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
         <textarea value={q} rows={1} maxLength={1500} onChange={(e) => setQ(e.target.value)} placeholder={mic.rec ? 'Говори…' : 'Спроси Рашида…'} />
@@ -531,7 +531,7 @@ function Settings({ s, set, run, busy }: { s: RashidState; set: (c: RsCfg) => Pr
   return (
     <div className="rsd-pane rsd-set">
       <div className="hq-sec"><span>Расходы в этом месяце</span></div>
-      <div className="kh-kv"><div><b>${(spent.ai || 0).toFixed(2)}</b>Claude Opus</div><div><b>${(spent.treg || 0).toFixed(2)}</b>Treg</div><div><b>${lim}</b>лимит</div></div>
+      <div className="kh-kv"><div><b>${(spent.ai || 0).toFixed(2)}</b>Claude</div><div><b>${(spent.treg || 0).toFixed(2)}</b>Treg</div><div><b>${lim}</b>лимит</div></div>
       <div className="hq-rule"><b>Лимит на Рашида в месяц</b><div className="hq-tri">{[30, 60, 100].map((n) => <button key={n} type="button" aria-pressed={lim === n} onClick={() => set({ limit: n })}>${n}</button>)}</div><small>Дойдёт до лимита, остановит проверки ИИ до следующего месяца, Хадиджа скажет.</small></div>
       <div className="hq-rule"><b>Из них Treg (места и ИИ-поиск)</b><div className="hq-tri">{[5, 15, 30].map((n) => <button key={n} type="button" aria-pressed={(cfg.treg || 15) === n} onClick={() => set({ treg: n })}>${n}</button>)}</div></div>
       <div className="hq-rule"><b>Рашид работает</b><div className="hq-tri"><button type="button" aria-pressed={!cfg.off} onClick={() => set({ off: false })}>Да</button><button type="button" aria-pressed={Boolean(cfg.off)} onClick={() => set({ off: true })}>Пауза</button></div></div>
@@ -571,7 +571,7 @@ function Hire({ onDone }: { onDone: () => void }) {
       <div className="amn-hire rsd-hire">
         <TeamFace id="rashid" size={64} />
         <h3>Рашид · SEO и GEO</h3>
-        <p>«Ведущий верным путём». Следит, чтобы Living Muslim находили в Google и чтобы о нас говорили ИИ-поисковики. Работает на Claude Opus 5.5.</p>
+        <p>«Ведущий верным путём». Следит, чтобы Living Muslim находили в Google и чтобы о нас говорили ИИ-поисковики. Каждый день работает на Claude Sonnet 5.5, недельные отчёты пишет на Opus 5.5.</p>
       </div>
       <div className="rsd-does">
         <p>🔎 Каждый день: попало ли новое в Google, отправляет на индексацию</p>

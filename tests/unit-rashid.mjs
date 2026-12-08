@@ -109,7 +109,7 @@ r = await rashidCron(S, client, 'oidc', { force: 'day' });
 const day = (await q("select v from rashid_kv where k like 'day:%'"))[0]?.v;
 check(day && day.gsc.week.impr > 0 && day.gsc.queries[0].was != null, `day saved with numbers (${r})`);
 check(day?.advice?.[0]?.to === 'hakim', 'advice from the model');
-check(asked.at(-1).model === 'claude-opus-5-5' && asked.at(-1).output_config.format.type === 'json_schema', 'Opus 5.5 with structured output');
+check(asked.at(-1).model === 'claude-sonnet-5-5' && asked.at(-1).output_config.format.type === 'json_schema', 'day on Sonnet 5.5 with structured output (08.12)');
 check(!asked.some((p) => p.tool_choice), 'no forced tool_choice anywhere');
 
 console.log('blog review');
@@ -137,6 +137,7 @@ await q(`insert into rashid_kv(k, v) values ('tasks', $1) on conflict (k) do upd
   { id: 'x2', to: 'blog', t: 'Статья «лучшее приложение для намаза»', why: 'ChatGPT называет Noor', st: 'took', at: old10, sent: old10, from: 'geo' },
 ] }]);
 r = await rashidCron(S, client, 'oidc', { force: 'week' });
+check(asked.at(-1).model === 'claude-opus-5-5', 'the weekly report stays on Opus 5.5');
 const tasks = (await q("select v from rashid_kv where k = 'tasks'"))[0]?.v;
 check(tasks?.list?.[0]?.st === 'new' && tasks.list[0].to === 'blog', `new drafts wait for «Отправить» (${r})`);
 const tx = Object.fromEntries(tasks.list.map((x) => [x.id, x]));

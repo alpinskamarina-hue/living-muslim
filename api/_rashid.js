@@ -21,12 +21,15 @@ import { costOf } from './_aicost.js';
 import { bingNumbers, bingOn, bingLine } from './_bing.js';
 import { yandexOn, yandexRound, yandexLine } from './_yandex.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
-import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim } from './_rashid_tasks.js';
+import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim, canLine } from './_rashid_tasks.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
 export const TECH_RE = /404|5xx|robots\.txt|noindex|redirect error|ошибка переадресации|server error|ошибка сервера/i;
 
 export const OPUS = 'claude-opus-5-5';
+// 08.12.2026 (Ильгиз, разбор команды): daily work on Sonnet 5.5, Opus only for the weekly report and the weekly
+// GEO summary. Rashid was more than half of the team's AI spending.
+export const SONNET = 'claude-sonnet-5-5';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const SITE = 'https://living-muslim.app';
@@ -71,13 +74,13 @@ const tregLimitOf = (cfg) => Math.max(1, Number(cfg?.treg) || TREG_USD);
 
 // ---------- Claude Opus 5.5 ----------
 /** One answer of Opus. With a schema the answer is JSON by structured outputs (no forced tool use on Opus 5.5). */
-export async function opus(client, { system, user, schema, effort = 'medium', max = 12000, tools }) {
+export async function opus(client, { system, user, schema, effort = 'medium', max = 12000, tools, model = SONNET }) {
   const r = await client.messages.create({
-    model: OPUS, max_tokens: max, system, messages: [{ role: 'user', content: user }],
+    model, max_tokens: max, system, messages: [{ role: 'user', content: user }],
     output_config: { effort, ...(schema ? { format: { type: 'json_schema', schema } } : {}) },
     ...(tools ? { tools } : {}),
   });
-  spentAi += costOf(OPUS, r.usage);
+  spentAi += costOf(model, r.usage);
   if (r.stop_reason === 'refusal') throw new Error('refusal');
   const text = (r.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
   if (!schema) return { text, r };
@@ -369,7 +372,7 @@ async function weekReport(client, cfg, oidc, a) {
   };
   const open = (view?.tasks?.list || []).filter((x) => x.st === 'ok' || x.st === 'took').slice(0, 20);
   const { json } = await opus(client, {
-    system: system(cfg), effort: 'high', max: 20000, schema: WEEK,
+    system: system(cfg), effort: 'high', max: 20000, schema: WEEK, model: OPUS,
     user: `Недельный отчёт для Ильгиза (его прочитает Хадиджа в утренней сводке). Неделя до ${a.day}.
 Цифры (посчитаны кодом, используй только их): ${JSON.stringify(numbers)}.
 Search Console: запросы ${JSON.stringify(g?.queries?.slice(0, 40) || [])}; почти в топ-10 ${JSON.stringify(g?.near || [])}; страны ${JSON.stringify(g?.countries || [])}; страниц с показами по разделам ${JSON.stringify(g?.pages_by || {})}.
@@ -417,7 +420,7 @@ async function geoFinish(client, cfg, g) {
   let ai = { summary: '', actions: [] };
   if (client) {
     const { json } = await opus(client, {
-      system: system(cfg), effort: 'high', max: 12000, schema: GEOSUM,
+      system: system(cfg), effort: 'high', max: 12000, schema: GEOSUM, model: OPUS,
       user: `Итог недельной проверки ИИ-поиска. Вопросов ${res.length}, нас назвали хотя бы один раз в ${named}.
 По движкам: ${JSON.stringify(by_engine)}. Кого называют вместо нас (сколько раз): ${JSON.stringify(top)}.
 Ответы (вопрос → по каждому движку: назвали ли нас, процитировали ли сайт, кого назвали, какие сайты в источниках): ${JSON.stringify(res.map((r) => ({ q: r.q, by: Object.fromEntries(Object.entries(r.by || {}).map(([k, x]) => [k, x.error ? 'ошибка' : { named: x.named, cited: x.cited, brands: x.brands, hosts: x.hosts }])) })))}.
@@ -623,14 +626,15 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
       const msgs = [...hist, { role: 'user', content: q }];
       while (msgs.length && msgs[0].role !== 'user') msgs.shift();
       const r = await client.messages.create({
-        model: OPUS, max_tokens: 8000, output_config: { effort: 'medium' },
+        model: SONNET, max_tokens: 8000, output_config: { effort: 'medium' },
         system: `${system(cfg)}\n\nYou talk with Ильгиз in «Штаб». Answer his question from the data below; if the data has no answer, say what you would check and when. 2–6 short paragraphs or a short list, no tables.
-If his message is a lasting instruction for your work (always/never/from now on), answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». Otherwise no such line.
+${b.task ? '' : canLine('rashid')}
+If his message is a lasting instruction for your work (always/never/from now on) that you can follow with what you really can do, answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». If it needs a new ability, no such line: say it must be built. Otherwise no such line.
 ${b.task ? `${b.task.rules}\n<live_checks>${JSON.stringify(b.task.facts || {}).slice(0, 12000)}</live_checks>` : taskPrompt('rashid')}
 DATA (JSON): ${JSON.stringify(ctx)}`,
         messages: msgs,
       });
-      spentAi += costOf(OPUS, r.usage);
+      spentAi += costOf(SONNET, r.usage);
       let say = (r.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
       const tk = taskOf(say); say = tk.text;
       let rule = '';

@@ -28,6 +28,9 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   return (await r.json()) as T;
 }
 
+/** An owner-only call for the push banner (src/push.ts ownerPushCheck / ownerPushOn). */
+export const khCall = (fn: string, a: Record<string, unknown>) => rpc<unknown>(fn, a);
+
 export const khLoad = () => rpc<KhState>('lm_kh_state');
 /** He opened «Штаб»: the urgent pushes are seen, so «ещё раз через 30 минут» does not come. */
 export const khSeen = () => rpc<number>('lm_kh_seen').catch(() => 0);
