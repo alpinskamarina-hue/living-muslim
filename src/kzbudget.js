@@ -9,21 +9,21 @@
 
 /** Which sources of lm_ai_cost (aiClient(src)) are whose share. */
 export const BUD_SRC = {
-  rashid: ['rashid'], khabar: ['khabar'], hakim: ['hakim', 'blog'], learn: ['learn'], safir: ['safir'], amin: ['amin'],
+  rashid: ['rashid'], khabar: ['khabar'], hakim: ['hakim', 'blog'], learn: ['learn'], safir: ['safir'], kutubi: ['kutubi'], amin: ['amin'],
   bashir: ['bashir'], katiba: ['katiba'], khadija: ['hq'], muhtasib: ['muhtasib'], khazin: ['khazin'],
 };
 export const BUD_NAME = {
-  rashid: 'Рашид', khabar: 'Хабар', hakim: 'Хаким', learn: 'Обучение', safir: 'Сафир', amin: 'Амин', bashir: 'Башир',
+  rashid: 'Рашид', khabar: 'Хабар', hakim: 'Хаким', learn: 'Обучение', safir: 'Сафир', kutubi: 'Кутуби', amin: 'Амин', bashir: 'Башир',
   katiba: 'Катиба', khadija: 'Хадиджа', muhtasib: 'Мухтасиб', khazin: 'Хазин',
 };
 export const BUD_ROLE = {
-  rashid: 'SEO', khabar: 'новости', hakim: 'техник', learn: 'папки «Обучение»', safir: 'соцсети', amin: 'почта', bashir: 'маркетинг',
+  rashid: 'SEO', khabar: 'новости', hakim: 'техник', learn: 'папки «Обучение»', safir: 'соцсети', kutubi: 'книги', amin: 'почта', bashir: 'маркетинг',
   katiba: 'главный круг', khadija: 'Штаб', muhtasib: 'модерация', khazin: 'казначей',
 };
 /** Never stopped by the budget (they still count): site errors, moderation, the secretary. */
 export const BUD_GUARDS = new Set(['hakim', 'muhtasib', 'khadija']);
 /** The shares before a week of numbers (09.12: 3 days of real spending + 30 %, Сафир by his plan). */
-export const SHARE_DEF = { rashid: 1.5, khabar: 0.6, hakim: 0.5, learn: 0.4, safir: 0.5, amin: 0.2, bashir: 0.15, katiba: 0.15, khadija: 0.15, muhtasib: 0.1, khazin: 0.05 };
+export const SHARE_DEF = { rashid: 1.5, khabar: 0.6, hakim: 0.5, learn: 0.4, safir: 0.5, kutubi: 0.3, amin: 0.2, bashir: 0.15, katiba: 0.15, khadija: 0.15, muhtasib: 0.1, khazin: 0.05 };
 export const BUD_DEF = { on: true, auto: true, plan_first: true, out: 'ask', m80: true, m100: 'stop', app: 'tell', vid_week: 10 };
 const SRC_KEY = Object.fromEntries(Object.entries(BUD_SRC).flatMap(([a, ss]) => ss.map((s) => [s, a])));
 /** The app's own sources (people's assistants): never stopped unless the owner chose «Ограничить». */

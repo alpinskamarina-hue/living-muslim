@@ -21,6 +21,8 @@ import { AdminBashir, bashirCards, bashirDone } from './AdminBashir';
 import { bashirCfgSet, bashirLoad, bsWaiting, type BashirState } from '../bashir';
 import { AdminSafir, safirCards, safirDone } from './AdminSafir';
 import { safirCfgSet, safirLoad, sfWaiting, type SafirState } from '../safir';
+import { AdminKutubi, kutubiCards, kutubiDone, kutubiRules } from './AdminKutubi';
+import { kbWaiting, kutubiCfgSet, kutubiLoad, type KutubiState } from '../kutubi';
 import { AdminRashid, rashidCards, rashidDone } from './AdminRashid';
 import { rashidCfgSet, rashidLoad, rsTasksNew, type RashidState } from '../rashid';
 import { AdminMuhtasib, muhtasibCards, muhtasibDone } from './AdminMuhtasib';
@@ -49,17 +51,17 @@ const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 
 
 type View = 'inbox' | 'team' | 'ask' | 'manual';
 interface Data {
-  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; kh: KhState | null; pz: PauseData | null;
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; kh: KhState | null; pz: PauseData | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, rashid: null, mh: null, uposts: null, kh: null, pz: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, rashid: null, mh: null, uposts: null, kh: null, pz: null, manual: {}, at: 0 };
 
 async function loadAll(): Promise<Data> {
   const safe = <T,>(p: Promise<T>) => p.then((x) => x ?? null).catch(() => null);
-  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, rashid, mh, uposts, kh, pz, manual] = await Promise.all([
-    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(safirLoad(14)), safe(rashidLoad(8)), safe(mhLoad(7)), safe(upostQueue()), safe(khLoad()), safe(pauseLoad()), manualCounts().catch(() => ({})),
+  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, rashid, mh, uposts, kh, pz, manual] = await Promise.all([
+    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(safirLoad(14)), safe(kutubiLoad(60)), safe(rashidLoad(8)), safe(mhLoad(7)), safe(upostQueue()), safe(khLoad()), safe(pauseLoad()), manualCounts().catch(() => ({})),
   ]);
-  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, rashid, mh, uposts, kh, pz, manual, at: Date.now() };
+  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, rashid, mh, uposts, kh, pz, manual, at: Date.now() };
 }
 
 /** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
@@ -100,6 +102,8 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   for (const c of bashirCards(d.bashir, reload)) out.push({ key: c.key, agent: 'bashir', tag: c.tag, rank: c.rank, node: c.node });
   // Сафир (соцсети): the plan of the week, reels to shoot, things to publish, what did not go out.
   for (const c of safirCards(d.safir, reload)) out.push({ key: c.key, agent: 'safir', tag: c.tag, rank: c.rank, node: c.node });
+  // Кутуби (библиотекарь): books from Telegram and the libraries that wait for «Только мне» / «Для всех».
+  for (const c of kutubiCards(d.kutubi, reload)) out.push({ key: c.key, agent: 'kutubi', tag: c.tag, rank: c.rank, node: c.node });
   // Рашид (SEO и GEO): steps of the week to confirm, skills he proposes.
   for (const c of rashidCards(d.rashid, reload)) out.push({ key: c.key, agent: 'rashid', tag: c.tag, rank: c.rank, node: c.node });
   // Мухтасиб (модератор): complaints, nikah profiles, guides, halal signs, «Не согласен» of people; the urgent first.
@@ -142,6 +146,7 @@ function doneLine(d: Data): string[] {
   out.push(...khabarDone(d.khabar));
   out.push(...bashirDone(d.bashir));
   out.push(...safirDone(d.safir));
+  out.push(...kutubiDone(d.kutubi));
   out.push(...rashidDone(d.rashid));
   out.push(...muhtasibDone(d.mh));
   return out;
@@ -179,7 +184,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
         const a = agentOf(c.agent);
         return (
           <div key={c.key} className="hq-dec">
-            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.agent === 'safir' || c.agent === 'rashid' || c.agent === 'muhtasib' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
+            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.agent === 'safir' || c.agent === 'kutubi' || c.agent === 'rashid' || c.agent === 'muhtasib' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
             {c.node}
           </div>
         );
@@ -255,6 +260,15 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
       const n = w.shoot.length + w.go.length + w.fail.length;
       return w.plan.length ? `план недели ждёт: ${w.plan.length}` : n ? `ждут тебя: ${n}` : f.month ? `вышло за месяц: ${f.month.out}, ${'$'}${f.month.usd.toFixed(2)}` : '';
     }
+    if (id === 'kutubi') {
+      const k = d.kutubi;
+      if (!k) return '';
+      if (!k.cfg?.hired) return 'Ещё не нанят: открой, одна кнопка';
+      if (k.cfg.off) return 'на паузе';
+      if (!k.tg?.linked) return 'Подключи Telegram: открой';
+      const w = kbWaiting(k).length;
+      return w ? `ждут тебя книг: ${w}` : `на полке для всех: ${k.n.all}`;
+    }
     if (id === 'muhtasib') {
       const m = d.mh;
       if (!m) return '';
@@ -306,7 +320,7 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
         return (
           <div key={a.id} className={`tpz-row${pz ? (pz.mode === 'off' ? ' off' : ' paused') : ''}`}>
           <button type="button" className="hq-ag" onClick={() => openRoom(a.id)}>
-            <AgentFace id={a.id} size={46} status={pz ? (pz.mode === 'off' ? 'sleep' : 'wait') : (a.id === 'amin' && !d.amin?.connected) || (a.id === 'khazin' && !d.khazin?.hired) || (a.id === 'khabar' && !d.khabar?.cfg?.hired) || (a.id === 'bashir' && !d.bashir?.cfg?.hired) || (a.id === 'safir' && !d.safir?.cfg?.hired) || (a.id === 'rashid' && !d.rashid?.cfg?.hired) || (a.id === 'muhtasib' && !d.mh?.cfg?.hired) ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
+            <AgentFace id={a.id} size={46} status={pz ? (pz.mode === 'off' ? 'sleep' : 'wait') : (a.id === 'amin' && !d.amin?.connected) || (a.id === 'khazin' && !d.khazin?.hired) || (a.id === 'khabar' && !d.khabar?.cfg?.hired) || (a.id === 'bashir' && !d.bashir?.cfg?.hired) || (a.id === 'safir' && !d.safir?.cfg?.hired) || (a.id === 'kutubi' && !d.kutubi?.cfg?.hired) || (a.id === 'rashid' && !d.rashid?.cfg?.hired) || (a.id === 'muhtasib' && !d.mh?.cfg?.hired) ? 'sleep' : n > 0 ? 'wait' : 'ok'} />
             <span className="hq-t"><b>{a.name}</b><small>{a.role}</small><em className={pz ? 'tpz-st' : undefined}>{pz ? pauseLine(pz) : status(a.id) || a.does}</em></span>
             {n > 0 && <i className="hq-cnt">{n}</i>}
           </button>
@@ -460,6 +474,9 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
       { label: 'Лимит в месяц', value: String(c.budget ?? 40), opts: [['15', '$15'], ['40', '$40'], ['120', '$120']], set: (v) => set({ budget: Number(v) }) },
     ];
     never = 'публиковать без тебя (кроме аята, если разрешишь), рисовать лица крупно, детей, женщин крупным планом, пророков и сахабов, ставить музыку, писать арабский текст ИИ, отвечать людям в комментариях (это Башир).';
+  } else if (id === 'kutubi') {
+    rows = kutubiRules(d.kutubi?.cfg ?? {}, (p) => kutubiCfgSet(p).then(reload));
+    never = 'брать книги из пиратских каналов и сайтов, ставить платную книгу для всех без твоего «Есть разрешение», ставить книгу из Telegram без тебя, скачивать с сайтов издательств и магазинов.';
   } else if (id === 'muhtasib') {
     rows = [
       { label: 'Скрыть спам, грубость, мошенничество', fixed: 'Сам, до твоего решения (выключается в его настройках)' },
@@ -499,7 +516,7 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
   const [view, setView] = useState<'work' | 'tasks' | 'rules' | 'learn' | 'model' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : tab === 'model' && id !== 'fb' ? 'model' : 'work');
   const tn = id === 'khadija' ? tkCounts(tkAll(d.rashid)).stuck : agentTaskCount(d.rashid, id);
   const [sheet, setSheet] = useState(false);
-  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : id === 'safir' ? <AdminSafir onChange={reload} /> : id === 'rashid' ? <AdminRashid onChange={reload} /> : id === 'muhtasib' ? <AdminMuhtasib onChange={reload} /> : null;
+  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : id === 'safir' ? <AdminSafir onChange={reload} /> : id === 'kutubi' ? <AdminKutubi onChange={reload} /> : id === 'rashid' ? <AdminRashid onChange={reload} /> : id === 'muhtasib' ? <AdminMuhtasib onChange={reload} /> : null;
   return (
     <div className={`hq-room r-${id}`}>
       <div className="hq-room-h">
@@ -649,7 +666,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
     // a note of Хадиджа about a pause: /hq?agent=bashir opens that assistant's room (api/_pause.js)
     try { const g = new URLSearchParams(location.search).get('agent'); if (g && AGENTS.some((a) => a.id === g)) return { id: g as AgentId }; } catch { /* */ }
-    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; if (t === 'khabar') return { id: 'khabar' }; if (t === 'bashir') return { id: 'bashir' }; if (t === 'safir') return { id: 'safir' }; if (t === 'rashid') return { id: 'rashid' }; if (t === 'muhtasib') return { id: 'muhtasib' }; } catch { /* */ }
+    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; if (t === 'khabar') return { id: 'khabar' }; if (t === 'bashir') return { id: 'bashir' }; if (t === 'safir') return { id: 'safir' }; if (t === 'kutubi') return { id: 'kutubi' }; if (t === 'rashid') return { id: 'rashid' }; if (t === 'muhtasib') return { id: 'muhtasib' }; } catch { /* */ }
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);

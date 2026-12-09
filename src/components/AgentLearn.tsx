@@ -379,7 +379,7 @@ function like(a: string, b: string) {
   return n >= 3 ? n / Math.min(x.size, y.size) : 0;
 }
 const KEEP = 'lm-skill-keep';
-const GEN: Record<LnAgent, string> = { khadija: 'Хадиджи', hakim: 'Хакима', katiba: 'Катибы', amin: 'Амина', khazin: 'Хазина', khabar: 'Хабара', bashir: 'Башира', rashid: 'Рашида', muhtasib: 'Мухтасиба', all: 'команды' };
+const GEN: Record<LnAgent, string> = { khadija: 'Хадиджи', hakim: 'Хакима', katiba: 'Катибы', amin: 'Амина', khazin: 'Хазина', khabar: 'Хабара', bashir: 'Башира', rashid: 'Рашида', muhtasib: 'Мухтасиба', kutubi: 'Кутуби', all: 'команды' };
 const kept = (): string[] => { try { return JSON.parse(localStorage.getItem(KEEP) || '[]'); } catch { return []; } };
 
 function Skills({ agent, s, reload }: { agent: LnAgent; s: LnState; reload: () => Promise<void> | void }) {
