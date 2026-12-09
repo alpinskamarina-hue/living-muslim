@@ -825,12 +825,21 @@ async function fbConnect(secret, app) {
     const acc = await fbCall('/me/accounts', { fields: 'id,name,access_token', limit: '50', access_token: app.secret }, 'GET').catch(() => ({ data: [] }));
     let pg = (acc.data || []).find((x) => !app.id || String(x.id) === String(app.id));
     if (!pg && app.id) pg = await fbCall(`/${app.id}`, { fields: 'id,name,access_token', access_token: app.secret }, 'GET');
-    if (!pg?.id) return { error: 'fbpage', m: 'маркер не видит ни одной страницы: назначь страницу системному пользователю Safir' };
+    if (!pg?.id) return { error: 'fbpage', m: `маркер не видит ни одной страницы: назначь страницу системному пользователю Safir${await fbWhy(app.secret)}` };
     await srv(secret, { tok: { fb: { page: String(pg.id), name: pg.name || '', token: pg.access_token || app.secret } } });
     return { ok: true, name: pg.name || '' };
   } catch (e) {
-    return { error: 'fbtoken', m: String(e?.message || e).replace(/^facebook: /, '').slice(0, 200) };
+    return { error: 'fbtoken', m: `${String(e?.message || e).replace(/^facebook: /, '').slice(0, 160)}${await fbWhy(app.secret)}` };
   }
+}
+/** What the token is and may do: who it belongs to, the granted rights, the pages it sees (never the token itself). */
+async function fbWhy(token) {
+  const me = await fbCall('/me', { fields: 'id,name', access_token: token }, 'GET').catch((e) => ({ err: String(e?.message || e).slice(0, 80) }));
+  const pm = await fbCall('/me/permissions', { access_token: token }, 'GET').catch(() => ({ data: [] }));
+  const acc = await fbCall('/me/accounts', { fields: 'id,name', access_token: token }, 'GET').catch((e) => ({ err: String(e?.message || e).slice(0, 80) }));
+  const granted = (pm.data || []).filter((x) => x.status === 'granted').map((x) => x.permission);
+  const need = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'].filter((x) => !granted.includes(x));
+  return ` · маркер: ${me.name || me.err || '?'} (${me.id || '-'}) · нет прав: ${need.join(', ') || 'всё есть'} · страниц видно: ${acc.err ? acc.err : (acc.data || []).map((x) => `${x.name} ${x.id}`).join(', ') || 0}`;
 }
 /** When a network of the item goes out: its own time, else the item's. */
 const timeOf = (d, p) => Date.parse(d.script?.times?.[p] || d.at);
