@@ -2,7 +2,7 @@
 // Hire, the news he brought (RU/EN, «что это значит для тебя», sources, dua) with «Опубликовать» / «Поправить» / «Убрать»,
 // «Умма за день», what he left out by himself, sources and settings. Data: src/khabar.ts, server: api/_khabar.js.
 import { EditLesson, GoodExample } from './AgentLearn';
-import { goesAt, markEdited, trustLog, whyAsk, withRashid, type Trust } from '../trust';
+import { goesAt, markEdited, seoBad, trustLog, whyAsk, withRashid, type Trust } from '../trust';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
@@ -47,6 +47,9 @@ function useMic(set: (f: (x: string) => string) => void) {
 }
 
 const MORE = 'Подробнее из источника';
+const BY_RASHID = 'Исправь замечания Рашида';
+/** Рашид has notes on this draft that are not fixed yet (his review, or his checklist without AI). */
+const rashidOpen = (x: KhItem) => (x.meta?.rv ? x.meta.rv.st === 'back' || x.meta.rv.st === 'owner' : x.kind === 'news' && seoBad(x).length > 0);
 const FIX_CHIPS = [MORE, 'Крупнее заголовок', 'Больше воздуха', 'Разбей на абзацы', 'Списком', 'Короче', 'Проще словами', 'Убери «что это значит»', 'Добавь дуа за них', 'Без кнопки'];
 
 function Fix({ x, onSaved }: { x: KhItem; onSaved: () => void }) {
@@ -90,6 +93,7 @@ function Fix({ x, onSaved }: { x: KhItem; onSaved: () => void }) {
       ))}
       {busy && <p className="her">{lines[lines.length - 1]?.t === MORE ? 'Открываю статью и пишу подробнее…' : 'Переписываю на двух языках…'}</p>}
       <div className="kt-chips">
+        {rashidOpen(x) && <button type="button" className="ke-rs" disabled={busy} onClick={() => ask(BY_RASHID)}>✓ {BY_RASHID}</button>}
         {FIX_CHIPS.map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}
         {lastMine && <button type="button" disabled={busy} onClick={rememberLast}>＋ Запомнить последнее</button>}
       </div>
@@ -220,6 +224,14 @@ export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; 
       </div>}
       {!digest && !(fix && mode === 'self') && <MetaNote x={x} />}
       {!digest && !(fix && mode === 'self') && (x.status === 'draft' || x.status === 'held') && (x.meta?.rv ? <RvNote x={x} /> : <SeoNote x={x} />)}
+      {!digest && x.status === 'draft' && !withRashid(x, trust) && x.meta?.rv?.st !== 'ok' && (x.meta?.rv || seoBad(x).length > 0) && (
+        <button type="button" className="link-btn krv-send" disabled={busy} onClick={async () => {
+          setBusy(true);
+          const r = await khabarOp<{ reply?: string }>({ act: 'to_rashid', id: x.id }).catch(() => ({ error: 'net' } as { error: string; reply?: string }));
+          setBusy(false);
+          if ('error' in r && r.error) alert('Не получилось. Попробуй ещё раз.'); else { alert(r.reply || 'Отправил Рашиду.'); reload(); }
+        }}>↻ Отправить Рашиду на проверку</button>
+      )}
       {!digest && !(fix && mode === 'self') && (
         <div className="kh-srcs">
           {x.srcs.map((s, i) => <a key={i} href={s.u} target="_blank" rel="noopener noreferrer" title={host(s.u)}>{s.n} ↗</a>)}

@@ -10565,3 +10565,8 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .sf-edit .sf-tags { display: grid; gap: 4px; font-size: 12px; opacity: .85; }
 .sf-edit .sf-tags input { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #d8cdb8); background: var(--card, #fffaf0); color: inherit; }
 .sf-edit .sf-tgp small { display: block; font-size: 11px; opacity: .6; margin-bottom: 4px; }
+
+/* 09.12 Хабар ← замечания Рашида: chip «Исправь замечания Рашида» and «Отправить Рашиду на проверку» */
+.kt-chips .ke-rs { border-color: #7a4fa3; color: #5b3485; font-weight: 600; }
+:root[data-theme="dark"] .kt-chips .ke-rs { border-color: #b393d6; color: #d6c2ee; }
+.krv-send { display: block; margin: 4px 0 8px; font-size: 14px; }

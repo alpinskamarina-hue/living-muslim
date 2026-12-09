@@ -10,7 +10,7 @@ import { SONNET, logUsage } from './_route.js';
 import { askTool } from './_tool.js';
 import { aiClient } from './_aicost.js';
 import { VOICE } from './_khabar.js';
-import { whyOwner } from './_trust.js';
+import { sentRv, whyOwner } from './_trust.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -91,7 +91,7 @@ export async function rashidReview(client, d) {
   if (u.verdict !== 'ok') {
     const n = (prev.n || 0) + 1;
     const notes = (Array.isArray(u.notes) ? u.notes : []).map((s) => clip(s, 200)).filter(Boolean).slice(0, 5);
-    return { rv: { st: n >= RV_MAX_BACK ? 'owner' : 'back', at, checks, notes: notes.length ? notes : ['перепиши слабые места'], n, key: clip(u.key, 80), hist: [...(prev.hist || []), { st: 'back', at }].slice(-6) }, patch: {} };
+    return { rv: { ...(prev.sent ? { sent: true } : {}), st: n >= RV_MAX_BACK ? 'owner' : 'back', at, checks, notes: notes.length ? notes : ['перепиши слабые места'], n, key: clip(u.key, 80), hist: [...(prev.hist || []), { st: 'back', at }].slice(-6) }, patch: {} };
   }
   // small fixes of his own: wording only
   const item = itemOf(d);
@@ -103,7 +103,7 @@ export async function rashidReview(client, d) {
   if (nte && nte !== item.title_en && nte.length >= 15) { changed.push({ f: 'EN', from: item.title_en, to: nte }); patch.en = `${nte}\n${item.text_en}`.trim(); }
   if (nm && nm !== item.mean) { changed.push({ f: 'что значит', from: item.mean, to: nm }); patch.mean = nm; }
   if (nme && nme !== item.mean_en) patch.mean_en = nme;
-  return { rv: { st: 'ok', at, checks, notes: [], changed: changed.slice(0, 4), n: prev.n || 0, key: clip(u.key, 80), hist: [...(prev.hist || []), { st: 'ok', at }].slice(-6) }, patch };
+  return { rv: { ...(prev.sent ? { sent: true } : {}), st: 'ok', at, checks, notes: [], changed: changed.slice(0, 4), n: prev.n || 0, key: clip(u.key, 80), hist: [...(prev.hist || []), { st: 'ok', at }].slice(-6) }, patch };
 }
 
 /** Хабар fixes a returned draft by Рашид's notes. */
@@ -129,7 +129,7 @@ ${JSON.stringify(itemOf(d))}` }],
 
 /** What the round does with a draft now: 'review' (Рашид), 'fix' (Хабар), '' (nothing). */
 export function rvNext(d, trust) {
-  if (d.kind !== 'news' || whyOwner(d, trust)) return '';
+  if (d.kind !== 'news' || (!sentRv(d) && whyOwner(d, trust))) return '';
   if ((trust?.stop_ids || []).includes(d.id)) return '';
   const st = d.meta?.rv?.st;
   if (!st || st === 'fixed') return 'review';
@@ -144,9 +144,11 @@ export async function rvTick(secret, khClient, rsClient = process.env.ANTHROPIC_
   if (!d) return 'rv: no sql';
   const cfg = d.cfg || {};
   const tr = cfg.trust || {};
-  if (!cfg.hired || cfg.off || tr.lvl !== 'rashid') return 'rv: off';
+  if (!cfg.hired || cfg.off) return 'rv: off';
+  // not «После Рашида»: only the news the owner sent to Рашид himself (09.12)
+  const drafts = (d.drafts || []).filter((x) => tr.lvl === 'rashid' || sentRv(x));
+  if (!drafts.length) return tr.lvl === 'rashid' ? 'rv: none' : 'rv: off';
   if (!rsClient || !khClient) return 'rv: no ai';
-  const drafts = d.drafts || [];
   const toReview = drafts.filter((x) => rvNext(x, tr) === 'review').slice(0, 2);
   const toFix = drafts.filter((x) => rvNext(x, tr) === 'fix').slice(0, 1);
   if (!toReview.length && !toFix.length) return 'rv: none';

@@ -30,8 +30,12 @@ export function seoBad(x: KhItem): string[] {
   return bad;
 }
 
+/** The owner sent this news to Рашид himself (09.12). The same as api/_trust.js sentRv. */
+export const sentRv = (x: KhItem) => x.kind === 'news' && Boolean(x.meta?.rv?.sent);
+
 /** What always waits for the owner, at any level. The same as api/_trust.js whyOwner. */
 export function whyOwner(x: KhItem, t: Trust | undefined): string {
+  if (sentRv(x)) return '';
   const ask = { ...ASK_DEFAULT, ...(t?.ask ?? {}) };
   if (x.kind === 'digest') return ask.digest ? 'сводку всегда спрашиваю' : '';
   if (ask.help && (x.tag === 'help' || /sadaqa|donat|сбор/i.test(`${x.link?.u ?? ''} ${khTitle(x.body)}`))) return 'Про деньги и помощь всегда спрашиваю тебя.';
@@ -50,6 +54,7 @@ export function rvOwner(x: KhItem): string {
 export function whyAsk(x: KhItem, t: Trust | undefined): string {
   const o = whyOwner(x, t);
   if (o) return o;
+  if (sentRv(x)) return rvOwner(x);
   if (t?.lvl === 'rashid') return x.kind === 'digest' ? '' : rvOwner(x);
   const ask = { ...ASK_DEFAULT, ...(t?.ask ?? {}) };
   if (x.kind === 'digest') return '';
@@ -61,7 +66,7 @@ export function whyAsk(x: KhItem, t: Trust | undefined): string {
 /** «После Рашида»: the draft is with Рашид now (he checks it, or Хабар fixes it after him). Then it is neither the
  *  owner's nor «выйдет само» yet. '' = not with Рашид. */
 export function withRashid(x: KhItem, t: Trust | undefined, day = amsDay()): string {
-  if (t?.lvl !== 'rashid' || x.kind !== 'news' || x.status !== 'draft' || t.stop === day || (t.stop_ids ?? []).includes(x.id) || whyAsk(x, t)) return '';
+  if ((t?.lvl !== 'rashid' && !sentRv(x)) || x.kind !== 'news' || x.status !== 'draft' || t?.stop === day || (t?.stop_ids ?? []).includes(x.id) || whyAsk(x, t)) return '';
   if (Date.parse(x.created) < Date.now() - 86400000) return '';
   const rv = x.meta?.rv;
   if (!rv) return 'Рашид проверяет';
@@ -77,7 +82,7 @@ export function goesAt(x: KhItem, t: Trust | undefined, day = amsDay()): number 
   if (x.status !== 'draft' || lvl === 'ask' || t?.stop === day || (t?.stop_ids ?? []).includes(x.id) || whyAsk(x, t)) return 0;
   if (Date.parse(x.created) < Date.now() - 86400000) return 0;
   const made = Date.parse(x.created) || Date.now();
-  if (lvl === 'rashid' && x.kind !== 'digest') {
+  if ((lvl === 'rashid' || sentRv(x)) && x.kind !== 'digest') {
     const rv = x.meta?.rv;
     return rv?.st === 'ok' ? (Date.parse(rv.at) || made) + 10 * 60000 : 0;
   }

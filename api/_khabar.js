@@ -11,7 +11,7 @@
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
-import { trustCron } from './_trust.js';
+import { seoBad, trustCron } from './_trust.js';
 import { rvTick } from './_khabar_rv.js';
 import { CITIES, CITY } from '../src/cities.js';
 
@@ -575,10 +575,13 @@ export async function khabarRewrite(token, client, id, ask, { full = false } = {
   const more = full || MORE_RE.test(String(ask));
   const art = more ? await readStory((d.srcs || []).map((s0) => ({ ...s0, official: d.official }))) : null;
   const len = more ? 'l' : lenOf(cfg);
+  // Рашид's notes on this draft (09.12: Хабар did not see them and said «их мне не передавали»)
+  const notes = rashidNotes(d);
+  const byNotes = notes.length > 0 && RASHID_RE.test(String(ask));
   const r = await askTool(client, {
     task: 'khabar.edit', model: SONNET, max_tokens: 2000, system: VOICE,
     tools: [REWRITE_TOOL],
-    messages: [{ role: 'user', content: `The owner asks to change this news item: «${String(ask).slice(0, 600)}».
+    messages: [{ role: 'user', content: `${notes.length ? `Рашид (SEO/GEO) checked this item. His notes:\n${notes.map((s0) => `- ${s0}`).join('\n')}\n${byNotes ? 'The owner asks you to fix the item by these notes: do every note you can, in both languages; facts only from the item and its sources. In reply say briefly what you changed by which note, and which note you could not do and why.\n' : 'You can see them; fix by them only if the owner asks.\n'}\n` : ''}The owner asks to change this news item: «${String(ask).slice(0, 600)}».
 Keep what he did not ask to change. Change both languages the same way. Do not add facts that are not in the item or in his words.
 You can change the look too, never say it is «set by the design»: headline size (look.size s/m/l), colour, icon, the label above the headline, the space between paragraphs (look.space tight/normal/loose).
 The text may use a small markdown: each line is its own paragraph, «- » starts a list item, «1. » a numbered one, **bold**, *italic*. «Разбей на абзацы» = put each thought on its own line; «больше воздуха / расстояние» = look.space loose; «крупнее заголовок» = look.size l.
@@ -602,10 +605,47 @@ ${JSON.stringify({ title: t, text: x, title_en: te, text_en: xe, mean: d.mean, m
   const meta = {};
   if (used.length) meta.rules = [...(d.meta?.rules || []).filter((q) => !used.some((y) => y.id === q.id)), ...used];
   if (art) { meta.full = { n: art.n, w: art.w }; meta.snip = false; }
+  // fixed by Рашид's notes → back to Рашид; once he approves, it goes out by itself (api/_trust.js sentRv)
+  if (byNotes) meta.rv = toRashid(d, notes);
   if (Object.keys(meta).length) patch.meta = meta;
   const saved = await rpc('lm_khabar_edit', { p_id: d.id, p_patch: patch }, token);
   const rule = clip(u.rule, 200);
-  return { item: saved, reply: clip(u.reply, 200) || 'Готово.', rule: rule && !rules.some((r0) => r0.t === rule) ? rule : '' };
+  const reply = clip(u.reply, byNotes ? 400 : 200) || 'Готово.';
+  return { item: saved, reply: byNotes ? `${reply} ${sentLine(cfg)}` : reply, rule: rule && !rules.some((r0) => r0.t === rule) ? rule : '', sent: byNotes };
+}
+
+const RASHID_RE = /рашид|замечани|rashid/i;
+const SEO_NOTE = {
+  заголовок: 'Заголовок 25–90 знаков, с главным словом, которое ищут (место, люди, событие).',
+  'что значит': 'Добавь «Что это значит для тебя»: одна полезная строка для читателя (от 40 знаков).',
+  источник: 'Нужна ссылка на источник.',
+  ссылка: 'Добавь кнопку в раздел приложения.',
+  EN: 'Нужна английская версия с теми же фактами.',
+};
+/** Рашид's notes on a draft: his own review (meta.rv), else his checklist without AI (seoBad). */
+function rashidNotes(d) {
+  const rv = d.meta?.rv;
+  if (rv) return rv.st === 'ok' ? [] : (rv.notes || []).filter(Boolean);
+  return seoBad(d).map((k) => SEO_NOTE[k] || k);
+}
+/** meta.rv that hands the draft back to Рашид (he checks the fix; his returns count from 0 again). */
+function toRashid(d, notes) {
+  const rv = d.meta?.rv || {};
+  const at = new Date().toISOString();
+  return { ...rv, st: 'fixed', sent: true, n: 0, tries: 0, err: undefined, at, notes, hist: [...(rv.hist || []), { st: 'owner-fixed', at }].slice(-6) };
+}
+const sentLine = (cfg) => ((cfg.trust?.lvl || 'ask') === 'ask'
+  ? 'Отправил Рашиду на проверку. Когда он одобрит, нажми «Опубликовать» (или включи «После проверки Рашида», тогда такие новости будут выходить сами).'
+  : 'Отправил Рашиду на проверку. Одобрит — новость выйдет сама через 10 минут. Вернёт — поправлю по его замечаниям ещё раз.');
+
+/** «Отправить Рашиду» on the card: the owner (or Хабар after his own edit) hands the draft to Рашид again. */
+export async function khabarToRashid(token, id) {
+  const st = await rpc('lm_khabar_state', { p_days: 2 }, token);
+  if (!st) return { error: 'owner' };
+  const d = (st.items || []).find((x) => x.id === Number(id));
+  if (!d || d.status !== 'draft' || d.kind !== 'news') return { error: 'none' };
+  const saved = await rpc('lm_khabar_edit', { p_id: d.id, p_patch: { meta: { rv: toRashid(d, rashidNotes(d)) } } }, token);
+  return { item: saved, reply: sentLine(st.cfg || {}) };
 }
 
 /** api/ask.js op 'khabar'. */
@@ -615,6 +655,10 @@ export async function khabarOwner(res, b, token, client, secret) {
   try {
     if (b.act === 'rewrite') {
       const r = await khabarRewrite(token, client, b.id, String(b.ask || '').slice(0, 600), { full: Boolean(b.full) });
+      return res.status(r.error ? 400 : 200).json(r);
+    }
+    if (b.act === 'to_rashid') {
+      const r = await khabarToRashid(token, b.id);
       return res.status(r.error ? 400 : 200).json(r);
     }
     if (b.act === 'translate') {
