@@ -12,6 +12,7 @@ import {
   type Check, type Found, type HProduct, type Hist, type Mz, type Opts, type Verdict,
 } from '../halal';
 import { LANG, _t, _tj } from '../i18n';
+import { AiWork } from './Prog';
 import { PIcon } from './PIcon';
 import { dropSign, saveShared, sendSign, sharedOf, type Shared } from '../halalCloud';
 import { authMe } from '../auth';
@@ -309,8 +310,7 @@ export function HalalScan({ madhab, today, onClose, start, code: startCode, item
     body = (<>
       {head(_t("Халяль-сканер"), group(stage.code))}
       <div className="fp-body">
-        <p className="fp-status" style={{ marginTop: 40 }}><b>{_t("Ищу товар…")}</b><small>{_t("в открытой базе продуктов")}</small></p>
-        <div className="fp-dots"><i /><i /><i /></div>
+        <AiWork cls="fp-aiw" steps={[_t("Штрихкод {0}", stage.code), _t("Ищу товар в нашей и в открытой базе продуктов")]} now={1} typical={_t("обычно 1–3 с")} />
         <button type="button" className="link-btn fp-center" onClick={() => { abort.current?.abort(); setStage({ s: 'cam' }); }}>{_t("Отмена")}</button>
       </div>
     </>);
@@ -343,8 +343,7 @@ export function HalalScan({ madhab, today, onClose, start, code: startCode, item
       {head(_t("Читаю состав"), stage.code ? group(stage.code) : _t("с фото упаковки"))}
       <div className="fp-body">
         <div className="fp-photo sm"><img src={stage.url} alt="" /><div className="fp-scan" /></div>
-        <p className="fp-status"><b>{_t("Читаю состав…")}</b><small>{_t("обычно 5–10 секунд")}</small></p>
-        <div className="fp-dots"><i /><i /><i /></div>
+        <AiWork cls="fp-aiw" steps={[_t("Фото упаковки сжато"), _t("Читаю состав и проверяю добавки (E-коды)")]} now={1} typical={_t("обычно 5–10 с")} />
         <button type="button" className="link-btn fp-center" onClick={() => { abort.current?.abort(); setStage({ s: 'cam' }); }}>{_t("Отмена")}</button>
       </div>
     </>);

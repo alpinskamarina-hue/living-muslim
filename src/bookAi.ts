@@ -8,9 +8,11 @@ import { LANG } from './i18n';
 
 export type RetellError = 'signin' | 'limit' | 'month' | 'empty' | 'nokey' | 'busy' | 'net' | 'refused' | 'missing';
 
-export async function retellChapter(b: BookMeta, i: number, you?: string): Promise<{ ai?: ChapterAi; error?: RetellError }> {
+export async function retellChapter(b: BookMeta, i: number, you?: string, onStep?: (n: number, words?: number) => void): Promise<{ ai?: ChapterAi; error?: RetellError }> {
   let text: string, cut: boolean;
+  onStep?.(0);
   try { ({ text, cut } = await chapterText(b, i)); } catch { return { error: 'missing' }; }
+  onStep?.(1, text.split(/\s+/).length);
   if (text.replace(/\[стр\. \d+\]/g, '').trim().length < 300) return { error: 'empty' };
   const t = await accessToken();
   if (!t) return { error: 'signin' };

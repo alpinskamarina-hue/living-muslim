@@ -68,3 +68,27 @@ export function ProgSteps({ steps, now, sub, foot }: { steps: string[]; now: num
     </div>
   );
 }
+
+/** An AI at work: real steps (what was really done ✓, what runs now), «идёт 9 с · обычно до 20 с». */
+export function AiWork({ steps, now, typical, cls }: { steps: string[]; now: number; typical?: string; cls?: string }) {
+  const sec = useElapsed(true);
+  return (
+    <div className={`prg-ai${cls ? ` ${cls}` : ''}`} role="status">
+      <ProgSteps steps={steps} now={now} foot={<><span>{sec >= 2 ? elapsedText(sec) : ''}</span><span>{typical}</span></>} />
+    </div>
+  );
+}
+
+/** What the assistant's actions look like as a done step, when the action itself gives no line. */
+const TOOL_STEP: Record<string, () => string> = {
+  read_data: () => _t("Посмотрел твои данные"), mark_prayer: () => _t("Отметил намаз"), mark_habit: () => _t("Отметил привычку"),
+  add_habit: () => _t("Добавил привычку"), edit_habit: () => _t("Изменил привычку"), archive_habit: () => _t("Убрал привычку в архив"),
+  set_reminder: () => _t("Поставил напоминание"), cancel_reminder: () => _t("Убрал напоминание"), add_plan: () => _t("Записал в «Планы»"), update_plan: () => _t("Записал в «Планы»"),
+  create_goal: () => _t("Обновил цели"), update_goal: () => _t("Обновил цели"), add_goal_steps: () => _t("Обновил цели"), tick_goal_step: () => _t("Обновил цели"), add_goal_note: () => _t("Обновил цели"), create_book_goal: () => _t("Обновил цели"),
+  log_food: () => _t("Записал в «Питание»"), delete_food: () => _t("Записал в «Питание»"), rate_meal: () => _t("Записал в «Питание»"),
+  add_water: () => _t("Записал воду"), mark_azkar: () => _t("Отметил азкары"), mark_sadaqa: () => _t("Записал садаку"), memory: () => _t("Запомнил"),
+  change_setting: () => _t("Поменял настройку"), open_screen: () => _t("Открываю раздел"), send_feedback: () => _t("Передаю команде"), draft_message: () => _t("Подготовил сообщение"),
+};
+export const toolStep = (name: string, line?: string, fem = false) => line || she(TOOL_STEP[name]?.() || _t("Сделал действие"), fem);
+/** «Посмотрел» → «Посмотрела» when the assistant is a sister (Марьям, Хадиджа). */
+export const she = (t: string, fem: boolean) => (fem && !isEn ? t.replace(/^(\S+л)(\s|$)/, '$1а$2') : t);

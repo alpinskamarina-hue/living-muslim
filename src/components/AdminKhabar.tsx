@@ -10,6 +10,7 @@ import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
 import { KhabarEditor } from './KhabarEditor';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
+import { AiWork } from './Prog';
 import {
   KH_COUNTRIES_ON, KH_COUNTRY, KH_GROUP, KH_OFF, KH_SOURCES, KH_TAG, KH_UTOPIC, khHeld, khSrcOn, khTitle, khText, khWaiting, khabarAct, khabarCfgSet, khabarLoad, khabarOp, khabarPhoto, khabarRemember,
   type KhCfg, type KhFeed, type KhItem, type KhRule, type KhUTopic, type KhUseCfg, type KhUseful, type KhabarState,
@@ -91,7 +92,7 @@ function Fix({ x, onSaved }: { x: KhItem; onSaved: () => void }) {
           {l.kept === 'yes' && <p className="her kh-kept">Запомнил ✓ Теперь так во всех новостях. Правило видно в «Навыках».</p>}
         </Fragment>
       ))}
-      {busy && <p className="her">{lines[lines.length - 1]?.t === MORE ? 'Открываю статью и пишу подробнее…' : 'Переписываю на двух языках…'}</p>}
+      {busy && <AiWork steps={lines[lines.length - 1]?.t === MORE ? ['Получил просьбу', 'Открываю статью и пишу подробнее'] : ['Получил правку', 'Переписываю на двух языках']} now={1} typical="обычно до минуты" />}
       <div className="kt-chips">
         {rashidOpen(x) && <button type="button" className="ke-rs" disabled={busy} onClick={() => ask(BY_RASHID)}>✓ {BY_RASHID}</button>}
         {FIX_CHIPS.map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}

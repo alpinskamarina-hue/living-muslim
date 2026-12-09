@@ -12,6 +12,7 @@ import { FIX_FLOW, RashidCheck, blogFix, loadBlog, type Art } from './AdminBlogR
 import { rashidAccept } from '../rashidAccept';
 import { RashidInbox, TaskAnswer, TaskOffer } from './RashidInbox';
 import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
+import { AiWork } from './Prog';
 import {
   RS_DAT, RS_ST, RS_TO, RS_WHERE, rsFrom, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksAnswer, rsTasksFor, rsTasksNew, rsTasksPatch, scInspect,
   type RashidState, type RsAdvice, type RsBing, type RsYandex, type RsCfg, type RsProp, type RsQuery, type RsSec, type RsTask, type RsTo, type RsUrl, type RsReview,
@@ -481,7 +482,7 @@ function Chat({ s, set }: { s: RashidState; set: (c: RsCfg) => Promise<void> }) 
           {l.task && <TaskOffer task={l.task} from="chat:rashid" />}
         </div>
       ))}
-      {busy && <p className="her">Думаю… (до минуты)</p>}
+      {busy && <AiWork steps={['Получил вопрос', 'Смотрю данные сайта и пишу ответ']} now={1} typical="обычно до минуты" />}
       {!lines.length && <div className="kt-chips">{ASK_CHIPS.map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}</div>}
       <form className={`hk-input${mic.rec ? ' rec' : ''}`} onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
         <textarea value={q} rows={1} maxLength={1500} onChange={(e) => setQ(e.target.value)} placeholder={mic.rec ? 'Говори…' : 'Спроси Рашида…'} />

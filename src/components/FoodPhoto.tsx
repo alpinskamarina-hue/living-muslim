@@ -8,6 +8,7 @@ import type { FoodItem, Meal } from '../types';
 import { PHOTO_LIMIT, photosLeft, recognise, shrink, signedIn, type PhotoItem } from '../foodphoto';
 import { search, itemFrom } from '../foodcalc';
 import { _t, _tj } from '../i18n';
+import { AiWork } from './Prog';
 import { BarcodeScan } from './FoodScan';
 
 const CamIcon = () => (
@@ -33,6 +34,7 @@ export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange, gate }: { 
   const [sheet, setSheet] = useState(false);
   const [scan, setScan] = useState(false);
   const [stage, setStage] = useState<Stage | null>(null);
+  const [scanStep, setScanStep] = useState(0);
   const [url, setUrl] = useState('');
   const [extra, setExtra] = useState('');
   const cam = useRef<HTMLInputElement>(null);
@@ -49,10 +51,10 @@ export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange, gate }: { 
     if (!f) return;
     try { localStorage.setItem('lm.foodPhotoHint', '1'); } catch { /* */ }
     onChange?.();
-    setStage({ s: 'scan' });
+    setStage({ s: 'scan' }); setScanStep(0);
     let shr: { data: string; url: string };
     try { shr = await shrink(f); } catch { setStage({ s: 'notfood', reason: '' }); return; }
-    setUrl(shr.url);
+    setUrl(shr.url); setScanStep(1);
     const ac = new AbortController(); abort.current = ac;
     const timer = window.setTimeout(() => ac.abort(), 25000);
     const r = await recognise(shr.data, today, ac.signal);
@@ -111,8 +113,7 @@ export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange, gate }: { 
         )}
         {stage.s === 'scan' && (
           <>
-            <p className="fp-status"><b>{_t("Смотрю, что на тарелке…")}</b><small>{_t("обычно 3–5 секунд")}</small></p>
-            <div className="fp-dots"><i /><i /><i /></div>
+            <AiWork cls="fp-aiw" steps={[_t("Сжимаю фото"), _t("Узнаю блюда и считаю калории")]} now={scanStep} typical={_t("обычно 3–5 с")} />
             <p className="fp-note">{_t("Пока ждёшь: «Бисмиллях» перед едой и «Альхамдулиллях» после.")}</p>
             <button type="button" className="link-btn fp-center" onClick={close}>{_t("Отмена")}</button>
           </>

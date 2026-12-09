@@ -9,7 +9,7 @@ import { InstallSheet } from './InstallBanner';
 import { canPrompt, promptInstall } from '../push';
 import { readBook } from '../bookFile';
 import { ATTACH_ACCEPT, type AiAttach, MAX_ATTACH, isBookLike, peekAskDoc, readAttachment, setAskDoc } from '../aiAttach';
-import { limitOf, openPro } from '../plan';
+import { isOwner, limitOf, openPro } from '../plan';
 import { renewDue, renewShown } from '../cryptoPay';
 import type { GoTo } from '../guide';
 import { dayKey } from '../dates';
@@ -23,6 +23,7 @@ import { aiTopics, openLabel, splitOffer } from '../aiTopics';
 import { SCREENS } from '../aiActions';
 import { AI_COLORS, AI_FINISHES, AI_PEOPLE, AI_STYLES, Ai3D, AiFace, aiDefaultStyle, badgeUrl, photoToUrl, setAiPhoto, useAiPhoto } from '../aiLook';
 import { useSec } from '../usage';
+import { AiWork, she as fem, toolStep } from './Prog';
 import { type Nudge, adviceFor, adviceGiven, currentSec, firstName as firstNameOf, greeting, onSection, quietToday, sectionLine, sectionShown } from '../aiNudge';
 
 interface Props {
@@ -62,6 +63,8 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
   const unread0 = useRef(getUnread());
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // what the assistant has really done for this question (shown instead of three dots)
+  const [work, setWork] = useState<{ steps: string[]; now: number }>({ steps: [], now: 0 });
   const [err, setErr] = useState('');
   const [left, setLeft] = useState<number | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -135,6 +138,10 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     if (books.length) files.current.set(at, books);
     let hist: AiMsg[] = [...msgs, { role: 'user', content: v, at, ...(voice ? { voice: true } : {}), ...(att.length ? { atts: att.map((x) => x.a) } : {}) }];
     setMsgs(hist); setText(''); setVoiced(false); setErr(''); setBusy(true); setUndo(null);
+    const female = isOwner() || s.me === 'f';
+    const sent = fem(att.length ? (att.some((x) => x.a.kind === 'img') ? _t("Отправил вопрос с фото") : _t("Отправил вопрос с документом")) : _t("Получил вопрос"), female);
+    let wsteps = [sent, _t("Думаю")];
+    setWork({ steps: wsteps, now: 1 });
     if (att.length) setPending([]);
     let cur = live.current;
     let go: GoTo | undefined;
@@ -165,6 +172,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
       const drafts: { to: string; text: string }[] = [];
       let planned = false;
       const fbs: { k: number; fb: FbOut }[] = [];
+      const labels: string[] = [];
       const results = r.calls.map((c, k) => {
         const out = runTool(cur, c, today);
         cur = out.s;
@@ -173,6 +181,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
         if (out.fb) fbs.push({ k, fb: out.fb });
         if (out.done.ok && (c.name === 'add_plan' || c.name === 'update_plan')) planned = true;
         if (out.done.ok && out.done.line) acts.push(out.done.line);
+        if (out.done.ok) labels.push(toolStep(c.name, out.done.line, female));
         return { type: 'tool_result', tool_use_id: c.id, content: out.done.result, ...(out.done.ok ? {} : { is_error: true }) } as { type: string; tool_use_id: string; content: string; is_error?: boolean };
       });
       // Messages for the team go out now (with the screenshot from this chat, the device and the last error).
@@ -185,6 +194,10 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
         if (!id) { const t = fb.kind === 'idea' ? _t("Идея передана команде: «{0}»", fb.title) : _t("Передано команде: «{0}»", fb.title); const j = acts.indexOf(t); if (j >= 0) acts.splice(j, 1); }
       }
       if (cur !== before) { apply(cur); setUndo({ i: hist.length, prev: before }); }
+      // done actions become ticked steps, then the answer is written
+      const doneNow = labels.filter((x, k, a) => a.indexOf(x) === k && !wsteps.includes(x));
+      wsteps = [...wsteps.slice(0, -1), ...(wsteps.length > 2 ? [] : [fem(_t("Подумал"), female)]), ...doneNow, _t("Пишу ответ")];
+      setWork({ steps: wsteps, now: wsteps.length - 1 });
       hist = [...hist,
         { role: 'assistant', content: r.text, at: Date.now(), raw: r.content, ...(acts.length ? { acts } : {}), ...(drafts.length ? { drafts } : {}), ...(planned ? { plans: true } : {}) },
         { role: 'user', content: '', at: Date.now(), raw: results, hidden: true }];
@@ -382,7 +395,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
               ))}
             </div>
             {ttsAvailable() && m.content && <button type="button" className={`ai-say${saying === i ? ' on' : ''}`} onClick={() => say(i, splitOffer(m.content).text)} aria-label={saying === i ? _t("Остановить") : _t("Прослушать")}>{saying === i ? '■' : '🔊'}</button>}</div>)}
-        {busy && <div className="ai-row"><AiFace s={s} size={26} /><div className="ai-msg it ai-typing" aria-label={_t("Пишет…")}><i /><i /><i /></div></div>}
+        {busy && <div className="ai-row"><AiFace s={s} size={26} />{work.steps.length ? <AiWork steps={work.steps} now={work.now} typical={_t("обычно до 20 с")} /> : <div className="ai-msg it ai-typing" aria-label={_t("Пишет…")}><i /><i /><i /></div>}</div>}
         {err && <div className="ai-err">{err}{!signed && <button type="button" className="ghost-btn" onClick={onSignIn}>{_t("Войти по почте")}</button>}</div>}
         <div ref={end} />
       </div>
