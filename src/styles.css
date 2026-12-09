@@ -11079,3 +11079,17 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .sf-row-bar { padding: 0 12px 10px; }
 .sf-shot-run { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .ktb-prog { margin: 4px 0; }
+
+/* Хаким → «Безопасность» (09.12.2026, src/components/HakimSec.tsx) */
+.hks-kpi b.hks-r, .hks-line b.hks-r { color: #b5482f; }
+.hks-kpi b.hks-y { color: #b7860f; }
+.hks-bar { display: block; height: 6px; background: var(--surface-2); border-radius: 4px; margin-top: 5px; overflow: hidden; }
+.hks-bar i { display: block; height: 6px; background: var(--green-2); border-radius: 4px; }
+.hks-line { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 6px; font-size: 13.5px; }
+.hks-line span { color: var(--ink-2); }
+.hks-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.hks-row:first-of-type { border-top: 0; }
+.hks-row b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.hks-row small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.hks-row > div { flex: 1; min-width: 0; }
+.hks-row .ghost-btn { flex: none; width: auto; margin: 0; padding: 6px 10px; font-size: 12.5px; }

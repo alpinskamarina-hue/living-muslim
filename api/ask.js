@@ -28,6 +28,7 @@ import { learnOwner } from './_learn.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
 import { take as rlTake } from './_rl.js';
+import { secOwner } from './_security.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -376,6 +377,8 @@ export default async function handler(req, res) {
   if (b.op === 'models') return modelsOwner(res, b, token, (task) => AI[SRC_OF[task] || (TASKS[task]?.agent === 'team' ? 'hq' : TASKS[task]?.agent)] || AI.hq);
   // «Для владельца» → Хаким: the owner's technical director, only for the owner (api/_hakim.js). No daily limit.
   if (b.op === 'hakim') return hakimChat(res, b, token, AI.hakim);
+  // Хаким → «Безопасность» (09.12.2026): numbers, Vercel Firewall, «Режим атаки», «Заблокировать адрес».
+  if (b.op === 'sec') return secOwner(res, b, token);
   // «Для владельца» → «Штаб» → «Спросить»: one chat with the whole team (Хаким, Катиба, Обращения).
   if (b.op === 'hq') {
     // 09.12.2026: «@Сафир …», «Хабар, …» → that assistant answers from its own room (the other 6 are not in teamAnswer).

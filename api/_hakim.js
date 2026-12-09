@@ -26,6 +26,7 @@ import { SVC, svcRpc } from './_svc_owner.js';
 import { linkTask } from './_link_task.js';
 import { teamUse } from './_team_use.js';
 import { phWeek, phCheck, phOn } from './_posthog.js';
+import { secRound } from './_security.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -111,6 +112,8 @@ export const SQL_FNS = {
   'team-boost': 'lm_team_use', 'khabar-rashid': 'lm_khabar_rv', safir: 'lm_safir_state',
   // 07.12 (Хаким учится): the SQL files he did not know yet.
   bashir: 'lm_bashir_state', rashid: 'lm_rashid_state', muhtasib: 'lm_mh_state', consent: 'lm_consent_set', 'crypto-pay': 'lm_crypto_prepare', 'crypto-more': 'lm_crypto_prepare_ref',
+  // 09.12: аудит безопасности (лимиты и «Безопасность» Хакима).
+  'rate-guard': 'lm_rate_srv', 'security-watch': 'lm_admin_security',
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
@@ -138,6 +141,11 @@ export const CHECKS = {
   ai_money: { name: 'Деньги на счёте Claude', who: 'Марьям, Юсуф, Хаким, книги, фото еды, перевод: все ИИ молчат', todo: 'Пополнить баланс на console.anthropic.com → Billing, потом в «Оплатах» нажать «Я пополнил».' },
   errors: { name: 'Ошибки у людей', who: 'люди видят сломанный экран', todo: 'Открыть отчёт, повторить на таком же браузере.' },
   sql: { name: 'SQL в базе', who: 'функции, для которых не запущен SQL', todo: 'Запустить нужный файл из supabase/ в SQL Editor.' },
+  // 09.12.2026 (аудит безопасности): api/_security.js → secRound.
+  'sec:flood': { name: 'Всплеск запросов (роботы)', who: 'помощник, перевод и записи без входа: робот выбирает лимиты', todo: 'Хаким → Безопасность: заблокировать адрес или «Режим атаки» на час.' },
+  'sec:signups': { name: 'Много новых входов', who: 'похоже на роботов-регистраторов', todo: 'Хаким → Безопасность → «Режим атаки»; Штаб → Пользователи.' },
+  'sec:db': { name: 'Место в базе', who: 'при 500 МБ бесплатная база перестаёт сохранять у всех', todo: 'Supabase → Database → размер таблиц.' },
+  'sec:ai': { name: 'Попытка обойти лимит помощника', who: 'расход на ИИ', todo: 'Хаким → Безопасность.' },
 };
 const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
 // Хадиджа sends these as «безопасность» (07.12): the robot shield, the domain and its certificate, the mail records.
@@ -497,7 +505,7 @@ export async function hakimRound(secret, oidc) {
     if (was && was.level && was.level !== level) { await inc('close', k); open.delete(k); out.push(`relevel ${k} ${level}`); }
     const r = await inc('open', k, title, level, info);
     if (level === 'red' && r && !r.notified && S.urgent !== false) {
-      const sec = SECURITY.has(k);
+      const sec = SECURITY.has(k) || k.startsWith('sec:');
       const n = await notify(secret, 'Хаким · срочно', `${r.title}${r.opened ? `, уже ${minsSince(r.opened)} мин` : ''}.`, { night: CRITICAL.has(k) || sec, agent: 'hakim', kind: sec ? 'security' : 'break' });
       if (n) await inc('notified', k);
     }
@@ -508,7 +516,7 @@ export async function hakimRound(secret, oidc) {
     if (!was) return;
     const c = await inc('close', k);
     if (c && was.notified && S.urgent !== false) {
-      await notify(secret, 'Хаким', `Починилось в ${hm(new Date())}: ${c.title}. Не работало ${minsSince(c.opened)} мин.`, { agent: 'hakim', kind: 'fixed', night: CRITICAL.has(k) || SECURITY.has(k) });
+      await notify(secret, 'Хаким', `Починилось в ${hm(new Date())}: ${c.title}. Не работало ${minsSince(c.opened)} мин.`, { agent: 'hakim', kind: 'fixed', night: CRITICAL.has(k) || SECURITY.has(k) || k.startsWith('sec:') });
       await inc('closed_notified', k);
     }
     // Own area (07.12.2026): a service page works again → Рашид checks that Google still sees it.
@@ -573,6 +581,8 @@ export async function hakimRound(secret, oidc) {
   const missing = Object.entries(SQL_FNS).filter(([, fn]) => !has.has(fn)).map(([f]) => `${f}.sql`);
   if (missing.length) await raise('sql', 'yellow', null, { title: `Не запущен SQL: ${missing.join(', ')}`, files: missing });
   else await settle('sql');
+  // Безопасность (09.12.2026): robots hitting the limits, bursts of sign-ins, the database filling up.
+  await secRound(secret, raise, settle).catch((e) => console.error('secRound', String(e?.message || e).slice(0, 120)));
   return out.join(', ') || 'ok';
 }
 
