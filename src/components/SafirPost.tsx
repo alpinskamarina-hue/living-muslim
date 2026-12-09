@@ -8,7 +8,7 @@ import { prayerTimes } from '../prayer';
 import type { Settings } from '../types';
 import { TeamFace } from './TeamFace';
 import {
-  SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
+  SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
   sfTgEdited, sfTgHtml, sfYt, SF_DEF_VIDEO, SF_SRC, type SafirState, type SfItem, type SfPlat,
 } from '../safir';
 
@@ -237,7 +237,7 @@ function NetTab({ x, p, s, reload, onEdit }: { x: SfItem; p: SfPlat; s: SafirSta
         </button>
       )}
       {x.pub?.err?.[p] && <p className="tiny hk-warn">{x.pub.err[p]!.m}{x.pub.err[p]!.n >= 3 ? ' (3 попытки, сдался)' : ''}</p>}
-      {on && !done && x.at && <p className="sfp-time"><span>Выйдет {when(x.script?.times?.[p] || x.at)}{x.script?.times?.[p] ? ' · своё время' : ''}</span></p>}
+      {on && !done && x.at && <p className="sfp-time"><span>{sfSent(x) ? `Выйдет ${when(x.script?.times?.[p] || x.at)}` : sfLate(x) ? <b className="hk-warn">⚠ Время {when(x.at)} прошло: {sfLate(x)}</b> : `Выйдет ${when(x.script?.times?.[p] || x.at)}, если нажмёшь «Запланировать»`}{x.script?.times?.[p] ? ' · своё время' : ''}</span></p>}
       <div className="sfp-look" onDoubleClick={() => editable && onEdit(p)}>
         {p === 'tg' ? <TgLook x={x} /> : p === 'ig' ? <IgLook x={x} /> : p === 'fb' ? <FbLook x={x} s={s} /> : <YtLook x={x} />}
       </div>
@@ -708,6 +708,7 @@ export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
         {x.status === 'plan' && <><button type="button" className="p" disabled={busy} onClick={() => act('plan_ok')}>Утвердить</button><button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button></>}
         {x.kind === 'reel' && x.status === 'script' && <button type="button" className="p" disabled={busy} onClick={shoot}>Снимать · {usd(sfEst(model, dur))}</button>}
         {x.kind === 'reel' && x.status === 'fail' && x.script?.video_prompt && !x.media?.video && <button type="button" className="p" disabled={busy} onClick={shoot}>Снять ещё раз · {usd(sfEst(model, dur))}</button>}
+        {sfLate(x) && <span className="sfp-st hk-warn">⚠ Время {hm(x.at)} прошло, без тебя не выйдет: {sfLate(x)}</span>}
         {x.status === 'fail' && (x.kind === 'tg' ? draft : Boolean(x.media?.video)) && <button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать ещё раз</button>}
         {x.status === 'sched' && <>
           <span className="sfp-st">⏱ Выйдет {when(x.at)}{Object.keys(x.script?.times || {}).some((p) => x.plats.includes(p as SfPlat)) && <small>{x.plats.map((p) => `${NAME[p]} ${when(x.script?.times?.[p] || x.at)}`).join(' · ')}</small>}</span>

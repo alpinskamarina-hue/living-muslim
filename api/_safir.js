@@ -642,34 +642,91 @@ export async function safirShoot(secret, id, oidc) {
   const vb = await safirVideoOk(est);
   if (vb) return { error: 'budget', month: data.month, est, budget, text: vb.text };
   gwAuth(oidc);
-  const args = { model, prompt: `${d.script.video_prompt}\n${RULES}`, aspectRatio: '9:16', duration: dur, generateAudio: false, maxRetries: 1 };
-  let s;
-  try { s = await startVideo({ ...args, resolution: '720x1280' }); } catch (e) {
-    if (!/resolution/i.test(String(e?.message))) throw e;
-    s = await startVideo(args);
-  }
-  await upd(secret, d.id, { status: 'shoot', model, dur, add_cost: est, err: '', media: { job: { model, op: s.operation, id: s.providerMetadata?.gateway?.asyncJob?.jobId || '', at: new Date().toISOString() } } });
+  const s = await startJob(model, dur, d.script.video_prompt);
+  await upd(secret, d.id, { status: 'shoot', model, dur, add_cost: est, err: '', media: { job: { ...s, est, at: new Date().toISOString() } } });
   return { ok: true, est };
+}
+
+/**
+ * The video job of the AI Gateway. All three models take the size as «1280x720» (the 720p tier, the docs of the
+ * Gateway) and the vertical comes from aspectRatio 9:16. «720x1280» was refused by Veo («Invalid resolution»,
+ * 09.12.2026). try 1 = without the size (the model's own default), the safety net when a model changes its rules.
+ */
+export const RES = '1280x720';
+export function videoArgs(model, dur, prompt, tryN = 0) {
+  const args = { model, prompt: `${prompt}\n${RULES}`, aspectRatio: '9:16', duration: fitDur(model, dur), generateAudio: false, maxRetries: 1 };
+  return tryN > 0 ? args : { ...args, resolution: RES };
+}
+/** An answer of the model that a second try with other settings can fix (not the rules of safety, not money). */
+export const paramErr = (m) => /resolution|aspect|duration|invalid (value|param|argument|request)|unsupported|not supported/i.test(String(m || ''));
+async function startJob(model, dur, prompt, tryN = 0) {
+  let s;
+  let n = tryN;
+  try { s = await startVideo(videoArgs(model, dur, prompt, n)); } catch (e) {
+    if (n > 0 || !paramErr(e?.message)) throw e;
+    n = 1;
+    s = await startVideo(videoArgs(model, dur, prompt, n));
+  }
+  return { model, op: s.operation, id: s.providerMetadata?.gateway?.asyncJob?.jobId || '', try: n };
+}
+/** What the owner reads when the video did not come (Russian, short, says what to do). */
+export function videoErrRu(m) {
+  const t = String(m || '').trim();
+  if (/safety|policy|blocked|prohibited|celebrity|sensitive|filtered|harm/i.test(t)) return `Модель отказалась снимать по правилам безопасности. Нажми «Переписать» (другие кадры) и сними ещё раз. (${t.slice(0, 120)})`;
+  if (/quota|rate|429|capacity|overloaded|unavailable|503|502|timeout/i.test(t)) return `Модель сейчас перегружена, деньги не списаны. Нажми «Снять ещё раз» через пару минут. (${t.slice(0, 120)})`;
+  if (/credit|balance|payment|402|insufficient/i.test(t)) return `На счёте AI Gateway не хватает денег. Пополни баланс в Vercel и сними ещё раз. (${t.slice(0, 120)})`;
+  return `Видео не получилось: ${t.slice(0, 200) || 'ошибка модели'}. Нажми «Снять ещё раз».`;
 }
 
 async function pollVideos(secret, items, oidc) {
   const out = [];
+  const tell = (d, text) => {
+    const a = amsterdam();
+    if (a.hh >= 8 && a.hh < 22) return notify(secret, 'Сафир', text, { url: '/app/?go=safir', agent: 'safir', kind: 'error' }).catch(() => {});
+  };
+  // the video did not come: the money of a failed job comes back (the Gateway does not bill it), he gets a push
+  const failed = async (d, err, refund) => {
+    // a reel shot before keeps its old video (status back to «ready»), a new one waits for «Снять ещё раз»
+    const keepOld = Boolean(d.media?.video);
+    await upd(secret, d.id, { status: keepOld ? 'ready' : 'fail', err: keepOld ? `Новое видео не снялось, осталось прежнее. ${err}` : err, ...(refund ? { add_cost: -Number(d.media.job.est ?? estOf(d.media.job.model, d.dur)) } : {}), media: { job: null } });
+    await tell(d, `Ролик «${d.topic}» не снялся. ${err}`);
+  };
   for (const d of items.filter((x) => x.status === 'shoot' && x.media?.job?.op != null).slice(0, 4)) {
     const job = d.media.job;
     try {
+      if (Date.now() - Date.parse(job.at) > 45 * 60000) { await failed(d, `Видео не пришло за 45 минут${job.last ? ` (${job.last})` : ''}. Нажми «Снять ещё раз».`, false); out.push(`${d.id} timeout`); continue; }
       gwAuth(oidc);
-      const st = await getVideoStatus(job.model, { operation: job.op, maxRetries: 1, abortSignal: AbortSignal.timeout(20000) });
-      if (st.status === 'pending') {
-        if (Date.now() - Date.parse(job.at) > 45 * 60000) { await upd(secret, d.id, { status: 'fail', err: 'видео не готово за 45 минут' }); out.push(`${d.id} timeout`); }
+      let st;
+      try { st = await getVideoStatus(job.model, { operation: job.op, maxRetries: 1, abortSignal: AbortSignal.timeout(20000) }); } catch (e) {
+        // the Gateway did not answer: the next minute asks again; 15 misses in a row = the job is lost
+        const miss = (Number(job.miss) || 0) + 1;
+        if (miss >= 15) { await failed(d, videoErrRu(e?.message), false); out.push(`${d.id} lost`); } else await upd(secret, d.id, { media: { job: { ...job, miss } } });
+        out.push(`${d.id} ask ${String(e?.message || e).slice(0, 40)}`);
         continue;
       }
-      if (st.status === 'error') { await upd(secret, d.id, { status: 'fail', err: clip(st.error?.message || st.error || 'ошибка модели', 300) }); out.push(`${d.id} error`); continue; }
+      if (st.status === 'pending') {
+        if (job.miss) await upd(secret, d.id, { media: { job: { ...job, miss: 0 } } });
+        continue;
+      }
+      if (st.status === 'error') {
+        const m = String(st.error?.message || st.error || 'ошибка модели');
+        // a refused setting (the size, the format): once more by itself, with the model's own defaults
+        if (paramErr(m) && !(job.try > 0)) {
+          const s = await startJob(job.model, d.dur, d.script.video_prompt, 1);
+          await upd(secret, d.id, { media: { job: { ...s, est: job.est, at: new Date().toISOString(), prev: m.slice(0, 120) } } });
+          out.push(`${d.id} retry`);
+          continue;
+        }
+        await failed(d, videoErrRu(m), true);
+        out.push(`${d.id} error`);
+        continue;
+      }
       const v = st.videos?.[0];
       let bytes;
       if (v?.type === 'url') { const r = await fetch(v.url, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(`video ${r.status}`); bytes = Buffer.from(await r.arrayBuffer()); }
       else if (v?.type === 'base64') bytes = Buffer.from(v.data, 'base64');
       else if (v?.data) bytes = Buffer.from(v.data);
-      if (!bytes?.length) throw new Error('video: empty');
+      if (!bytes?.length) throw new Error(`video: empty (${v?.type || 'no video'})`);
       const url = await keep(`${d.id}.mp4`, bytes, 'video/mp4');
       // the raw video stays: a new sound or new captions later need no new shooting
       const av = await mixKeep({ ...d, media: { ...d.media, raw: url } }, bytes);
@@ -677,7 +734,11 @@ async function pollVideos(secret, items, oidc) {
       out.push(`${d.id} ready`);
       const a = amsterdam();
       if (a.hh >= 8 && a.hh < 22) await notify(secret, 'Сафир', `Ролик «${d.topic}» готов. Посмотри и нажми «Опубликовать».`, { url: '/app/?go=safir', agent: 'safir', kind: 'ask' }).catch(() => {});
-    } catch (e) { out.push(`${d.id} ${String(e?.message || e).slice(0, 60)}`); }
+    } catch (e) {
+      // the next minute tries again (the download, the store); the last error goes into the 45-minute message
+      await upd(secret, d.id, { media: { job: { ...job, last: String(e?.message || e).slice(0, 120) } } }).catch(() => {});
+      out.push(`${d.id} ${String(e?.message || e).slice(0, 60)}`);
+    }
   }
   return out.join(', ');
 }
@@ -1036,6 +1097,29 @@ async function igRefresh(secret, tok) {
   return 'ig renewed';
 }
 
+// ---------- the time came, the post did not go ----------
+/**
+ * Nothing goes out by itself: only what the owner sent («Опубликовать», status «sched») and, if he turned it on,
+ * «Аят сам». A post whose time came while it still waits for him (no video, not approved) stays where it is;
+ * he gets one push for that time (pub.late = at), and the page shows «Время прошло» (src/safir.ts sfLate).
+ */
+export const LATE_ST = ['todo', 'script', 'ready', 'shoot', 'fail'];
+export const lateWhy = (d) => (d.status === 'shoot' ? 'видео ещё снимается'
+  : d.kind === 'reel' && !d.media?.video ? (d.status === 'fail' ? 'видео не снялось' : 'видео ещё не снято')
+  : d.status === 'todo' ? 'текст ещё пишется' : d.status === 'fail' ? 'не вышло с ошибкой' : 'ждёт твоего «Опубликовать»');
+async function lateTick(secret, items) {
+  const now = Date.now();
+  const late = items.filter((x) => LATE_ST.includes(x.status) && x.at && Date.parse(x.at) <= now && Date.parse(x.at) > now - 3 * DAY && x.pub?.late !== x.at);
+  if (!late.length) return '';
+  const a = amsterdam();
+  if (a.hh < 8 || a.hh >= 22) return ''; // at night he is not woken: the push comes in the morning
+  const hm = (iso) => new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' });
+  const list = late.slice(0, 3).map((d) => `«${d.topic}» (${hm(d.at)}): ${lateWhy(d)}`).join('; ');
+  await notify(secret, 'Сафир', `Время вышло, но ${late.length === 1 ? 'пост не опубликован' : `${late.length} поста не опубликованы`}: ${list}${late.length > 3 ? ' и ещё' : ''}. Без тебя они не выйдут: открой и реши.`, { url: '/app/?go=safir', agent: 'safir', kind: 'ask' }).catch(() => {});
+  await srv(secret, { upd: late.map((d) => ({ id: d.id, patch: { pub: { late: d.at } } })) }); // the time it was late for: a new time gets a new push
+  return `late ${late.length}`;
+}
+
 // ---------- the minute cron (api/push-tick.js) ----------
 /** The text (and pictures) are written already. */
 export const hasDraft = (d) => Boolean(d.kind === 'reel' ? d.script?.video_prompt : isIgPost(d) ? d.script?.slides?.length : d.script?.text);
@@ -1051,6 +1135,7 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   if ((data.items || []).some((x) => x.media?.mix === 'todo')) log.push(await remixDue(secret, data.items).catch((e) => `mix ${String(e?.message || e).slice(0, 60)}`));
   if ((data.items || []).some((x) => x.status === 'sched' && Date.parse(x.at) <= Date.now())) log.push(await publishDue(secret, data));
   if ((cfg.off || paused) && !force) return log.filter(Boolean).join(' | ') || 'paused';
+  if (a.mm % 5 === 4) log.push(await lateTick(secret, data.items || []).catch((e) => `late ${String(e?.message || e).slice(0, 60)}`));
   // scripts of the approved items: 2 at a time, every 5 minutes
   if (force || a.mm % 5 === 2) {
     // approved items whose draft he already saw: no new text, straight on
