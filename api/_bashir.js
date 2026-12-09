@@ -7,6 +7,7 @@
 //   whether to add it. Places that remove links are marked (link_ok false).
 // - He NEVER posts and never logs in anywhere: the owner copies the reply, posts it himself and presses «Я ответил».
 // Data: supabase/bashir.sql. Owner actions: api/ask.js op 'bashir'.
+import { guardBudget } from './_budget.js';
 import { kzSpend } from './_kzspend.js';
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
@@ -69,6 +70,7 @@ let spent = 0;
 async function treg(endpoint, params, { get = false, max = 0.02 } = {}) {
   const tok = process.env.TREG_TOKEN;
   if (!tok) throw new Error('notoken');
+  await guardBudget('bashir', 'bashir.find'); // «Доли бюджета»: Treg is in the share too
   const qs = get ? `?${new URLSearchParams(Object.entries(params).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))}` : '';
   const r = await fetch(`https://treg.to/call/${endpoint}${qs}`, {
     method: get ? 'GET' : 'POST',

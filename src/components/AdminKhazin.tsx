@@ -3,6 +3,7 @@ import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
 import { HakimPay } from './HakimPay';
+import { BudAgent, BudRulesView, FinBudget } from './KhazinBudget';
 import { FinKassa, FinLimits, FinMonth, FinRecord, FinServices, FinTeam, KzAlertCard, useFin } from './KhazinFin';
 import {
   KZ_RULES, PAY_ST, PLAN_NAME, byMonth, coin, exportCsv, exportPdf, isPaid, khazinAct, khazinHire, khazinLoad, khazinOp, khazinSeen,
@@ -255,25 +256,25 @@ function Export({ s }: { s: KhazinState }) {
   );
 }
 
-type View = 'kassa' | 'svc' | 'team' | 'month' | 'ask' | 'add' | 'lim' | 'pay';
+type View = 'kassa' | 'bud' | 'brules' | `ba:${string}` | 'svc' | 'team' | 'month' | 'ask' | 'add' | 'lim' | 'pay';
 export function AdminKhazin({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<KhazinState | null>(null);
   const [err, setErr] = useState('');
   const fin = useFin();
-  const [view, setView] = useState<View>(() => { try { const v = sessionStorage.getItem('lm.kzView'); sessionStorage.removeItem('lm.kzView'); return v === 'spend' ? 'pay' : (['svc', 'team', 'month', 'add', 'lim'] as const).find((x) => x === v) ?? 'kassa'; } catch { return 'kassa'; } });
+  const [view, setView] = useState<View>(() => { try { const v = sessionStorage.getItem('lm.kzView'); sessionStorage.removeItem('lm.kzView'); return v === 'spend' ? 'pay' : (['bud', 'svc', 'team', 'month', 'add', 'lim'] as const).find((x) => x === v) ?? 'kassa'; } catch { return 'kassa'; } });
   const load = () => khazinLoad().then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String((e as Error).message) === 'nosql' ? 'Нужно запустить khazin.sql в Supabase.' : 'Не получилось загрузить кассу.'));
   useEffect(() => { load(); }, []);
   const reload = () => { load(); fin.reload(); onChange?.(); };
   if (err) return <p className="pro-note">{err}</p>;
   if (!s) return <p className="tiny">Хазин открывает кассу…</p>;
   if (!s.hired) return <Hire onDone={reload} />;
-  const tab = view === 'add' || view === 'lim' ? 'kassa' : view === 'pay' ? 'svc' : view;
+  const tab = view === 'add' || view === 'lim' ? 'kassa' : view === 'pay' ? 'svc' : view === 'brules' || view.startsWith('ba:') ? 'bud' : view;
   const wait = <p className="tiny">{fin.err || 'Хазин считает…'}</p>;
   return (
     <div className="kz">
       <RashidInbox to="khazin" note="Хазин сам деньги не двигает: задачи про оплаты и выгрузки ты отмечаешь «Сделано», когда готово." />
       <div className="hk-tabs">
-        {([['kassa', 'Касса'], ['svc', 'Сервисы'], ['team', 'Команда ИИ'], ['month', 'Месяц'], ['ask', 'Спросить']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={tab === v} onClick={() => setView(v)}>{t}</button>)}
+        {([['kassa', 'Касса'], ['bud', 'Бюджет'], ['svc', 'Сервисы'], ['team', 'Команда ИИ'], ['month', 'Месяц'], ['ask', 'Спросить']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={tab === v} onClick={() => setView(v)}>{t}</button>)}
       </div>
       {view === 'kassa' && (<>
         {khazinCards(s, reload).map((c) => <div key={c.key} className="hq-dec">{c.node}</div>)}
@@ -281,6 +282,9 @@ export function AdminKhazin({ onChange }: { onChange?: () => void }) {
         <div className="hq-sec"><span>Оплаты людей</span></div>
         <Kassa s={s} reload={reload} />
       </>)}
+      {view === 'bud' && <FinBudget open={(x) => setView(x === 'rules' ? 'brules' : `ba:${x}`)} />}
+      {view === 'brules' && <BudRulesView back={() => setView('bud')} />}
+      {view.startsWith('ba:') && <BudAgent a={view.slice(3)} back={() => setView('bud')} />}
       {view === 'add' && (fin.d ? <FinRecord d={fin.d} reload={reload} back={() => setView('kassa')} /> : wait)}
       {view === 'lim' && (fin.d ? <FinLimits d={fin.d} reload={reload} back={() => setView('kassa')} /> : wait)}
       {view === 'svc' && (fin.d ? <FinServices d={fin.d} rate={fin.rate} reload={fin.reload} openPay={() => setView('pay')} /> : wait)}

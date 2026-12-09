@@ -8,6 +8,7 @@
 // circle, remember, transcribe, hq, amin. Prices: $ per million tokens, from the Claude API price list (03.11.2026).
 import Anthropic from '@anthropic-ai/sdk';
 import { guardSrc, pauseSettings } from './_pause.js';
+import { guardBudget } from './_budget.js';
 import { TASKS, routeOf, withCache, gwCreate, gwCost, weak, countTask, keepSample, keyOf } from './_models.js';
 import { withLearn } from './_learn.js';
 
@@ -74,6 +75,8 @@ function wrap(target, src) {
     // «Модель под задачу» (08.12.2026, api/_models.js): the task of the call and the model the owner chose for it.
     let task = null, trial = null;
     if (params && ('task' in params || 'trial' in params)) { ({ task = null, trial = null } = params); params = { ...params }; delete params.task; delete params.trial; }
+    // «Доли бюджета» (09.12.2026, api/_budget.js): over the share and the reserve the work waits.
+    await guardBudget(src, task);
     let route = null;
     if (task) {
       const S = trial ? { models: { [task]: trial } } : await pauseSettings(process.env.PUSH_SECRET || '').catch(() => null);

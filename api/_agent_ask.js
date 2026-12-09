@@ -86,6 +86,7 @@ YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;
     if (m) { rule = m[1].trim().slice(0, 300); say = say.slice(0, m.index).trim(); }
     return res.status(200).json({ say: say || 'Не получилось ответить, спроси ещё раз.', rule, task: tk.task });
   } catch (e) {
+    if (e?.budget) return res.status(200).json({ say: String(e.message).replace(/^budget:\s*/, '').replace(/^./, (c) => c.toUpperCase()) + '.', rule: null, task: null });
     console.error('agent ask', b.agent, e?.status, e?.message);
     return res.status(502).json({ error: 'model' });
   }

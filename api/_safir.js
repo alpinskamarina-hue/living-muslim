@@ -12,6 +12,7 @@
 // Rules of the picture (in every prompt and checked by the owner): no faces close up, no children, no women close up,
 // people only from behind or hands; never the prophets or the companions; no music; no letters in the video (Arabic is
 // never drawn by a model). Data: supabase/safir.sql. Owner: api/ask.js op 'safir'. Cron: api/push-tick.js.
+import { safirVideoOk } from './_budget.js';
 import { experimental_startVideo as startVideo, experimental_getVideoStatus as getVideoStatus, generateImage } from 'ai';
 import { put } from '@vercel/blob';
 import { SONNET, logUsage } from './_route.js';
@@ -537,6 +538,9 @@ export async function safirShoot(secret, id, oidc) {
   const est = estOf(model, dur);
   const budget = Number(cfg.budget) || 40;
   if (Number(data.month || 0) + est > budget) return { error: 'budget', month: data.month, est, budget };
+  // «Доли бюджета» (09.12.2026): the video of the week is booked in Хазин's budget
+  const vb = await safirVideoOk(est);
+  if (vb) return { error: 'budget', month: data.month, est, budget, text: vb.text };
   gwAuth(oidc);
   const args = { model, prompt: `${d.script.video_prompt}\n${RULES}`, aspectRatio: '9:16', duration: dur, generateAudio: false, maxRetries: 1 };
   let s;

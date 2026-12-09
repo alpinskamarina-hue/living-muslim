@@ -399,6 +399,8 @@ export default async function handler(req, res) {
     if (!text) return res.status(200).json({ text: '', refused: true });
     return res.status(200).json({ text, left: take.body?.owner ? null : take.body?.limit ? Math.max(0, take.body.limit - take.body.n) : null });
   } catch (e) {
+    // «Доли бюджета» → «ИИ в приложении: Ограничить» (only when the owner chose it)
+    if (e?.budget === 'app') return res.status(200).json({ text: 'Сегодня я уже много ответил. Давай продолжим завтра, ин шаа Аллах.' });
     const status = e?.status || 500;
     console.error('ask failed', status, e?.message);
     return res.status(status === 429 || status === 529 ? 503 : 502).json({ error: 'model' });

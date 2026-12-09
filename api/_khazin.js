@@ -9,7 +9,8 @@ import { key as npKey, np, save, notifyOwner } from './_crypto.js';
 import { notify } from './_hakim.js';
 import { linkTask } from './_link_task.js';
 import { aiClient } from './_aicost.js';
-import { kzChecks } from '../src/kzcalc.js';
+import { kzChecks, monthMoney, monthKey } from '../src/kzcalc.js';
+import { budHour } from './_budget.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -214,7 +215,9 @@ export async function kzWatch(secret, { force = false } = {}) {
     if (push && a.level !== 'i') await notify(secret, a.level === 'r' ? 'Хазин · срочно' : 'Хазин', `${a.title}. ${a.text}`, { url: URL_ROOM, agent: 'khazin', kind: a.level === 'r' ? 'spend' : 'info' }).catch(() => 0);
   }
   await sb('lm_kz_alert', { p_secret: secret, p_key: null, p_level: 'i', p_title: '', p_text: '', p_st: { kz_hour: hour } }).catch(() => null);
-  return `alerts ${fresh}`;
+  // «Доли бюджета» (09.12.2026): the month's spending for the stop at 100 %, the 80 % warning, Monday's shares
+  const bud = await budHour(secret, monthMoney(raw, monthKey(), USD_EUR).spent).catch((e) => `bud error ${e?.message}`);
+  return `alerts ${fresh}; ${bud}`;
 }
 
 // «Пополнил Anthropic на 50 долларов» → a record the owner checks before «Записать» (never saved here).

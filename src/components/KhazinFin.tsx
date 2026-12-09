@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { GROUPS, LIM_DEF, balances, dueSoon, monthDays, monthKey, monthMoney, monthsOf, type KzEntry, type KzFin, type KzService } from '../kzcalc';
 import { kzAlertDone, kzEntryAdd, kzEntryDel, kzEntryPic, kzFin, kzLimits, kzSvcDel, kzSvcSave, khazinOp, monthName, type KzAlert } from '../khazin';
 import { useMic } from './AgentAsk';
+import { BudAlertCard } from './KhazinBudget';
 
 // «Хазин ведёт все финансы проекта» (08.12.2026, макет /mnt/project-files/khazin/all-finance/mockup.png, «Утверждаю»).
 // Касса (the month in one number), Сервисы (the register), Команда ИИ (who costs what), Месяц (in against out),
@@ -31,6 +32,7 @@ export function useFin() {
 // ===== a card for «Решить» =====
 export function KzAlertCard({ a, reload }: { a: KzAlert; reload: () => void }) {
   const [busy, setBusy] = useState(false);
+  if (String(a.key || '').startsWith('bud:')) return <BudAlertCard a={a} reload={reload} />;
   return (
     <div className="kz-card">
       <div className="kz-t">{a.title}</div>
@@ -305,7 +307,7 @@ export function FinLimits({ d, reload, back }: { d: KzFin; reload: () => void; b
       <Tri k="mail" t="Платный сервис не на hello@" sub="Раз в месяц напоминает, какие сервисы ещё на личной почте." />
       <button type="button" className="link-btn" onClick={async () => { const r = await khazinOp<{ r?: string }>({ act: 'watch' }); setMsg(r.error ? `Не получилось: ${r.error}` : 'Проверил, всё новое в «Решить».'); reload(); }}>↻ Проверить сейчас</button>
       {msg && <p className="tiny">{msg}</p>}
-      <p className="kz-note kzf-never"><b>Никогда:</b> платить, пополнять, менять тарифы, выключать сервисы или помощников. Хазин только считает и сообщает. Проверяет раз в час.</p>
+      <p className="kz-note kzf-never"><b>Никогда:</b> платить, пополнять, менять тарифы, выключать сервисы. Помощников останавливает только по твоим правилам в «Бюджет» → «Правила». Проверяет раз в час.</p>
     </div>
   );
 }
