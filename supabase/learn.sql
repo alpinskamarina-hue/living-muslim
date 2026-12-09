@@ -60,7 +60,7 @@ alter table public.learn_rules enable row level security;
 revoke all on public.learn_docs, public.learn_chunks, public.learn_rules from anon, authenticated;
 
 create or replace function public._lm_learn_agent(p text) returns boolean language sql immutable as $$
-  select p in ('khadija', 'hakim', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'rashid', 'muhtasib', 'all') $$;
+  select p in ('khadija', 'hakim', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'rashid', 'muhtasib', 'kutubi', 'all') $$;
 
 -- ---------- the owner (Штаб → Команда → помощник → «Обучение») ----------
 

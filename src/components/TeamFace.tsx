@@ -26,6 +26,8 @@ export const TEAM: Record<string, TeamMember> = {
   // Рашид, SEO и GEO (hired 07.12.2026)
   // Сафир = соцсети since 08.12.2026 (src/safir.ts, components/AdminSafir.tsx, api/_safir.js, supabase/safir.sql).
   safir: { name: 'Сафир', role: 'соцсети', c1: '#c2416e', c2: '#7a1d43', sign: 'play', look: 'brother' },
+  // Кутуби, the librarian (hired 09.12.2026): «чернила» plum, an open book
+  kutubi: { name: 'Кутуби', role: 'библиотекарь', c1: '#9a5aa6', c2: '#43174f', sign: 'book', look: 'brother2' },
   rashid: { name: 'Рашид', role: 'SEO и GEO', c1: '#8a5fb8', c2: '#3d2260', sign: 'seo', look: 'brother' },
   // Мухтасиб, the moderator (hired 07.12.2026)
   muhtasib: { name: 'Мухтасиб', role: 'модератор', c1: '#8a5a24', c2: '#4a2c0c', sign: 'scales', look: 'brother3' },

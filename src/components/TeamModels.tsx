@@ -10,12 +10,12 @@ import {
 // AgentModel = экраны 1, 2 и 4 (вкладка «Модель» в комнате помощника, «Другая модель…», «Проба»),
 // TeamModels = экран 3 («Команда → Модели и расходы», «Принять все советы»). Logic: src/teamModels.ts, api/_models.js.
 
-const NAME: Record<string, string> = { khadija: 'Хадиджа', hakim: 'Хаким', katiba: 'Катиба', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', rashid: 'Рашид', muhtasib: 'Мухтасиб', khazin: 'Хазин', team: 'Вся команда' };
-const ORDER = ['rashid', 'khabar', 'amin', 'hakim', 'khadija', 'katiba', 'bashir', 'muhtasib', 'khazin', 'team'];
+const NAME: Record<string, string> = { khadija: 'Хадиджа', hakim: 'Хаким', katiba: 'Катиба', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', rashid: 'Рашид', muhtasib: 'Мухтасиб', khazin: 'Хазин', kutubi: 'Кутуби', team: 'Вся команда' };
+const ORDER = ['rashid', 'khabar', 'amin', 'hakim', 'khadija', 'katiba', 'bashir', 'muhtasib', 'khazin', 'kutubi', 'team'];
 /** Until a week of counting by task: the plan's estimate per assistant (08.12.2026, /mnt/project-files/model-routing/plan.md). */
 const PLAN: Record<string, number> = { rashid: 0.6, khabar: 0.75, amin: 0.45, muhtasib: 0.6 };
 const BASE = ['haiku', 'sonnet', 'opus'];
-const ASK = ['khadija', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'muhtasib'];
+const ASK = ['khadija', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'muhtasib', 'kutubi'];
 
 function useModels() {
   const [c, setC] = useState<Catalog | null>(null);

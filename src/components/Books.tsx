@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import type { AppState, BookGenre, BookMeta, Mark } from '../types';
 import { addDays, dayKey } from '../dates';
@@ -9,7 +9,8 @@ import { SummaryBook } from './Summaries';
 import { AiBook, chapterGoal } from './BookAi';
 import { Reader } from './Reader';
 import { ProGate } from './Plan';
-import { limitOf } from '../plan';
+import { isOwner, limitOf } from '../plan';
+import { booksLib, kbMine, kutubiLoad, type LibBook } from '../kutubi';
 import { _t, _tj, isEn } from '../i18n';
 import { track } from '../usage';
 
@@ -31,6 +32,48 @@ const GENRES: { id: BookGenre; label: () => string }[] = [
   { id: 'islam', label: () => _t("Исламская") },
   { id: 'fiction', label: () => _t("Художественная") },
 ];
+
+const LIB_GENRE: Record<string, string> = { islam: 'Исламская', self: 'Саморазвитие', biz: 'Бизнес', tech: 'Техническая', fiction: 'Художественная' };
+const LIB_TYPE: Record<string, string> = { pdf: 'application/pdf', epub: 'application/epub+zip', txt: 'text/plain' };
+
+/** «Библиотека Living Muslim»: the shelf «Для всех» of Кутуби (free books, or with the publisher's permission), and for
+ *  the owner also his own shelf «Только мне». A tap downloads the file and adds it like a book from the phone. */
+function Library({ have, onPick, busy }: { have: Set<string>; onPick: (b: LibBook) => void; busy: string }) {
+  const [list, setList] = useState<LibBook[] | null>(null);
+  const [mine, setMine] = useState<LibBook[]>([]);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    void booksLib().then(setList);
+    if (isOwner()) void kutubiLoad(365).then((s) => setMine(kbMine(s).map((b) => ({ id: b.id, title: b.title, author: b.author, year: b.year, lang: b.lang, genre: b.genre, about: b.about, url: b.file.url || '', kind: b.file.kind || 'pdf', size: b.file.size || 0 })))).catch(() => {});
+  }, []);
+  const row = (b: LibBook, own: boolean) => {
+    const got = have.has(b.title.trim().toLowerCase());
+    return (
+      <div className="book lib-book" key={`${own ? 'm' : 'a'}${b.id}`}>
+        <button type="button" className="book-main" disabled={got || Boolean(busy)} onClick={() => onPick(b)}>
+          <span className={`cover lib-cover g-${b.genre}`}>{b.title.slice(0, 1).toUpperCase()}</span>
+          <span className="q-t">
+            <b>{b.title}</b>
+            <small>{[b.author, b.year].filter(Boolean).join(', ') || LIB_GENRE[b.genre]}{` · ${b.kind.toUpperCase()}`}</small>
+            {b.about && <small className="lib-about">{b.about}</small>}
+            <span className="bk-tag">{got ? _t("✓ Уже на полке") : own ? _t("🔒 Только тебе · + На полку") : _t("+ На полку")}</span>
+          </span>
+        </button>
+      </div>
+    );
+  };
+  if (!list?.length && !mine.length) return null;
+  const shown = all ? list ?? [] : (list ?? []).slice(0, 4);
+  return (
+    <>
+      {mine.length > 0 && <><p className="bk-h">{_t("От Кутуби · только тебе")}</p>{mine.map((b) => row(b, true))}</>}
+      {(list?.length ?? 0) > 0 && <p className="bk-h">{_t("Библиотека Living Muslim")}</p>}
+      {(list?.length ?? 0) > 0 && <p className="q-msg lib-note">{_t("Свободные книги: без авторских прав или с разрешением издателя. Добавь на полку и читай сам или с пересказом ИИ.")}</p>}
+      {shown.map((b) => row(b, false))}
+      {(list?.length ?? 0) > 4 && !all && <button type="button" className="link-btn lib-more" onClick={() => setAll(true)}>{_tj("Показать все ({0})", list?.length ?? 0)}</button>}
+    </>
+  );
+}
 
 /** After a file is picked: «Обычная книга» or «С пересказом ИИ», what kind of book, and a goal. */
 function AddSheet({ meta, onAdd, onCancel }: { meta: BookMeta; onAdd: (m: BookMeta, goal: boolean) => void; onCancel: () => void }) {
@@ -96,6 +139,24 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
       setBusy('');
     } catch (e) {
       setBusy((e as Error).message === 'empty' ? _t("В этой книге нет текста.") : _t("Не получилось открыть файл. Возможно, он защищён паролем или повреждён."));
+    }
+  };
+  // a book of «Библиотека Living Muslim»: download it, then the same sheet as a file from the phone
+  const addLib = async (b: LibBook) => {
+    if (books.length >= limitOf('books')) { setBusy(_t("На полке уже максимум книг.")); return; }
+    setBusy(_tj("Скачиваю «{0}»…", b.title));
+    try {
+      const r = await fetch(b.url);
+      if (!r.ok) throw new Error(String(r.status));
+      const blob = await r.blob();
+      const f = new File([blob], `${b.title.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80)}.${b.kind}`, { type: LIB_TYPE[b.kind] || blob.type });
+      setBusy(_t("Добавляю книгу и ищу главы…"));
+      const meta = await readBook(f);
+      setAdding({ ...meta, title: b.title, ...(b.genre ? { genre: b.genre } : {}) });
+      setBusy('');
+      track('books', 'lib_add');
+    } catch {
+      setBusy(_t("Не получилось скачать книгу. Проверь интернет и попробуй ещё раз."));
     }
   };
   const confirmAdd = (meta: BookMeta, goal: boolean) => {
@@ -200,6 +261,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
             </div>
           );
         })}
+        <Library have={new Set(books.map((b) => b.title.trim().toLowerCase()))} onPick={(b) => void addLib(b)} busy={busy} />
         {sumBooks.length > 0 && <p className="bk-h">{_t("Готовые пересказы")}</p>}
         {sumBooks.map((k) => {
           const ch = summaries.filter((s) => s.book === k);

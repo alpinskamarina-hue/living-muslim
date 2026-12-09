@@ -19,6 +19,7 @@ import { khazinOwner } from './_khazin.js';
 import { khabarOwner } from './_khabar.js';
 import { bashirOwner } from './_bashir.js';
 import { safirOwner } from './_safir.js';
+import { kutubiOwner } from './_kutubi.js';
 import { rashidOwner } from './_rashid.js';
 import { agentAsk } from './_agent_ask.js';
 import { taskRun } from './_task_run.js';
@@ -38,7 +39,7 @@ const MAX_CHARS = 4000;
 const client = aiClient('app');
 // Which client (source of spending) a task's «Проба» uses: the one its own code uses.
 const SRC_OF = { 'hakim.blog': 'blog', 'agent.ask': 'hq', 'learn.read': 'learn', 'khabar.rv': 'rashid' };
-const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), safir: aiClient('safir'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost'), khazin: aiClient('khazin'), learn: aiClient('learn') };
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), safir: aiClient('safir'), kutubi: aiClient('kutubi'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost'), khazin: aiClient('khazin'), learn: aiClient('learn') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -281,7 +282,7 @@ export default async function handler(req, res) {
 
   // Пауза помощников (Штаб → Команда, api/_pause.js): «run now» and model work of a paused assistant are refused;
   // the buttons on what it already made (publish, send, approve) still work.
-  const PAUSE_ACTS = { hakim: null, hq: null, katiba: ['morning', 'new', 'rewrite'], amin: ['check', 'redraft'], khazin: ['check', 'digest'], khabar: ['run', 'digest', 'check', 'rewrite', 'translate'], bashir: ['run', 'fix'], safir: ['plan', 'replan', 'preview', 'run', 'fix', 'redo', 'shoot', 'igfit', 'fit'], rashid: ['run', 'chat'], muhtasib: ['run'] };
+  const PAUSE_ACTS = { hakim: null, hq: null, katiba: ['morning', 'new', 'rewrite'], amin: ['check', 'redraft'], khazin: ['check', 'digest'], khabar: ['run', 'digest', 'check', 'rewrite', 'translate'], bashir: ['run', 'fix'], safir: ['plan', 'replan', 'preview', 'run', 'fix', 'redo', 'shoot', 'igfit', 'fit'], kutubi: ['find', 'task'], rashid: ['run', 'chat'], muhtasib: ['run'] };
   if (b.op in PAUSE_ACTS && (PAUSE_ACTS[b.op] === null || PAUSE_ACTS[b.op].includes(b.act))) {
     const agent = b.op === 'hq' ? 'khadija' : b.op;
     const p = await pausedNow(agent);
@@ -309,6 +310,8 @@ export default async function handler(req, res) {
   // «Штаб» → Сафир (соцсети): план недели, «Снимать», «Поправить», подключить YouTube/Instagram, проверить канал (api/_safir.js).
   // Публикует только то, что владелец сам отправил кнопкой «Опубликовать».
   if (b.op === 'safir') return safirOwner(res, b, token, AI.safir, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
+  // «Штаб» → Кутуби (библиотекарь): подключить Telegram, проверить связь, «Найти книги», задача сейчас (api/_kutubi.js).
+  if (b.op === 'kutubi') return kutubiOwner(res, b, token, AI.kutubi, process.env.PUSH_SECRET);
   // «Спросить» in the room of one assistant (Хадиджа, Катиба, Амин, Хазин, Хабар, Башир, Мухтасиб): api/_agent_ask.js.
   if (b.op === 'agent') return agentAsk(res, b, token, AI);
   // A task on the team's list: the one it is for answers it by itself, with a fresh check (api/_task_run.js, 08.12.2026).
