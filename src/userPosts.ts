@@ -2,7 +2,7 @@
 // «Мои круги»: the chosen circles see it at once. «Все в Living Muslim»: the owner decides in «Штаб» → «Решить».
 // Hidden until the SQL is run (the probe lm_upost_feed answers 404 before that).
 import { useCallback, useEffect, useState } from 'react';
-import { cloudMe, cloudRpc, isCloud } from './cloud';
+import { cloudMe, cloudRpc, cloudRpcProg, isCloud } from './cloud';
 import { accessToken } from './auth';
 import { savedGender } from './openCircles';
 
@@ -59,8 +59,8 @@ export function useUPosts(on: boolean) {
 }
 export type UPostsApi = ReturnType<typeof useUPosts>;
 
-export const upostAdd = (body: string, circles: string[], all: boolean, photo?: { mime: string; b64: string } | null) =>
-  call<{ r: string; id?: number; status?: string }>('lm_upost_add', { p_body: body, p_circles: circles, p_all: all, p_mime: photo?.mime ?? null, p_b64: photo?.b64 ?? null })
+export const upostAdd = (body: string, circles: string[], all: boolean, photo?: { mime: string; b64: string } | null, up?: (f: number) => void) =>
+  cloudRpcProg<{ r: string; id?: number; status?: string }>('lm_upost_add', { ...me(), p_body: body, p_circles: circles, p_all: all, p_mime: photo?.mime ?? null, p_b64: photo?.b64 ?? null }, { up })
     .catch(() => ({ r: 'error' } as { r: string; id?: number; status?: string }));
 export const upostSet = (id: number, act: 'edit' | 'del', body = '') => call<boolean>('lm_upost_set', { p_id: id, p_act: act, p_body: body }).catch(() => false);
 export const upostReact = (id: number, e: UpRx) => call<UPost | null>('lm_upost_react', { p_id: id, p_emoji: e }).catch(() => null);

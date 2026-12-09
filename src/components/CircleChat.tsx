@@ -20,6 +20,7 @@ import { Globe, TrText } from './TrText';
 import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent, setOutLang, translateOut, useTrSettings, voiceAuto } from '../translate';
 import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
 import { useSec } from '../usage';
+import { ProgBar, ProgRing, mb, useEta } from './Prog';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
 
@@ -121,12 +122,14 @@ function Photo({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: strin
 
 function FileCard({ m, chat }: { m: Msg; chat: ChatApi }) {
   const [busy, setBusy] = useState(false);
+  const [got, setGot] = useState<number | null>(null);
   const f = m.file!;
   if (!f.ok) return <span className="cc-gone"><Ic e="📄" cls="lead" />{f.name} · {_t("файл больше не доступен")}</span>;
   const open = async () => {
-    setBusy(true);
-    const url = await chat.fileUrl(m.id).catch(() => '');
-    setBusy(false);
+    if (busy) return;
+    setBusy(true); setGot(0);
+    const url = await chat.fileUrl(m.id, setGot, f.size * 1.02).catch(() => '');
+    setBusy(false); setGot(null);
     if (!url) return;
     const a = document.createElement('a');
     a.href = url; a.download = f.name || 'file'; a.rel = 'noopener';
@@ -135,7 +138,9 @@ function FileCard({ m, chat }: { m: Msg; chat: ChatApi }) {
   return (
     <button type="button" className="cc-file" onClick={open}>
       <i>{iconOf(f.name)}</i>
-      <span><b>{f.name || _t("Файл")}</b><small>{sizeOf(f.size)} · {busy ? _t("загружаю…") : _t("скачать")}</small></span>
+      <span><b>{f.name || _t("Файл")}</b>{busy && got != null
+        ? <ProgBar frac={got} left={_t("скачиваю {0} из {1}", mb(f.size * got), mb(f.size))} cls="cc-pg" />
+        : <small>{sizeOf(f.size)} · {_t("скачать")}</small>}</span>
     </button>
   );
 }
@@ -398,6 +403,9 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   }, [lastId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [file, setFile] = useState<File | null>(null);
+  // a photo/file/voice on its way up: a bubble with a ring or bar and «✕ Отменить»
+  const [up, setUp] = useState<{ name: string; size: number; photo: boolean; voice?: number; cap: string; thumb?: string; frac: number; ac: AbortController } | null>(null);
+  const upEta = useEta(up ? up.frac : null);
   const [view, setView] = useState('');
   const fileIn = useRef<HTMLInputElement>(null);
   const pickKind = (photo: boolean, cam = false) => {
@@ -418,9 +426,16 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const sendFile = async () => {
     if (!file) return;
     const f = file, cap = text, r = ref;
+    const ac = new AbortController();
+    let pv = '';
     setSending(true); setFile(null); setText(''); setRef(null);
-    const e = await chat.sendFile(f, cap, r);
+    setUp({ name: f.name, size: f.size, photo: /^image\//.test(f.type), cap, frac: 0, ac });
+    const e = await chat.sendFile(f, cap, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal },
+      (b, thumb) => { if (thumb) pv = URL.createObjectURL(b); setUp((u) => (u && u.ac === ac ? { ...u, size: b.size, thumb: pv || undefined } : u)); });
+    setUp(null);
+    if (pv) setTimeout(() => URL.revokeObjectURL(pv), 1000);
     setSending(false);
+    if (e === 'cancel') { setFile(f); setText(cap); setRef(r); flash(_t("Отправка отменена")); return; }
     if (e) {
       setFile(f); setText(cap); setRef(r);
       flash(e === 'big' ? _t("Файл больше 5 МБ. Отправь ссылку на него") : e === 'type' ? _t("Такой тип файла нельзя отправить") : e === 'day' ? _t("На сегодня лимит файлов исчерпан (50 МБ)") : e === 'slow' ? _t("Слишком часто. Подожди минуту") : _t("Файл не отправился. Попробуй ещё раз"));
@@ -494,8 +509,12 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
 
   const recorder = useRecorder(async (blob, sec, bars) => {
     setSending(true);
-    const e = await chat.sendVoice(blob, sec, bars, ref);
+    const ac = new AbortController();
+    setUp({ name: '', size: blob.size, photo: false, voice: sec, cap: '', frac: 0, ac });
+    const e = await chat.sendVoice(blob, sec, bars, ref, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal });
+    setUp(null);
     setSending(false);
+    if (e === 'cancel') { flash(_t("Отправка отменена")); return; }
     if (!e) setRef(null);
     else flash(e === 'voice_off' ? _t("Владелец круга выключил голосовые") : e === 'big' ? _t("Слишком длинное голосовое") : _t("Голосовое не отправилось. Попробуй ещё раз"));
   });
@@ -795,6 +814,20 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           return out;
         })}
         {!ayahShown && ayahCard}
+        {up && (
+          <div className="cc-row mine cc-up">
+            <div className="cc-m mine">
+              {up.photo && up.thumb
+                ? <span className="cc-photo cc-up-ph" style={{ width: 230, height: 170, backgroundImage: `url(${up.thumb})` }}><ProgRing frac={up.frac} onCancel={() => up.ac.abort()} /><em>{[_t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')}</em></span>
+                : <div className="cc-file cc-up-f"><i>{up.voice != null ? '🎤' : up.photo ? '📷' : iconOf(up.name)}</i><span>
+                    <b>{up.voice != null ? _t("Голосовое {0}", `${Math.floor(up.voice / 60)}:${String(Math.round(up.voice % 60)).padStart(2, '0')}`) : up.name || _t("Файл")}</b>
+                    <ProgBar frac={up.frac} left={[_t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')} cls="cc-pg" />
+                  </span><button type="button" className="cc-up-x" onClick={() => up.ac.abort()} aria-label={_t("Отменить")}>✕</button></div>}
+              {up.cap && <span className="cc-t cc-cap">{up.cap}</span>}
+              <small className="cc-time">{up.frac >= 1 ? _t("сохраняю…") : up.photo && !up.thumb ? _t("сжимаю фото…") : _t("отправляется…")}</small>
+            </div>
+          </div>
+        )}
         <div ref={end} />
       </div>
 
@@ -974,8 +1007,8 @@ function useTopic(chat: ChatApi, topic?: string): ChatApi {
     const out: ChatApi = {
       ...chat, msgs,
       send: (b, r, k) => chat.send(b, tag(r), k),
-      sendVoice: (bl, sec, bars, r) => chat.sendVoice(bl, sec, bars, tag(r)),
-      sendFile: (f, c, r) => chat.sendFile(f, c, tag(r)),
+      sendVoice: (bl, sec, bars, r, p) => chat.sendVoice(bl, sec, bars, tag(r), p),
+      sendFile: (f, c, r, p, ready) => chat.sendFile(f, c, tag(r), p, ready),
     };
     return out;
   }, [chat, topic]);

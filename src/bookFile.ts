@@ -46,7 +46,10 @@ function tidy(list: BookChapter[]): BookChapter[] {
   return out.length >= 2 ? out.slice(0, 150) : [];
 }
 
-async function pdfChapters(doc: PdfJs.PDFDocumentProxy): Promise<BookChapter[]> {
+/** Where reading a book is now: step 0 open, 1 chapters (page n of `of`), 2 save on the phone. */
+export interface ReadStep { step: number; n?: number; of?: number }
+
+async function pdfChapters(doc: PdfJs.PDFDocumentProxy, on?: (s: ReadStep) => void): Promise<BookChapter[]> {
   // 1) The PDF's own table of contents.
   try {
     const outline = await doc.getOutline();
@@ -77,6 +80,7 @@ async function pdfChapters(doc: PdfJs.PDFDocumentProxy): Promise<BookChapter[]> 
       const h = lines.find((l) => HEAD.test(l));
       if (h) found.push({ t: h, p });
     } catch { /* */ }
+    if (on && (p % 4 === 0 || p === max)) on({ step: 1, n: p, of: max });
   }
   const t = tidy(found);
   if (t.length >= 2) return t;
@@ -182,23 +186,28 @@ async function readEpub(f: File): Promise<{ title: string; text: string; chapter
 }
 
 /** Reads the file, keeps it on the phone and returns its shelf entry. Throws 'type', 'read' or 'empty'. */
-export async function readBook(f: File): Promise<BookMeta> {
+export async function readBook(f: File, on?: (s: ReadStep) => void): Promise<BookMeta> {
   if (!isBookFile(f)) throw new Error('type');
   const id = uid();
   const kind: BookMeta['kind'] = isPdf(f) ? 'pdf' : isEpub(f) ? 'epub' : 'txt';
   let pages = 1, title = '', chapters: BookChapter[] = [];
   try {
     if (kind === 'pdf') {
+      on?.({ step: 0 });
       const pdfjs = await loadPdf();
       const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
       pages = doc.numPages;
-      chapters = await pdfChapters(doc);
+      on?.({ step: 1, n: 0, of: pages });
+      chapters = await pdfChapters(doc, on);
       await doc.destroy();
+      on?.({ step: 2 });
       await putFile(id, f);
     } else if (kind === 'epub') {
+      on?.({ step: 0 });
       const e = await readEpub(f);
       title = e.title; chapters = e.chapters;
       pages = Math.max(1, Math.ceil(e.text.length / PAGE_CHARS));
+      on?.({ step: 2 });
       await putFile(id, new Blob([e.text], { type: 'text/plain' }));
     } else {
       const text = await f.text();
