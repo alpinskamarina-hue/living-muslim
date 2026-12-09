@@ -64,7 +64,7 @@ export interface SfItem {
     net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
     sound?: SfSound; subs?: SfSubs };
   media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string };
-  pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string; container?: string; stats?: { likes?: number; comments?: number; shares?: number; views?: number } }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>> };
+  pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string; container?: string; stats?: { likes?: number; comments?: number; shares?: number; views?: number } }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>>; late?: string };
   err: string; edited: string | null;
 }
 export interface SfCfg {
@@ -117,6 +117,19 @@ export function sfIgCaption(x: SfItem) {
 export const sfHasDraft = (x: SfItem) => Boolean(x.kind === 'reel' ? x.script?.video_prompt : sfIsIg(x) ? x.script?.slides?.length : x.script?.text);
 
 /** What waits for the owner in «Решить»: the plan to approve, reels to shoot, ready things to publish, failures. */
+/**
+ * The time of a post came, but it still waits for the owner (not sent, no video): it does not go out by itself
+ * (api/_safir.js lateTick). Same statuses and reasons as there.
+ */
+export function sfLate(x: SfItem): string {
+  if (!['todo', 'script', 'ready', 'shoot', 'fail'].includes(x.status) || !x.at || Date.parse(x.at) > Date.now()) return '';
+  return x.status === 'shoot' ? 'видео ещё снимается'
+    : x.kind === 'reel' && !x.media?.video ? (x.status === 'fail' ? 'видео не снялось' : 'видео ещё не снято')
+    : x.status === 'todo' ? 'текст ещё пишется' : x.status === 'fail' ? 'не вышло с ошибкой' : 'ждёт твоего «Опубликовать»';
+}
+/** Before «Опубликовать» the time is only a plan: nothing goes out until he sends it. */
+export const sfSent = (x: SfItem) => x.status === 'sched' || x.status === 'out';
+
 export function sfWaiting(s: SafirState | null) {
   if (!s?.cfg?.hired) return { plan: [] as SfItem[], shoot: [] as SfItem[], go: [] as SfItem[], fail: [] as SfItem[] };
   const it = s.items;
