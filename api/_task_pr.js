@@ -198,9 +198,16 @@ export async function taskShip(res, b, token) {
     if (!p) { failed.push({ n, why: 'не найден' }); continue; }
     if (p.merged) { merged.push(n); continue; }
     if (p.state !== 'open' || !String(p.head?.ref || '').startsWith('claude/') || !Object.keys(prTasks(p.body)).length) { failed.push({ n, why: 'не задача Claude' }); continue; }
+    // GitHub knows a conflict before the merge: say «конфликт», not «нет права» (09.12, #259 had both).
+    if (p.mergeable === false) { failed.push({ n, why: 'конфликт с main, Claude поправит' }); continue; }
     const r = await gh(`pulls/${n}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', sha: p.head.sha }) });
-    if (r.ok) merged.push(n);
-    else failed.push({ n, why: r.status === 405 || r.status === 409 ? 'конфликт с main, Claude поправит' : r.status === 403 || r.status === 401 ? 'ключ GitHub без права выкладки' : `GitHub ${r.status}` });
+    if (r.ok) { merged.push(n); continue; }
+    const msg = String((await r.json().catch(() => null))?.message || '').slice(0, 160);
+    console.error('[task-pr] merge', n, r.status, msg);
+    failed.push({ n, why: r.status === 405 || r.status === 409 ? 'конфликт с main, Claude поправит'
+      : r.status === 401 ? 'ключ GitHub не подходит (истёк или вставлен не целиком)'
+      : r.status === 403 || r.status === 404 ? 'у ключа GitHub нет права Pull requests: Read and write или не выбран репозиторий living-muslim'
+      : `GitHub ${r.status}${msg ? ': ' + msg : ''}` });
   }
   // The site is built from main through the Vercel API (the project is not connected to Git).
   const built = merged.length ? await vDeploy('main', true) : false;

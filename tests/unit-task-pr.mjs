@@ -96,5 +96,23 @@ check(r2.body.merged.join() === '300' && r2.body.failed[0].n === 301, 'выло�
 check(built.at(-1).target === 'production' && built.at(-1).gitSource.ref === 'main', 'сайт собирается из main');
 check(list[0].pr.st === 'merged' && list[0].pr.ship_at, 'карточка: «Выкладывается»');
 
+console.log('8. Понятная причина, если не выложилось');
+global.fetch = async (url, o = {}) => {
+  const u = String(url);
+  const J = (v, s = 200) => new Response(JSON.stringify(v), { status: s });
+  if (u.includes('lm_is_admin')) return J(true);
+  if (u.endsWith('/pulls/310')) return J({ number: 310, state: 'open', merged: false, mergeable: false, head: { ref: 'claude/c', sha: 'c1' }, body: '<!-- lm-tasks ["c"] -->' });
+  if (u.endsWith('/pulls/311')) return J({ number: 311, state: 'open', merged: false, mergeable: true, head: { ref: 'claude/d', sha: 'd1' }, body: '<!-- lm-tasks ["d"] -->' });
+  if (u.includes('/pulls/311/merge')) return J({ message: 'Resource not accessible by personal access token' }, 403);
+  if (u.includes('/merge')) throw new Error('merge при конфликте');
+  return J({}, 404);
+};
+const r3 = { code: 0, body: null, status(c) { this.code = c; return this; }, json(j) { this.body = j; return this; } };
+const ce = console.error; console.error = () => {};
+await M.taskShip(r3, { prs: [310, 311] }, 'jwt');
+console.error = ce;
+check(/конфликт/.test(r3.body.failed.find((f) => f.n === 310)?.why), 'конфликт с main называется конфликтом');
+check(/Pull requests/.test(r3.body.failed.find((f) => f.n === 311)?.why), 'нет права — говорит, какое право включить');
+
 console.log(fails ? `\n${fails} проверок не прошло` : '\nВсё прошло');
 process.exit(fails ? 1 : 0);
