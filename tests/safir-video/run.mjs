@@ -8,7 +8,10 @@ globalThis.fetch = async (url, o) => {
   const fn = String(url).split('/rpc/')[1];
   const b = o?.body ? JSON.parse(o.body) : {};
   const J = (v) => ({ ok: true, text: async () => JSON.stringify(v), json: async () => v });
-  if (fn === 'lm_safir_data') return J({ cfg: { hired: true, budget: 40 }, items: [...items.values()].map((x) => structuredClone(x)), month: cost });
+  // like the base: the server does not get failed items, the owner's view does
+  if (fn === 'lm_safir_data') return J({ cfg: { hired: true, budget: 40 }, items: [...items.values()].filter((x) => x.status !== 'fail').map((x) => structuredClone(x)), month: cost });
+  if (fn === 'lm_safir_state') return J({ items: [...items.values()].map((x) => structuredClone(x)) });
+  if (fn === 'lm_is_admin') return J(true);
   if (fn === 'lm_safir_srv') { for (const u of b.p_upd || []) { const x = items.get(u.id); const p = u.patch; if (p.status) x.status = p.status; if ('err' in p) x.err = p.err; if (p.add_cost) cost += p.add_cost; if (p.media) x.media = { ...x.media, ...p.media }; if (p.pub) x.pub = { ...x.pub, ...p.pub }; } return J({ ok: true }); }
   if (fn === 'lm_hakim_targets') { pushes.push(1); return J(null); }
   if (String(url).startsWith('https://vid.test')) return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
@@ -69,5 +72,10 @@ globalThis.__status = () => ({ status: 'pending' });
 await S.safirCron('s', null, null, { paused: true });
 ok(items.get(7).status === 'ready' && items.get(8).status === 'script', 'time passed without «Опубликовать»: nothing went out');
 ok(S.lateWhy(items.get(8)) === 'видео ещё не снято' && S.lateWhy(items.get(7)) === 'ждёт твоего «Опубликовать»', 'late reasons');
+// 10. «Снять ещё раз» on a failed reel (the base hides it from the server): revived, then shot
+reel(9, { status: 'fail', err: 'Invalid resolution: 720x1280' });
+const res = { code: 0, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+await S.safirOwner(res, { act: 'shoot', id: 9 }, 'owner-token', null, 's', null);
+ok(res.code === 200 && res.body.ok && items.get(9).status === 'shoot' && items.get(9).err === '', '«Снять ещё раз» on a failed reel works: ' + JSON.stringify(res.body));
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);
