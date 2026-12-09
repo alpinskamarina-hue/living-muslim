@@ -438,10 +438,10 @@ const SORT_TOOL = {
             id: { type: 'integer' },
             title: { type: 'string', description: 'A clean title as a reader would write it: no file extension, no underscores, no «(1)», no «2_я_версия», normal capitalisation (not ALL CAPS), keep the real words. The same title if it is already clean.' },
             author: { type: 'string', description: 'A clean author: «Имя Фамилия», «…, пер. …» if the translator is known. Drop notes like «переводчик неизвестен», «PDF загружен …», «автор не указан», «(translator unknown)». Empty if unknown.' },
-            about: { type: 'string', description: 'One short line in Russian: what the book is about. Keep the given one if it is good.' },
+            about: { type: 'string', description: 'Only when the book has no description: one short line in Russian, what it is about. Leave out otherwise.' },
             ...SORT_PROPS,
           },
-          required: ['id', 'title', 'author', 'about', 'aud', 'topic'],
+          required: ['id', 'title', 'author', 'aud', 'topic'],
         },
       },
     },
@@ -449,14 +449,18 @@ const SORT_TOOL = {
   },
 };
 /** Sorts the books not sorted yet (all = every book the owner has not checked). Returns how many. */
-export async function sortBooks(secret, client, { all = false } = {}) {
+// Small batches: 15 books at once did not fit the answer (out = max_tokens) and nothing was sorted (09.12).
+const SORT_BATCH = 6;
+/** Sorts up to `max` books (all by default); returns { n: sorted now, left: still unsorted }. */
+export async function sortBooks(secret, client, { all = false, max = 200 } = {}) {
   if (!client) throw new Error('noai');
-  const list = (await rpc('lm_kutubi_list', { p_secret: secret, p_all: all })) || [];
+  const full = (await rpc('lm_kutubi_list', { p_secret: secret, p_all: all })) || [];
+  const list = full.slice(0, max);
   let n = 0;
-  for (let i = 0; i < list.length; i += 15) {
-    const part = list.slice(i, i + 15);
+  for (let i = 0; i < list.length; i += SORT_BATCH) {
+    const part = list.slice(i, i + SORT_BATCH);
     const lines = part.map((b) => `id ${b.id}: «${b.title}»${b.author ? ` — ${b.author}` : ''}${b.about ? `. ${clip(b.about, 160)}` : ''}${b.name && b.name !== b.title ? ` [file: ${clip(b.name, 80)}]` : ''}`).join('\n');
-    const r = await askTool(client, { task: 'kutubi.check', model: HAIKU, max_tokens: 3000, system: VOICE, tools: [SORT_TOOL], messages: [{ role: 'user', content: `Sort these books of the app's library for the shelves «Для кого» and «Тема». Most books are for everyone. A book about women's rulings is for sisters; about intimate life is for spouses (18+). Clean titles that look like file names.\n${lines}` }] }, 'sort_books');
+    const r = await askTool(client, { task: 'kutubi.check', model: HAIKU, max_tokens: 4000, system: VOICE, tools: [SORT_TOOL], messages: [{ role: 'user', content: `Sort these books of the app's library for the shelves «Для кого» and «Тема». Most books are for everyone. A book about women's rulings is for sisters; about intimate life is for spouses (18+). Clean titles that look like file names.\n${lines}` }] }, 'sort_books');
     logUsage('kutubi-sort', HAIKU, r.usage);
     const out = r.content.find((c) => c.type === 'tool_use')?.input?.books || [];
     const ids = new Set(part.map((b) => b.id));
@@ -465,10 +469,11 @@ export async function sortBooks(secret, client, { all = false } = {}) {
       const title = clip(x.title, 200) || old.title;
       return { id: Number(x.id), patch: { title, author: clip(x.author, 160), ...(clip(x.about, 400) ? { about: clip(x.about, 400) } : {}), ...sortOf(x) } };
     });
+    if (r.stop_reason === 'max_tokens') console.log('[kutubi] sort: answer cut, got', upds.length, 'of', part.length);
     if (upds.length) await srv(secret, { upd: upds });
     n += upds.length;
   }
-  return n;
+  return { n, left: Math.max(0, full.length - n) };
 }
 
 // ---------- the minute cron: the owner's search tasks ----------
@@ -480,7 +485,7 @@ export async function kutubiCron(secret, client, { paused = false } = {}) {
   const a = amsterdam();
   // a book that came without a theme (an older book, an AI error) is sorted within half an hour
   if (a.mm % 30 === 17 && client) {
-    const n = await sortBooks(secret, client).catch(() => 0);
+    const n = (await sortBooks(secret, client, { max: 12 }).catch(() => null))?.n || 0;
     if (n) return `sorted ${n}`;
   }
   if (a.hh !== 9 || a.mm % 10 !== 3) return 'ok';
@@ -512,7 +517,7 @@ export async function kutubiOwner(res, b, token, client, secret) {
       if (!q) return res.status(400).json({ error: 'q' });
       return res.status(200).json(await findBooks(secret, client, { q, n: Math.min(Math.max(Number(b.n) || 3, 1), 5), src: 'ask' }));
     }
-    if (b.act === 'sort') return res.status(200).json({ n: await sortBooks(secret, client, { all: Boolean(b.all) }) });
+    if (b.act === 'sort') return res.status(200).json(await sortBooks(secret, client, { all: Boolean(b.all), max: Math.min(Math.max(Number(b.max) || SORT_BATCH, 1), 24) }));
     if (b.act === 'task') {
       const D = await data(secret);
       const t = (D?.cfg?.tasks || []).find((x) => x.id === b.id);

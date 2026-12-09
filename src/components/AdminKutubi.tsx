@@ -121,16 +121,26 @@ function Sorting({ s, reload }: { s: KutubiState; reload: () => void }) {
   const [edit, setEdit] = useState<number | null>(null);
   const check = s.books.filter((b) => b.status !== 'off' && b.sorted && !b.fixed);
   const un = s.n.unsorted ?? s.books.filter((b) => b.status !== 'off' && !b.sorted && !b.fixed).length;
+  // a few books per call, so the owner sees it going: «Раскладываю… 12 из 28»
   const sort = async () => {
-    setBusy('Раскладываю…');
-    try { const r = await kutubiOp<{ n?: number }>({ act: 'sort' }); setBusy(r.n ? `Разложил: ${r.n}` : 'Нечего раскладывать'); reload(); } catch { setBusy('Не вышло, попробуй ещё раз'); }
+    let done = 0;
+    const all = un;
+    setBusy(`Раскладываю… 0 из ${all}`);
+    for (let i = 0; i < 20; i++) {
+      const r = await kutubiOp<{ n?: number; left?: number; error?: string }>({ act: 'sort', max: 6 }).catch(() => ({ n: 0, left: undefined, error: 'net' }));
+      if (r.error || !r.n) { setBusy(done ? `Разложил ${done}. Остальные не получилось, нажми ещё раз.` : 'Не получилось разложить, нажми ещё раз через минуту.'); break; }
+      done += r.n;
+      reload();
+      if (!r.left) { setBusy(`✓ Разложил ${done}. Проверь ниже.`); break; }
+      setBusy(`Раскладываю… ${done} из ${all}`);
+    }
   };
   const okAll = async () => { setBusy('…'); try { await kutubiEdit(0, { ok: true }); setBusy(''); reload(); } catch { setBusy('Не вышло'); } };
   if (!un && !check.length) return null;
   return (
     <div className="ktb-sort">
       <div className="hq-sec"><span>По полкам</span>{check.length > 0 && <i>{check.length}</i>}</div>
-      {un > 0 && <button type="button" className="pri-btn" disabled={Boolean(busy)} onClick={() => void sort()}>Разложить по полкам · {un}</button>}
+      {un > 0 && <button type="button" className="pri-btn" disabled={busy.startsWith('Раскладываю')} onClick={() => void sort()}>Разложить по полкам · {un}</button>}
       {busy && <p className="tiny">{busy}</p>}
       {check.map((b) => (
         <div key={b.id} className="ktb-sorted">
@@ -143,7 +153,7 @@ function Sorting({ s, reload }: { s: KutubiState; reload: () => void }) {
           {edit === b.id && <SortEdit b={b} onDone={() => { setEdit(null); reload(); }} />}
         </div>
       ))}
-      {check.length > 0 && <button type="button" className="ghost-btn" disabled={Boolean(busy)} onClick={() => void okAll()}>✓ Всё верно</button>}
+      {check.length > 0 && <button type="button" className="ghost-btn" disabled={busy.startsWith('Раскладываю') || busy === '…'} onClick={() => void okAll()}>✓ Всё верно</button>}
     </div>
   );
 }
