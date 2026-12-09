@@ -190,9 +190,38 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await ready.locator('button.sfp-sw').click(); await wait(1500);
     check(JSON.stringify((await L.q("select plats from safir_items where topic = '4 дела в пятницу'"))[0].plats) === '["yt","tg"]', 'db: Instagram switched off for this one');
     await shot(O, 'sf-4-ready', true);
-    await ready.locator('.sfp-bar button', { hasText: 'По расписанию' }).click(); await wait(2000);
-    check((await L.q("select status from safir_items where topic = '4 дела в пятницу'"))[0].status === 'sched', 'db: scheduled');
-    check(await O.locator('.sfp-item', { hasText: '4 дела в пятницу' }).locator('.sfp-st', { hasText: 'Выйдет' }).count() === 1, '«Выйдет …» with «Отменить»');
+    // «Когда выйдет»: any day of the week and any minute
+    const wc = ready.locator('.sfw');
+    check(await wc.count() === 1 && await wc.locator('.sfw-days button').count() === 7, '«Когда выйдет»: 7 days from today');
+    check(await wc.locator('.sfw-q', { hasText: 'после Фаджра' }).count() === 1 && await wc.locator('.sfw-q', { hasText: 'после Магриба' }).count() === 1, 'quick times by the prayers');
+    await wc.locator('.sfw-days button').nth(2).click(); await wait(150);
+    await wc.locator('.sfw-time').fill('07:45'); await wait(150);
+    const day2 = await O.evaluate(() => new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' }));
+    check(await wc.locator('.sfp-bar button.p', { hasText: 'Запланировать' }).count() === 1, 'the button «Запланировать · …»');
+    await shot(O, 'sf-4b-when', true);
+    await wc.locator('.sfp-bar button.p').click(); await wait(2000);
+    let r4 = (await L.q("select status, to_char(at at time zone 'Europe/Amsterdam', 'YYYY-MM-DD HH24:MI') t from safir_items where topic = '4 дела в пятницу'"))[0];
+    check(r4.status === 'sched' && r4.t === `${day2} 07:45`, `db: scheduled for the chosen day and minute (${r4.t})`);
+    const sched = O.locator('.sfp-item', { hasText: '4 дела в пятницу' });
+    check(await sched.locator('.sfp-st', { hasText: 'Выйдет' }).count() === 1, '«Выйдет …»');
+    check(await sched.locator('.sfp-bar button', { hasText: 'Перенести' }).count() === 1 && await sched.locator('.sfp-bar button', { hasText: 'Отменить выход' }).count() === 1, 'scheduled: «Перенести», «Отменить выход»');
+    // move it without cancelling
+    await sched.locator('.sfp-bar button', { hasText: 'Перенести' }).click(); await wait(300);
+    await sched.locator('.sfw .sfw-days button').nth(3).click(); await wait(150);
+    await sched.locator('.sfw .sfp-bar button.p', { hasText: 'Перенести на' }).click(); await wait(2000);
+    const day3 = await O.evaluate(() => new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' }));
+    r4 = (await L.q("select status, to_char(at at time zone 'Europe/Amsterdam', 'YYYY-MM-DD HH24:MI') t from safir_items where topic = '4 дела в пятницу'"))[0];
+    check(r4.status === 'sched' && r4.t === `${day3} 07:45`, `db: moved, still scheduled (${r4.t})`);
+    // the full editor over the page, «Сохранить и перенести»
+    await sched.locator('.sfp-bar button', { hasText: 'Править' }).click(); await wait(400);
+    const sh = O.locator('.sfw-sheet');
+    check(await sh.count() === 1 && await sh.locator('.sfp-tabs [role=tab]').count() === 4, 'editor: over the page, a tab per network');
+    await sh.locator('.sfp-edit textarea').fill('Пятница — лучший день. Четыре дела.');
+    await sh.locator('.sfw .sfw-time').fill('20:15'); await wait(150);
+    await shot(O, 'sf-4c-editor', false);
+    await sh.locator('.kt-acts button.p', { hasText: 'Сохранить и перенести' }).click(); await wait(2000);
+    r4 = (await L.q("select script->>'caption' c, to_char(at at time zone 'Europe/Amsterdam', 'HH24:MI') t from safir_items where topic = '4 дела в пятницу'"))[0];
+    check(r4.c.startsWith('Пятница — лучший день. Четыре') && r4.t === '20:15' && await O.locator('.sfw-sheet').count() === 0, `db: text and time saved in one press (${r4.t})`);
 
     // 5. The Telegram post: the Facebook tab with its own text, own time, «Все», «Дублировать», then schedule
     await L.q(`update safir_cfg set tok = tok || '{"fb":{"token":"t","page":"77","name":"Living Muslim"}}'`);
@@ -205,21 +234,27 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await post.locator('button.sfp-sw').click(); await wait(1500);
     check((await L.q("select plats from safir_items where topic = 'Аят дня: облегчение'"))[0].plats.includes('fb'), 'db: Facebook switched on');
     await post.locator('.sfp-tools button', { hasText: 'Править' }).click(); await wait(300);
-    await post.locator('.sfp-edit textarea').fill('Аят дня для Facebook.\n\nЕсли тяжело, это пройдёт.');
-    await post.locator('.sfp-edit button.p', { hasText: 'Сохранить' }).click(); await wait(1500);
+    await O.locator('.sfw-sheet .sfp-edit textarea').fill('Аят дня для Facebook.\n\nЕсли тяжело, это пройдёт.');
+    await O.locator('.sfw-sheet .kt-acts button').first().click(); await wait(1500);
     const sc5 = (await L.q("select script from safir_items where topic = 'Аят дня: облегчение'"))[0].script;
     check(sc5.net?.fb?.text?.startsWith('Аят дня для Facebook') && sc5.text.includes('это не навсегда'), 'db: own Facebook text, Telegram text untouched');
     check(await post.locator('.sfp-tools button', { hasText: 'Взять из Telegram' }).count() === 1, '«Взять из Telegram» appears');
-    await post.locator('.sfp-time button', { hasText: 'своё время' }).click(); await wait(200);
-    await post.locator('.sfp-time input').fill('2030-01-02T10:30'); await post.locator('.sfp-time input').blur(); await wait(1500);
-    check(/^2030-01-02T09:30/.test((await L.q("select script from safir_items where topic = 'Аят дня: облегчение'"))[0].script.times?.fb || ''), 'db: Facebook own time (Amsterdam → UTC)');
+    const pw = post.locator('.sfw');
+    await pw.locator('.sfw-seg button', { hasText: 'У каждой сети своё' }).click(); await wait(200);
+    check(await pw.locator('.sfw-nets button').count() === 2, 'own time: a line per network that is on');
+    await pw.locator('.sfw-nets button', { hasText: 'Facebook' }).click(); await wait(150);
+    await pw.locator('.sfw-date input').fill('2030-01-02'); await wait(150);
+    await pw.locator('.sfw-time').fill('10:30'); await wait(150);
+    check(await pw.locator('.sfp-bar button.p', { hasText: '2 времени' }).count() === 1, '«Запланировать · 2 времени»');
+    await pw.locator('.sfp-bar button.p').click(); await wait(2000);
+    const r5 = (await L.q("select status, at, script from safir_items where topic = 'Аят дня: облегчение'"))[0];
+    check(r5.status === 'sched' && /^2030-01-02T09:30/.test(r5.script.times?.fb || '') && Date.parse(r5.script.times?.tg) === r5.at.getTime(), 'db: scheduled at the Telegram time, Facebook own time (Amsterdam → UTC)');
     await shot(O, 'sf-5-fb', true);
     await post.locator('.sfp-tabs [role=tab]', { hasText: 'Все' }).click(); await wait(300);
     check(await post.locator('.sfp-sum').count() === 3, '«Все»: a line per network (Telegram, Instagram, Facebook)');
     await post.locator('.sfp-all button', { hasText: 'Дублировать' }).click(); await wait(1800);
     check(ops.includes('dup') && (await L.q("select count(*)::int n from safir_items where topic = 'Аят дня: облегчение'"))[0].n === 2, 'db: a copy for the next day');
     await shot(O, 'sf-5-all', true);
-    await O.locator('.sfp-item.on', { hasText: 'Аят дня: облегчение' }).locator('.sfp-bar button', { hasText: 'По расписанию' }).click(); await wait(1800);
     check((await L.q("select count(*)::int n from safir_items where topic = 'Аят дня: облегчение' and status = 'sched'"))[0].n === 1, 'db: the post is scheduled');
 
     // 6. What went out, with links and numbers
@@ -246,6 +281,16 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await cc.click(); await wait(500);
     check(await O.locator('.sfp-calsel .sfp-item.on', { hasText: '4 дела в пятницу' }).count() === 1, 'calendar: the card opens the post');
     await shot(O, 'sf-6b-week', true);
+    // drag a card to another day (desktop)
+    const dc = O.locator('.sfp-cc[draggable="true"]').first();
+    if (await dc.count()) {
+      const did = await O.evaluate(() => { const c = document.querySelector('.sfp-cc[draggable="true"]'); const cols = [...document.querySelectorAll('.sfp-cal .col')]; const i = cols.indexOf(c.closest('.col')); const free = cols.map((x, k) => k).filter((k) => k !== i && !cols[k].classList.contains('past')); return { i, to: free[free.length - 1], topic: c.querySelector('b').textContent }; });
+      const before = (await L.q('select at from safir_items where topic = $1 order by id limit 1', [did.topic]))[0].at;
+      await dc.dragTo(O.locator('.sfp-cal .col').nth(did.to)); await wait(2000);
+      const after = (await L.q('select at from safir_items where topic = $1 order by id limit 1', [did.topic]))[0].at;
+      const dd = Math.round((after - before) / 864e5);
+      check(dd === did.to - did.i && after.getUTCMinutes() === before.getUTCMinutes(), `calendar: dragged ${did.to - did.i} days, same time (${dd})`);
+    } else check(false, 'calendar: a card to drag');
     await O.goto(BASE + '/app/?go=safir'); await wait(3500);
     check(await O.locator('.sfp-cal').count() === 1, 'calendar: the choice is remembered');
     await O.setViewportSize({ width: 390, height: 844 }); await wait(400);

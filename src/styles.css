@@ -10862,3 +10862,53 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .ktb-now button { flex: 0 0 auto; width: auto; padding: 0 16px; }
 .lib-book .bk-tag.lib-ok { background: #e3f1e7; color: #1f6a3f; }
 .lib-book .bk-tag.lib-now { background: #fbefc9; color: #7a5a14; }
+
+/* Сафир: «Когда выйдет» and the full editor (09.12.2026, mockup /mnt/project-files/safir-when) */
+.sfw { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.sfw-h { font-weight: 800; font-size: 14px; display: flex; align-items: baseline; gap: 8px; }
+.sfw-h em { margin-left: auto; font-style: normal; font-weight: 500; font-size: 11.5px; color: var(--ink-2); }
+.sfw-pick { display: flex; flex-direction: column; gap: 7px; }
+.sfw-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.sfw-days button { border: 1.5px solid var(--line); border-radius: 10px; background: none; color: var(--ink-2); font: inherit; font-size: 11px; padding: 5px 0; cursor: pointer; line-height: 1.15; }
+.sfw-days button b { display: block; font-size: 16px; color: var(--ink); }
+.sfw-days button.tod b { text-decoration: underline; text-underline-offset: 3px; }
+.sfw-days button[aria-pressed="true"] { border-color: #7a1d43; background: rgba(194, 65, 110, .1); color: #7a1d43; }
+.sfw-days button[aria-pressed="true"] b { color: #7a1d43; }
+.sfw-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.sfw-q { border: 1.5px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; cursor: pointer; }
+.sfw-q:disabled { opacity: .4; cursor: default; }
+.sfw-q[aria-pressed="true"] { border-color: #7a1d43; background: rgba(194, 65, 110, .1); color: #7a1d43; font-weight: 800; }
+.sfw-q small { color: #b58b00; font-weight: 800; }
+.sfw-date { position: relative; display: inline-flex; align-items: center; overflow: hidden; }
+.sfw-date input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.sfw-time { font: inherit; font-size: 20px; font-weight: 800; color: #7a1d43; border: 1.5px solid #7a1d43; border-radius: 12px; padding: 4px 10px; background: var(--bg, #fff); }
+.sfw-seg { margin: 0; }
+.sfw-nets { display: flex; flex-direction: column; gap: 4px; }
+.sfw-nets button { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); border-radius: 11px; background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 6px 9px; cursor: pointer; text-align: left; }
+.sfw-nets button span { flex: 1; }
+.sfw-nets button em { font-style: normal; font-size: 12px; color: var(--ink-2); }
+.sfw-nets button b { font-size: 14px; }
+.sfw-nets button[aria-pressed="true"] { border-color: #7a1d43; background: rgba(194, 65, 110, .07); }
+.sfw-nets i { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 11px; font-weight: 800; }
+.sfw-nets i.p-tg { background: #2aa3de; } .sfw-nets i.p-ig { background: linear-gradient(45deg, #f9a73e, #d92e7f, #7b3fe4); } .sfw-nets i.p-fb { background: #1877f2; } .sfw-nets i.p-yt { background: #e62117; }
+.sfw-cur { margin: 2px 0 0; font-size: 12.5px; font-weight: 800; }
+.sfw .sfp-bar { border-top: 0; padding-top: 2px; }
+.sfw-when { justify-content: space-between; }
+.sfp-st small { display: block; font-size: 11.5px; margin-top: 2px; }
+.sfw-dim { position: fixed; inset: 0; z-index: 5000; background: rgba(30, 22, 18, .45); display: flex; align-items: flex-end; justify-content: center; }
+.sfw-sheet { width: min(640px, 100%); max-height: 92vh; overflow: auto; background: var(--bg, #fffdf8); color: var(--ink); border-radius: 22px 22px 0 0; padding: 14px 14px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -10px 40px rgba(0,0,0,.3); }
+@media (min-width: 760px) { .sfw-dim { align-items: center; } .sfw-sheet { border-radius: 22px; } }
+.sfw-top { display: flex; align-items: flex-start; gap: 10px; }
+.sfw-top div { flex: 1; display: flex; flex-direction: column; } .sfw-top b { font-size: 16px; } .sfw-top small { font-size: 12px; color: var(--ink-2); }
+.sfw-top button { border: 0; background: none; font-size: 18px; color: var(--ink-2); cursor: pointer; padding: 2px 6px; }
+.sfw-media { display: flex; gap: 10px; align-items: center; }
+.sfw-media img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
+.sfw-media small { font-size: 11.5px; color: var(--ink-2); }
+.sfp-cal .col.drop { background: rgba(194, 65, 110, .12); outline: 2px dashed #c2416e; }
+.sfp-cc[draggable="true"] { cursor: grab; }
+.sfp-legend .hint { margin-left: auto; font-style: italic; }
+@media (hover: none) { .sfp-legend .hint { display: none; } }
+:root[data-theme="dark"] .sfw-days button[aria-pressed="true"], :root[data-theme="dark"] .sfw-days button[aria-pressed="true"] b, :root[data-theme="dark"] .sfw-q[aria-pressed="true"], :root[data-theme="dark"] .sfw-time { color: #f2a6c1; border-color: #e48aab; }
+.sfp-edit .sfw-time { width: auto; font-size: 20px; font-weight: 800; color: #7a1d43; border: 1.5px solid #7a1d43; border-radius: 12px; padding: 4px 10px; background: var(--bg, #fff); line-height: 1.2; }
+.sfp-edit .sfw-date input { width: 100%; padding: 0; border: 0; }
+:root[data-theme="dark"] .sfp-edit .sfw-time { color: #f2a6c1; border-color: #e48aab; }

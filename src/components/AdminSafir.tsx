@@ -7,10 +7,10 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import {
-  SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
+  SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
 } from '../safir';
-import { ItemCard, NetChips, PostRow, errText, hm, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
+import { ItemCard, NetChips, PostRow, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
 
@@ -292,6 +292,20 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   const [day, setDay] = useState('');
   const [open, setOpen] = useState<number | null>(null);
   const [going, setGoing] = useState(false);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [over, setOver] = useState('');
+  /** A card dropped on another day: the same time on that day (own times of the networks move with it). */
+  const moveTo = async (id: number, ymd: string) => {
+    const x = items.find((z) => z.id === id);
+    if (!x?.at || dkey(x.at) === ymd) return;
+    const at = fromLocal(`${ymd}T${toLocal(x.at).slice(11, 16)}`);
+    const dt = Date.parse(at) - Date.parse(x.at);
+    if (Date.parse(at) < Date.now() + 60e3 && x.status !== 'plan') { alert('Этот день уже прошёл.'); return; }
+    const times = Object.fromEntries(Object.entries(x.script?.times || {}).map(([p, t]) => [p, new Date(Date.parse(t as string) + dt).toISOString()]));
+    const r = await safirEdit(x.id, { at, times }).catch(() => null);
+    if (!r) alert('Не получилось перенести. Обнови страницу.');
+    reload();
+  };
   const [mode, setModeS] = useState<'list' | 'cal'>(() => { try { return localStorage.getItem('lm.safirView') === 'cal' ? 'cal' : 'list'; } catch { return 'list'; } });
   const setMode = (m: 'list' | 'cal') => { setModeS(m); setDay(''); setOpen(null); try { localStorage.setItem('lm.safirView', m); } catch { /* private mode */ } };
   const days = Array.from({ length: 7 }, (_, k) => mon + k * DAY);
@@ -322,15 +336,18 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
       <div className="sfp-calbar">{seg}<div className="sfp-wk"><button type="button" aria-label="Прошлая неделя" onClick={() => setMon(mon - 7 * DAY)}>‹</button><b>{range}</b><button type="button" aria-label="Следующая неделя" onClick={() => setMon(mon + 7 * DAY)}>›</button></div></div>
       {flts}
       <div className="sfp-cal">{days.map((t) => { const k = dkey(t); const its = cal.filter((x) => dkey(x.at!) === k).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!)); return (
-        <div key={k} className={`col${k === today ? ' today' : ''}${k < today ? ' past' : ''}`}>
+        <div key={k} className={`col${k === today ? ' today' : ''}${k < today ? ' past' : ''}${over === k ? ' drop' : ''}`}
+          onDragOver={(e) => { if (drag !== null && k >= today) { e.preventDefault(); setOver(k); } }} onDragLeave={() => setOver('')}
+          onDrop={(e) => { e.preventDefault(); setOver(''); if (drag !== null) void moveTo(drag, k); setDrag(null); }}>
           <div className="h">{new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b></div>
-          {its.map((x) => <button key={x.id} type="button" className={`sfp-cc ${cls(x)}${open === x.id ? ' on' : ''}`} aria-pressed={open === x.id} data-t={hm(x.at)} onClick={() => { setOpen(open === x.id ? null : x.id); setTimeout(() => document.querySelector('.sfp-calsel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>
+          {its.map((x) => <button key={x.id} type="button" className={`sfp-cc ${cls(x)}${open === x.id ? ' on' : ''}`} aria-pressed={open === x.id} data-t={hm(x.at)}
+            draggable={!['out', 'shoot'].includes(x.status)} onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(x.id)); e.dataTransfer.effectAllowed = 'move'; setDrag(x.id); }} onDragEnd={() => { setDrag(null); setOver(''); }} onClick={() => { setOpen(open === x.id ? null : x.id); setTimeout(() => document.querySelector('.sfp-calsel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>
             <span className="k">{tag(x)}</span><b>{x.topic}</b><small>{hm(x.at)} · {kindLabel(x).replace('▶ ', '').toLowerCase()}{x.kind === 'reel' ? ` ${x.dur} с` : ''}</small>
             <span className="d">{sfNetsOf(x).map((p) => <i key={p} className={`p-${p}${netState(x, p).cls === 'off' ? ' off' : ''}`} />)}</span>
           </button>)}
         </div>); })}</div>
       {!cal.length && <p className="hq-empty">{flt === 'me' ? 'На этой неделе ничего не ждёт тебя.' : 'На этой неделе здесь пусто.'}</p>}
-      <div className="sfp-legend"><span><i className="out" />вышло</span><span><i className="me" />ждёт тебя</span><span><i className="sc" />выйдет само</span></div>
+      <div className="sfp-legend"><span><i className="out" />вышло</span><span><i className="me" />ждёт тебя</span><span><i className="sc" />выйдет само</span><span className="hint">на компьютере карточку можно перетащить на другой день</span></div>
       {sel && <div className="sfp-list sfp-calsel"><PostRow x={sel} s={s} reload={reload} open onToggle={() => setOpen(null)} /></div>}
       {bulk}
     </>;
