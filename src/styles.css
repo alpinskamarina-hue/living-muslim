@@ -10570,3 +10570,5 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .kt-chips .ke-rs { border-color: #7a4fa3; color: #5b3485; font-weight: 600; }
 :root[data-theme="dark"] .kt-chips .ke-rs { border-color: #b393d6; color: #d6c2ee; }
 .krv-send { display: block; margin: 4px 0 8px; font-size: 14px; }
+.sf-igfit { display: grid; gap: 4px; justify-items: start; margin: 6px 0 4px; }
+.sf-igfit small { font-size: 12px; opacity: .75; }

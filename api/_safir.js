@@ -156,7 +156,8 @@ export function igCaption(d) {
   const noLinks = (t) => String(t || '').split('\n')
     .map((l) => (/(https?:\/\/|living-muslim\.app)/i.test(l) ? (/👉/.test(l) ? '👉 Ссылка в профиле' : l.replace(/(https?:\/\/)?\S*living-muslim\.app\S*/gi, '').trim()) : l))
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  let body = noLinks(d.kind === 'tg' && !isIgPost(d) ? s.text : s.caption);
+  // a channel post has its own Instagram caption once «Переписать под Instagram» wrote it
+  let body = noLinks(d.kind === 'tg' && !isIgPost(d) ? s.caption || s.text : s.caption);
   if (!/ссылка в профиле/i.test(body)) body += '\n\n👉 Ссылка в профиле';
   const tags = [...new Set((s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean))].slice(0, 30).map((t) => `#${t}`).join(' ');
   return `${clip(body, 2200 - tags.length - 2)}${tags ? `\n\n${tags}` : ''}`;
@@ -424,6 +425,52 @@ async function postParts(d, s) {
     p.quote = '';
   }
   return p;
+}
+
+// ---------- «Переписать под Instagram» (Ильгиз 09.12): the caption rewritten to the standards in one press ----------
+const IGFIT_TOOL = {
+  name: 'save_caption',
+  description: 'Save the Instagram caption rewritten to the standards',
+  input_schema: {
+    type: 'object',
+    properties: {
+      caption: { type: 'string', description: 'Russian only. Line 1: a hook of at most 110 characters (no Arabic, no emoji at the start, no link). Then short paragraphs with an empty line between them. An ayah: only its Russian meaning in «…» with (сура Name, n:m). No links and no addresses. The last line: «👉 Ссылка в профиле». At most 1800 characters.' },
+      tags: { type: 'array', items: { type: 'string' }, description: '8–15 hashtags without #, Russian and English, about the topic (ислам, коран, намаз…)' },
+    },
+    required: ['caption', 'tags'],
+  },
+};
+/** The checks of IgLook on the server: what is wrong with the caption now. */
+function igProblems(d) {
+  const c = igCaption(d);
+  const body = c.replace(/\n\n(#\S+\s?)+$/, '');
+  const first = body.split('\n')[0];
+  const out = [];
+  if (c.length > 2200) out.push(`caption ${c.length} > 2200 characters`);
+  if (first.length > 125) out.push(`the first line is ${first.length} characters (> 125, cut at «ещё»)`);
+  if (/[\u0600-\u06FF]/.test(first)) out.push('the first line is Arabic: the hook must be Russian');
+  if ((d.script?.tags || []).length > 30) out.push('more than 30 hashtags');
+  if (!(d.script?.tags || []).length) out.push('no hashtags');
+  return out;
+}
+async function igFit(secret, client, cfg, d) {
+  const now = igCaption(d);
+  const probs = igProblems(d);
+  const base = `Rewrite the Instagram caption of this post to the Instagram standards, so it is at its best. Keep its meaning, its ayah (only the Russian meaning) and its warmth.
+Topic: ${d.topic}\nIdea: ${d.idea}\nWhat is wrong now: ${probs.join('; ') || 'nothing broken, make it better for Instagram'}.
+The caption now:\n${clip(now, 3000)}`;
+  const r = await askTool(client, { task: 'safir.fix', model: SONNET, max_tokens: 1500, system: VOICE(cfg), tools: [IGFIT_TOOL], messages: [{ role: 'user', content: base }] }, 'save_caption');
+  logUsage('safir-igfit', SONNET, r.usage);
+  const x = r.content.find((z) => z.type === 'tool_use')?.input;
+  if (!x?.caption) throw new Error('model: no caption');
+  let cap = clip(x.caption, 1900);
+  // the hook must fit before «ещё»: a too long first line is split at its first sentence
+  const [l1, ...rest] = cap.split('\n');
+  if (l1.length > 125) { const m = l1.match(/^(.{20,120}?[.!?…])\s+(.+)$/); cap = m ? [m[1], '', m[2], ...rest].join('\n') : cap; }
+  const tags = [...new Set((x.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean))].slice(0, 15);
+  const script = { ...d.script, caption: cap, tags };
+  await upd(secret, d.id, { script, err: '' });
+  return script;
 }
 
 async function writeOne(secret, client, cfg, d, oidc, ask = '') {
@@ -863,6 +910,12 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const r = await tgCheck(chat).catch((e) => ({ ok: false, err: String(e?.message || e).replace(/^telegram: /, '').slice(0, 200) }));
       await srv(secret, { st: { tg: { ...r, chat, at: new Date().toISOString() } } });
       return res.status(200).json(r);
+    }
+    if (b.act === 'igfit') {
+      const data = await rpc('lm_safir_data', { p_secret: secret });
+      const d = (data?.items || []).find((x) => x.id === Number(b.id));
+      if (!d || !['plan', 'todo', 'script', 'ready', 'sched'].includes(d.status) || (d.kind === 'tg' && !d.script?.text && !d.script?.caption)) return res.status(400).json({ error: 'state' });
+      return res.status(200).json({ ok: true, script: await igFit(secret, client, data.cfg || {}, d) });
     }
     if (b.act === 'fix' || b.act === 'redo') {
       const data = await rpc('lm_safir_data', { p_secret: secret });
