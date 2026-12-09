@@ -3,6 +3,7 @@
 // The note lives on the phone (Профиль → Помощник), the server stores nothing.
 import { aiClient } from './_aicost.js';
 import { logUsage } from './_route.js';
+import { take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -44,6 +45,7 @@ export default async function handler(req, res) {
   const user = await who(token).catch(() => undefined);
   if (user === undefined) return res.status(502).json({ error: 'auth' });
   if (!user) return res.status(401).json({ error: 'signin' });
+  if (!(await take('remember', user.id))) return res.status(429).json({ error: 'limit' });
 
   const memory = str(b.memory, MEMORY_MAX + 500).trim();
   const lines = (Array.isArray(b.messages) ? b.messages : []).slice(-60)

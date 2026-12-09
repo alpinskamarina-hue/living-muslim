@@ -3,6 +3,7 @@
 // Haiku, a short conversation, a small daily limit per visitor. Nothing of the conversation is stored.
 import { APP_GUIDE } from './_appguide.js';
 import { svcGuide, SVC_RULE } from './_svcguide.js';
+import { take, ipOf } from './_rl.js';
 
 const DAY_LIMIT = 20; // per IP per server instance; the page itself stops at 15
 const MAX_TURNS = 12;
@@ -89,7 +90,7 @@ function allowed(req) {
 }
 
 export async function guest(req, res, b, client, model, logUsage) {
-  if (!allowed(req)) return res.status(429).json({ error: 'limit' });
+  if (!allowed(req) || !(await take('guest', ipOf(req)))) return res.status(429).json({ error: 'limit' });
   const msgs = clean(b.messages);
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'empty' });
   const system = [
