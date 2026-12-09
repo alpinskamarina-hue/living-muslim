@@ -6,6 +6,7 @@ import { currentSubscription } from '../push';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { HakimBlog } from './AdminBlogReview';
 import { HakimSkills, AlarmLearn, LearnWeek, hiddenByMark } from './HakimSkills';
+import { HakimSec } from './HakimSec';
 import type { HkLearn } from '../hakimLearn';
 import { RashidInbox, TaskOffer } from './RashidInbox';
 
@@ -331,7 +332,7 @@ export function AdminHakim() {
   const [st, setSt] = useState<HakimState | null>(null);
   const [err, setErr] = useState('');
   // «Оплаты» moved to Хазин, the treasurer (06.12.2026): a push «Хаким · Оплаты» opens Хазин → Расходы (App.tsx).
-  const [view, setView] = useState<'main' | 'chat' | 'svc' | 'skills' | 'set'>(() => (/[?&]tab=skills/.test(location.search) ? 'skills' : 'main'));
+  const [view, setView] = useState<'main' | 'chat' | 'svc' | 'sec' | 'skills' | 'set'>(() => (/[?&]tab=skills/.test(location.search) ? 'skills' : /[?&]tab=sec/.test(location.search) ? 'sec' : 'main'));
   const [busy, setBusy] = useState('');
 
   const load = () => loadState().then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
@@ -374,8 +375,8 @@ export function AdminHakim() {
 
   const tabs = (
     <div className="hk-tabs">
-      {([['main', 'Сводка'], ['chat', 'Спросить'], ['svc', 'Все сервисы'], ['skills', 'Навыки'], ['set', 'Настройки']] as const).map(([v, t]) => (
-        <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t}{v === 'main' && st.open.length ? <em>{st.open.length}</em> : null}</button>
+      {([['main', 'Сводка'], ['chat', 'Спросить'], ['svc', 'Все сервисы'], ['sec', 'Безопасность'], ['skills', 'Навыки'], ['set', 'Настройки']] as const).map(([v, t]) => (
+        <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t}{v === 'main' && st.open.length ? <em>{st.open.length}</em> : null}{v === 'sec' && st.open.some((i) => i.k.startsWith('sec:')) ? <em>!</em> : null}</button>
       ))}
     </div>
   );
@@ -432,6 +433,7 @@ export function AdminHakim() {
       )}
       {view === 'chat' && <Chat />}
       {view === 'svc' && <Services st={st} onCheck={() => run('check')} busy={busy === 'check'} />}
+      {view === 'sec' && <HakimSec />}
       {view === 'skills' && <HakimSkills st={st} reload={load} />}
       {view === 'set' && <SettingsView st={st} reload={load} />}
     </div>
