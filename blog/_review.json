@@ -46,24 +46,24 @@
   },
   {
    "date": "2026-12-08",
-   "decided": "2026-12-08T07:51:57.194199+00:00",
+   "decided": "2026-12-08T15:12:19.731151+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/dua-na-suhur-i-namerenie.md",
    "slug": "dua-na-suhur-i-namerenie",
-   "status": "pending",
+   "status": "approved",
    "title": "Дуа на сухур и намерение на пост: что говорить до рассвета"
   },
   {
    "date": "2026-12-08",
-   "decided": "2026-12-08T07:51:57.334926+00:00",
+   "decided": "2026-12-08T15:12:20.066293+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/suhoor-dua-and-niyyah.md",
    "slug": "suhoor-dua-and-niyyah",
-   "status": "pending",
+   "status": "approved",
    "title": "Suhoor Dua and Niyyah for Fasting: What to Say Before Dawn"
   },
   {
