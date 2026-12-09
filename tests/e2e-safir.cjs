@@ -218,6 +218,27 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await out.locator('.sfp-tabs [role=tab]', { hasText: 'YouTube' }).click(); await wait(300);
     check(await out.locator('.sfp-sw.done a[href="https://youtube.com/shorts/abc"]').count() === 1, 'YouTube: the link and the numbers');
     await shot(O, 'sf-6-out', true);
+
+    // 6b. «Неделя»: the same posts as a calendar, a card opens the post under it
+    await O.locator('.sfp-seg [role=tab]', { hasText: 'Неделя' }).click(); await wait(400);
+    await O.locator('.sfp-flt button', { hasText: 'Все' }).click(); await wait(300);
+    check(await O.locator('.sfp-cal .col').count() === 7, 'calendar: 7 days');
+    check(await O.locator('.sfp-cal .col.today').count() === 1, 'calendar: today is marked');
+    const cc = O.locator('.sfp-cc.out', { hasText: '4 дела в пятницу' });
+    check(await cc.count() === 1, 'calendar: what went out is green');
+    check(await cc.locator('.d i.p-yt:not(.off)').count() === 1 && await cc.locator('.d i.p-ig.off').count() === 1, 'calendar: the dots of the networks');
+    await cc.click(); await wait(500);
+    check(await O.locator('.sfp-calsel .sfp-item.on', { hasText: '4 дела в пятницу' }).count() === 1, 'calendar: the card opens the post');
+    await shot(O, 'sf-6b-week', true);
+    await O.goto(BASE + '/app/?go=safir'); await wait(3500);
+    check(await O.locator('.sfp-cal').count() === 1, 'calendar: the choice is remembered');
+    await O.setViewportSize({ width: 390, height: 844 }); await wait(400);
+    await shot(O, 'sf-6c-week-phone', true);
+    const ov = await O.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check(ov <= 1, `phone: the week fits the screen (${ov}px)`);
+    await O.setViewportSize({ width: 1280, height: 900 }); await wait(300);
+    await O.locator('.sfp-seg [role=tab]', { hasText: 'Список' }).click(); await wait(300);
+    check(await O.locator('.sfp-week').count() === 1, 'back to the list');
     await L.q(`update safir_cfg set tok = tok - 'fb'`);
 
     // 7. Room: money, people, places, rules
