@@ -27,6 +27,7 @@ import { taskShip } from './_task_pr.js';
 import { learnOwner } from './_learn.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
+import { take as rlTake } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -336,6 +337,15 @@ function withPersonData(msgs, b, isToolTurn) {
   });
 }
 
+/** A tool round is real when every tool_result answers a tool_use of the assistant's turn just before it. */
+function toolRoundOk(msgs) {
+  const last = msgs[msgs.length - 1], prev = msgs[msgs.length - 2];
+  if (!prev || prev.role !== 'assistant' || !Array.isArray(prev.content)) return false;
+  const asked = new Set(prev.content.filter((x) => x?.type === 'tool_use').map((x) => x.id));
+  const got = last.content.filter((x) => x?.type === 'tool_result');
+  return asked.size > 0 && got.length > 0 && got.every((x) => asked.has(x.tool_use_id));
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
@@ -430,6 +440,10 @@ export default async function handler(req, res) {
   const toolRound = isToolTurn(msgs[msgs.length - 1]);
 
   // Daily limit. If assistant.sql is not run yet, the check is skipped rather than blocking everyone.
+  // 09.12.2026 (аудит): a tool round was free, so a made-up «tool_result» skipped the daily limit. Now it must answer
+  // a tool_use of the assistant's previous turn, and tool rounds have their own daily count on the server.
+  if (toolRound && !toolRoundOk(msgs)) return res.status(400).json({ error: 'tool' });
+  if (toolRound && !(await rlTake('ai_tool', user.id))) return res.status(429).json({ error: 'limit', limit: DAILY_LIMIT });
   const take = toolRound ? { status: 0 } : await rpc('lm_ai_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
   if (take.body && take.body.ok === false) return res.status(429).json({ error: take.body.reason || 'limit', limit: take.body.limit });
 

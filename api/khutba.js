@@ -5,6 +5,7 @@
 //   mode "sum": { to, text }              → { points: [..3], habit: { action, minimum, after_prayer } | null }
 import { aiClient } from './_aicost.js';
 import { logUsage } from './_route.js';
+import { take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -111,6 +112,7 @@ export default async function handler(req, res) {
   const user = await who(token).catch(() => undefined);
   if (user === undefined) return res.status(502).json({ error: 'auth' });
   if (!user) return res.status(401).json({ error: 'signin' });
+  if (b.mode !== 'rate' && !(await take('khutba', user.id))) return res.status(429).json({ error: 'limit' });
 
   if (b.mode === 'rate') {
     // How the translation went during the test: one line in the logs, no text of the sermon.

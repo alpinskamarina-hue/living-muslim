@@ -4,6 +4,7 @@
 // Also «Корзина»: task 'price' (a price tag, Haiku, not counted) and task 'receipt' (a till receipt, counted).
 import { aiClient } from './_aicost.js';
 import { logUsage } from './_route.js';
+import { take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -236,6 +237,7 @@ export default async function handler(req, res) {
     const u = await who(tk).catch(() => undefined);
     if (u === undefined) return res.status(502).json({ error: 'auth' });
     if (!u) return res.status(401).json({ error: 'signin' });
+    if (!(await take('food_text', u.id))) return res.status(429).json({ error: 'limit' });
     return textGuess(b, res);
   }
   const img = typeof b.image === 'string' ? b.image.replace(/^data:image\/\w+;base64,/, '') : '';
