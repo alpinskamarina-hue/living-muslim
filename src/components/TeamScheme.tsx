@@ -20,7 +20,7 @@ export const SCHEME_RULES = [
 
 export function TeamScheme({ openRoom, status, hakim, openLinks }: { openRoom: (id: AgentId) => void; status: (id: AgentId) => string; hakim: HakimState | null; openLinks: () => void }) {
   const face = (w: Who, size = 40) => (
-    <button key={w.id} type="button" className="sc-face" onClick={() => openRoom(w.id)} title={status(w.id) || undefined}>
+    <button key={w.id} type="button" className="tsc-face" onClick={() => openRoom(w.id)} title={status(w.id) || undefined}>
       <TeamFace id={w.id} size={size} />
       <b>{w.n}</b>
       {w.r && <small>{w.r}</small>}
@@ -28,36 +28,36 @@ export function TeamScheme({ openRoom, status, hakim, openLinks }: { openRoom: (
   );
   const on = LINKS.filter((l) => linkOn(hakim?.settings?.links, l.k));
   return (
-    <div className="sc-tree">
-      <div className="sc-top"><span className="sc-me">Ильгиз</span><small>утверждает только ты</small></div>
-      <i className="sc-line" />
-      <button type="button" className="sc-head" onClick={() => openRoom('khadija')}>
+    <div className="tsc-tree">
+      <div className="tsc-top"><span className="tsc-me">Ильгиз</span><small>утверждает только ты</small></div>
+      <i className="tsc-line" />
+      <button type="button" className="tsc-head" onClick={() => openRoom('khadija')}>
         <TeamFace id="khadija" size={46} />
         <span><b>Хадиджа · глава аппарата</b><small>видит всех 11, сама не утверждает</small>{status('khadija') && <small>{status('khadija')}</small>}</span>
       </button>
-      <i className="sc-line" />
-      <div className="sc-row2">
-        <div className="sc-dep tech">
-          <span className="sc-cap">Техника<small>единственный вход к Claude</small></span>
-          <div className="sc-one">{face({ id: 'hakim', n: 'Хаким', r: 'техдиректор' })}<span className="sc-claude">→ Claude<small>разработчик</small></span></div>
+      <i className="tsc-line" />
+      <div className="tsc-row2">
+        <div className="tsc-dep tech">
+          <span className="tsc-cap">Техника<small>единственный вход к Claude</small></span>
+          <div className="tsc-one">{face({ id: 'hakim', n: 'Хаким', r: 'техдиректор' })}<span className="tsc-claude">→ Claude<small>разработчик</small></span></div>
         </div>
-        <div className="sc-dep money">
-          <span className="sc-cap">Финансы<small>бюджет всех, и Хакима</small></span>
-          <div className="sc-one">{face({ id: 'khazin', n: 'Хазин', r: 'казначей' })}</div>
+        <div className="tsc-dep money">
+          <span className="tsc-cap">Финансы<small>бюджет всех, и Хакима</small></span>
+          <div className="tsc-one">{face({ id: 'khazin', n: 'Хазин', r: 'казначей' })}</div>
         </div>
       </div>
-      <div className="sc-dep">
-        <span className="sc-cap">Люди и порядок</span>
-        <div className="sc-faces">{PEOPLE.map((w) => face(w, 36))}</div>
+      <div className="tsc-dep">
+        <span className="tsc-cap">Люди и порядок</span>
+        <div className="tsc-faces">{PEOPLE.map((w) => face(w, 36))}</div>
       </div>
-      <div className="sc-dep">
-        <span className="sc-cap">Контент и рост</span>
-        <div className="sc-faces">{GROWTH.map((w) => face(w, 36))}</div>
+      <div className="tsc-dep">
+        <span className="tsc-cap">Контент и рост</span>
+        <div className="tsc-faces">{GROWTH.map((w) => face(w, 36))}</div>
       </div>
       <div className="hq-sec"><span>Пять правил</span></div>
-      <ol className="sc-rules">{SCHEME_RULES.map((r) => <li key={r}>{r}</li>)}</ol>
+      <ol className="tsc-rules">{SCHEME_RULES.map((r) => <li key={r}>{r}</li>)}</ol>
       <div className="hq-sec"><span>Связи включены</span><i>{on.length} из {LINKS.length}</i></div>
-      <div className="sc-links">
+      <div className="tsc-links">
         {on.map((l) => <span key={l.k}><TeamFace id={l.from} size={20} />{l.fromN} → <TeamFace id={l.to} size={20} />{l.toN}</span>)}
         <button type="button" className="link-btn" onClick={openLinks}>Настроить связи ›</button>
       </div>

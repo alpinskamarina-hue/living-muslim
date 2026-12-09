@@ -415,7 +415,7 @@ export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => vo
   const older = byCol(xs, 'done').filter((y) => !tkDoneToday(y));
   const card = (y: RsTask) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} reload={reload} />;
   const ready = xs.filter(tkReady);
-  if (!d.rashid?.cfg?.hired) return <p className="tiny">Задачи команды хранит Рашид. Найми его в «Команде», и здесь появится доска.</p>;
+  if (!d.rashid) return <p className="tiny">Доска задач загружается… Если долго пусто, проверь интернет.</p>;
   return (
     <div className="tk-board">
       <div className="tk-faces" role="tablist" aria-label="Чьи задачи">
