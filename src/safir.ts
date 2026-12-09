@@ -57,13 +57,18 @@ export type SfSubStyle = 'calm' | 'box' | 'title';
 export type SfFont = 'manrope' | 'lora' | 'rubik';
 export interface SfLine { a: number; b: number; t: string }
 export interface SfSubs { on: boolean; lang: 'ru' | 'en'; style: SfSubStyle; font: SfFont; lines: SfLine[]; own?: boolean }
+/** The video being shot (api/_safir.js): started at `at`; `prev` = the studio refused a setting and it is shot again with
+ *  its defaults; `last` = the last error of a download, tried again every minute. */
+export interface SfJob { model?: string; at?: string; est?: number; prev?: string; last?: string; miss?: number }
+/** The usual shooting time (2–10 min): the ≈ bar counts to 90% by 6 minutes, never further without the studio's answer. */
+export const SF_SHOOT_TYPICAL = 6 * 60;
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
   script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
     net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
     sound?: SfSound; subs?: SfSubs };
-  media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string };
+  media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null };
   pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string; container?: string; stats?: { likes?: number; comments?: number; shares?: number; views?: number } }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>>; late?: string };
   err: string; edited: string | null;
 }

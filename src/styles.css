@@ -11055,3 +11055,27 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .prg-ai .prg-st { font-size: 13px; padding: 4px 0; }
 .fp-aiw { max-width: 320px; margin: 18px auto 6px; width: 100%; }
 .bk-aiw { max-width: none; margin: 10px 0; }
+
+/* «Идёт сейчас» в шапке Штаба (09.12.2026, шаг 3 прогресса): pill under the tabs + a sheet with every background job */
+.hqr-pill { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 8px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--gold-soft) 55%, var(--surface)); color: var(--ink); font-size: 13px; text-align: left; }
+.hqr-pill b { flex: none; }
+.hqr-pill span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.hqr-pill em { font-style: normal; color: var(--ink-2); font-size: 18px; line-height: 1; }
+.hqr-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--green-2); box-shadow: 0 0 0 0 color-mix(in srgb, var(--green-2) 60%, transparent); animation: hqr-pulse 1.6s infinite; }
+@keyframes hqr-pulse { 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .hqr-dot { animation: none; } }
+.hqr-sheet { display: flex; flex-direction: column; gap: 10px; }
+.hqr-h b { display: block; font-size: 17px; }
+.hqr-h small { color: var(--ink-2); font-size: 12px; }
+.hqr-row { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.hqr-top { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.hqr-top > span { flex: 1; min-width: 0; }
+.hqr-top b { display: block; font-size: 14px; line-height: 1.3; }
+.hqr-top small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+.hqr-top em { font-style: normal; color: var(--ink-2); font-size: 18px; }
+.hqr-strip { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--ink-2); }
+.hqr-strip .ok { color: var(--green-2); }
+.hqr-strip .now { color: var(--ink); font-weight: 700; }
+.sf-row-bar { padding: 0 12px 10px; }
+.sf-shot-run { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.ktb-prog { margin: 4px 0; }

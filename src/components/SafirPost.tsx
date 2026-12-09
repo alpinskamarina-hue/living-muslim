@@ -7,10 +7,10 @@ import { createPortal } from 'react-dom';
 import { prayerTimes } from '../prayer';
 import type { Settings } from '../types';
 import { TeamFace } from './TeamFace';
-import { AiWork } from './Prog';
+import { AiWork, ProgBar, ProgSteps } from './Prog';
 import {
   SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
-  sfTgEdited, sfTgHtml, sfYt, SF_DEF_VIDEO, SF_SRC, type SafirState, type SfItem, type SfPlat,
+  sfTgEdited, sfTgHtml, sfYt, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat,
 } from '../safir';
 
 export const TZ = 'Europe/Amsterdam';
@@ -686,7 +686,7 @@ export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
       )}
       {x.kind === 'reel' && draft && x.status !== 'out' && x.status !== 'skip' && <AvBlock x={x} reload={reload} />}
       {x.kind === 'reel' && x.status === 'out' && x.media?.mix && x.media.mix !== 'none' && <p className="tiny">{mixNote(x)?.t}</p>}
-      {x.status === 'shoot' && <p className="tiny sf-wait">🎬 Снимается ({SF_VIDEO[x.model]?.n ?? x.model}, {x.dur} с). Обычно 2–10 минут.</p>}
+      {x.status === 'shoot' && <SfShoot x={x} />}
       {draft && <>
         <div className="sfp-tabs" role="tablist">
           {nets.map((p) => { const t = netState(x, p); return (
@@ -732,9 +732,10 @@ export function PostRow({ x, s, reload, open, onToggle }: { x: SfItem; s: SafirS
     <div className={`sfp-item sf-${x.status}${open ? ' on' : ''}`}>
       <button type="button" className="sfp-row" aria-expanded={open} onClick={onToggle}>
         <span className="tm">{dayOf(x.at).replace(/,? \d+$/, '')}<b>{hm(x.at)}</b></span>
-        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video ? '' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}</small><NetChips x={x} /></span>
+        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video ? '' : x.status === 'shoot' ? ' · снимается' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}</small><NetChips x={x} /></span>
         <span className={`go${['Снимать', 'Утвердить'].includes(main) ? ' p' : ''}`}>{open ? '▴' : main}</span>
       </button>
+      {x.status === 'shoot' && !open && <div className="sf-row-bar"><SfShoot x={x} brief /></div>}
       {open && <PostView x={x} s={s} reload={reload} />}
     </div>
   );
@@ -753,3 +754,35 @@ export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
 /** Ready and clean posts (every network passes its checks): one press puts them all on schedule. */
 export const sfClean = (x: SfItem) => (x.status === 'ready' || (x.status === 'script' && x.kind === 'tg')) && x.plats.every((p) => !sfBad(x, p));
 export { SF_PLAT };
+
+const mmss = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} с` : `${Math.floor(s / 60)} мин ${Math.round(s % 60)} с`);
+/** Seconds since an ISO time, ticking every second. */
+function useSince(iso?: string | null): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (!iso) return undefined; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [iso]);
+  const at = Date.parse(iso || '');
+  return at ? Math.max(0, (now - at) / 1000) : 0;
+}
+
+/** «Сафир снимает ролик» (09.12.2026, шаг 3 прогресса): steps + the ≈ bar by the usual time, the studio gives no percent. */
+export function SfShoot({ x, brief }: { x: SfItem; brief?: boolean }) {
+  const job = x.media?.job;
+  const sec = useSince(job?.at);
+  const frac = job?.at ? Math.min(0.9, Math.max(0.02, sec / SF_SHOOT_TYPICAL)) : 0.02;
+  const name = SF_VIDEO[job?.model || x.model]?.n ?? x.model;
+  const at = job?.at ? new Date(job.at).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }) : '';
+  const bar = <ProgBar est frac={frac} left={job?.at ? `идёт ${mmss(sec)} · обычно 2–10 мин` : 'обычно 2–10 мин'} />;
+  if (brief) return bar;
+  const late = sec > 15 * 60;
+  return (
+    <div className="sf-shot-run">
+      <ProgSteps
+        steps={['Сценарий и кадры', `Отправил в студию${at ? ` в ${at}` : ''}`, 'Снимается', 'Скачиваю видео', 'Накладываю звук и титры', 'Готово, пришлю пуш']}
+        now={2}
+        sub={{ 1: `${name} · ${x.dur} с · ≈ ${usd(job?.est ?? x.est)}`, 2: job?.prev ? 'Студия не приняла настройку, снимаю ещё раз с обычными' : job?.last ? `Скачать пока не вышло, пробую каждую минуту (${job.last.slice(0, 60)})` : undefined }}
+      />
+      {bar}
+      <p className="tiny">Знак ≈ значит «примерно по времени»: студия не сообщает точный процент.{late ? ' Дольше обычного: если за 45 минут не придёт, деньги вернутся и можно снять ещё раз.' : ''}</p>
+    </div>
+  );
+}

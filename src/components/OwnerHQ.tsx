@@ -39,6 +39,7 @@ import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
 import { TeamScheme } from './TeamScheme';
 import { tkAll, tkCounts } from '../teamTasks';
 import { lazyNamed } from '../lazy';
+import { HqRuns, serverRuns } from './HqRuns';
 import type { OfficeProps } from './HqOffice';
 
 // «Офис» (08.12.2026): the isometric hall of the team, its own chunk, only on a laptop (mockup /mnt/project-files/hq-office).
@@ -681,6 +682,17 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     return () => clearInterval(t);
   }, []);
   useEffect(() => { if (room) setView('team'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Идёт сейчас»: while a video is shot or Claude writes code, look again every 30 s (only Сафир and the tasks)
+  const runs = serverRuns(d.safir, d.rashid);
+  const busy = runs.length > 0;
+  useEffect(() => {
+    if (!busy) return undefined;
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      Promise.all([safirLoad(14).catch(() => null), rashidLoad(8).catch(() => null)]).then(([safir, rashid]) => setD((o) => ({ ...o, safir: safir ?? o.safir, rashid: rashid ?? o.rashid }))).catch(() => {});
+    }, 30000);
+    return () => clearInterval(t);
+  }, [busy]);
   // posts of people without the model's note: ask once per load, then show the notes
   const asked = useRef(new Set<number>());
   useEffect(() => {
@@ -706,6 +718,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
           </button>
         ))}
       </nav>
+      <HqRuns server={runs} openRoom={(id, v) => openRoom(id as AgentId, v)} />
       {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} openBoard={openBoard} />}
       {view === 'team' && (room ? <Room key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} sub={sub} setSub={setSub} decide={n} openInbox={() => go('inbox')} />)}
       {view === 'ask' && <TeamChat />}

@@ -457,6 +457,7 @@ export async function sortBooks(secret, client, { all = false, max = 200 } = {})
   const full = (await rpc('lm_kutubi_list', { p_secret: secret, p_all: all })) || [];
   const list = full.slice(0, max);
   let n = 0;
+  let last = '';
   for (let i = 0; i < list.length; i += SORT_BATCH) {
     const part = list.slice(i, i + SORT_BATCH);
     const lines = part.map((b) => `id ${b.id}: «${b.title}»${b.author ? ` — ${b.author}` : ''}${b.about ? `. ${clip(b.about, 160)}` : ''}${b.name && b.name !== b.title ? ` [file: ${clip(b.name, 80)}]` : ''}`).join('\n');
@@ -472,8 +473,9 @@ export async function sortBooks(secret, client, { all = false, max = 200 } = {})
     if (r.stop_reason === 'max_tokens') console.log('[kutubi] sort: answer cut, got', upds.length, 'of', part.length);
     if (upds.length) await srv(secret, { upd: upds });
     n += upds.length;
+    if (upds.length) last = upds[upds.length - 1].patch.title;
   }
-  return { n, left: Math.max(0, full.length - n) };
+  return { n, left: Math.max(0, full.length - n), last };
 }
 
 // ---------- the minute cron: the owner's search tasks ----------
