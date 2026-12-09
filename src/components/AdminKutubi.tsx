@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
+import { ProgBar } from './Prog';
+import { runEnd, runSet, useRuns } from '../hqRun';
 import {
   KB_AGES, KB_AUD, KB_DOW, KB_LIBS, KB_LIC, KB_SRC, KB_TOPIC, KB_TOPICS, kbMb, kbWaiting, kutubiAct, kutubiCfgSet, kutubiEdit, kutubiLoad, kutubiOp,
   type KbAge, type KbAud, type KbBook, type KbTopic, type KbCfg, type KbTask, type KutubiState,
@@ -121,27 +123,34 @@ function Sorting({ s, reload }: { s: KutubiState; reload: () => void }) {
   const [edit, setEdit] = useState<number | null>(null);
   const check = s.books.filter((b) => b.status !== 'off' && b.sorted && !b.fixed);
   const un = s.n.unsorted ?? s.books.filter((b) => b.status !== 'off' && !b.sorted && !b.fixed).length;
-  // a few books per call, so the owner sees it going: «Раскладываю… 12 из 28»
+  // a few books per call, so the owner sees it going: «Раскладываю… 12 из 28». The run lives in src/hqRun.ts, so
+  // «Идёт сейчас» in the Штаб header keeps it when the owner leaves the room (09.12.2026, шаг 3 прогресса).
+  const run = useRuns().find((r) => r.id === 'kutubi-sort');
   const sort = async () => {
     let done = 0;
     const all = un;
-    setBusy(`Раскладываю… 0 из ${all}`);
+    const step = (sub?: string) => runSet({ id: 'kutubi-sort', agent: 'kutubi', t: 'Кутуби раскладывает книги по полкам', sub, n: done, of: all });
+    setBusy('');
+    step();
     for (let i = 0; i < 20; i++) {
-      const r = await kutubiOp<{ n?: number; left?: number; error?: string }>({ act: 'sort', max: 6 }).catch(() => ({ n: 0, left: undefined, error: 'net' }));
-      if (r.error || !r.n) { setBusy(done ? `Разложил ${done}. Остальные не получилось, нажми ещё раз.` : 'Не получилось разложить, нажми ещё раз через минуту.'); break; }
+      const r = await kutubiOp<{ n?: number; left?: number; error?: string; last?: string }>({ act: 'sort', max: 6 }).catch(() => ({ n: 0, left: undefined, error: 'net', last: undefined }));
+      if (r.error || !r.n) { runEnd('kutubi-sort'); setBusy(done ? `Разложил ${done}. Остальные не получилось, нажми ещё раз.` : 'Не получилось разложить, нажми ещё раз через минуту.'); break; }
       done += r.n;
       reload();
-      if (!r.left) { setBusy(`✓ Разложил ${done}. Проверь ниже.`); break; }
-      setBusy(`Раскладываю… ${done} из ${all}`);
+      if (!r.left) { runEnd('kutubi-sort'); setBusy(`✓ Разложил ${done}. Проверь ниже.`); break; }
+      step(r.last ? `последняя: «${r.last}»` : undefined);
     }
+    runEnd('kutubi-sort');
   };
   const okAll = async () => { setBusy('…'); try { await kutubiEdit(0, { ok: true }); setBusy(''); reload(); } catch { setBusy('Не вышло'); } };
   if (!un && !check.length) return null;
   return (
     <div className="ktb-sort">
       <div className="hq-sec"><span>По полкам</span>{check.length > 0 && <i>{check.length}</i>}</div>
-      {un > 0 && <button type="button" className="pri-btn" disabled={busy.startsWith('Раскладываю')} onClick={() => void sort()}>Разложить по полкам · {un}</button>}
-      {busy && <p className="tiny">{busy}</p>}
+      {run ? <ProgBar frac={(run.n ?? 0) / Math.max(1, run.of ?? 1)} left={`Раскладываю… ${run.n ?? 0} из ${run.of ?? 0} книг`} cls="ktb-prog" />
+        : un > 0 && <button type="button" className="pri-btn" onClick={() => void sort()}>Разложить по полкам · {un}</button>}
+      {run?.sub && <p className="tiny">{run.sub}</p>}
+      {busy && !run && <p className="tiny">{busy}</p>}
       {check.map((b) => (
         <div key={b.id} className="ktb-sorted">
           <div>
@@ -153,7 +162,7 @@ function Sorting({ s, reload }: { s: KutubiState; reload: () => void }) {
           {edit === b.id && <SortEdit b={b} onDone={() => { setEdit(null); reload(); }} />}
         </div>
       ))}
-      {check.length > 0 && <button type="button" className="ghost-btn" disabled={busy.startsWith('Раскладываю') || busy === '…'} onClick={() => void okAll()}>✓ Всё верно</button>}
+      {check.length > 0 && <button type="button" className="ghost-btn" disabled={!!run || busy === '…'} onClick={() => void okAll()}>✓ Всё верно</button>}
     </div>
   );
 }
