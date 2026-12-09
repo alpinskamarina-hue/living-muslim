@@ -281,7 +281,7 @@ export default async function handler(req, res) {
 
   // Пауза помощников (Штаб → Команда, api/_pause.js): «run now» and model work of a paused assistant are refused;
   // the buttons on what it already made (publish, send, approve) still work.
-  const PAUSE_ACTS = { hakim: null, hq: null, katiba: ['morning', 'new', 'rewrite'], amin: ['check', 'redraft'], khazin: ['check', 'digest'], khabar: ['run', 'digest', 'check', 'rewrite', 'translate'], bashir: ['run', 'fix'], safir: ['plan', 'replan', 'preview', 'run', 'fix', 'redo', 'shoot', 'igfit'], rashid: ['run', 'chat'], muhtasib: ['run'] };
+  const PAUSE_ACTS = { hakim: null, hq: null, katiba: ['morning', 'new', 'rewrite'], amin: ['check', 'redraft'], khazin: ['check', 'digest'], khabar: ['run', 'digest', 'check', 'rewrite', 'translate'], bashir: ['run', 'fix'], safir: ['plan', 'replan', 'preview', 'run', 'fix', 'redo', 'shoot', 'igfit', 'fit'], rashid: ['run', 'chat'], muhtasib: ['run'] };
   if (b.op in PAUSE_ACTS && (PAUSE_ACTS[b.op] === null || PAUSE_ACTS[b.op].includes(b.act))) {
     const agent = b.op === 'hq' ? 'khadija' : b.op;
     const p = await pausedNow(agent);

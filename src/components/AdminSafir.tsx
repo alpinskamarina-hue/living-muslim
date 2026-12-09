@@ -7,326 +7,12 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import {
-  SF_DEF_VIDEO, SF_PLAT, SF_PLATS, SF_SRC, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIgCaption, sfIsIg, sfTgEdited, sfTgHtml, sfWaiting,
+  SF_DEF_VIDEO, SF_PLAT, SF_VIDEO, safirAct, safirCfgSet, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfWaiting,
   type SafirState, type SfCfg, type SfItem, type SfPlat,
 } from '../safir';
+import { ItemCard, NetChips, PostRow, errText, hm, sfClean, usd, when } from './SafirPost';
 
-const TZ = 'Europe/Amsterdam';
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ru-RU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
-const dayOf = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('ru-RU', { timeZone: TZ, weekday: 'short', day: 'numeric' }) : '');
-const usd = (n: number) => `$${Number(n || 0).toFixed(2)}`;
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
-/** «2026-12-14T19:00» in Amsterdam for <input type="datetime-local">, and back. */
-const toLocal = (iso: string | null) => {
-  if (!iso) return '';
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
-};
-const fromLocal = (v: string) => {
-  const guess = Date.parse(`${v}:00Z`);
-  const back = Date.parse(`${toLocal(new Date(guess).toISOString())}:00Z`);
-  return new Date(guess - (back - guess)).toISOString();
-};
-const ERR: Record<string, string> = {
-  budget: 'Не хватает месячного лимита. Подними лимит в «Комнате» или выбери модель дешевле.', state: 'Уже изменилось. Обнови страницу.',
-  paused: 'Сафир на паузе. Включи в Штабе → Команда.', nosecret: 'На тестовой ссылке Сафир не работает с базой: проверь на сайте после «выложи».',
-  noapp: 'Сначала впиши ключи приложения (ID и секрет).', igid: 'ID профиля Instagram — только цифры (Meta Business → Профили Instagram).', igtoken: 'Meta не приняла ключ. Проверь, что системному пользователю выданы профиль Instagram и приложение.', nochat: 'Впиши канал, например @livingmuslim.', model: 'Не получилось, попробуй ещё раз через минуту.',
-  owner: 'Только для владельца.', net: 'Нет связи.',
-};
-const errText = (r: { error?: string; text?: string; detail?: string }) => r.text || ERR[r.error || ''] || `Не получилось: ${r.detail || r.error}`;
-
-function Plats({ x }: { x: Pick<SfItem, 'plats'> }) {
-  return <span className="sf-pl">{x.plats.map((p) => <i key={p} className={`p-${p}`}>{SF_PLAT[p][1]}</i>)}</span>;
-}
-
-// ===== how it will look =====
-
-/** «Так будет в Instagram»: the profile line, the picture cut to 4:5 (a reel 9:16), the caption up to «ещё», and the checks of the standards. */
-function IgLook({ x, reload }: { x: SfItem; reload?: () => void }) {
-  const [i, setI] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [say, setSay] = useState('');
-  const [more, setMore] = useState(false);
-  const sc = x.script || {};
-  const reel = x.kind === 'reel';
-  const pics = reel ? [x.media?.cover || sc.frames?.[0]?.img || ''] : (sc.slides?.length ? sc.slides.map((z) => z.img) : [x.media?.img || '']);
-  const c = sfIgCaption(x);
-  if (!pics[0] && !c.body) return null;
-  const cur = pics[Math.min(i, pics.length - 1)];
-  const first = c.body.split('\n')[0];
-  const cut = c.body.length > 125 ? c.body.slice(0, 125).replace(/\s+\S*$/, '') : c.body;
-  const checks: [boolean, string][] = [
-    [true, reel ? 'Видео 9:16 (Reels), уходит и в ленту' : `Фото 4:5, 1080×1350, JPEG — Сафир обрежет и сожмёт сам${pics.length > 1 ? ` · ${pics.length} в карусели (до 10)` : ''}`],
-    [!!pics[0], pics[0] ? 'Картинка есть' : 'Нет картинки: в Instagram пост без картинки не выйдет'],
-    [c.len <= 2200, `Подпись ${c.len} из 2200 знаков`],
-    [first.length <= 125, `Первая строка ${first.length} знаков${first.length > 125 ? ': длиннее 125, крючок обрежется до «ещё»' : ' — видна целиком до «ещё»'}`],
-    [c.nTags <= 30, `Хэштегов ${c.nTags} из 30`],
-    [true, 'Ссылки в тексте Instagram не открывает: вместо них «👉 Ссылка в профиле»'],
-    [!/[\u0600-\u06FF]/.test(first), /[\u0600-\u06FF]/.test(first) ? 'Первая строка по-арабски: крючок до «ещё» должен быть по-русски' : 'Только русский'],
-    [c.nTags > 0, c.nTags ? 'Хэштеги есть' : 'Нет хэштегов: пост хуже находят'],
-  ];
-  const bad = checks.slice(2).some(([ok]) => !ok);
-  const fit = async () => {
-    setBusy(true); setSay('');
-    const r = await safirOp({ act: 'igfit', id: x.id });
-    setBusy(false);
-    if (r.error) setSay(errText(r)); else { setSay('Переписал под стандарты Instagram.'); setMore(false); reload?.(); }
-  };
-  const canFit = reload && ['plan', 'todo', 'script', 'ready', 'sched'].includes(x.status);
-  return (
-    <div className="sf-igl">
-      <div className="hq-sec"><span>Так будет в Instagram</span></div>
-      <div className={`sf-igp${reel ? ' reel' : ''}`}>
-        <div className="sf-igp-hd"><i>LM</i><b>livingmuslimapp</b><span>•••</span></div>
-        <div className="sf-igp-pic">
-          {reel && x.media?.video ? <video src={x.media.video} muted playsInline controls preload="metadata" poster={pics[0]} /> : cur ? <img src={cur} alt="" loading="lazy" /> : <div className="sf-noimg">нет картинки</div>}
-          {pics.length > 1 && <><button type="button" className="prev" disabled={i === 0} onClick={() => setI(i - 1)}>‹</button><button type="button" className="next" disabled={i >= pics.length - 1} onClick={() => setI(i + 1)}>›</button><span className="n">{i + 1}/{pics.length}</span></>}
-          {reel && <span className="sf-igp-reel">▶ Reels</span>}
-        </div>
-        <div className="sf-igp-act"><span>♡</span><span>💬</span><span>➤</span><span className="r">🔖</span></div>
-        {pics.length > 1 && <div className="sf-ig-dots">{pics.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>}
-        <p className="sf-igp-cap"><b>livingmuslimapp</b> {more ? <>{c.body}{c.tags && <><br /><br /><span className="tg">{c.tags}</span></>}</> : <>{cut}{c.body.length > cut.length || c.tags ? <>… <button type="button" className="link-btn" onClick={() => setMore(true)}>ещё</button></> : null}</>}</p>
-      </div>
-      <ul className="sf-igchk">{checks.map(([ok, t]) => <li key={t} className={ok ? 'ok' : 'no'}>{ok ? '✓' : '⚠'} {t}</li>)}</ul>
-      {canFit && <div className="sf-igfit">
-        <button type="button" className={bad ? 'pri-btn' : 'ghost-btn'} disabled={busy} onClick={fit}>{busy ? 'Переписываю…' : bad ? 'Переписать под стандарты' : 'Переписать для Instagram'}</button>
-        {bad && !busy && <small>Сафир перепишет подпись: крючок до 125 знаков, без ссылок, хэштеги. Telegram не изменится.</small>}
-        {say && <small role="status">{say}</small>}
-      </div>}
-    </div>
-  );
-}
-
-/** The whole post as it will go out: the storyboard and caption of a reel, the carousel of an Instagram post, the channel post. */
-function Look({ x, reload }: { x: SfItem; reload?: () => void }) {
-  const sc = x.script || {};
-  const caption = (sc.caption || sc.caption_en || sc.tags?.length) ? (
-    <div className="sf-cap"><small>Подпись{sc.title ? ` · ${sc.title}` : ''}</small><p>{sc.caption}</p>{sc.caption_en && <p className="en">{sc.caption_en}</p>}{sc.tags?.length ? <p className="tags">{sc.tags.map((t) => `#${t}`).join(' ')}</p> : null}</div>
-  ) : null;
-  if (x.kind === 'reel') return <>
-    {sc.frames?.length ? <>
-      {sc.hook && <p className="sf-hook"><b>Первые 2 секунды:</b> {sc.hook}</p>}
-      <div className="sf-frames">{sc.frames.map((f, k) => (
-        <figure key={k}>{f.img ? <img src={f.img} alt={f.d} loading="lazy" /> : <div className="sf-noimg">кадр не нарисован</div>}<figcaption><b>{f.t}</b> {f.d}</figcaption></figure>
-      ))}</div>
-    </> : null}
-    {x.media?.video && <video className="sf-video" src={x.media.video} controls playsInline preload="metadata" poster={x.media.cover} />}
-    {caption}
-    {x.plats.includes('ig') && sc.caption && <IgLook x={x} reload={reload} />}
-  </>;
-  if (sfIsIg(x)) {
-    const sl = sc.slides || [];
-    if (!sl.length) return null;
-    return <IgLook x={x} reload={reload} />;
-  }
-  if (!sc.text) return null;
-  // as in the channel: the HTML the server made (its words are escaped there), or the old plain text by paragraphs
-  const html = sc.html && !sfTgEdited(x) ? (/\n\n/.test(sc.html) ? sc.html : sc.html.replace(/\n(?!— )/g, '\n\n')) : sfTgHtml(x, sc.text, sc.parts);
-  return <>
-    <div className="sf-post sf-tgp">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p dangerouslySetInnerHTML={{ __html: html }} /></div>
-    {x.plats.includes('ig') && <IgLook x={x} reload={reload} />}
-  </>;
-}
-
-/** «Редактировать текст»: the words right in the post. A channel post is one text (an empty line = a new paragraph);
- * an Instagram post and a reel have the caption and the tags. */
-function EditText({ x, onDone }: { x: SfItem; onDone: () => void }) {
-  const sc = x.script || {};
-  const tg = x.kind === 'tg' && !sfIsIg(x);
-  const [text, setText] = useState(tg ? sc.text || '' : sc.caption || '');
-  const [tags, setTags] = useState((sc.tags || []).map((t) => `#${String(t).replace(/^#/, '')}`).join(' '));
-  const [igc, setIgc] = useState(tg ? sc.caption || '' : '');
-  const [busy, setBusy] = useState(false);
-  const save = async () => {
-    setBusy(true);
-    const patch: Record<string, unknown> = tg ? { text: text.trim(), ...(sc.caption ? { caption: igc.trim() } : {}) } : { caption: text.trim(), tags: tags.split(/[\s,]+/).map((t) => t.replace(/^#/, '')).filter(Boolean).slice(0, 30) };
-    const r = await safirEdit(x.id, patch).catch(() => null);
-    setBusy(false);
-    if (!r) { alert('Не сохранилось. Обнови страницу.'); return; }
-    onDone();
-  };
-  const rows = Math.min(24, Math.max(8, text.split('\n').length + 2));
-  return (
-    <div className="sf-edit">
-      <p className="tiny">{tg ? 'Пустая строка — новый абзац. Первая короткая строка — жирный заголовок. Строку с 👉 оставь: это ссылка, её текст можно поменять.' : 'Первая строка видна до «ещё» (до 125 знаков). Ссылки Instagram не открывает: Сафир заменит их на «👉 Ссылка в профиле».'}</p>
-      <textarea value={text} rows={rows} maxLength={tg ? 4000 : 2200} onChange={(e) => setText(e.target.value)} />
-      {!tg && <label className="sf-tags">Хэштеги<input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="#ислам #коран" /></label>}
-      {tg && sc.caption && <label className="sf-tags">Подпись в Instagram (своя, после «Переписать под стандарты»)<textarea value={igc} rows={8} maxLength={2200} onChange={(e) => setIgc(e.target.value)} /></label>}
-      {tg && text.trim() && <div className="sf-post sf-tgp"><small>Так будет в Telegram</small><p dangerouslySetInnerHTML={{ __html: sfTgHtml(x, text, sc.parts) }} /></div>}
-      <div className="kt-acts">
-        <button type="button" className="p" disabled={busy || !text.trim()} onClick={save}>{busy ? '…' : 'Сохранить'}</button>
-        <button type="button" disabled={busy} onClick={onDone}>Отмена</button>
-      </div>
-    </div>
-  );
-}
-
-/** One item of the plan, opened: its draft, «Поправить», «Убрать». */
-function PlanItem({ x, reload }: { x: SfItem; reload: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [fix, setFix] = useState(false);
-  const [edit, setEdit] = useState(false);
-  const [say, setSay] = useState('');
-  const draft = sfHasDraft(x);
-  const now = async () => {
-    setBusy(true); setSay('');
-    const r = await safirOp({ act: 'preview', id: x.id });
-    setBusy(false);
-    if (r.error) setSay(errText(r)); else reload();
-  };
-  return (
-    <div className="sf-open">
-      <p className="sf-idea">{x.idea}<small> · {SF_SRC[x.src] ?? x.src} · ведёт на {x.link} · {when(x.at)}</small></p>
-      {draft ? <Look x={x} reload={reload} /> : <div className="sf-wait-d">
-        <p className="tiny">{busy ? (x.kind === 'reel' ? 'Пишу сценарий и рисую кадры, около минуты…' : 'Пишу пост и рисую картинку…') : 'Черновик ещё пишется: Сафир дописывает план по 2 пункта каждые 5 минут.'}</p>
-        <button type="button" className="ghost-btn" disabled={busy} onClick={now}>{busy ? '…' : 'Показать сейчас'}</button>
-      </div>}
-      {x.err && <p className="bs-warn">{x.err}</p>}
-      {say && <p className="tiny" role="status">{say}</p>}
-      {fix && <Fix x={x} onSaved={reload} />}
-      {edit && <EditText x={x} onDone={() => { setEdit(false); reload(); }} />}
-      <div className="kt-acts">
-        {draft && !edit && <button type="button" disabled={busy} onClick={() => setEdit(true)}>Редактировать текст</button>}
-        {draft && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
-        <button type="button" disabled={busy} onClick={() => safirAct(x.id, 'skip').then(reload)}>Убрать</button>
-      </div>
-    </div>
-  );
-}
-
-// ===== one item =====
-
-const FIX_REEL = ['Короче подпись', 'Другой первый кадр', 'Теплее', 'Добавь английский', 'Без людей в кадре'];
-const FIX_TG = ['Короче', 'Теплее', 'Другая картинка', 'Без картинки', 'Другой аят'];
-const FIX_IG = ['Короче подпись', 'Другие картинки', 'Больше слайдов', 'Теплее', 'Добавь английский'];
-const kindLabel = (x: SfItem, short = false) => (x.kind === 'reel' ? (short ? '▶' : '▶ Ролик') : sfIsIg(x) ? (short ? 'IG' : 'IG пост') : (short ? 'TG' : 'TG пост'));
-const kindCls = (x: SfItem) => (x.kind === 'reel' ? 'k-reel' : sfIsIg(x) ? 'k-ig' : 'k-tg');
-
-function Fix({ x, onSaved }: { x: SfItem; onSaved: () => void }) {
-  const [q, setQ] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [say, setSay] = useState('');
-  const ask = async (t: string, redo = false) => {
-    t = t.trim();
-    if ((!t && !redo) || busy) return;
-    setBusy(true); setSay('');
-    const r = await safirOp({ act: redo ? 'redo' : 'fix', id: x.id, ask: t });
-    setBusy(false);
-    if (r.error) setSay(errText(r)); else { setQ(''); setSay('Готово, переписал.'); onSaved(); }
-  };
-  return (
-    <div className="kt-fix">
-      {say && <p className="her"><TeamFace id="safir" size={20} />{say}</p>}
-      {busy && <p className="her">Переписываю и перерисовываю кадры…</p>}
-      <div className="kt-chips">{(x.kind === 'reel' ? FIX_REEL : sfIsIg(x) ? FIX_IG : FIX_TG).map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}
-        <button type="button" disabled={busy} onClick={() => ask('', true)}>Написать заново</button></div>
-      <form className="hk-input" onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
-        <textarea value={q} rows={1} maxLength={600} onChange={(e) => setQ(e.target.value)} placeholder="Что изменить…" />
-        <button type="submit" className="pri-btn" disabled={busy || !q.trim()}>➤</button>
-      </form>
-    </div>
-  );
-}
-
-/** Places and time before «Опубликовать». */
-function When({ x, conn, onSaved }: { x: SfItem; conn: SafirState['conn']; onSaved: () => void }) {
-  const [at, setAt] = useState(toLocal(x.at));
-  const can = (p: SfPlat) => (p === 'tg' ? true : p === 'yt' ? conn.yt.ok : conn.ig.ok);
-  const toggle = async (p: SfPlat) => {
-    const n = x.plats.includes(p) ? x.plats.filter((y) => y !== p) : [...x.plats, p];
-    if (!n.length) return;
-    await safirEdit(x.id, { plats: n }).catch(() => alert('Не сохранилось.')); onSaved();
-  };
-  return (
-    <div className="sf-when">
-      <div className="sf-to">{(x.kind === 'reel' ? SF_PLATS : sfIsIg(x) ? ['ig'] as SfPlat[] : (x.media?.img ? ['tg', 'ig'] as SfPlat[] : ['tg'] as SfPlat[])).map((p) => (
-        <button key={p} type="button" aria-pressed={x.plats.includes(p)} onClick={() => toggle(p)} className={can(p) ? '' : 'no'}>
-          {SF_PLAT[p][0]}{!can(p) && <small>не подключён</small>}
-        </button>))}</div>
-      <label className="sf-at">Когда (Амстердам)
-        <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} onBlur={() => { if (at && at !== toLocal(x.at)) void safirEdit(x.id, { at: fromLocal(at) }).then(onSaved); }} />
-      </label>
-    </div>
-  );
-}
-
-export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: () => void }) {
-  const [fix, setFix] = useState(false);
-  const [edit, setEdit] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [say, setSay] = useState('');
-  const sc = x.script || {};
-  const model = SF_VIDEO[x.model] ? x.model : (s.cfg.model && SF_VIDEO[s.cfg.model] ? s.cfg.model : SF_DEF_VIDEO);
-  const dur = sfFitDur(model, x.dur || s.cfg.dur || 8);
-  const act = async (a: 'go' | 'skip' | 'back' | 'plan_ok' | 'now') => {
-    setBusy(true); setSay('');
-    try {
-      // «Опубликовать сейчас»: a scheduled one is taken back first, then it goes with the time «now» (the minute cron sends it)
-      if (a === 'now' && x.status === 'sched') await safirAct(x.id, 'back');
-      if ((a === 'go' || a === 'now') && (x.status === 'fail' || Object.keys(x.pub?.err || {}).length)) await safirOp({ act: 'unerr', id: x.id, to: x.status === 'fail' ? (x.kind === 'reel' ? 'ready' : 'script') : undefined });
-      const r = a === 'now' ? await safirAct(x.id, 'go', new Date().toISOString()) : await safirAct(x.id, a);
-      if (r?.r !== 'ok') alert('Не получилось. Обнови страницу.');
-      else if (a === 'now') setSay('Отправляю: выйдет в течение минуты.');
-    } catch { alert('Нет связи.'); }
-    setBusy(false); reload();
-  };
-  const shoot = async () => {
-    setBusy(true); setSay('');
-    const r = await safirOp<{ est?: number }>({ act: 'shoot', id: x.id });
-    setBusy(false);
-    setSay(r.error ? errText(r) : `Снимаю. Видео будет через 2–10 минут, пришлю пуш. Списано ≈ ${usd(r.est ?? 0)}.`);
-    reload();
-  };
-  const setModel = async (m: string, d = dur) => { await safirEdit(x.id, { model: m, dur: sfFitDur(m, d), est: sfEst(m, d) }).catch(() => {}); reload(); };
-  const errs = Object.entries(x.pub?.err || {}) as [SfPlat, { n: number; m: string }][];
-  return (
-    <div className={`kt-dr sf-dr sf-${x.status}`}>
-      <div className="kt-hd">
-        <span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>
-        <b className="sf-top">{x.topic}</b>
-        <span className="kt-tm">{when(x.at)}</span>
-      </div>
-      <p className="sf-idea">{x.idea}<small> · {SF_SRC[x.src] ?? x.src} · {x.link}</small></p>
-      {x.status === 'todo' && <p className="tiny">✍ Сафир пишет сценарий и рисует кадры (несколько минут).</p>}
-
-      <Look x={x} reload={reload} />
-
-      {x.kind === 'reel' && ['script', 'ready', 'fail'].includes(x.status) && sc.video_prompt && (
-        <div className="sf-models">
-          <div className="hq-sec"><span>{x.status === 'ready' ? 'Снять заново' : 'Чем снимать'}</span><i>{dur} с</i></div>
-          {Object.entries(SF_VIDEO).map(([k, m]) => (
-            <button key={k} type="button" aria-pressed={k === model} onClick={() => setModel(k)}>
-              <span>{m.n}<small>{m.note}</small></span><b>{usd(sfEst(k, dur))}</b>
-            </button>))}
-          {!SF_VIDEO[model].durs && <div className="hq-tri">{[10, 15, 20, 30].map((d) => <button key={d} type="button" aria-pressed={dur === d} onClick={() => setModel(model, d)}>{d} с</button>)}</div>}
-          <p className="tiny">Без музыки и без надписей в кадре: модель их не делает. Звук и текст поверх видео добавим следующим шагом.</p>
-        </div>
-      )}
-      {x.status === 'shoot' && <p className="tiny sf-wait">🎬 Снимается ({SF_VIDEO[x.model]?.n ?? x.model}, {x.dur} с). Обычно 2–10 минут.</p>}
-      {(['ready', 'sched'].includes(x.status) || (x.kind === 'tg' && x.status === 'script')) && <When x={x} conn={s.conn} onSaved={reload} />}
-      {x.err && x.status !== 'out' && <p className="bs-warn">{x.err}</p>}
-      {say && <p className="tiny" role="status">{say}</p>}
-      {fix && <Fix x={x} onSaved={reload} />}
-      {edit && <EditText x={x} onDone={() => { setEdit(false); reload(); }} />}
-
-      <div className="kt-acts">
-        {x.status === 'plan' && <><button type="button" className="p" disabled={busy} onClick={() => act('plan_ok')}>Утвердить</button><button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button></>}
-        {x.kind === 'reel' && x.status === 'script' && <button type="button" className="p" disabled={busy} onClick={shoot}>Снимать · {usd(sfEst(model, dur))}</button>}
-        {x.kind === 'reel' && x.status === 'fail' && x.script?.video_prompt && !x.media?.video && <button type="button" className="p" disabled={busy} onClick={shoot}>Снять ещё раз · {usd(sfEst(model, dur))}</button>}
-        {(x.status === 'ready' || (x.kind === 'tg' && x.status === 'script')) && <><button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать сейчас</button><button type="button" disabled={busy} onClick={() => act('go')}>По расписанию · {when(x.at)}</button></>}
-        {x.status === 'fail' && (x.kind === 'tg' ? Boolean(x.script?.text || x.script?.slides?.length) : Boolean(x.media?.video)) && <button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать сейчас</button>}
-        {x.kind === 'reel' && x.status === 'ready' && <button type="button" disabled={busy} onClick={shoot}>Снять заново</button>}
-        {['script', 'ready', 'fail', 'sched'].includes(x.status) && sfHasDraft(x) && !edit && <button type="button" disabled={busy} onClick={() => setEdit(true)}>Редактировать текст</button>}
-        {['script', 'ready', 'fail'].includes(x.status) && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
-        {['todo', 'script', 'ready', 'fail'].includes(x.status) && <button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button>}
-      </div>
-      {x.status === 'sched' && <div className="kt-done"><span>⏱ Выйдет {when(x.at)} · <Plats x={x} /></span>{Date.parse(x.at || '') > Date.now() + 60000 && <button type="button" className="link-btn" disabled={busy} onClick={() => act('now')}>Сейчас</button>}<button type="button" className="link-btn" disabled={busy} onClick={() => act('back')}>Отменить</button></div>}
-      {x.status === 'out' && <div className="kt-done sf-out"><span>✓ Вышло {when(x.at)}</span>{SF_PLATS.filter((p) => x.pub?.[p]?.url || x.pub?.[p]?.id).map((p) => x.pub[p]?.url ? <a key={p} href={x.pub[p]!.url} target="_blank" rel="noopener">{SF_PLAT[p][0]}</a> : <span key={p}>{SF_PLAT[p][0]} ✓</span>)}</div>}
-      {errs.length > 0 && <p className="tiny hk-warn">{errs.map(([p, e]) => `${SF_PLAT[p][0]}: ${e.m}${e.n >= 3 ? ' (3 попытки, сдался)' : ''}`).join(' · ')}</p>}
-      {x.status === 'skip' && <div className="kt-done"><span>Убрано</span><button type="button" className="link-btn" disabled={busy} onClick={() => act('back')}>Вернуть</button></div>}
-    </div>
-  );
-}
 
 export interface SfCard { key: string; tag: [string, string]; rank: number; node: JSX.Element }
 /** Everything of Сафир that waits for the owner, for «Решить». */
@@ -376,16 +62,9 @@ function PlanBlock({ s, reload, short = false }: { s: SafirState; reload: () => 
       <div className="kt-hd"><TeamFace id="safir" size={22} /><b>План недели{week ? ` · ${weekName(week)}` : ''}</b><span className="kt-tm">≈ {usd(est)} если снять всё</span></div>
       {s.st?.plan_say && <p className="sf-idea">{s.st.plan_say}</p>}
       <p className="tiny">{n.reel} {n.reel === 1 ? 'ролик' : 'ролика'} (Instagram Reels, YouTube Shorts, Telegram) · {n.ig} в Instagram · {plan.length - n.reel - n.ig} в Telegram. {short ? '' : `Нажми на строку, чтобы открыть пост целиком. Черновики готовы: ${ready} из ${plan.length}.`}</p>
-      <div className="sf-days">{plan.map((x) => (
-        <div key={x.id} className={`sf-item${open === x.id ? ' on' : ''}`}>
-          <button type="button" className="sf-row" disabled={short} aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>
-            <span className="d">{dayOf(x.at)}</span>
-            <span className={`sf-k ${kindCls(x)}`}>{kindLabel(x, true)}</span>
-            <span className="t">{x.topic}{!short && <small>{x.idea}</small>}</span>
-            <span className="r"><Plats x={x} /><b>{x.est ? usd(x.est) : '¢'}</b>{!short && <i>{sfHasDraft(x) ? (open === x.id ? '▴' : '▾') : '…'}</i>}</span>
-          </button>
-          {open === x.id && <PlanItem x={x} reload={reload} />}
-        </div>))}</div>
+      {short ? <div className="sf-days">{plan.map((x) => (
+        <div key={x.id} className="sf-row"><span className="d">{hm(x.at)}</span><span className="t">{x.topic}</span><NetChips x={x} /></div>))}</div>
+        : <div className="sfp-list">{plan.map((x) => <PostRow key={x.id} x={x} s={s} reload={reload} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)} />)}</div>}
       <p className="tiny">Утвердить = бесплатно: черновики уже написаны (центы). Платишь за видео только кнопкой «Снимать» у ролика.</p>
       {say && <p className="tiny" role="status">{say}</p>}
       {redo && !short && <div className="sf-redo">
@@ -424,16 +103,16 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
     setMsg(r.error ? errText(r) : r.ok ? `Готово: «${r.title}», бот может публиковать.` : `Пока нет: ${r.err}`);
     reload();
   };
-  const connect = async (p: 'yt' | 'ig') => {
+  const connect = async (p: 'yt' | 'ig' | 'fb') => {
     setBusy(true); setMsg('');
     if (id.trim() || sec.trim()) await safirCfgSet({ apps: { [p]: { id: id.trim() || String(s.cfg.apps?.[p]?.id || ''), secret: sec.trim() } } }).catch(() => {});
     const r = await safirOp<{ url?: string; ok?: boolean; name?: string; m?: string }>({ act: 'auth', p });
     setBusy(false);
     if (r.url) window.location.href = r.url;
-    else if (r.ok) { setMsg(`Instagram подключён ✓ @${r.name || ''}`); setId(''); setSec(''); reload(); }
+    else if (r.ok) { setMsg(p === 'fb' ? `Facebook подключён ✓ ${r.name || ''}` : `Instagram подключён ✓ @${r.name || ''}`); setId(''); setSec(''); reload(); }
     else setMsg(r.m ? `${errText(r)} (${r.m})` : errText(r));
   };
-  const app = (p: 'yt' | 'ig') => s.cfg.apps?.[p];
+  const app = (p: 'yt' | 'ig' | 'fb') => s.cfg.apps?.[p];
   const row = (p: SfPlat, sub: string, ok: boolean) => (
     <button type="button" className={`sf-place${ok ? ' ok' : ''}`} onClick={() => { setOpen(open === p ? '' : p); setMsg(''); setId(''); setSec(''); }}>
       <i className={`p-${p}`}>{SF_PLAT[p][1]}</i><span>{SF_PLAT[p][0]}<small>{sub}</small></span><b>{ok ? 'готово ✓' : 'Подключить ›'}</b>
@@ -454,6 +133,20 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
           <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('ig')?.id ? `ID: ${app('ig')?.id}` : 'ID профиля Instagram (цифры)'} inputMode="numeric" />
           <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('ig')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} type="password" autoComplete="off" />
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('ig')}>Подключить Instagram</button>{s.conn.ig.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'ig' }).then(reload)}>Отключить</button>}</div>
+        </div>
+      )}
+      {row('fb', s.conn.fb?.ok ? `${s.conn.fb.name} · посты, карусели, Reels` : 'страница Living Muslim', Boolean(s.conn.fb?.ok))}
+      {open === 'fb' && (
+        <div className="sf-how">
+          <ol>
+            <li>Из Facebook-аккаунта на hello@ создай страницу «Living Muslim» (категория «Приложение»): <a href="https://www.facebook.com/pages/create" target="_blank" rel="noopener">facebook.com/pages/create</a>.</li>
+            <li>Добавь страницу в бизнес-портфолио Living Muslim: <a href="https://business.facebook.com/latest/settings/pages" target="_blank" rel="noopener">Meta Business → Страницы</a>.</li>
+            <li>«Системные пользователи» → Safir → «Назначить объекты» → страница, полный доступ: <a href="https://business.facebook.com/latest/settings/system_users" target="_blank" rel="noopener">Системные пользователи</a>.</li>
+            <li>«Сгенерировать маркер» (срок «Никогда»): к прежним правам Instagram добавь <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>. Вставь сюда и нажми «Подключить». Этот же маркер подойдёт и для Instagram.</li>
+          </ol>
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('fb')?.id ? `ID страницы: ${app('fb')?.id}` : 'ID страницы (можно пусто: найду сам)'} inputMode="numeric" />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('fb')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} type="password" autoComplete="off" />
+          <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('fb')}>Подключить Facebook</button>{s.conn.fb?.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'fb' }).then(reload)}>Отключить</button>}</div>
         </div>
       )}
       {row('yt', s.conn.yt.ok ? `${s.conn.yt.name} · Shorts` : 'вертикальные до 60 с', s.conn.yt.ok)}
@@ -512,6 +205,7 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       <div className="hq-rule"><b>Лимит в месяц на картинки и видео</b><div className="hq-tri">{[15, 40, 120].map((n) => <button key={n} type="button" aria-pressed={budget === n} onClick={() => set({ budget: n })}>${n}</button>)}</div><small>У лимита Сафир останавливается и спрашивает. $15 эконом, $40 советую, $120 ролик каждый день.</small></div>
       <div className="hq-rule"><b>Роликов в неделю</b><div className="hq-tri">{[1, 2, 3, 5].map((n) => <button key={n} type="button" aria-pressed={(c.reels ?? 2) === n} onClick={() => set({ reels: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>Постов в Instagram в неделю</b><div className="hq-tri">{[0, 2, 3, 5].map((n) => <button key={n} type="button" aria-pressed={(c.igs ?? 2) === n} onClick={() => set({ igs: n })}>{n}</button>)}</div><small>Карусели из 2–5 картинок с подписью. Ролики и так идут в Instagram Reels.</small></div>
+      {s.conn.fb?.ok && <div className="hq-rule"><b>Facebook в плане</b><div className="hq-tri"><button type="button" aria-pressed={c.fb_auto !== false} onClick={() => set({ fb_auto: true })}>Каждый пост</button><button type="button" aria-pressed={c.fb_auto === false} onClick={() => set({ fb_auto: false })}>Только когда включу</button></div><small>Сафир сразу пишет и свой текст для Facebook (≈ $0.005 за пост). В каждом посте Facebook можно выключить.</small></div>}
       <div className="hq-rule"><b>Постов в Telegram в неделю</b><div className="hq-tri">{[3, 7, 14].map((n) => <button key={n} type="button" aria-pressed={(c.tgs ?? 7) === n} onClick={() => set({ tgs: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>Модель видео по умолчанию</b><div className="sf-models">{Object.entries(SF_VIDEO).map(([k, m]) => <button key={k} type="button" aria-pressed={(c.model || SF_DEF_VIDEO) === k} onClick={() => set({ model: k, dur: sfFitDur(k, c.dur || 8) })}><span>{m.n}<small>{m.note}</small></span><b>{usd(sfEst(k, c.dur || 8))}</b></button>)}</div></div>
       <div className="hq-rule"><b>Аят дня в Telegram</b><div className="hq-tri"><button type="button" aria-pressed={!c.tg_auto} onClick={() => set({ tg_auto: false })}>Спрашивать меня</button><button type="button" aria-pressed={Boolean(c.tg_auto)} onClick={() => set({ tg_auto: true })}>Аят сам</button></div><small>«Аят сам»: пост с аятом выходит в своё время без тебя. Текст аята и перевод берутся из Корана в приложении, ИИ их не пишет. Хадисы и всё остальное только после «Опубликовать».</small></div>
@@ -555,15 +249,64 @@ function Hire({ s, onDone }: { s: SafirState; onDone: () => void }) {
 }
 
 const CB: Record<string, string> = {
-  'yt-ok': 'YouTube подключён ✓', 'ig-ok': 'Instagram подключён ✓', 'yt-nochannel': 'Вход есть, но у аккаунта нет канала YouTube. Создай канал и подключи ещё раз.',
+  'yt-ok': 'YouTube подключён ✓', 'ig-ok': 'Instagram подключён ✓', 'fb-ok': 'Facebook подключён ✓', 'yt-nochannel': 'Вход есть, но у аккаунта нет канала YouTube. Создай канал и подключи ещё раз.',
   'yt-norefresh': 'Google не дал постоянный доступ. Отключи приложение в myaccount.google.com/permissions и подключи ещё раз.',
 };
 const cbText = (r: string) => CB[r] ?? (r.endsWith('-denied') ? 'Ты отменил разрешение.' : r.endsWith('-state') ? 'Ссылка устарела, нажми «Подключить» ещё раз.' : `Не получилось подключить (${r}).`);
 
+// ===== «Публикации»: the week, one line per post (mockup screen 1) =====
+
+const DAY = 86400000;
+const mondayOf = (t: number) => { const d = new Date(new Date(t).toLocaleString('en-US', { timeZone: 'Europe/Amsterdam' })); const k = (d.getDay() + 6) % 7; d.setHours(12, 0, 0, 0); return d.getTime() - k * DAY; };
+const dkey = (t: number | string) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+type Flt = 'all' | 'me' | 'sched' | 'out';
+function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; busy: boolean; run: () => void }) {
+  const items = s.items.filter((x) => x.status !== 'skip' && x.status !== 'plan' && x.at);
+  const w = sfWaiting(s);
+  const mine = new Set([...w.shoot, ...w.go, ...w.fail].map((x) => x.id));
+  const [pick, setFlt] = useState<Flt | null>(null);
+  const flt: Flt = pick ?? (mine.size ? 'me' : 'all'); // until the owner picks: «Ждут меня» when something waits
+  const [mon, setMon] = useState(() => mondayOf(Date.now()));
+  const [day, setDay] = useState('');
+  const [open, setOpen] = useState<number | null>(null);
+  const [going, setGoing] = useState(false);
+  const days = Array.from({ length: 7 }, (_, k) => mon + k * DAY);
+  const inWeek = (x: SfItem) => { const t = Date.parse(x.at || ''); return t >= mon - DAY / 2 && t < mon + 7 * DAY - DAY / 2; };
+  const pass = (x: SfItem) => (flt === 'me' ? mine.has(x.id) : flt === 'sched' ? ['sched', 'todo', 'script', 'shoot', 'ready'].includes(x.status) && !mine.has(x.id) : flt === 'out' ? x.status === 'out' : true);
+  // «Ждут меня» shows every week (nothing waiting gets lost behind the arrows)
+  const list = items.filter((x) => x.id === open || (pass(x) && (flt === 'me' || inWeek(x)) && (!day || dkey(x.at!) === day))).sort((a, b) => (flt === 'out' ? -1 : 1) * (Date.parse(a.at!) - Date.parse(b.at!)));
+  const n = (f: Flt) => items.filter((x) => (f === 'all' ? inWeek(x) : (f === 'me' ? true : inWeek(x)) && (f === 'me' ? mine.has(x.id) : f === 'sched' ? ['sched', 'todo', 'script', 'shoot', 'ready'].includes(x.status) && !mine.has(x.id) : x.status === 'out'))).length;
+  const clean = w.go.filter(sfClean);
+  const goAll = async () => {
+    setGoing(true);
+    for (const x of clean) await safirAct(x.id, 'go').catch(() => {});
+    setGoing(false); reload();
+  };
+  const today = dkey(Date.now());
+  return <>
+    <div className="sfp-week">
+      <button type="button" className="nav" onClick={() => { setMon(mon - 7 * DAY); setDay(''); }}>‹</button>
+      {days.map((t) => { const k = dkey(t); const its = items.filter((x) => dkey(x.at!) === k); const pl = new Set(its.flatMap((x) => x.plats)); return (
+        <button key={k} type="button" aria-pressed={day === k} className={k === today ? 'today' : ''} onClick={() => setDay(day === k ? '' : k)}>
+          {new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b>
+          <span>{(['tg', 'ig', 'fb', 'yt'] as SfPlat[]).filter((p) => pl.has(p)).map((p) => <i key={p} className={`p-${p}`} />)}</span>
+        </button>); })}
+      <button type="button" className="nav" onClick={() => { setMon(mon + 7 * DAY); setDay(''); }}>›</button>
+    </div>
+    <div className="sfp-flt">
+      {([['all', 'Все'], ['me', 'Ждут меня'], ['sched', 'Выйдут'], ['out', 'Вышло']] as [Flt, string][]).map(([k, t]) => <button key={k} type="button" aria-pressed={flt === k} onClick={() => setFlt(k)}>{t}<em className={k === 'me' && n('me') ? 'hot' : ''}>{n(k)}</em></button>)}
+    </div>
+    {!list.length && <p className="hq-empty">{flt === 'me' ? 'Сейчас ничего не ждёт тебя.' : 'На этой неделе здесь пусто.'}</p>}
+    <div className="sfp-list">{list.map((x) => <PostRow key={x.id} x={x} s={s} reload={reload} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)} />)}</div>
+    {s.items.some((x) => x.status === 'todo') && <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={run}>{busy ? 'Работаю…' : '↻ Написать черновики сейчас'}</button></div>}
+    {clean.length > 0 && <div className="sfp-bulk"><span>{clean.length} {clean.length === 1 ? 'пост готов' : 'поста готовы'} и {clean.length === 1 ? 'проверен' : 'проверены'} во всех сетях</span><button type="button" disabled={going} onClick={goAll}>{going ? '…' : 'Выпустить по расписанию'}</button></div>}
+  </>;
+}
+
 export function AdminSafir({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<SafirState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'plan' | 'reels' | 'out' | 'ask' | 'room'>('plan');
+  const [view, setView] = useState<'plan' | 'posts' | 'ask' | 'room'>('posts');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => { try { const r = sessionStorage.getItem('lm.safirRes'); sessionStorage.removeItem('lm.safirRes'); return r ? cbText(r) : ''; } catch { return ''; } });
   const reload = () => { safirLoad(14).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
@@ -584,18 +327,13 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
     setMsg(r.error ? errText(r) : act === 'plan' ? (/planned \d/.test(String(r.r)) ? 'План готов, смотри ниже.' : 'План на следующую неделю уже есть.') : 'Готово.');
     reload();
   };
-  const byAt = (a: SfItem, b: SfItem) => Date.parse(a.at || a.created) - Date.parse(b.at || b.created);
-  const work = s.items.filter((x) => ['todo', 'script', 'shoot', 'ready', 'sched', 'fail'].includes(x.status)).sort(byAt);
-  const reels = work.filter((x) => x.kind === 'reel');
-  const posts = work.filter((x) => x.kind === 'tg');
-  const out = s.items.filter((x) => x.status === 'out').sort((a, b) => -byAt(a, b));
   const w = sfWaiting(s);
+  const waitN = w.shoot.length + w.go.length + w.fail.length;
   return (
     <div className="kh-room sf-room">
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>План{w.plan.length ? ` · ${w.plan.length}` : ''}</button>
-        <button type="button" aria-pressed={view === 'reels'} onClick={() => setView('reels')}>Ролики{w.shoot.length + w.go.length ? ` · ${w.shoot.length + w.go.length}` : ''}</button>
-        <button type="button" aria-pressed={view === 'out'} onClick={() => setView('out')}>Вышло</button>
+        <button type="button" aria-pressed={view === 'posts'} onClick={() => setView('posts')}>Публикации{waitN ? ` · ${waitN}` : ''}</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'room'} onClick={() => setView('room')}>Комната</button>
       </div>
@@ -605,19 +343,9 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
         <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.plan_at ? `План на неделю с ${s.st.plan_week} составлен ${when(s.st.plan_at)}.` : 'Плана ещё нет.'} Новый план каждое {['воскресенье', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу'][s.cfg.plan_dow ?? 0]}.</p>
         <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={() => op('plan')}>{busy ? 'Составляю…' : '↻ Составить план сейчас'}</button></div>
         <PlanBlock s={s} reload={reload} />
-        {!w.plan.length && <p className="hq-empty">Нового плана нет. Утверждённое во вкладке «Ролики».</p>}
-        {posts.length > 0 && <><div className="hq-sec"><span>Посты в работе · {posts.length}</span></div>{posts.map((x) => <ItemCard key={x.id} x={x} s={s} reload={reload} />)}</>}
+        {!w.plan.length && <p className="hq-empty">Нового плана нет. Утверждённое — во вкладке «Публикации».</p>}
       </>}
-      {view === 'reels' && <>
-        <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={() => op('run')}>{busy ? 'Работаю…' : '↻ Написать сценарии сейчас'}</button></div>
-        {!reels.length && <p className="hq-empty">Роликов в работе нет. Утверди план.</p>}
-        {reels.map((x) => <ItemCard key={x.id} x={x} s={s} reload={reload} />)}
-      </>}
-      {view === 'out' && <>
-        <p className="tiny">Ссылки в подписях с меткой ?src=s… : переходы видны в «Комнате».</p>
-        {!out.length && <p className="hq-empty">Пока ничего не вышло.</p>}
-        {out.map((x) => <ItemCard key={x.id} x={x} s={s} reload={reload} />)}
-      </>}
+      {view === 'posts' && <Week s={s} reload={reload} busy={busy} run={() => op('run')} />}
       {view === 'ask' && <AgentAsk agent="safir" />}
       {view === 'room' && <Room s={s} reload={reload} />}
     </div>
