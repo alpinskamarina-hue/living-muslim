@@ -14,6 +14,7 @@ import { khazinCron } from './_khazin.js';
 import { khabarCron } from './_khabar.js';
 import { bashirCron } from './_bashir.js';
 import { safirCron, safirCallback } from './_safir.js';
+import { kutubiCron, kutubiHook } from './_kutubi.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron } from './_muhtasib.js';
 import { khadijaCron } from './_khadija.js';
@@ -423,6 +424,14 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.redirect(302, to);
   }
+  // Кутуби (библиотекарь): Telegram sends here what comes to @Living_muslim_bot (setWebhook in api/_kutubi.js tgLink,
+  // checked by the secret token in the header). Always 200 after the check, or Telegram repeats the update.
+  if (req.query?.tg === 'kutubi') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
+    const kp = await pausedNow('kutubi').catch(() => null);
+    const r = await kutubiHook(req, secret, process.env.ANTHROPIC_API_KEY ? aiClient('kutubi') : null, { paused: Boolean(kp) }).catch((e) => { console.error('kutubi hook', e?.message); return `error: ${String(e?.message || e).slice(0, 120)}`; });
+    return res.status(r === 'auth' ? 401 : 200).json({ ok: r !== 'auth', r });
+  }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
   webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
 
@@ -471,6 +480,8 @@ export default async function handler(req, res) {
   // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
   // Сафир (соцсети): план недели, сценарии, видео через AI Gateway, публикация того, что владелец отправил (api/_safir.js).
   const safir = await safirCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('safir') : null, oidc, { paused: off('safir') }).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  // Кутуби (библиотекарь): поиск книг по задачам владельца в 09:03 (api/_kutubi.js). Telegram приходит вебхуком выше.
+  const kutubi = off('kutubi') ? 'paused' : await kutubiCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('kutubi') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   const khadija = off('khadija') ? 'paused' : await khadijaCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
   const rashid = off('rashid') ? 'paused' : await rashidCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('rashid') : null, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
@@ -480,5 +491,5 @@ export default async function handler(req, res) {
   const links = await linksCron(secret, oidc, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
   // Карточки задач у Claude (09.12): тестовая ссылка готова → «Проверь», выложено → «На сайте ✓» (api/_task_pr.js).
   const prs = await taskPrCron(secret, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, rashid, muhtasib, khadija, links, prs });
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, khadija, links, prs });
 }

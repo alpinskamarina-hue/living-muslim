@@ -63,6 +63,8 @@ export const TASKS = {
   'safir.plan': { agent: 'safir', name: 'План недели для соцсетей', about: 'Раз в неделю: ролики и посты канала.', def: 'sonnet', rec: 'sonnet' },
   'safir.script': { agent: 'safir', name: 'Сценарий ролика и пост канала', about: 'Тексты людям и промпты кадров.', def: 'sonnet', rec: 'sonnet', trial: true },
   'safir.fix': { agent: 'safir', name: 'Поправить сценарий или пост', def: 'sonnet', rec: 'sonnet' },
+  'kutubi.check': { agent: 'kutubi', name: 'Что за книга и чьи права', about: 'Каждая книга из Telegram. Короткое решение; сомнение всё равно идёт к тебе.', def: 'haiku', rec: 'haiku', trial: true },
+  'kutubi.find': { agent: 'kutubi', name: 'Выбрать книги из открытых библиотек', about: 'Из найденных свободных книг отобрать подходящие.', def: 'haiku', rec: 'haiku', trial: true },
   'muhtasib.cases': { agent: 'muhtasib', name: 'Разобрать жалобы и посты', about: 'Предложить решение. Срочное всё равно перепроверяет Opus.', def: 'sonnet', rec: 'haiku', people: true, trial: true },
   'muhtasib.urgent': { agent: 'muhtasib', name: 'Перепроверить срочное', about: 'Чтобы шутка не разбудила тебя ночью.', def: 'opus', rec: 'opus', people: true },
   'muhtasib.look': { agent: 'muhtasib', name: 'Фото: никах, документы гидов, халяль', about: 'Чувствительно, ошибка дорогая.', def: 'sonnet', rec: 'sonnet', people: true },

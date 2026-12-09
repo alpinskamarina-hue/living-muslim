@@ -11,7 +11,7 @@ const TASK_RU: Record<string, string> = {
   'rashid.day': 'Утренняя проверка сайта', 'rashid.article': 'Проверка статьи', 'rashid.week': 'Недельный отчёт', 'rashid.geo': 'ИИ-поиск (GEO)', 'rashid.engine': 'Поисковики', 'rashid.chat': 'Чат «Спросить»',
   'khabar.pick': 'Отбор новостей', 'khabar.write': 'Новость', 'khabar.edit': 'Правка новости', 'khabar.rv': 'Проверка новости',
   'hakim.morning': 'Утренний разбор', 'hakim.chat': 'Чат', 'hakim.blog': 'Статьи блога', 'hakim.learn': 'Обучение',
-  'safir.plan': 'План недели', 'safir.script': 'Сценарии и посты', 'safir.fix': 'Правки', 'amin.sort': 'Разбор писем', 'amin.fix': 'Правка письма',
+  'safir.plan': 'План недели', 'safir.script': 'Сценарии и посты', 'safir.fix': 'Правки', 'kutubi.check': 'Проверка книг', 'kutubi.find': 'Поиск книг', 'amin.sort': 'Разбор писем', 'amin.fix': 'Правка письма',
   'bashir.find': 'Поиск обсуждений', 'bashir.fix': 'Правка ответа', 'katiba.post': 'Пост в круг', 'muhtasib.cases': 'Жалобы', 'muhtasib.urgent': 'Срочное', 'muhtasib.look': 'Проверка',
   'learn.read': 'Материал → правила', 'agent.ask': 'Чат «Спросить»',
 };

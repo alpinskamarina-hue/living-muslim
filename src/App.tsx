@@ -531,10 +531,12 @@ export function App() {
       if (g === 'safir') { try { sessionStorage.setItem('lm.admTab', 'safir'); const r = u.searchParams.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // «Рашид» (SEO и GEO): his notes through Хадиджа; ?go=rashid&tab=geo opens a tab of his room.
       // «Мухтасиб» (модератор): his notes through Хадиджа.
+      if (g === 'kutubi') { try { sessionStorage.setItem('lm.admTab', 'kutubi'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'muhtasib') { try { sessionStorage.setItem('lm.admTab', 'muhtasib'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'rashid') { try { sessionStorage.setItem('lm.admTab', 'rashid'); const t = u.searchParams.get('tab'); if (t) sessionStorage.setItem('lm.rsTab', t); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
+      if (g === 'books') { go({ practice: 'books' }); return true; }
       // «В приложение» from the Штаб (/hq): back to the Profile, where the «Штаб» button is.
       if (g === 'me') { go({ tab: 'profile' }); return true; }
       if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }

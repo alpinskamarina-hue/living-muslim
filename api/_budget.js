@@ -28,7 +28,7 @@ export async function budState(secret, { fresh = false } = {}) {
 export const budForget = () => { cache = { at: 0, S: null }; };
 
 const SHE = new Set(['khadija', 'katiba']);
-const DAT = { rashid: 'Рашиду', khabar: 'Хабару', hakim: 'Хакиму', learn: '«Обучению»', safir: 'Сафиру', amin: 'Амину', bashir: 'Баширу', katiba: 'Катибе', khadija: 'Хадидже', muhtasib: 'Мухтасибу', khazin: 'Хазину' };
+const DAT = { rashid: 'Рашиду', khabar: 'Хабару', hakim: 'Хакиму', learn: '«Обучению»', safir: 'Сафиру', kutubi: 'Кутуби', amin: 'Амину', bashir: 'Баширу', katiba: 'Катибе', khadija: 'Хадидже', muhtasib: 'Мухтасибу', khazin: 'Хазину' };
 async function tellOnce(secret, key, level, title, text, push) {
   const isNew = await rpc('lm_kz_alert', { p_secret: secret, p_key: key, p_level: level, p_title: title, p_text: text, p_st: null }).catch(() => false);
   if (!isNew || !push) return isNew;

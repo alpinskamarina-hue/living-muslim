@@ -9,7 +9,7 @@ import { openZip } from './zip';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-export type LnAgent = 'khadija' | 'hakim' | 'katiba' | 'amin' | 'khazin' | 'khabar' | 'bashir' | 'rashid' | 'muhtasib' | 'all';
+export type LnAgent = 'khadija' | 'hakim' | 'katiba' | 'amin' | 'khazin' | 'khabar' | 'bashir' | 'rashid' | 'muhtasib' | 'kutubi' | 'all';
 export type LnKind = 'file' | 'link' | 'text' | 'good' | 'bad';
 export interface LnDoc {
   id: number; agent: LnAgent; kind: LnKind; title: string; src: string; why: string; body: string; pages: number; chars: number;
@@ -27,8 +27,8 @@ export const LN_KIND: Record<LnKind, [string, string, string]> = {
   bad: ['👎', 'Плохой пример', 'Как не надо, и одной строкой почему'],
 };
 
-export const LN_TEAM: LnAgent[] = ['khadija', 'hakim', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'rashid', 'muhtasib'];
-export const LN_NAME: Record<LnAgent, string> = { khadija: 'Хадиджа', hakim: 'Хаким', katiba: 'Катиба', amin: 'Амин', khazin: 'Хазин', khabar: 'Хабар', bashir: 'Башир', rashid: 'Рашид', muhtasib: 'Мухтасиб', all: 'Вся команда' };
+export const LN_TEAM: LnAgent[] = ['khadija', 'hakim', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'rashid', 'muhtasib', 'kutubi'];
+export const LN_NAME: Record<LnAgent, string> = { khadija: 'Хадиджа', hakim: 'Хаким', katiba: 'Катиба', amin: 'Амин', khazin: 'Хазин', khabar: 'Хабар', bashir: 'Башир', rashid: 'Рашид', muhtasib: 'Мухтасиб', kutubi: 'Кутуби', all: 'Вся команда' };
 const SHE = new Set<LnAgent>(['khadija', 'katiba']);
 /** «Прочитал» / «Прочитала». */
 export const lnVerb = (a: LnAgent, he: string, she: string) => (SHE.has(a) ? she : he);
@@ -83,6 +83,11 @@ export const LN_SUGGEST: Record<LnAgent, LnSuggest[]> = {
   khadija: [
     { title: 'Как ты любишь получать сводки', why: 'что первым, что не присылать, длина', kind: 'text' },
     { title: 'Хорошая сводка', why: 'перешли ту, что понравилась', kind: 'good' },
+  ],
+  kutubi: [
+    { title: 'Правила полок', why: 'какие книги можно на общую полку, какие только тебе', kind: 'text' },
+    { title: 'IslamHouse', why: 'свободные исламские книги с разрешением', url: 'https://islamhouse.com/ru/', kind: 'link' },
+    { title: 'Project Gutenberg: что такое public domain', why: 'когда книгу можно раздавать', url: 'https://www.gutenberg.org/policy/permission.html', kind: 'link' },
   ],
   all: [
     { title: 'Living Muslim: главная страница', why: 'что мы делаем и для кого', url: 'https://living-muslim.app/', kind: 'link' },
