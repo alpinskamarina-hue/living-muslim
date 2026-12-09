@@ -1,7 +1,7 @@
 // Stories in circles: live 24 hours, seen only by the circles the author chose; replies go to the circle chat.
 // Server: supabase/stories.sql. Until it is run, storiesReady() is false and the strip stays as it was.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isCloud, meRpc, serverHas } from './cloud';
+import { isCloud, meRpc, meRpcProg, serverHas } from './cloud';
 import type { AppState } from './types';
 import { journey } from './gamify';
 import { progress, progressLabel } from './goals';
@@ -48,7 +48,7 @@ export interface StoriesApi {
   ready: boolean;
   list: Story[];
   reload: () => Promise<void>;
-  add: (kind: StoryKind, body: string, card: StoryCard, circles: string[], photo?: { blob: Blob; w: number; h: number; thumb: string; mime?: string }) => Promise<string>;
+  add: (kind: StoryKind, body: string, card: StoryCard, circles: string[], photo?: { blob: Blob; w: number; h: number; thumb: string; mime?: string }, up?: (f: number) => void) => Promise<string>;
   seen: (id: number, react?: string) => void;
   viewers: (id: number) => Promise<Viewer[]>;
   remove: (id: number) => Promise<boolean>;
@@ -83,11 +83,11 @@ export function useStories(): StoriesApi {
     return () => { alive.current = false; clearTimeout(t); };
   }, [reload]);
 
-  const add: StoriesApi['add'] = async (kind, body, card, circles, photo) => {
+  const add: StoriesApi['add'] = async (kind, body, card, circles, photo, up) => {
     try {
       const args: Record<string, unknown> = { p_kind: kind, p_body: body, p_card: card, p_circles: circles };
       if (photo) Object.assign(args, { p_mime: (photo.mime || 'image/jpeg').split(';')[0], p_b64: await toB64(photo.blob), p_w: photo.w, p_h: photo.h, p_thumb: photo.thumb });
-      const r = await meRpc<{ id?: number; error?: string }>('lm_story_add', args);
+      const r = photo ? await meRpcProg<{ id?: number; error?: string }>('lm_story_add', args, { up }) : await meRpc<{ id?: number; error?: string }>('lm_story_add', args);
       if (r?.error) return r.error;
       await reload();
       return '';

@@ -1,7 +1,7 @@
 // Circle chat on the standalone site: text, voice (up to 60 s) and event cards (dua requests, challenges).
 // Server: supabase/chat.sql. Until it is run, chatReady() is false and nothing about the chat is shown.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isCloud, meRpc, serverHas, cloudMe } from './cloud';
+import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog } from './cloud';
 import { currentSubscription } from './push';
 import { _t } from './i18n';
 
@@ -99,7 +99,7 @@ export interface ChatApi {
   more: boolean;
   error: string;
   send: (body: string, ref?: MsgRef | null, kind?: 'text' | 'event') => Promise<boolean>;
-  sendVoice: (blob: Blob, sec: number, bars: number[], ref?: MsgRef | null) => Promise<string>;
+  sendVoice: (blob: Blob, sec: number, bars: number[], ref?: MsgRef | null, prog?: Prog) => Promise<string>;
   react: (id: number, e: string) => void;
   retry: (m: Msg) => void;
   remove: (id: number) => Promise<boolean>;
@@ -110,8 +110,8 @@ export interface ChatApi {
   /** Id of the last voice message I sent from this phone (0 = none yet). */
   lastVoiceId: () => number;
   /** Photo or document: '' when sent, else an error code (big, type, day, error). */
-  sendFile: (f: File, caption: string, ref?: MsgRef | null) => Promise<string>;
-  fileUrl: (id: number) => Promise<string>;
+  sendFile: (f: File, caption: string, ref?: MsgRef | null, prog?: Prog, ready?: (b: Blob, thumb?: string) => void) => Promise<string>;
+  fileUrl: (id: number, down?: (f: number) => void, expect?: number) => Promise<string>;
   /** «Расшифровать»: the text of a voice message ('…' = no words made out), or an error code (limit, nosql, busy, net). */
   transcribe: (id: number) => Promise<{ text?: string; err?: string }>;
   /** The assistant in this circle: on/off, who may ask it to remind everyone, and its live reminders (msg id → on for me; missing = cancelled or past). */
@@ -241,7 +241,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     }
   };
 
-  const sendVoice = async (blob: Blob, sec: number, bars: number[], ref: MsgRef | null = null) => {
+  const sendVoice = async (blob: Blob, sec: number, bars: number[], ref: MsgRef | null = null, prog: Prog = {}) => {
     if (!code) return 'error';
     const b64 = await new Promise<string>((res, rej) => {
       const fr = new FileReader();
@@ -250,14 +250,14 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       fr.readAsDataURL(blob);
     });
     try {
-      const r = await meRpc<Msg & { error?: string }>('lm_chat_voice_send', { p_code: code, p_mime: blob.type || 'audio/webm', p_b64: b64, p_sec: Math.round(sec), p_bars: bars, p_ref: ref });
+      const r = await meRpcProg<Msg & { error?: string }>('lm_chat_voice_send', { p_code: code, p_mime: blob.type || 'audio/webm', p_b64: b64, p_sec: Math.round(sec), p_bars: bars, p_ref: ref }, { up: prog.up, signal: prog.signal });
       if (r?.error) return r.error;
       voiceCache.set(r.id, URL.createObjectURL(blob));
       lastVoice.current = r.id;
       setMsgs((m) => merge(m, [r]));
       last.current = Math.max(last.current, r.id);
       return '';
-    } catch (e) { const d = dmCode(String((e as Error)?.message)); if (d) setError(dmErr(d)); return d || 'error'; }
+    } catch (e) { if ((e as Error)?.name === 'AbortError') return 'cancel'; const d = dmCode(String((e as Error)?.message)); if (d) setError(dmErr(d)); return d || 'error'; }
   };
 
   const react = (id: number, e: string) => {
@@ -307,7 +307,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
 
   const retry = (m: Msg) => { setMsgs((x) => x.filter((y) => y !== m)); send(m.body, m.ref, m.kind === 'event' ? 'event' : 'text'); };
 
-  const sendFile = async (f: File, caption: string, ref: MsgRef | null = null) => {
+  const sendFile = async (f: File, caption: string, ref: MsgRef | null = null, prog: Prog = {}, ready?: (b: Blob, thumb?: string) => void) => {
     if (!code) return 'error';
     try {
       let photo = /^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name);
@@ -318,19 +318,20 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
         else photo = false; // a picture this browser cannot open goes as a document
       }
       if (blob.size > FILE_MAX) return 'big';
-      const r = await meRpc<Msg & { error?: string }>('lm_chat_file_send', { p_code: code, p_kind: photo ? 'photo' : 'file', p_meta: meta, p_b64: await toB64(blob), p_body: caption.trim().slice(0, 1000), p_ref: ref });
+      ready?.(blob, meta.thumb as string | undefined);
+      const r = await meRpcProg<Msg & { error?: string }>('lm_chat_file_send', { p_code: code, p_kind: photo ? 'photo' : 'file', p_meta: meta, p_b64: await toB64(blob), p_body: caption.trim().slice(0, 1000), p_ref: ref }, { up: prog.up, signal: prog.signal });
       if (r?.error) return r.error;
       fileCache.set(r.id, URL.createObjectURL(blob));
       setMsgs((m) => merge(m, [r]));
       last.current = Math.max(last.current, r.id);
       return '';
-    } catch (e) { const d = dmCode(String((e as Error)?.message)); if (d) setError(dmErr(d)); return d || 'error'; }
+    } catch (e) { if ((e as Error)?.name === 'AbortError') return 'cancel'; const d = dmCode(String((e as Error)?.message)); if (d) setError(dmErr(d)); return d || 'error'; }
   };
 
-  const fileUrl = async (id: number) => {
+  const fileUrl = async (id: number, down?: (f: number) => void, expect?: number) => {
     const c = fileCache.get(id);
     if (c) return c;
-    const r = await meRpc<{ mime: string; b64: string } | null>('lm_chat_file', { p_id: id });
+    const r = await meRpcProg<{ mime: string; b64: string } | null>('lm_chat_file', { p_id: id }, { down, expect });
     if (!r?.b64) return '';
     const url = URL.createObjectURL(b64Blob(r.b64, r.mime));
     fileCache.set(id, url);

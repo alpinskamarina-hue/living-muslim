@@ -3,7 +3,7 @@ import { Ic } from './LIcon';
 import type { AppState, BookGenre, BookMeta, Mark } from '../types';
 import { addDays, dayKey } from '../dates';
 import { deleteFile } from '../idb';
-import { isBookFile, readBook } from '../bookFile';
+import { isBookFile, readBook, type ReadStep } from '../bookFile';
 import { SUMMARY_BOOKS, useSummaries } from '../summaries';
 import { SummaryBook } from './Summaries';
 import { AiBook, chapterGoal } from './BookAi';
@@ -14,6 +14,7 @@ import { booksLib, kbMine, kutubiLoad, kutubiOp, KB_TOPICS, KB_TOPIC, type KbAge
 import { AUD_CHIPS, Cover, LibCard, LibRow, Shelf, TextSearch, ageOk, audOk, libHay, norm, type AudChip } from './BookShelves';
 import { KB_AGES } from '../kutubi';
 import { _t, _tj, isEn } from '../i18n';
+import { ProgBar, ProgSteps, mb } from './Prog';
 import { track } from '../usage';
 
 interface Props {
@@ -99,6 +100,9 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
   const summaries = useSummaries();
   const sumBooks = isEn ? [] : Object.keys(SUMMARY_BOOKS).filter((k) => summaries.some((s) => s.book === k));
   const [busy, setBusy] = useState('');
+  // reading a new book: steps + «страница 148 из 320» (PDF can take a while on a phone)
+  const [read, setRead] = useState<ReadStep | null>(null);
+  const [readF, setReadF] = useState<{ name: string; size: number }>({ name: '', size: 0 });
   const [libKey, setLibKey] = useState('');
   const [q, setQ] = useState('');
   const [chip, setChip] = useState<AudChip>('all');
@@ -125,10 +129,12 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
   const add = async (f: File) => {
     if (!isBookFile(f)) { setBusy(_t("Можно добавить PDF, EPUB или TXT.")); return; }
     setBusy(_t("Добавляю книгу и ищу главы…"));
+    setReadF({ name: f.name.replace(/\.(pdf|txt|epub)$/i, ''), size: f.size }); setRead({ step: 0 });
     try {
-      setAdding(await readBook(f));
-      setBusy('');
+      setAdding(await readBook(f, setRead));
+      setBusy(''); setRead(null);
     } catch (e) {
+      setRead(null);
       setBusy((e as Error).message === 'empty' ? _t("В этой книге нет текста.") : _t("Не получилось открыть файл. Возможно, он защищён паролем или повреждён."));
     }
   };
@@ -157,13 +163,15 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
       setLibPct(100);
       const f = new File([blob], `${b.title.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80)}.${b.kind}`, { type: LIB_TYPE[b.kind] || blob.type });
       setBusy(_t("Добавляю книгу и ищу главы…"));
-      const meta = await readBook(f);
+      setReadF({ name: b.title, size: blob.size }); setRead({ step: 0 });
+      const meta = await readBook(f, setRead);
+      setRead(null);
       setAdding({ ...meta, title: b.title, libId: b.id, ...(b.author ? { author: b.author } : {}), ...(b.topic ? { topic: b.topic } : {}), ...(b.aud?.length ? { aud: b.aud } : {}), ...(b.genre ? { genre: b.genre } : {}) });
       setCard(null);
       setBusy('');
       track('books', 'lib_add');
     } catch {
-      setLibKey(''); setLibPct(null);
+      setLibKey(''); setLibPct(null); setRead(null);
       setBusy(_t("Не получилось скачать книгу. Проверь интернет и попробуй ещё раз."));
     }
   };
@@ -280,7 +288,9 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
             {AUD_CHIPS.map(([k, n]) => <button type="button" key={k} aria-pressed={chip === k} onClick={() => { setChip(k); setView(''); }}>{n()}</button>)}
           </div>
         )}
-        {busy && <p className="q-msg">{busy}</p>}
+        {read ? <BookReading f={readF} r={read} /> : libKey && libPct != null && libPct < 100 && busy
+          ? <div className="bk-prog"><b>{readF.name || busy}</b><ProgBar frac={libPct / 100} left={_t("скачиваю с полки")} /></div>
+          : busy && <p className="q-msg">{busy}</p>}
 
         {q ? (
           <>
@@ -400,6 +410,19 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
           onPick={() => void addLib(card)} onRead={() => readLib(card)} onOther={(x) => setCard(x)} onClose={() => setCard(null)} />
       )}
       {adding && <AddSheet meta={adding} onAdd={confirmAdd} onCancel={cancelAdd} />}
+    </div>
+  );
+}
+
+/** A book being read: «Файл открыт → Ищу главы (страница N из M) → Ставлю на полку». */
+function BookReading({ f, r }: { f: { name: string; size: number }; r: ReadStep }) {
+  const pg = r.step === 1 && r.of ? r.n! / r.of : null;
+  return (
+    <div className="bk-prog" aria-live="polite">
+      <b>{f.name}</b>
+      {pg != null && <ProgBar frac={pg} left={_t("читаю страницу {0} из {1}", r.n, r.of)} />}
+      <ProgSteps steps={[_t("Открываю файл"), _t("Ищу главы"), _t("Ставлю на полку")]} now={r.step}
+        sub={{ 0: f.size ? mb(f.size) : '', ...(r.step === 1 && r.of ? { 1: _t("страница {0} из {1}", r.n, r.of) } : {}) }} />
     </div>
   );
 }

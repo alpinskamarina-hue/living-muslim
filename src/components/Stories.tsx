@@ -10,6 +10,7 @@ import {
   type Story, type StoryMedia, type StoryBg, type StoryCard, type StoryGroup, type StoriesApi, type StoryKind, type Viewer,
 } from '../stories';
 import { _t } from '../i18n';
+import { ProgBar, mb, useEta } from './Prog';
 import { plural } from '../dates';
 import { useSec } from '../usage';
 
@@ -329,6 +330,8 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
   const [bg, setBg] = useState<StoryBg>('green');
   const [ph, setPh] = useState<StoryMedia | null>(media ?? null);
   const [busy, setBusy] = useState(false);
+  const [up, setUp] = useState<number | null>(null);
+  const upEta = useEta(up);
   const [err, setErr] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const cur = currentCircle()?.code;
@@ -345,9 +348,10 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
   const ready = chosen.length > 0 && (kind === 'photo' || kind === 'video' ? !!ph && ph.kind === kind : kind === 'text' ? !!text.trim() : kind === 'ach' ? !!achs[ai] : true);
   const share = async () => {
     if (!ready || busy) return;
-    setBusy(true); setErr('');
-    const r = await api.add(kind, body, card, chosen, (kind === 'photo' || kind === 'video') && ph ? ph : undefined);
-    setBusy(false);
+    setBusy(true); setErr(''); setUp(null);
+    const media = (kind === 'photo' || kind === 'video') && ph ? ph : undefined;
+    const r = await api.add(kind, body, card, chosen, media, media ? setUp : undefined);
+    setBusy(false); setUp(null);
     if (!r) { close(); return; }
     setErr(r === 'day' ? _t('Не больше 10 сторис за сутки.') : r === 'big' ? (kind === 'video' ? _t('Видео слишком большое. Сними покороче.') : _t('Фото слишком большое.'))
       : r === 'kind' || r === 'mime' ? (kind === 'video' ? _t('Видео-сторис скоро заработают. Пока можно фото или текст.') : _t('Этот формат не подходит.')) : _t('Не получилось. Проверь интернет и попробуй ещё раз.'));
@@ -421,8 +425,9 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
         <p className="st-hint"><Ic e="⏱" cls="lead" />{_t('Исчезнет через 24 часа · без музыки и лайков')}</p>
         {err && <p className="st-err">{err}</p>}
       </div>
+      {busy && up != null && ph && <div className="st-up"><ProgBar frac={up} left={[_t("{0} из {1}", mb(ph.blob.size * up), mb(ph.blob.size)), upEta].filter(Boolean).join(' · ')} /></div>}
       <button type="button" className="st-go" disabled={!ready || busy} onClick={share}>
-        {busy ? _t('Отправляю…') : chosen.length ? _t('Поделиться: {0}', `${chosen.length} ${plural(chosen.length, _t('круг'), _t('круга'), _t('кругов'))}`) : _t('Выбери круг')}
+        {busy ? (up != null && up < 1 ? _t('Отправляю… {0}%', Math.round(up * 100)) : _t('Отправляю…')) : chosen.length ? _t('Поделиться: {0}', `${chosen.length} ${plural(chosen.length, _t('круг'), _t('круга'), _t('кругов'))}`) : _t('Выбери круг')}
       </button>
     </div>
   );

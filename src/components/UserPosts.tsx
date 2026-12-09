@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Ic } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
+import { ProgBar } from './Prog';
 import { myCircles, ensureMe, signupName, cloudMe, isDm } from '../cloud';
 import { avatarUrl } from '../avatar';
 import { RxRow, type Rx8 } from './Reactions';
@@ -54,6 +55,7 @@ export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFir
   const [pick, setPick] = useState<Record<string, boolean>>(() => Object.fromEntries(circles.map((c) => [c.code, true])));
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
+  const [up, setUp] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
   const fileId = 'up-file';
   useEffect(() => {
@@ -71,8 +73,9 @@ export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFir
     if (busy) return;
     setBusy(true); setMsg('');
     if (!cloudMe()) await ensureMe(signupName());
-    const r = await upostAdd(body.trim(), chosen, all, photo ? { mime: photo.mime, b64: photo.b64 } : null);
-    setBusy(false);
+    setUp(null);
+    const r = await upostAdd(body.trim(), chosen, all, photo ? { mime: photo.mime, b64: photo.b64 } : null, photo ? setUp : undefined);
+    setBusy(false); setUp(null);
     if (r.r === 'ok') { onDone(r.status || 'live'); history.back(); return; }
     setMsg(ERR[r.r] ?? _t("Не получилось. Проверь интернет и попробуй ещё раз."));
   };
@@ -82,8 +85,9 @@ export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFir
       <div className="up-hd">
         <button type="button" aria-label={_t("Закрыть")} onClick={() => history.back()}><Ic e="✕" /></button>
         <b>{_t("Новый пост")}</b>
-        <button type="button" className="up-go" disabled={!ready || busy} onClick={send}>{busy ? _t("Отправляю…") : _t("Опубликовать")}</button>
+        <button type="button" className="up-go" disabled={!ready || busy} onClick={send}>{busy ? (up != null && up < 1 ? _t("Отправляю… {0}%", Math.round(up * 100)) : _t("Отправляю…")) : _t("Опубликовать")}</button>
       </div>
+      {busy && up != null && photo && <ProgBar frac={up} left={_t("фото уходит на сервер")} cls="up-pg" />}
       <div className="up-body">
         <textarea className="up-ta" rows={6} maxLength={1000} value={body} autoFocus={!photoFirst} onChange={(e) => setBody(e.target.value)}
           placeholder={_t("Поделись: что получилось, что ищешь, совет, радость…")} />

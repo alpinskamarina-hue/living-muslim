@@ -89,6 +89,38 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, bearer?: string
   return (await r.json()) as T;
 }
 
+/** Progress of a long call: 0..1 while sending, then 0..1 while the answer comes back. */
+export interface Prog { up?: (f: number) => void; down?: (f: number) => void; expect?: number; signal?: AbortSignal }
+
+/** Same as rpc(), over XHR so the bytes going up and coming down can be counted (fetch cannot count uploads). */
+function rpcX<T>(fn: string, args: Record<string, unknown>, p: Prog, bearer?: string): Promise<T> {
+  return new Promise<T>((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `${URL_}/rest/v1/rpc/${fn}`);
+    x.setRequestHeader('apikey', KEY);
+    x.setRequestHeader('Content-Type', 'application/json');
+    if (bearer) x.setRequestHeader('Authorization', `Bearer ${bearer}`);
+    if (p.up) x.upload.onprogress = (e) => { if (e.lengthComputable && e.total) p.up!(Math.min(1, e.loaded / e.total)); };
+    if (p.up) x.upload.onload = () => p.up!(1);
+    if (p.down) x.onprogress = (e) => {
+      // a gzipped answer has no total: then guess from the size we expect, and never claim more than 97%
+      const tot = e.lengthComputable && e.total ? e.total : p.expect ?? 0;
+      if (tot) p.down!(Math.min(e.lengthComputable ? 1 : 0.97, e.loaded / tot));
+    };
+    x.onload = () => {
+      let j: unknown = null;
+      try { j = x.responseText ? JSON.parse(x.responseText) : null; } catch { /* */ }
+      if (x.status < 200 || x.status >= 300) { const m = String((j as { message?: string } | null)?.message || ''); rej(new Error(`rpc ${fn} ${x.status}${m ? ` ${m}` : ''}`)); return; }
+      p.down?.(1);
+      res(j as T);
+    };
+    x.onerror = () => rej(new Error(`rpc ${fn} net`));
+    x.onabort = () => rej(new DOMException('aborted', 'AbortError'));
+    if (p.signal) { if (p.signal.aborted) { rej(new DOMException('aborted', 'AbortError')); return; } p.signal.addEventListener('abort', () => x.abort(), { once: true }); }
+    x.send(JSON.stringify(args));
+  });
+}
+
 /** True on the standalone site, false inside claude.ai (which has its own runtime). */
 export const isCloud = typeof window !== 'undefined' && !window.claude && !/claude|anthropic/.test(location.hostname);
 
@@ -523,12 +555,20 @@ export function forgetIdentity() {
 
 /** Any RPC, as anyone or with a bearer token. */
 export const cloudRpc = <T,>(fn: string, args: Record<string, unknown>, bearer?: string) => rpc<T>(fn, args, bearer);
+/** cloudRpc() with progress of the bytes going up / coming down. */
+export const cloudRpcProg = <T,>(fn: string, args: Record<string, unknown>, p: Prog, bearer?: string) => rpcX<T>(fn, args, p, bearer);
 
 /** Calls an RPC as me (uid + token added). Throws when there is no identity or the call fails. */
 export async function meRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const me = load();
   if (!me) throw new Error('no identity');
   return rpc<T>(fn, { p_uid: me.uid, p_token: me.token, ...args });
+}
+/** meRpc() with progress (uploads and big downloads: files, voice, stories). */
+export async function meRpcProg<T>(fn: string, args: Record<string, unknown>, p: Prog): Promise<T> {
+  const me = load();
+  if (!me) throw new Error('no identity');
+  return rpcX<T>(fn, { p_uid: me.uid, p_token: me.token, ...args }, p);
 }
 /** Probes for a server function without an identity: true when it exists. */
 export async function serverHas(fn: string, args: Record<string, unknown>): Promise<boolean> {
