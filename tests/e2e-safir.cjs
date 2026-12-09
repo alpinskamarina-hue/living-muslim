@@ -100,6 +100,18 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
           select week, at + interval '1 day', kind, plats, topic, idea, src, link, model, dur, est, 'script', script, media from safir_items where id = $1`, [b.id]);
         return ok({ ok: true });
       }
+      if (b.act === 'av') {
+        const d = (await L.q('select script, media from safir_items where id = $1', [b.id]))[0];
+        const sc = {};
+        if (b.sound) sc.sound = { ...b.sound, own: true };
+        if (b.subs) sc.subs = { ...(d.script.subs || {}), ...b.subs, own: true };
+        await L.q(`update safir_items set script = script || $2::jsonb, media = media || '{"mix":"todo"}' where id = $1`, [b.id, JSON.stringify(sc)]);
+        return ok({ ok: true, mix: 'todo' });
+      }
+      if (b.act === 'subsfit') {
+        await L.q(`update safir_items set script = jsonb_set(script, '{subs,lines}', '[{"a":0,"b":4,"t":"Two seconds at the shop"},{"a":4,"b":8,"t":"Halal or not: you know"}]'::jsonb) where id = $1`, [b.id]);
+        return ok({ ok: true });
+      }
       if (b.act === 'auth') return ok({ error: 'noapp' });
       return rt.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"act"}' });
     });
@@ -240,6 +252,47 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await O.locator('.sfp-seg [role=tab]', { hasText: 'Список' }).click(); await wait(300);
     check(await O.locator('.sfp-week').count() === 1, 'back to the list');
     await L.q(`update safir_cfg set tok = tok - 'fb'`);
+
+    // 6d. Sound and captions of a reel: nature sound by Сафир, the adhan only by the owner, captions in 3 styles and 3 fonts
+    await L.q(`update safir_items set status = 'ready', media = '{"video":"https://blob.test/safir/h-av.mp4","raw":"https://blob.test/safir/h.mp4","mix":"ok","mix_at":"2026-12-09T15:00:00Z"}',
+      script = script || '{"sound":{"id":"birds"},"subs":{"on":true,"lang":"ru","style":"box","font":"manrope","lines":[{"a":0,"b":4,"t":"Две секунды у полки"},{"a":4,"b":8,"t":"Халяль или нет: ты знаешь"}]}}' where topic = 'Халяль-сканер за 5 секунд'`);
+    const hid = (await L.q("select id from safir_items where topic = 'Халяль-сканер за 5 секунд'"))[0].id;
+    await O.goto(BASE + '/app/?go=safir'); await wait(3500);
+    await O.locator('.sfp-flt button', { hasText: 'Все' }).click().catch(() => {}); await wait(300);
+    const hr = O.locator('.sfp-item', { hasText: 'Халяль-сканер за 5 секунд' }).first();
+    await hr.locator('.sfp-row').click(); await wait(600);
+    const av = hr.locator('.sf-av');
+    check(await av.count() === 1, 'reel: the block «Звук» and «Титры»');
+    check(await av.locator('.sf-mix.ok').count() === 1, 'reel: sound and captions are on the video');
+    check(await av.locator('.sf-chip.on', { hasText: 'Птицы утром' }).count() === 1, 'sound: Сафир chose «Птицы утром»');
+    check(await hr.locator('video[muted]').count() === 0, 'the video is not muted: the sound can be heard');
+    check(await av.locator('.sf-chip.a').count() === 0, 'the adhan is hidden until he opens it');
+    await av.locator('.sf-adhan-t').click(); await wait(200);
+    check(await av.locator('.sf-chip.a').count() === 4, 'four adhan recordings');
+    await av.locator('.sf-chip.a button', { hasText: 'Красивый азан' }).click(); await wait(1500);
+    let h = (await L.q('select script, media from safir_items where id = $1', [hid]))[0];
+    check(ops.includes('av') && h.script.sound.id === 'adhan' && h.script.sound.own === true && h.script.sound.vol === 0.6 && h.media.mix === 'todo', 'db: the adhan by the owner, 60 %, mixed again');
+    check(await hr.locator('.sf-mix.wait').count() === 1, 'reel: «Накладываю звук и титры…»');
+    await av.locator('.sf-styles button', { hasText: 'Заголовок' }).click(); await wait(1200);
+    await av.locator('.sf-subrow button', { hasText: 'Lora' }).click(); await wait(1200);
+    h = (await L.q('select script from safir_items where id = $1', [hid]))[0];
+    check(h.script.subs.style === 'title' && h.script.subs.font === 'lora', 'db: captions «Заголовок», Lora');
+    await av.locator('.sf-lines input').first().fill('Две секунды у полки магазина'); await wait(200);
+    await av.locator('button', { hasText: 'Сохранить титры' }).click(); await wait(1500);
+    h = (await L.q('select script from safir_items where id = $1', [hid]))[0];
+    check(h.script.subs.lines[0].t === 'Две секунды у полки магазина', 'db: a line of the captions edited');
+    await shot(O, 'sf-6d-sound', true);
+    await av.locator('.sf-subrow button', { hasText: 'English' }).click(); await wait(2500);
+    h = (await L.q('select script from safir_items where id = $1', [hid]))[0];
+    check(ops.includes('subsfit') && h.script.subs.lang === 'en' && /Halal/.test(h.script.subs.lines[1].t), 'English: captions rewritten in English');
+    await O.locator('.sf-room .hk-tabs button', { hasText: 'Комната' }).click(); await wait(400);
+    check(await O.locator('.sf-lib-r').count() === 15, 'Room: «Звуки» with 15 sounds, source and licence');
+    check(await O.locator('.sf-lib-r em', { hasText: 'CC0' }).count() === 15, 'Room: every sound CC0');
+    await O.locator('.hq-rule', { hasText: 'Титры по умолчанию' }).locator('button', { hasText: 'Спокойный' }).click(); await wait(1200);
+    check((await L.q('select cfg from safir_cfg'))[0].cfg.subs_style === 'calm', 'db: default captions «Спокойный»');
+    await O.locator('.hq-rule', { hasText: 'Звуки' }).scrollIntoViewIfNeeded();
+    await shot(O, 'sf-6e-room-sounds', true);
+    await O.locator('.sf-room .hk-tabs button', { hasText: 'Публикации' }).click().catch(() => {}); await wait(300);
 
     // 7. Room: money, people, places, rules
     await O.locator('.sf-room .hk-tabs button', { hasText: 'Комната' }).click(); await wait(400);

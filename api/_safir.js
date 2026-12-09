@@ -15,6 +15,7 @@
 import { safirVideoOk } from './_budget.js';
 import { experimental_startVideo as startVideo, experimental_getVideoStatus as getVideoStatus, generateImage } from 'ai';
 import { put } from '@vercel/blob';
+import { NATURE, SOUNDS, STYLES, FONTS, soundOf, wantsMix, fitLines } from './_safir_mix.js';
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
@@ -298,9 +299,11 @@ const SCRIPT_TOOL = {
           required: ['t', 'd', 'prompt'],
         },
       },
-      video_prompt: { type: 'string', description: 'English prompt for the video model: ONE continuous calm scene with camera movement, light, sound (no music), under the rules, no text' },
+      video_prompt: { type: 'string', description: 'English prompt for the video model: ONE continuous calm scene with camera movement and light, under the rules, no text' },
+      sound: { type: 'string', enum: [...NATURE, 'none'], description: `A quiet sound of nature laid under the video (never music). Pick the one that fits the scene: ${SOUNDS.filter((x) => x.kind === 'nature').map((x) => `${x.id} = ${x.when}`).join('; ')}. 'none' if nothing fits (an indoor scene without water or window)` },
+      subs: { type: 'array', description: 'Captions burnt into the video, Russian: 2–3 short lines shown one after another over the reel (each up to 42 characters, plain words, no emoji, no hashtags, no Arabic script). The last one may name the app section («Living Muslim · время намаза»)', items: { type: 'object', properties: { a: { type: 'number', description: 'start, seconds' }, b: { type: 'number', description: 'end, seconds' }, t: { type: 'string' } }, required: ['a', 'b', 't'] } },
     },
-    required: ['title', 'hook', 'caption', 'caption_en', 'tags', 'frames', 'video_prompt'],
+    required: ['title', 'hook', 'caption', 'caption_en', 'tags', 'frames', 'video_prompt', 'sound', 'subs'],
   },
 };
 const POST_TOOL = {
@@ -522,6 +525,52 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nThe link: ${linkFull(d)}\nThe text now:\n${c
   return script;
 }
 
+// ---------- the sound and the captions of a reel (api/_safir_mix.js) ----------
+/** The sound Сафир picked; a sound the owner chose himself (own) stays when the script is written again. */
+function avSound(d, picked) {
+  if (d.script?.sound?.own) return d.script.sound;
+  return { id: NATURE.includes(picked) ? picked : '' };
+}
+/** The captions: lines from the model; style and font from his rules, or what he chose for this reel. */
+function avSubs(cfg, d, lines) {
+  const old = d.script?.subs || {};
+  const keepLines = old.own && (old.lines || []).length;
+  return {
+    on: old.own ? old.on !== false : cfg.subs_on !== false,
+    lang: old.lang || 'ru',
+    style: STYLES.includes(old.style) && old.own ? old.style : STYLES.includes(cfg.subs_style) ? cfg.subs_style : 'box',
+    font: FONTS[old.font] && old.own ? old.font : FONTS[cfg.subs_font] ? cfg.subs_font : 'manrope',
+    lines: keepLines ? old.lines : fitLines(lines, Number(d.dur) || 8).map((l) => ({ ...l, t: clip(l.t, 60) })),
+    ...(old.own ? { own: true } : {}),
+  };
+}
+/** raw video → the video with its sound and captions, kept in Blob. On a failure the raw video is used and the error is saved. */
+async function mixKeep(d, raw) {
+  const sc = d.script || {};
+  if (!wantsMix(sc)) return { video: d.media?.raw || d.media?.video, mix: 'none' };
+  try {
+    const { mixVideo } = await import('./_safir_mix.js');
+    const out = await mixVideo(raw, { sound: sc.sound, subs: sc.subs });
+    return { video: await keep(`${d.id}-av.mp4`, out, 'video/mp4'), size: out.length, mix: 'ok', mix_at: new Date().toISOString() };
+  } catch (e) {
+    console.error('safir mix', d.id, e?.message);
+    return { video: d.media?.raw || d.media?.video, mix: `err: ${String(e?.message || e).slice(0, 200)}` };
+  }
+}
+/** Owner changed the sound or the captions: a new mix from the raw video, one per minute. */
+async function remixDue(secret, items) {
+  const d = items.find((x) => x.media?.mix === 'todo' && x.media?.raw && ['script', 'ready', 'sched', 'fail'].includes(x.status));
+  if (!d) return '';
+  const r = await mixKeep(d, await fileOf(d.media.raw));
+  await upd(secret, d.id, { media: r });
+  return `${d.id} mix ${r.mix.slice(0, 40)}`;
+}
+const SUBS_TOOL = {
+  name: 'save_subs',
+  description: 'Save the captions of a reel.',
+  input_schema: { type: 'object', properties: { subs: SCRIPT_TOOL.input_schema.properties.subs }, required: ['subs'] },
+};
+
 async function writeOne(secret, client, cfg, d, oidc, ask = '') {
   // a draft written while the item is still in the plan stays in the plan: he looks at it before «Утвердить»
   const inPlan = d.status === 'plan';
@@ -539,10 +588,13 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${as
       if (f.img) continue;
       try { f.img = await draw(f.prompt, `${d.id}-f${i + 1}`, oidc); cost += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); }
     }
-    const script = { title: clip(s.title, 90), hook: clip(s.hook, 300), caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1500), tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 10), frames, video_prompt: clip(s.video_prompt, 1800) };
+    const script = { title: clip(s.title, 90), hook: clip(s.hook, 300), caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1500), tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 10), frames, video_prompt: clip(s.video_prompt, 1800),
+      sound: avSound(d, s.sound), subs: avSubs(cfg, d, s.subs) };
     // a text fix of a shot reel keeps the video (the owner can shoot again); a new script needs a new video
     const keepVideo = ask && d.status === 'ready' && d.media?.video && d.script?.video_prompt;
-    await upd(secret, d.id, { status: inPlan ? 'plan' : keepVideo ? 'ready' : 'script', script, add_cost: cost, err: '', media: frames[0]?.img ? { cover: frames[0].img } : {} });
+    const media = frames[0]?.img ? { cover: frames[0].img } : {};
+    if (keepVideo && (d.media.raw || d.media.video)) Object.assign(media, { raw: d.media.raw || d.media.video, mix: 'todo' });
+    await upd(secret, d.id, { status: inPlan ? 'plan' : keepVideo ? 'ready' : 'script', script, add_cost: cost, err: '', media });
     return script;
   }
   if (isIgPost(d)) {
@@ -619,7 +671,9 @@ async function pollVideos(secret, items, oidc) {
       else if (v?.data) bytes = Buffer.from(v.data);
       if (!bytes?.length) throw new Error('video: empty');
       const url = await keep(`${d.id}.mp4`, bytes, 'video/mp4');
-      await upd(secret, d.id, { status: 'ready', err: '', media: { video: url, size: bytes.length, done: new Date().toISOString() } });
+      // the raw video stays: a new sound or new captions later need no new shooting
+      const av = await mixKeep({ ...d, media: { ...d.media, raw: url } }, bytes);
+      await upd(secret, d.id, { status: 'ready', err: '', media: { raw: url, size: bytes.length, done: new Date().toISOString(), ...av } });
       out.push(`${d.id} ready`);
       const a = amsterdam();
       if (a.hh >= 8 && a.hh < 22) await notify(secret, 'Сафир', `Ролик «${d.topic}» готов. Посмотри и нажми «Опубликовать».`, { url: '/app/?go=safir', agent: 'safir', kind: 'ask' }).catch(() => {});
@@ -877,6 +931,7 @@ async function publishDue(secret, data) {
   const out = [];
   for (const d of (data.items || []).filter((x) => x.status === 'sched' && x.plats.some((p) => timeOf(x, p) <= now)).slice(0, 3)) {
     if (d.kind === 'reel' && !d.media?.video) { await upd(secret, d.id, { status: 'fail', err: 'нет видео' }); continue; }
+    if (d.kind === 'reel' && d.media?.mix === 'todo') { out.push(`${d.id} waits for the mix`); continue; }
     const pub = { ...(d.pub || {}) };
     const err = { ...(pub.err || {}) };
     let waiting = false;
@@ -993,6 +1048,7 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   const log = [];
   // videos in work and posts that are due: every minute (even on pause the owner's own «Опубликовать» goes out)
   if ((data.items || []).some((x) => x.status === 'shoot')) log.push(await pollVideos(secret, data.items, oidc));
+  if ((data.items || []).some((x) => x.media?.mix === 'todo')) log.push(await remixDue(secret, data.items).catch((e) => `mix ${String(e?.message || e).slice(0, 60)}`));
   if ((data.items || []).some((x) => x.status === 'sched' && Date.parse(x.at) <= Date.now())) log.push(await publishDue(secret, data));
   if ((cfg.off || paused) && !force) return log.filter(Boolean).join(' | ') || 'paused';
   // scripts of the approved items: 2 at a time, every 5 minutes
@@ -1097,8 +1153,51 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const { times, ...script } = d.script || {};
       const r = await srv(secret, { add: [{ week: d.week, at, kind: d.kind, plats: d.plats, topic: d.topic, idea: d.idea, src: d.src, link: d.link, model: d.model, dur: d.dur, est: 0, status: 'script', script }] });
       const nid = r?.ids?.[0];
-      if (nid) await upd(secret, nid, { status: d.kind === 'reel' && d.media?.video ? 'ready' : 'script', media: { img: d.media?.img || '', video: d.media?.video || '', cover: d.media?.cover || '' } });
+      if (nid) await upd(secret, nid, { status: d.kind === 'reel' && d.media?.video ? 'ready' : 'script', media: { img: d.media?.img || '', video: d.media?.video || '', cover: d.media?.cover || '', raw: d.media?.raw || '', mix: d.media?.mix === 'todo' ? 'todo' : d.media?.mix || '' } });
       return res.status(200).json({ ok: true, id: nid });
+    }
+    // «Звук» and «Титры» of a reel: saved, then mixed again from the raw video by the cron within a minute
+    if (b.act === 'av') {
+      const data = await rpc('lm_safir_data', { p_secret: secret });
+      const d = (data?.items || []).find((x) => x.id === Number(b.id));
+      if (!d || d.kind !== 'reel' || !['plan', 'todo', 'script', 'ready', 'sched', 'fail'].includes(d.status)) return res.status(400).json({ error: 'state' });
+      const script = {};
+      if (b.sound) {
+        const id = soundOf(b.sound.id) ? b.sound.id : '';
+        const vol = Math.min(1, Math.max(0.05, Number(b.sound.vol) || 0));
+        script.sound = { id, ...(vol && id ? { vol: +vol.toFixed(2) } : {}), own: true };
+      }
+      if (b.subs) {
+        const o = d.script?.subs || {};
+        const x = b.subs;
+        script.subs = {
+          on: x.on !== undefined ? Boolean(x.on) : o.on !== false,
+          lang: ['ru', 'en'].includes(x.lang) ? x.lang : o.lang || 'ru',
+          style: STYLES.includes(x.style) ? x.style : o.style || 'box',
+          font: FONTS[x.font] ? x.font : o.font || 'manrope',
+          lines: Array.isArray(x.lines) ? fitLines(x.lines, Number(d.dur) || 8).map((l) => ({ ...l, t: clip(l.t, 84) })) : o.lines || [],
+          own: true,
+        };
+      }
+      const raw = d.media?.raw || d.media?.video || '';
+      await upd(secret, d.id, { script, ...(raw ? { media: { raw, mix: 'todo' } } : {}) });
+      return res.status(200).json({ ok: true, script: { ...d.script, ...script }, mix: raw ? 'todo' : '' });
+    }
+    // «Переписать титры»: new lines only (in the language of the captions)
+    if (b.act === 'subsfit') {
+      const data = await rpc('lm_safir_data', { p_secret: secret });
+      const d = (data?.items || []).find((x) => x.id === Number(b.id));
+      if (!d || d.kind !== 'reel' || !d.script?.video_prompt) return res.status(400).json({ error: 'state' });
+      const lang = d.script?.subs?.lang === 'en' ? 'English' : 'Russian';
+      const r = await askTool(client, { task: 'safir.fix', model: SONNET, max_tokens: 600, system: VOICE(data.cfg || {}), tools: [SUBS_TOOL], messages: [{ role: 'user', content: `Reel of ${d.dur} s. Topic: ${d.topic}\nHook: ${d.script.hook}\nWhat is seen: ${(d.script.frames || []).map((f) => `${f.t} ${f.d}`).join('; ')}\nCaption: ${clip(d.script.caption, 600)}\n\nWrite new captions in ${lang}${b.ask ? `. Ильгиз asks: «${clip(b.ask, 300)}»` : ''}.` }] }, 'save_subs');
+      logUsage('safir-subs', SONNET, r.usage);
+      const lines = r.content.find((x) => x.type === 'tool_use')?.input?.subs;
+      if (!Array.isArray(lines) || !lines.length) throw new Error('model: no captions');
+      const o = d.script?.subs || {};
+      const subs = { on: o.on !== false, lang: o.lang || 'ru', style: o.style || 'box', font: o.font || 'manrope', lines: fitLines(lines, Number(d.dur) || 8).map((l) => ({ ...l, t: clip(l.t, 84) })), own: true };
+      const raw = d.media?.raw || d.media?.video || '';
+      await upd(secret, d.id, { script: { subs }, ...(raw ? { media: { raw, mix: 'todo' } } : {}) });
+      return res.status(200).json({ ok: true, script: { ...d.script, subs }, mix: raw ? 'todo' : '' });
     }
     if (b.act === 'igfit') {
       const data = await rpc('lm_safir_data', { p_secret: secret });

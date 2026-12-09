@@ -10755,3 +10755,57 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
   .sfp-cc::before { content: attr(data-t); font-size: 10px; font-weight: 800; }
   .sfp-cc .d i { width: 6px; height: 6px; } .sfp-cc .d { gap: 2px; }
 }
+
+/* Сафир: sound and captions of a reel (09.12.2026, mockup /mnt/project-files/safir-sound) */
+.sf-av { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.sf-av-c { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--surface); }
+.sf-av-c h5 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sf-av-c h5 small { font-weight: 500; font-size: 12px; color: var(--ink-2); }
+.sf-snd { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.sf-chip { display: inline-flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--bg, transparent); }
+.sf-chip button { border: 0; background: none; color: var(--ink); font: inherit; font-size: 12.5px; padding: 5px 9px; cursor: pointer; }
+.sf-chip button.pl { padding: 5px 8px; border-left: 1px solid var(--line); color: var(--ink-2); font-size: 11px; }
+.sf-chip.on { border-color: #7a1d43; background: rgba(194, 65, 110, .1); }
+.sf-chip.on button:first-child { font-weight: 700; color: #7a1d43; }
+.sf-chip.a.on { border-color: #1f6b4f; background: rgba(31, 107, 79, .1); }
+.sf-chip.a.on button:first-child { color: #1f6b4f; }
+.sf-adhan-t { border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; padding: 4px 0; cursor: pointer; text-align: left; }
+.sf-adhan-t small { font-weight: 500; color: var(--ink-2); font-size: 11.5px; }
+.sf-vol { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 4px 0; }
+.sf-vol input { flex: 1; accent-color: #c2416e; }
+.sf-sw { margin-left: auto; font-size: 12px; font-weight: 500; display: inline-flex; gap: 4px; align-items: center; }
+.sf-subrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.sf-subrow .lbl { font-size: 12px; color: var(--ink-2); min-width: 48px; }
+.sf-pill { border: 1.5px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 12.5px; padding: 4px 11px; cursor: pointer; }
+.sf-pill[aria-pressed="true"] { border-color: #7a1d43; background: rgba(194, 65, 110, .1); color: #7a1d43; font-weight: 700; }
+.sf-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 120px)); gap: 8px; margin: 6px 0; }
+.sf-styles > button { border: 1.5px solid var(--line); border-radius: 12px; background: none; color: var(--ink); font: inherit; font-size: 12px; padding: 5px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.sf-styles > button[aria-pressed="true"] { border-color: #7a1d43; font-weight: 700; color: #7a1d43; }
+.sf-subpv { position: relative; width: 100%; aspect-ratio: 9 / 13; border-radius: 8px; background: linear-gradient(160deg, #2c3e50, #6d8a7a) center / cover; display: flex; justify-content: center; overflow: hidden; }
+.sf-subpv em { position: absolute; left: 6%; right: 6%; text-align: center; font-size: 10px; line-height: 1.2; color: #fff; font-weight: 800; }
+.sf-subpv.st-calm em { bottom: 16%; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.6); }
+.sf-subpv.st-box em { bottom: 16%; left: 10%; right: 10%; background: rgba(255, 250, 240, .92); color: #1d1d1d; padding: 3px 4px; border-radius: 4px; }
+.sf-subpv.st-title em { top: 11%; font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+.sf-lines { list-style: none; margin: 8px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.sf-lines li { display: flex; gap: 6px; align-items: center; }
+.sf-lines .tm { font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 62px; }
+.sf-lines input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 13px; background: var(--bg, #fff); color: var(--ink); }
+.sf-lines button { border: 0; background: none; color: var(--ink-2); font-size: 16px; cursor: pointer; padding: 0 4px; }
+.sf-subbar .ghost-btn { width: auto; flex: none; margin: 0; padding: 6px 12px; }
+.sf-subbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.sf-subbar .p { border: 0; border-radius: 999px; background: #7a1d43; color: #fff; font: inherit; font-weight: 700; font-size: 13px; padding: 6px 12px; cursor: pointer; }
+.sf-mix { margin: 0; font-size: 12.5px; padding: 6px 10px; border-radius: 10px; }
+.sf-mix.wait { background: rgba(194, 65, 110, .08); color: #7a1d43; }
+.sf-mix.ok { background: rgba(31, 107, 79, .09); color: #1f6b4f; }
+.sf-mix.bad { background: rgba(192, 57, 43, .1); color: #a5281b; }
+.sf-lib { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.sf-lib-r { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.sf-lib-r .pl { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); background: none; color: var(--ink); cursor: pointer; font-size: 11px; flex: none; }
+.sf-lib-r span { flex: 1; display: flex; flex-direction: column; }
+.sf-lib-r small { font-size: 11px; color: var(--ink-2); }
+.sf-lib-r em { font-style: normal; font-size: 10.5px; font-weight: 700; color: #1f6b4f; border: 1px solid #1f6b4f; border-radius: 6px; padding: 1px 5px; }
+.sf-lib-r a { font-size: 12px; }
+:root[data-theme="dark"] .sf-chip.on, :root[data-theme="dark"] .sf-pill[aria-pressed="true"] { border-color: #e48aab; }
+:root[data-theme="dark"] .sf-chip.on button:first-child, :root[data-theme="dark"] .sf-pill[aria-pressed="true"], :root[data-theme="dark"] .sf-styles > button[aria-pressed="true"], :root[data-theme="dark"] .sf-mix.wait { color: #f2a6c1; }
+:root[data-theme="dark"] .sf-chip.a.on button:first-child, :root[data-theme="dark"] .sf-mix.ok, :root[data-theme="dark"] .sf-lib-r em { color: #7fd1aa; border-color: #7fd1aa; }
+:root[data-theme="dark"] .sf-mix.bad { color: #f19a8f; }

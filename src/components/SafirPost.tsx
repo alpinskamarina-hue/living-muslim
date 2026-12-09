@@ -2,10 +2,10 @@
 // network (Telegram, Instagram, Facebook, YouTube). Every tab has its own look, its own text (edited right in the preview,
 // paragraphs moved up and down), its own checks, its own «Переписать под стандарты», its own time and its own switch.
 // «Все» shows the whole post across the networks. The week of posts is one line per post (PostRow) with a chip per network.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import {
-  SF_PLAT, SF_VIDEO, safirAct, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
+  SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
   sfTgEdited, sfTgHtml, sfYt, SF_DEF_VIDEO, SF_SRC, type SafirState, type SfItem, type SfPlat,
 } from '../safir';
 
@@ -131,7 +131,7 @@ function Media({ x, ratio }: { x: SfItem; ratio: '4:5' | '9:16' | 'wide' }) {
   const [i, setI] = useState(0);
   const sc = x.script || {};
   if (x.kind === 'reel') {
-    if (x.media?.video) return <video className={`sfp-media r${ratio === '9:16' ? '916' : ratio === '4:5' ? '45' : 'w'}`} src={x.media.video} controls playsInline muted preload="metadata" poster={x.media.cover} />;
+    if (x.media?.video) return <video className={`sfp-media r${ratio === '9:16' ? '916' : ratio === '4:5' ? '45' : 'w'}`} src={x.media.video} controls playsInline preload="metadata" poster={x.media.cover} />;
     const fr = (sc.frames || []).filter((f) => f.img);
     return fr.length ? <div className="sfp-frames">{fr.map((f, k) => <figure key={k}><img src={f.img} alt={f.d} loading="lazy" /><figcaption>{f.t}</figcaption></figure>)}</div> : <div className="sfp-media none">ролик ещё не снят</div>;
   }
@@ -350,6 +350,146 @@ function AllTab({ x, s, reload, go }: { x: SfItem; s: SafirState; reload: () => 
 // ===== the post =====
 
 /** The opened post: the video choice of a reel, the tabs of the networks, one panel of actions at the bottom. */
+
+// ===== sound and captions of a reel (09.12.2026, mockup /mnt/project-files/safir-sound approved) =====
+let fontsOn = false;
+/** Lora and Rubik for the preview of the captions (Manrope is already on the page). */
+function loadSubFonts() {
+  if (fontsOn || typeof document === 'undefined') return;
+  fontsOn = true;
+  const l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Lora:ital,wght@1,600&family=Rubik:wght@700&family=Manrope:wght@800&display=swap';
+  document.head.appendChild(l);
+}
+const sec = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`;
+/** ▶ one sound at a time, at the chosen volume. */
+export function useSoundPreview() {
+  const ref = useRef<HTMLAudioElement | null>(null);
+  const [on, setOn] = useState('');
+  useEffect(() => () => { ref.current?.pause(); }, []);
+  const play = (id: string, vol = 0.6) => {
+    ref.current?.pause();
+    if (on === id) { setOn(''); return; }
+    const z = sfSound(id);
+    if (!z) return;
+    const a = new Audio(z.url);
+    a.volume = Math.min(1, Math.max(0.05, vol));
+    a.onended = () => setOn('');
+    a.play().catch(() => setOn(''));
+    ref.current = a; setOn(id);
+  };
+  return { on, play };
+}
+export function mixNote(x: SfItem) {
+  const m = x.media?.mix || '';
+  if (m === 'todo') return { cls: 'wait', t: 'Накладываю звук и титры, около минуты…' };
+  if (m.startsWith('err')) return { cls: 'bad', t: `Не получилось наложить звук и титры, уйдёт ролик без них. ${m.slice(4).trim()}` };
+  if (m === 'ok') return { cls: 'ok', t: `Звук и титры наложены${x.media?.mix_at ? ` · ${hm(x.media.mix_at)}` : ''}` };
+  return null;
+}
+function AvBlock({ x, reload }: { x: SfItem; reload: () => void }) {
+  useEffect(loadSubFonts, []);
+  const sc = x.script || {};
+  const snd = sc.sound || { id: '' };
+  const subs: SfSubs = { on: true, lang: 'ru', style: 'box', font: 'manrope', lines: [], ...(sc.subs || {}) };
+  const [vol, setVol] = useState(Math.round(sfVol(snd) * 100));
+  const [lines, setLines] = useState<SfLine[]>(subs.lines);
+  const [dirty, setDirty] = useState(false);
+  const [adhan, setAdhan] = useState(sfSound(snd.id)?.kind === 'adhan');
+  const [busy, setBusy] = useState('');
+  const [say, setSay] = useState('');
+  const pv = useSoundPreview();
+  useEffect(() => { if (!dirty) setLines(subs.lines); }, [JSON.stringify(subs.lines)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const can = ['plan', 'todo', 'script', 'ready', 'sched', 'fail'].includes(x.status);
+  const shot = Boolean(x.media?.raw || x.media?.video);
+  const send = async (what: string, body: Record<string, unknown>) => {
+    setBusy(what); setSay('');
+    const r = await safirOp(body);
+    setBusy('');
+    if (r.error) { setSay(errText(r)); return false; }
+    if (shot) setSay('Сохранено. Сафир наложит заново за минуту, бесплатно: исходное видео хранится.');
+    reload();
+    return true;
+  };
+  const pick = (id: string) => { const z = sfSound(id); const v = z?.kind === 'adhan' ? 60 : 25; setVol(v); send('snd', { act: 'av', id: x.id, sound: { id, vol: v / 100 } }); };
+  const setSubs = (p: Partial<SfSubs>) => send('subs', { act: 'av', id: x.id, subs: p });
+  const saveLines = async () => { if (await send('lines', { act: 'av', id: x.id, subs: { lines: lines.filter((l) => l.t.trim()) } })) setDirty(false); };
+  const rewrite = async (lang?: 'ru' | 'en') => {
+    if (lang && lang !== subs.lang && !(await send('lang', { act: 'av', id: x.id, subs: { lang } }))) return;
+    if (await send('fit', { act: 'subsfit', id: x.id })) { setDirty(false); }
+  };
+  const cur = sfSound(snd.id);
+  const nature = SF_SOUNDS.filter((z) => z.kind === 'nature');
+  const adhans = SF_SOUNDS.filter((z) => z.kind === 'adhan');
+  const note = mixNote(x);
+  const show = lines.find((l) => l.t.trim())?.t || (subs.lang === 'en' ? 'Your caption here' : 'Здесь будут титры');
+  return (
+    <div className="sf-av">
+      {note && <p className={`sf-mix ${note.cls}`} role="status">{note.t}</p>}
+      <section className="sf-av-c">
+        <h5>🔊 Звук <small>{cur ? `${cur.icon} ${cur.name} · ${vol} %` : 'без звука'}{snd.own ? ' · выбрал ты' : snd.id ? ' · выбрал Сафир' : ''}</small></h5>
+        <div className="sf-snd">
+          {nature.map((z) => (
+            <span key={z.id} className={`sf-chip${snd.id === z.id ? ' on' : ''}`}>
+              <button type="button" disabled={!can || Boolean(busy)} aria-pressed={snd.id === z.id} onClick={() => pick(z.id)}>{z.icon} {z.name}</button>
+              <button type="button" className="pl" aria-label={`Послушать: ${z.name}`} onClick={() => pv.play(z.id, vol / 100)}>{pv.on === z.id ? '■' : '▶'}</button>
+            </span>))}
+          <span className={`sf-chip${!snd.id ? ' on' : ''}`}><button type="button" disabled={!can || Boolean(busy)} aria-pressed={!snd.id} onClick={() => pick('')}>🔇 Без звука</button></span>
+        </div>
+        <button type="button" className="sf-adhan-t" aria-expanded={adhan} onClick={() => setAdhan(!adhan)}>🕌 Азан {adhan ? '▴' : '▾'} <small>только для мечети и времени намаза, ставишь ты</small></button>
+        {adhan && <div className="sf-snd">
+          {adhans.map((z) => (
+            <span key={z.id} className={`sf-chip a${snd.id === z.id ? ' on' : ''}`}>
+              <button type="button" disabled={!can || Boolean(busy)} aria-pressed={snd.id === z.id} onClick={() => pick(z.id)}>{z.name}</button>
+              <button type="button" className="pl" aria-label={`Послушать: ${z.name}`} onClick={() => pv.play(z.id, vol / 100)}>{pv.on === z.id ? '■' : '▶'}</button>
+            </span>))}
+        </div>}
+        {snd.id && <label className="sf-vol">Громкость <input type="range" min={5} max={100} step={5} value={vol} disabled={!can} onChange={(e) => setVol(Number(e.target.value))} onPointerUp={() => send('snd', { act: 'av', id: x.id, sound: { id: snd.id, vol: vol / 100 } })} onKeyUp={() => send('snd', { act: 'av', id: x.id, sound: { id: snd.id, vol: vol / 100 } })} /><b>{vol} %</b></label>}
+        <p className="tiny">Без музыки. Все звуки свободные (CC0), список и источники в «Комнате» → «Звуки».</p>
+      </section>
+      <section className="sf-av-c">
+        <h5>💬 Титры <small>{subs.on ? `${subs.lang.toUpperCase()} · ${SF_SUB_STYLES[subs.style]} · ${SF_FONTS[subs.font][0]}` : 'выключены'}</small>
+          <label className="sf-sw"><input type="checkbox" checked={subs.on} disabled={!can || Boolean(busy)} onChange={(e) => setSubs({ on: e.target.checked })} /> {subs.on ? 'вкл' : 'выкл'}</label></h5>
+        {subs.on && <>
+          <div className="sf-subrow">
+            <span className="lbl">Язык</span>
+            {(['ru', 'en'] as const).map((l) => <button key={l} type="button" className="sf-pill" aria-pressed={subs.lang === l} disabled={!can || Boolean(busy)} onClick={() => (l !== subs.lang ? rewrite(l) : undefined)}>{l === 'ru' ? 'Русский' : 'English'}</button>)}
+          </div>
+          <div className="sf-styles">
+            {(Object.keys(SF_SUB_STYLES) as SfSubStyle[]).map((k) => (
+              <button key={k} type="button" aria-pressed={subs.style === k} disabled={!can || Boolean(busy)} onClick={() => setSubs({ style: k })}>
+                <span className={`sf-subpv st-${k}`} style={{ backgroundImage: x.media?.cover || sc.frames?.[0]?.img ? `url(${x.media?.cover || sc.frames?.[0]?.img})` : undefined }}>
+                  <em style={{ fontFamily: SF_FONTS[subs.font][1], fontStyle: subs.font === 'lora' ? 'italic' : 'normal' }}>{show}</em>
+                </span>
+                {SF_SUB_STYLES[k]}
+              </button>))}
+          </div>
+          <div className="sf-subrow">
+            <span className="lbl">Шрифт</span>
+            {(Object.keys(SF_FONTS) as SfFont[]).map((f) => <button key={f} type="button" className="sf-pill" aria-pressed={subs.font === f} disabled={!can || Boolean(busy)} style={{ fontFamily: SF_FONTS[f][1], fontStyle: f === 'lora' ? 'italic' : 'normal', fontWeight: 700 }} onClick={() => setSubs({ font: f })}>{SF_FONTS[f][0]}</button>)}
+          </div>
+          <ol className="sf-lines">
+            {lines.map((l, i) => (
+              <li key={i}>
+                <span className="tm">{sec(l.a)}–{sec(l.b)}</span>
+                <input value={l.t} maxLength={84} disabled={!can} aria-label={`Строка ${i + 1}`} onChange={(e) => { setDirty(true); setLines(lines.map((z, k) => (k === i ? { ...z, t: e.target.value } : z))); }} />
+                <button type="button" aria-label="Убрать строку" disabled={!can} onClick={() => { setDirty(true); setLines(lines.filter((_, k) => k !== i)); }}>×</button>
+              </li>))}
+          </ol>
+          <div className="sf-subbar">
+            {lines.length < 6 && <button type="button" className="ghost-btn" disabled={!can} onClick={() => { setDirty(true); const d = x.dur || 8; setLines([...lines, { a: lines.length ? lines[lines.length - 1].b : 0, b: d, t: '' }]); }}>+ строка</button>}
+            {dirty && <button type="button" className="p" disabled={!can || Boolean(busy)} onClick={saveLines}>{busy === 'lines' ? '…' : 'Сохранить титры'}</button>}
+            <button type="button" className="ghost-btn" disabled={!can || Boolean(busy)} onClick={() => rewrite()}>{busy === 'fit' || busy === 'lang' ? 'Пишу…' : '✨ Переписать титры'}</button>
+          </div>
+          <p className="tiny">Время строк Сафир подгонит под длину ролика ({x.dur} с). До 6 строк, до 84 знаков.</p>
+        </>}
+      </section>
+      {say && <p className="tiny" role="status">{say}</p>}
+    </div>
+  );
+}
+
 export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: () => void }) {
   const nets = sfNetsOf(x);
   const first = nets.find((p) => x.plats.includes(p)) || nets[0];
@@ -401,9 +541,11 @@ export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
           {Object.entries(SF_VIDEO).map(([k, m]) => (
             <button key={k} type="button" aria-pressed={k === model} onClick={() => setModel(k)}><span>{m.n}<small>{m.note}</small></span><b>{usd(sfEst(k, dur))}</b></button>))}
           {!SF_VIDEO[model].durs && <div className="hq-tri">{[10, 15, 20, 30].map((d) => <button key={d} type="button" aria-pressed={dur === d} onClick={() => setModel(model, d)}>{d} с</button>)}</div>}
-          <p className="tiny">Без музыки и без надписей в кадре.</p>
+          <p className="tiny">Без музыки и без надписей в кадре: звук природы и титры Сафир наложит сам после съёмки.</p>
         </details>
       )}
+      {x.kind === 'reel' && draft && x.status !== 'out' && x.status !== 'skip' && <AvBlock x={x} reload={reload} />}
+      {x.kind === 'reel' && x.status === 'out' && x.media?.mix && x.media.mix !== 'none' && <p className="tiny">{mixNote(x)?.t}</p>}
       {x.status === 'shoot' && <p className="tiny sf-wait">🎬 Снимается ({SF_VIDEO[x.model]?.n ?? x.model}, {x.dur} с). Обычно 2–10 минут.</p>}
       {draft && <>
         <div className="sfp-tabs" role="tablist">

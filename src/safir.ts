@@ -23,23 +23,54 @@ export function sfFitDur(model: string, dur: number): number {
   return Math.max(m.min ?? 4, Math.min(m.max ?? 30, d));
 }
 export const sfEst = (model: string, dur: number) => +((SF_VIDEO[model] ?? SF_VIDEO[SF_DEF_VIDEO]).s * sfFitDur(model, dur)).toFixed(2);
+/** The same list as api/_safir_mix.js SOUNDS (CC0: Freesound, Wikimedia Commons). Nature by default, the adhan only by the owner. */
+const FS = 'https://cdn.freesound.org/previews';
+export const SF_SOUNDS: { id: string; kind: 'nature' | 'adhan'; name: string; icon: string; url: string; page: string; by: string }[] = [
+  { id: 'sea', kind: 'nature', name: 'Море, волны', icon: '🌊', url: `${FS}/425/425632_3683160-hq.mp3`, page: 'https://freesound.org/people/molkko/sounds/425632/', by: 'molkko' },
+  { id: 'sea_wind', kind: 'nature', name: 'Море и ветер', icon: '🌬', url: `${FS}/610/610292_13519256-hq.mp3`, page: 'https://freesound.org/people/aninaninanina/sounds/610292/', by: 'aninaninanina' },
+  { id: 'brook', kind: 'nature', name: 'Ручей', icon: '💧', url: `${FS}/584/584269_5487341-hq.mp3`, page: 'https://freesound.org/people/SamsterBirdies/sounds/584269/', by: 'SamsterBirdies' },
+  { id: 'rain', kind: 'nature', name: 'Дождь', icon: '🌧', url: `${FS}/188/188655_1178799-hq.mp3`, page: 'https://freesound.org/people/yzhamua/sounds/188655/', by: 'yzhamua' },
+  { id: 'rain_birds', kind: 'nature', name: 'Дождь и птицы', icon: '🌦', url: `${FS}/521/521360_7241289-hq.mp3`, page: 'https://freesound.org/people/BurghRecords/sounds/521360/', by: 'BurghRecords' },
+  { id: 'birds', kind: 'nature', name: 'Птицы утром', icon: '🐦', url: `${FS}/463/463903_7241289-hq.mp3`, page: 'https://freesound.org/people/BurghRecords/sounds/463903/', by: 'BurghRecords' },
+  { id: 'city_morning', kind: 'nature', name: 'Утро в городе', icon: '🏙', url: `${FS}/342/342462_3840537-hq.mp3`, page: 'https://freesound.org/people/nick121087/sounds/342462/', by: 'nick121087' },
+  { id: 'fountain', kind: 'nature', name: 'Фонтан во дворе', icon: '⛲', url: `${FS}/276/276279_4451798-hq.mp3`, page: 'https://freesound.org/people/blukotek/sounds/276279/', by: 'blukotek' },
+  { id: 'wind', kind: 'nature', name: 'Ветер, пустыня', icon: '🏜', url: `${FS}/697/697217_7678208-hq.mp3`, page: 'https://freesound.org/people/dhallcomposer/sounds/697217/', by: 'dhallcomposer' },
+  { id: 'crickets', kind: 'nature', name: 'Ночь, сверчки', icon: '🌙', url: `${FS}/245/245834_4205952-hq.mp3`, page: 'https://freesound.org/people/PhilllChabbb/sounds/245834/', by: 'PhilllChabbb' },
+  { id: 'fire', kind: 'nature', name: 'Костёр', icon: '🔥', url: `${FS}/350/350757_2472895-hq.mp3`, page: 'https://freesound.org/people/aerror/sounds/350757/', by: 'aerror' },
+  { id: 'adhan', kind: 'adhan', name: 'Красивый азан', icon: '🕌', url: 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg', page: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', by: 'Wikimedia Commons' },
+  { id: 'adhan_cairo', kind: 'adhan', name: 'Азан в Каире', icon: '🕌', url: `${FS}/683/683120_8105512-hq.mp3`, page: 'https://freesound.org/people/AhmadAiuby/sounds/683120/', by: 'AhmadAiuby' },
+  { id: 'adhan_tr', kind: 'adhan', name: 'Азан, Турция', icon: '🕌', url: `${FS}/639/639494_12946258-hq.mp3`, page: 'https://freesound.org/people/sonically_sound/sounds/639494/', by: 'sonically_sound' },
+  { id: 'adhan_sea', kind: 'adhan', name: 'Азан у моря', icon: '🕌', url: `${FS}/555/555065_8105512-hq.mp3`, page: 'https://freesound.org/people/AhmadAiuby/sounds/555065/', by: 'AhmadAiuby' },
+];
+export const sfSound = (id?: string) => SF_SOUNDS.find((z) => z.id === id);
+export const sfVol = (snd?: SfSound) => (snd?.vol && snd.vol > 0 ? Math.min(1, snd.vol) : sfSound(snd?.id)?.kind === 'adhan' ? 0.6 : 0.25);
+export const SF_SUB_STYLES: Record<SfSubStyle, string> = { calm: 'Спокойный', box: 'Плашка', title: 'Заголовок' };
+export const SF_FONTS: Record<SfFont, [string, string]> = { manrope: ['Manrope', "'Manrope', system-ui, sans-serif"], lora: ['Lora', "'Lora', Georgia, serif"], rubik: ['Rubik', "'Rubik', system-ui, sans-serif"] };
 export const SF_SRC: Record<string, string> = { khabar: 'Хабар', blog: 'блог', svc: 'сервис', ayah: 'аят', hadith: 'хадис', day: 'день' };
 
 export type SfStatus = 'plan' | 'todo' | 'script' | 'shoot' | 'ready' | 'sched' | 'out' | 'skip' | 'fail';
 export interface SfFrame { t: string; d: string; prompt: string; img: string; err?: string }
 export interface SfSlide { d: string; prompt: string; img: string; err?: string }
+/** Sound of a reel: id of SF_SOUNDS ('' = none), volume 0..1; own = chosen by the owner. */
+export interface SfSound { id: string; vol?: number; own?: boolean }
+export type SfSubStyle = 'calm' | 'box' | 'title';
+export type SfFont = 'manrope' | 'lora' | 'rubik';
+export interface SfLine { a: number; b: number; t: string }
+export interface SfSubs { on: boolean; lang: 'ru' | 'en'; style: SfSubStyle; font: SfFont; lines: SfLine[]; own?: boolean }
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
   script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
-    net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>> };
-  media: { video?: string; cover?: string; img?: string; size?: number };
+    net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
+    sound?: SfSound; subs?: SfSubs };
+  media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string };
   pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string; container?: string; stats?: { likes?: number; comments?: number; shares?: number; views?: number } }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>> };
   err: string; edited: string | null;
 }
 export interface SfCfg {
   hired?: boolean; off?: boolean; budget?: number; tg_chat?: string; plan_dow?: number; plan_hh?: number; reels?: number; tgs?: number; igs?: number;
   model?: string; dur?: number; tg_auto?: boolean; plats?: SfPlat[]; voice?: string[]; yt_private?: boolean;
+  subs_on?: boolean; subs_style?: SfSubStyle; subs_font?: SfFont;
   apps?: { yt?: { id: string; secret: boolean | string }; ig?: { id: string; secret: boolean | string }; fb?: { id: string; secret: boolean | string } }; fb_auto?: boolean;
 }
 export interface SafirState {
