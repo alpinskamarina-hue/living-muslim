@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { TaskAnswer } from './RashidInbox';
 import { rashidAccept } from '../rashidAccept';
-import { RS_GEN, RS_TO, rsAnswerable, rsTaskRun, rsTasksAdd, rsTasksPatch, type RashidState, type RsTask, type RsTo } from '../rashid';
-import { TK_AGENTS, TK_COL, tkAll, tkCol, tkCounts, tkDoneToday, tkFor, tkFrom, tkFromFace, tkPath, tkShown, tkStuck, tkWhen, tkWhere, type TkCol } from '../teamTasks';
+import { RS_GEN, RS_TO, rsAnswerable, rsTaskRun, rsTaskShip, rsTasksAdd, rsTasksPatch, type RashidState, type RsTask, type RsTo } from '../rashid';
+import { TK_AGENTS, TK_COL, tkAll, tkCol, tkCounts, tkDoneToday, tkFor, tkFrom, tkFromFace, tkLive, tkLiveUrl, tkPath, tkPrevUrl, tkReady, tkShipping, tkShown, tkStuck, tkWhen, tkWhere, type TkCol } from '../teamTasks';
 import type { HakimState } from './AdminHakim';
 import type { KatibaData } from './AdminKatiba';
 import type { BlogData } from './AdminBlogReview';
@@ -133,22 +133,119 @@ function Where({ x }: { x: RsTask }) {
   return <p className={`tk-where ${w.tone}`}>{w.t}</p>;
 }
 
-function TaskCard({ x, showTo, onOpen }: { x: RsTask; showTo?: boolean; onOpen: () => void }) {
+/** The project where the owner writes Claude (the fallback of «Выложить» without the GitHub key). */
+const CLAUDE_URL = 'https://claude.ai/code/project/chan_01XzS2uyH3DpmKDMQedTfh8L';
+const shortUrl = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+/** «Выложить» for one or more of Claude's pull requests. Без ключа GitHub: says how to do it by hand. */
+async function ship(prs: number[], reload: () => void): Promise<string> {
+  const r = await rsTaskShip(prs);
+  reload();
+  if (r.error === 'notoken') return 'notoken';
+  if (r.error) return 'Не получилось выложить, попробуй ещё раз через минуту.';
+  if (r.failed?.length) return `Не выложено: ${r.failed.map((f) => `#${f.n} (${f.why})`).join(', ')}.`;
+  return '';
+}
+
+function ShipNote({ msg }: { msg: string }) {
+  if (!msg) return null;
+  if (msg === 'notoken') return <p className="tk-where me">Ключ GitHub для выкладки ещё не задан. Пока напиши Claude «выложи»: <a href={CLAUDE_URL} target="_blank" rel="noreferrer">открыть проект</a>.</p>;
+  return <p className="tk-where bad">{msg}</p>;
+}
+
+/** What Claude did on a task, the test link and «Выложить» / «Есть замечание» (09.12.2026, mockup screens 2 and 4). */
+export function PrBlock({ x, reload, full }: { x: RsTask; reload: () => void; full?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [noting, setNoting] = useState(false);
+  const [note, setNote] = useState('');
+  const pr = x.pr;
+  if (!pr || pr.st === 'closed') return null;
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  const doShip = async () => { setBusy(true); setMsg(await ship([pr.n], reload)); setBusy(false); };
+  const sendNote = async () => {
+    if (!note.trim()) return;
+    setBusy(true);
+    try { await rsTasksPatch({ [x.id]: { pr: { ...pr, note: note.trim().slice(0, 1000), note_at: new Date().toISOString() } } }); } catch { alert('Не сохранилось.'); }
+    setBusy(false); setNoting(false); setNote(''); reload();
+  };
+  const live = tkLive(x);
+  const prev = tkPrevUrl(x);
+  const did = pr.did || [];
+  return (
+    <div className="tk-pr" onClick={stop}>
+      {did.length > 0 && !live && (
+        <div className="tk-pr-did">
+          <p><span className="tk-cl">C</span><b>Claude сделал</b>{pr.ready_at ? ` · ${tkWhen(pr.ready_at)}` : ''}</p>
+          <ul>{(full ? did : did.slice(0, 3)).map((d, i) => <li key={i}>{d}</li>)}</ul>
+        </div>
+      )}
+      {live ? <a className="tk-pr-link" href={tkLiveUrl(x)} target="_blank" rel="noreferrer">↗ {shortUrl(tkLiveUrl(x))}</a>
+        : prev && pr.st === 'ready' ? <a className="tk-pr-link" href={prev} target="_blank" rel="noreferrer">↗ Открыть тестовую страницу{pr.path ? ` ${pr.path}` : ''}</a> : null}
+      {full && <a className="tk-pr-gh" href={pr.url} target="_blank" rel="noreferrer">Что поменялось в коде (#{pr.n})</a>}
+      {tkReady(x) && !noting && (
+        <div className="kt-acts tk-acts">
+          <button type="button" className="p" disabled={busy} onClick={() => void doShip()}>{busy ? 'Выкладываю…' : 'Выложить на сайт'}</button>
+          <button type="button" disabled={busy} onClick={() => setNoting(true)}>Есть замечание</button>
+        </div>
+      )}
+      {noting && (
+        <div className="tk-new">
+          <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Что поправить, словами" autoFocus />
+          <div className="kt-acts tk-acts">
+            <button type="button" className="p" disabled={busy || !note.trim()} onClick={() => void sendNote()}>Вернуть Claude</button>
+            <button type="button" className="link-btn" onClick={() => setNoting(false)}>Отмена</button>
+          </div>
+        </div>
+      )}
+      <ShipNote msg={msg} />
+    </div>
+  );
+}
+
+function TaskCard({ x, showTo, onOpen, reload }: { x: RsTask; showTo?: boolean; onOpen: () => void; reload: () => void }) {
   const f = tkFromFace(x.from);
   const col = tkCol(x);
+  const ready = tkReady(x);
+  const st = x.st === 'no' ? 'Не надо' : x.st === 'new' ? 'черновик' : tkLive(x) ? 'На сайте ✓' : ready ? 'Проверь' : tkShipping(x) ? 'Выкладывается' : TK_COL[col];
+  const stc = tkStuck(x) ? 'bad' : tkLive(x) ? 'done' : ready ? 'me' : col;
   return (
-    <button type="button" className={`tk-card${tkStuck(x) ? ' stuck' : col === 'work' ? ' work' : ''}${col === 'done' ? ' done' : ''}`} onClick={onOpen}>
+    <div role="button" tabIndex={0} className={`tk-card${tkStuck(x) ? ' stuck' : ready ? ' ready' : col === 'work' ? ' work' : ''}${col === 'done' ? ' done' : ''}`} onClick={onOpen} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}>
       <span className="tk-h">
         {showTo ? <>{isTo(x.to) && x.to !== 'owner' && x.to !== 'blog' ? <TeamFace id={x.to} size={22} /> : null}<b>{NAME[x.to] ?? x.to}</b><i>← {tkFrom(x.from).replace(/^ты, /, 'от тебя, ')}</i></>
           : <>{f && <TeamFace id={f} size={22} />}<i>от: {tkFrom(x.from)}</i></>}
-        <i>· {col === 'done' ? tkWhen(x.done || x.ans_at || x.at) : tkFor(x)}</i>
-        <span className={`tk-st ${tkStuck(x) ? 'bad' : col}`}>{x.st === 'no' ? 'Не надо' : x.st === 'new' ? 'черновик' : TK_COL[col]}</span>
+        <i>· {col === 'done' ? tkWhen(x.pr?.live_at || x.done || x.ans_at || x.at) : tkFor(x)}</i>
+        <span className={`tk-st ${stc}`}>{st}</span>
       </span>
       <span className="tk-t">{x.t}</span>
-      {!showTo && x.why && <span className="tk-why">Зачем: {x.why}</span>}
-      {x.ans && col !== 'done' && <span className="tk-ans"><b>{NAME[x.to]}:</b> {x.res || x.ans.split('\n').find((l) => l.trim())?.replace(/\*\*/g, '')}</span>}
+      {!showTo && x.why && !ready && <span className="tk-why">Зачем: {x.why}</span>}
+      {x.ans && col !== 'done' && !x.pr && <span className="tk-ans"><b>{NAME[x.to]}:</b> {x.res || x.ans.split('\n').find((l) => l.trim())?.replace(/\*\*/g, '')}</span>}
+      <PrBlock x={x} reload={reload} />
       <Where x={x} />
-    </button>
+    </div>
+  );
+}
+
+/** «Готово к проверке» on top of the board: everything Claude made, one link, «Выложить все» (mockup screen 3). */
+function ReadyBlock({ xs, reload, open }: { xs: RsTask[]; reload: () => void; open: (id: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  if (!xs.length) return null;
+  const prs = [...new Set(xs.map((x) => x.pr!.n))];
+  const first = xs.find((x) => tkPrevUrl(x));
+  const at = xs.map((x) => x.pr?.ready_at || '').sort().pop();
+  const all = async () => { setBusy(true); setMsg(await ship(prs, reload)); setBusy(false); };
+  return (
+    <div className="tk-ready">
+      <b>Готово к проверке · {xs.length}</b>
+      <small>Claude сделал{at ? ` · тестовая ссылка готова ${tkWhen(at)}` : ''}</small>
+      <ul>{xs.map((x) => <li key={x.id}><button type="button" className="link-btn" onClick={() => open(x.id)}>{x.t.length > 80 ? `${x.t.slice(0, 78)}…` : x.t}</button></li>)}</ul>
+      <div className="kt-acts tk-acts">
+        <button type="button" className="p" disabled={busy} onClick={() => void all()}>{busy ? 'Выкладываю…' : xs.length > 1 ? `Выложить все ${xs.length}` : 'Выложить'}</button>
+        {first && <a href={tkPrevUrl(first)} target="_blank" rel="noreferrer">Открыть ссылку</a>}
+      </div>
+      <ShipNote msg={msg} />
+    </div>
   );
 }
 
@@ -166,7 +263,7 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
   };
   const f = tkFromFace(x.from);
   const col = tkCol(x);
-  const open = x.st === 'ok' || x.st === 'took';
+  const open = (x.st === 'ok' || x.st === 'took') && !tkShipping(x);
   return (
     <div className="tk-open">
       <button type="button" className="link-btn" onClick={back}>‹ Назад к задачам</button>
@@ -182,15 +279,16 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
           <p key={i} className={s.k}><b>{s.t}</b>{s.sub && <span> · {s.sub}</span>}<small>{s.at ? tkWhen(s.at) : s.k === 'next' ? 'дальше' : ''}</small></p>
         ))}
       </div>
+      {x.pr && x.pr.st !== 'closed' && <><div className="hq-sec"><span>{tkLive(x) ? 'На сайте' : 'Работа Claude'}</span></div><PrBlock x={x} reload={reload} full /></>}
       {x.ans && <><div className="hq-sec"><span>Ответ</span></div><TaskAnswer x={x} /></>}
       {x.res && !x.ans && <p className="tiny">Итог: {x.res}</p>}
       {open && (
         <div className="kt-acts tk-acts">
           {ACCEPT.has(x.to) && !rsAnswerable(x) ? <>
             <button type="button" className="p" disabled={busy} onClick={async () => { try { await rashidAccept(x.to, x.t); await set({ st: 'done', by: 'ты принял, работает всегда', res: 'принято в навыки' }); } catch { alert('Не сохранилось.'); } }}>Принять</button>
-          </> : <button type="button" className="p" disabled={busy} onClick={() => set({ st: 'done', by: 'отметил ты' })}>Сделано ✓</button>}
+          </> : x.code || x.pr ? null : <button type="button" className="p" disabled={busy} onClick={() => set({ st: 'done', by: 'отметил ты' })}>Сделано ✓</button>}
           {ACCEPT.has(x.to) && /Принять/.test(x.by || '') && <button type="button" disabled={busy} onClick={async () => { try { await rashidAccept(x.to, x.t); await set({ st: 'done', by: 'ты принял, работает всегда', res: 'принято в навыки' }); } catch { alert('Не сохранилось.'); } }}>Принять</button>}
-          {rsAnswerable(x) && <button type="button" disabled={busy} onClick={() => void ask()}>{busy ? 'Отвечает…' : x.ans ? 'Спросить ещё раз' : 'Ответить сейчас'}</button>}
+          {rsAnswerable(x) && !x.pr && <button type="button" disabled={busy} onClick={() => void ask()}>{busy ? 'Отвечает…' : x.ans ? 'Спросить ещё раз' : 'Ответить сейчас'}</button>}
           <button type="button" className="link-btn" disabled={busy} onClick={() => set({ st: 'no', by: 'ты отменил' })}>Не надо</button>
         </div>
       )}
@@ -223,7 +321,7 @@ export function AgentTasks({ id, d, reload }: { id: string; d: TkData; reload: (
   // Хадиджа has no tasks of her own: she watches the stuck ones of the whole team.
   const mine = id === 'khadija' ? all.filter((x) => tkStuck(x)) : all.filter((x) => x.to === id);
   const c = tkCounts(mine);
-  const [col, setCol] = useState<TkCol>(() => (c.work ? 'work' : c.wait ? 'wait' : 'done'));
+  const [col, setCol] = useState<TkCol>(() => (mine.some(tkReady) ? 'wait' : c.work ? 'work' : c.wait ? 'wait' : 'done'));
   const [open, setOpen] = useState<string | null>(null);
   const x = open ? mine.find((y) => y.id === open) : null;
   if (x) return <TaskOpen x={x} back={() => setOpen(null)} reload={reload} />;
@@ -235,13 +333,13 @@ export function AgentTasks({ id, d, reload }: { id: string; d: TkData; reload: (
         <>
           <div className="hq-sec"><span>Слежу: зависли дольше 3 дней</span><i>{mine.length}</i></div>
           {!mine.length && <p className="tiny">Ничего не зависло, альхамдулиллях. Если задача стоит дольше 3 дней, напишу в вечерней сводке.</p>}
-          {mine.map((y) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} />)}
+          {mine.map((y) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} reload={reload} />)}
         </>
       ) : !isTo(id) ? null : (
         <>
           <Seg c={c} on={col} set={setCol} />
           {!list.length && <p className="tiny">{col === 'wait' ? 'Новых задач нет.' : col === 'work' ? 'Сейчас ничего не в работе.' : 'За 30 дней закрытых задач нет.'}</p>}
-          {list.map((y) => <TaskCard key={y.id} x={y} onOpen={() => setOpen(y.id)} />)}
+          {list.map((y) => <TaskCard key={y.id} x={y} onOpen={() => setOpen(y.id)} reload={reload} />)}
           {!d.rashid?.cfg?.hired && <p className="tiny">Задачи команды хранит Рашид: пока он не нанят, их нет.</p>}
         </>
       )}
@@ -271,7 +369,8 @@ export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => vo
   const work = byCol(xs, 'work').filter((y) => !tkStuck(y));
   const today = byCol(xs, 'done').filter(tkDoneToday);
   const older = byCol(xs, 'done').filter((y) => !tkDoneToday(y));
-  const card = (y: RsTask) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} />;
+  const card = (y: RsTask) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} reload={reload} />;
+  const ready = xs.filter(tkReady);
   if (!d.rashid?.cfg?.hired) return <p className="tiny">Задачи команды хранит Рашид. Найми его в «Команде», и здесь появится доска.</p>;
   return (
     <div className="tk-board">
@@ -288,6 +387,7 @@ export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => vo
         <div><b>{c.work}</b><small>В работе</small></div>
         <div className="ok"><b>{c.today}</b><small>Сделано сегодня</small></div>
       </div>
+      <ReadyBlock xs={ready} reload={reload} open={setOpen} />
       <button type="button" className="hq-add" onClick={() => setAdd(!add)}>{add ? '▴ Свернуть' : '+ Задача'}</button>
       {add && <NewTask to={who && isTo(who) && who !== 'owner' ? who : null} onDone={() => { setAdd(false); reload(); }} />}
       {who && who !== 'khadija' && <button type="button" className="link-btn" onClick={() => openRoom(who)}>Открыть комнату: {NAME[who]} ›</button>}

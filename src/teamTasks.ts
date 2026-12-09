@@ -17,8 +17,34 @@ export const tkAll = (s: RashidState | null): RsTask[] => (s?.cfg?.hired ? [...(
 /** A task put off by «Позже» is hidden until then. */
 export const tkLater = (x: RsTask) => !!(x.later && Date.parse(x.later) > Date.now());
 
+// ===== Claude's pull request on a task (09.12.2026, mockup /mnt/project-files/task-status) =====
+/** Claude made it and the test link works: the owner looks and presses «Выложить» (not after his note). */
+export const tkReady = (x: RsTask) => !!x.pr && x.pr.st === 'ready' && !x.pr.note && (x.st === 'ok' || x.st === 'took');
+/** Going to the site right now (merged, the site not yet rebuilt). */
+export const tkShipping = (x: RsTask) => !!x.pr && x.pr.st === 'merged' && x.st !== 'done' && x.st !== 'no';
+export const tkLive = (x: RsTask) => x.pr?.st === 'live';
+/** The test page: the preview + the task's page. */
+export const tkPrevUrl = (x: RsTask) => (x.pr?.prev ? `${x.pr.prev.replace(/\/$/, '')}${x.pr.path || '/'}` : '');
+/** The page on the site. */
+export const tkLiveUrl = (x: RsTask) => `https://living-muslim.app${x.pr?.path || x.url || '/'}`;
+/** When the morning review takes a task given to Claude: the first 07:37 Amsterdam after it was given. */
+export function tkReviewAt(x: RsTask): { t: string; now: boolean } {
+  const from = Date.parse(x.ans_at || x.took || x.sent || x.at);
+  // 07:37 Amsterdam on the day of `from` (Amsterdam is UTC+1 in winter, UTC+2 in summer)
+  const at = (d: number) => {
+    const day = new Date(d).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+    for (const off of [1, 2]) { const t = Date.parse(`${day}T${String(7 - off).padStart(2, '0')}:37:00Z`); if (new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }) === '07:37') return t; }
+    return Date.parse(`${day}T06:37:00Z`);
+  };
+  let t = at(from);
+  if (t < from) t = at(from + DAY);
+  if (Date.now() >= t) return { t: 'Claude делает · пришлёт тестовую ссылку', now: true };
+  return { t: `У Claude · возьмёт ${amsDay(t) === amsDay(Date.now()) ? 'сегодня' : 'завтра'} в 07:37`, now: false };
+}
+
 export function tkCol(x: RsTask): TkCol {
   if (x.st === 'done' || x.st === 'no') return 'done';
+  if (tkReady(x)) return 'wait';
   if (x.st === 'took') return 'work';
   return 'wait';
 }
@@ -78,11 +104,19 @@ export function tkWhere(x: RsTask): { t: string; tone: TkTone } {
   const she = SHE.has(x.to);
   const tone = (t: TkTone): TkTone => (tkStuck(x) ? 'bad' : t);
   if (x.st === 'no') return { t: `Не надо${x.by ? ` · ${x.by}` : ''}`, tone: 'gray' };
+  if (x.st === 'done' && tkLive(x)) return { t: `✓ На сайте${x.pr?.live_at ? ` · ${tkWhen(x.pr.live_at)}` : ''}`, tone: 'ok' };
   if (x.st === 'done') return { t: `✓ ${x.res || x.by || 'Сделано'}${x.done ? ` · ${tkWhen(x.done)}` : ''}`, tone: 'ok' };
   if (tkLater(x)) return { t: `Отложено до ${tkWhen(x.later)}`, tone: 'gray' };
   if (x.st === 'new') return { t: '✋ Черновик Рашида: ждёт твоего «Отправить»', tone: 'me' };
   if (x.to === 'owner') return { t: '✋ Ждёт тебя в «Решить»', tone: tone('me') };
-  if (x.code) return { t: '⏱ У Claude · утренний разбор 07:37 · пришлёт тестовую ссылку', tone: tone('ok') };
+  if (x.pr && x.pr.st !== 'closed') {
+    if (x.pr.note) return { t: '⏱ У Claude: исправит по твоему замечанию в ближайший разбор', tone: tone('ok') };
+    if (x.pr.st === 'ready') return { t: '✋ Ждёт тебя: посмотри и нажми «Выложить»', tone: 'me' };
+    if (x.pr.st === 'merged') return { t: '⏱ Выкладывается на сайт · 2–3 минуты', tone: 'ok' };
+    if (x.pr.st === 'fail') return { t: '⏱ Тестовая ссылка не собралась · Claude поправит', tone: tone('ok') };
+    return { t: '⏱ Claude сделал · тестовая ссылка собирается', tone: 'ok' };
+  }
+  if (x.code) return { t: `⏱ ${tkReviewAt(x).t}`, tone: tone('ok') };
   if (/Принять/.test(x.by || '') || (ACCEPTS.has(x.to) && !x.ans && !rsAnswerable(x))) return { t: '✋ Ждёт твоего «Принять» в его комнате', tone: tone('me') };
   if (x.to === 'rashid' && x.url) return { t: '⏱ Рашид ждёт Google: проверит страницу и закроет сам', tone: tone('ok') };
   if (x.to === 'blog') return { t: x.st === 'took' ? '⏱ У авторов «SEO Geo»: задачу получили' : '⏱ Уйдёт авторам «SEO Geo» (раз в 20 минут)', tone: tone('ok') };
@@ -112,12 +146,26 @@ export function tkPath(x: RsTask): TkStep[] {
   if (x.sent && Math.abs(Date.parse(x.sent) - Date.parse(x.at)) > 60000) out.push({ t: `Ты отправил: ${n}`, at: x.sent, k: 'done' });
   if (x.ans) out.push({ t: `${n} ${she ? 'ответила' : 'ответил'}`, sub: x.st === 'done' ? undefined : x.res || undefined, at: x.ans_at, k: 'done' });
   else if (x.took && x.st !== 'ok') out.push({ t: `${n} ${she ? 'взяла' : 'взял'} в работу`, sub: x.by, at: x.took, k: 'done' });
-  if (x.code) out.push({ t: `${she ? 'Передала' : 'Передал'} Claude в утренний разбор`, at: x.ans_at || x.took, k: 'done' });
+  if (x.code || x.pr) out.push({ t: `${she ? 'Передала' : 'Передал'} Claude в утренний разбор`, at: x.ans_at || x.took, k: 'done' });
+  const pr = x.pr && x.pr.st !== 'closed' ? x.pr : null;
+  if (pr) {
+    if (pr.ready_at || pr.st !== 'build') out.push({ t: 'Claude сделал, тестовая ссылка', at: pr.ready_at || pr.at, k: 'done' });
+    if (pr.note_done) out.push({ t: 'Claude исправил по замечанию', sub: pr.note_done, k: 'done' });
+    if (pr.note) out.push({ t: 'Ты вернул с замечанием', sub: pr.note, at: pr.note_at, k: 'done' });
+    if (pr.ship_at) out.push({ t: pr.ship_by === 'owner' || !pr.ship_by ? 'Выложено: ты нажал «Выложить»' : 'Выложено', at: pr.ship_at, k: 'done' });
+    if (pr.st === 'live') {
+      out.push({ t: 'На сайте, проверено', at: pr.live_at, k: 'done' });
+      if (x.to === 'hakim' && (x.from || '').startsWith('rashid')) out.push({ t: 'Рашид посмотрит позиции в Google', sub: 'через 3–5 дней, сам', k: 'next' });
+      return out;
+    }
+  }
   if (x.st === 'done') { out.push({ t: 'Сделано', sub: x.res || x.by, at: x.done, k: 'done' }); return out; }
   if (x.st === 'no') { out.push({ t: 'Не надо', sub: x.by, at: x.done, k: 'done' }); return out; }
   out.push({ t: tkWhere(x).t.replace(/^[⏱✋✓]\s*/, ''), sub: 'сейчас', k: 'now' });
-  if (x.code) {
-    out.push({ t: 'Тестовая ссылка тебе → «выложи»', k: 'next' });
+  if (pr?.st === 'ready' && !pr.note) out.push({ t: 'На сайте', sub: 'сразу после «Выложить», само', k: 'next' });
+  else if (pr?.st === 'merged') out.push({ t: 'На сайте ✓, задача закроется сама', k: 'next' });
+  else if (x.code || pr) {
+    out.push({ t: 'Тестовая ссылка тебе', k: 'next' }, { t: 'На сайте', sub: 'после «Выложить», закроется само', k: 'next' });
     if (x.to === 'hakim' && (x.from || '').startsWith('rashid')) out.push({ t: 'Рашид проверит в Google и закроет сам', sub: 'через 2–5 дней', k: 'next' });
   } else if (x.st === 'ok' && rsAnswerable(x)) out.push({ t: 'Ответ придёт тебе через Хадиджу', k: 'next' });
   if (tkStuck(x)) out.push({ t: `Хадиджа напомнит в вечерней сводке: без движения ${tkAge(x)} дн.`, k: 'next' });
