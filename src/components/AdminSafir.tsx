@@ -7,10 +7,10 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import {
-  SF_DEF_VIDEO, SF_PLAT, SF_VIDEO, safirAct, safirCfgSet, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfWaiting,
+  SF_DEF_VIDEO, SF_PLAT, SF_VIDEO, safirAct, safirCfgSet, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfItem, type SfPlat,
 } from '../safir';
-import { ItemCard, NetChips, PostRow, errText, hm, sfClean, usd, when } from './SafirPost';
+import { ItemCard, NetChips, PostRow, errText, hm, kindLabel, netState, sfClean, usd, when } from './SafirPost';
 
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
 
@@ -270,6 +270,8 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   const [day, setDay] = useState('');
   const [open, setOpen] = useState<number | null>(null);
   const [going, setGoing] = useState(false);
+  const [mode, setModeS] = useState<'list' | 'cal'>(() => { try { return localStorage.getItem('lm.safirView') === 'cal' ? 'cal' : 'list'; } catch { return 'list'; } });
+  const setMode = (m: 'list' | 'cal') => { setModeS(m); setDay(''); setOpen(null); try { localStorage.setItem('lm.safirView', m); } catch { /* private mode */ } };
   const days = Array.from({ length: 7 }, (_, k) => mon + k * DAY);
   const inWeek = (x: SfItem) => { const t = Date.parse(x.at || ''); return t >= mon - DAY / 2 && t < mon + 7 * DAY - DAY / 2; };
   const pass = (x: SfItem) => (flt === 'me' ? mine.has(x.id) : flt === 'sched' ? ['sched', 'todo', 'script', 'shoot', 'ready'].includes(x.status) && !mine.has(x.id) : flt === 'out' ? x.status === 'out' : true);
@@ -283,7 +285,36 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
     setGoing(false); reload();
   };
   const today = dkey(Date.now());
+  const seg = <div className="sfp-seg" role="tablist">{([['list', 'Список'], ['cal', 'Неделя']] as const).map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)}>{t}</button>)}</div>;
+  const flts = <div className="sfp-flt">
+      {([['all', 'Все'], ['me', 'Ждут меня'], ['sched', 'Выйдут'], ['out', 'Вышло']] as [Flt, string][]).map(([k, t]) => <button key={k} type="button" aria-pressed={flt === k} onClick={() => setFlt(k)}>{t}<em className={k === 'me' && n('me') ? 'hot' : ''}>{n(k)}</em></button>)}
+    </div>;
+  const bulk = clean.length > 0 && <div className="sfp-bulk"><span>{clean.length} {clean.length === 1 ? 'пост готов' : 'поста готовы'} и {clean.length === 1 ? 'проверен' : 'проверены'} во всех сетях</span><button type="button" disabled={going} onClick={goAll}>{going ? '…' : 'Выпустить по расписанию'}</button></div>;
+  if (mode === 'cal') {
+    const cls = (x: SfItem) => (x.status === 'out' ? 'out' : mine.has(x.id) || x.status === 'fail' ? 'me' : 'sc');
+    const tag = (x: SfItem) => (x.status === 'out' ? 'вышло ✓' : x.status === 'fail' ? 'ошибка' : x.kind === 'reel' && x.status === 'script' ? `снимать · ${usd(x.est)}` : mine.has(x.id) ? 'ждёт тебя' : x.status === 'sched' ? 'выйдет' : 'готовится');
+    const cal = items.filter((x) => pass(x) && inWeek(x));
+    const sel = items.find((x) => x.id === open);
+    const range = `${new Date(mon).toLocaleDateString('ru-RU', { day: 'numeric', timeZone: 'UTC' })} – ${new Date(mon + 6 * DAY).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`;
+    return <>
+      <div className="sfp-calbar">{seg}<div className="sfp-wk"><button type="button" aria-label="Прошлая неделя" onClick={() => setMon(mon - 7 * DAY)}>‹</button><b>{range}</b><button type="button" aria-label="Следующая неделя" onClick={() => setMon(mon + 7 * DAY)}>›</button></div></div>
+      {flts}
+      <div className="sfp-cal">{days.map((t) => { const k = dkey(t); const its = cal.filter((x) => dkey(x.at!) === k).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!)); return (
+        <div key={k} className={`col${k === today ? ' today' : ''}${k < today ? ' past' : ''}`}>
+          <div className="h">{new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b></div>
+          {its.map((x) => <button key={x.id} type="button" className={`sfp-cc ${cls(x)}${open === x.id ? ' on' : ''}`} aria-pressed={open === x.id} data-t={hm(x.at)} onClick={() => { setOpen(open === x.id ? null : x.id); setTimeout(() => document.querySelector('.sfp-calsel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>
+            <span className="k">{tag(x)}</span><b>{x.topic}</b><small>{hm(x.at)} · {kindLabel(x).replace('▶ ', '').toLowerCase()}{x.kind === 'reel' ? ` ${x.dur} с` : ''}</small>
+            <span className="d">{sfNetsOf(x).map((p) => <i key={p} className={`p-${p}${netState(x, p).cls === 'off' ? ' off' : ''}`} />)}</span>
+          </button>)}
+        </div>); })}</div>
+      {!cal.length && <p className="hq-empty">{flt === 'me' ? 'На этой неделе ничего не ждёт тебя.' : 'На этой неделе здесь пусто.'}</p>}
+      <div className="sfp-legend"><span><i className="out" />вышло</span><span><i className="me" />ждёт тебя</span><span><i className="sc" />выйдет само</span></div>
+      {sel && <div className="sfp-list sfp-calsel"><PostRow x={sel} s={s} reload={reload} open onToggle={() => setOpen(null)} /></div>}
+      {bulk}
+    </>;
+  }
   return <>
+    {seg}
     <div className="sfp-week">
       <button type="button" className="nav" onClick={() => { setMon(mon - 7 * DAY); setDay(''); }}>‹</button>
       {days.map((t) => { const k = dkey(t); const its = items.filter((x) => dkey(x.at!) === k); const pl = new Set(its.flatMap((x) => x.plats)); return (
@@ -293,13 +324,11 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
         </button>); })}
       <button type="button" className="nav" onClick={() => { setMon(mon + 7 * DAY); setDay(''); }}>›</button>
     </div>
-    <div className="sfp-flt">
-      {([['all', 'Все'], ['me', 'Ждут меня'], ['sched', 'Выйдут'], ['out', 'Вышло']] as [Flt, string][]).map(([k, t]) => <button key={k} type="button" aria-pressed={flt === k} onClick={() => setFlt(k)}>{t}<em className={k === 'me' && n('me') ? 'hot' : ''}>{n(k)}</em></button>)}
-    </div>
+    {flts}
     {!list.length && <p className="hq-empty">{flt === 'me' ? 'Сейчас ничего не ждёт тебя.' : 'На этой неделе здесь пусто.'}</p>}
     <div className="sfp-list">{list.map((x) => <PostRow key={x.id} x={x} s={s} reload={reload} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)} />)}</div>
     {s.items.some((x) => x.status === 'todo') && <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={run}>{busy ? 'Работаю…' : '↻ Написать черновики сейчас'}</button></div>}
-    {clean.length > 0 && <div className="sfp-bulk"><span>{clean.length} {clean.length === 1 ? 'пост готов' : 'поста готовы'} и {clean.length === 1 ? 'проверен' : 'проверены'} во всех сетях</span><button type="button" disabled={going} onClick={goAll}>{going ? '…' : 'Выпустить по расписанию'}</button></div>}
+    {bulk}
   </>;
 }
 

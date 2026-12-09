@@ -10717,3 +10717,41 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .sfp-bulk { position: sticky; bottom: 8px; display: flex; gap: 10px; align-items: center; background: #2b2219; color: #fff; border-radius: 16px; padding: 10px 12px; margin-top: 10px; font-size: 12.5px; z-index: 3; }
 .sfp-bulk span { flex: 1; } .sfp-bulk button { background: #f6d6e2; color: #7a1d43; border: 0; border-radius: 10px; padding: 8px 10px; font-weight: 800; font-size: 12.5px; }
 details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; }
+
+/* Сафир · «Публикации» → «Неделя» календарём */
+.sfp-seg { display: inline-flex; background: var(--line); border-radius: 12px; padding: 3px; margin: 2px 0 8px; }
+.sfp-seg button { border: 0; background: none; padding: 6px 14px; border-radius: 9px; font-weight: 800; font-size: 13px; color: var(--ink-2); }
+.sfp-seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.sfp-calbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sfp-calbar .sfp-seg { margin-bottom: 0; }
+.sfp-wk { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 4px 0; }
+.sfp-wk button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 16px; color: var(--ink); }
+.sfp-calbar + .sfp-flt { margin-top: 8px; }
+.sfp-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; border: 1px solid var(--line); border-radius: 14px; padding: 4px; background: var(--surface); }
+.sfp-cal .col { display: flex; flex-direction: column; gap: 4px; min-height: 180px; border-radius: 10px; padding: 0 2px 4px; }
+.sfp-cal .col.past { background: rgba(0,0,0,.035); }
+.sfp-cal .h { text-align: center; font-size: 11px; color: var(--ink-2); padding: 5px 0; border-radius: 8px; }
+.sfp-cal .h b { display: block; font-size: 16px; color: var(--ink); }
+.sfp-cal .col.today .h { background: #f6dfe8; } .sfp-cal .col.today .h b { color: #7a1d43; }
+.sfp-cc { text-align: left; border: 1px solid; border-radius: 10px; padding: 6px 7px; font: inherit; font-size: 11px; line-height: 1.25; color: #2b211c; display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
+.sfp-cc b { font-size: 12px; overflow-wrap: anywhere; }
+.sfp-cc small { color: #7d7065; font-size: 10.5px; }
+.sfp-cc .k { align-self: flex-start; font-size: 9.5px; font-weight: 800; border-radius: 6px; padding: 1px 6px; color: #fff; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.sfp-cc .d { display: flex; gap: 3px; margin-top: 2px; } .sfp-cc .d i { width: 9px; height: 9px; border-radius: 50%; } .sfp-cc .d i.off { opacity: .25; }
+.sfp-cc.out { background: #e7f4ea; border-color: #b7dcc2; } .sfp-cc.out .k { background: #0f8a52; }
+.sfp-cc.me { background: #fdeee2; border-color: #f1c79f; } .sfp-cc.me .k { background: #c25a12; }
+.sfp-cc.sc { background: #eef3fb; border-color: #c4d3ee; } .sfp-cc.sc .k { background: #3a64b8; }
+.sfp-cc.on { outline: 2.5px solid #7a1d43; outline-offset: 1px; }
+.sfp-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin: 8px 2px; }
+.sfp-legend span { display: flex; align-items: center; gap: 5px; } .sfp-legend i { width: 13px; height: 13px; border-radius: 4px; border: 1px solid; }
+.sfp-legend i.out { background: #e7f4ea; border-color: #b7dcc2; } .sfp-legend i.me { background: #fdeee2; border-color: #f1c79f; } .sfp-legend i.sc { background: #eef3fb; border-color: #c4d3ee; }
+.sfp-calsel { margin-top: 6px; }
+@media (max-width: 600px) {
+  .sfp-cal { gap: 2px; padding: 2px; }
+  .sfp-cal .col { padding: 0 0 3px; min-height: 260px; }
+  .sfp-cc { padding: 4px 3px; text-align: center; align-items: center; }
+  .sfp-cc .k, .sfp-cc small { display: none; }
+  .sfp-cc b { font-size: 9.5px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sfp-cc::before { content: attr(data-t); font-size: 10px; font-weight: 800; }
+  .sfp-cc .d i { width: 6px; height: 6px; } .sfp-cc .d { gap: 2px; }
+}
