@@ -36,9 +36,9 @@ export function ProgBar({ frac, left, est, cls }: { frac: number; left?: string;
   const f = Math.max(0, Math.min(est ? 0.9 : 1, frac));
   const pct = Math.round(f * 100);
   return (
-    <div className={`pg${est ? ' est' : ''}${cls ? ` ${cls}` : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-      <div className="pg-bar"><i style={{ width: `${pct}%` }} /></div>
-      <div className="pg-l"><span>{left}</span><b>{est ? '≈ ' : ''}{pct}%</b></div>
+    <div className={`prg${est ? ' est' : ''}${cls ? ` ${cls}` : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+      <div className="prg-bar"><i style={{ width: `${pct}%` }} /></div>
+      <div className="prg-l"><span>{left}</span><b>{est ? '≈ ' : ''}{pct}%</b></div>
     </div>
   );
 }
@@ -47,9 +47,9 @@ export function ProgBar({ frac, left, est, cls }: { frac: number; left?: string;
 export function ProgRing({ frac, size = 56, onCancel }: { frac: number; size?: number; onCancel?: () => void }) {
   const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
   return (
-    <span className="pg-ring" style={{ width: size, height: size, ['--p' as string]: `${pct}%` }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+    <span className="prg-ring" style={{ width: size, height: size, ['--p' as string]: `${pct}%` }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
       <span>{pct}%</span>
-      {onCancel && <button type="button" className="pg-x" onClick={onCancel} aria-label={_t("Отменить")}>✕</button>}
+      {onCancel && <button type="button" className="prg-x" onClick={onCancel} aria-label={_t("Отменить")}>✕</button>}
     </span>
   );
 }
@@ -57,14 +57,14 @@ export function ProgRing({ frac, size = 56, onCancel }: { frac: number; size?: n
 /** Steps with ticks: done ✓, the current one spins, the rest wait. `sub` = small line under a step. */
 export function ProgSteps({ steps, now, sub, foot }: { steps: string[]; now: number; sub?: Partial<Record<number, string>>; foot?: React.ReactNode }) {
   return (
-    <div className="pg-steps" aria-live="polite">
+    <div className="prg-steps" aria-live="polite">
       {steps.map((s, i) => (
-        <div key={i} className={`pg-st ${i < now ? 'ok' : i === now ? 'now' : 'no'}`}>
+        <div key={i} className={`prg-st ${i < now ? 'ok' : i === now ? 'now' : 'no'}`}>
           <span className="d" aria-hidden="true">{i < now ? '✓' : ''}</span>
           <div>{i === now ? <b>{s}</b> : s}{sub?.[i] && <small>{sub[i]}</small>}</div>
         </div>
       ))}
-      {foot && <div className="pg-foot">{foot}</div>}
+      {foot && <div className="prg-foot">{foot}</div>}
     </div>
   );
 }
