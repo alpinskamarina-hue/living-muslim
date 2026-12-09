@@ -42,8 +42,10 @@ function Plats({ x }: { x: Pick<SfItem, 'plats'> }) {
 // ===== how it will look =====
 
 /** «Так будет в Instagram»: the profile line, the picture cut to 4:5 (a reel 9:16), the caption up to «ещё», and the checks of the standards. */
-function IgLook({ x }: { x: SfItem }) {
+function IgLook({ x, reload }: { x: SfItem; reload?: () => void }) {
   const [i, setI] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [say, setSay] = useState('');
   const [more, setMore] = useState(false);
   const sc = x.script || {};
   const reel = x.kind === 'reel';
@@ -60,8 +62,17 @@ function IgLook({ x }: { x: SfItem }) {
     [first.length <= 125, `Первая строка ${first.length} знаков${first.length > 125 ? ': длиннее 125, крючок обрежется до «ещё»' : ' — видна целиком до «ещё»'}`],
     [c.nTags <= 30, `Хэштегов ${c.nTags} из 30`],
     [true, 'Ссылки в тексте Instagram не открывает: вместо них «👉 Ссылка в профиле»'],
-    [true, 'Только русский'],
+    [!/[\u0600-\u06FF]/.test(first), /[\u0600-\u06FF]/.test(first) ? 'Первая строка по-арабски: крючок до «ещё» должен быть по-русски' : 'Только русский'],
+    [c.nTags > 0, c.nTags ? 'Хэштеги есть' : 'Нет хэштегов: пост хуже находят'],
   ];
+  const bad = checks.slice(2).some(([ok]) => !ok);
+  const fit = async () => {
+    setBusy(true); setSay('');
+    const r = await safirOp({ act: 'igfit', id: x.id });
+    setBusy(false);
+    if (r.error) setSay(errText(r)); else { setSay('Переписал под стандарты Instagram.'); setMore(false); reload?.(); }
+  };
+  const canFit = reload && ['plan', 'todo', 'script', 'ready', 'sched'].includes(x.status);
   return (
     <div className="sf-igl">
       <div className="hq-sec"><span>Так будет в Instagram</span></div>
@@ -77,12 +88,17 @@ function IgLook({ x }: { x: SfItem }) {
         <p className="sf-igp-cap"><b>livingmuslimapp</b> {more ? <>{c.body}{c.tags && <><br /><br /><span className="tg">{c.tags}</span></>}</> : <>{cut}{c.body.length > cut.length || c.tags ? <>… <button type="button" className="link-btn" onClick={() => setMore(true)}>ещё</button></> : null}</>}</p>
       </div>
       <ul className="sf-igchk">{checks.map(([ok, t]) => <li key={t} className={ok ? 'ok' : 'no'}>{ok ? '✓' : '⚠'} {t}</li>)}</ul>
+      {canFit && <div className="sf-igfit">
+        <button type="button" className={bad ? 'pri-btn' : 'ghost-btn'} disabled={busy} onClick={fit}>{busy ? 'Переписываю…' : bad ? 'Переписать под стандарты' : 'Переписать для Instagram'}</button>
+        {bad && !busy && <small>Сафир перепишет подпись: крючок до 125 знаков, без ссылок, хэштеги. Telegram не изменится.</small>}
+        {say && <small role="status">{say}</small>}
+      </div>}
     </div>
   );
 }
 
 /** The whole post as it will go out: the storyboard and caption of a reel, the carousel of an Instagram post, the channel post. */
-function Look({ x }: { x: SfItem }) {
+function Look({ x, reload }: { x: SfItem; reload?: () => void }) {
   const sc = x.script || {};
   const caption = (sc.caption || sc.caption_en || sc.tags?.length) ? (
     <div className="sf-cap"><small>Подпись{sc.title ? ` · ${sc.title}` : ''}</small><p>{sc.caption}</p>{sc.caption_en && <p className="en">{sc.caption_en}</p>}{sc.tags?.length ? <p className="tags">{sc.tags.map((t) => `#${t}`).join(' ')}</p> : null}</div>
@@ -96,19 +112,19 @@ function Look({ x }: { x: SfItem }) {
     </> : null}
     {x.media?.video && <video className="sf-video" src={x.media.video} controls playsInline preload="metadata" poster={x.media.cover} />}
     {caption}
-    {x.plats.includes('ig') && sc.caption && <IgLook x={x} />}
+    {x.plats.includes('ig') && sc.caption && <IgLook x={x} reload={reload} />}
   </>;
   if (sfIsIg(x)) {
     const sl = sc.slides || [];
     if (!sl.length) return null;
-    return <IgLook x={x} />;
+    return <IgLook x={x} reload={reload} />;
   }
   if (!sc.text) return null;
   // as in the channel: the HTML the server made (its words are escaped there), or the old plain text by paragraphs
   const html = sc.html && !sfTgEdited(x) ? (/\n\n/.test(sc.html) ? sc.html : sc.html.replace(/\n(?!— )/g, '\n\n')) : sfTgHtml(x, sc.text, sc.parts);
   return <>
     <div className="sf-post sf-tgp">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p dangerouslySetInnerHTML={{ __html: html }} /></div>
-    {x.plats.includes('ig') && <IgLook x={x} />}
+    {x.plats.includes('ig') && <IgLook x={x} reload={reload} />}
   </>;
 }
 
@@ -119,10 +135,11 @@ function EditText({ x, onDone }: { x: SfItem; onDone: () => void }) {
   const tg = x.kind === 'tg' && !sfIsIg(x);
   const [text, setText] = useState(tg ? sc.text || '' : sc.caption || '');
   const [tags, setTags] = useState((sc.tags || []).map((t) => `#${String(t).replace(/^#/, '')}`).join(' '));
+  const [igc, setIgc] = useState(tg ? sc.caption || '' : '');
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    const patch: Record<string, unknown> = tg ? { text: text.trim() } : { caption: text.trim(), tags: tags.split(/[\s,]+/).map((t) => t.replace(/^#/, '')).filter(Boolean).slice(0, 30) };
+    const patch: Record<string, unknown> = tg ? { text: text.trim(), ...(sc.caption ? { caption: igc.trim() } : {}) } : { caption: text.trim(), tags: tags.split(/[\s,]+/).map((t) => t.replace(/^#/, '')).filter(Boolean).slice(0, 30) };
     const r = await safirEdit(x.id, patch).catch(() => null);
     setBusy(false);
     if (!r) { alert('Не сохранилось. Обнови страницу.'); return; }
@@ -134,6 +151,7 @@ function EditText({ x, onDone }: { x: SfItem; onDone: () => void }) {
       <p className="tiny">{tg ? 'Пустая строка — новый абзац. Первая короткая строка — жирный заголовок. Строку с 👉 оставь: это ссылка, её текст можно поменять.' : 'Первая строка видна до «ещё» (до 125 знаков). Ссылки Instagram не открывает: Сафир заменит их на «👉 Ссылка в профиле».'}</p>
       <textarea value={text} rows={rows} maxLength={tg ? 4000 : 2200} onChange={(e) => setText(e.target.value)} />
       {!tg && <label className="sf-tags">Хэштеги<input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="#ислам #коран" /></label>}
+      {tg && sc.caption && <label className="sf-tags">Подпись в Instagram (своя, после «Переписать под стандарты»)<textarea value={igc} rows={8} maxLength={2200} onChange={(e) => setIgc(e.target.value)} /></label>}
       {tg && text.trim() && <div className="sf-post sf-tgp"><small>Так будет в Telegram</small><p dangerouslySetInnerHTML={{ __html: sfTgHtml(x, text, sc.parts) }} /></div>}
       <div className="kt-acts">
         <button type="button" className="p" disabled={busy || !text.trim()} onClick={save}>{busy ? '…' : 'Сохранить'}</button>
@@ -159,7 +177,7 @@ function PlanItem({ x, reload }: { x: SfItem; reload: () => void }) {
   return (
     <div className="sf-open">
       <p className="sf-idea">{x.idea}<small> · {SF_SRC[x.src] ?? x.src} · ведёт на {x.link} · {when(x.at)}</small></p>
-      {draft ? <Look x={x} /> : <div className="sf-wait-d">
+      {draft ? <Look x={x} reload={reload} /> : <div className="sf-wait-d">
         <p className="tiny">{busy ? (x.kind === 'reel' ? 'Пишу сценарий и рисую кадры, около минуты…' : 'Пишу пост и рисую картинку…') : 'Черновик ещё пишется: Сафир дописывает план по 2 пункта каждые 5 минут.'}</p>
         <button type="button" className="ghost-btn" disabled={busy} onClick={now}>{busy ? '…' : 'Показать сейчас'}</button>
       </div>}
@@ -271,7 +289,7 @@ export function ItemCard({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
       <p className="sf-idea">{x.idea}<small> · {SF_SRC[x.src] ?? x.src} · {x.link}</small></p>
       {x.status === 'todo' && <p className="tiny">✍ Сафир пишет сценарий и рисует кадры (несколько минут).</p>}
 
-      <Look x={x} />
+      <Look x={x} reload={reload} />
 
       {x.kind === 'reel' && ['script', 'ready', 'fail'].includes(x.status) && sc.video_prompt && (
         <div className="sf-models">
