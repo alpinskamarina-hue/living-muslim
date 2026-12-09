@@ -142,8 +142,9 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     check(await O.locator('.lib-book .bk-tag.lib-now', { hasText: 'Скачано' }).count() === 1, 'the row says «✓ Скачано»');
     await shot(O, 'kb-6-sheet');
     await O.locator('.bk-add .bk-go').click(); await wait(1200);
-    check(await O.locator('.q-msg', { hasText: '✓✓' }).count() === 1, '«✓✓ … на полке, можно читать»');
-    check(await O.locator('.lib-book .bk-tag.lib-ok', { hasText: '✓✓' }).count() >= 1, 'the shelf row: ✓✓ На полке');
+    check(await O.locator('.book:not(.lib-book)', { hasText: 'Книга о терпении' }).locator('.bk-ok', { hasText: '✓✓' }).count() === 1, 'my shelf: the book with ✓✓');
+    check(await O.locator('.lib-book', { hasText: 'Книга о терпении' }).count() === 0, 'the library no longer repeats it');
+    check(await O.locator('.lib-note').count() === 0 && await O.locator('.q-msg', { hasText: 'ИИ' }).count() === 0, 'no extra notes about ИИ');
     await shot(O, 'kb-7-done', true);
 
     // a guest sees only the shelf for everyone

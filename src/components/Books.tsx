@@ -58,21 +58,24 @@ function Library({ have, onPick, busy, got: gotKey, pct }: { have: Set<string>; 
             <b>{b.title}</b>
             <small>{[b.author, b.year].filter(Boolean).join(', ') || LIB_GENRE[b.genre]}{` · ${b.kind.toUpperCase()}`}</small>
             {b.about && <small className="lib-about">{b.about}</small>}
-            <span className={`bk-tag${got ? ' lib-ok' : now ? ' lib-now' : ''}`}>{got ? _t("✓✓ На полке · можно читать") : now ? (pct != null && pct < 100 ? _tj("⏳ Скачиваю… {0}%", pct) : _t("✓ Скачано · выбери, как читать")) : own ? _t("🔒 Только тебе · + На полку") : _t("+ На полку")}</span>
+            <span className={`bk-tag${got ? ' lib-ok' : now ? ' lib-now' : ''}`}>{got ? _t("✓✓ На полке") : now ? (pct != null && pct < 100 ? _tj("⏳ Скачиваю… {0}%", pct) : _t("✓ Скачано · выбери, как читать")) : own ? _t("🔒 Только тебе · + На полку") : _t("+ На полку")}</span>
           </span>
         </button>
       </div>
     );
   };
-  if (!list?.length && !mine.length) return null;
-  const shown = all ? list ?? [] : (list ?? []).slice(0, 4);
+  // a book already on the shelf is not shown again here: it sits above with ✓✓
+  const off = (b: LibBook) => !have.has(b.title.trim().toLowerCase()) || gotKey === b.title.trim().toLowerCase();
+  const left = (list ?? []).filter(off);
+  const mineLeft = mine.filter(off);
+  if (!left.length && !mineLeft.length) return null;
+  const shown = all ? left : left.slice(0, 4);
   return (
     <>
-      {mine.length > 0 && <><p className="bk-h">{_t("От Кутуби · только тебе")}</p>{mine.map((b) => row(b, true))}</>}
-      {(list?.length ?? 0) > 0 && <p className="bk-h">{_t("Библиотека Living Muslim")}</p>}
-      {(list?.length ?? 0) > 0 && <p className="q-msg lib-note">{_t("Свободные книги: без авторских прав или с разрешением издателя. Добавь на полку и читай сам или с пересказом ИИ.")}</p>}
+      {mineLeft.length > 0 && <><p className="bk-h">{_t("От Кутуби · только тебе")}</p>{mineLeft.map((b) => row(b, true))}</>}
+      {left.length > 0 && <p className="bk-h">{_t("Библиотека Living Muslim")}</p>}
       {shown.map((b) => row(b, false))}
-      {(list?.length ?? 0) > 4 && !all && <button type="button" className="link-btn lib-more" onClick={() => setAll(true)}>{_tj("Показать все ({0})", list?.length ?? 0)}</button>}
+      {left.length > 4 && !all && <button type="button" className="link-btn lib-more" onClick={() => setAll(true)}>{_tj("Показать все ({0})", left.length)}</button>}
     </>
   );
 }
@@ -187,7 +190,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
     if (g) track('books', 'goal_add');
     setAdding(null);
     setLibKey(''); setLibPct(null);
-    setBusy(_tj("✓✓ «{0}» на полке, можно читать.", meta.title));
+    setBusy('');
     if (meta.mode === 'ai') setAiOpen(meta.id);
   };
   const cancelAdd = () => { if (adding) void deleteFile(adding.id); setAdding(null); setLibKey(''); setLibPct(null); };
@@ -252,7 +255,6 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
         )}
         <input ref={input} type="file" accept=".pdf,.txt,.epub,application/pdf,text/plain,application/epub+zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void add(f); e.target.value = ''; }} />
         {busy && <p className="q-msg">{busy}</p>}
-        {books.length === 0 && !busy && <p className="q-msg">{_t("Свои книги в PDF, EPUB или TXT хранятся только на этом устройстве. Обычную книгу ИИ не видит.")}</p>}
         {shown.map((b) => {
           const ai = b.mode === 'ai';
           const nCh = b.chapters?.length ?? 0;
@@ -266,7 +268,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
                 <span className="q-t">
                   <b>{b.title}</b>
                   <small>{ai ? _tj("глава {0} из {1} · пересказов: {2}", Math.min(nCh, done + 1), nCh, made) : _tj("стр. {0} из {1} · {2}", b.page, b.pages, b.kind.toUpperCase())}</small>
-                  <span className={`bk-tag${ai ? ' ai' : ''}`}>{ai ? _t("✨ С пересказом") : _t("📖 Обычная")}</span>
+                  <span className="bk-tags"><span className="bk-ok" title={_t("Книга загружена")}>✓✓</span><span className={`bk-tag${ai ? ' ai' : ''}`}>{ai ? _t("✨ С пересказом") : _t("📖 Обычная")}</span></span>
                   <span className={`bar${ai ? ' ai' : ''}`}><i style={{ width: `${pct}%` }} /></span>
                 </span>
               </button>
