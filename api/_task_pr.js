@@ -1,0 +1,218 @@
+// A task card shows by itself where Claude's work is (09.12.2026, mockup /mnt/project-files/task-status approved by
+// Ильгиз «Утверждаю»). Until now a task that needed code stopped at «Передал Claude, пришлёт тестовую ссылку» even
+// after the morning review had made the change: the owner had to look for the link elsewhere.
+//
+// How the card knows: Claude writes the ids of the tasks a pull request does into its description, as one hidden line
+//   <!-- lm-tasks {"<task id>":{"did":["what was done", …],"path":"/en/ramadan-2027"}} -->
+// The minute cron (api/push-tick.js) reads the newest pull requests on GitHub every few minutes and keeps on the task
+//   pr: { n, url, br, sha, did, path, at, st, prev, ready_at, ship_at, live_at, note, told }
+//   st: build (test link is being built) → ready (test link works: «Проверь», «Выложить») → merged → live («На сайте ✓»,
+//   the task closes by itself); closed = the pull request was closed without merging (back to Claude).
+// «Выложить» (api/ask.js op 'task_ship') merges the pull request on GitHub and asks Vercel to build the site from main.
+// It needs GITHUB_TOKEN on the server (fine-grained, this repo, Pull requests + Contents: read and write). Without it
+// the button says so and the owner writes Claude «выложи», as before. Nothing here writes the database by itself
+// other than the task list (rashid_kv 'tasks'). Not a Vercel function (the «_»).
+import { notify } from './_hakim.js';
+import { teamTasksSave } from './_rashid_tasks.js';
+
+const REPO = 'alpinskamarina-hue/living-muslim';
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+const T10 = () => AbortSignal.timeout(10000);
+
+async function rpc(fn, args, token) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+const gh = (path, init = {}) => fetch(`https://api.github.com/repos/${REPO}/${path}`, {
+  ...init,
+  headers: {
+    accept: 'application/vnd.github+json', 'user-agent': 'LivingMuslim-Hakim',
+    ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
+    ...(init.body ? { 'content-type': 'application/json' } : {}),
+  },
+  signal: T10(),
+});
+const ghJson = async (path) => { const r = await gh(path); return r.ok ? r.json() : null; };
+
+/** The hidden line of a pull request: { id: { did: string[], path?: string } }. Ids alone also work: ["a1", "a2"]. */
+export function prTasks(body) {
+  const m = String(body || '').match(/<!--\s*lm-tasks\s+([\s\S]*?)\s*-->/);
+  if (!m) return {};
+  try {
+    const v = JSON.parse(m[1]);
+    const out = {};
+    if (Array.isArray(v)) for (const id of v) out[String(id)] = {};
+    else if (v && typeof v === 'object') for (const [id, x] of Object.entries(v)) out[id] = Array.isArray(x) ? { did: x } : x && typeof x === 'object' ? x : {};
+    for (const x of Object.values(out)) {
+      x.did = (Array.isArray(x.did) ? x.did : []).map((s) => String(s).slice(0, 200)).slice(0, 6);
+      x.path = typeof x.path === 'string' && x.path.startsWith('/') ? x.path.slice(0, 200) : undefined;
+    }
+    return out;
+  } catch { return {}; }
+}
+
+// The Vercel project is not connected to Git (api/_blog.js rebuild): test links and the site are built through the
+// Vercel API with the owner's token (VERSEL_TOKEN, also VERCEL_BILLING_TOKEN).
+const TEAM = 'team_5AeV5NIiQQNi3idPkPxlcqCU';
+const PROJECT = 'prj_PK4Ae1JKqTl9THx82rAuYCCUqvsW';
+const vtok = () => process.env.VERCEL_TOKEN || process.env.VERSEL_TOKEN || process.env.VERCEL_BILLING_TOKEN || '';
+const vc = (path, init = {}) => fetch(`https://api.vercel.com${path}${path.includes('?') ? '&' : '?'}teamId=${TEAM}`, {
+  ...init, headers: { authorization: `Bearer ${vtok()}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000),
+});
+/** Build a branch (test link) or main (target production). */
+async function vDeploy(ref, production = false) {
+  if (!vtok()) return false;
+  const r = await vc('/v13/deployments?forceNew=1', { method: 'POST', body: JSON.stringify({ name: 'living-muslim', project: PROJECT, ...(production ? { target: 'production' } : {}), gitSource: { type: 'github', org: 'alpinskamarina-hue', repo: 'living-muslim', ref } }) }).catch(() => null);
+  if (r && !r.ok) console.error('[task-pr] deploy', ref, r.status, (await r.text().catch(() => '')).slice(0, 200));
+  return !!r?.ok;
+}
+
+/**
+ * The test link of a commit: its Vercel preview. '' while building or not there yet, 'fail' when the build broke.
+ * Claude usually makes it right after the pull request; if there is none after 10 minutes, the cron asks Vercel once.
+ */
+async function previewOf(sha, ref, opened, asked) {
+  if (!vtok()) return { url: '' };
+  const r = await vc(`/v6/deployments?projectId=${PROJECT}&sha=${sha}&limit=5`).catch(() => null);
+  const ds = r?.ok ? (await r.json()).deployments || [] : null;
+  if (!ds) return { url: '' };
+  const pre = ds.filter((d) => d.target !== 'production');
+  const ok = pre.find((d) => (d.state || d.readyState) === 'READY');
+  if (ok) return { url: `https://${ok.url}` };
+  if (pre.some((d) => ['BUILDING', 'QUEUED', 'INITIALIZING'].includes(d.state || d.readyState))) return { url: '' };
+  if (pre.some((d) => (d.state || d.readyState) === 'ERROR')) return { url: 'fail' };
+  if (!asked && Date.now() - Date.parse(opened) > 10 * 60000 && (await vDeploy(ref))) return { url: '', asked: sha };
+  return { url: '' };
+}
+
+/** Is the merge commit already on the site? The running deployment knows its own commit. */
+async function isLive(mergeSha) {
+  const live = process.env.VERCEL_GIT_COMMIT_SHA || '';
+  if (!live || !mergeSha) return false;
+  if (live === mergeSha) return true;
+  const c = await ghJson(`compare/${mergeSha}...${live}`);
+  return c?.status === 'ahead' || c?.status === 'identical';
+}
+
+const openish = (x) => x.st === 'ok' || x.st === 'took';
+const watched = (x) => (openish(x) && (x.code || x.pr)) || (x.pr && x.pr.st === 'merged');
+
+/**
+ * One round: match the newest pull requests to the tasks, move each card on. Returns a short line for the cron log.
+ * Every 2 minutes with GITHUB_TOKEN, every 5 without (GitHub allows 60 anonymous requests an hour).
+ */
+export async function taskPrCron(secret, mm) {
+  if (mm % (process.env.GITHUB_TOKEN ? 2 : 5) !== 1) return 'skip';
+  const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 });
+  if (!view?.cfg?.hired) return 'skip';
+  const list = view?.tasks?.list || [];
+  if (!list.some(watched)) return 'nothing';
+  const prs = await ghJson('pulls?state=all&sort=updated&direction=desc&per_page=30');
+  if (!prs) return 'github no answer';
+  const byId = new Map(list.map((x) => [x.id, x]));
+  const ch = new Map(); // id → new pr (and maybe the task closing)
+  const fresh = []; // newly ready, for one push
+  for (const p of prs) {
+    const tasks = prTasks(p.body);
+    const ids = Object.keys(tasks).filter((id) => byId.has(id));
+    if (!ids.length) continue;
+    let st = p.merged_at ? 'merged' : p.state === 'closed' ? 'closed' : 'build';
+    let prev = '';
+    let asked = '';
+    if (st === 'build') {
+      // the same commit as last time: keep its link, ask GitHub only once
+      const olds = ids.map((id) => byId.get(id).pr).filter((y) => y && y.n === p.number && y.sha === p.head.sha);
+      const known = olds.find((y) => y.prev);
+      const v = known ? { url: known.prev } : await previewOf(p.head.sha, p.head.ref, p.created_at, olds.some((y) => y.asked === p.head.sha)).catch(() => ({ url: '' }));
+      prev = v.url;
+      if (v.asked) asked = v.asked;
+      if (prev === 'fail') { prev = ''; st = 'fail'; } else if (prev) st = 'ready';
+    }
+    const live = st === 'merged' ? await isLive(p.merge_commit_sha).catch(() => false) : false;
+    for (const id of ids) {
+      const x = byId.get(id);
+      const old = x.pr && x.pr.n === p.number ? x.pr : null;
+      // A newer pull request for the same task wins; an old closed one does not take the card back.
+      if (x.pr && x.pr.n !== p.number && Date.parse(x.pr.at || 0) > Date.parse(p.created_at)) continue;
+      if (x.st === 'done' && old?.st === 'live') continue;
+      if (x.st === 'no') continue;
+      const iso = new Date().toISOString();
+      const t = tasks[id];
+      const pr = {
+        ...(old || {}), n: p.number, url: p.html_url, br: p.head.ref, sha: p.head.sha, at: p.created_at,
+        did: t.did.length ? t.did : old?.did || [], path: t.path || old?.path, st: live ? 'live' : st, prev: prev || (st === 'merged' ? old?.prev : '') || undefined,
+      };
+      // a new commit after the owner's note: the note is answered
+      if (old?.note && old.sha && old.sha !== p.head.sha) { pr.note_done = old.note; delete pr.note; delete pr.note_at; }
+      if (asked) pr.asked = asked;
+      if (pr.st === 'ready' && !old?.ready_at) pr.ready_at = iso;
+      if (pr.st === 'live') pr.live_at = old?.live_at || iso;
+      if (pr.st === 'merged' && !old?.ship_at) pr.ship_at = p.merged_at;
+      const same = old && ['st', 'sha', 'prev', 'path', 'note', 'asked'].every((k) => old[k] === pr[k]) && JSON.stringify(old.did) === JSON.stringify(pr.did);
+      if (same) continue;
+      if (pr.st === 'ready' && !old?.told) { pr.told = iso; fresh.push({ x, pr }); }
+      ch.set(id, pr);
+    }
+  }
+  if (!ch.size) return 'no change';
+  // Save on the freshest list (the owner may have pressed something a moment ago).
+  const now = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null))?.tasks?.list || list;
+  const iso = new Date().toISOString();
+  const next = now.map((x) => {
+    const pr = ch.get(x.id);
+    if (!pr) return x;
+    const y = { ...x, pr };
+    if (pr.st === 'live') return { ...y, st: 'done', done: x.done || iso, by: 'выложено на сайт', res: 'На сайте ✓' };
+    if (x.st === 'ok') return { ...y, st: 'took', took: x.took || iso, code: true, by: 'Claude взял' };
+    return y;
+  });
+  await teamTasksSave(secret, next);
+  // One push through Хадиджа for everything that became ready in this round.
+  if (fresh.length) {
+    const n = fresh.length;
+    const one = fresh[0].x.t.length > 90 ? `${fresh[0].x.t.slice(0, 88)}…` : fresh[0].x.t;
+    await notify(secret, n === 1 ? 'Claude сделал задачу' : `Claude сделал ${n} задачи`, `${n === 1 ? one : fresh.map((f) => f.x.t.slice(0, 40)).join('; ')}. Посмотри на тестовой ссылке и нажми «Выложить».`, { agent: 'hakim', kind: 'answer', url: '/hq?board=1' }).catch(() => 0);
+  }
+  return `tasks ${ch.size}${fresh.length ? `, ready ${fresh.length}` : ''}`;
+}
+
+/**
+ * POST /api/ask { op: 'task_ship', prs: [n, …] }: «Выложить» in the Штаб. Only the owner, only pull requests that carry
+ * the hidden lm-tasks line and come from a claude/ branch. → { ok, merged: [n], failed: [{ n, why }] } or { error }.
+ */
+export async function taskShip(res, b, token) {
+  if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) return res.status(403).json({ error: 'owner' });
+  if (!process.env.GITHUB_TOKEN) return res.status(409).json({ error: 'notoken' });
+  const nums = [...new Set((Array.isArray(b.prs) ? b.prs : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 6);
+  if (!nums.length) return res.status(400).json({ error: 'none' });
+  const merged = [], failed = [];
+  for (const n of nums) {
+    const p = await ghJson(`pulls/${n}`);
+    if (!p) { failed.push({ n, why: 'не найден' }); continue; }
+    if (p.merged) { merged.push(n); continue; }
+    if (p.state !== 'open' || !String(p.head?.ref || '').startsWith('claude/') || !Object.keys(prTasks(p.body)).length) { failed.push({ n, why: 'не задача Claude' }); continue; }
+    const r = await gh(`pulls/${n}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', sha: p.head.sha }) });
+    if (r.ok) merged.push(n);
+    else failed.push({ n, why: r.status === 405 || r.status === 409 ? 'конфликт с main, Claude поправит' : r.status === 403 || r.status === 401 ? 'ключ GitHub без права выкладки' : `GitHub ${r.status}` });
+  }
+  // The site is built from main through the Vercel API (the project is not connected to Git).
+  const built = merged.length ? await vDeploy('main', true) : false;
+  // The cards move to «Выкладывается» at once; «На сайте ✓» comes with the cron when the site has the commit.
+  if (merged.length) {
+    const view = await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null);
+    const list = view?.tasks?.list;
+    if (list) {
+      const iso = new Date().toISOString();
+      const next = list.map((x) => (x.pr && merged.includes(x.pr.n) && x.pr.st !== 'live' ? { ...x, pr: { ...x.pr, st: 'merged', ship_at: iso, ship_by: 'owner' } } : x));
+      await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list: next } }, token).catch(() => null);
+    }
+  }
+  return res.status(200).json({ ok: true, merged, failed, built });
+}

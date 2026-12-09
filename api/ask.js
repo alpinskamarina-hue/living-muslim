@@ -22,6 +22,7 @@ import { safirOwner } from './_safir.js';
 import { rashidOwner } from './_rashid.js';
 import { agentAsk } from './_agent_ask.js';
 import { taskRun } from './_task_run.js';
+import { taskShip } from './_task_pr.js';
 import { learnOwner } from './_learn.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
@@ -311,6 +312,8 @@ export default async function handler(req, res) {
   // «Спросить» in the room of one assistant (Хадиджа, Катиба, Амин, Хазин, Хабар, Башир, Мухтасиб): api/_agent_ask.js.
   if (b.op === 'agent') return agentAsk(res, b, token, AI);
   // A task on the team's list: the one it is for answers it by itself, with a fresh check (api/_task_run.js, 08.12.2026).
+  // «Выложить» on a task card: merges Claude's pull request (api/_task_pr.js, 09.12.2026).
+  if (b.op === 'task_ship') return taskShip(res, b, token);
   if (b.op === 'task') return taskRun(res, b, token, AI, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
   // «Обучение» of the assistants (07.12.2026): add a material, read it, propose rules (api/_learn.js). Only the owner.
   if (b.op === 'learn') return learnOwner(res, b, token, AI.learn);

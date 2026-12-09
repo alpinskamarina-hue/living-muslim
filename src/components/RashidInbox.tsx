@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { RS_DAT, RS_GEN, RS_ST, RS_TO, RS_WHERE, rashidLoad, rsAnswerable, rsFrom, rsTaskRun, rsTasksAdd, rsTasksAnswered, rsTasksFor, rsTasksPatch, type RashidState, type RsRun, type RsTask, type RsTo } from '../rashid';
 import { rashidAccept } from '../rashidAccept';
+import { PrBlock } from './TeamTasks';
+import { tkReady, tkShipping } from '../teamTasks';
 
 const ago = (iso?: string | null) => {
   if (!iso) return '';
@@ -26,14 +28,15 @@ function AnsText({ t }: { t: string }) {
 }
 
 /** The answer of the one a task is for, under the task (08.12.2026: they answer by themselves, api/_task_run.js). */
-export function TaskAnswer({ x }: { x: Pick<RsTask, 'to' | 'ans' | 'ans_at' | 'code' | 'st' | 'by'> }) {
+export function TaskAnswer({ x }: { x: Pick<RsTask, 'to' | 'ans' | 'ans_at' | 'code' | 'st' | 'by'> & { pr?: RsTask['pr'] } }) {
   if (!x.ans) return null;
   const she = SHE.has(x.to);
   return (
     <div className="tsa">
       <p className="tsa-h"><TeamFace id={x.to} size={22} /> <b>{RS_TO[x.to]} {she ? 'ответила' : 'ответил'}</b>{x.ans_at && <small> · {ago(x.ans_at)}</small>}</p>
       <AnsText t={x.ans} />
-      {x.code && <small className="tsa-code">Нужна правка кода: {she ? 'передала' : 'передал'} Claude в утренний разбор (07:37). Пришлёт тестовую ссылку.</small>}
+      {x.code && x.pr && x.pr.st !== 'closed' && <small className="tsa-code">{x.pr.st === 'live' ? 'Claude сделал, уже на сайте ✓' : x.pr.st === 'merged' ? 'Claude сделал, выкладывается на сайт' : x.pr.st === 'ready' ? 'Claude сделал: тестовая ссылка и «Выложить» в карточке задачи' : 'Claude сделал, тестовая ссылка собирается'}.</small>}
+      {x.code && (!x.pr || x.pr.st === 'closed') && <small className="tsa-code">Нужна правка кода: {she ? 'передала' : 'передал'} Claude в утренний разбор (07:37). Пришлёт тестовую ссылку.</small>}
       {!x.code && x.st === 'took' && x.by && <small className="tsa-code">{x.by}.</small>}
     </div>
   );
@@ -112,9 +115,10 @@ export function RashidInbox({ to, accept, note, onAccept }: { to: RsTo; accept?:
       {list.length > 0 && <div className="hq-sec"><span>Задачи для {RS_GEN[to] ?? to}</span><i>{list.length}</i></div>}
       {list.map((x) => (
         <div key={x.id} className={`rsd-task rsd-ts-${x.st}`}>
-          <p>{faceOf(x.from) && <TeamFace id={faceOf(x.from)!} size={20} />} <span className={`rsd-st rsd-s-${x.st}`}>{RS_ST[x.st]}</span> <small>от: {rsFrom(x.from)} · {ago(x.sent || x.at)}</small></p>
+          <p>{faceOf(x.from) && <TeamFace id={faceOf(x.from)!} size={20} />} <span className={`rsd-st rsd-s-${tkReady(x) ? 'ok' : x.st}`}>{tkReady(x) ? 'Проверь' : tkShipping(x) ? 'Выкладывается' : RS_ST[x.st]}</span> <small>от: {rsFrom(x.from)} · {ago(x.sent || x.at)}</small></p>
           <p className="rsd-tt">{x.t}</p>
           {x.why && <small>Зачем: {x.why}</small>}
+          <PrBlock x={x} reload={() => void load()} />
           {busy === x.id ? <p className="tsa-busy"><TeamFace id={to} size={20} /> {busyText(to)}</p> : x.ans ? <TaskAnswer x={x} /> : x.by && <small className="rsd-where">{x.by}</small>}
           <div className="kt-acts">
             {accept ? <>
@@ -122,9 +126,9 @@ export function RashidInbox({ to, accept, note, onAccept }: { to: RsTo; accept?:
               <button type="button" onClick={() => set(x.id, { st: 'no', by: 'ты отклонил' })}>Отклонить</button>
             </> : <>
               {x.st === 'ok' && !rsAnswerable(x) && <button type="button" onClick={() => set(x.id, { st: 'took', by: 'взял в работу' })}>Взял</button>}
-              <button type="button" className="p" onClick={() => set(x.id, { st: 'done', by: 'отметил ты' })}>Сделано ✓</button>
+              {!x.code && !x.pr && <button type="button" className="p" onClick={() => set(x.id, { st: 'done', by: 'отметил ты' })}>Сделано ✓</button>}
             </>}
-            {rsAnswerable(x) && !busy && <button type="button" className="link-btn" onClick={() => void ask(x.id, !!x.ans)}>{x.ans ? 'Спросить ещё раз' : 'Ответить сейчас'}</button>}
+            {rsAnswerable(x) && !busy && !x.pr && <button type="button" className="link-btn" onClick={() => void ask(x.id, !!x.ans)}>{x.ans ? 'Спросить ещё раз' : 'Ответить сейчас'}</button>}
           </div>
         </div>
       ))}
