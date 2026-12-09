@@ -83,6 +83,7 @@ async function brevo(payload) {
 }
 
 import { rawBody } from './_founders.js';
+import { khImportant } from './_khadija.js';
 
 /** Cloudflare Turnstile: the invisible «not a robot» token from the form, checked once with Cloudflare.
  *  Without TURNSTILE_SECRET in Vercel the check is off (so the code can go live before the key is set).
@@ -125,7 +126,13 @@ export default async function handler(req, res) {
   if (!saved) return res.status(502).json({ error: 'save' });
 
   const rowsBase = [['Имя', name], ['Почта', email], ['Телефон', phone], ['Страна', str(b.country, 60)], ['Сумма', str(b.amount, 40)], ['О себе', str(b.about, 1000)], ['Язык', lang]];
-  await telegram(rowsBase).catch(() => false);
+  // 09.12.2026 (схема команды шаг 3): urgent through Хадиджа; the Telegram message only while «Копия в Telegram» is on.
+  const country = str(b.country, 60), amount = str(b.amount, 40);
+  await khImportant(process.env.PUSH_SECRET, {
+    kind: 'investor', agent: 'site', title: 'Заявка инвестора', url: '/app/?go=amin',
+    body: `Новая заявка инвестора${country ? `: ${country}` : ''}${amount ? `, ${amount}` : ''}. Письмо с презентацией уходит само, ответ готовит Амин.`,
+    tg: () => telegram(rowsBase),
+  }).catch(() => telegram(rowsBase).catch(() => false));
 
   const sender = process.env.BREVO_SENDER;
   if (!process.env.BREVO_API_KEY || !sender) { console.log('invest-lead: no BREVO env, mail skipped'); return res.status(200).json({ ok: true, mailed: false }); }

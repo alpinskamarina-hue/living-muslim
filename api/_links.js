@@ -32,7 +32,7 @@ export async function linksAnswer(secret, oidc) {
     .sort((a, b) => Date.parse(a.sent || a.at) - Date.parse(b.sent || b.at))[0];
   if (!x) return 'none';
   svcUse(secret);
-  const AI = Object.fromEntries(['hakim', 'rashid', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'muhtasib', 'hq'].map((k) => [k, aiClient(k)]));
+  const AI = Object.fromEntries(['hakim', 'rashid', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'hq'].map((k) => [k, aiClient(k)]));
   const res = { code: 200, body: null, status(c) { this.code = c; return this; }, json(j) { this.body = j; return this; }, setHeader() {} };
   await taskRun(res, { id: x.id }, SVC, AI, secret, oidc).catch((e) => { res.code = 500; res.body = { error: String(e?.message || e).slice(0, 120) }; });
   if (res.code !== 200) {
@@ -54,6 +54,16 @@ export async function linksWatch(secret) {
     if (topic !== 'umrah' && topic !== 'ramadan') continue;
     if (await linkTask(secret, 'khabar_katiba', { key: `n${n.id}`, t: `Вышла важная новость про ${topic === 'umrah' ? 'умру и хадж' : 'Рамадан'}: «${String(n.t).slice(0, 120)}». Подготовь короткий пост в главный круг: что это значит для наших людей и куда нажать в приложении.`, why: 'Хабар опубликовал новость с пользой для тех, кто готовится.' }).catch(() => false)) out.push(`khabar→katiba ${n.id}`);
   }
+  // Хабар → Сафир (09.12.2026): the same important news → a short post for the Telegram channel (Сафир's plan, owner's «Опубликовать»).
+  for (const n of kd?.published || []) {
+    const topic = n.u?.topic || (n.tag === 'umrah' ? 'umrah' : '');
+    if (topic !== 'umrah' && topic !== 'ramadan') continue;
+    if (await linkTask(secret, 'khabar_safir', { key: `n${n.id}`, t: `Вышла важная новость про ${topic === 'umrah' ? 'умру и хадж' : 'Рамадан'}: «${String(n.t).slice(0, 120)}». Сделай короткий пост для Telegram-канала (и сторис, если подходит) со ссылкой на новость на сайте. Публикация по моему «Опубликовать».`, why: 'Хабар опубликовал новость, которую стоит показать в соцсетях.' }).catch(() => false)) out.push(`khabar→safir ${n.id}`);
+  }
+  // Кутуби → Катиба (09.12.2026): a new book on the shelf «Для всех» → a post about it in the main circle.
+  const lib = await rpc('lm_books_lib', {}).catch(() => null);
+  const bk = Array.isArray(lib) ? lib[0] : null;
+  if (bk?.id && await linkTask(secret, 'kutubi_katiba', { key: `b${bk.id}`, t: `На полке «Для всех» новая книга: «${String(bk.title || '').slice(0, 120)}»${bk.author ? `, ${String(bk.author).slice(0, 80)}` : ''}. Напиши короткий пост в главный круг: о чём книга, кому полезна, и что её можно читать в приложении (Практика → Книги).`, why: 'Кутуби добавил свободную книгу, людям стоит о ней узнать.' }).catch(() => false)) out.push(`kutubi→katiba ${bk.id}`);
   // Мухтасиб → Катиба: one kind of breaking the rules 5+ times in a week → a gentle reminder post.
   const ml = await rpc('lm_mh_labels', { p_secret: secret }).catch(() => null);
   const NAMES = { spam: 'реклама и спам', rude: 'грубость', scam: 'сборы денег и обман', contact: 'телефоны и контакты в постах', photo: 'неподходящие фото', false: 'ложные жалобы' };

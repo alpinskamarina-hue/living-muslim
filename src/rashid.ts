@@ -7,31 +7,34 @@ import type { RsTrack } from './rashidBase';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-export type RsTo = 'hakim' | 'rashid' | 'blog' | 'khabar' | 'bashir' | 'katiba' | 'muhtasib' | 'amin' | 'khazin' | 'owner';
-export const RS_TO: Record<RsTo, string> = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', owner: 'Ты' };
+export type RsTo = 'hakim' | 'rashid' | 'blog' | 'khabar' | 'bashir' | 'katiba' | 'muhtasib' | 'amin' | 'khazin' | 'safir' | 'kutubi' | 'owner';
+export const RS_TO: Record<RsTo, string> = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', safir: 'Сафир', kutubi: 'Кутуби', owner: 'Ты' };
 /** «ушло Хакиму», «ушло Катибе». */
-export const RS_DAT: Record<RsTo, string> = { hakim: 'Хакиму', rashid: 'Рашиду', blog: 'авторам «SEO Geo»', khabar: 'Хабару', bashir: 'Баширу', katiba: 'Катибе', muhtasib: 'Мухтасибу', amin: 'Амину', khazin: 'Хазину', owner: 'тебе в «Решить»' };
+export const RS_DAT: Record<RsTo, string> = { hakim: 'Хакиму', rashid: 'Рашиду', blog: 'авторам «SEO Geo»', khabar: 'Хабару', bashir: 'Баширу', katiba: 'Катибе', muhtasib: 'Мухтасибу', amin: 'Амину', khazin: 'Хазину', safir: 'Сафиру', kutubi: 'Кутуби', owner: 'тебе в «Решить»' };
 /** «Задача для Хакима». */
-export const RS_GEN: Record<RsTo, string> = { hakim: 'Хакима', rashid: 'Рашида', blog: 'авторов «SEO Geo»', khabar: 'Хабара', bashir: 'Башира', katiba: 'Катибы', muhtasib: 'Мухтасиба', amin: 'Амина', khazin: 'Хазина', owner: 'тебя' };
+export const RS_GEN: Record<RsTo, string> = { hakim: 'Хакима', rashid: 'Рашида', blog: 'авторов «SEO Geo»', khabar: 'Хабара', bashir: 'Башира', katiba: 'Катибы', muhtasib: 'Мухтасиба', amin: 'Амина', khazin: 'Хазина', safir: 'Сафира', kutubi: 'Кутуби', owner: 'тебя' };
 /** Where the one it is for sees a task. */
 export const RS_WHERE: Record<RsTo, string> = {
-  hakim: 'в комнате Хакима; он сам проверит и ответит, а правку кода утром возьмёт Claude',
+  hakim: 'в комнате Хакима; он сам проверит и ответит, а если нужен код, отдаст Claude в утренний разбор',
   rashid: 'у Рашида во вкладке «Сегодня»; страницу он сам проверит в Google и закроет задачу',
   blog: 'в файле для авторов «SEO Geo» (раз в 20 минут), как замечания к статьям',
   khabar: 'у Хабара в «Навыки», ждёт твоего «Принять»',
   bashir: 'у Башира в «Голос», ждёт твоего «Принять»',
-  katiba: 'у Катибы наверху комнаты; что сделать в коде, Claude возьмёт утром',
+  katiba: 'у Катибы наверху комнаты; если нужен код, она передаст Хакиму',
   muhtasib: 'у Мухтасиба в «Правила», ждёт твоего «Принять»',
   amin: 'у Амина наверху «Почты»; он сам ответит',
   khazin: 'у Хазина наверху комнаты; он сам проверит и ответит',
+  safir: 'у Сафира наверху комнаты; он сам ответит, пост выйдет по твоему «Опубликовать»',
+  kutubi: 'у Кутуби наверху комнаты; он сам ответит',
   owner: 'у тебя в «Решить»',
 };
-const AG_GEN: Record<string, string> = { hakim: 'Хакимом', rashid: 'Рашидом', khabar: 'Хабаром', bashir: 'Баширом', katiba: 'Катибой', muhtasib: 'Мухтасибом', amin: 'Амином', khazin: 'Хазином', khadija: 'Хадиджей', fb: '«Обращениями»' };
-const AG_FROM: Record<string, string> = { hakim: 'Хаким', rashid: 'Рашид' };
+const AG_GEN: Record<string, string> = { hakim: 'Хакимом', rashid: 'Рашидом', khabar: 'Хабаром', bashir: 'Баширом', katiba: 'Катибой', muhtasib: 'Мухтасибом', amin: 'Амином', khazin: 'Хазином', safir: 'Сафиром', kutubi: 'Кутуби', khadija: 'Хадиджей', fb: '«Обращениями»' };
+const AG_FROM: Record<string, string> = { hakim: 'Хаким', rashid: 'Рашид', amin: 'Амин', fb: 'Обращения', khazin: 'Хазин', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', safir: 'Сафир', kutubi: 'Кутуби' };
 /** Who gave a task: «Рашид», «Хаким сам», «ты, в чате с Хабаром». */
 export function rsFrom(from?: string) {
   const f = String(from || '');
   if (f.endsWith(':auto')) return `${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)} сам`;
+  if (f.endsWith(':code')) return `${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)}: нужен код`;
   if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
   if (f === 'board') return 'ты, с доски задач';
   return 'Рашид';
@@ -65,7 +68,7 @@ export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
 export interface RsDay { at: string; gsc: RsGsc; bing?: RsBing | null; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
 /** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
 export type RsTaskSt = 'new' | 'ok' | 'took' | 'done' | 'no';
-export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr }
+export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr; parent?: string; hakim?: string; dup?: string }
 /** Claude's pull request for a task (api/_task_pr.js, 09.12.2026): build → ready («Проверь») → merged → live («На сайте ✓»). */
 export interface RsPr { n: number; url: string; br?: string; sha?: string; at?: string; did?: string[]; path?: string; st: 'build' | 'ready' | 'fail' | 'merged' | 'live' | 'closed'; prev?: string; ready_at?: string; ship_at?: string; live_at?: string; note?: string; note_at?: string; note_done?: string; told?: string; ship_by?: string }
 export interface RsWeek { at: string; numbers: Record<string, unknown>; head: string; best: string; worst: string; steps: RsTask[]; tasks?: { done: number; total: number; lines: { to: RsTo; t: string; st: RsTaskSt; res: string }[] } }
@@ -116,8 +119,8 @@ export const rsPropsNew = (s: RashidState | null) => {
 };
 /** Articles he reviewed (newest first). */
 export const rsReviews = (s: RashidState | null) => Object.values(s?.reviews || {}).sort((a, b) => b.at.localeCompare(a.at));
-/** Sent tasks for one of the team that it has not finished yet («Ждёт» or «Взял»). */
-export const rsTasksFor = (s: RashidState | null, to: RsTo) => (s?.cfg?.hired ? (s.tasks?.list || []).filter((x) => x.to === to && (x.st === 'ok' || x.st === 'took') && !(x.later && Date.parse(x.later) > Date.now())) : []);
+/** Sent tasks for one of the team that it has not finished yet («Ждёт» or «Взял»). Not tied to Рашид being hired (09.12.2026). */
+export const rsTasksFor = (s: RashidState | null, to: RsTo) => (s?.tasks?.list || []).filter((x) => x.to === to && (x.st === 'ok' || x.st === 'took') && !(x.later && Date.parse(x.later) > Date.now()));
 /** Change tasks on the freshest list (the server also writes it: «Взял» at the morning digest, the blog file). */
 export async function rsTasksPatch(ch: Record<string, Partial<RsTask>>) {
   const s = await rashidLoad(1);
@@ -146,9 +149,9 @@ export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: 
   return add;
 }
 // The one a task is for answers it by itself (08.12.2026, api/_task_run.js). Same as ANSWERS / answerable there.
-const RS_ANSWERS = new Set<RsTo>(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib']);
+const RS_ANSWERS = new Set<RsTo>(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi']);
 export const rsAnswerable = (x: Pick<RsTask, 'to' | 'url'>) => RS_ANSWERS.has(x.to) && !(x.to === 'rashid' && x.url);
-export interface RsRun { ans?: string; st?: RsTaskSt; code?: boolean; accept?: boolean; error?: string; text?: string }
+export interface RsRun { ans?: string; st?: RsTaskSt; code?: boolean; accept?: boolean; hakim?: string; dup?: string; error?: string; text?: string }
 /** Ask the one it is for to answer the task now (with its own data and a fresh check). */
 export async function rsTaskRun(id: string, again = false): Promise<RsRun> {
   const t = await accessToken();
@@ -173,7 +176,7 @@ export function rsTasksAnswer(xs: RsTask[], done?: () => void) {
   void (async () => { for (const x of q) await rsTaskRun(x.id); done?.(); })();
 }
 /** Recently answered tasks of one of the team (closed by its own answer in the last 3 days). */
-export const rsTasksAnswered = (s: RashidState | null, to: RsTo) => (s?.cfg?.hired ? (s.tasks?.list || []).filter((x) => x.to === to && x.ans && x.st === 'done' && Date.now() - Date.parse(x.ans_at || x.done || x.at) < 3 * 86400000) : []);
+export const rsTasksAnswered = (s: RashidState | null, to: RsTo) => (s?.tasks?.list || []).filter((x) => x.to === to && x.ans && x.st === 'done' && Date.now() - Date.parse(x.ans_at || x.done || x.at) < 3 * 86400000);
 export const RS_ST: Record<RsTaskSt, string> = { new: 'черновик', ok: 'Ждёт', took: 'Взял', done: 'Сделано', no: 'Не надо' };
 /** The text a task gets when it is copied for Claude, Хаким or the project «SEO Geo». */
 export const rsTaskText = (x: RsTask) => `Задача (дал: ${rsFrom(x.from)}) для ${RS_TO[x.to] ?? x.to}: ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}`;

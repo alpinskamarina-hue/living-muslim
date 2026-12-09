@@ -19,7 +19,7 @@ import { googleToken, report as gaReport } from './_ga.js';
 import tls from 'node:tls';
 import { blogLine } from './_blog.js';
 import { billingRound } from './_billing.js';
-import { rashidTasksFor, taskPrompt, taskOf, teamTaskAdd, teamTasksOpen, TASK_RULES } from './_rashid_tasks.js';
+import { claudeTasks, taskPrompt, taskOf, teamTaskAdd, TASK_RULES } from './_rashid_tasks.js';
 import { khRoute, khadijaDigest } from './_khadija.js';
 import { KNOW, PROPOSALS, activeRules, ruleFor, learnText, learnDigest, weeklyLearn, ruleHits, proposeRule } from './_hakim_learn.js';
 import { SVC, svcRpc } from './_svc_owner.js';
@@ -114,7 +114,7 @@ export const SQL_FNS = {
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video'];
+const SQL_NO_FN = ['team-structure', 'blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {
@@ -713,9 +713,9 @@ async function claudeDigest(secret, day, { text, k, state, openInc, incidents, c
   const since = Date.now() - 26 * 3600 * 1000;
   const errors = (await rpc('lm_hakim_errs', { p_secret: secret, p_hours: 26 }).catch(() => null)) || [];
   // Рашид's technical tasks (SEO): Claude does them like a fix, through a test link and the owner's «выложи». Taking them here = «Взял».
-  const rashid = await rashidTasksFor(secret, 'hakim', { take: 'Claude получил в утреннем разборе' }).catch(() => []);
-  // Tasks an assistant answered by itself but that need code (api/_task_run.js, 08.12.2026): Claude takes them too.
-  const coded = (await teamTasksOpen(secret).catch(() => [])).filter((x) => x.code && x.to !== 'hakim');
+  // 09.12.2026 (схема команды): only what Хаким passed on («КОД: да») or left unanswered for 12 hours (api/_rashid_tasks.js).
+  const rashid = await claudeTasks(secret).catch(() => []);
+  const coded = [];
   const d = {
     day,
     summary_for_owner: text,

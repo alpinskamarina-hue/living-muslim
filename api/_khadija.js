@@ -21,14 +21,16 @@ async function rpc(fn, args) {
 export const KH_DEFAULT = {
   on: true, am: '08:00', pm: '20:00', empty: true, tg: false, fri: false, big: 100,
   // «Срочное сразу»: each switch of the mockup's screen 4.
-  rules: { break: true, crowd: true, money_bad: true, money_big: true, spend: true, security: true, mail_vip: true, safety: true, answer: true, repeat: false },
+  // investor / founder (09.12.2026, схема команды шаг 3): a request from /investors and a payment to «Круг основателей»;
+  // tg_copy: the old Telegram message of those as well (as before 09.12), on by default.
+  rules: { break: true, crowd: true, money_bad: true, money_big: true, spend: true, security: true, mail_vip: true, safety: true, answer: true, investor: true, founder: true, tg_copy: true, repeat: false },
 };
 export const khCfg = (S) => { const c = { ...KH_DEFAULT, ...((S && S.kh) || {}) }; c.rules = { ...KH_DEFAULT.rules, ...(((S && S.kh) || {}).rules || {}) }; return c; };
 
-export const AGENT_NAME = { hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', safir: 'Сафира', kutubi: 'Кутуби', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы' };
-export const AGENT_NOM = { hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба' };
+export const AGENT_NAME = { site: 'сайта', hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', safir: 'Сафира', kutubi: 'Кутуби', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы' };
+export const AGENT_NOM = { site: 'сайт', hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба' };
 // answer (08.12): an assistant answered the owner's task (api/_task_run.js).
-const URGENT = new Set(['break', 'security', 'crowd', 'money_bad', 'money_big', 'spend', 'mail_vip', 'safety', 'answer']);
+const URGENT = new Set(['break', 'security', 'crowd', 'money_bad', 'money_big', 'spend', 'mail_vip', 'safety', 'answer', 'investor', 'founder']);
 
 function amsterdam(at = new Date()) {
   const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' });
@@ -114,7 +116,7 @@ export async function khRoute(secret, t, title, body, opts = {}) {
 // ===== the digest =====
 
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
-const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения' };
+const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения', safir: 'ролики Сафира', kutubi: 'книги Кутуби', muhtasib: 'решения Мухтасиба', rashid: 'задачи Рашида', khazin: 'недоплаты Хазина', hakim: 'сбои Хакима' };
 
 /** The text of a digest from what came since the last one and what waits now (no model: facts as they are). */
 export function digestText(slot, d) {
@@ -123,6 +125,8 @@ export function digestText(slot, d) {
   const waitList = Object.entries(wait).filter(([, n]) => Number(n) > 0);
   const total = waitList.reduce((s, [, n]) => s + Number(n), 0);
   const urgent = items.filter((x) => URGENT.has(x.kind) && x.sent);
+  // Urgent that could not go at once (night, no phone): told here, not lost (09.12.2026).
+  const missed = items.filter((x) => URGENT.has(x.kind) && !x.sent);
   const quiet = items.filter((x) => !URGENT.has(x.kind) && x.kind !== 'fixed');
   const by = {};
   for (const x of quiet) (by[x.agent] ||= []).push(x);
@@ -139,6 +143,7 @@ export function digestText(slot, d) {
   if (d.stuck) lines.push(d.stuck);
   if (d.use) lines.push(`${d.use} Карточка: Штаб → Решить → «Польза за неделю».`);
   for (const x of urgent) lines.push(`Срочно было (${AGENT_NOM[x.agent] || x.agent}, ${hm(new Date(x.at))}): ${x.body}`);
+  for (const x of missed) lines.push(`Пришло, пока ты отдыхал (${AGENT_NOM[x.agent] || x.agent}, ${hm(new Date(x.at))}): ${x.body}`);
   const done = quiet.length;
   const push = slot === 'am'
     ? `Ас-саляму алейкум, Ильгиз. ${total ? `Ждут тебя ${total}` : 'Ничего не ждёт тебя'}, ${urgent.length ? `срочных было ${urgent.length}` : 'срочного нет'}.${done ? ` От команды ${done} ${plural(done, 'новость', 'новости', 'новостей')}.` : ''}`
@@ -200,4 +205,25 @@ export async function khadijaCron(secret) {
     }
   }
   return out.join('; ') || 'skip';
+}
+
+/**
+ * Things that used to go to Telegram straight (09.12.2026, схема команды шаг 3): a request of an investor, a payment
+ * to «Круг основателей», a supporter. Now through Хадиджа as urgent (her switches «Заявка инвестора», «Взнос
+ * основателя»); the old Telegram message goes too while «Копия в Telegram» is on. tg(): the caller's own sender.
+ * Returns { pushed, tg } (tg = whether the caller should send its Telegram copy).
+ */
+export async function khImportant(secret, { kind, agent, title, body, url, eur, tg }) {
+  let cfg = khCfg(null);
+  let pushed = 0;
+  if (secret) {
+    const t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
+    if (t) {
+      cfg = khCfg(t.settings);
+      pushed = await khRoute(secret, t, title, body, { kind, agent, url, eur }).catch(() => 0);
+    }
+  }
+  const copy = !secret || pushed === 0 || cfg.rules.tg_copy !== false;
+  if (copy && tg) await tg().catch(() => false);
+  return { pushed, tg: copy };
 }

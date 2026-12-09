@@ -14,6 +14,7 @@
 // and no Pro is given. Every coin is converted by NOWPayments to the owner's main payout wallet (USDT TRC20).
 import crypto from 'node:crypto';
 import { notify } from './_hakim.js';
+import { khImportant } from './_khadija.js';
 import { str, rpc, siteOf, rawBody, telegram, brevo, esc, isEmail, TIERS, eur as eurOf, certificatePdf, founderMail } from './_founders.js';
 
 const NP = 'https://api.nowpayments.io/v1';
@@ -210,7 +211,8 @@ ${ms ? `<p>${en ? `Every month: on ${esc(next)} we will send a letter and a noti
   await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: p.email }], subject: en ? `Living Muslim receipt ${p.no}` : `Чек Living Muslim ${p.no}`, htmlContent: html }, 'crypto');
 }
 export async function notifyOwner(p, site = 'https://living-muslim.app') {
-  await khadijaPay(p).catch(() => 0);
+  // A founder: one urgent «Взнос основателя» in founderDone (09.12.2026), not a second «Пришла оплата».
+  if (!(p.kind === 'founder' && p.founder)) await khadijaPay(p).catch(() => 0);
   return notifyOwner0(p, site);
 }
 /** Хадиджа (07.12): a payment of €100 and more goes to the owner at once (rule «Пришла оплата от €100»), the rest into her evening digest. */
@@ -278,7 +280,12 @@ export default async function cryptoOp(op, req, res) {
 async function founderDone(p, site) {
   const f = p.founder;
   const t = TIERS[f.tier] || TIERS.f100;
-  await telegram(['<b>Новый основатель (крипта)</b> 🎉', `<b>Уровень:</b> ${t.ru} · ${eurOf(f.amount)}`, `<b>Оплачено:</b> ${p.actually_paid ?? p.pay_amount} ${String(p.pay_currency || '').toUpperCase()}`, `<b>Имя:</b> ${esc(f.name)}`, `<b>Почта:</b> ${esc(f.email)}`, f.country ? `<b>Страна:</b> ${esc(f.country)}` : '', `<b>На стене:</b> ${f.wall ? esc(f.wall) : 'анонимно'}`, `<b>Сертификат:</b> ${f.code}`, '', 'Все: Штаб → Хазин'].filter((x) => x !== '').join('\n'), 'crypto').catch(() => false);
+  // 09.12.2026 (схема команды шаг 3): urgent through Хадиджа «от Хазина»; Telegram only while «Копия в Telegram» is on.
+  await khImportant(process.env.PUSH_SECRET, {
+    kind: 'founder', agent: 'khazin', title: 'Взнос основателя', url: '/app/?go=khazin',
+    body: `Взнос в «Круг основателей» криптой: ${t.ru}, ${eurOf(f.amount)}. Сертификат ${f.code} уходит письмом.`,
+    tg: () => telegram(['<b>Новый основатель (крипта)</b> 🎉', `<b>Уровень:</b> ${t.ru} · ${eurOf(f.amount)}`, `<b>Оплачено:</b> ${p.actually_paid ?? p.pay_amount} ${String(p.pay_currency || '').toUpperCase()}`, `<b>Имя:</b> ${esc(f.name)}`, `<b>Почта:</b> ${esc(f.email)}`, f.country ? `<b>Страна:</b> ${esc(f.country)}` : '', `<b>На стене:</b> ${f.wall ? esc(f.wall) : 'анонимно'}`, `<b>Сертификат:</b> ${f.code}`, '', 'Все: Штаб → Хазин'].filter((x) => x !== '').join('\n'), 'crypto'),
+  }).catch(() => false);
   const sender = process.env.BREVO_SENDER;
   if (!process.env.BREVO_API_KEY || !sender || !f.email) return;
   let attachment = {};

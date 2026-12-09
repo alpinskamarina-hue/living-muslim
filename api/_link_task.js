@@ -21,6 +21,8 @@ export const LINKS = {
   muhtasib_katiba: { from: 'muhtasib', to: 'katiba', off: true },
   rashid_khabar: { from: 'rashid', to: 'khabar' },
   bashir_rashid: { from: 'bashir', to: 'rashid' },
+  khabar_safir: { from: 'khabar', to: 'safir' },
+  kutubi_katiba: { from: 'kutubi', to: 'katiba' },
 };
 export const PER_DAY = 3;
 
