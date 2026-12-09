@@ -1172,11 +1172,23 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
 }
 
 // ===== the owner (api/ask.js op 'safir') =====
+async function revive(secret, token, id) {
+  const st = await rpc('lm_safir_state', { p_days: 60 }, token).catch(() => null);
+  const d = (st?.items || []).find((x) => x.id === id);
+  if (d?.status !== 'fail') return;
+  const to = d.kind === 'reel' ? (d.media?.video ? 'ready' : 'script') : 'script';
+  await srv(secret, { upd: [{ id, patch: { status: to, pub: { err: {} }, media: { job: null } } }] });
+}
+
 export async function safirOwner(res, b, token, client, secret, oidc) {
   const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
   if (!owner) return res.status(403).json({ error: 'owner' });
   if (!secret) return res.status(400).json({ error: 'nosecret' });
   try {
+    // A failed item is not handed to the server (lm_safir_data), so «Снять ещё раз», «Переписать», «Звук» on it
+    // answered «state» (09.12.2026: the reel with «Invalid resolution» could not be shot again). The owner's own view
+    // (lm_safir_state) sees it: it comes back to «script» (no video) or «ready» (has one) first.
+    if (b.id && ['shoot', 'fix', 'redo', 'av', 'subsfit', 'igfit', 'fit'].includes(b.act)) await revive(secret, token, Number(b.id));
     if (b.act === 'plan') return res.status(200).json({ r: await safirPlan(secret, client, { force: true }) });
     // «Составить заново»: the whole plan goes away and a new one comes (with his wish), or «Убрать всё» without a new one
     if (b.act === 'replan' || b.act === 'clear') {
