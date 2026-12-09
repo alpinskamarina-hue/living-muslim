@@ -7,10 +7,10 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import {
-  SF_DEF_VIDEO, SF_PLAT, SF_VIDEO, safirAct, safirCfgSet, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
-  type SafirState, type SfCfg, type SfItem, type SfPlat,
+  SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
+  type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
 } from '../safir';
-import { ItemCard, NetChips, PostRow, errText, hm, kindLabel, netState, sfClean, usd, when } from './SafirPost';
+import { ItemCard, NetChips, PostRow, errText, hm, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
 
@@ -186,6 +186,22 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
 
 // ===== the room =====
 
+/** «Звуки»: the sounds of the reels, with the source and the licence. */
+function Sounds() {
+  const pv = useSoundPreview();
+  return (
+    <div className="sf-lib">
+      {SF_SOUNDS.map((z) => (
+        <div key={z.id} className="sf-lib-r">
+          <button type="button" className="pl" aria-label={`Послушать: ${z.name}`} onClick={() => pv.play(z.id, z.kind === 'adhan' ? 0.6 : 0.5)}>{pv.on === z.id ? '■' : '▶'}</button>
+          <span>{z.icon} {z.name}<small>{z.kind === 'adhan' ? 'азан · только по твоей кнопке · ' : ''}{z.by}</small></span>
+          <em>CC0</em>
+          <a href={z.page} target="_blank" rel="noreferrer">источник</a>
+        </div>))}
+    </div>
+  );
+}
+
 function Room({ s, reload }: { s: SafirState; reload: () => void }) {
   const c = s.cfg;
   const set = async (p: Omit<SfCfg, 'apps'>) => { try { await safirCfgSet(p); reload(); } catch { alert('Не сохранилось.'); } };
@@ -208,6 +224,12 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       {s.conn.fb?.ok && <div className="hq-rule"><b>Facebook в плане</b><div className="hq-tri"><button type="button" aria-pressed={c.fb_auto !== false} onClick={() => set({ fb_auto: true })}>Каждый пост</button><button type="button" aria-pressed={c.fb_auto === false} onClick={() => set({ fb_auto: false })}>Только когда включу</button></div><small>Сафир сразу пишет и свой текст для Facebook (≈ $0.005 за пост). В каждом посте Facebook можно выключить.</small></div>}
       <div className="hq-rule"><b>Постов в Telegram в неделю</b><div className="hq-tri">{[3, 7, 14].map((n) => <button key={n} type="button" aria-pressed={(c.tgs ?? 7) === n} onClick={() => set({ tgs: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>Модель видео по умолчанию</b><div className="sf-models">{Object.entries(SF_VIDEO).map(([k, m]) => <button key={k} type="button" aria-pressed={(c.model || SF_DEF_VIDEO) === k} onClick={() => set({ model: k, dur: sfFitDur(k, c.dur || 8) })}><span>{m.n}<small>{m.note}</small></span><b>{usd(sfEst(k, c.dur || 8))}</b></button>)}</div></div>
+      <div className="hq-sec"><span>Звук и титры роликов</span></div>
+      <div className="hq-rule"><b>Титры по умолчанию</b><div className="hq-tri"><button type="button" aria-pressed={c.subs_on !== false} onClick={() => set({ subs_on: true })}>Включены</button><button type="button" aria-pressed={c.subs_on === false} onClick={() => set({ subs_on: false })}>Выключены</button></div>
+        {c.subs_on !== false && <><div className="hq-tri">{(Object.keys(SF_SUB_STYLES) as SfSubStyle[]).map((k) => <button key={k} type="button" aria-pressed={(c.subs_style || 'box') === k} onClick={() => set({ subs_style: k })}>{SF_SUB_STYLES[k]}</button>)}</div>
+        <div className="hq-tri">{(Object.keys(SF_FONTS) as SfFont[]).map((f) => <button key={f} type="button" aria-pressed={(c.subs_font || 'manrope') === f} style={{ fontFamily: SF_FONTS[f][1], fontStyle: f === 'lora' ? 'italic' : 'normal' }} onClick={() => set({ subs_font: f })}>{SF_FONTS[f][0]}</button>)}</div></>}
+        <small>Язык титров = язык ролика. В каждом ролике можно поменять стиль, шрифт и строки.</small></div>
+      <div className="hq-rule"><b>Звуки</b><small>Тихий звук природы под ролик (≈ 25 % громкости) Сафир выбирает сам по сцене. Азан ставишь только ты: для мечети и времени намаза. Музыки нет. Все записи свободные (CC0), источник по ссылке.</small><Sounds /></div>
       <div className="hq-rule"><b>Аят дня в Telegram</b><div className="hq-tri"><button type="button" aria-pressed={!c.tg_auto} onClick={() => set({ tg_auto: false })}>Спрашивать меня</button><button type="button" aria-pressed={Boolean(c.tg_auto)} onClick={() => set({ tg_auto: true })}>Аят сам</button></div><small>«Аят сам»: пост с аятом выходит в своё время без тебя. Текст аята и перевод берутся из Корана в приложении, ИИ их не пишет. Хадисы и всё остальное только после «Опубликовать».</small></div>
       <div className="hq-rule"><b>План недели</b><div className="hq-tri">{[[0, 'вс 18:00'], [6, 'сб 18:00'], [5, 'пт 15:00']].map(([d, t]) => <button key={d} type="button" aria-pressed={(c.plan_dow ?? 0) === d} onClick={() => set({ plan_dow: d as number, plan_hh: d === 5 ? 15 : 18 })}>{t}</button>)}</div></div>
       <div className="hq-rule"><b>Сафир работает</b><div className="hq-tri"><button type="button" aria-pressed={!c.off} onClick={() => set({ off: false })}>Да</button><button type="button" aria-pressed={Boolean(c.off)} onClick={() => set({ off: true })}>Пауза</button></div><small>На паузе не пишет и не планирует; то, что ты уже отправил кнопкой «Опубликовать», всё равно выйдет.</small></div>
@@ -341,7 +363,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
   const reload = () => { safirLoad(14).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
   useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { // a video in work: look again every 30 s
-    if (!s?.items.some((x) => x.status === 'shoot' || x.status === 'todo')) return undefined;
+    if (!s?.items.some((x) => x.status === 'shoot' || x.status === 'todo' || x.media?.mix === 'todo')) return undefined;
     const t = setInterval(reload, 30000);
     return () => clearInterval(t);
   }, [s]); // eslint-disable-line react-hooks/exhaustive-deps

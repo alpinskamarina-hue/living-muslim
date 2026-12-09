@@ -52,6 +52,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await L.q('delete from lm_team'); // team.sql seeds a «super» placeholder: the owner is then lm_admins
   await L.q("delete from visits where utm like 's%'");
   const srv = L.server(PORT);
+  // the mocks of api/ask write on their own connection: L.q shares the client with the RPC transactions (set local role)
+  const M = new (require('pg').Client)({ host: '/tmp', port: 5455, user: 'postgres', database: 'lmtest' });
+  await M.connect();
+  const mq = async (sql, a) => (await M.query(sql, a)).rows;
   const br = await L.chromium.launch();
   const ops = [];
   try {
@@ -63,41 +67,53 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       ops.push(b.act);
       const ok = (x) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
       if (b.act === 'plan') {
-        if (!(await L.q('select count(*)::int n from safir_items'))[0].n) {
-          await L.q(PLAN);
-          await L.q(`update safir_cfg set st = st || jsonb_build_object('plan_week', (current_date + 7)::text, 'plan_at', now(), 'plan_say', 'Неделя про пятницу и пользу приложения.')`);
+        if (!(await mq('select count(*)::int n from safir_items'))[0].n) {
+          await mq(PLAN);
+          await mq(`update safir_cfg set st = st || jsonb_build_object('plan_week', (current_date + 7)::text, 'plan_at', now(), 'plan_say', 'Неделя про пятницу и пользу приложения.')`);
           return ok({ r: 'planned 4' });
         }
         return ok({ r: 'planned' });
       }
       if (b.act === 'run') {
         // the cron writes the scripts of the approved items and draws the frames
-        await L.q(`update safir_items set status = 'script', cost = cost + 0.08, script = jsonb_build_object('title', 'Пятница: 4 дела', 'hook', 'Мечеть на закате, свет в окнах',
+        await mq(`update safir_items set status = 'script', cost = cost + 0.08, script = jsonb_build_object('title', 'Пятница: 4 дела', 'hook', 'Мечеть на закате, свет в окнах',
           'caption', 'Пятница — лучший день недели. Вот четыре дела, которые легко не пропустить.', 'caption_en', 'Friday is the best day of the week.', 'tags', '["джума","пятница","islam"]'::jsonb,
           'frames', jsonb_build_array(jsonb_build_object('t', '0–2 с', 'd', 'Рассвет над куполом', 'prompt', 'dome at dawn', 'img', 'https://blob.test/safir/' || id || '-f1.png'),
                                       jsonb_build_object('t', '2–5 с', 'd', 'Руки открывают мусхаф', 'prompt', 'hands open a closed book', 'img', 'https://blob.test/safir/' || id || '-f2.png'),
                                       jsonb_build_object('t', '5–8 с', 'd', 'Люди со спины идут к мечети', 'prompt', 'people from behind', 'img', 'https://blob.test/safir/' || id || '-f3.png')),
           'video_prompt', 'A calm mosque at sunset, slow dolly in, no people close up, no text.') where kind = 'reel' and status = 'todo'`);
-        await L.q(`update safir_items set status = 'script', media = jsonb_build_object('img', 'https://blob.test/safir/' || id || '-tg.png'),
+        await mq(`update safir_items set status = 'script', media = jsonb_build_object('img', 'https://blob.test/safir/' || id || '-tg.png'),
           script = jsonb_build_object('text', E'Аят дня. Если сегодня тяжело, это не навсегда.\\n\\nliving-muslim.app/quran?src=s' || id) where kind = 'tg' and status = 'todo'`);
         return ok({ r: 'ok' });
       }
       if (b.act === 'shoot') {
-        const d = (await L.q('select model, dur from safir_items where id = $1', [b.id]))[0];
-        await L.q(`update safir_items set status = 'shoot', cost = cost + 0.24, media = media || '{"job":{"op":"x"}}' where id = $1`, [b.id]);
+        const d = (await mq('select model, dur from safir_items where id = $1', [b.id]))[0];
+        await mq(`update safir_items set status = 'shoot', cost = cost + 0.24, media = media || '{"job":{"op":"x"}}' where id = $1`, [b.id]);
         return ok({ ok: true, est: d.model.includes('seedance-2.5') ? 6.93 : 0.24 });
       }
       if (b.act === 'tg') {
-        await L.q(`update safir_cfg set st = st || jsonb_build_object('tg', jsonb_build_object('ok', true, 'title', 'Living Muslim', 'bot', 'livingmuslim_bot', 'chat', $1::text))`, [b.chat]);
+        await mq(`update safir_cfg set st = st || jsonb_build_object('tg', jsonb_build_object('ok', true, 'title', 'Living Muslim', 'bot', 'livingmuslim_bot', 'chat', $1::text))`, [b.chat]);
         return ok({ ok: true, title: 'Living Muslim', bot: 'livingmuslim_bot' });
       }
       if (b.act === 'fit') {
-        if (b.net === 'yt') await L.q(`update safir_items set script = script || jsonb_build_object('net', coalesce(script->'net', '{}') || '{"yt":{"title":"Четыре дела пятницы","desc":"Коротко о пятнице."}}') where id = $1`, [b.id]);
+        if (b.net === 'yt') await mq(`update safir_items set script = script || jsonb_build_object('net', coalesce(script->'net', '{}') || '{"yt":{"title":"Четыре дела пятницы","desc":"Коротко о пятнице."}}') where id = $1`, [b.id]);
         return ok({ ok: true });
       }
       if (b.act === 'dup') {
-        await L.q(`insert into safir_items(week, at, kind, plats, topic, idea, src, link, model, dur, est, status, script, media)
+        await mq(`insert into safir_items(week, at, kind, plats, topic, idea, src, link, model, dur, est, status, script, media)
           select week, at + interval '1 day', kind, plats, topic, idea, src, link, model, dur, est, 'script', script, media from safir_items where id = $1`, [b.id]);
+        return ok({ ok: true });
+      }
+      if (b.act === 'av') {
+        const d = (await mq('select script, media from safir_items where id = $1', [b.id]))[0];
+        const sc = {};
+        if (b.sound) sc.sound = { ...b.sound, own: true };
+        if (b.subs) sc.subs = { ...(d.script.subs || {}), ...b.subs, own: true };
+        await mq(`update safir_items set script = script || $2::jsonb, media = media || '{"mix":"todo"}' where id = $1`, [b.id, JSON.stringify(sc)]);
+        return ok({ ok: true, mix: 'todo' });
+      }
+      if (b.act === 'subsfit') {
+        await mq(`update safir_items set script = jsonb_set(script, '{subs,lines}', '[{"a":0,"b":4,"t":"Two seconds at the shop"},{"a":4,"b":8,"t":"Halal or not: you know"}]'::jsonb) where id = $1`, [b.id]);
         return ok({ ok: true });
       }
       if (b.act === 'auth') return ok({ error: 'noapp' });
@@ -241,6 +257,47 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(await O.locator('.sfp-week').count() === 1, 'back to the list');
     await L.q(`update safir_cfg set tok = tok - 'fb'`);
 
+    // 6d. Sound and captions of a reel: nature sound by Сафир, the adhan only by the owner, captions in 3 styles and 3 fonts
+    await L.q(`update safir_items set status = 'ready', media = '{"video":"https://blob.test/safir/h-av.mp4","raw":"https://blob.test/safir/h.mp4","mix":"ok","mix_at":"2026-12-09T15:00:00Z"}',
+      script = script || '{"sound":{"id":"birds"},"subs":{"on":true,"lang":"ru","style":"box","font":"manrope","lines":[{"a":0,"b":4,"t":"Две секунды у полки"},{"a":4,"b":8,"t":"Халяль или нет: ты знаешь"}]}}' where topic = 'Халяль-сканер за 5 секунд'`);
+    const hid = (await L.q("select id from safir_items where topic = 'Халяль-сканер за 5 секунд'"))[0].id;
+    await O.goto(BASE + '/app/?go=safir'); await wait(3500);
+    await O.locator('.sfp-flt button', { hasText: 'Все' }).click().catch(() => {}); await wait(300);
+    const hr = O.locator('.sfp-item', { hasText: 'Халяль-сканер за 5 секунд' }).first();
+    await hr.locator('.sfp-row').click(); await wait(600);
+    const av = hr.locator('.sf-av');
+    check(await av.count() === 1, 'reel: the block «Звук» and «Титры»');
+    check(await av.locator('.sf-mix.ok').count() === 1, 'reel: sound and captions are on the video');
+    check(await av.locator('.sf-chip.on', { hasText: 'Птицы утром' }).count() === 1, 'sound: Сафир chose «Птицы утром»');
+    check(await hr.locator('video[muted]').count() === 0, 'the video is not muted: the sound can be heard');
+    check(await av.locator('.sf-chip.a').count() === 0, 'the adhan is hidden until he opens it');
+    await av.locator('.sf-adhan-t').click(); await wait(200);
+    check(await av.locator('.sf-chip.a').count() === 4, 'four adhan recordings');
+    await av.locator('.sf-chip.a button', { hasText: 'Красивый азан' }).click(); await wait(1500);
+    let h = (await L.q('select script, media from safir_items where id = $1', [hid]))[0];
+    check(ops.includes('av') && h.script.sound.id === 'adhan' && h.script.sound.own === true && h.script.sound.vol === 0.6 && h.media.mix === 'todo', 'db: the adhan by the owner, 60 %, mixed again');
+    check(await hr.locator('.sf-mix.wait').count() === 1, 'reel: «Накладываю звук и титры…»');
+    await av.locator('.sf-styles button', { hasText: 'Заголовок' }).click(); await wait(1200);
+    await av.locator('.sf-subrow button', { hasText: 'Lora' }).click(); await wait(1200);
+    h = (await L.q('select script from safir_items where id = $1', [hid]))[0];
+    check(h.script.subs.style === 'title' && h.script.subs.font === 'lora', 'db: captions «Заголовок», Lora');
+    await av.locator('.sf-lines input').first().fill('Две секунды у полки магазина'); await wait(200);
+    await av.locator('button', { hasText: 'Сохранить титры' }).click(); await wait(1500);
+    h = (await L.q('select script from safir_items where id = $1', [hid]))[0];
+    check(h.script.subs.lines[0].t === 'Две секунды у полки магазина', 'db: a line of the captions edited');
+    await shot(O, 'sf-6d-sound', true);
+    await av.locator('.sf-subrow button', { hasText: 'English' }).click(); await wait(2500);
+    h = (await L.q('select script from safir_items where id = $1', [hid]))[0];
+    check(ops.includes('subsfit') && h.script.subs.lang === 'en' && /Halal/.test(h.script.subs.lines[1].t), 'English: captions rewritten in English');
+    await O.locator('.sf-room .hk-tabs button', { hasText: 'Комната' }).click(); await wait(400);
+    check(await O.locator('.sf-lib-r').count() === 15, 'Room: «Звуки» with 15 sounds, source and licence');
+    check(await O.locator('.sf-lib-r em', { hasText: 'CC0' }).count() === 15, 'Room: every sound CC0');
+    await O.locator('.hq-rule', { hasText: 'Титры по умолчанию' }).locator('button', { hasText: 'Спокойный' }).click(); await wait(1200);
+    check((await L.q('select cfg from safir_cfg'))[0].cfg.subs_style === 'calm', 'db: default captions «Спокойный»');
+    await O.locator('.hq-rule', { hasText: 'Звуки' }).scrollIntoViewIfNeeded();
+    await shot(O, 'sf-6e-room-sounds', true);
+    await O.locator('.sf-room .hk-tabs button', { hasText: 'Публикации' }).click().catch(() => {}); await wait(300);
+
     // 7. Room: money, people, places, rules
     await O.locator('.sf-room .hk-tabs button', { hasText: 'Комната' }).click(); await wait(400);
     check(await O.locator('.sf-money', { hasText: 'из $15' }).count() === 1, 'money of the month against the limit');
@@ -278,7 +335,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(await O.locator('.hq-ag', { hasText: 'Сафир' }).count() === 1, '«Команда» lists Сафир');
     await shot(O, 'sf-8-team', false);
   } catch (e) { console.error(e); fails++; }
-  await br.close(); srv.close(); await L.db.end();
+  await br.close(); srv.close(); await L.db.end(); await M.end();
   const errs = L.errors.filter((e) => /safir|PAGEERR/.test(e));
   if (errs.length) { console.log('errors:', errs); fails += errs.length; }
   console.log(fails ? `FAILED ${fails}` : 'ALL OK');
