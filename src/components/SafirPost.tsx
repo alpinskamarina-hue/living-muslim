@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import {
-  SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
+  SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
   sfTgEdited, sfTgHtml, sfYt, SF_DEF_VIDEO, SF_SRC, type SafirState, type SfItem, type SfPlat,
 } from '../safir';
 
@@ -242,7 +242,7 @@ function NetTab({ x, p, s, reload }: { x: SfItem; p: SfPlat; s: SafirState; relo
       {on && !done && x.at && (
         <div className="sfp-time">
           {own ? <><span>Своё время</span><input type="datetime-local" defaultValue={toLocal(x.script?.times?.[p] || x.at)} onBlur={(e) => { if (e.target.value) void setTime(e.target.value); }} /><button type="button" className="link-btn" onClick={() => { setOwn(false); void setTime(''); }}>как у поста</button></>
-            : <><span>Выйдет {when(x.at)}</span><button type="button" className="link-btn" onClick={() => setOwn(true)}>своё время</button></>}
+            : <><span>{sfSent(x) ? `Выйдет ${when(x.at)}` : sfLate(x) ? <b className="hk-warn">⚠ Время {when(x.at)} прошло: {sfLate(x)}</b> : `Выйдет ${when(x.at)}, если нажмёшь «Опубликовать»`}</span><button type="button" className="link-btn" onClick={() => setOwn(true)}>своё время</button></>}
         </div>
       )}
       {edit ? <Editor x={x} p={p} onDone={() => { setEdit(false); reload(); }} /> : (
@@ -563,7 +563,8 @@ export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
         {x.status === 'plan' && <><button type="button" className="p" disabled={busy} onClick={() => act('plan_ok')}>Утвердить</button><button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button></>}
         {x.kind === 'reel' && x.status === 'script' && <button type="button" className="p" disabled={busy} onClick={shoot}>Снимать · {usd(sfEst(model, dur))}</button>}
         {x.kind === 'reel' && x.status === 'fail' && x.script?.video_prompt && !x.media?.video && <button type="button" className="p" disabled={busy} onClick={shoot}>Снять ещё раз · {usd(sfEst(model, dur))}</button>}
-        {canGo && <><button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать сейчас</button><button type="button" disabled={busy} onClick={() => act('go')}>По расписанию · {hm(x.at)}</button></>}
+        {sfLate(x) && <span className="sfp-st hk-warn">⚠ Время {hm(x.at)} прошло, без тебя не выйдет: {sfLate(x)}</span>}
+        {canGo && <><button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать сейчас</button>{!sfLate(x) && <button type="button" disabled={busy} onClick={() => act('go')}>По расписанию · {hm(x.at)}</button>}</>}
         {x.status === 'fail' && (x.kind === 'tg' ? draft : Boolean(x.media?.video)) && <button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать ещё раз</button>}
         {x.status === 'sched' && <><span className="sfp-st">⏱ Выйдет {when(x.at)}</span>{Date.parse(x.at || '') > Date.now() + 60000 && <button type="button" disabled={busy} onClick={() => act('now')}>Сейчас</button>}<button type="button" disabled={busy} onClick={() => act('back')}>Отменить</button></>}
         {x.status === 'skip' && <><span className="sfp-st">Убрано</span><button type="button" disabled={busy} onClick={() => act('back')}>Вернуть</button></>}
