@@ -6,7 +6,7 @@ import type { AppState, MethodId } from '../types';
 import { LANG, _t, _tj, nw } from '../i18n';
 import { CITIES, CITY, nearOf } from '../cities';
 import { CityFinder } from './CityPrayer';
-import { RM_PATH, RM_YEAR, fastLen, ramadanNow, ramadanTable } from '../ramadanCity';
+import { RM_PATH, RM_YEAR, fastLen, ramadanNow, ramadanTable, rmDatesText } from '../ramadanCity';
 import { track } from '../usage';
 import { ShareBtn, type ShareSpec } from './SvcShare';
 import { CalSheet } from './ReturnTomorrow';
@@ -120,11 +120,25 @@ export function RamadanCityBody({ slug, state }: { slug: string; state: AppState
   );
 }
 
+/** «Коротко»: expected start, end and Eid (Рашид 08.12), the same words as the server writes for search. */
+function RmDates() {
+  const dd = useMemo(() => rmDatesText(LANG), []);
+  if (!dd) return null;
+  return (
+    <div className="rmc-dates">
+      <p className="rmc-short">{dd.short}</p>
+      <table className="rmc-dt"><tbody>{dd.rows.map(([a, b]) => <tr key={a}><th>{a}</th><td>{b}</td></tr>)}</tbody></table>
+      <p className="rmc-note">{dd.note}</p>
+    </div>
+  );
+}
+
 export function RamadanCitiesBody() {
   useEffect(() => { track('ramadan', 'cities'); }, []);
   return (
     <>
       <h1 className="rmc-h1">{_tj("Рамадан {0}: сухур и ифтар по городам", RM_YEAR)}</h1>
+      <RmDates />
       <CityFinder to={(c) => `${pre()}${RM_PATH}/${c.slug}`} />
       <a className="ghost-btn sv-link" href={`${pre()}/ramadan`}>{_t("Рамадан там, где я ›")}</a>
     </>

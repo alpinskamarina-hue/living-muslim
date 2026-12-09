@@ -11,7 +11,7 @@ import { appShell, crescent, loadFonts } from './_halal.js';
 import { arLines } from './_ar.js';
 import { BUILTIN_INFO } from './_builtin-courses.js';
 import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf } from '../src/cities.js';
-import { RM_PATH, RM_YEAR, fastLen, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
+import { RM_PATH, RM_YEAR, fastLen, rmDatesText, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
 import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
 import * as NZ from '../src/namaz.js';
 import { surahTr } from './_quranTr.js';
@@ -89,7 +89,7 @@ const T = {
       q4: 'Сколько длится пост {0}?', a4: 'От {0} в начале до {1} в конце месяца.',
       q5: 'Когда Ураза-байрам {0}?', a5: 'Ожидается {0}, если в месяце 29 дней, или на день позже.',
       q6: 'По какому методу время?', a6: '{0}. В мечети время может отличаться на несколько минут.',
-      near: 'Рядом', more: 'Ещё про {0}', prayer: 'Время намаза {0}', all: 'Рамадан {0} во всех городах', allH: 'Рамадан {0}: сухур и ифтар по городам', allD: 'Расписание сухура и ифтара на Рамадан {0} в {1} городах: Россия, Средняя Азия, Турция, Залив, Европа и Америка. Бесплатно.', home: 'Рамадан' },
+      near: 'Рядом', more: 'Ещё про {0}', prayer: 'Время намаза {0}', all: 'Рамадан {0} во всех городах', allH: 'Рамадан {0}: сухур и ифтар по городам', datesTitle: 'Рамадан {0}: даты начала и конца · Living Muslim', allD: 'Расписание сухура и ифтара на Рамадан {0} в {1} городах: Россия, Средняя Азия, Турция, Залив, Европа и Америка. Бесплатно.', home: 'Рамадан' },
     city6: { title: 'Время намаза {0} сегодня, {1} · Living Muslim', h: 'Время намаза {0}', d: 'Расписание на {0}, кибла и мечети рядом. Бесплатно, без регистрации.', kick: 'ВРЕМЯ НАМАЗА', foot: 'Время для твоего города', month: 'Расписание на {0}', date: 'Дата', sunrise: 'Восход', faq: 'Вопросы', q1: 'Во сколько Фаджр {0} сегодня?', a1: 'В {0}, восход в {1}.', q2: 'Какой метод расчёта?', a2: '{0}, Аср по мазхабу {1}. На странице можно сменить мазхаб.', q3: 'Когда Магриб и ифтар {0} сегодня?', a3: 'Магриб в {0}. В Рамадан это время ифтара.', near: 'Другие города', all: 'Все города', allH: 'Время намаза по городам', allD: 'Время намаза на сегодня и на месяц в {0} городах: Россия, Средняя Азия, Турция, Залив, Европа и Америка. Бесплатно, без регистрации.', hanafi: 'ханафитскому', shafi: 'шафиитскому', methods: { MuslimWorldLeague: 'Всемирная исламская лига', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (Северная Америка)', Egyptian: 'Египетское управление', Karachi: 'Университет Карачи', UmmAlQura: 'Умм аль-Кура (Мекка)', Dubai: 'Дубай', Turkey: 'Диянет (Турция)' } },
     // «Поделиться» в момент результата (05.12.2026): only numbers come in the link, the words are ours.
     res: { wk: '{0} из {1} тренировок на этой неделе', ar: '{0} арабского подряд', en: '{0} английского подряд', test: 'Готовность к умре: {0}%', kh: 'Наш круг прочитал Коран целиком', khD: 'Начни хатм со своими: каждый берёт свободные джузы, в круге видно, сколько прочитано вместе. Бесплатно.' },
@@ -164,7 +164,7 @@ const T = {
       q4: 'How long is the fast in {0}?', a4: 'From {0} at the start to {1} at the end of the month.',
       q5: 'When is Eid al-Fitr in {0}?', a5: 'Expected on {0} if the month has 29 days, or a day later.',
       q6: 'Which calculation method is used?', a6: '{0}. Your mosque may differ by a few minutes.',
-      near: 'Nearby', more: 'More about {0}', prayer: 'Prayer times in {0}', all: 'Ramadan {0} in all cities', allH: 'Ramadan {0}: suhoor and iftar by city', allD: 'Suhoor and iftar timetables for Ramadan {0} in {1} cities: Russia, Central Asia, Turkey, the Gulf, Europe and America. Free.', home: 'Ramadan' },
+      near: 'Nearby', more: 'More about {0}', prayer: 'Prayer times in {0}', all: 'Ramadan {0} in all cities', allH: 'Ramadan {0}: suhoor and iftar by city', datesTitle: 'Ramadan {0}: Start and End Dates · Living Muslim', allD: 'Suhoor and iftar timetables for Ramadan {0} in {1} cities: Russia, Central Asia, Turkey, the Gulf, Europe and America. Free.', home: 'Ramadan' },
     city6: { title: 'Prayer times in {0} today, {1} · Living Muslim', h: 'Prayer times in {0}', d: 'The timetable for {0}, qibla and mosques nearby. Free, no sign-up.', kick: 'PRAYER TIMES', foot: 'Times for your city', month: 'Timetable for {0}', date: 'Date', sunrise: 'Sunrise', faq: 'Questions', q1: 'What time is Fajr in {0} today?', a1: 'At {0}, sunrise at {1}.', q2: 'Which calculation method is used?', a2: '{0}, Asr by the {1} madhab. You can change the madhab on the page.', q3: 'When are Maghrib and iftar in {0} today?', a3: 'Maghrib is at {0}. In Ramadan this is iftar time.', near: 'Other cities', all: 'All cities', allH: 'Prayer times by city', allD: 'Prayer times for today and the month in {0} cities: Russia, Central Asia, Turkey, the Gulf, Europe and America. Free, no sign-up.', hanafi: 'Hanafi', shafi: 'Shafi', methods: { MuslimWorldLeague: 'Muslim World League', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (North America)', Egyptian: 'Egyptian authority', Karachi: 'University of Karachi', UmmAlQura: 'Umm al-Qura (Mecca)', Dubai: 'Dubai', Turkey: 'Diyanet (Turkey)' } },
     res: { wk: '{0} of {1} workouts this week', ar: '{0} of Arabic in a row', en: '{0} of English in a row', test: 'Ready for umrah: {0}%', kh: 'Our circle read the whole Quran', khD: 'Start a khatm with your people: everyone takes free juz, the circle sees how much is read together. Free.' },
     tg: { kick: 'TOGETHER', azkar: 'Adhkar together', what: 'the morning and evening adhkar', K: {
@@ -481,7 +481,10 @@ async function look(req) {
     const slug = clean(req.query.city, 40).toLowerCase();
     const x = t.rmc, Y = RM_YEAR;
     const cityQ = { city: slug };
-    if (slug === 'cities') return { lang, s, kick: fill(x.kick, Y), foot: x.foot, h: fill(x.allH, Y), d: fill(x.allD, Y, CITIES.length), title: `${fill(x.allH, Y)} · Living Muslim`, rmCities: true, path: RM_PATH, cityQ };
+    if (slug === 'cities') {
+      const dd = rmDatesText(lang);
+      return { lang, s, kick: fill(x.kick, Y), foot: x.foot, h: fill(x.allH, Y), d: dd ? `${dd.short} ${fill(x.allD, Y, CITIES.length)}` : fill(x.allD, Y, CITIES.length), title: fill(x.datesTitle, Y), rmCities: true, rmDates: dd, path: RM_PATH, cityQ };
+    }
     const c = CITY[slug];
     const tb = c && ramadanTable(c, Y);
     if (!tb) return null;
@@ -732,6 +735,7 @@ function cityHead(L) {
   const p = L.path;
   const alt = `\n<link rel="alternate" hreflang="ru" href="https://living-muslim.app${p}">\n<link rel="alternate" hreflang="en" href="https://living-muslim.app/en${p}">\n<link rel="alternate" hreflang="x-default" href="https://living-muslim.app${p}">`;
   const crumbs = L.rmc || L.rmCities ? `\n<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Living Muslim', '/'], [fill(T[L.lang].rmc.all, RM_YEAR), RM_PATH], ...(L.rmc ? [[L.name, L.path]] : [])].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://living-muslim.app${i && L.lang === 'en' ? '/en' : ''}${i === 0 && L.lang === 'en' ? '/en/' : u}` })) }).replace(/</g, '\\u003c')}</script>` : '';
+  if (L.rmDates) return `${alt}\n<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: L.rmDates.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }).replace(/</g, '\\u003c')}</script>${crumbs}`;
   if (!L.city) return alt + crumbs;
   const f = L.rmc ? rmcFaq(L) : L.qc ? qcFaq(L) : cityFaq(L);
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
@@ -784,7 +788,11 @@ function countryList(lang, pre) {
 }
 function rmcText(L, nm, pre) {
   const x = T[L.lang].rmc, P = `${pre}${RM_PATH}`;
-  if (L.rmCities) return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p>${countryList(L.lang, pre)}</noscript>\n`;
+  if (L.rmCities) {
+    const dd = L.rmDates;
+    const tbl = dd ? `<p>${esc(dd.short)}</p><table>${dd.rows.map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table><p>${esc(dd.note)}</p>${dd.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}` : '';
+    return `<noscript><h1>${esc(L.h)}</h1>${tbl}<p>${esc(fill(x.allD, RM_YEAR, CITIES.length))}</p>${countryList(L.lang, pre)}</noscript>\n`;
+  }
   const { tb, dm } = L.rmc;
   const en = L.lang === 'en';
   const rows = tb.rows.map((r) => `<tr><td>${r.n}${r.maybe ? '*' : ''}</td><td>${esc(dm(r.utc))}</td><td>${r.s}</td><td>${r.i}</td><td>${esc(fastLen(r.len, en))}</td></tr>`).join('');

@@ -19,6 +19,38 @@ export function ramadanSpan(year = RM_YEAR) {
   return start ? { start, n, hy } : null;
 }
 
+/** «Коротко» of /ramadan-2027 (Рашид 08.12: «when does ramadan end 2027», «ramadan 2027 dates start end»): the first fast,
+ *  the last fast (29 or 30 days, so the second one a day later) and Eid. Umm al-Qura; the moon and the muftiate decide. */
+export function ramadanDates(year = RM_YEAR) {
+  const sp = ramadanSpan(year);
+  if (!sp) return null;
+  const day = (i) => new Date(sp.start.getTime() + i * 86400000);
+  return { hy: sp.hy, start: sp.start, eve: day(-1), last: day(sp.n - 1), last2: day(sp.n), eid: day(sp.n), eid2: day(sp.n + 1) };
+}
+
+/** The short answer and the start / end / Eid table of /ramadan-2027, in words for the page, its description and FAQ data. */
+export function rmDatesText(lang) {
+  const r = ramadanDates(RM_YEAR);
+  if (!r) return null;
+  const en = lang === 'en';
+  const f = (u, wd) => new Intl.DateTimeFormat(en ? 'en-GB' : 'ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', ...(wd ? { weekday: 'long' } : {}) }).format(u);
+  const two = (a, b) => (en ? `${f(a)} or ${f(b)}` : `${f(a)} или ${f(b)}`);
+  const Y = RM_YEAR;
+  const note = en
+    ? 'Dates are by astronomical calculation (the Umm al-Qura calendar). The exact day depends on the new moon and on the decision of your country’s muftiate or mosque, so it may move by one day.'
+    : 'Даты по астрономическому расчёту (календарь Умм аль-Кура). Точный день зависит от новолуния и решения муфтията твоей страны или мечети, поэтому может сдвинуться на день.';
+  const short = en
+    ? `In short: Ramadan ${Y} is expected to begin on ${f(r.start, 1)} (the first fast; tarawih the evening before) and end on ${two(r.last, r.last2)}. Eid al-Fitr is expected on ${two(r.eid, r.eid2)}.`
+    : `Коротко: Рамадан ${Y} ожидается с ${f(r.start)} (${f(r.start, 1).split(',')[0]}, первый пост; таравих накануне вечером) по ${two(r.last, r.last2)}. Ураза-байрам (Ид аль-Фитр) ожидается ${two(r.eid, r.eid2)}.`;
+  const rows = en
+    ? [['Start (first fast)', f(r.start, 1)], ['End (last fast)', two(r.last, r.last2)], ['Eid al-Fitr', two(r.eid, r.eid2)]]
+    : [['Начало (первый пост)', f(r.start)], ['Конец (последний пост)', two(r.last, r.last2)], ['Ураза-байрам', two(r.eid, r.eid2)]];
+  const faq = en
+    ? [[`When does Ramadan ${Y} start?`, `Expected on ${f(r.start, 1)}, with tarawih the evening before. ${note}`], [`When does Ramadan ${Y} end?`, `The last fast is expected on ${two(r.last, r.last2)}: the month has 29 or 30 days. ${note}`], [`When is Eid al-Fitr ${Y}?`, `Expected on ${two(r.eid, r.eid2)}. ${note}`]]
+    : [[`Когда начинается Рамадан ${Y}?`, `Ожидается ${f(r.start)}, таравих накануне вечером. ${note}`], [`Когда заканчивается Рамадан ${Y}?`, `Последний пост ожидается ${two(r.last, r.last2)}: в месяце 29 или 30 дней. ${note}`], [`Когда Ураза-байрам ${Y}?`, `Ожидается ${two(r.eid, r.eid2)}. ${note}`]];
+  return { short, note, rows, faq };
+}
+
 /** 30 days (the 30th marked when Umm al-Qura gives 29): date, suhoor until, iftar, fast length in minutes. */
 export function ramadanTable(c, year = RM_YEAR) {
   const sp = ramadanSpan(year);
