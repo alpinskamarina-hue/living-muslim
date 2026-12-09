@@ -7,3 +7,5 @@ export function ramadanSpan(year?: number): { start: Date; n: number; hy: number
 export function ramadanTable(c: City, year?: number): RmTable | null;
 export function ramadanNow(tb: RmTable, tz: string, now?: Date): { state: 'next' | 'now' | 'past'; daysTo: number; day: number };
 export const fastLen: (m: number, en: boolean) => string;
+export function ramadanDates(year?: number): { hy: number; start: Date; eve: Date; last: Date; last2: Date; eid: Date; eid2: Date } | null;
+export function rmDatesText(lang: string): { short: string; note: string; rows: [string, string][]; faq: [string, string][] } | null;

@@ -10586,6 +10586,13 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .sf-edit .sf-tags input { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #d8cdb8); background: var(--card, #fffaf0); color: inherit; }
 .sf-edit .sf-tgp small { display: block; font-size: 11px; opacity: .6; margin-bottom: 4px; }
 
+/* /ramadan-2027 «Коротко»: expected start, end and Eid (09.12) */
+.rmc-dates { width: 100%; max-width: 400px; align-self: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; text-align: left; }
+.rmc-short { margin: 0 0 8px; font-size: 15px; line-height: 1.45; }
+.rmc-dt { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rmc-dt th, .rmc-dt td { padding: 6px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rmc-dt th { font-weight: 600; padding-right: 10px; width: 46%; }
+.rmc-note { margin: 8px 0 0; font-size: 12.5px; opacity: .75; line-height: 1.4; }
 /* 09.12 Хабар ← замечания Рашида: chip «Исправь замечания Рашида» and «Отправить Рашиду на проверку» */
 .kt-chips .ke-rs { border-color: #7a4fa3; color: #5b3485; font-weight: 600; }
 :root[data-theme="dark"] .kt-chips .ke-rs { border-color: #b393d6; color: #d6c2ee; }
