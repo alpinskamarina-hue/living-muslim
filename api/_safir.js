@@ -1214,7 +1214,16 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       return res.status(200).json({ ok: true, script: s });
     }
     if (b.act === 'run') return res.status(200).json({ r: await safirCron(secret, client, oidc, { force: true }) });
-    if (b.act === 'shoot') { const r = await safirShoot(secret, b.id, oidc); return res.status(r.error ? 400 : 200).json(r); }
+    if (b.act === 'shoot') {
+      // «Титры: вкл» with no lines (scripts written before 09.12) gave a reel without captions: write them first (≈ $0.005)
+      if (client) {
+        const data = await rpc('lm_safir_data', { p_secret: secret }).catch(() => null);
+        const d = (data?.items || []).find((x) => x.id === Number(b.id));
+        if (d?.kind === 'reel' && data.cfg?.subs_on !== false && d.script?.video_prompt && d.script?.subs?.on !== false && !(d.script?.subs?.lines || []).length && !d.script?.subs?.own) await writeSubs(secret, client, data.cfg || {}, d).catch(() => {});
+      }
+      const r = await safirShoot(secret, b.id, oidc);
+      return res.status(r.error ? 400 : 200).json(r);
+    }
     if (b.act === 'auth') { const r = await safirAuth(secret, ['ig', 'fb'].includes(b.p) ? b.p : 'yt'); return res.status(r.error ? 400 : 200).json(r); }
     if (b.act === 'tg') {
       const data = await rpc('lm_safir_data', { p_secret: secret });
@@ -1285,16 +1294,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const data = await rpc('lm_safir_data', { p_secret: secret });
       const d = (data?.items || []).find((x) => x.id === Number(b.id));
       if (!d || d.kind !== 'reel' || !d.script?.video_prompt) return res.status(400).json({ error: 'state' });
-      const lang = d.script?.subs?.lang === 'en' ? 'English' : 'Russian';
-      const r = await askTool(client, { task: 'safir.fix', model: SONNET, max_tokens: 600, system: VOICE(data.cfg || {}), tools: [SUBS_TOOL], messages: [{ role: 'user', content: `Reel of ${d.dur} s. Topic: ${d.topic}\nHook: ${d.script.hook}\nWhat is seen: ${(d.script.frames || []).map((f) => `${f.t} ${f.d}`).join('; ')}\nCaption: ${clip(d.script.caption, 600)}\n\nWrite new captions in ${lang}${b.ask ? `. Ильгиз asks: «${clip(b.ask, 300)}»` : ''}.` }] }, 'save_subs');
-      logUsage('safir-subs', SONNET, r.usage);
-      const lines = r.content.find((x) => x.type === 'tool_use')?.input?.subs;
-      if (!Array.isArray(lines) || !lines.length) throw new Error('model: no captions');
-      const o = d.script?.subs || {};
-      const subs = { on: o.on !== false, lang: o.lang || 'ru', style: o.style || 'box', font: o.font || 'manrope', lines: fitLines(lines, Number(d.dur) || 8).map((l) => ({ ...l, t: clip(l.t, 84) })), own: true };
-      const raw = d.media?.raw || d.media?.video || '';
-      await upd(secret, d.id, { script: { subs }, ...(raw ? { media: { raw, mix: 'todo' } } : {}) });
-      return res.status(200).json({ ok: true, script: { ...d.script, subs }, mix: raw ? 'todo' : '' });
+      return res.status(200).json({ ok: true, ...(await writeSubs(secret, client, data.cfg || {}, d, b.ask)) });
     }
     if (b.act === 'igfit') {
       const data = await rpc('lm_safir_data', { p_secret: secret });

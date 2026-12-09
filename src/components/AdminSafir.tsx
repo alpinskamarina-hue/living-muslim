@@ -10,7 +10,7 @@ import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
 } from '../safir';
-import { ItemCard, NetChips, PostRow, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
+import { ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
 
@@ -315,6 +315,8 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   const list = items.filter((x) => x.id === open || (pass(x) && (flt === 'me' || inWeek(x)) && (!day || dkey(x.at!) === day))).sort((a, b) => (flt === 'out' ? -1 : 1) * (Date.parse(a.at!) - Date.parse(b.at!)));
   const n = (f: Flt) => items.filter((x) => (f === 'all' ? inWeek(x) : (f === 'me' ? true : inWeek(x)) && (f === 'me' ? mine.has(x.id) : f === 'sched' ? ['sched', 'todo', 'script', 'shoot', 'ready'].includes(x.status) && !mine.has(x.id) : x.status === 'out'))).length;
   const clean = w.go.filter(sfClean);
+  // what waits for him in another week («Ждут меня» in the calendar showed «nothing» while 2 reels waited next week)
+  const firstMine = items.filter((x) => mine.has(x.id) && x.at).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!))[0];
   const goAll = async () => {
     setGoing(true);
     for (const x of clean) await safirAct(x.id, 'go').catch(() => {});
@@ -325,7 +327,8 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   const flts = <div className="sfp-flt">
       {([['all', 'Все'], ['me', 'Ждут меня'], ['sched', 'Выйдут'], ['out', 'Вышло']] as [Flt, string][]).map(([k, t]) => <button key={k} type="button" aria-pressed={flt === k} onClick={() => setFlt(k)}>{t}<em className={k === 'me' && n('me') ? 'hot' : ''}>{n(k)}</em></button>)}
     </div>;
-  const bulk = clean.length > 0 && <div className="sfp-bulk"><span>{clean.length} {clean.length === 1 ? 'пост готов' : 'поста готовы'} и {clean.length === 1 ? 'проверен' : 'проверены'} во всех сетях</span><button type="button" disabled={going} onClick={goAll}>{going ? '…' : 'Выпустить по расписанию'}</button></div>;
+  // sticky at the bottom, but not over an open post (it covered its text and buttons)
+  const bulk = clean.length > 0 && <div className={`sfp-bulk${open !== null ? ' flat' : ''}`}><span>{clean.length} {clean.length === 1 ? 'пост готов' : 'поста готовы'} и {clean.length === 1 ? 'проверен' : 'проверены'} во всех сетях</span><button type="button" disabled={going} onClick={goAll}>{going ? '…' : 'Выпустить по расписанию'}</button></div>;
   if (mode === 'cal') {
     const cls = (x: SfItem) => (x.status === 'out' ? 'out' : mine.has(x.id) || x.status === 'fail' ? 'me' : 'sc');
     const tag = (x: SfItem) => (x.status === 'out' ? 'вышло ✓' : x.status === 'fail' ? 'ошибка' : x.kind === 'reel' && x.status === 'script' ? `снимать · ${usd(x.est)}` : mine.has(x.id) ? 'ждёт тебя' : x.status === 'sched' ? 'выйдет' : 'готовится');
@@ -346,7 +349,8 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
             <span className="d">{sfNetsOf(x).map((p) => <i key={p} className={`p-${p}${netState(x, p).cls === 'off' ? ' off' : ''}`} />)}</span>
           </button>)}
         </div>); })}</div>
-      {!cal.length && <p className="hq-empty">{flt === 'me' ? 'На этой неделе ничего не ждёт тебя.' : 'На этой неделе здесь пусто.'}</p>}
+      {!cal.length && <p className="hq-empty">{flt === 'me' ? 'На этой неделе ничего не ждёт тебя.' : 'На этой неделе здесь пусто.'}
+        {flt === 'me' && firstMine && <> <button type="button" className="link-btn" onClick={() => { setMon(mondayOf(Date.parse(firstMine.at!))); setDay(''); }}>Ждут тебя: {mine.size} · {dayOf(firstMine.at)} →</button></>}</p>}
       <div className="sfp-legend"><span><i className="out" />вышло</span><span><i className="me" />ждёт тебя</span><span><i className="sc" />выйдет само</span><span className="hint">на компьютере карточку можно перетащить на другой день</span></div>
       {sel && <div className="sfp-list sfp-calsel"><PostRow x={sel} s={s} reload={reload} open onToggle={() => setOpen(null)} /></div>}
       {bulk}
