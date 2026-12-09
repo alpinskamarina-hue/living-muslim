@@ -38,6 +38,7 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
   await L.db.connect();
   await L.q('truncate users cascade');
   await L.q('delete from kutubi_books');
+  await L.q('delete from lm_backup').catch(() => {});
   await L.q(`update kutubi_cfg set cfg = '{}'::jsonb, st = '{}'::jsonb, tg = '{}'::jsonb`);
   await L.q("insert into lm_config(key, val) values ('push_secret', 'S3') on conflict (key) do update set val = 'S3'");
   await L.q("insert into lm_admins(email) values ('owner@test.dev') on conflict do nothing");
@@ -123,33 +124,75 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     }
     await L.q(`select lm_kutubi_srv('S3', $1::jsonb)`, [JSON.stringify([{ src: 'lib', title: 'Сира Пророка ﷺ', author: 'Ибн Хишам', genre: 'islam', lic: 'free', lic_why: 'Общественное достояние', shelf: 'all', status: 'ok', k: 'ws:sira', about: 'Жизнеописание Пророка ﷺ, классический текст.', file: { url: 'https://blob.test/kutubi/sira.epub', kind: 'epub', size: 820000 } }])]);
 
-    // 5. The shelves in «Книги»
+    // 5. «Книги»: search, «Для кого», shelves by theme. Кутуби sorted the books (here: written straight to the db)
+    const ids = Object.fromEntries((await L.q("select k, id from kutubi_books")).map((x) => [x.k, x.id]));
+    await L.q(`select lm_kutubi_srv('S3', null, $1::jsonb)`, [JSON.stringify([
+      { id: ids['ws:sira'], patch: { aud: ['sisters', 'brothers', 'kids'], topic: 'sira', age: '7-10' } },
+      { id: ids['tg:a1'], patch: { aud: ['sisters', 'brothers'], topic: 'sira', title: 'Ар-Рахик аль-Махтум (Запечатанный нектар)' } },
+      { id: ids['tg:a2'], patch: { aud: ['brothers'], topic: 'mind' } },
+    ])]);
+    await L.q(`select lm_kutubi_srv('S3', $1::jsonb)`, [JSON.stringify([{ src: 'lib', title: 'Книга о терпении', genre: 'islam', lic: 'free', shelf: 'all', status: 'ok', k: 'ws:sabr', aud: ['sisters', 'parents', 'spouses'], topic: 'heart', file: { url: 'https://blob.test/kutubi/sabr.txt', kind: 'txt', size: 20000 } }])]);
     await O.goto(BASE + '/app/?go=books'); await wait(3500);
-    check(await O.locator('.bk-h', { hasText: 'От Кутуби' }).count() === 1, 'Книги: «От Кутуби · только тебе»');
-    check(await O.locator('.bk-h', { hasText: 'Библиотека Living Muslim' }).count() === 1, 'Книги: «Библиотека Living Muslim»');
-    check(await O.locator('.lib-book', { hasText: 'Сира' }).count() === 1, 'the free book is on the shelf for everyone');
+    check(await O.locator('.bks-search input').count() === 1, 'Книги: the search box');
+    check(await O.locator('.bks-chips button').count() === 4, 'Книги: «Все · Сёстрам · Семье · Детям»');
+    check(await O.locator('.bks-sh b', { hasText: 'Сира и сахабы' }).count() === 1, 'a shelf «Сира и сахабы»');
+    check(await O.locator('.bks-sh b', { hasText: 'Сердце и нравы' }).count() === 1, 'a shelf «Сердце и нравы»');
     await shot(O, 'kb-5-books', true);
+    await O.locator('.bks-search input').fill('нектар'); await wait(400);
+    check(await O.locator('.bks-row', { hasText: 'Ар-Рахик' }).count() === 1, 'search finds a book by a word of its title');
+    await O.locator('.bks-search input').fill('сердце'); await wait(400);
+    check(await O.locator('.bks-row', { hasText: 'терпении' }).count() === 1, 'search finds a book by its theme');
+    await shot(O, 'kb-5b-search', true);
+    await O.locator('.bks-search input').fill(''); await wait(300);
+    await O.locator('.bks-chips button', { hasText: 'Детям' }).click(); await wait(400);
+    check(await O.locator('.bks-row', { hasText: 'Сира Пророка' }).count() === 1, '«Детям»: the sira for kids');
+    check(await O.locator('.bks-row', { hasText: 'терпении' }).count() === 0, '«Детям»: never a book «Супругам 18+»');
+    check(await O.locator('.bks-chips.sm button').count() === 3, '«Детям»: age chips');
+    await shot(O, 'kb-5c-kids', true);
+    await O.locator('.bks-chips button', { hasText: 'Сёстрам' }).first().click(); await wait(400);
+    check(await O.locator('.bks-row', { hasText: 'терпении' }).count() === 1, '«Сёстрам»: the book for sisters');
+    check(await O.locator('.bks-row', { hasText: 'Атомные' }).count() === 0, '«Сёстрам»: not the book for brothers');
 
-    // 6. Take a book from the shelf: it downloads, the sheet opens upright (not squeezed into columns), then ✓✓
-    await L.q(`select lm_kutubi_srv('S3', $1::jsonb)`, [JSON.stringify([{ src: 'lib', title: 'Книга о терпении', genre: 'islam', lic: 'free', shelf: 'all', status: 'ok', k: 'ws:sabr', file: { url: 'https://blob.test/kutubi/sabr.txt', kind: 'txt', size: 20000 } }])]);
-    await O.goto(BASE + '/app/?go=books'); await wait(3500);
-    await O.locator('.lib-book', { hasText: 'Книга о терпении' }).locator('button').click();
+    // 6. The card: share, «+ На полку» → downloads → the sheet opens upright → ✓✓
+    await O.locator('.bks-row', { hasText: 'терпении' }).click(); await wait(500);
+    check(await O.locator('.bks-card .bks-ttl', { hasText: 'терпении' }).count() === 1, 'the card of the book opens');
+    await O.locator('.bks-card button', { hasText: 'Поделиться' }).click(); await wait(300);
+    const shareHref = await O.locator('.bks-share a').first().getAttribute('href').catch(() => '');
+    check(/books%3Fb%3D\d+|books\?b=\d+/.test(decodeURIComponent(shareHref || '')) || /books\?b=\d+/.test(shareHref || ''), 'share: a link to the book');
+    await shot(O, 'kb-5d-card');
+    await O.locator('.bks-card .pri-btn', { hasText: 'На полку' }).click();
     await O.locator('.bk-add .bk-mode').first().waitFor({ timeout: 8000 });
     await wait(500);
     const w = await O.evaluate(() => { const sh = document.querySelector('.bk-add'); const m = document.querySelector('.bk-add .bk-mode'); return [sh.getBoundingClientRect().width, m.getBoundingClientRect().width, getComputedStyle(sh).display]; });
     console.log('    sheet', w);
     check(w[1] > w[0] * 0.8 && w[2] !== 'grid', 'the sheet is upright: the choice spans the full width');
-    check(await O.locator('.lib-book .bk-tag.lib-now', { hasText: 'Скачано' }).count() === 1, 'the row says «✓ Скачано»');
     await shot(O, 'kb-6-sheet');
     await O.locator('.bk-add .bk-go').click(); await wait(1200);
-    check(await O.locator('.book:not(.lib-book)', { hasText: 'Книга о терпении' }).locator('.bk-ok', { hasText: '✓✓' }).count() === 1, 'my shelf: the book with ✓✓');
-    check(await O.locator('.lib-book', { hasText: 'Книга о терпении' }).count() === 0, 'the library no longer repeats it');
-    check(await O.locator('.lib-note').count() === 0 && await O.locator('.q-msg', { hasText: 'ИИ' }).count() === 0, 'no extra notes about ИИ');
+    await O.locator('.bks-chips button', { hasText: 'Все' }).first().click(); await wait(400);
+    check(await O.locator('.bks-it', { hasText: 'Книга о терпении' }).locator('.bkc-ok', { hasText: '✓✓' }).count() === 1, 'my shelf: the book with ✓✓');
+    check(await O.locator('.bks-shelf', { hasText: 'Сердце и нравы' }).count() === 0, 'the library no longer repeats it');
+    check(await O.locator('.q-msg', { hasText: 'ИИ' }).count() === 0, 'no extra notes about ИИ');
     await shot(O, 'kb-7-done', true);
+
+    // a shared link opens the card
+    await O.goto(BASE + `/app/?go=books&b=${ids['ws:sira']}`); await wait(3500);
+    check(await O.locator('.bks-card .bks-ttl', { hasText: 'Сира Пророка' }).count() === 1, '?b= opens the card of the shared book');
+
+    // 7. The room: Кутуби's sorting to check, the owner fixes one, then «Всё верно»
+    await O.goto(BASE + '/app/?go=kutubi'); await wait(3500);
+    check(await O.locator('.ktb-sorted').count() >= 3, 'room: sorted books to check');
+    await O.locator('.ktb-sorted', { hasText: 'Атомные' }).locator('button', { hasText: 'Изменить' }).click(); await wait(300);
+    await O.locator('.ktb-edit select').first().selectOption('money');
+    await shot(O, 'kb-8-sort', true);
+    await O.locator('.ktb-edit .pri-btn').click(); await wait(1200);
+    const fx = (await L.q("select topic, fixed from kutubi_books where k = 'tg:a2'"))[0];
+    check(fx.topic === 'money' && fx.fixed, 'db: the owner fixed the theme');
+    await O.locator('.ktb-sort .ghost-btn', { hasText: 'Всё верно' }).click(); await wait(1200);
+    check(Number((await L.q("select count(*) n from kutubi_books where sorted is not null and fixed is null"))[0].n) === 0, 'db: «Всё верно» checks all');
 
     // a guest sees only the shelf for everyone
     const lib = (await L.q('select lm_books_lib() r'))[0].r;
-    check(lib.length === 3 && !lib.some((b) => b.title === 'Атомные привычки'), 'lib: three books for everyone, not the private one');
+    check(lib.length === 3 && lib.some((b) => b.topic === 'sira') && !lib.some((b) => b.title === 'Атомные привычки'), 'lib: three books for everyone, not the private one');
   } catch (e) { console.log('ERR', e); fails++; }
   console.log(L.errors.length ? 'rpc errors:\n' + L.errors.join('\n') : 'no rpc errors');
   await br.close(); server.close(); await L.db.end();

@@ -10,7 +10,9 @@ import { AiBook, chapterGoal } from './BookAi';
 import { Reader } from './Reader';
 import { ProGate } from './Plan';
 import { isOwner, limitOf } from '../plan';
-import { booksLib, kbMine, kutubiLoad, type LibBook } from '../kutubi';
+import { booksLib, kbMine, kutubiLoad, kutubiOp, KB_TOPICS, KB_TOPIC, type KbAge, type LibBook } from '../kutubi';
+import { AUD_CHIPS, Cover, LibCard, LibRow, Shelf, TextSearch, ageOk, audOk, libHay, norm, type AudChip } from './BookShelves';
+import { KB_AGES } from '../kutubi';
 import { _t, _tj, isEn } from '../i18n';
 import { track } from '../usage';
 
@@ -33,51 +35,17 @@ const GENRES: { id: BookGenre; label: () => string }[] = [
   { id: 'fiction', label: () => _t("Художественная") },
 ];
 
-const LIB_GENRE: Record<string, string> = { islam: 'Исламская', self: 'Саморазвитие', biz: 'Бизнес', tech: 'Техническая', fiction: 'Художественная' };
 const LIB_TYPE: Record<string, string> = { pdf: 'application/pdf', epub: 'application/epub+zip', txt: 'text/plain' };
 
-/** «Библиотека Living Muslim»: the shelf «Для всех» of Кутуби (free books, or with the publisher's permission), and for
- *  the owner also his own shelf «Только мне». A tap downloads the file and adds it like a book from the phone. */
-function Library({ have, onPick, busy, got: gotKey, pct }: { have: Set<string>; onPick: (b: LibBook) => void; busy: string; got: string; pct: number | null }) {
-  const [list, setList] = useState<LibBook[] | null>(null);
+/** «Библиотека Living Muslim» (Кутуби's shelf «Для всех») and, for the owner, his shelf «Только мне». */
+function useLibrary() {
+  const [list, setList] = useState<LibBook[]>([]);
   const [mine, setMine] = useState<LibBook[]>([]);
-  const [all, setAll] = useState(false);
   useEffect(() => {
-    void booksLib().then(setList);
-    if (isOwner()) void kutubiLoad(365).then((s) => setMine(kbMine(s).map((b) => ({ id: b.id, title: b.title, author: b.author, year: b.year, lang: b.lang, genre: b.genre, about: b.about, url: b.file.url || '', kind: b.file.kind || 'pdf', size: b.file.size || 0 })))).catch(() => {});
+    void booksLib().then((x) => setList(x ?? []));
+    if (isOwner()) void kutubiLoad(365).then((s) => setMine(kbMine(s).map((b) => ({ id: b.id, title: b.title, author: b.author, year: b.year, lang: b.lang, genre: b.genre, about: b.about, url: b.file.url || '', kind: b.file.kind || 'pdf', size: b.file.size || 0, aud: b.aud, topic: b.topic, age: b.age })))).catch(() => {});
   }, []);
-  const row = (b: LibBook, own: boolean) => {
-    const key = b.title.trim().toLowerCase();
-    const got = have.has(key);
-    const now = gotKey === key; // this one is downloading / waiting in the sheet
-    return (
-      <div className="book lib-book" key={`${own ? 'm' : 'a'}${b.id}`}>
-        <button type="button" className="book-main" disabled={got || Boolean(busy)} onClick={() => onPick(b)}>
-          <span className={`cover lib-cover g-${b.genre}`}>{b.title.slice(0, 1).toUpperCase()}</span>
-          <span className="q-t">
-            <b>{b.title}</b>
-            <small>{[b.author, b.year].filter(Boolean).join(', ') || LIB_GENRE[b.genre]}{` · ${b.kind.toUpperCase()}`}</small>
-            {b.about && <small className="lib-about">{b.about}</small>}
-            <span className={`bk-tag${got ? ' lib-ok' : now ? ' lib-now' : ''}`}>{got ? _t("✓✓ На полке") : now ? (pct != null && pct < 100 ? _tj("⏳ Скачиваю… {0}%", pct) : _t("✓ Скачано · выбери, как читать")) : own ? _t("🔒 Только тебе · + На полку") : _t("+ На полку")}</span>
-          </span>
-        </button>
-      </div>
-    );
-  };
-  // a book already on the shelf is not shown again here: it sits above with ✓✓
-  const off = (b: LibBook) => !have.has(b.title.trim().toLowerCase()) || gotKey === b.title.trim().toLowerCase();
-  const left = (list ?? []).filter(off);
-  const mineLeft = mine.filter(off);
-  if (!left.length && !mineLeft.length) return null;
-  const shown = all ? left : left.slice(0, 4);
-  return (
-    <>
-      {mineLeft.length > 0 && <><p className="bk-h">{_t("От Кутуби · только тебе")}</p>{mineLeft.map((b) => row(b, true))}</>}
-      {left.length > 0 && <p className="bk-h">{_t("Библиотека Living Muslim")}</p>}
-      {shown.map((b) => row(b, false))}
-      {left.length > 4 && !all && <button type="button" className="link-btn lib-more" onClick={() => setAll(true)}>{_tj("Показать все ({0})", left.length)}</button>}
-    </>
-  );
+  return { list, mine };
 }
 
 /** After a file is picked: «Обычная книга» or «С пересказом ИИ», what kind of book, and a goal. */
@@ -132,8 +100,24 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
   const sumBooks = isEn ? [] : Object.keys(SUMMARY_BOOKS).filter((k) => summaries.some((s) => s.book === k));
   const [busy, setBusy] = useState('');
   const [libKey, setLibKey] = useState('');
+  const [q, setQ] = useState('');
+  const [chip, setChip] = useState<AudChip>('all');
+  const [age, setAge] = useState<KbAge | ''>('');
+  const [view, setView] = useState<'' | 'mine' | string>(''); // '' home, 'mine' my whole shelf, or a theme
+  const [card, setCard] = useState<(LibBook & { own?: boolean }) | null>(null);
+  const [kidsAsk, setKidsAsk] = useState('');
+  const lib = useLibrary();
+  // a shared link /books?b=<id> opens the card of that book
+  const wantB = useRef(Number(new URLSearchParams(location.search).get('b')) || 0);
   const [libPct, setLibPct] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  // a shared link …/books?b=<id> opens the card of that book
+  useEffect(() => {
+    if (!wantB.current) return;
+    const m = lib.mine.find((x) => x.id === wantB.current);
+    const b = m ? { ...m, own: true } : lib.list.find((x) => x.id === wantB.current);
+    if (b) { wantB.current = 0; setCard(b); track('books', 'lib_link'); }
+  }, [lib.list, lib.mine]);
 
   const patchBook = (id: string, patch: Partial<BookMeta>) =>
     update((s) => ({ ...s, books: (s.books ?? []).map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
@@ -174,7 +158,8 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
       const f = new File([blob], `${b.title.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80)}.${b.kind}`, { type: LIB_TYPE[b.kind] || blob.type });
       setBusy(_t("Добавляю книгу и ищу главы…"));
       const meta = await readBook(f);
-      setAdding({ ...meta, title: b.title, ...(b.genre ? { genre: b.genre } : {}) });
+      setAdding({ ...meta, title: b.title, libId: b.id, ...(b.author ? { author: b.author } : {}), ...(b.topic ? { topic: b.topic } : {}), ...(b.aud?.length ? { aud: b.aud } : {}), ...(b.genre ? { genre: b.genre } : {}) });
+      setCard(null);
       setBusy('');
       track('books', 'lib_add');
     } catch {
@@ -233,6 +218,49 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
     );
 
   const shown = books.filter((b) => filter === 'all' || (filter === 'ai' ? b.mode === 'ai' : b.mode !== 'ai'));
+  const have = new Set(books.map((b) => norm(b.title)));
+  const onShelf = (b: { title: string }) => have.has(norm(b.title));
+  // a book on the shelf is not repeated below (the one being added stays until it is on the shelf)
+  const left = (b: LibBook) => !onShelf(b) || libKey === b.title.trim().toLowerCase();
+  const libAll = [...lib.mine.map((b) => ({ ...b, own: true })), ...lib.list.filter((b) => !lib.mine.some((m) => m.id === b.id))];
+  const libLeft = libAll.filter(left);
+  const nq = norm(q);
+  const words = nq.split(' ').filter((w) => w.length > 1);
+  const match = (hay: string) => words.length > 0 && words.every((w) => hay.includes(w));
+  const myHits = q ? books.filter((b) => match(libHay({ title: b.title, author: b.author, topic: b.topic, aud: b.aud }))) : [];
+  const libHits: (LibBook & { own?: boolean })[] = q ? libLeft.filter((b) => match(libHay(b))) : [];
+  const forChip: (LibBook & { own?: boolean })[] = chip === 'all' ? [] : libLeft.filter((b) => audOk(b.aud, chip) && (chip !== 'kids' || ageOk(b, age)));
+  const myForChip = chip === 'all' ? [] : books.filter((b) => audOk(b.aud, chip));
+  const topics = KB_TOPICS.map((t) => [t, libLeft.filter((b) => b.topic === t) as (LibBook & { own?: boolean })[]] as const).filter(([, l]) => l.length);
+  const unsorted: (LibBook & { own?: boolean })[] = libLeft.filter((b) => !b.topic);
+  const openLib = (b: LibBook & { own?: boolean }) => setCard(b);
+  const readLib = (b: LibBook) => { const m = books.find((x) => norm(x.title) === norm(b.title)); setCard(null); if (m) openBook(m); };
+  const myCover = (b: BookMeta) => {
+    const ai = b.mode === 'ai';
+    const pct = ai ? Math.round(((b.read?.length ?? 0) / Math.max(1, b.chapters?.length ?? 1)) * 100) : Math.round(((b.page - 1) / Math.max(1, b.pages - 1)) * 100);
+    return (
+      <button type="button" className="bks-it" key={b.id} onClick={() => openBook(b)}>
+        <Cover title={b.title} topic={b.topic} ok />
+        <b>{b.title}</b>
+        <small>{pct > 0 ? (ai ? _tj("глава {0} из {1}", Math.min(b.chapters?.length ?? 0, (b.read?.length ?? 0) + 1), b.chapters?.length ?? 0) : _tj("стр. {0} из {1}", b.page, b.pages)) : _t("не начата")}</small>
+      </button>
+    );
+  };
+  const libCover = (b: LibBook & { own?: boolean }) => (
+    <button type="button" className="bks-it" key={`${b.own ? 'm' : 'a'}${b.id}`} onClick={() => openLib(b)}>
+      <Cover title={b.title} topic={b.topic} />
+      <b>{b.title}</b>
+      {b.own && <small>{_t("🔒 только тебе")}</small>}
+    </button>
+  );
+  const askKids = async () => {
+    setKidsAsk(_t("Кутуби ищет…"));
+    const r = await kutubiOp<{ books?: unknown[]; say?: string }>({ act: 'find', q: 'исламские книги для детей: истории пророков, сира для детей, азбука ислама', n: 5 });
+    setKidsAsk(r.error ? _t("Не получилось, попробуй позже.") : r.books?.length ? _tj("Нашёл {0}. Открой Штаб → Кутуби, проверь и поставь на полку.", r.books.length) : (r.say || _t("Свободных пока не нашёл.")));
+  };
+  const back = (t: string) => <button type="button" className="link-btn bks-back" onClick={() => setView('')}>‹ {t}</button>;
+  const anyLib = libAll.length > 0;
+
   return (
     <div className="sess light-sess">
       <div className="sess-top">
@@ -240,21 +268,61 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
         <div><b>{_t("Мои книги")}</b><small>{habitName ?? _t("Читать самому или с пересказом ИИ")}</small></div>
       </div>
       <div className="q-list">
-        {books.length > 0 && (
-          <div className="bk-seg">
-            <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{_t("Все")}</button>
-            <button type="button" aria-pressed={filter === 'plain'} onClick={() => setFilter('plain')}>{_t("Обычные")}</button>
-            <button type="button" aria-pressed={filter === 'ai'} onClick={() => setFilter('ai')}>{_t("С пересказом")}</button>
+        {(books.length > 0 || anyLib) && (
+          <label className="bks-search">
+            <span aria-hidden>🔍</span>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Найти книгу, автора или тему")} enterKeyHint="search" />
+            {q && <button type="button" onClick={() => setQ('')} aria-label={_t("Очистить")}>✕</button>}
+          </label>
+        )}
+        {anyLib && !q && (
+          <div className="bks-chips">
+            {AUD_CHIPS.map(([k, n]) => <button type="button" key={k} aria-pressed={chip === k} onClick={() => { setChip(k); setView(''); }}>{n()}</button>)}
           </div>
         )}
-        {books.length >= limitOf('books') ? <ProGate k="books" have={books.length} /> : (
-          <button type="button" className="upload" onClick={() => input.current?.click()}>
-            <b>{_t("+ Добавить книгу")}</b>
-            <small>{_t("PDF, EPUB или TXT с телефона")}</small>
-          </button>
-        )}
-        <input ref={input} type="file" accept=".pdf,.txt,.epub,application/pdf,text/plain,application/epub+zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void add(f); e.target.value = ''; }} />
         {busy && <p className="q-msg">{busy}</p>}
+
+        {q ? (
+          <>
+            {myHits.map((b) => (
+              <button type="button" key={b.id} className="bks-row" onClick={() => openBook(b)}>
+                <Cover title={b.title} topic={b.topic} small ok />
+                <span className="bks-rt"><b>{b.title}</b><small>{[b.author, _t("на моей полке")].filter(Boolean).join(' · ')}</small></span>
+              </button>
+            ))}
+            {libHits.map((b) => <LibRow key={`${b.own ? 'm' : 'a'}${b.id}`} b={b} own={b.own} onOpen={() => openLib(b)} />)}
+            {!myHits.length && !libHits.length && <p className="q-msg">{_t("По названию, автору и теме ничего нет.")}</p>}
+            <TextSearch q={q} books={books} onOpen={(b, p) => setOpen({ id: b.id, page: p })} />
+          </>
+        ) : chip !== 'all' ? (
+          <>
+            {chip === 'kids' && (
+              <div className="bks-chips sm">
+                {KB_AGES.map((a) => <button type="button" key={a} aria-pressed={age === a} onClick={() => setAge(age === a ? '' : a)}>{_tj("{0} лет", a.replace('-', '–'))}</button>)}
+              </div>
+            )}
+            {myForChip.length > 0 && <Shelf title={_t("На моей полке")} n={myForChip.length}>{myForChip.map(myCover)}</Shelf>}
+            {forChip.map((b) => <LibRow key={`${b.own ? 'm' : 'a'}${b.id}`} b={b} own={b.own} onOpen={() => openLib(b)} />)}
+            {!forChip.length && !myForChip.length && (
+              chip === 'kids' ? (
+                <div className="bks-empty">
+                  <span aria-hidden>🧒</span>
+                  <b>{_t("Для детей пока нет книг")}</b>
+                  {isOwner()
+                    ? <>{kidsAsk ? <small>{kidsAsk}</small> : <button type="button" className="pri-btn" onClick={() => void askKids()}>{_t("Поручить Кутуби найти")}</button>}</>
+                    : <small>{_t("Скоро здесь появятся книги для детей.")}</small>}
+                </div>
+              ) : <p className="q-msg">{_t("Здесь пока нет книг.")}</p>
+            )}
+          </>
+        ) : view === 'mine' ? (
+          <>
+            {back(_t("Мои книги"))}
+            <div className="bk-seg">
+              <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{_t("Все")}</button>
+              <button type="button" aria-pressed={filter === 'plain'} onClick={() => setFilter('plain')}>{_t("Обычные")}</button>
+              <button type="button" aria-pressed={filter === 'ai'} onClick={() => setFilter('ai')}>{_t("С пересказом")}</button>
+            </div>
         {shown.map((b) => {
           const ai = b.mode === 'ai';
           const nCh = b.chapters?.length ?? 0;
@@ -285,9 +353,32 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
             </div>
           );
         })}
-        <Library have={new Set(books.map((b) => b.title.trim().toLowerCase()))} onPick={(b) => void addLib(b)} busy={libKey || (busy && !busy.startsWith('✓✓') ? busy : '')} got={libKey} pct={libPct} />
-        {sumBooks.length > 0 && <p className="bk-h">{_t("Готовые пересказы")}</p>}
-        {sumBooks.map((k) => {
+          </>
+        ) : view ? (
+          <>
+            {back(view === 'other' ? _t("Разное") : _t(KB_TOPIC[view as keyof typeof KB_TOPIC] ?? ''))}
+            {(view === 'other' ? [...(topics.find(([t]) => t === 'other')?.[1] ?? []), ...unsorted] : topics.find(([t]) => t === view)?.[1] ?? []).map((b) => <LibRow key={`${b.own ? 'm' : 'a'}${b.id}`} b={b} own={b.own} onOpen={() => openLib(b)} />)}
+          </>
+        ) : (
+          <>
+            {books.length >= limitOf('books') ? <ProGate k="books" have={books.length} /> : (
+              <button type="button" className="upload bks-up" onClick={() => input.current?.click()}>
+                <b>{_t("+ Добавить книгу")}</b>
+                <small>{_t("PDF, EPUB или TXT с телефона")}</small>
+              </button>
+            )}
+            {books.length > 0 && <Shelf title={_t("Мои книги")} n={books.length} onAll={() => setView('mine')}>{[...books].reverse().map(myCover)}</Shelf>}
+            {topics.filter(([t]) => t !== 'other').map(([t, l]) => <Shelf key={t} title={_t(KB_TOPIC[t])} n={l.length} onAll={() => setView(t)}>{l.map(libCover)}</Shelf>)}
+            {(unsorted.length > 0 || topics.some(([t]) => t === 'other')) && (
+              <Shelf title={_t("Разное")} n={unsorted.length + (topics.find(([t]) => t === 'other')?.[1].length ?? 0)} onAll={() => setView('other')}>
+                {[...(topics.find(([t]) => t === 'other')?.[1] ?? []), ...unsorted].map(libCover)}
+              </Shelf>
+            )}
+          </>
+        )}
+        <input ref={input} type="file" accept=".pdf,.txt,.epub,application/pdf,text/plain,application/epub+zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void add(f); e.target.value = ''; }} />
+        {!q && chip === 'all' && !view && sumBooks.length > 0 && <p className="bk-h">{_t("Готовые пересказы")}</p>}
+        {!q && chip === 'all' && !view && sumBooks.map((k) => {
           const ch = summaries.filter((s) => s.book === k);
           const done = ch.filter((s) => state.summaryRead?.includes(`${s.book}:${s.n}`)).length;
           return (
@@ -304,6 +395,10 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
           );
         })}
       </div>
+      {card && !adding && (
+        <LibCard b={card} all={libAll} onShelf={onShelf(card) && libKey !== card.title.trim().toLowerCase()} busy={Boolean(libKey)} pct={libKey === card.title.trim().toLowerCase() ? libPct : null}
+          onPick={() => void addLib(card)} onRead={() => readLib(card)} onOther={(x) => setCard(x)} onClose={() => setCard(null)} />
+      )}
       {adding && <AddSheet meta={adding} onAdd={confirmAdd} onCancel={cancelAdd} />}
     </div>
   );

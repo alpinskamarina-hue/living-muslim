@@ -409,6 +409,16 @@ const dirOf = (deg, lang) => T[lang].qc.dirs[Math.round(deg / 22.5) % 16];
 const kmStr = (km, lang) => km.toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU').replace(/\u00a0/g, ' ');
 
 /** What a page is about: the words and the address of its picture. */
+/** A book of «Библиотека Living Muslim» (Кутуби's shelf «Для всех») for the preview of /books?b=<id> (09.12.2026). */
+async function libBook(id) {
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_books_lib`, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(2500) });
+    if (!r.ok) return null;
+    const l = await r.json();
+    return (Array.isArray(l) ? l : []).find((b) => b.id === id) || null;
+  } catch { return null; }
+}
+
 async function look(req) {
   const lang = req.query.en ? 'en' : 'ru';
   const s = String(req.query.s || '');
@@ -517,6 +527,15 @@ async function look(req) {
   }
   if (s === 'books') {
     const x = t.books;
+    const bid = Number(req.query.b);
+    if (Number.isInteger(bid) && bid > 0) {
+      const bk = await libBook(bid);
+      if (bk) {
+        const ti = cut(String(bk.title || ''), 90), au = cut(String(bk.author || ''), 60);
+        const ab = cut(String(bk.about || ''), 140) || (lang === 'en' ? 'Free to read in Living Muslim' : 'Читать бесплатно в Living Muslim');
+        return { lang, s, kick: x.kick, foot: au || x.foot, h: ti, title: `${ti}${au ? ` · ${au}` : ''} · Living Muslim`, d: ab, path: `/books?b=${bid}` };
+      }
+    }
     const bt = clean(req.query.t, 80), bc = clean(req.query.c, 80);
     const pts = String(req.query.p || '').split('\n').map((v) => clean(v, 140)).filter(Boolean).slice(0, 3);
     if (!bt || !pts.length) return { lang, s, ...x, path: '/books' };
