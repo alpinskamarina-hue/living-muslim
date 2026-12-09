@@ -429,12 +429,15 @@ async function look(req) {
     const [ar, name0, mean, kind, ayahs] = su;
     // Russian pages name the surah in Russian («Сура Аль-Фатиха»), as people search for it.
     const name = lang === 'ru' && SURAH_RU[n - 1] ? SURAH_RU[n - 1][0].toUpperCase() + SURAH_RU[n - 1].slice(1) : name0;
-    const base = { lang, s, n, su, name, h1: fill(q.h1, n, name, mean) };
+    // Surahs people search by their first words (Рашид 08.12: «iqra bismi rabbika surah» → /quran/96).
+    const aka = SURA_AKA[n]?.[lang];
+    const nameT = aka ? `${name} (${aka[0]})` : name;
+    const base = { lang, s, n, su, name, h1: fill(q.h1, n, nameT, mean) };
     if (a >= 1 && a <= ayahs.length) {
       const [aar, atr] = ayahs[a - 1];
       return { ...base, a, ar: aar, tr: atr, kick: `${q.kick} · ${n}:${a}`, h: fill(q.ayahFoot, name, a), d: cut(atr, 300), foot: fill(q.ayahFoot, name, a), title: fill(q.ayahTitle, cut(atr, 70), `${n}:${a}`), path: `/quran/${n}/${a}` };
     }
-    return { ...base, arName: ar, kick: fill(q.sura, n), h: fill(q.suraH, name, mean), d: fill(q.suraD, mean, ayahs.length, kind === 'meccan' ? q.meccan : q.medinan), foot: fill(q.suraFoot, ayahs.length), title: fill(q.suraTitle, name, n), path: `/quran/${n}` };
+    return { ...base, arName: ar, kick: fill(q.sura, n), h: fill(q.suraH, name, mean), d: (aka ? `${aka[1]} ` : '') + fill(q.suraD, mean, ayahs.length, kind === 'meccan' ? q.meccan : q.medinan), foot: fill(q.suraFoot, ayahs.length), title: fill(q.suraTitle, nameT, n), path: `/quran/${n}` };
   }
   if (s === 'azkar') {
     const p = req.query.p === 'm' || req.query.p === 'e' ? req.query.p : '';
@@ -903,12 +906,20 @@ function quranHead(L) {
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: suraFaq(L).map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
   return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
 }
+/** Other names of a surah that people search by (its first words): [short name, first sentence of the page]. */
+const SURA_AKA = {
+  96: {
+    ru: ['Икра', 'Начинается словами «Икра бисми раббика» («Читай во имя Господа твоего»), первыми аятами Корана, ниспосланными Пророку ﷺ.'],
+    en: ['Iqra', 'It begins with “Iqra bismi rabbika” (“Read in the name of your Lord”), the first verses of the Quran revealed to the Prophet ﷺ.'],
+  },
+};
 /** Short addresses by name: /quran/al-fatiha, /quran/yasin, /quran/al-mulk → /quran/<n>. */
 const slugKey = (x) => String(x).toLowerCase().replace(/['’ʿʾ`]/g, '').replace(/[^a-z]+/g, '').replace(/h$/, '');
 export async function quranSlug(slug, lang) {
   const data = await quranData(lang).catch(() => null);
   const k = slugKey(slug);
   const i = data ? data.findIndex((x) => slugKey(x[1]) === k) : -1;
+  if (i < 0) { const m = Object.keys(SURA_AKA).find((n) => slugKey(SURA_AKA[n].en[0]) === k); if (m) return Number(m); }
   return i >= 0 ? i + 1 : 0;
 }
 function suraFaq(L) {
