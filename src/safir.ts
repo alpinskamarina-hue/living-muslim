@@ -75,7 +75,7 @@ export function sfIgCaption(x: SfItem) {
   const noLinks = (t: string) => String(t || '').split('\n')
     .map((l) => (/(https?:\/\/|living-muslim\.app)/i.test(l) ? (/👉/.test(l) ? '👉 Ссылка в профиле' : l.replace(/(https?:\/\/)?\S*living-muslim\.app\S*/gi, '').trim()) : l))
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  let body = noLinks((x.kind === 'tg' && !sfIsIg(x) ? sc.text : sc.caption) || '');
+  let body = noLinks((x.kind === 'tg' && !sfIsIg(x) ? sc.caption || sc.text : sc.caption) || '');
   if (!/ссылка в профиле/i.test(body)) body += '\n\n👉 Ссылка в профиле';
   const all = (sc.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean);
   const tags = [...new Set(all)].slice(0, 30).map((t) => `#${t}`).join(' ');

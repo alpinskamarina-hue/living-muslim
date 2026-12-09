@@ -2,7 +2,7 @@
 // Hire, the news he brought (RU/EN, «что это значит для тебя», sources, dua) with «Опубликовать» / «Поправить» / «Убрать»,
 // «Умма за день», what he left out by himself, sources and settings. Data: src/khabar.ts, server: api/_khabar.js.
 import { EditLesson, GoodExample } from './AgentLearn';
-import { goesAt, markEdited, trustLog, whyAsk, withRashid, type Trust } from '../trust';
+import { goesAt, markEdited, seoBad, trustLog, whyAsk, withRashid, type Trust } from '../trust';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
@@ -47,6 +47,9 @@ function useMic(set: (f: (x: string) => string) => void) {
 }
 
 const MORE = 'Подробнее из источника';
+const BY_RASHID = 'Исправь замечания Рашида';
+/** Рашид has notes on this draft that are not fixed yet (his review, or his checklist without AI). */
+const rashidOpen = (x: KhItem) => (x.meta?.rv ? x.meta.rv.st === 'back' || x.meta.rv.st === 'owner' : x.kind === 'news' && seoBad(x).length > 0);
 const FIX_CHIPS = [MORE, 'Крупнее заголовок', 'Больше воздуха', 'Разбей на абзацы', 'Списком', 'Короче', 'Проще словами', 'Убери «что это значит»', 'Добавь дуа за них', 'Без кнопки'];
 
 function Fix({ x, onSaved }: { x: KhItem; onSaved: () => void }) {
@@ -90,6 +93,7 @@ function Fix({ x, onSaved }: { x: KhItem; onSaved: () => void }) {
       ))}
       {busy && <p className="her">{lines[lines.length - 1]?.t === MORE ? 'Открываю статью и пишу подробнее…' : 'Переписываю на двух языках…'}</p>}
       <div className="kt-chips">
+        {rashidOpen(x) && <button type="button" className="ke-rs" disabled={busy} onClick={() => ask(BY_RASHID)}>✓ {BY_RASHID}</button>}
         {FIX_CHIPS.map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}
         {lastMine && <button type="button" disabled={busy} onClick={rememberLast}>＋ Запомнить последнее</button>}
       </div>
@@ -200,7 +204,7 @@ export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; 
   return (
     <div className={`kt-dr kh-dr st-${x.status}`}>
       <div className="kt-hd">
-        <span className={`kh-tag ${digest ? 'dg' : cls}`}>{digest ? 'Умма за день' : tagRu}</span>
+        <span className={`kh-tag ${digest ? 'dg' : cls}`}>{digest ? (String(x.body || '').startsWith('Главное за неделю') ? 'Главное за неделю' : 'Умма за день') : tagRu}</span>
         {x.u && <span className="kh-tag use">С пользой{x.u.country ? ` · ${KH_COUNTRY[x.u.country]?.[0] ?? x.u.country}` : ''}</span>}
         {x.status === 'held' && <span className="kh-tag hold">отложил</span>}
         <span className="kt-tm">{digest && x.at ? `выйдет в ${hm(x.at)}` : ago(x.created)}</span>
@@ -220,6 +224,14 @@ export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; 
       </div>}
       {!digest && !(fix && mode === 'self') && <MetaNote x={x} />}
       {!digest && !(fix && mode === 'self') && (x.status === 'draft' || x.status === 'held') && (x.meta?.rv ? <RvNote x={x} /> : <SeoNote x={x} />)}
+      {!digest && x.status === 'draft' && !withRashid(x, trust) && x.meta?.rv?.st !== 'ok' && (x.meta?.rv || seoBad(x).length > 0) && (
+        <button type="button" className="link-btn krv-send" disabled={busy} onClick={async () => {
+          setBusy(true);
+          const r = await khabarOp<{ reply?: string }>({ act: 'to_rashid', id: x.id }).catch(() => ({ error: 'net' } as { error: string; reply?: string }));
+          setBusy(false);
+          if ('error' in r && r.error) alert('Не получилось. Попробуй ещё раз.'); else { alert(r.reply || 'Отправил Рашиду.'); reload(); }
+        }}>↻ Отправить Рашиду на проверку</button>
+      )}
       {!digest && !(fix && mode === 'self') && (
         <div className="kh-srcs">
           {x.srcs.map((s, i) => <a key={i} href={s.u} target="_blank" rel="noopener noreferrer" title={host(s.u)}>{s.n} ↗</a>)}
@@ -401,16 +413,17 @@ function Skills({ s, reload }: { s: KhabarState; reload: () => void }) {
 function Settings({ cfg, reload }: { cfg: KhCfg; reload: () => void }) {
   const set = async (p: KhCfg) => { try { await khabarCfgSet(p); reload(); } catch { alert('Не сохранилось.'); } };
   const every = cfg.every ?? 4;
-  const max = cfg.max ?? 6;
+  const perDay = [2, 3, 4].includes(Number(cfg.per_day)) ? Number(cfg.per_day) : 3;
   return (
     <div className="hq-rules">
       <div className="hq-rule"><b>Длина пересказа</b><div className="hq-tri">{([['s', 'Коротко'], ['m', 'Обычно'], ['l', 'Подробно']] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={(cfg.len ?? 'm') === k} onClick={() => set({ len: k })}>{t}</button>)}</div><small>Коротко: 1 абзац. Обычно: 2–3 абзаца. Подробно: до 4 абзацев и цифры списком.</small></div>
       <div className="hq-rule"><b>Открывать статью целиком</b><div className="hq-tri"><button type="button" aria-pressed={cfg.full !== false} onClick={() => set({ full: true })}>Да</button><button type="button" aria-pressed={cfg.full === false} onClick={() => set({ full: false })}>Только анонс</button></div><small>Для новостей, которые он берёт к тебе: пересказ из самой статьи, а не из анонса ленты.</small></div>
       <div className="hq-rule"><b>Официальные источники — всегда целиком</b><div className="hq-tri"><button type="button" aria-pressed={cfg.full_off !== false} onClick={() => set({ full_off: true })}>Да</button><button type="button" aria-pressed={cfg.full_off === false} onClick={() => set({ full_off: false })}>Нет</button></div><small>SPA, Минхадж, муфтияты. Чтение статей добавляет примерно $3–5 в месяц к ИИ Хабара.</small></div>
       <div className="hq-rule"><b>Как часто читать ленты</b><div className="hq-tri">{[2, 4, 6, 12].map((h) => <button key={h} type="button" aria-pressed={every === h} onClick={() => set({ every: h })}>{h} ч</button>)}</div><small>Ночью (23:00–06:00 по Амстердаму) не читает.</small></div>
-      <div className="hq-rule"><b>Сколько новостей за раз, не больше</b><div className="hq-tri">{[3, 6, 10].map((n) => <button key={n} type="button" aria-pressed={max === n} onClick={() => set({ max: n })}>{n}</button>)}</div></div>
-      <div className="hq-rule"><b>«Умма за день» в 19:30</b><div className="hq-tri"><button type="button" aria-pressed={cfg.digest !== false} onClick={() => set({ digest: true })}>Собирать</button><button type="button" aria-pressed={cfg.digest === false} onClick={() => set({ digest: false })}>Не надо</button></div><small>В 18:30 собирает сводку из вышедших за день новостей. Без твоего «Утвердить» не уходит.</small></div>
-      <div className="hq-rule"><b>Пуши тебе о новых новостях</b><div className="hq-tri"><button type="button" aria-pressed={cfg.push !== false} onClick={() => set({ push: true })}>Да (08:00–22:00)</button><button type="button" aria-pressed={cfg.push === false} onClick={() => set({ push: false })}>Только в «Решить»</button></div><small>Людям пуш приходит только на «Умму за день», один раз в день.</small></div>
+      <div className="hq-rule"><b>Новостей в день</b><div className="hq-tri">{[2, 3, 4].map((n) => <button key={n} type="button" aria-pressed={perDay === n} onClick={() => set({ per_day: n })}>{n}</button>)}</div><small>Одна новость = русская и английская версии. Берёт только то, что касается мусульман напрямую, и к каждой пишет свой взгляд: что это значит для тебя. Сами выходят по одной, с 08:00 до 21:00, примерно через {perDay === 2 ? '5' : perDay === 4 ? '2,5' : '3,5'} ч: утром, днём и вечером.</small></div>
+      <div className="hq-rule"><b>«Главное за неделю» в пятницу 19:30</b><div className="hq-tri"><button type="button" aria-pressed={cfg.digest !== false && cfg.week !== false} onClick={() => set({ digest: true, week: true })}>Собирать</button><button type="button" aria-pressed={cfg.digest === false || cfg.week === false} onClick={() => set({ week: false })}>Не надо</button></div><small>В пятницу в 18:30 собирает до 7 главных новостей недели и «Джума мубарак». Без твоего «Утвердить» не уходит.</small></div>
+      <div className="hq-rule"><b>«Умма за день» каждый вечер</b><div className="hq-tri"><button type="button" aria-pressed={cfg.digest_daily === true} onClick={() => set({ digest: true, digest_daily: true })}>Собирать</button><button type="button" aria-pressed={cfg.digest_daily !== true} onClick={() => set({ digest_daily: false })}>Только неделя</button></div><small>При 2–3 новостях в день ежедневная сводка почти повторяет ленту, поэтому по умолчанию её нет.</small></div>
+      <div className="hq-rule"><b>Пуши тебе о новых новостях</b><div className="hq-tri"><button type="button" aria-pressed={cfg.push !== false} onClick={() => set({ push: true })}>Да (08:00–22:00)</button><button type="button" aria-pressed={cfg.push === false} onClick={() => set({ push: false })}>Только в «Решить»</button></div><small>Людям пуш приходит только на сводку («Главное за неделю»), не чаще раза в день.</small></div>
       <div className="hq-rule"><b>Хабар работает</b><div className="hq-tri"><button type="button" aria-pressed={!cfg.off} onClick={() => set({ off: false })}>Да</button><button type="button" aria-pressed={Boolean(cfg.off)} onClick={() => set({ off: true })}>Пауза</button></div></div>
     </div>
   );
@@ -435,7 +448,7 @@ export function AdminKhabar({ onChange }: { onChange?: () => void }) {
     setBusy('');
     const t = String(r.r || '');
     setMsg(r.error ? 'Не получилось. Попробуй через минуту.'
-      : act === 'digest' ? (t === 'few' ? 'Сегодня ещё нет вышедших новостей для сводки.' : t === 'have' ? 'Сводка на сегодня уже есть, она выше.' : 'Сводка готова, она выше.')
+      : act === 'digest' ? (t === 'few' ? 'Пока мало вышедших новостей для сводки.' : t === 'have' ? 'Сводка на сегодня уже есть, она выше.' : 'Сводка готова, она выше.')
         : /saved 0|nothing/.test(t) ? 'Прочитал ленты: нового для уммы пока нет.' : `Готово: ${t.replace('read', 'прочитал').replace('saved', 'принёс')}.`);
     reload();
   };
@@ -468,7 +481,7 @@ export function AdminKhabar({ onChange }: { onChange?: () => void }) {
         </div>
         <div className="kh-run">
           <button type="button" className="ghost-btn" disabled={!!busy} onClick={() => run('run')}>{busy === 'run' ? 'Читаю ленты…' : '↻ Искать сейчас'}</button>
-          <button type="button" className="ghost-btn" disabled={!!busy} onClick={() => run('digest')}>{busy === 'digest' ? 'Собираю…' : 'Собрать «Умму за день»'}</button>
+          <button type="button" className="ghost-btn" disabled={!!busy} onClick={() => run('digest')}>{busy === 'digest' ? 'Собираю…' : 'Собрать сводку'}</button>
         </div>
         {msg && <p className="tiny" role="status">{msg}</p>}
         <div className="hq-sec"><span>Ждут тебя · {wait.length}</span></div>

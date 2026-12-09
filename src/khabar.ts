@@ -25,7 +25,7 @@ export interface KhItem {
 }
 /** What Хабар did on an item (07.12): the owner's rules he applied, the article he read whole, or only the feed's teaser. */
 /** Рашид's check of a draft («После Рашида», 08.12, api/_khabar_rv.js). */
-export interface KhRv { st: 'ok' | 'back' | 'fixed' | 'owner' | 'err'; at: string; checks?: { ok: boolean; t: string }[]; notes?: string[]; changed?: { f: string; from: string; to: string }[]; n?: number; tries?: number; err?: string; key?: string; hist?: { st: string; at: string }[] }
+export interface KhRv { st: 'ok' | 'back' | 'fixed' | 'owner' | 'err'; at: string; sent?: boolean; checks?: { ok: boolean; t: string }[]; notes?: string[]; changed?: { f: string; from: string; to: string }[]; n?: number; tries?: number; err?: string; key?: string; hist?: { st: string; at: string }[] }
 export interface KhMeta { rules?: { id: string; t: string }[]; full?: { n: string; w: number } | null; snip?: boolean; rv?: KhRv | null; auto?: boolean }
 /** One of the owner's lasting rules («Навыки»). */
 export interface KhRule { id: string; t: string; on?: boolean; at?: string; from?: string }
@@ -49,7 +49,7 @@ export const KH_COUNTRY: Record<string, [string, string]> = {
 };
 export const KH_COUNTRIES_ON = ['RU', 'KZ', 'DE', 'NL', 'BG', 'TR'];
 export interface KhUseCfg { on?: Partial<Record<KhUTopic, boolean>>; countries?: string[]; per?: number }
-export interface KhCfg { len?: 's' | 'm' | 'l'; full?: boolean; full_off?: boolean; rules?: KhRule[]; hired?: boolean; off?: boolean; every?: number; max?: number; src?: Record<string, boolean>; digest?: boolean; digest_at?: string; push?: boolean; useful?: KhUseCfg; trust?: import('./trust').Trust }
+export interface KhCfg { len?: 's' | 'm' | 'l'; full?: boolean; full_off?: boolean; rules?: KhRule[]; hired?: boolean; off?: boolean; every?: number; max?: number; src?: Record<string, boolean>; digest?: boolean; digest_at?: string; per_day?: number; week?: boolean; digest_daily?: boolean; push?: boolean; useful?: KhUseCfg; trust?: import('./trust').Trust }
 export interface KhabarState {
   cfg: KhCfg; st: { rule_n?: Record<string, number>; last?: string; errors?: Record<string, string>; read?: number; error?: string | null };
   items: KhItem[];
@@ -68,7 +68,7 @@ export const KH_SOURCES: { k: string; n: string; g: 'en' | 'ru' | 'off' | 'more'
 ];
 export const KH_GROUP: Record<string, string> = { en: 'Мировые, на английском', ru: 'Россия и СНГ, на русском', off: 'Саудовская Аравия: хадж, умра, Две Святыни', more: 'Ещё (больше общих новостей)' };
 export const khSrcOn = (cfg: KhCfg | undefined, k: string, g: string) => (cfg?.src && k in cfg.src ? cfg.src[k] !== false : g !== 'more');
-export const KH_OFF: Record<string, string> = { off: 'Не про умму', politics: 'Политика и мнения без фактов', dup: 'Повторы одной новости', fiqh: 'Споры между течениями, фетвы', blood: 'Жестокие подробности', one: 'Только 1 источник' };
+export const KH_OFF: Record<string, string> = { off: 'Не про умму', politics: 'Политика и мнения без фактов', dup: 'Повторы одной новости', weak: 'Только пересказ, нечего сказать мусульманину', fiqh: 'Споры между течениями, фетвы', blood: 'Жестокие подробности', one: 'Только 1 источник' };
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const t = await accessToken();

@@ -645,7 +645,7 @@ function Manual({ d, open }: { d: Data; open: (k: ManualKey) => void }) {
 export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNode> }) {
   const [d, setD] = useState<Data>(EMPTY);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<View>('inbox');
+  const [view, setView] = useState<View>(() => { try { return new URLSearchParams(location.search).get('board') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
     // a note of Хадиджа about a pause: /hq?agent=bashir opens that assistant's room (api/_pause.js)
     try { const g = new URLSearchParams(location.search).get('agent'); if (g && AGENTS.some((a) => a.id === g)) return { id: g as AgentId }; } catch { /* */ }

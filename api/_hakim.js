@@ -732,7 +732,7 @@ async function claudeDigest(secret, day, { text, k, state, openInc, incidents, c
     // «Хаким учится»: the owner's «Правильно / Ложная тревога» of the last day, the rules and how often each worked.
     // Claude answers with lessons (KNOW) and proposed rules (PROPOSALS) in api/_hakim_learn.js, through «выложи».
     learn: learnDigest(state?.settings, incidents),
-    rashid_tasks: [...rashid, ...coded].map((x) => ({ id: x.id, to: x.to, task: x.t, why: x.why || '', sent: x.sent || x.at, status: x.st === 'ok' ? 'new' : 'already taken', needs_code: !!x.code, assistant_answer: x.ans ? String(x.ans).slice(0, 800) : undefined })),
+    rashid_tasks: [...rashid, ...coded].map((x) => ({ id: x.id, to: x.to, task: x.t, why: x.why || '', sent: x.sent || x.at, status: x.st === 'ok' ? 'new' : 'already taken', needs_code: !!x.code, assistant_answer: x.ans ? String(x.ans).slice(0, 800) : undefined, pr: x.pr ? { n: x.pr.n, st: x.pr.st, owner_note: x.pr.note || undefined } : undefined })),
     quiet_by_rules_26h: (incidents || []).filter((i) => i.info?.rule && Date.parse(i.opened) > since).map((i) => ({ k: i.k, title: i.title, rule: i.info.rule.t })),
   };
   const json = JSON.stringify(d);

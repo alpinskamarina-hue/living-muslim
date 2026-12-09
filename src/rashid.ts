@@ -65,7 +65,9 @@ export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
 export interface RsDay { at: string; gsc: RsGsc; bing?: RsBing | null; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
 /** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
 export type RsTaskSt = 'new' | 'ok' | 'took' | 'done' | 'no';
-export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean }
+export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr }
+/** Claude's pull request for a task (api/_task_pr.js, 09.12.2026): build → ready («Проверь») → merged → live («На сайте ✓»). */
+export interface RsPr { n: number; url: string; br?: string; sha?: string; at?: string; did?: string[]; path?: string; st: 'build' | 'ready' | 'fail' | 'merged' | 'live' | 'closed'; prev?: string; ready_at?: string; ship_at?: string; live_at?: string; note?: string; note_at?: string; note_done?: string; told?: string; ship_by?: string }
 export interface RsWeek { at: string; numbers: Record<string, unknown>; head: string; best: string; worst: string; steps: RsTask[]; tasks?: { done: number; total: number; lines: { to: RsTo; t: string; st: RsTaskSt; res: string }[] } }
 export interface RsEngineRes { named?: boolean; cited?: boolean; brands?: string[]; hosts?: string[]; said?: string; error?: string }
 export interface RsGeoQ { q: string; ru: boolean; at: string; by: Record<string, RsEngineRes> }
@@ -153,6 +155,15 @@ export async function rsTaskRun(id: string, again = false): Promise<RsRun> {
   try {
     const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'task', id, again }) });
     return (await r.json().catch(() => ({ error: 'net' }))) as RsRun;
+  } catch { return { error: 'net' }; }
+}
+/** «Выложить» on task cards: merges Claude's pull requests on GitHub (api/_task_pr.js). */
+export interface RsShip { ok?: boolean; merged?: number[]; failed?: { n: number; why: string }[]; error?: string }
+export async function rsTaskShip(prs: number[]): Promise<RsShip> {
+  const t = await accessToken();
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'task_ship', prs }) });
+    return (await r.json().catch(() => ({ error: 'net' }))) as RsShip;
   } catch { return { error: 'net' }; }
 }
 /** After «Отправить» of several tasks: each one that can answer does so, one after another, in the background. */

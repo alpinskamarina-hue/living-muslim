@@ -10185,6 +10185,26 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .tk-why { font-size: 12px; color: var(--ink-2); line-height: 1.38; word-break: break-word; }
 .tk-ans { font-size: 12.3px; line-height: 1.38; background: color-mix(in srgb, var(--ink) 5%, var(--surface)); border-radius: 10px; padding: 6px 9px; }
 .tk-ans b { color: var(--green-2); }
+/* Claude's pull request on a task (09.12.2026, mockup /mnt/project-files/task-status) */
+.tk-card { cursor: pointer; }
+.tk-card.ready { border-color: color-mix(in srgb, #d9ad55 70%, var(--line)); box-shadow: inset 3px 0 0 #d9ad55; }
+.tk-st.me { background: color-mix(in srgb, #d9ad55 28%, var(--surface)); color: color-mix(in srgb, #8a5a00 85%, var(--ink)); }
+.tk-pr { display: flex; flex-direction: column; gap: 6px; cursor: default; }
+.tk-pr-did { font-size: 12.2px; line-height: 1.38; background: color-mix(in srgb, var(--ink) 5%, var(--surface)); border-radius: 10px; padding: 7px 9px; }
+.tk-pr-did p { margin: 0; display: flex; align-items: center; gap: 6px; }
+.tk-pr-did b { color: #c8643b; }
+.tk-pr-did ul { margin: 3px 0 0; padding-left: 18px; }
+.tk-pr-did li { margin: 2px 0; }
+.tk-cl { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #c8643b; color: #fff; font-weight: 800; font-size: 11px; flex: none; }
+.tk-pr-link { font-size: 12.3px; font-weight: 800; color: var(--link, #2f5f86); text-decoration: underline; word-break: break-all; }
+.tk-pr-gh { font-size: 11.5px; color: var(--ink-2); text-decoration: underline; }
+.tk-ready { display: flex; flex-direction: column; gap: 4px; background: #0f5132; color: #fff; border-radius: 14px; padding: 11px 12px; margin: 4px 0 6px; }
+.tk-ready > b { font-size: 14px; }
+.tk-ready > small { color: color-mix(in srgb, #fff 75%, transparent); font-size: 11.8px; }
+.tk-ready ul { margin: 4px 0; padding-left: 18px; font-size: 12.5px; line-height: 1.45; }
+.tk-ready .link-btn { color: #fff; text-align: left; padding: 0; font-size: 12.5px; display: inline; text-decoration: none; }
+.tk-ready .tk-acts .p { background: #d9ad55; color: #1b1208; border-color: #d9ad55; }
+.tk-ready .tk-acts a { flex: 1; font-size: 12.5px; font-weight: 700; padding: 8px 4px; border-radius: 11px; border: 1.5px solid #fff; color: #fff; text-align: center; text-decoration: none; }
 .tk-where { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; border-radius: 9px; padding: 5px 9px; line-height: 1.35; }
 .tk-where.ok { background: color-mix(in srgb, #1f7a4d 13%, var(--surface)); color: var(--green-2); }
 .tk-where.me { background: color-mix(in srgb, #d9ad55 22%, var(--surface)); color: color-mix(in srgb, #8a5a00 80%, var(--ink)); }
@@ -10573,3 +10593,9 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .rmc-dt th, .rmc-dt td { padding: 6px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
 .rmc-dt th { font-weight: 600; padding-right: 10px; width: 46%; }
 .rmc-note { margin: 8px 0 0; font-size: 12.5px; opacity: .75; line-height: 1.4; }
+/* 09.12 Хабар ← замечания Рашида: chip «Исправь замечания Рашида» and «Отправить Рашиду на проверку» */
+.kt-chips .ke-rs { border-color: #7a4fa3; color: #5b3485; font-weight: 600; }
+:root[data-theme="dark"] .kt-chips .ke-rs { border-color: #b393d6; color: #d6c2ee; }
+.krv-send { display: block; margin: 4px 0 8px; font-size: 14px; }
+.sf-igfit { display: grid; gap: 4px; justify-items: start; margin: 6px 0 4px; }
+.sf-igfit small { font-size: 12px; opacity: .75; }
