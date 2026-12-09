@@ -52,6 +52,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await L.q('delete from lm_team'); // team.sql seeds a «super» placeholder: the owner is then lm_admins
   await L.q("delete from visits where utm like 's%'");
   const srv = L.server(PORT);
+  // the mocks of api/ask write on their own connection: L.q shares the client with the RPC transactions (set local role)
+  const M = new (require('pg').Client)({ host: '/tmp', port: 5455, user: 'postgres', database: 'lmtest' });
+  await M.connect();
+  const mq = async (sql, a) => (await M.query(sql, a)).rows;
   const br = await L.chromium.launch();
   const ops = [];
   try {
@@ -63,53 +67,53 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       ops.push(b.act);
       const ok = (x) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
       if (b.act === 'plan') {
-        if (!(await L.q('select count(*)::int n from safir_items'))[0].n) {
-          await L.q(PLAN);
-          await L.q(`update safir_cfg set st = st || jsonb_build_object('plan_week', (current_date + 7)::text, 'plan_at', now(), 'plan_say', 'Неделя про пятницу и пользу приложения.')`);
+        if (!(await mq('select count(*)::int n from safir_items'))[0].n) {
+          await mq(PLAN);
+          await mq(`update safir_cfg set st = st || jsonb_build_object('plan_week', (current_date + 7)::text, 'plan_at', now(), 'plan_say', 'Неделя про пятницу и пользу приложения.')`);
           return ok({ r: 'planned 4' });
         }
         return ok({ r: 'planned' });
       }
       if (b.act === 'run') {
         // the cron writes the scripts of the approved items and draws the frames
-        await L.q(`update safir_items set status = 'script', cost = cost + 0.08, script = jsonb_build_object('title', 'Пятница: 4 дела', 'hook', 'Мечеть на закате, свет в окнах',
+        await mq(`update safir_items set status = 'script', cost = cost + 0.08, script = jsonb_build_object('title', 'Пятница: 4 дела', 'hook', 'Мечеть на закате, свет в окнах',
           'caption', 'Пятница — лучший день недели. Вот четыре дела, которые легко не пропустить.', 'caption_en', 'Friday is the best day of the week.', 'tags', '["джума","пятница","islam"]'::jsonb,
           'frames', jsonb_build_array(jsonb_build_object('t', '0–2 с', 'd', 'Рассвет над куполом', 'prompt', 'dome at dawn', 'img', 'https://blob.test/safir/' || id || '-f1.png'),
                                       jsonb_build_object('t', '2–5 с', 'd', 'Руки открывают мусхаф', 'prompt', 'hands open a closed book', 'img', 'https://blob.test/safir/' || id || '-f2.png'),
                                       jsonb_build_object('t', '5–8 с', 'd', 'Люди со спины идут к мечети', 'prompt', 'people from behind', 'img', 'https://blob.test/safir/' || id || '-f3.png')),
           'video_prompt', 'A calm mosque at sunset, slow dolly in, no people close up, no text.') where kind = 'reel' and status = 'todo'`);
-        await L.q(`update safir_items set status = 'script', media = jsonb_build_object('img', 'https://blob.test/safir/' || id || '-tg.png'),
+        await mq(`update safir_items set status = 'script', media = jsonb_build_object('img', 'https://blob.test/safir/' || id || '-tg.png'),
           script = jsonb_build_object('text', E'Аят дня. Если сегодня тяжело, это не навсегда.\\n\\nliving-muslim.app/quran?src=s' || id) where kind = 'tg' and status = 'todo'`);
         return ok({ r: 'ok' });
       }
       if (b.act === 'shoot') {
-        const d = (await L.q('select model, dur from safir_items where id = $1', [b.id]))[0];
-        await L.q(`update safir_items set status = 'shoot', cost = cost + 0.24, media = media || '{"job":{"op":"x"}}' where id = $1`, [b.id]);
+        const d = (await mq('select model, dur from safir_items where id = $1', [b.id]))[0];
+        await mq(`update safir_items set status = 'shoot', cost = cost + 0.24, media = media || '{"job":{"op":"x"}}' where id = $1`, [b.id]);
         return ok({ ok: true, est: d.model.includes('seedance-2.5') ? 6.93 : 0.24 });
       }
       if (b.act === 'tg') {
-        await L.q(`update safir_cfg set st = st || jsonb_build_object('tg', jsonb_build_object('ok', true, 'title', 'Living Muslim', 'bot', 'livingmuslim_bot', 'chat', $1::text))`, [b.chat]);
+        await mq(`update safir_cfg set st = st || jsonb_build_object('tg', jsonb_build_object('ok', true, 'title', 'Living Muslim', 'bot', 'livingmuslim_bot', 'chat', $1::text))`, [b.chat]);
         return ok({ ok: true, title: 'Living Muslim', bot: 'livingmuslim_bot' });
       }
       if (b.act === 'fit') {
-        if (b.net === 'yt') await L.q(`update safir_items set script = script || jsonb_build_object('net', coalesce(script->'net', '{}') || '{"yt":{"title":"Четыре дела пятницы","desc":"Коротко о пятнице."}}') where id = $1`, [b.id]);
+        if (b.net === 'yt') await mq(`update safir_items set script = script || jsonb_build_object('net', coalesce(script->'net', '{}') || '{"yt":{"title":"Четыре дела пятницы","desc":"Коротко о пятнице."}}') where id = $1`, [b.id]);
         return ok({ ok: true });
       }
       if (b.act === 'dup') {
-        await L.q(`insert into safir_items(week, at, kind, plats, topic, idea, src, link, model, dur, est, status, script, media)
+        await mq(`insert into safir_items(week, at, kind, plats, topic, idea, src, link, model, dur, est, status, script, media)
           select week, at + interval '1 day', kind, plats, topic, idea, src, link, model, dur, est, 'script', script, media from safir_items where id = $1`, [b.id]);
         return ok({ ok: true });
       }
       if (b.act === 'av') {
-        const d = (await L.q('select script, media from safir_items where id = $1', [b.id]))[0];
+        const d = (await mq('select script, media from safir_items where id = $1', [b.id]))[0];
         const sc = {};
         if (b.sound) sc.sound = { ...b.sound, own: true };
         if (b.subs) sc.subs = { ...(d.script.subs || {}), ...b.subs, own: true };
-        await L.q(`update safir_items set script = script || $2::jsonb, media = media || '{"mix":"todo"}' where id = $1`, [b.id, JSON.stringify(sc)]);
+        await mq(`update safir_items set script = script || $2::jsonb, media = media || '{"mix":"todo"}' where id = $1`, [b.id, JSON.stringify(sc)]);
         return ok({ ok: true, mix: 'todo' });
       }
       if (b.act === 'subsfit') {
-        await L.q(`update safir_items set script = jsonb_set(script, '{subs,lines}', '[{"a":0,"b":4,"t":"Two seconds at the shop"},{"a":4,"b":8,"t":"Halal or not: you know"}]'::jsonb) where id = $1`, [b.id]);
+        await mq(`update safir_items set script = jsonb_set(script, '{subs,lines}', '[{"a":0,"b":4,"t":"Two seconds at the shop"},{"a":4,"b":8,"t":"Halal or not: you know"}]'::jsonb) where id = $1`, [b.id]);
         return ok({ ok: true });
       }
       if (b.act === 'auth') return ok({ error: 'noapp' });
@@ -331,7 +335,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(await O.locator('.hq-ag', { hasText: 'Сафир' }).count() === 1, '«Команда» lists Сафир');
     await shot(O, 'sf-8-team', false);
   } catch (e) { console.error(e); fails++; }
-  await br.close(); srv.close(); await L.db.end();
+  await br.close(); srv.close(); await L.db.end(); await M.end();
   const errs = L.errors.filter((e) => /safir|PAGEERR/.test(e));
   if (errs.length) { console.log('errors:', errs); fails += errs.length; }
   console.log(fails ? `FAILED ${fails}` : 'ALL OK');
