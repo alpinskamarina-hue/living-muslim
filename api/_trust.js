@@ -76,6 +76,25 @@ export function goesAt(x, trust, day) {
   return at;
 }
 
+const amsHour = (t) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hourCycle: 'h23' }).format(new Date(t)));
+const amsDayOf = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+const PER_DAY = (cfg) => ([2, 3, 4].includes(Number(cfg?.per_day)) ? Number(cfg.per_day) : 3);
+const GAP = { 2: 5, 3: 3.5, 4: 2.5 };
+/** May one more news go out by itself now? At most per_day a day, GAP hours apart, 08:00–21:00 Amsterdam. */
+export async function spacing(cfg, day, now = Date.now()) {
+  const h = amsHour(now);
+  if (h < 8 || h >= 21) return { ok: false, why: 'ночь' };
+  const r = await fetch(`${SB}/rest/v1/rpc/lm_news_public`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_limit: 10 }) });
+  if (!r.ok) return { ok: false, why: 'нет списка' };
+  const pub = (await r.json()) || [];
+  const per = PER_DAY(cfg);
+  const today = pub.filter((n) => amsDayOf(n.at) === day).length;
+  if (today >= per) return { ok: false, why: `уже ${today} из ${per}` };
+  const last = Math.max(0, ...pub.map((n) => Date.parse(n.at) || 0));
+  if (now - last < GAP[per] * 3600000) return { ok: false, why: 'пауза' };
+  return { ok: true, why: '' };
+}
+
 /** Every 5 minutes from khabarCron: publish what may go out by itself. */
 export async function trustCron(secret) {
   const d = await rpc('lm_khabar_trust_data', { p_secret: secret }).catch(() => null);
@@ -85,8 +104,17 @@ export async function trustCron(secret) {
   if (!cfg.hired || cfg.off || (tr.lvl || 'ask') === 'ask') return 'trust: ask';
   const day = amsDay();
   const now = Date.now();
-  const ids = (d.drafts || []).filter((x) => { const t = goesAt(x, tr, day); return t && t <= now; }).map((x) => x.id).slice(0, 4);
-  if (!ids.length) return 'trust: none';
+  let ready = (d.drafts || []).filter((x) => { const t = goesAt(x, tr, day); return t && t <= now; });
+  if (!ready.length) return 'trust: none';
+  // 09.12 «2–3 в день, утром, днём и вечером»: news go out one at a time, 08:00–21:00, with hours between them.
+  const news = ready.filter((x) => x.kind !== 'digest');
+  if (news.length) {
+    const sp = await spacing(cfg, day, now);
+    if (!sp.ok) ready = ready.filter((x) => x.kind === 'digest');
+    else ready = [...ready.filter((x) => x.kind === 'digest'), news.sort((x, y) => (Date.parse(x.created) || 0) - (Date.parse(y.created) || 0))[0]];
+    if (!ready.length) return `trust: wait (${sp.why})`;
+  }
+  const ids = ready.map((x) => x.id).slice(0, 4);
   const n = await rpc('lm_khabar_auto', { p_secret: secret, p_ids: ids });
   return `trust: out ${n}`;
 }
