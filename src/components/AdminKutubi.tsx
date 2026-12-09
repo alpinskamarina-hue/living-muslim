@@ -7,8 +7,8 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import {
-  KB_DOW, KB_LIBS, KB_LIC, KB_SRC, kbMb, kbWaiting, kutubiAct, kutubiCfgSet, kutubiLoad, kutubiOp,
-  type KbBook, type KbCfg, type KbTask, type KutubiState,
+  KB_AGES, KB_AUD, KB_DOW, KB_LIBS, KB_LIC, KB_SRC, KB_TOPIC, KB_TOPICS, kbMb, kbWaiting, kutubiAct, kutubiCfgSet, kutubiEdit, kutubiLoad, kutubiOp,
+  type KbAge, type KbAud, type KbBook, type KbTopic, type KbCfg, type KbTask, type KutubiState,
 } from '../kutubi';
 
 export interface KbCard { key: string; tag: [string, string]; rank: number; node: JSX.Element }
@@ -91,6 +91,63 @@ export function BookCard({ b, reload }: { b: KbBook; reload: () => void }) {
   );
 }
 
+// ===== «По полкам»: Кутуби sorts the books (для кого, тема, возраст, чистое название), the owner checks =====
+function SortEdit({ b, onDone }: { b: KbBook; onDone: () => void }) {
+  const [t, setT] = useState(b.title);
+  const [au, setAu] = useState(b.author);
+  const [aud, setAud] = useState<KbAud[]>(b.aud ?? []);
+  const [topic, setTopic] = useState<KbTopic>((b.topic || 'other') as KbTopic);
+  const [age, setAge] = useState<KbAge>(b.age ?? '');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try { await kutubiEdit(b.id, { title: t.trim() || b.title, author: au.trim(), aud, topic, age: aud.includes('kids') ? age : '' }); onDone(); } finally { setBusy(false); }
+  };
+  const flip = (a: KbAud) => setAud(aud.includes(a) ? aud.filter((x) => x !== a) : [...aud.filter((x) => !(a === 'kids' && x === 'spouses') && !(a === 'spouses' && x === 'kids')), a]);
+  return (
+    <div className="ktb-edit">
+      <label>Название<input value={t} onChange={(e) => setT(e.target.value)} /></label>
+      <label>Автор<input value={au} onChange={(e) => setAu(e.target.value)} /></label>
+      <div className="ktb-aud">{(Object.keys(KB_AUD) as KbAud[]).map((a) => <button type="button" key={a} aria-pressed={aud.includes(a)} onClick={() => flip(a)}>{KB_AUD[a]}</button>)}</div>
+      <label>Полка<select value={topic} onChange={(e) => setTopic(e.target.value as KbTopic)}>{KB_TOPICS.map((x) => <option key={x} value={x}>{KB_TOPIC[x]}</option>)}</select></label>
+      {aud.includes('kids') && <label>Возраст<select value={age} onChange={(e) => setAge(e.target.value as KbAge)}><option value="">любой</option>{KB_AGES.map((x) => <option key={x} value={x}>{x.replace('-', '–')} лет</option>)}</select></label>}
+      <button type="button" className="pri-btn" disabled={busy} onClick={() => void save()}>{busy ? '…' : 'Сохранить'}</button>
+    </div>
+  );
+}
+
+function Sorting({ s, reload }: { s: KutubiState; reload: () => void }) {
+  const [busy, setBusy] = useState('');
+  const [edit, setEdit] = useState<number | null>(null);
+  const check = s.books.filter((b) => b.status !== 'off' && b.sorted && !b.fixed);
+  const un = s.n.unsorted ?? s.books.filter((b) => b.status !== 'off' && !b.sorted && !b.fixed).length;
+  const sort = async () => {
+    setBusy('Раскладываю…');
+    try { const r = await kutubiOp<{ n?: number }>({ act: 'sort' }); setBusy(r.n ? `Разложил: ${r.n}` : 'Нечего раскладывать'); reload(); } catch { setBusy('Не вышло, попробуй ещё раз'); }
+  };
+  const okAll = async () => { setBusy('…'); try { await kutubiEdit(0, { ok: true }); setBusy(''); reload(); } catch { setBusy('Не вышло'); } };
+  if (!un && !check.length) return null;
+  return (
+    <div className="ktb-sort">
+      <div className="hq-sec"><span>По полкам</span>{check.length > 0 && <i>{check.length}</i>}</div>
+      {un > 0 && <button type="button" className="pri-btn" disabled={Boolean(busy)} onClick={() => void sort()}>Разложить по полкам · {un}</button>}
+      {busy && <p className="tiny">{busy}</p>}
+      {check.map((b) => (
+        <div key={b.id} className="ktb-sorted">
+          <div>
+            {b.orig && b.orig !== b.title && <s>{b.orig}</s>}
+            <b>{b.title}</b>
+            <small>{[b.author, (b.aud ?? []).map((a) => KB_AUD[a]).join(', ') || 'всем', b.topic ? KB_TOPIC[b.topic as KbTopic] : '', b.age ? `${b.age.replace('-', '–')} лет` : ''].filter(Boolean).join(' · ')}</small>
+          </div>
+          <button type="button" className="link-btn" onClick={() => setEdit(edit === b.id ? null : b.id)}>{edit === b.id ? 'Закрыть' : 'Изменить'}</button>
+          {edit === b.id && <SortEdit b={b} onDone={() => { setEdit(null); reload(); }} />}
+        </div>
+      ))}
+      {check.length > 0 && <button type="button" className="ghost-btn" disabled={Boolean(busy)} onClick={() => void okAll()}>✓ Всё верно</button>}
+    </div>
+  );
+}
+
 // ===== «Книги» =====
 function Books({ s, reload }: { s: KutubiState; reload: () => void }) {
   const [shelf, setShelf] = useState<'all' | 'mine' | 'off'>('all');
@@ -99,6 +156,7 @@ function Books({ s, reload }: { s: KutubiState; reload: () => void }) {
   return (
     <>
       <div className="kh-kv"><div><b>{s.n.all}</b>для всех</div><div><b>{s.n.mine}</b>только мне</div><div><b>{s.n.wait}</b>ждут тебя</div></div>
+      <Sorting s={s} reload={reload} />
       {wait.length > 0 && <><div className="hq-sec"><span>Ждут тебя</span><i>{wait.length}</i></div>{wait.map((b) => <BookCard key={b.id} b={b} reload={reload} />)}</>}
       <div className="hk-tabs ktb-shelves">
         <button type="button" aria-pressed={shelf === 'all'} onClick={() => setShelf('all')}>Для всех · {s.n.all}</button>

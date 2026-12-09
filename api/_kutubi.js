@@ -79,6 +79,21 @@ export async function tgHookInfo(secret) {
   return { ...hook, bot: me.username };
 }
 
+// ---------- «Для кого» and the theme (09.12.2026, mockup /mnt/project-files/books-shelves) ----------
+const AUDS = ['sisters', 'brothers', 'parents', 'spouses', 'kids'];
+const TOPICS = ['aqida', 'quran', 'sira', 'heart', 'fiqh', 'money', 'history', 'mind', 'other'];
+const AGES = ['', '3-6', '7-10', '11-14'];
+const SORT_PROPS = {
+  aud: { type: 'array', items: { type: 'string', enum: AUDS }, description: 'For whom, ONLY when the book is clearly meant for them; [] = for everyone (most books). sisters: women\'s rulings or women\'s topics; brothers: men only; parents: raising children; spouses: marriage and intimate life (18+, never shown to children); kids: written for children.' },
+  topic: { type: 'string', enum: TOPICS, description: 'aqida: belief, tawhid, the Hereafter, reward; quran: Quran and tafsir; sira: the Prophet ﷺ, the Companions, imams and scholars; heart: the heart, manners, character, self-reckoning, grief; fiqh: rulings (worship, family rulings, women\'s rulings); money: halal money, banking, trade; history: history, peoples, lands, politics; mind: thinking, learning, science; other.' },
+  age: { type: 'string', enum: AGES, description: 'Only for a children\'s book: 3-6 | 7-10 | 11-14; else empty.' },
+};
+const sortOf = (x) => ({
+  aud: Array.isArray(x?.aud) ? [...new Set(x.aud.filter((a) => AUDS.includes(a)))] : [],
+  topic: TOPICS.includes(x?.topic) ? x.topic : 'other',
+  age: AGES.includes(x?.age) ? x.age : '',
+});
+
 // ---------- reading a book: what it is and whether it may be shared ----------
 const BOOK_TOOL = {
   name: 'save_book',
@@ -94,8 +109,9 @@ const BOOK_TOOL = {
       about: { type: 'string', description: 'One or two short lines in Russian: what the book is about and for whom.' },
       lic: { type: 'string', enum: ['free', 'ask', 'paid'], description: 'free: public domain (author AND translator died more than 70 years ago, or published before 1930) or clearly free to share (the publisher gives it away for free distribution, e.g. IslamHouse). paid: a modern book sold by a publisher. ask: anything you are not sure about.' },
       lic_why: { type: 'string', description: 'Why, in Russian, one short sentence for Ильгиз (e.g. «Автор умер в 1277 г., но этот перевод 2015 г., права у издательства»).' },
+      ...SORT_PROPS,
     },
-    required: ['title', 'author', 'year', 'lang', 'genre', 'about', 'lic', 'lic_why'],
+    required: ['title', 'author', 'year', 'lang', 'genre', 'about', 'lic', 'lic_why', 'aud', 'topic'],
   },
 };
 const VOICE = `You are «Кутуби», the librarian of Living Muslim (living-muslim.app), a free app for Russian- and English-speaking Muslims. You find books for the shelf «Книги» of the app and check whether they may be given to everyone.
@@ -129,6 +145,7 @@ async function judge(client, info) {
     title: clip(x.title, 200), author: clip(x.author, 160), year: Number(x.year) > 0 ? Math.round(Number(x.year)) : null,
     lang: ['ru', 'en', 'ar'].includes(x.lang) ? x.lang : 'other', genre: ['islam', 'self', 'biz', 'tech', 'fiction'].includes(x.genre) ? x.genre : 'islam',
     about: clip(x.about, 400), lic: ['free', 'ask', 'paid'].includes(x.lic) ? x.lic : 'ask', lic_why: clip(x.lic_why, 300),
+    ...sortOf(x),
   };
 }
 const kindOf = (name, mime) => {
@@ -179,7 +196,8 @@ async function intake(secret, client, D, doc, from) {
   const info = [`File name: ${doc.file_name}`, from.caption && `Caption in Telegram: ${clip(from.caption, 600)}`, from.title && `Telegram chat: «${from.title}»`, from.fwd && `Forwarded from: ${from.fwd}`, peek(buf, kind)].filter(Boolean).join('\n');
   const j = client ? await judge(client, info).catch((e) => ({ title: doc.file_name, lic: 'ask', lic_why: `Не смог проверить: ${clip(e?.message, 80)}`, budget: e?.budget })) : { title: doc.file_name, lic: 'ask', lic_why: 'Проверка без ИИ: реши сам' };
   const patch = { title: j.title || doc.file_name, author: j.author || '', about: j.about || '', lic: j.lic, lic_why: j.lic_why || '', file: { url, size: buf.length },
-    ...(j.year ? { year: j.year } : {}), ...(j.lang ? { lang: j.lang } : {}), ...(j.genre ? { genre: j.genre } : {}) };
+    ...(j.year ? { year: j.year } : {}), ...(j.lang ? { lang: j.lang } : {}), ...(j.genre ? { genre: j.genre } : {}),
+    ...(j.topic ? { aud: j.aud, topic: j.topic, age: j.age } : {}) };
   await upd(secret, id, patch);
   const b = { id, ...patch };
   if (owner) {
@@ -255,8 +273,9 @@ const PICK_TOOL = {
             author: { type: 'string' },
             genre: { type: 'string', enum: ['islam', 'self', 'biz', 'tech', 'fiction'] },
             about: { type: 'string', description: 'One or two short lines in Russian: what it is about and why it fits.' },
+            ...SORT_PROPS,
           },
-          required: ['key', 'title', 'author', 'genre', 'about'],
+          required: ['key', 'title', 'author', 'genre', 'about', 'aud', 'topic'],
         },
       },
       say: { type: 'string', description: 'One short sentence in Russian for Ильгиз: what you found or why nothing fitted.' },
@@ -297,7 +316,7 @@ export async function findBooks(secret, client, { q, n = 3, src = 'ask', task = 
       const url = await keep(name, buf, dl.kind);
       const ok = trust !== 'ask';
       const row = { src, title: clip(p.title || c.title, 200), author: clip(p.author || c.author, 160), year: c.year || null, lang: ['ru', 'en', 'ar'].includes(c.lang) ? c.lang : c.lang === 'rus' ? 'ru' : c.lang === 'eng' ? 'en' : 'other',
-        genre: p.genre, about: clip(p.about, 400), lic: 'free', lic_why: c.why, shelf: ok ? 'all' : 'none', status: ok ? 'ok' : 'wait',
+        genre: p.genre, about: clip(p.about, 400), lic: 'free', lic_why: c.why, shelf: ok ? 'all' : 'none', status: ok ? 'ok' : 'wait', ...sortOf(p),
         file: { url, name, kind: dl.kind, size: buf.length, src: dl.url }, link: c.link, k: c.key, task: clip(task || q, 160) };
       const ids = (await srv(secret, { add: [row] }))?.ids || [];
       if (ids[0]) books.push({ id: ids[0], ...row });
@@ -404,6 +423,54 @@ export async function kutubiHook(req, secret, client, { paused = false } = {}) {
   return intake(secret, client, D, msg.document, from);
 }
 
+// ---------- «Разложить по полкам»: clean titles made of file names, «для кого», the theme ----------
+const SORT_TOOL = {
+  name: 'sort_books',
+  description: 'Every book of the list with a clean title and author, a short description, for whom and the theme.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      books: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+            title: { type: 'string', description: 'A clean title as a reader would write it: no file extension, no underscores, no «(1)», no «2_я_версия», normal capitalisation (not ALL CAPS), keep the real words. The same title if it is already clean.' },
+            author: { type: 'string', description: 'A clean author: «Имя Фамилия», «…, пер. …» if the translator is known. Drop notes like «переводчик неизвестен», «PDF загружен …», «автор не указан», «(translator unknown)». Empty if unknown.' },
+            about: { type: 'string', description: 'One short line in Russian: what the book is about. Keep the given one if it is good.' },
+            ...SORT_PROPS,
+          },
+          required: ['id', 'title', 'author', 'about', 'aud', 'topic'],
+        },
+      },
+    },
+    required: ['books'],
+  },
+};
+/** Sorts the books not sorted yet (all = every book the owner has not checked). Returns how many. */
+export async function sortBooks(secret, client, { all = false } = {}) {
+  if (!client) throw new Error('noai');
+  const list = (await rpc('lm_kutubi_list', { p_secret: secret, p_all: all })) || [];
+  let n = 0;
+  for (let i = 0; i < list.length; i += 15) {
+    const part = list.slice(i, i + 15);
+    const lines = part.map((b) => `id ${b.id}: «${b.title}»${b.author ? ` — ${b.author}` : ''}${b.about ? `. ${clip(b.about, 160)}` : ''}${b.name && b.name !== b.title ? ` [file: ${clip(b.name, 80)}]` : ''}`).join('\n');
+    const r = await askTool(client, { task: 'kutubi.check', model: HAIKU, max_tokens: 3000, system: VOICE, tools: [SORT_TOOL], messages: [{ role: 'user', content: `Sort these books of the app's library for the shelves «Для кого» and «Тема». Most books are for everyone. A book about women's rulings is for sisters; about intimate life is for spouses (18+). Clean titles that look like file names.\n${lines}` }] }, 'sort_books');
+    logUsage('kutubi-sort', HAIKU, r.usage);
+    const out = r.content.find((c) => c.type === 'tool_use')?.input?.books || [];
+    const ids = new Set(part.map((b) => b.id));
+    const upds = out.filter((x) => ids.has(Number(x.id))).map((x) => {
+      const old = part.find((b) => b.id === Number(x.id));
+      const title = clip(x.title, 200) || old.title;
+      return { id: Number(x.id), patch: { title, author: clip(x.author, 160), ...(clip(x.about, 400) ? { about: clip(x.about, 400) } : {}), ...sortOf(x) } };
+    });
+    if (upds.length) await srv(secret, { upd: upds });
+    n += upds.length;
+  }
+  return n;
+}
+
 // ---------- the minute cron: the owner's search tasks ----------
 export async function kutubiCron(secret, client, { paused = false } = {}) {
   const D = await data(secret).catch(() => null);
@@ -411,6 +478,11 @@ export async function kutubiCron(secret, client, { paused = false } = {}) {
   if (!D || !cfg.hired) return 'off';
   if (cfg.off || paused) return 'paused';
   const a = amsterdam();
+  // a book that came without a theme (an older book, an AI error) is sorted within half an hour
+  if (a.mm % 30 === 17 && client) {
+    const n = await sortBooks(secret, client).catch(() => 0);
+    if (n) return `sorted ${n}`;
+  }
   if (a.hh !== 9 || a.mm % 10 !== 3) return 'ok';
   const ran = D.st?.ran || {};
   const due = (cfg.tasks || []).filter((t) => t.on !== false && t.t && (t.dow == null || Number(t.dow) === a.dow) && ran[t.id] !== a.day);
@@ -440,6 +512,7 @@ export async function kutubiOwner(res, b, token, client, secret) {
       if (!q) return res.status(400).json({ error: 'q' });
       return res.status(200).json(await findBooks(secret, client, { q, n: Math.min(Math.max(Number(b.n) || 3, 1), 5), src: 'ask' }));
     }
+    if (b.act === 'sort') return res.status(200).json({ n: await sortBooks(secret, client, { all: Boolean(b.all) }) });
     if (b.act === 'task') {
       const D = await data(secret);
       const t = (D?.cfg?.tasks || []).find((x) => x.id === b.id);

@@ -265,6 +265,11 @@ export interface BookMeta {
   goalId?: string;
   /** Flashcard review: «chapter:card» → box (0…5) and the day it is due again. */
   cardsDue?: Record<string, { box: number; due: string }>;
+  /** From «Библиотека Living Muslim» (Кутуби): author, theme and «для кого», for search and the shelves (09.12.2026). */
+  author?: string;
+  topic?: string;
+  aud?: string[];
+  libId?: number;
 }
 
 export const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
