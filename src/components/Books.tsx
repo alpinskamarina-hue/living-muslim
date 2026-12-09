@@ -38,7 +38,7 @@ const LIB_TYPE: Record<string, string> = { pdf: 'application/pdf', epub: 'applic
 
 /** «Библиотека Living Muslim»: the shelf «Для всех» of Кутуби (free books, or with the publisher's permission), and for
  *  the owner also his own shelf «Только мне». A tap downloads the file and adds it like a book from the phone. */
-function Library({ have, onPick, busy }: { have: Set<string>; onPick: (b: LibBook) => void; busy: string }) {
+function Library({ have, onPick, busy, got: gotKey, pct }: { have: Set<string>; onPick: (b: LibBook) => void; busy: string; got: string; pct: number | null }) {
   const [list, setList] = useState<LibBook[] | null>(null);
   const [mine, setMine] = useState<LibBook[]>([]);
   const [all, setAll] = useState(false);
@@ -47,7 +47,9 @@ function Library({ have, onPick, busy }: { have: Set<string>; onPick: (b: LibBoo
     if (isOwner()) void kutubiLoad(365).then((s) => setMine(kbMine(s).map((b) => ({ id: b.id, title: b.title, author: b.author, year: b.year, lang: b.lang, genre: b.genre, about: b.about, url: b.file.url || '', kind: b.file.kind || 'pdf', size: b.file.size || 0 })))).catch(() => {});
   }, []);
   const row = (b: LibBook, own: boolean) => {
-    const got = have.has(b.title.trim().toLowerCase());
+    const key = b.title.trim().toLowerCase();
+    const got = have.has(key);
+    const now = gotKey === key; // this one is downloading / waiting in the sheet
     return (
       <div className="book lib-book" key={`${own ? 'm' : 'a'}${b.id}`}>
         <button type="button" className="book-main" disabled={got || Boolean(busy)} onClick={() => onPick(b)}>
@@ -56,7 +58,7 @@ function Library({ have, onPick, busy }: { have: Set<string>; onPick: (b: LibBoo
             <b>{b.title}</b>
             <small>{[b.author, b.year].filter(Boolean).join(', ') || LIB_GENRE[b.genre]}{` · ${b.kind.toUpperCase()}`}</small>
             {b.about && <small className="lib-about">{b.about}</small>}
-            <span className="bk-tag">{got ? _t("✓ Уже на полке") : own ? _t("🔒 Только тебе · + На полку") : _t("+ На полку")}</span>
+            <span className={`bk-tag${got ? ' lib-ok' : now ? ' lib-now' : ''}`}>{got ? _t("✓✓ На полке · можно читать") : now ? (pct != null && pct < 100 ? _tj("⏳ Скачиваю… {0}%", pct) : _t("✓ Скачано · выбери, как читать")) : own ? _t("🔒 Только тебе · + На полку") : _t("+ На полку")}</span>
           </span>
         </button>
       </div>
@@ -126,6 +128,8 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
   const summaries = useSummaries();
   const sumBooks = isEn ? [] : Object.keys(SUMMARY_BOOKS).filter((k) => summaries.some((s) => s.book === k));
   const [busy, setBusy] = useState('');
+  const [libKey, setLibKey] = useState('');
+  const [libPct, setLibPct] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const patchBook = (id: string, patch: Partial<BookMeta>) =>
@@ -146,9 +150,24 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
     if (books.length >= limitOf('books')) { setBusy(_t("На полке уже максимум книг.")); return; }
     setBusy(_tj("Скачиваю «{0}»…", b.title));
     try {
+      setLibKey(b.title.trim().toLowerCase()); setLibPct(0);
       const r = await fetch(b.url);
       if (!r.ok) throw new Error(String(r.status));
-      const blob = await r.blob();
+      // read in parts to show the percent (big PDFs take a while on a phone)
+      const total = Number(r.headers.get('content-length')) || b.size || 0;
+      const parts: BlobPart[] = []; let got = 0;
+      const rd = r.body?.getReader();
+      if (rd) {
+        for (;;) {
+          const { done, value } = await rd.read();
+          if (done) break;
+          parts.push(value); got += value.length;
+          if (total) setLibPct(Math.min(99, Math.round((got / total) * 100)));
+        }
+      } else parts.push(await r.blob());
+      const blob = new Blob(parts);
+      if (!blob.size) throw new Error('empty');
+      setLibPct(100);
       const f = new File([blob], `${b.title.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80)}.${b.kind}`, { type: LIB_TYPE[b.kind] || blob.type });
       setBusy(_t("Добавляю книгу и ищу главы…"));
       const meta = await readBook(f);
@@ -156,6 +175,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
       setBusy('');
       track('books', 'lib_add');
     } catch {
+      setLibKey(''); setLibPct(null);
       setBusy(_t("Не получилось скачать книгу. Проверь интернет и попробуй ещё раз."));
     }
   };
@@ -166,9 +186,11 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
     track('books', meta.mode === 'ai' ? 'book_add_ai' : 'book_add');
     if (g) track('books', 'goal_add');
     setAdding(null);
+    setLibKey(''); setLibPct(null);
+    setBusy(_tj("✓✓ «{0}» на полке, можно читать.", meta.title));
     if (meta.mode === 'ai') setAiOpen(meta.id);
   };
-  const cancelAdd = () => { if (adding) void deleteFile(adding.id); setAdding(null); };
+  const cancelAdd = () => { if (adding) void deleteFile(adding.id); setAdding(null); setLibKey(''); setLibPct(null); };
 
   const remove = async (b: BookMeta) => {
     await deleteFile(b.id);
@@ -261,7 +283,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
             </div>
           );
         })}
-        <Library have={new Set(books.map((b) => b.title.trim().toLowerCase()))} onPick={(b) => void addLib(b)} busy={busy} />
+        <Library have={new Set(books.map((b) => b.title.trim().toLowerCase()))} onPick={(b) => void addLib(b)} busy={libKey || (busy && !busy.startsWith('✓✓') ? busy : '')} got={libKey} pct={libPct} />
         {sumBooks.length > 0 && <p className="bk-h">{_t("Готовые пересказы")}</p>}
         {sumBooks.map((k) => {
           const ch = summaries.filter((s) => s.book === k);

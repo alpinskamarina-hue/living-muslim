@@ -47,6 +47,8 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
   const ops = [];
   try {
     const O = await L.phone(br, 'O');
+    const TXT = 'Глава 1\n\n' + 'Текст книги о терпении. '.repeat(400) + '\n\nГлава 2\n\n' + 'Текст о благодарности. '.repeat(400);
+    await O.context().route(/blob\.test/, (rt) => rt.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: TXT }));
     await O.route('**/api/ask', async (rt) => {
       const b = JSON.parse(rt.request().postData() || '{}');
       if (b.op !== 'kutubi') return rt.fulfill({ status: 204 });
@@ -128,9 +130,25 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     check(await O.locator('.lib-book', { hasText: 'Сира' }).count() === 1, 'the free book is on the shelf for everyone');
     await shot(O, 'kb-5-books', true);
 
+    // 6. Take a book from the shelf: it downloads, the sheet opens upright (not squeezed into columns), then ✓✓
+    await L.q(`select lm_kutubi_srv('S3', $1::jsonb)`, [JSON.stringify([{ src: 'lib', title: 'Книга о терпении', genre: 'islam', lic: 'free', shelf: 'all', status: 'ok', k: 'ws:sabr', file: { url: 'https://blob.test/kutubi/sabr.txt', kind: 'txt', size: 20000 } }])]);
+    await O.goto(BASE + '/app/?go=books'); await wait(3500);
+    await O.locator('.lib-book', { hasText: 'Книга о терпении' }).locator('button').click();
+    await O.locator('.bk-add .bk-mode').first().waitFor({ timeout: 8000 });
+    await wait(500);
+    const w = await O.evaluate(() => { const sh = document.querySelector('.bk-add'); const m = document.querySelector('.bk-add .bk-mode'); return [sh.getBoundingClientRect().width, m.getBoundingClientRect().width, getComputedStyle(sh).display]; });
+    console.log('    sheet', w);
+    check(w[1] > w[0] * 0.8 && w[2] !== 'grid', 'the sheet is upright: the choice spans the full width');
+    check(await O.locator('.lib-book .bk-tag.lib-now', { hasText: 'Скачано' }).count() === 1, 'the row says «✓ Скачано»');
+    await shot(O, 'kb-6-sheet');
+    await O.locator('.bk-add .bk-go').click(); await wait(1200);
+    check(await O.locator('.q-msg', { hasText: '✓✓' }).count() === 1, '«✓✓ … на полке, можно читать»');
+    check(await O.locator('.lib-book .bk-tag.lib-ok', { hasText: '✓✓' }).count() >= 1, 'the shelf row: ✓✓ На полке');
+    await shot(O, 'kb-7-done', true);
+
     // a guest sees only the shelf for everyone
     const lib = (await L.q('select lm_books_lib() r'))[0].r;
-    check(lib.length === 2 && !lib.some((b) => b.title === 'Атомные привычки'), 'lib: two books for everyone, not the private one');
+    check(lib.length === 3 && !lib.some((b) => b.title === 'Атомные привычки'), 'lib: three books for everyone, not the private one');
   } catch (e) { console.log('ERR', e); fails++; }
   console.log(L.errors.length ? 'rpc errors:\n' + L.errors.join('\n') : 'no rpc errors');
   await br.close(); server.close(); await L.db.end();

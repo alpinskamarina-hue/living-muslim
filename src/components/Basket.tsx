@@ -307,7 +307,7 @@ function Trip({ b, trip, set, update, today, madhab }: { b: BasketState; trip: B
         </div>
       )}
 
-      <div className="bk-add">
+      <div className="bsk-add">
         <button type="button" className="on" onClick={() => camIn.current?.click()}><Ic e="📷" /><span>{_t("Ценник")}</span></button>
         {sttAvailable() && <button type="button" onClick={startVoice}><Ic e="🎙" /><span>{_t("Голосом")}</span></button>}
         <button type="button" onClick={() => setScan(true)}><Ic e="▦" /><span>{_t("Штрихкод")}</span></button>
