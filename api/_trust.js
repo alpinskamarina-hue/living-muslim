@@ -28,8 +28,13 @@ export function seoBad(x) {
   return bad;
 }
 
+/** The owner sent this news to Рашид himself (09.12: «Исправь замечания Рашида» or «Отправить Рашиду»): Рашид decides,
+ *  and once he approves it goes out by itself, at any level but «Всегда спрашивать». */
+export const sentRv = (x) => x.kind === 'news' && Boolean(x.meta?.rv?.sent);
+
 /** What always waits for the owner, at any level (help and money, war and politics, the digest). '' = nothing. */
 export function whyOwner(x, trust) {
+  if (sentRv(x)) return '';
   const ask = { ...ASK_DEFAULT, ...(trust?.ask || {}) };
   if (x.kind === 'digest') return ask.digest ? 'сводку всегда спрашиваю' : '';
   if (ask.help && (x.tag === 'help' || /sadaqa|donat|сбор/i.test(`${x.link?.u || ''} ${title(x.body)}`))) return 'про помощь и деньги спрашиваю тебя';
@@ -48,6 +53,7 @@ export function rvOwner(x) {
 export function whyAsk(x, trust) {
   const o = whyOwner(x, trust);
   if (o) return o;
+  if (sentRv(x)) return rvOwner(x);
   if (trust?.lvl === 'rashid') return x.kind === 'digest' ? '' : rvOwner(x);
   const ask = { ...ASK_DEFAULT, ...(trust?.ask || {}) };
   if (x.kind === 'digest') return '';
@@ -61,7 +67,7 @@ export function goesAt(x, trust, day) {
   const lvl = trust?.lvl || 'ask';
   if (lvl === 'ask' || trust?.stop === day || (trust?.stop_ids || []).includes(x.id) || whyAsk(x, trust)) return 0;
   const made = Date.parse(x.created) || Date.now();
-  if (lvl === 'rashid' && x.kind !== 'digest') {
+  if ((lvl === 'rashid' || sentRv(x)) && x.kind !== 'digest') {
     const rv = x.meta?.rv;
     return rv?.st === 'ok' ? (Date.parse(rv.at) || made) + 10 * 60000 : 0;
   }
