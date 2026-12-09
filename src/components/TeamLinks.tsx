@@ -15,6 +15,8 @@ export const LINKS: { k: string; from: AgentId; to: AgentId; fromN: string; toN:
   { k: 'muhtasib_katiba', from: 'muhtasib', to: 'katiba', fromN: 'Мухтасиб', toN: 'Катиба', when: 'одно нарушение 5+ раз за неделю: пост-напоминание о правилах', off: true },
   { k: 'rashid_khabar', from: 'rashid', to: 'khabar', fromN: 'Рашид', toN: 'Хабар', when: 'тема, которую ищут, а у нас нет новости (из недельного отчёта)' },
   { k: 'bashir_rashid', from: 'bashir', to: 'rashid', fromN: 'Башир', toN: 'Рашид', when: 'частый вопрос людей в сети: идея статьи' },
+  { k: 'khabar_safir', from: 'khabar', to: 'safir', fromN: 'Хабар', toN: 'Сафир', when: 'важная новость про Рамадан или умру: пост в Telegram-канал' },
+  { k: 'kutubi_katiba', from: 'kutubi', to: 'katiba', fromN: 'Кутуби', toN: 'Катиба', when: 'новая книга на полке «Для всех»: пост в круг' },
 ];
 export type Links = Record<string, boolean>;
 export const linkOn = (c: Links | undefined, k: string) => (c && k in c ? c[k] !== false : !LINKS.find((x) => x.k === k)?.off);

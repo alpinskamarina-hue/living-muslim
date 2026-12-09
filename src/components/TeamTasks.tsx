@@ -25,6 +25,12 @@ export interface TkData {
 }
 
 const SHE = new Set(['katiba', 'khadija']);
+// Хаким's «Техзадачи» (09.12.2026, схема команды): only he passes work to Claude.
+const HK_CLAUDE: Partial<RsTask> = { st: 'took', code: true, by: 'ты отдал Claude через Хакима' };
+const HK_CLOSE: Partial<RsTask> = { st: 'done', by: 'закрыто без Claude' };
+const HK_DUP: Partial<RsTask> = { st: 'done', by: 'дубль: такая задача уже есть' };
+/** Хаким's technical tasks that wait for a decision: not given to Claude yet. */
+export const hkTech = (xs: RsTask[]) => xs.filter((x) => x.to === 'hakim' && (x.st === 'ok' || x.st === 'took') && !x.code && !x.pr);
 const ACCEPT = new Set<string>(['khabar', 'bashir', 'muhtasib']);
 const NAME: Record<string, string> = { ...RS_TO, katiba: 'Марьям Катиба', khadija: 'Хадиджа', fb: 'Обращения', owner: 'Ты', blog: 'SEO Geo' };
 const isTo = (id: string): id is RsTo => id in RS_TO;
@@ -252,7 +258,7 @@ function ReadyBlock({ xs, reload, open }: { xs: RsTask[]; reload: () => void; op
 /** A task opened: its whole path, the answer and the buttons that were there before. */
 function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: () => void }) {
   const [busy, setBusy] = useState(false);
-  const set = async (p: Partial<RsTask>) => { setBusy(true); try { await rsTasksPatch({ [x.id]: p }); } catch { alert('Не сохранилось.'); } setBusy(false); reload(); back(); };
+  const set = async (p: Partial<RsTask>, parent?: Partial<RsTask>) => { setBusy(true); try { await rsTasksPatch({ [x.id]: p, ...(parent && x.parent ? { [x.parent]: parent } : {}) }); } catch { alert('Не сохранилось.'); } setBusy(false); reload(); back(); };
   const ask = async () => {
     setBusy(true);
     const r = await rsTaskRun(x.id, !!x.ans);
@@ -284,11 +290,15 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
       {x.res && !x.ans && <p className="tiny">Итог: {x.res}</p>}
       {open && (
         <div className="kt-acts tk-acts">
+          {x.to === 'hakim' && !x.code && !x.pr && <>
+            <button type="button" className="p" disabled={busy} onClick={() => set(HK_CLAUDE, { by: 'Хаким передал Claude в утренний разбор' })}>Отдать Claude</button>
+            <button type="button" disabled={busy} onClick={() => set(HK_CLOSE, { st: 'done', by: 'Хаким закрыл без Claude' })}>Закрыто без Claude</button>
+          </>}
           {ACCEPT.has(x.to) && !rsAnswerable(x) ? <>
             <button type="button" className="p" disabled={busy} onClick={async () => { try { await rashidAccept(x.to, x.t); await set({ st: 'done', by: 'ты принял, работает всегда', res: 'принято в навыки' }); } catch { alert('Не сохранилось.'); } }}>Принять</button>
-          </> : x.code || x.pr ? null : <button type="button" className="p" disabled={busy} onClick={() => set({ st: 'done', by: 'отметил ты' })}>Сделано ✓</button>}
+          </> : x.code || x.pr || x.to === 'hakim' ? null : <button type="button" className="p" disabled={busy} onClick={() => set({ st: 'done', by: 'отметил ты' })}>Сделано ✓</button>}
           {ACCEPT.has(x.to) && /Принять/.test(x.by || '') && <button type="button" disabled={busy} onClick={async () => { try { await rashidAccept(x.to, x.t); await set({ st: 'done', by: 'ты принял, работает всегда', res: 'принято в навыки' }); } catch { alert('Не сохранилось.'); } }}>Принять</button>}
-          {rsAnswerable(x) && !x.pr && <button type="button" disabled={busy} onClick={() => void ask()}>{busy ? 'Отвечает…' : x.ans ? 'Спросить ещё раз' : 'Ответить сейчас'}</button>}
+          {rsAnswerable(x) && !x.pr && <button type="button" disabled={busy} onClick={() => void ask()}>{busy ? 'Отвечает…' : x.to === 'hakim' && !x.ans ? 'Сам отвечу' : x.ans ? 'Спросить ещё раз' : 'Ответить сейчас'}</button>}
           <button type="button" className="link-btn" disabled={busy} onClick={() => set({ st: 'no', by: 'ты отменил' })}>Не надо</button>
         </div>
       )}
@@ -315,6 +325,39 @@ export function agentTaskCount(s: RashidState | null, id: string) {
   return c.wait + c.work;
 }
 
+/** Хаким's «Техзадачи»: what the team says needs code. He (or the owner) gives it to Claude, marks a duplicate or closes it. */
+function HakimTech({ xs, all, open, reload }: { xs: RsTask[]; all: RsTask[]; open: (id: string) => void; reload: () => void }) {
+  const [busy, setBusy] = useState('');
+  const toClaude = all.filter((x) => x.code && (x.st === 'ok' || x.st === 'took') && !tkLive(x)).length;
+  const act = async (x: RsTask, p: Partial<RsTask>, parent: Partial<RsTask>) => {
+    setBusy(x.id);
+    try { await rsTasksPatch({ [x.id]: p, ...(x.parent ? { [x.parent]: parent } : {}) }); } catch { alert('Не сохранилось.'); }
+    setBusy(''); reload();
+  };
+  return (
+    <div className="tk-tech">
+      <div className="hq-sec"><span>Техзадачи · только через Хакима</span><i>{xs.length}</i></div>
+      <p className="tiny">Всё, где нужен код, сначала приходит сюда. Claude берёт только то, что отдал Хаким{toClaude ? ` (сейчас у Claude: ${toClaude})` : ''}.</p>
+      {!xs.length && <p className="tiny">Техзадач без решения нет.</p>}
+      {xs.map((x) => {
+        const f = tkFromFace(x.from);
+        return (
+          <div key={x.id} className="tk-card work">
+            <span className="tk-h">{f && <TeamFace id={f} size={22} />}<b>{tkFrom(x.from).replace(/: нужен код$/, '')}</b><i>→ Хаким · {tkFor(x)}</i></span>
+            <button type="button" className="link-btn tk-t" onClick={() => open(x.id)}>{x.t}</button>
+            {x.ans && <span className="tk-ans"><b>Хаким:</b> {x.res || x.ans.split('\n').find((l) => l.trim())?.replace(/\*\*/g, '')}</span>}
+            <div className="kt-acts tk-acts">
+              <button type="button" className="p" disabled={!!busy} onClick={() => void act(x, HK_CLAUDE, { by: 'Хаким передал Claude в утренний разбор' })}>Отдать Claude</button>
+              <button type="button" disabled={!!busy} onClick={() => void act(x, HK_DUP, { st: 'done', by: 'Хаким: такая задача уже есть' })}>Дубль</button>
+              <button type="button" disabled={!!busy} onClick={() => void act(x, HK_CLOSE, { st: 'done', by: 'Хаким закрыл без Claude' })}>Закрыто без Claude</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The tab «Задачи» in the room of one assistant. */
 export function AgentTasks({ id, d, reload }: { id: string; d: TkData; reload: () => void }) {
   const all = tkAll(d.rashid);
@@ -337,10 +380,11 @@ export function AgentTasks({ id, d, reload }: { id: string; d: TkData; reload: (
         </>
       ) : !isTo(id) ? null : (
         <>
+          {id === 'hakim' && <HakimTech xs={hkTech(mine)} all={all} open={setOpen} reload={reload} />}
           <Seg c={c} on={col} set={setCol} />
           {!list.length && <p className="tiny">{col === 'wait' ? 'Новых задач нет.' : col === 'work' ? 'Сейчас ничего не в работе.' : 'За 30 дней закрытых задач нет.'}</p>}
           {list.map((y) => <TaskCard key={y.id} x={y} onOpen={() => setOpen(y.id)} reload={reload} />)}
-          {!d.rashid?.cfg?.hired && <p className="tiny">Задачи команды хранит Рашид: пока он не нанят, их нет.</p>}
+
         </>
       )}
       <div className="hq-sec"><span>{she ? 'Сама сделала' : 'Сам сделал'}</span><i>за сутки</i></div>
@@ -371,7 +415,7 @@ export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => vo
   const older = byCol(xs, 'done').filter((y) => !tkDoneToday(y));
   const card = (y: RsTask) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} reload={reload} />;
   const ready = xs.filter(tkReady);
-  if (!d.rashid?.cfg?.hired) return <p className="tiny">Задачи команды хранит Рашид. Найми его в «Команде», и здесь появится доска.</p>;
+  if (!d.rashid) return <p className="tiny">Доска задач загружается… Если долго пусто, проверь интернет.</p>;
   return (
     <div className="tk-board">
       <div className="tk-faces" role="tablist" aria-label="Чьи задачи">

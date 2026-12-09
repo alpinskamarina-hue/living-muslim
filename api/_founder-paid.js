@@ -5,6 +5,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { TIERS, eur, esc, rpc, siteOf, certificatePdf, brevo, telegram, founderMail, rawBody } from './_founders.js';
 import { sadaqaEvent, isSadaqaEvent } from './_sadaqa-paid.js';
+import { khImportant } from './_khadija.js';
 
 /** Stripe-Signature: t=<unix>,v1=<hmac sha256 of "<t>.<body>">; 5 minutes of tolerance. */
 export function verify(sig, body, secret, now = Date.now()) {
@@ -39,7 +40,12 @@ export default async function handler(req, res) {
 
   const site = siteOf(req);
   const t = TIERS[f.tier] || TIERS.f100;
-  await telegram(['<b>Новый основатель</b> 🎉', `<b>Уровень:</b> ${t.ru} · ${eur(f.amount)}`, `<b>Имя:</b> ${esc(f.name)}`, `<b>Почта:</b> ${esc(f.email)}`, f.country ? `<b>Страна:</b> ${esc(f.country)}` : '', `<b>На стене:</b> ${f.wall ? esc(f.wall) : 'анонимно'}`, `<b>Сертификат:</b> ${f.code}`, '', 'Все: Профиль → Для владельца → Основатели'].filter((x) => x !== '').join('\n')).catch(() => false);
+  // 09.12.2026 (схема команды шаг 3): urgent through Хадиджа «от Хазина»; Telegram only while «Копия в Telegram» is on.
+  await khImportant(process.env.PUSH_SECRET, {
+    kind: 'founder', agent: 'khazin', title: 'Взнос основателя', url: '/app/?go=khazin', eur: Number(f.amount) / 100 || 0,
+    body: `Взнос в «Круг основателей»: ${t.ru}, ${eur(f.amount)}, оплачено полностью. Сертификат ${f.code} уходит письмом.`,
+    tg: () => telegram(['<b>Новый основатель</b> 🎉', `<b>Уровень:</b> ${t.ru} · ${eur(f.amount)}`, `<b>Имя:</b> ${esc(f.name)}`, `<b>Почта:</b> ${esc(f.email)}`, f.country ? `<b>Страна:</b> ${esc(f.country)}` : '', `<b>На стене:</b> ${f.wall ? esc(f.wall) : 'анонимно'}`, `<b>Сертификат:</b> ${f.code}`, '', 'Все: Профиль → Для владельца → Основатели'].filter((x) => x !== '').join('\n')),
+  }).catch(() => false);
 
   const sender = process.env.BREVO_SENDER;
   if (!process.env.BREVO_API_KEY || !sender) { console.log('founder-paid: no BREVO env, mail skipped'); return res.status(200).json({ ok: true, mailed: false }); }

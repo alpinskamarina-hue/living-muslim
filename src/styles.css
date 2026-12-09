@@ -10916,3 +10916,29 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .book .bk-tags { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .book .bk-tags .bk-tag { margin-top: 0; }
 .book .bk-ok { color: #2e8b57; font-size: 13px; font-weight: 800; letter-spacing: -3px; padding-right: 3px; line-height: 1; }
+
+/* ===== «Команда» → «Схема» (09.12.2026, mockup /mnt/project-files/team-structure экран 1) ===== */
+.tsc-tree { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.tsc-top { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tsc-me { background: var(--green); color: #fff; font-weight: 800; border-radius: 99px; padding: 6px 18px; }
+.tsc-top small, .tsc-cap small, .tsc-head small, .tsc-face small, .tsc-claude small { display: block; color: var(--ink-2); font-size: 11.5px; font-weight: 600; }
+.tsc-line { display: block; width: 2px; height: 14px; margin: 0 auto; background: color-mix(in srgb, var(--ink) 25%, transparent); }
+.tsc-head { display: flex; align-items: center; gap: 10px; font: inherit; color: var(--ink); text-align: left; background: color-mix(in srgb, var(--gold) 14%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--gold) 55%, var(--line)); border-radius: 16px; padding: 10px 12px; }
+.tsc-head b { font-size: 15px; }
+.tsc-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tsc-dep { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+.tsc-dep.tech { border-color: color-mix(in srgb, #2f6fb0 45%, var(--line)); }
+.tsc-dep.money { border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); }
+.tsc-cap { font-weight: 800; font-size: 13px; }
+.tsc-one { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tsc-faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tsc-face { display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; color: var(--ink); background: transparent; border: 0; padding: 4px 2px; border-radius: 12px; }
+.tsc-face:active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.tsc-face b { font-size: 12.5px; }
+.tsc-claude { font-weight: 800; font-size: 13px; color: #2f6fb0; }
+:root[data-theme="dark"] .tsc-claude { color: #8fbbe8; }
+.tsc-rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.tsc-links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tsc-links span { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); border-radius: 99px; padding: 3px 9px 3px 4px; }
+.tk-tech { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.tk-tech .tk-t { text-align: left; color: var(--ink); font-weight: 600; }

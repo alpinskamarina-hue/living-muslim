@@ -24,7 +24,7 @@ export const tasksTrim = (list) => (list || []).filter((x) => (x.st !== 'done' &
 /** Sent tasks for one of the team; take = mark «Ждёт» ones as «Взял» with a note where they went. */
 export async function rashidTasksFor(secret, to, { take = '', doneDays = 0 } = {}) {
   const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 });
-  if (!view?.cfg?.hired) return [];
+  // 09.12.2026: the team board no longer depends on Рашид being hired (it only lives in his table).
   const list = view?.tasks?.list || [];
   const now = Date.now();
   const mine = list.filter((x) => x.to === to && (x.st === 'ok' || x.st === 'took' || (doneDays && x.st === 'done' && now - Date.parse(x.done || x.at) < doneDays * 86400000)));
@@ -70,9 +70,9 @@ export async function blogReviewLive(req, res) {
 export const TASK_TO = {
   hakim: 'Хаким (техника, код сайта)', rashid: 'Рашид (Google и ИИ-поиск)', blog: 'авторы «SEO Geo» (статьи блога)',
   khabar: 'Хабар (новости)', bashir: 'Башир (маркетинг, соцсети)', katiba: 'Марьям Катиба (главный круг, посты)',
-  muhtasib: 'Мухтасиб (модерация)', amin: 'Амин (почта)', khazin: 'Хазин (казна)', owner: 'сам Ильгиз',
+  muhtasib: 'Мухтасиб (модерация)', amin: 'Амин (почта)', khazin: 'Хазин (казна)', safir: 'Сафир (Reels, Shorts, Telegram-канал)', kutubi: 'Кутуби (книги, библиотека)', owner: 'сам Ильгиз',
 };
-export const TASK_NAME = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', owner: 'Ты' };
+export const TASK_NAME = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', safir: 'Сафир', kutubi: 'Кутуби', owner: 'Ты' };
 
 /** The words for a chat system prompt: a task for another assistant only when the owner asks for it. */
 export const taskPrompt = (self) => `If (and only if) the owner asks you to give a task to another assistant («дай Рашиду задание…», «поручи Хакиму…», «передай Хабару…»), answer briefly that you prepared it, and put on its own line at the very end: «ЗАДАЧА: <who> | <the task in one or two clear sentences, in Russian, with the page or detail he named>». <who> is one of: ${Object.entries(TASK_TO).filter(([k]) => k !== self).map(([k, v]) => `${k} = ${v}`).join('; ')}. He confirms it with a button; never claim it is already sent.`;
@@ -135,6 +135,8 @@ export const CAN = {
   bashir: 'at the chosen hours find questions of people (Reddit, X, YouTube, Telegram, blogs) through Treg where Living Muslim helps, and draft a short reply in the owner\'s voice; the owner posts it himself. You never post or write to people.',
   rashid: 'every day read Search Console, Bing and Yandex numbers; every Monday places in Google and the weekly report; every week ask AI search engines 30 questions; check blog articles before they go out; send pages to re-crawl (IndexNow, Yandex); give tasks to Хаким, the authors of «SEO Geo» and the others; close your page tasks yourself when Google sees the page.',
   muhtasib: 'check new posts, chats, nikah profiles, guides and teachers, halal signs and complaints; hide clearly bad content yourself at once; propose warn / mute / ban, which only the owner decides.',
+  safir: 'make the weekly plan of the social accounts (Instagram Reels, YouTube Shorts, the Telegram channel) for the owner\'s «Утвердить план», write the texts, make pictures and short videos within the week\'s video budget, and post them by the trust level (by default after the owner\'s «Опубликовать»). You never post without his rule or button.',
+  kutubi: 'find books in open libraries (IslamHouse, Wikisource, Internet Archive, Open Library, Gutenberg) and in the owner\'s Telegram through the bot, check the rights, put a book on the shelf «Только мне» or, if free, offer it for «Для всех» (the owner decides), and give Катиба a book for a post when he wants. Never pirate channels.',
   fb: 'collect what people pass through Юсуф and Марьям (bugs, questions, ideas, thanks), group the same problem, show who got stuck.',
 };
 
@@ -147,8 +149,28 @@ Never promise an action that is not in this list («буду пересылат�
 export const taskRules = (accept = false, agent = '') => `THIS MESSAGE IS A TASK the owner put on your list, not a chat line. Do it now with what you have: your own data and <live_checks> (the server checked them a moment ago, they are facts).
 ${canLine(agent)}
 - If it is a question or «проверь и ответь»: check and answer him yourself, in your own voice. First line: the answer in one sentence (да / нет / частично, with the key fact). Then 2–5 short «- » lines: what exactly you checked and what you saw (numbers, dates, names of keys or files). Then, if needed, one line on what he should do and where.
-- If it can only be done by changing code, the database or the settings of the site: you do not change them. Say in one or two sentences what you found and that you passed it to Claude for the morning review (07:37 Amsterdam), who will send him a test link. Then put on the very last line exactly «КОД: да».
+${agent === 'hakim' ? `- You are the technical director: every code task of the team reaches Claude only through you (09.12.2026). If it can only be done by changing code, the database or the settings of the site: say in one or two sentences what exactly must be done and that you passed it to Claude for the morning review (07:37 Amsterdam), who will send him a test link. Then put on the very last line exactly «КОД: да».
+- If the same work is already on the list (<open_tasks> below, same page or the same fix): say so in one sentence and put on the very last line exactly «ДУБЛЬ: <that id>». No Claude.
+- If it needs no code (a key in Vercel, a button, a check that is fine now): answer and close it yourself, no «КОД».` : `- If it can only be done by changing code, the database or the settings of the site: you do not change them. Say in one or two sentences what you found and that you passed it to Хаким, the technical director (he decides whether Claude takes it). Then put on the very last line exactly «КОД: да».`}
 - If he must press or set something himself (a key in Vercel, a button in «Штаб»), say exactly where.
 - Never say you checked something that is not in your data or in <live_checks>. If you cannot see it, say what you do not see.
 ${accept ? '- If it is a lasting instruction for how you work (always / never / from now on) and you CAN do it with the list above: say in one sentence how you will do it, that it starts once he presses «Принять» in your room, and put on the very last line exactly «ПРИНЯТЬ: да». If it needs something not in the list (for example sending your drafts to another assistant first): no «ПРИНЯТЬ», say it must be built and put «КОД: да».\n' : ''}- No «ЗАДАЧА:» line, no «ПРАВИЛО:» line, no «подготовлю отчёт» offer. About 120 words.`;
 export const TASK_RULES = taskRules(false, 'hakim');
+
+/**
+ * What Claude takes in the morning review (09.12.2026, схема команды: only Хаким passes work to Claude):
+ * tasks Хаким marked «КОД: да» (code: true), and Хаким's own tasks he has not answered for 12 hours (answers off
+ * or a failure) — those are marked «Взял» here. Legacy code tasks of other assistants (before 09.12) are kept too.
+ */
+export async function claudeTasks(secret, now = Date.now()) {
+  const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 });
+  const list = view?.tasks?.list || [];
+  const stale = (x) => x.to === 'hakim' && x.st === 'ok' && !x.ans && now - Date.parse(x.sent || x.at || 0) > 12 * 3600000;
+  const out = list.filter((x) => (x.st === 'ok' || x.st === 'took') && (x.code || stale(x)));
+  if (list.some(stale)) {
+    const iso = new Date(now).toISOString();
+    const next = list.map((x) => (stale(x) ? { ...x, st: 'took', took: iso, code: true, by: 'Claude получил в утреннем разборе (Хаким не ответил за 12 ч)' } : x));
+    await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: next } }], p_st: {} }).catch(() => null);
+  }
+  return out;
+}

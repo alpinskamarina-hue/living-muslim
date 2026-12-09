@@ -90,12 +90,32 @@ const ASK_HAKIM = {
 
 // The owner's Марьям talks to the whole team of «Штаб» (06.12.2026): every assistant in TEAM (api/_hakim.js), so a
 // new assistant added there is reachable from her chat with no change here.
+// Хадиджа asks every assistant (09.12.2026, «Команда Штаба», mockup /mnt/project-files/team-structure/mockup.png screen 2).
+// hakim, fb, amin, khazin answer through teamAnswer (api/_hakim.js); the rest through their own «Спросить» (api/_agent_ask.js).
+const TEAM_WHO = ['hakim', 'fb', 'amin', 'khazin', 'katiba', 'khabar', 'bashir', 'safir', 'kutubi', 'rashid', 'muhtasib'];
+const VIA_HAKIM = new Set(['hakim', 'fb', 'amin', 'khazin']);
+const TEAM_MORE = `- [khabar] Хабар, the news of the Muslim world (Living Muslim News): items, what waits for the owner's «Опубликовать».
+- [bashir] Башир, the marketer: finds questions of people in social networks and writes replies; the owner posts them himself.
+- [safir] Сафир, the social accounts (Instagram Reels, YouTube Shorts, the Telegram channel): the weekly plan, videos that wait for «Опубликовать».
+- [kutubi] Кутуби, the librarian: books from the owner's Telegram and open libraries, the rights check, two shelves.
+- [rashid] Рашид, SEO and GEO: Google, AI search, the articles of the blog, tasks for the team.
+- [muhtasib] Мухтасиб, the moderator: complaints, nikah profiles, guides, halal signs, posts; decisions wait for the owner.`;
+const TEAM_NAME = { katiba: 'Марьям Катиба', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', rashid: 'Рашид', muhtasib: 'Мухтасиб' };
+
+// «@Сафир …» / «Сафир, …» at the start of the owner's question in «Штаб» → «Спросить».
+const TEAM_STEM = [['katiba', /^(катиб|марьям катиб)/i], ['khabar', /^хабар/i], ['bashir', /^башир/i], ['safir', /^сафир/i], ['kutubi', /^кутуби/i], ['rashid', /^рашид/i], ['muhtasib', /^мухтасиб/i]];
+function teamWhoNamed(q) {
+  const t = String(q || '').trim().replace(/^@/, '');
+  for (const [id, re] of TEAM_STEM) if (re.test(t)) return id === 'katiba' ? null : id; // Катиба answers in teamAnswer with her data
+  return null;
+}
+
 const ASK_TEAM = {
   name: 'ask_team',
-  description: `Owner only. Ask the owner's team of assistants in «Для владельца» → «Штаб» a question about the project and get each one's answer (paragraphs marked [hakim], [fb] …). The team (you are Хадиджа, the owner's own assistant and the secretary of this team; [katiba] Марьям Катиба is another member):\n${TEAM}\nUse who="hakim", who="fb" or who="amin" (the mail: letters of investors, partners, press), who="khazin" (money: payments, crypto, spending on services) to ask only one of them, who="all" for a general question («что у нас за ночь», «спроси у всей команды»).`,
+  description: `Owner only. Ask the owner's team of assistants in «Штаб» a question about the project and get the answer (paragraphs marked [hakim], [fb] …). You are Хадиджа, the owner's own assistant and the head of this team (09.12.2026: every assistant reports to you, you can ask each of the 11). The team:\n${TEAM}\n${TEAM_MORE}\nwho="all" asks Хаким, Катиба, Обращения, Амин and Хазин together («что у нас за ночь», «спроси у всей команды»); for any other assistant, or a question about one of them, ask that one by name (who="safir", who="muhtasib" …). You may call ask_team several times in one answer.`,
   input_schema: { type: 'object', properties: {
     question: { type: 'string', description: 'The owner\'s question, in Russian, self-contained.' },
-    who: { type: 'string', enum: ['all', 'hakim', 'fb', 'amin', 'khazin'], description: 'Whom to ask. Default all.' },
+    who: { type: 'string', enum: ['all', ...TEAM_WHO], description: 'Whom to ask. Default all.' },
   }, required: ['question'] },
 };
 const FB_ACT = {
@@ -129,16 +149,21 @@ const KATIBA_STATS = {
 // Хадиджа (07.12.2026): what the team brought since her last digest, what waits for him, and «утверди словом».
 const KH_TODAY = {
   name: 'kh_today',
-  description: 'Owner only. You are Хадиджа, the secretary of the whole team. What the team brought since your last digest (urgent pushes and quiet news from Хаким, Хазин, Амин, Хабар, Башир, Обращения, Марьям Катиба), your last digests (08:00 and 20:00), and what waits for his «утверждаю» right now with ids: posts of Катиба and news of Хабар. Use it for «что нового?», «что ждёт меня?», «итог дня», «что за ночь».',
+  description: 'Owner only. You are Хадиджа, the secretary of the whole team. What the team brought since your last digest (urgent pushes and quiet news from all 11: Хаким, Хазин, Амин, Хабар, Башир, Сафир, Кутуби, Рашид, Мухтасиб, Обращения, Марьям Катиба), your last digests (08:00 and 20:00), and what waits for his «утверждаю» right now with ids and allowed acts, from every assistant: posts of Катиба, news of Хабар, videos and the plan of Сафир, books of Кутуби, cases of Мухтасиб, task drafts of Рашид. Use it for «что нового?», «что ждёт меня?», «итог дня», «что за ночь».',
   input_schema: { type: 'object', properties: {} },
 };
 const TEAM_ACT = {
   name: 'team_act',
-  description: 'Owner only. Do what the owner clearly said in his own words about one waiting item («утверди пост», «опубликуй новость Хабара», «не надо»): agent katiba (a post of the main circle: publish | now | skip) or khabar (a news item or «Умма за день»: publish | skip). Take the id from kh_today. Never on your own: only after his words. Letters, money and the replies of Башир are only by his button in «Штаб».',
+  description: 'Owner only. Do what the owner clearly said in his own words about one waiting item («утверди пост», «опубликуй ролик Сафира», «не надо»). Take the id and the allowed acts from kh_today. katiba: publish | now | skip · khabar: publish | skip · safir: go (publish at its time) | skip | plan_ok (the weekly plan; without id = the whole plan) · kutubi: mine | all (only a free book or one with permission) | off · muhtasib: restore | warn | mute7 | later · rashid (task = his draft id): send | no. Never on your own: only after his words. Letters to people, money, the replies of Башир, blocking and deleting are only by his button in «Штаб».',
   input_schema: { type: 'object', properties: {
-    agent: { type: 'string', enum: ['katiba', 'khabar'] }, id: { type: 'integer' }, act: { type: 'string', enum: ['publish', 'now', 'skip'] },
-  }, required: ['agent', 'id', 'act'] },
+    agent: { type: 'string', enum: ['katiba', 'khabar', 'safir', 'kutubi', 'muhtasib', 'rashid'] },
+    id: { type: 'integer', description: 'The item id from kh_today (for Рашид use task).' },
+    task: { type: 'string', description: 'Рашид only: the id of his task draft from kh_today.' },
+    act: { type: 'string', enum: ['publish', 'now', 'skip', 'go', 'plan_ok', 'mine', 'all', 'off', 'restore', 'warn', 'mute7', 'later', 'send', 'no'] },
+  }, required: ['agent', 'act'] },
 };
+/** A Сафир item that waits for the owner: the weekly plan, a ready video, a Telegram post with its text. */
+const safirWaits = (x) => x.status === 'plan' || x.status === 'ready' || (x.status === 'script' && x.kind === 'tg');
 const SERVER_TOOLS = new Set(['ask_hakim', 'ask_team', 'fb_act', 'katiba_post', 'katiba_act', 'katiba_stats', 'kh_today', 'team_act']);
 
 /** A tool of the owner's assistant that runs on the server with his sign-in. Returns the text for tool_result. */
@@ -150,7 +175,12 @@ async function serverTool(c, token) {
   }
   if (c.name === 'ask_team') {
     const q = str(c.input?.question, 2000);
-    const who = ['hakim', 'fb', 'amin', 'khazin'].includes(c.input?.who) ? c.input.who : 'all';
+    const who = TEAM_WHO.includes(c.input?.who) ? c.input.who : 'all';
+    if (q && who !== 'all' && !VIA_HAKIM.has(who)) {
+      const box = { code: 200, body: null, status(x) { this.code = x; return this; }, json(j) { this.body = j; return this; } };
+      await agentAsk(box, { agent: who, q }, token, AI).catch(() => { box.code = 502; });
+      return box.code === 200 && box.body?.say ? `[${who}] ${TEAM_NAME[who]} говорит:\n${box.body.say}` : box.code === 403 ? 'error: команда отвечает только владельцу' : `error: ${TEAM_NAME[who]} сейчас не ответил, пусть владелец спросит в Штабе → его комната → «Спросить»`;
+    }
     const h = q ? await teamAnswer(token, [{ role: 'user', content: q }], AI.hq, { via: 'maryam', who }) : { status: 400, text: '' };
     return h.status === 200 ? h.text : h.status === 403 ? 'error: команда отвечает только владельцу' : 'error: команда сейчас не ответила, пусть владелец спросит в «Для владельца» → «Спросить»';
   }
@@ -176,10 +206,14 @@ async function serverTool(c, token) {
     }
     if (c.name === 'katiba_stats') return JSON.stringify(await katibaStats(token) ?? { error: 'only owner' });
     if (c.name === 'kh_today') {
-      const [kh, kt, kb] = await Promise.all([
+      const [kh, kt, kb, sf, kt2, mh, rs] = await Promise.all([
         rpc('lm_kh_state', {}, token).then((r) => r.body).catch(() => null),
         rpc('lm_katiba_list', { p_days: 3 }, token).then((r) => r.body).catch(() => null),
         rpc('lm_khabar_state', { p_days: 2 }, token).then((r) => r.body).catch(() => null),
+        rpc('lm_safir_state', { p_days: 7 }, token).then((r) => r.body).catch(() => null),
+        rpc('lm_kutubi_state', { p_days: 7 }, token).then((r) => r.body).catch(() => null),
+        rpc('lm_mh_state', { p_days: 1 }, token).then((r) => r.body).catch(() => null),
+        rpc('lm_rashid_state', { p_days: 1 }, token).then((r) => r.body).catch(() => null),
       ]);
       if (!kh) return 'error: khadija.sql ещё не запущен или нет прав';
       const t1 = (x) => String(x || '').split('\n')[0].slice(0, 140);
@@ -189,7 +223,12 @@ async function serverTool(c, token) {
         waiting: [
           ...((kt?.drafts || []).filter((x) => x.status === 'draft').map((x) => ({ agent: 'katiba', id: x.id, at: x.at, text: t1(x.body) }))),
           ...((kb?.items || []).filter((x) => x.status === 'draft' || x.status === 'held').map((x) => ({ agent: 'khabar', id: x.id, kind: x.kind, text: t1(x.body), held_why: x.why || undefined }))),
-        ],
+          // 09.12.2026: what waits from every assistant (the same as _lm_kh_wait in supabase/team-structure.sql).
+          ...((sf?.items || []).filter(safirWaits).map((x) => ({ agent: 'safir', id: x.id, kind: x.kind, status: x.status, at: x.at, text: t1(x.topic || x.script?.title || x.idea), acts: x.status === 'plan' ? 'plan_ok | skip' : 'go | skip' }))),
+          ...((kt2?.books || []).filter((x) => x.status === 'wait').map((x) => ({ agent: 'kutubi', id: x.id, text: t1(`${x.title}${x.author ? ` — ${x.author}` : ''}`), lic: x.lic, lic_why: t1(x.lic_why), acts: x.lic === 'free' || x.lic === 'perm' ? 'mine | all | off' : 'mine | off' }))),
+          ...((mh?.wait || []).map((x) => ({ agent: 'muhtasib', id: x.id, src: x.src, sev: x.sev, label: x.label, did: x.did, text: t1(x.note), propose: x.propose, acts: 'restore | warn | mute7 | later (block and delete only by his button)' }))),
+          ...((rs?.cfg?.hired ? rs?.tasks?.list || [] : []).filter((x) => x.st === 'new').map((x) => ({ agent: 'rashid', id: x.id, to: x.to, text: t1(x.t), acts: 'send | no' }))),
+        ].slice(0, 60),
       }).slice(0, 12000);
     }
     if (c.name === 'team_act') {
@@ -203,7 +242,41 @@ async function serverTool(c, token) {
         const r = await rpc('lm_khabar_act', { p_id: id, p_act: act === 'now' ? 'publish' : act }, token).catch(() => null);
         return r?.body?.r === 'ok' ? (act === 'skip' ? 'Новость Хабара убрана.' : 'Новость Хабара утверждена.') : 'error: не получилось (уже решена или нет такой)';
       }
-      return 'error: словом можно утвердить только посты Катибы и новости Хабара';
+      // 09.12.2026: his word reaches every assistant whose step is reversible (mockup team-structure screen 4).
+      // Money, letters to people, Башир's replies, blocking and deleting stay only his button in «Штаб».
+      if (c.input?.agent === 'safir') {
+        const a = { publish: 'go', now: 'go', go: 'go', skip: 'skip', plan_ok: 'plan_ok' }[act];
+        if (!a) return 'error: у Сафира словом можно: опубликовать, убрать, утвердить план';
+        const r = await rpc('lm_safir_act', { p_id: id || null, p_act: a, p_at: null }, token).catch(() => null);
+        return r?.body?.r === 'ok' ? (a === 'skip' ? 'Сафир: убрано.' : a === 'plan_ok' ? 'Сафир: план утверждён, он берётся за сценарии.' : 'Сафир: выйдет в своё время.') : 'error: не получилось (уже решено или ролик ещё не готов)';
+      }
+      if (c.input?.agent === 'kutubi') {
+        const a = { mine: 'mine', all: 'all', off: 'off', skip: 'off', publish: 'mine' }[act];
+        if (!a) return 'error: у Кутуби словом можно: на мою полку, для всех, убрать';
+        const r = await rpc('lm_kutubi_act', { p_id: id, p_act: a, p_perm: false }, token).catch(() => null);
+        const why = r?.body?.r;
+        return why === 'ok' ? (a === 'off' ? 'Кутуби: книга убрана.' : a === 'all' ? 'Кутуби: книга на полке «Для всех».' : 'Кутуби: книга на твоей полке.')
+          : why === 'lic' || why === 'pirate' ? 'error: для всех можно только свободную книгу или с разрешением; разрешение он подтверждает кнопкой в комнате Кутуби' : 'error: не получилось (уже решена или нет такой)';
+      }
+      if (c.input?.agent === 'muhtasib') {
+        const a = { restore: 'restore', false: 'false', warn: 'warn', mute7: 'mute7', later: 'later', skip: 'restore' }[act];
+        if (!a) return 'error: блок и удаление только его кнопкой в комнате Мухтасиба';
+        const r = await rpc('lm_mh_decide', { p_id: id, p_act: a, p_note: 'словом через Хадиджу' }, token).catch(() => null);
+        return r?.body && !r.body.error ? `Мухтасиб: сделано (${a}).` : 'error: не получилось (уже решено или нет такого)';
+      }
+      if (c.input?.agent === 'rashid') {
+        const tid = str(c.input?.task, 40);
+        const a = { send: 'ok', publish: 'ok', now: 'ok', no: 'no', skip: 'no' }[act];
+        if (!tid || !a) return 'error: нужен номер задачи Рашида (task) и send или no';
+        const v = (await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null))?.body?.tasks?.list || [];
+        const x = v.find((y) => y.id === tid && y.st === 'new');
+        if (!x) return 'error: нет такого черновика задачи (уже отправлена?)';
+        const iso = new Date().toISOString();
+        const list = v.map((y) => (y.id === tid ? { ...y, st: a, ...(a === 'ok' ? { sent: iso } : { done: iso }) } : y));
+        const r = await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list } }, token).catch(() => null);
+        return r?.body ? (a === 'ok' ? 'Задача Рашида отправлена, адресат ответит сам.' : 'Черновик задачи убран.') : 'error: не получилось';
+      }
+      return 'error: словом нельзя: деньги, письма людям, ответы Башира, блок и удаление — только кнопкой в Штабе';
     }
   } catch (e) { return `error: ${String(e?.message || e).slice(0, 120)}`; }
   return 'error: unknown tool';
@@ -218,7 +291,7 @@ function systemPrompt(cfg, b) {
     `App language: ${b.lang === 'en' ? 'English' : 'Russian'}.`,
     b.you === 'vy' ? 'In Russian, address the person formally with «вы».' : b.you === 'ty' ? 'In Russian, address the person informally with «ты».' : '',
     b.len === 'short' ? 'The person prefers short answers: 2 to 5 sentences unless they ask for more.' : b.len === 'long' ? 'The person prefers fuller, detailed answers, with steps when useful.' : '',
-    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. You can also reach the whole team of «Штаб» (Хаким, «Обращения» and every assistant added later): for «спроси у команды / у всех», «что пишут люди», «что у нас за ночь», or any question that is not only technical, call ask_team (who all, hakim, fb or amin for the mail) and retell each answer under its name («Хаким говорит:», «В Обращениях:»). When he asks you to pass something on («передай Хакиму…», «скажи человеку, что починили», «поставь идею в план»), do it: a question or task for Hakim goes through ask_team who=hakim (he answers or prepares «Отчёт для Claude»); an action on an обращение goes through fb_act, only when he clearly asks, then confirm what you did. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.\nYour name for him is «Хадиджа» (a sister: «я собрала», «я передала»): his own assistant and the secretary of the whole team of «Штаб». Every assistant reports to you, you send him two digests a day (08:00 and 20:00 Amsterdam) and the urgent things at once. For «что нового», «что ждёт меня», «итог дня», «что за ночь» call kh_today and answer short: what waits first (with what it is), then what the team did. You never approve anything by yourself: only when he clearly says so in his own words («утверди», «опубликуй», «не надо») call team_act (posts of Катиба, news of Хабар) and confirm what you did and that it can be undone in «Штаб»; letters, money and the replies of Башир only by his button in «Штаб».\n«Марьям Катиба» is a different member of the team: the voice of the main circle «Общий круг Living Muslim» for everybody. When he asks for a post of the main circle, call katiba_post (Катиба writes it), show him the draft and ask «Опубликовать?»; publish only when he says so (katiba_act). For «как зашли посты» call katiba_stats and answer with the numbers.' : '',
+    b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. You can also reach the whole team of «Штаб» (Хаким, «Обращения» and every assistant added later): for «спроси у команды / у всех», «что пишут люди», «что у нас за ночь», or any question that is not only technical, call ask_team (who all, or one assistant by name: hakim, fb, amin, khazin, katiba, khabar, bashir, safir, kutubi, rashid, muhtasib) and retell each answer under its name («Хаким говорит:», «Сафир говорит:», «В Обращениях:»). You are the head of the team: you can ask any of the 11, so never say you cannot reach one. When he asks you to pass something on («передай Хакиму…», «скажи человеку, что починили», «поставь идею в план»), do it: a question or task for Hakim goes through ask_team who=hakim (he answers or prepares «Отчёт для Claude»); anything technical (an error, a broken page, a key, SQL, «нужен код») always goes to Хаким, never straight to Claude: Хаким is the technical director and the only one who passes work to Claude; an action on an обращение goes through fb_act, only when he clearly asks, then confirm what you did. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.\nYour name for him is «Хадиджа» (a sister: «я собрала», «я передала»): his own assistant and the secretary of the whole team of «Штаб». Every assistant reports to you, you send him two digests a day (08:00 and 20:00 Amsterdam) and the urgent things at once. For «что нового», «что ждёт меня», «итог дня», «что за ночь» call kh_today and answer short: what waits first (with what it is), then what the team did. You never approve anything by yourself: only when he clearly says so in his own words («утверди», «опубликуй», «не надо») call team_act (posts of Катиба, news of Хабар, videos and the plan of Сафир, books of Кутуби, cases of Мухтасиб except block and delete, task drafts of Рашид) and confirm what you did and that it can be undone in «Штаб»; letters to people, money, the replies of Башир, blocking and deleting only by his button in «Штаб».\n«Марьям Катиба» is a different member of the team: the voice of the main circle «Общий круг Living Muslim» for everybody. When he asks for a post of the main circle, call katiba_post (Катиба writes it), show him the draft and ask «Опубликовать?»; publish only when he says so (katiba_act). For «как зашли посты» call katiba_stats and answer with the numbers.' : '',
     b.tone === 'soft' ? 'Tone the person chose: especially gentle and encouraging.' : b.tone === 'warm' ? 'Tone the person chose: warm and friendly.' : b.tone === 'direct' ? 'Tone the person chose: direct and to the point, without extra words.' : '',
   ].filter(Boolean).join('\n');
   const parts = [{ type: 'text', text: BASE }, { type: 'text', text: `<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n<suggest>\n${SUGGEST}\n</suggest>\n\n${TOOLS_PROMPT}` }];
@@ -294,7 +367,20 @@ export default async function handler(req, res) {
   // «Для владельца» → Хаким: the owner's technical director, only for the owner (api/_hakim.js). No daily limit.
   if (b.op === 'hakim') return hakimChat(res, b, token, AI.hakim);
   // «Для владельца» → «Штаб» → «Спросить»: one chat with the whole team (Хаким, Катиба, Обращения).
-  if (b.op === 'hq') return teamChat(res, b, token, AI.hq);
+  if (b.op === 'hq') {
+    // 09.12.2026: «@Сафир …», «Хабар, …» → that assistant answers from its own room (the other 6 are not in teamAnswer).
+    const msgs = Array.isArray(b.messages) ? b.messages : [];
+    const lastQ = String(msgs[msgs.length - 1]?.content || '');
+    const who = teamWhoNamed(lastQ);
+    if (who) {
+      const box = { code: 200, body: null, status(x) { this.code = x; return this; }, json(j) { this.body = j; return this; } };
+      await agentAsk(box, { agent: who, q: lastQ.replace(/^\s*@?\S+[,:]?\s*/, '') || lastQ }, token, AI).catch(() => { box.code = 502; });
+      if (box.code === 403) return res.status(403).json({ error: 'owner' });
+      if (box.code === 200 && box.body?.say) return res.status(200).json({ text: `[${who}] ${box.body.say}` });
+      return res.status(200).json({ text: `[${who}] ${TEAM_NAME[who]} сейчас не ответил. Спроси ещё раз или открой его комнату.` });
+    }
+    return teamChat(res, b, token, AI.hq);
+  }
   // «Для владельца» → Катиба: «Поправить», «Написать пост», «Собрать черновики» (api/_katiba.js).
   if (b.op === 'katiba') return katibaOwner(res, b, token, AI.katiba, process.env.PUSH_SECRET);
   // «Для владельца» → Катиба → «Статьи блога»: «Утвердить», «Поправить», читать черновик (api/_blog.js).

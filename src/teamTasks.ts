@@ -6,14 +6,14 @@ import { RS_GEN, RS_TO, rsAnswerable, rsFrom, type RashidState, type RsTask, typ
 export type TkCol = 'wait' | 'work' | 'done';
 export const TK_COL: Record<TkCol, string> = { wait: 'Ждёт', work: 'В работе', done: 'Сделано' };
 /** Assistants that tasks can go to, in the order of «Команда». */
-export const TK_AGENTS: RsTo[] = ['hakim', 'rashid', 'katiba', 'khazin', 'amin', 'khabar', 'bashir', 'muhtasib'];
+export const TK_AGENTS: RsTo[] = ['hakim', 'rashid', 'katiba', 'khazin', 'amin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi'];
 const SHE = new Set<string>(['katiba']);
 const DAY = 86400000;
 /** The same rule as Хадиджа's line (api/_rashid_tasks.js stuckLine): sent or taken more than 3 days ago, not done. */
 export const STUCK_DAYS = 3;
 
-/** All tasks (Рашид keeps the list; nothing while he is not hired). Newest first. */
-export const tkAll = (s: RashidState | null): RsTask[] => (s?.cfg?.hired ? [...(s.tasks?.list || [])].sort((a, b) => (b.sent || b.at).localeCompare(a.sent || a.at)) : []);
+/** All tasks (the list lives in Рашид's table, but the board works whether he is hired or not, 09.12.2026). Newest first. */
+export const tkAll = (s: RashidState | null): RsTask[] => [...(s?.tasks?.list || [])].sort((a, b) => (b.sent || b.at).localeCompare(a.sent || a.at));
 /** A task put off by «Позже» is hidden until then. */
 export const tkLater = (x: RsTask) => !!(x.later && Date.parse(x.later) > Date.now());
 
@@ -75,7 +75,7 @@ export function tkCounts(xs: RsTask[]): TkCounts {
 export function tkFromFace(from?: string): string | null {
   const f = String(from || '');
   if (f === 'board' || f.startsWith('chat:')) return null;
-  if (f.endsWith(':auto')) return f.slice(0, -5);
+  if (f.endsWith(':auto') || f.endsWith(':code')) return f.slice(0, -5);
   return 'rashid';
 }
 export const tkFrom = (from?: string) => (from === 'board' ? 'ты, с доски задач' : rsFrom(from));
@@ -130,6 +130,7 @@ function starter(from: string) {
   if (from === 'board') return 'Ты поставил с доски задач';
   if (from.startsWith('chat:')) return `Ты поставил ${rsFrom(from).replace(/^ты, /, '')}`;
   if (from.endsWith(':auto')) return `${rsFrom(from).replace(/ сам$/, '')} поставил сам`;
+  if (from.endsWith(':code')) return `${rsFrom(from).replace(/: нужен код$/, '')} передал Хакиму: нужен код`;
   return 'Рашид поставил';
 }
 
@@ -146,7 +147,9 @@ export function tkPath(x: RsTask): TkStep[] {
   if (x.sent && Math.abs(Date.parse(x.sent) - Date.parse(x.at)) > 60000) out.push({ t: `Ты отправил: ${n}`, at: x.sent, k: 'done' });
   if (x.ans) out.push({ t: `${n} ${she ? 'ответила' : 'ответил'}`, sub: x.st === 'done' ? undefined : x.res || undefined, at: x.ans_at, k: 'done' });
   else if (x.took && x.st !== 'ok') out.push({ t: `${n} ${she ? 'взяла' : 'взял'} в работу`, sub: x.by, at: x.took, k: 'done' });
-  if (x.code || x.pr) out.push({ t: `${she ? 'Передала' : 'Передал'} Claude в утренний разбор`, at: x.ans_at || x.took, k: 'done' });
+  if (x.hakim && !x.code) out.push({ t: `${she ? 'Передала' : 'Передал'} Хакиму: нужен код`, sub: 'Хаким решит, отдать ли Claude', at: x.ans_at || x.took, k: 'done' });
+  if (x.dup) out.push({ t: 'Хаким: такая задача уже есть', sub: `дубль ${x.dup}`, at: x.done, k: 'done' });
+  if (x.code || x.pr) out.push({ t: x.to === 'hakim' ? 'Хаким передал Claude в утренний разбор' : `${she ? 'Передала' : 'Передал'} Claude в утренний разбор`, at: x.ans_at || x.took, k: 'done' });
   const pr = x.pr && x.pr.st !== 'closed' ? x.pr : null;
   if (pr) {
     if (pr.ready_at || pr.st !== 'build') out.push({ t: 'Claude сделал, тестовая ссылка', at: pr.ready_at || pr.at, k: 'done' });

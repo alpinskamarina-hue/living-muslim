@@ -29,7 +29,7 @@ async function rpc(fn, args, token) {
 }
 
 /** Who can answer a task by itself. «blog» (the authors of «SEO Geo») and «owner» cannot. */
-export const ANSWERS = new Set(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib']);
+export const ANSWERS = new Set(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi']);
 const SHE = new Set(['katiba']);
 /** Their tasks become rules by the owner's «Принять» (src/components/RashidInbox.tsx): an answer does not close those. */
 const ACCEPT = new Set(['khabar', 'bashir', 'muhtasib']);
@@ -121,12 +121,19 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   if (p) return res.status(423).json({ error: 'paused', text: `${NOM[x.to]} ${pauseText(p)}. Включи в Штабе → Команда.` });
 
   const facts = await liveChecks(x.to, `${x.t} ${x.why || ''}`);
+  // Хаким sees the open technical tasks, to say «ДУБЛЬ: <id>» instead of a second Claude task (09.12.2026).
+  if (x.to === 'hakim') facts.open_tasks = view.tasks.list.filter((y) => y.id !== id && (y.code || y.to === 'hakim') && (y.st === 'ok' || y.st === 'took')).slice(0, 25).map((y) => ({ id: y.id, to: y.to, t: String(y.t || '').slice(0, 200), st: y.st, to_claude: !!y.code }));
   let ans = '';
   try { ans = (await answerOf(x, facts, token, AI, secret, oidc)).trim(); } catch (e) { console.error('task run', x.to, e?.message); }
   if (!ans) return res.status(502).json({ error: 'model' });
   const m = ans.match(/\n?\s*КОД:\s*да\s*\.?\s*$/i);
-  const code = !!m;
   if (m) ans = ans.slice(0, m.index).trim();
+  const dm = x.to === 'hakim' && !m ? ans.match(/\n?\s*ДУБЛЬ:\s*([a-z0-9]+)\s*\.?\s*$/i) : null;
+  if (dm) ans = ans.slice(0, dm.index).trim();
+  const dup = dm && view.tasks.list.some((y) => y.id === dm[1] && y.id !== id) ? dm[1] : '';
+  // 09.12.2026 (схема команды): only Хаким passes work to Claude. Another assistant's «КОД: да» becomes a task for Хаким.
+  const code = !!m && x.to === 'hakim';
+  const toHakim = !!m && x.to !== 'hakim';
   const a = ACCEPT.has(x.to) ? ans.match(/\n?\s*ПРИНЯТЬ:\s*да\s*\.?\s*$/i) : null;
   const accept = !!a;
   if (a) ans = ans.slice(0, a.index).trim();
@@ -136,19 +143,33 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   const iso = new Date().toISOString();
   const fresh = (await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null))?.tasks?.list || view.tasks.list;
   const she = SHE.has(x.to);
-  const list = fresh.map((y) => {
-    if (y.id !== id) return y;
+  const hid = toHakim ? `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}` : '';
+  let list = fresh.map((y) => {
+    if (y.id !== id) {
+      // Хаким closed or passed on a code task that came from another assistant: its task follows.
+      if (x.to === 'hakim' && x.parent && y.id === x.parent && (y.st === 'ok' || y.st === 'took')) {
+        if (code) return { ...y, by: 'Хаким передал Claude в утренний разбор' };
+        return { ...y, st: 'done', done: iso, by: dup ? 'Хаким: уже есть такая задача' : 'Хаким закрыл без Claude', res: firstLine(ans) };
+      }
+      return y;
+    }
     const base = { ...y, ans, ans_at: iso };
-    if (code) return { ...base, st: 'took', took: y.took || iso, code: true, by: `${she ? 'ответила и передала' : 'ответил и передал'} Claude в утренний разбор` };
+    if (code) return { ...base, st: 'took', took: y.took || iso, code: true, by: 'ответил и передал Claude в утренний разбор' };
+    if (dup) return { ...base, st: 'done', done: iso, code: false, dup, by: `дубль задачи ${dup}`, res: firstLine(ans) };
+    if (toHakim) return { ...base, st: 'took', took: y.took || iso, code: false, hakim: hid, by: `${she ? 'ответила и передала' : 'ответил и передал'} Хакиму: нужен код` };
     if (accept) return { ...base, st: 'took', took: y.took || iso, code: false, by: 'ответил, ждёт твоего «Принять»' };
     return { ...base, st: 'done', done: iso, code: false, by: `${she ? 'ответила' : 'ответил'} сам${she ? 'а' : ''}`, res: firstLine(ans) };
   });
+  if (toHakim) {
+    const t = String(x.t || '').replace(/\s+/g, ' ');
+    list = [{ id: hid, to: 'hakim', from: `${x.to}:code`, parent: id, t: `${NOM[x.to] || x.to}: нужен код. ${t.length > 600 ? `${t.slice(0, 600)}…` : t}`, why: firstLine(ans), st: 'ok', at: iso, sent: iso }, ...list].slice(0, 200);
+  }
   await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list } }, token);
 
   // To the owner through Хадиджа: «answer» goes at once by default (her switch «Ответ на твою задачу»).
   if (secret) {
     const name = NOM[x.to] || x.to;
-    await notify(secret, `${name} ${she ? 'ответила' : 'ответил'} на задачу`, `${firstLine(ans)}${code ? ' Передано Claude.' : accept ? ' Ждёт твоего «Принять».' : ''}`, { agent: x.to, kind: 'answer', url: `/app/?go=${x.to === 'katiba' ? 'katiba' : x.to}` }).catch(() => 0);
+    await notify(secret, `${name} ${she ? 'ответила' : 'ответил'} на задачу`, `${firstLine(ans)}${code ? ' Хаким передал Claude.' : toHakim ? ' Передано Хакиму.' : dup ? ' Такая задача уже есть.' : accept ? ' Ждёт твоего «Принять».' : ''}`, { agent: x.to, kind: 'answer', url: `/app/?go=${x.to === 'katiba' ? 'katiba' : x.to}` }).catch(() => 0);
   }
-  return res.status(200).json({ ans, st: code || accept ? 'took' : 'done', code, accept });
+  return res.status(200).json({ ans, st: code || accept || toHakim ? 'took' : 'done', code, accept, hakim: hid || undefined, dup: dup || undefined });
 }
