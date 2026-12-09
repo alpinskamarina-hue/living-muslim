@@ -10912,3 +10912,6 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .sfp-edit .sfw-time { width: auto; font-size: 20px; font-weight: 800; color: #7a1d43; border: 1.5px solid #7a1d43; border-radius: 12px; padding: 4px 10px; background: var(--bg, #fff); line-height: 1.2; }
 .sfp-edit .sfw-date input { width: 100%; padding: 0; border: 0; }
 :root[data-theme="dark"] .sfp-edit .sfw-time { color: #f2a6c1; border-color: #e48aab; }
+.book .bk-tags { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.book .bk-tags .bk-tag { margin-top: 0; }
+.book .bk-ok { color: #2e8b57; font-size: 13px; font-weight: 800; letter-spacing: -3px; padding-right: 3px; line-height: 1; }

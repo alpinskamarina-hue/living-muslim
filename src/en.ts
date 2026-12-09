@@ -4,7 +4,8 @@
 export const EN: Record<string, string> = {
   // «Библиотека Living Muslim» in Книги (09.12.2026, Кутуби)
   "✓ Уже на полке": "✓ Already on the shelf",
-  "✓✓ На полке · можно читать": "✓✓ On the shelf · ready to read",
+  "✓✓ На полке": "✓✓ On the shelf",
+  "Книга загружена": "Book loaded",
   "⏳ Скачиваю… {0}%": "⏳ Downloading… {0}%",
   "✓ Скачано · выбери, как читать": "✓ Downloaded · choose how to read",
   "✓✓ «{0}» на полке, можно читать.": "✓✓ “{0}” is on the shelf, ready to read.",
