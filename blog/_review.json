@@ -26,7 +26,7 @@
    "date": "2026-12-09",
    "decided": "2026-12-08T06:22:02.788966+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/ayat-al-kursi.md",
    "slug": "ayat-al-kursi",
@@ -37,7 +37,7 @@
    "date": "2026-12-09",
    "decided": "2026-12-08T06:22:03.229254+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/ayatul-kursi.md",
    "slug": "ayatul-kursi",
@@ -178,6 +178,15 @@
   }
  ],
  "tasks": [
+  {
+   "from": "Рашид (SEO и GEO)",
+   "id": "tmxfyk38e0",
+   "result": "",
+   "sent": "2026-12-09T10:01:04.094Z",
+   "status": "todo",
+   "task": "Предложить статью-ответ «Рамадан 2027: когда начало и конец» с блоком «Коротко» на русском и английском.",
+   "why": "Запросы «ramadan 2027» (8 показов, место 52), «when is ramadan 2027» (место 43,6) и «ramadan 2027 dates» (место 43) показывают интерес, но мы далеко от первой страницы. Перед написанием подобрать формулировки, которыми ищут тему (📘 «Google Search Essentials»). Даты брать только из проверенного источника."
+  },
   {
    "from": "Рашид (SEO и GEO)",
    "id": "r53nkev",
