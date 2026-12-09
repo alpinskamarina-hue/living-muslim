@@ -2,7 +2,10 @@
 // network (Telegram, Instagram, Facebook, YouTube). Every tab has its own look, its own text (edited right in the preview,
 // paragraphs moved up and down), its own checks, its own «Переписать под стандарты», its own time and its own switch.
 // «Все» shows the whole post across the networks. The week of posts is one line per post (PostRow) with a chip per network.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { prayerTimes } from '../prayer';
+import type { Settings } from '../types';
 import { TeamFace } from './TeamFace';
 import {
   SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
@@ -81,7 +84,7 @@ function ParaTools({ text, set, area }: { text: string; set: (t: string) => void
   return <div className="sfp-tools"><button type="button" onClick={() => move(-1)}>↑ абзац</button><button type="button" onClick={() => move(1)}>↓ абзац</button><button type="button" onClick={add}>+ абзац</button></div>;
 }
 
-function Editor({ x, p, onDone }: { x: SfItem; p: SfPlat; onDone: () => void }) {
+function Editor({ x, p, onDone, also, extra }: { x: SfItem; p: SfPlat; onDone: () => void; also?: { label: string; run: () => Promise<boolean> }; extra?: React.ReactNode }) {
   const sc = x.script || {};
   const area = useRef<HTMLTextAreaElement>(null);
   const reelCap = x.kind === 'reel' && (p === 'tg' || p === 'ig');
@@ -96,7 +99,7 @@ function Editor({ x, p, onDone }: { x: SfItem; p: SfPlat; onDone: () => void }) 
   const [tags, setTags] = useState(() => (p === 'fb' ? sc.net?.fb?.tags || (sc.tags || []).slice(0, 3) : sc.tags || []).map((t) => `#${String(t).replace(/^#/, '')}`).join(' '));
   const [busy, setBusy] = useState(false);
   const tagList = () => tags.split(/[\s,]+/).map((t) => t.replace(/^#/, '')).filter(Boolean);
-  const save = async () => {
+  const save = async (then = false) => {
     setBusy(true);
     let patch: Record<string, unknown>;
     if (p === 'tg') patch = x.kind === 'reel' ? { caption: text.trim(), title: title.trim() } : { text: text.trim() };
@@ -106,6 +109,7 @@ function Editor({ x, p, onDone }: { x: SfItem; p: SfPlat; onDone: () => void }) 
     const r = await safirEdit(x.id, patch).catch(() => null);
     setBusy(false);
     if (!r) { alert('Не сохранилось. Обнови страницу (или нужен SQL safir-social).'); return; }
+    if (then && also && !(await also.run())) return;
     onDone();
   };
   const hint = p === 'tg' ? (x.kind === 'reel' ? 'Подпись под видео (общая с Instagram).' : 'Пустая строка — новый абзац. Первая короткая строка — жирный заголовок. Строку с 👉 оставь: это ссылка, слова можно поменять.')
@@ -119,7 +123,9 @@ function Editor({ x, p, onDone }: { x: SfItem; p: SfPlat; onDone: () => void }) 
       <ParaTools text={text} set={setText} area={area} />
       {(p === 'ig' || p === 'fb') && <label className="sfp-tags">Хэштеги{p === 'fb' ? ' (1–3)' : ''}<input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="#ислам #коран" /></label>}
       {p === 'tg' && x.kind === 'tg' && text.trim() && <div className="sf-post sf-tgp"><small>Так будет в Telegram</small><p dangerouslySetInnerHTML={{ __html: sfTgHtml(x, text, sc.parts) }} /></div>}
-      <div className="kt-acts"><button type="button" className="p" disabled={busy || !text.trim()} onClick={save}>{busy ? '…' : 'Сохранить'}</button><button type="button" disabled={busy} onClick={onDone}>Отмена</button></div>
+      {extra}
+      <div className="kt-acts">{also ? <><button type="button" disabled={busy || !text.trim()} onClick={() => save()}>{busy ? '…' : 'Сохранить'}</button><button type="button" className="p" disabled={busy || !text.trim()} onClick={() => save(true)}>{busy ? '…' : also.label}</button></>
+        : <><button type="button" className="p" disabled={busy || !text.trim()} onClick={() => save()}>{busy ? '…' : 'Сохранить'}</button><button type="button" disabled={busy} onClick={onDone}>Отмена</button></>}</div>
     </div>
   );
 }
@@ -190,12 +196,10 @@ function YtLook({ x }: { x: SfItem }) {
 
 // ===== one network tab =====
 
-function NetTab({ x, p, s, reload }: { x: SfItem; p: SfPlat; s: SafirState; reload: () => void }) {
-  const [edit, setEdit] = useState(false);
+function NetTab({ x, p, s, reload, onEdit }: { x: SfItem; p: SfPlat; s: SafirState; reload: () => void; onEdit: (p: SfPlat) => void }) {
   const [busy, setBusy] = useState('');
   const [say, setSay] = useState('');
   const [open, setOpen] = useState(false);
-  const [own, setOwn] = useState(Boolean(x.script?.times?.[p]));
   const on = x.plats.includes(p);
   const ok = connOk(s, p);
   const pub = x.pub?.[p];
@@ -207,12 +211,6 @@ function NetTab({ x, p, s, reload }: { x: SfItem; p: SfPlat; s: SafirState; relo
     const n = on ? x.plats.filter((y) => y !== p) : [...x.plats, p];
     if (!n.length) { alert('Хотя бы одна сеть должна остаться.'); return; }
     await safirEdit(x.id, { plats: n }).catch(() => alert('Не сохранилось.'));
-    reload();
-  };
-  const setTime = async (v: string) => {
-    const times = { ...(x.script?.times || {}) };
-    if (v) times[p] = fromLocal(v); else delete times[p];
-    await safirEdit(x.id, { times }).catch(() => alert('Не сохранилось (нужен SQL safir-social).'));
     reload();
   };
   const fit = async () => {
@@ -239,27 +237,20 @@ function NetTab({ x, p, s, reload }: { x: SfItem; p: SfPlat; s: SafirState; relo
         </button>
       )}
       {x.pub?.err?.[p] && <p className="tiny hk-warn">{x.pub.err[p]!.m}{x.pub.err[p]!.n >= 3 ? ' (3 попытки, сдался)' : ''}</p>}
-      {on && !done && x.at && (
-        <div className="sfp-time">
-          {own ? <><span>Своё время</span><input type="datetime-local" defaultValue={toLocal(x.script?.times?.[p] || x.at)} onBlur={(e) => { if (e.target.value) void setTime(e.target.value); }} /><button type="button" className="link-btn" onClick={() => { setOwn(false); void setTime(''); }}>как у поста</button></>
-            : <><span>Выйдет {when(x.at)}</span><button type="button" className="link-btn" onClick={() => setOwn(true)}>своё время</button></>}
-        </div>
-      )}
-      {edit ? <Editor x={x} p={p} onDone={() => { setEdit(false); reload(); }} /> : (
-        <div className="sfp-look" onDoubleClick={() => editable && setEdit(true)}>
-          {p === 'tg' ? <TgLook x={x} /> : p === 'ig' ? <IgLook x={x} /> : p === 'fb' ? <FbLook x={x} s={s} /> : <YtLook x={x} />}
-        </div>
-      )}
-      {!edit && sfHasDraft(x) && (
+      {on && !done && x.at && <p className="sfp-time"><span>Выйдет {when(x.script?.times?.[p] || x.at)}{x.script?.times?.[p] ? ' · своё время' : ''}</span></p>}
+      <div className="sfp-look" onDoubleClick={() => editable && onEdit(p)}>
+        {p === 'tg' ? <TgLook x={x} /> : p === 'ig' ? <IgLook x={x} /> : p === 'fb' ? <FbLook x={x} s={s} /> : <YtLook x={x} />}
+      </div>
+      {sfHasDraft(x) && (
         <button type="button" className={`sfp-chk${bad.length ? ' bad' : ''}`} onClick={() => setOpen(!open)}>
           <b>{bad.length ? `⚠ ${bad.length} из ${checks.length} не так` : `✓ всё по стандартам ${NAME[p]}`}</b><span>{open ? 'свернуть ▴' : 'подробнее ▾'}</span>
           {(open || bad.length > 0) && <ul>{(open ? checks : bad).map(([v, t]) => <li key={t} className={v ? 'ok' : 'no'}>{v ? '✓' : '⚠'} {t}</li>)}</ul>}
         </button>
       )}
-      {!edit && editable && (
+      {editable && (
         <div className="sfp-tools">
           {(p !== 'yt' || x.kind === 'reel') && <button type="button" className={bad.length ? 'p' : ''} disabled={!!busy} onClick={fit}>{busy === 'fit' ? 'Переписываю…' : `✨ ${bad.length ? 'Переписать под стандарты' : `Переписать для ${NAME[p]}`}`}</button>}
-          <button type="button" disabled={!!busy} onClick={() => setEdit(true)}>✎ Править</button>
+          <button type="button" disabled={!!busy} onClick={() => onEdit(p)}>✎ Править</button>
           {ownText && <button type="button" disabled={!!busy} onClick={fromTg}>⇆ Взять из Telegram</button>}
         </div>
       )}
@@ -490,10 +481,158 @@ function AvBlock({ x, reload }: { x: SfItem; reload: () => void }) {
   );
 }
 
+// ===== «Когда выйдет»: any day and minute, one time or a time per network (09.12.2026, mockup /mnt/project-files/safir-when approved) =====
+const AMS = { lat: 52.3676, lng: 4.9041, method: 'MuslimWorldLeague', madhab: 'shafi' } as unknown as Settings;
+const ymdAdd = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const ymdDiff = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
+const wdOf = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' });
+const hmOf = (d: Date, plus = 0) => toLocal(new Date(Math.ceil((d.getTime() + plus * 60e3) / 300e3) * 300e3).toISOString()).slice(11, 16);
+const shiftLocal = (v: string, min: number) => toLocal(new Date(Date.parse(fromLocal(v)) + min * 60e3).toISOString());
+/** The hour (Amsterdam) when the posts that went out got the most views and likes; null while there are too few. */
+export function sfBestHour(s: SafirState): number | null {
+  const by: Record<number, number> = {};
+  let n = 0;
+  for (const x of s.items) {
+    if (x.status !== 'out' || !x.at) continue;
+    const sc = Object.values(x.pub || {}).reduce((t: number, z) => { const st = (z as { stats?: { likes?: number; views?: number } })?.stats; return st ? t + (st.views || 0) + 10 * (st.likes || 0) : t; }, 0);
+    if (!sc) continue;
+    n++;
+    const h = Number(toLocal(x.at).slice(11, 13));
+    by[h] = (by[h] || 0) + sc;
+  }
+  if (n < 3) return null;
+  return Number(Object.entries(by).sort((a, b) => b[1] - a[1])[0][0]);
+}
+function quickTimes(ymd: string, best: number | null) {
+  const out: { l: string; t: string; star?: boolean }[] = [];
+  try {
+    const pt = prayerTimes(AMS, new Date(`${ymd}T12:00:00Z`));
+    out.push({ l: 'после Фаджра', t: hmOf(pt.fajr, 20) }, { l: 'после Зухра', t: hmOf(pt.dhuhr, 15) }, { l: 'после Магриба', t: hmOf(pt.maghrib, 15) });
+  } catch { /* no prayer times: only the fixed ones */ }
+  out.push({ l: 'вечер', t: '19:00' }, { l: 'поздно', t: '21:00' });
+  if (best !== null) {
+    const hit = out.find((z) => Number(z.t.slice(0, 2)) === best);
+    if (hit) hit.star = true; else out.push({ l: 'лучший час', t: `${String(best).padStart(2, '0')}:00`, star: true });
+  }
+  return out;
+}
+/** Day of the week (up to 8 weeks ahead, or any date) and the minute. v = «YYYY-MM-DDTHH:MM» in Amsterdam. */
+function WhenPicker({ v, set, best }: { v: string; set: (v: string) => void; best: number | null }) {
+  const today = toLocal(new Date().toISOString()).slice(0, 10);
+  const day = v.slice(0, 10) || today;
+  const tm = v.slice(11, 16) || '19:00';
+  const [wk, setWk] = useState(() => Math.max(0, Math.floor(ymdDiff(today, day) / 7)));
+  const days = Array.from({ length: 7 }, (_, k) => ymdAdd(today, wk * 7 + k));
+  const past = Date.parse(fromLocal(`${day}T${tm}`)) < Date.now();
+  return (
+    <div className="sfw-pick">
+      <div className="sfw-days">{days.map((d) => <button key={d} type="button" aria-pressed={d === day} className={d === today ? 'tod' : ''} onClick={() => set(`${d}T${tm}`)}>{wdOf(d)}<b>{Number(d.slice(8))}</b></button>)}</div>
+      <div className="sfw-row">
+        <button type="button" className="sfw-q" disabled={wk === 0} onClick={() => setWk(wk - 1)}>‹ неделя</button>
+        <button type="button" className="sfw-q" disabled={wk >= 7} onClick={() => setWk(wk + 1)}>Ещё ›</button>
+        <label className="sfw-q sfw-date">📅 Другая дата<input type="date" min={today} value={day} onChange={(e) => { const d = e.target.value; if (d) { set(`${d}T${tm}`); setWk(Math.max(0, Math.floor(ymdDiff(today, d) / 7))); } }} /></label>
+      </div>
+      <div className="sfw-row">
+        <input className="sfw-time" type="time" step={300} value={tm} aria-label="Время" onChange={(e) => { if (e.target.value) set(`${day}T${e.target.value}`); }} />
+        {quickTimes(day, best).map((z) => <button key={z.l} type="button" className="sfw-q" aria-pressed={tm === z.t} onClick={() => set(`${day}T${z.t}`)}>{z.l} {z.t}{z.star && <small title="больше всего просмотров у прошлых постов"> ★</small>}</button>)}
+      </div>
+      {past && <p className="tiny hk-warn">Это время уже прошло: выбери позже.</p>}
+    </div>
+  );
+}
+type WhenMode = 'go' | 'move' | 'set';
+const whenMode = (x: SfItem): WhenMode => (x.status === 'sched' ? 'move' : x.status === 'ready' || (x.kind === 'tg' && x.status === 'script') ? 'go' : 'set');
+/** «Когда выйдет»: one time for every network or a time per network; schedules (ready), moves (sched) or only keeps the time (not ready yet). */
+function WhenCard({ x, s, reload, now, onDone, bind }: { x: SfItem; s: SafirState; reload: () => void; now?: () => void; onDone?: () => void; bind?: MutableRefObject<(() => Promise<boolean>) | null> }) {
+  const nets = x.plats.length ? x.plats : sfNetsOf(x);
+  const start = toLocal(x.at && Date.parse(x.at) > Date.now() ? x.at : new Date(Date.now() + 3600e3).toISOString());
+  const [base, setBase] = useState(start);
+  const [split, setSplit] = useState(() => nets.length > 1 && nets.some((p) => x.script?.times?.[p]));
+  const [own, setOwn] = useState<Partial<Record<SfPlat, string>>>(() => Object.fromEntries(nets.map((p) => [p, x.script?.times?.[p] ? toLocal(x.script.times[p]) : start])));
+  const [cur, setCur] = useState<SfPlat>(nets[0]);
+  const [busy, setBusy] = useState(false);
+  const mode = whenMode(x);
+  const best = sfBestHour(s);
+  const vals = split ? nets.map((p) => own[p] || base) : [base];
+  const first = Math.min(...vals.map((v) => Date.parse(fromLocal(v))));
+  const many = new Set(vals).size > 1;
+  const txt = many ? `${new Set(vals).size} времени` : when(new Date(first).toISOString());
+  const run = async () => {
+    if (first < Date.now() + 30e3) { alert('Это время уже прошло: выбери позже.'); return false; }
+    setBusy(true);
+    try {
+      const at = new Date(first).toISOString();
+      // a network that is off keeps its own time for later
+      const keep = Object.fromEntries(Object.entries(x.script?.times || {}).filter(([p]) => !nets.includes(p as SfPlat)));
+      const times = split && many ? { ...keep, ...Object.fromEntries(nets.map((p) => [p, fromLocal(own[p] || base)])) } : keep;
+      const r = await safirEdit(x.id, { at, times });
+      if (!r) throw new Error('edit');
+      if (mode === 'go') {
+        if (Object.keys(x.pub?.err || {}).length) await safirOp({ act: 'unerr', id: x.id });
+        const g = await safirAct(x.id, 'go', at);
+        if (g?.r !== 'ok') throw new Error('go');
+      }
+    } catch { setBusy(false); alert('Не сохранилось. Обнови страницу.'); return false; }
+    setBusy(false); reload(); onDone?.();
+    return true;
+  };
+  if (bind) bind.current = run;
+  const label = mode === 'go' ? `Запланировать · ${txt}` : mode === 'move' ? `Перенести на ${txt}` : `Сохранить время · ${txt}`;
+  return (
+    <div className="sfw">
+      <div className="sfw-h">🗓 Когда выйдет<em>время Амстердама</em></div>
+      {nets.length > 1 && <div className="hq-tri sfw-seg"><button type="button" aria-pressed={!split} onClick={() => setSplit(false)}>Одно время</button><button type="button" aria-pressed={split} onClick={() => { setSplit(true); setOwn(Object.fromEntries(nets.map((p) => [p, own[p] && own[p] !== start ? own[p] : base]))); }}>У каждой сети своё</button></div>}
+      {split ? <>
+        <div className="sfw-nets">{nets.map((p) => { const v = own[p] || base; return (
+          <button key={p} type="button" aria-pressed={cur === p} onClick={() => setCur(p)}><i className={`p-${p}`}>{ICON[p]}</i><span>{NAME[p]}</span><em>{dayOf(fromLocal(v))}</em><b>{v.slice(11, 16)}</b></button>); })}</div>
+        <p className="sfw-cur">{NAME[cur]}: день и время</p>
+        <WhenPicker key={cur} v={own[cur] || base} set={(v) => setOwn({ ...own, [cur]: v })} best={best} />
+        <div className="sfw-row">
+          <button type="button" className="sfw-q" onClick={() => setOwn({ ...own, [cur]: shiftLocal(own[cur] || base, -15) })}>−15 мин</button>
+          <button type="button" className="sfw-q" onClick={() => setOwn({ ...own, [cur]: shiftLocal(own[cur] || base, 15) })}>+15 мин</button>
+          {cur !== nets[0] && <button type="button" className="sfw-q" onClick={() => setOwn({ ...own, [cur]: own[nets[0]] || base })}>как у {NAME[nets[0]]}</button>}
+        </div>
+      </> : <WhenPicker v={base} set={setBase} best={best} />}
+      {!bind && <div className="sfp-bar">
+        {now && <button type="button" disabled={busy} onClick={now}>{split && many ? 'Сейчас везде' : 'Сейчас'}</button>}
+        <button type="button" className="p" disabled={busy} onClick={() => void run()}>{busy ? '…' : label}</button>
+        {onDone && <button type="button" disabled={busy} onClick={onDone}>Закрыть</button>}
+      </div>}
+    </div>
+  );
+}
+/** «✎ Править»: the whole post over the page — a tab per network, the text, and when it goes out. */
+function FullEditor({ x, s, reload, start, onClose }: { x: SfItem; s: SafirState; reload: () => void; start: SfPlat; onClose: () => void }) {
+  const nets = sfNetsOf(x);
+  const [p, setP] = useState<SfPlat>(nets.includes(start) ? start : nets[0]);
+  const bind = useRef<(() => Promise<boolean>) | null>(null);
+  const mode = whenMode(x);
+  const label = mode === 'go' ? 'Сохранить и запланировать' : mode === 'move' ? 'Сохранить и перенести' : 'Сохранить с этим временем';
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, [onClose]);
+  const thumb = x.media?.cover || x.media?.img || x.script?.slides?.[0]?.img || x.script?.frames?.[0]?.img;
+  return createPortal(
+    <div className="sfw-dim" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sfw-sheet" role="dialog" aria-modal="true" aria-label="Редактор поста">
+        <div className="sfw-top"><div><b>Редактор поста</b><small>{x.topic}</small></div><button type="button" aria-label="Закрыть" onClick={onClose}>✕</button></div>
+        <div className="sfp-tabs" role="tablist">{nets.map((p2) => <button key={p2} type="button" role="tab" aria-selected={p === p2} className={x.plats.includes(p2) ? '' : 'off'} onClick={() => setP(p2)}><i className={`p-${p2}`}>{ICON[p2]}</i>{NAME[p2]}</button>)}</div>
+        {thumb && <div className="sfw-media"><img src={thumb} alt="" /><small>{x.kind === 'reel' ? `Ролик ${x.dur} с. Видео, звук и титры меняются под постом.` : 'Картинку меняет «Другая картинка» под постом.'}</small></div>}
+        <Editor key={p} x={x} p={p} onDone={() => { reload(); onClose(); }} also={{ label, run: () => (bind.current ? bind.current() : Promise.resolve(true)) }} extra={<WhenCard x={x} s={s} reload={reload} bind={bind} />} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: () => void }) {
   const nets = sfNetsOf(x);
   const first = nets.find((p) => x.plats.includes(p)) || nets[0];
   const [tab, setTab] = useState<SfPlat | 'all'>(first);
+  const [full, setFull] = useState<SfPlat | null>(null);
+  const [move, setMove] = useState(false);
   const [busy, setBusy] = useState(false);
   const [say, setSay] = useState('');
   const model = SF_VIDEO[x.model] ? x.model : (s.cfg.model && SF_VIDEO[s.cfg.model] ? s.cfg.model : SF_DEF_VIDEO);
@@ -555,17 +694,28 @@ export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
             </button>); })}
           <button type="button" role="tab" aria-selected={tab === 'all'} onClick={() => setTab('all')}><i className="p-all">⋯</i>Все</button>
         </div>
-        {tab === 'all' ? <AllTab x={x} s={s} reload={reload} go={setTab} /> : <NetTab key={`${x.id}-${tab}`} x={x} p={tab} s={s} reload={reload} />}
+        {tab === 'all' ? <AllTab x={x} s={s} reload={reload} go={setTab} /> : <NetTab key={`${x.id}-${tab}`} x={x} p={tab} s={s} reload={reload} onEdit={setFull} />}
       </>}
       {x.err && x.status !== 'out' && <p className="bs-warn">{x.err}</p>}
       {say && <p className="tiny" role="status">{say}</p>}
+      {canGo && <WhenCard key={`go-${x.id}-${x.at}`} x={x} s={s} reload={reload} now={() => act('now')} />}
+      {x.status === 'sched' && move && <WhenCard key={`mv-${x.id}`} x={x} s={s} reload={reload} onDone={() => setMove(false)} />}
+      {['plan', 'todo', 'script', 'fail'].includes(x.status) && !canGo && x.at && (move
+        ? <WhenCard key={`set-${x.id}`} x={x} s={s} reload={reload} onDone={() => setMove(false)} />
+        : <p className="sfp-time sfw-when"><span>🗓 Выйдет {when(x.at)}{x.status === 'plan' ? ' (после «Утвердить»)' : x.kind === 'reel' && x.status !== 'fail' ? ' (когда ролик снят и ты нажмёшь «Запланировать»)' : ''}</span><button type="button" className="link-btn" onClick={() => setMove(true)}>изменить</button></p>)}
+      {full && <FullEditor x={x} s={s} reload={reload} start={full} onClose={() => setFull(null)} />}
       <div className="sfp-bar">
         {x.status === 'plan' && <><button type="button" className="p" disabled={busy} onClick={() => act('plan_ok')}>Утвердить</button><button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button></>}
         {x.kind === 'reel' && x.status === 'script' && <button type="button" className="p" disabled={busy} onClick={shoot}>Снимать · {usd(sfEst(model, dur))}</button>}
         {x.kind === 'reel' && x.status === 'fail' && x.script?.video_prompt && !x.media?.video && <button type="button" className="p" disabled={busy} onClick={shoot}>Снять ещё раз · {usd(sfEst(model, dur))}</button>}
-        {canGo && <><button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать сейчас</button><button type="button" disabled={busy} onClick={() => act('go')}>По расписанию · {hm(x.at)}</button></>}
         {x.status === 'fail' && (x.kind === 'tg' ? draft : Boolean(x.media?.video)) && <button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать ещё раз</button>}
-        {x.status === 'sched' && <><span className="sfp-st">⏱ Выйдет {when(x.at)}</span>{Date.parse(x.at || '') > Date.now() + 60000 && <button type="button" disabled={busy} onClick={() => act('now')}>Сейчас</button>}<button type="button" disabled={busy} onClick={() => act('back')}>Отменить</button></>}
+        {x.status === 'sched' && <>
+          <span className="sfp-st">⏱ Выйдет {when(x.at)}{Object.keys(x.script?.times || {}).some((p) => x.plats.includes(p as SfPlat)) && <small>{x.plats.map((p) => `${NAME[p]} ${when(x.script?.times?.[p] || x.at)}`).join(' · ')}</small>}</span>
+          <button type="button" disabled={busy} aria-expanded={move} onClick={() => setMove(!move)}>🗓 Перенести</button>
+          {draft && <button type="button" disabled={busy} onClick={() => setFull(first)}>✎ Править</button>}
+          {Date.parse(x.at || '') > Date.now() + 60000 && <button type="button" disabled={busy} onClick={() => act('now')}>Сейчас</button>}
+          <button type="button" disabled={busy} onClick={() => act('back')}>Отменить выход</button>
+        </>}
         {x.status === 'skip' && <><span className="sfp-st">Убрано</span><button type="button" disabled={busy} onClick={() => act('back')}>Вернуть</button></>}
         {x.status === 'out' && <span className="sfp-st">✓ Вышло {when(x.at)}</span>}
       </div>
