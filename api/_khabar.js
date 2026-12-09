@@ -199,6 +199,10 @@ export const LENS = {
 };
 const TEXT_MAX = { s: 420, m: 1000, l: 1500 };
 export const lenOf = (cfg) => (['s', 'm', 'l'].includes(cfg?.len) ? cfg.len : 'm');
+// «Меньше, но сильнее» (09.12, Ильгиз «да»): 2–3 news a day (one item = RU and EN), spread over the morning, day and evening.
+export const perDay = (cfg) => ([2, 3, 4].includes(Number(cfg?.per_day)) ? Number(cfg.per_day) : 3);
+/** Hours at least between two news going out by themselves (api/_trust.js trustCron), 08:00–21:00 Amsterdam. */
+export const GAP_H = { 2: 5, 3: 3.5, 4: 2.5 };
 export function rulesOf(cfg) {
   return (Array.isArray(cfg?.rules) ? cfg.rules : []).filter((r) => r && r.on !== false && typeof r.t === 'string' && r.t.trim() && r.id)
     .slice(0, 30).map((r) => ({ id: String(r.id).slice(0, 24), t: clip(r.t, 240) }));
@@ -284,7 +288,7 @@ const NEWS_TOOL = {
       skip: {
         type: 'array',
         description: 'Verdicts for candidates you did not pick (others count as «off»).',
-        items: { type: 'object', properties: { id: { type: 'integer' }, v: { type: 'string', enum: ['off', 'politics', 'dup', 'fiqh', 'blood'] } }, required: ['id', 'v'] },
+        items: { type: 'object', properties: { id: { type: 'integer' }, v: { type: 'string', enum: ['off', 'politics', 'dup', 'fiqh', 'blood', 'weak'] } }, required: ['id', 'v'] },
       },
     },
     required: ['news'],
@@ -357,6 +361,11 @@ export async function khabarRun(secret, client, { force = false } = {}) {
   const every = [2, 4, 6, 12].includes(Number(cfg.every)) ? Number(cfg.every) : 4;
   const last = Date.parse(data.st?.last || 0) || 0;
   if (!force && Date.now() - last < every * 3600000 - 10 * 60000) return 'later';
+  const a = amsterdam();
+  // 2–3 a day: one draft over the quota, since Рашид or the owner may drop one. «Искать сейчас» still brings some.
+  const made = data.st?.made?.day === a.day ? Number(data.st.made.n) || 0 : 0;
+  const room = perDay(cfg) + 1 - made;
+  if (room <= 0 && !force) return 'enough today';
   const seen = new Set(data.seen || []);
   const uc = usefulCfg(cfg);
   const srcs = [...SOURCES.filter((s) => srcOn(cfg, s)), ...usefulSources(cfg)];
@@ -379,14 +388,15 @@ export async function khabarRun(secret, client, { force = false } = {}) {
   const list = [...gen, ...use].map((c, i) => ({ ...c, id: i + 1 }));
   const left = Math.max(0, uc.per - (Number(data.useful_today) || 0));
   const st = { last: new Date().toISOString(), errors, read: list.length, error: null };
-  const a = amsterdam();
   if (!list.length) { await rpc('lm_khabar_save', { p_secret: secret, p_day: a.day, p_items: [], p_seen: [], p_st: st }); return 'nothing new'; }
   if (!client) return 'no ai';
-  const max = Math.max(2, Math.min(10, Number(cfg.max) || 6));
+  const max = Math.max(1, Math.min(Math.max(2, Math.min(10, Number(cfg.max) || 6)), force ? Math.max(room, 2) : room));
+  const cap = force ? max + left : Math.max(1, room);
   const len = lenOf(cfg);
   const rules = rulesOf(cfg);
   const input = `Candidates (id. [source] title — snippet). Pick at most ${max} stories for the Ummah; often fewer is right. Several candidates about the same event are ONE story: list all their ids (that is how we know 2 sources agree).
 Do not bring again what was brought lately (titles below).
+Be strict: the app publishes only ${perDay(cfg)} news a day, so bring only what concerns Muslims DIRECTLY (their life, worship, rights, communities, Hajj and Umrah, mosques, Muslims in need, real achievements of Muslims). A world or political story where Muslims are only the background: skip it with verdict «off». A story you can only retell, with nothing to say what it means for a Muslim: skip it with verdict «weak». For each story you bring, «mean» is your own view as Living Muslim's editor: why it matters to a Muslim reader and what he can take from it (a dua, a lesson, a practical step), in one or two calm sentences, never a ruling and never an opinion on politics. No bare retelling: «mean» is never empty.
 
 ${list.map((c) => `${c.id}. [${c.src.topic ? `useful:${c.src.topic}, ${c.by || 'Google News'}` : c.src.n}${c.src.official ? ', official' : ''}] ${c.title}${c.text ? ` — ${c.text}` : ''}`).join('\n')}
 ${usefulTask(uc, left)}
@@ -418,8 +428,11 @@ ${LINKS.join('\n')}`;
   const items = [];
   let nu = 0;
   for (const n of (Array.isArray(out.news) ? out.news : []).slice(0, max + left)) {
+    if (items.length >= cap) break;
     const ids = (Array.isArray(n.ids) ? n.ids : []).filter((id) => byId.has(id));
     if (!ids.length || !n.title || !n.text) continue;
+    // No own view = a bare retelling: not brought (useful news have their «Что делать» instead).
+    if (!String(n.mean || '').trim() && !n.useful) { ids.forEach((id) => verdict.set(id, 'weak')); continue; }
     ids.forEach((id) => verdict.set(id, 'pick'));
     const cs = ids.map((id) => byId.get(id));
     const uniq = [];
@@ -447,6 +460,7 @@ ${LINKS.join('\n')}`;
   const ruleN = { ...(data.st?.rule_n || {}) };
   for (const it of items) for (const r0 of it.meta?.rules || []) ruleN[r0.id] = (ruleN[r0.id] || 0) + 1;
   if (rules.length) st.rule_n = ruleN;
+  st.made = { day: a.day, n: made + items.length };
   // The rest is seen too, with why he left it («Отклонил сам»).
   const seenList = list.map((c) => ({ k: c.k, v: verdict.get(c.id) || 'off' }));
   const saved = await rpc('lm_khabar_save', { p_secret: secret, p_day: a.day, p_items: items, p_seen: seenList, p_st: st });
@@ -460,7 +474,37 @@ ${LINKS.join('\n')}`;
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** «Умма за день»: today's published news in one post (no model: the titles as they are). */
+const isFriday = (day) => new Date(`${day}T12:00:00Z`).getUTCDay() === 5;
+
+/** «Главное за неделю» (09.12): on Friday, the week's main news in one post, instead of a digest every day. */
+async function khabarWeek(secret, a, cfg, force) {
+  const all = await fetch(`${SB}/rest/v1/rpc/lm_news_public`, {
+    method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_limit: 60 }),
+    signal: AbortSignal.timeout(15000),
+  }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const since = Date.now() - 7 * 86400000;
+  const week = (Array.isArray(all) ? all : []).filter((n) => Date.parse(n.at) > since);
+  if (week.length < (force ? 1 : 3)) return 'few';
+  // Official news and news with a dua first (what mattered most), then by date; at most 7.
+  const top = [...week].sort((x, y) => (Number(Boolean(y.official || y.dua?.ar)) - Number(Boolean(x.official || x.dua?.ar))) || (Date.parse(y.at) - Date.parse(x.at)))
+    .slice(0, 7).sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
+  const dm = (t, M) => { const p = amsterdam(new Date(t)).day.split('-').map(Number); return `${p[2]} ${M[p[1] - 1]}`; };
+  const t1 = (s) => String(s || '').split('\n')[0];
+  const help = top.find((n) => n.dua?.ar);
+  const from = since + 86400000;
+  const body = `Главное за неделю · ${dm(from, MONTHS)} – ${dm(Date.now(), MONTHS)}\n${top.map((n, i) => `${i + 1}. ${t1(n.body)}`).join('\n')}${help ? `\n\nДуа недели: ${help.dua.ru || 'за тех, кто в беде'}` : ''}\n\nДжума мубарак!`;
+  const en = `The week in the Ummah · ${dm(from, MONTHS_EN)} – ${dm(Date.now(), MONTHS_EN)}\n${top.map((n, i) => `${i + 1}. ${t1(n.en || n.body)}`).join('\n')}${help ? `\n\nDua of the week: ${help.dua.en || 'for those in need'}` : ''}\n\nJumu'ah Mubarak!`;
+  const srcs = [];
+  for (const n of top) for (const s of n.srcs || []) if (!srcs.some((x) => x.n === s.n)) srcs.push(s);
+  const time = /^\d{1,2}:\d{2}$/.test(cfg.digest_at || '') ? cfg.digest_at : '19:30';
+  let at = atAmsterdam(a.day, time);
+  if (Date.parse(at) < Date.now()) at = new Date(Date.now() + 2 * 60000).toISOString();
+  const id = await rpc('lm_khabar_digest', { p_secret: secret, p_day: a.day, p_d: { body, en, dua: help?.dua || null, srcs: srcs.slice(0, 8), link: { l: 'Все новости', l_en: 'All news', u: '/app/?news=1' }, at } });
+  if (id > 0 && cfg.push !== false) await notify(secret, 'Хабар · Главное за неделю', `Сводка недели из ${top.length} новостей готова. Утверди до ${time}, иначе она не уйдёт.`, { url: '/app/?go=khabar', agent: 'khabar', kind: 'ask', due: at }).catch(() => {});
+  return `week ${id}`;
+}
+
+/** The digest: «Главное за неделю» on Friday; «Умма за день» only if the owner turned the daily one on (cfg.digest_daily). */
 export async function khabarDigest(secret, { force = false } = {}) {
   const a = amsterdam();
   const d = await rpc('lm_khabar_day', { p_secret: secret, p_day: a.day });
@@ -468,6 +512,8 @@ export async function khabarDigest(secret, { force = false } = {}) {
   const cfg = d.cfg || {};
   if (!cfg.hired || (cfg.digest === false && !force)) return 'off';
   if (d.have) return 'have';
+  if (isFriday(a.day) && cfg.week !== false) return khabarWeek(secret, a, cfg, force);
+  if (cfg.digest_daily !== true && !force) return 'weekly only';
   const news = d.news || [];
   if (news.length < (force ? 1 : 2)) return 'few';
   // The most read first, at most 5.
