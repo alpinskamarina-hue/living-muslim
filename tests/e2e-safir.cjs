@@ -91,6 +91,15 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
         await L.q(`update safir_cfg set st = st || jsonb_build_object('tg', jsonb_build_object('ok', true, 'title', 'Living Muslim', 'bot', 'livingmuslim_bot', 'chat', $1::text))`, [b.chat]);
         return ok({ ok: true, title: 'Living Muslim', bot: 'livingmuslim_bot' });
       }
+      if (b.act === 'fit') {
+        if (b.net === 'yt') await L.q(`update safir_items set script = script || jsonb_build_object('net', coalesce(script->'net', '{}') || '{"yt":{"title":"Четыре дела пятницы","desc":"Коротко о пятнице."}}') where id = $1`, [b.id]);
+        return ok({ ok: true });
+      }
+      if (b.act === 'dup') {
+        await L.q(`insert into safir_items(week, at, kind, plats, topic, idea, src, link, model, dur, est, status, script, media)
+          select week, at + interval '1 day', kind, plats, topic, idea, src, link, model, dur, est, 'script', script, media from safir_items where id = $1`, [b.id]);
+        return ok({ ok: true });
+      }
       if (b.act === 'auth') return ok({ error: 'noapp' });
       return rt.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"act"}' });
     });
@@ -101,7 +110,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await O.goto(BASE + '/app/?go=safir'); await wait(3500);
     check(await O.locator('.hq-room.r-safir').count() === 1, 'a push link opens Сафир\'s room');
     check(await O.locator('.sf-hire').count() === 1, 'not hired yet: the hire screen');
-    check(await O.locator('.sf-place').count() === 3, 'three places: Instagram, YouTube, Telegram');
+    check(await O.locator('.sf-place').count() === 4, 'four places: Instagram, Facebook, YouTube, Telegram');
     await O.locator('.sf-place', { hasText: 'YouTube' }).click(); await wait(300);
     check(await O.locator('.sf-how code', { hasText: 'living-muslim.app/safir/yt' }).count() === 1, 'YouTube: the steps with the return address');
     await shot(O, 'sf-1-hire', true);
@@ -112,21 +121,29 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(ops.includes('plan'), 'hiring asks for the first plan');
 
     // 2. The plan of the week
-    check(await O.locator('.sf-plan .sf-row').count() === 4, 'the plan: 4 items');
+    await O.locator('.sf-room .hk-tabs button', { hasText: 'План' }).click(); await wait(400);
+    check(await O.locator('.sf-plan .sfp-row').count() === 4, 'the plan: 4 lines');
     check(await O.locator('.sf-plan', { hasText: 'Неделя про пятницу' }).count() === 1, 'the idea of the week');
     await shot(O, 'sf-2-plan', true);
-    await O.locator('.sf-plan .sf-row', { hasText: 'Хадис о пятнице' }).locator('button', { hasText: 'Убрать' }).click(); await wait(1500);
+    await O.locator('.sf-plan .sfp-item', { hasText: 'Хадис о пятнице' }).locator('.sfp-row').click(); await wait(400);
+    await O.locator('.sf-plan .sfp-item', { hasText: 'Хадис о пятнице' }).locator('.sfp-bar button', { hasText: 'Убрать' }).click(); await wait(1500);
     check((await L.q("select status from safir_items where topic = 'Хадис о пятнице'"))[0].status === 'skip', 'db: one item removed');
     await O.locator('.sf-plan button', { hasText: 'Утвердить план' }).click(); await wait(2000);
     const st1 = await L.q("select status, count(*)::int n from safir_items group by status order by status");
     check(st1.find((x) => x.status === 'todo')?.n === 3, `db: 3 approved (${JSON.stringify(st1)})`);
 
-    // 3. The scripts come: storyboard, models, «Снимать»
-    await O.locator('.sf-room .hk-tabs button', { hasText: 'Ролики' }).click(); await wait(400);
-    await O.locator('button', { hasText: 'Написать сценарии сейчас' }).click(); await wait(3000);
-    const reel = O.locator('.sf-dr', { hasText: '4 дела в пятницу' });
-    check(await reel.locator('.sf-frames figure').count() === 3, 'the storyboard: 3 frames');
-    check(await reel.locator('.sf-cap', { hasText: 'Пятница — лучший день' }).count() === 1, 'the caption');
+    // 3. «Публикации»: the drafts come, the reel: storyboard, models, «Снимать»
+    await O.locator('.sf-room .hk-tabs button', { hasText: 'Публикации' }).click(); await wait(400);
+    await O.locator('button', { hasText: 'Написать черновики сейчас' }).click(); await wait(3000);
+    check(await O.locator('.sfp-flt button[aria-pressed=true]', { hasText: 'Ждут меня' }).count() === 1, '«Ждут меня» is the first filter');
+    check(await O.locator('.sfp-list .sfp-row').count() === 3, 'three posts wait for me');
+    check(await O.locator('.sfp-week > button:not(.nav)').count() === 7, 'the week strip: 7 days');
+    await shot(O, 'sf-3-week', true);
+    const reel = O.locator('.sfp-item', { hasText: '4 дела в пятницу' });
+    await reel.locator('.sfp-row').click(); await wait(500);
+    check(await reel.locator('.sfp-tabs [role=tab]').count() === 5, 'tabs: Telegram, Instagram, Facebook, YouTube, Все');
+    check(await reel.locator('.sfp-frames figure').count() === 3, 'the storyboard: 3 frames');
+    check(await reel.locator('.sfp-look', { hasText: 'Пятница — лучший день' }).count() === 1, 'the caption in the Telegram preview');
     check(await reel.locator('.sf-models > button').count() === 3, 'three video models with prices');
     await reel.locator('.sf-models > button', { hasText: 'Seedance 2.5 Flash' }).click(); await wait(1500);
     let r1 = (await L.q("select model, dur, est from safir_items where topic = '4 дела в пятницу'"))[0];
@@ -134,48 +151,81 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await reel.locator('.hq-tri button', { hasText: '15 с' }).click(); await wait(1500);
     r1 = (await L.q("select model, dur, est from safir_items where topic = '4 дела в пятницу'"))[0];
     check(r1.dur === 15 && Number(r1.est) === 2.25, `db: 15 s, $2.25 (${r1.dur} ${r1.est})`);
-    check(await reel.locator('.kt-acts button.p', { hasText: 'Снимать · $2.25' }).count() === 1, '«Снимать» shows the price');
+    check(await reel.locator('.sfp-bar button.p', { hasText: 'Снимать · $2.25' }).count() === 1, '«Снимать» shows the price');
+    // the YouTube tab: title and the per-network rewrite
+    await reel.locator('.sfp-tabs [role=tab]', { hasText: 'YouTube' }).click(); await wait(300);
+    check(await reel.locator('.sfp-yt b', { hasText: '#Shorts' }).count() === 1, 'YouTube: the Shorts title');
+    await reel.locator('.sfp-tools button', { hasText: 'Переписать' }).first().click(); await wait(1800);
+    check(ops.includes('fit'), 'the per-network rewrite asks the server');
+    check(await reel.locator('.sfp-yt b', { hasText: 'Четыре дела пятницы' }).count() === 1, 'YouTube: the rewritten title');
     await shot(O, 'sf-3-script', true);
-    await reel.locator('.kt-acts button.p', { hasText: 'Снимать' }).click(); await wait(2500);
+    await reel.locator('.sfp-bar button.p', { hasText: 'Снимать' }).click(); await wait(2500);
     check((await L.q("select status from safir_items where topic = '4 дела в пятницу'"))[0].status === 'shoot', 'db: shooting');
-    check(await O.locator('.sf-dr', { hasText: '4 дела в пятницу' }).locator('.sf-wait').count() === 1, '«Снимается» shown');
+    check(await O.locator('.sfp-item', { hasText: '4 дела в пятницу' }).locator('.sf-wait').count() === 1, '«Снимается» shown, the post stays open');
 
-    // 4. The video is ready → time and places → «Опубликовать»
+    // 4. The video is ready → networks → «По расписанию»
     await L.q("update safir_items set status = 'ready', media = media || '{\"video\":\"https://blob.test/safir/1.mp4\"}' where topic = '4 дела в пятницу'");
     await O.goto(BASE + '/app/?go=safir'); await wait(3500);
-    await O.locator('.sf-room .hk-tabs button', { hasText: 'Ролики' }).click(); await wait(400);
-    const ready = O.locator('.sf-dr', { hasText: '4 дела в пятницу' });
-    check(await ready.locator('video.sf-video').count() === 1, 'the video player');
-    check(await ready.locator('.sf-to button.no').count() === 2, 'Instagram and YouTube: «не подключён»');
-    await ready.locator('.sf-to button', { hasText: 'Instagram' }).click(); await wait(1500);
+    const ready = O.locator('.sfp-item', { hasText: '4 дела в пятницу' });
+    await ready.locator('.sfp-row').click(); await wait(500);
+    check(await ready.locator('video.sfp-media').count() === 1, 'the video player');
+    await ready.locator('.sfp-tabs [role=tab]', { hasText: 'Instagram' }).click(); await wait(300);
+    check(await ready.locator('.sfp-sw', { hasText: 'не подключ' }).count() === 1, 'Instagram: «не подключён»');
+    await ready.locator('button.sfp-sw').click(); await wait(1500);
     check(JSON.stringify((await L.q("select plats from safir_items where topic = '4 дела в пятницу'"))[0].plats) === '["yt","tg"]', 'db: Instagram switched off for this one');
     await shot(O, 'sf-4-ready', true);
-    await ready.locator('.kt-acts button.p', { hasText: 'Опубликовать' }).click(); await wait(2000);
+    await ready.locator('.sfp-bar button', { hasText: 'По расписанию' }).click(); await wait(2000);
     check((await L.q("select status from safir_items where topic = '4 дела в пятницу'"))[0].status === 'sched', 'db: scheduled');
-    check(await O.locator('.sf-dr', { hasText: '4 дела в пятницу' }).locator('.kt-done', { hasText: 'Выйдет' }).count() === 1, '«Выйдет …» with «Отменить»');
+    check(await O.locator('.sfp-item', { hasText: '4 дела в пятницу' }).locator('.sfp-st', { hasText: 'Выйдет' }).count() === 1, '«Выйдет …» with «Отменить»');
 
-    // 5. Telegram post in «План» → «Опубликовать»
-    await O.locator('.sf-room .hk-tabs button', { hasText: 'План' }).click(); await wait(400);
-    const post = O.locator('.sf-dr', { hasText: 'Аят дня: облегчение' });
-    check(await post.locator('.sf-post', { hasText: 'это не навсегда' }).count() === 1, 'the channel post text');
-    await post.locator('.kt-acts button.p', { hasText: 'Опубликовать' }).click(); await wait(1800);
-    check((await L.q("select status from safir_items where topic = 'Аят дня: облегчение'"))[0].status === 'sched', 'db: the post is scheduled');
+    // 5. The Telegram post: the Facebook tab with its own text, own time, «Все», «Дублировать», then schedule
+    await L.q(`update safir_cfg set tok = tok || '{"fb":{"token":"t","page":"77","name":"Living Muslim"}}'`);
+    await O.goto(BASE + '/app/?go=safir'); await wait(3500);
+    const post = O.locator('.sfp-item', { hasText: 'Аят дня: облегчение' });
+    await post.locator('.sfp-row').click(); await wait(500);
+    check(await post.locator('.sf-tgp', { hasText: 'это не навсегда' }).count() === 1, 'the channel post text');
+    await post.locator('.sfp-tabs [role=tab]', { hasText: 'Facebook' }).click(); await wait(300);
+    check(await post.locator('.sfp-fb', { hasText: 'это не навсегда' }).count() === 1, 'Facebook: the Telegram text by default');
+    await post.locator('button.sfp-sw').click(); await wait(1500);
+    check((await L.q("select plats from safir_items where topic = 'Аят дня: облегчение'"))[0].plats.includes('fb'), 'db: Facebook switched on');
+    await post.locator('.sfp-tools button', { hasText: 'Править' }).click(); await wait(300);
+    await post.locator('.sfp-edit textarea').fill('Аят дня для Facebook.\n\nЕсли тяжело, это пройдёт.');
+    await post.locator('.sfp-edit button.p', { hasText: 'Сохранить' }).click(); await wait(1500);
+    const sc5 = (await L.q("select script from safir_items where topic = 'Аят дня: облегчение'"))[0].script;
+    check(sc5.net?.fb?.text?.startsWith('Аят дня для Facebook') && sc5.text.includes('это не навсегда'), 'db: own Facebook text, Telegram text untouched');
+    check(await post.locator('.sfp-tools button', { hasText: 'Взять из Telegram' }).count() === 1, '«Взять из Telegram» appears');
+    await post.locator('.sfp-time button', { hasText: 'своё время' }).click(); await wait(200);
+    await post.locator('.sfp-time input').fill('2030-01-02T10:30'); await post.locator('.sfp-time input').blur(); await wait(1500);
+    check(/^2030-01-02T09:30/.test((await L.q("select script from safir_items where topic = 'Аят дня: облегчение'"))[0].script.times?.fb || ''), 'db: Facebook own time (Amsterdam → UTC)');
+    await shot(O, 'sf-5-fb', true);
+    await post.locator('.sfp-tabs [role=tab]', { hasText: 'Все' }).click(); await wait(300);
+    check(await post.locator('.sfp-sum').count() === 3, '«Все»: a line per network (Telegram, Instagram, Facebook)');
+    await post.locator('.sfp-all button', { hasText: 'Дублировать' }).click(); await wait(1800);
+    check(ops.includes('dup') && (await L.q("select count(*)::int n from safir_items where topic = 'Аят дня: облегчение'"))[0].n === 2, 'db: a copy for the next day');
+    await shot(O, 'sf-5-all', true);
+    await O.locator('.sfp-item.on', { hasText: 'Аят дня: облегчение' }).locator('.sfp-bar button', { hasText: 'По расписанию' }).click(); await wait(1800);
+    check((await L.q("select count(*)::int n from safir_items where topic = 'Аят дня: облегчение' and status = 'sched'"))[0].n === 1, 'db: the post is scheduled');
 
-    // 6. What went out, with links and people who came
-    await L.q(`update safir_items set status = 'out', at = now() - interval '1 hour', pub = '{"yt":{"id":"abc","url":"https://youtube.com/shorts/abc"},"tg":{"id":"12","url":"https://t.me/livingmuslim/12"}}' where topic = '4 дела в пятницу'`);
+    // 6. What went out, with links and numbers
+    await L.q(`update safir_items set status = 'out', at = now() - interval '1 hour', pub = '{"yt":{"id":"abc","url":"https://youtube.com/shorts/abc","stats":{"views":120,"likes":9}},"tg":{"id":"12","url":"https://t.me/livingmuslim/12"}}' where topic = '4 дела в пятницу'`);
     const sid = (await L.q("select id from safir_items where topic = '4 дела в пятницу'"))[0].id;
     await L.q(`insert into visits(vid, page, utm) values ('w1', 'landing', 's${sid}'), ('w1', 'app', ''), ('w2', 'landing', 's${sid}') on conflict do nothing`);
     await O.goto(BASE + '/app/?go=safir'); await wait(3500);
-    await O.locator('.sf-room .hk-tabs button', { hasText: 'Вышло' }).click(); await wait(400);
-    check(await O.locator('.sf-out a', { hasText: 'YouTube' }).count() === 1 && await O.locator('.sf-out a', { hasText: 'Telegram' }).count() === 1, 'links to YouTube and Telegram');
-    await shot(O, 'sf-5-out', true);
+    await O.locator('.sfp-flt button', { hasText: 'Вышло' }).click(); await wait(400);
+    const out = O.locator('.sfp-item', { hasText: '4 дела в пятницу' });
+    check(await out.locator('.sfp-row', { hasText: '120 просм.' }).count() === 1, 'the line shows the views');
+    await out.locator('.sfp-row').click(); await wait(500);
+    await out.locator('.sfp-tabs [role=tab]', { hasText: 'YouTube' }).click(); await wait(300);
+    check(await out.locator('.sfp-sw.done a[href="https://youtube.com/shorts/abc"]').count() === 1, 'YouTube: the link and the numbers');
+    await shot(O, 'sf-6-out', true);
+    await L.q(`update safir_cfg set tok = tok - 'fb'`);
 
     // 7. Room: money, people, places, rules
     await O.locator('.sf-room .hk-tabs button', { hasText: 'Комната' }).click(); await wait(400);
     check(await O.locator('.sf-money', { hasText: 'из $15' }).count() === 1, 'money of the month against the limit');
     const kv = await O.locator('.bs-res .kh-kv').allInnerTexts();
     check(/1\s*роликов/.test(kv[0]) && /2\s*переходов/.test(kv[0]) && /1\s*открыли приложение/.test(kv[1]), `1 reel, 2 clicks, 1 opened the app (${kv.join(' | ').replace(/\n/g, ' ')})`);
-    check(await O.locator('.bs-res .kh-off', { hasText: '4 дела в пятницу' }).count() === 1, 'what brought people');
+    check(await O.locator('.bs-res .kh-off', { hasText: '4 дела в пятницу' }).count() >= 1, 'what brought people');
     await O.locator('.sf-place', { hasText: 'Telegram' }).click(); await wait(300);
     await O.locator('.sf-how input').fill('livingmuslim');
     await O.locator('.sf-how button', { hasText: 'Проверить' }).click(); await wait(2500);

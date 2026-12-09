@@ -6,8 +6,8 @@ import { accessToken } from './auth';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-export type SfPlat = 'ig' | 'yt' | 'tg';
-export const SF_PLAT: Record<SfPlat, [string, string]> = { ig: ['Instagram', 'IG'], yt: ['YouTube Shorts', 'YT'], tg: ['Telegram', 'TG'] };
+export type SfPlat = 'ig' | 'yt' | 'tg' | 'fb';
+export const SF_PLAT: Record<SfPlat, [string, string]> = { tg: ['Telegram', 'TG'], ig: ['Instagram', 'IG'], fb: ['Facebook', 'FB'], yt: ['YouTube Shorts', 'YT'] };
 export const SF_PLATS = Object.keys(SF_PLAT) as SfPlat[];
 /** The same keys and $ per second as api/_safir.js VIDEO. */
 export const SF_VIDEO: Record<string, { n: string; s: number; durs?: number[]; min?: number; max?: number; note: string }> = {
@@ -31,19 +31,20 @@ export interface SfSlide { d: string; prompt: string; img: string; err?: string 
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number };
+  script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
+    net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>> };
   media: { video?: string; cover?: string; img?: string; size?: number };
-  pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>> };
+  pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string; container?: string; stats?: { likes?: number; comments?: number; shares?: number; views?: number } }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>> };
   err: string; edited: string | null;
 }
 export interface SfCfg {
   hired?: boolean; off?: boolean; budget?: number; tg_chat?: string; plan_dow?: number; plan_hh?: number; reels?: number; tgs?: number; igs?: number;
   model?: string; dur?: number; tg_auto?: boolean; plats?: SfPlat[]; voice?: string[]; yt_private?: boolean;
-  apps?: { yt?: { id: string; secret: boolean | string }; ig?: { id: string; secret: boolean | string } };
+  apps?: { yt?: { id: string; secret: boolean | string }; ig?: { id: string; secret: boolean | string }; fb?: { id: string; secret: boolean | string } }; fb_auto?: boolean;
 }
 export interface SafirState {
   cfg: SfCfg;
-  conn: { yt: { ok: boolean; name: string }; ig: { ok: boolean; name: string; exp?: string } };
+  conn: { yt: { ok: boolean; name: string }; ig: { ok: boolean; name: string; exp?: string }; fb?: { ok: boolean; name: string; page?: string } };
   st: { plan_week?: string; plan_at?: string; plan_say?: string; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
   items: SfItem[];
   month: { usd: number; video: number; out: number; reels: number; tg: number };
@@ -64,7 +65,7 @@ export async function safirOp<T = Record<string, unknown>>(body: Record<string, 
 
 export const safirLoad = (days = 14) => rpc<SafirState | null>('lm_safir_state', { p_days: days });
 export const safirCfgSet = (c: Omit<SfCfg, 'apps'> & { disc?: SfPlat; apps?: Record<string, { id: string; secret: string }> }) => rpc<SfCfg>('lm_safir_cfg_set', { p_cfg: c });
-export const safirAct = (id: number | null, act: 'plan_ok' | 'go' | 'skip' | 'back', at?: string) => rpc<{ r: string; n?: number }>('lm_safir_act', { p_id: id, p_act: act, p_at: at ?? null });
+export const safirAct = (id: number | null, act: 'plan_ok' | 'go' | 'skip' | 'back', at?: string | null) => rpc<{ r: string; n?: number }>('lm_safir_act', { p_id: id, p_act: act, p_at: at ?? null });
 export const safirEdit = (id: number, patch: Record<string, unknown>) => rpc<SfItem | null>('lm_safir_edit', { p_id: id, p_patch: patch });
 
 /** A post that goes only to Instagram (a carousel), kept as kind tg. */
@@ -139,3 +140,53 @@ export const sfTgEdited = (x: SfItem) => {
   const bare = (t?: string) => String(t || '').replace(/👉[^\n]*/g, '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   return Boolean(sc.text && sc.html && bare(sc.html) !== bare(sc.text));
 };
+
+
+// ===== every network has its own text, time and checks (09.12, mockup /mnt/project-files/safir-social) =====
+const SITE_URL = 'https://living-muslim.app';
+export const sfLink = (x: Pick<SfItem, 'id' | 'link'>) => `${SITE_URL}${x.link && x.link !== '/' ? x.link : ''}?src=s${x.id}`;
+/** The networks this item can go to (on or off): a reel — all four; an Instagram post — Instagram and Facebook; a channel post — Telegram, Instagram (with a picture), Facebook. */
+export function sfNetsOf(x: SfItem): SfPlat[] {
+  if (x.kind === 'reel') return ['tg', 'ig', 'fb', 'yt'];
+  if (sfIsIg(x)) return ['ig', 'fb'];
+  return x.media?.img ? ['tg', 'ig', 'fb'] : ['tg', 'fb'];
+}
+/** The Facebook text (as api/_safir.js fbText): his own, else the channel post / the caption with the full link. */
+export function sfFbText(x: SfItem): { body: string; tags: string; own: boolean } {
+  const s = x.script || {};
+  const own = s.net?.fb?.text || '';
+  const tags = (s.net?.fb?.tags || s.tags || []).slice(0, 3).map((t) => `#${String(t).replace(/^#/, '').replace(/\s+/g, '')}`).filter((t) => t.length > 1).join(' ');
+  let body: string;
+  if (own) body = own;
+  else if (x.kind === 'tg' && !sfIsIg(x)) body = String(s.text || '').replace(/(^|\s)((?:https?:\/\/)?living-muslim\.app\S*)/g, (_m, a: string, u: string) => `${a}${/^https?:/.test(u) ? u : `https://${u}`}`);
+  else body = [x.kind === 'reel' && s.title ? s.title : '', s.caption || '', `👉 ${sfLink(x)}`].filter(Boolean).join('\n\n');
+  if (!/living-muslim\.app/.test(body)) body += `\n\n👉 ${sfLink(x)}`;
+  return { body, tags: /#\S/.test(own) ? '' : tags, own: Boolean(own) };
+}
+export const sfYt = (x: SfItem) => ({ title: x.script?.net?.yt?.title || x.script?.title || x.topic, desc: x.script?.net?.yt?.desc || x.script?.caption || '', own: Boolean(x.script?.net?.yt?.title) });
+const htmlLen = (h: string) => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').length;
+const AR = /[؀-ۿ]/;
+/** The checks of one network: [ok, words]. */
+export function sfChecks(x: SfItem, p: SfPlat): [boolean, string][] {
+  const sc = x.script || {};
+  if (p === 'tg') {
+    if (x.kind === 'reel') return [[Boolean(x.media?.video), x.media?.video ? 'Видео есть' : 'Видео ещё не снято'], [true, 'Подпись под видео до 1024 знаков (длиннее — уйдёт без оформления)']];
+    const n = htmlLen(sfTgHtml(x, sc.text || '', sc.parts));
+    return [[Boolean(sc.text), sc.text ? 'Текст есть' : 'Текста нет'], [!x.media?.img || n <= 1024, x.media?.img ? `${n} из 1024 знаков под картинкой${n > 1024 ? ': уйдёт одним сообщением с картинкой сверху' : ''}` : `${n} из 4096 знаков`], [/👉/.test(sc.text || ''), 'Ссылка словами «👉 …»']];
+  }
+  if (p === 'ig') {
+    const c = sfIgCaption(x);
+    const first = c.body.split('\n')[0];
+    const pic = x.kind === 'reel' ? Boolean(x.media?.video) : Boolean(sc.slides?.some((z) => z.img) || x.media?.img);
+    return [[pic, pic ? (x.kind === 'reel' ? 'Видео 9:16 (Reels)' : 'Фото 4:5, 1080×1350 — обрежу и сожму сам') : 'Нет картинки: без неё Instagram не примет'], [c.len <= 2200, `Подпись ${c.len} из 2200`], [first.length <= 125, `Первая строка ${first.length} из 125 (до «ещё»)`], [!AR.test(first), AR.test(first) ? 'Первая строка по-арабски: крючок должен быть по-русски' : 'Крючок по-русски'], [c.nTags > 0 && c.nTags <= 30, `Хэштегов ${c.nTags} (1–30)`]];
+  }
+  if (p === 'fb') {
+    const f = sfFbText(x);
+    const first = f.body.split('\n')[0];
+    const nt = f.tags ? f.tags.split(' ').length : (f.body.match(/#\S+/g) || []).length;
+    return [[first.length <= 200, `Крючок ${first.length} из 200 знаков (до «Ещё»)`], [!AR.test(first), AR.test(first) ? 'Первая строка по-арабски: начни по-русски' : 'Начало по-русски'], [/living-muslim\.app/.test(f.body), 'Живая ссылка на приложение'], [nt <= 3, `Хэштегов ${nt} (1–3)`]];
+  }
+  const y = sfYt(x);
+  return [[Boolean(x.media?.video), x.media?.video ? 'Вертикальное видео до 60 с' : 'Видео ещё не снято'], [y.title.length <= 60, `Заголовок ${y.title.length} из 60 (+ #Shorts)`]];
+}
+export const sfBad = (x: SfItem, p: SfPlat) => sfChecks(x, p).filter(([ok]) => !ok).length;
