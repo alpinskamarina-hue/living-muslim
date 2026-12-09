@@ -519,7 +519,7 @@ export function App() {
       if (g === 'hakim') { try { if (u.searchParams.get('tab') === 'pay') { sessionStorage.setItem('lm.admTab', 'khazin'); sessionStorage.setItem('lm.kzView', 'spend'); } } catch { /* */ } go({ profile: 'admin' }); return true; }
       // Хадиджа (07.12): her digest and urgent pushes open «Штаб» → «Решить».
       if (g === 'hq') { go({ profile: 'admin' }); return true; }
-      if (g === 'khazin') { try { sessionStorage.setItem('lm.admTab', 'khazin'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'khazin') { try { sessionStorage.setItem('lm.admTab', 'khazin'); const t = u.searchParams.get('tab'); if (t) sessionStorage.setItem('lm.kzView', t); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // «Pro заканчивается» letter from Хазин: straight to «Мой тариф».
       if (g === 'pro') { go({ profile: 'pro' }); return true; }
       // «Амин» (почта): his push, or the way back from Zoho after «Разрешить» (?go=amin&amin=ok|plan|…).

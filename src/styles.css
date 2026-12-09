@@ -10592,3 +10592,27 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .krv-send { display: block; margin: 4px 0 8px; font-size: 14px; }
 .sf-igfit { display: grid; gap: 4px; justify-items: start; margin: 6px 0 4px; }
 .sf-igfit small { font-size: 12px; opacity: .75; }
+
+/* Хазин → «Бюджет»: доли помощников (09.12.2026, KhazinBudget.tsx) */
+.kzb-mon { background: #13294b; color: #fff; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
+.kzb-mon > div { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; }
+.kzb-mon b { color: #f1d896; font-size: 20px; white-space: nowrap; } .kzb-mon b small { color: #a9b6cc; font-size: 12px; font-weight: 600; }
+.kzb-mon > small { color: #a9b6cc; font-size: 10.5px; }
+.kzb-mbar { position: relative; height: 9px; border-radius: 5px; background: #2c4470; display: block; }
+.kzb-mbar i { display: block; height: 100%; border-radius: 5px; background: #f1d896; }
+.kzb-mbar s { position: absolute; top: -3px; width: 2px; height: 15px; background: #fff; opacity: .8; }
+.kzb-sum { text-transform: none; letter-spacing: 0; color: var(--green-2, #0f5132); }
+.kzb-row { width: 100%; display: flex; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 1px dashed var(--line); padding: 5px 0; font: inherit; font-size: 12.4px; color: var(--ink); cursor: pointer; text-align: left; }
+.kzb-row:last-child { border-bottom: 0; }
+.kzb-nm { width: 86px; flex: none; font-weight: 700; } .kzb-nm small { display: block; font-size: 9.5px; font-weight: 700; color: #1f6a3f; }
+.kzb-row b { width: 92px; flex: none; text-align: right; white-space: nowrap; color: #13294b; font-size: 11.8px; } .kzb-row b small { color: var(--ink-2); font-weight: 600; }
+.kzb-bar { flex: 1; height: 8px; border-radius: 5px; background: #efe6d2; display: flex; position: relative; }
+.kzb-bar i { display: block; height: 100%; } .kzb-bar i:first-child { border-radius: 5px 0 0 5px; }
+.kzb-bar .pl { background: #13294b; } .kzb-bar .ex { background: #b8862c; }
+.kzb-bar s { position: absolute; top: -2px; width: 2px; height: 12px; background: #e0413a; }
+.kzb-res { display: flex; justify-content: space-between; align-items: center; background: #f2f8f3; border: 1.5px dashed #0f5132; border-radius: 12px; padding: 8px 10px; font-size: 12.4px; color: #1d2a22; }
+.kzb-res small { display: block; color: #5a6d61; font-size: 10.8px; } .kzb-res b { color: #0f5132; font-size: 15px; white-space: nowrap; } .kzb-res b small { display: inline; }
+.kzb-leg { display: flex; gap: 12px; font-size: 10.5px; color: var(--ink-2); }
+.kzb-leg span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.kzb-leg .pl::before { background: #13294b; } .kzb-leg .ex::before { background: #b8862c; }
+.kzb-vid { background: #fbf3ec; border: 1.5px solid #e2b49f; border-radius: 12px; padding: 8px 10px; font-size: 12.2px; line-height: 1.4; color: #1d2a22; } .kzb-vid b { color: #8a3d24; }

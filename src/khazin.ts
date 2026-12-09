@@ -50,6 +50,9 @@ export const kzEntryAdd = (p: Record<string, unknown>) => rpc<{ ok?: boolean; er
 export const kzEntryDel = (id: number) => rpc<boolean>('lm_kz_entry_del', { p_id: id });
 export const kzEntryPic = (id: number) => rpc<string | null>('lm_kz_entry_pic', { p_id: id });
 export const kzLimits = (p: Record<string, unknown>) => rpc<KzLim>('lm_kz_limits', { p });
+import type { BudState } from './kzbudget';
+export const kzBud = () => rpc<BudState | null>('lm_kz_bud');
+export const kzBudSet = (p: Record<string, unknown>) => rpc<Record<string, unknown>>('lm_kz_bud_set', { p });
 export const kzAlertDone = (id: number) => rpc<boolean>('lm_kz_alert_done', { p_id: id });
 export const khazinHire = (on: boolean) => rpc<boolean>('lm_khazin_hire', { p_on: on });
 export const khazinRules = (r: KzRules) => rpc<KzRules>('lm_khazin_rules', { p_rules: r });

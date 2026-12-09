@@ -14,6 +14,7 @@
 //   Sunday from 10:00, every 5 min — AI search: the questions our people ask, put to ChatGPT, Perplexity, Google AI
 //                  (Treg) and Claude (web search); is living-muslim.app named or cited, who is named instead.
 // He never changes the site, the base or an article. Data: supabase/rashid.sql. Owner: api/ask.js op 'rashid'.
+import { guardBudget } from './_budget.js';
 import { notify } from './_hakim.js';
 import { googleToken } from './_ga.js';
 import { GSC_SCOPES, googleIndexed, indexNow, parseArticle, rawFile, resubmitSitemap } from './_blog.js';
@@ -154,6 +155,7 @@ async function sitemapUrls() {
 async function treg(endpoint, params, { max = 0.05, timeout = 70000 } = {}) {
   const tok = process.env.TREG_TOKEN;
   if (!tok) throw new Error('notoken');
+  await guardBudget('rashid', 'rashid.day'); // «Доли бюджета»: Treg is in the share too
   const r = await fetch(`https://treg.to/call/${endpoint}`, {
     method: 'POST', headers: { 'X-Treg-Token': tok, 'X-Treg-Route-Max-Cost': String(max), 'Content-Type': 'application/json' },
     body: JSON.stringify(params), signal: AbortSignal.timeout(timeout),

@@ -231,6 +231,8 @@ export function kzChecks(d, rate = 0.86, now = new Date()) {
   }
   const mm = monthMoney(d, m, rate, now);
   const top = mm.lines.slice(0, 2).map((l) => `${l.name} ${money(l.fc)}`).join(', ');
+  // «Добавить $50 к месяцу» (Хазин → Бюджет, 09.12.2026) raises this month's cap
+  if (L.month != null && L.month > 0) L.month = n(L.month) + n(d.cfg?.rules?.bud?.add?.[m]);
   if (L.month != null && L.month > 0) {
     if (mm.spent > L.month) out.push({ key: `month:${m}:r`, level: 'r', title: `Бюджет месяца превышен: ${money(mm.spent)} из ${money(L.month)}`, text: `К концу месяца выйдет ≈ ${money(mm.forecast)}. Больше всего: ${top}.` });
     else if (mm.forecast > L.month) out.push({ key: `month:${m}:y`, level: 'y', title: `К концу месяца выйдет ≈ ${money(mm.forecast)}, бюджет ${money(L.month)}`, text: `Сейчас ушло ${money(mm.spent)}. Больше всего: ${top}.` });

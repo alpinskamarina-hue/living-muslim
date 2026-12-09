@@ -2,7 +2,7 @@
 export interface KzService { k: string; name: string; why: string; kind: 'plan' | 'prepaid' | 'usage' | 'fee' | 'year' | 'free'; usd: number | null; cur: '$' | '€'; next_at: string | null; mail: 'hello' | 'gmail' | 'other' | 'none'; auto: boolean; on: boolean; sort: number; note: string }
 export interface KzEntry { id: number; at: string; k: string; kind: 'spend' | 'topup' | 'income'; usd: number; cur: '$' | '€'; every: 'once' | 'month' | 'year'; note: string; pic: boolean }
 export interface KzPicItem { k: string; name: string; kind: string; level: string; value: string; sub?: string; note?: string; charge?: number; usage?: number; over?: number; next?: string; cost?: number; budget?: number; balance?: number; used?: number }
-export interface KzAlert { id: number; at: string; level: 'r' | 'y' | 'i'; title: string; text: string }
+export interface KzAlert { id: number; key?: string; at: string; level: 'r' | 'y' | 'i'; title: string; text: string }
 export interface KzLim { month?: number | null; team_day?: number | null; app_day?: number | null; pre?: number | null; due?: 'tell' | 'off'; spike?: 'tell' | 'off'; mail?: 'tell' | 'off' }
 export interface KzFin {
   now: string; services: KzService[]; entries: KzEntry[];
