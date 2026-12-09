@@ -9,6 +9,7 @@ import { TaskOffer } from './RashidInbox';
 import { khabarRemember } from '../khabar';
 import { bashirCfgSet, bashirLoad } from '../bashir';
 import { mhCfgSet, mhLoad } from '../muhtasib';
+import { AiWork } from './Prog';
 
 export type AskAgent = 'khadija' | 'katiba' | 'amin' | 'khazin' | 'khabar' | 'bashir' | 'safir' | 'kutubi' | 'muhtasib' | 'fb';
 
@@ -104,7 +105,7 @@ export function AgentAsk({ agent, onRule }: { agent: AskAgent; onRule?: () => vo
           {l.task && <TaskOffer task={l.task} from={`chat:${agent}`} />}
         </div>
       ))}
-      {busy && <p className="her">Думаю… (до 30 секунд)</p>}
+      {busy && <AiWork steps={['Получил вопрос', 'Смотрю свои данные и пишу ответ']} now={1} typical="обычно до 30 с" />}
       {!lines.length && <div className="kt-chips">{CHIPS[agent].map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}</div>}
       {lines.length > 0 && <button type="button" className="link-btn" onClick={() => setLines([])}>Начать заново</button>}
       <form className={`hk-input${mic.rec ? ' rec' : ''}`} onSubmit={(e) => { e.preventDefault(); void ask(q); }}>

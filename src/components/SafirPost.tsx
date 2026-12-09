@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { prayerTimes } from '../prayer';
 import type { Settings } from '../types';
 import { TeamFace } from './TeamFace';
+import { AiWork } from './Prog';
 import {
   SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
   sfTgEdited, sfTgHtml, sfYt, SF_DEF_VIDEO, SF_SRC, type SafirState, type SfItem, type SfPlat,
@@ -279,7 +280,7 @@ export function Fix({ x, onSaved }: { x: SfItem; onSaved: () => void }) {
   return (
     <div className="kt-fix">
       {say && <p className="her"><TeamFace id="safir" size={20} />{say}</p>}
-      {busy && <p className="her">Переписываю…</p>}
+      {busy && <AiWork steps={['Получил правку', 'Переписываю']} now={1} typical="обычно до 30 с" />}
       <div className="kt-chips">{(x.kind === 'reel' ? FIX_REEL : sfIsIg(x) ? FIX_IG : FIX_TG).map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}
         <button type="button" disabled={busy} onClick={() => ask('', true)}>Написать заново</button></div>
       <form className="hk-input" onSubmit={(e) => { e.preventDefault(); void ask(q); }}>

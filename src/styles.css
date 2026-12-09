@@ -11050,3 +11050,8 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .bk-prog .prg-steps { border: 0; padding: 0; background: none; }
 .st-up { padding: 0 16px 8px; }
 .up-pg { padding: 6px 14px 0; }
+.prg-ai { max-width: 290px; }
+.prg-ai .prg-steps { padding: 9px 12px; }
+.prg-ai .prg-st { font-size: 13px; padding: 4px 0; }
+.fp-aiw { max-width: 320px; margin: 18px auto 6px; width: 100%; }
+.bk-aiw { max-width: none; margin: 10px 0; }

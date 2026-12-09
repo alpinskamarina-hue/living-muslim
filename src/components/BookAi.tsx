@@ -12,7 +12,8 @@ import { askAssistant } from './Assistant';
 import { Md } from './Summaries';
 import { uid } from '../store';
 import { addDays, dayKey } from '../dates';
-import { _t, _tj } from '../i18n';
+import { _t, _tj, LOC } from '../i18n';
+import { AiWork } from './Prog';
 import { track } from '../usage';
 
 type Update = (fn: (s: AppState) => AppState) => void;
@@ -226,6 +227,7 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
   const a = book.ai?.[i];
   const [tab, setTab] = useState<'retell' | 'main' | 'diagram' | 'cards'>('retell');
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<{ n: number; w?: number }>({ n: 0 });
   const [err, setErr] = useState('');
   const [note, setNote] = useState('');
   const [noting, setNoting] = useState(false);
@@ -234,8 +236,8 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
 
   const make = async () => {
     if (retellsLeft(state) === 0) { setErr(ERR.month()); return; }
-    setBusy(true); setErr('');
-    const r = await retellChapter(book, i, state.settings.aiYou);
+    setBusy(true); setErr(''); setStep({ n: 0 });
+    const r = await retellChapter(book, i, state.settings.aiYou, (n, w) => setStep({ n, w }));
     setBusy(false);
     if (r.error || !r.ai) {
       setErr(ERR[r.error ?? 'busy']());
@@ -284,7 +286,7 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
         <button type="button" onClick={() => onOriginal(c.p)}>{_t("Оригинал ›")}</button>
       </div>
       <div className="b-read sum-read bk-read">
-        {busy && <div className="bk-wait"><i className="bk-spin" /><b>{_t("ИИ читает главу…")}</b><small>{_t("Обычно 20–40 секунд. Можно не закрывать экран.")}</small></div>}
+        {busy && <AiWork cls="bk-aiw" steps={[step.w ? _t("Достал текст главы ({0} слов)", step.w.toLocaleString(LOC)) : _t("Достаю текст главы"), _t("ИИ читает главу и пишет пересказ, главное и карточки")]} now={step.n} typical={_t("обычно 20–40 с")} />}
         {err && !busy && (
           <div className="bk-wait"><p className="q-msg">{err}</p>
             <div className="row2 light"><button type="button" onClick={() => void make()}>{_t("Попробовать ещё раз")}</button><button type="button" onClick={() => onOriginal(c.p)}>{_t("Читать оригинал")}</button></div>

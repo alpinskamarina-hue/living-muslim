@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TeamFace } from './TeamFace';
+import { AiWork } from './Prog';
 import {
   LN_ACCEPT, LN_KIND, LN_NAME, LN_SUGGEST, LN_TEAM, learnAdd, learnDecide, learnDoc, learnFileText, learnLoad, learnReread, learnRule, lnCounts, lnN, lnVerb,
   type LnAgent, type LnDoc, type LnKind, type LnRule, type LnState, type LnSuggest,
@@ -183,7 +184,7 @@ function Doc({ d, rules, reload, onBack }: { d: LnDoc; rules: LnRule[]; reload: 
         {d.why && <p className="aln-why"><b>Почему {d.kind === 'good' ? 'хорошо' : d.kind === 'bad' ? 'плохо' : ''}:</b> {d.why}</p>}
       </div>
       {d.status === 'error' && <p className="aln-err">{d.note || 'Не дочитал.'}</p>}
-      {busy === 'read' && <p className="aln-wait">{lnVerb(d.agent, 'Читает', 'Читает')}… большой файл занимает до 1–2 минут.</p>}
+      {busy === 'read' && <AiWork steps={[lnVerb(d.agent, 'Получил материал', 'Получила материал'), 'Читаю, пересказываю и выделяю 3–5 правил']} now={1} typical="большой файл до 1–2 мин" />}
       {d.summary.length > 0 && (
         <>
           <div className="aln-sec">Что {lnVerb(d.agent, 'я понял', 'я поняла')}</div>

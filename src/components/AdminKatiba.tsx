@@ -8,6 +8,7 @@ import type { PostCardPic } from '../posts';
 import { BlogReview } from './AdminBlogReview';
 import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
+import { AiWork } from './Prog';
 
 // «Для владельца» → Катиба (05.12.2026): «Марьям Катиба», the owner's Марьям who leads the main circle «Living Muslim».
 // Every morning at 07:30 Amsterdam she prepares 2–3 drafts (api/_katiba.js); here the owner presses «Опубликовать»,
@@ -131,7 +132,7 @@ function Fix({ d, onSaved, onClose }: { d: Draft; onSaved: (d?: Draft) => void; 
   return (
     <div className="kt-fix">
       {lines.map((l, i) => <p key={i} className={l.me ? 'me' : 'her'}>{!l.me && <KatibaFace size={20} />}{l.t}</p>)}
-      {busy && <p className="her">Переписываю на двух языках…</p>}
+      {busy && <AiWork steps={['Получила правку', 'Переписываю на двух языках']} now={1} typical="обычно до минуты" />}
       <div className="kt-chips">
         {CHIPS.map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}
       </div>

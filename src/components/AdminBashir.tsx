@@ -8,6 +8,7 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
+import { AiWork } from './Prog';
 import {
   BS_OFF, BS_PLAT, BS_PLATS, BS_TOPIC, bashirAct, bashirCfgSet, bashirEdit, bashirLoad, bashirOp, bsMode, bsText, bsWaiting,
   type BashirState, type BsCfg, type BsItem, type BsPlat,
@@ -71,7 +72,7 @@ function Fix({ x, onSaved }: { x: BsItem; onSaved: () => void }) {
   return (
     <div className="kt-fix">
       {lines.map((l, i) => <p key={i} className={`${l.me ? 'me' : 'her'}${l.mem ? ' bs-mem' : ''}`}>{!l.me && !l.mem && <TeamFace id="bashir" size={20} />}{l.mem ? `✓ ${l.t}` : l.t}</p>)}
-      {busy && <p className="her">Переписываю…</p>}
+      {busy && <AiWork steps={['Получил правку', 'Переписываю']} now={1} typical="обычно до 30 с" />}
       <div className="kt-chips">{FIX_CHIPS.map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}</div>
       <form className={`hk-input${mic.rec ? ' rec' : ''}`} onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
         <textarea value={q} rows={1} maxLength={600} onChange={(e) => setQ(e.target.value)} placeholder={mic.rec ? 'Говори…' : 'Напиши или скажи, что изменить…'} />
