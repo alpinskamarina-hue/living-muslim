@@ -11048,4 +11048,10 @@ export const EN: Record<string, string> = {
   "Видят мой город": "My city sees it",
   "Когда срок выйдет, пункт скроется сам. Номер телефона и почта в профиле не показываются никогда: связь только через чат в приложении.": "When the time is up, the item hides by itself. Your phone and email are never shown: contact goes only through the app's chat.",
   "подсказывает:": "suggests:",
+  // Мухтасиб проверяет посты «для всех» сам (10.12.2026)
+  "твои круги видят сразу, остальные после проверки Мухтасибом, обычно до минуты": "your circles see it at once, everyone else after Muhtasib's check, usually within a minute",
+  "⏳ Мухтасиб проверяет пост. Пока видят только твои круги.": "⏳ Muhtasib is checking the post. For now only your circles see it.",
+  "После изменения пост снова проверит Мухтасиб, обычно до минуты.": "After the change Muhtasib checks the post again, usually within a minute.",
+  "Пост опубликован для всех.": "The post is published for everyone.",
+  "Пост опубликован в твоих кругах. Мухтасиб проверяет его для всех…": "The post is published in your circles. Muhtasib is checking it for everyone…",
 };

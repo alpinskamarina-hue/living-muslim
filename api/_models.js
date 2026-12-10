@@ -67,6 +67,7 @@ export const TASKS = {
   'kutubi.find': { agent: 'kutubi', name: 'Выбрать книги из открытых библиотек', about: 'Из найденных свободных книг отобрать подходящие.', def: 'haiku', rec: 'haiku', trial: true },
   'muhtasib.cases': { agent: 'muhtasib', name: 'Разобрать жалобы и посты', about: 'Предложить решение. Срочное всё равно перепроверяет Opus.', def: 'sonnet', rec: 'haiku', people: true, trial: true },
   'muhtasib.urgent': { agent: 'muhtasib', name: 'Перепроверить срочное', about: 'Чтобы шутка не разбудила тебя ночью.', def: 'opus', rec: 'opus', people: true },
+  'muhtasib.upost': { agent: 'muhtasib', name: 'Пост «для всех» в Ленте', about: 'Сразу после отправки: чисто — всем, сомнение — к тебе.', def: 'sonnet', rec: 'sonnet', people: true },
   'muhtasib.look': { agent: 'muhtasib', name: 'Фото: никах, документы гидов, халяль', about: 'Чувствительно, ошибка дорогая.', def: 'sonnet', rec: 'sonnet', people: true },
   'agent.ask': { agent: 'team', name: '«Спросить» у Хадиджи, Катибы, Амина, Хазина, Хабара, Башира, Мухтасиба', def: 'sonnet', rec: 'sonnet' },
   'learn.read': { agent: 'team', name: '«Обучение»: материал → правила', def: 'sonnet', rec: 'sonnet' },

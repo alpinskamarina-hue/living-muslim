@@ -62,6 +62,14 @@ export type UPostsApi = ReturnType<typeof useUPosts>;
 export const upostAdd = (body: string, circles: string[], all: boolean, photo?: { mime: string; b64: string } | null, up?: (f: number) => void) =>
   cloudRpcProg<{ r: string; id?: number; status?: string }>('lm_upost_add', { ...me(), p_body: body, p_circles: circles, p_all: all, p_mime: photo?.mime ?? null, p_b64: photo?.b64 ?? null }, { up })
     .catch(() => ({ r: 'error' } as { r: string; id?: number; status?: string }));
+/** A post «для всех» was sent: Мухтасиб reads it now (api/_upostAuto.js). True when he showed it to everyone. */
+export const upostHandOver = async (id: number): Promise<boolean> => {
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'upost_auto', id }), signal: AbortSignal.timeout(40000) });
+    const j = (await r.json()) as { r?: string };
+    return new RegExp(`(^|, )${id} ok(,|$)`).test(j.r ?? '');
+  } catch { return false; }
+};
 export const upostSet = (id: number, act: 'edit' | 'del', body = '') => call<boolean>('lm_upost_set', { p_id: id, p_act: act, p_body: body }).catch(() => false);
 export const upostReact = (id: number, e: UpRx) => call<UPost | null>('lm_upost_react', { p_id: id, p_emoji: e }).catch(() => null);
 export const upostReport = (id: number) => call<boolean>('lm_upost_report', { p_id: id }).catch(() => false);
