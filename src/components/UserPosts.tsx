@@ -8,7 +8,7 @@ import { myCircles, ensureMe, signupName, cloudMe, isDm } from '../cloud';
 import { avatarUrl } from '../avatar';
 import { RxRow, type Rx8 } from './Reactions';
 import { shrinkPhoto } from '../posts';
-import { upostAdd, upostPhoto, upostReact, upostReport, upostSet, type UPost } from '../userPosts';
+import { upostAdd, upostHandOver, upostPhoto, upostReact, upostReport, upostSet, type UPost } from '../userPosts';
 
 const MIXED_OK = new Set(['sisters', 'family']);
 
@@ -46,8 +46,8 @@ const ERR: Record<string, string> = {
   auth: _t("Сначала войди в приложение."),
 };
 
-/** «Новый пост»: text up to 1000, one photo; «Мои круги» (at once) or «Все в Living Muslim» (after the owner's check). */
-export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFirst: boolean; sister: boolean; onClose: () => void; onDone: (status: string) => void }) {
+/** «Новый пост»: text up to 1000, one photo; «Мои круги» (at once) or «Все в Living Muslim» (Мухтасиб reads it in seconds; doubt → the owner). */
+export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFirst: boolean; sister: boolean; onClose: () => void; onDone: (status: string, id: number) => void }) {
   const circles = myCircles().filter((c) => !isDm(c.code));
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<{ mime: string; b64: string; url: string } | null>(null);
@@ -76,7 +76,7 @@ export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFir
     setUp(null);
     const r = await upostAdd(body.trim(), chosen, all, photo ? { mime: photo.mime, b64: photo.b64 } : null, photo ? setUp : undefined);
     setBusy(false); setUp(null);
-    if (r.r === 'ok') { onDone(r.status || 'live'); history.back(); return; }
+    if (r.r === 'ok') { onDone(r.status || 'live', r.id ?? 0); history.back(); return; }
     setMsg(ERR[r.r] ?? _t("Не получилось. Проверь интернет и попробуй ещё раз."));
   };
   const ready = (body.trim().length >= 2 || !!photo) && (chosen.length > 0 || all);
@@ -108,7 +108,7 @@ export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFir
             <i /><span><b>{_t("Мои круги")}</b><small>{_t("видят сразу")}</small></span>
           </button>
           <button type="button" aria-pressed={all} onClick={() => setAll(true)}>
-            <i /><span><b>{_t("Все в Living Muslim")}</b><small>{_t("твои круги видят сразу, остальные после проверки командой")}</small></span>
+            <i /><span><b>{_t("Все в Living Muslim")}</b><small>{_t("твои круги видят сразу, остальные после проверки Мухтасибом, обычно до минуты")}</small></span>
           </button>
         </div>
         {circles.length > 0 && (
@@ -145,7 +145,7 @@ export function UPostCard({ p, onChange, onGone, onReply }: { p: UPost; onChange
   const src = p.in.length ? _tj("из круга «{0}»", p.in[0].title) : p.aud === 'all' ? _t("для всех") : _t("мои круги");
   const react = async (e: Rx8) => { const r = await upostReact(p.id, e); if (r) onChange(r); };
   const status = p.mine && p.aud === 'all'
-    ? p.status === 'review' ? _t("⏳ На проверке у команды. Пока видят только твои круги.")
+    ? p.status === 'review' ? _t("⏳ Мухтасиб проверяет пост. Пока видят только твои круги.")
       : p.status === 'circles' ? _t("Команда оставила этот пост только для твоих кругов.") : ''
     : '';
   return (
@@ -168,11 +168,15 @@ export function UPostCard({ p, onChange, onGone, onReply }: { p: UPost; onChange
       {edit !== null ? (
         <div className="ps-edit">
           <textarea value={edit} rows={4} maxLength={1000} onChange={(e) => setEdit(e.target.value)} />
-          {p.aud === 'all' && p.status === 'ok' && <p className="tiny">{_t("После изменения пост снова уйдёт на проверку.")}</p>}
+          {p.aud === 'all' && p.status === 'ok' && <p className="tiny">{_t("После изменения пост снова проверит Мухтасиб, обычно до минуты.")}</p>}
           <div className="oc-row">
             <button type="button" className="ghost-btn" onClick={() => setEdit(null)}>{_t("Отмена")}</button>
             <button type="button" className="pri-btn" disabled={edit.trim().length < 2} onClick={async () => {
-              if (await upostSet(p.id, 'edit', edit)) { onChange({ ...p, body: edit.trim(), edited: true, status: p.aud === 'all' && p.status === 'ok' ? 'review' : p.status }); setEdit(null); }
+              if (await upostSet(p.id, 'edit', edit)) {
+                const again = p.aud === 'all' && p.status === 'ok';
+                onChange({ ...p, body: edit.trim(), edited: true, status: again ? 'review' : p.status }); setEdit(null);
+                if (again) upostHandOver(p.id).then((ok) => { if (ok) onChange({ ...p, body: edit.trim(), edited: true, status: 'ok' }); });
+              }
               else setNote(ERR.link);
             }}>{_t("Сохранить")}</button>
           </div>

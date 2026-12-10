@@ -7,7 +7,7 @@ import { _t, _tj } from '../i18n';
 import { usePosts, postSeen, markPostSeen, type Post } from '../posts';
 import { PostFeed } from './Posts';
 import { useSec } from '../usage';
-import { useUPostsReady, useUPosts } from '../userPosts';
+import { upostHandOver, useUPostsReady, useUPosts } from '../userPosts';
 import { ComposeBar, UPostCompose, UPostCard } from './UserPosts';
 import { IntentsFeed } from './Person';
 import { intentsFeed, type FeedItem } from '../person';
@@ -78,7 +78,14 @@ export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, on
       ) : postsOn ? <PostFeed code={null} api={api} place={only === 'all' ? undefined : (only as 'news' | 'team')} seenKey={only === 'news' ? 'news' : 'common'} empty={empty} extra={only === 'all' ? people : undefined} />
         : <p className="tiny oc-pad">{_t("Лента появится, когда заработают посты.")}</p>}
       {compose && <UPostCompose photoFirst={compose.photo} sister={sister} onClose={() => setCompose(null)}
-        onDone={(st) => { ups.load(); setSent(st === 'review' ? _t("Пост опубликован в твоих кругах. Для всех он появится после проверки командой.") : _t("Пост опубликован в твоих кругах.")); setTimeout(() => setSent(''), 6000); }} />}
+        onDone={(st, id) => {
+          ups.load();
+          if (st === 'ok') { setSent(_t("Пост опубликован для всех.")); setTimeout(() => setSent(''), 6000); return; }
+          if (st !== 'review') { setSent(_t("Пост опубликован в твоих кругах.")); setTimeout(() => setSent(''), 6000); return; }
+          // «Все в Living Muslim»: Мухтасиб reads it now; clean → for everyone in seconds
+          setSent(_t("Пост опубликован в твоих кругах. Мухтасиб проверяет его для всех…"));
+          upostHandOver(id).then((ok) => { ups.load(); setSent(ok ? _t("Пост опубликован для всех.") : _t("Пост опубликован в твоих кругах. Для всех он появится после проверки командой.")); setTimeout(() => setSent(''), 6000); });
+        }} />}
       {openOn && (
         <button type="button" className="cf-together" onClick={onTogether}>
           <IcT t={_t("☪ Общий круг: хатм месяца и просьбы о дуа")} /><em>›</em>

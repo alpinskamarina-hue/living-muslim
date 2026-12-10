@@ -27,6 +27,7 @@ import { taskShip } from './_task_pr.js';
 import { learnOwner } from './_learn.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
+import { upostAuto } from './_upostAuto.js';
 import { take as rlTake } from './_rl.js';
 import { secOwner } from './_security.js';
 
@@ -384,6 +385,12 @@ export default async function handler(req, res) {
   // A visitor on the landing or /investors: no sign-in, no tools (api/_guest.js).
   if (b.guest === true) return guest(req, res, b, AI.guest, HAIKU, logUsage);
 
+  // A post «для всех» was just sent (the author may have no Supabase sign-in, so before the sign-in check; only waiting posts are read): Мухтасиб reads it now (api/_upostAuto.js); clean → for everyone in seconds.
+  if (b.op === 'upost_auto') {
+    const id = Number(b.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'id' });
+    return res.status(200).json({ r: await upostAuto(process.env.PUSH_SECRET, AI.muhtasib, id).catch((e) => `error ${String(e?.message || e).slice(0, 80)}`) });
+  }
   const token = str((req.headers.authorization || '').replace(/^Bearer\s+/i, ''), 4000);
   const user = await who(token).catch(() => undefined);
   if (user === undefined) return res.status(502).json({ error: 'auth' });
