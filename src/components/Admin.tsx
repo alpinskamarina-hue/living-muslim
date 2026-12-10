@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Ic } from './LIcon';
 import { halalDecide, halalQueue, type QueueItem } from '../halalCloud';
 import { guideDecide, guideQueue, guideReportDone, guideReports, type GuideReport, type QueueGuide } from '../guides';
-import { accessToken, authMe } from '../auth';
+import { adminCall as call, NOTRACK, useIsAdmin } from '../isAdmin';
+export { useIsAdmin };
 import { AdminCourses } from './AdminCourses';
 import { AdminSections } from './AdminSections';
 import { AdminServices } from './AdminServices';
@@ -10,13 +11,9 @@ import { AdminNikah } from './AdminNikah';
 import { AdminGa } from './AdminGa';
 import { OwnerHQ } from './OwnerHQ';
 import type { ManualKey } from '../hq';
-import { setOwner } from '../plan';
 
 // Owner analytics: who comes, from where, on what, and what they do. Shown only to emails listed in lm_admins.
 // The numbers come from lm_admin_stats, which checks the signed-in email on the server.
-
-const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
-const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 interface KN { k: string; n: number }
 interface Stats {
@@ -29,29 +26,6 @@ interface Stats {
   errors?: Record<string, string>;
 }
 
-async function call<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
-  const t = await accessToken();
-  if (!t) return null;
-  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
-  if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.message || j.hint || ''; } catch { /* */ } throw new Error(`${r.status} ${m}`.trim()); }
-  return (await r.json()) as T;
-}
-
-const CACHE = 'lm.admin';
-/** True when the signed-in email is an owner. Remembered for the session so the menu row does not flicker. */
-export function useIsAdmin(): boolean {
-  const [ok, setOk] = useState(() => { try { return sessionStorage.getItem(CACHE) === '1'; } catch { return false; } });
-  useEffect(() => {
-    if (!authMe()) { setOk(false); setOwner(false); return; }
-    call<boolean>('lm_is_admin', {}).then((v) => { setOk(Boolean(v)); if (v !== null) setOwner(Boolean(v)); if (v) notTrackDefault(); try { sessionStorage.setItem(CACHE, v ? '1' : '0'); } catch { /* */ } }).catch(() => { /* server without admin.sql yet */ });
-  }, []);
-  return ok;
-}
-
-// The owner's own phone is not counted in visits (public/hit.js reads lm.notrack). On by default for the owner;
-// '0' means he switched it off himself, so it is left alone.
-const NOTRACK = 'lm.notrack';
-function notTrackDefault() { try { if (localStorage.getItem(NOTRACK) === null) localStorage.setItem(NOTRACK, '1'); } catch { /* */ } }
 const WHY: Record<string, string> = { robot: '🤖 Роботы (автоматические браузеры)', dc: '🏭 Дата-центры (почти всегда роботы)', test: '🧪 Тестовые ссылки', me: '🙋 Твой телефон' };
 interface Other { why: KN[]; places: KN[] }
 

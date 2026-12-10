@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/builtins.mjs && tsc --noEmit && vite build && node scripts/landing.mjs && node scripts/blog.mjs",
+    "build": "node scripts/builtins.mjs && tsc --noEmit && vite build && node scripts/precache.mjs && node scripts/landing.mjs && node scripts/blog.mjs",
     "build:single": "node scripts/builtins.mjs && tsc --noEmit && SINGLE=1 vite build && node scripts/landing.mjs && node scripts/blog.mjs",
     "preview": "vite preview"
   },

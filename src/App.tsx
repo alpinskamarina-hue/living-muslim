@@ -79,7 +79,7 @@ import type { GoTo } from './guide';
 import { usePlan, dueSheet, PRO_EVENT } from './plan';
 import { dayPlan, goalsWaiting } from './dayplan';
 import { TrialDial, PlanSheet } from './components/Plan';
-import { useIsAdmin } from './components/Admin';
+import { useIsAdmin } from './isAdmin';
 import { inTeamCached } from './team';
 import { _t, _tj } from './i18n';
 import { PathChoice, PathToday, PATH_EVENT, type PathView } from './components/NewPath';
