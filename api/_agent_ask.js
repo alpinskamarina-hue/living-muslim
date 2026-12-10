@@ -56,7 +56,12 @@ export async function agentAsk(res, b, token, clients) {
   if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) return res.status(403).json({ error: 'owner' });
   const q = String(b.q || '').trim().slice(0, 1500);
   if (!q) return res.status(400).json({ error: 'q' });
-  let data = await rpc(a.fn[0], a.fn[1], token).catch((e) => ({ unavailable: String(e?.message || e).slice(0, 80) }));
+  let data = await rpc(a.fn[0], a.fn[1], token).catch((e) => {
+    const t = String(e?.message || e);
+    // the server answers a task as the owner only through the functions named in lm_team_owner_call (supabase/team-owner-call-2.sql)
+    if (/fn not allowed/.test(t)) return { unavailable: `${a.fn[0]}: не запущен supabase/team-owner-call-2.sql (сервер не может читать эти данные от имени владельца)` };
+    return { unavailable: t.slice(0, 80) };
+  });
   // Хадиджа sees all the tasks between the assistants (who gave, to whom, status «ok» = ждёт, «took» = взял, «done»).
   if (b.agent === 'khadija') {
     const tasks = (await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null))?.tasks?.list || [];
