@@ -17,6 +17,8 @@ export interface Habit {
   createdAt: string; // YYYY-MM-DD
   /** Hijri year: a habit taken on only for that Ramadan. */
   ramadan?: number;
+  /** «Смысл аята» habits: the ayah being studied now (src/meaning.ts). order: the prayer order (al-Fatiha, then short surahs). n: ayahs understood. */
+  study?: { s: number; a: number; order: boolean; n?: number };
 }
 
 export type MethodId =
@@ -161,6 +163,8 @@ export interface AppState {
   quits?: import('./quit').Quit[];
   /** «Моя мечеть», jamaat times, the Today card switch, Friday sunnah ticks. Position and search results stay on the phone. */
   mosque?: import('./mosques').MosqueSettings;
+  /** «Смысл аята»: what the person wrote they understood, by «surah:ayah». */
+  ayahNotes?: Record<string, string>;
   quran?: { surah: number; ayah: number; translation: boolean; size: number; lang?: 'ru' | 'en' | 'tr'; /** Reading in Russian or Latin letters under the Arabic; missing means on. */ tr?: boolean; /** Listening: reciter id (src/quranAudio.ts), favourite reciters, speed. */ reciter?: string; fav?: string[]; rate?: number; /** The chosen MP3Quran reciter, kept so it works without loading their list. */ mq?: import('./quranAudio').Reciter };
   langs?: LangState;
   /** from: the day the learner started at (first-run level question, 05.12.2026); days before it are open. */
