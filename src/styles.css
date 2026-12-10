@@ -11177,3 +11177,39 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .os-grp small { font-size: 12px; color: var(--ink-2); }
 .os-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .os-chips button { border: 1px solid var(--line); background: var(--um-glass, var(--surface)); color: var(--ink); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 12.5px; font-weight: 600; }
+
+/* ===== Доска задач: Канбан / Список (10.12.2026, mockup /mnt/project-files/task-kanban). Prefix tk-kb-, tk-view ===== */
+.tk-view-row { display: flex; justify-content: flex-end; }
+.tk-view { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
+.tk-view button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 800; padding: 6px 12px; border-radius: 9px; white-space: nowrap; cursor: pointer; }
+.tk-view button[aria-selected='true'] { background: var(--surface); color: var(--green-2); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.tk-kb-wrap { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tk-kb-chips { display: flex; gap: 5px; }
+.tk-kb-chips button { flex: 1; border: 0; font: inherit; font-size: 11px; font-weight: 800; color: var(--ink-2); background: color-mix(in srgb, var(--ink) 7%, var(--surface)); border-radius: 10px; padding: 5px 2px; line-height: 1.2; cursor: pointer; }
+.tk-kb-chips button b { display: block; font-size: 15px; color: var(--ink); }
+.tk-kb-chips button.bad b { color: #c0503a; } .tk-kb-chips button.me b { color: color-mix(in srgb, #8a5a00 85%, var(--ink)); } .tk-kb-chips button.ok b { color: var(--green-2); }
+.tk-kb-chips button[aria-selected='true'] { background: var(--green-2); color: #fff; }
+.tk-kb-chips button[aria-selected='true'] b { color: #fff; }
+.tk-kb { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.tk-kb::-webkit-scrollbar { display: none; }
+.tk-kb-col { flex: 0 0 88%; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; min-width: 0; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); border-radius: 14px; padding: 8px; align-self: flex-start; }
+.tk-kb-col > header { display: flex; align-items: center; gap: 6px; padding: 2px 4px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--ink-2); }
+.tk-kb-col > header em { font-style: normal; margin-left: auto; background: var(--surface); border-radius: 9px; padding: 1px 8px; color: var(--ink); }
+.tk-kb-col.bad > header, .tk-kb-col.bad > header em { color: #c0503a; }
+.tk-kb-col.me > header em { color: color-mix(in srgb, #8a5a00 85%, var(--ink)); }
+.tk-kb-col.ok > header em { color: var(--green-2); }
+.tk-kb-empty { margin: 6px 4px; font-size: 11.5px; color: var(--ink-2); text-align: center; }
+.tk-kb-more { align-self: flex-start; font-size: 12.5px; }
+.tk-kb-card { padding: 8px 10px; border-radius: 12px; gap: 5px; }
+.tk-kb-card .tk-h { font-size: 11.5px; }
+.tk-kb-card .tk-t { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tk-kb-card .tk-where { font-size: 11.5px; padding: 4px 8px; }
+.tk-kb-card .tk-acts { gap: 6px; }
+.tk-kb-card .tk-acts button, .tk-kb-open { flex: 1; font-size: 12px; padding: 6px 4px; }
+.tk-kb-open { text-align: center; font-weight: 800; border-radius: 11px; border: 1.5px solid var(--green-2); color: var(--green-2); text-decoration: none; }
+@container (min-width: 640px) {
+  .tk-kb-chips { display: none; }
+  .tk-kb { overflow: visible; display: grid; grid-template-columns: repeat(var(--tk-kb-n, 4), minmax(0, 1fr)); align-items: start; }
+  .tk-kb.tk-kb-3 { --tk-kb-n: 3; }
+  .tk-kb-col { min-height: 220px; }
+}
