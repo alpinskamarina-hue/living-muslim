@@ -11193,3 +11193,48 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .mh-nkr-add { display: flex; gap: 6px; margin-top: 6px; }
 .mh-nkr-add input { flex: 1; border: 1.5px dashed var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 12.5px; background: transparent; color: var(--ink); }
 .mh-nkr-add > button { flex: 0 0 46px; width: 46px; min-width: 0; padding: 6px 0; }
+/* Умра 10.12: «40 → 0 → 40» — сегмент режима, задание дня, неделя, сроки пути, «на месте» одним полотном */
+.um-stg { display: flex; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 2px; margin: 0 0 6px; }
+.um-stg button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 9px 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.um-stg button[aria-pressed="true"] { background: var(--green-2); color: #fff; font-weight: 800; }
+.um-app.um-dk .um-stg button[aria-pressed="true"] { background: var(--gold); color: #1d1606; }
+.uq-gold { display: grid; gap: 8px; }
+.uq-gold > button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 18px; padding: 14px 16px; background: linear-gradient(135deg, #d9ad55, #b5832a); color: #1d1606; box-shadow: 0 6px 16px rgba(181, 131, 42, .35); font: inherit; }
+.uq-gold > button > span { display: grid; min-width: 0; }
+.uq-gold em { font-style: normal; font-size: 10.5px; letter-spacing: .08em; font-weight: 800; opacity: .75; text-transform: uppercase; }
+.uq-gold b { font-size: 16px; margin-top: 2px; }
+.uq-gold small { font-size: 12px; opacity: .8; margin-top: 2px; }
+.uq-gold i { font-style: normal; font-size: 22px; font-weight: 700; flex: none; }
+.uq-gold.done > button { background: var(--um-glass, var(--surface)); color: var(--ink); border: 1.5px solid var(--gold); box-shadow: none; }
+.uq-gold.done em { color: var(--gold); opacity: 1; }
+.uq-tick { border: 1px solid var(--gold); background: var(--gold-soft); color: var(--ink); border-radius: 12px; padding: 10px; font: inherit; font-weight: 700; }
+.uq-week > span { display: grid; gap: 8px; width: 100%; }
+.uq-week b { font-size: 13.5px; }
+.uq-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.uq-days i { aspect-ratio: 1; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.uq-days i.d { background: #2f9e66; color: #fff; }
+.uq-days i.t { background: var(--gold); color: #1d1606; }
+.uq-days i.f { opacity: .55; }
+.uq-week small, .uq .um-card > span > small { font-size: 12px; color: var(--ink-2); }
+.uq .um-card > span > b { display: block; }
+.uq-how > span { display: grid; gap: 8px; width: 100%; }
+.uq-how .mp-modes { margin: 0; }
+.uq-dates, .uq-again { border-color: var(--gold) !important; }
+.uq-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.uq-two .um-card { padding: 12px; align-items: flex-start; }
+.uq-two .um-card > span { display: grid; gap: 4px; min-width: 0; }
+.uq-two b { font-size: 13.5px; }
+.uq-story .af-story { padding: 8px 10px; font-size: 12.5px; margin-top: 4px; }
+.mp-tl .dl { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; padding-top: 10px; }
+.mp-tl .now .dl { padding-top: 6px; }
+.mp-tl .dl.red { color: #b8402f; font-weight: 700; }
+.os-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.os-cell { border: 1px solid var(--line); background: var(--um-glass, var(--surface)); color: var(--ink); border-radius: 16px; padding: 0; text-align: left; font: inherit; overflow: hidden; display: grid; }
+.os-cell .os-pray { background: none; padding: 12px; border-radius: 0; }
+.os-cell .os-pray.go { background: var(--green-2); }
+.os-cell .os-pray b { font-size: 14px; }
+.os-grp { padding: 12px; gap: 2px; align-content: start; }
+.os-grp b { font-size: 14px; }
+.os-grp small { font-size: 12px; color: var(--ink-2); }
+.os-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.os-chips button { border: 1px solid var(--line); background: var(--um-glass, var(--surface)); color: var(--ink); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 12.5px; font-weight: 600; }

@@ -407,6 +407,10 @@ export interface UmrahState {
   mode?: 'group' | 'solo' | 'agency' | 'dream';
   /** Where I am on the way, chosen by the person (never by the calendar): preparing, on site, back. */
   stage?: 'prep' | 'there' | 'after';
+  /** The 40-day programme: the day I started preparing, the day I came back, the days the task of the day was done. */
+  began?: string;
+  returned?: string;
+  days?: string[];
   /** The agency's name when I go with one. */
   agency?: string;
   /** The one readiness number (heart + tasks + money), kept so Goals and Practice show the same figure. */
