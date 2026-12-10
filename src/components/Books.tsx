@@ -10,8 +10,8 @@ import { AiBook, chapterGoal } from './BookAi';
 import { Reader } from './Reader';
 import { ProGate } from './Plan';
 import { isOwner, limitOf } from '../plan';
-import { booksLib, kbMine, kutubiLoad, kutubiOp, KB_TOPICS, KB_TOPIC, type KbAge, type LibBook } from '../kutubi';
-import { AUD_CHIPS, Cover, LibCard, LibRow, Shelf, TextSearch, ageOk, audOk, libHay, norm, type AudChip } from './BookShelves';
+import { booksLib, kbMine, kutubiLoad, type KbBook, kutubiOp, KB_TOPICS, KB_TOPIC, type KbAge, type LibBook } from '../kutubi';
+import { AUD_CHIPS, bookKey, Cover, LibCard, LibRow, Shelf, TextSearch, ageOk, audOk, libHay, norm, type AudChip } from './BookShelves';
 import { KB_AGES } from '../kutubi';
 import { _t, _tj, isEn } from '../i18n';
 import { ProgBar, ProgSteps, mb } from './Prog';
@@ -42,11 +42,16 @@ const LIB_TYPE: Record<string, string> = { pdf: 'application/pdf', epub: 'applic
 function useLibrary() {
   const [list, setList] = useState<LibBook[]>([]);
   const [mine, setMine] = useState<LibBook[]>([]);
+  const [every, setEvery] = useState<LibBook[]>([]); // the owner: every book of Кутуби (both shelves), for the sync
   useEffect(() => {
     void booksLib().then((x) => setList(x ?? []));
-    if (isOwner()) void kutubiLoad(365).then((s) => setMine(kbMine(s).map((b) => ({ id: b.id, title: b.title, author: b.author, year: b.year, lang: b.lang, genre: b.genre, about: b.about, url: b.file.url || '', kind: b.file.kind || 'pdf', size: b.file.size || 0, aud: b.aud, topic: b.topic, age: b.age })))).catch(() => {});
+    if (isOwner()) void kutubiLoad(365).then((s) => {
+      const one = (b: KbBook): LibBook => ({ id: b.id, title: b.title, author: b.author, year: b.year, lang: b.lang, genre: b.genre, about: b.about, url: b.file.url || '', kind: b.file.kind || 'pdf', size: b.file.size || 0, aud: b.aud, topic: b.topic, age: b.age, orig: b.orig, name: b.file.name });
+      setMine(kbMine(s).map(one));
+      setEvery((s?.books ?? []).filter((b) => b.status === 'ok').map(one));
+    }).catch(() => {});
   }, []);
-  return { list, mine };
+  return { list, mine, every };
 }
 
 /** After a file is picked: «Обычная книга» or «С пересказом ИИ», what kind of book, and a goal. */
@@ -122,6 +127,31 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
     const b = m ? { ...m, own: true } : lib.list.find((x) => x.id === wantB.current);
     if (b) { wantB.current = 0; setCard(b); track('books', 'lib_link'); }
   }, [lib.list, lib.mine]);
+
+
+  // Кутуби's sorting and the owner's fixes reach the books already on this phone: a book from the library (by id,
+  // or by its title before / after cleaning, or its file name) takes the clean title, author, «для кого» and theme (10.12).
+  useEffect(() => {
+    const src = [...lib.every, ...lib.list];
+    if (!src.length || !books.length) return;
+    const byId = new Map(src.map((b) => [b.id, b]));
+    const byKey = new Map<string, LibBook>();
+    for (const b of src) for (const k of [b.title, b.orig, b.name]) { const kk = bookKey(k); if (kk && !byKey.has(kk)) byKey.set(kk, b); }
+    const same = (a?: readonly string[], b?: readonly string[]) => (a ?? []).join() === (b ?? []).join();
+    const patches = new Map<string, Partial<BookMeta>>();
+    for (const m of books) {
+      const l = (m.libId && byId.get(m.libId)) || byKey.get(bookKey(m.title));
+      if (!l) continue;
+      const p: Partial<BookMeta> = {};
+      if (m.libId !== l.id) p.libId = l.id;
+      if (l.title && m.title !== l.title) p.title = l.title;
+      if ((l.author || '') !== (m.author || '')) p.author = l.author || undefined;
+      if ((l.topic || undefined) !== (m.topic || undefined)) p.topic = l.topic || undefined;
+      if (!same(l.aud, m.aud)) p.aud = l.aud?.length ? l.aud : undefined;
+      if (Object.keys(p).length) patches.set(m.id, p);
+    }
+    if (patches.size) update((s) => ({ ...s, books: (s.books ?? []).map((b) => (patches.has(b.id) ? { ...b, ...patches.get(b.id) } : b)) }));
+  }, [lib.every, lib.list, books.length]);
 
   const patchBook = (id: string, patch: Partial<BookMeta>) =>
     update((s) => ({ ...s, books: (s.books ?? []).map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
@@ -241,6 +271,13 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
   const myForChip = chip === 'all' ? [] : books.filter((b) => audOk(b.aud, chip));
   const topics = KB_TOPICS.map((t) => [t, libLeft.filter((b) => b.topic === t) as (LibBook & { own?: boolean })[]] as const).filter(([, l]) => l.length);
   const unsorted: (LibBook & { own?: boolean })[] = libLeft.filter((b) => !b.topic);
+  // my books sit on the shelves of their themes (✓✓); «Мои книги» on top: what I am reading, then the books without a theme
+  const myOf = (t: string) => books.filter((b) => b.topic === t);
+  const started = (b: BookMeta) => b.page > 1 || (b.read?.length ?? 0) > 0;
+  const myTop = (() => {
+    const l = [...books].reverse().filter((b) => started(b) || !b.topic || !(KB_TOPICS as string[]).includes(b.topic));
+    return l.length ? l : [...books].reverse();
+  })();
   const openLib = (b: LibBook & { own?: boolean }) => setCard(b);
   const readLib = (b: LibBook) => { const m = books.find((x) => norm(x.title) === norm(b.title)); setCard(null); if (m) openBook(m); };
   const myCover = (b: BookMeta) => {
@@ -367,6 +404,12 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
         ) : view ? (
           <>
             {back(view === 'other' ? _t("Разное") : _t(KB_TOPIC[view as keyof typeof KB_TOPIC] ?? ''))}
+            {myOf(view).map((b) => (
+              <button type="button" key={b.id} className="bks-row" onClick={() => openBook(b)}>
+                <Cover title={b.title} topic={b.topic} small ok />
+                <span className="bks-rt"><b>{b.title}</b><small>{[b.author, _t("на моей полке")].filter(Boolean).join(' · ')}</small></span>
+              </button>
+            ))}
             {(view === 'other' ? [...(topics.find(([t]) => t === 'other')?.[1] ?? []), ...unsorted] : topics.find(([t]) => t === view)?.[1] ?? []).map((b) => <LibRow key={`${b.own ? 'm' : 'a'}${b.id}`} b={b} own={b.own} onOpen={() => openLib(b)} />)}
           </>
         ) : (
@@ -377,11 +420,15 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
                 <small>{_t("PDF, EPUB или TXT с телефона")}</small>
               </button>
             )}
-            {books.length > 0 && <Shelf title={_t("Мои книги")} n={books.length} onAll={() => setView('mine')}>{[...books].reverse().map(myCover)}</Shelf>}
-            {topics.filter(([t]) => t !== 'other').map(([t, l]) => <Shelf key={t} title={_t(KB_TOPIC[t])} n={l.length} onAll={() => setView(t)}>{l.map(libCover)}</Shelf>)}
-            {(unsorted.length > 0 || topics.some(([t]) => t === 'other')) && (
-              <Shelf title={_t("Разное")} n={unsorted.length + (topics.find(([t]) => t === 'other')?.[1].length ?? 0)} onAll={() => setView('other')}>
-                {[...(topics.find(([t]) => t === 'other')?.[1] ?? []), ...unsorted].map(libCover)}
+            {books.length > 0 && <Shelf title={_t("Мои книги")} n={books.length} onAll={() => setView('mine')}>{myTop.map(myCover)}</Shelf>}
+            {KB_TOPICS.filter((t) => t !== 'other').map((t) => {
+              const l = topics.find(([x]) => x === t)?.[1] ?? [];
+              const my = myOf(t);
+              return my.length + l.length > 0 && <Shelf key={t} title={_t(KB_TOPIC[t])} n={my.length + l.length} onAll={() => setView(t)}>{my.map(myCover)}{l.map(libCover)}</Shelf>;
+            })}
+            {(unsorted.length > 0 || topics.some(([t]) => t === 'other') || myOf('other').length > 0) && (
+              <Shelf title={_t("Разное")} n={unsorted.length + (topics.find(([t]) => t === 'other')?.[1].length ?? 0) + myOf('other').length} onAll={() => setView('other')}>
+                {myOf('other').map(myCover)}{[...(topics.find(([t]) => t === 'other')?.[1] ?? []), ...unsorted].map(libCover)}
               </Shelf>
             )}
           </>

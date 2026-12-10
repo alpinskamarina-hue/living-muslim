@@ -169,8 +169,9 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     await shot(O, 'kb-6-sheet');
     await O.locator('.bk-add .bk-go').click(); await wait(1200);
     await O.locator('.bks-chips button', { hasText: 'Все' }).first().click(); await wait(400);
-    check(await O.locator('.bks-it', { hasText: 'Книга о терпении' }).locator('.bkc-ok', { hasText: '✓✓' }).count() === 1, 'my shelf: the book with ✓✓');
-    check(await O.locator('.bks-shelf', { hasText: 'Сердце и нравы' }).count() === 0, 'the library no longer repeats it');
+    check(await O.locator('.bks-it', { hasText: 'Книга о терпении' }).locator('.bkc-ok', { hasText: '✓✓' }).count() >= 1, 'my shelf: the book with ✓✓');
+    check(await O.locator('.bks-shelf', { hasText: 'Сердце и нравы' }).locator('.bks-it').count() === 1, 'the library no longer repeats it');
+    check(await O.locator('.bks-shelf', { hasText: 'Сердце и нравы' }).locator('.bkc-ok').count() === 1, 'my book sits on its theme shelf with ✓✓');
     check(await O.locator('.q-msg', { hasText: 'ИИ' }).count() === 0, 'no extra notes about ИИ');
     await shot(O, 'kb-7-done', true);
 
@@ -189,6 +190,14 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     check(fx.topic === 'money' && fx.fixed, 'db: the owner fixed the theme');
     await O.locator('.ktb-sort .ghost-btn', { hasText: 'Всё верно' }).click(); await wait(1200);
     check(Number((await L.q("select count(*) n from kutubi_books where sorted is not null and fixed is null"))[0].n) === 0, 'db: «Всё верно» checks all');
+
+    // 8. Sync: the owner fixes a book that is already on the phone → «Книги» shows the new title and theme
+    await L.q("update kutubi_books set orig = title, title = 'Книга о терпении и благодарности', topic = 'aqida', aud = '{sisters}' where k = 'ws:sabr'");
+    await O.goto(BASE + '/app/?go=books'); await wait(3500);
+    check(await O.locator('.bks-shelf', { hasText: 'Вера' }).locator('.bks-it', { hasText: 'благодарности' }).locator('.bkc-ok').count() === 1, 'sync: the phone book took the new title and moved to «Вера»');
+    await O.locator('.bks-chips button', { hasText: 'Сёстрам' }).first().click(); await wait(400);
+    check(await O.locator('.bks-it', { hasText: 'благодарности' }).count() === 1, 'sync: «Сёстрам» shows my book');
+    await shot(O, 'kb-9-sync', true);
 
     // a guest sees only the shelf for everyone
     const lib = (await L.q('select lm_books_lib() r'))[0].r;
