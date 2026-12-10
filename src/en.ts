@@ -10909,4 +10909,10 @@ export const EN: Record<string, string> = {
   "Открыть Круг": "Open the Circle",
   "Просят из Круга ": "Requests from the Circle ",
   "Твоя привычка из поездки · начни серию сегодня": "Your habit from the trip · start the streak today",
+  // Мухтасиб проверяет посты «для всех» сам (10.12.2026)
+  "твои круги видят сразу, остальные после проверки Мухтасибом, обычно до минуты": "your circles see it at once, everyone else after Muhtasib's check, usually within a minute",
+  "⏳ Мухтасиб проверяет пост. Пока видят только твои круги.": "⏳ Muhtasib is checking the post. For now only your circles see it.",
+  "После изменения пост снова проверит Мухтасиб, обычно до минуты.": "After the change Muhtasib checks the post again, usually within a minute.",
+  "Пост опубликован для всех.": "The post is published for everyone.",
+  "Пост опубликован в твоих кругах. Мухтасиб проверяет его для всех…": "The post is published in your circles. Muhtasib is checking it for everyone…",
 };
