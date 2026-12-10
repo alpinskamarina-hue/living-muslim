@@ -10701,6 +10701,9 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .sfp-tools { display: flex; gap: 6px; flex-wrap: wrap; }
 .sfp-tools button { font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
 .sfp-tools button.p { background: #7a1d43; border-color: #7a1d43; color: #fff; }
+.sfp-dl { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 12px; }
+.sfp-dl button { font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.sfp-dl small { font-size: 12px; color: var(--muted); flex-basis: 100%; }
 .sfp-edit { display: grid; gap: 7px; }
 .sfp-edit textarea, .sfp-edit input, .sfp-tags input { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; line-height: 1.45; padding: 9px 10px; border-radius: 10px; border: 1.5px dashed #c2416e; background: var(--surface); color: var(--ink); }
 .sfp-edit textarea { resize: vertical; }
