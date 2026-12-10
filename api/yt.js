@@ -76,33 +76,37 @@ async function search(q) {
 
 // The live stream from the Haram right now. The broadcaster's handle first, then a search among live videos.
 const LIVE = {
-  makkah: { ids: ['R-EaDtiQTk0'], handles: ['@SaudiQuranTv', '@saudiqurantv'], q: 'makkah live قناة القرآن الكريم بث مباشر', must: /mak|مك|قرآن|quran|haram|حرم/i },
-  madinah: { ids: ['BtMUUgApnPs'], handles: ['@SaudiSunnahTv', '@saudisunnahtv'], q: 'madinah live قناة السنة النبوية بث مباشر', must: /mad|med|مدين|سنة|sunnah|nabawi|نبوي/i },
+  // ids: the official stream seen last (10.12.2026); channels: the official broadcasters, whose /live page gives today's stream.
+  makkah: { ids: ['IsJTAdC3-Jw'], channels: ['UCos52azQNBgW63_9uDJoPDA'], handles: ['@SaudiQuranTv', '@saudiqurantv'], q: 'makkah live قناة القرآن الكريم بث مباشر', must: /mak|مك|قرآن|quran|haram|حرم/i },
+  madinah: { ids: [], channels: ['UCROKYPep-UuODNwyipe6JMw'], handles: ['@SaudiSunnahTv', '@saudisunnahtv'], q: 'madinah live قناة السنة النبوية بث مباشر', must: /mad|med|مدين|سنة|sunnah|nabawi|نبوي/i },
 };
 async function live(place) {
   const c = LIVE[place] || LIVE.makkah;
   // The stream Nasim chose first; if it ended, the same channel's current live.
+  // A stream page without «isLiveNow:true» is over, private or removed (10.12.2026: both saved streams had
+  // become «Private video», and the old check kept showing them). Only a stream YouTube calls live now is kept.
+  const liveNow = (html) => /"isLiveNow":true/.test(html);
+  const canonical = (html) => html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/)?.[1];
   for (const v of c.ids || []) {
-    let html = '';
-    try { html = await (await fetch(`https://www.youtube.com/watch?v=${v}`, { headers: HEADERS })).text(); } catch { return { id: v, via: 'chosen' }; }
-    // Keep the chosen stream unless YouTube clearly says it has ended.
-    const ended = /"isLiveNow":false/.test(html) && !/"isLiveNow":true/.test(html);
-    if (!ended) return { id: v, via: 'chosen' };
-    const ch = html.match(/"channelId":"(UC[\w-]{22})"/)?.[1];
-    if (ch) {
-      try {
-        const live = await (await fetch(`https://www.youtube.com/channel/${ch}/live`, { headers: HEADERS })).text();
-        const id = live.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/)?.[1];
-        if (id && /"isLiveNow":true/.test(live)) return { id, via: 'chosen-channel' };
-      } catch { /* fall through */ }
-    }
+    try {
+      const html = await (await fetch(`https://www.youtube.com/watch?v=${v}`, { headers: HEADERS })).text();
+      if (liveNow(html)) return { id: v, via: 'chosen' };
+    } catch { /* YouTube unreachable: try the channel pages below */ }
+  }
+  // The broadcaster's own channel: its /live page redirects to whatever it streams right now.
+  for (const ch of c.channels || []) {
+    try {
+      const html = await (await fetch(`https://www.youtube.com/channel/${ch}/live`, { headers: HEADERS })).text();
+      const id = canonical(html);
+      if (id && liveNow(html)) return { id, via: 'channel' };
+    } catch { /* try the next one */ }
   }
   for (const h of c.handles) {
     try {
       const r = await fetch(`https://www.youtube.com/${h}/live`, { headers: HEADERS });
       const html = await r.text();
-      const id = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/)?.[1];
-      if (id && /"isLive(Now|Content)":true/.test(html)) return { id, via: h };
+      const id = canonical(html);
+      if (id && liveNow(html)) return { id, via: h };
     } catch { /* try the next one */ }
   }
   const d = await initialData(`https://www.youtube.com/results?search_query=${encodeURIComponent(c.q)}&sp=EgJAAQ%253D%253D`);
