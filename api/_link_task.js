@@ -37,21 +37,30 @@ export async function links(secret) {
 export const linkOn = (cfg, k) => (k in (cfg || {}) ? cfg[k] !== false : !LINKS[k]?.off);
 
 /**
- * An assistant gives a task by itself on one of the occasions. key: the same occasion is not given twice in 7 days.
- * Returns true when the task was added.
+ * May the occasion k give a task now? The switch in «Связи», at most PER_DAY a day from one assistant, and the same
+ * occasion (key) not twice in 7 days. Returns { to, from, link } or null.
  */
-export async function linkTask(secret, k, { t, why = '', key = '' }) {
+export async function linkCheck(secret, k, { t = '', key = '' }) {
   const L = LINKS[k];
-  if (!L || !secret) return false;
+  if (!L || !secret) return null;
   const cfg = await links(secret).catch(() => ({}));
-  if (!linkOn(cfg, k)) return false;
+  if (!linkOn(cfg, k)) return null;
   const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
   const list = view?.tasks?.list || [];
   const from = `${L.from}:auto`;
   const today = new Date().toISOString().slice(0, 10);
-  if (list.filter((y) => y.from === from && String(y.sent || y.at || '').slice(0, 10) === today).length >= PER_DAY) return false;
+  if (list.filter((y) => y.from === from && String(y.sent || y.at || '').slice(0, 10) === today).length >= PER_DAY) return null;
   const link = `${k}:${key || t.slice(0, 60)}`;
-  if (list.some((y) => y.link === link && Date.now() - Date.parse(y.at || 0) < 7 * 86400000)) return false;
-  return teamTaskAdd(secret, { to: L.to, from, t, why, link });
+  if (list.some((y) => y.link === link && Date.now() - Date.parse(y.at || 0) < 7 * 86400000)) return null;
+  return { to: L.to, from, link };
 }
 
+/**
+ * An assistant gives a task by itself on one of the occasions. key: the same occasion is not given twice in 7 days.
+ * extra: more fields of the task (e.g. a task already done by the assistant: st 'done', res, item). Returns true when added.
+ */
+export async function linkTask(secret, k, { t, why = '', key = '', extra = null }) {
+  const c = await linkCheck(secret, k, { t, key });
+  if (!c) return false;
+  return teamTaskAdd(secret, { to: c.to, from: c.from, t, why, link: c.link, extra });
+}
