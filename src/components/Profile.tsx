@@ -11,7 +11,10 @@ import { Ic, IcT } from './LIcon';
 import { themeMode } from '../theme';
 import { themeLabel } from './ThemeSwitch';
 import { GuidePage } from './Guide';
-import { AdminPage, useIsAdmin } from './Admin';
+import { useIsAdmin } from '../isAdmin';
+import { lazyNamed } from '../lazy';
+// «Для владельца» is downloaded only when the owner opens it.
+const AdminPage = lazyNamed(() => import('./Admin').then((m) => m.AdminPage));
 import { inTeamCached } from '../team';
 import type { GoTo } from '../guide';
 import { WordCard } from './Words';

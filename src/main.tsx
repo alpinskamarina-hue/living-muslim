@@ -24,6 +24,12 @@ navigator.serviceWorker?.addEventListener('message', (e) => {
   if (e.data?.type === 'lm-update' && !touched && Date.now() - openedAt < 8000) location.reload();
 });
 
+// The service worker downloads a new release in the background (public/sw.js, prefetchRelease); it takes the
+// English dictionary only when this phone reads the app in English.
+try {
+  caches?.open('lm-local').then(async (c) => { if (isEn) await c.put('/__lm-en', new Response('1')); else await c.delete('/__lm-en'); }).catch(() => {});
+} catch { /* no cache storage */ }
+
 // Tell the service worker this window is the home-screen app, so a tap on a notification lands here and not in a
 // browser tab (public/sw.js, notificationclick).
 if (matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true) {

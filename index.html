@@ -18,9 +18,27 @@
 <!-- Fonts never hold up the first screen: system fonts show at once, these swap in when ready. -->
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap"></noscript>
+<!-- Splash: shown at once while the app downloads, only on /app (service pages have their own look). React replaces
+     #root's content on its first render, so it goes away by itself. It fades in after 0.3 s, so a quick open
+     (the app saved on the phone) never shows it. -->
+<style>
+#lm-splash{display:none;position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#f6efe3;color:#11553a;opacity:0;animation:lms-in .35s ease .3s forwards;font-family:"Cormorant Garamond",Georgia,serif;--g:#b5832a;--n:#2b2219;--t:#6b5b47;--bg:#f6efe3}
+html.lm-splash #lm-splash{display:flex}
+#lm-splash svg{width:118px;height:74px}
+#lm-splash b{font-size:30px;font-weight:700;color:var(--n);letter-spacing:.3px}
+#lm-splash small{font:13px/1.3 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--t)}
+#lm-splash i{position:absolute;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));width:90px;height:3px;margin-left:-45px;border-radius:3px;background:rgba(107,91,71,.2);overflow:hidden}
+#lm-splash i::after{content:"";position:absolute;top:0;bottom:0;left:-36px;width:36px;border-radius:3px;background:var(--g);animation:lms-run 1.3s ease-in-out infinite}
+html[data-theme="dark"] #lm-splash{background:#0f1712;color:#e8dcc6;--g:#e0b45c;--n:#f1e8d8;--t:#b9ac95;--bg:#0f1712}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) #lm-splash{background:#0f1712;color:#e8dcc6;--g:#e0b45c;--n:#f1e8d8;--t:#b9ac95;--bg:#0f1712}}
+@keyframes lms-in{to{opacity:1}}
+@keyframes lms-run{to{left:90px}}
+@media (prefers-reduced-motion:reduce){#lm-splash i::after{animation:none;left:27px}}
+</style>
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div id="lm-splash" aria-label="Living Muslim" role="img"><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M6 72 H44 A18 18 0 0 1 80 72 H90 L97 16 L104 72 H120 L126 62 L132 72 H144" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 54 V48" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="62" cy="40.5" r="6.4" fill="var(--g)"/><circle cx="64.5" cy="37.6" r="4.6" fill="var(--bg)"/><circle cx="152" cy="72" r="7" fill="var(--g)"/></svg><b>Living Muslim</b><small id="lm-splash-t">вера, которая живёт каждый день</small><i></i></div></div>
+<script>(function(){try{if(!/^\/app(\/|$)/.test(location.pathname))return;document.documentElement.classList.add('lm-splash');var en=new URLSearchParams(location.search).get('lang')==='en';if(!en){var r=localStorage.getItem('qadam.v1')||localStorage.getItem('istiqama.v1');var l=r?(JSON.parse(r).settings||{}).lang:'';en=l?l==='en':/^en\b/i.test(navigator.language)}if(en)document.getElementById('lm-splash-t').textContent='faith that lives every day'}catch(e){}})()</script>
 <script type="module" src="/src/main.tsx"></script>
 <script src="/hit.js" data-page="app" defer></script>
 <script src="/ga.js" defer></script>
