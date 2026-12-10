@@ -405,6 +405,8 @@ export interface UmrahState {
   funds?: { id: string; goal: number; cur: string; by?: string; for?: string; entries: { d: string; amt: number; who?: string }[] }[];
   /** How I go: with a group, alone, with an agency, or only dreaming for now (the first question of «Моя умра»). */
   mode?: 'group' | 'solo' | 'agency' | 'dream';
+  /** Where I am on the way, chosen by the person (never by the calendar): preparing, on site, back. */
+  stage?: 'prep' | 'there' | 'after';
   /** The agency's name when I go with one. */
   agency?: string;
   /** The one readiness number (heart + tasks + money), kept so Goals and Practice show the same figure. */
