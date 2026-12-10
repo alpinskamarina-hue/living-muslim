@@ -11122,3 +11122,8 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .aym-sel label:last-child { flex: 0 0 90px; }
 .aym-sel select { border: 1px solid var(--line); border-radius: 10px; padding: 9px; background: var(--surface); color: var(--ink); font: inherit; }
 .aym-cur { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
+
+/* Umrah: the stage is the person's choice; a thin bar says the on-site mode is on and how to leave it. */
+.um-stage { margin: 0 16px 10px; padding: 8px 12px; border-radius: 12px; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
+.um-stage button { border: 0; background: none; font: inherit; font-weight: 800; color: var(--gold); padding: 2px 0; }
+.um-ask-stage .um-ask-b { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }

@@ -43,7 +43,7 @@ export function LeaveForPrayer({ state }: { state: AppState }) {
   return (
     <div className={`os-pray${mins <= 5 ? ' go' : ''}`}>
       <b>{_tj("{0} в {1} · {2}", n.name, sa(n.at), mins <= 0 ? _t("выходи сейчас") : _t("выходи в {0}", sa(leave)))}</b>
-      <small>{_tj("{0}: {1} мин пешком + {2} мин, чтобы найти место. Время по Мекке.", CITY[city].mosque, walk, EARLY)}</small>
+      <small>{_tj("{0}: {1} мин пешком + {2} мин, чтобы найти место. Время по Мекке.", `${CITY[city].mosque}\u200E`, walk, EARLY)}</small>
     </div>
   );
 }

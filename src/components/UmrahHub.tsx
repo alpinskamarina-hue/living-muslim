@@ -55,13 +55,16 @@ interface Props {
   /** The Circle, for the trip chat and the faces. */
   circle?: CircleApi;
   joined?: boolean;
+  /** Opens the Circle tab (a group trip lives there). */
+  onCircle?: () => void;
 }
 
 const patch = (s: AppState, p: Partial<UmrahState>): AppState => ({ ...s, umrah: { ...umrahOf(s), ...p } });
 const diff = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 const dLabel = (d: string) => { const [, m, day] = d.split('-').map(Number); return `${day} ${[_t("янв"), _t("фев"), _t("мар"), _t("апр"), _t("мая"), _t("июн"), _t("июл"), _t("авг"), _t("сен"), _t("окт"), _t("ноя"), _t("дек")][m - 1]}`; };
 
-export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, backLabel, start, circle, joined }: Props) {
+export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, backLabel, start, circle, joined, onCircle }: Props) {
+  const openCircle = onCircle ?? (() => { location.assign('/app/?tab=circle'); });
   const [step, setStep] = useState<Step | null>(null);
   const [miqat, setMiqat] = useState(false);
   const [lost, setLost] = useState(false);
@@ -79,8 +82,21 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   const from = groupDates?.from ?? u.from;
   const to = groupDates?.to ?? u.to;
   const left = from ? diff(today, from) : null;
-  const phase = !from ? 'none' : left! > 30 ? 'far' : left! > 6 ? 'month' : left! > 0 ? 'week' : to && diff(today, to) >= 0 ? 'there' : to && diff(to, today) <= 40 ? 'after' : 'done';
+  // What the dates say; the person's own choice (u.stage) wins: the calendar never puts anyone in Makkah by itself.
+  const datePhase = !from ? 'none' : left! > 30 ? 'far' : left! > 6 ? 'month' : left! > 0 ? 'week' : to && diff(today, to) >= 0 ? 'there' : to && diff(to, today) <= 40 ? 'after' : 'done';
+  const phase: 'none' | 'far' | 'month' | 'week' | 'there' | 'after' | 'done' =
+    u.stage === 'there' ? 'there'
+    : u.stage === 'after' ? (datePhase === 'done' ? 'done' : 'after')
+    : datePhase === 'there' || datePhase === 'after' || datePhase === 'done' ? (from ? 'week' : 'none') : datePhase;
   const onSite = phase === 'there';
+  // The dates and the choice disagree: ask once on the screen, never switch by itself.
+  const stageAsk: 'there' | 'after' | null = u.stage === 'there' ? (datePhase === 'after' || datePhase === 'done' ? 'after' : null)
+    : u.stage === 'after' ? null : datePhase === 'there' ? 'there' : datePhase === 'after' ? 'after' : null;
+  const setStage = (st: UmrahState['stage']) => update((s) => patch(s, { stage: st }));
+  // «Я ещё не еду»: back to preparing with clean dates (group dates come back from the group by themselves).
+  const notGoingYet = () => { update((s) => patch(s, { stage: 'prep', from: undefined, to: undefined, ihram: undefined })); go('path'); setStepI(1); setTab('step'); };
+  // «Планирую снова»: a new trip from the start, the rite counters at zero.
+  const planAgain = () => { update((s) => patch(s, { stage: undefined, from: undefined, to: undefined, tawaf: 0, saee: 0, ihram: undefined, asked: [] })); go('path'); };
 
   const [tab, setTab] = useState<UTab>(() => (start === 'group' ? 'people' : start === 'duas' ? 'duas' : start === 'heart' ? 'know' : start === 'rites' ? (onSite ? 'rite' : 'know') : onSite ? 'rite' : 'path'));
   const gProbe = useGuides(isCloud && tab === 'step');
@@ -192,7 +208,8 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
 
   if (step) return <div className={`um-app${dark ? ' um-dk' : ''}`}><StepView step={step} state={state} update={update} asks={asks.map((a) => ({ ...a, who: nameOf(a.who) }))} onBack={() => setStep(null)}
     onNext={() => { const i = STEPS.findIndex((x) => x.id === step.id); setStep(STEPS[i + 1] ?? null); }} /></div>;
-  if (lost) return <LostCard state={state} onClose={() => setLost(false)} />;
+  // SOS and Qibla are full-screen cards; they must sit inside .um-app, or the umrah CSS hides them.
+  if (lost) return <div className="um-app"><LostCard state={state} onClose={() => setLost(false)} /></div>;
   if (miqat) return <div className={`um-app${dark ? ' um-dk' : ''}`}><MiqatView state={state} update={update} onBack={() => setMiqat(false)} /></div>;
   // The call to a trip: a mark the person sees in the Circle and on Today (a second tap the same day must not take it back),
   // and a line in the circle's main chat that brings a notification and an unread mark, even if another circle is open.
@@ -215,7 +232,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
       </div>
     );
   }
-  if (qibla) return <QiblaScreen state={state} update={update} today={today} start="qibla" onClose={() => setQibla(false)} />;
+  if (qibla) return <div className="um-app"><QiblaScreen state={state} update={update} today={today} start="qibla" onClose={() => setQibla(false)} /></div>;
 
   const canCall = Boolean(me && groupHost && (me === groupHost || trips[groupHost]?.amir === me));
   const roll = groupHost ? activeRoll(rawApi, groupHost) : null;
@@ -237,7 +254,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
     : phase === 'after' ? { k: _t("Сейчас"), t: _t("Сохрани умру: картинка и 40 дней"), go: () => go('path') }
     : !mode ? null
     : heartDue && (!stepNext || model.now >= 4 || (left !== null && left > 30 && model.now >= 2)) ? { k: _t("Следующий шаг · сердце"), t: heartDue.text, go: () => go('know') }
-    : stepNext ? { k: _tj("Следующий шаг · {0}", stepNext.t), t: stepNext.next, go: () => (model.now === 0 && mode === 'group' && chatCode ? setInviting('sheet') : openStep(model.now)) }
+    : stepNext ? { k: _tj("Следующий шаг · {0}", stepNext.t), t: model.now === 0 && mode === 'group' && !chatCode ? _t("Открыть Круг и собрать группу") : stepNext.next, go: () => (model.now === 0 && mode === 'group' ? (chatCode ? setInviting('sheet') : openCircle()) : openStep(model.now)) }
     : null;
 
   // «Знания» tiles and the one «Продолжить» card.
@@ -343,7 +360,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   ];
   const pickMode = (m: NonNullable<UmrahState['mode']>) => {
     setMode(m);
-    if (m === 'group' && !groupHost) go('people');
+    if (m === 'group' && !groupHost) go(chatCode ? 'people' : 'path');
     else if (m === 'agency' && !u.agency) { setStepI(0); go('step'); }
     else go('path');
   };
@@ -378,7 +395,8 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
             <>
               <p className="tiny">{_t("Как ты едешь? Путь один и тот же, меняются только шаги про билеты и деньги.")}</p>
               {modeChips}
-              {mode === 'group' && <button type="button" className="um-card" onClick={() => go('people')}><b><Ic e="👥" cls="lead" />{_t("Собрать группу")}</b><small>{_t("в Круге: позови братьев или найди группу ›")}</small></button>}
+              {mode === 'group' && chatCode && <button type="button" className="um-card" onClick={() => go('people')}><b><Ic e="👥" cls="lead" />{_t("Собрать группу")}</b><small>{_t("в Круге: позови братьев или найди группу ›")}</small></button>}
+              {mode === 'group' && !chatCode && <button type="button" className="um-card" onClick={openCircle}><b><Ic e="👥" cls="lead" />{_t("Поездка группы живёт в Круге")}</b><small>{me ? _t("открой Круг и выбери вид «Умра» ›") : _t("войди в Круг, там даты, жильё и общая касса ›")}</small></button>}
               {mode === 'solo' && <button type="button" className="um-card" onClick={() => { setPeopleView('open'); go('people'); }}><b><Ic e="👀" cls="lead" />{_t("Найти попутчиков")}</b><small>{_t("группы, которые ищут людей ›")}</small></button>}
               {(mode === 'solo' || mode === 'group') && guideCard}
               {mode === 'agency' && (
@@ -421,10 +439,10 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
           <OnSiteSetup state={state} update={update} />
           {guideCard}
           {plan([6])}
-          {deedList(5)}
           <WalkPlan state={state} update={update} today={today} left={left} />
           <h3>{_t("План дня на месте")}</h3>
           <DayPlan state={state} update={update} today={today} />
+          {from && left !== null && left <= 1 && !onSite && <button type="button" className="um-card" onClick={() => setStage('there')}><b><Ic e="🕋" cls="lead" />{_t("Я уже на месте")}</b><small>{_t("включить режим на месте: обряд, SOS, кибла ›")}</small></button>}
         </>
       );
       default: return null;
@@ -446,14 +464,31 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   return (
     <div className={`um-app${dark ? ' um-dk' : ''}${tab === 'people' && chatOn && peopleView === 'mine' ? ' um-chat' : ''}`}>
       <div className="um-top">
-        <button type="button" className="um-out" onClick={tab === 'step' ? () => go('path') : tab === 'duas' || (tab === 'know' && kn) ? () => go('know') : onExit}>
-          ← {tab === 'step' ? _t("Путь") : tab === 'duas' || (tab === 'know' && kn) ? _t("Знания") : backLabel === _t("Круг") ? _t("Круг") : 'Living Muslim'}
+        <button type="button" className="um-out" onClick={tab === 'step' || (tab === 'docs' && !onSite) ? () => go('path') : tab === 'duas' || (tab === 'know' && kn) ? () => go('know') : onExit}>
+          ← {tab === 'step' || (tab === 'docs' && !onSite) ? _t("Путь") : tab === 'duas' || (tab === 'know' && kn) ? _t("Знания") : backLabel === _t("Круг") ? _t("Круг") : 'Living Muslim'}
         </button>
         <span className="um-top-r">
           <button type="button" className="um-theme" onClick={flipTheme} aria-label={dark ? _t("Светлая тема") : _t("Тёмная тема")}><Ic e={dark ? 'sunny' : 'moon'} /></button>
           <span className="um-badge">{onSite ? _t("Умра · на месте") : _t("Умра")}</span>
         </span>
       </div>
+
+      {onSite && tab !== 'people' && (
+        <div className="um-stage">
+          <span>{_t("Режим «на месте» включён")}</span>
+          <button type="button" onClick={() => setStage(datePhase === 'after' || datePhase === 'done' ? 'after' : 'prep')}>{datePhase === 'after' || datePhase === 'done' ? _t("Я вернулся ›") : _t("Выключить ›")}</button>
+        </div>
+      )}
+      {!onSite && stageAsk && tab === 'path' && (
+        <div className="um-now um-ask-stage">
+          <b>{stageAsk === 'there' ? _t("По датам ты уже в пути. Ты на месте?") : _t("По датам поездка позади. Ты вернулся?")}</b>
+          <p>{_tj("Даты: {0}{1}. Приложение само режим не переключает.", from ? dLabel(from) : '', to ? ` – ${dLabel(to)}` : '')}</p>
+          <div className="um-ask-b">
+            <button type="button" className="gold-btn" onClick={() => setStage(stageAsk)}>{stageAsk === 'there' ? _t("Да, я в Мекке") : _t("Да, вернулся")}</button>
+            <button type="button" className="ghost-btn" onClick={notGoingYet}>{_t("Нет, изменить даты")}</button>
+          </div>
+        </div>
+      )}
 
       {roll && me !== roll.by && tab !== 'people' && rollCall}
 
@@ -499,7 +534,12 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
               <Diary state={state} update={update} today={today} prompt={_t("Что ты привёз из умры? Что хочешь сохранить?")} />
             </div>
           )}
-          {phase === 'done' && <div className="um-now"><b>{_t("Да примет Аллах твою умру")}</b><p>{_t("Если собираешься снова, укажи новые даты в шаге «Даты».")}</p></div>}
+          {(phase === 'after' || phase === 'done') && (
+            <div className="um-now">
+              {phase === 'done' && <><b>{_t("Да примет Аллах твою умру")}</b><p>{_t("40 дней прошли. Собираешься снова?")}</p></>}
+              <button type="button" className="pri-btn" onClick={planAgain}>{_t("Планирую снова: новые даты и путь с начала")}</button>
+            </div>
+          )}
           {!onSite && phase !== 'after' && ring}
           {!onSite && phase !== 'after' && (
             <div className="mp-tl">
@@ -634,7 +674,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
               draft={null} onDraftUsed={() => {}} onAmin={(asker) => circle.react(`a:${asker}`, '🤲', today)} title={trips[tripHost]?.title ?? _t("Умра")}
               topic={tripHost} placeholder={_t("Написать группе поездки…")} emptyNote={_t("Здесь переписка только этой поездки: билеты, отель, встреча. Голос, фото и файлы тоже можно. Видят люди Круга.")} />
           ) : null}
-          noChat={!me ? _t("Чтобы поехать группой, войди в Круг: там собираются поездки, даты, жильё и общая касса.") : !chatCode ? _t("Чат поездки работает в Круге на сайте Living Muslim.") : ''} />
+          onCircle={openCircle} noChat={!me ? _t("Чтобы поехать группой, войди в Круг: там собираются поездки, даты, жильё и общая касса.") : !chatCode ? _t("Чат поездки работает в Круге на сайте Living Muslim.") : ''} />
       )}
 
       {next && (tab === 'path' || (tab === 'rite' && !onSite)) && (
@@ -768,11 +808,11 @@ function InviteSheet({ code, title, onNick, onClose }: { code: string; title: st
 }
 
 /** «Люди»: my group (faces, roll call, chat) and the groups that look for people, behind one switch. */
-function PeopleTab({ away, becomeFirst, code, onAccepted, view, setView, api, me, tripHost, hosts, onPick, people, roll, rollOn, canCall, names, myReady, nameOf, chat, noChat, radar, onInvite }: {
+function PeopleTab({ away, becomeFirst, code, onAccepted, view, setView, api, me, tripHost, hosts, onPick, people, roll, rollOn, canCall, names, myReady, nameOf, chat, noChat, radar, onInvite, onCircle }: {
   away?: React.ReactNode; becomeFirst?: boolean; code?: string; onAccepted: (uid: string, name: string) => void; view: PView; setView: (v: PView) => void;
   api: UmrahApi; me: string | null; tripHost: string | null; hosts: string[]; onPick: (h: string) => void; people: React.ReactNode; myReady: number;
   roll: React.ReactNode; rollOn: boolean; canCall: boolean; names?: CircleApi['names'];
-  nameOf: (id: string) => string; chat: React.ReactNode; noChat: string; radar: React.ReactNode; onInvite?: () => void;
+  nameOf: (id: string) => string; chat: React.ReactNode; noChat: string; radar: React.ReactNode; onInvite?: () => void; onCircle: () => void;
 }) {
   const asks = useUmrahAsks(isCloud);
   const open = useOpenList(isCloud);
@@ -794,7 +834,8 @@ function PeopleTab({ away, becomeFirst, code, onAccepted, view, setView, api, me
   const head = <div className="um-title"><h1>{_t("Люди")}</h1></div>;
   if (view === 'open' && seg && oOn) return <div className="um-sec um-group">{head}{seg}<OpenGroups list={open.list} reload={open.reload} /></div>;
   if (view === 'guides' && seg && gOn) return <div className="um-sec um-group">{head}{seg}<GuidesPane becomeFirst={becomeFirst} list={guides.list} reload={guides.reload} code={tripHost && code ? code : null} /></div>;
-  if (!me) return <div className="um-sec">{head}{seg}<p className="tiny">{noChat}</p></div>;
+  const circleBtn = <button type="button" className="um-card" onClick={onCircle}><b><Ic e="👥" cls="lead" />{_t("Открыть Круг")}</b><small>{_t("там поездки, даты, жильё и общая касса ›")}</small></button>;
+  if (!me) return <div className="um-sec">{head}{seg}<p className="tiny">{noChat}</p>{circleBtn}</div>;
   if (!tripHost) return <div className="um-sec">{head}{seg}{away}<UmrahTrips api={api} myReady={myReady} nameOf={nameOf} embedded /></div>;
   const trip = api.trips[tripHost];
   const going = 1 + Object.keys(api.rsvp).filter((id) => id !== tripHost && api.rsvp[id]?.[tripHost]?.s === 'go').length;
@@ -828,7 +869,7 @@ function PeopleTab({ away, becomeFirst, code, onAccepted, view, setView, api, me
         </div>
       </div>
       {rollOn && !canCall && roll}
-      {!chat && noChat && <p className="tiny">{noChat}</p>}
+      {!chat && noChat && <><p className="tiny">{noChat}</p>{circleBtn}</>}
       {chat}
       {sheet && (
         <div className="um-sheet-bg" onClick={() => setSheet('')}>
