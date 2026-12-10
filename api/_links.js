@@ -4,7 +4,9 @@
 // opening «Штаб». A task that needs code is honestly passed to Claude (the answer ends with «КОД: да», api/_task_run.js).
 // Switches: hakim_settings.s.links ({ <key>: false } = off; answer: false = answers wait for the owner as before).
 import { SVC, svcUse } from './_svc_owner.js';
-import { linkTask, links } from './_link_task.js';
+import { linkTask, linkCheck, links } from './_link_task.js';
+import { teamTaskAdd } from './_rashid_tasks.js';
+import { safirNewsPost } from './_safir.js';
 import { taskRun, answerable } from './_task_run.js';
 import { aiClient } from './_aicost.js';
 
@@ -54,11 +56,25 @@ export async function linksWatch(secret) {
     if (topic !== 'umrah' && topic !== 'ramadan') continue;
     if (await linkTask(secret, 'khabar_katiba', { key: `n${n.id}`, t: `Вышла важная новость про ${topic === 'umrah' ? 'умру и хадж' : 'Рамадан'}: «${String(n.t).slice(0, 120)}». Подготовь короткий пост в главный круг: что это значит для наших людей и куда нажать в приложении.`, why: 'Хабар опубликовал новость с пользой для тех, кто готовится.' }).catch(() => false)) out.push(`khabar→katiba ${n.id}`);
   }
-  // Хабар → Сафир (09.12.2026): the same important news → a short post for the Telegram channel (Сафир's plan, owner's «Опубликовать»).
+  // Хабар → Сафир (09.12.2026; 10.12.2026 by himself): the same important news → Сафир puts the post into his plan at once
+  // (api/_safir.js safirNewsPost, the owner's «Опубликовать» as always) and the task appears already done. When he cannot
+  // (not hired, «Только задача мне» in his room, that day has a news post already), the task waits for the owner as before.
   for (const n of kd?.published || []) {
     const topic = n.u?.topic || (n.tag === 'umrah' ? 'umrah' : '');
     if (topic !== 'umrah' && topic !== 'ramadan') continue;
-    if (await linkTask(secret, 'khabar_safir', { key: `n${n.id}`, t: `Вышла важная новость про ${topic === 'umrah' ? 'умру и хадж' : 'Рамадан'}: «${String(n.t).slice(0, 120)}». Сделай короткий пост для Telegram-канала (и сторис, если подходит) со ссылкой на новость на сайте. Публикация по моему «Опубликовать».`, why: 'Хабар опубликовал новость, которую стоит показать в соцсетях.' }).catch(() => false)) out.push(`khabar→safir ${n.id}`);
+    const c = await linkCheck(secret, 'khabar_safir', { key: `n${n.id}` }).catch(() => null);
+    if (!c) continue;
+    const head = `Вышла важная новость про ${topic === 'umrah' ? 'умру и хадж' : 'Рамадан'}: «${String(n.t).slice(0, 120)}».`;
+    const why = 'Хабар опубликовал новость, которую стоит показать в соцсетях.';
+    const made = await safirNewsPost(secret, n).catch((e) => `error ${String(e?.message || e).slice(0, 80)}`);
+    if (made === 'already') continue;
+    if (made && typeof made === 'object') {
+      const when = new Date(made.at).toLocaleString('ru-RU', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      const iso = new Date().toISOString();
+      const nets = made.plats.includes('fb') ? 'Telegram-канал и Facebook' : 'Telegram-канал';
+      if (await teamTaskAdd(secret, { to: 'safir', from: c.from, link: c.link, t: `${head} Пост в ${nets} со ссылкой на новость на сайте.`, why,
+        extra: { st: 'done', done: iso, by: 'Сафир сделал сам', res: `Черновик поста в плане на ${when}. Текст пишется сам, потом ждёт твоего «Опубликовать» в комнате Сафира.`, item: made.id } }).catch(() => false)) out.push(`khabar→safir ${n.id} item ${made.id}`);
+    } else if (await teamTaskAdd(secret, { to: 'safir', from: c.from, link: c.link, t: `${head} Сделай короткий пост для Telegram-канала (и сторис, если подходит) со ссылкой на новость на сайте. Публикация по моему «Опубликовать».`, why }).catch(() => false)) out.push(`khabar→safir ${n.id} task (${made})`);
   }
   // Кутуби → Катиба (09.12.2026): a new book on the shelf «Для всех» → a post about it in the main circle.
   const lib = await rpc('lm_books_lib', {}).catch(() => null);

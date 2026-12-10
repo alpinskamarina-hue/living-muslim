@@ -288,6 +288,7 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
       {x.pr && x.pr.st !== 'closed' && <><div className="hq-sec"><span>{tkLive(x) ? 'На сайте' : 'Работа Claude'}</span></div><PrBlock x={x} reload={reload} full /></>}
       {x.ans && <><div className="hq-sec"><span>Ответ</span></div><TaskAnswer x={x} /></>}
       {x.res && !x.ans && <p className="tiny">Итог: {x.res}</p>}
+      {x.item && x.to === 'safir' && <a className="link-btn" href="/app/?go=safir">Открыть в комнате Сафира ›</a>}
       {open && (
         <div className="kt-acts tk-acts">
           {x.to === 'hakim' && !x.code && !x.pr && <>

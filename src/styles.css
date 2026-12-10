@@ -10443,6 +10443,7 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .p-ig { background: linear-gradient(135deg, #f9a63b, #d6246e, #7a2fc0); } .p-yt { background: #e62117; } .p-tg { background: #2aa3e0; }
 .sf-k { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px; background: color-mix(in srgb, #c2416e 14%, var(--surface)); color: #7a1d43; flex: none; }
 .sf-k.k-tg { background: color-mix(in srgb, #2aa3e0 15%, var(--surface)); color: #1b6e98; }
+.sf-k.sf-news { margin-left: 4px; background: color-mix(in srgb, #c98a1b 16%, var(--surface)); color: #7a4f05; } :root[data-theme="dark"] .sf-k.sf-news { color: #f0c66a; }
 :root[data-theme="dark"] .sf-k { color: #f3a9c4; } :root[data-theme="dark"] .sf-k.k-tg { color: #8fd3f5; }
 .sf-top { flex: 1; min-width: 0; font-size: 13.5px; }
 .sf-idea { margin: 4px 0 6px; font-size: 12.8px; line-height: 1.45; color: var(--ink-2); }

@@ -77,6 +77,8 @@ export interface SfCfg {
   model?: string; dur?: number; tg_auto?: boolean; plats?: SfPlat[]; voice?: string[]; yt_private?: boolean;
   subs_on?: boolean; subs_style?: SfSubStyle; subs_font?: SfFont;
   apps?: { yt?: { id: string; secret: boolean | string }; ig?: { id: string; secret: boolean | string }; fb?: { id: string; secret: boolean | string } }; fb_auto?: boolean;
+  /** Хабар's important news (10.12.2026): news_auto false = only a task for the owner; news_slot 'next' = the next free hour today instead of tomorrow 08:30. */
+  news_auto?: boolean; news_slot?: 'morning' | 'next';
 }
 export interface SafirState {
   cfg: SfCfg;
