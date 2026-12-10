@@ -80,6 +80,8 @@ type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' 
 
 /** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
 const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
+/** Studying the meaning of an ayah: «Смысл одного аята…», тафсир, тадаббур, meaning, understand. */
+const MEANING = /смысл|тафсир|тадаббур|значени|поним|изуча|meaning|tafsir|tadabbur|understand|reflect/;
 
 export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah }: Props) {
   const [mode, setMode] = useState<Mode>((start?.mode as Mode) ?? 'home');
@@ -99,7 +101,8 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
     const want = fam(mode);
     // 06.12.2026: reading the Quran is not memorising it. «Учить суру…» is offered only when it was the item started
     // from «На сегодня»; a plain read never ticks a memorising habit on its own.
-    const fits = (h: Habit) => fam(modeOfHabit(h, state)) === want && (want !== 'quran' || h.id === chosen || !MEMO.test(h.action.toLowerCase()));
+    // 10.12.2026: the same for «Смысл одного аята…» (studying a meaning is not reading through a surah).
+    const fits = (h: Habit) => fam(modeOfHabit(h, state)) === want && (want !== 'quran' || h.id === chosen || !(MEMO.test(h.action.toLowerCase()) || MEANING.test(h.action.toLowerCase())));
     if (picked && fits(picked)) return picked;
     const all = active.filter(fits);
     return all.find((h) => state.log[today]?.[h.id] !== 'done') ?? all[0];
