@@ -75,7 +75,7 @@ export const SERVICES = [
   { k: 'feedback', name: 'Обращения (жалобы и пожелания)', path: null, sql: ['feedback'], deps: ['anthropic'], note: 'Помощник (api/ask.js, инструмент send_feedback в api/_tools.js) передаёт сообщение после согласия человека: src/feedback.ts → rpc lm_fb_send (таблица lm_feedback, с устройством, последней ошибкой из src/errlog.ts и скриншотом). Вопрос «Всё ли получается?» в пузыре помощника (AssistantFab). «Для владельца» → «Обращения» (AdminFeedback.tsx, lm_fb_admin, lm_fb_set); ответ и «Починили» доходят человеку через lm_fb_news в чате помощника. Пуш Хакима, если одна проблема у 3+ человек за 3 часа (lm_fb_burst).' },
   { k: 'nudges', name: 'Забытые шаги и задания помощникам', path: null, sql: ['nudges'], deps: [], note: 'src/steps.ts: Юсуф/Марьям сами напоминают о шагах (аккаунт, город, ник, письма, установка) пузырём у круглой кнопки (AssistantFab), не раньше 3-го дня, не чаще раза в 3 дня; очередь lm_nudges: ответы из «Обращения» → «Застряли»/«Через помощника» (lm_nudge_answer) и кампании Штаба (lm_nudge_camp, AdminNudges.tsx); раз в день телефон шлёт lm_nudge_steps_put; Аналитика → «Незавершённые шаги» (lm_nudge_stats); 3+ застрявших → задача Хадидже (lm_nudge_stuck_due).' },
   { k: 'amin', name: 'Амин (почта)', path: null, sql: ['amin'], deps: ['zoho', 'anthropic'], note: 'api/_amin.js: каждые 15 минут (push-tick, минуты 2/17/32/47) читает ящик Zoho admin@living-muslim.app по OAuth владельца (accounts.zoho.eu, ключи в amin_cfg), сортирует письма (Sonnet): спам → папка «Амин · убрано», сервисные → мне (таблица amin_mail, cat service, act = нужно действие владельца), вопросы людей → «Обращения» (lm_amin_fb), люди/инвесторы/партнёры → «Решить» с черновиком. Отправляет с hello@ только по «Отправить» владельца (api/ask.js op amin). Ошибки раунда в amin_cfg.st (error, block = тариф Zoho без API).' },
-  { k: 'khazin', name: 'Хазин (казна)', path: null, sql: ['khazin', 'khazin-all', 'crypto-pay'], deps: [], note: 'api/_khazin.js: каждые 15 минут (push-tick, минуты 7/22/37/52), только если владелец нанял Хазина: спрашивает NOWPayments о зависших оплатах (lm_khazin_cron → /payment/{id} → lm_crypto_update), недоплаты в «Решить» с пушем, письмо «Pro заканчивается через 3 дня» (Brevo), сводка в 08:00. Комната: src/components/AdminKhazin.tsx.' },
+  { k: 'khazin', name: 'Хазин (казна)', path: null, sql: ['khazin', 'khazin-all', 'kz-budget', 'crypto-pay'], deps: [], note: 'api/_khazin.js: каждые 15 минут (push-tick, минуты 7/22/37/52), только если владелец нанял Хазина: спрашивает NOWPayments о зависших оплатах (lm_khazin_cron → /payment/{id} → lm_crypto_update), недоплаты в «Решить» с пушем, письмо «Pro заканчивается через 3 дня» (Brevo), сводка в 08:00. Комната: src/components/AdminKhazin.tsx.' },
   { k: 'billing', name: 'Оплаты (Хазин, расходы)', path: null, sql: ['billing'], deps: ['anthropic', 'vercel', 'gmaps'], note: 'api/_billing.js: раз в день в 06:30 Амстердам и по «Обновить» картина оплат в hakim_billing (Vercel Pro по токену VERCEL_BILLING_TOKEN, AI Gateway /v1/credits по OIDC, Google Карты из бюджета €10 через Pub/Sub lm-billing-hakim, Treg и Claude по отметкам владельца hakim_marks, Supabase и Brevo лимиты). Каждый ответ Claude считается в api/_aicost.js (aiClient(src) → rpc lm_ai_cost_add, таблица lm_ai_cost); отказ «мало средств» → lm_ai_cost_err → срочный пуш из круга проверок. Вкладка «Оплаты» у Хакима (src/components/HakimPay.tsx).' },
   // Added 07.12 by Claude (Хаким учится: «Не знаю этот сервис» → знания).
   { k: 'news', name: 'Новости (Хабар)', path: '/news', expect: '<html', sql: ['khabar', 'news-public'], deps: ['anthropic'], note: 'Открытые новости Хабара: api/hit.js?news=list|item|hub|img|map → api/_news.js, только опубликованные владельцем (lm_news_public, lm_news_photo); /news-sitemap.xml для Google News. Черновики и «Умма за день» — Штаб → Хабар (api/_khabar.js, khabar.sql).' },
@@ -108,6 +108,8 @@ export const SQL_FNS = {
   'hq-users': 'lm_hq_users', 'team-pause': 'lm_admin_agent_pauses',
   // 08.12: all project finance of Хазин (khazin-all.sql) and the model per task of the assistants (model-routing.sql).
   'khazin-all': 'lm_kz_fin', 'model-routing': 'lm_admin_models',
+  // 09.12: shares of the budget per assistant (Хазин, kz-budget.sql).
+  'kz-budget': 'lm_kz_bud_state',
   // 08.12: команда (доверие, навыки, связи, польза) и «После Рашида».
   'team-boost': 'lm_team_use', 'khabar-rashid': 'lm_khabar_rv', safir: 'lm_safir_state',
   // 07.12 (Хаким учится): the SQL files he did not know yet.
@@ -117,7 +119,7 @@ export const SQL_FNS = {
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['team-structure', 'blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video'];
+const SQL_NO_FN = ['team-structure', 'blog-visits', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {
