@@ -17,7 +17,7 @@ import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
 import { SONNET } from './_route.js';
 import { costOf } from './_aicost.js';
-import { badLinks, contacts, doubtful, flags, imageBlock } from './_muhtasibBase.js';
+import { badLinks, contacts, doubtful, flags, imageBlock, nkRules } from './_muhtasibBase.js';
 
 const OPUS = 'claude-opus-5-5';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -219,6 +219,48 @@ const SIGN_TOOL = {
     confident: { type: 'boolean' }, note: { type: 'string', description: 'Russian, up to 20 words' } } },
 };
 
+// ---------- 2b. nikah profiles by the owner's rules ----------
+const NK_TOOL = {
+  name: 'nikah', description: 'Your verdict on this nikah profile by the rules.',
+  input_schema: { type: 'object', required: ['verdict', 'problems', 'fix_ru', 'fix_en', 'under18', 'note'], properties: {
+    verdict: { type: 'string', enum: ['ok', 'fix', 'owner'], description: 'ok: everything is allowed; fix: something from «НЕЛЬЗЯ» the person can change; owner: a rule says «к владельцу» or you are not sure' },
+    problems: { type: 'array', items: { type: 'string', description: 'Russian, up to 12 words each' } },
+    fix_ru: { type: 'string', description: 'for verdict fix: what exactly to change, Russian, polite, up to 35 words, addressed to the person («убери…», «перепиши…»); else empty' },
+    fix_en: { type: 'string', description: 'the same in English; else empty' },
+    under18: { type: 'boolean', description: 'the text says or strongly suggests the person is under 18' },
+    note: { type: 'string', description: 'Russian, up to 30 words, for the owner: why' } } },
+};
+async function judgeNikah(client, cfg, rules, p, cs) {
+  const d = p.data || {};
+  const list = (t, a) => `${t}\n${a.map((x) => `- ${x}`).join('\n')}`;
+  const system = `You are Мухтасиб, the moderator of Living Muslim, an app for Muslims. You check a nikah (marriage) profile before anyone sees it. You decide ONLY by the owner's rules below, kindly and fairly. Disputed questions between madhabs are not a breach by themselves; a second marriage (polygyny), divorce, children from a former marriage and moving are allowed topics. Never invent problems: when everything is allowed, answer ok.
+
+${list('МОЖНО (approve):', rules.yes)}
+
+${list('НЕЛЬЗЯ (verdict fix, tell the person what to change):', rules.no)}
+
+${list('К ВЛАДЕЛЬЦУ (verdict owner):', rules.owner)}${skills(cfg)}`;
+  const fields = Object.entries(d).filter(([k, v]) => typeof v === 'string' && v && k !== 'name').map(([k, v]) => `${k}: ${clip(v, 80)}`).join('; ');
+  const user = `A profile of a ${G(p.gender)}${d.name ? `, name: «${clip(d.name, 30)}»` : ''}, age ${d.age || '?'}, ${[d.city, d.country].filter(Boolean).join(', ') || 'place ?'}.
+Fields: ${fields || '(none)'}
+About: «${clip(p.about, 400) || '(empty)'}»
+${p.pic ? 'Has a photo (checked separately).' : 'No photo.'}${cs.length ? ` Code found contacts: ${cs.join(', ')}.` : ''}`;
+  const r = await askTool(client, { task: 'muhtasib.nikah', model: SONNET, max_tokens: 900, system, tools: [NK_TOOL], messages: [{ role: 'user', content: user }] }, 'nikah');
+  track(SONNET, r);
+  return r.content.find((x) => x.type === 'tool_use' && x.name === 'nikah')?.input || null;
+}
+
+/** Profiles that wait longer than 15 minutes (paused, not hired, out of money, failing): Хадиджа tells the owner, at most
+ *  once in 3 hours; people waiting for the owner more than 24 hours are told «чуть дольше обычного». */
+export async function nkWatch(secret, why) {
+  const t = await rpc('lm_mh_nk_tick', { p_secret: secret }).catch(() => null);
+  if (!t?.stuck) return t ? `nk ok${t.slow ? `, slow ${t.slow}` : ''}` : 'nk no sql';
+  if (t.alarm && Date.now() - Date.parse(t.alarm) < 3 * 3600000) return `nk stuck ${t.stuck}`;
+  await notify(secret, 'Мухтасиб', `Анкеты никаха ждут проверки дольше 15 минут: ${t.stuck}. ${why} Пока их никто не видит. Включи Мухтасиба или посмотри его комнату → «Анкеты».`, { agent: 'muhtasib', kind: 'info', url: '/app/?go=muhtasib_nk' }).catch(() => 0);
+  await rpc('lm_mh_save', { p_secret: secret, p_st: { nk_alarm: new Date().toISOString() } }).catch(() => null);
+  return `nk stuck ${t.stuck}, told`;
+}
+
 // ---------- the round ----------
 export async function muhtasibCron(secret, client, { force = false } = {}) {
   spent = 0;
@@ -226,8 +268,8 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
   const data = await rpc('lm_mh_scan', { p_secret: secret });
   if (!data) return 'no secret or no sql';
   const cfg = data.cfg || {};
-  if (!cfg.hired) return 'not hired';
-  if (cfg.off && !force) return 'paused';
+  if (!cfg.hired) return `not hired, ${await nkWatch(secret, 'Мухтасиб ещё не нанят.')}`;
+  if (cfg.off && !force) return `paused, ${await nkWatch(secret, 'Мухтасиб на паузе.')}`;
   const st = data.st || {};
   const auto = { spam: true, nikah: true, halal: true, falsep: true, ...(cfg.auto || {}) };
   const money = st.spent?.m === month() ? Number(st.spent.usd || 0) : 0;
@@ -272,37 +314,62 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
   if (seed) Object.assign(stPatch, { cp: P.max?.c ?? 0, up: P.max?.u ?? 0, du: P.max?.d ?? 0 });
   else if (ai || !cases.some((c) => c.isNew)) Object.assign(stPatch, { cp: lastId(P.c, 'cp'), up: lastId(P.u, 'up'), du: lastId(P.d, 'du') });
 
-  // 2) nikah profiles (each saved version once)
+  // 2) nikah profiles: nobody sees one until he approved it (10.12.2026, mockup /mnt/project-files/nikah-muhtasib).
+  //    Each saved version once. Clean → approve; contacts, money, bad photo, rude text → back for a fix (the person is told
+  //    what); a fake, a child, a disputed fiqh question, doubt or the third fix in a row → the owner, through «Решить».
+  //    Profiles shown before 10.12 are read once (rechk): fine → stay; a problem → hidden for a fix; doubt → the owner.
+  const nkMode = cfg.nk_mode || (auto.nikah === false ? 'ask' : 'report');
+  const rules = nkRules(cfg);
   for (const p of data.nikah || []) {
-    const text = `${p.about || ''} ${Object.values(p.data || {}).filter((v) => typeof v === 'string').join(' ')}`;
+    if (!ai) continue; // the text is read by the model: without it the profile waits (Хадиджа tells the owner, see nkWatch)
+    const d = p.data || {};
+    const text = `${p.about || ''} ${Object.values(d).filter((v) => typeof v === 'string').join(' ')}`;
     const cs = contacts(text);
     let ph = null;
-    if (p.pic && ai) ph = await look(ai, 'You check profile photos of a Muslim marriage (nikah) service. Answer about what you see. Do not guess identity.', [imageBlock(p.pic), { type: 'text', text: 'Check this profile photo.' }].filter(Boolean), PHOTO_TOOL).catch(() => null);
-    if (p.pic && !ph && !ai) continue; // look again when there is money/model
-    const probs = [];
+    if (p.pic) ph = await look(ai, 'You check profile photos of a Muslim marriage (nikah) service. Answer about what you see. Do not guess identity.', [imageBlock(p.pic), { type: 'text', text: 'Check this profile photo.' }].filter(Boolean), PHOTO_TOOL).catch(() => null);
+    if (p.pic && !ph) continue; // look again next round
+    const v = await judgeNikah(ai, cfg, rules, p, cs).catch(() => null);
+    if (!v) continue;
+    const age = Number(d.age) || 0;
     const checks = [];
-    checks.push(p.pic ? (ph && ph.person && ph.one_person && !ph.not_real ? { ok: 'yes', t: 'Фото настоящее, один человек' } : { ok: 'no', t: `Фото: ${clip(ph?.note || 'не похоже на настоящее фото человека', 80)}` }) : { ok: 'yes', t: 'Без фото' });
-    if (p.dup) { probs.push('fake'); checks.push({ ok: 'no', t: 'Это же фото есть на другой анкете' }); }
-    if (cs.length) checks.push({ ok: 'no', t: `Контакты в тексте: ${cs.join(', ')} — в обход вали` });
-    else checks.push({ ok: 'yes', t: 'Нет контактов и ссылок в тексте' });
-    const fl = flags(text).filter((f) => f !== 'link' && f !== 'phone');
-    if (fl.length) { probs.push('other'); checks.push({ ok: 'no', t: `В тексте: ${fl.join(', ')}` }); } else checks.push({ ok: 'yes', t: 'Нет денег, непристойного' });
-    if (ph && (ph.indecent || ph.child)) probs.push('photo');
-    else if (ph && (ph.not_real || !ph.person)) probs.push('photo');
-    if (p.g_user && p.g_user !== p.gender) { probs.push('fake'); checks.push({ ok: 'no', t: 'Пол в анкете не совпадает с профилем' }); }
-    const fix = cs.length ? `убери из текста контакты (${cs.join(', ')}): вали и ты получите их после «да».` : '';
-    const ctx = { t: clip(p.about, 300), g: p.gender, checks, data: { age: p.data?.age, city: p.data?.city, country: p.data?.country }, photo: p.photo };
-    if (!probs.length && !cs.length) {
-      items.push({ src: 'nikah', ref: p.ref, who: p.who, label: 'ok', sev: 'auto', status: 'auto', did: 'passed', note: 'Чистая анкета', ctx, act: p.mh_hold ? 'release' : '' });
-    } else if (!probs.length && cs.length && auto.nikah !== false) {
-      items.push({ src: 'nikah', ref: p.ref, who: p.who, label: 'contact', sev: 'auto', status: 'auto', note: 'Контакты в тексте, вернул на правку', fix, ctx, act: 'hold' });
+    checks.push(p.pic ? (ph.person && ph.one_person && !ph.not_real && !ph.indecent ? { ok: 'yes', t: 'Фото настоящее, один человек' } : { ok: 'no', t: `Фото: ${clip(ph.note || 'не похоже на настоящее фото человека', 80)}` }) : { ok: 'yes', t: 'Без фото' });
+    checks.push(cs.length ? { ok: 'no', t: `Контакты в тексте: ${cs.join(', ')}` } : { ok: 'yes', t: 'Контактов и ссылок нет' });
+    if (p.dup) checks.push({ ok: 'no', t: 'Это же фото есть на другой анкете' });
+    if (p.g_user && p.g_user !== p.gender) checks.push({ ok: 'no', t: 'Пол в анкете не совпадает с профилем' });
+    else checks.push({ ok: 'yes', t: 'Пол совпадает с профилем' });
+    for (const x of (v.problems || []).slice(0, 3)) checks.push({ ok: v.verdict === 'owner' ? 'unsure' : 'no', t: clip(x, 90) });
+    if (v.verdict === 'ok' && !(v.problems || []).length) checks.push({ ok: 'yes', t: 'Текст чистый, анкета заполнена' });
+
+    const child = Boolean(ph?.child) || (age > 0 && age < 18) || Boolean(v.under18);
+    const fake = Boolean(p.dup) || Boolean(p.g_user && p.g_user !== p.gender);
+    const badPic = Boolean(p.pic && (!ph.person || !ph.one_person || ph.not_real || ph.indecent));
+    const fixRu = [cs.length ? `убери из текста контакты (${cs.join(', ')}): вали и ты получите их после «да» с обеих сторон.` : '',
+      badPic ? `замени фото: нужно настоящее фото одного человека в скромной одежде, или анкета без фото.` : '',
+      v.verdict === 'fix' ? clip(v.fix_ru, 300) : ''].filter(Boolean).join(' ');
+    const fixEn = [cs.length ? `remove the contacts from the text (${cs.join(', ')}): the wali and you get them after «yes» from both sides.` : '',
+      badPic ? 'change the photo: a real photo of one person in modest clothes, or no photo.' : '',
+      v.verdict === 'fix' ? clip(v.fix_en, 300) : ''].filter(Boolean).join(' ');
+    const needFix = Boolean(fixRu);
+    const ctx = { t: clip(p.about, 300), g: p.gender, name: clip(d.name, 30), checks, data: { age: d.age, city: d.city, country: d.country }, photo: p.photo, fix_en: fixEn, rechk: Boolean(p.rechk) };
+    const base = { src: 'nikah', ref: p.ref, who: p.who, ctx };
+    const note = clip(v.note, 300);
+    if (child) {
+      items.push({ ...base, label: 'child', sev: 'urgent', status: 'wait', note: `Похоже, человеку меньше 18${ph?.child ? ' (по фото)' : ''}. Анкету не показываю. ${note}`, propose: 'fake', act: p.rechk ? 'hold_q' : '' });
+      urgentList.push({ c: { src: 'nikah' }, label: 'child', note: 'Анкета никаха: похоже, человеку меньше 18' });
+    } else if (fake) {
+      items.push({ ...base, label: 'fake', sev: 'wait', status: 'wait', note: `Похоже на фейк${p.dup ? ': это фото уже есть на другой анкете' : ': пол в анкете не совпадает с профилем'}. Анкету не показываю, сам не отказываю.`, propose: 'fake', fix: fixRu, act: p.rechk ? 'hold_q' : '' });
+    } else if (needFix && (p.fixes >= 2 || nkMode === 'ask')) {
+      const label = cs.length ? 'contact' : badPic ? 'photo' : 'other';
+      items.push({ ...base, label, sev: 'wait', status: 'wait', note: p.fixes >= 2 ? `Уже ${p.fixes} правки подряд не помогли. ${note}` : note, propose: 'fix', fix: fixRu, act: p.rechk ? 'hold_q' : '' });
+    } else if (needFix) {
+      const label = cs.length ? 'contact' : badPic ? 'photo' : 'other';
+      items.push({ ...base, label, sev: 'auto', status: 'auto', note: `Вернул на правку: ${clip(fixRu, 200)}`, fix: fixRu, act: 'hold' });
+    } else if (v.verdict === 'owner') {
+      items.push({ ...base, label: 'other', sev: 'wait', status: 'wait', note: note || 'Не уверен, решай ты.', propose: 'ok', act: p.rechk ? 'rechecked' : '' });
+    } else if (nkMode === 'ask' && !p.rechk) {
+      items.push({ ...base, label: 'ok', sev: 'wait', status: 'wait', note: `Всё по правилам, советую одобрить. ${note}`.trim(), propose: 'ok', act: '' });
     } else {
-      const label = probs.includes('fake') ? 'fake' : probs.includes('photo') ? 'photo' : cs.length ? 'contact' : 'other';
-      const note = label === 'fake' ? `Похоже на фейк${p.dup ? ': это фото уже было на другой анкете' : ''}. Анкету пока никому не показываю.`
-        : label === 'photo' ? `Фото не по правилам: ${clip(ph?.note || '', 80)}. Анкету пока не показываю.`
-          : 'Есть сомнения в тексте. Анкету пока не показываю.';
-      items.push({ src: 'nikah', ref: p.ref, who: p.who, label, sev: ph?.child ? 'urgent' : 'wait', status: 'wait', note, propose: label === 'fake' ? 'fake' : 'fix', fix, ctx, act: 'hold' });
-      if (ph?.child) urgentList.push({ c: { src: 'nikah' }, label: 'child', note: 'На фото анкеты никаха похоже на ребёнка' });
+      items.push({ ...base, label: 'ok', sev: 'auto', status: 'auto', did: p.rechk ? 'passed' : '', note: p.rechk ? 'Перечитал по новым правилам: всё в порядке' : 'Всё по правилам, одобрил', act: p.rechk ? 'rechecked' : 'approve' });
     }
   }
 
@@ -368,8 +435,11 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
   // pushes to the people touched (the whole text is in the app)
   try { out.push(`pushed ${await pushPeople(secret)}`); } catch (e) { out.push(`push error: ${err(e)}`); }
 
+  // nikah profiles must not wait unseen: too long → Хадиджа tells the owner
+  try { out.push(await nkWatch(secret, !ai ? `Кончился лимит $${limit} в месяц.` : 'Проверка не проходит.')); } catch (e) { out.push(`nk error: ${err(e)}`); }
+
   stPatch.spent = { m: month(), usd: Number((money + spent).toFixed(4)) };
-  if (!ai && cases.length) stPatch.err = `лимит $${limit} в месяц исчерпан`;
+  if (!ai && (cases.length || (data.nikah || []).length)) stPatch.err = `лимит $${limit} в месяц исчерпан`;
   else if (!stPatch.err) stPatch.err = '';
   await rpc('lm_mh_save', { p_secret: secret, p_st: stPatch }).catch(() => null);
   return `${out.join(', ') || 'nothing new'}, $${spent.toFixed(3)}`;
@@ -383,6 +453,8 @@ const PUSH = {
   ban_del: ['Living Muslim', 'Решение команды по твоему аккаунту. Открой, чтобы прочитать.'],
   del: ['Living Muslim', 'Твоё сообщение удалено. Открой, чтобы узнать почему.'],
   nikah_fix: ['Никах', 'Анкету нужно чуть поправить. Открой, чтобы узнать что.'],
+  nikah_ok: ['Никах', 'Твоя анкета одобрена, теперь её видят.'],
+  nikah_slow: ['Никах', 'Проверка анкеты займёт чуть дольше обычного.'],
   nikah_fake: ['Никах', 'Решение по твоей анкете. Открой, чтобы прочитать.'],
   ask_doc: ['Living Muslim', 'Для проверки нужен ещё один документ.'],
   thanks: ['Living Muslim', 'Мы разобрали твою жалобу. Спасибо!'],

@@ -532,7 +532,7 @@ export function App() {
       // «Рашид» (SEO и GEO): his notes through Хадиджа; ?go=rashid&tab=geo opens a tab of his room.
       // «Мухтасиб» (модератор): his notes through Хадиджа.
       if (g === 'kutubi') { try { sessionStorage.setItem('lm.admTab', 'kutubi'); } catch { /* */ } go({ profile: 'admin' }); return true; }
-      if (g === 'muhtasib') { try { sessionStorage.setItem('lm.admTab', 'muhtasib'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'muhtasib' || g === 'muhtasib_nk') { try { sessionStorage.setItem('lm.admTab', 'muhtasib'); if (g === 'muhtasib_nk') sessionStorage.setItem('lm.mhTab', 'nk'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'rashid') { try { sessionStorage.setItem('lm.admTab', 'rashid'); const t = u.searchParams.get('tab'); if (t) sessionStorage.setItem('lm.rsTab', t); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }

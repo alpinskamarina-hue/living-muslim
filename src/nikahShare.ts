@@ -67,6 +67,7 @@ export function useCameByLink(mine: NkMine | null): string {
       setK(FROM, '');
       void shareLike(from).then((r) => {
         if (r === 'ok') { track('nikah', 'share_like'); setMsg(_t("Твой интерес по ссылке отправлен. Ответ увидишь здесь, в «Мой никах».")); }
+        else if (r === 'check') { setK(FROM, from); setMsg(_t("Интерес по ссылке отправим, когда твою анкету одобрят. Обычно это до 10 минут.")); }
         else if (r === 'limit') setMsg(_t("На сегодня хватит: не больше 10 в день."));
         else if (r === 'poly') setMsg(_t("Эта анкета не подходит по ответу о второй жене."));
       });

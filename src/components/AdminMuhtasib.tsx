@@ -8,8 +8,8 @@ import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
 import {
-  MH_ACT, MH_LABEL, MH_QUEUE, MH_QUEUES, MH_WHERE, mhActs, mhAppealAnswer, mhCfgSet, mhDecide, mhLoad, mhOp, mhPropText, mhPropsNew, mhUnmute, mhWaiting,
-  type MhCfg, type MhItem, type MhQueue, type MhRule, type MhState,
+  MH_ACT, MH_LABEL, MH_QUEUE, MH_QUEUES, MH_WHERE, mhActs, mhAppealAnswer, mhCfgSet, mhDecide, mhLoad, mhNikah, mhOp, mhPropText, mhPropsNew, mhUnmute, mhWaiting,
+  nkRulesOf, NK_RULES, type MhCfg, type MhItem, type MhNk, type MhNkRow, type MhQueue, type MhRule, type MhState, type NkRules,
 } from '../muhtasib';
 
 const TZ = 'Europe/Amsterdam';
@@ -23,7 +23,7 @@ const when = (iso: string) => {
 const dm = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { timeZone: TZ, day: 'numeric', month: 'long' });
 const G = (g?: string) => (g === 'f' ? 'сестра' : g === 'm' ? 'брат' : '');
 const W: Record<string, string> = { author: 'автор', reporter: 'пожаловался', other: 'участник' };
-const DID: Record<string, string> = { hidden: 'скрыл до твоего решения', passed: 'пропустил', held: 'не показываю, вернул на правку', released: 'снова показывает', closed: 'закрыл как ложную', confirmed: 'подтвердил' };
+const DID: Record<string, string> = { approved: 'одобрил анкету', hidden: 'скрыл до твоего решения', passed: 'пропустил', held: 'не показываю, вернул на правку', released: 'снова показывает', closed: 'закрыл как ложную', confirmed: 'подтвердил' };
 const NEEDS_NOTE = new Set(['fix', 'ask']);
 const HARD = new Set(['ban', 'ban_del', 'fake', 'reject']);
 
@@ -129,6 +129,7 @@ export function muhtasibDone(s: MhState | null): string[] {
   if (!d || !d.seen) return [];
   const parts = [`Мухтасиб проверил ${d.seen}`];
   if (d.auto) parts.push(`сам решил ${d.auto}`);
+  if (d.by?.nikah && s?.cfg?.nk_mode !== 'silent') parts.push(`анкет никаха ${d.by.nikah}`);
   if (d.hidden) parts.push(`скрыл ${d.hidden}`);
   return [parts.join(', ')];
 }
@@ -269,7 +270,7 @@ function Settings({ s, reload }: { s: MhState; reload: () => void }) {
       <div className="hq-sec"><span>Сам, без тебя</span></div>
       {sw('spam', 'Скрывать спам, грубость и мошенничество', 'до твоего решения; ты видишь это в «Решить» и в журнале')}
       {sw('falsep', 'Закрывать явно ложные жалобы', 'спор о мазхабе, мнение, шутка между друзьями')}
-      {sw('nikah', 'Пропускать чистые анкеты Никаха', 'анкету с контактами возвращает на правку сам; фейки и фото всегда к тебе')}
+      {sw('nikah', 'Утверждать анкеты Никаха сам', 'по правилам во вкладке «Анкеты»; фейк, ребёнок и спорное всегда к тебе')}
       {sw('halal', 'Подтверждать халяль-знак по базе', 'только чёткий знак известного сертификата и без спорного в составе')}
       <div className="hq-sec"><span>Только ты, всегда</span></div>
       <div className="mh-never">Блокировка и запрет писать · удаление · «проверен» у гида и учительницы · отказ анкете как фейку · любое решение о деньгах</div>
@@ -279,10 +280,145 @@ function Settings({ s, reload }: { s: MhState; reload: () => void }) {
   );
 }
 
+// ===== «Анкеты»: Мухтасиб утверждает анкеты никаха (10.12.2026, mockup /mnt/project-files/nikah-muhtasib screens 3–4) =====
+const NK_TAG = (r: MhNkRow): [string, string] => {
+  if (r.status === 'wait') return ['у тебя', 'bug'];
+  const d = r.decision?.replace(/→.*/, '') ?? '';
+  if (d === 'fake' || r.label === 'fake' && d) return ['не показывать', 'bug'];
+  if (d === 'ok' || r.did === 'approved') return [d ? 'одобрил ты' : 'одобрил', 'post'];
+  if (d === 'fix' || r.did === 'held') return [d ? 'на правку (ты)' : 'на правке', 'look'];
+  if (r.rechk) return ['перечитал', 'post'];
+  return [MH_LABEL[r.label]?.[0] ?? r.label, 'look'];
+};
+function NkRow({ r, onDone }: { r: MhNkRow; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const tag = NK_TAG(r);
+  const who = `${r.g === 'f' ? 'Сестра' : r.g === 'm' ? 'Брат' : 'Анкета'}${r.name ? ` «${r.name}»` : ''}${r.age ? `, ${r.age}` : ''}${r.city ? ` · ${r.city}` : ''}`;
+  const change = async (act: string) => {
+    if (act === 'fake' && !confirm('Не показывать анкету? Человек получит объяснение и сможет нажать «Не согласен».')) return;
+    setBusy(true);
+    try {
+      const x = await mhDecide(r.id, act, act === 'fix' ? r.fix : '');
+      if (x?.error === 'changed') alert('Анкету уже изменили после проверки. Мухтасиб проверит новую версию сам.');
+      else if (x?.error) alert('Не получилось. Обнови страницу.');
+    } catch { alert('Нет связи.'); }
+    setBusy(false); setOpen(false); onDone();
+  };
+  return (
+    <div className="mh-nkrow">
+      <button type="button" className="mh-nkrow-h" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span className={`mh-nkav ${r.g === 'f' ? 'f' : 'm'}`} aria-hidden="true" />
+        <span className="mh-nkrow-t"><b>{who}</b> <span className={`hq-tag ${tag[1]}`}>{tag[0]}</span><small>{r.note}</small></span>
+        <em>{when(r.created)}</em>
+      </button>
+      {open && (
+        <div className="mh-nkrow-b">
+          {r.t && <p className="mh-t">«{r.t}»</p>}
+          {r.fix && <p className="tiny">Что поправить: {r.fix}</p>}
+          {r.status === 'wait' ? <p className="tiny">Эта анкета ждёт тебя во вкладке «Очереди» и в «Решить» у Хадиджи.</p> : (
+            <>
+              <p className="tiny">Не так решил? Поменяй. Если ты трижды решишь одинаково, Мухтасиб предложит это как правило в «Навыках».</p>
+              <div className="mh-acts">
+                <button type="button" disabled={busy} onClick={() => change('ok')}>Одобрить</button>
+                <button type="button" disabled={busy} onClick={() => change('fix')}>Вернуть на правку</button>
+                <button type="button" disabled={busy} className="r" onClick={() => change('fake')}>Не показывать</button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+function NkRuleList({ k, title, sub, cls, rules, save }: { k: keyof NkRules; title: string; sub: string; cls: string; rules: NkRules; save: (r: NkRules) => void }) {
+  const [edit, setEdit] = useState<{ i: number; t: string } | null>(null);
+  const [nu, setNu] = useState('');
+  const list = rules[k];
+  const put = (l: string[]) => save({ ...rules, [k]: l });
+  return (
+    <div className={`mh-nkr ${cls}`}>
+      <div className="mh-nkr-h"><b>{title}</b><small>{sub}</small></div>
+      <ul>
+        {list.map((t, i) => (
+          <li key={i}>
+            {edit?.i === i ? (
+              <form onSubmit={(e) => { e.preventDefault(); const v = edit.t.trim(); put(v ? list.map((x, j) => (j === i ? v.slice(0, 200) : x)) : list.filter((_, j) => j !== i)); setEdit(null); }}>
+                <textarea rows={2} maxLength={200} value={edit.t} onChange={(e) => setEdit({ i, t: e.target.value })} autoFocus />
+                <div><button type="submit" className="pri-btn">Сохранить</button><button type="button" className="link-btn" onClick={() => { put(list.filter((_, j) => j !== i)); setEdit(null); }}>Удалить</button><button type="button" className="link-btn" onClick={() => setEdit(null)}>Отмена</button></div>
+              </form>
+            ) : <button type="button" onClick={() => setEdit({ i, t })}>{t}</button>}
+          </li>
+        ))}
+      </ul>
+      <form className="mh-nkr-add" onSubmit={(e) => { e.preventDefault(); const v = nu.trim(); if (v && list.length < 20) { put([...list, v.slice(0, 200)]); setNu(''); } }}>
+        <input value={nu} maxLength={200} onChange={(e) => setNu(e.target.value)} placeholder="Добавить пункт" />
+        <button type="submit" className="ghost-btn" disabled={!nu.trim() || list.length >= 20}>+</button>
+      </form>
+    </div>
+  );
+}
+function NikahDesk({ s, reload }: { s: MhState; reload: () => void }) {
+  const [d, setD] = useState<MhNk | null>(null);
+  const [err, setErr] = useState('');
+  const [part, setPart] = useState<'list' | 'rules'>('list');
+  const load = () => { mhNikah(7).then((x) => { setD(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); };
+  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const rules = nkRulesOf(s.cfg);
+  const mode = s.cfg.nk_mode || (s.cfg.auto?.nikah === false ? 'ask' : 'report');
+  const set = async (c: MhCfg) => { try { await mhCfgSet(c); reload(); } catch { alert('Не сохранилось.'); } };
+  const done = () => { load(); reload(); };
+  if (err === 'nosql') return <p className="tiny hk-warn">Нужен новый SQL: запусти supabase/nikah-mh.sql в Supabase. До этого анкеты показываются сразу, как раньше.</p>;
+  return (
+    <div className="mh-nk-desk">
+      <div className="hk-tabs mh-nk-tabs">
+        <button type="button" aria-pressed={part === 'list'} onClick={() => setPart('list')}>Анкеты</button>
+        <button type="button" aria-pressed={part === 'rules'} onClick={() => setPart('rules')}>Правила анкет</button>
+      </div>
+      {part === 'rules' ? (
+        <>
+          <p className="tiny">Мухтасиб решает только по этому списку. Нажми на пункт, чтобы изменить или удалить.</p>
+          <NkRuleList k="yes" cls="g" title="Можно, одобряю сам" sub={`${rules.yes.length} пунктов`} rules={rules} save={(r) => set({ nk_rules: r })} />
+          <NkRuleList k="no" cls="y" title="Нельзя, возвращаю на правку" sub="человеку пишу, что именно поправить" rules={rules} save={(r) => set({ nk_rules: r })} />
+          <NkRuleList k="owner" cls="r" title="Отдаю Ильгизу" sub="через «Решить» у Хадиджи" rules={rules} save={(r) => set({ nk_rules: r })} />
+          <div className="hq-rule"><b>Как решает</b>
+            <div className="hq-tri">
+              <button type="button" aria-pressed={mode === 'ask'} onClick={() => set({ nk_mode: 'ask', auto: { ...(s.cfg.auto || {}), nikah: false } })}>Всегда спрашивать</button>
+              <button type="button" aria-pressed={mode === 'report'} onClick={() => set({ nk_mode: 'report', auto: { ...(s.cfg.auto || {}), nikah: true } })}>Сам + отчёт</button>
+              <button type="button" aria-pressed={mode === 'silent'} onClick={() => set({ nk_mode: 'silent', auto: { ...(s.cfg.auto || {}), nikah: true } })}>Сам молча</button>
+            </div>
+            <small>{mode === 'ask' ? 'Каждую анкету одобряешь ты, Мухтасиб только советует.' : mode === 'report' ? 'Чистые одобряет и возвращает на правку сам, в сводке Хадиджи строка «одобрил N».' : 'Сам, без строки в сводке. Спорное всё равно приходит тебе.'}</small>
+          </div>
+          {JSON.stringify(rules) !== JSON.stringify(NK_RULES) && <button type="button" className="link-btn" onClick={() => { if (confirm('Вернуть правила, с которых начинали?')) void set({ nk_rules: NK_RULES }); }}>Вернуть начальные правила</button>}
+        </>
+      ) : !d ? <p className="tiny">{err ? 'Нет связи.' : 'Загружаю…'}</p> : (
+        <>
+          {(s.cfg.off || !s.cfg.hired) && (
+            <div className="mh-nk-warn">
+              <b>{s.cfg.off ? 'Мухтасиб на паузе' : 'Мухтасиб не нанят'}: новые анкеты ждут и их никто не видит.</b>
+              {s.cfg.off && <button type="button" className="pri-btn" onClick={() => set({ off: false })}>Включить</button>}
+            </div>
+          )}
+          <div className="mh-nk-kv">
+            <div><b>{d.ok}</b>одобрил сам</div>
+            <div><b>{d.fix}</b>на правке</div>
+            <div className={d.owner ? 'r' : ''}><b>{d.owner}</b>у тебя</div>
+            <div><b>{d.queue}</b>ждут</div>
+          </div>
+          <p className="tiny">За 7 дней{d.avg_min != null ? ` · средняя проверка ${Math.max(1, d.avg_min)} мин` : ''} · показано анкет {d.shown}{d.rechk ? ` · перечитает старых: ${d.rechk}` : ''}</p>
+          <div className="hq-sec"><span>Последние · {d.list.length}</span></div>
+          {!d.list.length && <p className="hq-empty">Пока ни одной анкеты после включения проверки.</p>}
+          {d.list.map((r) => <NkRow key={r.id} r={r} onDone={done} />)}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<MhState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'q' | 'ask' | 'skill' | 'log' | 'cfg'>('q');
+  const [view, setView] = useState<'q' | 'nk' | 'ask' | 'skill' | 'log' | 'cfg'>(() => { try { if (sessionStorage.getItem('lm.mhTab') === 'nk') { sessionStorage.removeItem('lm.mhTab'); return 'nk'; } } catch { /* */ } return 'q'; });
   const [q, setQ] = useState<MhQueue | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -311,12 +447,14 @@ export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
       <RashidInbox to="muhtasib" accept note="После «Принять» задача становится правилом Мухтасиба во вкладке «Навыки»." onAccept={reload} />
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'q'} onClick={() => setView('q')}>Очереди{wait.length ? ` · ${wait.length}` : ''}</button>
+        <button type="button" aria-pressed={view === 'nk'} onClick={() => setView('nk')}>Анкеты</button>
         <button type="button" aria-pressed={view === 'skill'} onClick={() => setView('skill')}>Навыки · {(s.cfg.rules ?? []).length}{mhPropsNew(s).length ? ' ✦' : ''}</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'log'} onClick={() => setView('log')}>Журнал</button>
         <button type="button" aria-pressed={view === 'cfg'} onClick={() => setView('cfg')}>Настройки</button>
       </div>
       {view === 'ask' && <AgentAsk agent="muhtasib" onRule={reload} />}
+      {view === 'nk' && <NikahDesk s={s} reload={reload} />}
       {view === 'skill' && <Skills s={s} reload={reload} />}
       {view === 'log' && <Journal s={s} reload={reload} />}
       {view === 'cfg' && <Settings s={s} reload={reload} />}
