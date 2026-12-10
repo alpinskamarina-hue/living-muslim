@@ -42,6 +42,8 @@ import { daysBetween } from '../dates';
 import { isCloud } from '../cloud';
 import { catalog as catalogItems } from '../videos';
 import { _t, _tj, isEn } from '../i18n';
+import { MEANING } from '../meaning';
+import { Meaning } from './Meaning';
 import { dayPlan, markStarted, modeOfHabit, type PlanItem } from '../dayplan';
 import { Azkar } from './Azkar';
 import { activeQuits, cleanDays } from '../quit';
@@ -70,18 +72,16 @@ interface Props {
   avatar?: ReactNode;
   times?: DayTimes;
   onQibla?: (t?: 'qibla' | 'mosques') => void;
-  onAsk?: () => void;
+  onAsk?: (q?: string) => void;
   umPinned?: boolean;
   umBadge?: number;
   onUmrah?: () => void;
 }
 
-type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket';
+type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning';
 
 /** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
 const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
-/** Studying the meaning of an ayah: «Смысл одного аята…», тафсир, тадаббур, meaning, understand. */
-const MEANING = /смысл|тафсир|тадаббур|значени|поним|изуча|meaning|tafsir|tadabbur|understand|reflect/;
 
 export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah }: Props) {
   const [mode, setMode] = useState<Mode>((start?.mode as Mode) ?? 'home');
@@ -128,6 +128,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (mode === 'focus') return <Focus habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
+  if (mode === 'meaning') return <Meaning state={state} update={update} habit={habit} onAsk={onAsk} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'quran') return <Quran state={state} update={update} habitName={habit?.action} startSurah={start?.mode === 'quran' && start.ref ? Number(start.ref) : undefined} onExit={() => setMode('home')} onFinish={markHabit} />;
   // The whole course with all days, opened from «Языки» → «Все 30 уроков»: back goes to «Языки».
   if (mode === 'course') return <Course state={state} update={update} habitName={habit?.action} onExit={() => { setSref('en'); setMode('langs'); }} onFinish={(m) => { markHabit(m); setSref('en'); setMode('langs'); }} />;
@@ -363,7 +364,7 @@ const VERB: Record<string, () => string> = {
   tests: () => _t("Пройти"), testUmrah: () => _t("Пройти"), testSalah: () => _t("Пройти"), umrah: () => _t("Открыть"), safar: () => _t("Открыть"),
 };
 
-const MODE_IC: Record<string, string> = { tests: 'test', azkar: 'sun', quran: 'book', videos: 'play', course: 'lang', 'course-ar': 'lang', langs: 'lang', books: 'books', tasbih: 'beads', health: 'leaf', umrah: 'kaaba', focus: 'timer' };
+const MODE_IC: Record<string, string> = { tests: 'test', azkar: 'sun', quran: 'book', videos: 'play', course: 'lang', 'course-ar': 'lang', langs: 'lang', books: 'books', tasbih: 'beads', health: 'leaf', umrah: 'kaaba', focus: 'timer', meaning: 'book' };
 
 type Item = { ic: string; title: string; sub: string; pct?: number; badge?: number; open: () => void };
 

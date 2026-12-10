@@ -12,8 +12,9 @@ import { azkarHabits, azkarNow } from './azkar';
 import { catalog } from './videos';
 import { daysBetween } from './dates';
 import { lastRun, repeatIn } from './selftest';
+import { isMeaning, meaningTitle } from './meaning';
 
-export type PlanMode = 'tests' | 'azkar' | 'quran' | 'videos' | 'course' | 'course-ar' | 'langs' | 'books' | 'tasbih' | 'health' | 'umrah' | 'focus';
+export type PlanMode = 'tests' | 'azkar' | 'quran' | 'videos' | 'course' | 'course-ar' | 'langs' | 'books' | 'tasbih' | 'health' | 'umrah' | 'focus' | 'meaning';
 export interface PlanItem {
   key: string;            // h:<habitId> or g:<goalId>
   ic: string;
@@ -27,11 +28,13 @@ export interface PlanItem {
   done?: boolean;         // only with dayPlan(..., true): already done or started today
 }
 
-const IC: Record<PlanMode, string> = { tests: '🌱', azkar: '🤲', quran: '📖', videos: '▶', course: '🇬🇧', 'course-ar': 'ع', langs: 'Aa', books: '📚', tasbih: '📿', health: '🌿', umrah: '🕋', focus: '⏱' };
+const IC: Record<PlanMode, string> = { tests: '🌱', azkar: '🤲', quran: '📖', videos: '▶', course: '🇬🇧', 'course-ar': 'ع', langs: 'Aa', books: '📚', tasbih: '📿', health: '🌿', umrah: '🕋', focus: '⏱', meaning: '💡' };
 
 /** Which practice a habit lives in, guessed from its name (English is checked before «урок», so «урок английского» goes to the course). */
 export function modeOfHabit(h: Habit, s: AppState): PlanMode | null {
   const a = h.action.toLowerCase();
+  // 10.12.2026: studying the meaning of an ayah is its own practice, not reading the Quran.
+  if (isMeaning(h) && /коран|аят|сур[аыу]|quran|qur'an|ayah|surah|тафсир|tafsir|тадаббур|tadabbur/.test(a)) return 'meaning';
   if (/араб|arabic/.test(a)) return s.courseAr ? 'course-ar' : 'langs';
   if (/англ|english|язык|слов|language|word/.test(a)) return s.course ? 'course' : 'langs';
   if (/коран|аят|сур[аыу]|quran|qur'an|ayah|surah/.test(a)) return 'quran';
@@ -74,7 +77,7 @@ export function dayPlan(s: AppState, today: string, withDone = false): PlanItem[
       continue;
     }
     modes.add(m);
-    out.push({ key: `h:${h.id}`, ic: IC[m], title: h.action, sub: _t("{0} · минимум: {1}", afterLabel(h.anchor), h.min), mode: m, habitId: h.id, anchor: h.anchor, min: h.min });
+    out.push({ key: `h:${h.id}`, ic: IC[m], title: m === 'meaning' ? meaningTitle(h) : h.action, sub: _t("{0} · минимум: {1}", afterLabel(h.anchor), h.min), mode: m, habitId: h.id, anchor: h.anchor, min: h.min });
   }
   if (withDone && az.live && !azHabit && (az.done || started.includes(azKey))) {
     out.push({ key: azKey, ic: az.part === 'm' ? '☀️' : '🌙', title: az.part === 'm' ? _t("Утренние азкары") : _t("Вечерние азкары"), sub: '', mode: 'azkar', done: true });
