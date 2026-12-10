@@ -197,6 +197,54 @@ function YtLook({ x }: { x: SfItem }) {
 
 // ===== one network tab =====
 
+/** The text of one network, ready to paste by hand (as it would go out). */
+export function sfNetText(x: SfItem, p: SfPlat): string {
+  const sc = x.script || {};
+  if (p === 'ig') { const c = sfIgCaption(x); return `${c.body}${c.tags ? `\n\n${c.tags}` : ''}`; }
+  if (p === 'fb') { const f = sfFbText(x); return `${f.body}${f.tags ? `\n\n${f.tags}` : ''}`; }
+  if (p === 'yt') { const y = sfYt(x); return `${y.title} #Shorts\n\n${y.desc}`.trim(); }
+  if (x.kind === 'reel') return [sc.title || '', sc.caption || '', `👉 ${sfLink(x)}`, (sc.tags || []).slice(0, 6).map((t) => `#${t}`).join(' ')].filter(Boolean).join('\n\n');
+  return String(sc.text || '');
+}
+/** The files of the post: the finished video, else the pictures (carousel slides or the one picture). */
+export function sfFiles(x: SfItem): { url: string; name: string }[] {
+  if (x.kind === 'reel') return x.media?.video ? [{ url: x.media.video, name: `living-muslim-${x.id}.mp4` }] : [];
+  const imgs = (x.script?.slides || []).map((z) => z.img).filter(Boolean) as string[];
+  if (!imgs.length && x.media?.img) imgs.push(x.media.img);
+  return imgs.map((url, k) => ({ url, name: `living-muslim-${x.id}${imgs.length > 1 ? `-${k + 1}` : ''}.${/\.jpe?g(\?|$)/i.test(url) ? 'jpg' : /\.webp(\?|$)/i.test(url) ? 'webp' : 'png'}` }));
+}
+async function saveFile(url: string, name: string) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(String(r.status));
+    const u = URL.createObjectURL(await r.blob());
+    const a = document.createElement('a');
+    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 30000);
+  } catch {
+    window.open(url, '_blank', 'noopener'); // the store does not allow it: open it, «Сохранить как…»
+  }
+}
+/** «Скачать»: the files and the text of one network, to post it by hand when a network is down. */
+function Download({ x, p }: { x: SfItem; p: SfPlat }) {
+  const [say, setSay] = useState('');
+  const files = sfFiles(x);
+  const text = sfNetText(x, p);
+  if (!files.length && !text) return null;
+  const dl = async () => { setSay('Скачиваю…'); for (const f of files) await saveFile(f.url, f.name); setSay(files.length > 1 ? `Скачано файлов: ${files.length}.` : 'Скачано.'); };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setSay(`Текст для ${NAME[p]} скопирован.`); }
+    catch { setSay('Не скопировалось: выдели текст в превью и скопируй вручную.'); }
+  };
+  return (
+    <div className="sfp-dl">
+      {files.length > 0 && <button type="button" onClick={dl}>⬇ {x.kind === 'reel' ? 'Скачать ролик' : files.length > 1 ? `Скачать картинки (${files.length})` : 'Скачать картинку'}</button>}
+      {text && <button type="button" onClick={copy}>⧉ Скопировать текст для {NAME[p]}</button>}
+      {say && <small role="status">{say}</small>}
+    </div>
+  );
+}
+
 function NetTab({ x, p, s, reload, onEdit }: { x: SfItem; p: SfPlat; s: SafirState; reload: () => void; onEdit: (p: SfPlat) => void }) {
   const [busy, setBusy] = useState('');
   const [say, setSay] = useState('');
@@ -255,6 +303,7 @@ function NetTab({ x, p, s, reload, onEdit }: { x: SfItem; p: SfPlat; s: SafirSta
           {ownText && <button type="button" disabled={!!busy} onClick={fromTg}>⇆ Взять из Telegram</button>}
         </div>
       )}
+      {sfHasDraft(x) && <Download x={x} p={p} />}
       {say && <p className="tiny" role="status">{say}</p>}
     </div>
   );
@@ -732,7 +781,7 @@ export function PostRow({ x, s, reload, open, onToggle }: { x: SfItem; s: SafirS
     <div className={`sfp-item sf-${x.status}${open ? ' on' : ''}`}>
       <button type="button" className="sfp-row" aria-expanded={open} onClick={onToggle}>
         <span className="tm">{dayOf(x.at).replace(/,? \d+$/, '')}<b>{hm(x.at)}</b></span>
-        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video ? '' : x.status === 'shoot' ? ' · снимается' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}</small><NetChips x={x} /></span>
+        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video ? '' : x.status === 'shoot' ? ' · снимается' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}{x.src === 'khabar' && x.link.startsWith('/news/') ? <span className="sf-k sf-news">📰 Новость Хабара</span> : null}</small><NetChips x={x} /></span>
         <span className={`go${['Снимать', 'Утвердить'].includes(main) ? ' p' : ''}`}>{open ? '▴' : main}</span>
       </button>
       {x.status === 'shoot' && !open && <div className="sf-row-bar"><SfShoot x={x} brief /></div>}

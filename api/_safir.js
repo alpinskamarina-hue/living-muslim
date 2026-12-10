@@ -222,6 +222,53 @@ const PLAN_TOOL = {
   },
 };
 
+const mondayOf = (day) => { const d = new Date(`${day}T12:00:00Z`); return addDays(day, -((d.getUTCDay() + 6) % 7)); };
+/**
+ * When a post about Хабар's news goes (10.12.2026). cfg.news_slot 'morning' (default): tomorrow 08:30 Amsterdam, or 12:30 when
+ * a channel post already stands that morning. 'next': the next free full hour today (8–21), else tomorrow 08:30.
+ * One news post a day: null when that day already has one.
+ */
+export function newsSlot(cfg, items, now = new Date()) {
+  const a = amsterdam(now);
+  const live = (items || []).filter((x) => x.at && !['skip', 'fail', 'out'].includes(x.status));
+  const isNews = (x) => x.src === 'khabar' && String(x.link || '').startsWith('/news/');
+  const dayOf = (x) => amsterdam(new Date(x.at)).day;
+  const near = (at, min) => live.some((x) => x.kind === 'tg' && Math.abs(Date.parse(x.at) - at.getTime()) < min * 60000);
+  if ((cfg || {}).news_slot === 'next' && !live.some((x) => isNews(x) && dayOf(x) === a.day)) {
+    for (let h = Math.max(8, a.hh + 1); h <= 21; h++) { const at = amsAt(a.day, h, 0); if (!near(at, 45)) return at; }
+  }
+  const day = addDays(a.day, 1);
+  if (live.some((x) => isNews(x) && dayOf(x) === day)) return null;
+  const morning = amsAt(day, 8, 30);
+  return near(morning, 90) ? amsAt(day, 12, 30) : morning;
+}
+
+/**
+ * Хабар → Сафир (10.12.2026, mockup /mnt/project-files/safir/news-post approved): an important news item came out → the post about
+ * it goes into the plan by itself (status 'todo': the cron writes the text within minutes, then it waits for «Опубликовать»).
+ * n: { id, t } from lm_khabar_trust_data. Returns { id, at, plats } or a word why not ('not hired' | 'task only' | 'already' | 'day full').
+ */
+export async function safirNewsPost(secret, n) {
+  const data = await rpc('lm_safir_data', { p_secret: secret });
+  const cfg = data?.cfg || {};
+  if (!cfg.hired || cfg.off) return 'not hired';
+  if (cfg.news_auto === false) return 'task only';
+  const link = `/news/${n.id}`;
+  if ((data.items || []).some((x) => x.link === link)) return 'already';
+  const at = newsSlot(cfg, data.items);
+  if (!at) return 'day full';
+  const full = await rpc('lm_news_public', { p_id: Number(n.id), p_limit: 1 }).catch(() => null);
+  const row = Array.isArray(full) ? full[0] : null;
+  const body = clip(String(row?.body || '').split('\n').slice(1).join('\n'), 360);
+  const mean = clip(row?.mean, 150);
+  const plats = ['tg'];
+  if (data.tok?.fb?.token && cfg.fb_auto !== false) plats.push('fb');
+  const idea = clip(`Новость Хабара: ${clip(n.t, 160)}.${body ? ` ${body}` : ''}${mean ? ` Почему важно: ${mean}` : ''} Пост ведёт на новость на сайте; факты только из новости, ничего не додумывать.`, 600);
+  const r = await srv(secret, { add: [{ week: mondayOf(amsterdam(at).day), at: at.toISOString(), kind: 'tg', plats, topic: clip(n.t, 160), idea, src: 'khabar', link, model: '', dur: 0, est: 0, status: 'todo', script: {} }] });
+  const id = r?.ids?.[0];
+  return id ? { id, at, plats } : 'insert failed';
+}
+
 export async function safirPlan(secret, client, { force = false, wish = '' } = {}) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   if (!data) return 'no secret';
@@ -357,7 +404,7 @@ const linkOf = (d) => `${SITE}${d.link && d.link !== '/' ? d.link : ''}?src=s${d
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const linkFull = (d) => `https://${linkOf(d)}`;
 const LINK_WORDS = Object.fromEntries(LINKS.map(([p, w]) => [p, w]));
-const ctaOf = (d, cta) => clip(cta, 60) || `Открыть: ${LINK_WORDS[d.link] || 'Living Muslim'}`;
+const ctaOf = (d, cta) => clip(cta, 60) || (String(d.link || '').startsWith('/news/') ? 'Читать новость' : `Открыть: ${LINK_WORDS[d.link] || 'Living Muslim'}`);
 /** {text, html} of a channel post from its parts. text: the same post without marks, for the preview and Instagram. */
 export function tgPost(d, p) {
   const T = [];

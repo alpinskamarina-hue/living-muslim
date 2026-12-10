@@ -10443,6 +10443,7 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .p-ig { background: linear-gradient(135deg, #f9a63b, #d6246e, #7a2fc0); } .p-yt { background: #e62117; } .p-tg { background: #2aa3e0; }
 .sf-k { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px; background: color-mix(in srgb, #c2416e 14%, var(--surface)); color: #7a1d43; flex: none; }
 .sf-k.k-tg { background: color-mix(in srgb, #2aa3e0 15%, var(--surface)); color: #1b6e98; }
+.sf-k.sf-news { margin-left: 4px; background: color-mix(in srgb, #c98a1b 16%, var(--surface)); color: #7a4f05; } :root[data-theme="dark"] .sf-k.sf-news { color: #f0c66a; }
 :root[data-theme="dark"] .sf-k { color: #f3a9c4; } :root[data-theme="dark"] .sf-k.k-tg { color: #8fd3f5; }
 .sf-top { flex: 1; min-width: 0; font-size: 13.5px; }
 .sf-idea { margin: 4px 0 6px; font-size: 12.8px; line-height: 1.45; color: var(--ink-2); }
@@ -10700,6 +10701,9 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .sfp-tools { display: flex; gap: 6px; flex-wrap: wrap; }
 .sfp-tools button { font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
 .sfp-tools button.p { background: #7a1d43; border-color: #7a1d43; color: #fff; }
+.sfp-dl { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 12px; }
+.sfp-dl button { font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.sfp-dl small { font-size: 12px; color: var(--muted); flex-basis: 100%; }
 .sfp-edit { display: grid; gap: 7px; }
 .sfp-edit textarea, .sfp-edit input, .sfp-tags input { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; line-height: 1.45; padding: 9px 10px; border-radius: 10px; border: 1.5px dashed #c2416e; background: var(--surface); color: var(--ink); }
 .sfp-edit textarea { resize: vertical; }
