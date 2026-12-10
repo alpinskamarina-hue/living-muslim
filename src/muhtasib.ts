@@ -31,7 +31,7 @@ export const MH_LABEL: Record<string, [string, string]> = {
 };
 export const MH_ACT: Record<string, string> = {
   warn: 'Предупредить', mute7: 'Запрет писать 7 дней', ban: 'Блок навсегда', ban_del: 'Блок + удалить', del: 'Удалить', restore: 'Вернуть', false: 'Жалоба ложная',
-  ok: 'Всё в порядке, показать', fix: 'Вернуть на правку', fake: 'Отклонить как фейк', verify: '✓ Поставить «проверен»', reject: 'Отказать', ask: 'Попросить документ',
+  ok: 'Одобрить', fix: 'Вернуть на правку', fake: 'Не показывать (фейк)', verify: '✓ Поставить «проверен»', reject: 'Отказать', ask: 'Попросить документ',
   sign_ok: 'Знак настоящий', sign_no: 'Не знак', later: 'Потом',
 };
 /** What the owner may press for a case, the first is the main one. */
@@ -64,7 +64,44 @@ export interface MhCfg {
   hired?: boolean; off?: boolean; limit?: number;
   auto?: { spam?: boolean; nikah?: boolean; halal?: boolean; falsep?: boolean };
   rules?: MhRule[]; props?: MhProp[]; props_no?: string[];
+  /** Nikah profiles (10.12.2026): the rules «можно / нельзя / к Ильгизу» and how he decides. */
+  nk_rules?: NkRules; nk_mode?: 'ask' | 'report' | 'silent';
 }
+export interface NkRules { yes: string[]; no: string[]; owner: string[] }
+/** The start rules of nikah profiles; the same list is in api/_muhtasibBase.js NK_RULES. */
+export const NK_RULES: NkRules = {
+  yes: [
+    'Анкета заполнена: возраст 18+, город, намаз, кого ищу',
+    'Текст своими словами, вежливо, о вере, семье, характере',
+    'Имя без фамилии; нет фото или фото одного настоящего человека в скромной одежде',
+    'Готовность ко второму браку, переезду, дети от прошлого брака',
+  ],
+  no: [
+    'Контакты: телефон, почта, ник, WhatsApp, Telegram, Instagram, ссылки',
+    'Фамилия, точный адрес, место работы с названием',
+    'Деньги: «ищу спонсора», просьбы о помощи, реклама, услуги свах',
+    'Намёки на харам, непристойные слова, «временный брак»',
+    'Грубость, насмешки над народами и мазхабами',
+    'Фото: не человек, несколько людей, картинка из интернета, откровенная одежда',
+    'Пустая анкета или набор букв',
+  ],
+  owner: [
+    'Похоже на фейк: фото на другой анкете, пол не совпадает',
+    'На фото ребёнок или возраст меньше 18 (срочно, даже ночью)',
+    'Третья правка подряд не помогла',
+    'Человек нажал «Не согласен»',
+    'Спорный вопрос фикха или Мухтасиб не уверен',
+  ],
+};
+export const nkRulesOf = (c?: MhCfg): NkRules => ({
+  yes: c?.nk_rules?.yes ?? NK_RULES.yes, no: c?.nk_rules?.no ?? NK_RULES.no, owner: c?.nk_rules?.owner ?? NK_RULES.owner,
+});
+/** «Анкеты» in his room (supabase/nikah-mh.sql lm_mh_nikah). */
+export interface MhNkRow {
+  id: number; status: 'wait' | 'done' | 'auto'; did: string; decision: string | null; label: string; sev: string; note: string; fix: string; propose: string;
+  created: string; rechk: boolean; g: string | null; age: string | null; city: string | null; name: string | null; t: string;
+}
+export interface MhNk { ok: number; fix: number; owner: number; queue: number; rechk: number; shown: number; avg_min: number | null; list: MhNkRow[] }
 export interface MhAppeal { id: number; kind: string; ru: string; appeal: string; at: string; item: number; nick: string | null; src: MhSrc | null }
 export interface MhState {
   cfg: MhCfg;
@@ -89,6 +126,7 @@ export async function mhOp<T = Record<string, unknown>>(body: Record<string, unk
 export const mhLoad = (days = 7) => rpc<MhState | null>('lm_mh_state', { p_days: days });
 export const mhCfgSet = (c: MhCfg) => rpc<MhCfg>('lm_mh_cfg_set', { p_cfg: c });
 export const mhDecide = (id: number, act: string, note = '') => rpc<{ ok?: boolean; error?: string }>('lm_mh_decide', { p_id: id, p_act: act, p_note: note });
+export const mhNikah = (days = 7) => rpc<MhNk | null>('lm_mh_nikah', { p_days: days });
 export const mhAppealAnswer = (id: number, ok: boolean, text = '') => rpc<boolean>('lm_mh_appeal_answer', { p_id: id, p_ok: ok, p_text: text });
 
 /** Cases that wait for the owner (not «Потом» in the last 12 hours), urgent first. */

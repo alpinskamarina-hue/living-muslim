@@ -16,7 +16,7 @@ import { bashirCron } from './_bashir.js';
 import { safirCron, safirCallback } from './_safir.js';
 import { kutubiCron, kutubiHook } from './_kutubi.js';
 import { rashidCron } from './_rashid.js';
-import { muhtasibCron } from './_muhtasib.js';
+import { muhtasibCron, nkWatch } from './_muhtasib.js';
 import { khadijaCron } from './_khadija.js';
 import { pauseCron, pausedNow, pauseText } from './_pause.js';
 import { linksCron } from './_links.js';
@@ -486,7 +486,7 @@ export default async function handler(req, res) {
   // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
   const rashid = off('rashid') ? 'paused' : await rashidCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('rashid') : null, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Мухтасиб (модератор): complaints, nikah profiles, guides, teachers, halal signs, doubtful new posts every 5 minutes (api/_muhtasib.js).
-  const muhtasib = off('muhtasib') ? 'paused' : await muhtasibCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muhtasib') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const muhtasib = off('muhtasib') ? `paused, ${await nkWatch(secret, 'Мухтасиб на паузе.').catch(() => 'nk ?')}` : await muhtasibCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muhtasib') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // «Связи» (08.12): the assistants' tasks to each other are answered every 15 minutes without the owner (api/_links.js).
   const links = await linksCron(secret, oidc, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
   // Карточки задач у Claude (09.12): тестовая ссылка готова → «Проверь», выложено → «На сайте ✓» (api/_task_pr.js).

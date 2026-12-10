@@ -93,7 +93,9 @@ export function fullness(d: NkData): { pct: number; gap: number } {
 }
 
 // ── server ──
-export interface NkMine2 { self_wali: boolean; open: boolean; photo: 'none' | 'blur' | 'open'; pic: string | null; contact: string; consent: boolean; place: boolean; listed: boolean }
+export interface NkMine2 { self_wali: boolean; open: boolean; photo: 'none' | 'blur' | 'open'; pic: string | null; contact: string; consent: boolean; place: boolean; listed: boolean;
+  /** Мухтасиб's check (supabase/nikah-mh.sql): wait → ok, or hold (with what to fix), or fake. Absent before that SQL. */
+  mh?: 'wait' | 'ok' | 'hold' | 'fake'; mh_fix?: string | null; mh_at?: string }
 export interface NkOpen { uid: string; gender: 'm' | 'f'; data: NkData; about: string; km: number; wali: boolean; photo: 'none' | 'blur' | 'open'; pic: string | null; blur: string | null; like: 'new' | 'yes' | 'no' | null; contact: string }
 export type NkNear = { state: 'ok'; left: number; list: NkOpen[] } | { state: 'profile' | 'place' | 'consent' | 'auth' };
 export interface NkLikeIn { id: string; status: 'new' | 'yes'; photo_ok: boolean; created: string; for: string; card: NkOpen }

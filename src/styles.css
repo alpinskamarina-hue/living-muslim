@@ -11127,3 +11127,69 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .um-stage { margin: 0 16px 10px; padding: 8px 12px; border-radius: 12px; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
 .um-stage button { border: 0; background: none; font: inherit; font-weight: 800; color: var(--gold); padding: 2px 0; }
 .um-ask-stage .um-ask-b { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+/* Мухтасиб проверяет анкету никаха до показа (10.12.2026, mockup nikah-muhtasib, screens 1–2) */
+.nkm { background: #fffaf1; border: 1.5px solid #e2cfae; border-radius: 90px 90px 18px 18px; padding: 20px 14px 14px; margin-bottom: 10px; text-align: center; color: #33261c; }
+.nkm > b { display: block; color: #0f5c5a; font-size: 17px; margin: 2px 0 4px; }
+.nkm > p { margin: 0 0 6px; font-size: 13px; line-height: 1.45; color: #5d5346; }
+.nkm .tiny { color: #86735f; }
+.nkm-lamp { display: block; font-size: 22px; color: #e0a83a; }
+.nkm-bar { height: 7px; border-radius: 5px; background: #eadbc2; overflow: hidden; margin: 8px 4px; }
+.nkm-bar i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, #0f5c5a, #e0a83a); animation: nkmGo 2.4s ease-in-out infinite alternate; }
+@keyframes nkmGo { from { width: 25%; } to { width: 70%; } }
+@media (prefers-reduced-motion: reduce) { .nkm-bar i { animation: none; width: 45%; } }
+.nkm-st { list-style: none; margin: 6px 0 8px; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.nkm-st li { display: flex; align-items: center; gap: 9px; }
+.nkm-st li::before { content: ''; width: 13px; height: 13px; border-radius: 3px; transform: rotate(45deg); background: #eadbc2; flex: none; margin: 0 2px; }
+.nkm-st li.d::before { background: #0f5c5a; }
+.nkm-st li.w { font-weight: 700; }
+.nkm-st li.w::before { background: #e0a83a; }
+.nkm-fix { border-radius: 18px; border-color: #e0a83a; text-align: left; }
+.nkm-fix > b { color: #c4623a; font-size: 15px; }
+.nkm-what { background: #fff7e8; border: 1.5px dashed #e0a83a; border-radius: 12px; padding: 8px 10px; font-size: 13px !important; color: #33261c !important; }
+.nkm-okl { color: #16736f; font-weight: 700; }
+.mhn-go { display: block; text-align: center; text-decoration: none; }
+
+:root[data-theme="dark"] .nkm { background: #182726; border-color: #2c3e3c; color: #f1e6d2; }
+:root[data-theme="dark"] .nkm > b { color: #6cc7bf; }
+:root[data-theme="dark"] .nkm > p, :root[data-theme="dark"] .nkm .tiny { color: #a99a88; }
+:root[data-theme="dark"] .nkm-bar, :root[data-theme="dark"] .nkm-st li::before { background: #2c3e3c; }
+:root[data-theme="dark"] .nkm-st li.d::before { background: #5bb8b0; }
+:root[data-theme="dark"] .nkm-st li.w::before { background: #e0a83a; }
+:root[data-theme="dark"] .nkm-fix > b { color: #e0855e; }
+:root[data-theme="dark"] .nkm-what { background: #22302e; color: #f1e6d2 !important; }
+:root[data-theme="dark"] .nkm-okl { color: #6cc7bf; }
+/* «Штаб» → Мухтасиб → «Анкеты» (10.12.2026) */
+.mh-nk-tabs { margin-bottom: 8px; }
+.mh-nk-kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 6px; }
+.mh-nk-kv > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 7px 2px; text-align: center; font-size: 11px; color: var(--ink-2); line-height: 1.2; }
+.mh-nk-kv b { display: block; font-size: 19px; color: var(--ink); }
+.mh-nk-kv .r b { color: #c0392b; }
+.mh-nk-warn { background: color-mix(in srgb, #e0a83a 14%, var(--surface)); border: 1px solid #e0a83a; border-radius: 12px; padding: 9px 11px; font-size: 13px; display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.mh-nk-warn b { flex: 1; }
+.mh-nkrow { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 7px; }
+.mh-nkrow-h { display: flex; gap: 9px; align-items: flex-start; width: 100%; background: none; border: 0; padding: 9px 10px; text-align: left; color: var(--ink); font: inherit; font-size: 12.5px; }
+.mh-nkav { width: 32px; height: 32px; border-radius: 50%; flex: none; background: linear-gradient(135deg, #8aa3b8, #5f7c94); }
+.mh-nkav.f { background: linear-gradient(135deg, #d8b99a, #b08a6c); }
+.mh-nkrow-t { flex: 1; line-height: 1.4; }
+.mh-nkrow-t small { display: block; color: var(--ink-2); margin-top: 2px; }
+.mh-nkrow-h em { font-style: normal; font-size: 10.5px; color: var(--ink-2); white-space: nowrap; }
+.mh-nkrow-b { padding: 0 10px 10px 51px; }
+.mh-nkr { border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px; margin-bottom: 8px; }
+.mh-nkr.g { background: color-mix(in srgb, #2f8f5b 7%, var(--surface)); }
+.mh-nkr.y { background: color-mix(in srgb, #e0a83a 9%, var(--surface)); }
+.mh-nkr.r { background: color-mix(in srgb, #e0413a 7%, var(--surface)); }
+.mh-nkr-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 5px; }
+.mh-nkr-h b { font-size: 13.5px; }
+.mh-nkr-h small { color: var(--ink-2); font-size: 11px; text-align: right; }
+.mh-nkr ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.mh-nkr li > button { background: none; border: 0; padding: 3px 0 3px 20px; text-align: left; font: inherit; font-size: 12.8px; color: var(--ink); position: relative; width: 100%; line-height: 1.38; }
+.mh-nkr li > button::before { position: absolute; left: 0; top: 3px; font-weight: 800; }
+.mh-nkr.g li > button::before { content: '✓'; color: #2f8f5b; }
+.mh-nkr.y li > button::before { content: '✕'; color: #b07a14; }
+.mh-nkr.r li > button::before { content: '↑'; color: #c0392b; }
+.mh-nkr li form textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 13px; background: var(--surface); color: var(--ink); }
+.mh-nkr li form > div { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.mh-nkr-add { display: flex; gap: 6px; margin-top: 6px; }
+.mh-nkr-add input { flex: 1; border: 1.5px dashed var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 12.5px; background: transparent; color: var(--ink); }
+.mh-nkr-add > button { flex: 0 0 46px; width: 46px; min-width: 0; padding: 6px 0; }

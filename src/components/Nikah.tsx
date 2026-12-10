@@ -9,7 +9,7 @@ import {
 } from '../nikah';
 import { _t, _tj } from '../i18n';
 import { COUNTRIES } from '../places';
-import { show, useNikahOpenReady, useMine2 } from '../nikahOpen';
+import { show, useNikahOpenReady, useMine2, refreshMine2 } from '../nikahOpen';
 import { lazyNamed } from '../lazy';
 const ShareBox = lazyNamed(() => import('./NikahShare').then((m) => m.ShareBox));
 import { saveFull, useCameByLink } from '../nikahShare';
@@ -62,6 +62,45 @@ function Facts({ d, g = '' }: { d: NkData; g?: 'm' | 'f' | '' }) {
   return <div className="nk-facts">{list.map((f) => <div key={f.k}><small>{f.label}</small><b>{f.k === 'country' ? countryName(d.country) : show(f.k, d[f.k], g)}</b></div>)}</div>;
 }
 
+/** Мухтасиб checks a profile before anyone sees it (10.12.2026, mockup /mnt/project-files/nikah-muhtasib screens 1–2). */
+function NkCheck({ mh, fix, at, g, onEdit, onNear }: { mh: 'wait' | 'hold' | 'fake'; fix: string; at?: string; g: 'm' | 'f'; onEdit: () => void; onNear: () => void }) {
+  useEffect(() => {
+    if (mh !== 'wait') return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void refreshMine2(); }, 30000);
+    return () => clearInterval(t);
+  }, [mh]);
+  const long = mh === 'wait' && at && Date.now() - Date.parse(at) > 30 * 60000;
+  if (mh === 'hold') return (
+    <div className="nkm nkm-fix" role="status">
+      <b>{_t("Поправь одно, и анкету покажем")}</b>
+      {fix ? <p className="nkm-what">{fix}</p> : <p className="nkm-what">{_t("Что именно поправить, написано в сообщении от команды.")}</p>}
+      <p className="tiny">{_t("Остальное в анкете хорошо. После исправления Мухтасиб проверит её ещё раз.")}</p>
+      <button type="button" className="nko-btn" onClick={onEdit}>{_t("Исправить анкету")}</button>
+    </div>
+  );
+  if (mh === 'fake') return (
+    <div className="nkm nkm-fix" role="status">
+      <b>{_t("Анкета не показывается")}</b>
+      <p className="tiny">{_t("Решение и кнопка «Не согласен» пришли тебе сообщением от команды. Ответ читает живой человек.")}</p>
+    </div>
+  );
+  return (
+    <div className="nkm" role="status">
+      <span className="nkm-lamp" aria-hidden="true">✦</span>
+      <b>{_t("Анкета на проверке")}</b>
+      <p>{long ? _t("Проверка идёт чуть дольше обычного. Пока анкету никто не видит, мы напишем, как только решим.") : _t("Её проверяет Мухтасиб, модератор Living Muslim. Так мы защищаем сестёр и братьев от фейков и непристойного. Обычно это до 10 минут.")}</p>
+      <div className="nkm-bar"><i /></div>
+      <ol className="nkm-st">
+        <li className="d">{_t("Анкета сохранена")}</li>
+        <li className="w">{_t("Мухтасиб читает анкету и смотрит фото")}</li>
+        <li>{g === 'm' ? _t("Анкету видят сёстры рядом и твои круги") : _t("Анкету видят братья рядом и твои круги")}</li>
+      </ol>
+      <p className="tiny">{_t("Пока анкета на проверке, ты уже можешь смотреть анкеты. Кнопка «Интересна» откроется, когда анкету одобрят.")}</p>
+      <button type="button" className="nko-gh" onClick={onNear}>{_t("Смотреть анкеты рядом")}</button>
+    </div>
+  );
+}
+
 /** Profile → «Никах»: my profile, wali requests, proposals and their steps. */
 export function NikahPage() {
   const ready = useNikahReady();
@@ -79,9 +118,10 @@ export function NikahPage() {
   const mine = me.mine;
   const asks = me.wards.filter((w) => !w.ok);
 
-  if (edit) return v2 ? <NikahWizard mine={mine} onDone={() => { setEdit(false); setFresh(true); window.scrollTo(0, 0); }} /> : <NikahForm mine={mine} onDone={() => { setEdit(false); refreshNikah(); }} />;
+  if (edit) return v2 ? <NikahWizard mine={mine} onDone={() => { setEdit(false); setFresh(true); void refreshMine2(); window.scrollTo(0, 0); }} /> : <NikahForm mine={mine} onDone={() => { setEdit(false); refreshNikah(); }} />;
   if (near && mine) return <><button type="button" className="link-btn" onClick={() => setNear(false)}><IcT t={_t("← Мой никах")} /></button><NearCatalog mine={mine} g={mine.gender} onEdit={() => { setNear(false); setEdit(true); }} /></>;
   const selfW = Boolean(v2 && m2?.self_wali);
+  const mh = v2 && mine && m2?.mh ? m2.mh : null;
 
   return (
     <div className="nk">
@@ -97,6 +137,7 @@ export function NikahPage() {
         </div>
       ))}
 
+      {mh && mh !== 'ok' && <NkCheck mh={mh} fix={m2?.mh_fix ?? ''} at={m2?.mh_at} g={mine!.gender} onEdit={() => setEdit(true)} onNear={() => setNear(true)} />}
       {!mine ? (
         <div className="nk-card">
           <span className="k">{_t("Ищу пару для никаха")}</span>
@@ -109,6 +150,7 @@ export function NikahPage() {
           <Facts d={mine.data} g={mine.gender} />
           {mine.about && <q className="nk-about">{mine.about}</q>}
           {v2 && <Fill d={mine.data} onEdit={() => setEdit(true)} />}
+          {mh === 'ok' && <p className="nk-line nkm-okl">{_t("✓ Одобрена Мухтасибом")}</p>}
           {v2 && m2 && <p className="nk-line">{_tj("Фото: {0} · поблизости: {1}", m2.photo === 'open' ? _t("видно") : m2.photo === 'blur' ? _t("размыто") : _t("нет"), m2.listed ? _t("показывается") : m2.open ? _t("ещё не показывается") : _t("выключено"))}</p>}
           {v2 && m2?.open && !m2.listed && <p className="tiny">{!m2.place ? _t("Нужен город: выбери его в «Время намаза» и сохрани анкету ещё раз.") : mine.gender === 'f' && !m2.self_wali && !mine.wali_ok ? _t("Анкету покажем после подтверждения вали или если ты выберешь «Решаю сама».") : !mine.active ? _t("Анкета скрыта.") : ''}</p>}
           {selfW ? <p className="nk-line">{_t("Вали: решаю сама")}</p> : <p className="nk-line">{mine.wali ? <>{_t("Вали: ")}<b>{mine.wali_name}</b>{mine.wali_rel ? `, ${mine.wali_rel}` : ''} · {mine.wali_ok ? _t("✓ подтвердил") : _t("ждём подтверждения")}</> : _t("Вали не выбран")}</p>}

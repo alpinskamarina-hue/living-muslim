@@ -361,7 +361,7 @@ function OpenProfile({ c, me, g, onBack }: { c: NkOpen; me: NkMine; g: 'm' | 'f'
   const doLike = async () => {
     const r = await nikahLike(c.uid);
     if (r === 'ok') { setLike('new'); track('nikah', 'like'); setMsg(c.wali ? _t("Отправлено ей и её вали. Ответ увидишь в «Мой никах».") : _t("Отправлено. Ответ увидишь в «Мой никах».")); }
-    else setMsg(r === 'limit' ? _t("На сегодня хватит: не больше 10 в день.") : _t("Анкета больше не доступна."));
+    else setMsg(r === 'check' ? _t("«Интересна» откроется, когда твою анкету одобрят. Обычно это до 10 минут.") : r === 'limit' ? _t("На сегодня хватит: не больше 10 в день.") : _t("Анкета больше не доступна."));
   };
   return (
     <div className="nko">

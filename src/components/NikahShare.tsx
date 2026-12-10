@@ -26,7 +26,7 @@ export function ShareBox({ mine, m2, fresh, onNear, onClose }: { mine: NkMine; m
   const [circ, setCirc] = useState(false);
   useEffect(() => { if (ready) void shareStats().then(setSt); }, [ready, sheet]);
   if (!ready) return null;
-  const shown = mine.active && (mine.gender === 'm' || mine.wali_ok || Boolean(m2?.self_wali));
+  const shown = mine.active && (mine.gender === 'm' || mine.wali_ok || Boolean(m2?.self_wali)) && (!m2?.mh || m2.mh === 'ok');
   return (
     <div className="nko nksh">
       {fresh && (
@@ -39,7 +39,7 @@ export function ShareBox({ mine, m2, fresh, onNear, onClose }: { mine: NkMine; m
       <div className="nko-card">
         <b>{_t("Поделиться анкетой")}</b>
         <small>{_t("Ссылка без фамилии и контактов, имя только если оно указано в анкете. Фото только при выборе «Видно».")}</small>
-        {!shown && <p className="nko-note">{!mine.active ? _t("Анкета скрыта: по ссылке её не увидят.") : _t("По ссылке анкету увидят после подтверждения вали или если ты выберешь «Решаю сама».")}</p>}
+        {!shown && <p className="nko-note">{!mine.active ? _t("Анкета скрыта: по ссылке её не увидят.") : m2?.mh && m2.mh !== 'ok' ? _t("По ссылке и в кругах анкету увидят после проверки Мухтасиба.") : _t("По ссылке анкету увидят после подтверждения вали или если ты выберешь «Решаю сама».")}</p>}
         <button type="button" className="nko-btn" onClick={() => setSheet(true)}>{_t("Поделиться анкетой")}</button>
         <button type="button" className="nko-gh" onClick={() => setCirc((x) => !x)}>{_t("Показать в моих кругах")}</button>
         {fresh && m2 && !m2.listed && <button type="button" className="nko-gh nksh-gap" onClick={onNear}>{mine.gender === 'm' ? _t("Анкеты сестёр рядом с тобой") : _t("Анкеты братьев рядом с тобой")}</button>}
@@ -160,7 +160,7 @@ export function NikahLinkPage({ code, gate, onMy }: { code: string; gate: () => 
     setBusy(false);
     if (r === 'ok') { setK(FROM, ''); track('nikah', 'share_like'); setMsg(p && p !== 'net' && p.state === 'ok' && p.wali ? _t("Отправлено ей и её вали. Ответ увидишь в «Мой никах».") : _t("Отправлено. Ответ увидишь в «Мой никах».")); }
     else if (r === 'profile') { setK(FROM, code); setNeed(true); }
-    else setMsg(r === 'limit' ? _t("На сегодня хватит: не больше 10 в день.") : r === 'poly' ? _t("Эта анкета не подходит по ответу о второй жене.") : _t("Анкета больше не доступна."));
+    else setMsg(r === 'check' ? _t("«Интересна» откроется, когда твою анкету одобрят. Обычно это до 10 минут.") : r === 'limit' ? _t("На сегодня хватит: не больше 10 в день.") : r === 'poly' ? _t("Эта анкета не подходит по ответу о второй жене.") : _t("Анкета больше не доступна."));
   };
   // Back from signing in after pressing «Интересна».
   useEffect(() => { if (signed && p && p !== 'net' && p.state === 'ok' && getK(FROM) === code && !msg && !need) void like(); }, [signed, p]); // eslint-disable-line react-hooks/exhaustive-deps
