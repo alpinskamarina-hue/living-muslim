@@ -43,7 +43,7 @@ export interface KutubiState {
   n: { all: number; mine: number; wait: number; off: number; unsorted?: number; check?: number };
 }
 /** A book of the shelf «Для всех» (Книги → «Библиотека Living Muslim»). */
-export interface LibBook { id: number; title: string; author: string; year: number | null; lang: string; genre: KbGenre; about: string; url: string; kind: 'pdf' | 'epub' | 'txt'; size: number; aud?: KbAud[]; topic?: KbTopic | ''; age?: KbAge }
+export interface LibBook { id: number; title: string; author: string; year: number | null; lang: string; genre: KbGenre; about: string; url: string; kind: 'pdf' | 'epub' | 'txt'; size: number; aud?: KbAud[]; topic?: KbTopic | ''; age?: KbAge; orig?: string; name?: string }
 
 export const KB_LIC: Record<KbLic, [string, 'g' | 'y' | 'r' | 'p']> = {
   free: ['Свободная', 'g'], perm: ['Есть разрешение', 'p'], ask: ['Права неясны', 'y'], paid: ['Платная', 'r'], pirate: ['Пиратская', 'r'],

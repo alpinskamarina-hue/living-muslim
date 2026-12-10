@@ -13,6 +13,8 @@ import { track } from '../usage';
 
 export type AudChip = 'all' | 'sisters' | 'family' | 'kids';
 export const AUD_CHIPS: [AudChip, () => string][] = [['all', () => _t("Все")], ['sisters', () => _t("Сёстрам")], ['family', () => _t("Семье")], ['kids', () => _t("Детям")]];
+/** A title as a match key: no file extension, «_» and «-» as spaces, no «(1)». */
+export const bookKey = (s?: string) => norm((s || '').replace(/\.(pdf|epub|txt)$/i, '').replace(/[_]+/g, ' ').replace(/\(\d+\)/g, '').replace(/\s+[—–-]\s+/g, ' ').replace(/[.,:;!?]+/g, ' '));
 export const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/[«»"'‘’`]/g, '').replace(/\s+/g, ' ').trim();
 const topicOf = (t?: string): KbTopic | null => (t && (KB_TOPICS as string[]).includes(t) ? (t as KbTopic) : null);
 export const topicName = (t?: string) => { const k = topicOf(t); return k ? _t(KB_TOPIC[k]) : ''; };

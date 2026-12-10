@@ -240,7 +240,7 @@ end $$;
 create or replace function public.lm_books_lib() returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'title', title, 'author', author, 'year', year, 'lang', lang, 'genre', genre,
-    'about', about, 'url', file->>'url', 'kind', file->>'kind', 'size', file->'size', 'aud', aud, 'topic', topic, 'age', age) order by id desc), '[]'::jsonb)
+    'about', about, 'url', file->>'url', 'kind', file->>'kind', 'size', file->'size', 'aud', aud, 'topic', topic, 'age', age, 'orig', orig, 'name', file->>'name') order by id desc), '[]'::jsonb)
   from (select * from kutubi_books where status = 'ok' and shelf = 'all' and coalesce(file->>'url', '') <> '' order by id desc limit 500) b;
 $$;
 
