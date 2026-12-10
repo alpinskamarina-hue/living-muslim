@@ -36,7 +36,8 @@ import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone,
 import { isCloud, nicksReady, forgetIdentity, signupName, cloudMe } from '../cloud';
 import { MyProfile, Ava, cachedProfile, refreshProfile } from './Nick';
 import { NikahPage } from './Nikah';
-import { SeekPage, IntentsFeed } from './Person';
+import { SeekPage } from './Person';
+import { SeekBoard } from './SeekBoard';
 import { DmSettingsPage } from './Dm';
 import { useDmReady } from '../dm';
 import { usePersonReady, openPerson, myIntents, INTENTS, modeOf, type Intent } from '../person';
@@ -135,7 +136,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'refs') return <Sub title={_t("Твои ссылки")} onBack={back} label={bl}><RefLinks onShare={() => { location.href = '/services'; }} /></Sub>;
   if (page === 'data') return <Sub title={_t("Данные")} onBack={back} label={bl}><DataSettings state={state} replace={replace} /></Sub>;
   if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} /></Sub>;
-  if (page === 'seekers') return <IntentsFeed onBack={back} />;
+  if (page === 'seekers') return <SeekBoard onBack={back} sister={state.settings.me === 'f'} />;
   if (page === 'dm') return <Sub title={_t("Личные сообщения")} onBack={back} label={bl}><DmSettingsPage /></Sub>;
   if (page === 'nikah') return <Sub title={_t("Никах")} onBack={back} label={bl}><NikahPage /></Sub>;
   if (page === 'admin') return <Sub title={_t("Для владельца")} onBack={back} label={bl}><AdminPage /></Sub>;

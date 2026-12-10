@@ -10,7 +10,8 @@ import { useSec } from '../usage';
 import { useUPostsReady, useUPosts } from '../userPosts';
 import { ComposeBar, UPostCompose, UPostCard } from './UserPosts';
 import { IntentsFeed } from './Person';
-import { intentsFeed, type FeedItem } from '../person';
+import { SeekBoard, seekNewCount } from './SeekBoard';
+import { intentsFeed, seekReady, seekFeed, openPerson, type FeedItem, type SeekFeed, type Scope } from '../person';
 import { cloudMe, ensureMe } from '../cloud';
 
 const live = (p: Post) => !p.later && !p.hidden;
@@ -34,16 +35,29 @@ export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, on
   me?: { name: string; color: string; avatarUrl: string }; sister: boolean; onReply: (code: string) => void;
 }) {
   useSec('feed');
-  const [only, setOnly] = useState<Only>(newsOnly ? 'news' : 'all');
+  // ?seek=1 (a tip link) lands on «Ищут»; &p=<uid> opens that person
+  const [seekGo] = useState(() => { try { const g = sessionStorage.getItem('lm.seekGo'); sessionStorage.removeItem('lm.seekGo'); return g || ''; } catch { return ''; } });
+  const [only, setOnly] = useState<Only>(seekGo ? 'seek' : newsOnly ? 'news' : 'all');
   // posts of every person (06.12, supabase/user-posts.sql)
   const upOn = useUPostsReady();
   const ups = useUPosts(upOn);
   const [compose, setCompose] = useState<null | { photo: boolean }>(null);
   // «Кто что ищет» is a filter of the feed now (06.12, Ильгиз: the line on top took room); the number = new in 24 h
   const [seek, setSeek] = useState<FeedItem[] | null>(null);
-  useEffect(() => { if (personOn) intentsFeed().then(setSeek); }, [personOn]);
-  const seekNew = (seek ?? []).filter((x) => Date.now() - Date.parse(x.updated) < 86400000).length;
+  // v2 board (supabase/seek.sql): one request feeds both the badge and the board; the old list stays until that SQL is run
+  const [board, setBoard] = useState<SeekFeed | null | undefined>(undefined);
+  useEffect(() => {
+    if (!personOn) return;
+    seekReady().then((ok) => {
+      if (!ok) { setBoard(null); intentsFeed().then(setSeek); return; }
+      let sc: Scope = 'circles'; try { const s = localStorage.getItem('lm.seekScope'); if (s === 'city' || s === 'all') sc = s; } catch { /* */ }
+      seekFeed(sc).then((d) => { setBoard(d ?? null); if (!d) intentsFeed().then(setSeek); });
+    });
+  }, [personOn]);
+  useEffect(() => { if (seekGo && seekGo !== '1' && personOn) setTimeout(() => openPerson(seekGo), 400); }, [seekGo, personOn]);
+  const seekNew = board ? seekNewCount(board) : (seek ?? []).filter((x) => Date.now() - Date.parse(x.updated) < 86400000).length;
   const [sent, setSent] = useState('');
+  const [seekTick, setSeekTick] = useState(0);
   const people = (ups.list ?? []).map((p) => ({ key: `u${p.id}`, at: p.at, node: <UPostCard key={`u${p.id}`} p={p} onChange={ups.patch} onGone={() => ups.drop(p.id)} onReply={onReply} /> }));
   const posts = api.d?.posts ?? [];
   const hasNews = posts.some(isNews);
@@ -65,11 +79,11 @@ export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, on
           <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')}>{_t("Всё")}</button>
           {(hasNews || only === 'news') && <button type="button" aria-pressed={only === 'news'} onClick={() => setOnly('news')}>{_t("Новости")}</button>}
           {upOn && <button type="button" aria-pressed={only === 'people'} onClick={() => setOnly('people')}>{_t("Люди")}</button>}
-          {personOn && <button type="button" className="cf-seekf" aria-pressed={only === 'seek'} onClick={() => setOnly('seek')}>{_t("Ищут")}{seekNew > 0 && <em>{seekNew}</em>}</button>}
+          {personOn && <button type="button" className="cf-seekf" aria-pressed={only === 'seek'} onClick={() => { setOnly('seek'); setSeekTick((x) => x + 1); }}>{_t("Ищут")}{seekNew > 0 && <em>{seekNew}</em>}</button>}
           <button type="button" aria-pressed={only === 'team'} onClick={() => setOnly('team')}>Living Muslim</button>
         </div>
       )}
-      {only === 'seek' ? <IntentsFeed items={seek} /> : only === 'people' ? (
+      {only === 'seek' ? (board ? <SeekBoard key={seekTick} initial={board} sister={sister} onData={setBoard} /> : <IntentsFeed items={seek} />) : only === 'people' ? (
         <div className="ps-feed">
           {ups.list === null && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
           {ups.list && !people.length && <p className="tiny oc-pad ps-empty">{_t("Пока никто не поделился. Будь первым: нажми «Чем поделишься?».")}</p>}

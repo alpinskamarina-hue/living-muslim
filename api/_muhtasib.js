@@ -147,6 +147,17 @@ function buildCases(data) {
       ctx: { t: clip(c.reason, 500), about: clip(c.about, 300) },
     });
   }
+  // «Ищут» requests that reach the city or everyone (supabase/seek.sql): plain code looks first; a clean one is approved below without Claude
+  for (const r of data.seek || []) {
+    const body = `${r.title || ''} ${r.note || ''}`.trim();
+    const f = flags(body);
+    if (!f.length) continue;
+    out.push({
+      k: `seek:${r.ref}`, src: 'seek', ref: r.ref, who: r.who, by: null, flags: f, isNew: true,
+      text: `Nobody complained yet. Plain code flagged a request in «Ищут» (${r.side === 'help' ? 'offers help' : 'is looking for'}: ${r.kind}; shown to ${r.scope === 'all' ? 'everyone of the same gender' : 'the city'}) (${f.join(', ')}): «${clip(body, 600)}»`,
+      ctx: { t: clip(body, 400), flags: f, links: badLinks(body), kind: r.kind, scope: r.scope },
+    });
+  }
   // new posts: only those plain code finds doubtful
   const P = data.posts || {};
   for (const [pre, list, what] of [['c', P.c, 'a new circle post'], ['u', P.u, 'a new post in the Feed'], ['d', P.d, 'a new common dua request']]) {
@@ -292,7 +303,10 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
         const x = v[c.k];
         if (!x) continue;
         const label = x.label || 'other';
-        if (c.isNew && (label === 'ok' || label === 'false')) continue; // a new post that is fine: nothing to keep
+        if (c.isNew && (label === 'ok' || label === 'false')) {
+          if (c.src === 'seek') items.push({ src: 'seek', ref: c.ref, who: c.who, by: null, label: 'ok', sev: 'auto', status: 'auto', note: clip(x.note, 300), propose: '', ctx: c.ctx, act: '' });
+          continue; // a new post that is fine: nothing to keep
+        }
         const urgent = Boolean(sure[c.k]?.urgent);
         const canHide = ['spam', 'rude', 'danger', 'scam', 'child', 'sexual'].includes(label) && (x.hide || urgent) && c.src !== 'dm' && c.src !== 'story' && c.src !== 'nikah_rep' && c.src !== 'guide_rep'
           && !(c.src === 'chat' && c.kind !== 'text');
@@ -307,6 +321,12 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
       }
       out.push(`cases ${cases.length}`);
     } catch (e) { out.push(`cases error: ${err(e)}`); stPatch.err = err(e); }
+  }
+  // «Ищут»: a request without flags is approved at once (the SQL trigger shows it); a flagged one waited for Claude above
+  for (const r of data.seek || []) {
+    const body = `${r.title || ''} ${r.note || ''}`.trim();
+    if (flags(body).length) continue;
+    items.push({ src: 'seek', ref: r.ref, who: r.who, by: null, label: 'ok', sev: 'auto', status: 'auto', note: 'Запрос в «Ищут» без замечаний', propose: '', ctx: { t: clip(body, 400), kind: r.kind, scope: r.scope }, act: '' });
   }
   // cursors of new posts move on even when nothing was flagged
   const P = data.posts || {};
@@ -428,7 +448,7 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
   const waitNew = (saved?.items || []).filter((x) => x.status === 'wait' && x.sev !== 'urgent');
   if (waitNew.length) {
     const by = {};
-    for (const x of waitNew) { const k = { chat: 'жалобы', dm: 'жалобы', story: 'жалобы', cpost: 'жалобы', upost: 'жалобы', dua: 'жалобы', post: 'посты', nikah_rep: 'жалобы', guide_rep: 'жалобы', nikah: 'анкеты никаха', guide: 'гиды', teach: 'учителя', halal: 'халяль' }[x.src] || 'другое'; by[k] = (by[k] || 0) + 1; }
+    for (const x of waitNew) { const k = { chat: 'жалобы', dm: 'жалобы', story: 'жалобы', cpost: 'жалобы', upost: 'жалобы', dua: 'жалобы', post: 'посты', nikah_rep: 'жалобы', guide_rep: 'жалобы', nikah: 'анкеты никаха', guide: 'гиды', teach: 'учителя', halal: 'халяль', seek: 'запросы «Ищут»' }[x.src] || 'другое'; by[k] = (by[k] || 0) + 1; }
     await notify(secret, 'Мухтасиб', `Ждут тебя ${waitNew.length}: ${Object.entries(by).map(([k, n]) => `${k} ${n}`).join(', ')}.`, { agent: 'muhtasib', kind: 'info', url: '/app/?go=muhtasib' }).catch(() => 0);
   }
 

@@ -700,12 +700,15 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           if (m.kind === 'event' && m.ref?.t === 'in') {
             const k = (m.ref.k || 'job') as IntentKind;
             const im = INTENTS[k] ?? INTENTS.job;
+            // «Подсказать» into a circle (10.12): the card is about someone else; the body already starts with that person's name
+            const who = typeof m.ref.to === 'string' && m.ref.to !== m.uid ? m.ref.to : m.uid;
+            const tipped = who !== m.uid;
             out.push(
               <div key={m.id} className={`cc-in-card i-${im.cls}`}>
-                <span><Ic e={im.ic} cls="lead" /><b>{mine ? _t("Ты") : nm(m.uid)}</b> {m.body}</span>
-                {!mine && <small>{_t("Знаешь, кто может помочь? Подскажи или напиши.")}</small>}
+                <span><Ic e={im.ic} cls="lead" />{tipped ? <><b>{mine ? _t("Ты") : nm(m.uid)}</b> {_t("подсказывает:")} </> : <><b>{mine ? _t("Ты") : nm(m.uid)}</b> </>}{m.body}</span>
+                {(!mine || tipped) && <small>{_t("Знаешь, кто может помочь? Подскажи или напиши.")}</small>}
                 <div className="cc-ev-row">
-                  {personOk() && <button type="button" onClick={() => openPerson(m.uid)}>{mine ? _t("Мой профиль") : _t("Открыть профиль")}</button>}
+                  {personOk() && <button type="button" onClick={() => openPerson(who)}>{mine && !tipped ? _t("Мой профиль") : _t("Открыть профиль")}</button>}
                   {!mine && <button type="button" onClick={() => { setText(`${nm(m.uid).split(' ')[0]}, `); setRef({ r: m.id }); setTimeout(() => ta.current?.focus(), 50); }}>{_t("Подсказать")}</button>}
                 </div>
                 <small className="cc-time">{hm(m.at)}</small>
