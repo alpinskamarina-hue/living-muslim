@@ -1,7 +1,7 @@
 import { Hint } from './Guide';
 import { Ic, IcT } from './LIcon';
 import { currentTheme } from '../theme';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { shareCard, SITE } from '../share';
 import type { AppState, UmrahState } from '../types';
 import type { UmrahApi } from '../umrahCircle';
@@ -22,6 +22,7 @@ import { LeaveForPrayer, LostCard, OnSiteSetup } from './UmrahOnSite';
 import { Diary, FortyDays, StoryButton, YearAgo } from './UmrahAfter';
 import { Badal, MadinahGuide, WhenToGo } from './UmrahExtra';
 import { pathModel, umrahReady, HEART, DEED_STEP } from '../umrah/path';
+import { openTasks, programDay, streakOf, weekOf, STEP_DUE, PROGRAM_DAYS, type DayTask } from '../umrah/program';
 import { UmrahBook } from './UmrahBook';
 import { PassCard, UmrahPlan } from './UmrahPlan';
 import { RollCall, DayPlan, activeRoll } from './UmrahDash';
@@ -69,6 +70,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   const [miqat, setMiqat] = useState(false);
   const [lost, setLost] = useState(false);
   const [qibla, setQibla] = useState(false);
+  const [diary, setDiary] = useState(false);
   const [inviting, setInviting] = useState<'' | 'sheet' | 'nick'>('');
   const [stepI, setStepI] = useState(0);
   const [umOpen] = useState(() => { try { const v = sessionStorage.getItem('lm.umOpen') ?? ''; sessionStorage.removeItem('lm.umOpen'); return v; } catch { return ''; } });
@@ -92,13 +94,27 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   // The dates and the choice disagree: ask once on the screen, never switch by itself.
   const stageAsk: 'there' | 'after' | null = u.stage === 'there' ? (datePhase === 'after' || datePhase === 'done' ? 'after' : null)
     : u.stage === 'after' ? null : datePhase === 'there' ? 'there' : datePhase === 'after' ? 'after' : null;
-  const setStage = (st: UmrahState['stage']) => update((s) => patch(s, { stage: st }));
+  const setStage = (st: UmrahState['stage']) => update((s) => {
+    const cur = umrahOf(s);
+    const p: Partial<UmrahState> = { stage: st };
+    if (st === 'prep' && !cur.began) p.began = today;
+    if (st === 'after' && !cur.returned) p.returned = cur.to && cur.to <= today ? cur.to : today;
+    if (st !== 'after' && cur.returned) p.returned = undefined;
+    return patch(s, p);
+  });
+  // The segment on top: the person says where they are; the screen follows at once.
+  const pickStage = (st: NonNullable<UmrahState['stage']>) => {
+    setStage(st);
+    if (st === 'prep' && !mode && !groupHost) setMode('dream');
+    if (st !== 'prep' && !mode && !groupHost) setMode('solo');
+    go(st === 'there' ? 'rite' : 'today');
+  };
   // «Я ещё не еду»: back to preparing with clean dates (group dates come back from the group by themselves).
   const notGoingYet = () => { update((s) => patch(s, { stage: 'prep', from: undefined, to: undefined, ihram: undefined })); go('path'); setStepI(1); setTab('step'); };
   // «Планирую снова»: a new trip from the start, the rite counters at zero.
-  const planAgain = () => { update((s) => patch(s, { stage: undefined, from: undefined, to: undefined, tawaf: 0, saee: 0, ihram: undefined, asked: [] })); go('path'); };
+  const planAgain = () => { update((s) => patch(s, { stage: 'prep', from: undefined, to: undefined, tawaf: 0, saee: 0, ihram: undefined, asked: [], returned: undefined, began: today, days: [] })); go('today'); };
 
-  const [tab, setTab] = useState<UTab>(() => (start === 'group' ? 'people' : start === 'duas' ? 'duas' : start === 'heart' ? 'know' : start === 'rites' ? (onSite ? 'rite' : 'know') : onSite ? 'rite' : 'path'));
+  const [tab, setTab] = useState<UTab>(() => (start === 'group' ? 'people' : start === 'duas' ? 'duas' : start === 'heart' ? 'know' : start === 'rites' ? (onSite ? 'rite' : 'know') : onSite ? 'rite' : 'today'));
   const gProbe = useGuides(isCloud && tab === 'step');
   const go = (t: UTab) => { setTab(t); setKn(null); window.scrollTo(0, 0); };
   // «Знания»: one screen of tiles; a tile opens its own page.
@@ -106,7 +122,8 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   const openKn = (k: KnPage) => { setKn(k); window.scrollTo(0, 0); };
 
   // Light or dark like the whole app (auto follows the phone); the moon/sun switches it for the whole app.
-  const dark = currentTheme() === 'dark';
+  // On site the screen is always dark: large keys, less light at night in the Haram.
+  const dark = currentTheme() === 'dark' || onSite;
   const flipTheme = () => update((s) => ({ ...s, settings: { ...s.settings, theme: dark ? 'light' : 'dark' } }));
 
   // The umrah is its own app: the main tabs hide while it is open.
@@ -162,6 +179,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
     setPick(me); setTab('path'); setInviting('sheet');
   }, [rawApi.ready, me]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const setMode = (m: UmrahState['mode']) => update((s) => patch(s, { mode: m }));
   const togglePrep = (id: string) => update((s) => patch(s, { prep: umrahOf(s).prep.includes(id) ? umrahOf(s).prep.filter((x) => x !== id) : [...umrahOf(s).prep, id] }));
 
   // Requests for dua from the Circle for the trips I am going on.
@@ -206,6 +224,21 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
     </button>
   ) : null;
 
+  const vCourse = UMRAH_VIDEOS.find((x) => x.lang === (u.vlang ?? 'ru')) ?? UMRAH_VIDEOS[0];
+  const tAll = TALBIYA_LINES.length;
+  // The programme: one small task a day, the most pressing first; a tick on the card or a done item marks the day.
+  const tasks = openTasks({ u, model, lessons: vCourse.lessons, talbiyaAll: tAll });
+  const task: DayTask | undefined = tasks[0];
+  const days = u.days ?? [];
+  const dayDone = days.includes(today);
+  const markDay = () => update((s) => { const d = umrahOf(s).days ?? []; return d.includes(today) ? s : patch(s, { days: [...d, today] }); });
+  const taskIds = tasks.map((x) => x.id).join(',');
+  const lastTask = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastTask.current && !tasks.some((x) => x.id === lastTask.current) && !dayDone && !onSite) markDay();
+    lastTask.current = task?.id ?? null;
+  }, [taskIds]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (step) return <div className={`um-app${dark ? ' um-dk' : ''}`}><StepView step={step} state={state} update={update} asks={asks.map((a) => ({ ...a, who: nameOf(a.who) }))} onBack={() => setStep(null)}
     onNext={() => { const i = STEPS.findIndex((x) => x.id === step.id); setStep(STEPS[i + 1] ?? null); }} /></div>;
   // SOS and Qibla are full-screen cards; they must sit inside .um-app, or the umrah CSS hides them.
@@ -237,7 +270,6 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   const canCall = Boolean(me && groupHost && (me === groupHost || trips[groupHost]?.amir === me));
   const roll = groupHost ? activeRoll(rawApi, groupHost) : null;
   const rollCall = groupHost ? <RollCall api={rawApi} host={groupHost} going={goingIds} me={me} nameOf={nameOf} canCall={canCall} emit={(t) => emit(groupHost, t)} /> : null;
-  const setMode = (m: UmrahState['mode']) => update((s) => patch(s, { mode: m }));
   const openStep = (i: number) => { if (model.steps[i].id === 'docs') { go('docs'); return; } setStepI(i); go('step'); };
 
 
@@ -258,10 +290,9 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
     : null;
 
   // «Знания» tiles and the one «Продолжить» card.
-  const vCourse = UMRAH_VIDEOS.find((x) => x.lang === (u.vlang ?? 'ru')) ?? UMRAH_VIDEOS[0];
   const vSeen = vCourse.lessons.filter((l) => (u.watched ?? []).includes(l.id)).length;
   const vMin = Math.round(vCourse.lessons.reduce((a, l) => a + l.s, 0) / 60);
-  const tKnown = (u.talbiyaKnown ?? []).length, tAll = TALBIYA_LINES.length;
+  const tKnown = (u.talbiyaKnown ?? []).length;
   const heartN = PREP.filter((p) => HEART.includes(p.id) && u.prep.includes(p.id)).length;
   const asksDone = asks.filter((a) => u.asked?.includes(a.key)).length;
   const pc = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
@@ -280,15 +311,48 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
     : tKnown < tAll ? { k: 'talbiya', t: _t("Выучить тальбию наизусть"), s: _tj("Тальбия · {0} из {1} строк", tKnown, tAll) }
     : { k: 'rites', t: _t("Повторить обряды по шагам"), s: _t("Всё остальное пройдено, машаАллах") };
 
+  const goTask = (x: DayTask) => {
+    if (x.go.k === 'know') { setTab('know'); setKn(x.go.page); window.scrollTo(0, 0); }
+    else if (x.go.k === 'docs') go('docs');
+    else openStep(x.go.i);
+  };
+  const pDay = programDay(left);
+  const streak = streakOf(days, today);
+  const stageOn: NonNullable<UmrahState['stage']> = onSite ? 'there' : phase === 'after' || phase === 'done' ? 'after' : 'prep';
+  const DOW = [_t("пн"), _t("вт"), _t("ср"), _t("чт"), _t("пт"), _t("сб"), _t("вс")];
+  const weekCard = (done: string[], note: string) => (
+    <div className="um-card uq-week">
+      <span>
+        <b>{_t("Эта неделя")}</b>
+        <span className="uq-days">{weekOf(today).map((d, i) => <i key={d} className={done.includes(d) ? 'd' : d === today ? 't' : d > today ? 'f' : ''}>{DOW[i]}</i>)}</span>
+        <small>{note}</small>
+      </span>
+    </div>
+  );
+  const stageSeg = (
+    <div className="um-stg" role="group" aria-label={_t("Где я на пути")}>
+      {([['prep', _t("Готовлюсь")], ['there', _t("На месте")], ['after', _t("Вернулся")]] as const).map(([k, l]) => (
+        <button key={k} type="button" aria-pressed={stageOn === k} onClick={() => { if (stageOn !== k) pickStage(k); }}>{l}</button>
+      ))}
+    </div>
+  );
+  // Deadlines of the path steps, counted back from the flight.
+  const dueOf = (st: { id: keyof typeof STEP_DUE; ok: boolean }) => {
+    if (st.ok) return { t: _t("готово"), red: false };
+    if (!from) return null;
+    const d = new Date(Date.parse(from) - STEP_DUE[st.id] * 86400000).toISOString().slice(0, 10);
+    const late = diff(today, d) < 0;
+    return { t: late ? _tj("было к {0}", dLabel(d)) : _tj("к {0}", dLabel(d)), red: late };
+  };
+
   const NAV: { k: UTab | 'lost' | 'qibla'; l: string }[] = onSite
-    ? [{ k: 'rite', l: _t("Обряд") }, { k: 'people', l: _t("Люди") }, { k: 'lost', l: 'SOS' }, { k: 'know', l: _t("Знания") }, { k: 'qibla', l: _t("Кибла") }]
-    : [{ k: 'path', l: _t("Путь") }, { k: 'people', l: _t("Люди") }, { k: 'docs', l: _t("Документы") }, { k: 'know', l: _t("Знания") }];
-  const navOn = tab === 'step' ? 'path' : tab === 'duas' ? 'know' : tab;
+    ? [{ k: 'rite', l: _t("Обряд") }, { k: 'pray', l: _t("Намаз") }, { k: 'lost', l: 'SOS' }, { k: 'qibla', l: _t("Кибла") }, { k: 'people', l: _t("Люди") }]
+    : [{ k: 'today', l: _t("Сегодня") }, { k: 'path', l: _t("Путь") }, { k: 'people', l: _t("Люди") }, { k: 'know', l: _t("Знания") }];
+  const navOn = tab === 'step' || tab === 'docs' ? 'path' : tab === 'duas' ? 'know' : tab;
   const unread = chatOn && tab !== 'people' ? chat.msgs.filter((m) => m.ref?.tr === tripHost && m.id > chat.seen && m.uid !== me).length : 0;
 
   const trip = tripHost ? trips[tripHost] : null;
   const title = groupHost && trips[groupHost] ? trips[groupHost].title : _t("Моя умра");
-  const sub = onSite ? _t("Ляббайк, Аллахумма ляббайк") : from && left! > 0 ? _tj("Вылет через {0} {1} · {2}{3}", left, plural(left!, _t("день"), _t("дня"), _t("дней")), dLabel(from), to ? ` – ${dLabel(to)}` : '') : _t("Одна поездка, один путь: от намерения до возвращения");
 
   // Called or looking at someone else's trip and not answered yet: the answer comes first, where it can't be missed.
   const myS = me && tripHost ? rsvp[me]?.[tripHost]?.s : undefined;
@@ -340,18 +404,6 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   );
   const rulesList = <ul className="rules">{IHRAM_RULES.map((r) => <li key={r}>{r}</li>)}</ul>;
   const madhab = <p className="tiny">{_t("Гид описывает умру по сунне в общих чертах. Детали различаются по мазхабам: уточняй у своего имама или руководителя группы.")}</p>;
-  const ritesList = (
-    <>
-      {ritesSteps}
-      <Badal />
-      <h3>{_t("Медина")}</h3>
-      <MadinahGuide />
-      <h3>{_t("Запреты в ихраме")}</h3>
-      {rulesList}
-      {madhab}
-    </>
-  );
-
   const MODES: { m: NonNullable<UmrahState['mode']>; ic: string; t: string; s: string }[] = [
     { m: 'group', ic: '👥', t: _t("Еду с братьями или семьёй"), s: _t("Соберу группу или меня позвали. Даты, билеты, жильё и деньги вместе") },
     { m: 'solo', ic: '🚶', t: _t("Еду один"), s: _t("Свой путь без группы. По желанию попутчики") },
@@ -464,11 +516,11 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   return (
     <div className={`um-app${dark ? ' um-dk' : ''}${tab === 'people' && chatOn && peopleView === 'mine' ? ' um-chat' : ''}`}>
       <div className="um-top">
-        <button type="button" className="um-out" onClick={tab === 'step' || (tab === 'docs' && !onSite) ? () => go('path') : tab === 'duas' || (tab === 'know' && kn) ? () => go('know') : onExit}>
-          ← {tab === 'step' || (tab === 'docs' && !onSite) ? _t("Путь") : tab === 'duas' || (tab === 'know' && kn) ? _t("Знания") : backLabel === _t("Круг") ? _t("Круг") : 'Living Muslim'}
+        <button type="button" className="um-out" onClick={tab === 'step' || tab === 'docs' ? () => go('path') : tab === 'duas' || (tab === 'know' && kn) ? () => go(onSite ? 'rite' : 'know') : tab === 'pray' || (onSite && tab !== 'rite') ? () => go('rite') : tab !== 'today' && !onSite ? () => go('today') : onExit}>
+          ← {tab === 'step' || tab === 'docs' ? _t("Путь") : tab === 'duas' || (tab === 'know' && kn) ? (onSite ? _t("Обряд") : _t("Знания")) : tab === 'pray' || (onSite && tab !== 'rite') ? _t("Обряд") : tab !== 'today' && !onSite ? _t("Сегодня") : backLabel === _t("Круг") ? _t("Круг") : 'Living Muslim'}
         </button>
         <span className="um-top-r">
-          <button type="button" className="um-theme" onClick={flipTheme} aria-label={dark ? _t("Светлая тема") : _t("Тёмная тема")}><Ic e={dark ? 'sunny' : 'moon'} /></button>
+          {!onSite && <button type="button" className="um-theme" onClick={flipTheme} aria-label={dark ? _t("Светлая тема") : _t("Тёмная тема")}><Ic e={dark ? 'sunny' : 'moon'} /></button>}
           <span className="um-badge">{onSite ? _t("Умра · на месте") : _t("Умра")}</span>
         </span>
       </div>
@@ -476,10 +528,10 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
       {onSite && tab !== 'people' && (
         <div className="um-stage">
           <span>{_t("Режим «на месте» включён")}</span>
-          <button type="button" onClick={() => setStage(datePhase === 'after' || datePhase === 'done' ? 'after' : 'prep')}>{datePhase === 'after' || datePhase === 'done' ? _t("Я вернулся ›") : _t("Выключить ›")}</button>
+          <button type="button" onClick={() => { setStage(datePhase === 'after' || datePhase === 'done' ? 'after' : 'prep'); go('today'); }}>{datePhase === 'after' || datePhase === 'done' ? _t("Я вернулся ›") : _t("Выключить ›")}</button>
         </div>
       )}
-      {!onSite && stageAsk && tab === 'path' && (
+      {!onSite && stageAsk && tab === 'today' && (
         <div className="um-now um-ask-stage">
           <b>{stageAsk === 'there' ? _t("По датам ты уже в пути. Ты на месте?") : _t("По датам поездка позади. Ты вернулся?")}</b>
           <p>{_tj("Даты: {0}{1}. Приложение само режим не переключает.", from ? dLabel(from) : '', to ? ` – ${dLabel(to)}` : '')}</p>
@@ -492,11 +544,11 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
 
       {roll && me !== roll.by && tab !== 'people' && rollCall}
 
-      {tab === 'path' && !mode && !tripHost && phase === 'none' && (
+      {tab === 'today' && !u.stage && !mode && !tripHost && (
         <div className="um-sec">
-          <div className="um-title"><h1>{_t("Моя умра")}</h1><small>{_t("Одна поездка, один путь: от намерения до возвращения")}</small></div>
+          <div className="um-title"><h1>{_t("Где ты сейчас на пути к умре?")}</h1><small>{_t("Ответ можно поменять в любой момент")}</small></div>
           {awayCard}
-          {!away && phase === 'none' && isCloud && myCircles().length > 1 && (
+          {!away && isCloud && myCircles().length > 1 && (
             <div className="um-other">
               <b>{_tj("Поездки группы живут в Круге. Сейчас открыт «{0}», здесь поездок нет.", currentCircle()?.title ?? _t("Круг"))}</b>
               <small>{_t("Если поездка в другом круге, открой его:")}</small>
@@ -506,55 +558,127 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
             </div>
           )}
           <div className="mp-start">
-            {MODES.map((x) => (
-              <button key={x.m} type="button" onClick={() => pickMode(x.m)}>
-                <span className="ic"><Ic e={x.ic} /></span><span><b>{x.t}</b><small>{x.s}</small></span>
+            {([
+              ['prep', '🌱', _t("Готовлюсь"), _t("Даты есть или пока мечтаю. Программа на 40 дней: сердце, знания, дела, деньги")],
+              ['there', '🕋', _t("Я уже в Мекке или Медине"), _t("Счётчик тавафа, выход к намазу, SOS, кибла. Работает без интернета")],
+              ['after', '🤲', _t("Вернулся с умры"), _t("Сохранить состояние: 40 дней после, картинка, дневник")],
+            ] as const).map(([k, ic, t, sb]) => (
+              <button key={k} type="button" onClick={() => pickStage(k)}>
+                <span className="ic"><Ic e={ic} /></span><span><b>{t}</b><small>{sb}</small></span>
               </button>
             ))}
           </div>
+          <div className="um-card uq-how"><span><b>{_t("Как едешь?")}</b>
+            <span className="mp-modes">
+              {MODES.filter((x) => x.m !== 'dream').map((x) => <button key={x.m} type="button" aria-pressed={mode === x.m} onClick={() => { setMode(x.m); pickStage('prep'); if (x.m === 'agency') { setStepI(0); go('step'); } }}><Ic e={x.ic} cls="lead" />{x.m === 'group' ? _t("С группой") : x.m === 'solo' ? _t("Один") : _t("С агентством")}</button>)}
+            </span></span></div>
           {isCloud && <button type="button" className="um-card mp-open" onClick={() => { setPeopleView('open'); go('people'); }}><b><Ic e="👀" cls="lead" />{_t("Группы, которые ищут людей")}</b><small>{_t("присоединиться ›")}</small></button>}
-          <p className="tiny">{_t("Любой вариант даёт одну цифру готовности, путь по шагам и документы в телефоне.")}</p>
+          <p className="tiny">{_t("Группы, которые ищут людей, и проверенные гиды — во вкладке «Люди».")}</p>
         </div>
       )}
 
-      {tab === 'path' && (mode || tripHost || phase !== 'none') && (
-        <div className="um-sec">
-          <div className="um-title"><h1>{title}</h1>{sub && <small>{sub}</small>}</div>
+      {tab === 'today' && (u.stage || mode || tripHost) && stageOn !== 'after' && (
+        <div className="um-sec uq">
+          {stageSeg}
+          <div className="um-title">
+            <h1>{pDay ? _tj("День {0} из {1}", pDay, PROGRAM_DAYS) : title}</h1>
+            <small>{from && left! > 0
+              ? _tj("Вылет {0} · через {1} {2}", dLabel(from), left, plural(left!, _t("день"), _t("дня"), _t("дней"))) + (groupHost && goingIds.length ? _tj(" · {0} {1}", goingIds.length, goingIds.length === 1 ? _t("едет") : _t("едут")) : '') + (!pDay ? _tj(" · программа 40 дней начнётся {0}", dLabel(new Date(Date.parse(from) - PROGRAM_DAYS * 86400000).toISOString().slice(0, 10))) : '')
+              : _tj("Пока без дат · неделя {0} подготовки", u.began ? Math.floor(Math.max(0, diff(u.began, today)) / 7) + 1 : 1)}</small>
+          </div>
           {awayCard}
-          {people}
-          {unread > 0 && <button type="button" className="um-card um-unread" onClick={() => go('people')}><b><Ic e="💬" cls="lead" />{_tj("Новых в чате группы: {0}", unread)}</b><small>{_t("Открыть ›")}</small></button>}
+          {ask}
           {u.ihram && <button type="button" className="um-ihram" onClick={() => setMiqat(true)}><b>{_t("Ты в ихраме")}</b><small>{_t("тальбия и запреты ›")}</small></button>}
-          {onSite && <div className="um-now"><b>{_t("Ты в пути. Ляббайк, Аллахумма ляббайк")}</b><p>{_tj("Гид работает без интернета. Таваф {0}/7, саи {1}/7.", u.tawaf, u.saee)}</p><button type="button" className="pri-btn" onClick={() => go('rite')}>{_t("Открыть обряд")}</button></div>}
-          {phase === 'after' && (
-            <div className="um-now">
-              <b>{_t("Умра позади. Да примет Аллах")}</b>
-              <p>{_t("Сохрани это состояние: оставь одну привычку из поездки и не возвращайся к тому, от чего покаялся.")}</p>
-              <StoryButton state={state} from={from} to={to} />
-              <FortyDays state={state} update={update} today={today} />
-              <Diary state={state} update={update} today={today} prompt={_t("Что ты привёз из умры? Что хочешь сохранить?")} />
+          {dayDone ? (
+            <div className="uq-gold done">
+              <button type="button" onClick={() => task && goTask(task)}><span><em>{_t("Сегодня")}</em><b>{_t("Задание дня сделано ✓")}</b><small>{task ? _tj("Хочешь ещё: {0}", task.t) : _t("Всё по программе сделано, машаАллах")}</small></span>{task && <i>›</i>}</button>
             </div>
-          )}
-          {(phase === 'after' || phase === 'done') && (
-            <div className="um-now">
-              {phase === 'done' && <><b>{_t("Да примет Аллах твою умру")}</b><p>{_t("40 дней прошли. Собираешься снова?")}</p></>}
-              <button type="button" className="pri-btn" onClick={planAgain}>{_t("Планирую снова: новые даты и путь с начала")}</button>
+          ) : task ? (
+            <div className="uq-gold">
+              <button type="button" onClick={() => goTask(task)}><span><em>{pDay || from ? _tj("Сегодня · {0} мин", task.min) : _tj("На этой неделе · {0} мин", task.min)}</em><b>{task.t}</b><small>{task.s}{tasks[1] ? _tj(" · потом: {0}", tasks[1].t) : ''}</small></span><i>›</i></button>
+              {task.tick && <button type="button" className="uq-tick" onClick={() => { togglePrep(task.tick!); markDay(); }}>{_t("Сделал ✓")}</button>}
             </div>
+          ) : (
+            <div className="uq-gold done"><button type="button" onClick={() => go('path')}><span><em>{_t("Сегодня")}</em><b>{_t("Всё по программе сделано, машаАллах")}</b><small>{_t("Открыть Путь ›")}</small></span></button></div>
           )}
-          {!onSite && phase !== 'after' && ring}
-          {!onSite && phase !== 'after' && (
-            <div className="mp-tl">
-              {model.steps.map((st, i) => (
-                <button key={st.id} type="button" className={`${st.ok ? 'ok' : ''}${i === model.now ? ' now' : ''}`} onClick={() => openStep(i)}>
-                  <i>{st.ok ? '✓' : i + 1}</i>
-                  <span><b>{st.t}</b><small>{st.s}</small>{i === model.now && <em>{st.next} ›</em>}</span>
-                </button>
-              ))}
-            </div>
+          {ring}
+          {weekCard(days, `${streak ? _tj("Серия {0} {1}", streak, plural(streak, _t("день"), _t("дня"), _t("дней"))) : _t("Начни серию сегодня")} · ${_t("пропустил день — задание просто переедет")}`)}
+          {groupHost && trips[groupHost] && (
+            <button type="button" className="um-card" onClick={() => go('people')}>
+              <span><b><Ic e="👥" cls="lead" />{unread > 0 ? _tj("Группа · {0} новых в чате", unread) : _tj("Группа · едут {0}", goingIds.length)}</b><small>{trips[groupHost].amir ? _tj("Амир: {0}", nameOf(trips[groupHost].amir!)) : trips[groupHost].title}{from ? _t(" · даты выбраны") : _t(" · даты ещё не выбраны")}</small></span><small>›</small>
+            </button>
           )}
-          <Hint id="umrah" />
+          {!from && (
+            <>
+              <WhenToGo today={today} />
+              <button type="button" className="um-card uq-dates" onClick={() => openStep(1)}><span><b>{_t("Появились даты? →")}</b><small>{_t("включится программа «40 дней до вылета» и карта со сроками")}</small></span></button>
+              {isCloud && mode !== 'agency' && <button type="button" className="um-card mp-open" onClick={() => { setPeopleView('open'); go('people'); }}><b><Ic e="👀" cls="lead" />{_t("Группы, которые ищут людей")}</b><small>{_t("присоединиться ›")}</small></button>}
+            </>
+          )}
           {left !== null && left > 0 && <UmrahShareBtn left={left} group={groupMembers.length > 1} />}
           <UmrahLive />
           <YearAgo state={state} today={today} />
+        </div>
+      )}
+
+      {tab === 'today' && stageOn === 'after' && (() => {
+        const ret = u.returned ?? (to && to <= today ? to : undefined) ?? u.keep?.start;
+        const aDay = ret ? Math.min(PROGRAM_DAYS, Math.max(1, diff(ret, today) + 1)) : null;
+        const k = u.keep;
+        const kDone = Boolean(k && k.days.includes(today));
+        const flipKeep = () => update((s) => { const c = umrahOf(s).keep; if (!c) return s; return patch(s, { keep: { ...c, days: kDone ? c.days.filter((x) => x !== today) : [...c.days, today] } }); });
+        return (
+          <div className="um-sec uq">
+            {stageSeg}
+            <div className="um-title">
+              <h1>{aDay ? _tj("День {0} из {1} после умры", aDay, PROGRAM_DAYS) : _t("После умры")}</h1>
+              <small>{_t("Да примет Аллах")}{ret ? _tj(" · вернулся {0}", dLabel(ret)) : ''}</small>
+            </div>
+            {k ? (
+              <div className={`uq-gold${kDone ? ' done' : ''}`}>
+                <button type="button" onClick={flipKeep}><span><em>{_t("Сегодня")}</em><b>{k.what}</b><small>{streakOf(k.days, today) ? _tj("Твоя привычка из поездки · серия {0} {1}", streakOf(k.days, today), plural(streakOf(k.days, today), _t("день"), _t("дня"), _t("дней"))) : _t("Твоя привычка из поездки · начни серию сегодня")}</small></span><i>{kDone ? '✓' : '○'}</i></button>
+              </div>
+            ) : <FortyDays state={state} update={update} today={today} />}
+            {k && weekCard(k.days, _tj("{0} из {1} дней сделано. Пропустил день? Не пропускай второй.", k.days.length, aDay ?? k.days.length))}
+            <div className="uq-two">
+              <div className="um-card uq-story"><span><b>{_t("Картинка «Моя умра»")}</b><small>{_t("для сторис и друзей")}</small><StoryButton state={state} from={from} to={to} /></span></div>
+              <button type="button" className="um-card" onClick={() => setDiary((v) => !v)}><span><b>{_t("Дневник")}</b><small>{_tj("{0} записей", (u.diary ?? []).length)}{_t(" · через год напомним ›")}</small></span></button>
+            </div>
+            {diary && <Diary state={state} update={update} today={today} prompt={_t("Что ты привёз из умры? Что хочешь сохранить?")} />}
+            {k && <button type="button" className="link-btn" onClick={() => update((s) => patch(s, { keep: undefined }))}>{_t("Выбрать другую привычку")}</button>}
+            <button type="button" className="um-card uq-again" onClick={planAgain}><span><b>{_t("Планирую снова")}</b><small>{_t("новые даты, путь с нуля")}</small></span><small>›</small></button>
+            <YearAgo state={state} today={today} />
+          </div>
+        );
+      })()}
+
+      {tab === 'path' && (
+        <div className="um-sec">
+          <div className="um-title"><h1>{_t("Путь")}</h1><small>{from && left! > 0 ? _tj("До вылета {0} {1} · что и к какому дню", left, plural(left!, _t("день"), _t("дня"), _t("дней"))) : groupHost && trips[groupHost] ? trips[groupHost].title : _t("6 шагов · что и к какому дню")}</small></div>
+          {awayCard}
+          {people}
+          {unread > 0 && <button type="button" className="um-card um-unread" onClick={() => go('people')}><b><Ic e="💬" cls="lead" />{_tj("Новых в чате группы: {0}", unread)}</b><small>{_t("Открыть ›")}</small></button>}
+          {!mode && !groupHost && (
+            <>
+              <p className="tiny">{_t("Как ты едешь? Путь один и тот же, меняются только шаги про билеты и деньги.")}</p>
+              {modeChips}
+            </>
+          )}
+          {ring}
+          <div className="mp-tl">
+            {model.steps.map((st, i) => {
+              const d = dueOf(st);
+              return (
+                <button key={st.id} type="button" className={`${st.ok ? 'ok' : ''}${i === model.now ? ' now' : ''}`} onClick={() => openStep(i)}>
+                  <i>{st.ok ? '✓' : i + 1}</i>
+                  <span><b>{st.t}</b><small>{st.s}</small>{i === model.now && <em>{st.next} ›</em>}</span>
+                  {d && <small className={`dl${d.red ? ' red' : ''}`}>{d.t}</small>}
+                </button>
+              );
+            })}
+          </div>
+          <Hint id="umrah" />
+          <p className="tiny">{_t("Проверенный гид или наставник — в «Люди → Гиды». Документы живут в шаге 4.")}</p>
         </div>
       )}
 
@@ -568,7 +692,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
       )}
 
       {tab === 'rite' && (
-        <div className="um-sec">
+        <div className="um-sec os">
           {riteStep ? (
             <div className="um-rite">
               <button type="button" className="um-rite-h" onClick={() => setStep(riteStep)}><b>{riteStep.title}</b><small>{riteStep.short} ›</small></button>
@@ -580,20 +704,35 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
               <button type="button" className="link-btn" onClick={() => setStep(riteStep)}>{_t("Дуа и подсказки этого обряда ›")}</button>
             </div>
           ) : (
-            <div className="um-rite"><b className="um-rite-done">{_t("Таваф и саи завершены. Да примет Аллах")}</b><p className="tiny">{_t("Дальше бритьё или укорачивание волос, и ты выходишь из ихрама.")}</p></div>
+            <div className="um-rite"><b className="um-rite-done">{_t("Таваф и саи завершены. Да примет Аллах")}</b><p className="tiny">{_t("Дальше бритьё или укорачивание волос, и ты выходишь из ихрама.")}</p><button type="button" className="link-btn" onClick={() => setStep(STEPS[STEPS.length - 1])}>{_t("Бритьё или укорачивание ›")}</button></div>
           )}
           <WakeLock />
+          <div className="os-two">
+            <button type="button" className="os-cell" onClick={() => go('pray')}><LeaveForPrayer state={state} /></button>
+            <button type="button" className="os-cell os-grp" onClick={() => go(groupHost ? 'people' : 'step')}>
+              <b>{groupHost ? _t("Группа") : _t("Точка встречи")}</b>
+              <small>{groupHost ? _tj("едут {0}", goingIds.length) + (u.site?.meet ? _tj(" · встреча: {0}", u.site.meet) : '') : u.site?.meet ? u.site.meet : _t("впиши отель и место встречи ›")}</small>
+            </button>
+          </div>
           {canCall && rollCall}
-          <LeaveForPrayer state={state} />
-          <DayPlan state={state} update={update} today={today} />
-          <button type="button" className="um-card um-duas" onClick={() => go('duas')}><b><Ic e="🤲" cls="lead" />{_t("Дуа и просьбы из Круга")}</b><small>{asks.length ? _tj("{0} из {1} сделано ›", asks.filter((a) => u.asked?.includes(a.key)).length, asks.length) : _t("мой список ›")}</small></button>
-          <div className="os-row">
-            <button type="button" onClick={() => setLost(true)}>{_t("🆘 Я потерялся")}</button>
+          <div className="os-chips">
+            <button type="button" onClick={() => go('duas')}><Ic e="🤲" cls="lead" />{asks.length ? _tj("Дуа: {0} просьб", asks.length) : _t("Дуа")}</button>
+            <button type="button" onClick={() => setStep(STEPS.find((x) => x.id === 'zamzam')!)}>{_t("Замзам")}</button>
+            {STEPS.filter((x) => x.counter && x !== riteStep).map((x) => <button key={x.id} type="button" onClick={() => setStep(x)}>{x.title.split(':')[0]} {u[x.counter!]}/7</button>)}
+            <button type="button" onClick={() => { setTab('know'); setKn('rites'); window.scrollTo(0, 0); }}>{_t("Все обряды")}</button>
+            <button type="button" onClick={() => go('pray')}>{_t("Дневник")}</button>
             <button type="button" onClick={() => { setStepI(5); go('step'); }}><Ic e="📍" cls="lead" />{u.site?.meet ? u.site.meet : _t("Точка встречи")}</button>
           </div>
+        </div>
+      )}
+
+      {tab === 'pray' && (
+        <div className="um-sec os">
+          <div className="um-title"><h1>{_t("Намаз и день")}</h1><small>{_t("Время по Мекке · работает без интернета")}</small></div>
+          <LeaveForPrayer state={state} />
+          <OnSiteSetup state={state} update={update} />
+          <DayPlan state={state} update={update} today={today} />
           <Diary state={state} update={update} today={today} />
-          <h3>{_t("Все обряды")}</h3>
-          {ritesList}
         </div>
       )}
 
@@ -677,7 +816,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
           onCircle={openCircle} noChat={!me ? _t("Чтобы поехать группой, войди в Круг: там собираются поездки, даты, жильё и общая касса.") : !chatCode ? _t("Чат поездки работает в Круге на сайте Living Muslim.") : ''} />
       )}
 
-      {next && (tab === 'path' || (tab === 'rite' && !onSite)) && (
+      {next && tab === 'path' && !onSite && (
         <button type="button" className="um-next" onClick={next.go}><span><em>{next.k}</em><b>{next.t}</b></span><i>›</i></button>
       )}
 
@@ -699,6 +838,8 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
 /** Line icons for the umrah keys, drawn like the main app's tab keys. */
 const UM_ICONS: Record<string, React.ReactNode> = {
   path: <><path d="M5 20c3-3 2-7 7-8s6-5 6-8" /><circle cx="5" cy="20" r="1.5" /><circle cx="18" cy="4" r="1.5" /></>,
+  today: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></>,
+  pray: <><path d="M12 3v4M8 7h8" /><path d="M5 21v-7a7 7 0 0114 0v7" /><path d="M3 21h18" /></>,
   know: <><path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z" /><path d="M12 5.5V19" /></>,
   rite: <><path d="M4 8l8-4 8 4v10l-8 3-8-3z" /><path d="M4 8l8 3 8-3M12 11v10" /><path d="M4 11.5l8 3 8-3" /></>,
   prep: <><path d="M9 4h6v3H9z" /><path d="M7 5H5v16h14V5h-2" /><path d="M8.5 13l2.5 2.5 4.5-5" /></>,
@@ -709,7 +850,7 @@ const UM_ICONS: Record<string, React.ReactNode> = {
   qibla: <><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></>,
 };
 
-type UTab = 'path' | 'step' | 'people' | 'docs' | 'know' | 'duas' | 'rite';
+type UTab = 'today' | 'path' | 'step' | 'people' | 'docs' | 'know' | 'duas' | 'rite' | 'pray';
 type KnPage = 'video' | 'rites' | 'talbiya' | 'heart' | 'madinah' | 'rules';
 
 /** Line icons for the «Знания» tiles. */
