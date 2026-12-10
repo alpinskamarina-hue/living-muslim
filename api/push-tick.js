@@ -341,8 +341,8 @@ async function umrahPush(secret) {
 async function askPush(secret) {
   let list;
   try { list = (await rpc('lm_ask_push', { p_secret: secret })) || []; } catch { return 0; } // profile-path.sql not run yet
-  const RU = { meet: 'познакомиться', question: 'с вопросом', umrah: 'про умру', learn: 'учиться вместе', job: 'про работу', biz: 'про бизнес', dua: 'с просьбой о дуа', study: 'про учёбу' };
-  const EN = { meet: 'to get to know you', question: 'with a question', umrah: 'about umrah', learn: 'to study together', job: 'about work', biz: 'about business', dua: 'asking for dua', study: 'about studies' };
+  const RU = { meet: 'познакомиться', question: 'с вопросом', umrah: 'про умру', learn: 'учиться вместе', job: 'про работу', biz: 'про бизнес', dua: 'с просьбой о дуа', study: 'про учёбу', home: 'про жильё', ride: 'про поездку', advice: 'за советом', help: 'про помощь' };
+  const EN = { meet: 'to get to know you', question: 'with a question', umrah: 'about umrah', learn: 'to study together', job: 'about work', biz: 'about business', dua: 'asking for dua', study: 'about studies', home: 'about housing', ride: 'about a ride', advice: 'for advice', help: 'about help' };
   let sent = 0;
   for (const p of list) {
     const prefs = p.prefs || {};
@@ -352,6 +352,31 @@ async function askPush(secret) {
     if (prefs.quiet) { msg.title = en ? 'Living Muslim' : 'Living Muslim'; msg.body = en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.'; }
     try {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: 'ask', url: '/app/?asks=1' }), { TTL: 3600 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+    }
+  }
+  return sent;
+}
+
+/** «Ищут» v2 (supabase/seek.sql): «тебя подсказали» and «спасибо, нашёл», once each. */
+async function seekPush(secret) {
+  let list;
+  try { list = (await rpc('lm_seek_push', { p_secret: secret })) || []; } catch { return 0; } // seek.sql not run yet
+  const RU = { umrah: 'умру', job: 'работу', biz: 'партнёра по бизнесу', study: 'напарника по учёбе', home: 'жильё', ride: 'попутчика', advice: 'совет', help: 'помощь' };
+  const EN = { umrah: 'umrah', job: 'a job', biz: 'a business partner', study: 'a study partner', home: 'housing', ride: 'a ride', advice: 'advice', help: 'help' };
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    const en = prefs.lang === 'en';
+    const what = (en ? EN : RU)[p.ikind] || (en ? 'something' : 'кое-что');
+    const msg = p.k === 'tip'
+      ? { title: en ? `↗ ${p.who} suggested you` : `↗ ${p.who} подсказал тебя`, body: en ? `${p.owner} is looking for ${what}${p.title ? `: ${p.title}` : ''}. Can you help?` : `${p.owner} ищет ${what}${p.title ? `: ${p.title}` : ''}. Сможешь помочь?` }
+      : { title: en ? `🤝 ${p.who} found it. Thank you!` : `🤝 ${p.who} нашёл. Спасибо тебе!`, body: en ? `${p.title || what}. Your profile now shows «Helped to find».` : `${p.title || what}. В твоём профиле теперь значок «Помог найти».` };
+    if (prefs.quiet) { msg.title = 'Living Muslim'; msg.body = en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.'; }
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `seek-${p.k}`, url: '/app/?seek=1' }), { TTL: 3600 });
       sent++;
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
@@ -463,6 +488,7 @@ export default async function handler(req, res) {
   const ai = await aiPush(secret);
   const um = await umrahPush(secret);
   const asks = await askPush(secret);
+  const seek = await seekPush(secret);
   const posts = await postPush(secret);
   const ga = await gaCron(secret, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.
@@ -494,5 +520,5 @@ export default async function handler(req, res) {
   const links = await linksCron(secret, oidc, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
   // Карточки задач у Claude (09.12): тестовая ссылка готова → «Проверь», выложено → «На сайте ✓» (api/_task_pr.js).
   const prs = await taskPrCron(secret, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs });
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, seek, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs });
 }

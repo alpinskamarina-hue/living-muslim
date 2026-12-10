@@ -142,6 +142,7 @@ export function App() {
     try { if (new URLSearchParams(location.search).has('news')) { sessionStorage.setItem('lm.newsGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('common')) { sessionStorage.setItem('lm.commonGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('asks')) { sessionStorage.setItem('lm.asksGo', '1'); return 'circle' as Tab; } } catch { /* */ }
+    try { const q = new URLSearchParams(location.search); if (q.has('seek')) { sessionStorage.setItem('lm.seekGo', /^[0-9a-f-]{36}$/.test(q.get('p') || '') ? q.get('p')! : '1'); sessionStorage.setItem('lm.circleTab', 'feed'); return 'circle' as Tab; } } catch { /* */ }
     try { const c = new URLSearchParams(location.search).get('chat'); if (c) { sessionStorage.setItem('lm.chat', c); return 'circle' as Tab; } } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.has('founder') || q.has('gift')) return 'profile' as Tab; } catch { /* */ }
     try { if (new URLSearchParams(location.search).get('basket')) return 'practice' as Tab; } catch { /* */ }

@@ -8,7 +8,8 @@ import { _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
 import { Ic, IcT } from './LIcon';
 import { openPerson, usePersonReady, useAsks } from '../person';
-import { AsksBox, IntentsFeed } from './Person';
+import { AsksBox } from './Person';
+import { SeekBoard } from './SeekBoard';
 import { InviteInbox } from './Nick';
 import type { AppState } from '../types';
 import { useStories, type StoryGroup } from '../stories';
@@ -159,7 +160,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const ringOf = (m: Member) => (m.day !== today ? 0 : Math.min(1, (m.prayers / 5) * 0.6 + (m.total ? (m.done / m.total) * 0.4 : 0)));
   const people = [...members].sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : ringOf(b) - ringOf(a)));
 
-  if (seekers) return <IntentsFeed onBack={() => history.back()} />;
+  if (seekers) return <SeekBoard onBack={() => history.back()} sister={(sex || savedGender()) === 'f'} />;
   if (common) return <CommonCircle today={today} onBack={() => history.back()} onFind={() => { history.back(); setTimeout(() => setFinding(true), 50); }} />;
   if (writing) return <div className="page wa-list"><NewDm onClose={() => setWriting(false)} /></div>;
   if (finding) return (
