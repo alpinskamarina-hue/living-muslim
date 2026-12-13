@@ -96,7 +96,7 @@ export function svcRoute(path = location.pathname): Route | null {
   if (s === 'qibla') return !k ? { s } : isQiblaCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
   if (s === 'basket') return !k ? { s } : /^[a-z0-9]{4,12}$/i.test(k) ? { s, k: k.toUpperCase() } : null;
   // /arabic and /english are the mini-apps' landings since 13.12.2026; the mini-apps themselves open at /<svc>/app.
-  if (s === 'arabic' || s === 'english' || s === 'umrah') return !k || k === 'app' ? { s } : null;
+  if (s === 'arabic' || s === 'english' || s === 'umrah' || s === 'food') return !k || k === 'app' ? { s } : null;
   if (s === 'nikah') return !k || k === 'app' ? { s } : /^(tools|my|questions|test|(wali|a)\/[a-z0-9]{6,12})$/.test(k) ? { s, k } : null;
   return k ? null : { s };
 }
@@ -309,7 +309,7 @@ export function SvcPage({ route }: { route: Route }) {
   // 13.12.2026 (Ильгиз: «должно смотреться как нормальное приложение»): a signed-in person on /nikah gets the mini-app
   // on the whole screen, with no service header or «О сервисе» under it; those words live inside the app («О приложении»).
   // «Питание» (13.12): signed in, the mini-app fills the page; the words about the service live inside it («О приложении»).
-  if (route.s === 'food' && me && !route.k) {
+  if (route.s === 'food' && me) {
     return <div className="sv-app"><FoodApp state={state} update={update} today={today} page onExit={() => { location.href = '/app/'; }} onBasket={() => { location.href = '/app/?tab=practice'; }} /></div>;
   }
   if (route.s === 'nikah' && nikahApp && me && !(route.k && (route.k.startsWith('wali/') || route.k.startsWith('a/'))) && (!route.k || route.k === 'my' || route.k === 'app')) {

@@ -1,0 +1,386 @@
+<!-- /food and /en/food (13.12.2026): the «Питание» mini-app's landing. Pain → an interactive day (energy by the prayer
+     times, as usual vs with measure) → how the app helps and that it is affordable → how life changes. Built by
+     scripts/landing.mjs like /nikah. Signed-in people go straight to /food/app. -->
+<style>
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #1f7a4d 0%, transparent 60%), #0c1f16; color: var(--cream); }
+.al-dk .eyebrow { color: var(--gold-2); }
+.al-dk h1 i, .al-dk h2 i { color: var(--gold-2); }
+.al h1 i, .al h2 i { font-style: italic; color: var(--gold); }
+.al-dk .lead { color: rgba(246,236,212,.84); }
+.al section { padding: 56px 0; }
+.al-hero { padding: 38px 0 46px !important; }
+.al-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
+.al-big { font-family: var(--f-ar); direction: rtl; text-align: left; font-size: clamp(52px, 9vw, 84px); line-height: 1.35; color: var(--gold-2); margin: 0; }
+.al-tr { font-size: 14px; color: rgba(246,236,212,.7); margin: 0 0 18px; }
+.al-hero h1 { font-size: clamp(38px, 6vw, 58px); line-height: 1.04; margin: 0; }
+.al-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.al-acts .btn { min-width: 240px; }
+.al .ms-first { margin: 16px 0 0; }
+.al-dk .ms-first { background: #2c2513; border-color: #5a4824; color: #f1dfb4; }
+.al-dk .ms-first span { color: #d9c9a0; }
+.al-ph { justify-self: center; width: 300px; background: var(--bg); color: var(--ink); border-radius: 30px; padding: 16px; border: 6px solid #1d2b23; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.al-ph .t { font-family: var(--f-serif); font-size: 22px; font-weight: 700; }
+.al-ph small { color: var(--ink-2); font-size: 12px; }
+.al-ls { background: linear-gradient(150deg,#1b6f6a,#123f4a); color: #f3ead8; border-radius: 16px; padding: 12px 14px; margin-top: 10px; font-size: 13px; }
+.al-ls b { display: block; font-size: 15px; margin-bottom: 8px; }
+.al-st { display: flex; gap: 5px; margin-bottom: 7px; }
+.al-st span { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); }
+.al-st span.d { background: #e8c170; }
+.al-wd { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; margin-top: 10px; font-size: 12.5px; }
+.al-wd .ar { font-family: var(--f-ar); font-size: 26px; color: var(--green); direction: rtl; }
+.al-num { display: flex; gap: 16px; align-items: center; background: var(--green-soft); border-radius: 20px; padding: 16px 20px; margin: 22px 0 18px; max-width: 720px; }
+.al-num b { font-family: var(--f-serif); font-size: 58px; line-height: 1; color: var(--green); }
+.al-num span { font-size: 15.5px; line-height: 1.45; }
+.al-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.al-c { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; gap: 13px; }
+.al-c .ic { flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--green-soft); display: grid; place-items: center; font-size: 22px; }
+.al-c b { display: block; font-size: 16px; margin-bottom: 3px; }
+.al-c span { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.al-c.wide { grid-column: span 3; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border-color: #e6d3a3; }
+.al-how .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al-mins { display: flex; gap: 6px; margin: 18px 0 6px; max-width: 420px; }
+.al-mins span { flex: 1; text-align: center; border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 0; font-weight: 800; font-size: 14px; }
+.al-mins span.on { background: var(--green); border-color: var(--green); color: #fff; }
+.al-note { font-size: 13.5px; color: var(--ink-2); margin: 0 0 14px; }
+.al-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.al-f { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 13px; }
+.al-f .e { font-size: 22px; }
+.al-f b { display: block; font-size: 15px; margin: 4px 0 3px; }
+.al-f span { font-size: 13px; color: var(--ink-2); line-height: 1.4; display: block; }
+.al-q { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
+.al-q .ar { font-family: var(--f-ar); direction: rtl; font-size: 34px; line-height: 1.8; text-align: right; }
+.al-q .ar u { text-decoration: none; background: var(--gold-soft); border-bottom: 2px solid var(--gold); border-radius: 6px; padding: 0 4px; }
+.al-q small { font-size: 12.5px; color: var(--ink-2); }
+.al-say { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+.al-say .e { font-size: 24px; }
+.al-tl { border-left: 2px solid var(--gold-2); margin: 20px 0 22px 8px; padding-left: 20px; max-width: 560px; }
+.al-tl div { position: relative; margin-bottom: 14px; }
+.al-tl div::before { content: ""; position: absolute; left: -28px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold-2); border: 2px solid #0c1f16; }
+.al-tl b { display: block; color: var(--gold-2); font-size: 15px; }
+.al-tl span { font-size: 14.5px; color: rgba(246,236,212,.82); }
+.al-life { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 22px; }
+.al-life div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.13); border-radius: 14px; padding: 12px; font-size: 13.5px; line-height: 1.4; color: rgba(246,236,212,.82); }
+.al-life b { display: block; color: var(--cream); font-size: 14.5px; margin-bottom: 3px; }
+.al-price { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 14px 16px; max-width: 520px; font-size: 15px; }
+.al-price s { color: rgba(246,236,212,.55); }
+.al-price b { color: var(--gold-2); font-size: 18px; white-space: nowrap; }
+.al-end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al .faq details { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.al .faq summary { cursor: pointer; font-weight: 700; color: var(--cream); }
+.al .faq p { margin: 8px 0 0; color: rgba(246,236,212,.82); font-size: 14.5px; line-height: 1.5; }
+.al-fin { text-align: center; margin-top: 30px; }
+.al-fin .btn { min-width: 280px; }
+.al-fin p { margin: 10px 0 0; font-size: 13.5px; color: rgba(246,236,212,.7); }
+@media (max-width: 900px) {
+  .al-why { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-c.wide { grid-column: span 2; }
+  .al-life { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .al-how .wrap, .al-end { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 760px) {
+  .al-hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .al section { padding: 42px 0; }
+  .al-why { grid-template-columns: minmax(0, 1fr); gap: 9px; } .al-c.wide { grid-column: auto; }
+  .al-c { padding: 13px; }
+  .al-acts .btn, .al-fin .btn { width: 100%; min-width: 0; }
+  .al-num b { font-size: 48px; }
+  .al-q .ar { font-size: 28px; }
+}
+.al-chat { margin-top: 10px; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; }
+.al-chat p { margin: 0; padding: 8px 11px; border-radius: 14px; max-width: 86%; line-height: 1.35; }
+.al-chat .a { background: var(--surface); border: 1px solid var(--line); align-self: flex-start; }
+.al-chat .me { background: #1b6f6a; color: #f3ead8; align-self: flex-end; }
+.al-chat .fx { align-self: flex-end; font-size: 12px; color: var(--green); background: var(--green-soft); }
+.al-who { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.al-who i { width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--gold-2); display: grid; place-items: center; font-style: normal; font-weight: 800; }
+.nk-pain .al-c { background: var(--surface); }
+.nk-pain .al-c .ic { background: #f6e3df; }
+.nk-q { font-family: var(--f-serif); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.3; font-style: italic; margin: 22px 0 0; max-width: 760px; color: var(--ink-2); }
+.nk-steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.nk-steps div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 15px; }
+.nk-steps div::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--gold-2); font-weight: 800; margin-bottom: 8px; }
+.nk-steps b { display: block; font-size: 15.5px; margin-bottom: 4px; }
+.nk-steps span { font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+.nk-safe { margin-top: 18px; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border: 1px solid #e6d3a3; border-radius: 22px; padding: 18px 20px; }
+.nk-safe h3 { margin: 0 0 10px; font-family: var(--f-serif); font-size: 26px; }
+.nk-safe ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+.nk-safe li { font-size: 14.5px; line-height: 1.45; padding-left: 26px; position: relative; }
+.nk-safe li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 900; }
+.nk-room p { margin: 0; }
+.nk-tag { display: inline-flex; gap: 5px; font-size: 11.5px; font-weight: 800; color: var(--green); background: var(--green-soft); border-radius: 999px; padding: 3px 9px; margin: 6px 6px 0 0; }
+.nk-plans { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; max-width: 560px; margin-top: 12px; }
+.nk-plans div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 13px; font-size: 13.5px; line-height: 1.5; color: rgba(246,236,212,.82); }
+.nk-plans b { display: block; color: var(--cream); font-size: 15px; margin-bottom: 4px; }
+.nk-plans s { color: rgba(246,236,212,.5); }
+.nk-plans i { font-style: normal; color: var(--gold-2); font-weight: 800; }
+@media (max-width: 900px) { .nk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .nk-safe ul { grid-template-columns: minmax(0, 1fr); } .nk-steps { grid-template-columns: minmax(0, 1fr); gap: 8px; } .nk-steps div { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; padding: 12px; } .nk-steps div::before { grid-row: span 2; margin: 0; } }
+
+/* «Питание» palette: olive and terracotta, like the mini-app */
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #5f7a2c 0%, transparent 62%), #17200f; }
+.al-dk .ms-first { background: #2a2a14; border-color: #56522a; }
+.al-tl div::before { border-color: #17200f; }
+.fd-vis { position: relative; justify-self: center; width: 100%; max-width: 460px; }
+.fd-scene { display: block; width: 100%; height: auto; border-radius: 28px; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(243,213,138,.18); }
+.fd-chip { position: absolute; background: rgba(23,32,15,.86); color: #f6f1e2; border: 1px solid rgba(243,213,138,.45); border-radius: 999px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; white-space: nowrap; opacity: 0; animation: fd-pop .5s ease forwards; backdrop-filter: blur(4px); }
+.fd-chip b { color: #f3d58a; margin-left: 4px; }
+.fd-chip.c1 { left: 47%; top: 16%; animation-delay: .7s; }
+.fd-chip.c2 { left: 6%; top: 49%; animation-delay: 1.4s; }
+.fd-chip.c3 { right: 4%; top: 53%; animation-delay: 2.1s; }
+.fd-sum { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: #f6f1e2; color: var(--ink); border-radius: 16px; padding: 8px 14px; text-align: center; box-shadow: 0 10px 24px rgba(0,0,0,.35); opacity: 0; animation: fd-pop2 .5s ease 2.8s forwards; white-space: nowrap; }
+.fd-sum b { display: block; font-size: 18px; color: #4f7a2a; }
+.fd-sum span { font-size: 12px; color: var(--ink-2); }
+@keyframes fd-pop { from { opacity: 0; transform: translateY(8px) scale(.94); } to { opacity: 1; } }
+@keyframes fd-pop2 { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 760px) { .fd-vis { order: -1; max-width: 420px; } .al-hero { padding-top: 18px !important; } }
+@media (prefers-reduced-motion: reduce) { .fd-chip, .fd-sum { animation: none; opacity: 1; } }
+.fd-ph { justify-self: center; width: 310px; background: #fbf7ee; color: var(--ink); border-radius: 30px; padding: 16px; border: 6px solid #263018; box-shadow: 0 30px 60px rgba(0,0,0,.4); }
+.fd-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--ink-2); }
+.fd-top b { font-family: var(--f-serif); font-size: 24px; color: var(--ink); }
+.fd-plate { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px; margin-top: 10px; }
+.fd-ring { position: relative; flex: none; width: 72px; height: 72px; }
+.fd-ring svg { width: 72px; height: 72px; }
+.fd-ring small { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #4f7a2a; }
+.fd-plate ul { list-style: none; margin: 0; padding: 0; flex: 1; font-size: 12.5px; }
+.fd-plate li { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.fd-plate li:last-child { border: 0; }
+.fd-plate em { font-style: normal; color: var(--ink-2); }
+.fd-say { display: flex; gap: 8px; align-items: center; background: linear-gradient(150deg, #6b8a33, #43601f); color: #f6f1e2; border-radius: 16px; padding: 10px 12px; margin-top: 10px; font-size: 13px; }
+.fd-say > span:nth-child(2) { flex: 1; }
+.fd-say b { color: #f3d58a; white-space: nowrap; }
+.fd-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 12px; }
+.fd-row > span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; }
+.fd-day { margin-top: 18px; max-width: 860px; }
+.fd-tg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 4px; }
+.fd-tg button { border: 0; background: none; font: inherit; font-weight: 800; font-size: 14.5px; padding: 9px 18px; border-radius: 999px; cursor: pointer; color: var(--ink-2); }
+.fd-day[data-v="u"] .fd-tg [data-v="u"] { background: #c4673f; color: #fff; }
+.fd-day[data-v="m"] .fd-tg [data-v="m"] { background: #4f7a2a; color: #fff; }
+.fd-box { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 16px; margin-top: 12px; }
+.fd-ch { width: 100%; height: auto; color: var(--ink); }
+.fd-ch path { transition: opacity .5s, stroke-width .5s; }
+.fd-ch g { transition: opacity .5s; }
+.fd-day[data-v="u"] .fd-ch .fd-m { opacity: .16; stroke-width: 2; }
+.fd-day[data-v="m"] .fd-ch .fd-u { opacity: .16; stroke-width: 2; }
+.fd-day[data-v="u"] .fd-ch g.fd-m, .fd-day[data-v="m"] .fd-ch g.fd-u { opacity: 0; }
+.fd-pt { font-size: 10.5px; fill: currentColor; opacity: .6; font-weight: 700; }
+.fd-zt { font-size: 10px; fill: #4f7a2a; font-weight: 700; }
+.fd-zt:last-of-type { fill: #c4673f; }
+.fd-ch .e, html[data-l="en"] .fd-ch .r { display: none; }
+html[data-l="en"] .fd-ch .e { display: inline; }
+.fd-ev { list-style: none; margin: 0; padding: 0; display: none; }
+.fd-day[data-v="u"] .fd-ev.fd-u, .fd-day[data-v="m"] .fd-ev.fd-m { display: block; animation: fd-in .45s ease; }
+.fd-ev li { display: grid; grid-template-columns: 50px 1fr; gap: 8px; font-size: 14px; line-height: 1.45; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.fd-ev li:last-child { border: 0; }
+.fd-ev b { color: #c4673f; }
+.fd-ev.fd-m b { color: #4f7a2a; }
+@keyframes fd-in { from { opacity: 0; transform: translateY(6px); } }
+.fd-why { margin-top: 16px; }
+.fd-saw { font-family: var(--f-ar), Amiri, serif; font-weight: 400; font-size: 1.15em; }
+@media (max-width: 760px) { .fd-box { grid-template-columns: minmax(0, 1fr); padding: 12px; } .fd-tg { display: flex; } .fd-tg button { flex: 1; padding: 9px 8px; } }
+</style>
+<div class="al">
+
+<section class="al-dk al-hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><span lang="ru">Питание · план и калории по фото</span><span lang="en">Food · a plan and calories by photo</span></p>
+      <h1><span lang="ru">Ешь так, чтобы <i>хватало сил на всё.</i></span><span lang="en">Eat so that <i>you have strength for everything.</i></span></h1>
+      <p class="lead"><span lang="ru">Еда решает, с какой головой ты встанешь на Аср, сядешь за работу и придёшь к семье. Личный план из халяль‑блюд под твой бюджет и время намаза, без диет и без взвешивания каждой ложки.</span><span lang="en">Food decides what kind of head you bring to Asr, to work and to your family. A personal plan of halal meals for your budget and prayer times, no diets and no weighing every spoonful.</span></p>
+      <div class="al-acts"><a class="btn gold" href="/food/app" data-en="/en/food/app" data-go="hero"><span lang="ru">Составить мой план</span><span lang="en">Make my plan</span></a></div>
+      <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Время первых: сейчас всё бесплатно.</span><span lang="en">Early days: everything is free now.</span></b><span><span lang="ru">Режим «Мера» бесплатен всегда. Личный план позже €{{P:food:m}} в месяц, предупредим заранее.</span><span lang="en">The “Measure” mode is always free. The personal plan later €{{P:food:m}} a month, we will tell you in advance.</span></span></div></div>
+    </div>
+    <div class="fd-vis">
+      <svg class="fd-scene" viewBox="0 0 400 380" role="img" aria-label="Тарелка еды, сканирование калорий">
+<defs>
+<radialGradient id="fdT" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#4a5a26"/><stop offset="1" stop-color="#1b230f"/></radialGradient>
+<radialGradient id="fdP" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#ffffff"/><stop offset=".85" stop-color="#f3efe6"/><stop offset="1" stop-color="#dcd5c4"/></radialGradient>
+<radialGradient id="fdCh" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#e3a25a"/><stop offset=".7" stop-color="#b8692c"/><stop offset="1" stop-color="#8a4a1c"/></radialGradient>
+<radialGradient id="fdW" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#e8f6fb"/><stop offset="1" stop-color="#9ccbe0"/></radialGradient>
+<linearGradient id="fdScan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d58a" stop-opacity="0"/><stop offset=".9" stop-color="#f3d58a" stop-opacity=".35"/><stop offset="1" stop-color="#f3d58a"/></linearGradient>
+<clipPath id="fdBox"><rect width="400" height="380" rx="28"/></clipPath>
+<clipPath id="fdIn"><circle cx="190" cy="200" r="112"/></clipPath>
+<filter id="fdSh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".45"/></filter>
+</defs>
+<g clip-path="url(#fdBox)">
+<rect width="400" height="380" fill="url(#fdT)"/>
+
+<!-- fork and spoon -->
+<g fill="#cfd3c8" opacity=".9" filter="url(#fdSh)"><rect x="30" y="120" width="7" height="170" rx="3.5"/><rect x="24" y="80" width="3" height="46" rx="1.5"/><rect x="30" y="80" width="3" height="46" rx="1.5"/><rect x="36" y="80" width="3" height="46" rx="1.5"/><rect x="24" y="118" width="15" height="10" rx="4"/></g>
+<!-- glass of water: a third for drink -->
+<g filter="url(#fdSh)"><circle cx="352" cy="64" r="34" fill="url(#fdW)" opacity=".95"/></g>
+<circle cx="352" cy="64" r="34" fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="3"/>
+<circle cx="352" cy="64" r="26" fill="#bfe1ee" opacity=".55"/>
+<path d="M334 52 a22 22 0 0 1 16 -11" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".85"/>
+<!-- dates on a saucer -->
+<g filter="url(#fdSh)"><circle cx="338" cy="320" r="34" fill="#efe7d6"/></g>
+<circle cx="338" cy="320" r="26" fill="none" stroke="#d8ccb2" stroke-width="1.5"/>
+<g fill="#6b3418"><ellipse cx="327" cy="314" rx="12" ry="7" transform="rotate(-25 327 314)"/><ellipse cx="348" cy="314" rx="12" ry="7" transform="rotate(20 348 314)"/><ellipse cx="338" cy="331" rx="12" ry="7"/></g>
+<g fill="#a45a2c" opacity=".7"><ellipse cx="324" cy="311" rx="5" ry="2"/><ellipse cx="345" cy="311" rx="5" ry="2"/><ellipse cx="335" cy="328" rx="5" ry="2"/></g>
+<!-- plate -->
+<g filter="url(#fdSh)"><circle cx="190" cy="200" r="138" fill="url(#fdP)"/></g>
+<circle cx="190" cy="200" r="114" fill="#fbf9f3" stroke="#e6dfcf" stroke-width="2"/>
+<g clip-path="url(#fdIn)">
+<!-- thirds guide -->
+<g stroke="#e9e1cf" stroke-width="2"><line x1="190" y1="200" x2="190" y2="86"/><line x1="190" y1="200" x2="289" y2="257"/><line x1="190" y1="200" x2="91" y2="257"/></g>
+<g transform="translate(190 200) scale(1.12) translate(-190 -200)"><!-- chicken (top) -->
+<g><path d="M140 140 q10 -38 52 -40 q38 2 44 30 q2 22 -24 30 q-26 8 -50 2 q-26 -4 -22 -22z" fill="url(#fdCh)"/>
+<g stroke="#6f3612" stroke-width="3" stroke-linecap="round" opacity=".55"><line x1="158" y1="118" x2="176" y2="150"/><line x1="178" y1="110" x2="196" y2="150"/><line x1="200" y1="108" x2="216" y2="144"/></g>
+<path d="M200 156 q22 -6 34 8 q4 16 -18 20 q-18 2 -24 -10z" fill="url(#fdCh)"/>
+<circle cx="168" cy="132" r="1.8" fill="#3d6a1f"/><circle cx="206" cy="126" r="1.8" fill="#3d6a1f"/><circle cx="190" cy="140" r="1.6" fill="#3d6a1f"/>
+<path d="M226 120 l10 -6 l2 8z" fill="#f2d24a"/></g>
+<!-- bulgur (left bottom) -->
+<ellipse cx="152.7" cy="266.8" rx="3.1" ry="1.9" transform="rotate(154 152.7 266.8)" fill="#eed6a6"/><ellipse cx="113.7" cy="242.8" rx="3.1" ry="1.9" transform="rotate(120 113.7 242.8)" fill="#e3c68f"/><ellipse cx="148.6" cy="256.9" rx="3.1" ry="1.9" transform="rotate(138 148.6 256.9)" fill="#cfa968"/><ellipse cx="167.2" cy="214.9" rx="3.1" ry="1.9" transform="rotate(59 167.2 214.9)" fill="#d9b97a"/><ellipse cx="120.2" cy="210.7" rx="3.1" ry="1.9" transform="rotate(3 120.2 210.7)" fill="#cfa968"/><ellipse cx="144.2" cy="229.3" rx="3.1" ry="1.9" transform="rotate(77 144.2 229.3)" fill="#e3c68f"/><ellipse cx="158.2" cy="203.1" rx="3.1" ry="1.9" transform="rotate(121 158.2 203.1)" fill="#eed6a6"/><ellipse cx="111.6" cy="217.0" rx="3.1" ry="1.9" transform="rotate(109 111.6 217.0)" fill="#cfa968"/><ellipse cx="115.9" cy="259.5" rx="3.1" ry="1.9" transform="rotate(34 115.9 259.5)" fill="#cfa968"/><ellipse cx="160.9" cy="229.6" rx="3.1" ry="1.9" transform="rotate(126 160.9 229.6)" fill="#d9b97a"/><ellipse cx="159.8" cy="275.6" rx="3.1" ry="1.9" transform="rotate(160 159.8 275.6)" fill="#cfa968"/><ellipse cx="169.2" cy="218.0" rx="3.1" ry="1.9" transform="rotate(146 169.2 218.0)" fill="#cfa968"/><ellipse cx="128.1" cy="262.1" rx="3.1" ry="1.9" transform="rotate(86 128.1 262.1)" fill="#d9b97a"/><ellipse cx="130.7" cy="203.7" rx="3.1" ry="1.9" transform="rotate(155 130.7 203.7)" fill="#eed6a6"/><ellipse cx="140.7" cy="224.1" rx="3.1" ry="1.9" transform="rotate(138 140.7 224.1)" fill="#eed6a6"/><ellipse cx="180.1" cy="221.4" rx="3.1" ry="1.9" transform="rotate(162 180.1 221.4)" fill="#d9b97a"/><ellipse cx="167.9" cy="212.2" rx="3.1" ry="1.9" transform="rotate(31 167.9 212.2)" fill="#eed6a6"/><ellipse cx="191.1" cy="252.0" rx="3.1" ry="1.9" transform="rotate(22 191.1 252.0)" fill="#cfa968"/><ellipse cx="143.1" cy="246.4" rx="3.1" ry="1.9" transform="rotate(5 143.1 246.4)" fill="#d9b97a"/><ellipse cx="138.5" cy="271.0" rx="3.1" ry="1.9" transform="rotate(11 138.5 271.0)" fill="#e3c68f"/><ellipse cx="116.7" cy="217.1" rx="3.1" ry="1.9" transform="rotate(150 116.7 217.1)" fill="#cfa968"/><ellipse cx="127.9" cy="270.1" rx="3.1" ry="1.9" transform="rotate(129 127.9 270.1)" fill="#eed6a6"/><ellipse cx="150.8" cy="245.4" rx="3.1" ry="1.9" transform="rotate(19 150.8 245.4)" fill="#e3c68f"/><ellipse cx="177.5" cy="256.0" rx="3.1" ry="1.9" transform="rotate(104 177.5 256.0)" fill="#d9b97a"/><ellipse cx="143.6" cy="257.4" rx="3.1" ry="1.9" transform="rotate(86 143.6 257.4)" fill="#e3c68f"/><ellipse cx="131.5" cy="273.2" rx="3.1" ry="1.9" transform="rotate(96 131.5 273.2)" fill="#cfa968"/><ellipse cx="116.2" cy="244.9" rx="3.1" ry="1.9" transform="rotate(158 116.2 244.9)" fill="#e3c68f"/><ellipse cx="192.9" cy="232.0" rx="3.1" ry="1.9" transform="rotate(110 192.9 232.0)" fill="#eed6a6"/><ellipse cx="122.8" cy="213.3" rx="3.1" ry="1.9" transform="rotate(111 122.8 213.3)" fill="#eed6a6"/><ellipse cx="184.5" cy="234.1" rx="3.1" ry="1.9" transform="rotate(2 184.5 234.1)" fill="#eed6a6"/><ellipse cx="161.5" cy="200.3" rx="3.1" ry="1.9" transform="rotate(5 161.5 200.3)" fill="#eed6a6"/><ellipse cx="123.5" cy="259.0" rx="3.1" ry="1.9" transform="rotate(15 123.5 259.0)" fill="#d9b97a"/><ellipse cx="131.4" cy="221.2" rx="3.1" ry="1.9" transform="rotate(173 131.4 221.2)" fill="#eed6a6"/><ellipse cx="182.7" cy="222.9" rx="3.1" ry="1.9" transform="rotate(125 182.7 222.9)" fill="#eed6a6"/><ellipse cx="161.8" cy="239.3" rx="3.1" ry="1.9" transform="rotate(94 161.8 239.3)" fill="#e3c68f"/><ellipse cx="149.8" cy="264.4" rx="3.1" ry="1.9" transform="rotate(45 149.8 264.4)" fill="#eed6a6"/><ellipse cx="132.3" cy="254.5" rx="3.1" ry="1.9" transform="rotate(152 132.3 254.5)" fill="#eed6a6"/><ellipse cx="146.2" cy="272.6" rx="3.1" ry="1.9" transform="rotate(6 146.2 272.6)" fill="#e3c68f"/><ellipse cx="189.3" cy="232.2" rx="3.1" ry="1.9" transform="rotate(79 189.3 232.2)" fill="#d9b97a"/><ellipse cx="110.9" cy="238.0" rx="3.1" ry="1.9" transform="rotate(61 110.9 238.0)" fill="#eed6a6"/><ellipse cx="131.3" cy="266.4" rx="3.1" ry="1.9" transform="rotate(26 131.3 266.4)" fill="#e3c68f"/><ellipse cx="112.1" cy="215.5" rx="3.1" ry="1.9" transform="rotate(112 112.1 215.5)" fill="#d9b97a"/><ellipse cx="167.4" cy="202.3" rx="3.1" ry="1.9" transform="rotate(86 167.4 202.3)" fill="#e3c68f"/><ellipse cx="148.9" cy="219.8" rx="3.1" ry="1.9" transform="rotate(69 148.9 219.8)" fill="#cfa968"/><ellipse cx="152.6" cy="251.4" rx="3.1" ry="1.9" transform="rotate(80 152.6 251.4)" fill="#d9b97a"/><ellipse cx="165.4" cy="204.5" rx="3.1" ry="1.9" transform="rotate(71 165.4 204.5)" fill="#d9b97a"/><ellipse cx="126.4" cy="268.0" rx="3.1" ry="1.9" transform="rotate(158 126.4 268.0)" fill="#e3c68f"/><ellipse cx="140.2" cy="249.6" rx="3.1" ry="1.9" transform="rotate(132 140.2 249.6)" fill="#eed6a6"/><ellipse cx="156.8" cy="218.4" rx="3.1" ry="1.9" transform="rotate(162 156.8 218.4)" fill="#eed6a6"/><ellipse cx="122.9" cy="250.6" rx="3.1" ry="1.9" transform="rotate(9 122.9 250.6)" fill="#cfa968"/><ellipse cx="166.8" cy="230.6" rx="3.1" ry="1.9" transform="rotate(122 166.8 230.6)" fill="#e3c68f"/><ellipse cx="192.5" cy="225.2" rx="3.1" ry="1.9" transform="rotate(143 192.5 225.2)" fill="#cfa968"/><ellipse cx="194.3" cy="226.4" rx="3.1" ry="1.9" transform="rotate(8 194.3 226.4)" fill="#d9b97a"/><ellipse cx="148.8" cy="202.2" rx="3.1" ry="1.9" transform="rotate(139 148.8 202.2)" fill="#eed6a6"/><ellipse cx="137.5" cy="253.7" rx="3.1" ry="1.9" transform="rotate(150 137.5 253.7)" fill="#e3c68f"/><ellipse cx="166.5" cy="235.5" rx="3.1" ry="1.9" transform="rotate(11 166.5 235.5)" fill="#d9b97a"/><ellipse cx="192.2" cy="245.7" rx="3.1" ry="1.9" transform="rotate(110 192.2 245.7)" fill="#d9b97a"/><ellipse cx="145.1" cy="235.9" rx="3.1" ry="1.9" transform="rotate(43 145.1 235.9)" fill="#e3c68f"/><ellipse cx="126.4" cy="237.6" rx="3.1" ry="1.9" transform="rotate(134 126.4 237.6)" fill="#e3c68f"/><ellipse cx="139.2" cy="235.9" rx="3.1" ry="1.9" transform="rotate(87 139.2 235.9)" fill="#e3c68f"/><ellipse cx="183.6" cy="265.3" rx="3.1" ry="1.9" transform="rotate(15 183.6 265.3)" fill="#cfa968"/><ellipse cx="137.2" cy="251.9" rx="3.1" ry="1.9" transform="rotate(43 137.2 251.9)" fill="#e3c68f"/><ellipse cx="151.7" cy="258.4" rx="3.1" ry="1.9" transform="rotate(1 151.7 258.4)" fill="#d9b97a"/><ellipse cx="113.6" cy="240.3" rx="3.1" ry="1.9" transform="rotate(12 113.6 240.3)" fill="#cfa968"/><ellipse cx="151.0" cy="218.5" rx="3.1" ry="1.9" transform="rotate(13 151.0 218.5)" fill="#cfa968"/><ellipse cx="108.1" cy="243.8" rx="3.1" ry="1.9" transform="rotate(14 108.1 243.8)" fill="#e3c68f"/><ellipse cx="151.6" cy="229.7" rx="3.1" ry="1.9" transform="rotate(17 151.6 229.7)" fill="#e3c68f"/><ellipse cx="141.3" cy="238.8" rx="3.1" ry="1.9" transform="rotate(131 141.3 238.8)" fill="#e3c68f"/><ellipse cx="122.9" cy="237.7" rx="3.1" ry="1.9" transform="rotate(18 122.9 237.7)" fill="#eed6a6"/><ellipse cx="126.9" cy="263.3" rx="3.1" ry="1.9" transform="rotate(92 126.9 263.3)" fill="#eed6a6"/><ellipse cx="145.5" cy="276.7" rx="3.1" ry="1.9" transform="rotate(31 145.5 276.7)" fill="#cfa968"/><ellipse cx="152.0" cy="239.7" rx="3.1" ry="1.9" transform="rotate(20 152.0 239.7)" fill="#cfa968"/><ellipse cx="140.9" cy="234.7" rx="3.1" ry="1.9" transform="rotate(154 140.9 234.7)" fill="#cfa968"/><ellipse cx="129.2" cy="214.7" rx="3.1" ry="1.9" transform="rotate(159 129.2 214.7)" fill="#e3c68f"/><ellipse cx="158.4" cy="232.1" rx="3.1" ry="1.9" transform="rotate(179 158.4 232.1)" fill="#cfa968"/><ellipse cx="131.3" cy="273.0" rx="3.1" ry="1.9" transform="rotate(117 131.3 273.0)" fill="#cfa968"/><ellipse cx="172.4" cy="240.1" rx="3.1" ry="1.9" transform="rotate(177 172.4 240.1)" fill="#eed6a6"/><ellipse cx="113.4" cy="219.2" rx="3.1" ry="1.9" transform="rotate(109 113.4 219.2)" fill="#d9b97a"/><ellipse cx="155.5" cy="242.8" rx="3.1" ry="1.9" transform="rotate(95 155.5 242.8)" fill="#eed6a6"/><ellipse cx="185.4" cy="232.3" rx="3.1" ry="1.9" transform="rotate(31 185.4 232.3)" fill="#eed6a6"/><ellipse cx="133.5" cy="241.1" rx="3.1" ry="1.9" transform="rotate(170 133.5 241.1)" fill="#cfa968"/><ellipse cx="171.1" cy="251.9" rx="3.1" ry="1.9" transform="rotate(150 171.1 251.9)" fill="#e3c68f"/><ellipse cx="143.1" cy="211.7" rx="3.1" ry="1.9" transform="rotate(99 143.1 211.7)" fill="#d9b97a"/><ellipse cx="164.1" cy="241.3" rx="3.1" ry="1.9" transform="rotate(168 164.1 241.3)" fill="#e3c68f"/><ellipse cx="164.9" cy="226.7" rx="3.1" ry="1.9" transform="rotate(87 164.9 226.7)" fill="#e3c68f"/><ellipse cx="159.1" cy="226.6" rx="3.1" ry="1.9" transform="rotate(172 159.1 226.6)" fill="#e3c68f"/><ellipse cx="110.0" cy="241.7" rx="3.1" ry="1.9" transform="rotate(148 110.0 241.7)" fill="#eed6a6"/><ellipse cx="145.6" cy="249.1" rx="3.1" ry="1.9" transform="rotate(27 145.6 249.1)" fill="#d9b97a"/><ellipse cx="135.6" cy="233.9" rx="3.1" ry="1.9" transform="rotate(140 135.6 233.9)" fill="#e3c68f"/><ellipse cx="133.7" cy="264.2" rx="3.1" ry="1.9" transform="rotate(61 133.7 264.2)" fill="#e3c68f"/><ellipse cx="188.8" cy="237.7" rx="3.1" ry="1.9" transform="rotate(157 188.8 237.7)" fill="#cfa968"/><ellipse cx="135.5" cy="201.9" rx="3.1" ry="1.9" transform="rotate(94 135.5 201.9)" fill="#eed6a6"/><ellipse cx="112.0" cy="215.8" rx="3.1" ry="1.9" transform="rotate(21 112.0 215.8)" fill="#cfa968"/><ellipse cx="133.4" cy="251.4" rx="3.1" ry="1.9" transform="rotate(41 133.4 251.4)" fill="#cfa968"/><ellipse cx="118.6" cy="253.0" rx="3.1" ry="1.9" transform="rotate(39 118.6 253.0)" fill="#cfa968"/><ellipse cx="121.5" cy="209.0" rx="3.1" ry="1.9" transform="rotate(41 121.5 209.0)" fill="#d9b97a"/><ellipse cx="184.4" cy="257.2" rx="3.1" ry="1.9" transform="rotate(150 184.4 257.2)" fill="#cfa968"/><ellipse cx="146.0" cy="221.5" rx="3.1" ry="1.9" transform="rotate(50 146.0 221.5)" fill="#eed6a6"/><ellipse cx="171.0" cy="260.4" rx="3.1" ry="1.9" transform="rotate(176 171.0 260.4)" fill="#d9b97a"/><ellipse cx="108.6" cy="229.8" rx="3.1" ry="1.9" transform="rotate(152 108.6 229.8)" fill="#cfa968"/><ellipse cx="172.4" cy="214.2" rx="3.1" ry="1.9" transform="rotate(55 172.4 214.2)" fill="#eed6a6"/><ellipse cx="141.2" cy="257.0" rx="3.1" ry="1.9" transform="rotate(51 141.2 257.0)" fill="#cfa968"/><ellipse cx="163.6" cy="258.7" rx="3.1" ry="1.9" transform="rotate(123 163.6 258.7)" fill="#eed6a6"/><ellipse cx="152.8" cy="223.4" rx="3.1" ry="1.9" transform="rotate(179 152.8 223.4)" fill="#cfa968"/><ellipse cx="123.1" cy="222.4" rx="3.1" ry="1.9" transform="rotate(123 123.1 222.4)" fill="#e3c68f"/><ellipse cx="163.0" cy="237.5" rx="3.1" ry="1.9" transform="rotate(11 163.0 237.5)" fill="#cfa968"/><ellipse cx="127.3" cy="241.8" rx="3.1" ry="1.9" transform="rotate(165 127.3 241.8)" fill="#d9b97a"/><ellipse cx="142.0" cy="206.5" rx="3.1" ry="1.9" transform="rotate(65 142.0 206.5)" fill="#d9b97a"/><ellipse cx="151.0" cy="255.0" rx="3.1" ry="1.9" transform="rotate(35 151.0 255.0)" fill="#eed6a6"/><ellipse cx="165.6" cy="268.3" rx="3.1" ry="1.9" transform="rotate(65 165.6 268.3)" fill="#e3c68f"/><ellipse cx="155.0" cy="245.3" rx="3.1" ry="1.9" transform="rotate(108 155.0 245.3)" fill="#d9b97a"/><ellipse cx="186.3" cy="256.9" rx="3.1" ry="1.9" transform="rotate(23 186.3 256.9)" fill="#e3c68f"/><ellipse cx="145.9" cy="275.2" rx="3.1" ry="1.9" transform="rotate(91 145.9 275.2)" fill="#e3c68f"/><ellipse cx="110.5" cy="247.9" rx="3.1" ry="1.9" transform="rotate(1 110.5 247.9)" fill="#eed6a6"/><ellipse cx="177.3" cy="242.1" rx="3.1" ry="1.9" transform="rotate(124 177.3 242.1)" fill="#cfa968"/><ellipse cx="184.2" cy="252.8" rx="3.1" ry="1.9" transform="rotate(100 184.2 252.8)" fill="#cfa968"/><ellipse cx="169.2" cy="253.7" rx="3.1" ry="1.9" transform="rotate(19 169.2 253.7)" fill="#eed6a6"/><ellipse cx="141.8" cy="226.7" rx="3.1" ry="1.9" transform="rotate(24 141.8 226.7)" fill="#eed6a6"/><ellipse cx="110.2" cy="232.3" rx="3.1" ry="1.9" transform="rotate(115 110.2 232.3)" fill="#eed6a6"/><ellipse cx="138.8" cy="268.8" rx="3.1" ry="1.9" transform="rotate(27 138.8 268.8)" fill="#eed6a6"/><ellipse cx="151.2" cy="199.7" rx="3.1" ry="1.9" transform="rotate(170 151.2 199.7)" fill="#e3c68f"/><ellipse cx="121.4" cy="238.9" rx="3.1" ry="1.9" transform="rotate(173 121.4 238.9)" fill="#eed6a6"/><ellipse cx="144.2" cy="204.6" rx="3.1" ry="1.9" transform="rotate(45 144.2 204.6)" fill="#d9b97a"/><ellipse cx="118.1" cy="265.2" rx="3.1" ry="1.9" transform="rotate(31 118.1 265.2)" fill="#cfa968"/><ellipse cx="178.1" cy="256.4" rx="3.1" ry="1.9" transform="rotate(165 178.1 256.4)" fill="#eed6a6"/><ellipse cx="143.1" cy="208.3" rx="3.1" ry="1.9" transform="rotate(165 143.1 208.3)" fill="#eed6a6"/><ellipse cx="163.0" cy="263.0" rx="3.1" ry="1.9" transform="rotate(180 163.0 263.0)" fill="#d9b97a"/><ellipse cx="187.1" cy="251.8" rx="3.1" ry="1.9" transform="rotate(91 187.1 251.8)" fill="#cfa968"/><ellipse cx="170.3" cy="249.9" rx="3.1" ry="1.9" transform="rotate(34 170.3 249.9)" fill="#e3c68f"/><ellipse cx="183.1" cy="245.3" rx="3.1" ry="1.9" transform="rotate(178 183.1 245.3)" fill="#d9b97a"/><ellipse cx="153.4" cy="214.9" rx="3.1" ry="1.9" transform="rotate(103 153.4 214.9)" fill="#eed6a6"/><ellipse cx="108.8" cy="249.2" rx="3.1" ry="1.9" transform="rotate(90 108.8 249.2)" fill="#e3c68f"/><ellipse cx="101.8" cy="238.5" rx="3.1" ry="1.9" transform="rotate(69 101.8 238.5)" fill="#d9b97a"/><ellipse cx="116.4" cy="220.7" rx="3.1" ry="1.9" transform="rotate(47 116.4 220.7)" fill="#e3c68f"/><ellipse cx="138.4" cy="210.1" rx="3.1" ry="1.9" transform="rotate(32 138.4 210.1)" fill="#cfa968"/><ellipse cx="134.5" cy="229.8" rx="3.1" ry="1.9" transform="rotate(49 134.5 229.8)" fill="#cfa968"/><ellipse cx="130.8" cy="233.5" rx="3.1" ry="1.9" transform="rotate(51 130.8 233.5)" fill="#d9b97a"/><ellipse cx="169.9" cy="220.5" rx="3.1" ry="1.9" transform="rotate(7 169.9 220.5)" fill="#eed6a6"/><ellipse cx="167.7" cy="216.2" rx="3.1" ry="1.9" transform="rotate(98 167.7 216.2)" fill="#cfa968"/><ellipse cx="131.5" cy="272.1" rx="3.1" ry="1.9" transform="rotate(162 131.5 272.1)" fill="#eed6a6"/><ellipse cx="114.9" cy="238.4" rx="3.1" ry="1.9" transform="rotate(170 114.9 238.4)" fill="#eed6a6"/><ellipse cx="112.7" cy="241.0" rx="3.1" ry="1.9" transform="rotate(27 112.7 241.0)" fill="#e3c68f"/><ellipse cx="155.0" cy="206.5" rx="3.1" ry="1.9" transform="rotate(44 155.0 206.5)" fill="#cfa968"/><ellipse cx="117.6" cy="234.1" rx="3.1" ry="1.9" transform="rotate(135 117.6 234.1)" fill="#d9b97a"/><ellipse cx="160.3" cy="272.2" rx="3.1" ry="1.9" transform="rotate(28 160.3 272.2)" fill="#cfa968"/><ellipse cx="106.7" cy="222.6" rx="3.1" ry="1.9" transform="rotate(34 106.7 222.6)" fill="#d9b97a"/><ellipse cx="135.9" cy="240.4" rx="3.1" ry="1.9" transform="rotate(6 135.9 240.4)" fill="#e3c68f"/><ellipse cx="135.1" cy="252.6" rx="3.1" ry="1.9" transform="rotate(127 135.1 252.6)" fill="#e3c68f"/><ellipse cx="104.8" cy="228.9" rx="3.1" ry="1.9" transform="rotate(84 104.8 228.9)" fill="#eed6a6"/><ellipse cx="177.7" cy="214.3" rx="3.1" ry="1.9" transform="rotate(20 177.7 214.3)" fill="#d9b97a"/><ellipse cx="173.6" cy="214.4" rx="3.1" ry="1.9" transform="rotate(20 173.6 214.4)" fill="#e3c68f"/><ellipse cx="148.2" cy="215.1" rx="3.1" ry="1.9" transform="rotate(16 148.2 215.1)" fill="#d9b97a"/><ellipse cx="170.6" cy="218.2" rx="3.1" ry="1.9" transform="rotate(124 170.6 218.2)" fill="#d9b97a"/><ellipse cx="132.8" cy="269.8" rx="3.1" ry="1.9" transform="rotate(19 132.8 269.8)" fill="#cfa968"/><ellipse cx="172.9" cy="210.9" rx="3.1" ry="1.9" transform="rotate(127 172.9 210.9)" fill="#cfa968"/><ellipse cx="137.6" cy="239.7" rx="3.1" ry="1.9" transform="rotate(53 137.6 239.7)" fill="#cfa968"/><ellipse cx="134.2" cy="220.6" rx="3.1" ry="1.9" transform="rotate(117 134.2 220.6)" fill="#cfa968"/><ellipse cx="151.4" cy="213.3" rx="3.1" ry="1.9" transform="rotate(116 151.4 213.3)" fill="#d9b97a"/><ellipse cx="183.1" cy="218.4" rx="3.1" ry="1.9" transform="rotate(94 183.1 218.4)" fill="#eed6a6"/><ellipse cx="122.5" cy="245.6" rx="3.1" ry="1.9" transform="rotate(57 122.5 245.6)" fill="#cfa968"/><ellipse cx="192.5" cy="231.4" rx="3.1" ry="1.9" transform="rotate(94 192.5 231.4)" fill="#eed6a6"/><ellipse cx="170.3" cy="258.8" rx="3.1" ry="1.9" transform="rotate(40 170.3 258.8)" fill="#d9b97a"/><ellipse cx="155.1" cy="253.6" rx="3.1" ry="1.9" transform="rotate(128 155.1 253.6)" fill="#cfa968"/><ellipse cx="153.9" cy="243.6" rx="3.1" ry="1.9" transform="rotate(155 153.9 243.6)" fill="#e3c68f"/><ellipse cx="166.6" cy="261.8" rx="3.1" ry="1.9" transform="rotate(5 166.6 261.8)" fill="#e3c68f"/><ellipse cx="127.7" cy="250.6" rx="3.1" ry="1.9" transform="rotate(180 127.7 250.6)" fill="#e3c68f"/><ellipse cx="144.7" cy="219.4" rx="3.1" ry="1.9" transform="rotate(101 144.7 219.4)" fill="#e3c68f"/><ellipse cx="104.0" cy="239.6" rx="3.1" ry="1.9" transform="rotate(61 104.0 239.6)" fill="#d9b97a"/><ellipse cx="177.6" cy="253.0" rx="3.1" ry="1.9" transform="rotate(85 177.6 253.0)" fill="#d9b97a"/><ellipse cx="129.6" cy="222.0" rx="3.1" ry="1.9" transform="rotate(152 129.6 222.0)" fill="#e3c68f"/><ellipse cx="189.0" cy="248.7" rx="3.1" ry="1.9" transform="rotate(119 189.0 248.7)" fill="#eed6a6"/><ellipse cx="161.6" cy="200.8" rx="3.1" ry="1.9" transform="rotate(63 161.6 200.8)" fill="#cfa968"/><ellipse cx="142.2" cy="235.5" rx="3.1" ry="1.9" transform="rotate(161 142.2 235.5)" fill="#eed6a6"/><ellipse cx="177.2" cy="237.0" rx="3.1" ry="1.9" transform="rotate(174 177.2 237.0)" fill="#e3c68f"/><ellipse cx="136.7" cy="242.6" rx="3.1" ry="1.9" transform="rotate(26 136.7 242.6)" fill="#e3c68f"/><ellipse cx="164.3" cy="240.2" rx="3.1" ry="1.9" transform="rotate(128 164.3 240.2)" fill="#d9b97a"/><ellipse cx="160.9" cy="240.1" rx="3.1" ry="1.9" transform="rotate(51 160.9 240.1)" fill="#eed6a6"/><ellipse cx="184.0" cy="218.0" rx="3.1" ry="1.9" transform="rotate(122 184.0 218.0)" fill="#eed6a6"/><ellipse cx="190.7" cy="219.2" rx="3.1" ry="1.9" transform="rotate(97 190.7 219.2)" fill="#e3c68f"/><ellipse cx="137.3" cy="266.7" rx="3.1" ry="1.9" transform="rotate(22 137.3 266.7)" fill="#cfa968"/><ellipse cx="169.6" cy="232.5" rx="3.1" ry="1.9" transform="rotate(29 169.6 232.5)" fill="#cfa968"/><ellipse cx="114.3" cy="236.6" rx="3.1" ry="1.9" transform="rotate(44 114.3 236.6)" fill="#cfa968"/><ellipse cx="173.5" cy="207.0" rx="3.1" ry="1.9" transform="rotate(141 173.5 207.0)" fill="#cfa968"/><ellipse cx="136.9" cy="251.0" rx="3.1" ry="1.9" transform="rotate(112 136.9 251.0)" fill="#cfa968"/><ellipse cx="155.5" cy="272.2" rx="3.1" ry="1.9" transform="rotate(88 155.5 272.2)" fill="#cfa968"/><ellipse cx="147.6" cy="254.0" rx="3.1" ry="1.9" transform="rotate(124 147.6 254.0)" fill="#cfa968"/><ellipse cx="169.3" cy="242.3" rx="3.1" ry="1.9" transform="rotate(119 169.3 242.3)" fill="#e3c68f"/><ellipse cx="183.6" cy="255.8" rx="3.1" ry="1.9" transform="rotate(81 183.6 255.8)" fill="#e3c68f"/><ellipse cx="153.6" cy="273.8" rx="3.1" ry="1.9" transform="rotate(156 153.6 273.8)" fill="#e3c68f"/><ellipse cx="172.5" cy="219.1" rx="3.1" ry="1.9" transform="rotate(94 172.5 219.1)" fill="#eed6a6"/><ellipse cx="171.3" cy="238.2" rx="3.1" ry="1.9" transform="rotate(86 171.3 238.2)" fill="#e3c68f"/><ellipse cx="135.4" cy="232.6" rx="3.1" ry="1.9" transform="rotate(166 135.4 232.6)" fill="#e3c68f"/><ellipse cx="159.9" cy="269.4" rx="3.1" ry="1.9" transform="rotate(165 159.9 269.4)" fill="#d9b97a"/><ellipse cx="179.8" cy="268.4" rx="3.1" ry="1.9" transform="rotate(58 179.8 268.4)" fill="#e3c68f"/><ellipse cx="144.8" cy="255.4" rx="3.1" ry="1.9" transform="rotate(129 144.8 255.4)" fill="#cfa968"/><ellipse cx="157.3" cy="208.2" rx="3.1" ry="1.9" transform="rotate(119 157.3 208.2)" fill="#d9b97a"/><ellipse cx="156.0" cy="247.9" rx="3.1" ry="1.9" transform="rotate(153 156.0 247.9)" fill="#e3c68f"/><ellipse cx="196.9" cy="243.8" rx="3.1" ry="1.9" transform="rotate(65 196.9 243.8)" fill="#d9b97a"/><ellipse cx="178.3" cy="251.7" rx="3.1" ry="1.9" transform="rotate(174 178.3 251.7)" fill="#d9b97a"/><ellipse cx="121.0" cy="217.2" rx="3.1" ry="1.9" transform="rotate(103 121.0 217.2)" fill="#eed6a6"/><ellipse cx="124.3" cy="222.2" rx="3.1" ry="1.9" transform="rotate(74 124.3 222.2)" fill="#e3c68f"/><ellipse cx="169.0" cy="212.1" rx="3.1" ry="1.9" transform="rotate(52 169.0 212.1)" fill="#cfa968"/><ellipse cx="153.1" cy="240.3" rx="3.1" ry="1.9" transform="rotate(164 153.1 240.3)" fill="#eed6a6"/><ellipse cx="175.1" cy="248.7" rx="3.1" ry="1.9" transform="rotate(18 175.1 248.7)" fill="#cfa968"/><ellipse cx="185.5" cy="223.1" rx="3.1" ry="1.9" transform="rotate(108 185.5 223.1)" fill="#eed6a6"/><ellipse cx="152.7" cy="228.1" rx="3.1" ry="1.9" transform="rotate(63 152.7 228.1)" fill="#d9b97a"/><ellipse cx="121.5" cy="269.5" rx="3.1" ry="1.9" transform="rotate(60 121.5 269.5)" fill="#eed6a6"/><ellipse cx="137.3" cy="242.8" rx="3.1" ry="1.9" transform="rotate(82 137.3 242.8)" fill="#d9b97a"/><ellipse cx="173.7" cy="270.5" rx="3.1" ry="1.9" transform="rotate(156 173.7 270.5)" fill="#d9b97a"/><ellipse cx="110.3" cy="245.5" rx="3.1" ry="1.9" transform="rotate(94 110.3 245.5)" fill="#cfa968"/><ellipse cx="193.5" cy="226.1" rx="3.1" ry="1.9" transform="rotate(123 193.5 226.1)" fill="#cfa968"/><ellipse cx="187.6" cy="214.0" rx="3.1" ry="1.9" transform="rotate(150 187.6 214.0)" fill="#cfa968"/><ellipse cx="172.9" cy="227.9" rx="3.1" ry="1.9" transform="rotate(47 172.9 227.9)" fill="#e3c68f"/><ellipse cx="156.3" cy="233.9" rx="3.1" ry="1.9" transform="rotate(75 156.3 233.9)" fill="#d9b97a"/><ellipse cx="138.0" cy="237.8" rx="3.1" ry="1.9" transform="rotate(10 138.0 237.8)" fill="#cfa968"/><ellipse cx="157.5" cy="254.7" rx="3.1" ry="1.9" transform="rotate(110 157.5 254.7)" fill="#cfa968"/><ellipse cx="182.1" cy="244.3" rx="3.1" ry="1.9" transform="rotate(73 182.1 244.3)" fill="#d9b97a"/><ellipse cx="170.1" cy="258.4" rx="3.1" ry="1.9" transform="rotate(113 170.1 258.4)" fill="#cfa968"/><ellipse cx="166.7" cy="245.2" rx="3.1" ry="1.9" transform="rotate(96 166.7 245.2)" fill="#eed6a6"/><ellipse cx="194.8" cy="233.3" rx="3.1" ry="1.9" transform="rotate(41 194.8 233.3)" fill="#eed6a6"/><ellipse cx="107.5" cy="253.9" rx="3.1" ry="1.9" transform="rotate(134 107.5 253.9)" fill="#cfa968"/><ellipse cx="172.8" cy="237.8" rx="3.1" ry="1.9" transform="rotate(73 172.8 237.8)" fill="#eed6a6"/><ellipse cx="179.0" cy="242.4" rx="3.1" ry="1.9" transform="rotate(76 179.0 242.4)" fill="#eed6a6"/><ellipse cx="149.3" cy="200.3" rx="3.1" ry="1.9" transform="rotate(3 149.3 200.3)" fill="#e3c68f"/><ellipse cx="173.9" cy="258.9" rx="3.1" ry="1.9" transform="rotate(42 173.9 258.9)" fill="#e3c68f"/><ellipse cx="152.0" cy="237.5" rx="3.1" ry="1.9" transform="rotate(90 152.0 237.5)" fill="#cfa968"/><ellipse cx="192.4" cy="233.5" rx="3.1" ry="1.9" transform="rotate(125 192.4 233.5)" fill="#e3c68f"/><ellipse cx="152.2" cy="242.1" rx="3.1" ry="1.9" transform="rotate(86 152.2 242.1)" fill="#cfa968"/><ellipse cx="169.2" cy="211.9" rx="3.1" ry="1.9" transform="rotate(115 169.2 211.9)" fill="#e3c68f"/><ellipse cx="140.9" cy="256.0" rx="3.1" ry="1.9" transform="rotate(107 140.9 256.0)" fill="#cfa968"/><ellipse cx="145.2" cy="215.5" rx="3.1" ry="1.9" transform="rotate(109 145.2 215.5)" fill="#e3c68f"/><ellipse cx="196.9" cy="247.1" rx="3.1" ry="1.9" transform="rotate(144 196.9 247.1)" fill="#d9b97a"/><ellipse cx="150.3" cy="252.4" rx="3.1" ry="1.9" transform="rotate(130 150.3 252.4)" fill="#cfa968"/><ellipse cx="150.1" cy="215.3" rx="3.1" ry="1.9" transform="rotate(71 150.1 215.3)" fill="#d9b97a"/><ellipse cx="160.2" cy="238.9" rx="3.1" ry="1.9" transform="rotate(164 160.2 238.9)" fill="#cfa968"/><ellipse cx="190.5" cy="251.1" rx="3.1" ry="1.9" transform="rotate(119 190.5 251.1)" fill="#cfa968"/><ellipse cx="108.4" cy="233.5" rx="3.1" ry="1.9" transform="rotate(94 108.4 233.5)" fill="#cfa968"/><ellipse cx="130.2" cy="236.1" rx="3.1" ry="1.9" transform="rotate(18 130.2 236.1)" fill="#d9b97a"/><ellipse cx="130.6" cy="202.4" rx="3.1" ry="1.9" transform="rotate(104 130.6 202.4)" fill="#e3c68f"/><ellipse cx="154.9" cy="212.2" rx="3.1" ry="1.9" transform="rotate(65 154.9 212.2)" fill="#eed6a6"/><ellipse cx="104.8" cy="249.3" rx="3.1" ry="1.9" transform="rotate(147 104.8 249.3)" fill="#d9b97a"/><ellipse cx="136.2" cy="263.9" rx="3.1" ry="1.9" transform="rotate(124 136.2 263.9)" fill="#cfa968"/><ellipse cx="176.1" cy="209.4" rx="3.1" ry="1.9" transform="rotate(7 176.1 209.4)" fill="#eed6a6"/><ellipse cx="134.8" cy="265.6" rx="3.1" ry="1.9" transform="rotate(124 134.8 265.6)" fill="#e3c68f"/><ellipse cx="180.2" cy="262.5" rx="3.1" ry="1.9" transform="rotate(26 180.2 262.5)" fill="#eed6a6"/><ellipse cx="137.8" cy="242.3" rx="3.1" ry="1.9" transform="rotate(131 137.8 242.3)" fill="#e3c68f"/><ellipse cx="108.2" cy="240.8" rx="3.1" ry="1.9" transform="rotate(49 108.2 240.8)" fill="#cfa968"/><ellipse cx="139.3" cy="259.3" rx="3.1" ry="1.9" transform="rotate(101 139.3 259.3)" fill="#cfa968"/><ellipse cx="139.8" cy="256.6" rx="3.1" ry="1.9" transform="rotate(81 139.8 256.6)" fill="#e3c68f"/><ellipse cx="137.6" cy="260.3" rx="3.1" ry="1.9" transform="rotate(9 137.6 260.3)" fill="#eed6a6"/><ellipse cx="166.4" cy="252.4" rx="3.1" ry="1.9" transform="rotate(126 166.4 252.4)" fill="#e3c68f"/><ellipse cx="152.7" cy="255.3" rx="3.1" ry="1.9" transform="rotate(178 152.7 255.3)" fill="#e3c68f"/><ellipse cx="108.9" cy="232.5" rx="3.1" ry="1.9" transform="rotate(161 108.9 232.5)" fill="#e3c68f"/><ellipse cx="174.0" cy="206.9" rx="3.1" ry="1.9" transform="rotate(177 174.0 206.9)" fill="#eed6a6"/><ellipse cx="172.6" cy="246.5" rx="3.1" ry="1.9" transform="rotate(118 172.6 246.5)" fill="#cfa968"/><ellipse cx="146.0" cy="266.7" rx="3.1" ry="1.9" transform="rotate(44 146.0 266.7)" fill="#e3c68f"/><ellipse cx="154.2" cy="276.1" rx="3.1" ry="1.9" transform="rotate(38 154.2 276.1)" fill="#d9b97a"/><ellipse cx="166.9" cy="228.8" rx="3.1" ry="1.9" transform="rotate(172 166.9 228.8)" fill="#cfa968"/><ellipse cx="146.4" cy="240.2" rx="3.1" ry="1.9" transform="rotate(13 146.4 240.2)" fill="#cfa968"/><ellipse cx="166.2" cy="266.0" rx="3.1" ry="1.9" transform="rotate(48 166.2 266.0)" fill="#eed6a6"/><circle cx="159" cy="220" r="1.6" fill="#5d8a2f"/><circle cx="129" cy="239" r="1.6" fill="#5d8a2f"/><circle cx="129" cy="224" r="1.6" fill="#5d8a2f"/><circle cx="167" cy="235" r="1.6" fill="#5d8a2f"/><circle cx="131" cy="214" r="1.6" fill="#5d8a2f"/><circle cx="126" cy="219" r="1.6" fill="#5d8a2f"/><circle cx="138" cy="232" r="1.6" fill="#5d8a2f"/><circle cx="176" cy="243" r="1.6" fill="#5d8a2f"/><circle cx="176" cy="213" r="1.6" fill="#5d8a2f"/><circle cx="142" cy="220" r="1.6" fill="#5d8a2f"/><circle cx="149" cy="216" r="1.6" fill="#5d8a2f"/><circle cx="153" cy="258" r="1.6" fill="#5d8a2f"/><circle cx="126" cy="255" r="1.6" fill="#5d8a2f"/><circle cx="148" cy="250" r="1.6" fill="#5d8a2f"/>
+<!-- salad (right bottom) -->
+<g><path d="M205 222 q18 -20 42 -8 q20 10 14 34 q-6 26 -34 28 q-26 0 -30 -22 q-2 -18 8 -32z" fill="#7fb04a"/>
+<path d="M215 230 q16 -10 30 0 q-6 16 -26 16z" fill="#a6cf63"/><path d="M220 262 q14 -14 30 -6 q-4 16 -24 16z" fill="#5c9431"/>
+<circle cx="240" cy="236" r="11" fill="#d94a3a"/><circle cx="240" cy="236" r="7" fill="#ef6a55"/><circle cx="222" cy="258" r="9" fill="#d94a3a"/><circle cx="222" cy="258" r="5.5" fill="#ef6a55"/>
+<g fill="#e7f0c8" stroke="#6f9a3a" stroke-width="2"><circle cx="252" cy="262" r="9"/><circle cx="210" cy="240" r="8"/></g>
+<circle cx="247" cy="216" r="3" fill="#fff6d8"/><circle cx="258" cy="244" r="2.5" fill="#fff6d8"/></g>
+</g><!-- scanning line -->
+<g class="fd-scan"><rect x="70" y="60" width="240" height="40" fill="url(#fdScan)"/><animateTransform attributeName="transform" type="translate" values="0 0;0 210;0 0" dur="4.5s" repeatCount="indefinite"/></g>
+</g>
+<!-- scan frame -->
+<g fill="none" stroke="#f3d58a" stroke-width="4" stroke-linecap="round"><path d="M56 92 v-26 h26"/><path d="M298 66 h26 v26"/><path d="M324 310 v26 h-26"/><path d="M82 336 h-26 v-26"/></g>
+</g></svg>
+      <span class="fd-chip c1" aria-hidden="true"><span lang="ru">Курица гриль</span><span lang="en">Grilled chicken</span> <b>220</b></span>
+      <span class="fd-chip c2" aria-hidden="true"><span lang="ru">Булгур</span><span lang="en">Bulgur</span> <b>180</b></span>
+      <span class="fd-chip c3" aria-hidden="true"><span lang="ru">Салат</span><span lang="en">Salad</span> <b>45</b></span>
+      <div class="fd-sum" aria-hidden="true"><b>≈ 445 <span lang="ru">ккал</span><span lang="en">kcal</span></b><span><span lang="ru">белок 34 г · треть ✓ · халяль</span><span lang="en">protein 34 g · a third ✓ · halal</span></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pain" class="nk-pain">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Знакомо?</span><span lang="en">Sound familiar?</span></p>
+    <h2><span lang="ru">Ешь каждый день, <i>а сил всё равно нет</i></span><span lang="en">You eat every day, <i>but still have no energy</i></span></h2>
+    <div class="al-why" style="margin-top:20px">
+      <div class="al-c"><div class="ic" aria-hidden="true">😴</div><div><b><span lang="ru">После обеда клонит в сон</span><span lang="en">Sleepy after lunch</span></b><span><span lang="ru">Тяжёлый обед, и к Асру голова как в тумане. Работа стоит, намаз через силу.</span><span lang="en">A heavy lunch, and by Asr your head is in a fog. Work stalls, the prayer takes effort.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🍰</div><div><b><span lang="ru">Сладкое к чаю каждый вечер</span><span lang="en">Sweets with tea every evening</span></b><span><span lang="ru">Хочешь меньше, но тянет. Потом тяжело и плохо спится.</span><span lang="en">You want less, but the craving wins. Then you feel heavy and sleep badly.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">⚖️</div><div><b><span lang="ru">Диеты не держатся</span><span lang="en">Diets do not last</span></b><span><span lang="ru">Месяц на гречке, потом срыв, и вес возвращается с прибавкой.</span><span lang="en">A month on buckwheat, then a relapse, and the weight comes back with extra.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">📱</div><div><b><span lang="ru">Считать калории — мучение</span><span lang="en">Counting calories is torture</span></b><span><span lang="ru">Взвешивать каждую ложку и искать продукт в базе. Через неделю бросаешь.</span><span lang="en">Weighing every spoonful and searching a database. You quit within a week.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">❓</div><div><b><span lang="ru">Рецепты не про нас</span><span lang="en">Recipes are not for us</span></b><span><span lang="ru">Желатин, вино в соусе, E120. Обычные приложения про халяль не думают.</span><span lang="en">Gelatin, wine in the sauce, E120. Ordinary apps do not think about halal.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🌙</div><div><b><span lang="ru">Пост и ифтар</span><span lang="en">Fasting and iftar</span></b><span><span lang="ru">Весь день держишься, а на ифтаре переедаешь. Наутро тяжело встать на сухур.</span><span lang="en">You hold on all day, then overeat at iftar. In the morning it is hard to get up for suhur.</span></span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="day" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Попробуй сам</span><span lang="en">Try it yourself</span></p>
+    <h2><span lang="ru">Один день, <i>две тарелки</i></span><span lang="en">One day, <i>two plates</i></span></h2>
+    <p class="lead" style="max-width:780px"><span lang="ru">Нажми и посмотри, как еда меняет твою энергию от Фаджра до Иша. Схема примерная, но многие узнают в ней свой день.</span><span lang="en">Tap and see how food changes your energy from Fajr to Isha. The chart is a sketch, but many will recognise their own day in it.</span></p>
+    <div class="fd-day" data-v="u">
+      <div class="fd-tg" role="group" aria-label="Day">
+        <button type="button" aria-pressed="true" data-v="u"><span lang="ru">Как обычно</span><span lang="en">As usual</span></button>
+        <button type="button" aria-pressed="false" data-v="m"><span lang="ru">По мере</span><span lang="en">With measure</span></button>
+      </div>
+      <div class="fd-box">
+        <svg class="fd-ch" viewBox="0 0 370 172" aria-hidden="true">
+<rect x="20" y="20" width="340" height="52" rx="6" fill="#6f8f3a" fill-opacity=".09"/>
+<text x="24" y="30" class="fd-zt"><tspan class="r">ясная голова</tspan><tspan class="e">clear head</tspan></text>
+<text x="24" y="140" class="fd-zt"><tspan class="r">туман, сонливость</tspan><tspan class="e">fog, drowsiness</tspan></text>
+<line x1="26" y1="18" x2="26" y2="152" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="2 3"/><text x="26" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Фаджр</tspan><tspan class="e">Fajr</tspan></text><line x1="148" y1="18" x2="148" y2="152" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="2 3"/><text x="148" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Зухр</tspan><tspan class="e">Dhuhr</tspan></text><line x1="208" y1="18" x2="208" y2="152" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="2 3"/><text x="208" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Аср</tspan><tspan class="e">Asr</tspan></text><line x1="256" y1="18" x2="256" y2="152" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="2 3"/><text x="256" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Магриб</tspan><tspan class="e">Maghrib</tspan></text><line x1="292" y1="18" x2="292" y2="152" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="2 3"/><text x="292" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Иша</tspan><tspan class="e">Isha</tspan></text>
+<path class="fd-u" d="M20.0 111.0 C25.0 107.8 42.3 103.4 50.0 91.5 C57.7 79.6 56.7 38.0 66.0 39.5 C75.3 41.0 96.3 96.5 106.0 100.6 C115.7 104.7 117.7 66.4 124.0 64.2 C130.3 62.0 137.0 88.5 144.0 87.6 C151.0 86.7 156.7 52.5 166.0 59.0 C175.3 65.5 190.3 117.9 200.0 126.6 C209.7 135.3 218.0 121.0 224.0 111.0 C230.0 101.0 229.0 67.7 236.0 66.8 C243.0 65.9 253.7 104.5 266.0 105.8 C278.3 107.1 299.3 75.9 310.0 74.6 C320.7 73.3 321.7 91.9 330.0 98.0 C338.3 104.1 355.0 108.8 360.0 111.0" fill="none" stroke="#c4673f" stroke-width="3.2" stroke-linecap="round"/>
+<path class="fd-m" d="M20.0 82.4 C25.0 80.2 40.0 73.7 50.0 69.4 C60.0 65.1 68.3 59.0 80.0 56.4 C91.7 53.8 108.3 53.4 120.0 53.8 C131.7 54.2 141.7 58.6 150.0 59.0 C158.3 59.4 161.7 55.1 170.0 56.4 C178.3 57.7 190.0 66.4 200.0 66.8 C210.0 67.2 219.0 59.9 230.0 59.0 C241.0 58.1 254.3 59.9 266.0 61.6 C277.7 63.3 289.3 65.9 300.0 69.4 C310.7 72.9 320.0 78.1 330.0 82.4 C340.0 86.7 355.0 93.2 360.0 95.4" fill="none" stroke="#4f7a2a" stroke-width="3.2" stroke-linecap="round"/>
+<g class="fd-u"><circle cx="66" cy="40" r="4" fill="#c4673f"/><circle cx="200" cy="127" r="4" fill="#c4673f"/><circle cx="310" cy="75" r="4" fill="#c4673f"/></g>
+<g class="fd-m"><circle cx="200" cy="67" r="4" fill="#4f7a2a"/></g>
+</svg>
+        <ul class="fd-ev fd-u">
+          <li><b>8:00</b><span lang="ru">Белый хлеб и сладкий чай: резкий подъём, через два часа спад и голод.</span><span lang="en">White bread and sweet tea: a sharp rise, two hours later a crash and hunger.</span></li>
+          <li><b>13:00</b><span lang="ru">Большая тарелка плова с хлебом. К Асру сонливость и туман в голове.</span><span lang="en">A big plate of plov with bread. By Asr drowsiness and a foggy head.</span></li>
+          <li><b>20:30</b><span lang="ru">Поздний плотный ужин и сладкое. Сон тяжёлый, на Фаджр встать трудно.</span><span lang="en">A late heavy dinner and sweets. Heavy sleep, hard to get up for Fajr.</span></li>
+        </ul>
+        <ul class="fd-ev fd-m">
+          <li><b>7:00</b><span lang="ru">Завтрак с белком и кашей, стакан воды после Фаджра. Сытость до обеда.</span><span lang="en">Breakfast with protein and porridge, a glass of water after Fajr. Full until lunch.</span></li>
+          <li><b>13:00</b><span lang="ru">Та же еда, но треть тарелки меньше. На Асре ясная голова.</span><span lang="en">The same food, but a third less on the plate. A clear head at Asr.</span></li>
+          <li><b>19:00</b><span lang="ru">Лёгкий ужин после Магриба. Спокойный сон и бодрый Фаджр.</span><span lang="en">A light dinner after Maghrib. Calm sleep and a fresh Fajr.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="al-why fd-why">
+      <div class="al-c"><div class="ic" aria-hidden="true">🧠</div><div><b><span lang="ru">Мозг и сахар</span><span lang="en">The brain and sugar</span></b><span><span lang="ru">Сладкое и белый хлеб дают быстрый подъём сахара в крови и такой же быстрый спад. На спаде падает внимание и снова тянет к сладкому.</span><span lang="en">Sweets and white bread give a quick rise in blood sugar and an equally quick drop. On the drop attention falls and you crave sweets again.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">💧</div><div><b><span lang="ru">Вода и мышление</span><span lang="en">Water and thinking</span></b><span><span lang="ru">Исследования показывают: даже лёгкое обезвоживание ухудшает внимание и настроение. Часто это не голод, а жажда.</span><span lang="en">Studies show that even mild dehydration worsens attention and mood. Often it is not hunger but thirst.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🌙</div><div><b><span lang="ru">Ужин и сон</span><span lang="en">Dinner and sleep</span></b><span><span lang="ru">Плотная еда поздно вечером мешает уснуть глубоко. Отсюда тяжёлое утро и пропущенный Фаджр.</span><span lang="en">A heavy meal late in the evening keeps sleep shallow. Hence a heavy morning and a missed Fajr.</span></span></div></div>
+      <div class="al-c wide"><div class="ic" aria-hidden="true">❝</div><div><b><span lang="ru">Пророк <span class="fd-saw">ﷺ</span> дал нам меру 14 веков назад</span><span lang="en">The Prophet <span class="fd-saw">ﷺ</span> gave us the measure 14 centuries ago</span></b><span><span lang="ru">«Не наполнял сын Адама сосуда хуже, чем живот. Достаточно сыну Адама нескольких кусков, чтобы поддержать спину. А если нужно больше, то треть для еды, треть для питья и треть для дыхания». Хадис, ат‑Тирмизи.</span><span lang="en">“The son of Adam fills no vessel worse than his stomach. A few morsels are enough to keep his back straight. If he must, then a third for food, a third for drink and a third for breath.” Hadith, at-Tirmidhi.</span></span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Как поможет Living Muslim</span><span lang="en">How Living Muslim helps</span></p>
+    <h2><span lang="ru">Личный план, <i>который правда удобно вести</i></span><span lang="en">A personal plan <i>that is actually easy to keep</i></span></h2>
+    <div class="nk-steps">
+      <div><b><span lang="ru">Выбери режим</span><span lang="en">Pick a mode</span></b><span><span lang="ru">«Мера» без цифр, «Похудеть», «Спорт и набор», «Поддерживать». Для сестёр «Жду малыша» и «Кормлю».</span><span lang="en">“Measure” with no numbers, “Lose weight”, “Sport and gain”, “Maintain”. For sisters “Expecting” and “Breastfeeding”.</span></span></div>
+      <div><b><span lang="ru">Сфотографируй или скажи</span><span lang="en">Snap it or say it</span></b><span><span lang="ru">Фото тарелки или «съел плов, тарелку» голосом или текстом. Калории и белок посчитаются сами.</span><span lang="en">A photo of the plate, or “had a plate of plov” by voice or text. Calories and protein are counted for you.</span></span></div>
+      <div><b><span lang="ru">План недели</span><span lang="en">A weekly plan</span></b><span><span lang="ru">Халяль‑блюда под твой бюджет и время намаза. Нет идей? Сфотографируй холодильник, и будет три варианта ужина.</span><span lang="en">Halal meals for your budget and prayer times. No ideas? Snap your fridge and get three dinner options.</span></span></div>
+      <div><b><span lang="ru">Сунна и посты</span><span lang="en">Sunnah and fasts</span></b><span><span lang="ru">Понедельник и четверг, белые дни, сухур и ифтар в плане. Бисмиллях, правая рука и правило трети каждый день.</span><span lang="en">Monday and Thursday, the white days, suhur and iftar in the plan. Bismillah, the right hand and the rule of a third every day.</span></span></div>
+    </div>
+    <div class="nk-safe">
+      <h3><span lang="ru">И это доступно</span><span lang="en">And it is affordable</span></h3>
+      <ul>
+        <li><span lang="ru">Без диетолога и без дорогих продуктов: план собирается из простых продуктов под твой бюджет.</span><span lang="en">No dietitian and no pricey products: the plan is built from simple products for your budget.</span></li>
+        <li><span lang="ru">Личный план стоит меньше одной шаурмы в месяц, а сейчас бесплатно.</span><span lang="en">The personal plan costs less than one shawarma a month, and right now it is free.</span></li>
+        <li><span lang="ru">Тело: вес, тренд и прогноз «цель к такой‑то дате» без голодовок.</span><span lang="en">Body: weight, trend and a forecast “goal by this date” without starving.</span></li>
+        <li><span lang="ru">В пятницу итог недели и одна правка плана от наставника.</span><span lang="en">On Friday a weekly summary and one plan change from the mentor.</span></li>
+        <li><span lang="ru">Вода по стаканам прямо на экране «Сегодня».</span><span lang="en">Water by the glass right on the Today screen.</span></li>
+        <li><span lang="ru">Работает в браузере, ничего не надо устанавливать.</span><span lang="en">Works in the browser, nothing to install.</span></li>
+      </ul>
+    </div>
+    <div class="al-acts"><a class="btn green" href="/food/app" data-en="/en/food/app" data-go="how"><span lang="ru">Посмотреть приложение</span><span lang="en">See the app</span></a></div>
+  </div>
+</section>
+
+<section class="al-dk" id="end">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Как изменится жизнь</span><span lang="en">How life changes</span></p>
+    <h2><span lang="ru">Еда становится <i>силой и поклонением</i></span><span lang="en">Food becomes <i>strength and worship</i></span></h2>
+    <div class="al-end">
+      <div>
+        <div class="al-tl">
+          <div><b><span lang="ru">Через неделю</span><span lang="en">After a week</span></b><span><span lang="ru">Ровная энергия после обеда, вода по стаканам, ясная голова на Асре.</span><span lang="en">Steady energy after lunch, water by the glass, a clear head at Asr.</span></span></div>
+          <div><b><span lang="ru">Через месяц</span><span lang="en">After a month</span></b><span><span lang="ru">Меньше сладкого без усилия воли, первые посты по сунне, вес идёт к цели без голода.</span><span lang="en">Fewer sweets without willpower, your first sunnah fasts, weight moving to the goal without hunger.</span></span></div>
+          <div><b><span lang="ru">Через три месяца</span><span lang="en">After three months</span></b><span><span lang="ru">Мера стала привычкой. Сил хватает на намаз, работу и семью, ин шаа Аллах.</span><span lang="en">Measure has become a habit. Enough strength for prayer, work and family, in sha Allah.</span></span></div>
+        </div>
+        <div class="nk-plans">
+          <div><b><span lang="ru">«Мера» навсегда бесплатно</span><span lang="en">“Measure” free forever</span></b><span lang="ru">Три приёма, правило трети, сунна и посты, вода.</span><span lang="en">Three meals, the rule of a third, sunnah and fasts, water.</span></div>
+          <div><b><span lang="ru">Личный план</span><span lang="en">Personal plan</span></b><span lang="ru">Норма, план недели, рецепты, до 30 фото в день, тренд веса.</span><span lang="en">Your norm, a weekly plan, recipes, up to 30 photos a day, weight trend.</span><br><s>€{{P:food:m}} <span lang="ru">в месяц</span><span lang="en">a month</span></s> <i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></div>
+        </div>
+      </div>
+      <div>
+        <div class="faq" id="faq">
+          <details><summary><span lang="ru">Это диета?</span><span lang="en">Is this a diet?</span></summary><p><span lang="ru">Нет. Ты ешь обычную еду, просто по мере и в своё время. Режим «Похудеть» даёт мягкий дефицит и не опускает ниже безопасного минимума.</span><span lang="en">No. You eat ordinary food, just with measure and at the right time. The “Lose weight” mode gives a gentle deficit and never goes below a safe minimum.</span></p></details>
+          <details><summary><span lang="ru">Нужно всё взвешивать?</span><span lang="en">Do I have to weigh everything?</span></summary><p><span lang="ru">Нет. В «Мере» цифр нет совсем. В других режимах достаточно фото тарелки или пары слов, граммы и калории примерные.</span><span lang="en">No. “Measure” has no numbers at all. In the other modes a photo of the plate or a few words are enough; grams and calories are approximate.</span></p></details>
+          <details><summary><span lang="ru">Рецепты точно халяль?</span><span lang="en">Are the recipes really halal?</span></summary><p><span lang="ru">План и рецепты собираются только из халяль‑продуктов. Желатин, E120 и алкоголь в соусах план не предложит. Сомнительный продукт можно проверить сканером «Халяль».</span><span lang="en">The plan and recipes use halal products only. Gelatin, E120 and alcohol in sauces will not be suggested. A doubtful product can be checked with the Halal scanner.</span></p></details>
+          <details><summary><span lang="ru">Подойдёт сестре при беременности?</span><span lang="en">Is it fine for a sister who is pregnant?</span></summary><p><span lang="ru">Для этого есть режимы «Жду малыша» и «Кормлю»: без дефицита и чуть больше белка. Это не медицинский совет, по здоровью слушай своего врача.</span><span lang="en">There are “Expecting” and “Breastfeeding” modes: no deficit and a little more protein. This is not medical advice; for health questions follow your doctor.</span></p></details>
+          <details><summary><span lang="ru">Сколько это стоит?</span><span lang="en">How much does it cost?</span></summary><p><span lang="ru">«Мера» бесплатна всегда. Личный план позже будет €{{P:food:m}} в месяц или €{{P:food:y}} в год, с тремя днями бесплатно. Сейчас, во время первых, всё открыто бесплатно.</span><span lang="en">“Measure” is always free. The personal plan will later be €{{P:food:m}} a month or €{{P:food:y}} a year, with three free days. Right now, in the early days, everything is open for free.</span></p></details>
+        </div>
+      </div>
+    </div>
+    <div class="al-fin">
+      <a class="btn gold" href="/food/app" data-en="/en/food/app" data-go="end"><span lang="ru">Начать мой план</span><span lang="en">Start my plan</span></a>
+      <p><span lang="ru">Бесплатно · без установки · можно начать без входа</span><span lang="en">Free · nothing to install · you can start without signing in</span></p>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+(function () {
+  var d = document.querySelector('.fd-day'); if (!d) return;
+  d.querySelectorAll('.fd-tg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      d.dataset.v = b.dataset.v;
+      d.querySelectorAll('.fd-tg button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    });
+  });
+  // Plays itself once when it scrolls into view, so the difference is seen even without a tap.
+  if ('IntersectionObserver' in window) {
+    var done = false, io = new IntersectionObserver(function (es) {
+      if (done || !es[0].isIntersecting) return; done = true; io.disconnect();
+      setTimeout(function () { if (d.dataset.v === 'u') d.querySelector('.fd-tg [data-v="m"]').click(); }, 2600);
+    }, { threshold: .6 });
+    io.observe(d);
+  }
+})();
+</script>
