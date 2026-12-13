@@ -32,7 +32,7 @@ import { isCloud } from '../cloud';
 import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW } from '../svcStore';
 
 
-export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos';
+export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'workout' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos';
 
 export type Tile = { id: string; ic: string; title: string; sub: string; open: () => void; spec?: () => ShareSpec; badge?: number; live?: string };
 
@@ -100,7 +100,7 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
   if (c.onHalal) add({ id: 'halal', ic: 'scan', title: _t("Халяль-сканер"), sub: hN ? _tj("Проверено: {0}", hN) : _t("Штрихкод в магазине"), open: c.onHalal, spec: halalSpec });
   add({ id: 'basket', ic: 'cart', title: _t("Корзина"), sub: b.trip ? _t("Идёт поход в магазин") : bN ? _tj("В списке {0}", bN) : _t("Покупки с бюджетом"), open: () => onMode('basket') });
   add({ id: 'food', ic: 'apple', title: _t("Питание"), sub: _t("Личный план питания"), open: () => onMode('food'), spec: foodSpec });
-  add({ id: 'workout', ic: 'dumbbell', title: _t("Тренировки"), sub: _t("Тренировки, сон, вода"), open: () => onMode('health'), spec: workoutSpec });
+  add({ id: 'workout', ic: 'dumbbell', title: _t("Тренировки"), sub: _t("Личный тренер: план недели после намаза"), open: () => onMode('workout'), spec: workoutSpec });
   add({ id: 'sadaqa', ic: 'heart', title: _t("Садака"), sub: sqN ? _tj("Серия {0}", days(sqN)) : _t("Каждый день понемногу"), open: () => onMode('sadaqa') });
   add({ id: 'zakat', ic: 'scale', title: _t("Закят"), sub: _t("Посчитать за минуту"), open: () => onMode('sadaqa', 'zakat'), spec: zakatSpec });
   add({ id: 'ramadan', ic: 'moon', title: _t("Рамадан"), sub: rDay ? _tj("День {0}", rDay) : rm.state === 'next' ? _tj("Через {0}", days(rm.daysTo)) : _t("Пост, хатм, ночи"), open: c.onRamadan, spec: rSpec });

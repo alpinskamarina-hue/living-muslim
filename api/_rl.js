@@ -13,6 +13,8 @@ export const LIMITS = {
   food_text: 150, // food guessed from text
   food_plan: 6,   // «Питание»: week plans made by AI
   food_ai: 40,    // «Питание»: swaps, recipes, «из того, что есть», the Friday review
+  coach_plan: 6,  // «Тренировки»: week plans made by AI
+  coach_ai: 40,   // «Тренировки»: the Friday review
   guest: 40,      // assistant on the landing, per IP (the page itself allows only a few questions)
 };
 

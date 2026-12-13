@@ -21,6 +21,7 @@ import type { CircleApi } from '../circle';
 import type { HubTab } from './UmrahHub';
 import { foodOf } from './Food';
 import { FoodApp } from './FoodApp';
+import { WorkoutApp } from './WorkoutApp';
 import { basketOf, money, tripSums } from '../basket';
 import { Sadaqa, sadaqaOf, sadaqaStreak } from './Sadaqa';
 import { health } from '../health';
@@ -84,7 +85,7 @@ interface Props {
   onTab?: (t: 'practice' | 'services') => void;
 }
 
-type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc' | 'mentor';
+type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'workout' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc' | 'mentor';
 
 /** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
 const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
@@ -163,6 +164,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'health') return <Health state={state} update={update} today={today} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'sadaqa') return <Sadaqa state={state} update={update} today={today} startSub={sref === 'gift' || sref === 'zakat' ? sref : undefined} onExit={() => setMode('home')} />;
   if (mode === 'basket') return <Basket state={state} update={update} today={today} onExit={() => setMode('home')} joinCode={start?.mode === 'basket' ? start.ref : undefined} />;
+  if (mode === 'workout') return <WorkoutApp state={state} update={update} today={today} habitName={habit?.action} onExit={() => setMode('home')} onMentor={() => setMode('mentor')} onFinish={markHabit} />;
   if (mode === 'food') return <FoodApp state={state} update={update} today={today} onExit={() => setMode('home')} onMentor={() => setMode('mentor')} onBasket={() => setMode('basket')} />;
   if (mode === 'umrah') return <UmrahHub state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} start={uStart ?? umrahStart} backLabel={view === 'services' ? _t("Сервисы") : _t("Развитие")} onExit={() => setMode('home')} />;
   if (mode === 'videos') return <Videos state={state} update={update} habitName={habit?.action} open={vref} cat={vcat} onExit={() => { if (vcat === 'lang') { setVcat(undefined); setMode('langs'); } else setMode('home'); }} onFinish={markHabit} />;
