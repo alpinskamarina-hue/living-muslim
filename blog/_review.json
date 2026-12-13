@@ -1,6 +1,72 @@
 {
  "articles": [
   {
+   "date": "2026-12-15",
+   "decided": "2026-12-13T05:48:12.910841+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/chto-narushaet-post.md",
+   "slug": "chto-narushaet-post",
+   "status": "approved",
+   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-13T05:48:13.234795+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/what-breaks-your-fast.md",
+   "slug": "what-breaks-your-fast",
+   "status": "approved",
+   "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
+  },
+  {
+   "date": "2026-12-14",
+   "decided": "2026-12-13T05:53:24.292641+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/kak-derzhat-post-ramadan.md",
+   "slug": "kak-derzhat-post-ramadan",
+   "status": "approved",
+   "title": "Как держать пост в Рамадан: правила и порядок дня для начинающих"
+  },
+  {
+   "date": "2026-12-14",
+   "decided": "2026-12-13T05:53:24.677158+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/ramadan-fasting-rules.md",
+   "slug": "ramadan-fasting-rules",
+   "status": "approved",
+   "title": "Ramadan Fasting Rules: How to Fast in Ramadan as a Beginner"
+  },
+  {
+   "date": "2026-12-13",
+   "decided": "2026-12-13T05:51:32.213781+00:00",
+   "lang": "ru",
+   "live": true,
+   "note": "",
+   "path": "blog/ru/kak-chitat-namaz.md",
+   "slug": "kak-chitat-namaz",
+   "status": "approved",
+   "title": "Как читать намаз: пошагово для начинающих"
+  },
+  {
+   "date": "2026-12-13",
+   "decided": "2026-12-13T05:51:32.53984+00:00",
+   "lang": "en",
+   "live": true,
+   "note": "",
+   "path": "blog/en/how-to-pray-in-islam.md",
+   "slug": "how-to-pray-in-islam",
+   "status": "approved",
+   "title": "How to Pray in Islam: Step-by-Step Salah for Beginners"
+  },
+  {
    "date": "2026-12-10",
    "decided": "2026-12-08T06:19:46.39079+00:00",
    "lang": "ru",
