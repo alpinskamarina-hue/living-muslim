@@ -157,6 +157,7 @@ function Setup({ state, update, today, back, onExit, onDone }: { state: AppState
     <div className="page mnt">
       <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={back} /></button>
       <div className="mn-hd"><div className="mn-av">ن</div><div><b>{name ? _tj("Ассаляму алейкум, {0}!", name) : _t("Ассаляму алейкум!")}</b><small>{_t("Что будем вести вместе?")}</small></div></div>
+      <p className="mn-intro">{_t("Я твой личный наставник, как репетитор или тренер, только каждый день рядом. Выбери, в чём хочешь результат: я поставлю цель, дам план, буду проверять и не дам бросить.")}</p>
       <div className="mn-lbl">{_t("Направления · до 4")}</div>
       <div className="mn-chips">{DIRS.map((d) => <button key={d.id} type="button" className={dirs.includes(d.id) ? 'on' : ''} onClick={() => toggle(d.id)}>{d.ic} {d.name()}{dirs.includes(d.id) ? ' ✓' : ''}</button>)}</div>
       <div className="mn-lbl">{_t("Сколько времени в день")}</div>

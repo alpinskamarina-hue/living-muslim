@@ -11282,4 +11282,13 @@ export const EN: Record<string, string> = {
   "План недели по твоим направлениям": "A week plan for your directions",
   "Пишет первым утром, вечером спрашивает, как прошло": "Writes first in the morning, asks how it went in the evening",
   "Подстраивает план и помнит главное о тебе": "Adjusts the plan and remembers what matters about you",
+  "Личный наставник вместо дорогого репетитора и тренера": "A personal mentor instead of an expensive tutor and coach",
+  "Доводит до результата: ставит цель, даёт задание на каждый день, проверяет и разбирает неделю": "Gets you to results: sets a goal, gives a task every day, checks in and reviews the week",
+  "Заменяет репетитора по арабскому и английскому, учителя Корана, тренера по фитнесу и наставника по питанию и сну": "Replaces an Arabic or English tutor, a Quran teacher, a fitness coach and a nutrition and sleep coach",
+  "Пишет первым утром, вечером спрашивает, как прошло, и не даёт бросить": "Writes first in the morning, asks in the evening how it went, and won't let you quit",
+  "Помнит тебя и подстраивает план, если что-то не получается": "Remembers you and adjusts the plan when something isn't working",
+  "Репетитор берёт €20–50 за одно занятие, Наставник рядом каждый день за €9.99 в месяц": "A tutor charges €20–50 for one lesson; the Mentor is with you every day for €9.99 a month",
+  "Про здоровье даёт общие советы и не заменяет врача": "On health it gives general advice and does not replace a doctor",
+  "Вместо дорогого репетитора и тренера. Ставит цель, ведёт каждый день и доводит до результата: языки, Коран, фитнес, питание, книги.": "Instead of an expensive tutor and coach. Sets a goal, leads you every day and gets you to results: languages, Quran, fitness, food, books.",
+  "Я твой личный наставник, как репетитор или тренер, только каждый день рядом. Выбери, в чём хочешь результат: я поставлю цель, дам план, буду проверять и не дам бросить.": "I'm your personal mentor, like a tutor or a coach, only with you every day. Choose where you want results: I'll set a goal, give you a plan, check in and won't let you quit.",
 };
