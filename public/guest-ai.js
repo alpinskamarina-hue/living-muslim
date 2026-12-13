@@ -183,7 +183,7 @@
     if (ok) ss('lm.gai.sawC', '1');
   }
   setTimeout(sayA, INV ? 9000 : 6000);
-  var cAt = INV ? document.querySelector('section.round') : document.getElementById('pricing');
+  var cAt = INV ? document.querySelector('section.round') : document.getElementById('store');
   if (cAt && 'IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); setTimeout(sayC, 1500); } }, { threshold: 0.35 });
     io.observe(cAt);

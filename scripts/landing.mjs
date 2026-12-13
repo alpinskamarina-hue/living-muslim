@@ -3,7 +3,37 @@ import { copyFileSync, mkdirSync, renameSync, readdirSync, readFileSync, writeFi
 mkdirSync('dist/app', { recursive: true });
 renameSync('dist/index.html', 'dist/app/index.html');
 for (const f of readdirSync('dist')) if (/^quran-.*\.json$/.test(f)) copyFileSync(`dist/${f}`, `dist/app/${f}`);
-copyFileSync('landing/index.html', 'dist/index.html');
+// Landing tokens (13.12.2026): {{P:<svc>:<m|y|q|once>}} and {{P:familyN}} come from src/storePrices.json (the same file the app
+// reads), {{ICON:<key>}} becomes the brand service icon from src/components/SvcIcon.tsx. So prices and icons are never typed twice.
+const PRICES = JSON.parse(readFileSync('src/storePrices.json', 'utf8'));
+{
+  // api/_crypto.js charges from its own STORE table: stop the build if it drifts from storePrices.json.
+  const cr = readFileSync('api/_crypto.js', 'utf8');
+  for (const [svc, pr] of Object.entries(PRICES)) {
+    if (svc.startsWith('_') || typeof pr !== 'object' || svc === 'umrah') continue;
+    for (const [per, eur] of Object.entries(pr)) {
+      const m = cr.match(new RegExp(`'${svc}:${per}':\\s*([\\d.]+)`));
+      if (!m || Number(m[1]) !== eur) throw new Error(`prices: api/_crypto.js STORE '${svc}:${per}' is ${m ? m[1] : 'missing'}, storePrices.json says ${eur}`);
+    }
+  }
+}
+const ICONS = (() => {
+  const src = readFileSync('src/components/SvcIcon.tsx', 'utf8');
+  const grp = JSON.parse(src.match(/const GRP[^=]*=\s*(\{[^;]*\});/)[1].replace(/'/g, '"').replace(/(\w+):/g, '"$1":'));
+  const i = src.indexOf('const I:'), body = src.slice(src.indexOf('{', i), src.indexOf('\n};', i) + 2);
+  return { grp, I: JSON.parse(body) };
+})();
+const icon = (k) => {
+  const it = ICONS.I[k]; if (!it) throw new Error(`landing: no service icon ${k}`);
+  const [c1, c2] = ICONS.grp[it[0]], id = `lmsi-${k}`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#${id})"/><path d="M10 64V34C10 20 21 11 32 6c11 5 22 14 22 28v30z" fill="#fff" opacity=".07"/><rect x=".75" y=".75" width="62.5" height="62.5" rx="16.5" fill="none" stroke="#e8c170" stroke-opacity=".35" stroke-width="1.5"/>${it[1]}</svg>`;
+};
+const eur = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const fillLanding = (h) => h
+  .replace(/\{\{P:familyN\}\}/g, String(PRICES.familyN))
+  .replace(/\{\{P:(\w+):(\w+)\}\}/g, (m, svc, per) => { const v = PRICES[svc]?.[per]; if (typeof v !== 'number') throw new Error(`landing: no price ${m}`); return eur(v); })
+  .replace(/\{\{ICON:(\w+)\}\}/g, (m, k) => icon(k));
+writeFileSync('dist/index.html', fillLanding(readFileSync('landing/index.html', 'utf8')));
 // Legal pages (06.12.2026): privacy, terms (with payments and refunds), community rules, contacts.
 // One shell (landing/legal/shell.html) + RU/EN body per page. Company details live here, in one place.
 // Served at /privacy, /terms, /rules, /contacts (rewrites in vercel.json) and the old /privacy.html.
@@ -39,25 +69,7 @@ mkdirSync('dist/investors', { recursive: true });
 copyFileSync('landing/investors.html', 'dist/investors/index.html');
 copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m4x2.pdf');
 
-// Pricing lives on its own page /pricing/ (04.12.2026): hidden while there are no payments.
-// Not linked from anywhere, noindex. Built from the landing's head, header, sign-up block and footer
-// plus landing/pricing-section.html, so it always matches the landing's look.
-{
-  const land = readFileSync('landing/index.html', 'utf8');
-  const cut = (from, to) => { const i = land.indexOf(from), j = land.indexOf(to, i); if (i < 0 || j < 0) throw new Error(`pricing: not found ${from}`); return land.slice(i, j); };
-  const rep = (h, from, to) => { if (!h.includes(from)) throw new Error(`pricing: not found ${from.slice(0, 60)}`); return h.split(from).join(to); };
-  let head = land.slice(0, land.indexOf('</header>') + '</header>'.length);
-  head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '').replace(/<script type="application\/ld\+json">.*<\/script>\n/, '');
-  head = rep(head, '<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">');
-  head = head.replace(/<title>[^<]*<\/title>/, '<title>Living Muslim · Тарифы · Pricing</title>');
-  head = rep(head, "if (q.has('home')) return;", 'return; // the pricing page never redirects to the app');
-  head = head.replace(/href="#/g, 'href="/#');
-  const join = cut('<section class="final" id="join">', '<footer>');
-  let tail = land.slice(land.indexOf('<footer>'));
-  tail = rep(tail, 'data-page="landing"', 'data-page="pricing"');
-  mkdirSync('dist/pricing', { recursive: true });
-  writeFileSync('dist/pricing/index.html', `${head}\n<main id="top">\n${readFileSync('landing/pricing-section.html', 'utf8')}\n${join}</main>\n${tail}`);
-}
+// /pricing/ (old Pro/Ultra page) is gone since 13.12.2026: vercel.json sends it to /#store.
 
 // Tools page /services and /en/services (04.12.2026): every service that opens without signing in.
 // Built like /pricing/ from the landing's head, header and footer plus landing/services-section.html.
@@ -104,4 +116,4 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
     writeFileSync(`${out}/index.html`, `${head}\n<main id="top">\n${readFileSync('landing/services-section.html', 'utf8')}</main>\n${tail}`);
   }
 }
-console.log('landing at /, app at /app/, hidden pricing at /pricing/, tools at /services');
+console.log('landing at /, app at /app/, tools at /services');
