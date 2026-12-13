@@ -65,6 +65,7 @@ const Books = lazyNamed(() => import('./Books').then((m) => m.Books));
 const PhotoEntry = lazyNamed(() => import('./FoodPhoto').then((m) => m.PhotoEntry));
 const Ramadan = lazyNamed(() => import('./Ramadan').then((m) => m.Ramadan));
 const Languages = lazyNamed(() => import('./Languages').then((m) => m.Languages));
+const ArabicApp = lazyNamed(() => import('./ArabicApp').then((m) => m.ArabicApp));
 const Health = lazyNamed(() => import('./Health').then((m) => m.Health));
 
 export interface Route { s: SvcKey; k?: string }
@@ -711,7 +712,9 @@ function RamadanBody({ state, update, today }: { state: St; update: Upd; today: 
 function LangBody({ lang, state, update, gate }: { lang: 'ar' | 'en'; state: St; update: Upd; gate: () => boolean }) {
   return (
     <>
-      <div className="sv-sess"><Languages page initial={lang} state={state} update={update} gate={gate} onExit={() => undefined} onFinish={() => undefined} /></div>
+      {lang === 'ar'
+        ? <div className="sv-sess la-svc"><ArabicApp page state={state} update={update} today={dayKey(new Date())} gate={gate} onExit={() => undefined} onFinish={() => undefined} /></div>
+        : <div className="sv-sess"><Languages page initial={lang} state={state} update={update} gate={gate} onExit={() => undefined} onFinish={() => undefined} /></div>}
       <ShareBtn ghost label={lang === 'ar' ? _t("«Учу арабский, давай вместе»") : _t("«Учу английский, давай вместе»")} spec={lang === 'ar' ? arabicSpec() : englishSpec()} />
       <a className="ghost-btn sv-link" href={`/app/?learn=${lang}`}>{_t("Открыть в приложении: серия и напоминания")}</a>
     </>

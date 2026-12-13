@@ -23,7 +23,7 @@ import { PIcon } from './PIcon';
 // «Занятие на сегодня» (review of due words → new lesson → dialog → speak), the A1 path and «Моё»:
 // words, letters, words of the Quran, recordings, videos. Other languages (Turkish, your own) are word cards only.
 
-interface Lang { id: string; label: string; rtl?: boolean; starter: [string, string][] }
+export interface Lang { id: string; label: string; rtl?: boolean; starter: [string, string][] }
 
 export const LANGS: Lang[] = [
   {
@@ -59,12 +59,12 @@ export const LANGS: Lang[] = [
 ];
 
 // Leitner: days until the next review for each box.
-const INTERVAL = [0, 1, 2, 4, 7, 14, 30];
-const SESSION_MAX = 20;
+export const INTERVAL = [0, 1, 2, 4, 7, 14, 30];
+export const SESSION_MAX = 20;
 /** Review step of the daily lesson: a few words, so the lesson stays about 12 minutes. */
-const LESSON_REVIEW = 10;
+export const LESSON_REVIEW = 10;
 
-const langOf = (id: string): Lang =>
+export const langOf = (id: string): Lang =>
   LANGS.find((l) => l.id === id) ?? { id, label: id.replace(/^custom:/, ''), starter: [] };
 const isCourse = (id: string): id is CourseLang => id === 'ar' || (id === 'en' && !isEn);
 
@@ -83,11 +83,13 @@ interface Props {
   /** On its own page: one language, no chips; from day 4 on `gate` asks to sign in. */
   page?: boolean;
   gate?: () => boolean;
+  /** 13.12.2026: Arabic is its own app; the chip and the default open it there. */
+  onArabic?: () => void;
 }
 
 type View = 'home' | 'review' | 'words' | 'lesson' | 'letters' | 'quran' | 'recs' | 'add';
 
-export function Languages({ state, update, habitName, onExit, onFinish, onCourse, onCourseAr, onVideos, initial, page, gate }: Props) {
+export function Languages({ state, update, habitName, onExit, onFinish, onCourse, onCourseAr, onVideos, initial, page, gate, onArabic }: Props) {
   const today = dayKey(new Date());
   const ls: LangState = state.langs ?? EMPTY_LANGS;
   const [sel, setSel] = useState<string>(() => initial ?? (ls.current && (ls.current !== 'en' || !isEn) ? ls.current : state.course && !state.courseAr && !isEn ? 'en' : 'ar'));
@@ -104,7 +106,8 @@ export function Languages({ state, update, habitName, onExit, onFinish, onCourse
     if (!decks[id]) decks[id] = langOf(id).starter.map(([f, b]) => ({ id: uid(), front: f, back: b, box: 0, due: today }));
     return { ...l, current: id, decks };
   };
-  const choose = (id: string) => { setSel(id); setView('home'); setLs((l) => ensure(l, id)); };
+  const choose = (id: string) => { if (id === 'ar' && onArabic) { onArabic(); return; } setSel(id); setView('home'); setLs((l) => ensure(l, id)); };
+  useEffect(() => { if (sel === 'ar' && onArabic) onArabic(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The deck of the language on screen exists from the first look (the starter words).
   useEffect(() => { if (!ls.decks[sel] && !(isCourse(sel) && needsStart)) setLs((l) => ensure(l, sel)); }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -430,7 +433,7 @@ function Start({ lang, page, title, top, chipRow, onStart }: {
 }
 
 /** Listen button: the phone's own voice for this language. */
-function SayBtn({ lang, text, small, slow }: { lang: string; text: string; small?: boolean; slow?: boolean }) {
+export function SayBtn({ lang, text, small, slow }: { lang: string; text: string; small?: boolean; slow?: boolean }) {
   const code = speechLang(lang);
   const [none, setNone] = useState(false);
   if (!code) return null;
@@ -448,7 +451,7 @@ function SayBtn({ lang, text, small, slow }: { lang: string; text: string; small
   );
 }
 
-function Review({ lang, cards, habitName, onGrade, onTr, onBack, onFinish, next }: {
+export function Review({ lang, cards, habitName, onGrade, onTr, onBack, onFinish, next }: {
   lang: Lang; cards: Card[]; habitName?: string; onGrade: (id: string, ok: boolean) => void; onTr: (id: string, tr: string) => void; onBack: () => void; onFinish: (m: Mark) => void;
   /** Step 1 of the daily lesson: at the end go on to the new lesson. */
   next?: (n: number) => void;
