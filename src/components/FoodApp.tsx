@@ -7,7 +7,7 @@ import { currentTheme } from '../theme';
 import { prayerTimes } from '../prayer';
 import { here } from '../safar';
 import { health, hijri, patchHealth, weekCount, weekDays, wEntries } from '../health';
-import { MODES, modesFor, target, parseQuery, search, itemFrom, sum } from '../foodcalc';
+import { MODES, modesFor, target, parseQuery, search, itemFrom, sum, cleanSaid } from '../foodcalc';
 import { guessText, photosLeft, shrink, PHOTO_LIMIT } from '../foodphoto';
 import { patchBasket } from '../basket';
 import { isSister } from '../sisters';
@@ -277,7 +277,7 @@ function NowCard({ state, f, a, today, cur, fasting, times, t, plus, gate, onAdd
     if (!txt || st === 'think') return;
     setSt('think');
     const p = parseQuery(txt);
-    const hit = search(p.text)[0];
+    const hit = search(cleanSaid(p.text))[0];
     if (hit) {
       const g = p.grams ?? (p.count ? p.count * hit.g : hit.g);
       const it = itemFrom(hit, g, cur);
