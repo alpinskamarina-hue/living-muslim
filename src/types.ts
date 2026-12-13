@@ -155,6 +155,10 @@ export interface AppState {
   sunnahSet?: import('./sunnah').SunnahPrefs;
   /** «Сунна-намазы» was added once to a custom «Мои практики». */
   sunnahFav?: boolean;
+  /** «Мои сервисы» in «Развитие» (13.12.2026): services added from the «Сервисы» store, in order. */
+  devSvc?: string[];
+  /** The old «Мои практики» were moved once into devSvc (practices that became store services). */
+  devSvcMig?: boolean;
   /** started[day] = keys of today's practice items the person already started (h:<habitId>, g:<goalId>). */
   started?: Record<string, string[]>;
   /** Morning (m) and evening (e) adhkar: the days they were read; short = the short set; tr = show transliteration. */

@@ -1,0 +1,112 @@
+// «Сервисы» как магазин мини-приложений (mockup approved by Ильгиз 13.12.2026).
+// Worship and everyday help are free forever; useful extras (languages, nikah, AI books, sport, food, khutba) are
+// paid one by one, each with 3 free days first, then a choice of plan. Umrah stays as it is: Umrah Pass €10 once.
+// PRICES ARE NOT DECIDED YET: everything below is a placeholder, and nothing is locked while PAY_ON is false
+// (normal users see «Пока бесплатно»). The owner and anyone who opens ?store=pay see the paid flow to test it.
+import { _t } from './i18n';
+
+/** Kill switch: true = premium services lock after their 3 free days. Keep false until Ильгиз approves prices. */
+export const PAY_ON = false;
+export const TRIAL_DAYS = 3;
+
+export type Price = { m?: number; y?: number; once?: number };
+export type Meta = {
+  /** free forever, or premium (paid one by one) */
+  kind: 'free' | 'premium';
+  pitch: () => string;
+  inside: () => string[];
+  /** extra search words */
+  tags: string;
+  price?: Price;
+  /** Umrah: its own Umrah Pass inside, never gated here. */
+  own?: boolean;
+};
+
+/** Placeholder prices (€). Ильгиз: «где-то будет 2 евро, где-то 4, а где-то разово» — to be agreed. */
+export const ALL_IN: Price = { m: 6, y: 60 };
+
+export const META: Record<string, Meta> = {
+  prayer: { kind: 'free', tags: 'намаз азан время prayer adhan salah', pitch: () => _t("Пять намазов на сегодня для твоего города"), inside: () => [_t("Время намазов по твоему месту"), _t("Азан с выбором чтеца"), _t("Мазхаб и поправка под свою мечеть")] },
+  qibla: { kind: 'free', tags: 'кибла компас кааба qibla compass kaaba', pitch: () => _t("Направление на Каабу где угодно"), inside: () => [_t("Компас по телефону"), _t("Карта с линией на Мекку")] },
+  mosques: { kind: 'free', tags: 'мечеть карта рядом mosque map', pitch: () => _t("Ближайшие мечети на карте"), inside: () => [_t("Карта, рейтинг, часы работы"), _t("Маршрут в один тап")] },
+  azkar: { kind: 'free', tags: 'азкары зикр утро вечер azkar dhikr morning evening', pitch: () => _t("Утренние и вечерние азкары со счётчиком"), inside: () => [_t("Сам выбирает утро или вечер"), _t("Арабский, транскрипция и перевод"), _t("Счётчик повторов и серия дней")] },
+  tasbih: { kind: 'free', tags: 'тасбих чётки зикр tasbih beads', pitch: () => _t("33 · 33 · 34 после намаза"), inside: () => [_t("Нажимай в любом месте круга"), _t("Вибрация на 33, 66 и 100")] },
+  quran: { kind: 'free', tags: 'коран сура аят чтец quran surah ayah reciter', pitch: () => _t("Читать и слушать, 240 чтецов"), inside: () => [_t("Текст, транскрипция и перевод смыслов"), _t("240 чтецов, можно скачать без интернета"), _t("Закладка и цели по сурам")] },
+  zakat: { kind: 'free', tags: 'закят калькулятор zakat calculator', pitch: () => _t("Посчитать закят за минуту"), inside: () => [_t("Нисаб по золоту и серебру"), _t("Суммы не уходят с телефона")] },
+  ramadan: { kind: 'free', tags: 'рамадан пост ифтар сухур ramadan fast iftar', pitch: () => _t("Пост, ифтар, хатм и последние ночи"), inside: () => [_t("Обратный отсчёт до ифтара"), _t("План хатма Корана"), _t("Учёт постов и долга")] },
+  new: { kind: 'free', tags: 'новый путь шахада новичок new muslim', pitch: () => _t("40 дней для тех, кто недавно принял ислам"), inside: () => [_t("Учитель намаза с позами"), _t("Короткие суры по шагам"), _t("Тихий режим")] },
+  sadaqa: { kind: 'free', tags: 'садака милостыня добро sadaqa charity', pitch: () => _t("Каждый день понемногу, в тайне"), inside: () => [_t("Календарь благих дел"), _t("Куда отдать"), _t("Садака за кого-то")] },
+  tests: { kind: 'free', tags: 'тест проверка test quiz', pitch: () => _t("Три коротких теста о себе"), inside: () => [_t("Что мне даётся труднее"), _t("Готовность к умре"), _t("Намаз и Коран")] },
+  halal: { kind: 'free', tags: 'халяль штрихкод сканер состав halal barcode scan', pitch: () => _t("Штрихкод в магазине: есть ли запрещённое"), inside: () => [_t("Сканер штрихкода"), _t("Общая база проверенных товаров")] },
+  basket: { kind: 'free', tags: 'корзина покупки магазин бюджет basket shopping', pitch: () => _t("Покупки с бюджетом и общим списком"), inside: () => [_t("Сколько выйдет на кассе"), _t("Фото ценника и чека"), _t("Общий список для семьи")] },
+  safar: { kind: 'free', tags: 'сафар поездка путешествие travel trip', pitch: () => _t("Поездка: сокращённые намазы, кибла, дуа"), inside: () => [_t("Любой город мира"), _t("Сокращение и объединение намазов"), _t("Дуа путника")] },
+  quit: { kind: 'free', tags: 'оставить вредная привычка quit habit', pitch: () => _t("Оставить вредную привычку, тайно"), inside: () => [_t("Счётчик чистых дней"), _t("Видно только тебе")] },
+  focus: { kind: 'free', tags: 'фокус таймер помидор focus timer', pitch: () => _t("Засечь время на любое дело"), inside: () => [_t("10–60 минут или своё"), _t("Отметка привычки в конце")] },
+  // ---- premium: 3 days free, then a plan ----
+  arabic: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'арабский язык курс alphabet arabic language', pitch: () => _t("Читать Коран и понимать намаз"), inside: () => [_t("Курс A1 по дням, 10 минут в день"), _t("Голос диктора и запись своего голоса"), _t("Карточки слов из Корана и намаза")] },
+  english: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'английский язык курс english language', pitch: () => _t("Английский по 10 минут в день"), inside: () => [_t("Занятие на сегодня"), _t("Карточки слов с повтором"), _t("Говори: запись своего голоса")] },
+  umrah: { kind: 'premium', own: true, price: { once: 10 }, tags: 'умра хадж мекка umrah hajj mecca pass', pitch: () => _t("Весь путь умры: подготовка, группа, гиды"), inside: () => [_t("Путь со сроками до поездки"), _t("Группа, документы и гиды"), _t("Обряды со счётчиком на месте")] },
+  nikah: { kind: 'premium', price: { m: 4, y: 40 }, tags: 'никах брак жена муж вали nikah marriage', pitch: () => _t("Анкета, вали и свои круги"), inside: () => [_t("Анкета в 5 шагов"), _t("Вали по выбору сестры"), _t("Знакомство через своих людей")] },
+  books: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'книги пересказ ии читалка books ai', pitch: () => _t("Свои книги и пересказ глав ИИ"), inside: () => [_t("Удобная читалка"), _t("Пересказ глав, главное, схемы"), _t("Карточки для запоминания")] },
+  workout: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'тренировки спорт здоровье сон вода workout sport health', pitch: () => _t("Тренировки, сон и вода"), inside: () => [_t("Свои тренировки и серия"), _t("Голос в таймере"), _t("Как правильно: живое фото")] },
+  food: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'питание еда калории фото food calories', pitch: () => _t("Фото еды и калории"), inside: () => [_t("Калории по фото"), _t("Режимы питания"), _t("Правило трети и сунна в еде")] },
+  khutba: { kind: 'premium', price: { m: 4, y: 40 }, tags: 'хутба перевод мечеть пятница khutba translation friday', pitch: () => _t("Живой перевод хутбы в мечети"), inside: () => [_t("Текст на твоём языке в реальном времени"), _t("Арабский и турецкий"), _t("Итог хутбы после намаза")] },
+};
+
+/** Подборки, like the App Store. */
+export const COLLECTIONS: { id: string; title: () => string; sub: () => string; ids: string[]; tone: string }[] = [
+  { id: 'start', title: () => _t("Для начинающих"), sub: () => _t("Новый путь, намаз, азкары"), ids: ['new', 'prayer', 'qibla', 'azkar', 'quran', 'tests'], tone: 'em' },
+  { id: 'ramadan', title: () => _t("Рамадан"), sub: () => _t("Пост, ифтар, хатм, садака"), ids: ['ramadan', 'quran', 'sadaqa', 'zakat', 'food'], tone: 'cu' },
+  { id: 'family', title: () => _t("Семья и дом"), sub: () => _t("Никах, корзина, садака"), ids: ['nikah', 'basket', 'sadaqa', 'halal'], tone: 'pl' },
+  { id: 'study', title: () => _t("Учёба"), sub: () => _t("Арабский, английский, книги"), ids: ['arabic', 'english', 'books', 'khutba'], tone: 'bl' },
+];
+
+// ---- local state of the store (on the device; payments will move to the server when they exist) ----
+const K_TRIAL = 'lm.store.trial';
+const K_OWN = 'lm.store.own';
+const K_PAY = 'lm.store.pay';
+const rd = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
+const wr = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full */ } };
+
+// ?store=pay (or ?store=off) on any page turns the paid flow on/off on this device, for testing before launch.
+try {
+  const m = /[?&]store=(pay|off)\b/.exec(location.search);
+  if (m) { if (m[1] === 'pay') localStorage.setItem(K_PAY, '1'); else localStorage.removeItem(K_PAY); }
+} catch { /* */ }
+
+/** Paid flow visible: switched on for everyone, or on this device for testing (owner / ?store=pay). */
+export function payMode(): boolean {
+  if (PAY_ON) return true;
+  try { return localStorage.getItem(K_PAY) === '1' || localStorage.getItem('lm.owner') === '1'; } catch { return false; }
+}
+
+export const isPremium = (id: string) => META[id]?.kind === 'premium';
+const DAY = 864e5;
+export function trialStart(id: string): number | undefined { return rd<Record<string, number>>(K_TRIAL, {})[id]; }
+export function startTrial(id: string) { const t = rd<Record<string, number>>(K_TRIAL, {}); if (!t[id]) { t[id] = Date.now(); wr(K_TRIAL, t); } }
+/** Whole free days left (3 → 0); undefined = trial not started. */
+export function trialLeft(id: string): number | undefined {
+  const t = trialStart(id);
+  if (!t) return undefined;
+  return Math.max(0, TRIAL_DAYS - Math.floor((Date.now() - t) / DAY));
+}
+export function owned(id: string): boolean { const o = rd<string[]>(K_OWN, []); return o.includes(id) || o.includes('all'); }
+
+export type Access = 'free' | 'open' | 'trial-new' | 'trial' | 'locked';
+/** What happens when the person opens the service. */
+export function access(id: string): Access {
+  const m = META[id];
+  if (!m || m.kind === 'free') return 'free';
+  if (m.own || !payMode() || owned(id)) return 'open';
+  const l = trialLeft(id);
+  if (l === undefined) return 'trial-new';
+  return l > 0 ? 'trial' : 'locked';
+}
+
+export const eur = (n: number) => `€${n}`;
+/** «€2 / мес», «€10 разово». */
+export function priceLabel(p?: Price): string {
+  if (!p) return '';
+  if (p.once) return `${eur(p.once)} ${_t("разово")}`;
+  return `${eur(p.m ?? 0)} ${_t("/ мес")}`;
+}

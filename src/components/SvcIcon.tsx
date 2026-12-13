@@ -70,6 +70,42 @@ const I: Record<string, [string, string]> = {
  "nikah": [
   "good",
   "<circle cx=\"26\" cy=\"37\" r=\"10\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"38\" cy=\"37\" r=\"10\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polygon points=\"32.00,12.50 33.30,14.85 35.89,14.11 35.15,16.70 37.50,18.00 35.15,19.30 35.89,21.89 33.30,21.15 32.00,23.50 30.70,21.15 28.11,21.89 28.85,19.30 26.50,18.00 28.85,16.70 28.11,14.11 30.70,14.85\" fill=\"#f6ecd6\"/><polygon points=\"32.00,15.60 32.57,16.63 33.70,16.30 33.37,17.43 34.40,18.00 33.37,18.57 33.70,19.70 32.57,19.37 32.00,20.40 31.43,19.37 30.30,19.70 30.63,18.57 29.60,18.00 30.63,17.43 30.30,16.30 31.43,16.63\" fill=\"#e8c170\"/>"
+ ],
+ "quran": [
+  "pray",
+  "<path d=\"M32 22c-5-4-11-5-17-4v27c6-1 12 0 17 4 5-4 11-5 17-4V18c-6-1-12 0-17 4z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 22v27\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M18 27c3-.4 7 0 10 1.5M18 33c3-.4 7 0 10 1.5M36 28.5c3-1.5 7-1.9 10-1.5M36 34.5c3-1.5 7-1.9 10-1.5\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"/><polygon points=\"36.00,13.00 34.12,13.88 34.83,15.83 32.88,15.12 32.00,17.00 31.12,15.12 29.17,15.83 29.88,13.88 28.00,13.00 29.88,12.12 29.17,10.17 31.12,10.88 32.00,9.00 32.88,10.88 34.83,10.17 34.12,12.12\" fill=\"#e8c170\"/>"
+ ],
+ "azkar": [
+  "good",
+  "<path d=\"M22 20a12 12 0 1 0 20 0\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"20\" cy=\"26\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"21\" cy=\"33\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"25\" cy=\"39\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"32\" cy=\"42\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"39\" cy=\"39\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"43\" cy=\"33\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"44\" cy=\"26\" r=\"3\" fill=\"#f6ecd6\"/><path d=\"M32 42v8\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"32\" cy=\"51\" r=\"2.4\" fill=\"#e8c170\"/><polygon points=\"36.00,15.00 34.12,15.88 34.83,17.83 32.88,17.12 32.00,19.00 31.12,17.12 29.17,17.83 29.88,15.88 28.00,15.00 29.88,14.12 29.17,12.17 31.12,12.88 32.00,11.00 32.88,12.88 34.83,12.17 34.12,14.12\" fill=\"#e8c170\"/>"
+ ],
+ "tasbih": [
+  "pray",
+  "<circle cx=\"35.47748477211964\" cy=\"17.473743589576493\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"41.24187599415961\" cy=\"20.85736755039467\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"44.56306971574867\" cy=\"26.657952825401985\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"44.56306971574867\" cy=\"33.342047174598015\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"41.24187599415961\" cy=\"39.14263244960533\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"35.47748477211964\" cy=\"42.52625641042351\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"28.793779970405158\" cy=\"42.598418675445934\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"22.957676755982273\" cy=\"39.34004230989864\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"19.51201694958762\" cy=\"33.612517035615625\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"19.367700830743193\" cy=\"26.929980830940337\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"22.56288004539818\" cy=\"21.059039930608336\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"28.25287177421255\" cy=\"17.55174590315947\" r=\"2.8\" fill=\"#f6ecd6\"/><path d=\"M32 43v6\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M29 49h6l-3 5z\" fill=\"#e8c170\"/>"
+ ],
+ "sunnah": [
+  "pray",
+  "<path d=\"M18 50V30c0-9 6-15 14-19 8 4 14 10 14 19v20\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M24 50V33c0-5 3.5-8.5 8-11 4.5 2.5 8 6 8 11v17\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"/><path d=\"M14 50h36\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polygon points=\"36.00,36.00 34.12,36.88 34.83,38.83 32.88,38.12 32.00,40.00 31.12,38.12 29.17,38.83 29.88,36.88 28.00,36.00 29.88,35.12 29.17,33.17 31.12,33.88 32.00,32.00 32.88,33.88 34.83,33.17 34.12,35.12\" fill=\"#e8c170\"/>"
+ ],
+ "tests": [
+  "study",
+  "<rect x=\"17\" y=\"13\" width=\"30\" height=\"38\" rx=\"5\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M23 24l3 3 5-6M23 34l3 3 5-6M23 44l3 3 5-6\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\"/><path d=\"M35 25h7M35 35h7M35 45h7\" stroke=\"#f6ecd6\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>"
+ ],
+ "books": [
+  "study",
+  "<rect x=\"15\" y=\"18\" width=\"9\" height=\"32\" rx=\"2\" fill=\"#f6ecd6\"/><rect x=\"26\" y=\"14\" width=\"9\" height=\"36\" rx=\"2\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.5 19.5l8.5-2.3 8 30.5-8.5 2.3z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M15 50h36\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M26 22h9M26 42h9\" stroke=\"#e8c170\" stroke-width=\"1.8\"/>"
+ ],
+ "courses": [
+  "study",
+  "<rect x=\"12\" y=\"17\" width=\"40\" height=\"27\" rx=\"5\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M28 24.5v12l10-6z\" fill=\"#f6ecd6\"/><path d=\"M22 51h20M32 44v7\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ ],
+ "quit": [
+  "good",
+  "<path d=\"M32 12l15 6v11c0 10-6 17-15 22-9-5-15-12-15-22V18z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M25 32l5 5 9-10\" stroke=\"#f6ecd6\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ ],
+ "focus": [
+  "home",
+  "<circle cx=\"32\" cy=\"35\" r=\"15\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 35V26M32 35l6 4\" stroke=\"#f6ecd6\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><path d=\"M28 13h8M32 13v7M45 21l3-3\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
  ]
 };
 export const SVC_ICON_KEYS = Object.keys(I);
