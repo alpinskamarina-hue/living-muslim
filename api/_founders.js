@@ -12,10 +12,10 @@ export const SITE = 'https://living-muslim.app';
 
 /** The levels; amounts in cents. Mirrors _lm_ftier in supabase/founders.sql and src/founders.ts. */
 export const TIERS = {
-  f100: { amount: 10000, service: 1500, ru: 'Основатель', en: 'Founder', pro: { ru: 'Pro на 3 месяца', en: 'Pro for 3 months' } },
-  f250: { amount: 25000, service: 3000, ru: 'Ансар', en: 'Ansar', pro: { ru: 'Pro на год', en: 'Pro for a year' } },
-  f500: { amount: 50000, service: 6000, ru: 'Мухсин', en: 'Muhsin', pro: { ru: 'Pro на год + 1 подарочный Pro', en: 'Pro for a year + 1 gift Pro' } },
-  f1000: { amount: 100000, service: 10000, ru: 'Партнёр', en: 'Partner', pro: { ru: 'Pro навсегда + 3 подарочных Pro', en: 'Pro forever + 3 gift Pro' } },
+  f100: { amount: 10000, service: 1500, ru: 'Основатель', en: 'Founder', pro: { ru: '«Всё включено» на 3 месяца', en: 'All inclusive for 3 months' } },
+  f250: { amount: 25000, service: 3000, ru: 'Ансар', en: 'Ansar', pro: { ru: '«Всё включено» на год', en: 'All inclusive for a year' } },
+  f500: { amount: 50000, service: 6000, ru: 'Мухсин', en: 'Muhsin', pro: { ru: '«Всё включено» на год + 1 подарочное', en: 'All inclusive for a year + 1 gift' } },
+  f1000: { amount: 100000, service: 10000, ru: 'Партнёр', en: 'Partner', pro: { ru: '«Всё включено» навсегда + 3 подарочных', en: 'All inclusive forever + 3 gifts' } },
 };
 export const eur = (cents, lang = 'ru') => (lang === 'en' ? `€${(cents / 100).toLocaleString('en-GB')}` : `€${(cents / 100).toLocaleString('ru-RU')}`);
 
@@ -148,7 +148,7 @@ export function founderMail(f, site) {
     hi: `Assalamu alaikum, ${f.name}!`,
     body: `JazakAllahu khairan. You are now in the Founders Circle of Living Muslim at the level «${t.en}» (${eur(f.amount, 'en')}). Your certificate № F-${String(f.no).padStart(4, '0')} is attached and is always in the app: Profile → My contribution.`,
     pro: `What is open for you: ${t.pro.en}, your name on the wall of founders${f.wall ? ` («${f.wall}»)` : ' (you chose to stay anonymous)'}, the founder’s mark next to your nick.`,
-    gifts: gifts.length ? `Gift Pro codes for people close to you (a year of Pro each): ${gifts.join(', ')}. The person enters the code in the app: Profile → My contribution → I have a gift code.` : '',
+    gifts: gifts.length ? `Gift All inclusive codes for people close to you (a year of every paid service each): ${gifts.join(', ')}. The person enters the code in the app: Profile → My contribution → I have a gift code.` : '',
     btn: 'Open My contribution', cert: 'Download the certificate (PDF)',
     disc: 'The Founders Circle is a purchase of a founder’s package (privileges), not a share in the company and not a promise of income. Receipt: a separate email from Stripe.',
   } : {
@@ -156,7 +156,7 @@ export function founderMail(f, site) {
     hi: `Ассаляму алейкум, ${f.name}!`,
     body: `ДжазакаЛлаху хайран. Теперь вы в Круге основателей Living Muslim на уровне «${t.ru}» (${eur(f.amount)}). Ваш сертификат № F-${String(f.no).padStart(4, '0')} во вложении, он всегда лежит в приложении: Профиль → Мой вклад.`,
     pro: `Что открыто: ${t.pro.ru}, имя на стене основателей${f.wall ? ` («${f.wall}»)` : ' (вы выбрали остаться анонимно)'}, значок основателя рядом с ником.`,
-    gifts: gifts.length ? `Подарочные коды Pro для близких (по году Pro каждый): ${gifts.join(', ')}. Человек вводит код в приложении: Профиль → Мой вклад → У меня есть подарочный код.` : '',
+    gifts: gifts.length ? `Подарочные коды «Всё включено» для близких (по году всех платных сервисов каждый): ${gifts.join(', ')}. Человек вводит код в приложении: Профиль → Мой вклад → У меня есть подарочный код.` : '',
     btn: 'Открыть «Мой вклад»', cert: 'Скачать сертификат (PDF)',
     disc: 'Круг основателей это покупка пакета основателя (привилегий), не доля в компании и не обещание дохода. Чек придёт отдельным письмом от Stripe.',
   };

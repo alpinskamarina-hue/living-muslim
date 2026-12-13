@@ -52,7 +52,7 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
       ) : paid ? (
         <div className="pro-on">{p.founderUntil ? _tj("✓ Pro до {0}", p.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })) : _t("✓ Pro навсегда")}<small>{_t("Ничего не продлится само. Продлить можно здесь в любой момент")}</small></div>
       ) : p.founder ? (
-        <div className="pro-on"><IcT t={p.founderUntil ? _tj("✓ Pro от Круга основателей, до {0}", p.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })) : _t("✓ Pro навсегда: вы в Круге основателей")} /><small>{_t("ДжазакаЛлаху хайран за вклад в приложение")}</small></div>
+        <div className="pro-on"><IcT t={p.founderUntil ? _tj("✓ «Всё включено» от Круга основателей, до {0}", p.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })) : _t("✓ «Всё включено» навсегда: вы в Круге основателей")} /><small>{_t("ДжазакаЛлаху хайран за вклад в приложение")}</small></div>
       ) : p.gift && p.giftEnds ? (
         <div className="pro-on"><IcT t={_tj("✓ Pro в подарок на первый год, до {0}", p.giftEnds.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }))} /><small>{_t("Для тех, кто недавно принял ислам. Платить ничего не нужно")}</small></div>
       ) : p.early ? (
