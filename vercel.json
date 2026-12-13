@@ -145,10 +145,18 @@
     },
     {
       "source": "/workout",
+      "destination": "/workout.html"
+    },
+    {
+      "source": "/workout/app",
       "destination": "/api/hit?svc=page&s=workout"
     },
     {
       "source": "/en/workout",
+      "destination": "/en/workout.html"
+    },
+    {
+      "source": "/en/workout/app",
       "destination": "/api/hit?svc=page&s=workout&en=1"
     },
     {

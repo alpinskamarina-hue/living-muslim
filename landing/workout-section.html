@@ -1,0 +1,397 @@
+<!-- /workout and /en/workout (13.12.2026): the «Тренировки» mini-app's landing. Pain → an interactive day by the prayers
+     (straight to work vs 12 minutes after Fajr) and an hours-a-year calculator → four steps, sisters → how life changes.
+     Built by scripts/landing.mjs like /books. Signed-in people go straight to /workout/app. -->
+<style>
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #1f7a4d 0%, transparent 60%), #0c1f16; color: var(--cream); }
+.al-dk .eyebrow { color: var(--gold-2); }
+.al-dk h1 i, .al-dk h2 i { color: var(--gold-2); }
+.al h1 i, .al h2 i { font-style: italic; color: var(--gold); }
+.al-dk .lead { color: rgba(246,236,212,.84); }
+.al section { padding: 56px 0; }
+.al-hero { padding: 38px 0 46px !important; }
+.al-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
+.al-big { font-family: var(--f-ar); direction: rtl; text-align: left; font-size: clamp(52px, 9vw, 84px); line-height: 1.35; color: var(--gold-2); margin: 0; }
+.al-tr { font-size: 14px; color: rgba(246,236,212,.7); margin: 0 0 18px; }
+.al-hero h1 { font-size: clamp(38px, 6vw, 58px); line-height: 1.04; margin: 0; }
+.al-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.al-acts .btn { min-width: 240px; }
+.al .ms-first { margin: 16px 0 0; }
+.al-dk .ms-first { background: #2c2513; border-color: #5a4824; color: #f1dfb4; }
+.al-dk .ms-first span { color: #d9c9a0; }
+.al-ph { justify-self: center; width: 300px; background: var(--bg); color: var(--ink); border-radius: 30px; padding: 16px; border: 6px solid #1d2b23; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.al-ph .t { font-family: var(--f-serif); font-size: 22px; font-weight: 700; }
+.al-ph small { color: var(--ink-2); font-size: 12px; }
+.al-ls { background: linear-gradient(150deg,#1b6f6a,#123f4a); color: #f3ead8; border-radius: 16px; padding: 12px 14px; margin-top: 10px; font-size: 13px; }
+.al-ls b { display: block; font-size: 15px; margin-bottom: 8px; }
+.al-st { display: flex; gap: 5px; margin-bottom: 7px; }
+.al-st span { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); }
+.al-st span.d { background: #e8c170; }
+.al-wd { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; margin-top: 10px; font-size: 12.5px; }
+.al-wd .ar { font-family: var(--f-ar); font-size: 26px; color: var(--green); direction: rtl; }
+.al-num { display: flex; gap: 16px; align-items: center; background: var(--green-soft); border-radius: 20px; padding: 16px 20px; margin: 22px 0 18px; max-width: 720px; }
+.al-num b { font-family: var(--f-serif); font-size: 58px; line-height: 1; color: var(--green); }
+.al-num span { font-size: 15.5px; line-height: 1.45; }
+.al-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.al-c { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; gap: 13px; }
+.al-c .ic { flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--green-soft); display: grid; place-items: center; font-size: 22px; }
+.al-c b { display: block; font-size: 16px; margin-bottom: 3px; }
+.al-c span { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.al-c.wide { grid-column: span 3; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border-color: #e6d3a3; }
+.al-how .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al-mins { display: flex; gap: 6px; margin: 18px 0 6px; max-width: 420px; }
+.al-mins span { flex: 1; text-align: center; border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 0; font-weight: 800; font-size: 14px; }
+.al-mins span.on { background: var(--green); border-color: var(--green); color: #fff; }
+.al-note { font-size: 13.5px; color: var(--ink-2); margin: 0 0 14px; }
+.al-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.al-f { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 13px; }
+.al-f .e { font-size: 22px; }
+.al-f b { display: block; font-size: 15px; margin: 4px 0 3px; }
+.al-f span { font-size: 13px; color: var(--ink-2); line-height: 1.4; display: block; }
+.al-q { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
+.al-q .ar { font-family: var(--f-ar); direction: rtl; font-size: 34px; line-height: 1.8; text-align: right; }
+.al-q .ar u { text-decoration: none; background: var(--gold-soft); border-bottom: 2px solid var(--gold); border-radius: 6px; padding: 0 4px; }
+.al-q small { font-size: 12.5px; color: var(--ink-2); }
+.al-say { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+.al-say .e { font-size: 24px; }
+.al-tl { border-left: 2px solid var(--gold-2); margin: 20px 0 22px 8px; padding-left: 20px; max-width: 560px; }
+.al-tl div { position: relative; margin-bottom: 14px; }
+.al-tl div::before { content: ""; position: absolute; left: -28px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold-2); border: 2px solid #0c1f16; }
+.al-tl b { display: block; color: var(--gold-2); font-size: 15px; }
+.al-tl span { font-size: 14.5px; color: rgba(246,236,212,.82); }
+.al-life { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 22px; }
+.al-life div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.13); border-radius: 14px; padding: 12px; font-size: 13.5px; line-height: 1.4; color: rgba(246,236,212,.82); }
+.al-life b { display: block; color: var(--cream); font-size: 14.5px; margin-bottom: 3px; }
+.al-price { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 14px 16px; max-width: 520px; font-size: 15px; }
+.al-price s { color: rgba(246,236,212,.55); }
+.al-price b { color: var(--gold-2); font-size: 18px; white-space: nowrap; }
+.al-end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al .faq details { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.al .faq summary { cursor: pointer; font-weight: 700; color: var(--cream); }
+.al .faq p { margin: 8px 0 0; color: rgba(246,236,212,.82); font-size: 14.5px; line-height: 1.5; }
+.al-fin { text-align: center; margin-top: 30px; }
+.al-fin .btn { min-width: 280px; }
+.al-fin p { margin: 10px 0 0; font-size: 13.5px; color: rgba(246,236,212,.7); }
+@media (max-width: 900px) {
+  .al-why { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-c.wide { grid-column: span 2; }
+  .al-life { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .al-how .wrap, .al-end { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 760px) {
+  .al-hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .al section { padding: 42px 0; }
+  .al-why { grid-template-columns: minmax(0, 1fr); gap: 9px; } .al-c.wide { grid-column: auto; }
+  .al-c { padding: 13px; }
+  .al-acts .btn, .al-fin .btn { width: 100%; min-width: 0; }
+  .al-num b { font-size: 48px; }
+  .al-q .ar { font-size: 28px; }
+}
+.al-chat { margin-top: 10px; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; }
+.al-chat p { margin: 0; padding: 8px 11px; border-radius: 14px; max-width: 86%; line-height: 1.35; }
+.al-chat .a { background: var(--surface); border: 1px solid var(--line); align-self: flex-start; }
+.al-chat .me { background: #1b6f6a; color: #f3ead8; align-self: flex-end; }
+.al-chat .fx { align-self: flex-end; font-size: 12px; color: var(--green); background: var(--green-soft); }
+.al-who { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.al-who i { width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--gold-2); display: grid; place-items: center; font-style: normal; font-weight: 800; }
+.nk-pain .al-c { background: var(--surface); }
+.nk-pain .al-c .ic { background: #f6e3df; }
+.nk-q { font-family: var(--f-serif); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.3; font-style: italic; margin: 22px 0 0; max-width: 760px; color: var(--ink-2); }
+.nk-steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.nk-steps div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 15px; }
+.nk-steps div::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--gold-2); font-weight: 800; margin-bottom: 8px; }
+.nk-steps b { display: block; font-size: 15.5px; margin-bottom: 4px; }
+.nk-steps span { font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+.nk-safe { margin-top: 18px; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border: 1px solid #e6d3a3; border-radius: 22px; padding: 18px 20px; }
+.nk-safe h3 { margin: 0 0 10px; font-family: var(--f-serif); font-size: 26px; }
+.nk-safe ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+.nk-safe li { font-size: 14.5px; line-height: 1.45; padding-left: 26px; position: relative; }
+.nk-safe li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 900; }
+.nk-room p { margin: 0; }
+.nk-tag { display: inline-flex; gap: 5px; font-size: 11.5px; font-weight: 800; color: var(--green); background: var(--green-soft); border-radius: 999px; padding: 3px 9px; margin: 6px 6px 0 0; }
+.nk-plans { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; max-width: 560px; margin-top: 12px; }
+.nk-plans div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 13px; font-size: 13.5px; line-height: 1.5; color: rgba(246,236,212,.82); }
+.nk-plans b { display: block; color: var(--cream); font-size: 15px; margin-bottom: 4px; }
+.nk-plans s { color: rgba(246,236,212,.5); }
+.nk-plans i { font-style: normal; color: var(--gold-2); font-weight: 800; }
+@media (max-width: 900px) { .nk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .nk-safe ul { grid-template-columns: minmax(0, 1fr); } .nk-steps { grid-template-columns: minmax(0, 1fr); gap: 8px; } .nk-steps div { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; padding: 12px; } .nk-steps div::before { grid-row: span 2; margin: 0; } }
+
+.fd-ph { justify-self: center; width: 310px; background: #fbf7ee; color: var(--ink); border-radius: 30px; padding: 16px; border: 6px solid #263018; box-shadow: 0 30px 60px rgba(0,0,0,.4); }
+.fd-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--ink-2); }
+.fd-top b { font-family: var(--f-serif); font-size: 24px; color: var(--ink); }
+.fd-plate { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px; margin-top: 10px; }
+.fd-ring { position: relative; flex: none; width: 72px; height: 72px; }
+.fd-ring svg { width: 72px; height: 72px; }
+.fd-ring small { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #4f7a2a; }
+.fd-plate ul { list-style: none; margin: 0; padding: 0; flex: 1; font-size: 12.5px; }
+.fd-plate li { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.fd-plate li:last-child { border: 0; }
+.fd-plate em { font-style: normal; color: var(--ink-2); }
+.fd-say { display: flex; gap: 8px; align-items: center; background: linear-gradient(150deg, #6b8a33, #43601f); color: #f6f1e2; border-radius: 16px; padding: 10px 12px; margin-top: 10px; font-size: 13px; }
+.fd-say > span:nth-child(2) { flex: 1; }
+.fd-say b { color: #f3d58a; white-space: nowrap; }
+.fd-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 12px; }
+.fd-row > span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; }
+.fd-day { margin-top: 18px; max-width: 860px; }
+.fd-tg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 4px; }
+.fd-tg button { border: 0; background: none; font: inherit; font-weight: 800; font-size: 14.5px; padding: 9px 18px; border-radius: 999px; cursor: pointer; color: var(--ink-2); }
+.fd-day[data-v="u"] .fd-tg [data-v="u"] { background: #c4673f; color: #fff; }
+.fd-day[data-v="m"] .fd-tg [data-v="m"] { background: #4f7a2a; color: #fff; }
+.fd-box { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 16px; margin-top: 12px; }
+.fd-ch { width: 100%; height: auto; color: var(--ink); }
+.fd-ch path { transition: opacity .5s, stroke-width .5s; }
+.fd-ch g { transition: opacity .5s; }
+.fd-day[data-v="u"] .fd-ch .fd-m { opacity: .16; stroke-width: 2; }
+.fd-day[data-v="m"] .fd-ch .fd-u { opacity: .16; stroke-width: 2; }
+.fd-day[data-v="u"] .fd-ch g.fd-m, .fd-day[data-v="m"] .fd-ch g.fd-u { opacity: 0; }
+.fd-pt { font-size: 10.5px; fill: currentColor; opacity: .6; font-weight: 700; }
+.fd-zt { font-size: 10px; fill: #4f7a2a; font-weight: 700; }
+.fd-zt:last-of-type { fill: #c4673f; }
+.fd-ch .e, html[data-l="en"] .fd-ch .r { display: none; }
+html[data-l="en"] .fd-ch .e { display: inline; }
+.fd-ev { list-style: none; margin: 0; padding: 0; display: none; }
+.fd-day[data-v="u"] .fd-ev.fd-u, .fd-day[data-v="m"] .fd-ev.fd-m { display: block; animation: fd-in .45s ease; }
+.fd-ev li { display: grid; grid-template-columns: 50px 1fr; gap: 8px; font-size: 14px; line-height: 1.45; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.fd-ev li:last-child { border: 0; }
+.fd-ev b { color: #c4673f; }
+.fd-ev.fd-m b { color: #4f7a2a; }
+@keyframes fd-in { from { opacity: 0; transform: translateY(6px); } }
+.fd-why { margin-top: 16px; }
+.fd-saw { font-family: var(--f-ar), Amiri, serif; font-weight: 400; font-size: 1.15em; }
+@media (max-width: 760px) { .fd-box { grid-template-columns: minmax(0, 1fr); padding: 12px; } .fd-tg { display: flex; } .fd-tg button { flex: 1; padding: 9px 8px; } }
+
+.fd-vis { position: relative; justify-self: center; width: 100%; max-width: 460px; }
+.fd-scene, .bk-scene { display: block; width: 100%; height: auto; border-radius: 28px; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(243,213,138,.18); }
+.fd-chip { position: absolute; background: rgba(23,32,15,.86); color: #f6f1e2; border: 1px solid rgba(243,213,138,.45); border-radius: 999px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; white-space: nowrap; opacity: 0; animation: fd-pop .5s ease forwards; backdrop-filter: blur(4px); }
+.fd-chip b { color: #f3d58a; margin-left: 4px; }
+.fd-chip.c1 { left: 47%; top: 16%; animation-delay: .7s; }
+.fd-chip.c2 { left: 6%; top: 49%; animation-delay: 1.4s; }
+.fd-chip.c3 { right: 4%; top: 53%; animation-delay: 2.1s; }
+.fd-sum { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: #f6f1e2; color: var(--ink); border-radius: 16px; padding: 8px 14px; text-align: center; box-shadow: 0 10px 24px rgba(0,0,0,.35); opacity: 0; animation: fd-pop2 .5s ease 2.8s forwards; white-space: nowrap; }
+.fd-sum b { display: block; font-size: 18px; color: #4f7a2a; }
+.fd-sum span { font-size: 12px; color: var(--ink-2); }
+@keyframes fd-pop { from { opacity: 0; transform: translateY(8px) scale(.94); } to { opacity: 1; } }
+@keyframes fd-pop2 { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 760px) { .fd-vis { order: -1; max-width: 420px; } .al-hero { padding-top: 18px !important; } }
+@media (prefers-reduced-motion: reduce) { .fd-chip, .fd-sum { animation: none; opacity: 1; } }
+/* «Тренировки» palette: deep teal and warm coral, like dawn after Fajr */
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #1f6f6a 0%, transparent 62%), #0b2426; }
+.al-dk .ms-first { background: #17383a; border-color: #3a6a66; color: #f1dfb4; }
+.al-tl div::before { border-color: #0b2426; }
+.fd-vis .fd-chip { background: rgba(11,36,38,.88); }
+.fd-chip { z-index: 1; }
+.fd-chip.c1 { left: 2%; top: 22%; }
+.fd-chip.c2 { left: auto; right: 2%; top: 58%; }
+.fd-chip.c3 { left: 2%; right: auto; top: 40%; }
+.fd-vis .fd-sum { position: relative; left: auto; bottom: auto; display: table; margin: -30px auto 0; transform: none; z-index: 1; animation-name: fd-pop; }
+@media (max-width: 760px) { .wl-photo { max-width: 340px; } }
+.fd-sum b { color: #1f7f78; }
+.fd-day[data-v="m"] .fd-tg [data-v="m"] { background: #1f7f78; }
+.fd-ev.fd-m b { color: #1f7f78; }
+.wl-z1 { fill: #1f7f78; } .wl-z2 { fill: #c4673f; }
+.wl-photo { position: relative; aspect-ratio: 720 / 968; max-width: 380px; margin: 0 auto; border-radius: 28px; overflow: hidden; background: #e8dcc4; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(243,213,138,.18); }
+.wl-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.wl-photo .wl-f2 { animation: wl-x 4s ease-in-out infinite; }
+@keyframes wl-x { 0%, 38% { opacity: 0; } 48%, 88% { opacity: 1; } 98%, 100% { opacity: 0; } }
+.wl-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,36,38,.15), transparent 30%, transparent 70%, rgba(11,36,38,.35)); pointer-events: none; }
+.wl-timer { position: absolute; right: 4%; top: 4%; width: 23%; z-index: 1; }
+.wl-timer .e, html[data-l="en"] .wl-timer .r { display: none; }
+html[data-l="en"] .wl-timer .e { display: inline; }
+.wl-ring { animation: wl-ring 6s linear infinite; }
+@keyframes wl-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 232; } }
+.wl-tt { font: 800 24px Manrope, system-ui, sans-serif; fill: #f6f1e2; }
+.wl-ts { font: 700 11px Manrope, system-ui, sans-serif; fill: #f3d58a; }
+.fd-ev li { grid-template-columns: 92px 1fr; }
+.bk-calc { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: center; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border: 1px solid #e6d3a3; border-radius: 22px; padding: 16px 18px; margin-top: 14px; max-width: 860px; }
+.bk-calc b.bk-t { display: block; font-family: var(--f-serif); font-size: 24px !important; line-height: 1.2; color: var(--ink); }
+.bk-calc > div:first-child > span { font-size: 13.5px; color: var(--ink-2); }
+.bk-mins { display: flex; gap: 6px; }
+.bk-mins button { width: 48px; height: 44px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+.bk-mins button[aria-pressed="true"] { background: #1f7f78; border-color: #1f7f78; color: #fff; }
+.bk-res { text-align: right; }
+.bk-res b { font-family: var(--f-serif); font-size: 44px; line-height: 1; color: #1f7f78; margin-right: 6px; }
+.bk-res > span { font-weight: 700; }
+.bk-res small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+@media (max-width: 760px) { .bk-calc { grid-template-columns: minmax(0, 1fr); text-align: center; } .bk-mins { justify-content: center; } .bk-res { text-align: center; } .fd-ev li { grid-template-columns: 80px 1fr; } }
+@media (prefers-reduced-motion: reduce) { .wl-ring, .wl-photo .wl-f2 { animation: none; } }
+</style>
+<div class="al">
+
+<section class="al-dk al-hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><span lang="ru">Тренировки · дома, 12 минут</span><span lang="en">Workouts · at home, 12 minutes</span></p>
+      <h1><span lang="ru">Сила для поклонения, <i>семьи и работы.</i></span><span lang="en">Strength for worship, <i>family and work.</i></span></h1>
+      <p class="lead"><span lang="ru">«Сильный верующий лучше и любимее Аллахом, чем слабый, но в каждом из них благо» (Муслим, 2664). Тренировки дома без инвентаря по 12 минут: таймер говорит голосом, «Как правильно» с живым фото, цель недели и серия.</span><span lang="en">“The strong believer is better and more beloved to Allah than the weak believer, and in both there is good” (Muslim, 2664). Home workouts with no equipment, 12 minutes: a timer that speaks, “How to do it right” with live photos, a weekly goal and a streak.</span></p>
+      <div class="al-acts"><a class="btn gold" href="/workout/app" data-en="/en/workout/app" data-go="hero"><span lang="ru">Начать тренировку</span><span lang="en">Start a workout</span></a></div>
+      <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Время первых: сейчас всё бесплатно.</span><span lang="en">Early days: everything is free now.</span></b><span><span lang="ru">Тренировки дома, сон и вода бесплатны. Полная версия позже €{{P:workout:m}} в месяц, предупредим заранее.</span><span lang="en">Home workouts, sleep and water are free. The full version later €{{P:workout:m}} a month, we will tell you in advance.</span></span></div></div>
+    </div>
+    <div class="fd-vis">
+      <div class="wl-photo" role="img" aria-label="Брат делает присед дома, таймер 0:30">
+        <img src="/app/wk/m-squat-0.webp" alt="" width="720" height="968" fetchpriority="high">
+        <img class="wl-f2" src="/app/wk/m-squat-1.webp" alt="" width="720" height="968">
+        <svg class="wl-timer" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="rgba(11,36,38,.82)" stroke="rgba(243,213,138,.4)"/>
+          <circle cx="50" cy="50" r="37" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7"/>
+          <circle class="wl-ring" cx="50" cy="50" r="37" fill="none" stroke="#f3d58a" stroke-width="7" stroke-linecap="round" stroke-dasharray="232" transform="rotate(-90 50 50)"/>
+          <text x="50" y="54" text-anchor="middle" class="wl-tt">0:30</text>
+          <text x="50" y="70" text-anchor="middle" class="wl-ts"><tspan class="r">присед</tspan><tspan class="e">squat</tspan></text>
+        </svg>
+      </div>
+      <span class="fd-chip c1" aria-hidden="true">🗣 <span lang="ru">«Присед, 30 секунд»</span><span lang="en">“Squat, 30 seconds”</span></span>
+      <span class="fd-chip c2" aria-hidden="true">📷 <span lang="ru">Как правильно</span><span lang="en">How to do it</span></span>
+      <span class="fd-chip c3" aria-hidden="true">🔥 <span lang="ru">Неделя</span><span lang="en">Week</span> <b>3/4</b></span>
+      <div class="fd-sum" aria-hidden="true"><b><span lang="ru">Зарядка после Фаджра</span><span lang="en">Morning after Fajr</span></b><span><span lang="ru">12 минут · без инвентаря · 5 недель подряд</span><span lang="en">12 minutes · no equipment · 5 weeks in a row</span></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pain" class="nk-pain">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Знакомо?</span><span lang="en">Sound familiar?</span></p>
+    <h2><span lang="ru">Хочется быть сильным, <i>а сил всё меньше</i></span><span lang="en">You want to be strong, <i>but strength keeps fading</i></span></h2>
+    <div class="al-why" style="margin-top:20px">
+      <div class="al-c"><div class="ic" aria-hidden="true">🪑</div><div><b><span lang="ru">Весь день сидя</span><span lang="en">Sitting all day</span></b><span><span lang="ru">Работа, машина, диван. К вечеру болят спина и шея.</span><span lang="en">Work, the car, the sofa. By evening your back and neck ache.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">⏰</div><div><b><span lang="ru">Нет времени на зал</span><span lang="en">No time for the gym</span></b><span><span lang="ru">Дорога туда и обратно съедает больше, чем сама тренировка.</span><span lang="en">The trip there and back takes longer than the workout itself.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🔁</div><div><b><span lang="ru">Начал и бросил</span><span lang="en">Started and quit</span></b><span><span lang="ru">Неделя с запалом, потом пропуск, и всё сначала.</span><span lang="en">A week of zeal, then one missed day, and back to zero.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🤷</div><div><b><span lang="ru">Не знаю, что делать</span><span lang="en">Not sure what to do</span></b><span><span lang="ru">Видео много, а какое упражнение и как правильно, непонятно.</span><span lang="en">Plenty of videos, but which exercise and how to do it right is unclear.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🧕</div><div><b><span lang="ru">Сестре неудобно в зале</span><span lang="en">A sister feels awkward at the gym</span></b><span><span lang="ru">Смешанный зал, музыка, взгляды. Хочется дома и спокойно.</span><span lang="en">A mixed gym, music, eyes on you. You want it at home and calm.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">😮‍💨</div><div><b><span lang="ru">Устаёшь к Асру</span><span lang="en">Tired by Asr</span></b><span><span lang="ru">После обеда тянет спать, а на намаз и семью сил уже мало.</span><span lang="en">After lunch you want to sleep, and little strength is left for prayer and family.</span></span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="day" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Попробуй сам</span><span lang="en">Try it yourself</span></p>
+    <h2><span lang="ru">Один день, <i>два утра</i></span><span lang="en">One day, <i>two mornings</i></span></h2>
+    <p class="lead" style="max-width:780px"><span lang="ru">Нажми и сравни, как обычно идут силы по намазам: если сразу сесть за дела или сначала 12 минут подвигаться после Фаджра. Это схема, а не замер: у каждого по-своему.</span><span lang="en">Tap and compare how energy usually goes through the prayers: straight to the desk, or 12 minutes of movement after Fajr first. It is a sketch, not a measurement: everyone is different.</span></p>
+    <div class="fd-day" data-v="u">
+      <div class="fd-tg" role="group" aria-label="Morning">
+        <button type="button" aria-pressed="true" data-v="u"><span lang="ru">Сразу за дела</span><span lang="en">Straight to work</span></button>
+        <button type="button" aria-pressed="false" data-v="m"><span lang="ru">12 минут после Фаджра</span><span lang="en">12 minutes after Fajr</span></button>
+      </div>
+      <div class="fd-box">
+        <svg class="fd-ch" viewBox="0 0 370 172" aria-hidden="true">
+<line x1="30" y1="18" x2="30" y2="152" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="2 3"/><line x1="110" y1="18" x2="110" y2="152" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="2 3"/><line x1="190" y1="18" x2="190" y2="152" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="2 3"/><line x1="270" y1="18" x2="270" y2="152" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="2 3"/><line x1="348" y1="18" x2="348" y2="152" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="2 3"/>
+<text x="30" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Фаджр</tspan><tspan class="e">Fajr</tspan></text><text x="110" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Зухр</tspan><tspan class="e">Dhuhr</tspan></text><text x="190" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Аср</tspan><tspan class="e">Asr</tspan></text><text x="270" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Магриб</tspan><tspan class="e">Maghrib</tspan></text><text x="348" y="166" text-anchor="middle" class="fd-pt"><tspan class="r">Иша</tspan><tspan class="e">Isha</tspan></text>
+<text x="36" y="28" class="fd-zt wl-z1"><tspan class="r">бодрость</tspan><tspan class="e">energy</tspan></text>
+<text x="36" y="148" class="fd-zt wl-z2"><tspan class="r">усталость</tspan><tspan class="e">fatigue</tspan></text>
+<path class="fd-u" d="M30.0 100.0 C36.7 98.7 56.7 91.2 70.0 92.0 C83.3 92.8 96.7 99.0 110.0 105.0 C123.3 111.0 136.7 125.2 150.0 128.0 C163.3 130.8 176.7 122.3 190.0 122.0 C203.3 121.7 216.7 126.7 230.0 126.0 C243.3 125.3 256.7 117.7 270.0 118.0 C283.3 118.3 297.0 125.3 310.0 128.0 C323.0 130.7 341.7 133.0 348.0 134.0" fill="none" stroke="#c4673f" stroke-width="3.2" stroke-linecap="round"/>
+<path class="fd-m" d="M30.0 100.0 C36.7 91.7 56.7 57.0 70.0 50.0 C83.3 43.0 96.7 54.0 110.0 58.0 C123.3 62.0 136.7 72.7 150.0 74.0 C163.3 75.3 176.7 66.7 190.0 66.0 C203.3 65.3 216.7 69.0 230.0 70.0 C243.3 71.0 256.7 70.3 270.0 72.0 C283.3 73.7 297.0 77.3 310.0 80.0 C323.0 82.7 341.7 86.7 348.0 88.0" fill="none" stroke="#1f7f78" stroke-width="3.2" stroke-linecap="round"/>
+<g class="fd-u"><circle cx="150" cy="128" r="4" fill="#c4673f"/><text x="150" y="146" text-anchor="middle" class="fd-pt" style="opacity:1;fill:#c4673f"><tspan class="r">тянет спать</tspan><tspan class="e">sleepy</tspan></text></g>
+<g class="fd-m"><circle cx="40" cy="86" r="4" fill="#1f7f78"/><text x="46" y="80" class="fd-pt" style="opacity:1;fill:#1f7f78"><tspan class="r">12 мин</tspan><tspan class="e">12 min</tspan></text></g>
+</svg>
+        <ul class="fd-ev fd-u">
+          <li><b><span lang="ru">Утро</span><span lang="en">Morning</span></b><span lang="ru">После Фаджра сразу телефон и дела. Тело так и не проснулось.</span><span lang="en">After Fajr, straight to the phone and tasks. The body never woke up.</span></li>
+          <li><b><span lang="ru">После Зухра</span><span lang="en">After Dhuhr</span></b><span lang="ru">Обед, и тянет спать. Спина ноет от стула.</span><span lang="en">Lunch, and you feel sleepy. Your back aches from the chair.</span></li>
+          <li><b><span lang="ru">Вечер</span><span lang="en">Evening</span></b><span lang="ru">На детей и Коран сил уже нет, а уснуть трудно.</span><span lang="en">No strength left for the kids and the Quran, and falling asleep is hard.</span></li>
+        </ul>
+        <ul class="fd-ev fd-m">
+          <li><b><span lang="ru">После Фаджра</span><span lang="en">After Fajr</span></b><span lang="ru">12 минут зарядки, таймер ведёт голосом. Тело проснулось.</span><span lang="en">12 minutes of exercise, the timer guides you by voice. The body is awake.</span></li>
+          <li><b><span lang="ru">Днём</span><span lang="en">Daytime</span></b><span lang="ru">Голова яснее, спина меньше устаёт, на намаз встаёшь легко.</span><span lang="en">A clearer head, a less tired back, you stand up for prayer easily.</span></li>
+          <li><b><span lang="ru">Вечер</span><span lang="en">Evening</span></b><span lang="ru">Хватает сил на семью, а ночью сон крепче.</span><span lang="en">Enough strength for the family, and deeper sleep at night.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="bk-calc">
+      <div><b class="bk-t"><span lang="ru">Сколько это за год?</span><span lang="en">How much is that in a year?</span></b><span><span lang="ru">Тренировок по 12 минут в неделю</span><span lang="en">12-minute workouts a week</span></span></div>
+      <div class="bk-mins" role="group" aria-label="Workouts a week"><button type="button" data-m="2">2</button><button type="button" data-m="3" aria-pressed="true">3</button><button type="button" data-m="4">4</button><button type="button" data-m="5">5</button></div>
+      <div class="bk-res"><b id="wk-n">≈ 31</b><span><span lang="ru">ч за год</span><span lang="en">h a year</span></span><small id="wk-s"><span lang="ru">156 тренировок, и ни одной поездки в зал</span><span lang="en">156 workouts, and not one trip to the gym</span></small></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Как поможет Living Muslim</span><span lang="en">How Living Muslim helps</span></p>
+    <h2><span lang="ru">Тренировка дня <i>в четыре шага</i></span><span lang="en">The day's workout <i>in four steps</i></span></h2>
+    <div class="nk-steps">
+      <div><b><span lang="ru">Выбери</span><span lang="en">Pick</span></b><span><span lang="ru">Зарядка после Фаджра, спина и шея, сила без инвентаря или своя: бег, плавание, йога.</span><span lang="en">Morning after Fajr, back and neck, strength with no equipment, or your own: running, swimming, yoga.</span></span></div>
+      <div><b><span lang="ru">Слушай таймер</span><span lang="en">Follow the timer</span></b><span><span lang="ru">Голос говорит, что делать, и считает «3, 2, 1». Экран не гаснет, телефон можно положить.</span><span lang="en">A voice tells you what to do and counts “3, 2, 1”. The screen stays on, you can put the phone down.</span></span></div>
+      <div><b><span lang="ru">Смотри, как правильно</span><span lang="en">See how to do it</span></b><span><span lang="ru">Живое фото к каждому упражнению и частые ошибки. Сложно? У каждого упражнения есть вариант «Легче».</span><span lang="en">A live photo for every exercise and the common mistakes. Too hard? Every exercise has an “Easier” version.</span></span></div>
+      <div><b><span lang="ru">Держи неделю</span><span lang="en">Keep the week</span></b><span><span lang="ru">Цель 2–5 тренировок в неделю и серия недель. День отдыха серию не ломает.</span><span lang="en">A goal of 2–5 workouts a week and a streak of weeks. A rest day does not break it.</span></span></div>
+    </div>
+    <div class="nk-safe">
+      <h3><span lang="ru">Сёстрам отдельно</span><span lang="en">For sisters</span></h3>
+      <ul>
+        <li><span lang="ru">«Сила дома» и «Спина и осанка» для тех, кто носит малыша.</span><span lang="en">“Strength at home” and “Back and posture” for those carrying a little one.</span></li>
+        <li><span lang="ru">Мягкая растяжка и дыхание, подходит в дни без намаза.</span><span lang="en">Gentle stretching and breathing, suitable on days without prayer.</span></li>
+        <li><span lang="ru">Мягкие тренировки при беременности и после родов, если врач разрешил.</span><span lang="en">Gentle workouts in pregnancy and after giving birth, if the doctor allows.</span></li>
+        <li><span lang="ru">Фото упражнений выполняет сестра, и всё видишь только ты.</span><span lang="en">The exercise photos show a sister, and only you see your data.</span></li>
+      </ul>
+    </div>
+    <div class="nk-safe">
+      <h3><span lang="ru">Что ещё внутри</span><span lang="en">What else is inside</span></h3>
+      <ul>
+        <li><span lang="ru">Напоминание после намаза, только в день без тренировки и только если неделя отстаёт.</span><span lang="en">A reminder after a prayer, only on a day without a workout and only if the week is behind.</span></li>
+        <li><span lang="ru">Сон от Фаджра: во сколько лечь сегодня, чтобы выспаться.</span><span lang="en">Sleep from Fajr: when to go to bed tonight to get enough sleep.</span></li>
+        <li><span lang="ru">Вода: стакан после каждого намаза и цель на день.</span><span lang="en">Water: a glass after every prayer and a daily goal.</span></li>
+        <li><span lang="ru">Посты сунны: понедельник, четверг и белые дни.</span><span lang="en">Sunnah fasts: Monday, Thursday and the white days.</span></li>
+        <li><span lang="ru">«Тренировка вместе»: позови друга, и вы видите, кто уже сделал сегодня.</span><span lang="en">“Workout together”: invite a friend and see who has already done it today.</span></li>
+      </ul>
+    </div>
+    <div class="al-acts"><a class="btn green" href="/workout/app" data-en="/en/workout/app" data-go="how"><span lang="ru">Посмотреть тренировки</span><span lang="en">See the workouts</span></a></div>
+  </div>
+</section>
+
+<section class="al-dk" id="end">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Как изменится жизнь</span><span lang="en">How life changes</span></p>
+    <h2><span lang="ru">Тело, которое <i>помогает, а не мешает</i></span><span lang="en">A body that <i>helps rather than hinders</i></span></h2>
+    <div class="al-end">
+      <div>
+        <div class="al-tl">
+          <div><b><span lang="ru">Через неделю</span><span lang="en">After a week</span></b><span><span lang="ru">Три тренировки по 12 минут, первая неделя в серии. Утро начинается бодрее.</span><span lang="en">Three 12-minute workouts, the first week in your streak. Mornings start fresher.</span></span></div>
+          <div><b><span lang="ru">Через месяц</span><span lang="en">After a month</span></b><span><span lang="ru">Движение стало привычкой. Спина устаёт меньше, на намаз встаёшь легче.</span><span lang="en">Movement is a habit. Your back tires less, you stand up for prayer more easily.</span></span></div>
+          <div><b><span lang="ru">Через 3 месяца</span><span lang="en">After 3 months</span></b><span><span lang="ru">Больше силы на семью, работу и поклонение, и сон крепче, ин шаа Аллах.</span><span lang="en">More strength for family, work and worship, and deeper sleep, in sha Allah.</span></span></div>
+        </div>
+        <div class="nk-plans">
+          <div><b><span lang="ru">Бесплатно</span><span lang="en">Free</span></b><span lang="ru">Тренировки дома с таймером, сон, вода, посты сунны.</span><span lang="en">Home workouts with the timer, sleep, water, sunnah fasts.</span></div>
+          <div><b><span lang="ru">Полная версия</span><span lang="en">Full version</span></b><span lang="ru">Своя тренировка и серия, голос в таймере, «Как правильно» с живым фото.</span><span lang="en">Your own workouts and streak, the voice timer, “How to do it” with live photos.</span><br><s>€{{P:workout:m}} <span lang="ru">в месяц</span><span lang="en">a month</span></s> <i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></div>
+        </div>
+      </div>
+      <div>
+        <div class="faq" id="faq">
+          <details><summary><span lang="ru">Нужен инвентарь или зал?</span><span lang="en">Do I need equipment or a gym?</span></summary><p><span lang="ru">Нет. Все тренировки дома, без инвентаря, хватает места для коврика.</span><span lang="en">No. Every workout is at home with no equipment; room for a mat is enough.</span></p></details>
+          <details><summary><span lang="ru">Я совсем не спортивный. Справлюсь?</span><span lang="en">I am not sporty at all. Can I manage?</span></summary><p><span lang="ru">Да. Начни с зарядки после Фаджра или «Спины и шеи». Если тяжело, в «Как правильно» у каждого упражнения есть вариант «Легче».</span><span lang="en">Yes. Start with the morning workout after Fajr or “Back and neck”. If it is hard, every exercise has an “Easier” version in “How to do it”.</span></p></details>
+          <details><summary><span lang="ru">Нужен ли интернет?</span><span lang="en">Do I need the internet?</span></summary><p><span lang="ru">Голос встроен в телефон и работает без интернета. В наушниках его слышишь только ты.</span><span lang="en">The voice is built into the phone and works offline. In headphones only you hear it.</span></p></details>
+          <details><summary><span lang="ru">А если болит спина или есть проблемы со здоровьем?</span><span lang="en">What if my back hurts or I have health issues?</span></summary><p><span lang="ru">Сначала посоветуйся с врачом. Тренировки здесь общие и не заменяют лечение.</span><span lang="en">Talk to your doctor first. These workouts are general and do not replace treatment.</span></p></details>
+          <details><summary><span lang="ru">Сколько это стоит?</span><span lang="en">How much does it cost?</span></summary><p><span lang="ru">Тренировки дома, сон и вода бесплатны. Полная версия позже будет €{{P:workout:m}} в месяц или €{{P:workout:y}} в год, с тремя днями бесплатно. Сейчас, во время первых, всё открыто бесплатно.</span><span lang="en">Home workouts, sleep and water are free. The full version will later be €{{P:workout:m}} a month or €{{P:workout:y}} a year, with three free days. Right now, in the early days, everything is open for free.</span></p></details>
+        </div>
+      </div>
+    </div>
+    <div class="al-fin">
+      <a class="btn gold" href="/workout/app" data-en="/en/workout/app" data-go="end"><span lang="ru">Начать тренировку</span><span lang="en">Start a workout</span></a>
+      <p><span lang="ru">Бесплатно · без установки · можно начать без входа</span><span lang="en">Free · nothing to install · you can start without signing in</span></p>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+(function () {
+  var d = document.querySelector('.fd-day');
+  if (d) {
+    d.querySelectorAll('.fd-tg button').forEach(function (b) {
+      b.addEventListener('click', function () { d.dataset.v = b.dataset.v; d.querySelectorAll('.fd-tg button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); });
+    });
+    if ('IntersectionObserver' in window) {
+      var done = false, io = new IntersectionObserver(function (es) {
+        if (done || !es[0].isIntersecting) return; done = true; io.disconnect();
+        setTimeout(function () { if (d.dataset.v === 'u') d.querySelector('.fd-tg [data-v="m"]').click(); }, 2600);
+      }, { threshold: .6 });
+      io.observe(d);
+    }
+  }
+  // n workouts a week × 12 minutes × 52 weeks.
+  var n = document.getElementById('wk-n'), s = document.getElementById('wk-s'), en = document.documentElement.getAttribute('data-l') === 'en';
+  document.querySelectorAll('.bk-mins button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.bk-mins button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      var w = +b.dataset.m * 52;
+      if (n) n.textContent = '≈ ' + Math.round(w * 12 / 60);
+      if (s) s.innerHTML = '<span lang="ru">' + w + ' тренировок, и ни одной поездки в зал</span><span lang="en">' + w + ' workouts, and not one trip to the gym</span>';
+    });
+  });
+})();
+</script>
