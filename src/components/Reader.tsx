@@ -84,9 +84,11 @@ const IcSpeak = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none
 
 type Panel = 'toc' | 'marks' | 'notes' | 'search';
 
-export function Reader({ book, habitName, onPage, onNote, onMarks, onClose, onFinish }: {
+export function Reader({ book, habitName, onPage, onNote, onMarks, onClose, onFinish, onSimpler, onCard, onAsk }: {
   book: BookMeta; habitName?: string; onPage: (p: number) => void; onNote: (t: string, p: number) => void;
   onMarks: (m: number[]) => void; onClose: () => void; onFinish: (m: Mark) => void;
+  /** The Books mini-app (13.12.2026): a selected passage → «Объясни проще», «В карточки», «Спросить». */
+  onSimpler?: (t: string, p: number) => void; onCard?: (t: string, p: number) => void; onAsk?: (t: string, p: number) => void;
 }) {
   const [prefs, setPrefs] = useState(loadPrefs);
   const [page, setPage] = useState(Math.min(Math.max(1, book.page || 1), book.pages));
@@ -351,8 +353,11 @@ export function Reader({ book, habitName, onPage, onNote, onMarks, onClose, onFi
         </div>
       )}
       {sel && !say && (
-        <div className="rd-selbar">
+        <div className={`rd-selbar${onSimpler ? ' rd-sel4' : ''}`}>
+          {onSimpler && <button type="button" onClick={() => { const t = sel; window.getSelection()?.removeAllRanges(); setSel(''); onSimpler(t, page); }}>💡 {_t("Проще")}</button>}
+          {onCard && <button type="button" onClick={() => { const t = sel; window.getSelection()?.removeAllRanges(); setSel(''); onCard(t, page); flash(_t("Будет в карточках")); }}>🗂 {_t("В карточки")}</button>}
           <button type="button" onClick={saveSel}>✎ {_t("В заметки")}</button>
+          {onAsk && <button type="button" onClick={() => { const t = sel; window.getSelection()?.removeAllRanges(); setSel(''); onAsk(t, page); }}>? {_t("Спросить")}</button>}
         </div>
       )}
       {toast && <div className="rd-toast">{toast}</div>}

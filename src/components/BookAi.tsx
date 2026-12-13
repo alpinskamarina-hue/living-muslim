@@ -4,7 +4,7 @@ import { ShareBtn } from './SvcShare';
 import { booksSpec } from './SvcSpecs';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, BookDiagram, BookMeta, ChapterAi, Goal, Mark } from '../types';
-import { type DueCard, cardCount, countRetell, dueCards, gradeCard, retellChapter, type RetellError, usedThisMonth } from '../bookAi';
+import { type DueCard, bookMap, cardCount, countRetell, dueCards, gradeCard, isErr, retellChapter, type RetellError, usedThisMonth } from '../bookAi';
 import { limitOf, isOwner } from '../plan';
 import { chaptersOf } from '../bookFile';
 import { setAskDoc } from '../aiAttach';
@@ -135,13 +135,27 @@ export function Cards({ book, update, ch, titleOf }: { book: BookMeta; update: U
 
 const minutes = (a: ChapterAi) => Math.max(1, Math.round((a.retell.split(/\s+/).length + a.points.join(' ').split(/\s+/).length) / 180));
 
-export function AiBook({ book, state, update, habitName, open, setOpen, onClose, onOriginal, onFinish }: {
+export function AiBook({ book, state, update, habitName, open, setOpen, onClose, onOriginal, onFinish, onChapterDone, gateAi }: {
   book: BookMeta; state: AppState; update: Update; habitName?: string;
   /** The chapter on screen (kept by the shelf, so «Оригинал» comes back to it). */
   open: number | null; setOpen: (i: number | null) => void;
   onClose: () => void; onOriginal: (page: number) => void; onFinish: (m: Mark) => void;
+  /** The Books mini-app: a chapter was just marked read (its 3 questions follow); false from gateAi = AI is locked (pay sheet shown). */
+  onChapterDone?: (i: number) => void; gateAi?: () => boolean;
 }) {
   const [finding, setFinding] = useState(false);
+  const [mapBusy, setMapBusy] = useState(false);
+  const [mapErr, setMapErr] = useState('');
+  const [brief, setBrief] = useState(false);
+  const makeMap = async () => {
+    if (gateAi && !gateAi()) return;
+    setMapBusy(true); setMapErr('');
+    const r = await bookMap(book, state.settings.aiYou);
+    setMapBusy(false);
+    if (isErr(r)) { setMapErr(ERR[r.error]()); if (r.error === 'signin') window.dispatchEvent(new Event('lm:signin')); return; }
+    track('books', 'map');
+    update((s) => ({ ...s, books: (s.books ?? []).map((x) => (x.id === book.id ? { ...x, map: { brief: r.brief, diagram: r.diagram, at: dayKey(new Date()) } } : x)) }));
+  };
   const [view, setView] = useState<'ch' | 'notes' | 'cards'>('ch');
   const ch = book.chapters ?? [];
   const due = dueCards(book, dayKey(new Date())).length;
@@ -163,7 +177,7 @@ export function AiBook({ book, state, update, habitName, open, setOpen, onClose,
 
   if (open != null && ch[open])
     return <AiChapter key={open} book={book} i={open} state={state} update={update} habitName={habitName} onBack={() => setOpen(null)} onNext={() => setOpen(open + 1 < ch.length ? open + 1 : null)}
-      onOriginal={onOriginal} onFinish={onFinish} />;
+      onOriginal={onOriginal} onFinish={onFinish} onChapterDone={onChapterDone} gateAi={gateAi} />;
 
   const next = ch.findIndex((_, i) => !read.has(i));
   const pct = ch.length ? Math.round((read.size / ch.length) * 100) : 0;
@@ -193,6 +207,22 @@ export function AiBook({ book, state, update, habitName, open, setOpen, onClose,
           )) : <p className="q-msg">{_t("Заметок пока нет. Их можно добавить под пересказом любой главы.")}</p>
         )}
         {view === 'cards' && <Cards key={`cards:${due}`} book={book} update={update} titleOf={titleOf} />}
+        {view === 'ch' && ch.length > 1 && (
+          <div className="bk-map">
+            <div className="bk-map-h"><b>{_t("Карта книги")}</b>{book.map && <button type="button" className="link-btn" onClick={() => setBrief(!brief)}>{brief ? _t("Скрыть") : _t("▶ Книга за 10 минут")}</button>}</div>
+            {book.map?.diagram && !brief && <Diagram d={book.map.diagram} />}
+            {book.map && brief && <div className="bk-brief"><Md text={book.map.brief} /></div>}
+            {book.map && !book.map.diagram && !brief && <p className="bk-small">{_t("Схемы для этой книги ИИ не нарисовал, но короткий пересказ готов.")}</p>}
+            {!book.map && !mapBusy && (
+              <>
+                <p className="bk-small">{_t("ИИ посмотрит оглавление и начала глав и нарисует всю книгу одной схемой, а рядом напишет её короткую версию на 10 минут чтения. Это один вопрос к помощнику.")}</p>
+                <button type="button" className="ghost-btn" onClick={() => void makeMap()}>{_t("✨ Нарисовать карту и «Книгу за 10 минут»")}</button>
+              </>
+            )}
+            {mapBusy && <AiWork cls="bk-aiw" steps={[_t("Собираю оглавление и начала глав"), _t("ИИ рисует карту и пишет короткую версию")]} now={1} typical={_t("обычно 30–60 с")} />}
+            {mapErr && !mapBusy && <p className="q-msg">{mapErr}</p>}
+          </div>
+        )}
         {view === 'ch' && next >= 0 && (
           <button type="button" className="bk-hero" onClick={() => setOpen(next)}>
             <small>{read.size ? _t("Продолжить") : _t("Начать")}</small>
@@ -219,9 +249,10 @@ export function AiBook({ book, state, update, habitName, open, setOpen, onClose,
   );
 }
 
-function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOriginal, onFinish }: {
+function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOriginal, onFinish, onChapterDone, gateAi }: {
   book: BookMeta; i: number; state: AppState; update: Update; habitName?: string;
   onBack: () => void; onNext: () => void; onOriginal: (page: number) => void; onFinish: (m: Mark) => void;
+  onChapterDone?: (i: number) => void; gateAi?: () => boolean;
 }) {
   const c = book.chapters![i];
   const a = book.ai?.[i];
@@ -235,6 +266,7 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
   const notes = (book.notes ?? []).filter((n) => n.page >= c.p && n.page < (book.chapters![i + 1]?.p ?? Infinity));
 
   const make = async () => {
+    if (gateAi && !gateAi()) { onBack(); return; }
     if (retellsLeft(state) === 0) { setErr(ERR.month()); return; }
     setBusy(true); setErr(''); setStep({ n: 0 });
     const r = await retellChapter(book, i, state.settings.aiYou, (n, w) => setStep({ n, w }));
@@ -264,7 +296,8 @@ function AiChapter({ book, i, state, update, habitName, onBack, onNext, onOrigin
   const done = () => {
     track('books', 'chapter');
     update((s) => markChapter(s, book.id, i));
-    if (habitName) onFinish('done'); else onNext();
+    if (habitName) onFinish('done');
+    if (onChapterDone) onChapterDone(i); else if (!habitName) onNext();
   };
   const saveNote = () => {
     if (!note.trim()) return;

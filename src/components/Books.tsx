@@ -25,9 +25,29 @@ interface Props {
   onFinish: (m: Mark) => void;
   /** On its own page (/books): no ✕. */
   page?: boolean;
+  /** Inside the Books mini-app (13.12.2026): no header of its own, a card above the shelf, requests from the app. */
+  embed?: boolean;
+  above?: React.ReactNode;
+  /** Open this book (a chapter of an AI book, or a page), or the file picker (add). k changes with every request. */
+  openReq?: { k: number; id?: string; ch?: number; page?: number; add?: boolean };
+  /** true while a book is open full-screen (the app hides its own bottom bar). */
+  onDepth?: (deep: boolean) => void;
+  onChapterDone?: (bookId: string, i: number) => void;
+  /** false = the AI is locked (the app shows the pay sheet). */
+  gateAi?: () => boolean;
+  onSimpler?: (b: BookMeta, t: string, p: number) => void;
+  onCard?: (b: BookMeta, t: string, p: number) => void;
+  onAsk?: (b: BookMeta, t: string, p: number) => void;
 }
 
-type Filter = 'all' | 'plain' | 'ai';
+type Filter = 'all' | 'reading' | 'want' | 'done';
+/** Reading / want to read / finished, by progress. */
+export function shelfOf(b: BookMeta): 'reading' | 'want' | 'done' {
+  const ai = b.mode === 'ai';
+  const n = b.chapters?.length ?? 0;
+  if (b.doneAt || (ai ? n > 0 && (b.read?.length ?? 0) >= n : b.pages > 1 && b.page >= b.pages)) return 'done';
+  return (ai ? (b.read?.length ?? 0) > 0 : b.page > 1) || Object.keys(b.ai ?? {}).length > 0 ? 'reading' : 'want';
+}
 const GENRES: { id: BookGenre; label: () => string }[] = [
   { id: 'self', label: () => _t("Саморазвитие") },
   { id: 'tech', label: () => _t("Техническая") },
@@ -93,7 +113,7 @@ function AddSheet({ meta, onAdd, onCancel }: { meta: BookMeta; onAdd: (m: BookMe
   );
 }
 
-export function Books({ state, update, habitName, onExit, onFinish, page }: Props) {
+export function Books({ state, update, habitName, onExit, onFinish, page, embed, above, openReq, onDepth, onChapterDone, gateAi, onSimpler, onCard, onAsk }: Props) {
   const books = state.books ?? [];
   const [open, setOpen] = useState<{ id: string; page?: number; back?: boolean } | null>(null);
   const [aiOpen, setAiOpen] = useState<string | null>(null);
@@ -120,6 +140,16 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
   const wantB = useRef(Number(new URLSearchParams(location.search).get('b')) || 0);
   const [libPct, setLibPct] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  // The mini-app asks to open a book, a chapter, a page, or the file picker.
+  useEffect(() => {
+    if (!openReq) return;
+    if (openReq.add) { input.current?.click(); return; }
+    const b = openReq.id ? books.find((x) => x.id === openReq.id) : undefined;
+    if (!b) return;
+    if (openReq.page) { setAiOpen(null); setAiCh(null); setOpen({ id: b.id, page: openReq.page }); return; }
+    if (b.mode === 'ai') { if (gateAi && !gateAi()) return; setOpen(null); setAiOpen(b.id); setAiCh(openReq.ch ?? null); } else setOpen({ id: b.id });
+  }, [openReq?.k]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onDepth?.(Boolean(open || aiOpen || sumBook)); }, [Boolean(open), Boolean(aiOpen), Boolean(sumBook)]); // eslint-disable-line react-hooks/exhaustive-deps
   // a shared link …/books?b=<id> opens the card of that book
   useEffect(() => {
     if (!wantB.current) return;
@@ -214,7 +244,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
     setAdding(null);
     setLibKey(''); setLibPct(null);
     setBusy('');
-    if (meta.mode === 'ai') setAiOpen(meta.id);
+    if (meta.mode === 'ai' && !(gateAi && !gateAi())) setAiOpen(meta.id);
   };
   const cancelAdd = () => { if (adding) void deleteFile(adding.id); setAdding(null); setLibKey(''); setLibPct(null); };
 
@@ -222,12 +252,12 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
     await deleteFile(b.id);
     update((s) => ({ ...s, books: (s.books ?? []).filter((x) => x.id !== b.id) }));
   };
-  const openBook = (b: BookMeta) => (b.mode === 'ai' ? setAiOpen(b.id) : setOpen({ id: b.id }));
+  const openBook = (b: BookMeta) => { if (b.mode === 'ai') { if (gateAi && !gateAi()) return; setAiOpen(b.id); } else setOpen({ id: b.id }); };
 
   if (sumBook)
     return (
       <SummaryBook book={sumBook} chapters={summaries.filter((s) => s.book === sumBook)} state={state} update={update}
-        habitName={habitName} onClose={() => setSumBook(null)} onFinish={(m) => { onFinish(m); setSumBook(null); onExit(); }} />
+        habitName={habitName} onClose={() => setSumBook(null)} onFinish={(m) => { onFinish(m); setSumBook(null); if (!embed) onExit(); }} />
     );
 
   const reading = open && books.find((b) => b.id === open.id);
@@ -244,7 +274,10 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
         }}
         onMarks={(marks) => patchBook(open.id, { marks })}
         onClose={() => setOpen(null)}
-        onFinish={(m) => { onFinish(m); setOpen(null); onExit(); }}
+        onFinish={(m) => { onFinish(m); setOpen(null); if (!embed) onExit(); }}
+        onSimpler={onSimpler ? (t, p) => onSimpler(reading, t, p) : undefined}
+        onCard={onCard ? (t, p) => onCard(reading, t, p) : undefined}
+        onAsk={onAsk ? (t, p) => onAsk(reading, t, p) : undefined}
       />
     );
 
@@ -252,10 +285,12 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
   if (aiBook)
     return (
       <AiBook book={aiBook} state={state} update={update} habitName={habitName} open={aiCh} setOpen={setAiCh} onClose={() => { setAiOpen(null); setAiCh(null); }}
-        onOriginal={(page) => setOpen({ id: aiBook.id, page, back: true })} onFinish={(m) => { onFinish(m); setAiOpen(null); setAiCh(null); onExit(); }} />
+        onOriginal={(page) => setOpen({ id: aiBook.id, page, back: true })} onFinish={(m) => { onFinish(m); if (!embed) { setAiOpen(null); setAiCh(null); onExit(); } }}
+        onChapterDone={onChapterDone ? (i) => onChapterDone(aiBook.id, i) : undefined} gateAi={gateAi} />
     );
 
-  const shown = books.filter((b) => filter === 'all' || (filter === 'ai' ? b.mode === 'ai' : b.mode !== 'ai'));
+  const shown = books.filter((b) => filter === 'all' || shelfOf(b) === filter);
+  const cnt = (f: Filter) => books.filter((b) => shelfOf(b) === f).length;
   const have = new Set(books.map((b) => norm(b.title)));
   const onShelf = (b: { title: string }) => have.has(norm(b.title));
   // a book on the shelf is not repeated below (the one being added stays until it is on the shelf)
@@ -307,12 +342,15 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
   const anyLib = libAll.length > 0;
 
   return (
-    <div className="sess light-sess">
-      <div className="sess-top">
-        {!page && <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>}
-        <div><b>{_t("Мои книги")}</b><small>{habitName ?? _t("Читать самому или с пересказом ИИ")}</small></div>
-      </div>
+    <div className={`sess light-sess${embed ? ' bk-embed' : ''}`}>
+      {!embed && (
+        <div className="sess-top">
+          {!page && <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>}
+          <div><b>{_t("Мои книги")}</b><small>{habitName ?? _t("Читать самому или с пересказом ИИ")}</small></div>
+        </div>
+      )}
       <div className="q-list">
+        {above}
         {(books.length > 0 || anyLib) && (
           <label className="bks-search">
             <span aria-hidden>🔍</span>
@@ -367,8 +405,9 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
             {back(_t("Мои книги"))}
             <div className="bk-seg">
               <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{_t("Все")}</button>
-              <button type="button" aria-pressed={filter === 'plain'} onClick={() => setFilter('plain')}>{_t("Обычные")}</button>
-              <button type="button" aria-pressed={filter === 'ai'} onClick={() => setFilter('ai')}>{_t("С пересказом")}</button>
+              <button type="button" aria-pressed={filter === 'reading'} onClick={() => setFilter('reading')}>{_tj("Читаю · {0}", cnt('reading'))}</button>
+              <button type="button" aria-pressed={filter === 'want'} onClick={() => setFilter('want')}>{_tj("Хочу · {0}", cnt('want'))}</button>
+              <button type="button" aria-pressed={filter === 'done'} onClick={() => setFilter('done')}>{_tj("Прочитано · {0}", cnt('done'))}</button>
             </div>
         {shown.map((b) => {
           const ai = b.mode === 'ai';
@@ -392,7 +431,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page }: Prop
                 <div className="bk-menu">
                   {ai
                     ? <button type="button" onClick={() => { patchBook(b.id, { mode: 'plain' }); setMenu(null); }}>{_t("📖 Читать без ИИ")}</button>
-                    : <button type="button" onClick={() => { patchBook(b.id, { mode: 'ai', genre: b.genre ?? 'self' }); setMenu(null); setAiOpen(b.id); }}>{_t("✨ Сделать пересказ")}</button>}
+                    : <button type="button" onClick={() => { setMenu(null); if (gateAi && !gateAi()) return; patchBook(b.id, { mode: 'ai', genre: b.genre ?? 'self' }); setAiOpen(b.id); }}>{_t("✨ Сделать пересказ")}</button>}
                   {ai && <button type="button" onClick={() => { setMenu(null); setOpen({ id: b.id }); }}>{_t("Открыть оригинал")}</button>}
                   <button type="button" className="danger" onClick={() => { setMenu(null); void remove(b); }}>{_t("Убрать с полки")}</button>
                 </div>
