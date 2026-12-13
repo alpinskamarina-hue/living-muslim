@@ -178,21 +178,28 @@ html[data-l="en"] .fd-ch .e { display: inline; }
 .al-dk .ms-first { background: #17383a; border-color: #3a6a66; color: #f1dfb4; }
 .al-tl div::before { border-color: #0b2426; }
 .fd-vis .fd-chip { background: rgba(11,36,38,.88); }
-.fd-chip.c1 { left: 5%; top: 7%; }
-.fd-chip.c2 { left: 4%; right: auto; top: 37%; }
-.fd-chip.c3 { left: 4%; right: auto; top: 50%; }
-.fd-scene .e, html[data-l="en"] .fd-scene .r { display: none; }
-html[data-l="en"] .fd-scene .e { display: inline; }
+.fd-chip { z-index: 1; }
+.fd-chip.c1 { left: 2%; top: 22%; }
+.fd-chip.c2 { left: auto; right: 2%; top: 58%; }
+.fd-chip.c3 { left: 2%; right: auto; top: 40%; }
+.fd-vis .fd-sum { position: relative; left: auto; bottom: auto; display: table; margin: -30px auto 0; transform: none; z-index: 1; animation-name: fd-pop; }
+@media (max-width: 760px) { .wl-photo { max-width: 340px; } }
 .fd-sum b { color: #1f7f78; }
 .fd-day[data-v="m"] .fd-tg [data-v="m"] { background: #1f7f78; }
 .fd-ev.fd-m b { color: #1f7f78; }
 .wl-z1 { fill: #1f7f78; } .wl-z2 { fill: #c4673f; }
-.wl-ring { animation: wl-ring 6s linear infinite; transform-origin: 318px 82px; }
-@keyframes wl-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 170; } }
-.wl-fig { animation: wl-sq 2.4s ease-in-out infinite; transform-box: view-box; }
-@keyframes wl-sq { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
-.wl-tt { font: 800 22px Manrope, system-ui, sans-serif; fill: #f6f1e2; }
-.wl-ts { font: 700 10.5px Manrope, system-ui, sans-serif; fill: #f3d58a; }
+.wl-photo { position: relative; aspect-ratio: 720 / 968; max-width: 380px; margin: 0 auto; border-radius: 28px; overflow: hidden; background: #e8dcc4; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(243,213,138,.18); }
+.wl-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.wl-photo .wl-f2 { animation: wl-x 4s ease-in-out infinite; }
+@keyframes wl-x { 0%, 38% { opacity: 0; } 48%, 88% { opacity: 1; } 98%, 100% { opacity: 0; } }
+.wl-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,36,38,.15), transparent 30%, transparent 70%, rgba(11,36,38,.35)); pointer-events: none; }
+.wl-timer { position: absolute; right: 4%; top: 4%; width: 23%; z-index: 1; }
+.wl-timer .e, html[data-l="en"] .wl-timer .r { display: none; }
+html[data-l="en"] .wl-timer .e { display: inline; }
+.wl-ring { animation: wl-ring 6s linear infinite; }
+@keyframes wl-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 232; } }
+.wl-tt { font: 800 24px Manrope, system-ui, sans-serif; fill: #f6f1e2; }
+.wl-ts { font: 700 11px Manrope, system-ui, sans-serif; fill: #f3d58a; }
 .fd-ev li { grid-template-columns: 92px 1fr; }
 .bk-calc { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: center; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border: 1px solid #e6d3a3; border-radius: 22px; padding: 16px 18px; margin-top: 14px; max-width: 860px; }
 .bk-calc b.bk-t { display: block; font-family: var(--f-serif); font-size: 24px !important; line-height: 1.2; color: var(--ink); }
@@ -205,7 +212,7 @@ html[data-l="en"] .fd-scene .e { display: inline; }
 .bk-res > span { font-weight: 700; }
 .bk-res small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 4px; }
 @media (max-width: 760px) { .bk-calc { grid-template-columns: minmax(0, 1fr); text-align: center; } .bk-mins { justify-content: center; } .bk-res { text-align: center; } .fd-ev li { grid-template-columns: 80px 1fr; } }
-@media (prefers-reduced-motion: reduce) { .wl-ring, .wl-fig { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wl-ring, .wl-photo .wl-f2 { animation: none; } }
 </style>
 <div class="al">
 
@@ -219,56 +226,17 @@ html[data-l="en"] .fd-scene .e { display: inline; }
       <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Время первых: сейчас всё бесплатно.</span><span lang="en">Early days: everything is free now.</span></b><span><span lang="ru">Тренировки дома, сон и вода бесплатны. Полная версия позже €{{P:workout:m}} в месяц, предупредим заранее.</span><span lang="en">Home workouts, sleep and water are free. The full version later €{{P:workout:m}} a month, we will tell you in advance.</span></span></div></div>
     </div>
     <div class="fd-vis">
-      <svg class="fd-scene" viewBox="0 0 400 380" role="img" aria-label="Тренировка дома на рассвете с таймером">
-<defs>
-<linearGradient id="wkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123e42"/><stop offset=".55" stop-color="#1f6f6a"/><stop offset="1" stop-color="#e8a565"/></linearGradient>
-<linearGradient id="wkWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2b2d"/><stop offset="1" stop-color="#163d3e"/></linearGradient>
-<linearGradient id="wkFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2e24"/><stop offset="1" stop-color="#241c16"/></linearGradient>
-<radialGradient id="wkSun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a"/><stop offset=".5" stop-color="#f3b45c" stop-opacity=".7"/><stop offset="1" stop-color="#f3b45c" stop-opacity="0"/></radialGradient>
-<linearGradient id="wkLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98a" stop-opacity=".28"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></linearGradient>
-<clipPath id="wkBox"><rect width="400" height="380" rx="28"/></clipPath>
-<clipPath id="wkWin"><path d="M40 236 V124 A48 54 0 0 1 136 124 V236z"/></clipPath>
-</defs>
-<g clip-path="url(#wkBox)">
-<rect width="400" height="380" fill="url(#wkWall)"/>
-<!-- arched window with dawn -->
-<g clip-path="url(#wkWin)">
-<rect x="40" y="60" width="96" height="180" fill="url(#wkSky)"/>
-<circle cx="88" cy="224" r="32" fill="url(#wkSun)"/>
-<path d="M40 224 Q64 214 78 220 T136 216 V236 H40z" fill="#0f3436" opacity=".9"/>
-<path d="M70 218 v-16 l4 -6 l4 6 v16z M98 220 v-22 h3 v-6 h2 v6 h3 v22z" fill="#0f3436"/>
-<g fill="#fff6dc" opacity=".7"><circle cx="60" cy="110" r="1"/><circle cx="116" cy="102" r="1.2"/><circle cx="90" cy="92" r=".9"/></g>
-</g>
-<path d="M40 236 V124 A48 54 0 0 1 136 124 V236" fill="none" stroke="#c8973a" stroke-width="4"/>
-<line x1="88" y1="70" x2="88" y2="236" stroke="#c8973a" stroke-width="2.5"/>
-<line x1="40" y1="168" x2="136" y2="168" stroke="#c8973a" stroke-width="2.5"/>
-<rect x="32" y="236" width="112" height="8" rx="3" fill="#c8973a"/>
-<!-- light from the window -->
-<path d="M40 244 L136 244 L330 380 L0 380z" fill="url(#wkLight)"/>
-<!-- floor -->
-<rect y="256" width="400" height="124" fill="url(#wkFloor)"/>
-<path d="M0 256 H400" stroke="#4a3b2e" stroke-width="2"/>
-<g transform="translate(0 -22)">
-<!-- exercise mat -->
-<path d="M180 290 L360 290 L378 312 L160 312z" fill="#1f7f78"/>
-<path d="M160 312 L378 312 L378 317 L160 317z" fill="#145a55"/>
-<!-- the figure: a squat, side view, facing left -->
-<g class="wl-fig" stroke-linecap="round" stroke-linejoin="round" fill="none">
-<path d="M287 196 L307 248" stroke="#c4673f" stroke-width="28"/>
-<path d="M307 250 L258 260 L266 300" stroke="#2c5e8a" stroke-width="20"/>
-<path d="M266 302 L248 304" stroke="#f6f1e2" stroke-width="11"/>
-<path d="M285 204 L232 208" stroke="#e9cfae" stroke-width="12"/>
-<circle cx="281" cy="172" r="18" fill="#e9cfae" stroke="none"/>
-<path d="M264 168 Q281 146 299 168" stroke="#2a2018" stroke-width="8"/>
-</g>
-</g>
-<!-- timer ring -->
-<circle cx="318" cy="82" r="44" fill="rgba(11,36,38,.78)" stroke="rgba(243,213,138,.35)"/>
-<circle cx="318" cy="82" r="36" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/>
-<circle class="wl-ring" cx="318" cy="82" r="36" fill="none" stroke="#f3d58a" stroke-width="7" stroke-linecap="round" stroke-dasharray="226" transform="rotate(-90 318 82)"/>
-<text x="318" y="86" text-anchor="middle" class="wl-tt">0:30</text>
-<text x="318" y="102" text-anchor="middle" class="wl-ts"><tspan class="r">присед</tspan><tspan class="e">squat</tspan></text>
-</g></svg>
+      <div class="wl-photo" role="img" aria-label="Брат делает присед дома, таймер 0:30">
+        <img src="/app/wk/m-squat-0.webp" alt="" width="720" height="968" fetchpriority="high">
+        <img class="wl-f2" src="/app/wk/m-squat-1.webp" alt="" width="720" height="968">
+        <svg class="wl-timer" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="rgba(11,36,38,.82)" stroke="rgba(243,213,138,.4)"/>
+          <circle cx="50" cy="50" r="37" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7"/>
+          <circle class="wl-ring" cx="50" cy="50" r="37" fill="none" stroke="#f3d58a" stroke-width="7" stroke-linecap="round" stroke-dasharray="232" transform="rotate(-90 50 50)"/>
+          <text x="50" y="54" text-anchor="middle" class="wl-tt">0:30</text>
+          <text x="50" y="70" text-anchor="middle" class="wl-ts"><tspan class="r">присед</tspan><tspan class="e">squat</tspan></text>
+        </svg>
+      </div>
       <span class="fd-chip c1" aria-hidden="true">🗣 <span lang="ru">«Присед, 30 секунд»</span><span lang="en">“Squat, 30 seconds”</span></span>
       <span class="fd-chip c2" aria-hidden="true">📷 <span lang="ru">Как правильно</span><span lang="en">How to do it</span></span>
       <span class="fd-chip c3" aria-hidden="true">🔥 <span lang="ru">Неделя</span><span lang="en">Week</span> <b>3/4</b></span>
