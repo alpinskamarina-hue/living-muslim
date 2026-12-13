@@ -931,7 +931,7 @@ function Settings({ state, update, today, onMode, onPay }: { state: AppState; up
 
 function About() {
   const onSvc = /\/food(\/|$)/.test(location.pathname);
-  const lang = (l: 'ru' | 'en') => { if (l === LANG) return; try { localStorage.setItem('lm.halal.lang', l); } catch { /* */ } location.href = l === 'en' ? '/en/food' : '/food'; };
+  const lang = (l: 'ru' | 'en') => { if (l === LANG) return; try { localStorage.setItem('lm.halal.lang', l); } catch { /* */ } location.href = l === 'en' ? '/en/food/app' : '/food/app'; };
   return (
     <div className="nk-abt fa-abt">
       <SvcAbout s="food" />

@@ -369,6 +369,10 @@
     },
     {
       "source": "/food",
+      "destination": "/food.html"
+    },
+    {
+      "source": "/food/app",
       "destination": "/api/hit?svc=page&s=food"
     },
     {
@@ -425,6 +429,10 @@
     },
     {
       "source": "/en/food",
+      "destination": "/en/food.html"
+    },
+    {
+      "source": "/en/food/app",
       "destination": "/api/hit?svc=page&s=food&en=1"
     },
     {

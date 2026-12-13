@@ -135,6 +135,11 @@ const LANG_LANDINGS = {
     ru: { title: 'Умра своими силами: путь за 40 дней, группа, гиды, обряды · Living Muslim', desc: 'Собери умру сам или с группой из своего круга: путь со сроками за 40 дней до вылета, документы, проверенные гиды в Мекке и Медине, обряды шаг за шагом со счётчиком тавафа и саи. Не агентство. Бесплатно.', og: 'Умра своими силами · Living Muslim' },
     en: { title: 'Umrah on your own: a 40-day path, group, guides, rites · Living Muslim', desc: 'Plan umrah yourself or with a group from your circle: a path with deadlines 40 days before the flight, documents, verified guides in Makkah and Madinah, the rites step by step with a tawaf and saʿi counter. Not an agency. Free.', og: 'Umrah on your own · Living Muslim' },
   },
+  food: {
+    langs: ['ru', 'en'], icon: ['Питание', 'Food'], svcName: ['Питание', 'Food'], signedApp: true,
+    ru: { title: 'Питание по сунне: личный план халяль, калории по фото, без диет · Living Muslim', desc: 'Ешь так, чтобы хватало сил на намаз, работу и семью: личный план из халяль-блюд под бюджет и время намаза, калории по фото или голосом, правило трети, посты по сунне, тренд веса. «Мера» бесплатно.', og: 'Питание по сунне · Living Muslim' },
+    en: { title: 'Eating by the sunnah: a halal personal plan, calories by photo, no diets · Living Muslim', desc: 'Eat so you have strength for prayer, work and family: a personal plan of halal meals for your budget and prayer times, calories by photo or voice, the rule of a third, sunnah fasts, weight trend. “Measure” is free.', og: 'Eating by the sunnah · Living Muslim' },
+  },
   english: {
     langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
     ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. 3 дня бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
@@ -183,4 +188,4 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${readFileSync(`landing/${svc}-section.html`, 'utf8')}</main>\n${tail}`));
   }
 }
-console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah');
+console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food');
