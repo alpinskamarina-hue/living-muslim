@@ -1,6 +1,6 @@
 // «Фото еды»: the phone sends one food photo (already shrunk to ~1024 px JPEG); Claude names the dishes on it
 // with grams, a calorie range and macros. The photo is not stored anywhere: it lives only in this request.
-// Limit: 10 recognised photos a day per person (supabase/food-photo.sql); the owner has none.
+// Limit: 30 recognised photos a day per person (supabase/food-photo.sql); the owner has none.
 // Also «Корзина»: task 'price' (a price tag, Haiku, not counted) and task 'receipt' (a till receipt, counted).
 import { aiClient } from './_aicost.js';
 import { logUsage } from './_route.js';
@@ -9,7 +9,7 @@ import { take } from './_rl.js';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const MODEL = 'claude-sonnet-5-5';
-const DAILY_LIMIT = 10;
+const DAILY_LIMIT = 30; // the mini-app shows 3 a day without a plan, more with it (src/components/FoodApp.tsx)
 const MAX_B64 = 3_000_000; // ~2.2 MB image
 
 const client = aiClient('food'); // counted for «Оплаты» (api/_aicost.js)

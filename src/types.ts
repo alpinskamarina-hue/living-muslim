@@ -517,6 +517,30 @@ export interface FoodState {
   kcal?: number;
   /** What was eaten, typed in: day -> items. */
   log?: Record<string, FoodItem[]>;
+  /** «Питание» as a mini-app (13.12): the week plan made by AI, its settings, the Friday review. */
+  app?: FoodAppState;
+}
+
+export type PlanSlot = 'b' | 'l' | 'd' | 's';
+/** One meal of the week plan: slot, name, kcal, protein, ingredients; the recipe steps come when opened. */
+export interface PlanMeal { id: string; s: PlanSlot; n: string; k: number; p: number; ing: string[]; min?: number; steps?: string[]; portion?: string; ate?: boolean }
+export interface PlanDay { d: string; train?: boolean; fast?: boolean; note?: string; meals: PlanMeal[] }
+export interface FoodWeek { from: string; days: PlanDay[]; goal: string; shop: string[]; cost?: number; at: number }
+export interface FoodReview { week: string; title?: string; text: string; fix: string; ok?: boolean; at: number }
+export interface FoodAppState {
+  started?: string;
+  /** € a week for food, set by the person. */
+  budget?: number;
+  /** «Не ем»: free text given to the plan. */
+  avoid?: string;
+  fastPref?: 'mt' | 'white' | 'ram';
+  water?: boolean;
+  week?: FoodWeek;
+  review?: FoodReview;
+  /** Accepted fixes of past reviews, given to the next plan. */
+  fixes?: string[];
+  /** Waist and hips in cm by day. */
+  meas?: Record<string, { waist?: number; hips?: number }>;
 }
 
 export type FoodMode = 'mera' | 'lose' | 'sport' | 'keep' | 'preg' | 'feed';
