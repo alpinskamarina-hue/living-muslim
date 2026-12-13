@@ -815,6 +815,20 @@ section { padding: 56px 0; }
   .stage{max-height:290px}
   .ai-s .chat .ch,.ai-s .chat .mic{display:none}
 }
+.why-s{padding-top:52px;padding-bottom:44px;background:linear-gradient(#fbfaf6,#f6efe0)}
+.why-s h2 em{font-style:normal;color:var(--gold)}
+.why-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+@media(max-width:860px){.why-g{grid-template-columns:1fr;gap:10px}}
+.why-c{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;position:relative;display:grid;grid-template-columns:30px 1fr;column-gap:12px;align-items:start}.why-c p{grid-column:2}
+.why-c i{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--green);color:var(--gold-2);font-weight:800;font-size:14px;margin-bottom:0;grid-row:span 2}
+.why-c b{display:block;font-family:var(--f-serif);font-size:22px;line-height:1.15;margin-bottom:4px}.why-c p{margin:0;font-size:14.5px;color:var(--ink-2);line-height:1.5}
+.why-l{position:relative;margin:16px 0 0;background:var(--green);color:var(--cream);border-radius:22px;padding:20px 22px 18px;overflow:hidden}
+.why-q{position:absolute;right:14px;top:-18px;font-family:var(--f-serif);font-size:130px;color:var(--gold-2);opacity:.25;line-height:1}
+.why-h{margin:0 0 8px;font-size:12.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--gold-2)}
+.why-l blockquote{margin:0;font-family:var(--f-serif);font-size:21px;line-height:1.35;font-weight:600}
+.why-l figcaption{display:flex;gap:10px;align-items:center;margin-top:14px}.why-l figcaption small{display:block;font-size:13px;opacity:.75}
+.why-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#1b6b45;border:2px solid var(--gold-2);color:var(--gold-2);font-weight:800;flex:none}
+@media(min-width:861px){.why-l{max-width:820px}}
 </style>
 </head>
 <body>
@@ -926,6 +940,24 @@ section { padding: 56px 0; }
   </div>
 </section>
 
+<section class="why-s" id="why">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Зачем это нужно</span><span lang="en">Why it matters</span></p>
+    <h2><span lang="ru">Мы — то, что делаем <em>каждый день</em></span><span lang="en">We are what we do <em>every day</em></span></h2>
+    <p class="lead"><span lang="ru">Вера держится не на рывках, а на маленьких делах, которые повторяются.</span><span lang="en">Faith does not live on bursts of effort, but on small deeds that repeat.</span></p>
+    <div class="why-g">
+      <div class="why-c"><i>1</i><b><span lang="ru">Постоянство сильнее силы воли</span><span lang="en">Consistency beats willpower</span></b><p><span lang="ru">«Самые любимые дела у Аллаха — постоянные, даже если их мало». Пять намазов уже дают ритм дня, и мы привязываем к нему полезные дела.</span><span lang="en">“The most beloved deeds to Allah are the most consistent, even if small.” The five prayers already give your day a rhythm, and we tie good deeds to it.</span></p></div>
+      <div class="why-c"><i>2</i><b><span lang="ru">Маленький шаг меняет жизнь</span><span lang="en">A small step changes a life</span></b><p><span lang="ru">На 1% лучше каждый день, и через год ты в 37 раз сильнее. Не нужны идеальные дни, главное правило: не пропускай дважды.</span><span lang="en">1% better every day and in a year you are 37 times stronger. No perfect days needed, one rule: never miss twice.</span></p></div>
+      <div class="why-c"><i>3</i><b><span lang="ru">Вместе держаться легче</span><span lang="en">It is easier together</span></b><p><span lang="ru">Близкие видят только итог дня, делают дуа друг за друга и не дают бросить.</span><span lang="en">Your people see only your daily total, make dua for each other and do not let you give up.</span></p></div>
+    </div>
+    <figure class="why-l">
+      <span class="why-q" aria-hidden="true">“</span>
+      <p class="why-h"><span lang="ru">Почему мы сделали Living Muslim</span><span lang="en">Why we built Living Muslim</span></p>
+      <blockquote><span lang="ru">Я сам много раз начинал с понедельника и бросал. Приложения для привычек ничего не знают про намаз, а исламские приложения дают только время намаза и Коран. Мы сделали одно место, где вера, здоровье, семья и учёба растут вместе, без рекламы и без продажи данных.</span><span lang="en">I started on a Monday and gave up many times myself. Habit apps know nothing about prayer, and Islamic apps give only prayer times and the Quran. We built one place where faith, health, family and learning grow together, with no ads and no selling of data.</span></blockquote>
+      <figcaption><span class="why-av"><span lang="ru">И</span><span lang="en">I</span></span><span><b><span lang="ru">Ильгиз</span><span lang="en">Ilgiz</span></b><small><span lang="ru">основатель Living Muslim</span><span lang="en">founder of Living Muslim</span></small></span></figcaption>
+    </figure>
+  </div>
+</section>
 <section class="fr-s" id="free">
   <div class="wrap">
     <p class="eyebrow"><span lang="ru">Бесплатно навсегда</span><span lang="en">Free forever</span></p>
@@ -976,7 +1008,6 @@ section { padding: 56px 0; }
   <div class="wrap">
     <p class="eyebrow"><span lang="ru">Кем ты станешь</span><span lang="en">Who you will become</span></p>
     <h2><span lang="ru">Через год ты <em>другой человек</em></span><span lang="en">In a year you are <em>a different person</em></span></h2>
-    <p class="lead"><span lang="ru">Тот, кем ты всегда хотел стать. Не за один рывок, а маленькими шагами после каждого намаза.</span><span lang="en">The one you always wanted to be. Not in one leap, but in small steps after every prayer.</span></p>
     <div class="path">
       <svg class="curve" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="bcg" x1="0" x2="1"><stop offset="0" stop-color="#d9ad55" stop-opacity=".25"/><stop offset="1" stop-color="#d9ad55"/></linearGradient></defs><path d="M10 205 C 250 200, 420 170, 560 120 S 860 20, 990 12" fill="none" stroke="url(#bcg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"/></svg>
       <div class="st s1"><i>1</i><small><span lang="ru">День 1</span><span lang="en">Day 1</span></small><b><span lang="ru">«Я попробую»</span><span lang="en">“I will try”</span></b><p><span lang="ru">Один намаз вовремя и одно маленькое дело</span><span lang="en">One prayer on time and one small deed</span></p></div>
