@@ -11492,3 +11492,139 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .svs-mentor b { display: block; font-family: var(--f-display); font-size: 21px; margin: 3px 0; }
 .svs-mentor p { margin: 0; font-size: 13px; opacity: .9; line-height: 1.4; }
 .svs-mentor span.pr { display: inline-block; margin: 9px 6px 0 0; background: rgba(255, 255, 255, .12); border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+
+/* ── «Арабский» as its own app (13.12.2026): the umrah shell in the teal-and-gold tone of «Учёба», 4 keys ── */
+body.la-on .nav, body.la-on .fab { display: none; }
+body.la-on { background: #f4f1e6; }
+.la-app { --green: #1b6f6a; --green-2: #22867f; --green-soft: #e4efed; --um-glass: rgba(27, 111, 106, .05); --um-btn: rgba(27, 111, 106, .09); --um-nav-ink: #6b7c7a;
+  background: radial-gradient(120% 50% at 85% -5%, rgba(217, 173, 85, .2), transparent 60%), var(--bg); }
+.la-app.um-dk { --green: #123f4a; --green-2: #4fb3a9; --green-soft: #173f44; --bg: #0c2629; --surface: #123236; --surface-2: #163b40; --um-nav: #0a2023; --um-glass: rgba(255, 255, 255, .06); --um-btn: rgba(255, 255, 255, .09);
+  background: radial-gradient(120% 50% at 85% -5%, rgba(217, 173, 85, .14), transparent 60%), var(--bg); }
+.la-nav { grid-template-columns: repeat(4, 1fr); }
+.la-nav button.on { color: var(--green-2); }
+.la-nav button.on .k { background: linear-gradient(180deg, #2a8f88, #1b6f6a); box-shadow: 0 4px 0 #11504c, 0 6px 12px rgba(27, 111, 106, .35), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.la-nav button.on:active .k { box-shadow: 0 0 0 #11504c, 0 1px 2px rgba(27, 111, 106, .3), inset 0 2px 4px rgba(0, 0, 0, .2); }
+.la-app.um-dk .la-nav button.on { color: #e8c170; }
+.la-app.um-dk .la-nav button.on .k { background: linear-gradient(180deg, #e8c170, #b5832a); color: #1d1606; box-shadow: 0 4px 0 #7a5415, 0 6px 12px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .3); }
+/* on /arabic the bar sits under the content */
+.la-page { padding-bottom: 16px; min-height: 0; }
+.la-page .la-nav { position: static; transform: none; width: auto; margin: 16px -4px 0; border-radius: 18px; border: 1px solid var(--line); }
+.la-svc .sv-sess { padding: 0; }
+.la-top { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
+.la-x { width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; background: var(--um-btn); color: var(--ink); font-size: 17px; display: grid; place-items: center; }
+.la-ttl { flex: 1; min-width: 0; }
+.la-ttl b { display: block; font-family: var(--f-display); font-size: 22px; line-height: 1.1; }
+.la-ttl small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+.la-sk { background: var(--gold-soft); color: var(--um-gold-ink); font-weight: 800; font-size: 12px; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+.la-sk.btn { border: 0; }
+.la-lab { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 2px 8px; }
+.la-lab em { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--green-2); font-weight: 700; font-size: 12px; }
+.la-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 13px 14px; margin-bottom: 10px; color: var(--ink); }
+.la-card.la-dark { background: linear-gradient(150deg, #1b6f6a, #123f4a); color: #f3ead8; border: 0; }
+.la-dark small { color: #e8c170; font-weight: 800; font-size: 10.5px; letter-spacing: .07em; }
+.la-dark h3 { margin: 3px 0 4px; font-family: var(--f-display); font-size: 22px; font-weight: 700; line-height: 1.15; }
+.la-steps { margin: 0 0 4px; font-size: 12.5px; color: #dbe7e3; }
+.la-dark .lh-path { margin: 8px 0 10px; }
+.la-dark .lh-path i[data-st="c"] { background: #e8c170; }
+.la-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.la-btns .la-gold { flex: 1; min-width: 40%; }
+.la-gold { border: 0; border-radius: 999px; background: #e8c170; color: #1d1606; font-weight: 800; font-size: 14px; padding: 11px 14px; width: 100%; }
+.la-gold.ghost { background: transparent; color: #f3ead8; border: 1.5px solid rgba(255, 255, 255, .5); }
+.la-lock p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: #dbe7e3; }
+.la-note { display: block; margin-top: 8px; font-size: 11.5px; color: #dbe7e3; }
+.la-ban { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff8e8; border: 1px solid #f0d9a4; color: #8a5f18; border-radius: 12px; padding: 9px 12px; font-size: 12.5px; font-weight: 700; margin-bottom: 10px; }
+.la-ban button { border: 0; background: #e8c170; color: #1d1606; border-radius: 999px; padding: 5px 10px; font-weight: 800; font-size: 12px; }
+.la-ban.soft { background: var(--green-soft); border-color: transparent; color: var(--green-2); }
+.la-qd .ar-quran { margin: 0 0 4px; }
+.la-nud { width: 100%; text-align: left; display: flex; gap: 10px; align-items: flex-start; border: 0; background: var(--green-soft); color: var(--ink); border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin-top: 10px; }
+.la-nud b { color: var(--green-2); }
+.la-nud small { display: block; color: var(--ink-2); font-size: 11.5px; margin-top: 2px; }
+.la-av { width: 28px; height: 28px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f2d08a, #b5832a); }
+.la-q4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.la-q4 button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 9px 4px; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.la-q4 b { font-size: 20px; line-height: 1.2; color: var(--green-2); font-family: var(--f-ar), var(--f-display); }
+.la-hero { text-align: center; padding: 8px 0 4px; }
+.la-logo { display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: 19px; background: linear-gradient(160deg, #256a78, #123f4a); color: #fff; font-size: 40px; line-height: 1; box-shadow: 0 10px 26px rgba(18, 63, 74, .3); }
+.la-hero h2 { font-family: var(--f-display); font-size: 25px; margin: 12px 0 4px; }
+.la-hero p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+.la-opt { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+.la-opt b { display: block; font-size: 14.5px; }
+.la-opt small { color: var(--ink-2); font-size: 12px; }
+.la-opt[aria-pressed="true"] { border-color: var(--green-2); background: var(--green-soft); }
+.la-opt em { font-style: normal; color: var(--green-2); font-weight: 800; }
+.la-seg { display: flex; background: var(--um-btn); border-radius: 12px; padding: 3px; }
+.la-seg button { flex: 1; border: 0; background: none; color: var(--ink-2); padding: 8px 0; font-size: 13px; font-weight: 700; border-radius: 9px; }
+.la-seg button[aria-pressed="true"] { background: var(--surface); color: var(--green-2); box-shadow: 0 1px 3px rgba(60, 40, 10, .15); }
+.la-pri { display: block; width: 100%; margin-top: 14px; border: 0; border-radius: 999px; background: var(--green); color: #fff; font-weight: 800; font-size: 15px; padding: 13px; }
+.la-pri.sm { margin-top: 0; padding: 10px; font-size: 14px; }
+.la-pri:disabled { opacity: .5; }
+.la-c { text-align: center; }
+.la-w { width: 100%; }
+.la-lev { display: flex; gap: 6px; margin-bottom: 10px; }
+.la-lev span, .la-lev button { flex: 1; text-align: center; border: 0; border-radius: 10px; padding: 8px 0; font-size: 12px; font-weight: 800; background: var(--um-btn); color: var(--ink-2); }
+.la-lev .on { background: var(--green); color: #fff; }
+.la-lev .lock { opacity: .55; }
+.la-path { position: relative; padding-left: 24px; }
+.la-path:before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+.la-wk { position: relative; margin-bottom: 12px; }
+.la-wk:before { content: ""; position: absolute; left: -22px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); }
+.la-wk.d:before { background: var(--green); border-color: var(--green); }
+.la-wk.c:before { background: #e8c170; border-color: #b5832a; box-shadow: 0 0 0 4px var(--gold-soft); }
+.la-wk.lock { opacity: .55; }
+.la-wk b { display: block; font-size: 14.5px; }
+.la-wk small { display: block; color: var(--ink-2); font-size: 11.5px; line-height: 1.4; }
+.la-days { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+.la-days button { width: 30px; height: 30px; border: 0; border-radius: 9px; background: var(--um-btn); color: var(--ink-2); font-size: 12px; font-weight: 700; }
+.la-days button.o { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.la-days button.d { background: var(--green); color: #fff; }
+.la-days button.c { background: #e8c170; color: #1d1606; outline: 2px solid #b5832a; }
+.la-days button:disabled { opacity: .5; }
+.la-days .star { color: #b5832a; font-size: 16px; margin-left: 2px; }
+.la-row { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; }
+.la-row .la-abc { font-size: 28px; color: var(--green-2); line-height: 1; }
+.la-row b { display: block; font-size: 14px; }
+.la-row small { color: var(--ink-2); font-size: 12px; }
+.la-row em { font-style: normal; color: var(--ink-2); font-size: 20px; }
+.la-grow { flex: 1; min-width: 0; }
+.la-letters .ar-letter:first-child { border-top: 0; }
+.la-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.la-add input { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 16px; min-width: 0; }
+.la-add input[dir="rtl"] { font-family: var(--f-ar); font-size: 20px; }
+.la-add .la-pri { grid-column: 1 / 3; }
+.la-boxes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; align-items: end; height: 70px; }
+.la-boxes div { position: relative; border-radius: 7px 7px 3px 3px; background: var(--green-soft); }
+.la-boxes div.h { background: var(--green); }
+.la-boxes b { position: absolute; top: -17px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--ink); }
+.la-bl { display: grid; grid-template-columns: repeat(5, 1fr); font-size: 10px; color: var(--ink-2); text-align: center; margin: 4px 0 10px; }
+.la-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.la-chips button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; }
+.la-chips button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.la-wl .la-w { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.la-wa { border: 0; background: none; padding: 0; font-size: 22px; line-height: 1.4; color: var(--ink); min-width: 70px; text-align: right; }
+.la-wm { flex: 1; min-width: 0; font-size: 13.5px; }
+.la-wm small { display: block; color: var(--ink-2); font-size: 11px; }
+.la-tag { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 999px; background: var(--um-btn); color: var(--ink-2); white-space: nowrap; }
+.la-tag.quran { background: var(--green-soft); color: var(--green-2); }
+.la-tag.salah, .la-tag.mine { background: var(--gold-soft); color: var(--um-gold-ink); }
+.la-rm { border: 0; background: none; color: var(--ink-2); font-size: 20px; padding: 0 4px; }
+.la-ayat { font-family: var(--f-ar); font-size: 24px; line-height: 2; text-align: right; }
+.la-ay { display: inline; }
+.la-ay i { font-style: normal; font-size: 13px; color: var(--ink-2); margin: 0 6px; }
+.la-aw { border: 0; background: none; padding: 0 3px; margin: 0; font: inherit; color: var(--ink); border-radius: 6px; line-height: 1.5; }
+.la-aw.on { background: var(--gold-soft); color: var(--um-gold-ink); }
+.la-aw.pk { outline: 2px solid var(--green-2); }
+.la-selw { display: flex; align-items: center; gap: 10px; background: var(--green-soft); border-radius: 12px; padding: 8px 10px; margin: 8px 0 4px; font-size: 13px; }
+.la-selw .ar-txt { font-size: 24px; line-height: 1.3; }
+.la-selw b { display: block; }
+.la-selw small { color: var(--ink-2); font-size: 11.5px; }
+.la-salah { padding: 4px 14px; }
+.la-sp { border-top: 1px solid var(--line); }
+.la-sp:first-child { border-top: 0; }
+.la-sph { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; color: var(--ink); padding: 10px 0; }
+.la-sph b { display: block; font-size: 14px; }
+.la-sph small { color: var(--ink-2); font-size: 11.5px; }
+.la-sp .la-ayat { padding: 0 0 10px; }
+.la-more .la-seg { margin-bottom: 4px; }
+.la-sw { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 14px; border-top: 1px solid var(--line); margin: 6px 0; }
+.la-recs .rec-list { margin-top: 0; }
+@media (min-width: 900px) { body.la-on .rail { display: none; } }

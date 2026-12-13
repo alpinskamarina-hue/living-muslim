@@ -28,6 +28,7 @@ import { lazyNamed } from '../lazy';
 const Basket = lazyNamed(() => import('./Basket').then((m) => m.Basket));
 const Books = lazyNamed(() => import('./Books').then((m) => m.Books));
 const Languages = lazyNamed(() => import('./Languages').then((m) => m.Languages));
+const ArabicApp = lazyNamed(() => import('./ArabicApp').then((m) => m.ArabicApp));
 const Course = lazyNamed(() => import('./Course').then((m) => m.Course));
 const ArCourse = lazyNamed(() => import('./ArCourse').then((m) => m.ArCourse));
 const Health = lazyNamed(() => import('./Health').then((m) => m.Health));
@@ -138,6 +139,8 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [svcOpen, setSvcOpen] = useState<string | undefined>();
+  /** The surah the Arabic app asked to open («Открыть суру в Коране»). */
+  const [qSurah, setQSurah] = useState<number | undefined>();
   const svcMode = (m: SvcMode, r?: string) => { setSref(r); setUStart(undefined); if (m === 'videos') { setVref(r); setVcat(undefined); } setMode(m as Mode); };
   if (mode === 'prayer' && times) return <PrayerTimes state={state} times={times} back={backT} onBack={() => setMode('home')} />;
   if (mode === 'svc') return <Services state={state} update={update} today={today} times={times} avatar={avatar} umPinned={umPinned} umBadge={umBadge} onUmrah={onUmrah} openId={svcOpen}
@@ -145,11 +148,13 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'mentor') return <Mentor state={state} update={update} today={today} times={(times ?? null) as unknown as Record<string, Date> | null} back={backT} onExit={() => setMode('home')} />;
   if (mode === 'focus') return <Focus habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'meaning') return <Meaning state={state} update={update} habit={habit} onAsk={onAsk} onExit={() => setMode('home')} onFinish={markHabit} />;
-  if (mode === 'quran') return <Quran state={state} update={update} habitName={habit?.action} startSurah={start?.mode === 'quran' && start.ref ? Number(start.ref) : undefined} onExit={() => setMode('home')} onFinish={markHabit} />;
+  if (mode === 'quran') return <Quran state={state} update={update} habitName={habit?.action} startSurah={qSurah ?? (start?.mode === 'quran' && start.ref ? Number(start.ref) : undefined)} onExit={() => setMode('home')} onFinish={markHabit} />;
   // The whole course with all days, opened from «Языки» → «Все 30 уроков»: back goes to «Языки».
   if (mode === 'course') return <Course state={state} update={update} habitName={habit?.action} onExit={() => { setSref('en'); setMode('langs'); }} onFinish={(m) => { markHabit(m); setSref('en'); setMode('langs'); }} />;
   if (mode === 'course-ar') return <ArCourse state={state} update={update} habitName={habit?.action} onExit={() => { setSref('ar'); setMode('langs'); }} onFinish={(m) => { markHabit(m); setSref('ar'); setMode('langs'); }} />;
-  if (mode === 'langs') return <Languages state={state} update={update} habitName={habit?.action} initial={sref === 'ar' || sref === 'en' ? sref : undefined} onExit={() => { setSref(undefined); setMode('home'); }} onFinish={markHabit} onCourse={() => setMode('course')} onCourseAr={() => setMode('course-ar')} onVideos={() => { setVref(undefined); setVcat('lang'); setMode('videos'); }} />;
+  // 13.12.2026: Arabic is its own app (Сегодня · Путь · Слова · Коран); «Языки» keeps English and the word-card languages.
+  if (mode === 'langs' && sref === 'ar') return <ArabicApp state={state} update={update} today={today} habitName={habit?.action} onExit={() => { setSref(undefined); setMode('home'); }} onFinish={markHabit} onQuran={(n) => { setQSurah(n); setMode('quran'); }} onMentor={() => setMode('mentor')} />;
+  if (mode === 'langs') return <Languages state={state} update={update} habitName={habit?.action} initial={sref === 'ar' || sref === 'en' ? sref : undefined} onArabic={() => setSref('ar')} onExit={() => { setSref(undefined); setMode('home'); }} onFinish={markHabit} onCourse={() => setMode('course')} onCourseAr={() => setMode('course-ar')} onVideos={() => { setVref(undefined); setVcat('lang'); setMode('videos'); }} />;
   if (mode === 'books') return <Books state={state} update={update} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'health') return <Health state={state} update={update} today={today} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'sadaqa') return <Sadaqa state={state} update={update} today={today} startSub={sref === 'gift' || sref === 'zakat' ? sref : undefined} onExit={() => setMode('home')} />;

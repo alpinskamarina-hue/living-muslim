@@ -471,7 +471,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
 }
 
 /** Plans after the free days (prices are placeholders until Ильгиз decides; no real charge yet). */
-function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; title: string; onTry: () => void; onClose: () => void; onPaid: () => void }) {
+export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; title: string; onTry: () => void; onClose: () => void; onPaid: () => void }) {
   const isAll = id === 'all';
   const m = META[id];
   const p = isAll ? {} : m?.price ?? {};
@@ -498,7 +498,7 @@ function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; title: st
       <div className="dim" onClick={onClose} />
       <div className="sheet svt-menu svs-pay" role="dialog" aria-label={_t("Тариф")}>
         <div className="grab" />
-        <div className="svt-mh">{isAll ? <SvcIcon k="courses" size={40} /> : <SvcIcon k={ik(id)} size={40} />}<span><b>{isAll ? _t("Всё включено") : title}</b><small>{fresh ? _tj("Первые {0} дня бесплатно, потом по выбору", TRIAL_DAYS) : isAll ? _t("Все премиум-сервисы сразу") : _t("Пробные дни закончились. Выбери тариф")}</small></span></div>
+        <div className="svt-mh">{isAll ? <SvcIcon k="courses" size={40} /> : <SvcIcon k={ik(id)} size={40} />}<span><b>{isAll ? _t("Всё включено") : title}</b><small>{fresh ? _tj("Первые {0} дня бесплатно, потом по выбору", TRIAL_DAYS) : isAll ? _t("Все премиум-сервисы сразу") : (trialLeft(id) ?? 0) > 0 ? _tj("Бесплатно ещё {0} дн., потом по выбору", trialLeft(id)) : _t("Пробные дни закончились. Выбери тариф")}</small></span></div>
         {!isAll && p.m ? opt('m', isMentor ? _t("Наставник") : _t("Месяц"), p.m, isMentor ? _t("в месяц, к любым сервисам") : undefined) : null}
         {!isAll && p.q ? opt('q', _t("3 месяца"), p.q, _tj("Выгоднее: {0} в месяц", eur(Math.round((p.q / 3) * 100) / 100))) : null}
         {!isAll && p.y ? opt('y', _t("Год"), p.y, _t("Выгоднее на треть")) : null}

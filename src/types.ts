@@ -312,6 +312,8 @@ export interface Card {
   tr?: string; // pronunciation (IPA) found for a word the person added
   /** Course lesson the phrase came from (0-based day), so the word list can say «день 6». */
   day?: number;
+  /** Where the word came from: q = tapped in the Quran tab of the Arabic app, s = the words of the prayer. */
+  src?: 'q' | 's';
 }
 
 export interface LangState {
@@ -321,6 +323,8 @@ export interface LangState {
   lvl?: Record<string, number>;
   /** Days with a finished lesson, per language: the streak on the language screen. */
   days?: Record<string, string[]>;
+  /** Minutes a day the learner chose (Arabic mini-app, 13.12.2026): 5 · 10 · 15 · 30 · 45. */
+  mins?: Record<string, number>;
 }
 
 export interface SleepLog { bed: string; wake: string; q: 1 | 2 | 3 }

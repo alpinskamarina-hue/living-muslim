@@ -36,15 +36,17 @@ interface Props {
   /** «Занятие на сегодня»: one stream of steps instead of tabs and day chips; `reviewed` = words repeated before. */
   flow?: boolean;
   reviewed?: number;
+  /** Open on this step (the Arabic app's «Говори» and «Буквы» shortcuts). */
+  startTab?: 'letters' | 'lesson' | 'dialog' | 'cards' | 'speak';
 }
 /** Days open on /arabic without signing in. */
 export const AR_FREE_DAYS = 3;
 
-export function ArCourse({ state, update, habitName, onExit, onFinish, page, gate, flow, reviewed }: Props) {
+export function ArCourse({ state, update, habitName, onExit, onFinish, page, gate, flow, reviewed, startTab }: Props) {
   const c = state.courseAr ?? EMPTY;
   const setC = (fn: (x: C) => C) => update((s) => ({ ...s, courseAr: fn(s.courseAr ?? EMPTY) }));
   const [day, setDay] = useState(c.day);
-  const [tab, setTab] = useState<Tab>(c.day < LETTERS.length ? 'letters' : 'lesson');
+  const [tab, setTab] = useState<Tab>(startTab ?? (c.day < LETTERS.length ? 'letters' : 'lesson'));
   const [slow, setSlow] = useState(false);
   const [finish, setFinish] = useState(false);
   const chips = useRef<HTMLDivElement>(null);
