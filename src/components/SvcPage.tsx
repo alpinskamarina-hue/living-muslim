@@ -35,6 +35,8 @@ import { hasGmaps } from '../gmaps';
 import { Zakat } from './Zakat';
 import { ZakatFaq } from './ZakatFaq';
 import { SvcAbout } from './SvcAbout';
+import { useNikahAppReady } from '../nikahApp';
+const NikahApp = lazyNamed(() => import('./NikahApp').then((m) => m.NikahApp));
 import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
@@ -175,6 +177,7 @@ export function SvcPage({ route }: { route: Route }) {
   const [ask, setAsk] = useState(false);
   const [need, setNeed] = useState(false);
   const [me, setMe] = useState(authMe());
+  const nikahApp = useNikahAppReady();
   const [from, setFrom] = useState('');
   const key = route.s === 'course' ? 'courses' : route.s;
   // The theme as in the app (05.12.2026, Nasim): «после Магриба», light, dark or like the phone; switch in the header.
@@ -299,6 +302,12 @@ export function SvcPage({ route }: { route: Route }) {
     : route.s === 'ask' ? _t("Спроси про намаз, Коран, привычки или Рамадан. Ответы ИИ, не фетва.")
     : route.s === 'nikah' ? _t("Путь к никаху по сунне: анкета с именем по желанию, вали по выбору сестры, анкеты рядом с тобой и шаги до никаха.")
     : _t("Короткие тесты: 3 минуты, ответы видишь только ты.");
+
+  // 13.12.2026 (Ильгиз: «должно смотреться как нормальное приложение»): a signed-in person on /nikah gets the mini-app
+  // on the whole screen, with no service header or «О сервисе» under it; those words live inside the app («О приложении»).
+  if (route.s === 'nikah' && nikahApp && me && !(route.k && (route.k.startsWith('wali/') || route.k.startsWith('a/'))) && (!route.k || route.k === 'my')) {
+    return <div className="sv-app"><NikahApp onExit={() => { track('nikah', 'open_app'); location.href = '/app/'; }} /></div>;
+  }
 
   return (
     <div className={`hp sv${SESS.includes(route.s) && !(route.s === 'ramadan' && route.k) ? ' sv-wide' : ''}${(route.s === 'ramadan' && route.k) || route.s === 'dua' || route.s === 'namaz' ? ' rmc-page' : ''}${route.s === 'nikah' ? ' sv-nikah' : ''}`}>

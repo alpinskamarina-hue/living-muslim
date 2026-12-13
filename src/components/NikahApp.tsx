@@ -18,6 +18,8 @@ import {
   type NkCard2, type NkFilter, type NkMsg, type NkRoom, type NkSort, type NkToday, type NkViews, type Stage,
 } from '../nikahApp';
 import { meRpc } from '../cloud';
+import { SvcAbout } from './SvcAbout';
+import { LANG } from '../i18n';
 
 // Никах как мини-приложение «от анкеты до никаха» (mockup approved by Ильгиз 13.12.2026). Four tabs: Сегодня (what is new
 // and the next step), Анкеты (filters, sort, trust badges), Знакомства (rooms inside the app: 10 questions by turns, the
@@ -25,7 +27,7 @@ import { meRpc } from '../cloud';
 // The pair walks the stages знакомство → встреча семей → истихара → никах → «мы заключили никах». Server: supabase/nikah-app.sql.
 
 type Tab = 'today' | 'cards' | 'rooms' | 'my';
-type View = { k: 'home' } | { k: 'wizard' } | { k: 'card'; c: NkCard2 } | { k: 'room'; id: string } | { k: 'stages'; id: string } | { k: 'views' } | { k: 'wali' } | { k: 'tool'; t: 'test' | 'questions' | 'istikhara' | 'checklist' };
+type View = { k: 'home' } | { k: 'wizard' } | { k: 'card'; c: NkCard2 } | { k: 'room'; id: string } | { k: 'stages'; id: string } | { k: 'views' } | { k: 'wali' } | { k: 'tool'; t: 'test' | 'questions' | 'istikhara' | 'checklist' } | { k: 'about' };
 const SVC = 'nikah';
 const KM = (): [number, string][] => [[30, _t("мой город")], [100, _t("до 100 км")], [800, _t("моя страна")], [0, _t("весь мир")]];
 
@@ -97,6 +99,9 @@ export function NikahApp({ onExit, page }: Props) {
     </div></div>;
   }
 
+  // «О приложении» (13.12.2026, Ильгиз): the words «о никахе в Living Muslim» live here, not under the app.
+  if (view.k === 'about') return <div className={cls}>{top(_t("О приложении"), _t("Никах в Living Muslim"), home)}<About /></div>;
+
   // No profile yet: the door.
   if (!mine) {
     const asks = me.wards.filter((w) => !w.ok);
@@ -122,6 +127,7 @@ export function NikahApp({ onExit, page }: Props) {
           </div>
         </div>
         <p className="tiny la-c">{_t("Имя не показывается никому. Фото только по твоему выбору, контакт только по обоюдному решению. Анкеты проверяет Мухтасиб.")}</p>
+        <button type="button" className="link-btn nk-aboutlink" onClick={() => setView({ k: 'about' })}>{_t("О приложении")}</button>
       </div>
     );
   }
@@ -133,7 +139,7 @@ export function NikahApp({ onExit, page }: Props) {
       {tab === 'today' && <TodayTab me={me} mine={mine} m2={m2} today={today} g={g} top={top} onCards={() => setTab('cards')} onRooms={() => setTab('rooms')} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} onWali={() => setView({ k: 'wali' })} onPay={openPay} acc={acc} />}
       {tab === 'cards' && <CardsTab mine={mine} g={g} top={top} paid={paid} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} onPay={openPay} />}
       {tab === 'rooms' && <RoomsTab g={g} top={top} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onPay={openPay} onWali={() => setView({ k: 'wali' })} />}
-      {tab === 'my' && <MyTab me={me} mine={mine} m2={m2} today={today} g={g} top={top} paid={paid} acc={acc} onEdit={() => setView({ k: 'wizard' })} onViews={() => setView({ k: 'views' })} onTool={(t) => setView({ k: 'tool', t })} onPay={openPay} onTry={tryFree} onWali={() => setView({ k: 'wali' })} onCards={() => setTab('cards')} />}
+      {tab === 'my' && <MyTab me={me} mine={mine} m2={m2} today={today} g={g} top={top} paid={paid} acc={acc} onEdit={() => setView({ k: 'wizard' })} onViews={() => setView({ k: 'views' })} onTool={(t) => setView({ k: 'tool', t })} onPay={openPay} onTry={tryFree} onWali={() => setView({ k: 'wali' })} onCards={() => setTab('cards')} onAbout={() => setView({ k: 'about' })} />}
 
       <nav className="um-nav la-nav" aria-label={_t("Никах")}>
         {NAV.map((n) => (
@@ -590,9 +596,9 @@ function ViewsMe({ top, onBack, onCard, onPay }: { top: Top; onBack: () => void;
 }
 
 // ── Мой никах ──
-function MyTab({ me, mine, m2, today, g, top, paid, acc, onEdit, onViews, onTool, onPay, onTry, onWali, onCards }: {
+function MyTab({ me, mine, m2, today, g, top, paid, acc, onEdit, onViews, onTool, onPay, onTry, onWali, onCards, onAbout }: {
   me: NonNullable<ReturnType<typeof useNikahMe>>; mine: NkMine; m2: NkMine2 | null; today: NkToday | null; g: 'm' | 'f'; top: Top; paid: boolean; acc: ReturnType<typeof access>;
-  onEdit: () => void; onViews: () => void; onTool: (t: 'test' | 'questions' | 'istikhara' | 'checklist') => void; onPay: () => void; onTry: () => void; onWali: () => void; onCards: () => void;
+  onEdit: () => void; onViews: () => void; onTool: (t: 'test' | 'questions' | 'istikhara' | 'checklist') => void; onPay: () => void; onTry: () => void; onWali: () => void; onCards: () => void; onAbout: () => void;
 }) {
   const [selfie, setSelfie] = useState<'' | 'busy' | 'yes' | 'no' | 'unsure' | 'nopic' | 'limit' | 'net' | 'signin'>('');
   const [boost, setBoost] = useState('');
@@ -654,8 +660,33 @@ function MyTab({ me, mine, m2, today, g, top, paid, acc, onEdit, onViews, onTool
         <button type="button" className="link-btn" onClick={async () => { await saveFull(mine, m2, { active: !mine.active }); void refreshNikah(); void refreshMine2(); }}>{mine.active ? _t("Скрыть анкету") : _t("Показать анкету")}</button>
         <button type="button" className="link-btn cg-del" onClick={async () => { if (confirm(_t("Удалить анкету и все предложения к ней?"))) { await deleteNikah(); void refreshNikah(); } }}>{_t("Удалить анкету")}</button>
       </div>
+      <button type="button" className="la-card nk-row" onClick={onAbout}><b>{_t("О приложении")}</b><small>{_t("Как это устроено, правила, приватность, язык")}</small><i>›</i></button>
       <p className="tiny la-c">{_t("🔒 Имя не показывается никому. Фото только по твоему выбору, контакт только по обоюдному решению. Сообщения комнат видят только её участники; жалоба уходит Мухтасибу.")}</p>
     </>
+  );
+}
+
+/** «О приложении»: the service words (SvcAbout, the same as the server noscript), rules, privacy, language, Living Muslim. */
+function About() {
+  const onSvc = /\/nikah(\/|$)/.test(location.pathname);
+  const lang = (l: 'ru' | 'en') => {
+    if (l === LANG) return;
+    try { localStorage.setItem('lm.halal.lang', l); } catch { /* */ }
+    location.href = l === 'en' ? '/en/nikah' : '/nikah';
+  };
+  return (
+    <div className="nk-abt">
+      <SvcAbout s="nikah" />
+      <div className="la-card nk-aboutlinks">
+        {onSvc && <div className="nk-langrow"><b>{_t("Язык")}</b><div className="la-seg" role="group"><button type="button" aria-pressed={LANG === 'ru'} onClick={() => lang('ru')}>RU</button><button type="button" aria-pressed={LANG === 'en'} onClick={() => lang('en')}>EN</button></div></div>}
+        <a href="/rules">{_t("Правила сообщества")}<i>›</i></a>
+        <a href="/privacy">{_t("Приватность")}<i>›</i></a>
+        <a href="/terms">{_t("Условия")}<i>›</i></a>
+        <a href="/contacts">{_t("Написать нам")}<i>›</i></a>
+      </div>
+      {onSvc && <button type="button" className="la-card nk-row" onClick={() => { location.href = "/app/"; }}><b>{_t("Это часть Living Muslim")}</b><small>{_t("Намаз, привычки, Коран и круги в одном приложении")}</small><i>›</i></button>}
+      <p className="tiny la-c">{_t("Анкеты проверяет Мухтасиб. Только с 18 лет.")}</p>
+    </div>
   );
 }
 
