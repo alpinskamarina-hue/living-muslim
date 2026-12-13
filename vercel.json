@@ -373,6 +373,10 @@
     },
     {
       "source": "/umrah",
+      "destination": "/umrah.html"
+    },
+    {
+      "source": "/umrah/app",
       "destination": "/api/hit?svc=page&s=umrah"
     },
     {
@@ -425,6 +429,10 @@
     },
     {
       "source": "/en/umrah",
+      "destination": "/en/umrah.html"
+    },
+    {
+      "source": "/en/umrah/app",
       "destination": "/api/hit?svc=page&s=umrah&en=1"
     },
     {
