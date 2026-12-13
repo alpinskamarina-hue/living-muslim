@@ -145,6 +145,11 @@ const LANG_LANDINGS = {
     ru: { title: 'Книги с ИИ: читай и помни — пересказ глав, карточки, карта книги · Living Muslim', desc: 'Читай свои книги PDF, EPUB, TXT и свободную библиотеку по 10 минут в день: пересказ главы, главное, карта книги, 3 вопроса и карточки для повторения, «Спросить» по книге. Читалка бесплатно.', og: 'Книги с ИИ: читай и помни · Living Muslim' },
     en: { title: 'Books with AI: read and remember — chapter retellings, cards, book map · Living Muslim', desc: 'Read your own PDF, EPUB, TXT books and the free library 10 minutes a day: chapter retellings, key points, a book map, 3 questions and review cards, Ask about the book. The reader is free.', og: 'Books with AI: read and remember · Living Muslim' },
   },
+  workout: {
+    langs: ['ru', 'en'], icon: ['Тренировки', 'Workouts'], svcName: ['Тренировки', 'Workouts'], signedApp: true,
+    ru: { title: 'Тренировки дома по 12 минут: таймер с голосом, «как правильно», серия недели · Living Muslim', desc: 'Сила для поклонения, семьи и работы: тренировки дома без инвентаря по 12 минут, таймер говорит голосом, живое фото «как правильно», цель недели и серия, мягкие тренировки для сестёр, сон, вода и посты сунны. Бесплатно.', og: 'Тренировки дома по 12 минут · Living Muslim' },
+    en: { title: 'Home workouts in 12 minutes: a voice timer, “how to do it”, a weekly streak · Living Muslim', desc: 'Strength for worship, family and work: home workouts with no equipment in 12 minutes, a timer that speaks, live photos of how to do it, a weekly goal and streak, gentle workouts for sisters, sleep, water and sunnah fasts. Free.', og: 'Home workouts in 12 minutes · Living Muslim' },
+  },
   english: {
     langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
     ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. 3 дня бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
@@ -197,4 +202,4 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${readFileSync(`landing/${svc}-section.html`, 'utf8')}</main>\n${tail}`));
   }
 }
-console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food, /books');
+console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food, /books, /workout');

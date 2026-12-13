@@ -251,7 +251,7 @@ export function servicesSpec(): ShareSpec {
 export function workoutResSpec(wn: number, goal: number): ShareSpec {
   const h = _tj("{0} из {1} тренировок на этой неделе", wn, goal);
   return {
-    ...workoutSpec(), q: { rw: `${wn}-${goal}` }, head: _t("Поделиться тренировкой"),
+    ...workoutSpec(), k: 'app', q: { rw: `${wn}-${goal}` }, head: _t("Поделиться тренировкой"),
     body: <><b className="sv-pc-h">{h}</b><small>{_t("12 минут дома, таймер и голос. Попробуй сам, без входа.")}</small></>,
     text: _tj("{0}, по 12 минут дома. Попробуй со мной:", h),
   };
