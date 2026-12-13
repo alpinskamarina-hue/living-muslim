@@ -18,6 +18,8 @@ begin
   begin execute 'select count(*) from safir_items where status in (''plan'', ''ready'') or (status = ''script'' and kind = ''tg'')' into n; w := w || jsonb_build_object('safir', n); exception when others then null; end;
   -- Кутуби: books that wait for the owner's shelf choice.
   begin execute 'select count(*) from kutubi_books where status = ''wait''' into n; w := w || jsonb_build_object('kutubi', n); exception when others then null; end;
+  -- Муаллим: courses assembled and waiting for «Опубликовать».
+  begin execute 'select count(*) from muallim_jobs where status = ''review'' and prog >= 100' into n; w := w || jsonb_build_object('muallim', n); exception when others then null; end;
   -- Мухтасиб: cases that wait for the owner's decision.
   begin execute 'select count(*) from mh_items where status = ''wait''' into n; w := w || jsonb_build_object('muhtasib', n); exception when others then null; end;
   -- Рашид: task drafts that wait for «Отправить» (only while he is hired).

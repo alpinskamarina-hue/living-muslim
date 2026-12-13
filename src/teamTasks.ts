@@ -6,7 +6,7 @@ import { RS_GEN, RS_TO, rsAnswerable, rsFrom, type RashidState, type RsTask, typ
 export type TkCol = 'wait' | 'work' | 'done';
 export const TK_COL: Record<TkCol, string> = { wait: 'Ждёт', work: 'В работе', done: 'Сделано' };
 /** Assistants that tasks can go to, in the order of «Команда». */
-export const TK_AGENTS: RsTo[] = ['hakim', 'rashid', 'katiba', 'khazin', 'amin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi'];
+export const TK_AGENTS: RsTo[] = ['hakim', 'rashid', 'katiba', 'khazin', 'amin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim'];
 const SHE = new Set<string>(['katiba']);
 const DAY = 86400000;
 /** The same rule as Хадиджа's line (api/_rashid_tasks.js stuckLine): sent or taken more than 3 days ago, not done. */

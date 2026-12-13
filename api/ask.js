@@ -25,6 +25,7 @@ import { khabarOwner } from './_khabar.js';
 import { bashirOwner } from './_bashir.js';
 import { safirOwner } from './_safir.js';
 import { kutubiOwner } from './_kutubi.js';
+import { muallimOwner } from './_muallim.js';
 import { rashidOwner } from './_rashid.js';
 import { agentAsk } from './_agent_ask.js';
 import { taskRun } from './_task_run.js';
@@ -47,7 +48,7 @@ const MAX_CHARS = 4000;
 const client = aiClient('app');
 // Which client (source of spending) a task's «Проба» uses: the one its own code uses.
 const SRC_OF = { 'hakim.blog': 'blog', 'agent.ask': 'hq', 'learn.read': 'learn', 'khabar.rv': 'rashid' };
-const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), safir: aiClient('safir'), kutubi: aiClient('kutubi'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost'), khazin: aiClient('khazin'), learn: aiClient('learn'), mentor: aiClient('app') };
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), safir: aiClient('safir'), kutubi: aiClient('kutubi'), muallim: aiClient('muallim'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost'), khazin: aiClient('khazin'), learn: aiClient('learn'), mentor: aiClient('app') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -100,18 +101,19 @@ const ASK_HAKIM = {
 // new assistant added there is reachable from her chat with no change here.
 // Хадиджа asks every assistant (09.12.2026, «Команда Штаба», mockup /mnt/project-files/team-structure/mockup.png screen 2).
 // hakim, fb, amin, khazin answer through teamAnswer (api/_hakim.js); the rest through their own «Спросить» (api/_agent_ask.js).
-const TEAM_WHO = ['hakim', 'fb', 'amin', 'khazin', 'katiba', 'khabar', 'bashir', 'safir', 'kutubi', 'rashid', 'muhtasib'];
+const TEAM_WHO = ['hakim', 'fb', 'amin', 'khazin', 'katiba', 'khabar', 'bashir', 'safir', 'kutubi', 'muallim', 'rashid', 'muhtasib'];
 const VIA_HAKIM = new Set(['hakim', 'fb', 'amin', 'khazin']);
 const TEAM_MORE = `- [khabar] Хабар, the news of the Muslim world (Living Muslim News): items, what waits for the owner's «Опубликовать».
 - [bashir] Башир, the marketer: finds questions of people in social networks and writes replies; the owner posts them himself.
 - [safir] Сафир, the social accounts (Instagram Reels, YouTube Shorts, the Telegram channel): the weekly plan, videos that wait for «Опубликовать».
 - [kutubi] Кутуби, the librarian: books from the owner's Telegram and open libraries, the rights check, two shelves.
+- [muallim] Муаллим, the teacher: makes our own short video courses (text, voice, pictures, video) from books and expert videos; a course goes to people only after the owner's «Опубликовать».
 - [rashid] Рашид, SEO and GEO: Google, AI search, the articles of the blog, tasks for the team.
 - [muhtasib] Мухтасиб, the moderator: complaints, nikah profiles, guides, halal signs, posts; decisions wait for the owner.`;
-const TEAM_NAME = { katiba: 'Марьям Катиба', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', rashid: 'Рашид', muhtasib: 'Мухтасиб' };
+const TEAM_NAME = { katiba: 'Марьям Катиба', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', rashid: 'Рашид', muhtasib: 'Мухтасиб' };
 
 // «@Сафир …» / «Сафир, …» at the start of the owner's question in «Штаб» → «Спросить».
-const TEAM_STEM = [['katiba', /^(катиб|марьям катиб)/i], ['khabar', /^хабар/i], ['bashir', /^башир/i], ['safir', /^сафир/i], ['kutubi', /^кутуби/i], ['rashid', /^рашид/i], ['muhtasib', /^мухтасиб/i]];
+const TEAM_STEM = [['katiba', /^(катиб|марьям катиб)/i], ['khabar', /^хабар/i], ['bashir', /^башир/i], ['safir', /^сафир/i], ['kutubi', /^кутуби/i], ['muallim', /^муаллим/i], ['rashid', /^рашид/i], ['muhtasib', /^мухтасиб/i]];
 function teamWhoNamed(q) {
   const t = String(q || '').trim().replace(/^@/, '');
   for (const [id, re] of TEAM_STEM) if (re.test(t)) return id === 'katiba' ? null : id; // Катиба answers in teamAnswer with her data
@@ -215,7 +217,7 @@ async function serverTool(c, token, said = true) {
     }
     if (c.name === 'katiba_stats') return JSON.stringify(await katibaStats(token) ?? { error: 'only owner' });
     if (c.name === 'kh_today') {
-      const [kh, kt, kb, sf, kt2, mh, rs] = await Promise.all([
+      const [kh, kt, kb, sf, kt2, mh, rs, mu] = await Promise.all([
         rpc('lm_kh_state', {}, token).then((r) => r.body).catch(() => null),
         rpc('lm_katiba_list', { p_days: 3 }, token).then((r) => r.body).catch(() => null),
         rpc('lm_khabar_state', { p_days: 2 }, token).then((r) => r.body).catch(() => null),
@@ -223,6 +225,7 @@ async function serverTool(c, token, said = true) {
         rpc('lm_kutubi_state', { p_days: 7 }, token).then((r) => r.body).catch(() => null),
         rpc('lm_mh_state', { p_days: 1 }, token).then((r) => r.body).catch(() => null),
         rpc('lm_rashid_state', { p_days: 1 }, token).then((r) => r.body).catch(() => null),
+        rpc('lm_muallim_state', { p_days: 30 }, token).then((r) => r.body).catch(() => null),
       ]);
       if (!kh) return 'error: khadija.sql ещё не запущен или нет прав';
       const t1 = (x) => String(x || '').split('\n')[0].slice(0, 140);
@@ -236,6 +239,7 @@ async function serverTool(c, token, said = true) {
           ...((sf?.items || []).filter(safirWaits).map((x) => ({ agent: 'safir', id: x.id, kind: x.kind, status: x.status, at: x.at, text: t1(x.topic || x.script?.title || x.idea), acts: x.status === 'plan' ? 'plan_ok | skip' : 'go | skip' }))),
           ...((kt2?.books || []).filter((x) => x.status === 'wait').map((x) => ({ agent: 'kutubi', id: x.id, text: t1(`${x.title}${x.author ? ` — ${x.author}` : ''}`), lic: x.lic, lic_why: t1(x.lic_why), acts: x.lic === 'free' || x.lic === 'perm' ? 'mine | all | off' : 'mine | off' }))),
           ...((mh?.wait || []).map((x) => ({ agent: 'muhtasib', id: x.id, src: x.src, sev: x.sev, label: x.label, did: x.did, text: t1(x.note), propose: x.propose, acts: 'restore | warn | mute7 | later (block and delete only by his button)' }))),
+          ...((mu?.courses || []).filter((x) => x.status === 'review' && Number(x.prog) >= 100).map((x) => ({ agent: 'muallim', id: x.id, kind: x.kind, text: t1(x.title || x.topic), checked: x.checked, acts: 'only by his button «Опубликовать» in the room of Муаллим (a faith course needs «Проверено» first)' }))),
           ...((rs?.cfg?.hired ? rs?.tasks?.list || [] : []).filter((x) => x.st === 'new').map((x) => ({ agent: 'rashid', id: x.id, to: x.to, text: t1(x.t), acts: 'send | no' }))),
         ].slice(0, 60),
       }).slice(0, 12000);
@@ -403,7 +407,7 @@ export default async function handler(req, res) {
 
   // Пауза помощников (Штаб → Команда, api/_pause.js): «run now» and model work of a paused assistant are refused;
   // the buttons on what it already made (publish, send, approve) still work.
-  const PAUSE_ACTS = { hakim: null, hq: null, katiba: ['morning', 'new', 'rewrite'], amin: ['check', 'redraft'], khazin: ['check', 'digest'], khabar: ['run', 'digest', 'check', 'rewrite', 'translate'], bashir: ['run', 'fix'], safir: ['plan', 'replan', 'preview', 'run', 'fix', 'redo', 'shoot', 'igfit', 'fit'], kutubi: ['find', 'task', 'sort'], rashid: ['run', 'chat'], muhtasib: ['run'] };
+  const PAUSE_ACTS = { hakim: null, hq: null, katiba: ['morning', 'new', 'rewrite'], amin: ['check', 'redraft'], khazin: ['check', 'digest'], khabar: ['run', 'digest', 'check', 'rewrite', 'translate'], bashir: ['run', 'fix'], safir: ['plan', 'replan', 'preview', 'run', 'fix', 'redo', 'shoot', 'igfit', 'fit'], kutubi: ['find', 'task', 'sort'], muallim: ['order', 'ideas', 'redo', 'redo_lesson', 'retry', 'allow'], rashid: ['run', 'chat'], muhtasib: ['run'] };
   if (b.op in PAUSE_ACTS && (PAUSE_ACTS[b.op] === null || PAUSE_ACTS[b.op].includes(b.act))) {
     const agent = b.op === 'hq' ? 'khadija' : b.op;
     const p = await pausedNow(agent);
@@ -448,6 +452,8 @@ export default async function handler(req, res) {
   if (b.op === 'safir') return safirOwner(res, b, token, AI.safir, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
   // «Штаб» → Кутуби (библиотекарь): подключить Telegram, проверить связь, «Найти книги», задача сейчас (api/_kutubi.js).
   if (b.op === 'kutubi') return kutubiOwner(res, b, token, AI.kutubi, process.env.PUSH_SECRET);
+  // «Штаб» → Муаллим (учитель): заказ курса, проверка уроков, «Опубликовать», правила (api/_muallim.js).
+  if (b.op === 'muallim') return muallimOwner(res, b, token, AI.muallim, process.env.PUSH_SECRET);
   // «Спросить» in the room of one assistant (Хадиджа, Катиба, Амин, Хазин, Хабар, Башир, Мухтасиб): api/_agent_ask.js.
   if (b.op === 'agent') return agentAsk(res, b, token, AI);
   // A task on the team's list: the one it is for answers it by itself, with a fresh check (api/_task_run.js, 08.12.2026).

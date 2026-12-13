@@ -96,6 +96,7 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
   add({ id: 'new', ic: 'sunrise', title: _t("Новый путь"), sub: state.newpath?.on ? _tj("День {0} из 40", pathNow(state, today).day) : _t("Для новых мусульман"), open: () => openPath({ v: 'list' }), spec: newPathSpec });
   add({ id: 'tests', ic: 'test', title: _t("Тесты"), sub: _t("Что труднее, умра, намаз"), open: () => onMode('tests') });
   add({ id: 'mentor', ic: 'mentor', title: _t("Наставник"), sub: state.mentor?.on ? (state.mentor.goal || _t("Ведёт твой план")) : _t("Личный помощник ведёт твой план"), open: () => onMode('mentor') });
+  add({ id: 'videos', ic: 'courses', title: _t("Курсы"), sub: _t("Короткие видеоуроки, вера бесплатно"), open: () => onMode('videos') });
   add({ id: 'books', ic: 'books', title: _t("Книги с ИИ"), sub: state.books?.length ? _tj("На полке: {0}", state.books.length) : _t("Свои книги и пересказ глав"), open: () => onMode('books') });
   if (c.onHalal) add({ id: 'halal', ic: 'scan', title: _t("Халяль-сканер"), sub: hN ? _tj("Проверено: {0}", hN) : _t("Штрихкод в магазине"), open: c.onHalal, spec: halalSpec });
   add({ id: 'basket', ic: 'cart', title: _t("Корзина"), sub: b.trip ? _t("Идёт поход в магазин") : bN ? _tj("В списке {0}", bN) : _t("Покупки с бюджетом"), open: () => onMode('basket') });

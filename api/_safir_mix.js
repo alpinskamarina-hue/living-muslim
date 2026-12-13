@@ -80,8 +80,8 @@ ${lines.map((l) => `Dialogue: 0,${ts(l.a)},${ts(l.b)},S,,0,0,0,,{\\fad(250,250)}
 }
 
 // ---------- ffmpeg ----------
-const FONT_DIR = path.join(process.cwd(), 'api', '_safir_fonts');
-async function ffmpegBin() {
+export const FONT_DIR = path.join(process.cwd(), 'api', '_safir_fonts');
+export async function ffmpegBin() {
   // vercel.json ships node_modules/ffmpeg-static/ffmpeg with api/push-tick.js only (80 MB), not with every function
   for (const p of [process.env.FFMPEG_PATH, path.join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg')].filter(Boolean)) {
     try { await access(p, constants.X_OK); return p; } catch { /* not executable? */ }
@@ -94,7 +94,7 @@ async function ffmpegBin() {
   }
   throw new Error('mix: no ffmpeg');
 }
-function run(bin, args, ms = 240000) {
+export function run(bin, args, ms = 240000) {
   return new Promise((ok, bad) => {
     const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
@@ -104,7 +104,7 @@ function run(bin, args, ms = 240000) {
     p.on('error', (e) => { clearTimeout(t); bad(e); });
   });
 }
-async function probe(bin, file) {
+export async function probe(bin, file) {
   const out = await new Promise((ok) => { const p = spawn(bin, ['-hide_banner', '-i', file], { stdio: ['ignore', 'ignore', 'pipe'] }); let e = ''; p.stderr.on('data', (d) => { e += d; }); p.on('close', () => ok(e)); });
   const m = out.match(/Duration: (\d+):(\d+):([\d.]+)/);
   const v = out.match(/Video:.*?(\d{2,5})x(\d{2,5})/);

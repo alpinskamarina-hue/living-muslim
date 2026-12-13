@@ -29,7 +29,7 @@ async function rpc(fn, args, token) {
 }
 
 /** Who can answer a task by itself. «blog» (the authors of «SEO Geo») and «owner» cannot. */
-export const ANSWERS = new Set(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi']);
+export const ANSWERS = new Set(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim']);
 const SHE = new Set(['katiba']);
 /** Their tasks become rules by the owner's «Принять» (src/components/RashidInbox.tsx): an answer does not close those. */
 const ACCEPT = new Set(['khabar', 'bashir', 'muhtasib']);

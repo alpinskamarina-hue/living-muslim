@@ -30,10 +30,12 @@ export const STORE = {
   'arabic:m': 2.99, 'arabic:y': 23.99, 'english:m': 2.99, 'english:y': 23.99, 'food:m': 2.99, 'food:y': 23.99,
   'books:m': 1.99, 'books:y': 15.99, 'workout:m': 1.99, 'workout:y': 15.99,
   'mentor:m': 9.99, 'allm:m': 16.99,
+  // the wallet of paid courses (13.12.2026): top up €5, a course costs €1 from it (supabase/muallim.sql)
+  'wallet:5': 5,
 };
-const STORE_NAME = { all: 'Всё включено', family: 'Family · Всё включено', nikah: 'Никах', arabic: 'Арабский', english: 'Английский', food: 'Питание', books: 'Книги с ИИ', workout: 'Тренировки', mentor: 'Наставник', allm: 'Всё включено + Наставник' };
-const STORE_NAME_EN = { all: 'All inclusive', family: 'Family · All inclusive', nikah: 'Nikah', arabic: 'Arabic', english: 'English', food: 'Food', books: 'Books with AI', workout: 'Workouts', mentor: 'Mentor', allm: 'All inclusive + Mentor' };
-const STORE_TERM = { m: ['месяц', '1 month'], y: ['год', '1 year'], q: ['3 месяца', '3 months'] };
+const STORE_NAME = { all: 'Всё включено', family: 'Family · Всё включено', nikah: 'Никах', arabic: 'Арабский', english: 'Английский', food: 'Питание', books: 'Книги с ИИ', workout: 'Тренировки', mentor: 'Наставник', allm: 'Всё включено + Наставник', wallet: 'Кошелёк курсов' };
+const STORE_NAME_EN = { all: 'All inclusive', family: 'Family · All inclusive', nikah: 'Nikah', arabic: 'Arabic', english: 'English', food: 'Food', books: 'Books with AI', workout: 'Workouts', mentor: 'Mentor', allm: 'All inclusive + Mentor', wallet: 'Courses wallet' };
+const STORE_TERM = { m: ['месяц', '1 month'], y: ['год', '1 year'], q: ['3 месяца', '3 months'], 5: ['пополнить €5', 'top up €5'] };
 /** 'arabic:m' → «Арабский · месяц». */
 const storeName = (plan, en = false) => { const [s, t] = String(plan || '').split(':'); return `${(en ? STORE_NAME_EN : STORE_NAME)[s] || s} · ${(STORE_TERM[t] || ['', ''])[en ? 1 : 0]}`; };
 const nameOf = (plan) => (String(plan || '').includes(':') ? storeName(plan) : NAME[plan] || plan);
