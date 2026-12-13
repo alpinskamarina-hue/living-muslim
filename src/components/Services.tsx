@@ -99,7 +99,7 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
   add({ id: 'books', ic: 'books', title: _t("Книги с ИИ"), sub: state.books?.length ? _tj("На полке: {0}", state.books.length) : _t("Свои книги и пересказ глав"), open: () => onMode('books') });
   if (c.onHalal) add({ id: 'halal', ic: 'scan', title: _t("Халяль-сканер"), sub: hN ? _tj("Проверено: {0}", hN) : _t("Штрихкод в магазине"), open: c.onHalal, spec: halalSpec });
   add({ id: 'basket', ic: 'cart', title: _t("Корзина"), sub: b.trip ? _t("Идёт поход в магазин") : bN ? _tj("В списке {0}", bN) : _t("Покупки с бюджетом"), open: () => onMode('basket') });
-  add({ id: 'food', ic: 'apple', title: _t("Питание"), sub: _t("Фото еды и калории"), open: () => onMode('food'), spec: foodSpec });
+  add({ id: 'food', ic: 'apple', title: _t("Питание"), sub: _t("Личный план питания"), open: () => onMode('food'), spec: foodSpec });
   add({ id: 'workout', ic: 'dumbbell', title: _t("Тренировки"), sub: _t("Тренировки, сон, вода"), open: () => onMode('health'), spec: workoutSpec });
   add({ id: 'sadaqa', ic: 'heart', title: _t("Садака"), sub: sqN ? _tj("Серия {0}", days(sqN)) : _t("Каждый день понемногу"), open: () => onMode('sadaqa') });
   add({ id: 'zakat', ic: 'scale', title: _t("Закят"), sub: _t("Посчитать за минуту"), open: () => onMode('sadaqa', 'zakat'), spec: zakatSpec });

@@ -37,6 +37,7 @@ import { ZakatFaq } from './ZakatFaq';
 import { SvcAbout } from './SvcAbout';
 import { useNikahAppReady } from '../nikahApp';
 const NikahApp = lazyNamed(() => import('./NikahApp').then((m) => m.NikahApp));
+const FoodApp = lazyNamed(() => import('./FoodApp').then((m) => m.FoodApp));
 import { UmrahTest } from './UmrahTest';
 import { SalahTest } from './SalahTest';
 import { SelfTest } from './SelfTest';
@@ -305,6 +306,10 @@ export function SvcPage({ route }: { route: Route }) {
 
   // 13.12.2026 (Ильгиз: «должно смотреться как нормальное приложение»): a signed-in person on /nikah gets the mini-app
   // on the whole screen, with no service header or «О сервисе» under it; those words live inside the app («О приложении»).
+  // «Питание» (13.12): signed in, the mini-app fills the page; the words about the service live inside it («О приложении»).
+  if (route.s === 'food' && me && !route.k) {
+    return <div className="sv-app"><FoodApp state={state} update={update} today={today} page onExit={() => { location.href = '/app/'; }} onBasket={() => { location.href = '/app/?tab=practice'; }} /></div>;
+  }
   if (route.s === 'nikah' && nikahApp && me && !(route.k && (route.k.startsWith('wali/') || route.k.startsWith('a/'))) && (!route.k || route.k === 'my')) {
     return <div className="sv-app"><NikahApp onExit={() => { track('nikah', 'open_app'); location.href = '/app/'; }} /></div>;
   }
