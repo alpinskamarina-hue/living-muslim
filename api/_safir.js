@@ -885,6 +885,31 @@ async function pubYt(secret, cfg, tok, d) {
   return { id: j.id, url: `https://youtube.com/shorts/${j.id}`, privacy: j.status?.privacyStatus || '' };
 }
 
+/**
+ * Муаллим's lesson videos (13.12.2026): the same YouTube channel of Living Muslim that Сафир connected, a normal
+ * (not Shorts) video, «доступ по ссылке» by default. → { id } or null when YouTube is not connected.
+ */
+export async function ytUploadVideo(secret, bytes, { title, desc = '', lang = 'ru', privacy = 'unlisted' } = {}) {
+  const data = await rpc('lm_safir_data', { p_secret: secret }).catch(() => null);
+  const tok = data?.tok || {};
+  if (!tok.yt?.refresh) return null;
+  const access = await ytAccess(secret, data.cfg || {}, tok);
+  const meta = {
+    snippet: { title: clip(title, 100), description: clip(desc, 4900), categoryId: '27', defaultLanguage: lang === 'en' ? 'en' : 'ru' },
+    status: { privacyStatus: ['public', 'unlisted', 'private'].includes(privacy) ? privacy : 'unlisted', selfDeclaredMadeForKids: false, containsSyntheticMedia: true },
+  };
+  const init = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+    method: 'POST', headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': String(bytes.length) },
+    body: JSON.stringify(meta), signal: AbortSignal.timeout(20000),
+  });
+  const loc = init.headers.get('location');
+  if (!init.ok || !loc) throw new Error(`youtube: ${init.status} ${(await init.text().catch(() => '')).slice(0, 160)}`);
+  const r = await fetch(loc, { method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(bytes.length) }, body: bytes, signal: AbortSignal.timeout(150000) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.id) throw new Error(`youtube upload: ${r.status} ${JSON.stringify(j.error || '').slice(0, 160)}`);
+  return { id: j.id };
+}
+
 // Instagram: a container by the public link, then «publish» when it is FINISHED.
 // Two ways in: Instagram Login (graph.instagram.com, 60-day token) or, for new Meta apps where that login
 // is closed, a never-expiring System User token of the business portfolio (graph.facebook.com, tok.ig.fb).

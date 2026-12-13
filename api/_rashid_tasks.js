@@ -70,9 +70,9 @@ export async function blogReviewLive(req, res) {
 export const TASK_TO = {
   hakim: 'Хаким (техника, код сайта)', rashid: 'Рашид (Google и ИИ-поиск)', blog: 'авторы «SEO Geo» (статьи блога)',
   khabar: 'Хабар (новости)', bashir: 'Башир (маркетинг, соцсети)', katiba: 'Марьям Катиба (главный круг, посты)',
-  muhtasib: 'Мухтасиб (модерация)', amin: 'Амин (почта)', khazin: 'Хазин (казна)', safir: 'Сафир (Reels, Shorts, Telegram-канал)', kutubi: 'Кутуби (книги, библиотека)', owner: 'сам Ильгиз',
+  muhtasib: 'Мухтасиб (модерация)', amin: 'Амин (почта)', khazin: 'Хазин (казна)', safir: 'Сафир (Reels, Shorts, Telegram-канал)', kutubi: 'Кутуби (книги, библиотека)', muallim: 'Муаллим (свои видеокурсы)', owner: 'сам Ильгиз',
 };
-export const TASK_NAME = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', safir: 'Сафир', kutubi: 'Кутуби', owner: 'Ты' };
+export const TASK_NAME = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', owner: 'Ты' };
 
 /** The words for a chat system prompt: a task for another assistant only when the owner asks for it. */
 export const taskPrompt = (self) => `If (and only if) the owner asks you to give a task to another assistant («дай Рашиду задание…», «поручи Хакиму…», «передай Хабару…»), answer briefly that you prepared it, and put on its own line at the very end: «ЗАДАЧА: <who> | <the task in one or two clear sentences, in Russian, with the page or detail he named>». <who> is one of: ${Object.entries(TASK_TO).filter(([k]) => k !== self).map(([k, v]) => `${k} = ${v}`).join('; ')}. He confirms it with a button; never claim it is already sent.`;
@@ -137,6 +137,7 @@ export const CAN = {
   muhtasib: 'check new posts, chats, nikah profiles, guides and teachers, halal signs and complaints; hide clearly bad content yourself at once; propose warn / mute / ban, which only the owner decides.',
   safir: 'make the weekly plan of the social accounts (Instagram Reels, YouTube Shorts, the Telegram channel) for the owner\'s «Утвердить план», write the texts, make pictures and short videos within the week\'s video budget, and post them by the trust level (by default after the owner\'s «Опубликовать»). You never post without his rule or button.',
   kutubi: 'find books in open libraries (IslamHouse, Wikisource, Internet Archive, Open Library, Gutenberg) and in the owner\'s Telegram through the bot, check the rights, put a book on the shelf «Только мне» or, if free, offer it for «Для всех» (the owner decides), and give Катиба a book for a post when he wants. Never pirate channels.',
+  muallim: 'make our own short video courses when the owner orders a topic in his room (or from his three ideas of the week): read the sources he chose (books of «Обучение» and Кутуби, subtitles of expert YouTube videos), write the plan and lessons, voice, pictures, one live scene per lesson, assemble the video and keep the course hidden until the owner presses «Опубликовать». He cannot publish by himself, cannot start a course without the owner\'s order, cannot change prices or payments.',
   fb: 'collect what people pass through Юсуф and Марьям (bugs, questions, ideas, thanks), group the same problem, show who got stuck.',
 };
 

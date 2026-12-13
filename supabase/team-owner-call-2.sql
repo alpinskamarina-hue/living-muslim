@@ -9,7 +9,7 @@ begin
   if not _lm_secret_ok(p_secret) then return null; end if;
   if p_fn not in ('lm_is_admin', 'lm_rashid_state', 'lm_rashid_kv_set', 'lm_admin_hakim_stats', 'lm_kh_state', 'lm_katiba_list',
       'lm_amin_state', 'lm_khazin_state', 'lm_khabar_state', 'lm_bashir_state', 'lm_fb_admin', 'lm_mh_state',
-      'lm_safir_state', 'lm_kutubi_state',
+      'lm_safir_state', 'lm_kutubi_state', 'lm_muallim_state',
       'lm_admin_stats', 'lm_admin_other', 'lm_admin_mail', 'lm_admin_ga', 'lm_admin_sections', 'lm_admin_services', 'lm_admin_posters',
       'lm_chat_reports', 'lm_admin_dm_reports', 'lm_admin_posts', 'lm_halal_queue', 'lm_guide_queue', 'lm_guide_reports', 'lm_admin_open',
       'lm_admin_teachers', 'lm_admin_founders', 'lm_admin_sadaqa', 'lm_admin_nikah', 'lm_blog_comments_admin', 'lm_blog_admin', 'lm_admin_billing',

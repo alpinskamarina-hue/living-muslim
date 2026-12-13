@@ -27,8 +27,8 @@ export const KH_DEFAULT = {
 };
 export const khCfg = (S) => { const c = { ...KH_DEFAULT, ...((S && S.kh) || {}) }; c.rules = { ...KH_DEFAULT.rules, ...(((S && S.kh) || {}).rules || {}) }; return c; };
 
-export const AGENT_NAME = { site: 'сайта', hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', safir: 'Сафира', kutubi: 'Кутуби', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы' };
-export const AGENT_NOM = { site: 'сайт', hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба' };
+export const AGENT_NAME = { site: 'сайта', hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', safir: 'Сафира', kutubi: 'Кутуби', muallim: 'Муаллима', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы' };
+export const AGENT_NOM = { site: 'сайт', hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба' };
 // answer (08.12): an assistant answered the owner's task (api/_task_run.js).
 const URGENT = new Set(['break', 'security', 'crowd', 'money_bad', 'money_big', 'spend', 'mail_vip', 'safety', 'answer', 'investor', 'founder']);
 
@@ -49,6 +49,7 @@ export function guessAgent(title) {
   if (t.startsWith('башир')) return 'bashir';
   if (t.startsWith('сафир')) return 'safir';
   if (t.startsWith('кутуби')) return 'kutubi';
+  if (t.startsWith('муаллим')) return 'muallim';
   if (t.startsWith('рашид')) return 'rashid';
   if (t.startsWith('мухтасиб')) return 'muhtasib';
   if (t.includes('катиба')) return 'katiba';
@@ -116,7 +117,7 @@ export async function khRoute(secret, t, title, body, opts = {}) {
 // ===== the digest =====
 
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
-const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения', safir: 'ролики Сафира', kutubi: 'книги Кутуби', muhtasib: 'решения Мухтасиба', rashid: 'задачи Рашида', khazin: 'недоплаты Хазина', hakim: 'сбои Хакима' };
+const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения', safir: 'ролики Сафира', kutubi: 'книги Кутуби', muallim: 'курсы Муаллима', muhtasib: 'решения Мухтасиба', rashid: 'задачи Рашида', khazin: 'недоплаты Хазина', hakim: 'сбои Хакима' };
 
 /** The text of a digest from what came since the last one and what waits now (no model: facts as they are). */
 export function digestText(slot, d) {

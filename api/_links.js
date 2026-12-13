@@ -34,7 +34,7 @@ export async function linksAnswer(secret, oidc) {
     .sort((a, b) => Date.parse(a.sent || a.at) - Date.parse(b.sent || b.at))[0];
   if (!x) return 'none';
   svcUse(secret);
-  const AI = Object.fromEntries(['hakim', 'rashid', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'hq'].map((k) => [k, aiClient(k)]));
+  const AI = Object.fromEntries(['hakim', 'rashid', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim', 'hq'].map((k) => [k, aiClient(k)]));
   const res = { code: 200, body: null, status(c) { this.code = c; return this; }, json(j) { this.body = j; return this; }, setHeader() {} };
   await taskRun(res, { id: x.id }, SVC, AI, secret, oidc).catch((e) => { res.code = 500; res.body = { error: String(e?.message || e).slice(0, 120) }; });
   if (res.code !== 200) {

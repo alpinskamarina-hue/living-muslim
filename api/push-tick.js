@@ -15,6 +15,7 @@ import { khabarCron } from './_khabar.js';
 import { bashirCron } from './_bashir.js';
 import { safirCron, safirCallback } from './_safir.js';
 import { kutubiCron, kutubiHook } from './_kutubi.js';
+import { muallimTick } from './_muallim.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron, nkWatch } from './_muhtasib.js';
 import { upostAuto } from './_upostAuto.js';
@@ -515,6 +516,13 @@ export default async function handler(req, res) {
   }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
   webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+  // Муаллим (курсы): his own minute from pg_cron 'lm-muallim' (supabase/muallim.sql): writes a course, draws, voices and
+  // assembles the video lessons step by step (api/_muallim.js). A lock in the base keeps two minutes from overlapping.
+  if (req.query?.muallim === '1') {
+    const mp = await pausedNow('muallim').catch(() => null);
+    const r = await muallimTick(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muallim') : null, oidc, { paused: Boolean(mp), budgetMs: 150000 }).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
+    return res.status(200).json({ ok: true, muallim: r });
+  }
 
   const now = Date.now();
   const subs = (await rpc('lm_push_list', { p_secret: secret })) || [];
