@@ -1,15 +1,18 @@
 // «Сервисы» как магазин мини-приложений (mockup approved by Ильгиз 13.12.2026).
 // Worship and everyday help are free forever; useful extras (languages, nikah, AI books, sport, food) are
 // paid one by one, each with 3 free days first, then a choice of plan. Umrah stays as it is: Umrah Pass €10 once.
-// PRICES ARE NOT DECIDED YET: everything below is a placeholder, and nothing is locked while PAY_ON is false
-// (normal users see «Пока бесплатно»). The owner and anyone who opens ?store=pay see the paid flow to test it.
+// Prices approved by Ильгиз 13.12.2026 (the same table: api/_crypto.js STORE, supabase/store-pay.sql _lm_store_eur).
+// Nothing is locked while PAY_ON is false (normal users see «Пока бесплатно»). The owner and anyone who opens
+// ?store=pay see the paid flow to test it. Paying works with crypto (NOWPayments); a card comes later.
 import { _t } from './i18n';
+import { meRpc } from './cloud';
 
 /** Kill switch: true = premium services lock after their 3 free days. Keep false until Ильгиз approves prices. */
 export const PAY_ON = false;
 export const TRIAL_DAYS = 3;
 
-export type Price = { m?: number; y?: number; once?: number };
+/** m: a month, y: a year, q: 3 months at once (Никах), once: a one-off (Umrah Pass). */
+export type Price = { m?: number; y?: number; q?: number; once?: number };
 export type Meta = {
   /** free forever, or premium (paid one by one) */
   kind: 'free' | 'premium';
@@ -22,8 +25,10 @@ export type Meta = {
   own?: boolean;
 };
 
-/** Placeholder prices (€). Ильгиз: «где-то будет 2 евро, где-то 4, а где-то разово» — to be agreed. */
-export const ALL_IN: Price = { m: 6, y: 60 };
+/** «Всё включено»: every premium service. Family: the same for up to 5 people. */
+export const ALL_IN: Price = { m: 9.99, y: 79.99 };
+export const FAMILY: Price = { m: 14.99 };
+export const FAMILY_N = 5;
 
 export const META: Record<string, Meta> = {
   prayer: { kind: 'free', tags: 'намаз азан время prayer adhan salah', pitch: () => _t("Пять намазов на сегодня для твоего города"), inside: () => [_t("Время намазов по твоему месту"), _t("Азан с выбором чтеца"), _t("Мазхаб и поправка под свою мечеть")] },
@@ -43,13 +48,13 @@ export const META: Record<string, Meta> = {
   quit: { kind: 'free', tags: 'оставить вредная привычка quit habit', pitch: () => _t("Оставить вредную привычку, тайно"), inside: () => [_t("Счётчик чистых дней"), _t("Видно только тебе")] },
   focus: { kind: 'free', tags: 'фокус таймер помидор focus timer', pitch: () => _t("Засечь время на любое дело"), inside: () => [_t("10–60 минут или своё"), _t("Отметка привычки в конце")] },
   // ---- premium: 3 days free, then a plan ----
-  arabic: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'арабский язык курс alphabet arabic language', pitch: () => _t("Читать Коран и понимать намаз"), inside: () => [_t("Курс A1 по дням, 10 минут в день"), _t("Голос диктора и запись своего голоса"), _t("Карточки слов из Корана и намаза")] },
-  english: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'английский язык курс english language', pitch: () => _t("Английский по 10 минут в день"), inside: () => [_t("Занятие на сегодня"), _t("Карточки слов с повтором"), _t("Говори: запись своего голоса")] },
+  arabic: { kind: 'premium', price: { m: 2.99, y: 23.99 }, tags: 'арабский язык курс alphabet arabic language', pitch: () => _t("Читать Коран и понимать намаз"), inside: () => [_t("Курс A1 по дням, 10 минут в день"), _t("Голос диктора и запись своего голоса"), _t("Карточки слов из Корана и намаза")] },
+  english: { kind: 'premium', price: { m: 2.99, y: 23.99 }, tags: 'английский язык курс english language', pitch: () => _t("Английский по 10 минут в день"), inside: () => [_t("Занятие на сегодня"), _t("Карточки слов с повтором"), _t("Говори: запись своего голоса")] },
   umrah: { kind: 'premium', own: true, price: { once: 10 }, tags: 'умра хадж мекка umrah hajj mecca pass', pitch: () => _t("Весь путь умры: подготовка, группа, гиды"), inside: () => [_t("Путь со сроками до поездки"), _t("Группа, документы и гиды"), _t("Обряды со счётчиком на месте")] },
-  nikah: { kind: 'premium', price: { m: 4, y: 40 }, tags: 'никах брак жена муж вали nikah marriage', pitch: () => _t("Анкета, вали и свои круги"), inside: () => [_t("Анкета в 5 шагов"), _t("Вали по выбору сестры"), _t("Знакомство через своих людей")] },
-  books: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'книги пересказ ии читалка books ai', pitch: () => _t("Свои книги и пересказ глав ИИ"), inside: () => [_t("Удобная читалка"), _t("Пересказ глав, главное, схемы"), _t("Карточки для запоминания")] },
-  workout: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'тренировки спорт здоровье сон вода workout sport health', pitch: () => _t("Тренировки, сон и вода"), inside: () => [_t("Свои тренировки и серия"), _t("Голос в таймере"), _t("Как правильно: живое фото")] },
-  food: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'питание еда калории фото food calories', pitch: () => _t("Фото еды и калории"), inside: () => [_t("Калории по фото"), _t("Режимы питания"), _t("Правило трети и сунна в еде")] },
+  nikah: { kind: 'premium', price: { m: 1.99, q: 4.99 }, tags: 'никах брак жена муж вали nikah marriage', pitch: () => _t("Анкета, вали и свои круги"), inside: () => [_t("Анкета в 5 шагов"), _t("Вали по выбору сестры"), _t("Знакомство через своих людей")] },
+  books: { kind: 'premium', price: { m: 1.99, y: 15.99 }, tags: 'книги пересказ ии читалка books ai', pitch: () => _t("Свои книги и пересказ глав ИИ"), inside: () => [_t("Удобная читалка"), _t("Пересказ глав, главное, схемы"), _t("Карточки для запоминания")] },
+  workout: { kind: 'premium', price: { m: 1.99, y: 15.99 }, tags: 'тренировки спорт здоровье сон вода workout sport health', pitch: () => _t("Тренировки, сон и вода"), inside: () => [_t("Свои тренировки и серия"), _t("Голос в таймере"), _t("Как правильно: живое фото")] },
+  food: { kind: 'premium', price: { m: 2.99, y: 23.99 }, tags: 'питание еда калории фото food calories', pitch: () => _t("Фото еды и калории"), inside: () => [_t("Калории по фото"), _t("Режимы питания"), _t("Правило трети и сунна в еде")] },
   // 13.12 Ильгиз: перевод хутбы — это исламское, бесплатно.
   khutba: { kind: 'free', tags: 'хутба перевод мечеть пятница khutba translation friday', pitch: () => _t("Живой перевод хутбы в мечети"), inside: () => [_t("Текст на твоём языке в реальном времени"), _t("Арабский и турецкий"), _t("Итог хутбы после намаза")] },
 };
@@ -66,6 +71,8 @@ export const COLLECTIONS: { id: string; title: () => string; sub: () => string; 
 const K_TRIAL = 'lm.store.trial';
 const K_OWN = 'lm.store.own';
 const K_PAY = 'lm.store.pay';
+/** What the server says I paid for (lm_store_mine): {svc: until ISO}. */
+const K_SRV = 'lm.store.srv';
 const rd = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const wr = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full */ } };
 
@@ -91,7 +98,17 @@ export function trialLeft(id: string): number | undefined {
   if (!t) return undefined;
   return Math.max(0, TRIAL_DAYS - Math.floor((Date.now() - t) / DAY));
 }
-export function owned(id: string): boolean { const o = rd<string[]>(K_OWN, []); return o.includes(id) || o.includes('all'); }
+/** Until when a paid service is open (server grants; 'all' and 'family' open every premium service). */
+export function paidUntil(id: string): number | undefined {
+  const g = rd<Record<string, string>>(K_SRV, {});
+  const t = Math.max(...[id, 'all', 'family'].map((k) => (g[k] ? Date.parse(g[k]) : 0)));
+  return t > Date.now() ? t : undefined;
+}
+export function owned(id: string): boolean { const o = rd<string[]>(K_OWN, []); return o.includes(id) || o.includes('all') || paidUntil(id) !== undefined; }
+/** Asks the server what I paid for (after a payment and when «Сервисы» opens). */
+export async function storeSync(): Promise<void> {
+  try { const g = await meRpc<Record<string, string> | null>('lm_store_mine'); if (g) wr(K_SRV, g); } catch { /* not signed in, or store-pay.sql not run yet */ }
+}
 
 export type Access = 'free' | 'open' | 'trial-new' | 'trial' | 'locked';
 /** What happens when the person opens the service. */
@@ -104,7 +121,7 @@ export function access(id: string): Access {
   return l > 0 ? 'trial' : 'locked';
 }
 
-export const eur = (n: number) => `€${n}`;
+export const eur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
 /** «€2 / мес», «€10 разово». */
 export function priceLabel(p?: Price): string {
   if (!p) return '';
