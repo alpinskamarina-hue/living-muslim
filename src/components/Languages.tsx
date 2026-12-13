@@ -85,11 +85,13 @@ interface Props {
   gate?: () => boolean;
   /** 13.12.2026: Arabic is its own app; the chip and the default open it there. */
   onArabic?: () => void;
+  /** «Английский» opens as its own app (EnglishApp) when given. */
+  onEnglish?: () => void;
 }
 
 type View = 'home' | 'review' | 'words' | 'lesson' | 'letters' | 'quran' | 'recs' | 'add';
 
-export function Languages({ state, update, habitName, onExit, onFinish, onCourse, onCourseAr, onVideos, initial, page, gate, onArabic }: Props) {
+export function Languages({ state, update, habitName, onExit, onFinish, onCourse, onCourseAr, onVideos, initial, page, gate, onArabic, onEnglish }: Props) {
   const today = dayKey(new Date());
   const ls: LangState = state.langs ?? EMPTY_LANGS;
   const [sel, setSel] = useState<string>(() => initial ?? (ls.current && (ls.current !== 'en' || !isEn) ? ls.current : state.course && !state.courseAr && !isEn ? 'en' : 'ar'));
@@ -106,8 +108,8 @@ export function Languages({ state, update, habitName, onExit, onFinish, onCourse
     if (!decks[id]) decks[id] = langOf(id).starter.map(([f, b]) => ({ id: uid(), front: f, back: b, box: 0, due: today }));
     return { ...l, current: id, decks };
   };
-  const choose = (id: string) => { if (id === 'ar' && onArabic) { onArabic(); return; } setSel(id); setView('home'); setLs((l) => ensure(l, id)); };
-  useEffect(() => { if (sel === 'ar' && onArabic) onArabic(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const choose = (id: string) => { if (id === 'ar' && onArabic) { onArabic(); return; } if (id === 'en' && onEnglish) { onEnglish(); return; } setSel(id); setView('home'); setLs((l) => ensure(l, id)); };
+  useEffect(() => { if (sel === 'ar' && onArabic) onArabic(); if (sel === 'en' && onEnglish) onEnglish(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The deck of the language on screen exists from the first look (the starter words).
   useEffect(() => { if (!ls.decks[sel] && !(isCourse(sel) && needsStart)) setLs((l) => ensure(l, sel)); }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -16,9 +16,10 @@ let fem = false;
 export const preferFemale = (on: boolean) => { fem = on; };
 const FEM = /female|женск|milena|alena|alyona|irina|katya|ekaterina|elena|anna|samantha|karen|victoria|zira|susan|serena|tessa|moira|fiona|allison|ava|joanna|kendra|salli|tatyana|sveta/i;
 
-function pickVoice(lang: string) {
+function pickVoice(lang: string, female = fem) {
   const v = voicesFor(lang);
-  if (fem) { const f = v.find((x) => FEM.test(x.name)); if (f) return f; }
+  if (female) { const f = v.find((x) => FEM.test(x.name)); if (f) return f; }
+  if (female === false && lang.startsWith('en')) { const m = v.find((x) => /en-(US|GB)/i.test(x.lang) && !FEM.test(x.name) && /google|daniel|alex|fred|natural|david|mark/i.test(x.name)); if (m) return m; }
   if (lang.startsWith('en')) return v.find((x) => /en-(US|GB)/i.test(x.lang) && /google|samantha|daniel|natural/i.test(x.name)) ?? v.find((x) => /en-(US|GB)/i.test(x.lang)) ?? v[0];
   return v.find((x) => /google|natural/i.test(x.name)) ?? v[0];
 }
@@ -30,14 +31,15 @@ export function hasVoice(lang: string): boolean | null {
   return voicesFor(lang).length > 0;
 }
 
-export function speak(text: string, slow = false, lang = 'en-US'): Promise<void> {
+/** `female`: a woman's or a man's voice for this line only (the English talk partner); unset = the app's choice. */
+export function speak(text: string, slow = false, lang = 'en-US', female?: boolean): Promise<void> {
   return new Promise((res) => {
     if (!ttsAvailable()) return res();
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang;
-      const v = pickVoice(lang);
+      const v = pickVoice(lang, female);
       if (v) u.voice = v;
       u.rate = slow ? 0.6 : 0.9;
       u.onend = () => res();

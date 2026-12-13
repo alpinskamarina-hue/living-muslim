@@ -13,6 +13,7 @@ import { TEAM, hakimAnswer, hakimChat, teamAnswer, teamChat } from './_hakim.js'
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
 import { aiClient } from './_aicost.js';
+import { talk, TALK_TURNS_DAY } from './_talk.js';
 import { modelsOwner, setOidc, TASKS } from './_models.js';
 import { pausedNow, pauseText, NOM } from './_pause.js';
 import { aminOwner } from './_amin.js';
@@ -464,6 +465,11 @@ export default async function handler(req, res) {
     const t = await rpc('lm_ai_take', { p_limit: MENTOR_LIMIT }, token).catch(() => ({ status: 0 }));
     if (t.body && t.body.ok === false) return res.status(429).json({ error: t.body.reason || 'limit', limit: t.body.limit });
     return mentor(res, b, AI.mentor, t.body);
+  }
+  // «Разговор» of the English mini-app (api/_talk.js): its own daily count of AI turns, not the assistant's questions.
+  if (b.op === 'talk') {
+    if (!(await rlTake('ai_talk', user.id, TALK_TURNS_DAY))) return res.status(429).json({ error: 'limit', limit: TALK_TURNS_DAY });
+    return talk(res, b, AI.mentor);
   }
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {

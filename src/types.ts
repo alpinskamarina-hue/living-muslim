@@ -175,6 +175,8 @@ export interface AppState {
   langs?: LangState;
   /** from: the day the learner started at (first-run level question, 05.12.2026); days before it are open. */
   course?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string>; from?: number };
+  /** «Разговор» of the English mini-app (13.12.2026): talks with the AI partner, the weekly situations, «Скажи это по-английски». */
+  talkEn?: TalkState;
   /** Arabic A1 course: the same shape as the English one. */
   courseAr?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string>; tr?: boolean; from?: number };
   books?: BookMeta[];
@@ -313,7 +315,19 @@ export interface Card {
   /** Course lesson the phrase came from (0-based day), so the word list can say «день 6». */
   day?: number;
   /** Where the word came from: q = tapped in the Quran tab of the Arabic app, s = the words of the prayer. */
-  src?: 'q' | 's';
+  src?: 'q' | 's' | 't';
+}
+
+export interface TalkLog { d: string; sit: number; n: number; ok?: number; exam?: number }
+export interface TalkState {
+  who?: 'adam' | 'sara';
+  /** What the person needs English for (start screen): work, travel, study, mosque, kids. */
+  goals?: string[];
+  log: TalkLog[];
+  /** Weekly situations passed: week → the day, what the person managed, phrases to repeat. */
+  exam?: Record<number, { d: string; did: string; tips: string[] }>;
+  /** «Скажи это по-английски»: day → phrases said well. */
+  say?: Record<string, number>;
 }
 
 export interface LangState {
