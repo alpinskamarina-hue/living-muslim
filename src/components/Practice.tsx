@@ -4,12 +4,12 @@ import { Ic, IcT } from './LIcon';
 import { MamaNap } from './Sisters';
 import { mamaOf } from '../sisters';
 import { PIcon } from './PIcon';
-import { openPath } from './NewPath';
-import { pathNow } from '../newpath';
 import { history as halalHistory, mineHalal } from '../halal';
 import { say, type Trigger } from '../words';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Services } from './Services';
+import { Services, PrayerTimes, buildTiles, ik, noteUse, type SvcMode } from './Services';
+import { SvcIcon } from './SvcIcon';
+import { access, startTrial } from '../svcStore';
 import type { DayTimes } from '../prayer';
 import type { AppState, Habit, Mark } from '../types';
 import { setMark } from '../store';
@@ -76,14 +76,16 @@ interface Props {
   umPinned?: boolean;
   umBadge?: number;
   onUmrah?: () => void;
+  /** Switch between «Развитие» and «Сервисы». */
+  onTab?: (t: 'practice' | 'services') => void;
 }
 
-type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning';
+type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc';
 
 /** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
 const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
 
-export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah }: Props) {
+export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah, onTab }: Props) {
   const [mode, setMode] = useState<Mode>((start?.mode as Mode) ?? 'home');
   const [sref, setSref] = useState<string | undefined>(start?.ref);
   const backT = view === 'services' ? _t("← Сервисы") : _t("← Развитие");
@@ -109,9 +111,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   })();
   const markHabit = (m: Mark) => { track(mode === 'home' ? 'practice' : mode, 'finish'); if (habit) update((s) => setMark(s, today, habit.id, m)); };
   const [editFav, setEditFav] = useState(false);
-  const [testsOpen, setTestsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [allOpen, setAllOpen] = useState(() => { try { return localStorage.getItem('lm.pall') === '1'; } catch { return false; } });
   const [uStart, setUStart] = useState<HubTab | undefined>();
   const [vref, setVref] = useState<string | undefined>(start?.mode === 'videos' ? start.ref : undefined);
   const [vcat, setVcat] = useState<'lang' | undefined>();
@@ -127,6 +127,20 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
       return { ...s, sunnahFav: true, ...(f && !f.includes('sunnah') && f.length < FAV_MAX ? { practiceFav: ['sunnah', ...f] } : {}) };
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once (13.12.2026): «Развитие» keeps 4 practices; the old pinned ones that became store services move to «Мои сервисы».
+  useEffect(() => {
+    if (state.devSvcMig) return;
+    update((s) => {
+      const MAP: Record<string, string> = { azkar: 'azkar', tasbih: 'tasbih', focus: 'focus', quit: 'quit', sadaqa: 'sadaqa', basket: 'basket', halal: 'halal', safar: 'safar', umrah: 'umrah', khutba: 'khutba', body: 'workout', tests: 'tests', langs: s.course && !s.courseAr ? 'english' : 'arabic' };
+      const moved = (s.practiceFav ?? []).map((id) => MAP[id]).filter(Boolean);
+      return { ...s, devSvcMig: true, devSvc: [...new Set([...(s.devSvc ?? []), ...moved])] };
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [svcOpen, setSvcOpen] = useState<string | undefined>();
+  const svcMode = (m: SvcMode, r?: string) => { setSref(r); setUStart(undefined); if (m === 'videos') { setVref(r); setVcat(undefined); } setMode(m as Mode); };
+  if (mode === 'prayer' && times) return <PrayerTimes state={state} times={times} back={backT} onBack={() => setMode('home')} />;
+  if (mode === 'svc') return <Services state={state} update={update} today={today} times={times} avatar={avatar} umPinned={umPinned} umBadge={umBadge} onUmrah={onUmrah} openId={svcOpen}
+    onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onGrowth={() => setMode('home')} />;
   if (mode === 'focus') return <Focus habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'meaning') return <Meaning state={state} update={update} habit={habit} onAsk={onAsk} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'quran') return <Quran state={state} update={update} habitName={habit?.action} startSurah={start?.mode === 'quran' && start.ref ? Number(start.ref) : undefined} onExit={() => setMode('home')} onFinish={markHabit} />;
@@ -161,8 +175,8 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'tasbih') return <Tasbih onExit={() => setMode('home')} onFinish={() => markHabit('done')} habitName={habit?.action} />;
 
   if (view === 'services') return (
-    <Services state={state} today={today} times={times} avatar={avatar} umPinned={umPinned} umBadge={umBadge} onUmrah={onUmrah}
-      onMode={(m, r) => { setSref(r); setUStart(undefined); setMode(m); }} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} />
+    <Services state={state} update={update} today={today} times={times} avatar={avatar} umPinned={umPinned} umBadge={umBadge} onUmrah={onUmrah}
+      onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onGrowth={onTab ? () => onTab('practice') : undefined} />
   );
 
   // ---- home: «Сейчас», favourites, groups ----
@@ -204,11 +218,6 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
     halal: { ic: 'scan', title: _t("Халяль-сканер"), sub: (() => { const h = halalHistory(); const m = h.filter((x) => x.v === 'green' && mineHalal(x.code)).length; return h.length ? (m ? _tj("Проверено {0} · {1} отмечено тобой", h.length, m) : _tj("Проверено товаров: {0}", h.length)) : _t("Штрихкод в магазине: есть ли запрещённое"); })(), open: () => onHalal?.() },
     safar: { ic: 'compass', title: _t("Сафар"), sub: state.trip ? _t("Поездка: {0}", state.trip.place) : _t("Поездка, кибла, дуа путника"), open: onSafar },
   };
-  const favIds = (state.practiceFav ?? ['sunnah', 'quran', 'videos', 'tasbih', 'langs']).filter((id) => P[id] && ALL_IDS.includes(id)).slice(0, FAV_MAX);
-  const toggleFav = (id: string) => update((s) => {
-    const cur = (s.practiceFav ?? favIds).filter((x) => P[x] && ALL_IDS.includes(x));
-    return { ...s, practiceFav: cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= FAV_MAX ? cur : [...cur, id] };
-  });
 
   // «Сейчас»: what fits this time of day.
   const h = new Date().getHours();
@@ -243,36 +252,25 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   };
 
   const season = rDay || (rm.state === 'next' && rm.daysTo <= 30);
-  const row = (id: string) => { const it = P[id]; return it && (
-    <button key={id} type="button" className="prow" onClick={editFav ? () => toggleFav(id) : it.open}>
-      <PIcon k={it.ic} badge={it.badge} />
-      <span><b>{it.title}</b><small>{it.sub}</small></span>
-      <em>{editFav ? (favIds.includes(id) ? '★' : '☆') : '›'}</em>
-    </button>
-  ); };
 
   // «Сейчас»: the first thing planned for today that is not started yet; with nothing planned, what fits this time of day.
   const all = dayPlan(state, today, true);
   const hero = plan[0];
   const rest = all.filter((x) => x.key !== hero?.key);
   const restOpen = rest.filter((x) => !x.done);
-  const testsDone = [lastRun(state), lastRun(state, UMRAH_TEST), lastRun(state, SALAH_TEST)].filter(Boolean).length;
-  const testDue = (() => { const r = lastRun(state); return r && repeatIn(r, today) <= 0; })();
 
-  // «Мои практики»: a row each, with where I stopped and one button to go on.
-  const myRow = (id: string) => { const it = P[id]; return it && (
-    <button key={id} type="button" className="pmy-r" onClick={it.open}>
-      <PIcon k={it.ic} badge={it.badge} />
-      <span className="pmy-t"><b>{it.title}</b><small>{it.sub}</small>{it.pct !== undefined && <i className="pmy-bar"><i style={{ width: `${Math.max(3, Math.min(100, Math.round(it.pct * 100)))}%` }} /></i>}</span>
-      <em className="pmy-go">{VERB[id]?.() ?? _t("Открыть")}</em>
-    </button>
-  ); };
-  const others = ALL_IDS.filter((id) => P[id] && (editFav || !favIds.includes(id)));
-  const shown = (ids: string[]) => ids.filter((id) => others.includes(id));
-  const listOpen = allOpen || editFav;
-  const flipAll = () => { const v = !allOpen; setAllOpen(v); try { localStorage.setItem('lm.pall', v ? '1' : ''); } catch { /* */ } };
   const nowTitle = hero ? hero.title : now?.title;
   const nowSub = hero ? hero.sub : now?.sub;
+
+  // «Мои сервисы» (13.12.2026): what the person added from the store, opened as the store allows.
+  const tiles = buildTiles({ state, today, times, umPinned, umBadge, onMode: svcMode, onPrayer: () => setMode('prayer'), onSafar, onHalal, onKhutba, onRamadan, onQibla, onUmrah, onQuit });
+  const myIds = (state.devSvc ?? []).filter((id) => tiles[id]);
+  const openSvc = (id: string) => {
+    const a = access(id);
+    if (a === 'locked') { setSvcOpen(id); setMode('svc'); return; }
+    if (a === 'trial-new') startTrial(id);
+    track('practice', `svc_${id}`); noteUse(id); window.scrollTo(0, 0); tiles[id].open();
+  };
 
   return (
     <div className="page">
@@ -314,48 +312,38 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
         </button>
       )}
 
-      <h3 className="ph">{_t("Мои практики ")}<button type="button" className="link-btn" onClick={() => setEditFav(!editFav)}>{editFav ? _t("Готово") : _t("Изменить")}</button></h3>
-      {favIds.length > 0 && <div className="pmy">{favIds.map(myRow)}</div>}
-      {editFav
-        ? <p className="tiny">{_tj("Отметь звёздочкой до {0} практик ниже. Они будут стоять здесь первыми.", FAV_MAX)}</p>
-        : favIds.length < FAV_MAX && <button type="button" className="pmy-add" onClick={() => setEditFav(true)}>{_t("＋ Добавить в мои")}</button>}
+      <div className="pgl dv-lbl"><span>{_t("Мои практики")}</span></div>
+      <div className="dv-grid">{DEV_IDS.filter((id) => P[id]).map((id) => { const it = P[id]; return (
+        <button key={id} type="button" className="dv-card" onClick={it.open}>
+          <SvcIcon k={DEV_IC[id] ?? id} size={40} />
+          <b>{it.title}</b>
+          <small>{it.sub}</small>
+          {it.pct !== undefined && <i className="pmy-bar"><i style={{ width: `${Math.max(3, Math.min(100, Math.round(it.pct * 100)))}%` }} /></i>}
+        </button>
+      ); })}</div>
 
-      <button type="button" className="pall" aria-expanded={listOpen} onClick={editFav ? () => setEditFav(false) : flipAll}>
-        <b>{_tj("Все практики · {0}", others.length + 1)}</b>
-        {!listOpen && <span className="pall-ic">{others.slice(0, 5).map((id) => <PIcon key={id} k={P[id].ic} />)}</span>}
-        <em>{listOpen ? '˄' : '›'}</em>
-      </button>
-      {listOpen && (
-        <>
-          {[[_t("Поклонение"), ['nap', 'sunnah', 'quran', 'azkar', 'tasbih']], [_t("Знания"), ['videos', 'books', 'langs']]].map(([name, ids]) => shown(ids as string[]).length > 0 && (
-            <div key={name as string}>
-              <div className="pgl">{name as string}</div>
-              <div className="pgrp">{shown(ids as string[]).map(row)}</div>
-            </div>
-          ))}
-          <div className="pgl">{_t("Работа над собой")}</div>
-          <div className="pgrp">
-            <button type="button" className="prow" onClick={() => setTestsOpen(!testsOpen)} aria-expanded={testsOpen}>
-              <PIcon k="test" badge={testDue ? 1 : undefined} />
-              <span><b>{_t("Тесты")}</b><small>{testDue ? _t("Прошло 30 дней: пора пройти снова") : testsDone ? _tj("Пройдено {0} из 3 · что даётся труднее, умра, намаз", testsDone) : _t("3 коротких теста: что даётся труднее, умра, намаз")}</small></span>
-              <em className="pcnt">3</em><em>{testsOpen ? '▾' : '›'}</em>
-            </button>
-            {testsOpen && <div className="psub">{['tests', 'testUmrah', 'testSalah'].map(row)}</div>}
-            {shown(['quit', 'focus']).map(row)}
-            <button type="button" className="prow" onClick={() => openPath({ v: 'list' })}>
-              <PIcon k="moon" />
-              <span><b>{_t("Новый путь")}</b><small>{state.newpath?.on ? _t("День {0} из 40 · учитель намаза, суры", pathNow(state, today).day) : _t("Для тех, кто недавно принял ислам")}</small></span><em>›</em>
-            </button>
+      <div className="pgl dv-lbl"><span>{_t("Мои сервисы")}</span>{myIds.length > 0 && <button type="button" className="link-btn" onClick={() => setEditFav(!editFav)}>{editFav ? _t("Готово") : _t("Изменить")}</button>}</div>
+      {myIds.length > 0
+        ? <div className="dv-list">{myIds.map((id) => { const t = tiles[id]; return (
+          <div key={id} className="svs-row" role="button" tabIndex={0} onClick={() => (editFav ? undefined : openSvc(id))} onKeyDown={(e) => { if (e.key === 'Enter' && !editFav) openSvc(id); }}>
+            <SvcIcon k={ik(id)} size={44} />
+            <span className="svs-rt"><b>{t.title}</b><small>{t.live || t.sub}</small></span>
+            {editFav
+              ? <button type="button" className="dv-x" aria-label={_t("Убрать")} onClick={(e) => { e.stopPropagation(); update((s) => ({ ...s, devSvc: (s.devSvc ?? []).filter((x) => x !== id) })); }}>✕</button>
+              : <button type="button" className="svs-open" onClick={(e) => { e.stopPropagation(); openSvc(id); }}>{VERB[id === 'arabic' || id === 'english' ? 'langs' : id]?.() ?? _t("Открыть")}</button>}
           </div>
-        </>
-      )}
-
+        ); })}</div>
+        : <p className="tiny">{_t("Добавь сюда сервисы, которыми пользуешься каждый день: азкары, арабский, тренировки. Они встанут рядом с практиками.")}</p>}
+      <button type="button" className="dv-addm" onClick={() => onTab?.('services')}>{_t("＋ Добавить из «Сервисов»")}</button>
     </div>
   );
 }
 
-/** Practices offered in «Все практики» (tests sit in their own row there; umrah and safar are «Особые дни»). */
-const ALL_IDS = ['nap', 'sunnah', 'quran', 'azkar', 'tasbih', 'videos', 'books', 'langs', 'focus', 'quit'];
+/** «Развитие» since 13.12.2026: these 4 practices; everything else lives in «Сервисы». */
+// «Пока малыш спит» (sisters with a baby) stays as a 5th card when it is on.
+const DEV_IDS = ['quran', 'sunnah', 'books', 'videos', 'nap'];
+const DEV_IC: Record<string, string> = { videos: 'courses', nap: 'ramadan' };
+
 const FAV_MAX = 6;
 /** The button on a «Мои практики» row. */
 const VERB: Record<string, () => string> = {

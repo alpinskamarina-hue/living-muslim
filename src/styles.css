@@ -11348,3 +11348,81 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .seekb-found > b { font-size: 14px; } .seekb-found > small { font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
 .seekb-done { background: var(--green-soft); border-color: #6aa56a; }
 .seekb-done small { font-size: 12.5px; color: var(--ink-2); }
+
+/* ---- «Сервисы» как магазин мини-приложений (13.12.2026) ---- */
+.svs-seg { display: flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 13px; padding: 3px; margin: 0 0 6px; }
+.svs-seg button { flex: 1; border: 0; background: none; padding: 8px 0; border-radius: 10px; font-size: 13.5px; font-weight: 700; color: var(--ink-2); }
+.svs-seg button.on { background: var(--surface); color: var(--green-2); box-shadow: 0 1px 3px rgba(60, 40, 10, .15); }
+.svs-list { display: flex; flex-direction: column; }
+.svs-row { display: flex; align-items: center; gap: 11px; padding: 9px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.svs-row .svi { flex: none; }
+.svs-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.svs-rt b { font-size: 15px; line-height: 1.25; }
+.svs-rt small { color: var(--ink-2); font-size: 12.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.svs-tr { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--green-2); margin-top: 1px; }
+.svs-open { flex: none; border: 0; background: var(--green-soft); color: var(--green-2); font-weight: 800; font-size: 13px; padding: 7px 14px; border-radius: 99px; }
+.svs-buy { flex: none; border: 0; background: var(--green); color: #fff; font-weight: 800; font-size: 13.5px; padding: 5px 12px; border-radius: 99px; line-height: 1.1; text-align: center; min-width: 58px; }
+.svs-buy i { display: block; font-style: normal; font-size: 9.5px; font-weight: 600; opacity: .85; }
+.svs-colls { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0; padding: 0 0 4px; scrollbar-width: none; }
+.svs-colls::-webkit-scrollbar { display: none; }
+.svs-coll { flex: 0 0 72%; scroll-snap-align: start; border: 0; border-radius: 18px; padding: 13px 14px; min-height: 92px; text-align: left; color: #f6ecd6; display: flex; flex-direction: column; gap: 2px; }
+.svs-coll small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; color: #e8c170; }
+.svs-coll b { font-family: var(--f-display); font-size: 21px; line-height: 1.1; }
+.svs-coll span { font-size: 12px; opacity: .88; }
+.svs-coll.em { background: linear-gradient(150deg, #11553a, #0b3a27); }
+.svs-coll.cu { background: linear-gradient(150deg, #7a3f22, #4a2412); }
+.svs-coll.pl { background: linear-gradient(150deg, #8a3b5c, #561d38); }
+.svs-coll.bl { background: linear-gradient(150deg, #256a78, #123f4a); }
+.svs-coll.big { width: 100%; margin: 4px 0 8px; min-height: 104px; }
+.svs-ban { background: var(--green-soft); color: var(--green-2); border-radius: 13px; padding: 10px 13px; font-size: 13.5px; font-weight: 700; margin: 10px 0; line-height: 1.35; }
+.svs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.svs-tile { display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 9px; text-align: left; color: var(--ink); }
+.svs-tile .svi { flex: none; }
+.svs-tile span { min-width: 0; display: flex; flex-direction: column; }
+.svs-tile b { font-size: 13.5px; line-height: 1.2; }
+.svs-tile small { font-size: 11px; color: var(--green-2); font-weight: 700; line-height: 1.25; }
+.svs-all { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; border-radius: 15px; padding: 12px 15px; margin: 10px 0 4px; background: linear-gradient(140deg, #b5832a, #8a5f18); color: #fff; text-align: left; }
+.svs-all b { display: block; font-family: var(--f-display); font-size: 19px; }
+.svs-all small { font-size: 12px; opacity: .9; }
+.svs-all em { font-style: normal; font-weight: 800; font-size: 19px; white-space: nowrap; }
+.svs-all em i { font-style: normal; font-size: 11px; }
+.svs-course { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 9px 2px; text-align: left; color: var(--ink); }
+.svs-course span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.svs-course small { color: var(--ink-2); font-size: 12px; }
+.svs-page .pgl { margin-top: 18px; }
+.svs-top { display: flex; gap: 14px; align-items: center; margin: 6px 0 4px; }
+.svs-top .svi { flex: none; }
+.svs-top h1 { font-family: var(--f-display); font-size: 30px; line-height: 1.05; margin: 0; }
+.svs-top p { margin: 3px 0 4px; color: var(--ink-2); font-size: 13.5px; line-height: 1.3; }
+.svs-top small { font-size: 12.5px; font-weight: 700; color: var(--green-2); line-height: 1.3; display: block; }
+.svs-top small.p { color: var(--gold); }
+.svs-cta { display: flex; gap: 8px; margin: 16px 0 10px; }
+.svs-b1 { flex: 1.4; border: 0; background: var(--green); color: #fff; padding: 12px 0; border-radius: 99px; font-weight: 800; font-size: 15px; }
+.svs-b1.w { display: block; width: 100%; margin-top: 12px; }
+.svs-b2 { flex: 1; border: 1.5px solid var(--gold); background: none; color: var(--gold); padding: 11px 0; border-radius: 99px; font-weight: 800; font-size: 14.5px; }
+.svs-cta .svs-b3 { flex: 1; border: 1.5px solid var(--line); background: none; padding: 11px 0; border-radius: 99px; font-weight: 700; font-size: 14.5px; justify-content: center; }
+.svs-add { width: 100%; border: 1.5px dashed var(--gold); background: none; color: var(--gold); border-radius: 13px; padding: 10px 12px; font-size: 14px; font-weight: 800; }
+.svs-add.on { border-style: solid; border-color: transparent; background: var(--green-soft); color: var(--green-2); }
+.svs-ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7; }
+.svs-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(100% - 32px)); z-index: 60; background: #2b2219; color: #f6ecd6; border-radius: 13px; padding: 12px 15px; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
+.svs-toast button { border: 0; background: none; color: #e0b45c; font-weight: 800; padding: 0; }
+.svs-pay .svs-opt { width: 100%; display: grid; grid-template-columns: 1fr auto; text-align: left; border: 1.5px solid var(--line); background: var(--surface); border-radius: 14px; padding: 11px 14px; margin-bottom: 8px; color: var(--ink); }
+.svs-opt b { font-size: 15px; }
+.svs-opt small { grid-column: 1; font-size: 12px; color: var(--ink-2); }
+.svs-opt em { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; font-weight: 800; font-size: 16px; }
+.svs-opt.on { border-color: var(--green-2); background: var(--green-soft); }
+.svs-opt.gold { border-color: var(--gold-soft); }
+.svs-opt.gold.on { border-color: var(--gold); background: var(--gold-soft); }
+.svs-ways { display: flex; gap: 6px; margin-top: 4px; }
+.svs-ways span { flex: 1; text-align: center; font-size: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 7px 0; }
+.svs-c { text-align: center; }
+/* «Развитие»: 4 practices + «Мои сервисы» */
+.dv-lbl { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.dv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dv-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 1px solid var(--line); background: var(--surface); border-radius: 17px; padding: 12px; text-align: left; color: var(--ink); }
+.dv-card b { font-size: 15px; margin-top: 7px; }
+.dv-card small { color: var(--ink-2); font-size: 12px; line-height: 1.3; min-height: 31px; }
+.dv-card .pmy-bar { width: 100%; }
+.dv-list { display: flex; flex-direction: column; }
+.dv-x { flex: none; border: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); color: var(--danger); font-weight: 800; }
+.dv-addm { width: 100%; margin-top: 12px; border: 1.5px dashed var(--line); background: none; border-radius: 13px; padding: 11px; color: var(--ink-2); font-weight: 700; font-size: 14px; }
