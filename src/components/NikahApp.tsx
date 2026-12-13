@@ -672,7 +672,7 @@ function About() {
   const lang = (l: 'ru' | 'en') => {
     if (l === LANG) return;
     try { localStorage.setItem('lm.halal.lang', l); } catch { /* */ }
-    location.href = l === 'en' ? '/en/nikah' : '/nikah';
+    location.href = l === 'en' ? '/en/nikah/app' : '/nikah/app';
   };
   return (
     <div className="nk-abt">
