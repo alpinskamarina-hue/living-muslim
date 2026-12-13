@@ -2,13 +2,15 @@
 // Worship and everyday help are free forever; useful extras (languages, nikah, AI books, sport, food) are
 // paid one by one, each with 3 free days first, then a choice of plan. Umrah stays as it is: Umrah Pass €10 once.
 // Prices approved by Ильгиз 13.12.2026 (the same table: api/_crypto.js STORE, supabase/store-pay.sql _lm_store_eur).
-// PAY_ON=true since 13.12.2026 (Ильгиз): premium services give TRIAL_DAYS free, then a plan paid with crypto (NOWPayments);
-// ?store=off on this device hides the paid flow for testing. A card comes later.
+// 13.12.2026 (Ильгиз): PAY_ON=false again — everything is free while we gather the first subscribers; prices stay visible
+// with a small «пока бесплатно» plaque. He switches it on with a word. ?store=pay on a device shows the paid flow for testing.
 import { _t } from './i18n';
 import { meRpc } from './cloud';
 
-/** Kill switch: true = premium services lock after their 3 free days. Keep false until Ильгиз approves prices. */
-export const PAY_ON = true;
+/** Kill switch: true = premium services lock after their 3 free days. false until Ильгиз says «включай». */
+export const PAY_ON = false;
+/** Shown wherever a price is, while PAY_ON is off. */
+export const FREE_NOW = () => _t("Сейчас 0 € · время первых");
 export const TRIAL_DAYS = 3;
 
 /** m: a month, y: a year, q: 3 months at once (Никах), once: a one-off (Umrah Pass). */

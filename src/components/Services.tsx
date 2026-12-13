@@ -29,7 +29,7 @@ import { track } from '../usage';
 import { azkarNow } from '../azkar';
 import { catalog as videoCatalog } from '../videos';
 import { isCloud } from '../cloud';
-import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS } from '../svcStore';
+import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW } from '../svcStore';
 
 
 export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos';
@@ -243,7 +243,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const m = META[id];
     if (m?.kind !== 'premium') return null;
     if (m.own) return <em className="svs-tr">{_t("Umrah Pass, как и раньше")}</em>;
-    if (!pm) return <em className="svs-tr">{_t("Пока бесплатно")}</em>;
+    if (!pm) return <em className="svs-tr svs-fr"><s>{priceLabel(m.price)}</s> <span>{FREE_NOW()}</span></em>;
     if (owned(id)) return <em className="svs-tr">{_t("Куплено")}</em>;
     const l = trialLeft(id);
     return <em className="svs-tr">{l === undefined ? _tj("{0} дня бесплатно", TRIAL_DAYS) : l > 0 ? _tj("Пробный: осталось {0}", days(l)) : _t("Пробные дни закончились")}</em>;
@@ -308,7 +308,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const l = trialLeft(id);
     const status = !prem ? _t("Бесплатно навсегда")
       : m.own ? _tj("Umrah Pass {0} разово, как и раньше", eur(m.price?.once ?? 10))
-      : !pm ? _t("Пока бесплатно для всех. Позже: 3 дня бесплатно, потом тариф")
+      : !pm ? _tj("Время первых: сейчас бесплатно. Позже {0} дня бесплатно, потом {1}. Предупредим заранее", TRIAL_DAYS, priceLabel(m.price))
       : owned(id) ? _t("Куплено")
       : l === undefined ? _tj("{0} дня бесплатно, потом {1}", TRIAL_DAYS, priceLabel(m.price))
       : l > 0 ? _tj("Пробный период: осталось {0}", days(l)) : _t("Пробные дни закончились");
@@ -438,10 +438,11 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
             ))}</div>
           </>}
           {seg === 'premium' && <>
-            {all.mentor && <button type="button" className="svs-mentor" onClick={() => launch('mentor')}><small>{_t("Новое · личный помощник")}</small><b>{_t("Наставник")}</b><p>{_t("Вместо дорогого репетитора и тренера. Ставит цель, ведёт каждый день и доводит до результата: языки, Коран, фитнес, питание, книги.")}</p>{pm && <><span className="pr">+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</span><span className="pr">{_tj("со «Всё включено» {0}", eur(MENTOR_ALL.m ?? 0))}</span></>}</button>}
+            {all.mentor && <button type="button" className="svs-mentor" onClick={() => launch('mentor')}><small>{_t("Новое · личный помощник")}</small><b>{_t("Наставник")}</b><p>{_t("Вместо дорогого репетитора и тренера. Ставит цель, ведёт каждый день и доводит до результата: языки, Коран, фитнес, питание, книги.")}</p>{pm ? <><span className="pr">+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</span><span className="pr">{_tj("со «Всё включено» {0}", eur(MENTOR_ALL.m ?? 0))}</span></> : <><span className="pr"><s>+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</s></span><span className="pr svs-tag">{FREE_NOW()}</span></>}</button>}
             {pm
               ? <button type="button" className="svs-all" onClick={() => setPay('all')}><span><b>{_t("Всё включено")}</b><small>{_tj("Все премиум-сервисы сразу · Family на {0} человек {1}", FAMILY_N, eur(FAMILY.m ?? 0))}</small></span><em>{eur(ALL_IN.m ?? 0)}<i>{_t("/мес")}</i></em></button>
-              : <div className="svs-ban">{_tj("Сейчас всё бесплатно. Позже у каждого платного сервиса будет {0} дня бесплатно, потом тариф.", TRIAL_DAYS)}</div>}
+              : <><div className="svs-all svs-off"><span><b>{_t("Всё включено")}</b><small>{_tj("Все премиум-сервисы сразу · Family на {0} человек {1}", FAMILY_N, eur(FAMILY.m ?? 0))}</small></span><em><s>{eur(ALL_IN.m ?? 0)}<i>{_t("/мес")}</i></s></em></div>
+                <div className="svs-ban svs-gift"><b>{_t("Время первых: сейчас всё бесплатно")}</b><br />{_t("Пока собираем первых участников, все сервисы открыты без оплаты. Цены включим позже и предупредим заранее.")}</div></>}
             <div className="svs-list">{prem.map(row)}</div>
           </>}
           <div className="svt-allshare"><ShareBtn spec={servicesSpec()} label={_t("Отправить все сервисы другу")} cls="link-btn svt-alll" /></div>
