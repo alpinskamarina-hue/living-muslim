@@ -114,9 +114,16 @@ export default async function handler(req, res) {
   if (str(b.website, 100)) return res.status(200).json({ ok: true }); // honeypot
   if (!(await human(b.ts, req))) return res.status(403).json({ error: 'robot' });
   const lang = b.lang === 'en' ? 'en' : 'ru';
-  const name = str(b.name, 60), email = str(b.email, 120).toLowerCase(), phone = str(b.phone, 40);
-  if (!name || !isEmail(email)) return res.status(400).json({ error: 'input' });
-  const contact = phone ? `${email} · ${phone}` : email;
+  // 13.12.2026 (Ильгиз): short form, name + one contact: Telegram, WhatsApp or e-mail (e-mail only to send the deck).
+  // The old form (email + phone) still works.
+  const via = ['tg', 'wa', 'email'].includes(b.via) ? b.via : 'email';
+  const name = str(b.name, 60), raw = str(b.contact, 120);
+  const email = (via === 'email' ? (raw || str(b.email, 120)) : str(b.email, 120)).toLowerCase(), phone = str(b.phone, 40);
+  const handle = via === 'email' ? '' : raw;
+  if (!name) return res.status(400).json({ error: 'input' });
+  if (via === 'email' ? !isEmail(email) : (handle.length < 3 || /[<>]/.test(handle))) return res.status(400).json({ error: 'input' });
+  const VIA = { tg: 'Telegram', wa: 'WhatsApp' };
+  const contact = via === 'email' ? (phone ? `${email} · ${phone}` : email) : `${VIA[via]}: ${handle}`;
 
   const saved = await fetch(`${SB}/rest/v1/rpc/lm_invest_lead`, {
     method: 'POST',
@@ -125,7 +132,7 @@ export default async function handler(req, res) {
   }).then((r) => r.ok).catch(() => false);
   if (!saved) return res.status(502).json({ error: 'save' });
 
-  const rowsBase = [['Имя', name], ['Почта', email], ['Телефон', phone], ['Страна', str(b.country, 60)], ['Сумма', str(b.amount, 40)], ['О себе', str(b.about, 1000)], ['Язык', lang]];
+  const rowsBase = [['Имя', name], ...(handle ? [[VIA[via], handle]] : []), ['Почта', email], ['Телефон', phone], ['Страна', str(b.country, 60)], ['Сумма', str(b.amount, 40)], ['О себе', str(b.about, 1000)], ['Язык', lang]];
   // 09.12.2026 (схема команды шаг 3): urgent through Хадиджа; the Telegram message only while «Копия в Telegram» is on.
   const country = str(b.country, 60), amount = str(b.amount, 40);
   await khImportant(process.env.PUSH_SECRET, {
@@ -136,6 +143,14 @@ export default async function handler(req, res) {
 
   const sender = process.env.BREVO_SENDER;
   if (!process.env.BREVO_API_KEY || !sender) { console.log('invest-lead: no BREVO env, mail skipped'); return res.status(200).json({ ok: true, mailed: false }); }
+  if (!email) { // Telegram / WhatsApp: no letter to the person (the page shows the deck), only the copy to the owner
+    await brevo({
+      sender: { name: 'Living Muslim', email: sender }, to: notifyTo(sender),
+      subject: `Новая заявка инвестора: ${name} (${VIA[via]})`,
+      htmlContent: `<div style="font-family:Arial,sans-serif"><h3>Новая заявка с /investors</h3><table cellpadding="6">${rowsBase.filter((r) => r[1]).map((r) => `<tr><td style="color:#6E5E49">${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</table><p>Презентацию человек открыл на странице. Все заявки: Supabase → Table Editor → invest_leads.</p></div>`
+    }).catch((e) => { console.error('invest-lead: owner copy failed', e?.message); return false; });
+    return res.status(200).json({ ok: true, mailed: false });
+  }
   const t = TEXT[lang];
   const host = String(req.headers?.host || '');
   const deck = (/^living-muslim-[\w.-]+\.vercel\.app$/.test(host) ? `https://${host}` : SITE) + DECK_PATH;
