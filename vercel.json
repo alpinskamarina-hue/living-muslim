@@ -385,6 +385,10 @@
     },
     {
       "source": "/books",
+      "destination": "/books.html"
+    },
+    {
+      "source": "/books/app",
       "destination": "/api/hit?svc=page&s=books"
     },
     {
@@ -445,6 +449,10 @@
     },
     {
       "source": "/en/books",
+      "destination": "/en/books.html"
+    },
+    {
+      "source": "/en/books/app",
       "destination": "/api/hit?svc=page&s=books&en=1"
     },
     {

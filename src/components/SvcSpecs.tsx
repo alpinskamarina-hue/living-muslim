@@ -158,7 +158,8 @@ export function basketSpec(code: string, name: string, count: number): ShareSpec
 export function booksSpec(title: string, chapter: string, points: string[]): ShareSpec {
   const pts = points.slice(0, 3).map((x) => x.replace(/\s+/g, ' ').trim().slice(0, 140));
   return {
-    s: 'books', sec: 'books', head: _t("Поделиться главным"), kick: _t("Книги"), foot: _t("Главное из главы"),
+    // The chapter's points need the service page's own preview, so this link opens /books/app (the landing at /books is static).
+    s: 'books', k: 'app', sec: 'books', head: _t("Поделиться главным"), kick: _t("Книги"), foot: _t("Главное из главы"),
     q: { t: title.slice(0, 80), c: chapter.slice(0, 80), p: pts.join('\n') },
     body: <><b className="sv-pc-h">{_tj("{0} мысли из «{1}»", pts.length, title)}</b><small>{pts.map((x, i) => `${i + 1}. ${x}`).join(' ')}</small></>,
     text: _tj("Главное из «{0}», {1}:", title, chapter),
