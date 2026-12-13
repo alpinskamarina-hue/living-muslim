@@ -95,6 +95,8 @@ export function svcRoute(path = location.pathname): Route | null {
   if (s === 'prayer') return !k ? { s } : isCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
   if (s === 'qibla') return !k ? { s } : isQiblaCity(k.toLowerCase()) ? { s, k: k.toLowerCase() } : null;
   if (s === 'basket') return !k ? { s } : /^[a-z0-9]{4,12}$/i.test(k) ? { s, k: k.toUpperCase() } : null;
+  // /arabic is the mini-app's landing since 13.12.2026; the mini-app itself opens at /arabic/app.
+  if (s === 'arabic') return !k || k === 'app' ? { s } : null;
   if (s === 'nikah') return !k ? { s } : /^(tools|my|questions|test|(wali|a)\/[a-z0-9]{6,12})$/.test(k) ? { s, k } : null;
   return k ? null : { s };
 }

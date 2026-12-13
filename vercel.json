@@ -153,10 +153,18 @@
     },
     {
       "source": "/arabic",
-      "destination": "/api/hit?svc=page&s=arabic"
+      "destination": "/arabic.html"
     },
     {
       "source": "/en/arabic",
+      "destination": "/en/arabic.html"
+    },
+    {
+      "source": "/arabic/app",
+      "destination": "/api/hit?svc=page&s=arabic"
+    },
+    {
+      "source": "/en/arabic/app",
       "destination": "/api/hit?svc=page&s=arabic&en=1"
     },
     {

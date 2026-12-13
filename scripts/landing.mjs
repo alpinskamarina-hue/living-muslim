@@ -116,4 +116,47 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
     writeFileSync(`${out}/index.html`, `${head}\n<main id="top">\n${readFileSync('landing/services-section.html', 'utf8')}</main>\n${tail}`);
   }
 }
-console.log('landing at /, app at /app/, tools at /services');
+// The Arabic mini-app's own landing /arabic and /en/arabic (13.12.2026, mockup approved). Same head, header and footer
+// as /services; the buttons open the mini-app at /arabic/app (the service page that used to live at /arabic).
+{
+  const land = readFileSync('landing/index.html', 'utf8');
+  const rep = (h, from, to) => { if (!h.includes(from)) throw new Error(`arabic: not found ${from.slice(0, 60)}`); return h.split(from).join(to); };
+  const TT = {
+    ru: { title: 'Арабский для намаза и Корана по 10 минут в день · Living Muslim', desc: 'Учи арабский с нуля: буквы, 30 уроков фусхи A1 со звуком, слова Фатихи и намаза, карточки и практика речи. Понимай намаз и Коран, общайся с мусульманами мира. 3 дня бесплатно.', og: 'Арабский по 10 минут в день · Living Muslim' },
+    en: { title: 'Arabic for prayer and the Quran, 10 minutes a day · Living Muslim', desc: 'Learn Arabic from zero: letters, 30 Fusha A1 lessons with audio, the words of Al-Fatiha and the prayer, cards and speaking practice. Understand your prayer, talk with Muslims worldwide. 3 days free.', og: 'Arabic, 10 minutes a day · Living Muslim' },
+  };
+  for (const l of ['ru', 'en']) {
+    const t = TT[l], path = l === 'en' ? '/en/arabic' : '/arabic';
+    let head = land.slice(0, land.indexOf('</header>') + '</header>'.length);
+    head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '').replace(/<meta property="og:[^>]*>\n/g, '').replace(/<meta name="twitter:card"[^>]*>\n/, '').replace(/<script type="application\/ld\+json">.*<\/script>\n/, '');
+    head = head.replace(/<title>[^<]*<\/title>/, `<title>${t.title}</title>`);
+    head = head.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${t.desc}">`);
+    head = rep(head, '<meta name="apple-mobile-web-app-title" content="Living Muslim">', [
+      `<meta name="apple-mobile-web-app-title" content="${l === 'en' ? 'Arabic' : 'Арабский'}">`,
+      `<link rel="canonical" href="https://living-muslim.app${path}">`,
+      '<link rel="alternate" hreflang="ru" href="https://living-muslim.app/arabic">',
+      '<link rel="alternate" hreflang="en" href="https://living-muslim.app/en/arabic">',
+      '<link rel="alternate" hreflang="x-default" href="https://living-muslim.app/arabic">',
+      '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Living Muslim">',
+      `<meta property="og:title" content="${t.og}">`, `<meta property="og:description" content="${t.desc}">`,
+      `<meta property="og:url" content="https://living-muslim.app${path}">`,
+      `<meta property="og:image" content="https://living-muslim.app/api/hit?svc=img&amp;s=arabic${l === 'en' ? '&amp;en=1' : ''}">`,
+      '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+      '<meta name="twitter:card" content="summary_large_image">',
+    ].join('\n'));
+    // Shared links (?r=s from a friend, ?pwa=1, ?rs=… results) still open the mini-app itself; plain visits see the landing.
+    head = rep(head, "if (q.has('home')) return;", "var ks = []; q.forEach(function (v, k) { if (!/^(lang|home|utm_\\w+|gclid|fbclid|yclid|ref)$/.test(k)) ks.push(k); }); if (ks.length) location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; // the Arabic landing never sends people on to the app");
+    if (l === 'en') head = rep(head, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
+    head = head.replace(/href="#/g, 'href="/#');
+    let tail = land.slice(land.indexOf('<footer>'));
+    tail = rep(tail, 'data-page="landing"', 'data-page="arabic"');
+    tail = rep(tail, '<script src="/guest-ai.js" data-page="arabic" defer></script>', `<script src="/guest-ai.js" data-page="service" data-svc="arabic" data-name="${l === 'en' ? 'Arabic day by day' : 'Арабский по дням'}" defer></script>`);
+    tail = rep(tail, 'var EN_PATH = /^\\/en\\/?$/.test(location.pathname);', 'var EN_PATH = /^\\/en\\/arabic\\/?$/.test(location.pathname);');
+    tail = rep(tail, "var want = l === 'en' ? '/en/' : '/';", "var want = l === 'en' ? '/en/arabic' : '/arabic';");
+    tail = rep(tail, "if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {", "if (/^\\/(en\\/)?arabic\\/?$/.test(location.pathname) && location.pathname !== want) {");
+    tail = rep(tail, "document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';", `document.title = l === 'en' ? ${JSON.stringify(TT.en.title)} : ${JSON.stringify(TT.ru.title)};`);
+    mkdirSync(l === 'en' ? 'dist/en' : 'dist', { recursive: true });
+    writeFileSync(l === 'en' ? 'dist/en/arabic.html' : 'dist/arabic.html', fillLanding(`${head}\n<main id="top">\n${readFileSync('landing/arabic-section.html', 'utf8')}</main>\n${tail}`));
+  }
+}
+console.log('landing at /, app at /app/, tools at /services, Arabic landing at /arabic');
