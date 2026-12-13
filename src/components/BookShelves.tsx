@@ -82,7 +82,8 @@ export function Shelf({ title, n, onAll, children }: { title: string; n?: number
 
 /** The card of a library book: what it is, for whom, «На полку», similar books. */
 /** The link to a book of the shelf «Для всех»: opens its card (with a preview of the book in messengers). */
-export const bookLink = (id: number) => `https://living-muslim.app${isEn ? '/en' : ''}/books?b=${id}`;
+// A library book's link keeps its own preview (title, author), so it opens /books/app, not the landing at /books.
+export const bookLink = (id: number) => `https://living-muslim.app${isEn ? '/en' : ''}/books/app?b=${id}`;
 
 export function LibCard({ b, all, onShelf, busy, pct, onPick, onRead, onOther, onClose }: {
   b: LibBook & { own?: boolean }; all: LibBook[]; onShelf: boolean; busy: boolean; pct: number | null;

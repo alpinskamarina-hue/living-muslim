@@ -533,7 +533,7 @@ async function look(req) {
       if (bk) {
         const ti = cut(String(bk.title || ''), 90), au = cut(String(bk.author || ''), 60);
         const ab = cut(String(bk.about || ''), 140) || (lang === 'en' ? 'Free to read in Living Muslim' : 'Читать бесплатно в Living Muslim');
-        return { lang, s, kick: x.kick, foot: au || x.foot, h: ti, title: `${ti}${au ? ` · ${au}` : ''} · Living Muslim`, d: ab, path: `/books?b=${bid}` };
+        return { lang, s, kick: x.kick, foot: au || x.foot, h: ti, title: `${ti}${au ? ` · ${au}` : ''} · Living Muslim`, d: ab, path: `/books/app?b=${bid}` };
       }
     }
     const bt = clean(req.query.t, 80), bc = clean(req.query.c, 80);

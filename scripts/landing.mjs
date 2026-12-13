@@ -140,6 +140,11 @@ const LANG_LANDINGS = {
     ru: { title: 'Питание по сунне: личный план халяль, калории по фото, без диет · Living Muslim', desc: 'Ешь так, чтобы хватало сил на намаз, работу и семью: личный план из халяль-блюд под бюджет и время намаза, калории по фото или голосом, правило трети, посты по сунне, тренд веса. «Мера» бесплатно.', og: 'Питание по сунне · Living Muslim' },
     en: { title: 'Eating by the sunnah: a halal personal plan, calories by photo, no diets · Living Muslim', desc: 'Eat so you have strength for prayer, work and family: a personal plan of halal meals for your budget and prayer times, calories by photo or voice, the rule of a third, sunnah fasts, weight trend. “Measure” is free.', og: 'Eating by the sunnah · Living Muslim' },
   },
+  books: {
+    langs: ['ru', 'en'], icon: ['Книги', 'Books'], svcName: ['Книги с ИИ', 'Books with AI'], signedApp: true,
+    ru: { title: 'Книги с ИИ: читай и помни — пересказ глав, карточки, карта книги · Living Muslim', desc: 'Читай свои книги PDF, EPUB, TXT и свободную библиотеку по 10 минут в день: пересказ главы, главное, карта книги, 3 вопроса и карточки для повторения, «Спросить» по книге. Читалка бесплатно.', og: 'Книги с ИИ: читай и помни · Living Muslim' },
+    en: { title: 'Books with AI: read and remember — chapter retellings, cards, book map · Living Muslim', desc: 'Read your own PDF, EPUB, TXT books and the free library 10 minutes a day: chapter retellings, key points, a book map, 3 questions and review cards, Ask about the book. The reader is free.', og: 'Books with AI: read and remember · Living Muslim' },
+  },
   english: {
     langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
     ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. 3 дня бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
@@ -192,4 +197,4 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${readFileSync(`landing/${svc}-section.html`, 'utf8')}</main>\n${tail}`));
   }
 }
-console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food');
+console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food, /books');
