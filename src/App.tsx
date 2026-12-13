@@ -103,7 +103,7 @@ const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m
 
 type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
 /** Opened in «Сервисы» (04.12.2026); the rest of Practice's screens are «Развитие». */
-const SVC_MODES = new Set(['sadaqa', 'basket', 'food', 'health', 'umrah', 'body']);
+const SVC_MODES = new Set(['sadaqa', 'basket', 'food', 'workout', 'health', 'umrah', 'body']);
 const UmrahHub = lazyNamed(() => import('./components/UmrahHub').then((m) => m.UmrahHub));
 
 const ICONS: Record<Tab, JSX.Element> = {
@@ -260,8 +260,7 @@ export function App() {
     const f = (e: Event) => {
       const k = String((e as CustomEvent).detail || '');
       if (k === 'fast') { setRamadan('auto'); return; }
-      if (k === 'workout') try { sessionStorage.setItem('lm.hview', 'workouts'); } catch { /* */ }
-      const to: Record<string, { mode: string; ref?: string }> = { azkar: { mode: 'azkar' }, quran: { mode: 'quran' }, workout: { mode: 'health' }, arabic: { mode: 'langs', ref: 'ar' }, english: { mode: 'langs', ref: 'en' } };
+      const to: Record<string, { mode: string; ref?: string }> = { azkar: { mode: 'azkar' }, quran: { mode: 'quran' }, workout: { mode: 'workout' }, arabic: { mode: 'langs', ref: 'ar' }, english: { mode: 'langs', ref: 'en' } };
       const x = to[k]; if (!x) return;
       setPracticeStart((p) => ({ n: p.n + 1, ...x })); setTab('practice'); window.scrollTo(0, 0);
     };
@@ -515,7 +514,7 @@ export function App() {
     const handle = (href: string) => {
       const u = new URL(href, location.origin);
       const g = u.searchParams.get('go');
-      if (g === 'workouts') { try { sessionStorage.setItem('lm.hview', 'workouts'); } catch { /* */ } go({ practice: 'health' }); return true; }
+      if (g === 'workouts') { go({ practice: 'workout' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
       // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
       // «Оплаты» moved from Хаким to Хазин (06.12.2026): old pushes ?go=hakim&tab=pay open Хазин → Расходы.

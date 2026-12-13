@@ -33,7 +33,7 @@ const SPHERES: Sphere[] = ['faith', 'body', 'food', 'mind', 'biz', 'family'];
 export const SCREENS: Record<string, GoTo> = {
   today: { tab: 'today' }, circle: { tab: 'circle' }, goals: { tab: 'progress' }, profile: { tab: 'profile' },
   quran: { practice: 'quran' }, tasbih: { practice: 'tasbih' }, focus: { practice: 'focus' }, books: { practice: 'books' }, courses: { practice: 'videos' },
-  languages: { practice: 'langs' }, health: { practice: 'health' }, food: { practice: 'food' }, sadaqa: { practice: 'sadaqa' }, umrah: { practice: 'umrah' }, tests: { practice: 'tests' },
+  languages: { practice: 'langs' }, health: { practice: 'health' }, workouts: { practice: 'workout' }, food: { practice: 'food' }, sadaqa: { practice: 'sadaqa' }, umrah: { practice: 'umrah' }, tests: { practice: 'tests' },
   azkar: { practice: 'azkar' }, ramadan: { ramadan: true }, safar: { safar: true }, add_habit: { add: true }, reminders: { profile: 'remind' }, prayer_settings: { profile: 'prayer' },
   my_habits: { profile: 'habits' }, garden: { profile: 'garden' }, account: { profile: 'account' }, ideas: { profile: 'ideas' }, my_reminders: { profile: 'pings' }, plans: { profile: 'plans' },
   halal: { open: 'halal' }, khutba: { open: 'khutba' }, qibla: { open: 'qibla' }, mosques: { open: 'mosques' }, quit: { open: 'quit' },

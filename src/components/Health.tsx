@@ -266,7 +266,7 @@ function entryLine(e: WEntry, sport: { kg?: number } | null) {
   return bits.join(' · ');
 }
 
-function OwnSheet({ h, today, sport, onClose, onSave }: { h: HealthState; today: string; sport: { kg?: number } | null; onClose: () => void; onSave: (day: string, entry: string) => void }) {
+export function OwnSheet({ h, today, sport, onClose, onSave }: { h: HealthState; today: string; sport: { kg?: number } | null; onClose: () => void; onSave: (day: string, entry: string) => void }) {
   const [type, setType] = useState('');
   const [min, setMin] = useState(30);
   const [custom, setCustom] = useState('');
@@ -318,7 +318,7 @@ function OwnSheet({ h, today, sport, onClose, onSave }: { h: HealthState; today:
     </div>, document.body);
 }
 
-function WSettings({ state, h, setH }: { state: AppState; h: HealthState; setH: (fn: (x: HealthState) => Partial<HealthState>) => void }) {
+export function WSettings({ state, h, setH }: { state: AppState; h: HealthState; setH: (fn: (x: HealthState) => Partial<HealthState>) => void }) {
   const goal = wGoal(h), sound = wSound(h), voice = wVoice(h), rem = h.wrem ?? 'none';
   const pushOn = Boolean(state.settings.reminders?.on);
   return (
@@ -358,7 +358,7 @@ function nextFastLabel(today: string) {
 }
 const fmtDay = (k: string) => { const d = fromKey(k); return `${WD[d.getDay()]} ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
-function Sleep({ state, update, today, bedAt, wakeAt, fajr }: { state: AppState; update: Props['update']; today: string; bedAt: Date; wakeAt: Date; fajr: Date }) {
+export function Sleep({ state, update, today, bedAt, wakeAt, fajr }: { state: AppState; update: Props['update']; today: string; bedAt: Date; wakeAt: Date; fajr: Date }) {
   const h = health(state);
   const prev = h.sleep[today];
   const [bed, setBed] = useState(prev?.bed ?? '23:00');
@@ -578,11 +578,16 @@ function HowTo({ id, name, g, onClose }: { id: string; name: string; g: PicG; on
     </div>, document.body);
 }
 
-function Runner({ state, w, h, g0, today, habitName, onClose, onSound, onSave, onDone }: {
+export function Runner({ state, w, h, g0, today, habitName, onClose, onSound, onSave, onDone, onRate, after }: {
   state: AppState;
   w: Workout; h: HealthState; g0: PicG; today: string; habitName?: string;
   onClose: () => void; onSound: (v: Sound) => void; onSave: (min: number) => void; onDone: (m: Mark | null) => void;
+  /** «Личный тренер»: «Как прошло?» on the finish screen; the plan adapts to the answer. */
+  onRate?: (r: 1 | 2 | 3 | 4) => void;
+  /** A line under the numbers on the finish screen (what comes next, kcal into «Питание»). */
+  after?: ReactNode;
 }) {
+  const [rated, setRated] = useState<number | null>(null);
   const steps: Step[] = Array.from({ length: w.rounds }, (_, r) => w.ex.flatMap((e, i) => {
     const s: Step[] = [{ kind: 'work', e, r }];
     const last = r === w.rounds - 1 && i === w.ex.length - 1;
@@ -703,6 +708,16 @@ function Runner({ state, w, h, g0, today, habitName, onClose, onSound, onSave, o
             <span><b>{_tj("{0} из {1}", wn, goal)}</b><small>{_t("на этой неделе")}</small></span>
             <span><b>{streak}</b><small>{_t("недель подряд")}</small></span>
           </div>
+          {onRate && (
+            <div className="wk-rate">
+              <b>{_t("Как прошло?")}</b>
+              <div className="wk-chips">
+                {([[1, _t("Легко")], [2, _t("Нормально")], [3, _t("Тяжело")], [4, _t("Что-то болело")]] as const).map(([r, l]) => <button type="button" key={r} aria-pressed={rated === r} onClick={() => { setRated(r); onRate(r); }}>{l}</button>)}
+              </div>
+              {rated && <small>{rated === 1 ? _t("В следующий раз чуть больше.") : rated === 3 ? _t("В следующий раз чуть легче.") : rated === 4 ? _t("Два дня будут мягкими. Если боль не проходит, покажись врачу.") : _t("Так и держим.")}</small>}
+            </div>
+          )}
+          {after}
           {wn > 0 && <ResultShare id="workout" tag="res" title={_t("Поделиться тренировкой")} sub={_t("Карточка с твоей неделей и ссылка «Попробуй сам»")}
             card={{ kick: _t("Тренировка"), h: _tj("{0} из {1} на этой неделе", wn, goal), p: _t("12 минут дома, таймер и голос") }} adv={_t("тренировка дня")} spec={workoutResSpec(wn, goal)} />}
           {isCloud && <div className="wk-tg"><TgStart k="workout" state={state} today={today} /></div>}

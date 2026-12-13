@@ -380,6 +380,38 @@ export interface HealthState {
   wsound?: 'voice' | 'beep' | 'off';
   wvoice?: 'ru' | 'en';
   wrem?: 'none' | 'fajr' | 'asr' | 'isha';
+  /** «Тренировки» as a mini-app «Личный тренер» (13.12.2026): the goal, the week plan, how it went, the Friday review. */
+  coach?: CoachState;
+}
+
+export type CoachGoal = 'lose' | 'strength' | 'back' | 'endure' | 'soft';
+export type CoachPlace = 'home' | 'gym' | 'out';
+export type CoachWhen = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+/** One day of the week plan. w: a timer workout (wid from WORKOUTS, rounds to fit the minutes); own: the gym or outside
+ * (todo lines, «Сделал ✓» logs it); rest: a day off (note: steps, a walk). */
+export interface CoachDay { d: string; kind: 'w' | 'own' | 'rest'; title: string; wid?: string; rounds?: number; type?: string; todo?: string[]; min: number; when?: CoachWhen; note?: string; light?: boolean }
+export interface CoachWeek { from: string; goal: string; days: CoachDay[]; at: number; ai?: boolean }
+/** How a workout went: 1 easy, 2 fine, 3 hard, 4 it hurt. */
+export interface CoachRate { r: 1 | 2 | 3 | 4; w: string }
+export interface CoachReview { week: string; title?: string; text: string; fix: string; ok?: boolean; at: number }
+export interface CoachState {
+  started?: string;
+  goal?: CoachGoal;
+  place?: CoachPlace;
+  min?: number;
+  days?: number;
+  when?: CoachWhen;
+  limits?: string[];
+  /** −2…+3: seconds added to each exercise (×5), moved by «как прошло». */
+  load?: number;
+  week?: CoachWeek;
+  rates?: Record<string, CoachRate>;
+  /** The day the body is tired: the plan gives a light day. */
+  tired?: string;
+  review?: CoachReview;
+  fixes?: string[];
+  /** Records: test id → day → value (push-ups in a row, plank seconds, squats in a minute). */
+  recs?: Record<string, Record<string, number>>;
 }
 
 export interface Trip {

@@ -64,6 +64,7 @@ const Videos = lazyNamed(() => import('./Videos').then((m) => m.Videos));
 const PathScreen = lazyNamed(() => import('./NewPathScreens').then((m) => m.PathScreen));
 const Umrah = lazyNamed(() => import('./Umrah').then((m) => m.Umrah));
 const Basket = lazyNamed(() => import('./Basket').then((m) => m.Basket));
+const WorkoutApp = lazyNamed(() => import('./WorkoutApp').then((m) => m.WorkoutApp));
 const BooksApp = lazyNamed(() => import('./BooksApp').then((m) => m.BooksApp));
 const PhotoEntry = lazyNamed(() => import('./FoodPhoto').then((m) => m.PhotoEntry));
 const Ramadan = lazyNamed(() => import('./Ramadan').then((m) => m.Ramadan));
@@ -311,6 +312,10 @@ export function SvcPage({ route }: { route: Route }) {
   // «Питание» (13.12): signed in, the mini-app fills the page; the words about the service live inside it («О приложении»).
   if (route.s === 'food' && me) {
     return <div className="sv-app"><FoodApp state={state} update={update} today={today} page onExit={() => { location.href = '/app/'; }} onBasket={() => { location.href = '/app/?tab=practice'; }} /></div>;
+  }
+  // «Тренировки» (13.12): signed in, the mini-app «Личный тренер» fills the page (/workout/app; /workout is the landing).
+  if (route.s === 'workout' && me) {
+    return <div className="sv-app"><WorkoutApp state={state} update={update} today={today} page onExit={() => { location.href = '/app/'; }} /></div>;
   }
   if (route.s === 'nikah' && nikahApp && me && !(route.k && (route.k.startsWith('wali/') || route.k.startsWith('a/'))) && (!route.k || route.k === 'my' || route.k === 'app')) {
     return <div className="sv-app"><NikahApp onExit={() => { track('nikah', 'open_app'); location.href = '/app/'; }} /></div>;

@@ -16,6 +16,7 @@ import { aiClient } from './_aicost.js';
 import { talk, TALK_TURNS_DAY } from './_talk.js';
 import { nkSelfie } from './_nkselfie.js';
 import { foodplan } from './_foodplan.js';
+import { coach } from './_coach.js';
 import { modelsOwner, setOidc, TASKS } from './_models.js';
 import { pausedNow, pauseText, NOM } from './_pause.js';
 import { aminOwner } from './_amin.js';
@@ -478,6 +479,12 @@ export default async function handler(req, res) {
     const kind = b.kind === 'plan' ? 'food_plan' : 'food_ai';
     if (!(await rlTake(kind, user.id))) return res.status(429).json({ error: 'limit' });
     return foodplan(res, b, AI.mentor, null);
+  }
+  // «Тренировки» as a mini-app (api/_coach.js): a week plan 6 times a day, the Friday review 40 a day.
+  if (b.op === 'coach') {
+    const kind = b.kind === 'plan' ? 'coach_plan' : 'coach_ai';
+    if (!(await rlTake(kind, user.id))) return res.status(429).json({ error: 'limit' });
+    return coach(res, b, AI.mentor, null);
   }
   // Никах → «Подтвердить фото селфи» (api/_nkselfie.js): 5 tries a day, the selfie is not stored.
   if (b.op === 'nkselfie') {
