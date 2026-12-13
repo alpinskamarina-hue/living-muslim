@@ -26,7 +26,7 @@ import { health } from '../health';
 import { debt, ramadanDay, ramadanMonth, ramadanOf } from '../ramadan';
 import { lazyNamed } from '../lazy';
 const Basket = lazyNamed(() => import('./Basket').then((m) => m.Basket));
-const Books = lazyNamed(() => import('./Books').then((m) => m.Books));
+const BooksApp = lazyNamed(() => import('./BooksApp').then((m) => m.BooksApp));
 const Languages = lazyNamed(() => import('./Languages').then((m) => m.Languages));
 const ArabicApp = lazyNamed(() => import('./ArabicApp').then((m) => m.ArabicApp));
 const EnglishApp = lazyNamed(() => import('./EnglishApp').then((m) => m.EnglishApp));
@@ -157,7 +157,8 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'langs' && sref === 'ar') return <ArabicApp state={state} update={update} today={today} habitName={habit?.action} onExit={() => { setSref(undefined); setMode('home'); }} onFinish={markHabit} onQuran={(n) => { setQSurah(n); setMode('quran'); }} onMentor={() => setMode('mentor')} />;
   if (mode === 'langs' && sref === 'en') return <EnglishApp state={state} update={update} today={today} habitName={habit?.action} onExit={() => { setSref(undefined); setMode('home'); }} onFinish={markHabit} onMentor={() => setMode('mentor')} />;
   if (mode === 'langs') return <Languages state={state} update={update} habitName={habit?.action} initial={sref === 'ar' || sref === 'en' ? sref : undefined} onArabic={() => setSref('ar')} onEnglish={() => setSref('en')} onExit={() => { setSref(undefined); setMode('home'); }} onFinish={markHabit} onCourse={() => setMode('course')} onCourseAr={() => setMode('course-ar')} onVideos={() => { setVref(undefined); setVcat('lang'); setMode('videos'); }} />;
-  if (mode === 'books') return <Books state={state} update={update} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
+  // 13.12.2026: «Книги с ИИ» is its own app (Сегодня · Полка · Память · Спросить).
+  if (mode === 'books') return <BooksApp state={state} update={update} today={today} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} onMentor={() => setMode('mentor')} />;
   if (mode === 'health') return <Health state={state} update={update} today={today} habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'sadaqa') return <Sadaqa state={state} update={update} today={today} startSub={sref === 'gift' || sref === 'zakat' ? sref : undefined} onExit={() => setMode('home')} />;
   if (mode === 'basket') return <Basket state={state} update={update} today={today} onExit={() => setMode('home')} joinCode={start?.mode === 'basket' ? start.ref : undefined} />;
