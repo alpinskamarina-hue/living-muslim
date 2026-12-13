@@ -7,6 +7,7 @@ import { PIcon } from './PIcon';
 import { history as halalHistory, mineHalal } from '../halal';
 import { say, type Trigger } from '../words';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Mentor } from './Mentor';
 import { Services, PrayerTimes, buildTiles, ik, noteUse, type SvcMode } from './Services';
 import { SvcIcon } from './SvcIcon';
 import { access, startTrial } from '../svcStore';
@@ -80,7 +81,7 @@ interface Props {
   onTab?: (t: 'practice' | 'services') => void;
 }
 
-type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc';
+type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc' | 'mentor';
 
 /** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
 const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
@@ -141,6 +142,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'prayer' && times) return <PrayerTimes state={state} times={times} back={backT} onBack={() => setMode('home')} />;
   if (mode === 'svc') return <Services state={state} update={update} today={today} times={times} avatar={avatar} umPinned={umPinned} umBadge={umBadge} onUmrah={onUmrah} openId={svcOpen}
     onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onGrowth={() => setMode('home')} />;
+  if (mode === 'mentor') return <Mentor state={state} update={update} today={today} times={(times ?? null) as unknown as Record<string, Date> | null} back={backT} onExit={() => setMode('home')} />;
   if (mode === 'focus') return <Focus habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'meaning') return <Meaning state={state} update={update} habit={habit} onAsk={onAsk} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'quran') return <Quran state={state} update={update} habitName={habit?.action} startSurah={start?.mode === 'quran' && start.ref ? Number(start.ref) : undefined} onExit={() => setMode('home')} onFinish={markHabit} />;

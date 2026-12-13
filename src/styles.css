@@ -11431,3 +11431,63 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .svs-ways span.off { opacity: .55; }
 .svs-b2.w { display: block; width: 100%; margin-top: 8px; flex: none; }
 .svs-ways span { display: flex; align-items: center; justify-content: center; line-height: 1.25; padding: 7px 4px; }
+/* «Наставник» (13.12, src/components/Mentor.tsx) */
+.mnt { padding-bottom: 120px; }
+.mn-hd { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
+.mn-hd b { display: block; font-family: var(--f-display); font-size: 21px; color: var(--ink); }
+.mn-hd small { color: var(--green-2); font-size: 12.5px; font-weight: 700; }
+.mn-av { width: 46px; height: 46px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff; font-family: var(--f-ar), serif; font-size: 21px; background: radial-gradient(circle at 35% 30%, #f3d58a, #b5832a 60%, #7a5414); box-shadow: 0 2px 8px rgba(122, 84, 20, .35); }
+.mn-sg { display: flex; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 2px; }
+.mn-sg button { flex: 1; border: 0; background: none; padding: 8px 2px; font-size: 13px; font-weight: 700; color: var(--ink-2); border-radius: 9px; }
+.mn-sg button.on { background: var(--surface); color: var(--green-2); box-shadow: 0 1px 3px rgba(60, 40, 10, .15); }
+.mn-tabs { margin-bottom: 12px; }
+.mn-lbl { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; font-weight: 800; color: var(--ink-2); margin: 14px 2px 8px; display: flex; justify-content: space-between; }
+.mn-lbl em { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--green-2); }
+.mn-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mn-chips button { border: 1.5px solid var(--line); border-radius: 14px; padding: 9px 11px; font-size: 13.5px; font-weight: 700; background: var(--surface); color: var(--ink); }
+.mn-chips button.on { border-color: var(--green-2); background: var(--green-soft); color: var(--green-2); }
+.mn-today { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 4px 12px 8px; margin-bottom: 10px; }
+.mn-it { display: flex; width: 100%; align-items: center; gap: 9px; text-align: left; background: none; border: 0; padding: 6px 0; color: var(--ink); font-size: 14px; }
+.mn-it i { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1.8px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; }
+.mn-it.ok i { background: var(--green-2); border-color: var(--green-2); color: #fff; }
+.mn-it.ok span { color: var(--ink-2); text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, .25); }
+.mn-it.no i { border-color: var(--danger); color: var(--danger); }
+.mn-it.half i { border-color: var(--gold); color: var(--gold); }
+.mn-it.sm { font-size: 13px; padding: 4px 0; }
+.mn-chat { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+.mn-m { max-width: 86%; }
+.mn-m p { margin: 0; padding: 9px 12px; border-radius: 16px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+.mn-m.a p { background: var(--surface); border: 1px solid var(--line); border-top-left-radius: 4px; color: var(--ink); }
+.mn-m.u { align-self: flex-end; }
+.mn-m.u p { background: var(--green-2); color: #fff; border-top-right-radius: 4px; }
+.mn-dots { letter-spacing: 3px; }
+.mn-qr { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.mn-qr button { border: 1.5px solid var(--green-2); color: var(--green-2); background: var(--surface); border-radius: 99px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; }
+.mn-in { display: flex; gap: 8px; align-items: flex-end; position: sticky; bottom: 76px; background: var(--bg); padding: 6px 0; }
+.mn-in textarea { flex: 1; resize: none; border: 1.5px solid var(--line); border-radius: 18px; padding: 10px 14px; font: inherit; font-size: 14.5px; background: var(--surface); color: var(--ink); max-height: 120px; }
+.mn-in button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--green-2); color: #fff; font-size: 16px; flex: none; }
+.mn-in button:disabled { opacity: .45; }
+.mn-c { text-align: center; color: var(--ink-2); margin-top: 8px; }
+.mn-err { color: var(--danger); text-align: center; }
+.mn-plan h3, .mn-review h3 { font-family: var(--f-display); font-size: 22px; margin: 4px 0; color: var(--ink); }
+.mn-day { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; margin-bottom: 8px; }
+.mn-day.now { border: 2px solid var(--green-2); }
+.mn-day h4 { margin: 0 0 4px; font-size: 13px; display: flex; justify-content: space-between; color: var(--ink); text-transform: capitalize; }
+.mn-day h4 em { font-style: normal; color: var(--green-2); font-size: 11.5px; text-transform: none; }
+.mn-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-size: 13.5px; line-height: 1.45; color: var(--ink); margin-bottom: 10px; }
+.mn-card.gold { background: var(--gold-soft); border-color: rgba(181, 131, 42, .45); }
+.mn-card small { display: block; color: var(--ink-2); font-size: 11.5px; }
+.mn-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 6px 0 4px; }
+.mn-bar i { display: block; height: 100%; background: var(--green-2); }
+.mn-li { margin: 4px 0 0; }
+.mn-mem { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); }
+.mn-mem button { border: 0; background: none; color: var(--danger); font-weight: 800; }
+.mn-row2 { display: flex; gap: 8px; margin-top: 10px; }
+.mn-note { width: 100%; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; background: var(--surface); color: var(--ink); }
+.mn-reset { display: block; margin: 14px auto 0; }
+/* the Mentor card in «Сервисы» → Премиум */
+.svs-mentor { width: 100%; text-align: left; border: 0; border-radius: 18px; padding: 15px 16px; margin: 10px 0 4px; color: #f6ecd6; background: linear-gradient(150deg, #17412f, #0c2a1e); }
+.svs-mentor small { color: #e0b45c; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.svs-mentor b { display: block; font-family: var(--f-display); font-size: 21px; margin: 3px 0; }
+.svs-mentor p { margin: 0; font-size: 13px; opacity: .9; line-height: 1.4; }
+.svs-mentor span.pr { display: inline-block; margin: 9px 6px 0 0; background: rgba(255, 255, 255, .12); border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 700; }

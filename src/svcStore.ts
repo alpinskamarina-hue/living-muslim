@@ -29,6 +29,8 @@ export type Meta = {
 export const ALL_IN: Price = { m: 9.99, y: 79.99 };
 export const FAMILY: Price = { m: 14.99 };
 export const FAMILY_N = 5;
+/** «Наставник» is not part of «Всё включено»: alone €9.99, or together with it for €16.99 (svc 'allm'). */
+export const MENTOR_ALL: Price = { m: 16.99 };
 
 export const META: Record<string, Meta> = {
   prayer: { kind: 'free', tags: 'намаз азан время prayer adhan salah', pitch: () => _t("Пять намазов на сегодня для твоего города"), inside: () => [_t("Время намазов по твоему месту"), _t("Азан с выбором чтеца"), _t("Мазхаб и поправка под свою мечеть")] },
@@ -48,6 +50,7 @@ export const META: Record<string, Meta> = {
   quit: { kind: 'free', tags: 'оставить вредная привычка quit habit', pitch: () => _t("Оставить вредную привычку, тайно"), inside: () => [_t("Счётчик чистых дней"), _t("Видно только тебе")] },
   focus: { kind: 'free', tags: 'фокус таймер помидор focus timer', pitch: () => _t("Засечь время на любое дело"), inside: () => [_t("10–60 минут или своё"), _t("Отметка привычки в конце")] },
   // ---- premium: 3 days free, then a plan ----
+  mentor: { kind: 'premium', price: { m: 9.99 }, tags: 'наставник план коуч помощник ии mentor coach plan ai', pitch: () => _t("Личный помощник сам ведёт твой план"), inside: () => [_t("План недели по твоим направлениям"), _t("Пишет первым утром, вечером спрашивает, как прошло"), _t("Подстраивает план и помнит главное о тебе")] },
   arabic: { kind: 'premium', price: { m: 2.99, y: 23.99 }, tags: 'арабский язык курс alphabet arabic language', pitch: () => _t("Читать Коран и понимать намаз"), inside: () => [_t("Курс A1 по дням, 10 минут в день"), _t("Голос диктора и запись своего голоса"), _t("Карточки слов из Корана и намаза")] },
   english: { kind: 'premium', price: { m: 2.99, y: 23.99 }, tags: 'английский язык курс english language', pitch: () => _t("Английский по 10 минут в день"), inside: () => [_t("Занятие на сегодня"), _t("Карточки слов с повтором"), _t("Говори: запись своего голоса")] },
   umrah: { kind: 'premium', own: true, price: { once: 10 }, tags: 'умра хадж мекка umrah hajj mecca pass', pitch: () => _t("Весь путь умры: подготовка, группа, гиды"), inside: () => [_t("Путь со сроками до поездки"), _t("Группа, документы и гиды"), _t("Обряды со счётчиком на месте")] },
@@ -101,10 +104,11 @@ export function trialLeft(id: string): number | undefined {
 /** Until when a paid service is open (server grants; 'all' and 'family' open every premium service). */
 export function paidUntil(id: string): number | undefined {
   const g = rd<Record<string, string>>(K_SRV, {});
-  const t = Math.max(...[id, 'all', 'family'].map((k) => (g[k] ? Date.parse(g[k]) : 0)));
+  const keys = id === 'mentor' ? ['mentor', 'allm'] : [id, 'all', 'family', 'allm'];
+  const t = Math.max(...keys.map((k) => (g[k] ? Date.parse(g[k]) : 0)));
   return t > Date.now() ? t : undefined;
 }
-export function owned(id: string): boolean { const o = rd<string[]>(K_OWN, []); return o.includes(id) || o.includes('all') || paidUntil(id) !== undefined; }
+export function owned(id: string): boolean { const o = rd<string[]>(K_OWN, []); return o.includes(id) || (id !== 'mentor' && o.includes('all')) || paidUntil(id) !== undefined; }
 /** Asks the server what I paid for (after a payment and when «Сервисы» opens). */
 export async function storeSync(): Promise<void> {
   try { const g = await meRpc<Record<string, string> | null>('lm_store_mine'); if (g) wr(K_SRV, g); } catch { /* not signed in, or store-pay.sql not run yet */ }

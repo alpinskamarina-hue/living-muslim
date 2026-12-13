@@ -33,6 +33,7 @@ language sql immutable as $$
     when 'food:m' then 2.99 when 'food:y' then 23.99
     when 'books:m' then 1.99 when 'books:y' then 15.99
     when 'workout:m' then 1.99 when 'workout:y' then 15.99
+    when 'mentor:m' then 9.99 when 'allm:m' then 16.99   -- «Наставник» (13.12): alone, or with «Всё включено» (svc 'allm' opens both)
   end $$;
 revoke all on function public._lm_store_eur(text, text) from public, anon, authenticated;
 

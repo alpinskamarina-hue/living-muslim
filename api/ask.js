@@ -8,6 +8,7 @@ import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
 import { guest } from './_guest.js';
 import { bookChapter } from './_book.js';
+import { mentor, MENTOR_LIMIT } from './_mentor.js';
 import { TEAM, hakimAnswer, hakimChat, teamAnswer, teamChat } from './_hakim.js';
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
@@ -42,7 +43,7 @@ const MAX_CHARS = 4000;
 const client = aiClient('app');
 // Which client (source of spending) a task's «Проба» uses: the one its own code uses.
 const SRC_OF = { 'hakim.blog': 'blog', 'agent.ask': 'hq', 'learn.read': 'learn', 'khabar.rv': 'rashid' };
-const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), safir: aiClient('safir'), kutubi: aiClient('kutubi'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost'), khazin: aiClient('khazin'), learn: aiClient('learn') };
+const AI = { guest: aiClient('guest'), hakim: aiClient('hakim'), katiba: aiClient('katiba'), blog: aiClient('blog'), book: aiClient('book'), hq: aiClient('hq'), amin: aiClient('amin'), khabar: aiClient('khabar'), bashir: aiClient('bashir'), safir: aiClient('safir'), kutubi: aiClient('kutubi'), rashid: aiClient('rashid'), muhtasib: aiClient('muhtasib'), upost: aiClient('upost'), khazin: aiClient('khazin'), learn: aiClient('learn'), mentor: aiClient('app') };
 
 // Always on, whatever the owner writes: the assistant is not a scholar and stays honest.
 const BASE = `You are the built-in assistant of Living Muslim, an app that helps Muslims build habits around the five daily prayers (prayer times, habits, Quran, dhikr, sadaqa, Ramadan, umrah, goals, courses, a circle of friends).
@@ -458,6 +459,12 @@ export default async function handler(req, res) {
   // «Штаб» → «Решить»: посты людей «для всех» — короткая пометка ИИ, что может быть спорным (api/_upost.js). Решает только владелец.
   if (b.op === 'upost') return upostOwner(res, b, token, AI.upost);
 
+  // «Наставник» (api/_mentor.js): its own daily limit of 50 questions (the same counter as the assistant).
+  if (b.op === 'mentor') {
+    const t = await rpc('lm_ai_take', { p_limit: MENTOR_LIMIT }, token).catch(() => ({ status: 0 }));
+    if (t.body && t.body.ok === false) return res.status(429).json({ error: t.body.reason || 'limit', limit: t.body.limit });
+    return mentor(res, b, AI.mentor, t.body);
+  }
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {
     const t = await rpc('lm_ai_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
