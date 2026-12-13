@@ -353,7 +353,7 @@ function IdeaView({ x, back, order }: { x: MuIdea; back: () => void; order: () =
 function YtNew({ s, reload, back, done }: { s: MuState; reload: () => void; back: () => void; done: () => void }) {
   const o = s.cfg.ytb || {};
   const ideas = (s.st?.ideas || []).filter((x) => x.kind === 'faith').concat((s.st?.ideas || []).filter((x) => x.kind !== 'faith'));
-  const [pick, setPick] = useState<string[]>(() => ideas.filter((x) => x.kind === 'faith').slice(0, 3).map((x) => x.t));
+  const [pick, setPick] = useState<string[]>([]);
   const [own, setOwn] = useState('');
   const [n, setN] = useState(o.n ?? 10);
   const [langs, setLangs] = useState<string[]>(o.langs ?? ['ru', 'en']);
@@ -369,7 +369,8 @@ function YtNew({ s, reload, back, done }: { s: MuState; reload: () => void; back
       <button type="button" className="link-btn" onClick={back}>‹ Курсы</button>
       <h3 className="mu-t">Собрать бесплатные из YouTube</h3>
       <p className="tiny">Муаллим ищет готовые плейлисты известных учёных и каналов, пишет описание, «Что ты унесёшь» и 3 вопроса к урокам. Видео не копируем: официальный плеер YouTube и имя автора. Публикуешь ты.</p>
-      <h4 className="mu-h">Темы</h4>
+      <h4 className="mu-h">Темы {topics.length ? `· выбрано ${topics.length}` : ''}</h4>
+      <p className="tiny">{topics.length ? 'Нажми ещё раз, чтобы убрать тему.' : 'Нажми на тему, чтобы выбрать (станет тёмной с ✓), или впиши свою ниже.'}</p>
       <div className="mu-chips">{ideas.map((x) => <button type="button" key={x.t} className={pick.includes(x.t) ? 'on' : ''} onClick={() => toggle(x.t)}>{pick.includes(x.t) ? '✓ ' : '+ '}{x.t}</button>)}</div>
       <textarea className="mu-in" rows={2} value={own} onChange={(e) => setOwn(e.target.value)} placeholder="Свои темы, каждая с новой строки (например: Сира для детей)" />
       <h4 className="mu-h">Сколько и какие</h4>
@@ -386,7 +387,7 @@ function YtNew({ s, reload, back, done }: { s: MuState; reload: () => void; back
         const r = await muallimYtBatch(topics, { n, langs, min, max, known });
         if (r.error) setMsg(errText(r)); else { reload(); done(); }
         setBusy(false);
-      }}>{busy ? 'Ставлю в работу…' : `Собрать ${n} курсов · ≈${muUsd(n * 0.03)}`}</button>
+      }}>{busy ? 'Ставлю в работу…' : !topics.length ? 'Сначала выбери тему' : `Собрать ${n} курсов · ≈${muUsd(n * 0.03)}`}</button>
       {msg && <p className="tiny hk-warn">{msg}</p>}
       <p className="tiny">Пачка придёт в «Решить» через несколько минут.</p>
     </div>

@@ -151,7 +151,12 @@ const ITEMS = [
     // 5. Batch from YouTube: new batch form
     await O.goto(BASE + '/app/?go=muallim'); await wait(3500);
     await O.locator('button', { hasText: 'Собрать бесплатные из YouTube' }).click(); await wait(800);
-    check(await O.locator('.mu-chips button.on').count() === 3, 'the faith ideas are picked as topics');
+    check(await O.locator('.mu-chips button.on').count() === 0, 'nothing is picked before a tap');
+    check(await O.locator('button', { hasText: 'Сначала выбери тему' }).isDisabled(), 'the button asks to pick a topic');
+    await O.locator('.mu-chips button').first().click(); await wait(300);
+    check(await O.locator('.mu-chips button.on').count() === 1, 'a tap picks the topic');
+    check(await O.locator('.mu-h', { hasText: 'выбрано 1' }).count() === 1, 'shows how many are picked');
+    check(!(await O.locator('button', { hasText: /^Собрать \d+ курсов/ }).isDisabled()), 'the button is on once a topic is picked');
     await O.locator('.mu-pane textarea').first().fill('Сира для детей');
     await shot(O, 'dm-5-ytnew', true);
     // (do not start a new batch here: the one below is ready)
