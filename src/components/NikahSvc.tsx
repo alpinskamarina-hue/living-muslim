@@ -11,6 +11,7 @@ import { ensureMe } from '../cloud';
 import { track } from '../usage';
 import { MEET_QUESTIONS, refreshNikah, useNikahReady, useNikahMe, waliClaim, waliPeek, type WaliPeek } from '../nikah';
 import { useNikahOpenReady, useMine2 } from '../nikahOpen';
+import { useNikahAppReady } from '../nikahApp';
 import { Arch } from './NikahArch';
 import { ShareBtn } from './SvcShare';
 import { nikahSpec, nikahQSpec, nikahTestSpec } from './SvcSpecs';
@@ -18,6 +19,7 @@ import { lazyNamed } from '../lazy';
 
 const NikahPage = lazyNamed(() => import('./Nikah').then((m) => m.NikahPage));
 const NikahLinkPage = lazyNamed(() => import('./NikahShare').then((m) => m.NikahLinkPage));
+const NikahApp = lazyNamed(() => import('./NikahApp').then((m) => m.NikahApp));
 
 const pre = () => (LANG === 'en' ? '/en' : '');
 const moveTo = (p: string) => { try { if (pre() + p !== location.pathname) history.replaceState(null, '', pre() + p); } catch { /* */ } };
@@ -56,6 +58,9 @@ export function NikahBody({ k, gate }: { k?: string; gate: () => boolean }) {
     setTab(t); setTool(x); setAcode(''); window.scrollTo(0, 0);
     moveTo(t === 'path' ? '/nikah' : t === 'my' ? (wali ? `/nikah/wali/${wali}` : '/nikah/my') : x === 'questions' || x === 'test' ? `/nikah/${x}` : '/nikah/tools');
   };
+  // 13.12.2026: a signed-in person on /nikah or /nikah/my gets the mini-app itself (Сегодня · Анкеты · Знакомства · Мой никах).
+  const app = useNikahAppReady();
+  if (app && authMe() && !wali && !acode && (!k || k === 'my')) return <div className="nks nks-app"><MyTab gate={gate} /></div>;
 
   return (
     <div className="nks">
@@ -157,7 +162,7 @@ const MORE_Q = () => [
   _t("Как проводим праздники и время с роднёй?"),
   _t("Что делаем, когда не согласны друг с другом?"),
 ];
-function Questions() {
+export function Questions() {
   const all = [...MEET_QUESTIONS, ...MORE_Q()];
   const [on, setOn] = useState<number[]>(() => load('lm.nk.q', [0, 1, 3]));
   const set = (i: number) => { const n = on.includes(i) ? on.filter((x) => x !== i) : [...on, i]; setOn(n); keep('lm.nk.q', n); };
@@ -200,7 +205,7 @@ const READ = (): Record<Area, string> => ({
   money: _t("Махр простыми словами и семейный бюджет"), family: _t("Поговорить с родителями о намерении"),
 });
 
-function ReadyTest({ onStart }: { onStart: () => void }) {
+export function ReadyTest({ onStart }: { onStart: () => void }) {
   const qs = TEST();
   const [a, setA] = useState<number[]>(() => load('lm.nk.test', [] as number[]));
   const [i, setI] = useState(() => (a.length >= qs.length ? qs.length : a.length));
@@ -248,7 +253,7 @@ function ReadyTest({ onStart }: { onStart: () => void }) {
 
 // ── Истихара ──
 const IST_AR = 'اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ الْعَظِيمِ، فَإِنَّكَ تَقْدِرُ وَلَا أَقْدِرُ، وَتَعْلَمُ وَلَا أَعْلَمُ، وَأَنْتَ عَلَّامُ الْغُيُوبِ، اللَّهُمَّ إِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ خَيْرٌ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي فَاقْدُرْهُ لِي وَيَسِّرْهُ لِي ثُمَّ بَارِكْ لِي فِيهِ، وَإِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ شَرٌّ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي فَاصْرِفْهُ عَنِّي وَاصْرِفْنِي عَنْهُ، وَاقْدُرْ لِيَ الْخَيْرَ حَيْثُ كَانَ ثُمَّ أَرْضِنِي بِهِ';
-function Istikhara() {
+export function Istikhara() {
   const [n, setN] = useState<number>(() => load('lm.nk.ist', 0));
   const did = () => { const x = n + 1; setN(x); keep('lm.nk.ist', x); track('nikah', 'istikhara'); };
   return (
@@ -277,7 +282,7 @@ const CHECK = (): [string, string][] => [
   [_t("Место и гости"), _t("Мечеть, дом или зал")],
   [_t("Валима"), _t("Угощение для близких после никаха")],
 ];
-function Checklist() {
+export function Checklist() {
   const list = CHECK();
   const [on, setOn] = useState<number[]>(() => load('lm.nk.check', [] as number[]));
   const set = (i: number) => { const n = on.includes(i) ? on.filter((x) => x !== i) : [...on, i]; setOn(n); keep('lm.nk.check', n); };
@@ -302,6 +307,7 @@ function MyTab({ gate }: { gate: () => boolean }) {
   const me = authMe();
   const [ok, setOk] = useState(false);
   const ready = useNikahReady();
+  const app = useNikahAppReady();
   useEffect(() => { if (me) void ensureMe(me.name || '').then(() => { setOk(true); void refreshNikah(); }).catch(() => setOk(true)); }, [me?.email]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) {
     return (
@@ -314,6 +320,8 @@ function MyTab({ gate }: { gate: () => boolean }) {
     );
   }
   if (!ok || !ready) return <p className="page-sub">{_t("Загружаю…")}</p>;
+  // Since 13.12.2026 the signed-in person gets the mini-app (src/components/NikahApp.tsx); the old page stays until nikah-app.sql is run.
+  if (app) return <div className="sv-sess la-svc"><NikahApp page /></div>;
   return <div className="nks-my"><NikahPage /></div>;
 }
 

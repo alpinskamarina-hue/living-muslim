@@ -416,6 +416,56 @@ async function postPush(secret) {
   return sent;
 }
 
+// Никах как мини-приложение (supabase/nikah-app.sql): interest, «да», a message in a room, the wali, a meeting, a closed room.
+// One push per person and kind each minute («3 новых сообщения», not three pushes). Rooms silent 14 days close here too.
+async function nikahPush(secret) {
+  let list;
+  try { list = (await rpc('lm_nikah_push', { p_secret: secret })) || []; } catch { return 0; } // nikah-app.sql not run yet
+  try { await rpc('lm_nikah_tick', { p_secret: secret }); } catch { /* */ }
+  const RU = {
+    like: (n, f) => [n > 1 ? `💍 Тобой заинтересовались: ${n}` : '💍 Тобой заинтересовались', f ? 'Открой анкету и ответь «да» или «с уважением, нет».' : 'Открой анкету и ответь.'],
+    yes: () => ['🌙 Ответ «да»', 'Знакомство открыто. Первый вопрос ждёт в комнате.'],
+    msg: (n) => [n > 1 ? `💬 Новых сообщений: ${n}` : '💬 Новое сообщение', 'В комнате знакомства.'],
+    wali: () => ['🕌 Вали написал в комнате', 'Открой знакомство.'],
+    contact_ask: () => ['🤝 Предложение обменяться контактами', 'Нажми «Обменяться», если тоже готов(а).'],
+    contact: () => ['🤝 Контакты открыты', 'Вы оба нажали «Обменяться». Контакты в комнате.'],
+    meet: () => ['👨‍👩‍👧 Встреча семей', 'Предложена дата или подтверждение. Посмотри в «Этапах».'],
+    stage: () => ['🪜 Новый этап', 'Пара перешла на следующий шаг. Открой «Этапы».'],
+    close: () => ['🌿 Знакомство завершено', 'Пусть Аллах даст тебе лучшее.'],
+    done: () => ['🎉 Никах!', 'Баракаллаху лякума. Анкеты закрыты, круг дуа рад за вас.'],
+    silence: () => ['⏳ Тишина 12 дней', 'Через 2 дня знакомство закроется само. Напиши или заверши его.'],
+  };
+  const EN = {
+    like: (n) => [n > 1 ? `💍 ${n} people are interested in you` : '💍 Someone is interested in you', 'Open the profile and answer.'],
+    yes: () => ['🌙 A «yes»', 'The room is open. The first question is waiting.'],
+    msg: (n) => [n > 1 ? `💬 ${n} new messages` : '💬 A new message', 'In your room.'],
+    wali: () => ['🕌 The wali wrote in the room', 'Open the room.'],
+    contact_ask: () => ['🤝 An offer to exchange contacts', 'Press «Exchange» if you are ready too.'],
+    contact: () => ['🤝 Contacts are open', 'You both pressed «Exchange». They are in the room.'],
+    meet: () => ['👨‍👩‍👧 Family meeting', 'A date was proposed or confirmed. See «Stages».'],
+    stage: () => ['🪜 A new stage', 'The pair moved to the next step.'],
+    close: () => ['🌿 The room is closed', 'May Allah give you the best.'],
+    done: () => ['🎉 Nikah!', 'Barakallahu lakuma. The profiles are closed.'],
+    silence: () => ['⏳ 12 days of silence', 'In 2 days the room closes by itself. Write or end it.'],
+  };
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    const en = prefs.lang === 'en';
+    const f = (en ? EN : RU)[p.k];
+    if (!f) continue;
+    const [title, body] = f(Number(p.n) || 1, p.gender === 'f');
+    const msg = prefs.quiet ? { title: 'Living Muslim', body: en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.' } : { title, body };
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `nikah-${p.k}`, url: p.room ? `/app/?go=nikah&room=${p.room}` : '/app/?go=nikah' }), { TTL: 6 * 3600 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+    }
+  }
+  return sent;
+}
+
 export default async function handler(req, res) {
   const secret = process.env.PUSH_SECRET;
   const oidc = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
@@ -494,6 +544,7 @@ export default async function handler(req, res) {
   const um = await umrahPush(secret);
   const asks = await askPush(secret);
   const seek = await seekPush(secret);
+  const nikah = await nikahPush(secret);
   const posts = await postPush(secret);
   const ga = await gaCron(secret, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
   // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.
@@ -525,5 +576,5 @@ export default async function handler(req, res) {
   const links = await linksCron(secret, oidc, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
   // Карточки задач у Claude (09.12): тестовая ссылка готова → «Проверь», выложено → «На сайте ✓» (api/_task_pr.js).
   const prs = await taskPrCron(secret, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, seek, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs });
+  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, seek, nikah, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs });
 }

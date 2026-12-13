@@ -11703,6 +11703,99 @@ body.la-on { background: #f4f1e6; }
 .la-tag.mine { background: var(--gold-soft); color: var(--um-gold-ink); }
 .le-app .la-wm b { display: block; font-size: 14px; }
 
+/* ── Никах как мини-приложение (13.12.2026): the frame of «Арабский» in the nikah palette (бирюза + терракота + золото) ── */
+.nk-app { --green: #0f5c5a; --green-2: #16736f; --green-soft: #e3f0ee; --um-glass: rgba(15, 92, 90, .05); --um-btn: rgba(15, 92, 90, .09); --tc: #c4623a; --sf: #e0a83a; }
+.nk-app.um-dk { --green: #0b4644; --green-2: #4fb3a9; --green-soft: #173f44; }
+.nk-app .la-nav button.on .k { background: linear-gradient(180deg, #16736f, #0f5c5a); box-shadow: 0 4px 0 #0a4341, 0 6px 12px rgba(15, 92, 90, .35), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.nk-app .la-card.la-dark { background: linear-gradient(150deg, #0f5c5a, #0b4644); }
+.nk-app .la-pri { background: var(--green); }
+.nk-app .la-ban button, .nk-app .la-gold { background: var(--sf); color: #1d1606; }
+.nk-in { margin: 0 0 10px; }
+.nk-app .lab { margin: 12px 0 6px; }
+.nk-door h3 { margin: 4px 0 6px; font-family: var(--f-display); font-size: 22px; line-height: 1.15; }
+.nk-door p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: #dbe7e3; }
+.nk-stats { display: flex; gap: 14px; margin: 4px 0 12px; }
+.nk-stats span { display: flex; flex-direction: column; } .nk-stats b { font-size: 24px; font-family: var(--f-display); color: var(--sf); } .nk-stats small { font-size: 11.5px; color: #cfe0dc; }
+.nk-row { display: grid; grid-template-columns: 1fr auto; align-items: center; width: 100%; text-align: left; font-family: inherit; }
+.nk-row b { display: block; font-size: 15px; } .nk-row small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; } .nk-row i { grid-row: 1 / span 2; font-style: normal; font-size: 22px; color: var(--ink-2); }
+.nk-row.nk-hot { grid-template-columns: 1fr; } .nk-row.nk-hot b { color: #fff; font-size: 17px; } .nk-row.nk-hot span { color: #dbe7e3; font-size: 13px; margin-top: 4px; } .nk-row.nk-hot small { color: var(--sf); }
+.nk-next small, .nk-tip small, .nk-ask small, .nk-q small, .nk-tariff small { color: var(--tc); font-weight: 800; font-size: 10.5px; letter-spacing: .07em; }
+.nk-next b { display: block; font-size: 16px; margin: 3px 0; } .nk-next p { margin: 4px 0; font-size: 14px; line-height: 1.45; }
+.nk-meta { font-size: 12px; color: var(--ink-2); margin: 4px 0 8px; }
+.nk-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; } .nk-h small { color: var(--ink-2); font-size: 12px; }
+.nk-tip p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; font-family: var(--f-display); }
+.nk-ask p { margin: 4px 0 8px; font-size: 14px; line-height: 1.45; }
+.nk-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.nk-tools button { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 10px 8px; font-weight: 700; font-size: 13.5px; font-family: inherit; }
+.nk-pc { background: var(--surface); border-color: var(--line); color: var(--ink); } .nk-pc .t small { color: var(--ink-2); }
+.nk-pc .t b em.nk-new { font-style: normal; font-size: 10px; background: #fbecc8; color: #7a5a17; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+.nk-list .nko-pc:last-child { margin-bottom: 0; }
+.nko-bdg { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .nko-bdg em { font-style: normal; font-size: 10.5px; font-weight: 700; border-radius: 8px; padding: 2px 7px; }
+.nko-bdg em.ok { background: #e3f0ee; color: #0f5c5a; } .nko-bdg em.vouch { background: #fbecc8; color: #7a5a17; } .nko-bdg em.wali { background: #f6e3da; color: #8a3f22; }
+.nk-filt { border: 1.5px solid var(--green-2); color: var(--green-2); background: none; border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; font-family: inherit; }
+.nk-filt[aria-pressed="true"] { background: var(--green-2); color: #fff; }
+.nk-chips { margin-bottom: 10px; } .nk-chips button.lock { opacity: .7; }
+.nk-filters .lab { margin: 8px 0 6px; }
+.nk-range { display: flex; align-items: center; gap: 8px; } .nk-range input { width: 70px; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; font-size: 15px; background: var(--surface); color: var(--ink); text-align: center; }
+.nk-sort { margin-bottom: 10px; }
+.nk-empty { text-align: center; padding: 10px 6px; } .nk-empty b { display: block; margin-bottom: 4px; }
+.nk-wait .nko-pc.flat { margin-bottom: 8px; }
+.nk-room { position: relative; } .nk-dot { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); background: var(--tc); color: #fff; border-radius: 999px; min-width: 20px; height: 20px; font-size: 11px; font-weight: 800; display: grid; place-items: center; padding: 0 5px; font-style: normal; }
+.nk-arr { font-style: normal; color: var(--ink-2); font-size: 22px; }
+.nk-closed { opacity: .75; }
+.nk-q h3 { margin: 4px 0 0; font-family: var(--f-display); font-size: 19px; line-height: 1.25; }
+.nk-stageban { width: 100%; text-align: left; font-family: inherit; }
+.nk-chat { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 12px; }
+.nk-sys { align-self: center; font-size: 12px; color: var(--ink-2); text-align: center; max-width: 90%; background: var(--um-glass); border-radius: 12px; padding: 5px 10px; line-height: 1.4; }
+.nk-read { background: none; color: var(--green-2); font-weight: 700; }
+.nk-bub { max-width: 86%; background: var(--surface); border: 1px solid var(--line); border-radius: 16px 16px 16px 5px; padding: 9px 12px; align-self: flex-start; }
+.nk-bub.me { align-self: flex-end; background: var(--green-soft); border-color: transparent; border-radius: 16px 16px 5px 16px; }
+.nk-bub.wali { border-color: #e8c9b9; background: #fbf2ec; } .um-dk .nk-bub.wali { background: #3a2a22; border-color: #5c3f31; }
+.nk-bub p { margin: 0; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.nk-bub small { display: block; font-size: 11px; color: var(--ink-2); margin-top: 4px; } .nk-bub .nk-qlab { margin: 0 0 3px; color: var(--tc); font-weight: 700; }
+.nk-contact { text-align: center; } .nk-contact .nk-h { flex-direction: column; align-items: center; gap: 2px; margin-bottom: 8px; } .nk-contact p { margin: 4px 0; font-size: 15px; }
+.nk-input { display: flex; gap: 8px; position: sticky; bottom: 76px; z-index: 3; margin: 0 0 8px; }
+.la-page .nk-input { position: static; }
+.nk-input input { flex: 1; border: 1.5px solid var(--line); border-radius: 999px; padding: 11px 14px; font-size: 15px; background: var(--surface); color: var(--ink); min-width: 0; }
+.nk-input button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--green); color: #fff; font-size: 18px; flex: none; } .nk-input button:disabled { opacity: .45; }
+.nk-close { color: var(--ink-2); margin: 8px auto 0; }
+.nk-tl .nk-st { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); align-items: start; } .nk-tl .nk-st:last-child { border-bottom: 0; }
+.nk-st i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 12px; color: var(--ink-2); background: var(--surface); }
+.nk-st.done i { background: var(--green-2); border-color: var(--green-2); color: #fff; } .nk-st.cur i { border-color: var(--sf); background: var(--sf); color: #1d1606; }
+.nk-st b { display: block; font-size: 15px; } .nk-st small { display: block; color: var(--ink-2); font-size: 12.5px; line-height: 1.4; } .nk-st.cur b { color: var(--green-2); }
+.nk-meet .nk-when { font-family: var(--f-display); font-size: 19px; margin: 4px 0; line-height: 1.25; } .nk-meet .nk-when span { font-family: var(--f-body, inherit); font-size: 14px; color: var(--ink-2); }
+.nk-meetform { display: grid; gap: 8px; margin-top: 8px; } .nk-meetform input { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 15px; background: var(--surface); color: var(--ink); }
+.nk-det > summary { font-weight: 700; font-size: 15px; cursor: pointer; } .nk-det .nks { margin-top: 8px; }
+.nk-done { text-align: center; } .nk-done h3 { margin: 6px 0; font-family: var(--f-display); font-size: 24px; } .nk-done p { margin: 0; font-size: 14px; line-height: 1.5; color: #dbe7e3; }
+.nk-wroom .nk-wmeet { background: var(--green-soft); border-radius: 12px; padding: 10px; margin: 6px 0 8px; display: grid; gap: 4px; } .nk-wmeet b { font-size: 13px; } .nk-wmeet span { font-size: 15px; } .nk-wmeet small { color: var(--green-2); font-weight: 700; }
+.nk-stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.nk-stats3 > * { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 10px 6px; text-align: center; display: flex; flex-direction: column; color: var(--ink); font-family: inherit; }
+.nk-stats3 b { font-size: 24px; font-family: var(--f-display); color: var(--green-2); } .nk-stats3 small { font-size: 11px; color: var(--ink-2); line-height: 1.3; }
+.nk-prof .nk { margin-bottom: 8px; } .nk-prof .nk-about { display: block; font-style: italic; margin: 6px 0; }
+.nk-set { display: grid; gap: 4px; }
+.nk-tog, .nk-rowb { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; color: var(--ink); font-family: inherit; }
+.nk-set > :last-child { border-bottom: 0; }
+.nk-tog b, .nk-rowb b { display: block; font-size: 14.5px; } .nk-tog small, .nk-rowb small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.nk-rowb i { font-style: normal; font-size: 22px; color: var(--ink-2); } .nk-rowb .nko-gh { width: auto; padding: 7px 14px; font-size: 13px; }
+.nk-tog input { width: 44px; height: 26px; appearance: none; background: #cfd8d6; border-radius: 999px; position: relative; flex: none; margin: 0; }
+.nk-tog input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; } .nk-tog input:checked { background: var(--green-2); } .nk-tog input:checked::after { left: 21px; }
+.nk-wl .nk-wl-btn { margin-top: 6px; }
+.nk-tariff .nk-h em { font-style: normal; color: var(--sf); font-weight: 800; font-size: 12px; }
+.nk-plans { display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; margin: 6px 0 12px; }
+.nk-plans > div { background: rgba(255, 255, 255, .08); border-radius: 14px; padding: 10px; display: grid; gap: 3px; font-size: 12.5px; color: #dbe7e3; }
+.nk-plans > div.g { background: rgba(224, 168, 58, .18); border: 1px solid rgba(224, 168, 58, .6); }
+.nk-plans b { font-size: 18px; color: #fff; margin-bottom: 4px; } .nk-plans b small { font-size: 11px; color: #cfe0dc; margin-left: 3px; font-weight: 600; letter-spacing: 0; }
+.nk-tariff .la-gold { margin-top: 4px; } .nk-tariff p.tiny { color: #cfe0dc; margin: 8px 0 0; }
+.nk-tool { padding: 0 4px; }
+.nks-app { padding: 0; }
+.nk-app .nko-pc .t small { font-size: 12px; }
+.nk-app .nko-gh { background: var(--surface); color: var(--green-2); border-color: var(--green-2); }
+.nk-app .nko-shield { background: var(--green-soft); border-color: transparent; color: var(--ink); }
+.um-dk .nk-pc .t b em.nk-new, .um-dk .nko-bdg em.vouch { background: #33280f; color: #f0d29a; } .um-dk .nko-bdg em.ok { background: #173f44; color: #9fdcd3; } .um-dk .nko-bdg em.wali { background: #3a2a22; color: #f0b9a0; }
+body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:has(.nk-app) .ai-tip { display: none; }
+.nk-app .nk-input { bottom: 10px; }
+.nk-app .la-nav ~ .nk-input { bottom: 76px; }
+
 /* ---- «Книги с ИИ» mini-app (13.12.2026): the la-* frame in ink blue + gold ---- */
 .bk-app { --green: #2a4f7a; --green-2: #35679a; --green-soft: #e8eef6; --um-glass: rgba(42, 79, 122, .05); --um-btn: rgba(42, 79, 122, .09); --um-nav-ink: #6b7686; }
 .bk-app.um-dk { --green: #17304f; --green-2: #7fa6d6; --green-soft: #1a2d47; --bg: #101a2b; --surface: #16223a; --surface-2: #1b2a46; --um-nav: #0d1626; --um-glass: rgba(255, 255, 255, .06); --um-btn: rgba(255, 255, 255, .09); }

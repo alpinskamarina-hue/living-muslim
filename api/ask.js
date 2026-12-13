@@ -14,6 +14,7 @@ import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
 import { aiClient } from './_aicost.js';
 import { talk, TALK_TURNS_DAY } from './_talk.js';
+import { nkSelfie } from './_nkselfie.js';
 import { modelsOwner, setOidc, TASKS } from './_models.js';
 import { pausedNow, pauseText, NOM } from './_pause.js';
 import { aminOwner } from './_amin.js';
@@ -470,6 +471,11 @@ export default async function handler(req, res) {
   if (b.op === 'talk') {
     if (!(await rlTake('ai_talk', user.id, TALK_TURNS_DAY))) return res.status(429).json({ error: 'limit', limit: TALK_TURNS_DAY });
     return talk(res, b, AI.mentor);
+  }
+  // Никах → «Подтвердить фото селфи» (api/_nkselfie.js): 5 tries a day, the selfie is not stored.
+  if (b.op === 'nkselfie') {
+    if (!(await rlTake('nk_selfie', user.id, 5))) return res.status(429).json({ error: 'limit', limit: 5 });
+    return nkSelfie(res, b, AI.mentor, process.env.PUSH_SECRET, (fn, args) => rpc(fn, args));
   }
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {

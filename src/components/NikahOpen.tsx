@@ -276,7 +276,7 @@ const who = (c: NkOpen) => whoName(c.gender, c.data);
 const place = (c: NkOpen) => [c.data.city, c.km ? _tj("≈ {0} км", c.km) : ''].filter(Boolean).join(' · ');
 
 /** A photo in a golden arch: open, blurred (tiny picture, blurred more by CSS) or none; the viewer's name as a watermark. */
-function PhotoArch({ c, big }: { c: NkOpen; big?: boolean }) {
+export function PhotoArch({ c, big }: { c: NkOpen; big?: boolean }) {
   const mark = cloudMe()?.name || '';
   const src = c.pic || c.blur;
   return (
@@ -328,7 +328,7 @@ export function NearCatalog({ mine, g, onEdit }: { mine: NkMine; g: 'm' | 'f'; o
 }
 
 /** Rules + consent (GDPR: religious data is shown to others only with this yes). */
-function Consent({ g, onOk }: { g: 'm' | 'f'; onOk: () => void }) {
+export function Consent({ g, onOk }: { g: 'm' | 'f'; onOk: () => void }) {
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
@@ -350,7 +350,19 @@ function Consent({ g, onOk }: { g: 'm' | 'f'; onOk: () => void }) {
   );
 }
 
-function OpenProfile({ c, me, g, onBack }: { c: NkOpen; me: NkMine; g: 'm' | 'f'; onBack: () => void }) {
+/** Trust badges of the mini-app (13.12): «фото ✓» (a selfie matched the photo), «ручается круг», «вали на связи». */
+export function Badges({ c, small }: { c: NkOpen & { selfie?: boolean; vouch?: number; wali_on?: boolean }; small?: boolean }) {
+  const b: [string, string][] = [];
+  if (c.selfie) b.push(['ok', _t("фото ✓")]);
+  if (c.vouch) b.push(['vouch', small ? _t("ручаются") : _tj("ручается круг · {0}", c.vouch)]);
+  if (c.wali_on) b.push(['wali', _t("вали на связи")]);
+  if (!b.length) return null;
+  return <span className="nko-bdg">{b.map(([k, t]) => <em key={k} className={k}>{t}</em>)}</span>;
+}
+
+export function OpenProfile({ c, me, g, onBack, onRoom, app }: { c: NkOpen & { selfie?: boolean; vouch?: number; wali_on?: boolean; room?: string | null }; me: NkMine; g: 'm' | 'f'; onBack: () => void;
+  /** In the mini-app: open the room with this person; «Интересна» explains the room, not a phone number. */
+  onRoom?: (id: string) => void; app?: boolean }) {
   const [like, setLike] = useState(c.like);
   const [msg, setMsg] = useState('');
   const [rep, setRep] = useState(false);
@@ -360,8 +372,8 @@ function OpenProfile({ c, me, g, onBack }: { c: NkOpen; me: NkMine; g: 'm' | 'f'
   const pills = pillsOf(c.data, c.gender);
   const doLike = async () => {
     const r = await nikahLike(c.uid);
-    if (r === 'ok') { setLike('new'); track('nikah', 'like'); setMsg(c.wali ? _t("Отправлено ей и её вали. Ответ увидишь в «Мой никах».") : _t("Отправлено. Ответ увидишь в «Мой никах».")); }
-    else setMsg(r === 'check' ? _t("«Интересна» откроется, когда твою анкету одобрят. Обычно это до 10 минут.") : r === 'limit' ? _t("На сегодня хватит: не больше 10 в день.") : _t("Анкета больше не доступна."));
+    if (r === 'ok') { setLike('new'); track('nikah', 'like'); setMsg(app ? (c.wali ? _t("Отправлено ей и её вали. Если «да», здесь откроется комната знакомства.") : _t("Отправлено. Если «да», здесь откроется комната знакомства.")) : c.wali ? _t("Отправлено ей и её вали. Ответ увидишь в «Мой никах».") : _t("Отправлено. Ответ увидишь в «Мой никах».")); }
+    else setMsg(r === 'check' ? _t("«Интересна» откроется, когда твою анкету одобрят. Обычно это до 10 минут.") : r === 'limit' ? _t("На сегодня хватит: лимит «Интересна» на день исчерпан.") : r === 'rooms' ? _t("Сначала закрой открытое знакомство или подключи тариф: до 3 одновременно.") : _t("Анкета больше не доступна."));
   };
   return (
     <div className="nko">
@@ -369,6 +381,7 @@ function OpenProfile({ c, me, g, onBack }: { c: NkOpen; me: NkMine; g: 'm' | 'f'
       <div className="nko-in">
         <button type="button" className="link-btn" onClick={onBack}>{_t("← Все анкеты")}</button>
         {c.photo !== 'none' && <PhotoArch c={c} big />}
+        <Badges c={c} />
         <div className="nko-card">
           <div>{pills.map((p) => <span key={p.k} className={`nko-pill${hit(p.k) ? ' g' : ''}`}>{p.t}</span>)}</div>
           {c.data.height && <p className="nko-note">{_tj("Рост {0} см", c.data.height)}{c.data.country ? ` · ${where(c.data)}` : ''}</p>}
@@ -376,9 +389,13 @@ function OpenProfile({ c, me, g, onBack }: { c: NkOpen; me: NkMine; g: 'm' | 'f'
           {c.wali && <p className="nko-note">{_t("С ней вали: твой интерес и её ответ проходят и через него.")}</p>}
         </div>
         {c.contact && <div className="nko-shield"><b>{_t("Взаимное «да»")}</b><br />{_tj("Контакт: {0}", c.contact)}</div>}
+        {app && !like && <div className="nko-shield">{c.gender === 'f'
+          ? (c.wali ? _t("После «Интересна» она и её вали увидят твою анкету. Если «да», здесь откроется комната знакомства. Телефоны никто не увидит, пока вы оба не нажмёте «Обменяться контактами».") : _t("После «Интересна» она увидит твою анкету. Если «да», здесь откроется комната знакомства. Телефоны никто не увидит, пока вы оба не нажмёте «Обменяться контактами»."))
+          : _t("После «Интересен» он увидит твою анкету. Если «да», здесь откроется комната знакомства. Телефоны никто не увидит, пока вы оба не нажмёте «Обменяться контактами».")}</div>}
         {msg && <p className="nko-note nko-ok">{msg}</p>}
-        {!like ? <button type="button" className="nko-btn" onClick={doLike}>{c.gender === 'f' ? _t("Интересна") : _t("Интересен")}</button>
-          : <p className="nko-note">{like === 'yes' ? _t("✓ Взаимно. Дальше по сунне: истихара и встреча семей.") : _t("✓ Ты отметил интерес, ждём ответа.")}</p>}
+        {app && c.room && onRoom ? <button type="button" className="nko-btn" onClick={() => onRoom(c.room!)}>{_t("Открыть знакомство")}</button>
+          : !like ? <button type="button" className="nko-btn" onClick={doLike}>{c.gender === 'f' ? _t("Интересна") : _t("Интересен")}</button>
+          : <p className="nko-note">{like === 'yes' ? (app ? _t("✓ Взаимно. Комната знакомства во вкладке «Знакомства».") : _t("✓ Взаимно. Дальше по сунне: истихара и встреча семей.")) : _t("✓ Ты отметил интерес, ждём ответа.")}</p>}
         {!rep ? (
           <div className="nko-two">
             <button type="button" className="nko-gh" onClick={async () => { await nikahHide(c.uid); onBack(); }}>{_t("Скрыть")}</button>
