@@ -11443,6 +11443,7 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .mn-tabs { margin-bottom: 12px; }
 .mn-lbl { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; font-weight: 800; color: var(--ink-2); margin: 14px 2px 8px; display: flex; justify-content: space-between; }
 .mn-lbl em { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--green-2); }
+.mn-intro { margin: 10px 2px 2px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .mn-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .mn-chips button { border: 1.5px solid var(--line); border-radius: 14px; padding: 9px 11px; font-size: 13.5px; font-weight: 700; background: var(--surface); color: var(--ink); }
 .mn-chips button.on { border-color: var(--green-2); background: var(--green-soft); color: var(--green-2); }
