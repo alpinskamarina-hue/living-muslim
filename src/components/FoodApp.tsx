@@ -20,7 +20,7 @@ import { DUAS, RULES, SUNNA, THIRD, fastingInfo, foodOf, ruleLabel, ruleStreak }
 import { ModeSetup } from './FoodPlan';
 import { PhotoEntry } from './FoodPhoto';
 import { PaySheet } from './Services';
-import { ShareBtn } from './SvcShare';
+import { ShareBtn, svcUrl } from './SvcShare';
 import { foodSpec } from './SvcSpecs';
 import { SvcAbout } from './SvcAbout';
 import { AiWork } from './Prog';
@@ -867,7 +867,8 @@ function Review({ state, update, today, plus, onPay, onMentor, onPlan }: { state
   const accept = () => update((s) => patchApp(s, (x) => ({ review: x.review ? { ...x.review, ok: true } : x.review, fixes: [...(x.fixes ?? []).slice(-4), x.review?.fix ?? ''].filter(Boolean) })));
   const share = () => {
     const txt = `${_t("Неделя по плану")}: ${byPlan}/${logged || 7}${dw !== null && f.goal ? `, ${dw > 0 ? '+' : '−'}${kg(Math.abs(dw))} ${_t("кг")}` : ''}, ${_tj("{0} из 7 с бисмиллях", bism)} · Living Muslim`;
-    try { if (navigator.share) void navigator.share({ text: txt }); else void navigator.clipboard?.writeText(txt); } catch { /* */ }
+    const url = svcUrl('food'); // the friend lands on /food first (the landing), then opens the app
+    try { if (navigator.share) void navigator.share({ text: txt, url }); else void navigator.clipboard?.writeText(`${txt} ${url}`); } catch { /* */ }
   };
   return (
     <div className="fa-review">

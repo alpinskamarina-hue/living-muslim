@@ -2,7 +2,8 @@ import { Hint } from './Guide';
 import { Ic, IcT } from './LIcon';
 import { currentTheme } from '../theme';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { shareCard, SITE } from '../share';
+import { shareCard } from '../share';
+import { svcUrl } from './SvcShare';
 import type { AppState, UmrahState } from '../types';
 import type { UmrahApi } from '../umrahCircle';
 import { IHRAM_RULES, PREP, STEPS, type Step } from '../umrah/guide';
@@ -1080,7 +1081,7 @@ function UmrahShareBtn({ left, group }: { left: number; group: boolean }) {
   const days = `${left} ${plural(left, _t("день"), _t("дня"), _t("дней"))}`;
   const go = async () => {
     setSt(_t("Готовлю…"));
-    const text = _t("{0} на умру, иншаАллах, через {1} 🕋\nНапиши, о чём сделать за тебя дуа у Каабы 🤲\n\nГотовимся в Living Muslim: https://{2}", group ? _t("Мы едем") : _t("Я еду"), days, SITE);
+    const text = _t("{0} на умру, иншаАллах, через {1} 🕋\nНапиши, о чём сделать за тебя дуа у Каабы 🤲\n\nГотовимся в Living Muslim: https://{2}", group ? _t("Мы едем") : _t("Я еду"), days, svcUrl('umrah').replace(/^https?:\/\//, ''));
     const r = await shareCard({
       theme: 'night', kicker: _t("Умра · иншаАллах"), title: group ? _t("Мы едем на умру") : _t("Я еду на умру"),
       ar: 'لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ', stats: [[String(left), plural(left, _t("день до вылета"), _t("дня до вылета"), _t("дней до вылета"))]],
