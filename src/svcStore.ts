@@ -1,5 +1,5 @@
 // «Сервисы» как магазин мини-приложений (mockup approved by Ильгиз 13.12.2026).
-// Worship and everyday help are free forever; useful extras (languages, nikah, AI books, sport, food, khutba) are
+// Worship and everyday help are free forever; useful extras (languages, nikah, AI books, sport, food) are
 // paid one by one, each with 3 free days first, then a choice of plan. Umrah stays as it is: Umrah Pass €10 once.
 // PRICES ARE NOT DECIDED YET: everything below is a placeholder, and nothing is locked while PAY_ON is false
 // (normal users see «Пока бесплатно»). The owner and anyone who opens ?store=pay see the paid flow to test it.
@@ -50,7 +50,8 @@ export const META: Record<string, Meta> = {
   books: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'книги пересказ ии читалка books ai', pitch: () => _t("Свои книги и пересказ глав ИИ"), inside: () => [_t("Удобная читалка"), _t("Пересказ глав, главное, схемы"), _t("Карточки для запоминания")] },
   workout: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'тренировки спорт здоровье сон вода workout sport health', pitch: () => _t("Тренировки, сон и вода"), inside: () => [_t("Свои тренировки и серия"), _t("Голос в таймере"), _t("Как правильно: живое фото")] },
   food: { kind: 'premium', price: { m: 2, y: 20 }, tags: 'питание еда калории фото food calories', pitch: () => _t("Фото еды и калории"), inside: () => [_t("Калории по фото"), _t("Режимы питания"), _t("Правило трети и сунна в еде")] },
-  khutba: { kind: 'premium', price: { m: 4, y: 40 }, tags: 'хутба перевод мечеть пятница khutba translation friday', pitch: () => _t("Живой перевод хутбы в мечети"), inside: () => [_t("Текст на твоём языке в реальном времени"), _t("Арабский и турецкий"), _t("Итог хутбы после намаза")] },
+  // 13.12 Ильгиз: перевод хутбы — это исламское, бесплатно.
+  khutba: { kind: 'free', tags: 'хутба перевод мечеть пятница khutba translation friday', pitch: () => _t("Живой перевод хутбы в мечети"), inside: () => [_t("Текст на твоём языке в реальном времени"), _t("Арабский и турецкий"), _t("Итог хутбы после намаза")] },
 };
 
 /** Подборки, like the App Store. */
