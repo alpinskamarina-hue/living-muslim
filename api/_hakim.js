@@ -67,7 +67,7 @@ export const SERVICES = [
   { k: 'ask', name: 'Помощник (страница)', path: '/ask', expect: '<html', sql: ['assistant'], deps: ['anthropic'], note: 'api/ask.js: вошедшие на Sonnet 5.5, гости на Haiku 5.5, лимит 30 вопросов в день.' },
   { k: 'nikah', name: 'Никах', path: '/nikah', expect: '<html', sql: ['nikah', 'nikah-country', 'nikah-wali-link', 'nikah-open', 'nikah-share', 'nikah-name', 'nikah-mh'], deps: [], note: 'Анкеты, вали по ссылке, «Поделиться анкетой» /nikah/a/<код>. С 10.12 анкету никто не видит, пока её не одобрил Мухтасиб (nikah-mh.sql: lm_mh_nikah, lm_mh_nk_tick); «на проверке» до 10 минут — это нормально.' },
   { k: 'halal', name: 'Халяль-сканер', path: '/halal', expect: '<html', sql: ['halal', 'halal-hist'], deps: ['openfoodfacts'], note: 'api/hit.js?halal=page → api/_halal.js, общая база знаков halal.sql.' },
-  { k: 'circles', name: 'Круги и чат', path: null, sql: ['chat', 'chat-files', 'chat-reads', 'chat-transcribe', 'circle-ai', 'circle-kick', 'open-circles', 'posts', 'stories', 'dm', 'location', 'nick-search', 'intents', 'profile-path', 'biz-work', 'startup', 'study', 'sisters-circles'], deps: ['anthropic'], note: 'Чаты в Supabase, пуши о сообщениях lm_chat_push, перевод api/translate.js, расшифровка голосовых api/transcribe.js.' },
+  { k: 'circles', name: 'Круги и чат', path: null, sql: ['chat', 'chat-files', 'chat-reads', 'chat-transcribe', 'circle-ai', 'circle-kick', 'open-circles', 'posts', 'stories', 'dm', 'location', 'nick-search', 'intents', 'profile-path', 'biz-work', 'startup', 'study', 'sisters-circles', 'seek'], deps: ['anthropic'], note: 'Чаты в Supabase, пуши о сообщениях lm_chat_push, перевод api/translate.js, расшифровка голосовых api/transcribe.js.' },
   { k: 'khadija', name: 'Хадиджа (секретарша команды)', path: null, sql: ['khadija'], deps: [], note: 'api/_khadija.js: все пуши помощников идут через notify() → khRoute (срочное сразу под её именем, остальное в kh_items), сводки 08:00/20:00 Амстердам (push-tick khadijaCron), «ещё раз» через 30 мин; настройки hakim_settings.s.kh; «Штаб» → Решить (lm_kh_state, lm_kh_seen).' },
   { k: 'katiba', name: 'Марьям Катиба (главный круг)', path: null, sql: ['katiba'], deps: ['anthropic', 'github'], note: 'api/_katiba.js: черновики постов общего круга в 07:30 Амстердам (push-tick, Sonnet), «Для владельца» → Катиба (api/ask.js op katiba), автопубликация в 12:00 только если включена; таблицы katiba_drafts, katiba_cfg; просмотры и нажатия постов circle_post_hits.' },
   { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
@@ -84,7 +84,7 @@ export const SERVICES = [
   { k: 'dua', name: 'Дуа', path: '/dua', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=dua, отдельные дуа /dua/<слаг>.' },
   { k: 'legal', name: 'Документы (условия, конфиденциальность, правила, контакты)', path: '/terms', expect: '<html', sql: ['consent'], deps: [], note: 'Статичные /terms.html, /privacy.html, /rules.html, /contacts.html; согласие вошедших с версией документов — consent.sql (lm_consent_set, lm_consent_mine).' },
   { k: 'hq', name: 'Штаб команды', path: '/hq', expect: '<div id="root"', sql: ['team', 'team-owner-call-2', 'bashir', 'safir', 'safir-social', 'kutubi', 'khabar', 'rashid', 'muhtasib', 'hq-users', 'team-pause', 'model-routing'], deps: ['anthropic'], note: 'Приложение /app на адресе /hq: «Штаб» владельца и команды (роли и права team.sql, журнал; «Аналитика» и «Пользователи» hq-users.sql: lm_hq_stats, lm_hq_users; пауза и выключение помощников team-pause.sql: lm_admin_agent_pause, lm_agent_pause_srv), помощники Хадиджа, Хаким, Катиба, Амин, Хазин, Хабар (khabar.sql), Башир (bashir.sql), Рашид SEO и GEO (rashid.sql), Мухтасиб модератор (muhtasib.sql), Сафир соцсети (safir.sql, safir-social.sql: Facebook, свои тексты и время у сетей), Кутуби библиотекарь (kutubi.sql: книги из Telegram и открытых библиотек; вебхук Telegram /api/push-tick?tg=kutubi, его отвечает 401 без секрета — это нормально).' },
-  { k: 'uposts', name: 'Лента постов людей', path: null, sql: ['user-posts', 'reactions8', 'stories-video'], deps: [], note: 'Посты каждого человека в «Круг» → «Лента» (user-posts.sql: lm_upost_feed, lm_upost_add, жалобы lm_upost_report, проверка владельцем lm_admin_uposts), 8 реакций (reactions8.sql), видео-сторис до 30 с (stories-video.sql).' },
+  { k: 'uposts', name: 'Лента постов людей', path: null, sql: ['user-posts', 'reactions8', 'stories-video', 'upost-auto'], deps: ['anthropic'], note: 'Посты каждого человека в «Круг» → «Лента» (user-posts.sql: lm_upost_feed, lm_upost_add, жалобы lm_upost_report, проверка владельцем lm_admin_uposts), 8 реакций (reactions8.sql), видео-сторис до 30 с (stories-video.sql).' },
   { k: 'crypto', name: 'Оплата криптой (NOWPayments)', path: null, sql: ['crypto-pay', 'crypto-more', 'crypto-monthly'], deps: ['nowpayments'], note: 'Pro/семья криптой (crypto-pay.sql), круг основателей и садака криптой (crypto-more.sql), «каждый месяц криптой» с напоминанием (crypto-monthly.sql); статусы оплат обновляет Хазин.' },
   { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga', 'posthog'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js). PostHog (api/_posthog.js, HogQL, ключ POSTHOG_PERSONAL_API_KEY): воронка новых (лендинг → приложение → вход → первая привычка → отметка → вернулся завтра), удержание, живые и затихшие разделы; события шлёт src/usage.ts (section_open, signed_in, first_habit, first_mark) только после согласия на cookies.' },
 ];
@@ -97,7 +97,7 @@ export const SQL_FNS = {
   chat: 'lm_chat_reports', 'circle-ai': 'lm_chat_ai_sent_mark', 'circle-kick': 'lm_kicked', 'course-reviews': 'lm_course_review_hide',
   courses: 'lm_course_delete', dm: 'lm_admin_dm_report', 'food-photo': 'lm_photo_give', 'founders-badges': 'lm_founder_tiers', founders: 'lm_admin_founders',
   ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', khadija: 'lm_kh_state', 'halal-hist': 'lm_halal_hist_list',
-  halal: 'lm_halal_decide', intents: 'lm_intents_feed', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
+  halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
   'nick-search': 'lm_circle_mates', nicks: 'lm_circle_meta', 'nikah-open': 'lm_admin_nikah_act', 'nikah-mh': 'lm_mh_nikah', 'nikah-share': 'lm_nikah_share_join',
   'nikah-wali-link': 'lm_nikah_wali_claim', nikah: 'lm_nikah_withdraw', 'open-circles': 'lm_admin_dua', plans: 'lm_plans_feed', posters: 'lm_admin_posters',
   posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
@@ -137,6 +137,7 @@ export const CHECKS = {
   posthog: { name: 'PostHog (что делают в приложении)', who: 'недельный разбор «где теряем людей» в сводке Хакима', todo: 'PostHog → Settings → Personal API keys: ключ с правом Query: Read должен быть в Vercel как POSTHOG_PERSONAL_API_KEY; код на сайте — public/ga.js (грузится только после «Принять» cookies).' },
   ga: { name: 'Google Analytics', who: 'недельная сводка GA и утренний отчёт', todo: 'Google Cloud: доступ ga-reader к GA4 «Living Muslim»; Vercel OIDC включён. GA считает только тех, кто нажал «Принять» в плашке cookies, поэтому людей там меньше, чем в нашем счётчике.' },
   yt: { name: 'Видео YouTube', who: 'видео в курсах и прямые трансляции (api/yt.js)', todo: 'api/yt.js читает страницы YouTube без ключа: если YouTube поменял страницу, поправить разбор ytInitialData.' },
+  sitemap: { name: 'Карты сайта (sitemap.xml)', who: 'Google, Bing и Яндекс узнают новые страницы; ChatGPT ищет через Bing', todo: 'Открыть /sitemap.xml и /news-sitemap.xml: должны отдавать 200 без редиректа и начинаться с <urlset. Собираются в scripts/blog.mjs при сборке и в api/hit.js?news=sitemap.' },
   deploy: { name: 'Выкладка на сайт', who: 'новое, что смёржено, но не выложено', todo: 'Vercel → Deployments: собралась ли последняя выкладка из main; при ошибке сборки смотреть Build Logs.' },
   domain: { name: 'Домен и сертификат', who: 'весь сайт, если домен или сертификат истечёт', todo: 'Vercel → Domains: продление living-muslim.app (оплачен до 02.12.2027) и сертификат (Vercel продлевает сам).' },
   dns: { name: 'Почтовые записи домена', who: 'письма с hello@ попадут в спам или не дойдут; почта Zoho', todo: 'Vercel → Domains → DNS: MX Zoho, SPF (zohomail.eu + spf.brevo.com), DKIM brevo1/zmail, DMARC.' },
@@ -305,6 +306,19 @@ const checkYt = () => timed(async () => {
   return { ok: false, note: `не читает видео с YouTube (${r.status}${t ? `: ${t}` : ''})` };
 });
 
+/** The two sitemaps (task of Рашид 10.12.2026): 200, no redirect, a real <urlset>. Bing/ChatGPT read the site through them. */
+const checkSitemap = () => timed(async () => {
+  const bad = [];
+  for (const p of ['/sitemap.xml', '/news-sitemap.xml']) {
+    const r = await fetch(`${SITE}${p}`, { redirect: 'manual', headers: { 'user-agent': 'LivingMuslim-Hakim/1.0 (health check)' }, signal: T10() });
+    if (r.status >= 300 && r.status < 400) { bad.push(`${p} редирект ${r.status} → ${r.headers.get('location') || '?'}`); continue; }
+    if (!r.ok) { bad.push(`${p} ответ ${r.status}`); continue; }
+    const t = (await r.text().catch(() => '')).slice(0, 400);
+    if (!/<urlset/.test(t)) bad.push(`${p} не карта сайта (${t.replace(/\s+/g, ' ').slice(0, 40)})`);
+  }
+  return bad.length ? { ok: false, note: bad.join('; ') } : { ok: true, note: 'обе карты 200, без редиректа' };
+});
+
 /** Is what is merged into main live? The running deployment knows its own commit. */
 const checkDeploy = () => timed(async () => {
   const live = process.env.VERCEL_GIT_COMMIT_SHA || '';
@@ -381,7 +395,7 @@ async function checkOwnerPush(secret) {
 /** All checks of one round: [{k, ok, ms, note}]. Service pages are 'pg:<k>'. */
 export async function runChecks(secret, oidc) {
   const pages = SERVICES.filter((s) => s.path && s.k !== 'landing' && s.k !== 'app');
-  const EXTRA = [['tg', checkTg], ['maps', checkMaps], ['captcha', checkCaptcha], ['ga', () => checkGa(oidc)], ['posthog', () => timed(phCheck)], ['yt', checkYt], ['deploy', checkDeploy], ['domain', checkDomain], ['dns', checkDns]];
+  const EXTRA = [['tg', checkTg], ['maps', checkMaps], ['captcha', checkCaptcha], ['ga', () => checkGa(oidc)], ['posthog', () => timed(phCheck)], ['yt', checkYt], ['sitemap', checkSitemap], ['deploy', checkDeploy], ['domain', checkDomain], ['dns', checkDns]];
   const extraP = Promise.all(EXTRA.map(([, f]) => f()));
   const [site, app, auth, ai, mail, ...pg] = await Promise.all([
     probe(`${SITE}/`, { expect: 'Living Muslim' }),
