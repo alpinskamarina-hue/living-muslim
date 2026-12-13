@@ -145,6 +145,10 @@
     },
     {
       "source": "/english",
+      "destination": "/english.html"
+    },
+    {
+      "source": "/english/app",
       "destination": "/api/hit?svc=page&s=english"
     },
     {

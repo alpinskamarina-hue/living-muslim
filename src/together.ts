@@ -107,7 +107,7 @@ export const TG_KINDS: Record<TgKind, TgKindSpec> = {
     look: () => _t("Сначала посмотреть урок ›"),
     invite: (n, d) => (n > 0 ? _t("Ассаляму алейкум! Давай {0} {1} учить английский вместе, по уроку в день. Будем напоминать друг другу 🤍", n, d) : _t("Ассаляму алейкум! Давай учить английский вместе, по уроку в день. Будем напоминать друг другу 🤍")),
     parts: [{ id: 'l', label: () => _t("Урок"), ic: '📚' }],
-    href: '/english', worship: false, lens: [7, 30, 0],
+    href: '/english/app', worship: false, lens: [7, 30, 0],
     days: lesson('en'),
   },
   fast: {
