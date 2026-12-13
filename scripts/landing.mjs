@@ -130,6 +130,11 @@ const LANG_LANDINGS = {
     ru: { title: 'Никах по сунне: анкеты мусульман рядом, знакомство при вали · Living Muslim', desc: 'Найди мужа или жену для никаха: анкеты мусульман рядом, знакомство в комнате при вали, 10 главных вопросов, номер скрыт до обоюдного «Обменяться», этапы до никаха. Анкета бесплатно.', og: 'Никах по сунне · Living Muslim' },
     en: { title: 'Nikah the Sunnah way: Muslim profiles near you, meet with the wali · Living Muslim', desc: 'Find a husband or wife for nikah: profiles of Muslims near you, a room to get to know each other with the wali, 10 key questions, your number hidden until you both tap Exchange, stages up to the nikah. Free profile.', og: 'Nikah the Sunnah way · Living Muslim' },
   },
+  umrah: {
+    langs: ['ru', 'en'], icon: ['Умра', 'Umrah'], svcName: ['Умра', 'Umrah'], stateKey: 'umrah',
+    ru: { title: 'Умра своими силами: путь за 40 дней, группа, гиды, обряды · Living Muslim', desc: 'Собери умру сам или с группой из своего круга: путь со сроками за 40 дней до вылета, документы, проверенные гиды в Мекке и Медине, обряды шаг за шагом со счётчиком тавафа и саи. Не агентство. Бесплатно.', og: 'Умра своими силами · Living Muslim' },
+    en: { title: 'Umrah on your own: a 40-day path, group, guides, rites · Living Muslim', desc: 'Plan umrah yourself or with a group from your circle: a path with deadlines 40 days before the flight, documents, verified guides in Makkah and Madinah, the rites step by step with a tawaf and saʿi counter. Not an agency. Free.', og: 'Umrah on your own · Living Muslim' },
+  },
   english: {
     langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
     ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. 3 дня бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
@@ -161,6 +166,8 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     if (l === 'en') head = rep(head, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
     // Signed in (Никах): the landing is for newcomers, people with an account go straight to the mini-app.
     if (cfg.signedApp) head = rep(head, 'return; // this landing never sends people on to the app', "try { var au = JSON.parse(localStorage.getItem('lm.auth') || 'null'); if (au && au.access_token) { location.replace(location.pathname.replace(/\\/$/, '') + '/app'); return; } } catch (e) {} return; // newcomers stay on the landing");
+    // Already preparing an umrah (Умра): straight back to the mini-app.
+    if (cfg.stateKey) head = rep(head, 'return; // this landing never sends people on to the app', `try { var st = JSON.parse(localStorage.getItem('qadam.v1') || 'null'); if (st && st.${cfg.stateKey}) { location.replace(location.pathname.replace(/\\/$/, '') + '/app'); return; } } catch (e) {} return; // newcomers stay on the landing`);
     if (!both) head = rep(head, '</style>', '.lflags { display: none !important; }\n</style>');
     head = head.replace(/href="#/g, 'href="/#');
     let tail = land.slice(land.indexOf('<footer>'));
@@ -176,4 +183,4 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${readFileSync(`landing/${svc}-section.html`, 'utf8')}</main>\n${tail}`));
   }
 }
-console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah');
+console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah');
