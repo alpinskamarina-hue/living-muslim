@@ -66,7 +66,7 @@ writeFileSync('dist/index.html', fillLanding(readFileSync('landing/index.html', 
 mkdirSync('dist/guide', { recursive: true });
 copyFileSync('landing/guide.html', 'dist/guide/index.html');
 mkdirSync('dist/investors', { recursive: true });
-copyFileSync('landing/investors.html', 'dist/investors/index.html');
+writeFileSync('dist/investors/index.html', fillLanding(readFileSync('landing/investors.html', 'utf8')));
 copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m4x2.pdf');
 
 // /pricing/ (old Pro/Ultra page) is gone since 13.12.2026: vercel.json sends it to /#store.
