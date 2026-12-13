@@ -116,4 +116,57 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
     writeFileSync(`${out}/index.html`, `${head}\n<main id="top">\n${readFileSync('landing/services-section.html', 'utf8')}</main>\n${tail}`);
   }
 }
-console.log('landing at /, app at /app/, tools at /services');
+// Language mini-apps' own landings (13.12.2026, mockups approved): /arabic + /en/arabic, and /english (Russian only:
+// it teaches English to Russian speakers). Same head, header and footer as /services; the buttons open the mini-app
+// at /<svc>/app (the service page that used to live at /<svc>).
+const LANG_LANDINGS = {
+  arabic: {
+    langs: ['ru', 'en'], icon: ['Арабский', 'Arabic'], svcName: ['Арабский по дням', 'Arabic day by day'],
+    ru: { title: 'Арабский для намаза и Корана по 10 минут в день · Living Muslim', desc: 'Учи арабский с нуля: буквы, 30 уроков фусхи A1 со звуком, слова Фатихи и намаза, карточки и практика речи. Понимай намаз и Коран, общайся с мусульманами мира. 3 дня бесплатно.', og: 'Арабский по 10 минут в день · Living Muslim' },
+    en: { title: 'Arabic for prayer and the Quran, 10 minutes a day · Living Muslim', desc: 'Learn Arabic from zero: letters, 30 Fusha A1 lessons with audio, the words of Al-Fatiha and the prayer, cards and speaking practice. Understand your prayer, talk with Muslims worldwide. 3 days free.', og: 'Arabic, 10 minutes a day · Living Muslim' },
+  },
+  english: {
+    langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
+    ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. 3 дня бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
+  },
+};
+for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
+  const land = readFileSync('landing/index.html', 'utf8');
+  const rep = (h, from, to) => { if (!h.includes(from)) throw new Error(`${svc}: not found ${from.slice(0, 60)}`); return h.split(from).join(to); };
+  const both = cfg.langs.includes('en');
+  for (const l of cfg.langs) {
+    const t = cfg[l], path = l === 'en' ? `/en/${svc}` : `/${svc}`;
+    let head = land.slice(0, land.indexOf('</header>') + '</header>'.length);
+    head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '').replace(/<meta property="og:[^>]*>\n/g, '').replace(/<meta name="twitter:card"[^>]*>\n/, '').replace(/<script type="application\/ld\+json">.*<\/script>\n/, '');
+    head = head.replace(/<title>[^<]*<\/title>/, `<title>${t.title}</title>`);
+    head = head.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${t.desc}">`);
+    head = rep(head, '<meta name="apple-mobile-web-app-title" content="Living Muslim">', [
+      `<meta name="apple-mobile-web-app-title" content="${cfg.icon[l === 'en' ? 1 : 0]}">`,
+      `<link rel="canonical" href="https://living-muslim.app${path}">`,
+      ...(both ? [`<link rel="alternate" hreflang="ru" href="https://living-muslim.app/${svc}">`, `<link rel="alternate" hreflang="en" href="https://living-muslim.app/en/${svc}">`, `<link rel="alternate" hreflang="x-default" href="https://living-muslim.app/${svc}">`] : []),
+      '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Living Muslim">',
+      `<meta property="og:title" content="${t.og}">`, `<meta property="og:description" content="${t.desc}">`,
+      `<meta property="og:url" content="https://living-muslim.app${path}">`,
+      `<meta property="og:image" content="https://living-muslim.app/api/hit?svc=img&amp;s=${svc}${l === 'en' ? '&amp;en=1' : ''}">`,
+      '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+      '<meta name="twitter:card" content="summary_large_image">',
+    ].join('\n'));
+    // Shared links (?r=s from a friend, ?pwa=1, ?rs=… results) still open the mini-app itself; plain visits see the landing.
+    head = rep(head, "if (q.has('home')) return;", "var ks = []; q.forEach(function (v, k) { if (!/^(lang|home|utm_\\w+|gclid|fbclid|yclid|ref)$/.test(k)) ks.push(k); }); if (ks.length) location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; // this landing never sends people on to the app");
+    if (l === 'en') head = rep(head, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
+    if (!both) head = rep(head, '</style>', '.lflags { display: none !important; }\n</style>');
+    head = head.replace(/href="#/g, 'href="/#');
+    let tail = land.slice(land.indexOf('<footer>'));
+    tail = rep(tail, 'data-page="landing"', `data-page="${svc}"`);
+    tail = rep(tail, `<script src="/guest-ai.js" data-page="${svc}" defer></script>`, `<script src="/guest-ai.js" data-page="service" data-svc="${svc}" data-name="${cfg.svcName[l === 'en' ? 1 : 0]}" defer></script>`);
+    tail = rep(tail, 'var EN_PATH = /^\\/en\\/?$/.test(location.pathname);', both ? `var EN_PATH = /^\\/en\\/${svc}\\/?$/.test(location.pathname);` : 'var EN_PATH = false;');
+    tail = rep(tail, "var want = l === 'en' ? '/en/' : '/';", both ? `var want = l === 'en' ? '/en/${svc}' : '/${svc}';` : `var want = '/${svc}';`);
+    tail = rep(tail, "if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {", `if (/^\\/(en\\/)?${svc}\\/?$/.test(location.pathname) && location.pathname !== want) {`);
+    tail = rep(tail, "document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';", `document.title = l === 'en' ? ${JSON.stringify((cfg.en || cfg.ru).title)} : ${JSON.stringify(cfg.ru.title)};`);
+    // A Russian-only page stays Russian whatever the browser says.
+    if (!both) tail = rep(tail, "var q = new URLSearchParams(location.search).get('lang');", "var q = 'ru';");
+    mkdirSync(l === 'en' ? 'dist/en' : 'dist', { recursive: true });
+    writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${readFileSync(`landing/${svc}-section.html`, 'utf8')}</main>\n${tail}`));
+  }
+}
+console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english');
