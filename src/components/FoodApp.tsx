@@ -34,7 +34,7 @@ import { AiWork } from './Prog';
 // the same state, so nothing is lost.
 
 type Tab = 'today' | 'plan' | 'body' | 'sunna';
-type View = { k: 'home' } | { k: 'mode' } | { k: 'settings' } | { k: 'recipe'; id: string; d: string } | { k: 'fridge' } | { k: 'review' } | { k: 'about' } | { k: 'measure' };
+type View = { k: 'home' } | { k: 'mode' } | { k: 'settings' } | { k: 'recipe'; id: string; d: string } | { k: 'fridge' } | { k: 'review' } | { k: 'about' } | { k: 'measure' } | { k: 'log' };
 type Upd = (fn: (s: AppState) => AppState) => void;
 const patch = (s: AppState, fn: (f: FoodState) => Partial<FoodState>): AppState => { const f = foodOf(s); return { ...s, food: { ...f, ...fn(f) } }; };
 const patchApp = (s: AppState, fn: (a: FoodAppState) => Partial<FoodAppState>): AppState => patch(s, (f) => ({ app: { ...appOf(f), ...fn(appOf(f)) } }));
@@ -129,6 +129,7 @@ export function FoodApp({ state, update, today, onExit, onMentor, onBasket, page
     </div>
   );
   if (view.k === 'settings') return <div className={cls}>{top(_t("Мой режим"), _t("Режим, бюджет, что не ешь"), home)}<Settings state={state} update={update} today={today} onMode={() => setView({ k: 'mode' })} onPay={payMode() && acc !== 'open' ? openPay : undefined} /></div>;
+  if (view.k === 'log') return <div className={cls}>{top(_t("Что я ел"), _t("Записи по дням и приёмам"), home)}<LogView f={f} today={today} slotName={slotName} onDel={delItem} /></div>;
   if (view.k === 'about') return <div className={cls}>{top(_t("О приложении"), _t("Питание в Living Muslim"), home)}<About /></div>;
   if (view.k === 'measure') return <div className={cls}>{top(_t("Вес и объёмы"), _t("Раз в неделю, утром, до еды"), home)}<Measure state={state} update={update} today={today} onDone={home} /></div>;
   if (view.k === 'review') return <div className={cls}>{top(_t("Итог недели"), _tj("Пятница · {0}", `${dl(a.review?.week ?? weekFrom(today))}–${dl(addDays(a.review?.week ?? weekFrom(today), 6))}`), home)}<Review state={state} update={update} today={today} plus={plus} onPay={openPay} onMentor={onMentor} onPlan={() => { home(); setTab('plan'); }} /></div>;
@@ -174,7 +175,7 @@ export function FoodApp({ state, update, today, onExit, onMentor, onBasket, page
               <i>›</i>
             </button>
           )}
-          <Eaten f={f} today={today} slotName={slotName} onDel={delItem} />
+          <Eaten f={f} today={today} slotName={slotName} onDel={delItem} onAll={() => setView({ k: 'log' })} />
           <AdabLine f={f} today={today} update={update} onDua={() => setTab('sunna')} />
           <MentorLine state={state} today={today} onMentor={onMentor} />
           <p className="tiny la-c fa-foot">{_t("Цифры примерные, ±20%. Это ориентир, а не медицинский совет.")}</p>
@@ -204,6 +205,7 @@ export function FoodApp({ state, update, today, onExit, onMentor, onBasket, page
             <div className="grab" />
             <button type="button" className="la-card fa-mrow" onClick={() => { setMore(false); setView({ k: 'settings' }); }}><b>{_t("Мой режим")}</b><small>{_tj("{0} · бюджет {1} в неделю", modeL, a.budget ? eur(a.budget) : _t("не задан"))}</small><i>›</i></button>
             {onMentor && <button type="button" className="la-card fa-mrow" onClick={() => { setMore(false); onMentor(); }}><b>{_t("Наставник")}</b><small>{state.mentor?.on ? _t("Открыть план Наставника") : _t("Пусть ведёт моё питание сам")}</small><i>›</i></button>}
+            <button type="button" className="la-card fa-mrow" onClick={() => { setMore(false); setView({ k: 'log' }); }}><b>{_t("Что я ел")}</b><small>{_t("Все записи по дням: фото, голос, текст")}</small><i>›</i></button>
             <button type="button" className="la-card fa-mrow" onClick={() => { setMore(false); setView({ k: 'about' }); }}><b>{_t("О приложении")}</b><small>{_t("Как это устроено, приватность, язык")}</small><i>›</i></button>
             <ShareBtn ghost label={_t("Позвать есть по мере вместе")} spec={foodSpec()} />
             {payMode() && acc !== 'open' && <button type="button" className="link-btn la-w" onClick={() => { setMore(false); openPay(); }}>{_t("Тарифы и оплата")}</button>}
@@ -265,24 +267,38 @@ function NowCard({ state, f, a, today, cur, fasting, times, t, plus, gate, onAdd
   const win = fasting ? '' : cur === 'b' ? `${hhmm(times.fajr)}–${hhmm(times.dhuhr)}` : cur === 'l' ? `${hhmm(times.dhuhr)}–${hhmm(times.maghrib)}` : `${hhmm(times.maghrib)}–${hhmm(times.isha)}`;
   const share = t ? Math.round((t.k * (cur === 'b' ? 0.28 : cur === 'l' ? 0.37 : 0.35)) / 50) * 50 : 0;
   const kcal = meal?.k ?? share;
-  const [voice, setVoice] = useState<{ text: string; st: 'on' | 'think' } | null>(null);
+  const [text, setText] = useState('');
+  const [st, setSt] = useState<'idle' | 'listen' | 'think'>('idle');
   const stop = useRef<(() => void) | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  /** Writes one phrase («плов, 300 г») into this meal: our table first, the AI when the dish is unknown. */
+  const save = async (raw: string) => {
+    const txt = raw.trim();
+    if (!txt || st === 'think') return;
+    setSt('think');
+    const p = parseQuery(txt);
+    const hit = search(p.text)[0];
+    if (hit) {
+      const g = p.grams ?? (p.count ? p.count * hit.g : hit.g);
+      const it = itemFrom(hit, g, cur);
+      onAdd([it]); onToast(_tj("Записано в «{0}»: {1}, {2} ккал", label, it.n, it.k)); setText(''); setSt('idle'); return;
+    }
+    const r = await guessText(txt);
+    if (typeof r === 'string') { onToast(r === 'signin' ? _t("Для подсчёта нужен вход") : r === 'notfood' ? _t("Не понял, что это за блюдо. Напиши иначе: «гречка с курицей, 300 г»") : _t("Не получилось посчитать, попробуй ещё раз")); setSt('idle'); return; }
+    onAdd([{ id: `fv-${Date.now().toString(36)}`, n: r.name, g: r.grams, k: r.k, p: r.p, f: r.f, c: r.c, m: cur }]);
+    onToast(_tj("Записано в «{0}»: {1}, {2} ккал", label, r.name, r.k)); setText(''); setSt('idle');
+  };
   const say = () => {
-    if (voice) { stop.current?.(); return; }
-    const l = listen(isEn ? 'en-GB' : 'ru-RU', (txt) => setVoice({ text: txt, st: 'on' }), async (txt) => {
-      stop.current = null;
-      if (!txt.trim()) { setVoice(null); return; }
-      setVoice({ text: txt, st: 'think' });
-      const p = parseQuery(txt);
-      const hit = search(p.text)[0];
-      if (hit) { const g = p.grams ?? (p.count ? p.count * hit.g : hit.g); const it = itemFrom(hit, g, cur); onAdd([it]); onToast(_tj("Записано: {0}, {1} ккал", it.n, it.k)); setVoice(null); return; }
-      const r = await guessText(txt);
-      if (typeof r === 'string') { onToast(r === 'signin' ? _t("Для подсчёта нужен вход") : r === 'notfood' ? _t("Не понял, что это за блюдо") : _t("Не получилось посчитать")); setVoice(null); return; }
-      onAdd([{ id: `fv-${Date.now().toString(36)}`, n: r.name, g: r.grams, k: r.k, p: r.p, f: r.f, c: r.c, m: cur }]);
-      onToast(_tj("Записано: {0}, {1} ккал", r.name, r.k)); setVoice(null);
-    });
-    if (!l) { onToast(_t("Голос не поддерживается в этом браузере, напиши текстом")); return; }
-    stop.current = l.stop; setVoice({ text: '', st: 'on' });
+    if (st === 'listen') { stop.current?.(); return; }
+    if (st === 'think') return;
+    const l = listen(isEn ? 'en-GB' : 'ru-RU', (txt) => setText(txt), (txt) => {
+      stop.current = null; setSt('idle');
+      if (!txt.trim()) { onToast(_t("Не расслышал. Скажи ещё раз или напиши")); return; }
+      setText(txt);
+      void save(txt);
+    }, { once: true });
+    if (!l) { onToast(_t("Голос не поддерживается в этом браузере, напиши текстом")); field.current?.focus(); return; }
+    stop.current = l.stop; setText(''); setSt('listen');
   };
   const left = photosLeft(today);
   const used = left === null ? 0 : PHOTO_LIMIT - left;
@@ -298,11 +314,14 @@ function NowCard({ state, f, a, today, cur, fasting, times, t, plus, gate, onAdd
       )}
       <div className="fa-acts">
         <PhotoEntry today={today} meal={cur} mealLabel={label} onAdd={onAdd} gate={gate} />
-        {sttAvailable() && <button type="button" className={`ghost-btn fa-voice${voice ? ' on' : ''}`} onClick={say}>{voice ? (voice.st === 'think' ? _t("Считаю…") : _t("Слушаю… нажми, когда скажешь")) : _t("🎙 Сказать: «плов, 300 г»")}</button>}
       </div>
-      {voice?.text && <p className="fa-heard">{voice.text}</p>}
+      <form className={`fa-say${st === 'listen' ? ' on' : ''}`} onSubmit={(e) => { e.preventDefault(); void save(text); }}>
+        {sttAvailable() && <button type="button" className={`fa-mic${st === 'listen' ? ' on' : ''}`} aria-label={st === 'listen' ? _t("Стоп") : _t("Сказать голосом")} onClick={say}>{st === 'listen' ? '■' : '🎙'}</button>}
+        <input ref={field} value={text} onChange={(e) => setText(e.target.value)} placeholder={st === 'listen' ? _t("Слушаю… «плов, 300 г»") : _t("Напиши или скажи: «плов, 300 г»")} inputMode="text" enterKeyHint="done" autoComplete="off" disabled={st === 'think'} />
+        <button type="submit" className="fa-ok" disabled={!text.trim() || st !== 'idle'}>{st === 'think' ? '…' : _t("Записать")}</button>
+      </form>
       {!meal && !plus && <button type="button" className="link-btn fa-link" onClick={onPlan}>{_t("Хочу план недели ›")}</button>}
-      <span className="la-note">{plus ? _t("Фото без лимита в тарифе · штрихкод точный · голос записывает в этот приём") : _tj("Фото: {0} из {1} бесплатно сегодня · штрихкод без лимита", Math.max(0, FREE_PHOTOS - used), FREE_PHOTOS)}</span>
+      <span className="la-note">{plus ? _tj("Фото, штрихкод, голос или текст — всё ложится в «{0}». Список ниже, в «Съедено»", label) : _tj("Фото: {0} из {1} бесплатно сегодня · штрихкод без лимита", Math.max(0, FREE_PHOTOS - used), FREE_PHOTOS)}</span>
       {state.settings.me === 'f' && fasting ? null : null}
     </div>
   );
@@ -350,25 +369,51 @@ function DayStats({ state, update, f, today, t, plus, fasting }: { state: AppSta
   );
 }
 
-function Eaten({ f, today, slotName, onDel }: { f: FoodState; today: string; slotName: Record<PlanSlot, string>; onDel: (id: string) => void }) {
+function Eaten({ f, today, slotName, onDel, onAll }: { f: FoodState; today: string; slotName: Record<PlanSlot, string>; onDel: (id: string) => void; onAll: () => void }) {
   const items = f.log?.[today] ?? [];
-  if (!items.length) return null;
   const slots = (['b', 'l', 'd'] as Meal[]).filter((m) => items.some((i) => i.m === m));
   return (
     <div className="la-card fa-eaten">
-      <div className="lab la-lab"><span>{_t("Съедено")}</span><em>{_tj("{0} ккал", Math.round(sum(items).k))}</em></div>
-      {slots.map((m) => {
-        const l = items.filter((i) => i.m === m);
+      <div className="lab la-lab"><span>{_t("Съедено сегодня")}</span><em>{items.length ? _tj("{0} ккал", Math.round(sum(items).k)) : ''}</em></div>
+      {!items.length && <p className="tiny fa-empty">{_t("Пока пусто. Сфотографируй, скажи или напиши, что ел, и записи появятся здесь.")}</p>}
+      {slots.map((m) => <MealRows key={m} items={items.filter((i) => i.m === m)} title={slotName[m]} icon={SLOT_ICON[m]} onDel={onDel} />)}
+      <button type="button" className="link-btn fa-link" onClick={onAll}>{_t("Все записи по дням ›")}</button>
+    </div>
+  );
+}
+/** One meal: its name, kcal, and every item on its own line with × to remove it. */
+function MealRows({ items, title, icon, onDel }: { items: FoodItem[]; title: string; icon: string; onDel: (id: string) => void }) {
+  return (
+    <div className="fa-mealblk">
+      <div className="fa-meal fa-mealhd"><i aria-hidden="true">{icon}</i><span><b>{title}</b></span><em>{Math.round(sum(items).k)}</em></div>
+      {items.map((x) => (
+        <div key={x.id} className="fa-item">
+          <span><b>{x.n}</b><small>{x.g ? _tj("{0} г", x.g) : ''}{x.p ? ` · ${_tj("белок {0} г", Math.round(x.p))}` : ''}</small></span>
+          <em>{Math.round(x.k)}</em>
+          <button type="button" className="fa-rm" aria-label={_tj("Убрать {0}", x.n)} onClick={() => onDel(x.id)}>×</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+/** All records: today first, then the last days that have anything. */
+function LogView({ f, today, slotName, onDel }: { f: FoodState; today: string; slotName: Record<PlanSlot, string>; onDel: (id: string) => void }) {
+  const days = Object.keys(f.log ?? {}).filter((d) => (f.log?.[d] ?? []).length && d <= today).sort().reverse().slice(0, 30);
+  if (!days.length) return <div className="la-card"><p className="tiny fa-empty">{_t("Записей пока нет. Всё, что ты сфотографируешь, скажешь или напишешь на «Сегодня», будет здесь.")}</p></div>;
+  return (
+    <>
+      {days.map((d) => {
+        const items = f.log?.[d] ?? [];
+        const slots = (['b', 'l', 'd'] as Meal[]).filter((m) => items.some((i) => i.m === m));
         return (
-          <div key={m} className="fa-meal">
-            <i aria-hidden="true">{SLOT_ICON[m]}</i>
-            <span><b>{slotName[m]}</b><small>{l.map((x) => x.n).join(', ')}</small></span>
-            <em>{Math.round(sum(l).k)}</em>
-            <button type="button" className="fa-rm" aria-label={_tj("Убрать {0}", slotName[m])} onClick={() => l.forEach((x) => onDel(x.id))}>×</button>
+          <div key={d} className="la-card fa-eaten">
+            <div className="lab la-lab"><span>{d === today ? _t("Сегодня") : fromKey(d).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' })}</span><em>{_tj("{0} ккал", Math.round(sum(items).k))}</em></div>
+            {slots.map((m) => <MealRows key={m} items={items.filter((i) => i.m === m)} title={slotName[m]} icon={SLOT_ICON[m]} onDel={d === today ? onDel : () => undefined} />)}
           </div>
         );
       })}
-    </div>
+      <p className="tiny la-c fa-foot">{_t("Убрать запись можно только за сегодня. Цифры примерные, ±20%.")}</p>
+    </>
   );
 }
 

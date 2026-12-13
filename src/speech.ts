@@ -95,7 +95,7 @@ function join(base: string, t: string): string {
  * Listens until the person presses stop. Phones end recognition on every pause, so it quietly starts again and keeps
  * the text; after about 20 s of silence it stops by itself. onText gets the whole text so far; onEnd the final text.
  */
-export function listen(lang: string, onText: (t: string) => void, onEnd: (t: string, err?: string) => void): Listening | null {
+export function listen(lang: string, onText: (t: string) => void, onEnd: (t: string, err?: string) => void, opts?: { once?: boolean }): Listening | null {
   const C = RecCtor();
   if (!C) return null;
   let said = '', cur = '', err: string | undefined, stopped = false, lastHeard = Date.now(), r: Rec | null = null;
@@ -121,7 +121,8 @@ export function listen(lang: string, onText: (t: string) => void, onEnd: (t: str
     x.onend = () => {
       said = join(said, fin) || said;
       cur = said;
-      if (stopped || (!heard && Date.now() - lastHeard > 20000)) { finish(); return; }
+      // once: one short phrase («плов, 300 г») — finish as soon as the first session heard something and ended.
+      if (stopped || (opts?.once && heard) || (!heard && Date.now() - lastHeard > 20000)) { finish(); return; }
       // A session that ended at once (no network, busy mic) is not restarted in a tight loop.
       setTimeout(() => { if (stopped) { finish(); return; } try { session(); } catch { finish(); } }, Date.now() - began < 400 ? 400 : 0);
     };
