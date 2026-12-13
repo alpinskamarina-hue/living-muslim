@@ -299,7 +299,14 @@ async function drawPic(prompt, name) {
 }
 /** Raw audio from the gateway → an mp3 file and its length (Gemini answers with PCM 24 kHz; wav and mp3 are taken as they are). */
 async function speak(bin, text, lang, voice, dir, name) {
-  const r = await generateSpeech({ model: TTS, text, voice: VOICES[voice] || VOICES.m, language: lang, outputFormat: 'mp3', instructions: lang === 'en' ? 'A calm, warm teacher. Clear, unhurried, friendly.' : 'Спокойный, тёплый учитель. Чётко, неторопливо, дружелюбно.', maxRetries: 1, abortSignal: AbortSignal.timeout(90000) });
+  const args = { model: TTS, text, voice: VOICES[voice] || VOICES.m, language: lang, outputFormat: 'mp3', instructions: lang === 'en' ? 'A calm, warm teacher. Clear, unhurried, friendly.' : 'Спокойный, тёплый учитель. Чётко, неторопливо, дружелюбно.', maxRetries: 1, abortSignal: AbortSignal.timeout(90000) };
+  let r;
+  // a model that does not take mp3 (or the language) answers in its own format: ffmpeg below makes mp3 of anything
+  try { r = await generateSpeech(args); } catch (e) {
+    if (!/format|language|unsupported|invalid/i.test(String(e?.message))) throw e;
+    const { outputFormat, language, ...a2 } = args;
+    r = await generateSpeech({ ...a2, abortSignal: AbortSignal.timeout(90000) });
+  }
   const a = r.audio;
   const raw = Buffer.from(a.uint8Array || a.base64 ? (a.uint8Array || Buffer.from(a.base64, 'base64')) : []);
   if (!raw.length) throw new Error('voice: empty');
@@ -349,7 +356,7 @@ ${top ? `Dialogue: 0,${ts(0)},${ts(dur)},T,,0,0,0,,${assEsc(top)}\n` : ''}${cap 
 `;
 }
 /** One scene → a short mp4: a slow zoom of the picture (or the live clip in a loop), the voice, the captions. */
-async function renderScene(bin, dir, { img, clipUrl, aud, dur, cap, top, k }) {
+export async function renderScene(bin, dir, { img, clipUrl, aud, dur, cap, top, k }) {
   const vin = path.join(dir, `v${k}`);
   const ain = path.join(dir, `a${k}.mp3`);
   const sub = path.join(dir, `s${k}.ass`);
@@ -376,7 +383,7 @@ async function renderScene(bin, dir, { img, clipUrl, aud, dur, cap, top, k }) {
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-r', String(fr), '-g', String(fr * 4), '-c:a', 'aac', '-b:a', '128k', '-ar', '44100', '-ac', '2', '-movflags', '+faststart', out], 170000);
   return out;
 }
-async function concat(bin, dir, files, name) {
+export async function concat(bin, dir, files, name) {
   const list = path.join(dir, `${name}.txt`);
   await writeFile(list, files.map((f) => `file '${f}'`).join('\n'));
   const out = path.join(dir, `${name}.mp4`);

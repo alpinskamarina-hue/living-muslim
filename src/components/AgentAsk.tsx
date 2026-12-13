@@ -11,7 +11,7 @@ import { bashirCfgSet, bashirLoad } from '../bashir';
 import { mhCfgSet, mhLoad } from '../muhtasib';
 import { AiWork } from './Prog';
 
-export type AskAgent = 'khadija' | 'katiba' | 'amin' | 'khazin' | 'khabar' | 'bashir' | 'safir' | 'kutubi' | 'muhtasib' | 'fb';
+export type AskAgent = 'khadija' | 'katiba' | 'amin' | 'khazin' | 'khabar' | 'bashir' | 'safir' | 'kutubi' | 'muallim' | 'muhtasib' | 'fb';
 
 const CHIPS: Record<AskAgent, string[]> = {
   khadija: ['Что мне важно сегодня?', 'Что было срочного за неделю?', 'Кто из команды ждёт моего решения?'],
@@ -23,11 +23,12 @@ const CHIPS: Record<AskAgent, string[]> = {
   safir: ['Что вышло за неделю и что зашло?', 'Сколько потрачено на видео?', 'Что ждёт моего решения?'],
   fb: ['О чём чаще всего пишут?', 'Кто застрял и на чём?', 'Какие ошибки находят люди?'],
   kutubi: ['Какие книги ждут меня?', 'Что нового на полках?', 'Найди книгу по сире'],
+  muallim: ['Какие курсы ждут меня?', 'Сколько стоил последний курс?', 'Что делаешь сейчас?'],
   muhtasib: ['Что сейчас в очереди?', 'Какие жалобы были за неделю?', 'Кто чаще всего нарушает?'],
 };
 const NAME: Record<AskAgent, [string, boolean]> = {
   khadija: ['Хадиджу', true], katiba: ['Марьям', true], amin: ['Амина', false], khazin: ['Хазина', false],
-  khabar: ['Хабара', false], bashir: ['Башира', false], safir: ['Сафира', false], kutubi: ['Кутуби', false], muhtasib: ['Мухтасиба', false], fb: ['«Обращения»', false],
+  khabar: ['Хабара', false], bashir: ['Башира', false], safir: ['Сафира', false], kutubi: ['Кутуби', false], muallim: ['Муаллима', false], muhtasib: ['Мухтасиба', false], fb: ['«Обращения»', false],
 };
 
 async function remember(agent: AskAgent, t: string) {

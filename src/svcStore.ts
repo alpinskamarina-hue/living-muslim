@@ -63,6 +63,8 @@ export const META: Record<string, Meta> = {
   books: { kind: 'premium', price: PR.books, tags: 'книги пересказ ии читалка books ai', pitch: () => _t("Свои книги и пересказ глав ИИ"), inside: () => [_t("Удобная читалка"), _t("Пересказ глав, главное, схемы"), _t("Карточки для запоминания")] },
   workout: { kind: 'premium', price: PR.workout, tags: 'тренировки спорт здоровье сон вода workout sport health', pitch: () => _t("Тренировки, сон и вода"), inside: () => [_t("Свои тренировки и серия"), _t("Голос в таймере"), _t("Как правильно: живое фото")] },
   food: { kind: 'premium', price: PR.food, tags: 'питание еда калории фото план меню food calories plan', pitch: () => _t("Личный план питания"), inside: () => [_t("Что есть сейчас, по времени намаза"), _t("План недели из халяль-блюд под режим и бюджет"), _t("Фото тарелки, штрихкод, голос"), _t("Вес, тренд и прогноз"), _t("Сунна, посты и дуа бесплатно")] },
+  // 13.12 Ильгиз: «Курсы» в Сервисы. Сам сервис бесплатный: курсы о вере бесплатно, навыки по €1 из кошелька курса.
+  videos: { kind: 'free', tags: 'курсы видео уроки обучение бизнес развитие courses video lessons', pitch: () => _t("Короткие видеокурсы с заданием и сертификатом"), inside: () => [_t("Свои курсы Living Muslim: 5–7 уроков по 5–7 минут"), _t("Вера бесплатно, навыки по €1"), _t("Задание, 3 вопроса и сертификат")] },
   // 13.12 Ильгиз: перевод хутбы — это исламское, бесплатно.
   khutba: { kind: 'free', tags: 'хутба перевод мечеть пятница khutba translation friday', pitch: () => _t("Живой перевод хутбы в мечети"), inside: () => [_t("Текст на твоём языке в реальном времени"), _t("Арабский и турецкий"), _t("Итог хутбы после намаза")] },
 };
@@ -72,7 +74,7 @@ export const COLLECTIONS: { id: string; title: () => string; sub: () => string; 
   { id: 'start', title: () => _t("Для начинающих"), sub: () => _t("Новый путь, намаз, азкары"), ids: ['new', 'prayer', 'qibla', 'azkar', 'quran', 'tests'], tone: 'em' },
   { id: 'ramadan', title: () => _t("Рамадан"), sub: () => _t("Пост, ифтар, хатм, садака"), ids: ['ramadan', 'quran', 'sadaqa', 'zakat', 'food'], tone: 'cu' },
   { id: 'family', title: () => _t("Семья и дом"), sub: () => _t("Никах, корзина, садака"), ids: ['nikah', 'basket', 'sadaqa', 'halal'], tone: 'pl' },
-  { id: 'study', title: () => _t("Учёба"), sub: () => _t("Арабский, английский, книги"), ids: ['arabic', 'english', 'books', 'khutba'], tone: 'bl' },
+  { id: 'study', title: () => _t("Учёба"), sub: () => _t("Арабский, английский, книги"), ids: ['videos', 'arabic', 'english', 'books', 'khutba'], tone: 'bl' },
 ];
 
 // ---- local state of the store (on the device; payments will move to the server when they exist) ----

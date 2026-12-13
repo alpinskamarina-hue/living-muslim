@@ -7,12 +7,12 @@ import type { RsTrack } from './rashidBase';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-export type RsTo = 'hakim' | 'rashid' | 'blog' | 'khabar' | 'bashir' | 'katiba' | 'muhtasib' | 'amin' | 'khazin' | 'safir' | 'kutubi' | 'owner';
-export const RS_TO: Record<RsTo, string> = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', safir: 'Сафир', kutubi: 'Кутуби', owner: 'Ты' };
+export type RsTo = 'hakim' | 'rashid' | 'blog' | 'khabar' | 'bashir' | 'katiba' | 'muhtasib' | 'amin' | 'khazin' | 'safir' | 'kutubi' | 'muallim' | 'owner';
+export const RS_TO: Record<RsTo, string> = { hakim: 'Хаким', rashid: 'Рашид', blog: 'SEO Geo', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', amin: 'Амин', khazin: 'Хазин', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', owner: 'Ты' };
 /** «ушло Хакиму», «ушло Катибе». */
-export const RS_DAT: Record<RsTo, string> = { hakim: 'Хакиму', rashid: 'Рашиду', blog: 'авторам «SEO Geo»', khabar: 'Хабару', bashir: 'Баширу', katiba: 'Катибе', muhtasib: 'Мухтасибу', amin: 'Амину', khazin: 'Хазину', safir: 'Сафиру', kutubi: 'Кутуби', owner: 'тебе в «Решить»' };
+export const RS_DAT: Record<RsTo, string> = { hakim: 'Хакиму', rashid: 'Рашиду', blog: 'авторам «SEO Geo»', khabar: 'Хабару', bashir: 'Баширу', katiba: 'Катибе', muhtasib: 'Мухтасибу', amin: 'Амину', khazin: 'Хазину', safir: 'Сафиру', kutubi: 'Кутуби', muallim: 'Муаллиму', owner: 'тебе в «Решить»' };
 /** «Задача для Хакима». */
-export const RS_GEN: Record<RsTo, string> = { hakim: 'Хакима', rashid: 'Рашида', blog: 'авторов «SEO Geo»', khabar: 'Хабара', bashir: 'Башира', katiba: 'Катибы', muhtasib: 'Мухтасиба', amin: 'Амина', khazin: 'Хазина', safir: 'Сафира', kutubi: 'Кутуби', owner: 'тебя' };
+export const RS_GEN: Record<RsTo, string> = { hakim: 'Хакима', rashid: 'Рашида', blog: 'авторов «SEO Geo»', khabar: 'Хабара', bashir: 'Башира', katiba: 'Катибы', muhtasib: 'Мухтасиба', amin: 'Амина', khazin: 'Хазина', safir: 'Сафира', kutubi: 'Кутуби', muallim: 'Муаллима', owner: 'тебя' };
 /** Where the one it is for sees a task. */
 export const RS_WHERE: Record<RsTo, string> = {
   hakim: 'в комнате Хакима; он сам проверит и ответит, а если нужен код, отдаст Claude в утренний разбор',
@@ -26,10 +26,11 @@ export const RS_WHERE: Record<RsTo, string> = {
   khazin: 'у Хазина наверху комнаты; он сам проверит и ответит',
   safir: 'у Сафира наверху комнаты; он сам ответит, пост выйдет по твоему «Опубликовать»',
   kutubi: 'у Кутуби наверху комнаты; он сам ответит',
+  muallim: 'у Муаллима наверху комнаты; он сам ответит',
   owner: 'у тебя в «Решить»',
 };
-const AG_GEN: Record<string, string> = { hakim: 'Хакимом', rashid: 'Рашидом', khabar: 'Хабаром', bashir: 'Баширом', katiba: 'Катибой', muhtasib: 'Мухтасибом', amin: 'Амином', khazin: 'Хазином', safir: 'Сафиром', kutubi: 'Кутуби', khadija: 'Хадиджей', fb: '«Обращениями»' };
-const AG_FROM: Record<string, string> = { hakim: 'Хаким', rashid: 'Рашид', amin: 'Амин', fb: 'Обращения', khazin: 'Хазин', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', safir: 'Сафир', kutubi: 'Кутуби' };
+const AG_GEN: Record<string, string> = { hakim: 'Хакимом', rashid: 'Рашидом', khabar: 'Хабаром', bashir: 'Баширом', katiba: 'Катибой', muhtasib: 'Мухтасибом', amin: 'Амином', khazin: 'Хазином', safir: 'Сафиром', kutubi: 'Кутуби', muallim: 'Муаллимом', khadija: 'Хадиджей', fb: '«Обращениями»' };
+const AG_FROM: Record<string, string> = { hakim: 'Хаким', rashid: 'Рашид', amin: 'Амин', fb: 'Обращения', khazin: 'Хазин', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим' };
 /** Who gave a task: «Рашид», «Хаким сам», «ты, в чате с Хабаром». */
 export function rsFrom(from?: string) {
   const f = String(from || '');
@@ -149,7 +150,7 @@ export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: 
   return add;
 }
 // The one a task is for answers it by itself (08.12.2026, api/_task_run.js). Same as ANSWERS / answerable there.
-const RS_ANSWERS = new Set<RsTo>(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi']);
+const RS_ANSWERS = new Set<RsTo>(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim']);
 export const rsAnswerable = (x: Pick<RsTask, 'to' | 'url'>) => RS_ANSWERS.has(x.to) && !(x.to === 'rashid' && x.url);
 export interface RsRun { ans?: string; st?: RsTaskSt; code?: boolean; accept?: boolean; hakim?: string; dup?: string; error?: string; text?: string }
 /** Ask the one it is for to answer the task now (with its own data and a fresh check). */

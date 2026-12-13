@@ -15,7 +15,7 @@ export type CryptoOrder =
   | { kind: 'founder'; tier: string; name: string; email: string; country: string; wall: string; eur: number; title: string }
   | ({ kind: 'sadaqa'; skind: 'gift' | 'support'; eur: number; sign: 'secret' | 'nick'; wall: string; title: string } & Monthly)
   /** A premium service of «Сервисы» (supabase/store-pay.sql): svc = a META id, 'all' or 'family'; plan m|y|q (q = 3 months). */
-  | { kind: 'svc'; svc: string; plan: 'm' | 'y' | 'q'; eur: number; title: string };
+  | { kind: 'svc'; svc: string; plan: 'm' | 'y' | 'q' | '5'; eur: number; title: string };
 export interface Coin { code: string; name: string; note: string; tk: string; net: string; amount: number | null }
 export interface Coins { demo: boolean; plan: PayPlan; eur: number; top: Coin[]; other: string[] }
 export interface Payment {

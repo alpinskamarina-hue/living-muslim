@@ -19,6 +19,8 @@ import { addDays, plural } from '../dates';
 import { track, trackOnce } from '../usage';
 import { ShareBtn } from './SvcShare';
 import { courseSpec } from './SvcSpecs';
+import { LmCard, OwnCourse } from './OwnCourse';
+import { lmOf } from '../ownCourse';
 
 interface Props {
   state: AppState;
@@ -46,7 +48,8 @@ export interface CoursePage {
 type QuizKey = number | 'f';
 type View =
   | { page: 'home' } | { page: 'item'; item: VideoItem } | { page: 'play'; item: VideoItem; idx: number } | { page: 'add' }
-  | { page: 'quiz'; item: VideoItem; k: QuizKey } | { page: 'cert'; item: VideoItem } | { page: 'notes'; item: VideoItem };
+  | { page: 'quiz'; item: VideoItem; k: QuizKey } | { page: 'cert'; item: VideoItem } | { page: 'notes'; item: VideoItem }
+  | { page: 'own'; item: VideoItem; i?: number };
 
 const MAIN: VideoCat[] = ['faith', 'biz', 'mind'];
 const SPHERE: Record<VideoCat, Sphere> = { faith: 'faith', biz: 'biz', mind: 'mind', body: 'body', food: 'food', family: 'family', lang: 'mind' };
@@ -67,7 +70,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page,
   const find = (id?: string) => (id ? [...vs.mine, ...catalog()].find((x) => x.id === id) : undefined);
   const [view, setView] = useState<View>(() => {
     const it = find(open);
-    return it ? (it.kind === 'list' ? { page: 'item', item: it } : { page: 'play', item: it, idx: 0 }) : { page: 'home' };
+    return it ? (it.kind === 'lm' ? { page: 'own', item: it } : it.kind === 'list' ? { page: 'item', item: it } : { page: 'play', item: it, idx: 0 }) : { page: 'home' };
   });
   const [cat, setCat] = useState<VideoCat | 'all'>(cat0 ?? 'all');
   const [more, setMore] = useState(false);
@@ -78,7 +81,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page,
       if (!ch) return;
       setTick((n) => n + 1);
       // A shared link to a course the owner added: it is known only once the list has loaded.
-      setView((v) => { const it = v.page === 'home' ? find(open) : undefined; return it ? { page: 'item', item: it } : v; });
+      setView((v) => { const it = v.page === 'home' ? find(open) : undefined; return it ? (it.kind === 'lm' ? { page: 'own', item: it } : { page: 'item', item: it }) : v; });
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (v: View) => {
@@ -101,6 +104,10 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page,
     return st;
   };
 
+  if (view.page === 'own') {
+    const item = fresh(view.item);
+    return <OwnCourse key={item.id} item={item} state={state} vs={vs} setVs={setVs} start={view.i} lockAt={page?.locked} onLocked={page?.onLocked} onBack={() => go({ page: 'home' })} onHabit={(a) => addHabit(item, a)} onWatched={() => onFinish('done')} />;
+  }
   if (view.page === 'add') return <AddVideo onBack={() => go({ page: 'home' })} onAdd={(it) => { setVs((v) => ({ ...v, mine: [it, ...v.mine.filter((x) => x.id !== it.id)] })); go({ page: 'item', item: it }); }} />;
   if (view.page === 'item') {
     const item = fresh(view.item);
@@ -132,6 +139,10 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page,
 
   const inCat = (x: VideoItem) => cat === 'all' || x.cat === cat;
   const courses = catalog().filter((x) => x.kind === 'list' && inCat(x));
+  // Our own courses by Муаллим (13.12.2026): faith free, skills €1 (crossed out while everything is free).
+  const own = catalog().filter((x) => x.kind === 'lm' && lmOf(x) && inCat(x));
+  const ownFaith = own.filter((x) => lmOf(x)!.price === 'free');
+  const ownSkill = own.filter((x) => lmOf(x)!.price !== 'free');
   const singles = catalog().filter((x) => x.kind === 'video' && inCat(x));
   const mine = vs.mine.filter(inCat);
   const last = vs.last && findItem(vs.last.item);
@@ -164,9 +175,10 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page,
       {last && vs.last && !vs.doneC?.[last.id] && (
         <button type="button" className="vcont" onClick={() => {
           if (last.kind === 'video') return go({ page: 'play', item: last, idx: 0 });
+          if (last.kind === 'lm') return go({ page: 'own', item: last, i: Math.max(0, (lmOf(last)?.lessons ?? []).findIndex((l) => `${last.id}:${l.id}` === vs.last!.v)) });
           lessons(last).then((l) => go({ page: 'play', item: last, idx: Math.max(0, l.items.findIndex((x) => x.id === vs.last!.v)) })).catch(() => go({ page: 'item', item: last }));
         }}>
-          <span className="vth" style={{ backgroundImage: `url(${thumb(vs.last.v)})` }}>
+          <span className="vth" style={{ backgroundImage: `url(${last.kind === 'lm' ? lmOf(last)?.lessons?.[0]?.video?.poster || '' : thumb(vs.last.v)})` }}>
             <i className="vplay">▶</i>
             {lastPos?.d ? <i className="vbar" style={{ width: `${Math.min(100, (lastPos.t / lastPos.d) * 100)}%` }} /> : null}
           </span>
@@ -174,7 +186,9 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page,
         </button>
       )}
 
-      {courses.length > 0 && <h3 className="vh">{_t("Курсы")}</h3>}
+      {ownFaith.length > 0 && <><h3 className="vh">{_t("Вера · бесплатно")}</h3><div className="vgrid">{ownFaith.map((x) => <LmCard key={x.id} item={x} vs={vs} onClick={() => go({ page: 'own', item: x })} />)}</div></>}
+      {ownSkill.length > 0 && <><h3 className="vh">{_t("Навыки · €1")}</h3><div className="vgrid">{ownSkill.map((x) => <LmCard key={x.id} item={x} vs={vs} onClick={() => go({ page: 'own', item: x })} />)}</div></>}
+      {courses.length > 0 && <h3 className="vh">{own.length ? _t("С YouTube · бесплатно") : _t("Курсы")}</h3>}
       <div className="vgrid">{courses.map((x) => <Card key={x.id} item={x} vs={vs} stat={stats[x.id]} onClick={() => go({ page: 'item', item: x })} />)}</div>
 
       {singles.length > 0 && <h3 className="vh">{_t("Отдельные видео")}</h3>}

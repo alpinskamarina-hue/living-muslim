@@ -5,7 +5,7 @@ import { useId } from 'react';
 // a gold badge with the role sign. Own: the role colour and the role sign.
 // A new assistant = one entry in TEAM below; everything else is drawn by <TeamFace id="…" />.
 
-export type TeamSign = 'list' | 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe' | 'mail' | 'horn' | 'seo' | 'scales' | 'play';
+export type TeamSign = 'list' | 'pulse' | 'quill' | 'chat' | 'shield' | 'coin' | 'book' | 'heart' | 'globe' | 'mail' | 'horn' | 'seo' | 'scales' | 'play' | 'cap';
 export type TeamLook = 'brother' | 'brother2' | 'brother3' | 'sister' | 'pair';
 export interface TeamMember { name: string; role: string; c1: string; c2: string; sign: TeamSign; look: TeamLook }
 
@@ -28,6 +28,8 @@ export const TEAM: Record<string, TeamMember> = {
   safir: { name: 'Сафир', role: 'соцсети', c1: '#c2416e', c2: '#7a1d43', sign: 'play', look: 'brother' },
   // Кутуби, the librarian (hired 09.12.2026): «чернила» plum, an open book
   kutubi: { name: 'Кутуби', role: 'библиотекарь', c1: '#9a5aa6', c2: '#43174f', sign: 'book', look: 'brother2' },
+  // Муаллим, the teacher (hired 13.12.2026): deep teal, a scholar's cap
+  muallim: { name: 'Муаллим', role: 'учитель: курсы', c1: '#2c8a86', c2: '#0e3d3f', sign: 'cap', look: 'brother3' },
   rashid: { name: 'Рашид', role: 'SEO и GEO', c1: '#8a5fb8', c2: '#3d2260', sign: 'seo', look: 'brother' },
   // Мухтасиб, the moderator (hired 07.12.2026)
   muhtasib: { name: 'Мухтасиб', role: 'модератор', c1: '#8a5a24', c2: '#4a2c0c', sign: 'scales', look: 'brother3' },
@@ -35,6 +37,7 @@ export const TEAM: Record<string, TeamMember> = {
 };
 
 const SIGN: Record<TeamSign, JSX.Element> = {
+  cap: <path d="M2 9 L12 4.5 L22 9 L12 13.5 Z M6.5 11 V15.5 C8.5 17.5 15.5 17.5 17.5 15.5 V11 M21 9.5 V15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />,
   list: <><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M9 4 V2.5 H15 V4 M8.5 10 L10 11.5 L12.5 9 M14 10.5 H16 M8.5 15.5 L10 17 L12.5 14.5 M14 16 H16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>,
   pulse: <polyline points="2,12 7,12 9,6 12,18 15,9 17,12 22,12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />,
   quill: <path d="M20 3 C12 4 7 9 6 17 L4 21 M6 17 C12 16 17 12 20 3 M9 14 L13 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
