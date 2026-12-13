@@ -777,6 +777,44 @@ section { padding: 56px 0; }
 .li-sheet .note { font-size: 12px; color: #4f6357; margin: 6px 0 0; }
 .li-sheet .note a { color: #1f7a4d; }
 .li-sheet [hidden] { display: none !important; }
+/* 13.12.2026: shorter landing + «Всё для веры бесплатно» + «Магазин сервисов» (prices filled from src/storePrices.json at build) */
+.fr-s{padding-top:56px;padding-bottom:40px}
+.fr-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px 8px;margin-top:22px}
+@media(max-width:860px){.fr-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px}}
+.fr-t{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;text-decoration:none;color:var(--ink-2);font-size:12.5px;font-weight:600;line-height:1.25}
+.fr-t svg{width:56px;height:56px;transition:transform .2s}.fr-t:hover svg{transform:translateY(-2px)}
+.fr-foot{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
+.fr-forever{display:inline-flex;align-items:center;gap:6px;background:var(--green-soft);color:var(--green);font-weight:700;border-radius:999px;padding:7px 14px;font-size:14px}
+.fr-all{color:var(--green-2);font-weight:800;text-decoration:none}
+.ms-s{padding-top:40px;padding-bottom:44px}
+.ms-new{display:inline-block;margin-left:6px;background:#c0392b;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;letter-spacing:.5px;vertical-align:1px}
+.ms-first{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,#fff7e3,#f6ecd4);border:1px solid #e9d29b;border-radius:18px;padding:13px 16px;margin:18px 0;max-width:720px;color:#2b2414}
+.ms-first .mo{flex:none;width:34px;height:34px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:var(--gold-2);font-size:18px}
+.ms-first b{display:block;font-size:15.5px}.ms-first span{font-size:14px;color:#5c5240}
+.ms-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:860px){.ms-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 8px;scrollbar-width:none}.ms-row::-webkit-scrollbar{display:none}.ms-c{flex:none;width:200px;scroll-snap-align:start}}
+.ms-c{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;transition:border-color .2s,transform .2s}
+.ms-c:hover{border-color:var(--gold-2);transform:translateY(-2px)}
+.ms-c svg{width:46px;height:46px;margin-bottom:6px}.ms-c b{font-size:16px}.ms-c small{font-size:13px;color:var(--ink-2);min-height:36px;line-height:1.35}
+.ms-p{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:700;color:#8a958e}
+.ms-p s{text-decoration-thickness:1.5px}.ms-p i{font-style:normal;font-size:12px;font-weight:800;color:var(--green);background:var(--green-soft);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.ms-all{margin-top:14px;background:var(--green);color:var(--cream);border-radius:20px;padding:15px 18px;display:grid;gap:4px;font-size:14px}
+.ms-all b{font-size:17px}.ms-all s{opacity:.75}
+.cc-s{padding-top:44px;padding-bottom:44px}
+.cc-s .wrap{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+@media(max-width:860px){.cc-s .wrap{grid-template-columns:1fr;gap:18px}}
+.cc-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px 14px;display:grid;gap:10px}
+.cc-r{display:flex;gap:10px;align-items:center;font-size:14.5px}.cc-r .av{width:34px;height:34px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.cc-r em{margin-left:auto;font-style:normal;font-weight:800;color:var(--green);font-size:13.5px}
+.ai-s .wrap.ai-mentor{display:block;margin-top:14px;color:#e8dcb8;font-size:15px}.ai-mentor b{color:var(--gold-2)}
+@media(max-width:820px){
+  .bc .path{grid-template-columns:1fr 1fr;padding:0;gap:10px;border-left:0;margin-left:0;margin-top:20px}
+  .bc .st{padding:12px}.bc .st i,.bc .st p{display:none}
+  .stage{width:250px;max-height:330px;overflow:hidden;padding-top:10px;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
+  .stage .fl,.sdots,.hero .try{display:none}
+  .stage{max-height:290px}
+  .ai-s .chat .ch,.ai-s .chat .mic{display:none}
+}
 </style>
 </head>
 <body>
@@ -788,8 +826,8 @@ section { padding: 56px 0; }
       <span>Living Muslim</span>
     </a>
     <nav>
-      <a class="lnk" href="#day"><span lang="ru">Как работает</span><span lang="en">How it works</span></a>
-      <a class="lnk" href="#inside"><span lang="ru">Что внутри</span><span lang="en">Inside</span></a>
+      <a class="lnk" href="#free"><span lang="ru">Бесплатно</span><span lang="en">Free</span></a>
+      <a class="lnk" href="#store"><span lang="ru">Магазин</span><span lang="en">Store</span></a>
       <a class="lnk" href="#assistant"><span lang="ru">Помощник</span><span lang="en">Assistant</span></a>
       <a class="lnk" href="#faq"><span lang="ru">Вопросы</span><span lang="en">FAQ</span></a>
       <a class="lnk" href="/guide/"><span lang="ru">Гид</span><span lang="en">Guide</span></a>
@@ -832,11 +870,11 @@ section { padding: 56px 0; }
         <div class="err" role="alert"></div>
       </form>
       <div class="chips">
-        <span lang="ru">Бесплатно навсегда для намазов</span><span lang="en">Prayer tracking free forever</span>
+        <span lang="ru">Всё для веры бесплатно навсегда</span><span lang="en">Everything for faith free forever</span>
         <span lang="ru">Русский и English</span><span lang="en">English &amp; Russian</span>
         <span lang="ru">Работает в браузере</span><span lang="en">Works in your browser</span>
       </div>
-      <a class="try" href="#try"><span lang="ru">Попробовать сервисы без входа →</span><span lang="en">Try the tools without signing in →</span></a>
+      <a class="try" href="#free"><span lang="ru">Попробовать сервисы без входа →</span><span lang="en">Try the tools without signing in →</span></a>
     </div>
 
     <div class="stage" aria-hidden="true">
@@ -888,40 +926,49 @@ section { padding: 56px 0; }
   </div>
 </section>
 
-<section class="sv-try" id="try">
+<section class="fr-s" id="free">
   <div class="wrap">
-    <p class="eyebrow"><span lang="ru">Сервисы</span><span lang="en">Tools</span></p>
-    <h2><span lang="ru">Попробуй без регистрации</span><span lang="en">Try it without signing up</span></h2>
-    <p class="lead"><span lang="ru">Бесплатно. Открывается сразу, ничего не нужно ставить.</span><span lang="en">Free. Opens straight away, nothing to install.</span></p>
-    <div class="sv-grid">
-      <a class="sv-t" href="/prayer" data-en="/en/prayer"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/></svg></span><b><span lang="ru">Время намаза</span><span lang="en">Prayer times</span></b><small><span lang="ru">Для любого города</span><span lang="en">For any city</span></small></a>
-      <a class="sv-t" href="/qibla" data-en="/en/qibla"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.8 5.41a2 2 0 0 1-1.27 1.27L7.76 16.24l1.8-5.41a2 2 0 0 1 1.27-1.27z"/></svg></span><b><span lang="ru">Кибла</span><span lang="en">Qibla</span></b><small><span lang="ru">Компас в телефоне</span><span lang="en">A compass in your phone</span></small></a>
-      <a class="sv-t" href="/halal" data-en="/en/halal"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span><b><span lang="ru">Халяль-сканер</span><span lang="en">Halal scanner</span></b><small><span lang="ru">Штрихкод в магазине</span><span lang="en">Scan a barcode in the shop</span></small></a>
-      <a class="sv-t" href="/zakat" data-en="/en/zakat"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82"/></svg></span><b><span lang="ru">Закят</span><span lang="en">Zakat</span></b><small><span lang="ru">Посчитать за минуту</span><span lang="en">Work it out in a minute</span></small></a>
-      <a class="sv-t" href="/test/umrah" data-en="/en/test/umrah"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10M3 10.5l9 4 9-4"/></svg></span><b><span lang="ru">Готов к умре?</span><span lang="en">Ready for umrah?</span></b><small><span lang="ru">Тест, 3 минуты</span><span lang="en">A 3-minute test</span></small></a>
-      <a class="sv-t" href="/quran" data-en="/en/quran"><span class="sv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span><b><span lang="ru">Коран с чтецами</span><span lang="en">Quran with reciters</span></b><small><span lang="ru">Перевод смыслов и 240 чтецов</span><span lang="en">Translation and 240 reciters</span></small></a>
+    <p class="eyebrow"><span lang="ru">Бесплатно навсегда</span><span lang="en">Free forever</span></p>
+    <h2><span lang="ru">Всё для веры — бесплатно</span><span lang="en">Everything for your faith is free</span></h2>
+    <p class="lead"><span lang="ru">Намаз, Коран, азкары и всё, что помогает держать религию. Без регистрации, открывается сразу.</span><span lang="en">Prayer, Quran, adhkar and everything that helps you keep your deen. No sign-up, opens straight away.</span></p>
+    <div class="fr-grid">
+      <a class="fr-t" href="/prayer" data-en="/en/prayer">{{ICON:prayer}}<span><span lang="ru">Время намаза</span><span lang="en">Prayer times</span></span></a>
+      <a class="fr-t" href="/qibla" data-en="/en/qibla">{{ICON:qibla}}<span><span lang="ru">Кибла</span><span lang="en">Qibla</span></span></a>
+      <a class="fr-t" href="/mosques" data-en="/en/mosques">{{ICON:mosques}}<span><span lang="ru">Мечети рядом</span><span lang="en">Mosques nearby</span></span></a>
+      <a class="fr-t" href="/quran" data-en="/en/quran">{{ICON:quran}}<span><span lang="ru">Коран, 240 чтецов</span><span lang="en">Quran, 240 reciters</span></span></a>
+      <a class="fr-t" href="/azkar" data-en="/en/azkar">{{ICON:azkar}}<span><span lang="ru">Азкары</span><span lang="en">Adhkar</span></span></a>
+      <a class="fr-t" href="/services" data-en="/en/services">{{ICON:tasbih}}<span><span lang="ru">Тасбих</span><span lang="en">Tasbih</span></span></a>
+      <a class="fr-t" href="/ramadan" data-en="/en/ramadan">{{ICON:ramadan}}<span><span lang="ru">Рамадан</span><span lang="en">Ramadan</span></span></a>
+      <a class="fr-t" href="/zakat" data-en="/en/zakat">{{ICON:zakat}}<span><span lang="ru">Закят</span><span lang="en">Zakat</span></span></a>
+      <a class="fr-t" href="/khutba" data-en="/en/khutba">{{ICON:khutba}}<span><span lang="ru">Перевод хутбы</span><span lang="en">Khutbah translation</span></span></a>
+      <a class="fr-t" href="/halal" data-en="/en/halal">{{ICON:halal}}<span><span lang="ru">Халяль-сканер</span><span lang="en">Halal scanner</span></span></a>
+      <a class="fr-t" href="/new" data-en="/en/new">{{ICON:newpath}}<span><span lang="ru">Новый путь</span><span lang="en">New path</span></span></a>
+      <a class="fr-t" href="/services" data-en="/en/services">{{ICON:sadaqa}}<span><span lang="ru">Садака</span><span lang="en">Sadaqah</span></span></a>
+      <a class="fr-t" href="/services" data-en="/en/services">{{ICON:safar}}<span><span lang="ru">Сафар</span><span lang="en">Safar</span></span></a>
+      <a class="fr-t" href="/basket" data-en="/en/basket">{{ICON:basket}}<span><span lang="ru">Корзина</span><span lang="en">Basket</span></span></a>
+      <a class="fr-t" href="/test/umrah" data-en="/en/test/umrah">{{ICON:tests}}<span><span lang="ru">Тесты</span><span lang="en">Tests</span></span></a>
+      <a class="fr-t" href="/services" data-en="/en/services">{{ICON:quit}}<span><span lang="ru">Хочу оставить</span><span lang="en">Quit a habit</span></span></a>
     </div>
-    <div class="sv-more"><a class="btn green" href="/services" data-en="/en/services"><span lang="ru">Все сервисы →</span><span lang="en">All tools →</span></a><small><span lang="ru">Понравится — всё это и больше внутри Living Muslim.</span><span lang="en">Like it? All of this and more is inside Living Muslim.</span></small></div>
+    <div class="fr-foot"><span class="fr-forever">☪ <span lang="ru">Это не станет платным никогда</span><span lang="en">This will never become paid</span></span><a class="fr-all" href="/services" data-en="/en/services"><span lang="ru">Все сервисы →</span><span lang="en">All tools →</span></a></div>
   </div>
 </section>
-<section class="pain">
+<section class="ms-s" id="store">
   <div class="wrap">
-    <p class="eyebrow"><span lang="ru">Знакомо?</span><span lang="en">Sound familiar?</span></p>
-    <h2><span lang="ru">Начать легко. Держаться трудно.</span><span lang="en">Starting is easy. Staying is hard.</span></h2>
-    <div class="grid3">
-      <div class="card">
-        <div class="q"><span lang="ru">«Начинаю с понедельника и бросаю к среде»</span><span lang="en">“I start on Monday and quit by Wednesday”</span></div>
-        <div class="a"><span lang="ru">Маленькие шаги и минимальная версия на трудный день</span><span lang="en">Tiny steps, plus a minimum version for hard days</span></div>
-      </div>
-      <div class="card">
-        <div class="q"><span lang="ru">«Приложения ругают за каждый пропуск»</span><span lang="en">“Apps shame me for every miss”</span></div>
-        <div class="a"><span lang="ru">Правило «не пропускай дважды» вместо обнулённых серий</span><span lang="en">“Never miss twice” instead of broken streaks</span></div>
-      </div>
-      <div class="card">
-        <div class="q"><span lang="ru">«Не хочу, чтобы кто-то видел мою жизнь»</span><span lang="en">“I don't want anyone watching my life”</span></div>
-        <div class="a"><span lang="ru">Данные на твоём телефоне. Друзья видят только итог дня</span><span lang="en">Data stays on your phone. Friends only see your daily total</span></div>
-      </div>
+    <p class="eyebrow"><span lang="ru">Магазин сервисов</span><span lang="en">Service store</span> <span class="ms-new"><span lang="ru">Новое</span><span lang="en">New</span></span></p>
+    <h2><span lang="ru">Бери только то, что нужно</span><span lang="en">Take only what you need</span></h2>
+    <p class="lead"><span lang="ru">Языки, никах, книги, спорт — отдельные мини-приложения. Без общего «тарифа за всё».</span><span lang="en">Languages, nikah, books, sport: separate mini-apps. No one plan for everything.</span></p>
+    <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Время первых: сейчас всё бесплатно</span><span lang="en">Early days: everything is free now</span></b><span><span lang="ru">Пока собираем первых участников, все сервисы открыты без оплаты. Цены включим позже и предупредим заранее.</span><span lang="en">While we gather our first members, every service is open with no payment. Prices will come later and we will tell you in advance.</span></span></div></div>
+    <div class="ms-row">
+      <a class="ms-c" href="/arabic" data-en="/en/arabic">{{ICON:arabic}}<b><span lang="ru">Арабский</span><span lang="en">Arabic</span></b><small><span lang="ru">Читать Коран и понимать намаз</span><span lang="en">Read the Quran, understand your prayer</span></small><span class="ms-p"><s>€{{P:arabic:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/english" data-en="/en/english">{{ICON:english}}<b><span lang="ru">Английский</span><span lang="en">English</span></b><small><span lang="ru">Заговорить за 30 дней с ИИ</span><span lang="en">Speak in 30 days with AI</span></small><span class="ms-p"><s>€{{P:english:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/nikah" data-en="/en/nikah">{{ICON:nikah}}<b><span lang="ru">Никах</span><span lang="en">Nikah</span></b><small><span lang="ru">Анкета, вали и свои круги</span><span lang="en">Profile, wali and your own circles</span></small><span class="ms-p"><s>€{{P:nikah:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/umrah" data-en="/en/umrah">{{ICON:umrah}}<b><span lang="ru">Умра</span><span lang="en">Umrah</span></b><small><span lang="ru">Весь путь: подготовка, группа, гиды</span><span lang="en">The whole way: prep, group, guides</span></small><span class="ms-p"><s>€{{P:umrah:once}}<span lang="ru"> разово</span><span lang="en"> one-off</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/food" data-en="/en/food">{{ICON:food}}<b><span lang="ru">Питание</span><span lang="en">Food</span></b><small><span lang="ru">Калории по фото и личный план</span><span lang="en">Calories by photo and a personal plan</span></small><span class="ms-p"><s>€{{P:food:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/books" data-en="/en/books">{{ICON:books}}<b><span lang="ru">Книги с ИИ</span><span lang="en">Books with AI</span></b><small><span lang="ru">Пересказ глав, схемы, карточки</span><span lang="en">Chapter summaries, maps, cards</span></small><span class="ms-p"><s>€{{P:books:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/workout" data-en="/en/workout">{{ICON:health}}<b><span lang="ru">Тренировки</span><span lang="en">Workouts</span></b><small><span lang="ru">Тренировки, сон и вода</span><span lang="en">Workouts, sleep and water</span></small><span class="ms-p"><s>€{{P:workout:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/app/" data-en="/app/">{{ICON:mentor}}<b><span lang="ru">Наставник</span><span lang="en">Mentor</span></b><small><span lang="ru">Личный ИИ-наставник каждый день</span><span lang="en">A personal AI mentor every day</span></small><span class="ms-p"><s>€{{P:mentor:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
     </div>
+    <div class="ms-all"><b><span lang="ru">Всё включено</span><span lang="en">All inclusive</span></b><span><span lang="ru">Все платные сервисы</span><span lang="en">Every paid service</span>: <s>€{{P:all:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s> · <span lang="ru">Family на</span><span lang="en">Family for</span> {{P:familyN}} <span lang="ru">человек</span><span lang="en">people</span>: <s>€{{P:family:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s></span><span><span lang="ru">Когда включим цены: 3 дня бесплатно у каждого сервиса, отмена в любой момент.</span><span lang="en">When prices start: 3 free days for each service, cancel any time.</span></span></div>
   </div>
 </section>
 
@@ -937,237 +984,24 @@ section { padding: 56px 0; }
       <div class="st s3"><i>90</i><small><span lang="ru">3 месяца</span><span lang="en">3 months</span></small><b><span lang="ru">«Меня не узнать»</span><span lang="en">“You would not recognise me”</span></b><p><span lang="ru">Фаджр вовремя, Коран каждый день, спокойнее и собраннее</span><span lang="en">Fajr on time, Quran every day, calmer and more focused</span></p></div>
       <div class="st s4"><i>★</i><small><span lang="ru">Год</span><span lang="en">A year</span></small><b><span lang="ru">«Я стал тем, кем хотел»</span><span lang="en">“I became who I wanted to be”</span></b><p><span lang="ru">Вера, здоровье, семья и дело на другом уровне</span><span lang="en">Faith, health, family and work on another level</span></p></div>
     </div>
-    <div class="ids"><span><span lang="ru">Я молюсь вовремя</span><span lang="en">I pray on time</span></span><span><span lang="ru">Я читаю Коран каждый день</span><span lang="en">I read Quran every day</span></span><span><span lang="ru">Я держу слово</span><span lang="en">I keep my word</span></span><span><span lang="ru">Я в форме</span><span lang="en">I am in shape</span></span><span><span lang="ru">Я рядом с семьёй</span><span lang="en">I am there for my family</span></span></div>
-    <div class="proof"><div class="pr1"><b>37×</b><span><span lang="ru">На 1% лучше каждый день, и через год ты в 37 раз сильнее, чем сейчас</span><span lang="en">1% better every day, and in a year you are 37 times stronger than now</span></span></div><div class="pr2"><span><span lang="ru">Так растёт каждый, кто чего-то добился: не силой воли, а постоянством. И Пророк ﷺ сказал: «Самые любимые дела перед Аллахом — постоянные, даже если их мало».</span><span lang="en">That is how everyone who achieved something grew: not by willpower, but by consistency. And the Prophet ﷺ said: “The most beloved deeds to Allah are the most consistent, even if small.”</span></span><small><span lang="ru">Аль-Бухари, Муслим</span><span lang="en">Al-Bukhari, Muslim</span></small></div></div>
-    <a class="btn gold big" href="#join"><span lang="ru">Начать свой путь</span><span lang="en">Start your path</span></a>
   </div>
 </section>
 
-
-
-
-<section class="day compact" id="day">
-  <div class="day-pin">
-    <canvas class="sky" id="sky2" aria-hidden="true"></canvas>
-    <div class="day-head">
-      <p class="eyebrow"><span lang="ru">Один день с Living Muslim</span><span lang="en">One day with Living Muslim</span></p>
-      <h2><span lang="ru">Пять намазов, пять опор дня</span><span lang="en">Five prayers, five anchors of the day</span></h2>
-      <div class="tl" role="tablist"><button type="button" role="tab" class="on">الفجر</button><button type="button" role="tab">الظهر</button><button type="button" role="tab">العصر</button><button type="button" role="tab">المغرب</button><button type="button" role="tab">العشاء</button></div>
-    </div>
-  <div class="day-steps">
-    <div class="dstep on" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>الفجر</i><small lang="ru">Фаджр · рассвет</small><small lang="en">Fajr · dawn</small></div>
-      <h3><span lang="ru">Начни день спокойно</span><span lang="en">Start the day calmly</span></h3>
-      <p><span lang="ru">Отметь намаз одним касанием и сделай утренние азкары. Утром приложение тихо покажет фразу дня: аят, хадис или дуа. По умолчанию не чаще двух раз в день.</span><span lang="en">Mark the prayer with one tap and do your morning adhkar. In the morning the app quietly shows a word for the day: an ayah, a hadith or a dua. By default no more than twice a day.</span></p>
-      <div class="tags"><span lang="ru">Фраза дня</span><span lang="en">Word of the day</span><span lang="ru">Мягкие напоминания</span><span lang="en">Gentle reminders</span><span lang="ru">Первая неделя с подсказками</span><span lang="en">A guided first week</span></div>
-    </div></div></div>
-    <div class="dstep" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>الظهر</i><small lang="ru">Зухр · полдень</small><small lang="en">Dhuhr · midday</small></div>
-      <h3><span lang="ru">10 минут на рост</span><span lang="en">10 minutes to grow</span></h3>
-      <p><span lang="ru">Видеоуроки: 22 курса в 7 темах, от веры и семьи до бизнеса, здоровья и языков. Продолжаешь с того места, где остановился, и пишешь заметки прямо под видео.</span><span lang="en">Video lessons: 22 courses in 7 topics, from faith and family to business, health and languages. Pick up where you left off and take notes right under the video.</span></p>
-      <div class="tags"><span lang="ru">Вера</span><span lang="en">Faith</span><span lang="ru">Семья</span><span lang="en">Family</span><span lang="ru">Бизнес</span><span lang="en">Business</span><span lang="ru">Здоровье</span><span lang="en">Health</span><span lang="ru">Языки</span><span lang="en">Languages</span></div>
-    </div></div></div>
-    <div class="dstep" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>العصر</i><small lang="ru">Аср · день в деле</small><small lang="en">Asr · getting it done</small></div>
-      <h3><span lang="ru">Рядом твой Круг</span><span lang="en">Your Circle is with you</span></h3>
-      <p><span lang="ru">Братья видят, что ты в деле, а не твои дела. Общая цель на неделю, вызов на 7 дней, серия Круга, которая растёт, пока в деле хотя бы половина.</span><span lang="en">Your brothers see that you're on track, not what you did. A shared weekly goal, a 7-day challenge and a Circle streak that grows while at least half of you keep going.</span></p>
-      <div class="tags"><span lang="ru">Цель недели</span><span lang="en">Weekly goal</span><span lang="ru">Вызов на 7 дней</span><span lang="en">7-day challenge</span><span lang="ru">Серия Круга</span><span lang="en">Circle streak</span></div>
-    </div></div></div>
-    <div class="dstep" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>المغرب</i><small lang="ru">Магриб · закат</small><small lang="en">Maghrib · sunset</small></div>
-      <h3><span lang="ru">Страница Корана</span><span lang="en">A page of Quran</span></h3>
-      <p><span lang="ru">Коран с переводом на русский, английский и турецкий. Свой план хатма или общий хатм с Кругом, где каждый берёт свой джуз.</span><span lang="en">Quran with Russian, English and Turkish translations. Your own khatm plan, or a group khatm with your Circle where everyone takes a juz.</span></p>
-      <div class="tags"><span lang="ru">План хатма</span><span lang="en">Khatm plan</span><span lang="ru">Общий хатм</span><span lang="en">Group khatm</span></div>
-    </div></div></div>
-    <div class="dstep" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>العشاء</i><small lang="ru">Иша · ночь</small><small lang="en">Isha · night</small></div>
-      <h3><span lang="ru">Мухасаба и дуа</span><span lang="en">Muhasabah and dua</span></h3>
-      <p><span lang="ru">Оглянись на день: что получилось, что завтра. Если трудно, попроси Круг о дуа. Просьба держится 3 дня, и ты видишь, кто из братьев сделал за тебя дуа.</span><span lang="en">Look back at the day: what went well, what's next. If it's hard, ask your Circle for dua. The request stays for 3 days and you see which brothers made dua for you.</span></p>
-      <div class="tags"><span lang="ru">Мухасаба</span><span lang="en">Muhasabah</span><span lang="ru">Просьба о дуа</span><span lang="en">Dua request</span></div>
-    </div></div></div>
-  </div>
-  </div>
-</section>
-
-<div class="plq"><p class="pl"><span class="st8" aria-hidden="true">✦</span><span lang="ru">Каждый отмеченный намаз — шаг к тому, кем ты хочешь стать</span><span lang="en">Every prayer you mark is a step toward who you want to be</span></p></div>
-<section class="inside-h" id="inside">
+<section class="cc-s" id="circle">
   <div class="wrap">
-    <p class="eyebrow"><span lang="ru">Что внутри</span><span lang="en">What's inside</span></p>
-    <h2><span lang="ru">Всё для дня мусульманина</span><span lang="en">Everything for a Muslim's day</span></h2>
-    <div class="stabs" role="tablist"><button type="button" role="tab" data-tab="practice" class="on" aria-selected="true"><span lang="ru">Практики</span><span lang="en">Practices</span></button><button type="button" role="tab" data-tab="circle" aria-selected="false"><span lang="ru">Круг</span><span lang="en">Circle</span></button><button type="button" role="tab" data-tab="umrah" aria-selected="false"><span lang="ru">Умра</span><span lang="en">Umrah</span></button><button type="button" role="tab" data-tab="ramadan" aria-selected="false"><span lang="ru">Рамадан</span><span lang="en">Ramadan</span></button><button type="button" role="tab" data-tab="more" aria-selected="false"><span lang="ru">Коран, цели и другое</span><span lang="en">Quran, goals and more</span></button></div>
-  </div>
-</section>
-<section class="tabp" id="practice" data-panel="practice">
-  <div class="wrap">
-    <p class="lead"><span lang="ru">Выбери свои 4–6 практик, остальные ждут в «Все практики». Ничего лишнего на экране, всё под рукой, когда нужно.</span><span lang="en">Pick your 4–6 practices, the rest wait under “All practices”. Nothing extra on screen, everything at hand when you need it.</span></p>
-    <div class="big3 swp">
-      <div class="bp"><span class="new"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span><h3><span lang="ru">Халяль-сканер</span><span lang="en">Halal scanner</span></h3><p><span lang="ru">Наведи камеру на штрихкод в магазине. Покажем состав и отметим сомнительные добавки: E120, желатин, спирт.</span><span lang="en">Point your camera at a barcode in the shop. We show the ingredients and flag doubtful additives: E120, gelatin, alcohol.</span></p>
-        <div class="scr" aria-hidden="true"><div class="row"><b><span lang="ru">Мармелад «Фрукты»</span><span lang="en">“Fruit” gummies</span></b><span class="warn"><span lang="ru">Сомнительно</span><span lang="en">Doubtful</span></span></div><div style="color:#4f6357"><span lang="ru">Желатин (свиной или говяжий?) · E120 кармин</span><span lang="en">Gelatin (pork or beef?) · E120 carmine</span></div><div class="row"><b><span lang="ru">Йогурт натуральный</span><span lang="en">Plain yoghurt</span></b><span class="ok">☪ <span lang="ru">Халяль</span><span lang="en">Halal</span></span></div><div style="color:#4f6357"><span lang="ru">Проверено общиной · 14 отметок</span><span lang="en">Checked by the community · 14 marks</span></div></div></div>
-      <div class="bp"><span class="new"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span><h3><span lang="ru">Хутба на твоём языке</span><span lang="en">Khutbah in your language</span></h3><p><span lang="ru">В пятницу в мечети на арабском или турецком? Включи живой перевод: текст идёт на экране, пока имам говорит.</span><span lang="en">Friday khutbah in Arabic or Turkish? Turn on live translation: the text runs on your screen while the imam speaks.</span></p>
-        <div class="scr" aria-hidden="true"><div class="ar">اتَّقُوا اللَّهَ حَقَّ تُقَاتِهِ</div><div><b><span lang="ru">«Бойтесь Аллаха должным образом…»</span><span lang="en">“Fear Allah as He should be feared…”</span></b></div><div style="color:#4f6357"><span lang="ru">Имам говорит о терпении в трудные дни. Пророк ﷺ сказал…</span><span lang="en">The imam speaks about patience in hard days. The Prophet ﷺ said…</span></div><div class="row"><span style="color:#b88a2c;font-weight:800">● <span lang="ru">Идёт перевод</span><span lang="en">Translating</span></span><span style="color:#4f6357"><span lang="ru">арабский → русский</span><span lang="en">Arabic → English</span></span></div></div></div>
-      <div class="bp"><span class="new"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span><h3><span lang="ru">Еда по фото</span><span lang="en">Food from a photo</span></h3><p><span lang="ru">Сфотографируй тарелку, и приложение посчитает калории и белок. Режимы питания, сухур и ифтар, сканер продуктов.</span><span lang="en">Snap your plate and the app counts calories and protein. Eating styles, suhoor and iftar, a product scanner.</span></p>
-        <div class="scr" aria-hidden="true"><div class="food"><div class="ph"></div><div><b><span lang="ru">Плов с курицей</span><span lang="en">Chicken plov</span></b><div style="color:#4f6357"><span lang="ru">≈ 620 ккал · белок 28 г</span><span lang="en">≈ 620 kcal · protein 28 g</span></div></div></div><div class="row"><span><span lang="ru">Сегодня 1 340 из 2 000 ккал</span><span lang="en">Today 1,340 of 2,000 kcal</span></span></div><div class="ln"><i style="width:67%"></i></div><div class="row"><span style="color:#4f6357"><span lang="ru">Режим: Сунна (1/3 еда, 1/3 вода)</span><span lang="en">Style: Sunnah (1/3 food, 1/3 water)</span></span></div></div></div>
+    <div>
+      <p class="eyebrow"><span lang="ru">Круг</span><span lang="en">Circle</span></p>
+      <h2><span lang="ru">Вместе держаться легче</span><span lang="en">It is easier to keep going together</span></h2>
+      <p class="lead"><span lang="ru">Позови братьев, семью или джамаат. Каждый видит только итог дня. Общая цель недели, дуа друг за друга, серия Круга.</span><span lang="en">Invite brothers, family or your community. Everyone sees only the daily total. A shared weekly goal, dua for each other, a Circle streak.</span></p>
     </div>
-    <div class="tiles">
-      <div class="tl2"><div class="ic">🏃</div><div><b><span lang="ru">Тренировки</span><span lang="en">Workouts</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Своя тренировка, таймер с голосом, серия недели</span><span lang="en">Your own workout, voice timer, weekly streak</span></small></div></div>
-      <div class="tl2"><div class="ic">📿</div><div><b><span lang="ru">Азкары утро и вечер</span><span lang="en">Morning &amp; evening adhkar</span></b><small><span lang="ru">С переводом и счётчиком, после Фаджра и Асра</span><span lang="en">With translation and a counter, after Fajr and Asr</span></small></div></div>
-      <div class="tl2"><div class="ic">🧭</div><div><b><span lang="ru">Кибла и мечети рядом</span><span lang="en">Qibla &amp; mosques nearby</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Компас и ближайшие мечети на карте</span><span lang="en">A compass and the nearest mosques on a map</span></small></div></div>
-      <div class="tl2"><div class="ic">🔊</div><div><b><span lang="ru">Азан с чтецами</span><span lang="en">Adhan with reciters</span></b><small><span lang="ru">Выбери голос: Мекка, Медина, Стамбул</span><span lang="en">Pick a voice: Makkah, Madinah, Istanbul</span></small></div></div>
-      <div class="tl2"><div class="ic">🌱</div><div><b><span lang="ru">Хочу оставить</span><span lang="en">Let it go</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Отказ от вредной привычки: дни без неё и дуа</span><span lang="en">Quit a bad habit: days without it and dua</span></small></div></div>
-      <div class="tl2"><div class="ic">ع</div><div><b><span lang="ru">Арабский по дням</span><span lang="en">Arabic day by day</span></b><small><span lang="ru">Курс A1 со звуком, транскрипцией и записью голоса</span><span lang="en">A1 course with audio, transliteration and voice recording</span></small></div></div>
-      <div class="tl2"><div class="ic">📚</div><div><b><span lang="ru">Книги по главам</span><span lang="en">Books by chapter</span></b><small><span lang="ru">Подробный пересказ, одна глава в день</span><span lang="en">A detailed summary, one chapter a day</span></small></div></div>
-      <div class="tl2"><div class="ic">✅</div><div><b><span lang="ru">Тесты</span><span lang="en">Self-checks</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">«Что мне даётся труднее», «Готов ли я к умре»</span><span lang="en">“What is hardest for me”, “Am I ready for Umrah”</span></small></div></div>
-      <div class="tl2"><div class="ic">✈️</div><div><b><span lang="ru">Сафар</span><span lang="en">Safar</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Любой город мира: намазы в пути, масх, дуа дороги</span><span lang="en">Any city in the world: prayers on the road, masah, travel dua</span></small></div></div>
-      <div class="tl2"><div class="ic">🗓</div><div><b><span lang="ru">Планы</span><span lang="en">Plans</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Свой календарь с напоминаниями вокруг намазов</span><span lang="en">Your own calendar with reminders around prayers</span></small></div></div>
-      <div class="tl2"><div class="ic">🌙</div><div><b><span lang="ru">Новый путь</span><span lang="en">New path</span></b><small><span lang="ru">Для новых мусульман: первые шаги и намаз по фото</span><span lang="en">For new Muslims: first steps and prayer in photos</span></small></div></div>
-      <div class="tl2"><div class="ic">🎓</div><div><b><span lang="ru">Курсы</span><span lang="en">Courses</span></b><small><span lang="ru">Уроки по 10 минут, круг курса, отзывы и значки</span><span lang="en">10-minute lessons, a course circle, reviews and badges</span></small></div></div>
+    <div class="cc-card" aria-hidden="true">
+      <div class="cc-r"><span class="av" style="background:#1f7a4d"><span lang="ru">О</span><span lang="en">O</span></span><b><span lang="ru">Омар</span><span lang="en">Omar</span></b><em><span lang="ru">5 из 5 намазов</span><span lang="en">5 of 5 prayers</span></em></div>
+      <div class="cc-r"><span class="av" style="background:#b88a2c"><span lang="ru">А</span><span lang="en">A</span></span><b><span lang="ru">Айша</span><span lang="en">Aisha</span></b><em>4 / 5</em></div>
+      <div class="cc-r"><span class="av" style="background:#2f6f9f"><span lang="ru">Б</span><span lang="en">B</span></span><b><span lang="ru">Билял просит дуа</span><span lang="en">Bilal asks for dua</span></b><em>🤲 3</em></div>
+      <div class="cc-r"><span class="av" style="background:#7a4fb0">🔥</span><b><span lang="ru">Серия Круга</span><span lang="en">Circle streak</span></b><em><span lang="ru">12 дней вместе</span><span lang="en">12 days together</span></em></div>
     </div>
   </div>
 </section>
-<section class="tabp" id="circle" data-panel="circle" hidden>
-  <div class="wrap">
-    <div class="chead">
-      <div>
-    <p class="eyebrow"><span lang="ru">Круг</span><span lang="en">Circle</span></p>
-    <h2><span lang="ru">Вместе держаться легче</span><span lang="en">It's easier to keep going together</span></h2>
-    <p class="lead"><span lang="ru">Позови братьев, семью или джамаат. Каждый видит только итог дня, а поддержка приходит тогда, когда она нужна.</span><span lang="en">Invite brothers, family or your community. Everyone sees only the daily total, and support comes exactly when it's needed.</span></p>
-      </div>
-      <div class="orbit" id="orbit" aria-hidden="true">
-        <div class="ob-ring"></div><div class="ob-ring r2"></div>
-        <div class="ob-me"><span lang="ru">Ты</span><span lang="en">You</span></div>
-      </div>
-    </div>
-    <div class="ctiles swp">
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Найди брата по нику</h3><h3 lang="en">Find a brother by nickname</h3><p lang="ru">Набери первые буквы, и появятся совпадения. Приглашение придёт с красным значком на вкладке Круг.</p><p lang="en">Type the first letters and matches appear. The invite arrives with a red badge on the Circle tab.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="srch"><span>om<u></u></span></div>
-          <div class="sl"><span class="av" style="background:#1f7a4d">О</span><div><b>@omar_t</b><small lang="ru">Омар · из твоих кругов</small><small lang="en">Omar · from your circles</small></div><em lang="ru">Позвать</em><em lang="en">Invite</em></div>
-          <div class="sl"><span class="av" style="background:#2f6f9f">О</span><div><b>@omar.k</b><small lang="ru">Омар К.</small><small lang="en">Omar K.</small></div><em lang="ru">Позвать</em><em lang="en">Invite</em></div>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Общая цель недели</h3><h3 lang="en">A shared weekly goal</h3><p lang="ru">Например, 150 намазов вовремя на весь Круг. Шкала растёт от каждого, неделя идёт с субботы по пятницу.</p><p lang="en">Say, 150 prayers on time for the whole Circle. Everyone fills the bar, and the week runs Saturday to Friday.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span lang="ru">Цель недели</span><span lang="en">Weekly goal</span><small lang="ru">Сб–Пт</small><small lang="en">Sat–Fri</small></div>
-          <b class="mt"><span lang="ru">150 намазов вовремя</span><span lang="en">150 prayers on time</span></b>
-          <div class="sbar"><i style="width:78%"></i></div>
-          <small class="mm"><span lang="ru">117 из 150 · ещё 33 до пятницы</span><span lang="en">117 of 150 · 33 to go by Friday</span></small>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Итог в пятницу</h3><h3 lang="en">Friday summary</h3><p lang="ru">В пятницу Круг видит, сколько сделали вместе и кто поддерживал других. Без рейтингов в поклонении. Итогом можно поделиться в WhatsApp или Telegram.</p><p lang="en">On Friday the Circle sees what you did together and who supported others. No rankings in worship. Share it to WhatsApp or Telegram.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span lang="ru">Пятница · итог</span><span lang="en">Friday · summary</span><small>🕌</small></div>
-          <p class="mx"><span lang="ru">Вместе: 142 из 150 намазов вовремя. Поддерживали других: Омар, Юсуф 🤲</span><span lang="en">Together: 142 of 150 prayers on time. Supported others: Omar, Yusuf 🤲</span></p>
-          <span class="mbtn wa"><span lang="ru">Отправить в WhatsApp</span><span lang="en">Send to WhatsApp</span></span>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Просьба о дуа</h3><h3 lang="en">Ask for dua</h3><p lang="ru">Трудный день или экзамен? Попроси Круг о дуа. Просьба держится 3 дня, и видно, кто сделал за тебя дуа.</p><p lang="en">A hard day or an exam? Ask your Circle for dua. The request stays for 3 days and you see who made dua for you.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="sl"><span class="av" style="background:#2f6f9f">Б</span><div><b lang="ru">Билял просит дуа</b><b lang="en">Bilal asks for dua</b><small lang="ru">«Завтра экзамен»</small><small lang="en">“Exam tomorrow”</small></div></div>
-          <span class="mbtn">🤲 <span lang="ru">Сделал дуа</span><span lang="en">I made dua</span></span>
-          <small class="mm"><span lang="ru">3 брата уже сделали дуа</span><span lang="en">3 brothers already made dua</span></small>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Вызов на 7 дней</h3><h3 lang="en">A 7-day challenge</h3><p lang="ru">Предложи брату: Фаджр вовремя, все пять намазов или привычки. По точке за каждый день, соревнуйтесь в благих делах.</p><p lang="en">Challenge a brother: Fajr on time, all five prayers or your habits. One dot per day. Race each other in good deeds.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span>⚔️ <span lang="ru">Фаджр вовремя</span><span lang="en">Fajr on time</span></span><small lang="ru">день 5 из 7</small><small lang="en">day 5 of 7</small></div>
-          <div class="sl"><span class="av" style="background:#b88a2c">Я</span><b lang="ru">Ты</b><b lang="en">You</b><span class="dots7"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i></i><i></i></span></div>
-          <div class="sl"><span class="av" style="background:#1f7a4d">О</span><b lang="ru">Омар</b><b lang="en">Omar</b><span class="dots7"><i class="y"></i><i class="y"></i><i></i><i class="y"></i><i class="y"></i><i></i><i></i></span></div>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Серия и амир недели</h3><h3 lang="en">Streak and amir of the week</h3><p lang="ru">Серия Круга растёт, пока в деле хотя бы половина. Амир недели, доброволец, задаёт одно слово на неделю.</p><p lang="en">The Circle streak grows while at least half of you keep going. The amir of the week, a volunteer, sets one word for the week.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="gbox"><small lang="ru">Серия Круга</small><small lang="en">Circle streak</small><b lang="ru">🔥 12 дней подряд</b><b lang="en">🔥 12 days in a row</b></div>
-          <div class="sl"><span class="av" style="background:#b88a2c">Ю</span><div><b lang="ru">Амир недели: Юсуф</b><b lang="en">Amir of the week: Yusuf</b><small lang="ru">«Каждый вечер Аль-Мульк»</small><small lang="en">“Al-Mulk every night”</small></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-<section class="umrah tabp" id="umrah" data-panel="umrah" hidden>
-  <div class="wrap">
-    <div class="uhead">
-      <div>
-    <p class="eyebrow"><span lang="ru">Умра</span><span lang="en">Umrah</span></p>
-    <h2><span lang="ru">Умра своей группой</span><span lang="en">Umrah with your own group</span></h2>
-    <p class="lead"><span lang="ru">Один экран на всю поездку: от сбора группы до возвращения домой. Каждый видит, что сделано и что осталось.</span><span lang="en">One screen for the whole trip, from gathering the group to coming home. Everyone sees what's done and what's left.</span></p>
-      </div>
-      <div class="globe" aria-hidden="true"><canvas id="globe"></canvas><div class="gl-l" id="gl-l"></div></div>
-    </div>
-    <div class="ug">
-      <ul class="ulist">
-        <li class="rv"><span class="ic">👥</span><div><b lang="ru">Сбор, даты и готовность</b><b lang="en">Group, dates and readiness</b><span class="d" lang="ru">Кто едет, билеты, жильё, документы. Карточка «Сейчас» подсказывает, что делать по дням до вылета.</span><span class="d" lang="en">Who's going, tickets, stay, documents. The “Now” card tells you what to do each day before departure.</span></div></li>
-        <li class="rv"><span class="ic">💶</span><div><b lang="ru">Общая касса</b><b lang="en">Shared fund</b><span class="d" lang="ru">Кто сколько внёс и кто кому должен. Без таблиц и споров.</span><span class="d" lang="en">Who paid what and who owes whom. No spreadsheets, no arguments.</span></div></li>
-        <li class="rv"><span class="ic">📍</span><div><b lang="ru">Где моя группа</b><b lang="en">Where's my group</b><span class="d" lang="ru">Радар на месте: видно, кто рядом, когда толпа и легко потеряться.</span><span class="d" lang="en">A radar on site: see who's nearby when it's crowded and easy to get lost.</span></div></li>
-        <li class="rv"><span class="ic">🕋</span><div><b lang="ru">Обряды шаг за шагом</b><b lang="en">Rites step by step</b><span class="d" lang="ru">Счётчики тавафа и саи, дуа, видеоуроки к каждому шагу и подробный гид из 14 частей.</span><span class="d" lang="en">Tawaf and sa'i counters, duas, a video for every step and a detailed 14-part guide.</span></div></li>
-      </ul>
-      <div class="fan" id="fan" aria-hidden="true">
-        <div class="mini m1">
-          <div class="mh"><span lang="ru">Общая касса</span><span lang="en">Shared fund</span><small>€</small></div>
-          <b class="mt"><span lang="ru">Жильё €1 240</span><span lang="en">Stay €1,240</span></b>
-          <small class="mm"><span lang="ru">5 человек · по €248</span><span lang="en">5 people · €248 each</span></small>
-          <div class="ms"><span lang="ru">Омар → Али · €40</span><span lang="en">Omar → Ali · €40</span></div>
-          <div class="ms done"><span lang="ru">Юсуф → Али · €25</span><span lang="en">Yusuf → Ali · €25</span></div>
-        </div>
-        <div class="mini m2">
-          <div class="mh"><span lang="ru">Сейчас</span><span lang="en">Now</span><small lang="ru">группа из 5</small><small lang="en">group of 5</small></div>
-          <b class="mt"><span lang="ru">До вылета 12 дней</span><span lang="en">12 days to go</span></b>
-          <div class="sbar"><i style="width:64%"></i></div>
-          <div class="ms done"><span lang="ru">Билеты у всех</span><span lang="en">Everyone has tickets</span></div>
-          <div class="ms done"><span lang="ru">Жильё в Мекке</span><span lang="en">Makkah stay</span></div>
-          <div class="ms now"><span lang="ru">Ихрам и документы</span><span lang="en">Ihram and documents</span></div>
-        </div>
-        <div class="mini m3">
-          <div class="mh"><span lang="ru">Где моя группа</span><span lang="en">Where's my group</span><small lang="ru">4 из 5 рядом</small><small lang="en">4 of 5 nearby</small></div>
-          <div class="radar"><i style="left:47%;top:44%;background:#b88a2c"></i><i style="left:30%;top:30%;background:#1f7a4d"></i><i style="left:64%;top:58%;background:#2f6f9f"></i><i style="left:56%;top:24%;background:#7a4fb0"></i><i style="left:86%;top:78%;background:#d64545"></i></div>
-          <small class="mm"><span lang="ru">Билял · 300 м, у ворот Короля Фахда</span><span lang="en">Bilal · 300 m, at King Fahd Gate</span></small>
-        </div>
-      </div>
-    </div>
-    <div class="uw">
-      <a class="btn gold" href="#join"><span lang="ru">Начать бесплатно</span><span lang="en">Start for free</span></a>
-      <a class="btn line" href="/guide/#ru-umrah" data-en-href="/guide/?lang=en#en-umrah"><span lang="ru">Гид по умре</span><span lang="en">Umrah guide</span></a>
-    </div>
-  </div>
-</section>
-<section class="rmd tabp" id="ramadan" data-panel="ramadan" hidden>
-  <div class="moon" aria-hidden="true"></div>
-  <div class="wrap">
-    <p class="eyebrow"><span lang="ru">Рамадан · бесплатно</span><span lang="en">Ramadan · free</span></p>
-    <h2><span lang="ru">Рамадан, к которому готов</span><span lang="en">A Ramadan you're ready for</span></h2>
-    <p class="lead"><span lang="ru">Режим Рамадана включается сам и ведёт тебя все 30 дней: от подготовки до Ида.</span><span lang="en">Ramadan mode turns on by itself and walks with you all 30 days, from preparation to Eid.</span></p>
-    <div class="cd" id="rcd" hidden><span lang="ru">До Рамадана примерно</span><span lang="en">Ramadan begins in about</span><b></b><span lang="ru" class="cdw">дней</span><span lang="en">days</span></div>
-    <div class="rgrid swp">
-      <div class="tilt rv"><div class="ic">📜</div><h3 lang="ru">30 дней</h3><h3 lang="en">30 days</h3><p lang="ru">Каждый день аят, хадис, короткий урок и доброе дело.</p><p lang="en">Every day an ayah, a hadith, a short lesson and a good deed.</p></div>
-      <div class="tilt rv"><div class="ic">✨</div><h3 lang="ru">Ночь Кадр</h3><h3 lang="en">Laylat al-Qadr</h3><p lang="ru">План ночи по последней трети для твоего города и личный список дуа.</p><p lang="en">A night plan by the last third for your city and your own dua list.</p></div>
-      <div class="tilt rv"><div class="ic">🍽️</div><h3 lang="ru">Сухур и ифтар</h3><h3 lang="en">Suhoor and iftar</h3><p lang="ru">Напоминания вовремя, план сна и ифтары с Кругом.</p><p lang="en">Reminders on time, a sleep plan and iftars with your Circle.</p></div>
-      <div class="tilt rv"><div class="ic">🧒</div><h3 lang="ru">Детский Рамадан</h3><h3 lang="en">Kids' Ramadan</h3><p lang="ru">Маленькие посты и добрые дела для детей, с радостью, а не с давлением.</p><p lang="en">Small fasts and good deeds for children, with joy, not pressure.</p></div>
-      <div class="tilt rv"><div class="ic">💰</div><h3 lang="ru">Закят</h3><h3 lang="en">Zakat</h3><p lang="ru">Калькулятор закята и напоминание о закят аль-фитр.</p><p lang="en">A zakat calculator and a reminder for zakat al-fitr.</p></div>
-      <div class="tilt rv"><div class="ic">🕌</div><h3 lang="ru">Итикаф и мечети</h3><h3 lang="en">I'tikaf and mosques</h3><p lang="ru">План итикафа и мечети рядом на карте.</p><p lang="en">An i'tikaf plan and mosques near you on the map.</p></div>
-    </div>
-  </div>
-</section>
-<section class="tabp" id="more" data-panel="more" hidden>
-  <div class="wrap">
-    <div class="feat">
-      <div class="card tilt rv"><div class="ic">🕌</div><h3 lang="ru">Намазы</h3><h3 lang="en">Prayers</h3><p lang="ru">Время по твоему городу и мазхабу, отметки, статистика без чувства вины.</p><p lang="en">Times for your city and madhhab, check-ins and stats without the guilt.</p></div>
-      <div class="card tilt rv"><div class="ic">📖</div><h3 lang="ru">Коран</h3><h3 lang="en">Quran</h3><p lang="ru">Чтение с переводом, план хатма, общий хатм с друзьями.</p><p lang="en">Read with translation, khatm plans, group khatm with friends.</p></div>
-      <div class="card tilt rv"><div class="ic">🎯</div><h3 lang="ru">Цели</h3><h3 lang="en">Goals</h3><p lang="ru">Нийя, вехи и прогресс, который считается сам.</p><p lang="en">Niyyah, milestones and progress that tracks itself.</p></div>
-      <div class="card tilt rv"><div class="ic">🤲</div><h3 lang="ru">Круг</h3><h3 lang="en">Circle</h3><p lang="ru">Поиск братьев по нику, цель недели, вызовы и просьбы о дуа. Близкие видят только итог дня.</p><p lang="en">Find brothers by nickname, weekly goals, challenges and dua requests. Your people only see your daily total.</p></div>
-      <div class="card tilt rv"><div class="ic">🕋</div><h3 lang="ru">Умра и сафар</h3><h3 lang="en">Umrah &amp; travel</h3><p lang="ru">Поездка группой на одном экране, обряды с видео, намазы в пути.</p><p lang="en">A group trip on one screen, rites with video, prayers while travelling.</p></div>
-      <div class="card tilt rv"><div class="ic">🌙</div><h3 lang="ru">Рамадан</h3><h3 lang="en">Ramadan</h3><p lang="ru">30 дней с аятом и делом дня, ночь Кадр, сухур и ифтар, закят. Включается сам.</p><p lang="en">30 days with an ayah and a deed a day, Laylat al-Qadr, suhoor and iftar, zakat. Turns on by itself.</p></div>
-      <div class="card tilt rv"><div class="ic">🎬</div><h3 lang="ru">Видеоуроки</h3><h3 lang="en">Video lessons</h3><p lang="ru">22 курса в 7 темах: вера, семья, бизнес, развитие, здоровье, питание, языки.</p><p lang="en">22 courses in 7 topics: faith, family, business, growth, health, food, languages.</p></div>
-      <div class="card tilt rv"><div class="ic">💬</div><h3 lang="ru">Фразы и напоминания</h3><h3 lang="en">Words and reminders</h3><p lang="ru">Аят, хадис или дуа в нужный момент. Тихо и по-доброму, частоту выбираешь сам.</p><p lang="en">An ayah, hadith or dua at the right moment. Quiet and kind, you choose how often.</p></div>
-      <div class="card tilt rv"><div class="ic">🪪</div><h3 lang="ru">Профиль и ник</h3><h3 lang="en">Profile and nickname</h3><p lang="ru">Аватар, ник и приватность. Новый телефон? Войди по почте, и профиль с Кругами вернётся.</p><p lang="en">Avatar, nickname and privacy. New phone? Sign in with email and your profile and Circles come back.</p></div>
-    </div>
-  </div>
-</section>
-<div class="plq"><p class="pl"><span class="st8" aria-hidden="true">✦</span><span lang="ru">1% в день — в 37 раз лучше через год</span><span lang="en">1% a day is 37 times better in a year</span></p></div>
 <section class="ai-s" id="assistant">
   <div class="wrap">
     <div>
@@ -1178,7 +1012,6 @@ section { padding: 56px 0; }
         <div><span class="med"><span lang="ru">Ю</span><span lang="en">Y</span></span><span><b><span lang="ru">Юсуф</span><span lang="en">Yusuf</span></b><small><span lang="ru">помогает братьям</span><span lang="en">helps brothers</span></small></span></div>
         <div><span class="med"><span lang="ru">М</span><span lang="en">M</span></span><span><b><span lang="ru">Марьям</span><span lang="en">Maryam</span></b><small><span lang="ru">помогает сёстрам</span><span lang="en">helps sisters</span></small></span></div>
       </div>
-      <div class="pts"><div><span class="e">✓</span><span><b><span lang="ru">Делает сам</span><span lang="en">Does it for you</span></b><span lang="ru">Записывает, отмечает, напоминает. Можно отменить</span><span lang="en">Logs, marks, reminds. You can undo</span></span></div><div><span class="e">📖</span><span><b><span lang="ru">Объясняет</span><span lang="en">Explains</span></b><span lang="ru">Аят и хадис простыми словами, с источником</span><span lang="en">Ayah and hadith in plain words, with the source</span></span></div><div><span class="e">🌱</span><span><b><span lang="ru">Первый день</span><span lang="en">First day</span></b><span lang="ru">Покажет приложение за 2 минуты</span><span lang="en">Shows you the app in 2 minutes</span></span></div><div><span class="e">🤲</span><span><b><span lang="ru">В Круге</span><span lang="en">In your Circle</span></b><span lang="ru">«@Помощник» в чате ответит всем</span><span lang="en">“@Assistant” in the chat answers everyone</span></span></div></div>
     </div>
     <div class="chat" aria-hidden="true">
       <div class="ch"><span class="med"><span lang="ru">Ю</span><span lang="en">Y</span></span><div><b><span lang="ru">Юсуф</span><span lang="en">Yusuf</span></b><small><span lang="ru">знает твой день · онлайн</span><span lang="en">knows your day · online</span></small></div></div>
@@ -1188,6 +1021,7 @@ section { padding: 56px 0; }
       <div class="mic"><span lang="ru">Спроси или скажи голосом…</span><span lang="en">Ask, or say it out loud…</span> <i>🎙</i></div>
     </div>
   </div>
+  <p class="ai-mentor wrap"><span lang="ru">Хочешь, чтобы вёл за руку каждый день? <b>Наставник</b> в магазине сервисов.</span><span lang="en">Want someone to guide you every day? <b>Mentor</b> is in the service store.</span></p>
   <p class="honest wrap"><span lang="ru">Честно: помощник не муфтий и не выдаёт фетвы. Не видит чужих данных и ничего не отправляет без тебя.</span><span lang="en">Honestly: the assistant is not a mufti and gives no fatwas. It never sees other people’s data and sends nothing without you.</span></p>
 </section>
 
@@ -1198,33 +1032,6 @@ section { padding: 56px 0; }
     <div id="install"><span class="e" aria-hidden="true">📲</span><span><b><span lang="ru">На главный экран</span><span lang="en">On your home screen</span></b><span lang="ru">Без App Store, как обычное приложение</span><span lang="en">No App Store, works like a normal app</span></span><button type="button" class="btn js-install"><span lang="ru">Установить</span><span lang="en">Install</span></button></div>
   </div>
 </section>
-<div class="plq"><p class="pl"><span class="st8" aria-hidden="true">✦</span><span lang="ru">Ты уже не тот, кем был вчера. И это хорошо</span><span lang="en">You are not who you were yesterday. And that is good</span></p></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- Pricing moved to /pricing/ (hidden, noindex) on 04.12.2026 while there are no payments. To bring it back: put landing/pricing-section.html here and the «Тарифы» link back in the nav. -->
-<section id="free" class="free-s">
-  <div class="wrap">
-    <div class="free-now"><span class="e">🎁</span><div><b><span lang="ru">Сейчас всё бесплатно</span><span lang="en">Everything is free right now</span></b><span lang="ru">Без карты и без пробного периода. Намазы, Коран, Рамадан и садака останутся бесплатными навсегда.</span><span lang="en">No card, no trial. Prayers, Quran, Ramadan and sadaqah will stay free forever.</span></div></div>
-  </div>
-</section>
 
 <!--BLOG-LATEST-->
 <section id="faq" style="padding-top:0">
@@ -1232,6 +1039,7 @@ section { padding: 56px 0; }
     <p class="eyebrow"><span lang="ru">Вопросы</span><span lang="en">FAQ</span></p>
     <h2><span lang="ru">Частые вопросы</span><span lang="en">Common questions</span></h2>
     <div class="faq">
+      <details><summary><span lang="ru">Что бесплатно, а что платно?</span><span lang="en">What is free and what is paid?</span></summary><p lang="ru">Всё для веры бесплатно навсегда: намаз, кибла, Коран, азкары, Рамадан, закят, садака, хутба, халяль-сканер. Отдельные сервисы вроде языков, никаха, книг с ИИ и тренировок со временем станут платными по одному, у каждого будет 3 дня бесплатно. Сейчас, во время первых, открыто всё и бесплатно. Цены включим позже и предупредим заранее.</p><p lang="en">Everything for your faith is free forever: prayer, qibla, Quran, adhkar, Ramadan, zakat, sadaqah, khutbah, halal scanner. Separate services like languages, nikah, books with AI and workouts will later become paid one by one, each with 3 free days. Right now, in our early days, everything is open and free. Prices will come later and we will tell you in advance.</p></details>
       <details><summary><span lang="ru">Как считается время намазов?</span><span lang="en">How are prayer times calculated?</span></summary><p lang="ru">По твоему городу или геолокации. Можно выбрать метод расчёта (Всемирная исламская лига, Умм аль-Кура, ISNA и другие) и мазхаб для Асра. Советуем сверить с мечетью рядом.</p><p lang="en">From your city or location. You can pick the calculation method (Muslim World League, Umm al-Qura, ISNA and others) and the madhhab for Asr. We recommend checking against your local mosque.</p></details>
       <details><summary><span lang="ru">Нужно ли что-то устанавливать?</span><span lang="en">Do I need to install anything?</span></summary><p lang="ru">Нет, приложение работает в браузере на телефоне и компьютере. На телефоне его можно добавить на главный экран, и оно будет открываться как обычное приложение.</p><p lang="en">No, it works in the browser on phone and desktop. On your phone you can add it to the home screen and it opens like a regular app.</p></details>
       <details><summary><span lang="ru">Кто видит мои данные?</span><span lang="en">Who can see my data?</span></summary><p lang="ru">Только ты. Привычки, заметки и мухасаба хранятся на твоём устройстве. Если вступишь в Круг, близкие увидят только итог дня: сколько отмечено привычек и намазов.</p><p lang="en">Only you. Habits, notes and muhasabah stay on your device. If you join a Circle, your people only see your daily total: how many habits and prayers you checked.</p></details>
@@ -1249,7 +1057,6 @@ section { padding: 56px 0; }
 <section class="final" id="join">
   <div class="wrap">
     <div class="hq"><div class="ar" lang="ar">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</div><p><span lang="ru">«Самые любимые дела у Аллаха — самые постоянные, даже если их мало»</span><span lang="en">“The most beloved deeds to Allah are the most consistent, even if small”</span></p><cite><span lang="ru">Аль-Бухари, Муслим</span><span lang="en">Al-Bukhari, Muslim</span></cite></div>
-    <p class="pl dark"><span class="st8" aria-hidden="true">✦</span><span lang="ru">Постоянство сильнее мотивации. Так растут все, кто дошёл</span><span lang="en">Consistency beats motivation. That is how everyone who made it grew</span></p>
     <h2><span lang="ru">Начни с одного маленького шага</span><span lang="en">Start with one small step</span></h2>
     <p class="lead"><span lang="ru">Сегодня после ближайшего намаза.</span><span lang="en">Today, right after your next prayer.</span></p>
     <form class="form js-signup" novalidate>
