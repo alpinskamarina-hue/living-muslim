@@ -60,7 +60,7 @@ function MyContribution({ list, onUpgrade, onTerms }: { list: FounderRec[]; onUp
   const [copied, setCopied] = useState('');
   const share = async (code: string) => {
     const url = `${location.origin}/app/?gift=${code}`;
-    const text = _t("Дарю тебе год Living Muslim Pro. Открой ссылку и код применится сам: {0}", url);
+    const text = _t("Дарю тебе год Living Muslim «Всё включено»: все платные сервисы. Открой ссылку и код применится сам: {0}", url);
     try { if (navigator.share) { await navigator.share({ text }); return; } } catch { /* cancelled */ }
     try { await navigator.clipboard.writeText(text); setCopied(code); setTimeout(() => setCopied(''), 2000); } catch { prompt(_t("Скопируй и отправь:"), text); }
   };
@@ -71,7 +71,7 @@ function MyContribution({ list, onUpgrade, onTerms }: { list: FounderRec[]; onUp
         <div key={r.id} className={`fd-card t-${r.tier}`}>
           <div className="fd-row"><span className="fd-badge"><FounderBadge tier={r.tier} size={20} /> {tierName(r.tier)}</span><b>{eur(r.amount)}</b></div>
           <h3>{_t("Сертификат № {0}", certNo(r.no))}</h3>
-          <div className="fd-m">{dateOf(r.paid)} · {r.pro_forever ? _t("Pro навсегда") : r.pro_until ? _t("Pro активен до {0}", dateOf(r.pro_until)) : ''}{r.status === 'test' ? ` · ${_t("тестовая запись")}` : ''}</div>
+          <div className="fd-m">{dateOf(r.paid)} · {r.pro_forever ? _t("«Всё включено» навсегда") : r.pro_until ? _t("«Всё включено» до {0}", dateOf(r.pro_until)) : ''}{r.status === 'test' ? ` · ${_t("тестовая запись")}` : ''}</div>
           <div className="fd-m">{_tj("Привилегии {0} · запись вклада {1}", eur(r.service), eur(r.contrib))}{r.wall ? ` · ${_t("на стене: {0}", r.wall)}` : ` · ${_t("на стене анонимно")}`}</div>
           <div className="fd-mini">
             <a href={`/api/invest?op=cert&code=${encodeURIComponent(r.code)}`} target="_blank" rel="noopener">{_t("Открыть PDF")}</a>
@@ -82,8 +82,8 @@ function MyContribution({ list, onUpgrade, onTerms }: { list: FounderRec[]; onUp
       ))}
       {gifts.length > 0 && (
         <div className="fd-card">
-          <h3>{_t("Подарочные Pro")}</h3>
-          <div className="fd-m">{_t("По году Pro каждому, кому отправите код. Человек вводит его в Профиль → Круг основателей, или просто открывает ссылку.")}</div>
+          <h3>{_t("Подарочные «Всё включено»")}</h3>
+          <div className="fd-m">{_t("По году «Всё включено» (все платные сервисы) каждому, кому отправите код. Человек вводит его в Профиль → Круг основателей, или просто открывает ссылку.")}</div>
           <div className="fd-codes">
             {gifts.map((g) => (
               <div key={g.code} className={g.used ? 'used' : ''}>
@@ -112,7 +112,7 @@ function GiftCode({ onDone, gift }: { onDone: () => void; gift?: string }) {
     setBusy(true);
     const r = await useGift(code);
     setBusy(false);
-    if (r.ok) { setMsg(_t("Готово: Pro открыт до {0}. ДжазакаЛлаху хайран тому, кто подарил.", dateOf(r.until))); setCode(''); onDone(); }
+    if (r.ok) { setMsg(_t("Готово: «Всё включено» открыто до {0}. ДжазакаЛлаху хайран тому, кто подарил.", dateOf(r.until))); setCode(''); onDone(); }
     else setMsg(r.error === 'used' ? _t("Этот код уже использован.") : r.error === 'own' ? _t("Свой подарочный код применить нельзя, он для другого человека.") : r.error === 'nocode' ? _t("Такого кода нет. Проверьте буквы: 0 и O в кодах не используются.") : _t("Не получилось. Проверьте интернет и попробуйте ещё раз."));
   };
   return (
@@ -265,7 +265,7 @@ export function WallBlock({ wall }: { wall: Wall | null }) {
 export function FounderTerms() {
   if (LANG === 'en') return (
     <div className="fd-terms">
-      <p><b>What you buy.</b> Membership in the Founders Circle of Living Muslim at the chosen level: Pro for the level's time (3 months, a year, or forever), your name on the wall of founders (or anonymity), the founder's mark next to your nick, a named certificate, and for the higher levels gift Pro codes, a voice in the monthly roadmap poll and a yearly call with the team. These are services of the app, provided by Navo Motors Bulgaria EOOD (Bulgaria).</p>
+      <p><b>What you buy.</b> Membership in the Founders Circle of Living Muslim at the chosen level: All inclusive (every paid service of the store) for the level's time (3 months, a year, or forever), your name on the wall of founders (or anonymity), the founder's mark next to your nick, a named certificate, and for the higher levels gift All inclusive codes, a voice in the monthly roadmap poll and a yearly call with the team. These are services of the app, provided by Navo Motors Bulgaria EOOD (Bulgaria).</p>
       <p><b>The recorded contribution.</b> The payment minus the price of the privileges (€15 / €30 / €60 / €100) is recorded in your account as your contribution to the project. It is not a share in the company, not a loan, not a promise of income, and it is not paid back. If the project later offers founders a way to take part in a round, members of the Circle are told first; the terms of that will be a separate agreement.</p>
       <p><b>Refunds.</b> Within 14 days of payment, on request by email, if the gift codes have not been used, in full. After that the privileges stay for their whole time and the payment is not refunded.</p>
       <p><b>Fair play.</b> No ads, no sale of data, no gambling mechanics. The wall shows only what you typed in «show on the wall». The certificate code is personal: whoever has the link can open the PDF.</p>
@@ -275,7 +275,7 @@ export function FounderTerms() {
   );
   return (
     <div className="fd-terms">
-      <p><b>Что вы покупаете.</b> Участие в Круге основателей Living Muslim на выбранном уровне: Pro на срок уровня (3 месяца, год или навсегда), имя на стене основателей (или анонимность), значок основателя рядом с ником, именной сертификат, а на старших уровнях подарочные коды Pro, голос в ежемесячном опросе по дорожной карте и звонок с командой раз в год. Это услуги приложения, их оказывает Наво Мотърс България ЕООД (Болгария).</p>
+      <p><b>Что вы покупаете.</b> Участие в Круге основателей Living Muslim на выбранном уровне: «Всё включено» (все платные сервисы магазина) на срок уровня (3 месяца, год или навсегда), имя на стене основателей (или анонимность), значок основателя рядом с ником, именной сертификат, а на старших уровнях подарочные коды «Всё включено», голос в ежемесячном опросе по дорожной карте и звонок с командой раз в год. Это услуги приложения, их оказывает Наво Мотърс България ЕООД (Болгария).</p>
       <p><b>Запись вклада.</b> Платёж минус стоимость привилегий (€15 / €30 / €60 / €100) записывается в вашем кабинете как ваш вклад в проект. Это не доля в компании, не займ, не обещание дохода, и он не возвращается. Если проект позже предложит основателям участие в раунде, членам Круга скажут первыми; условия этого будут отдельным соглашением.</p>
       <p><b>Возврат.</b> В течение 14 дней после оплаты, по письму на почту, если подарочные коды не использованы, полностью. После этого привилегии действуют весь срок, а платёж не возвращается.</p>
       <p><b>Честно.</b> Без рекламы, продажи данных и азартных механик. На стене показывается только то, что вы сами написали в поле «на стене показать». Код сертификата личный: у кого ссылка, тот и откроет PDF.</p>

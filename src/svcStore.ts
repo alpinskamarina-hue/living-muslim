@@ -8,6 +8,7 @@ import { _t } from './i18n';
 import { meRpc } from './cloud';
 // Prices live in one file (13.12.2026); the landing reads the same file at build.
 import PR from './storePrices.json';
+import { founderPro } from './founders';
 
 /** Kill switch: true = premium services lock after their 3 free days. false until Ильгиз says «включай». */
 export const PAY_ON = false;
@@ -109,7 +110,9 @@ export function trialLeft(id: string): number | undefined {
 export function paidUntil(id: string): number | undefined {
   const g = rd<Record<string, string>>(K_SRV, {});
   const keys = id === 'mentor' ? ['mentor', 'allm'] : [id, 'all', 'family', 'allm'];
-  const t = Math.max(...keys.map((k) => (g[k] ? Date.parse(g[k]) : 0)));
+  let t = Math.max(...keys.map((k) => (g[k] ? Date.parse(g[k]) : 0)));
+  // 13.12.2026: the Founders Circle gives «Всё включено» (was Pro) for the level's time: every premium service except Mentor.
+  if (id !== 'mentor') { const fp = founderPro(); if (fp.on) t = Math.max(t, fp.forever ? 8.64e15 : fp.until!.getTime()); }
   return t > Date.now() ? t : undefined;
 }
 export function owned(id: string): boolean { const o = rd<string[]>(K_OWN, []); return o.includes(id) || (id !== 'mentor' && o.includes('all')) || paidUntil(id) !== undefined; }
