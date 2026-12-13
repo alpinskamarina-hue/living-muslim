@@ -61,7 +61,7 @@ const Videos = lazyNamed(() => import('./Videos').then((m) => m.Videos));
 const PathScreen = lazyNamed(() => import('./NewPathScreens').then((m) => m.PathScreen));
 const Umrah = lazyNamed(() => import('./Umrah').then((m) => m.Umrah));
 const Basket = lazyNamed(() => import('./Basket').then((m) => m.Basket));
-const Books = lazyNamed(() => import('./Books').then((m) => m.Books));
+const BooksApp = lazyNamed(() => import('./BooksApp').then((m) => m.BooksApp));
 const PhotoEntry = lazyNamed(() => import('./FoodPhoto').then((m) => m.PhotoEntry));
 const Ramadan = lazyNamed(() => import('./Ramadan').then((m) => m.Ramadan));
 const ArabicApp = lazyNamed(() => import('./ArabicApp').then((m) => m.ArabicApp));
@@ -637,7 +637,7 @@ function BasketBody({ state, update, today, code, gate }: { state: St; update: U
 function BooksBody({ state, update }: { state: St; update: Upd }) {
   return (
     <>
-      <div className="sv-sess"><Books page state={state} update={update} onExit={() => undefined} onFinish={() => undefined} /></div>
+      <div className="sv-sess la-svc"><BooksApp page state={state} update={update} today={dayKey(new Date())} onExit={() => undefined} onFinish={() => undefined} /></div>
       <ShareBtn ghost label={_t("Поделиться")} spec={booksHomeSpec()} />
     </>
   );

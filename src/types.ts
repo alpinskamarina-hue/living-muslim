@@ -183,6 +183,7 @@ export interface AppState {
   summaryRead?: string[];
   /** AI retellings of book chapters this month («2026-12»), for the monthly limit. */
   bookAiMonth?: { m: string; n: number };
+  booksApp?: BooksAppState;
   summaryNotes?: { key: string; date: string; text: string }[];
   health?: HealthState;
   trip?: Trip | null;
@@ -282,6 +283,29 @@ export interface BookMeta {
   topic?: string;
   aud?: string[];
   libId?: number;
+  /** «Карта книги» and «Книга за 10 минут» (the Books mini-app, 13.12.2026). */
+  map?: { diagram?: BookDiagram; brief: string; at: string };
+  /** After a chapter: 3 questions and one step to apply, by chapter index. done = answered. */
+  quiz?: Record<string, BookQuiz>;
+  /** Cards the person made from a selected passage («В карточки»). */
+  myCards?: { q: string; a: string; page: number }[];
+  /** The day the whole book was finished. */
+  doneAt?: string;
+}
+export interface BookQuiz { qs: { q: string; opts: string[]; ok: number }[]; apply?: string; done?: boolean; score?: number }
+/** The Books mini-app (Сегодня · Полка · Память · Спросить). */
+export interface BooksAppState {
+  on: boolean;
+  mins: number;
+  genres: string[];
+  /** Days with reading done, for the streak. */
+  days: string[];
+  /** The book of today's reading. */
+  cur?: string;
+  /** Today's 4 steps: вспомнить → читать → вопросы → карточки. */
+  step?: { d: string; n: number };
+  /** The «12 книг в год» goal. */
+  yearGoalId?: string;
 }
 
 export const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
