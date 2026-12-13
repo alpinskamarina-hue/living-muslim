@@ -12294,3 +12294,35 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .lmc-wallet { display: flex; justify-content: space-between; align-items: center; border: 1.5px solid #2c8a86; border-radius: 14px; padding: 10px 12px; font-weight: 600; }
 .lmc-wallet b { font-size: 20px; color: #0e3d3f; }
 :root[data-theme="dark"] .lmc-wallet b { color: #9fd8d3; }
+
+/* ---- Муаллим: идеи по спросу и бесплатные из YouTube (13.12.2026, макет courses-demand) ---- */
+.mu-plq { background: #0e3d3f; color: #eaf6f4; border-radius: 12px; padding: 8px 11px; font-size: 12.5px; line-height: 1.4; margin: 4px 0 6px; }
+.mu-plq b { color: #e0b45c; }
+.mu-idea2 { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 10px 12px; margin: 0 0 7px; font: inherit; cursor: pointer; }
+.mu-idea2-h { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.mu-idea2-h b { font-size: 14.5px; }
+.mu-idea2-h em { font-style: normal; font-family: Georgia, serif; font-weight: 700; font-size: 18px; color: #2c8a86; white-space: nowrap; }
+.mu-idea2 small, .mu-yt small { color: var(--ink-2); font-size: 12px; }
+.mu-tg { display: inline-block; font-style: normal; font-size: 10.5px; font-weight: 800; border-radius: 99px; padding: 2px 8px; margin: 3px 4px 0 0; background: var(--surface-2); color: var(--ink-2); }
+.mu-tg.g { background: #dff1e6; color: #1f6b43; } .mu-tg.y { background: #fff1cf; color: #7a5a10; }
+.mu-up { color: #1f6b43; font-weight: 800; } .mu-dn { color: #a33a22; font-weight: 800; }
+:root[data-theme="dark"] .mu-up { color: #8fd3a8; } :root[data-theme="dark"] .mu-dn { color: #f0a08e; } :root[data-theme="dark"] .mu-tg.g, :root[data-theme="dark"] .mu-tg.y { filter: brightness(.85); }
+.mu-dr { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.mu-dr em { font-style: normal; font-weight: 800; color: #2c8a86; }
+.mu-pane { display: flex; flex-direction: column; gap: 6px; }
+.mu-pane > .link-btn:first-child { align-self: flex-start; }
+.mu-t { font-family: Georgia, serif; font-size: 22px; margin: 2px 0; }
+.mu-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.mu-meta span { background: var(--surface-2); border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+.mu-kw { display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.mu-kw i { font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--ink-2); width: 62px; flex: none; }
+.mu-kw span { flex: 1; } .mu-kw em { font-style: normal; font-weight: 800; }
+.mu-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mu-chips span, .mu-chips button { border: 1.5px solid var(--line); border-radius: 99px; padding: 6px 11px; font: inherit; font-size: 12.5px; font-weight: 700; background: var(--surface); color: var(--ink); }
+.mu-chips .on { background: #0e3d3f; color: #fff; border-color: #0e3d3f; }
+.mu-advice { background: color-mix(in srgb, #e0b45c 14%, var(--surface)); border: 1px solid color-mix(in srgb, #e0b45c 45%, var(--line)); border-radius: 12px; padding: 9px 11px; font-size: 13px; line-height: 1.45; margin-top: 6px; }
+.mu-in { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.mu-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+.mu-line select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+.mu-yt { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+.mu-yt.off { opacity: .55; }

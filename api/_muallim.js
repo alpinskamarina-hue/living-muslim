@@ -25,6 +25,8 @@ import { askTool } from './_tool.js';
 import { amsterdam, RULES, ytUploadVideo } from './_safir.js';
 import { ffmpegBin, run, probe, FONT_DIR } from './_safir_mix.js';
 import { guardBudget } from './_budget.js';
+import { demandScan, courseTitles, isoWeek, dmOf } from './_muallim_demand.js';
+import { ytBatchStep, ytbOf, channelsOf } from './_muallim_yt.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -644,6 +646,22 @@ export async function muallimTick(secret, client, oidc, { paused = false, budget
   const job0 = jobs.sort((a, b) => a.id - b.id)[0];
   const log = [];
   await ideasCron(secret, client, cfg, st).then((x) => x && log.push(x)).catch(() => {});
+  if (st.ytb?.status === 'work' && client) {
+    await srv(secret, { st: { lock: new Date(Date.now() + 4 * 60000).toISOString() } });
+    try {
+      const b = await ytBatchStep(st.ytb, { ...ytbOf(cfg), ...(st.ytb.opt || {}), channels: channelsOf(cfg) }, {
+        askTool, client, model: SONNET, captions: ytCaptions, have: st.ytb.have || [],
+        put: (rows) => rpc('lm_muallim_list_put', { p_secret: secret, p_rows: rows }),
+      }, { per: 2, budgetMs: Math.min(110000, budgetMs) });
+      await srv(secret, { st: { ytb: b, lock: null } });
+      log.push(`ytb ${b.items.length}/${b.want}`);
+      if (b.status === 'ready') await notify(secret, 'Муаллим', `Собрал ${b.items.length} бесплатных курсов из YouTube. Проверь и опубликуй.`, { url: ROOM, agent: 'muallim', kind: 'ask' }).catch(() => {});
+    } catch (e) {
+      await srv(secret, { st: { lock: null, ytb: { ...st.ytb, err: clip(e?.message || e, 200) } } }).catch(() => {});
+      log.push(`ytb error ${clip(e?.message || e, 60)}`);
+    }
+    if (Date.now() - t0 > budgetMs / 2) return log.join(', ');
+  }
   if (!job0) return log.join(', ') || 'idle';
   await srv(secret, { st: { lock: new Date(Date.now() + 4 * 60000).toISOString() } });
   let job = { ...job0, yt_on: cfg.yt !== false };
@@ -707,17 +725,38 @@ export async function makeIdeas(secret, client, have = []) {
   }, 'save_ideas');
   return (toolIn(r, 'save_ideas')?.ideas || []).slice(0, 3).map((x) => ({ t: clip(x.t, 60), why: clip(x.why, 140), kind: x.kind === 'faith' ? 'faith' : 'skill' }));
 }
+/** The ideas of the week by real demand (api/_muallim_demand.js); without Treg or with all sources off, Claude alone. */
+export async function runIdeas(secret, client, D) {
+  const st = D?.st || {};
+  const cfg = cfgOf(D?.cfg);
+  const dm = dmOf(cfg);
+  const titles = await courseTitles().catch(() => []);
+  const have = [...titles, ...(D?.jobs || []).map((j) => j.course?.ru?.title || j.topic)];
+  const paid = process.env.TREG_TOKEN && (dm.g || dm.bing || dm.sug);
+  if (!paid && !dm.site) {
+    const ideas = await makeIdeas(secret, client, have);
+    await srv(secret, { st: { ideas, ideas_at: new Date().toISOString(), dm: { usd: 0, n: 0, src: [], note: 'Поиск спроса выключен', at: new Date().toISOString() } } });
+    return ideas;
+  }
+  const S = await rpc('lm_muallim_sources', { p_secret: secret }).catch(() => null);
+  const books = [...(S?.docs || []).map((d) => d.title), ...(S?.books || []).map((b) => `${b.title}${b.author ? ` — ${b.author}` : ''}`)];
+  const wk = isoWeek();
+  const spentWeek = st.dm_wk?.wk === wk ? Number(st.dm_wk.usd || 0) : 0;
+  const r = await demandScan({ client, askTool, model: SONNET, secret, cfg, have, books, spentWeek });
+  const at = new Date().toISOString();
+  await srv(secret, { st: { ideas: r.ideas, ideas_at: at, dm: { usd: r.usd, n: r.n, src: r.src, note: r.note, calls: r.calls, at }, dm_wk: { wk, usd: +(spentWeek + r.usd).toFixed(3) } } });
+  return r.ideas;
+}
 async function ideasCron(secret, client, cfg, st) {
   if (!client || cfg.ideas === 'off') return '';
   const a = amsterdam();
   if (a.hh !== 9 || a.mm > 10) return '';
   if (cfg.ideas === 'mon' && a.dow !== 1) return '';
+  if (cfg.ideas === 'twice' && a.dow !== 1 && a.dow !== 4) return '';
   if (st.ideas_day === a.day) return '';
   await srv(secret, { st: { ideas_day: a.day } });
   const D = await data(secret);
-  const have = (D?.jobs || []).map((j) => j.course?.ru?.title || j.topic);
-  const ideas = await makeIdeas(secret, client, have);
-  await srv(secret, { st: { ideas, ideas_at: new Date().toISOString() } });
+  const ideas = await runIdeas(secret, client, D);
   return `ideas ${ideas.length}`;
 }
 
@@ -739,7 +778,7 @@ export async function muallimOwner(res, b, token, client, secret) {
     if (!D) return res.status(200).json({ nosql: true });
     const cfg = cfgOf(D.cfg);
     const job = (id) => (D.jobs || []).find((x) => Number(x.id) === Number(id));
-    if (b.act === 'state') return res.status(200).json({ cfg, st: D.st || {}, week: D.week, jobs: (D.jobs || []).map(lightJob) });
+    if (b.act === 'state') return res.status(200).json({ cfg: { ...cfg, dm: dmOf(cfg), ytb: ytbOf(cfg), yt_ch: channelsOf(cfg) }, st: { ...(D.st || {}), ytb: D.st?.ytb ? { ...D.st.ytb, have: undefined } : undefined }, week: D.week, jobs: (D.jobs || []).map(lightJob) });
     if (b.act === 'sources') return res.status(200).json(await rpc('lm_muallim_sources', { p_secret: secret }));
     if (b.act === 'cfg') {
       const p = b.cfg || {};
@@ -747,7 +786,10 @@ export async function muallimOwner(res, b, token, client, secret) {
       if (typeof p.hired === 'boolean') ok.hired = p.hired;
       if (typeof p.off === 'boolean') ok.off = p.off;
       if (typeof p.yt === 'boolean') ok.yt = p.yt;
-      if (['mon', 'day', 'off'].includes(p.ideas)) ok.ideas = p.ideas;
+      if (['mon', 'twice', 'day', 'off'].includes(p.ideas)) ok.ideas = p.ideas;
+      if (p.dm && typeof p.dm === 'object') ok.dm = dmOf({ dm: { ...(cfg.dm || {}), ...p.dm } });
+      if (p.ytb && typeof p.ytb === 'object') ok.ytb = ytbOf({ ytb: { ...(cfg.ytb || {}), ...p.ytb } });
+      if (Array.isArray(p.yt_ch)) ok.yt_ch = p.yt_ch.map((x) => clip(x, 60)).filter(Boolean).slice(0, 80);
       if (Number(p.limit_course) >= 2 && Number(p.limit_course) <= 100) ok.limit_course = Math.round(Number(p.limit_course));
       if (Number(p.limit_week) >= 5 && Number(p.limit_week) <= 500) ok.limit_week = Math.round(Number(p.limit_week));
       await srv(secret, { cfg: ok });
@@ -765,9 +807,46 @@ export async function muallimOwner(res, b, token, client, secret) {
     }
     if (b.act === 'ideas') {
       if (!client) return res.status(400).json({ error: 'nokey' });
-      const ideas = await makeIdeas(secret, client, (D.jobs || []).map((j) => j.course?.ru?.title || j.topic));
-      await srv(secret, { st: { ideas, ideas_at: new Date().toISOString() } });
+      const ideas = await runIdeas(secret, client, D);
       return res.status(200).json({ ok: true, ideas });
+    }
+    if (b.act === 'ideas_seen') { await srv(secret, { st: { ideas_seen: D.st?.ideas_at || '' } }); return res.status(200).json({ ok: true }); }
+    if (b.act === 'yt_batch') {
+      const st0 = D.st || {};
+      if (st0.ytb?.status === 'work') return res.status(400).json({ error: 'busy', text: 'Уже собираю пачку, подожди пару минут.' });
+      const o = ytbOf({ ytb: { ...cfg.ytb, ...(b.opt || {}) } });
+      const list = (Array.isArray(b.topics) ? b.topics : []).map((t) => (typeof t === 'string' ? { t: clip(t, 80) } : { t: clip(t?.t, 80), t_en: clip(t?.t_en, 80) })).filter((t) => t.t.length >= 3).slice(0, 12);
+      if (!list.length) return res.status(400).json({ error: 'topics', text: 'Выбери хотя бы одну тему.' });
+      // several courses a topic when there are fewer topics than courses (a new playlist each time)
+      const per = Math.ceil(o.n / list.length);
+      const topics = Array.from({ length: per }, () => list).flat().slice(0, Math.max(o.n + 4, list.length));
+      const titles = await courseTitles().catch(() => []);
+      const rows = await fetch(`${SB}/rest/v1/lm_courses?select=yt&limit=500`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }).then((r) => r.json()).catch(() => []);
+      const ytb = { id: Date.now(), status: 'work', want: o.n, topics, i: 0, items: [], skipped: [], opt: o, have: (rows || []).map((x) => x.yt), titles: titles.length, at: new Date().toISOString() };
+      await srv(secret, { st: { ytb }, cfg: { ytb: o } });
+      return res.status(200).json({ ok: true, ytb });
+    }
+    if (['yt_check', 'yt_publish', 'yt_off'].includes(b.act)) {
+      const ytb = D.st?.ytb;
+      if (!ytb?.items?.length) return res.status(400).json({ error: 'nobatch' });
+      const items = ytb.items.map((x) => ({ ...x }));
+      const ids = new Set((Array.isArray(b.yts) ? b.yts : [b.yt]).map(String));
+      if (b.act === 'yt_check') {
+        for (const x of items) if (ids.has(x.yt)) x.checked = Boolean(b.on);
+        await rpc('lm_muallim_list_put', { p_secret: secret, p_rows: [...ids].map((yt) => ({ yt, checked: Boolean(b.on) })) });
+      }
+      if (b.act === 'yt_publish') {
+        const go = items.filter((x) => ids.has(x.yt) && x.checked && x.st !== 'off');
+        if (!go.length) return res.status(400).json({ error: 'check', text: 'Сначала поставь «Проверено».' });
+        await rpc('lm_muallim_list_put', { p_secret: secret, p_rows: go.map((x) => ({ yt: x.yt, hidden: false })) });
+        for (const x of go) x.st = 'live';
+      }
+      if (b.act === 'yt_off') {
+        await rpc('lm_muallim_list_put', { p_secret: secret, p_rows: [...ids].map((yt) => ({ yt, hidden: true })) });
+        for (const x of items) if (ids.has(x.yt)) x.st = 'off';
+      }
+      await srv(secret, { st: { ytb: { ...ytb, items } } });
+      return res.status(200).json({ ok: true, items });
     }
     const j = job(b.id);
     if (!j) return res.status(400).json({ error: 'job' });

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import {
-  MU_DEF, MU_STATUS, muallimAct, muallimCfg, muallimIdeas, muallimLoad, muallimOrder, muallimRedo, muallimSources, muEst, muReady, muUsd, muWaiting,
-  type MuCfg, type MuIdea, type MuJob, type MuSources, type MuState,
+  MU_DEF, MU_DM_DEF, MU_STATUS, muallimAct, muallimCfg, muallimIdeas, muallimIdeasSeen, muallimLoad, muallimOrder, muallimRedo, muallimSources, muallimYtAct, muallimYtBatch,
+  muDur, muEst, muIdeasNew, muNum, muReady, muUsd, muWaiting, muYtReady,
+  type MuCfg, type MuIdea, type MuJob, type MuSources, type MuState, type MuYtItem,
 } from '../muallim';
 
 // «Штаб» → Муаллим · учитель (13.12.2026, макет /mnt/project-files/courses-muallim/mockup.png, утверждён).
@@ -21,7 +22,40 @@ const minOf = (j: MuJob) => Math.round(Object.entries(j.media?.vid || {}).filter
 /** «Решить» у Хадиджи: a course that is ready waits for «Опубликовать». */
 export function muallimCards(s: MuState | null, reload: () => void): Card[] {
   if (!s?.cfg?.hired) return [];
-  return muWaiting(s).slice(0, 6).map((j) => ({ key: `mu${j.id}`, tag: ['курс', 'q'] as [string, string], rank: 5, node: <ReadyCard j={j} reload={reload} /> }));
+  const out: Card[] = muWaiting(s).slice(0, 6).map((j) => ({ key: `mu${j.id}`, tag: ['курс', 'q'] as [string, string], rank: 5, node: <ReadyCard j={j} reload={reload} /> }));
+  const yt = muYtReady(s);
+  if (yt.length) out.push({ key: `muyt${s.st.ytb?.id}`, tag: ['курсы', 'q'], rank: 5, node: <YtCard s={s} n={yt.length} /> });
+  if (muIdeasNew(s)) out.push({ key: `muid${s.st.ideas_at}`, tag: ['идеи', 'idea'], rank: 7, node: <IdeasCard s={s} reload={reload} /> });
+  return out;
+}
+const goRoom = (k?: string) => { try { if (k) sessionStorage.setItem('lm.muView', k); } catch { /* */ } location.assign('/app/?go=muallim'); };
+const SRC_NAME: Record<string, string> = { g: 'Google', b: 'Bing', site: 'Наш сайт', sug: 'Подсказки' };
+const kindLabel = (k: string) => (k === 'faith' ? 'Вера · бесплатно' : 'Навык · €1');
+
+/** «Решить»: the 3 best ideas of the week by demand. */
+function IdeasCard({ s, reload }: { s: MuState; reload: () => void }) {
+  const ideas = (s.st.ideas || []).slice(0, 3);
+  return (
+    <div className="mu-ready">
+      <p><b>Муаллим · идеи недели</b><br />Люди сейчас больше всего ищут:</p>
+      {ideas.map((x, k) => <div key={k} className="mu-dr"><span>{x.t} · {x.kind === 'faith' ? 'вера' : '€1'}</span><em>{x.vol ? muNum(x.vol) : '—'}</em></div>)}
+      <div className="row-btns">
+        <button type="button" className="pri-btn" onClick={() => { try { sessionStorage.setItem('lm.muIdea', '0'); } catch { /* */ } muallimIdeasSeen().finally(() => goRoom('order')); }}>Заказать первый</button>
+        <button type="button" className="link-btn" onClick={() => muallimIdeasSeen().finally(() => goRoom('ideas'))}>Открыть все</button>
+        <button type="button" className="link-btn" onClick={() => muallimIdeasSeen().then(reload)}>Не сейчас</button>
+      </div>
+      <p className="tiny">Курсы «Вера» после сборки ты проверяешь сам, как сейчас.</p>
+    </div>
+  );
+}
+/** «Решить»: a batch of free YouTube courses waits for «Проверено» and «Опубликовать». */
+function YtCard({ s, n }: { s: MuState; n: number }) {
+  return (
+    <div className="mu-ready">
+      <p><b>Муаллим собрал {n} бесплатных курсов из YouTube</b><br /><span className="tiny">{(s.st.ytb?.items || []).filter((x) => x.st === 'ready').slice(0, 3).map((x) => `«${x.title}»`).join(', ')}{n > 3 ? '…' : ''}</span></p>
+      <div className="row-btns"><button type="button" className="pri-btn" onClick={() => goRoom('ytb')}>Проверить и опубликовать</button></div>
+    </div>
+  );
 }
 /** «Сделали сами»: what was published in the last day. */
 export function muallimDone(s: MuState | null): string[] {
@@ -82,7 +116,7 @@ function Order({ s, idea, onDone, onCancel }: { s: MuState; idea?: MuIdea | null
   const [topic, setTopic] = useState(idea?.t || '');
   const [who, setWho] = useState('');
   const [kind, setKind] = useState<'faith' | 'skill'>(idea?.kind || 'skill');
-  const [n, setN] = useState(6);
+  const [n, setN] = useState(idea?.n || 6);
   const [en, setEn] = useState(false);
   const [voice, setVoice] = useState<'m' | 'f'>('m');
   const [src, setSrc] = useState<MuSources | null>(null);
@@ -244,31 +278,160 @@ function Review({ j, reload, back }: { j: MuJob; reload: () => void; back: () =>
 }
 
 function Work({ s, reload }: { s: MuState; reload: () => void }) {
-  const [order, setOrder] = useState<MuIdea | null | false>(false);
+  const [order, setOrder] = useState<MuIdea | null | false>(() => {
+    try {
+      const v = sessionStorage.getItem('lm.muView'), k = sessionStorage.getItem('lm.muIdea');
+      if (v === 'order') { sessionStorage.removeItem('lm.muView'); sessionStorage.removeItem('lm.muIdea'); return s.st?.ideas?.[Number(k) || 0] ?? null; }
+    } catch { /* */ }
+    return false;
+  });
   const [open, setOpen] = useState<number | null>(() => { try { const x = sessionStorage.getItem('lm.muJob'); sessionStorage.removeItem('lm.muJob'); return x ? Number(x) : null; } catch { return null; } });
+  const [pane, setPane] = useState<'' | 'ideas' | 'ytb' | 'ytnew'>(() => { try { const v = sessionStorage.getItem('lm.muView'); sessionStorage.removeItem('lm.muView'); return v === 'ideas' || v === 'ytb' ? v : ''; } catch { return ''; } });
+  const [idea, setIdea] = useState<MuIdea | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const j = open != null ? s.jobs.find((x) => x.id === open) : null;
   if (j) return <Review j={j} reload={reload} back={() => setOpen(null)} />;
-  if (order !== false) return <Order s={s} idea={order} onDone={() => { setOrder(false); reload(); }} onCancel={() => setOrder(false)} />;
+  if (order !== false) return <Order s={s} idea={order} onDone={() => { setOrder(false); setIdea(null); reload(); }} onCancel={() => setOrder(false)} />;
+  if (idea) return <IdeaView x={idea} back={() => setIdea(null)} order={() => setOrder(idea)} />;
+  if (pane === 'ytnew') return <YtNew s={s} reload={reload} back={() => setPane('')} done={() => setPane('ytb')} />;
+  if (pane === 'ytb' && s.st?.ytb) return <YtBatch s={s} reload={reload} back={() => setPane('')} again={() => setPane('ytnew')} />;
   const wait = muWaiting(s);
   const work = s.jobs.filter((x) => x.status === 'new' || x.status === 'write' || x.status === 'media' || x.status === 'fail');
   const rest = s.jobs.filter((x) => !wait.includes(x) && !work.includes(x));
   const ideas = s.st?.ideas || [];
+  const dm = s.st?.dm;
+  const ytb = s.st?.ytb;
+  const showAll = pane === 'ideas';
+  const sched = s.cfg.ideas === 'day' ? 'каждый день' : s.cfg.ideas === 'twice' ? 'в пн и чт' : s.cfg.ideas === 'off' ? 'только по кнопке' : 'по понедельникам';
   return (
     <>
       <button type="button" className="pri-btn big-btn mu-btn" onClick={() => setOrder(null)}>＋ Заказать курс</button>
       <p className="tiny">За неделю потрачено {muUsd(s.week)} из {muUsd(s.cfg.limit_week ?? MU_DEF.limit_week)}.</p>
       {wait.length > 0 && <><h4 className="mu-h">Ждут тебя · {wait.length}</h4>{wait.map((x) => <JobRow key={x.id} j={x} open={() => setOpen(x.id)} />)}</>}
       {work.length > 0 && <><h4 className="mu-h">Делает сейчас</h4>{work.map((x) => <JobRow key={x.id} j={x} open={() => setOpen(x.id)} />)}</>}
-      <h4 className="mu-h">Темы недели</h4>
-      {ideas.length ? ideas.map((x, k) => (
-        <div key={k} className="mu-idea"><span><b>{x.t}</b><br /><span className="tiny">{x.why} · {x.kind === 'faith' ? 'вера' : 'навык'}</span></span><button type="button" className="link-btn" onClick={() => setOrder(x)}>Заказать</button></div>
-      )) : <p className="tiny">Идеи приходят {s.cfg.ideas === 'day' ? 'каждый день' : s.cfg.ideas === 'off' ? 'только по кнопке' : 'по понедельникам'} в 09:00.</p>}
-      <button type="button" className="link-btn" disabled={busy} onClick={async () => { setBusy(true); setMsg(''); const r = await muallimIdeas(); if (r.error) setMsg(errText(r)); else reload(); setBusy(false); }}>{busy ? 'Думаю…' : 'Предложи 3 темы сейчас'}</button>
+      <h4 className="mu-h">Идеи недели · что ищут</h4>
+      {dm && <div className="mu-plq">{when(dm.at)} · смотрел <b>{dm.src.length ? dm.src.map((x) => ({ google: 'Google', bing: 'Bing', site: 'наш сайт', sug: 'подсказки' } as Record<string, string>)[x] || x).join(', ') : 'только идеи Claude'}</b> · {dm.n} запросов · {muUsd(dm.usd)}{dm.note ? ` · ${dm.note}` : ''}</div>}
+      {ideas.length ? (showAll ? ideas : ideas.slice(0, 4)).map((x, k) => (
+        <button type="button" key={k} className="mu-idea2" onClick={() => setIdea(x)}>
+          <span className="mu-idea2-h"><b>{x.t}</b>{x.vol ? <em>{muNum(x.vol)}</em> : null}</span>
+          <small>{x.vol ? <>в месяц{x.ru ? ` · RU ${muNum(x.ru)}` : ''}{x.en ? ` · EN ${muNum(x.en)}` : ''}{x.tr ? ` · TR ${muNum(x.tr)}` : ''}{x.trend === 0 ? ' · ровно' : x.trend != null ? <> · <span className={x.trend > 0 ? 'mu-up' : 'mu-dn'}>{x.trend > 0 ? '↑' : '↓'} {Math.abs(x.trend)}%</span></> : null}</> : x.why}</small>
+          <span><i className={`mu-tg ${x.kind === 'faith' ? 'g' : 'y'}`}>{kindLabel(x.kind)}</i><i className="mu-tg">{x.have || 'курса нет'}</i></span>
+        </button>
+      )) : <p className="tiny">Идеи приходят {sched} в 09:00.</p>}
+      {ideas.length > 4 && !showAll && <button type="button" className="link-btn" onClick={() => setPane('ideas')}>Все идеи · {ideas.length}</button>}
+      {ideas[0] && <button type="button" className="pri-btn mu-btn" onClick={() => setOrder(ideas[0])}>Заказать «{ideas[0].t}»</button>}
+      <button type="button" className="link-btn" disabled={busy} onClick={async () => { setBusy(true); setMsg(''); const r = await muallimIdeas(); if (r.error) setMsg(errText(r)); else reload(); setBusy(false); }}>{busy ? 'Ищу, что ищут люди… (около минуты)' : 'Найти идеи сейчас'}</button>
       {msg && <p className="tiny hk-warn">{msg}</p>}
+      <h4 className="mu-h">Бесплатные из YouTube</h4>
+      {ytb?.status === 'work' ? <p className="tiny">Собираю пачку: {ytb.items.length} из {ytb.want} готово. Пара минут.</p>
+        : ytb ? <button type="button" className="mu-idea2" onClick={() => setPane('ytb')}><span className="mu-idea2-h"><b>Последняя пачка: {ytb.items.length} курсов</b></span><small>{ytb.items.filter((x) => x.st === 'live').length} на сайте · {ytb.items.filter((x) => x.st === 'ready').length} ждут тебя · {when(ytb.done_at || ytb.at)}</small></button> : null}
+      <button type="button" className="link-btn" disabled={ytb?.status === 'work'} onClick={() => setPane('ytnew')}>Собрать бесплатные из YouTube</button>
       {rest.length > 0 && <><h4 className="mu-h">Все курсы</h4>{rest.map((x) => <JobRow key={x.id} j={x} open={() => setOpen(x.id)} />)}</>}
     </>
+  );
+}
+
+/** One idea: the real queries, where they come from, the countries, the advice. */
+function IdeaView({ x, back, order }: { x: MuIdea; back: () => void; order: () => void }) {
+  return (
+    <div className="mu-pane">
+      <button type="button" className="link-btn" onClick={back}>‹ Идеи недели</button>
+      <h3 className="mu-t">{x.t}</h3>
+      <div className="mu-meta">{x.vol ? <span>{muNum(x.vol)} в месяц</span> : null}{x.trend === 0 ? <span>ровно</span> : x.trend != null && <span className={x.trend > 0 ? 'mu-up' : 'mu-dn'}>{x.trend > 0 ? '↑' : '↓'} {Math.abs(x.trend)}%</span>}{x.comp && <span>конкуренция {x.comp}</span>}<span>{kindLabel(x.kind)}</span></div>
+      {x.q?.length ? <><h4 className="mu-h">Запросы людей</h4>{x.q.map((q, k) => <div key={k} className="mu-kw"><i>{SRC_NAME[q.s] || q.s}</i><span>{q.q}</span><em>{muNum(q.v)}{q.s === 'site' ? ' пок.' : ''}</em></div>)}</> : <p className="tiny">{x.why}</p>}
+      {x.geo?.length ? <><h4 className="mu-h">Где ищут больше всего</h4><div className="mu-chips">{x.geo.map((g, k) => <span key={k} className={k === 0 ? 'on' : ''}>{g.c} · {muNum(g.v)}</span>)}</div></> : null}
+      <div className="mu-advice">Совет Муаллима: {x.why}{x.n ? ` ${x.n} уроков.` : ''}{x.src ? ` Источник: ${x.src}.` : ''}{x.have ? ` У нас: ${x.have}.` : ''}</div>
+      <p className="tiny">Число в месяц: Google по всему миру на этом языке (данных по России у Google нет), Bing по США, наш сайт: показы в поиске.</p>
+      <button type="button" className="pri-btn big-btn mu-btn" onClick={order}>Заказать этот курс</button>
+      <button type="button" className="link-btn" onClick={back}>Не сейчас</button>
+    </div>
+  );
+}
+
+/** «Собрать бесплатные из YouTube»: topics, how many, the channels we trust. */
+function YtNew({ s, reload, back, done }: { s: MuState; reload: () => void; back: () => void; done: () => void }) {
+  const o = s.cfg.ytb || {};
+  const ideas = (s.st?.ideas || []).filter((x) => x.kind === 'faith').concat((s.st?.ideas || []).filter((x) => x.kind !== 'faith'));
+  const [pick, setPick] = useState<string[]>(() => ideas.filter((x) => x.kind === 'faith').slice(0, 3).map((x) => x.t));
+  const [own, setOwn] = useState('');
+  const [n, setN] = useState(o.n ?? 10);
+  const [langs, setLangs] = useState<string[]>(o.langs ?? ['ru', 'en']);
+  const [len, setLen] = useState(`${o.min ?? 3}-${o.max ?? 20}`);
+  const [known, setKnown] = useState(o.known !== false);
+  const [ch, setCh] = useState((s.cfg.yt_ch || []).join(', '));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const toggle = (t: string) => setPick((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
+  const topics = [...pick.map((t) => { const i = ideas.find((x) => x.t === t); return { t, t_en: i?.t_en }; }), ...own.split(/\n|;/).map((t) => ({ t: t.trim() })).filter((x) => x.t.length >= 3)];
+  return (
+    <div className="mu-pane">
+      <button type="button" className="link-btn" onClick={back}>‹ Курсы</button>
+      <h3 className="mu-t">Собрать бесплатные из YouTube</h3>
+      <p className="tiny">Муаллим ищет готовые плейлисты известных учёных и каналов, пишет описание, «Что ты унесёшь» и 3 вопроса к урокам. Видео не копируем: официальный плеер YouTube и имя автора. Публикуешь ты.</p>
+      <h4 className="mu-h">Темы</h4>
+      <div className="mu-chips">{ideas.map((x) => <button type="button" key={x.t} className={pick.includes(x.t) ? 'on' : ''} onClick={() => toggle(x.t)}>{pick.includes(x.t) ? '✓ ' : '+ '}{x.t}</button>)}</div>
+      <textarea className="mu-in" rows={2} value={own} onChange={(e) => setOwn(e.target.value)} placeholder="Свои темы, каждая с новой строки (например: Сира для детей)" />
+      <h4 className="mu-h">Сколько и какие</h4>
+      <label className="mu-line"><span>Курсов за раз</span><select value={n} onChange={(e) => setN(Number(e.target.value))}>{[5, 10, 15, 20].map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label className="mu-line"><span>Языки</span><select value={langs.join(',')} onChange={(e) => setLangs(e.target.value.split(','))}><option value="ru,en">RU + EN</option><option value="ru">Только RU</option><option value="en">Только EN</option></select></label>
+      <label className="mu-line"><span>Длина плейлиста</span><select value={len} onChange={(e) => setLen(e.target.value)}><option value="3-10">3–10 видео</option><option value="3-20">3–20 видео</option><option value="5-40">5–40 видео</option></select></label>
+      <label className="mu-line"><span>Только проверенные каналы</span><input type="checkbox" checked={known} onChange={(e) => setKnown(e.target.checked)} /></label>
+      <textarea className="mu-in" rows={3} value={ch} onChange={(e) => setCh(e.target.value)} placeholder="Проверенные каналы через запятую" />
+      <button type="button" className="pri-btn big-btn mu-btn" disabled={busy || !topics.length} onClick={async () => {
+        setBusy(true); setMsg('');
+        const list = ch.split(',').map((x) => x.trim()).filter(Boolean);
+        if (list.join(',') !== (s.cfg.yt_ch || []).join(',')) await muallimCfg({ yt_ch: list });
+        const [min, max] = len.split('-').map(Number);
+        const r = await muallimYtBatch(topics, { n, langs, min, max, known });
+        if (r.error) setMsg(errText(r)); else { reload(); done(); }
+        setBusy(false);
+      }}>{busy ? 'Ставлю в работу…' : `Собрать ${n} курсов · ≈${muUsd(n * 0.03)}`}</button>
+      {msg && <p className="tiny hk-warn">{msg}</p>}
+      <p className="tiny">Пачка придёт в «Решить» через несколько минут.</p>
+    </div>
+  );
+}
+
+/** The batch: watch, «Проверено», publish the checked ones, take away the rest. */
+function YtBatch({ s, reload, back, again }: { s: MuState; reload: () => void; back: () => void; again: () => void }) {
+  const b = s.st.ytb!;
+  const [items, setItems] = useState<MuYtItem[]>(b.items);
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  useEffect(() => { setItems(b.items); }, [b.items]);
+  const act = async (a: 'yt_check' | 'yt_publish' | 'yt_off', yts: string[], extra: Record<string, unknown> = {}) => {
+    setBusy(a + yts.join()); setMsg('');
+    if (a === 'yt_check') setItems((p) => p.map((x) => (yts.includes(x.yt) ? { ...x, checked: Boolean(extra.on) } : x)));
+    const r = await muallimYtAct(a, yts, extra);
+    if (r.error) { setMsg(errText(r)); setItems(b.items); } else { setItems(r.items); reload(); }
+    setBusy('');
+  };
+  const ready = items.filter((x) => x.st === 'ready');
+  const checked = ready.filter((x) => x.checked);
+  return (
+    <div className="mu-pane">
+      <button type="button" className="link-btn" onClick={back}>‹ Курсы</button>
+      <h3 className="mu-t">{items.length} бесплатных курсов</h3>
+      {b.status === 'work' ? <div className="mu-plq">Собираю: {items.length} из {b.want}…</div> : <div className="mu-plq">Собрано из YouTube · курсы о вере выходят после «Проверено»</div>}
+      {items.map((x) => (
+        <div key={x.yt} className={`mu-yt${x.st === 'off' ? ' off' : ''}`}>
+          <div className="mu-idea2-h"><b>{x.title}</b><i className="mu-tg g">{x.lang.toUpperCase()}</i></div>
+          <small>{x.channel} · {x.count} видео · {muDur(x.sec)} · {x.kind === 'faith' ? 'вера' : 'навык'}{x.st === 'live' ? ' · на сайте' : x.st === 'off' ? ' · убран' : ''}</small>
+          {x.st !== 'off' && <div className="row-btns">
+            <a className="link-btn" href={`https://www.youtube.com/playlist?list=${x.yt}`} target="_blank" rel="noreferrer">Смотреть</a>
+            {x.st === 'ready' && <label className="mu-chk"><input type="checkbox" checked={x.checked} disabled={!!busy} onChange={(e) => act('yt_check', [x.yt], { on: e.target.checked })} /> Проверено</label>}
+            {x.st === 'ready' && <button type="button" className="link-btn" disabled={!!busy} onClick={() => act('yt_off', [x.yt])}>Убрать</button>}
+            {x.st === 'live' && <button type="button" className="link-btn" disabled={!!busy} onClick={() => act('yt_off', [x.yt])}>Снять с сайта</button>}
+          </div>}
+        </div>
+      ))}
+      {b.skipped?.length ? <p className="tiny">Не нашёл: {b.skipped.map((x) => `${x.t} (${x.why})`).join('; ')}</p> : null}
+      {ready.length > 0 && <button type="button" className="pri-btn big-btn mu-btn" disabled={!checked.length || !!busy} onClick={() => act('yt_publish', checked.map((x) => x.yt))}>Опубликовать проверенные ({checked.length})</button>}
+      {ready.length > checked.length && <button type="button" className="link-btn" disabled={!!busy} onClick={() => act('yt_off', ready.filter((x) => !x.checked).map((x) => x.yt))}>Убрать непроверенные</button>}
+      {msg && <p className="tiny hk-warn">{msg}</p>}
+      <button type="button" className="link-btn" onClick={again}>Собрать ещё</button>
+    </div>
   );
 }
 
@@ -280,7 +443,7 @@ export function AdminMuallim({ onChange }: { onChange?: () => void }) {
   useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // while a course is being made, look again every 20 seconds
   useEffect(() => {
-    if (!s?.jobs?.some((j) => j.status === 'new' || j.status === 'write' || j.status === 'media' || (j.redo || []).length)) return;
+    if (!s?.jobs?.some((j) => j.status === 'new' || j.status === 'write' || j.status === 'media' || (j.redo || []).length) && s?.st?.ytb?.status !== 'work') return;
     const t = setInterval(() => muallimLoad().then((x) => x && setS(x)).catch(() => {}), 20000);
     return () => clearInterval(t);
   }, [s]);
@@ -310,7 +473,25 @@ export function muallimRules(c: MuCfg, set: (p: MuCfg) => Promise<unknown>) {
     { label: 'Курс о вере', fixed: 'Только по проверенным источникам и после твоего «Проверено»' },
     { label: 'Лимит одного курса', value: String(c.limit_course ?? MU_DEF.limit_course), opts: [['6', '$6'], ['10', '$10'], ['15', '$15'], ['25', '$25']] as [string, string][], set: async (v: string) => { await set({ limit_course: num(v) }); }, note: 'Дальше он останавливается и спрашивает «Разрешить ещё $5».' },
     { label: 'Лимит в неделю', value: String(c.limit_week ?? MU_DEF.limit_week), opts: [['20', '$20'], ['40', '$40'], ['80', '$80']] as [string, string][], set: async (v: string) => { await set({ limit_week: num(v) }); } },
-    { label: 'Темы недели', value: c.ideas ?? MU_DEF.ideas, opts: [['mon', 'По понедельникам'], ['day', 'Каждый день'], ['off', 'Только по кнопке']] as [string, string][], set: async (v: string) => { await set({ ideas: v as MuCfg['ideas'] }); } },
+    { label: 'Идеи недели', value: c.ideas === 'day' ? 'twice' : (c.ideas ?? MU_DEF.ideas), opts: [['mon', 'Пн утром'], ['twice', '2 раза в неделю'], ['off', 'Вручную']] as [string, string][], set: async (v: string) => { await set({ ideas: v as MuCfg['ideas'] }); } },
+    ...dmRules(c, set),
     { label: 'Видео на YouTube «по ссылке»', value: c.yt === false ? 'no' : 'yes', opts: [['yes', 'Да, если канал подключён у Сафира'], ['no', 'Нет, только в приложении']] as [string, string][], set: async (v: string) => { await set({ yt: v === 'yes' }); } },
+  ];
+}
+
+/** «Где искать спрос» (api/_muallim_demand.js). */
+function dmRules(c: MuCfg, set: (p: MuCfg) => Promise<unknown>) {
+  const d = { ...MU_DM_DEF, ...(c.dm || {}) };
+  const yn: [string, string][] = [['yes', 'Да'], ['no', 'Нет']];
+  const on = (k: 'g' | 'bing' | 'site' | 'sug', label: string, note: string) => ({ label, value: d[k] ? 'yes' : 'no', opts: yn, set: async (v: string) => { await set({ dm: { [k]: v === 'yes' } }); }, note });
+  return [
+    on('g', 'Спрос в Google', 'Запросы и число в месяц, ≈$0.06 за язык и страну.'),
+    on('bing', 'Спрос в Bing', 'Только 10 лучших тем, английский, ≈$0.09.'),
+    on('site', 'Что ищут перед нашим сайтом', 'Search Console и Bing Webmaster у Рашида, бесплатно.'),
+    on('sug', 'Подсказки поиска', 'Что дописывает Google, почти бесплатно.'),
+    { label: 'Языки поиска', value: d.langs.join(','), opts: [['ru,en', 'Русский + English'], ['ru', 'Русский'], ['en', 'English'], ['ru,en,tr', '+ Türkçe']] as [string, string][], set: async (v: string) => { await set({ dm: { langs: v.split(',') } }); } },
+    { label: 'Страны', value: d.geo, opts: [['world', 'Мир'], ['us', 'США'], ['ru', 'СНГ'], ['eu', 'Европа']] as [string, string][], set: async (v: string) => { await set({ dm: { geo: v as 'world' } }); }, note: 'У Google нет данных по России: русский считаю по всему миру, плюс Казахстан и другие страны.' },
+    { label: 'Лимит поиска в неделю', value: String(d.limit), opts: [['1', '$1'], ['2', '$2'], ['5', '$5']] as [string, string][], set: async (v: string) => { await set({ dm: { limit: Number(v) } }); } },
+    { label: 'Темы', fixed: 'Только халяль: без музыки, процентов, знакомств без вали, политики и споров мазхабов' },
   ];
 }
