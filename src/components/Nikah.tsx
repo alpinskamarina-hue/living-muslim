@@ -56,14 +56,14 @@ export function CountryField({ v, set }: { v: string; set: (v: string) => void }
   );
 }
 
-function Facts({ d, g = '' }: { d: NkData; g?: 'm' | 'f' | '' }) {
+export function Facts({ d, g = '' }: { d: NkData; g?: 'm' | 'f' | '' }) {
   const list = FIELDS.filter((f) => d[f.k]);
   if (!list.length) return null;
   return <div className="nk-facts">{list.map((f) => <div key={f.k}><small>{f.label}</small><b>{f.k === 'country' ? countryName(d.country) : show(f.k, d[f.k], g)}</b></div>)}</div>;
 }
 
 /** Мухтасиб checks a profile before anyone sees it (10.12.2026, mockup /mnt/project-files/nikah-muhtasib screens 1–2). */
-function NkCheck({ mh, fix, at, g, onEdit, onNear }: { mh: 'wait' | 'hold' | 'fake'; fix: string; at?: string; g: 'm' | 'f'; onEdit: () => void; onNear: () => void }) {
+export function NkCheck({ mh, fix, at, g, onEdit, onNear }: { mh: 'wait' | 'hold' | 'fake'; fix: string; at?: string; g: 'm' | 'f'; onEdit: () => void; onNear: () => void }) {
   useEffect(() => {
     if (mh !== 'wait') return;
     const t = setInterval(() => { if (document.visibilityState === 'visible') void refreshMine2(); }, 30000);
