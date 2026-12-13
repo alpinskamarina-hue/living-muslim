@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-13',
+    t: 'Новые SQL в моём списке: seek («Ищут» v2 в Круге) и upost-auto (Мухтасиб сам проверяет посты «для всех»). Теперь проверяю и карты сайта /sitemap.xml и /news-sitemap.xml: 200 без редиректа, настоящий <urlset> (задача Рашида от 10.12). Адрес «https:living-muslim.app:443» в Яндекс.Вебмастере — не ошибка, а формат host_id в API Яндекса.',
+  },
+  {
     at: '2026-12-10',
     t: 'Связь «Хабар → Сафир»: с 10.12 Сафир сам ставит пост о важной новости в свой план (status todo, затем script) и закрывает задачу сам («Сафир сделал сам», в задаче item = номер поста). Если в задаче нет item, значит он не смог: не нанят, правило «Только задача мне» или на тот день уже есть пост о новости.',
   },

@@ -62,7 +62,7 @@ const PAGES: Record<string, string> = {
   news: 'Новости', ramadan27: 'Рамадан 2027', namaz: 'Как совершать намаз', dua: 'Дуа', legal: 'Документы', hq: 'Штаб',
 };
 const nameOf = (k: string): string => (k.startsWith('slow:') ? nameOf(k.slice(5)) : k.startsWith('pg:') ? PAGES[k.slice(3)] ?? k.slice(3) : CORE[k] ?? (k === 'errors' ? 'Ошибки у людей' : k === 'sql' ? 'SQL в базе' : k));
-const LIGHTS: [string, string[]][] = [['Сайт и приложение', ['site', 'app']], ['База и вход', ['db', 'auth']], ['Помощник ИИ', ['ai']], ['Письма (Brevo)', ['mail']], ['Пуш-уведомления', ['push']], ['Выкладка и домен', ['deploy', 'domain', 'dns']], ['Подключённые сервисы', ['captcha', 'tg', 'maps', 'ga', 'yt']], ['Страницы сервисов', ['pg:']]];
+const LIGHTS: [string, string[]][] = [['Сайт и приложение', ['site', 'app']], ['База и вход', ['db', 'auth']], ['Помощник ИИ', ['ai']], ['Письма (Brevo)', ['mail']], ['Пуш-уведомления', ['push']], ['Выкладка и домен', ['deploy', 'sitemap', 'domain', 'dns']], ['Подключённые сервисы', ['captcha', 'tg', 'maps', 'ga', 'yt']], ['Страницы сервисов', ['pg:']]];
 
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 const fmtWhen = (iso: string) => {
@@ -235,7 +235,7 @@ function Services({ st, onCheck, busy }: { st: HakimState; onCheck: () => void; 
   }, []);
   const day = new Map(st.day.map((d) => [d.k, d]));
   const at = st.last.length ? st.last.reduce((a, c) => (c.at > a ? c.at : a), st.last[0].at) : '';
-  const CORE_ORDER = ['site', 'app', 'db', 'auth', 'ai', 'mail', 'push', 'deploy', 'domain', 'dns', 'captcha', 'tg', 'maps', 'ga', 'yt'];
+  const CORE_ORDER = ['site', 'app', 'db', 'auth', 'ai', 'mail', 'push', 'deploy', 'sitemap', 'domain', 'dns', 'captcha', 'tg', 'maps', 'ga', 'yt'];
   const order = (c: Check) => (c.k.startsWith('pg:') ? 100 : CORE_ORDER.indexOf(c.k) + 1 || 50);
   const rows = [...st.last].sort((a, b) => order(a) - order(b));
   const sql = st.open.find((i) => i.k === 'sql');
