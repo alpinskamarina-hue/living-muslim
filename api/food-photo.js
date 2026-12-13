@@ -252,11 +252,13 @@ export default async function handler(req, res) {
   if (b.task === 'price') return priceTag(b, img, type, res);
 
   // If food-photo.sql is not run yet, the check is skipped rather than blocking everyone.
-  const take = await rpc('lm_photo_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
-  if (take.body && take.body.ok === false) return res.status(429).json({ error: take.body.reason || 'limit', limit: take.body.limit });
-  const counted = Boolean(take.body?.ok && !take.body.owner);
+  // Named «got», not «take»: a local «take» shadowed the imported rate limiter for the whole handler (TDZ),
+  // so every text guess crashed with «Cannot access 'take' before initialization» (13.12.2026).
+  const got = await rpc('lm_photo_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
+  if (got.body && got.body.ok === false) return res.status(429).json({ error: got.body.reason || 'limit', limit: got.body.limit });
+  const counted = Boolean(got.body?.ok && !got.body.owner);
   const giveBack = () => (counted ? rpc('lm_photo_give', {}, token).catch(() => null) : null);
-  const left = take.body?.owner ? null : take.body?.limit ? Math.max(0, take.body.limit - take.body.n) : null;
+  const left = got.body?.owner ? null : got.body?.limit ? Math.max(0, got.body.limit - got.body.n) : null;
 
   if (b.task === 'receipt') {
     try {
