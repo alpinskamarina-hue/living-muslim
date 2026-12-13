@@ -20,9 +20,10 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
   const order = useMemo<CryptoOrder>(() => given ?? { kind: 'pro', plan: plan ?? 'year' }, [given, plan]);
   const kind = order.kind;
   // «Каждый месяц криптой» (crypto-monthly.sql): the first payment of a monthly one, or the next month of one (sub).
-  const monthly = order.kind !== 'founder' && Boolean(order.monthly || order.sub);
-  const nextOf = order.kind !== 'founder' && Boolean(order.sub);
-  const lastCoin = order.kind !== 'founder' ? order.coin ?? '' : '';
+  const mo = order.kind === 'pro' || order.kind === 'sadaqa' ? order : null;
+  const monthly = Boolean(mo && (mo.monthly || mo.sub));
+  const nextOf = Boolean(mo?.sub);
+  const lastCoin = mo?.coin ?? '';
   const title = orderTitle(order) + (monthly ? _t(" · каждый месяц") : ''), price = orderEur(order);
   const [stage, setStage] = useState<Stage>(kind === 'pro' && !nextOf ? 'method' : 'coin');
   const [subId, setSubId] = useState('');
@@ -179,7 +180,7 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
 
         {stage === 'wait' && pay && <>
           <p className="cp-big">{st === 'gone' ? _t("Время оплаты вышло") : _t("Ждём перевод")}</p>
-          <p className="cp-sp">{st === 'gone' ? _t("Если ты уже отправил(а) деньги, напиши нам: найдём перевод вручную.") : kind === 'founder' ? _t("Можно закрыть приложение. Круг откроется сам, и придёт письмо с сертификатом.") : kind === 'sadaqa' ? _t("Можно закрыть приложение. Всё запишется само, и придёт письмо.") : _t("Можно закрыть приложение. Pro включится сам, и придёт письмо.")}</p>
+          <p className="cp-sp">{st === 'gone' ? _t("Если ты уже отправил(а) деньги, напиши нам: найдём перевод вручную.") : kind === 'founder' ? _t("Можно закрыть приложение. Круг откроется сам, и придёт письмо с сертификатом.") : kind === 'svc' ? _t("Можно закрыть приложение. Сервис откроется сам, и придёт письмо.") : kind === 'sadaqa' ? _t("Можно закрыть приложение. Всё запишется само, и придёт письмо.") : _t("Можно закрыть приложение. Pro включится сам, и придёт письмо.")}</p>
           <div className="cp-tl">
             <div className="c"><i className={st === 'wait' ? 'run' : 'ok'}>{st === 'wait' ? '1' : '✓'}</i><s /></div>
             <div><b>{st === 'wait' ? _t("Ждём перевод") : _t("Перевод увидели")}</b><small>{pay.actually_paid ? `${pay.actually_paid} ${coinLabel(pay.pay_currency).split(' ')[0]}` : _t("обычно 1–2 минуты после отправки")}</small></div>
@@ -190,7 +191,7 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
           </div>
           <div className="cp-tl">
             <div className="c"><i className="no">3</i></div>
-            <div><b>{kind === 'founder' ? _t("Вы в Круге основателей") : kind === 'sadaqa' ? (order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Подарок уходит тем, кто просит") : _t("Значок «Сторонник»")) : _t("Pro включён")}</b><small>{_t("сразу после подтверждения")}</small></div>
+            <div><b>{kind === 'svc' ? _t("Сервис открыт") : kind === 'founder' ? _t("Вы в Круге основателей") : kind === 'sadaqa' ? (order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Подарок уходит тем, кто просит") : _t("Значок «Сторонник»")) : _t("Pro включён")}</b><small>{_t("сразу после подтверждения")}</small></div>
           </div>
           {st === 'part' && <div className="cp-card warn"><b>{_t("Пришло меньше, чем нужно")}</b><p className="cp-note">{_tj(kind === 'pro' ? "Доплати {0} {1} на тот же адрес, и Pro включится." : "Доплати {0} {1} на тот же адрес, и оплата засчитается.", owe, coinLabel(pay.pay_currency).split(' ')[0])}</p>
             <button type="button" className="cp-addr" onClick={() => copy('addr', pay.pay_address)}><span>{pay.pay_address}</span><i>{copied === 'addr' ? _t("Скопировано") : _t("Копировать")}</i></button></div>}
@@ -200,8 +201,8 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
 
         {stage === 'done' && pay && <div className="cp-done">
           <span className="cp-ok"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4"><path d="M5 12l5 5L20 7" /></svg></span>
-          <p className="cp-big">{kind === 'founder' ? _t("Добро пожаловать в Круг основателей") : kind === 'sadaqa' ? (order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Подарок отправлен") : _t("Спасибо за поддержку")) : order.kind === 'pro' && order.plan === 'family' ? _t("Family открыт") : _t("Pro открыт")}</p>
-          {kind === 'pro' && pay.until && <p className="cp-sp">{_t("до")} <b>{fmtD(pay.until)}</b></p>}
+          <p className="cp-big">{order.kind === 'svc' ? _tj("{0} открыт", order.title) : kind === 'founder' ? _t("Добро пожаловать в Круг основателей") : kind === 'sadaqa' ? (order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Подарок отправлен") : _t("Спасибо за поддержку")) : order.kind === 'pro' && order.plan === 'family' ? _t("Family открыт") : _t("Pro открыт")}</p>
+          {(kind === 'pro' || kind === 'svc') && (pay.svc_until || pay.until) && <p className="cp-sp">{_t("до")} <b>{fmtD((pay.svc_until || pay.until) as string)}</b></p>}
           {monthly && <div className="cp-card l cp-next">{nextDue ? _tj("Следующий платёж {0}: пришлём письмо и уведомление со ссылкой.", fmtD(nextDue)) : _t("Через месяц пришлём письмо и уведомление со ссылкой.")}<br /><small>{_t("Остановить можно в любой момент: Профиль → Поддержать → «Мои ежемесячные».")}</small></div>}
           <p className="cp-sp i">{kind === 'sadaqa' && order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Pro откроется тем, кто просит. Джазак Аллаху хайран! Пусть Аллах примет.") : _t("БаракаЛлаху фика. Пусть это станет поддержкой в твоём пути.")}</p>
           <div className="cp-card l">{_tj("Оплачено: {0} {1} (≈ €{2})", pay.actually_paid ?? pay.pay_amount, coinLabel(pay.pay_currency).split(' ')[0], pay.eur)}<br />{kind === 'founder' ? _t("Сертификат отправлен на почту") : _t("Чек отправлен на почту")}{pay.no ? <><br />{_t("Номер")}: {pay.no}</> : null}</div>

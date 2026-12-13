@@ -23,6 +23,19 @@ const NAME = { month: 'Pro · месяц', year: 'Pro · год', family: 'Famil
 // Other amounts a coin list may be asked for (sadaqa €5–50, the founders' levels).
 const AMOUNTS = [5, 10, 20, 50, 100, 250, 500, 1000];
 const SADAQA_EUR = [5, 10, 20, 50];
+// «Сервисы» as a store (supabase/store-pay.sql, prices approved by Ильгиз 13.12.2026): '<service>:<m|y|q>' → €.
+// The same table is in the database (_lm_store_eur) and in src/svcStore.ts.
+export const STORE = {
+  'all:m': 9.99, 'all:y': 79.99, 'family:m': 14.99, 'nikah:m': 1.99, 'nikah:q': 4.99,
+  'arabic:m': 2.99, 'arabic:y': 23.99, 'english:m': 2.99, 'english:y': 23.99, 'food:m': 2.99, 'food:y': 23.99,
+  'books:m': 1.99, 'books:y': 15.99, 'workout:m': 1.99, 'workout:y': 15.99,
+};
+const STORE_NAME = { all: 'Всё включено', family: 'Family · Всё включено', nikah: 'Никах', arabic: 'Арабский', english: 'Английский', food: 'Питание', books: 'Книги с ИИ', workout: 'Тренировки' };
+const STORE_NAME_EN = { all: 'All inclusive', family: 'Family · All inclusive', nikah: 'Nikah', arabic: 'Arabic', english: 'English', food: 'Food', books: 'Books with AI', workout: 'Workouts' };
+const STORE_TERM = { m: ['месяц', '1 month'], y: ['год', '1 year'], q: ['3 месяца', '3 months'] };
+/** 'arabic:m' → «Арабский · месяц». */
+const storeName = (plan, en = false) => { const [s, t] = String(plan || '').split(':'); return `${(en ? STORE_NAME_EN : STORE_NAME)[s] || s} · ${(STORE_TERM[t] || ['', ''])[en ? 1 : 0]}`; };
+const nameOf = (plan) => (String(plan || '').includes(':') ? storeName(plan) : NAME[plan] || plan);
 // Shown first, in this order; the rest come from the account's coin list (search «Другая монета»).
 const TOP = [
   { code: 'usdttrc20', name: 'USDT · Tron (TRC20)', note: 'fee1', tk: 'USDT', net: 'Tron (TRC20)' },
@@ -78,7 +91,7 @@ async function estimate(eur, coin) {
 async function coinsOp(req, res) {
   res.setHeader('Cache-Control', 'public, max-age=300');
   const asked = Number(req.query?.eur);
-  const plan = AMOUNTS.includes(asked) ? '' : PLANS[req.query?.plan] ? req.query.plan : 'year';
+  const plan = AMOUNTS.includes(asked) || Object.values(STORE).includes(asked) ? '' : PLANS[req.query?.plan] ? req.query.plan : 'year';
   const price = plan ? PLANS[plan] : asked;
   try {
     const all = await coins();
@@ -101,19 +114,20 @@ async function newOp(req, res) {
     if (!sub || sub.status === 'stopped') return res.status(400).json({ error: sub ? 'stopped' : 'input' });
     if (sub.kind === 'pro') { b.kind = 'pro'; b.plan = 'month'; } else { b.kind = 'sadaqa'; b.skind = sub.plan; b.eur = Number(sub.eur); b.sign = sub.sign; b.wall = sub.wall; }
   }
-  const kind = b.kind === 'founder' || b.kind === 'sadaqa' ? b.kind : 'pro';
+  const kind = b.kind === 'founder' || b.kind === 'sadaqa' || b.kind === 'svc' ? b.kind : 'pro';
   const coin = str(b.coin, 20).toLowerCase();
   const uid = str(b.uid, 40), token = str(b.token, 80), lang = b.lang === 'en' ? 'en' : 'ru';
   // What is bought and for how much (founder: the level's price; sadaqa: €5–50, once).
   const tier = kind === 'founder' && TIERS[b.tier] ? b.tier : '';
   const skind = kind === 'sadaqa' ? (b.skind === 'support' ? 'support' : b.skind === 'gift' ? 'gift' : '') : '';
   const sEur = Number(b.eur);
-  const plan = kind === 'pro' ? (PLANS[b.plan] ? b.plan : '') : kind === 'founder' ? tier : skind;
-  const price = kind === 'pro' ? PLANS[plan] : kind === 'founder' ? (tier ? TIERS[tier].amount / 100 : 0) : SADAQA_EUR.includes(sEur) ? sEur : 0;
+  const sPlan = kind === 'svc' && STORE[`${b.svc}:${b.plan}`] ? `${b.svc}:${b.plan}` : '';
+  const plan = kind === 'pro' ? (PLANS[b.plan] ? b.plan : '') : kind === 'founder' ? tier : kind === 'svc' ? sPlan : skind;
+  const price = kind === 'pro' ? PLANS[plan] : kind === 'founder' ? (tier ? TIERS[tier].amount / 100 : 0) : kind === 'svc' ? STORE[plan] || 0 : SADAQA_EUR.includes(sEur) ? sEur : 0;
   const fName = str(b.name, 60), fEmail = str(b.email, 120).toLowerCase();
   if (!plan || !price || !/^[a-z0-9]{2,20}$/.test(coin) || !uid || !token) return res.status(400).json({ error: 'input' });
   if (kind === 'founder' && (!fName || !isEmail(fEmail))) return res.status(400).json({ error: 'input' });
-  const monthly = Boolean(sub) || (b.monthly === true && (kind === 'sadaqa' || plan === 'month'));
+  const monthly = kind !== 'svc' && (Boolean(sub) || (b.monthly === true && (kind === 'sadaqa' || plan === 'month')));
   if (!key()) {
     // Demo: a believable address and amount, nothing saved, nothing charged.
     const amount = round(price * (DEMO_RATE[coin] ?? 1), coin);
@@ -128,7 +142,8 @@ async function newOp(req, res) {
     if (!sub || sub.error) return res.status(sub?.error === 'many' ? 429 : 400).json({ error: sub?.error || 'prepare' });
   }
   try {
-    if (kind === 'pro') p = await rpc('lm_crypto_prepare', { p_uid: uid, p_token: token, p_plan: plan, p_email: str(b.email, 120), p_lang: lang });
+    if (kind === 'svc') { const [svc, term] = plan.split(':'); p = await rpc('lm_store_prepare', { p_uid: uid, p_token: token, p_svc: svc, p_plan: term, p_email: str(b.email, 120), p_lang: lang }); }
+    else if (kind === 'pro') p = await rpc('lm_crypto_prepare', { p_uid: uid, p_token: token, p_plan: plan, p_email: str(b.email, 120), p_lang: lang });
     else {
       // The same pending row a card payment makes (founders.sql / sadaqa.sql), then the crypto payment for it.
       const ref = kind === 'founder'
@@ -145,7 +160,7 @@ async function newOp(req, res) {
       method: 'POST',
       body: JSON.stringify({
         price_amount: price, price_currency: 'eur', pay_currency: coin, order_id: p.id,
-        order_description: `Living Muslim ${NAME[plan]}${sub ? ' · каждый месяц' : ''}`, ipn_callback_url: `${site}/api/invest?op=crypto-ipn`, is_fee_paid_by_user: false,
+        order_description: `Living Muslim ${nameOf(plan)}${sub ? ' · каждый месяц' : ''}`, ipn_callback_url: `${site}/api/invest?op=crypto-ipn`, is_fee_paid_by_user: false,
       }),
     });
     // The buyer's country for the accountant (EU VAT on digital services goes by it); khazin.sql, best-effort.
@@ -189,22 +204,23 @@ async function receipt(p) {
   const sender = process.env.BREVO_SENDER;
   if (!sender || !process.env.BREVO_API_KEY || !isEmail(String(p.email || ''))) return;
   const en = p.lang === 'en';
-  const plan = en ? { month: 'Pro · 1 month', year: 'Pro · 1 year', family: 'Family · 1 year', gift: 'Pro as a gift', support: 'Supporter package' }[p.plan] : NAME[p.plan];
+  const plan = p.kind === 'svc' ? storeName(p.plan, en) : en ? { month: 'Pro · 1 month', year: 'Pro · 1 year', family: 'Family · 1 year', gift: 'Pro as a gift', support: 'Supporter package' }[p.plan] : NAME[p.plan];
   const sq = p.kind === 'sadaqa';
   const ms = p.sub && typeof p.sub === 'object' ? p.sub : null;
   const next = ms?.next_due ? new Date(ms.next_due).toLocaleDateString(en ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long' }) : '';
   const stop = ms ? await rpc('lm_crypto_sub_srv', { p_secret: process.env.PUSH_SECRET, p_id: ms.id }).catch(() => null) : null;
   const stopUrl = stop?.k ? `https://living-muslim.app/api/invest?op=crypto-stop&s=${stop.id}&k=${stop.k}` : '';
-  const until = p.until ? new Date(p.until).toLocaleDateString(en ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const u0 = p.until || p.svc_until;
+  const until = u0 ? new Date(u0).toLocaleDateString(en ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const paid = `${p.actually_paid ?? p.pay_amount} ${String(p.pay_currency || '').toUpperCase()}`;
   const rows = en
     ? [['Receipt', p.no], ['Plan', plan], ['Price', `€${p.eur}`], ['Paid', paid], ['Active until', until]]
     : [['Чек', p.no], ['Тариф', plan], ['Цена', `€${p.eur}`], ['Оплачено', paid], ['Действует до', until]];
   if (ms) rows.push(en ? ['Next payment', next] : ['Следующий платёж', next]);
   const html = `<div style="font-family:Arial,sans-serif;color:#2b2219;max-width:520px">
-<h2 style="font-family:Georgia,serif;color:#11553a">${sq ? (en ? 'Thank you! JazakAllahu khayran' : 'Спасибо! Джазак Аллаху хайран') : en ? 'Thank you! Your plan is active' : 'Спасибо! Тариф включён'}</h2>
+<h2 style="font-family:Georgia,serif;color:#11553a">${sq ? (en ? 'Thank you! JazakAllahu khayran' : 'Спасибо! Джазак Аллаху хайран') : p.kind === 'svc' ? (en ? 'Thank you! The service is open' : 'Спасибо! Сервис открыт') : en ? 'Thank you! Your plan is active' : 'Спасибо! Тариф включён'}</h2>
 <table style="border-collapse:collapse;width:100%">${rows.filter(([, v]) => v).map(([a, b]) => `<tr><td style="padding:6px 0;color:#6b5b47">${esc(a)}</td><td style="padding:6px 0;text-align:right"><b>${esc(String(b))}</b></td></tr>`).join('')}</table>
-<p>${sq ? (p.plan === 'gift' ? (en ? 'The months of Pro go to people who asked for it; nobody learns who you are.' : 'Месяцы Pro уходят тем, кто попросил; кто ты, никто не узнает.') : (en ? 'The «Supporter» mark is in your profile now.' : 'Значок «Сторонник» уже в профиле.')) : ms ? '' : en ? 'Nothing renews by itself. Three days before the end the assistant will remind you, and you decide.' : 'Ничего не продлится само. За 3 дня до конца помощник напомнит, а решишь ты.'}</p>
+<p>${sq ? (p.plan === 'gift' ? (en ? 'The months of Pro go to people who asked for it; nobody learns who you are.' : 'Месяцы Pro уходят тем, кто попросил; кто ты, никто не узнает.') : (en ? 'The «Supporter» mark is in your profile now.' : 'Значок «Сторонник» уже в профиле.')) : ms ? '' : p.kind === 'svc' ? (en ? 'Nothing renews by itself.' : 'Ничего не продлится само.') : en ? 'Nothing renews by itself. Three days before the end the assistant will remind you, and you decide.' : 'Ничего не продлится само. За 3 дня до конца помощник напомнит, а решишь ты.'}</p>
 ${ms ? `<p>${en ? `Every month: on ${esc(next)} we will send a letter and a notification with a link to pay. Nothing is charged by itself.` : `Каждый месяц: ${esc(next)} пришлём письмо и уведомление со ссылкой на оплату. Само ничего не спишется.`}${stopUrl ? ` <a href="${stopUrl}" style="color:#6b5b47">${en ? 'Stop' : 'Остановить'}</a>` : ''}</p>` : ''}
 <p style="font-style:italic">${en ? 'BarakAllahu feek.' : 'БаракаЛлаху фика.'}</p>
 <p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
@@ -219,7 +235,7 @@ export async function notifyOwner(p, site = 'https://living-muslim.app') {
 async function khadijaPay(p) {
   const secret = process.env.PUSH_SECRET;
   if (!secret) return 0;
-  const what = p.kind === 'founder' ? 'Круг основателей' : p.kind === 'sadaqa' ? (p.sadaqa?.kind === 'gift' ? 'Подарили Pro' : 'Поддержка проекта') : (NAME[p.plan] || p.plan || 'оплата');
+  const what = p.kind === 'founder' ? 'Круг основателей' : p.kind === 'sadaqa' ? (p.sadaqa?.kind === 'gift' ? 'Подарили Pro' : 'Поддержка проекта') : (nameOf(p.plan) || 'оплата');
   return notify(secret, 'Хазин · оплата', `Пришла оплата: ${what}, €${p.eur}.`, { agent: 'khazin', kind: 'money', eur: Number(p.eur) || 0, url: '/app/?go=khazin' });
 }
 async function notifyOwner0(p, site) {
@@ -232,7 +248,7 @@ async function notifyOwner0(p, site) {
     return;
   }
   await receipt(p).catch((e) => console.error('crypto: receipt', e?.message));
-  await telegram([`<b>Оплата криптой</b> 💚`, `${NAME[p.plan] || p.plan} · €${p.eur}${p.sub ? ` · каждый месяц, ${p.sub.months}-й` : ''}`, `${p.actually_paid ?? p.pay_amount} ${String(p.pay_currency || '').toUpperCase()}`, p.until ? `Pro до ${new Date(p.until).toLocaleDateString('ru-RU')}` : '', '', 'Все: Штаб → Хазин'].filter(Boolean).join('\n'), 'crypto');
+  await telegram([`<b>Оплата криптой</b> 💚`, `${nameOf(p.plan)} · €${p.eur}${p.sub ? ` · каждый месяц, ${p.sub.months}-й` : ''}`, `${p.actually_paid ?? p.pay_amount} ${String(p.pay_currency || '').toUpperCase()}`, p.until ? `Pro до ${new Date(p.until).toLocaleDateString('ru-RU')}` : p.svc_until ? `Открыт до ${new Date(p.svc_until).toLocaleDateString('ru-RU')}` : '', '', 'Все: Штаб → Хазин'].filter(Boolean).join('\n'), 'crypto');
 }
 
 async function ipnOp(req, res) {

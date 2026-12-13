@@ -13,13 +13,17 @@ interface Monthly { monthly?: boolean; sub?: string; coin?: string }
 export type CryptoOrder =
   | ({ kind: 'pro'; plan: PayPlan } & Monthly)
   | { kind: 'founder'; tier: string; name: string; email: string; country: string; wall: string; eur: number; title: string }
-  | ({ kind: 'sadaqa'; skind: 'gift' | 'support'; eur: number; sign: 'secret' | 'nick'; wall: string; title: string } & Monthly);
+  | ({ kind: 'sadaqa'; skind: 'gift' | 'support'; eur: number; sign: 'secret' | 'nick'; wall: string; title: string } & Monthly)
+  /** A premium service of «Сервисы» (supabase/store-pay.sql): svc = a META id, 'all' or 'family'; plan m|y|q (q = 3 months). */
+  | { kind: 'svc'; svc: string; plan: 'm' | 'y' | 'q'; eur: number; title: string };
 export interface Coin { code: string; name: string; note: string; tk: string; net: string; amount: number | null }
 export interface Coins { demo: boolean; plan: PayPlan; eur: number; top: Coin[]; other: string[] }
 export interface Payment {
   id: string; no?: string; demo?: boolean; kind?: CryptoOrder['kind']; plan: string; eur: number; pay_currency: string; pay_amount: number; pay_address: string;
   extra?: string | null; expires?: string | null; status: string; actually_paid?: number | null; until?: string | null; created?: string;
   monthly?: boolean; sub?: string | null;
+  /** kind svc: until when the service is open now. */
+  svc?: string; svc_until?: string | null;
 }
 
 export const PLAN_NAME: Record<PayPlan, string> = { month: _t("Pro на месяц"), year: _t("Pro на год"), family: _t("Family на год") };
@@ -45,8 +49,8 @@ export async function payStart(o: CryptoOrder, coin: string, lang: string, email
   const me = cloudMe();
   if (!me) return { error: 'auth' };
   const { kind } = o;
-  const what = o.kind === 'pro' ? { plan: o.plan, email } : o.kind === 'founder' ? { tier: o.tier, name: o.name, email: o.email, country: o.country, wall: o.wall } : { skind: o.skind, eur: o.eur, sign: o.sign, wall: o.wall, email };
-  const m = o.kind === 'founder' ? {} : { monthly: Boolean(o.monthly || o.sub), sub: o.sub };
+  const what = o.kind === 'pro' ? { plan: o.plan, email } : o.kind === 'svc' ? { svc: o.svc, plan: o.plan, email } : o.kind === 'founder' ? { tier: o.tier, name: o.name, email: o.email, country: o.country, wall: o.wall } : { skind: o.skind, eur: o.eur, sign: o.sign, wall: o.wall, email };
+  const m = o.kind === 'founder' || o.kind === 'svc' ? {} : { monthly: Boolean(o.monthly || o.sub), sub: o.sub };
   try {
     const r = await fetch('/api/invest?op=crypto-new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ...what, ...m, coin, lang, uid: me.uid, token: me.token }) });
     const j = await r.json().catch(() => ({}));
@@ -73,7 +77,7 @@ export const payRefresh = () => myFounder();
 export function demoStatus(p: Payment): Payment {
   const t = Number(p.id.slice(5)) || Date.now();
   const s = (Date.now() - t) / 1000;
-  return { ...p, status: s < 15 ? 'waiting' : s < 35 ? 'confirming' : 'finished', actually_paid: s < 15 ? null : p.pay_amount, until: s < 35 ? null : new Date(Date.now() + (p.plan === 'month' ? 30 : 365) * 86400000).toISOString() };
+  return { ...p, status: s < 15 ? 'waiting' : s < 35 ? 'confirming' : 'finished', actually_paid: s < 15 ? null : p.pay_amount, until: s < 35 ? null : new Date(Date.now() + (p.plan === 'month' || /:m$/.test(p.plan) ? 30 : /:q$/.test(p.plan) ? 91 : 365) * 86400000).toISOString() };
 }
 
 export type Step = 'wait' | 'net' | 'done' | 'part' | 'gone';

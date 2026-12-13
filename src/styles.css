@@ -11426,3 +11426,8 @@ details.sf-models summary { cursor: pointer; font-size: 12.5px; padding: 6px 0; 
 .dv-list { display: flex; flex-direction: column; }
 .dv-x { flex: none; border: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); color: var(--danger); font-weight: 800; }
 .dv-addm { width: 100%; margin-top: 12px; border: 1.5px dashed var(--line); background: none; border-radius: 13px; padding: 11px; color: var(--ink-2); font-weight: 700; font-size: 14px; }
+/* store pay sheet: crypto is on, card soon (13.12) */
+.svs-ways span.on { border-color: var(--green); color: var(--green); font-weight: 800; }
+.svs-ways span.off { opacity: .55; }
+.svs-b2.w { display: block; width: 100%; margin-top: 8px; flex: none; }
+.svs-ways span { display: flex; align-items: center; justify-content: center; line-height: 1.25; padding: 7px 4px; }
