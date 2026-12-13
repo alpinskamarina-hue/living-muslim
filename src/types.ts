@@ -159,6 +159,8 @@ export interface AppState {
   devSvc?: string[];
   /** The old «Мои практики» were moved once into devSvc (practices that became store services). */
   devSvcMig?: boolean;
+  /** «Наставник» (13.12.2026, src/mentor.ts): the plan it leads, what it remembers. */
+  mentor?: MentorState;
   /** started[day] = keys of today's practice items the person already started (h:<habitId>, g:<goalId>). */
   started?: Record<string, string[]>;
   /** Morning (m) and evening (e) adhkar: the days they were read; short = the short set; tr = show transliteration. */
@@ -566,3 +568,24 @@ export interface BasketState {
   shared?: { id: string; code: string; members: { name: string; me?: boolean }[]; at?: number };
   qPut?: string[]; qDel?: string[];
 }
+
+/** «Наставник» (src/mentor.ts). done: 1 done, 2 partly, 0 not done, missing = not told yet. */
+export type MentorItem = { id: string; dir: string; t: string; done?: 0 | 1 | 2 };
+export type MentorDay = { d: string; items: MentorItem[] };
+export type MentorState = {
+  on: boolean;
+  dirs: string[];
+  /** Minutes a day. */
+  min: number;
+  /** When it writes first: after Fajr, at 8:00, at 13:00. */
+  when: 'fajr' | 'morning' | 'day';
+  /** The evening question after Isha. */
+  eve: boolean;
+  week: number;
+  goal: string;
+  days: MentorDay[];
+  mem: string[];
+  paused?: boolean;
+  /** The review of the week that just ended, shown with the next plan until accepted. */
+  review?: { week: number; review: string[]; changes: string[]; done: number; total: number; next: { goal: string; days: MentorDay[]; hello: string } };
+};

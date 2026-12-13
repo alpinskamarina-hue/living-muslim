@@ -49,6 +49,7 @@ import { useKhatm } from './khatm';
 import { useIftar } from './iftar';
 import { inRamadan } from './rplan';
 import { isCounted } from './store';
+import { mentorRings } from './mentor';
 import { here, tripOn, safarRings } from './safar';
 import { Safar } from './components/Safar';
 import { Khutba } from './components/Khutba';
@@ -199,7 +200,8 @@ export function App() {
   const nudge = nudgeOf(state, today);
   setNudge(nudge);
   const wRings = workoutRings(state, today, (d) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; });
-  const pingKey = JSON.stringify(setPings(state.pings, planRings(state), wRings, safarRings(state, today)));
+  const tOf = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; };
+  const pingKey = JSON.stringify(setPings(state.pings, planRings(state), wRings, [...safarRings(state, today), ...mentorRings(state, today, tOf)]));
   const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge);
   useEffect(() => {
     if (!state.settings.reminders?.on) return;
@@ -538,6 +540,8 @@ export function App() {
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
       if (g === 'books') { go({ practice: 'books' }); return true; }
+      // «Наставник» (src/mentor.ts): its morning plan and evening question.
+      if (g === 'mentor') { go({ practice: 'mentor' }); return true; }
       // «В приложение» from the Штаб (/hq): back to the Profile, where the «Штаб» button is.
       if (g === 'me') { go({ tab: 'profile' }); return true; }
       if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }

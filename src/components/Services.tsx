@@ -29,10 +29,10 @@ import { track } from '../usage';
 import { azkarNow } from '../azkar';
 import { catalog as videoCatalog } from '../videos';
 import { isCloud } from '../cloud';
-import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS } from '../svcStore';
+import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS } from '../svcStore';
 
 
-export type SvcMode = 'sadaqa' | 'basket' | 'food' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos';
+export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos';
 
 export type Tile = { id: string; ic: string; title: string; sub: string; open: () => void; spec?: () => ShareSpec; badge?: number; live?: string };
 
@@ -95,6 +95,7 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
   if (c.onKhutba) add({ id: 'khutba', ic: 'mic', title: _t("Перевод хутбы"), sub: _t("Живой текст в мечети"), open: c.onKhutba, spec: khutbaSpec });
   add({ id: 'new', ic: 'sunrise', title: _t("Новый путь"), sub: state.newpath?.on ? _tj("День {0} из 40", pathNow(state, today).day) : _t("Для новых мусульман"), open: () => openPath({ v: 'list' }), spec: newPathSpec });
   add({ id: 'tests', ic: 'test', title: _t("Тесты"), sub: _t("Что труднее, умра, намаз"), open: () => onMode('tests') });
+  add({ id: 'mentor', ic: 'mentor', title: _t("Наставник"), sub: state.mentor?.on ? (state.mentor.goal || _t("Ведёт твой план")) : _t("Личный помощник ведёт твой план"), open: () => onMode('mentor') });
   add({ id: 'books', ic: 'books', title: _t("Книги с ИИ"), sub: state.books?.length ? _tj("На полке: {0}", state.books.length) : _t("Свои книги и пересказ глав"), open: () => onMode('books') });
   if (c.onHalal) add({ id: 'halal', ic: 'scan', title: _t("Халяль-сканер"), sub: hN ? _tj("Проверено: {0}", hN) : _t("Штрихкод в магазине"), open: c.onHalal, spec: halalSpec });
   add({ id: 'basket', ic: 'cart', title: _t("Корзина"), sub: b.trip ? _t("Идёт поход в магазин") : bN ? _tj("В списке {0}", bN) : _t("Покупки с бюджетом"), open: () => onMode('basket') });
@@ -370,7 +371,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
   const needle = q.trim().toLowerCase();
   const ids = Object.keys(all);
   const free = ids.filter((id) => !isPremium(id));
-  const prem = ids.filter((id) => isPremium(id));
+  const prem = ids.filter((id) => isPremium(id) && id !== 'mentor');
   const fit = (id: string) => `${all[id].title} ${all[id].sub} ${META[id]?.tags ?? ''}`.toLowerCase().includes(needle);
   const found = needle ? ids.filter(fit) : [];
   const courses = needle && isCloud ? videoCatalog().filter((v) => v.title.toLowerCase().includes(needle)).slice(0, 4) : [];
@@ -437,6 +438,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
             ))}</div>
           </>}
           {seg === 'premium' && <>
+            {all.mentor && <button type="button" className="svs-mentor" onClick={() => launch('mentor')}><small>{_t("Новое · личный помощник")}</small><b>{_t("Наставник")}</b><p>{_t("Сам составит план на неделю, напишет утром первым, спросит вечером и подстроит план под тебя.")}</p>{pm && <><span className="pr">+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</span><span className="pr">{_tj("со «Всё включено» {0}", eur(MENTOR_ALL.m ?? 0))}</span></>}</button>}
             {pm
               ? <button type="button" className="svs-all" onClick={() => setPay('all')}><span><b>{_t("Всё включено")}</b><small>{_tj("Все премиум-сервисы сразу · Family на {0} человек {1}", FAMILY_N, eur(FAMILY.m ?? 0))}</small></span><em>{eur(ALL_IN.m ?? 0)}<i>{_t("/мес")}</i></em></button>
               : <div className="svs-ban">{_tj("Сейчас всё бесплатно. Позже у каждого платного сервиса будет {0} дня бесплатно, потом тариф.", TRIAL_DAYS)}</div>}
@@ -473,7 +475,8 @@ function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; title: st
   const isAll = id === 'all';
   const m = META[id];
   const p = isAll ? {} : m?.price ?? {};
-  type Pick = 'm' | 'y' | 'q' | 'all' | 'ally' | 'fam';
+  type Pick = 'm' | 'y' | 'q' | 'all' | 'ally' | 'fam' | 'allm';
+  const isMentor = id === 'mentor';
   const [pick, setPick] = useState<Pick>(isAll ? 'all' : 'm');
   const [crypto, setCrypto] = useState<CryptoOrder | null>(null);
   const [soon, setSoon] = useState(false);
@@ -482,10 +485,10 @@ function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; title: st
     <button type="button" className={`svs-opt${gold ? ' gold' : ''}${pick === k ? ' on' : ''}`} onClick={() => setPick(k)}><b>{name}</b>{note ? <small>{note}</small> : null}<em>{eur(price)}</em></button>
   );
   const order = (): CryptoOrder => {
-    const svc = pick === 'all' || pick === 'ally' ? 'all' : pick === 'fam' ? 'family' : id;
+    const svc = pick === 'all' || pick === 'ally' ? 'all' : pick === 'fam' ? 'family' : pick === 'allm' ? 'allm' : id;
     const plan = pick === 'ally' || pick === 'y' ? 'y' : pick === 'q' ? 'q' : 'm';
-    const price = pick === 'all' ? ALL_IN.m : pick === 'ally' ? ALL_IN.y : pick === 'fam' ? FAMILY.m : p[plan];
-    const name = svc === 'all' ? _t("Всё включено") : svc === 'family' ? _t("Family · Всё включено") : title;
+    const price = pick === 'all' ? ALL_IN.m : pick === 'ally' ? ALL_IN.y : pick === 'fam' ? FAMILY.m : pick === 'allm' ? MENTOR_ALL.m : p[plan];
+    const name = svc === 'allm' ? _t("Всё включено + Наставник") : svc === 'all' ? _t("Всё включено") : svc === 'family' ? _t("Family · Всё включено") : title;
     const term = plan === 'y' ? _t("год") : plan === 'q' ? _t("3 месяца") : _t("месяц");
     return { kind: 'svc', svc, plan, eur: price ?? 0, title: `${name} · ${term}` };
   };
@@ -496,12 +499,13 @@ function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; title: st
       <div className="sheet svt-menu svs-pay" role="dialog" aria-label={_t("Тариф")}>
         <div className="grab" />
         <div className="svt-mh">{isAll ? <SvcIcon k="courses" size={40} /> : <SvcIcon k={ik(id)} size={40} />}<span><b>{isAll ? _t("Всё включено") : title}</b><small>{fresh ? _tj("Первые {0} дня бесплатно, потом по выбору", TRIAL_DAYS) : isAll ? _t("Все премиум-сервисы сразу") : _t("Пробные дни закончились. Выбери тариф")}</small></span></div>
-        {!isAll && p.m ? opt('m', _t("Месяц"), p.m) : null}
+        {!isAll && p.m ? opt('m', isMentor ? _t("Наставник") : _t("Месяц"), p.m, isMentor ? _t("в месяц, к любым сервисам") : undefined) : null}
         {!isAll && p.q ? opt('q', _t("3 месяца"), p.q, _tj("Выгоднее: {0} в месяц", eur(Math.round((p.q / 3) * 100) / 100))) : null}
         {!isAll && p.y ? opt('y', _t("Год"), p.y, _t("Выгоднее на треть")) : null}
-        {opt('all', isAll ? _t("Месяц") : _t("Всё включено"), ALL_IN.m ?? 0, isAll ? _t("Все премиум-сервисы") : _tj("{0} + все премиум-сервисы, в месяц", title), true)}
+        {isMentor && opt('allm', _t("Всё включено + Наставник"), MENTOR_ALL.m ?? 0, _t("все премиум-сервисы и Наставник, в месяц"), true)}
+        {!isMentor && opt('all', isAll ? _t("Месяц") : _t("Всё включено"), ALL_IN.m ?? 0, isAll ? _t("Все премиум-сервисы") : _tj("{0} + все премиум-сервисы, в месяц", title), true)}
         {isAll && ALL_IN.y ? opt('ally', _t("Год"), ALL_IN.y, _tj("{0} в месяц", eur(Math.round((ALL_IN.y / 12) * 100) / 100)), true) : null}
-        {opt('fam', _t("Family"), FAMILY.m ?? 0, _tj("Всё включено на {0} человек, в месяц", FAMILY_N), true)}
+        {!isMentor && opt('fam', _t("Family"), FAMILY.m ?? 0, _tj("Всё включено на {0} человек, в месяц", FAMILY_N), true)}
         <div className="svs-ways"><span className="on">{_t("Крипто")}</span><span className="off" onClick={() => setSoon(true)}>{_t("Карта · скоро")}</span><span className="off" onClick={() => setSoon(true)}>{_t("Apple / Google Pay · скоро")}</span></div>
         {soon && <p className="tiny svs-c">{_t("Карта и Apple / Google Pay появятся совсем скоро. Сейчас можно оплатить криптой.")}</p>}
         {fresh

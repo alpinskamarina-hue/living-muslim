@@ -31,6 +31,10 @@ const I: Record<string, [string, string]> = {
   "study",
   "<path d=\"M14 18h28a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H28l-7 6v-6h-7a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><text x=\"28\" y=\"35\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"15\" font-weight=\"700\" fill=\"#f6ecd6\">Aa</text><path d=\"M44 44h8M48 40v8\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"/>"
  ],
+ "mentor": [
+  "study",
+  "<circle cx=\"32\" cy=\"34\" r=\"15\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\"/><path d=\"M32 21v3M32 44v3M19 34h3M42 34h3\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M38.5 27.5l-4 9-9 4 4-9z\" fill=\"#f6ecd6\"/><circle cx=\"32\" cy=\"34\" r=\"1.8\" fill=\"#256a78\"/><polygon points=\"46.00,9.00 46.95,10.71 48.83,10.17 48.29,12.05 50.00,13.00 48.29,13.95 48.83,15.83 46.95,15.29 46.00,17.00 45.05,15.29 43.17,15.83 43.71,13.95 42.00,13.00 43.71,12.05 43.17,10.17 45.05,10.71\" fill=\"#e8c170\"/>"
+ ],
  "khutba": [
   "study",
   "<path d=\"M16 50h22\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M20 50V28l10-8v30\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M20 34h10M20 41h10\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"/><path d=\"M30 20v-4\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38 26c2.5 2 2.5 6 0 8M42.5 22.5c5 4 5 11 0 15M47 19c7.5 6 7.5 15.5 0 21.5\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\"/>"
