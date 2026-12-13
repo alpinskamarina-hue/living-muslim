@@ -97,6 +97,10 @@
     { "source": "/safir/ig", "destination": "/api/push-tick?safir=ig" },
     {
       "source": "/nikah",
+      "destination": "/nikah.html"
+    },
+    {
+      "source": "/nikah/app",
       "destination": "/api/hit?svc=page&s=nikah"
     },
     {
@@ -117,6 +121,10 @@
     },
     {
       "source": "/en/nikah",
+      "destination": "/en/nikah.html"
+    },
+    {
+      "source": "/en/nikah/app",
       "destination": "/api/hit?svc=page&s=nikah&en=1"
     },
     {
