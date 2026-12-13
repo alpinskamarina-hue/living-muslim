@@ -12092,3 +12092,15 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .fa-fixes { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
 .fa-setup .fd-setup .q-msg:first-child { margin-top: 0; }
 .fa-abt .nk-row i { grid-row: 1 / span 2; grid-column: 2; }
+
+/* ───── PAY_ON off (13.12.2026): prices visible, struck, with a «пока бесплатно» plaque ───── */
+.svs-fr s { color: var(--ink-3); font-weight: 600; text-decoration-thickness: 1.5px; }
+.svs-fr span, .svs-tag { display: inline-block; background: var(--green-soft); color: var(--green-2); border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .01em; white-space: nowrap; }
+.svs-mentor .pr s { opacity: .7; }
+.svs-mentor .pr.svs-tag { background: rgba(255, 255, 255, .22); color: #fff; }
+.svs-all.svs-off { opacity: .92; cursor: default; }
+.svs-all.svs-off em s { opacity: .75; text-decoration-thickness: 2px; }
+.svs-ban.svs-gift { background: linear-gradient(135deg, var(--green-soft), #f3ead6); color: var(--ink); border: 1px solid rgba(181, 131, 42, .35); }
+.um-dk .svs-fr span, .um-dk .svs-tag { background: rgba(63, 138, 75, .22); color: #9fd3a7; }
+.svs-ban.svs-gift b { display: block; font-family: var(--f-display); font-size: 15px; margin-bottom: 2px; }
+.svs-ban.svs-gift { font-weight: 500; }

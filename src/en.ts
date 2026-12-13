@@ -11420,4 +11420,8 @@ export const EN: Record<string, string> = {
   "Прочитано · {0}": "Finished · {0}",
   "Будет в карточках": "Will be in the cards",
   "В карточки": "To cards",
+  "Сейчас 0 € · время первых": "Now €0 · early days",
+  "Время первых: сейчас бесплатно. Позже {0} дня бесплатно, потом {1}. Предупредим заранее": "Early days: free now. Later {0} days free, then {1}. We will warn you ahead",
+  "Время первых: сейчас всё бесплатно": "Early days: everything is free now",
+  "Пока собираем первых участников, все сервисы открыты без оплаты. Цены включим позже и предупредим заранее.": "While we gather our first members, every service is open at no charge. Prices come later, and we will warn you ahead.",
 };
