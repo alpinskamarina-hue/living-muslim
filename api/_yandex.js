@@ -75,8 +75,14 @@ export async function yandexRound({ fresh = [], seen = {}, fetcher = fetch, max 
   return out;
 }
 
+// HOST_NOT_LOADED on summary/sitemaps = Yandex's own outage (Dec 2026: «Сводка» frozen, «Файлы Sitemap» read-only for
+// every site). The site itself is added right, recrawl works. 14.12 Рашид misread it and asked Ильгиз to re-create
+// the site, so the models get this spelled out and never turn it into a task.
+const YA_NOTE = ' ВАЖНО: ошибка 404 HOST_NOT_LOADED у «summary» и «sitemaps» = сбой на стороне Яндекса (у них «Сводка» не обновляется и «Файлы Sitemap» только для чтения у всех сайтов). Сайт заведён правильно: «https:living-muslim.app:443» — это обычный формат адреса в API Яндекса, переобход работает. Пересоздавать сайт, удалять его или менять адрес НЕЛЬЗЯ (потеряется подтверждение и история). Задачу Ильгизу из-за этой ошибки не ставить, просто ждать: Рашид сам добавит карты, когда Яндекс откроет инструмент.';
+
 /** One line for the models. */
 export function yandexLine(y) {
   if (!y) return 'Яндекс: токен ещё не подключён.';
-  return `Яндекс (${y.at.slice(0, 10)}): в поиске ${y.searchable ?? '—'} страниц, исключено ${y.excluded ?? '—'}, ИКС ${y.sqi ?? '—'}. Проблемы: ${JSON.stringify(y.problems || [])}. Карты сайта: ${JSON.stringify((y.sitemaps || []).map((s) => `${s.url.replace('https://living-muslim.app', '')} ${s.st}`))}. На переобход отправлено сегодня: ${y.sent?.length || 0}${y.quota ? ` (лимит ${y.quota.daily}/день)` : ''}.${y.errors?.length ? ` Ошибки: ${y.errors.slice(0, 3).join('; ')}` : ''}`;
+  const outage = (y.errors || []).some((e) => /HOST_NOT_LOADED/.test(e)) || (y.sitemaps || []).some((s) => /HOST_NOT_LOADED/.test(s.why || ''));
+  return `Яндекс (${y.at.slice(0, 10)}): в поиске ${y.searchable ?? '—'} страниц, исключено ${y.excluded ?? '—'}, ИКС ${y.sqi ?? '—'}. Проблемы: ${JSON.stringify(y.problems || [])}. Карты сайта: ${JSON.stringify((y.sitemaps || []).map((s) => `${s.url.replace('https://living-muslim.app', '')} ${s.st}`))}. На переобход отправлено сегодня: ${y.sent?.length || 0}${y.quota ? ` (лимит ${y.quota.daily}/день)` : ''}.${y.errors?.length ? ` Ошибки: ${y.errors.slice(0, 3).join('; ')}` : ''}${outage ? YA_NOTE : ''}`;
 }
