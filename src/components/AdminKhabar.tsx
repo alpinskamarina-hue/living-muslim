@@ -2,6 +2,7 @@
 // Hire, the news he brought (RU/EN, «что это значит для тебя», sources, dua) with «Опубликовать» / «Поправить» / «Убрать»,
 // «Умма за день», what he left out by himself, sources and settings. Data: src/khabar.ts, server: api/_khabar.js.
 import { EditLesson, GoodExample } from './AgentLearn';
+import { orderPost } from '../katibaOrder';
 import { goesAt, markEdited, seoBad, trustLog, whyAsk, withRashid, type Trust } from '../trust';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
@@ -167,6 +168,25 @@ function MetaNote({ x }: { x: KhItem }) {
 }
 
 /** One news item (or «Умма за день») as the owner checks it: in «Решить» and in the room. */
+/** «Пост в круг · Катиба» (14.12.2026): she writes a post about this news now, not the next morning. */
+function KatibaOrder({ x }: { x: KhItem }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const title = String(x.body || '').split('\n').find((l) => l.trim())?.replace(/[*_#]/g, '').trim().slice(0, 160) || '';
+  const go = async () => {
+    setBusy(true);
+    const link = x.srcs?.[0]?.u ? ` Источник: ${x.srcs[0].u}` : '';
+    setMsg(await orderPost(`Пост в главный круг по новости Хабара: «${title}». Суть: ${String(x.body || '').slice(0, 500)}.${link} Напиши, что это значит для наших людей и куда нажать в приложении.`, 'khabar', (t) => t.t.includes(title.slice(0, 40))).catch(() => 'Нет связи. Попробуй ещё раз.'));
+    setBusy(false);
+  };
+  return (
+    <div className="kt-done kh-order">
+      {msg ? <span>{msg} <a className="link-btn" href="/app/?go=katiba">Открыть Катибу ›</a></span>
+        : <button type="button" className="ghost-btn" disabled={busy} onClick={() => void go()}>{busy ? 'Катиба пишет, около минуты…' : '✍ Пост в круг · Катиба'}</button>}
+    </div>
+  );
+}
+
 export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; trust?: Trust }) {
   const why = trust && (trust.lvl ?? 'ask') !== 'ask' && x.status === 'draft' ? whyAsk(x, trust) : '';
   const [before, setBefore] = useState<string | null>(null);
@@ -263,6 +283,7 @@ export function NewsCard({ x, reload, trust }: { x: KhItem; reload: () => void; 
           <button type="button" className="link-btn" disabled={busy} onClick={() => act('unpublish')}>Снять</button>
         </div>
       )}
+      {x.status === 'published' && !digest && <KatibaOrder x={x} />}
       {x.status === 'skipped' && <div className="kt-done"><span>Убрана</span><button type="button" className="link-btn" disabled={busy} onClick={() => act('back')}>Вернуть</button></div>}
     </div>
   );

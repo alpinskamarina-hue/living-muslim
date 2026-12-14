@@ -4,9 +4,11 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { TeamFace } from './TeamFace';
 import { TaskAnswer } from './RashidInbox';
+import { AskBlock } from './TaskAsk';
+import { orderPost } from '../katibaOrder';
 import { rashidAccept } from '../rashidAccept';
 import { RS_GEN, RS_TO, rsAnswerable, rsTaskRun, rsTaskShip, rsTasksAdd, rsTasksPatch, type RashidState, type RsTask, type RsTo } from '../rashid';
-import { TK_AGENTS, TK_COL, tkAll, tkCol, tkCounts, tkDoneToday, tkFor, tkFrom, tkFromFace, tkLive, tkLiveUrl, tkPath, tkPrevUrl, tkReady, tkShipping, tkShown, tkStuck, tkWhen, tkWhere, type TkCol } from '../teamTasks';
+import { TK_AGENTS, TK_COL, tkAll, tkCol, tkCounts, tkDoneToday, tkFor, tkFrom, tkFromFace, tkLive, tkLiveUrl, tkPath, tkPrevUrl, tkReady, tkShipping, tkShown, tkStuck, tkWhen, tkWhere, tkAsking, type TkCol } from '../teamTasks';
 import type { HakimState } from './AdminHakim';
 import type { KatibaData } from './AdminKatiba';
 import type { BlogData } from './AdminBlogReview';
@@ -214,10 +216,11 @@ function TaskCard({ x, showTo, onOpen, reload, mini }: { x: RsTask; showTo?: boo
   const f = tkFromFace(x.from);
   const col = tkCol(x);
   const ready = tkReady(x);
-  const st = x.st === 'no' ? 'Не надо' : x.st === 'new' ? 'черновик' : tkLive(x) ? 'На сайте ✓' : ready ? 'Проверь' : tkShipping(x) ? 'Выкладывается' : TK_COL[col];
-  const stc = tkStuck(x) ? 'bad' : tkLive(x) ? 'done' : ready ? 'me' : col;
+  const asking = tkAsking(x);
+  const st = x.st === 'no' ? 'Не надо' : x.st === 'new' ? 'черновик' : tkLive(x) ? 'На сайте ✓' : asking ? 'Ждёт тебя' : ready ? 'Проверь' : tkShipping(x) ? 'Выкладывается' : TK_COL[col];
+  const stc = tkStuck(x) ? 'bad' : tkLive(x) ? 'done' : ready || asking ? 'me' : col;
   return (
-    <div role="button" tabIndex={0} className={`tk-card${mini ? ' tk-kb-card' : ''}${tkStuck(x) ? ' stuck' : ready ? ' ready' : col === 'work' ? ' work' : ''}${col === 'done' ? ' done' : ''}`} onClick={onOpen} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}>
+    <div role="button" tabIndex={0} className={`tk-card${mini ? ' tk-kb-card' : ''}${tkStuck(x) ? ' stuck' : ready || asking ? ' ready' : col === 'work' ? ' work' : ''}${col === 'done' ? ' done' : ''}`} onClick={onOpen} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}>
       <span className="tk-h">
         {showTo ? <>{isTo(x.to) && x.to !== 'owner' && x.to !== 'blog' ? <TeamFace id={x.to} size={22} /> : null}<b>{NAME[x.to] ?? x.to}</b><i>← {tkFrom(x.from).replace(/^ты, /, 'от тебя, ')}</i></>
           : <>{f && <TeamFace id={f} size={22} />}<i>от: {tkFrom(x.from)}</i></>}
@@ -227,6 +230,7 @@ function TaskCard({ x, showTo, onOpen, reload, mini }: { x: RsTask; showTo?: boo
       <span className="tk-t">{x.t}</span>
       {!showTo && !mini && x.why && !ready && <span className="tk-why">Зачем: {x.why}</span>}
       {x.ans && col !== 'done' && !x.pr && !mini && <span className="tk-ans"><b>{NAME[x.to]}:</b> {x.res || x.ans.split('\n').find((l) => l.trim())?.replace(/\*\*/g, '')}</span>}
+      <AskBlock x={x} reload={reload} mini={mini} />
       <PrBlock x={x} reload={reload} mini={mini} />
       <Where x={x} />
     </div>
@@ -256,6 +260,31 @@ function ReadyBlock({ xs, reload, open }: { xs: RsTask[]; reload: () => void; op
   );
 }
 
+/** «Написать пост сейчас» on a task of Катиба (14.12.2026): the draft now, not the next morning. */
+function KatibaNow({ x }: { x: RsTask }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  if (msg) return <p className="tk-where ok">{msg} <a href="/app/?go=katiba">Открыть Катибу ›</a></p>;
+  return <button type="button" className="ghost-btn" disabled={busy} onClick={async () => { setBusy(true); setMsg(await orderPost(`${x.t}${x.why ? ` (${x.why})` : ''}`, 'task', (y) => y.id === x.id).catch(() => 'Нет связи. Попробуй ещё раз.')); setBusy(false); }}>{busy ? 'Катиба пишет, около минуты…' : '✍ Написать пост сейчас'}</button>;
+}
+
+/** «Ждут твоего решения» on top of the board: every question on a task, answered right here (14.12.2026, screen 3). */
+function AskTop({ xs, reload, open }: { xs: RsTask[]; reload: () => void; open: (id: string) => void }) {
+  if (!xs.length) return null;
+  return (
+    <div className="tk-ready tka-top">
+      <b>Ждут твоего решения · {xs.length}</b>
+      <small>ответ кнопкой, Claude возьмёт в ближайший разбор (07:37 или 18:07)</small>
+      {xs.map((x) => (
+        <div key={x.id} className="tka-row">
+          <button type="button" className="link-btn" onClick={() => open(x.id)}>{isTo(x.to) && x.to !== 'owner' && x.to !== 'blog' ? <TeamFace id={x.to} size={20} /> : null}{x.t.length > 80 ? `${x.t.slice(0, 78)}…` : x.t}</button>
+          <AskBlock x={x} reload={reload} mini />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A task opened: its whole path, the answer and the buttons that were there before. */
 function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -280,6 +309,7 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
         {x.why && <span className="tk-why">Зачем: {x.why}</span>}
         {x.url && <a className="tk-why" href={x.url.startsWith('http') ? x.url : `https://living-muslim.app${x.url}`} target="_blank" rel="noreferrer">{x.url}</a>}
       </div>
+      {x.ask && <AskBlock x={x} reload={reload} />}
       <div className="hq-sec"><span>Путь задачи</span></div>
       <div className="tk-path">
         {tkPath(x).map((s, i) => (
@@ -290,6 +320,7 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
       {x.ans && <><div className="hq-sec"><span>Ответ</span></div><TaskAnswer x={x} /></>}
       {x.res && !x.ans && <p className="tiny">Итог: {x.res}</p>}
       {x.item && x.to === 'safir' && <a className="link-btn" href="/app/?go=safir">Открыть в комнате Сафира ›</a>}
+      {open && x.to === 'katiba' && !x.pr && <KatibaNow x={x} />}
       {open && (
         <div className="kt-acts tk-acts">
           {x.to === 'hakim' && !x.code && !x.pr && <>
@@ -428,7 +459,7 @@ export function AgentTasks({ id, d, reload }: { id: string; d: TkData; reload: (
   // Хадиджа has no tasks of her own: she watches the stuck ones of the whole team.
   const mine = id === 'khadija' ? all.filter((x) => tkStuck(x)) : all.filter((x) => x.to === id);
   const c = tkCounts(mine);
-  const [col, setCol] = useState<TkCol>(() => (mine.some(tkReady) ? 'wait' : c.work ? 'work' : c.wait ? 'wait' : 'done'));
+  const [col, setCol] = useState<TkCol>(() => (mine.some((y) => tkReady(y) || tkAsking(y)) ? 'wait' : c.work ? 'work' : c.wait ? 'wait' : 'done'));
   const [open, setOpen] = useState<string | null>(null);
   const [view, setView] = useTkView();
   const x = open ? mine.find((y) => y.id === open) : null;
@@ -512,6 +543,7 @@ export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => vo
         <div><b>{c.work}</b><small>В работе</small></div>
         <div className="ok"><b>{c.today}</b><small>Сделано сегодня</small></div>
       </div>}
+      <AskTop xs={xs.filter(tkAsking)} reload={reload} open={setOpen} />
       <ReadyBlock xs={ready} reload={reload} open={setOpen} />
       <button type="button" className="hq-add" onClick={() => setAdd(!add)}>{add ? '▴ Свернуть' : '+ Задача'}</button>
       {add && <NewTask to={who && isTo(who) && who !== 'owner' ? who : null} onDone={() => { setAdd(false); reload(); }} />}
