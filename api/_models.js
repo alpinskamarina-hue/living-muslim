@@ -42,6 +42,7 @@ const RANK = { haiku: 1, sonnet: 2, opus: 3 };
  */
 export const TASKS = {
   'amin.sort': { agent: 'amin', name: 'Разобрать письмо', about: 'Важно, ответить или убрать. Если письму нужен ответ, черновик всё равно пишет Sonnet.', def: 'sonnet', rec: 'haiku', people: true, trial: true },
+  'amin.recheck': { agent: 'amin', name: 'Перепроверить карточки', about: 'Уже сделано? Тогда убирает карточку из «Ждут тебя» сам.', def: 'sonnet', rec: 'haiku', people: true },
   'amin.fix': { agent: 'amin', name: 'Поправить черновик', about: 'Письмо от имени Living Muslim по твоей просьбе.', def: 'sonnet', rec: 'sonnet', people: true },
   'khabar.pick': { agent: 'khabar', name: 'Отобрать новости из лент', about: 'Что из лент стоит принести. Текст потом пишется заново по полной статье.', def: 'sonnet', rec: 'haiku', trial: true },
   'khabar.write': { agent: 'khabar', name: 'Написать новость целиком', about: 'Текст для людей на русском и английском.', def: 'sonnet', rec: 'sonnet', cache: true },
