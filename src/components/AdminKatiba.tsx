@@ -41,6 +41,8 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
   if (!r.ok) throw new Error(r.status === 404 ? 'nosql' : String(r.status));
   return (await r.json()) as T;
 }
+/** «Пост по новости на заказ» (14.12.2026): Катиба writes one draft now (about a minute). src: khabar | task. */
+export const katibaOrder = (ask: string, src: 'khabar' | 'task') => op<{ id?: number; at?: string; title?: string }>({ act: 'new', ask: ask.slice(0, 900), when: 'day', src });
 async function op<T>(body: Record<string, unknown>): Promise<T & { error?: string }> {
   const t = await accessToken();
   const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'katiba', ...body }) });
@@ -188,6 +190,7 @@ export function DraftCard({ d, reload }: { d: Draft; reload: () => void }) {
     <div className={`kt-dr st-${d.status}`}>
       <div className="kt-hd">
         <span className={`kt-tag ${cls}`}>{k}</span>
+        {/^по (новости|задаче)/.test(d.topic || '') && <span className="kt-tag kt-src">📰 {d.topic}</span>}
         {d.who !== 'all' && <span className="kt-tag who">{d.who === 'sisters' ? 'сёстрам' : 'братьям'}</span>}
         {d.pin && <span className="kt-flag">📌</span>}
         {d.push && <span className="kt-flag">🔔</span>}

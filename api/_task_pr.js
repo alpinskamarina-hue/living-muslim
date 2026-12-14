@@ -53,6 +53,10 @@ export function prTasks(body) {
     for (const x of Object.values(out)) {
       x.did = (Array.isArray(x.did) ? x.did : []).map((s) => String(s).slice(0, 200)).slice(0, 6);
       x.path = typeof x.path === 'string' && x.path.startsWith('/') ? x.path.slice(0, 200) : undefined;
+      // «Ждёт тебя» (14.12.2026): a question to the owner, «ask»: "…" or { q, opts: ["Давай", "Не надо"] }
+      const q = typeof x.ask === 'string' ? x.ask : x.ask && typeof x.ask === 'object' ? x.ask.q : '';
+      const opts = x.ask && typeof x.ask === 'object' && Array.isArray(x.ask.opts) ? x.ask.opts.map((o) => String(o).slice(0, 24)).filter(Boolean).slice(0, 3) : [];
+      x.ask = q ? { q: String(q).slice(0, 500), ...(opts.length ? { opts } : {}) } : undefined;
     }
     return out;
   } catch { return {}; }
@@ -102,7 +106,8 @@ async function isLive(mergeSha) {
 }
 
 const openish = (x) => x.st === 'ok' || x.st === 'took';
-const watched = (x) => (openish(x) && (x.code || x.pr)) || (x.pr && x.pr.st === 'merged');
+const watched = (x) => (openish(x) && (x.code || x.pr || x.ask)) || (x.pr && x.pr.st === 'merged');
+const DAYMS = 86400000;
 
 /**
  * One round: match the newest pull requests to the tasks, move each card on. Returns a short line for the cron log.
@@ -113,9 +118,11 @@ export async function taskPrCron(secret, mm) {
   const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 });
   if (!view?.cfg?.hired) return 'skip';
   const list = view?.tasks?.list || [];
-  if (!list.some(watched)) return 'nothing';
+  if (!list.some(openish)) return 'nothing';
   const prs = await ghJson('pulls?state=all&sort=updated&direction=desc&per_page=30');
   if (!prs) return 'github no answer';
+  // Questions can also come in an issue (no code yet): the same hidden line with «ask».
+  const issues = ((await ghJson('issues?state=all&sort=updated&direction=desc&per_page=20').catch(() => null)) || []).filter((i) => !i.pull_request);
   const byId = new Map(list.map((x) => [x.id, x]));
   const ch = new Map(); // id → new pr (and maybe the task closing)
   const fresh = []; // newly ready, for one push
@@ -161,11 +168,32 @@ export async function taskPrCron(secret, mm) {
       ch.set(id, pr);
     }
   }
-  if (!ch.size) return 'no change';
+  // «Ждёт тебя»: put a new question on the card, take it off when its issue or PR was closed unanswered.
+  const asks = new Map(); // id → ask | null
+  for (const p of [...issues, ...prs]) {
+    const tasks = prTasks(p.body);
+    for (const [id, t] of Object.entries(tasks)) {
+      const x = byId.get(id);
+      if (!x || !openish(x)) continue;
+      const old = x.ask;
+      const closed = p.state === 'closed';
+      if (t.ask && !closed && !(old && old.src === p.number && old.q === t.ask.q) && !(old?.ans && old.src === p.number)) {
+        if (!asks.has(id)) asks.set(id, { ...t.ask, by: 'Claude', src: p.number, url: p.html_url, at: new Date().toISOString() });
+      } else if (closed && old && !old.ans && old.src === p.number && !asks.has(id)) asks.set(id, null);
+    }
+  }
+  // 24 hours without an answer: one push of Хадиджа (once per question).
+  const remind = list.filter((x) => openish(x) && x.ask && !x.ask.ans && !x.ask.told && Date.now() - Date.parse(x.ask.at) > DAYMS && !asks.has(x.id));
+  if (!ch.size && !asks.size && !remind.length) return 'no change';
   // Save on the freshest list (the owner may have pressed something a moment ago).
   const now = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null))?.tasks?.list || list;
   const iso = new Date().toISOString();
-  const next = now.map((x) => {
+  const toldIso = new Date().toISOString();
+  const told = new Set(remind.map((x) => x.id));
+  const next = now.map((x0) => {
+    let x = x0;
+    if (asks.has(x.id) && !x.ask?.ans) { const a = asks.get(x.id); x = { ...x }; if (a) x.ask = a; else delete x.ask; }
+    else if (told.has(x.id) && x.ask && !x.ask.ans) x = { ...x, ask: { ...x.ask, told: toldIso } };
     const pr = ch.get(x.id);
     if (!pr) return x;
     const y = { ...x, pr };
@@ -180,7 +208,10 @@ export async function taskPrCron(secret, mm) {
     const one = fresh[0].x.t.length > 90 ? `${fresh[0].x.t.slice(0, 88)}…` : fresh[0].x.t;
     await notify(secret, n === 1 ? 'Claude сделал задачу' : `Claude сделал ${n} задачи`, `${n === 1 ? one : fresh.map((f) => f.x.t.slice(0, 40)).join('; ')}. Посмотри на тестовой ссылке и нажми «Выложить».`, { agent: 'hakim', kind: 'answer', url: '/hq?board=1' }).catch(() => 0);
   }
-  return `tasks ${ch.size}${fresh.length ? `, ready ${fresh.length}` : ''}`;
+  const newAsks = [...asks.values()].filter(Boolean);
+  if (newAsks.length) await notify(secret, 'Ждёт тебя', newAsks.length === 1 ? `Вопрос от Claude: ${newAsks[0].q.slice(0, 140)}` : `Claude спрашивает тебя по ${newAsks.length} задачам. Ответ кнопкой в «Решить».`, { agent: 'khadija', kind: 'ask', url: '/hq?board=1' }).catch(() => 0);
+  if (remind.length) await notify(secret, 'Хадиджа · Штаб', remind.length === 1 ? `Ждёт твоего ответа уже сутки: «${remind[0].ask.q.slice(0, 120)}». Нажми кнопку на карточке.` : `${remind.length} вопроса ждут твоего ответа больше суток. Открой «Решить».`, { agent: 'khadija', kind: 'ask', url: '/hq?board=1' }).catch(() => 0);
+  return `tasks ${ch.size}${fresh.length ? `, ready ${fresh.length}` : ''}${asks.size ? `, asks ${asks.size}` : ''}${remind.length ? `, remind ${remind.length}` : ''}`;
 }
 
 /**

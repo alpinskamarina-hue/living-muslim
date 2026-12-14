@@ -241,7 +241,7 @@ ${JSON.stringify({ title: t, text: x, title_en: te, text_en: xe, button: d.link 
 
 const WHEN = { morning: 0, day: 1, evening: 2 };
 /** A new draft about what the owner asks (from «Написать пост» or his Марьям). when: morning | day | evening | now | HH:MM. */
-export async function katibaAsk(token, client, ask, when) {
+export async function katibaAsk(token, client, ask, when, src) {
   const list = await rpc('lm_katiba_list', { p_days: 21 }, token);
   if (!list) return { error: 'owner' };
   const a = amsterdam();
@@ -256,7 +256,9 @@ export async function katibaAsk(token, client, ask, when) {
     if (w === 'evening' || w === 'day' || w === 'morning' || /^\d/.test(w)) { const t = new Date(Date.parse(at) + 86400000); at = t.toISOString(); day = amsterdam(t).day; }
     else at = new Date(Date.now() + 60000).toISOString();
   }
-  const id = await rpc('lm_katiba_add', { p_d: { ...d, at, kind: d.kind } }, token);
+  // «Пост по новости на заказ» (14.12.2026): the draft says where it came from (Хабар's news, a task of the team).
+  const topic = src === 'khabar' ? 'по новости Хабара' : src === 'task' ? 'по задаче команды' : d.topic;
+  const id = await rpc('lm_katiba_add', { p_d: { ...d, at, kind: d.kind, topic } }, token);
   if (!id) return { error: 'save' };
   return { id, at, title: split(d.body)[0], body: d.body };
 }
@@ -282,7 +284,7 @@ export async function katibaOwner(res, b, token, client, secret) {
       return res.status(r.error ? 400 : 200).json(r);
     }
     if (b.act === 'new') {
-      const r = await katibaAsk(token, client, String(b.ask || '').slice(0, 600), b.when);
+      const r = await katibaAsk(token, client, String(b.ask || '').slice(0, 900), b.when, ['khabar', 'task'].includes(b.src) ? b.src : '');
       return res.status(r.error ? 400 : 200).json(r);
     }
     if (b.act === 'morning') {

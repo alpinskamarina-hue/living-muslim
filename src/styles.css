@@ -12357,3 +12357,15 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .sf-k.sf-mine { margin-left: 4px; background: color-mix(in srgb, #2e6b4a 14%, var(--surface)); color: #2e6b4a; } :root[data-theme="dark"] .sf-k.sf-mine { color: #8fd1a9; }
 .sf-k.sf-wait { margin-left: 4px; background: color-mix(in srgb, #c98a1b 14%, var(--surface)); color: #7a4f05; } :root[data-theme="dark"] .sf-k.sf-wait { color: #f0c66a; }
 .sf-k.sf-used { margin-left: 4px; background: color-mix(in srgb, var(--ink) 8%, var(--surface)); color: var(--ink-2); }
+
+/* «Ждёт тебя» on a task (14.12.2026, src/components/TaskAsk.tsx) */
+.tka { display: flex; flex-direction: column; gap: 6px; }
+.tka-q { margin: 0; font-size: 12.6px; line-height: 1.42; background: color-mix(in srgb, #d9ad55 16%, var(--surface)); border: 1.5px solid color-mix(in srgb, #d9ad55 70%, var(--line)); border-radius: 12px; padding: 8px 10px; }
+.tka-q small { display: block; font-size: 10.8px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: color-mix(in srgb, #8a5a00 85%, var(--ink)); margin-bottom: 3px; }
+.tka-gh { font-size: 12px; font-weight: 700; color: var(--green-2); }
+.tka-done { font-style: normal; color: var(--ink-2, #5a6d61); }
+.tka-top .tka-row { display: flex; flex-direction: column; gap: 5px; padding: 8px 0 2px; border-top: 1px solid color-mix(in srgb, #fff 18%, transparent); }
+.tka-top .tka-row > .link-btn { display: flex; gap: 6px; align-items: center; text-align: left; }
+.tka-q { color: var(--ink); }
+.tka-top .tk-acts button:not(.p) { color: #fff; border-color: #fff; background: transparent; }
+.kt-tag.kt-src { background: color-mix(in srgb, #2f5f86 14%, var(--surface)); color: #2f5f86; }

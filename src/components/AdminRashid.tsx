@@ -5,6 +5,8 @@
 // «Навыки» (the base, the owner's rules, his proposals); «Отчёт» (the week, steps for the team, «Спросить Рашида»);
 // «Настройки». Data: src/rashid.ts, server: api/_rashid.js. He never changes the site, the base or an article himself.
 import { useEffect, useRef, useState } from 'react';
+import { AskBlock } from './TaskAsk';
+import { tkAsking } from '../teamTasks';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { RashidNews } from './RashidNews';
 import { TeamFace } from './TeamFace';
@@ -656,8 +658,15 @@ export function AdminRashid({ onChange }: { onChange?: () => void }) {
 export interface RsCard { key: string; tag: [string, string]; rank: number; node: JSX.Element }
 /** What of Рашид waits for the owner: the weekly steps to confirm, his skill proposals. */
 export function rashidCards(s: RashidState | null, reload: () => void): RsCard[] {
-  if (!s?.cfg?.hired) return [];
+  const asks = (s?.tasks?.list || []).filter(tkAsking);
   const out: RsCard[] = [];
+  // «Ждёт тебя» (14.12.2026): questions of Claude on the team's tasks, on top of «Решить», whether Рашид is hired or not.
+  for (const x of asks) out.push({ key: `rs-q-${x.id}`, tag: [`${RS_TO[x.to] ?? x.to} · вопрос от ${x.ask?.by || 'Claude'}`, 'look'], rank: 3, node: (
+    <div className="rsd-task">
+      <p className="rsd-tt">{x.t}</p>
+      <AskBlock x={x} reload={reload} />
+    </div>) });
+  if (!s?.cfg?.hired) return out;
   if (rsTasksNew(s).length) out.push({ key: 'rs-tasks', tag: ['задачи команде', 'look'], rank: 5, node: <><p className="tiny">{s.weeks[0]?.v?.head}</p><RashidTasks s={s} reload={reload} only="new" /></> });
   const set = async (id: string, p: Partial<RsTask>) => { try { await rsTasksPatch({ [id]: p }); } catch { alert('Не сохранилось.'); } reload(); };
   // Tasks for the owner himself: «Сделал / Позже / Не нужно».
