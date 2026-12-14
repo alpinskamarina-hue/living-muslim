@@ -11,6 +11,8 @@ export interface AminMail {
   id: number; at: string; from_name: string; from_addr: string; to_addr: string; subject: string; body: string;
   cat: AminCat; tag: string; gist: string; why: string; susp: boolean; act: boolean; svc: string; lang: string;
   status: AminStatus; draft: string; draft_v: number; later_at: string | null; decided: string | null; moved: boolean; fb_id: number | null;
+  /** 14.12: who closed it by himself (mail = answered in Zoho, repeat, amin, claude; back = the owner returned it) and why. */
+  closed_by?: string; closed_note?: string;
 }
 export interface AminRules { spam?: 'self' | 'ask'; remind?: number; push?: boolean; on?: boolean }
 export interface AminState {
