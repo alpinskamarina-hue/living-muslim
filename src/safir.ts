@@ -25,7 +25,9 @@ export function sfFitDur(model: string, dur: number): number {
 export const sfEst = (model: string, dur: number) => +((SF_VIDEO[model] ?? SF_VIDEO[SF_DEF_VIDEO]).s * sfFitDur(model, dur)).toFixed(2);
 /** The same list as api/_safir_mix.js SOUNDS (CC0: Freesound, Wikimedia Commons). Nature by default, the adhan only by the owner. */
 const FS = 'https://cdn.freesound.org/previews';
-export const SF_SOUNDS: { id: string; kind: 'nature' | 'adhan'; name: string; icon: string; url: string; page: string; by: string }[] = [
+export const SF_SOUND_GROUP: Record<string, string> = { nature: 'Природа', place: 'Места', home: 'Дом', weather: 'Погода', water: 'Вода', travel: 'Дорога', body: 'Человек', app: 'Приложение', move: 'Переходы' };
+export interface SfFx { id: string; at: number }
+export const SF_SOUNDS: { id: string; kind: 'nature' | 'adhan' | 'fx'; group?: string; name: string; icon: string; url: string; page: string; by: string; vol?: number }[] = [
   { id: 'sea', kind: 'nature', name: 'Море, волны', icon: '🌊', url: `${FS}/425/425632_3683160-hq.mp3`, page: 'https://freesound.org/people/molkko/sounds/425632/', by: 'molkko' },
   { id: 'sea_wind', kind: 'nature', name: 'Море и ветер', icon: '🌬', url: `${FS}/610/610292_13519256-hq.mp3`, page: 'https://freesound.org/people/aninaninanina/sounds/610292/', by: 'aninaninanina' },
   { id: 'brook', kind: 'nature', name: 'Ручей', icon: '💧', url: `${FS}/584/584269_5487341-hq.mp3`, page: 'https://freesound.org/people/SamsterBirdies/sounds/584269/', by: 'SamsterBirdies' },
@@ -37,13 +39,76 @@ export const SF_SOUNDS: { id: string; kind: 'nature' | 'adhan'; name: string; ic
   { id: 'wind', kind: 'nature', name: 'Ветер, пустыня', icon: '🏜', url: `${FS}/697/697217_7678208-hq.mp3`, page: 'https://freesound.org/people/dhallcomposer/sounds/697217/', by: 'dhallcomposer' },
   { id: 'crickets', kind: 'nature', name: 'Ночь, сверчки', icon: '🌙', url: `${FS}/245/245834_4205952-hq.mp3`, page: 'https://freesound.org/people/PhilllChabbb/sounds/245834/', by: 'PhilllChabbb' },
   { id: 'fire', kind: 'nature', name: 'Костёр', icon: '🔥', url: `${FS}/350/350757_2472895-hq.mp3`, page: 'https://freesound.org/people/aerror/sounds/350757/', by: 'aerror' },
+  // 14.12.2026: the same new sounds as api/_safir_mix.js (CC0)
+  { id: 'tap', kind: 'fx', group: 'app', name: "Нажатие кнопки", icon: '👆', url: `${FS}/253/253168_4404552-hq.mp3`, page: 'https://freesound.org/people/suntemple/sounds/253168/', by: "suntemple", vol: 0.6 },
+  { id: 'tap_soft', kind: 'fx', group: 'app', name: "Мягкий клик", icon: '👆', url: `${FS}/528/528561_10360410-hq.mp3`, page: 'https://freesound.org/people/Jummit/sounds/528561/', by: "Jummit", vol: 0.6 },
+  { id: 'swipe', kind: 'fx', group: 'app', name: "Свайп", icon: '👉', url: `${FS}/877/877976_19512113-hq.mp3`, page: 'https://freesound.org/people/Qvantor/sounds/877976/', by: "Qvantor", vol: 0.6 },
+  { id: 'page', kind: 'fx', group: 'app', name: "Перелистывание страницы", icon: '📖', url: `${FS}/136/136778_2207512-hq.mp3`, page: 'https://freesound.org/people/davidbain/sounds/136778/', by: "davidbain", vol: 0.7 },
+  { id: 'done', kind: 'fx', group: 'app', name: "Галочка «выполнено»", icon: '✅', url: `${FS}/625/625174_13251199-hq.mp3`, page: 'https://freesound.org/people/GabFitzgerald/sounds/625174/', by: "GabFitzgerald", vol: 0.6 },
+  { id: 'chime', kind: 'fx', group: 'app', name: "Мягкое уведомление", icon: '🔔', url: `${FS}/380/380482_6512973-hq.mp3`, page: 'https://freesound.org/people/Jofae/sounds/380482/', by: "Jofae", vol: 0.6 },
+  { id: 'notify', kind: 'fx', group: 'app', name: "Уведомление", icon: '🔔', url: `${FS}/235/235911_2391840-hq.mp3`, page: 'https://freesound.org/people/yfjesse/sounds/235911/', by: "yfjesse", vol: 0.6 },
+  { id: 'pop', kind: 'fx', group: 'app', name: "Поп", icon: '💬', url: `${FS}/537/537061_7117640-hq.mp3`, page: 'https://freesound.org/people/ImAFoley/sounds/537061/', by: "ImAFoley", vol: 0.6 },
+  { id: 'typing', kind: 'fx', group: 'app', name: "Печать на клавиатуре", icon: '⌨️', url: `${FS}/323/323432_4347097-hq.mp3`, page: 'https://freesound.org/people/Alivvie/sounds/323432/', by: "Alivvie", vol: 0.5 },
+  { id: 'phone', kind: 'fx', group: 'app', name: "Тапы по экрану", icon: '📱', url: `${FS}/704/704862_2628405-hq.mp3`, page: 'https://freesound.org/people/jentlemen/sounds/704862/', by: "jentlemen", vol: 0.6 },
+  { id: 'shutter', kind: 'fx', group: 'app', name: "Затвор камеры", icon: '📷', url: `${FS}/431/431588_2339776-hq.mp3`, page: 'https://freesound.org/people/pooky1/sounds/431588/', by: "pooky1", vol: 0.7 },
+  { id: 'mouse', kind: 'fx', group: 'app', name: "Клик мыши", icon: '🖱', url: `${FS}/678/678248_7806746-hq.mp3`, page: 'https://freesound.org/people/Pixeliota/sounds/678248/', by: "Pixeliota", vol: 0.6 },
+  { id: 'cash', kind: 'fx', group: 'app', name: "Касса", icon: '🧾', url: `${FS}/209/209578_2558531-hq.mp3`, page: 'https://freesound.org/people/Zott820/sounds/209578/', by: "Zott820", vol: 0.5 },
+  { id: 'whoosh', kind: 'fx', group: 'move', name: "Вжух", icon: '💨', url: `${FS}/60/60013_71257-hq.mp3`, page: 'https://freesound.org/people/qubodup/sounds/60013/', by: "qubodup", vol: 0.6 },
+  { id: 'whoosh2', kind: 'fx', group: 'move', name: "Быстрый вжух", icon: '💨', url: `${FS}/683/683101_6253486-hq.mp3`, page: 'https://freesound.org/people/florianreichelt/sounds/683101/', by: "florianreichelt", vol: 0.6 },
+  { id: 'whoosh_soft', kind: 'fx', group: 'move', name: "Мягкий вжух", icon: '🌬', url: `${FS}/71/71852_1062668-hq.mp3`, page: 'https://freesound.org/people/ludvique/sounds/71852/', by: "ludvique", vol: 0.5 },
+  { id: 'impact', kind: 'fx', group: 'move', name: "Удар в кадре", icon: '💥', url: `${FS}/177/177242_3277771-hq.mp3`, page: 'https://freesound.org/people/deleted_user_3277771/sounds/177242/', by: "deleted_user_3277771", vol: 0.5 },
+  { id: 'clap', kind: 'fx', group: 'move', name: "Хлопок", icon: '👏', url: `${FS}/509/509526_8027050-hq.mp3`, page: 'https://freesound.org/people/synthnisse/sounds/509526/', by: "synthnisse", vol: 0.6 },
+  { id: 'breath', kind: 'fx', group: 'body', name: "Глубокий вдох", icon: '😮‍💨', url: `${FS}/512/512741_2587400-hq.mp3`, page: 'https://freesound.org/people/exe2be/sounds/512741/', by: "exe2be", vol: 0.6 },
+  { id: 'pour', kind: 'fx', group: 'home', name: "Чай наливается", icon: '🫖', url: `${FS}/658/658711_11755334-hq.mp3`, page: 'https://freesound.org/people/tlabrant1/sounds/658711/', by: "tlabrant1", vol: 0.6 },
+  { id: 'cup', kind: 'fx', group: 'home', name: "Чашка о блюдце", icon: '☕', url: `${FS}/568/568758_485650-hq.mp3`, page: 'https://freesound.org/people/bowlingballout/sounds/568758/', by: "bowlingballout", vol: 0.7 },
+  { id: 'steps', kind: 'fx', group: 'home', name: "Шаги в доме", icon: '👣', url: `${FS}/366/366111_6366356-hq.mp3`, page: 'https://freesound.org/people/WakuWakuWakuWaku/sounds/366111/', by: "WakuWakuWakuWaku", vol: 0.6 },
+  { id: 'door', kind: 'fx', group: 'home', name: "Дверь закрылась", icon: '🚪', url: `${FS}/117/117614_1160789-hq.mp3`, page: 'https://freesound.org/people/soundmary/sounds/117614/', by: "soundmary", vol: 0.6 },
+  { id: 'alarm', kind: 'fx', group: 'home', name: "Будильник", icon: '⏰', url: `${FS}/219/219244_4082826-hq.mp3`, page: 'https://freesound.org/people/ZyryTSounds/sounds/219244/', by: "ZyryTSounds", vol: 0.5 },
+  { id: 'meow', kind: 'fx', group: 'home', name: "Мяуканье кошки", icon: '🐈', url: `${FS}/362/362652_5966858-hq.mp3`, page: 'https://freesound.org/people/TRNGLE/sounds/362652/', by: "TRNGLE", vol: 0.5 },
+  { id: 'seatbelt', kind: 'fx', group: 'travel', name: "Сигнал в самолёте", icon: '✈️', url: `${FS}/670/670297_2247456-hq.mp3`, page: 'https://freesound.org/people/Kinoton/sounds/670297/', by: "Kinoton", vol: 0.6 },
+  { id: 'heartbeat', kind: 'nature', group: 'body', name: "Сердцебиение", icon: '❤️', url: `${FS}/21/21409_106798-hq.mp3`, page: 'https://freesound.org/people/greyseraphim/sounds/21409/', by: "greyseraphim", vol: 0.3 },
+  { id: 'clock', kind: 'nature', group: 'home', name: "Часы тикают", icon: '🕰', url: `${FS}/237/237210_4280150-hq.mp3`, page: 'https://freesound.org/people/Mortifreshman/sounds/237210/', by: "Mortifreshman", vol: 0.3 },
+  { id: 'kettle', kind: 'nature', group: 'home', name: "Чайник закипает", icon: '🫖', url: `${FS}/239/239005_1149179-hq.mp3`, page: 'https://freesound.org/people/squashy555/sounds/239005/', by: "squashy555", vol: 0.25 },
+  { id: 'writing', kind: 'nature', group: 'home', name: "Пишут на бумаге", icon: '✍️', url: `${FS}/234/234016_3735801-hq.mp3`, page: 'https://freesound.org/people/rivernile7/sounds/234016/', by: "rivernile7", vol: 0.3 },
+  { id: 'stove', kind: 'nature', group: 'home', name: "Огонь в печи", icon: '🔥', url: `${FS}/532/532191_9735871-hq.mp3`, page: 'https://freesound.org/people/mcmikai/sounds/532191/', by: "mcmikai", vol: 0.25 },
+  { id: 'purr', kind: 'nature', group: 'home', name: "Кошка мурлычет", icon: '🐈', url: `${FS}/260/260881_525245-hq.mp3`, page: 'https://freesound.org/people/Trautwein/sounds/260881/', by: "Trautwein", vol: 0.3 },
+  { id: 'haram', kind: 'nature', group: 'place', name: "У Каабы, молитва толпы", icon: '🕋', url: `${FS}/588/588636_12244617-hq.mp3`, page: 'https://freesound.org/people/Urkki69/sounds/588636/', by: "Urkki69", vol: 0.3 },
+  { id: 'cafe', kind: 'nature', group: 'place', name: "Кафе, разговоры", icon: '☕', url: `${FS}/482/482990_8972317-hq.mp3`, page: 'https://freesound.org/people/priesjensen/sounds/482990/', by: "priesjensen", vol: 0.2 },
+  { id: 'street', kind: 'nature', group: 'place', name: "Городская улица", icon: '🏙', url: `${FS}/36/36734_43834-hq.mp3`, page: 'https://freesound.org/people/moxobna/sounds/36734/', by: "moxobna", vol: 0.2 },
+  { id: 'night_city', kind: 'nature', group: 'place', name: "Ночной город", icon: '🌃', url: `${FS}/237/237329_3435865-hq.mp3`, page: 'https://freesound.org/people/Soundkrampf/sounds/237329/', by: "Soundkrampf", vol: 0.2 },
+  { id: 'crowd', kind: 'nature', group: 'place', name: "Людный зал", icon: '👥', url: `${FS}/465/465699_9159316-hq.mp3`, page: 'https://freesound.org/people/Breviceps/sounds/465699/', by: "Breviceps", vol: 0.2 },
+  { id: 'classroom', kind: 'nature', group: 'place', name: "Класс", icon: '🏫', url: `${FS}/258/258094_1218676-hq.mp3`, page: 'https://freesound.org/people/joedeshon/sounds/258094/', by: "joedeshon", vol: 0.2 },
+  { id: 'office', kind: 'nature', group: 'place', name: "Офис", icon: '💼', url: `${FS}/108/108695_1779874-hq.mp3`, page: 'https://freesound.org/people/DiArchangeli/sounds/108695/', by: "DiArchangeli", vol: 0.2 },
+  { id: 'playground', kind: 'nature', group: 'place', name: "Дети играют вдали", icon: '🧒', url: `${FS}/84/84359_57789-hq.mp3`, page: 'https://freesound.org/people/cognito%20perceptu/sounds/84359/', by: "cognito perceptu", vol: 0.2 },
+  { id: 'harbor', kind: 'nature', group: 'place', name: "Гавань, чайки", icon: '⚓', url: `${FS}/208/208074_422852-hq.mp3`, page: 'https://freesound.org/people/Further_Roman/sounds/208074/', by: "Further_Roman", vol: 0.25 },
+  { id: 'train', kind: 'nature', group: 'travel', name: "В поезде", icon: '🚆', url: `${FS}/347/347425_6331623-hq.mp3`, page: 'https://freesound.org/people/FloLogramm/sounds/347425/', by: "FloLogramm", vol: 0.25 },
+  { id: 'plane', kind: 'nature', group: 'travel', name: "В самолёте", icon: '✈️', url: `${FS}/325/325845_5624770-hq.mp3`, page: 'https://freesound.org/people/Daveshu88/sounds/325845/', by: "Daveshu88", vol: 0.25 },
+  { id: 'car', kind: 'nature', group: 'travel', name: "В машине", icon: '🚗', url: `${FS}/320/320228_3658619-hq.mp3`, page: 'https://freesound.org/people/Kukensius/sounds/320228/', by: "Kukensius", vol: 0.25 },
+  { id: 'thunder', kind: 'nature', group: 'weather', name: "Гроза и дождь", icon: '⛈', url: `${FS}/237/237729_3839718-hq.mp3`, page: 'https://freesound.org/people/FlatHill/sounds/237729/', by: "FlatHill", vol: 0.25 },
+  { id: 'wind_trees', kind: 'nature', group: 'weather', name: "Ветер в деревьях", icon: '🌳', url: `${FS}/538/538197_11335579-hq.mp3`, page: 'https://freesound.org/people/HighPeakEmma/sounds/538197/', by: "HighPeakEmma", vol: 0.25 },
+  { id: 'tap_water', kind: 'nature', group: 'water', name: "Вода из крана", icon: '🚰', url: `${FS}/212/212177_140737-hq.mp3`, page: 'https://freesound.org/people/OwlStorm/sounds/212177/', by: "OwlStorm", vol: 0.25 },
+  { id: 'wash', kind: 'nature', group: 'water', name: "Омовение рук", icon: '🤲', url: `${FS}/257/257960_3025911-hq.mp3`, page: 'https://freesound.org/people/FillSoko/sounds/257960/', by: "FillSoko", vol: 0.3 },
+  { id: 'drip', kind: 'nature', group: 'water', name: "Капли воды", icon: '💧', url: `${FS}/177/177958_985466-hq.mp3`, page: 'https://freesound.org/people/Sclolex/sounds/177958/', by: "Sclolex", vol: 0.25 },
+  { id: 'forest', kind: 'nature', group: 'nature', name: "Лес", icon: '🌲', url: `${FS}/385/385280_2341984-hq.mp3`, page: 'https://freesound.org/people/bajko/sounds/385280/', by: "bajko", vol: 0.25 },
+  { id: 'adhan_minaret', kind: 'adhan', name: "Азан с минарета", icon: '🕌', url: `${FS}/677/677581_1934171-hq.mp3`, page: 'https://freesound.org/people/AugustSandberg/sounds/677581/', by: "AugustSandberg", vol: 0.6 },
+  { id: 'adhan_evening', kind: 'adhan', name: "Вечерний азан вдали", icon: '🕌', url: `${FS}/520/520233_623488-hq.mp3`, page: 'https://freesound.org/people/blaukreuz/sounds/520233/', by: "blaukreuz", vol: 0.6 },
+  { id: 'souk', kind: 'nature', group: 'place', name: "Восточный базар", icon: '🛍', url: `${FS}/520/520227_623488-hq.mp3`, page: 'https://freesound.org/people/blaukreuz/sounds/520227/', by: "blaukreuz", vol: 0.2 },
+  { id: 'rain_inside', kind: 'nature', group: 'weather', name: "Дождь за окном", icon: '🌧', url: `${FS}/161/161705_1116512-hq.mp3`, page: 'https://freesound.org/people/allrealsound/sounds/161705/', by: "allrealsound", vol: 0.3 },
+  { id: 'knock', kind: 'fx', group: 'home', name: "Стук в дверь", icon: '🚪', url: `${FS}/194/194365_3035766-hq.mp3`, page: 'https://freesound.org/people/Macif/sounds/194365/', by: "Macif", vol: 0.6 },
+  { id: 'coins', kind: 'fx', group: 'app', name: "Монеты", icon: '🪙', url: `${FS}/17/17502_60285-hq.mp3`, page: 'https://freesound.org/people/Jace/sounds/17502/', by: "Jace", vol: 0.6 },
+  { id: 'kids_laugh', kind: 'fx', group: 'body', name: "Детский смех", icon: '😊', url: `${FS}/371/371342_5302340-hq.mp3`, page: 'https://freesound.org/people/Iamgiorgio/sounds/371342/', by: "Iamgiorgio", vol: 0.5 },
+  { id: 'paper', kind: 'fx', group: 'home', name: "Шорох бумаги", icon: '📄', url: `${FS}/181/181774_3153523-hq.mp3`, page: 'https://freesound.org/people/keweldog/sounds/181774/', by: "keweldog", vol: 0.5 },
+  { id: 'book_close', kind: 'fx', group: 'home', name: "Книга закрылась", icon: '📕', url: `${FS}/399/399669_7386498-hq.mp3`, page: 'https://freesound.org/people/SoundsForHim/sounds/399669/', by: "SoundsForHim", vol: 0.6 },
+  { id: 'correct', kind: 'fx', group: 'app', name: "Верный ответ", icon: '✨', url: `${FS}/335/335908_5865517-hq.mp3`, page: 'https://freesound.org/people/LittleRainySeasons/sounds/335908/', by: "LittleRainySeasons", vol: 0.5 },
+  { id: 'sigh', kind: 'fx', group: 'body', name: "Вздох", icon: '😮‍💨', url: `${FS}/265/265249_4989900-hq.mp3`, page: 'https://freesound.org/people/wjtaylor/sounds/265249/', by: "wjtaylor", vol: 0.5 },
+  { id: 'chirp', kind: 'fx', group: 'nature', name: "Одна птица", icon: '🐦', url: `${FS}/233/233255_2531187-hq.mp3`, page: 'https://freesound.org/people/alegemaate/sounds/233255/', by: "alegemaate", vol: 0.5 },
   { id: 'adhan', kind: 'adhan', name: 'Красивый азан', icon: '🕌', url: 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg', page: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', by: 'Wikimedia Commons' },
   { id: 'adhan_cairo', kind: 'adhan', name: 'Азан в Каире', icon: '🕌', url: `${FS}/683/683120_8105512-hq.mp3`, page: 'https://freesound.org/people/AhmadAiuby/sounds/683120/', by: 'AhmadAiuby' },
   { id: 'adhan_tr', kind: 'adhan', name: 'Азан, Турция', icon: '🕌', url: `${FS}/639/639494_12946258-hq.mp3`, page: 'https://freesound.org/people/sonically_sound/sounds/639494/', by: 'sonically_sound' },
   { id: 'adhan_sea', kind: 'adhan', name: 'Азан у моря', icon: '🕌', url: `${FS}/555/555065_8105512-hq.mp3`, page: 'https://freesound.org/people/AhmadAiuby/sounds/555065/', by: 'AhmadAiuby' },
 ];
 export const sfSound = (id?: string) => SF_SOUNDS.find((z) => z.id === id);
-export const sfVol = (snd?: SfSound) => (snd?.vol && snd.vol > 0 ? Math.min(1, snd.vol) : sfSound(snd?.id)?.kind === 'adhan' ? 0.6 : 0.25);
+export const sfVol = (snd?: SfSound) => (snd?.vol && snd.vol > 0 ? Math.min(1, snd.vol) : sfSound(snd?.id)?.vol || (sfSound(snd?.id)?.kind === 'adhan' ? 0.6 : 0.25));
 export const SF_SUB_STYLES: Record<SfSubStyle, string> = { calm: 'Спокойный', box: 'Плашка', title: 'Заголовок' };
 export const SF_FONTS: Record<SfFont, [string, string]> = { manrope: ['Manrope', "'Manrope', system-ui, sans-serif"], lora: ['Lora', "'Lora', Georgia, serif"], rubik: ['Rubik', "'Rubik', system-ui, sans-serif"] };
 export const SF_SRC: Record<string, string> = { khabar: 'Хабар', blog: 'блог', svc: 'сервис', ayah: 'аят', hadith: 'хадис', day: 'день' };
@@ -65,7 +130,7 @@ export const SF_SHOOT_TYPICAL = 6 * 60;
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { wr?: number; miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
+  script: { wr?: number; fx?: SfFx[]; fx_own?: boolean; miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
     net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
     sound?: SfSound; subs?: SfSubs };
   media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null };
@@ -261,7 +326,7 @@ export const safirMiss = (id: number, net: string, what: 'off' | 'now') => safir
 // ===== «Сценарист» (14.12.2026, mockup /mnt/project-files/safir-writer): Opus writes, Сафир films =====
 export type WrKind = 'reel' | 'reel30' | 'ig' | 'tg';
 export interface WrIdea { title: string; logline: string; hook: string; why: string; power: number }
-export interface WrBeat { t: string; label: string; shot: string; onscreen: string; sound: string; prompt: string }
+export interface WrBeat { t: string; label: string; shot: string; onscreen: string; sound: string; fx?: string; prompt: string }
 export interface WrScript {
   title: string; logline: string; link: string; check: string;
   beats?: WrBeat[]; video_prompt?: string; sound?: string; caption?: string; caption_en?: string; tags?: string[];

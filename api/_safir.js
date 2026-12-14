@@ -15,7 +15,7 @@
 import { safirVideoOk } from './_budget.js';
 import { experimental_startVideo as startVideo, experimental_getVideoStatus as getVideoStatus, generateImage } from 'ai';
 import { put } from '@vercel/blob';
-import { NATURE, SOUNDS, STYLES, FONTS, soundOf, wantsMix, fitLines } from './_safir_mix.js';
+import { NATURE, FX, FX_MAX, bedsText, fxText, STYLES, FONTS, soundOf, wantsMix, fitLines } from './_safir_mix.js';
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
@@ -424,7 +424,8 @@ const SCRIPT_TOOL = {
         },
       },
       video_prompt: { type: 'string', description: 'English prompt for the video model: ONE continuous calm scene with camera movement and light, under the rules, no text' },
-      sound: { type: 'string', enum: [...NATURE, 'none'], description: `A quiet sound of nature laid under the video (never music). Pick the one that fits the scene: ${SOUNDS.filter((x) => x.kind === 'nature').map((x) => `${x.id} = ${x.when}`).join('; ')}. 'none' if nothing fits (an indoor scene without water or window)` },
+      sound: { type: 'string', enum: [...NATURE, 'none'], description: `A quiet background sound laid under the whole video (never music): nature, a place, a home, the weather. Pick the one that fits the scene: ${bedsText()}. 'none' if nothing fits` },
+      fx: { type: 'array', description: `0–4 short sounds at a second of the reel, only where something happens on screen (a tap on the phone, a page turns, a cup is set down, a whoosh at a turn). Never music. Ids: ${fxText()}`, items: { type: 'object', properties: { id: { type: 'string', enum: FX }, at: { type: 'number', description: 'second it starts' } }, required: ['id', 'at'] } },
       subs: { type: 'array', description: 'Captions burnt into the video, Russian: 2–3 short lines shown one after another over the reel (each up to 42 characters, plain words, no emoji, no hashtags, no Arabic script). The last one may name the app section («Living Muslim · время намаза»)', items: { type: 'object', properties: { a: { type: 'number', description: 'start, seconds' }, b: { type: 'number', description: 'end, seconds' }, t: { type: 'string' } }, required: ['a', 'b', 't'] } },
     },
     required: ['title', 'hook', 'caption', 'caption_en', 'tags', 'frames', 'video_prompt', 'sound', 'subs'],
@@ -651,6 +652,11 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nThe link: ${linkFull(d)}\nThe text now:\n${c
 
 // ---------- the sound and the captions of a reel (api/_safir_mix.js) ----------
 /** The sound Сафир picked; a sound the owner chose himself (own) stays when the script is written again. */
+/** Short sounds of a reel: [{id, at}] of the library, inside the reel, at most FX_MAX. */
+export function fxClean(list, dur = 30) {
+  return (Array.isArray(list) ? list : []).filter((f) => FX.includes(f?.id)).map((f) => ({ id: f.id, at: +Math.max(0, Math.min(Number(dur) - 0.3, Number(f.at) || 0)).toFixed(1) }))
+    .sort((a, b) => a.at - b.at).slice(0, FX_MAX);
+}
 function avSound(d, picked) {
   if (d.script?.sound?.own) return d.script.sound;
   return { id: NATURE.includes(picked) ? picked : '' };
@@ -674,7 +680,7 @@ async function mixKeep(d, raw) {
   if (!wantsMix(sc)) return { video: d.media?.raw || d.media?.video, mix: 'none' };
   try {
     const { mixVideo } = await import('./_safir_mix.js');
-    const out = await mixVideo(raw, { sound: sc.sound, subs: sc.subs });
+    const out = await mixVideo(raw, { sound: sc.sound, subs: sc.subs, fx: sc.fx });
     return { video: await keep(`${d.id}-av.mp4`, out, 'video/mp4'), size: out.length, mix: 'ok', mix_at: new Date().toISOString() };
   } catch (e) {
     console.error('safir mix', d.id, e?.message);
@@ -713,7 +719,7 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${as
       try { f.img = await draw(f.prompt, `${d.id}-f${i + 1}`, oidc); cost += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); }
     }
     const script = { title: clip(s.title, 90), hook: clip(s.hook, 300), caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1500), tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 10), frames, video_prompt: clip(s.video_prompt, 1800),
-      sound: avSound(d, s.sound), subs: avSubs(cfg, d, s.subs) };
+      sound: avSound(d, s.sound), subs: avSubs(cfg, d, s.subs), fx: d.script?.fx_own ? d.script.fx : fxClean(s.fx, d.dur) };
     // a text fix of a shot reel keeps the video (the owner can shoot again); a new script needs a new video
     const keepVideo = ask && d.status === 'ready' && d.media?.video && d.script?.video_prompt;
     const media = frames[0]?.img ? { cover: frames[0].img } : {};
@@ -1530,6 +1536,8 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
           own: true,
         };
       }
+      // the short sounds he set by hand (14.12.2026): kept over a new script
+      if (Array.isArray(b.fx)) { script.fx = fxClean(b.fx, Number(d.dur) || 8); script.fx_own = true; }
       const raw = d.media?.raw || d.media?.video || '';
       await upd(secret, d.id, { script, ...(raw ? { media: { raw, mix: 'todo' } } : {}) });
       return res.status(200).json({ ok: true, script: { ...d.script, ...script }, mix: raw ? 'todo' : '' });
@@ -1566,4 +1574,4 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
 }
 
 // «Сценарист» (14.12.2026, api/_safir_writer.js) uses the same helpers: one place for the rules, the drawing and the base
-export const _wr = { rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST, VOICE };
+export const _wr = { fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST, VOICE };

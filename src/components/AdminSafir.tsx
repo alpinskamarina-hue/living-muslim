@@ -12,7 +12,7 @@ import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
 } from '../safir';
-import { sfMissed, safirMiss, SF_NET_NAME, type SfIdea } from '../safir';
+import { sfMissed, safirMiss, SF_NET_NAME, SF_SOUND_GROUP, type SfIdea } from '../safir';
 import { ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
@@ -239,7 +239,7 @@ function Sounds() {
       {SF_SOUNDS.map((z) => (
         <div key={z.id} className="sf-lib-r">
           <button type="button" className="pl" aria-label={`Послушать: ${z.name}`} onClick={() => pv.play(z.id, z.kind === 'adhan' ? 0.6 : 0.5)}>{pv.on === z.id ? '■' : '▶'}</button>
-          <span>{z.icon} {z.name}<small>{z.kind === 'adhan' ? 'азан · только по твоей кнопке · ' : ''}{z.by}</small></span>
+          <span>{z.icon} {z.name}<small>{z.kind === 'adhan' ? 'азан · только по твоей кнопке · ' : z.kind === 'fx' ? `короткий · ${SF_SOUND_GROUP[z.group || ''] || ''} · ` : `фон · ${SF_SOUND_GROUP[z.group || 'nature'] || ''} · `}{z.by}</small></span>
           <em>CC0</em>
           <a href={z.page} target="_blank" rel="noreferrer">источник</a>
         </div>))}
