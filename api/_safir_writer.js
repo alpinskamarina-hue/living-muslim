@@ -13,6 +13,7 @@
 // Data: supabase/safir-writer.sql. Owner: op 'safir' act 'wr_*' (api/_safir.js → wrOwner).
 import { _wr, RULES, VIDEO, DEF_VIDEO, fitDur, estOf, amsterdam, isIgPost } from './_safir.js';
 import { NATURE, FX, bedsText, fxText } from './_safir_mix.js';
+import { SCREEN_IDS, screensText, labelOf } from './_safir_scenes.js';
 import { logUsage } from './_route.js';
 import { askTool } from './_tool.js';
 
@@ -63,7 +64,9 @@ You write at the level of the best screenwriters of Hollywood and the best short
 - Kill weak ideas yourself. Give only the ones you would sign your name under.
 
 WHAT CAN REALLY BE FILMED (be exact, Сафир films it with an AI video model)
-- A reel is ONE continuous shot without cuts (a video model: up to 8 s with Veo, up to 30 s with Seedance). The beats are moments of one camera move or one scene that changes (light, focus, movement); the story is carried by the image, the light, the text on screen and the sound.
+- A reel of 8 s is ONE continuous shot (Veo). A reel of 12–30 s is shot SCENE BY SCENE: each beat is its own shot of 4–8 s that starts from the still frame you describe (so describe every frame fully: place, light, objects, hands, the same table and light through the reel), then they are cut together. The story is carried by the image, the light, the text on screen and the sound.
+- WHAT IS REAL IS OURS, NOT THE MODEL'S. The model only films the mood (hands, a table, tea, light, a city, nature). We lay on top after the shooting: our logo in a corner and an end card of 2 s with the logo, living-muslim.app and «Бесплатно» (never write them into the beats); the NAME of every thing a viewer must recognise («КОРАН · Сура Аль-Мульк», «АЗКАРЫ · Утренние», «СКАНЕР ХАЛЯЛЬ · Living Muslim») — give it in label; and the REAL screen of the app: when a beat shows the app on a phone, set screen to the section and we show our real screenshot in a phone frame (a model never draws a phone screen or an interface). Sections: ${screensText()}.
+- Be concrete like a director: not «человек читает», but «руки открывают Коран на подставке, тёплая лампа слева, пар от чая». A professional reel is specific.
 - Pictures and video have NO text inside: all words are the text on screen that we lay over later.
 - A carousel: 2–5 pictures 4:5 without text; the caption tells the story slide by slide.
 - Sound: never music. Two layers from OUR library, by id:
@@ -127,9 +130,12 @@ const REEL_TOOL = {
             onscreen: { type: 'string', description: 'Russian text on screen, 3–7 words, or empty' },
             sound: { type: 'string', enum: [...NATURE, 'none'], description: 'the background sound of this beat from our library' },
             fx: { type: 'string', enum: [...FX, 'none'], description: 'a short sound at the start of this beat, or none' },
-            prompt: { type: 'string', description: 'English prompt of a still frame of this beat for an image model, under the rules, no text in the picture' },
+            prompt: { type: 'string', description: 'English prompt of a still frame of this beat for an image model, under the rules, no text in the picture. It is the FIRST FRAME of this scene: describe it fully' },
+            move: { type: 'string', description: 'English: the camera and the motion of this beat as its own shot, e.g. «slow push-in, steam rises from the cup»' },
+            name: { type: 'string', description: 'Russian name of the thing to recognise in this beat, «КАТЕГОРИЯ · название» (КОРАН · Сура Аль-Мульк), laid on screen by us; empty if none' },
+            screen: { type: 'string', enum: [...SCREEN_IDS, 'none'], description: 'the section of the app when this beat shows the app on a phone (our real screenshot is shown), else none' },
           },
-          required: ['t', 'label', 'shot', 'onscreen', 'sound', 'fx', 'prompt'],
+          required: ['t', 'label', 'shot', 'onscreen', 'sound', 'fx', 'prompt', 'move', 'name', 'screen'],
         },
       },
       video_prompt: { type: 'string', description: 'English prompt for the video model: ONE continuous shot that goes through all the beats (camera movement, light, what changes), under the rules, no text, no music' },
@@ -203,7 +209,7 @@ export function cleanScript(kind, s) {
   const base = { title: clip(s.title, 90), logline: clip(s.logline, 300), link: LINK_SET.has(s.link) ? s.link : '/', check: clip(s.check, 300) };
   if (kind === 'ig') return { ...base, slides: (s.slides || []).slice(0, 5).map((x) => ({ d: clip(x.d, 300), prompt: clip(x.prompt, 900) })), caption: clip(s.caption, 1900), tags: tags(s.tags, 20) };
   if (kind === 'tg') return { ...base, sura: Number(s.sura) || 0, ayah: Number(s.ayah) || 0, quote: clip(s.quote, 500), paras: (s.paras || []).map((x) => clip(x, 400)).filter(Boolean).slice(0, 5), cta: clip(s.cta, 60), img_prompt: clip(s.img_prompt, 900) };
-  return { ...base, beats: (s.beats || []).slice(0, 6).map((b) => ({ t: clip(b.t, 20), label: clip(b.label, 20), shot: clip(b.shot, 400), onscreen: clip(b.onscreen, 80), sound: snd(b.sound), fx: FX.includes(b.fx) ? b.fx : 'none', prompt: clip(b.prompt, 900) })),
+  return { ...base, beats: (s.beats || []).slice(0, 6).map((b) => ({ t: clip(b.t, 20), label: clip(b.label, 20), shot: clip(b.shot, 400), onscreen: clip(b.onscreen, 80), sound: snd(b.sound), fx: FX.includes(b.fx) ? b.fx : 'none', prompt: clip(b.prompt, 900), move: clip(b.move, 300), name: clip(b.name, 70), screen: SCREEN_IDS.includes(b.screen) ? b.screen : 'none' })),
     video_prompt: clip(s.video_prompt, 1800), sound: snd(s.sound), caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1500), tags: tags(s.tags, 10) };
 }
 const filled = (kind, s) => (kind === 'ig' ? s.slides?.length && s.caption : kind === 'tg' ? s.paras?.length : s.beats?.length && s.video_prompt);
@@ -306,7 +312,7 @@ export function itemOf(row, s, { at, plats, cfg = {} }) {
   const day = amsterdam(new Date(at)).day;
   const script = row.kind === 'ig' ? { fmt: 'ig', caption: s.caption, caption_en: '', tags: s.tags, slides: s.slides.map((x) => ({ ...x, img: '' })) }
     : row.kind === 'tg' ? {}
-      : { title: s.title, hook: s.beats[0]?.shot || '', caption: s.caption, caption_en: s.caption_en, tags: s.tags, frames: s.beats.map((b) => ({ t: b.t, d: `${b.shot}${b.onscreen ? ` · На экране: «${b.onscreen}»` : ''}`, prompt: b.prompt, img: '' })), video_prompt: s.video_prompt };
+      : { title: s.title, hook: s.beats[0]?.shot || '', caption: s.caption, caption_en: s.caption_en, tags: s.tags, frames: s.beats.map((b) => ({ t: b.t, d: `${b.shot}${b.onscreen ? ` · На экране: «${b.onscreen}»` : ''}`, prompt: b.prompt, move: b.move || '', label: labelOf(b.name), screen: SCREEN_IDS.includes(b.screen) ? b.screen : '', img: '' })), video_prompt: s.video_prompt, ...(dur >= 12 ? { scenes_on: true } : {}) };
   script.wr = row.id;
   return {
     week: mondayOf(day), at: new Date(at).toISOString(), kind, plats, script, status: 'script',
@@ -353,12 +359,12 @@ export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [
   // the frames, the slides or the picture: drawn now from his storyboard (≈ 2 cents each); the text stays his
   try {
     if (d.kind === 'reel') {
-      for (const [i, f] of d.script.frames.entries()) { try { f.img = await draw(f.prompt, `${iid}-f${i + 1}`, oidc); usd += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); } }
+      for (const [i, f] of d.script.frames.entries()) { if (f.screen) continue; try { f.img = await draw(f.prompt, `${iid}-f${i + 1}`, oidc); usd += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); } }
       const subs = avSubs(cfg, d, subsOf(s.beats, d.dur));
       d.script.sound = avSound(d, s.sound);
       d.script.subs = subs;
       d.script.fx = fxOfBeats(s.beats, d.dur);
-      await upd(secret, iid, { script: d.script, add_cost: usd, media: d.script.frames[0]?.img ? { cover: d.script.frames[0].img } : {} });
+      await upd(secret, iid, { script: d.script, add_cost: usd, media: d.script.frames.find((f) => f.img) ? { cover: d.script.frames.find((f) => f.img).img } : {} });
     } else if (isIgPost(d)) {
       for (const [i, f] of d.script.slides.entries()) { try { f.img = await draw(f.prompt, `${iid}-s${i + 1}`, oidc, '4:5'); usd += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); } }
       await upd(secret, iid, { script: d.script, add_cost: usd, media: { img: d.script.slides.find((x) => x.img)?.img || '' } });

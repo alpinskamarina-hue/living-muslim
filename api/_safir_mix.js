@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile, access, copyFile, chmod } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { END_DUR } from './_safir_scenes.js';
 import path from 'node:path';
 
 const FS = 'https://cdn.freesound.org/previews';
@@ -119,7 +120,7 @@ export function fitLines(lines, dur) {
     return { a, b, t: l.t };
   }).filter((l) => l.b > l.a);
 }
-export function assOf(subs, dur, W = 720, H = 1280) {
+export function assOf(subs, dur, W = 720, H = 1280, { labels = [], end = null } = {}) {
   const f = FONTS[subs?.font] || FONTS.manrope;
   const st = STYLES.includes(subs?.style) ? subs.style : 'box';
   const k = H / 1280;
@@ -129,8 +130,18 @@ export function assOf(subs, dur, W = 720, H = 1280) {
     box: { size: 48, fore: '&H001C212B', out: '&H14F0F8FF', back: '&H14F0F8FF', border: 3, outline: 10, shadow: 0, align: 2, mv: 240 },
     title: { size: 66, fore: '&H00FFFFFF', out: '&H00201810', back: '&H80000000', border: 1, outline: 1.5, shadow: 3, align: 8, mv: 170 },
   }[st];
-  const lines = fitLines(subs?.lines, dur);
-  return { lines, text: `[Script Info]
+  const lines = subs?.on ? fitLines(subs?.lines, dur) : [];
+  const lab = (Array.isArray(labels) ? labels : []).filter((l) => l && l.t && l.b > l.a);
+  const fl = FONTS.manrope;
+  // the name of a thing (bottom left, above the captions): a parchment box, the small word in garnet
+  const labEv = lab.map((l) => `Dialogue: 1,${ts(l.a)},${ts(l.b)},L,,0,0,0,,{\\fad(200,200)}${l.k ? `{\\c&H431D7A&\\fs${Math.round(22 * k)}}${assText(l.k)}\\N{\\c&H2B211C&\\fs${Math.round(34 * k)}}` : ''}${assText(l.t)}`);
+  // the end card: the words under the logo (the logo itself is laid by ffmpeg)
+  const endEv = end ? [
+    `Dialogue: 2,${ts(end.a)},${ts(end.b)},E,,0,0,0,,{\\an5\\pos(${Math.round(W / 2)},${Math.round(H * 0.56)})\\fad(250,0)}Living Muslim`,
+    `Dialogue: 2,${ts(end.a)},${ts(end.b)},E,,0,0,0,,{\\an5\\pos(${Math.round(W / 2)},${Math.round(H * 0.61)})\\fs${Math.round(30 * k)}\\fad(250,0)}living-muslim.app`,
+    ...(end.t ? [`Dialogue: 2,${ts(end.a)},${ts(end.b)},B,,0,0,0,,{\\an5\\pos(${Math.round(W / 2)},${Math.round(H * 0.67)})\\fad(250,0)}${assText(end.t)}`] : []),
+  ] : [];
+  return { lines, n: lines.length + lab.length + endEv.length, text: `[Script Info]
 ScriptType: v4.00+
 PlayResX: ${W}
 PlayResY: ${H}
@@ -140,10 +151,13 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: S,${f.name},${Math.round(S.size * k)},${S.fore},${S.fore},${S.out},${S.back},${f.bold},${f.italic},0,0,100,100,0,0,${S.border},${S.outline},${S.shadow},${S.align},${Math.round(64 * k)},${Math.round(64 * k)},${Math.round(S.mv * k)},1
+Style: L,${fl.name},${Math.round(34 * k)},&H002B211C,&H002B211C,&H0AF0FAFF,&H0AF0FAFF,0,0,0,0,100,100,0,0,3,9,0,1,${Math.round(40 * k)},${Math.round(40 * k)},${Math.round(440 * k)},1
+Style: E,${fl.name},${Math.round(56 * k)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1
+Style: B,${fl.name},${Math.round(30 * k)},&H001C212B,&H001C212B,&H007AC2F2,&H007AC2F2,0,0,0,0,100,100,0,0,3,10,0,5,0,0,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-${lines.map((l) => `Dialogue: 0,${ts(l.a)},${ts(l.b)},S,,0,0,0,,{\\fad(250,250)}${assText(l.t)}`).join('\n')}
+${[...lines.map((l) => `Dialogue: 0,${ts(l.a)},${ts(l.b)},S,,0,0,0,,{\\fad(250,250)}${assText(l.t)}`), ...labEv, ...endEv].join('\n')}
 ` };
 }
 
@@ -184,8 +198,9 @@ async function fetchBuf(url) {
   return Buffer.from(await r.arrayBuffer());
 }
 
-/** Does this item need a mix at all: a sound or captions. */
-export const wantsMix = (sc) => Boolean(soundOf(sc?.sound?.id) || fxOf(sc).length || (sc?.subs?.on && (sc.subs.lines || []).some((l) => String(l?.t || '').trim())));
+/** Does this item need a mix at all: a sound, short sounds, captions, names of things, the logo or the end card. */
+export const wantsMix = (sc, brand = null, labels = []) => Boolean(soundOf(sc?.sound?.id) || fxOf(sc).length || (sc?.subs?.on && (sc.subs.lines || []).some((l) => String(l?.t || '').trim())) || (labels || []).length || (brand && (brand.logo !== 'off' || brand.end)));
+export const LOGO = path.join(FONT_DIR, 'logo.png');
 /** Short sounds at a second of the reel (14.12.2026: a tap, a page, a whoosh): script.fx [{id, at, vol?}], at most 8. */
 export const FX_MAX = 8;
 export function fxOf(sc, dur = 600) {
@@ -197,15 +212,24 @@ export function fxOf(sc, dur = 600) {
  * raw video (Buffer) + script.sound + script.subs → mp4 Buffer (H.264 + AAC).
  * getSound(url) can be swapped in tests; by default the recording is fetched from its CC0 source.
  */
-export async function mixVideo(raw, { sound, subs, fx } = {}, { getSound = fetchBuf } = {}) {
+export async function mixVideo(raw, { sound, subs, fx, brand = null, labels = [] } = {}, { getSound = fetchBuf } = {}) {
   const bin = await ffmpegBin();
   const dir = await mkdtemp(path.join(tmpdir(), 'safir-'));
   try {
     const vin = path.join(dir, 'in.mp4');
     await writeFile(vin, raw);
-    const { dur, w, h } = await probe(bin, vin);
+    const { dur, w: w0, h: h0 } = await probe(bin, vin);
     if (!dur) throw new Error('mix: no video');
+    // even sizes for H.264; the end card of the brand makes the reel 2 s longer
+    const w = w0 - (w0 % 2);
+    const h = h0 - (h0 % 2);
+    const logo = brand && brand.logo !== 'off';
+    const endD = brand?.end ? END_DUR : 0;
+    const total = dur + endD;
     const args = ['-hide_banner', '-y', '-i', vin];
+    let nIn = 1;
+    const logoIn = (logo || endD) ? nIn++ : -1;
+    if (logoIn > 0) args.push('-loop', '1', '-framerate', '30', '-t', total.toFixed(2), '-i', LOGO);
     const s = soundOf(sound?.id);
     let af = null;
     if (s) {
@@ -213,16 +237,17 @@ export async function mixVideo(raw, { sound, subs, fx } = {}, { getSound = fetch
       await writeFile(ain, await getSound(s.url));
       if (s.kind === 'nature') args.push('-stream_loop', '-1');
       args.push('-i', ain);
+      const sIn = nIn++;
       const v = volOf(sound).toFixed(2);
-      const outAt = Math.max(0, dur - (s.kind === 'adhan' ? 1.5 : 1)).toFixed(2);
+      const outAt = Math.max(0, total - (s.kind === 'adhan' ? 1.5 : 1)).toFixed(2);
       // the adhan starts at its first word (silence cut), the nature sound fades in; both fade out at the end
-      af = `[1:a]${s.kind === 'adhan' ? 'silenceremove=start_periods=1:start_threshold=-38dB:start_silence=0.1,' : ''}aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${dur.toFixed(2)},asetpts=N/SR/TB,volume=${v},afade=t=in:d=${s.kind === 'adhan' ? 0.3 : 1},afade=t=out:st=${outAt}:d=${s.kind === 'adhan' ? 1.5 : 1}[a]`;
+      af = `[${sIn}:a]${s.kind === 'adhan' ? 'silenceremove=start_periods=1:start_threshold=-38dB:start_silence=0.1,' : ''}aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${total.toFixed(2)},asetpts=N/SR/TB,volume=${v},afade=t=in:d=${s.kind === 'adhan' ? 0.3 : 1},afade=t=out:st=${outAt}:d=${s.kind === 'adhan' ? 1.5 : 1}[a]`;
     }
     // short sounds on top, each at its second (a tap, a page, a whoosh): at most 4 s each, louder than the bed
     const shots = fxOf({ fx }, dur - 0.1);
     if (shots.length) {
       const legs = [];
-      let k = s ? 2 : 1;
+      let k = nIn;
       if (af) { af = af.replace(/\[a\]$/, '[bed]'); legs.push('[bed]'); }
       for (const [i, f] of shots.entries()) {
         const z = soundOf(f.id);
@@ -234,23 +259,113 @@ export async function mixVideo(raw, { sound, subs, fx } = {}, { getSound = fetch
         af = `${af ? `${af};` : ''}[${k}:a]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:4,asetpts=N/SR/TB,volume=${vol},afade=t=out:st=3.6:d=0.4,adelay=${ms}|${ms}[f${i}]`;
         legs.push(`[f${i}]`);
         k++;
+        nIn++;
       }
-      af += `;${legs.join('')}amix=inputs=${legs.length}:duration=longest:normalize=0,apad,atrim=0:${dur.toFixed(2)}[a]`;
+      af += `;${legs.join('')}amix=inputs=${legs.length}:duration=longest:normalize=0,apad,atrim=0:${total.toFixed(2)}[a]`;
     }
-    const ass = subs?.on ? assOf(subs, dur, w, h) : null;
-    let vf = null;
-    if (ass?.lines.length) {
+    const ass = assOf(subs, dur, w, h, { labels, end: endD ? { a: dur, b: total, t: brand.end_t } : null });
+    // the picture: the reel (+ the logo in a corner) → (+ the end card: the logo big on green) → the words on top
+    const vs = [`[0:v]scale=${w}:${h},setsar=1,fps=30,format=yuv420p[v0]`];
+    let cur = '[v0]';
+    if (logo && endD) vs.push(`[${logoIn}:v]split=2[lgA][lgB]`);
+    const lgA = logo && endD ? '[lgA]' : `[${logoIn}:v]`;
+    const lgB = logo && endD ? '[lgB]' : `[${logoIn}:v]`;
+    if (logo) {
+      const lw = Math.round(w * 0.1) - (Math.round(w * 0.1) % 2);
+      const m = Math.round(w * 0.035);
+      vs.push(`${lgA}scale=${lw}:${lw},format=rgba,colorchannelmixer=aa=0.92[lg]`, `${cur}[lg]overlay=${brand.logo === 'tl' ? m : `W-w-${m}`}:${m}:shortest=1[v1]`);
+      cur = '[v1]';
+    }
+    if (endD) {
+      const ew = Math.round(w * 0.26) - (Math.round(w * 0.26) % 2);
+      vs.push(`color=c=0x1e4d3a:s=${w}x${h}:r=30:d=${endD.toFixed(2)},format=yuv420p[ec]`, `${lgB}trim=0:${endD.toFixed(2)},setpts=PTS-STARTPTS,scale=${ew}:${ew}[lb]`,
+        `[ec][lb]overlay=(W-w)/2:H*0.36:shortest=1,format=yuv420p,setsar=1[e1]`, `${cur}[e1]concat=n=2:v=1:a=0[v2]`);
+      cur = '[v2]';
+    }
+    if (ass.n) {
       const af2 = path.join(dir, 'subs.ass');
       await writeFile(af2, ass.text);
-      vf = `[0:v]ass=${af2}:fontsdir=${FONT_DIR}[v]`;
-    }
+      vs.push(`${cur}ass=${af2}:fontsdir=${FONT_DIR}[v]`);
+    } else vs.push(`${cur}null[v]`);
+    const vf = vs.join(';');
     const filters = [vf, af].filter(Boolean);
-    if (filters.length) args.push('-filter_complex', filters.join(';'));
-    args.push('-map', vf ? '[v]' : '0:v:0');
+    args.push('-filter_complex', filters.join(';'));
+    args.push('-map', '[v]');
     if (af) args.push('-map', '[a]');
-    args.push(...(vf ? ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p'] : ['-c:v', 'copy']));
+    args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p');
     if (af) args.push('-c:a', 'aac', '-b:a', '128k');
-    args.push('-t', dur.toFixed(2), '-movflags', '+faststart', path.join(dir, 'out.mp4'));
+    args.push('-t', total.toFixed(2), '-movflags', '+faststart', path.join(dir, 'out.mp4'));
+    await run(bin, args);
+    return await readFile(path.join(dir, 'out.mp4'));
+  } finally { await rm(dir, { recursive: true, force: true }).catch(() => {}); }
+}
+
+// ---------- a reel in scenes (14.12.2026) ----------
+/** A real screenshot of the app in a phone frame on the green of the brand: a still 720×1280 PNG. */
+export async function screenCard(shot, W = 720, H = 1280) {
+  const sharp = (await import('sharp')).default;
+  // the phone has the shape of the screenshot (no part of the screen is cut), at most 84 % of the height
+  const meta = await sharp(shot).metadata();
+  const ratio = meta.width && meta.height ? meta.height / meta.width : 2.16;
+  const b = Math.round(W * 0.022);
+  let pw = Math.round(W * 0.7);
+  let ph = Math.round((pw - b * 2) * ratio + b * 2);
+  if (ph > H * 0.84) { ph = Math.round(H * 0.84); pw = Math.round((ph - b * 2) / ratio + b * 2); }
+  const sw = pw - b * 2;
+  const sh = ph - b * 2;
+  const r = Math.round(W * 0.07);
+  const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#1e4d3a"/><stop offset="1" stop-color="#2e6b4a"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><rect x="${(W - pw) / 2 + 6}" y="${(H - ph) / 2 + 14}" width="${pw}" height="${ph}" rx="${r}" fill="#000" opacity=".28"/><rect x="${(W - pw) / 2}" y="${(H - ph) / 2}" width="${pw}" height="${ph}" rx="${r}" fill="#111"/></svg>`);
+  const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${sw}" height="${sh}"><rect width="${sw}" height="${sh}" rx="${r - b}" fill="#fff"/></svg>`);
+  const scr = await sharp(shot).resize(sw, sh, { fit: 'cover', position: 'top' }).composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
+  return sharp(bg).composite([{ input: scr, left: Math.round((W - pw) / 2) + b, top: Math.round((H - ph) / 2) + b }]).png().toBuffer();
+}
+/** A picture (PNG/JPEG of any size) → JPEG 720×1280 for the first frame of a scene. */
+export async function frameJpeg(img, W = 720, H = 1280) {
+  const sharp = (await import('sharp')).default;
+  return sharp(img).resize(W, H, { fit: 'cover' }).jpeg({ quality: 88 }).toBuffer();
+}
+/** The last frame of a video (JPEG): the first frame of the next shot, so the light and the table stay the same. */
+export async function lastFrame(video) {
+  const bin = await ffmpegBin();
+  const dir = await mkdtemp(path.join(tmpdir(), 'safir-lf-'));
+  try {
+    const vin = path.join(dir, 'in.mp4');
+    await writeFile(vin, video);
+    await run(bin, ['-hide_banner', '-y', '-sseof', '-0.15', '-i', vin, '-frames:v', '1', '-q:v', '3', path.join(dir, 'last.jpg')], 60000);
+    return await readFile(path.join(dir, 'last.jpg'));
+  } finally { await rm(dir, { recursive: true, force: true }).catch(() => {}); }
+}
+/**
+ * The scenes → one raw video (H.264, 720×1280, 30 fps, no sound): parts [{video: Buffer, cut: [a, b]} | {still: PNG, len}].
+ * A still (a screen of the app) moves slowly (a soft push-in), so it looks filmed.
+ */
+export async function assembleScenes(parts, W = 720, H = 1280) {
+  if (!parts.length) throw new Error('scenes: none');
+  const bin = await ffmpegBin();
+  const dir = await mkdtemp(path.join(tmpdir(), 'safir-sc-'));
+  try {
+    const args = ['-hide_banner', '-y'];
+    const fs = [];
+    for (const [i, p] of parts.entries()) {
+      if (p.video) {
+        const f = path.join(dir, `s${i}.mp4`);
+        await writeFile(f, p.video);
+        const { dur } = await probe(bin, f);
+        const a = Math.max(0, Number(p.cut?.[0]) || 0);
+        const e = Math.max(a + 0.5, (dur || 4) - Math.max(0, Number(p.cut?.[1]) || 0));
+        args.push('-i', f);
+        fs.push(`[${i}:v]trim=start=${a.toFixed(2)}:end=${e.toFixed(2)},setpts=PTS-STARTPTS,scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=30,format=yuv420p[p${i}]`);
+      } else {
+        const f = path.join(dir, `s${i}.png`);
+        await writeFile(f, p.still);
+        const len = Math.max(1, Number(p.len) || 4);
+        const n = Math.round(len * 30);
+        args.push('-loop', '1', '-framerate', '30', '-t', len.toFixed(2), '-i', f);
+        fs.push(`[${i}:v]scale=${W * 2}:${H * 2},zoompan=z='1+0.05*on/${n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=30,setsar=1,format=yuv420p[p${i}]`);
+      }
+    }
+    fs.push(`${parts.map((_, i) => `[p${i}]`).join('')}concat=n=${parts.length}:v=1:a=0[v]`);
+    args.push('-filter_complex', fs.join(';'), '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(dir, 'out.mp4'));
     await run(bin, args);
     return await readFile(path.join(dir, 'out.mp4'));
   } finally { await rm(dir, { recursive: true, force: true }).catch(() => {}); }
