@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-16",
+   "decided": "2026-12-14T06:02:21.416497+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/taravih-namaz.md",
+   "slug": "taravih-namaz",
+   "status": "approved",
+   "title": "Таравих намаз: как читать и сколько ракаатов"
+  },
+  {
+   "date": "2026-12-16",
+   "decided": "2026-12-14T06:02:21.794643+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/how-to-pray-taraweeh.md",
+   "slug": "how-to-pray-taraweeh",
+   "status": "approved",
+   "title": "How to Pray Taraweeh: Rakats, Steps and Timing"
+  },
+  {
    "date": "2026-12-15",
    "decided": "2026-12-13T05:48:12.910841+00:00",
    "lang": "ru",
@@ -10,6 +32,17 @@
    "slug": "chto-narushaet-post",
    "status": "approved",
    "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-14T06:06:42.606295+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/kibla.md",
+   "slug": "kibla",
+   "status": "approved",
+   "title": "Кибла: как найти направление на Каабу"
   },
   {
    "date": "2026-12-15",
@@ -23,10 +56,21 @@
    "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
   },
   {
+   "date": "2026-12-15",
+   "decided": "2026-12-14T06:06:42.787615+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/qibla-direction.md",
+   "slug": "qibla-direction",
+   "status": "approved",
+   "title": "Qibla Direction: How to Find the Direction of the Kaaba"
+  },
+  {
    "date": "2026-12-14",
    "decided": "2026-12-13T05:53:24.292641+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/kak-derzhat-post-ramadan.md",
    "slug": "kak-derzhat-post-ramadan",
@@ -37,7 +81,7 @@
    "date": "2026-12-14",
    "decided": "2026-12-13T05:53:24.677158+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/ramadan-fasting-rules.md",
    "slug": "ramadan-fasting-rules",
@@ -247,7 +291,7 @@
   {
    "from": "Рашид (SEO и GEO)",
    "id": "tmxfyk38e0",
-   "result": "",
+   "result": "Статьи «Рамадан 2027: когда начало и конец» среди вышедших нет. А запрос «1st ramadan 2027 date» уже на позиции 12.5.",
    "sent": "2026-12-09T10:01:04.094Z",
    "status": "todo",
    "task": "Предложить статью-ответ «Рамадан 2027: когда начало и конец» с блоком «Коротко» на русском и английском.",
@@ -256,7 +300,7 @@
   {
    "from": "Рашид (SEO и GEO)",
    "id": "r53nkev",
-   "result": "",
+   "result": "Из 5 тем (умра, халяль-сканер, трекер, азкары, how to start praying) не вышла ни одна. Вышли статьи о Рамадане, кибле и Аятуль-Курси.",
    "sent": "2026-12-07T20:48:01.589Z",
    "status": "todo",
    "task": "Взять темы, где сильного бренда в ответах нет: «Чек-лист для первой умры», «Как проверить, халяль ли продукт, по штрихкоду», «Трекер привычек для мусульман», «Утренние и вечерние азкары», «how to start praying salah as a beginner». Каждую статью делать на RU и EN (/en/blog). Обязательно: блок «Корот",
