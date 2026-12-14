@@ -73,6 +73,9 @@ export const VIDEO = {
 };
 export const DEF_VIDEO = 'google/veo-3.1-lite-generate-001';
 const IMG_MODEL = 'bytedance/seedream-5.5';
+/** ByteDance puts its "AI generated" plate in the bottom-right corner unless watermark: false (an option the provider offers).
+ *  The labels the networks ask for themselves (IG/FB «AI info», YouTube «altered content») are not touched. */
+export const NO_MARK = { bytedance: { watermark: false } };
 const IMG_COST = 0.02;
 /** A duration the model accepts. */
 export function fitDur(model, dur) {
@@ -167,7 +170,7 @@ export function igCaption(d) {
 /** One frame of the storyboard (9:16) → its public URL. */
 async function draw(prompt, name, oidc, ratio = '9:16') {
   gwAuth(oidc);
-  const gen = (rt) => generateImage({ model: IMG_MODEL, prompt: `${clip(prompt, 900)}\n${rt === '1:1' ? 'Square' : 'Vertical'} ${rt}, soft natural light, cinematic, the main subject in the centre, no text, no letters.\n${RULES}`, aspectRatio: rt, maxRetries: 1, abortSignal: AbortSignal.timeout(90000) });
+  const gen = (rt) => generateImage({ model: IMG_MODEL, prompt: `${clip(prompt, 900)}\n${rt === '1:1' ? 'Square' : 'Vertical'} ${rt}, soft natural light, cinematic, the main subject in the centre, no text, no letters.\n${RULES}`, aspectRatio: rt, providerOptions: NO_MARK, maxRetries: 1, abortSignal: AbortSignal.timeout(90000) });
   let r;
   // Instagram feed is 4:5; if the model does not take it, 3:4 (cut to 4:5 when it goes out)
   try { r = await gen(ratio); } catch (e) { if (ratio !== '4:5' || !/aspect|ratio|size|invalid/i.test(String(e?.message))) throw e; r = await gen('3:4'); }
