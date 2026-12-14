@@ -735,15 +735,15 @@ ${JSON.stringify(input).slice(0, 60000)}` }],
  * so no key leaves the server. Vercel Pro keeps runtime logs for a day; the morning summary itself stays in hakim_reports.
  * Only technical facts: no names, emails or message texts of people.
  */
-async function claudeDigest(secret, day, { text, k, state, openInc, incidents, commits, gaps, bill, blogData }) {
-  const since = Date.now() - 26 * 3600 * 1000;
-  const errors = (await rpc('lm_hakim_errs', { p_secret: secret, p_hours: 26 }).catch(() => null)) || [];
+async function claudeDigest(secret, day, { text, k, state, openInc, incidents, commits, gaps, bill, blogData, tag = 'hakim-claude', hours = 26 }) {
+  const since = Date.now() - hours * 3600 * 1000;
+  const errors = (await rpc('lm_hakim_errs', { p_secret: secret, p_hours: hours }).catch(() => null)) || [];
   // Рашид's technical tasks (SEO): Claude does them like a fix, through a test link and the owner's «выложи». Taking them here = «Взял».
   // 09.12.2026 (схема команды): only what Хаким passed on («КОД: да») or left unanswered for 12 hours (api/_rashid_tasks.js).
   const rashid = await claudeTasks(secret).catch(() => []);
   const coded = [];
   const d = {
-    day,
+    day, review: tag === 'hakim-claude' ? 'morning' : 'evening', window_hours: hours,
     summary_for_owner: text,
     people_yesterday: k?.people, errors_yesterday: k?.errors,
     open_incidents: (openInc || []).map((i) => ({ k: i.k, title: i.title, level: i.level, info: i.info, opened: i.opened })),
@@ -765,11 +765,31 @@ async function claudeDigest(secret, day, { text, k, state, openInc, incidents, c
   const json = JSON.stringify(d);
   // Log lines stay well under Vercel's per-line limit: 3500 characters each, numbered so the reader can join them.
   const parts = json.match(/[\s\S]{1,3500}/g) || [];
-  parts.forEach((x, i) => console.log(`[hakim-claude ${i + 1}/${parts.length}] ${x}`));
+  parts.forEach((x, i) => console.log(`[${tag} ${i + 1}/${parts.length}] ${x}`));
   return parts.length;
 }
 
-/** Minute cron from api/push-tick.js: checks every 15 minutes, the summary from 07:00 Amsterdam. */
+/** The two reviews of Claude a day (14.12.2026, Ильгиз: «чтобы кольцо замкнулось»): 07:37 the morning one, 18:07 the evening one (Amsterdam). */
+export const REVIEWS = ['07:37', '18:07'];
+
+/**
+ * The evening «отчёт для Claude» (17:55 Amsterdam): what happened since the morning review (11 hours) and the code tasks
+ * given during the day. Claude reads it at 18:07 (lines «[hakim-claude-pm i/n]»): checks the morning fixes, takes the new tasks,
+ * and says the result of the day. No model call here: only facts, so it costs nothing.
+ */
+export async function hakimEvening(secret) {
+  const a = amsterdam();
+  const data = await rpc('lm_hakim_data', { p_secret: secret, p_days: 2 });
+  if (!data) return 'no secret';
+  const state = data.state || {};
+  const openInc = (state.open || []).filter((i) => i.level !== 'quiet');
+  const since = new Date(Date.now() - 11 * 3600 * 1000).toISOString();
+  const [commits, gaps] = await Promise.all([commitsSince(since).catch(() => []), registryGaps().catch(() => ({ pages: [], sql: [] }))]);
+  const n = await claudeDigest(secret, a.day, { text: null, k: null, state, openInc, incidents: data.incidents, commits, gaps, bill: null, blogData: null, tag: 'hakim-claude-pm', hours: 11 });
+  return `evening digest ${n}`;
+}
+
+/** Minute cron from api/push-tick.js: checks every 15 minutes, the summary from 07:00 Amsterdam, the evening digest at 17:55. */
 export async function hakimCron(secret, client, oidc) {
   const a = amsterdam();
   const out = [];
@@ -777,6 +797,7 @@ export async function hakimCron(secret, client, oidc) {
   // «Оплаты»: one picture a day from 06:30, before the morning summary (api/_billing.js).
   if (a.hh >= 6 && a.hh < 12 && (a.hh > 6 || a.mm >= 30) && a.mm % 15 === 4) out.push(await billingRound(secret, oidc).catch((e) => `billing error: ${String(e?.message || e).slice(0, 120)}`));
   if (a.hh >= 7 && a.hh < 12 && a.mm % 15 === 10) out.push(await hakimMorning(secret, client).catch((e) => `morning error: ${String(e?.message || e).slice(0, 120)}`));
+  if (a.hh === 17 && a.mm === 55) out.push(await hakimEvening(secret).catch((e) => `evening error: ${String(e?.message || e).slice(0, 120)}`));
   return out.join('; ') || 'skip';
 }
 

@@ -150,7 +150,7 @@ Never promise an action that is not in this list («буду пересылат�
 export const taskRules = (accept = false, agent = '') => `THIS MESSAGE IS A TASK the owner put on your list, not a chat line. Do it now with what you have: your own data and <live_checks> (the server checked them a moment ago, they are facts).
 ${canLine(agent)}
 - If it is a question or «проверь и ответь»: check and answer him yourself, in your own voice. First line: the answer in one sentence (да / нет / частично, with the key fact). Then 2–5 short «- » lines: what exactly you checked and what you saw (numbers, dates, names of keys or files). Then, if needed, one line on what he should do and where.
-${agent === 'hakim' ? `- You are the technical director: every code task of the team reaches Claude only through you (09.12.2026). If it can only be done by changing code, the database or the settings of the site: say in one or two sentences what exactly must be done and that you passed it to Claude for the morning review (07:37 Amsterdam), who will send him a test link. Then put on the very last line exactly «КОД: да».
+${agent === 'hakim' ? `- You are the technical director: every code task of the team reaches Claude only through you (09.12.2026). If it can only be done by changing code, the database or the settings of the site: say in one or two sentences what exactly must be done and that you passed it to Claude for the nearest review (07:37 or 18:07 Amsterdam, twice a day), who will send him a test link. Then put on the very last line exactly «КОД: да».
 - If the same work is already on the list (<open_tasks> below, same page or the same fix): say so in one sentence and put on the very last line exactly «ДУБЛЬ: <that id>». No Claude.
 - If it needs no code (a key in Vercel, a button, a check that is fine now): answer and close it yourself, no «КОД».` : `- If it can only be done by changing code, the database or the settings of the site: you do not change them. Say in one or two sentences what you found and that you passed it to Хаким, the technical director (he decides whether Claude takes it). Then put on the very last line exactly «КОД: да».`}
 - If he must press or set something himself (a key in Vercel, a button in «Штаб»), say exactly where.
@@ -170,7 +170,7 @@ export async function claudeTasks(secret, now = Date.now()) {
   const out = list.filter((x) => (x.st === 'ok' || x.st === 'took') && (x.code || stale(x)));
   if (list.some(stale)) {
     const iso = new Date(now).toISOString();
-    const next = list.map((x) => (stale(x) ? { ...x, st: 'took', took: iso, code: true, by: 'Claude получил в утреннем разборе (Хаким не ответил за 12 ч)' } : x));
+    const next = list.map((x) => (stale(x) ? { ...x, st: 'took', took: iso, code: true, by: 'Claude получил в разборе (Хаким не ответил за 12 ч)' } : x));
     await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: next } }], p_st: {} }).catch(() => null);
   }
   return out;

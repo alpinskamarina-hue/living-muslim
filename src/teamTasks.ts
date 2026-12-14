@@ -27,19 +27,21 @@ export const tkLive = (x: RsTask) => x.pr?.st === 'live';
 export const tkPrevUrl = (x: RsTask) => (x.pr?.prev ? `${x.pr.prev.replace(/\/$/, '')}${x.pr.path || '/'}` : '');
 /** The page on the site. */
 export const tkLiveUrl = (x: RsTask) => `https://living-muslim.app${x.pr?.path || x.url || '/'}`;
-/** When the morning review takes a task given to Claude: the first 07:37 Amsterdam after it was given. */
+/** When Claude's review takes a task given to Claude: the first 07:37 or 18:07 Amsterdam after it was given (14.12.2026: twice a day). */
+const REVIEWS: [number, number][] = [[7, 37], [18, 7]];
 export function tkReviewAt(x: RsTask): { t: string; now: boolean } {
   const from = Date.parse(x.ans_at || x.took || x.sent || x.at);
-  // 07:37 Amsterdam on the day of `from` (Amsterdam is UTC+1 in winter, UTC+2 in summer)
-  const at = (d: number) => {
+  // hh:mm Amsterdam on the day of `d` (Amsterdam is UTC+1 in winter, UTC+2 in summer)
+  const at = (d: number, hh: number, mm: number) => {
     const day = new Date(d).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
-    for (const off of [1, 2]) { const t = Date.parse(`${day}T${String(7 - off).padStart(2, '0')}:37:00Z`); if (new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }) === '07:37') return t; }
-    return Date.parse(`${day}T06:37:00Z`);
+    const want = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    for (const off of [1, 2]) { const t = Date.parse(`${day}T${String(hh - off).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00Z`); if (new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }) === want) return t; }
+    return Date.parse(`${day}T${String(hh - 1).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00Z`);
   };
-  let t = at(from);
-  if (t < from) t = at(from + DAY);
-  if (Date.now() >= t) return { t: 'Claude делает · пришлёт тестовую ссылку', now: true };
-  return { t: `У Claude · возьмёт ${amsDay(t) === amsDay(Date.now()) ? 'сегодня' : 'завтра'} в 07:37`, now: false };
+  const next = [0, DAY].flatMap((add) => REVIEWS.map(([h, m]) => at(from + add, h, m))).filter((t) => t >= from).sort((p, q) => p - q)[0];
+  if (Date.now() >= next) return { t: 'Claude делает · пришлёт тестовую ссылку', now: true };
+  const hm = new Date(next).toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' });
+  return { t: `У Claude · возьмёт ${amsDay(next) === amsDay(Date.now()) ? 'сегодня' : 'завтра'} в ${hm}`, now: false };
 }
 
 export function tkCol(x: RsTask): TkCol {
@@ -149,7 +151,7 @@ export function tkPath(x: RsTask): TkStep[] {
   else if (x.took && x.st !== 'ok') out.push({ t: `${n} ${she ? 'взяла' : 'взял'} в работу`, sub: x.by, at: x.took, k: 'done' });
   if (x.hakim && !x.code) out.push({ t: `${she ? 'Передала' : 'Передал'} Хакиму: нужен код`, sub: 'Хаким решит, отдать ли Claude', at: x.ans_at || x.took, k: 'done' });
   if (x.dup) out.push({ t: 'Хаким: такая задача уже есть', sub: `дубль ${x.dup}`, at: x.done, k: 'done' });
-  if (x.code || x.pr) out.push({ t: x.to === 'hakim' ? 'Хаким передал Claude в утренний разбор' : `${she ? 'Передала' : 'Передал'} Claude в утренний разбор`, at: x.ans_at || x.took, k: 'done' });
+  if (x.code || x.pr) out.push({ t: x.to === 'hakim' ? 'Хаким передал Claude в ближайший разбор' : `${she ? 'Передала' : 'Передал'} Claude в ближайший разбор`, at: x.ans_at || x.took, k: 'done' });
   const pr = x.pr && x.pr.st !== 'closed' ? x.pr : null;
   if (pr) {
     if (pr.ready_at || pr.st !== 'build') out.push({ t: 'Claude сделал, тестовая ссылка', at: pr.ready_at || pr.at, k: 'done' });

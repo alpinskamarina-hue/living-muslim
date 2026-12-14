@@ -15,7 +15,7 @@ export const RS_DAT: Record<RsTo, string> = { hakim: 'Хакиму', rashid: 'Р
 export const RS_GEN: Record<RsTo, string> = { hakim: 'Хакима', rashid: 'Рашида', blog: 'авторов «SEO Geo»', khabar: 'Хабара', bashir: 'Башира', katiba: 'Катибы', muhtasib: 'Мухтасиба', amin: 'Амина', khazin: 'Хазина', safir: 'Сафира', kutubi: 'Кутуби', muallim: 'Муаллима', owner: 'тебя' };
 /** Where the one it is for sees a task. */
 export const RS_WHERE: Record<RsTo, string> = {
-  hakim: 'в комнате Хакима; он сам проверит и ответит, а если нужен код, отдаст Claude в утренний разбор',
+  hakim: 'в комнате Хакима; он сам проверит и ответит, а если нужен код, отдаст Claude в ближайший разбор (утром или вечером)',
   rashid: 'у Рашида во вкладке «Сегодня»; страницу он сам проверит в Google и закроет задачу',
   blog: 'в файле для авторов «SEO Geo» (раз в 20 минут), как замечания к статьям',
   khabar: 'у Хабара в «Навыки», ждёт твоего «Принять»',
