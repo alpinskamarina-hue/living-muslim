@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-14',
+    t: 'Новые SQL в моём списке: nikah-app (Никах как мини-приложение: комнаты знакомства, этапы пары, «кто смотрел») и store-pay (магазин «Сервисы»: покупка премиум-сервиса криптой, svc_grants, lm_store_mine). 13.12 вышло 16 выкладок за день (магазин, лендинги /arabic /english /nikah /food /umrah): ошибок у людей после них 0.',
+  },
+  {
     at: '2026-12-13',
     t: 'Новые SQL в моём списке: seek («Ищут» v2 в Круге) и upost-auto (Мухтасиб сам проверяет посты «для всех»). Теперь проверяю и карты сайта /sitemap.xml и /news-sitemap.xml: 200 без редиректа, настоящий <urlset> (задача Рашида от 10.12). Адрес «https:living-muslim.app:443» в Яндекс.Вебмастере — не ошибка, а формат host_id в API Яндекса.',
   },
