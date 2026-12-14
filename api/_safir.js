@@ -16,6 +16,7 @@ import { safirVideoOk } from './_budget.js';
 import { experimental_startVideo as startVideo, experimental_getVideoStatus as getVideoStatus, generateImage } from 'ai';
 import { put } from '@vercel/blob';
 import { NATURE, FX, FX_MAX, bedsText, fxText, STYLES, FONTS, soundOf, wantsMix, fitLines } from './_safir_mix.js';
+import { SCREEN_IDS, screensText, brandOf, labelOf, sceneOn, scenesOf, sceneSecs, marksOf, labelsOf, scenePrompt, screenUrl, keptOf, END_DUR } from './_safir_scenes.js';
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
@@ -418,12 +419,15 @@ const SCRIPT_TOOL = {
           properties: {
             t: { type: 'string', description: 'time, e.g. «0–2 с»' },
             d: { type: 'string', description: 'Russian: what is seen' },
-            prompt: { type: 'string', description: 'English prompt of this still frame for an image model, under the rules' },
+            prompt: { type: 'string', description: 'English prompt of this still frame for an image model, under the rules. It is also the FIRST FRAME of this scene when the reel is shot scene by scene, so describe it fully (place, light, objects, hands)' },
+            move: { type: 'string', description: 'English: the camera and the motion of this scene (4–8 s), e.g. «slow push-in, steam rises from the cup»' },
+            label: { type: 'string', description: 'Russian name of the thing a viewer must recognise in this scene, put on screen by us as «КАТЕГОРИЯ · название»: «КОРАН · Сура Аль-Мульк», «АЗКАРЫ · Утренние», «СКАНЕР ХАЛЯЛЬ · Living Muslim». Empty if nothing to name' },
+            screen: { type: 'string', enum: [...SCREEN_IDS, 'none'], description: `When this scene shows the app on a phone, the section: we put OUR REAL screenshot in a phone frame instead of filming (never let a model draw a phone screen). ${screensText()}. Else none` },
           },
-          required: ['t', 'd', 'prompt'],
+          required: ['t', 'd', 'prompt', 'move', 'label', 'screen'],
         },
       },
-      video_prompt: { type: 'string', description: 'English prompt for the video model: ONE continuous calm scene with camera movement and light, under the rules, no text' },
+      video_prompt: { type: 'string', description: 'English prompt for the video model: ONE continuous calm scene with camera movement and light, under the rules, no text. For a reel shot scene by scene it is the common look (light, colours, place) of all the scenes. Our logo, an end card with the logo and the names of things are added by us after the shooting: never ask the model for a logo, letters or a phone screen' },
       sound: { type: 'string', enum: [...NATURE, 'none'], description: `A quiet background sound laid under the whole video (never music): nature, a place, a home, the weather. Pick the one that fits the scene: ${bedsText()}. 'none' if nothing fits` },
       fx: { type: 'array', description: `0–4 short sounds at a second of the reel, only where something happens on screen (a tap on the phone, a page turns, a cup is set down, a whoosh at a turn). Never music. Ids: ${fxText()}`, items: { type: 'object', properties: { id: { type: 'string', enum: FX }, at: { type: 'number', description: 'second it starts' } }, required: ['id', 'at'] } },
       subs: { type: 'array', description: 'Captions burnt into the video, Russian: 2–3 short lines shown one after another over the reel (each up to 42 characters, plain words, no emoji, no hashtags, no Arabic script). The last one may name the app section («Living Muslim · время намаза»)', items: { type: 'object', properties: { a: { type: 'number', description: 'start, seconds' }, b: { type: 'number', description: 'end, seconds' }, t: { type: 'string' } }, required: ['a', 'b', 't'] } },
@@ -675,23 +679,26 @@ function avSubs(cfg, d, lines) {
   };
 }
 /** raw video → the video with its sound and captions, kept in Blob. On a failure the raw video is used and the error is saved. */
-async function mixKeep(d, raw) {
+async function mixKeep(d, raw, cfg = {}, keepFile = keep) {
   const sc = d.script || {};
-  if (!wantsMix(sc)) return { video: d.media?.raw || d.media?.video, mix: 'none' };
+  const brand = brandOf(cfg);
+  const dur = Number(d.media?.len) || Number(d.dur) || 8;
+  const labels = labelsOf(d, dur);
+  if (!wantsMix(sc, brand, labels)) return { video: d.media?.raw || d.media?.video, mix: 'none' };
   try {
     const { mixVideo } = await import('./_safir_mix.js');
-    const out = await mixVideo(raw, { sound: sc.sound, subs: sc.subs, fx: sc.fx });
-    return { video: await keep(`${d.id}-av.mp4`, out, 'video/mp4'), size: out.length, mix: 'ok', mix_at: new Date().toISOString() };
+    const out = await mixVideo(raw, { sound: sc.sound, subs: sc.subs, fx: sc.fx, brand, labels });
+    return { video: await keepFile(`${d.id}-av.mp4`, out, 'video/mp4'), size: out.length, mix: 'ok', mix_at: new Date().toISOString() };
   } catch (e) {
     console.error('safir mix', d.id, e?.message);
     return { video: d.media?.raw || d.media?.video, mix: `err: ${String(e?.message || e).slice(0, 200)}` };
   }
 }
 /** Owner changed the sound or the captions: a new mix from the raw video, one per minute. */
-async function remixDue(secret, items) {
-  const d = items.find((x) => x.media?.mix === 'todo' && x.media?.raw && ['script', 'ready', 'sched', 'fail'].includes(x.status));
+async function remixDue(secret, items, cfg = {}) {
+  const d = items.find((x) => x.media?.mix === 'todo' && x.media?.raw && x.media?.asm !== 'todo' && ['script', 'ready', 'sched', 'fail'].includes(x.status));
   if (!d) return '';
-  const r = await mixKeep(d, await fileOf(d.media.raw));
+  const r = await mixKeep(d, await fileOf(d.media.raw), cfg);
   await upd(secret, d.id, { media: r });
   return `${d.id} mix ${r.mix.slice(0, 40)}`;
 }
@@ -713,16 +720,22 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${as
     const s = r.content.find((x) => x.type === 'tool_use')?.input;
     if (!s?.video_prompt) throw new Error('model: no script');
     const old = Array.isArray(d.script?.frames) ? d.script.frames : [];
-    const frames = (Array.isArray(s.frames) ? s.frames : []).slice(0, 5).map((f, i) => ({ t: clip(f.t, 20), d: clip(f.d, 300), prompt: clip(f.prompt, 900), img: old[i]?.prompt === clip(f.prompt, 900) ? old[i].img : '' }));
+    const frames = (Array.isArray(s.frames) ? s.frames : []).slice(0, 5).map((f, i) => {
+      const same = old[i]?.prompt === clip(f.prompt, 900);
+      // a scene already shot keeps its video while its picture stays the same
+      const kept = same ? Object.fromEntries(['img', 'video', 'prev', 'len', 'cut', 'off', 'st', 'ver', 'dur'].filter((k) => old[i][k] != null).map((k) => [k, old[i][k]])) : { img: '' };
+      return { t: clip(f.t, 20), d: clip(f.d, 300), prompt: clip(f.prompt, 900), move: clip(f.move, 300), label: labelOf(f.label), screen: SCREEN_IDS.includes(f.screen) ? f.screen : '', ...kept };
+    });
     for (const [i, f] of frames.entries()) {
-      if (f.img) continue;
+      if (f.img || f.screen) continue;
       try { f.img = await draw(f.prompt, `${d.id}-f${i + 1}`, oidc); cost += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); }
     }
     const script = { title: clip(s.title, 90), hook: clip(s.hook, 300), caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1500), tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 10), frames, video_prompt: clip(s.video_prompt, 1800),
       sound: avSound(d, s.sound), subs: avSubs(cfg, d, s.subs), fx: d.script?.fx_own ? d.script.fx : fxClean(s.fx, d.dur) };
     // a text fix of a shot reel keeps the video (the owner can shoot again); a new script needs a new video
     const keepVideo = ask && d.status === 'ready' && d.media?.video && d.script?.video_prompt;
-    const media = frames[0]?.img ? { cover: frames[0].img } : {};
+    const cover = frames.find((f) => f.img)?.img;
+    const media = cover ? { cover } : {};
     if (keepVideo && (d.media.raw || d.media.video)) Object.assign(media, { raw: d.media.raw || d.media.video, mix: 'todo' });
     await upd(secret, d.id, { status: inPlan ? 'plan' : keepVideo ? 'ready' : 'script', script, add_cost: cost, err: '', media });
     return script;
@@ -765,39 +778,75 @@ export async function safirShoot(secret, id, oidc) {
   if (!d || d.kind !== 'reel' || !['script', 'ready', 'fail'].includes(d.status) || !d.script?.video_prompt) return { error: 'state' };
   const model = VIDEO[d.model] ? d.model : DEF_VIDEO;
   const dur = fitDur(model, d.dur);
-  const est = estOf(model, dur);
+  // a reel in scenes (14.12.2026): each scene is its own job, started by the cron within a minute
+  const scenes = sceneOn(d);
+  const sc = scenes ? scenesOf(d, VIDEO[model]) : [];
+  const est = scenes ? +(VIDEO[model].s * sceneSecs(d, VIDEO[model])).toFixed(2) : estOf(model, dur);
   const budget = Number(cfg.budget) || 40;
   if (Number(data.month || 0) + est > budget) return { error: 'budget', month: data.month, est, budget };
   // «Доли бюджета» (09.12.2026): the video of the week is booked in Хазин's budget
   const vb = await safirVideoOk(est);
   if (vb) return { error: 'budget', month: data.month, est, budget, text: vb.text };
   gwAuth(oidc);
-  const s = await startJob(model, dur, d.script.video_prompt);
+  if (scenes) {
+    const at = new Date().toISOString();
+    const frames = d.script.frames.map((f, i) => {
+      const x = sc[i];
+      if (!x.ai || f.off) return { ...f, dur: x.dur };
+      return { ...f, dur: x.dur, st: 'todo', job: null, err: '', est: +(VIDEO[model].s * x.dur).toFixed(2), ver: (Number(f.ver) || 0) + 1, ...(f.video ? { prev: f.video } : {}), video: '' };
+    });
+    await upd(secret, d.id, { status: 'shoot', model, dur, add_cost: est, err: '', script: { frames, scenes_on: true }, media: { job: { scenes: true, est, at } } });
+    return { ok: true, est, scenes: frames.length };
+  }
+  // the first frame of the storyboard = the first frame of the video (what he approved is what he gets)
+  const first = await firstOf(d.script.frames?.[0]?.img).catch(() => null);
+  const s = await startJob(model, dur, d.script.video_prompt, 0, first);
   await upd(secret, d.id, { status: 'shoot', model, dur, add_cost: est, err: '', media: { job: { ...s, est, at: new Date().toISOString() } } });
   return { ok: true, est };
+}
+/** A drawn frame (URL) → JPEG 720×1280 for the model; null when there is none. */
+async function firstOf(url) {
+  if (!url) return null;
+  const { frameJpeg } = await import('./_safir_mix.js');
+  return frameJpeg(await fileOf(url));
 }
 
 /**
  * The video job of the AI Gateway. All three models take the size as «1280x720» (the 720p tier, the docs of the
  * Gateway) and the vertical comes from aspectRatio 9:16. «720x1280» was refused by Veo («Invalid resolution»,
  * 09.12.2026). try 1 = without the size (the model's own default), the safety net when a model changes its rules.
+ * first = the first frame (JPEG): image-to-video; a model that does not take it shoots from the words alone.
  */
 export const RES = '1280x720';
-export function videoArgs(model, dur, prompt, tryN = 0) {
+export function videoArgs(model, dur, prompt, tryN = 0, first = null) {
   const args = { model, prompt: `${prompt}\n${RULES}`, aspectRatio: '9:16', duration: fitDur(model, dur), generateAudio: false, maxRetries: 1 };
+  if (first) args.frameImages = [{ image: first, frameType: 'first_frame' }];
   return tryN > 0 ? args : { ...args, resolution: RES };
 }
 /** An answer of the model that a second try with other settings can fix (not the rules of safety, not money). */
 export const paramErr = (m) => /resolution|aspect|duration|invalid (value|param|argument|request)|unsupported|not supported/i.test(String(m || ''));
-async function startJob(model, dur, prompt, tryN = 0) {
+const frameErr = (m) => /frame|image|reference|input/i.test(String(m || ''));
+export async function startJob(model, dur, prompt, tryN = 0, first = null, start = startVideo) {
   let s;
   let n = tryN;
-  try { s = await startVideo(videoArgs(model, dur, prompt, n)); } catch (e) {
-    if (n > 0 || !paramErr(e?.message)) throw e;
-    n = 1;
-    s = await startVideo(videoArgs(model, dur, prompt, n));
+  let fr = first;
+  try { s = await start(videoArgs(model, dur, prompt, n, fr)); } catch (e) {
+    const m = e?.message;
+    if (fr && (paramErr(m) || frameErr(m))) {
+      // the model did not take the first frame: from the words alone (with the size first, then without)
+      fr = null;
+      try { s = await start(videoArgs(model, dur, prompt, n, null)); } catch (e2) {
+        if (n > 0 || !paramErr(e2?.message)) throw e2;
+        n = 1;
+        s = await start(videoArgs(model, dur, prompt, n, null));
+      }
+    } else {
+      if (n > 0 || !paramErr(m)) throw e;
+      n = 1;
+      s = await start(videoArgs(model, dur, prompt, n, fr));
+    }
   }
-  return { model, op: s.operation, id: s.providerMetadata?.gateway?.asyncJob?.jobId || '', try: n };
+  return { model, op: s.operation, id: s.providerMetadata?.gateway?.asyncJob?.jobId || '', try: n, fr: Boolean(fr) };
 }
 /** What the owner reads when the video did not come (Russian, short, says what to do). */
 export function videoErrRu(m) {
@@ -808,7 +857,7 @@ export function videoErrRu(m) {
   return `Видео не получилось: ${t.slice(0, 200) || 'ошибка модели'}. Нажми «Снять ещё раз».`;
 }
 
-async function pollVideos(secret, items, oidc) {
+async function pollVideos(secret, items, oidc, cfg = {}) {
   const out = [];
   const tell = (d, text) => {
     const a = amsterdam();
@@ -859,8 +908,8 @@ async function pollVideos(secret, items, oidc) {
       if (!bytes?.length) throw new Error(`video: empty (${v?.type || 'no video'})`);
       const url = await keep(`${d.id}.mp4`, bytes, 'video/mp4');
       // the raw video stays: a new sound or new captions later need no new shooting
-      const av = await mixKeep({ ...d, media: { ...d.media, raw: url } }, bytes);
-      await upd(secret, d.id, { status: 'ready', err: '', media: { raw: url, size: bytes.length, done: new Date().toISOString(), ...av } });
+      const av = await mixKeep({ ...d, media: { ...d.media, raw: url, marks: null } }, bytes, cfg);
+      await upd(secret, d.id, { status: 'ready', err: '', media: { raw: url, marks: null, size: bytes.length, done: new Date().toISOString(), ...av } });
       out.push(`${d.id} ready`);
       const a = amsterdam();
       if (a.hh >= 8 && a.hh < 22) await notify(secret, 'Сафир', `Ролик «${d.topic}» готов. Посмотри и нажми «Опубликовать».`, { url: '/app/?go=safir', agent: 'safir', kind: 'ask' }).catch(() => {});
@@ -871,6 +920,157 @@ async function pollVideos(secret, items, oidc) {
     }
   }
   return out.join(', ');
+}
+
+// ---------- 3b. a reel in scenes (14.12.2026) ----------
+async function videoBytes(st) {
+  const v = st.videos?.[0];
+  let bytes;
+  if (v?.type === 'url') { const r = await fetch(v.url, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(`video ${r.status}`); bytes = Buffer.from(await r.arrayBuffer()); }
+  else if (v?.type === 'base64') bytes = Buffer.from(v.data, 'base64');
+  else if (v?.data) bytes = Buffer.from(v.data);
+  if (!bytes?.length) throw new Error(`video: empty (${v?.type || 'no video'})`);
+  return bytes;
+}
+/** The last shot scene before scene i (its last frame starts scene i when he asked «свет как в соседней»). */
+const prevShot = (frames, i) => { for (let k = i - 1; k >= 0; k--) if (frames[k].video && !frames[k].off) return frames[k].video; return ''; };
+const notifyDay = (secret, text, kind = 'ask') => { const a = amsterdam(); return a.hh >= 8 && a.hh < 22 ? notify(secret, 'Сафир', text, { url: '/app/?go=safir', agent: 'safir', kind }).catch(() => {}) : null; };
+/**
+ * Every minute: start the scenes that wait (≤ 3 at a time), ask the Gateway about the ones in work, and when no scene
+ * of a reel is left in work, the reel is assembled again (asm todo). A failed scene gives its money back and keeps
+ * its old video, if it had one.
+ */
+export async function sceneTick(secret, items, oidc, { start = startVideo, status = getVideoStatus, fetchFile = fileOf } = {}) {
+  const out = [];
+  const list = items.filter((x) => x.kind === 'reel' && (x.script?.frames || []).some((f) => f.st === 'todo' || f.st === 'job')).slice(0, 2);
+  for (const d of list) {
+    const model = VIDEO[d.model] ? d.model : DEF_VIDEO;
+    const m = VIDEO[model];
+    const frames = d.script.frames.map((f) => ({ ...f }));
+    let refund = 0;
+    let started = 0;
+    const bad = [];
+    const lose = (i, err) => {
+      const f = frames[i];
+      refund += Number(f.job?.est ?? f.est) || 0;
+      frames[i] = { ...f, st: 'err', err: clip(err, 240), job: null, video: f.prev || '', ...(f.prev ? { prev: '' } : {}) };
+      bad.push(i + 1);
+    };
+    for (const [i, f] of frames.entries()) {
+      try {
+        if (f.st === 'todo') {
+          if (started >= 3) continue;
+          gwAuth(oidc);
+          const sc = scenesOf({ ...d, script: { ...d.script, frames } }, m)[i];
+          let first = null;
+          try {
+            const { frameJpeg, lastFrame } = await import('./_safir_mix.js');
+            const pv = f.from === 'prev' ? prevShot(frames, i) : '';
+            if (pv) first = await lastFrame(await fetchFile(pv));
+            if (!first && f.img) first = await frameJpeg(await fetchFile(f.img));
+          } catch (e) { console.error('safir scene frame', d.id, i, e?.message); }
+          const job = await startJob(model, sc.dur, scenePrompt(d, sc), 0, first, start);
+          frames[i] = { ...f, st: 'job', job: { ...job, est: Number(f.est) || +(m.s * sc.dur).toFixed(2), at: new Date().toISOString() } };
+          started++;
+          continue;
+        }
+        if (f.st !== 'job' || !f.job?.op) continue;
+        const job = f.job;
+        if (Date.now() - Date.parse(job.at) > 45 * 60000) { lose(i, `Сцена не пришла за 45 минут${job.last ? ` (${job.last})` : ''}. Нажми «↻ Переснять».`); continue; }
+        gwAuth(oidc);
+        let st;
+        try { st = await status(job.model, { operation: job.op, maxRetries: 1, abortSignal: AbortSignal.timeout(20000) }); } catch (e) {
+          const miss = (Number(job.miss) || 0) + 1;
+          if (miss >= 15) lose(i, videoErrRu(e?.message)); else frames[i] = { ...f, job: { ...job, miss } };
+          continue;
+        }
+        if (st.status === 'pending') continue;
+        if (st.status === 'error') {
+          const msg = String(st.error?.message || st.error || 'ошибка модели');
+          if ((paramErr(msg) || (job.fr && frameErr(msg))) && !(job.try > 0)) {
+            const sc = scenesOf({ ...d, script: { ...d.script, frames } }, m)[i];
+            const j2 = await startJob(model, sc.dur, scenePrompt(d, sc), 1, null, start);
+            frames[i] = { ...f, job: { ...j2, est: job.est, at: new Date().toISOString(), prev: msg.slice(0, 120) } };
+            continue;
+          }
+          lose(i, videoErrRu(msg));
+          continue;
+        }
+        const bytes = await videoBytes(st);
+        const url = await keep(`${d.id}-s${i + 1}-v${Number(f.ver) || 1}.mp4`, bytes, 'video/mp4');
+        frames[i] = { ...f, st: 'ok', err: '', video: url, job: null, len: Number(f.dur) || undefined };
+      } catch (e) {
+        if (f.st === 'todo') lose(i, videoErrRu(e?.message));
+        else frames[i] = { ...f, job: { ...f.job, last: String(e?.message || e).slice(0, 120) } };
+      }
+    }
+    const pending = frames.some((f) => f.st === 'todo' || f.st === 'job');
+    const patch = { script: { frames } };
+    if (refund) patch.add_cost = -refund;
+    if (!pending) {
+      const any = frames.some((f) => f.video && !f.off) || frames.some((f) => screenOk(f) && !f.off);
+      if (any) patch.media = { asm: 'todo' };
+      else {
+        patch.status = d.status === 'shoot' ? 'fail' : d.status;
+        patch.err = 'Ни одна сцена не снялась, деньги вернулись. Нажми «Снять ещё раз».';
+        patch.media = { job: null };
+      }
+    }
+    await upd(secret, d.id, patch);
+    if (bad.length) await notifyDay(secret, `Ролик «${d.topic}»: сцена ${bad.join(', ')} не снялась, деньги за неё вернулись. ${frames[bad[0] - 1]?.err || ''}`, 'error');
+    out.push(`${d.id} scenes ${started ? `start ${started}` : ''}${pending ? '' : ' done'}${bad.length ? ` bad ${bad.join(',')}` : ''}`.trim());
+  }
+  return out.join(', ');
+}
+const screenOk = (f) => SCREEN_IDS.includes(f?.screen);
+/** A screen of the app (public/safir-screens): from the bundle of the function, else from the site. */
+async function screenFile(id) {
+  try {
+    const { readFile } = await import('node:fs/promises');
+    const pth = await import('node:path');
+    return await readFile(pth.join(process.cwd(), 'public', 'safir-screens', `${id}.png`));
+  } catch { return fileOf(screenUrl(id)); }
+}
+/** One reel whose scenes changed: assembled again (≈ 20 s) and mixed with its sound, captions, names and the brand. */
+export async function asmDue(secret, items, cfg = {}, { fetchFile = fileOf, keepFile = keep, screen = screenFile } = {}) {
+  const d = items.find((x) => x.media?.asm === 'todo' && x.kind === 'reel' && !(x.script?.frames || []).some((f) => f.st === 'todo' || f.st === 'job'));
+  if (!d) return '';
+  try { return await asmOne(secret, d, cfg, { fetchFile, keepFile, screen }); } catch (e) {
+    // 3 tries, then he sees the error (the scenes stay, a change of a scene assembles again)
+    const n = (Number(d.media?.asm_n) || 0) + 1;
+    await upd(secret, d.id, { media: { asm: n >= 3 ? 'err' : 'todo', asm_n: n, asm_err: String(e?.message || e).slice(0, 200) }, ...(n >= 3 ? { err: `Не получилось склеить сцены: ${String(e?.message || e).slice(0, 120)}` } : {}) }).catch(() => {});
+    throw e;
+  }
+}
+async function asmOne(secret, d, cfg, { fetchFile, keepFile, screen }) {
+  const M = await import('./_safir_mix.js');
+  const m = VIDEO[d.model] || VIDEO[DEF_VIDEO];
+  const sc = scenesOf(d, m);
+  const parts = [];
+  const used = [];
+  for (const s of sc) {
+    if (s.off) continue;
+    if (s.ai) {
+      if (!s.video) continue;
+      parts.push({ video: await fetchFile(s.video), cut: s.cut });
+    } else parts.push({ still: await M.screenCard(await screen(s.screen)), len: keptOf(s).len });
+    used.push(s);
+  }
+  if (!parts.length) {
+    await upd(secret, d.id, { media: { asm: 'none' }, err: 'Все сцены выключены: включи хотя бы одну.' });
+    return `${d.id} asm none`;
+  }
+  const raw = await M.assembleScenes(parts);
+  const url = await keepFile(`${d.id}-raw.mp4`, raw, 'video/mp4');
+  const marks = marksOf(used.map((s) => ({ ...s, video: s.video || 'screen' })));
+  const len = marks.length ? marks[marks.length - 1].b : 0;
+  const media = { raw: url, marks, len, asm: 'ok', asm_n: 0, asm_err: '', job: null };
+  const av = await mixKeep({ ...d, media: { ...d.media, ...media } }, raw, cfg, keepFile);
+  const failed = (d.script?.frames || []).map((f, i) => (f.st === 'err' ? i + 1 : 0)).filter(Boolean);
+  const wasShoot = d.status === 'shoot' || d.status === 'fail';
+  await upd(secret, d.id, { ...(wasShoot ? { status: 'ready' } : {}), err: failed.length ? `Сцена ${failed.join(', ')} не снялась: собрал без неё. Нажми у неё «↻ Переснять».` : '', media: { ...media, size: av.size || raw.length, done: new Date().toISOString(), ...av } });
+  if (wasShoot) await notifyDay(secret, `Ролик «${d.topic}» снят сценами и собран. Посмотри и нажми «Опубликовать».`);
+  return `${d.id} asm ${parts.length} ${String(av.mix).slice(0, 20)}`;
 }
 
 // ---------- 4. publishing ----------
@@ -1359,8 +1559,10 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   const a = amsterdam();
   const log = [];
   // videos in work and posts that are due: every minute (even on pause the owner's own «Опубликовать» goes out)
-  if ((data.items || []).some((x) => x.status === 'shoot')) log.push(await pollVideos(secret, data.items, oidc));
-  if ((data.items || []).some((x) => x.media?.mix === 'todo')) log.push(await remixDue(secret, data.items).catch((e) => `mix ${String(e?.message || e).slice(0, 60)}`));
+  if ((data.items || []).some((x) => x.status === 'shoot')) log.push(await pollVideos(secret, data.items, oidc, cfg));
+  if ((data.items || []).some((x) => (x.script?.frames || []).some((f) => f.st === 'todo' || f.st === 'job'))) log.push(await sceneTick(secret, data.items, oidc).catch((e) => `scenes ${String(e?.message || e).slice(0, 60)}`));
+  if ((data.items || []).some((x) => x.media?.asm === 'todo')) log.push(await asmDue(secret, data.items, cfg).catch((e) => `asm ${String(e?.message || e).slice(0, 60)}`));
+  if ((data.items || []).some((x) => x.media?.mix === 'todo')) log.push(await remixDue(secret, data.items, cfg).catch((e) => `mix ${String(e?.message || e).slice(0, 60)}`));
   if ((data.items || []).some((x) => x.status === 'sched' && Date.parse(x.at) <= Date.now())) log.push(await publishDue(secret, data));
   if ((cfg.off || paused) && !force) return log.filter(Boolean).join(' | ') || 'paused';
   if (a.mm % 5 === 4) log.push(await lateTick(secret, data.items || []).catch((e) => `late ${String(e?.message || e).slice(0, 60)}`));
@@ -1400,6 +1602,110 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   return log.filter(Boolean).join(' | ') || 'idle';
 }
 
+const SCENE_TOOL = {
+  name: 'save_scene',
+  description: 'Save the changed scene.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      prompt: { type: 'string', description: 'English prompt of the first frame of the scene for an image model, with his change, under the rules' },
+      move: { type: 'string', description: 'English: the camera and the motion of the scene, with his change' },
+      d: { type: 'string', description: 'Russian: what is seen now, one sentence' },
+    },
+    required: ['prompt', 'move', 'd'],
+  },
+};
+/** His words about one scene → its new picture prompt and motion (Sonnet, ≈ $0.004). */
+async function sceneRewrite(client, cfg, d, f, ask) {
+  if (!client) return { prompt: `${f.prompt}\nChange: ${ask}`, move: f.move || '', d: f.d };
+  const r = await askTool(client, { task: 'safir.fix', model: SONNET, max_tokens: 900, system: VOICE(cfg), tools: [SCENE_TOOL], messages: [{ role: 'user', content: `A scene of the reel «${d.topic}».\nNow: ${JSON.stringify({ d: f.d, prompt: f.prompt, move: f.move })}\nThe look of the reel: ${clip(d.script?.video_prompt, 500)}\nИльгиз asks: «${clip(ask, 500)}». Change only that, keep the rest.` }] }, 'save_scene');
+  logUsage('safir-scene', SONNET, r.usage);
+  const x = r.content.find((c) => c.type === 'tool_use')?.input;
+  return x?.prompt ? { prompt: clip(x.prompt, 900), move: clip(x.move, 300), d: clip(x.d, 300) } : { prompt: f.prompt, move: f.move || '', d: f.d };
+}
+export async function sceneAct(secret, client, oidc, b, { drawFn = draw } = {}) {
+  const data = await rpc('lm_safir_data', { p_secret: secret });
+  const cfg = data?.cfg || {};
+  const d = (data?.items || []).find((x) => x.id === Number(b.id));
+  if (!d || d.kind !== 'reel' || !['plan', 'todo', 'script', 'ready', 'sched', 'fail', 'shoot'].includes(d.status)) return { error: 'state' };
+  const model = VIDEO[d.model] ? d.model : DEF_VIDEO;
+  const m = VIDEO[model];
+  if (b.act === 'scenes') {
+    if (d.status === 'shoot') return { error: 'busy' };
+    await upd(secret, d.id, { script: { scenes_on: Boolean(b.on) } });
+    return { ok: true, on: Boolean(b.on) };
+  }
+  const frames = (d.script?.frames || []).map((f) => ({ ...f }));
+  const n = Number(b.n);
+  const f = frames[n];
+  if (!f) return { error: 'scene' };
+  const shot = frames.some((x) => x.video);
+  const busy = f.st === 'todo' || f.st === 'job';
+  const what = String(b.do || '');
+  let cost = 0;
+  let asm = false;
+  let mix = false;
+  if (what === 'redo' || what === 'frame') {
+    if (busy) return { error: 'busy' };
+    if (f.screen) return { error: 'screen' };
+    // one scene is shot again only in a reel already shot in scenes; before that «Снимать» shoots them all
+    if (what === 'redo' && !shot) return { error: 'noshot' };
+    const ask = clip(b.ask, 500);
+    if (ask) {
+      gwAuth(oidc);
+      Object.assign(f, await sceneRewrite(client, cfg, d, f, ask), { ask });
+      // a new first frame, unless it starts from the last frame of the scene before
+      if (b.from !== 'prev' || what === 'frame') { try { f.img = await drawFn(f.prompt, `${d.id}-f${n + 1}-${Date.now() % 1e6}`, oidc); cost += IMG_COST; } catch (e) { return { error: 'draw', text: String(e?.message || e).slice(0, 160) }; } }
+    }
+    f.from = b.from === 'prev' ? 'prev' : '';
+    if (what === 'redo') {
+      const dur = scenesOf(d, m)[n].dur;
+      const est = +(m.s * dur).toFixed(2);
+      const budget = Number(cfg.budget) || 40;
+      if (Number(data.month || 0) + est + cost > budget) return { error: 'budget', month: data.month, est, budget };
+      const vb = await safirVideoOk(est);
+      if (vb) return { error: 'budget', month: data.month, est, budget, text: vb.text };
+      Object.assign(f, { st: 'todo', job: null, err: '', est, dur, ver: (Number(f.ver) || 0) + 1, ...(f.video ? { prev: f.video } : {}), video: f.video || '' });
+      cost += est;
+      // the old video plays until the new one comes; the item keeps its status (ready/sched)
+      await upd(secret, d.id, { script: { frames, scenes_on: true }, add_cost: cost, ...(d.status === 'fail' ? { status: 'shoot', model, media: { job: { scenes: true, est, at: new Date().toISOString() } } } : {}) });
+      return { ok: true, est, cost: +cost.toFixed(3) };
+    }
+  } else if (what === 'back') {
+    if (busy || !f.prev) return { error: 'state' };
+    [f.video, f.prev] = [f.prev, f.video];
+    f.st = 'ok';
+    asm = true;
+  } else if (what === 'cut') {
+    const c = Array.isArray(b.cut) ? b.cut : [0, 0];
+    const len = Number(f.len) || Number(f.dur) || scenesOf(d, m)[n].dur;
+    const a = Math.min(len - 1, Math.max(0, Number(c[0]) || 0));
+    const z = Math.min(len - a - 1, Math.max(0, Number(c[1]) || 0));
+    f.cut = [+a.toFixed(1), +z.toFixed(1)];
+    asm = true;
+  } else if (what === 'off' || what === 'on') {
+    f.off = what === 'off';
+    asm = true;
+  } else if (what === 'up' || what === 'down') {
+    const k = what === 'up' ? n - 1 : n + 1;
+    if (!frames[k]) return { error: 'scene' };
+    [frames[n], frames[k]] = [frames[k], frames[n]];
+    asm = true;
+  } else if (what === 'label') {
+    f.label = labelOf(b.label);
+    mix = true;
+  } else if (what === 'screen') {
+    f.screen = SCREEN_IDS.includes(b.screen) ? b.screen : '';
+    if (f.screen) f.st = 'ok';
+    asm = true;
+  } else return { error: 'do' };
+  const media = {};
+  if (shot && asm) media.asm = 'todo';
+  else if (mix && (d.media?.raw || d.media?.video)) Object.assign(media, { raw: d.media.raw || d.media.video, mix: 'todo' });
+  await upd(secret, d.id, { script: { frames }, ...(cost ? { add_cost: cost } : {}), ...(Object.keys(media).length ? { media } : {}) });
+  return { ok: true, frames, asm: media.asm || '', mix: media.mix || '' };
+}
+
 // ===== the owner (api/ask.js op 'safir') =====
 async function revive(secret, token, id) {
   const st = await rpc('lm_safir_state', { p_days: 60 }, token).catch(() => null);
@@ -1417,7 +1723,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     // A failed item is not handed to the server (lm_safir_data), so «Снять ещё раз», «Переписать», «Звук» on it
     // answered «state» (09.12.2026: the reel with «Invalid resolution» could not be shot again). The owner's own view
     // (lm_safir_state) sees it: it comes back to «script» (no video) or «ready» (has one) first.
-    if (b.id && ['shoot', 'fix', 'redo', 'av', 'subsfit', 'igfit', 'fit'].includes(b.act)) await revive(secret, token, Number(b.id));
+    if (b.id && ['shoot', 'fix', 'redo', 'av', 'subsfit', 'igfit', 'fit', 'scene', 'scenes'].includes(b.act)) await revive(secret, token, Number(b.id));
     // «Сценарист» (14.12.2026): ideas, script, fix, send are in api/_safir_writer.js (Opus)
     if (String(b.act || '').startsWith('wr_')) return (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
     if (b.act === 'plan') return res.status(200).json({ r: await safirPlan(secret, client, { force: true }) });
@@ -1514,6 +1820,15 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       return res.status(200).json({ ok: true, id: nid });
     }
     // «Звук» and «Титры» of a reel: saved, then mixed again from the raw video by the cron within a minute
+    // a reel in scenes (14.12.2026): on/off, and each scene — shoot again, cut, hide, move, name, screen, back
+    if (b.act === 'scenes' || b.act === 'scene') return res.status(200).json(await sceneAct(secret, client, oidc, b));
+    // Room → «Бренд» changed: the reels not yet out are mixed again with the new logo and end card (free, one a minute)
+    if (b.act === 'brand_remix') {
+      const data = await rpc('lm_safir_data', { p_secret: secret });
+      const todo = (data?.items || []).filter((x) => x.kind === 'reel' && ['ready', 'sched'].includes(x.status) && (x.media?.raw || x.media?.video));
+      if (todo.length) await srv(secret, { upd: todo.slice(0, 30).map((x) => ({ id: x.id, patch: { media: { raw: x.media.raw || x.media.video, mix: 'todo' } } })) });
+      return res.status(200).json({ ok: true, n: todo.length });
+    }
     if (b.act === 'av') {
       const data = await rpc('lm_safir_data', { p_secret: secret });
       const d = (data?.items || []).find((x) => x.id === Number(b.id));

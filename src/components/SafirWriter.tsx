@@ -8,6 +8,7 @@ import {
   SF_SOUNDS, WR_FEEL, WR_KIND, WR_LIMIT, WR_WHO, safirOp, wrList, wrSet,
   type SafirState, type SfPlat, type WrKind, type WrRow, type WrScript,
 } from '../safir';
+import { SCREENS, labelOf } from '../safirScenes';
 
 const QUICK = ['сильнее крючок', 'короче', 'больше эмоций', 'неожиданный поворот', 'для сестёр', 'для новичков', 'проще слова', 'сделай смешнее'];
 const TIMES = ['07:30', '08:30', '12:30', '19:00'];
@@ -27,7 +28,7 @@ function Script({ k, s }: { k: WrKind; s: WrScript }) {
     {(k === 'reel' || k === 'reel30') && (s.beats || []).map((b, i) => <div key={i} className="wr-beat">
       <div className="wr-sec">{b.t}<small>{b.label}</small></div>
       <div className={`wr-fr f${i % 4}`}>{b.onscreen && <i>{b.onscreen}</i>}</div>
-      <div><p>{b.shot}</p>{b.onscreen && <p className="wr-os">На экране: «{b.onscreen}»</p>}<p className="wr-snd">Фон: {sndName(b.sound)}{b.fx && b.fx !== 'none' ? ` · ✨ ${sndName(b.fx)}` : ''}</p></div>
+      <div><p>{b.shot}</p>{b.onscreen && <p className="wr-os">На экране: «{b.onscreen}»</p>}<p className="wr-snd">Фон: {sndName(b.sound)}{b.fx && b.fx !== 'none' ? ` · ✨ ${sndName(b.fx)}` : ''}</p>{(labelOf(b.name) || (b.screen && b.screen !== 'none')) && <p className="wr-os">{labelOf(b.name) ? `🏷 ${[labelOf(b.name)?.k, labelOf(b.name)?.t].filter(Boolean).join(' · ')}` : ''}{b.screen && b.screen !== 'none' ? `${labelOf(b.name) ? ' · ' : ''}📱 настоящий экран: ${SCREENS.find((z) => z.id === b.screen)?.n || b.screen}` : ''}</p>}</div>
     </div>)}
     {k === 'ig' && (s.slides || []).map((x, i) => <div key={i} className="wr-beat"><div className="wr-sec">{i + 1}<small>слайд</small></div><div className={`wr-fr ig f${i % 4}`} /><div><p>{x.d}</p></div></div>)}
     {k === 'tg' && <div className="wr-tg">

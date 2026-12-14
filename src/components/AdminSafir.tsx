@@ -12,6 +12,7 @@ import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
 } from '../safir';
+import { SCREENS, brandOf } from '../safirScenes';
 import { sfMissed, safirMiss, SF_NET_NAME, SF_SOUND_GROUP, type SfIdea } from '../safir';
 import { ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
@@ -247,6 +248,35 @@ function Sounds() {
   );
 }
 
+/** Room → «Бренд» (14.12.2026): the logo in a corner of every reel, the end card of 2 s and the real screens of the app. */
+function Brand({ s, reload }: { s: SafirState; reload: () => void }) {
+  const b = brandOf(s.cfg);
+  const [t, setT] = useState(b.end_t);
+  const [say, setSay] = useState('');
+  const save = async (p: Partial<typeof b>) => {
+    setSay('');
+    try { await safirCfgSet({ brand: { ...b, ...p } }); } catch { alert('Не сохранилось.'); return; }
+    // the reels not yet out are mixed again with the new brand (free, one a minute)
+    const r = await safirOp<{ n?: number }>({ act: 'brand_remix' });
+    setSay(r.error ? '' : r.n ? `Сохранил. ${r.n} готовых роликов пересоберу с новым брендом, по одному в минуту.` : 'Сохранил. Будет у новых роликов.');
+    reload();
+  };
+  return (
+    <>
+      <div className="hq-sec"><span>Бренд в роликах</span></div>
+      <div className="hq-rule"><b>Логотип в углу</b><div className="hq-tri">{([['tr', 'справа сверху'], ['tl', 'слева сверху'], ['off', 'нет']] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={b.logo === k} onClick={() => void save({ logo: k })}>{n}</button>)}</div>
+        <small>Настоящий логотип Living Muslim накладывается после съёмки, ИИ его не рисует.</small></div>
+      <div className="hq-rule"><b>Концовка 2 секунды</b><div className="hq-tri"><button type="button" aria-pressed={b.end} onClick={() => void save({ end: true })}>Логотип + сайт</button><button type="button" aria-pressed={!b.end} onClick={() => void save({ end: false })}>Без концовки</button></div>
+        {b.end && <div className="sf-brand-end"><div className="sf-brand-card"><i /><b>Living Muslim</b><small>living-muslim.app</small>{t && <em>{t}</em>}</div>
+          <label>Плашка внизу <input value={t} maxLength={30} placeholder="Бесплатно" onChange={(e) => setT(e.target.value)} onBlur={() => { if (t !== b.end_t) void save({ end_t: t }); }} /></label></div>}
+        <small>Зелёный экран с логотипом, адресом сайта и плашкой в конце каждого ролика.</small></div>
+      <div className="hq-rule"><b>Настоящие экраны приложения</b><small>Сцена «показываем раздел» = наш скриншот в рамке телефона с плавным приближением. Без ИИ и бесплатно. Сценарист и Сафир ставят их сами, у сцены можно выбрать вручную.</small>
+        <div className="sf-brand-scr">{SCREENS.map((z) => <figure key={z.id}><img src={`/safir-screens/${z.id}.png`} alt="" loading="lazy" /><figcaption>{z.n}</figcaption></figure>)}</div></div>
+      {say && <p className="tiny" role="status">{say}</p>}
+    </>
+  );
+}
+
 function Room({ s, reload }: { s: SafirState; reload: () => void }) {
   const c = s.cfg;
   const set = async (p: Omit<SfCfg, 'apps'>) => { try { await safirCfgSet(p); reload(); } catch { alert('Не сохранилось.'); } };
@@ -269,6 +299,7 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       {s.conn.fb?.ok && <div className="hq-rule"><b>Facebook в плане</b><div className="hq-tri"><button type="button" aria-pressed={c.fb_auto !== false} onClick={() => set({ fb_auto: true })}>Каждый пост</button><button type="button" aria-pressed={c.fb_auto === false} onClick={() => set({ fb_auto: false })}>Только когда включу</button></div><small>Сафир сразу пишет и свой текст для Facebook (≈ $0.005 за пост). В каждом посте Facebook можно выключить.</small></div>}
       <div className="hq-rule"><b>Постов в Telegram в неделю</b><div className="hq-tri">{[3, 7, 14].map((n) => <button key={n} type="button" aria-pressed={(c.tgs ?? 7) === n} onClick={() => set({ tgs: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>Модель видео по умолчанию</b><div className="sf-models">{Object.entries(SF_VIDEO).map(([k, m]) => <button key={k} type="button" aria-pressed={(c.model || SF_DEF_VIDEO) === k} onClick={() => set({ model: k, dur: sfFitDur(k, c.dur || 8) })}><span>{m.n}<small>{m.note}</small></span><b>{usd(sfEst(k, c.dur || 8))}</b></button>)}</div></div>
+      <Brand s={s} reload={reload} />
       <div className="hq-sec"><span>Звук и титры роликов</span></div>
       <div className="hq-rule"><b>Титры по умолчанию</b><div className="hq-tri"><button type="button" aria-pressed={c.subs_on !== false} onClick={() => set({ subs_on: true })}>Включены</button><button type="button" aria-pressed={c.subs_on === false} onClick={() => set({ subs_on: false })}>Выключены</button></div>
         {c.subs_on !== false && <><div className="hq-tri">{(Object.keys(SF_SUB_STYLES) as SfSubStyle[]).map((k) => <button key={k} type="button" aria-pressed={(c.subs_style || 'box') === k} onClick={() => set({ subs_style: k })}>{SF_SUB_STYLES[k]}</button>)}</div>

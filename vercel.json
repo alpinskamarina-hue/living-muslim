@@ -39,7 +39,7 @@
       "includeFiles": "{api/_fonts/*,dist/app/index.html,dist/news-shell.json,public/quran-ru.json,public/quran-en.json}"
     },
     "api/push-tick.js": {
-      "includeFiles": "{node_modules/ffmpeg-static/ffmpeg,api/_safir_fonts/*}"
+      "includeFiles": "{node_modules/ffmpeg-static/ffmpeg,api/_safir_fonts/*,public/safir-screens/*}"
     }
   },
   "rewrites": [

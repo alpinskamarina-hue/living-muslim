@@ -114,7 +114,9 @@ export const SF_FONTS: Record<SfFont, [string, string]> = { manrope: ['Manrope',
 export const SF_SRC: Record<string, string> = { khabar: 'Хабар', blog: 'блог', svc: 'сервис', ayah: 'аят', hadith: 'хадис', day: 'день' };
 
 export type SfStatus = 'plan' | 'todo' | 'script' | 'shoot' | 'ready' | 'sched' | 'out' | 'skip' | 'fail';
-export interface SfFrame { t: string; d: string; prompt: string; img: string; err?: string }
+/** A frame of the storyboard = a scene of a reel shot in scenes (14.12.2026): its video, the old one (prev), its state. */
+export interface SfFrame { t: string; d: string; prompt: string; img: string; err?: string; move?: string; label?: { k: string; t: string } | null; screen?: string;
+  video?: string; prev?: string; st?: '' | 'todo' | 'job' | 'ok' | 'err'; dur?: number; len?: number; cut?: number[]; off?: boolean; ver?: number; from?: string; ask?: string; est?: number }
 export interface SfSlide { d: string; prompt: string; img: string; err?: string }
 /** Sound of a reel: id of SF_SOUNDS ('' = none), volume 0..1; own = chosen by the owner. */
 export interface SfSound { id: string; vol?: number; own?: boolean }
@@ -130,10 +132,10 @@ export const SF_SHOOT_TYPICAL = 6 * 60;
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { wr?: number; fx?: SfFx[]; fx_own?: boolean; miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
+  script: { wr?: number; fx?: SfFx[]; fx_own?: boolean; miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; scenes_on?: boolean; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
     net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
     sound?: SfSound; subs?: SfSubs };
-  media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null };
+  media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null; asm?: string; asm_err?: string; marks?: { n: number; a: number; b: number }[]; len?: number };
   pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string; container?: string; stats?: { likes?: number; comments?: number; shares?: number; views?: number } }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>>; late?: string };
   err: string; edited: string | null;
 }
@@ -148,6 +150,8 @@ export interface SfCfg {
   ideas?: SfIdea[];
   /** «Сценарист» (14.12.2026): Opus calls a day (ideas, script, a change), 20 by default. */
   wr_limit?: number;
+  /** «Бренд» (14.12.2026): the logo in a corner of every reel and the end card of 2 s. */
+  brand?: { logo?: 'tr' | 'tl' | 'off'; end?: boolean; end_t?: string };
 }
 export interface SfIdea { id: string; t: string; every?: boolean; at?: string }
 /** The plan item came from one of his ideas (st.ideas_used is written by the server when it plans). */
@@ -326,7 +330,7 @@ export const safirMiss = (id: number, net: string, what: 'off' | 'now') => safir
 // ===== «Сценарист» (14.12.2026, mockup /mnt/project-files/safir-writer): Opus writes, Сафир films =====
 export type WrKind = 'reel' | 'reel30' | 'ig' | 'tg';
 export interface WrIdea { title: string; logline: string; hook: string; why: string; power: number }
-export interface WrBeat { t: string; label: string; shot: string; onscreen: string; sound: string; fx?: string; prompt: string }
+export interface WrBeat { t: string; label: string; shot: string; onscreen: string; sound: string; fx?: string; prompt: string; move?: string; name?: string; screen?: string }
 export interface WrScript {
   title: string; logline: string; link: string; check: string;
   beats?: WrBeat[]; video_prompt?: string; sound?: string; caption?: string; caption_en?: string; tags?: string[];

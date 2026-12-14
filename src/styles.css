@@ -12433,3 +12433,52 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .sf-fx-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
 .sf-fx-add select, .sf-fx-add input { border: 1.5px solid var(--line); border-radius: 10px; padding: 5px 8px; font: inherit; font-size: 13px; background: var(--surface); color: var(--ink); }
 .sf-fx-add input { width: 58px; }
+
+/* Сафир · a reel in scenes, the check before «Снимать», «Бренд» (14.12.2026) */
+.sf-scenes { margin: 8px 0; border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 10px; background: var(--surface); }
+.sf-scenes > summary { cursor: pointer; font-size: 13.5px; list-style: none; }
+.sf-scenes > summary::-webkit-details-marker { display: none; }
+.sf-sc-on { display: flex; gap: 9px; align-items: flex-start; margin: 8px 0; font-size: 13px; cursor: pointer; }
+.sf-sc-on input { margin-top: 3px; width: 18px; height: 18px; accent-color: #7a1d43; }
+.sf-sc-on span { display: flex; flex-direction: column; gap: 2px; } .sf-sc-on small { color: var(--ink-2); font-size: 12px; line-height: 1.35; }
+.sf-sc-tl { display: flex; gap: 3px; margin: 8px 0 4px; }
+.sf-sc-tl i { height: 9px; border-radius: 5px; background: #c2416e; min-width: 6px; }
+.sf-sc-tl i.scr { background: #2e6b4a; } .sf-sc-tl i.work { background: #f2c27a; } .sf-sc-tl i.bad { background: #b3261e; } .sf-sc-tl i.off { background: var(--line); } .sf-sc-tl i.end { background: #1e4d3a; }
+.sf-sc { border-top: 1px dashed var(--line); padding: 9px 0; }
+.sf-sc.off { opacity: .55; } .sf-sc.work { background: color-mix(in srgb, #f2c27a 14%, transparent); border-radius: 10px; } .sf-sc.bad .sf-sc-pic { outline: 2px solid #b3261e; }
+.sf-sc-top { display: grid; grid-template-columns: 66px 1fr; gap: 10px; align-items: start; }
+.sf-sc-pic { position: relative; width: 66px; height: 117px; border-radius: 10px; overflow: hidden; background: var(--line); display: flex; align-items: center; justify-content: center; }
+.sf-sc-pic img, .sf-sc-pic video { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.sf-sc-pic span { font-size: 10px; color: var(--ink-2); text-align: center; padding: 4px; }
+.sf-sc-pic em { position: absolute; left: 4px; bottom: 4px; font-style: normal; font-size: 9.5px; font-weight: 700; background: #2e6b4a; color: #fff; border-radius: 6px; padding: 1px 5px; }
+.sf-sc-txt { font-size: 13px; min-width: 0; } .sf-sc-txt small { color: var(--ink-2); font-size: 11.5px; }
+.sf-sc-txt p { margin: 3px 0; line-height: 1.4; }
+.sf-sc-lab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sf-plash { display: inline-flex; flex-direction: column; background: #fffaf0; color: #1c212b; border: 1px solid #e6dcc6; border-radius: 8px; padding: 2px 8px; font-weight: 700; font-size: 12.5px; line-height: 1.25; }
+.sf-plash i { font-style: normal; font-size: 9.5px; color: #7a1d43; letter-spacing: .04em; }
+.sf-sc-scr { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+.sf-sc-scr select { font: inherit; font-size: 12.5px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.sf-sc-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+.sf-sc-acts button { font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.sf-sc-acts button.p { background: #7a1d43; border-color: #7a1d43; color: #fff; font-weight: 700; }
+.sf-sc-acts button[aria-expanded="true"] { border-color: #7a1d43; color: #7a1d43; }
+.sf-sc-box { margin-top: 8px; padding: 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.sf-sc-box textarea, .sf-sc-box input:not([type]) { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 8px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
+.sf-sc-box .kt-chips { margin-top: 6px; }
+.sf-sc-box .kt-chips button[aria-pressed="true"] { background: #1f3a4d; color: #fff; border-color: #1f3a4d; }
+.sf-sc-cut { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; }
+.sf-sc-cut input { width: 64px; font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.sf-chk { margin: 8px 0; padding: 8px 11px; border-radius: 12px; background: color-mix(in srgb, #2e6b4a 10%, var(--surface)); font-size: 13px; }
+.sf-chk.warn { background: color-mix(in srgb, #f2c27a 22%, var(--surface)); }
+.sf-chk ul { margin: 5px 0 0; padding: 0; list-style: none; line-height: 1.6; } .sf-chk li.ok { color: #2e6b4a; } .sf-chk li.no { color: #8a5a06; }
+.sf-brand-end { display: flex; gap: 12px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+.sf-brand-end label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+.sf-brand-end input { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); width: 160px; }
+.sf-brand-card { width: 96px; height: 170px; border-radius: 12px; background: #1e4d3a; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; }
+.sf-brand-card i { width: 30px; height: 30px; border-radius: 8px; background: url(/icon-192.png) center/cover; margin-bottom: 4px; }
+.sf-brand-card b { font-size: 10.5px; } .sf-brand-card small { font-size: 8px; opacity: .85; }
+.sf-brand-card em { font-style: normal; font-size: 8.5px; font-weight: 700; background: #f2c27a; color: #1c212b; border-radius: 4px; padding: 1px 5px; margin-top: 3px; }
+.sf-brand-scr { display: flex; gap: 8px; overflow-x: auto; margin-top: 8px; padding-bottom: 4px; }
+.sf-brand-scr figure { margin: 0; flex: 0 0 72px; text-align: center; }
+.sf-brand-scr img { width: 72px; height: 124px; object-fit: cover; object-position: top; border-radius: 9px; border: 2px solid #111; }
+.sf-brand-scr figcaption { font-size: 10.5px; color: var(--ink-2); margin-top: 2px; }

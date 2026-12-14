@@ -8,6 +8,8 @@ import { prayerTimes } from '../prayer';
 import type { Settings } from '../types';
 import { TeamFace } from './TeamFace';
 import { AiWork, ProgBar, ProgSteps } from './Prog';
+import { SceneBlock, SceneCheck, sceneEst } from './SafirScenes';
+import { sceneOn } from '../safirScenes';
 import {
   SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SOUND_GROUP, type SfFx, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
   sfTgEdited, sfTgHtml, sfYt, sfFromIdea, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat,
@@ -750,11 +752,13 @@ export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
     setBusy(true); setSay('');
     const r = await safirOp<{ est?: number }>({ act: 'shoot', id: x.id });
     setBusy(false);
-    setSay(r.error ? errText(r) : `Снимаю. Видео будет через 2–10 минут, пришлю пуш. Списано ≈ ${usd(r.est ?? 0)}.`);
+    setSay(r.error ? errText(r) : `Снимаю${sceneOn(x) ? ' по сценам' : ''}. Видео будет через 2–10 минут, пришлю пуш. Списано ≈ ${usd(r.est ?? 0)}.`);
     reload();
   };
   const setModel = async (m: string, d = dur) => { await safirEdit(x.id, { model: m, dur: sfFitDur(m, d), est: sfEst(m, d) }).catch(() => {}); reload(); };
   const canGo = x.status === 'ready' || (x.kind === 'tg' && x.status === 'script');
+  // a reel in scenes costs the filmed seconds of its scenes (the screens of the app are free)
+  const est = x.kind === 'reel' && sceneOn(x) ? sceneEst(x, model) : sfEst(model, dur);
   return (
     <div className="sfp-post">
       <p className="sf-idea">{x.idea}</p>
@@ -765,13 +769,15 @@ export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
       {x.kind === 'reel' && x.script?.hook && draft && <p className="sf-hook"><b>Первые 2 секунды:</b> {x.script.hook}</p>}
       {x.kind === 'reel' && ['script', 'ready', 'fail'].includes(x.status) && x.script?.video_prompt && (
         <details className="sf-models" open={x.status === 'script'}>
-          <summary><b>{x.status === 'ready' ? 'Снять заново' : 'Чем снимать'}</b> · {SF_VIDEO[model].n} · {dur} с · {usd(sfEst(model, dur))}</summary>
+          <summary><b>{x.status === 'ready' ? 'Снять заново' : 'Чем снимать'}</b> · {SF_VIDEO[model].n} · {dur} с · {usd(est)}</summary>
           {Object.entries(SF_VIDEO).map(([k, m]) => (
             <button key={k} type="button" aria-pressed={k === model} onClick={() => setModel(k)}><span>{m.n}<small>{m.note}</small></span><b>{usd(sfEst(k, dur))}</b></button>))}
           {!SF_VIDEO[model].durs && <div className="hq-tri">{[10, 15, 20, 30].map((d) => <button key={d} type="button" aria-pressed={dur === d} onClick={() => setModel(model, d)}>{d} с</button>)}</div>}
-          <p className="tiny">Без музыки и без надписей в кадре: звук природы и титры Сафир наложит сам после съёмки.</p>
+          <p className="tiny">Без музыки и без надписей в кадре: звук, титры, логотип, концовку и подписи предметов Сафир наложит сам после съёмки.</p>
         </details>
       )}
+      {x.kind === 'reel' && draft && x.status !== 'out' && x.status !== 'skip' && <SceneBlock x={x} s={s} model={model} reload={reload} />}
+      {x.kind === 'reel' && draft && x.status === 'script' && <SceneCheck x={x} s={s} model={model} />}
       {x.kind === 'reel' && draft && x.status !== 'out' && x.status !== 'skip' && <AvBlock x={x} reload={reload} />}
       {x.kind === 'reel' && x.status === 'out' && x.media?.mix && x.media.mix !== 'none' && <p className="tiny">{mixNote(x)?.t}</p>}
       {x.status === 'shoot' && <SfShoot x={x} />}
@@ -795,8 +801,8 @@ export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: (
       {full && <FullEditor x={x} s={s} reload={reload} start={full} onClose={() => setFull(null)} />}
       <div className="sfp-bar">
         {x.status === 'plan' && <><button type="button" className="p" disabled={busy} onClick={() => act('plan_ok')}>Утвердить</button><button type="button" disabled={busy} onClick={() => act('skip')}>Убрать</button></>}
-        {x.kind === 'reel' && x.status === 'script' && <button type="button" className="p" disabled={busy} onClick={shoot}>Снимать · {usd(sfEst(model, dur))}</button>}
-        {x.kind === 'reel' && x.status === 'fail' && x.script?.video_prompt && !x.media?.video && <button type="button" className="p" disabled={busy} onClick={shoot}>Снять ещё раз · {usd(sfEst(model, dur))}</button>}
+        {x.kind === 'reel' && x.status === 'script' && <button type="button" className="p" disabled={busy} onClick={shoot}>Снимать · {usd(est)}</button>}
+        {x.kind === 'reel' && x.status === 'fail' && x.script?.video_prompt && !x.media?.video && <button type="button" className="p" disabled={busy} onClick={shoot}>Снять ещё раз · {usd(est)}</button>}
         {sfLate(x) && <span className="sfp-st hk-warn">⚠ Время {hm(x.at)} прошло, без тебя не выйдет: {sfLate(x)}</span>}
         {x.status === 'fail' && (x.kind === 'tg' ? draft : Boolean(x.media?.video)) && <button type="button" className="p" disabled={busy} onClick={() => act('now')}>Опубликовать ещё раз</button>}
         {x.status === 'sched' && <>
