@@ -3,6 +3,7 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { fbSet } from '../feedback';
 import { AMIN_REDIRECT, aminAct, aminApp, aminLoad, aminOff, aminOp, type AminCat, type AminMail, type AminState } from '../amin';
 import { TeamFace } from './TeamFace';
+import { channelByName, ownerName } from '../channels';
 import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
 
@@ -101,7 +102,7 @@ export function AminCard({ m, reload }: { m: AminMail; reload: () => void }) {
   return (
     <div className="amn-card">
       <div className="amn-t">{m.gist || m.subject}</div>
-      <div className="tiny amn-from">{m.from_name || m.from_addr} · {ago(m.at)}{m.cat === 'service' && m.svc ? ` · ${m.svc}` : ''}{m.lang && m.lang !== 'ru' ? ` · ${m.lang.toUpperCase()}` : ''}</div>
+      <div className="tiny amn-from">{m.from_name || m.from_addr} · {ago(m.at)}{m.cat === 'service' && m.svc ? ` · ${m.svc}` : ''}{m.cat === 'service' && channelByName(m.svc) ? ` → ${ownerName(channelByName(m.svc))}` : ''}{m.lang && m.lang !== 'ru' ? ` · ${m.lang.toUpperCase()}` : ''}</div>
       {m.susp && <p className="amn-susp">⚠ Похоже на обман или фишинг. Не переходи по ссылкам из письма и не отвечай на просьбы о деньгах.</p>}
       <button type="button" className="link-btn amn-open" onClick={() => setOpen((v) => !v)}>{open ? 'Свернуть письмо' : 'Показать письмо'}</button>
       {open && (
@@ -253,7 +254,7 @@ export function AdminAmin({ onChange }: { onChange?: () => void }) {
   };
   const sorted: [AminCat, string, string][] = [
     ['spam', s.rules?.spam === 'ask' ? 'Похоже на спам (оставил во входящих)' : 'Спам и рассылки → папка «Амин · убрано»', '🗑'],
-    ['service', 'Сервисы → Хаким', ''],
+    ['service', 'Сервисы → хозяевам каналов', ''],
     ['user', 'Вопросы людей → «Обращения» + ответ тебе', ''],
     ['info', 'Только для сведения', '✓'],
   ];

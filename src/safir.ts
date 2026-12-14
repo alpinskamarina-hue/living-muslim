@@ -65,7 +65,7 @@ export const SF_SHOOT_TYPICAL = 6 * 60;
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
+  script: { miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
     net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
     sound?: SfSound; subs?: SfSubs };
   media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null };
@@ -241,3 +241,12 @@ export function sfChecks(x: SfItem, p: SfPlat): [boolean, string][] {
   return [[Boolean(x.media?.video), x.media?.video ? 'Вертикальное видео до 60 с' : 'Видео ещё не снято'], [y.title.length <= 60, `Заголовок ${y.title.length} из 60 (+ #Shorts)`]];
 }
 export const sfBad = (x: SfItem, p: SfPlat) => sfChecks(x, p).filter(([ok]) => !ok).length;
+
+/** «Пропущенные площадки» (14.12.2026): reels that went out without a network that works now; Сафир uploads them himself. */
+export const SF_NET_NAME: Record<string, string> = { tg: 'Telegram', ig: 'Instagram', fb: 'Facebook', yt: 'YouTube' };
+export function sfMissed(s: SafirState): { x: SfItem; p: 'yt' | 'ig' | 'fb'; due: string }[] {
+  const out: { x: SfItem; p: 'yt' | 'ig' | 'fb'; due: string }[] = [];
+  for (const x of s.items) for (const [p, m] of Object.entries(x.script?.miss || {})) if (m && !m.done && !m.off) out.push({ x, p: p as 'yt' | 'ig' | 'fb', due: m.due || '' });
+  return out;
+}
+export const safirMiss = (id: number, net: string, what: 'off' | 'now') => safirOp({ act: 'miss', id, net, what });

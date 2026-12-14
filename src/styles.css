@@ -12326,3 +12326,25 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .mu-line select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 6px; }
 .mu-yt { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
 .mu-yt.off { opacity: .55; }
+/* «Пропущенные площадки» Сафира (14.12.2026) */
+.sfp-miss{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.sfp-miss-row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card,#fffbf4);border:1px solid #e7b4a8;box-shadow:inset 3px 0 0 #a2321e;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.35}
+.sfp-miss-b{display:flex;gap:6px;flex:none}
+.sfp-miss-b button{border:1.5px solid var(--green,#0f5132);background:var(--green,#0f5132);color:#fff;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;cursor:pointer}
+.sfp-miss-b button.ghost{background:transparent;color:var(--green,#0f5132)}
+/* «Каналы» в Команде (14.12.2026) */
+.chn { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.chn-lead { margin: 0; color: var(--ink-2); }
+.chn-kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.chn-kp div { background: var(--surface); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 12px; padding: 7px 4px; text-align: center; }
+.chn-kp b { display: block; font-size: 18px; } .chn-kp small { font-size: 11px; color: var(--ink-2); font-weight: 700; }
+.chn-kp .w b { color: #a86b00; } .chn-kp .r b { color: #b23a22; }
+.chn-sec { background: var(--surface); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 14px; padding: 8px 10px; }
+.chn-sec h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .4px; color: var(--ink-2); }
+.chn-row { display: flex; width: 100%; align-items: center; gap: 8px; text-align: left; background: none; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); padding: 7px 0; color: var(--ink); font: inherit; cursor: pointer; }
+.chn-row:first-of-type { border-top: 0; }
+.chn-row span { flex: 1; min-width: 0; } .chn-row b { font-size: 13.5px; } .chn-row small { display: block; color: var(--ink-2); font-size: 11.5px; }
+.chn-st { font-style: normal; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.chn-st.ok { background: color-mix(in srgb, #2e9e5b 16%, transparent); color: #1f7a4d; }
+.chn-st.w { background: color-mix(in srgb, #d9ad55 25%, transparent); color: #8a5a00; }
+.chn-st.no { background: color-mix(in srgb, #a2321e 16%, transparent); color: #b23a22; }
