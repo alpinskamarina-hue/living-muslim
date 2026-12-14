@@ -293,7 +293,7 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
       {open && (
         <div className="kt-acts tk-acts">
           {x.to === 'hakim' && !x.code && !x.pr && <>
-            <button type="button" className="p" disabled={busy} onClick={() => set(HK_CLAUDE, { by: 'Хаким передал Claude в утренний разбор' })}>Отдать Claude</button>
+            <button type="button" className="p" disabled={busy} onClick={() => set(HK_CLAUDE, { by: 'Хаким передал Claude в ближайший разбор' })}>Отдать Claude</button>
             <button type="button" disabled={busy} onClick={() => set(HK_CLOSE, { st: 'done', by: 'Хаким закрыл без Claude' })}>Закрыто без Claude</button>
           </>}
           {ACCEPT.has(x.to) && !rsAnswerable(x) ? <>
@@ -349,7 +349,7 @@ function HakimTech({ xs, all, open, reload }: { xs: RsTask[]; all: RsTask[]; ope
             <button type="button" className="link-btn tk-t" onClick={() => open(x.id)}>{x.t}</button>
             {x.ans && <span className="tk-ans"><b>Хаким:</b> {x.res || x.ans.split('\n').find((l) => l.trim())?.replace(/\*\*/g, '')}</span>}
             <div className="kt-acts tk-acts">
-              <button type="button" className="p" disabled={!!busy} onClick={() => void act(x, HK_CLAUDE, { by: 'Хаким передал Claude в утренний разбор' })}>Отдать Claude</button>
+              <button type="button" className="p" disabled={!!busy} onClick={() => void act(x, HK_CLAUDE, { by: 'Хаким передал Claude в ближайший разбор' })}>Отдать Claude</button>
               <button type="button" disabled={!!busy} onClick={() => void act(x, HK_DUP, { st: 'done', by: 'Хаким: такая задача уже есть' })}>Дубль</button>
               <button type="button" disabled={!!busy} onClick={() => void act(x, HK_CLOSE, { st: 'done', by: 'Хаким закрыл без Claude' })}>Закрыто без Claude</button>
             </div>

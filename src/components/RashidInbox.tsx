@@ -36,7 +36,7 @@ export function TaskAnswer({ x }: { x: Pick<RsTask, 'to' | 'ans' | 'ans_at' | 'c
       <p className="tsa-h"><TeamFace id={x.to} size={22} /> <b>{RS_TO[x.to]} {she ? 'ответила' : 'ответил'}</b>{x.ans_at && <small> · {ago(x.ans_at)}</small>}</p>
       <AnsText t={x.ans} />
       {x.code && x.pr && x.pr.st !== 'closed' && <small className="tsa-code">{x.pr.st === 'live' ? 'Claude сделал, уже на сайте ✓' : x.pr.st === 'merged' ? 'Claude сделал, выкладывается на сайт' : x.pr.st === 'ready' ? 'Claude сделал: тестовая ссылка и «Выложить» в карточке задачи' : 'Claude сделал, тестовая ссылка собирается'}.</small>}
-      {x.code && (!x.pr || x.pr.st === 'closed') && <small className="tsa-code">Нужна правка кода: {she ? 'передала' : 'передал'} Claude в утренний разбор (07:37). Пришлёт тестовую ссылку.</small>}
+      {x.code && (!x.pr || x.pr.st === 'closed') && <small className="tsa-code">Нужна правка кода: {she ? 'передала' : 'передал'} Claude в ближайший разбор (07:37 или 18:07). Пришлёт тестовую ссылку.</small>}
       {!x.code && x.st === 'took' && x.by && <small className="tsa-code">{x.by}.</small>}
     </div>
   );

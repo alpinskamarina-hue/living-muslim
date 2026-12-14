@@ -148,13 +148,13 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     if (y.id !== id) {
       // Хаким closed or passed on a code task that came from another assistant: its task follows.
       if (x.to === 'hakim' && x.parent && y.id === x.parent && (y.st === 'ok' || y.st === 'took')) {
-        if (code) return { ...y, by: 'Хаким передал Claude в утренний разбор' };
+        if (code) return { ...y, by: 'Хаким передал Claude в ближайший разбор' };
         return { ...y, st: 'done', done: iso, by: dup ? 'Хаким: уже есть такая задача' : 'Хаким закрыл без Claude', res: firstLine(ans) };
       }
       return y;
     }
     const base = { ...y, ans, ans_at: iso };
-    if (code) return { ...base, st: 'took', took: y.took || iso, code: true, by: 'ответил и передал Claude в утренний разбор' };
+    if (code) return { ...base, st: 'took', took: y.took || iso, code: true, by: 'ответил и передал Claude в ближайший разбор' };
     if (dup) return { ...base, st: 'done', done: iso, code: false, dup, by: `дубль задачи ${dup}`, res: firstLine(ans) };
     if (toHakim) return { ...base, st: 'took', took: y.took || iso, code: false, hakim: hid, by: `${she ? 'ответила и передала' : 'ответил и передал'} Хакиму: нужен код` };
     if (accept) return { ...base, st: 'took', took: y.took || iso, code: false, by: 'ответил, ждёт твоего «Принять»' };
