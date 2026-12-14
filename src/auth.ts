@@ -130,6 +130,7 @@ export async function accessToken(): Promise<string | null> {
 export async function signOut() {
   const s = load();
   save(null);
+  try { indexedDB.deleteDatabase('lm-hq'); } catch { /* the copy of «Штаб» (src/hqCache.ts) */ }
   if (!s) return;
   try { await fetch(`${SB}/auth/v1/logout`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${s.access_token}` } }); } catch { /* signed out locally anyway */ }
 }

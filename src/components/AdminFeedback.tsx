@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
-import { type FbAdmin, type FbItem, fbAdmin, fbSet, fbShot, secName } from '../feedback';
+import { useState } from 'react';
+import { type FbItem, fbSet, fbShot, secName } from '../feedback';
 import { HakimFace } from './AdminHakim';
-import { AdminCamps, AdminStuck, AnswerBox } from './AdminNudges';
-import { nudgeAdmin } from '../steps';
-import { AgentAsk } from './AgentAsk';
+import { AnswerBox } from './AdminNudges';
 
 // «Для владельца» → «Обращения» (05.12.2026): what people passed to the team through Юсуф / Марьям.
 // Hakim's notes come from the database (supabase/feedback.sql → lm_fb_admin): how many other people wrote about a
@@ -12,8 +10,6 @@ import { AgentAsk } from './AgentAsk';
 
 const KIND: Record<FbItem['kind'], [string, string]> = { bug: ['баг', 'bug'], question: ['вопрос', 'q'], idea: ['идея', 'idea'], praise: ['спасибо', 'ok'] };
 const STATUS: Record<FbItem['status'], string> = { new: 'новое', plan: 'в плане', later: 'позже', done: 'сделано', closed: 'закрыто' };
-const MOOD: [string, string][] = [['good', '😊 Всё нравится'], ['small', '🙂 Есть мелочи'], ['bug', '😕 Не работает'], ['idea', '💡 Есть идея']];
-type Filter = 'all' | 'bug' | 'question' | 'idea' | 'done';
 
 const when = (iso: string) => new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -43,56 +39,6 @@ function report(x: FbItem): string {
     x.same ? `Похожие жалобы за сутки: ещё ${x.same} чел.` : '',
     x.shot ? 'Есть скриншот (в «Обращениях»).' : '',
   ].filter(Boolean).join('\n');
-}
-
-/** The room of «Обращения»: «Застряли» (07.12.2026), all messages, «Кампании» of the assistants. */
-export function AdminFeedback() {
-  const [v, setV] = useState<'stuck' | 'all' | 'camps' | 'ask'>(() => { try { return (sessionStorage.getItem('lm.fbView') as 'stuck' | 'all' | 'camps' | 'ask') || 'stuck'; } catch { return 'stuck'; } });
-  const pick = (x: typeof v) => { setV(x); try { sessionStorage.setItem('lm.fbView', x); } catch { /* */ } };
-  return (
-    <>
-      <div className="seg adm-fb-f adm-nd-tabs">
-        {([['stuck', 'Застряли'], ['all', 'Все обращения'], ['ask', 'Спросить'], ['camps', 'Кампании']] as [typeof v, string][]).map(([k, t]) => (
-          <button key={k} type="button" aria-pressed={v === k} onClick={() => pick(k)}>{t}</button>
-        ))}
-      </div>
-      {v === 'ask' ? <AgentAsk agent="fb" /> : v === 'stuck' ? <AdminStuck onAll={() => pick('all')} /> : v === 'camps' ? <AdminCamps /> : <AdminFbAll />}
-    </>
-  );
-}
-
-function AdminFbAll() {
-  const [d, setD] = useState<FbAdmin | null | 'err'>(null);
-  const [f, setF] = useState<Filter>('all');
-  const [days, setDays] = useState(30);
-  const [ans, setAns] = useState<Record<string, string>>({});
-  const load = () => { void nudgeAdmin().then((x) => setAns(x?.answers ?? {})).catch(() => {}); return fbAdmin(days).then((x) => setD(x ?? 'err')).catch(() => setD('err')); };
-  useEffect(() => { void load(); }, [days]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (d === null) return <p className="page-sub">Загружаю…</p>;
-  if (d === 'err') return <p className="page-sub">Не загрузилось. Проверь, что feedback.sql запущен и ты вошёл почтой владельца.</p>;
-  const list = d.items.filter((x) => (f === 'all' ? x.status !== 'closed' : f === 'done' ? x.status === 'done' || x.status === 'closed' : x.kind === f && x.status !== 'done' && x.status !== 'closed'));
-  const moods = MOOD.map(([k, t]) => [t, d.moods[k] || 0] as const);
-  const asked = moods.reduce((s, [, n]) => s + n, 0);
-  return (
-    <div className="adm-fb">
-      <section className="adm-box">
-        <h3>Обращения · {d.counts.new} новых</h3>
-        <p className="tiny">Люди пишут своему помощнику, а он передаёт сюда. Идеи не будят пушем: Хаким собирает их в утреннюю сводку. Пуш придёт, только если одна и та же проблема у 3 и больше человек за 3 часа.</p>
-        <div className="adm-fb-moods">
-          <small>Ответы на «Всё ли получается?» за {days} дн. ({asked}):</small>
-          {moods.map(([t, n]) => <span key={t}>{t} <b>{n}</b></span>)}
-        </div>
-        <div className="seg adm-fb-f">
-          {([['all', 'Все'], ['bug', `🐞 Баги ${d.counts.bug}`], ['question', `❓ Вопросы ${d.counts.question}`], ['idea', `💡 Идеи ${d.counts.idea}`], ['done', 'Готово']] as [Filter, string][]).map(([k, t]) => (
-            <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>{t}</button>
-          ))}
-        </div>
-        <label className="tiny adm-fb-days">За <select value={days} onChange={(e) => setDays(Number(e.target.value))}>{[7, 30, 90, 180].map((n) => <option key={n} value={n}>{n} дней</option>)}</select></label>
-      </section>
-      {!list.length && <p className="page-sub">{f === 'all' ? 'Пока никто ничего не передал. Как только кто-то напишет помощнику, это появится здесь.' : 'Здесь пусто.'}</p>}
-      {list.map((x) => <FbCard key={x.id} x={x} onChange={load} answered={ans[String(x.id)]} />)}
-    </div>
-  );
 }
 
 const ANS: Record<string, string> = { new: 'ждёт, когда человек зайдёт', shown: 'помощник сказал', done: 'человек прочитал ✓', later: 'ждёт', expired: 'не дошло за 30 дней' };

@@ -12,6 +12,8 @@ import {
 // только свои разделы. Права проверяет supabase/team.sql, не эта страница.
 
 const AdminPage = lazy(() => import('./Admin').then((m) => ({ default: m.AdminPage })));
+// the Штаб's code starts downloading together with the check of the role, not after it (14.12.2026)
+if (authMe()) void import('./Admin').catch(() => {});
 const LoginWays = lazy(() => import('./PasswordSheet').then((m) => ({ default: m.LoginWays })));
 // «Аналитика» (numbers, for roles with «stats» too) and «Пользователи» (super-admin only), 07.12.2026: supabase/hq-users.sql.
 const HqStats = lazy(() => import('./HqStats').then((m) => ({ default: m.HqStats })));
