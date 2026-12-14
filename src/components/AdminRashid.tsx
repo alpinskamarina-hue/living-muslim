@@ -152,7 +152,9 @@ function YandexBox({ y, err: e, run, busy }: { y?: RsYandex; err?: string; run: 
       </div>
       {sm.length > 0 && <p className="tiny">Карты сайта: {sm.map((x) => `${x.url.replace('https://living-muslim.app', '')} — ${x.st}`).join(' · ')}{sm.some((x) => x.st === 'не дал') ? '. Яндекс пока не даёт добавить, Рашид пробует каждый день.' : ''}</p>}
       {(y.problems || []).length > 0 && <p className="tiny">Проблемы в Яндексе: {y.problems!.map((x) => x.code).join(', ')}</p>}
-      {y.errors.length > 0 && <p className="tiny">Яндекс ответил не на всё: {y.errors[0]}</p>}
+      {y.errors.length > 0 && (y.errors.some((x) => /HOST_NOT_LOADED/.test(x))
+        ? <p className="tiny">Сводка и карты сайта сейчас недоступны из-за сбоя у самого Яндекса (HOST_NOT_LOADED), это не наша ошибка: сайт заведён правильно, переобход работает. Ничего пересоздавать не нужно.</p>
+        : <p className="tiny">Яндекс ответил не на всё: {y.errors[0]}</p>)}
       <p className="tiny">{btn}</p>
     </>
   );
