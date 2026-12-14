@@ -1100,6 +1100,79 @@ async function publishDue(secret, data) {
   return out.join(', ');
 }
 
+// ---------- «Сафир сам догружает пропущенные площадки» (14.12.2026, хозяева каналов) ----------
+// A reel that went out lately but is missing on a network that is connected now (YouTube was off, Meta was blocked …):
+// Сафир notices it, tells the owner once «догружу в HH:MM, если не скажешь не надо», and then puts only that network
+// back into the queue (publishDue skips the networks where it is already out). script.miss = { yt: { seen, due, off?, done? } }.
+export const MISS_NETS = ['yt', 'ig', 'fb'];
+export function netOn(p, cfg, tok) {
+  const plats = Array.isArray(cfg.plats) && cfg.plats.length ? cfg.plats : ['ig', 'yt', 'tg'];
+  if (p === 'yt') return plats.includes('yt') && Boolean(tok.yt?.refresh);
+  if (p === 'ig') return plats.includes('ig') && Boolean(tok.ig?.token);
+  if (p === 'fb') return Boolean(tok.fb?.token) && cfg.fb_auto !== false;
+  return false;
+}
+/** The networks this item is missing, now that they work. Only reels that went out at least once, in the last 7 days. */
+export function missedOf(d, cfg, tok, now = Date.now()) {
+  if (d.kind !== 'reel' || d.status !== 'out' || !d.media?.video) return [];
+  const at = Date.parse(d.at || 0);
+  if (!(at > now - 7 * 86400000) || at > now) return [];
+  const pub = d.pub || {};
+  if (!['tg', ...MISS_NETS].some((p) => pub[p]?.id)) return [];
+  // Instagram and Facebook only when they were meant for this post and failed (the owner may switch them off per post);
+  // YouTube also when it was off for everyone (until the API audit, 09.12) and is on again.
+  return MISS_NETS.filter((p) => netOn(p, cfg, tok) && !pub[p]?.id && (p === 'yt' || (d.plats || []).includes(p)) && !d.script?.miss?.[p]?.done && !d.script?.miss?.[p]?.off);
+}
+/** When to upload: in 3 hours, but never at night in Amsterdam (then 09:00). */
+export function missDue(now = new Date()) {
+  const t = new Date(now.getTime() + 3 * 3600000);
+  const a = amsterdam(t);
+  if (a.hh >= 8 && a.hh < 22) return t;
+  const day = a.hh >= 22 ? amsterdam(new Date(t.getTime() + 12 * 3600000)).day : a.day;
+  return amsAt(day, 9, 0);
+}
+const hm = (d) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(d);
+async function missedTick(secret, data) {
+  const cfg = data.cfg || {};
+  const tok = data.tok || {};
+  const now = Date.now();
+  const out = [];
+  for (const d of data.items || []) {
+    const nets = missedOf(d, cfg, tok, now);
+    if (!nets.length) continue;
+    const miss = { ...(d.script?.miss || {}) };
+    const fresh = nets.filter((p) => !miss[p]?.due);
+    if (fresh.length) {
+      const due = cfg.miss_auto === false ? null : missDue(new Date(now));
+      for (const p of fresh) miss[p] = { seen: new Date(now).toISOString(), due: due ? due.toISOString() : 'ask' };
+      await upd(secret, d.id, { script: { miss } });
+      const names = fresh.map((p) => NET_NAME[p]).join(', ');
+      await notify(secret, 'Сафир', due ? `Ролик «${clip(d.topic, 70)}» вышел без ${names}. Догружу сам в ${hm(due)}, если не нажмёшь «Не надо» в моей комнате.` : `Ролик «${clip(d.topic, 70)}» вышел без ${names}. Догрузить? Кнопка в моей комнате.`, { url: '/app/?go=safir', agent: 'safir', kind: 'ask' }).catch(() => {});
+      out.push(`${d.id} missed ${fresh.join(',')}`);
+      continue;
+    }
+    const due = nets.filter((p) => miss[p]?.due && miss[p].due !== 'ask' && Date.parse(miss[p].due) <= now);
+    if (!due.length) continue;
+    const iso = new Date(now).toISOString();
+    for (const p of due) miss[p] = { ...miss[p], done: iso };
+    const err = { ...(d.pub?.err || {}) };
+    for (const p of due) delete err[p];
+    const times = { ...(d.script?.times || {}) };
+    for (const p of due) times[p] = iso;
+    await upd(secret, d.id, { plats: [...new Set([...(d.plats || []), ...due])], status: 'sched', script: { miss, times }, pub: { err } });
+    out.push(`${d.id} upload ${due.join(',')}`);
+  }
+  return out.join(', ');
+}
+/** The owner's buttons: «Не надо» (off) or «Догрузить сейчас» (now). */
+export async function missAct(secret, d, p, what) {
+  if (!MISS_NETS.includes(p)) return false;
+  const miss = { ...(d.script?.miss || {}) };
+  miss[p] = what === 'now' ? { ...(miss[p] || {}), seen: miss[p]?.seen || new Date().toISOString(), due: new Date().toISOString(), off: undefined } : { ...(miss[p] || {}), off: true };
+  await upd(secret, d.id, { script: { miss } });
+  return true;
+}
+
 // ---------- connecting YouTube and Instagram ----------
 const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
 export async function safirAuth(secret, p) {
@@ -1238,6 +1311,7 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   const dow = Number.isInteger(cfg.plan_dow) ? cfg.plan_dow : 0;
   const hh = Number.isInteger(cfg.plan_hh) ? cfg.plan_hh : 18;
   if (a.dow === dow && a.hh === hh && a.mm % 10 === 7) log.push(await safirPlan(secret, client).catch((e) => `plan ${String(e?.message || e).slice(0, 80)}`));
+  if (a.mm % 15 === 8 && a.hh >= 8 && a.hh < 22) log.push(await missedTick(secret, data).catch((e) => `miss ${String(e?.message || e).slice(0, 60)}`));
   if (a.mm === 41) log.push(await statsTick(secret, data).catch((e) => `stats ${String(e?.message || e).slice(0, 60)}`));
   if (a.hh === 3 && a.mm === 33) log.push(await igRefresh(secret, data.tok || {}).catch((e) => `ig ${String(e?.message || e).slice(0, 60)}`));
   return log.filter(Boolean).join(' | ') || 'idle';
@@ -1268,6 +1342,14 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const old = (data?.items || []).filter((x) => x.status === 'plan');
       if (b.act === 'clear') { if (old.length) await srv(secret, { upd: old.map((x) => ({ id: x.id, patch: { status: 'skip' } })) }); return res.status(200).json({ r: `cleared ${old.length}` }); }
       return res.status(200).json({ r: await safirPlan(secret, client, { force: true, wish: String(b.wish || '').slice(0, 600) }) });
+    }
+    // «Пропущенные площадки» (14.12): «Не надо» / «Догрузить сейчас» for one network of a reel that went out without it.
+    if (b.act === 'miss') {
+      const data = await rpc('lm_safir_data', { p_secret: secret });
+      const d = (data?.items || []).find((x) => x.id === Number(b.id));
+      if (!d) return res.status(404).json({ error: 'none' });
+      const ok = await missAct(secret, d, String(b.net || ''), b.what === 'now' ? 'now' : 'off');
+      return res.status(ok ? 200 : 400).json({ ok });
     }
     // «Опубликовать» again after a failure: the old errors are forgotten, so it gets 3 new tries
     if (b.act === 'unerr') {

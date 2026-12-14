@@ -31,17 +31,28 @@ export async function linksAnswer(secret, oidc) {
   const x = list
     .filter((y) => y.st === 'ok' && !y.ans && answerable(y) && now - Date.parse(y.sent || y.at || 0) > 5 * 60000 && now - Date.parse(y.sent || y.at || 0) < 7 * 86400000
       && !(y.try_at && now - Date.parse(y.try_at) < 6 * 3600000))
-    .sort((a, b) => Date.parse(a.sent || a.at) - Date.parse(b.sent || b.at))[0];
+    .sort((a, b) => Date.parse(a.sent || a.at) - Date.parse(b.sent || b.at))[0]
+    // «Зависшее» (14.12, хозяева каналов): a task «В работе» with no movement for a day is checked again by its owner
+    // (at most twice, a day apart). On the third day Хадиджа's line «Задачи зависли» tells the owner (stuckLine).
+    || list.filter((y) => y.st === 'took' && !y.code && !y.hakim && !/Принять/.test(y.by || '') && answerable(y) && (y.nudge || 0) < 2
+      && now - Date.parse(y.nudge_at || y.ans_at || y.took || y.sent || y.at || 0) > 86400000 && now - Date.parse(y.sent || y.at || 0) < 14 * 86400000
+      && !(y.try_at && now - Date.parse(y.try_at) < 6 * 3600000))
+      .map((y) => ({ ...y, again: true }))[0];
   if (!x) return 'none';
   svcUse(secret);
   const AI = Object.fromEntries(['hakim', 'rashid', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim', 'hq'].map((k) => [k, aiClient(k)]));
   const res = { code: 200, body: null, status(c) { this.code = c; return this; }, json(j) { this.body = j; return this; }, setHeader() {} };
-  await taskRun(res, { id: x.id }, SVC, AI, secret, oidc).catch((e) => { res.code = 500; res.body = { error: String(e?.message || e).slice(0, 120) }; });
+  await taskRun(res, { id: x.id, again: !!x.again, nudge: !!x.again }, SVC, AI, secret, oidc).catch((e) => { res.code = 500; res.body = { error: String(e?.message || e).slice(0, 120) }; });
   if (res.code !== 200) {
     // Not again for 6 hours (a pause, no model, a closed task): mark the try on the freshest list.
     const fresh = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null))?.tasks?.list;
     if (fresh) await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: fresh.map((y) => (y.id === x.id ? { ...y, try_at: new Date().toISOString() } : y)) } }], p_st: {} }).catch(() => {});
     return `answer ${x.to} ${res.code} ${res.body?.error || ''}`.trim();
+  }
+  if (x.again) {
+    const fresh = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null))?.tasks?.list;
+    if (fresh) await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: fresh.map((y) => (y.id === x.id ? { ...y, nudge: (x.nudge || 0) + 1, nudge_at: new Date().toISOString() } : y)) } }], p_st: {} }).catch(() => {});
+    return `rechecked ${x.to} ${x.id}`;
   }
   return `answered ${x.to} ${x.id}`;
 }

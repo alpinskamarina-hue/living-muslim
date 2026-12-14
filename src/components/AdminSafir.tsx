@@ -10,6 +10,7 @@ import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
 } from '../safir';
+import { sfMissed, safirMiss, SF_NET_NAME } from '../safir';
 import { ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
@@ -279,6 +280,24 @@ const CB: Record<string, string> = {
 };
 const cbText = (r: string) => CB[r] ?? (r.endsWith('-denied') ? 'Ты отменил разрешение.' : r.endsWith('-state') ? 'Ссылка устарела, нажми «Подключить» ещё раз.' : `Не получилось подключить (${r}).`);
 
+
+// «Пропущенные площадки» (14.12.2026): a reel went out without YouTube (or Instagram/Facebook after a block).
+function MissStrip({ s, reload }: { s: SafirState; reload: () => void }) {
+  const list = sfMissed(s);
+  const [busy, setBusy] = useState('');
+  if (!list.length) return null;
+  const act = async (id: number, p: string, what: 'off' | 'now') => { setBusy(`${id}${p}`); await safirMiss(id, p, what).catch(() => null); setBusy(''); reload(); };
+  return <div className="sfp-miss">
+    {list.map(({ x, p, due }) => <div key={`${x.id}${p}`} className="sfp-miss-row">
+      <span>↻ «{x.topic}» вышел без <b>{SF_NET_NAME[p]}</b>. {due && due !== 'ask' ? `Догружу сам ${when(due)}.` : 'Догрузить?'}</span>
+      <span className="sfp-miss-b">
+        <button type="button" disabled={!!busy} onClick={() => act(x.id, p, 'now')}>Сейчас</button>
+        <button type="button" className="ghost" disabled={!!busy} onClick={() => act(x.id, p, 'off')}>Не надо</button>
+      </span>
+    </div>)}
+  </div>;
+}
+
 // ===== «Публикации»: the week, one line per post (mockup screen 1) =====
 
 const DAY = 86400000;
@@ -339,6 +358,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
     const sel = items.find((x) => x.id === open);
     const range = `${new Date(mon).toLocaleDateString('ru-RU', { day: 'numeric', timeZone: 'UTC' })} – ${new Date(mon + 6 * DAY).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`;
     return <>
+      <MissStrip s={s} reload={reload} />
       <div className="sfp-calbar">{seg}<div className="sfp-wk"><button type="button" aria-label="Прошлая неделя" onClick={() => setMon(mon - 7 * DAY)}>‹</button><b>{range}</b><button type="button" aria-label="Следующая неделя" onClick={() => setMon(mon + 7 * DAY)}>›</button></div></div>
       {flts}
       <div className="sfp-cal">{days.map((t) => { const k = dkey(t); const its = cal.filter((x) => dkey(x.at!) === k).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!)); return (
@@ -360,6 +380,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
     </>;
   }
   return <>
+      <MissStrip s={s} reload={reload} />
     {seg}
     <div className="sfp-week">
       <button type="button" className="nav" onClick={() => { setMon(mon - 7 * DAY); setDay(''); }}>‹</button>

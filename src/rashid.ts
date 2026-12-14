@@ -36,6 +36,8 @@ export function rsFrom(from?: string) {
   const f = String(from || '');
   if (f.endsWith(':auto')) return `${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)} сам`;
   if (f.endsWith(':code')) return `${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)}: нужен код`;
+  if (f === 'amin:mail') return 'Амин: письмо по твоему каналу';
+  if (f.endsWith(':note')) return `подсказка от ${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)}`;
   if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
   if (f === 'board') return 'ты, с доски задач';
   return 'Рашид';
@@ -69,7 +71,7 @@ export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
 export interface RsDay { at: string; gsc: RsGsc; bing?: RsBing | null; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
 /** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
 export type RsTaskSt = 'new' | 'ok' | 'took' | 'done' | 'no';
-export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr; parent?: string; hakim?: string; dup?: string; /** Сафир's plan item made for this task by himself (10.12.2026) */ item?: number }
+export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr; parent?: string; hakim?: string; dup?: string; /** Сафир's plan item made for this task by himself (10.12.2026) */ item?: number; /** «Хозяева каналов» (14.12.2026): the letter of Амин and its channel */ mail?: number; chan?: string; nudge?: number }
 /** Claude's pull request for a task (api/_task_pr.js, 09.12.2026): build → ready («Проверь») → merged → live («На сайте ✓»). */
 export interface RsPr { n: number; url: string; br?: string; sha?: string; at?: string; did?: string[]; path?: string; st: 'build' | 'ready' | 'fail' | 'merged' | 'live' | 'closed'; prev?: string; ready_at?: string; ship_at?: string; live_at?: string; note?: string; note_at?: string; note_done?: string; told?: string; ship_by?: string }
 export interface RsWeek { at: string; numbers: Record<string, unknown>; head: string; best: string; worst: string; steps: RsTask[]; tasks?: { done: number; total: number; lines: { to: RsTo; t: string; st: RsTaskSt; res: string }[] } }

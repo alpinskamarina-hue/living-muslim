@@ -89,7 +89,7 @@ function sink() {
 
 /** The assistant's answer in its own chat, with the task rules and the live checks. Returns the text or ''. */
 async function answerOf(x, facts, token, AI, secret, oidc) {
-  const from = String(x.from || '').startsWith('chat:') ? 'Ильгиз в чате' : String(x.from || '').endsWith(':auto') ? `${NOM[x.from.slice(0, -5)] || 'помощник'} сам` : 'Рашид';
+  const from = String(x.from || '').startsWith('chat:') ? 'Ильгиз в чате' : x.from === 'amin:mail' ? 'Амин, письмо по твоему каналу' : String(x.from || '').endsWith(':note') ? `${NOM[x.from.slice(0, -5)] || 'помощник'}, подсказка соседу` : String(x.from || '').endsWith(':auto') ? `${NOM[x.from.slice(0, -5)] || 'помощник'} сам` : 'Рашид';
   const q = `Задача (дал: ${from}): ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}`;
   if (x.to === 'hakim') {
     const r = await hakimAnswer(token, [{ role: 'user', content: q }], AI.hakim, { via: 'task', facts });
@@ -100,6 +100,9 @@ async function answerOf(x, facts, token, AI, secret, oidc) {
   else await agentAsk(res, { agent: x.to, q, task: { rules: taskRules(ACCEPT.has(x.to), x.to), facts } }, token, AI);
   return res.code === 200 ? String(res.body?.say || '') : '';
 }
+
+/** «СОСЕДУ: <имя>» → the assistant (any case, a few forms of the names). */
+const NEIGHBOR = { хаким: 'hakim', хакиму: 'hakim', рашид: 'rashid', рашиду: 'rashid', сафир: 'safir', сафиру: 'safir', башир: 'bashir', баширу: 'bashir', хазин: 'khazin', хазину: 'khazin', амин: 'amin', амину: 'amin', хабар: 'khabar', хабару: 'khabar', катиба: 'katiba', катибе: 'katiba', марьям: 'katiba', мухтасиб: 'muhtasib', мухтасибу: 'muhtasib', кутуби: 'kutubi', муаллим: 'muallim', муаллиму: 'muallim' };
 
 /** First sentence of an answer, for the short «Итог» line. */
 const firstLine = (s) => {
@@ -121,11 +124,24 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   if (p) return res.status(423).json({ error: 'paused', text: `${NOM[x.to]} ${pauseText(p)}. Включи в Штабе → Команда.` });
 
   const facts = await liveChecks(x.to, `${x.t} ${x.why || ''}`);
+  if (b.nudge) facts.recheck = `Эта задача у тебя «В работе» больше суток без движения (взял ${String(x.took || x.sent || '').slice(0, 10)}). Проверь заново по своим данным: что изменилось, что мешает и нужен ли шаг Ильгиза. Прошлый ответ: ${String(x.ans || '').slice(0, 600)}`;
   // Хаким sees the open technical tasks, to say «ДУБЛЬ: <id>» instead of a second Claude task (09.12.2026).
   if (x.to === 'hakim') facts.open_tasks = view.tasks.list.filter((y) => y.id !== id && (y.code || y.to === 'hakim') && (y.st === 'ok' || y.st === 'took')).slice(0, 25).map((y) => ({ id: y.id, to: y.to, t: String(y.t || '').slice(0, 200), st: y.st, to_claude: !!y.code }));
   let ans = '';
   try { ans = (await answerOf(x, facts, token, AI, secret, oidc)).trim(); } catch (e) { console.error('task run', x.to, e?.message); }
   if (!ans) return res.status(502).json({ error: 'model' });
+  // «Хозяева каналов» (14.12): a task from Амин about a letter may end with a reply draft. It goes to «Решить» of Амин
+  // (the letter becomes «тебе» with this draft) and leaves hello@ only by the owner's «Отправить».
+  let letter = '';
+  if (x.mail) {
+    const dr = ans.match(/\n?\s*\**ЧЕРНОВИК ПИСЬМА:?\**\s*\n([\s\S]+)$/i);
+    if (dr) { letter = dr[1].trim().slice(0, 5000); ans = ans.slice(0, dr.index).trim(); }
+    if (letter.length >= 20 && secret) {
+      const ok = await rpc('lm_amin_mark', { p_secret: secret, p_id: Number(x.mail), p_patch: { draft: letter, cat: 'owner', status: 'wait' } }).catch(() => false);
+      if (ok && token !== SVC) await rpc('lm_amin_act', { p_id: Number(x.mail), p_act: 'owner' }, token).catch(() => null);
+      if (ok) ans = `${ans}\n\nЧерновик ответа письмом готов: Штаб → Амин → «Решить». Уйдёт только по твоей кнопке «Отправить».`;
+    }
+  }
   const m = ans.match(/\n?\s*КОД:\s*да\s*\.?\s*$/i);
   if (m) ans = ans.slice(0, m.index).trim();
   const dm = x.to === 'hakim' && !m ? ans.match(/\n?\s*ДУБЛЬ:\s*([a-z0-9]+)\s*\.?\s*$/i) : null;
@@ -137,6 +153,13 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   const a = ACCEPT.has(x.to) ? ans.match(/\n?\s*ПРИНЯТЬ:\s*да\s*\.?\s*$/i) : null;
   const accept = !!a;
   if (a) ans = ans.slice(0, a.index).trim();
+  // «Подсказки соседям» (14.12): «СОСЕДУ: Рашид — …» lines become tasks of those assistants (at most 2 per answer).
+  const notes = [];
+  ans = ans.replace(/^\s*[-*•]?\s*\**СОСЕДУ:?\**\s*([А-Яа-яЁё]+)\s*[—–:-]+\s*(.+)$/gim, (all, who, what) => {
+    const to = NEIGHBOR[who.toLowerCase()];
+    if (to && to !== x.to && !String(x.from || '').endsWith(':note') && notes.length < 2 && String(what).trim().length > 8) notes.push({ to, t: String(what).trim().slice(0, 600) });
+    return '';
+  }).replace(/\n{3,}/g, '\n\n').trim();
   ans = ans.slice(0, 3000);
 
   // Save on the freshest list (the morning review or another tab may have written it meanwhile).
@@ -163,6 +186,10 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   if (toHakim) {
     const t = String(x.t || '').replace(/\s+/g, ' ');
     list = [{ id: hid, to: 'hakim', from: `${x.to}:code`, parent: id, t: `${NOM[x.to] || x.to}: нужен код. ${t.length > 600 ? `${t.slice(0, 600)}…` : t}`, why: firstLine(ans), st: 'ok', at: iso, sent: iso }, ...list].slice(0, 200);
+  }
+  for (const n of notes) {
+    if (list.some((y) => y.to === n.to && (y.st === 'ok' || y.st === 'took') && y.t === n.t)) continue;
+    list = [{ id: `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, to: n.to, from: `${x.to}:note`, parent: id, t: n.t, why: `Подсказка от ${NOM[x.to] || x.to}: ${firstLine(ans)}`.slice(0, 600), st: 'ok', at: iso, sent: iso }, ...list].slice(0, 200);
   }
   await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list } }, token);
 

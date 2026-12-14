@@ -38,6 +38,7 @@ import { TeamLinks } from './TeamLinks';
 import { TeamUse } from './TeamUse';
 import { AgentModel, TeamModels } from './TeamModels';
 import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
+import { TeamChannels } from './TeamChannels';
 import { TeamScheme } from './TeamScheme';
 import { tkAll, tkCounts } from '../teamTasks';
 import { lazyNamed } from '../lazy';
@@ -212,7 +213,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
 
 // ===== the team =====
 
-type TeamSub = 'list' | 'scheme' | 'board' | 'who' | 'links' | 'models' | 'office';
+type TeamSub = 'list' | 'scheme' | 'board' | 'chan' | 'who' | 'links' | 'models' | 'office';
 function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox }: { d: Data; openRoom: (a: AgentId, v?: string) => void; reload: () => void; sub?: TeamSub; setSub: (v: TeamSub) => void; decide?: number; openInbox?: () => void }) {
   const [how, setHow] = useState(false);
   const [learn, setLearn] = useState(false);
@@ -308,13 +309,14 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
   // «Помощники · Доска задач · Кто чем занят» (08.12.2026, mockup /mnt/project-files/team-tasks)
   const subs = (
     <div className="tk-subs" role="tablist">
-      {([['list', 'Помощники'], ['scheme', 'Схема'], ['board', 'Доска задач'], ['who', 'Кто чем занят'], ['links', 'Связи'], ['models', 'Модели'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
+      {([['list', 'Помощники'], ['scheme', 'Схема'], ['board', 'Доска задач'], ['chan', 'Каналы'], ['who', 'Кто чем занят'], ['links', 'Связи'], ['models', 'Модели'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)}>{l}{k === 'board' && tc.stuck + tc.wait + tc.work > 0 && <em className={tc.stuck ? 'bad' : ''}>{tc.stuck || tc.wait + tc.work}</em>}</button>
       ))}
     </div>
   );
   if (sub === 'scheme') return <div className="hq-team">{subs}<TeamScheme openRoom={(id) => openRoom(id)} status={status} hakim={d.hakim} openLinks={() => setSub('links')} /></div>;
   if (sub === 'board') return <div className="hq-team">{subs}<TeamBoard d={d} reload={reload} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
+  if (sub === 'chan') return <div className="hq-team">{subs}<TeamChannels tasks={tkAll(d.rashid)} openRoom={(id) => openRoom(id, 'tasks')} /></div>;
   if (sub === 'who') return <div className="hq-team">{subs}<WhoBusy d={d} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
   if (sub === 'links') return <div className="hq-team">{subs}<TeamLinks st={d.hakim} reload={reload} /></div>;
   // «Модели и расходы» (08.12.2026, components/TeamModels.tsx)
@@ -682,7 +684,7 @@ function Manual({ d, open }: { d: Data; open: (k: ManualKey) => void }) {
 export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNode> }) {
   const [d, setD] = useState<Data>(EMPTY);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') || q.get('scheme') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
+  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') || q.get('scheme') || q.get('chan') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
     // a note of Хадиджа about a pause: /hq?agent=bashir opens that assistant's room (api/_pause.js)
     try { const g = new URLSearchParams(location.search).get('agent'); if (g && AGENTS.some((a) => a.id === g)) return { id: g as AgentId }; } catch { /* */ }
@@ -690,7 +692,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);
-  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('scheme') ? 'scheme' : q.get('links') ? 'links' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
+  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('scheme') ? 'scheme' : q.get('links') ? 'links' : q.get('chan') ? 'chan' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
   const top = useRef<HTMLDivElement>(null);
   const reload = () => { setLoading(true); loadAll().then(setD).finally(() => setLoading(false)); };
   useEffect(() => {
