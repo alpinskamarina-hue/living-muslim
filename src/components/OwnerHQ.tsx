@@ -1,52 +1,72 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
-import { AgentLearn, TeamLearn } from './AgentLearn';
 import { TeamFace } from './TeamFace';
 import { fbAdmin, type FbAdmin } from '../feedback';
 import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } from '../hq';
-import { AdminHakim, HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
-import { AdminKatiba, DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type KatibaData } from './AdminKatiba';
-import { AdminFeedback, FbCard } from './AdminFeedback';
+import { HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
+import { DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type KatibaData } from './AdminKatiba';
+import { FbCard } from './AdminFeedback';
 import { BlogDecision, blogWaiting, loadBlog, type BlogData } from './AdminBlogReview';
-import { AdminAmin, AminCard, aminTag } from './AdminAmin';
+import { AminCard, aminTag } from './AdminAmin';
 import { aminLoad, aminRules, aminWaiting, type AminRules, type AminState } from '../amin';
-import { AdminKhazin, khazinCards, khazinDone } from './AdminKhazin';
+import { khazinCards, khazinDone } from './AdminKhazin';
 import { KZ_RULES, khazinLoad, khazinRules, kzWaiting, type KhazinState, type KzRules } from '../khazin';
-import { AdminKhabar, khabarCards, khabarDone } from './AdminKhabar';
+import { khabarCards, khabarDone } from './AdminKhabar';
 import { upostCards } from './AdminUPosts';
 import { upostQueue, upostCheck, type UPostAdmin } from '../userPosts';
 import { khWaiting, khabarCfgSet, khabarLoad, type KhabarState } from '../khabar';
-import { AdminBashir, bashirCards, bashirDone } from './AdminBashir';
+import { bashirCards, bashirDone } from './AdminBashir';
 import { bashirCfgSet, bashirLoad, bsWaiting, type BashirState } from '../bashir';
 import { AdminSafir, safirCards, safirDone } from './AdminSafir';
 import { safirCfgSet, safirLoad, sfWaiting, type SafirState } from '../safir';
-import { AdminKutubi, kutubiCards, kutubiDone, kutubiRules } from './AdminKutubi';
+import { kutubiCards, kutubiDone, kutubiRules } from './AdminKutubi';
 import { kbWaiting, kutubiCfgSet, kutubiLoad, type KutubiState } from '../kutubi';
-import { AdminMuallim, muallimCards, muallimDone, muallimRules } from './AdminMuallim';
+import { muallimCards, muallimDone, muallimRules } from './AdminMuallim';
 import { muallimCfg, muallimLoad, muWaiting, muWorking, type MuState } from '../muallim';
-import { AdminRashid, rashidCards, rashidDone } from './AdminRashid';
+import { rashidCards, rashidDone } from './AdminRashid';
 import { rashidCfgSet, rashidLoad, rsTasksNew, type RashidState } from '../rashid';
-import { AdminMuhtasib, muhtasibCards, muhtasibDone } from './AdminMuhtasib';
+import { muhtasibCards, muhtasibDone } from './AdminMuhtasib';
 import { mhLoad, mhWaiting, type MhState } from '../muhtasib';
-import { AdminKhadija, KhHead } from './AdminKhadija';
+import { KhHead } from './AdminKhadija';
 import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
 import { PauseBand, PauseKey, PausePanel, PauseSheet, PauseSummary } from './TeamPause';
 import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
 import { AutoOut, KhabarTrust, ktGoes } from './TeamTrust';
-import { TeamLinks } from './TeamLinks';
 import { TeamUse } from './TeamUse';
-import { AgentModel, TeamModels } from './TeamModels';
 import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
-import { TeamChannels } from './TeamChannels';
-import { TeamScheme } from './TeamScheme';
 import { tkAll, tkCounts } from '../teamTasks';
 import { lazyNamed } from '../lazy';
+import { hqSnapGet, hqSnapPut } from '../hqCache';
 import { HqRuns, serverRuns } from './HqRuns';
 import type { OfficeProps } from './HqOffice';
+import type { ComponentProps } from 'react';
+// opened rarely: downloaded on first use (14.12.2026, faster «Штаб»)
+const TeamLinks = lazyNamed<ComponentProps<typeof import('./TeamLinks').TeamLinks> & object>(() => import('./TeamLinks').then((m) => m.TeamLinks));
+const TeamChannels = lazyNamed<ComponentProps<typeof import('./TeamChannels').TeamChannels> & object>(() => import('./TeamChannels').then((m) => m.TeamChannels));
+const TeamScheme = lazyNamed<ComponentProps<typeof import('./TeamScheme').TeamScheme> & object>(() => import('./TeamScheme').then((m) => m.TeamScheme));
+const AgentLearn = lazyNamed<ComponentProps<typeof import('./AgentLearn').AgentLearn> & object>(() => import('./AgentLearn').then((m) => m.AgentLearn));
+const TeamLearn = lazyNamed<ComponentProps<typeof import('./AgentLearn').TeamLearn> & object>(() => import('./AgentLearn').then((m) => m.TeamLearn));
+const AgentModel = lazyNamed<ComponentProps<typeof import('./TeamModels').AgentModel> & object>(() => import('./TeamModels').then((m) => m.AgentModel));
+const TeamModels = lazyNamed<ComponentProps<typeof import('./TeamModels').TeamModels> & object>(() => import('./TeamModels').then((m) => m.TeamModels));
 
 // «Офис» (08.12.2026): the isometric hall of the team, its own chunk, only on a laptop (mockup /mnt/project-files/hq-office).
 const HqOffice = lazyNamed<OfficeProps>(() => import('./HqOffice').then((m) => m.default));
+// the rooms of the assistants: downloaded only when a room is opened (14.12.2026)
+type OnCh = { onChange?: () => void };
+const AdminRashid = lazyNamed<OnCh>(() => import('./AdminRashidRoom').then((m) => m.AdminRashid));
+const AdminMuallim = lazyNamed<OnCh>(() => import('./AdminMuallimRoom').then((m) => m.AdminMuallim));
+const AdminKhabar = lazyNamed<OnCh>(() => import('./AdminKhabarRoom').then((m) => m.AdminKhabar));
+const AdminMuhtasib = lazyNamed<OnCh>(() => import('./AdminMuhtasibRoom').then((m) => m.AdminMuhtasib));
+const AdminBashir = lazyNamed<OnCh>(() => import('./AdminBashirRoom').then((m) => m.AdminBashir));
+const AdminKutubi = lazyNamed<OnCh>(() => import('./AdminKutubiRoom').then((m) => m.AdminKutubi));
+const AdminKhazin = lazyNamed<OnCh>(() => import('./AdminKhazinRoom').then((m) => m.AdminKhazin));
+const AdminAmin = lazyNamed<OnCh>(() => import('./AdminAminRoom').then((m) => m.AdminAmin));
+const AdminKatiba = lazyNamed<{}>(() => import('./AdminKatibaRoom').then((m) => m.AdminKatiba));
+const AdminHakim = lazyNamed<{}>(() => import('./AdminHakimRoom').then((m) => m.AdminHakim));
+const AdminKhadija = lazyNamed<OnCh>(() => import('./AdminKhadijaRoom').then((m) => m.AdminKhadija));
+const AdminFeedback = lazyNamed<{}>(() => import('./AdminFeedbackRoom').then((m) => m.AdminFeedback));
+
 const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1000px)').matches;
 
 // «Для владельца» → «Штаб» (06.12.2026, макет /mnt/project-files/owner-hq/mockup.png утверждён). The assistants work
@@ -61,12 +81,17 @@ interface Data {
 }
 const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, uposts: null, kh: null, pz: null, manual: {}, at: 0 };
 
-async function loadAll(): Promise<Data> {
-  const safe = <T,>(p: Promise<T>) => p.then((x) => x ?? null).catch(() => null);
+type Part = Partial<Omit<Data, 'at'>>;
+/** Every assistant's data, each part handed to onPart as soon as it comes (the screen does not wait for the slowest). */
+async function loadAll(onPart?: (p: Part) => void): Promise<Data> {
+  const one = <K extends keyof Part,>(k: K, p: Promise<Part[K] | null | undefined>, empty: Part[K] = null as Part[K]) =>
+    p.then((x) => x ?? empty).catch(() => empty).then((v) => { onPart?.({ [k]: v } as Part); return v as Part[K]; });
   const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, muallim, rashid, mh, uposts, kh, pz, manual] = await Promise.all([
-    safe(hakimLoad()), safe(katibaLoad()), safe(loadBlog()), safe(fbAdmin(30)), safe(aminLoad(7)), safe(khazinLoad()), safe(khabarLoad(7)), safe(bashirLoad(7)), safe(safirLoad(14)), safe(kutubiLoad(60)), safe(muallimLoad()), safe(rashidLoad(8)), safe(mhLoad(7)), safe(upostQueue()), safe(khLoad()), safe(pauseLoad()), manualCounts().catch(() => ({})),
+    one('hakim', hakimLoad()), one('katiba', katibaLoad()), one('blog', loadBlog()), one('fb', fbAdmin(30)), one('amin', aminLoad(7)), one('khazin', khazinLoad()), one('khabar', khabarLoad(7)), one('bashir', bashirLoad(7)), one('safir', safirLoad(14)), one('kutubi', kutubiLoad(60)), one('muallim', muallimLoad()), one('rashid', rashidLoad(8)), one('mh', mhLoad(7)), one('uposts', upostQueue()), one('kh', khLoad()), one('pz', pauseLoad()), one('manual', manualCounts(), {}),
   ]);
-  return { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, muallim, rashid, mh, uposts, kh, pz, manual, at: Date.now() };
+  const d = { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, muallim, rashid, mh, uposts, kh, pz, manual: manual ?? {}, at: Date.now() } as Data;
+  void hqSnapPut(d);
+  return d;
 }
 
 /** The assistant's face: the real one for Хаким and Катиба, a small sign for the rest. */
@@ -186,8 +211,8 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
       <KhHead kh={d.kh} wait={waitCount(d)} onOpen={() => openRoom('khadija')} stuck={tkCounts(tkAll(d.rashid)).stuck} onBoard={openBoard} />
       <Health st={d.hakim} onOpen={() => openRoom('hakim')} />
       <TeamUse inbox openRoom={(id) => openRoom(id)} />
-      <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{cards.length > 0 && <i>сначала срочное</i>}</div>
-      {!cards.length && !man.length && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
+      <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{loading ? <i>обновляю…</i> : cards.length > 0 && <i>сначала срочное</i>}</div>
+      {!cards.length && !man.length && !loading && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
       {cards.map((c) => {
         const a = agentOf(c.agent);
         return (
@@ -694,8 +719,14 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   const [man, setMan] = useState<ManualKey | null>(null);
   const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('scheme') ? 'scheme' : q.get('links') ? 'links' : q.get('chan') ? 'chan' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
   const top = useRef<HTMLDivElement>(null);
-  const reload = () => { setLoading(true); loadAll().then(setD).finally(() => setLoading(false)); };
+  // a reload shows each assistant's part as it comes; the first open starts from the copy on this device (src/hqCache.ts)
+  const fresh = useRef(false);
+  const reload = () => {
+    setLoading(true);
+    loadAll((p) => { fresh.current = true; setD((o) => ({ ...o, ...p, at: o.at || Date.now() })); }).then(setD).finally(() => setLoading(false));
+  };
   useEffect(() => {
+    void hqSnapGet<Data>().then((s) => { if (s && !fresh.current) setD({ ...EMPTY, ...s }); });
     reload();
     const t = setInterval(() => { if (document.visibilityState === 'visible') loadAll().then(setD).catch(() => {}); }, 120000);
     return () => clearInterval(t);

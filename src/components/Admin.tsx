@@ -3,12 +3,15 @@ import { Ic } from './LIcon';
 import { halalDecide, halalQueue, type QueueItem } from '../halalCloud';
 import { guideDecide, guideQueue, guideReportDone, guideReports, type GuideReport, type QueueGuide } from '../guides';
 import { adminCall as call, NOTRACK, useIsAdmin } from '../isAdmin';
+import { lazyNamed } from '../lazy';
+import type { ComponentProps } from 'react';
+// opened rarely: downloaded on first use (14.12.2026, faster «Штаб»)
+const AdminGa = lazyNamed<ComponentProps<typeof import('./AdminGa').AdminGa> & object>(() => import('./AdminGa').then((m) => m.AdminGa));
+const AdminNikah = lazyNamed<ComponentProps<typeof import('./AdminNikah').AdminNikah> & object>(() => import('./AdminNikah').then((m) => m.AdminNikah));
+const AdminServices = lazyNamed<ComponentProps<typeof import('./AdminServices').AdminServices> & object>(() => import('./AdminServices').then((m) => m.AdminServices));
+const AdminSections = lazyNamed<ComponentProps<typeof import('./AdminSections').AdminSections> & object>(() => import('./AdminSections').then((m) => m.AdminSections));
+const AdminCourses = lazyNamed<ComponentProps<typeof import('./AdminCourses').AdminCourses> & object>(() => import('./AdminCourses').then((m) => m.AdminCourses));
 export { useIsAdmin };
-import { AdminCourses } from './AdminCourses';
-import { AdminSections } from './AdminSections';
-import { AdminServices } from './AdminServices';
-import { AdminNikah } from './AdminNikah';
-import { AdminGa } from './AdminGa';
 import { OwnerHQ } from './OwnerHQ';
 import type { ManualKey } from '../hq';
 
