@@ -65,7 +65,7 @@ export const SF_SHOOT_TYPICAL = 6 * 60;
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
+  script: { wr?: number; miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
     net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
     sound?: SfSound; subs?: SfSubs };
   media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null };
@@ -81,6 +81,8 @@ export interface SfCfg {
   news_auto?: boolean; news_slot?: 'morning' | 'next';
   /** «Мои идеи для плана» (14.12.2026): his own ideas for the week's plan; every = each week again. */
   ideas?: SfIdea[];
+  /** «Сценарист» (14.12.2026): Opus calls a day (ideas, script, a change), 20 by default. */
+  wr_limit?: number;
 }
 export interface SfIdea { id: string; t: string; every?: boolean; at?: string }
 /** The plan item came from one of his ideas (st.ideas_used is written by the server when it plans). */
@@ -88,7 +90,7 @@ export const sfFromIdea = (s: SafirState, id: number) => Object.values(s.st?.ide
 export interface SafirState {
   cfg: SfCfg;
   conn: { yt: { ok: boolean; name: string }; ig: { ok: boolean; name: string; exp?: string }; fb?: { ok: boolean; name: string; page?: string } };
-  st: { plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
+  st: { wr?: { d: string; n: number }; plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
   items: SfItem[];
   month: { usd: number; video: number; out: number; reels: number; tg: number };
   clicks: number; app: number; by: Record<string, number>;
@@ -255,3 +257,22 @@ export function sfMissed(s: SafirState): { x: SfItem; p: 'yt' | 'ig' | 'fb'; due
   return out;
 }
 export const safirMiss = (id: number, net: string, what: 'off' | 'now') => safirOp({ act: 'miss', id, net, what });
+
+// ===== «Сценарист» (14.12.2026, mockup /mnt/project-files/safir-writer): Opus writes, Сафир films =====
+export type WrKind = 'reel' | 'reel30' | 'ig' | 'tg';
+export interface WrIdea { title: string; logline: string; hook: string; why: string; power: number }
+export interface WrBeat { t: string; label: string; shot: string; onscreen: string; sound: string; prompt: string }
+export interface WrScript {
+  title: string; logline: string; link: string; check: string;
+  beats?: WrBeat[]; video_prompt?: string; sound?: string; caption?: string; caption_en?: string; tags?: string[];
+  slides?: { d: string; prompt: string }[];
+  sura?: number; ayah?: number; quote?: string; paras?: string[]; cta?: string; img_prompt?: string;
+}
+export interface WrVer { s: WrScript; ask: string; say: string; at: string }
+export interface WrRow { id: number; created: string; kind: WrKind; topic: string; who: string; feel: string; ideas: WrIdea[]; pick: number | null; vers: WrVer[]; cur: number; vote: number; item_id: number | null; status: 'ideas' | 'script' | 'sent' | 'skip'; cost: number }
+export const WR_KIND: Record<WrKind, string> = { reel: 'Ролик 8 с', reel30: 'Ролик 30 с', ig: 'Instagram-карусель', tg: 'Пост Telegram' };
+export const WR_WHO: [string, string][] = [['all', 'все'], ['bro', 'братья'], ['sis', 'сёстры'], ['new', 'новые мусульмане']];
+export const WR_FEEL: [string, string][] = [['warm', 'тепло'], ['chills', 'мурашки'], ['smile', 'улыбка'], ['push', 'вызов'], ['hope', 'надежда']];
+export const WR_LIMIT = 20;
+export const wrList = (days = 30) => rpc<WrRow[] | null>('lm_safir_wr_list', { p_days: days });
+export const wrSet = (id: number, patch: { vote?: number; cur?: number; status?: 'skip' }) => rpc<WrRow | null>('lm_safir_wr_set', { p_id: id, p_patch: patch });

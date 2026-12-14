@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AiWork } from './Prog';
 import { AgentAsk } from './AgentAsk';
+import { SafirWriter } from './SafirWriter';
 import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
@@ -275,6 +276,7 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
         <small>Язык титров = язык ролика. В каждом ролике можно поменять стиль, шрифт и строки.</small></div>
       <div className="hq-rule"><b>Звуки</b><small>Тихий звук природы под ролик (≈ 25 % громкости) Сафир выбирает сам по сцене. Азан ставишь только ты: для мечети и времени намаза. Музыки нет. Все записи свободные (CC0), источник по ссылке.</small><Sounds /></div>
       <div className="hq-rule"><b>Аят дня в Telegram</b><div className="hq-tri"><button type="button" aria-pressed={!c.tg_auto} onClick={() => set({ tg_auto: false })}>Спрашивать меня</button><button type="button" aria-pressed={Boolean(c.tg_auto)} onClick={() => set({ tg_auto: true })}>Аят сам</button></div><small>«Аят сам»: пост с аятом выходит в своё время без тебя. Текст аята и перевод берутся из Корана в приложении, ИИ их не пишет. Хадисы и всё остальное только после «Опубликовать».</small></div>
+      <div className="hq-rule"><b>Сценарист в день</b><div className="hq-tri">{[10, 20, 40].map((n) => <button key={n} type="button" aria-pressed={(Number(c.wr_limit) || 20) === n} onClick={() => set({ wr_limit: n })}>{n} {n === 20 ? '★' : ''}</button>)}</div><p className="tiny">Каждая просьба к Сценаристу (5 идей, сценарий, правка) стоит 2–6 центов на Opus.</p></div>
       <div className="hq-rule"><b>Новость Хабара</b><div className="hq-tri"><button type="button" aria-pressed={c.news_auto !== false} onClick={() => set({ news_auto: true })}>Сам кладёт пост в план</button><button type="button" aria-pressed={c.news_auto === false} onClick={() => set({ news_auto: false })}>Только задача мне</button></div>
         {c.news_auto !== false && <div className="hq-tri"><button type="button" aria-pressed={(c.news_slot || 'morning') === 'morning'} onClick={() => set({ news_slot: 'morning' })}>Утром следующего дня 08:30</button><button type="button" aria-pressed={c.news_slot === 'next'} onClick={() => set({ news_slot: 'next' })}>В ближайший свободный час</button></div>}
         <small>Когда Хабар публикует важную новость про Рамадан или умру, Сафир сам пишет пост о ней в Telegram{s.conn.fb?.ok ? ' и Facebook' : ''} со ссылкой на новость и ставит в план; выходит только после твоего «Опубликовать». Не больше одного такого поста в день. Работает, пока включена связь «Хабар → Сафир» в «Команда» → «Связи».</small></div>
@@ -493,7 +495,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
 export function AdminSafir({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<SafirState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'plan' | 'posts' | 'ask' | 'room'>('posts');
+  const [view, setView] = useState<'plan' | 'posts' | 'wr' | 'ask' | 'room'>('posts');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => { try { const r = sessionStorage.getItem('lm.safirRes'); sessionStorage.removeItem('lm.safirRes'); return r ? cbText(r) : ''; } catch { return ''; } });
   const reload = () => { safirLoad(14).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
@@ -521,6 +523,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>План{w.plan.length ? ` · ${w.plan.length}` : ''}</button>
         <button type="button" aria-pressed={view === 'posts'} onClick={() => setView('posts')}>Публикации{waitN ? ` · ${waitN}` : ''}</button>
+        <button type="button" aria-pressed={view === 'wr'} onClick={() => setView('wr')}>✦ Сценарист</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'room'} onClick={() => setView('room')}>Комната</button>
       </div>
@@ -534,6 +537,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
         {!w.plan.length && <p className="hq-empty">Нового плана нет. Утверждённое — во вкладке «Публикации».</p>}
       </>}
       {view === 'posts' && <Week s={s} reload={reload} busy={busy} run={() => op('run')} />}
+      {view === 'wr' && <SafirWriter s={s} reload={reload} />}
       {view === 'ask' && <AgentAsk agent="safir" />}
       {view === 'room' && <Room s={s} reload={reload} />}
     </div>

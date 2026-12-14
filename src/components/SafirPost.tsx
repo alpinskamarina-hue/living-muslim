@@ -791,7 +791,7 @@ export function PostRow({ x, s, reload, open, onToggle }: { x: SfItem; s: SafirS
     <div className={`sfp-item sf-${x.status}${open ? ' on' : ''}`}>
       <button type="button" className="sfp-row" aria-expanded={open} onClick={onToggle}>
         <span className="tm">{dayOf(x.at).replace(/,? \d+$/, '')}<b>{hm(x.at)}</b></span>
-        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video ? '' : x.status === 'shoot' ? ' · снимается' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}{x.src === 'khabar' && x.link.startsWith('/news/') ? <span className="sf-k sf-news">📰 Новость Хабара</span> : null}{sfFromIdea(s, x.id) ? <span className="sf-k sf-mine">💡 твоя идея</span> : null}</small><NetChips x={x} /></span>
+        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video ? '' : x.status === 'shoot' ? ' · снимается' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}{x.src === 'khabar' && x.link.startsWith('/news/') ? <span className="sf-k sf-news">📰 Новость Хабара</span> : null}{sfFromIdea(s, x.id) ? <span className="sf-k sf-mine">💡 твоя идея</span> : null}{x.script?.wr ? <span className="sf-k sf-mine">✦ от Сценариста</span> : null}</small><NetChips x={x} /></span>
         <span className={`go${['Снимать', 'Утвердить'].includes(main) ? ' p' : ''}`}>{open ? '▴' : main}</span>
       </button>
       {x.status === 'shoot' && !open && <div className="sf-row-bar"><SfShoot x={x} brief /></div>}

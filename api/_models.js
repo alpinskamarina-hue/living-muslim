@@ -64,6 +64,7 @@ export const TASKS = {
   'safir.plan': { agent: 'safir', name: 'План недели для соцсетей', about: 'Раз в неделю: ролики и посты канала.', def: 'sonnet', rec: 'sonnet' },
   'safir.script': { agent: 'safir', name: 'Сценарий ролика и пост канала', about: 'Тексты людям и промпты кадров.', def: 'sonnet', rec: 'sonnet', trial: true },
   'safir.fix': { agent: 'safir', name: 'Поправить сценарий или пост', def: 'sonnet', rec: 'sonnet' },
+  'safir.writer': { agent: 'safir', name: 'Сценарист: идеи и сценарии', about: 'Вкладка «Сценарист»: лучший сценарист, поэтому Opus.', def: 'opus', rec: 'opus' },
   'kutubi.check': { agent: 'kutubi', name: 'Что за книга и чьи права', about: 'Каждая книга из Telegram. Короткое решение; сомнение всё равно идёт к тебе.', def: 'haiku', rec: 'haiku', trial: true },
   'muallim.plan': { agent: 'muallim', name: 'План курса', about: 'Темы уроков, что человек унесёт, источники. Один раз на курс.', def: 'sonnet', rec: 'sonnet' },
   'muallim.lesson': { agent: 'muallim', name: 'Урок: сцены, текст, задание, вопросы', about: 'Главная работа: текст для диктора по сценам и всё к уроку.', def: 'sonnet', rec: 'sonnet' },
