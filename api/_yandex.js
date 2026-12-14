@@ -7,7 +7,9 @@ const API = 'https://api.webmaster.yandex.net/v4';
 export const YA_HOST = 'https:living-muslim.app:443';
 export const YA_SITEMAPS = ['https://living-muslim.app/sitemap.xml', 'https://living-muslim.app/news-sitemap.xml'];
 // The pages that matter most, sent to recrawl first (then the new addresses of the day).
-export const YA_KEY_PAGES = ['/', '/en/', '/services', '/en/services', '/prayer', '/qibla', '/quran', '/halal', '/zakat', '/azkar', '/ramadan', '/nikah', '/blog/', '/en/blog/']
+// 14.12 Ильгиз: Яндекс — для русскоязычных (Россия, СНГ), английские страницы (/en/...) туда не отправлять.
+export const isRuUrl = (u) => { try { const p = new URL(u).pathname; return p !== '/en' && !p.startsWith('/en/'); } catch { return false; } };
+export const YA_KEY_PAGES = ['/', '/services', '/prayer', '/qibla', '/quran', '/halal', '/zakat', '/azkar', '/ramadan', '/nikah', '/blog/']
   .map((p) => `https://living-muslim.app${p}`);
 export const yandexOn = () => Boolean(process.env.YANDEX_WM_TOKEN);
 const POST_OK = [/\/user-added-sitemaps$/, /\/recrawl\/queue$/];
@@ -34,7 +36,7 @@ const msg = (e) => String(e?.message || e).slice(0, 200).replace(process.env.YAN
 
 /**
  * The daily round: summary + problems, add the sitemaps if missing (Yandex had them read-only in Dec 2026, so retry
- * each day), recrawl the key pages once and then the new addresses, within today's quota (max 20 a day from us).
+ * each day), recrawl the key pages once and then the new addresses (Russian only, no /en/), within today's quota (max 20 a day from us).
  * `seen` = what was recrawled before ({url: iso}), so a page is not sent again within 14 days.
  */
 export async function yandexRound({ fresh = [], seen = {}, fetcher = fetch, max = 20 } = {}) {
@@ -66,7 +68,7 @@ export async function yandexRound({ fresh = [], seen = {}, fetcher = fetch, max 
     const q = await call(`${base}/recrawl/quota`, { fetcher });
     out.quota = { daily: Number(q.daily_quota ?? 0), left: Number(q.quota_remainder ?? 0) };
     const recent = (u) => seen[u] && Date.now() - Date.parse(seen[u]) < 14 * 86400000;
-    const list = [...new Set([...YA_KEY_PAGES, ...fresh])].filter((u) => !recent(u)).slice(0, Math.min(max, out.quota.left));
+    const list = [...new Set([...YA_KEY_PAGES, ...fresh])].filter((u) => isRuUrl(u) && !recent(u)).slice(0, Math.min(max, out.quota.left));
     for (const u of list) {
       try { await call(`${base}/recrawl/queue`, { method: 'POST', body: { url: u }, fetcher }); out.sent.push(u); }
       catch (e) { out.errors.push(`recrawl ${u}: ${msg(e)}`); if (e.code === 'QUOTA_EXCEEDED') break; }
