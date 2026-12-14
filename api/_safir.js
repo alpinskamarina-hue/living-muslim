@@ -212,6 +212,7 @@ const PLAN_TOOL = {
             idea: { type: 'string', description: 'Russian, one or two lines: what exactly it shows or says, and why it helps' },
             src: { type: 'string', enum: ['khabar', 'blog', 'svc', 'ayah', 'hadith', 'day'], description: 'where it comes from' },
             link: { type: 'string', description: 'the section of the app it leads to, one of the allowed paths' },
+            from_idea: { type: 'integer', description: 'the number of Ильгиз\'s idea this item comes from, when it does' },
           },
           required: ['kind', 'day', 'hh', 'topic', 'idea', 'src', 'link'],
         },
@@ -287,6 +288,9 @@ export async function safirPlan(secret, client, { force = false, wish = '' } = {
   const igs = igOn ? Math.max(0, Math.min(7, Number(cfg.igs ?? 2))) : 0;
   const plats = Array.isArray(cfg.plats) && cfg.plats.length ? cfg.plats : ['ig', 'yt', 'tg'];
   const model = VIDEO[cfg.model] ? cfg.model : DEF_VIDEO;
+  // «Мои идеи для плана» (14.12.2026): his own ideas go into the plan first; a one-off one is marked used, «каждую неделю» stays
+  const used = data.st?.ideas_used || {};
+  const ideas = (Array.isArray(cfg.ideas) ? cfg.ideas : []).filter((x) => x && x.id && String(x.t || '').trim() && (x.every || !used[x.id] || used[x.id].week === week)).slice(0, 12);
   const input = `Plan ONE week only, from Monday ${week} to Sunday ${addDays(week, 6)}: exactly ${reels} reels, ${tgs} posts of the Telegram channel (one a day, mostly at 8–9 in the morning; Friday is Jumu'ah)${igs ? ` and ${igs} Instagram carousel posts (kind ig, best at 12–13 or 19–20, on days without a reel)` : ''}.
 Reels: one strong idea each, a calm scene that can be filmed by a video model in ${fitDur(model, cfg.dur || 8)} seconds under the rules; best days Tue–Thu, 18–20 h.
 Channel posts: an ayah of the day (src ayah), a short known hadith with its source (src hadith), a useful tip about a service of the app (svc), a news story of Хабар (khabar), a blog article (blog), a day of the Islamic calendar (day). Mix them.
@@ -294,6 +298,7 @@ Allowed links (the section of the app each item leads to):\n${LINKS.map(([p, d])
 ${(data.news || []).length ? `\nNews Хабар published lately (material):\n${data.news.map((n) => `- [${n.tag}] ${clip(n.body, 220)}`).join('\n')}` : ''}
 ${(data.past || []).length ? `\nAlready out in the last 4 weeks (do not repeat):\n${data.past.map((p) => `- ${p.kind}: ${p.topic}`).join('\n')}` : ''}
 ${force && old.length ? `\nИльгиз did not like this plan and asked for a new one (do not repeat these topics):\n${old.map((x) => `- ${x.topic}`).join('\n')}` : ''}
+${ideas.length ? `\nИльгиз's own ideas for this week. Put EVERY one of them into the plan (they count inside the numbers above; pick the kind, day and hour that fit, keep his meaning, follow the rules), set from_idea to its number:\n${ideas.map((x, i) => `${i + 1}. ${clip(x.t, 400)}${x.every ? ' (he wants it every week)' : ''}`).join('\n')}` : ''}
 ${wish ? `\nИльгиз's wish for the new plan (follow it): «${clip(wish, 600)}»` : ''}`;
   const r = await askTool(client, { task: 'safir.plan', model: SONNET, max_tokens: 6000, system: VOICE(cfg), tools: [PLAN_TOOL], messages: [{ role: 'user', content: input }] }, 'save_plan');
   logUsage('safir-plan', SONNET, r.usage);
@@ -308,12 +313,20 @@ ${wish ? `\nИльгиз's wish for the new plan (follow it): «${clip(wish, 600
     return {
       week, at: amsAt(day, hh, kind === 'tg' ? 30 : 0).toISOString(), kind, plats: [...new Set([...(ig ? ['ig'] : kind === 'tg' ? ['tg'] : plats), ...(fbOn ? ['fb'] : [])])], script: ig ? { fmt: 'ig' } : {},
       topic: clip(x.topic, 160), idea: clip(x.idea, 600), src: ['khabar', 'blog', 'svc', 'ayah', 'hadith', 'day'].includes(x.src) ? x.src : 'svc',
+      idea_of: ideas[Number(x.from_idea) - 1]?.id || null,
       link: LINK_SET.has(x.link) ? x.link : '/', model: kind === 'reel' ? model : '', dur: kind === 'reel' ? dur : 0, est: kind === 'reel' ? +(estOf(model, dur) + 4 * IMG_COST).toFixed(2) : 0,
     };
   }).filter((x) => x.topic);
   if (!items.length) return 'empty plan';
   if (old.length) await srv(secret, { upd: old.map((x) => ({ id: x.id, patch: { status: 'skip' } })) });
-  await srv(secret, { add: items, st: { plan_week: week, plan_at: new Date().toISOString(), plan_say: clip(out.say, 300), error: null } });
+  const of = items.map((x) => x.idea_of);
+  for (const x of items) delete x.idea_of;
+  const r2 = await srv(secret, { add: items, st: { plan_week: week, plan_at: new Date().toISOString(), plan_say: clip(out.say, 300), error: null } });
+  // which of his ideas went into which items: st.ideas_used {idea id: {week, ids}} (st is the only thing the server writes)
+  const ids = Array.isArray(r2?.ids) ? r2.ids : [];
+  const marks = {};
+  of.forEach((k, i) => { if (k && ids[i]) (marks[k] ||= { week, ids: [] }).ids.push(ids[i]); });
+  if (Object.keys(marks).length) await srv(secret, { st: { ideas_used: { ...used, ...marks } } });
   const a = amsterdam();
   if (a.hh >= 8 && a.hh < 22) {
     const nr = items.filter((x) => x.kind === 'reel').length;

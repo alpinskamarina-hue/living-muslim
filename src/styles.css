@@ -12348,3 +12348,12 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .chn-st.ok { background: color-mix(in srgb, #2e9e5b 16%, transparent); color: #1f7a4d; }
 .chn-st.w { background: color-mix(in srgb, #d9ad55 25%, transparent); color: #8a5a00; }
 .chn-st.no { background: color-mix(in srgb, #a2321e 16%, transparent); color: #b23a22; }
+
+/* Сафир: «Мои идеи для плана» (14.12.2026) */
+.sf-ideas { margin: 10px 0; } .sf-ideas textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13.5px; background: var(--surface); color: var(--ink); resize: vertical; margin-top: 8px; }
+.sf-every { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.sf-ilist { list-style: none; margin: 8px 0 0; padding: 0; } .sf-ilist li { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.4; }
+.sf-ilist li:first-child { border-top: 0; } .sf-ilist li > span { flex: 1; } .sf-ilist li.used { opacity: .55; } .sf-ilist .link-btn { font-size: 17px; line-height: 1; padding: 0 4px; }
+.sf-k.sf-mine { margin-left: 4px; background: color-mix(in srgb, #2e6b4a 14%, var(--surface)); color: #2e6b4a; } :root[data-theme="dark"] .sf-k.sf-mine { color: #8fd1a9; }
+.sf-k.sf-wait { margin-left: 4px; background: color-mix(in srgb, #c98a1b 14%, var(--surface)); color: #7a4f05; } :root[data-theme="dark"] .sf-k.sf-wait { color: #f0c66a; }
+.sf-k.sf-used { margin-left: 4px; background: color-mix(in srgb, var(--ink) 8%, var(--surface)); color: var(--ink-2); }

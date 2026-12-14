@@ -10,7 +10,7 @@ import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
 } from '../safir';
-import { sfMissed, safirMiss, SF_NET_NAME } from '../safir';
+import { sfMissed, safirMiss, SF_NET_NAME, type SfIdea } from '../safir';
 import { ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
@@ -80,6 +80,48 @@ function PlanBlock({ s, reload, short = false }: { s: SafirState; reload: () => 
         <button type="button" className="p" disabled={!!busy} onClick={ok}>{busy === 'ok' ? '…' : 'Утвердить план'}</button>
         {!short && !redo && <button type="button" disabled={!!busy} onClick={() => setRedo(true)}>Не нравится план</button>}
       </div>
+    </div>
+  );
+}
+
+// ===== his own ideas for the plan (14.12.2026) =====
+
+function IdeasBlock({ s, reload }: { s: SafirState; reload: () => void }) {
+  const [t, setT] = useState('');
+  const [every, setEvery] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [say, setSay] = useState('');
+  const list: SfIdea[] = Array.isArray(s.cfg.ideas) ? s.cfg.ideas : [];
+  const used = s.st?.ideas_used || {};
+  const save = async (next: SfIdea[]) => {
+    setBusy(true); setSay('');
+    try { await safirCfgSet({ ideas: next.slice(0, 20) }); } catch { setSay('Нет связи, идея не сохранилась.'); setBusy(false); return false; }
+    setBusy(false); reload(); return true;
+  };
+  const add = async () => {
+    const v = t.trim();
+    if (v.length < 3) return;
+    if (await save([...list, { id: `i${Date.now().toString(36)}`, t: v.slice(0, 400), every, at: new Date().toISOString() }])) { setT(''); setEvery(false); setSay('Сохранил. Возьму в следующий план.'); }
+  };
+  const tag = (x: SfIdea) => {
+    if (x.every) return <span className="sf-k sf-mine">каждую неделю</span>;
+    const u = used[x.id];
+    return u ? <span className="sf-k sf-used">в плане {fmtDay(u.week)} ✓</span> : <span className="sf-k sf-wait">ждёт плана</span>;
+  };
+  return (
+    <div className="kt-dr sf-ideas">
+      <div className="kt-hd"><span aria-hidden>💡</span><b>Мои идеи для плана</b><span className="kt-tm">Сафир возьмёт их в следующий план</span></div>
+      <textarea value={t} rows={2} maxLength={400} onChange={(e) => setT(e.target.value)} placeholder="Например: ролик про Джуму, как подготовиться к пятнице" />
+      <div className="kt-acts">
+        <button type="button" className="p" disabled={busy || t.trim().length < 3} onClick={add}>{busy ? '…' : 'Добавить идею'}</button>
+        <label className="sf-every"><input type="checkbox" checked={every} onChange={(e) => setEvery(e.target.checked)} /> каждую неделю</label>
+      </div>
+      {say && <p className="tiny" role="status">{say}</p>}
+      {list.length > 0 && <ul className="sf-ilist">{list.map((x) => (
+        <li key={x.id} className={!x.every && used[x.id] ? 'used' : ''}>
+          <span>{x.t} {tag(x)}</span>
+          <button type="button" className="link-btn" aria-label="Убрать идею" disabled={busy} onClick={() => save(list.filter((y) => y.id !== x.id))}>×</button>
+        </li>))}</ul>}
     </div>
   );
 }
@@ -437,7 +479,8 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
       {!s.conn.ig.ok && !s.conn.yt.ok && !s.st?.tg?.ok && view !== 'room' && <p className="bs-warn">Площадки ещё не подключены: ролики будут готовиться, но выйти им некуда. <button type="button" className="link-btn" onClick={() => setView('room')}>Подключить</button></p>}
       {view === 'plan' && <>
         <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.plan_at ? `План на неделю с ${s.st.plan_week} составлен ${when(s.st.plan_at)}.` : 'Плана ещё нет.'} Новый план каждое {['воскресенье', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу'][s.cfg.plan_dow ?? 0]}.</p>
-        <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={() => op('plan')}>{busy ? 'Составляю…' : '↻ Составить план сейчас'}</button></div>
+        <IdeasBlock s={s} reload={reload} />
+        <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={() => op('plan')}>{busy ? 'Составляю, около минуты…' : `↻ Составить план сейчас${(s.cfg.ideas || []).some((x) => x.every || !s.st?.ideas_used?.[x.id]) ? ' (с моими идеями)' : ''}`}</button></div>
         <PlanBlock s={s} reload={reload} />
         {!w.plan.length && <p className="hq-empty">Нового плана нет. Утверждённое — во вкладке «Публикации».</p>}
       </>}
