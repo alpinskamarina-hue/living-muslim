@@ -338,6 +338,67 @@ ${wish ? `\nИльгиз's wish for the new plan (follow it): «${clip(wish, 600
   return `planned ${items.length}`;
 }
 
+// ---------- 1b. one post on a day he picks (14.12.2026: «+ пост» in «Неделя», «Другая тема») ----------
+const ONE_TOOL = {
+  name: 'save_post_idea',
+  description: 'Save the idea of one post.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      topic: { type: 'string', description: 'Russian, up to 8 words' },
+      idea: { type: 'string', description: 'Russian, one or two lines: what exactly it shows or says, and why it helps' },
+      src: { type: 'string', enum: ['khabar', 'blog', 'svc', 'ayah', 'hadith', 'day'] },
+      link: { type: 'string', description: 'the section of the app it leads to, one of the allowed paths' },
+    },
+    required: ['topic', 'idea', 'src', 'link'],
+  },
+};
+/** A new item at `at` ({kind: tg|ig|reel}), from his idea or Сафир's own; written at once (the draft is there in ~30 s). */
+export async function safirAddOne(secret, client, oidc, { at, kind = 'tg', wish = '', instead = null }) {
+  const data = await rpc('lm_safir_data', { p_secret: secret });
+  if (!data) return { error: 'nosecret' };
+  const cfg = data.cfg || {};
+  const t = Date.parse(at || '');
+  if (!Number.isFinite(t) || t < Date.now() - 60e3 || t > Date.now() + 60 * DAY) return { error: 'time' };
+  const ig = kind === 'ig';
+  if (ig && !data.tok?.ig?.token) return { error: 'noig' };
+  const k = kind === 'reel' ? 'reel' : 'tg';
+  const model = VIDEO[cfg.model] ? cfg.model : DEF_VIDEO;
+  const dur = fitDur(model, cfg.dur || 8);
+  const day = amsterdam(new Date(t)).day;
+  const near = (data.items || []).filter((x) => x.at && Math.abs(Date.parse(x.at) - t) < 4 * DAY && x.status !== 'skip').map((x) => `- ${x.topic}`);
+  const past = (data.past || []).map((p) => `- ${p.topic}`);
+  const input = `One ${k === 'reel' ? `reel (${dur} s, a calm scene a video model can film under the rules)` : ig ? 'Instagram carousel post' : 'post of the Telegram channel'} for ${day} (${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(`${day}T12:00:00Z`).getUTCDay()]}).
+Allowed links:\n${LINKS.map(([p, d]) => `- ${p} — ${d}`).join('\n')}
+${(data.news || []).length ? `\nNews Хабар published lately (material):\n${data.news.slice(0, 8).map((n) => `- [${n.tag}] ${clip(n.body, 200)}`).join('\n')}` : ''}
+${near.length || past.length ? `\nDo not repeat these topics:\n${[...near, ...past].slice(0, 40).join('\n')}` : ''}
+${instead ? `\nIt replaces «${clip(instead.topic, 160)}»: he wants a DIFFERENT topic.` : ''}
+${wish ? `\nИльгиз's idea for it (follow it, keep his meaning, follow the rules): «${clip(wish, 600)}»` : '\nPick a fresh, useful topic yourself.'}`;
+  const r = await askTool(client, { task: 'safir.one', model: SONNET, max_tokens: 800, system: VOICE(cfg), tools: [ONE_TOOL], messages: [{ role: 'user', content: input }] }, 'save_post_idea');
+  logUsage('safir-one', SONNET, r.usage);
+  const o = r.content.find((x) => x.type === 'tool_use')?.input || {};
+  if (!clip(o.topic, 160)) return { error: 'model' };
+  const fbOn = Boolean(data.tok?.fb?.token) && cfg.fb_auto !== false;
+  const plats = instead?.plats?.length ? instead.plats
+    : [...new Set([...(ig ? ['ig'] : k === 'tg' ? ['tg'] : (Array.isArray(cfg.plats) && cfg.plats.length ? cfg.plats : ['ig', 'yt', 'tg'])), ...(fbOn ? ['fb'] : [])])];
+  const item = {
+    week: mondayOf(day), at: new Date(t).toISOString(), kind: k, plats, script: ig ? { fmt: 'ig' } : {},
+    topic: clip(o.topic, 160), idea: clip(o.idea, 600), src: ['khabar', 'blog', 'svc', 'ayah', 'hadith', 'day'].includes(o.src) ? o.src : 'svc',
+    link: LINK_SET.has(o.link) ? o.link : '/', model: k === 'reel' ? model : '', dur: k === 'reel' ? dur : 0, est: k === 'reel' ? +(estOf(model, dur) + 4 * IMG_COST).toFixed(2) : 0, status: 'todo',
+  };
+  const ins = await srv(secret, { add: [item] });
+  const id = ins?.ids?.[0];
+  if (!id) return { error: 'insert' };
+  if (instead) await srv(secret, { upd: [{ id: instead.id, patch: { status: 'skip' } }] });
+  // the draft now (the cron would take minutes); if it fails, the cron writes it later (status todo)
+  try { await writeOne(secret, client, cfg, { ...item, id }, oidc); } catch (e) { console.error('safir one', e?.message); }
+  if (item.plats.includes('fb')) {
+    const d2 = (await rpc('lm_safir_data', { p_secret: secret }))?.items?.find((x) => x.id === id);
+    if (d2 && hasDraft(d2)) await netFit(secret, client, cfg, d2, 'fb').catch(() => {});
+  }
+  return { ok: true, id, topic: item.topic };
+}
+
 // ---------- 2. the script and the storyboard ----------
 const SCRIPT_TOOL = {
   name: 'save_script',
@@ -1419,6 +1480,18 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
         d = { ...d, script: { ...d.script, ...script } };
       }
       return res.status(200).json({ ok: true, script });
+    }
+    // «+ пост» on a day of the week / «Другая тема» instead of a post (14.12.2026)
+    if (b.act === 'add') return res.status(200).json(await safirAddOne(secret, client, oidc, { at: String(b.at || ''), kind: ['tg', 'ig', 'reel'].includes(b.kind) ? b.kind : 'tg', wish: String(b.wish || '').slice(0, 600) }));
+    if (b.act === 'newtopic') {
+      const data = await rpc('lm_safir_data', { p_secret: secret });
+      const d = (data?.items || []).find((x) => x.id === Number(b.id));
+      if (!d || !['plan', 'todo', 'script', 'ready', 'sched', 'fail'].includes(d.status)) return res.status(400).json({ error: 'state' });
+      const at = new Date(Math.max(Date.parse(d.at || 0), Date.now() + 10 * 60e3)).toISOString();
+      const r = await safirAddOne(secret, client, oidc, { at, kind: isIgPost(d) ? 'ig' : d.kind, wish: String(b.wish || '').slice(0, 600), instead: d });
+      // a new item from a plan stays in the plan
+      if (r.ok && d.status === 'plan') await srv(secret, { upd: [{ id: r.id, patch: { status: 'plan' } }] });
+      return res.status(200).json(r);
     }
     // «Дублировать»: a copy of a post (its texts and pictures) for the next day, waiting for «Опубликовать»
     if (b.act === 'dup') {

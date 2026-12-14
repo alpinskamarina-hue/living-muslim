@@ -326,12 +326,22 @@ export function Fix({ x, onSaved }: { x: SfItem; onSaved: () => void }) {
     setBusy(false);
     if (r.error) setSay(errText(r)); else { setQ(''); setSay('Готово, переписал.'); onSaved(); }
   };
+  // «Другая тема» (14.12.2026): a new post at the same time, this one goes away; the hint in the field says what about
+  const newTopic = async () => {
+    if (busy) return;
+    if (!confirm(`Сафир придумает новый пост на это же время${q.trim() ? ` (о чём: «${q.trim()}»)` : ''}, а «${x.topic}» уберёт. Дальше?`)) return;
+    setBusy(true); setSay('');
+    const r = await safirOp<{ ok?: boolean; topic?: string }>({ act: 'newtopic', id: x.id, wish: q.trim() });
+    setBusy(false);
+    if (r.error) setSay(errText(r)); else { setQ(''); setSay(`Готово: «${r.topic}». Старый пост убрал.`); onSaved(); }
+  };
   return (
     <div className="kt-fix">
       {say && <p className="her"><TeamFace id="safir" size={20} />{say}</p>}
       {busy && <AiWork steps={['Получил правку', 'Переписываю']} now={1} typical="обычно до 30 с" />}
       <div className="kt-chips">{(x.kind === 'reel' ? FIX_REEL : sfIsIg(x) ? FIX_IG : FIX_TG).map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}
-        <button type="button" disabled={busy} onClick={() => ask('', true)}>Написать заново</button></div>
+        <button type="button" disabled={busy} onClick={() => ask('', true)}>Написать заново</button>
+        {x.status !== 'shoot' && <button type="button" className="sf-newtopic" disabled={busy} onClick={newTopic} title="Сафир придумает новый пост на это же время, этот уберёт">✦ Другая тема</button>}</div>
       <form className="hk-input" onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
         <textarea value={q} rows={1} maxLength={600} onChange={(e) => setQ(e.target.value)} placeholder="Что изменить (во всех сетях)…" />
         <button type="submit" className="pri-btn" disabled={busy || !q.trim()}>➤</button>
