@@ -27,7 +27,7 @@ function Script({ k, s }: { k: WrKind; s: WrScript }) {
     {(k === 'reel' || k === 'reel30') && (s.beats || []).map((b, i) => <div key={i} className="wr-beat">
       <div className="wr-sec">{b.t}<small>{b.label}</small></div>
       <div className={`wr-fr f${i % 4}`}>{b.onscreen && <i>{b.onscreen}</i>}</div>
-      <div><p>{b.shot}</p>{b.onscreen && <p className="wr-os">На экране: «{b.onscreen}»</p>}<p className="wr-snd">Звук: {sndName(b.sound)}</p></div>
+      <div><p>{b.shot}</p>{b.onscreen && <p className="wr-os">На экране: «{b.onscreen}»</p>}<p className="wr-snd">Фон: {sndName(b.sound)}{b.fx && b.fx !== 'none' ? ` · ✨ ${sndName(b.fx)}` : ''}</p></div>
     </div>)}
     {k === 'ig' && (s.slides || []).map((x, i) => <div key={i} className="wr-beat"><div className="wr-sec">{i + 1}<small>слайд</small></div><div className={`wr-fr ig f${i % 4}`} /><div><p>{x.d}</p></div></div>)}
     {k === 'tg' && <div className="wr-tg">

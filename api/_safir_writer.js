@@ -12,11 +12,11 @@
 // Learns from his 👍/👎, his asks and how the sent ones did (views, likes). Limit: cfg.wr_limit Opus calls a day (20).
 // Data: supabase/safir-writer.sql. Owner: op 'safir' act 'wr_*' (api/_safir.js → wrOwner).
 import { _wr, RULES, VIDEO, DEF_VIDEO, fitDur, estOf, amsterdam, isIgPost } from './_safir.js';
-import { NATURE, SOUNDS } from './_safir_mix.js';
+import { NATURE, FX, bedsText, fxText } from './_safir_mix.js';
 import { logUsage } from './_route.js';
 import { askTool } from './_tool.js';
 
-const { rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST } = _wr;
+const { fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST } = _wr;
 export const OPUS = 'claude-opus-5-5';
 const DAY = 86400000;
 export const WR_LIMIT = 20;
@@ -66,7 +66,10 @@ WHAT CAN REALLY BE FILMED (be exact, Сафир films it with an AI video model)
 - A reel is ONE continuous shot without cuts (a video model: up to 8 s with Veo, up to 30 s with Seedance). The beats are moments of one camera move or one scene that changes (light, focus, movement); the story is carried by the image, the light, the text on screen and the sound.
 - Pictures and video have NO text inside: all words are the text on screen that we lay over later.
 - A carousel: 2–5 pictures 4:5 without text; the caption tells the story slide by slide.
-- Sound: a quiet sound from OUR library (never music), chosen per beat by its id. The library now: ${SOUNDS.filter((x) => x.kind === 'nature').map((x) => `${x.id} (${x.when})`).join('; ')}. The adhan only if Ильгиз asks for it.
+- Sound: never music. Two layers from OUR library, by id:
+  1) one quiet background under the whole reel (nature, a place, a home, the weather): ${bedsText()};
+  2) short sounds at the second something happens on screen (a tap on the phone, a page turns, a whoosh at the turn, a cup set down), at most one per beat and only where it helps: ${fxText()}.
+  Sound is a storytelling tool: silence before the turn, one sharp sound at the key moment. The adhan only if Ильгиз asks for it.
 
 THE RULES OF SAFIR (never break them, whatever is asked; if he asks to break one, say so politely in «say» and offer a way that keeps it)
 - Never show, voice or name as a character a prophet, an angel or a companion (sahabi), in any form. Stories of them only told in words of the caption, with care, and only what is sure.
@@ -122,10 +125,11 @@ const REEL_TOOL = {
             label: { type: 'string', enum: ['крючок', 'завязка', 'поворот', 'действие', 'кульминация', 'финал'] },
             shot: { type: 'string', description: 'Russian: exactly what is seen, camera, light (under the rules)' },
             onscreen: { type: 'string', description: 'Russian text on screen, 3–7 words, or empty' },
-            sound: { type: 'string', enum: [...NATURE, 'none'], description: 'the sound of this beat from our library' },
+            sound: { type: 'string', enum: [...NATURE, 'none'], description: 'the background sound of this beat from our library' },
+            fx: { type: 'string', enum: [...FX, 'none'], description: 'a short sound at the start of this beat, or none' },
             prompt: { type: 'string', description: 'English prompt of a still frame of this beat for an image model, under the rules, no text in the picture' },
           },
-          required: ['t', 'label', 'shot', 'onscreen', 'sound', 'prompt'],
+          required: ['t', 'label', 'shot', 'onscreen', 'sound', 'fx', 'prompt'],
         },
       },
       video_prompt: { type: 'string', description: 'English prompt for the video model: ONE continuous shot that goes through all the beats (camera movement, light, what changes), under the rules, no text, no music' },
@@ -199,7 +203,7 @@ export function cleanScript(kind, s) {
   const base = { title: clip(s.title, 90), logline: clip(s.logline, 300), link: LINK_SET.has(s.link) ? s.link : '/', check: clip(s.check, 300) };
   if (kind === 'ig') return { ...base, slides: (s.slides || []).slice(0, 5).map((x) => ({ d: clip(x.d, 300), prompt: clip(x.prompt, 900) })), caption: clip(s.caption, 1900), tags: tags(s.tags, 20) };
   if (kind === 'tg') return { ...base, sura: Number(s.sura) || 0, ayah: Number(s.ayah) || 0, quote: clip(s.quote, 500), paras: (s.paras || []).map((x) => clip(x, 400)).filter(Boolean).slice(0, 5), cta: clip(s.cta, 60), img_prompt: clip(s.img_prompt, 900) };
-  return { ...base, beats: (s.beats || []).slice(0, 6).map((b) => ({ t: clip(b.t, 20), label: clip(b.label, 20), shot: clip(b.shot, 400), onscreen: clip(b.onscreen, 80), sound: snd(b.sound), prompt: clip(b.prompt, 900) })),
+  return { ...base, beats: (s.beats || []).slice(0, 6).map((b) => ({ t: clip(b.t, 20), label: clip(b.label, 20), shot: clip(b.shot, 400), onscreen: clip(b.onscreen, 80), sound: snd(b.sound), fx: FX.includes(b.fx) ? b.fx : 'none', prompt: clip(b.prompt, 900) })),
     video_prompt: clip(s.video_prompt, 1800), sound: snd(s.sound), caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1500), tags: tags(s.tags, 10) };
 }
 const filled = (kind, s) => (kind === 'ig' ? s.slides?.length && s.caption : kind === 'tg' ? s.paras?.length : s.beats?.length && s.video_prompt);
@@ -318,6 +322,11 @@ export function subsOf(beats, dur) {
   }).filter(Boolean);
 }
 
+/** The short sound of each beat → script.fx [{id, at}] (at the start second of the beat). */
+export function fxOfBeats(beats, dur) {
+  return fxClean((beats || []).filter((b) => b.fx && b.fx !== 'none').map((b) => ({ id: b.fx, at: Number(String(b.t || '').match(/\d+(?:[.,]\d+)?/)?.[0]?.replace(',', '.')) || 0 })), dur);
+}
+
 export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [] }) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   if (!data) return { error: 'nosecret' };
@@ -348,6 +357,7 @@ export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [
       const subs = avSubs(cfg, d, subsOf(s.beats, d.dur));
       d.script.sound = avSound(d, s.sound);
       d.script.subs = subs;
+      d.script.fx = fxOfBeats(s.beats, d.dur);
       await upd(secret, iid, { script: d.script, add_cost: usd, media: d.script.frames[0]?.img ? { cover: d.script.frames[0].img } : {} });
     } else if (isIgPost(d)) {
       for (const [i, f] of d.script.slides.entries()) { try { f.img = await draw(f.prompt, `${iid}-s${i + 1}`, oidc, '4:5'); usd += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); } }

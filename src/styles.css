@@ -12426,3 +12426,10 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .wr .kt-chips button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .wr .kt-chips input[type="time"] { border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; background: var(--surface); color: var(--ink); }
 .wr-more { align-self: flex-start; }
+/* короткие звуки и группы звуков Сафира (14.12.2026) */
+.sf-snd-g { margin: 6px 0 2px; font-size: 11px; font-weight: 800; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; }
+.sf-fx-r { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; }
+.sf-fx-r span { flex: 1; }
+.sf-fx-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
+.sf-fx-add select, .sf-fx-add input { border: 1.5px solid var(--line); border-radius: 10px; padding: 5px 8px; font: inherit; font-size: 13px; background: var(--surface); color: var(--ink); }
+.sf-fx-add input { width: 58px; }

@@ -9,7 +9,7 @@ import type { Settings } from '../types';
 import { TeamFace } from './TeamFace';
 import { AiWork, ProgBar, ProgSteps } from './Prog';
 import {
-  SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
+  SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SOUND_GROUP, type SfFx, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
   sfTgEdited, sfTgHtml, sfYt, sfFromIdea, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat,
 } from '../safir';
 
@@ -439,6 +439,30 @@ export function mixNote(x: SfItem) {
   if (m === 'ok') return { cls: 'ok', t: `Звук и титры наложены${x.media?.mix_at ? ` · ${hm(x.media.mix_at)}` : ''}` };
   return null;
 }
+/** «Короткие звуки» (14.12.2026): a tap, a page, a whoosh at a second of the reel. */
+function FxBlock({ fx, all, dur, can, pv, onSet, own }: { fx: SfFx[]; all: typeof SF_SOUNDS; dur: number; can: boolean; pv: ReturnType<typeof useSoundPreview>; onSet: (l: SfFx[]) => void; own: boolean }) {
+  const [id, setId] = useState(all[0]?.id || '');
+  const [at, setAt] = useState(0);
+  const add = () => { if (id) onSet([...fx, { id, at: Math.max(0, Math.min(dur - 0.3, at)) }].sort((a, b) => a.at - b.at)); };
+  return (
+    <section className="sf-av-c">
+      <h5>✨ Короткие звуки <small>{fx.length ? `${fx.length} в ролике${own ? ' · выбрал ты' : ' · выбрал Сафир'}` : 'нет'}</small></h5>
+      {fx.map((f, i) => { const z = sfSound(f.id); return <div key={i} className="sf-fx-r">
+        <button type="button" className="pl" aria-label={`Послушать: ${z?.name}`} onClick={() => pv.play(f.id, 0.7)}>{pv.on === f.id ? '■' : '▶'}</button>
+        <span>{z?.icon} {z?.name}</span><b>{f.at.toFixed(1)} с</b>
+        <button type="button" className="link-btn" disabled={!can} aria-label="Убрать" onClick={() => onSet(fx.filter((_, k) => k !== i))}>×</button>
+      </div>; })}
+      <div className="sf-fx-add">
+        <select value={id} onChange={(e) => setId(e.target.value)} aria-label="Звук">{[...new Set(all.map((z) => z.group || ''))].map((g) => <optgroup key={g} label={SF_SOUND_GROUP[g] || g}>{all.filter((z) => (z.group || '') === g).map((z) => <option key={z.id} value={z.id}>{z.icon} {z.name}</option>)}</optgroup>)}</select>
+        <button type="button" className="pl" aria-label="Послушать" onClick={() => pv.play(id, 0.7)}>{pv.on === id ? '■' : '▶'}</button>
+        <label>на <input type="number" min={0} max={dur} step={0.5} value={at} onChange={(e) => setAt(Number(e.target.value) || 0)} /> с</label>
+        <button type="button" className="ghost-btn" disabled={!can || fx.length >= 8} onClick={add}>+ Добавить</button>
+      </div>
+      <p className="tiny">Нажатие, перелистывание, «вжух» на повороте: звучат в нужную секунду поверх фона. До 8 в ролике.</p>
+    </section>
+  );
+}
+
 function AvBlock({ x, reload }: { x: SfItem; reload: () => void }) {
   useEffect(loadSubFonts, []);
   const sc = x.script || {};
@@ -472,6 +496,10 @@ function AvBlock({ x, reload }: { x: SfItem; reload: () => void }) {
   };
   const cur = sfSound(snd.id);
   const nature = SF_SOUNDS.filter((z) => z.kind === 'nature');
+  const groups = [...new Set(nature.map((z) => z.group || 'nature'))];
+  const fx = (sc.fx || []).filter((f) => sfSound(f.id)?.kind === 'fx');
+  const fxAll = SF_SOUNDS.filter((z) => z.kind === 'fx');
+  const setFx = (list: { id: string; at: number }[]) => send('fx', { act: 'av', id: x.id, fx: list });
   const adhans = SF_SOUNDS.filter((z) => z.kind === 'adhan');
   const note = mixNote(x);
   const show = lines.find((l) => l.t.trim())?.t || (subs.lang === 'en' ? 'Your caption here' : 'Здесь будут титры');
@@ -480,14 +508,14 @@ function AvBlock({ x, reload }: { x: SfItem; reload: () => void }) {
       {note && <p className={`sf-mix ${note.cls}`} role="status">{note.t}</p>}
       <section className="sf-av-c">
         <h5>🔊 Звук <small>{cur ? `${cur.icon} ${cur.name} · ${vol} %` : 'без звука'}{snd.own ? ' · выбрал ты' : snd.id ? ' · выбрал Сафир' : ''}</small></h5>
-        <div className="sf-snd">
-          {nature.map((z) => (
+        {groups.map((g) => <div key={g}><p className="sf-snd-g">{SF_SOUND_GROUP[g] || g}</p><div className="sf-snd">
+          {nature.filter((z) => (z.group || 'nature') === g).map((z) => (
             <span key={z.id} className={`sf-chip${snd.id === z.id ? ' on' : ''}`}>
               <button type="button" disabled={!can || Boolean(busy)} aria-pressed={snd.id === z.id} onClick={() => pick(z.id)}>{z.icon} {z.name}</button>
               <button type="button" className="pl" aria-label={`Послушать: ${z.name}`} onClick={() => pv.play(z.id, vol / 100)}>{pv.on === z.id ? '■' : '▶'}</button>
             </span>))}
-          <span className={`sf-chip${!snd.id ? ' on' : ''}`}><button type="button" disabled={!can || Boolean(busy)} aria-pressed={!snd.id} onClick={() => pick('')}>🔇 Без звука</button></span>
-        </div>
+        </div></div>)}
+        <div className="sf-snd"><span className={`sf-chip${!snd.id ? ' on' : ''}`}><button type="button" disabled={!can || Boolean(busy)} aria-pressed={!snd.id} onClick={() => pick('')}>🔇 Без фона</button></span></div>
         <button type="button" className="sf-adhan-t" aria-expanded={adhan} onClick={() => setAdhan(!adhan)}>🕌 Азан {adhan ? '▴' : '▾'} <small>только для мечети и времени намаза, ставишь ты</small></button>
         {adhan && <div className="sf-snd">
           {adhans.map((z) => (
@@ -499,6 +527,7 @@ function AvBlock({ x, reload }: { x: SfItem; reload: () => void }) {
         {snd.id && <label className="sf-vol">Громкость <input type="range" min={5} max={100} step={5} value={vol} disabled={!can} onChange={(e) => setVol(Number(e.target.value))} onPointerUp={() => send('snd', { act: 'av', id: x.id, sound: { id: snd.id, vol: vol / 100 } })} onKeyUp={() => send('snd', { act: 'av', id: x.id, sound: { id: snd.id, vol: vol / 100 } })} /><b>{vol} %</b></label>}
         <p className="tiny">Без музыки. Все звуки свободные (CC0), список и источники в «Комнате» → «Звуки».</p>
       </section>
+      <FxBlock fx={fx} all={fxAll} dur={Number(x.dur) || 8} can={can && !busy} pv={pv} onSet={setFx} own={Boolean(sc.fx_own)} />
       <section className="sf-av-c">
         <h5>💬 Титры <small>{subs.on ? `${subs.lang.toUpperCase()} · ${SF_SUB_STYLES[subs.style]} · ${SF_FONTS[subs.font][0]}` : 'выключены'}</small>
           <label className="sf-sw"><input type="checkbox" checked={subs.on} disabled={!can || Boolean(busy)} onChange={(e) => setSubs({ on: e.target.checked })} /> {subs.on ? 'вкл' : 'выкл'}</label></h5>
