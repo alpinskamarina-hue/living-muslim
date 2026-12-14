@@ -152,12 +152,12 @@ async function sitemapUrls() {
 }
 
 // ---------- Treg (one token TREG_TOKEN, like Башир) ----------
-async function treg(endpoint, params, { max = 0.05, timeout = 70000 } = {}) {
+async function treg(endpoint, params, { max = 0.05, timeout = 70000, prefer = '' } = {}) {
   const tok = process.env.TREG_TOKEN;
   if (!tok) throw new Error('notoken');
   await guardBudget('rashid', 'rashid.day'); // «Доли бюджета»: Treg is in the share too
   const r = await fetch(`https://treg.to/call/${endpoint}`, {
-    method: 'POST', headers: { 'X-Treg-Token': tok, 'X-Treg-Route-Max-Cost': String(max), 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'X-Treg-Token': tok, 'X-Treg-Route-Max-Cost': String(max), ...(prefer ? { 'X-Treg-Route-Prefer': prefer } : {}), 'Content-Type': 'application/json' },
     body: JSON.stringify(params), signal: AbortSignal.timeout(timeout),
   });
   const c = Number(r.headers.get('x-treg-cost-usd') || r.headers.get('x-treg-charged-usd') || 0);
@@ -169,12 +169,27 @@ async function treg(endpoint, params, { max = 0.05, timeout = 70000 } = {}) {
 }
 const hostOf = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return ''; } };
 
+/**
+ * DataForSEO now often gives an organic result as a google.com/goto wrapper (domain «google.com»), the real site is
+ * then only in the breadcrumb «https://site › path» (Treg's note, 14.12.2026: Рашид saw «google.com» on top and our
+ * place empty for every query). Take the destination from the breadcrumb; unknown when there is none.
+ */
+export function realItem(x) {
+  const d = String(x.domain || '').replace(/^www\./, '');
+  if (!/^google\.[a-z.]+$/.test(d) && !/google\.[a-z.]+\/goto/.test(String(x.url || ''))) return x;
+  const bc = String(x.breadcrumb || '');
+  const m = bc.match(/^https?:\/\/([^\s›/]+)(.*)$/);
+  if (!m) return { ...x, domain: '', url: '' };
+  const path = m[2].split('›').map((p) => p.trim()).filter(Boolean).join('/');
+  return { ...x, domain: m[1].replace(/^www\./, ''), url: `https://${m[1]}${path ? `/${path}` : ''}` };
+}
+
 /** Our place for one query in Google (top 30) and who is above. */
 async function serpOne(t) {
   const b = await treg('dataforseo.google.serp.organic', [{ keyword: t.q, location_code: t.loc, language_code: t.lang, depth: 30, device: 'mobile' }], { max: 0.01, timeout: 40000 });
-  const items = (b?.tasks?.[0]?.result?.[0]?.items || []).filter((x) => x.type === 'organic');
+  const items = (b?.tasks?.[0]?.result?.[0]?.items || []).filter((x) => x.type === 'organic').map(realItem);
   const ours = items.find((x) => String(x.domain || '').includes(HOST) || String(x.url || '').includes(HOST));
-  return { q: t.q, lang: t.lang, c: LOC[t.loc] || String(t.loc), pos: ours ? ours.rank_group : null, url: ours?.url || null, top: items.slice(0, 3).map((x) => x.domain) };
+  return { q: t.q, lang: t.lang, c: LOC[t.loc] || String(t.loc), pos: ours ? ours.rank_group : null, url: ours?.url || null, top: items.slice(0, 3).map((x) => x.domain || '?') };
 }
 
 // ---------- AI search (GEO) ----------
@@ -200,18 +215,31 @@ function judge(text, urls) {
 const ENGINE = {
   async chatgpt(q, ru) {
     // treg routed answer: { output: { answer, markdown, sources }, raw, _treg }
-    const b = await treg('treg.ai-search.chatgpt.scrape', { q, country: ru ? 'NL' : 'US' }, { max: 0.02 });
-    const r = b?.output || b?.raw?.result || b?.result || b;
-    const md = r?.markdown || '';
-    const urls = [...(r?.sources || []).map((x) => x?.url).filter(Boolean), ...urlsIn(md), ...urlsDeep(b?.raw)];
-    return { text: r?.answer || r?.text || md || '', urls };
+    // 14.12.2026: on 07.12 all 30 answers came back empty. Read every place the text can be in, try the other
+    // provider once when it is still empty, and say so instead of counting an empty answer as «not named».
+    const one = async (prefer) => {
+      const b = await treg('treg.ai-search.chatgpt.scrape', { q, country: ru ? 'NL' : 'US' }, { max: 0.02, ...(prefer ? { prefer } : {}) });
+      const o = b?.body && typeof b.body === 'object' && !b.output ? b.body : b;
+      const r = o?.output || o?.raw?.result || o?.result || o;
+      const md = r?.markdown || o?.raw?.result?.markdown || '';
+      const text = r?.answer || r?.text || o?.raw?.result?.text || md || '';
+      const urls = [...(r?.sources || []).map((x) => x?.url).filter(Boolean), ...urlsIn(md), ...urlsDeep(o?.raw)];
+      return { text, urls };
+    };
+    let a = await one();
+    if (!String(a.text).trim()) a = await one('dataforseo');
+    if (!String(a.text).trim()) throw new Error('ChatGPT: пустой ответ');
+    return a;
   },
   async perplexity(q) {
     const b = await treg('perplexity.web.answer.fast', { preset: 'fast', input: q, max_steps: 1, max_output_tokens: 400 }, { max: 0.03, timeout: 40000 });
     const out = (b?.output || []).flatMap((o) => o.content || []);
     const text = out.map((c) => c.text || '').join('\n');
     // links can sit in annotations, citations, search_results or in separate search output items
-    const urls = [...out.flatMap((c) => (c.annotations || []).map((a) => a.url).filter(Boolean)), ...(b?.citations || []), ...(b?.search_results || []).map((x) => x.url), ...urlsIn(text), ...urlsDeep(b?.output)];
+    // the sources sit in the search item of output (type search_results → results[].url), not in the text (14.12.2026)
+    const found = (b?.output || []).flatMap((o) => (o.type === 'search_results' ? (o.results || []).map((x) => x.url) : [])).filter(Boolean);
+    const urls = [...out.flatMap((c) => (c.annotations || []).map((a) => a.url).filter(Boolean)), ...(b?.citations || []), ...(b?.search_results || []).map((x) => x.url), ...found, ...urlsIn(text), ...urlsDeep(b?.output)];
+    if (!text.trim()) throw new Error('Perplexity: пустой ответ');
     return { text, urls };
   },
   async google(q, ru) {
