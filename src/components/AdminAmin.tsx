@@ -244,6 +244,8 @@ export function AdminAmin({ onChange }: { onChange?: () => void }) {
   const n = (c: AminCat) => recent.filter((m) => m.cat === c).length;
   const wait = s.mails.filter((m) => m.status === 'wait');
   const later = s.mails.filter((m) => m.status === 'later');
+  const AUTO = ['mail', 'repeat', 'amin', 'claude'];
+  const auto = s.mails.filter((m) => m.status === 'done' && AUTO.includes(m.closed_by || '')).slice(0, 20);
   const check = async () => {
     setBusy(true); setNote('');
     const r = await aminOp<{ r?: string }>({ act: 'check' });
@@ -295,6 +297,15 @@ export function AdminAmin({ onChange }: { onChange?: () => void }) {
       {later.length > 0 && (
         <details className="kt-old"><summary>На завтра · {later.length}</summary>
           {later.map((m) => <div key={m.id} className="amn-li"><span><b>{m.from_name || m.from_addr}</b> · {m.gist}</span><button type="button" className="link-btn" onClick={async () => { await aminAct(m.id, 'back').catch(() => {}); reload(); }}>Сейчас</button></div>)}
+        </details>
+      )}
+      {auto.length > 0 && (
+        <details className="kt-old amn-auto"><summary>Убрал сам · {auto.length} <small>уже сделано</small></summary>
+          <p className="tiny">Эти карточки я закрыл сам: работа уже сделана или письмо устарело. Если ошибся, нажми «Вернуть».</p>
+          {auto.map((m) => (
+            <div key={m.id} className="amn-li"><span><b>{m.svc || m.from_name || m.from_addr}</b> · {m.gist || m.subject}<small> · {m.closed_note || 'уже сделано'}{m.closed_by === 'claude' ? ' (Claude)' : ''}</small></span>
+              <button type="button" className="link-btn" onClick={async () => { await aminAct(m.id, 'back').catch(() => {}); reload(); }}>Вернуть</button></div>
+          ))}
         </details>
       )}
       <details className="kt-old"><summary>Отправленные и без ответа</summary>
