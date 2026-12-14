@@ -1412,6 +1412,8 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     // answered «state» (09.12.2026: the reel with «Invalid resolution» could not be shot again). The owner's own view
     // (lm_safir_state) sees it: it comes back to «script» (no video) or «ready» (has one) first.
     if (b.id && ['shoot', 'fix', 'redo', 'av', 'subsfit', 'igfit', 'fit'].includes(b.act)) await revive(secret, token, Number(b.id));
+    // «Сценарист» (14.12.2026): ideas, script, fix, send are in api/_safir_writer.js (Opus)
+    if (String(b.act || '').startsWith('wr_')) return (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
     if (b.act === 'plan') return res.status(200).json({ r: await safirPlan(secret, client, { force: true }) });
     // «Составить заново»: the whole plan goes away and a new one comes (with his wish), or «Убрать всё» without a new one
     if (b.act === 'replan' || b.act === 'clear') {
@@ -1562,3 +1564,6 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
   }
   return res.status(400).json({ error: 'act' });
 }
+
+// «Сценарист» (14.12.2026, api/_safir_writer.js) uses the same helpers: one place for the rules, the drawing and the base
+export const _wr = { rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST, VOICE };
