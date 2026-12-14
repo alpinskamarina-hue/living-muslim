@@ -79,11 +79,16 @@ export interface SfCfg {
   apps?: { yt?: { id: string; secret: boolean | string }; ig?: { id: string; secret: boolean | string }; fb?: { id: string; secret: boolean | string } }; fb_auto?: boolean;
   /** Хабар's important news (10.12.2026): news_auto false = only a task for the owner; news_slot 'next' = the next free hour today instead of tomorrow 08:30. */
   news_auto?: boolean; news_slot?: 'morning' | 'next';
+  /** «Мои идеи для плана» (14.12.2026): his own ideas for the week's plan; every = each week again. */
+  ideas?: SfIdea[];
 }
+export interface SfIdea { id: string; t: string; every?: boolean; at?: string }
+/** The plan item came from one of his ideas (st.ideas_used is written by the server when it plans). */
+export const sfFromIdea = (s: SafirState, id: number) => Object.values(s.st?.ideas_used || {}).some((u) => u.ids?.includes(id));
 export interface SafirState {
   cfg: SfCfg;
   conn: { yt: { ok: boolean; name: string }; ig: { ok: boolean; name: string; exp?: string }; fb?: { ok: boolean; name: string; page?: string } };
-  st: { plan_week?: string; plan_at?: string; plan_say?: string; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
+  st: { plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
   items: SfItem[];
   month: { usd: number; video: number; out: number; reels: number; tg: number };
   clicks: number; app: number; by: Record<string, number>;
