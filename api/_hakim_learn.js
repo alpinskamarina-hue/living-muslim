@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-15',
+    t: 'Новые SQL в моём списке: amin-recheck (Амин сам убирает выполненные карточки, lm_amin_autoclose), safir-writer (сценарист Сафира, lm_safir_wr_list), channel-owners (только меняет lm_amin_mark — проверять нечего). «Пуши команды тебе» — это подписка телефона именно в Штабе (кнопка «Включить пуши здесь»), обычные пуши приложения и копии в Telegram её не заменяют.',
+  },
+  {
     at: '2026-12-14',
     t: 'Проверки Рашида: DataForSEO отдаёт результаты Google обёрткой google.com/goto, настоящий сайт виден только в «хлебных крошках» — поэтому в топе было «google.com», а наша позиция пустая. ChatGPT 07.12 вернул пустые ответы во всех 30 вопросах, Perplexity — без ссылок на источники. Теперь пустой ответ — это «ошибка движка», а не «нас не назвали».',
   },
