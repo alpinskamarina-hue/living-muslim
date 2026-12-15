@@ -3,12 +3,12 @@
 // things («Коран · Сура Аль-Мульк») and the real screens of the app are ours, laid on top after the shooting.
 import { useState } from 'react';
 import { SF_VIDEO, SF_DEF_VIDEO, safirOp, type SafirState, type SfItem } from '../safir';
-import { SCREENS, brandOf, checkOf, keptOf, labelOf, sceneOn, sceneSecs, scenesOf, type SfScene } from '../safirScenes';
+import { SCREENS, screenUrl, brandOf, checkOf, keptOf, labelOf, sceneOn, sceneSecs, scenesOf, type SfScene } from '../safirScenes';
 import { errText } from './SafirPost';
 
 const usd = (n: number) => `$${n < 1 ? n.toFixed(2) : n.toFixed(1)}`;
 const CHIPS = ['ближе', 'медленнее', 'другой угол', 'без людей', 'без надписей на предметах', 'теплее свет'];
-const scrUrl = (id: string) => `/safir-screens/${id}.png`;
+const scrUrl = (id: string) => screenUrl(id);
 
 /** What a reel in scenes costs to shoot (the screens of the app are free). */
 export function sceneEst(x: SfItem, model: string) {

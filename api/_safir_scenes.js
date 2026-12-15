@@ -7,20 +7,51 @@
 
 export const SITE = 'https://living-muslim.app';
 /** Real screenshots of the app (public/safir-screens/<id>.png, 1080×2340 or alike), shown in a phone frame. */
-export const SCREENS = [
-  { id: 'today', n: 'Сегодня', when: 'the main screen: prayer times of the day, habits, the next prayer' },
-  { id: 'prayer', n: 'Время намаза', when: 'prayer times, the adhan, the next prayer' },
-  { id: 'quran', n: 'Коран с переводом', when: 'reading or listening to the Quran with translation' },
-  { id: 'azkar', n: 'Азкары', when: 'morning and evening adhkar, dhikr' },
-  { id: 'halal', n: 'Сканер халяль', when: 'checking food in a shop by its barcode' },
-  { id: 'zakat', n: 'Закят', when: 'counting zakat' },
-  { id: 'qibla', n: 'Кибла', when: 'the direction of the qibla, mosques nearby' },
-  { id: 'services', n: 'Сервисы', when: 'everything the app has, the list of services' },
+export const BASE_SCREENS = [
+  { id: 'today', n: 'Сегодня', svc: 'today', when: 'the main screen: prayer times of the day, habits, the next prayer' },
+  { id: 'prayer', n: 'Время намаза', svc: 'prayer', when: 'prayer times, the adhan, the next prayer' },
+  { id: 'quran', n: 'Коран с переводом', svc: 'quran', when: 'reading or listening to the Quran with translation' },
+  { id: 'azkar', n: 'Азкары', svc: 'azkar', when: 'morning and evening adhkar, dhikr' },
+  { id: 'halal', n: 'Сканер халяль', svc: 'halal', when: 'checking food in a shop by its barcode' },
+  { id: 'zakat', n: 'Закят', svc: 'zakat', when: 'counting zakat' },
+  { id: 'qibla', n: 'Кибла', svc: 'qibla', when: 'the direction of the qibla, mosques nearby' },
+  { id: 'services', n: 'Сервисы', svc: 'services', when: 'everything the app has, the list of services' },
 ];
+// «Библиотека экранов» (15.12.2026): the screens Ильгиз uploaded and the robot took (safir_cfg.st.shots) join the
+// built-in ones. The arrays are changed in place (loadShots), so every module that imported them sees the library.
+export const SCREENS = BASE_SCREENS.map((s) => ({ ...s }));
 export const SCREEN_IDS = SCREENS.map((s) => s.id);
+/** The library of the base → the list of screens: own and robot ones (with their url) first, hidden built-in ones out. */
+export function loadShots(st) {
+  const shots = Array.isArray(st?.shots) ? st.shots.filter((x) => x && x.id && x.u) : [];
+  const hide = new Set(Array.isArray(st?.shots_hide) ? st.shots_hide : []);
+  const list = [
+    ...shots.map((x) => ({ id: String(x.id), n: String(x.n || 'Экран'), svc: String(x.svc || 'other'), when: String(x.w || x.n || ''), u: String(x.u), src: x.src || 'own' })),
+    ...BASE_SCREENS.filter((b) => !hide.has(b.id) && !shots.some((x) => x.id === b.id)).map((b) => ({ ...b })),
+  ];
+  SCREENS.splice(0, SCREENS.length, ...list);
+  SCREEN_IDS.splice(0, SCREEN_IDS.length, ...list.map((s) => s.id));
+  return SCREENS;
+}
 export const screenOf = (id) => SCREENS.find((s) => s.id === id) || null;
-export const screenUrl = (id) => `${SITE}/safir-screens/${id}.png`;
-export const screensText = () => SCREENS.map((s) => `${s.id} = ${s.when}`).join('; ');
+export const screenUrl = (id) => screenOf(id)?.u || `${SITE}/safir-screens/${id}.png`;
+export const screensText = () => SCREENS.map((s) => `${s.id} = ${s.n}: ${s.when}`).join('; ');
+/** A tool of the model with a «screen» field: its list of screens is set again (the library changes between calls). */
+const toolBase = new WeakMap();
+export function screenTool(tool) {
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return;
+    for (const [k, v] of Object.entries(o)) {
+      if (k === 'screen' && v && typeof v === 'object' && Array.isArray(v.enum)) {
+        if (!toolBase.has(v)) toolBase.set(v, String(v.description || ''));
+        v.enum = [...SCREEN_IDS, 'none'];
+        v.description = `${toolBase.get(v)} Screens: ${screensText()}.`;
+      } else walk(v);
+    }
+  };
+  walk(tool.input_schema);
+  return tool;
+}
 
 export const END_DUR = 2;
 /** Room → «Бренд»: the logo in a corner (tr | tl | off), the end card of 2 s with its words. */

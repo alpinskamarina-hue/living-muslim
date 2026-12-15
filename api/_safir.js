@@ -16,8 +16,9 @@ import { safirVideoOk } from './_budget.js';
 import { experimental_startVideo as startVideo, experimental_getVideoStatus as getVideoStatus, generateImage } from 'ai';
 import { put } from '@vercel/blob';
 import { NATURE, FX, FX_MAX, bedsText, fxText, STYLES, FONTS, soundOf, wantsMix, fitLines } from './_safir_mix.js';
-import { SCREEN_IDS, screensText, brandOf, labelOf, sceneOn, scenesOf, sceneSecs, marksOf, labelsOf, scenePrompt, screenUrl, keptOf, END_DUR } from './_safir_scenes.js';
-import { SONNET, logUsage } from './_route.js';
+import { SCREEN_IDS, BASE_SCREENS, screenOf, screenTool, loadShots, brandOf, labelOf, sceneOn, scenesOf, sceneSecs, marksOf, labelsOf, scenePrompt, screenUrl, keptOf, END_DUR } from './_safir_scenes.js';
+import { SONNET, HAIKU, logUsage } from './_route.js';
+import { cardOf, picsOf, picIn, picClean, shotGuess, smallJpeg, keepOwn, ourUrl, SVC_IDS, PICS_MAX, SHOTS_MAX } from './_safir_pics.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
 
@@ -35,7 +36,10 @@ async function rpc(fn, args, token) {
   });
   if (!r.ok) throw new Error(`${fn} ${r.status} ${(await r.text()).slice(0, 200)}`);
   const t = await r.text();
-  return t ? JSON.parse(t) : null;
+  const j = t ? JSON.parse(t) : null;
+  // the library of real screens (15.12.2026) comes with the state: every tool and every reel sees it
+  if ((fn === 'lm_safir_data' || fn === 'lm_safir_state') && j?.st) loadShots(j.st);
+  return j;
 }
 const srv = (secret, a) => rpc('lm_safir_srv', { p_secret: secret, p_new: a.add || null, p_upd: a.upd || null, p_st: a.st || null, p_tok: a.tok || null, p_oauth: a.oauth ?? null });
 const upd = (secret, id, patch) => srv(secret, { upd: [{ id, patch }] });
@@ -106,6 +110,7 @@ You plan and write the posts of the brand accounts: Instagram Reels, YouTube Sho
 Voice: a brother who helps, warm, simple and short; benefit first (one useful thing a person can do today), then a soft call to the app. Russian first; English captions too. Arabic terms in transliteration (намаз, дуа, сунна).
 Telegram posts are read on a phone: a short bold headline, then 2–4 short paragraphs (1–3 sentences each) with an empty line between them, one thought per paragraph, at most 1–2 emoji in all, the link to the app as words («👉 Открыть Коран с переводом»), never a bare address.
 Never: rulings or fatwas, disputes about madhhabs or groups, politics, fear or shame, promises, invented hadiths or invented quotes. A hadith only if you are sure of it, short, with its source (Бухари, Муслим…). Never write Arabic script yourself.
+When a post shows how a part of the app works, it shows OUR REAL screenshot (the field «screen»): an image model never draws a phone, an app or an interface. The AI picture is only for the mood (a mosque, hands, tea, light).
 ${RULES}
 ${(Array.isArray(cfg?.voice) && cfg.voice.length) ? `Ильгиз's own rules (follow them):\n${cfg.voice.map((v) => `- ${v}`).join('\n')}` : ''}`;
 
@@ -422,7 +427,7 @@ const SCRIPT_TOOL = {
             prompt: { type: 'string', description: 'English prompt of this still frame for an image model, under the rules. It is also the FIRST FRAME of this scene when the reel is shot scene by scene, so describe it fully (place, light, objects, hands)' },
             move: { type: 'string', description: 'English: the camera and the motion of this scene (4–8 s), e.g. «slow push-in, steam rises from the cup»' },
             label: { type: 'string', description: 'Russian name of the thing a viewer must recognise in this scene, put on screen by us as «КАТЕГОРИЯ · название»: «КОРАН · Сура Аль-Мульк», «АЗКАРЫ · Утренние», «СКАНЕР ХАЛЯЛЬ · Living Muslim». Empty if nothing to name' },
-            screen: { type: 'string', enum: [...SCREEN_IDS, 'none'], description: `When this scene shows the app on a phone, the section: we put OUR REAL screenshot in a phone frame instead of filming (never let a model draw a phone screen). ${screensText()}. Else none` },
+            screen: { type: 'string', enum: [...SCREEN_IDS, 'none'], description: `When this scene shows the app on a phone, the section: we put OUR REAL screenshot in a phone frame instead of filming (never let a model draw a phone screen). Else none.` },
           },
           required: ['t', 'd', 'prompt', 'move', 'label', 'screen'],
         },
@@ -448,8 +453,10 @@ const POST_TOOL = {
       paras: { type: 'array', items: { type: 'string' }, description: 'The body: 2–4 short paragraphs, each 1–3 sentences (up to 260 characters). One thought per paragraph: why it matters, then one simple action for today («Что сделать сегодня: …»). No links, no hashtags, no headline repeated, at most one emoji in the whole body' },
       cta: { type: 'string', description: 'The words of the link to the app, 2–5 words in Russian, e.g. «Открыть Коран с переводом», «Утренние азкары в приложении»' },
       img_prompt: { type: 'string', description: 'English prompt of one calm picture for the post under the rules, or empty for a text post' },
+      screen: { type: 'string', enum: [...SCREEN_IDS, 'none'], description: 'When the post tells how a part of the app works (a service, a button, what you see in it): the id of OUR real screenshot to show instead of an AI picture (a model never draws a phone, an app or an interface). Else none.' },
+      need_screen: { type: 'string', description: 'Russian: when the post shows a part of the app and NO screenshot in the list fits, what screen is needed (e.g. «Семейный круг с галочками у имён»). Else empty' },
     },
-    required: ['sura', 'ayah', 'title', 'quote', 'paras', 'cta', 'img_prompt'],
+    required: ['sura', 'ayah', 'title', 'quote', 'paras', 'cta', 'img_prompt', 'screen', 'need_screen'],
   },
 };
 const IGPOST_TOOL = {
@@ -467,12 +474,14 @@ const IGPOST_TOOL = {
           properties: {
             d: { type: 'string', description: 'Russian: what is seen and what the slide says (the caption explains it, the picture has no text)' },
             prompt: { type: 'string', description: 'English prompt of this picture for an image model, under the rules, no text' },
+            screen: { type: 'string', enum: [...SCREEN_IDS, 'none'], description: 'When this slide shows how a part of the app works: the id of OUR real screenshot (shown in a phone frame instead of a drawing; a model never draws a phone screen). Else none.' },
           },
-          required: ['d', 'prompt'],
+          required: ['d', 'prompt', 'screen'],
         },
       },
+      need_screen: { type: 'string', description: 'Russian: when a slide must show a part of the app and NO screenshot in the list fits, what screen is needed. Else empty' },
     },
-    required: ['caption', 'tags', 'slides'],
+    required: ['caption', 'tags', 'slides', 'need_screen'],
   },
 };
 /** A post that goes only to Instagram (a carousel): kept as kind tg with script.fmt 'ig'. */
@@ -715,7 +724,7 @@ async function writeOne(secret, client, cfg, d, oidc, ask = '') {
 Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${ask ? `\n\nИльгиз asks to change it: «${clip(ask, 600)}». Keep what he did not ask to change.\nNow: ${JSON.stringify(d.script).slice(0, 3000)}` : ''}`;
   let cost = 0;
   if (d.kind === 'reel') {
-    const r = await askTool(client, { task: ask ? 'safir.fix' : 'safir.script', model: SONNET, max_tokens: 3000, system: VOICE(cfg), tools: [SCRIPT_TOOL], messages: [{ role: 'user', content: base }] }, 'save_script');
+    const r = await askTool(client, { task: ask ? 'safir.fix' : 'safir.script', model: SONNET, max_tokens: 3000, system: VOICE(cfg), tools: [screenTool(SCRIPT_TOOL)], messages: [{ role: 'user', content: base }] }, 'save_script');
     logUsage('safir-script', SONNET, r.usage);
     const s = r.content.find((x) => x.type === 'tool_use')?.input;
     if (!s?.video_prompt) throw new Error('model: no script');
@@ -741,29 +750,61 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nSource: ${d.src}\nIt leads to: ${d.link}${as
     return script;
   }
   if (isIgPost(d)) {
-    const r = await askTool(client, { task: ask ? 'safir.fix' : 'safir.script', model: SONNET, max_tokens: 2500, system: VOICE(cfg), tools: [IGPOST_TOOL], messages: [{ role: 'user', content: base }] }, 'save_ig');
+    const r = await askTool(client, { task: ask ? 'safir.fix' : 'safir.script', model: SONNET, max_tokens: 2500, system: VOICE(cfg), tools: [screenTool(IGPOST_TOOL)], messages: [{ role: 'user', content: base }] }, 'save_ig');
     logUsage('safir-ig', SONNET, r.usage);
     const s = r.content.find((x) => x.type === 'tool_use')?.input;
     if (!s?.caption) throw new Error('model: no post');
     const old = Array.isArray(d.script?.slides) ? d.script.slides : [];
-    const slides = (Array.isArray(s.slides) ? s.slides : []).slice(0, 5).map((f, i) => ({ d: clip(f.d, 300), prompt: clip(f.prompt, 900), img: old[i]?.prompt === clip(f.prompt, 900) ? old[i].img : '' }));
+    const gen = old.filter((x) => !x.own);
+    let slides = (Array.isArray(s.slides) ? s.slides : []).slice(0, 5).map((f, i) => {
+      const scr = SCREEN_IDS.includes(f.screen) ? f.screen : '';
+      const was = gen[i];
+      return { d: clip(f.d, 300), prompt: clip(f.prompt, 900), ...(scr ? { screen: scr } : {}), img: was && was.prompt === clip(f.prompt, 900) && (was.screen || '') === scr ? was.img : '' };
+    });
     for (const [i, f] of slides.entries()) {
       if (f.img) continue;
+      // a slide about the app: OUR real screenshot in a phone frame (free), never a drawn phone
+      if (f.screen) { try { f.img = await screenPic(f.screen, `${d.id}-s${i + 1}`); continue; } catch (e) { console.error('safir screen', e?.message); delete f.screen; } }
       try { f.img = await draw(f.prompt, `${d.id}-s${i + 1}`, oidc, '4:5'); cost += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); }
     }
-    const script = { fmt: 'ig', caption: clip(s.caption, 1900), caption_en: '', tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 20), slides };
+    // his own pictures (📷 Своя картинка) stay at their places
+    old.forEach((x, i) => { if (x.own && x.img) slides.splice(Math.min(i, slides.length), 0, x); });
+    slides = slides.slice(0, PICS_MAX);
+    const need = slides.some((x) => x.screen || x.own) ? '' : clip(s.need_screen, 140);
+    const script = { fmt: 'ig', caption: clip(s.caption, 1900), caption_en: '', tags: (s.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 20), slides, need };
     await upd(secret, d.id, { status: inPlan ? 'plan' : 'script', script, add_cost: cost, err: '', media: { img: slides.find((x) => x.img)?.img || '' } });
     return script;
   }
-  const r = await askTool(client, { task: ask ? 'safir.fix' : 'safir.script', model: SONNET, max_tokens: 1500, system: VOICE(cfg), tools: [POST_TOOL], messages: [{ role: 'user', content: base }] }, 'save_post');
+  const r = await askTool(client, { task: ask ? 'safir.fix' : 'safir.script', model: SONNET, max_tokens: 1500, system: VOICE(cfg), tools: [screenTool(POST_TOOL)], messages: [{ role: 'user', content: base }] }, 'save_post');
   logUsage('safir-post', SONNET, r.usage);
   const s = r.content.find((x) => x.type === 'tool_use')?.input;
   if (!s?.paras?.length && !s?.text) throw new Error('model: no post');
   const parts = await postParts(d, s);
   const { text, html } = tgPost(d, parts);
-  let img = ask && d.media?.img && !/картин|фото|изображ|picture|image/i.test(ask) ? d.media.img : '';
-  if (!img && clip(s.img_prompt, 900)) { try { img = await draw(s.img_prompt, `${d.id}-tg`, oidc); cost += IMG_COST; } catch { img = ''; } }
-  const script = { text: clip(text, 4000), html: clip(html, 6000), title: '', parts: { ...parts, ayah: parts.ayah ? { ar: parts.ayah.ar, ru: parts.ayah.ru, name: parts.ayah.name, ref: parts.ayah.ref } : null }, img_prompt: clip(s.img_prompt, 900), sura: Number(s.sura) || 0, ayah: Number(s.ayah) || 0 };
+  const picAsk = /картин|фото|изображ|picture|image/i.test(ask);
+  const noPic = /без картинк|без фото|no picture/i.test(ask);
+  const album = Array.isArray(d.script?.album) ? d.script.album : [];
+  const mine = album.some((x) => !x.ai && !x.auto);
+  const scr = SCREEN_IDS.includes(s.screen) ? s.screen : '';
+  let img = ask && d.media?.img && !picAsk ? d.media.img : '';
+  let pics = null;
+  if (noPic) { img = ''; pics = []; } else if (mine) {
+    // his own pictures stay; «Другая картинка» draws a new AI one and puts it in the place of the old AI one (first if none)
+    if (picAsk && clip(s.img_prompt, 900)) {
+      try {
+        const ai = await draw(s.img_prompt, `${d.id}-tg`, oidc); cost += IMG_COST;
+        pics = keepOwn(album, [ai]) || album;
+        if (!pics.some((x) => x.ai)) pics = [{ u: ai, img: ai, how: 'raw', ai: true }, ...pics].slice(0, PICS_MAX);
+      } catch { pics = album; }
+    } else pics = album;
+    img = pics[0]?.img || '';
+  } else if (!img && scr) {
+    // a post about the app: OUR real screenshot in a phone frame (free) instead of a drawn picture
+    try { img = await screenPic(scr, `${d.id}-tg`); pics = [{ u: screenOf(scr)?.u || screenUrl(scr), img, how: 'phone', shot: scr, auto: true }]; } catch (e) { console.error('safir screen', e?.message); img = ''; }
+  }
+  if (!img && !noPic && !mine && clip(s.img_prompt, 900)) { try { img = await draw(s.img_prompt, `${d.id}-tg`, oidc); cost += IMG_COST; pics = []; } catch { img = ''; } }
+  const script = { text: clip(text, 4000), html: clip(html, 6000), title: '', parts: { ...parts, ayah: parts.ayah ? { ar: parts.ayah.ar, ru: parts.ayah.ru, name: parts.ayah.name, ref: parts.ayah.ref } : null }, img_prompt: clip(s.img_prompt, 900), sura: Number(s.sura) || 0, ayah: Number(s.ayah) || 0,
+    ...(pics ? { album: pics } : {}), need: mine || scr ? '' : clip(s.need_screen, 140) };
   // «Аят сам»: the owner trusts the ayah posts (the text of the ayah comes from our base), they go out at their time.
   const auto = cfg.tg_auto && d.src === 'ayah' && script.sura > 0 && !ask;
   await upd(secret, d.id, { status: inPlan ? 'plan' : auto ? 'sched' : 'script', script, add_cost: cost, err: '', media: { img } });
@@ -1025,11 +1066,20 @@ export async function sceneTick(secret, items, oidc, { start = startVideo, statu
 const screenOk = (f) => SCREEN_IDS.includes(f?.screen);
 /** A screen of the app (public/safir-screens): from the bundle of the function, else from the site. */
 async function screenFile(id) {
+  // a screen of the library (uploaded by Ильгиз or taken by the robot) lives in the Blob store
+  const lib = screenOf(id)?.u;
+  if (lib) return fileOf(lib);
   try {
     const { readFile } = await import('node:fs/promises');
     const pth = await import('node:path');
     return await readFile(pth.join(process.cwd(), 'public', 'safir-screens', `${id}.png`));
   } catch { return fileOf(screenUrl(id)); }
+}
+/** A screen of the library as a post picture: 1080×1350 JPEG in a phone frame (or «ИИ-фон», «как есть» with a caption). */
+async function screenPic(id, name, { how = 'phone', cap = '', bg = null } = {}) {
+  const j = await cardOf(await screenFile(id), { how, cap, bg });
+  if (!j) return screenOf(id)?.u || screenUrl(id);
+  return keep(`pics/${name}-${id}.jpg`, j, 'image/jpeg');
 }
 /** One reel whose scenes changed: assembled again (≈ 20 s) and mixed with its sound, captions, names and the brand. */
 export async function asmDue(secret, items, cfg = {}, { fetchFile = fileOf, keepFile = keep, screen = screenFile } = {}) {
@@ -1101,7 +1151,7 @@ export async function tgCheck(chat) {
   const ok = m.status === 'creator' || (m.status === 'administrator' && m.can_post_messages !== false);
   return { ok, bot: me.username, title: c.title || '', status: m.status, err: ok ? '' : 'бот не админ канала или нет права «Публикация сообщений»' };
 }
-async function pubTg(cfg, d) {
+export async function pubTg(cfg, d) {
   const chat = cfg.tg_chat;
   if (!chat) throw new Error('telegram: канал не указан');
   const url = (m) => (m?.message_id && String(chat).startsWith('@') ? `https://t.me/${String(chat).slice(1)}/${m.message_id}` : '');
@@ -1116,6 +1166,25 @@ async function pubTg(cfg, d) {
     return { id: m.message_id, url: url(m) };
   }
   const html = tgHtmlOf(d);
+  // several pictures (📷 Своя картинка, 15.12.2026): one album, the text under the first picture (or after it, if long)
+  const pics = picsOf(d);
+  if (pics.length > 1) {
+    const f = new FormData();
+    f.set('chat_id', chat);
+    const short = htmlLen(html) <= 1024;
+    const media = [];
+    for (const [k, u] of pics.slice(0, PICS_MAX).entries()) {
+      const raw = await fileOf(u);
+      const j = (await toJpeg(raw)) || { data: raw, type: 'image/jpeg' };
+      f.set(`p${k}`, new Blob([j.data], { type: j.type }), `living-muslim-${d.id}-${k + 1}.jpg`);
+      media.push({ type: 'photo', media: `attach://p${k}`, ...(k === 0 && short ? { caption: html, parse_mode: 'HTML' } : {}) });
+    }
+    f.set('media', JSON.stringify(media));
+    const ms = await tg('sendMediaGroup', f, true);
+    const first = Array.isArray(ms) ? ms[0] : ms;
+    if (!short) await tg('sendMessage', { chat_id: chat, text: html, parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+    return { id: first?.message_id, url: url(first) };
+  }
   if (d.media?.img && htmlLen(html) <= 1024) {
     // the picture goes as a file (by link Telegram takes only up to 5 MB, our old PNGs were bigger)
     const raw = await fileOf(d.media.img);
@@ -1220,8 +1289,7 @@ async function pubIg(cfg, tok, d) {
       return { wait: true, container: c.id };
     }
     // a post: a carousel of its slides, or one picture (a channel post sent to Instagram too)
-    const imgs = (d.script?.slides || []).map((x) => x.img).filter(Boolean);
-    if (!imgs.length && d.media?.img) imgs.push(d.media.img);
+    const imgs = picsOf(d);
     if (!imgs.length) throw new Error('instagram: у поста нет картинки');
     for (const [k, u] of imgs.entries()) imgs[k] = await igJpegUrl(u); // Instagram: JPEG 4:5, 1080×1350
     const caption = igCaption(d);
@@ -1273,8 +1341,7 @@ async function pubFb(tok, d) {
     await fbCall(`/${page}/video_reels`, { upload_phase: 'finish', video_id: st.video_id, video_state: 'PUBLISHED', description: message, access_token: t.token });
     return { id: st.video_id, url: `https://www.facebook.com/reel/${st.video_id}` };
   }
-  const imgs = (d.script?.slides || []).map((x) => x.img).filter(Boolean);
-  if (!imgs.length && d.media?.img) imgs.push(d.media.img);
+  const imgs = picsOf(d);
   for (const [k, u] of imgs.entries()) imgs[k] = await igJpegUrl(u); // 4:5 suits the Facebook feed too
   if (imgs.length === 1) {
     const r = await fbCall(`/${page}/photos`, { url: imgs[0], message, access_token: t.token });
@@ -1706,6 +1773,83 @@ export async function sceneAct(secret, client, oidc, b, { drawFn = draw } = {}) 
   return { ok: true, frames, asm: media.asm || '', mix: media.mix || '' };
 }
 
+// ===== «📷 Своя картинка» in a post and the library «📱 Экраны» (15.12.2026) =====
+const BASE_IDS = new Set(BASE_SCREENS.map((x) => x.id));
+const shotId = () => `x${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+async function picsAct(secret, client, b) {
+  const data = await rpc('lm_safir_data', { p_secret: secret });
+  if (!data) return { error: 'nosecret' };
+  const st = data.st || {};
+  // a picture from his phone or computer (already made small in the browser) → our Blob store; with lib, into the library
+  if (b.act === 'pic_up') {
+    const p = await picIn(b.data);
+    if (!p) return { error: 'pic' };
+    const u = await keep(`pics/own-${Date.now().toString(36)}.jpg`, p.data, 'image/jpeg');
+    if (!b.lib) return { ok: true, u, w: p.w, h: p.h };
+    let g = { app: true, svc: 'other', n: 'Экран', w: '', personal: false };
+    if (client) g = { ...g, ...(await shotGuess(client, await smallJpeg(p.data), { model: HAIKU, askTool, logUsage }).catch((e) => { console.error('safir shot', e?.message); return {}; })) };
+    if (SVC_IDS.includes(b.svc)) g.svc = b.svc;
+    if (clip(b.n, 60)) g.n = clip(b.n, 60);
+    const shot = { id: shotId(), svc: g.svc, n: g.n, w: g.w, u, src: b.src === 'robot' ? 'robot' : 'own', at: new Date().toISOString(), wh: [p.w, p.h], ...(g.personal ? { personal: true } : {}), ...(g.app ? {} : { photo: true }) };
+    const shots = [shot, ...(Array.isArray(st.shots) ? st.shots : [])].slice(0, SHOTS_MAX);
+    await srv(secret, { st: { shots } });
+    return { ok: true, u, shot };
+  }
+  // the library: rename / move to another service, delete (a built-in one is hidden), bring a hidden one back
+  if (b.act === 'shots') {
+    let shots = Array.isArray(st.shots) ? st.shots : [];
+    let hide = Array.isArray(st.shots_hide) ? st.shots_hide : [];
+    const id = clip(b.id, 40);
+    if (b.op === 'del') {
+      if (shots.some((x) => x.id === id)) shots = shots.filter((x) => x.id !== id);
+      if (BASE_IDS.has(id)) hide = [...new Set([...hide, id])];
+    } else if (b.op === 'back') hide = hide.filter((x) => x !== id);
+    else if (b.op === 'edit') {
+      const fix = (x) => ({ ...x, svc: SVC_IDS.includes(b.svc) ? b.svc : x.svc, n: clip(b.n, 60) || x.n, w: b.w != null ? clip(b.w, 300) : x.w });
+      if (shots.some((x) => x.id === id)) shots = shots.map((x) => (x.id === id ? fix(x) : x));
+      else {
+        const bs = BASE_SCREENS.find((x) => x.id === id);
+        if (!bs) return { error: 'none' };
+        shots = [fix({ id, svc: bs.svc, n: bs.n, w: bs.when, u: `${HOME}/safir-screens/${id}.png`, src: 'base', at: new Date().toISOString() }), ...shots];
+      }
+    } else return { error: 'op' };
+    await srv(secret, { st: { shots, shots_hide: hide } });
+    return { ok: true, shots, shots_hide: hide };
+  }
+  const d = (data.items || []).find((x) => x.id === Number(b.id));
+  if (!d || d.kind !== 'tg' || !['plan', 'todo', 'script', 'ready', 'sched', 'fail'].includes(d.status)) return { error: 'state' };
+  if (b.act === 'noneed') { await upd(secret, d.id, { script: { need: '' } }); return { ok: true }; }
+  // the pictures of a post in his order: each made into its card (phone frame / AI background / caption) once
+  const list = (Array.isArray(b.pics) ? b.pics : []).map(picClean).filter(Boolean).slice(0, PICS_MAX);
+  const old = [...(d.script?.album || []), ...(d.script?.slides || [])].filter((x) => x?.img);
+  const bgUrl = list.find((x) => x.ai)?.u || old.find((x) => x.ai || (!x.own && !x.shot && !x.auto))?.img || '';
+  let bg = null;
+  for (const [k, p] of list.entries()) {
+    if (p.ai || (p.how === 'raw' && !p.cap)) { p.img = p.u; continue; }
+    const was = old.find((o) => o.u === p.u && (o.how || '') === p.how && (o.cap || '') === p.cap && o.img);
+    if (was) { p.img = was.img; continue; }
+    if (p.how === 'ai' && bgUrl && !bg) bg = await fileOf(bgUrl).catch(() => null);
+    const j = await cardOf(await fileOf(p.u), { how: p.how === 'ai' && !bg ? 'phone' : p.how, cap: p.cap, bg });
+    p.img = j ? await keep(`pics/${d.id}-${k + 1}.jpg`, j, 'image/jpeg') : p.u;
+  }
+  let script;
+  let media;
+  if (isIgPost(d) && !list.length) return { error: 'empty' };
+  if (isIgPost(d)) {
+    const slides = list.map((p) => {
+      if (p.ai) { const s0 = (d.script?.slides || []).find((x) => x.img === p.u) || {}; return { d: s0.d || '', prompt: s0.prompt || '', img: p.u, ...(s0.screen ? { screen: s0.screen } : {}) }; }
+      return { d: p.cap || '', prompt: '', img: p.img, own: true, u: p.u, how: p.how, cap: p.cap, shot: p.shot };
+    });
+    script = { slides, need: '' };
+    media = { img: slides[0]?.img || '' };
+  } else {
+    script = { album: list, need: '' };
+    media = { img: list[0]?.img || '' };
+  }
+  await upd(secret, d.id, { script, media });
+  return { ok: true, script: { ...d.script, ...script }, media: { ...d.media, ...media } };
+}
+
 // ===== the owner (api/ask.js op 'safir') =====
 async function revive(secret, token, id) {
   const st = await rpc('lm_safir_state', { p_days: 60 }, token).catch(() => null);
@@ -1726,6 +1870,8 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     if (b.id && ['shoot', 'fix', 'redo', 'av', 'subsfit', 'igfit', 'fit', 'scene', 'scenes'].includes(b.act)) await revive(secret, token, Number(b.id));
     // «Сценарист» (14.12.2026): ideas, script, fix, send are in api/_safir_writer.js (Opus)
     if (String(b.act || '').startsWith('wr_')) return (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
+    // «📷 Своя картинка» and «📱 Экраны» (15.12.2026)
+    if (['pic_up', 'shots', 'album', 'noneed'].includes(b.act)) return res.status(200).json(await picsAct(secret, client, b));
     if (b.act === 'plan') return res.status(200).json({ r: await safirPlan(secret, client, { force: true }) });
     // «Составить заново»: the whole plan goes away and a new one comes (with his wish), or «Убрать всё» without a new one
     if (b.act === 'replan' || b.act === 'clear') {
@@ -1889,4 +2035,4 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
 }
 
 // «Сценарист» (14.12.2026, api/_safir_writer.js) uses the same helpers: one place for the rules, the drawing and the base
-export const _wr = { fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST, VOICE };
+export const _wr = { screenPic, screenOf, keepOwn, fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST, VOICE };

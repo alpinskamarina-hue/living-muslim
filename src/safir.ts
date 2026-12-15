@@ -2,6 +2,7 @@
 // (supabase/safir.sql) and his server actions (api/ask.js op 'safir' → api/_safir.js).
 // Plan of the week → «Утвердить» (free) → script + storyboard (cents) → «Снимать» (paid video) → «Опубликовать».
 import { accessToken } from './auth';
+import { loadShots } from './safirScenes';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -117,7 +118,60 @@ export type SfStatus = 'plan' | 'todo' | 'script' | 'shoot' | 'ready' | 'sched' 
 /** A frame of the storyboard = a scene of a reel shot in scenes (14.12.2026): its video, the old one (prev), its state. */
 export interface SfFrame { t: string; d: string; prompt: string; img: string; err?: string; move?: string; label?: { k: string; t: string } | null; screen?: string;
   video?: string; prev?: string; st?: '' | 'todo' | 'job' | 'ok' | 'err'; dur?: number; len?: number; cut?: number[]; off?: boolean; ver?: number; from?: string; ask?: string; est?: number }
-export interface SfSlide { d: string; prompt: string; img: string; err?: string }
+export interface SfSlide { d: string; prompt: string; img: string; err?: string; screen?: string; own?: boolean; u?: string; how?: SfHow; cap?: string; shot?: string }
+/** «📷 Своя картинка» (15.12.2026): how a picture is shown — in a phone frame on the green of the brand, over the post's
+ *  AI picture, or as it is. */
+export type SfHow = 'phone' | 'ai' | 'raw';
+export const SF_HOW: Record<SfHow, [string, string]> = { phone: ['В рамке телефона', 'на фоне бренда'], ai: ['ИИ-фон + экран', 'атмосфера + правда'], raw: ['Как есть', 'фото или скрин'] };
+/** One picture of a post: u = the original, img = the card that goes out; ai = the AI picture of the post; auto = set by Сафир. */
+export interface SfPic { u: string; img?: string; how: SfHow; cap?: string; ai?: boolean; shot?: string; auto?: boolean }
+/** A screen of the library (safir_cfg.st.shots): uploaded by Ильгиз, taken by the robot, or one of the built-in eight. */
+export interface SfShot { id: string; svc: string; n: string; w?: string; u: string; src: 'own' | 'robot' | 'base'; at?: string; wh?: [number, number]; personal?: boolean; photo?: boolean }
+/** The groups of the library: the same list as api/_safir_pics.js SVC. */
+export const SF_SVC: [string, string][] = [
+  ['today', 'Сегодня'], ['prayer', 'Намаз и азан'], ['quran', 'Коран'], ['azkar', 'Азкары'], ['halal', 'Халяль-сканер'],
+  ['zakat', 'Закят'], ['qibla', 'Кибла и мечети'], ['services', 'Сервисы'], ['circle', 'Круг'], ['umrah', 'Умра'],
+  ['nikah', 'Никах'], ['food', 'Питание'], ['workout', 'Тренировки'], ['arabic', 'Арабский'], ['english', 'Английский'],
+  ['books', 'Книги'], ['basket', 'Корзина'], ['ramadan', 'Рамадан'], ['goals', 'Цели и привычки'], ['safar', 'Сафар'],
+  ['sadaqa', 'Садака'], ['courses', 'Курсы'], ['khutba', 'Хутба'], ['news', 'Новости'], ['other', 'Другое'],
+];
+export const sfSvcName = (id: string) => SF_SVC.find((x) => x[0] === id)?.[1] || 'Другое';
+/** The built-in screens (public/safir-screens), the same as api/_safir_scenes.js BASE_SCREENS. */
+const SF_BASE: [string, string, string][] = [['today', 'Сегодня', 'today'], ['prayer', 'Время намаза', 'prayer'], ['quran', 'Коран с переводом', 'quran'], ['azkar', 'Азкары', 'azkar'], ['halal', 'Сканер халяль', 'halal'], ['zakat', 'Закят', 'zakat'], ['qibla', 'Кибла', 'qibla'], ['services', 'Сервисы', 'services']];
+/** The whole library: own and robot screens first, then the built-in ones that are not hidden. */
+export function sfShots(s: Pick<SafirState, 'st'> | null): SfShot[] {
+  const own = (s?.st?.shots || []).filter((x) => x?.id && x.u);
+  const hide = new Set(s?.st?.shots_hide || []);
+  return [...own, ...SF_BASE.filter(([id]) => !hide.has(id) && !own.some((x) => x.id === id)).map(([id, n, svc]) => ({ id, n, svc, u: `${SITE_URL}/safir-screens/${id}.png`, src: 'base' as const }))];
+}
+export const sfHidden = (s: Pick<SafirState, 'st'> | null) => SF_BASE.filter(([id]) => (s?.st?.shots_hide || []).includes(id)).map(([id, n, svc]) => ({ id, n, svc, u: `${SITE_URL}/safir-screens/${id}.png`, src: 'base' as const }));
+/** The pictures of a post in the order they go out (the same as api/_safir_pics.js picsOf). */
+export function sfPics(x: Pick<SfItem, 'kind' | 'script' | 'media'>): string[] {
+  const sc = x.script || {};
+  if (x.kind === 'tg' && sc.fmt === 'ig') { const sl = (sc.slides || []).map((z) => z.img).filter(Boolean); if (sl.length) return sl; }
+  const al = (sc.album || []).map((z) => z.img || '').filter(Boolean);
+  if (al.length) return al;
+  return x.media?.img ? [x.media.img] : [];
+}
+/** The pictures of a post as the editor shows them: his own ones, the real screens and the AI ones, in order. */
+export function sfPicList(x: SfItem): SfPic[] {
+  const sc = x.script || {};
+  if (x.kind === 'tg' && sc.fmt === 'ig') return (sc.slides || []).filter((z) => z.img).map((z) => (z.own ? { u: z.u || z.img, img: z.img, how: z.how || 'phone', cap: z.cap || '', shot: z.shot } : { u: z.img, img: z.img, how: 'raw' as const, ai: !z.screen, shot: z.screen, auto: Boolean(z.screen) }));
+  if (sc.album?.length) return sc.album.map((z) => ({ ...z }));
+  return x.media?.img ? [{ u: x.media.img, img: x.media.img, how: 'raw', ai: true }] : [];
+}
+/** A picture chosen on the phone or the computer → a JPEG of at most 1800 px (base64), small enough for one request. */
+export async function sfSmallPic(f: Blob): Promise<string> {
+  const url = URL.createObjectURL(f);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.88);
+  } finally { URL.revokeObjectURL(url); }
+}
 /** Sound of a reel: id of SF_SOUNDS ('' = none), volume 0..1; own = chosen by the owner. */
 export interface SfSound { id: string; vol?: number; own?: boolean }
 export type SfSubStyle = 'calm' | 'box' | 'title';
@@ -132,7 +186,7 @@ export const SF_SHOOT_TYPICAL = 6 * 60;
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { wr?: number; fx?: SfFx[]; fx_own?: boolean; miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; scenes_on?: boolean; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
+  script: { album?: SfPic[]; need?: string; wr?: number; fx?: SfFx[]; fx_own?: boolean; miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; scenes_on?: boolean; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
     net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
     sound?: SfSound; subs?: SfSubs };
   media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null; asm?: string; asm_err?: string; marks?: { n: number; a: number; b: number }[]; len?: number };
@@ -159,7 +213,7 @@ export const sfFromIdea = (s: SafirState, id: number) => Object.values(s.st?.ide
 export interface SafirState {
   cfg: SfCfg;
   conn: { yt: { ok: boolean; name: string }; ig: { ok: boolean; name: string; exp?: string }; fb?: { ok: boolean; name: string; page?: string } };
-  st: { wr?: { d: string; n: number }; plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
+  st: { shots?: SfShot[]; shots_hide?: string[]; wr?: { d: string; n: number }; plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
   items: SfItem[];
   month: { usd: number; video: number; out: number; reels: number; tg: number };
   clicks: number; app: number; by: Record<string, number>;
@@ -177,7 +231,7 @@ export async function safirOp<T = Record<string, unknown>>(body: Record<string, 
   return r.json().catch(() => ({ error: 'net' }));
 }
 
-export const safirLoad = (days = 14) => rpc<SafirState | null>('lm_safir_state', { p_days: days });
+export const safirLoad = (days = 14) => rpc<SafirState | null>('lm_safir_state', { p_days: days }).then((x) => { loadShots(x?.st); return x; });
 export const safirCfgSet = (c: Omit<SfCfg, 'apps'> & { disc?: SfPlat; apps?: Record<string, { id: string; secret: string }> }) => rpc<SfCfg>('lm_safir_cfg_set', { p_cfg: c });
 export const safirAct = (id: number | null, act: 'plan_ok' | 'go' | 'skip' | 'back', at?: string | null) => rpc<{ r: string; n?: number }>('lm_safir_act', { p_id: id, p_act: act, p_at: at ?? null });
 export const safirEdit = (id: number, patch: Record<string, unknown>) => rpc<SfItem | null>('lm_safir_edit', { p_id: id, p_patch: patch });

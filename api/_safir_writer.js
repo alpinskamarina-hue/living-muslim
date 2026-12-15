@@ -13,11 +13,11 @@
 // Data: supabase/safir-writer.sql. Owner: op 'safir' act 'wr_*' (api/_safir.js → wrOwner).
 import { _wr, RULES, VIDEO, DEF_VIDEO, fitDur, estOf, amsterdam, isIgPost } from './_safir.js';
 import { NATURE, FX, bedsText, fxText } from './_safir_mix.js';
-import { SCREEN_IDS, screensText, labelOf } from './_safir_scenes.js';
+import { SCREEN_IDS, screensText, screenTool, labelOf } from './_safir_scenes.js';
 import { logUsage } from './_route.js';
 import { askTool } from './_tool.js';
 
-const { fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST } = _wr;
+const { screenPic, screenOf, fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST } = _wr;
 export const OPUS = 'claude-opus-5-5';
 const DAY = 86400000;
 export const WR_LIMIT = 20;
@@ -165,8 +165,9 @@ const IG_TOOL = {
           properties: {
             d: { type: 'string', description: 'Russian: what is seen and what this slide says (the picture has no text)' },
             prompt: { type: 'string', description: 'English prompt of the picture, 4:5, under the rules, no text' },
+            screen: { type: 'string', enum: [...SCREEN_IDS, 'none'], description: 'when this slide shows how a part of the app works: our real screenshot in a phone frame instead of a drawing, else none' },
           },
-          required: ['d', 'prompt'],
+          required: ['d', 'prompt', 'screen'],
         },
       },
       caption: { type: 'string', description: 'Russian only. FIRST LINE is the hook up to 125 characters. Then an empty line and the story slide by slide in short lines with empty lines between groups, one simple action for today, the last line «👉 Ссылка в профиле». No links, no hashtags, 1–3 emoji, 600–1200 characters' },
@@ -192,11 +193,12 @@ const TG_TOOL = {
       paras: { type: 'array', items: { type: 'string' }, description: '2–4 short paragraphs, 1–3 sentences each (up to 260 characters): a scene or a story first, then the thought, then one action for today («Что сделать сегодня: …»). No links, no hashtags, at most one emoji' },
       cta: { type: 'string', description: 'The words of the link to the app, 2–5 words in Russian' },
       img_prompt: { type: 'string', description: 'English prompt of one calm picture under the rules, or empty' },
+      screen: { type: 'string', enum: [...SCREEN_IDS, 'none'], description: 'when the post shows how a part of the app works: our real screenshot (a phone frame) instead of the AI picture, else none' },
       link: LINK,
       check: CHECK,
       say: SAY,
     },
-    required: ['title', 'logline', 'sura', 'ayah', 'quote', 'paras', 'cta', 'img_prompt', 'link', 'check', 'say'],
+    required: ['title', 'logline', 'sura', 'ayah', 'quote', 'paras', 'cta', 'img_prompt', 'screen', 'link', 'check', 'say'],
   },
 };
 const toolOf = (kind) => (kind === 'ig' ? IG_TOOL : kind === 'tg' ? TG_TOOL : REEL_TOOL);
@@ -207,8 +209,8 @@ const snd = (v) => (NATURE.includes(v) ? v : 'none');
 /** The model's answer → the script kept in a version (clipped, sound ids checked). */
 export function cleanScript(kind, s) {
   const base = { title: clip(s.title, 90), logline: clip(s.logline, 300), link: LINK_SET.has(s.link) ? s.link : '/', check: clip(s.check, 300) };
-  if (kind === 'ig') return { ...base, slides: (s.slides || []).slice(0, 5).map((x) => ({ d: clip(x.d, 300), prompt: clip(x.prompt, 900) })), caption: clip(s.caption, 1900), tags: tags(s.tags, 20) };
-  if (kind === 'tg') return { ...base, sura: Number(s.sura) || 0, ayah: Number(s.ayah) || 0, quote: clip(s.quote, 500), paras: (s.paras || []).map((x) => clip(x, 400)).filter(Boolean).slice(0, 5), cta: clip(s.cta, 60), img_prompt: clip(s.img_prompt, 900) };
+  if (kind === 'ig') return { ...base, slides: (s.slides || []).slice(0, 5).map((x) => ({ d: clip(x.d, 300), prompt: clip(x.prompt, 900), ...(SCREEN_IDS.includes(x.screen) ? { screen: x.screen } : {}) })), caption: clip(s.caption, 1900), tags: tags(s.tags, 20) };
+  if (kind === 'tg') return { ...base, sura: Number(s.sura) || 0, ayah: Number(s.ayah) || 0, quote: clip(s.quote, 500), paras: (s.paras || []).map((x) => clip(x, 400)).filter(Boolean).slice(0, 5), cta: clip(s.cta, 60), img_prompt: clip(s.img_prompt, 900), ...(SCREEN_IDS.includes(s.screen) ? { screen: s.screen } : {}) };
   return { ...base, beats: (s.beats || []).slice(0, 6).map((b) => ({ t: clip(b.t, 20), label: clip(b.label, 20), shot: clip(b.shot, 400), onscreen: clip(b.onscreen, 80), sound: snd(b.sound), fx: FX.includes(b.fx) ? b.fx : 'none', prompt: clip(b.prompt, 900), move: clip(b.move, 300), name: clip(b.name, 70), screen: SCREEN_IDS.includes(b.screen) ? b.screen : 'none' })),
     video_prompt: clip(s.video_prompt, 1800), sound: snd(s.sound), caption: clip(s.caption, 1500), caption_en: clip(s.caption_en, 1500), tags: tags(s.tags, 10) };
 }
@@ -227,7 +229,7 @@ async function spend(secret, data, n = 1) {
 const cost = (u) => +(((u?.input_tokens || 0) * 4 + (u?.output_tokens || 0) * 20) / 1e6).toFixed(4);
 
 async function ask(client, cfg, taste, tool, content, maxTokens) {
-  const r = await askTool(client, { task: 'safir.writer', model: OPUS, max_tokens: maxTokens, system: WRITER(cfg, taste), tools: [tool], messages: [{ role: 'user', content }] }, tool.name);
+  const r = await askTool(client, { task: 'safir.writer', model: OPUS, max_tokens: maxTokens, system: WRITER(cfg, taste), tools: [screenTool(tool)], messages: [{ role: 'user', content }] }, tool.name);
   logUsage('safir-writer', OPUS, r.usage);
   return { out: r.content.find((x) => x.type === 'tool_use')?.input || null, usd: cost(r.usage) };
 }
@@ -366,14 +368,20 @@ export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [
       d.script.fx = fxOfBeats(s.beats, d.dur);
       await upd(secret, iid, { script: d.script, add_cost: usd, media: d.script.frames.find((f) => f.img) ? { cover: d.script.frames.find((f) => f.img).img } : {} });
     } else if (isIgPost(d)) {
-      for (const [i, f] of d.script.slides.entries()) { try { f.img = await draw(f.prompt, `${iid}-s${i + 1}`, oidc, '4:5'); usd += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); } }
+      for (const [i, f] of d.script.slides.entries()) {
+        // a slide about the app: our real screenshot in a phone frame (free)
+        if (f.screen && screenOf(f.screen)) { try { f.img = await screenPic(f.screen, `${iid}-s${i + 1}`); continue; } catch { delete f.screen; } }
+        try { f.img = await draw(f.prompt, `${iid}-s${i + 1}`, oidc, '4:5'); usd += IMG_COST; } catch (e) { f.err = String(e?.message || e).slice(0, 120); }
+      }
       await upd(secret, iid, { script: d.script, add_cost: usd, media: { img: d.script.slides.find((x) => x.img)?.img || '' } });
     } else {
       const parts = await postParts(d, s);
       const { text, html } = tgPost(d, parts);
       let img = '';
-      if (s.img_prompt) { try { img = await draw(s.img_prompt, `${iid}-tg`, oidc); usd += IMG_COST; } catch { img = ''; } }
-      d.script = { text: clip(text, 4000), html: clip(html, 6000), title: '', parts: { ...parts, ayah: parts.ayah ? { ar: parts.ayah.ar, ru: parts.ayah.ru, name: parts.ayah.name, ref: parts.ayah.ref } : null }, img_prompt: s.img_prompt, sura: s.sura, ayah: s.ayah, wr: row.id };
+      let album = null;
+      if (s.screen && screenOf(s.screen)) { try { img = await screenPic(s.screen, `${iid}-tg`); album = [{ u: screenOf(s.screen).u || `https://living-muslim.app/safir-screens/${s.screen}.png`, img, how: 'phone', shot: s.screen, auto: true }]; } catch { img = ''; } }
+      if (!img && s.img_prompt) { try { img = await draw(s.img_prompt, `${iid}-tg`, oidc); usd += IMG_COST; } catch { img = ''; } }
+      d.script = { text: clip(text, 4000), html: clip(html, 6000), title: '', parts: { ...parts, ayah: parts.ayah ? { ar: parts.ayah.ar, ru: parts.ayah.ru, name: parts.ayah.name, ref: parts.ayah.ref } : null }, img_prompt: s.img_prompt, sura: s.sura, ayah: s.ayah, wr: row.id, ...(album ? { album } : {}) };
       await upd(secret, iid, { script: d.script, add_cost: usd, media: { img } });
     }
   } catch (e) {

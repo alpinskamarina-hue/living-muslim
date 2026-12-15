@@ -39,7 +39,10 @@
       "includeFiles": "{api/_fonts/*,dist/app/index.html,dist/news-shell.json,public/quran-ru.json,public/quran-en.json}"
     },
     "api/push-tick.js": {
-      "includeFiles": "{node_modules/ffmpeg-static/ffmpeg,api/_safir_fonts/*,public/safir-screens/*}"
+      "includeFiles": "{node_modules/ffmpeg-static/ffmpeg,api/_safir_fonts/*,public/safir-screens/*,api/_fonts/PTSans-Bold.woff}"
+    },
+    "api/ask.js": {
+      "includeFiles": "{public/safir-screens/*,api/_fonts/PTSans-Bold.woff}"
     }
   },
   "rewrites": [
