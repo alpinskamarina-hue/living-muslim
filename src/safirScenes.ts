@@ -12,7 +12,7 @@ export interface SfLabel { k: string; t: string }
 export interface SfModel { n?: string; s: number; durs?: number[]; min?: number; max?: number }
 export interface SfScene { n: number; dur: number; screen: string; ai: boolean; t?: string; d?: string; prompt?: string; move?: string; label?: SfLabel | null; img?: string; video?: string; prev?: string; st?: string; err?: string; cut?: number[]; off?: boolean; len?: number; ver?: number; from?: string; ask?: string }
 /** Real screenshots of the app (public/safir-screens/<id>.png, 1080×2340 or alike), shown in a phone frame. */
-export const SCREENS = [
+export const SCREENS: { id: string; n: string; when: string; u?: string }[] = [
   { id: 'today', n: 'Сегодня', when: 'the main screen: prayer times of the day, habits, the next prayer' },
   { id: 'prayer', n: 'Время намаза', when: 'prayer times, the adhan, the next prayer' },
   { id: 'quran', n: 'Коран с переводом', when: 'reading or listening to the Quran with translation' },
@@ -22,9 +22,18 @@ export const SCREENS = [
   { id: 'qibla', n: 'Кибла', when: 'the direction of the qibla, mosques nearby' },
   { id: 'services', n: 'Сервисы', when: 'everything the app has, the list of services' },
 ];
+const BASE = SCREENS.map((s) => ({ ...s }));
 export const SCREEN_IDS = SCREENS.map((s) => s.id);
+/** The library «📱 Экраны» (15.12.2026, safir_cfg.st.shots) joins the built-in screens, as api/_safir_scenes.js loadShots. */
+export function loadShots(st: { shots?: { id: string; n: string; svc?: string; w?: string; u: string }[]; shots_hide?: string[] } | null | undefined) {
+  const own = (st?.shots || []).filter((x) => x?.id && x.u);
+  const hide = new Set(st?.shots_hide || []);
+  const list = [...own.map((x) => ({ id: x.id, n: x.n, when: x.w || x.n, u: x.u })), ...BASE.filter((b) => !hide.has(b.id) && !own.some((x) => x.id === b.id))];
+  SCREENS.splice(0, SCREENS.length, ...list);
+  SCREEN_IDS.splice(0, SCREEN_IDS.length, ...list.map((s) => s.id));
+}
 export const screenOf = (id: any) => SCREENS.find((s) => s.id === id) || null;
-export const screenUrl = (id: string) => `${SITE}/safir-screens/${id}.png`;
+export const screenUrl = (id: string) => screenOf(id)?.u || `${SITE}/safir-screens/${id}.png`;
 export const screensText = () => SCREENS.map((s) => `${s.id} = ${s.when}`).join('; ');
 
 export const END_DUR = 2;

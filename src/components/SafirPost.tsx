@@ -9,10 +9,11 @@ import type { Settings } from '../types';
 import { TeamFace } from './TeamFace';
 import { AiWork, ProgBar, ProgSteps } from './Prog';
 import { SceneBlock, SceneCheck, sceneEst } from './SafirScenes';
+import { NeedStrip, PicSheet } from './SafirPics';
 import { sceneOn } from '../safirScenes';
 import {
   SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SOUND_GROUP, type SfFx, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
-  sfTgEdited, sfTgHtml, sfYt, sfFromIdea, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat,
+  sfTgEdited, sfTgHtml, sfYt, sfFromIdea, sfPics, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat,
 } from '../safir';
 
 export const TZ = 'Europe/Amsterdam';
@@ -144,7 +145,7 @@ function Media({ x, ratio }: { x: SfItem; ratio: '4:5' | '9:16' | 'wide' }) {
     const fr = (sc.frames || []).filter((f) => f.img);
     return fr.length ? <div className="sfp-frames">{fr.map((f, k) => <figure key={k}><img src={f.img} alt={f.d} loading="lazy" /><figcaption>{f.t}</figcaption></figure>)}</div> : <div className="sfp-media none">ролик ещё не снят</div>;
   }
-  const pics = sc.slides?.length ? sc.slides.map((z) => z.img).filter(Boolean) : x.media?.img ? [x.media.img] : [];
+  const pics = sfPics(x);
   if (!pics.length) return null;
   const cur = pics[Math.min(i, pics.length - 1)];
   return (
@@ -161,7 +162,8 @@ function TgLook({ x }: { x: SfItem }) {
   }
   if (!sc.text) return null;
   const html = sc.html && !sfTgEdited(x) ? (/\n\n/.test(sc.html) ? sc.html : sc.html.replace(/\n(?!— )/g, '\n\n')) : sfTgHtml(x, sc.text, sc.parts);
-  return <div className="sf-post sf-tgp">{x.media?.img && <img src={x.media.img} alt="" loading="lazy" />}<p dangerouslySetInnerHTML={{ __html: html }} /></div>;
+  const pics = sfPics(x);
+  return <div className="sf-post sf-tgp">{pics.length > 1 ? <div className="sfpic-tgalbum">{pics.slice(0, 4).map((u, k) => <img key={k} src={u} alt="" loading="lazy" />)}{pics.length > 4 && <span>+{pics.length - 4}</span>}</div> : pics[0] && <img src={pics[0]} alt="" loading="lazy" />}<p dangerouslySetInnerHTML={{ __html: html }} /></div>;
 }
 function IgLook({ x }: { x: SfItem }) {
   const [more, setMore] = useState(false);
@@ -211,8 +213,7 @@ export function sfNetText(x: SfItem, p: SfPlat): string {
 /** The files of the post: the finished video, else the pictures (carousel slides or the one picture). */
 export function sfFiles(x: SfItem): { url: string; name: string }[] {
   if (x.kind === 'reel') return x.media?.video ? [{ url: x.media.video, name: `living-muslim-${x.id}.mp4` }] : [];
-  const imgs = (x.script?.slides || []).map((z) => z.img).filter(Boolean) as string[];
-  if (!imgs.length && x.media?.img) imgs.push(x.media.img);
+  const imgs = sfPics(x);
   return imgs.map((url, k) => ({ url, name: `living-muslim-${x.id}${imgs.length > 1 ? `-${k + 1}` : ''}.${/\.jpe?g(\?|$)/i.test(url) ? 'jpg' : /\.webp(\?|$)/i.test(url) ? 'webp' : 'png'}` }));
 }
 async function saveFile(url: string, name: string) {
@@ -357,6 +358,7 @@ function AllTab({ x, s, reload, go }: { x: SfItem; s: SafirState; reload: () => 
   const [say, setSay] = useState('');
   const [fix, setFix] = useState(false);
   const [move, setMove] = useState(false);
+  const [pics, setPics] = useState(false);
   const nets = sfNetsOf(x);
   const editable = !['out', 'shoot', 'skip'].includes(x.status) && sfHasDraft(x);
   const preview = (p: SfPlat) => {
@@ -388,10 +390,13 @@ function AllTab({ x, s, reload, go }: { x: SfItem; s: SafirState; reload: () => 
       <div className="sfp-tools">
         {sfHasDraft(x) && <button type="button" disabled={!!busy} onClick={() => run('dup', { act: 'dup', id: x.id }, 'Сделал копию на следующий день: она ждёт «Опубликовать».')}>⧉ Дублировать</button>}
         {editable && <button type="button" disabled={!!busy} onClick={() => setMove(!move)}>📅 Перенести</button>}
-        {editable && x.kind === 'tg' && <button type="button" disabled={!!busy} onClick={() => run('pic', { act: 'fix', id: x.id, ask: 'Другая картинка' }, 'Нарисовал другую картинку.')}>{busy === 'pic' ? 'Рисую…' : '🖼 Другая картинка'}</button>}
+        {editable && x.kind === 'tg' && <button type="button" disabled={!!busy} onClick={() => run('pic', { act: 'fix', id: x.id, ask: 'Другая картинка' }, 'Нарисовал другую картинку.')}>{busy === 'pic' ? 'Рисую…' : '🖼 Другая картинка (ИИ)'}</button>}
+        {editable && x.kind === 'tg' && <button type="button" className="sfpic-btn" disabled={!!busy} onClick={() => setPics(true)}>📷 Своя картинка</button>}
         {editable && <button type="button" disabled={!!busy} onClick={() => setFix(!fix)}>{fix ? 'Готово' : '✍ Поправить'}</button>}
         {!['out', 'shoot', 'skip'].includes(x.status) && <button type="button" disabled={!!busy} onClick={() => safirAct(x.id, 'skip').then(reload)}>🗑 Убрать</button>}
       </div>
+      {editable && x.kind === 'tg' && <NeedStrip x={x} onOpen={() => setPics(true)} reload={reload} />}
+      {pics && <PicSheet x={x} s={s} onClose={() => setPics(false)} onSaved={reload} />}
       {move && <label className="sfp-time"><span>Новое время (Амстердам)</span><input type="datetime-local" defaultValue={toLocal(x.at)} onBlur={(e) => { if (e.target.value) void safirEdit(x.id, { at: fromLocal(e.target.value) }).then(() => { setMove(false); reload(); }); }} /></label>}
       {fix && <Fix x={x} onSaved={reload} />}
       {say && <p className="tiny" role="status">{say}</p>}
@@ -710,7 +715,7 @@ function FullEditor({ x, s, reload, start, onClose }: { x: SfItem; s: SafirState
       <div className="sfw-sheet" role="dialog" aria-modal="true" aria-label="Редактор поста">
         <div className="sfw-top"><div><b>Редактор поста</b><small>{x.topic}</small></div><button type="button" aria-label="Закрыть" onClick={onClose}>✕</button></div>
         <div className="sfp-tabs" role="tablist">{nets.map((p2) => <button key={p2} type="button" role="tab" aria-selected={p === p2} className={x.plats.includes(p2) ? '' : 'off'} onClick={() => setP(p2)}><i className={`p-${p2}`}>{ICON[p2]}</i>{NAME[p2]}</button>)}</div>
-        {thumb && <div className="sfw-media"><img src={thumb} alt="" /><small>{x.kind === 'reel' ? `Ролик ${x.dur} с. Видео, звук и титры меняются под постом.` : 'Картинку меняет «Другая картинка» под постом.'}</small></div>}
+        {thumb && <div className="sfw-media"><img src={thumb} alt="" /><small>{x.kind === 'reel' ? `Ролик ${x.dur} с. Видео, звук и титры меняются под постом.` : 'Картинки меняют «📷 Своя картинка» и «Другая картинка» под постом.'}</small></div>}
         <Editor key={p} x={x} p={p} onDone={() => { reload(); onClose(); }} also={{ label, run: () => (bind.current ? bind.current() : Promise.resolve(true)) }} extra={<WhenCard x={x} s={s} reload={reload} bind={bind} />} />
       </div>
     </div>,

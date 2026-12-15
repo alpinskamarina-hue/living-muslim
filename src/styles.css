@@ -12482,3 +12482,54 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .sf-brand-scr figure { margin: 0; flex: 0 0 72px; text-align: center; }
 .sf-brand-scr img { width: 72px; height: 124px; object-fit: cover; object-position: top; border-radius: 9px; border: 2px solid #111; }
 .sf-brand-scr figcaption { font-size: 10.5px; color: var(--ink-2); margin-top: 2px; }
+
+/* «📷 Своя картинка» and «📱 Экраны» of Сафир (15.12.2026, mockup safir-own-pic) */
+.sfpic-btn { border-color: #c2416e !important; color: #7a1d43 !important; background: rgba(194, 65, 110, .07) !important; }
+.sfpic .tiny { margin: 0; }
+.sfpic-list { display: flex; flex-direction: column; gap: 8px; }
+.sfpic-row { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 8px; background: var(--surface); }
+.sfpic-th { position: relative; width: 64px; height: 80px; border-radius: 10px; overflow: hidden; background: #eee; display: grid; place-items: center; }
+.sfpic-th.h-phone, .sfpic-th.h-ai { background: linear-gradient(160deg, #1e4d3a, #2e6b4a); }
+.sfpic-th.h-ai { background: linear-gradient(180deg, #24344a, #c98a5a); }
+.sfpic-th img { width: 100%; height: 100%; object-fit: cover; }
+.sfpic-th.h-phone img, .sfpic-th.h-ai img { width: auto; height: 68px; border: 2px solid #111; border-radius: 7px; object-fit: cover; object-position: top; max-width: 46px; }
+.sfpic-th span { position: absolute; left: 3px; top: 3px; font-size: 10px; font-weight: 800; background: rgba(255,255,255,.9); color: #1f2d3a; border-radius: 6px; padding: 0 4px; }
+.sfpic-opts { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sfpic-opts small { font-size: 12px; color: var(--ink-2); }
+.sfpic-opts input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; font: inherit; font-size: 13px; background: var(--bg, #fff); color: var(--ink); }
+.sfpic-how { display: flex; flex-wrap: wrap; gap: 4px; }
+.sfpic-how button { border: 1px solid var(--line); background: var(--bg, #fff); color: var(--ink); border-radius: 9px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+.sfpic-how button[aria-pressed="true"] { border-color: #7a1d43; background: rgba(194, 65, 110, .1); font-weight: 800; }
+.sfpic-move { display: flex; flex-direction: column; gap: 3px; }
+.sfpic-move button { width: 30px; height: 26px; border: 1px solid var(--line); background: var(--bg, #fff); color: var(--ink); border-radius: 8px; cursor: pointer; font-size: 13px; }
+.sfpic-move button:disabled { opacity: .35; }
+.sfpic-drop { border: 2px dashed #c2416e; border-radius: 14px; padding: 14px; text-align: center; background: rgba(194, 65, 110, .05); color: #7a1d43; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.sfpic-drop.over { background: rgba(194, 65, 110, .14); }
+.sfpic-drop b { font-size: 14px; } .sfpic-drop small { font-size: 12px; color: var(--ink-2); }
+.sfpic-lib { display: flex; gap: 7px; align-items: center; font-size: 12.5px; color: var(--ink-2); flex-wrap: wrap; }
+.sfpic-lib select { border: 1px solid var(--line); border-radius: 9px; padding: 4px 6px; font: inherit; font-size: 12.5px; background: var(--bg, #fff); color: var(--ink); }
+.sfpic-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.sfpic-chips button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; }
+.sfpic-chips button[aria-pressed="true"] { background: #1f3a4d; border-color: #1f3a4d; color: #fff; }
+.sfpic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.sfpic-shot { position: relative; display: flex; flex-direction: column; border: 2px solid transparent; border-radius: 12px; background: var(--surface); padding: 0 0 5px; overflow: hidden; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.sfpic-shot.fit { border-color: #2e6b4a; } .sfpic-shot.on { border-color: #c2416e; }
+.sfpic-shot:disabled { opacity: .55; cursor: default; }
+.sfpic-shot img { width: 100%; height: 150px; object-fit: cover; object-position: top; display: block; }
+.sfpic-shot b { font-size: 11.5px; padding: 4px 6px 0; line-height: 1.2; }
+.sfpic-shot small { font-size: 10.5px; color: var(--ink-2); padding: 0 6px; }
+.sfpic-shot em { position: absolute; top: 5px; left: 5px; background: #2e6b4a; color: #fff; font-style: normal; font-size: 10px; font-weight: 800; border-radius: 7px; padding: 1px 6px; }
+.sfpic-open { all: unset; display: flex; flex-direction: column; cursor: pointer; }
+.sfpic-edit { display: flex; flex-direction: column; gap: 5px; padding: 6px; }
+.sfpic-edit input, .sfpic-edit select { border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; font: inherit; font-size: 12px; background: var(--bg, #fff); color: var(--ink); width: 100%; box-sizing: border-box; }
+.sfpic-edit div { display: flex; gap: 4px; flex-wrap: wrap; } .sfpic-edit button { font-size: 11.5px; padding: 4px 8px; }
+.sfpic-shot .ghost-btn { margin: 4px 6px 0; font-size: 11.5px; padding: 4px 8px; }
+.sfpic-grp .hq-sec { display: flex; justify-content: space-between; align-items: baseline; }
+.sfpic-need { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: start; border: 1px solid #e6cf9a; border-left: 4px solid #d9a441; border-radius: 12px; padding: 9px 11px; background: rgba(217, 164, 65, .08); margin: 6px 0; }
+.sfpic-need p { margin: 0; font-size: 13px; line-height: 1.4; }
+.sfpic-need > div { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.sfpic-need button { font-size: 12.5px; padding: 6px 11px; }
+.sfpic-bar { display: flex; gap: 8px; justify-content: flex-end; position: sticky; bottom: -20px; background: var(--bg, #fffdf8); padding: 8px 0 2px; }
+.sfpic-tgalbum { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; position: relative; }
+.sfpic-tgalbum img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
+.sfpic-tgalbum span { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 800; border-radius: 8px; padding: 1px 7px; }

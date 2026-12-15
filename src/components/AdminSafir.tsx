@@ -8,11 +8,12 @@ import { TeamFace } from './TeamFace';
 import { AiWork } from './Prog';
 import { AgentAsk } from './AgentAsk';
 import { SafirWriter } from './SafirWriter';
+import { ShotsRoom } from './SafirPics';
 import {
-  SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
+  SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, sfShots, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
 } from '../safir';
-import { SCREENS, brandOf } from '../safirScenes';
+import { brandOf } from '../safirScenes';
 import { sfMissed, safirMiss, SF_NET_NAME, SF_SOUND_GROUP, type SfIdea } from '../safir';
 import { ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
@@ -271,7 +272,7 @@ function Brand({ s, reload }: { s: SafirState; reload: () => void }) {
           <label>Плашка внизу <input value={t} maxLength={30} placeholder="Бесплатно" onChange={(e) => setT(e.target.value)} onBlur={() => { if (t !== b.end_t) void save({ end_t: t }); }} /></label></div>}
         <small>Зелёный экран с логотипом, адресом сайта и плашкой в конце каждого ролика.</small></div>
       <div className="hq-rule"><b>Настоящие экраны приложения</b><small>Сцена «показываем раздел» = наш скриншот в рамке телефона с плавным приближением. Без ИИ и бесплатно. Сценарист и Сафир ставят их сами, у сцены можно выбрать вручную.</small>
-        <div className="sf-brand-scr">{SCREENS.map((z) => <figure key={z.id}><img src={`/safir-screens/${z.id}.png`} alt="" loading="lazy" /><figcaption>{z.n}</figcaption></figure>)}</div></div>
+        <div className="sf-brand-scr">{sfShots(s).slice(0, 12).map((z) => <figure key={z.id}><img src={z.u} alt="" loading="lazy" /><figcaption>{z.n}</figcaption></figure>)}</div><small>Все экраны и загрузка своих — во вкладке «📱 Экраны».</small></div>
       {say && <p className="tiny" role="status">{say}</p>}
     </>
   );
@@ -526,7 +527,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
 export function AdminSafir({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<SafirState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'plan' | 'posts' | 'wr' | 'ask' | 'room'>('posts');
+  const [view, setView] = useState<'plan' | 'posts' | 'wr' | 'shots' | 'ask' | 'room'>('posts');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => { try { const r = sessionStorage.getItem('lm.safirRes'); sessionStorage.removeItem('lm.safirRes'); return r ? cbText(r) : ''; } catch { return ''; } });
   const reload = () => { safirLoad(14).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
@@ -555,6 +556,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
         <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>План{w.plan.length ? ` · ${w.plan.length}` : ''}</button>
         <button type="button" aria-pressed={view === 'posts'} onClick={() => setView('posts')}>Публикации{waitN ? ` · ${waitN}` : ''}</button>
         <button type="button" aria-pressed={view === 'wr'} onClick={() => setView('wr')}>✦ Сценарист</button>
+        <button type="button" aria-pressed={view === 'shots'} onClick={() => setView('shots')}>📱 Экраны{s.items.some((x) => x.script?.need && !['out', 'skip'].includes(x.status)) ? ' · !' : ''}</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'room'} onClick={() => setView('room')}>Комната</button>
       </div>
@@ -569,6 +571,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
       </>}
       {view === 'posts' && <Week s={s} reload={reload} busy={busy} run={() => op('run')} />}
       {view === 'wr' && <SafirWriter s={s} reload={reload} />}
+      {view === 'shots' && <ShotsRoom s={s} reload={reload} />}
       {view === 'ask' && <AgentAsk agent="safir" />}
       {view === 'room' && <Room s={s} reload={reload} />}
     </div>
