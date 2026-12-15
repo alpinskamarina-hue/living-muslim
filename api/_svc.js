@@ -919,11 +919,12 @@ async function seoText(L) {
   const q = T[L.lang].quran;
   if (L.a) {
     const tl = surahTr(L.n, L.su[4], L.lang === 'en' ? 'lat' : 'ru')[L.a - 1];
-    return `<noscript><h1>${esc(L.h1)}</h1><p lang="ar" dir="rtl">${esc(L.ar)}</p><p>${esc(tl)}</p><p>${L.n}:${L.a} ${esc(L.tr)}</p><p><a href="${pre}/quran/${L.n}">${esc(L.name)}</a> · <a href="${pre}/quran">${esc(q.list)}</a></p></noscript>\n`;
+    const post = ayahPost(L.n, L.a, L.lang);
+    return `<noscript><h1>${esc(L.h1)}</h1><p lang="ar" dir="rtl">${esc(L.ar)}</p><p>${esc(tl)}</p><p>${L.n}:${L.a} ${esc(L.tr)}</p>${post ? `<p><a href="${post[0]}">${esc(post[1])}</a></p>` : ''}<p><a href="${pre}/quran/${L.n}">${esc(L.name)}</a> · <a href="${pre}/quran">${esc(q.list)}</a></p></noscript>\n`;
   }
   // SEO step 2.3 (06.12.2026): the transliteration of every ayah is in the page too («сура … транскрипция»).
   const tls = surahTr(L.n, L.su[4], L.lang === 'en' ? 'lat' : 'ru');
-  const ayahs = L.su[4].map(([ar, tr], i) => `<p id="a${i + 1}"><span lang="ar" dir="rtl">${esc(ar)}</span><br><i>${esc(tls[i])}</i><br>${L.n}:${i + 1} ${esc(tr)}</p>`).join('');
+  const ayahs = L.su[4].map(([ar, tr], i) => { const post = ayahPost(L.n, i + 1, L.lang); return `<p id="a${i + 1}"><span lang="ar" dir="rtl">${esc(ar)}</span><br><i>${esc(tls[i])}</i><br>${L.n}:${i + 1} ${esc(tr)}${post ? `<br><a href="${post[0]}">${esc(post[1])}</a>` : ''}</p>`; }).join('');
   const faq = suraFaq(L).map(([a, b]) => `<h3>${esc(a)}</h3><p>${esc(b)}</p>`).join('');
   return `<noscript><h1>${esc(L.h1)}</h1><p>${esc(L.d)}</p>${ayahs}${faq}<p><a href="${pre}/quran">${esc(q.list)}</a></p></noscript>\n`;
 }
@@ -933,6 +934,11 @@ function quranHead(L) {
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: suraFaq(L).map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
   return `${alt}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
 }
+/** Blog articles about one ayah (Рашид 14.12: /quran/2 ↔ статьи про Аятуль-Курси): the surah and ayah pages link to them, they link back. */
+const AYAH_POSTS = {
+  '2:255': { ru: ['/blog/ayat-al-kursi/', 'Аятуль-Курси: текст на арабском, транскрипция и перевод'], en: ['/en/blog/ayatul-kursi/', 'Ayatul Kursi: transliteration, meaning and benefits'] },
+};
+const ayahPost = (n, a, lang) => AYAH_POSTS[`${n}:${a}`]?.[lang === 'en' ? 'en' : 'ru'] || null;
 /** Other names of a surah that people search by (its first words): [short name, first sentence of the page]. */
 const SURA_AKA = {
   96: {
