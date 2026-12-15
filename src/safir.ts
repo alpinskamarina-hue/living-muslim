@@ -213,7 +213,7 @@ export const sfFromIdea = (s: SafirState, id: number) => Object.values(s.st?.ide
 export interface SafirState {
   cfg: SfCfg;
   conn: { yt: { ok: boolean; name: string }; ig: { ok: boolean; name: string; exp?: string }; fb?: { ok: boolean; name: string; page?: string } };
-  st: { shots?: SfShot[]; shots_hide?: string[]; wr?: { d: string; n: number }; plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
+  st: { shots?: SfShot[]; shots_hide?: string[]; robot_at?: string; wr?: { d: string; n: number }; plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
   items: SfItem[];
   month: { usd: number; video: number; out: number; reels: number; tg: number };
   clicks: number; app: number; by: Record<string, number>;

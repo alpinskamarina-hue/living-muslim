@@ -7,6 +7,7 @@ let st = {};
 let items = [];
 const calls = [];
 const tgSent = [];
+let robotIx = { at: '2026-12-15T06:00:00Z', shots: [] };
 const J = (x) => new Response(JSON.stringify(x));
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, o) => {
@@ -20,6 +21,7 @@ globalThis.fetch = async (url, o) => {
     tgSent.push([m, body]);
     return J({ ok: true, result: m === 'sendMediaGroup' ? [{ message_id: 11 }, { message_id: 12 }] : { message_id: 13 } });
   }
+  if (u.endsWith('/safir-screens/index.json')) return J(robotIx);
   if (!u.includes('/rpc/')) return new Response(png); // a picture of the store or the site
   const fn = u.split('/rpc/')[1]; const b = JSON.parse(o.body || '{}'); calls.push([fn, b]);
   if (fn === 'lm_is_admin') return J(true);
@@ -112,4 +114,23 @@ ok(r.error === 'empty', 'карусель без картинок нельзя')
 // 8. keepOwn: his pictures stay, AI ones take the new pictures
 const k = P.keepOwn([{ u: 'a', img: 'a', ai: true }, { u: 'm', img: 'm', how: 'phone' }], ['new']);
 ok(k[0].img === 'new' && k[1].img === 'm', 'keepOwn');
+
+// 9. the robot: changed screens come into the library, a deleted one never comes back, his name stays
+robotIx = { at: '2026-12-15T06:00:00Z', shots: [
+  { id: 'prayer', svc: 'prayer', n: 'Время намаза', w: 'время', path: '/prayer', file: 'shots/prayer.png', hash: 'a1' },
+  { id: 'zakat', svc: 'zakat', n: 'Закят', w: 'расчёт', path: '/zakat', file: 'shots/zakat.png', hash: 'b1' },
+  { id: '../x', svc: 'zakat', n: 'Плохой', file: '../../x.png', hash: 'c' },
+] };
+r = await owner({ act: 'robot' });
+const rs = () => (st.shots || []).filter((x) => x.src === 'robot');
+ok(r.done === 2 && r.left === 0 && rs().length === 2 && rs()[0].id === 'r-prayer' && rs()[0].u.startsWith('https://blob.test/safir/shots/robot-prayer'), 'робот: 2 экрана в библиотеке, чужой путь не взят');
+r = await owner({ act: 'robot' });
+ok(r.done === 0, 'робот: без изменений ничего не грузит');
+await owner({ act: 'shots', op: 'edit', id: 'r-zakat', n: 'Мой закят', svc: 'zakat' });
+await owner({ act: 'shots', op: 'del', id: 'r-prayer' });
+robotIx.shots[0].hash = 'a2'; robotIx.shots[1].hash = 'b2';
+r = await owner({ act: 'robot' });
+ok(r.done === 1 && !rs().some((x) => x.id === 'r-prayer') && (st.shots_hide || []).includes('r-prayer'), 'удалённый экран робот не возвращает');
+ok(rs().find((x) => x.id === 'r-zakat').n === 'Мой закят' && rs().find((x) => x.id === 'r-zakat').hash === 'b2', 'новый снимок, но его название осталось');
+ok(SC.screenOf('r-zakat')?.svc === 'zakat', 'экран робота виден моделям');
 console.log(`unit-safir-pics: ${n}/${n} ok`);
