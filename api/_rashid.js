@@ -303,10 +303,15 @@ async function reviewArticle(client, cfg, a) {
   const p = parseArticle(await rawFile(a.path));
   if (!p) throw new Error('parse');
   const f = factsOf(p.fm, p.body, a.lang);
+  // «Мнение автора» (17.12.2026): is the owner's voice already there (supabase/author-voice.sql)
+  const qs = await rpc('lm_bq_cron', { p_secret: process.env.PUSH_SECRET }).catch(() => null);
+  const vq = (qs || []).find((x) => (p.fm.question && x.id === String(p.fm.question)) || (a.lang === 'en' ? x.slug_en === a.slug : x.slug === a.slug));
+  f.question = vq ? vq.q : ''; f.author_voice = vq?.vst === 'ok';
   const { json } = await opus(client, {
     task: 'rashid.article', system: system(cfg), effort: 'high', max: 16000, schema: REVIEW,
     user: `Проверь статью блога до выхода. Она ждёт «Утвердить» Ильгиза; твои замечания он может отправить авторам (проект «Living Muslim SEO Geo»).
 Оцени: заголовок и описание (длина, главный запрос), структура (H2 как вопросы), блок «Коротко» в начале, вопросы-ответы в конце, внутренние ссылки на сервисы и города (что именно подходит этой статье: /prayer, /qibla, /quran, /azkar, /halal, /zakat, /ramadan, /umrah, /mosques, /new, /prayer/<город> …), пара на другом языке, источники хадисов и аятов (сборник и номер, сура и аят), факты с цифрами, честность, всё ли понятно новичку. Ничего не выдумывай про статью.
+С 17.12 статьи пишутся под реальные вопросы людей. Проверь отдельными строками: (1) заголовок звучит как вопрос, который человек задал бы Google или ChatGPT; «Коротко» сразу отвечает на него в 40–60 словах; (2) в статье есть мысль, пример или угол, которого нет в обычных статьях первой десятки Google на эту тему (не пересказ того же, что везде); (3) «Мнение автора»: author_voice в данных кода. Если false, строка warn «ждёт голос Ильгиза» — это делает Ильгиз, не авторы, в fixes это не пиши.
 checks: 5–9 строк (ok/warn/bad), коротко. fixes: только то, что стоит исправить, по одному действию, понятно авторам. score: честно.
 
 Что видит код: ${JSON.stringify(f)}
@@ -473,6 +478,73 @@ summary: 2–3 предложения, честно. actions: 3–5 действ
 
 // ---------- the cron ----------
 /** Minute cron from api/push-tick.js. Every step is cheap to skip; force = one step by the owner's button. */
+// ---------- «Вопросы недели»: the questions people really ask, for new articles (17.12.2026) ----------
+// Sources: Google «People also ask» for the main topics (Treg → DataForSEO, about $0.08 a week), Search Console and
+// Bing queries that are questions, the AI-search questions where we are not named. What the assistants Юсуф/Марьям
+// are asked is NOT kept anywhere (people's privacy), so it is not a source. Saved into blog_voice (supabase/author-voice.sql).
+const PAA_SEEDS = ['намаз', 'никах', 'умра', 'халяль', 'арабский язык', 'рамадан', 'коран', 'закят'];
+const Q_RE = /^(как|что|можно|почему|зачем|когда|сколько|где|кто|какой|какая|какие|нужно|ли|how|what|can|why|when|where|is|do|does|should)\b|\?$/i;
+const QUESTIONS_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['list'],
+  properties: {
+    list: {
+      type: 'array', description: '10 to 15 questions, best first',
+      items: {
+        type: 'object', additionalProperties: false, required: ['q', 'q_en', 'tag', 'src', 'gap', 'why', 'hints', 'n', 'pick'],
+        properties: {
+          q: { type: 'string', description: 'The question in Russian, the way a Muslim would type or ask it, ends with «?»' },
+          q_en: { type: 'string', description: 'The same question in English' },
+          tag: { type: 'string', description: 'One of: Намаз, Коран, Рамадан, Никах, Умра, Халяль, Закят, Арабский, Семья, Работа, Новый мусульманин, Другое' },
+          src: { type: 'array', items: { type: 'string', enum: ['paa', 'gsc', 'bing', 'geo'] }, description: 'Where it came from (only sources given in the data)' },
+          gap: { type: 'boolean', description: 'true if the data shows no good answer on the web or we are not named in AI search' },
+          why: { type: 'string', description: 'One short line in Russian: why this question' },
+          hints: { type: 'array', items: { type: 'string' }, description: 'Exactly 3 short prompts in Russian, to the owner as «ты»: what of his own life or view he can tell (a case, a mistake people make, advice to a brother)' },
+          n: { type: 'integer', description: 'Impressions a month if the data has them, else 0' },
+          pick: { type: 'boolean', description: 'true for the 4 best to write this week' },
+        },
+      },
+    },
+  },
+};
+async function weekQuestions(secret, client, cfg, a, tregOver) {
+  const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 2 }).catch(() => null);
+  const dayV = view?.days?.[0]?.v || {};
+  const gsc = (dayV.gsc?.queries || []).filter((x) => Q_RE.test(String(x.q).trim())).slice(0, 25).map((x) => ({ q: x.q, impr: x.impr, pos: x.pos }));
+  const bing = (dayV.bing?.queries || []).filter((x) => Q_RE.test(String(x.q || '').trim())).slice(0, 15).map((x) => ({ q: x.q, impr: x.impr }));
+  const geo = (view?.geo?.[0]?.v?.res || []).filter((r) => !Object.values(r.by || {}).some((e) => e?.named)).map((r) => r.q).slice(0, 20);
+  const paa = [];
+  if (!tregOver && process.env.TREG_TOKEN) {
+    for (const kw of PAA_SEEDS) {
+      try {
+        const b = await treg('dataforseo.google.serp.organic', [{ keyword: kw, location_code: 2643, language_code: 'ru', depth: 20, device: 'mobile', people_also_ask_click_depth: 1 }], { max: 0.01, timeout: 40000 });
+        for (const it of b?.tasks?.[0]?.result?.[0]?.items || []) {
+          if (it.type !== 'people_also_ask') continue;
+          for (const x of it.items || []) if (x?.title) paa.push({ topic: kw, q: String(x.title).slice(0, 200) });
+        }
+      } catch (e) { console.log(`[rashid] paa ${kw}: ${err(e)}`); }
+    }
+  }
+  const blog = await rpc('lm_blog_cron', { p_secret: secret }).catch(() => null);
+  const have = await rpc('lm_bq_cron', { p_secret: secret }).catch(() => null);
+  if (have === null) return 'questions: author-voice.sql not run';
+  const titles = (blog?.list || []).filter((x) => x.lang === 'ru').map((x) => x.title).slice(0, 80);
+  const asked = (have || []).map((x) => x.q).slice(0, 120);
+  if (!paa.length && !gsc.length && !bing.length && !geo.length) return 'questions: no data';
+  const { json } = await opus(client, {
+    task: 'rashid.questions', model: SONNET, effort: 'medium', max: 8000, schema: QUESTIONS_SCHEMA,
+    system: `${system(cfg)}\n\nThis week you choose the questions for new blog articles of Living Muslim. An article answers ONE real question of Muslims (Russian-speaking first, also English). The owner Ильгиз adds his own experience to each by voice, so prefer questions where a personal view helps (practice, family, work, living as a Muslim in Europe, new Muslims, Umrah, nikah), and questions an app section can help with. Never a question that needs a fatwa on a disputed matter. Do not repeat an existing article or a question already chosen before. Use only questions found in the data (you may word them more naturally, but keep their meaning).`,
+    user: `DATA (JSON): ${JSON.stringify({ paa, search_console: gsc, bing, ai_search_not_named: geo, existing_articles: titles, chosen_before: asked })}`,
+  });
+  const list = (json?.list || []).slice(0, 15).map((x) => ({
+    id: `q-${a.day.replace(/-/g, '').slice(2)}-${Math.random().toString(36).slice(2, 7)}`, q: clip(x.q, 300), q_en: clip(x.q_en, 300), tag: clip(x.tag, 40),
+    src: (x.src || []).filter((v) => ['paa', 'gsc', 'bing', 'geo'].includes(v)).slice(0, 4), gap: Boolean(x.gap), why: clip(x.why, 300),
+    hints: (x.hints || []).map((h) => clip(h, 160)).filter(Boolean).slice(0, 3), n: Math.max(0, Number(x.n) || 0), pick: Boolean(x.pick),
+  }));
+  const k = await rpc('lm_bq_add', { p_secret: secret, p_list: list, p_week: a.monday });
+  if (k) await notify(secret, 'Рашид', `Вопросы недели готовы: ${k}. Отметил 4 лучших, посмотри и отдай авторам.`, { agent: 'rashid', kind: 'ask', url: '/app/?go=rashid&tab=vq' }).catch(() => 0);
+  return `questions +${k} (paa ${paa.length}, gsc ${gsc.length}, bing ${bing.length}, geo ${geo.length})`;
+}
+
 export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
   spentAi = 0; spentTreg = 0;
   const data = await rpc('lm_rashid_data', { p_secret: secret });
@@ -596,6 +668,11 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
     try { out.push(await weekReport(ai, cfg, oidc, a)); } catch (e) { stPatch.week_err = err(e); out.push(`week error: ${err(e)}`); }
   }
 
+  // 6b) «Вопросы недели» (17.12.2026, mockup /mnt/project-files/author-voice): Monday 08:10, after the weekly report
+  if (ai && is('questions', a.dow === 0 && a.hh === 8 && a.mm === 10 && st.qweek !== a.monday)) {
+    try { out.push(await weekQuestions(secret, ai, cfg, a, tregOver)); stPatch.qweek = a.monday; } catch (e) { stPatch.q_err = err(e); out.push(`questions error: ${err(e)}`); }
+  }
+
   // 7) AI search: Sunday from 10:00 a new round; one question every 5 minutes until the list is done
   const qs = (Array.isArray(cfg.qs) && cfg.qs.length ? cfg.qs : DEFAULT_QS).slice(0, 40);
   let g = st.geo && st.geo.on ? st.geo : null;
@@ -643,7 +720,7 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
   spentAi = 0; spentTreg = 0;
   try {
     if (b.act === 'run') {
-      const what = ['sitemap', 'inspect', 'yandex', 'day', 'rev', 'serp', 'week', 'geo'].includes(b.what) ? b.what : '';
+      const what = ['sitemap', 'inspect', 'yandex', 'day', 'rev', 'serp', 'week', 'geo', 'questions'].includes(b.what) ? b.what : '';
       if (!what) return res.status(400).json({ error: 'what' });
       return res.status(200).json({ r: await rashidCron(secret, client, oidc, { force: what }) });
     }

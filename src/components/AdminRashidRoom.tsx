@@ -1,6 +1,7 @@
 // AdminRashid: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminRashid.tsx.
 import { useEffect, useRef, useState } from 'react';
+import { WeekQuestions } from './AuthorVoice';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { RashidNews } from './RashidNews';
 import { TeamFace } from './TeamFace';
@@ -526,19 +527,20 @@ function Hire({ onDone }: { onDone: () => void }) {
   );
 }
 
-type View = 'today' | 'ask' | 'q' | 'geo' | 'art' | 'news' | 'skills' | 'rep' | 'set';
+type View = 'today' | 'ask' | 'vq' | 'q' | 'geo' | 'art' | 'news' | 'skills' | 'rep' | 'set';
 const RUN_SAY: Record<string, (r: string) => string> = {
   sitemap: (r) => (/seed/.test(r) ? 'Запомнил все адреса сайта.' : /\+0\b/.test(r) ? 'Новых адресов нет.' : `Готово: ${r.replace('sitemap', 'адресов в карте')}.`),
   inspect: (r) => (/inspect (\d+)/.test(r) ? `Проверил в Google: ${r.match(/inspect (\d+)/)![1]}.` : 'Нечего проверять: все новые адреса уже проверены сегодня.'),
   day: () => 'Разбор дня готов.', rev: (r) => (/rev /.test(r) ? 'Проверил статью.' : 'Нет статей, которые ждут проверки.'),
   yandex: (r) => { const m = r.match(/yandex (\S+) in search, sent (\d+)(?:, (\d+) skipped)?/); return m ? `Яндекс проверен: страниц в поиске ${m[1] === '?' ? 'пока нет данных' : m[1]}, на переобход отправил ${m[2]}${m[3] ? `, Яндекс не ответил на ${m[3]} запрос(а), подробности ниже` : ''}.` : 'Яндекс проверен.'; },
+  questions: (r) => (/\+(\d+)/.test(r) ? `Нашёл вопросов: ${r.match(/\+(\d+)/)![1]}.` : /not run/.test(r) ? 'Сначала нужно запустить author-voice.sql в Supabase.' : 'Новых вопросов не нашёл.'),
   serp: () => 'Места обновлены.', week: () => 'Недельный отчёт готов.', geo: () => 'Начал проверку ИИ-поиска: задал первый вопрос, дальше по одному каждые 5 минут.',
 };
 
 export function AdminRashid({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<RashidState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<View>(() => { try { const t = sessionStorage.getItem('lm.rsTab'); sessionStorage.removeItem('lm.rsTab'); if (t && ['today', 'ask', 'q', 'geo', 'art', 'news', 'skills', 'rep', 'set'].includes(t)) return t as View; } catch { /* */ } return 'today'; });
+  const [view, setView] = useState<View>(() => { try { const t = sessionStorage.getItem('lm.rsTab'); sessionStorage.removeItem('lm.rsTab'); if (t && ['today', 'ask', 'vq', 'q', 'geo', 'art', 'news', 'skills', 'rep', 'set'].includes(t)) return t as View; } catch { /* */ } return 'today'; });
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [newsN, setNewsN] = useState(0);
@@ -559,7 +561,7 @@ export function AdminRashid({ onChange }: { onChange?: () => void }) {
   };
   const tasksNew = rsTasksNew(s).length;
   const props = rsPropsNew(s).length;
-  const tabs: [View, string, number?][] = [['today', 'Сегодня'], ['ask', 'Спросить'], ['q', 'Запросы'], ['geo', 'ИИ-поиск'], ['art', 'Статьи'], ['news', 'Новости', newsN], ['skills', 'Навыки', props], ['rep', 'Отчёт', tasksNew], ['set', 'Настройки']];
+  const tabs: [View, string, number?][] = [['today', 'Сегодня'], ['ask', 'Спросить'], ['vq', 'Вопросы'], ['q', 'Запросы'], ['geo', 'ИИ-поиск'], ['art', 'Статьи'], ['news', 'Новости', newsN], ['skills', 'Навыки', props], ['rep', 'Отчёт', tasksNew], ['set', 'Настройки']];
   const last = s.st.last;
   const fresh = s.st.sitemap?.fresh;
   return (
@@ -571,6 +573,7 @@ export function AdminRashid({ onChange }: { onChange?: () => void }) {
       {msg && <p className="tiny rsd-msg" role="status">{msg}</p>}
       {view === 'today' && <><RashidInbox to="rashid" note="Страницы из этих задач Рашид сам проверяет в Google и закрывает, когда она там." /><Today s={s} reload={reload} run={run} busy={busy} /></>}
       {view === 'ask' && <div className="rsd-ask"><p className="tiny">Спроси Рашида про Google, ИИ-поиск, статьи и страницы сайта. Он отвечает по своим данным. Если скажешь «всегда…» или «никогда…», он предложит запомнить это как правило.</p><Chat s={s} set={set} /></div>}
+      {view === 'vq' && <WeekQuestions run={run} busy={busy} />}
       {view === 'q' && <Queries s={s} run={run} busy={busy} />}
       {view === 'geo' && <Geo s={s} reload={reload} run={run} busy={busy} />}
       {view === 'art' && <Articles s={s} run={run} busy={busy} />}

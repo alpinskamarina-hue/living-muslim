@@ -16,6 +16,7 @@ import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { googleToken } from './_ga.js';
 import { askTool } from './_tool.js';
+import { voiceOwner, voiceOf, needsVoice } from './_voice.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -82,6 +83,7 @@ async function sync(secret, have) {
   if (tree && have.state?.tree === tree) return { same: true };
   const old = new Map((have.list || []).map((a) => [`${a.lang}/${a.path}`, a]));
   const list = [];
+  const links = [];
   for (const f of files) {
     const was = old.get(`${f.lang}/${f.path}`);
     if (was && was.sha === f.sha) {
@@ -94,7 +96,10 @@ async function sync(secret, have) {
     const d = p.fm.date instanceof Date ? p.fm.date.toISOString().slice(0, 10) : String(p.fm.date || '').slice(0, 10);
     list.push({ lang: f.lang, slug, path: f.path, sha: f.sha, title: String(p.fm.title || ''), descr: String(p.fm.description || ''), date: d,
       pair: String(p.fm.pair || ''), words: p.body.split(/\s+/).filter(Boolean).length, draft: Boolean(p.fm.draft) });
+    // «Мнение автора» (17.12.2026): an article written for a question of the week carries `question: <id>`
+    if (p.fm.question) links.push({ id: String(p.fm.question).toLowerCase().slice(0, 140), lang: f.lang, slug });
   }
+  if (links.length) await rpc('lm_bq_link', { p_secret: secret, p_links: links }).catch(() => null);
   const r = await rpc('lm_blog_sync', { p_secret: secret, p_list: list, p_tree: tree });
   return r || {};
 }
@@ -207,7 +212,10 @@ export async function blogCron(secret, client, oidc, { force = false } = {}) {
       const first = waiting.find((x) => x.lang === 'ru') || waiting[0];
       const when = pubOf(first) === addDays(today, 1) ? 'на завтра' : pubOf(first) === today ? 'на сегодня' : `на ${pubOf(first).slice(8, 10)}.${pubOf(first).slice(5, 7)}`;
       const again = (first.history || []).some((h) => h.act === 'version');
-      const body = waiting.length > 2 ? `Статей ждут тебя: ${waiting.length}. Первая ${when}: «${short(first.title)}»` : `${again ? 'Исправленная статья' : 'Статья'} ${when} ждёт тебя: «${short(first.title)}»`;
+      // a new article without his words waits for his voice first (17.12.2026)
+      const voices = await rpc('lm_bq_cron', { p_secret: secret }).catch(() => null);
+      const noVoice = voices && needsVoice(first) && voiceOf(voices, first)?.vst !== 'ok';
+      const body = noVoice ? `статья ${when} ждёт твой голос: «${short(first.title)}». Скажи своё мнение за 1–2 минуты` : waiting.length > 2 ? `Статей ждут тебя: ${waiting.length}. Первая ${when}: «${short(first.title)}»` : `${again ? 'Исправленная статья' : 'Статья'} ${when} ждёт тебя: «${short(first.title)}»`;
       const n = await notify(secret, 'Марьям Катиба', `Ильгиз, ${body}.`, { url: '/app/?go=katiba&blog=1', agent: 'katiba', kind: 'ask' }).catch(() => 0);
       if (n) for (const x of waiting) await mark(x, { asked_pushed: x.sha });
       out.push(`asked ${waiting.length}`);
@@ -337,6 +345,7 @@ async function tidyNote(client, a, words) {
 export async function blogOwner(res, b, token, client, secret, oidc) {
   const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
   if (!owner) return res.status(403).json({ error: 'owner' });
+  if (/^(vq_|voice)/.test(String(b.act || ''))) return voiceOwner(res, b, token, client);
   const lang = b.lang === 'en' ? 'en' : 'ru';
   const slug = String(b.slug || '').slice(0, 120);
   try {
@@ -354,6 +363,12 @@ export async function blogOwner(res, b, token, client, secret, oidc) {
       const a = list.find((x) => x.lang === lang && x.slug === slug);
       if (!a) return res.status(404).json({ error: 'none' });
       const pair = b.one ? null : list.find((x) => x.lang !== lang && (x.slug === a.pair || x.pair === a.slug));
+      if (b.act === 'approve' && needsVoice(a)) {
+        // Ильгиз 17.12: a new article does not go out without «Мнение автора»
+        const vs = await rpc('lm_bq_cron', { p_secret: secret }).catch(() => null);
+        const ru = a.lang === 'ru' ? a : pair?.lang === 'ru' ? pair : a;
+        if (vs && voiceOf(vs, ru)?.vst !== 'ok' && voiceOf(vs, a)?.vst !== 'ok') return res.status(200).json({ r: 'voice' });
+      }
       let note = ''; let reply = '';
       let pairNote = '';
       if (b.act === 'fix' && b.raw) {
