@@ -90,17 +90,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-13T05:48:13.234795+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/what-breaks-your-fast.md",
-   "slug": "what-breaks-your-fast",
-   "status": "approved",
-   "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-14T06:06:42.787615+00:00",
    "lang": "en",
    "live": true,
@@ -109,6 +98,17 @@
    "slug": "qibla-direction",
    "status": "approved",
    "title": "Qibla Direction: How to Find the Direction of the Kaaba"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-13T05:48:13.234795+00:00",
+   "lang": "en",
+   "live": true,
+   "note": "",
+   "path": "blog/en/what-breaks-your-fast.md",
+   "slug": "what-breaks-your-fast",
+   "status": "approved",
+   "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
   },
   {
    "date": "2026-12-14",
