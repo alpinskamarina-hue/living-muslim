@@ -99,7 +99,7 @@ export const SQL_FNS = {
   ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', khadija: 'lm_kh_state', 'halal-hist': 'lm_halal_hist_list',
   halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', 'nikah-app': 'lm_nikah_rooms', 'store-pay': 'lm_store_mine',
   // 15.12: Амин сам закрывает карточки, писатель Сафира.
-  'amin-recheck': 'lm_amin_autoclose', 'safir-writer': 'lm_safir_wr_list', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
+  'amin-recheck': 'lm_amin_autoclose', 'safir-writer': 'lm_safir_wr_list', 'my-tasks': 'lm_my_tasks_get', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
   'nick-search': 'lm_circle_mates', nicks: 'lm_circle_meta', 'nikah-open': 'lm_admin_nikah_act', 'nikah-mh': 'lm_mh_nikah', 'nikah-share': 'lm_nikah_share_join',
   'nikah-wali-link': 'lm_nikah_wali_claim', nikah: 'lm_nikah_withdraw', 'open-circles': 'lm_admin_dua', plans: 'lm_plans_feed', posters: 'lm_admin_posters',
   posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
