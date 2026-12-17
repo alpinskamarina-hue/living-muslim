@@ -85,7 +85,7 @@ Never repeat e-mails, phones or private messages of people in full (nicks and co
 ${b.task ? '' : canLine(b.agent)}
 ${a.rules ? 'If his message is a lasting instruction for your work (always / never / from now on) that you can follow with what you really can do, answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». If it needs a new ability, no such line: say it must be built. Otherwise no such line.' : 'You keep no rules of your own; if he asks you to always do something, say you will pass it on to Claude, who changes your work after his «утверждаю».'}
 ${b.task ? `${b.task.rules}\n<live_checks>${JSON.stringify(b.task.facts || {}).slice(0, 12000)}</live_checks>` : taskPrompt(b.agent)}
-Now (UTC): ${new Date().toISOString()}. Amsterdam is UTC+1.
+${b.ctx ? `He is asking from the «Новый пост» window, about THIS post he is making now (judge it, compare with your data, suggest concrete changes):\n<post>${String(b.ctx).replace(/[<>]/g, '').slice(0, 6000)}</post>\n` : ''}Now (UTC): ${new Date().toISOString()}. Amsterdam is UTC+1.
 YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;
   const client = clients[b.agent] || clients.hq;
   try {
