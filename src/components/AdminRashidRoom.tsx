@@ -8,7 +8,7 @@ import { FIX_FLOW, RashidCheck, blogFix, loadBlog, type Art } from './AdminBlogR
 import { RashidInbox, TaskOffer } from './RashidInbox';
 import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
 import { AiWork } from './Prog';
-import { RS_DAT, RS_ST, RS_TO, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksAnswer, rsTasksNew, scInspect, type RashidState, type RsAdvice, type RsBing, type RsYandex, type RsCfg, type RsQuery, type RsSec, type RsTo, type RsUrl, type RsReview } from '../rashid';
+import { RS_DAT, RS_ST, RS_TO, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksAnswer, rsTasksNew, scInspectOpen, type RashidState, type RsAdvice, type RsBing, type RsYandex, type RsCfg, type RsQuery, type RsSec, type RsTo, type RsUrl, type RsReview } from '../rashid';
 import { ToChip, PropCard, uid, RashidTasks } from './AdminRashid';
 
 const TZ = 'Europe/Amsterdam';
@@ -98,7 +98,7 @@ function SecBox({ sec, list }: { sec: RsSec; list: RsUrl[] }) {
         <div key={u.url} className="rsd-url">
           <a href={u.url} target="_blank" rel="noopener noreferrer">{path(u.url)}</a>
           <i className={`rsd-g ${G_LABEL[u.google][1]}`}>{G_LABEL[u.google][0]}</i>
-          {u.google === 'no' && <small>{u.note || 'Google знает адрес, но пока не добавил.'} <a href={scInspect(u.url)} target="_blank" rel="noopener noreferrer">Запросить индексацию ›</a></small>}
+          {u.google === 'no' && <small>{u.note || 'Google знает адрес, но пока не добавил.'} <button type="button" className="rsd-link" onClick={() => scInspectOpen(u.url)}>Запросить индексацию ›</button></small>}
           {u.google === '' && <small>{u.sent ? 'отправил в IndexNow' : 'новый'} · {ago(u.first_seen)}</small>}
         </div>
       ))}
@@ -183,7 +183,7 @@ function Today({ s, reload, run, busy }: { s: RashidState; reload: () => void; r
       <p className="tiny">Google не даёт роботам просить индексацию обычных страниц. Рашид сам отправляет новые адреса в IndexNow (Bing и Яндекс, через Bing ищет ChatGPT) и обновляет карту сайта в Google, а если страница застряла, даёт ссылку: «Запросить индексацию» нажимаешь ты в Search Console.</p>
       {(d?.stuck || []).length > 0 && <>
         <div className="hq-sec"><span>Застряли больше 3 дней · {d!.stuck.length}</span></div>
-        {d!.stuck.map((u) => <div key={u.url} className="rsd-url"><a href={`https://living-muslim.app${u.url}`} target="_blank" rel="noopener noreferrer">{u.url}</a><small>{u.note} <a href={scInspect(u.url)} target="_blank" rel="noopener noreferrer">Запросить индексацию ›</a></small></div>)}
+        {d!.stuck.map((u) => <div key={u.url} className="rsd-url"><a href={`https://living-muslim.app${u.url}`} target="_blank" rel="noopener noreferrer">{u.url}</a><small>{u.note} <button type="button" className="rsd-link" onClick={() => scInspectOpen(u.url)}>Запросить индексацию ›</button></small></div>)}
       </>}
       <div className="kh-run">
         <button type="button" className="ghost-btn" disabled={!!busy} onClick={() => run('sitemap')}>{busy === 'sitemap' ? 'Смотрю…' : '↻ Новые адреса'}</button>
