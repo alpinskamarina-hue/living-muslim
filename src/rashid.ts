@@ -40,6 +40,7 @@ export function rsFrom(from?: string) {
   if (f.endsWith(':note')) return `подсказка от ${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)}`;
   if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
   if (f === 'board') return 'ты, с доски задач';
+  if (f === 'mine') return 'ты, из «Моих задач»';
   return 'Рашид';
 }
 export type RsSec = 'news' | 'blog' | 'cities' | 'quran' | 'pages';

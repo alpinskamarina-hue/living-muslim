@@ -82,12 +82,12 @@ export function tkCounts(xs: RsTask[]): TkCounts {
 /** The face of who gave it, when it is one of the team (null = the owner himself). */
 export function tkFromFace(from?: string): string | null {
   const f = String(from || '');
-  if (f === 'board' || f.startsWith('chat:')) return null;
+  if (f === 'board' || f === 'mine' || f.startsWith('chat:')) return null;
   if (f === 'amin:mail') return 'amin';
   if (f.endsWith(':auto') || f.endsWith(':code') || f.endsWith(':note')) return f.slice(0, -5);
   return 'rashid';
 }
-export const tkFrom = (from?: string) => (from === 'board' ? 'ты, с доски задач' : rsFrom(from));
+export const tkFrom = (from?: string) => (from === 'board' ? 'ты, с доски задач' : from === 'mine' ? 'ты, из «Моих задач»' : rsFrom(from));
 
 const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }) : '');
 /** «сегодня 07:12», «вчера 22:10», «6 дек». */
@@ -138,6 +138,7 @@ export function tkWhere(x: RsTask): { t: string; tone: TkTone } {
 /** Who started it, as the first step of the path. */
 function starter(from: string) {
   if (from === 'board') return 'Ты поставил с доски задач';
+  if (from === 'mine') return 'Ты отдал из «Моих задач»';
   if (from.startsWith('chat:')) return `Ты поставил ${rsFrom(from).replace(/^ты, /, '')}`;
   if (from.endsWith(':auto')) return `${rsFrom(from).replace(/ сам$/, '')} поставил сам`;
   if (from.endsWith(':code')) return `${rsFrom(from).replace(/: нужен код$/, '')} передал Хакиму: нужен код`;

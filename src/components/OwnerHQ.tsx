@@ -36,6 +36,8 @@ import { AutoOut, KhabarTrust, ktGoes } from './TeamTrust';
 import { TeamUse } from './TeamUse';
 import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
 import { tkAll, tkCounts } from '../teamTasks';
+import { MyTasks } from './MyTasks';
+import { myCount, myLoad, type MyTask } from '../myTasks';
 import { lazyNamed } from '../lazy';
 import { hqSnapGet, hqSnapPut } from '../hqCache';
 import { HqRuns, serverRuns } from './HqRuns';
@@ -74,7 +76,7 @@ const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 
 // assistant), «Команда» (each assistant: room, work, trust rules, its manual screens), «Спросить» (one chat with the
 // whole team, api/ask.js op 'hq') and «Вручную» (all old tabs, nothing removed). The registry is src/hq.ts.
 
-type View = 'inbox' | 'team' | 'ask' | 'manual';
+type View = 'inbox' | 'team' | 'ask' | 'manual' | 'mine';
 interface Data {
   hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; kh: KhState | null; pz: PauseData | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
@@ -709,7 +711,7 @@ function Manual({ d, open }: { d: Data; open: (k: ManualKey) => void }) {
 export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNode> }) {
   const [d, setD] = useState<Data>(EMPTY);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') || q.get('scheme') || q.get('chan') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
+  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('mine') ? 'mine' : q.get('board') || q.get('scheme') || q.get('chan') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
     // a note of Хадиджа about a pause: /hq?agent=bashir opens that assistant's room (api/_pause.js)
     try { const g = new URLSearchParams(location.search).get('agent'); if (g && AGENTS.some((a) => a.id === g)) return { id: g as AgentId }; } catch { /* */ }
@@ -719,6 +721,9 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   const [man, setMan] = useState<ManualKey | null>(null);
   const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('scheme') ? 'scheme' : q.get('links') ? 'links' : q.get('chan') ? 'chan' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
   const top = useRef<HTMLDivElement>(null);
+  // «Мои задачи» (17.12.2026): the list for the number on the tab; the tab itself keeps it fresh
+  const [mine, setMine] = useState<MyTask[]>([]);
+  useEffect(() => { myLoad().then(setMine).catch(() => {}); }, []);
   // a reload shows each assistant's part as it comes; the first open starts from the copy on this device (src/hqCache.ts)
   const fresh = useRef(false);
   const reload = () => {
@@ -758,13 +763,14 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   const openRoom = (id: AgentId, v?: string) => { if (v === 'blog') { try { sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } } setView('team'); setRoom({ id, v }); setMan(null); scrollTop(); };
   const openManual = (k: ManualKey) => { setView('manual'); setMan(k); setRoom(null); scrollTop(); };
   const n = d.at ? waitCount(d) : 0;
-  const TABS: [View, string][] = [['inbox', 'Решить'], ['team', 'Команда'], ['ask', 'Спросить'], ['manual', 'Вручную']];
+  const TABS: [View, string][] = [['inbox', 'Решить'], ['team', 'Команда'], ['ask', 'Спросить'], ['manual', 'Вручную'], ['mine', 'Мои задачи']];
+  const myN = myCount(mine, tkAll(d.rashid));
   return (
     <div className="hq" ref={top}>
       <nav className="hq-nav" aria-label="Штаб">
         {TABS.map(([v, t]) => (
           <button key={v} type="button" aria-pressed={view === v} onClick={() => go(v)}>
-            <HqIcon v={v} />{t}{v === 'inbox' && n > 0 && <em>{n}</em>}
+            <HqIcon v={v} />{t}{v === 'inbox' && n > 0 && <em>{n}</em>}{v === 'mine' && myN > 0 && <em className="my-n">{myN}</em>}
           </button>
         ))}
       </nav>
@@ -772,6 +778,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
       {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} openBoard={openBoard} />}
       {view === 'team' && (room ? <Room key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} sub={sub} setSub={setSub} decide={n} openInbox={() => go('inbox')} />)}
       {view === 'ask' && <TeamChat />}
+      {view === 'mine' && <MyTasks team={tkAll(d.rashid)} reload={reload} openRoom={(id) => openRoom(id as AgentId)} onList={setMine} />}
       {view === 'manual' && (man ? (
         <div className="hq-man-open">
           <div className="hq-room-h"><button type="button" className="hq-back" onClick={() => { setMan(null); reload(); }} aria-label="Назад">‹</button><span className="hq-t"><b>{MANUAL[man][0]}</b><small>{MANUAL[man][1]}</small></span></div>
@@ -787,5 +794,6 @@ function HqIcon({ v }: { v: View }) {
   if (v === 'inbox') return <svg {...p}><path d="M4 13l3-8h10l3 8v6H4z" /><path d="M4 13h5l1 2h4l1-2h5" /></svg>;
   if (v === 'team') return <svg {...p}><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4" /></svg>;
   if (v === 'ask') return <svg {...p}><path d="M4 5h16v10H9l-5 4z" /><path d="M8 9h8M8 12h5" /></svg>;
+  if (v === 'mine') return <svg {...p}><rect x="3.5" y="4" width="5" height="15" rx="1.5" /><rect x="9.5" y="4" width="5" height="10" rx="1.5" /><rect x="15.5" y="4" width="5" height="6" rx="1.5" /></svg>;
   return <svg {...p}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>;
 }
