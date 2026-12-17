@@ -65,4 +65,16 @@ ok(it30.model === 'bytedance/seedance-2.5-flash' && it30.dur === 30, '30 с → 
 ok(JSON.stringify(W.subsOf(beats, 8)) === JSON.stringify([{ a: 0, b: 2, t: 'Опять?' }, { a: 2, b: 8, t: 'Сегодня ты победил' }]), 'титры из текста на экране');
 r = await W.wrSend('s', client, '', { id: 9, at: '2020-01-01T00:00:00Z', plats: ['tg'] });
 ok(r.error === 'time', 'прошлое время нельзя');
+// «Новый пост» window (17.12.2026): the slot and the week go into the brief, the picked screen goes onto the post
+const k0 = sys.length;
+r = await W.wrIdeas('s', client, { kind: 'tg', topic: 'Фаджр', ctx: 'Slot: чт 17 декабря, 08:30. Already planned: - пт Джума <b>' });
+const m = JSON.stringify(sys[k0].messages);
+ok(m.includes('Новый пост') && m.includes('чт 17 декабря, 08:30') && m.includes('Джума') && !m.includes('<b>'), 'Сценарист знает день, время и неделю');
+ok(!JSON.stringify(sys[0].messages).includes('Новый пост'), 'без окна — как раньше');
+ok(W.withShot('tg', { screen: 'prayer' }, 'qibla').screen === 'qibla' && !('screen' in W.withShot('tg', { screen: 'prayer' }, 'none')), 'экран поста: замена и «без экрана»');
+ok(W.withShot('tg', { screen: 'prayer' }, 'bogus').screen === 'prayer' && W.withShot('tg', { screen: 'prayer' }, '').screen === 'prayer', 'чужой экран не ставится');
+const sl = W.withShot('ig', { slides: [{ d: 'a' }, { d: 'b' }] }, 'zakat').slides;
+ok(!sl[0].screen && sl[1].screen === 'zakat', 'карусель: экран на последний слайд');
+const bt = W.withShot('reel', { beats: [{ screen: 'none' }, { screen: 'quran' }] }, 'none').beats;
+ok(bt.every((b) => b.screen === 'none'), 'ролик: убрать экран');
 console.log(`unit-safir-writer: ${n}/${n} ok`);

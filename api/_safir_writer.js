@@ -234,17 +234,22 @@ async function ask(client, cfg, taste, tool, content, maxTokens) {
   return { out: r.content.find((x) => x.type === 'tool_use')?.input || null, usd: cost(r.usage) };
 }
 
-function brief(row) {
+function brief(row, ctx = '') {
   const kind = row.kind;
   return `Format: ${kind === 'reel' || kind === 'reel30' ? `a vertical reel of ${durOf(kind)} seconds for Instagram Reels, YouTube Shorts and Facebook` : kind === 'ig' ? 'an Instagram carousel' : 'a post of the Telegram channel (also Facebook)'}.
 Topic: ${row.topic ? `«${clip(row.topic, 600)}»` : 'none: surprise him, pick what will touch people this week'}.
 For whom: ${WHO[row.who] || WHO.all}.
 The feeling it must leave: ${FEEL[row.feel] || 'pick the strongest one for the topic'}.
-Today is ${amsterdam().day} (Amsterdam). Allowed links: ${LINKS.map(([p, d]) => `${p} (${d})`).join(', ')}.`;
+Today is ${amsterdam().day} (Amsterdam). Allowed links: ${LINKS.map(([p, d]) => `${p} (${d})`).join(', ')}.${ctx ? `
+The post is made right inside his «Новый пост» window of «Неделя» (17.12.2026), so you know where it goes:
+${ctx}
+Write for exactly this day, hour and network. Do not repeat the topics already planned this week, complement them.` : ''}`;
 }
+/** «Новый пост» window: the slot and the neighbours of the week, sent by the browser (plain text, clipped). */
+const ctxOf = (v) => clip(String(v || '').replace(/[<>]/g, ''), 1500);
 
 // ---------- 1. ideas ----------
-export async function wrIdeas(secret, client, { id = null, kind = 'reel', topic = '', who = '', feel = '' }) {
+export async function wrIdeas(secret, client, { id = null, kind = 'reel', topic = '', who = '', feel = '', ctx = '' }) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   if (!data) return { error: 'nosecret' };
   const lim = await spend(secret, data);
@@ -254,7 +259,7 @@ export async function wrIdeas(secret, client, { id = null, kind = 'reel', topic 
   const row = old || { kind: KINDS[kind] ? kind : 'reel', topic: clip(topic, 600), who: WHO[who] ? who : 'all', feel: FEEL[feel] ? feel : '' };
   const had = Array.isArray(old?.ideas) ? old.ideas : [];
   const past = (data.past || []).slice(0, 25).map((p) => `- ${p.topic}`);
-  const input = `${brief(row)}
+  const input = `${brief(row, ctxOf(ctx))}
 ${past.length ? `\nAlready published lately (do not repeat):\n${past.join('\n')}` : ''}
 ${had.length ? `\nIdeas you already gave him (give 5 NEW ones, other angles):\n${had.map((x) => `- ${x.title}: ${x.logline}`).join('\n')}` : ''}
 
@@ -267,7 +272,7 @@ Give 5 ideas.`;
 }
 
 // ---------- 2. the script of an idea, 3. a change ----------
-export async function wrScript(secret, client, { id, pick = null, ask: wish = '', from = null }) {
+export async function wrScript(secret, client, { id, pick = null, ask: wish = '', from = null, ctx = '' }) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   if (!data) return { error: 'nosecret' };
   const wd = await wrRpc.data(secret, id);
@@ -283,7 +288,7 @@ export async function wrScript(secret, client, { id, pick = null, ask: wish = ''
   const base = fix ? (vers[from != null ? Number(from) : row.cur] || vers[vers.length - 1]) : null;
   if (fix && !base) return { error: 'none' };
   const talk = fix ? vers.filter((v) => v.ask).slice(-6).map((v) => `Ильгиз: «${clip(v.ask, 300)}»\nYou: ${clip(v.say, 300)}`).join('\n') : '';
-  const input = `${brief(row)}
+  const input = `${brief(row, ctxOf(ctx))}
 
 ${fix ? `The script now:\n${JSON.stringify(base.s).slice(0, 6000)}
 ${talk ? `\nYour talk so far:\n${talk}\n` : ''}
@@ -335,7 +340,24 @@ export function fxOfBeats(beats, dur) {
   return fxClean((beats || []).filter((b) => b.fx && b.fx !== 'none').map((b) => ({ id: b.fx, at: Number(String(b.t || '').match(/\d+(?:[.,]\d+)?/)?.[0]?.replace(',', '.')) || 0 })), dur);
 }
 
-export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [] }) {
+/** The screen he picked in «📱 Экраны» of the window: put on the post instead of the one the model chose ('none' = no screen). */
+export function withShot(kind, s, shot) {
+  if (!shot) return s;
+  const ok = shot === 'none' || SCREEN_IDS.includes(shot);
+  if (!ok) return s;
+  const set = (list, none) => {
+    const a = (list || []).map((x) => ({ ...x }));
+    if (shot === 'none') return a.map((x) => ({ ...x, screen: none }));
+    const k = a.findIndex((x) => x.screen && x.screen !== 'none');
+    if (a.length) a[k >= 0 ? k : a.length - 1].screen = shot;
+    return a;
+  };
+  if (kind === 'tg') { const o = { ...s }; if (shot === 'none') delete o.screen; else o.screen = shot; return o; }
+  if (kind === 'ig') return { ...s, slides: set(s.slides).map((x) => { if (x.screen === undefined) delete x.screen; return x; }) };
+  return { ...s, beats: set(s.beats, 'none') };
+}
+
+export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [], shot = '' }) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   if (!data) return { error: 'nosecret' };
   const cfg = data.cfg || {};
@@ -345,7 +367,7 @@ export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [
   const row = wd?.row;
   const ver = row?.vers?.[v != null ? Number(v) : row?.cur];
   if (!ver?.s) return { error: 'none' };
-  const s = ver.s;
+  const s = withShot(row.kind, ver.s, clip(shot, 40));
   const ok = row.kind === 'ig' ? ['ig'] : row.kind === 'tg' ? ['tg', 'fb'] : ['ig', 'yt', 'fb', 'tg'];
   let pl = [...new Set((Array.isArray(plats) ? plats : []).filter((p) => ok.includes(p)))];
   if (!pl.length) return { error: 'plats' };
@@ -397,10 +419,10 @@ export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [
 export async function wrOwner(res, b, secret, client, oidc) {
   if (!client && b.act !== 'wr_send') return res.status(400).json({ error: 'noai' });
   let r;
-  if (b.act === 'wr_ideas') r = await wrIdeas(secret, client, { id: b.id ? Number(b.id) : null, kind: String(b.kind || 'reel'), topic: String(b.topic || ''), who: String(b.who || ''), feel: String(b.feel || '') });
-  else if (b.act === 'wr_script') r = await wrScript(secret, client, { id: Number(b.id), pick: b.pick != null ? Number(b.pick) : null });
-  else if (b.act === 'wr_fix') r = await wrScript(secret, client, { id: Number(b.id), ask: String(b.ask || '').slice(0, 800) || 'Совсем другой вариант той же идеи: другой крючок, другая сцена, сильнее.', from: b.from != null ? Number(b.from) : null });
-  else if (b.act === 'wr_send') r = await wrSend(secret, client, oidc, { id: Number(b.id), v: b.v != null ? Number(b.v) : null, at: String(b.at || ''), plats: b.plats });
+  if (b.act === 'wr_ideas') r = await wrIdeas(secret, client, { id: b.id ? Number(b.id) : null, kind: String(b.kind || 'reel'), topic: String(b.topic || ''), who: String(b.who || ''), feel: String(b.feel || ''), ctx: b.ctx });
+  else if (b.act === 'wr_script') r = await wrScript(secret, client, { id: Number(b.id), pick: b.pick != null ? Number(b.pick) : null, ctx: b.ctx });
+  else if (b.act === 'wr_fix') r = await wrScript(secret, client, { id: Number(b.id), ask: String(b.ask || '').slice(0, 800) || 'Совсем другой вариант той же идеи: другой крючок, другая сцена, сильнее.', from: b.from != null ? Number(b.from) : null, ctx: b.ctx });
+  else if (b.act === 'wr_send') r = await wrSend(secret, client, oidc, { id: Number(b.id), v: b.v != null ? Number(b.v) : null, at: String(b.at || ''), plats: b.plats, shot: String(b.shot || '') });
   else return res.status(400).json({ error: 'act' });
   return res.status(r?.error ? 400 : 200).json(r);
 }

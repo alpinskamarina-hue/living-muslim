@@ -10,18 +10,18 @@ import {
 } from '../safir';
 import { SCREENS, labelOf } from '../safirScenes';
 
-const QUICK = ['сильнее крючок', 'короче', 'больше эмоций', 'неожиданный поворот', 'для сестёр', 'для новичков', 'проще слова', 'сделай смешнее'];
+export const QUICK = ['сильнее крючок', 'короче', 'больше эмоций', 'неожиданный поворот', 'для сестёр', 'для новичков', 'проще слова', 'сделай смешнее'];
 const TIMES = ['07:30', '08:30', '12:30', '19:00'];
 const DAY = 86400000;
 const dkey = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
 const sndName = (id?: string) => (id && id !== 'none' ? SF_SOUNDS.find((x) => x.id === id)?.name || id : 'тишина');
-const wrErr = (r: { error?: string; lim?: number }) => (r.error === 'limit' ? `На сегодня лимит Сценариста (${r.lim || WR_LIMIT}) закончился. Поднять можно в «Комнате».`
+export const wrErr = (r: { error?: string; lim?: number }) => (r.error === 'limit' ? `На сегодня лимит Сценариста (${r.lim || WR_LIMIT}) закончился. Поднять можно в «Комнате».`
   : r.error === 'noai' ? 'Нет связи с моделью. Попробуй через минуту.' : r.error === 'time' ? 'Это время уже прошло, выбери позже.'
     : r.error === 'noig' ? 'Эта сеть ещё не подключена.' : r.error === 'plats' ? 'Выбери хотя бы одну сеть.' : errText(r as { error?: string }));
-const netsOf = (k: WrKind): SfPlat[] => (k === 'ig' ? ['ig'] : k === 'tg' ? ['tg', 'fb'] : ['ig', 'yt', 'fb', 'tg']);
-const NET: Record<SfPlat, string> = { ig: 'Instagram', yt: 'YouTube Shorts', fb: 'Facebook', tg: 'Telegram' };
+export const netsOf = (k: WrKind): SfPlat[] => (k === 'ig' ? ['ig'] : k === 'tg' ? ['tg', 'fb'] : ['ig', 'yt', 'fb', 'tg']);
+export const NET: Record<SfPlat, string> = { ig: 'Instagram', yt: 'YouTube Shorts', fb: 'Facebook', tg: 'Telegram' };
 
-function Script({ k, s }: { k: WrKind; s: WrScript }) {
+export function Script({ k, s }: { k: WrKind; s: WrScript }) {
   return <div className="wr-script">
     <b className="wr-t">«{s.title}»</b>
     {s.logline && <p className="tiny">{s.logline}</p>}

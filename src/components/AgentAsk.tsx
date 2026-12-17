@@ -71,11 +71,12 @@ export function useMic(set: (f: (x: string) => string) => void) {
 type Line = { me: boolean; t: string; rule?: string; saved?: string; task?: { to: string; t: string } };
 const store = (a: AskAgent) => `lm.ask.${a}`;
 
-export function AgentAsk({ agent, onRule }: { agent: AskAgent; onRule?: () => void }) {
+/** ctx: the post of the «Новый пост» window (Сафир, 17.12.2026) goes with every question; its own history (box) and chips. */
+export function AgentAsk({ agent, onRule, ctx, box, chips, hint }: { agent: AskAgent; onRule?: () => void; ctx?: string; box?: string; chips?: string[]; hint?: string }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
-  const [lines, setLines] = useState<Line[]>(() => { try { return JSON.parse(sessionStorage.getItem(store(agent)) || '[]') as Line[]; } catch { return []; } });
-  useEffect(() => { try { sessionStorage.setItem(store(agent), JSON.stringify(lines.slice(-20))); } catch { /* */ } }, [agent, lines]);
+  const [lines, setLines] = useState<Line[]>(() => { try { return JSON.parse(sessionStorage.getItem(store(agent) + (box ? `.${box}` : '')) || '[]') as Line[]; } catch { return []; } });
+  useEffect(() => { try { sessionStorage.setItem(store(agent) + (box ? `.${box}` : ''), JSON.stringify(lines.slice(-20))); } catch { /* */ } }, [agent, box, lines]);
   const mic = useMic(setQ);
   const [who, she] = NAME[agent];
   const ask = async (text: string) => {
@@ -86,7 +87,7 @@ export function AgentAsk({ agent, onRule }: { agent: AskAgent; onRule?: () => vo
     let r: { say?: string; rule?: string | null; task?: { to: string; t: string } | null; error?: string } = {};
     try {
       const tok = await accessToken();
-      const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify({ op: 'agent', agent, q: text, hist }) });
+      const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify({ op: 'agent', agent, q: text, hist, ...(ctx ? { ctx: ctx.slice(0, 6000) } : {}) }) });
       r = await res.json().catch(() => ({ error: 'net' }));
     } catch { r = { error: 'net' }; }
     setBusy(false);
@@ -97,7 +98,7 @@ export function AgentAsk({ agent, onRule }: { agent: AskAgent; onRule?: () => vo
   };
   return (
     <div className="kt-fix rsd-chat agt-ask">
-      <p className="tiny">{agent === 'fb' ? 'Спроси, что пишут люди: ответ по обращениям за 30 дней.' : `Спроси ${who} о ${she ? 'её' : 'его'} работе: ${she ? 'она' : 'он'} ответит по своим данным.`}{agent === 'khabar' || agent === 'bashir' || agent === 'muhtasib' ? ' Если скажешь «всегда…» или «никогда…», предложит запомнить как правило.' : ''}</p>
+      <p className="tiny">{hint ? hint : agent === 'fb' ? 'Спроси, что пишут люди: ответ по обращениям за 30 дней.' : `Спроси ${who} о ${she ? 'её' : 'его'} работе: ${she ? 'она' : 'он'} ответит по своим данным.`}{agent === 'khabar' || agent === 'bashir' || agent === 'muhtasib' ? ' Если скажешь «всегда…» или «никогда…», предложит запомнить как правило.' : ''}</p>
       {lines.map((l, i) => (
         <div key={i} className="rsd-line">
           <p className={l.me ? 'me' : 'her'}>{!l.me && <TeamFace id={agent} size={20} />}{l.t}</p>
@@ -107,7 +108,7 @@ export function AgentAsk({ agent, onRule }: { agent: AskAgent; onRule?: () => vo
         </div>
       ))}
       {busy && <AiWork steps={['Получил вопрос', 'Смотрю свои данные и пишу ответ']} now={1} typical="обычно до 30 с" />}
-      {!lines.length && <div className="kt-chips">{CHIPS[agent].map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}</div>}
+      {!lines.length && <div className="kt-chips">{(chips || CHIPS[agent]).map((c) => <button key={c} type="button" disabled={busy} onClick={() => ask(c)}>{c}</button>)}</div>}
       {lines.length > 0 && <button type="button" className="link-btn" onClick={() => setLines([])}>Начать заново</button>}
       <form className={`hk-input${mic.rec ? ' rec' : ''}`} onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
         <textarea value={q} rows={1} maxLength={1500} onChange={(e) => setQ(e.target.value)} placeholder={mic.rec ? 'Говори…' : `Спроси ${who}…`} />

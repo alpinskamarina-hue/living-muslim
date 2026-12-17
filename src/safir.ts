@@ -388,8 +388,8 @@ export interface WrBeat { t: string; label: string; shot: string; onscreen: stri
 export interface WrScript {
   title: string; logline: string; link: string; check: string;
   beats?: WrBeat[]; video_prompt?: string; sound?: string; caption?: string; caption_en?: string; tags?: string[];
-  slides?: { d: string; prompt: string }[];
-  sura?: number; ayah?: number; quote?: string; paras?: string[]; cta?: string; img_prompt?: string;
+  slides?: { d: string; prompt: string; screen?: string }[];
+  sura?: number; ayah?: number; quote?: string; paras?: string[]; cta?: string; img_prompt?: string; screen?: string;
 }
 export interface WrVer { s: WrScript; ask: string; say: string; at: string }
 export interface WrRow { id: number; created: string; kind: WrKind; topic: string; who: string; feel: string; ideas: WrIdea[]; pick: number | null; vers: WrVer[]; cur: number; vote: number; item_id: number | null; status: 'ideas' | 'script' | 'sent' | 'skip'; cost: number }

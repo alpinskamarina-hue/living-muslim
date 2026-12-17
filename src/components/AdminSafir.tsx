@@ -5,10 +5,10 @@
 // Nothing goes out without the owner's «Опубликовать» (only ayah posts of the channel if he chose «Аят сам»).
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
-import { AiWork } from './Prog';
 import { AgentAsk } from './AgentAsk';
 import { SafirWriter } from './SafirWriter';
 import { ShotsRoom } from './SafirPics';
+import { NewPost } from './SafirNewPost';
 import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, sfShots, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
@@ -375,50 +375,7 @@ function MissStrip({ s, reload }: { s: SafirState; reload: () => void }) {
   </div>;
 }
 
-// ===== «+ пост» on a day (14.12.2026) =====
-
-type AddKind = 'tg' | 'ig' | 'reel';
-const ADD_TIMES: Record<AddKind, string> = { tg: '08:30', ig: '12:30', reel: '19:00' };
-function AddSheet({ ymd, s, onClose, onDone }: { ymd: string; s: SafirState; onClose: () => void; onDone: (id?: number) => void }) {
-  const [kind, setKind] = useState<AddKind>('tg');
-  const [tm, setTm] = useState(ADD_TIMES.tg);
-  const [own, setOwn] = useState(false);
-  const [wish, setWish] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [say, setSay] = useState('');
-  const at = fromLocal(`${ymd}T${tm}`);
-  const past = Date.parse(at) < Date.now() + 5 * 60e3;
-  const title = new Date(`${ymd}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
-  const kinds: [AddKind, string][] = [['tg', s.conn.fb?.ok ? 'Пост (Telegram + Facebook)' : 'Пост (Telegram)'], ...(s.conn.ig.ok ? [['ig', 'Instagram-карусель'] as [AddKind, string]] : []), ['reel', 'Ролик']];
-  const go = async (mine: boolean) => {
-    if (busy || past || (mine && wish.trim().length < 3)) return;
-    setBusy(true); setSay('');
-    const r = await safirOp<{ ok?: boolean; id?: number; topic?: string }>({ act: 'add', at, kind, wish: mine ? wish.trim() : '' });
-    setBusy(false);
-    if (r.error) { setSay(r.error === 'time' ? 'Это время уже прошло, выбери другое.' : errText(r)); return; }
-    onDone(r.id);
-  };
-  return (
-    <div className="kt-dr sf-addsheet">
-      <div className="kt-hd"><TeamFace id="safir" size={22} /><b>Новый пост · {title}</b><button type="button" className="link-btn" onClick={onClose} aria-label="Закрыть">×</button></div>
-      <p className="tiny">Что это</p>
-      <div className="kt-chips">{kinds.map(([k, t]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); if (!own) setTm(ADD_TIMES[k]); }}>{t}</button>)}</div>
-      <p className="tiny">Время (Амстердам)</p>
-      <div className="kt-chips">{['07:30', '08:30', '12:30', '19:00'].map((t) => <button key={t} type="button" aria-pressed={!own && tm === t} onClick={() => { setOwn(false); setTm(t); }}>{t}{t === ADD_TIMES[kind] ? ' ★' : ''}</button>)}
-        <input type="time" value={tm} aria-label="Своё время" onChange={(e) => { setOwn(true); setTm(e.target.value || tm); }} /></div>
-      {past && <p className="bs-warn">Это время уже прошло, выбери позже.</p>}
-      <p className="tiny">Твоя идея (можно пусто, тогда Сафир придумает сам)</p>
-      <textarea value={wish} rows={2} maxLength={600} onChange={(e) => setWish(e.target.value)} placeholder="Например: как не пропускать Фаджр зимой" />
-      {busy && <AiWork steps={['Придумываю', 'Пишу черновик']} now={1} typical={kind === 'reel' ? 'обычно до минуты' : 'обычно до 30 с'} />}
-      {say && <p className="tiny" role="status">{say}</p>}
-      <div className="kt-acts">
-        <button type="button" className="p" disabled={busy || past || wish.trim().length < 3} onClick={() => go(true)}>Сделать по моей идее</button>
-        <button type="button" disabled={busy || past} onClick={() => go(false)}>Придумай сам</button>
-      </div>
-      <p className="tiny">{kind === 'reel' ? 'Ролик снимается только по кнопке «Снимать» (платно), сценарий и кадры — центы.' : 'Черновик появится в этом дне. Дальше как обычно: открыть, поправить, «Опубликовать».'}</p>
-    </div>
-  );
-}
+// ===== «+ пост» on a day: the window with the tools of Сафир (17.12.2026) → SafirNewPost.tsx =====
 
 // ===== «Публикации»: the week, one line per post (mockup screen 1) =====
 
@@ -496,7 +453,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
           </button>)}
           {k >= today && <button type="button" className={`sfp-add${adding === k ? ' on' : ''}`} onClick={() => { setAdding(adding === k ? '' : k); setOpen(null); setTimeout(() => document.querySelector('.sf-addsheet')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>+ пост</button>}
         </div>); })}</div>
-      {adding && <AddSheet ymd={adding} s={s} onClose={() => setAdding('')} onDone={(id) => { setAdding(''); reload(); if (id) setOpen(id); }} />}
+      {adding && <NewPost key={adding} ymd={adding} s={s} onClose={() => setAdding('')} onDone={(id) => { setAdding(''); reload(); if (id) setOpen(id); }} />}
       {!cal.length && <p className="hq-empty">{flt === 'me' ? 'На этой неделе ничего не ждёт тебя.' : 'На этой неделе здесь пусто.'}
         {flt === 'me' && firstMine && <> <button type="button" className="link-btn" onClick={() => { setMon(mondayOf(Date.parse(firstMine.at!))); setDay(''); }}>Ждут тебя: {mine.size} · {dayOf(firstMine.at)} →</button></>}</p>}
       <div className="sfp-legend"><span><i className="out" />вышло</span><span><i className="me" />ждёт тебя</span><span><i className="sc" />выйдет само</span><span className="hint">на компьютере карточку можно перетащить на другой день</span></div>
