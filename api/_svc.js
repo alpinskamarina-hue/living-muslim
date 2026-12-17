@@ -505,7 +505,7 @@ async function look(req) {
     const now = ramadanNow(tb, c.tz);
     const rm = { state: now.state === 'now' ? 'now' : 'next', day: now.day, daysTo: now.daysTo, year: tb.hy, date: dm(r0.utc), city: name, times: [r0.s, r0.i] };
     return { lang, s, kick: fill(x.kick, Y), foot: x.foot, h: fill(x.h, Y, inName), title: fill(x.title, Y, inName), d: fill(x.d, dm(r0.utc), dm(rl.utc), Y, r0.s, r0.i),
-      city: c, rmc: { tb, dm, r0, rl }, rm, name, inName, path: `${RM_PATH}/${slug}`, cityQ };
+      city: c, rmc: { tb, dm, r0, rl }, rm, name, inName, path: `${RM_PATH}/${slug}`, cityQ, ...noidx(c) };
   }
   if (s === 'ramadan') {
     const x = t.ramadan;
@@ -603,7 +603,7 @@ async function look(req) {
     const x = t.qc, q = qiblaOf(c.lat, c.lng), dir = dirOf(q.deg, lang);
     const name = lang === 'en' ? c.en : c.ru, inName = lang === 'en' ? c.en : c.inRu;
     return { lang, s, kick: x.kick, foot: x.foot, h: fill(x.h, inName), title: fill(x.title, inName, q.deg, dir), d: fill(x.d, inName, q.deg, dir, kmStr(q.km, lang)),
-      city: c, qc: { ...q, dir }, name, inName, path: `/qibla/${slug}`, cityQ: { city: slug } };
+      city: c, qc: { ...q, dir }, name, inName, path: `/qibla/${slug}`, cityQ: { city: slug }, ...noidx(c) };
   }
   if (s === 'prayer' && req.query.country) {
     const k = COUNTRY[clean(req.query.country, 40).toLowerCase()];
@@ -622,7 +622,7 @@ async function look(req) {
     const name = lang === 'en' ? c.en : c.ru;
     const inName = lang === 'en' ? c.en : c.inRu;
     return { lang, s, kick: x.kick, foot: x.foot, h: fill(x.h, inName), d: fill(x.d, ct.monthIn), title: fill(x.title, inName, ct.day), city: c, ct, name, inName,
-      pt: { city: name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/prayer/${slug}`, cityQ: { city: slug } };
+      pt: { city: name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/prayer/${slug}`, cityQ: { city: slug }, ...noidx(c) };
   }
   if (s === 'zakat') {
     const x = t.zakat, nb = nisabEur(await Promise.race([metalNow(), new Promise((r) => setTimeout(() => r(null), 2500))]));
@@ -726,6 +726,10 @@ export async function svcPage(req, res) {
 }
 
 /** «О сервисе» (07.12.2026, src/svcAbout.js): only the main page of a service, as /prayer or /test/umrah. */
+/** 17.12.2026: Google took ~7 000 near-identical city pages at once and the site's impressions fell to zero.
+ * Only the 139 hand-made cities stay in the index; the ~1 100 generated ones (extra) still open for people, with noindex. */
+const noidx = (c) => (c.extra ? { noindex: true } : {});
+
 function aboutOf(L) {
   if (L.noindex || !L.path || (L.s === 'nikah' && L.k)) return null;
   const a = ABOUT[L.path.slice(1).replace('/', '-')];
