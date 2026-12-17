@@ -37,6 +37,56 @@ if (!PREVIEW) {
   }
 }
 
+// «Мнение автора» (17.12.2026, supabase/author-voice.sql): the owner's own words for an article, said by voice and
+// approved by him («Так оставить»). Shown after «Коротко» with his photo and the recording (/blog/voice/<id>.<ext>).
+// An article finds its words by `question: <id>` in its head or by its slug. If the list cannot be read, the
+// articles are built without the block (they were approved with it, so on Vercel the build stops instead).
+let VOICES = [];
+// BLOG_VOICES_FILE=<json> (local preview only): the list from a file instead of Supabase
+if (process.env.BLOG_VOICES_FILE && !process.env.VERCEL) VOICES = JSON.parse(readFileSync(process.env.BLOG_VOICES_FILE, 'utf8')).filter((v) => v.voice && v.ru);
+else try {
+  const r = await fetch('https://pbpllsoiesquknuibyyj.supabase.co/rest/v1/rpc/lm_bq_public', {
+    method: 'POST', headers: { apikey: 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo', 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(20000),
+  });
+  if (r.status === 404) VOICES = []; // author-voice.sql not run yet
+  else if (!r.ok) throw new Error(`lm_bq_public ${r.status}`);
+  else VOICES = ((await r.json()) || []).filter((v) => v.voice && v.ru);
+} catch (e) {
+  if (process.env.VERCEL && !PREVIEW) throw new Error(`blog: не получилось прочитать «Мнение автора» (${e.message}); сборка остановлена, на сайте остаётся прошлая версия`);
+  console.warn(`blog: no author voices (${e.message})`);
+}
+const VOICE_EXT = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'audio/wav': 'wav' };
+const voiceExt = (m) => VOICE_EXT[String(m || '').split(';')[0].trim()] || 'webm';
+const voiceFor = (p) => VOICES.find((v) => (p.question && v.id === String(p.question).toLowerCase()) || (p.lang === 'en' ? v.slug_en === p.slug : v.slug === p.slug) || v.id === `a-${p.slug}`) || null;
+async function voiceFiles() {
+  for (const v of VOICES.filter((x) => x.audio)) {
+    try {
+      const r = await fetch('https://pbpllsoiesquknuibyyj.supabase.co/rest/v1/rpc/lm_bq_audio', {
+        method: 'POST', headers: { apikey: 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo', 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: v.id }), signal: AbortSignal.timeout(30000),
+      });
+      const j = r.ok ? await r.json() : null;
+      if (!j?.b64) { v.audio = false; continue; }
+      const path = `${OUT}/blog/voice/${v.id}.${voiceExt(j.mime)}`;
+      mkdirSync(`${OUT}/blog/voice`, { recursive: true });
+      writeFileSync(path, Buffer.from(j.b64, 'base64'));
+    } catch (e) { console.warn(`blog: voice ${v.id}: ${e.message}`); v.audio = false; }
+  }
+}
+const isoDur = (s) => `PT${Math.floor(s / 60) ? `${Math.floor(s / 60)}M` : ''}${s % 60}S`;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function opinionHtml(v, p, a, t) {
+  if (!v) return '';
+  const text = String(p.lang === 'en' ? v.en || v.ru : v.ru);
+  const quotes = (p.lang === 'en' ? v.quotes_en : v.quotes_ru) || [];
+  const para = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    let h = esc(x);
+    for (const q of quotes) { const e = esc(q); if (e && h.includes(e)) h = h.replace(e, `<strong>${e}</strong>`); }
+    return `<p>${h}</p>`;
+  }).join('');
+  const src = v.audio ? `/blog/voice/${v.id}.${voiceExt(v.mime)}` : '';
+  return `<section class="opn" id="author-opinion" aria-label="${t.opinion}"><div class="opn-h">${a?.photo ? `<img src="${esc(a.photo)}" alt="${esc(a.name)}" width="48" height="48" loading="lazy">` : ''}<div><b>${t.opinion}</b><small>${esc(a?.name || '')}${t.opinionSub}</small></div></div><blockquote>${para}</blockquote>${src ? `<div class="opn-a"><span>${t.listen}${v.secs ? ` · ${mmss(v.secs)}` : ''}${p.lang === 'en' ? ` ${t.inRussian}` : ''}</span><audio controls preload="none" src="${src}"></audio></div>` : ''}${p.lang === 'en' ? `<p class="opn-tr">${t.translated}</p>` : ''}</section>`;
+}
+
 // Authors: blog/authors.yaml. A post's `author:` is a key or a name; no `author:` → the default author.
 const AUTHORS = existsSync('blog/authors.yaml') ? YAML.parse(readFileSync('blog/authors.yaml', 'utf8')) || {} : {};
 const DEFAULT_AUTHOR = Object.keys(AUTHORS).find((k) => AUTHORS[k].default) || null;
@@ -51,7 +101,7 @@ const T = {
   ru: {
     blog: 'Блог', home: 'Главная', open: 'Открыть', min: 'мин', all: 'Все', find: 'Найти статью', nothing: 'Ничего не нашлось. Попробуйте другое слово.', soon: 'Первые статьи появятся здесь совсем скоро.',
     h1: 'Вера, которая живёт каждый день', lead: 'Практичные статьи о намазе, Коране, Рамадане, привычках и семье. Коротко, по делу, с источниками.',
-    short: 'Коротко', toc: 'Содержание', faq: 'Частые вопросы', also: 'Читайте также', allPosts: '← Все статьи', forAll: 'Платформа для всех', findMe: 'Меня можно найти в Living Muslim:', openApp: 'Открыть Living Muslim', shareLm: 'Поделиться', copied2: 'Ссылка скопирована', other: 'This article in English →', otherIdx: 'Blog in English →',
+    opinion: 'Мнение автора', opinionSub: ', из личного опыта', listen: '▶ Послушать голосом', inRussian: '', translated: '', short: 'Коротко', toc: 'Содержание', faq: 'Частые вопросы', also: 'Читайте также', allPosts: '← Все статьи', forAll: 'Платформа для всех', findMe: 'Меня можно найти в Living Muslim:', openApp: 'Открыть Living Muslim', shareLm: 'Поделиться', copied2: 'Ссылка скопирована', other: 'This article in English →', otherIdx: 'Blog in English →',
     updated: 'обновлено', team: 'Редакция Living Muslim', tryE: 'Попробуй в Living Muslim', free: 'бесплатно',
     fromBlog: 'Из блога', fromH: 'Читайте, пока привычка растёт', allLink: 'Все статьи →', guide: 'Как пользоваться', app: 'Открыть приложение', privacy: 'Конфиденциальность', terms: 'Условия', contacts: 'Контакты',
     desc: 'Блог Living Muslim: практичные статьи о намазе, Коране, Рамадане, умре, привычках и семье.',
@@ -63,7 +113,7 @@ const T = {
   en: {
     blog: 'Blog', home: 'Home', open: 'Open app', min: 'min', all: 'All', find: 'Find an article', nothing: 'Nothing found. Try another word.', soon: 'The first articles are coming very soon.',
     h1: 'Faith that lives every day', lead: 'Practical articles on prayer, Quran, Ramadan, habits and family. Short, to the point, with sources.',
-    short: 'In short', toc: 'Contents', faq: 'Frequently asked questions', also: 'Read next', allPosts: '← All articles', forAll: 'A platform for everyone', findMe: 'You can find me in Living Muslim:', openApp: 'Open Living Muslim', shareLm: 'Share', copied2: 'Link copied', other: 'Эта статья на русском →', otherIdx: 'Блог на русском →',
+    opinion: "Author's view", opinionSub: ', from his own experience', listen: '▶ Listen to his voice', inRussian: '(in Russian)', translated: 'Translated from Russian.', short: 'In short', toc: 'Contents', faq: 'Frequently asked questions', also: 'Read next', allPosts: '← All articles', forAll: 'A platform for everyone', findMe: 'You can find me in Living Muslim:', openApp: 'Open Living Muslim', shareLm: 'Share', copied2: 'Link copied', other: 'Эта статья на русском →', otherIdx: 'Блог на русском →',
     updated: 'updated', team: 'Living Muslim editorial team', tryE: 'Try it in Living Muslim', free: 'for free',
     fromBlog: 'From the blog', fromH: 'Read while the habit grows', allLink: 'All articles →', guide: 'How to use', app: 'Open the app', privacy: 'Privacy', terms: 'Terms', contacts: 'Contacts',
     desc: 'Living Muslim blog: practical articles on prayer, Quran, Ramadan, Umrah, habits and family.',
@@ -407,12 +457,16 @@ function articlePage(p) {
   const tryUrl = p.try_url || tr.url;
   const related = relatedOf(p);
   const sources = Array.isArray(p.sources) ? p.sources : [];
+  const voice = voiceFor(p);
   const ld = [
     crumbs([[t.home, '/'], [t.blog, BASE[lang]], [p.title, url(p)]]),
     { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.description, inLanguage: lang,
       datePublished: p.date, dateModified: p.updated, mainEntityOfPage: SITE + url(p), url: SITE + url(p), image: SITE + (og || '/blog/og.png'),
       author: personLd(a), publisher: ORG, articleSection: p.tag || undefined,
-      keywords: Array.isArray(p.keywords) ? p.keywords.join(', ') : p.keywords || undefined, wordCount: strip(html).split(' ').length },
+      keywords: Array.isArray(p.keywords) ? p.keywords.join(', ') : p.keywords || undefined, wordCount: strip(html).split(' ').length,
+      // his own words: a Quotation by the author, and the recording
+      hasPart: voice ? { '@type': 'Quotation', text: String(p.lang === 'en' ? voice.en || voice.ru : voice.ru), creator: personLd(a), inLanguage: p.lang, ...(p.lang === 'en' ? { isBasedOn: { '@type': 'CreativeWork', inLanguage: 'ru' } } : {}) } : undefined,
+      audio: voice?.audio ? { '@type': 'AudioObject', contentUrl: `${SITE}/blog/voice/${voice.id}.${voiceExt(voice.mime)}`, encodingFormat: String(voice.mime || 'audio/webm').split(';')[0], inLanguage: 'ru', name: `${T[lang].opinion}: ${p.title}`, ...(voice.secs ? { duration: isoDur(voice.secs) } : {}), creator: personLd(a) } : undefined },
   ];
   if (p.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map((f) => ({ '@type': 'Question', name: strip(f.q), acceptedAnswer: { '@type': 'Answer', text: strip(marked.parseInline(String(f.a))) } })) });
   const faqHtml = p.faq.length ? `<h2 id="faq">${t.faq}</h2><div class="faq">${p.faq.map((f, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(f.q)}</summary><div>${marked.parse(String(f.a))}</div></details>`).join('')}</div>` : '';
@@ -431,6 +485,7 @@ ${PREVIEW && (p.draft || p.date > TODAY) ? `<div class="draftbar">${t.draft}</di
 ${by}
 ${p.image ? `<figure class="hero"><img class="hero-img" src="${esc(p.image)}" alt="${esc(p.image_alt || p.title)}" fetchpriority="high">${p.image_caption ? `<figcaption>${esc(p.image_caption)}</figcaption>` : ''}</figure>` : ''}
 ${p.answer ? `<div class="ans"><b>${t.short}</b>${marked.parseInline(String(p.answer))}</div>` : ''}
+${opinionHtml(voice, p, a, t)}
 ${tocItems.length > 2 ? `<nav class="toc" aria-label="${t.toc}"><div class="h">${t.toc}</div>${tocItems.map((x, i) => `<a href="#${x.id}">${i + 1}. ${esc(x.text)}</a>`).join('')}</nav>` : ''}
 <div class="body">${html}</div>
 <aside class="try"><div class="e">${t.tryE}</div><h3>${esc(tryH)}</h3><p>${esc(tryP)}</p><a class="btn gold" href="${esc(tryUrl)}">${esc(tryB)} ${t.free}</a></aside>
@@ -474,6 +529,7 @@ ${list.length ? `<section class="rel"><h2>${t.authorPosts}</h2><div class="list"
 }
 
 // ---------- write ----------
+await voiceFiles();
 ACTIVE_AUTHORS = Object.keys(AUTHORS).filter((k) => LANGS.some((l) => posts[l].some((p) => authorOf(p)?.key === k)));
 const w = (path, s) => { mkdirSync(path.replace(/\/[^/]*$/, ''), { recursive: true }); writeFileSync(path, s); };
 for (const lang of LANGS) {

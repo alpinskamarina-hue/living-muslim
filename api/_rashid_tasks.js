@@ -58,7 +58,9 @@ export async function blogReviewLive(req, res) {
     const list = await rashidTasksFor(process.env.PUSH_SECRET, 'blog', { take: 'авторы «SEO Geo» получили в /api/hit?blog=review', doneDays: 14 }).catch(() => []);
     const tasks = list.map((x) => ({ id: x.id, from: 'Рашид (SEO и GEO)', task: x.t, why: x.why || '', status: x.st === 'done' ? 'done' : 'todo', sent: x.sent || x.at, result: x.res || '' }));
     const articles = d?.articles || [];
-    return res.status(200).json({ updated: d?.updated || new Date().toISOString(), to_fix: articles.filter((a) => a.status === 'fix').length, articles, tasks });
+    // «Вопросы недели» and the owner's own words for them (17.12.2026, supabase/author-voice.sql); optional
+    const voices = (await rpc('lm_bq_public', {}).catch(() => []) || []).map((v) => ({ id: v.id, question: v.q, question_en: v.q_en, tag: v.tag, article_ru: v.slug, article_en: v.slug_en, voice: v.voice, author_words_ru: v.ru, author_words_en: v.en }));
+    return res.status(200).json({ updated: d?.updated || new Date().toISOString(), to_fix: articles.filter((a) => a.status === 'fix').length, articles, tasks, voices });
   } catch (e) {
     return res.status(502).json({ error: String(e?.message || e).slice(0, 120) });
   }

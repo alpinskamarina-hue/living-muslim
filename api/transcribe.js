@@ -3,13 +3,12 @@
 // text, and the text is saved once into the message, so the whole circle sees it and nobody pays for it twice.
 // Mode "sum": { uid, token, code, items: [{ name, text }] } → a short demo-day summary (startup circle).
 // Mode "study": { uid, token, code, title, text } → 3 main points and review cards of a lesson (study circle notes).
-import { transcribe } from 'ai';
+import { toText } from './_stt.js';
 import { aiClient } from './_aicost.js';
 import { HAIKU, SONNET, logUsage } from './_route.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
-const MODELS = ['openai/gpt-transcribe', 'openai/gpt-4o-mini-transcribe', 'openai/whisper-1'];
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 async function rpc(fn, args) {
@@ -17,18 +16,6 @@ async function rpc(fn, args) {
   if (!r.ok) throw new Error(`rpc ${fn} ${r.status}`);
   const t = await r.text();
   return t ? JSON.parse(t) : null;
-}
-
-async function toText(audio, mime) {
-  let last;
-  for (const model of MODELS) {
-    try {
-      const r = await transcribe({ model, audio, providerOptions: { openai: { prompt: 'Мусульманский круг: намаз, дуа, ИншаАллах, МашаАллах, Альхамдулиллях, стартап, клиенты.' } } });
-      console.log(`[stt] ${model} ${mime} ${r.durationInSeconds ?? '?'}s lang=${r.language ?? '?'}`);
-      return (r.text || '').trim();
-    } catch (e) { last = e; console.log(`[stt] ${model} failed: ${String(e?.message || e).slice(0, 200)}`); }
-  }
-  throw last;
 }
 
 const SUM_SYSTEM = `You summarize the weekly «demo day» of a small startup team of Muslims. Each member recorded one minute by voice: what they did, where they are stuck, what they need. You get the transcripts. Write in the language of the transcripts (Russian or English), warm and short, no fatwas, no invented facts.

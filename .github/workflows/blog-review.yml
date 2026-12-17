@@ -23,7 +23,11 @@ jobs:
             > /tmp/articles.json
           # Tasks of Рашид (SEO и GEO) for the authors: new articles and fixes to make (api/_rashid_tasks.js). Optional.
           curl -sf 'https://living-muslim.app/api/hit?rashid=blog' > /tmp/tasks.json || echo '{"tasks":[]}' > /tmp/tasks.json
-          python3 -c 'import json; d=json.load(open("/tmp/articles.json")); d.pop("updated",None); t=json.load(open("/tmp/tasks.json")); d["tasks"]=t.get("tasks",[]) if isinstance(t,dict) else []; print(json.dumps(d,ensure_ascii=False,indent=1,sort_keys=True))' > /tmp/review.json
+          # Questions of the week and the owner's words for them («Мнение автора», supabase/author-voice.sql). Optional.
+          curl -sf -X POST 'https://pbpllsoiesquknuibyyj.supabase.co/rest/v1/rpc/lm_bq_public' \
+            -H 'apikey: sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo' -H 'Content-Type: application/json' -d '{}' \
+            > /tmp/voices.json || echo '[]' > /tmp/voices.json
+          python3 -c 'import json; d=json.load(open("/tmp/articles.json")); d.pop("updated",None); t=json.load(open("/tmp/tasks.json")); d["tasks"]=t.get("tasks",[]) if isinstance(t,dict) else []; v=json.load(open("/tmp/voices.json")); d["voices"]=[{"id":x["id"],"question":x["q"],"question_en":x["q_en"],"tag":x["tag"],"article_ru":x["slug"],"article_en":x["slug_en"],"voice":x["voice"],"author_words_ru":x["ru"],"author_words_en":x["en"]} for x in v] if isinstance(v,list) else []; print(json.dumps(d,ensure_ascii=False,indent=1,sort_keys=True))' > /tmp/review.json
       - name: Save to the blog-review branch
         env:
           GH_TOKEN: ${{ github.token }}

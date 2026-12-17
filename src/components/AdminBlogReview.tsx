@@ -5,6 +5,7 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { KatibaFace } from '../aiLook';
 import { rashidLoad, scInspectOpen, type RsReview } from '../rashid';
 import { TeamFace } from './TeamFace';
+import { VoiceDesk, VoiceRec, loadVq, needsVoice, voiceFor, type Vq } from './AuthorVoice';
 
 // Blog under the owner's control (06.12.2026). The SEO Geo project puts articles into blog/ru and blog/en; every
 // article waits for him here («Для владельца» → Катиба → «Статьи блога»): read it in full, «Утвердить» (it goes out
@@ -198,12 +199,18 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
   const [move, setMove] = useState(false);
   const mic = useMic(setQ);
   const rs = useRsReview(a);
+  // «Мнение автора» (17.12.2026): a new article waits for his words before «Утвердить»
+  const [vq, setVq] = useState<Vq[] | null | undefined>(undefined);
+  useEffect(() => { let on = true; loadVq().then((x) => on && setVq(x)); return () => { on = false; }; }, []);
+  const ruA = a.lang === 'ru' ? a : pair?.lang === 'ru' ? pair : a;
+  const myVoice = vq ? voiceFor(vq, ruA) || voiceFor(vq, a) : null;
+  const waitVoice = vq !== undefined && vq !== null && needsVoice(a) && myVoice?.vst !== 'ok';
   const both = pair ? `${a.lang.toUpperCase()} + ${pair.lang.toUpperCase()}` : '';
   const go = async (act: string, extra: Record<string, unknown> = {}) => {
     setBusy(true); setMsg('');
     const r = await op<{ r?: string; note?: string; reply?: string; built?: string }>({ act, lang: a.lang, slug: a.slug, ...extra });
     setBusy(false);
-    if (r.r !== 'ok') { setMsg(r.r === 'date' ? 'Выбери сегодняшний день или позже.' : 'Не получилось. Проверь интернет и попробуй ещё раз.'); return; }
+    if (r.r !== 'ok') { setMsg(r.r === 'date' ? 'Выбери сегодняшний день или позже.' : r.r === 'voice' ? 'Сначала скажи своё мнение: без него новая статья не выходит.' : 'Не получилось. Проверь интернет и попробуй ещё раз.'); return; }
     if (act === 'fix') { setFix(false); setMsg(`${r.reply || 'Записала, Ильгиз 🌿'}\n${r.note}\n\nПередала авторам. Статья не выйдет, пока не придёт исправленная. Пришлю её тебе.`); setQ(''); }
     else if (act === 'approve') setMsg(r.built === 'rebuild' ? 'Утверждено. Дата уже наступила, сайт пересобирается: статья появится через 2–3 минуты.' : 'Утверждено. Статья выйдет в свой день в 08:00.');
     else setMsg('Готово.');
@@ -241,6 +248,13 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
           {busy && <p className="tiny">Записываю…</p>}
           {mic.err && <p className="tiny">{mic.err}</p>}
           <button type="button" className="link-btn" onClick={() => setFix(false)}>Свернуть</button>
+        </div>
+      ) : waitVoice ? (
+        <div className="av-gate">
+          <p className="av-h"><KatibaFace size={18} /> Ждёт твой голос. Скажи своё мнение за 1–2 минуты, и статью можно утверждать.</p>
+          <VoiceRec id={myVoice?.id || `a-${ruA.slug}`} q={myVoice?.q || ruA.title} hints={myVoice?.hints} slug={ruA.slug} lang={ruA.lang} v={myVoice}
+            onSaved={(v) => setVq((xs) => [v, ...(xs || []).filter((x) => x.id !== v.id)])} />
+          <button type="button" className="link-btn" disabled={busy} onClick={() => setFix(true)}>Поправить статью</button>
         </div>
       ) : (
         <div className="kt-acts">
@@ -305,6 +319,7 @@ export function BlogReview({ onCount }: { onCount?: (n: number) => void }) {
       <div className="kt-sum">
         {wait.length ? <>Ждут тебя: <b>{wait.length}</b>. Без «Утвердить» статья не выходит, даже если дата наступила.</> : <>Новых статей пока нет. Как только авторы пришлют, я сразу напишу тебе.</>}
       </div>
+      <VoiceDesk arts={list} />
       {sec('Ждут тебя', wait)}
       {sec('На правке у авторов', fix)}
       {sec('Утверждены, скоро выйдут', soon)}
