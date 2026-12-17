@@ -182,6 +182,13 @@ export function ShotsRoom({ s, reload }: { s: SafirState; reload: () => void }) 
     setOpen('');
     reload();
   };
+  const robot = async () => {
+    setSay(''); setBusy('Забираю экраны робота…');
+    const r = await safirOp<{ done?: number; left?: number }>({ act: 'robot' });
+    setBusy('');
+    setSay(r.error ? `Робот пока не снимал: ${r.error}` : r.done ? `Взял ${r.done} новых экранов.${r.left ? ` Осталось ${r.left}, нажми ещё раз.` : ''}` : 'Все экраны робота уже здесь, новых нет.');
+    reload();
+  };
   const groups = SF_SVC.filter(([id]) => shots.some((z) => z.svc === id));
   return (
     <div className="bs-res sfpic-room">
@@ -192,7 +199,8 @@ export function ShotsRoom({ s, reload }: { s: SafirState; reload: () => void }) 
         {hidden.length > 0 && <button type="button" aria-pressed={f === 'hidden'} onClick={() => setF('hidden')}>Скрытые · {hidden.length}</button>}
       </div>
       {f !== 'hidden' && <>
-        <Drop onFiles={(fl) => void files(fl)} busy={busy} hint="Загрузи пачкой скриншоты с телефона: Сафир сам узнает сервис и подпишет. Робот, который снимает экраны сам, — следующий шаг." />
+        <Drop onFiles={(fl) => void files(fl)} busy={busy} hint="Загрузи пачкой скриншоты с телефона: Сафир сам узнает сервис и подпишет." />
+        <div className="sfpic-robot"><span>🤖 Робот сам снимает все сервисы сайта после каждой выкладки и по понедельникам, Сафир забирает новые каждое утро.{s.st.robot_at ? ` Последний снимок: ${date(s.st.robot_at)}.` : ''}</span><button type="button" className="ghost-btn" disabled={Boolean(busy)} onClick={robot}>Обновить сейчас</button></div>
         <label className="sfpic-lib">Сервис для новых: <select value={svcUp} onChange={(e) => setSvcUp(e.target.value)}><option value="">Сафир определит сам</option>{SF_SVC.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
       </>}
       {say && <p className="her"><TeamFace id="safir" size={20} />{say}</p>}
@@ -209,7 +217,7 @@ export function ShotsRoom({ s, reload }: { s: SafirState; reload: () => void }) 
                 <input value={edit.n} maxLength={60} onChange={(e) => setEdit({ ...edit, n: e.target.value })} aria-label="Название" />
                 <select value={edit.svc} onChange={(e) => setEdit({ ...edit, svc: e.target.value })} aria-label="Сервис">{SF_SVC.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
                 <div><button type="button" className="pri-btn" onClick={() => void act({ op: 'edit', id: z.id, n: edit.n, svc: edit.svc }, 'Сохранил.')}>Сохранить</button>
-                  <button type="button" className="ghost-btn" onClick={() => { if (confirm(z.src === 'base' ? 'Скрыть встроенный экран? Его можно вернуть.' : 'Удалить экран из библиотеки? В уже готовых постах он останется.')) void act({ op: 'del', id: z.id }, z.src === 'base' ? 'Скрыл.' : 'Удалил.'); }}>{z.src === 'base' ? 'Скрыть' : 'Удалить'}</button></div>
+                  <button type="button" className="ghost-btn" onClick={() => { if (confirm(z.src === 'base' ? 'Скрыть встроенный экран? Его можно вернуть.' : z.src === 'robot' ? 'Удалить экран робота? Робот больше не будет его приносить. В готовых постах он останется.' : 'Удалить экран из библиотеки? В уже готовых постах он останется.')) void act({ op: 'del', id: z.id }, z.src === 'base' ? 'Скрыл.' : 'Удалил.'); }}>{z.src === 'base' ? 'Скрыть' : 'Удалить'}</button></div>
               </div>}
             </div>
           ))}</div></div>

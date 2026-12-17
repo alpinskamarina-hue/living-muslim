@@ -1665,8 +1665,41 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   if (a.dow === dow && a.hh === hh && a.mm % 10 === 7) log.push(await safirPlan(secret, client).catch((e) => `plan ${String(e?.message || e).slice(0, 80)}`));
   if (a.mm % 15 === 8 && a.hh >= 8 && a.hh < 22) log.push(await missedTick(secret, data).catch((e) => `miss ${String(e?.message || e).slice(0, 60)}`));
   if (a.mm === 41) log.push(await statsTick(secret, data).catch((e) => `stats ${String(e?.message || e).slice(0, 60)}`));
+  if ((a.hh === 5 || a.hh === 6) && a.mm % 10 === 3) log.push(await robotTick(secret, data.st || {}).then((x) => (typeof x === 'string' ? x : x.done ? `robot ${x.done}` : '')).catch((e) => `robot ${String(e?.message || e).slice(0, 60)}`));
   if (a.hh === 3 && a.mm === 33) log.push(await igRefresh(secret, data.tok || {}).catch((e) => `ig ${String(e?.message || e).slice(0, 60)}`));
   return log.filter(Boolean).join(' | ') || 'idle';
+}
+
+// Робот экранов (15.12.2026): .github/workflows/safir-shots.yml takes the real screens of the services after every
+// put-out and every Monday (scripts/safir-shots.mjs) and keeps them on the branch «safir-screens». Every morning (and on
+// «🤖 Обновить сейчас» in «📱 Экраны») the changed ones come into the library as src 'robot', 8 at a time. A screen the
+// owner deleted is never brought back (st.shots_hide); a name or a service he changed stays his (ed).
+export const ROBOT_RAW = 'https://raw.githubusercontent.com/alpinskamarina-hue/living-muslim/safir-screens';
+export async function robotTick(secret, st, { max = 8 } = {}) {
+  const r = await fetch(`${ROBOT_RAW}/index.json`, { signal: AbortSignal.timeout(15000), cache: 'no-store' });
+  if (!r.ok) return `robot ${r.status}`;
+  const ix = await r.json().catch(() => null);
+  const list = Array.isArray(ix?.shots) ? ix.shots.filter((x) => /^[a-z0-9-]{2,30}$/.test(String(x?.id || '')) && /^shots\/[a-z0-9-]+\.png$/.test(String(x?.file || ''))) : [];
+  let shots = Array.isArray(st?.shots) ? [...st.shots] : [];
+  const hide = new Set(Array.isArray(st?.shots_hide) ? st.shots_hide : []);
+  const todo = list.filter((x) => !hide.has(`r-${x.id}`) && shots.find((y) => y.id === `r-${x.id}`)?.hash !== x.hash);
+  let done = 0;
+  for (const x of todo.slice(0, max)) {
+    try {
+      const raw = await fileOf(`${ROBOT_RAW}/${x.file}`);
+      const j = await toJpeg(raw);
+      if (!j) continue;
+      const u = await keep(`shots/robot-${x.id}.jpg`, j.data, 'image/jpeg');
+      const id = `r-${x.id}`;
+      const old = shots.find((y) => y.id === id);
+      const svc = SVC_IDS.includes(x.svc) ? x.svc : 'other';
+      const shot = { id, svc, n: clip(x.n, 60) || 'Экран', w: clip(x.w, 300), ...(old?.ed ? { svc: old.svc, n: old.n, w: old.w, ed: true } : {}), u, src: 'robot', at: new Date().toISOString(), hash: String(x.hash || '').slice(0, 20), path: clip(x.path, 60) };
+      shots = old ? shots.map((y) => (y.id === id ? shot : y)) : [...shots, shot];
+      done++;
+    } catch (e) { console.error('safir robot', x.id, e?.message); }
+  }
+  if (done) await srv(secret, { st: { shots: shots.slice(0, SHOTS_MAX), robot_at: ix?.at || '' } });
+  return { done, left: Math.max(0, todo.length - done), at: ix?.at || '' };
 }
 
 const SCENE_TOOL = {
@@ -1796,16 +1829,17 @@ async function picsAct(secret, client, b) {
     return { ok: true, u, shot };
   }
   // the library: rename / move to another service, delete (a built-in one is hidden), bring a hidden one back
+  if (b.act === 'robot') return { ok: true, ...(await robotTick(secret, st).then((x) => (typeof x === 'string' ? { error: x } : x))) };
   if (b.act === 'shots') {
     let shots = Array.isArray(st.shots) ? st.shots : [];
     let hide = Array.isArray(st.shots_hide) ? st.shots_hide : [];
     const id = clip(b.id, 40);
     if (b.op === 'del') {
       if (shots.some((x) => x.id === id)) shots = shots.filter((x) => x.id !== id);
-      if (BASE_IDS.has(id)) hide = [...new Set([...hide, id])];
+      if (BASE_IDS.has(id) || id.startsWith('r-')) hide = [...new Set([...hide, id])];
     } else if (b.op === 'back') hide = hide.filter((x) => x !== id);
     else if (b.op === 'edit') {
-      const fix = (x) => ({ ...x, svc: SVC_IDS.includes(b.svc) ? b.svc : x.svc, n: clip(b.n, 60) || x.n, w: b.w != null ? clip(b.w, 300) : x.w });
+      const fix = (x) => ({ ...x, ed: true, svc: SVC_IDS.includes(b.svc) ? b.svc : x.svc, n: clip(b.n, 60) || x.n, w: b.w != null ? clip(b.w, 300) : x.w });
       if (shots.some((x) => x.id === id)) shots = shots.map((x) => (x.id === id ? fix(x) : x));
       else {
         const bs = BASE_SCREENS.find((x) => x.id === id);
@@ -1871,7 +1905,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     // «Сценарист» (14.12.2026): ideas, script, fix, send are in api/_safir_writer.js (Opus)
     if (String(b.act || '').startsWith('wr_')) return (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
     // «📷 Своя картинка» and «📱 Экраны» (15.12.2026)
-    if (['pic_up', 'shots', 'album', 'noneed'].includes(b.act)) return res.status(200).json(await picsAct(secret, client, b));
+    if (['pic_up', 'shots', 'album', 'noneed', 'robot'].includes(b.act)) return res.status(200).json(await picsAct(secret, client, b));
     if (b.act === 'plan') return res.status(200).json({ r: await safirPlan(secret, client, { force: true }) });
     // «Составить заново»: the whole plan goes away and a new one comes (with his wish), or «Убрать всё» without a new one
     if (b.act === 'replan' || b.act === 'clear') {
