@@ -187,5 +187,22 @@ export const rsTasksAnswered = (s: RashidState | null, to: RsTo) => (s?.tasks?.l
 export const RS_ST: Record<RsTaskSt, string> = { new: 'черновик', ok: 'Ждёт', took: 'Взял', done: 'Сделано', no: 'Не надо' };
 /** The text a task gets when it is copied for Claude, Хаким or the project «SEO Geo». */
 export const rsTaskText = (x: RsTask) => `Задача (дал: ${rsFrom(x.from)}) для ${RS_TO[x.to] ?? x.to}: ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}`;
-/** Search Console page for one address, where the owner presses «Запросить индексацию». */
-export const scInspect = (url: string) => `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent('sc-domain:living-muslim.app')}&id=${encodeURIComponent(url.startsWith('http') ? url : `https://living-muslim.app${url}`)}`;
+/** Search Console no longer accepts the page address in its link (it uses its own code since 12.2026, a raw address gives 404).
+ *  So we copy the address, open the site in Search Console and say where to paste it. */
+export const SC_HOME = `https://search.google.com/search-console?resource_id=${encodeURIComponent('sc-domain:living-muslim.app')}`;
+export const scFull = (url: string) => (url.startsWith('http') ? url : `https://living-muslim.app${url}`);
+export function scInspectOpen(url: string) {
+  const full = scFull(url);
+  window.open(SC_HOME, '_blank', 'noopener');
+  const say = (ok: boolean) => {
+    const el = document.createElement('div');
+    el.textContent = ok
+      ? `Адрес скопирован. В Search Console нажми на строку поиска сверху, вставь (Ctrl/Cmd+V), Enter, потом «Запросить индексацию».`
+      : `Скопируй адрес: ${full} и вставь его в строку поиска сверху в Search Console.`;
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(92vw,520px);background:#24384f;color:#fff;padding:12px 16px;border-radius:14px;font:14px/1.4 inherit;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), ok ? 7000 : 15000);
+  };
+  try { navigator.clipboard.writeText(full).then(() => say(true), () => say(false)); } catch { say(false); }
+}

@@ -3,7 +3,7 @@ import { useSent, sentTime, copyText } from '../sentMark';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { KatibaFace } from '../aiLook';
-import { rashidLoad, type RsReview } from '../rashid';
+import { rashidLoad, scInspectOpen, type RsReview } from '../rashid';
 import { TeamFace } from './TeamFace';
 
 // Blog under the owner's control (06.12.2026). The SEO Geo project puts articles into blog/ru and blog/en; every
@@ -45,7 +45,6 @@ const addDays = (s: string, n: number) => { const d = new Date(`${s}T12:00:00Z`)
 const urlOf = (a: Art) => `${SITE}${a.lang === 'en' ? '/en/blog/' : '/blog/'}${a.slug}/`;
 const minutes = (w: number) => Math.max(1, Math.round(w / 180));
 const whenWord = (pub: string | null, today: string) => (!pub ? '' : pub === today ? 'сегодня' : pub === addDays(today, 1) ? 'завтра' : pub < today ? 'дата прошла' : day(pub));
-export const gscLink = (a: Art) => `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent('sc-domain:living-muslim.app')}&id=${encodeURIComponent(urlOf(a))}`;
 const pairOf = (a: Art, list: Art[]) => list.find((x) => x.lang !== a.lang && (x.slug === a.pair || x.pair === a.slug)) || null;
 
 /** RU first; an EN article with a RU pair is shown inside the RU card. */
@@ -387,8 +386,8 @@ export function HakimBlog() {
       {lost.map((a) => (
         <div key={'g' + a.lang + a.slug} className="hk-inc">
           <b>«{a.title}» {Math.floor((Date.now() - Date.parse(a.live_at!)) / 86400000)} дн. нет в Google.</b>
-          <p className="tiny">{a.sitemap_at ? 'Карту сайта отправил заново. ' : ''}Google не даёт роботам просить индексацию статей, эта кнопка только для тебя.{a.google_note ? ` Google пишет: ${a.google_note}.` : ''}</p>
-          <div className="hk-btns"><button type="button" className="pri-btn hk-pri" onClick={() => window.open(gscLink(a), '_blank', 'noopener')}>Запросить в Google ↗</button></div>
+          <p className="tiny">{a.sitemap_at ? 'Карту сайта отправил заново. ' : ''}Google не даёт роботам просить индексацию статей, эта кнопка только для тебя: она скопирует адрес и откроет Search Console.{a.google_note ? ` Google пишет: ${a.google_note}.` : ''}</p>
+          <div className="hk-btns"><button type="button" className="pri-btn hk-pri" onClick={() => scInspectOpen(urlOf(a))}>Запросить в Google ↗</button></div>
         </div>
       ))}
     </section>
