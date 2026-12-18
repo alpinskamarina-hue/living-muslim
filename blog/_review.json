@@ -1,10 +1,32 @@
 {
  "articles": [
   {
+   "date": "2026-12-19",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/sura-al-mulk.md",
+   "slug": "sura-al-mulk",
+   "status": "pending",
+   "title": "Сура Аль-Мульк: текст, транскрипция, перевод и польза"
+  },
+  {
+   "date": "2026-12-19",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/surah-al-mulk.md",
+   "slug": "surah-al-mulk",
+   "status": "pending",
+   "title": "Surah Al-Mulk: Arabic Text, Transliteration and Benefits"
+  },
+  {
    "date": "2026-12-18",
    "decided": "2026-12-16T06:13:55.256058+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/chto-est-na-iftar-i-suhur.md",
    "slug": "chto-est-na-iftar-i-suhur",
@@ -15,7 +37,7 @@
    "date": "2026-12-18",
    "decided": "2026-12-16T06:13:56.046209+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/iftar-and-suhoor-ideas.md",
    "slug": "iftar-and-suhoor-ideas",
@@ -68,17 +90,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.606295+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kibla.md",
-   "slug": "kibla",
-   "status": "approved",
-   "title": "Кибла: как найти направление на Каабу"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-13T05:48:12.910841+00:00",
    "lang": "ru",
    "live": true,
@@ -90,14 +101,14 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.787615+00:00",
-   "lang": "en",
+   "decided": "2026-12-14T06:06:42.606295+00:00",
+   "lang": "ru",
    "live": true,
    "note": "",
-   "path": "blog/en/qibla-direction.md",
-   "slug": "qibla-direction",
+   "path": "blog/ru/kibla.md",
+   "slug": "kibla",
    "status": "approved",
-   "title": "Qibla Direction: How to Find the Direction of the Kaaba"
+   "title": "Кибла: как найти направление на Каабу"
   },
   {
    "date": "2026-12-15",
@@ -109,6 +120,17 @@
    "slug": "what-breaks-your-fast",
    "status": "approved",
    "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-14T06:06:42.787615+00:00",
+   "lang": "en",
+   "live": true,
+   "note": "",
+   "path": "blog/en/qibla-direction.md",
+   "slug": "qibla-direction",
+   "status": "approved",
+   "title": "Qibla Direction: How to Find the Direction of the Kaaba"
   },
   {
    "date": "2026-12-14",
