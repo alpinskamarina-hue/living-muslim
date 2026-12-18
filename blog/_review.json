@@ -90,17 +90,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.606295+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kibla.md",
-   "slug": "kibla",
-   "status": "approved",
-   "title": "Кибла: как найти направление на Каабу"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-13T05:48:12.910841+00:00",
    "lang": "ru",
    "live": true,
@@ -109,6 +98,17 @@
    "slug": "chto-narushaet-post",
    "status": "approved",
    "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-14T06:06:42.606295+00:00",
+   "lang": "ru",
+   "live": true,
+   "note": "",
+   "path": "blog/ru/kibla.md",
+   "slug": "kibla",
+   "status": "approved",
+   "title": "Кибла: как найти направление на Каабу"
   },
   {
    "date": "2026-12-15",
