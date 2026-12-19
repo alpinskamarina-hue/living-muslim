@@ -2,24 +2,24 @@
  "articles": [
   {
    "date": "2026-12-19",
-   "decided": null,
+   "decided": "2026-12-19T05:48:27.134795+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/sura-al-mulk.md",
    "slug": "sura-al-mulk",
-   "status": "pending",
+   "status": "approved",
    "title": "Сура Аль-Мульк: текст, транскрипция, перевод и польза"
   },
   {
    "date": "2026-12-19",
-   "decided": null,
+   "decided": "2026-12-19T05:48:27.497877+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/surah-al-mulk.md",
    "slug": "surah-al-mulk",
-   "status": "pending",
+   "status": "approved",
    "title": "Surah Al-Mulk: Arabic Text, Transliteration and Benefits"
   },
   {
