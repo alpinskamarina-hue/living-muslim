@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { AiWork } from './Prog';
-import { BS_PLAT, BS_TOPIC, bashirAct, bashirEdit, bashirOp, bsMode, bsText, bsWaiting, type BashirState, type BsItem, type BsPlat } from '../bashir';
+import { BS_PLAT, BS_TOPIC, bashirAct, bashirEdit, bashirOp, bsMode, bsText, bsTop, type BashirState, type BsItem, type BsPlat } from '../bashir';
 export const ago = (iso: string | null) => {
   if (!iso) return '';
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -129,7 +129,7 @@ export function FindCard({ x, reload, full = false }: { x: BsItem; reload: () =>
           <div className="kt-acts">
             <button type="button" className="p" disabled={busy} onClick={() => act('done')}>Я ответил ✓</button>
             <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>
-            <button type="button" disabled={busy} onClick={() => act('skip')}>Пропустить</button>
+            <button type="button" disabled={busy} onClick={() => act('skip')}>Не подходит</button>
           </div>
         </>
       )}
@@ -142,7 +142,7 @@ export function FindCard({ x, reload, full = false }: { x: BsItem; reload: () =>
 export interface BsCard { key: string; tag: [string, string]; rank: number; node: JSX.Element }
 /** Everything of Башир that waits for the owner, for «Решить». */
 export function bashirCards(s: BashirState | null, reload: () => void): BsCard[] {
-  return bsWaiting(s).map((x) => ({ key: `bs${x.id}`, tag: [BS_PLAT[x.plat]?.[0].split(' ')[0] ?? 'ответ', 'q'], rank: 5, node: <FindCard x={x} reload={reload} /> }));
+  return bsTop(s).map((x) => ({ key: `bs${x.id}`, tag: [BS_PLAT[x.plat]?.[0].split(' ')[0] ?? 'ответ', 'q'], rank: 5, node: <FindCard x={x} reload={reload} /> }));
 }
 /** What he did by himself, for «Сделали сами». */
 export function bashirDone(s: BashirState | null): string[] {

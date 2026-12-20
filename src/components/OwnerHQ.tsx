@@ -47,6 +47,7 @@ import type { OfficeProps } from './HqOffice';
 import type { ComponentProps } from 'react';
 import { HandsApplyCard, SafirAutoOut } from './HandsCards';
 import { HakimRuns, RunIncActs } from './TeamRuns';
+import { LinkIdleCard } from './TeamLinks';
 import { handsLoad, handsWaiting, handsDoneDay, sfAutoAt, type HandsState } from '../hands';
 // opened rarely: downloaded on first use (14.12.2026, faster «Штаб»)
 const TeamLinks = lazyNamed<ComponentProps<typeof import('./TeamLinks').TeamLinks> & object>(() => import('./TeamLinks').then((m) => m.TeamLinks));
@@ -115,6 +116,10 @@ interface Card { key: string; agent: AgentId; tag: [string, string]; rank: numbe
 
 function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void): Card[] {
   const out: Card[] = [];
+  // Шаг 6: a link that ran idle (5 in a row, nothing out) waits for «Выключить» / «Ещё неделю».
+  for (const [k, e] of Object.entries(d.hakim?.settings?.links_idle || {})) {
+    if (e && !e.keep) out.push({ key: `idle${k}`, agent: 'khadija', tag: ['вхолостую', 'bug'], rank: 3, node: <LinkIdleCard st={d.hakim} k={k} reload={reload} /> });
+  }
   for (const i of d.hakim?.open ?? []) {
     // Шаг 5: a part of the minute failed 3 times in a row (api/_runs.js) → the same card + «Отдать Claude» / «Пауза».
     const run = i.k.startsWith('run:');
@@ -381,7 +386,7 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
   if (sub === 'hands') return <div className="hq-team">{subs}<TeamHands openRoom={(id) => openRoom(id)} /></div>;
   if (sub === 'chan') return <div className="hq-team">{subs}<TeamChannels tasks={tkAll(d.rashid)} openRoom={(id) => openRoom(id, 'tasks')} /></div>;
   if (sub === 'who') return <div className="hq-team">{subs}<WhoBusy d={d} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
-  if (sub === 'links') return <div className="hq-team">{subs}<TeamLinks st={d.hakim} reload={reload} /></div>;
+  if (sub === 'links') return <div className="hq-team">{subs}<TeamLinks st={d.hakim} reload={reload} tasks={tkAll(d.rashid)} /></div>;
   // «Модели и расходы» (08.12.2026, components/TeamModels.tsx)
   if (sub === 'models') return <div className="hq-team">{subs}<TeamModels openRoom={(id) => openRoom(id, 'model')} /></div>;
   if (sub === 'office') return (

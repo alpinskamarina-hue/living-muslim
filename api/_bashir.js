@@ -188,6 +188,9 @@ Never: rulings or fatwas (say «уточни у имама своей мечет
 The link is NEVER in the reply itself. You write it separately as link_line: one natural sentence that says it is his own app, honestly («я делаю приложение для этого, вдруг пригодится: …» / «I'm building a free app for exactly this, in case it helps: …»), with one of the allowed links. Only when the app really answers the question; else link_line is empty.
 ${(Array.isArray(cfg.voice) && cfg.voice.length) ? `Ильгиз's own rules (follow them):\n${cfg.voice.map((v) => `- ${v}`).join('\n')}` : ''}`;
 
+/** Шаг 6: at most this many new replies a day (and waiting at once). */
+export const DAY_CAP = 3;
+
 const PICK_TOOL = {
   name: 'save_finds',
   description: 'Save the finds worth answering, with the reply for each, and the verdict for the rest.',
@@ -202,11 +205,12 @@ const PICK_TOOL = {
             id: { type: 'integer', description: 'the candidate id' },
             why: { type: 'string', description: 'Russian, one short line to Ильгиз: why it is worth answering' },
             lang: { type: 'string', enum: ['ru', 'en'] },
+            score: { type: 'integer', description: '1–100: how much a short reply really helps this person now and how likely they read it (fresh, a real question, few good answers yet)' },
             reply: { type: 'string', description: 'the reply, without any link' },
             link_line: { type: 'string', description: 'one sentence with the link, or empty' },
             link: { type: 'string', description: 'the allowed path used in link_line, e.g. /new, or empty' },
           },
-          required: ['id', 'why', 'lang', 'reply', 'link_line'],
+          required: ['id', 'why', 'lang', 'score', 'reply', 'link_line'],
         },
       },
       skip: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, v: { type: 'string', enum: ['off', 'old', 'promo', 'dispute', 'answered'] } }, required: ['id', 'v'] } },
@@ -255,7 +259,14 @@ export async function bashirRun(secret, client, { force = false } = {}) {
   const st = { last: now, round, read: list.length, errors, error: null, stopped };
   if (!list.length) { st.week = { ...week, usd: +(week.usd + spent).toFixed(4) }; await rpc('lm_bashir_save', { p_secret: secret, p_items: [], p_seen: [], p_st: st }); return 'nothing new'; }
   if (!client) return 'no ai';
-  const max = Math.max(3, Math.min(15, Number(cfg.max) || 10));
+  // Шаг 6 (20.12.2026, макет team-links экран 5): at most DAY_CAP new replies a day and no more than DAY_CAP waiting at
+  // once, the best first (score). Before: up to 10 a round, twice a day, and the owner opened none of the 17.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date());
+  const madeToday = st0.day?.d === today ? Number(st0.day.n) || 0 : 0;
+  const waitAll = Object.values(data.waiting || {}).reduce((s, v) => s + num(v), 0);
+  const dayLeft = Math.max(0, Math.min(DAY_CAP - madeToday, DAY_CAP - waitAll));
+  if (!dayLeft && !force) { st.week = { ...week, usd: +(week.usd + spent).toFixed(4) }; st.day = { d: today, n: madeToday }; await rpc('lm_bashir_save', { p_secret: secret, p_items: [], p_seen: [], p_st: st }); return `day cap (${madeToday} today, ${waitAll} waiting)`; }
+  const max = Math.max(1, Math.min(Number(cfg.max) || DAY_CAP, force ? DAY_CAP : dayLeft));
   const perPlat = Math.max(1, Math.min(10, Number(cfg.per_plat) || 5));
   const waiting = data.waiting || {};
   const room = Object.fromEntries(PLAT_KEYS.map((p) => [p, Math.max(0, perPlat - num(waiting[p]))]));
@@ -280,7 +291,8 @@ ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max
   for (const s of Array.isArray(out.skip) ? out.skip : []) if (byId.has(s.id)) verdict.set(s.id, s.v);
   const items = [];
   const left = { ...room };
-  for (const f of Array.isArray(out.finds) ? out.finds : []) {
+  const finds = (Array.isArray(out.finds) ? out.finds : []).sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+  for (const f of finds) {
     const c = byId.get(f.id);
     if (!c || !f.reply || items.length >= max || !left[c.plat]) continue;
     left[c.plat] -= 1;
@@ -289,7 +301,7 @@ ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max
     const linkOk = c.plat === 'x' || c.plat === 'web';
     items.push({
       plat: c.plat, topic: c.topic, url: c.url, k: c.k, place: clip(c.place, 160), author: clip(c.author, 80), title: clip(c.title, 300), body: clip(c.body, 1500),
-      stats: c.stats || {}, posted: c.age != null ? new Date(Date.now() - c.age).toISOString() : '', lang: f.lang === 'en' ? 'en' : lang(f.reply),
+      stats: { ...(c.stats || {}), rank: Math.max(1, Math.min(100, Math.round(Number(f.score) || 50))) }, posted: c.age != null ? new Date(Date.now() - c.age).toISOString() : '', lang: f.lang === 'en' ? 'en' : lang(f.reply),
       why: clip(f.why, 300), rules: PLATS[c.plat].rules.replace(/^[^:]+: /, ''), link_ok: linkOk, reply: clip(f.reply, 2000),
       link_line: clip(withCode(f.link_line, cd), 400), code: cd,
     });
@@ -303,6 +315,13 @@ ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max
   }
   const seenList = list.map((c) => ({ k: c.k, v: verdict.get(c.id) || 'off' }));
   st.week = { ...week, usd: +(week.usd + spent).toFixed(4) };
+  st.day = { d: today, n: madeToday + items.length };
+  // 7 days without a single «ответил» → once a week he asks whether to search less or elsewhere.
+  const wk = await rpc('lm_bashir_week', { p_secret: secret }).catch(() => null);
+  if (wk && !num(wk.done) && num(wk.skipped) + num(wk.drafts) >= 6 && !(st0.ask_at && Date.now() - Date.parse(st0.ask_at) < 7 * DAY)) {
+    st.ask_at = now;
+    await notify(secret, 'Башир', `За 7 дней ты не ответил ни на один из ${num(wk.skipped) + num(wk.drafts)} вопросов. Искать реже или в других местах? Настрой в моей комнате: часы и площадки.`, { url: '/app/?go=bashir', agent: 'bashir', kind: 'ask' }).catch(() => {});
+  }
   const saved = await rpc('lm_bashir_save', { p_secret: secret, p_items: items, p_seen: seenList, p_st: st });
   const a = amsterdam();
   if (saved > 0 && cfg.push !== false && a.hh >= 8 && a.hh < 22) {

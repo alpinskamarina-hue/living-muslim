@@ -23,7 +23,7 @@ export const BS_OFF: Record<string, string> = { off: 'Не по теме или 
 
 export interface BsItem {
   id: number; created: string; plat: BsPlat; topic: string; url: string; place: string; author: string; title: string; body: string;
-  stats: { score?: number; comments?: number; likes?: number; views?: number }; posted: string | null; lang: 'ru' | 'en';
+  stats: { rank?: number; score?: number; comments?: number; likes?: number; views?: number }; posted: string | null; lang: 'ru' | 'en';
   why: string; rules: string; link_ok: boolean; reply: string; link_line: string; code: string;
   mode: 'none' | 'end' | 'profile'; status: 'draft' | 'done' | 'skipped'; done_at: string | null; clicks: number;
 }
@@ -61,5 +61,8 @@ export const bashirEdit = (id: number, patch: Partial<Pick<BsItem, 'reply' | 'li
 export const bsText = (x: Pick<BsItem, 'reply' | 'link_line'>, mode: BsItem['mode']) => (mode === 'end' && x.link_line ? `${x.reply.trim()}\n\n${x.link_line.trim()}` : x.reply.trim());
 /** What waits for the owner in «Решить»: finds of the last 3 days. */
 export const bsWaiting = (s: BashirState | null) => (s?.cfg?.hired ? s.items.filter((x) => x.status === 'draft' && Date.parse(x.created) > Date.now() - 3 * 86400000) : []);
+/** Шаг 6 (20.12.2026): «Решить» shows the 3 best (his own mark rank 1–100, then the newest), the rest stay in his room. */
+export const BS_TOP = 3;
+export const bsTop = (s: BashirState | null) => [...bsWaiting(s)].sort((a, b) => (b.stats?.rank ?? 0) - (a.stats?.rank ?? 0) || b.created.localeCompare(a.created)).slice(0, BS_TOP);
 /** The default of the link switch: a link only where the place allows it and the reply has one. */
 export const bsMode = (x: BsItem): BsItem['mode'] => (x.mode !== 'none' ? x.mode : x.link_ok && x.link_line ? 'end' : 'none');

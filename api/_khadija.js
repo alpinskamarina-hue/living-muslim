@@ -5,6 +5,7 @@
 import { pushNow } from './_hakim.js';
 import { isPaused } from './_pause.js';
 import { teamTasksAll, stuckLine } from './_rashid_tasks.js';
+import { linkUse } from './_link_use.js';
 import { teamUse } from './_team_use.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -189,7 +190,7 @@ export function onePush(slot, wait, urgent, checked) {
   const total = g.reduce((s, x) => s + x.n, 0);
   if (slot === 'am') return g.length ? `Ас-саляму алейкум, Ильгиз. Одно решение на сегодня: ${oneLine(g[0])}, ${ONE_WHY_SRV[g[0].k] || 'ждёт тебя'}. Остальное подождёт.${urgent ? ` Срочного было: ${urgent}.` : ''}` : `Ас-саляму алейкум, Ильгиз. Сегодня решать нечего, команда работает сама.${urgent ? ` Срочного было: ${urgent}.` : ''}`;
   return [
-    `Проверено ✓ сегодня: ${checked.n}${checked.line ? ` (${checked.line})` : ''}.`,
+    `Проверено ✓ сегодня: ${checked.n}${checked.line ? ` (${checked.line})` : ''}.${checked.links?.n ? ` Связи за неделю: дали ${checked.links.n}, вышло ${checked.links.out}.` : ''}`,
     urgent ? `Срочного было: ${urgent}.` : 'Срочного не было.',
     g.length ? `Ждут тебя ${total}, завтра первым: ${oneLine(g[0])}.` : 'Ничего не ждёт тебя.',
   ].join(' ');
@@ -211,7 +212,10 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   if (slot === 'am' && a.dow === 'Mon') d.use = (await teamUse(secret, a.day).catch(() => null))?.head || '';
   const g = digestText(slot, d);
   // «Одно решение в день»: the push carries one decision (morning) or 3 lines (evening); the full text stays in the room.
-  if ((cfg.one ?? 1) !== 0) g.push = onePush(slot, d.wait, g.urgent, checkedToday(tasks, a.day));
+  // Шаг 6: the evening line carries the links of the week, «дали N, вышло M» (api/_link_use.js).
+  const lw = Object.values(linkUse(tasks, 7)).reduce((s, u) => ({ n: s.n + u.n, out: s.out + u.out }), { n: 0, out: 0 });
+  if (slot === 'pm' && lw.n) g.text += `\nСвязи за неделю: дали ${lw.n} задач, вышло ${lw.out} настоящих вещей.`;
+  if ((cfg.one ?? 1) !== 0) g.push = onePush(slot, d.wait, g.urgent, { ...checkedToday(tasks, a.day), links: lw });
   let pushed = 0;
   if (g.total || g.urgent || !cfg.empty || force) {
     pushed = await pushNow(secret, t, slot === 'am' ? ((cfg.one ?? 1) !== 0 ? 'Хадиджа · решение дня' : 'Хадиджа · утро') : 'Хадиджа · вечер', g.push, { night: false, url: (cfg.one ?? 1) !== 0 ? '/hq?one=1' : d.stuck ? '/hq?board=1' : '/app/?go=hq' });

@@ -2,6 +2,7 @@
 // Light on purpose (no model, no answering code), so any assistant's module can import it.
 import { teamTaskAdd } from './_rashid_tasks.js';
 import { svcRpc, svcUse } from './_svc_owner.js';
+import { linkIdle } from './_link_use.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -31,9 +32,15 @@ export async function links(secret) {
   if (cfgCache && Date.now() - cfgCache.at < 60000) return cfgCache.v;
   svcUse(secret);
   const s = await svcRpc('lm_admin_hakim_set', { p_settings: {} }).catch(() => null);
-  cfgCache = { at: Date.now(), v: s?.links || {} };
+  cfgCache = { at: Date.now(), v: s?.links || {}, idle: s?.links_idle || {} };
   return cfgCache.v;
 }
+/** «Вхолостую» (шаг 6, api/_link_use.js): links paused by themselves, hakim_settings.s.links_idle. */
+export async function linksIdle(secret) {
+  await links(secret).catch(() => ({}));
+  return cfgCache?.idle || {};
+}
+export const linksReset = () => { cfgCache = null; };
 export const linkOn = (cfg, k) => (k in (cfg || {}) ? cfg[k] !== false : !LINKS[k]?.off);
 
 /**
@@ -45,6 +52,7 @@ export async function linkCheck(secret, k, { t = '', key = '' }) {
   if (!L || !secret) return null;
   const cfg = await links(secret).catch(() => ({}));
   if (!linkOn(cfg, k)) return null;
+  if (linkIdle(cfgCache?.idle, k)) return null;
   const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
   const list = view?.tasks?.list || [];
   const from = `${L.from}:auto`;

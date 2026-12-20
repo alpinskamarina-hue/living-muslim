@@ -12822,3 +12822,10 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .tmr-tail u.bad { background: #b5482f; opacity: 1; }
 .tmr-acts { margin-top: -4px; }
 .tmr-hist p b { font-weight: 700; }
+
+/* Шаг 6 «Счётчик пользы связей» (20.12.2026, src/components/TeamLinks.tsx) */
+.lnk-use { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; border-radius: 7px; padding: 2px 7px; white-space: nowrap; background: var(--line); color: var(--ink-2); }
+.lnk-use.g { background: #e3f1e7; color: #1f7a4d; }
+.lnk-use.y { background: #fbefd5; color: #8a5a00; }
+.lnk-use.r { background: #f7e0da; color: #a2321e; }
+.lnk-t small.lnk-idle { color: #a2321e; font-weight: 700; }
