@@ -445,7 +445,7 @@ task_check: по каждой отправленной задаче выше —
     return x;
   });
   const lastWeek = old.filter((x) => x.st !== 'new' && x.st !== 'no' && hours(x.sent || x.at) < 24 * 8);
-  const sum = { done: lastWeek.filter((x) => x.st === 'done').length, total: lastWeek.length, lines: lastWeek.slice(0, 10).map((x) => ({ to: x.to, t: clip(x.t, 140), st: x.st, res: x.res || '' })) };
+  const sum = { done: lastWeek.filter((x) => x.st === 'done').length, ok: lastWeek.filter((x) => x.st === 'done' && (x.proof?.st === 'ok' || x.pr?.st === 'live' || /Google видит|проверено/.test(x.by || x.res || ''))).length, total: lastWeek.length, lines: lastWeek.slice(0, 10).map((x) => ({ to: x.to, t: clip(x.t, 140), st: x.st, res: x.res || '' })) };
   const v = { at: iso, numbers, head: clip(json.head, 500), best: clip(json.best, 300), worst: clip(json.worst, 300), steps, tasks: sum };
   const tasks = { list: tasksTrim([...steps, ...old]) };
   const props = [...(Array.isArray(cfg.props) ? cfg.props : []), ...(json.props || []).slice(0, 2).map((x, i) => ({ id: `p${a.monday}-${i}`, t: clip(x.t, 300), why: clip(x.why, 300), at: new Date().toISOString() }))].slice(-6);

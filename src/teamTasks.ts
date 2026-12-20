@@ -3,8 +3,8 @@
 // how to read one task: its column (Ждёт / В работе / Сделано), the line «где сейчас», its path step by step, stuck.
 import { RS_GEN, RS_TO, rsAnswerable, rsFrom, type RashidState, type RsTask, type RsTo } from './rashid';
 
-export type TkCol = 'wait' | 'work' | 'done';
-export const TK_COL: Record<TkCol, string> = { wait: 'Ждёт', work: 'В работе', done: 'Сделано' };
+export type TkCol = 'wait' | 'work' | 'check' | 'done';
+export const TK_COL: Record<TkCol, string> = { wait: 'Ждёт', work: 'В работе', check: 'Проверяю', done: 'Готово' };
 /** Assistants that tasks can go to, in the order of «Команда». */
 export const TK_AGENTS: RsTo[] = ['hakim', 'rashid', 'katiba', 'khazin', 'amin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim'];
 const SHE = new Set<string>(['katiba']);
@@ -53,11 +53,13 @@ export function tkReviewAt(x: RsTask): { t: string; now: boolean } {
 export function tkCol(x: RsTask): TkCol {
   if (x.st === 'done' || x.st === 'no') return 'done';
   if (tkReady(x) || tkAsking(x)) return 'wait';
+  if (x.st === 'took' && x.proof?.st === 'wait') return 'check';
   if (x.st === 'took') return 'work';
   return 'wait';
 }
 export const tkAge = (x: RsTask, now = Date.now()) => Math.floor((now - Date.parse(x.sent || x.at)) / DAY);
-export const tkStuck = (x: RsTask, now = Date.now()) => (x.st === 'ok' || x.st === 'took') && !tkLater(x) && !tkAsking(x) && tkAge(x, now) >= STUCK_DAYS;
+/** Late: the date passed (20.12.2026, «Готово = проверено»); the old tasks without a date after 3 days, as before. */
+export const tkStuck = (x: RsTask, now = Date.now()) => (x.st === 'ok' || x.st === 'took') && x.to !== 'owner' && !tkLater(x) && !tkAsking(x) && (x.due ? Date.parse(x.due) < now : tkAge(x, now) >= STUCK_DAYS);
 const amsDay = (t: number | string) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
 const doneAt = (x: RsTask) => x.done || x.ans_at || x.at;
 /** Done today (Amsterdam day) — for «Сделано сегодня». */
@@ -67,9 +69,9 @@ export const tkDoneRecent = (x: RsTask) => tkCol(x) === 'done' && Date.now() - D
 /** A task is shown in a column (closed ones only for 30 days, put-off ones not at all). */
 export const tkShown = (x: RsTask) => !tkLater(x) && (tkCol(x) !== 'done' || tkDoneRecent(x));
 
-export interface TkCounts { wait: number; work: number; done: number; today: number; stuck: number }
+export interface TkCounts { wait: number; work: number; check: number; done: number; today: number; stuck: number }
 export function tkCounts(xs: RsTask[]): TkCounts {
-  const c: TkCounts = { wait: 0, work: 0, done: 0, today: 0, stuck: 0 };
+  const c: TkCounts = { wait: 0, work: 0, check: 0, done: 0, today: 0, stuck: 0 };
   for (const x of xs) {
     if (!tkShown(x)) continue;
     c[tkCol(x)]++;
@@ -114,7 +116,11 @@ export function tkWhere(x: RsTask): { t: string; tone: TkTone } {
   const tone = (t: TkTone): TkTone => (tkStuck(x) ? 'bad' : t);
   if (x.st === 'no') return { t: `Не надо${x.by ? ` · ${x.by}` : ''}`, tone: 'gray' };
   if (x.st === 'done' && tkLive(x)) return { t: `✓ На сайте${x.pr?.live_at ? ` · ${tkWhen(x.pr.live_at)}` : ''}`, tone: 'ok' };
+  if (x.st === 'done' && x.proof?.st === 'part') return { t: `◐ Частично: ${x.proof.note || x.res || 'сделано не всё'}${x.proof.rest ? ' · остаток стал новой задачей' : ''}`, tone: 'ok' };
+  if (x.st === 'done' && x.proof?.st === 'ok') return { t: `✓ Проверено: ${x.proof.note || x.res || 'сделано'}${x.done ? ` · ${tkWhen(x.done)}` : ''}`, tone: 'ok' };
   if (x.st === 'done') return { t: `✓ ${x.res || x.by || 'Сделано'}${x.done ? ` · ${tkWhen(x.done)}` : ''}`, tone: 'ok' };
+  if (x.proof?.st === 'wait' && x.st === 'took') return { t: `⏱ ${n} ${she ? 'сделала' : 'сделал'}, проверяю: ${TK_KIND_RU[tkKind(x)]}`, tone: tone('ok') };
+  if (x.proof?.st === 'fail' && (x.st === 'ok' || x.st === 'took')) return { t: `↩ Не подтвердилось: ${x.proof.note || ''} · вернул ${RS_GEN[x.to] ?? n}`, tone: 'bad' };
   if (tkLater(x)) return { t: `Отложено до ${tkWhen(x.later)}`, tone: 'gray' };
   if (x.st === 'new') return { t: '✋ Черновик Рашида: ждёт твоего «Отправить»', tone: 'me' };
   if (x.to === 'owner') return { t: '✋ Ждёт тебя в «Решить»', tone: tone('me') };
@@ -175,6 +181,10 @@ export function tkPath(x: RsTask): TkStep[] {
       return out;
     }
   }
+  if (x.proof?.st === 'fail') out.push({ t: 'Проверка не подтвердила', sub: x.proof.note, at: x.proof.at, k: 'done' });
+  if (x.lad && x.lad >= 2 && x.lad_at) out.push({ t: x.lad >= 3 ? 'Хадиджа спросила тебя: срок прошёл 2 дня назад' : 'Хадиджа спросила, что мешает', at: x.lad_at, k: 'done' });
+  if (x.st === 'done' && x.proof?.st === 'ok') { out.push({ t: 'Проверено ✓', sub: x.proof.note, at: x.proof.at || x.done, k: 'done' }); return out; }
+  if (x.st === 'done' && x.proof?.st === 'part') { out.push({ t: 'Частично', sub: `${x.proof.note || ''}${x.proof.rest ? ' · остаток стал новой задачей' : ''}`, at: x.proof.at, k: 'done' }); return out; }
   if (x.st === 'done') { out.push({ t: 'Сделано', sub: x.res || x.by, at: x.done, k: 'done' }); return out; }
   if (x.st === 'no') { out.push({ t: 'Не надо', sub: x.by, at: x.done, k: 'done' }); return out; }
   out.push({ t: tkWhere(x).t.replace(/^[⏱✋✓]\s*/, ''), sub: 'сейчас', k: 'now' });
@@ -185,6 +195,62 @@ export function tkPath(x: RsTask): TkStep[] {
     out.push({ t: 'Тестовая ссылка тебе', k: 'next' }, { t: 'На сайте', sub: 'после «Выложить», закроется само', k: 'next' });
     if (x.to === 'hakim' && (x.from || '').startsWith('rashid')) out.push({ t: 'Рашид проверит в Google и закроет сам', sub: 'через 2–5 дней', k: 'next' });
   } else if (x.st === 'ok' && rsAnswerable(x)) out.push({ t: 'Ответ придёт тебе через Хадиджу', k: 'next' });
-  if (tkStuck(x)) out.push({ t: `Хадиджа напомнит в вечерней сводке: без движения ${tkAge(x)} дн.`, k: 'next' });
+  if (x.proof?.st === 'wait') out.push({ t: 'Проверка сайтом', sub: TK_KIND_RU[tkKind(x)], k: 'next' }, { t: 'Готово ✓, закроется само', k: 'next' });
+  const due = tkDue(x);
+  if (due && due.tone !== 'r') out.push({ t: due.t.replace(/^срок /, 'Срок: '), sub: 'в срок напомнит себе сам, +1 день Хадиджа, +2 дня карточка тебе', k: 'next' });
+  else if (tkStuck(x)) out.push({ t: x.due ? `${due?.t[0].toUpperCase()}${due?.t.slice(1)}: ${(x.lad || 0) >= 3 ? 'карточка у тебя' : 'Хадиджа спросит, что мешает; через 2 дня карточка тебе'}` : `Хадиджа напомнит в вечерней сводке: без движения ${tkAge(x)} дн.`, k: 'next' });
   return out;
+}
+
+// ===== «Готово = проверено» (20.12.2026, mockup /mnt/project-files/team-done approved by Ильгиз «Утверждаю») =====
+// The same kinds and days as api/_task_check.js (DUE, KIND_RU, taskKind).
+export type TkKind = 'page' | 'post' | 'news' | 'mail' | 'code' | 'links' | 'answer';
+export const TK_DUE: Record<TkKind, number> = { page: 2, post: 1, news: 1, mail: 1, code: 3, links: 2, answer: 1 };
+export const TK_KIND_RU: Record<TkKind, string> = { page: 'страница открывается и есть в sitemap', post: 'у поста есть ссылка в каждой его сети', news: 'новость вышла', mail: 'черновик письма лежит у Амина', code: 'PR дошёл до «На сайте ✓»', links: 'ссылка стоит на странице', answer: 'ответ есть и он не «частично»' };
+export function tkKind(x: RsTask): TkKind {
+  if (x.code || x.pr || (x.to === 'hakim' && /нужен код/i.test(x.t || ''))) return 'code';
+  if (x.mail) return 'mail';
+  if (x.to === 'safir' && (x.item || /\b(пост|ролик|видео|reel)/i.test(x.t || ''))) return 'post';
+  if (x.to === 'khabar') return 'news';
+  if (x.to === 'blog' || (x.to === 'rashid' && x.url)) return 'page';
+  if ((x.to === 'rashid' || x.to === 'hakim') && /ссылк/i.test(x.t || '')) return 'links';
+  return 'answer';
+}
+const shortDay = (t: number) => new Date(t).toLocaleDateString('ru-RU', { timeZone: 'Europe/Amsterdam', weekday: 'short', day: '2-digit', month: '2-digit' });
+/** The date chip of an open task: «срок вт, 22.12» / «сегодня» / «завтра» / «просрочено 2 дн». null when closed or none. */
+export function tkDue(x: RsTask, now = Date.now()): { t: string; tone: 'ok' | 'w' | 'r' } | null {
+  if (!x.due || (x.st !== 'ok' && x.st !== 'took') || x.to === 'owner') return null;
+  const d = Date.parse(x.due);
+  if (d < now) { const n = Math.max(1, Math.floor((now - d) / DAY)); return { t: `просрочено ${n} дн`, tone: 'r' }; }
+  if (amsDay(d) === amsDay(now)) return { t: 'срок сегодня', tone: 'w' };
+  if (amsDay(d) === amsDay(now + DAY)) return { t: 'срок завтра', tone: 'w' };
+  return { t: `срок ${shortDay(d)}`, tone: 'ok' };
+}
+/** Move the date by `days` from now (or from the date, if it is later): the owner's «+1 день» / «Продлить на 2 дня». */
+export const tkMoveDue = (x: RsTask, days: number, now = Date.now()): Partial<RsTask> => ({ due: new Date(Math.max(now, Date.parse(x.due || '') || now) + days * DAY).toISOString(), lad: 0, redo: undefined });
+/** Хадиджа's card «Срок прошёл 2 дня назад»: the owner's button → the change of the task. */
+export function tkDueAnswer(x: RsTask, ans: string, now = Date.now()): Partial<RsTask> {
+  const iso = new Date(now).toISOString();
+  const ask = x.ask ? { ...x.ask, ans, ans_at: iso } : undefined;
+  if (/^снять/i.test(ans) || /^(не надо|нет)$/i.test(ans)) return { ask, st: 'no', by: 'ты снял: срок прошёл' };
+  const give = ans.match(/^Отдать:\s*(.+)$/i);
+  if (give) {
+    const to = (Object.keys(RS_TO) as RsTo[]).find((k) => RS_TO[k] === give[1].trim() || RS_TO[k]?.endsWith(give[1].trim()));
+    if (to) return { ask, to, st: 'ok', sent: iso, took: undefined, ans: undefined, ans_at: undefined, res: undefined, proof: undefined, lad: 0, redo: undefined, by: `ты отдал от ${RS_GEN[x.to] ?? x.to}`, due: new Date(now + TK_DUE[tkKind({ ...x, to })] * DAY).toISOString() };
+  }
+  return { ask, ...tkMoveDue(x, 2, now) };
+}
+export const tkProofOk = (x: RsTask) => x.st === 'done' && (x.proof?.st === 'ok' || x.pr?.st === 'live' || /Google видит|проверено/.test(`${x.by || ''} ${x.res || ''}`));
+/** «Честный счёт недели»: per assistant, 7 days — checked ✓, not confirmed, late. */
+export interface TkScore { to: RsTo; ok: number; fail: number; late: number }
+export function tkScore(xs: RsTask[], now = Date.now()): TkScore[] {
+  const by = new Map<RsTo, TkScore>();
+  const row = (to: RsTo) => { if (!by.has(to)) by.set(to, { to, ok: 0, fail: 0, late: 0 }); return by.get(to)!; };
+  for (const x of xs) {
+    if (x.to === 'owner') continue;
+    if (tkProofOk(x) && now - Date.parse(x.done || x.ans_at || x.at) < 7 * DAY) row(x.to).ok++;
+    if (x.proof?.st === 'fail' && now - Date.parse(x.proof.at) < 7 * DAY) row(x.to).fail++;
+    if (tkStuck(x, now) && x.due) row(x.to).late++;
+  }
+  return [...by.values()].sort((a, b) => b.ok - a.ok || b.late - a.late);
 }
