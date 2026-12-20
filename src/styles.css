@@ -12771,3 +12771,17 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .hnd-soon span:nth-child(2) { flex: 1; min-width: 0; } .hnd-soon small { display: block; color: var(--ink-2); font-size: 11.5px; }
 .hnd-tm { font-weight: 800; color: var(--green-2); min-width: 40px; font-size: 12px; }
 .hnd-stop { font: inherit; font-size: 11.5px; font-weight: 800; color: #b23a22; border: 1.5px solid #b23a22; background: none; border-radius: 8px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+
+/* ---------- «Готово = проверено» (20.12.2026, src/components/TeamTasks.tsx DueChip / DueEdit / WeekScore) ---------- */
+.tkd-chip { font-size: 10.5px; font-weight: 800; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+.tkd-chip.ok { background: #dcefe2; color: #1f7a4d; }
+.tkd-chip.w { background: color-mix(in srgb, #d9ad55 28%, var(--surface)); color: color-mix(in srgb, #8a5a00 85%, var(--ink)); }
+.tkd-chip.r { background: #f6dcd6; color: #a2321e; }
+.tkd-edit { display: grid; gap: 6px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 12.5px; }
+.tkd-edit select { flex: 1; min-width: 0; border-radius: 11px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 12.5px; padding: 6px; }
+.tkd-score table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tkd-score th { font-size: 10.5px; color: var(--ink-2); font-weight: 700; text-align: center; padding: 3px; }
+.tkd-score td { padding: 4px; text-align: center; border-top: 1px dashed var(--line); }
+.tkd-score td:first-child { text-align: left; display: flex; align-items: center; gap: 5px; font-weight: 700; }
+.tkd-score td.g { color: var(--green-2); font-weight: 800; } .tkd-score td.b { color: #c0503a; font-weight: 800; }
+@container (min-width: 640px) { .tk-kb.tk-kb-5 { --tk-kb-n: 5; } }

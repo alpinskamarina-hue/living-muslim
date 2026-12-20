@@ -14,6 +14,7 @@ import { pausedNow, pauseText, NOM } from './_pause.js';
 import { taskRules } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
 import { HANDS, handsRun } from './_hands.js';
+import { KIND_RU, partialAns, pathOf, redoText, taskKind } from './_task_check.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -125,7 +126,8 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   if (p) return res.status(423).json({ error: 'paused', text: `${NOM[x.to]} ${pauseText(p)}. Включи в Штабе → Команда.` });
 
   const facts = await liveChecks(x.to, `${x.t} ${x.why || ''}`);
-  if (b.nudge) facts.recheck = `Эта задача у тебя «В работе» больше суток без движения (взял ${String(x.took || x.sent || '').slice(0, 10)}). Проверь заново по своим данным: что изменилось, что мешает и нужен ли шаг Ильгиза. Прошлый ответ: ${String(x.ans || '').slice(0, 600)}`;
+  if (x.redo) facts.recheck = `${redoText(x)} Прошлый ответ: ${String(x.ans || '').slice(0, 600)}`;
+  else if (b.nudge) facts.recheck = `Эта задача у тебя «В работе» больше суток без движения (взял ${String(x.took || x.sent || '').slice(0, 10)}). Проверь заново по своим данным: что изменилось, что мешает и нужен ли шаг Ильгиза. Прошлый ответ: ${String(x.ans || '').slice(0, 600)}`;
   // Хаким sees the open technical tasks, to say «ДУБЛЬ: <id>» instead of a second Claude task (09.12.2026).
   if (x.to === 'hakim') facts.open_tasks = view.tasks.list.filter((y) => y.id !== id && (y.code || y.to === 'hakim') && (y.st === 'ok' || y.st === 'took')).slice(0, 25).map((y) => ({ id: y.id, to: y.to, t: String(y.t || '').slice(0, 200), st: y.st, to_claude: !!y.code }));
   // «Руки» (20.12.2026, api/_hands.js): first the assistant does what it can with its own tools (up to 4 steps), then
@@ -184,12 +186,16 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
       }
       return y;
     }
-    const base = { ...y, ans, ans_at: iso, ...(hands.steps.length ? { steps: hands.steps.slice(0, 8) } : {}) };
+    const base = { ...y, ans, ans_at: iso, redo: undefined, ...(hands.steps.length ? { steps: hands.steps.slice(0, 8) } : {}) };
     if (code) return { ...base, st: 'took', took: y.took || iso, code: true, by: 'ответил и передал Claude в ближайший разбор' };
     if (dup) return { ...base, st: 'done', done: iso, code: false, dup, by: `дубль задачи ${dup}`, res: firstLine(ans) };
     if (toHakim) return { ...base, st: 'took', took: y.took || iso, code: false, hakim: hid, by: `${she ? 'ответила и передала' : 'ответил и передал'} Хакиму: нужен код` };
     if (accept) return { ...base, st: 'took', took: y.took || iso, code: false, by: 'ответил, ждёт твоего «Принять»' };
-    return { ...base, st: 'done', done: iso, code: false, by: `${she ? 'ответила' : 'ответил'} сам${she ? 'а' : ''}`, res: firstLine(ans) };
+    // «Готово = проверено» (20.12, api/_task_check.js): a page or a post is «done» only after the check of the site;
+    // «частично» / «не умею» is not «done» by the answer — the 5-minute pass splits it into the done part and the rest.
+    const kind = taskKind(y);
+    if (((kind === 'page' && pathOf(y)) || (kind === 'post' && y.item)) && !partialAns(ans)) return { ...base, st: 'took', took: y.took || iso, code: false, by: `${she ? 'сделала' : 'сделал'}, проверяю: ${KIND_RU[kind]}`, res: firstLine(ans), proof: { st: 'wait', at: '' } };
+    return { ...base, st: 'done', done: iso, code: false, by: `${she ? 'ответила' : 'ответил'} сам${she ? 'а' : ''}`, res: firstLine(ans), ...(partialAns(ans) ? {} : { proof: { st: 'ok', note: 'ответ есть', at: iso } }) };
   });
   if (toHakim) {
     const t = String(x.t || '').replace(/\s+/g, ' ');
@@ -206,5 +212,6 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     const name = NOM[x.to] || x.to;
     await notify(secret, `${name} ${she ? 'ответила' : 'ответил'} на задачу`, `${firstLine(ans)}${code ? ' Хаким передал Claude.' : toHakim ? ' Передано Хакиму.' : dup ? ' Такая задача уже есть.' : accept ? ' Ждёт твоего «Принять».' : ''}`, { agent: x.to, kind: 'answer', url: `/app/?go=${x.to === 'katiba' ? 'katiba' : x.to}` }).catch(() => 0);
   }
-  return res.status(200).json({ ans, st: code || accept || toHakim ? 'took' : 'done', code, accept, hakim: hid || undefined, dup: dup || undefined, steps: hands.steps.length ? hands.steps : undefined });
+  const mine = list.find((y) => y.id === id);
+  return res.status(200).json({ ans, st: mine?.st || (code || accept || toHakim ? 'took' : 'done'), proof: mine?.proof, code, accept, hakim: hid || undefined, dup: dup || undefined, steps: hands.steps.length ? hands.steps : undefined });
 }

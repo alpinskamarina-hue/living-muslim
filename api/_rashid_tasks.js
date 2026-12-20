@@ -113,13 +113,14 @@ export async function teamTasksSave(secret, list) {
 /** Хадиджа's line about stuck tasks: sent (or taken) more than 3 days ago and not done. '' when none. */
 export function stuckLine(list, now = Date.now()) {
   const days = (x) => Math.floor((now - Date.parse(x.sent || x.at || 0)) / 86400000);
-  const stuck = (list || []).filter((x) => (x.st === 'ok' || x.st === 'took') && days(x) >= 3).sort((a, b) => days(b) - days(a));
+  // «Готово = проверено» (20.12): a task with a date is late when the date passed; the old ones without a date after 3 days.
+  const stuck = (list || []).filter((x) => (x.st === 'ok' || x.st === 'took') && x.to !== 'owner' && (x.due ? Date.parse(x.due) < now : days(x) >= 3)).sort((a, b) => days(b) - days(a));
   if (!stuck.length) return '';
   const by = {};
   for (const x of stuck) by[x.to] = (by[x.to] || 0) + 1;
   const old = stuck[0];
   const t = String(old.t || '').replace(/\s+/g, ' ');
-  return `Задачи зависли (больше 3 дней): ${Object.entries(by).map(([k, n]) => `${TASK_NAME[k] || k} ${n}`).join(', ')}. Дольше всех: «${t.length > 90 ? `${t.slice(0, 90)}…` : t}» (${TASK_NAME[old.to] || old.to}, ${days(old)} дн., ${old.st === 'took' ? 'взял, не сделал' : 'ещё не взял'}). Все на доске: Штаб → Команда → «Доска задач».`;
+  return `Задачи просрочены: ${Object.entries(by).map(([k, n]) => `${TASK_NAME[k] || k} ${n}`).join(', ')}. Дольше всех: «${t.length > 90 ? `${t.slice(0, 90)}…` : t}» (${TASK_NAME[old.to] || old.to}, ${days(old)} дн., ${old.st === 'took' ? 'взял, не сделал' : 'ещё не взял'}). Все на доске: Штаб → Команда → «Доска задач».`;
 }
 
 /**

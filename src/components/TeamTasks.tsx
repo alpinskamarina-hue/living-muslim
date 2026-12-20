@@ -8,7 +8,7 @@ import { AskBlock } from './TaskAsk';
 import { orderPost } from '../katibaOrder';
 import { rashidAccept } from '../rashidAccept';
 import { RS_GEN, RS_TO, rsAnswerable, rsTaskRun, rsTaskShip, rsTasksAdd, rsTasksPatch, type RashidState, type RsTask, type RsTo } from '../rashid';
-import { TK_AGENTS, TK_COL, tkAll, tkCol, tkCounts, tkDoneToday, tkFor, tkFrom, tkFromFace, tkLive, tkLiveUrl, tkPath, tkPrevUrl, tkReady, tkShipping, tkShown, tkStuck, tkWhen, tkWhere, tkAsking, type TkCol } from '../teamTasks';
+import { TK_AGENTS, TK_COL, tkAll, tkCol, tkCounts, tkDoneToday, tkFor, tkFrom, tkFromFace, tkLive, tkLiveUrl, tkPath, tkPrevUrl, tkReady, tkShipping, tkShown, tkStuck, tkWhen, tkWhere, tkAsking, tkDue, tkMoveDue, tkScore, TK_DUE, tkKind, type TkCol, type TkCounts } from '../teamTasks';
 import type { HakimState } from './AdminHakim';
 import type { KatibaData } from './AdminKatiba';
 import type { BlogData } from './AdminBlogReview';
@@ -225,6 +225,7 @@ function TaskCard({ x, showTo, onOpen, reload, mini }: { x: RsTask; showTo?: boo
         {showTo ? <>{isTo(x.to) && x.to !== 'owner' && x.to !== 'blog' ? <TeamFace id={x.to} size={22} /> : null}<b>{NAME[x.to] ?? x.to}</b><i>← {tkFrom(x.from).replace(/^ты, /, 'от тебя, ')}</i></>
           : <>{f && <TeamFace id={f} size={22} />}<i>от: {tkFrom(x.from)}</i></>}
         <i>· {col === 'done' ? tkWhen(x.pr?.live_at || x.done || x.ans_at || x.at) : tkFor(x)}</i>
+        <DueChip x={x} />
         {!mini && <span className={`tk-st ${stc}`}>{st}</span>}
       </span>
       <span className="tk-t">{x.t}</span>
@@ -233,6 +234,47 @@ function TaskCard({ x, showTo, onOpen, reload, mini }: { x: RsTask; showTo?: boo
       <AskBlock x={x} reload={reload} mini={mini} />
       <PrBlock x={x} reload={reload} mini={mini} />
       <Where x={x} />
+    </div>
+  );
+}
+
+/** «Готово = проверено» (20.12.2026): the date of an open task, green / gold / red. */
+function DueChip({ x }: { x: RsTask }) {
+  const d = tkDue(x);
+  return d ? <span className={`tkd-chip ${d.tone}`}>{d.t}</span> : null;
+}
+
+/** On the open task: move the date, give it to another one (mockup screen 5 «Срок можно поменять»). */
+function DueEdit({ x, reload }: { x: RsTask; reload: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const save = async (p: Partial<RsTask>) => { setBusy(true); try { await rsTasksPatch({ [x.id]: p }); } catch { alert('Не сохранилось.'); } setBusy(false); reload(); };
+  if ((x.st !== 'ok' && x.st !== 'took') || x.to === 'owner' || x.code || x.pr) return null;
+  return (
+    <div className="tkd-edit">
+      <span>Хозяин: <b>{NAME[x.to] ?? x.to}</b> · {tkDue(x)?.t || 'срок не задан'}</span>
+      <div className="kt-acts tk-acts">
+        <button type="button" disabled={busy} onClick={() => void save(tkMoveDue(x, 1))}>+1 день</button>
+        <button type="button" disabled={busy} onClick={() => void save(tkMoveDue(x, 3))}>+3 дня</button>
+        <select aria-label="Отдать другому" disabled={busy} value="" onChange={(e) => { const to = e.target.value as RsTo; if (to) void save({ to, st: 'ok', took: undefined, ans: undefined, ans_at: undefined, res: undefined, proof: undefined, lad: 0, redo: undefined, by: `ты отдал от ${RS_GEN[x.to] ?? x.to}`, due: new Date(Date.now() + TK_DUE[tkKind({ ...x, to })] * 86400000).toISOString() }); }}>
+          <option value="">Отдать другому…</option>
+          {TK_AGENTS.filter((k) => k !== x.to).map((k) => <option key={k} value={k}>{NAME[k] ?? k}</option>)}
+        </select>
+      </div>
+    </div>
+  );
+}
+
+/** «Честный счёт недели» (mockup screen 6): only what the check confirmed. */
+function WeekScore({ xs }: { xs: RsTask[] }) {
+  const rows = tkScore(xs).filter((r) => r.ok || r.fail || r.late);
+  if (!rows.length) return null;
+  return (
+    <div className="tkd-score">
+      <div className="hq-sec"><span>Неделя · считается только проверенное</span></div>
+      <table>
+        <thead><tr><th /><th>проверено ✓</th><th>не подтв.</th><th>просрочено</th></tr></thead>
+        <tbody>{rows.map((r) => <tr key={r.to}><td>{isTo(r.to) && r.to !== 'blog' ? <TeamFace id={r.to} size={18} /> : null}{NAME[r.to] ?? r.to}</td><td className="g">{r.ok}</td><td className={r.fail ? 'b' : ''}>{r.fail}</td><td className={r.late ? 'b' : ''}>{r.late}</td></tr>)}</tbody>
+      </table>
     </div>
   );
 }
@@ -310,6 +352,7 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
         {x.url && <a className="tk-why" href={x.url.startsWith('http') ? x.url : `https://living-muslim.app${x.url}`} target="_blank" rel="noreferrer">{x.url}</a>}
       </div>
       {x.ask && <AskBlock x={x} reload={reload} />}
+      <DueEdit x={x} reload={reload} />
       <div className="hq-sec"><span>Путь задачи</span></div>
       <div className="tk-path">
         {tkPath(x).map((s, i) => (
@@ -340,10 +383,10 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
   );
 }
 
-function Seg({ c, on, set }: { c: { wait: number; work: number; done: number }; on: TkCol; set: (k: TkCol) => void }) {
+function Seg({ c, on, set }: { c: TkCounts; on: TkCol; set: (k: TkCol) => void }) {
   return (
     <div className="tk-seg" role="tablist">
-      {(['wait', 'work', 'done'] as TkCol[]).map((k) => (
+      {(['wait', 'work', 'check', 'done'] as TkCol[]).filter((k) => k !== 'check' || c.check > 0 || on === 'check').map((k) => (
         <button key={k} type="button" role="tab" aria-selected={on === k} onClick={() => set(k)}><b>{c[k]}</b>{TK_COL[k]}</button>
       ))}
     </div>
@@ -470,8 +513,8 @@ export function AgentTasks({ id, d, reload }: { id: string; d: TkData; reload: (
     <div className="tk-room">
       {id === 'khadija' ? (
         <>
-          <div className="hq-sec"><span>Слежу: зависли дольше 3 дней</span><i>{mine.length}</i></div>
-          {!mine.length && <p className="tiny">Ничего не зависло, альхамдулиллях. Если задача стоит дольше 3 дней, напишу в вечерней сводке.</p>}
+          <div className="hq-sec"><span>Слежу: срок прошёл</span><i>{mine.length}</i></div>
+          {!mine.length && <p className="tiny">Ничего не просрочено, альхамдулиллях. Через сутки после срока спрошу хозяина, что мешает; через 2 дня принесу тебе одну карточку.</p>}
           {mine.map((y) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} reload={reload} />)}
         </>
       ) : !isTo(id) ? null : (
@@ -486,11 +529,12 @@ export function AgentTasks({ id, d, reload }: { id: string; d: TkData; reload: (
             return <Kanban start={col} card={kcard} cols={[
               { k: 'wait', name: 'Ждёт', tone: 'me', n: c.wait, xs: byCol(mine, 'wait'), empty: 'Новых задач нет' },
               { k: 'work', name: 'В работе', n: c.work, xs: byCol(mine, 'work'), empty: 'Ничего не в работе' },
-              { k: 'done', name: 'Сделано', tone: 'ok', n: c.done, xs: shown, empty: 'За 30 дней закрытых нет', foot: <DoneFoot older={done.filter((y) => !shown.includes(y))} card={kcard} label="Раньше, за 30 дней" /> },
+              { k: 'check', name: 'Проверяю', n: c.check, xs: byCol(mine, 'check'), empty: 'Нечего проверять' },
+              { k: 'done', name: 'Готово ✓', tone: 'ok', n: c.done, xs: shown, empty: 'За 30 дней закрытых нет', foot: <DoneFoot older={done.filter((y) => !shown.includes(y))} card={kcard} label="Раньше, за 30 дней" /> },
             ]} />;
           })() : <>
             <Seg c={c} on={col} set={setCol} />
-            {!list.length && <p className="tiny">{col === 'wait' ? 'Новых задач нет.' : col === 'work' ? 'Сейчас ничего не в работе.' : 'За 30 дней закрытых задач нет.'}</p>}
+            {!list.length && <p className="tiny">{col === 'wait' ? 'Новых задач нет.' : col === 'work' ? 'Сейчас ничего не в работе.' : col === 'check' ? 'Проверять нечего.' : 'За 30 дней закрытых задач нет.'}</p>}
             {list.map((y) => <TaskCard key={y.id} x={y} onOpen={() => setOpen(y.id)} reload={reload} />)}
           </>}
 
@@ -521,6 +565,7 @@ export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => vo
   const stuck = xs.filter((y) => tkStuck(y));
   const wait = byCol(xs, 'wait').filter((y) => !tkStuck(y));
   const work = byCol(xs, 'work').filter((y) => !tkStuck(y));
+  const check = byCol(xs, 'check').filter((y) => !tkStuck(y));
   const today = byCol(xs, 'done').filter(tkDoneToday);
   const older = byCol(xs, 'done').filter((y) => !tkDoneToday(y));
   const card = (y: RsTask) => <TaskCard key={y.id} x={y} showTo onOpen={() => setOpen(y.id)} reload={reload} />;
@@ -538,26 +583,29 @@ export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => vo
       </div>
       <div className="tk-view-row"><ViewToggle v={view} set={setView} /></div>
       {view === 'list' && <div className="tk-kp">
-        <div className="bad"><b>{c.stuck}</b><small>Зависло</small></div>
+        <div className="bad"><b>{c.stuck}</b><small>Просрочено</small></div>
         <div className="me"><b>{c.wait}</b><small>Ждёт</small></div>
-        <div><b>{c.work}</b><small>В работе</small></div>
+        <div><b>{c.work + c.check}</b><small>В работе</small></div>
         <div className="ok"><b>{c.today}</b><small>Сделано сегодня</small></div>
       </div>}
+      {!who && <WeekScore xs={all} />}
       <AskTop xs={xs.filter(tkAsking)} reload={reload} open={setOpen} />
       <ReadyBlock xs={ready} reload={reload} open={setOpen} />
       <button type="button" className="hq-add" onClick={() => setAdd(!add)}>{add ? '▴ Свернуть' : '+ Задача'}</button>
       {add && <NewTask to={who && isTo(who) && who !== 'owner' ? who : null} onDone={() => { setAdd(false); reload(); }} />}
       {who && who !== 'khadija' && <button type="button" className="link-btn" onClick={() => openRoom(who)}>Открыть комнату: {NAME[who]} ›</button>}
       {view === 'kb' && xs.length > 0 && <Kanban card={mcard} start={stuck.length ? 'stuck' : wait.length ? 'wait' : work.length ? 'work' : 'done'} cols={[
-        { k: 'stuck', name: 'Зависло', tone: 'bad', n: stuck.length, xs: stuck, empty: 'Ничего не зависло', foot: stuck.length ? <p className="tk-kb-empty">дольше 3 дней · Хадиджа напомнит в 20:00</p> : null },
+        { k: 'stuck', name: 'Просрочено', tone: 'bad', n: stuck.length, xs: stuck, empty: 'Ничего не просрочено', foot: stuck.length ? <p className="tk-kb-empty">+1 день Хадиджа спросит хозяина · +2 дня карточка тебе</p> : null },
         { k: 'wait', name: 'Ждёт', tone: 'me', n: wait.length, xs: wait, empty: 'Новых задач нет' },
         { k: 'work', name: 'В работе', n: work.length, xs: work, empty: 'Ничего не в работе' },
-        { k: 'done', name: 'Сделано', tone: 'ok', n: today.length, xs: today, empty: 'Сегодня пока ничего', foot: <DoneFoot older={older} card={mcard} label="Раньше, за 30 дней" /> },
+        { k: 'check', name: 'Проверяю', n: check.length, xs: check, empty: 'Нечего проверять' },
+        { k: 'done', name: 'Готово ✓', tone: 'ok', n: today.length, xs: today, empty: 'Сегодня пока ничего', foot: <DoneFoot older={older} card={mcard} label="Раньше, за 30 дней" /> },
       ]} />}
-      {view === 'list' && stuck.length > 0 && <><div className="hq-sec tk-bad"><span>Зависло · дольше 3 дней</span><i>Хадиджа напомнит в 20:00</i></div>{stuck.map(card)}</>}
+      {view === 'list' && stuck.length > 0 && <><div className="hq-sec tk-bad"><span>Просрочено</span><i>+1 день Хадиджа · +2 дня тебе</i></div>{stuck.map(card)}</>}
       {view === 'list' && wait.length > 0 && <><div className="hq-sec"><span>Ждёт</span><i>{wait.length}</i></div>{wait.map(card)}</>}
       {view === 'list' && work.length > 0 && <><div className="hq-sec"><span>В работе</span><i>{work.length}</i></div>{work.map(card)}</>}
-      {view === 'list' && today.length > 0 && <><div className="hq-sec"><span>Сделано сегодня</span><i>{today.length}</i></div>{today.map(card)}</>}
+      {view === 'list' && check.length > 0 && <><div className="hq-sec"><span>Проверяю</span><i>{check.length}</i></div>{check.map(card)}</>}
+      {view === 'list' && today.length > 0 && <><div className="hq-sec"><span>Готово сегодня</span><i>{today.length}</i></div>{today.map(card)}</>}
       {view === 'list' && older.length > 0 && <button type="button" className="link-btn" onClick={() => setDoneAll(!doneAll)}>{doneAll ? '▾' : '▸'} Сделано раньше, за 30 дней: {older.length}</button>}
       {view === 'list' && doneAll && older.map(card)}
       {!xs.length && <p className="tiny">{who ? `У ${RS_GEN[who as RsTo] ?? NAME[who]} задач нет.` : 'Задач пока нет.'}</p>}

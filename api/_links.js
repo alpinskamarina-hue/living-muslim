@@ -11,6 +11,7 @@ import { taskRun, answerable } from './_task_run.js';
 import { aiClient } from './_aicost.js';
 import { handsBlogRound } from './_hands.js';
 import { teamTrustTick } from './_team_trust.js';
+import { taskCheckTick } from './_task_check.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -39,7 +40,11 @@ export async function linksAnswer(secret, oidc) {
     || list.filter((y) => y.st === 'took' && !y.code && !y.hakim && !/Принять/.test(y.by || '') && answerable(y) && (y.nudge || 0) < 2
       && now - Date.parse(y.nudge_at || y.ans_at || y.took || y.sent || y.at || 0) > 86400000 && now - Date.parse(y.sent || y.at || 0) < 14 * 86400000
       && !(y.try_at && now - Date.parse(y.try_at) < 6 * 3600000))
-      .map((y) => ({ ...y, again: true }))[0];
+      .map((y) => ({ ...y, again: true }))[0]
+    // «Готово = проверено» (20.12, api/_task_check.js): the date passed (redo 1), +1 day Хадиджа asks (2), the check of
+    // the site did not confirm «сделал» (3) → the owner runs it again with these words.
+    || list.filter((y) => y.redo && (y.st === 'ok' || y.st === 'took') && !y.code && !y.hakim && answerable(y) && !(y.try_at && now - Date.parse(y.try_at) < 6 * 3600000))
+      .map((y) => ({ ...y, again: true, redoRun: true }))[0];
   if (!x) return 'none';
   svcUse(secret);
   const AI = Object.fromEntries(['hakim', 'rashid', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim', 'hq'].map((k) => [k, aiClient(k)]));
@@ -51,7 +56,7 @@ export async function linksAnswer(secret, oidc) {
     if (fresh) await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: fresh.map((y) => (y.id === x.id ? { ...y, try_at: new Date().toISOString() } : y)) } }], p_st: {} }).catch(() => {});
     return `answer ${x.to} ${res.code} ${res.body?.error || ''}`.trim();
   }
-  if (x.again) {
+  if (x.again && !x.redoRun) {
     const fresh = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null))?.tasks?.list;
     if (fresh) await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: fresh.map((y) => (y.id === x.id ? { ...y, nudge: (x.nudge || 0) + 1, nudge_at: new Date().toISOString() } : y)) } }], p_st: {} }).catch(() => {});
     return `rechecked ${x.to} ${x.id}`;
@@ -121,6 +126,8 @@ export async function linksCron(secret, oidc, mm) {
   const ams = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
   // «Доверие по риску» (20.12.2026, api/_team_trust.js): what is safe goes out by itself, every 5 minutes
   if (mm % 5 === 2) out.push(await teamTrustTick(secret).catch((e) => `trust error: ${String(e?.message || e).slice(0, 100)}`));
+  // «Готово = проверено» (20.12): dates, the check of the site, «частично» split, the ladder of late tasks.
+  if (mm % 5 === 4) out.push(await taskCheckTick(secret, process.env.ANTHROPIC_API_KEY ? aiClient('hq') : null).catch((e) => `check error: ${String(e?.message || e).slice(0, 100)}`));
   if (ams === '10:41') { svcUse(secret); out.push(await handsBlogRound(secret, aiClient('rashid'), oidc).catch((e) => `blog error: ${String(e?.message || e).slice(0, 100)}`)); }
   return out.join('; ') || 'skip';
 }

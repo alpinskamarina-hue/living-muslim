@@ -5,7 +5,7 @@
 // review (07:37 or 18:07, api/_rashid_tasks.js claudeTasks). «Не надо» closes the task at once.
 import { useState } from 'react';
 import { rsTasksPatch, type RsTask } from '../rashid';
-import { tkAskNo, tkAskOpts, tkAsking, tkReviewAt } from '../teamTasks';
+import { tkAskNo, tkAskOpts, tkAsking, tkDueAnswer, tkReviewAt } from '../teamTasks';
 
 export function AskBlock({ x, reload, mini }: { x: RsTask; reload: () => void; mini?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -24,6 +24,11 @@ export function AskBlock({ x, reload, mini }: { x: RsTask; reload: () => void; m
     setBusy(true);
     const iso = new Date().toISOString();
     const no = tkAskNo(t);
+    // «Готово = проверено» (20.12.2026): Хадиджа's card about a late task changes the task itself, not a question to Claude.
+    if (a.kind === 'due') {
+      try { const p = tkDueAnswer(x, t); await rsTasksPatch({ [x.id]: p }); setDone(p.st === 'no' ? 'задача снята' : p.to && p.to !== x.to ? 'отдано' : 'срок продлён'); } catch { alert('Не сохранилось.'); }
+      setBusy(false); setOwn(null); reload(); return;
+    }
     try {
       await rsTasksPatch({ [x.id]: { ask: { ...a, ans: t, ans_at: iso }, ...(no ? { st: 'no', by: 'ты: не надо' } : { code: true }) } });
       setDone(no ? 'задача закрыта' : `${tkReviewAt({ ...x, ask: { ...a, ans: t, ans_at: iso } }).t.replace(/^У Claude · /, 'Claude ')}`);
