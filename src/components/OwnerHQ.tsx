@@ -36,8 +36,9 @@ import { PauseBand, PauseKey, PausePanel, PauseSheet, PauseSummary } from './Tea
 import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
 import { AutoOut, KhabarTrust, ktGoes } from './TeamTrust';
 import { TeamUse } from './TeamUse';
-import { AgentTasks, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
-import { tkAll, tkCounts } from '../teamTasks';
+import { AgentTasks, ReadyBlock, TeamBoard, WhoBusy, agentTaskCount } from './TeamTasks';
+import { tkAll, tkCounts, tkReady } from '../teamTasks';
+import { ShipBadCard, StalePrCard, shipDone } from './TeamShip';
 import { MyTasks } from './MyTasks';
 import { myCount, myLoad, type MyTask } from '../myTasks';
 import { lazyNamed } from '../lazy';
@@ -116,6 +117,15 @@ interface Card { key: string; agent: AgentId; tag: [string, string]; rank: numbe
 
 function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void): Card[] {
   const out: Card[] = [];
+  // Шаг 7: after «Выложить» Хаким found a problem on the site → «Откатить сайт» (api/_ship.js).
+  const sw = d.hakim?.settings?.ship_watch;
+  if (sw?.st === 'bad') out.push({ key: `ship${sw.at}`, agent: 'hakim', tag: ['после выкладки', 'bug'], rank: 0, node: <ShipBadCard w={sw} reload={reload} /> });
+  // Шаг 7: everything Claude made, one card, one link, «Выложить все N».
+  const ready = tkAll(d.rashid).filter(tkReady);
+  if (ready.length) out.push({ key: 'claude-ready', agent: 'hakim', tag: [`Claude сделал ${ready.length}`, 'look'], rank: 2, node: <ReadyBlock xs={ready} reload={reload} open={() => openRoom('hakim', 'tasks')} /> });
+  // Шаг 7: once a week Claude's pull requests older than 7 days.
+  const stale = d.hakim?.settings?.stale_prs || [];
+  if (stale.length) out.push({ key: 'claude-stale', agent: 'hakim', tag: ['старые PR', 'look'], rank: 6, node: <StalePrCard xs={stale} reload={reload} /> });
   // Шаг 6: a link that ran idle (5 in a row, nothing out) waits for «Выключить» / «Ещё неделю».
   for (const [k, e] of Object.entries(d.hakim?.settings?.links_idle || {})) {
     if (e && !e.keep) out.push({ key: `idle${k}`, agent: 'khadija', tag: ['вхолостую', 'bug'], rank: 3, node: <LinkIdleCard st={d.hakim} k={k} reload={reload} /> });
@@ -193,6 +203,7 @@ function doneLine(d: Data): string[] {
   if (told) out.push(`людям сообщили ответ: ${told}`);
   const live = (d.blog?.list ?? []).filter((a) => a.live_at && Date.parse(a.live_at) > day).length;
   if (live) out.push(`статей вышло: ${live}`);
+  out.push(...shipDone(d.hakim?.settings?.ship_watch));
   out.push(...khazinDone(d.khazin));
   out.push(...khabarDone(d.khabar));
   out.push(...bashirDone(d.bashir));

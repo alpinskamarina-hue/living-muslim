@@ -32,6 +32,7 @@ import { rashidOwner } from './_rashid.js';
 import { agentAsk } from './_agent_ask.js';
 import { taskRun } from './_task_run.js';
 import { taskShip } from './_task_pr.js';
+import { siteShip } from './_ship.js';
 import { learnOwner } from './_learn.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
@@ -460,6 +461,7 @@ export default async function handler(req, res) {
   // A task on the team's list: the one it is for answers it by itself, with a fresh check (api/_task_run.js, 08.12.2026).
   // «Выложить» on a task card: merges Claude's pull request (api/_task_pr.js, 09.12.2026).
   if (b.op === 'task_ship') return taskShip(res, b, token);
+  if (b.op === 'site_ship') return siteShip(res, b, token);
   // «Руки помощникам» (20.12.2026): the journal of steps, «Откатить», «Применить», the switches (api/_hands.js)
   if (b.op === 'hands') return handsOwner(res, b, token, process.env.PUSH_SECRET);
   if (b.op === 'task') return taskRun(res, b, token, AI, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);

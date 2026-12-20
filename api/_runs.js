@@ -24,7 +24,7 @@ export const RUN_PARTS = {
   hakim: ['Хаким', 'hakim', false], blog: ['Блог', 'hakim', false], katiba: ['Марьям Катиба', 'katiba', true], amin: ['Амин', 'amin', false],
   khazin: ['Хазин', 'khazin', false], khabar: ['Хабар', 'khabar', false], bashir: ['Башир', 'bashir', false], safir: ['Сафир', 'safir', false],
   kutubi: ['Кутуби', 'kutubi', false], muhtasib: ['Мухтасиб', 'muhtasib', false], uposts: ['Посты «для всех»', 'muhtasib', false],
-  khadija: ['Хадиджа', 'khadija', true], rashid: ['Рашид', 'rashid', false], links: ['Задачи между помощниками', '', false], prs: ['Карточки задач Claude', '', false],
+  khadija: ['Хадиджа', 'khadija', true], rashid: ['Рашид', 'rashid', false], links: ['Задачи между помощниками', '', false], prs: ['Карточки задач Claude', '', false], ship: ['Проверка после выкладки', '', false],
 };
 const TZ = 'Europe/Amsterdam';
 const hm = (d) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);

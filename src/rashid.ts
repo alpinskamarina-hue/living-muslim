@@ -197,6 +197,14 @@ export async function rsTaskShip(prs: number[]): Promise<RsShip> {
     return (await r.json().catch(() => ({ error: 'net' }))) as RsShip;
   } catch { return { error: 'net' }; }
 }
+/** Шаг 7 (api/_ship.js): «Откатить сайт» / «Оставить» after a bad ship, «Закрыть» old pull requests. */
+export async function siteShip(act: 'rollback' | 'keep' | 'close' | 'drop', prs?: number[]): Promise<{ ok?: boolean; closed?: number[]; error?: string }> {
+  const t = await accessToken();
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'site_ship', act, prs }) });
+    return await r.json().catch(() => ({ error: 'net' }));
+  } catch { return { error: 'net' }; }
+}
 /** After «Отправить» of several tasks: each one that can answer does so, one after another, in the background. */
 export function rsTasksAnswer(xs: RsTask[], done?: () => void) {
   const q = xs.filter(rsAnswerable);

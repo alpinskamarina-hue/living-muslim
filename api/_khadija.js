@@ -184,16 +184,20 @@ export function checkedToday(list, day) {
   const n = Object.values(by).reduce((s, v) => s + v, 0);
   return { n, line: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${AGENT_NOM[k] || (k === 'blog' ? 'Блог' : k)} ${v}`).join(', ') };
 }
+/** Шаг 7: tasks Claude made that wait for «Выложить» (test link ready, no note of the owner). */
+export const shipReady = (list) => (list || []).filter((x) => x.pr?.st === 'ready' && !x.pr.note && (x.st === 'ok' || x.st === 'took')).length;
+const shipLine = (n) => (n ? ` Claude сделал ${n}: «Выложить все» в «Решить».` : '');
 /** The pushes of «одно решение»: the morning one decision, the evening 3 lines. */
 export function onePush(slot, wait, urgent, checked) {
   const g = onePick(wait);
   const total = g.reduce((s, x) => s + x.n, 0);
-  if (slot === 'am') return g.length ? `Ас-саляму алейкум, Ильгиз. Одно решение на сегодня: ${oneLine(g[0])}, ${ONE_WHY_SRV[g[0].k] || 'ждёт тебя'}. Остальное подождёт.${urgent ? ` Срочного было: ${urgent}.` : ''}` : `Ас-саляму алейкум, Ильгиз. Сегодня решать нечего, команда работает сама.${urgent ? ` Срочного было: ${urgent}.` : ''}`;
+  const ship = shipLine(checked?.ship || 0);
+  if (slot === 'am') return g.length ? `Ас-саляму алейкум, Ильгиз. Одно решение на сегодня: ${oneLine(g[0])}, ${ONE_WHY_SRV[g[0].k] || 'ждёт тебя'}. Остальное подождёт.${ship}${urgent ? ` Срочного было: ${urgent}.` : ''}` : `Ас-саляму алейкум, Ильгиз. ${ship ? ship.trim() : 'Сегодня решать нечего, команда работает сама.'}${urgent ? ` Срочного было: ${urgent}.` : ''}`;
   return [
     `Проверено ✓ сегодня: ${checked.n}${checked.line ? ` (${checked.line})` : ''}.${checked.links?.n ? ` Связи за неделю: дали ${checked.links.n}, вышло ${checked.links.out}.` : ''}`,
     urgent ? `Срочного было: ${urgent}.` : 'Срочного не было.',
     g.length ? `Ждут тебя ${total}, завтра первым: ${oneLine(g[0])}.` : 'Ничего не ждёт тебя.',
-  ].join(' ');
+  ].join(' ') + ship;
 }
 const ONE_WHY_SRV = { khazin: 'это деньги', fb: 'люди ждут ответа', amin: 'письмо ждёт ответа', muhtasib: 'люди ждут решения', safir: 'к сроку', hakim: 'сайт или сервис', bashir: 'от твоего имени', khabar: 'новость устаревает', katiba: 'пост в главный круг', muallim: 'курс ждёт', rashid: 'шаги недели', kutubi: 'книги на полку' };
 
@@ -215,9 +219,12 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   // Шаг 6: the evening line carries the links of the week, «дали N, вышло M» (api/_link_use.js).
   const lw = Object.values(linkUse(tasks, 7)).reduce((s, u) => ({ n: s.n + u.n, out: s.out + u.out }), { n: 0, out: 0 });
   if (slot === 'pm' && lw.n) g.text += `\nСвязи за неделю: дали ${lw.n} задач, вышло ${lw.out} настоящих вещей.`;
-  if ((cfg.one ?? 1) !== 0) g.push = onePush(slot, d.wait, g.urgent, { ...checkedToday(tasks, a.day), links: lw });
+  const ship = shipReady(tasks);
+  if (ship) g.text += `\n${shipLine(ship).trim()}`;
+  if ((cfg.one ?? 1) !== 0) g.push = onePush(slot, d.wait, g.urgent, { ...checkedToday(tasks, a.day), links: lw, ship });
+  else if (ship) g.push = `${g.push || ''}${shipLine(ship)}`.trim();
   let pushed = 0;
-  if (g.total || g.urgent || !cfg.empty || force) {
+  if (g.total || g.urgent || ship || !cfg.empty || force) {
     pushed = await pushNow(secret, t, slot === 'am' ? ((cfg.one ?? 1) !== 0 ? 'Хадиджа · решение дня' : 'Хадиджа · утро') : 'Хадиджа · вечер', g.push, { night: false, url: (cfg.one ?? 1) !== 0 ? '/hq?one=1' : d.stuck ? '/hq?board=1' : '/app/?go=hq' });
   }
   if (cfg.tg) pushed += await telegram(`Хадиджа · ${slot === 'am' ? 'утро' : 'вечер'}\n${g.text}`);

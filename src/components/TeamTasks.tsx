@@ -281,7 +281,7 @@ function WeekScore({ xs }: { xs: RsTask[] }) {
 }
 
 /** «Готово к проверке» on top of the board: everything Claude made, one link, «Выложить все» (mockup screen 3). */
-function ReadyBlock({ xs, reload, open }: { xs: RsTask[]; reload: () => void; open: (id: string) => void }) {
+export function ReadyBlock({ xs, reload, open }: { xs: RsTask[]; reload: () => void; open: (id: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   if (!xs.length) return null;
@@ -317,7 +317,7 @@ function AskTop({ xs, reload, open }: { xs: RsTask[]; reload: () => void; open: 
   return (
     <div className="tk-ready tka-top">
       <b>Ждут твоего решения · {xs.length}</b>
-      <small>ответ кнопкой, Claude возьмёт в ближайший разбор (07:37 или 18:07)</small>
+      <small>ответ кнопкой, Claude возьмёт в ближайший разбор (07:37, 13:07 или 18:07)</small>
       {xs.map((x) => (
         <div key={x.id} className="tka-row">
           <button type="button" className="link-btn" onClick={() => open(x.id)}>{isTo(x.to) && x.to !== 'owner' && x.to !== 'blog' ? <TeamFace id={x.to} size={20} /> : null}{x.t.length > 80 ? `${x.t.slice(0, 78)}…` : x.t}</button>

@@ -17,7 +17,9 @@ export interface Inc { id: number; k: string; title: string; level: 'red' | 'yel
 interface Kpi { day?: string; people: number; peoplePrev: number; signins: number; signinsAvg: number; signinsPrev?: number; errors: number; errorsPrev?: number }
 export interface Report { day: string; kind: string; text: string; data: { kpi?: Kpi; commits?: { sha: string; msg: string }[]; gaps?: { pages: string[]; sql: string[] }; hits?: Record<string, number> }; at: string }
 export type HkSwitch = 'morning' | 'urgent' | 'night' | 'tg' | 'weekly';
-export interface HakimSettings extends HkLearn { morning?: boolean; urgent?: boolean; night?: boolean; tg?: boolean; weekly?: boolean; links?: Record<string, boolean>; /** шаг 6: links paused by themselves (api/_link_use.js) */ links_idle?: Record<string, { at?: string; n?: number; keep?: string }> }
+export interface HakimSettings extends HkLearn { morning?: boolean; urgent?: boolean; night?: boolean; tg?: boolean; weekly?: boolean; links?: Record<string, boolean>; /** шаг 6: links paused by themselves (api/_link_use.js) */ links_idle?: Record<string, { at?: string; n?: number; keep?: string }>; /** шаг 7 (api/_ship.js) */ ship_watch?: ShipWatch; stale_prs?: StalePr[]; stale_at?: string }
+export interface ShipWatch { at: string; prs: number[]; paths?: string[]; prev?: string; st: 'wait' | 'ok' | 'bad' | 'keep' | 'rolled' | 'nobuild'; chk?: string; lines?: string[]; rolled?: string }
+export interface StalePr { n: number; t: string; at: string; br: string; url: string; conf?: boolean; prev?: string }
 export interface HakimState {
   last: Check[]; day: DayRow[]; open: Inc[]; settings: HakimSettings; reports: Report[]; incidents: Inc[];
   today: { people: number; signins: number; errors: number }; subs: number;

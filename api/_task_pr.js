@@ -15,13 +15,14 @@
 import { notify } from './_hakim.js';
 import { teamTasksSave } from './_rashid_tasks.js';
 import { tasksWrite } from './_tasks_db.js';
+import { shipWatchStart } from './_ship.js';
 
 const REPO = 'alpinskamarina-hue/living-muslim';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const T10 = () => AbortSignal.timeout(10000);
 
-async function rpc(fn, args, token) {
+export async function rpc(fn, args, token) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
     signal: AbortSignal.timeout(15000),
@@ -31,7 +32,7 @@ async function rpc(fn, args, token) {
   return t ? JSON.parse(t) : null;
 }
 
-const gh = (path, init = {}) => fetch(`https://api.github.com/repos/${REPO}/${path}`, {
+export const gh = (path, init = {}) => fetch(`https://api.github.com/repos/${REPO}/${path}`, {
   ...init,
   headers: {
     accept: 'application/vnd.github+json', 'user-agent': 'LivingMuslim-Hakim',
@@ -40,7 +41,7 @@ const gh = (path, init = {}) => fetch(`https://api.github.com/repos/${REPO}/${pa
   },
   signal: T10(),
 });
-const ghJson = async (path) => { const r = await gh(path); return r.ok ? r.json() : null; };
+export const ghJson = async (path) => { const r = await gh(path); return r.ok ? r.json() : null; };
 
 /** The hidden line of a pull request: { id: { did: string[], path?: string } }. Ids alone also work: ["a1", "a2"]. */
 export function prTasks(body) {
@@ -66,13 +67,13 @@ export function prTasks(body) {
 // The Vercel project is not connected to Git (api/_blog.js rebuild): test links and the site are built through the
 // Vercel API with the owner's token (VERSEL_TOKEN, also VERCEL_BILLING_TOKEN).
 const TEAM = 'team_5AeV5NIiQQNi3idPkPxlcqCU';
-const PROJECT = 'prj_PK4Ae1JKqTl9THx82rAuYCCUqvsW';
+export const PROJECT = 'prj_PK4Ae1JKqTl9THx82rAuYCCUqvsW';
 const vtok = () => process.env.VERCEL_TOKEN || process.env.VERSEL_TOKEN || process.env.VERCEL_BILLING_TOKEN || '';
-const vc = (path, init = {}) => fetch(`https://api.vercel.com${path}${path.includes('?') ? '&' : '?'}teamId=${TEAM}`, {
+export const vc = (path, init = {}) => fetch(`https://api.vercel.com${path}${path.includes('?') ? '&' : '?'}teamId=${TEAM}`, {
   ...init, headers: { authorization: `Bearer ${vtok()}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000),
 });
 /** Build a branch (test link) or main (target production). */
-async function vDeploy(ref, production = false) {
+export async function vDeploy(ref, production = false) {
   if (!vtok()) return false;
   const r = await vc('/v13/deployments?forceNew=1', { method: 'POST', body: JSON.stringify({ name: 'living-muslim', project: PROJECT, ...(production ? { target: 'production' } : {}), gitSource: { type: 'github', org: 'alpinskamarina-hue', repo: 'living-muslim', ref } }) }).catch(() => null);
   if (r && !r.ok) console.error('[task-pr] deploy', ref, r.status, (await r.text().catch(() => '')).slice(0, 200));
@@ -203,12 +204,8 @@ export async function taskPrCron(secret, mm) {
     return y;
   });
   await teamTasksSave(secret, now, next, 'Claude · PR');
-  // One push through Хадиджа for everything that became ready in this round.
-  if (fresh.length) {
-    const n = fresh.length;
-    const one = fresh[0].x.t.length > 90 ? `${fresh[0].x.t.slice(0, 88)}…` : fresh[0].x.t;
-    await notify(secret, n === 1 ? 'Claude сделал задачу' : `Claude сделал ${n} задачи`, `${n === 1 ? one : fresh.map((f) => f.x.t.slice(0, 40)).join('; ')}. Посмотри на тестовой ссылке и нажми «Выложить».`, { agent: 'hakim', kind: 'answer', url: '/hq?board=1' }).catch(() => 0);
-  }
+  // Шаг 7: no push per ready task. «Claude сделал N → Выложить все» is one card in «Решить» and one line in the
+  // 08:00 / evening push of Хадиджа (api/_khadija.js shipReady).
   const newAsks = [...asks.values()].filter(Boolean);
   if (newAsks.length) await notify(secret, 'Ждёт тебя', newAsks.length === 1 ? `Вопрос от Claude: ${newAsks[0].q.slice(0, 140)}` : `Claude спрашивает тебя по ${newAsks.length} задачам. Ответ кнопкой в «Решить».`, { agent: 'khadija', kind: 'ask', url: '/hq?board=1' }).catch(() => 0);
   if (remind.length) await notify(secret, 'Хадиджа · Штаб', remind.length === 1 ? `Ждёт твоего ответа уже сутки: «${remind[0].ask.q.slice(0, 120)}». Нажми кнопку на карточке.` : `${remind.length} вопроса ждут твоего ответа больше суток. Открой «Решить».`, { agent: 'khadija', kind: 'ask', url: '/hq?board=1' }).catch(() => 0);
@@ -225,11 +222,14 @@ export async function taskShip(res, b, token) {
   const nums = [...new Set((Array.isArray(b.prs) ? b.prs : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 6);
   if (!nums.length) return res.status(400).json({ error: 'none' });
   const merged = [], failed = [];
+  // Шаг 7: old pull requests of Claude from the weekly card (api/_ship.js) may go without the hidden line.
+  const hs = await rpc('lm_admin_hakim_set', { p_settings: {} }, token).catch(() => null);
+  const stale = new Set((hs?.stale_prs || []).map((x) => x.n));
   for (const n of nums) {
     const p = await ghJson(`pulls/${n}`);
     if (!p) { failed.push({ n, why: 'не найден' }); continue; }
     if (p.merged) { merged.push(n); continue; }
-    if (p.state !== 'open' || !String(p.head?.ref || '').startsWith('claude/') || !Object.keys(prTasks(p.body)).length) { failed.push({ n, why: 'не задача Claude' }); continue; }
+    if (p.state !== 'open' || !String(p.head?.ref || '').startsWith('claude/') || !(Object.keys(prTasks(p.body)).length || stale.has(n))) { failed.push({ n, why: 'не задача Claude' }); continue; }
     // GitHub knows a conflict before the merge: say «конфликт», not «нет права» (09.12, #259 had both).
     if (p.mergeable === false) { failed.push({ n, why: 'конфликт с main, Claude поправит' }); continue; }
     const r = await gh(`pulls/${n}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', sha: p.head.sha }) });
@@ -242,7 +242,15 @@ export async function taskShip(res, b, token) {
       : `GitHub ${r.status}${msg ? ': ' + msg : ''}` });
   }
   // The site is built from main through the Vercel API (the project is not connected to Git).
+  // Шаг 7: Хаким remembers what was live, to check the site in 10 minutes and offer «Откатить сайт».
+  let paths = [];
+  if (merged.length) {
+    const v = await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null);
+    paths = (v?.tasks?.list || []).filter((x) => x.pr && merged.includes(x.pr.n) && x.pr.path).map((x) => x.pr.path);
+    await shipWatchStart(token, { prs: merged, paths }).catch(() => null);
+  }
   const built = merged.length ? await vDeploy('main', true) : false;
+  if (merged.some((n) => stale.has(n))) await rpc('lm_admin_hakim_set', { p_settings: { stale_prs: (hs.stale_prs || []).filter((x) => !merged.includes(x.n)) } }, token).catch(() => null);
   // The cards move to «Выкладывается» at once; «На сайте ✓» comes with the cron when the site has the commit.
   if (merged.length) {
     const view = await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null);

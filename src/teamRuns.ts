@@ -18,6 +18,7 @@ export const RUN_NAME: Record<string, [string, string]> = {
   khabar: ['Хабар', 'khabar'], bashir: ['Башир', 'bashir'], safir: ['Сафир', 'safir'], kutubi: ['Кутуби', 'kutubi'], muhtasib: ['Мухтасиб', 'muhtasib'],
   uposts: ['Посты «для всех»', 'muhtasib'], khadija: ['Хадиджа', 'khadija'], rashid: ['Рашид', 'rashid'], links: ['Задачи между помощниками', ''],
   prs: ['Карточки задач Claude', ''],
+  ship: ['Проверка после выкладки', ''],
 };
 export const runName = (k: string) => RUN_NAME[k]?.[0] || k;
 export const runAgent = (k: string) => RUN_NAME[k]?.[1] || '';

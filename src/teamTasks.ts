@@ -190,7 +190,7 @@ export function tkPath(x: RsTask): TkStep[] {
   out.push({ t: tkWhere(x).t.replace(/^[⏱✋✓]\s*/, ''), sub: 'сейчас', k: 'now' });
   if (pr?.st === 'ready' && !pr.note) out.push({ t: 'На сайте', sub: 'сразу после «Выложить», само', k: 'next' });
   else if (pr?.st === 'merged') out.push({ t: 'На сайте ✓, задача закроется сама', k: 'next' });
-  else if (tkAsking(x)) out.push({ t: 'Claude возьмёт в ближайший разбор после ответа', sub: '07:37 или 18:07', k: 'next' }, { t: 'Тестовая ссылка тебе', k: 'next' });
+  else if (tkAsking(x)) out.push({ t: 'Claude возьмёт в ближайший разбор после ответа', sub: '07:37, 13:07 или 18:07', k: 'next' }, { t: 'Тестовая ссылка тебе', k: 'next' });
   else if (x.code || pr) {
     out.push({ t: 'Тестовая ссылка тебе', k: 'next' }, { t: 'На сайте', sub: 'после «Выложить», закроется само', k: 'next' });
     if (x.to === 'hakim' && (x.from || '').startsWith('rashid')) out.push({ t: 'Рашид проверит в Google и закроет сам', sub: 'через 2–5 дней', k: 'next' });
