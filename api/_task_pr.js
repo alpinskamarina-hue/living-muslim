@@ -14,6 +14,7 @@
 // other than the task list (rashid_kv 'tasks'). Not a Vercel function (the «_»).
 import { notify } from './_hakim.js';
 import { teamTasksSave } from './_rashid_tasks.js';
+import { tasksWrite } from './_tasks_db.js';
 
 const REPO = 'alpinskamarina-hue/living-muslim';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -201,7 +202,7 @@ export async function taskPrCron(secret, mm) {
     if (x.st === 'ok') return { ...y, st: 'took', took: x.took || iso, code: true, by: 'Claude взял' };
     return y;
   });
-  await teamTasksSave(secret, next);
+  await teamTasksSave(secret, now, next, 'Claude · PR');
   // One push through Хадиджа for everything that became ready in this round.
   if (fresh.length) {
     const n = fresh.length;
@@ -249,7 +250,7 @@ export async function taskShip(res, b, token) {
     if (list) {
       const iso = new Date().toISOString();
       const next = list.map((x) => (x.pr && merged.includes(x.pr.n) && x.pr.st !== 'live' ? { ...x, pr: { ...x.pr, st: 'merged', ship_at: iso, ship_by: 'owner' } } : x));
-      await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list: next } }, token).catch(() => null);
+      await tasksWrite(list, next, { by: 'Выложить', token }).catch(() => null);
     }
   }
   return res.status(200).json({ ok: true, merged, failed, built });

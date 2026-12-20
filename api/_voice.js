@@ -6,6 +6,7 @@
 //   tidied, his words stay; an English version and 1–2 quotes → «Так оставить» (vst ok) → scripts/blog.mjs puts it
 //   into the article as «Мнение автора» with his photo and the recording.
 // Data: supabase/author-voice.sql (blog_voice).
+import { tasksWrite } from './_tasks_db.js';
 import { toText } from './_stt.js';
 import { SONNET, logUsage } from './_route.js';
 
@@ -118,12 +119,13 @@ export async function voiceOwner(res, b, token, client) {
       if (!go.length) return res.status(400).json({ error: 'none' });
       const view = await rpc('lm_rashid_state', { p_days: 1 }, token);
       const iso = new Date().toISOString();
-      const tasks = [...(view?.tasks?.list || [])];
+      const was = view?.tasks?.list || [];
+      const tasks = [...was];
       for (const v of go) {
         tasks.unshift({ id: `vq-${v.id}`, to: 'blog', t: taskText(v), why: v.why || 'Вопрос недели (Рашид)', st: 'ok', at: iso, sent: iso, from: 'rashid:questions' });
         await rpc('lm_bq_set', { p_id: v.id, p_patch: { st: 'sent' } }, token);
       }
-      await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list: tasks.slice(0, 200) } }, token);
+      await tasksWrite(was, tasks.slice(0, 200), { by: 'Рашид · вопросы', token });
       return res.status(200).json({ sent: go.length });
     }
     if (b.act === 'voice' && okId) {

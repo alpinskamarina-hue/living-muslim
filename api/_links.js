@@ -3,6 +3,7 @@
 // 3 automatic tasks a day from one assistant, and the tasks are answered here every 15 minutes, without the owner
 // opening «Штаб». A task that needs code is honestly passed to Claude (the answer ends with «КОД: да», api/_task_run.js).
 // Switches: hakim_settings.s.links ({ <key>: false } = off; answer: false = answers wait for the owner as before).
+import { tasksPatch } from './_tasks_db.js';
 import { SVC, svcUse } from './_svc_owner.js';
 import { linkTask, linkCheck, links } from './_link_task.js';
 import { teamTaskAdd } from './_rashid_tasks.js';
@@ -52,13 +53,11 @@ export async function linksAnswer(secret, oidc) {
   await taskRun(res, { id: x.id, again: !!x.again, nudge: !!x.again }, SVC, AI, secret, oidc).catch((e) => { res.code = 500; res.body = { error: String(e?.message || e).slice(0, 120) }; });
   if (res.code !== 200) {
     // Not again for 6 hours (a pause, no model, a closed task): mark the try on the freshest list.
-    const fresh = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null))?.tasks?.list;
-    if (fresh) await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: fresh.map((y) => (y.id === x.id ? { ...y, try_at: new Date().toISOString() } : y)) } }], p_st: {} }).catch(() => {});
+    await tasksPatch({ [x.id]: { try_at: new Date().toISOString() } }, { by: 'связи', secret }).catch(() => {});
     return `answer ${x.to} ${res.code} ${res.body?.error || ''}`.trim();
   }
   if (x.again && !x.redoRun) {
-    const fresh = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null))?.tasks?.list;
-    if (fresh) await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: fresh.map((y) => (y.id === x.id ? { ...y, nudge: (x.nudge || 0) + 1, nudge_at: new Date().toISOString() } : y)) } }], p_st: {} }).catch(() => {});
+    await tasksPatch({ [x.id]: { nudge: (x.nudge || 0) + 1, nudge_at: new Date().toISOString() } }, { by: 'связи', secret }).catch(() => {});
     return `rechecked ${x.to} ${x.id}`;
   }
   return `answered ${x.to} ${x.id}`;

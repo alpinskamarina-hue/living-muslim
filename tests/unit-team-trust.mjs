@@ -87,9 +87,10 @@ await ok('Рашид: weekly tasks go to the team without «Поставить»
   calls.length = 0;
   TASKS = [{ id: 'w1', to: 'hakim', st: 'new', t: 'проверь', at: new Date(Date.now() - H).toISOString() }, { id: 'w2', to: 'katiba', st: 'new', t: 'пост', at: new Date().toISOString() }];
   await teamTrustTick('s');
-  const set = calls.find((c) => c.fn === 'lm_rashid_kv_set').args.p_v.list;
-  assert.equal(set.find((y) => y.id === 'w1').st, 'ok');
-  assert.equal(set.find((y) => y.id === 'w2').st, 'new');
+  // шаг 5 (api/_tasks_db.js): only the change of w1 goes, w2 is not touched
+  const p = calls.find((c) => c.fn === 'lm_tasks_patch').args.p_patch;
+  assert.equal(p.w1.st, 'ok');
+  assert.ok(!p.w2);
   TASKS = [];
 });
 await ok('Башир: drafts older than 3 days to the archive, one journal line with «Вернуть»', async () => {

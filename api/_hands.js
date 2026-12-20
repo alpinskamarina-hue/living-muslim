@@ -9,6 +9,7 @@
 //                             waits in «Решить» with «было / стало» and «Применить»;
 //   grey «нельзя»           — no tool exists: deleting what is out, video over the budget, writing to people, money.
 // Limits: 4 steps and $0.10 a task; each hand has a switch (lm_team_hands_cfg). Not a Vercel function (the «_»).
+import { tasksPatch } from './_tasks_db.js';
 import { SONNET } from './_route.js';
 import { costOf } from './_aicost.js';
 import { SVC, svcRpc } from './_svc_owner.js';
@@ -212,7 +213,7 @@ async function runTool(ctx, name, inp) {
         ? { st: 'done', done: iso, by: `${NOM[agent] || agent} проверил и закрыл`, res: clip(inp.res, 300) }
         : { later: new Date(Date.now() + Math.max(1, Math.min(7, Number(inp.days) || 3)) * 86400000).toISOString(), rem: clip(inp.why, 300) };
       const before = Object.fromEntries(Object.keys(patch).map((k) => [k, y[k] ?? null]));
-      await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list: list.map((z) => (z.id === y.id ? { ...z, ...patch } : z)) } }, token);
+      await tasksPatch({ [y.id]: patch }, { by: NOM[agent] || agent, token, secret });
       const title = name === 'task_close' ? `Закрыл задачу «${clip(y.t, 90)}»: ${clip(inp.res, 140)}` : `Перепроверю через ${patch.later ? Math.round((Date.parse(patch.later) - Date.now()) / 86400000) : 3} дн.: ${clip(inp.why, 120)}`;
       const aid = await journal(secret, { ...base, title, data: { task: y.id, patch }, undo: { fn: 'task', id: y.id, patch: before } });
       return { out: { ok: true }, step: { k: name, t: title, ok: true, act: aid } };
@@ -330,9 +331,7 @@ async function undoOne(a, token, secret) {
     return;
   }
   if (u.fn === 'task') {
-    const view = await rpc('lm_rashid_state', { p_days: 1 }, token);
-    const list = view?.tasks?.list || [];
-    await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list: list.map((z) => (z.id === u.id ? { ...z, ...Object.fromEntries(Object.entries(u.patch).map(([k, v]) => [k, v ?? undefined])) } : z)) } }, token);
+    await tasksPatch({ [u.id]: Object.fromEntries(Object.entries(u.patch).map(([k, v]) => [k, v ?? null])) }, { by: 'откат', token });
     return;
   }
   if (['katiba', 'khabar', 'bashir'].includes(u.fn)) {

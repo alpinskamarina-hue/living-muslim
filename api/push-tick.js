@@ -23,6 +23,7 @@ import { khadijaCron } from './_khadija.js';
 import { pauseCron, pausedNow, pauseText } from './_pause.js';
 import { linksCron } from './_links.js';
 import { taskPrCron } from './_task_pr.js';
+import { runsSave } from './_runs.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -524,11 +525,28 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, muallim: r });
   }
 
+  // Шаг 5 «Журнал запусков» (20.12.2026, supabase/team-runs.sql): every part is timed and its result written to lm_runs,
+  // and the parts that do not depend on each other run side by side (before: about 22 one after another, the minute
+  // often took longer than a minute). 3 errors in a row of one part → a card for the owner through Хаким.
+  const t0 = Date.now();
+  const parts = {};
+  const errOf = (e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`;
+  const run = async (name, fn) => {
+    const t = Date.now();
+    let r;
+    try { r = await fn(); } catch (e) { r = errOf(e); }
+    const txt = typeof r === 'string' ? r : r === undefined || r === null ? '' : typeof r === 'number' ? String(r) : JSON.stringify(r);
+    parts[name] = [Date.now() - t, !/^error/.test(txt), txt.slice(0, 160)];
+    return r;
+  };
+  const ai = (k) => (process.env.ANTHROPIC_API_KEY ? aiClient(k) : null);
+
+  // ----- волна 1: пуши людям (не зависят друг от друга) -----
   const now = Date.now();
   const subs = (await rpc('lm_push_list', { p_secret: secret })) || [];
   const courses = await freshCourses(now);
   let sent = 0, dropped = 0;
-  await Promise.all(subs.map(async (s) => {
+  const pushes = run('push', () => Promise.all(subs.map(async (s) => {
     const prefs = s.prefs || {};
     if (typeof prefs.lat !== 'number') return;
     const { day, list } = events(prefs, now, courses);
@@ -546,43 +564,62 @@ export default async function handler(req, res) {
       done.push(e.key);
     }
     await rpc('lm_push_mark', { p_secret: secret, p_endpoint: s.endpoint, p_sent: done }).catch(() => {});
-  }));
-  const chat = await chatPush(secret, subs, now);
-  const ai = await aiPush(secret);
-  const um = await umrahPush(secret);
-  const asks = await askPush(secret);
-  const seek = await seekPush(secret);
-  const nikah = await nikahPush(secret);
-  const posts = await postPush(secret);
-  const ga = await gaCron(secret, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  })).then(() => `${sent} sent`));
+  const [, chat, aiN, um, asks, seek, nikah, posts, ga] = await Promise.all([
+    pushes,
+    run('chat', () => chatPush(secret, subs, now)),
+    run('ai', () => aiPush(secret)),
+    run('umrah', () => umrahPush(secret)),
+    run('asks', () => askPush(secret)),
+    run('seek', () => seekPush(secret)),
+    run('nikah', () => nikahPush(secret)),
+    run('posts', () => postPush(secret)),
+    run('ga', () => gaCron(secret, oidc)),
+  ]);
   // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.
-  const pz = await pauseCron(secret, await rpcTargets(secret)).catch((e) => ({ paused: new Set(), log: `error: ${String(e?.message || e).slice(0, 200)}` }));
+  const pz = await pauseCron(secret, await rpcTargets(secret)).catch((e) => ({ paused: new Set(), log: errOf(e) }));
   const off = (a) => pz.paused.has(a);
-  const hakim = off('hakim') ? 'paused' : await hakimCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('hakim') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const katiba = off('katiba') ? 'paused' : await katibaCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('katiba') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const blog = off('hakim') ? 'paused' : await blogCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('blog') : null, oidc).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const amin = off('amin') ? 'paused' : await aminCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('amin') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  // Хазин (казна): stuck payments, underpayments, «Pro ends in 3 days», the digest (api/_khazin.js).
-  const khazin = off('khazin') ? 'paused' : await khazinCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  // Хабар (новости уммы): the feeds every few hours, «Умма за день» at 18:30 (api/_khabar.js).
-  const khabar = off('khabar') ? 'paused' : await khabarCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('khabar') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  // Башир (маркетолог): at the chosen hours finds questions online and drafts replies for the owner (api/_bashir.js). Never posts.
-  const bashir = off('bashir') ? 'paused' : await bashirCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('bashir') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const part = (name, agent, fn) => (agent && off(agent) ? Promise.resolve('paused') : run(name, fn));
+
+  // ----- волна 2: помощники, каждый со своими данными, рядом -----
+  const [hakim, blog, katiba, amin, khazin, khabar, bashir, safir, kutubi, muhtasib, uposts] = await (async () => {
+    // Хаким и блог (оба «hakim»), Мухтасиб и посты «для всех» (одни и те же посты) идут парами друг за другом.
+    const hb = (async () => [await part('hakim', 'hakim', () => hakimCron(secret, ai('hakim'), oidc)), await part('blog', 'hakim', () => blogCron(secret, ai('blog'), oidc))])();
+    const mu = (async () => [
+      off('muhtasib') ? `paused, ${await nkWatch(secret, 'Мухтасиб на паузе.').catch(() => 'nk ?')}` : await run('muhtasib', () => muhtasibCron(secret, ai('muhtasib'))),
+      // Posts «для всех» the app could not hand over to Мухтасиб at once: every minute (api/_upostAuto.js).
+      await part('uposts', 'muhtasib', () => upostAuto(secret, ai('muhtasib'))),
+    ])();
+    const [[h, b], m, ...rest] = await Promise.all([
+      hb, mu,
+      part('katiba', 'katiba', () => katibaCron(secret, ai('katiba'))),
+      part('amin', 'amin', () => aminCron(secret, ai('amin'))),
+      // Хазин (казна): stuck payments, underpayments, «Pro ends in 3 days», the digest (api/_khazin.js).
+      part('khazin', 'khazin', () => khazinCron(secret)),
+      // Хабар (новости уммы): the feeds every few hours, «Умма за день» at 18:30 (api/_khabar.js).
+      part('khabar', 'khabar', () => khabarCron(secret, ai('khabar'))),
+      // Башир (маркетолог): at the chosen hours finds questions online and drafts replies for the owner (api/_bashir.js). Never posts.
+      part('bashir', 'bashir', () => bashirCron(secret, ai('bashir'))),
+      // Сафир (соцсети): план недели, сценарии, видео через AI Gateway, публикация того, что владелец отправил (api/_safir.js).
+      run('safir', () => safirCron(secret, ai('safir'), oidc, { paused: off('safir') })),
+      // Кутуби (библиотекарь): поиск книг по задачам владельца в 09:03 (api/_kutubi.js). Telegram приходит вебхуком выше.
+      part('kutubi', 'kutubi', () => kutubiCron(secret, ai('kutubi'))),
+    ]);
+    const [kt, am, kz, kb, bs, sf, ku] = rest;
+    return [h, b, kt, am, kz, kb, bs, sf, ku, m[0], m[1]];
+  })();
+
+  // ----- волна 3: то, что читает сделанное помощниками, по очереди -----
   // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
-  // Сафир (соцсети): план недели, сценарии, видео через AI Gateway, публикация того, что владелец отправил (api/_safir.js).
-  const safir = await safirCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('safir') : null, oidc, { paused: off('safir') }).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  // Кутуби (библиотекарь): поиск книг по задачам владельца в 09:03 (api/_kutubi.js). Telegram приходит вебхуком выше.
-  const kutubi = off('kutubi') ? 'paused' : await kutubiCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('kutubi') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  const khadija = off('khadija') ? 'paused' : await khadijaCron(secret).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
+  const khadija = await part('khadija', 'khadija', () => khadijaCron(secret));
   // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
-  const rashid = off('rashid') ? 'paused' : await rashidCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('rashid') : null, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  // Мухтасиб (модератор): complaints, nikah profiles, guides, teachers, halal signs, doubtful new posts every 5 minutes (api/_muhtasib.js).
-  const muhtasib = off('muhtasib') ? `paused, ${await nkWatch(secret, 'Мухтасиб на паузе.').catch(() => 'nk ?')}` : await muhtasibCron(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muhtasib') : null).catch((e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
-  // Posts «для всех» the app could not hand over to Мухтасиб at once: every minute (api/_upostAuto.js).
-  const uposts = off('muhtasib') ? 'paused' : await upostAuto(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muhtasib') : null).catch((e) => `error: ${String(e?.message || e).slice(0, 120)}`);
+  const rashid = await part('rashid', 'rashid', () => rashidCron(secret, ai('rashid'), req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN));
   // «Связи» (08.12): the assistants' tasks to each other are answered every 15 minutes without the owner (api/_links.js).
-  const links = await linksCron(secret, oidc, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
+  const links = await run('links', () => linksCron(secret, oidc, new Date().getUTCMinutes()));
   // Карточки задач у Claude (09.12): тестовая ссылка готова → «Проверь», выложено → «На сайте ✓» (api/_task_pr.js).
-  const prs = await taskPrCron(secret, new Date().getUTCMinutes()).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, seek, nikah, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs });
+  const prs = await run('prs', () => taskPrCron(secret, new Date().getUTCMinutes()));
+
+  const ms = Date.now() - t0;
+  const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
+  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, seek, nikah, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs, runs });
 }

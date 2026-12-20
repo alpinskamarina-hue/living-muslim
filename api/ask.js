@@ -2,6 +2,7 @@
 // sign-in and daily limit in Supabase, adds the owner's instructions and knowledge, and asks Claude.
 // The Claude API key (ANTHROPIC_API_KEY) lives only here, in Vercel settings, never in the browser.
 // Nothing of the conversation is stored on the server.
+import { tasksPatch } from './_tasks_db.js';
 import { APP_GUIDE, SUGGEST } from './_appguide.js';
 import { svcGuide, SVC_RULE } from './_svcguide.js';
 import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
@@ -286,9 +287,8 @@ async function serverTool(c, token, said = true) {
         const x = v.find((y) => y.id === tid && y.st === 'new');
         if (!x) return 'error: нет такого черновика задачи (уже отправлена?)';
         const iso = new Date().toISOString();
-        const list = v.map((y) => (y.id === tid ? { ...y, st: a, ...(a === 'ok' ? { sent: iso } : { done: iso }) } : y));
-        const r = await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list } }, token).catch(() => null);
-        return r?.body ? (a === 'ok' ? 'Задача Рашида отправлена, адресат ответит сам.' : 'Черновик задачи убран.') : 'error: не получилось';
+        const r = await tasksPatch({ [tid]: { st: a, ...(a === 'ok' ? { sent: iso } : { done: iso }) } }, { by: 'Хадиджа · словом', token }).catch(() => null);
+        return r !== null ? (a === 'ok' ? 'Задача Рашида отправлена, адресат ответит сам.' : 'Черновик задачи убран.') : 'error: не получилось';
       }
       return 'error: словом нельзя: деньги, письма людям, ответы Башира, блок и удаление — только кнопкой в Штабе';
     }

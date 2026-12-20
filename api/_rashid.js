@@ -449,7 +449,8 @@ task_check: по каждой отправленной задаче выше —
   const v = { at: iso, numbers, head: clip(json.head, 500), best: clip(json.best, 300), worst: clip(json.worst, 300), steps, tasks: sum };
   const tasks = { list: tasksTrim([...steps, ...old]) };
   const props = [...(Array.isArray(cfg.props) ? cfg.props : []), ...(json.props || []).slice(0, 2).map((x, i) => ({ id: `p${a.monday}-${i}`, t: clip(x.t, 300), why: clip(x.why, 300), at: new Date().toISOString() }))].slice(-6);
-  await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: `week:${a.monday}`, v }, { k: 'tasks', v: tasks }], p_st: { week: a.monday }, p_cfg: { props } });
+  await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: `week:${a.monday}`, v }], p_st: { week: a.monday }, p_cfg: { props } });
+  await teamTasksSave(secret, view?.tasks?.list || [], tasks.list, 'Рашид · неделя');
   await notify(secret, 'Рашид', `Неделя в поиске: ${v.head}${sum.total ? ` Задачи прошлой недели: сделано ${sum.done} из ${sum.total}.` : ''}${remind ? ` Ждут больше недели: ${remind}.` : ''}${steps.length ? ` Новых задач: ${steps.length}, ждут твоего «Отправить».` : ''}`, { agent: 'rashid', kind: 'ask', url: '/app/?go=rashid&tab=rep' }).catch(() => 0);
   return `week ${steps.length} steps`;
 }
@@ -588,6 +589,7 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
     // Tasks given to Рашид about a page (from Хаким or the owner): check it in Google and close the task when it is in.
     try {
       const list = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }))?.tasks?.list || [];
+      const before = JSON.parse(JSON.stringify(list));
       const mine = list.filter((x) => x.to === 'rashid' && x.url && (x.st === 'ok' || x.st === 'took') && (!x.chk || hours(x.chk) > 6)).slice(0, 3);
       if (mine.length) {
         const tok = await googleToken(oidc, GSC_SCOPES);
@@ -598,7 +600,7 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
           Object.assign(x, { chk: iso, took: x.took || iso }, g.yes ? { st: 'done', done: iso, by: 'Рашид', res: 'Google видит страницу' } : { st: 'took', res: `Пока не в Google: ${g.note || 'нет данных'}` });
           if (!g.yes) await indexNow([x.url]).catch(() => false);
         }
-        await teamTasksSave(secret, list);
+        await teamTasksSave(secret, before, list, 'Рашид');
         out.push(`my tasks ${mine.length} (${mine.filter((x) => x.st === 'done').length} done)`);
       }
     } catch (e) { out.push(`my tasks error: ${err(e)}`); }
