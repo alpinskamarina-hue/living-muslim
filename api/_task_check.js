@@ -12,6 +12,7 @@
 //   lad   — the deadline ladder: on the date the owner tries again; +1 day Хадиджа asks what is in the way (he can call a
 //           neighbour by «СОСЕДУ:»); +2 days one card to Ильгиз: «Продлить на 2 дня / Отдать … / Снять».
 // Every 5 minutes from api/_links.js (mm % 5 === 4). Not a Vercel function (the «_»).
+import { tasksWrite } from './_tasks_db.js';
 import { notify } from './_hakim.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -178,17 +179,8 @@ export async function taskCheckTick(secret, client) {
   }
   const changed = JSON.stringify(list) !== JSON.stringify(list0);
   if (changed) {
-    // Save on the freshest list: only the fields this pass changed, task by task (an answer may have come meanwhile).
-    const fresh = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null))?.tasks?.list || list0;
-    const before = new Map(list0.map((y) => [y.id, JSON.stringify(y)]));
-    const mine = new Map(list.map((y) => [y.id, y]));
-    const added = list.filter((y) => !before.has(y.id));
-    const merged = fresh.map((y) => {
-      const m = mine.get(y.id);
-      if (!m || before.get(y.id) === JSON.stringify(m)) return y;
-      return JSON.stringify(y) === before.get(y.id) ? m : y; // changed by someone else meanwhile → leave it for the next pass
-    });
-    await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: [...added, ...merged].slice(0, 200) } }], p_st: {} });
+    // Only the fields this pass changed go to the base, task by task (api/_tasks_db.js; an answer may have come meanwhile).
+    await tasksWrite(list0, list, { by: 'проверка', secret });
   }
   for (const id of pass.ask) {
     const x = list.find((y) => y.id === id);

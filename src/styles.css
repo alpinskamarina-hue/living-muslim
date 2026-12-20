@@ -12797,3 +12797,28 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .one-cards { display: grid; gap: 6px; }
 .one-acts button { flex: 1; }
 .one-fold { display: block; width: 100%; text-align: left; background: none; border: 1px dashed var(--line); border-radius: 12px; padding: 9px 10px; margin: 4px 0; font: inherit; font-size: 12.5px; font-weight: 800; color: var(--ink-2); cursor: pointer; }
+
+/* Шаг 5 «Журнал запусков» (20.12.2026): Хаким → «Расписание», история задачи (src/components/TeamRuns.tsx) */
+.tmr { display: grid; gap: 8px; }
+.tmr-top { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.tmr-top b { display: block; font-size: 14px; }
+.tmr-top small { display: block; font-size: 11.5px; color: var(--ink-2); }
+.tmr-dot { flex: 0 0 12px; width: 12px; height: 12px; border-radius: 50%; background: #2f7a4f; }
+.tmr-dot.slow { background: #c9962e; }
+.tmr-dot.bad { background: #b5482f; }
+.tmr-list { display: grid; gap: 6px; }
+.tmr-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid #2f7a4f; border-radius: 12px; }
+.tmr-row.slow { border-left-color: #c9962e; }
+.tmr-row.bad { border-left-color: #b5482f; background: color-mix(in srgb, #b5482f 6%, var(--surface)); }
+.tmr-t { flex: 1; min-width: 0; }
+.tmr-t b { display: block; font-size: 13.5px; }
+.tmr-t small { display: block; font-size: 11.5px; color: var(--ink-2); line-height: 1.35; overflow-wrap: anywhere; }
+.tmr-r { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #2f7a4f; }
+.tmr-r.slow { color: #a57818; }
+.tmr-r.bad { color: #b5482f; }
+.tmr-sys { flex: 0 0 30px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--line); color: var(--ink-2); font-size: 15px; }
+.tmr-tail { display: flex; gap: 1px; margin-top: 4px; height: 8px; }
+.tmr-tail u { flex: 1; max-width: 5px; border-radius: 1px; background: #2f7a4f; opacity: .55; }
+.tmr-tail u.bad { background: #b5482f; opacity: 1; }
+.tmr-acts { margin-top: -4px; }
+.tmr-hist p b { font-weight: 700; }

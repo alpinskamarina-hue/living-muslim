@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { TeamFace } from './TeamFace';
 import { TaskAnswer } from './RashidInbox';
 import { AskBlock } from './TaskAsk';
+import { TaskHistory } from './TeamRuns';
 import { orderPost } from '../katibaOrder';
 import { rashidAccept } from '../rashidAccept';
 import { RS_GEN, RS_TO, rsAnswerable, rsTaskRun, rsTaskShip, rsTasksAdd, rsTasksPatch, type RashidState, type RsTask, type RsTo } from '../rashid';
@@ -359,6 +360,7 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
           <p key={i} className={s.k}><b>{s.t}</b>{s.sub && <span> · {s.sub}</span>}<small>{s.at ? tkWhen(s.at) : s.k === 'next' ? 'дальше' : ''}</small></p>
         ))}
       </div>
+      <TaskHistory x={x} />
       {x.pr && x.pr.st !== 'closed' && <><div className="hq-sec"><span>{tkLive(x) ? 'На сайте' : 'Работа Claude'}</span></div><PrBlock x={x} reload={reload} full /></>}
       {x.ans && <><div className="hq-sec"><span>Ответ</span></div><TaskAnswer x={x} /></>}
       {x.res && !x.ans && <p className="tiny">Итог: {x.res}</p>}

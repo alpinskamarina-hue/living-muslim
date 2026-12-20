@@ -5,6 +5,8 @@
 //   blog  — GET /api/hit?rashid=blog → the workflow blog-review puts them into blog/_review.json «tasks» for «SEO Geo».
 //   khabar, bashir — «Принять» in their rooms or in «Решить» turns them into a rule (src/rashidAccept.ts).
 //   owner — «Решить»: Сделал / Позже / Не нужно.
+import { tasksWrite } from './_tasks_db.js';
+
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
@@ -31,7 +33,7 @@ export async function rashidTasksFor(secret, to, { take = '', doneDays = 0 } = {
   if (take && mine.some((x) => x.st === 'ok')) {
     const iso = new Date().toISOString();
     const next = list.map((x) => (x.to === to && x.st === 'ok' ? { ...x, st: 'took', took: iso, by: take } : x));
-    await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: next } }], p_st: {} }).catch(() => null);
+    await tasksWrite(list, next, { by: take, secret }).catch(() => null);
   }
   return mine;
 }
@@ -96,7 +98,7 @@ export async function teamTaskAdd(secret, x) {
   if (list.some((y) => y.to === x.to && (y.st === 'ok' || y.st === 'took' || y.st === 'new') && (y.url || y.t) === key)) return false;
   const iso = new Date().toISOString();
   const t = { id: `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, to: x.to, t: String(x.t).slice(0, 1500), why: String(x.why || '').slice(0, 800), st: 'ok', at: iso, sent: iso, from: x.from, url: x.url || undefined, link: x.link || undefined, ...(x.extra || {}) };
-  await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: tasksTrim([t, ...list]) } }], p_st: {} });
+  await tasksWrite(list, tasksTrim([JSON.parse(JSON.stringify(t)), ...list]), { by: String(x.from || 'команда'), secret });
   return true;
 }
 
@@ -110,9 +112,9 @@ export async function teamTasksOpen(secret) {
   const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
   return (view?.tasks?.list || []).filter((x) => x.st === 'ok' || x.st === 'took');
 }
-/** Save the whole list after a change (Рашид closing his own tasks). */
-export async function teamTasksSave(secret, list) {
-  await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list } }], p_st: {} });
+/** Save the change after work on the list read as `before` (20.12: only the changes go, api/_tasks_db.js). */
+export async function teamTasksSave(secret, before, list, by = 'server') {
+  await tasksWrite(before, list, { by, secret });
 }
 
 /** Хадиджа's line about stuck tasks: sent (or taken) more than 3 days ago and not done. '' when none. */
@@ -180,7 +182,7 @@ export async function claudeTasks(secret, now = Date.now()) {
   if (list.some(stale)) {
     const iso = new Date(now).toISOString();
     const next = list.map((x) => (stale(x) ? { ...x, st: 'took', took: iso, code: true, by: 'Claude получил в разборе (Хаким не ответил за 12 ч)' } : x));
-    await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: 'tasks', v: { list: next } }], p_st: {} }).catch(() => null);
+    await tasksWrite(list, next, { by: 'Claude', secret }).catch(() => null);
   }
   return out;
 }

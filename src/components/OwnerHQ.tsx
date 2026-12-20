@@ -46,6 +46,7 @@ import { HqRuns, serverRuns } from './HqRuns';
 import type { OfficeProps } from './HqOffice';
 import type { ComponentProps } from 'react';
 import { HandsApplyCard, SafirAutoOut } from './HandsCards';
+import { HakimRuns, RunIncActs } from './TeamRuns';
 import { handsLoad, handsWaiting, handsDoneDay, sfAutoAt, type HandsState } from '../hands';
 // opened rarely: downloaded on first use (14.12.2026, faster «Штаб»)
 const TeamLinks = lazyNamed<ComponentProps<typeof import('./TeamLinks').TeamLinks> & object>(() => import('./TeamLinks').then((m) => m.TeamLinks));
@@ -115,7 +116,9 @@ interface Card { key: string; agent: AgentId; tag: [string, string]; rank: numbe
 function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void): Card[] {
   const out: Card[] = [];
   for (const i of d.hakim?.open ?? []) {
-    out.push({ key: `inc${i.id}`, agent: 'hakim', tag: i.level === 'red' ? ['не работает', 'bug'] : ['посмотреть', 'look'], rank: i.level === 'red' ? 0 : 5, node: <IncCard i={i} s={d.hakim?.settings} onLearn={reload} /> });
+    // Шаг 5: a part of the minute failed 3 times in a row (api/_runs.js) → the same card + «Отдать Claude» / «Пауза».
+    const run = i.k.startsWith('run:');
+    out.push({ key: `inc${i.id}`, agent: 'hakim', tag: i.level === 'red' ? ['не работает', 'bug'] : ['посмотреть', 'look'], rank: i.level === 'red' ? 0 : 5, node: run ? <><IncCard i={i} s={d.hakim?.settings} onLearn={reload} /><RunIncActs i={i} reload={reload} /></> : <IncCard i={i} s={d.hakim?.settings} onLearn={reload} /> });
   }
   const today = katibaDay(new Date());
   const tomorrow = katibaDay(new Date(Date.now() + 86400000));
@@ -595,7 +598,7 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 
 function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void; tab?: string }) {
   const a = agentOf(id);
-  const [view, setView] = useState<'work' | 'tasks' | 'rules' | 'learn' | 'model' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : tab === 'model' && id !== 'fb' ? 'model' : 'work');
+  const [view, setView] = useState<'work' | 'tasks' | 'runs' | 'rules' | 'learn' | 'model' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : tab === 'runs' && id === 'hakim' ? 'runs' : tab === 'model' && id !== 'fb' ? 'model' : 'work');
   const tn = id === 'khadija' ? tkCounts(tkAll(d.rashid)).stuck : agentTaskCount(d.rashid, id);
   const [sheet, setSheet] = useState(false);
   const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : id === 'safir' ? <AdminSafir onChange={reload} /> : id === 'kutubi' ? <AdminKutubi onChange={reload} /> : id === 'muallim' ? <AdminMuallim onChange={reload} /> : id === 'rashid' ? <AdminRashid onChange={reload} /> : id === 'muhtasib' ? <AdminMuhtasib onChange={reload} /> : null;
@@ -612,6 +615,7 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
       <div className="hk-tabs hq-room-tabs">
         <button type="button" aria-pressed={view === 'work'} onClick={() => setView('work')}>Работа</button>
         <button type="button" aria-pressed={view === 'tasks'} onClick={() => setView('tasks')}>Задачи{tn > 0 && <em>{tn}</em>}</button>
+        {id === 'hakim' && <button type="button" aria-pressed={view === 'runs'} onClick={() => setView('runs')}>Расписание</button>}
         <button type="button" aria-pressed={view === 'rules'} onClick={() => setView('rules')}>Правила</button>
         {id !== 'fb' && id !== 'safir' && <button type="button" aria-pressed={view === 'learn'} onClick={() => setView('learn')}>Обучение</button>}
         {id !== 'fb' && <button type="button" aria-pressed={view === 'model'} onClick={() => setView('model')}>Модель</button>}
@@ -619,6 +623,7 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
       </div>
       {view === 'work' && work}
       {view === 'tasks' && <AgentTasks id={id} d={d} reload={reload} />}
+      {view === 'runs' && id === 'hakim' && <HakimRuns />}
       {view === 'rules' && <Rules id={id} d={d} reload={reload} />}
       {view === 'learn' && id !== 'fb' && id !== 'safir' && <AgentLearn agent={id} />}
       {view === 'model' && id !== 'fb' && <AgentModel id={id} />}
@@ -744,10 +749,12 @@ function Manual({ d, open }: { d: Data; open: (k: ManualKey) => void }) {
 export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNode> }) {
   const [d, setD] = useState<Data>(EMPTY);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('mine') ? 'mine' : q.get('board') || q.get('scheme') || q.get('chan') || q.get('hands') || q.get('trust') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
+  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('mine') ? 'mine' : q.get('board') || q.get('runs') || q.get('scheme') || q.get('chan') || q.get('hands') || q.get('trust') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
     // a note of Хадиджа about a pause: /hq?agent=bashir opens that assistant's room (api/_pause.js)
     try { const g = new URLSearchParams(location.search).get('agent'); if (g && AGENTS.some((a) => a.id === g)) return { id: g as AgentId }; } catch { /* */ }
+    // шаг 5: /hq?runs=1 opens Хаким → «Расписание»
+    try { if (new URLSearchParams(location.search).get('runs')) return { id: 'hakim', v: 'runs' }; } catch { /* */ }
     try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; if (t === 'khabar') return { id: 'khabar' }; if (t === 'bashir') return { id: 'bashir' }; if (t === 'safir') return { id: 'safir' }; if (t === 'kutubi') return { id: 'kutubi' }; if (t === 'muallim') return { id: 'muallim' }; if (t === 'rashid') return { id: 'rashid' }; if (t === 'muhtasib') return { id: 'muhtasib' }; } catch { /* */ }
     return null;
   });

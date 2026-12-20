@@ -8,6 +8,8 @@ export const SVC = 'svc';
 let SECRET = '';
 /** Set once per cron run (the push secret). */
 export const svcUse = (secret) => { SECRET = secret || ''; };
+/** The push secret of this run (api/_tasks_db.js writes the tasks with it). */
+export const svcSecret = () => SECRET;
 export async function svcRpc(fn, args) {
   if (!SECRET) throw new Error(`${fn} svc: no secret`);
   const r = await fetch(`${SB}/rest/v1/rpc/lm_team_owner_call`, {

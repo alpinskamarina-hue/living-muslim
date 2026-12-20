@@ -84,6 +84,7 @@ await ok('the 5-minute pass: checks a page, splits «частично», saves o
   globalThis.fetch = async (u, o) => {
     u = String(u);
     if (u.includes('/rpc/lm_rashid_recent')) return new Response(JSON.stringify({ tasks: { list } }), { status: 200 });
+    if (u.includes('/rpc/lm_tasks_patch')) return new Response('{}', { status: 404 }); // before team-runs.sql: the whole list
     if (u.includes('/rpc/lm_rashid_save')) { saved = JSON.parse(o.body).p_kv[0].v.list; return new Response('null', { status: 200 }); }
     if (u.endsWith('/sitemap.xml')) return new Response('<loc>https://living-muslim.app/blog/dua</loc>', { status: 200 });
     if (u.endsWith('/blog/dua')) return new Response('ok', { status: 200 });

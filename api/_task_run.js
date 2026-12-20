@@ -6,6 +6,7 @@
 // sent to the owner through Хадиджа (kind 'answer'). A task that needs code, the database or settings is not done
 // here: the assistant says so and passes it to Claude (st «Взял», code: true) — the morning review takes it.
 // api/ask.js op 'task' { id, again? } → { ans, st, code }. Only the owner (his sign-in reads the assistant's data).
+import { tasksWrite } from './_tasks_db.js';
 import { hakimAnswer, notify } from './_hakim.js';
 import { agentAsk } from './_agent_ask.js';
 import { rashidOwner } from './_rashid.js';
@@ -205,7 +206,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     if (list.some((y) => y.to === n.to && (y.st === 'ok' || y.st === 'took') && y.t === n.t)) continue;
     list = [{ id: `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, to: n.to, from: `${x.to}:note`, parent: id, t: n.t, why: `Подсказка от ${NOM[x.to] || x.to}: ${firstLine(ans)}`.slice(0, 600), st: 'ok', at: iso, sent: iso }, ...list].slice(0, 200);
   }
-  await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list } }, token);
+  await tasksWrite(fresh, list, { by: NOM[x.to] || x.to, token, secret });
 
   // To the owner through Хадиджа: «answer» goes at once by default (her switch «Ответ на твою задачу»).
   if (secret) {

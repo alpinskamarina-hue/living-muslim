@@ -10,6 +10,7 @@
 //   Хабар  — his own level «После Рашида» (api/_trust.js), the journal gets «Снять» for what went out by itself.
 // Everything that went out is in the journal (supabase/team-hands.sql + team-trust.sql) with «Снять» / «Откатить» 24 h.
 // Trust goes down by itself: 2 «Снять» / «Откатить» of one kind in 7 days → that kind waits for the owner again.
+import { tasksPatch } from './_tasks_db.js';
 import { SVC, svcRpc, svcUse } from './_svc_owner.js';
 import { notify } from './_hakim.js';
 import { amsterdam, amsAt } from './_safir.js';
@@ -103,7 +104,7 @@ export async function teamTrustTick(secret) {
     const due = view?.cfg?.hired ? list.filter((y) => y.st === 'new' && Date.parse(y.at || 0) < now - 30 * 60000) : [];
     if (due.length) {
       const ids = new Set(due.map((y) => y.id));
-      await rpc('lm_rashid_kv_set', { p_k: 'tasks', p_v: { list: list.map((y) => (ids.has(y.id) ? { ...y, st: 'ok', sent: iso } : y)) } }, SVC);
+      await tasksPatch(Object.fromEntries([...ids].map((id) => [id, { st: 'ok', sent: iso }])), { by: 'Рашид · доверие', secret });
       for (const y of due) await journal(secret, { agent: 'rashid', kind: 'rashid_week', key: `rashid_week:${y.id}`, task: y.id, title: `Отправил задачу ${y.to === 'blog' ? 'авторам блога' : 'команде'}: «${clip(y.t, 100)}»`, data: { task: y.id }, undo: { fn: 'task', id: y.id, patch: { st: 'new', sent: null } } });
       out.push(`rashid ${due.length}`);
     }

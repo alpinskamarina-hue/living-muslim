@@ -134,18 +134,37 @@ export const rsTasksFor = (s: RashidState | null, to: RsTo) => (s?.tasks?.list |
 export async function rsTasksPatch(ch: Record<string, Partial<RsTask>>) {
   const s = await rashidLoad(1);
   const now = new Date().toISOString();
+  const patch: Record<string, Record<string, unknown>> = {};
   const list = (s?.tasks?.list || []).map((x) => {
     const p = ch[x.id];
     if (!p) return x;
-    const y = { ...x, ...p };
-    if (p.st === 'ok' && x.st !== 'ok') y.sent = now;
-    if (p.st === 'took' && !x.took) y.took = now;
-    if (p.st === 'done') y.done = now;
-    return y;
+    const q: Record<string, unknown> = { ...p };
+    if (p.st === 'ok' && x.st !== 'ok') q.sent = now;
+    if (p.st === 'took' && !x.took) q.took = now;
+    if (p.st === 'done') q.done = now;
+    patch[x.id] = Object.fromEntries(Object.entries(q).map(([k, v]) => [k, v === undefined ? null : v]));
+    return { ...x, ...q } as RsTask;
   });
-  await rashidKvSet('tasks', { list });
+  if (!Object.keys(patch).length) return list;
+  // 20.12 (шаг 5, supabase/team-runs.sql): only these fields go, under a lock, with a line in the task's history.
+  if (!(await rsTasksDb(patch, []))) await rashidKvSet('tasks', { list });
   return list;
 }
+let rsNoTable = false;
+/** lm_tasks_patch_admin; false when team-runs.sql is not run yet (then the caller writes the whole list as before). */
+async function rsTasksDb(patch: Record<string, Record<string, unknown>>, add: RsTask[]): Promise<boolean> {
+  if (rsNoTable) return false;
+  try {
+    const n = await rpc<number | null>('lm_tasks_patch_admin', { p_patch: patch, p_add: add, p_del: [], p_by: 'Ильгиз' });
+    return n !== null;
+  } catch (e) {
+    if (e instanceof Error && e.message === 'nosql') { rsNoTable = true; return false; }
+    throw e;
+  }
+}
+/** One task's history for its card («История», шаг 5): who changed what and when, newest first. */
+export interface RsLog { at: string; by: string; diff: Record<string, unknown> }
+export const rsTaskLog = (id: string) => rpc<RsLog[] | null>('lm_tasks_log_get', { p_id: id }).catch(() => null);
 /** The list keeps every open task and the closed ones for 30 days («Сделано» on the board, 08.12.2026), at most 200. */
 export const rsTrim = (list: RsTask[]) => list.filter((x) => (x.st !== 'done' && x.st !== 'no') || Date.now() - Date.parse(x.done || x.ans_at || x.at) < 30 * 86400000).slice(0, 200);
 /** Add tasks (sent at once: the owner pressed «В задачи» / «Поставить задачи всем»). Returns the added ones. */
@@ -154,7 +173,7 @@ export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: 
   const list = s?.tasks?.list || [];
   const now = new Date().toISOString();
   const add = xs.filter((x) => !list.some((y) => y.t === x.t)).map((x, i): RsTask => ({ id: `t${Date.now().toString(36)}${i}`, to: x.to, t: x.t, why: x.why || '', st: 'ok', at: now, sent: now, from, ...(x.url ? { url: x.url } : {}) }));
-  if (add.length) await rashidKvSet('tasks', { list: rsTrim([...add, ...list]) });
+  if (add.length && !(await rsTasksDb({}, add))) await rashidKvSet('tasks', { list: rsTrim([...add, ...list]) });
   return add;
 }
 // The one a task is for answers it by itself (08.12.2026, api/_task_run.js). Same as ANSWERS / answerable there.
