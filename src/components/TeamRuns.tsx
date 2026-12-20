@@ -96,7 +96,7 @@ export function RunIncActs({ i, reload }: { i: Inc; reload: () => void }) {
       const t = `${runName(part)} падает 3 раза подряд в запуске каждую минуту: ${runNote(i.info?.sample) || i.title}. Найди причину и почини.`;
       const [x] = await rsTasksAdd([{ to: 'hakim', t, why: `Журнал запусков (Хаким → «Расписание»), с ${runHm(i.opened)}.` }], 'hakim:runs');
       if (x) await rsTasksPatch({ [x.id]: { st: 'took', code: true, by: 'ты отдал Claude через Хакима' } });
-      setDone('Отдано Claude: придёт в ближайший разбор (07:37 или 18:07), потом тестовая ссылка.');
+      setDone('Отдано Claude: придёт в ближайший разбор (07:37, 13:07 или 18:07), потом тестовая ссылка.');
     } catch { setDone('Не получилось, попробуй ещё раз.'); }
     setBusy(''); reload();
   };

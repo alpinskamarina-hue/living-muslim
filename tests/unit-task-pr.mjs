@@ -49,9 +49,9 @@ console.log('3. Тестовая ссылка готова → «Проверь�
 preview = 'https://lm-git-x.vercel.app';
 await M.taskPrCron('s', 6);
 check(get('a1').pr.st === 'ready' && get('a1').pr.prev === preview && get('a1').pr.ready_at, 'a1: ready, ссылка');
-check(pushes === 1, `одно сообщение Хадиджи на обе задачи (${pushes})`);
+check(pushes === 0, `шаг 7: пуша на каждую готовую задачу нет, она в «Решить» и в пуше 08:00 (${pushes})`);
 await M.taskPrCron('s', 11);
-check(pushes === 1, 'повторно не шлёт');
+check(pushes === 0, 'повторно тоже не шлёт');
 
 console.log('4. Замечание, потом новый коммит');
 get('a1').pr = { ...get('a1').pr, note: 'поменяй дату', note_at: iso(1) };
