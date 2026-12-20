@@ -104,6 +104,16 @@ async function answerOf(x, facts, token, AI, secret, oidc) {
   return res.code === 200 ? String(res.body?.say || '') : '';
 }
 
+/** The next 09:00 in Amsterdam (a draft made in the evening or at night goes out the next morning). */
+function nextAms9(now = new Date()) {
+  for (let h = 1; h <= 36; h++) {
+    const t = new Date(now.getTime() + h * 3600000);
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(t);
+    if (p.startsWith('09:')) return new Date(t.getTime() - Number(p.slice(3)) * 60000);
+  }
+  return new Date(now.getTime() + 12 * 3600000);
+}
+
 /** «СОСЕДУ: <имя>» → the assistant (any case, a few forms of the names). */
 const NEIGHBOR = { хаким: 'hakim', хакиму: 'hakim', рашид: 'rashid', рашиду: 'rashid', сафир: 'safir', сафиру: 'safir', башир: 'bashir', баширу: 'bashir', хазин: 'khazin', хазину: 'khazin', амин: 'amin', амину: 'amin', хабар: 'khabar', хабару: 'khabar', катиба: 'katiba', катибе: 'katiba', марьям: 'katiba', мухтасиб: 'muhtasib', мухтасибу: 'muhtasib', кутуби: 'kutubi', муаллим: 'muallim', муаллиму: 'muallim' };
 
@@ -138,6 +148,10 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     try { hands = await handsRun({ x, token, secret, client: AI[x.to] || AI.hq, oidc }); } catch (e) { console.error('hands', x.to, e?.message); }
     if (hands.steps.length) facts.hands = { did: hands.steps.map((y) => `${y.ok ? (y.wait ? 'ждёт «Применить» Ильгиза' : 'сделал') : 'не вышло'}: ${y.t}`), note: 'Это ты УЖЕ сделал своими руками перед ответом. В ответе скажи коротко, что сделано (не «надо сделать»), что ждёт кнопки Ильгиза и что осталось. Ильгиз может откатить шаг 24 часа: Штаб → Команда → Руки.', summary: hands.said || undefined };
   }
+  // Шаг 6 «Счётчик пользы связей»: a neighbour's task to Катиба (a news item of Хабар, a book of Кутуби) ends with the
+  // post itself; it goes into her «Посты» as a draft (supabase/team-links.sql), not as a text for Ильгиз to paste.
+  const toDraft = x.to === 'katiba' && !!secret && (!!x.link || /:(auto|note)$/.test(String(x.from || '')));
+  if (toDraft) facts.post_out = 'Это задача от соседа на пост в главный круг. В самом конце ответа поставь отдельную строку «ПОСТ:», а под ней только текст поста целиком, как он выйдет в круг (до 1200 знаков, без пометок для Ильгиза). Он сам ляжет в твои черновики «Посты». Если пост не нужен, строку «ПОСТ:» не ставь и скажи почему.';
   let ans = '';
   try { ans = (await answerOf(x, facts, token, AI, secret, oidc)).trim(); } catch (e) { console.error('task run', x.to, e?.message); }
   if (!ans) return res.status(502).json({ error: 'model' });
@@ -151,6 +165,22 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
       const ok = await rpc('lm_amin_mark', { p_secret: secret, p_id: Number(x.mail), p_patch: { draft: letter, cat: 'owner', status: 'wait' } }).catch(() => false);
       if (ok && token !== SVC) await rpc('lm_amin_act', { p_id: Number(x.mail), p_act: 'owner' }, token).catch(() => null);
       if (ok) ans = `${ans}\n\nЧерновик ответа письмом готов: Штаб → Амин → «Решить». Уйдёт только по твоей кнопке «Отправить».`;
+    }
+  }
+  let made = null;
+  if (toDraft) {
+    const pm = ans.match(/\n?\s*\**ПОСТ:?\**\s*\n([\s\S]+)$/i);
+    const body = pm ? pm[1].trim().replace(/^[«"]|[»"]$/g, '').slice(0, 2000) : '';
+    if (pm) ans = ans.slice(0, pm.index).trim();
+    if (body.length >= 20) {
+      const hh = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+      const at = hh >= 7 && hh < 19 ? new Date(Date.now() + 2 * 3600000) : nextAms9();
+      const did = await rpc('lm_katiba_add_srv', { p_secret: secret, p_d: { body, at: at.toISOString(), kind: 'new', topic: `по задаче: ${String(x.t || '').slice(0, 180)}`, link: x.url ? { url: x.url } : null } }).catch((e) => { console.error('katiba draft', e?.message); return null; });
+      if (did) {
+        made = { kind: 'draft', id: Number(did), at: at.toISOString() };
+        const when = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at);
+        ans = `${ans}\n\nЧерновик поста №${did} лежит в «Постах» Катибы на ${when}. Выйдет по твоему «Опубликовать» или по правилу «авто».`;
+      }
     }
   }
   const m = ans.match(/\n?\s*КОД:\s*да\s*\.?\s*$/i);
@@ -192,6 +222,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     if (dup) return { ...base, st: 'done', done: iso, code: false, dup, by: `дубль задачи ${dup}`, res: firstLine(ans) };
     if (toHakim) return { ...base, st: 'took', took: y.took || iso, code: false, hakim: hid, by: `${she ? 'ответила и передала' : 'ответил и передал'} Хакиму: нужен код` };
     if (accept) return { ...base, st: 'took', took: y.took || iso, code: false, by: 'ответил, ждёт твоего «Принять»' };
+    if (made) return { ...base, made, st: 'done', done: iso, code: false, by: 'положила черновик в «Посты»', res: `Черновик поста №${made.id}`, proof: { st: 'ok', note: `черновик №${made.id} в «Постах»`, at: iso } };
     // «Готово = проверено» (20.12, api/_task_check.js): a page or a post is «done» only after the check of the site;
     // «частично» / «не умею» is not «done» by the answer — the 5-minute pass splits it into the done part and the rest.
     const kind = taskKind(y);

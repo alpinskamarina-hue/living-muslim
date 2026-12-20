@@ -20,7 +20,7 @@ export type Kind = 'new' | 'svc' | 'life' | 'ayah' | 'day' | 'own';
 interface Link { l: string; l_en?: string; u: string }
 export interface Draft {
   id: number; day: string; at: string; kind: Kind; body: string; en: string; link: Link | null; card: PostCardPic | null;
-  who: 'all' | 'brothers' | 'sisters'; push: boolean; pin: boolean; status: 'draft' | 'published' | 'skipped'; src: 'auto' | 'owner'; topic: string;
+  who: 'all' | 'brothers' | 'sisters'; push: boolean; pin: boolean; status: 'draft' | 'published' | 'skipped'; src: 'auto' | 'owner' | 'link'; topic: string;
   post: { at: string; views: number; opens: number; rx: number; pushed: boolean } | null;
 }
 interface PostStat { id: number; at: string; title: string; views: number; opens: number; rx: number; byk: string | null }

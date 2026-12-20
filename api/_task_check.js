@@ -14,6 +14,9 @@
 // Every 5 minutes from api/_links.js (mm % 5 === 4). Not a Vercel function (the «_»).
 import { tasksWrite } from './_tasks_db.js';
 import { notify } from './_hakim.js';
+import { svcRpc, svcUse } from './_svc_owner.js';
+import { LINKS, linksIdle, linksReset } from './_link_task.js';
+import { IDLE_N, linksToPause } from './_link_use.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -163,6 +166,15 @@ export async function taskCheckTick(secret, client) {
       return { ...y, proof: { st: 'fail', note: r.why, at: iso, n: (y.proof?.n || 0) + 1 }, ...(again ? { redo: 3 } : {}) };
     });
   }
+  // Шаг 6: a post Сафир put in the plan by himself for a neighbour's task is «done» at once — check later that it went out.
+  const posts = list.filter((y) => y.link && y.st === 'done' && y.item && (!y.proof || y.proof.st === 'wait') && now - Date.parse(y.done || y.at || 0) < 14 * DAY
+    && !(y.proof?.at && now - Date.parse(y.proof.at) < 2 * H)).slice(0, 3);
+  for (const y0 of posts) {
+    const r = await checkOne({ ...y0, st: 'took' }, ctx).catch(() => null);
+    const late = now - Date.parse(y0.done || y0.at || 0) > 3 * DAY;
+    if (!r && !late) { list = list.map((y) => (y.id === y0.id ? { ...y, proof: { st: 'wait', note: 'пост в плане, ещё не вышел', at: iso } } : y)); continue; }
+    list = list.map((y) => (y.id === y0.id ? { ...y, proof: r?.ok ? { st: 'ok', note: r.note, at: iso } : { st: 'fail', note: r?.why || 'пост так и не вышел за 3 дня', at: iso } } : y));
+  }
   if (client) {
     for (const id of pass.split.slice(0, 2)) {
       const x = list.find((y) => y.id === id);
@@ -182,11 +194,29 @@ export async function taskCheckTick(secret, client) {
     // Only the fields this pass changed go to the base, task by task (api/_tasks_db.js; an answer may have come meanwhile).
     await tasksWrite(list0, list, { by: 'проверка', secret });
   }
+  // Шаг 6: a link that gave IDLE_N tasks in a row with nothing out pauses by itself; Хадиджа asks what to do.
+  let idleN = 0;
+  try {
+    svcUse(secret);
+    const idle = await linksIdle(secret);
+    const ks = linksToPause(list, idle, now);
+    if (ks.length) {
+      const next = { ...idle };
+      for (const k of ks) next[k] = { at: iso, n: IDLE_N };
+      await svcRpc('lm_admin_hakim_set', { p_settings: { links_idle: next } });
+      linksReset();
+      for (const k of ks) {
+        const L = LINKS[k];
+        await notify(secret, 'Хадиджа · связь вхолостую', `${NAME[L?.from] || L?.from} → ${NAME[L?.to] || L?.to}: ${IDLE_N} задач подряд, ни одна не дала результата. Связь на паузе. Выключить её или дать ещё неделю?`, { agent: 'khadija', kind: 'ask', url: '/hq' }).catch(() => 0);
+      }
+      idleN = ks.length;
+    }
+  } catch (e) { console.error('[task-check] idle', e?.message); }
   for (const id of pass.ask) {
     const x = list.find((y) => y.id === id);
     await notify(secret, 'Задача просрочена на 2 дня', `${NAME[x.to] || x.to}: «${clip(x.t, 120)}». Продлить, отдать другому или снять?`, { agent: 'khadija', kind: 'ask', url: '/hq?board=1' }).catch(() => 0);
   }
-  return `tasks: due ${list.filter((y) => y.due && !list0.find((z) => z.id === y.id)?.due).length}, ok ${ok}, fail ${fail}, part ${parts}, ask ${pass.ask.length}`;
+  return `${idleN ? `idle ${idleN}, ` : ''}tasks: due ${list.filter((y) => y.due && !list0.find((z) => z.id === y.id)?.due).length}, ok ${ok}, fail ${fail}, part ${parts}, ask ${pass.ask.length}`;
 }
 
 /** The recheck words for the owner of a task that came back (redo): 1 = on the date, 2 = +1 day (Хадиджа), 3 = not confirmed. */
