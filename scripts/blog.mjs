@@ -57,7 +57,8 @@ else try {
 }
 const VOICE_EXT = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'audio/wav': 'wav' };
 const voiceExt = (m) => VOICE_EXT[String(m || '').split(';')[0].trim()] || 'webm';
-const voiceFor = (p) => VOICES.find((v) => (p.question && v.id === String(p.question).toLowerCase()) || (p.lang === 'en' ? v.slug_en === p.slug : v.slug === p.slug) || v.id === `a-${p.slug}`) || null;
+const voiceFor = (p) => VOICES.find((v) => (p.question && v.id === String(p.question).toLowerCase()) || (p.lang === 'en' ? v.slug_en === p.slug : v.slug === p.slug) || v.id === `a-${p.slug}`
+  || (p.lang === 'en' && p.pair && (v.slug === p.pair || v.id === `a-${p.pair}`))) || null;
 async function voiceFiles() {
   for (const v of VOICES.filter((x) => x.audio)) {
     try {

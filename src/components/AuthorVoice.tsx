@@ -31,7 +31,8 @@ export const loadVq = (fresh = false) => {
 };
 export const voiceFor = (list: Vq[] | null, a: { lang: string; slug: string }) =>
   (list || []).find((v) => (a.lang === 'en' ? v.slug_en === a.slug : v.slug === a.slug) || v.id === `a-${a.slug}`) || null;
-export const needsVoice = (a: { draft: boolean; date: string | null; pub?: string | null }) => !a.draft && String(a.date || a.pub || '').slice(0, 10) >= VOICE_FROM;
+// every article file carries `draft: true` until «Утвердить», so the date alone decides (fix 20.12)
+export const needsVoice = (a: { draft?: boolean; date: string | null; pub?: string | null }) => String(a.date || a.pub || '').slice(0, 10) >= VOICE_FROM;
 
 const SRC: Record<string, [string, string]> = { paa: ['Google «Люди спрашивают»', 'g1'], gsc: ['Search Console', 'g4'], bing: ['Bing', 'g1'], geo: ['ИИ-поиск нас не называет', 'g2'], own: ['твой вопрос', 'g3'] };
 const GENERIC_HINTS = ['Был ли у тебя такой случай? Как ты поступил?', 'Что братья и сёстры чаще всего делают не так?', 'Что бы ты посоветовал брату или сестре, кто только начинает?'];
@@ -191,8 +192,10 @@ export function VoiceDesk({ arts }: { arts: ArtLite[] }) {
   if (list === null) return <p className="adm-note">Чтобы записывать голос для статей, нужно запустить в Supabase файл <b>supabase/author-voice.sql</b>.</p>;
   // RU first; an EN article with a RU pair goes with it
   const isPairEn = (a: ArtLite) => a.lang === 'en' && arts.some((x) => x.lang === 'ru' && (x.slug === a.pair || x.pair === a.slug));
-  const artItems = arts.filter((a) => (a.status === 'pending' || a.status === 'fix') && needsVoice(a) && !isPairEn(a)).filter((a) => voiceFor(list, a)?.vst !== 'ok')
-    .map((a) => ({ id: voiceFor(list, a)?.id || `a-${a.slug}`, q: voiceFor(list, a)?.q || a.title, hints: voiceFor(list, a)?.hints || [], slug: a.slug, lang: a.lang, kind: 'Статья готова, не хватает только твоих слов' }));
+  // waiting articles first, then the ones already on the site without his words (they get the block on the next build)
+  const artItems = arts.filter((a) => (a.status === 'pending' || a.status === 'fix' || a.status === 'approved') && needsVoice(a) && !isPairEn(a)).filter((a) => voiceFor(list, a)?.vst !== 'ok')
+    .sort((a, b) => Number(a.status === 'approved') - Number(b.status === 'approved'))
+    .map((a) => ({ id: voiceFor(list, a)?.id || `a-${a.slug}`, q: voiceFor(list, a)?.q || a.title, hints: voiceFor(list, a)?.hints || [], slug: a.slug, lang: a.lang, kind: a.status === 'approved' ? 'Статья уже утверждена, но без твоих слов: добавь, и блок появится в ней' : 'Статья готова, не хватает только твоих слов' }));
   const qItems = list.filter((v) => v.st === 'sent' && v.vst !== 'ok' && !artItems.some((x) => x.id === v.id))
     .map((v) => ({ id: v.id, q: v.q, hints: v.hints, slug: undefined as string | undefined, lang: undefined as string | undefined, kind: v.slug ? 'Статья пишется' : 'Авторы ещё пишут статью: твои слова помогут им' }));
   const items = [...artItems, ...qItems];

@@ -221,6 +221,13 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
       <div className="bl-acts">
         {msg && <p className="tiny bl-msg">{msg}</p>}
         <p className="tiny">{a.live_at ? `Вышла ${shortDay(a.live_at)}.` : `Утверждена. Выйдет ${day(a.pub)} в 08:00.`}</p>
+        {waitVoice && (
+          <div className="av-gate">
+            <p className="av-h"><KatibaFace size={18} /> В статье нет твоих слов. Скажи мнение за 1–2 минуты, и после «Так оставить» блок «Мнение автора» появится в ней.</p>
+            <VoiceRec id={myVoice?.id || `a-${ruA.slug}`} q={myVoice?.q || ruA.title} hints={myVoice?.hints} slug={ruA.slug} lang={ruA.lang} v={myVoice}
+              onSaved={(v) => setVq((xs) => [v, ...(xs || []).filter((x) => x.id !== v.id)])} />
+          </div>
+        )}
         {rs && <RashidCheck r={rs} old={rs.sha !== a.sha} busy={busy} onFix={a.live_at || rs.sha !== a.sha ? undefined : async () => go('fix', await rashidFixArgs(a.lang, a.slug, rs, pair?.slug))} />}
         {!a.live_at && <button type="button" className="link-btn" disabled={busy} onClick={() => go('back')}>Вернуть в «Ждёт тебя»</button>}
       </div>
