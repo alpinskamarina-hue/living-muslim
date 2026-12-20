@@ -12785,3 +12785,15 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .tkd-score td:first-child { text-align: left; display: flex; align-items: center; gap: 5px; font-weight: 700; }
 .tkd-score td.g { color: var(--green-2); font-weight: 800; } .tkd-score td.b { color: #c0503a; font-weight: 800; }
 @container (min-width: 640px) { .tk-kb.tk-kb-5 { --tk-kb-n: 5; } }
+
+/* ---------- «Решение дня» (20.12.2026, src/components/DayOne.tsx) ---------- */
+.one-box { border: 2px solid var(--gold); border-radius: 16px; padding: 10px 11px; margin: 6px 0 10px; background: var(--surface); display: grid; gap: 6px; }
+.one-box.done { border-color: var(--line); }
+.one-h { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.one-n { margin-left: auto; font-size: 10.5px; font-weight: 800; border-radius: 6px; padding: 1px 7px; background: color-mix(in srgb, #d9ad55 28%, var(--surface)); color: color-mix(in srgb, #8a5a00 85%, var(--ink)); }
+.one-q { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 15px; }
+.one-ctx { margin: 0; font-size: 12.3px; color: var(--ink-2); line-height: 1.38; }
+.one-warn { margin: 0; font-size: 12px; color: #a2321e; background: #f6dcd6; border-radius: 10px; padding: 6px 9px; }
+.one-cards { display: grid; gap: 6px; }
+.one-acts button { flex: 1; }
+.one-fold { display: block; width: 100%; text-align: left; background: none; border: 1px dashed var(--line); border-radius: 12px; padding: 9px 10px; margin: 4px 0; font: inherit; font-size: 12.5px; font-weight: 800; color: var(--ink-2); cursor: pointer; }

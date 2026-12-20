@@ -95,6 +95,12 @@ export function AdminKhadija({ onChange }: { onChange?: () => void }) {
             <label>Вечер<select value={cfg.pm} onChange={(e) => set({ pm: e.target.value })}>{TIMES_PM.map((t) => <option key={t}>{t}</option>)}</select></label>
           </div>
           <p className="tiny">Время по Амстердаму.</p>
+          <div className="hq-sec"><span>Сколько решений в день</span></div>
+          <Toggle on={(cfg.one ?? 1) === 1} set={(v) => set({ one: v ? 1 : 0 })} label="1 решение утром" sub="советую: остальное ждёт свёрнутым или идёт само" />
+          <Toggle on={cfg.one === 3} set={(v) => set({ one: v ? 3 : 1 })} label="3 решения: утром, в 13:00 и вечером" sub="если хочешь быстрее разгрести" />
+          <Toggle on={cfg.one === 0} set={(v) => set({ one: v ? 0 : 1 })} label="Список, как раньше" sub="все карточки сразу, сводка со всем, что ждёт" />
+          <p className="tiny">Срочное (сайт упал, деньги, безопасность) приходит сразу, как и сейчас.</p>
+          <div className="hq-sec"><span>Сводки</span></div>
           <Toggle on={cfg.empty} set={(v) => set({ empty: v })} label="Если ждать нечего, не присылать пуш" sub="сводка всё равно будет здесь" />
           <Toggle on={cfg.tg} set={(v) => set({ tg: v })} label="Копия сводок в Telegram" sub="в тот же чат, куда приходят заявки" />
           <Toggle on={cfg.fri} set={(v) => set({ fri: v })} label="Пятница: одна сводка вместо двух" sub="только вечером" />

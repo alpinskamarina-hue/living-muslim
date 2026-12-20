@@ -101,6 +101,11 @@ export async function teamTaskAdd(secret, x) {
 }
 
 /** All open tasks (for Хадиджа). */
+/** The whole list (open and closed of 30 days), for Хадиджа's evening «проверено ✓ сегодня» (20.12.2026). */
+export async function teamTasksAll(secret) {
+  const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
+  return view?.tasks?.list || [];
+}
 export async function teamTasksOpen(secret) {
   const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
   return (view?.tasks?.list || []).filter((x) => x.st === 'ok' || x.st === 'took');

@@ -30,6 +30,8 @@ import { muhtasibCards, muhtasibDone } from './AdminMuhtasib';
 import { mhLoad, mhWaiting, type MhState } from '../muhtasib';
 import { KhHead } from './AdminKhadija';
 import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
+import { oneGroups, oneSnoozed } from '../dayOne';
+import { DayOne } from './DayOne';
 import { PauseBand, PauseKey, PausePanel, PauseSheet, PauseSummary } from './TeamPause';
 import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
 import { AutoOut, KhabarTrust, ktGoes } from './TeamTrust';
@@ -216,23 +218,42 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
   const man = manualWaiting(d);
   const done = doneLine(d);
   useEffect(() => { void khSeen(); }, []);
+  // «Одно решение в день» (20.12.2026, src/dayOne.ts): one group on top, the urgent ones above it, the rest folded.
+  const [fold, setFold] = useState(true);
+  const [pick, setPick] = useState(0);
+  const [, setSkip] = useState(0);
+  const one = khCfg(d.kh?.cfg).one ?? 1;
+  const urgent = cards.filter((c) => c.rank === 0);
+  const live = oneGroups(cards).filter((g) => !oneSnoozed(g.agent));
+  const maxOne = Math.max(1, Math.min(one === 3 ? 3 : 1, live.length));
+  const at = Math.min(pick, Math.max(0, live.length - 1));
+  const top = live[at];
+  const rest = cards.filter((c) => c.rank !== 0 && c.agent !== top?.agent);
+  const card = (c: Card) => {
+    const a = agentOf(c.agent);
+    return (
+      <div key={c.key} className="hq-dec">
+        <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.agent === 'safir' || c.agent === 'kutubi' || c.agent === 'muallim' || c.agent === 'rashid' || c.agent === 'muhtasib' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
+        {c.node}
+      </div>
+    );
+  };
   if (loading && !d.at) return <p className="tiny">Собираю, что ждёт тебя…</p>;
   return (
     <div className="hq-inbox">
       <KhHead kh={d.kh} wait={waitCount(d)} onOpen={() => openRoom('khadija')} stuck={tkCounts(tkAll(d.rashid)).stuck} onBoard={openBoard} />
       <Health st={d.hakim} onOpen={() => openRoom('hakim')} />
       <TeamUse inbox openRoom={(id) => openRoom(id)} />
-      <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{loading ? <i>обновляю…</i> : cards.length > 0 && <i>сначала срочное</i>}</div>
-      {!cards.length && !man.length && !loading && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
-      {cards.map((c) => {
-        const a = agentOf(c.agent);
-        return (
-          <div key={c.key} className="hq-dec">
-            <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.agent === 'safir' || c.agent === 'kutubi' || c.agent === 'muallim' || c.agent === 'rashid' || c.agent === 'muhtasib' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
-            {c.node}
-          </div>
-        );
-      })}
+      {one > 0 && cards.length > 0 ? <>
+        {urgent.length > 0 && <><div className="hq-sec tk-bad"><span>Срочное · {urgent.length}</span></div>{urgent.map(card)}</>}
+        <DayOne g={top} pos={at + 1} total={maxOne} render={card} onSkip={() => { setPick(0); setSkip((x) => x + 1); }} onNext={at + 1 < live.length ? () => setPick(at + 1) : undefined} />
+        {rest.length > 0 && <button type="button" className="one-fold" onClick={() => setFold(!fold)}>{fold ? '▸' : '▾'} Подождёт: {rest.length} · Хадиджа принесёт по одному{fold ? '' : ' · свернуть'}</button>}
+        {!fold && rest.map(card)}
+      </> : <>
+        <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{loading ? <i>обновляю…</i> : cards.length > 0 && <i>сначала срочное</i>}</div>
+        {!cards.length && !man.length && !loading && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
+        {cards.map(card)}
+      </>}
       <AutoOut khabar={d.khabar} katiba={d.katiba} reload={reload} />
       <SafirAutoOut s={d.safir} cfg={d.hands?.cfg} reload={reload} />
       {man.length > 0 && (
