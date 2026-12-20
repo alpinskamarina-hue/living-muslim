@@ -571,7 +571,7 @@ function NewTask({ to: first, onDone }: { to: RsTo | null; onDone: () => void })
   const [t, setT] = useState('');
   const [why, setWhy] = useState('');
   const [st, setSt] = useState<'' | 'busy' | 'sent'>('');
-  const [ans, setAns] = useState<{ x: RsTask; ans?: string; code?: boolean; accept?: boolean; err?: string } | null>(null);
+  const [ans, setAns] = useState<{ x: RsTask; ans?: string; steps?: RsTask['steps']; code?: boolean; accept?: boolean; err?: string } | null>(null);
   const put = async () => {
     if (!to || !t.trim() || st) return;
     setSt('busy');
@@ -581,14 +581,14 @@ function NewTask({ to: first, onDone }: { to: RsTo | null; onDone: () => void })
     const x = added[0];
     if (!rsAnswerable(x)) { setAns({ x }); setSt('sent'); return; }
     const r = await rsTaskRun(x.id);
-    setAns({ x, ans: r.ans, code: r.code, accept: r.accept, err: r.error === 'paused' ? r.text : r.error ? 'Сразу ответить не получилось: ответит по «Ответить сейчас».' : undefined });
+    setAns({ x, ans: r.ans, steps: r.steps, code: r.code, accept: r.accept, err: r.error === 'paused' ? r.text : r.error ? 'Сразу ответить не получилось: ответит по «Ответить сейчас».' : undefined });
     setSt('sent');
   };
-  if (st === 'busy' && to) return <p className="tk-where ok"><TeamFace id={to} size={20} /> Ушло. {RS_TO[to]} проверяет и отвечает… до 30 секунд</p>;
+  if (st === 'busy' && to) return <p className="tk-where ok"><TeamFace id={to} size={20} /> Ушло. {RS_TO[to]} проверяет и отвечает… до минуты</p>;
   if (st === 'sent' && ans) return (
     <div className="tk-new">
       <p className="tk-where ok">✓ Задача у {RS_GEN[ans.x.to]}.</p>
-      {ans.ans && <TaskAnswer x={{ to: ans.x.to, ans: ans.ans, ans_at: new Date().toISOString(), code: ans.code, st: ans.code || ans.accept ? 'took' : 'done', by: ans.accept ? 'ответил, ждёт твоего «Принять»' : '' }} />}
+      {ans.ans && <TaskAnswer x={{ to: ans.x.to, ans: ans.ans, steps: ans.steps, ans_at: new Date().toISOString(), code: ans.code, st: ans.code || ans.accept ? 'took' : 'done', by: ans.accept ? 'ответил, ждёт твоего «Принять»' : '' }} />}
       {ans.err && <p className="tiny">{ans.err}</p>}
       <button type="button" className="ghost-btn" onClick={onDone}>Готово</button>
     </div>

@@ -13,6 +13,7 @@ import { key as npKey, np } from './_crypto.js';
 import { pausedNow, pauseText, NOM } from './_pause.js';
 import { taskRules } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
+import { HANDS, handsRun } from './_hands.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -127,6 +128,13 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   if (b.nudge) facts.recheck = `Эта задача у тебя «В работе» больше суток без движения (взял ${String(x.took || x.sent || '').slice(0, 10)}). Проверь заново по своим данным: что изменилось, что мешает и нужен ли шаг Ильгиза. Прошлый ответ: ${String(x.ans || '').slice(0, 600)}`;
   // Хаким sees the open technical tasks, to say «ДУБЛЬ: <id>» instead of a second Claude task (09.12.2026).
   if (x.to === 'hakim') facts.open_tasks = view.tasks.list.filter((y) => y.id !== id && (y.code || y.to === 'hakim') && (y.st === 'ok' || y.st === 'took')).slice(0, 25).map((y) => ({ id: y.id, to: y.to, t: String(y.t || '').slice(0, 200), st: y.st, to_claude: !!y.code }));
+  // «Руки» (20.12.2026, api/_hands.js): first the assistant does what it can with its own tools (up to 4 steps), then
+  // it answers, and the answer knows what is already done (not «надо сделать», but «сделал»).
+  let hands = { steps: [] };
+  if (HANDS[x.to]) {
+    try { hands = await handsRun({ x, token, secret, client: AI[x.to] || AI.hq, oidc }); } catch (e) { console.error('hands', x.to, e?.message); }
+    if (hands.steps.length) facts.hands = { did: hands.steps.map((y) => `${y.ok ? (y.wait ? 'ждёт «Применить» Ильгиза' : 'сделал') : 'не вышло'}: ${y.t}`), note: 'Это ты УЖЕ сделал своими руками перед ответом. В ответе скажи коротко, что сделано (не «надо сделать»), что ждёт кнопки Ильгиза и что осталось. Ильгиз может откатить шаг 24 часа: Штаб → Команда → Руки.', summary: hands.said || undefined };
+  }
   let ans = '';
   try { ans = (await answerOf(x, facts, token, AI, secret, oidc)).trim(); } catch (e) { console.error('task run', x.to, e?.message); }
   if (!ans) return res.status(502).json({ error: 'model' });
@@ -176,7 +184,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
       }
       return y;
     }
-    const base = { ...y, ans, ans_at: iso };
+    const base = { ...y, ans, ans_at: iso, ...(hands.steps.length ? { steps: hands.steps.slice(0, 8) } : {}) };
     if (code) return { ...base, st: 'took', took: y.took || iso, code: true, by: 'ответил и передал Claude в ближайший разбор' };
     if (dup) return { ...base, st: 'done', done: iso, code: false, dup, by: `дубль задачи ${dup}`, res: firstLine(ans) };
     if (toHakim) return { ...base, st: 'took', took: y.took || iso, code: false, hakim: hid, by: `${she ? 'ответила и передала' : 'ответил и передал'} Хакиму: нужен код` };
@@ -198,5 +206,5 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     const name = NOM[x.to] || x.to;
     await notify(secret, `${name} ${she ? 'ответила' : 'ответил'} на задачу`, `${firstLine(ans)}${code ? ' Хаким передал Claude.' : toHakim ? ' Передано Хакиму.' : dup ? ' Такая задача уже есть.' : accept ? ' Ждёт твоего «Принять».' : ''}`, { agent: x.to, kind: 'answer', url: `/app/?go=${x.to === 'katiba' ? 'katiba' : x.to}` }).catch(() => 0);
   }
-  return res.status(200).json({ ans, st: code || accept || toHakim ? 'took' : 'done', code, accept, hakim: hid || undefined, dup: dup || undefined });
+  return res.status(200).json({ ans, st: code || accept || toHakim ? 'took' : 'done', code, accept, hakim: hid || undefined, dup: dup || undefined, steps: hands.steps.length ? hands.steps : undefined });
 }

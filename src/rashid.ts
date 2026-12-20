@@ -3,6 +3,7 @@
 // He finds, explains and proposes; he never changes the site, the base or an article himself.
 import { accessToken } from './auth';
 import type { RsTrack } from './rashidBase';
+import type { TaskStep } from './hands';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -72,7 +73,7 @@ export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
 export interface RsDay { at: string; gsc: RsGsc; bing?: RsBing | null; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
 /** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
 export type RsTaskSt = 'new' | 'ok' | 'took' | 'done' | 'no';
-export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr; parent?: string; hakim?: string; dup?: string; /** Сафир's plan item made for this task by himself (10.12.2026) */ item?: number; /** «Хозяева каналов» (14.12.2026): the letter of Амин and its channel */ mail?: number; chan?: string; nudge?: number; /** «Ждёт тебя» (14.12.2026): a question to the owner (Claude or Хаким) and his answer */ ask?: RsAsk }
+export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr; parent?: string; hakim?: string; dup?: string; /** Сафир's plan item made for this task by himself (10.12.2026) */ item?: number; /** «Хозяева каналов» (14.12.2026): the letter of Амин and its channel */ mail?: number; chan?: string; nudge?: number; /** «Ждёт тебя» (14.12.2026): a question to the owner (Claude or Хаким) and his answer */ ask?: RsAsk; /** «Руки» (20.12.2026): the steps the assistant did itself before answering */ steps?: TaskStep[] }
 /** A question on a task card (14.12.2026, mockup /mnt/project-files/katiba-news-ask): set by Claude through the hidden
  * line on GitHub (api/_task_pr.js), answered by a button; the answer goes to Claude in the next review (07:37 / 18:07). */
 export interface RsAsk { q: string; opts?: string[]; by?: string; src?: number; url?: string; at: string; ans?: string; ans_at?: string; told?: string }
@@ -158,7 +159,7 @@ export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: 
 // The one a task is for answers it by itself (08.12.2026, api/_task_run.js). Same as ANSWERS / answerable there.
 const RS_ANSWERS = new Set<RsTo>(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim']);
 export const rsAnswerable = (x: Pick<RsTask, 'to' | 'url'>) => RS_ANSWERS.has(x.to) && !(x.to === 'rashid' && x.url);
-export interface RsRun { ans?: string; st?: RsTaskSt; code?: boolean; accept?: boolean; hakim?: string; dup?: string; error?: string; text?: string }
+export interface RsRun { steps?: TaskStep[]; ans?: string; st?: RsTaskSt; code?: boolean; accept?: boolean; hakim?: string; dup?: string; error?: string; text?: string }
 /** Ask the one it is for to answer the task now (with its own data and a fresh check). */
 export async function rsTaskRun(id: string, again = false): Promise<RsRun> {
   const t = await accessToken();
