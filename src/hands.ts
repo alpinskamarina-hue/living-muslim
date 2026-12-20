@@ -48,7 +48,7 @@ export const NEVER: Record<HandAgent, string[]> = {
 };
 export const HAND_AGENTS = Object.keys(HANDS) as HandAgent[];
 
-export interface HandsCfg { off?: Partial<Record<HandAgent, boolean>>; tool?: Record<string, boolean> }
+export interface HandsCfg { off?: Partial<Record<HandAgent, boolean>>; tool?: Record<string, boolean>; trust?: TrustCfg }
 export const handOn = (cfg: HandsCfg | null | undefined, agent: HandAgent, name: string) => !(cfg?.off?.[agent]) && cfg?.tool?.[`${agent}.${name}`] !== false;
 
 export type ActSt = 'done' | 'wait' | 'applied' | 'undone' | 'manual' | 'no' | 'fail';
@@ -85,3 +85,38 @@ export const handsWaiting = (s: HandsState | null) => (s?.list || []).filter((a)
 /** «Сделали сами» line: steps done in the last day. */
 export const handsDoneDay = (s: HandsState | null, now = Date.now()) => (s?.list || []).filter((a) => (a.status === 'done' || a.status === 'applied') && Date.parse(a.at) > now - 86400000).length;
 export const actTime = (iso: string) => new Date(iso).toLocaleString('ru-RU', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+// ===== «Доверие по риску» (шаг 2, 20.12.2026, api/_team_trust.js) =====
+export type TrustKey = 'safir_tg' | 'safir_typo' | 'rashid_week' | 'bashir_old';
+export const TRUST: Record<TrustKey, { agent: HandAgent; ru: string; sub: string; undo: string }> = {
+  safir_tg: { agent: 'safir', ru: 'Пост в Telegram-канал из утверждённого плана', sub: 'выходит в своё время, за 30 мин видно в «Выйдет само»; ночью ждёт утра; до 3 в день', undo: 'Снять' },
+  safir_typo: { agent: 'safir', ru: 'Исправить опечатку в вышедшем посте', sub: 'только мелкая правка в Telegram, до 3% текста', undo: 'Откатить' },
+  rashid_week: { agent: 'rashid', ru: 'Недельные задачи команде без «Поставить»', sub: 'это внутри команды, людям не видно', undo: 'Отменить' },
+  bashir_old: { agent: 'bashir', ru: 'Черновики старше 3 дней сами в архив', sub: 'отвечать уже поздно', undo: 'Вернуть' },
+};
+export interface TrustCfg { all_off?: boolean; stop_ids?: number[]; back?: Partial<Record<TrustKey, { at: string; why: string }>>; up?: Partial<Record<TrustKey, string>>; safir_tg?: boolean; safir_typo?: boolean; rashid_week?: boolean; bashir_old?: boolean }
+export const trustOn = (cfg: HandsCfg | null | undefined, k: TrustKey) => !cfg?.trust?.all_off && cfg?.trust?.[k] !== false;
+/** The button that takes back what went out by itself. */
+export const undoLabel = (kind: string) => (/_pub$|^safir_auto$/.test(kind) ? 'Снять' : kind === 'bashir_old' ? 'Вернуть' : kind === 'rashid_week' ? 'Отменить' : 'Откатить');
+
+const amsParts = (ms: number) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hh: +p.hour, mm: +p.minute };
+};
+/** 22:00–07:00 Amsterdam → 07:30 of the morning (the same as api/_team_trust.js nightMove). */
+export function nightMove(ms: number) {
+  const a = amsParts(ms);
+  if (a.hh >= 7 && a.hh < 22) return ms;
+  const day = a.hh >= 22 ? new Date(Date.parse(`${a.day}T12:00:00Z`) + 86400000).toISOString().slice(0, 10) : a.day;
+  const guess = Date.parse(`${day}T07:30:00Z`);
+  const g = amsParts(guess);
+  return guess - (Date.parse(`${g.day}T${String(g.hh).padStart(2, '0')}:${String(g.mm).padStart(2, '0')}:00Z`) - guess);
+}
+/** When Сафир's post goes out by itself (ms), 0 if it waits for the owner. The same as api/_team_trust.js sfAutoAt. */
+export function sfAutoAt(x: { id: number; kind: string; status: string; at?: string | null; script?: { text?: string } | null }, cfg: HandsCfg | null | undefined, now = Date.now()) {
+  if (!trustOn(cfg, 'safir_tg') || x.kind !== 'tg' || x.status !== 'script' || !String(x.script?.text || '').trim()) return 0;
+  if ((cfg?.trust?.stop_ids || []).includes(x.id)) return 0;
+  const at = Date.parse(x.at || '');
+  if (!Number.isFinite(at) || at < now - 6 * 3600000) return 0;
+  return nightMove(Math.max(at, now));
+}

@@ -4,7 +4,7 @@
 // «Решить» and the steps under a task.
 import { useEffect, useState } from 'react';
 import { AGENTS } from '../hq';
-import { HANDS, NEVER, HAND_AGENTS, handOn, handsLoad, handsOp, canUndo, actTime, type HandAgent, type HandsState, type TeamAct, type HandsCfg } from '../hands';
+import { HANDS, NEVER, HAND_AGENTS, handOn, handsLoad, handsOp, canUndo, actTime, undoLabel, type HandAgent, type HandsState, type TeamAct, type HandsCfg } from '../hands';
 import { TeamFace } from './TeamFace';
 
 const nameOf = (id: string) => AGENTS.find((a) => a.id === id)?.name || id;
@@ -31,12 +31,12 @@ function JournalRow({ a, reload }: { a: TeamAct; reload: () => void }) {
       <div className="hnd-row-t">
         <TeamFace id={a.agent} size={20} />
         <span><b>{actTime(a.at)} · {a.title}</b>{a.note && <small>{a.note}</small>}</span>
-        {canUndo(a) && !ask ? <button type="button" className="hnd-undo" onClick={() => setAsk(true)}>Откатить</button> : st && <em>{st}</em>}
+        {canUndo(a) && !ask ? <button type="button" className="hnd-undo" onClick={() => setAsk(true)}>{undoLabel(a.kind)}</button> : st && <em>{st}</em>}
       </div>
       {ask && (
         <div className="hnd-ask">
           <input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Почему? Станет уроком помощнику (можно пусто)" maxLength={300} />
-          <button type="button" className="hnd-p" disabled={busy} onClick={() => void undo()}>{busy ? 'Откатываю…' : 'Откатить'}</button>
+          <button type="button" className="hnd-p" disabled={busy} onClick={() => void undo()}>{busy ? 'Минуту…' : undoLabel(a.kind)}</button>
           <button type="button" className="link-btn" onClick={() => setAsk(false)}>Отмена</button>
           {err && <small className="hnd-err">{err}</small>}
         </div>

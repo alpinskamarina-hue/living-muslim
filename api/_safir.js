@@ -1508,6 +1508,18 @@ export async function safirOutEdit(secret, id, net, { text = '', title = '' } = 
   return { ok: true, link, before };
 }
 
+/** «Снять» (шаг 2 «Доверие», 20.12.2026): a Telegram post that went out by itself is taken back within 24 hours. */
+export async function safirOutRemove(secret, id) {
+  const data = await rpc('lm_safir_data', { p_secret: secret });
+  const d = (data?.items || []).find((x) => x.id === Number(id));
+  if (!d) throw new Error('нет такого поста');
+  const chat = data.cfg?.tg_chat;
+  if (d.status === 'sched') { await upd(secret, d.id, { status: 'script' }); return { back: true }; }
+  if (d.pub?.tg?.id && chat) await tg('deleteMessage', { chat_id: chat, message_id: d.pub.tg.id }).catch((e) => { if (!/not found|can't be deleted/i.test(String(e?.message))) throw e; });
+  await upd(secret, d.id, { status: 'skip', err: 'снято Ильгизом', pub: { tg: null } });
+  return { ok: true };
+}
+
 // ---------- «Сафир сам догружает пропущенные площадки» (14.12.2026, хозяева каналов) ----------
 // A reel that went out lately but is missing on a network that is connected now (YouTube was off, Meta was blocked …):
 // Сафир notices it, tells the owner once «догружу в HH:MM, если не скажешь не надо», and then puts only that network
