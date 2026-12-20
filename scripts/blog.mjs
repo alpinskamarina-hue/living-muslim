@@ -55,6 +55,10 @@ else try {
   if (process.env.VERCEL && !PREVIEW) throw new Error(`blog: не получилось прочитать «Мнение автора» (${e.message}); сборка остановлена, на сайте остаётся прошлая версия`);
   console.warn(`blog: no author voices (${e.message})`);
 }
+// Ильгиз 20.12: «голос мой не нужно выставлять… пока без голоса, пускай будет просто мой текст».
+// The recording stays in the base; articles show only his words. true = the player and /blog/voice/ files again.
+const SHOW_VOICE_AUDIO = false;
+if (!SHOW_VOICE_AUDIO) for (const v of VOICES) v.audio = false;
 const VOICE_EXT = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'audio/wav': 'wav' };
 const voiceExt = (m) => VOICE_EXT[String(m || '').split(';')[0].trim()] || 'webm';
 const voiceFor = (p) => VOICES.find((v) => (p.question && v.id === String(p.question).toLowerCase()) || (p.lang === 'en' ? v.slug_en === p.slug : v.slug === p.slug) || v.id === `a-${p.slug}`
