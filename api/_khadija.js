@@ -4,7 +4,7 @@
 // She approves nothing by herself. Settings: hakim_settings.s.kh (supabase/khadija.sql), edited in «Штаб» → Хадиджа.
 import { pushNow } from './_hakim.js';
 import { isPaused } from './_pause.js';
-import { teamTasksOpen, stuckLine } from './_rashid_tasks.js';
+import { teamTasksAll, stuckLine } from './_rashid_tasks.js';
 import { teamUse } from './_team_use.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -161,6 +161,41 @@ async function telegram(text) {
   return ok.filter(Boolean).length;
 }
 
+// ===== «Одно решение в день» (20.12.2026, шаг 4, макет /mnt/project-files/team-one утверждён Ильгизом) =====
+// The same weights as src/dayOne.ts ONE_W: the morning push names one group, the screen «Решить» opens on it.
+export const ONE_W = { khazin: 30, fb: 25, amin: 22, muhtasib: 20, safir: 18, hakim: 15, bashir: 15, khabar: 12, katiba: 12, muallim: 10, rashid: 8, kutubi: 6 };
+const ONE_LABEL = { khazin: 'недоплаты Хазина', fb: 'обращения людей', amin: 'письма Амина', muhtasib: 'решения Мухтасиба', safir: 'ролики и посты Сафира', hakim: 'сбои Хакима', bashir: 'ответы Башира от твоего имени', khabar: 'новости Хабара', katiba: 'посты Катибы', muallim: 'курсы Муаллима', rashid: 'шаги недели Рашида', kutubi: 'книги Кутуби' };
+/** Groups that wait (agent → count) by points: weight + 5 for each more (≤ 20). */
+export function onePick(wait) {
+  return Object.entries(wait || {}).filter(([, n]) => Number(n) > 0)
+    .map(([k, n]) => ({ k, n: Number(n), pts: (ONE_W[k] ?? 5) + Math.min(20, 5 * (Number(n) - 1)) }))
+    .sort((a, b) => b.pts - a.pts);
+}
+const oneLine = (g) => `${ONE_LABEL[g.k] || g.k}${g.n > 1 ? ` (${g.n})` : ''}`;
+/** Today's tasks checked ✓ (api/_task_check.js), by assistant: «11 · Сафир 4, Рашид 3». */
+export function checkedToday(list, day) {
+  const by = {};
+  for (const x of list || []) {
+    if (x.st !== 'done' || !(x.proof?.st === 'ok' || x.pr?.st === 'live')) continue;
+    if (amsterdam(new Date(x.done || x.ans_at || x.at)).day !== day) continue;
+    by[x.to] = (by[x.to] || 0) + 1;
+  }
+  const n = Object.values(by).reduce((s, v) => s + v, 0);
+  return { n, line: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${AGENT_NOM[k] || (k === 'blog' ? 'Блог' : k)} ${v}`).join(', ') };
+}
+/** The pushes of «одно решение»: the morning one decision, the evening 3 lines. */
+export function onePush(slot, wait, urgent, checked) {
+  const g = onePick(wait);
+  const total = g.reduce((s, x) => s + x.n, 0);
+  if (slot === 'am') return g.length ? `Ас-саляму алейкум, Ильгиз. Одно решение на сегодня: ${oneLine(g[0])}, ${ONE_WHY_SRV[g[0].k] || 'ждёт тебя'}. Остальное подождёт.${urgent ? ` Срочного было: ${urgent}.` : ''}` : `Ас-саляму алейкум, Ильгиз. Сегодня решать нечего, команда работает сама.${urgent ? ` Срочного было: ${urgent}.` : ''}`;
+  return [
+    `Проверено ✓ сегодня: ${checked.n}${checked.line ? ` (${checked.line})` : ''}.`,
+    urgent ? `Срочного было: ${urgent}.` : 'Срочного не было.',
+    g.length ? `Ждут тебя ${total}, завтра первым: ${oneLine(g[0])}.` : 'Ничего не ждёт тебя.',
+  ].join(' ');
+}
+const ONE_WHY_SRV = { khazin: 'это деньги', fb: 'люди ждут ответа', amin: 'письмо ждёт ответа', muhtasib: 'люди ждут решения', safir: 'к сроку', hakim: 'сайт или сервис', bashir: 'от твоего имени', khabar: 'новость устаревает', katiba: 'пост в главный круг', muallim: 'курс ждёт', rashid: 'шаги недели', kutubi: 'книги на полку' };
+
 /** One digest now (cron at the owner's times, or ?khadija=am|pm from «Собрать сводку сейчас»). */
 export async function khadijaDigest(secret, slot, { force = false } = {}) {
   const t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
@@ -170,13 +205,16 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   const d = await rpc('lm_kh_take', { p_secret: secret, p_day: a.day, p_slot: slot }).catch((e) => ({ error: String(e?.message || e) }));
   if (!d) return 'have';
   if (d.error) return `error ${d.error.slice(0, 120)}`;
-  d.stuck = stuckLine(await teamTasksOpen(secret).catch(() => []));
+  const tasks = await teamTasksAll(secret).catch(() => []);
+  d.stuck = stuckLine(tasks.filter((x) => x.st === 'ok' || x.st === 'took'));
   // «Польза за неделю» (08.12): on Monday morning, what each assistant did last week (api/_team_use.js).
   if (slot === 'am' && a.dow === 'Mon') d.use = (await teamUse(secret, a.day).catch(() => null))?.head || '';
   const g = digestText(slot, d);
+  // «Одно решение в день»: the push carries one decision (morning) or 3 lines (evening); the full text stays in the room.
+  if ((cfg.one ?? 1) !== 0) g.push = onePush(slot, d.wait, g.urgent, checkedToday(tasks, a.day));
   let pushed = 0;
   if (g.total || g.urgent || !cfg.empty || force) {
-    pushed = await pushNow(secret, t, slot === 'am' ? 'Хадиджа · утро' : 'Хадиджа · вечер', g.push, { night: false, url: d.stuck ? '/hq?board=1' : '/app/?go=hq' });
+    pushed = await pushNow(secret, t, slot === 'am' ? ((cfg.one ?? 1) !== 0 ? 'Хадиджа · решение дня' : 'Хадиджа · утро') : 'Хадиджа · вечер', g.push, { night: false, url: (cfg.one ?? 1) !== 0 ? '/hq?one=1' : d.stuck ? '/hq?board=1' : '/app/?go=hq' });
   }
   if (cfg.tg) pushed += await telegram(`Хадиджа · ${slot === 'am' ? 'утро' : 'вечер'}\n${g.text}`);
   await rpc('lm_kh_digest_save', { p_secret: secret, p_id: d.id, p_text: g.text, p_data: { wait: d.wait, total: g.total, urgent: g.urgent, done: g.done, push: g.push }, p_pushed: pushed });
@@ -198,6 +236,9 @@ export async function khadijaCron(secret) {
     if (slot === 'am' && cfg.fri && a.dow === 'Fri') continue;
     out.push(await khadijaDigest(secret, slot));
   }
+  // «3 решения в день»: at 13:00 the next one (by what waits now), once.
+  // (the counts of what waits are read only by the digest itself, so this push does not name the group: the screen does)
+  if (cfg.one === 3 && m === 13 * 60) { await pushNow(secret, t, 'Хадиджа · решение', 'Следующее решение ждёт тебя в «Решить». Одна кнопка, ответы готовы.', { url: '/hq?one=1' }); out.push('noon'); }
   if (cfg.rules.repeat) {
     const list = await rpc('lm_kh_repeat', { p_secret: secret }).catch(() => []);
     for (const x of list || []) {

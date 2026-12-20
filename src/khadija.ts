@@ -7,10 +7,10 @@ const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 export type KhRuleKey = 'break' | 'crowd' | 'money_bad' | 'money_big' | 'spend' | 'security' | 'mail_vip' | 'safety' | 'answer' | 'investor' | 'founder' | 'tg_copy' | 'repeat';
-export interface KhCfg { on: boolean; am: string; pm: string; empty: boolean; tg: boolean; fri: boolean; big: number; rules: Record<KhRuleKey, boolean> }
+export interface KhCfg { on: boolean; am: string; pm: string; empty: boolean; tg: boolean; fri: boolean; big: number; rules: Record<KhRuleKey, boolean>; /** «Одно решение в день» (20.12.2026): 1 = one in the morning, 3 = morning, 13:00 and evening, 0 = the list as before */ one?: 0 | 1 | 3 }
 // The same as api/_khadija.js KH_DEFAULT.
 export const KH_DEFAULT: KhCfg = {
-  on: true, am: '08:00', pm: '20:00', empty: true, tg: false, fri: false, big: 100,
+  on: true, am: '08:00', pm: '20:00', empty: true, tg: false, fri: false, big: 100, one: 1,
   rules: { break: true, crowd: true, money_bad: true, money_big: true, spend: true, security: true, mail_vip: true, safety: true, answer: true, investor: true, founder: true, tg_copy: true, repeat: false },
 };
 export interface KhItem { id: number; agent: string; kind: string; title: string; body: string; url: string | null; at: string; sent: string | null; seen: string | null; digest: number | null }
