@@ -2,68 +2,68 @@
  "articles": [
   {
    "date": "2026-12-22",
-   "decided": null,
+   "decided": "2026-12-20T14:37:08.187404+00:00",
    "lang": "ru",
    "live": false,
    "note": "",
    "path": "blog/ru/chek-list-pervoj-umry.md",
    "slug": "chek-list-pervoj-umry",
-   "status": "pending",
+   "status": "approved",
    "title": "Чек-лист для первой умры: что нужно знать и взять?"
   },
   {
    "date": "2026-12-22",
-   "decided": null,
+   "decided": "2026-12-20T14:37:08.580397+00:00",
    "lang": "en",
    "live": false,
    "note": "",
    "path": "blog/en/first-umrah-checklist.md",
    "slug": "first-umrah-checklist",
-   "status": "pending",
+   "status": "approved",
    "title": "First Umrah Checklist: What to Know and Pack?"
   },
   {
    "date": "2026-12-21",
-   "decided": null,
+   "decided": "2026-12-20T14:37:06.417328+00:00",
    "lang": "ru",
    "live": false,
    "note": "",
    "path": "blog/ru/kak-vyuchit-suru-naizust.md",
    "slug": "kak-vyuchit-suru-naizust",
-   "status": "pending",
+   "status": "approved",
    "title": "Как быстро выучить суру наизусть?"
   },
   {
    "date": "2026-12-21",
-   "decided": null,
+   "decided": "2026-12-20T14:37:06.742247+00:00",
    "lang": "en",
    "live": false,
    "note": "",
    "path": "blog/en/how-to-memorize-a-surah.md",
    "slug": "how-to-memorize-a-surah",
-   "status": "pending",
+   "status": "approved",
    "title": "How to Memorize a Surah Quickly?"
   },
   {
    "date": "2026-12-20",
-   "decided": null,
+   "decided": "2026-12-20T14:37:02.699645+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/mecheti-v-niderlandah.md",
    "slug": "mecheti-v-niderlandah",
-   "status": "pending",
+   "status": "approved",
    "title": "Где найти мечеть рядом в Нидерландах?"
   },
   {
    "date": "2026-12-20",
-   "decided": null,
+   "decided": "2026-12-20T14:37:02.836822+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/find-a-mosque-netherlands.md",
    "slug": "find-a-mosque-netherlands",
-   "status": "pending",
+   "status": "approved",
    "title": "How to Find a Mosque Near Me in the Netherlands?"
   },
   {
@@ -156,17 +156,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-13T05:48:12.910841+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/chto-narushaet-post.md",
-   "slug": "chto-narushaet-post",
-   "status": "approved",
-   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-14T06:06:42.606295+00:00",
    "lang": "ru",
    "live": true,
@@ -175,6 +164,17 @@
    "slug": "kibla",
    "status": "approved",
    "title": "Кибла: как найти направление на Каабу"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-13T05:48:12.910841+00:00",
+   "lang": "ru",
+   "live": true,
+   "note": "",
+   "path": "blog/ru/chto-narushaet-post.md",
+   "slug": "chto-narushaet-post",
+   "status": "approved",
+   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
   },
   {
    "date": "2026-12-15",
