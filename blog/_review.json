@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-22",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/chek-list-pervoj-umry.md",
+   "slug": "chek-list-pervoj-umry",
+   "status": "pending",
+   "title": "Чек-лист для первой умры: что нужно знать и взять?"
+  },
+  {
+   "date": "2026-12-22",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/first-umrah-checklist.md",
+   "slug": "first-umrah-checklist",
+   "status": "pending",
+   "title": "First Umrah Checklist: What to Know and Pack?"
+  },
+  {
    "date": "2026-12-21",
    "decided": null,
    "lang": "ru",
@@ -156,17 +178,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-13T05:48:13.234795+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/what-breaks-your-fast.md",
-   "slug": "what-breaks-your-fast",
-   "status": "approved",
-   "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-14T06:06:42.787615+00:00",
    "lang": "en",
    "live": true,
@@ -175,6 +186,17 @@
    "slug": "qibla-direction",
    "status": "approved",
    "title": "Qibla Direction: How to Find the Direction of the Kaaba"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-13T05:48:13.234795+00:00",
+   "lang": "en",
+   "live": true,
+   "note": "",
+   "path": "blog/en/what-breaks-your-fast.md",
+   "slug": "what-breaks-your-fast",
+   "status": "approved",
+   "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
   },
   {
    "date": "2026-12-14",
@@ -285,116 +307,6 @@
    "slug": "suhoor-dua-and-niyyah",
    "status": "approved",
    "title": "Suhoor Dua and Niyyah for Fasting: What to Say Before Dawn"
-  },
-  {
-   "date": "2026-12-07",
-   "decided": "2026-12-06T05:38:40.552266+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/vremya-namaza.md",
-   "slug": "vremya-namaza",
-   "status": "approved",
-   "title": "Время намаза: почему расписания разные и какое выбрать"
-  },
-  {
-   "date": "2026-12-07",
-   "decided": "2026-12-06T05:38:40.891833+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/prayer-times.md",
-   "slug": "prayer-times",
-   "status": "approved",
-   "title": "Prayer Times: Why Timetables Differ and Which One to Follow"
-  },
-  {
-   "date": "2026-12-06",
-   "decided": "2026-12-06T05:24:50.120711+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/dua-na-iftar.md",
-   "slug": "dua-na-iftar",
-   "status": "approved",
-   "title": "Дуа на ифтар: что говорить при разговении"
-  },
-  {
-   "date": "2026-12-06",
-   "decided": "2026-12-06T05:24:50.120711+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/dua-for-breaking-fast.md",
-   "slug": "dua-for-breaking-fast",
-   "status": "approved",
-   "title": "Dua for Breaking the Fast: What to Say at Iftar"
-  },
-  {
-   "date": "2026-12-05",
-   "decided": "2026-12-06T05:24:50.120711+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kak-podgotovitsya-k-ramadanu.md",
-   "slug": "kak-podgotovitsya-k-ramadanu",
-   "status": "approved",
-   "title": "Как подготовиться к Рамадану 2027: план на 6 недель"
-  },
-  {
-   "date": "2026-12-05",
-   "decided": "2026-12-06T05:24:50.120711+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/how-to-prepare-for-ramadan.md",
-   "slug": "how-to-prepare-for-ramadan",
-   "status": "approved",
-   "title": "How to Prepare for Ramadan 2027: A 6-Week Plan"
-  },
-  {
-   "date": "2026-12-04",
-   "decided": "2026-12-06T05:24:50.120711+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/raspisanie-ramadana-2027.md",
-   "slug": "raspisanie-ramadana-2027",
-   "status": "approved",
-   "title": "Расписание Рамадана 2027: время сухура и ифтара по городам"
-  },
-  {
-   "date": "2026-12-04",
-   "decided": "2026-12-06T05:24:50.120711+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/ramadan-timetable-2027.md",
-   "slug": "ramadan-timetable-2027",
-   "status": "approved",
-   "title": "Ramadan Timetable 2027: Suhoor and Iftar Times by City"
-  },
-  {
-   "date": "2026-12-03",
-   "decided": "2026-12-06T05:24:50.120711+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/ramadan-2027.md",
-   "slug": "ramadan-2027",
-   "status": "approved",
-   "title": "Рамадан 2027: когда начинается и заканчивается, даты по странам"
-  },
-  {
-   "date": "2026-12-03",
-   "decided": "2026-12-06T05:24:50.120711+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/ramadan-2027.md",
-   "slug": "ramadan-2027",
-   "status": "approved",
-   "title": "Ramadan 2027: Start and End Dates by Country"
   }
  ],
  "tasks": [
@@ -457,23 +369,23 @@
   {
    "article_en": "",
    "article_ru": "",
-   "author_words_en": "In 2025 I did my first Umrah. The first Umrah is emotional, and you forget everything: when you find yourself near Al-Haram, it simply takes your breath away. Everyone who has done Umrah feels this. I would say the first Umrah is a test one, may Allah accept it. But the first time is the first time: everyone remembers doing something for the first time and often forgetting everything, even after preparing a lot. The second time is more conscious, and I did it not with a guide but with a brother.\n\nThe most important thing is the intention. Then come the practical things: buy the ihram, prepare yourself, take a bath, put your body in order. And work out the miqats correctly. Often people arrive and keep asking which miqat to enter from; here you really need to look into it. For those who go through an agency, the agency does everything, but the most important thing is still the intention.\n\nWhen you are at the tawaf, InshaAllah, prepare several good duas of the Prophet ﷺ; it is very important to know them. And prepare what you want from Allah, which things in your life you need. Don't forget to write it down; it's fine if you write it in your phone. And my last recommendation: please, don't take selfies and don't show off, it will lead to nothing good.",
-   "author_words_ru": "В 2025 году я сделал свою первую умру. Первая умра эмоциональная, ты всё забываешь: когда оказываешься около Аль-Харама, у тебя просто перебивает дыхание. Все, кто делал умру, это чувствуют. Первая умра, я могу сказать, тестовая, пусть Аллах её примет. Но первый раз есть первый раз: все помнят, как в первый раз делали что-то и часто всё забывали, хотя много готовились. Второй раз уже более осознанный, и я делал его не с гидом, а с братом.\n\nСамое главное — намерение. Потом уже атрибутика: купить ихрам, подготовить тело, искупаться, привести всё в порядок. И правильно рассчитать микаты. Часто люди приезжают, и у них постоянно вопрос, с какого миката заезжать, здесь надо реально всё посмотреть. Те, кто едет через агентство, там агентство всё делает, но самое главное всё равно намерение.\n\nКогда вы, иншаАллах, будете на таwафе, подготовьте несколько хороших дуа Пророка ﷺ, их очень важно знать. И подготовьтесь, что вы хотите от Аллаха, какие жизненные вещи вам необходимы. Не забудьте записать, ничего страшного, если запишете в телефон. И последняя рекомендация: пожалуйста, не делайте селфи и всю эту показуху, ни к чему хорошему это не приведёт.",
-   "id": "q-261217-3un96",
-   "question": "Чек-лист для первой умры: что нужно знать и взять?",
-   "question_en": "First Umrah checklist: what to know and pack?",
-   "tag": "Умра",
-   "voice": true
-  },
-  {
-   "article_en": "",
-   "article_ru": "",
    "author_words_en": "When you accept Islam, the most important thing is the basics. I took them myself when I accepted Islam. And the first of them is, without question, salah. Without salah nothing will work out. At first it is hard, but you just have to take it and make it a habit. If something is unclear, ask the imam or a brother who has been praying for a long time: how to hold your hands, which surahs to read, and so on. There is already a lot of material on this. By the way, here at Living Muslim we have a section for beginners, and I hope the link will be nearby.\n\nThe most common mistake beginners make is wanting everything at once. It is an emotional impulse, when you want to prove something, especially to your relatives. But take care of yourself. The Almighty says in the Quran that on the Day of Judgment each of us will answer for himself, so let us put ourselves in order.\n\nTo a brother in his first week, I would advise salah first of all. Everything starts with salah. And this is a reminder to myself first: there are people who have been in Islam for 10 to 20 years and still do not properly know how to pray. At least, there are shortcomings. So salah, salah, and salah once again.",
    "author_words_ru": "Когда вы принимаете ислам, самое главное — это основы. Я брал их сам, когда принял ислам. И первое среди них — обязательно намаз. Без намаза ничего не получится. Первое время это сложно, но надо просто взять и ввести его в привычку. Если что-то непонятно, спрашивайте у имама или у брата, который давно читает намаз: как держать руки, какие суры читать и так далее. Материала по этому уже много. Кстати, у нас в Living Muslim есть раздел для начинающих, надеюсь, ссылка будет рядом.\n\nСамая частая ошибка новичков в том, что они хотят всё сразу. Это эмоциональный порыв, когда хочется что-то доказать, особенно родственникам. Но займитесь собой. Всевышний говорит в Коране, что в Судный день каждый будет отвечать сам за себя, так что давайте приведём в порядок себя.\n\nБрату в первую неделю я бы посоветовал в первую очередь намаз. Всё начинается с намаза. И это напоминание в первую очередь мне самому: есть люди, которые по 10–20 лет в исламе и до сих пор нормально не знают, как делать намаз. По крайней мере, есть упущения. Так что намаз, намаз и ещё раз намаз.",
    "id": "q-261217-zw6la",
    "question": "Я принял ислам, с чего начать?",
    "question_en": "I just became Muslim, where do I start?",
    "tag": "Новый мусульманин",
+   "voice": true
+  },
+  {
+   "article_en": "first-umrah-checklist",
+   "article_ru": "chek-list-pervoj-umry",
+   "author_words_en": "In 2025 I did my first Umrah. The first Umrah is emotional, and you forget everything: when you find yourself near Al-Haram, it simply takes your breath away. Everyone who has done Umrah feels this. I would say the first Umrah is a test one, may Allah accept it. But the first time is the first time: everyone remembers doing something for the first time and often forgetting everything, even after preparing a lot. The second time is more conscious, and I did it not with a guide but with a brother.\n\nThe most important thing is the intention. Then come the practical things: buy the ihram, prepare yourself, take a bath, put your body in order. And work out the miqats correctly. Often people arrive and keep asking which miqat to enter from; here you really need to look into it. For those who go through an agency, the agency does everything, but the most important thing is still the intention.\n\nWhen you are at the tawaf, InshaAllah, prepare several good duas of the Prophet ﷺ; it is very important to know them. And prepare what you want from Allah, which things in your life you need. Don't forget to write it down; it's fine if you write it in your phone. And my last recommendation: please, don't take selfies and don't show off, it will lead to nothing good.",
+   "author_words_ru": "В 2025 году я сделал свою первую умру. Первая умра эмоциональная, ты всё забываешь: когда оказываешься около Аль-Харама, у тебя просто перебивает дыхание. Все, кто делал умру, это чувствуют. Первая умра, я могу сказать, тестовая, пусть Аллах её примет. Но первый раз есть первый раз: все помнят, как в первый раз делали что-то и часто всё забывали, хотя много готовились. Второй раз уже более осознанный, и я делал его не с гидом, а с братом.\n\nСамое главное — намерение. Потом уже атрибутика: купить ихрам, подготовить тело, искупаться, привести всё в порядок. И правильно рассчитать микаты. Часто люди приезжают, и у них постоянно вопрос, с какого миката заезжать, здесь надо реально всё посмотреть. Те, кто едет через агентство, там агентство всё делает, но самое главное всё равно намерение.\n\nКогда вы, иншаАллах, будете на таwафе, подготовьте несколько хороших дуа Пророка ﷺ, их очень важно знать. И подготовьтесь, что вы хотите от Аллаха, какие жизненные вещи вам необходимы. Не забудьте записать, ничего страшного, если запишете в телефон. И последняя рекомендация: пожалуйста, не делайте селфи и всю эту показуху, ни к чему хорошему это не приведёт.",
+   "id": "q-261217-3un96",
+   "question": "Чек-лист для первой умры: что нужно знать и взять?",
+   "question_en": "First Umrah checklist: what to know and pack?",
+   "tag": "Умра",
    "voice": true
   },
   {
