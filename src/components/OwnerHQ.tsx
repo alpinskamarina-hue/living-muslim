@@ -43,8 +43,11 @@ import { hqSnapGet, hqSnapPut } from '../hqCache';
 import { HqRuns, serverRuns } from './HqRuns';
 import type { OfficeProps } from './HqOffice';
 import type { ComponentProps } from 'react';
+import { HandsApplyCard } from './HandsCards';
+import { handsLoad, handsWaiting, handsDoneDay, type HandsState } from '../hands';
 // opened rarely: downloaded on first use (14.12.2026, faster «Штаб»)
 const TeamLinks = lazyNamed<ComponentProps<typeof import('./TeamLinks').TeamLinks> & object>(() => import('./TeamLinks').then((m) => m.TeamLinks));
+const TeamHands = lazyNamed<ComponentProps<typeof import('./TeamHands').TeamHands> & object>(() => import('./TeamHands').then((m) => m.TeamHands));
 const TeamChannels = lazyNamed<ComponentProps<typeof import('./TeamChannels').TeamChannels> & object>(() => import('./TeamChannels').then((m) => m.TeamChannels));
 const TeamScheme = lazyNamed<ComponentProps<typeof import('./TeamScheme').TeamScheme> & object>(() => import('./TeamScheme').then((m) => m.TeamScheme));
 const AgentLearn = lazyNamed<ComponentProps<typeof import('./AgentLearn').AgentLearn> & object>(() => import('./AgentLearn').then((m) => m.AgentLearn));
@@ -78,20 +81,20 @@ const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 
 
 type View = 'inbox' | 'team' | 'ask' | 'manual' | 'mine';
 interface Data {
-  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; kh: KhState | null; pz: PauseData | null;
+  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, uposts: null, kh: null, pz: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, uposts: null, kh: null, pz: null, hands: null, manual: {}, at: 0 };
 
 type Part = Partial<Omit<Data, 'at'>>;
 /** Every assistant's data, each part handed to onPart as soon as it comes (the screen does not wait for the slowest). */
 async function loadAll(onPart?: (p: Part) => void): Promise<Data> {
   const one = <K extends keyof Part,>(k: K, p: Promise<Part[K] | null | undefined>, empty: Part[K] = null as Part[K]) =>
     p.then((x) => x ?? empty).catch(() => empty).then((v) => { onPart?.({ [k]: v } as Part); return v as Part[K]; });
-  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, muallim, rashid, mh, uposts, kh, pz, manual] = await Promise.all([
-    one('hakim', hakimLoad()), one('katiba', katibaLoad()), one('blog', loadBlog()), one('fb', fbAdmin(30)), one('amin', aminLoad(7)), one('khazin', khazinLoad()), one('khabar', khabarLoad(7)), one('bashir', bashirLoad(7)), one('safir', safirLoad(14)), one('kutubi', kutubiLoad(60)), one('muallim', muallimLoad()), one('rashid', rashidLoad(8)), one('mh', mhLoad(7)), one('uposts', upostQueue()), one('kh', khLoad()), one('pz', pauseLoad()), one('manual', manualCounts(), {}),
+  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, muallim, rashid, mh, uposts, kh, pz, hands, manual] = await Promise.all([
+    one('hakim', hakimLoad()), one('katiba', katibaLoad()), one('blog', loadBlog()), one('fb', fbAdmin(30)), one('amin', aminLoad(7)), one('khazin', khazinLoad()), one('khabar', khabarLoad(7)), one('bashir', bashirLoad(7)), one('safir', safirLoad(14)), one('kutubi', kutubiLoad(60)), one('muallim', muallimLoad()), one('rashid', rashidLoad(8)), one('mh', mhLoad(7)), one('uposts', upostQueue()), one('kh', khLoad()), one('pz', pauseLoad()), one('hands', handsLoad(7)), one('manual', manualCounts(), {}),
   ]);
-  const d = { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, muallim, rashid, mh, uposts, kh, pz, manual: manual ?? {}, at: Date.now() } as Data;
+  const d = { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, muallim, rashid, mh, uposts, kh, pz, hands, manual: manual ?? {}, at: Date.now() } as Data;
   void hqSnapPut(d);
   return d;
 }
@@ -144,6 +147,8 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   for (const c of muhtasibCards(d.mh, reload)) out.push({ key: c.key, agent: 'muhtasib', tag: c.tag, rank: c.rank, node: c.node });
   // Посты людей «для всех» и посты с жалобами: Марьям Катиба ведёт главный круг, ей и решать вместе с владельцем.
   for (const c of upostCards(d.uposts, reload)) out.push({ key: c.key, agent: 'katiba', tag: c.tag, rank: c.rank, node: c.node });
+  // «Руки» (20.12.2026): a change of a published post that waits for «Применить».
+  for (const a of handsWaiting(d.hands)) out.push({ key: `hd${a.id}`, agent: a.agent, tag: ['ждёт тебя', 'look'], rank: 2, node: <HandsApplyCard a={a} reload={reload} /> });
   // A question that came by mail is answered by Амин's card above, not twice.
   for (const x of (d.fb?.items ?? []).filter((x) => x.status === 'new' && x.kind !== 'praise' && x.trig !== 'mail')) {
     out.push({ key: `fb${x.id}`, agent: 'fb', tag: x.kind === 'bug' ? ['баг', 'bug'] : x.kind === 'idea' ? ['идея', 'idea'] : ['вопрос', 'q'], rank: x.kind === 'bug' ? 1 : x.kind === 'question' ? 6 : 7, node: <FbCard x={x} onChange={reload} /> });
@@ -184,6 +189,8 @@ function doneLine(d: Data): string[] {
   out.push(...muallimDone(d.muallim));
   out.push(...rashidDone(d.rashid));
   out.push(...muhtasibDone(d.mh));
+  const hd = handsDoneDay(d.hands);
+  if (hd) out.push(`руками сделано шагов: ${hd}`);
   return out;
 }
 
@@ -240,7 +247,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
 
 // ===== the team =====
 
-type TeamSub = 'list' | 'scheme' | 'board' | 'chan' | 'who' | 'links' | 'models' | 'office';
+type TeamSub = 'list' | 'scheme' | 'board' | 'chan' | 'hands' | 'who' | 'links' | 'models' | 'office';
 function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox }: { d: Data; openRoom: (a: AgentId, v?: string) => void; reload: () => void; sub?: TeamSub; setSub: (v: TeamSub) => void; decide?: number; openInbox?: () => void }) {
   const [how, setHow] = useState(false);
   const [learn, setLearn] = useState(false);
@@ -336,13 +343,14 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
   // «Помощники · Доска задач · Кто чем занят» (08.12.2026, mockup /mnt/project-files/team-tasks)
   const subs = (
     <div className="tk-subs" role="tablist">
-      {([['list', 'Помощники'], ['scheme', 'Схема'], ['board', 'Доска задач'], ['chan', 'Каналы'], ['who', 'Кто чем занят'], ['links', 'Связи'], ['models', 'Модели'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
+      {([['list', 'Помощники'], ['scheme', 'Схема'], ['board', 'Доска задач'], ['chan', 'Каналы'], ['hands', 'Руки'], ['who', 'Кто чем занят'], ['links', 'Связи'], ['models', 'Модели'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)}>{l}{k === 'board' && tc.stuck + tc.wait + tc.work > 0 && <em className={tc.stuck ? 'bad' : ''}>{tc.stuck || tc.wait + tc.work}</em>}</button>
       ))}
     </div>
   );
   if (sub === 'scheme') return <div className="hq-team">{subs}<TeamScheme openRoom={(id) => openRoom(id)} status={status} hakim={d.hakim} openLinks={() => setSub('links')} /></div>;
   if (sub === 'board') return <div className="hq-team">{subs}<TeamBoard d={d} reload={reload} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
+  if (sub === 'hands') return <div className="hq-team">{subs}<TeamHands openRoom={(id) => openRoom(id)} /></div>;
   if (sub === 'chan') return <div className="hq-team">{subs}<TeamChannels tasks={tkAll(d.rashid)} openRoom={(id) => openRoom(id, 'tasks')} /></div>;
   if (sub === 'who') return <div className="hq-team">{subs}<WhoBusy d={d} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
   if (sub === 'links') return <div className="hq-team">{subs}<TeamLinks st={d.hakim} reload={reload} /></div>;
@@ -711,7 +719,7 @@ function Manual({ d, open }: { d: Data; open: (k: ManualKey) => void }) {
 export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNode> }) {
   const [d, setD] = useState<Data>(EMPTY);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('mine') ? 'mine' : q.get('board') || q.get('scheme') || q.get('chan') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
+  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('mine') ? 'mine' : q.get('board') || q.get('scheme') || q.get('chan') || q.get('hands') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
     // a note of Хадиджа about a pause: /hq?agent=bashir opens that assistant's room (api/_pause.js)
     try { const g = new URLSearchParams(location.search).get('agent'); if (g && AGENTS.some((a) => a.id === g)) return { id: g as AgentId }; } catch { /* */ }
@@ -719,7 +727,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);
-  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('scheme') ? 'scheme' : q.get('links') ? 'links' : q.get('chan') ? 'chan' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
+  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('scheme') ? 'scheme' : q.get('links') ? 'links' : q.get('chan') ? 'chan' : q.get('hands') ? 'hands' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
   const top = useRef<HTMLDivElement>(null);
   // «Мои задачи» (17.12.2026): the list for the number on the tab; the tab itself keeps it fresh
   const [mine, setMine] = useState<MyTask[]>([]);

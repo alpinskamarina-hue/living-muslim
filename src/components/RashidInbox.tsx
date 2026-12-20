@@ -1,5 +1,6 @@
 // Tasks from Рашид in the room of the one they are for (07.12.2026, mockup /mnt/project-files/rashid/tasks approved):
 // Хаким (comes to Claude in the morning digest too), Хабар («Навыки») and Башир («Голос») with «Принять».
+import { TaskSteps } from './HandsCards';
 import { useEffect, useRef, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { RS_DAT, RS_GEN, RS_ST, RS_TO, RS_WHERE, rashidLoad, rsAnswerable, rsFrom, rsTaskRun, rsTasksAdd, rsTasksAnswered, rsTasksFor, rsTasksPatch, type RashidState, type RsRun, type RsTask, type RsTo } from '../rashid';
@@ -28,12 +29,13 @@ function AnsText({ t }: { t: string }) {
 }
 
 /** The answer of the one a task is for, under the task (08.12.2026: they answer by themselves, api/_task_run.js). */
-export function TaskAnswer({ x }: { x: Pick<RsTask, 'to' | 'ans' | 'ans_at' | 'code' | 'st' | 'by'> & { pr?: RsTask['pr'] } }) {
+export function TaskAnswer({ x }: { x: Pick<RsTask, 'to' | 'ans' | 'ans_at' | 'code' | 'st' | 'by'> & { pr?: RsTask['pr']; steps?: RsTask['steps'] } }) {
   if (!x.ans) return null;
   const she = SHE.has(x.to);
   return (
     <div className="tsa">
       <p className="tsa-h"><TeamFace id={x.to} size={22} /> <b>{RS_TO[x.to]} {she ? 'ответила' : 'ответил'}</b>{x.ans_at && <small> · {ago(x.ans_at)}</small>}</p>
+      {x.steps?.length ? <><p className="tsa-h"><small>Сделал{SHE.has(x.to) ? 'а' : ''} сам{SHE.has(x.to) ? 'а' : ''} шагами:</small></p><TaskSteps steps={x.steps} /></> : null}
       <AnsText t={x.ans} />
       {x.code && x.pr && x.pr.st !== 'closed' && <small className="tsa-code">{x.pr.st === 'live' ? 'Claude сделал, уже на сайте ✓' : x.pr.st === 'merged' ? 'Claude сделал, выкладывается на сайт' : x.pr.st === 'ready' ? 'Claude сделал: тестовая ссылка и «Выложить» в карточке задачи' : 'Claude сделал, тестовая ссылка собирается'}.</small>}
       {x.code && (!x.pr || x.pr.st === 'closed') && <small className="tsa-code">Нужна правка кода: {she ? 'передала' : 'передал'} Claude в ближайший разбор (07:37 или 18:07). Пришлёт тестовую ссылку.</small>}
@@ -65,7 +67,7 @@ export function TaskOffer({ task, from }: { task: { to: string; t: string }; fro
   if (st === 'sent' && run?.ans) return (
     <div className="rsd-offer-done">
       <p className="her bs-mem">✓ Задача у {RS_GEN[to]}.</p>
-      <TaskAnswer x={{ to, ans: run.ans, ans_at: new Date().toISOString(), code: run.code, st: run.st || 'done', by: run.accept ? 'ответил, ждёт твоего «Принять»' : '' }} />
+      <TaskAnswer x={{ to, ans: run.ans, steps: run.steps, ans_at: new Date().toISOString(), code: run.code, st: run.st || 'done', by: run.accept ? 'ответил, ждёт твоего «Принять»' : '' }} />
     </div>
   );
   if (st === 'sent' && run?.error) return <p className="her bs-mem">✓ Ушло {RS_DAT[to]}. {run.error === 'paused' ? run.text : `Сразу ответить не получилось: ответит по кнопке «Ответить сейчас» ${RS_WHERE[to].replace(/;.*$/, '')}.`}</p>;

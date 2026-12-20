@@ -1450,6 +1450,64 @@ async function publishDue(secret, data) {
   return out.join(', ');
 }
 
+// ---------- «Руки»: правка уже вышедшего поста (20.12.2026, api/_hands.js) ----------
+// Only after the owner's «Применить». The new words go into the item first (script.text / caption / net.yt), then the
+// network itself: Telegram edits the message by the bot; Facebook edits the page post; YouTube needs the right to edit
+// (the channel was connected with upload + read only, so it may answer 403) and Instagram's API does not change a
+// caption at all — those come back as { manual } with the text to paste by hand and the link.
+export const OUT_NETS = ['tg', 'yt', 'ig', 'fb'];
+export async function safirOutEdit(secret, id, net, { text = '', title = '' } = {}) {
+  const data = await rpc('lm_safir_data', { p_secret: secret });
+  if (!data) throw new Error('nosecret');
+  const d = (data.items || []).find((x) => x.id === Number(id));
+  if (!d) throw new Error('нет такого поста');
+  const pub = d.pub || {};
+  if (!pub[net]?.id) throw new Error(`пост не выходил в ${NET_NAME[net] || net}`);
+  const s = { ...(d.script || {}) };
+  const t = clip(text, 4000);
+  if (net === 'tg') { if (d.kind === 'reel') s.caption = t; else { s.text = t; s.parts = null; s.html = null; } } // the item's script is merged key by key: null clears
+  else if (net === 'yt') s.net = { ...(s.net || {}), yt: { title: clip(title || s.net?.yt?.title || s.title || d.topic, 90), desc: t || s.net?.yt?.desc || '' } };
+  else if (net === 'fb') s.net = { ...(s.net || {}), fb: { ...(s.net?.fb || {}), text: t } };
+  else if (net === 'ig') s.caption = t;
+  const nd = { ...d, script: s };
+  const before = net === 'yt' ? { title: d.script?.net?.yt?.title || d.script?.title || d.topic, text: d.script?.net?.yt?.desc || '' } : { text: net === 'tg' && d.kind !== 'reel' ? (d.script?.text || '') : net === 'fb' ? fbText(d) : (d.script?.caption || '') };
+  const link = pub[net]?.url || '';
+  if (net === 'ig') { await upd(secret, d.id, { script: s }); return { manual: 'Instagram не даёт менять подпись через API: открой пост, «Изменить» и вставь новый текст.', link, before }; }
+  try {
+    if (net === 'tg') {
+      const chat = data.cfg?.tg_chat;
+      if (!chat) throw new Error('telegram: канал не указан');
+      const caption = d.kind === 'reel' || (picsOf(d).length > 0 && htmlLen(tgHtmlOf(nd)) <= 1024);
+      const html = d.kind === 'reel' ? reelHtml(nd) : tgHtmlOf(nd);
+      const one = (cap) => (cap ? tg('editMessageCaption', { chat_id: chat, message_id: pub.tg.id, caption: html, parse_mode: 'HTML' })
+        : tg('editMessageText', { chat_id: chat, message_id: pub.tg.id, text: html, parse_mode: 'HTML', link_preview_options: d.media?.img ? { prefer_large_media: true, show_above_text: true } : { is_disabled: true } }));
+      // if the guess of text vs caption was wrong, Telegram says so: the other one then
+      await one(caption).catch((e) => (/no text|no caption|there is no/i.test(String(e?.message)) ? one(!caption) : Promise.reject(e)));
+    } else if (net === 'fb') {
+      const tk = data.tok?.fb?.token;
+      if (!tk) throw new Error('facebook: не подключён');
+      await fbCall(`/${pub.fb.id}`, { message: fbText(nd), access_token: tk });
+    } else if (net === 'yt') {
+      const access = await ytAccess(secret, data.cfg || {}, data.tok || {});
+      const cur = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${pub.yt.id}`, { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(15000) }).then((r) => r.json());
+      const sn = cur?.items?.[0]?.snippet;
+      if (!sn) throw new Error('youtube: видео не найдено');
+      const r = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet', {
+        method: 'PUT', headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({ id: pub.yt.id, snippet: { title: clip(`${s.net.yt.title} #Shorts`, 100), description: clip(s.net.yt.desc, 4900), categoryId: sn.categoryId || '22', tags: sn.tags, defaultLanguage: sn.defaultLanguage } }),
+      });
+      if (r.status === 403 || r.status === 401) { await upd(secret, d.id, { script: s }); return { manual: 'YouTube подключён только на загрузку: правку вставь сам в YouTube Studio. Чтобы Сафир правил сам, YouTube нужно переподключить с правом правки.', link: `https://studio.youtube.com/video/${pub.yt.id}/edit`, before }; }
+      if (!r.ok) throw new Error(`youtube: ${r.status} ${(await r.text().catch(() => '')).slice(0, 120)}`);
+    }
+  } catch (e) {
+    const m = String(e?.message || e);
+    if (/message is not modified/i.test(m)) return { ok: true, same: true, link, before };
+    throw e;
+  }
+  await upd(secret, d.id, { script: s });
+  return { ok: true, link, before };
+}
+
 // ---------- «Сафир сам догружает пропущенные площадки» (14.12.2026, хозяева каналов) ----------
 // A reel that went out lately but is missing on a network that is connected now (YouTube was off, Meta was blocked …):
 // Сафир notices it, tells the owner once «догружу в HH:MM, если не скажешь не надо», and then puts only that network

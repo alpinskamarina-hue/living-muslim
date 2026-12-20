@@ -12716,3 +12716,50 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .av-sent h4 { margin: 6px 0 4px; font-size: 13px; }
 .av-own > button { flex: none; width: auto; margin: 0; padding: 8px 12px; }
 .av-row > button { font-size: 12.5px; padding: 9px 6px; margin: 0; width: auto; }
+
+/* «Руки помощникам» (20.12.2026, src/components/TeamHands.tsx) */
+.hnd { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.hnd-lead { margin: 0; }
+.hnd-who { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.hnd-who button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 12px; padding: 6px 8px; color: var(--ink); font: inherit; cursor: pointer; min-width: 64px; }
+.hnd-who button.on { border-color: var(--green-2); background: color-mix(in srgb, var(--green-2) 10%, var(--surface)); }
+.hnd-who small { font-size: 11px; }
+.hnd-card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 14px; padding: 10px 12px; }
+.hnd-card-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.hnd-card-h span { flex: 1; } .hnd-card-h small { display: block; color: var(--ink-2); font-size: 11.5px; }
+.hnd-h { margin: 10px 0 4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.hnd-h::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #2e9e5b; }
+.hnd-h.y::before { background: #d9ad55; } .hnd-h.n::before { background: color-mix(in srgb, var(--ink) 35%, transparent); }
+.hnd-hand { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); font-size: 13.5px; }
+.hnd-hand span { flex: 1; } .hnd-hand small { display: block; color: var(--ink-2); font-size: 11.5px; }
+.hnd-hand.n { color: var(--ink-2); }
+.hnd-sw { width: 40px; height: 24px; border-radius: 999px; border: 0; background: color-mix(in srgb, var(--ink) 22%, transparent); position: relative; cursor: pointer; flex: none; padding: 0; }
+.hnd-sw i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+.hnd-sw.on { background: #2e9e5b; } .hnd-sw.on i { left: 19px; }
+.hnd-tabs { display: flex; gap: 4px; background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 10px; padding: 3px; margin-bottom: 6px; }
+.hnd-tabs button { flex: 1; border: 0; background: none; border-radius: 8px; padding: 6px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+.hnd-tabs button.on { background: var(--surface); color: var(--ink); }
+.hnd-row { padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.hnd-row-t { display: flex; align-items: flex-start; gap: 8px; }
+.hnd-row-t span { flex: 1; min-width: 0; } .hnd-row-t b { font-size: 13px; font-weight: 700; } .hnd-row-t small { display: block; color: var(--ink-2); font-size: 11.5px; }
+.hnd-row-t em { font-style: normal; font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.hnd-row.wait .hnd-row-t em { color: #8a5a00; font-weight: 800; }
+.hnd-row.undone b { text-decoration: line-through; color: var(--ink-2); }
+.hnd-undo { border: 0; background: none; color: #b23a22; font: inherit; font-size: 12px; font-weight: 800; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+.hnd-ask { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+.hnd-ask input { flex: 1 1 100%; font: inherit; font-size: 13px; padding: 7px 9px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); background: var(--bg, #fff); color: var(--ink); }
+.hnd-err { color: #b23a22; }
+.hnd-learn { margin: 8px 0 0; }
+.hnd-acts { display: flex; gap: 6px; margin-top: 8px; }
+.hnd-acts button, .hnd-ask .hnd-p { flex: 1; font: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 4px; border-radius: 11px; border: 1.5px solid var(--green-2); color: var(--green-2); background: none; cursor: pointer; }
+.hnd-acts button.hnd-p, .hnd-ask .hnd-p { background: var(--green-2); color: #fff; flex: 1.4; }
+.hnd-ask .hnd-p { flex: 0 0 auto; padding: 7px 14px; }
+.hnd-apply-h { margin: 0 0 4px; font-size: 13.5px; } .hnd-apply-h a { color: var(--green-2); }
+.hnd-diff { display: flex; flex-direction: column; gap: 4px; }
+.hnd-diff p { margin: 0; white-space: pre-wrap; font-size: 12.5px; border-radius: 9px; padding: 6px 8px; max-height: 160px; overflow: auto; }
+.hnd-was { background: color-mix(in srgb, #a2321e 10%, transparent); text-decoration: line-through; color: color-mix(in srgb, var(--ink) 70%, transparent); }
+.hnd-now { background: color-mix(in srgb, #2e9e5b 12%, transparent); }
+.hnd-msg p { margin: 8px 0 4px; font-size: 13px; } .hnd-msg a { color: var(--green-2); font-weight: 700; font-size: 13px; margin-left: 8px; }
+.hnd-steps { margin: 6px 0 0; padding-left: 20px; font-size: 12.5px; }
+.hnd-steps li { margin: 3px 0; } .hnd-steps li small { display: block; color: var(--ink-2); font-size: 11px; }
+.hnd-steps li.w small { color: #8a5a00; font-weight: 700; } .hnd-steps li.no small { color: #b23a22; }

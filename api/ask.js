@@ -13,6 +13,7 @@ import { TEAM, hakimAnswer, hakimChat, teamAnswer, teamChat } from './_hakim.js'
 import { katibaAsk, katibaOwner, katibaStats } from './_katiba.js';
 import { blogOwner } from './_blog.js';
 import { aiClient } from './_aicost.js';
+import { handsOwner } from './_hands.js';
 import { talk, TALK_TURNS_DAY } from './_talk.js';
 import { nkSelfie } from './_nkselfie.js';
 import { foodplan } from './_foodplan.js';
@@ -459,6 +460,8 @@ export default async function handler(req, res) {
   // A task on the team's list: the one it is for answers it by itself, with a fresh check (api/_task_run.js, 08.12.2026).
   // «Выложить» on a task card: merges Claude's pull request (api/_task_pr.js, 09.12.2026).
   if (b.op === 'task_ship') return taskShip(res, b, token);
+  // «Руки помощникам» (20.12.2026): the journal of steps, «Откатить», «Применить», the switches (api/_hands.js)
+  if (b.op === 'hands') return handsOwner(res, b, token, process.env.PUSH_SECRET);
   if (b.op === 'task') return taskRun(res, b, token, AI, process.env.PUSH_SECRET, req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN);
   // «Обучение» of the assistants (07.12.2026): add a material, read it, propose rules (api/_learn.js). Only the owner.
   if (b.op === 'learn') return learnOwner(res, b, token, AI.learn);
