@@ -4,6 +4,7 @@
 // unless he stopped it), now (at once). Some news always wait for him (the exceptions). The same rules are in src/trust.ts (what «Решить» shows as «Выйдет само»).
 const amsDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
+import { khabarOutJournal } from './_team_trust.js';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 async function rpc(fn, args) {
@@ -116,5 +117,7 @@ export async function trustCron(secret) {
   }
   const ids = ready.map((x) => x.id).slice(0, 4);
   const n = await rpc('lm_khabar_auto', { p_secret: secret, p_ids: ids });
+  // «Доверие по риску» (20.12.2026): what went out by itself is in the journal with «Снять» for 24 hours
+  if (n) await khabarOutJournal(secret, ready.filter((x) => ids.includes(x.id))).catch(() => {});
   return `trust: out ${n}`;
 }

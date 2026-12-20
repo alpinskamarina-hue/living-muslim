@@ -12763,3 +12763,11 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .hnd-steps { margin: 6px 0 0; padding-left: 20px; font-size: 12.5px; }
 .hnd-steps li { margin: 3px 0; } .hnd-steps li small { display: block; color: var(--ink-2); font-size: 11px; }
 .hnd-steps li.w small { color: #8a5a00; font-weight: 700; } .hnd-steps li.no small { color: #b23a22; }
+/* «Доверие по риску» (20.12.2026, src/components/TeamTrustAll.tsx, HandsCards SafirAutoOut) */
+.hnd-gain { font-style: normal; font-size: 10.5px; font-weight: 800; color: #1f7a4d; background: color-mix(in srgb, #2e9e5b 14%, transparent); border-radius: 6px; padding: 1px 6px; margin-left: 6px; white-space: nowrap; }
+.hnd-allbtn { align-self: flex-end; font: inherit; font-size: 12px; font-weight: 800; color: #b23a22; background: none; border: 1.5px solid #b23a22; border-radius: 10px; padding: 5px 10px; cursor: pointer; }
+.hnd-alloff { border-color: #b23a22; } .hnd-down { border: 1.5px solid #b23a22; }
+.hnd-soon { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); font-size: 13px; }
+.hnd-soon span:nth-child(2) { flex: 1; min-width: 0; } .hnd-soon small { display: block; color: var(--ink-2); font-size: 11.5px; }
+.hnd-tm { font-weight: 800; color: var(--green-2); min-width: 40px; font-size: 12px; }
+.hnd-stop { font: inherit; font-size: 11.5px; font-weight: 800; color: #b23a22; border: 1.5px solid #b23a22; background: none; border-radius: 8px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }

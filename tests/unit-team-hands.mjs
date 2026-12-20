@@ -75,8 +75,9 @@ await ok('Сафир: two steps (skip a repeat, edit a draft) → done, journal 
   assert.equal(j[1].undo.patch.script.text, 'старый');
   assert.ok(model.last.tools.some((t) => t.name === 'safir_out_fix'));
 });
-await ok('a published post is not changed by itself: edit refused, out_fix waits for «Применить»', async () => {
+await ok('a published post is not changed by itself (typo trust off): edit refused, out_fix waits for «Применить»', async () => {
   calls.length = 0;
+  HANDS_CFG = { trust: { safir_typo: false } };
   const client = model([
     { stop_reason: 'tool_use', content: [use('safir_post_edit', { id: 14, text: 'x' }), use('safir_out_fix', { id: 14, net: 'tg', text: 'пусть каждое дело', why: 'опечатка' })] },
     { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] },
@@ -87,6 +88,7 @@ await ok('a published post is not changed by itself: edit refused, out_fix waits
   assert.ok(w && w.act);
   assert.equal(ACTS[w.act].status, 'wait');
   assert.equal(ACTS[w.act].data.before, 'пусть каждый са дела');
+  HANDS_CFG = {};
 });
 await ok(`at most ${MAX_STEPS} tool calls`, async () => {
   calls.length = 0;

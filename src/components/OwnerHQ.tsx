@@ -43,10 +43,11 @@ import { hqSnapGet, hqSnapPut } from '../hqCache';
 import { HqRuns, serverRuns } from './HqRuns';
 import type { OfficeProps } from './HqOffice';
 import type { ComponentProps } from 'react';
-import { HandsApplyCard } from './HandsCards';
-import { handsLoad, handsWaiting, handsDoneDay, type HandsState } from '../hands';
+import { HandsApplyCard, SafirAutoOut } from './HandsCards';
+import { handsLoad, handsWaiting, handsDoneDay, sfAutoAt, type HandsState } from '../hands';
 // opened rarely: downloaded on first use (14.12.2026, faster «Штаб»)
 const TeamLinks = lazyNamed<ComponentProps<typeof import('./TeamLinks').TeamLinks> & object>(() => import('./TeamLinks').then((m) => m.TeamLinks));
+const TeamTrustAll = lazyNamed<ComponentProps<typeof import('./TeamTrustAll').TeamTrustAll> & object>(() => import('./TeamTrustAll').then((m) => m.TeamTrustAll));
 const TeamHands = lazyNamed<ComponentProps<typeof import('./TeamHands').TeamHands> & object>(() => import('./TeamHands').then((m) => m.TeamHands));
 const TeamChannels = lazyNamed<ComponentProps<typeof import('./TeamChannels').TeamChannels> & object>(() => import('./TeamChannels').then((m) => m.TeamChannels));
 const TeamScheme = lazyNamed<ComponentProps<typeof import('./TeamScheme').TeamScheme> & object>(() => import('./TeamScheme').then((m) => m.TeamScheme));
@@ -136,7 +137,8 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   // Башир: questions online with a reply ready; the owner posts it himself.
   for (const c of bashirCards(d.bashir, reload)) out.push({ key: c.key, agent: 'bashir', tag: c.tag, rank: c.rank, node: c.node });
   // Сафир (соцсети): the plan of the week, reels to shoot, things to publish, what did not go out.
-  for (const c of safirCards(d.safir, reload)) out.push({ key: c.key, agent: 'safir', tag: c.tag, rank: c.rank, node: c.node });
+  // «Доверие» (шаг 2): a Telegram post that goes out by itself is in «Выйдет само», not here
+  for (const c of safirCards(d.safir, reload).filter((c) => { const x = d.safir?.items.find((y) => c.key === `sf${y.id}`); return !(x && sfAutoAt(x, d.hands?.cfg)); })) out.push({ key: c.key, agent: 'safir', tag: c.tag, rank: c.rank, node: c.node });
   // Кутуби (библиотекарь): books from Telegram and the libraries that wait for «Только мне» / «Для всех».
   for (const c of kutubiCards(d.kutubi, reload)) out.push({ key: c.key, agent: 'kutubi', tag: c.tag, rank: c.rank, node: c.node });
   // Муаллим (учитель): a course is assembled and waits for «Опубликовать» (a faith course for «Проверено» first).
@@ -232,6 +234,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
         );
       })}
       <AutoOut khabar={d.khabar} katiba={d.katiba} reload={reload} />
+      <SafirAutoOut s={d.safir} cfg={d.hands?.cfg} reload={reload} />
       {man.length > 0 && (
         <div className="hq-dec hq-man">
           <div className="hq-dec-h"><span className="hq-sign soon" style={{ width: 22, height: 22, fontSize: 10 }}>✓</span><b>Проверки вручную</b><span className="hq-tag look">пока без помощника</span></div>
@@ -247,7 +250,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
 
 // ===== the team =====
 
-type TeamSub = 'list' | 'scheme' | 'board' | 'chan' | 'hands' | 'who' | 'links' | 'models' | 'office';
+type TeamSub = 'list' | 'scheme' | 'board' | 'chan' | 'hands' | 'trust' | 'who' | 'links' | 'models' | 'office';
 function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox }: { d: Data; openRoom: (a: AgentId, v?: string) => void; reload: () => void; sub?: TeamSub; setSub: (v: TeamSub) => void; decide?: number; openInbox?: () => void }) {
   const [how, setHow] = useState(false);
   const [learn, setLearn] = useState(false);
@@ -343,13 +346,14 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
   // «Помощники · Доска задач · Кто чем занят» (08.12.2026, mockup /mnt/project-files/team-tasks)
   const subs = (
     <div className="tk-subs" role="tablist">
-      {([['list', 'Помощники'], ['scheme', 'Схема'], ['board', 'Доска задач'], ['chan', 'Каналы'], ['hands', 'Руки'], ['who', 'Кто чем занят'], ['links', 'Связи'], ['models', 'Модели'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
+      {([['list', 'Помощники'], ['scheme', 'Схема'], ['board', 'Доска задач'], ['chan', 'Каналы'], ['hands', 'Руки'], ['trust', 'Доверие'], ['who', 'Кто чем занят'], ['links', 'Связи'], ['models', 'Модели'], ...(wide() ? [['office', 'Офис']] : [])] as [TeamSub, string][]).map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)}>{l}{k === 'board' && tc.stuck + tc.wait + tc.work > 0 && <em className={tc.stuck ? 'bad' : ''}>{tc.stuck || tc.wait + tc.work}</em>}</button>
       ))}
     </div>
   );
   if (sub === 'scheme') return <div className="hq-team">{subs}<TeamScheme openRoom={(id) => openRoom(id)} status={status} hakim={d.hakim} openLinks={() => setSub('links')} /></div>;
   if (sub === 'board') return <div className="hq-team">{subs}<TeamBoard d={d} reload={reload} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
+  if (sub === 'trust') return <div className="hq-team">{subs}<TeamTrustAll safir={d.safir} khabar={d.khabar} katiba={d.katiba} rashid={d.rashid} bashir={d.bashir} reload={reload} /></div>;
   if (sub === 'hands') return <div className="hq-team">{subs}<TeamHands openRoom={(id) => openRoom(id)} /></div>;
   if (sub === 'chan') return <div className="hq-team">{subs}<TeamChannels tasks={tkAll(d.rashid)} openRoom={(id) => openRoom(id, 'tasks')} /></div>;
   if (sub === 'who') return <div className="hq-team">{subs}<WhoBusy d={d} openRoom={(id) => openRoom(id as AgentId, 'tasks')} /></div>;
@@ -719,7 +723,7 @@ function Manual({ d, open }: { d: Data; open: (k: ManualKey) => void }) {
 export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNode> }) {
   const [d, setD] = useState<Data>(EMPTY);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('mine') ? 'mine' : q.get('board') || q.get('scheme') || q.get('chan') || q.get('hands') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
+  const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('mine') ? 'mine' : q.get('board') || q.get('scheme') || q.get('chan') || q.get('hands') || q.get('trust') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
   const [room, setRoom] = useState<{ id: AgentId; v?: string } | null>(() => {
     // a note of Хадиджа about a pause: /hq?agent=bashir opens that assistant's room (api/_pause.js)
     try { const g = new URLSearchParams(location.search).get('agent'); if (g && AGENTS.some((a) => a.id === g)) return { id: g as AgentId }; } catch { /* */ }
@@ -727,7 +731,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);
-  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('scheme') ? 'scheme' : q.get('links') ? 'links' : q.get('chan') ? 'chan' : q.get('hands') ? 'hands' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
+  const [sub, setSub] = useState<TeamSub>(() => { try { const q = new URLSearchParams(location.search); return q.get('board') ? 'board' : q.get('scheme') ? 'scheme' : q.get('links') ? 'links' : q.get('chan') ? 'chan' : q.get('hands') ? 'hands' : q.get('trust') ? 'trust' : q.get('office') && wide() ? 'office' : 'list'; } catch { return 'list'; } });
   const top = useRef<HTMLDivElement>(null);
   // «Мои задачи» (17.12.2026): the list for the number on the tab; the tab itself keeps it fresh
   const [mine, setMine] = useState<MyTask[]>([]);

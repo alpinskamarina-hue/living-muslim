@@ -10,6 +10,7 @@ import { safirNewsPost } from './_safir.js';
 import { taskRun, answerable } from './_task_run.js';
 import { aiClient } from './_aicost.js';
 import { handsBlogRound } from './_hands.js';
+import { teamTrustTick } from './_team_trust.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -118,6 +119,8 @@ export async function linksCron(secret, oidc, mm) {
   if (mm % 15 === 11) out.push(await linksAnswer(secret, oidc).catch((e) => `answer error: ${String(e?.message || e).slice(0, 100)}`));
   // «Руки» (20.12.2026): Рашид checks the blog authors' tasks himself once a day, 10:41 Amsterdam (api/_hands.js)
   const ams = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+  // «Доверие по риску» (20.12.2026, api/_team_trust.js): what is safe goes out by itself, every 5 minutes
+  if (mm % 5 === 2) out.push(await teamTrustTick(secret).catch((e) => `trust error: ${String(e?.message || e).slice(0, 100)}`));
   if (ams === '10:41') { svcUse(secret); out.push(await handsBlogRound(secret, aiClient('rashid'), oidc).catch((e) => `blog error: ${String(e?.message || e).slice(0, 100)}`)); }
   return out.join('; ') || 'skip';
 }

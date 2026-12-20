@@ -15,7 +15,8 @@ import { SVC, svcRpc } from './_svc_owner.js';
 import { notify } from './_hakim.js';
 import { indexNow } from './_blog.js';
 import { NOM } from './_pause.js';
-import { safirOutEdit, safirAddOne, OUT_NETS, NET_NAME } from './_safir.js';
+import { safirOutEdit, safirOutRemove, safirAddOne, OUT_NETS, NET_NAME } from './_safir.js';
+import { smallFix, trustOn } from './_team_trust.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -167,6 +168,15 @@ async function runTool(ctx, name, inp) {
       const s = d.script || {};
       const before = inp.net === 'yt' ? `${s.net?.yt?.title || s.title || d.topic}\n\n${s.net?.yt?.desc || s.caption || ''}` : inp.net === 'tg' && d.kind !== 'reel' ? String(s.text || '') : inp.net === 'fb' ? String(s.net?.fb?.text || s.text || s.caption || '') : String(s.caption || '');
       const title = `Правка вышедшего «${clip(d.topic, 70)}» в ${NET_NAME[inp.net]}: ${clip(inp.why, 140)}`;
+      // «Доверие» (шаг 2, 20.12.2026): a small typo fix in Telegram is applied at once, with «Откатить» 24 hours
+      if (inp.net === 'tg' && trustOn(ctx.cfg, 'safir_typo') && smallFix(before, inp.text)) {
+        const r = await safirOutEdit(secret, d.id, 'tg', { text: clip(inp.text, 4000) });
+        if (r.ok) {
+          const t2 = `Исправил опечатку в вышедшем «${clip(d.topic, 70)}»: ${clip(inp.why, 120)}`;
+          const aid = await journal(secret, { ...base, kind: 'safir_typo', title: t2, data: { id: d.id, net: 'tg', before: clip(before, 4000), text: clip(inp.text, 4000), link: d.pub.tg.url || '' }, undo: { fn: 'safir_out', id: d.id, net: 'tg', text: clip(before, 4000) } });
+          return { out: { ok: true, applied: 'мелкая правка применена сразу' }, step: { k: name, t: t2, ok: true, act: aid } };
+        }
+      }
       const aid = await journal(secret, { ...base, risk: 'wait', status: 'wait', title, data: { id: d.id, net: inp.net, topic: d.topic, link: d.pub[inp.net].url || '', before: clip(before, 4000), text: clip(inp.text, 4000), title: clip(inp.title, 100), why: clip(inp.why, 300) } });
       if (aid) await notify(secret, `${NOM[agent] || agent}: правка вышедшего поста`, `${title}. Нажми «Применить» в «Решить».`, { agent, kind: 'ask', url: '/hq' }).catch(() => 0);
       return { out: { ok: true, waits: 'Ильгиз увидит «было / стало» и нажмёт «Применить»' }, step: { k: name, t: title, ok: true, wait: true, act: aid } };
@@ -282,7 +292,7 @@ export async function handsRun({ x, token, secret, client, oidc }) {
 Сейчас (UTC): ${new Date().toISOString()}. Амстердам UTC+1.
 ТВОИ ДАННЫЕ (JSON): ${JSON.stringify(slim(agent, raw) || { unavailable: true }).slice(0, 40000)}`;
   const q = `Задача: ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}${x.ans ? `\nТвой прошлый ответ: ${clip(x.ans, 800)}` : ''}`;
-  const spec = tools.map((t) => ({ name: t.name, description: `${t.d}${t.risk === 'wait' ? ' (ждёт «Применить» Ильгиза)' : t.risk === 'auto' ? ' (делается сразу, Ильгиз может откатить 24 ч)' : ' (только смотрит)'}`, input_schema: { type: 'object', properties: t.p, required: t.req } }));
+  const spec = tools.map((t) => ({ name: t.name, description: `${t.d}${t.risk === 'wait' ? ' (ждёт «Применить» Ильгиза; мелкая опечатка в Telegram применяется сразу)' : t.risk === 'auto' ? ' (делается сразу, Ильгиз может откатить 24 ч)' : ' (только смотрит)'}`, input_schema: { type: 'object', properties: t.p, required: t.req } }));
   const ai = client;
   const msgs = [{ role: 'user', content: q }];
   const steps = [];
@@ -312,6 +322,13 @@ export async function handsRun({ x, token, secret, client, oidc }) {
 async function undoOne(a, token, secret) {
   const u = a.undo || {};
   if (u.fn === 'safir') { await rpc('lm_safir_srv', { p_secret: secret, p_upd: [{ id: u.id, patch: u.patch }] }); return; }
+  if (u.fn === 'safir_unpub') { await safirOutRemove(secret, u.id); return; }
+  if (u.fn === 'safir_out') { await safirOutEdit(secret, u.id, u.net, { text: u.text }); return; }
+  if (u.fn === 'katiba_unpub' || u.fn === 'khabar_unpub') {
+    const r = await rpc(`lm_${u.fn.split('_')[0]}_act`, { p_id: Number(u.id), p_act: 'unpublish' }, token);
+    if (r?.r !== 'ok') throw new Error('уже снято или не найдено');
+    return;
+  }
   if (u.fn === 'task') {
     const view = await rpc('lm_rashid_state', { p_days: 1 }, token);
     const list = view?.tasks?.list || [];
