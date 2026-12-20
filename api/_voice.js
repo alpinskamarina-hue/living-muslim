@@ -29,9 +29,11 @@ async function rpc(fn, args, token) {
 }
 
 /** The voice row of an article (by its question or by its own slug). */
-export const voiceOf = (list, a, fmQuestion = '') => (list || []).find((v) => (fmQuestion && v.id === fmQuestion) || (a.lang === 'en' ? v.slug_en === a.slug : v.slug === a.slug) || v.id === `a-${a.slug}`) || null;
+export const voiceOf = (list, a, fmQuestion = '') => (list || []).find((v) => (fmQuestion && v.id === fmQuestion) || (a.lang === 'en' ? v.slug_en === a.slug : v.slug === a.slug) || v.id === `a-${a.slug}`
+  || (a.lang === 'en' && a.pair && (v.slug === a.pair || v.id === `a-${a.pair}`))) || null;
 /** Does a new article still wait for his words? */
-export const needsVoice = (a) => !a.draft && String(a.date || a.pub || '').slice(0, 10) >= VOICE_FROM;
+// every article file carries `draft: true` until «Утвердить» (blog/README.md), so the date alone decides (fix 20.12)
+export const needsVoice = (a) => String(a.date || a.pub || '').slice(0, 10) >= VOICE_FROM;
 
 const TIDY = {
   type: 'object', additionalProperties: false, required: ['ru', 'en', 'quotes_ru', 'quotes_en', 'ok'],

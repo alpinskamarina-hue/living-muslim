@@ -345,7 +345,22 @@ async function tidyNote(client, a, words) {
 export async function blogOwner(res, b, token, client, secret, oidc) {
   const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
   if (!owner) return res.status(403).json({ error: 'owner' });
-  if (/^(vq_|voice)/.test(String(b.act || ''))) return voiceOwner(res, b, token, client);
+  if (/^(vq_|voice)/.test(String(b.act || ''))) {
+    if (b.act !== 'voice_ok' || !secret) return voiceOwner(res, b, token, client);
+    // «Так оставить» on an article that is already on the site: rebuild now, so «Мнение автора» appears in it (20.12)
+    let got = [502, { error: 'server' }];
+    await voiceOwner({ status: (c) => ({ json: (j) => { got = [c, j]; } }) }, b, token, client);
+    const [c, j] = got;
+    const v = j?.v;
+    if (c === 200 && v?.vst === 'ok') {
+      const all = await rpc('lm_blog_admin', {}, token).catch(() => null);
+      const today = ymd(all?.today || new Date().toISOString());
+      const live = (all?.list || []).some((x) => x.status === 'approved' && (x.live_at || pubOf(x) <= today)
+        && (x.slug === v.slug || x.slug === v.slug_en || v.id === `a-${x.slug}` || v.id === `a-${x.pair}`));
+      if (live) j.built = await rebuild(secret, 'мнение автора', all?.state).catch(() => 'error');
+    }
+    return res.status(c).json(j);
+  }
   const lang = b.lang === 'en' ? 'en' : 'ru';
   const slug = String(b.slug || '').slice(0, 120);
   try {
