@@ -1,6 +1,50 @@
 {
  "articles": [
   {
+   "date": "2026-12-21",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/kak-vyuchit-suru-naizust.md",
+   "slug": "kak-vyuchit-suru-naizust",
+   "status": "pending",
+   "title": "Как быстро выучить суру наизусть?"
+  },
+  {
+   "date": "2026-12-21",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/how-to-memorize-a-surah.md",
+   "slug": "how-to-memorize-a-surah",
+   "status": "pending",
+   "title": "How to Memorize a Surah Quickly?"
+  },
+  {
+   "date": "2026-12-20",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/mecheti-v-niderlandah.md",
+   "slug": "mecheti-v-niderlandah",
+   "status": "pending",
+   "title": "Где найти мечеть рядом в Нидерландах?"
+  },
+  {
+   "date": "2026-12-20",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/find-a-mosque-netherlands.md",
+   "slug": "find-a-mosque-netherlands",
+   "status": "pending",
+   "title": "How to Find a Mosque Near Me in the Netherlands?"
+  },
+  {
    "date": "2026-12-19",
    "decided": "2026-12-19T05:48:27.134795+00:00",
    "lang": "ru",
@@ -413,17 +457,6 @@
   {
    "article_en": "",
    "article_ru": "",
-   "author_words_en": "How do you memorize a surah quickly? It is up to each person, because Allah created us different: some memorize fast, some slowly. But the principle is this: you just have to take it and do it, there is no other way.\n\nIt is like learning to drive, may Allah forgive me for such a comparison: whether you want to or not, you will learn, because you need to get somewhere. And this is your religion, it is the most important thing. You have to make yourself do it, and if being strict does not work, then gently remind yourself everywhere. For example, hang the surahs you need to learn at the breakfast table. Repeat them in the morning when you wake up, repeat them in the evening, and so on until it becomes automatic, until you have learned the first three or four surahs needed for salah.\n\nWhat gets in the way of learning? Rushing. Everyone knows themselves, their body, their mind, and you just need to come to an agreement with yourself. And with children, do not force them: use games, prizes and so on. Allahu a'lam, I am not that knowledgeable, I am just a simple servant of Allah.",
-   "author_words_ru": "Как быстро выучить суру наизусть? Это дело каждого, потому что Аллах создал нас разными: кто-то запоминает быстро, кто-то медленно. Но принцип такой: нужно просто взять и сделать, по-другому никак.\n\nЭто как с вождением машины, пусть Аллах меня простит за такое сравнение: хочешь не хочешь, научишься, потому что тебе нужно ехать. А это ваша религия, это самое важное. Нужно себя заставить, а если жёстко не получается, то мягко напоминать себе везде. Например, за завтраком повесить суры, которые нужно выучить. Утром, когда проснулись, повторили, вечером повторили, и так до автоматизма, пока не выучите первые три-четыре суры, необходимые для намаза.\n\nЧто мешает выучить? Спешка. Каждый знает себя, свой организм, свой мозг, и нужно просто договориться с самим собой. А с детьми не надо заставлять: через игры, через призы и так далее. Аллаху аʼлям, я не такой знающий, я всего лишь простой раб Аллаха.",
-   "id": "q-261217-mtsdb",
-   "question": "Как быстро выучить суру наизусть?",
-   "question_en": "How to memorize a surah quickly?",
-   "tag": "Коран",
-   "voice": true
-  },
-  {
-   "article_en": "",
-   "article_ru": "",
    "author_words_en": "In 2025 I did my first Umrah. The first Umrah is emotional, and you forget everything: when you find yourself near Al-Haram, it simply takes your breath away. Everyone who has done Umrah feels this. I would say the first Umrah is a test one, may Allah accept it. But the first time is the first time: everyone remembers doing something for the first time and often forgetting everything, even after preparing a lot. The second time is more conscious, and I did it not with a guide but with a brother.\n\nThe most important thing is the intention. Then come the practical things: buy the ihram, prepare yourself, take a bath, put your body in order. And work out the miqats correctly. Often people arrive and keep asking which miqat to enter from; here you really need to look into it. For those who go through an agency, the agency does everything, but the most important thing is still the intention.\n\nWhen you are at the tawaf, InshaAllah, prepare several good duas of the Prophet ﷺ; it is very important to know them. And prepare what you want from Allah, which things in your life you need. Don't forget to write it down; it's fine if you write it in your phone. And my last recommendation: please, don't take selfies and don't show off, it will lead to nothing good.",
    "author_words_ru": "В 2025 году я сделал свою первую умру. Первая умра эмоциональная, ты всё забываешь: когда оказываешься около Аль-Харама, у тебя просто перебивает дыхание. Все, кто делал умру, это чувствуют. Первая умра, я могу сказать, тестовая, пусть Аллах её примет. Но первый раз есть первый раз: все помнят, как в первый раз делали что-то и часто всё забывали, хотя много готовились. Второй раз уже более осознанный, и я делал его не с гидом, а с братом.\n\nСамое главное — намерение. Потом уже атрибутика: купить ихрам, подготовить тело, искупаться, привести всё в порядок. И правильно рассчитать микаты. Часто люди приезжают, и у них постоянно вопрос, с какого миката заезжать, здесь надо реально всё посмотреть. Те, кто едет через агентство, там агентство всё делает, но самое главное всё равно намерение.\n\nКогда вы, иншаАллах, будете на таwафе, подготовьте несколько хороших дуа Пророка ﷺ, их очень важно знать. И подготовьтесь, что вы хотите от Аллаха, какие жизненные вещи вам необходимы. Не забудьте записать, ничего страшного, если запишете в телефон. И последняя рекомендация: пожалуйста, не делайте селфи и всю эту показуху, ни к чему хорошему это не приведёт.",
    "id": "q-261217-3un96",
@@ -435,23 +468,34 @@
   {
    "article_en": "",
    "article_ru": "",
-   "author_words_en": "I have been to Europe often. The very first thing, of course, is Google, nobody has cancelled it: you type \"mosque\" into Google, and in general it works more or less well. But often the data simply has not been updated, for example, the brothers have moved out of that place.\n\nBesides Google, be sure to ask the people who live there. If you have already ended up in a mosque, prayed, and there is a brother there, be sure to ask him, especially if you want to stay in that area or city for a long time. He definitely knows the nearest mosques. This is an everyday, practical principle.\n\nIf you need Russian or a convenient time, technology always helps now: Google Translate is there to help. And to a brother who is shy about coming for the first time, I will say this: you should not be shy of your religion. There are things you just have to take and do.",
-   "author_words_ru": "В Европе часто бывал. Самое первое, конечно, это Google, его никто не отменял: забиваете в Гугле «мечеть», и в принципе это работает более-менее неплохо. Но часто бывает, что данные просто не обновили, например, братья съехали с этого места.\n\nПомимо Google, обязательно спросите тех, кто там живёт. Если вы уже оказались в какой-то мечети, помолились и там есть брат, обязательно спросите его, особенно если вы надолго хотите остаться в этом районе или городе. Ближайшие мечети он по-любому знает. Это бытовой, жизненный принцип.\n\nЕсли нужен русский язык или удобное время, сейчас всегда помогают технологии: Google Переводчик в помощь. А брату, который стесняется прийти впервые, скажу так: свою религию стесняться не надо. Есть вещи, которые нужно просто взять и сделать.",
-   "id": "q-261217-6yanx",
-   "question": "Где найти мечеть рядом в Нидерландах?",
-   "question_en": "How to find a mosque near me in the Netherlands?",
-   "tag": "Другое",
-   "voice": true
-  },
-  {
-   "article_en": "",
-   "article_ru": "",
    "author_words_en": "When you accept Islam, the most important thing is the basics. I took them myself when I accepted Islam. And the first of them is, without question, salah. Without salah nothing will work out. At first it is hard, but you just have to take it and make it a habit. If something is unclear, ask the imam or a brother who has been praying for a long time: how to hold your hands, which surahs to read, and so on. There is already a lot of material on this. By the way, here at Living Muslim we have a section for beginners, and I hope the link will be nearby.\n\nThe most common mistake beginners make is wanting everything at once. It is an emotional impulse, when you want to prove something, especially to your relatives. But take care of yourself. The Almighty says in the Quran that on the Day of Judgment each of us will answer for himself, so let us put ourselves in order.\n\nTo a brother in his first week, I would advise salah first of all. Everything starts with salah. And this is a reminder to myself first: there are people who have been in Islam for 10 to 20 years and still do not properly know how to pray. At least, there are shortcomings. So salah, salah, and salah once again.",
    "author_words_ru": "Когда вы принимаете ислам, самое главное — это основы. Я брал их сам, когда принял ислам. И первое среди них — обязательно намаз. Без намаза ничего не получится. Первое время это сложно, но надо просто взять и ввести его в привычку. Если что-то непонятно, спрашивайте у имама или у брата, который давно читает намаз: как держать руки, какие суры читать и так далее. Материала по этому уже много. Кстати, у нас в Living Muslim есть раздел для начинающих, надеюсь, ссылка будет рядом.\n\nСамая частая ошибка новичков в том, что они хотят всё сразу. Это эмоциональный порыв, когда хочется что-то доказать, особенно родственникам. Но займитесь собой. Всевышний говорит в Коране, что в Судный день каждый будет отвечать сам за себя, так что давайте приведём в порядок себя.\n\nБрату в первую неделю я бы посоветовал в первую очередь намаз. Всё начинается с намаза. И это напоминание в первую очередь мне самому: есть люди, которые по 10–20 лет в исламе и до сих пор нормально не знают, как делать намаз. По крайней мере, есть упущения. Так что намаз, намаз и ещё раз намаз.",
    "id": "q-261217-zw6la",
    "question": "Я принял ислам, с чего начать?",
    "question_en": "I just became Muslim, where do I start?",
    "tag": "Новый мусульманин",
+   "voice": true
+  },
+  {
+   "article_en": "how-to-memorize-a-surah",
+   "article_ru": "kak-vyuchit-suru-naizust",
+   "author_words_en": "How do you memorize a surah quickly? It is up to each person, because Allah created us different: some memorize fast, some slowly. But the principle is this: you just have to take it and do it, there is no other way.\n\nIt is like learning to drive, may Allah forgive me for such a comparison: whether you want to or not, you will learn, because you need to get somewhere. And this is your religion, it is the most important thing. You have to make yourself do it, and if being strict does not work, then gently remind yourself everywhere. For example, hang the surahs you need to learn at the breakfast table. Repeat them in the morning when you wake up, repeat them in the evening, and so on until it becomes automatic, until you have learned the first three or four surahs needed for salah.\n\nWhat gets in the way of learning? Rushing. Everyone knows themselves, their body, their mind, and you just need to come to an agreement with yourself. And with children, do not force them: use games, prizes and so on. Allahu a'lam, I am not that knowledgeable, I am just a simple servant of Allah.",
+   "author_words_ru": "Как быстро выучить суру наизусть? Это дело каждого, потому что Аллах создал нас разными: кто-то запоминает быстро, кто-то медленно. Но принцип такой: нужно просто взять и сделать, по-другому никак.\n\nЭто как с вождением машины, пусть Аллах меня простит за такое сравнение: хочешь не хочешь, научишься, потому что тебе нужно ехать. А это ваша религия, это самое важное. Нужно себя заставить, а если жёстко не получается, то мягко напоминать себе везде. Например, за завтраком повесить суры, которые нужно выучить. Утром, когда проснулись, повторили, вечером повторили, и так до автоматизма, пока не выучите первые три-четыре суры, необходимые для намаза.\n\nЧто мешает выучить? Спешка. Каждый знает себя, свой организм, свой мозг, и нужно просто договориться с самим собой. А с детьми не надо заставлять: через игры, через призы и так далее. Аллаху аʼлям, я не такой знающий, я всего лишь простой раб Аллаха.",
+   "id": "q-261217-mtsdb",
+   "question": "Как быстро выучить суру наизусть?",
+   "question_en": "How to memorize a surah quickly?",
+   "tag": "Коран",
+   "voice": true
+  },
+  {
+   "article_en": "find-a-mosque-netherlands",
+   "article_ru": "mecheti-v-niderlandah",
+   "author_words_en": "I have been to Europe often. The very first thing, of course, is Google, nobody has cancelled it: you type \"mosque\" into Google, and in general it works more or less well. But often the data simply has not been updated, for example, the brothers have moved out of that place.\n\nBesides Google, be sure to ask the people who live there. If you have already ended up in a mosque, prayed, and there is a brother there, be sure to ask him, especially if you want to stay in that area or city for a long time. He definitely knows the nearest mosques. This is an everyday, practical principle.\n\nIf you need Russian or a convenient time, technology always helps now: Google Translate is there to help. And to a brother who is shy about coming for the first time, I will say this: you should not be shy of your religion. There are things you just have to take and do.",
+   "author_words_ru": "В Европе часто бывал. Самое первое, конечно, это Google, его никто не отменял: забиваете в Гугле «мечеть», и в принципе это работает более-менее неплохо. Но часто бывает, что данные просто не обновили, например, братья съехали с этого места.\n\nПомимо Google, обязательно спросите тех, кто там живёт. Если вы уже оказались в какой-то мечети, помолились и там есть брат, обязательно спросите его, особенно если вы надолго хотите остаться в этом районе или городе. Ближайшие мечети он по-любому знает. Это бытовой, жизненный принцип.\n\nЕсли нужен русский язык или удобное время, сейчас всегда помогают технологии: Google Переводчик в помощь. А брату, который стесняется прийти впервые, скажу так: свою религию стесняться не надо. Есть вещи, которые нужно просто взять и сделать.",
+   "id": "q-261217-6yanx",
+   "question": "Где найти мечеть рядом в Нидерландах?",
+   "question_en": "How to find a mosque near me in the Netherlands?",
+   "tag": "Другое",
    "voice": true
   }
  ]
