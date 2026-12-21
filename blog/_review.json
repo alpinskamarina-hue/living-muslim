@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-23",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/prinyal-islam-s-chego-nachat.md",
+   "slug": "prinyal-islam-s-chego-nachat",
+   "status": "pending",
+   "title": "Я принял ислам: с чего начать?"
+  },
+  {
+   "date": "2026-12-23",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/new-muslim-where-to-start.md",
+   "slug": "new-muslim-where-to-start",
+   "status": "pending",
+   "title": "I Just Became Muslim: Where Do I Start?"
+  },
+  {
    "date": "2026-12-22",
    "decided": "2026-12-20T14:37:08.187404+00:00",
    "lang": "ru",
@@ -156,17 +178,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.606295+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kibla.md",
-   "slug": "kibla",
-   "status": "approved",
-   "title": "Кибла: как найти направление на Каабу"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-13T05:48:12.910841+00:00",
    "lang": "ru",
    "live": true,
@@ -178,14 +189,14 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.787615+00:00",
-   "lang": "en",
+   "decided": "2026-12-14T06:06:42.606295+00:00",
+   "lang": "ru",
    "live": true,
    "note": "",
-   "path": "blog/en/qibla-direction.md",
-   "slug": "qibla-direction",
+   "path": "blog/ru/kibla.md",
+   "slug": "kibla",
    "status": "approved",
-   "title": "Qibla Direction: How to Find the Direction of the Kaaba"
+   "title": "Кибла: как найти направление на Каабу"
   },
   {
    "date": "2026-12-15",
@@ -197,6 +208,17 @@
    "slug": "what-breaks-your-fast",
    "status": "approved",
    "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-14T06:06:42.787615+00:00",
+   "lang": "en",
+   "live": true,
+   "note": "",
+   "path": "blog/en/qibla-direction.md",
+   "slug": "qibla-direction",
+   "status": "approved",
+   "title": "Qibla Direction: How to Find the Direction of the Kaaba"
   },
   {
    "date": "2026-12-14",
@@ -376,8 +398,8 @@
  ],
  "voices": [
   {
-   "article_en": "",
-   "article_ru": "",
+   "article_en": "new-muslim-where-to-start",
+   "article_ru": "prinyal-islam-s-chego-nachat",
    "author_words_en": "When you accept Islam, the most important thing is the basics. I took them myself when I accepted Islam. And the first of them is, without question, salah. Without salah nothing will work out. At first it is hard, but you just have to take it and make it a habit. If something is unclear, ask the imam or a brother who has been praying for a long time: how to hold your hands, which surahs to read, and so on. There is already a lot of material on this. By the way, here at Living Muslim we have a section for beginners, and I hope the link will be nearby.\n\nThe most common mistake beginners make is wanting everything at once. It is an emotional impulse, when you want to prove something, especially to your relatives. But take care of yourself. The Almighty says in the Quran that on the Day of Judgment each of us will answer for himself, so let us put ourselves in order.\n\nTo a brother in his first week, I would advise salah first of all. Everything starts with salah. And this is a reminder to myself first: there are people who have been in Islam for 10 to 20 years and still do not properly know how to pray. At least, there are shortcomings. So salah, salah, and salah once again.",
    "author_words_ru": "Когда вы принимаете ислам, самое главное — это основы. Я брал их сам, когда принял ислам. И первое среди них — обязательно намаз. Без намаза ничего не получится. Первое время это сложно, но надо просто взять и ввести его в привычку. Если что-то непонятно, спрашивайте у имама или у брата, который давно читает намаз: как держать руки, какие суры читать и так далее. Материала по этому уже много. Кстати, у нас в Living Muslim есть раздел для начинающих, надеюсь, ссылка будет рядом.\n\nСамая частая ошибка новичков в том, что они хотят всё сразу. Это эмоциональный порыв, когда хочется что-то доказать, особенно родственникам. Но займитесь собой. Всевышний говорит в Коране, что в Судный день каждый будет отвечать сам за себя, так что давайте приведём в порядок себя.\n\nБрату в первую неделю я бы посоветовал в первую очередь намаз. Всё начинается с намаза. И это напоминание в первую очередь мне самому: есть люди, которые по 10–20 лет в исламе и до сих пор нормально не знают, как делать намаз. По крайней мере, есть упущения. Так что намаз, намаз и ещё раз намаз.",
    "id": "q-261217-zw6la",
