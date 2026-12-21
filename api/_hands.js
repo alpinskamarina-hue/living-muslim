@@ -12,6 +12,7 @@
 import { tasksPatch } from './_tasks_db.js';
 import { SONNET } from './_route.js';
 import { costOf } from './_aicost.js';
+import { withLearn } from './_learn.js';
 import { SVC, svcRpc } from './_svc_owner.js';
 import { notify } from './_hakim.js';
 import { indexNow } from './_blog.js';
@@ -296,10 +297,15 @@ export async function handsRun({ x, token, secret, client, oidc }) {
   const spec = tools.map((t) => ({ name: t.name, description: `${t.d}${t.risk === 'wait' ? ' (ждёт «Применить» Ильгиза; мелкая опечатка в Telegram применяется сразу)' : t.risk === 'auto' ? ' (делается сразу, Ильгиз может откатить 24 ч)' : ' (только смотрит)'}`, input_schema: { type: 'object', properties: t.p, required: t.req } }));
   const ai = client;
   const msgs = [{ role: 'user', content: q }];
+  // 21.12.2026: «Обучение» (withLearn) picks the pieces of materials by the LAST message. On round 2+ that is a
+  // tool_result, so the system prompt changed between rounds and the API refused the thinking block of round 1
+  // («Invalid signature in thinking block… system prompt differs»): Хаким and Рашид lost every multi-step task.
+  // The training is added once, by the task itself, and the same system goes to every round.
+  const sys = (await withLearn(agent, { system, messages: msgs }).catch(() => null))?.system || system;
   const steps = [];
   let usd = 0, calls = 0, last = '';
   for (let round = 0; round < MAX_STEPS + 1; round++) {
-    const r = await ai.messages.create({ model: SONNET, max_tokens: 1800, system, tools: spec, messages: msgs, ...(calls >= MAX_STEPS || usd >= MAX_USD ? { tool_choice: { type: 'none' } } : {}) });
+    const r = await ai.messages.create({ model: SONNET, max_tokens: 1800, system: sys, learn: false, tools: spec, messages: msgs, ...(calls >= MAX_STEPS || usd >= MAX_USD ? { tool_choice: { type: 'none' } } : {}) });
     usd += costOf(r.model || SONNET, r.usage || {});
     last = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     const uses = r.content.filter((c) => c.type === 'tool_use');
