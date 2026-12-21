@@ -137,8 +137,6 @@ What helps in practice:
 
 In Europe and North America, late December is family holiday time. Coming to your family's dinner and spending the evening with them is exactly the kindness the verse speaks of. Choose halal food: no pork and no dishes cooked with alcohol ([how to tell halal from haram](/en/blog/what-is-halal/)). Whether you may congratulate them on the holiday itself is answered differently by scholars, so discuss it with an imam you trust.
 
-![Two men walk toward a small mosque on a European street, the older one with a friendly hand on the younger one's shoulder](/blog/img/prinyal-islam-s-chego-nachat/mechet-vmeste.webp "A brother who has prayed for years explains in five minutes what takes a page in a book")
-
 ## Where can I find support if there are no Muslims around me?
 
 At the mosque. Even if people there speak Turkish, Arabic or Dutch, go up to the imam or a brother after the prayer and say you have recently accepted Islam. It usually brings joy, not suspicion: they will show you the prayer, tell you about classes for beginners and introduce you to others. Sisters should ask about women's classes and circles, which many mosques have.
