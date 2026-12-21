@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-21',
+    t: 'Новые SQL в моём списке: team-hands (руки помощников, lm_team_hands), team-links (связи Катибы и Башира, lm_bashir_week), team-runs (таблица задач и журнал запусков, lm_runs_get), team-trust (доверие по риску, lm_team_acts_recent). Перепроверить места и ИИ-поиск или индексацию в Google можно уже сейчас: в комнате Рашида есть кнопки «↻ Проверить места сейчас», «↻ Проверить сейчас» (ИИ-поиск) и «Проверить в Google». Они платные, их нажимает Ильгиз, новый код для этого не нужен.',
+  },
+  {
     at: '2026-12-15',
     t: 'Новые SQL в моём списке: amin-recheck (Амин сам убирает выполненные карточки, lm_amin_autoclose), safir-writer (сценарист Сафира, lm_safir_wr_list), channel-owners (только меняет lm_amin_mark — проверять нечего). «Пуши команды тебе» — это подписка телефона именно в Штабе (кнопка «Включить пуши здесь»), обычные пуши приложения и копии в Telegram её не заменяют.',
   },
