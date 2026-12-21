@@ -264,7 +264,10 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
           {(Object.keys(ENGINES) as (keyof typeof ENGINES)[]).map((e) => {
             const x = g.by_engine[e];
             if (!x) return null;
-            return <div key={e}><span className={`rsd-e e-${e}`}>{ENGINES[e]}</span><i style={{ width: `${Math.max(4, (x.named / Math.max(1, x.asked)) * 100)}%` }} /><b>{x.named} из {x.asked}{x.cited ? ` · ссылок ${x.cited}` : ''}</b></div>;
+            // 21.12.2026: an empty answer is «no data», not «0» (on 07.12 ChatGPT gave 30 empty answers and it showed «0 из 30»).
+            const got = (g.res || []).filter((r) => r.by?.[e] && !r.by[e].error && String(r.by[e].said || '').trim()).length;
+            if (!got) return <div key={e}><span className={`rsd-e e-${e}`}>{ENGINES[e]}</span><i style={{ width: '4%' }} /><b>данных нет</b></div>;
+            return <div key={e}><span className={`rsd-e e-${e}`}>{ENGINES[e]}</span><i style={{ width: `${Math.max(4, (x.named / Math.max(1, got)) * 100)}%` }} /><b>{x.named} из {got}{x.cited ? ` · ссылок ${x.cited}` : ''}</b></div>;
           })}
         </div>
         {g.brands.length > 0 && <>
