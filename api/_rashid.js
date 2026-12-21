@@ -458,7 +458,7 @@ task_check: по каждой отправленной задаче выше —
 async function geoFinish(client, cfg, g) {
   const res = g.res || [];
   const engines = Object.keys(ENGINES);
-  const by_engine = Object.fromEntries(engines.map((e) => [e, { named: res.filter((r) => r.by?.[e]?.named).length, cited: res.filter((r) => r.by?.[e]?.cited).length, asked: res.filter((r) => r.by?.[e] && !r.by[e].error).length }]));
+  const by_engine = Object.fromEntries(engines.map((e) => [e, { named: res.filter((r) => r.by?.[e]?.named).length, cited: res.filter((r) => r.by?.[e]?.cited).length, asked: res.filter((r) => r.by?.[e] && !r.by[e].error && String(r.by[e].said || '').trim()).length }]));
   const named = res.filter((r) => engines.some((e) => r.by?.[e]?.named)).length;
   const brands = {};
   for (const r of res) for (const e of engines) for (const b of r.by?.[e]?.brands || []) brands[b] = (brands[b] || 0) + 1;
@@ -681,6 +681,9 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
   if (!g && (force === 'geo' || (!force && a.dow === 6 && a.hh >= 10 && a.hh < 18 && st.geo_week !== a.monday))) {
     g = { on: true, week: a.monday, i: 0, res: [], at: new Date().toISOString() };
     stPatch.geo_week = a.monday;
+    // 21.12.2026: the round was only saved on a minute with mm % 5 === 2. Started on any other minute, it was lost
+    // while geo_week was already marked, so the weekly check never ran after 07.12. Save it the moment it starts.
+    stPatch.geo = g;
   }
   if (g && !over && (force === 'geo' || (!force && a.mm % 5 === 2))) {
     if (g.i < qs.length && !tregOver) {
