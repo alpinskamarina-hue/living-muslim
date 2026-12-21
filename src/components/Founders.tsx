@@ -6,9 +6,12 @@ import { cloudMe } from '../cloud';
 import { authMe } from '../auth';
 import { cachedProfile } from './Nick';
 import { _t, _tj, LANG, LOC } from '../i18n';
+import { CryptoPay } from './CryptoPay';
+import type { CryptoOrder } from '../cryptoPay';
 
 // «Круг основателей» in the Profile: the levels and the payment, «Мой вклад» after it, gift codes, the wall.
-// Payment: Stripe Checkout through /api/invest?op=checkout; the owner (lm_admins) has a test record without paying.
+// Payment: Stripe Checkout through /api/invest?op=checkout, or crypto (NOWPayments, CryptoPay.tsx, 06.12.2026) next to it;
+// the owner (lm_admins) has a test record without paying.
 
 export interface FounderStart { tier?: Tier; ok?: boolean; cancel?: boolean; mine?: boolean; terms?: boolean; gift?: string }
 const dateOf = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }) : '');
@@ -57,7 +60,7 @@ function MyContribution({ list, onUpgrade, onTerms }: { list: FounderRec[]; onUp
   const [copied, setCopied] = useState('');
   const share = async (code: string) => {
     const url = `${location.origin}/app/?gift=${code}`;
-    const text = _t("Дарю тебе год Living Muslim Pro. Открой ссылку и код применится сам: {0}", url);
+    const text = _t("Дарю тебе год Living Muslim «Всё включено»: все платные сервисы. Открой ссылку и код применится сам: {0}", url);
     try { if (navigator.share) { await navigator.share({ text }); return; } } catch { /* cancelled */ }
     try { await navigator.clipboard.writeText(text); setCopied(code); setTimeout(() => setCopied(''), 2000); } catch { prompt(_t("Скопируй и отправь:"), text); }
   };
@@ -68,7 +71,7 @@ function MyContribution({ list, onUpgrade, onTerms }: { list: FounderRec[]; onUp
         <div key={r.id} className={`fd-card t-${r.tier}`}>
           <div className="fd-row"><span className="fd-badge"><FounderBadge tier={r.tier} size={20} /> {tierName(r.tier)}</span><b>{eur(r.amount)}</b></div>
           <h3>{_t("Сертификат № {0}", certNo(r.no))}</h3>
-          <div className="fd-m">{dateOf(r.paid)} · {r.pro_forever ? _t("Pro навсегда") : r.pro_until ? _t("Pro активен до {0}", dateOf(r.pro_until)) : ''}{r.status === 'test' ? ` · ${_t("тестовая запись")}` : ''}</div>
+          <div className="fd-m">{dateOf(r.paid)} · {r.pro_forever ? _t("«Всё включено» навсегда") : r.pro_until ? _t("«Всё включено» до {0}", dateOf(r.pro_until)) : ''}{r.status === 'test' ? ` · ${_t("тестовая запись")}` : ''}</div>
           <div className="fd-m">{_tj("Привилегии {0} · запись вклада {1}", eur(r.service), eur(r.contrib))}{r.wall ? ` · ${_t("на стене: {0}", r.wall)}` : ` · ${_t("на стене анонимно")}`}</div>
           <div className="fd-mini">
             <a href={`/api/invest?op=cert&code=${encodeURIComponent(r.code)}`} target="_blank" rel="noopener">{_t("Открыть PDF")}</a>
@@ -79,8 +82,8 @@ function MyContribution({ list, onUpgrade, onTerms }: { list: FounderRec[]; onUp
       ))}
       {gifts.length > 0 && (
         <div className="fd-card">
-          <h3>{_t("Подарочные Pro")}</h3>
-          <div className="fd-m">{_t("По году Pro каждому, кому отправите код. Человек вводит его в Профиль → Круг основателей, или просто открывает ссылку.")}</div>
+          <h3>{_t("Подарочные «Всё включено»")}</h3>
+          <div className="fd-m">{_t("По году «Всё включено» (все платные сервисы) каждому, кому отправите код. Человек вводит его в Профиль → Круг основателей, или просто открывает ссылку.")}</div>
           <div className="fd-codes">
             {gifts.map((g) => (
               <div key={g.code} className={g.used ? 'used' : ''}>
@@ -109,7 +112,7 @@ function GiftCode({ onDone, gift }: { onDone: () => void; gift?: string }) {
     setBusy(true);
     const r = await useGift(code);
     setBusy(false);
-    if (r.ok) { setMsg(_t("Готово: Pro открыт до {0}. ДжазакаЛлаху хайран тому, кто подарил.", dateOf(r.until))); setCode(''); onDone(); }
+    if (r.ok) { setMsg(_t("Готово: «Всё включено» открыто до {0}. ДжазакаЛлаху хайран тому, кто подарил.", dateOf(r.until))); setCode(''); onDone(); }
     else setMsg(r.error === 'used' ? _t("Этот код уже использован.") : r.error === 'own' ? _t("Свой подарочный код применить нельзя, он для другого человека.") : r.error === 'nocode' ? _t("Такого кода нет. Проверьте буквы: 0 и O в кодах не используются.") : _t("Не получилось. Проверьте интернет и попробуйте ещё раз."));
   };
   return (
@@ -169,6 +172,8 @@ function Order({ start, admin, hasOne, onTerms, onDone }: { start?: FounderStart
   useEffect(() => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ tier, name, email, country, anon, wall, agree } satisfies Draft)); } catch { /* */ } }, [tier, name, email, country, anon, wall, agree]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [crypto, setCrypto] = useState<CryptoOrder | null>(null);
+  const cryptoPaid = useRef(false);
   const [open, setOpen] = useState(!hasOne || Boolean(start?.tier));
   useEffect(() => { if (start?.tier) setOpen(true); }, [start?.tier]);
   const t = tierOf(tier);
@@ -223,9 +228,17 @@ function Order({ start, admin, hasOne, onTerms, onDone }: { start?: FounderStart
         <button type="button" className="pri-btn big-btn fd-pay" disabled={!ok || busy} onClick={pay}>
           {_t("Оплатить {0}", eur(t.amount))}<small>{_t("карта · Apple Pay · Google Pay · безопасно через Stripe")}</small>
         </button>
+        <button type="button" className="ghost-btn fd-crypto" disabled={!ok || busy} onClick={() => { setMsg(''); setCrypto({ kind: 'founder', ...order(), eur: t.amount / 100, title: `${_t("Круг основателей")} · ${tierName(tier)}` }); }}>
+          {_t("Оплатить криптой")}<small>{_t("USDT, BTC, ETH и ещё 300+ монет")}</small>
+        </button>
+        {crypto && <CryptoPay order={crypto} onPaid={() => { cryptoPaid.current = true; try { sessionStorage.removeItem(DRAFT); } catch { /* */ } }} onClose={() => {
+          setCrypto(null);
+          // After «Готово» on a paid one: the new record, as after the card (the done screen stays until then).
+          if (cryptoPaid.current) myFounder().then((m) => { const r = [...(m?.list ?? [])].sort((a, b) => String(b.paid).localeCompare(String(a.paid)))[0]; if (r) { setOpen(false); onDone(r); } }).catch(() => null);
+        }} />}
         {admin && <button type="button" className="ghost-btn" disabled={busy} onClick={test}>{_t("Тестовая запись без оплаты (только владелец)")}</button>}
         {msg && <p className="pro-note">{msg}</p>}
-        <p className="tiny">{_t("Сертификат и чек придут на почту сразу после оплаты. Привилегии включаются сами.")}</p>
+        <p className="tiny">{_t("Сертификат и чек придут на почту сразу после оплаты, картой или криптой. Привилегии включаются сами.")}</p>
       </div>
     </div>
   );
@@ -252,22 +265,22 @@ export function WallBlock({ wall }: { wall: Wall | null }) {
 export function FounderTerms() {
   if (LANG === 'en') return (
     <div className="fd-terms">
-      <p><b>What you buy.</b> Membership in the Founders Circle of Living Muslim at the chosen level: Pro for the level's time (3 months, a year, or forever), your name on the wall of founders (or anonymity), the founder's mark next to your nick, a named certificate, and for the higher levels gift Pro codes, a voice in the monthly roadmap poll and a yearly call with the team. These are services of the app, provided by Navo Motors Bulgaria EOOD (Bulgaria).</p>
+      <p><b>What you buy.</b> Membership in the Founders Circle of Living Muslim at the chosen level: All inclusive (every paid service of the store) for the level's time (3 months, a year, or forever), your name on the wall of founders (or anonymity), the founder's mark next to your nick, a named certificate, and for the higher levels gift All inclusive codes, a voice in the monthly roadmap poll and a yearly call with the team. These are services of the app, provided by Navo Motors Bulgaria EOOD (Bulgaria).</p>
       <p><b>The recorded contribution.</b> The payment minus the price of the privileges (€15 / €30 / €60 / €100) is recorded in your account as your contribution to the project. It is not a share in the company, not a loan, not a promise of income, and it is not paid back. If the project later offers founders a way to take part in a round, members of the Circle are told first; the terms of that will be a separate agreement.</p>
       <p><b>Refunds.</b> Within 14 days of payment, on request by email, if the gift codes have not been used, in full. After that the privileges stay for their whole time and the payment is not refunded.</p>
       <p><b>Fair play.</b> No ads, no sale of data, no gambling mechanics. The wall shows only what you typed in «show on the wall». The certificate code is personal: whoever has the link can open the PDF.</p>
-      <p><b>Taxes and payments.</b> Payments go through Stripe; the receipt comes from Stripe. Cards issued in Russia are not accepted. Prices include VAT where it applies.</p>
-      <p className="tiny">This text is the plain-words version of the terms and will be reviewed by a lawyer. Where the two differ, the reviewed version applies.</p>
+      <p><b>Taxes and payments.</b> Payments go by card through Stripe (the receipt comes from Stripe) or in crypto through NOWPayments. Cards issued in Russia are not accepted. Prices include VAT where it applies.</p>
+      <p className="tiny">This text is the plain-words version of the terms. The general <a href="/terms#payments-en">Terms of Use</a> also apply.</p>
     </div>
   );
   return (
     <div className="fd-terms">
-      <p><b>Что вы покупаете.</b> Участие в Круге основателей Living Muslim на выбранном уровне: Pro на срок уровня (3 месяца, год или навсегда), имя на стене основателей (или анонимность), значок основателя рядом с ником, именной сертификат, а на старших уровнях подарочные коды Pro, голос в ежемесячном опросе по дорожной карте и звонок с командой раз в год. Это услуги приложения, их оказывает Наво Мотърс България ЕООД (Болгария).</p>
+      <p><b>Что вы покупаете.</b> Участие в Круге основателей Living Muslim на выбранном уровне: «Всё включено» (все платные сервисы магазина) на срок уровня (3 месяца, год или навсегда), имя на стене основателей (или анонимность), значок основателя рядом с ником, именной сертификат, а на старших уровнях подарочные коды «Всё включено», голос в ежемесячном опросе по дорожной карте и звонок с командой раз в год. Это услуги приложения, их оказывает Наво Мотърс България ЕООД (Болгария).</p>
       <p><b>Запись вклада.</b> Платёж минус стоимость привилегий (€15 / €30 / €60 / €100) записывается в вашем кабинете как ваш вклад в проект. Это не доля в компании, не займ, не обещание дохода, и он не возвращается. Если проект позже предложит основателям участие в раунде, членам Круга скажут первыми; условия этого будут отдельным соглашением.</p>
       <p><b>Возврат.</b> В течение 14 дней после оплаты, по письму на почту, если подарочные коды не использованы, полностью. После этого привилегии действуют весь срок, а платёж не возвращается.</p>
       <p><b>Честно.</b> Без рекламы, продажи данных и азартных механик. На стене показывается только то, что вы сами написали в поле «на стене показать». Код сертификата личный: у кого ссылка, тот и откроет PDF.</p>
-      <p><b>Налоги и оплата.</b> Оплата идёт через Stripe, чек приходит от Stripe. Карты, выпущенные в России, не принимаются. Цены включают НДС там, где он применяется.</p>
-      <p className="tiny">Это условия простыми словами, их проверит юрист. Если тексты расходятся, действует проверенная версия.</p>
+      <p><b>Налоги и оплата.</b> Оплата картой через Stripe (чек приходит от Stripe) или криптовалютой через NOWPayments. Карты, выпущенные в России, не принимаются. Цены включают НДС там, где он применяется.</p>
+      <p className="tiny">Это условия простыми словами. Также действуют общие <a href="/terms#payments">Условия использования</a>.</p>
     </div>
   );
 }

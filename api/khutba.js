@@ -3,14 +3,15 @@
 // server stores nothing: text in, translation out.
 //   mode "tr":  { from, to, text, prev }  → { lines: [{ text, terms }], ayahs: [{ s, a }], other }
 //   mode "sum": { to, text }              → { points: [..3], habit: { action, minimum, after_prayer } | null }
-import Anthropic from '@anthropic-ai/sdk';
+import { aiClient } from './_aicost.js';
 import { logUsage } from './_route.js';
+import { take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const MODEL = 'claude-haiku-5-5';
 
-const client = new Anthropic();
+const client = aiClient('khutba'); // counted for «Оплаты» (api/_aicost.js)
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const LANGS = { ar: 'Arabic', tr: 'Turkish', en: 'English', ru: 'Russian' };
 
@@ -111,6 +112,7 @@ export default async function handler(req, res) {
   const user = await who(token).catch(() => undefined);
   if (user === undefined) return res.status(502).json({ error: 'auth' });
   if (!user) return res.status(401).json({ error: 'signin' });
+  if (b.mode !== 'rate' && !(await take('khutba', user.id))) return res.status(429).json({ error: 'limit' });
 
   if (b.mode === 'rate') {
     // How the translation went during the test: one line in the logs, no text of the sermon.

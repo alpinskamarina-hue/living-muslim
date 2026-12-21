@@ -1,17 +1,27 @@
 import { EmailHost } from './components/EmailSheet';
+import { ConsentHost } from './components/ConsentSheet';
+import { MhNoticeHost } from './components/MhNotice';
+import { CryptoSubLink } from './components/CryptoSubs';
+import { DataGuard } from './components/DataGuard';
 import { askEmail } from './emailAsk';
 import { QuitCheck, QuitScreen, type QuitView } from './components/Quit';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { WordCard, WordsLayer } from './components/Words';
 import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
-import { isCloud, currentCircle, myCircles, switchCircle } from './cloud';
+import { isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
+import { authMe } from './auth';
+import { IcT } from './components/LIcon';
 import { useChatUnread } from './chat';
 import { markFajrOnce } from './openCircles';
 import type { Anchor, AppState, Habit } from './types';
 import { useAppState } from './store';
 import { dayKey, addDays, fromKey, plural } from './dates';
 import { prayerTimes, windowState } from './prayer';
+import { useWide } from './wide';
+import { DeskRail } from './components/DeskRail';
+import { LogoMark } from './components/Logo';
+import { AiFace } from './aiLook';
 import { workoutRings } from './health';
 import { AdhanPlayer, AdhanToast, useAdhanClock } from './components/Adhan';
 import { adhanServer } from './adhan';
@@ -39,12 +49,15 @@ import { useKhatm } from './khatm';
 import { useIftar } from './iftar';
 import { inRamadan } from './rplan';
 import { isCounted } from './store';
+import { mentorRings } from './mentor';
 import { here, tripOn, safarRings } from './safar';
 import { Safar } from './components/Safar';
 import { Khutba } from './components/Khutba';
 import { HalalScan } from './components/HalalScan';
 import { Assistant, AssistantFab } from './components/Assistant';
 import { deliverPings } from './assistant';
+import { deliverFbNews, fbInit } from './feedback';
+import { firstName } from './aiNudge';
 import { buildContext } from './aiContext';
 import { QiblaScreen, type QiblaTab } from './components/Mosques';
 import { Ramadan } from './components/Ramadan';
@@ -57,7 +70,7 @@ import type { Page as ProfilePage } from './components/Profile';
 import { takeFounderStart } from './founders';
 import { takeSadaqaReturn } from './sadaqa';
 import { FirstWeek, Hint } from './components/Guide';
-import { useInvites } from './components/Nick';
+import { useInvites, Ava, cachedProfile } from './components/Nick';
 import { useNikahReady, useNikahMe, nikahTodo } from './nikah';
 import { bizToday, takeBizPick, addBizHabits, useMyShura, useMyAdvice } from './biz';
 import { activeLimit, slotsUsed } from './store';
@@ -67,8 +80,9 @@ import type { GoTo } from './guide';
 import { usePlan, dueSheet, PRO_EVENT } from './plan';
 import { dayPlan, goalsWaiting } from './dayplan';
 import { TrialDial, PlanSheet } from './components/Plan';
-import { useIsAdmin } from './components/Admin';
-import { _t } from './i18n';
+import { useIsAdmin } from './isAdmin';
+import { inTeamCached } from './team';
+import { _t, _tj } from './i18n';
 import { PathChoice, PathToday, PATH_EVENT, type PathView } from './components/NewPath';
 import { OnboardCard, useOnb } from './components/Onboard';
 import { npOf } from './newpath';
@@ -79,37 +93,70 @@ import { usePersonReady, useAsks } from './person';
 import { syncPath, usePathReady } from './path';
 import { openSec } from './usage';
 import { PlaceWatch } from './components/AutoPlace';
-import type { Spot } from './autoPlace';
+import { placeGuess, type Spot } from './autoPlace';
+import { tgFields, tgSync } from './together';
+import { refDot, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
+import { one, refSecName } from './components/RefLinks';
+import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
+import { useMe } from './regStatus';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
-type Tab = 'today' | 'practice' | 'circle' | 'umrah' | 'progress' | 'profile';
+type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
+/** Opened in «Сервисы» (04.12.2026); the rest of Practice's screens are «Развитие». */
+const SVC_MODES = new Set(['sadaqa', 'basket', 'food', 'workout', 'health', 'umrah', 'body']);
 const UmrahHub = lazyNamed(() => import('./components/UmrahHub').then((m) => m.UmrahHub));
 
 const ICONS: Record<Tab, JSX.Element> = {
   today: <path d="M12 3l2.6 5.4L20 9.2l-4 4 .9 5.8L12 16.3 7.1 19l.9-5.8-4-4 5.4-.8z" />,
   practice: <path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM13 4h5.5A1.5 1.5 0 0120 5.5v13a1.5 1.5 0 01-1.5 1.5H13z" />,
+  services: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
   circle: <><circle cx="9" cy="8" r="3.5" /><circle cx="17" cy="9" r="2.5" /><path d="M2.5 20a6.5 6.5 0 0113 0M15 20a5 5 0 017-4.5" /></>,
   umrah: <><path d="M4 7l8-4 8 4v10l-8 4-8-4z" /><path d="M4 7l8 4 8-4M12 11v10M4 10.5l8 4 8-4" /></>,
   progress: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0116 0" /></>,
 };
-const LABELS: Record<Tab, string> = { today: _t("Сегодня"), practice: _t("Практика"), circle: _t("Круг"), umrah: _t("Умра"), progress: _t("Цели"), profile: _t("Профиль") };
+const LABELS: Record<Tab, string> = { today: _t("Сегодня"), practice: _t("Развитие"), services: _t("Сервисы"), circle: _t("Круг"), umrah: _t("Умра"), progress: _t("Цели"), profile: _t("Профиль") };
+/** The bottom bar: five tabs; the profile opens from the circle at the top right, umrah lives in «Сервисы». */
+const NAV: Tab[] = ['today', 'practice', 'services', 'circle', 'progress'];
+
+/** The profile circle at the top right of every tab (04.12.2026, instead of the «Профиль» tab). */
+function MeBtn({ name, onOpen, light }: { name: string; onOpen: () => void; light?: boolean }) {
+  const prof = isCloud ? cachedProfile() : null;
+  // the dot: someone came by my link and I have not looked at «Твои ссылки» yet
+  const [dot, setDot] = useState(refDot());
+  useEffect(() => { const f = () => setDot(refDot()); window.addEventListener('lm:refdot', f); return () => window.removeEventListener('lm:refdot', f); }, []);
+  const signed = Boolean(useMe());
+  return (
+    <button type="button" className={`me-btn${light ? ' light' : ''}${dot ? ' rf-has' : ''}`} onClick={onOpen} aria-label={regLabel(signed)}>
+      {prof?.avatar ? <Ava pick={prof.avatar} color={prof.color} photo={prof.photo} name={name} size={34} /> : <span className="me-btn-l" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+      <RegDot />
+    </button>
+  );
+}
 
 export function App() {
   const [state, update, replace] = useAppState();
   const [tab, setTab] = useState<Tab>(() => {
     try { const t = sessionStorage.getItem('lm.tab'); sessionStorage.removeItem('lm.tab'); if (t === 'circle') return 'circle' as Tab; } catch { /* */ }
-    try { const q = new URLSearchParams(location.search); if (q.get('c')) { if (q.has('umrah')) sessionStorage.setItem('lm.umrahGo', '1'); return 'circle' as Tab; } if (q.has('umrah') || q.get('course')) return 'practice' as Tab; } catch { /* */ }
+    try { const q = new URLSearchParams(location.search); if (q.get('c')) { if (q.has('umrah')) sessionStorage.setItem('lm.umrahGo', '1'); return 'circle' as Tab; } if (q.has('umrah') || q.get('course') || q.get('learn')) return 'practice' as Tab; } catch { /* */ }
+    try { const q = new URLSearchParams(location.search); const b = q.get('blog'); if (b && /^\/(en\/)?blog\/[a-z0-9-]+\/$/.test(b)) { sessionStorage.setItem('lm.blogShare', JSON.stringify({ u: b, h: (q.get('bt') || '').slice(0, 160) })); return 'circle' as Tab; } } catch { /* */ }
+    try { if (new URLSearchParams(location.search).has('news')) { sessionStorage.setItem('lm.newsGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('common')) { sessionStorage.setItem('lm.commonGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('asks')) { sessionStorage.setItem('lm.asksGo', '1'); return 'circle' as Tab; } } catch { /* */ }
+    try { const q = new URLSearchParams(location.search); if (q.has('seek')) { sessionStorage.setItem('lm.seekGo', /^[0-9a-f-]{36}$/.test(q.get('p') || '') ? q.get('p')! : '1'); sessionStorage.setItem('lm.circleTab', 'feed'); return 'circle' as Tab; } } catch { /* */ }
     try { const c = new URLSearchParams(location.search).get('chat'); if (c) { sessionStorage.setItem('lm.chat', c); return 'circle' as Tab; } } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.has('founder') || q.has('gift')) return 'profile' as Tab; } catch { /* */ }
+    try { if (new URLSearchParams(location.search).get('basket')) return 'practice' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.has('sadaqa')) return (q.get('k') === 'support' ? 'profile' : 'practice') as Tab; } catch { /* */ }
+    // Blog «Попробуй в Living Muslim» links: /app/?tab=practice|circle|goals|profile
+    try { const t = new URLSearchParams(location.search).get('tab'); const m: Record<string, Tab> = { practice: 'practice', services: 'services', circle: 'circle', goals: 'progress', profile: 'profile' }; if (t && m[t]) return m[t]; } catch { /* */ }
     return 'today';
   });
   // Anonymous section counter for the owner's analytics; Практика counts itself (its home and each section).
   useEffect(() => { if (tab !== 'practice') openSec(tab === 'progress' ? 'goals' : tab); }, [tab]);
   const [umStart, setUmStart] = useState(0);
+  /** Where ✕ goes from the profile and the umrah screen (they are not in the bottom bar). */
+  const [back, setBack] = useState<Tab>('today');
   const [umFrom, setUmFrom] = useState<'group' | undefined>();
   const chatUnread = useChatUnread();
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
@@ -153,7 +200,8 @@ export function App() {
   const nudge = nudgeOf(state, today);
   setNudge(nudge);
   const wRings = workoutRings(state, today, (d) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; });
-  const pingKey = JSON.stringify(setPings(state.pings, planRings(state), wRings, safarRings(state, today)));
+  const tOf = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; };
+  const pingKey = JSON.stringify(setPings(state.pings, planRings(state), wRings, [...safarRings(state, today), ...mentorRings(state, today, tOf)]));
   const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge);
   useEffect(() => {
     if (!state.settings.reminders?.on) return;
@@ -186,20 +234,49 @@ export function App() {
   const [safarAt, setSafarAt] = useState<Spot | undefined>();
   const [khutba, setKhutba] = useState(() => { try { return new URLSearchParams(location.search).has('khutba'); } catch { return false; } });
   const [halal, setHalal] = useState<'' | 'cam' | 'hist'>('');
-  const [aiOpen, setAiOpen] = useState(false);
+  // /app/?ask (from living-muslim.app/ask once signed in): the assistant opens at once; ?ask=… sends that question.
+  // «Каждый месяц криптой»: the link from the monthly letter or push opens that month's payment (components/CryptoSubs.tsx).
+  const [cpay, setCpay] = useState('');
+  const [aiOpen, setAiOpen] = useState(() => { try { return new URLSearchParams(location.search).has('ask'); } catch { return false; } });
   // First week in the app (earliest marked prayer or habit): the assistant's button shows the topics tip.
   const newbie = useMemo(() => {
     const first = [...Object.keys(state.prayers ?? {}), ...state.habits.map((h) => h.createdAt)].filter(Boolean).sort()[0];
     return !first || Date.parse(today) - Date.parse(first) < 7 * 864e5;
   }, [state.prayers, state.habits, today]);
-  const [aiAsk, setAiAsk] = useState('');
+  const [aiAsk, setAiAsk] = useState(() => { try { return (new URLSearchParams(location.search).get('ask') || '').slice(0, 500); } catch { return ''; } });
+  // «Делать вместе» in a circle: «Прочитать» opens the azkar.
+  useEffect(() => { const f = () => { setPracticeStart((x) => ({ n: x.n + 1, mode: 'azkar' })); setTab('practice'); window.scrollTo(0, 0); }; window.addEventListener('lm:azkar', f); return () => window.removeEventListener('lm:azkar', f); }, []);
+  // Личная ссылка: a friend's code in the address (circle invites carry it too), «начали сами», and my own news.
+  const [refNote, setRefNote] = useState<RefStats | null>(null);
+  useEffect(() => {
+    if (!isCloud) return;
+    try { if (refInUrl()) refOpened(new URLSearchParams(location.search).get('c') ? 'circle' : 'app'); } catch { /* */ }
+    refStarted();
+    const t = setTimeout(() => { void refNews().then((s) => { if (s) { setRefNote(s); setTimeout(() => setRefNote(null), 9000); } }); }, 4000);
+    return () => clearTimeout(t);
+  }, []);
+  // «Делать вместе»: the circle's deed opens its service (src/components/Together.tsx)
+  useEffect(() => {
+    const f = (e: Event) => {
+      const k = String((e as CustomEvent).detail || '');
+      if (k === 'fast') { setRamadan('auto'); return; }
+      const to: Record<string, { mode: string; ref?: string }> = { azkar: { mode: 'azkar' }, quran: { mode: 'quran' }, workout: { mode: 'workout' }, arabic: { mode: 'langs', ref: 'ar' }, english: { mode: 'langs', ref: 'en' } };
+      const x = to[k]; if (!x) return;
+      setPracticeStart((p) => ({ n: p.n + 1, ...x })); setTab('practice'); window.scrollTo(0, 0);
+    };
+    window.addEventListener('lm:tg', f); return () => window.removeEventListener('lm:tg', f);
+  }, []);
   useEffect(() => { const f = (e: Event) => { setAiAsk(String((e as CustomEvent).detail || '')); setAiOpen(true); }; window.addEventListener('lm:ai', f); return () => window.removeEventListener('lm:ai', f); }, []);
   // Reminders the assistant set: when one comes due, it goes into her chat as a message (the FAB shows how many are new).
   const pingsNow = useRef(state.pings);
   pingsNow.current = state.pings;
+  const meNow = useRef(state.settings.me);
+  meNow.current = state.settings.me;
+  useEffect(() => { fbInit(state); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (aiOpen) return;
-    const tick = () => { if (document.visibilityState === 'visible') deliverPings(pingsNow.current); };
+    // «Спасибо, починили»: news about the person's own messages to the team (src/feedback.ts, at most every 10 min).
+    const tick = () => { if (document.visibilityState === 'visible') { deliverPings(pingsNow.current); void deliverFbNews(meNow.current === 'f', firstName()); } };
     tick();
     const t = setInterval(tick, 20000);
     document.addEventListener('visibilitychange', tick);
@@ -218,8 +295,10 @@ export function App() {
   const [quitOpen, setQuitOpen] = useState<{ id?: string; view?: QuitView } | null>(null);
   // ?umrah opens the umrah app right away (the phone shortcut and /umrah links).
   const [practiceStart, setPracticeStart] = useState<{ n: number; mode?: string; ref?: string }>(() => {
+    // ?basket=CODE: an invite into a family shopping list (Корзина).
+    try { const c = new URLSearchParams(location.search).get('basket'); if (c) return { n: 0, mode: 'basket', ref: c.replace(/[^A-Za-z0-9]/g, '').slice(0, 6) }; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.has('sadaqa') && q.get('k') !== 'support') { const r = takeSadaqaReturn(); try { sessionStorage.setItem('lm.sadaqaBack', r?.ok ? 'ok' : 'cancel'); } catch { /* */ } return { n: 0, mode: 'sadaqa', ref: 'gift' }; } } catch { /* */ }
-    try { const q = new URLSearchParams(location.search); if (q.has('umrah') && !q.get('c')) { const r = q.get('umrah') || undefined; if (r === 'open' || r === 'guides' || r === 'become') try { sessionStorage.setItem('lm.umOpen', r === 'open' ? '1' : r); } catch { /* */ } return { n: 0, mode: 'umrah', ref: r === 'open' || r === 'guides' || r === 'become' ? 'group' : r }; } if (q.get('course')) return { n: 0, mode: 'videos', ref: q.get('course') || undefined }; } catch { /* */ }
+    try { const q = new URLSearchParams(location.search); if (q.has('umrah') && !q.get('c')) { const r = q.get('umrah') || undefined; if (r === 'open' || r === 'guides' || r === 'become') try { sessionStorage.setItem('lm.umOpen', r === 'open' ? '1' : r); } catch { /* */ } return { n: 0, mode: 'umrah', ref: r === 'open' || r === 'guides' || r === 'become' ? 'group' : r }; } if (q.get('course')) return { n: 0, mode: 'videos', ref: q.get('course') || undefined }; const lg = q.get('learn'); if (lg === 'ar' || lg === 'en') return { n: 0, mode: 'langs', ref: lg }; } catch { /* */ }
     return { n: 0 };
   });
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -326,7 +405,16 @@ export function App() {
       ...(circle.isOwner ? { fam: Boolean(fam.on), promise: fam.promise ?? null } : {}),
     });
   }
+  // «Делать вместе»: the circle's shared deed and my days for it (src/together.ts).
+  if (isCloud) Object.assign(summary, tgFields(state, circle.members, currentCircle()?.code, today));
   const summaryKey = JSON.stringify(summary);
+  const azKey = `${state.azkar?.m?.slice(-3).join()}|${state.azkar?.e?.slice(-3).join()}|${Object.keys(state.health?.workouts ?? {}).length}|${state.langs?.days?.ar?.length ?? 0}|${state.langs?.days?.en?.length ?? 0}|${Object.keys(state.ramadan?.fasts ?? {}).length}`;
+  // Other circles with a deed get my days too (the app writes only to the open circle).
+  useEffect(() => {
+    if (!isCloud) return;
+    const t = setTimeout(() => { void tgSync(state, today, currentCircle()?.code); }, 2500);
+    return () => clearTimeout(t);
+  }, [azKey, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keep my circle total in step with what I mark; push only when it actually changes.
   useEffect(() => {
     if (!joined) return;
@@ -342,11 +430,11 @@ export function App() {
   const umAsks = useUmrahAsks(isCloud);
   if (uCall && !uCall.answered) support.push({ cls: 'invite',
     text: _t("🕋 {0} зовёт тебя на умру «{1}»", circle.names[uCall.c]?.name || umrah.names[uCall.c] || _t("Брат"), umrah.trips[uCall.h]?.title || _t("Умра")),
-    onOpen: () => { window.scrollTo(0, 0); try { sessionStorage.setItem('lm.umHost', uCall.h); } catch { /* */ } setUmFrom(undefined); setUmStart((n) => n + 1); setTab('umrah'); } });
+    onOpen: () => { window.scrollTo(0, 0); try { sessionStorage.setItem('lm.umHost', uCall.h); } catch { /* */ } setUmFrom(undefined); setUmStart((n) => n + 1); setBack('today'); setTab('umrah'); } });
   // Someone asks to join my open umrah group («Ищут людей»).
   if (umAsks.to_me.length) support.push({ cls: 'invite',
     text: umAsks.to_me.length === 1 ? _t("🕋 {0} просится в твою поездку на умру", umAsks.to_me[0].name || _t("Брат")) : _t("🕋 Просятся в твою поездку на умру: {0}", umAsks.to_me.length),
-    onOpen: () => { window.scrollTo(0, 0); setUmFrom('group'); setUmStart((n) => n + 1); setTab('umrah'); } });
+    onOpen: () => { window.scrollTo(0, 0); setUmFrom('group'); setUmStart((n) => n + 1); setBack('today'); setTab('umrah'); } });
   const nkTodo = nikahTodo(nk);
   if (nkTodo.wali.length) support.push({ cls: 'invite', text: _t("💍 {0} просит тебя быть вали в поиске пары", nkTodo.wali[0].name), onOpen: () => go({ profile: 'nikah' }) });
   if (nkTodo.props) support.push({ cls: 'invite', text: _t("💍 {0} для никаха", nkTodo.props === 1 ? _t("Новое предложение") : _t("{0} новых предложения", nkTodo.props)), onOpen: () => go({ profile: 'nikah' }) });
@@ -426,16 +514,46 @@ export function App() {
     const handle = (href: string) => {
       const u = new URL(href, location.origin);
       const g = u.searchParams.get('go');
-      if (g === 'workouts') { try { sessionStorage.setItem('lm.hview', 'workouts'); } catch { /* */ } go({ practice: 'health' }); return true; }
+      if (g === 'workouts') { go({ practice: 'workout' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
+      // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
+      // «Оплаты» moved from Хаким to Хазин (06.12.2026): old pushes ?go=hakim&tab=pay open Хазин → Расходы.
+      if (g === 'hakim') { try { if (u.searchParams.get('tab') === 'pay') { sessionStorage.setItem('lm.admTab', 'khazin'); sessionStorage.setItem('lm.kzView', 'spend'); } } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // Хадиджа (07.12): her digest and urgent pushes open «Штаб» → «Решить».
+      if (g === 'hq') { go({ profile: 'admin' }); return true; }
+      if (g === 'khazin') { try { sessionStorage.setItem('lm.admTab', 'khazin'); const t = u.searchParams.get('tab'); if (t) sessionStorage.setItem('lm.kzView', t); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Pro заканчивается» letter from Хазин: straight to «Мой тариф».
+      if (g === 'pro') { go({ profile: 'pro' }); return true; }
+      // «Амин» (почта): his push, or the way back from Zoho after «Разрешить» (?go=amin&amin=ok|plan|…).
+      if (g === 'amin') { try { sessionStorage.setItem('lm.admTab', 'amin'); const r = u.searchParams.get('amin'); if (r) sessionStorage.setItem('lm.aminRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Хабар» (новости уммы): his push «принёс новости» / «Умма за день».
+      if (g === 'khabar') { try { sessionStorage.setItem('lm.admTab', 'khabar'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'bashir') { try { sessionStorage.setItem('lm.admTab', 'bashir'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Сафир» (соцсети): his push, or the way back from Google / Instagram after «Разрешить» (?go=safir&safir=yt-ok|ig-denied|…).
+      if (g === 'safir') { try { sessionStorage.setItem('lm.admTab', 'safir'); const r = u.searchParams.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // «Рашид» (SEO и GEO): his notes through Хадиджа; ?go=rashid&tab=geo opens a tab of his room.
+      // «Мухтасиб» (модератор): his notes through Хадиджа.
+      if (g === 'muallim') { try { sessionStorage.setItem('lm.admTab', 'muallim'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'kutubi') { try { sessionStorage.setItem('lm.admTab', 'kutubi'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'muhtasib' || g === 'muhtasib_nk') { try { sessionStorage.setItem('lm.admTab', 'muhtasib'); if (g === 'muhtasib_nk') sessionStorage.setItem('lm.mhTab', 'nk'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'rashid') { try { sessionStorage.setItem('lm.admTab', 'rashid'); const t = u.searchParams.get('tab'); if (t) sessionStorage.setItem('lm.rsTab', t); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      // Никах (мини-приложение, 13.12): its pushes open «Профиль → Никах»; ?room=<id> opens that room.
+      if (g === 'nikah') { try { const r = u.searchParams.get('room'); if (r) sessionStorage.setItem('lm.nkRoom', r); } catch { /* */ } go({ profile: 'nikah' }); return true; }
       if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
+      if (g === 'books') { go({ practice: 'books' }); return true; }
+      // «Наставник» (src/mentor.ts): its morning plan and evening question.
+      if (g === 'mentor') { go({ practice: 'mentor' }); return true; }
+      // «В приложение» from the Штаб (/hq): back to the Profile, where the «Штаб» button is.
+      if (g === 'me') { go({ tab: 'profile' }); return true; }
+      if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
       if (g === 'plans') setPlanStart({ plan: u.searchParams.get('pl') || undefined, act: u.searchParams.get('do') || undefined, day: u.searchParams.get('d') || undefined });
       go({ profile: g });
       return true;
     };
     try {
-      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
+      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
     } catch { /* */ }
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') handle(e.data.url); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);
@@ -449,7 +567,8 @@ export function App() {
   // Gold numbers on Practice and Goals: what is planned for today and not started yet.
   const planN = useMemo(() => dayPlan(state, today).length, [state, today]);
   const goalsN = useMemo(() => goalsWaiting(state, today).length, [state, today]);
-  useIsAdmin(); // marks the owner, who never sees a tariff
+  const isOwner = useIsAdmin(); // marks the owner, who never sees a tariff
+  const hqOn = isOwner || inTeamCached();
   const [planSheet, setPlanSheet] = useState<5 | 7 | 8 | null>(null);
   useEffect(() => { update((s) => s); }, [plan.pro]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const k = dueSheet(); if (k && k !== planSheet) setPlanSheet(k); }, [plan.day, plan.trial, plan.early]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -478,17 +597,31 @@ export function App() {
 
   // «Умра» in the bottom bar while an umrah is ahead; gone once it is made.
   const umTab = umrahTabOn(state, umrah, Boolean(uCall && !uCall.answered), today);
-  const tabs = (Object.keys(LABELS) as Tab[]).filter((t) => t !== 'umrah' || umTab);
+  const tabs = NAV;
+  const svcView = tab === 'services' || (tab === 'practice' && SVC_MODES.has(practiceStart.mode ?? ''));
+  const shownTab: Tab = svcView || tab === 'umrah' ? 'services' : tab;
+  const myName = state.settings.name.trim() || consentCloudMe()?.name || signupName() || authMe()?.name || _t("Друг");
+  const openMe = () => { setBack(shownTab === 'profile' ? 'today' : shownTab); setProfileStart((x) => ({ p: 'main', n: x.n + 1 })); setTab('profile'); window.scrollTo(0, 0); };
+  // «Ты зарегистрирован» (06.12): a tap on the photo first shows the account status (guest / registered), Profile is one tap further.
+  const [peek, setPeek] = useState(false);
+  const openPeek = () => (/claude|anthropic/.test(location.hostname) ? openMe() : setPeek(true));
+  const me = <MeBtn name={myName} onOpen={openPeek} />;
   useEffect(() => { if (tab === 'umrah' && !umTab) setTab('today'); }, [tab, umTab]);
 
   const nextUp = state.habits.find((h) => h.status === 'active' && h.anchor === current && !state.log[today]?.[h.id]);
 
+  // «Ноутбук и планшет» (07.12.2026): the same app, only the layout changes. Menu on the left from 700px,
+  // the useful column on the right from 1100px (not in Круг, where the chat needs the room, and not in Profile).
+  const wide = useWide();
+  const railOn = wide === 'desk' && tab !== 'circle' && tab !== 'profile' && tab !== 'umrah';
+  const toToday = () => { setTab('today'); window.scrollTo(0, 0); };
+
   return (
-    <div className="app">
+    <div className={`app${wide !== 'phone' ? ` wide ${wide}` : ''}${railOn ? ' rail-on' : ''}`} data-tab={tab}>
       <main className="screen" data-tab={tab}>
         {tab === 'today' && <UmrahMadeCard state={state} update={update} api={umrah} />}
         {tab === 'today' && (
-          <Today state={state} update={update} today={today} now={now} times={times}
+          <Today state={state} update={update} today={today} now={now} times={times} avatar={<MeBtn name={myName} onOpen={openPeek} light />}
             circleLine={joined && circleToday.length ? { names: circleToday.map((m) => circle.names[m.id]?.name || _t("Участник")), onOpen: () => setTab('circle') } : undefined}
             onEdit={(h) => setSheet({ editing: h, anchor: h.anchor })} onAdd={(a) => setSheet({ anchor: a })} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onAssistant={state.settings.aiFab === false ? () => setAiOpen(true) : undefined} onQibla={(t) => setQiblaOpen(t)} onRamadan={(t?: unknown) => setRamadan(typeof t === 'string' ? t : 'auto')} onGarden={openGarden} support={support} plan={<TrialDial />}
             onPlans={() => go({ profile: 'plans' })} onQuit={(id) => setQuitOpen({ id, view: 'home' })}
@@ -497,22 +630,24 @@ export function App() {
             onGoal={(id) => { setGoalOpen(id); setReviewOpen(false); setTab('progress'); }} onReview={() => { setGoalOpen(null); setReviewOpen(true); setTab('progress'); }}
             onPractice={(g) => { setPracticeStart((x) => ({ n: x.n + 1, mode: g })); setTab('practice'); window.scrollTo(0, 0); }} />
         )}
+        {(tab === 'circle' || (tab === 'progress' && (goalOpen || reviewOpen))) && <div className="me-bar">{me}</div>}
         {tab === 'circle' && <Hint id="circle" />}
         {tab === 'circle' && (
           <Circle circle={circle} joined={joined} today={today} summary={summary} onCircleGoal={setMyGoal} myAsk={askLive(myAsk, today) ? myAsk : null} onAsk={setMyAsk} ch={myCh} amir={myAmir} onAmir={setMyAmir} shura={myShura} onShura={setMyShura} adv={myAdv} giveAdv={giveAdv} chatUnread={chatUnread} myCC={myCC} onCC={setMyCC} onOpenCourse={(id) => { window.scrollTo(0, 0); setPracticeStart((x) => ({ n: x.n + 1, mode: 'videos', ref: id })); setTab('practice'); }} onNikah={() => go({ profile: 'nikah' })} onJoin={() => circle.join(summary)} onLeave={() => circle.leave()} umrah={umrah} myReady={umrahReady(state)} khatm={khatm} iftar={iftar} state={state} update={update} current={current} />
         )}
-        {tab === 'umrah' && <UmrahHub key={umStart} start={umFrom} state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} backLabel="Living Muslim" onExit={() => { setTab('today'); window.scrollTo(0, 0); }} />}
-        {tab === 'practice' && <Practice umrah={umrah} circle={circle} joined={joined} umrahStart={practiceStart.mode === 'umrah' ? (practiceStart.ref === 'group' ? 'group' : 'now') : undefined} key={practiceStart.n} start={practiceStart.mode ? { mode: practiceStart.mode, ref: practiceStart.ref } : undefined} state={state} update={update} today={today} suggestedId={nextUp?.id} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onHalal={() => setHalal('cam')} onRamadan={() => { say('ramadan_open'); setRamadan('auto'); }} onQuit={() => setQuitOpen({})} />}
+        {tab === 'umrah' && <UmrahHub key={umStart} start={umFrom} state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} backLabel="Living Muslim" onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} onExit={() => { setTab(back === 'umrah' ? 'today' : back); window.scrollTo(0, 0); }} />}
+        {(tab === 'practice' || tab === 'services') && <Practice view={svcView ? 'services' : undefined} avatar={me} times={times} onQibla={(t) => setQiblaOpen(t ?? 'qibla')} onAsk={(q?: string) => { setAiAsk(typeof q === 'string' ? q : ''); setAiOpen(true); }} umPinned={umTab} umBadge={umAsks.to_me.length} onUmrah={() => { setBack('services'); setUmFrom(umAsks.to_me.length ? 'group' : undefined); setUmStart((n) => n + 1); window.scrollTo(0, 0); setTab('umrah'); }} umrah={umrah} circle={circle} joined={joined} umrahStart={practiceStart.mode === 'umrah' ? (practiceStart.ref === 'group' ? 'group' : 'now') : undefined} key={`${svcView ? 's' : 'p'}${practiceStart.n}`} start={practiceStart.mode ? { mode: practiceStart.mode, ref: practiceStart.ref } : undefined} state={state} update={update} today={today} suggestedId={nextUp?.id} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onHalal={() => setHalal('cam')} onRamadan={() => { say('ramadan_open'); setRamadan('auto'); }} onQuit={() => setQuitOpen({})} onTab={(t) => { window.scrollTo(0, 0); setTab(t); }} />}
         {tab === 'progress' && (
           <div className="page">
             {!goalOpen && !reviewOpen && <Hint id="goals" />}
-            <Goals state={state} update={update} today={today} openId={goalOpen} setOpenId={setGoalOpen} reviewOpen={reviewOpen} setReviewOpen={setReviewOpen} stats={<Progress state={state} today={today} onOpenGoal={setGoalOpen} />}
+            <Goals avatar={me} state={state} update={update} today={today} openId={goalOpen} setOpenId={setGoalOpen} reviewOpen={reviewOpen} setReviewOpen={setReviewOpen} stats={<Progress state={state} today={today} onOpenGoal={setGoalOpen} />}
               plans={<PlansPage state={state} update={update} today={today} onAsk={() => go({ assistant: true })} />}
               onDo={(st) => { window.scrollTo(0, 0); if (st.action === 'today') { setTab('today'); return; } setPracticeStart((x) => ({ n: x.n + 1, mode: st.action, ref: st.ref })); setTab('practice'); }}
               onCircle={() => { window.scrollTo(0, 0); setTab('circle'); }} />
             {!goalOpen && !reviewOpen && <WordCard t="goals_open" state={state} today={today} />}
           </div>
         )}
+        {tab === 'profile' && <button type="button" className="link-btn pro-back me-back" onClick={() => { setTab(back === 'profile' ? 'today' : back); window.scrollTo(0, 0); }}><IcT t={`← ${LABELS[back === 'profile' ? 'today' : back]}`} /></button>}
         {tab === 'profile' && (
           <Profile onGo={go} key={profileStart.n} start={profileStart.p} state={state} update={update} replace={replace} times={times} onEdit={(h) => setSheet({ editing: h, anchor: h.anchor })} />
         )}
@@ -525,30 +660,53 @@ export function App() {
         </button>
       )}
 
-      {!aiOpen && <AssistantFab s={state.settings} newbie={newbie} onOpen={() => setAiOpen(true)} />}
+      {!aiOpen && <AssistantFab s={state.settings} newbie={newbie} facts={{ placeGuess: placeGuess(state), nick: isCloud ? (cachedProfile() ?? undefined)?.nick : undefined }} onGo={go} onOpen={(q) => { setAiAsk(q ?? ''); setAiOpen(true); }} />}
+
+      {railOn && <DeskRail state={state} times={times} now={now} place={place.place} nextUp={nextUp} onStart={() => (nextUp ? toToday() : setSheet({ anchor: current }))} onAsk={() => { setAiAsk(''); setAiOpen(true); }} />}
 
       <nav className={`nav${tabs.length > 5 ? ' six' : ''}`} aria-label={_t("Разделы")} style={{ '--tabs': tabs.length } as CSSProperties}>
+        {wide !== 'phone' && <button type="button" className="nav-logo" onClick={toToday} aria-label="Living Muslim"><LogoMark size={26} /><b>Living Muslim</b></button>}
         {tabs.map((t) => (
-          <button key={t} type="button" className={tab === t ? 'on' : ''} onPointerDown={() => { try { navigator.vibrate?.(8); } catch { /* */ } }} aria-current={tab === t ? 'page' : undefined} aria-label={t === 'circle' && invites.length ? _t("{0}, приглашений: {1}", LABELS[t], invites.length) : undefined} onClick={() => { if (t === 'profile') setProfileStart((x) => ({ p: 'main', n: x.n + 1 })); if (t === 'practice') setPracticeStart((x) => ({ n: x.n + 1 })); if (t === 'umrah') { setUmFrom(umAsks.to_me.length ? 'group' : undefined); setUmStart((n) => n + 1); window.scrollTo(0, 0); } setTab(t); }}>
-            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'umrah' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal > 0 && <i className="nav-badge">{invites.length + chatTotal > 9 ? '9+' : invites.length + chatTotal}</i>}</span>
+          <button key={t} type="button" className={shownTab === t ? 'on' : ''} onPointerDown={() => { try { navigator.vibrate?.(8); } catch { /* */ } }} aria-current={shownTab === t ? 'page' : undefined} aria-label={t === 'circle' && invites.length ? _t("{0}, приглашений: {1}", LABELS[t], invites.length) : undefined} onClick={() => { if (t === 'practice' || t === 'services') { setPracticeStart((x) => ({ n: x.n + 1 })); window.scrollTo(0, 0); } setTab(t); }}>
+            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'services' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal > 0 && <i className="nav-badge">{invites.length + chatTotal > 9 ? '9+' : invites.length + chatTotal}</i>}</span>
             <small>{LABELS[t]}</small>
           </button>
         ))}
-        <span className="nav-ind" aria-hidden="true" style={{ '--i': Math.max(0, tabs.indexOf(tab)) } as CSSProperties} />
+        {tabs.includes(shownTab) && <span className="nav-ind" aria-hidden="true" style={{ '--i': tabs.indexOf(shownTab) } as CSSProperties} />}
+        {wide !== 'phone' && (
+          <div className="nav-foot">
+            {hqOn && <a className="nav-hq" href="/hq"><span className="nav-hq-a" aria-hidden="true">☪</span><small><b>{_t("Штаб")}</b>{_t("команда и помощники")}</small></a>}
+            <button type="button" className="nav-ask" onClick={() => { setAiAsk(''); setAiOpen(true); }}><AiFace s={state.settings} size={28} /><small>{wide === 'desk' && tab !== 'circle' ? _t("Спросить помощника") : _t("Помощник")}</small></button>
+            <button type="button" className={`nav-me${tab === 'profile' ? ' on' : ''}`} onClick={openMe}><span className="nav-me-a" aria-hidden="true">{(myName.trim()[0] || '·').toUpperCase()}</span><small><b>{myName}</b>{_t("Профиль")}</small></button>
+          </div>
+        )}
       </nav>
 
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
+      <ConsentHost hasServer={Boolean(authMe() || consentCloudMe())} />
+      {/* Мухтасиб (07.12.2026): the reason of a moderation decision and «Не согласен» */}
+      <MhNoticeHost />
+      {peek && <MePeek state={state} name={myName} onProfile={openMe} onClose={() => setPeek(false)} />}
+      <WelcomeHost name={myName} she={state.settings.me === 'f'} />
+      <DataGuard state={state} today={today} replace={replace} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}
       {ramadan && <Ramadan state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}
       {khutba && <Khutba state={state} update={update} today={today} onClose={() => setKhutba(false)} />}
-      {halal && <HalalScan state={state} today={today} start={halal} onClose={() => setHalal('')} />}
+      {halal && <HalalScan madhab={state.settings.madhab} today={today} start={halal} onClose={() => setHalal('')} />}
       {safar && <Safar state={state} update={update} today={today} at={safarAt} onClose={() => { setSafar(false); setSafarAt(undefined); }} circle={circle} joined={joined} />}
       <PlaceWatch state={state} update={update} today={today} onSafar={(p) => { setSafarAt(p); setSafar(true); }} />
+      {cpay && <CryptoSubLink id={cpay} onClose={() => setCpay('')} />}
       {aiOpen && <Assistant state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
+      {refNote && (
+        <button type="button" className="rf-toast" onClick={() => { setRefNote(null); go({ profile: 'refs' }); }}>
+          <span>🤍 {refNote.newsec ? _tj(one(refNote.new) ? "По твоей ссылке ({0}) пришёл ещё {1}" : "По твоей ссылке ({0}) пришли ещё {1}", refSecName(refNote.newsec), `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`) : _tj(one(refNote.new) ? "По твоим ссылкам пришёл ещё {0}" : "По твоим ссылкам пришли ещё {0}", `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`)}</span>
+          <small>{_t("Да воздаст тебе Аллах. Подробнее в Профиле ›")}</small>
+        </button>
+      )}
       {pathOpen && <PathScreen state={state} update={update} today={today} prayer={teachA} start={pathOpen} onClose={() => setPathOpen(null)} onGo={pathGo} />}
       {qiblaOpen && <QiblaScreen state={state} update={update} today={today} start={qiblaOpen} onClose={() => setQiblaOpen(null)} />}
 

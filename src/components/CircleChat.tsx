@@ -20,8 +20,16 @@ import { Globe, TrText } from './TrText';
 import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent, setOutLang, translateOut, useTrSettings, voiceAuto } from '../translate';
 import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
 import { useSec } from '../usage';
+import { ProgBar, ProgRing, mb, useEta } from './Prog';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
+
+/** "Send to Circle" from a blog article: /app/?blog=/blog/slug/&bt=Title, kept until it is sent or dismissed. */
+function blogShare(): { u: string; h: string } | null {
+  try { const x = JSON.parse(sessionStorage.getItem('lm.blogShare') || 'null'); return x && /^\/(en\/)?blog\/[a-z0-9-]+\/$/.test(x.u) ? { u: x.u, h: String(x.h || '').slice(0, 160) } : null; } catch { return null; }
+}
+function clearBlogShare() { try { sessionStorage.removeItem('lm.blogShare'); } catch { /* */ } }
+
 export interface Draft { text: string; ref: MsgRef | null; label?: string }
 
 const QUICK = [_t("🤲 Амин"), _t("✨ МашаАллах"), _t("💪 Я с тобой")];
@@ -83,6 +91,7 @@ export function shortOf(m: Msg, n = 90) {
   if (m.ref?.t === 'poll') return `📊 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'pr') return `✅ ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'post') return `📣 ${m.body.slice(0, n)}`;
+  if (m.ref?.t === 'blog') return `📖 ${(m.ref.h || m.body).slice(0, n)}`;
   if (m.kind === 'photo') return _t("📷 Фото") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   if (m.kind === 'file') return `📄 ${m.file?.name || _t("Файл")}` + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   return m.body.slice(0, n);
@@ -113,12 +122,14 @@ function Photo({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: strin
 
 function FileCard({ m, chat }: { m: Msg; chat: ChatApi }) {
   const [busy, setBusy] = useState(false);
+  const [got, setGot] = useState<number | null>(null);
   const f = m.file!;
   if (!f.ok) return <span className="cc-gone"><Ic e="📄" cls="lead" />{f.name} · {_t("файл больше не доступен")}</span>;
   const open = async () => {
-    setBusy(true);
-    const url = await chat.fileUrl(m.id).catch(() => '');
-    setBusy(false);
+    if (busy) return;
+    setBusy(true); setGot(0);
+    const url = await chat.fileUrl(m.id, setGot, f.size * 1.02).catch(() => '');
+    setBusy(false); setGot(null);
     if (!url) return;
     const a = document.createElement('a');
     a.href = url; a.download = f.name || 'file'; a.rel = 'noopener';
@@ -127,7 +138,9 @@ function FileCard({ m, chat }: { m: Msg; chat: ChatApi }) {
   return (
     <button type="button" className="cc-file" onClick={open}>
       <i>{iconOf(f.name)}</i>
-      <span><b>{f.name || _t("Файл")}</b><small>{sizeOf(f.size)} · {busy ? _t("загружаю…") : _t("скачать")}</small></span>
+      <span><b>{f.name || _t("Файл")}</b>{busy && got != null
+        ? <ProgBar frac={got} left={_t("скачиваю {0} из {1}", mb(f.size * got), mb(f.size))} cls="cc-pg" />
+        : <small>{sizeOf(f.size)} · {_t("скачать")}</small>}</span>
     </button>
   );
 }
@@ -346,12 +359,28 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const chat = useTopic(all, topic);
   const [text, setText] = useState('');
   const [ref, setRef] = useState<MsgRef | null>(null);
+  // An article from the blog ("Send to Circle" on /blog): it goes as a card with the next message.
+  const [blog, setBlog] = useState<{ u: string; h: string } | null>(() => blogShare());
   const [menu, setMenu] = useState<Msg | null>(null);
   const [opts, setOpts] = useState(false);
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  // Late growth (dua replies, ayah card, web fonts, photos) happens after the jump to the bottom on open.
+  // While I am at the bottom, follow it, so the last card never stays hidden under the «Сообщение» field.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const r = rootRef.current;
+    if (!r || typeof ResizeObserver === 'undefined') return;
+    const doc = document.documentElement;
+    let stick = true;
+    const onScroll = () => { stick = window.innerHeight + window.scrollY > doc.scrollHeight - 80; };
+    const ro = new ResizeObserver(() => { if (stick) window.scrollTo(0, doc.scrollHeight); });
+    ro.observe(r);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { ro.disconnect(); window.removeEventListener('scroll', onScroll); };
+  }, []);
   const nm = (id: string) => (id === me ? _t("Ты") : names[id]?.name || other || _t("Участник"));
   const byId = new Map(chat.msgs.map((m) => [m.id, m]));
   const quiet = prayerNow(state);
@@ -374,6 +403,9 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   }, [lastId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [file, setFile] = useState<File | null>(null);
+  // a photo/file/voice on its way up: a bubble with a ring or bar and «✕ Отменить»
+  const [up, setUp] = useState<{ name: string; size: number; photo: boolean; voice?: number; cap: string; thumb?: string; frac: number; ac: AbortController } | null>(null);
+  const upEta = useEta(up ? up.frac : null);
   const [view, setView] = useState('');
   const fileIn = useRef<HTMLInputElement>(null);
   const pickKind = (photo: boolean, cam = false) => {
@@ -394,9 +426,16 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const sendFile = async () => {
     if (!file) return;
     const f = file, cap = text, r = ref;
+    const ac = new AbortController();
+    let pv = '';
     setSending(true); setFile(null); setText(''); setRef(null);
-    const e = await chat.sendFile(f, cap, r);
+    setUp({ name: f.name, size: f.size, photo: /^image\//.test(f.type), cap, frac: 0, ac });
+    const e = await chat.sendFile(f, cap, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal },
+      (b, thumb) => { if (thumb) pv = URL.createObjectURL(b); setUp((u) => (u && u.ac === ac ? { ...u, size: b.size, thumb: pv || undefined } : u)); });
+    setUp(null);
+    if (pv) setTimeout(() => URL.revokeObjectURL(pv), 1000);
     setSending(false);
+    if (e === 'cancel') { setFile(f); setText(cap); setRef(r); flash(_t("Отправка отменена")); return; }
     if (e) {
       setFile(f); setText(cap); setRef(r);
       flash(e === 'big' ? _t("Файл больше 5 МБ. Отправь ссылку на него") : e === 'type' ? _t("Такой тип файла нельзя отправить") : e === 'day' ? _t("На сегодня лимит файлов исчерпан (50 МБ)") : e === 'slow' ? _t("Слишком часто. Подожди минуту") : _t("Файл не отправился. Попробуй ещё раз"));
@@ -436,8 +475,10 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const prevNow = prev && prev.src === outSrc && prev.to === outTo ? prev : null;
 
   const send = async (body = text, kind: 'text' | 'event' = 'text') => {
-    if (!body.trim()) return;
+    const art = kind === 'text' && body === text ? blog : null;
+    if (!body.trim() && !art) return;
     let r = ref;
+    if (art) { r = { ...(r ?? {}), t: 'blog', u: art.u, h: art.h.slice(0, 160) }; if (!body.trim()) body = art.h; setBlog(null); clearBlogShare(); }
     let out = body;
     if (kind === 'text' && body === text && outNow && chat.code) {
       const src = body.trim();
@@ -468,8 +509,12 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
 
   const recorder = useRecorder(async (blob, sec, bars) => {
     setSending(true);
-    const e = await chat.sendVoice(blob, sec, bars, ref);
+    const ac = new AbortController();
+    setUp({ name: '', size: blob.size, photo: false, voice: sec, cap: '', frac: 0, ac });
+    const e = await chat.sendVoice(blob, sec, bars, ref, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal });
+    setUp(null);
     setSending(false);
+    if (e === 'cancel') { flash(_t("Отправка отменена")); return; }
     if (!e) setRef(null);
     else flash(e === 'voice_off' ? _t("Владелец круга выключил голосовые") : e === 'big' ? _t("Слишком длинное голосовое") : _t("Голосовое не отправилось. Попробуй ещё раз"));
   });
@@ -551,7 +596,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   ] : [];
 
   return (
-    <div className="cc">
+    <div className="cc" ref={rootRef}>
       <div className="cc-bar">
         <span>{main ? '' : _tj("{0}  {1} · видят только люди круга", members.length, plural(members.length, _t("участник"), _t("участника"), _t("участников")))}</span>
         <button type="button" className="cc-dots" aria-label={_t("Настройки чата")} onClick={() => setOpts((v) => !v)}>⋯</button>
@@ -655,12 +700,15 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           if (m.kind === 'event' && m.ref?.t === 'in') {
             const k = (m.ref.k || 'job') as IntentKind;
             const im = INTENTS[k] ?? INTENTS.job;
+            // «Подсказать» into a circle (10.12): the card is about someone else; the body already starts with that person's name
+            const who = typeof m.ref.to === 'string' && m.ref.to !== m.uid ? m.ref.to : m.uid;
+            const tipped = who !== m.uid;
             out.push(
               <div key={m.id} className={`cc-in-card i-${im.cls}`}>
-                <span><Ic e={im.ic} cls="lead" /><b>{mine ? _t("Ты") : nm(m.uid)}</b> {m.body}</span>
-                {!mine && <small>{_t("Знаешь, кто может помочь? Подскажи или напиши.")}</small>}
+                <span><Ic e={im.ic} cls="lead" />{tipped ? <><b>{mine ? _t("Ты") : nm(m.uid)}</b> {_t("подсказывает:")} </> : <><b>{mine ? _t("Ты") : nm(m.uid)}</b> </>}{m.body}</span>
+                {(!mine || tipped) && <small>{_t("Знаешь, кто может помочь? Подскажи или напиши.")}</small>}
                 <div className="cc-ev-row">
-                  {personOk() && <button type="button" onClick={() => openPerson(m.uid)}>{mine ? _t("Мой профиль") : _t("Открыть профиль")}</button>}
+                  {personOk() && <button type="button" onClick={() => openPerson(who)}>{mine && !tipped ? _t("Мой профиль") : _t("Открыть профиль")}</button>}
                   {!mine && <button type="button" onClick={() => { setText(`${nm(m.uid).split(' ')[0]}, `); setRef({ r: m.id }); setTimeout(() => ta.current?.focus(), 50); }}>{_t("Подсказать")}</button>}
                 </div>
                 <small className="cc-time">{hm(m.at)}</small>
@@ -752,6 +800,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 {q && <span className="cc-q"><b>{nm(q.uid)}</b>{q.deleted ? _t("Сообщение удалено") : shortOf(q)}</span>}
                 {!q && m.ref?.t === 'st' && m.ref.to && <span className="cc-q cc-st"><b>{m.ref.to === me ? _t("Ответ на твою сторис") : _t("Ответ на сторис: {0}", nm(m.ref.to))}</b>{[m.ref.n, m.ref.k].filter(Boolean).join(' ')}</span>}
                 {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : m.ref?.t === 'loc' ? <LocCard m={m} mine={mine} live={loc.data?.live ?? []} onMap={() => { setLiveMap(true); loc.reload(); }} />
+                  : m.ref?.t === 'blog' && m.ref.u ? <><a className="cc-blog" href={m.ref.u} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}><i aria-hidden="true">☾</i><span><small>{_t("Блог Living Muslim")}</small><b>{m.ref.h || m.body}</b></span></a>{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
                   : m.kind === 'file' && m.file ? <><FileCard m={m} chat={chat} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
@@ -768,6 +817,20 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           return out;
         })}
         {!ayahShown && ayahCard}
+        {up && (
+          <div className="cc-row mine cc-up">
+            <div className="cc-m mine">
+              {up.photo && up.thumb
+                ? <span className="cc-photo cc-up-ph" style={{ width: 230, height: 170, backgroundImage: `url(${up.thumb})` }}><ProgRing frac={up.frac} onCancel={() => up.ac.abort()} /><em>{[_t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')}</em></span>
+                : <div className="cc-file cc-up-f"><i>{up.voice != null ? '🎤' : up.photo ? '📷' : iconOf(up.name)}</i><span>
+                    <b>{up.voice != null ? _t("Голосовое {0}", `${Math.floor(up.voice / 60)}:${String(Math.round(up.voice % 60)).padStart(2, '0')}`) : up.name || _t("Файл")}</b>
+                    <ProgBar frac={up.frac} left={[_t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')} cls="cc-pg" />
+                  </span><button type="button" className="cc-up-x" onClick={() => up.ac.abort()} aria-label={_t("Отменить")}>✕</button></div>}
+              {up.cap && <span className="cc-t cc-cap">{up.cap}</span>}
+              <small className="cc-time">{up.frac >= 1 ? _t("сохраняю…") : up.photo && !up.thumb ? _t("сжимаю фото…") : _t("отправляется…")}</small>
+            </div>
+          </div>
+        )}
         <div ref={end} />
       </div>
 
@@ -834,6 +897,12 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   : <small>{_t("Выбери язык, и сообщение уйдёт переведённым. Пишешь как обычно")}</small>}
               </div>
             )}
+            {blog && (
+              <div className="cc-blog-out">
+                <span><small>{_t("Статья из блога уйдёт в круг")}</small><b>{blog.h}</b></span>
+                <button type="button" aria-label={_t("Не отправлять статью")} onClick={() => { setBlog(null); clearBlogShare(); }}>✕</button>
+              </div>
+            )}
             <div className="cc-in">
               <input ref={fileIn} type="file" hidden onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
               {!main && chat.filesOn && <button type="button" className="cc-clip" disabled={sending} aria-label={_t("Прикрепить фото или файл")} onClick={() => fileIn.current?.click()}>{sending ? '…' : <Ic e="clip" />}</button>}
@@ -849,8 +918,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   <Globe />{outTo && <b>{outTo.toUpperCase()}</b>}
                 </button>
               )}
-              {file || text.trim() || !recorder.supported || !chat.voiceOn ? (
-                <button type="button" className="cc-send" disabled={(!text.trim() && !file) || sending} aria-label={_t("Отправить")} onClick={() => { if (file) sendFile(); else send(); if (ta.current) ta.current.style.height = 'auto'; }}><Ic e="send" /></button>
+              {file || text.trim() || blog || !recorder.supported || !chat.voiceOn ? (
+                <button type="button" className="cc-send" disabled={(!text.trim() && !file && !blog) || sending} aria-label={_t("Отправить")} onClick={() => { if (file) sendFile(); else send(); if (ta.current) ta.current.style.height = 'auto'; }}><Ic e="send" /></button>
               ) : (
                 <button type="button" className="cc-mic" disabled={sending} aria-label={_t("Удерживай, чтобы записать голосовое")}
                   onPointerDown={(e) => { e.preventDefault(); recorder.start(e.clientX); }}
@@ -941,8 +1010,8 @@ function useTopic(chat: ChatApi, topic?: string): ChatApi {
     const out: ChatApi = {
       ...chat, msgs,
       send: (b, r, k) => chat.send(b, tag(r), k),
-      sendVoice: (bl, sec, bars, r) => chat.sendVoice(bl, sec, bars, tag(r)),
-      sendFile: (f, c, r) => chat.sendFile(f, c, tag(r)),
+      sendVoice: (bl, sec, bars, r, p) => chat.sendVoice(bl, sec, bars, tag(r), p),
+      sendFile: (f, c, r, p, ready) => chat.sendFile(f, c, tag(r), p, ready),
     };
     return out;
   }, [chat, topic]);

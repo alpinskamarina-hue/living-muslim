@@ -1,3 +1,6 @@
+import { RegLine } from './RegStatus';
+import { RefLinks } from './RefLinks';
+import { refDot } from '../refLink';
 import { CHECK_EVENT } from './AutoPlace';
 import { cityName } from '../autoPlace';
 import { BadgeShelf } from './Badges';
@@ -8,7 +11,11 @@ import { Ic, IcT } from './LIcon';
 import { themeMode } from '../theme';
 import { themeLabel } from './ThemeSwitch';
 import { GuidePage } from './Guide';
-import { AdminPage, useIsAdmin } from './Admin';
+import { useIsAdmin } from '../isAdmin';
+import { lazyNamed } from '../lazy';
+// «Для владельца» is downloaded only when the owner opens it.
+const AdminPage = lazyNamed(() => import('./Admin').then((m) => m.AdminPage));
+import { inTeamCached } from '../team';
 import type { GoTo } from '../guide';
 import { WordCard } from './Words';
 import { LogoLockup } from './Logo';
@@ -19,7 +26,10 @@ import { GiftPass } from './GiftPass';
 import { Garden } from './Garden';
 import { garden, journey } from '../gamify';
 import { authMe, mailMe, mailSet, signInUrl, signOut } from '../auth';
+import { LoginWays } from './PasswordSheet';
 import { askEmail } from '../emailAsk';
+import { sendFeedback } from '../feedback';
+import { DOCS_VER, getConsent, needConsent, withdrawFaith } from '../consent';
 import { useEffect, useRef, useState } from 'react';
 import { ShareRow } from './ShareRow';
 import { RamadanPushFields } from './Ramadan';
@@ -29,7 +39,10 @@ import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone,
 import { isCloud, nicksReady, forgetIdentity, signupName, cloudMe } from '../cloud';
 import { MyProfile, Ava, cachedProfile, refreshProfile } from './Nick';
 import { NikahPage } from './Nikah';
-import { SeekPage, IntentsFeed } from './Person';
+import { NikahApp } from './NikahApp';
+import { useNikahAppReady } from '../nikahApp';
+import { SeekPage } from './Person';
+import { SeekBoard } from './SeekBoard';
 import { DmSettingsPage } from './Dm';
 import { useDmReady } from '../dm';
 import { usePersonReady, openPerson, myIntents, INTENTS, modeOf, type Intent } from '../person';
@@ -45,7 +58,7 @@ import { METHODS, type DayTimes } from '../prayer';
 import { CityPicker } from './CityPicker';
 import { addDays, dayKey, daysBetween, hhmm, plural } from '../dates';
 import { activeLimit, initialState, slotsUsed } from '../store';
-import { _t, _tj, LANG } from '../i18n';
+import { _t, _tj, LANG, LOC } from '../i18n';
 import { TeacherPage } from './Teacher';
 import { FoundersPage, FounderTerms, tierName, type FounderStart } from './Founders';
 import { FounderBadge } from './FounderBadge';
@@ -54,6 +67,9 @@ import { useSadaqaReady } from '../sadaqa';
 import { SupportPage } from './SadaqaPay';
 import { useSisCirclesReady } from '../sisCircles';
 import { openSec } from '../usage';
+import { cloudAt, fileAt, fileFresh, fileSaved, setCloud, shield, statsOf } from '../dataSafe';
+import { InstallSheet } from './InstallBanner';
+import { ShieldIc } from './DataGuard';
 
 interface Props {
   state: AppState;
@@ -78,6 +94,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   const dmOn = useDmReady();
   const nk = useNikahMe(nikahOn);
   const nkTodo = nikahTodo(nk);
+  const nikahApp = useNikahAppReady();
   const admin = useIsAdmin();
   const teachOn = useSisCirclesReady();
   const foundersOn = useFoundersReady();
@@ -86,7 +103,14 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   useEffect(() => { nicksReady().then(setNicks); }, []);
   // Anonymous section counter (owner analytics). «Мой цикл» is never counted.
   useEffect(() => { if (COUNTED.has(page)) openSec(page); }, [page]);
-  useEffect(() => { if (isCloud && page === 'main') refreshProfile().then((ch) => ch && bump((n) => n + 1)); }, [page]);
+  useEffect(() => {
+    if (isCloud && page === 'main') refreshProfile().then((ch) => {
+      // The name saved in the profile wins over a name this device got from Google or an old copy (07.12).
+      const saved = (cachedProfile()?.name || '').trim();
+      if (saved && saved !== s.name.trim()) set({ name: saved });
+      if (ch) bump((n) => n + 1);
+    });
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pages opened from «Настройки» go back there; everything else goes back to the profile.
   const [parent, setParent] = useState<Page>('main');
   const [cyView, setCyView] = useState<CyView>('main');
@@ -115,11 +139,12 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'words') return <Sub title={_t("Фразы и напоминания")} onBack={back} label={bl}><WordsSettings s={s} set={set} /></Sub>;
   if (page === 'lang') return <Sub title="Язык · Language" onBack={back} label={bl}><LangSettings s={s} set={set} /></Sub>;
   if (page === 'look') return <Sub title={_t("Вид и тон")} onBack={back} label={bl}><LookSettings s={s} set={set} /><h3 className="pf-sub">{_t("Фразы и тон")}</h3><WordsSettings s={s} set={set} /></Sub>;
+  if (page === 'refs') return <Sub title={_t("Твои ссылки")} onBack={back} label={bl}><RefLinks onShare={() => { location.href = '/services'; }} /></Sub>;
   if (page === 'data') return <Sub title={_t("Данные")} onBack={back} label={bl}><DataSettings state={state} replace={replace} /></Sub>;
   if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} /></Sub>;
-  if (page === 'seekers') return <IntentsFeed onBack={back} />;
+  if (page === 'seekers') return <SeekBoard onBack={back} sister={state.settings.me === 'f'} />;
   if (page === 'dm') return <Sub title={_t("Личные сообщения")} onBack={back} label={bl}><DmSettingsPage /></Sub>;
-  if (page === 'nikah') return <Sub title={_t("Никах")} onBack={back} label={bl}><NikahPage /></Sub>;
+  if (page === 'nikah') return nikahApp ? <NikahApp onExit={back} /> : <Sub title={_t("Никах")} onBack={back} label={bl}><NikahPage /></Sub>;
   if (page === 'admin') return <Sub title={_t("Для владельца")} onBack={back} label={bl}><AdminPage /></Sub>;
   if (page === 'guide') return <Sub title={_t("Как пользоваться")} onBack={back} label={bl}><GuidePage go={(t) => onGo?.(t)} /></Sub>;
   if (page === 'assistant') return <Sub title={aiName(s)} onBack={back} label={bl}><AssistantSettings s={s} set={set} admin={admin} onOpen={() => onGo?.({ assistant: true })} /></Sub>;
@@ -127,7 +152,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'pings') return <Sub title={_t("Мои напоминания")} onBack={back} label={bl}><PingsPage state={state} update={update} onAsk={() => onGo?.({ assistant: true })} onRemind={() => go('remind')} /></Sub>;
   if (page === 'ideas') return <Sub title={_t("Мои идеи")} onBack={back} label={bl}><IdeasPage state={state} update={update} onAsk={() => onGo?.({ assistant: true })} /></Sub>;
   if (page === 'help') return <Sub title={_t("Помощь")} onBack={back} label={bl}><HelpPage /></Sub>;
-  if (page === 'me') return <Sub title={_t("Аккаунт и приватность")} onBack={back} label={bl}><MyProfile name={s.name.trim() || authMe()?.name || ''} onName={(n) => set({ name: n })} onSex={(g) => set({ me: g })} />{!onClaude && <><h3 className="pf-sub">{_t("Вход по почте")}</h3><AccountCard /></>}</Sub>;
+  if (page === 'me') return <Sub title={_t("Аккаунт и приватность")} onBack={back} label={bl}><MyProfile name={s.name.trim() || cloudMe()?.name || signupName() || authMe()?.name || ''} onName={(n) => set({ name: n })} onSex={(g) => set({ me: g })} />{!onClaude && <><h3 className="pf-sub">{_t("Вход по почте")}</h3><AccountCard /><LoginWays /></>}</Sub>;
   if (page === 'teacher') return <Sub title={_t("Я учительница")} onBack={back} label={bl}><TeacherPage /></Sub>;
   if (page === 'support') return <Sub title={_t("Поддержать Living Muslim")} onBack={back} label={bl}><SupportPage onFounders={foundersOn ? () => go('founders') : undefined} /></Sub>;
   if (page === 'founders') return <Sub title={_t("Круг основателей")} onBack={back} label={bl}><FoundersPage start={founderStart} admin={admin} onTerms={() => { setParent('founders'); setPage('founders-terms'); window.scrollTo(0, 0); }} /></Sub>;
@@ -169,7 +194,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
       [_t("Аккаунт"), [
         onClaude ? { icon: '👤', title: _t("Имя"), sub: name, go: () => go('account') }
           : { icon: '👤', title: isCloud && nicks ? _t("Аккаунт и приватность") : _t("Аккаунт"), sub: isCloud && nicks ? (prof?.nick ? _t("@{0} · почта, фото, кто может писать", prof.nick) : _t("Ник, почта, фото, кто может писать")) : me ? _t("{0} · имя «{1}»", me.email, name) : _t("Войти по почте, имя"), go: editMe, keys: 'почта ник фото вход email профиль' },
-        { icon: '💾', title: _t("Данные"), sub: _t("Резервная копия, перенос, удаление"), go: () => go('data'), keys: 'копия удалить' },
+        { icon: '💾', title: _t("Данные"), sub: _t("Где хранятся, копия, перенос"), go: () => go('data'), keys: 'копия удалить облако главный экран' },
       ]],
       [_t("Помощь"), [
         { icon: '📖', title: _t("Как пользоваться"), sub: _t("Гид по всем разделам и частые вопросы"), go: () => go('guide'), keys: 'гид' },
@@ -214,12 +239,13 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
               : <span className="me-av" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
             <span className="me-txt">
               <b>{name}</b>
-              <small>{[prof?.nick ? `@${prof.nick}` : (!isCloud || !nicks) && me?.email, _tj("с нами {0}  {1}", st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")))].filter(Boolean).join(' · ')}</small>
+              <small>{[prof?.nick ? `@${prof.nick}` : (!isCloud || !nicks) && !me && '', _tj("с нами {0}  {1}", st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")))].filter(Boolean).join(' · ')}</small>
               {prof?.bio && <small>{prof.bio}</small>}
             </span>
           </button>
           <button type="button" className="pf-gear" onClick={() => go('settings')} aria-label={_t("Настройки")}><Ic e="⚙" /></button>
         </div>
+        <RegLine she={s.me === 'f'} />
         {isCloud && personOn && (
           <div className="pf-chips">
             {seek.map((i) => <button key={i.kind} type="button" className="pf-chip" onClick={() => go('seek')}>{INTENTS[i.kind].ic} {i.kind === 'nikah' ? _t("Ищу никах") : modeOf(i).tag}</button>)}
@@ -237,18 +263,34 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         </div>
       </div>
 
-      {admin && (
-        <button type="button" className="pro-entry adm-entry" onClick={() => go('admin')}>
-          <span className="pro-badge adm-badge"><Ic e="📊" /></span>
-          <span><b>{_t("Аналитика и курсы")}</b><small>{_t("Кто заходит и откуда, курсы приложения. Видно только тебе")}</small></span>
+      {isCloud && !onClaude && (() => { const sh = shield(); return (
+        <button type="button" className="ds-card" onClick={() => go('data')}>
+          <ShieldIc c="currentColor" s={26} />
+          <span><b>{_t("Данные под твоим контролем")}</b><small>{sh.n === 3 ? _t("Хранятся на телефоне. Все 3 шага защиты") : !fileFresh() && fileAt() ? _t("Пора сохранить копию файлом. Одно касание") : _t("Хранятся на этом телефоне. {0} из 3 шагов защиты", sh.n)}</small></span>
           <i aria-hidden="true">›</i>
         </button>
+      ); })()}
+
+      {isCloud && !onClaude && (
+        <button type="button" className="pro-entry rf-entry" onClick={() => go('refs')}>
+          <span className="pro-badge rf-pbadge" aria-hidden="true">🤍{refDot() && <i className="rf-dot" />}</span>
+          <span><b>{_t("Твои ссылки")}</b><small>{_t("Сколько людей пришло по тому, чем ты поделился")}</small></span>
+          <i aria-hidden="true">›</i>
+        </button>
+      )}
+
+      {(admin || inTeamCached()) && (
+        <a className="pro-entry adm-entry hq-entry" href="/hq">
+          <span className="pro-badge adm-badge">☪</span>
+          <span><b>{_t("Штаб")}</b><small>{admin ? _t("Помощники, люди команды, журнал. Видно только тебе") : _t("Твои разделы в команде Living Muslim")}</small></span>
+          <i aria-hidden="true">›</i>
+        </a>
       )}
 
       {foundersOn && (
         <button type="button" className="pro-entry fd-entry" onClick={() => go('founders')}>
           <span className="pro-badge fd-pbadge">{cachedFounder()?.tier ? <FounderBadge tier={cachedFounder()!.tier!} size={24} /> : '◆'}</span>
-          <span>{cachedFounder()?.tier ? <><b>{_tj("Мой вклад · {0}", tierName(cachedFounder()!.tier!))}</b><small>{_t("Сертификат, подарочные Pro, стена основателей")}</small></> : <><b>{_t("Круг основателей · от €100")}</b><small>{_t("Pro, имя на стене, сертификат. Войти в круг тех, кто сделал приложение")}</small></>}</span>
+          <span>{cachedFounder()?.tier ? <><b>{_tj("Мой вклад · {0}", tierName(cachedFounder()!.tier!))}</b><small>{_t("Сертификат, подарочные «Всё включено», стена основателей")}</small></> : <><b>{_t("Круг основателей · от €100")}</b><small>{_t("«Всё включено», имя на стене, сертификат. Войти в круг тех, кто сделал приложение")}</small></>}</span>
           <i aria-hidden="true">›</i>
         </button>
       )}
@@ -261,10 +303,11 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         </button>
       )}
 
-      {LIMITS_ON && (
+      {/* 06.12.2026: while tariffs are off, only the owner (to check crypto payment) and people who paid see this row («Мой тариф»). */}
+      {(LIMITS_ON || plan.owner || (plan.founder && !cachedFounder()?.tier)) && (
       <button type="button" className="pro-entry" onClick={() => go('pro')}>
         <span className="pro-badge">PRO</span>
-        <span><b>Living Muslim Pro</b><small>{plan.owner ? _t("Ты владелец: всё открыто, без тарифа") : plan.gift ? _t("Pro в подарок на первый год") : plan.early ? _t("Ты в списке первых: Pro открыт") : plan.trial ? _t("Pro открыт ещё {0} {1}. Потом по 3", plan.daysLeft, plural(plan.daysLeft, _t("день"), _t("дня"), _t("дней"))) : _t("Сейчас бесплатный: по 3. Первый год Pro −37%")}</small></span>
+        <span><b>Living Muslim Pro</b><small>{plan.owner ? _t("Ты владелец: всё открыто. Здесь можно проверить оплату криптой") : plan.founder && !cachedFounder()?.tier ? (plan.founderUntil ? _t("Мой тариф: Pro до {0}", plan.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long' })) : _t("Мой тариф: Pro навсегда")) : plan.gift ? _t("Pro в подарок на первый год") : plan.early ? _t("Ты в списке первых: Pro открыт") : plan.trial ? _t("Pro открыт ещё {0} {1}. Потом по 3", plan.daysLeft, plural(plan.daysLeft, _t("день"), _t("дня"), _t("дней"))) : _t("Сейчас бесплатный: по 3. Первый год Pro −37%")}</small></span>
         <i aria-hidden="true">›</i>
       </button>
       )}
@@ -312,9 +355,9 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
 
 const COUNTED = new Set<string>(['plans', 'pings', 'ideas', 'nikah', 'sisters', 'adhan', 'seek', 'founders', 'support', 'teacher', 'garden', 'guide', 'words', 'remind', 'pro', 'me', 'look']);
 
-export type Page = 'cycle' | 'support' | 'founders' | 'founders-terms' | 'teacher' | 'sisters' | 'settings' | 'dm' | 'seek' | 'seekers' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'adhan' | 'lang' | 'nikah' | 'admin' | 'guide' | 'main' | 'gift' | 'words' | 'me' | 'garden' | 'remind' | 'pro' | 'account' | 'prayer' | 'habits' | 'look' | 'data' | 'help';
+export type Page = 'cycle' | 'support' | 'founders' | 'founders-terms' | 'teacher' | 'sisters' | 'settings' | 'dm' | 'seek' | 'seekers' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'adhan' | 'lang' | 'nikah' | 'admin' | 'guide' | 'main' | 'gift' | 'words' | 'me' | 'garden' | 'remind' | 'pro' | 'account' | 'prayer' | 'habits' | 'look' | 'data' | 'help' | 'refs';
 const onClaude = typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname);
-const SUPPORT_EMAIL = 'alpinskamarina@gmail.com';
+const SUPPORT_EMAIL = 'hello@living-muslim.app';
 const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 function stats(state: AppState) {
@@ -363,7 +406,8 @@ function AccountPage({ s, set }: { s: AppState['settings']; set: SetFn }) {
         <input value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder={_t("Имя")} maxLength={40} />
       </label>
       <AccountCard />
-      {!onClaude && <p className="tiny">{_t("Почта нужна, чтобы не потерять доступ и получать новости приложения. Привычки и заметки пока хранятся на этом устройстве.")}</p>}
+      <LoginWays />
+      {!onClaude && <p className="tiny">{_t("Вход не обязателен: привычки и заметки и так хранятся на этом телефоне. Войди, если хочешь копию в облаке.")}</p>}
     </>
   );
 }
@@ -623,7 +667,13 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
 function DataSettings({ state, replace }: { state: AppState; replace: Props['replace'] }) {
   const [msg, setMsg] = useState('');
   const [wipe, setWipe] = useState('');
+  const [steps, setSteps] = useState(false);
+  const [, tick] = useState(0);
   const file = useRef<HTMLInputElement>(null);
+  useEffect(() => { const f = () => tick((n) => n + 1); window.addEventListener('lm-cloud', f); const off = onInstallChange(f); return () => { window.removeEventListener('lm-cloud', f); off(); }; }, []);
+  const st = statsOf(state);
+  const sh = shield();
+  const me = authMe();
 
   const download = () => {
     const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
@@ -632,6 +682,7 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
     a.download = `living-muslim-${dayKey(new Date())}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    fileSaved(); tick((n) => n + 1);
     setMsg(_t("Файл сохранён. Храни его в надёжном месте, например в облаке телефона."));
   };
   const load = async (f: File) => {
@@ -643,24 +694,137 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
       setMsg(_t("Данные загружены из файла."));
     } catch { setMsg(_t("Это не файл резервной копии Living Muslim.")); }
   };
+  const install = async () => { if (canPrompt()) { await promptInstall(); tick((n) => n + 1); } else setSteps(true); };
+  const ago = (t: number) => { const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? _t("сегодня") : _tj("{0} {1} назад", d, plural(d, _t("день"), _t("дня"), _t("дней"))); };
+  const mins = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? _t("только что") : m < 60 ? _t("{0} мин назад", m) : _t("{0} ч назад", Math.round(m / 60)); };
 
   return (
     <>
-      <p className="page-sub">{_t("Привычки, отметки и заметки хранятся на этом устройстве. Сохраняй резервную копию, чтобы не потерять их при смене телефона.")}</p>
-      <div className="row2 light">
-        <button type="button" onClick={download}>{_t("Скачать копию")}</button>
-        <button type="button" onClick={() => file.current?.click()}>{_t("Загрузить из файла")}</button>
+      <div className="ds-hero">
+        <b>{_t("Твои данные — только у тебя")}</b>
+        <span>{_t("Привычки, намазы и заметки лежат на твоём телефоне, а не на чужом сервере. Без рекламы и без продажи данных. Решаешь ты.")}</span>
       </div>
-      <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f); e.target.value = ''; }} />
+      <div className="pf-h">{_t("Защита прогресса")}</div>
+      <div className="ds-steps">
+        <div className="ds-st"><span className="ds-d ok">✓</span><span className="ds-t"><b>{_t("Хранится на этом телефоне")}</b><small>{_tj("{0} {1} пути · {2} {3} · {4} {5}", st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")), st.habits, plural(st.habits, _t("привычка"), _t("привычки"), _t("привычек")), st.marks, plural(st.marks, _t("отметка"), _t("отметки"), _t("отметок")))}</small></span></div>
+        {isCloud && (
+          <div className="ds-st"><span className={`ds-d ${sh.home ? 'ok' : 'no'}`}>{sh.home ? '✓' : '1'}</span><span className="ds-t"><b>{sh.home ? _t("На главном экране") : _t("Поставить на главный экран")}</b><small>{sh.home ? _t("Телефон бережёт данные приложения, чистка браузера их не трогает") : _t("Телефон не сотрёт данные при чистке браузера")}</small></span>
+            {!sh.home && <button type="button" className="ds-mini" onClick={install}>{_t("Поставить")}</button>}</div>
+        )}
+        <div className="ds-st"><span className={`ds-d ${sh.file ? 'ok' : 'no'}`}>{sh.file ? '✓' : '2'}</span><span className="ds-t"><b>{_t("Копия файлом")}</b><small>{fileAt() ? (sh.file ? _t("Сохранена {0}. Напомним через месяц", ago(fileAt())) : _t("Последняя {0}. Пора сохранить новую", ago(fileAt()))) : _t("Один файл со всем прогрессом. Раз в месяц напомним")}</small></span>
+          <button type="button" className="ds-mini" onClick={download}>{_t("Скачать")}</button></div>
+        {isCloud && (me ? (
+          <label className="ds-st"><span className={`ds-d ${sh.cloud ? 'ok' : 'no'}`}>{sh.cloud ? '✓' : '3'}</span><span className="ds-t"><b>{_t("Копия в облаке")}</b><small>{sh.cloud ? (cloudAt() ? _t("Одинаково на всех твоих устройствах · {0}", mins(cloudAt())) : _t("Включена, сохранится после следующей отметки")) : _t("Выключена. Включи, чтобы отметки были одинаковыми на телефоне и ноутбуке")}</small></span>
+            <input type="checkbox" className="ds-sw" checked={sh.cloud} onChange={async (e) => {
+              const on = e.target.checked;
+              if (!on && !confirm(_t("Выключить копию в облаке? Копия будет удалена с сервера, а данные останутся на этом телефоне."))) return;
+              await setCloud(on); if (on) window.dispatchEvent(new Event('lm-sync'));
+            }} /></label>
+        ) : (
+          <div className="ds-st"><span className="ds-d no">3</span><span className="ds-t"><b>{_t("Копия в облаке")} <em className="ds-tag gold">{_t("по желанию")}</em></b><small>{_t("Вернётся на новом телефоне. Нужен вход через Google или почту")}</small></span>
+            <button type="button" className="ds-mini" onClick={() => void askEmail('backup')}>{_t("Включить")}</button></div>
+        ))}
+      </div>
       {msg && <p className="tiny">{msg}</p>}
-      <p className="tiny">{_t("Синхронизация между устройствами появится в Pro.")}</p>
+      <p className="tiny">{_t("Главный экран не поможет, если удалить приложение или сменить телефон. Для этого есть копия файлом и облако.")}</p>
+      <button type="button" className="link-btn" onClick={() => file.current?.click()}>{_t("Загрузить из файла")}</button>
+      <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f); e.target.value = ''; }} />
 
       <h2 className="sub-h">{_t("Удалить всё")}</h2>
-      <p className="tiny">{_t("Сотрёт все привычки, отметки и заметки на этом устройстве. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.")}</p>
+      <p className="tiny">{sh.cloud ? _t("Сотрёт все привычки, отметки и заметки на всех твоих устройствах, где ты вошёл в аккаунт. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.") : _t("Сотрёт все привычки, отметки и заметки на этом устройстве. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.")}</p>
       <div className="row2">
         <input className="wipe" value={wipe} onChange={(e) => setWipe(e.target.value)} placeholder={_t("УДАЛИТЬ")} aria-label={_t("Подтверждение удаления")} />
         <button type="button" className="danger" disabled={wipe.trim().toUpperCase() !== _t("УДАЛИТЬ")} onClick={() => { replace(initialState()); setWipe(''); setMsg(_t("Всё очищено.")); }}>{_t("Стереть")}</button>
       </div>
+      <MyConsents />
+      <DeleteAccount />
+      {steps && <InstallSheet onClose={() => setSteps(false)} />}
+    </>
+  );
+}
+
+/** «Мои согласия» (макет 07.12.2026, screen 6): what was accepted and when; withdrawing is as easy as giving.
+ *  Withdrawing the faith consent turns the cloud copy off at once and asks the team to take the person out of circles
+ *  and hide the nikah profile (done by hand, like account deletion). Data on the phone stays. */
+function MyConsents() {
+  const [c, setC] = useState(getConsent);
+  const [ga, setGa] = useState(() => { try { return localStorage.getItem('lm.consent'); } catch { return null; } });
+  const [ask, setAsk] = useState(false);
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    const f = () => { setC(getConsent()); try { setGa(localStorage.getItem('lm.consent')); } catch { /* */ } };
+    window.addEventListener('lm-consent', f); window.addEventListener('focus', f);
+    return () => { window.removeEventListener('lm-consent', f); window.removeEventListener('focus', f); };
+  }, []);
+  const when = (t?: number) => (t ? new Date(t).toLocaleString(LOC, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+  const ver = new Date(`${DOCS_VER}T12:00:00`).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
+  const withdraw = async () => {
+    setAsk(false);
+    withdrawFaith();
+    const me = authMe();
+    if (me) {
+      await setCloud(false).catch(() => {});
+      await sendFeedback({ kind: 'question', trig: 'withdraw', sec: 'account', title: _t("Отозвано согласие о вере"), notify: true,
+        body: `Отозвано согласие по ст. 9 GDPR. Убрать человека из кругов и скрыть анкету никаха. Почта: ${me.email}. ID: ${me.id}` });
+    }
+    setNote(_t("Согласие отозвано. Копия в облаке выключена, из кругов и никаха уберём в течение 30 дней. Всё на телефоне осталось."));
+  };
+  return (
+    <>
+      <h2 className="sub-h">{_t("Мои согласия")}</h2>
+      <div className="cs-list">
+        <div className="cs-row"><span><b>{_t("Условия и конфиденциальность")}</b><small>{c.v ? _t("Версия от {0} · принято {1}", c.v === DOCS_VER ? ver : c.v, when(c.at)) : _t("Действуют с первого открытия приложения")}</small></span>
+          <a href="/terms" target="_blank" rel="noopener">{_t("Читать")}</a></div>
+        <div className="cs-row"><span><b>{_t("Данные о религиозной практике")}</b><small>{c.faith ? _t("Принято {0}", when(c.faith)) : c.off ? _t("Отозвано {0}", when(c.off)) : _t("Не давалось: всё хранится только на телефоне")}</small></span>
+          {c.faith ? <button type="button" className="link-btn" onClick={() => setAsk(true)}>{_t("Отозвать")}</button>
+            : <button type="button" className="link-btn" onClick={() => void needConsent('cloud').then(() => setC(getConsent()))}>{_t("Дать")}</button>}</div>
+        <div className="cs-row"><span><b>Google Analytics + PostHog</b><small>{ga === 'yes' ? _t("Разрешено") : ga === 'no' ? _t("Отказался") : _t("Не выбрано")}</small></span>
+          <button type="button" className="link-btn" onClick={() => (window as { lmConsent?: () => void }).lmConsent?.()}>{_t("Изменить")}</button></div>
+      </div>
+      {ask && (
+        <div className="cs-warn">
+          <p>{_t("Отозвать согласие о вере? Выключим копию в облаке, уберём тебя из кругов и скроем анкету никаха. Всё на телефоне останется. Удалить аккаунт полностью можно ниже.")}</p>
+          <div className="row2"><button type="button" className="danger" onClick={() => void withdraw()}>{_t("Отозвать")}</button><button type="button" className="link-btn" onClick={() => setAsk(false)}>{_t("Отмена")}</button></div>
+        </div>
+      )}
+      {note && <p className="tiny">{note}</p>}
+    </>
+  );
+}
+
+/** «Удалить аккаунт» (06.12.2026, legal docs): GDPR erasure. A request goes to the team («Обращения», trig 'delete')
+ *  with the sign-in email; the team deletes the account and server data within 30 days and replies by email.
+ *  Without sign-in there is no account on the server: the button opens a letter to admin@ instead. */
+function DeleteAccount() {
+  const me = authMe();
+  const [state, setState] = useState<'' | 'ask' | 'busy' | 'sent' | 'fail'>('');
+  const mail = `mailto:admin@living-muslim.app?subject=${encodeURIComponent(_t("Удалить аккаунт"))}`;
+  const send = async () => {
+    if (!me) return;
+    setState('busy');
+    const id = await sendFeedback({
+      kind: 'question', trig: 'delete', sec: 'account', title: _t("Удалить аккаунт"), notify: true,
+      body: `Прошу удалить мой аккаунт Living Muslim и все мои данные на сервере (GDPR, ст. 17). Почта входа: ${me.email}. ID: ${me.id}`,
+    });
+    setState(id ? 'sent' : 'fail');
+  };
+  return (
+    <>
+      <h2 className="sub-h">{_t("Удалить аккаунт")}</h2>
+      <p className="tiny">{_t("Удалит аккаунт и всё, что о тебе хранится на сервере: профиль, круги, сообщения, посты, анкету никаха, копию в облаке. Сделаем в течение 30 дней и напишем на почту.")} <a href="/privacy#rights">{_t("Подробнее")}</a></p>
+      {!me ? <a className="link-btn" href={mail}>{_t("Написать на admin@living-muslim.app")}</a>
+        : state === 'sent' ? <p className="tiny"><b>{_t("Запрос отправлен.")}</b> {_tj("Мы удалим аккаунт в течение 30 дней и напишем на {0}.", me.email)}</p>
+        : state === 'ask' || state === 'busy' ? (
+          <div className="row2">
+            <button type="button" className="danger" disabled={state === 'busy'} onClick={() => void send()}>{state === 'busy' ? _t("Отправляю…") : _t("Да, удалить аккаунт")}</button>
+            <button type="button" className="link-btn" onClick={() => setState('')}>{_t("Отмена")}</button>
+          </div>
+        ) : (
+          <>
+            <button type="button" className="link-btn" onClick={() => setState('ask')}>{_t("Удалить аккаунт…")}</button>
+            {state === 'fail' && <p className="tiny">{_t("Не получилось отправить.")} <a href={mail}>{_t("Напиши нам на почту")}</a></p>}
+          </>
+        )}
     </>
   );
 }
@@ -684,9 +848,19 @@ function HelpPage() {
           <i aria-hidden="true">›</i>
         </a>
       )}
-      <a className="menu-row" href="/privacy.html" target="_blank" rel="noopener">
+      <a className="menu-row" href="/privacy" target="_blank" rel="noopener">
         <span className="mi" aria-hidden="true"><Ic e="🔒" /></span>
         <span className="mt"><b>{_t("Конфиденциальность")}</b><small>{_t("Что мы храним и что нет")}</small></span>
+        <i aria-hidden="true">›</i>
+      </a>
+      <a className="menu-row" href="/terms" target="_blank" rel="noopener">
+        <span className="mi" aria-hidden="true"><Ic e="⚖" /></span>
+        <span className="mt"><b>{_t("Условия и правила")}</b><small>{_t("Условия использования, оплата и возврат, правила сообщества")}</small></span>
+        <i aria-hidden="true">›</i>
+      </a>
+      <a className="menu-row" href="/contacts" target="_blank" rel="noopener">
+        <span className="mi" aria-hidden="true"><Ic e="📄" /></span>
+        <span className="mt"><b>{_t("Контакты")}</b><small>{_t("Почта и реквизиты компании")}</small></span>
         <i aria-hidden="true">›</i>
       </a>
     </div>
@@ -725,7 +899,7 @@ function AccountCard() {
   if (!me) {
     return (
       <a className="acct" href={signInUrl} onClick={(e) => { e.preventDefault(); void askEmail('profile'); }}>
-        <span><b>{_t("Сохранить данные")}</b><small>{_t("Привяжи почту, чтобы ничего не потерять при смене телефона")}</small></span>
+        <span><b>{_t("Копия в облаке")}</b><small>{_t("По желанию: войди, и прогресс вернётся на новом телефоне")}</small></span>
         <i aria-hidden="true">›</i>
       </a>
     );

@@ -2,16 +2,21 @@ import { useEffect, useState } from 'react';
 import { Ic } from './LIcon';
 import { halalDecide, halalQueue, type QueueItem } from '../halalCloud';
 import { guideDecide, guideQueue, guideReportDone, guideReports, type GuideReport, type QueueGuide } from '../guides';
-import { accessToken, authMe } from '../auth';
-import { AdminCourses } from './AdminCourses';
-import { AdminSections } from './AdminSections';
-import { setOwner } from '../plan';
+import { adminCall as call, NOTRACK, useIsAdmin } from '../isAdmin';
+import { lazyNamed } from '../lazy';
+import type { ComponentProps } from 'react';
+// opened rarely: downloaded on first use (14.12.2026, faster «Штаб»)
+const AdminGa = lazyNamed<ComponentProps<typeof import('./AdminGa').AdminGa> & object>(() => import('./AdminGa').then((m) => m.AdminGa));
+const AdminNikah = lazyNamed<ComponentProps<typeof import('./AdminNikah').AdminNikah> & object>(() => import('./AdminNikah').then((m) => m.AdminNikah));
+const AdminServices = lazyNamed<ComponentProps<typeof import('./AdminServices').AdminServices> & object>(() => import('./AdminServices').then((m) => m.AdminServices));
+const AdminSections = lazyNamed<ComponentProps<typeof import('./AdminSections').AdminSections> & object>(() => import('./AdminSections').then((m) => m.AdminSections));
+const AdminCourses = lazyNamed<ComponentProps<typeof import('./AdminCourses').AdminCourses> & object>(() => import('./AdminCourses').then((m) => m.AdminCourses));
+export { useIsAdmin };
+import { OwnerHQ } from './OwnerHQ';
+import type { ManualKey } from '../hq';
 
 // Owner analytics: who comes, from where, on what, and what they do. Shown only to emails listed in lm_admins.
 // The numbers come from lm_admin_stats, which checks the signed-in email on the server.
-
-const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
-const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 interface KN { k: string; n: number }
 interface Stats {
@@ -24,29 +29,6 @@ interface Stats {
   errors?: Record<string, string>;
 }
 
-async function call<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
-  const t = await accessToken();
-  if (!t) return null;
-  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
-  if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.message || j.hint || ''; } catch { /* */ } throw new Error(`${r.status} ${m}`.trim()); }
-  return (await r.json()) as T;
-}
-
-const CACHE = 'lm.admin';
-/** True when the signed-in email is an owner. Remembered for the session so the menu row does not flicker. */
-export function useIsAdmin(): boolean {
-  const [ok, setOk] = useState(() => { try { return sessionStorage.getItem(CACHE) === '1'; } catch { return false; } });
-  useEffect(() => {
-    if (!authMe()) { setOk(false); setOwner(false); return; }
-    call<boolean>('lm_is_admin', {}).then((v) => { setOk(Boolean(v)); if (v !== null) setOwner(Boolean(v)); if (v) notTrackDefault(); try { sessionStorage.setItem(CACHE, v ? '1' : '0'); } catch { /* */ } }).catch(() => { /* server without admin.sql yet */ });
-  }, []);
-  return ok;
-}
-
-// The owner's own phone is not counted in visits (public/hit.js reads lm.notrack). On by default for the owner;
-// '0' means he switched it off himself, so it is left alone.
-const NOTRACK = 'lm.notrack';
-function notTrackDefault() { try { if (localStorage.getItem(NOTRACK) === null) localStorage.setItem(NOTRACK, '1'); } catch { /* */ } }
 const WHY: Record<string, string> = { robot: '🤖 Роботы (автоматические браузеры)', dc: '🏭 Дата-центры (почти всегда роботы)', test: '🧪 Тестовые ссылки', me: '🙋 Твой телефон' };
 interface Other { why: KN[]; places: KN[] }
 
@@ -56,7 +38,7 @@ const REF: [RegExp, string][] = [
   [/vk\.com|vk\.ru/, 'ВКонтакте'], [/bing\./, 'Bing'], [/claude\.ai/, 'Claude'], [/vercel\.app$/, 'Другие ссылки Vercel'],
 ];
 const refName = (k: string) => REF.find(([r]) => r.test(k))?.[1] ?? k;
-const PAGE: Record<string, string> = { landing: 'Главная', app: 'Приложение', guide: 'Гид', privacy: 'Конфиденциальность' };
+const PAGE: Record<string, string> = { landing: 'Главная', app: 'Приложение', guide: 'Гид', privacy: 'Конфиденциальность', terms: 'Условия', rules: 'Правила', contacts: 'Контакты' };
 const DEV: Record<string, string> = { mobile: '📱 Телефон', tablet: '📲 Планшет', desktop: '💻 Компьютер', '?': 'Неизвестно' };
 const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '🌐');
 let regions: Intl.DisplayNames | null = null;
@@ -68,25 +50,18 @@ const lang = (l: string) => (l === '?' ? 'Неизвестно' : langs?.of(l) ?
 const dShort = (d: string) => { const [, m, day] = d.split('-').map(Number); return `${day}.${String(m).padStart(2, '0')}`; };
 
 export function AdminPage() {
-  const [tab, setTab] = useState<'stats' | 'sections' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa'>('stats');
-  return (
-    <div className="adm">
-      <div className="seg adm-tabs">
-        <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}><Ic e="📊" cls="lead" />Аналитика</button>
-        <button type="button" aria-pressed={tab === 'sections'} onClick={() => setTab('sections')}><Ic e="📈" cls="lead" />Разделы</button>
-        <button type="button" aria-pressed={tab === 'courses'} onClick={() => setTab('courses')}><Ic e="🎬" cls="lead" />Курсы</button>
-        <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}><Ic e="🚩" cls="lead" />Жалобы</button>
-        <button type="button" aria-pressed={tab === 'halal'} onClick={() => setTab('halal')}><Ic e="☪" cls="lead" />Халяль</button>
-        <button type="button" aria-pressed={tab === 'guides'} onClick={() => setTab('guides')}><Ic e="🧭" cls="lead" />Гиды</button>
-        <button type="button" aria-pressed={tab === 'open'} onClick={() => setTab('open')}><Ic e="👥" cls="lead" />Открытые круги</button>
-        <button type="button" aria-pressed={tab === 'teach'} onClick={() => setTab('teach')}><Ic e="🎓" cls="lead" />Учителя</button>
-        <button type="button" aria-pressed={tab === 'founders'} onClick={() => setTab('founders')}>◆ Основатели</button>
-        <button type="button" aria-pressed={tab === 'sadaqa'} onClick={() => setTab('sadaqa')}>Садака</button>
-      </div>
-      {tab === 'stats' ? <AdminStats /> : tab === 'sections' ? <AdminSections /> : tab === 'courses' ? <AdminCourses /> : tab === 'halal' ? <AdminHalal /> : tab === 'guides' ? <AdminGuides /> : tab === 'open' ? <AdminOpen /> : tab === 'teach' ? <AdminTeachers /> : tab === 'founders' ? <AdminFounders /> : tab === 'sadaqa' ? <AdminSadaqa /> : <AdminReports />}
-    </div>
-  );
+  // In «Для владельца» the owner talks to his team: Марьям's round button is hidden here.
+  useEffect(() => { document.body.classList.add('lm-owner'); return () => document.body.classList.remove('lm-owner'); }, []);
+  return <OwnerHQ screens={SCREENS} />;
 }
+
+// The old tabs, now tiles in «Штаб» → «Вручную» (src/hq.ts MANUAL). Nothing removed.
+const SCREENS: Record<ManualKey, () => React.ReactNode> = {
+  stats: () => <AdminStats />, sections: () => <AdminSections />, services: () => <AdminServices />, courses: () => <AdminCourses />,
+  reports: () => <AdminReports />, halal: () => <AdminHalal />, guides: () => <AdminGuides />, open: () => <AdminOpen />,
+  teach: () => <AdminTeachers />, founders: () => <AdminFounders />, sadaqa: () => <AdminSadaqa />, nikah: () => <AdminNikah />,
+  blog: () => <AdminBlogComments />, pay: () => <AdminCrypto />,
+};
 
 interface Mail { profiles: number; with_email: number; news: number; news_wait: number; moments: { k: string; n: number }[]; list: string[] }
 const MOMENT: Record<string, string> = { landing: 'Лендинг', streak: '3 дня подряд', circle: 'Первый круг', install: 'Установка', pay: 'Оплата', profile: 'Профиль', other: 'Другое (ссылки «Войти»)', '?': 'Раньше (до 02.12)' };
@@ -139,6 +114,8 @@ function AdminStats() {
 
   return (
     <div className="adm">
+      <AdminGa />
+      <h3 className="ga-own">Наши цифры</h3>
       <div className="seg adm-seg">
         {[[1, 'Сегодня'], [7, '7 дней'], [30, '30 дней'], [90, '90 дней']].map(([d, l]) => (
           <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d as number)}>{l}</button>
@@ -257,6 +234,35 @@ function Bars({ series }: { series: Stats['series'] }) {
             {x.s > 0 && <em className="s" style={{ bottom: `${(x.s / max) * 100}%` }} />}
           </div>
           <small>{i % every === 0 || i === series.length - 1 ? dShort(x.d) : ''}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface BComment { id: number; slug: string; lang: string; name: string; body: string; parent: number | null; status: 'wait' | 'ok' | 'no'; at: string }
+/** Comments under blog articles (supabase/blog-comments.sql): new ones wait here until approved. */
+function AdminBlogComments() {
+  const [l, setL] = useState<BComment[] | null>(null);
+  const [err, setErr] = useState('');
+  const load = () => call<BComment[]>('lm_blog_comments_admin', {}).then((r) => setL(r ?? [])).catch((e) => setErr(/404/.test(String(e)) ? 'Сначала запусти supabase/blog-comments.sql' : String(e.message || e)));
+  useEffect(() => { load(); }, []);
+  if (err) return <p className="tiny">{err}</p>;
+  if (!l) return <p className="tiny">Загружаю…</p>;
+  const set = async (id: number, st: 'ok' | 'no' | 'del') => { if (st === 'del' && !confirm('Удалить комментарий навсегда?')) return; await call('lm_blog_comment_set', { p_id: id, p_status: st }).catch(() => null); load(); };
+  const wait = l.filter((x) => x.status === 'wait');
+  return (
+    <div className="adm-rep">
+      <p className="tiny">{wait.length ? `Ждут проверки: ${wait.length}` : 'Новых комментариев нет.'} Одобренные видны всем под статьёй.</p>
+      {l.map((x) => (
+        <div key={x.id} className="adm-card" style={x.status !== 'wait' ? { opacity: 0.6 } : undefined}>
+          <small>{new Date(x.at).toLocaleString('ru-RU')} · <a href={`${x.lang === 'en' ? '/en' : ''}/blog/${x.slug}/#comments`} target="_blank" rel="noopener">{x.lang === 'en' ? 'EN · ' : ''}{x.slug}</a> · <b>{x.name}</b>{x.parent ? ' · ответ' : ''}{x.status === 'ok' ? ' · одобрен' : x.status === 'no' ? ' · скрыт' : ''}</small>
+          <p style={{ margin: '6px 0', whiteSpace: 'pre-wrap' }}>{x.body}</p>
+          <div className="adm-act">
+            {x.status !== 'ok' && <button type="button" className="ghost-btn" onClick={() => set(x.id, 'ok')}>Одобрить</button>}
+            {x.status !== 'no' && <button type="button" className="ghost-btn" onClick={() => set(x.id, 'no')}>Скрыть</button>}
+            <button type="button" className="link-btn" onClick={() => set(x.id, 'del')}>Удалить</button>
+          </div>
         </div>
       ))}
     </div>
@@ -557,6 +563,52 @@ function AdminFounders() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+// «Оплаты» (06.12.2026): crypto payments through NOWPayments (supabase/crypto-pay.sql, api/_crypto.js).
+interface APay { id: string; plan: string; eur: number; status: string; pay_currency: string | null; pay_amount: number | null; actually_paid: number | null; outcome_amount: number | null; outcome_currency: string | null; created: string; paid: string | null; until: string | null; email: string; np_id: string | null; nick: string | null; name: string | null }
+interface ACrypto { week_eur: number; week_n: number; all_eur: number; all_n: number; wait_n: number; list: APay[] }
+const PAY_PLAN: Record<string, string> = { month: 'Pro месяц', year: 'Pro год', family: 'Family', gift: 'Подари Pro', support: 'Поддержка', f100: 'Основатель', f250: 'Ансар', f500: 'Мухсин', f1000: 'Партнёр' };
+const PAY_ST: Record<string, [string, string]> = {
+  finished: ['оплачено', 'ok'], waiting: ['ждём перевод', 'w'], confirming: ['ждём сеть', 'w'], confirmed: ['ждём сеть', 'w'], sending: ['отправляем тебе', 'w'],
+  partially_paid: ['мало, доплата', 'x'], expired: ['время вышло', 'n'], failed: ['ошибка', 'x'], refunded: ['возврат', 'n'],
+};
+function AdminCrypto() {
+  const [d, setD] = useState<ACrypto | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { call<ACrypto>('lm_admin_crypto', {}).then((r) => setD(r)).catch((e) => setErr(/404|Could not find/.test(String(e)) ? 'Сначала запусти supabase/crypto-pay.sql в Supabase → SQL Editor.' : 'Не получилось загрузить. Проверь интернет.')); }, []);
+  if (err) return <p className="pro-note">{err}</p>;
+  if (!d) return <p className="tiny">Загружаю…</p>;
+  const dt = (x: string | null) => (x ? new Date(x).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+  const csv = () => {
+    const head = ['Дата', 'Тариф', 'Цена EUR', 'Статус', 'Монета', 'Сумма', 'Получено', 'Пришло тебе', 'Валюта', 'Pro до', 'Почта', 'Ник', 'NOWPayments ID'];
+    const rows = d.list.map((x) => [x.paid || x.created, PAY_PLAN[x.plan] ?? x.plan, x.eur, PAY_ST[x.status]?.[0] ?? x.status, (x.pay_currency || '').toUpperCase(), x.pay_amount ?? '', x.actually_paid ?? '', x.outcome_amount ?? '', (x.outcome_currency || '').toUpperCase(), x.until ?? '', x.email, x.nick ?? '', x.np_id ?? '']);
+    const text = [head, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
+    a.download = `living-muslim-oplaty-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  };
+  return (
+    <div className="adm-sec">
+      <div className="cpa-kp"><div><b>€{Number(d.week_eur).toLocaleString('ru-RU')}</b><small>за 7 дней</small></div><div><b>{d.week_n}</b><small>оплат</small></div><div><b>{d.wait_n}</b><small>ждут</small></div></div>
+      <p className="tiny">Всего: €{Number(d.all_eur).toLocaleString('ru-RU')}, оплат: {d.all_n}. Всё уходит на USDT TRC20 (Trust Wallet), комиссия NOWPayments ≈ 0,5%. Подробности каждой оплаты: в панели NOWPayments → Payments history.</p>
+      {!d.list.length && <p className="tiny">Пока оплат нет.</p>}
+      <div className="fd-alist">
+        {d.list.map((x) => {
+          const st = PAY_ST[x.status] ?? [x.status, 'n'];
+          return (
+            <div key={x.id} className="fd-arow">
+              <b>{PAY_PLAN[x.plan] ?? x.plan} · €{x.eur} · <span className={`cpa-pill ${st[1]}`}>{st[0]}</span></b>
+              <small>{x.actually_paid ?? x.pay_amount ?? '—'} {(x.pay_currency || '').toUpperCase()}{x.outcome_amount ? ` → тебе ${x.outcome_amount} ${(x.outcome_currency || '').toUpperCase()}` : ''} · {dt(x.paid || x.created)}</small>
+              <small>{x.nick ? `@${x.nick}` : x.name || 'без ника'}{x.email ? ` · ${x.email}` : ''}{x.until ? ` · Pro до ${new Date(x.until).toLocaleDateString('ru-RU')}` : ''}</small>
+            </div>
+          );
+        })}
+      </div>
+      {d.list.length > 0 && <button type="button" className="ghost-btn big-btn" onClick={csv}>Выгрузить для бухгалтера (CSV)</button>}
     </div>
   );
 }

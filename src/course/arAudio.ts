@@ -9,10 +9,10 @@ export function stopClip() {
   cur = null;
 }
 
-export function playClip(id: string, slow = false): Promise<boolean> {
+export function playClip(id: string, slow = false, dir = 'ar'): Promise<boolean> {
   stopClip();
   return new Promise((res) => {
-    const a = new Audio(`/app/ar/${id}.mp3`);
+    const a = new Audio(`/app/${dir}/${id}.mp3`);
     a.defaultPlaybackRate = a.playbackRate = slow ? 0.75 : 1;
     cur = a;
     a.onended = () => { if (cur === a) cur = null; res(true); };

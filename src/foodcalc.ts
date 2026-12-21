@@ -195,6 +195,16 @@ export function parseQuery(q: string): { text: string; grams?: number; count?: n
 }
 
 const norm = (x: string) => x.toLowerCase().replace(/ё/g, 'е');
+// Words people say around the dish («съел рыбу семга 330», «я выпил чай»), and common other names of table rows.
+const FILLER = /^(я|съел|сьел|съела|сьела|поел|поела|выпил|выпила|скушал|скушала|ел|ела|кушал|на|в|и|с|со|немного|порция|порцию|тарелка|тарелку|завтрак|обед|ужин|перекус|грамм\w*|гр|г|i|ate|had|drank|a|an|the|of|some|for|lunch|breakfast|dinner)$/;
+const ALIAS: [RegExp, string][] = [[/^(семг|форел|salmon|trout)/, 'лосось'], [/^рыб/, 'рыба'], [/^курочк|^курятин/, 'курица'], [/^говядин|^мяс[оа]/, 'говядина']];
+/** «съел рыбу семга» → «лосось»: drops filler words and maps other names to the table's. */
+export function cleanSaid(text: string): string {
+  const w = norm(text).split(/[\s,.!?]+/).filter((x) => x && !FILLER.test(x));
+  const al = w.map((x) => ALIAS.find(([re]) => re.test(x))?.[1] ?? x);
+  // A specific fish wins over the word «рыба» («рыбу семга» = лосось).
+  return (al.includes('лосось') ? al.filter((x) => x !== 'рыба') : al).join(' ');
+}
 
 /** Up to six table rows that match the typed words (start of each word, either language). */
 export function search(text: string, rows: FoodRow[] = FOODS): FoodRow[] {

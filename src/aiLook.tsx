@@ -1,6 +1,8 @@
 // How the assistant looks: a round Moroccan-style badge (gold ornament on a colour the person picks) or their own photo.
 // The photo stays on this device only (localStorage), it is never synced or sent anywhere.
 import { useEffect, useState } from 'react';
+import { TeamFace } from './components/TeamFace';
+import { isOwner } from './plan';
 import type { Settings } from './types';
 
 export const AI_STYLES = ['fes', 'zellige', 'arch', 'rose'] as const;
@@ -152,6 +154,14 @@ export function Ai3D({ url, size, finish = 'medal', live = false, className = ''
 export const aiDefaultStyle = (s: Settings) => (s.me === 'f' ? 'f3' : s.me === 'm' ? 'm1' : 'fes');
 export function AiFace({ s, size = 40, className = '', live = false }: { s: Settings; size?: number; className?: string; live?: boolean }) {
   const photo = useAiPhoto();
+  // super-admin: his assistant is Хадиджа (wine arch «Михраб»), unless he set his own photo
+  if (isOwner() && !(s.aiStyle === 'photo' && photo)) return <TeamFace id="khadija" size={size} className={className} />;
   const url = s.aiStyle === 'photo' && photo ? photo : badgeUrl(s.aiStyle && s.aiStyle !== 'photo' ? s.aiStyle : aiDefaultStyle(s), s.aiColor || 'green');
   return <Ai3D url={url} size={size} finish={s.aiFinish || 'medal'} live={live} className={className} />;
+}
+
+/** «Марьям Катиба», who writes the posts of the main circle: the sister in a green hijab with a small gold pen. */
+export function KatibaFace({ size = 36, className = '' }: { size?: number; className?: string }) {
+  // team style «Михраб» (06.12.2026): emerald arch, hijab, gold quill badge — see components/TeamFace.tsx
+  return <TeamFace id="katiba" size={size} className={`kt-face ${className}`} />;
 }

@@ -82,18 +82,28 @@ let nudge: Nudge | null = null;
 export const setNudge = (n: Nudge) => { nudge = n; };
 
 /** Server copy of what it needs to compute prayer times: place, method, offsets, time zone, and counts for habit nudges. No habit names or notes. */
-let pings: { k: string; at: number; t: string; pl?: string; d?: string; a?: string; w?: 1 }[] = [];
+let pings: { k: string; at: number; t: string; pl?: string; d?: string; a?: string; w?: 1; m?: 1 }[] = [];
 /** Upcoming reminders the server should send (next 14 days, at most 30): the person's own and those of plans (⏰). */
-export function setPings(list: Ping[] | undefined, plans: PlanRing[] = [], workouts: { k: string; at: number; t: string; w: 1 }[] = [], extra: { k: string; at: number; t: string }[] = []) {
+export function setPings(list: Ping[] | undefined, plans: PlanRing[] = [], workouts: { k: string; at: number; t: string; w: 1 }[] = [], extra: { k: string; at: number; t: string; m?: 1 }[] = []) {
   const now = Date.now();
   const own = (list ?? []).filter((x) => x.at > now - 15 * 60000 && x.at < now + 14 * 864e5).map((x) => ({ k: x.id, at: x.at, t: x.text.slice(0, 160) }));
   const pl = plans.map((x) => ({ k: x.id, at: x.at, t: x.text.slice(0, 160), pl: x.plan, d: x.day, ...(x.prayer ? { a: x.prayer } : {}) }));
-  const ex = extra.filter((x) => x.at > now - 15 * 60000 && x.at < now + 14 * 864e5);
+  const ex = extra.filter((x) => x.at > now - 15 * 60000 && x.at < now + 14 * 864e5).map((x) => ({ ...x, t: x.t.slice(0, 200) }));
   pings = [...own, ...ex, ...pl, ...workouts.slice(0, 7)].sort((a, b) => a.at - b.at).slice(0, 30);
   return pings;
 }
+// «Без звука» in the main circle «Living Muslim»: no pushes of its posts on this phone (api/push-tick.js postPush).
+const COMMON_MUTE = 'lm.commonMute';
+export const commonMuted = () => { try { return localStorage.getItem(COMMON_MUTE) === '1'; } catch { return false; } };
+let lastPrefs: [Settings, ReminderPrefs] | null = null;
+export async function setCommonMuted(on: boolean) {
+  try { if (on) localStorage.setItem(COMMON_MUTE, '1'); else localStorage.removeItem(COMMON_MUTE); } catch { /* */ }
+  if (lastPrefs) await syncPush(...lastPrefs);
+}
 function serverPrefs(s: Settings, p: ReminderPrefs) {
+  lastPrefs = [s, p];
   return {
+    common: !commonMuted(),
     lat: s.lat, lng: s.lng, method: s.method, madhab: s.madhab, offsets: s.offsets ?? {},
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, prayers: p.prayers, before: p.before, muhasaba: p.muhasaba,
     ramadan: rpushOf(p), chat: p.chat !== false, quiet: Boolean(s.quiet), lang: s.lang ?? (/^en\b/i.test(navigator.language) ? 'en' : 'ru'),
@@ -129,4 +139,40 @@ export async function disablePush() {
   if (!sub) return;
   await rpc('lm_push_delete', { p_endpoint: sub.endpoint }).catch(() => {});
   await sub.unsubscribe().catch(() => {});
+}
+
+/**
+ * The owner's phone and the team's pushes (08.12.2026, разбор команды: since 07.12 no push of Хадиджа reached
+ * Ильгиз, his phone's subscription was gone and nothing said so). On every visit to «Штаб» this links a living
+ * subscription of this phone to the team's pushes (hakim_subs), quietly. Returns 'on' (pushes come here),
+ * 'off' (this phone has no subscription: show «Включить»), 'denied' (notifications blocked in the browser's settings),
+ * 'no' (this browser cannot get pushes).
+ */
+export async function ownerPushCheck(call: (fn: string, a: Record<string, unknown>) => Promise<unknown>): Promise<'on' | 'off' | 'denied' | 'no'> {
+  if (!pushSupported()) return 'no';
+  if (Notification.permission === 'denied') return 'denied';
+  const sub = await currentSubscription().catch(() => null);
+  if (!sub || Notification.permission !== 'granted') return 'off';
+  const linked = Boolean(await call('lm_admin_hakim_has_sub', { p_endpoint: sub.endpoint }).catch(() => true));
+  if (!linked) {
+    // The phone's subscription is not on the server any more (dropped after a 404/410): save it again, then link it.
+    const j = sub.toJSON();
+    await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: lastPrefs ? serverPrefs(...lastPrefs) : {} }).catch(() => {});
+    await call('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: true }).catch(() => {});
+  }
+  return 'on';
+}
+
+/** «Включить» on the owner's banner: ask, subscribe this phone and link it to the team's pushes. '' or an error. */
+export async function ownerPushOn(call: (fn: string, a: Record<string, unknown>) => Promise<unknown>): Promise<string> {
+  if (!pushSupported()) return isIOS() && !isStandalone() ? 'На iPhone пуши работают только из установленного приложения (Поделиться → На экран «Домой»).' : 'Этот браузер не умеет пуши.';
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return 'Телефон не разрешил уведомления. Разреши их для living-muslim.app в настройках браузера.';
+  const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.register('/sw.js'));
+  await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) }));
+  const j = sub.toJSON();
+  await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: lastPrefs ? serverPrefs(...lastPrefs) : {} });
+  const r = await call('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: true }).catch(() => 'err');
+  return r === 'ok' ? '' : 'Подписка есть, но не привязалась к Штабу. Попробуй ещё раз.';
 }

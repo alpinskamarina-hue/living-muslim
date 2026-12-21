@@ -17,6 +17,10 @@ import { canRate, lockedBy, opensAfter, rate, reviewsOf, starsText, suggestCours
 import { currentCircle, isCloud, kindOf, myCircles, switchCircle } from '../cloud';
 import { addDays, plural } from '../dates';
 import { track, trackOnce } from '../usage';
+import { ShareBtn } from './SvcShare';
+import { courseSpec } from './SvcSpecs';
+import { LmCard, OwnCourse } from './OwnCourse';
+import { lmOf } from '../ownCourse';
 
 interface Props {
   state: AppState;
@@ -26,29 +30,49 @@ interface Props {
   onFinish: (m: Mark) => void;
   /** Course id to open right away (from a goal, the day plan or a shared link). */
   open?: string;
+  /** On the courses' own pages (/courses, /course/<id>). */
+  page?: CoursePage;
+  /** Category to show first (from «Языки» → Видео). */
+  cat?: VideoCat;
+}
+
+export interface CoursePage {
+  /** Lessons that need signing in first (on the page: all but the first). */
+  locked: (idx: number) => boolean;
+  /** A locked lesson was opened. */
+  onLocked: () => void;
+  /** The open course changed (undefined = the list): the page keeps its address in step. */
+  onRoute: (id?: string) => void;
 }
 
 type QuizKey = number | 'f';
 type View =
   | { page: 'home' } | { page: 'item'; item: VideoItem } | { page: 'play'; item: VideoItem; idx: number } | { page: 'add' }
-  | { page: 'quiz'; item: VideoItem; k: QuizKey } | { page: 'cert'; item: VideoItem } | { page: 'notes'; item: VideoItem };
+  | { page: 'quiz'; item: VideoItem; k: QuizKey } | { page: 'cert'; item: VideoItem } | { page: 'notes'; item: VideoItem }
+  | { page: 'own'; item: VideoItem; i?: number };
 
 const MAIN: VideoCat[] = ['faith', 'biz', 'mind'];
 const SPHERE: Record<VideoCat, Sphere> = { faith: 'faith', biz: 'biz', mind: 'mind', body: 'body', food: 'food', family: 'family', lang: 'mind' };
 const today = () => dayKey(new Date());
 const myName = (s: AppState) => { const n = cachedProfile()?.nick; return n ? `@${n}` : (s.settings.name ?? '').trim(); };
 /** Who shared the course link, when the page was opened with ?course=…&by=… */
-const sharedBy = (id: string) => { try { const q = new URLSearchParams(location.search); return q.get('course') === id ? (q.get('by') ?? '').replace(/[^\w.-]/g, '').slice(0, 30) : ''; } catch { return ''; } };
+const sharedBy = (id: string) => {
+  try {
+    const q = new URLSearchParams(location.search);
+    const here = q.get('course') === id || location.pathname.replace(/\/$/, '').endsWith(`/course/${id}`);
+    return here ? (q.get('by') ?? '').replace(/[^\w.-]/g, '').slice(0, 30) : '';
+  } catch { return ''; }
+};
 
-export function Videos({ state, update, habitName, onExit, onFinish, open }: Props) {
+export function Videos({ state, update, habitName, onExit, onFinish, open, page, cat: cat0 }: Props) {
   const vs = state.videos ?? emptyVideos();
   const setVs = (fn: (v: VideoState) => VideoState) => update((s) => ({ ...s, videos: fn(s.videos ?? emptyVideos()) }));
   const find = (id?: string) => (id ? [...vs.mine, ...catalog()].find((x) => x.id === id) : undefined);
   const [view, setView] = useState<View>(() => {
     const it = find(open);
-    return it ? (it.kind === 'list' ? { page: 'item', item: it } : { page: 'play', item: it, idx: 0 }) : { page: 'home' };
+    return it ? (it.kind === 'lm' ? { page: 'own', item: it } : it.kind === 'list' ? { page: 'item', item: it } : { page: 'play', item: it, idx: 0 }) : { page: 'home' };
   });
-  const [cat, setCat] = useState<VideoCat | 'all'>('all');
+  const [cat, setCat] = useState<VideoCat | 'all'>(cat0 ?? 'all');
   const [more, setMore] = useState(false);
   const [, setTick] = useState(0);
   const stats = useStats();
@@ -57,10 +81,15 @@ export function Videos({ state, update, habitName, onExit, onFinish, open }: Pro
       if (!ch) return;
       setTick((n) => n + 1);
       // A shared link to a course the owner added: it is known only once the list has loaded.
-      setView((v) => { const it = v.page === 'home' ? find(open) : undefined; return it ? { page: 'item', item: it } : v; });
+      setView((v) => { const it = v.page === 'home' ? find(open) : undefined; return it ? (it.kind === 'lm' ? { page: 'own', item: it } : { page: 'item', item: it }) : v; });
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
+  const go = (v: View) => {
+    if (v.page === 'play' && page?.locked(v.idx)) { page.onLocked(); return; }
+    setView(v); window.scrollTo(0, 0);
+  };
+  const routeId = view.page === 'home' || view.page === 'add' ? undefined : view.item.id;
+  useEffect(() => { page?.onRoute(routeId); }, [routeId]); // eslint-disable-line react-hooks/exhaustive-deps
   // Content can change in the owner's list; always show the fresh copy of the open course.
   const fresh = (it: VideoItem) => find(it.id) ?? it;
 
@@ -75,11 +104,15 @@ export function Videos({ state, update, habitName, onExit, onFinish, open }: Pro
     return st;
   };
 
+  if (view.page === 'own') {
+    const item = fresh(view.item);
+    return <OwnCourse key={item.id} item={item} state={state} vs={vs} setVs={setVs} start={view.i} lockAt={page?.locked} onLocked={page?.onLocked} onBack={() => go({ page: 'home' })} onHabit={(a) => addHabit(item, a)} onWatched={() => onFinish('done')} />;
+  }
   if (view.page === 'add') return <AddVideo onBack={() => go({ page: 'home' })} onAdd={(it) => { setVs((v) => ({ ...v, mine: [it, ...v.mine.filter((x) => x.id !== it.id)] })); go({ page: 'item', item: it }); }} />;
   if (view.page === 'item') {
     const item = fresh(view.item);
     return (
-      <Course item={item} vs={vs} setVs={setVs} by={sharedBy(item.id)} stat={stats[item.id]} onOpenItem={(it) => go({ page: 'item', item: it })} onBack={() => go({ page: 'home' })}
+      <Course item={item} vs={vs} setVs={setVs} by={sharedBy(item.id)} stat={stats[item.id]} lockAt={page?.locked} onOpenItem={(it) => go({ page: 'item', item: it })} onBack={() => go({ page: 'home' })}
         onPlay={(idx) => go({ page: 'play', item, idx })} onQuiz={(k) => go({ page: 'quiz', item, k })}
         onCert={() => go({ page: 'cert', item })} onNotes={() => go({ page: 'notes', item })} />
     );
@@ -106,6 +139,10 @@ export function Videos({ state, update, habitName, onExit, onFinish, open }: Pro
 
   const inCat = (x: VideoItem) => cat === 'all' || x.cat === cat;
   const courses = catalog().filter((x) => x.kind === 'list' && inCat(x));
+  // Our own courses by Муаллим (13.12.2026): faith free, skills €1 (crossed out while everything is free).
+  const own = catalog().filter((x) => x.kind === 'lm' && lmOf(x) && inCat(x));
+  const ownFaith = own.filter((x) => lmOf(x)!.price === 'free');
+  const ownSkill = own.filter((x) => lmOf(x)!.price !== 'free');
   const singles = catalog().filter((x) => x.kind === 'video' && inCat(x));
   const mine = vs.mine.filter(inCat);
   const last = vs.last && findItem(vs.last.item);
@@ -114,7 +151,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open }: Pro
 
   return (
     <div className="page vids">
-      <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Практика")} /></button>
+      {!page && <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Развитие")} /></button>}
       <h1 className="page-h">{_t("Курсы")}</h1>
       <p className="page-sub">{_t("Короткие уроки, заметки, практика и тесты. В конце сертификат, которым можно поделиться.")}</p>
 
@@ -138,9 +175,10 @@ export function Videos({ state, update, habitName, onExit, onFinish, open }: Pro
       {last && vs.last && !vs.doneC?.[last.id] && (
         <button type="button" className="vcont" onClick={() => {
           if (last.kind === 'video') return go({ page: 'play', item: last, idx: 0 });
+          if (last.kind === 'lm') return go({ page: 'own', item: last, i: Math.max(0, (lmOf(last)?.lessons ?? []).findIndex((l) => `${last.id}:${l.id}` === vs.last!.v)) });
           lessons(last).then((l) => go({ page: 'play', item: last, idx: Math.max(0, l.items.findIndex((x) => x.id === vs.last!.v)) })).catch(() => go({ page: 'item', item: last }));
         }}>
-          <span className="vth" style={{ backgroundImage: `url(${thumb(vs.last.v)})` }}>
+          <span className="vth" style={{ backgroundImage: `url(${last.kind === 'lm' ? lmOf(last)?.lessons?.[0]?.video?.poster || '' : thumb(vs.last.v)})` }}>
             <i className="vplay">▶</i>
             {lastPos?.d ? <i className="vbar" style={{ width: `${Math.min(100, (lastPos.t / lastPos.d) * 100)}%` }} /> : null}
           </span>
@@ -148,7 +186,9 @@ export function Videos({ state, update, habitName, onExit, onFinish, open }: Pro
         </button>
       )}
 
-      {courses.length > 0 && <h3 className="vh">{_t("Курсы")}</h3>}
+      {ownFaith.length > 0 && <><h3 className="vh">{_t("Вера · бесплатно")}</h3><div className="vgrid">{ownFaith.map((x) => <LmCard key={x.id} item={x} vs={vs} onClick={() => go({ page: 'own', item: x })} />)}</div></>}
+      {ownSkill.length > 0 && <><h3 className="vh">{_t("Навыки · €1")}</h3><div className="vgrid">{ownSkill.map((x) => <LmCard key={x.id} item={x} vs={vs} onClick={() => go({ page: 'own', item: x })} />)}</div></>}
+      {courses.length > 0 && <h3 className="vh">{own.length ? _t("С YouTube · бесплатно") : _t("Курсы")}</h3>}
       <div className="vgrid">{courses.map((x) => <Card key={x.id} item={x} vs={vs} stat={stats[x.id]} onClick={() => go({ page: 'item', item: x })} />)}</div>
 
       {singles.length > 0 && <h3 className="vh">{_t("Отдельные видео")}</h3>}
@@ -219,8 +259,8 @@ function useLessons(item: VideoItem) {
   return { data, err };
 }
 
-function Course({ item, vs, setVs, by, stat, onOpenItem, onBack, onPlay, onQuiz, onCert, onNotes }: {
-  item: VideoItem; vs: VideoState; setVs: (fn: (v: VideoState) => VideoState) => void; by: string; stat?: CStat; onOpenItem: (it: VideoItem) => void;
+function Course({ item, vs, setVs, by, stat, lockAt, onOpenItem, onBack, onPlay, onQuiz, onCert, onNotes }: {
+  item: VideoItem; vs: VideoState; setVs: (fn: (v: VideoState) => VideoState) => void; by: string; stat?: CStat; lockAt?: (i: number) => boolean; onOpenItem: (it: VideoItem) => void;
   onBack: () => void; onPlay: (i: number) => void; onQuiz: (k: QuizKey) => void; onCert: () => void; onNotes: () => void;
 }) {
   const { data, err } = useLessons(item);
@@ -258,10 +298,7 @@ function Course({ item, vs, setVs, by, stat, onOpenItem, onBack, onPlay, onQuiz,
     : n.kind === 'final' ? _t("Итоговый тест") : _t("Пересмотреть");
   const main = () => (n.kind === 'lesson' ? play(n.idx) : n.kind === 'quiz' ? quiz(n.m) : n.kind === 'final' ? quiz('f') : play(0));
   const tests = cv.mods.filter((m) => m.quiz).length + (cv.final.length ? 1 : 0);
-  const share = async () => {
-    const r = await shareText(_t("Курс «{0}» в Living Muslim: короткие уроки, практика и тесты.", item.title), courseLink(item.id, cachedProfile()?.nick ?? undefined));
-    setMsg(r === 'copied' ? _t("Ссылка скопирована") : '');
-  };
+  const nick = cachedProfile()?.nick;
   const quizSub = (m: (typeof cv.mods)[number]) => m.score === undefined ? (m.allDone ? _t("можно сдавать") : _t("после уроков модуля"))
     : m.passed ? _t("сдан, {0}%", m.score) : _t("{0}%, нужно {1}%. Можно пересдать", m.score, PASS);
 
@@ -288,6 +325,7 @@ function Course({ item, vs, setVs, by, stat, onOpenItem, onBack, onPlay, onQuiz,
       {cv.complete ? (
         <button type="button" className="cs-cert" onClick={onCert}><i aria-hidden="true"><Ic e="🏅" /></i><span><b>{_t("Курс пройден")}</b><small>{_t("Открыть сертификат и поделиться")}</small></span></button>
       ) : items.length > 0 && !needs && <button type="button" className="pri-btn big-btn" onClick={main}>{mainLabel}</button>}
+      {lockAt?.(1) && items.length > 1 && <p className="cs-free"><IcT t={_t("✓ Первый урок без входа. Чтобы продолжить и сохранить прогресс, войди. Это бесплатно.")} /></p>}
       {!needs && !item.mine && items.length > 1 && isCloud && myCircles().length > 0 && !cv.complete && (
         <button type="button" className="ghost-btn cs-withc" onClick={() => setWithC(true)}><IcT t={_t("👥 Пройти с кругом")} /></button>
       )}
@@ -304,7 +342,7 @@ function Course({ item, vs, setVs, by, stat, onOpenItem, onBack, onPlay, onQuiz,
               const isNext = n.kind === 'lesson' && n.idx === i;
               return (
                 <button key={x.id} type="button" className={`vl${p?.done ? ' d' : ''}${isNext ? ' n' : ''}`} disabled={Boolean(needs)} onClick={() => play(i)}>
-                  <i>{p?.done ? '✓' : i + 1}</i>
+                  <i>{p?.done ? '✓' : lockAt?.(i) ? <Ic e="🔒" /> : i + 1}</i>
                   <span><b>{x.title}</b><small>{x.seconds ? dur(x.seconds) : ''}{p && !p.done && p.t > 5 ? _t(" · остановился на {0}", dur(Math.floor(p.t))) : ''}{vs.notes[x.id]?.trim() ? _t(" · есть заметка") : ''}</small></span>
                 </button>
               );
@@ -329,12 +367,12 @@ function Course({ item, vs, setVs, by, stat, onOpenItem, onBack, onPlay, onQuiz,
 
       <div className="cs-row">
         <button type="button" className="ghost-btn" onClick={onNotes}>{_t("Мой конспект")}</button>
-        {!item.mine && <button type="button" className="ghost-btn" onClick={share}>{_t("Поделиться курсом")}</button>}
+        {!item.mine && <ShareBtn ghost label={_t("Позвать друга на курс")} spec={{ ...courseSpec(item.id, item.title, items.length || undefined), q: nick ? { by: nick } : undefined }} />}
       </div>
       {msg && <p className="tiny">{msg}</p>}
       {!item.mine && cv.complete && <RateBox item={item} vs={vs} setVs={setVs} />}
       {!item.mine && <Reviews id={item.id} stat={stat} />}
-      <p className="tiny">{_t("Чтобы урок стал привычкой, выбери привычку в Практике, например «Один урок после Иши». Просмотренный урок отметит её сам.")}</p>
+      <p className="tiny">{_t("Чтобы урок стал привычкой, выбери привычку в Развитии, например «Один урок после Иши». Просмотренный урок отметит её сам.")}</p>
       {item.mine && (
         <button type="button" className="link-btn" onClick={() => { if (confirm(_t("Убрать этот курс из «Моё»? Прогресс просмотра сохранится."))) { setVs((v) => ({ ...v, mine: v.mine.filter((m) => m.id !== item.id) })); onBack(); } }}>{_t("Убрать из «Моё»")}</button>
       )}

@@ -1,4 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AiFace } from '../aiLook';
+import { aiName } from '../assistant';
+import { askAssistant } from './Assistant';
+import { dayKey } from '../dates';
 import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
 import { FAQ, FIRST_WEEK, GUIDE, HINTS, type GoTo } from '../guide';
@@ -10,15 +14,35 @@ const ls = {
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
-/** «Первая неделя»: seven small steps on Today, found automatically once done. */
+/** B (03.12): what the assistant says over the next step, and the question it opens her chat with. */
+function stepLine(id: string): { t: string; q: string } {
+  const L: Record<string, { t: string; q: string }> = {
+    prayer: { t: _t("Помолишься, нажми на этот намаз вверху. Это первый шаг из семи, я рядом, если что-то непонятно."), q: _t("Как отмечать намазы в приложении?") },
+    habit: { t: _t("Теперь одна маленькая привычка после намаза. Хочешь, подберём её вместе?"), q: _t("Помоги выбрать первую маленькую привычку") },
+    quran: { t: _t("Открой Коран и прочитай хотя бы один аят с переводом. Подсказать, с какой суры начать?"), q: _t("С какой суры мне начать читать Коран?") },
+    muhasaba: { t: _t("Вечером напиши две строки: что получилось и что завтра. Помочь с первой мухасабой?"), q: _t("Помоги написать первую мухасабу") },
+    circle: { t: _t("Позови близкого в Круг: вместе держаться легче. Подсказать, как позвать?"), q: _t("Как позвать близкого в Круг?") },
+    goal: { t: _t("Поставь одну большую цель на ближайшие месяцы. Помочь её сформулировать?"), q: _t("Помоги поставить первую цель") },
+    remind: { t: _t("Включи напоминания, чтобы не пропускать время намаза. Показать, где это?"), q: _t("Как включить напоминания о намазе?") },
+  };
+  return L[id] ?? { t: '', q: '' };
+}
+
+/** «Первая неделя»: seven small steps on Today, found automatically once done. The assistant leads them (B, 03.12). */
 export function FirstWeek({ state, joined, go }: { state: AppState; joined: boolean; go: (t: GoTo) => void }) {
-  const [hidden, setHidden] = useState(() => ls.get('lm.fw') === 'hide');
+  // After the first-day talk the steps wait until the next day (that talk already covers day one).
+  const [hidden, setHidden] = useState(() => { const v = ls.get('lm.fw') || ''; return v === 'hide' || (v.startsWith('after:') && dayKey(new Date()) <= v.slice(6)); });
   const [open, setOpen] = useState(false);
-  if (hidden) return null;
   const steps = FIRST_WEEK.map((s) => ({ ...s, ok: s.done(state, joined) }));
   const n = steps.filter((s) => s.ok).length;
+  // A step just done: she says «МашаАллах» once.
+  const [praise] = useState(() => { const was = Number(ls.get('lm.fw.n') ?? -1); return was >= 0 && n > was; });
+  useEffect(() => { ls.set('lm.fw.n', String(n)); }, [n]);
+  if (hidden) return null;
   if (n === steps.length) return null;
   const next = steps.find((s) => !s.ok)!;
+  const line = stepLine(next.id);
+  const name = aiName(state.settings);
   const hide = () => { ls.set('lm.fw', 'hide'); setHidden(true); };
   return (
     <div className="fw">
@@ -30,6 +54,13 @@ export function FirstWeek({ state, joined, go }: { state: AppState; joined: bool
         <button type="button" className="fw-x" onClick={hide} aria-label={_t("Скрыть")}>×</button>
       </div>
       <span className="fw-bar"><i style={{ width: `${(n / steps.length) * 100}%` }} /></span>
+      {line.t && state.settings.aiFab !== false && (
+        <div className="fw-say">
+          <AiFace s={state.settings} size={30} />
+          <span><b>{name}:</b> {praise ? `${_t("МашаАллах, шаг сделан!")} ` : ''}{line.t}<br />
+            <button type="button" onClick={() => askAssistant(line.q)}>{name === _t("Помощник") ? _t("Спросить помощника") : _t("Спросить: {0}", name)}</button></span>
+        </div>
+      )}
       {!open && (
         <button type="button" className="fw-step next" onClick={() => go(next.go)}>
           <i />

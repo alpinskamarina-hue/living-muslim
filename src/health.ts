@@ -130,6 +130,46 @@ export const WORKOUTS: Workout[] = [
       { n: _t("Ходьба"), hint: _t("Спокойно, 1–2 минуты"), sec: 90, p: 'walk' },
     ],
   },
+  // 13.12.2026, for the plans of «Личный тренер»: cardio, core, legs and a calm stretch before sleep (same photos).
+  {
+    id: 'cardio', title: _t("Кардио дома без прыжков"), sub: _t("Пульс вверх, соседям тихо"), rest: 15, rounds: 3,
+    ex: [
+      { n: _t("Шаг на месте с высоким коленом"), hint: _t("Руки работают, корпус прямой"), sec: 40, p: 'walk' },
+      { n: _t("Скалолаз"), hint: _t("Медленно, если тяжело; таз не поднимай"), sec: 30, p: 'climber' },
+      { n: _t("Приседания"), hint: _t("Спина прямая, вес на пятках"), sec: 40, p: 'squat' },
+      { n: _t("Выпады назад"), hint: _t("Попеременно, колено над стопой"), sec: 40, p: 'lunge' },
+    ],
+  },
+  {
+    id: 'core', title: _t("Пресс и корпус"), sub: _t("Сильная середина, ровная спина"), rest: 15, rounds: 2,
+    ex: [
+      { n: _t("Планка"), hint: _t("Тело одной линией, живот подтянут"), sec: 30, p: 'plank' },
+      { n: _t("Птица-собака"), hint: _t("Рука и противоположная нога, медленно"), sec: 40, p: 'birddog' },
+      { n: _t("Ягодичный мост"), hint: _t("Подними таз, задержись наверху"), sec: 40, p: 'bridge' },
+      { n: _t("Супермен"), hint: _t("Лёжа на животе, подними руки и ноги"), sec: 30, p: 'superman' },
+      { n: _t("Планка на локтях"), hint: _t("Плечи над локтями, не прогибайся"), sec: 30, p: 'plankelbow' },
+    ],
+  },
+  {
+    id: 'legs', title: _t("Ноги и ягодицы"), sub: _t("Сила для лестниц и долгих стояний"), rest: 15, rounds: 2,
+    ex: [
+      { n: _t("Приседания"), hint: _t("Колени смотрят туда же, куда носки"), sec: 45, p: 'squat' },
+      { n: _t("Выпады назад"), hint: _t("Попеременно, корпус прямой"), sec: 45, p: 'lunge' },
+      { n: _t("Ягодичный мост"), hint: _t("Пятки ближе к тазу"), sec: 40, p: 'bridge' },
+      { n: _t("Стульчик у стены"), hint: _t("Бёдра параллельно полу, дыши"), sec: 30, p: 'chair' },
+      { n: _t("Подъёмы на носки"), hint: _t("Медленно вверх и вниз"), sec: 40, p: 'calf' },
+    ],
+  },
+  {
+    id: 'stretch', title: _t("Растяжка перед сном"), sub: _t("Спокойно, с дыханием"), rest: 5, rounds: 1,
+    ex: [
+      { n: _t("Дыхание лёжа"), hint: _t("Вдох носом на 4, выдох на 6"), sec: 60, p: 'breathlie' },
+      { n: _t("Колени к груди"), hint: _t("Обними колени, расслабь поясницу"), sec: 45, p: 'kneeschest' },
+      { n: _t("Скручивания лёжа"), hint: _t("Колени в сторону, плечи на полу"), sec: 60, p: 'twist' },
+      { n: _t("Поза ребёнка"), hint: _t("Сядь на пятки, руки вперёд"), sec: 60, p: 'child' },
+      { n: _t("Бабочка"), hint: _t("Стопы вместе, колени мягко вниз"), sec: 45, p: 'butterfly' },
+    ],
+  },
 ];
 
 // ───── Workouts v2: own workouts, the week, the streak in weeks, extra kcal ─────
@@ -147,7 +187,7 @@ export const WTYPES: { id: string; ic: string; n: string; k: [number, number, nu
 ];
 export const LEVELS = [_t("Легко"), _t("Средне"), _t("Тяжело")];
 /** Timer workouts: how hard they are, for kcal. */
-const TIMER_LVL: Record<string, 1 | 2 | 3> = { morning: 1, back: 1, strength: 2, 'sis-strength': 2 };
+const TIMER_LVL: Record<string, 1 | 2 | 3> = { morning: 1, back: 1, strength: 2, 'sis-strength': 2, cardio: 2, core: 2, legs: 2, stretch: 1 };
 
 export const workoutMin = (w: Workout) => Math.round((w.rounds * w.ex.reduce((a, e) => a + e.sec + w.rest, 0)) / 60);
 

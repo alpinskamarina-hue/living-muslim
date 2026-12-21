@@ -36,8 +36,23 @@ section { padding: 84px 0; }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; color: var(--warm); }
 .brand { display: flex; gap: 10px; align-items: center; font-weight: 800; letter-spacing: .3px; }
 .brand svg { width: 46px; height: 29px; }
-.lang button { background: none; border: 1px solid rgba(241,232,216,.3); color: var(--warm); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin-left: 6px; }
-.lang button.on { background: rgba(241,232,216,.15); }
+/* Language flags (RU / EN) with a light waving animation */
+.lflags { display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 999px; background: rgba(246,236,212,.12); border: 1px solid rgba(246,236,212,.28); }
+.lflags.light { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.12); }
+.lf { position: relative; display: block; flex: none; width: 27px; height: 19px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; background: #ddd; opacity: .5; filter: saturate(.55); transform: scale(.86); transition: opacity .25s, filter .25s, transform .35s cubic-bezier(.3,1.6,.5,1), box-shadow .25s; -webkit-tap-highlight-color: transparent; text-decoration: none; }
+.lf svg { display: block; width: 100%; height: 100%; transform-origin: 0 50%; }
+.lf::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0,0,0,.22); pointer-events: none; }
+.lf::before { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; width: 300%; z-index: 1; pointer-events: none; opacity: 0; background: repeating-linear-gradient(100deg, rgba(255,255,255,0) 0, rgba(255,255,255,.34) 9%, rgba(255,255,255,0) 17%, rgba(0,0,0,.16) 25%, rgba(255,255,255,0) 33.333%); }
+.lf:hover, .lf:focus-visible { opacity: .85; filter: none; transform: scale(.94); }
+.lf:focus-visible { outline: 2px solid #E0B45C; outline-offset: 2px; }
+html[data-l="ru"] .lf[data-lf="ru"], html[data-l="en"] .lf[data-lf="en"], .lf.on { opacity: 1; filter: none; transform: scale(1.06); box-shadow: 0 0 0 2px #E0B45C, 0 2px 7px rgba(0,0,0,.3); cursor: default; }
+html[data-l="ru"] .lf[data-lf="ru"]::before, html[data-l="en"] .lf[data-lf="en"]::before, .lf.on::before { opacity: 1; animation: lf-wave 2.6s linear infinite; }
+html[data-l="ru"] .lf[data-lf="ru"] svg, html[data-l="en"] .lf[data-lf="en"] svg, .lf.on svg { animation: lf-flutter 2.6s ease-in-out infinite; }
+.lf.pop { animation: lf-pop .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes lf-wave { to { transform: translateX(33.333%); } }
+@keyframes lf-flutter { 0%, 100% { transform: scale(1.08) skewY(0); } 50% { transform: scale(1.08) skewY(-3deg) translateY(.6px); } }
+@keyframes lf-pop { 0% { transform: scale(.7) rotate(-8deg); } 60% { transform: scale(1.25) rotate(3deg); } 100% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .lf::before, .lf svg, .lf.pop { animation: none !important; } }
 
 /* hero */
 .hero { position: relative; color: var(--warm); background: radial-gradient(120% 80% at 75% 0%, #1f5a40 0%, #0f3a28 45%, #0b2219 100%); padding: 130px 0 150px; overflow: hidden; }
@@ -201,6 +216,15 @@ button.send { background: var(--emerald); color: #fff; border: 0; border-radius:
 .chk input { width: auto; margin-top: 3px; }
 .msg { margin: 0; font-weight: 700; color: var(--emerald-2); }
 .msg.err { color: var(--terra); }
+.via-l { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-bottom: -6px; }
+.via { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.via label { position: relative; }
+.via input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.via span { display: block; text-align: center; padding: 11px 6px; border-radius: 999px; border: 1px solid var(--sand); background: var(--bg); color: var(--ink); font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.via input:checked + span { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+.via input:focus-visible + span { outline: 2px solid var(--brass-2); outline-offset: 2px; }
+.via-n { margin: -6px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.deck-dl { justify-self: start; background: var(--brass-2); color: #22180a; font-weight: 800; text-decoration: none; padding: 12px 20px; border-radius: 999px; }
 .direct { display: grid; gap: 10px; margin: 0 0 8px; max-width: 360px; }
 .direct a { display: flex; gap: 12px; align-items: center; text-decoration: none; background: var(--card); border: 1px solid var(--sand); border-radius: 16px; padding: 12px 16px; }
 .direct svg { width: 26px; height: 26px; color: var(--emerald-2); flex: none; }
@@ -218,7 +242,7 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
   .kpis { grid-template-columns: 1fr 1fr; }
   .three, .grid3 { grid-template-columns: 1fr; }
   .plans { grid-template-columns: 1fr 1fr; }
-  .plans .plan.ultra { grid-column: span 2; }
+  .plans .plan.ultra, .plans .plan.pro, .plans .plan:last-child { grid-column: span 2; }
   .road { grid-template-columns: 1fr 1fr; row-gap: 28px; }
   .road::before { display: none; }
   .row2 { grid-template-columns: 1fr; }
@@ -238,7 +262,7 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
 
 <div class="top"><div class="wrap">
   <span class="brand"><svg viewBox="0 0 160 100"><path d="M6 72 H44 A18 18 0 0 1 80 72 H90 L97 16 L104 72 H120 L126 62 L132 72 H144" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="152" cy="72" r="7" fill="#E0B45C"/></svg>Living Muslim</span>
-  <span class="lang"><button data-set="ru" class="on">RU</button><button data-set="en">EN</button></span>
+  <span class="lflags" style="margin-left:auto" role="group" aria-label="Язык · Language"><button type="button" class="lf" data-lf="ru" data-set="ru" aria-label="Русский" title="Русский"><svg viewBox="0 0 9 6" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg></button><button type="button" class="lf" data-lf="en" data-set="en" aria-label="English" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="lfT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#lfT)" d="M0 0l60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></button></span>
 </div></div>
 
 <header class="hero">
@@ -334,16 +358,16 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
 
 <section><div class="wrap">
   <div class="eyebrow"><span lang="ru">Модель дохода</span><span lang="en">Business model</span></div>
-  <h2><span lang="ru">Поклонение бесплатно навсегда, рост — по подписке</span><span lang="en">Worship free forever, growth by subscription</span></h2>
-  <p class="sub"><span lang="ru">Намаз, Коран, Рамадан и садака никогда не будут платными. Платят за больше привычек, кругов и личного помощника.</span><span lang="en">Prayer, Quran, Ramadan and sadaqah will never be paid. People pay for more habits, circles and a personal assistant.</span></p>
+  <h2><span lang="ru">Поклонение бесплатно навсегда, удобство — отдельными сервисами</span><span lang="en">Worship free forever, extras as separate services</span></h2>
+  <p class="sub"><span lang="ru">Намаз, Коран, Рамадан, закят и садака никогда не будут платными. Платят за отдельные мини-приложения: языки, питание, книги с ИИ, никах, умру и личного наставника. У каждого 3 дня бесплатно.</span><span lang="en">Prayer, Quran, Ramadan, zakat and sadaqah will never be paid. People pay for separate mini-apps: languages, food, books with AI, nikah, umrah and a personal mentor. Each has 3 free days.</span></p>
   <div class="plans">
-    <div class="plan"><span class="tag" lang="ru">Начало</span><span class="tag" lang="en">Start</span><span class="nm">Free</span><div class="p">€0</div><small lang="ru">навсегда</small><small lang="en">forever</small><ul lang="ru"><li>3 привычки, круга, цели</li><li>Всё поклонение</li></ul><ul lang="en"><li>3 habits, circles, goals</li><li>All worship tools</li></ul></div>
-    <div class="plan pro"><span class="tag" lang="ru">Основной</span><span class="tag" lang="en">Main</span><span class="nm">Pro</span><div class="p">€3.99</div><small lang="ru">в месяц · €29.99 в год</small><small lang="en">a month · €29.99 a year</small><ul lang="ru"><li>5 привычек, 20 кругов</li><li>Книги и курсы без лимита</li><li>3 совета помощника в день</li></ul><ul lang="en"><li>5 habits, 20 circles</li><li>Unlimited books and courses</li><li>3 assistant tips a day</li></ul></div>
-    <div class="plan ultra"><span class="tag" lang="ru">Личный помощник</span><span class="tag" lang="en">Personal assistant</span><span class="nm">Ultra</span><div class="p">€19.99</div><small lang="ru">в месяц · €149 в год</small><small lang="en">a month · €149 a year</small><ul lang="ru"><li>1 Умра в год (Umrah Pass)</li><li>Помощник без ограничений</li><li>Помнит цели и историю</li><li>Наставник по учёбе и в круге</li><li>Свой характер помощника</li></ul><ul lang="en"><li>1 Umrah a year (Umrah Pass)</li><li>Unlimited assistant</li><li>Remembers goals and history</li><li>Tutor, also in circles</li><li>Its own character</li></ul></div>
-    <div class="plan"><span class="tag" lang="ru">Для дома</span><span class="tag" lang="en">For the home</span><span class="nm">Family</span><div class="p">€44.99</div><small lang="ru">в год, на всю семью</small><small lang="en">a year, whole family</small><ul lang="ru"><li>Pro для всех</li><li>Детский Рамадан</li></ul><ul lang="en"><li>Pro for everyone</li><li>Kids’ Ramadan</li></ul></div>
-    <div class="plan"><span class="tag" lang="ru">Разово</span><span class="tag" lang="en">One-off</span><span class="nm">Umrah Pass</span><div class="p">€10</div><small lang="ru">с человека · группа от €30</small><small lang="en">per person · groups from €30</small><ul lang="ru"><li>Гид и план поездки</li><li>Групповой режим</li></ul><ul lang="en"><li>Guide and trip plan</li><li>Group mode</li></ul></div>
+    <div class="plan"><span class="tag" lang="ru">Для веры</span><span class="tag" lang="en">For faith</span><span class="nm">Free</span><div class="p">€0</div><small lang="ru">навсегда</small><small lang="en">forever</small><ul lang="ru"><li>Намаз, кибла, мечети</li><li>Коран, азкары, Рамадан</li><li>Закят, садака, хутба</li><li>Привычки, цели, круги</li></ul><ul lang="en"><li>Prayer, qibla, mosques</li><li>Quran, adhkar, Ramadan</li><li>Zakat, sadaqah, khutbah</li><li>Habits, goals, circles</li></ul></div>
+    <div class="plan"><span class="tag" lang="ru">По одному</span><span class="tag" lang="en">One by one</span><span class="nm" lang="ru">Мини-приложения</span><span class="nm" lang="en">Mini-apps</span><div class="p">€{{P:books:m}}–{{P:arabic:m}}</div><small lang="ru">в месяц за сервис</small><small lang="en">a month per service</small><ul lang="ru"><li>Арабский, Английский, Питание · €{{P:arabic:m}}</li><li>Книги с ИИ, Тренировки, Никах · €{{P:books:m}}</li><li>Umrah Pass · €{{P:umrah:once}} разово</li></ul><ul lang="en"><li>Arabic, English, Food · €{{P:arabic:m}}</li><li>Books with AI, Workouts, Nikah · €{{P:books:m}}</li><li>Umrah Pass · €{{P:umrah:once}} one-off</li></ul></div>
+    <div class="plan pro"><span class="tag" lang="ru">Основной</span><span class="tag" lang="en">Main</span><span class="nm" lang="ru">Всё включено</span><span class="nm" lang="en">All inclusive</span><div class="p">€{{P:all:m}}</div><small lang="ru">в месяц · €{{P:all:y}} в год</small><small lang="en">a month · €{{P:all:y}} a year</small><ul lang="ru"><li>Все платные сервисы</li><li>Новые сервисы сразу</li></ul><ul lang="en"><li>Every paid service</li><li>New services included</li></ul></div>
+    <div class="plan ultra"><span class="tag" lang="ru">Личный ИИ</span><span class="tag" lang="en">Personal AI</span><span class="nm" lang="ru">Наставник</span><span class="nm" lang="en">Mentor</span><div class="p">€{{P:mentor:m}}</div><small lang="ru">в месяц · с «Всё включено» €{{P:allm:m}}</small><small lang="en">a month · with All inclusive €{{P:allm:m}}</small><ul lang="ru"><li>Ставит цель и план</li><li>Задание на каждый день</li><li>Разбирает неделю</li><li>Вместо репетитора и тренера</li></ul><ul lang="en"><li>Sets the goal and plan</li><li>A task for every day</li><li>Reviews your week</li><li>Instead of a tutor and coach</li></ul></div>
+    <div class="plan"><span class="tag" lang="ru">Для дома</span><span class="tag" lang="en">For the home</span><span class="nm">Family</span><div class="p">€{{P:family:m}}</div><small lang="ru">в месяц, до {{P:familyN}} человек</small><small lang="en">a month, up to {{P:familyN}} people</small><ul lang="ru"><li>«Всё включено» на семью</li></ul><ul lang="en"><li>All inclusive for the family</li></ul></div>
   </div>
-  <div class="calc"><b>≈ €300 000</b><span><span lang="ru">Пример, не прогноз: 10 000 человек на годовом Pro — это всего 0,02% ядра аудитории. Каждый, кто перейдёт на Ultra, приносит как пять Pro.</span><span lang="en">An example, not a forecast: 10,000 people on yearly Pro is only 0.02% of the core audience. Each Ultra subscriber brings as much as five Pro.</span></span></div>
+  <div class="calc"><b>≈ €800 000</b><span><span lang="ru">Пример, не прогноз: 10 000 человек на годовом «Всё включено» — это всего 0,02% ядра аудитории. Сейчас, во «время первых», оплата выключена: набираем первых пользователей, платежи включим позже.</span><span lang="en">An example, not a forecast: 10,000 people on yearly All inclusive is only 0.02% of the core audience. Right now, in our early days, payments are off: we are gathering the first users and will switch payments on later.</span></span></div>
 </div></section>
 
 <section class="problem"><div class="wrap">
@@ -363,13 +387,13 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
     <div>
       <div class="eyebrow"><span lang="ru">Первый раунд</span><span lang="en">First round</span></div>
       <h2><span lang="ru">Мудараба: инвестор вкладывает деньги, мы — свою жизнь</span><span lang="en">Mudarabah: the investor brings capital, we bring our lives</span></h2>
-      <p class="sub"><span lang="ru">Раунд €100 000 при оценке €200 000 до раунда. Всего инвесторам 33% компании. Оформление — в презентации, которую основатель пришлёт после короткого знакомства.</span><span lang="en">A €100,000 round at a €200,000 pre-round valuation. Investors get 33% of the company in total. Paperwork is in the deck the founder sends after a short introduction.</span></p>
+      <p class="sub"><span lang="ru">Раунд €100 000 при оценке €245 000 до раунда. Всего инвесторам 29% компании. Оформление — в презентации, которую основатель пришлёт после короткого знакомства.</span><span lang="en">A €100,000 round at a €245,000 pre-round valuation. Investors get 29% of the company in total. Paperwork is in the deck the founder sends after a short introduction.</span></p>
       <div class="terms">
         <div class="big"><b><span lang="ru">€100 000</span><span lang="en">€100,000</span></b><span lang="ru">размер раунда</span><span lang="en">round size</span></div>
-        <div class="big"><b><span lang="ru">€200 000</span><span lang="en">€200,000</span></b><span lang="ru">оценка до раунда</span><span lang="en">pre-round valuation</span></div>
-        <div class="big"><b>33%</b><span lang="ru">всего инвесторам</span><span lang="en">to investors in total</span></div>
-        <div><b><span lang="ru">≈ 3,3%</span><span lang="en">≈ 3.3%</span></b><span lang="ru">за €10 000</span><span lang="en">for €10,000</span></div>
-        <div><b><span lang="ru">≈ 1,7%</span><span lang="en">≈ 1.7%</span></b><span lang="ru">минимум €5 000</span><span lang="en">minimum €5,000</span></div>
+        <div class="big"><b><span lang="ru">€245 000</span><span lang="en">€245,000</span></b><span lang="ru">оценка до раунда</span><span lang="en">pre-round valuation</span></div>
+        <div class="big"><b>29%</b><span lang="ru">всего инвесторам</span><span lang="en">to investors in total</span></div>
+        <div><b><span lang="ru">≈ 2,9%</span><span lang="en">≈ 2.9%</span></b><span lang="ru">за €10 000</span><span lang="en">for €10,000</span></div>
+        <div><b><span lang="ru">≈ 1,5%</span><span lang="en">≈ 1.5%</span></b><span lang="ru">минимум €5 000</span><span lang="en">minimum €5,000</span></div>
       </div>
       <div class="mud">
         <div><small><span lang="ru">Инвестор · раб аль-маль</span><span lang="en">Investor · rabb al-mal</span></small><b><span lang="ru">Вкладывает капитал</span><span lang="en">Brings the capital</span></b><p><span lang="ru">Деньги на команду, маркетинг и серверы. Получает свою долю прибыли.</span><span lang="en">Money for the team, marketing and servers. Receives an agreed share of the profit.</span></p><p class="risk"><span lang="ru">Рискует деньгами</span><span lang="en">Risks money</span></p></div>
@@ -400,7 +424,7 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
 <section class="founders" id="founders"><div class="wrap">
   <div class="eyebrow"><span lang="ru">Круг основателей</span><span lang="en">Founders Circle</span></div>
   <h2><span lang="ru">Войдите в круг тех, кто сделал Living Muslim</span><span lang="en">Join the circle of those who made Living Muslim</span></h2>
-  <p class="sub"><span lang="ru">Вы помогаете собрать приложение и получаете награду за каждый намаз, совершённый с его помощью. А ещё привилегии, по уровню: Pro, имя на стене основателей, именной сертификат.</span><span lang="en">You help build the app and receive reward for every prayer performed with its help. Plus privileges by level: Pro, your name on the wall of founders, a named certificate.</span></p>
+  <p class="sub"><span lang="ru">Вы помогаете собрать приложение и получаете награду за каждый намаз, совершённый с его помощью. А ещё привилегии, по уровню: «Всё включено», имя на стене основателей, именной сертификат.</span><span lang="en">You help build the app and receive reward for every prayer performed with its help. Plus privileges by level: All inclusive, your name on the wall of founders, a named certificate.</span></p>
   <div class="fd-prog" id="fd-prog" hidden><div class="l"><span><b id="fd-sum">€0</b> <span lang="ru">из €20 000</span><span lang="en">of €20,000</span></span><span><span id="fd-n">0</span> <span lang="ru">в круге</span><span lang="en">in the circle</span></span></div><i id="fd-bar"></i></div>
   <p class="fd-cta"><a class="btn" href="/app/?founder=mine"><span lang="ru">Войти в круг</span><span lang="en">Join the circle</span></a> <span class="fd-note"><span lang="ru">Уровни и привилегии показаны в приложении: Профиль → Круг основателей.</span><span lang="en">Levels and privileges are shown in the app: Profile → Founders Circle.</span></span></p>
   <div class="wall" id="fd-wall"><span class="empty"><span lang="ru">Первые имена появятся здесь. Пусть первым будет ваше.</span><span lang="en">The first names will appear here. Let yours be the first.</span></span></div>
@@ -411,7 +435,7 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
   <div>
     <div class="eyebrow"><span lang="ru">Знакомство</span><span lang="en">Get in touch</span></div>
     <h2><span lang="ru">Запросить презентацию</span><span lang="en">Request the deck</span></h2>
-    <p class="sub"><span lang="ru">Оставьте почту — презентация для инвесторов сразу придёт вам на почту, а основатель свяжется лично и ответит на вопросы.</span><span lang="en">Leave your email and the investor presentation will arrive in your inbox right away; the founder will then reach out personally and answer questions.</span></p>
+    <p class="sub"><span lang="ru">Имя и удобный способ связи: презентация откроется сразу, а основатель напишет лично и ответит на вопросы.</span><span lang="en">Your name and the easiest way to reach you: the deck opens right away, and the founder will write to you personally to answer questions.</span></p>
     <div class="direct">
       <a href="https://wa.me/359885282094" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-2.9-1-4.8-3.9-5-4.1-.1-.2-1.2-1.6-1.2-3s.7-2.2 1-2.5c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.5z"/></svg><span><small lang="ru">WhatsApp</small><small lang="en">WhatsApp</small><b>+359 88 528 2094</b></span></a>
       <a href="/app/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg><span><small lang="ru">Ник в приложении</small><small lang="en">Nick in the app</small><b>@ilgiz_yusupov</b></span></a>
@@ -419,27 +443,28 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
     <div class="dua"><span lang="ru">Пусть Аллах сделает это дело благословенным для каждого, кто в нём участвует.</span><span lang="en">May Allah make this work blessed for everyone who takes part in it.</span></div>
   </div>
   <form id="lead">
-    <div class="row2">
-      <label><span lang="ru">Имя</span><span lang="en">Name</span><input name="name" maxlength="60" required></label>
-      <label><span lang="ru">Почта</span><span lang="en">Email</span><input name="email" type="email" maxlength="120" autocomplete="email" required></label>
+    <label><span lang="ru">Имя</span><span lang="en">Name</span><input name="name" maxlength="60" autocomplete="given-name" required></label>
+    <div class="via-l"><span lang="ru">Как с вами связаться</span><span lang="en">How to reach you</span></div>
+    <div class="via" role="radiogroup">
+      <label><input type="radio" name="via" value="tg" checked><span>Telegram</span></label>
+      <label><input type="radio" name="via" value="wa"><span>WhatsApp</span></label>
+      <label><input type="radio" name="via" value="email"><span>E-mail</span></label>
     </div>
-    <div class="row2">
-      <label><span lang="ru">Телефон или WhatsApp</span><span lang="en">Phone or WhatsApp</span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
-      <label><span lang="ru">Страна</span><span lang="en">Country</span><input name="country" maxlength="60"></label>
-    </div>
-    <label><span lang="ru">Интересующая сумма</span><span lang="en">Amount of interest</span><select name="amount"><option>€5 000 – 10 000</option><option>€10 000 – 25 000</option><option>€25 000 – 50 000</option><option>€50 000+</option></select></label>
+    <label><span class="via-k"></span><input name="contact" maxlength="120" required></label>
+    <p class="via-n" id="via-n"></p>
     <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
-    <label><span lang="ru">Пара слов о вас</span><span lang="en">A few words about you</span><textarea name="about" rows="3" maxlength="1000"></textarea></label>
     <label class="chk"><input type="checkbox" required><span lang="ru">Согласен, чтобы со мной связались по поводу участия в проекте</span><span lang="en">I agree to be contacted about joining the project</span></label>
-    <button class="send"><span lang="ru">Отправить</span><span lang="en">Send</span></button>
+    <button class="send"><span lang="ru">Получить презентацию</span><span lang="en">Get the deck</span></button>
     <p class="msg" id="lead-msg" hidden></p>
+    <a class="deck-dl" id="deck-dl" href="/investors/LivingMuslim-deck-q7m4x2.pdf" target="_blank" rel="noopener" hidden><span lang="ru">Открыть презентацию (PDF)</span><span lang="en">Open the deck (PDF)</span></a>
   </form>
 </div></section>
 
 <footer><div class="wrap"><div class="disc">
   <p lang="ru"><b>Важно.</b> Эта страница не является публичной офертой, предложением ценных бумаг или инвестиционной рекомендацией. Условия участия обсуждаются индивидуально и оформляются по законодательству Республики Болгария. Инвестиции в ранний проект связаны с высоким риском, включая полную потерю вложений. Приведённые цифры — оценки и примеры, а не прогноз доходности. Награда за благое дело — у Аллаха, мы её не обещаем и не гарантируем.</p>
   <p lang="en"><b>Important.</b> This page is not a public offer, an offer of securities or investment advice. Terms are discussed individually and documented under the laws of the Republic of Bulgaria. Early-stage investments carry high risk, including total loss. Figures shown are estimates and examples, not a forecast of returns. The reward for a good deed is with Allah; we neither promise nor guarantee it.</p>
-  <p>© 2026 Living Muslim · <a href="/privacy.html">Privacy</a> · <a href="/?home">living-muslim</a></p>
+  <p>© 2026 Living Muslim · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/contacts">Contacts</a> · <a href="mailto:admin@living-muslim.app">admin@living-muslim.app</a> · <a href="/?home">living-muslim</a></p>
+  <p>NAVO MOTORS BULGARIA EOOD · EIK 200117125 · Bulgaria</p>
 </div></div></footer>
 
 <script>
@@ -492,6 +517,7 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
   document.documentElement.dataset.l = b.dataset.set; document.documentElement.lang = b.dataset.set;
   document.querySelectorAll('[data-set]').forEach(x => x.classList.toggle('on', x === b));
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
 });
 
 /* «Я не робот» без капчи: невидимая проверка Cloudflare Turnstile. Человек ничего не видит; окошко появляется
@@ -543,23 +569,35 @@ window.lmHuman = (function () {
 (function () {
   var f = document.getElementById('lead'), m = document.getElementById('lead-msg');
   var T = {
-    ru: { ok: 'Спасибо! Презентация отправлена вам на почту (проверьте папку «Спам»). Основатель свяжется с вами в ближайшие дни, иншаАллах.', saved: 'Спасибо! Заявка принята, основатель пришлёт презентацию и свяжется с вами в ближайшие дни, иншаАллах.', err: 'Не получилось отправить. Попробуйте ещё раз чуть позже.' },
-    en: { ok: 'Thank you! The presentation has been sent to your email (check the spam folder). The founder will contact you within a few days, insha’Allah.', saved: 'Thank you! Your request is saved; the founder will send the presentation and contact you within a few days, insha’Allah.', err: 'Could not send. Please try again a little later.' }
+    ru: { ok: 'Спасибо! Презентация отправлена вам на почту (проверьте папку «Спам»), её можно открыть и здесь. Основатель свяжется с вами в ближайшие дни, иншаАллах.', saved: 'Спасибо! Заявка принята. Презентация ниже, основатель напишет вам в ближайшие дни, иншаАллах.', err: 'Не получилось отправить. Проверьте контакт и попробуйте ещё раз.',
+      k: { tg: 'Ник или номер в Telegram', wa: 'Номер WhatsApp', email: 'Почта' }, ph: { tg: '@nickname', wa: '+31 6 1234 5678', email: 'name@mail.com' },
+      n: { tg: 'Основатель напишет вам в Telegram.', wa: 'Основатель напишет вам в WhatsApp.', email: 'Почта нужна только для того, чтобы прислать презентацию.' } },
+    en: { ok: 'Thank you! The deck has been sent to your email (check the spam folder), and you can open it here too. The founder will contact you within a few days, insha’Allah.', saved: 'Thank you! Your request is saved. The deck is below; the founder will write to you within a few days, insha’Allah.', err: 'Could not send. Check the contact and try again.',
+      k: { tg: 'Telegram username or number', wa: 'WhatsApp number', email: 'Email' }, ph: { tg: '@nickname', wa: '+31 6 1234 5678', email: 'name@mail.com' },
+      n: { tg: 'The founder will message you on Telegram.', wa: 'The founder will message you on WhatsApp.', email: 'We need your email only to send you the deck.' } }
   };
+  var c = f.elements.contact, dl = document.getElementById('deck-dl');
+  var lang = function () { return document.documentElement.dataset.l === 'en' ? 'en' : 'ru'; };
+  function via() { var v = (f.querySelector('input[name=via]:checked') || {}).value || 'tg', l = lang();
+    f.querySelector('.via-k').textContent = T[l].k[v]; c.placeholder = T[l].ph[v]; document.getElementById('via-n').textContent = T[l].n[v];
+    c.type = v === 'email' ? 'email' : v === 'wa' ? 'tel' : 'text'; c.autocomplete = v === 'email' ? 'email' : v === 'wa' ? 'tel' : 'off'; }
+  f.addEventListener('change', function (e) { if (e.target.name === 'via') { via(); c.focus(); } });
+  document.querySelectorAll('[data-set]').forEach(function (x) { x.addEventListener('click', function () { setTimeout(via, 0); }); });
+  via();
   f.addEventListener('focusin', function () { window.lmHuman.warm(f); }, { once: true });
   f.addEventListener('submit', function (e) {
     e.preventDefault();
-    var l = document.documentElement.dataset.l === 'en' ? 'en' : 'ru', d = new FormData(f), b = f.querySelector('button');
+    var l = lang(), d = new FormData(f), b = f.querySelector('button'), v = d.get('via') || 'tg', ct = String(d.get('contact') || '').trim();
     b.disabled = true;
     window.lmHuman.token(f).then(function (ts) {
       return fetch('/api/invest?op=lead', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: d.get('name'), email: d.get('email'), phone: d.get('phone'), country: d.get('country'), amount: d.get('amount'), about: d.get('about'), website: d.get('website'), lang: l, ts: ts }) });
+        body: JSON.stringify({ name: d.get('name'), via: v, contact: ct, email: v === 'email' ? ct : '', website: d.get('website'), lang: l, ts: ts }) });
     })
       .then(function (r) { return r.ok ? r.json() : false; })
       .then(function (j) {
         var ok = !!(j && j.ok);
         m.hidden = false; m.className = ok ? 'msg' : 'msg err'; m.textContent = ok ? (j.mailed ? T[l].ok : T[l].saved) : T[l].err;
-        if (ok) { f.reset(); f.querySelectorAll('input,select,textarea').forEach(function (x) { x.disabled = true; }); } else b.disabled = false;
+        if (ok) { dl.hidden = false; f.querySelectorAll('input,select,textarea,button').forEach(function (x) { x.disabled = true; }); } else b.disabled = false;
       })
       .catch(function () { m.hidden = false; m.className = 'msg err'; m.textContent = T[l].err; b.disabled = false; });
   });
@@ -595,5 +633,6 @@ window.lmHuman = (function () {
 })();
 </script>
 <script src="/guest-ai.js" data-page="investors" defer></script>
+<script src="/ga.js" defer></script>
 </body>
 </html>

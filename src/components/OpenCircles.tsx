@@ -2,12 +2,16 @@
 // joining, the owner's «Открытый круг» settings with requests, and the newcomer note in an open circle's chat.
 // Server side: supabase/open-circles.sql. Everything stays hidden until that file is run.
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { TeamFace } from './TeamFace';
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { plural } from '../dates';
 import { DAY_AYAHS } from '../ayahs';
-import { usePosts, usePostsReady, postSeen } from '../posts';
-import { PostFeed, PostCard } from './Posts';
+import { usePosts, usePostsReady, postSeen, type Post } from '../posts';
+import { countryOf } from '../places';
+import { PostFeed, PostCard, postText } from './Posts';
+import { commonMuted, setCommonMuted } from '../push';
 import { ensureMe, enterCircle, getProfile, saveProfile, kindOf, cloudMe, signupName, isCloud, type CircleKind } from '../cloud';
 import {
   OPEN_KINDS, openList, openView, openJoin, openAskCancel, openMine, openSet, openAnswer, openMe, useCommon, commonJuz, commonDuaAdd,
@@ -45,12 +49,115 @@ function useGender(sex: '' | 'm' | 'f') {
 
 // ---------- the common circle ----------
 
-/** Posts of the common circle I have not seen yet. */
-function useCommonNew(on: boolean) {
-  const api = usePosts(on, null);
+/** The main circle «Living Muslim», pinned first in «Круги» for everyone: the last post and how many are new. */
+export function CommonRow({ onOpen }: { onOpen: () => void }) {
+  const postsOn = usePostsReady();
+  const { api, fresh } = useCommonNew(postsOn);
+  const last = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden && p.byk !== 'khabar').sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+  const who = last ? (last.byk === 'katiba' ? _t("Марьям Катиба") : _t("Команда")) : '';
+  const line = last ? postText(last).split('\n')[0].replace(/\s+/g, ' ').slice(0, 80) : _t("Новости приложения, аят дня, хатм месяца и просьбы о дуа");
+  const t = last ? new Date(last.at) : null;
+  const tm = t ? (t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' })) : '';
+  return (
+    <button type="button" className="wa-row oc-pinrow lm-main" onClick={onOpen} aria-label={_t("Главный круг Living Muslim, закреплён")}>
+      <span className="wa-av oc-cav"><Ic e="☪" /></span>
+      <span className="wa-rt">
+        <span className="wa-l1"><b>Living Muslim</b><em className="lm-pin" aria-hidden="true"><Ic e="📌" /></em>{commonMuted() && <em className="lm-mute" aria-label={_t("без звука")}>🔕</em>}{tm && <time className={fresh.length ? 'new' : ''}>{tm}</time>}</span>
+        <span className="wa-l2"><span>{who && <b>{who}: </b>}{line}</span>{fresh.length > 0 && <em>{fresh.length}</em>}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Posts of the common circle I have not seen yet (Хабар's news live in their own circle «Living Muslim News»). */
+export function useCommonNew(on: boolean) {
+  const api = usePosts(on, null, null, 60);
   const seen = postSeen('common');
-  const fresh = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden && p.at > seen);
+  const fresh = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden && p.byk !== 'khabar' && p.at > seen);
   return { api, fresh };
+}
+
+// ---------- Living Muslim News: the second pinned circle (06.12, Ильгиз), Хабар's news only ----------
+
+/** Хабар's news I have not seen yet. */
+export function useNewsNew(on: boolean) {
+  const api = usePosts(on, null, null, 60);
+  const seen = postSeen('news');
+  const news = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden && p.byk === 'khabar');
+  return { api, news, fresh: news.filter((p) => p.at > seen) };
+}
+
+/** The row «Living Muslim News», pinned second for everyone; opens the news circle over the page (also by /app/?news=1). */
+export function NewsRow({ card }: { card?: boolean }) {
+  const postsOn = usePostsReady();
+  const { api, news, fresh } = useNewsNew(postsOn);
+  const [open, setOpen] = useState(() => { try { const g = sessionStorage.getItem('lm.newsGo'); sessionStorage.removeItem('lm.newsGo'); return Boolean(g); } catch { return false; } });
+  useEffect(() => {
+    if (!open) return;
+    history.pushState({ lmNews: 1 }, ''); window.scrollTo(0, 0);
+    const f = (e: Event) => { e.stopImmediatePropagation(); setOpen(false); api.load(); };
+    window.addEventListener('popstate', f, true);
+    return () => window.removeEventListener('popstate', f, true);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!postsOn) return null;
+  const last = [...news].sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+  const line = last ? postText(last).split('\n')[0].replace(/\s+/g, ' ').slice(0, 80) : _t("Новости уммы: только факты, с источниками");
+  const t = last ? new Date(last.at) : null;
+  const tm = t ? (t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' })) : '';
+  return (
+    <>
+      <button type="button" className={`wa-row oc-pinrow lm-main lm-news${card ? ' lm-newscard' : ''}`} onClick={() => setOpen(true)} aria-label={_t("Living Muslim News, закреплён")}>
+        <span className="wa-av oc-cav lm-newsav"><TeamFace id="khabar" size={44} /></span>
+        <span className="wa-rt">
+          <span className="wa-l1"><b>Living Muslim News</b><em className="lm-pin" aria-hidden="true"><Ic e="📌" /></em>{tm && <time className={fresh.length ? 'new' : ''}>{tm}</time>}</span>
+          <span className="wa-l2"><span>{last && <b>{_t("Хабар")}: </b>}{line}</span>{fresh.length > 0 && <em>{fresh.length}</em>}</span>
+        </span>
+      </button>
+      {open && createPortal(<NewsCircle api={api} count={news.length} onBack={() => history.back()} />, document.body)}
+    </>
+  );
+}
+
+// «Новости с пользой» topics, the same keys as api/_khabar.js USEFUL.
+const UTOPIC: Record<string, string> = { ramadan: _t("Рамадан"), umrah: _t("Умра и хадж"), mosque: _t("Мечети"), halal: _t("Халяль"), study: _t("Учёба") };
+/** The reader's country (ISO, upper case) from the place of prayer times, or ''. */
+function myCountry(): string {
+  try {
+    const s = JSON.parse(localStorage.getItem('qadam.v1') || '{}')?.settings;
+    return s && Number.isFinite(s.lat) ? countryOf({ name: s.place, lat: s.lat, lng: s.lng }).toUpperCase() : '';
+  } catch { return ''; }
+}
+type NewsPick = '' | 'me' | `t:${string}`;
+
+function NewsCircle({ api, count, onBack }: { api: ReturnType<typeof usePosts>; count: number; onBack: () => void }) {
+  useSec('open');
+  const [pick, setPick] = useState<NewsPick>('');
+  const cc = useMemo(myCountry, []);
+  const posts = useMemo(() => (api.d?.posts ?? []).filter((p) => p.byk === 'khabar'), [api.d]);
+  const uOf = (p: Post) => p.card?.news?.u;
+  const topics = useMemo(() => Object.keys(UTOPIC).filter((t) => posts.some((p) => uOf(p)?.topic === t)), [posts]);
+  const mine = useMemo(() => cc ? posts.filter((p) => uOf(p)?.country === cc).length : 0, [posts, cc]);
+  const only = useMemo(() => !pick ? undefined
+    : pick === 'me' ? (p: Post) => !!uOf(p) && (!uOf(p)!.country || uOf(p)!.country === cc)
+      : (p: Post) => uOf(p)?.topic === pick.slice(2), [pick, cc]);
+  const ccName = cc ? new Intl.DisplayNames([LANG === 'en' ? 'en' : 'ru'], { type: 'region' }).of(cc) : '';
+  return (
+    <div className="lm-newsov">
+      <div className="page oc-page">
+        <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>Living Muslim News</b></div>
+        <p className="oc-sub">{_t("Новости уммы со всего мира: только факты, у каждой новости источники. Ведёт Хабар, публикует команда.")}</p>
+        <p className="oc-sub lm-mainnote">{_t("Закреплён у всех, выйти из него нельзя.")}{count > 0 && <> · {_tj("новостей: {0}", String(count))}</>}</p>
+        {(topics.length > 0 || mine > 0) && (
+          <div className="kh-chips lm-newschips">
+            <button type="button" aria-pressed={!pick} onClick={() => setPick('')}>{_t("Все")}</button>
+            {mine > 0 && <button type="button" aria-pressed={pick === 'me'} onClick={() => setPick('me')}>{_tj("Для тебя · {0}", ccName || cc)}</button>}
+            {topics.map((t) => <button key={t} type="button" aria-pressed={pick === `t:${t}`} onClick={() => setPick(`t:${t}`)}>{UTOPIC[t]}</button>)}
+          </div>
+        )}
+        <PostFeed code={null} api={api} place="news" seenKey="news" only={only} empty={pick ? _t("По этой теме новостей пока нет.") : _t("Скоро здесь появятся первые новости уммы.")} />
+      </div>
+    </div>
+  );
 }
 
 export function CommonCard({ today, onOpen, sis }: { today: string; onOpen: () => void; sis?: boolean }) {
@@ -66,7 +173,7 @@ export function CommonCard({ today, onOpen, sis }: { today: string; onOpen: () =
         <span><b>{taken} / 30</b>{_t("джузов хатма месяца")}</span>
         <span><b>{c ? c.dua.length : '…'}</b>{_t("просьб о дуа")}</span>
       </span>
-      {fresh.length > 0 && <span className="oc-cpost"><Ic e="📣" cls="lead" /><b>{_t("Новый пост:")}</b> {fresh[0].body.replace(/\s+/g, ' ').slice(0, 90)}</span>}
+      {fresh.length > 0 && <span className="oc-cpost"><Ic e="📣" cls="lead" /><b>{_t("Новый пост:")}</b> {postText(fresh[0]).replace(/\s+/g, ' ').slice(0, 90)}</span>}
     </button>
   );
 }
@@ -88,6 +195,7 @@ export function CommonCircle({ today, onBack, onFind }: { today: string; onBack:
   const tab: 'posts' | 'together' = picked ?? (posts.d && (posts.d.posts.length || posts.d.can) ? 'posts' : 'together');
   const pickTab = (t: 'posts' | 'together') => { setPicked(t); try { sessionStorage.setItem('lm.commonTab', t); } catch { /* */ } };
   const [asking, setAsking] = useState(false);
+  const [muted, setMuted] = useState(commonMuted);
   const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -118,13 +226,17 @@ export function CommonCircle({ today, onBack, onFind }: { today: string; onBack:
     <div className="page oc-page">
       <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Общий круг Living Muslim")}</b></div>
       <p className="oc-sub">{c ? _tj("{0} участников · ведёт команда приложения · без чата и личных сообщений", nf(c.people)) : _t("Ведёт команда приложения")}</p>
+      <p className="oc-sub lm-mainnote">
+        {_t("Главный круг: он всегда первым, выйти из него нельзя.")}{' '}
+        <button type="button" className="link-btn" onClick={() => { const v = !muted; setMuted(v); setCommonMuted(v); }}>{muted ? _t("🔔 Включить звук") : _t("🔕 Без звука")}</button>
+      </p>
       {postsOn && (
         <div className="ps-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'posts'} onClick={() => pickTab('posts')}>{_t("Посты")}{fresh.length > 0 && tab !== 'posts' && <em>{fresh.length}</em>}</button>
           <button type="button" role="tab" aria-selected={tab === 'together'} onClick={() => pickTab('together')}>{_t("Вместе")}</button>
         </div>
       )}
-      {postsOn && tab === 'posts' ? <PostFeed code={null} api={posts} seenKey="common" empty={_t("Здесь будут новости и напоминания от команды Living Muslim.")} /> : <>
+      {postsOn && tab === 'posts' ? <PostFeed code={null} api={posts} place="team" seenKey="common" empty={_t("Здесь будут новости и напоминания от команды Living Muslim.")} /> : <>
       {msg && <p className="uo-msg" role="status">{msg}</p>}
       {ayah && (
         <div className="oc-pin">
@@ -366,6 +478,7 @@ export function FindCircle({ today, sex, onCommon }: { today: string; sex: '' | 
   return (
     <>
       <CommonCard today={today} onOpen={onCommon} sis={g === 'f'} />
+      <div className="wa-rows lm-newsfind"><NewsRow card /></div>
       <OpenCatalog today={today} g={g} pick={pick} onView={(id) => { setView(id); window.scrollTo(0, 0); }} />
     </>
   );

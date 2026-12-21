@@ -35,6 +35,53 @@ function writeQ(q: Q) { try { ls()?.setItem(QK, JSON.stringify(q)); } catch { /*
 let timer: ReturnType<typeof setTimeout> | undefined;
 let last = '';
 
+// PostHog (public/ga.js loads it only after the cookie consent). Before that, events wait in window.__lmPh and go
+// out the moment the person agrees; with «Отказаться» they are dropped. Same rule as the counter: sections and
+// actions only, never content.
+declare global { interface Window { posthog?: { capture: (e: string, p?: Record<string, unknown>) => void }; __lmPh?: [string, Record<string, unknown>][] | null } }
+export function ph(event: string, props: Record<string, unknown> = {}) {
+  try {
+    if (window.posthog?.capture) { window.posthog.capture(event, props); return; }
+    if (window.__lmPh === null) return; // consent refused
+    (window.__lmPh ??= []).push([event, props]);
+    if (window.__lmPh.length > 200) window.__lmPh.shift();
+  } catch { /* */ }
+}
+
+// Funnel steps for PostHog (08.12.2026, Хаким's weekly «где теряем людей»): each goes once per device, no content.
+const PH_ONCE = 'lm.ph.once';
+/** Sends `event` to PostHog only the first time on this device. */
+export function phOnce(event: string, props: Record<string, unknown> = {}) {
+  const s = ls();
+  let seen: string[] = [];
+  try { seen = JSON.parse(s?.getItem(PH_ONCE) || '[]') as string[]; } catch { /* */ }
+  if (seen.includes(event)) return;
+  seen.push(event);
+  try { s?.setItem(PH_ONCE, JSON.stringify(seen)); } catch { /* */ }
+  ph(event, props);
+}
+
+/**
+ * «first_habit» and «first_mark» from the app state. The first time this runs on a device that already has habits
+ * (people from before 08.12), their steps are noted silently, so old users do not look like new ones in the funnel.
+ */
+export function phMilestones(habits: number, markedFn: () => boolean) {
+  const s = ls();
+  if (!s) return;
+  const raw = s.getItem(PH_ONCE);
+  if (raw && raw.includes('first_habit') && raw.includes('first_mark')) return;
+  const marked = markedFn();
+  if (raw === null) {
+    const seen: string[] = [];
+    if (habits > 0) seen.push('first_habit');
+    if (marked) seen.push('first_mark');
+    try { s.setItem(PH_ONCE, JSON.stringify(seen)); } catch { /* */ }
+    return;
+  }
+  if (habits > 0) phOnce('first_habit');
+  if (marked) phOnce('first_mark');
+}
+
 /** Count one action in a section (act 'open' when the section is opened). */
 export function track(sec: string, act = 'open', n = 1) {
   if (NEVER.has(sec) || !OK.test(sec) || !OK_ACT.test(act) || !(n > 0)) return;
@@ -43,13 +90,17 @@ export function track(sec: string, act = 'open', n = 1) {
   q[k] = Math.min(100000, (q[k] ?? 0) + Math.round(n));
   writeQ(q);
   if (!timer) timer = setTimeout(flush, 5000);
+  if (act !== 'open' && !act.startsWith('via:')) ph('section_action', { section: sec, action: act });
 }
 
 /** A section was opened. Also notes where the person came from (the section opened before it). */
 export function openSec(sec: string) {
   if (NEVER.has(sec)) return;
+  // The assistant may say one line the first time a section is opened (aiNudge.ts).
+  try { window.dispatchEvent(new CustomEvent('lm:sec', { detail: sec })); } catch { /* */ }
   track(sec, 'open');
   if (last && last !== sec) track(sec, `via:${last}`.slice(0, 48));
+  ph('section_open', { section: sec, from: last || undefined });
   last = sec;
 }
 
@@ -63,6 +114,25 @@ export function trackOnce(sec: string, act: string) {
   seen.push(k);
   try { s?.setItem(ONCE, JSON.stringify(seen.slice(-800))); } catch { /* */ }
   track(sec, act);
+}
+
+// Services (04.12.2026, «Для владельца» → «Сервисы»): who came by a friend's link and who of them signed in later.
+const FF = 'lm.svc.ff';
+/** A service page opened from a link someone shared (?r=s, or a friend's product page): counted once per device and
+ * service; the service is remembered, so a later sign-in on this device counts for it (friendSignedIn). */
+export function fromFriend(sec: string, signedIn: boolean) {
+  trackOnce(sec, 'from_friend');
+  if (signedIn) return; // already has an account: not a sign-in this link brought
+  try { if (!ls()?.getItem(FF)) ls()?.setItem(FF, JSON.stringify({ s: sec, done: false })); } catch { /* */ }
+}
+/** Call when the person is signed in: counts «friend_signin» once for the service that brought them. */
+export function friendSignedIn() {
+  try {
+    const v = JSON.parse(ls()?.getItem(FF) || 'null') as { s: string; done: boolean } | null;
+    if (!v || v.done || !OK.test(v.s)) return;
+    track(v.s, 'friend_signin');
+    ls()?.setItem(FF, JSON.stringify({ ...v, done: true }));
+  } catch { /* */ }
 }
 
 /** Open a section when this screen appears. */

@@ -1,5 +1,10 @@
 // Anonymous visit counter. The browser sends a random id, the page and where it came from;
 // country and city come from Vercel's edge headers. No IP address is stored anywhere.
+import { halalImage, halalPage } from './_halal.js';
+import { posterPrint, svcImage, svcManifest, svcPage, metalPrices } from './_svc.js';
+import { newsPage } from './_news.js';
+import { blogReviewLive, rashidBlogTasks } from './_rashid_tasks.js';
+
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse/i;
@@ -57,6 +62,21 @@ function ip(req, res) {
 export default async function handler(req, res) {
   if (req.method === 'GET' && req.query?.wx) return wx(req, res);
   if (req.method === 'GET' && req.query?.ip) return ip(req, res);
+  // living-muslim.app/halal and /halal/<barcode> (rewrites in vercel.json): the scanner page and its link preview.
+  if (req.method === 'GET' && req.query?.halal === 'page') return halalPage(req, res);
+  if (req.method === 'GET' && req.query?.halal === 'img') return halalImage(req, res);
+  // /prayer, /qibla, /zakat, /test/<k>, /circle/<code> (wave 1 of services on their own addresses).
+  if (req.method === 'GET' && req.query?.svc === 'page') return svcPage(req, res);
+  if (req.method === 'GET' && req.query?.svc === 'img') return svcImage(req, res);
+  if (req.method === 'GET' && req.query?.svc === 'man') return svcManifest(req, res);
+  if (req.method === 'GET' && req.query?.svc === 'poster') return posterPrint(req, res);
+  if (req.method === 'GET' && req.query?.svc === 'metal') return metalPrices(req, res);
+  // Living Muslim News on the open site: /news, /news/<id>-<slug>, /en/news…, /news-sitemap.xml (api/_news.js).
+  if (req.method === 'GET' && req.query?.news) return newsPage(req, res);
+  // Tasks of Рашид for the authors of «SEO Geo»: the workflow blog-review puts them into blog/_review.json (api/_rashid_tasks.js).
+  if (req.method === 'GET' && req.query?.rashid === 'blog') return rashidBlogTasks(req, res);
+  // The live list of articles with Ильгиз's and Рашид's notes for the authors (blog/README.md), not hours late like the branch file.
+  if (req.method === 'GET' && req.query?.blog === 'review') return blogReviewLive(req, res);
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   if (BOTS.test(req.headers['user-agent'] || '')) return res.status(204).end();

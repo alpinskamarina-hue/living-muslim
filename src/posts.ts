@@ -5,12 +5,19 @@ import { cloudMe, cloudRpc, isCloud } from './cloud';
 import { accessToken, authMe } from './auth';
 import { savedGender } from './openCircles';
 
-export type PostRx = '🤲' | '❤' | '👍';
+export type PostRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' | '👍';
 export interface Post {
   id: number; code: string | null; body: string; link: { l: string; u: string } | null; photo: boolean; vis: 'public' | 'members';
   who: 'all' | 'brothers' | 'sisters'; pinned: boolean; at: string; edited: boolean; hidden: boolean; later: boolean; push: boolean;
   uid: string | null; by: string | null; role: 'team' | 'owner' | 'helper'; rx: Partial<Record<PostRx, number>>; my: PostRx | null; mine: boolean;
+  // supabase/katiba.sql: English text, a picture card, 'katiba' = written by Марьям Катиба, counters of the common circle
+  en?: string | null; card?: PostCardPic | null; byk?: string | null; views?: number; opens?: number;
 }
+export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: string; ic?: string; tone?: 'green' | 'blue' | 'gold' | 'night' | 'rose'; news?: PostNews }
+/** supabase/khabar.sql: the parts of a news post of Хабар (Living Muslim News). */
+export interface PostNews { tag: string; kind: 'news' | 'digest'; t: string; t_en?: string; mean?: string; mean_en?: string; dua?: { ar: string; ru?: string; en?: string } | null; src?: { n: string; u: string }[]; u?: PostUseful | null; look?: { size?: string; color?: string; cover?: string; icon?: string; label?: string; space?: string } | null }
+/** «Новости с пользой» (api/_khabar.js usefulOf): the fact and «Что делать». */
+export interface PostUseful { topic: string; country: string | null; city: string | null; fact: string; fact_en?: string; todo?: string[]; todo_en?: string[] }
 export interface PostList { can: boolean; posts: Post[] }
 export interface PostDraft { body: string; link?: { l: string; u: string } | null; vis?: 'public' | 'members'; who?: 'all' | 'brothers' | 'sisters'; pin?: boolean; push?: boolean; at?: string | null; photo?: { mime: string; b64: string } | null }
 
@@ -57,9 +64,9 @@ export const postPhoto = (id: number) => {
 };
 
 /** Posts of one place, reloaded every 2 minutes while shown. */
-export function usePosts(on: boolean, code: string | null, open: string | null = null) {
+export function usePosts(on: boolean, code: string | null, open: string | null = null, limit = 30) {
   const [d, setD] = useState<PostList | null>(null);
-  const load = useCallback(() => postsGet(code, open).then((r) => { if (r) setD(r); }), [code, open]);
+  const load = useCallback(() => postsGet(code, open, limit).then((r) => { if (r) setD(r); }), [code, open, limit]);
   useEffect(() => {
     if (!on) return;
     setD(null); load();
@@ -68,6 +75,21 @@ export function usePosts(on: boolean, code: string | null, open: string | null =
   }, [on, load]);
   const patch = (p: Post) => setD((x) => (x ? { ...x, posts: x.posts.map((y) => (y.id === p.id ? p : y)) } : x));
   return { d, load, patch };
+}
+
+// «Видели» / «Открыли» for posts of the common circle, once per phone (supabase/katiba.sql lm_post_hit).
+const DEV = 'lm.dev';
+function devKey(): string {
+  const me = cloudMe()?.uid; if (me) return me;
+  try { let k = localStorage.getItem(DEV); if (!k) { k = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(DEV, k); } return k; } catch { return ''; }
+}
+const hitDone = new Set<string>();
+export function postHit(ids: number[], kind: 'v' | 'o') {
+  const k = devKey();
+  const todo = ids.filter((i) => !hitDone.has(`${kind}${i}`));
+  if (!k || !todo.length || !isCloud) return;
+  todo.forEach((i) => hitDone.add(`${kind}${i}`));
+  cloudRpc('lm_post_hit', { p_ids: todo.slice(0, 20), p_k: k, p_kind: kind }).catch(() => { /* katiba.sql not run yet */ });
 }
 
 const SEEN = 'lm.postSeen';

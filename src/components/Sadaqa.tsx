@@ -9,7 +9,7 @@ import { hijri } from '../health';
 import { _t, _tj, LOC } from '../i18n';
 import { track } from '../usage';
 
-interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; startSub?: 'gift' }
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; startSub?: 'gift' | 'zakat' }
 
 export const sadaqaOf = (s: AppState): SadaqaState => ({ days: {}, secret: true, cur: '€', ramadan: null, jariya: [], ...(s.sadaqa ?? {}) });
 const patch = (s: AppState, fn: (q: SadaqaState) => Partial<SadaqaState>): AppState => { const q = sadaqaOf(s); return { ...s, sadaqa: { ...q, ...fn(q) } }; };
@@ -75,8 +75,8 @@ function Money({ v, cur, secret }: { v: number; cur: string; secret: boolean }) 
 }
 
 export function Sadaqa({ state, update, today, onExit, startSub }: Props) {
-  const [tab, setTab] = useState<'day' | 'ramadan' | 'jariya' | 'zakat'>('day');
-  const [sub, setSub] = useState<'' | 'gift' | 'where'>(startSub ?? '');
+  const [tab, setTab] = useState<'day' | 'ramadan' | 'jariya' | 'zakat'>(startSub === 'zakat' ? 'zakat' : 'day');
+  const [sub, setSub] = useState<'' | 'gift' | 'where'>(startSub === 'gift' ? 'gift' : '');
   const q = sadaqaOf(state);
   const d = q.days[today] ?? {};
   const [amt, setAmt] = useState(d.amt ? String(d.amt) : '');

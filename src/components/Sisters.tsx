@@ -217,7 +217,7 @@ export function MamaSection({ state, update, today, onBorn }: { state: AppState;
             <label className="nk-r"><span>{_t("Привычки на шаг легче")}<small>{_t("Минимум привычки засчитывается полностью и стоит на карточке как «сейчас хватит»")}</small></span>
               <span className="switch"><input type="checkbox" checked={m.easy !== false} onChange={(e) => update((s) => setSis(s, { mama: { ...m, easy: e.target.checked } }))} /><span /></span></label>
             <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("3 прощённых пропуска в неделю вместо 1")}<small>{_t("Бессонная ночь не рвёт серию")}</small></span></div>
-            <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("«Пока малыш спит» в Практике")}<small>{_t("Дела на 1–3 минуты под одну руку")}</small></span></div>
+            <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("«Пока малыш спит» в Развитии")}<small>{_t("Дела на 1–3 минуты под одну руку")}</small></span></div>
             <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Мягкие тренировки и питание")}<small>{m.k === 'preg' ? _t("Режим «Жду малыша» в Питании, «Беременность: мягко» в Тренировках") : _t("Режим «Кормлю» в Питании, «После родов» и «Спина и осанка» в Тренировках")}</small></span></div>
             <div className="sis-note">
               <b>{_t("Посты")}</b>

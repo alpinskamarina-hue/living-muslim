@@ -1,6 +1,6 @@
-// Which model answers. Haiku 5.5 is about 20 times cheaper than Sonnet 5.5 and is enough for «how do I…»
-// questions and simple actions (log food, mark a prayer, set a reminder). Sonnet 5.5 answers questions about
-// faith and learning, long questions, and anything the person asks to explain in depth.
+// Which model answers. Haiku 5.5 is about 20 times cheaper than Sonnet 5.5; it still answers translations,
+// memory folding, the public pages and other short jobs. Since 03.12.2026 every question to the assistant
+// inside the app goes to Sonnet 5.5 (the owner's choice: Haiku made too many mistakes).
 export const HAIKU = 'claude-haiku-5-5';
 export const SONNET = 'claude-sonnet-5-5';
 
@@ -22,7 +22,12 @@ function lastText(msgs) {
   return '';
 }
 
-export function pickModel(msgs) {
+export function pickModel() {
+  return SONNET;
+}
+
+/** The former split (kept for reference): Sonnet only for deep questions, photos and documents. */
+export function pickModelSplit(msgs) {
   const q = lastText(msgs);
   // A question with a photo or a document: Sonnet reads pictures and long texts much better.
   if (typeof q !== 'string' && q.content.some((x) => x.type === 'image' || (x.type === 'text' && x.text.startsWith('<document ')))) return SONNET;

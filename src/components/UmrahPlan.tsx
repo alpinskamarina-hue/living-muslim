@@ -19,7 +19,7 @@ export const DOCS: { id: string; t: string; sub?: string }[] = [
   { id: 'insurance', t: _t("Страховка"), sub: _t("часто входит в eVisa, проверь") },
   { id: 'nusuk', t: _t("Разрешение на умру в Nusuk"), sub: _t("приложение Nusuk, слот на умру") },
   { id: 'rawda', t: _t("Слот в Равду"), sub: _t("по желанию, тоже через Nusuk") },
-  { id: 'ihram', t: _t("Ихрам и вещи"), sub: _t("список в Практике → Умра") },
+  { id: 'ihram', t: _t("Ихрам и вещи"), sub: _t("список в Сервисах → Умра") },
   { id: 'copies', t: _t("Копии документов"), sub: _t("фото паспорта и визы в телефоне") },
 ];
 
@@ -346,7 +346,7 @@ export function UmrahPlan({ host, trip, api, nameOf, going, onOpenGuide, show }:
   function There() {
     return (
       <>
-        <p className="tiny">{_t("Пошаговый умра-гид с дуа лежит в Практике → Умра, он работает и без интернета. Там же список вещей.")}</p>
+        <p className="tiny">{_t("Пошаговый умра-гид с дуа лежит в Сервисах → Умра, он работает и без интернета. Там же список вещей.")}</p>
         {onOpenGuide && <button type="button" className="pri-btn" onClick={onOpenGuide}>{_t("Открыть умра-гид")}</button>}
         <p className="tiny">{_t("Просьбы о дуа от тех, кто остался дома, ниже на этой странице. Прочитайте их у Каабы.")}</p>
       </>
