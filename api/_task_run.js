@@ -15,7 +15,7 @@ import { pausedNow, pauseText, NOM } from './_pause.js';
 import { taskRules } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
 import { HANDS, handsRun } from './_hands.js';
-import { KIND_RU, partialAns, pathOf, redoText, taskKind } from './_task_check.js';
+import { KIND_RU, followBlock, openInChain, partialAns, pathOf, redoText, taskKind } from './_task_check.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -190,7 +190,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   const dup = dm && view.tasks.list.some((y) => y.id === dm[1] && y.id !== id) ? dm[1] : '';
   // 09.12.2026 (схема команды): only Хаким passes work to Claude. Another assistant's «КОД: да» becomes a task for Хаким.
   const code = !!m && x.to === 'hakim';
-  const toHakim = !!m && x.to !== 'hakim';
+  let toHakim = !!m && x.to !== 'hakim';
   const a = ACCEPT.has(x.to) ? ans.match(/\n?\s*ПРИНЯТЬ:\s*да\s*\.?\s*$/i) : null;
   const accept = !!a;
   if (a) ans = ans.slice(0, a.index).trim();
@@ -198,7 +198,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   const notes = [];
   ans = ans.replace(/^\s*[-*•]?\s*\**СОСЕДУ:?\**\s*([А-Яа-яЁё]+)\s*[—–:-]+\s*(.+)$/gim, (all, who, what) => {
     const to = NEIGHBOR[who.toLowerCase()];
-    if (to && to !== x.to && !String(x.from || '').endsWith(':note') && notes.length < 2 && String(what).trim().length > 8) notes.push({ to, t: String(what).trim().slice(0, 600) });
+    if (to && to !== x.to && notes.length < 2 && String(what).trim().length > 8) notes.push({ to, t: String(what).trim().slice(0, 600) });
     return '';
   }).replace(/\n{3,}/g, '\n\n').trim();
   ans = ans.slice(0, 3000);
@@ -207,6 +207,9 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   const iso = new Date().toISOString();
   const fresh = (await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null))?.tasks?.list || view.tasks.list;
   const she = SHE.has(x.to);
+  // 21.12: one open task of Хаким per chain — a second «нужен код» from the same chain joins the first one.
+  const hk0 = toHakim ? openInChain(fresh, x, 'hakim') : null;
+  if (hk0) toHakim = false;
   const hid = toHakim ? `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}` : '';
   let list = fresh.map((y) => {
     if (y.id !== id) {
@@ -220,6 +223,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     const base = { ...y, ans, ans_at: iso, redo: undefined, ...(hands.steps.length ? { steps: hands.steps.slice(0, 8) } : {}) };
     if (code) return { ...base, st: 'took', took: y.took || iso, code: true, by: 'ответил и передал Claude в ближайший разбор' };
     if (dup) return { ...base, st: 'done', done: iso, code: false, dup, by: `дубль задачи ${dup}`, res: firstLine(ans) };
+    if (hk0) return { ...base, st: 'done', done: iso, code: false, hakim: hk0.id, by: 'код уже ждёт у Хакима в этой цепочке', res: firstLine(ans) };
     if (toHakim) return { ...base, st: 'took', took: y.took || iso, code: false, hakim: hid, by: `${she ? 'ответила и передала' : 'ответил и передал'} Хакиму: нужен код` };
     if (accept) return { ...base, st: 'took', took: y.took || iso, code: false, by: 'ответил, ждёт твоего «Принять»' };
     if (made) return { ...base, made, st: 'done', done: iso, code: false, by: 'положила черновик в «Посты»', res: `Черновик поста №${made.id}`, proof: { st: 'ok', note: `черновик №${made.id} в «Постах»`, at: iso } };
@@ -235,6 +239,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   }
   for (const n of notes) {
     if (list.some((y) => y.to === n.to && (y.st === 'ok' || y.st === 'took') && y.t === n.t)) continue;
+    if (followBlock(list, x, n.to)) continue;
     list = [{ id: `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, to: n.to, from: `${x.to}:note`, parent: id, t: n.t, why: `Подсказка от ${NOM[x.to] || x.to}: ${firstLine(ans)}`.slice(0, 600), st: 'ok', at: iso, sent: iso }, ...list].slice(0, 200);
   }
   await tasksWrite(fresh, list, { by: NOM[x.to] || x.to, token, secret });

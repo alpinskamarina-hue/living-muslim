@@ -35,6 +35,33 @@ const DAY = 24 * H;
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 const open = (x) => x.st === 'ok' || x.st === 'took';
 
+// «Хвосты» без конца (21.12, разбор Хакима): «частично» → остаток → снова «частично» → остаток… и «СОСЕДУ:» на каждый
+// ответ дали за сутки одну цепочку в 44 задачи (Башир ↔ Рашид ↔ Хаким ↔ Сафир спрашивали друг у друга один и тот же
+// список, которого ни у кого нет). Правило: продолжение (остаток или подсказка) рождает только первая задача, у
+// продолжения своих продолжений нет; у одного помощника в одной цепочке открыта не больше одной задачи; себе остаток
+// не ставится. Что не передано, видно в proof.note карточки.
+const byId = (list) => new Map(list.map((y) => [y.id, y]));
+/** The first task of the chain of `id` (through parent) and how many steps from it. */
+export function chainOf(list, id, map = byId(list)) {
+  let x = map.get(id); let root = id; let depth = 0; const seen = new Set();
+  while (x && !seen.has(x.id)) { seen.add(x.id); root = x.id; depth++; x = x.parent ? map.get(x.parent) : null; }
+  return { root, depth };
+}
+const isFollow = (x) => /:(rest|note)$/.test(String(x?.from || ''));
+/** An open task of `to` in the same chain as x (not x itself), or null. */
+export function openInChain(list, x, to) {
+  const map = byId(list);
+  const { root } = chainOf(list, x.id, map);
+  return list.find((y) => y.id !== x.id && open(y) && y.to === to && chainOf(list, y.id, map).root === root) || null;
+}
+/** May the answer to x give a follow-up task (rest / note) to `to`? → '' yes, or the reason why not. */
+export function followBlock(list, x, to) {
+  if (isFollow(x)) return 'это уже продолжение, дальше не передаю';
+  if (!to || to === x.to) return 'остаток у того же помощника';
+  if (openInChain(list, x, to)) return 'у него уже есть задача из этой цепочки';
+  return '';
+}
+
 /** Days for each kind of task (same in src/teamTasks.ts TK_DUE). */
 export const DUE = { page: 2, post: 1, news: 1, mail: 1, code: 3, links: 2, answer: 1 };
 export const KIND_RU = { page: 'страница открывается и есть в sitemap', post: 'у поста есть ссылка в каждой его сети', news: 'новость вышла', mail: 'черновик письма лежит у Амина', code: 'PR дошёл до «На сайте ✓»', links: 'ссылка стоит на странице', answer: 'ответ есть и он не «частично»' };
@@ -183,7 +210,9 @@ export async function taskCheckTick(secret, client) {
       parts++;
       const rid = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
       list = list.map((y) => (y.id === id ? { ...y, res: s.done || y.res, proof: { st: 'part', note: s.done, at: iso, rest: s.rest ? rid : undefined } } : y));
-      if (s.rest && !list.some((y) => open(y) && y.to === s.who && y.t === s.rest)) {
+      const no = s.rest ? (list.some((y) => open(y) && y.to === s.who && y.t === s.rest) ? 'такая задача уже есть' : followBlock(list, x, s.who)) : '';
+      if (no) list = list.map((y) => (y.id === id ? { ...y, proof: { ...y.proof, rest: undefined, note: `${s.done || 'частично'} · остаток не передан: ${no}` } } : y));
+      if (s.rest && !no) {
         const n = { id: rid, to: s.who, from: `${x.to}:rest`, parent: id, t: s.rest, why: `Остаток задачи ${NAME[x.to] || x.to}: «${clip(x.t, 140)}». Сделано: ${s.done}`.slice(0, 600), st: 'ok', at: iso, sent: iso };
         list = [{ ...n, due: dueFor(n, now) }, ...list].slice(0, 200);
       }
