@@ -3,6 +3,7 @@
 // Server: api/_safir_writer.js (op 'safir' act wr_*), data: supabase/safir-writer.sql.
 import { useEffect, useState } from 'react';
 import { AiWork } from './Prog';
+import { TimePick } from './SafirTime';
 import { errText, fromLocal, usd } from './SafirPost';
 import {
   SF_SOUNDS, WR_FEEL, WR_KIND, WR_LIMIT, WR_WHO, safirOp, wrList, wrSet,
@@ -66,7 +67,7 @@ function Send({ r, s, onDone }: { r: WrRow; s: SafirState; onDone: (t: string) =
     <p className="tiny">День</p>
     <div className="wr-days">{days.map((d) => { const t = Date.parse(`${d}T12:00:00Z`); return <button key={d} type="button" aria-pressed={day === d} className={busyDays.has(d) ? 'busy' : ''} onClick={() => setDay(d)}>{new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b></button>; })}</div>
     <p className="tiny">Время (Амстердам)</p>
-    <div className="kt-chips">{TIMES.map((t) => <button key={t} type="button" aria-pressed={tm === t} onClick={() => setTm(t)}>{t}</button>)}<input type="time" value={tm} aria-label="Своё время" onChange={(e) => setTm(e.target.value || tm)} /></div>
+    <div className="kt-chips">{TIMES.map((t) => <button key={t} type="button" aria-pressed={tm === t} onClick={() => setTm(t)}>{t}</button>)}<TimePick value={tm} on={!TIMES.includes(tm)} onChange={setTm} /></div>
     <p className="tiny">Сети</p>
     <div className="kt-chips">{all.map((p) => <button key={p} type="button" aria-pressed={pl.includes(p)} onClick={() => setPl(pl.includes(p) ? pl.filter((z) => z !== p) : [...pl, p])}>{NET[p]}</button>)}</div>
     {!all.length && <p className="bs-warn">Для этого формата ни одна сеть не подключена.</p>}

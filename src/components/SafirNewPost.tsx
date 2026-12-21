@@ -11,6 +11,7 @@ import { TeamFace } from './TeamFace';
 import { errText, fromLocal, sfBestHour, toLocal } from './SafirPost';
 import { NET, QUICK, Script, netsOf, wrErr } from './SafirWriter';
 import { svcOfPost } from './SafirPics';
+import { TimePick } from './SafirTime';
 import {
   WR_LIMIT, safirOp, sfShots, wrSet,
   type SafirState, type SfItem, type SfPlat, type SfShot, type WrKind, type WrRow, type WrScript,
@@ -223,7 +224,7 @@ ${week.length ? `Already planned around this day:\n${week.map((x: SfItem) => `- 
           <div className="kt-chips">{kinds.map(([k, t]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}>{t}</button>)}</div>
           <p className="tiny">Время (Амстердам)</p>
           <div className="kt-chips">{TIMES.map((t) => <button key={t} type="button" aria-pressed={!own && tm === t} onClick={() => { setOwn(false); setTm(t); }}>{t}{t === BEST[kind] ? ' ★' : ''}</button>)}
-            <input type="time" value={tm} aria-label="Своё время" onChange={(e) => { setOwn(true); setTm(e.target.value || tm); }} /></div>
+            <TimePick value={tm} on={own || !TIMES.includes(tm)} onChange={(t) => { setOwn(true); setTm(t); }} /></div>
           {past && <p className="bs-warn">Это время уже прошло, выбери позже.</p>}
           <p className="tiny">Твоя идея (можно пусто)</p>
           <textarea value={wish} rows={2} maxLength={600} onChange={(e) => setWish(e.target.value)} placeholder="Например: как не пропускать Фаджр зимой" />

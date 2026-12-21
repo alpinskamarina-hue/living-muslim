@@ -12841,3 +12841,11 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .shp-pr span { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .shp-pr small { color: var(--muted, #6b7a70); font-size: 11.5px; }
 .shp-age { margin-left: auto; font-style: normal; font-weight: 800; font-size: 11.5px; color: #a2321e; white-space: nowrap; }
+
+/* Сафир: любое время поста (21.12) — часы и минуты двумя списками */
+.sft-pick { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--line); border-radius: 999px; padding: 3px 6px 3px 12px; background: var(--surface); color: var(--ink); }
+.sft-pick.on { border-color: #7a1d43; box-shadow: 0 0 0 1px #7a1d43; }
+.sft-pick small { font-size: 12px; opacity: .75; margin-right: 2px; }
+.sft-pick b { font-weight: 800; }
+.sft-pick select { width: auto; min-width: 0; font: inherit; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; padding: 4px 6px; background: var(--bg, transparent); color: inherit; cursor: pointer; }
+:root[data-theme="dark"] .sft-pick.on { border-color: #e48aab; box-shadow: 0 0 0 1px #e48aab; }

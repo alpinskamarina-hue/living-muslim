@@ -10,6 +10,7 @@ import { TeamFace } from './TeamFace';
 import { AiWork, ProgBar, ProgSteps } from './Prog';
 import { SceneBlock, SceneCheck, sceneEst } from './SafirScenes';
 import { NeedStrip, PicSheet } from './SafirPics';
+import { TimePick } from './SafirTime';
 import { sceneOn } from '../safirScenes';
 import {
   SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SOUND_GROUP, type SfFx, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
@@ -629,7 +630,7 @@ function WhenPicker({ v, set, best }: { v: string; set: (v: string) => void; bes
         <label className="sfw-q sfw-date">📅 Другая дата<input type="date" min={today} value={day} onChange={(e) => { const d = e.target.value; if (d) { set(`${d}T${tm}`); setWk(Math.max(0, Math.floor(ymdDiff(today, d) / 7))); } }} /></label>
       </div>
       <div className="sfw-row">
-        <input className="sfw-time" type="time" step={300} value={tm} aria-label="Время" onChange={(e) => { if (e.target.value) set(`${day}T${e.target.value}`); }} />
+        <TimePick value={tm} on label="Время" onChange={(t) => set(`${day}T${t}`)} />
         {quickTimes(day, best).map((z) => <button key={z.l} type="button" className="sfw-q" aria-pressed={tm === z.t} onClick={() => set(`${day}T${z.t}`)}>{z.l} {z.t}{z.star && <small title="больше всего просмотров у прошлых постов"> ★</small>}</button>)}
       </div>
       {past && <p className="tiny hk-warn">Это время уже прошло: выбери позже.</p>}
