@@ -98,6 +98,8 @@ export const SQL_FNS = {
   courses: 'lm_course_delete', dm: 'lm_admin_dm_report', 'food-photo': 'lm_photo_give', 'founders-badges': 'lm_founder_tiers', founders: 'lm_admin_founders',
   ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', khadija: 'lm_kh_state', 'halal-hist': 'lm_halal_hist_list',
   halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', 'nikah-app': 'lm_nikah_rooms', 'store-pay': 'lm_store_mine',
+  // 21.12: руки, связи, журнал запусков и доверие помощников Штаба (#371–#376).
+  'team-hands': 'lm_team_hands', 'team-links': 'lm_bashir_week', 'team-runs': 'lm_runs_get', 'team-trust': 'lm_team_acts_recent',
   // 15.12: Амин сам закрывает карточки, писатель Сафира.
   'amin-recheck': 'lm_amin_autoclose', 'safir-writer': 'lm_safir_wr_list', 'my-tasks': 'lm_my_tasks_get', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
   'nick-search': 'lm_circle_mates', nicks: 'lm_circle_meta', 'nikah-open': 'lm_admin_nikah_act', 'nikah-mh': 'lm_mh_nikah', 'nikah-share': 'lm_nikah_share_join',
@@ -139,7 +141,7 @@ export const CHECKS = {
   posthog: { name: 'PostHog (что делают в приложении)', who: 'недельный разбор «где теряем людей» в сводке Хакима', todo: 'PostHog → Settings → Personal API keys: ключ с правом Query: Read должен быть в Vercel как POSTHOG_PERSONAL_API_KEY; код на сайте — public/ga.js (грузится только после «Принять» cookies).' },
   ga: { name: 'Google Analytics', who: 'недельная сводка GA и утренний отчёт', todo: 'Google Cloud: доступ ga-reader к GA4 «Living Muslim»; Vercel OIDC включён. GA считает только тех, кто нажал «Принять» в плашке cookies, поэтому людей там меньше, чем в нашем счётчике.' },
   yt: { name: 'Видео YouTube', who: 'видео в курсах и прямые трансляции (api/yt.js)', todo: 'api/yt.js читает страницы YouTube без ключа: если YouTube поменял страницу, поправить разбор ytInitialData.' },
-  sitemap: { name: 'Карты сайта (sitemap.xml)', who: 'Google, Bing и Яндекс узнают новые страницы; ChatGPT ищет через Bing', todo: 'Открыть /sitemap.xml и /news-sitemap.xml: должны отдавать 200 без редиректа и начинаться с <urlset. Собираются в scripts/blog.mjs при сборке и в api/hit.js?news=sitemap.' },
+  sitemap: { name: 'Карты сайта (sitemap.xml)', who: 'Google, Bing и Яндекс узнают новые страницы; ChatGPT ищет через Bing', todo: 'Открыть /sitemap.xml и /news-sitemap.xml: должны отдавать 200 без редиректа и начинаться с <urlset. Страницы из карты не должны иметь noindex (по одной из каждой группы за раз): если есть, убрать страницу из карты (scripts/blog.mjs) или снять noindex (api/_svc.js). Собираются в scripts/blog.mjs при сборке и в api/hit.js?news=sitemap.' },
   deploy: { name: 'Выкладка на сайт', who: 'новое, что смёржено, но не выложено', todo: 'Vercel → Deployments: собралась ли последняя выкладка из main; при ошибке сборки смотреть Build Logs.' },
   domain: { name: 'Домен и сертификат', who: 'весь сайт, если домен или сертификат истечёт', todo: 'Vercel → Domains: продление living-muslim.app (оплачен до 02.12.2027) и сертификат (Vercel продлевает сам).' },
   dns: { name: 'Почтовые записи домена', who: 'письма с hello@ попадут в спам или не дойдут; почта Zoho', todo: 'Vercel → Domains → DNS: MX Zoho, SPF (zohomail.eu + spf.brevo.com), DKIM brevo1/zmail, DMARC.' },
@@ -309,16 +311,40 @@ const checkYt = () => timed(async () => {
 });
 
 /** The two sitemaps (task of Рашид 10.12.2026): 200, no redirect, a real <urlset>. Bing/ChatGPT read the site through them. */
+/** Task of Рашид 21.12.2026 (nmxwfkafc8qa): a page in sitemap.xml must not say noindex (meta robots or X-Robots-Tag).
+ *  noindex is set per page template (api/_svc.js L.noindex) or per generated city, so one address of each group
+ *  (first two path parts) is enough; within a group the address rotates every run, so all 1 500+ are seen over days. */
+async function sitemapNoindex(xml) {
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim()).filter((u) => u.startsWith(SITE) || u.startsWith('https://living-muslim.app'));
+  const groups = new Map();
+  for (const u of locs) { const path = u.replace(/^https:\/\/[^/]+/, ''); const g = path.split('/').slice(0, 3).join('/'); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(path); }
+  const run = Math.floor(Date.now() / 900000);
+  const pick = [...groups.values()].slice(0, 40).map((a) => a[run % a.length]);
+  const hit = [];
+  await Promise.all(pick.map(async (path) => {
+    const r = await fetch(`${SITE}${path}`, { headers: { 'user-agent': 'LivingMuslim-Hakim/1.0 (health check)' }, signal: T10() }).catch(() => null);
+    if (!r || !r.ok) return;
+    const head = (await r.text().catch(() => '')).slice(0, 6000);
+    if (/noindex/i.test(r.headers.get('x-robots-tag') || '') || /<meta[^>]+name=["']robots["'][^>]+noindex/i.test(head)) hit.push(path);
+  }));
+  return { n: pick.length, hit: hit.slice(0, 5) };
+}
+
 const checkSitemap = () => timed(async () => {
   const bad = [];
+  let noidx = null;
   for (const p of ['/sitemap.xml', '/news-sitemap.xml']) {
     const r = await fetch(`${SITE}${p}`, { redirect: 'manual', headers: { 'user-agent': 'LivingMuslim-Hakim/1.0 (health check)' }, signal: T10() });
     if (r.status >= 300 && r.status < 400) { bad.push(`${p} редирект ${r.status} → ${r.headers.get('location') || '?'}`); continue; }
     if (!r.ok) { bad.push(`${p} ответ ${r.status}`); continue; }
-    const t = (await r.text().catch(() => '')).slice(0, 400);
-    if (!/<urlset/.test(t)) bad.push(`${p} не карта сайта (${t.replace(/\s+/g, ' ').slice(0, 40)})`);
+    const full = await r.text().catch(() => '');
+    const t = full.slice(0, 400);
+    if (!/<urlset/.test(t)) { bad.push(`${p} не карта сайта (${t.replace(/\s+/g, ' ').slice(0, 40)})`); continue; }
+    if (p === '/sitemap.xml') noidx = await sitemapNoindex(full).catch(() => null);
   }
-  return bad.length ? { ok: false, note: bad.join('; ') } : { ok: true, note: 'обе карты 200, без редиректа' };
+  if (noidx?.hit?.length) bad.push(`в карте есть страницы с noindex: ${noidx.hit.join(', ')}`);
+  const seen = noidx ? `, noindex нет (${noidx.n} адресов проверено)` : '';
+  return bad.length ? { ok: false, note: bad.join('; ').slice(0, 600) } : { ok: true, note: `обе карты 200, без редиректа${seen}` };
 });
 
 /** Is what is merged into main live? The running deployment knows its own commit. */
