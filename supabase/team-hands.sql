@@ -115,7 +115,8 @@ begin
   -- Хаким reads his settings by an empty «set»: only that, nothing is changed through here.
   if p_fn = 'lm_rashid_kv_set' and p_args->>'p_k' <> 'tasks' then raise exception 'fn not allowed'; end if;
   if p_fn in ('lm_katiba_act', 'lm_khabar_act', 'lm_bashir_act') and coalesce(p_args->>'p_act', '') not in ('skip', 'back') then raise exception 'fn not allowed'; end if;
-  if p_fn = 'lm_admin_hakim_set' and coalesce(p_args->'p_settings', '{}'::jsonb) <> '{}'::jsonb then raise exception 'fn not allowed'; end if;
+  -- 21.12 (team-svc-settings.sql): the server may also write these keys of Хаким's settings, nothing else.
+  if p_fn = 'lm_admin_hakim_set' and exists (select 1 from jsonb_object_keys(coalesce(p_args->'p_settings', '{}'::jsonb)) k where k not in ('links_idle', 'ship_watch', 'stale_prs', 'stale_at')) then raise exception 'fn not allowed'; end if;
   select t.email into em from lm_team t where t.role = 'super' and t.active and (t.until is null or t.until > now()) order by t.invited_at limit 1;
   if em is null then select a.email into em from lm_admins a limit 1; end if;
   if em is null then return null; end if;
