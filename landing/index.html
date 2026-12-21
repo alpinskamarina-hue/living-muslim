@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru" data-l="ru">
 <head>
+<script src="/move.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f5132">
@@ -10,8 +11,20 @@
 <meta name="apple-mobile-web-app-title" content="Living Muslim">
 <title>Living Muslim · привычки вокруг пяти намазов</title>
 <meta name="description" content="Living Muslim: приложение привычек вокруг пяти намазов. Без вины, без рекламы. Коран, Рамадан, цели и Круг близких.">
+<link rel="canonical" href="https://living-muslim.app/">
+<link rel="alternate" hreflang="ru" href="https://living-muslim.app/">
+<link rel="alternate" hreflang="en" href="https://living-muslim.app/en/">
+<link rel="alternate" hreflang="x-default" href="https://living-muslim.app/">
 <meta property="og:title" content="Living Muslim">
 <meta property="og:description" content="Вера, которая живёт каждый день. Привычки вокруг пяти намазов.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Living Muslim">
+<meta property="og:url" content="https://living-muslim.app/">
+<meta property="og:image" content="https://living-muslim.app/api/hit?svc=img&amp;s=home">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://living-muslim.app/#org","name":"Living Muslim","url":"https://living-muslim.app/","logo":"https://living-muslim.app/icon-512.png","email":"hello@living-muslim.app"},{"@type":"WebSite","@id":"https://living-muslim.app/#site","name":"Living Muslim","url":"https://living-muslim.app/","inLanguage":["ru","en"],"publisher":{"@id":"https://living-muslim.app/#org"}},{"@type":"WebApplication","@id":"https://living-muslim.app/#app","name":"Living Muslim","url":"https://living-muslim.app/app/","applicationCategory":"LifestyleApplication","applicationSubCategory":"Muslim habit tracker","operatingSystem":"Any (web, Android, iOS)","browserRequirements":"Requires JavaScript","inLanguage":["ru","en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"image":"https://living-muslim.app/icon-512.png","screenshot":"https://living-muslim.app/api/hit?svc=img&s=home&en=1","description":"Free web app for Muslims in English and Russian: habits around the five daily prayers, prayer times and adhan, Quran with 240 reciters, morning and evening adhkar, Ramadan mode, Umrah guide, goals, courses, halal scanner, an AI helper and a private Circle of family and friends. No ads.","featureList":["Prayer times and adhan for any city","Qibla","Quran with translation and 240 reciters","Morning and evening adhkar","Ramadan mode","Umrah step by step","Halal barcode scanner","Zakat calculator","Habit and goal tracker","Private Circle of family and friends","AI helper"],"publisher":{"@id":"https://living-muslim.app/#org"}}]}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230f5132%22/%3E%3Cg%20transform%3D%22translate%284%2014%29%20scale%280.34%29%22%3E%3Cpath%20d%3D%22M6%2072%20H44%20A18%2018%200%200%201%2080%2072%20H90%20L97%2016%20L104%2072%20H120%20L126%2062%20L132%2072%20H144%22%20fill%3D%22none%22%20stroke%3D%22%23f6ecd4%22%20stroke-width%3D%2211%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2238%22%20r%3D%228%22%20fill%3D%22%23d9ad55%22/%3E%3Ccircle%20cx%3D%22152%22%20cy%3D%2272%22%20r%3D%2210%22%20fill%3D%22%23d9ad55%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -83,12 +96,69 @@ section { padding: 72px 0; }
 .top nav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .top nav a.lnk { text-decoration: none; font-size: 14px; font-weight: 600; opacity: .85; padding: 8px 10px; }
 .top nav a.lnk:hover { opacity: 1; }
-.lang { border: 1px solid rgba(246,236,212,.35); background: none; color: inherit; border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+/* Language flags (RU / EN) with a light waving animation */
+.lflags { display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 999px; background: rgba(246,236,212,.12); border: 1px solid rgba(246,236,212,.28); }
+.lflags.light { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.12); }
+.lf { position: relative; display: block; flex: none; width: 27px; height: 19px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; background: #ddd; opacity: .5; filter: saturate(.55); transform: scale(.86); transition: opacity .25s, filter .25s, transform .35s cubic-bezier(.3,1.6,.5,1), box-shadow .25s; -webkit-tap-highlight-color: transparent; text-decoration: none; }
+.lf svg { display: block; width: 100%; height: 100%; transform-origin: 0 50%; }
+.lf::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0,0,0,.22); pointer-events: none; }
+.lf::before { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; width: 300%; z-index: 1; pointer-events: none; opacity: 0; background: repeating-linear-gradient(100deg, rgba(255,255,255,0) 0, rgba(255,255,255,.34) 9%, rgba(255,255,255,0) 17%, rgba(0,0,0,.16) 25%, rgba(255,255,255,0) 33.333%); }
+.lf:hover, .lf:focus-visible { opacity: .85; filter: none; transform: scale(.94); }
+.lf:focus-visible { outline: 2px solid #E0B45C; outline-offset: 2px; }
+html[data-l="ru"] .lf[data-lf="ru"], html[data-l="en"] .lf[data-lf="en"], .lf.on { opacity: 1; filter: none; transform: scale(1.06); box-shadow: 0 0 0 2px #E0B45C, 0 2px 7px rgba(0,0,0,.3); cursor: default; }
+html[data-l="ru"] .lf[data-lf="ru"]::before, html[data-l="en"] .lf[data-lf="en"]::before, .lf.on::before { opacity: 1; animation: lf-wave 2.6s linear infinite; }
+html[data-l="ru"] .lf[data-lf="ru"] svg, html[data-l="en"] .lf[data-lf="en"] svg, .lf.on svg { animation: lf-flutter 2.6s ease-in-out infinite; }
+.lf.pop { animation: lf-pop .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes lf-wave { to { transform: translateX(33.333%); } }
+@keyframes lf-flutter { 0%, 100% { transform: scale(1.08) skewY(0); } 50% { transform: scale(1.08) skewY(-3deg) translateY(.6px); } }
+@keyframes lf-pop { 0% { transform: scale(.7) rotate(-8deg); } 60% { transform: scale(1.25) rotate(3deg); } 100% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .lf::before, .lf svg, .lf.pop { animation: none !important; } }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 14px; border: 0; font: inherit; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; }
 .btn.gold { background: var(--gold-2); color: #1d1606; }
 .btn.gold:hover { filter: brightness(1.05); }
 .btn.green { background: var(--green-2); color: #fff; }
 .btn.line { background: none; border: 1.5px solid currentColor; }
+.top nav a.blog-l { text-decoration: none; font-size: 13.5px; font-weight: 800; padding: 7px 11px; border-radius: 10px; background: rgba(246,236,212,.14); }
+.top nav a.blog-l:hover { background: rgba(246,236,212,.24); }
+html[data-l="ru"] .top nav a.blog-l[href^="/en/"], html[data-l="en"] .top nav a.blog-l[href="/blog/"], html[data-l="en"] .top nav a.blog-l[href="/news/"] { display: none; }
+@media (max-width: 480px) { .top nav a.blog-l:not(.news-l) { display: none; } }
+.brand span, .top .btn { white-space: nowrap; }
+@media (max-width: 440px) { .top .wrap { gap: 8px; } .top nav { gap: 4px; } .brand { gap: 7px; font-size: 18px; } .brand svg { width: 34px; } .top nav a.blog-l { padding: 7px 8px; } .lflags { padding: 3px 5px; gap: 4px; } .lf { width: 24px; height: 17px; } .top .btn { padding: 0 10px; } }
+@media (max-width: 380px) { .top .wrap { gap: 6px; } .brand { font-size: 16px; gap: 5px; } .brand svg { width: 30px; } .lflags { padding: 3px 4px; gap: 3px; } .lf { width: 22px; height: 15px; } .top nav a.blog-l { padding: 6px 6px; font-size: 13px; } .top .btn { padding: 0 9px; font-size: 14px; } }
+@media (max-width: 350px) { .brand span { display: none; } }
+/* «Сервисы» (04.12.2026): chip in the header, «Попробуй без регистрации» block, page /services */
+.top nav a.svc-l { text-decoration: none; font-size: 13.5px; font-weight: 800; padding: 7px 11px; border-radius: 10px; background: var(--gold-2); color: #1d1606; box-shadow: 0 0 0 3px rgba(217,173,85,.28); white-space: nowrap; }
+.top nav a.svc-l:hover { filter: brightness(1.06); }
+.top nav a.svc-l.on { box-shadow: 0 0 0 3px rgba(217,173,85,.55); }
+.hero .try { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(246,236,212,.12); color: var(--cream); font-size: 14.5px; font-weight: 700; text-decoration: none; }
+.hero .try:hover { background: rgba(246,236,212,.2); }
+.sv-try { padding: 44px 0 40px; }
+.sv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+@media (max-width: 760px) { .sv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } }
+.sv-t { position: relative; display: flex; flex-direction: column; gap: 6px; text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 14px 13px; transition: border-color .2s, transform .2s; }
+.sv-t:hover { border-color: var(--gold-2); transform: translateY(-2px); }
+.sv-t b { font-size: 15.5px; line-height: 1.2; }
+.sv-t small { font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
+.sv-t .go { font-size: 12.5px; font-weight: 800; color: var(--green-2); margin-top: auto; padding-top: 2px; }
+.sv-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--gold-soft); color: var(--gold); display: grid; place-items: center; flex: none; }
+.sv-ic svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sv-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
+.sv-more .btn { min-height: 48px; }
+.sv-more small { color: var(--ink-2); font-size: 13.5px; }
+@media (max-width: 440px) { .top nav a.svc-l { padding: 7px 8px; } }
+@media (max-width: 400px) { .brand span { display: none; } }
+@media (max-width: 380px) { .top nav a.svc-l { padding: 6px 6px; font-size: 13px; } }
+@media (max-width: 340px) { .top .wrap { padding: 0 12px; gap: 4px; } .top nav { gap: 3px; } .top nav a.svc-l, .top nav a.blog-l { padding: 6px 5px; font-size: 12.5px; } .top .btn { padding: 0 8px; font-size: 13px; } }
+/* «Из блога» (filled at build by scripts/blog.mjs) */
+.bl-s { padding-bottom: 40px; }
+.bl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+@media (max-width: 720px) { .bl-grid { grid-template-columns: minmax(0, 1fr); } }
+.bl-card { display: flex; gap: 14px; align-items: center; text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+.bl-card:hover { border-color: var(--gold-2); }
+.bl-th { width: 76px; height: 76px; border-radius: 14px; flex: none; background: var(--green); background-size: cover; background-position: center; }
+.bl-k { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); }
+.bl-card h3 { font-family: var(--f-serif); font-size: 21px; line-height: 1.1; margin: 2px 0 0; }
+.bl-all { display: inline-block; margin-top: 16px; font-weight: 800; color: var(--green-2); text-decoration: none; }
 .top .btn { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 11px; }
 @media (max-width: 1000px) { .top nav a.lnk { display: none; } }
 
@@ -112,6 +182,15 @@ section { padding: 72px 0; }
 .form input:focus { outline: 2px solid var(--gold-2); outline-offset: 1px; }
 .form .btn { width: 100%; }
 .form small { font-size: 12.5px; opacity: .7; }
+.form .news { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.form .news[hidden] { display: none; }
+.form .g-wrap[hidden] { display: none; }
+.form .or { display: flex; align-items: center; gap: 10px; font-size: 13px; opacity: .7; margin: 2px 0 10px; }
+.form .or::before, .form .or::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .35; }
+.form .g-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f; font: inherit; font-weight: 600; font-size: 15.5px; cursor: pointer; }
+.form .g-btn svg { flex: none; }
+.form .g-btn:active { transform: scale(.98); }
+.form .news input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; padding: 0; accent-color: var(--gold-2); }
 .form .err { color: #ffd3c4; font-size: 13.5px; }
 .form .code-step { display: grid; gap: 10px; }
 .form .code-step[hidden], .form .row[hidden], .form small[hidden] { display: none; }
@@ -262,6 +341,8 @@ details p { margin: 10px 0 0; color: var(--ink-2); }
 .final p.lead { color: rgba(246,236,212,.85); margin-left: auto; margin-right: auto; }
 footer { padding: 28px 0 40px; color: var(--ink-2); font-size: 13.5px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; align-items: center; }
+footer .legal-f { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(0,0,0,.08); justify-content: flex-start; gap: 6px 18px; font-size: 12.5px; }
+footer .legal-f .co { flex-basis: 100%; opacity: .8; }
 .ok { display: none; border-radius: 14px; padding: 14px 16px; background: rgba(255,255,255,.1); }
 
 /* ── 3D: live sky, phone, tilt, reveal ── */
@@ -622,6 +703,8 @@ section { padding: 56px 0; }
 .prox-d .prox { margin: 0; padding: 0 14px 14px; }
 .fair { text-align: center; font-size: 13.5px; color: var(--ink-2); margin: 12px 0 0; }
 #pricing .gift { margin-top: 12px; }
+.free-s { padding: 8px 0 28px; }
+.free-s .free-now { margin-top: 0; }
 @media (max-width: 600px) {
   .tabp .feat { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
   .tabp .feat .card { padding: 14px; }
@@ -645,6 +728,107 @@ section { padding: 56px 0; }
 .final .hq .ar { font-family: var(--f-ar); color: var(--gold-2); font-size: 22px; margin-bottom: 8px; }
 .final .hq p { margin: 0; font-family: var(--f-serif); font-size: clamp(22px, 3.4vw, 30px); line-height: 1.2; font-weight: 700; }
 .final .hq cite { display: block; margin-top: 8px; font-style: normal; opacity: .7; font-size: 13px; }
+/* «Уже пользуешься? Войти» (07.12.2026): header button, hero plaque and the sign-in sheet. */
+.top nav a.in-l { min-height: 38px; padding: 0 14px; font-size: 14.5px; color: var(--gold-2); border-color: var(--gold-2); }
+@media (max-width: 440px) { .top nav a.in-l { padding: 0 9px; font-size: 13.5px; } }
+@media (max-width: 400px) { .top nav a.in-l { display: none; } }
+.back-in { display: flex; align-items: center; gap: 12px; max-width: 480px; margin: 6px 0 16px; padding: 11px 12px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1.5px solid rgba(217,173,85,.55); color: var(--cream); text-decoration: none; }
+.back-in > i { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--gold-2); color: #1d1606; display: grid; place-items: center; font-style: normal; font-weight: 800; }
+.back-in .bi-t { flex: 1; min-width: 0; line-height: 1.3; }
+.back-in .bi-t b { display: block; font-size: 15px; }
+.back-in .bi-t small { display: block; font-size: 12.5px; opacity: .8; }
+.back-in .bi-go { flex: none; background: var(--gold-2); color: #1d1606; font-weight: 800; border-radius: 11px; padding: 9px 13px; font-size: 14px; }
+.back-in:hover .bi-go { filter: brightness(1.06); }
+.li-dim { position: fixed; inset: 0; z-index: 2147483600; background: rgba(6,20,13,.62); }
+.li-sheet { position: fixed; z-index: 2147483601; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 440px; max-height: 92dvh; overflow-y: auto; box-sizing: border-box; background: #fbfaf6; color: #14261c; border-radius: 24px 24px 0 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px)); font-size: 15px; }
+@media (min-width: 700px) { .li-sheet { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 24px; } }
+.li-sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: #d5d9d2; margin: 0 auto 12px; }
+.li-sheet .x { position: absolute; right: 12px; top: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #eef0ea; color: #4f6357; font-size: 18px; cursor: pointer; }
+.li-sheet h3 { font-family: var(--f-serif); font-size: 30px; line-height: 1.05; margin: 2px 0 4px; }
+.li-sheet .sub { color: #4f6357; font-size: 13.5px; margin: 0 0 10px; }
+.li-tabs { display: flex; background: #eef0ea; border-radius: 12px; padding: 3px; margin: 4px 0 6px; }
+.li-tabs button { flex: 1; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; padding: 9px; border-radius: 10px; color: #4f6357; cursor: pointer; }
+.li-tabs button[aria-pressed="true"] { background: #fff; color: #14261c; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.li-sheet label.lab { display: block; font-size: 12px; font-weight: 700; color: #4f6357; margin: 8px 0 4px 3px; }
+.li-sheet .fld { position: relative; }
+.li-sheet input.in { width: 100%; box-sizing: border-box; min-height: 48px; border: 1.5px solid #e3e8e2; background: #fff; color: #14261c; border-radius: 13px; padding: 0 14px; font: inherit; font-size: 16px; }
+.li-sheet input.in:focus { outline: none; border-color: #1f7a4d; box-shadow: 0 0 0 3px rgba(31,122,77,.15); }
+.li-sheet input.code { text-align: center; letter-spacing: .35em; font-size: 22px; font-weight: 800; }
+.li-sheet .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; font-size: 13px; font-weight: 700; color: #1f7a4d; cursor: pointer; padding: 8px; font-family: inherit; }
+.li-sheet .fld input.in { padding-right: 76px; }
+.li-sheet .lnk { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13.5px; font-weight: 700; color: #1f7a4d; cursor: pointer; }
+.li-sheet .r { text-align: right; }
+.li-sheet .go { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #0f5132; color: #fff; font: inherit; font-weight: 800; font-size: 16px; margin: 8px 0 4px; cursor: pointer; }
+.li-sheet .go:disabled { opacity: .6; cursor: default; }
+.li-sheet .go2 { width: 100%; min-height: 46px; border: 1.5px solid #e3e8e2; border-radius: 14px; background: none; color: #14261c; font: inherit; font-weight: 700; font-size: 15px; margin: 4px 0; cursor: pointer; }
+.li-sheet .g-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border: 1.5px solid #e3e8e2; border-radius: 14px; background: #fff; color: #14261c; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.li-sheet .or { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #4f6357; margin: 10px 0; }
+.li-sheet .or::before, .li-sheet .or::after { content: ''; flex: 1; height: 1px; background: #e3e8e2; }
+.li-sheet .li-warn { background: #fdf3e1; border: 1px solid #ecd3a0; border-radius: 13px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin: 8px 0; }
+.li-sheet .li-ok { background: #e1efe5; border: 1px solid #b9d9c4; border-radius: 13px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin: 8px 0; }
+.li-sheet .err { color: #a3361f; font-size: 13.5px; margin: 6px 0 0; min-height: 0; }
+.li-sheet .meter { display: flex; gap: 4px; margin: 6px 2px 2px; }
+.li-sheet .meter span { flex: 1; height: 4px; border-radius: 3px; background: #dfe3dc; }
+.li-sheet .meter span.y { background: #1f7a4d; }
+.li-sheet .rules { font-size: 12.5px; color: #4f6357; margin: 4px 2px; }
+.li-sheet .rules b { color: #1f7a4d; }
+.li-sheet .rules .no { color: #a8b3ab; }
+.li-sheet .foot { font-size: 12.5px; color: #4f6357; text-align: center; margin: 8px 0 0; }
+.li-sheet .note { font-size: 12px; color: #4f6357; margin: 6px 0 0; }
+.li-sheet .note a { color: #1f7a4d; }
+.li-sheet [hidden] { display: none !important; }
+/* 13.12.2026: shorter landing + «Всё для веры бесплатно» + «Магазин сервисов» (prices filled from src/storePrices.json at build) */
+.fr-s{padding-top:56px;padding-bottom:40px}
+.fr-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px 8px;margin-top:22px}
+@media(max-width:860px){.fr-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px}}
+.fr-t{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;text-decoration:none;color:var(--ink-2);font-size:12.5px;font-weight:600;line-height:1.25}
+.fr-t svg{width:56px;height:56px;transition:transform .2s}.fr-t:hover svg{transform:translateY(-2px)}
+.fr-foot{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
+.fr-forever{display:inline-flex;align-items:center;gap:6px;background:var(--green-soft);color:var(--green);font-weight:700;border-radius:999px;padding:7px 14px;font-size:14px}
+.fr-all{color:var(--green-2);font-weight:800;text-decoration:none}
+.ms-s{padding-top:40px;padding-bottom:44px}
+.ms-new{display:inline-block;margin-left:6px;background:#c0392b;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;letter-spacing:.5px;vertical-align:1px}
+.ms-first{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,#fff7e3,#f6ecd4);border:1px solid #e9d29b;border-radius:18px;padding:13px 16px;margin:18px 0;max-width:720px;color:#2b2414}
+.ms-first .mo{flex:none;width:34px;height:34px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:var(--gold-2);font-size:18px}
+.ms-first b{display:block;font-size:15.5px}.ms-first span{font-size:14px;color:#5c5240}
+.ms-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:860px){.ms-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 8px;scrollbar-width:none}.ms-row::-webkit-scrollbar{display:none}.ms-c{flex:none;width:200px;scroll-snap-align:start}}
+.ms-c{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;transition:border-color .2s,transform .2s}
+.ms-c:hover{border-color:var(--gold-2);transform:translateY(-2px)}
+.ms-c svg{width:46px;height:46px;margin-bottom:6px}.ms-c b{font-size:16px}.ms-c small{font-size:13px;color:var(--ink-2);min-height:36px;line-height:1.35}
+.ms-p{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:700;color:#8a958e}
+.ms-p s{text-decoration-thickness:1.5px}.ms-p i{font-style:normal;font-size:12px;font-weight:800;color:var(--green);background:var(--green-soft);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.ms-all{margin-top:14px;background:var(--green);color:var(--cream);border-radius:20px;padding:15px 18px;display:grid;gap:4px;font-size:14px}
+.ms-all b{font-size:17px}.ms-all s{opacity:.75}
+.cc-s{padding-top:44px;padding-bottom:44px}
+.cc-s .wrap{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+@media(max-width:860px){.cc-s .wrap{grid-template-columns:1fr;gap:18px}}
+.cc-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px 14px;display:grid;gap:10px}
+.cc-r{display:flex;gap:10px;align-items:center;font-size:14.5px}.cc-r .av{width:34px;height:34px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.cc-r em{margin-left:auto;font-style:normal;font-weight:800;color:var(--green);font-size:13.5px}
+.ai-s .wrap.ai-mentor{display:block;margin-top:14px;color:#e8dcb8;font-size:15px}.ai-mentor b{color:var(--gold-2)}
+@media(max-width:820px){
+  .bc .path{grid-template-columns:1fr 1fr;padding:0;gap:10px;border-left:0;margin-left:0;margin-top:20px}
+  .bc .st{padding:12px}.bc .st i,.bc .st p{display:none}
+  .stage{width:250px;max-height:330px;overflow:hidden;padding-top:10px;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
+  .stage .fl,.sdots,.hero .try{display:none}
+  .stage{max-height:290px}
+  .ai-s .chat .ch,.ai-s .chat .mic{display:none}
+}
+.why-s{padding-top:52px;padding-bottom:44px;background:linear-gradient(#fbfaf6,#f6efe0)}
+.why-s h2 em{font-style:normal;color:var(--gold)}
+.why-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+@media(max-width:860px){.why-g{grid-template-columns:1fr;gap:10px}}
+.why-c{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;position:relative;display:grid;grid-template-columns:30px 1fr;column-gap:12px;align-items:start}.why-c p{grid-column:2}
+.why-c i{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--green);color:var(--gold-2);font-weight:800;font-size:14px;margin-bottom:0;grid-row:span 2}
+.why-c b{display:block;font-family:var(--f-serif);font-size:22px;line-height:1.15;margin-bottom:4px}.why-c p{margin:0;font-size:14.5px;color:var(--ink-2);line-height:1.5}
+.why-l{position:relative;margin:16px 0 0;background:var(--green);color:var(--cream);border-radius:22px;padding:20px 22px 18px;overflow:hidden}
+.why-q{position:absolute;right:14px;top:-18px;font-family:var(--f-serif);font-size:130px;color:var(--gold-2);opacity:.25;line-height:1}
+.why-h{margin:0 0 8px;font-size:12.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--gold-2)}
+.why-l blockquote{margin:0;font-family:var(--f-serif);font-size:21px;line-height:1.35;font-weight:600}
+.why-l figcaption{display:flex;gap:10px;align-items:center;margin-top:14px}.why-l figcaption small{display:block;font-size:13px;opacity:.75}
+.why-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#1b6b45;border:2px solid var(--gold-2);color:var(--gold-2);font-weight:800;flex:none}
+@media(min-width:861px){.why-l{max-width:820px}}
 </style>
 </head>
 <body>
@@ -656,13 +840,16 @@ section { padding: 56px 0; }
       <span>Living Muslim</span>
     </a>
     <nav>
-      <a class="lnk" href="#day"><span lang="ru">Как работает</span><span lang="en">How it works</span></a>
-      <a class="lnk" href="#inside"><span lang="ru">Что внутри</span><span lang="en">Inside</span></a>
+      <a class="lnk" href="#free"><span lang="ru">Бесплатно</span><span lang="en">Free</span></a>
+      <a class="lnk" href="#store"><span lang="ru">Магазин</span><span lang="en">Store</span></a>
       <a class="lnk" href="#assistant"><span lang="ru">Помощник</span><span lang="en">Assistant</span></a>
-      <a class="lnk" href="#pricing"><span lang="ru">Тарифы</span><span lang="en">Pricing</span></a>
       <a class="lnk" href="#faq"><span lang="ru">Вопросы</span><span lang="en">FAQ</span></a>
       <a class="lnk" href="/guide/"><span lang="ru">Гид</span><span lang="en">Guide</span></a>
-      <button class="lang" type="button" id="lang" aria-label="Switch language">EN</button>
+      <a class="svc-l" href="/services" data-en="/en/services"><span lang="ru">Сервисы</span><span lang="en">Tools</span></a>
+      <a class="blog-l news-l" href="/news/"><span lang="ru">Новости</span></a><a class="blog-l news-l" href="/en/news/"><span lang="en">News</span></a>
+      <a class="blog-l" href="/blog/"><span lang="ru">Блог</span></a><a class="blog-l" href="/en/blog/"><span lang="en">Blog</span></a>
+      <span class="lflags" id="lang" role="group" aria-label="Язык · Language"><button type="button" class="lf" data-lf="ru" aria-label="Русский" title="Русский"><svg viewBox="0 0 9 6" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg></button><button type="button" class="lf" data-lf="en" aria-label="English" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="lfT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#lfT)" d="M0 0l60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></button></span>
+      <a class="btn line in-l js-login" href="/?home&amp;login"><span lang="ru">Войти</span><span lang="en">Sign in</span></a>
       <a class="btn gold" href="/app/"><span lang="ru">Открыть</span><span lang="en">Open app</span></a>
     </nav>
   </div>
@@ -674,6 +861,11 @@ section { padding: 56px 0; }
   <div class="wrap">
     <div>
       <p class="ayah" lang="ar">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا</p>
+      <a class="back-in js-login" href="/?home&amp;login">
+        <i aria-hidden="true">✓</i>
+        <span class="bi-t"><b><span lang="ru">Уже пользуешься приложением?</span><span lang="en">Already using the app?</span></b><small><span lang="ru">Войди почтой и паролем, кодом или через Google</span><span lang="en">Sign in with email and password, a code or Google</span></small></span>
+        <span class="bi-go"><span lang="ru">Войти</span><span lang="en">Sign in</span></span>
+      </a>
       <h1>
         <span lang="ru">Вера, которая <em>живёт</em> каждый день</span>
         <span lang="en">Faith that <em>lives</em> every day</span>
@@ -688,14 +880,15 @@ section { padding: 56px 0; }
           <input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="Почта" data-ph-en="Email" aria-label="Почта">
         </div>
         <button class="btn gold" type="submit"><span lang="ru">Начать бесплатно</span><span lang="en">Start for free</span></button>
-        <small><span lang="ru">Без пароля и без карты. Почту используем только для новостей приложения.</span><span lang="en">No password, no card. We only use your email for app news.</span></small>
+        <small><span lang="ru">Без пароля и без карты. Почта нужна для входа и сохранности твоих данных. Письма-новости только если отметишь галочку.</span><span lang="en">No password, no card. Your email is for signing in and keeping your data safe. News emails only if you tick the box.</span></small>
         <div class="err" role="alert"></div>
       </form>
       <div class="chips">
-        <span lang="ru">Бесплатно навсегда для намазов</span><span lang="en">Prayer tracking free forever</span>
+        <span lang="ru">Всё для веры бесплатно навсегда</span><span lang="en">Everything for faith free forever</span>
         <span lang="ru">Русский и English</span><span lang="en">English &amp; Russian</span>
         <span lang="ru">Работает в браузере</span><span lang="en">Works in your browser</span>
       </div>
+      <a class="try" href="#free"><span lang="ru">Попробовать сервисы без входа →</span><span lang="en">Try the tools without signing in →</span></a>
     </div>
 
     <div class="stage" aria-hidden="true">
@@ -747,24 +940,67 @@ section { padding: 56px 0; }
   </div>
 </section>
 
-<section class="pain">
+<section class="why-s" id="why">
   <div class="wrap">
-    <p class="eyebrow"><span lang="ru">Знакомо?</span><span lang="en">Sound familiar?</span></p>
-    <h2><span lang="ru">Начать легко. Держаться трудно.</span><span lang="en">Starting is easy. Staying is hard.</span></h2>
-    <div class="grid3">
-      <div class="card">
-        <div class="q"><span lang="ru">«Начинаю с понедельника и бросаю к среде»</span><span lang="en">“I start on Monday and quit by Wednesday”</span></div>
-        <div class="a"><span lang="ru">Маленькие шаги и минимальная версия на трудный день</span><span lang="en">Tiny steps, plus a minimum version for hard days</span></div>
-      </div>
-      <div class="card">
-        <div class="q"><span lang="ru">«Приложения ругают за каждый пропуск»</span><span lang="en">“Apps shame me for every miss”</span></div>
-        <div class="a"><span lang="ru">Правило «не пропускай дважды» вместо обнулённых серий</span><span lang="en">“Never miss twice” instead of broken streaks</span></div>
-      </div>
-      <div class="card">
-        <div class="q"><span lang="ru">«Не хочу, чтобы кто-то видел мою жизнь»</span><span lang="en">“I don't want anyone watching my life”</span></div>
-        <div class="a"><span lang="ru">Данные на твоём телефоне. Друзья видят только итог дня</span><span lang="en">Data stays on your phone. Friends only see your daily total</span></div>
-      </div>
+    <p class="eyebrow"><span lang="ru">Зачем это нужно</span><span lang="en">Why it matters</span></p>
+    <h2><span lang="ru">Мы — то, что делаем <em>каждый день</em></span><span lang="en">We are what we do <em>every day</em></span></h2>
+    <p class="lead"><span lang="ru">Вера держится не на рывках, а на маленьких делах, которые повторяются.</span><span lang="en">Faith does not live on bursts of effort, but on small deeds that repeat.</span></p>
+    <div class="why-g">
+      <div class="why-c"><i>1</i><b><span lang="ru">Постоянство сильнее силы воли</span><span lang="en">Consistency beats willpower</span></b><p><span lang="ru">«Самые любимые дела у Аллаха — постоянные, даже если их мало». Пять намазов уже дают ритм дня, и мы привязываем к нему полезные дела.</span><span lang="en">“The most beloved deeds to Allah are the most consistent, even if small.” The five prayers already give your day a rhythm, and we tie good deeds to it.</span></p></div>
+      <div class="why-c"><i>2</i><b><span lang="ru">Маленький шаг меняет жизнь</span><span lang="en">A small step changes a life</span></b><p><span lang="ru">На 1% лучше каждый день, и через год ты в 37 раз сильнее. Не нужны идеальные дни, главное правило: не пропускай дважды.</span><span lang="en">1% better every day and in a year you are 37 times stronger. No perfect days needed, one rule: never miss twice.</span></p></div>
+      <div class="why-c"><i>3</i><b><span lang="ru">Вместе держаться легче</span><span lang="en">It is easier together</span></b><p><span lang="ru">Близкие видят только итог дня, делают дуа друг за друга и не дают бросить.</span><span lang="en">Your people see only your daily total, make dua for each other and do not let you give up.</span></p></div>
     </div>
+    <figure class="why-l">
+      <span class="why-q" aria-hidden="true">“</span>
+      <p class="why-h"><span lang="ru">Почему мы сделали Living Muslim</span><span lang="en">Why we built Living Muslim</span></p>
+      <blockquote><span lang="ru">Я сам много раз начинал с понедельника и бросал. Приложения для привычек ничего не знают про намаз, а исламские приложения дают только время намаза и Коран. Мы сделали одно место, где вера, здоровье, семья и учёба растут вместе, без рекламы и без продажи данных.</span><span lang="en">I started on a Monday and gave up many times myself. Habit apps know nothing about prayer, and Islamic apps give only prayer times and the Quran. We built one place where faith, health, family and learning grow together, with no ads and no selling of data.</span></blockquote>
+      <figcaption><span class="why-av"><span lang="ru">И</span><span lang="en">I</span></span><span><b><span lang="ru">Ильгиз</span><span lang="en">Ilgiz</span></b><small><span lang="ru">основатель Living Muslim</span><span lang="en">founder of Living Muslim</span></small></span></figcaption>
+    </figure>
+  </div>
+</section>
+<section class="fr-s" id="free">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Бесплатно навсегда</span><span lang="en">Free forever</span></p>
+    <h2><span lang="ru">Всё для веры — бесплатно</span><span lang="en">Everything for your faith is free</span></h2>
+    <p class="lead"><span lang="ru">Намаз, Коран, азкары и всё, что помогает держать религию. Без регистрации, открывается сразу.</span><span lang="en">Prayer, Quran, adhkar and everything that helps you keep your deen. No sign-up, opens straight away.</span></p>
+    <div class="fr-grid">
+      <a class="fr-t" href="/prayer" data-en="/en/prayer">{{ICON:prayer}}<span><span lang="ru">Время намаза</span><span lang="en">Prayer times</span></span></a>
+      <a class="fr-t" href="/qibla" data-en="/en/qibla">{{ICON:qibla}}<span><span lang="ru">Кибла</span><span lang="en">Qibla</span></span></a>
+      <a class="fr-t" href="/mosques" data-en="/en/mosques">{{ICON:mosques}}<span><span lang="ru">Мечети рядом</span><span lang="en">Mosques nearby</span></span></a>
+      <a class="fr-t" href="/quran" data-en="/en/quran">{{ICON:quran}}<span><span lang="ru">Коран, 240 чтецов</span><span lang="en">Quran, 240 reciters</span></span></a>
+      <a class="fr-t" href="/azkar" data-en="/en/azkar">{{ICON:azkar}}<span><span lang="ru">Азкары</span><span lang="en">Adhkar</span></span></a>
+      <a class="fr-t" href="/services" data-en="/en/services">{{ICON:tasbih}}<span><span lang="ru">Тасбих</span><span lang="en">Tasbih</span></span></a>
+      <a class="fr-t" href="/ramadan" data-en="/en/ramadan">{{ICON:ramadan}}<span><span lang="ru">Рамадан</span><span lang="en">Ramadan</span></span></a>
+      <a class="fr-t" href="/zakat" data-en="/en/zakat">{{ICON:zakat}}<span><span lang="ru">Закят</span><span lang="en">Zakat</span></span></a>
+      <a class="fr-t" href="/khutba" data-en="/en/khutba">{{ICON:khutba}}<span><span lang="ru">Перевод хутбы</span><span lang="en">Khutbah translation</span></span></a>
+      <a class="fr-t" href="/halal" data-en="/en/halal">{{ICON:halal}}<span><span lang="ru">Халяль-сканер</span><span lang="en">Halal scanner</span></span></a>
+      <a class="fr-t" href="/new" data-en="/en/new">{{ICON:newpath}}<span><span lang="ru">Новый путь</span><span lang="en">New path</span></span></a>
+      <a class="fr-t" href="/services" data-en="/en/services">{{ICON:sadaqa}}<span><span lang="ru">Садака</span><span lang="en">Sadaqah</span></span></a>
+      <a class="fr-t" href="/services" data-en="/en/services">{{ICON:safar}}<span><span lang="ru">Сафар</span><span lang="en">Safar</span></span></a>
+      <a class="fr-t" href="/basket" data-en="/en/basket">{{ICON:basket}}<span><span lang="ru">Корзина</span><span lang="en">Basket</span></span></a>
+      <a class="fr-t" href="/test/umrah" data-en="/en/test/umrah">{{ICON:tests}}<span><span lang="ru">Тесты</span><span lang="en">Tests</span></span></a>
+      <a class="fr-t" href="/services" data-en="/en/services">{{ICON:quit}}<span><span lang="ru">Хочу оставить</span><span lang="en">Quit a habit</span></span></a>
+    </div>
+    <div class="fr-foot"><span class="fr-forever">☪ <span lang="ru">Это не станет платным никогда</span><span lang="en">This will never become paid</span></span><a class="fr-all" href="/services" data-en="/en/services"><span lang="ru">Все сервисы →</span><span lang="en">All tools →</span></a></div>
+  </div>
+</section>
+<section class="ms-s" id="store">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Магазин сервисов</span><span lang="en">Service store</span> <span class="ms-new"><span lang="ru">Новое</span><span lang="en">New</span></span></p>
+    <h2><span lang="ru">Бери только то, что нужно</span><span lang="en">Take only what you need</span></h2>
+    <p class="lead"><span lang="ru">Языки, никах, книги, спорт — отдельные мини-приложения. Без общего «тарифа за всё».</span><span lang="en">Languages, nikah, books, sport: separate mini-apps. No one plan for everything.</span></p>
+    <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Время первых: сейчас всё бесплатно</span><span lang="en">Early days: everything is free now</span></b><span><span lang="ru">Пока собираем первых участников, все сервисы открыты без оплаты. Цены включим позже и предупредим заранее.</span><span lang="en">While we gather our first members, every service is open with no payment. Prices will come later and we will tell you in advance.</span></span></div></div>
+    <div class="ms-row">
+      <a class="ms-c" href="/arabic" data-en="/en/arabic">{{ICON:arabic}}<b><span lang="ru">Арабский</span><span lang="en">Arabic</span></b><small><span lang="ru">Читать Коран и понимать намаз</span><span lang="en">Read the Quran, understand your prayer</span></small><span class="ms-p"><s>€{{P:arabic:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/english" data-en="/en/english">{{ICON:english}}<b><span lang="ru">Английский</span><span lang="en">English</span></b><small><span lang="ru">Заговорить за 30 дней с ИИ</span><span lang="en">Speak in 30 days with AI</span></small><span class="ms-p"><s>€{{P:english:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/nikah" data-en="/en/nikah">{{ICON:nikah}}<b><span lang="ru">Никах</span><span lang="en">Nikah</span></b><small><span lang="ru">Анкета, вали и свои круги</span><span lang="en">Profile, wali and your own circles</span></small><span class="ms-p"><s>€{{P:nikah:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/umrah" data-en="/en/umrah">{{ICON:umrah}}<b><span lang="ru">Умра</span><span lang="en">Umrah</span></b><small><span lang="ru">Весь путь: подготовка, группа, гиды</span><span lang="en">The whole way: prep, group, guides</span></small><span class="ms-p"><s>€{{P:umrah:once}}<span lang="ru"> разово</span><span lang="en"> one-off</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/food" data-en="/en/food">{{ICON:food}}<b><span lang="ru">Питание</span><span lang="en">Food</span></b><small><span lang="ru">Калории по фото и личный план</span><span lang="en">Calories by photo and a personal plan</span></small><span class="ms-p"><s>€{{P:food:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/books" data-en="/en/books">{{ICON:books}}<b><span lang="ru">Книги с ИИ</span><span lang="en">Books with AI</span></b><small><span lang="ru">Пересказ глав, схемы, карточки</span><span lang="en">Chapter summaries, maps, cards</span></small><span class="ms-p"><s>€{{P:books:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/workout" data-en="/en/workout">{{ICON:health}}<b><span lang="ru">Тренировки</span><span lang="en">Workouts</span></b><small><span lang="ru">Тренировки, сон и вода</span><span lang="en">Workouts, sleep and water</span></small><span class="ms-p"><s>€{{P:workout:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+      <a class="ms-c" href="/app/" data-en="/app/">{{ICON:mentor}}<b><span lang="ru">Наставник</span><span lang="en">Mentor</span></b><small><span lang="ru">Личный ИИ-наставник каждый день</span><span lang="en">A personal AI mentor every day</span></small><span class="ms-p"><s>€{{P:mentor:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s><i><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></i></span></a>
+    </div>
+    <div class="ms-all"><b><span lang="ru">Всё включено</span><span lang="en">All inclusive</span></b><span><span lang="ru">Все платные сервисы</span><span lang="en">Every paid service</span>: <s>€{{P:all:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s> · <span lang="ru">Family на</span><span lang="en">Family for</span> {{P:familyN}} <span lang="ru">человек</span><span lang="en">people</span>: <s>€{{P:family:m}}<span lang="ru">/мес</span><span lang="en">/mo</span></s></span><span><span lang="ru">Когда включим цены: 3 дня бесплатно у каждого сервиса, отмена в любой момент.</span><span lang="en">When prices start: 3 free days for each service, cancel any time.</span></span></div>
   </div>
 </section>
 
@@ -772,7 +1008,6 @@ section { padding: 56px 0; }
   <div class="wrap">
     <p class="eyebrow"><span lang="ru">Кем ты станешь</span><span lang="en">Who you will become</span></p>
     <h2><span lang="ru">Через год ты <em>другой человек</em></span><span lang="en">In a year you are <em>a different person</em></span></h2>
-    <p class="lead"><span lang="ru">Тот, кем ты всегда хотел стать. Не за один рывок, а маленькими шагами после каждого намаза.</span><span lang="en">The one you always wanted to be. Not in one leap, but in small steps after every prayer.</span></p>
     <div class="path">
       <svg class="curve" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="bcg" x1="0" x2="1"><stop offset="0" stop-color="#d9ad55" stop-opacity=".25"/><stop offset="1" stop-color="#d9ad55"/></linearGradient></defs><path d="M10 205 C 250 200, 420 170, 560 120 S 860 20, 990 12" fill="none" stroke="url(#bcg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"/></svg>
       <div class="st s1"><i>1</i><small><span lang="ru">День 1</span><span lang="en">Day 1</span></small><b><span lang="ru">«Я попробую»</span><span lang="en">“I will try”</span></b><p><span lang="ru">Один намаз вовремя и одно маленькое дело</span><span lang="en">One prayer on time and one small deed</span></p></div>
@@ -780,237 +1015,24 @@ section { padding: 56px 0; }
       <div class="st s3"><i>90</i><small><span lang="ru">3 месяца</span><span lang="en">3 months</span></small><b><span lang="ru">«Меня не узнать»</span><span lang="en">“You would not recognise me”</span></b><p><span lang="ru">Фаджр вовремя, Коран каждый день, спокойнее и собраннее</span><span lang="en">Fajr on time, Quran every day, calmer and more focused</span></p></div>
       <div class="st s4"><i>★</i><small><span lang="ru">Год</span><span lang="en">A year</span></small><b><span lang="ru">«Я стал тем, кем хотел»</span><span lang="en">“I became who I wanted to be”</span></b><p><span lang="ru">Вера, здоровье, семья и дело на другом уровне</span><span lang="en">Faith, health, family and work on another level</span></p></div>
     </div>
-    <div class="ids"><span><span lang="ru">Я молюсь вовремя</span><span lang="en">I pray on time</span></span><span><span lang="ru">Я читаю Коран каждый день</span><span lang="en">I read Quran every day</span></span><span><span lang="ru">Я держу слово</span><span lang="en">I keep my word</span></span><span><span lang="ru">Я в форме</span><span lang="en">I am in shape</span></span><span><span lang="ru">Я рядом с семьёй</span><span lang="en">I am there for my family</span></span></div>
-    <div class="proof"><div class="pr1"><b>37×</b><span><span lang="ru">На 1% лучше каждый день, и через год ты в 37 раз сильнее, чем сейчас</span><span lang="en">1% better every day, and in a year you are 37 times stronger than now</span></span></div><div class="pr2"><span><span lang="ru">Так растёт каждый, кто чего-то добился: не силой воли, а постоянством. И Пророк ﷺ сказал: «Самые любимые дела перед Аллахом — постоянные, даже если их мало».</span><span lang="en">That is how everyone who achieved something grew: not by willpower, but by consistency. And the Prophet ﷺ said: “The most beloved deeds to Allah are the most consistent, even if small.”</span></span><small><span lang="ru">Аль-Бухари, Муслим</span><span lang="en">Al-Bukhari, Muslim</span></small></div></div>
-    <a class="btn gold big" href="#join"><span lang="ru">Начать свой путь</span><span lang="en">Start your path</span></a>
   </div>
 </section>
 
-
-
-
-<section class="day compact" id="day">
-  <div class="day-pin">
-    <canvas class="sky" id="sky2" aria-hidden="true"></canvas>
-    <div class="day-head">
-      <p class="eyebrow"><span lang="ru">Один день с Living Muslim</span><span lang="en">One day with Living Muslim</span></p>
-      <h2><span lang="ru">Пять намазов, пять опор дня</span><span lang="en">Five prayers, five anchors of the day</span></h2>
-      <div class="tl" role="tablist"><button type="button" role="tab" class="on">الفجر</button><button type="button" role="tab">الظهر</button><button type="button" role="tab">العصر</button><button type="button" role="tab">المغرب</button><button type="button" role="tab">العشاء</button></div>
-    </div>
-  <div class="day-steps">
-    <div class="dstep on" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>الفجر</i><small lang="ru">Фаджр · рассвет</small><small lang="en">Fajr · dawn</small></div>
-      <h3><span lang="ru">Начни день спокойно</span><span lang="en">Start the day calmly</span></h3>
-      <p><span lang="ru">Отметь намаз одним касанием и сделай утренние азкары. Утром приложение тихо покажет фразу дня: аят, хадис или дуа. По умолчанию не чаще двух раз в день.</span><span lang="en">Mark the prayer with one tap and do your morning adhkar. In the morning the app quietly shows a word for the day: an ayah, a hadith or a dua. By default no more than twice a day.</span></p>
-      <div class="tags"><span lang="ru">Фраза дня</span><span lang="en">Word of the day</span><span lang="ru">Мягкие напоминания</span><span lang="en">Gentle reminders</span><span lang="ru">Первая неделя с подсказками</span><span lang="en">A guided first week</span></div>
-    </div></div></div>
-    <div class="dstep" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>الظهر</i><small lang="ru">Зухр · полдень</small><small lang="en">Dhuhr · midday</small></div>
-      <h3><span lang="ru">10 минут на рост</span><span lang="en">10 minutes to grow</span></h3>
-      <p><span lang="ru">Видеоуроки: 22 курса в 7 темах, от веры и семьи до бизнеса, здоровья и языков. Продолжаешь с того места, где остановился, и пишешь заметки прямо под видео.</span><span lang="en">Video lessons: 22 courses in 7 topics, from faith and family to business, health and languages. Pick up where you left off and take notes right under the video.</span></p>
-      <div class="tags"><span lang="ru">Вера</span><span lang="en">Faith</span><span lang="ru">Семья</span><span lang="en">Family</span><span lang="ru">Бизнес</span><span lang="en">Business</span><span lang="ru">Здоровье</span><span lang="en">Health</span><span lang="ru">Языки</span><span lang="en">Languages</span></div>
-    </div></div></div>
-    <div class="dstep" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>العصر</i><small lang="ru">Аср · день в деле</small><small lang="en">Asr · getting it done</small></div>
-      <h3><span lang="ru">Рядом твой Круг</span><span lang="en">Your Circle is with you</span></h3>
-      <p><span lang="ru">Братья видят, что ты в деле, а не твои дела. Общая цель на неделю, вызов на 7 дней, серия Круга, которая растёт, пока в деле хотя бы половина.</span><span lang="en">Your brothers see that you're on track, not what you did. A shared weekly goal, a 7-day challenge and a Circle streak that grows while at least half of you keep going.</span></p>
-      <div class="tags"><span lang="ru">Цель недели</span><span lang="en">Weekly goal</span><span lang="ru">Вызов на 7 дней</span><span lang="en">7-day challenge</span><span lang="ru">Серия Круга</span><span lang="en">Circle streak</span></div>
-    </div></div></div>
-    <div class="dstep" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>المغرب</i><small lang="ru">Магриб · закат</small><small lang="en">Maghrib · sunset</small></div>
-      <h3><span lang="ru">Страница Корана</span><span lang="en">A page of Quran</span></h3>
-      <p><span lang="ru">Коран с переводом на русский, английский и турецкий. Свой план хатма или общий хатм с Кругом, где каждый берёт свой джуз.</span><span lang="en">Quran with Russian, English and Turkish translations. Your own khatm plan, or a group khatm with your Circle where everyone takes a juz.</span></p>
-      <div class="tags"><span lang="ru">План хатма</span><span lang="en">Khatm plan</span><span lang="ru">Общий хатм</span><span lang="en">Group khatm</span></div>
-    </div></div></div>
-    <div class="dstep" role="tabpanel"><div class="wrap"><div class="dcard">
-      <div class="pn"><i>العشاء</i><small lang="ru">Иша · ночь</small><small lang="en">Isha · night</small></div>
-      <h3><span lang="ru">Мухасаба и дуа</span><span lang="en">Muhasabah and dua</span></h3>
-      <p><span lang="ru">Оглянись на день: что получилось, что завтра. Если трудно, попроси Круг о дуа. Просьба держится 3 дня, и ты видишь, кто из братьев сделал за тебя дуа.</span><span lang="en">Look back at the day: what went well, what's next. If it's hard, ask your Circle for dua. The request stays for 3 days and you see which brothers made dua for you.</span></p>
-      <div class="tags"><span lang="ru">Мухасаба</span><span lang="en">Muhasabah</span><span lang="ru">Просьба о дуа</span><span lang="en">Dua request</span></div>
-    </div></div></div>
-  </div>
-  </div>
-</section>
-
-<div class="plq"><p class="pl"><span class="st8" aria-hidden="true">✦</span><span lang="ru">Каждый отмеченный намаз — шаг к тому, кем ты хочешь стать</span><span lang="en">Every prayer you mark is a step toward who you want to be</span></p></div>
-<section class="inside-h" id="inside">
+<section class="cc-s" id="circle">
   <div class="wrap">
-    <p class="eyebrow"><span lang="ru">Что внутри</span><span lang="en">What's inside</span></p>
-    <h2><span lang="ru">Всё для дня мусульманина</span><span lang="en">Everything for a Muslim's day</span></h2>
-    <div class="stabs" role="tablist"><button type="button" role="tab" data-tab="practice" class="on" aria-selected="true"><span lang="ru">Практики</span><span lang="en">Practices</span></button><button type="button" role="tab" data-tab="circle" aria-selected="false"><span lang="ru">Круг</span><span lang="en">Circle</span></button><button type="button" role="tab" data-tab="umrah" aria-selected="false"><span lang="ru">Умра</span><span lang="en">Umrah</span></button><button type="button" role="tab" data-tab="ramadan" aria-selected="false"><span lang="ru">Рамадан</span><span lang="en">Ramadan</span></button><button type="button" role="tab" data-tab="more" aria-selected="false"><span lang="ru">Коран, цели и другое</span><span lang="en">Quran, goals and more</span></button></div>
-  </div>
-</section>
-<section class="tabp" id="practice" data-panel="practice">
-  <div class="wrap">
-    <p class="lead"><span lang="ru">Выбери свои 4–6 практик, остальные ждут в «Все практики». Ничего лишнего на экране, всё под рукой, когда нужно.</span><span lang="en">Pick your 4–6 practices, the rest wait under “All practices”. Nothing extra on screen, everything at hand when you need it.</span></p>
-    <div class="big3 swp">
-      <div class="bp"><span class="new"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span><h3><span lang="ru">Халяль-сканер</span><span lang="en">Halal scanner</span></h3><p><span lang="ru">Наведи камеру на штрихкод в магазине. Покажем состав и отметим сомнительные добавки: E120, желатин, спирт.</span><span lang="en">Point your camera at a barcode in the shop. We show the ingredients and flag doubtful additives: E120, gelatin, alcohol.</span></p>
-        <div class="scr" aria-hidden="true"><div class="row"><b><span lang="ru">Мармелад «Фрукты»</span><span lang="en">“Fruit” gummies</span></b><span class="warn"><span lang="ru">Сомнительно</span><span lang="en">Doubtful</span></span></div><div style="color:#4f6357"><span lang="ru">Желатин (свиной или говяжий?) · E120 кармин</span><span lang="en">Gelatin (pork or beef?) · E120 carmine</span></div><div class="row"><b><span lang="ru">Йогурт натуральный</span><span lang="en">Plain yoghurt</span></b><span class="ok">☪ <span lang="ru">Халяль</span><span lang="en">Halal</span></span></div><div style="color:#4f6357"><span lang="ru">Проверено общиной · 14 отметок</span><span lang="en">Checked by the community · 14 marks</span></div></div></div>
-      <div class="bp"><span class="new"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span><h3><span lang="ru">Хутба на твоём языке</span><span lang="en">Khutbah in your language</span></h3><p><span lang="ru">В пятницу в мечети на арабском или турецком? Включи живой перевод: текст идёт на экране, пока имам говорит.</span><span lang="en">Friday khutbah in Arabic or Turkish? Turn on live translation: the text runs on your screen while the imam speaks.</span></p>
-        <div class="scr" aria-hidden="true"><div class="ar">اتَّقُوا اللَّهَ حَقَّ تُقَاتِهِ</div><div><b><span lang="ru">«Бойтесь Аллаха должным образом…»</span><span lang="en">“Fear Allah as He should be feared…”</span></b></div><div style="color:#4f6357"><span lang="ru">Имам говорит о терпении в трудные дни. Пророк ﷺ сказал…</span><span lang="en">The imam speaks about patience in hard days. The Prophet ﷺ said…</span></div><div class="row"><span style="color:#b88a2c;font-weight:800">● <span lang="ru">Идёт перевод</span><span lang="en">Translating</span></span><span style="color:#4f6357"><span lang="ru">арабский → русский</span><span lang="en">Arabic → English</span></span></div></div></div>
-      <div class="bp"><span class="new"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span><h3><span lang="ru">Еда по фото</span><span lang="en">Food from a photo</span></h3><p><span lang="ru">Сфотографируй тарелку, и приложение посчитает калории и белок. Режимы питания, сухур и ифтар, сканер продуктов.</span><span lang="en">Snap your plate and the app counts calories and protein. Eating styles, suhoor and iftar, a product scanner.</span></p>
-        <div class="scr" aria-hidden="true"><div class="food"><div class="ph"></div><div><b><span lang="ru">Плов с курицей</span><span lang="en">Chicken plov</span></b><div style="color:#4f6357"><span lang="ru">≈ 620 ккал · белок 28 г</span><span lang="en">≈ 620 kcal · protein 28 g</span></div></div></div><div class="row"><span><span lang="ru">Сегодня 1 340 из 2 000 ккал</span><span lang="en">Today 1,340 of 2,000 kcal</span></span></div><div class="ln"><i style="width:67%"></i></div><div class="row"><span style="color:#4f6357"><span lang="ru">Режим: Сунна (1/3 еда, 1/3 вода)</span><span lang="en">Style: Sunnah (1/3 food, 1/3 water)</span></span></div></div></div>
+    <div>
+      <p class="eyebrow"><span lang="ru">Круг</span><span lang="en">Circle</span></p>
+      <h2><span lang="ru">Вместе держаться легче</span><span lang="en">It is easier to keep going together</span></h2>
+      <p class="lead"><span lang="ru">Позови братьев, семью или джамаат. Каждый видит только итог дня. Общая цель недели, дуа друг за друга, серия Круга.</span><span lang="en">Invite brothers, family or your community. Everyone sees only the daily total. A shared weekly goal, dua for each other, a Circle streak.</span></p>
     </div>
-    <div class="tiles">
-      <div class="tl2"><div class="ic">🏃</div><div><b><span lang="ru">Тренировки</span><span lang="en">Workouts</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Своя тренировка, таймер с голосом, серия недели</span><span lang="en">Your own workout, voice timer, weekly streak</span></small></div></div>
-      <div class="tl2"><div class="ic">📿</div><div><b><span lang="ru">Азкары утро и вечер</span><span lang="en">Morning &amp; evening adhkar</span></b><small><span lang="ru">С переводом и счётчиком, после Фаджра и Асра</span><span lang="en">With translation and a counter, after Fajr and Asr</span></small></div></div>
-      <div class="tl2"><div class="ic">🧭</div><div><b><span lang="ru">Кибла и мечети рядом</span><span lang="en">Qibla &amp; mosques nearby</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Компас и ближайшие мечети на карте</span><span lang="en">A compass and the nearest mosques on a map</span></small></div></div>
-      <div class="tl2"><div class="ic">🔊</div><div><b><span lang="ru">Азан с чтецами</span><span lang="en">Adhan with reciters</span></b><small><span lang="ru">Выбери голос: Мекка, Медина, Стамбул</span><span lang="en">Pick a voice: Makkah, Madinah, Istanbul</span></small></div></div>
-      <div class="tl2"><div class="ic">🌱</div><div><b><span lang="ru">Хочу оставить</span><span lang="en">Let it go</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Отказ от вредной привычки: дни без неё и дуа</span><span lang="en">Quit a bad habit: days without it and dua</span></small></div></div>
-      <div class="tl2"><div class="ic">ع</div><div><b><span lang="ru">Арабский по дням</span><span lang="en">Arabic day by day</span></b><small><span lang="ru">Курс A1 со звуком, транскрипцией и записью голоса</span><span lang="en">A1 course with audio, transliteration and voice recording</span></small></div></div>
-      <div class="tl2"><div class="ic">📚</div><div><b><span lang="ru">Книги по главам</span><span lang="en">Books by chapter</span></b><small><span lang="ru">Подробный пересказ, одна глава в день</span><span lang="en">A detailed summary, one chapter a day</span></small></div></div>
-      <div class="tl2"><div class="ic">✅</div><div><b><span lang="ru">Тесты</span><span lang="en">Self-checks</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">«Что мне даётся труднее», «Готов ли я к умре»</span><span lang="en">“What is hardest for me”, “Am I ready for Umrah”</span></small></div></div>
-      <div class="tl2"><div class="ic">✈️</div><div><b><span lang="ru">Сафар</span><span lang="en">Safar</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Любой город мира: намазы в пути, масх, дуа дороги</span><span lang="en">Any city in the world: prayers on the road, masah, travel dua</span></small></div></div>
-      <div class="tl2"><div class="ic">🗓</div><div><b><span lang="ru">Планы</span><span lang="en">Plans</span><span class="nw"><span lang="ru">НОВОЕ</span><span lang="en">NEW</span></span></b><small><span lang="ru">Свой календарь с напоминаниями вокруг намазов</span><span lang="en">Your own calendar with reminders around prayers</span></small></div></div>
-      <div class="tl2"><div class="ic">🌙</div><div><b><span lang="ru">Новый путь</span><span lang="en">New path</span></b><small><span lang="ru">Для новых мусульман: первые шаги и намаз по фото</span><span lang="en">For new Muslims: first steps and prayer in photos</span></small></div></div>
-      <div class="tl2"><div class="ic">🎓</div><div><b><span lang="ru">Курсы</span><span lang="en">Courses</span></b><small><span lang="ru">Уроки по 10 минут, круг курса, отзывы и значки</span><span lang="en">10-minute lessons, a course circle, reviews and badges</span></small></div></div>
+    <div class="cc-card" aria-hidden="true">
+      <div class="cc-r"><span class="av" style="background:#1f7a4d"><span lang="ru">О</span><span lang="en">O</span></span><b><span lang="ru">Омар</span><span lang="en">Omar</span></b><em><span lang="ru">5 из 5 намазов</span><span lang="en">5 of 5 prayers</span></em></div>
+      <div class="cc-r"><span class="av" style="background:#b88a2c"><span lang="ru">А</span><span lang="en">A</span></span><b><span lang="ru">Айша</span><span lang="en">Aisha</span></b><em>4 / 5</em></div>
+      <div class="cc-r"><span class="av" style="background:#2f6f9f"><span lang="ru">Б</span><span lang="en">B</span></span><b><span lang="ru">Билял просит дуа</span><span lang="en">Bilal asks for dua</span></b><em>🤲 3</em></div>
+      <div class="cc-r"><span class="av" style="background:#7a4fb0">🔥</span><b><span lang="ru">Серия Круга</span><span lang="en">Circle streak</span></b><em><span lang="ru">12 дней вместе</span><span lang="en">12 days together</span></em></div>
     </div>
   </div>
 </section>
-<section class="tabp" id="circle" data-panel="circle" hidden>
-  <div class="wrap">
-    <div class="chead">
-      <div>
-    <p class="eyebrow"><span lang="ru">Круг</span><span lang="en">Circle</span></p>
-    <h2><span lang="ru">Вместе держаться легче</span><span lang="en">It's easier to keep going together</span></h2>
-    <p class="lead"><span lang="ru">Позови братьев, семью или джамаат. Каждый видит только итог дня, а поддержка приходит тогда, когда она нужна.</span><span lang="en">Invite brothers, family or your community. Everyone sees only the daily total, and support comes exactly when it's needed.</span></p>
-      </div>
-      <div class="orbit" id="orbit" aria-hidden="true">
-        <div class="ob-ring"></div><div class="ob-ring r2"></div>
-        <div class="ob-me"><span lang="ru">Ты</span><span lang="en">You</span></div>
-      </div>
-    </div>
-    <div class="ctiles swp">
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Найди брата по нику</h3><h3 lang="en">Find a brother by nickname</h3><p lang="ru">Набери первые буквы, и появятся совпадения. Приглашение придёт с красным значком на вкладке Круг.</p><p lang="en">Type the first letters and matches appear. The invite arrives with a red badge on the Circle tab.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="srch"><span>om<u></u></span></div>
-          <div class="sl"><span class="av" style="background:#1f7a4d">О</span><div><b>@omar_t</b><small lang="ru">Омар · из твоих кругов</small><small lang="en">Omar · from your circles</small></div><em lang="ru">Позвать</em><em lang="en">Invite</em></div>
-          <div class="sl"><span class="av" style="background:#2f6f9f">О</span><div><b>@omar.k</b><small lang="ru">Омар К.</small><small lang="en">Omar K.</small></div><em lang="ru">Позвать</em><em lang="en">Invite</em></div>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Общая цель недели</h3><h3 lang="en">A shared weekly goal</h3><p lang="ru">Например, 150 намазов вовремя на весь Круг. Шкала растёт от каждого, неделя идёт с субботы по пятницу.</p><p lang="en">Say, 150 prayers on time for the whole Circle. Everyone fills the bar, and the week runs Saturday to Friday.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span lang="ru">Цель недели</span><span lang="en">Weekly goal</span><small lang="ru">Сб–Пт</small><small lang="en">Sat–Fri</small></div>
-          <b class="mt"><span lang="ru">150 намазов вовремя</span><span lang="en">150 prayers on time</span></b>
-          <div class="sbar"><i style="width:78%"></i></div>
-          <small class="mm"><span lang="ru">117 из 150 · ещё 33 до пятницы</span><span lang="en">117 of 150 · 33 to go by Friday</span></small>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Итог в пятницу</h3><h3 lang="en">Friday summary</h3><p lang="ru">В пятницу Круг видит, сколько сделали вместе и кто поддерживал других. Без рейтингов в поклонении. Итогом можно поделиться в WhatsApp или Telegram.</p><p lang="en">On Friday the Circle sees what you did together and who supported others. No rankings in worship. Share it to WhatsApp or Telegram.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span lang="ru">Пятница · итог</span><span lang="en">Friday · summary</span><small>🕌</small></div>
-          <p class="mx"><span lang="ru">Вместе: 142 из 150 намазов вовремя. Поддерживали других: Омар, Юсуф 🤲</span><span lang="en">Together: 142 of 150 prayers on time. Supported others: Omar, Yusuf 🤲</span></p>
-          <span class="mbtn wa"><span lang="ru">Отправить в WhatsApp</span><span lang="en">Send to WhatsApp</span></span>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Просьба о дуа</h3><h3 lang="en">Ask for dua</h3><p lang="ru">Трудный день или экзамен? Попроси Круг о дуа. Просьба держится 3 дня, и видно, кто сделал за тебя дуа.</p><p lang="en">A hard day or an exam? Ask your Circle for dua. The request stays for 3 days and you see who made dua for you.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="sl"><span class="av" style="background:#2f6f9f">Б</span><div><b lang="ru">Билял просит дуа</b><b lang="en">Bilal asks for dua</b><small lang="ru">«Завтра экзамен»</small><small lang="en">“Exam tomorrow”</small></div></div>
-          <span class="mbtn">🤲 <span lang="ru">Сделал дуа</span><span lang="en">I made dua</span></span>
-          <small class="mm"><span lang="ru">3 брата уже сделали дуа</span><span lang="en">3 brothers already made dua</span></small>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Вызов на 7 дней</h3><h3 lang="en">A 7-day challenge</h3><p lang="ru">Предложи брату: Фаджр вовремя, все пять намазов или привычки. По точке за каждый день, соревнуйтесь в благих делах.</p><p lang="en">Challenge a brother: Fajr on time, all five prayers or your habits. One dot per day. Race each other in good deeds.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span>⚔️ <span lang="ru">Фаджр вовремя</span><span lang="en">Fajr on time</span></span><small lang="ru">день 5 из 7</small><small lang="en">day 5 of 7</small></div>
-          <div class="sl"><span class="av" style="background:#b88a2c">Я</span><b lang="ru">Ты</b><b lang="en">You</b><span class="dots7"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i></i><i></i></span></div>
-          <div class="sl"><span class="av" style="background:#1f7a4d">О</span><b lang="ru">Омар</b><b lang="en">Omar</b><span class="dots7"><i class="y"></i><i class="y"></i><i></i><i class="y"></i><i class="y"></i><i></i><i></i></span></div>
-        </div>
-      </div>
-      <div class="ct tilt rv">
-        <div><h3 lang="ru">Серия и амир недели</h3><h3 lang="en">Streak and amir of the week</h3><p lang="ru">Серия Круга растёт, пока в деле хотя бы половина. Амир недели, доброволец, задаёт одно слово на неделю.</p><p lang="en">The Circle streak grows while at least half of you keep going. The amir of the week, a volunteer, sets one word for the week.</p></div>
-        <div class="mini" aria-hidden="true">
-          <div class="gbox"><small lang="ru">Серия Круга</small><small lang="en">Circle streak</small><b lang="ru">🔥 12 дней подряд</b><b lang="en">🔥 12 days in a row</b></div>
-          <div class="sl"><span class="av" style="background:#b88a2c">Ю</span><div><b lang="ru">Амир недели: Юсуф</b><b lang="en">Amir of the week: Yusuf</b><small lang="ru">«Каждый вечер Аль-Мульк»</small><small lang="en">“Al-Mulk every night”</small></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-<section class="umrah tabp" id="umrah" data-panel="umrah" hidden>
-  <div class="wrap">
-    <div class="uhead">
-      <div>
-    <p class="eyebrow"><span lang="ru">Умра</span><span lang="en">Umrah</span></p>
-    <h2><span lang="ru">Умра своей группой</span><span lang="en">Umrah with your own group</span></h2>
-    <p class="lead"><span lang="ru">Один экран на всю поездку: от сбора группы до возвращения домой. Каждый видит, что сделано и что осталось.</span><span lang="en">One screen for the whole trip, from gathering the group to coming home. Everyone sees what's done and what's left.</span></p>
-      </div>
-      <div class="globe" aria-hidden="true"><canvas id="globe"></canvas><div class="gl-l" id="gl-l"></div></div>
-    </div>
-    <div class="ug">
-      <ul class="ulist">
-        <li class="rv"><span class="ic">👥</span><div><b lang="ru">Сбор, даты и готовность</b><b lang="en">Group, dates and readiness</b><span class="d" lang="ru">Кто едет, билеты, жильё, документы. Карточка «Сейчас» подсказывает, что делать по дням до вылета.</span><span class="d" lang="en">Who's going, tickets, stay, documents. The “Now” card tells you what to do each day before departure.</span></div></li>
-        <li class="rv"><span class="ic">💶</span><div><b lang="ru">Общая касса</b><b lang="en">Shared fund</b><span class="d" lang="ru">Кто сколько внёс и кто кому должен. Без таблиц и споров.</span><span class="d" lang="en">Who paid what and who owes whom. No spreadsheets, no arguments.</span></div></li>
-        <li class="rv"><span class="ic">📍</span><div><b lang="ru">Где моя группа</b><b lang="en">Where's my group</b><span class="d" lang="ru">Радар на месте: видно, кто рядом, когда толпа и легко потеряться.</span><span class="d" lang="en">A radar on site: see who's nearby when it's crowded and easy to get lost.</span></div></li>
-        <li class="rv"><span class="ic">🕋</span><div><b lang="ru">Обряды шаг за шагом</b><b lang="en">Rites step by step</b><span class="d" lang="ru">Счётчики тавафа и саи, дуа, видеоуроки к каждому шагу и подробный гид из 14 частей.</span><span class="d" lang="en">Tawaf and sa'i counters, duas, a video for every step and a detailed 14-part guide.</span></div></li>
-      </ul>
-      <div class="fan" id="fan" aria-hidden="true">
-        <div class="mini m1">
-          <div class="mh"><span lang="ru">Общая касса</span><span lang="en">Shared fund</span><small>€</small></div>
-          <b class="mt"><span lang="ru">Жильё €1 240</span><span lang="en">Stay €1,240</span></b>
-          <small class="mm"><span lang="ru">5 человек · по €248</span><span lang="en">5 people · €248 each</span></small>
-          <div class="ms"><span lang="ru">Омар → Али · €40</span><span lang="en">Omar → Ali · €40</span></div>
-          <div class="ms done"><span lang="ru">Юсуф → Али · €25</span><span lang="en">Yusuf → Ali · €25</span></div>
-        </div>
-        <div class="mini m2">
-          <div class="mh"><span lang="ru">Сейчас</span><span lang="en">Now</span><small lang="ru">группа из 5</small><small lang="en">group of 5</small></div>
-          <b class="mt"><span lang="ru">До вылета 12 дней</span><span lang="en">12 days to go</span></b>
-          <div class="sbar"><i style="width:64%"></i></div>
-          <div class="ms done"><span lang="ru">Билеты у всех</span><span lang="en">Everyone has tickets</span></div>
-          <div class="ms done"><span lang="ru">Жильё в Мекке</span><span lang="en">Makkah stay</span></div>
-          <div class="ms now"><span lang="ru">Ихрам и документы</span><span lang="en">Ihram and documents</span></div>
-        </div>
-        <div class="mini m3">
-          <div class="mh"><span lang="ru">Где моя группа</span><span lang="en">Where's my group</span><small lang="ru">4 из 5 рядом</small><small lang="en">4 of 5 nearby</small></div>
-          <div class="radar"><i style="left:47%;top:44%;background:#b88a2c"></i><i style="left:30%;top:30%;background:#1f7a4d"></i><i style="left:64%;top:58%;background:#2f6f9f"></i><i style="left:56%;top:24%;background:#7a4fb0"></i><i style="left:86%;top:78%;background:#d64545"></i></div>
-          <small class="mm"><span lang="ru">Билял · 300 м, у ворот Короля Фахда</span><span lang="en">Bilal · 300 m, at King Fahd Gate</span></small>
-        </div>
-      </div>
-    </div>
-    <div class="uw">
-      <a class="btn gold" href="#join"><span lang="ru">Начать бесплатно</span><span lang="en">Start for free</span></a>
-      <a class="btn line" href="/guide/#ru-umrah" data-en-href="/guide/?lang=en#en-umrah"><span lang="ru">Гид по умре</span><span lang="en">Umrah guide</span></a>
-    </div>
-  </div>
-</section>
-<section class="rmd tabp" id="ramadan" data-panel="ramadan" hidden>
-  <div class="moon" aria-hidden="true"></div>
-  <div class="wrap">
-    <p class="eyebrow"><span lang="ru">Рамадан · бесплатно</span><span lang="en">Ramadan · free</span></p>
-    <h2><span lang="ru">Рамадан, к которому готов</span><span lang="en">A Ramadan you're ready for</span></h2>
-    <p class="lead"><span lang="ru">Режим Рамадана включается сам и ведёт тебя все 30 дней: от подготовки до Ида.</span><span lang="en">Ramadan mode turns on by itself and walks with you all 30 days, from preparation to Eid.</span></p>
-    <div class="cd" id="rcd" hidden><span lang="ru">До Рамадана примерно</span><span lang="en">Ramadan begins in about</span><b></b><span lang="ru" class="cdw">дней</span><span lang="en">days</span></div>
-    <div class="rgrid swp">
-      <div class="tilt rv"><div class="ic">📜</div><h3 lang="ru">30 дней</h3><h3 lang="en">30 days</h3><p lang="ru">Каждый день аят, хадис, короткий урок и доброе дело.</p><p lang="en">Every day an ayah, a hadith, a short lesson and a good deed.</p></div>
-      <div class="tilt rv"><div class="ic">✨</div><h3 lang="ru">Ночь Кадр</h3><h3 lang="en">Laylat al-Qadr</h3><p lang="ru">План ночи по последней трети для твоего города и личный список дуа.</p><p lang="en">A night plan by the last third for your city and your own dua list.</p></div>
-      <div class="tilt rv"><div class="ic">🍽️</div><h3 lang="ru">Сухур и ифтар</h3><h3 lang="en">Suhoor and iftar</h3><p lang="ru">Напоминания вовремя, план сна и ифтары с Кругом.</p><p lang="en">Reminders on time, a sleep plan and iftars with your Circle.</p></div>
-      <div class="tilt rv"><div class="ic">🧒</div><h3 lang="ru">Детский Рамадан</h3><h3 lang="en">Kids' Ramadan</h3><p lang="ru">Маленькие посты и добрые дела для детей, с радостью, а не с давлением.</p><p lang="en">Small fasts and good deeds for children, with joy, not pressure.</p></div>
-      <div class="tilt rv"><div class="ic">💰</div><h3 lang="ru">Закят</h3><h3 lang="en">Zakat</h3><p lang="ru">Калькулятор закята и напоминание о закят аль-фитр.</p><p lang="en">A zakat calculator and a reminder for zakat al-fitr.</p></div>
-      <div class="tilt rv"><div class="ic">🕌</div><h3 lang="ru">Итикаф и мечети</h3><h3 lang="en">I'tikaf and mosques</h3><p lang="ru">План итикафа и мечети рядом на карте.</p><p lang="en">An i'tikaf plan and mosques near you on the map.</p></div>
-    </div>
-  </div>
-</section>
-<section class="tabp" id="more" data-panel="more" hidden>
-  <div class="wrap">
-    <div class="feat">
-      <div class="card tilt rv"><div class="ic">🕌</div><h3 lang="ru">Намазы</h3><h3 lang="en">Prayers</h3><p lang="ru">Время по твоему городу и мазхабу, отметки, статистика без чувства вины.</p><p lang="en">Times for your city and madhhab, check-ins and stats without the guilt.</p></div>
-      <div class="card tilt rv"><div class="ic">📖</div><h3 lang="ru">Коран</h3><h3 lang="en">Quran</h3><p lang="ru">Чтение с переводом, план хатма, общий хатм с друзьями.</p><p lang="en">Read with translation, khatm plans, group khatm with friends.</p></div>
-      <div class="card tilt rv"><div class="ic">🎯</div><h3 lang="ru">Цели</h3><h3 lang="en">Goals</h3><p lang="ru">Нийя, вехи и прогресс, который считается сам.</p><p lang="en">Niyyah, milestones and progress that tracks itself.</p></div>
-      <div class="card tilt rv"><div class="ic">🤲</div><h3 lang="ru">Круг</h3><h3 lang="en">Circle</h3><p lang="ru">Поиск братьев по нику, цель недели, вызовы и просьбы о дуа. Близкие видят только итог дня.</p><p lang="en">Find brothers by nickname, weekly goals, challenges and dua requests. Your people only see your daily total.</p></div>
-      <div class="card tilt rv"><div class="ic">🕋</div><h3 lang="ru">Умра и сафар</h3><h3 lang="en">Umrah &amp; travel</h3><p lang="ru">Поездка группой на одном экране, обряды с видео, намазы в пути.</p><p lang="en">A group trip on one screen, rites with video, prayers while travelling.</p></div>
-      <div class="card tilt rv"><div class="ic">🌙</div><h3 lang="ru">Рамадан</h3><h3 lang="en">Ramadan</h3><p lang="ru">30 дней с аятом и делом дня, ночь Кадр, сухур и ифтар, закят. Включается сам.</p><p lang="en">30 days with an ayah and a deed a day, Laylat al-Qadr, suhoor and iftar, zakat. Turns on by itself.</p></div>
-      <div class="card tilt rv"><div class="ic">🎬</div><h3 lang="ru">Видеоуроки</h3><h3 lang="en">Video lessons</h3><p lang="ru">22 курса в 7 темах: вера, семья, бизнес, развитие, здоровье, питание, языки.</p><p lang="en">22 courses in 7 topics: faith, family, business, growth, health, food, languages.</p></div>
-      <div class="card tilt rv"><div class="ic">💬</div><h3 lang="ru">Фразы и напоминания</h3><h3 lang="en">Words and reminders</h3><p lang="ru">Аят, хадис или дуа в нужный момент. Тихо и по-доброму, частоту выбираешь сам.</p><p lang="en">An ayah, hadith or dua at the right moment. Quiet and kind, you choose how often.</p></div>
-      <div class="card tilt rv"><div class="ic">🪪</div><h3 lang="ru">Профиль и ник</h3><h3 lang="en">Profile and nickname</h3><p lang="ru">Аватар, ник и приватность. Новый телефон? Войди по почте, и профиль с Кругами вернётся.</p><p lang="en">Avatar, nickname and privacy. New phone? Sign in with email and your profile and Circles come back.</p></div>
-    </div>
-  </div>
-</section>
-<div class="plq"><p class="pl"><span class="st8" aria-hidden="true">✦</span><span lang="ru">1% в день — в 37 раз лучше через год</span><span lang="en">1% a day is 37 times better in a year</span></p></div>
 <section class="ai-s" id="assistant">
   <div class="wrap">
     <div>
@@ -1021,7 +1043,6 @@ section { padding: 56px 0; }
         <div><span class="med"><span lang="ru">Ю</span><span lang="en">Y</span></span><span><b><span lang="ru">Юсуф</span><span lang="en">Yusuf</span></b><small><span lang="ru">помогает братьям</span><span lang="en">helps brothers</span></small></span></div>
         <div><span class="med"><span lang="ru">М</span><span lang="en">M</span></span><span><b><span lang="ru">Марьям</span><span lang="en">Maryam</span></b><small><span lang="ru">помогает сёстрам</span><span lang="en">helps sisters</span></small></span></div>
       </div>
-      <div class="pts"><div><span class="e">✓</span><span><b><span lang="ru">Делает сам</span><span lang="en">Does it for you</span></b><span lang="ru">Записывает, отмечает, напоминает. Можно отменить</span><span lang="en">Logs, marks, reminds. You can undo</span></span></div><div><span class="e">📖</span><span><b><span lang="ru">Объясняет</span><span lang="en">Explains</span></b><span lang="ru">Аят и хадис простыми словами, с источником</span><span lang="en">Ayah and hadith in plain words, with the source</span></span></div><div><span class="e">🌱</span><span><b><span lang="ru">Первый день</span><span lang="en">First day</span></b><span lang="ru">Покажет приложение за 2 минуты</span><span lang="en">Shows you the app in 2 minutes</span></span></div><div><span class="e">🤲</span><span><b><span lang="ru">В Круге</span><span lang="en">In your Circle</span></b><span lang="ru">«@Помощник» в чате ответит всем</span><span lang="en">“@Assistant” in the chat answers everyone</span></span></div></div>
     </div>
     <div class="chat" aria-hidden="true">
       <div class="ch"><span class="med"><span lang="ru">Ю</span><span lang="en">Y</span></span><div><b><span lang="ru">Юсуф</span><span lang="en">Yusuf</span></b><small><span lang="ru">знает твой день · онлайн</span><span lang="en">knows your day · online</span></small></div></div>
@@ -1031,6 +1052,7 @@ section { padding: 56px 0; }
       <div class="mic"><span lang="ru">Спроси или скажи голосом…</span><span lang="en">Ask, or say it out loud…</span> <i>🎙</i></div>
     </div>
   </div>
+  <p class="ai-mentor wrap"><span lang="ru">Хочешь, чтобы вёл за руку каждый день? <b>Наставник</b> в магазине сервисов.</span><span lang="en">Want someone to guide you every day? <b>Mentor</b> is in the service store.</span></p>
   <p class="honest wrap"><span lang="ru">Честно: помощник не муфтий и не выдаёт фетвы. Не видит чужих данных и ничего не отправляет без тебя.</span><span lang="en">Honestly: the assistant is not a mufti and gives no fatwas. It never sees other people’s data and sends nothing without you.</span></p>
 </section>
 
@@ -1041,136 +1063,23 @@ section { padding: 56px 0; }
     <div id="install"><span class="e" aria-hidden="true">📲</span><span><b><span lang="ru">На главный экран</span><span lang="en">On your home screen</span></b><span lang="ru">Без App Store, как обычное приложение</span><span lang="en">No App Store, works like a normal app</span></span><button type="button" class="btn js-install"><span lang="ru">Установить</span><span lang="en">Install</span></button></div>
   </div>
 </section>
-<div class="plq"><p class="pl"><span class="st8" aria-hidden="true">✦</span><span lang="ru">Ты уже не тот, кем был вчера. И это хорошо</span><span lang="en">You are not who you were yesterday. And that is good</span></p></div>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<section id="pricing">
-  <div class="wrap">
-    <p class="eyebrow"><span lang="ru">Тарифы</span><span lang="en">Pricing</span></p>
-    <h2><span lang="ru">Поклонение бесплатно. Навсегда.</span><span lang="en">Worship is free. Forever.</span></h2>
-    <p class="lead"><span lang="ru">Намазы, Коран, Рамадан и садака бесплатны для всех. Pro и Ultra для тех, кто хочет расти дальше.</span><span lang="en">Prayers, Quran, Ramadan and sadaqah are free for everyone. Pro and Ultra are for going further.</span></p>
-
-    <div class="free-now"><span class="e">🎁</span><div><b><span lang="ru">Сейчас, на старте, всё открыто бесплатно</span><span lang="en">Right now, at launch, everything is open for free</span></b><span lang="ru">Карта не нужна. Когда включим оплату, предупредим заранее, а первые пользователи получат скидку.</span><span lang="en">No card needed. We will tell you well before payments start, and early users get a discount.</span></div></div>
-    <div class="plans3 sw">
-      <div class="plan"><h3>Free</h3><div class="price">€0 <small><span lang="ru">навсегда</span><span lang="en">forever</span></small></div><div class="alt"><span lang="ru">для всех</span><span lang="en">for everyone</span></div>
-        <div class="aiq"><span class="med">✦</span> <span lang="ru">Помощник: знакомство и подсказки</span><span lang="en">Assistant: welcome tour and tips</span></div>
-        <ul><li><span lang="ru">Намазы, Коран, тасбих, Рамадан, садака</span><span lang="en">Prayers, Quran, tasbih, Ramadan, sadaqah</span></li><li><span lang="ru">По 3 привычки, круга и цели</span><span lang="en">3 habits, circles and goals</span></li><li><span lang="ru">По 3 книги и курса</span><span lang="en">3 books and courses</span></li><li><span lang="ru">Сафар, кибла, азан, халяль-сканер</span><span lang="en">Safar, qibla, adhan, halal scanner</span></li></ul>
-        <a class="btn line" href="#join"><span lang="ru">Начать бесплатно</span><span lang="en">Start for free</span></a></div>
-      <div class="plan pro"><span class="tag"><span lang="ru">ПОПУЛЯРНЫЙ</span><span lang="en">POPULAR</span></span><h3>Pro</h3><div class="price">€3.99 <small><span lang="ru">в месяц</span><span lang="en">/ month</span></small></div><div class="alt"><span lang="ru">или €29.99 в год: €2.50 в месяц, −37%</span><span lang="en">or €29.99 a year: €2.50 a month, −37%</span></div>
-        <div class="aiq"><span class="med">✦</span> <span lang="ru">Помощник: 3 совета в день</span><span lang="en">Assistant: 3 answers a day</span></div>
-        <ul><li><span lang="ru">Всё из Free</span><span lang="en">Everything in Free</span></li><li><span lang="ru">Привычки и цели без ограничений</span><span lang="en">Unlimited habits and goals</span></li><li><span lang="ru">До 20 кругов</span><span lang="en">Up to 20 circles</span></li><li><span lang="ru">Книги и курсы без ограничений</span><span lang="en">Unlimited books and courses</span></li><li><span lang="ru">Вся история и поиск по мухасабе</span><span lang="en">Full history and muhasabah search</span></li></ul>
-        <a class="btn gold" href="#join"><span lang="ru">Попробовать</span><span lang="en">Try it</span></a></div>
-      <div class="plan ultra"><span class="tag"><span lang="ru">ЛИЧНЫЙ ПОМОЩНИК</span><span lang="en">PERSONAL ASSISTANT</span></span><h3>Ultra</h3><div class="price" style="color:#f6ecd4">€19.99 <small style="color:rgba(246,236,212,.7)"><span lang="ru">в месяц</span><span lang="en">/ month</span></small></div><div class="alt"><span lang="ru">или €149 в год</span><span lang="en">or €149 a year</span></div>
-        <div class="aiq"><span class="med">✦</span> <span lang="ru">Помощник без ограничений</span><span lang="en">Unlimited assistant</span></div>
-        <ul><li class="umr"><b><span lang="ru">🕋 1 Умра в год включена</span><span lang="en">🕋 1 Umrah a year included</span></b><br><small><span lang="ru">Umrah Pass на твою поездку: гид, план, групповой режим</span><span lang="en">Umrah Pass for your trip: guide, plan, group mode</span></small></li><li><span lang="ru">Всё из Pro</span><span lang="en">Everything in Pro</span></li><li><span lang="ru">Помнит тебя и твои цели</span><span lang="en">Remembers you and your goals</span></li><li><span lang="ru">Наставник: Коран, арабский, английский</span><span lang="en">Tutor: Quran, Arabic, English</span></li><li><span lang="ru">Помощник в твоих кругах</span><span lang="en">Assistant in your circles</span></li><li><span lang="ru">Своё имя, облик и характер</span><span lang="en">Its own name, look and character</span></li><li><span lang="ru">Сопровождает в поездке на умру</span><span lang="en">Travels with you on Umrah</span></li></ul>
-        <a class="btn ghost" href="#join"><span lang="ru">Узнать первым</span><span lang="en">Be the first to know</span></a></div>
-    </div>
-    <div class="fam"><span class="e">👨‍👩‍👧</span><div><b><span lang="ru">Family: Pro для 5 человек</span><span lang="en">Family: Pro for 5 people</span></b><br><span><span lang="ru">Один платёж, у каждого свой профиль и свои данные</span><span lang="en">One payment, everyone keeps their own profile and data</span></span></div><span class="fp">€44.99 / <span lang="ru">год</span><span lang="en">year</span></span></div>
-    <details class="prox-d"><summary><span lang="ru">Что даёт Pro на деле: 4 примера</span><span lang="en">What Pro gives you: 4 examples</span></summary>
-    <div class="prox">
-      <div class="px">
-        <div class="pt">
-          <span class="ptag">PRO</span>
-          <h3><span lang="ru">Цели, а не просто галочки</span><span lang="en">Goals, not just checkboxes</span></h3>
-          <p><span lang="ru">Поставь нийю «Выучить джуз Амма до Рамадана». Приложение разобьёт её на вехи по сурам, само посчитает прогресс по твоим отметкам и в пятницу предложит короткий пересмотр: что получилось, что поправить.</span><span lang="en">Set an intention like “Memorise Juz Amma before Ramadan”. The app splits it into milestones by surah, tracks progress from your check-ins and offers a short review every Friday.</span></p>
-        </div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span lang="ru">Цель</span><span lang="en">Goal</span><small><span lang="ru">до Рамадана · 94 дня</span><span lang="en">before Ramadan · 94 days</span></small></div>
-          <b class="mt"><span lang="ru">Выучить джуз Амма</span><span lang="en">Memorise Juz Amma</span></b>
-          <div class="bar"><i style="width:62%"></i></div><small class="mm"><span lang="ru">62% · 23 из 37 сур</span><span lang="en">62% · 23 of 37 surahs</span></small>
-          <div class="ms done"><span lang="ru">Ан-Наба — Абаса</span><span lang="en">An-Naba — Abasa</span></div>
-          <div class="ms done"><span lang="ru">Ат-Таквир — Аль-Аля</span><span lang="en">At-Takwir — Al-Ala</span></div>
-          <div class="ms now"><span lang="ru">Аль-Гашия — Аш-Шамс</span><span lang="en">Al-Ghashiya — Ash-Shams</span></div>
-          <div class="ms"><span lang="ru">Аль-Ляйль — Ан-Нас</span><span lang="en">Al-Layl — An-Nas</span></div>
-        </div>
-      </div>
-      <div class="px rev">
-        <div class="pt">
-          <span class="ptag">PRO</span>
-          <h3><span lang="ru">Книги и курсы на 10 минут в день</span><span lang="en">Books and courses, 10 minutes a day</span></h3>
-          <p><span lang="ru">Каждый день одна глава полезной книги в подробном пересказе: прочитать после Магриба, отметить, двигаться дальше. Рядом курс английского и языки, тоже маленькими шагами.</span><span lang="en">One chapter of a useful book every day, retold in detail: read it after Maghrib, tick it off, move on. Plus an English course and languages, also in small steps.</span></p>
-        </div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span lang="ru">Книги</span><span lang="en">Books</span><small><span lang="ru">глава 4 из 20</span><span lang="en">chapter 4 of 20</span></small></div>
-          <b class="mt"><span lang="ru">Атомные привычки</span><span lang="en">Atomic Habits</span></b>
-          <p class="mx"><span lang="ru">Привычка закрепляется не от силы воли, а от того, насколько легко её начать. Сделай первый шаг таким маленьким, чтобы отказаться было смешно…</span><span lang="en">A habit sticks not through willpower but through how easy it is to start. Make the first step so small it would be silly to skip…</span></p>
-          <div class="bar"><i style="width:20%"></i></div>
-          <div class="ms now"><span lang="ru">Курс английского · урок 7</span><span lang="en">English course · lesson 7</span></div>
-        </div>
-      </div>
-      <div class="px">
-        <div class="pt">
-          <span class="ptag">PRO</span>
-          <h3><span lang="ru">Большой Круг: семья, друзья, джамаат</span><span lang="en">A bigger Circle: family, friends, community</span></h3>
-          <p><span lang="ru">До 30 человек в одном Круге. Общий хатм, где каждый берёт свои джузы. Ифтары в Рамадан. Совместная умра с общим чек-листом. Близкие видят только итог дня, твои привычки остаются твоими.</span><span lang="en">Up to 30 people in one Circle. A group khatm where everyone takes their juz. Ramadan iftars. A shared Umrah checklist. People only see your daily total, your habits stay yours.</span></p>
-        </div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span lang="ru">Общий хатм</span><span lang="en">Group khatm</span><small><span lang="ru">18 человек</span><span lang="en">18 people</span></small></div>
-          <div class="grid30"><i class="on">1</i><i class="on">2</i><i class="on">3</i><i class="on">4</i><i class="on">5</i><i class="on">6</i><i class="on">7</i><i class="on">8</i><i class="on">9</i><i class="on">10</i><i class="on">11</i><i class="on">12</i><i class="on">13</i><i class="on">14</i><i class="on">15</i><i class="on">16</i><i class="on">17</i><i class="on">18</i><i class="on">19</i><i class="on">20</i><i class="on">21</i><i class="mid">22</i><i class="mid">23</i><i class="mid">24</i><i class="mid">25</i><i class="">26</i><i class="">27</i><i class="">28</i><i class="">29</i><i class="">30</i></div>
-          <small class="mm"><span lang="ru">21 из 30 джузов прочитано</span><span lang="en">21 of 30 juz read</span></small>
-          <div class="ms"><span lang="ru">Ифтар у Амины · пт 17:05</span><span lang="en">Iftar at Amina’s · Fri 17:05</span></div>
-        </div>
-      </div>
-      <div class="px rev">
-        <div class="pt">
-          <span class="ptag">PRO</span>
-          <h3><span lang="ru">Вся твоя история</span><span lang="en">Your whole history</span></h3>
-          <p><span lang="ru">Статистика намазов и привычек за всё время, а не только за 30 дней. Поиск по мухасабе: найди, о чём ты думал в прошлом Рамадане, и посмотри, как ты вырос.</span><span lang="en">Prayer and habit stats for all time, not just 30 days. Search your muhasabah: find what you wrote last Ramadan and see how far you have come.</span></p>
-        </div>
-        <div class="mini" aria-hidden="true">
-          <div class="mh"><span lang="ru">Намазы вовремя</span><span lang="en">Prayers on time</span><small><span lang="ru">за год</span><span lang="en">this year</span></small></div>
-          <div class="cols"><i style="height:48%"></i><i style="height:55%"></i><i style="height:52%"></i><i style="height:61%"></i><i style="height:66%"></i><i style="height:63%"></i><i style="height:72%"></i><i style="height:78%"></i><i style="height:90%"></i><i style="height:84%"></i><i style="height:86%"></i><i style="height:91%"></i></div>
-          <small class="mm"><span lang="ru">янв → дек: с 48% до 91%</span><span lang="en">Jan → Dec: from 48% to 91%</span></small>
-          <div class="ms srch"><span lang="ru">🔍 «терпение»: 14 записей</span><span lang="en">🔍 “patience”: 14 entries</span></div>
-        </div>
-      </div>
-    </div>
-
-    </details>
-    <div class="gift">
-      <div><b>🎁 <span lang="ru">Подари Pro как садаку</span><span lang="en">Gift Pro as sadaqah</span></b><p><span lang="ru">Год Pro брату или сестре. А если сейчас трудно с деньгами, просто попроси Pro бесплатно.</span><span lang="en">A year of Pro for a brother or sister. And if money is tight right now, just ask for Pro for free.</span></p></div>
-    </div>
-    <p class="fair">↩️ <span lang="ru">Честная подписка: напомним за 3 дня до продления, вернём деньги за 14 дней.</span><span lang="en">Fair subscription: a reminder 3 days before renewal, a refund within 14 days.</span></p>
-    </div>
-  </div>
-</section>
-
+<!--BLOG-LATEST-->
 <section id="faq" style="padding-top:0">
   <div class="wrap">
     <p class="eyebrow"><span lang="ru">Вопросы</span><span lang="en">FAQ</span></p>
     <h2><span lang="ru">Частые вопросы</span><span lang="en">Common questions</span></h2>
     <div class="faq">
+      <details><summary><span lang="ru">Что бесплатно, а что платно?</span><span lang="en">What is free and what is paid?</span></summary><p lang="ru">Всё для веры бесплатно навсегда: намаз, кибла, Коран, азкары, Рамадан, закят, садака, хутба, халяль-сканер. Отдельные сервисы вроде языков, никаха, книг с ИИ и тренировок со временем станут платными по одному, у каждого будет 3 дня бесплатно. Сейчас, во время первых, открыто всё и бесплатно. Цены включим позже и предупредим заранее.</p><p lang="en">Everything for your faith is free forever: prayer, qibla, Quran, adhkar, Ramadan, zakat, sadaqah, khutbah, halal scanner. Separate services like languages, nikah, books with AI and workouts will later become paid one by one, each with 3 free days. Right now, in our early days, everything is open and free. Prices will come later and we will tell you in advance.</p></details>
       <details><summary><span lang="ru">Как считается время намазов?</span><span lang="en">How are prayer times calculated?</span></summary><p lang="ru">По твоему городу или геолокации. Можно выбрать метод расчёта (Всемирная исламская лига, Умм аль-Кура, ISNA и другие) и мазхаб для Асра. Советуем сверить с мечетью рядом.</p><p lang="en">From your city or location. You can pick the calculation method (Muslim World League, Umm al-Qura, ISNA and others) and the madhhab for Asr. We recommend checking against your local mosque.</p></details>
       <details><summary><span lang="ru">Нужно ли что-то устанавливать?</span><span lang="en">Do I need to install anything?</span></summary><p lang="ru">Нет, приложение работает в браузере на телефоне и компьютере. На телефоне его можно добавить на главный экран, и оно будет открываться как обычное приложение.</p><p lang="en">No, it works in the browser on phone and desktop. On your phone you can add it to the home screen and it opens like a regular app.</p></details>
       <details><summary><span lang="ru">Кто видит мои данные?</span><span lang="en">Who can see my data?</span></summary><p lang="ru">Только ты. Привычки, заметки и мухасаба хранятся на твоём устройстве. Если вступишь в Круг, близкие увидят только итог дня: сколько отмечено привычек и намазов.</p><p lang="en">Only you. Habits, notes and muhasabah stay on your device. If you join a Circle, your people only see your daily total: how many habits and prayers you checked.</p></details>
-      <details class="fq-more"><summary><span lang="ru">Ещё 8 вопросов</span><span lang="en">8 more questions</span></summary>
+      <details class="fq-more"><summary><span lang="ru">Ещё 5 вопросов</span><span lang="en">5 more questions</span></summary>
       <details><summary><span lang="ru">Кто видит мои планы?</span><span lang="en">Who can see my plans?</span></summary><p lang="ru">Только ты. Пока не включишь облако, они не покидают телефон. Если сам подключишь их к календарю Google или Apple, этот календарь увидит то, что ты туда отправишь.</p><p lang="en">Only you. Until you turn on the cloud, they don’t leave your phone. If you connect them to your Google or Apple calendar yourself, that calendar sees what you send there.</p></details>
       <details><summary><span lang="ru">Как позвать брата в Круг?</span><span lang="en">How do I invite a brother to my Circle?</span></summary><p lang="ru">Открой Круг, нажми «+ Пригласить» и набери первые буквы его ника. Или отправь ссылку-приглашение: по ней можно вступить даже без почты.</p><p lang="en">Open Circle, tap “+ Invite” and type the first letters of his nickname. Or send an invite link: people can join with it even without an email.</p></details>
       <details><summary><span lang="ru">Кто может найти меня по нику?</span><span lang="en">Who can find me by nickname?</span></summary><p lang="ru">Ты решаешь сам в «Мой профиль»: можно ли тебя найти и кто может звать в Круг: все, люди из твоих Кругов или никто. Сёстры могут включить «только сёстры», а фото видно только людям из твоих Кругов.</p><p lang="en">You decide in “My profile”: whether you can be found and who can invite you: everyone, people from your Circles or no one. Sisters can turn on “sisters only”, and your photo is visible only to people in your Circles.</p></details>
       <details><summary><span lang="ru">Я сменил телефон. Что перенесётся?</span><span lang="en">I got a new phone. What carries over?</span></summary><p lang="ru">Войди по той же почте, и профиль с ником и все твои Круги сами появятся на новом телефоне. Отметки и привычки пока хранятся на старом телефоне, перенос между устройствами скоро.</p><p lang="en">Sign in with the same email and your profile, nickname and all your Circles appear on the new phone. Check-ins and habits still live on the old phone for now; syncing between devices is coming soon.</p></details>
-      <details><summary><span lang="ru">Это халяль? Почему Pro платный?</span><span lang="en">Is it halal? Why is Pro paid?</span></summary><p lang="ru">Всё, что связано с поклонением, бесплатно навсегда. Pro оплачивает развитие приложения и серверы. Подписка без процентов и скрытых списаний, с возвратом за 14 дней.</p><p lang="en">Everything related to worship is free forever. Pro pays for development and servers. No interest, no hidden charges, refunds within 14 days.</p></details>
-      <!-- 7-day trial FAQ hidden while the tariff is off (LIMITS_ON in src/plan.ts) -->
-      <details><summary><span lang="ru">Что останется, если я не продлю Pro?</span><span lang="en">What stays if I don’t renew Pro?</span></summary><p lang="ru">Всё твоё остаётся с тобой: история, цели и заметки не удаляются. Закроются только Pro-функции, а намазы, Коран и привычки продолжат работать бесплатно.</p><p lang="en">Everything you made stays: history, goals and notes are never deleted. Only Pro features lock, while prayers, Quran and habits keep working for free.</p></details>
-      <details><summary><span lang="ru">Можно вернуть деньги?</span><span lang="en">Can I get a refund?</span></summary><p lang="ru">Да, в течение 14 дней после оплаты, без вопросов. За 3 дня до продления пришлём напоминание.</p><p lang="en">Yes, within 14 days of payment, no questions asked. We remind you 3 days before renewal.</p></details>
-      <details><summary><span lang="ru">Зачем почта при регистрации?</span><span lang="en">Why do you ask for my email?</span></summary><p lang="ru">Чтобы входить без пароля, возвращать профиль и Круги на новом телефоне и сообщать о новых функциях. Позже по ней же оформляется Pro. Никакого спама, отписаться можно в любой момент.</p><p lang="en">To sign in without a password, bring your profile and Circles back on a new phone and tell you about new features. Later it is also used for Pro. No spam, unsubscribe any time.</p></details>
+      <details><summary><span lang="ru">Зачем почта при регистрации?</span><span lang="en">Why do you ask for my email?</span></summary><p lang="ru">Чтобы входить без пароля, возвращать профиль и Круги на новом телефоне и сообщать о новых функциях. Никакого спама, отписаться можно в любой момент.</p><p lang="en">To sign in without a password, bring your profile and Circles back on a new phone and tell you about new features. No spam, unsubscribe any time.</p></details>
       </details>
     </div>
   </div>
@@ -1179,7 +1088,6 @@ section { padding: 56px 0; }
 <section class="final" id="join">
   <div class="wrap">
     <div class="hq"><div class="ar" lang="ar">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</div><p><span lang="ru">«Самые любимые дела у Аллаха — самые постоянные, даже если их мало»</span><span lang="en">“The most beloved deeds to Allah are the most consistent, even if small”</span></p><cite><span lang="ru">Аль-Бухари, Муслим</span><span lang="en">Al-Bukhari, Muslim</span></cite></div>
-    <p class="pl dark"><span class="st8" aria-hidden="true">✦</span><span lang="ru">Постоянство сильнее мотивации. Так растут все, кто дошёл</span><span lang="en">Consistency beats motivation. That is how everyone who made it grew</span></p>
     <h2><span lang="ru">Начни с одного маленького шага</span><span lang="en">Start with one small step</span></h2>
     <p class="lead"><span lang="ru">Сегодня после ближайшего намаза.</span><span lang="en">Today, right after your next prayer.</span></p>
     <form class="form js-signup" novalidate>
@@ -1198,34 +1106,133 @@ section { padding: 56px 0; }
   <div class="wrap">
     <span>© 2026 Living Muslim</span>
     <span><a href="/guide/"><span lang="ru">Как пользоваться</span><span lang="en">How to use</span></a></span>
-    <span><a href="/?home&amp;login#join"><span lang="ru">Войти по почте</span><span lang="en">Sign in with email</span></a></span>
+    <span><a href="/news/" lang="ru">Новости</a><a href="/en/news/" lang="en">News</a></span>
+    <span><a href="/blog/" lang="ru">Блог</a><a href="/en/blog/" lang="en">Blog</a></span>
+    <span><a class="js-login" href="/?home&amp;login"><span lang="ru">Войти</span><span lang="en">Sign in</span></a></span>
     <span><a href="/app/"><span lang="ru">Уже пользуюсь, открыть приложение</span><span lang="en">Already using it? Open the app</span></a></span>
     <span><a href="/investors/" style="color:var(--gold);font-weight:700">◆ <span lang="ru">Для инвесторов</span><span lang="en">For investors</span></a></span>
+  </div>
+  <div class="wrap legal-f">
+    <span><a href="/privacy"><span lang="ru">Конфиденциальность</span><span lang="en">Privacy</span></a></span>
+    <span><a href="/terms"><span lang="ru">Условия</span><span lang="en">Terms</span></a></span>
+    <span><a href="/rules"><span lang="ru">Правила сообщества</span><span lang="en">Community rules</span></a></span>
+    <span><a href="/contacts"><span lang="ru">Контакты</span><span lang="en">Contacts</span></a></span>
+    <span><a href="https://www.youtube.com/@livingmuslimapp" rel="noopener" target="_blank">▶ YouTube</a></span>
+    <span><a href="https://t.me/living_muslim" rel="noopener" target="_blank">Telegram</a></span>
+    <span><a href="mailto:hello@living-muslim.app">hello@living-muslim.app</a></span>
+    <span><a href="mailto:admin@living-muslim.app">admin@living-muslim.app</a></span>
+    <span class="co" lang="ru">«НАВО МОТЪРС БЪЛГАРИЯ» ЕООД · ЕИК 200117125 · Болгария</span><span class="co" lang="en">NAVO MOTORS BULGARIA EOOD · EIK 200117125 · Bulgaria</span>
   </div>
 </footer>
 
 <script>
+/* «Я не робот» без капчи: невидимая проверка Cloudflare Turnstile. Человек ничего не видит; окошко появляется
+   только если Cloudflare сомневается. Ключ сайта публичный. Если скрипт не загрузился, токен пустой. */
+window.lmHuman = (function () {
+  var KEY = '0x4AAAAAAGcf7NEcQTOoHCUX';
+  var ready = null, id = null;
+  function load() {
+    if (ready) return ready;
+    ready = new Promise(function (res) {
+      window.lmTsOnload = function () { res(true); };
+      var s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=lmTsOnload&render=explicit';
+      s.async = true; s.onerror = function () { res(false); };
+      document.head.appendChild(s);
+      setTimeout(function () { res(!!window.turnstile); }, 10000);
+    });
+    return ready;
+  }
+  // A token is made ahead while the person is typing (valid 5 minutes, used once), so the button does not wait.
+  var early = null, earlyAt = 0;
+  function warm(form) { if (!early) { early = make(form); earlyAt = Date.now(); } }
+  function token(form) {
+    if (early && Date.now() - earlyAt < 240000) { var p = early; early = null; return p.then(function (t) { return t || make(form); }); }
+    early = null;
+    return make(form);
+  }
+  function make(form) {
+    return load().then(function (ok) {
+      if (!ok || !window.turnstile) return '';
+      return new Promise(function (res) {
+        var box = form.querySelector('.lm-ts');
+        if (!box) { box = document.createElement('div'); box.className = 'lm-ts'; box.style.cssText = 'margin:8px 0;display:flex;justify-content:center'; var b = form.querySelector('button[type=submit],button.send'); form.insertBefore(box, b); }
+        if (id !== null) { try { window.turnstile.remove(id); } catch (e) {} id = null; }
+        var done = false, fin = function (t) { if (!done) { done = true; res(t || ''); } };
+        try {
+          id = window.turnstile.render(box, {
+            sitekey: KEY, appearance: 'interaction-only', language: document.documentElement.lang || 'auto',
+            callback: fin, 'error-callback': function () { fin(''); }, 'expired-callback': function () { fin(''); }
+          });
+        } catch (e) { fin(''); }
+        setTimeout(function () { fin(''); }, 60000);
+      });
+    });
+  }
+  return { load: load, warm: warm, token: token };
+})();
 (function () {
   var SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
   var KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
   var root = document.documentElement;
   var btn = document.getElementById('lang');
 
-  function setLang(l) {
+  // Which language to show. Order: the address (/en/ or ?lang=) → a flag the person tapped earlier →
+  // the phone/browser language → the country (Vercel edge) for everyone else. Robots always get the
+  // language of the address, so Google sees Russian at / and English at /en/.
+  var EN_PATH = /^\/en\/?$/.test(location.pathname);
+  var BOT = navigator.webdriver || /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse/i.test(navigator.userAgent || '');
+  var RU_LANGS = /^(ru|uk|be|kk|uz|ky|tg|tk|az|hy|ka|tt|ba|ce|os|ro-md)\b/i;
+  var RU_COUNTRIES = /^(RU|BY|UA|KZ|UZ|KG|TJ|TM|AZ|AM|GE|MD)$/;
+  function byBrowser() {
+    var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+    for (var i = 0; i < ls.length; i++) { if (RU_LANGS.test(ls[i])) return 'ru'; if (/^en\b/i.test(ls[i])) return 'en'; }
+    return null;
+  }
+  // Keep the address in step with the language on the main page, so a shared link opens the same language.
+  function syncPath(l) {
+    if (BOT) return;
+    var want = l === 'en' ? '/en/' : '/';
+    if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {
+      try { history.replaceState(null, '', want + location.search + location.hash); } catch (e) {}
+      EN_PATH = l === 'en';
+    }
+  }
+  function setLang(l, pick) {
     root.setAttribute('data-l', l); root.lang = l;
-    btn.textContent = l === 'ru' ? 'EN' : 'RU';
+    document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';
+    btn.querySelectorAll('.lf').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lf === l ? 'true' : 'false'); });
     document.querySelectorAll('input[data-ph-en]').forEach(function (i) {
       if (!i.dataset.phRu) i.dataset.phRu = i.placeholder;
       i.placeholder = l === 'en' ? i.dataset.phEn : i.dataset.phRu;
       i.setAttribute('aria-label', i.placeholder);
     });
-    try { localStorage.setItem('lm.lang', l); } catch (e) {}
+    // Links to the tools (/prayer, /services…) open in the same language: /en/… for English.
+    document.querySelectorAll('a[data-en]').forEach(function (x) { if (!x.dataset.ru) x.dataset.ru = x.getAttribute('href'); x.setAttribute('href', l === 'en' ? x.dataset.en : x.dataset.ru); });
+    try { localStorage.setItem('lm.lang', l); if (pick) localStorage.setItem('lm.lang.pick', '1'); } catch (e) {}
+    if (pick) syncPath(l);
     document.querySelectorAll('.js-signup button[type=submit]').forEach(function (b) { b.dispatchEvent(new Event('lm-lang')); });
   }
-  var saved = null; try { saved = localStorage.getItem('lm.lang'); } catch (e) {}
+  var saved = null, picked = false;
+  try { saved = localStorage.getItem('lm.lang'); picked = localStorage.getItem('lm.lang.pick') === '1'; } catch (e) {}
+  if (saved !== 'ru' && saved !== 'en') saved = null;
   var q = new URLSearchParams(location.search).get('lang');
-  setLang(q === 'en' || q === 'ru' ? q : saved || (/^ru|^uk|^be|^kk|^uz|^ky|^tg|^az/i.test(navigator.language || '') ? 'ru' : 'en'));
-  btn.addEventListener('click', function () { setLang(root.getAttribute('data-l') === 'ru' ? 'en' : 'ru'); });
+  if (q === 'en' || q === 'ru') setLang(q);
+  else if (BOT || EN_PATH) setLang(EN_PATH ? 'en' : 'ru');
+  else if (picked && saved) { setLang(saved); syncPath(saved); }
+  else {
+    var guess = byBrowser();
+    setLang(guess || saved || 'en'); syncPath(guess || saved || 'en');
+    // Browser language says neither Russian nor English (Turkish, Arabic, German…): ask the country.
+    if (!guess && !saved) fetch('/api/hit?ip=1').then(function (r) { return r.json(); }).then(function (j) {
+      var l = RU_COUNTRIES.test(j && j.country || '') ? 'ru' : 'en';
+      if (l !== root.getAttribute('data-l')) { setLang(l); syncPath(l); }
+    }).catch(function () {});
+  }
+  btn.addEventListener('click', function (e) {
+    var f = e.target.closest('.lf'); if (!f || f.dataset.lf === root.getAttribute('data-l')) return;
+    setLang(f.dataset.lf, true); f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop');
+  });
 
   var T = {
     ru: { name: 'Напиши имя.', email: 'Похоже, в почте опечатка.', sending: 'Отправляю код…', go: 'Открываю приложение…', check: 'Проверяю…',
@@ -1240,7 +1247,8 @@ section { padding: 56px 0; }
       skip: 'Continue without signing in', net: 'No connection. Check your internet.', resent: 'We sent a new email.', start: 'Start for free', login: 'Get a code' }
   };
   var L = function () { return T[root.getAttribute('data-l')]; };
-  var loginMode = new URLSearchParams(location.search).has('login');
+  var loginMode = false; // ?login opens the sign-in sheet now (script «Войти» below)
+  var G_LOGO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
   var APP = '/app/';
 
   function api(path, body) {
@@ -1260,7 +1268,13 @@ section { padding: 56px 0; }
     var row = f.querySelector('.row'), btn0 = f.querySelector('button[type=submit]'), err = f.querySelector('.err');
     var small = f.querySelector('small');
     if (loginMode) { f.name.style.display = 'none'; f.name.required = false; }
+    f.addEventListener('focusin', function () { window.lmHuman.warm(f); }, { once: true });
     var rec = null, step = 1;
+    // Newsletter consent: separate, unticked (GDPR). Stored after the code is confirmed (supabase/mail.sql).
+    var news = document.createElement('label'); news.className = 'news';
+    news.innerHTML = '<input type="checkbox" name="news"><span><span lang="ru">Присылать раз в месяц полезное: новые курсы, Рамадан, обновления. Отписаться можно в один клик.</span><span lang="en">Send me something useful once a month: new courses, Ramadan, updates. Unsubscribe in one click.</span></span>';
+    if (loginMode) news.hidden = true;
+    f.insertBefore(news, btn0);
 
     // Step 2 UI, built once.
     var box = document.createElement('div'); box.className = 'code-step'; box.hidden = true;
@@ -1268,6 +1282,20 @@ section { padding: 56px 0; }
       '<div class="links"><button type="button" class="lnk again"></button><button type="button" class="lnk other"></button></div>';
     f.insertBefore(box, btn0);
     var codeIn = box.querySelector('input');
+
+    // «Продолжить с Google»: Supabase sends the person to Google and back to /app/#access_token=… (src/auth.ts reads it).
+    var gWrap = document.createElement('div'); gWrap.className = 'g-wrap';
+    gWrap.innerHTML = '<div class="or"><span lang="ru">или</span><span lang="en">or</span></div>' +
+      '<button type="button" class="g-btn">' + G_LOGO + '<span lang="ru">' + (loginMode ? 'Войти через Google' : 'Продолжить с Google') + '</span><span lang="en">' + (loginMode ? 'Sign in with Google' : 'Continue with Google') + '</span></button>';
+    f.insertBefore(gWrap, btn0.nextSibling);
+    gWrap.querySelector('.g-btn').addEventListener('click', function () {
+      var l = root.getAttribute('data-l');
+      try {
+        localStorage.setItem('lm.lang', l);
+        localStorage.setItem('lm.gpend', JSON.stringify({ why: 'landing', news: !!(f.news && f.news.checked), lang: l, at: Date.now() }));
+      } catch (x) {}
+      location.href = SB + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + APP);
+    });
     var paintTexts = function () {
       btn0.textContent = step === 2 ? L().enter : loginMode ? L().login : L().start;
       codeIn.placeholder = L().code; codeIn.setAttribute('aria-label', L().code);
@@ -1291,11 +1319,12 @@ section { padding: 56px 0; }
     var sendCode = function (isResend) {
       busy(true, L().sending);
       var redirect = location.origin + APP;
-      return api('/auth/v1/otp?redirect_to=' + encodeURIComponent(redirect), { email: rec.email, create_user: true, data: { name: rec.name, lang: rec.lang } })
-        .then(function (r) {
+      return window.lmHuman.token(f).then(function (ts) {
+        return api('/auth/v1/otp?redirect_to=' + encodeURIComponent(redirect), { email: rec.email, create_user: true, data: { name: rec.name, lang: rec.lang }, gotrue_meta_security: { captcha_token: ts } });
+      }).then(function (r) {
           busy(false);
           if (r.ok) {
-            step = 2; row.hidden = true; if (small) small.hidden = true; box.hidden = false; paintTexts();
+            step = 2; row.hidden = true; news.hidden = true; gWrap.hidden = true; if (small) small.hidden = true; box.hidden = false; paintTexts();
             err.textContent = isResend ? L().resent : '';
             codeIn.focus();
             return;
@@ -1322,6 +1351,9 @@ section { padding: 56px 0; }
             user: { id: c.sub || (r.body.user && r.body.user.id), email: rec.email, name: name || undefined }
           }));
         } catch (x) {}
+        var wantNews = !!(f.news && f.news.checked);
+        fetch(SB + '/rest/v1/rpc/lm_mail_set', { method: 'POST', keepalive: true, headers: { apikey: KEY, Authorization: 'Bearer ' + r.body.access_token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_news: wantNews ? true : null, p_why: 'landing' }) }).catch(function () {});
         btn0.textContent = L().go;
         rec.name = name;
         var go = function () { location.href = APP; };
@@ -1332,7 +1364,7 @@ section { padding: 56px 0; }
 
     box.querySelector('.again').addEventListener('click', function () { sendCode(true); });
     box.querySelector('.other').addEventListener('click', function () {
-      step = 1; box.hidden = true; row.hidden = false; if (small) small.hidden = false; codeIn.value = ''; err.textContent = ''; paintTexts(); f.email.focus();
+      step = 1; box.hidden = true; row.hidden = false; news.hidden = loginMode; gWrap.hidden = false; if (small) small.hidden = false; codeIn.value = ''; err.textContent = ''; paintTexts(); f.email.focus();
     });
 
     f.addEventListener('submit', function (e) {
@@ -1347,6 +1379,290 @@ section { padding: 56px 0; }
       sendCode(false);
     });
   });
+})();
+</script>
+<script>
+/* «Уже пользуешься? Войти» (07.12.2026, макет утверждён): sheet with three ways in for people who already have an account.
+   1) email + password (Supabase grant_type=password), 2) code by email (the same OTP letter as sign-up), 3) Google.
+   «Забыл пароль?» = a one-time code by email (lives 10 min) → new password → other devices signed out + letter «Пароль изменён».
+   The answer never says whether an email is registered. 5 wrong passwords in a row → 15 minutes pause on this device. */
+(function () {
+  var SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+  var KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+  var APP = '/app/';
+  var root = document.documentElement;
+  var en = function () { return root.getAttribute('data-l') === 'en'; };
+  var T = {
+    ru: { email: 'Похоже, в почте опечатка.', pw: 'Введи пароль.', bad: 'Почта или пароль не подошли.', nopw: 'Если ты раньше входил кодом или через Google, пароля у тебя пока нет. Войди кодом, а пароль задашь в Профиле за минуту.',
+      lock: 'Слишком много попыток. Подожди {0} мин или войди кодом.', net: 'Нет связи. Проверь интернет.', human: 'Не прошла проверка «я не робот». Попробуй ещё раз.', wait: 'Слишком часто. Подожди минуту и попробуй снова.',
+      fail: 'Не получилось. Попробуй ещё раз чуть позже.', sent: 'Если такая почта у нас есть, мы отправили на неё код. Он действует 10 минут. Нет письма? Загляни в «Спам».',
+      sentLogin: 'Отправили код на {0}. Если письма нет, загляни в «Спам».', code: 'Код не подошёл или устарел. Проверь письмо или запроси новый.', short: 'Пароль должен быть не короче 8 символов.', likeMail: 'Пароль не должен быть похож на почту.',
+      weak: 'Пароль слишком простой. Добавь цифры или другие буквы.', same: 'Это твой прежний пароль. Придумай новый.', check: 'Проверяю…', sending: 'Отправляю…', go: 'Открываю приложение…', show: 'Показать', hide: 'Скрыть',
+      resendIn: 'Отправить ещё раз можно через {0} сек.', resend: 'Отправить код ещё раз', you: 'Ты вошёл как {0}', open: 'Открыть' },
+    en: { email: 'That email looks off.', pw: 'Enter your password.', bad: 'The email or password didn’t match.', nopw: 'If you used to sign in with a code or Google, you don’t have a password yet. Sign in with a code and set one in Profile in a minute.',
+      lock: 'Too many tries. Wait {0} min or sign in with a code.', net: 'No connection. Check your internet.', human: 'The “not a robot” check failed. Please try again.', wait: 'Too often. Wait a minute and try again.',
+      fail: 'That didn’t work. Please try again a bit later.', sent: 'If this email is registered with us, we have sent it a code. It is valid for 10 minutes. No email? Check Spam.',
+      sentLogin: 'We sent a code to {0}. No email? Check Spam.', code: 'That code didn’t work or has expired. Check the email or ask for a new one.', short: 'The password must be at least 8 characters.', likeMail: 'The password must not look like your email.',
+      weak: 'That password is too simple. Add digits or other letters.', same: 'That is your old password. Choose a new one.', check: 'Checking…', sending: 'Sending…', go: 'Opening the app…', show: 'Show', hide: 'Hide',
+      resendIn: 'You can resend in {0} s.', resend: 'Send the code again', you: 'Signed in as {0}', open: 'Open' }
+  };
+  function L(k, a) { var t = T[en() ? 'en' : 'ru'][k] || k; return a === undefined ? t : t.replace('{0}', a); }
+  var okMail = function (e) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); };
+  function api(path, body, bearer, method) {
+    var h = { apikey: KEY, 'Content-Type': 'application/json' }; if (bearer) h.Authorization = 'Bearer ' + bearer;
+    return fetch(SB + path, { method: method || 'POST', headers: h, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j || {} }; }); });
+  }
+  function jwt(t) { try { var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p + '==='.slice((p.length + 3) % 4))))); } catch (e) { return null; } }
+  function keep(b) {
+    var c = jwt(b.access_token) || {}, md = c.user_metadata || {};
+    try {
+      localStorage.setItem('lm.auth', JSON.stringify({ access_token: b.access_token, refresh_token: b.refresh_token,
+        expires_at: c.exp ? c.exp * 1000 : Date.now() + (b.expires_in || 3600) * 1000,
+        user: { id: c.sub, email: c.email, name: md.name || md.full_name || undefined, via: (c.app_metadata && c.app_metadata.provider) || undefined } }));
+      localStorage.setItem('lm.lang', en() ? 'en' : 'ru');
+    } catch (e) {}
+  }
+  function errMsg(r) { return String((r.body && (r.body.error_code || r.body.code || '')) + ' ' + (r.body && (r.body.msg || r.body.message || r.body.error_description || r.body.error) || '')); }
+  var signed = null; try { var a0 = JSON.parse(localStorage.getItem('lm.auth') || 'null'); signed = a0 && a0.user && a0.user.email; } catch (e) {}
+
+  // Hero plaque on a phone that is already signed in: «Ты вошёл как …» + Открыть.
+  if (signed) document.querySelectorAll('.back-in').forEach(function (a) {
+    a.href = APP; a.classList.remove('js-login');
+    var paint = function () { a.querySelector('.bi-t').innerHTML = ''; var b = document.createElement('b'); b.textContent = L('you', signed); a.querySelector('.bi-t').appendChild(b); a.querySelector('.bi-go').textContent = L('open'); };
+    paint(); new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-l'] });
+  });
+
+  // 5 wrong passwords in a row → 15 minutes pause (on top of Supabase's own limits and the captcha).
+  var FAIL = 'lm.pwfail';
+  function lockLeft() { try { var f = JSON.parse(localStorage.getItem(FAIL) || 'null'); return f && f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 60000) : 0; } catch (e) { return 0; } }
+  function failed() { try { var f = JSON.parse(localStorage.getItem(FAIL) || 'null') || { n: 0 }; if (f.until && f.until < Date.now()) f = { n: 0 }; f.n++; if (f.n >= 5) f.until = Date.now() + 15 * 60000; localStorage.setItem(FAIL, JSON.stringify(f)); } catch (e) {} }
+  function passed() { try { localStorage.removeItem(FAIL); } catch (e) {} }
+
+  var G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  var R = function (ru, e) { return '<span lang="ru">' + ru + '</span><span lang="en">' + e + '</span>'; };
+  var EYE = '<button type="button" class="eye">' + R('Показать', 'Show') + '</button>';
+  var html =
+    '<div class="grab" aria-hidden="true"></div><button type="button" class="x" aria-label="Close">✕</button>' +
+    // password / code
+    '<form class="m-in" novalidate>' +
+      '<h3>' + R('С возвращением', 'Welcome back') + '</h3><p class="sub">' + R('Войди так же, как раньше', 'Sign in the way you did before') + '</p>' +
+      '<div class="li-tabs" role="group"><button type="button" data-t="pw">' + R('Пароль', 'Password') + '</button><button type="button" data-t="code">' + R('Код на почту', 'Code by email') + '</button></div>' +
+      '<label class="lab">' + R('Почта', 'Email') + '</label><input class="in" name="email" type="email" inputmode="email" autocomplete="username" maxlength="120">' +
+      '<div class="pw-part"><label class="lab">' + R('Пароль', 'Password') + '</label><div class="fld"><input class="in" name="password" type="password" autocomplete="current-password" maxlength="72">' + EYE + '</div>' +
+        '<div class="r"><button type="button" class="lnk forgot">' + R('Забыл пароль?', 'Forgot password?') + '</button></div></div>' +
+      '<div class="code-part" hidden><div class="li-ok sent-login"></div><label class="lab">' + R('Код из письма', 'Code from the email') + '</label><input class="in code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">' +
+        '<div class="r"><button type="button" class="lnk again"></button></div></div>' +
+      '<div class="li-warn nopw" hidden></div><div class="lm-ts"></div><p class="err" role="alert"></p>' +
+      '<button type="submit" class="go"></button><button type="button" class="go2 retry" hidden>' + R('Попробовать ещё раз', 'Try again') + '</button>' +
+      '<div class="or">' + R('или', 'or') + '</div><button type="button" class="g-btn">' + G + R('Войти через Google', 'Sign in with Google') + '</button>' +
+      '<p class="foot">' + R('Нет аккаунта?', 'No account?') + ' <a class="lnk new" href="#join">' + R('Начать бесплатно', 'Start for free') + '</a></p>' +
+      '<p class="note" style="text-align:center">' + R('Входя, ты принимаешь <a href="/terms" target="_blank">Условия</a> и <a href="/privacy" target="_blank">Политику конфиденциальности</a>.', 'By signing in you accept the <a href="/terms" target="_blank">Terms</a> and the <a href="/privacy" target="_blank">Privacy policy</a>.') + '</p>' +
+    '</form>' +
+    // forgot password
+    '<form class="m-fg" novalidate hidden>' +
+      '<h3>' + R('Новый пароль', 'New password') + '</h3>' +
+      '<div class="fg1"><p class="sub">' + R('Пришлём код на почту. По нему задашь новый пароль.', 'We will email you a code. Use it to set a new password.') + '</p>' +
+        '<label class="lab">' + R('Почта', 'Email') + '</label><input class="in" name="email" type="email" inputmode="email" autocomplete="username" maxlength="120"></div>' +
+      '<div class="fg2" hidden><div class="li-ok"></div>' +
+        '<label class="lab">' + R('Код из письма', 'Code from the email') + '</label><input class="in code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">' +
+        '<label class="lab">' + R('Новый пароль', 'New password') + '</label><div class="fld"><input class="in" name="password" type="password" autocomplete="new-password" maxlength="72">' + EYE + '</div>' +
+        '<div class="meter"><span></span><span></span><span></span><span></span></div><div class="rules"></div>' +
+        '<p class="note again-note"></p></div>' +
+      '<div class="lm-ts"></div><p class="err" role="alert"></p><button type="submit" class="go"></button>' +
+      '<p class="foot"><button type="button" class="lnk back">' + R('← Назад ко входу', '← Back to sign in') + '</button></p>' +
+    '</form>';
+
+  var dim = null, sh = null, mode = 'pw', codeSent = '', fgEmail = '', timer = 0;
+  function $(sel) { return sh.querySelector(sel); }
+  function build() {
+    dim = document.createElement('div'); dim.className = 'li-dim';
+    sh = document.createElement('div'); sh.className = 'li-sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.innerHTML = html;
+    document.body.appendChild(dim); document.body.appendChild(sh);
+    dim.addEventListener('click', close); $('.x').addEventListener('click', close);
+    sh.querySelectorAll('.eye').forEach(function (b) { b.addEventListener('click', function () { var i = b.parentNode.querySelector('input'); var on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.innerHTML = on ? R('Скрыть', 'Hide') : R('Показать', 'Show'); }); });
+    sh.querySelectorAll('.li-tabs button').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.t); }); });
+    $('.forgot').addEventListener('click', function () { openForgot(); });
+    $('.back').addEventListener('click', function () { $('.m-fg').hidden = true; $('.m-in').hidden = false; setMode('pw'); });
+    $('.retry').addEventListener('click', function () { $('.nopw').hidden = true; $('.retry').hidden = true; var p = $('.m-in [name=password]'); p.value = ''; p.focus(); paint(); });
+    $('.again').addEventListener('click', function () { sendLoginCode(); });
+    $('.new').addEventListener('click', function (e) { close(); if (!document.getElementById('join')) { e.preventDefault(); location.href = '/?home#join'; } });
+    $('.g-btn').addEventListener('click', function () {
+      try { localStorage.setItem('lm.lang', en() ? 'en' : 'ru'); localStorage.setItem('lm.gpend', JSON.stringify({ why: 'login', news: false, lang: en() ? 'en' : 'ru', at: Date.now() })); } catch (x) {}
+      location.href = SB + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + APP);
+    });
+    $('.m-in').addEventListener('submit', function (e) { e.preventDefault(); submitIn(); });
+    $('.m-fg').addEventListener('submit', function (e) { e.preventDefault(); submitFg(); });
+    $('.m-fg [name=password]').addEventListener('input', rules);
+    sh.querySelectorAll('form').forEach(function (f) { f.addEventListener('focusin', function () { window.lmHuman && window.lmHuman.warm(f); }); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sh && !sh.hidden) close(); });
+    new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-l'] });
+  }
+  function open() {
+    if (!sh) build();
+    dim.hidden = false; sh.hidden = false; $('.m-fg').hidden = true; $('.m-in').hidden = false; setMode(mode);
+    try { var rec = JSON.parse(localStorage.getItem('lm.signup') || 'null'); var e = $('.m-in [name=email]'); if (!e.value && rec && rec.email) e.value = rec.email; } catch (x) {}
+    setTimeout(function () { var e = $('.m-in [name=email]'); (e.value ? $('.m-in [name=password]') : e).focus(); }, 60);
+  }
+  function close() { if (!sh) return; dim.hidden = true; sh.hidden = true; }
+  function setMode(m) {
+    mode = m;
+    sh.querySelectorAll('.li-tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === m ? 'true' : 'false'); });
+    $('.pw-part').hidden = m !== 'pw'; $('.code-part').hidden = !(m === 'code' && codeSent);
+    $('.nopw').hidden = true; $('.retry').hidden = true; $('.m-in .err').textContent = ''; paint();
+  }
+  function paint() {
+    if (!sh) return;
+    var busy = $('.m-in .go').disabled;
+    if (!busy) $('.m-in .go').textContent = mode === 'pw' ? (en() ? 'Sign in' : 'Войти') : codeSent ? (en() ? 'Sign in' : 'Войти') : (en() ? 'Get a code' : 'Получить код');
+    $('.m-in [name=email]').placeholder = en() ? 'Email' : 'Почта';
+    $('.m-in [name=password]').placeholder = en() ? 'Password' : 'Пароль';
+    $('.m-in [name=code]').placeholder = en() ? 'Code' : 'Код';
+    $('.sent-login').textContent = codeSent ? L('sentLogin', codeSent) : '';
+    $('.again').textContent = L('resend');
+    if (!$('.nopw').hidden) $('.nopw').innerHTML = '<b>' + esc(L('bad')) + '</b><br>' + esc(L('nopw'));
+    if (!$('.retry').hidden) $('.m-in .go').textContent = en() ? 'Email me a code' : 'Прислать код на почту';
+    var fb = $('.m-fg .go'); if (!fb.disabled) fb.textContent = fgEmail ? (en() ? 'Save and sign in' : 'Сохранить и войти') : (en() ? 'Send a code' : 'Прислать код');
+    $('.m-fg .li-ok').textContent = L('sent'); $('.m-fg [name=email]').placeholder = en() ? 'Email' : 'Почта';
+    rules();
+  }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function busy(btn, on) { btn.disabled = on; if (on) btn.textContent = L('check'); else paint(); }
+  function token(f) { return window.lmHuman ? window.lmHuman.token(f) : Promise.resolve(''); }
+  function done(b) { keep(b); passed(); var btn = sh.querySelectorAll('.go'); btn.forEach(function (x) { x.disabled = true; x.textContent = L('go'); }); location.href = APP; }
+
+  function submitIn() {
+    var f = $('.m-in'), err = $('.m-in .err'), btn = $('.m-in .go');
+    var email = f.email.value.trim().toLowerCase();
+    err.textContent = '';
+    if (!okMail(email)) { err.textContent = L('email'); f.email.focus(); return; }
+    if (mode === 'code' || !$('.retry').hidden) { if (!$('.retry').hidden) { setMode('code'); } return codeSent === email && f.code.value ? verifyLogin() : sendLoginCode(); }
+    var left = lockLeft(); if (left) { err.textContent = L('lock', left); return; }
+    var pw = f.password.value; if (!pw) { err.textContent = L('pw'); f.password.focus(); return; }
+    busy(btn, true);
+    token(f).then(function (ts) { return api('/auth/v1/token?grant_type=password', { email: email, password: pw, gotrue_meta_security: { captcha_token: ts } }); })
+      .then(function (r) {
+        if (r.ok && r.body.access_token) return done(r.body);
+        busy(btn, false);
+        var m = errMsg(r);
+        if (r.status === 429) { err.textContent = L('wait'); return; }
+        if (/captcha/i.test(m)) { err.textContent = L('human'); return; }
+        if (r.status === 400 || /invalid_credentials|invalid login/i.test(m)) {
+          failed(); var l2 = lockLeft(); if (l2) { err.textContent = L('lock', l2); return; }
+          $('.nopw').hidden = false; $('.retry').hidden = false; paint(); return;
+        }
+        err.textContent = L('fail');
+      }, function () { busy(btn, false); err.textContent = L('net'); });
+  }
+  function sendLoginCode() {
+    var f = $('.m-in'), err = $('.m-in .err'), btn = $('.m-in .go');
+    var email = f.email.value.trim().toLowerCase();
+    if (!okMail(email)) { err.textContent = L('email'); f.email.focus(); return; }
+    busy(btn, true); err.textContent = '';
+    token(f).then(function (ts) {
+      return api('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + APP), { email: email, create_user: true, data: { lang: en() ? 'en' : 'ru' }, gotrue_meta_security: { captcha_token: ts } });
+    }).then(function (r) {
+      busy(btn, false);
+      if (r.ok || r.status === 429) {
+        codeSent = email; mode = 'code'; setMode('code'); if (r.status === 429) err.textContent = L('wait');
+        setTimeout(function () { f.code.focus(); }, 50); return;
+      }
+      var m = errMsg(r); err.textContent = /captcha/i.test(m) ? L('human') : (r.status === 400 && /email/i.test(m)) ? L('email') : L('fail');
+    }, function () { busy(btn, false); err.textContent = L('net'); });
+  }
+  function verifyLogin() {
+    var f = $('.m-in'), err = $('.m-in .err'), btn = $('.m-in .go');
+    var c = f.code.value.replace(/\D/g, ''); if (c.length < 6) { err.textContent = L('code'); return; }
+    busy(btn, true);
+    api('/auth/v1/verify', { type: 'email', email: codeSent, token: c }).then(function (r) {
+      if (r.ok && r.body.access_token) return done(r.body);
+      busy(btn, false); err.textContent = L('code'); f.code.select();
+    }, function () { busy(btn, false); err.textContent = L('net'); });
+  }
+
+  // ---- Забыл пароль ----
+  function openForgot() {
+    $('.m-in').hidden = true; var g = $('.m-fg'); g.hidden = false; fgEmail = ''; fgSession = null; g.code.value = ''; g.password.value = '';
+    $('.fg1').hidden = false; $('.fg2').hidden = true; g.querySelector('.err').textContent = '';
+    g.email.value = $('.m-in [name=email]').value.trim(); paint(); setTimeout(function () { g.email.focus(); }, 50);
+  }
+  function strength(pw, email) {
+    var n = 0; if (pw.length >= 8) n++; if (pw.length >= 12) n++; if (/\d/.test(pw) && /[a-zа-яё]/i.test(pw)) n++; if (/[^a-zа-яё0-9]/i.test(pw) || (/[a-zа-я]/.test(pw) && /[A-ZА-Я]/.test(pw))) n++;
+    return n;
+  }
+  function likeMail(pw, email) { var u = (email || '').split('@')[0].toLowerCase(); var p = pw.toLowerCase(); return !!u && u.length >= 3 && (p.indexOf(u) >= 0 || u.indexOf(p) >= 0); }
+  function rules() {
+    if (!sh) return;
+    var g = $('.m-fg'), pw = g.password.value, em = fgEmail || g.email.value;
+    var n = pw ? strength(pw, em) : 0;
+    g.querySelectorAll('.meter span').forEach(function (s, i) { s.className = i < n ? 'y' : ''; });
+    var a = pw.length >= 8, b = pw && !likeMail(pw, em);
+    g.querySelector('.rules').innerHTML = '<span class="' + (a ? '' : 'no') + '"><b>' + (a ? '✓' : '○') + '</b> ' + (en() ? 'at least 8 characters' : 'не меньше 8 символов') + '</span> &nbsp; <span class="' + (b ? '' : 'no') + '"><b>' + (b ? '✓' : '○') + '</b> ' + (en() ? 'not like your email' : 'не похож на почту') + '</span>';
+  }
+  function tick(sec) {
+    clearInterval(timer); var n = sec, p = $('.again-note');
+    var show = function () { if (n > 0) p.textContent = L('resendIn', n); else { p.innerHTML = ''; var b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.textContent = L('resend'); b.onclick = function () { sendFgCode(true); }; p.appendChild(b); clearInterval(timer); } };
+    show(); timer = setInterval(function () { n--; show(); }, 1000);
+  }
+  function sendFgCode(again) {
+    var g = $('.m-fg'), err = g.querySelector('.err'), btn = g.querySelector('.go');
+    var email = (again ? fgEmail : g.email.value.trim().toLowerCase());
+    if (!okMail(email)) { err.textContent = L('email'); g.email.focus(); return; }
+    btn.disabled = true; btn.textContent = L('sending'); err.textContent = '';
+    token(g).then(function (ts) {
+      // create_user false: no new accounts here. Whatever Supabase answers about the address, the screen is the same.
+      return api('/auth/v1/otp', { email: email, create_user: false, gotrue_meta_security: { captcha_token: ts } });
+    }).then(function (r) {
+      btn.disabled = false;
+      var m = errMsg(r);
+      if (!r.ok && /captcha/i.test(m)) { paint(); err.textContent = L('human'); return; }
+      if (!r.ok && r.status >= 500) { paint(); err.textContent = L('fail'); return; }
+      fgEmail = email; $('.fg1').hidden = true; $('.fg2').hidden = false; paint(); tick(60);
+      if (r.status === 429) err.textContent = L('wait');
+      setTimeout(function () { g.code.focus(); }, 50);
+    }, function () { btn.disabled = false; paint(); err.textContent = L('net'); });
+  }
+  var fgSession = null; // the code is used up once verified: a refused password is retried with this session
+  function setPw(s) {
+    var g = $('.m-fg'), err = g.querySelector('.err'), btn = g.querySelector('.go'), pw = g.password.value;
+    return api('/auth/v1/user', { password: pw, data: { lm_pw_at: new Date().toISOString() } }, s.access_token, 'PUT').then(function (u) {
+      if (u.ok) return finishPw(s);
+      fgSession = s; busy(btn, false); var m = errMsg(u);
+      err.textContent = /same_password|different from the old/i.test(m) ? L('same') : /weak|short|characters/i.test(m) ? L('weak') : L('fail');
+    });
+  }
+  function submitFg() {
+    if (!fgEmail) return sendFgCode(false);
+    var g = $('.m-fg'), err = g.querySelector('.err'), btn = g.querySelector('.go');
+    var c = g.code.value.replace(/\D/g, ''), pw = g.password.value;
+    err.textContent = '';
+    if (c.length < 6) { err.textContent = L('code'); g.code.focus(); return; }
+    if (pw.length < 8) { err.textContent = L('short'); g.password.focus(); return; }
+    if (likeMail(pw, fgEmail)) { err.textContent = L('likeMail'); g.password.focus(); return; }
+    busy(btn, true);
+    if (fgSession) return setPw(fgSession).catch(function () { busy(btn, false); err.textContent = L('net'); });
+    api('/auth/v1/verify', { type: 'email', email: fgEmail, token: c }).then(function (r) {
+      if (!r.ok || !r.body.access_token) { busy(btn, false); err.textContent = L('code'); g.code.select(); return; }
+      return setPw(r.body);
+    }).catch(function () { busy(btn, false); err.textContent = L('net'); });
+  }
+  // New password saved: sign out every other device, send «Пароль изменён», open the app.
+  function finishPw(s) {
+    var t = s.access_token;
+    return Promise.all([
+      fetch(SB + '/auth/v1/logout?scope=others', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t } }).catch(function () {}),
+      fetch('/api/invest?op=pwdone', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: en() ? 'en' : 'ru' }) }).catch(function () {})
+    ]).then(function () { done(s); });
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.js-login'); if (!a) return;
+    e.preventDefault(); open();
+  });
+  if (new URLSearchParams(location.search).has('login')) {
+    if (signed) location.replace(APP);
+    else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else open();
+  }
 })();
 </script>
 <script>
@@ -1747,6 +2063,7 @@ section { padding: 56px 0; }
 })();
 </script>
 <script src="/hit.js" data-page="landing" defer></script>
+<script src="/ga.js" defer></script>
 
 <script>
 // Install on the phone: the system window where the browser offers one (Android, desktop Chrome),
@@ -1796,5 +2113,6 @@ section { padding: 56px 0; }
   if (standalone) done();
 })();
 </script>
+<script src="/guest-ai.js" data-page="landing" defer></script>
 </body>
 </html>

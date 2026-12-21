@@ -64,9 +64,10 @@ export function CircleGoal({ members, me, today, nameOf, onSet }: Props) {
         <div className="cg-num">
           <button type="button" aria-label={_t("Меньше")} onClick={() => setN((v) => Math.max(GOAL_KINDS[k].step, v - GOAL_KINDS[k].step))}>−</button>
           <span><b>{n}</b><small>{unit(k, n)}</small></span>
-          <button type="button" aria-label={_t("Больше")} onClick={() => setN((v) => v + GOAL_KINDS[k].step)}>+</button>
+          <button type="button" aria-label={_t("Больше")} onClick={() => setN((v) => (k === 'sadaqa' ? Math.min(people, v + 1) : v + GOAL_KINDS[k].step))}>+</button>
         </div>
-        <p className="tiny">{_tj("На {0}  {1} это примерно {2} на каждого за неделю. Считается всё, что отмечено с субботы.{3}", people, plural(people, _t("человека"), _t("человек"), _t("человек")), Math.round((n / people) * 10) / 10, k === 'biz' ? _t(" Деловая отметка: любая привычка из раздела «Бизнес». Без сумм и цифр выручки.") : '')}</p>
+        {k === 'sadaqa' ? <p className="tiny">{_t("Сколько человек из круга отдадут садаку до пятницы, деньгами или добрым делом. Видно только общее число, без сумм и без имён. Считаются те, кто включил «Садака круга» в Сервисы → Садака.")}</p>
+          : <p className="tiny">{_tj("На {0}  {1} это примерно {2} на каждого за неделю. Считается всё, что отмечено с субботы.{3}", people, plural(people, _t("человека"), _t("человек"), _t("человек")), Math.round((n / people) * 10) / 10, k === 'biz' ? _t(" Деловая отметка: любая привычка из раздела «Бизнес». Без сумм и цифр выручки.") : '')}</p>}
         <div className="cg-row">
           <button type="button" className="pri-btn" onClick={save}>{goal ? _t("Сохранить") : _t("Поставить цель")}</button>
           <button type="button" className="link-btn" onClick={() => setEdit(false)}>{_t("Отмена")}</button>
@@ -94,7 +95,7 @@ export function CircleGoal({ members, me, today, nameOf, onSet }: Props) {
       </div>
       <span className="cg-bar"><i style={{ width: `${pct}%` }} /></span>
       <p className="cg-sub">
-        {done ? <>{_tj("✓ Цель достигнута, машаАллах! Уже {0}. Можно поднять планку.", v)}</>
+        {done ? <><IcT t={_tj("✓ Цель достигнута, машаАллах! Уже {0}. Можно поднять планку.", v)} /></>
           : <><b>{v}</b>{_tj(" из {0} · осталось {1} · {2}", goal.n, goal.n - v, left === 0 ? _t("сегодня последний день") : _t("ещё {0} {1} до пятницы", left, plural(left, _t("день"), _t("дня"), _t("дней"))))}</>}
       </p>
       {gk === 'biz' && have.p > 0 && <p className="cg-sub">{_tj("И вместе с этим: намазы вовремя {0}%. Дело не вместо намаза, а вокруг него.", Math.round((have.o / have.p) * 100))}</p>}
@@ -127,13 +128,14 @@ export function WeekSummary({ members, reacts, today, title, nameOf }: Props) {
     _t("🕌 {0} {1}, из них {2}% вовремя", t.p, plural(t.p, _t("намаз"), _t("намаза"), _t("намазов")), pctOn),
     t.f ? _t("🌅 {0} {1} вовремя", t.f, plural(t.f, _t("Фаджр"), _t("Фаджра"), _t("Фаджров"))) : '',
     t.h ? _t("🌱 {0} {1} привычек", t.h, plural(t.h, _t("отметка"), _t("отметки"), _t("отметок"))) : '',
+    t.s ? _t("🤲 Садака: {0} из {1} отдали на этой неделе", t.s, members.length) : '',
     biz && t.b ? _t("💼 {0} {1} у намазов", t.b, plural(t.b, _t("деловая отметка"), _t("деловые отметки"), _t("деловых отметок"))) : '',
     shLine,
     crLine,
     goal ? _t("🎯 Цель «{0} {1}»: {2}", goal.n, unit(goal.k as GoalKind, goal.n), gv >= goal.n ? _t("выполнена ✓") : _t("{0} из {1}", gv, goal.n)) : '',
     sup.length ? _t("🤲 Больше всех поддерживали: {0}", sup.map((x) => nameOf(x.id)).join(', ')) : '',
     '',
-    _t("Держимся вместе в Living Muslim: https://living-muslim.vercel.app"),
+    _t("Держимся вместе в Living Muslim: https://living-muslim.app"),
   ].filter((x, i, a) => x !== '' || i === a.length - 2).join('\n');
 
   // The picture carries only the circle's totals: no names, so it can travel further than the circle.
@@ -169,7 +171,7 @@ export function WeekSummary({ members, reacts, today, title, nameOf }: Props) {
       {sup.length > 0 && <p className="ws-line"><IcT t={_t("🤲 Больше всех поддерживали: ")} /><b>{sup.map((x) => nameOf(x.id)).join(', ')}</b></p>}
       <p className="ws-line ws-soft">{_tj("В деле было {0} из {1}. Общий итог, без рейтинга по поклонению.", t.people, members.length)}</p>
       <div className="ws-btns">
-        <button type="button" className="pri-btn ws-share" onClick={share}>{sent ? _t("✓ Отправлено") : _t("Отправить итог текстом")}</button>
+        <button type="button" className="pri-btn ws-share" onClick={share}><IcT t={sent ? _t("✓ Отправлено") : _t("Отправить итог текстом")} /></button>
         <button type="button" className="ws-pic" onClick={sharePic}>{pic || <IcT t={_t("🖼 Картинкой")} />}</button>
       </div>
     </div>
@@ -282,7 +284,7 @@ export function Challenges({ members, me, today, nameOf, ch }: {
           return c.to === me ? (
             <div key={c.id} className="chl-card inv">
               <p><Ic e="challenge" cls="lead" /><b>{nameOf(c.from)}</b>{_t(" бросает тебе вызов")}</p>
-              <b className="chl-t">{K.ic} {K.label}</b>
+              <b className="chl-t"><Ic e={K.ic} cls="lead" />{K.label}</b>
               <small>{_tj("«Соревнуйтесь в благих делах» (Коран, 2:148). Считается с {0} по {1}.", dShort(c.start), dShort(addDays(c.start, CH_DAYS - 1)))}</small>
               <div className="da-row">
                 <button type="button" className="pri-btn" onClick={() => ch.accept(c.id)}>{_t("Принять вызов")}</button>

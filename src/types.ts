@@ -17,6 +17,8 @@ export interface Habit {
   createdAt: string; // YYYY-MM-DD
   /** Hijri year: a habit taken on only for that Ramadan. */
   ramadan?: number;
+  /** «Смысл аята» habits: the ayah being studied now (src/meaning.ts). order: the prayer order (al-Fatiha, then short surahs). n: ayahs understood. */
+  study?: { s: number; a: number; order: boolean; n?: number };
 }
 
 export type MethodId =
@@ -49,6 +51,13 @@ export interface Settings {
   me?: 'm' | 'f';
   /** Islamic phrases and reminders: normal, calm (default), or phrases only. */
   words?: 'normal' | 'calm' | 'phrases';
+  /** Follow the phone's location for prayer times (quiet check on open, only if already allowed); default on. */
+  autoPlace?: boolean;
+  /** How the home city was set: 'ip' = guessed from the internet (rough), 'phone' = the phone's location, 'me' = chosen or confirmed by hand.
+   *  Missing = never set (a new person still on the built-in default). */
+  placeBy?: 'ip' | 'phone' | 'me';
+  /** Rain on Today and the dua for the weather; default on. */
+  rainDua?: boolean;
   /** Interface language. For now only Ramadan and its reminders speak English. */
   lang?: 'ru' | 'en';
   /** Night colours in Ramadan; default on. */
@@ -69,6 +78,8 @@ export interface Settings {
   aiFinish?: import('./aiLook').AiFinish;
   /** «Память помощника»: false = do not remember between conversations. */
   aiMemory?: boolean;
+  /** «Полный доступ к данным»: the assistant may read the whole history of every section (read_data). Missing = on. */
+  aiData?: boolean;
   /** Badge colour key from AI_COLORS. */
   aiColor?: string;
   /** How it speaks: «ты» or «вы», short or detailed, soft / warm / to the point. */
@@ -107,6 +118,8 @@ export interface ReminderPrefs {
   habits?: boolean;
   /** «New course» notices; missing means on. */
   courses?: boolean;
+  /** Sadaqa reminder: Friday morning (default), every morning or off. */
+  sadaqa?: 'fri' | 'day' | 'off';
 }
 
 export interface RamadanPush {
@@ -136,6 +149,18 @@ export interface AppState {
   studyDone?: { k: string; t: string; d: string; ic?: string }[];
   /** Practice ids pinned to the top of Practice (up to 4). */
   practiceFav?: string[];
+  /** Sunnah prayers: sunnah[date] = ids from SUNNAH (sunnah.ts) prayed that day. */
+  sunnah?: Record<string, string[]>;
+  /** «Что отмечать» in «Сунна-намазы»; missing keys use the defaults in sunnah.ts. */
+  sunnahSet?: import('./sunnah').SunnahPrefs;
+  /** «Сунна-намазы» was added once to a custom «Мои практики». */
+  sunnahFav?: boolean;
+  /** «Мои сервисы» in «Развитие» (13.12.2026): services added from the «Сервисы» store, in order. */
+  devSvc?: string[];
+  /** The old «Мои практики» were moved once into devSvc (practices that became store services). */
+  devSvcMig?: boolean;
+  /** «Наставник» (13.12.2026, src/mentor.ts): the plan it leads, what it remembers. */
+  mentor?: MentorState;
   /** started[day] = keys of today's practice items the person already started (h:<habitId>, g:<goalId>). */
   started?: Record<string, string[]>;
   /** Morning (m) and evening (e) adhkar: the days they were read; short = the short set; tr = show transliteration. */
@@ -144,13 +169,21 @@ export interface AppState {
   quits?: import('./quit').Quit[];
   /** «Моя мечеть», jamaat times, the Today card switch, Friday sunnah ticks. Position and search results stay on the phone. */
   mosque?: import('./mosques').MosqueSettings;
-  quran?: { surah: number; ayah: number; translation: boolean; size: number; lang?: 'ru' | 'en' | 'tr'; /** Reading in Russian or Latin letters under the Arabic; missing means on. */ tr?: boolean };
+  /** «Смысл аята»: what the person wrote they understood, by «surah:ayah». */
+  ayahNotes?: Record<string, string>;
+  quran?: { surah: number; ayah: number; translation: boolean; size: number; lang?: 'ru' | 'en' | 'tr'; /** Reading in Russian or Latin letters under the Arabic; missing means on. */ tr?: boolean; /** Listening: reciter id (src/quranAudio.ts), favourite reciters, speed. */ reciter?: string; fav?: string[]; rate?: number; /** The chosen MP3Quran reciter, kept so it works without loading their list. */ mq?: import('./quranAudio').Reciter };
   langs?: LangState;
-  course?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string> };
+  /** from: the day the learner started at (first-run level question, 05.12.2026); days before it are open. */
+  course?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string>; from?: number };
+  /** «Разговор» of the English mini-app (13.12.2026): talks with the AI partner, the weekly situations, «Скажи это по-английски». */
+  talkEn?: TalkState;
   /** Arabic A1 course: the same shape as the English one. */
-  courseAr?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string>; tr?: boolean };
+  courseAr?: { learned: string[]; done: number[]; day: number; rec?: Record<number, string>; tr?: boolean; from?: number };
   books?: BookMeta[];
   summaryRead?: string[];
+  /** AI retellings of book chapters this month («2026-12»), for the monthly limit. */
+  bookAiMonth?: { m: string; n: number };
+  booksApp?: BooksAppState;
   summaryNotes?: { key: string; date: string; text: string }[];
   health?: HealthState;
   trip?: Trip | null;
@@ -158,6 +191,7 @@ export interface AppState {
   goals?: Goal[];
   food?: FoodState;
   sadaqa?: SadaqaState;
+  basket?: BasketState;
   ramadan?: RamadanState;
   goalReview?: string; // day of the last weekly review
   pastTrips?: PastTrip[];
@@ -179,6 +213,8 @@ export interface AppState {
   /** «Планы»: things to do on a day, between the prayers. */
   plans?: import('./plans').Plan[];
   plansSet?: import('./plans').PlansSettings;
+  /** «Для сестёр»: days without prayer, kept on this phone only. */
+  sis?: import('./sisters').SisState;
 }
 
 export interface Idea { id: string; at: number; text: string }
@@ -202,14 +238,74 @@ export interface FamilyState {
   on?: boolean; // owner turned the circle into a family circle
 }
 
+/** A chapter of a book on the shelf: its title and first page in the reader (text books: also its first character). */
+export interface BookChapter { t: string; p: number; s?: number }
+/** What the AI wrote about one chapter («С пересказом ИИ»). */
+export interface BookDiagram {
+  title: string; kind: 'flow' | 'compare';
+  levels?: { t: string; n?: string }[][];
+  cols?: string[]; rows?: { label: string; cells: string[] }[];
+}
+export interface ChapterAi {
+  retell: string; main: string; points: string[]; quotes: { t: string; p?: number }[]; at: string; cut?: boolean;
+  /** Flashcards to review the chapter. */
+  cards?: { q: string; a: string }[];
+  /** Technical and business books: one diagram of the chapter. */
+  diagram?: BookDiagram;
+}
+export type BookGenre = 'self' | 'tech' | 'biz' | 'fiction' | 'islam';
+
 export interface BookMeta {
   id: string;
   title: string;
-  kind: 'pdf' | 'txt';
+  /** epub: kept on the phone as its plain text, read like a txt. */
+  kind: 'pdf' | 'txt' | 'epub';
   pages: number;
   page: number;
   addedAt: string;
   notes?: { date: string; page: number; text: string }[];
+  /** Bookmarked pages in the reader. */
+  marks?: number[];
+  /** «Обычная» (read as is, the default) or «С пересказом ИИ». */
+  mode?: 'plain' | 'ai';
+  genre?: BookGenre;
+  chapters?: BookChapter[];
+  /** chapter index → its retelling. */
+  ai?: Record<string, ChapterAi>;
+  /** Chapters marked «Прочитал главу». */
+  read?: number[];
+  /** The «Прочитать книгу» goal (by chapters) made for this book. */
+  goalId?: string;
+  /** Flashcard review: «chapter:card» → box (0…5) and the day it is due again. */
+  cardsDue?: Record<string, { box: number; due: string }>;
+  /** From «Библиотека Living Muslim» (Кутуби): author, theme and «для кого», for search and the shelves (09.12.2026). */
+  author?: string;
+  topic?: string;
+  aud?: string[];
+  libId?: number;
+  /** «Карта книги» and «Книга за 10 минут» (the Books mini-app, 13.12.2026). */
+  map?: { diagram?: BookDiagram; brief: string; at: string };
+  /** After a chapter: 3 questions and one step to apply, by chapter index. done = answered. */
+  quiz?: Record<string, BookQuiz>;
+  /** Cards the person made from a selected passage («В карточки»). */
+  myCards?: { q: string; a: string; page: number }[];
+  /** The day the whole book was finished. */
+  doneAt?: string;
+}
+export interface BookQuiz { qs: { q: string; opts: string[]; ok: number }[]; apply?: string; done?: boolean; score?: number }
+/** The Books mini-app (Сегодня · Полка · Память · Спросить). */
+export interface BooksAppState {
+  on: boolean;
+  mins: number;
+  genres: string[];
+  /** Days with reading done, for the streak. */
+  days: string[];
+  /** The book of today's reading. */
+  cur?: string;
+  /** Today's 4 steps: вспомнить → читать → вопросы → карточки. */
+  step?: { d: string; n: number };
+  /** The «12 книг в год» goal. */
+  yearGoalId?: string;
 }
 
 export const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -240,11 +336,33 @@ export interface Card {
   box: number; // Leitner box 0..5
   due: string; // YYYY-MM-DD
   tr?: string; // pronunciation (IPA) found for a word the person added
+  /** Course lesson the phrase came from (0-based day), so the word list can say «день 6». */
+  day?: number;
+  /** Where the word came from: q = tapped in the Quran tab of the Arabic app, s = the words of the prayer. */
+  src?: 'q' | 's' | 't';
+}
+
+export interface TalkLog { d: string; sit: number; n: number; ok?: number; exam?: number }
+export interface TalkState {
+  who?: 'adam' | 'sara';
+  /** What the person needs English for (start screen): work, travel, study, mosque, kids. */
+  goals?: string[];
+  log: TalkLog[];
+  /** Weekly situations passed: week → the day, what the person managed, phrases to repeat. */
+  exam?: Record<number, { d: string; did: string; tips: string[] }>;
+  /** «Скажи это по-английски»: day → phrases said well. */
+  say?: Record<string, number>;
 }
 
 export interface LangState {
   current: string; // language id
   decks: Record<string, Card[]>;
+  /** Languages the learner answered «с какого места» for (05.12.2026): language → start day. */
+  lvl?: Record<string, number>;
+  /** Days with a finished lesson, per language: the streak on the language screen. */
+  days?: Record<string, string[]>;
+  /** Minutes a day the learner chose (Arabic mini-app, 13.12.2026): 5 · 10 · 15 · 30 · 45. */
+  mins?: Record<string, number>;
 }
 
 export interface SleepLog { bed: string; wake: string; q: 1 | 2 | 3 }
@@ -262,6 +380,38 @@ export interface HealthState {
   wsound?: 'voice' | 'beep' | 'off';
   wvoice?: 'ru' | 'en';
   wrem?: 'none' | 'fajr' | 'asr' | 'isha';
+  /** «Тренировки» as a mini-app «Личный тренер» (13.12.2026): the goal, the week plan, how it went, the Friday review. */
+  coach?: CoachState;
+}
+
+export type CoachGoal = 'lose' | 'strength' | 'back' | 'endure' | 'soft';
+export type CoachPlace = 'home' | 'gym' | 'out';
+export type CoachWhen = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+/** One day of the week plan. w: a timer workout (wid from WORKOUTS, rounds to fit the minutes); own: the gym or outside
+ * (todo lines, «Сделал ✓» logs it); rest: a day off (note: steps, a walk). */
+export interface CoachDay { d: string; kind: 'w' | 'own' | 'rest'; title: string; wid?: string; rounds?: number; type?: string; todo?: string[]; min: number; when?: CoachWhen; note?: string; light?: boolean }
+export interface CoachWeek { from: string; goal: string; days: CoachDay[]; at: number; ai?: boolean }
+/** How a workout went: 1 easy, 2 fine, 3 hard, 4 it hurt. */
+export interface CoachRate { r: 1 | 2 | 3 | 4; w: string }
+export interface CoachReview { week: string; title?: string; text: string; fix: string; ok?: boolean; at: number }
+export interface CoachState {
+  started?: string;
+  goal?: CoachGoal;
+  place?: CoachPlace;
+  min?: number;
+  days?: number;
+  when?: CoachWhen;
+  limits?: string[];
+  /** −2…+3: seconds added to each exercise (×5), moved by «как прошло». */
+  load?: number;
+  week?: CoachWeek;
+  rates?: Record<string, CoachRate>;
+  /** The day the body is tired: the plan gives a light day. */
+  tired?: string;
+  review?: CoachReview;
+  fixes?: string[];
+  /** Records: test id → day → value (push-ups in a row, plank seconds, squats in a minute). */
+  recs?: Record<string, Record<string, number>>;
 }
 
 export interface Trip {
@@ -335,6 +485,12 @@ export interface UmrahState {
   funds?: { id: string; goal: number; cur: string; by?: string; for?: string; entries: { d: string; amt: number; who?: string }[] }[];
   /** How I go: with a group, alone, with an agency, or only dreaming for now (the first question of «Моя умра»). */
   mode?: 'group' | 'solo' | 'agency' | 'dream';
+  /** Where I am on the way, chosen by the person (never by the calendar): preparing, on site, back. */
+  stage?: 'prep' | 'there' | 'after';
+  /** The 40-day programme: the day I started preparing, the day I came back, the days the task of the day was done. */
+  began?: string;
+  returned?: string;
+  days?: string[];
   /** The agency's name when I go with one. */
   agency?: string;
   /** The one readiness number (heart + tasks + money), kept so Goals and Practice show the same figure. */
@@ -343,7 +499,7 @@ export interface UmrahState {
   tripAt?: { code: string; title: string };
 }
 
-export type GoalSource = 'quran' | 'pages' | 'bookch' | 'chapters' | 'course' | 'prayers' | 'fasts' | 'workouts' | 'umrah' | 'habits' | 'manual' | 'video' | 'hifz' | 'steps';
+export type GoalSource = 'quran' | 'pages' | 'bookch' | 'chapters' | 'course' | 'prayers' | 'fasts' | 'workouts' | 'umrah' | 'habits' | 'manual' | 'video' | 'hifz' | 'steps' | 'basket';
 export interface GoalStepItem { id: string; text: string; done?: string }
 /** A dated note in an open goal (Nasim, 19.11): what was done or thought, for long goals with rare steps. */
 export interface GoalNote { id: string; day: string; at: number; text: string }
@@ -393,14 +549,38 @@ export interface FoodState {
   kcal?: number;
   /** What was eaten, typed in: day -> items. */
   log?: Record<string, FoodItem[]>;
+  /** «Питание» as a mini-app (13.12): the week plan made by AI, its settings, the Friday review. */
+  app?: FoodAppState;
 }
 
-export type FoodMode = 'mera' | 'lose' | 'sport' | 'keep';
+export type PlanSlot = 'b' | 'l' | 'd' | 's';
+/** One meal of the week plan: slot, name, kcal, protein, ingredients; the recipe steps come when opened. */
+export interface PlanMeal { id: string; s: PlanSlot; n: string; k: number; p: number; ing: string[]; min?: number; steps?: string[]; portion?: string; ate?: boolean }
+export interface PlanDay { d: string; train?: boolean; fast?: boolean; note?: string; meals: PlanMeal[] }
+export interface FoodWeek { from: string; days: PlanDay[]; goal: string; shop: string[]; cost?: number; at: number }
+export interface FoodReview { week: string; title?: string; text: string; fix: string; ok?: boolean; at: number }
+export interface FoodAppState {
+  started?: string;
+  /** € a week for food, set by the person. */
+  budget?: number;
+  /** «Не ем»: free text given to the plan. */
+  avoid?: string;
+  fastPref?: 'mt' | 'white' | 'ram';
+  water?: boolean;
+  week?: FoodWeek;
+  review?: FoodReview;
+  /** Accepted fixes of past reviews, given to the next plan. */
+  fixes?: string[];
+  /** Waist and hips in cm by day. */
+  meas?: Record<string, { waist?: number; hips?: number }>;
+}
+
+export type FoodMode = 'mera' | 'lose' | 'sport' | 'keep' | 'preg' | 'feed';
 export interface FoodBody { h: number; age: number; sex: 'm' | 'f'; act: 1 | 2 | 3 | 4 }
 /** One logged food: name, grams, kcal, protein, fat, carbs, meal slot. */
 export interface FoodItem { id: string; n: string; g: number; k: number; p: number; f: number; c: number; m: Meal }
 
-export interface SadaqaDay { money?: boolean; amt?: number; deed?: boolean }
+export interface SadaqaDay { money?: boolean; amt?: number; deed?: boolean; for?: string } // for: «за маму», on whose behalf
 export interface SadaqaState {
   days: Record<string, SadaqaDay>;
   secret: boolean; // amounts hidden until tapped
@@ -408,11 +588,16 @@ export interface SadaqaState {
   ramadan: { total: number; odd2: boolean; given: number[] } | null; // given = nights (21..30) already sent
   jariya: { id: string; title: string; kind: string; forWhom?: string; date: string }[];
   zakat?: ZakatState;
+  /** Circles may count «gave sadaqa this week» (a yes, never amounts). Off unless turned on. */
+  circle?: boolean;
+  /** Own «за кого» chips added with ＋. */
+  forList?: string[];
 }
 export interface ZakatState {
   basis: 'gold' | 'silver';
   gold: number; // price of 1 g of gold
   silver: number; // price of 1 g of silver
+  manual?: boolean; // the person typed the price; otherwise today's price is used (06.12.2026)
   items: Record<string, number>; // cash, bank, gold, silver, invest, goods, owed, debts
   paid: { date: string; amt: number }[];
 }
@@ -447,3 +632,58 @@ export interface Ping {
   prayer?: Anchor | 'jumuah';
   made: number;
 }
+
+/** «Корзина»: shopping with a budget. Kept on the phone only. */
+export type BasketDeal = '2for1' | '3for2' | '2nd50' | 'pct';
+export interface BasketItem {
+  id: string; name: string; price: number; qty: number; deal?: BasketDeal; pct?: number; planned?: boolean; cat?: string;
+  /** barcode and the halal checker's verdict, when scanned */
+  code?: string; hv?: 'green' | 'red' | 'yellow' | 'clean' | 'unknown';
+}
+export interface BasketTrip {
+  id: string; date: string; shop: string; budget: number; items: BasketItem[];
+  /** Set when the trip is finished. */
+  total?: number; saved?: number; sadaqa?: number; at?: number;
+}
+export interface BasketListItem {
+  id: string; name: string; qty: number; got?: boolean;
+  /** Shared list: who added it (name and user id), who bought it, when the line last changed (ms). */
+  by?: string; bu?: string; gotBy?: string; at?: number;
+}
+export interface BasketState {
+  cur: string;
+  budget: number;
+  shops: string[];
+  dua: boolean;
+  useList: boolean;
+  trip: BasketTrip | null;
+  history: BasketTrip[];
+  list: BasketListItem[];
+  /** Last price seen per product name (lower case), for list estimates. */
+  prices: Record<string, number>;
+  monthLimit?: number;
+  /** The family list in the cloud (supabase/basket.sql) and my changes not sent yet. */
+  shared?: { id: string; code: string; members: { name: string; me?: boolean }[]; at?: number };
+  qPut?: string[]; qDel?: string[];
+}
+
+/** «Наставник» (src/mentor.ts). done: 1 done, 2 partly, 0 not done, missing = not told yet. */
+export type MentorItem = { id: string; dir: string; t: string; done?: 0 | 1 | 2 };
+export type MentorDay = { d: string; items: MentorItem[] };
+export type MentorState = {
+  on: boolean;
+  dirs: string[];
+  /** Minutes a day. */
+  min: number;
+  /** When it writes first: after Fajr, at 8:00, at 13:00. */
+  when: 'fajr' | 'morning' | 'day';
+  /** The evening question after Isha. */
+  eve: boolean;
+  week: number;
+  goal: string;
+  days: MentorDay[];
+  mem: string[];
+  paused?: boolean;
+  /** The review of the week that just ended, shown with the next plan until accepted. */
+  review?: { week: number; review: string[]; changes: string[]; done: number; total: number; next: { goal: string; days: MentorDay[]; hello: string } };
+};

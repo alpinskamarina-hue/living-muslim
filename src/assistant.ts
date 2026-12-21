@@ -1,5 +1,7 @@
 // The in-app assistant («Помощник»): the conversation lives only on this device; each question goes to /api/ask,
 // which adds the owner's instructions and asks Claude. Owner-only: reading and saving those instructions.
+import { isOwner } from './plan';
+import { type AiAttach, attachBlocks } from './aiAttach';
 import { accessToken } from './auth';
 import { _t, LANG } from './i18n';
 import type { Settings } from './types';
@@ -19,6 +21,12 @@ export interface AiMsg {
   plans?: boolean;
   /** A reminder the assistant set came due: its ping id (shown as the assistant's message, sent to the model as a note). */
   ping?: string;
+  /** The «Открыть …» offer under this answer was used or dismissed. */
+  off?: boolean;
+  /** Photos and documents attached with 📎 to this question. */
+  atts?: AiAttach[];
+  /** One attachment (chats saved before several were allowed). */
+  att?: AiAttach;
 }
 
 const LS = 'lm.ai.chat';
@@ -27,8 +35,11 @@ const KEEP = 60;
 export function loadChat(): AiMsg[] {
   try { const x = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(x) ? x : []; } catch { return []; }
 }
+/** The saved chat keeps only the preview of a photo and the name of a document (localStorage is small). */
+export const attsOf = (m: AiMsg): AiAttach[] => m.atts ?? (m.att ? [m.att] : []);
+const light = (m: AiMsg): AiMsg => (m.atts?.some((a) => a.data || a.text) ? { ...m, atts: m.atts.map((a) => ({ ...a, data: undefined, text: undefined })) } : m);
 export function saveChat(m: AiMsg[]) {
-  try { if (m.length) localStorage.setItem(LS, JSON.stringify(m.slice(-KEEP))); else localStorage.removeItem(LS); } catch { /* private mode */ }
+  try { if (m.length) localStorage.setItem(LS, JSON.stringify(m.slice(-KEEP).map(light))); else localStorage.removeItem(LS); } catch { /* private mode */ }
 }
 
 // ───── Reminders in the chat: when a reminder the assistant set comes due, it appears as her message ─────
@@ -77,7 +88,7 @@ export function setMemory(m: AiMemory) {
 export function onMemory(f: () => void) { memSubs.add(f); return () => { memSubs.delete(f); }; }
 
 /** Plain text of a message for the memory (tool rounds: only what the assistant did). */
-const memLine = (m: AiMsg) => (m.hidden ? '' : [m.content, ...(m.acts ?? []).map((a) => `[${a}]`)].filter(Boolean).join(' ').trim());
+const memLine = (m: AiMsg) => (m.hidden ? '' : [...attsOf(m).map((a) => `[${a.kind === 'img' ? 'photo' : `document ${a.name}`}]`), m.content, ...(m.acts ?? []).map((a) => `[${a}]`)].filter(Boolean).join(' ').trim());
 
 let folding = false;
 /** Folds `msgs` (older than the window, newer than what is already remembered) into the note. Quiet on failure. */
@@ -105,7 +116,11 @@ export async function fold(msgs: AiMsg[], force = false): Promise<void> {
 /** Default helper: a sister helps sisters (Марьям), a brother helps brothers (Юсуф). */
 export const aiDefaultName = (s: Settings) => (s.me === 'f' ? _t("Марьям") : s.me === 'm' ? _t("Юсуф") : '');
 /** The name people see: their own, the default for brother/sister, or simply «Помощник». */
-export const aiName = (s: Settings) => s.aiName?.trim() || aiDefaultName(s) || _t("Помощник");
+const aiName0 = (s: Settings) => s.aiName?.trim() || aiDefaultName(s) || _t("Помощник");
+/** The owner's own assistant is «Хадиджа», the secretary of his team (07.12, his choice). «Марьям Катиба» is now only
+ *  the voice of the main circle, a separate member of «Штаб». */
+// 07.12.2026 Ильгиз: у супер-админа (isOwner = активный super в lm_team) главная помощница всегда Хадиджа, не Марьям.
+export const aiName = (s: Settings) => (isOwner() ? _t("Хадиджа") : aiName0(s));
 
 export type AskResult = { text: string; left?: number | null; calls?: { id: string; name: string; input: Record<string, unknown> }[]; content?: unknown[] } | { error: 'signin' | 'limit' | 'nokey' | 'refused' | 'net' | 'busy' };
 
@@ -113,7 +128,19 @@ export type AskResult = { text: string; left?: number | null; calls?: { id: stri
 function forModel(history: AiMsg[]) {
   const out: { role: string; content: unknown }[] = [];
   let note = '';
+  // Only the latest photos go to the model again (each one is about 1 500 tokens); older ones become a note.
+  let imgs = 0;
+  const seen = new Set<AiAttach>();
+  for (let i = history.length - 1; i >= 0; i--) for (const a of attsOf(history[i])) if (a.kind === 'img' && a.data && ++imgs <= 5) seen.add(a);
   for (const m of history) {
+    const atts = attsOf(m);
+    if (atts.length && m.role === 'user') {
+      const list = atts.map((a) => (a.kind === 'img' && !seen.has(a) ? { ...a, data: undefined } : a));
+      const blocks = attachBlocks(list, `${note}\n${m.content}`.trim());
+      note = '';
+      out.push({ role: 'user', content: blocks });
+      continue;
+    }
     if (m.ping) { note += `[${new Date(m.at).toString().slice(16, 21)} reminder you set came due and was shown in this chat: ${m.content.replace(/^⏰\s*/, '')}] `; continue; }
     if (note && m.role === 'user' && typeof m.content === 'string' && !m.raw) { out.push({ role: 'user', content: `${note}\n${m.content}` }); note = ''; continue; }
     out.push({ role: m.role, content: m.raw ?? m.content });
@@ -121,7 +148,7 @@ function forModel(history: AiMsg[]) {
   return out;
 }
 
-export async function ask(history: AiMsg[], s: Settings, ctx = ''): Promise<AskResult> {
+export async function ask(history: AiMsg[], s: Settings, ctx = '', sec = '', advise = false): Promise<AskResult> {
   const memory = s.aiMemory === false ? '' : getMemory().text;
   const t = await accessToken();
   if (!t) return { error: 'signin' };
@@ -131,7 +158,7 @@ export async function ask(history: AiMsg[], s: Settings, ctx = ''): Promise<AskR
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({
         messages: forModel(history),
-        lang: LANG, name: s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory,
+        lang: LANG, name: isOwner() ? 'Хадиджа' : s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory, sec: sec || undefined, advise: advise || undefined,
       }),
     });
     const j = await r.json().catch(() => ({}));

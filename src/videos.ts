@@ -14,9 +14,9 @@ export const VIDEO_CATS: { id: VideoCat; ru: string; ic: string }[] = [
 ];
 export const catOf = (c: VideoCat) => VIDEO_CATS.find((x) => x.id === c)!;
 
-/** A course is a YouTube playlist; a single video is a course of one lesson. */
+/** A course is a YouTube playlist; a single video is a course of one lesson; 'lm' = our own course by Муаллим (src/ownCourse.ts). */
 export interface VideoItem {
-  kind: 'list' | 'video';
+  kind: 'list' | 'video' | 'lm';
   id: string; // playlist id or video id
   cat: VideoCat;
   title: string;
@@ -46,6 +46,8 @@ export interface CoursePlan {
   checked?: boolean;
   /** Course id that has to be finished first: this one stays closed until then. */
   after?: string;
+  /** Our own course (kind 'lm', api/_muallim.js courseRow): lessons with our video, text, task and questions. */
+  lm?: import('./ownCourse').LmPlan;
 }
 
 export interface Lesson { id: string; title: string; seconds: number }
@@ -79,7 +81,7 @@ export interface VideoState {
 export const emptyVideos = (): VideoState => ({ mine: [], pos: {}, notes: {} });
 
 /** A course the owner added or changed from the app (table lm_courses). */
-export interface CourseRow { kind: 'list' | 'video'; yt: string; cat: VideoCat; title: string; channel?: string | null; lang?: 'ru' | 'en'; note?: string | null; pos?: number; hidden?: boolean; plan?: CoursePlan | null }
+export interface CourseRow { kind: 'list' | 'video' | 'lm'; yt: string; cat: VideoCat; title: string; channel?: string | null; lang?: 'ru' | 'en'; note?: string | null; pos?: number; hidden?: boolean; plan?: CoursePlan | null }
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const SBKEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -148,6 +150,8 @@ const DAY = 86400000;
 
 /** Lessons of a playlist, cached on the device for a day. */
 export async function lessons(item: VideoItem): Promise<{ title: string; channel: string; items: Lesson[] }> {
+  // Our own course: the lessons are in the plan (lesson id = `<course>:<lesson>`, the same keys as pos/byCourse).
+  if (item.kind === 'lm') return { title: item.title, channel: item.channel ?? '', items: (item.plan?.lm?.lessons ?? []).map((l) => ({ id: `${item.id}:${l.id}`, title: l.title, seconds: (l.min || 0) * 60 })) };
   if (item.kind === 'video') {
     return { title: item.title, channel: item.channel ?? '', items: [{ id: item.id, title: item.title, seconds: 0 }] };
   }

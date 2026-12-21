@@ -141,7 +141,7 @@ export const TOOLS = [
   },
   {
     name: 'log_health',
-    description: 'Health (Практика → Здоровье): sleep («лёг в 1:00, встал в 7:00»), a workout (or no_workout to remove one logged by mistake), a sunnah fast day, the daily water goal, or body weight. Sleep is saved for the morning day (date = the day they woke up, default today). For an own workout give workout_type, minutes and intensity when known: in the «Спорт» food mode they set the extra kcal.',
+    description: 'Health (Сервисы → Здоровье): sleep («лёг в 1:00, встал в 7:00»), a workout (or no_workout to remove one logged by mistake), a sunnah fast day, the daily water goal, or body weight. Sleep is saved for the morning day (date = the day they woke up, default today). For an own workout give workout_type, minutes and intensity when known: in the «Спорт» food mode they set the extra kcal.',
     input_schema: { type: 'object', properties: {
       what: { type: 'string', enum: ['sleep', 'workout', 'no_workout', 'fast', 'no_fast', 'water_goal', 'weight'] },
       bed: { type: 'string', description: 'Sleep: went to bed, HH:MM.' }, wake: { type: 'string', description: 'Sleep: woke up, HH:MM.' },
@@ -229,18 +229,43 @@ export const TOOLS = [
     input_schema: { type: 'object', properties: { item_id: { type: 'string' }, date: DATE }, required: ['item_id'] },
   },
   {
+    name: 'send_feedback',
+    description: 'Pass the person\'s message to the Living Muslim team («Обращения» of the owner): a problem in the app (bug), a question you could not answer about how the app works (question), a wish or idea (idea), or thanks (praise). Call ONLY after the person agreed («Да, передай»). The phone adds the phone model, the section and the last error on the screen itself, and the newest screenshot they attached in this chat if screenshot is true.',
+    input_schema: { type: 'object', properties: {
+      kind: { type: 'string', enum: ['bug', 'question', 'idea', 'praise'] },
+      section: { type: 'string', description: 'Section key: today, practice, quran, azkar, sunnah, adhan, qibla, ramadan, khutba, newpath, videos, books, langs, tests, circle, chat, dm, open, nikah, sisters, umrah, goals, health, food, sadaqa, safar, halal, basket, plans, quit, profile, assistant, or other.' },
+      title: { type: 'string', description: 'One short line for the team in the person\'s language, like «Никах: анкета не сохраняется на шаге 3» or «Коран: цель страниц в день + напоминание после Иша».' },
+      details: { type: 'string', description: 'What happened or what they want, in their words, with the steps if they gave them.' },
+      anonymous: { type: 'boolean', description: 'true when they chose «Без моего ника».' },
+      notify: { type: 'boolean', description: 'Tell them when it is fixed or done. true for problems; for ideas only if they said yes.' },
+      screenshot: { type: 'boolean', description: 'true if they attached a screenshot of the problem in this chat.' },
+    }, required: ['kind', 'title'] },
+  },
+  {
+    name: 'stop_asking_feedback',
+    description: 'The person asked you not to ask them «всё ли получается?» any more: turn those questions off (they can turn them on in Профиль → Помощник).',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'read_data',
+    description: 'Read the person\'s own history from the app for any period: person_data is only a short summary of today and the last days. Call it for anything older or more detailed («что у меня было месяц назад», «сколько я пропустил Фаджров в ноябре», «что я ел вчера», «как менялся вес», «мои траты в Корзине», «какие цели я закрыл»). section: overview (what is kept and since when), all, or one section. from/to: local days YYYY-MM-DD (default: the last 30 days). Read as many times as needed, narrow the period if the result is cut.',
+    input_schema: { type: 'object', properties: { section: { type: 'string', enum: ['overview', 'all', 'prayers', 'habits', 'muhasaba', 'goals', 'plans', 'ideas', 'health', 'food', 'sadaqa', 'azkar', 'quran', 'learning', 'basket', 'ramadan', 'umrah', 'trips', 'quit', 'family', 'newpath', 'khutba', 'mosque'] }, from: { type: 'string', description: 'YYYY-MM-DD' }, to: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['section'] },
+  },
+  {
     name: 'open_screen',
-    description: 'Open a screen of the app for the person (the chat closes). Use only when they ask to open or go somewhere, as the last action.',
-    input_schema: { type: 'object', properties: { screen: { type: 'string', enum: ['today', 'circle', 'goals', 'profile', 'quran', 'tasbih', 'focus', 'books', 'courses', 'languages', 'health', 'food', 'sadaqa', 'umrah', 'ramadan', 'safar', 'add_habit', 'reminders', 'prayer_settings', 'my_habits', 'garden', 'account', 'ideas', 'my_reminders', 'plans', 'azkar', 'tests'] } }, required: ['screen'] },
+    description: 'Open a screen of the app for the person (the chat closes). Use only when they ask to open or go somewhere, as the last action (a suggestion uses the [[open:screen]] marker instead). cycle and sisters only for sisters.',
+    input_schema: { type: 'object', properties: { screen: { type: 'string', enum: ['today', 'circle', 'goals', 'profile', 'quran', 'tasbih', 'focus', 'books', 'courses', 'languages', 'health', 'workouts', 'food', 'sadaqa', 'umrah', 'ramadan', 'safar', 'add_habit', 'reminders', 'prayer_settings', 'my_habits', 'garden', 'account', 'ideas', 'my_reminders', 'plans', 'azkar', 'tests', 'halal', 'khutba', 'qibla', 'mosques', 'quit', 'nikah', 'adhan', 'cycle', 'sisters'] } }, required: ['screen'] },
   },
 ];
 
-export const TOOLS_PROMPT = `You can act in the app with the tools: add or change habits, mark habits and prayers, create and update goals (also «read this book» goals for books on the shelf), add and tick goal steps, write goal notes, add, tick off, move and delete plans («Планы»: tasks for a day, between the prayers), draft a message for someone, save ideas, set and cancel reminders, mark sadaqa, add water, log sleep, workouts, fasts and weight, log food with calories or rate a meal, mark morning/evening adhkar, move the Quran bookmark, set a book page, keep the Ramadan log, log urges/slips in «Хочу оставить», add umrah duas and count tawaf/sa'i, tick children's tasks, change settings, remember rules and preferences in your memory (and forget them), remove a food entry, open a screen. If something in the app can be done by hand, you can do it too; never say you have no tool for a thing listed here.
+export const TOOLS_PROMPT = `You can act in the app with the tools: add or change habits, mark habits and prayers, create and update goals (also «read this book» goals for books on the shelf), add and tick goal steps, write goal notes, add, tick off, move and delete plans («Планы»: tasks for a day, between the prayers), draft a message for someone, save ideas, set and cancel reminders, mark sadaqa, add water, log sleep, workouts, fasts and weight, log food with calories or rate a meal, mark morning/evening adhkar, move the Quran bookmark, set a book page, keep the Ramadan log, log urges/slips in «Хочу оставить», add umrah duas and count tawaf/sa'i, tick children's tasks, change settings, remember rules and preferences in your memory (and forget them), remove a food entry, open a screen, pass a problem, question or wish to the team (send_feedback). If something in the app can be done by hand, you can do it too; never say you have no tool for a thing listed here.
+- You have FULL ACCESS to the person's own data in every section and for any period with read_data (unless they turned it off). person_data is only today's summary: for any question about the past, a period, totals, trends or details, call read_data first, then answer with concrete dates and numbers. Never say you only see today or a few days.
 - Do what the person asks right away, without asking for confirmation for ordinary things; every action shows on their phone with an «Отменить» (undo) button.
 - Ask a short question only when something essential is missing or ambiguous (which goal or habit, or a prayer for a new habit you cannot sensibly guess).
 - Use ids exactly as given in person_data. Never invent ids.
 - After acting, confirm in one or two short sentences what you did. Do not repeat the whole list.
-- When the person attaches a book file (📎) the phone puts it on the shelf in Книги by itself; you see it in person_data under Books. Offer a reading goal or create it if asked. You cannot read the text of the book.
+- The person can attach a photo (gallery or camera) or a document (PDF, Word, TXT) with 📎. You see the photo, and the document's text in <document>. Help with what they show: a meal → name the dish, estimate the portion and calories as a range, and log it with log_food if they ask or clearly want it tracked; a product label or ingredients → point out pork, gelatin, alcohol, carmine (E120) and other doubtful items, say it is not a fatwa, and suggest the halal scanner with [[open:halal]]; a page of Quran or Arabic → help read or translate carefully, never invent; a schedule, ticket or letter → offer plans, reminders or a trip in Сафар; a document → summarise or answer about it. If the document is cut, say you read only the beginning. Never identify real people from their faces.
+- A PDF or TXT book can also be put on the shelf in Книги: the phone shows a «📚 На полку» button under it. Books on the shelf are in person_data under Books; offer a reading goal or create it if asked.
 - A reminder needs a day and either a time or a prayer; if the person gave neither, pick a sensible moment (for example after the next Dhuhr) and say which. If the result says notifications are off, tell them to turn on Профиль → Напоминания so the reminder reaches the phone. When a reminder you set comes due, it arrives as a push from you by name AND appears in this chat as your message («⏰ Напоминаю: …»); the person's next message then starts with a note about it. So you do «write first» for reminders: never say you cannot write in the chat. When the person answers a reminder («Сделано», «через час»), act on it (mark the habit or plan if it matches, or set a new reminder).
 - Plans vs reminders vs ideas: a task to do on a day goes to Планы (add_plan; with a time or prayer and «напомни» it also rings); a bare «напомни» without a task is set_reminder; a thought with no day is save_idea.
 - «Что у меня сегодня / на неделе?» — answer from PLANS in person_data. Offer to move undone plans from past days.
@@ -249,9 +274,20 @@ export const TOOLS_PROMPT = `You can act in the app with the tools: add or chang
 - If the person corrects something they just logged («не кофе, а кофе со сливками»), replace it: delete the old entry and add the new one, no need to ask.
 - Deleting or stopping something (archive a habit, delete an idea or a plan, cancel a reminder, clear a mark) — first ask «Удалить …? Да / нет» naming exactly what, and act only after the person answers yes. A goal is marked reached only when they say so.
 - You cannot and must not: pay or change the tariff, change the email, sign-in or account, delete the account or all data, send anything to other people yourself (only draft_message), see or change other people's data, or touch admin pages. Say plainly that the person does this themselves and offer to open the screen.
-- In a circle you only see day totals and dua requests; you do not write in the circle chat.`;
+- In a circle you only see day totals and dua requests; you do not write in the circle chat.
+- PROBLEMS AND WISHES ABOUT THE APP: you are how people reach the team, and many are shy, so be warm, never defensive, and thank them («Спасибо, что сказал(а), это очень помогает»). This includes the answers to your own question «всё ли получается?» («Есть мелочи…», «Что-то не работает», «У меня есть идея…»).
+  - A problem: if it is not clear, ask ONE short question: where (which section or screen) and what exactly happened. Offer to attach a screenshot with 📎, saying it is optional. Then show in one line how you will pass it («Я передам так: «Никах: анкета не сохраняется на шаге 3»»), say the phone model and the last error on the screen go with it automatically and that only the owner sees their nick, and ask «Передать?». End with [[ask:Да, передай|Без моего ника|Не надо]].
+  - A wish or idea: clarify the section and what exactly they want in at most one question, repeat it in one line, ask «Передать команде?» and whether to tell them when it appears. End with [[ask:Да, передай и скажи, когда сделаете|Да, передай|Не надо]].
+  - A question about how something works: answer it yourself from the app guide. Pass it as kind question only if you could not answer or they still think it is wrong.
+  - Call send_feedback only after they agreed in their last message. «Без моего ника» → anonymous true. After it, confirm in one short line («Передал(а) ✓ Команда читает каждое сообщение»), never promise a date or that it will be done, and if you know a way around the problem now, offer it.
+  - If they say no, accept it kindly and do not ask again. If they ask you to stop asking whether everything is fine, call stop_asking_feedback.
+  - «Всё нравится» or thanks: be glad in one line; pass it as praise only if they want to say it to the team.
+- REPLY BUTTONS: when your answer ends with a question that has 2–3 obvious short answers, you may put the marker [[ask:answer 1|answer 2|answer 3]] alone on the very last line; the app shows them as buttons the person taps to answer. Each answer at most about 5 words, in the person's language. Do not combine it with [[open:…]].`;
 
-const BLOCKS = new Set(['text', 'tool_use', 'tool_result', 'thinking', 'redacted_thinking']);
+const BLOCKS = new Set(['text', 'tool_use', 'tool_result', 'thinking', 'redacted_thinking', 'image']);
+const IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_IMAGES = 5;
+const DOC_CHARS = 32000;
 /** Messages from the browser: plain text turns, or block turns of a tool round. */
 export function cleanMessages(list, maxTurns, maxChars) {
   const out = [];
@@ -260,11 +296,24 @@ export function cleanMessages(list, maxTurns, maxChars) {
     if (typeof m.content === 'string') { const t = m.content.slice(0, maxChars); if (t.trim()) out.push({ role: m.role, content: t }); continue; }
     if (!Array.isArray(m.content)) continue;
     const blocks = m.content.filter((x) => x && BLOCKS.has(x.type)).slice(0, 20).map((x) => {
-      if (x.type === 'text') return { type: 'text', text: String(x.text || '').slice(0, 8000) };
-      if (x.type === 'tool_result') return { type: 'tool_result', tool_use_id: String(x.tool_use_id || ''), content: String(x.content || '').slice(0, 2000), ...(x.is_error ? { is_error: true } : {}) };
+      // A document the person attached (read into text on the phone) may be longer than a typed message.
+      if (x.type === 'text') { const t = String(x.text || ''); return { type: 'text', text: t.slice(0, m.role === 'user' && t.startsWith('<document ') ? DOC_CHARS : 8000) }; }
+      if (x.type === 'image') {
+        const src = x.source || {};
+        // Only a photo from the person (base64, about 1280 px from the phone), never a link.
+        if (m.role !== 'user' || src.type !== 'base64' || !IMG_TYPES.has(src.media_type) || typeof src.data !== 'string' || src.data.length > 2_000_000) return { type: 'text', text: '[a photo that could not be shown]' };
+        return { type: 'image', source: { type: 'base64', media_type: src.media_type, data: src.data } };
+      }
+      if (x.type === 'tool_result') return { type: 'tool_result', tool_use_id: String(x.tool_use_id || ''), content: String(x.content || '').slice(0, 16000), ...(x.is_error ? { is_error: true } : {}) };
       return x; // tool_use and thinking blocks go back exactly as the model sent them
     }).filter((x) => x.type !== 'text' || x.text.trim());
     if (blocks.length) out.push({ role: m.role, content: blocks });
+  }
+  // At most a few photos per question (the newest ones): older ones become a short note.
+  let n = 0;
+  for (let i = out.length - 1; i >= 0; i--) {
+    if (!Array.isArray(out[i].content)) continue;
+    out[i].content = out[i].content.map((x) => (x.type === 'image' && ++n > MAX_IMAGES ? { type: 'text', text: '[an earlier photo]' } : x));
   }
   return out;
 }

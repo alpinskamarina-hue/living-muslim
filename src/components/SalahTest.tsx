@@ -1,4 +1,6 @@
+import { ShareBtn } from './SvcShare';
 import { useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
 import { _t, _tj, LOC } from '../i18n';
 import { daysBetween } from '../dates';
@@ -7,22 +9,23 @@ import { npOf } from '../newpath';
 import {
   MINUTES, RUNGS, SALAH_REPEAT, SALAH_TEST, SQUESTIONS, applySalahPlan, gaps, minutesOf, planOf, rungDone, rungOf, rungText, sRuns, type SHabit,
 } from '../salahTest';
+import { track } from '../usage';
 
 type Go = 'quran' | 'course-ar' | 'home';
-interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; onOpen: (m: Go) => void }
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; onOpen: (m: Go) => void; standalone?: boolean }
 
 type View = { v: 'intro' } | { v: 'q'; i: number } | { v: 'result'; run: TestRun; prev?: TestRun } | { v: 'plan'; run: TestRun; prev?: TestRun } | { v: 'done'; run: TestRun; n: number; goal: boolean; path: boolean };
 
 const fmt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
 
-export function SalahTest({ state, update, today, onExit, onOpen }: Props) {
+export function SalahTest({ state, update, today, onExit, onOpen, standalone }: Props) {
   const me = state.settings.me;
   const runs = sRuns(state);
   const last = runs[runs.length - 1];
   const [view, setView] = useState<View>(() => (last ? { v: 'result', run: last, prev: runs[runs.length - 2] } : { v: 'intro' }));
   const [a, setA] = useState<number[]>([]);
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
-  const back = <button type="button" className="link-btn pro-back" onClick={onExit}>{_t("← Практика")}</button>;
+  const back = standalone ? null : <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Развитие")} /></button>;
   const N = SQUESTIONS.length + 1;
 
   if (view.v === 'intro') return (
@@ -33,7 +36,7 @@ export function SalahTest({ state, update, today, onExit, onOpen }: Props) {
       <div className="sx-box">
         <p>{_t("Это не экзамен. Мы ничего не проверяем: ответы даёшь ты, о себе. В конце увидишь лесенку из четырёх ступеней, свою ступеньку и следующий шаг.")}</p>
         <p>{_t("Неважно, молишься ты много лет или только начинаешь. Начинать с того места, где ты сейчас, не стыдно.")}</p>
-        <p className="sx-muted">{_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")}</p>
+        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")} /></p>
       </div>
       <button type="button" className="pri-btn sx-wide" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>{_t("Начать")}</button>
     </div>
@@ -48,12 +51,13 @@ export function SalahTest({ state, update, today, onExit, onOpen }: Props) {
       const run: TestRun = { day: today, a: next };
       const before = runs.filter((r) => r.day !== today);
       update((s) => saveRun(s, run, SALAH_TEST));
+      track('test-salah', 'test_done');
       setTimeout(() => go({ v: 'result', run, prev: before[before.length - 1] }), 180);
     };
     return (
       <div className="page sx">
         <div className="sx-top">
-          <button type="button" className="sx-x" aria-label={_t("Назад")} onClick={() => (i === 0 ? (last ? go({ v: 'result', run: last, prev: runs[runs.length - 2] }) : go({ v: 'intro' })) : go({ v: 'q', i: i - 1 }))}>←</button>
+          <button type="button" className="sx-x" aria-label={_t("Назад")} onClick={() => (i === 0 ? (last ? go({ v: 'result', run: last, prev: runs[runs.length - 2] }) : go({ v: 'intro' })) : go({ v: 'q', i: i - 1 }))}><Ic e="←" /></button>
           <span>{_tj("Вопрос {0} из {1}", i + 1, N)}</span>
         </div>
         <div className="sx-prog"><i style={{ width: `${((i + 1) / N) * 100}%` }} /></div>
@@ -94,7 +98,7 @@ export function SalahTest({ state, update, today, onExit, onOpen }: Props) {
         </div>
         {plan.course === 'ar' && <button type="button" className="pri-btn sx-wide" onClick={() => onOpen('course-ar')}>{_t("Открыть «Арабский по дням»")}</button>}
         {plan.course === 'quran' && <button type="button" className="pri-btn sx-wide" onClick={() => onOpen('quran')}>{_t("Открыть Коран")}</button>}
-        <button type="button" className={plan.course === 'newpath' ? 'pri-btn sx-wide' : 'ghost-btn'} onClick={() => onOpen('home')}>{_t("Вернуться в Практику")}</button>
+        <button type="button" className={plan.course === 'newpath' ? 'pri-btn sx-wide' : 'ghost-btn'} onClick={() => onOpen('home')}>{standalone ? _t("Открыть Living Muslim") : _t("Вернуться в Практику")}</button>
       </div>
     );
   }
@@ -138,6 +142,9 @@ export function SalahTest({ state, update, today, onExit, onOpen }: Props) {
       )}
 
       <button type="button" className="pri-btn sx-wide" onClick={() => go({ v: 'plan', run, prev })}>{run.habits ? _t("Посмотреть план ещё раз") : _tj("Мой план · {0} минут в день", minutesOf(run.a))}</button>
+      <ShareBtn ghost label={_t("Позвать друга пройти тест")} spec={{ s: 'test', k: 'salah', sec: 'test-salah', kick: _t("Тест"), foot: _t("Пройди тест за 3 минуты"),
+        body: <><b className="sv-pc-h">{_t("Намаз и Коран: где ты сейчас?")}</b><span className="sv-pc-r">{_tj("Мой результат: «{0}»", txt.head)}</span><small>{_t("Без ответов, только ступенька.")}</small></>,
+        text: _tj("Мой результат в тесте «Намаз и Коран»: «{0}». Пройди и ты, это 3 минуты:", txt.head) }} />
       {run.day !== today && (
         <button type="button" className="ghost-btn" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>
           {since >= SALAH_REPEAT ? _t("Пора пройти снова") : _tj("Пройти снова (рекомендуем через {0} дн.)", SALAH_REPEAT - since)}
@@ -165,7 +172,7 @@ function SPlanView({ state, update, today, run, onBack, onDone }: { state: AppSt
 
   return (
     <div className="page sx">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← Результат")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← Результат")} /></button>
       <h1 className="page-h sx-h">{_t("Твой следующий шаг")}</h1>
 
       {plan.newpath && (
@@ -180,7 +187,7 @@ function SPlanView({ state, update, today, run, onBack, onDone }: { state: AppSt
           )}
         </div>
       )}
-      {plan.course === 'ar' && <p className="sx-quote">{_t("Курс «Арабский по дням» уже есть в Практике → Языки. Привычка ниже будет открывать его.")}</p>}
+      {plan.course === 'ar' && <p className="sx-quote">{_t("Курс «Арабский по дням» уже есть в Развитии → Языки. Привычка ниже будет открывать его.")}</p>}
 
       <div className="pgl">{_t("Привычки")}</div>
       <div className="sx-list">

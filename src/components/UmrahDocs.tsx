@@ -142,7 +142,7 @@ export function UmrahDocs({ state, update, today, api, hosts, host, going, canSe
                   {l.map((d) => (
                     <span key={d.id} className="udoc-f">
                       <button type="button" onClick={() => open(d)}>{d.type === 'application/pdf' ? '📄' : '🖼'} <span>{d.name}</span><small>{kb(d.size)}</small></button>
-                      <button type="button" className="udoc-x" onClick={() => del(d)} aria-label={_t("Удалить")}>✕</button>
+                      <button type="button" className="udoc-x" onClick={() => del(d)} aria-label={_t("Удалить")}><Ic e="✕" /></button>
                     </span>
                   ))}
                 </div>
@@ -150,7 +150,7 @@ export function UmrahDocs({ state, update, today, api, hosts, host, going, canSe
               {l.length > 0 && x.until && (
                 <label className="udoc-until">{x.until}<input type="date" value={l.find((d) => d.until)?.until ?? ''} onChange={(e) => setUntil(x.k, e.target.value)} /></label>
               )}
-              {w && <small className="udoc-warn">⚠ {w}</small>}
+              {w && <small className="udoc-warn"><Ic e="⚠" cls="lead" />{w}</small>}
             </div>
           );
         })}

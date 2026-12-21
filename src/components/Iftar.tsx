@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IcT } from './LIcon';
 import type { Iftar, IftarApi } from '../iftar';
 import { addDays, fromKey } from '../dates';
 import { inRamadan, hMonth } from '../rplan';
@@ -22,7 +23,7 @@ export function IftarSection({ api, today, nameOf }: { api: IftarApi; today: str
       {hosts.map((h) => <IftarCard key={h} host={h} e={events[h]} api={api} nameOf={nameOf} />)}
       {me && !events[me] && (form
         ? <IftarForm today={today} onCancel={() => setForm(false)} onSave={(e) => { api.save(e); setForm(false); }} />
-        : <button type="button" className="pri-btn big-btn" onClick={() => setForm(true)}>{_t("🌙 Позвать на ифтар")}</button>)}
+        : <button type="button" className="pri-btn big-btn" onClick={() => setForm(true)}><IcT t={_t("🌙 Позвать на ифтар")} /></button>)}
       {me && events[me] && Object.keys(rsvp).length === 0 && <p className="tiny">{_t("Друзья увидят приглашение во вкладке «Круг».")}</p>}
     </section>
   );

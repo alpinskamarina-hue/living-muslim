@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic } from './LIcon';
 import type { AppState } from '../types';
 import { addDays, fromKey, hhmm } from '../dates';
 import { prayerTimes } from '../prayer';
@@ -222,7 +223,7 @@ export function Mosques({ state, today, l }: { state: AppState; today: string; l
       {list && list.length === 0 && <small>{t('Рядом мечетей на карте не нашлось. Спроси в местной общине: часто таравих проходит в культурных центрах.', 'No mosques found nearby on the map. Ask your local community: tarawih is often held in cultural centres.')}</small>}
       {list?.map((m, i) => (
         <a key={i} className="rm-mosque" href={`https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`} target="_blank" rel="noopener noreferrer">
-          <span>🕌</span><b>{m.name || t('Мечеть', 'Mosque')}</b><small>{km(m.km)} ›</small>
+          <span><Ic e="🕌" /></span><b>{m.name || t('Мечеть', 'Mosque')}</b><small>{km(m.km)} ›</small>
         </a>
       ))}
       {list && list.length > 0 && <small>{t('Есть ли там таравих и для сестёр ли место, уточни в мечети: на карте этого нет.', 'Whether there is tarawih and space for sisters, check with the mosque: the map does not say.')}</small>}

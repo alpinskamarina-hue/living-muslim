@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ic } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import type { AppState, UmrahState } from '../types';
 import type { UmrahApi, URsvp } from '../umrahCircle';
 import { DOCS, passPrice } from './UmrahPlan';
@@ -83,7 +83,7 @@ export function GroupPass({ going, nameOf, me }: { going: string[]; nameOf: (id:
   return (
     <div className="ud-pass">
       <div className="ud-pass-h">
-        <span>🎟️</span>
+        <span><Ic e="🎟" /></span>
         <span><b>{_tj("Пропуск группы · {0}", eur(price))}</b><small>{n > 1 ? _tj("{0} {1} · по {2}", n, plural(n, _t("человек"), _t("человека"), _t("человек")), eur(share)) : _t("на одного, один раз на поездку")}</small></span>
       </div>
       <div className="ud-dots">
@@ -128,7 +128,7 @@ export function RollCall({ api, host, going, me, nameOf, canCall, emit }: { api:
     const mine = ans(me);
     return (
       <div className={`ud-roll${mine ? ' done' : ' ask'}`}>
-        <b>{_tj("📣 {0}: все на месте?", nameOf(roll.by).split(' ')[0] || _t("Амир"))}</b>
+        <b><IcT t={_tj("📣 {0}: все на месте?", nameOf(roll.by).split(' ')[0] || _t("Амир"))} /></b>
         {mine ? <small>{mine === roll.id ? _t("Ты отметился: на месте ✓") : _t("Группа видит, что тебе нужна помощь")}</small> : (
           <div className="ud-roll-b">
             <button type="button" className="pri-btn" onClick={() => answer(true)}>{_t("Я здесь ✓")}</button>
@@ -140,10 +140,10 @@ export function RollCall({ api, host, going, me, nameOf, canCall, emit }: { api:
     );
   }
   if (!canCall) return null;
-  if (!roll) return <button type="button" className="ud-roll-go" onClick={start}><b>{_t("📣 Все на месте?")}</b><small>{_t("Перекличка: каждому придёт «Я здесь»")}</small></button>;
+  if (!roll) return <button type="button" className="ud-roll-go" onClick={start}><b><IcT t={_t("📣 Все на месте?")} /></b><small>{_t("Перекличка: каждому придёт «Я здесь»")}</small></button>;
   return (
     <div className="ud-roll">
-      <b>{_tj("📣 Перекличка: на месте {0} из {1}", here.length, going.length)}</b>
+      <b><IcT t={_tj("📣 Перекличка: на месте {0} из {1}", here.length, going.length)} /></b>
       {help.length > 0 && <small className="ud-help">{_tj("🆘 Нужна помощь: {0}", help.map(nameOf).join(', '))}</small>}
       {silent.length > 0 ? <small>{_tj("Ещё не ответили: {0}", silent.map((id) => nameOf(id) || _t("Участник")).join(', '))}</small> : <small>{_t("Все ответили, альхамдулиллях")}</small>}
       <button type="button" className="link-btn" onClick={stop}>{_t("Закончить перекличку")}</button>
@@ -184,7 +184,7 @@ export function DayPlan({ state, update, today }: { state: AppState; update: (fn
         {rows.map((r) => (
           <li key={r.id} className={`${r.mine ? 'mine' : ''}${r.id === nextId ? ' next' : ''}`}>
             <em>{r.key}</em><span><b>{r.main}</b><small>{r.sub}</small></span>
-            {r.mine && <button type="button" onClick={() => del(r.id)} aria-label={_t("Убрать")}>✕</button>}
+            {r.mine && <button type="button" onClick={() => del(r.id)} aria-label={_t("Убрать")}><Ic e="✕" /></button>}
           </li>
         ))}
       </ul>

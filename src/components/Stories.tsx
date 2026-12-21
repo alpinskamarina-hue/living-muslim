@@ -1,16 +1,18 @@
 // Stories in circles: the strip on the «Круги» list, the full-screen viewer, «Новая сторис» and «Кто посмотрел».
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import type { AppState } from '../types';
 import type { Member } from '../circle';
 import { meRpc, myCircles, currentCircle } from '../cloud';
 import { avatarUrl } from '../avatar';
 import {
-  achievements, agoOf, ayahCard, groupStories, reactText, shrinkStoryPhoto, STORY_REACTS,
-  type Story, type StoryBg, type StoryCard, type StoryGroup, type StoriesApi, type StoryKind, type Viewer,
+  achievements, agoOf, ayahCard, groupStories, reactText, shrinkStoryPhoto, storyVideoFile, STORY_REACTS,
+  type Story, type StoryMedia, type StoryBg, type StoryCard, type StoryGroup, type StoriesApi, type StoryKind, type Viewer,
 } from '../stories';
 import { _t } from '../i18n';
-import { Ic } from './LIcon';
+import { ProgBar, mb, useEta } from './Prog';
 import { plural } from '../dates';
+import { useSec } from '../usage';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string; gender?: string } | undefined>;
 const circleTitle = (code: string) => myCircles().find((c) => c.code === code)?.title ?? _t('Круг');
@@ -82,8 +84,22 @@ export function StoryStrip({ api, me, members, names, today, onPerson, onCreate,
 }
 
 /** The card itself: achievement, text on the pattern, ayah, or a photo. */
-export function StoryFace({ s, photo }: { s: Pick<Story, 'kind' | 'body' | 'card' | 'thumb'>; photo?: string }) {
+export function StoryFace({ s, photo, vref, muted, onTime, onEnd }: {
+  s: Pick<Story, 'kind' | 'body' | 'card' | 'thumb'>; photo?: string;
+  vref?: React.Ref<HTMLVideoElement>; muted?: boolean; onTime?: (f: number) => void; onEnd?: () => void;
+}) {
   const c = s.card ?? {};
+  if (s.kind === 'video') {
+    return (
+      <div className="st-card photo video" style={{ backgroundImage: s.thumb ? `url(${s.thumb})` : undefined }}>
+        {photo ? <video ref={vref} src={photo} playsInline autoPlay muted={!!muted} loop={!onEnd} preload="auto"
+          onTimeUpdate={(e) => { const v = e.currentTarget; if (onTime && v.duration) onTime(v.currentTime / v.duration); }}
+          onEnded={onEnd} /> : <span className="st-wait" aria-hidden="true" />}
+        {c.sec ? <span className="st-dur">▶ 0:{String(c.sec).padStart(2, '0')}</span> : null}
+        {s.body && <p className="st-cap">{s.body}</p>}
+      </div>
+    );
+  }
   if (s.kind === 'photo') {
     return (
       <div className="st-card photo" style={{ backgroundImage: `url(${photo || s.thumb || ''})` }}>
@@ -114,6 +130,7 @@ const SEC = 6000;
 export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
   groups: StoryGroup[]; start: number; api: StoriesApi; me: string | null; onClose: () => void; onCreate: () => void;
 }) {
+  useSec('stories');
   // the list can change while watching; keep the groups as they were when opened
   const [gs] = useState(groups);
   const [gi, setGi] = useState(start);
@@ -136,7 +153,7 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
   useEffect(() => { if (s && !mine && !s.seen) api.seen(s.id); }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setPhoto('');
-    if (s?.kind === 'photo') { let on = true; api.photoUrl(s.id).then((u) => { if (on) setPhoto(u); }); return () => { on = false; }; }
+    if (s?.kind === 'photo' || s?.kind === 'video') { let on = true; api.photoUrl(s.id).then((u) => { if (on) setPhoto(u); }); return () => { on = false; }; }
   }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const elapsed = useRef(0);
   useEffect(() => { elapsed.current = 0; setT0(Date.now()); }, [gi, si]);
@@ -146,7 +163,19 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
     const id = window.setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(id);
   }, [hold]); // eslint-disable-line react-hooks/exhaustive-deps
-  const frac = hold ? elapsed.current / SEC : Math.min(1, (elapsed.current + now - t0) / SEC);
+  const isVid = s?.kind === 'video';
+  const vRef = useRef<HTMLVideoElement>(null);
+  const [vf, setVf] = useState(0);
+  const [muted, setMuted] = useState(false);
+  useEffect(() => { setVf(0); }, [gi, si]);
+  // a video plays with sound when the phone allows it, else muted with a button to turn the sound on
+  useEffect(() => {
+    const v = vRef.current; if (!v || !isVid) return;
+    if (hold) { v.pause(); return; }
+    v.muted = muted;
+    v.play().catch(() => { if (!muted) { setMuted(true); v.muted = true; v.play().catch(() => {}); } });
+  }, [hold, photo, isVid, muted]);
+  const frac = isVid ? vf : hold ? elapsed.current / SEC : Math.min(1, (elapsed.current + now - t0) / SEC);
   const close = () => history.back();
   const next = () => {
     if (!g) return;
@@ -155,7 +184,7 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
     else close();
   };
   const prev = () => { if (si > 0) setSi(si - 1); else if (gi > 0) { setGi(gi - 1); setSi(0); } };
-  useEffect(() => { if (!hold && frac >= 1) next(); }, [frac >= 1]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!isVid && !hold && frac >= 1) next(); }, [frac >= 1]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', k);
@@ -170,7 +199,7 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
     if (react !== undefined && cur.react === react) return; // taking the answer back: nothing to post
     const ok = await meRpc<{ id?: number; error?: string }>('lm_chat_send', {
       p_code: code, p_body: body, p_kind: 'text',
-      p_ref: { t: 'st', to: s.uid, k: (s.card?.t || s.body || (s.kind === 'photo' ? _t('фото') : '')).slice(0, 60), n: s.card?.ic || (s.kind === 'photo' ? '📷' : '✍️') },
+      p_ref: { t: 'st', to: s.uid, k: (s.card?.t || s.body || (s.kind === 'photo' ? _t('фото') : s.kind === 'video' ? _t('видео') : '')).slice(0, 60), n: s.card?.ic || (s.kind === 'photo' ? '📷' : s.kind === 'video' ? '📹' : '✍️') },
     }).catch(() => null);
     setNote(ok && !ok.error ? _t('Отправлено в чат «{0}»', circleTitle(code)) : _t('Не отправилось. Проверь интернет.'));
     setTimeout(() => setNote(''), 2500);
@@ -187,11 +216,12 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
       <div className="st-who">
         <Face name={g.name} color={g.color} url={face} size={36} />
         <div><b>{mine ? _t('Моя сторис') : g.name}</b><small>{agoOf(s.at)} · {cur.in.map((c) => `«${circleTitle(c)}»`).join(', ')}</small></div>
+        {isVid && <button type="button" aria-label={muted ? _t('Включить звук') : _t('Без звука')} onClick={() => setMuted((m) => !m)}>{muted ? '🔇' : '🔊'}</button>}
         <button type="button" aria-label={_t('Ещё')} onClick={() => setMenu(true)}>⋯</button>
-        <button type="button" aria-label={_t('Закрыть')} onClick={close}>✕</button>
+        <button type="button" aria-label={_t('Закрыть')} onClick={close}><Ic e="✕" /></button>
       </div>
       <div className="st-stage" onClick={tap} onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)}>
-        <StoryFace s={cur} photo={photo} />
+        <StoryFace s={cur} photo={photo} vref={vRef} muted={muted} onTime={setVf} onEnd={() => next()} />
       </div>
       {note && <div className="st-note">{note}</div>}
       {mine ? (
@@ -228,7 +258,7 @@ function StoryMenu({ s, mine, api, onClose, onGone }: { s: Story; mine: boolean;
         ) : (
           <>
             <button type="button" onClick={async () => { const ok = await api.report(s.id, _t('неуместно')); setDone(ok ? _t('Спасибо. Жалоба ушла владельцу приложения.') : _t('Не получилось. Попробуй ещё раз.')); }}><Ic e="flag" cls="lead" />{_t('Пожаловаться')}</button>
-            <button type="button" onClick={async () => { if (!confirm(_t('Убрать эту сторис из кругов, где ты владелец?'))) return; if (await api.remove(s.id)) onGone(); else setDone(_t('Убрать чужую сторис может только владелец круга.')); }}>🗑 {_t('Убрать из моего круга')}</button>
+            <button type="button" onClick={async () => { if (!confirm(_t('Убрать эту сторис из кругов, где ты владелец?'))) return; if (await api.remove(s.id)) onGone(); else setDone(_t('Убрать чужую сторис может только владелец круга.')); }}><Ic e="🗑" cls="lead" />{_t('Убрать из моего круга')}</button>
           </>
         )}
         <button type="button" className="quiet" onClick={onClose}>{_t('Закрыть')}</button>
@@ -283,25 +313,29 @@ const BGS: StoryBg[] = ['green', 'night', 'dawn', 'sand'];
 const MIXED_OK = new Set(['sisters', 'family']);
 
 /** «Новая сторис»: from what you already did, a photo, a few words, or an ayah. Then: which circles see it. */
-export function StoryCreate({ state, today, api, me, names, onClose }: {
+export function StoryCreate({ state, today, api, me, names, start, media, onClose }: {
   state: AppState; today: string; api: StoriesApi; me: string | null; names: Names; onClose: () => void;
+  /** opened from the camera: what to start with */
+  start?: StoryKind; media?: StoryMedia;
 }) {
   useBackClose(true, onClose);
   const circles = myCircles();
   const sister = (me && names[me]?.gender) === 'f';
   const achs = useMemo(() => achievements(state, today), [state, today]);
-  const [kind, setKind] = useState<StoryKind>(achs.length ? 'ach' : 'text');
+  const [kind, setKind] = useState<StoryKind>(media ? media.kind : start === 'ach' && !achs.length ? 'text' : start ?? (achs.length ? 'ach' : 'text'));
   const [ai, setAi] = useState(0);
   const [ay, setAy] = useState(0);
   const [text, setText] = useState('');
   const [cap, setCap] = useState('');
   const [bg, setBg] = useState<StoryBg>('green');
-  const [ph, setPh] = useState<Awaited<ReturnType<typeof shrinkStoryPhoto>> | null>(null);
+  const [ph, setPh] = useState<StoryMedia | null>(media ?? null);
   const [busy, setBusy] = useState(false);
+  const [up, setUp] = useState<number | null>(null);
+  const upEta = useEta(up);
   const [err, setErr] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const cur = currentCircle()?.code;
-  const okFor = (code: string) => !(sister && kind === 'photo') || MIXED_OK.has(circles.find((c) => c.code === code)?.kind ?? '');
+  const okFor = (code: string) => !(sister && (kind === 'photo' || kind === 'video')) || MIXED_OK.has(circles.find((c) => c.code === code)?.kind ?? '');
   const [pick, setPick] = useState<Record<string, boolean>>(() => Object.fromEntries(circles.map((c) => [c.code, c.code === cur || circles.length <= 3])));
   // a sister's photo goes only to sisters' and family circles unless she ticks another herself
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -309,51 +343,63 @@ export function StoryCreate({ state, today, api, me, names, onClose }: {
   const chosen = circles.filter((c) => on(c.code)).map((c) => c.code);
   const close = () => history.back();
 
-  const card: StoryCard = kind === 'ach' ? achs[ai] ?? {} : kind === 'ayah' ? ayahCard(today, ay) : kind === 'text' ? { bg } : {};
+  const card: StoryCard = kind === 'ach' ? achs[ai] ?? {} : kind === 'ayah' ? ayahCard(today, ay) : kind === 'text' ? { bg } : kind === 'video' && ph?.sec ? { sec: ph.sec } : {};
   const body = kind === 'text' ? text.trim() : cap.trim();
-  const ready = chosen.length > 0 && (kind === 'photo' ? !!ph : kind === 'text' ? !!text.trim() : kind === 'ach' ? !!achs[ai] : true);
+  const ready = chosen.length > 0 && (kind === 'photo' || kind === 'video' ? !!ph && ph.kind === kind : kind === 'text' ? !!text.trim() : kind === 'ach' ? !!achs[ai] : true);
   const share = async () => {
     if (!ready || busy) return;
-    setBusy(true); setErr('');
-    const r = await api.add(kind, body, card, chosen, kind === 'photo' && ph ? ph : undefined);
-    setBusy(false);
+    setBusy(true); setErr(''); setUp(null);
+    const media = (kind === 'photo' || kind === 'video') && ph ? ph : undefined;
+    const r = await api.add(kind, body, card, chosen, media, media ? setUp : undefined);
+    setBusy(false); setUp(null);
     if (!r) { close(); return; }
-    setErr(r === 'day' ? _t('Не больше 10 сторис за сутки.') : r === 'big' ? _t('Фото слишком большое.') : _t('Не получилось. Проверь интернет и попробуй ещё раз.'));
+    setErr(r === 'day' ? _t('Не больше 10 сторис за сутки.') : r === 'big' ? (kind === 'video' ? _t('Видео слишком большое. Сними покороче.') : _t('Фото слишком большое.'))
+      : r === 'kind' || r === 'mime' ? (kind === 'video' ? _t('Видео-сторис скоро заработают. Пока можно фото или текст.') : _t('Этот формат не подходит.')) : _t('Не получилось. Проверь интернет и попробуй ещё раз.'));
   };
   const TYPES: { k: StoryKind; ic: string; t: string; s: string }[] = [
     { k: 'ach', ic: 'achieve', t: _t('Достижение'), s: _t('серия, цель, намазы') },
     { k: 'photo', ic: 'camera', t: _t('Фото'), s: _t('мечеть, ифтар, дорога') },
+    { k: 'video', ic: 'video', t: _t('Видео'), s: _t('до 30 секунд') },
     { k: 'text', ic: 'pattern-text', t: _t('Текст на узоре'), s: _t('мысль, напоминание') },
     { k: 'ayah', ic: 'khatm', t: _t('Аят'), s: _t('с переводом') },
   ];
   return (
     <div className="st-new" role="dialog" aria-label={_t('Новая сторис')}>
-      <div className="st-hd"><button type="button" aria-label={_t('Закрыть')} onClick={close}>✕</button><b>{_t('Новая сторис')}</b></div>
+      <div className="st-hd"><button type="button" aria-label={_t('Закрыть')} onClick={close}><Ic e="✕" /></button><b>{_t('Новая сторис')}</b></div>
       <div className="st-body">
         <div className="st-types">
           {TYPES.map((x) => (
-            <button key={x.k} type="button" aria-pressed={kind === x.k} onClick={() => { setKind(x.k); if (x.k === 'photo' && !ph) fileRef.current?.click(); }}>
+            <button key={x.k} type="button" aria-pressed={kind === x.k} onClick={() => { setKind(x.k); if ((x.k === 'photo' || x.k === 'video') && ph?.kind !== x.k) fileRef.current?.click(); }}>
               <span><Ic e={x.ic} /></span><b>{x.t}</b><small>{x.s}</small>
             </button>
           ))}
         </div>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => {
+        <input ref={fileRef} type="file" accept={kind === 'video' ? 'video/*' : 'image/*'} hidden onChange={async (e) => {
           const f = e.target.files?.[0]; e.target.value = '';
           if (!f) return;
-          try { setPh(await shrinkStoryPhoto(f)); } catch { setErr(_t('Не получилось открыть фото.')); }
+          setErr('');
+          if (f.type.startsWith('video/')) {
+            const r = await storyVideoFile(f);
+            if (r === 'long') setErr(_t('Видео длиннее 30 секунд. Сними короткое камерой сторис.'));
+            else if (r === 'big') setErr(_t('Видео больше 5 МБ. Сними короткое камерой сторис, оно получится легче.'));
+            else if (r === 'bad') setErr(_t('Не получилось открыть видео.'));
+            else { setPh(r); setKind('video'); }
+            return;
+          }
+          try { setPh(await shrinkStoryPhoto(f)); setKind('photo'); } catch { setErr(_t('Не получилось открыть фото.')); }
         }} />
 
         <p className="st-lbl">{_t('Что получится')}</p>
         <div className="st-prev">
-          {kind === 'photo' && !ph ? <button type="button" className="st-pick" onClick={() => fileRef.current?.click()}><Ic e="camera" cls="lead" />{_t('Выбрать фото')}</button>
+          {(kind === 'photo' || kind === 'video') && ph?.kind !== kind ? <button type="button" className="st-pick" onClick={() => fileRef.current?.click()}><Ic e={kind === 'video' ? 'video' : 'camera'} cls="lead" />{kind === 'video' ? _t('Выбрать видео до 30 секунд') : _t('Выбрать фото')}</button>
             : kind === 'ach' && !achs.length ? <p className="st-empty">{_t('Пока нечем поделиться. Отметь намазы или шаг цели, и здесь появятся готовые карточки.')}</p>
-            : <StoryFace s={{ kind, body, card, thumb: null }} photo={ph?.url} />}
+            : <StoryFace s={{ kind, body, card, thumb: ph?.thumb ?? null }} photo={ph?.url} muted />}
         </div>
         {kind === 'ach' && achs.length > 1 && (
           <div className="st-chips">{achs.map((a, i) => <button key={i} type="button" aria-pressed={ai === i} onClick={() => setAi(i)}><Ic e={a.ic} cls="lead" />{a.t}</button>)}</div>
         )}
-        {kind === 'ayah' && <button type="button" className="link-btn" onClick={() => setAy(ay + 1)}>↻ {_t('Другой аят')}</button>}
-        {kind === 'photo' && ph && <button type="button" className="link-btn" onClick={() => fileRef.current?.click()}>↻ {_t('Другое фото')}</button>}
+        {kind === 'ayah' && <button type="button" className="link-btn" onClick={() => setAy(ay + 1)}><Ic e="↻" cls="lead" />{_t('Другой аят')}</button>}
+        {(kind === 'photo' || kind === 'video') && ph?.kind === kind && <button type="button" className="link-btn" onClick={() => fileRef.current?.click()}><Ic e="↻" cls="lead" />{kind === 'video' ? _t('Другое видео') : _t('Другое фото')}</button>}
         {kind === 'text' ? (
           <>
             <textarea className="st-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} rows={3} placeholder={_t('Пара слов для круга…')} />
@@ -374,13 +420,14 @@ export function StoryCreate({ state, today, api, me, names, onClose }: {
             </label>
           );
         })}
-        {sister && kind === 'photo' && <p className="st-hint">{_t('Фото сестры по умолчанию видят только круги сестёр и семьи. Другой круг можно отметить самой.')}</p>}
-        {kind === 'photo' && <p className="st-hint">{_t('Скриншот запретить нельзя: показывай только то, что не жалко показать.')}</p>}
-        <p className="st-hint">⏱ {_t('Исчезнет через 24 часа · без музыки и лайков')}</p>
+        {sister && (kind === 'photo' || kind === 'video') && <p className="st-hint">{_t('Фото и видео сестры по умолчанию видят только круги сестёр и семьи. Другой круг можно отметить самой.')}</p>}
+        {(kind === 'photo' || kind === 'video') && <p className="st-hint">{_t('Скриншот запретить нельзя: показывай только то, что не жалко показать.')}</p>}
+        <p className="st-hint"><Ic e="⏱" cls="lead" />{_t('Исчезнет через 24 часа · без музыки и лайков')}</p>
         {err && <p className="st-err">{err}</p>}
       </div>
+      {busy && up != null && ph && <div className="st-up"><ProgBar frac={up} left={[_t("{0} из {1}", mb(ph.blob.size * up), mb(ph.blob.size)), upEta].filter(Boolean).join(' · ')} /></div>}
       <button type="button" className="st-go" disabled={!ready || busy} onClick={share}>
-        {busy ? _t('Отправляю…') : chosen.length ? _t('Поделиться: {0}', `${chosen.length} ${plural(chosen.length, _t('круг'), _t('круга'), _t('кругов'))}`) : _t('Выбери круг')}
+        {busy ? (up != null && up < 1 ? _t('Отправляю… {0}%', Math.round(up * 100)) : _t('Отправляю…')) : chosen.length ? _t('Поделиться: {0}', `${chosen.length} ${plural(chosen.length, _t('круг'), _t('круга'), _t('кругов'))}`) : _t('Выбери круг')}
       </button>
     </div>
   );
@@ -397,7 +444,7 @@ export function StoryNudge({ state, today, api, me, onCreate }: { state: AppStat
   return (
     <div className="st-nudge">
       <button type="button" className="st-nudge-go" onClick={onCreate}><span><Ic e={a.ic} /></span><span><b>{a.t}</b><small>{_t('Поделиться с кругом?')}</small></span></button>
-      <button type="button" className="st-nudge-x" aria-label={_t('Не сейчас')} onClick={() => hide(false)}>✕</button>
+      <button type="button" className="st-nudge-x" aria-label={_t('Не сейчас')} onClick={() => hide(false)}><Ic e="✕" /></button>
       <button type="button" className="link-btn st-nudge-off" onClick={() => hide(true)}>{_t('Не предлагать')}</button>
     </div>
   );

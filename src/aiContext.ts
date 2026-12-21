@@ -22,6 +22,10 @@ export function buildContext(s: AppState, today: string, now: Date, times?: DayT
   const st = s.settings;
   L.push(`Today: ${today} (${now.toLocaleDateString('en-GB', { weekday: 'long' })}), local time ${hm(now)}. City: ${st.place || '—'}.`);
   if (st.name) L.push(`Name in the app: ${st.name}.`);
+  // How long they use the app (earliest marked prayer or habit): the first week gets «Кстати, здесь есть ещё…».
+  const first = [...Object.keys(s.prayers ?? {}), ...s.habits.map((h) => h.createdAt)].filter(Boolean).sort()[0];
+  if (first) { const d = Math.max(0, Math.round((Date.parse(today) - Date.parse(first)) / 864e5)); L.push(`Using the app for ${d + 1} day(s)${d < 7 ? ' (NEW USER: first week)' : ''}.`); }
+  else L.push('Using the app: just started (NEW USER: first week).');
   if (st.path) L.push(`Path chosen at start: ${st.path === 'new' ? 'new Muslim' : st.path === 'back' ? 'returning to prayer after a break' : 'praying, wants consistency'}.`);
 
   // Prayers
@@ -128,7 +132,7 @@ export function buildContext(s: AppState, today: string, now: Date, times?: DayT
     L.push(`Food: ${bits.join(', ')}.`);
   }
   const rf = s.ramadan?.fasts?.[today];
-  if (rf) L.push(`Ramadan log today: ${rf}.`);
+  if (rf && rf !== 'period') L.push(`Ramadan log today: ${rf}.`); // a sister's days never go to the assistant
   const kids = s.family?.kids ?? [];
   if (kids.length) L.push('', `CHILDREN (family tasks): ${kids.map((k) => `[id:${k.id}] ${cut(k.name, 20)}, ${k.age}: ${k.tasks.map((t) => `[id:${t.id}] ${(k.log[today] ?? []).includes(t.id) ? '✓' : '○'} ${cut(t.t, 40)}`).join('; ')}`).join(' | ')}.`);
   const sd = s.sadaqa?.days;

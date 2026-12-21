@@ -1,5 +1,12 @@
+import { TgStart } from './Together';
+import { ResultShare } from './ResultShare';
+import { isCloud } from '../cloud';
 import { inRamadan } from '../rplan';
-import { Ic } from './LIcon';
+import { ShareBtn } from './SvcShare';
+import { workoutResSpec, workoutSpec } from './SvcSpecs';
+import { isSister, mamaOf, sisNow } from '../sisters';
+import { preferFemale } from '../speech';
+import { Ic, IcT } from './LIcon';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppState, HealthState, Mark, SleepLog } from '../types';
@@ -15,6 +22,8 @@ import { lastWeight } from '../foodcalc';
 import { speak, ttsAvailable } from '../speech';
 import { PIcon } from './PIcon';
 import { _t, _tj, LANG } from '../i18n';
+import { track } from '../usage';
+import { PICS, frames, hasBoth, picG, setPicG, type PicG } from '../wkpics';
 
 interface Props {
   state: AppState;
@@ -23,7 +32,8 @@ interface Props {
   habitName?: string;
   onExit: () => void;
   onFinish: (m: Mark) => void;
-  onFood?: () => void;
+  /** On its own page (/workout): only the workouts, without the way back to the rest of «Здоровье». */
+  page?: boolean;
 }
 
 type View = 'home' | 'sleep' | 'water' | 'fasts' | 'workouts' | 'wset';
@@ -42,8 +52,8 @@ function sportKcal(s: AppState) {
   return { kg: lastWeight({ ...f, weight: f.weight ?? {} }) };
 }
 
-export function Health({ state, update, today, habitName, onExit, onFinish, onFood }: Props) {
-  const [view, setView] = useState<View>(firstView);
+export function Health({ state, update, today, habitName, onExit, onFinish, page }: Props) {
+  const [view, setView] = useState<View>(() => (page ? 'workouts' : firstView()));
   const [run, setRun] = useState<Workout | null>(null);
   const [own, setOwn] = useState(false);
   const h = health(state);
@@ -56,17 +66,25 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
   const water = h.water[today] ?? 0;
   const fastToday = sunnahFast(fromKey(today));
   const setH = (fn: (x: HealthState) => Partial<HealthState>) => update((s) => patchHealth(s, fn));
-  const addEntry = (day: string, e: string) => setH((x) => ({ workouts: { ...x.workouts, [day]: [...(x.workouts[day] ?? []), e] } }));
-  const start = (w: Workout) => { try { localStorage.setItem(LAST_KEY, w.id); } catch { /* */ } setRun(w); };
+  const addEntry = (day: string, e: string) => { track('health', 'workout'); setH((x) => ({ workouts: { ...x.workouts, [day]: [...(x.workouts[day] ?? []), e] } })); }
+  const go = (w: Workout) => { try { localStorage.setItem(LAST_KEY, w.id); } catch { /* */ } setRun(w); };
+  // Sisters: own programmes, a woman's voice, and a softer choice on days without prayer or in pregnancy.
+  const sister = isSister(state);
+  const [wseg, setWseg] = useState<'all' | 'sis'>(() => (sister ? 'sis' : 'all'));
+  const [soft, setSoft] = useState<Workout | null>(null);
+  const needSoft = sister && (sisNow(state) || mamaOf(state)?.k === 'preg');
+  const start = (w: Workout) => (needSoft && w.sis !== 'soft' && w.sis !== 'preg' && w.id !== 'back' ? setSoft(w) : go(w));
+  useEffect(() => { preferFemale(sister); }, [sister]);
+  const timers = WORKOUTS.filter((w) => (sister && wseg === 'sis' ? Boolean(w.sis) : !w.sis));
 
-  if (run) return <Runner w={run} h={h} today={today} habitName={habitName} onClose={() => setRun(null)}
+  if (run) return <Runner state={state} w={run} h={h} g0={picG(state)} today={today} habitName={habitName} onClose={() => setRun(null)}
     onSound={(v) => setH(() => ({ wsound: v }))}
     onSave={(min) => addEntry(today, `${run.id}|${min}`)}
     onDone={(m) => { if (m) onFinish(m); setRun(null); }} />;
 
-  const top = (title: string, sub: string, back: () => void, extra?: ReactNode) => (
+  const top = (title: string, sub: string, back: () => void, extra?: ReactNode, noBack = false) => (
     <div className="sess-top">
-      <button type="button" className="icon-btn" onClick={back} aria-label={_t("Назад")}>‹</button>
+      {noBack ? <span aria-hidden="true" /> : <button type="button" className="icon-btn" onClick={back} aria-label={_t("Назад")}>‹</button>}
       <div><b>{title}</b><small>{sub}</small></div>
       {extra}
     </div>
@@ -99,7 +117,7 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
               <div key={`${e.raw}-${i}`} className="wk-row">
                 <span className="wk-ic" aria-hidden="true"><Ic e={e.ic} /></span>
                 <span><b>{e.name}</b><small>{entryLine(e, sport)}</small></span>
-                <button type="button" className="wk-x" aria-label={_tj("Убрать: {0}", e.name)} onClick={() => drop(day, i)}>✕</button>
+                <button type="button" className="wk-x" aria-label={_tj("Убрать: {0}", e.name)} onClick={() => drop(day, i)}><Ic e="✕" /></button>
               </div>
             ))}
           </div>
@@ -109,7 +127,7 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
     return (
       <div className="sess light-sess">
         {top(_t("Тренировки"), _t("Дома с таймером или своя"), () => setView('home'),
-          <button type="button" className="icon-btn wk-gear" onClick={() => setView('wset')} aria-label={_t("Настройки тренировок")}>⚙</button>)}
+          <button type="button" className="icon-btn wk-gear" onClick={() => setView('wset')} aria-label={_t("Настройки тренировок")}><Ic e="⚙" /></button>, page)}
         <div className="h-wrap">
           <div className="h-card wk-week">
             <div className="wk-wh"><b>{_t("Неделя")}</b><small>{_tj("{0} мин · {1} из {2}", weekMin(h, today), wn, goal)}</small></div>
@@ -127,7 +145,13 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
           {log(today, _t("Сегодня"))}
           {log(yday, _t("Вчера"))}
           <h2 className="sub-h">{_t("Дома с таймером")}</h2>
-          {WORKOUTS.map((w) => {
+          {sister && (
+            <div className="sis-chips sis-wseg">
+              <button type="button" aria-pressed={wseg === 'sis'} onClick={() => setWseg('sis')}>{_t("Сёстрам")}</button>
+              <button type="button" aria-pressed={wseg === 'all'} onClick={() => setWseg('all')}>{_t("Все")}</button>
+            </div>
+          )}
+          {timers.map((w) => {
             const doneToday = wEntries(h, today).some((e) => e.timer === w.id);
             return (
               <button type="button" key={w.id} className="h-card wk-timer" onClick={() => start(w)}>
@@ -141,6 +165,21 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
           })}
           <p className="q-msg">{_t("Если есть боль или проблемы со здоровьем, сначала посоветуйся с врачом.")}</p>
         </div>
+        {soft && (
+          <>
+            <div className="dim" onClick={() => setSoft(null)} />
+            <div className="sheet sis-sheet" role="dialog" aria-modal="true" aria-label={_t("Сегодня полегче?")}>
+              <div className="grab" />
+              <h2 className="sis-h">{_t("Сегодня полегче?")}</h2>
+              <p className="sis-q">{mamaOf(state)?.k === 'preg' ? _t("Во время беременности лучше мягкая нагрузка. Решать тебе и твоему врачу.") : _t("В эти дни многим сёстрам лучше подходит мягкая нагрузка. Решать тебе.")}</p>
+              {(() => { const alt = WORKOUTS.find((x) => x.id === (mamaOf(state)?.k === 'preg' ? 'sis-preg' : 'sis-soft'))!; return (
+                <button type="button" className="sis-opt moon" onClick={() => { setSoft(null); go(alt); }}><i><Ic e="☾" /></i><span><b>{_tj("Мягко, ~{0} мин", workoutMin(alt))}</b><small>{alt.title}</small></span></button>
+              ); })()}
+              <button type="button" className="sis-opt" onClick={() => { const w = soft; setSoft(null); go(w); }}><i><Ic e="✦" /></i><span><b>{_t("Как обычно")}</b><small>{soft.title}</small></span></button>
+              <p className="sis-lock">{_t("Видишь только ты. В «Спорте» круга это обычная тренировка.")}</p>
+            </div>
+          </>
+        )}
         {own && <OwnSheet h={h} today={today} sport={sport} onClose={() => setOwn(false)} onSave={(day, e) => { addEntry(day, e); setOwn(false); }} />}
       </div>
     );
@@ -151,14 +190,14 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Здоровье")}</b><small>{_t("«Твоё тело имеет на тебя право» (аль-Бухари)")}</small></div>
-        {onFood && <div className="fsw"><button type="button" aria-pressed="true">{_t("Здоровье")}</button><button type="button" onClick={onFood}>{_t("Питание")}</button></div>}
+        <ShareBtn spec={workoutSpec()} label="" cls="svt-sh sess-sh" aria={_t("Поделиться")} />
       </div>
       <div className="h-wrap">
         {inRamadan(today) && (
           <div className="h-card fast-card">
-            <b>{_t("🌙 Рамадан")}</b>
+            <b><IcT t={_t("🌙 Рамадан")} /></b>
             <small>{_t("Воду пей между ифтаром и сухуром: 2 стакана на ифтаре, 2 после Магриба, 2 после таравиха, 2 на сухуре. Тренировку делай через 1–2 часа после ифтара и легче обычного. Короткую зарядку после Фаджра можно оставить.")}</small>
           </div>
         )}
@@ -177,7 +216,7 @@ export function Health({ state, update, today, habitName, onExit, onFinish, onFo
           <div className="glasses" style={{ gridTemplateColumns: `repeat(${Math.min(h.waterGoal, 8)}, 1fr)` }}>
             {Array.from({ length: h.waterGoal }, (_, i) => (
               <button type="button" key={i} aria-label={_t("Стакан {0}", i + 1)} aria-pressed={i < water}
-                onClick={() => update((s) => patchHealth(s, (x) => ({ water: { ...x.water, [today]: i < (x.water[today] ?? 0) ? i : i + 1 } })))} />
+                onClick={() => { if (i >= water) track('health', 'water'); update((s) => patchHealth(s, (x) => ({ water: { ...x.water, [today]: i < (x.water[today] ?? 0) ? i : i + 1 } }))); }} />
             ))}
           </div>
         </div>
@@ -227,7 +266,7 @@ function entryLine(e: WEntry, sport: { kg?: number } | null) {
   return bits.join(' · ');
 }
 
-function OwnSheet({ h, today, sport, onClose, onSave }: { h: HealthState; today: string; sport: { kg?: number } | null; onClose: () => void; onSave: (day: string, entry: string) => void }) {
+export function OwnSheet({ h, today, sport, onClose, onSave }: { h: HealthState; today: string; sport: { kg?: number } | null; onClose: () => void; onSave: (day: string, entry: string) => void }) {
   const [type, setType] = useState('');
   const [min, setMin] = useState(30);
   const [custom, setCustom] = useState('');
@@ -279,7 +318,7 @@ function OwnSheet({ h, today, sport, onClose, onSave }: { h: HealthState; today:
     </div>, document.body);
 }
 
-function WSettings({ state, h, setH }: { state: AppState; h: HealthState; setH: (fn: (x: HealthState) => Partial<HealthState>) => void }) {
+export function WSettings({ state, h, setH }: { state: AppState; h: HealthState; setH: (fn: (x: HealthState) => Partial<HealthState>) => void }) {
   const goal = wGoal(h), sound = wSound(h), voice = wVoice(h), rem = h.wrem ?? 'none';
   const pushOn = Boolean(state.settings.reminders?.on);
   return (
@@ -319,7 +358,7 @@ function nextFastLabel(today: string) {
 }
 const fmtDay = (k: string) => { const d = fromKey(k); return `${WD[d.getDay()]} ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
-function Sleep({ state, update, today, bedAt, wakeAt, fajr }: { state: AppState; update: Props['update']; today: string; bedAt: Date; wakeAt: Date; fajr: Date }) {
+export function Sleep({ state, update, today, bedAt, wakeAt, fajr }: { state: AppState; update: Props['update']; today: string; bedAt: Date; wakeAt: Date; fajr: Date }) {
   const h = health(state);
   const prev = h.sleep[today];
   const [bed, setBed] = useState(prev?.bed ?? '23:00');
@@ -498,10 +537,57 @@ function useQuiet() {
   }, []);
 }
 
-function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
-  w: Workout; h: HealthState; today: string; habitName?: string;
+/** Exercise photo: start → end frames crossfade while `run`; one frame = a hold. */
+function WkPic({ id, g, run, cls }: { id?: string; g: PicG; run: boolean; cls?: string }) {
+  const fr = frames(id, g);
+  const [k, setK] = useState(0);
+  const n = fr?.urls.length ?? 0;
+  useEffect(() => { setK(0); }, [id, g]);
+  useEffect(() => {
+    if (!run || n < 2) return;
+    const t = setInterval(() => setK((x) => (x + 1) % n), 1500);
+    return () => clearInterval(t);
+  }, [run, n, id]);
+  if (!fr) return null;
+  const cap = PICS[id!].cap;
+  return (
+    <div className={`wk-pic ${cls ?? ''}`}>
+      {fr.urls.map((u, i) => <img key={u} src={u} alt={i === 0 ? cap[0] : ''} className={i === k ? 'on' : ''} decoding="async" />)}
+      <div className="wk-pcap">{cap.map((c, i) => <i key={i} className={i === k ? 'on' : ''}>{n > 1 ? `${i + 1} · ` : ''}{c}</i>)}</div>
+    </div>
+  );
+}
+
+/** «Как правильно»: both frames, 3 steps, 2 common mistakes, easier / harder. */
+function HowTo({ id, name, g, onClose }: { id: string; name: string; g: PicG; onClose: () => void }) {
+  const p = PICS[id];
+  const fr = frames(id, g);
+  if (!p || !fr) return null;
+  return createPortal(
+    <div className="wk-how-dim" onClick={onClose}>
+      <div className="wk-how" role="dialog" aria-label={_t("Как правильно")} onClick={(e) => e.stopPropagation()}>
+        <div className="wk-how-grab" />
+        <h3>{name}</h3>
+        <div className={`wk-how-pair n${fr.urls.length}`}>{fr.urls.map((u, i) => <div key={u}><img src={u} alt={p.cap[i]} /><i>{fr.urls.length > 1 ? `${i + 1} · ` : ''}{p.cap[i]}</i></div>)}</div>
+        <ol>{p.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+        <b className="wk-how-h">{_t("Частые ошибки")}</b>
+        <ul className="wk-how-err">{p.errs.map((t) => <li key={t}>{t}</li>)}</ul>
+        <div className="wk-how-lvl"><span><b>{_t("Легче")}</b>{p.easy}</span><span><b>{_t("Сложнее")}</b>{p.hard}</span></div>
+        <button type="button" className="gold-btn" onClick={onClose}>{_t("Понятно")}</button>
+      </div>
+    </div>, document.body);
+}
+
+export function Runner({ state, w, h, g0, today, habitName, onClose, onSound, onSave, onDone, onRate, after }: {
+  state: AppState;
+  w: Workout; h: HealthState; g0: PicG; today: string; habitName?: string;
   onClose: () => void; onSound: (v: Sound) => void; onSave: (min: number) => void; onDone: (m: Mark | null) => void;
+  /** «Личный тренер»: «Как прошло?» on the finish screen; the plan adapts to the answer. */
+  onRate?: (r: 1 | 2 | 3 | 4) => void;
+  /** A line under the numbers on the finish screen (what comes next, kcal into «Питание»). */
+  after?: ReactNode;
 }) {
+  const [rated, setRated] = useState<number | null>(null);
   const steps: Step[] = Array.from({ length: w.rounds }, (_, r) => w.ex.flatMap((e, i) => {
     const s: Step[] = [{ kind: 'work', e, r }];
     const last = r === w.rounds - 1 && i === w.ex.length - 1;
@@ -515,6 +601,10 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
   const [paused, setPaused] = useState(false);
   const [said, setSaid] = useState('');
   const [mins, setMins] = useState(0);
+  const [g, setG] = useState<PicG>(w.sis ? 'f' : g0);
+  const [how, setHow] = useState<string | null>(null);
+  const howPaused = useRef(false);
+  const both = !w.sis && w.ex.some((e) => hasBoth(e.p));
   const endAt = useRef(0);
   const spent = useRef(0);
   const lastBeep = useRef(-1);
@@ -592,15 +682,20 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
   const wn = weekCount(h, today), goal = wGoal(h), streak = wStreak(h, today);
   const C = 2 * Math.PI * 110;
   return (
-    <div className="sess wk-run">
+    <div className={`sess wk-run${step && frames(step.e.p, g) ? ' has-pic' : ''}`}>
       <div className="sess-top">
-        <button type="button" className="icon-btn light" onClick={onClose} aria-label={_t("Выйти")}>✕</button>
-        <div><b>{w.title}</b><small>{finished ? _t("Готово") : idx < 0 ? w.sub : _t("{0} · {1} из {2}", step.kind === 'work' ? _t("Упражнение") : _t("Отдых"), Math.min(workNo(idx), total), total)}</small></div>
-        {!finished && <button type="button" className="wk-snd" onClick={() => { init(); const v = nextSound[sound]; onSound(v); if (v === 'off' || v === 'beep') { try { speechSynthesis.cancel(); } catch { /* */ } } }} aria-label={_t("Звук")}>{soundLabel[sound]}</button>}
+        <button type="button" className="icon-btn light" onClick={onClose} aria-label={_t("Выйти")}><Ic e="✕" /></button>
+        <div className="wk-tt"><b>{w.title}</b><small>{finished ? _t("Готово") : idx < 0 ? w.sub : _t("{0} · {1} из {2}", step.kind === 'work' ? _t("Упражнение") : _t("Отдых"), Math.min(workNo(idx), total), total)}</small></div>
+        {!finished && <div className="wk-tools">
+        {both && !finished && <div className="wk-gsw" role="group" aria-label={_t("Чьи фото")}>{(['m', 'f'] as const).map((x) => <button key={x} type="button" className={g === x ? 'on' : ''} onClick={() => { setG(x); setPicG(x); }}>{x === 'm' ? _t("Брат") : _t("Сестра")}</button>)}</div>}
+        {!finished && <button type="button" className="wk-snd" onClick={() => { init(); const v = nextSound[sound]; onSound(v); if (v === 'off' || v === 'beep') { try { speechSynthesis.cancel(); } catch { /* */ } } }} aria-label={_t("Звук")}><IcT t={soundLabel[sound]} /></button>}
+        </div>}
       </div>
       {idx < 0 ? (
         <>
-          <ol className="w-list">{w.ex.map((e) => <li key={e.n}><b>{e.n}</b> <small>{_tj("{0} сек", e.sec)}</small><br /><small>{e.hint}</small></li>)}</ol>
+          <ol className="w-list wk-list">{w.ex.map((e) => { const fr = frames(e.p, g); return (
+            <li key={e.n}>{fr && <button type="button" className="wk-thumb" onClick={() => setHow(e.p!)} aria-label={_t("Как правильно")}><img src={fr.urls[fr.urls.length - 1]} alt="" loading="lazy" /></button>}
+              <div><b>{e.n}</b> <small>{_tj("{0} сек", e.sec)}</small><br /><small>{e.hint}</small></div></li>); })}</ol>
           <button type="button" className="gold-btn" onClick={() => { init(); go(0); }}>{_t("Начать")}</button>
           <small className="wk-foot">{sound === 'voice' ? _t("Таймер будет говорить, что делать, и пищать «3, 2, 1».") : sound === 'beep' ? _t("Таймер будет пищать «3, 2, 1» в конце каждого упражнения.") : _t("Звук выключен, только вибрация.")}</small>
         </>
@@ -613,6 +708,19 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
             <span><b>{_tj("{0} из {1}", wn, goal)}</b><small>{_t("на этой неделе")}</small></span>
             <span><b>{streak}</b><small>{_t("недель подряд")}</small></span>
           </div>
+          {onRate && (
+            <div className="wk-rate">
+              <b>{_t("Как прошло?")}</b>
+              <div className="wk-chips">
+                {([[1, _t("Легко")], [2, _t("Нормально")], [3, _t("Тяжело")], [4, _t("Что-то болело")]] as const).map(([r, l]) => <button type="button" key={r} aria-pressed={rated === r} onClick={() => { setRated(r); onRate(r); }}>{l}</button>)}
+              </div>
+              {rated && <small>{rated === 1 ? _t("В следующий раз чуть больше.") : rated === 3 ? _t("В следующий раз чуть легче.") : rated === 4 ? _t("Два дня будут мягкими. Если боль не проходит, покажись врачу.") : _t("Так и держим.")}</small>}
+            </div>
+          )}
+          {after}
+          {wn > 0 && <ResultShare id="workout" tag="res" title={_t("Поделиться тренировкой")} sub={_t("Карточка с твоей неделей и ссылка «Попробуй сам»")}
+            card={{ kick: _t("Тренировка"), h: _tj("{0} из {1} на этой неделе", wn, goal), p: _t("12 минут дома, таймер и голос") }} adv={_t("тренировка дня")} spec={workoutResSpec(wn, goal)} />}
+          {isCloud && <div className="wk-tg"><TgStart k="workout" state={state} today={today} /></div>}
           <blockquote className="wk-quote">{_t("Сильный верующий лучше и любимее Аллахом, чем слабый, но в каждом из них благо.")}<small>{_t("Муслим, 2664")}</small></blockquote>
           {habitName ? (
             <div className="wk-fbtns">
@@ -623,10 +731,12 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
         </div>
       ) : (
         <>
+          <WkPic id={step.e.p} g={g} run={step.kind === 'work' && !paused} cls={step.kind === 'rest' ? 'rest' : ''} />
           <div className="w-now">
             <small>{step.kind === 'rest' ? _t("Отдых. Дальше:") : w.rounds > 1 ? _t("Круг {0}", step.r + 1) : ''}</small>
             <b>{step.e.n}</b>
             <span>{step.e.hint}</span>
+            {step.e.p && PICS[step.e.p] && <button type="button" className="wk-howbtn" onClick={() => { howPaused.current = !paused; if (!paused) { try { speechSynthesis.cancel(); } catch { /* */ } setPaused(true); } setHow(step.e.p!); }}>{_t("Как правильно ›")}</button>}
           </div>
           <div className="dial">
             <svg viewBox="0 0 240 240">
@@ -637,7 +747,7 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
             <span>{left}</span>
           </div>
           <div className="wk-321" aria-hidden="true">{[3, 2, 1].map((n) => <i key={n} className={left <= 3 && left >= n ? 'on' : ''}>{n}</i>)}</div>
-          {sound === 'voice' && said && <p className="wk-said">🔊 «{said}»</p>}
+          {sound === 'voice' && said && <p className="wk-said"><Ic e="🔊" cls="lead" />«{said}»</p>}
           <div className="row2 wk-ctl">
             <button type="button" onClick={back}>{_t("‹ Назад")}</button>
             <button type="button" onClick={() => { if (paused) endAt.current = Date.now() + left * 1000; else { try { speechSynthesis.cancel(); } catch { /* */ } } setPaused(!paused); }}>{paused ? _t("Продолжить") : _t("Пауза")}</button>
@@ -646,6 +756,10 @@ function Runner({ w, h, today, habitName, onClose, onSound, onSave, onDone }: {
           {lockOk && <small className="wk-foot">{_t("Экран не гаснет, пока идёт тренировка")}</small>}
         </>
       )}
+      {how && <HowTo id={how} g={g} name={w.ex.find((e) => e.p === how)?.n ?? ''} onClose={() => {
+        setHow(null);
+        if (howPaused.current) { howPaused.current = false; endAt.current = Date.now() + left * 1000; setPaused(false); }
+      }} />}
     </div>
   );
 }

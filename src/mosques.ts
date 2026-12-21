@@ -1,9 +1,14 @@
 import type { Anchor, AppState } from './types';
 import { distanceKm } from './safar';
 import { _t, LOC } from './i18n';
+import { type Period, googleMosques, hasGmaps } from './gmaps';
 
-/** A mosque or prayer room found in OpenStreetMap. */
-export interface Mosque { id: string; name: string; lat: number; lng: number; kind: 'mosque' | 'musalla'; addr?: string }
+/** A mosque or prayer room, from Google Places and/or OpenStreetMap. */
+export interface Mosque {
+  id: string; name: string; lat: number; lng: number; kind: 'mosque' | 'musalla'; addr?: string;
+  /** Google Places id: rating, hours, phone and photo come from Google. */
+  gid?: string; rating?: number; nRating?: number; phone?: string; hours?: Period[];
+}
 
 /** The person's own mosque, kept in the app state: jamaat times are typed in by hand. */
 export interface MyMosque extends Mosque {
@@ -25,7 +30,8 @@ export interface Pos { lat: number; lng: number; at: number }
 
 // Position and search results stay on this phone (localStorage), never in the synced state.
 const POS_KEY = 'lm_pos';
-const CACHE_KEY = 'lm_mosques';
+// v2: Google + OpenStreetMap merged (04.12); older OSM-only lists are searched again.
+const CACHE_KEY = 'lm_mosques2';
 const HIDE_KEY = 'lm_mcard_hide';
 
 const read = <T,>(k: string): T | null => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; } };
@@ -57,7 +63,9 @@ const grid = (x: number) => Math.round(x * 100) / 100;
 const RADIUS_M = 3000;
 const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 
-interface Cache { lat: number; lng: number; at: number; list: Mosque[] }
+interface Cache { lat: number; lng: number; at: number; list: Mosque[]; g?: boolean }
+/** A list without Google (it did not answer) is kept for an hour only, then Google is asked again. */
+const fresh = (c: Cache) => Date.now() - c.at < (c.g || !hasGmaps() ? 7 * 864e5 : 3600e3);
 
 function parse(els: any[]): Mosque[] {
   const out: Mosque[] = [];
@@ -74,11 +82,8 @@ function parse(els: any[]): Mosque[] {
   return out;
 }
 
-/** Mosques around a point, from OpenStreetMap. Cached on the phone for a week per ~1 km square. */
-export async function findMosques(at: { lat: number; lng: number }, fresh = false): Promise<Mosque[]> {
-  const gl = grid(at.lat), gg = grid(at.lng);
-  const c = read<Cache>(CACHE_KEY);
-  if (!fresh && c && c.lat === gl && c.lng === gg && Date.now() - c.at < 7 * 864e5) return c.list;
+/** Mosques around a point, from OpenStreetMap. */
+async function osmMosques(gl: number, gg: number): Promise<Mosque[]> {
   // A little wider than the radius, so rounding the point never hides a mosque that is really within 3 km.
   const q = `[out:json][timeout:20];nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${RADIUS_M + 800},${gl},${gg});out center tags 80;`;
   let err: unknown = null;
@@ -90,18 +95,38 @@ export async function findMosques(at: { lat: number; lng: number }, fresh = fals
       clearTimeout(timer);
       if (!r.ok) throw new Error(String(r.status));
       const j = await r.json();
-      const list = parse(j.elements);
-      write(CACHE_KEY, { lat: gl, lng: gg, at: Date.now(), list } satisfies Cache);
-      return list;
+      return parse(j.elements);
     } catch (e) { err = e; }
   }
   throw err ?? new Error('overpass');
 }
 
+/** Google first (rating, hours, phone); OpenStreetMap adds prayer rooms and anything Google does not know. */
+export function mergeMosques(g: Mosque[], o: Mosque[]): Mosque[] {
+  const extra = o.filter((m) => !g.some((x) => distanceKm(x, m) < 0.08 || (m.name && x.name && x.name.toLowerCase() === m.name.toLowerCase() && distanceKm(x, m) < 0.3)));
+  return [...g, ...extra];
+}
+
+/** Mosques around a point. Cached on the phone for a week per ~1 km square, so Google is asked rarely. */
+export async function findMosques(at: { lat: number; lng: number }, again = false): Promise<Mosque[]> {
+  const gl = grid(at.lat), gg = grid(at.lng);
+  const c = read<Cache>(CACHE_KEY);
+  if (!again && c && c.lat === gl && c.lng === gg && fresh(c)) return c.list;
+  const [g, o] = await Promise.allSettled([
+    hasGmaps() ? googleMosques({ lat: gl, lng: gg }, RADIUS_M + 800) : Promise.reject(new Error('no key')),
+    osmMosques(gl, gg),
+  ]);
+  if (g.status === 'rejected' && o.status === 'rejected') throw o.reason;
+  const gl2: Mosque[] = g.status === 'fulfilled' ? g.value.map((p) => ({ ...p, id: `g/${p.gid}`, kind: 'mosque' as const })) : [];
+  const list = mergeMosques(gl2, o.status === 'fulfilled' ? o.value : []);
+  write(CACHE_KEY, { lat: gl, lng: gg, at: Date.now(), list, g: g.status === 'fulfilled' } satisfies Cache);
+  return list;
+}
+
 /** The last search, if it was made around this point (within ~1.5 km). */
 export function cachedNear(at: { lat: number; lng: number }): Mosque[] | null {
   const c = read<Cache>(CACHE_KEY);
-  if (!c || Date.now() - c.at > 7 * 864e5) return null;
+  if (!c || !fresh(c)) return null;
   return distanceKm(c, at) < 1.5 ? c.list : null;
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { _t } from './i18n';
+import { founderPro } from './founders';
 
 // Living Muslim plans: 7 days of Pro from the first day in the app, then Free with «по 3»:
 // 3 habits, 3 circles, 3 goals, 3 books, 3 video courses. Everything about worship stays free for ever.
@@ -9,8 +10,9 @@ export const TRIAL_DAYS = 7;
 /** The tariff (7-day Pro countdown, reminder sheets, Free «по 3»). Off since 18.11.2026 (Nasim: «нам нужны пользователи»):
  *  everything is open, no countdown, no Pro row. When switching back on, start a fresh trial for everyone (see read()). */
 export const LIMITS_ON = false;
-export const FREE = { habits: 3, circles: 3, goals: 3, books: 3, courses: 3, quits: 1 } as const;
-export const PRO = { habits: 5, circles: 20, goals: 5, books: 100, courses: 100, quits: 3 } as const;
+export const FREE = { habits: 3, circles: 3, goals: 3, books: 3, courses: 3, quits: 1, aiChapters: 3 } as const;
+/** aiChapters: AI retellings of book chapters per month (Книги → «С пересказом ИИ»). */
+export const PRO = { habits: 5, circles: 20, goals: 5, books: 100, courses: 100, quits: 3, aiChapters: 30 } as const;
 export type LimitKey = keyof typeof FREE;
 /** 19.11.2026 Nasim: while the tariff is off, habits, goals and habits to quit have no cap.
  *  Past ADVISED we only show a gentle note that more than five is hard to keep. */
@@ -62,6 +64,8 @@ export interface PlanInfo {
   owner: boolean;        // the app's owner (email in lm_admins): everything open, no tariff at all
   gift: boolean;         // a year of Pro as a gift for a new Muslim
   giftEnds: Date | null;
+  founder: boolean;      // Pro from «Круг основателей» (own level or a gift code), given by the server
+  founderUntil: Date | null; // null with forever
 }
 // The owner (lm_is_admin said yes for the signed-in email) never sees a tariff. Cleared on sign-out.
 const OWNER = 'lm.owner';
@@ -81,8 +85,9 @@ export function planInfo(now = Date.now()): PlanInfo {
   const early = Boolean(s.early);
   const giftEnds = s.gift ? new Date(s.gift + GIFT_DAYS * DAY) : null;
   const gift = Boolean(giftEnds && giftEnds.getTime() > now);
-  const pro = owner || trial || early || gift || !LIMITS_ON;
-  return { owner, gift, giftEnds, pro, trial: trial && !owner && !gift && LIMITS_ON, early, day: Math.floor((now - s.trial) / DAY) + 1, msLeft, daysLeft: Math.ceil(msLeft / DAY), ends, limits: SOFT ? { ...OPEN } : pro ? { ...PRO } : { ...FREE } };
+  const fp = founderPro(now);
+  const pro = owner || trial || early || gift || fp.on || !LIMITS_ON;
+  return { owner, gift, giftEnds, founder: fp.on, founderUntil: fp.until, pro, trial: trial && !owner && !gift && !fp.on && LIMITS_ON, early, day: Math.floor((now - s.trial) / DAY) + 1, msLeft, daysLeft: Math.ceil(msLeft / DAY), ends, limits: SOFT ? { ...OPEN } : pro ? { ...PRO } : { ...FREE } };
 }
 export const limitOf = (k: LimitKey) => planInfo().limits[k];
 export function usePlan(): PlanInfo {
@@ -105,7 +110,7 @@ export function giveGift() { if (!get().gift) set({ gift: Date.now() }); }
 /** Reminder sheets on day 5, day 7 and the first day after the trial; each shown once. */
 export function dueSheet(): 5 | 7 | 8 | null {
   const p = planInfo();
-  if (p.owner || p.early || p.gift || !LIMITS_ON) return null;
+  if (p.owner || p.early || p.gift || p.founder || !LIMITS_ON) return null;
   const seen = get().seen ?? [];
   const d = p.trial ? p.day : 8;
   for (const k of [8, 7, 5] as const) if (d >= k && !seen.includes(k)) return k;
@@ -120,6 +125,7 @@ export const LIMIT_RU: Record<LimitKey, [string, string]> = {
   books: [_t("книги в библиотеке"), _t("книги")],
   courses: [_t("видеокурсы"), _t("видеокурса")],
   quits: [_t("привычки, которые оставляешь"), _t("привычка, которую оставляешь")],
+  aiChapters: [_t("пересказы глав ИИ в месяц"), _t("пересказа")],
 };
 
 /** Opens the Pro screen from anywhere (App listens). */
@@ -127,7 +133,7 @@ export const PRO_EVENT = 'lm:pro';
 export function openPro() { try { window.dispatchEvent(new Event(PRO_EVENT)); } catch { /* */ } }
 
 /** Invite a friend: the plain landing link, no rewards. ref=share shows up in the owner's analytics. */
-export const SHARE_URL = 'https://living-muslim.vercel.app/?ref=share';
+export const SHARE_URL = 'https://living-muslim.app/?ref=share';
 export async function inviteFriend(): Promise<'shared' | 'copied' | 'cancel'> {
   const text = LIMITS_ON ? _t("Я держу намазы и привычки в Living Muslim, а братья в круге помогают не бросать. Попробуй, первые 7 дней Pro бесплатно:") : _t("Я держу намазы и привычки в Living Muslim, а братья в круге помогают не бросать. Попробуй:");
   try {

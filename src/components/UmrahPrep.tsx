@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IcT } from './LIcon';
 import type { AppState, UmrahState } from '../types';
 import { STEPS } from '../umrah/guide';
 import { umrahOf } from './Umrah';
@@ -30,7 +31,7 @@ export function WalkPlan({ state, update, today, left, compact }: Props) {
       <div className="pp-top"><b>{_tj("Тренировка ходьбы · неделя {0} из 4", wk + 1)}</b><small>{_tj("{0} из 7 дней", week)}</small></div>
       <div className="pp-dots">{Array.from({ length: 7 }, (_, i) => <i key={i} data-on={i < week} />)}</div>
       {!compact && <small className="pp-tip">{WEEKS[wk].tip}</small>}
-      <button type="button" className={`pp-btn${done ? ' on' : ''}`} onClick={mark}>{done ? _t("✓ Сегодня {0} шагов пройдено", WEEKS[wk].steps.toLocaleString(LOC)) : _t("Прошёл сегодня {0} шагов", WEEKS[wk].steps.toLocaleString(LOC))}</button>
+      <button type="button" className={`pp-btn${done ? ' on' : ''}`} onClick={mark}><IcT t={done ? _t("✓ Сегодня {0} шагов пройдено", WEEKS[wk].steps.toLocaleString(LOC)) : _t("Прошёл сегодня {0} шагов", WEEKS[wk].steps.toLocaleString(LOC))} /></button>
     </div>
   );
 }

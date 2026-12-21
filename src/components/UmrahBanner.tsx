@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { UmrahApi, UStatus } from '../umrahCircle';
 import type { CircleApi } from '../circle';
 import type { HubTab } from './UmrahHub';
@@ -77,7 +78,7 @@ export function UmrahBanner({ api, names, reacts, today, family, myReady, unread
         <b>{_tj("{0} сейчас в Мекке", there.map(nm).join(', '))}</b>
         {faces(there)}
         <p>{_t("Попроси дуа у Каабы: паломники увидят твою просьбу там.")}</p>
-        {sent || mine.length ? <small className="ub-ok">{_tj("🤲 Твоих просьб: {0}. Они увидят их у Каабы", mine.length)}</small> : null}
+        {sent || mine.length ? <small className="ub-ok"><IcT t={_tj("🤲 Твоих просьб: {0}. Они увидят их у Каабы", mine.length)} /></small> : null}
         <div className="ub-ask">
           <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={_t("Сделайте дуа за…")} maxLength={200} />
           <button type="button" disabled={!ask.trim()} onClick={() => { api.setDuas(now, [...mine, ask.trim()]); setAsk(''); setSent(true); }}>{_t("Попросить")}</button>
@@ -124,7 +125,7 @@ export function UmrahBanner({ api, names, reacts, today, family, myReady, unread
     const answer = (s: UStatus) => { api.respond(open, { s, ready: myReady }); onEvent(open, s === 'go' ? _t("едет") : _t("пока думает")); if (s === 'go') onOpen('trip'); };
     return (
       <div className="ub">
-        {!calledTo && <button type="button" className="ub-x" onClick={hide} aria-label={_t("Скрыть на месяц")}>✕</button>}
+        {!calledTo && <button type="button" className="ub-x" onClick={hide} aria-label={_t("Скрыть на месяц")}><Ic e="✕" /></button>}
         <em>{calledTo ? _t("Умра · тебя позвали") : _t("Умра")}</em>
         <b>{calledTo ? _tj("{0} зовёт тебя на умру", nm(calledTo.c)) : _tj("{0} собирает умру", nm(open))}</b>
         <p>{_tj("«{0}» · {1}{2} · едут {3}", t.title, t.month, t.city ? _t(" · из {0}", t.city) : '', g.length)}</p>
@@ -144,7 +145,7 @@ export function UmrahBanner({ api, names, reacts, today, family, myReady, unread
     : _t("Группой без агентства обычно дешевле пакета на 15–30%, и вы вместе с первого шага до Каабы.");
   return (
     <div className="ub">
-      <button type="button" className="ub-x" onClick={hide} aria-label={_t("Скрыть на месяц")}>✕</button>
+      <button type="button" className="ub-x" onClick={hide} aria-label={_t("Скрыть на месяц")}><Ic e="✕" /></button>
       <em>{_t("Умра")}</em>
       <b>{family ? _t("Умра всей семьёй") : _t("Поехать на умру вместе с братьями")}</b>
       <p>{line}</p>

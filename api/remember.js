@@ -1,15 +1,16 @@
 // «Память помощника»: the phone sends the current memory note and the chat messages that are about to leave
 // the conversation window; a small model folds what matters into the note and sends it back.
 // The note lives on the phone (Профиль → Помощник), the server stores nothing.
-import Anthropic from '@anthropic-ai/sdk';
+import { aiClient } from './_aicost.js';
 import { logUsage } from './_route.js';
+import { take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const MODEL = 'claude-haiku-5-5';
 const MEMORY_MAX = 3000;
 
-const client = new Anthropic();
+const client = aiClient('remember'); // counted for «Оплаты» (api/_aicost.js)
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 async function who(token) {
@@ -44,6 +45,7 @@ export default async function handler(req, res) {
   const user = await who(token).catch(() => undefined);
   if (user === undefined) return res.status(502).json({ error: 'auth' });
   if (!user) return res.status(401).json({ error: 'signin' });
+  if (!(await take('remember', user.id))) return res.status(429).json({ error: 'limit' });
 
   const memory = str(b.memory, MEMORY_MAX + 500).trim();
   const lines = (Array.isArray(b.messages) ? b.messages : []).slice(-60)

@@ -1,7 +1,7 @@
 // Picture cards to send to WhatsApp, Telegram or stories: drawn on a canvas, shared as a PNG with a short text.
 // Only what the person chose to share goes on a card: no private habits, no amounts, no names of other people.
 
-export const SITE = 'living-muslim.vercel.app';
+export const SITE = 'living-muslim.app';
 const W = 1080, H = 1350;
 
 export interface CardSpec {

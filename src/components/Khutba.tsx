@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { ShareBtn } from './SvcShare';
+import { khutbaSpec } from './SvcSpecs';
+import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState, Habit } from '../types';
 import { _t, LANG } from '../i18n';
 import { uid } from '../store';
@@ -8,6 +11,7 @@ import {
   ayahFor, hear, keepAwake, kh, rate, SPEECH, summarise, translate,
   type HearStatus, type Hearing, type KFrom, type KLine, type KTerm, type KTo, type KhutbaRec, type Summary,
 } from '../khutba';
+import { useSec } from '../usage';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 
@@ -30,7 +34,7 @@ const isAnchor = (v: unknown): v is Anchor => ['fajr', 'dhuhr', 'asr', 'maghrib'
 export function KhutbaCard({ onOpen, onHide }: { onOpen: () => void; onHide: () => void }) {
   return (
     <div className="kh-card">
-      <button type="button" className="kh-card-x" aria-label={_t("Скрыть до следующей пятницы")} onClick={onHide}>✕</button>
+      <button type="button" className="kh-card-x" aria-label={_t("Скрыть до следующей пятницы")} onClick={onHide}><Ic e="✕" /></button>
       <div className="kh-k">{_t("Джума сегодня")}</div>
       <b>{_t("Не понимаете хутбу на арабском?")}</b>
       <p>{_t("Телефон послушает имама и покажет перевод текстом на экране")}</p>
@@ -39,7 +43,14 @@ export function KhutbaCard({ onOpen, onHide }: { onOpen: () => void; onHide: () 
   );
 }
 
-export function Khutba({ state, update, today, onClose }: { state: AppState; update: Update; today: string; onClose: () => void }) {
+export function Khutba({ state, update, today, onClose, page, gate }: {
+  state: AppState; update: Update; today: string; onClose: () => void;
+  /** On the khutba's own page (/khutba): no exit button on the first screen. */
+  page?: boolean;
+  /** Before listening: false when the person has to sign in first (the translation uses AI). */
+  gate?: () => boolean;
+}) {
+  useSec('khutba');
   const k = kh(state);
   const [stage, setStage] = useState<'setup' | 'live' | 'end' | 'saved'>('setup');
   const [from, setFrom] = useState<KFrom>(k.from ?? 'ar');
@@ -48,24 +59,26 @@ export function Khutba({ state, update, today, onClose }: { state: AppState; upd
   const [open, setOpen] = useState<KhutbaRec | null>(null);
 
   const start = () => {
+    if (gate && !gate()) return;
     update((s) => ({ ...s, khutba: { ...kh(s), from, to } }));
     setStage('live');
   };
 
   if (stage === 'live') {
     return <Live state={state} update={update} from={from} to={to} setFrom={setFrom}
-      onEnd={(lines, mins) => { setResult({ lines, mins }); setStage('end'); }} onClose={onClose} />;
+      onEnd={(lines, mins) => { setResult({ lines, mins }); setStage('end'); }} onClose={page ? () => setStage('setup') : onClose} />;
   }
   if (stage === 'end' && result) {
-    return <End state={state} update={update} today={today} from={from} to={to} lines={result.lines} mins={result.mins} onClose={onClose} />;
+    return <End state={state} update={update} today={today} from={from} to={to} lines={result.lines} mins={result.mins} onClose={page ? () => setStage('setup') : onClose} />;
   }
   if (stage === 'saved' && open) return <Saved rec={open} onBack={() => { setOpen(null); setStage('setup'); }} />;
 
   return (
     <div className="sess light-sess kh-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+        {!page && <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>}
         <div><b>{_t("Перевод хутбы")}</b><small>{_t("Хутба, уроки и лекции")}</small></div>
+        {!page && <ShareBtn spec={khutbaSpec()} label="" cls="svt-sh sess-sh" aria={_t("Поделиться")} />}
       </div>
       <div className="kh-setup">
         <div className="kh-mih">
@@ -234,7 +247,7 @@ function Live({ state, update, from, to, setFrom, onEnd, onClose }: {
         <span className={`kh-dot${paused ? ' p' : quiet ? ' q' : ''}`} />
         <span>{paused ? _t("Пауза") : status === 'denied' ? _t("Нет доступа к микрофону") : quiet ? _t("Слышно плохо") : _t("Слушаю · отставание ~3 с")}</span>
         <span className={`kh-lvl${!paused && Date.now() - heardAt < 2500 ? ' on' : ''}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
-        <button type="button" className="kh-x" onClick={() => { h.current?.stop(); onClose(); }} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="kh-x" onClick={() => { h.current?.stop(); onClose(); }} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
       </div>
       <div className="kh-title">
         <b>{_t("Хутба · {0} мин", mins)}</b>
@@ -326,7 +339,7 @@ function End({ state, update, today, from, to, lines, mins, onClose }: {
     setHabitDone(true);
   };
   const share = async () => {
-    const body = [_t("Хутба {0}", dayLabel(today)), ...(points.length ? points.map((p, i) => `${i + 1}. ${p}`) : text.slice(0, 12))].join('\n') + '\n\nLiving Muslim · living-muslim.vercel.app';
+    const body = [_t("Хутба {0}", dayLabel(today)), ...(points.length ? points.map((p, i) => `${i + 1}. ${p}`) : text.slice(0, 12))].join('\n') + '\n\nLiving Muslim · living-muslim.app';
     try {
       if (navigator.share) { await navigator.share({ text: body }); return; }
     } catch { return; }
@@ -336,7 +349,7 @@ function End({ state, update, today, from, to, lines, mins, onClose }: {
   return (
     <div className="sess light-sess kh-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{_t("Хутба завершена · {0} мин", mins)}</b><small>{code(from)} → {codeTo(to)}</small></div>
       </div>
       <div className="kh-setup">
@@ -351,9 +364,9 @@ function End({ state, update, today, from, to, lines, mins, onClose }: {
           {sum === null && <p className="kh-muted">{text.length ? _t("Текста мало для краткого итога, но его можно сохранить.") : _t("Перевода не получилось: телефон ничего не расслышал.")}</p>}
         </div>
         <div className="kh-acts">
-          {habit && <button type="button" className="kh-start" disabled={habitDone} onClick={addHabit}>{habitDone ? _t("✓ Привычка добавлена") : _t("Сделать привычкой «{0}» после {1}", habit.action, ANCHOR_LABEL[isAnchor(habit.after_prayer) ? habit.after_prayer : 'isha'].ru)}</button>}
-          {text.length > 0 && <button type="button" className="kh-q" disabled={Boolean(savedId)} onClick={save}>{savedId ? _t("✓ Сохранено в «Мои хутбы»") : _t("Сохранить текст")}</button>}
-          {text.length > 0 && <button type="button" className="kh-q" onClick={share}>{copied ? _t("✓ Скопировано") : _t("Поделиться с кругом")}</button>}
+          {habit && <button type="button" className="kh-start" disabled={habitDone} onClick={addHabit}><IcT t={habitDone ? _t("✓ Привычка добавлена") : _t("Сделать привычкой «{0}» после {1}", habit.action, ANCHOR_LABEL[isAnchor(habit.after_prayer) ? habit.after_prayer : 'isha'].ru)} /></button>}
+          {text.length > 0 && <button type="button" className="kh-q" disabled={Boolean(savedId)} onClick={save}><IcT t={savedId ? _t("✓ Сохранено в «Мои хутбы»") : _t("Сохранить текст")} /></button>}
+          {text.length > 0 && <button type="button" className="kh-q" onClick={share}><IcT t={copied ? _t("✓ Скопировано") : _t("Поделиться с кругом")} /></button>}
         </div>
         <div className="kh-rate">
           <b>{_t("Как был перевод сегодня?")}</b>

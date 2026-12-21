@@ -1,5 +1,6 @@
 // «Путь» in a person's profile and «Что видят другие» (src/path.ts, supabase/profile-path.sql).
 import { useEffect, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { AppState, Anchor } from '../types';
 import { ANCHORS } from '../types';
 import { BLOCKS, getPath, getPathSettings, hiddenHabits, setPathSettings, syncPath, type Block, type Path, type PathSettings, type Vis } from '../path';
@@ -20,23 +21,23 @@ export function PathView({ uid, self, onSettings }: { uid: string; self: boolean
   if (empty && !self) return null;
   return (
     <div className="pa">
-      <div className="pa-h"><h4>{_t("Путь")}</h4>{self && onSettings && <button type="button" className="link-btn" onClick={onSettings}>{_t("👁 Что видят другие")}</button>}</div>
+      <div className="pa-h"><h4>{_t("Путь")}</h4>{self && onSettings && <button type="button" className="link-btn" onClick={onSettings}><IcT t={_t("👁 Что видят другие")} /></button>}</div>
       {empty && <p className="pp-empty">{_t("Пока нечего показать. Отмечай намазы и привычки, начни курс: здесь появится твой путь.")}</p>}
       {p.prayer && (
         <div className="pa-sec">
-          <div className="pa-t"><b>🕌 {_t("Намаз")}</b><small>{_t("30 дней")}</small></div>
+          <div className="pa-t"><b><Ic e="🕌" cls="lead" />{_t("Намаз")}</b><small>{_t("30 дней")}</small></div>
           <div className="pa-pr">
             <div className="pa-ring" style={{ background: `conic-gradient(var(--green-2) ${p.prayer.pct * 3.6}deg, var(--line) 0)` }}><span><b>{p.prayer.pct}%</b><small>{_t("вовремя")}</small></span></div>
             <div className="pa-bars">
               {ANCHORS.map((a) => <span key={a}><i style={{ height: `${Math.max(6, (p.prayer!.by[a] ?? 0) * 0.56)}px` }} title={`${p.prayer!.by[a] ?? 0}%`} />{PR[a]}</span>)}
             </div>
           </div>
-          {p.prayer.fajr >= 2 && <small className="pa-run">🔥 {_t("Фаджр вовремя")} <b>{_tj("{0} подряд", days(p.prayer.fajr))}</b></small>}
+          {p.prayer.fajr >= 2 && <small className="pa-run"><Ic e="🔥" cls="lead" />{_t("Фаджр вовремя")} <b>{_tj("{0} подряд", days(p.prayer.fajr))}</b></small>}
         </div>
       )}
       {p.habits?.length ? (
         <div className="pa-sec">
-          <div className="pa-t"><b>🌱 {_t("Привычки")}</b><small>{p.habits.length}</small></div>
+          <div className="pa-t"><b><Ic e="🌱" cls="lead" />{_t("Привычки")}</b><small>{p.habits.length}</small></div>
           {p.habits.map((h, i) => (
             <div key={i} className="pa-row"><span className="pa-txt">{h.t}<small>{AFTER[h.a] ?? ''}</small></span><span className="pa-n">{days(h.run)}<small>{_t("подряд")}</small></span></div>
           ))}
@@ -44,7 +45,7 @@ export function PathView({ uid, self, onSettings }: { uid: string; self: boolean
       ) : null}
       {p.study?.length ? (
         <div className="pa-sec">
-          <div className="pa-t"><b>🎓 {_t("Изучает")}</b></div>
+          <div className="pa-t"><b><Ic e="🎓" cls="lead" />{_t("Изучает")}</b></div>
           {p.study.map((x) => (
             <div key={x.k} className="pa-row"><span className="pa-txt">{x.t}<small>{x.sub}</small>{x.pct !== undefined && <i className="pa-pb"><i style={{ width: `${x.pct}%` }} /></i>}</span></div>
           ))}
@@ -52,7 +53,7 @@ export function PathView({ uid, self, onSettings }: { uid: string; self: boolean
       ) : null}
       {p.deeds && (
         <div className="pa-sec">
-          <div className="pa-t"><b>✨ {_t("Благие дела")}</b><small>{monthName(p.deeds.m)}</small></div>
+          <div className="pa-t"><b><Ic e="✨" cls="lead" />{_t("Благие дела")}</b><small>{monthName(p.deeds.m)}</small></div>
           <div className="pa-tiles">
             {p.deeds.quran !== undefined && <span><b>{p.deeds.quran}%</b>{_t("хатма Корана")}</span>}
             {p.deeds.sadaqa !== undefined && <span><b>{p.deeds.sadaqa}</b>{_t("дней садаки")}</span>}
@@ -63,7 +64,7 @@ export function PathView({ uid, self, onSettings }: { uid: string; self: boolean
       )}
       {p.goals?.length ? (
         <div className="pa-sec">
-          <div className="pa-t"><b>🎯 {_t("Цели")}</b></div>
+          <div className="pa-t"><b><Ic e="🎯" cls="lead" />{_t("Цели")}</b></div>
           {p.goals.map((g, i) => <div key={i} className="pa-row"><span className="pa-txt">{g.t}<i className="pa-pb"><i style={{ width: `${g.pct}%` }} /></i></span><span className="pa-n">{g.pct}%</span></div>)}
         </div>
       ) : null}
@@ -103,9 +104,9 @@ export function PathSettingsPage({ state, update, today, onBack }: { state: AppS
   const habits = state.habits.filter((h) => h.status === 'active');
   return (
     <div className="pp pa-set">
-      <div className="pp-top"><button type="button" aria-label={_t("Назад")} onClick={onBack}>←</button><b>{_t("Что видят другие")}</b></div>
+      <div className="pp-top"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Что видят другие")}</b></div>
       <div className="pa-body">
-        <p className="pa-hint">{_t("🤲 Показывай, чтобы вдохновлять братьев, а не ради похвалы. Пропуски и ошибки не видны никому, только хорошее.")}</p>
+        <p className="pa-hint"><IcT t={_t("🤲 Показывай, чтобы вдохновлять братьев, а не ради похвалы. Пропуски и ошибки не видны никому, только хорошее.")} /></p>
         {st === undefined ? <p className="pp-load">{_t("Загружаю…")}</p> : !st ? <p className="pp-load">{_t("Не удалось загрузить. Проверь интернет.")}</p> : (
           <>
             <div className="pa-card">
@@ -125,7 +126,7 @@ export function PathSettingsPage({ state, update, today, onBack }: { state: AppS
               </div>
             )}
             <div className="pa-card">
-              <b className="pa-ct">{_t("💬 Кто может попросить написать")}</b>
+              <b className="pa-ct"><IcT t={_t("💬 Кто может попросить написать")} /></b>
               <div className="pa-vis">
                 <span>{_t("Просьбы о сообщении")}<small>{_t("ты сначала видишь, зачем пишут, и сам решаешь")}</small></span>
                 <div className="pa-three" role="radiogroup" aria-label={_t("Просьбы о сообщении")}>{VIS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={st.ask_from === v} onClick={() => pick('ask', v)}>{l}</button>)}</div>

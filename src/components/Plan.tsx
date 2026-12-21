@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IcT } from './LIcon';
 import type { AppState } from '../types';
 import { plural, addDays, dayKey } from '../dates';
 import { isCounted, wouldQueue } from '../store';
@@ -85,7 +86,7 @@ function Share() {
   return (
     <>
       <button type="button" className="ghost-btn pl-share" onClick={async () => { const r = await inviteFriend(); setMsg(r === 'copied' ? _t("Ссылка скопирована. Отправь её другу.") : r === 'shared' ? _t("Джазак Аллаху хайран. Хорошее дело передаётся.") : ''); }}>
-        {_t("🤝 Позвать друга в Living Muslim")}
+        <IcT t={_t("🤝 Позвать друга в Living Muslim")} />
       </button>
       {msg && <p className="tiny pl-msg">{msg}</p>}
     </>
@@ -183,7 +184,7 @@ export function ProGate({ k, have }: { k: LimitKey; have?: number }) {
   const n = PRO[k] >= 100 ? _t("без ограничений") : _t("до {0}", PRO[k]);
   return (
     <div className="pl-gate">
-      <b>{_tj("🔒 На тарифе Free {0}  {1}", FREE[k], LIMIT_RU[k][1])}</b>
+      <b><IcT t={_tj("🔒 На тарифе Free {0}  {1}", FREE[k], LIMIT_RU[k][1])} /></b>
       <p>{_tj("{0}В Pro {1}  {2}. Первый год со скидкой −37%: {3} в месяц.", have != null ? _t("У тебя уже {0}. ", have) : '', LIMIT_RU[k][0], n, PRICES.year.month)}</p>
       <div className="da-row">
         <button type="button" className="pri-btn" onClick={openPro}>{_t("Открыть Pro")}</button>

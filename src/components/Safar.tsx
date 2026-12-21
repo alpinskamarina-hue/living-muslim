@@ -8,7 +8,7 @@ import {
 import { prayerTimes } from '../prayer';
 import { _t, _tj } from '../i18n';
 import { CityPicker } from './CityPicker';
-import { Ic } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import type { CircleApi } from '../circle';
 import { askLive } from '../cweek';
 import { useChat } from '../chat';
@@ -17,6 +17,7 @@ import { cachedNear, findMosques, findHalal, sortNear, distLabel, wayLabel, mosq
 import { hasVoice, speak, hush } from '../speech';
 import { ramadanDay, patchR, ramadanOf } from '../ramadan';
 import { pid } from '../plans';
+import { useSec } from '../usage';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 type Tab = 'trip' | 'road' | 'masah' | 'dua' | 'near' | 'qibla';
@@ -26,6 +27,8 @@ interface Props {
   update: Update;
   today: string;
   onClose: () => void;
+  /** Opened from «Ты в N км от дома»: the place to start the trip with. */
+  at?: { name: string; lat: number; lng: number };
   circle?: CircleApi;
   joined?: boolean;
 }
@@ -35,7 +38,8 @@ const rangeOf = (t: { from: string; to: string; open?: unknown }) => (t.open || 
 const dayCount = (a: string, b: string) => Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 864e5) + 1;
 const useNow = (ms = 30000) => { const [n, setN] = useState(() => new Date()); useEffect(() => { const t = setInterval(() => setN(new Date()), ms); return () => clearInterval(t); }, [ms]); return n; };
 
-export function Safar({ state, update, today, onClose, circle, joined }: Props) {
+export function Safar({ state, update, today, onClose, at, circle, joined }: Props) {
+  useSec('safar');
   const trip = state.trip;
   const on = tripOn(state, today);
   const [tab, setTab] = useState<Tab>('trip');
@@ -46,7 +50,7 @@ export function Safar({ state, update, today, onClose, circle, joined }: Props) 
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{title}</b><small>{sub}</small></div>
       </div>
       <div className="sf-tabs" role="tablist">
@@ -55,7 +59,7 @@ export function Safar({ state, update, today, onClose, circle, joined }: Props) 
       <div className="h-wrap">
         {tab === 'trip' && (state.tripBack && !trip ? <BackView state={state} update={update} />
           : trip ? <TripView state={state} update={update} today={today} trip={trip} go={setTab} circle={circle} joined={joined} />
-            : <TripSetup state={state} update={update} today={today} />)}
+            : <TripSetup state={state} update={update} today={today} at={at} />)}
         {tab === 'road' && <RoadTab state={state} update={update} today={today} go={setTab} />}
         {tab === 'masah' && <MasahTab state={state} update={update} today={today} />}
         {tab === 'dua' && <DuaTab state={state} update={update} today={today} circle={circle} joined={joined} />}
@@ -68,8 +72,8 @@ export function Safar({ state, update, today, onClose, circle, joined }: Props) 
 
 // ───────────── Trip: setup ─────────────
 
-function TripSetup({ state, update, today }: { state: AppState; update: Update; today: string }) {
-  const [place, setPlace] = useState<{ name: string; lat: number; lng: number } | null>(null);
+function TripSetup({ state, update, today, at }: { state: AppState; update: Update; today: string; at?: { name: string; lat: number; lng: number } }) {
+  const [place, setPlace] = useState<{ name: string; lat: number; lng: number } | null>(at ?? null);
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(addDays(today, 3));
   const [stay, setStay] = useState(3);
@@ -265,7 +269,7 @@ function TripView({ state, update, today, trip, go, circle, joined }: { state: A
           <label key={c} className="chk">
             <input type="checkbox" checked={ok} onChange={() => patch({ checklist: ok ? trip.checklist.filter((x) => x !== c) : [...trip.checklist, c] })} />
             <span><b>{c}</b></span>
-            <button type="button" className="sf-x" aria-label={_t("Убрать")} onClick={(e) => { e.preventDefault(); patch({ extra: (trip.extra ?? []).filter((x) => x !== c), checklist: trip.checklist.filter((x) => x !== c) }); }}>✕</button>
+            <button type="button" className="sf-x" aria-label={_t("Убрать")} onClick={(e) => { e.preventDefault(); patch({ extra: (trip.extra ?? []).filter((x) => x !== c), checklist: trip.checklist.filter((x) => x !== c) }); }}><Ic e="✕" /></button>
           </label>
         );
       })}
@@ -510,7 +514,7 @@ function DuaTab({ state, update, today, circle, joined }: { state: AppState; upd
 function TellCircle({ code, trip, today, onTold }: { code: string; trip: Trip; today: string; onTold: () => void }) {
   const chat = useChat(code, false);
   const [busy, setBusy] = useState(false);
-  if (trip.told === today) return <small className="sf-ok">{_t("✓ Круг знает, что ты в пути")}</small>;
+  if (trip.told === today) return <small className="sf-ok"><IcT t={_t("✓ Круг знает, что ты в пути")} /></small>;
   const text = _tj("🧭 Я еду в {0} ({1}–{2}). Дуа путника принимается: нажмите «🤲 Дуа» в Круге и напишите, о чём сделать дуа за вас.", trip.place, fmt(trip.from), trip.open ? '…' : fmt(trip.to));
   return (
     <button type="button" className="gold-btn sf-wide" disabled={busy || !chat.ready} onClick={async () => { setBusy(true); const ok = await chat.send(text, null, 'text'); setBusy(false); if (ok) onTold(); }}>
@@ -618,7 +622,7 @@ function NearTab({ state, update, today }: { state: AppState; update: Update; to
             <button type="button" className={fast === 'fast' ? 'pri-btn' : 'ghost-btn'} onClick={() => update((s) => patchR(s, (r) => ({ fasts: { ...r.fasts, [today]: 'fast' } })))}>{_t("Пощусь")}</button>
             <button type="button" className={fast === 'travel' ? 'pri-btn' : 'ghost-btn'} onClick={() => update((s) => patchR(s, (r) => ({ fasts: { ...r.fasts, [today]: 'travel' } })))}>{_t("Восполню потом")}</button>
           </div>
-          <small>{fast === 'travel' ? _t("✓ День добавлен в «Восполнить» в Рамадане.") : _t("«Восполню потом» добавит этот день в список восполнения Рамадана.")}</small>
+          <small><IcT t={fast === 'travel' ? _t("✓ День добавлен в «Восполнить» в Рамадане.") : _t("«Восполню потом» добавит этот день в список восполнения Рамадана.")} /></small>
         </div>
       )}
     </>
@@ -658,7 +662,7 @@ export function Qibla({ lat, lng, place }: { lat: number; lng: number; place: st
         <div className="rose" style={{ transform: `rotate(${heading === null ? 0 : -heading}deg)` }}>
           <span className="n">{_t("С")}</span><span className="e">{_t("В")}</span><span className="s">{_t("Ю")}</span><span className="w">{_t("З")}</span>
         </div>
-        <div className="needle" style={{ transform: `rotate(${rot}deg)` }}><i /><span>🕋</span></div>
+        <div className="needle" style={{ transform: `rotate(${rot}deg)` }}><i /><span><Ic e="🕋" /></span></div>
       </div>
       <div className="h-card h-hero">
         <b className="h-big sm">{Math.round(bearing)}°</b>

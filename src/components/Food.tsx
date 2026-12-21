@@ -1,4 +1,7 @@
 import { Fragment, useState } from 'react';
+import { ShareBtn } from './SvcShare';
+import { foodSpec } from './SvcSpecs';
+import { Ic, IcT } from './LIcon';
 import { PIcon } from './PIcon';
 import { ModeLine, ModeSetup, Tracker } from './FoodPlan';
 import type { AppState, FoodState, Meal } from '../types';
@@ -7,8 +10,9 @@ import { prayerTimes } from '../prayer';
 import { here } from '../safar';
 import { health, hijri, patchHealth, sunnahFast } from '../health';
 import { _t, _tj, LOC, isEn } from '../i18n';
+import { track } from '../usage';
 
-interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; onHealth?: () => void }
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void }
 
 export const foodOf = (s: AppState): FoodState => ({ meals: {}, rules: ['sweet'], clean: {}, sunna: {}, weight: {}, ...(s.food ?? {}) });
 const patch = (s: AppState, fn: (f: FoodState) => Partial<FoodState>): AppState => { const f = foodOf(s); return { ...s, food: { ...f, ...fn(f) } }; };
@@ -32,7 +36,7 @@ export const RULES: { id: string; l: string }[] = [
   { id: 'late', l: _t("Без еды после Иши") },
   { id: 'snack', l: _t("Без перекусов между едой") },
 ];
-const SUNNA: { id: string; l: string; ar: string; why: string; src: string }[] = [
+export const SUNNA: { id: string; l: string; ar: string; why: string; src: string }[] = [
   { id: 'dates', l: _t("Финики"), ar: 'تمر', why: _t("Кто утром съест семь фиников аджва, тому в тот день не повредит ни яд, ни колдовство."), src: _t("аль-Бухари, 5445; Муслим, 2047") },
   { id: 'honey', l: _t("Мёд"), ar: 'عسل', why: _t("«…в нём исцеление для людей»."), src: _t("Коран, 16:69") },
   { id: 'olive', l: _t("Оливковое масло"), ar: 'زيت', why: _t("Ешьте оливковое масло и умащайтесь им: оно от благословенного дерева."), src: _t("ат-Тирмизи, 1851") },
@@ -40,16 +44,16 @@ const SUNNA: { id: string; l: string; ar: string; why: string; src: string }[] =
   { id: 'milk', l: _t("Молоко"), ar: 'لبن', why: _t("Выпив молока, Пророк ﷺ говорил: «О Аллах, благослови нас в нём и дай нам больше»."), src: _t("ат-Тирмизи, 3455") },
   { id: 'talbina', l: _t("Тальбина (ячменная каша)"), ar: 'تلبينة', why: _t("Тальбина успокаивает сердце больного и уменьшает печаль."), src: _t("аль-Бухари, 5417") },
 ];
-const DUAS = [
+export const DUAS = [
   { t: _t("Перед едой"), ar: 'بِسْمِ اللَّهِ', tr: _t("Бисмиллях."), ru: _t("С именем Аллаха. Ешь правой рукой и с того, что ближе к тебе."), src: _t("аль-Бухари, 5376") },
   { t: _t("Если забыл в начале"), ar: 'بِسْمِ اللَّهِ أَوَّلَهُ وَآخِرَهُ', tr: _t("Бисмилляхи аввалаху ва ахырах."), ru: _t("С именем Аллаха в начале и в конце."), src: _t("Абу Дауд, 3767") },
   { t: _t("После еды"), ar: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا، وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ', tr: _t("Аль-хамду лилляхи-ллязи ат’амани хаза ва разаканихи мин гайри хаулин минни ва ля куввах."), ru: _t("Хвала Аллаху, Который накормил меня этим и наделил этим без какой-либо силы и мощи с моей стороны."), src: _t("Абу Дауд, 4023; ат-Тирмизи, 3458") },
 ];
-const THIRD = { ar: 'فَثُلُثٌ لِطَعَامِهِ، وَثُلُثٌ لِشَرَابِهِ، وَثُلُثٌ لِنَفَسِهِ', ru: _t("Не наполнял человек сосуда хуже, чем желудок. Достаточно сыну Адама нескольких кусков, чтобы поддержать спину. А если без этого никак, то треть для еды, треть для питья и треть для дыхания."), src: _t("ат-Тирмизи, 2380") };
+export const THIRD = { ar: 'فَثُلُثٌ لِطَعَامِهِ، وَثُلُثٌ لِشَرَابِهِ، وَثُلُثٌ لِنَفَسِهِ', ru: _t("Не наполнял человек сосуда хуже, чем желудок. Достаточно сыну Адама нескольких кусков, чтобы поддержать спину. А если без этого никак, то треть для еды, треть для питья и треть для дыхания."), src: _t("ат-Тирмизи, 2380") };
 const WD = [_t("вс"), _t("пн"), _t("вт"), _t("ср"), _t("чт"), _t("пт"), _t("сб")];
 
 /** Consecutive days a rule was kept, "never miss twice" style; today counts only when marked. */
-function ruleStreak(f: FoodState, rule: string, today: string) {
+export function ruleStreak(f: FoodState, rule: string, today: string) {
   let n = f.clean[today]?.includes(rule) ? 1 : 0;
   let miss = 0;
   for (let i = 1; i < 400; i++) {
@@ -73,7 +77,7 @@ export function fastingInfo(state: AppState, today: string) {
 export const ruleLabel = (f: FoodState, id: string) => RULES.find((x) => x.id === id)?.l ?? f.own?.find((x) => x.id === id)?.l;
 const times = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? _t("раз") : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? _t("раза") : _t("раз"));
 
-export function Food({ state, update, today, onExit, onHealth }: Props) {
+export function Food({ state, update, today, onExit }: Props) {
   const [tab, setTab] = useState<'day' | 'clean' | 'sunna' | 'weight' | 'adab'>('day');
   const [pick, setPick] = useState<Meal | null>(null);
   const [duaOpen, setDuaOpen] = useState(false);
@@ -81,11 +85,11 @@ export function Food({ state, update, today, onExit, onHealth }: Props) {
   const [wordHidden, setWordHidden] = useState(() => { try { return localStorage.getItem('lm.foodWord') === today; } catch { return false; } });
   const f = foodOf(state);
   const day = f.meals[today] ?? {};
-  const setMeal = (m: Meal, v: 1 | 2 | 3 | 0) => update((s) => patch(s, (x) => {
+  const setMeal = (m: Meal, v: 1 | 2 | 3 | 0) => (v && track('food', 'meal'), update((s) => patch(s, (x) => {
     const d = { ...(x.meals[today] ?? {}) };
     if (!v || d[m] === v) delete d[m]; else d[m] = v;
     return { meals: { ...x.meals, [today]: d } };
-  }));
+  })));
   const toggleClean = (id: string) => update((s) => patch(s, (x) => {
     const l = x.clean[today] ?? [];
     return { clean: { ...x.clean, [today]: l.includes(id) ? l.filter((y) => y !== id) : [...l, id] } };
@@ -141,13 +145,13 @@ export function Food({ state, update, today, onExit, onHealth }: Props) {
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>
         <div><b>{_t("Питание")}</b><small>{(f.mode ?? 'mera') === 'mera' ? _t("Без калорий") : _t("С калориями")}</small></div>
-        {onHealth && <div className="fsw"><button type="button" onClick={onHealth}>{_t("Здоровье")}</button><button type="button" aria-pressed="true">{_t("Питание")}</button></div>}
+        <ShareBtn spec={foodSpec()} label="" cls="svt-sh sess-sh" aria={_t("Поделиться")} />
       </div>
       {!wordHidden && (
         <div className="fd-word"><b>{word.k}</b><span>{word.t} <small>({word.src})</small></span>
-          <button type="button" aria-label={_t("Скрыть")} onClick={() => { setWordHidden(true); try { localStorage.setItem('lm.foodWord', today); } catch { /* */ } }}>✕</button>
+          <button type="button" aria-label={_t("Скрыть")} onClick={() => { setWordHidden(true); try { localStorage.setItem('lm.foodWord', today); } catch { /* */ } }}><Ic e="✕" /></button>
         </div>
       )}
       {setup ? <div className="h-wrap"><ModeSetup state={state} update={update} today={today} onDone={() => setSetup(false)} /></div> : <>
@@ -168,7 +172,7 @@ export function Food({ state, update, today, onExit, onHealth }: Props) {
                   return (
                     <button key={m.id} type="button" className={pick === m.id ? 'open' : ''} aria-expanded={pick === m.id} onClick={() => setPick(pick === m.id ? null : m.id)}>
                       <PIcon k={m.ic} ball cls={v ? 'has' : m.id === cur ? 'off now' : 'off'} />
-                      {v ? <u className="fd-ok">✓</u> : null}
+                      {v ? <u className="fd-ok"><Ic e="✓" /></u> : null}
                       <b>{m.l}</b>
                       <small data-v={v ?? 0}>{v ? FEEL.find((x) => x.v === v)!.l : m.id === cur ? _tj("отметь {0}", m.meal) : m.when}</small>
                     </button>
@@ -218,7 +222,7 @@ export function Food({ state, update, today, onExit, onHealth }: Props) {
                   <div key={id} className="fd-row">
                     <PIcon k="ban" cls="sm" />
                     <span><b>{l}</b><small>{n ? _tj("серия {0} дн.", n) : _t("начни серию сегодня")}</small></span>
-                    <button type="button" className={kept ? 'fd-btn done' : 'fd-btn'} aria-pressed={kept} onClick={() => toggleClean(id)}>{kept ? _t("✓ Чисто") : _t("Чисто")}</button>
+                    <button type="button" className={kept ? 'fd-btn done' : 'fd-btn'} aria-pressed={kept} onClick={() => toggleClean(id)}><IcT t={kept ? _t("✓ Чисто") : _t("Чисто")} /></button>
                   </div>
                 );
               })}
@@ -307,7 +311,7 @@ function SunnaList({ f, today, week, toggle }: { f: FoodState; today: string; we
           return (
             <div key={x.id} className="fd-sn">
               <div className="fd-row">
-                <button type="button" className={`fd-chk${on ? ' on' : ''}`} aria-pressed={on} aria-label={x.l} onClick={() => toggle(x.id)}>✓</button>
+                <button type="button" className={`fd-chk${on ? ' on' : ''}`} aria-pressed={on} aria-label={x.l} onClick={() => toggle(x.id)}><Ic e="✓" /></button>
                 <button type="button" className="fd-snt" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>
                   <b>{x.l} <span className="ar-s">{x.ar}</span></b><small>{_tj("{0} из 7 дней", n)}</small>
                 </button>

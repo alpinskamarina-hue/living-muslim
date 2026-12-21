@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Ic } from './LIcon';
+import { openSignIn } from '../emailAsk';
+import { Ic, IcT } from './LIcon';
 import { InviteInbox } from './Nick';
 import { BizPick } from './BizCircle';
 import { BIZ_DEFAULT, rememberBizPick } from '../biz';
@@ -12,6 +13,9 @@ import { ShareRow } from './ShareRow';
 import { useOpenReady } from '../openCircles';
 import { FindCircle, CommonCircle } from './OpenCircles';
 import { dayKey } from '../dates';
+import { pendingTogether, takePendingTogether } from '../together';
+import { refJoinedCircle } from '../refLink';
+import { TgInvite } from './Together';
 
 function InboxIfReady() {
   const [ok, setOk] = useState(false);
@@ -43,6 +47,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
   const full = mineCodes.length >= limitOf('circles');
   const k = kindOf(kind)!;
   const invited = Boolean(code && code === inv);
+  const inviteTg = invited ? pendingTogether() : null;
   const umrahCall = (() => { try { return Boolean(sessionStorage.getItem('lm.umrahGo')); } catch { return false; } })();
   const run = async (fn: () => Promise<boolean | string>) => {
     if (!ok) { setErr(_t("Напиши имя, хотя бы две буквы.")); return; }
@@ -50,6 +55,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
     try {
       const r = await fn();
       if (r && (invited ? meta.kind === 'biz' : kind === 'biz') && pick.length) rememberBizPick(pick);
+      if (r && invited) { takePendingTogether(code, dayKey(new Date())); refJoinedCircle(); }
       if (r) { try { sessionStorage.setItem('lm.tab', 'circle'); sessionStorage.setItem('lm.autojoin', '1'); } catch { /* */ } location.reload(); return; }
       setErr(_t("Круг с таким кодом не найден. Проверь ссылку."));
     } catch {
@@ -83,15 +89,16 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
 
   return (
     <div className="page">
-      {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}>{_t("← Мои круги")}</button>}
-      {openOn && <button type="button" className="link-btn pro-back" onClick={() => setMode('find')}>{_t("← Найти готовый круг")}</button>}
+      {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}><IcT t={mineCodes.length ? _t("← Мои круги") : _t("← Круг")} /></button>}
+      {openOn && <button type="button" className="link-btn pro-back" onClick={() => setMode('find')}><IcT t={_t("← Найти готовый круг")} /></button>}
       <h1 className="page-h">{invited ? (umrahCall ? _t("Тебя зовут на умру") : _t("Приглашение")) : onCancel ? _t("Новый круг") : _t("Круг")}</h1>
+      {inviteTg && <TgInvite t={inviteTg} />}
       {invited && umrahCall && <p className="page-sub">{_tj("Поездка собирается в круге «{0}». Вступи в круг, и сразу откроется поездка: даты, задачи и общий чат.", meta.title || _t("Круг друзей"))}</p>}
       {invited && !authMe() && (
         <div className="cl-acc">
           <b>{_t("Уже пользуешься Living Muslim?")}</b>
           <p>{_t("Сначала войди по почте, тогда круг и поездка попадут в твой аккаунт и будут видны в приложении на телефоне. Иначе здесь появится второй, новый профиль.")}</p>
-          <a className="ghost-btn" href={signInUrl}>{_t("Войти по почте")}</a>
+          <a className="ghost-btn" href={signInUrl} onClick={openSignIn}>{_t("Войти по почте")}</a>
         </div>
       )}
       {!onCancel && !invited && <InboxIfReady />}
@@ -125,7 +132,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
             </div>
             <div className={`cl-caps${kind === 'biz' ? ' biz' : kind === 'startup' ? ' su' : ''}`}>
               <b>{_tj("Что внутри круга «{0}»", k.ru)}</b>
-              <ul>{KIND_INFO[kind].caps.map((c) => <li key={c}>{c}</li>)}</ul>
+              <ul>{KIND_INFO[kind].caps.map((c) => <li key={c}><IcT t={c} /></li>)}</ul>
             </div>
             <label className="cl-f">
               <span>{rootOf(kind) ? _t("Название: «{0}» остаётся, допиши своё", rootOf(kind)) : _t("Название")}</span>

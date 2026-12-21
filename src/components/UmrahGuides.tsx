@@ -2,6 +2,7 @@
 // services, reviews, «Позвать в поездку»), the application «Стать гидом» in 5 steps, and my own guide card
 // with the calls to me. Money goes from person to guide directly: the app never holds it.
 import { useEffect, useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import { _t, _tj } from '../i18n';
 import { openPerson } from '../person';
 import { shrink } from '../foodphoto';
@@ -19,12 +20,12 @@ const placeLine = (g: Guide) => g.kind === 'mentor' ? _t("💻 Онлайн до
 const plur = (n: number, a: string, b: string, c: string) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
 
 function Face({ g, big }: { g: Pick<Guide, 'name' | 'color'>; big?: boolean }) {
-  return <span className={`ug-face${big ? ' big' : ''}`} style={{ background: g.color || 'var(--green-2)' }}>{ini(g.name)}<i aria-label={_t("проверен")}>✓</i></span>;
+  return <span className={`ug-face${big ? ' big' : ''}`} style={{ background: g.color || 'var(--green-2)' }}>{ini(g.name)}<i aria-label={_t("проверен")}><Ic e="✓" /></i></span>;
 }
 
 type Filter = '' | Kind | 'sisters' | string;
 const dmy = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString(_t("ru-RU"), { day: 'numeric', month: 'long', year: 'numeric' }) : '');
-const Badge = ({ onClick }: { onClick?: () => void }) => <span className="ug-vb" role={onClick ? 'button' : undefined} onClick={onClick}>{_t("✓ Документы проверены")}{onClick ? ' ⓘ' : ''}</span>;
+const Badge = ({ onClick }: { onClick?: () => void }) => <span className="ug-vb" role={onClick ? 'button' : undefined} onClick={onClick}><IcT t={_t("✓ Документы проверены")} />{onClick ? ' ⓘ' : ''}</span>;
 
 /** The whole «Гиды» pane inside «Люди». */
 export function GuidesPane({ list, reload, code, becomeFirst }: { list: Guide[] | null; reload: () => void; code: string | null; becomeFirst?: boolean }) {
@@ -60,7 +61,7 @@ export function GuidesPane({ list, reload, code, becomeFirst }: { list: Guide[] 
             <b>{g.name}<em className={`ug-kind ${g.kind ?? 'guide'}`}>{KIND()[g.kind ?? 'guide']}</em>{g.sisters && <em className="ug-sis">{_t("для сестёр")}</em>}</b>
             <small>{g.school}{g.field ? ` · ${g.field}` : ''}</small>
             <small>{[g.years ? _tj("{0} {1} в знании", g.years, plur(g.years, _t("год"), _t("года"), _t("лет"))) : '', g.groups ? _tj("{0} групп", g.groups) : '', g.reviews ? `★ ${g.stars} (${g.reviews})` : ''].filter(Boolean).join(' · ')}</small>
-            <span className="ug-tags"><Badge /><i className={`ug-tag ${g.kind === 'mentor' ? 'fly' : g.place}`}>{placeLine(g)}</i></span>
+            <span className="ug-tags"><Badge /><i className={`ug-tag ${g.kind === 'mentor' ? 'fly' : g.place}`}><IcT t={placeLine(g)} /></i></span>
           </span>
           <span className="ug-side">
             <small>{g.langs.join(' · ')}</small>
@@ -98,7 +99,7 @@ function MyGuideCard({ g, onEdit, reload }: { g: MyGuide; onEdit: () => void; re
         </div>
       ))}
       {g.calls.filter((c) => c.status === 'accepted').slice(0, 3).map((c) => (
-        <small key={c.id} className="ug-acc">{_tj("✓ {0}: ты принял, приглашение в круг поездки отправлено", c.name)}</small>
+        <small key={c.id} className="ug-acc"><IcT t={_tj("✓ {0}: ты принял, приглашение в круг поездки отправлено", c.name)} /></small>
       ))}
     </div>
   );
@@ -117,7 +118,7 @@ function GuideProfile({ uid, code, onBack }: { uid: string; code: string | null;
   const [repText, setRepText] = useState('');
   const load = () => guideGet(uid).then((r) => { setG(r); if (r?.my_review) { setStars(r.my_review.stars); setText(r.my_review.text); } });
   useEffect(() => { load(); }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
-  const back = <button type="button" className="link-btn ug-back" onClick={onBack}>{_t("← Все гиды")}</button>;
+  const back = <button type="button" className="link-btn ug-back" onClick={onBack}><IcT t={_t("← Все гиды")} /></button>;
   if (g === undefined) return <div className="ug">{back}<p className="tiny">{_t("Загружаю…")}</p></div>;
   if (!g) return <div className="ug">{back}<p className="tiny">{_t("Этот гид сейчас недоступен.")}</p></div>;
   const call = async () => {
@@ -156,7 +157,7 @@ function GuideProfile({ uid, code, onBack }: { uid: string; code: string | null;
   return (
     <div className="ug ug-prof">
       {back}
-      <div className="ug-ph"><Face g={g} big /><span><h2>{g.name}</h2><small>{KIND()[g.kind ?? 'guide']}{g.langs.length ? ` · ${g.langs.join(' · ')}` : ''}</small><span className="ug-tags"><Badge onClick={() => setVer(!ver)} /><i className={`ug-tag ${g.kind === 'mentor' ? 'fly' : g.place}`}>{placeLine(g)}</i></span></span></div>
+      <div className="ug-ph"><Face g={g} big /><span><h2>{g.name}</h2><small>{KIND()[g.kind ?? 'guide']}{g.langs.length ? ` · ${g.langs.join(' · ')}` : ''}</small><span className="ug-tags"><Badge onClick={() => setVer(!ver)} /><i className={`ug-tag ${g.kind === 'mentor' ? 'fly' : g.place}`}><IcT t={placeLine(g)} /></i></span></span></div>
       {ver && (
         <div className="ug-ver">
           <h4>{g.decided ? _tj("Что мы проверили · {0}", dmy(g.decided)) : _t("Что мы проверили")}</h4>
@@ -179,7 +180,7 @@ function GuideProfile({ uid, code, onBack }: { uid: string; code: string | null;
       {g.can_review && (
         <div className="ug-revf">
           <b>{g.my_review ? _t("Твой отзыв") : _t("Оставь отзыв о гиде")}</b>
-          <div className="ug-stars">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-pressed={n <= stars} onClick={() => setStars(n)}>★</button>)}</div>
+          <div className="ug-stars">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-pressed={n <= stars} onClick={() => setStars(n)}><Ic e="★" /></button>)}</div>
           <textarea value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder={_t("Что было хорошо, что помогло")} />
           <button type="button" className="pri-btn" onClick={review}>{_t("Сохранить отзыв")}</button>
         </div>
@@ -193,18 +194,18 @@ function GuideProfile({ uid, code, onBack }: { uid: string; code: string | null;
       )}
       {warning}
       <div className="ug-act">
-        <button type="button" className="ghost-btn" onClick={gate(() => openPerson(g.uid))}>{_t("✉ Написать")}</button>
-        {st === 'pending' ? <span className="uo-sent">{_t("✓ Приглашение отправлено")}</span>
-          : st === 'accepted' ? <span className="uo-ok">{_t("✓ Гид принял приглашение")}</span>
+        <button type="button" className="ghost-btn" onClick={gate(() => openPerson(g.uid))}><IcT t={_t("✉ Написать")} /></button>
+        {st === 'pending' ? <span className="uo-sent"><IcT t={_t("✓ Приглашение отправлено")} /></span>
+          : st === 'accepted' ? <span className="uo-ok"><IcT t={_t("✓ Гид принял приглашение")} /></span>
           : !ask && <button type="button" className="pri-btn" onClick={gate(() => { setAsk(true); setMsg(''); })}>{_t("Позвать в поездку")}</button>}
       </div>
-      {rep === 'sent' ? <p className="uo-msg" role="status">{_t("✓ Жалоба отправлена. Владелец приложения разберётся и, если нужно, скроет профиль.")}</p>
+      {rep === 'sent' ? <p className="uo-msg" role="status"><IcT t={_t("✓ Жалоба отправлена. Владелец приложения разберётся и, если нужно, скроет профиль.")} /></p>
         : rep === 'open' ? (
           <div className="ug-ask">
             <textarea value={repText} maxLength={600} onChange={(e) => setRepText(e.target.value)} placeholder={_t("Что случилось? Например: просил паспорт, требовал всю сумму вперёд")} />
             <button type="button" className="pri-btn" disabled={repText.trim().length < 5} onClick={report}>{_t("Отправить жалобу")}</button>
           </div>
-        ) : <button type="button" className="link-btn ug-rep" onClick={() => setRep('open')}>{_t("⚑ Пожаловаться")}</button>}
+        ) : <button type="button" className="link-btn ug-rep" onClick={() => setRep('open')}><IcT t={_t("⚑ Пожаловаться")} /></button>}
     </div>
   );
 }
@@ -306,9 +307,9 @@ function BecomeGuide({ mine, onBack }: { mine: MyGuide | null; onBack: () => voi
       <p className="tiny">{_t("Цены в приложении не указываются. О цене и условиях договоритесь с человеком в чате заранее, до начала. Оплату ты получаешь напрямую, приложение деньги не держит и процент не берёт.")}</p>
     </>,
     <>
-      <label className="ug-f ug-file"><small>{_t("Фото диплома или иджазы")}</small><input type="file" accept="image/*" onChange={(e) => photo(e.target.files?.[0], setDip)} />{(dip || mine?.has_diploma) && <em>{_t("✓ есть")}</em>}</label>
+      <label className="ug-f ug-file"><small>{_t("Фото диплома или иджазы")}</small><input type="file" accept="image/*" onChange={(e) => photo(e.target.files?.[0], setDip)} />{(dip || mine?.has_diploma) && <em><IcT t={_t("✓ есть")} /></em>}</label>
       {guide && <>
-        <label className="ug-f ug-file"><small>{_t("Фото лицензии КСА · обязательно")}</small><input type="file" accept="image/*" onChange={(e) => photo(e.target.files?.[0], setLic)} />{(lic || hadLic) && <em>{_t("✓ есть")}</em>}</label>
+        <label className="ug-f ug-file"><small>{_t("Фото лицензии КСА · обязательно")}</small><input type="file" accept="image/*" onChange={(e) => photo(e.target.files?.[0], setLic)} />{(lic || hadLic) && <em><IcT t={_t("✓ есть")} /></em>}</label>
         <label className="ug-f"><small>{_t("Лицензия действует до")}</small><input value={p.lic_until} maxLength={20} placeholder="03.2027" onChange={(e) => set({ lic_until: e.target.value })} /></label>
       </>}
       <label className="ug-f"><small>{_t("Кто рекомендует: имам, мечеть, контакт (контакт видит только владелец)")}</small><input value={p.imam} maxLength={120} placeholder={_t("имам мечети «Марджани», Казань")} onChange={(e) => set({ imam: e.target.value })} /></label>
@@ -325,7 +326,7 @@ function BecomeGuide({ mine, onBack }: { mine: MyGuide | null; onBack: () => voi
   ];
   return (
     <div className="ug ug-become-f">
-      <button type="button" className="link-btn ug-back" onClick={onBack}>{_t("← Гиды")}</button>
+      <button type="button" className="link-btn ug-back" onClick={onBack}><IcT t={_t("← Гиды")} /></button>
       <h2>{_t("Стать гидом")}</h2>
       <small className="ug-sub">{_t("Заявку проверяем 2–3 дня")}</small>
       <div className="ug-steps">

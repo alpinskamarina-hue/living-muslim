@@ -9,5 +9,6 @@ const single = process.env.SINGLE === '1';
 export default defineConfig({
   plugins: [react(), ...(single ? [viteSingleFile()] : [])],
   base: single ? './' : '/',
-  build: single ? {} : { assetsDir: 'app/assets', chunkSizeWarningLimit: 900 },
+  // manifest: scripts/precache.mjs reads it to list the files of the first screen for sw.js (background update).
+  build: single ? {} : { assetsDir: 'app/assets', chunkSizeWarningLimit: 900, manifest: true },
 });

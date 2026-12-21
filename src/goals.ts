@@ -1,4 +1,5 @@
 import type { AppState, Goal, GoalSource } from './types';
+import { SURAH_RU } from './surahRu';
 import { addDays, daysBetween } from './dates';
 import { consistency } from './store';
 import { health } from './health';
@@ -8,9 +9,10 @@ import { catalog } from './videos';
 
 import { limitOf } from './plan';
 import { _t, isEn } from './i18n';
+import { basketOf, monthSum, money } from './basket';
 export const goalLimit = () => limitOf('goals');
 
-const AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+export const AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 const CUM = AYAHS.reduce<number[]>((a, n, i) => { a.push((a[i - 1] ?? 0) + (i ? AYAHS[i - 1] : 0)); return a; }, []);
 export const TOTAL_AYAHS = 6236;
 export const ayahIndex = (surah: number, ayah: number) => (CUM[surah - 1] ?? 0) + ayah;
@@ -33,6 +35,7 @@ export const SOURCES: SourceDef[] = [
   { id: 'manual', label: _t("Своё число"), hint: _t("ввожу сам: деньги, вес, шаги"), unit: '', target: 100, counter: false },
   { id: 'video', label: _t("Видеокурс"), hint: _t("просмотренные уроки"), unit: _t("уроков"), target: 20, counter: false },
   { id: 'steps', label: _t("Мечта или жизненная цель"), hint: _t("переезд, поездка, свадьба: шаги отмечаю сам"), unit: _t("шагов"), target: 1, counter: false },
+  { id: 'basket', label: _t("Тратить на продукты до …"), hint: _t("из Корзины: траты за месяц"), unit: '€', target: 400, counter: false },
   { id: 'hifz', label: _t("Выучить суры"), hint: _t("выбираю суры, отмечаю выученные аяты"), unit: _t("аятов"), target: 30, counter: false },
 ];
 
@@ -44,7 +47,6 @@ export const HIFZ: { n: number; ru: string }[] = [
 export const surahAyahs = (n: number) => AYAHS[n - 1] ?? 0;
 /** Surah names as in the Quran list (transliterated). */
 export const SURAH_NAMES: string[] = ["Al-Fatihah", "Al-Baqarah", "Ali 'Imran", "An-Nisa", "Al-Ma'idah", "Al-An'am", "Al-A'raf", "Al-Anfal", "At-Tawbah", "Yunus", "Hud", "Yusuf", "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl", "Al-Isra", "Al-Kahf", "Maryam", "Taha", "Al-Anbya", "Al-Hajj", "Al-Mu'minun", "An-Nur", "Al-Furqan", "Ash-Shu'ara", "An-Naml", "Al-Qasas", "Al-'Ankabut", "Ar-Rum", "Luqman", "As-Sajdah", "Al-Ahzab", "Saba", "Fatir", "Ya-Sin", "As-Saffat", "Sad", "Az-Zumar", "Ghafir", "Fussilat", "Ash-Shuraa", "Az-Zukhruf", "Ad-Dukhan", "Al-Jathiyah", "Al-Ahqaf", "Muhammad", "Al-Fath", "Al-Hujurat", "Qaf", "Adh-Dhariyat", "At-Tur", "An-Najm", "Al-Qamar", "Ar-Rahman", "Al-Waqi'ah", "Al-Hadid", "Al-Mujadila", "Al-Hashr", "Al-Mumtahanah", "As-Saf", "Al-Jumu'ah", "Al-Munafiqun", "At-Taghabun", "At-Talaq", "At-Tahrim", "Al-Mulk", "Al-Qalam", "Al-Haqqah", "Al-Ma'arij", "Nuh", "Al-Jinn", "Al-Muzzammil", "Al-Muddaththir", "Al-Qiyamah", "Al-Insan", "Al-Mursalat", "An-Naba", "An-Nazi'at", "'Abasa", "At-Takwir", "Al-Infitar", "Al-Mutaffifin", "Al-Inshiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghashiyah", "Al-Fajr", "Al-Balad", "Ash-Shams", "Al-Layl", "Ad-Duhaa", "Ash-Sharh", "At-Tin", "Al-'Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat", "Al-Qari'ah", "At-Takathur", "Al-'Asr", "Al-Humazah", "Al-Fil", "Quraysh", "Al-Ma'un", "Al-Kawthar", "Al-Kafirun", "An-Nasr", "Al-Masad", "Al-Ikhlas", "Al-Falaq", "An-Nas"];
-const SURAH_RU: string[] = ["аль-Фатиха", "аль-Бакара", "Аль Имран", "ан-Ниса", "аль-Маида", "аль-Анам", "аль-Араф", "аль-Анфаль", "ат-Тауба", "Юнус", "Худ", "Юсуф", "ар-Раад", "Ибрахим", "аль-Хиджр", "ан-Нахль", "аль-Исра", "аль-Кахф", "Марьям", "Та Ха", "аль-Анбия", "аль-Хадж", "аль-Муминун", "ан-Нур", "аль-Фуркан", "аш-Шуара", "ан-Намль", "аль-Касас", "аль-Анкабут", "ар-Рум", "Лукман", "ас-Саджда", "аль-Ахзаб", "Саба", "Фатыр", "Йа Син", "ас-Саффат", "Сад", "аз-Зумар", "Гафир", "Фуссылят", "аш-Шура", "аз-Зухруф", "ад-Духан", "аль-Джасия", "аль-Ахкаф", "Мухаммад", "аль-Фатх", "аль-Худжурат", "Каф", "аз-Зарият", "ат-Тур", "ан-Наджм", "аль-Камар", "ар-Рахман", "аль-Вакиа", "аль-Хадид", "аль-Муджадила", "аль-Хашр", "аль-Мумтахана", "ас-Сафф", "аль-Джумуа", "аль-Мунафикун", "ат-Тагабун", "ат-Талак", "ат-Тахрим", "аль-Мульк", "аль-Калям", "аль-Хакка", "аль-Мааридж", "Нух", "аль-Джинн", "аль-Муззаммиль", "аль-Муддассир", "аль-Кияма", "аль-Инсан", "аль-Мурсалят", "ан-Наба", "ан-Назиат", "Абаса", "ат-Таквир", "аль-Инфитар", "аль-Мутаффифин", "аль-Иншикак", "аль-Бурудж", "ат-Тарик", "аль-Аля", "аль-Гашия", "аль-Фаджр", "аль-Баляд", "аш-Шамс", "аль-Лейль", "ад-Духа", "аш-Шарх", "ат-Тин", "аль-Алак", "аль-Кадр", "аль-Баййина", "аз-Зальзаля", "аль-Адийат", "аль-Кариа", "ат-Такасур", "аль-Аср", "аль-Хумаза", "аль-Филь", "Курайш", "аль-Маун", "аль-Каусар", "аль-Кафирун", "ан-Наср", "аль-Масад", "аль-Ихлас", "аль-Фалак", "ан-Нас"];
 /** One surah: the popular name in the user's language, else the transliterated one. 2 means the last two ayahs of al-Baqarah. */
 export const surahName = (n: number) => HIFZ.find((h) => h.n === n)?.ru ?? (isEn ? SURAH_NAMES : SURAH_RU)[n - 1] ?? _t("сура {0}", n);
 /** hifz goals keep their surahs in ref as «67» or «112,113,114». */
@@ -120,12 +122,35 @@ export function rawValue(s: AppState, g: Pick<Goal, 'source' | 'habitIds' | 'man
     case 'manual': case 'hifz': case 'bookch': return g.manual;
     case 'steps': { const st = (g as Goal).steps ?? []; return st.length ? st.filter((x) => x.done).length : g.manual; }
     case 'video': return (s.videos?.byCourse?.[(g as Goal).ref ?? ''] ?? []).length;
+    case 'basket': return monthSum(basketOf(s), today.slice(0, 7)).total;
   }
+}
+
+/**
+ * «Тратить на продукты до €X» (Корзина, step 3): spending this month against the limit in target.
+ * The month counts as done when it ends within the limit; «ahead» = spending faster than the days pass.
+ */
+export function basketGoal(s: AppState, g: Pick<Goal, 'target' | 'unit'>, today: string) {
+  const spent = monthSum(basketOf(s), today.slice(0, 7)).total;
+  const [y, m, d] = today.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const limit = Math.max(1, g.target);
+  const left = Math.max(0, limit - spent);
+  const daysLeft = days - d + 1;
+  return {
+    spent, limit, left, days, day: d, daysLeft, over: spent > limit, ahead: spent > (limit * d) / days,
+    share: Math.min(100, Math.round((spent / limit) * 100)),
+    held: spent <= limit ? Math.round((d / days) * 100) : 0,
+    perWeek: (left / daysLeft) * 7,
+    cur: g.unit || basketOf(s).cur,
+  };
 }
 
 export function progress(s: AppState, g: Goal, today: string) {
   const def = sourceDef(g.source);
   const raw = rawValue(s, g, today);
+  // A spending limit: «done» is a month held within it, so the ring fills as the month passes without going over.
+  if (g.source === 'basket') { const k = basketGoal(s, g, today); return { value: raw, target: g.target, pct: k.held, behind: 0, raw }; }
   const value = def.counter ? raw - g.start : raw;
   const target = g.target;
   const exact = Math.max(0, Math.min(100, (value / Math.max(1, target)) * 100));
@@ -149,6 +174,7 @@ export function progressLabel(s: AppState, g: Goal, today: string) {
   }
   if (g.source === 'video') return _t("урок {0} из {1}", p.value, g.target);
   if (g.source === 'bookch') return _t("{0} из {1} глав", p.value, g.target);
+  if (g.source === 'basket') { const k = basketGoal(s, g, today); return _t("{0} из {1} за месяц", money(k.spent, k.cur), money(k.limit, k.cur)); }
   if (g.source === 'hifz') return _t("{0} из {1} аятов · {2}", p.value, g.target, hifzName(g.ref));
   if (g.source === 'steps') return g.steps?.length ? _t("{0} из {1} шагов", p.value, g.steps.length) : p.value ? _t("цель достигнута") : _t("шаги не добавлены");
   const def = sourceDef(g.source);
@@ -201,6 +227,7 @@ export const TEMPLATES: Template[] = ([
   { group: 'body', ic: '💪', sub: _t("из раздела Здоровье"), title: _t("Сильное тело"), source: 'workouts', target: 20, identity: _t("Я тот, кто заботится о теле как об аманате"), habits: [{ action: _t("Зарядка после Фаджра"), min: _t("10 отжиманий"), anchor: 'fajr', sphere: 'body' }] },
   { group: 'body', ic: '⚖️', sub: _t("своё число: кг"), title: _t("Сбросить вес"), source: 'manual', target: 5, unit: _t("кг"), identity: _t("Я тот, кто ест треть и двигается каждый день"), habits: [{ action: _t("Ужин без добавки"), min: _t("полтарелки"), anchor: 'maghrib', sphere: 'food' }] },
   { group: 'life', ic: '💰', sub: _t("своё число: €"), title: _t("Накопить на умру"), source: 'manual', target: 2000, unit: '€', identity: _t("Я тот, кто откладывает ради важного"), habits: [{ action: _t("Отложить в копилку"), min: _t("хоть 1 €"), anchor: 'maghrib', sphere: 'biz' }] },
+  { group: 'life', ic: '🛒', sub: _t("считается из Корзины, каждый месяц"), title: _t("Продукты в рамках бюджета"), source: 'basket', target: 400, unit: '€', identity: _t("Я тот, кто тратит с умом и без лишнего"), habits: [{ action: _t("Составить список перед магазином"), min: _t("3 пункта"), anchor: 'maghrib', sphere: 'family' }] },
   { group: 'life', ic: '🏡', sub: _t("по привычкам"), title: _t("Время с семьёй"), source: 'habits', identity: _t("Я тот, кто рядом со своими"), habits: [{ action: _t("Ужин без телефона"), min: _t("15 минут"), anchor: 'maghrib', sphere: 'family' }] },
 ] as Template[]).filter((t) => !(isEn && t.source === 'course')); // the English course is for Russian speakers
 
@@ -214,7 +241,7 @@ export const RAMADAN_TPL: Template[] = [
 const PAGE_AYAHS = TOTAL_AYAHS / 604;
 const DAYS = [_t("воскресенье"), _t("понедельник"), _t("вторник"), _t("среду"), _t("четверг"), _t("пятницу"), _t("субботу")];
 
-export type StepAction = 'quran' | 'books' | 'course' | 'videos' | 'health' | 'umrah' | 'today' | 'add';
+export type StepAction = 'quran' | 'books' | 'course' | 'videos' | 'health' | 'umrah' | 'today' | 'add' | 'basket';
 export interface Step { text: string; sub: string; btn: string; action: StepAction; ref?: string }
 
 /** What to do today for this goal, and where the button leads. */
@@ -224,6 +251,12 @@ export function todayStep(s: AppState, g: Goal, today: string): Step {
   const rest = Math.max(0, g.target - p.value);
   const perDay = left ? rest / left : 0;
   switch (g.source) {
+    case 'basket': {
+      const k = basketGoal(s, g, today);
+      return k.over
+        ? { text: _t("Лимит превышен на {0}", money(k.spent - k.limit, k.cur)), sub: _t("Посмотри в «Месяце», куда ушло. Новый месяц начнётся с нуля."), btn: _t("Открыть"), action: 'basket' }
+        : { text: _t("Осталось {0} до конца месяца", money(k.left, k.cur)), sub: k.ahead ? _t("Тратится быстрее плана: ~{0} в неделю, чтобы уложиться", money(k.perWeek, k.cur)) : _t("В графике · ~{0} в неделю", money(k.perWeek, k.cur)), btn: _t("Открыть"), action: 'basket' };
+    }
     case 'quran': {
       const pages = Math.max(1, Math.ceil((left ? (TOTAL_AYAHS - p.raw) / left : PAGE_AYAHS) / PAGE_AYAHS));
       const q = s.quran;
@@ -287,7 +320,7 @@ const pl = (n: number, a: string, b: string, c: string) => { const m = n % 10, h
 /** Four milestones in the goal's own units. */
 export function milestones(s: AppState, g: Goal, today: string) {
   const p = progress(s, g, today);
-  if (g.source === 'steps') return [];
+  if (g.source === 'steps' || g.source === 'basket') return [];
   const fr = g.source === 'quran' ? [1 / 3, 0.5, 2 / 3, 1] : [0.25, 0.5, 0.75, 1];
   return fr.map((f) => {
     const when = g.due ? addDays(g.createdAt, Math.round(daysBetween(g.createdAt, g.due) * f)) : null;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic } from './LIcon';
 import type { AppState } from '../types';
 import { badgesOf, shownBadge } from '../courseSocial';
 import { emptyVideos } from '../videos';
@@ -22,7 +23,7 @@ export function BadgeShelf({ state, update, onOpen }: { state: AppState; update:
         {list.map((b) => (
           <button key={b.k} type="button" className={`bdg${/^n\d/.test(b.k) ? ' n' : ''}${b.got ? '' : ' off'}`} disabled={!b.got || !pick || b.k.startsWith('st:')}
             aria-pressed={pick && b.got ? vs?.badge === b.k : undefined} onClick={() => { setBadge(b.k); setPick(false); }}>
-            <i aria-hidden="true">{b.ic}</i><b>{b.t}</b>{b.hint && <small>{b.hint}</small>}
+            <i aria-hidden="true"><Ic e={b.ic} /></i><b>{b.t}</b>{b.hint && <small>{b.hint}</small>}
           </button>
         ))}
       </div>

@@ -1,0 +1,191 @@
+<!-- /arabic and /en/arabic (13.12.2026, mockup approved): the Arabic mini-app's own landing, 4 phone screens.
+     Built by scripts/landing.mjs from the landing's head, header and footer plus this file.
+     Every «Начать» opens the mini-app itself at /arabic/app (the former /arabic service page, 3 days without signing in). -->
+<style>
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #1f7a4d 0%, transparent 60%), #0c1f16; color: var(--cream); }
+.al-dk .eyebrow { color: var(--gold-2); }
+.al-dk h1 i, .al-dk h2 i { color: var(--gold-2); }
+.al h1 i, .al h2 i { font-style: italic; color: var(--gold); }
+.al-dk .lead { color: rgba(246,236,212,.84); }
+.al section { padding: 56px 0; }
+.al-hero { padding: 38px 0 46px !important; }
+.al-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
+.al-big { font-family: var(--f-ar); direction: rtl; text-align: left; font-size: clamp(52px, 9vw, 84px); line-height: 1.35; color: var(--gold-2); margin: 0; }
+.al-tr { font-size: 14px; color: rgba(246,236,212,.7); margin: 0 0 18px; }
+.al-hero h1 { font-size: clamp(38px, 6vw, 58px); line-height: 1.04; margin: 0; }
+.al-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.al-acts .btn { min-width: 240px; }
+.al .ms-first { margin: 16px 0 0; }
+.al-dk .ms-first { background: #2c2513; border-color: #5a4824; color: #f1dfb4; }
+.al-dk .ms-first span { color: #d9c9a0; }
+.al-ph { justify-self: center; width: 300px; background: var(--bg); color: var(--ink); border-radius: 30px; padding: 16px; border: 6px solid #1d2b23; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.al-ph .t { font-family: var(--f-serif); font-size: 22px; font-weight: 700; }
+.al-ph small { color: var(--ink-2); font-size: 12px; }
+.al-ls { background: linear-gradient(150deg,#1b6f6a,#123f4a); color: #f3ead8; border-radius: 16px; padding: 12px 14px; margin-top: 10px; font-size: 13px; }
+.al-ls b { display: block; font-size: 15px; margin-bottom: 8px; }
+.al-st { display: flex; gap: 5px; margin-bottom: 7px; }
+.al-st span { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); }
+.al-st span.d { background: #e8c170; }
+.al-wd { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; margin-top: 10px; font-size: 12.5px; }
+.al-wd .ar { font-family: var(--f-ar); font-size: 26px; color: var(--green); direction: rtl; }
+.al-num { display: flex; gap: 16px; align-items: center; background: var(--green-soft); border-radius: 20px; padding: 16px 20px; margin: 22px 0 18px; max-width: 720px; }
+.al-num b { font-family: var(--f-serif); font-size: 58px; line-height: 1; color: var(--green); }
+.al-num span { font-size: 15.5px; line-height: 1.45; }
+.al-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.al-c { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; gap: 13px; }
+.al-c .ic { flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--green-soft); display: grid; place-items: center; font-size: 22px; }
+.al-c b { display: block; font-size: 16px; margin-bottom: 3px; }
+.al-c span { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.al-c.wide { grid-column: span 3; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border-color: #e6d3a3; }
+.al-how .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al-mins { display: flex; gap: 6px; margin: 18px 0 6px; max-width: 420px; }
+.al-mins span { flex: 1; text-align: center; border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 0; font-weight: 800; font-size: 14px; }
+.al-mins span.on { background: var(--green); border-color: var(--green); color: #fff; }
+.al-note { font-size: 13.5px; color: var(--ink-2); margin: 0 0 14px; }
+.al-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.al-f { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 13px; }
+.al-f .e { font-size: 22px; }
+.al-f b { display: block; font-size: 15px; margin: 4px 0 3px; }
+.al-f span { font-size: 13px; color: var(--ink-2); line-height: 1.4; display: block; }
+.al-q { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
+.al-q .ar { font-family: var(--f-ar); direction: rtl; font-size: 34px; line-height: 1.8; text-align: right; }
+.al-q .ar u { text-decoration: none; background: var(--gold-soft); border-bottom: 2px solid var(--gold); border-radius: 6px; padding: 0 4px; }
+.al-q small { font-size: 12.5px; color: var(--ink-2); }
+.al-say { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+.al-say .e { font-size: 24px; }
+.al-tl { border-left: 2px solid var(--gold-2); margin: 20px 0 22px 8px; padding-left: 20px; max-width: 560px; }
+.al-tl div { position: relative; margin-bottom: 14px; }
+.al-tl div::before { content: ""; position: absolute; left: -28px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold-2); border: 2px solid #0c1f16; }
+.al-tl b { display: block; color: var(--gold-2); font-size: 15px; }
+.al-tl span { font-size: 14.5px; color: rgba(246,236,212,.82); }
+.al-life { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 22px; }
+.al-life div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.13); border-radius: 14px; padding: 12px; font-size: 13.5px; line-height: 1.4; color: rgba(246,236,212,.82); }
+.al-life b { display: block; color: var(--cream); font-size: 14.5px; margin-bottom: 3px; }
+.al-price { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 14px 16px; max-width: 520px; font-size: 15px; }
+.al-price s { color: rgba(246,236,212,.55); }
+.al-price b { color: var(--gold-2); font-size: 18px; white-space: nowrap; }
+.al-end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al .faq details { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.al .faq summary { cursor: pointer; font-weight: 700; color: var(--cream); }
+.al .faq p { margin: 8px 0 0; color: rgba(246,236,212,.82); font-size: 14.5px; line-height: 1.5; }
+.al-fin { text-align: center; margin-top: 30px; }
+.al-fin .btn { min-width: 280px; }
+.al-fin p { margin: 10px 0 0; font-size: 13.5px; color: rgba(246,236,212,.7); }
+@media (max-width: 900px) {
+  .al-why { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-c.wide { grid-column: span 2; }
+  .al-life { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .al-how .wrap, .al-end { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 760px) {
+  .al-hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .al section { padding: 42px 0; }
+  .al-why { grid-template-columns: minmax(0, 1fr); gap: 9px; } .al-c.wide { grid-column: auto; }
+  .al-c { padding: 13px; }
+  .al-acts .btn, .al-fin .btn { width: 100%; min-width: 0; }
+  .al-num b { font-size: 48px; }
+  .al-q .ar { font-size: 28px; }
+}
+</style>
+<div class="al">
+
+<section class="al-dk al-hero">
+  <div class="wrap">
+    <div>
+      <p class="al-big" lang="ar">اَلْحَمْدُ لِلّٰهِ</p>
+      <p class="al-tr"><span lang="ru">аль-хамду лил-ля́х · «хвала Аллаху»</span><span lang="en">al-ḥamdu lillāh · “praise be to Allah”</span></p>
+      <p class="eyebrow"><span lang="ru">Арабский по 10 минут в день</span><span lang="en">Arabic, 10 minutes a day</span></p>
+      <h1><span lang="ru">Ты говоришь по‑арабски каждый день. <i>Пора понимать.</i></span><span lang="en">You speak Arabic every day. <i>Time to understand it.</i></span></h1>
+      <p class="lead"><span lang="ru">Слова намаза, Корана и дуа станут понятными. Короткие уроки со звуком, буквы с нуля, карточки и практика речи.</span><span lang="en">The words of your prayer, the Quran and your duas will make sense. Short lessons with audio, letters from zero, cards and speaking practice.</span></p>
+      <div class="al-acts"><a class="btn gold" href="/arabic/app" data-en="/en/arabic/app" data-go="hero"><span lang="ru">Начать: 3 дня бесплатно</span><span lang="en">Start: 3 days free</span></a></div>
+      <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Время первых: сейчас всё бесплатно.</span><span lang="en">Early days: everything is free now.</span></b><span><span lang="ru">Потом €{{P:arabic:m}} в месяц, мы предупредим заранее.</span><span lang="en">Later €{{P:arabic:m}} a month, we will tell you in advance.</span></span></div></div>
+    </div>
+    <div class="al-ph" aria-hidden="true">
+      <div class="t"><span lang="ru">Сегодня · урок 4</span><span lang="en">Today · lesson 4</span></div>
+      <small><span lang="ru">10 минут · после Магриба</span><span lang="en">10 minutes · after Maghrib</span></small>
+      <div class="al-ls"><b><span lang="ru">Знакомство: «Как тебя зовут?»</span><span lang="en">Meeting: “What is your name?”</span></b><div class="al-st"><span class="d"></span><span class="d"></span><span></span><span></span></div><span lang="ru">Повтор · Урок · Диалог · Говори</span><span lang="en">Review · Lesson · Dialog · Speak</span></div>
+      <div class="al-wd"><span><span lang="ru">Слово дня из Корана</span><span lang="en">Word of the day from the Quran</span><br><b><span lang="ru">рахма · милость</span><span lang="en">raḥma · mercy</span></b></span><span class="ar" lang="ar">رَحْمَة</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Зачем</span><span lang="en">Why</span></p>
+    <h2><span lang="ru">Арабский — это язык, <i>на котором ты молишься</i></span><span lang="en">Arabic is the language <i>you pray in</i></span></h2>
+    <div class="al-num"><b>17</b><span><span lang="ru">раз в день минимум ты читаешь Аль‑Фатиху в обязательных намазах. Представь, что понимаешь каждое слово.</span><span lang="en">times a day at least you recite Al‑Fatiha in the obligatory prayers. Imagine understanding every word.</span></span></div>
+    <div class="al-why">
+      <div class="al-c"><div class="ic" aria-hidden="true">🕌</div><div><b><span lang="ru">Намаз с пониманием</span><span lang="en">Prayer with meaning</span></b><span><span lang="ru">Знаешь, что говоришь в руку́ и сажде, и меньше отвлекаешься.</span><span lang="en">You know what you say in rukuʿ and sujud, and drift away less.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">📖</div><div><b><span lang="ru">Коран без посредника</span><span lang="en">The Quran, first-hand</span></b><span><span lang="ru">Узнаёшь слова прямо в аятах, перевод становится подсказкой, а не стеной.</span><span lang="en">You recognise words right in the ayahs, and the translation becomes a hint, not a wall.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🤲</div><div><b><span lang="ru">Дуа от сердца</span><span lang="en">Duas from the heart</span></b><span><span lang="ru">Просишь Аллаха и понимаешь смысл, а не только звуки.</span><span lang="en">You ask Allah and understand the meaning, not only the sounds.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🌍</div><div><b><span lang="ru">Язык уммы: мусульмане всего мира</span><span lang="en">The language of the ummah</span></b><span><span lang="ru">На арабском говорят больше 400 миллионов человек. Он открывает общение с братьями и сёстрами по всему миру: в Мекке и Медине, в мечети, в поездке, в сети.</span><span lang="en">Over 400 million people speak Arabic. It opens conversations with brothers and sisters all over the world: in Makkah and Madinah, at the mosque, on a trip, online.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">💼</div><div><b><span lang="ru">Новая работа и бизнес</span><span lang="en">New work and business</span></b><span><span lang="ru">Арабский — официальный язык больше 20 стран, от Марокко до Залива. Это партнёры, клиенты, халяль-торговля, туризм, перевод и работа, где арабский ценят.</span><span lang="en">Arabic is an official language of over 20 countries, from Morocco to the Gulf. That means partners, clients, halal trade, tourism, translation and jobs where Arabic is valued.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">👨‍👩‍👧</div><div><b><span lang="ru">Для детей и семьи</span><span lang="en">For your children</span></b><span><span lang="ru">Сам учишь детей буквам и первым словам Корана.</span><span lang="en">You teach your children the letters and the first words of the Quran yourself.</span></span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="al-how" id="how" style="padding-top:0">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><span lang="ru">Как это работает</span><span lang="en">How it works</span></p>
+      <h2><span lang="ru">10 минут в день. <i>Мы ведём, ты просто занимаешься.</i></span><span lang="en">10 minutes a day. <i>We lead, you just practise.</i></span></h2>
+      <div class="al-mins" aria-hidden="true"><span>5</span><span class="on">10</span><span>15</span><span>30</span><span>45</span></div>
+      <p class="al-note"><span lang="ru">Сам выбираешь минуты в день, а мы напомним после намаза.</span><span lang="en">You pick the minutes a day, and we remind you after a prayer.</span></p>
+      <div class="al-q"><div class="ar" lang="ar">بِسْمِ <u>اللّٰهِ</u> <u>الرَّحْمٰنِ</u> الرَّحِيمِ</div><small><span lang="ru">Сура 1, аят 1 · выученные слова светятся прямо в аяте</span><span lang="en">Surah 1, ayah 1 · the words you learned light up right in the ayah</span></small></div>
+      <div class="al-f al-say"><div class="e" aria-hidden="true">🎙</div><span><b style="display:inline"><span lang="ru">Говори вслух.</span><span lang="en">Speak out loud.</span></b> <span lang="ru" style="display:inline">Запиши себя, послушай и сравни со звуком урока. Помощник подскажет, если застрял.</span><span lang="en" style="display:inline">Record yourself, listen back and compare with the lesson audio. The assistant helps if you get stuck.</span></span></div>
+    </div>
+    <div>
+      <div class="al-tabs">
+        <div class="al-f"><div class="e" aria-hidden="true">☀️</div><b><span lang="ru">Сегодня</span><span lang="en">Today</span></b><span><span lang="ru">Занятие из 4 шагов: повтор, урок, диалог, говори.</span><span lang="en">A 4-step session: review, lesson, dialog, speak.</span></span></div>
+        <div class="al-f"><div class="e" aria-hidden="true">🧭</div><b><span lang="ru">Путь</span><span lang="en">Path</span></b><span><span lang="ru">Буквы с нуля и 30 уроков уровня A1 по неделям.</span><span lang="en">Letters from zero and 30 A1 lessons, week by week.</span></span></div>
+        <div class="al-f"><div class="e" aria-hidden="true">🗂</div><b><span lang="ru">Слова</span><span lang="en">Words</span></b><span><span lang="ru">Карточки со звуком сами напоминают, что пора повторить.</span><span lang="en">Cards with audio remind you when it is time to review.</span></span></div>
+        <div class="al-f"><div class="e" aria-hidden="true">📖</div><b><span lang="ru">Коран</span><span lang="en">Quran</span></b><span><span lang="ru">Слова Фатихи, коротких сур и намаза, по словам.</span><span lang="en">The words of Al-Fatiha, short surahs and the prayer, word by word.</span></span></div>
+        <div class="al-f"><div class="e" aria-hidden="true">🔊</div><b><span lang="ru">Каждая фраза со звуком</span><span lang="en">Audio for every phrase</span></b><span><span lang="ru">Можно медленно. Транскрипция русскими буквами первые 10 дней.</span><span lang="en">Slow mode too. Latin transliteration for the first 10 days.</span></span></div>
+        <div class="al-f"><div class="e" aria-hidden="true">📱</div><b><span lang="ru">Без установки</span><span lang="en">Nothing to install</span></b><span><span lang="ru">Работает в браузере, первые 3 дня даже без входа.</span><span lang="en">Works in the browser, the first 3 days even without signing in.</span></span></div>
+      </div>
+      <div class="al-acts"><a class="btn green" href="/arabic/app" data-en="/en/arabic/app" data-go="how"><span lang="ru">Попробовать первый урок</span><span lang="en">Try the first lesson</span></a></div>
+    </div>
+  </div>
+</section>
+
+<section class="al-dk" id="month">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Через месяц</span><span lang="en">In a month</span></p>
+    <h2><span lang="ru">Маленький шаг каждый день. <i>Большая разница через 30 дней.</i></span><span lang="en">A small step every day. <i>A big difference in 30 days.</i></span></h2>
+    <div class="al-end">
+      <div>
+        <div class="al-tl">
+          <div><b><span lang="ru">Неделя 1</span><span lang="en">Week 1</span></b><span><span lang="ru">Читаешь буквы и огласовки, первые слова.</span><span lang="en">You read the letters and vowel marks, your first words.</span></span></div>
+          <div><b><span lang="ru">Неделя 2–3</span><span lang="en">Weeks 2–3</span></b><span><span lang="ru">Здороваешься, знакомишься, понимаешь слова Фатихи.</span><span lang="en">You greet, introduce yourself and understand the words of Al-Fatiha.</span></span></div>
+          <div><b><span lang="ru">День 30</span><span lang="en">Day 30</span></b><span><span lang="ru">Прошёл A1: 180 фраз из 30 уроков, свои короткие диалоги.</span><span lang="en">A1 done: 180 phrases from 30 lessons, your own short dialogs.</span></span></div>
+        </div>
+        <div class="al-price"><span><span lang="ru">3 дня бесплатно, потом</span><span lang="en">3 days free, then</span><br><s>€{{P:arabic:m}} <span lang="ru">в месяц</span><span lang="en">a month</span></s></span><b><span lang="ru">сейчас 0 €</span><span lang="en">now €0</span></b></div>
+        <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Время первых.</span><span lang="en">Early days.</span></b><span><span lang="ru">Пока набираем первых учеников, Арабский открыт без оплаты.</span><span lang="en">While we gather our first students, Arabic is open with no payment.</span></span></div></div>
+      </div>
+      <div>
+        <p class="eyebrow" style="margin-top:4px"><span lang="ru">Где пригодится</span><span lang="en">Where it helps</span></p>
+        <div class="al-life" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div><b><span lang="ru">Умра и хадж</span><span lang="en">Umrah and Hajj</span></b><span lang="ru">Спросить дорогу и цену в Мекке.</span><span lang="en">Ask the way and the price in Makkah.</span></div>
+          <div><b><span lang="ru">Хутба</span><span lang="en">Khutbah</span></b><span lang="ru">Узнаёшь знакомые слова на пятничной.</span><span lang="en">You catch familiar words on Friday.</span></div>
+          <div><b><span lang="ru">Братья по всему миру</span><span lang="en">Muslims worldwide</span></b><span lang="ru">Общаешься с мусульманами из разных стран.</span><span lang="en">You talk with Muslims from many countries.</span></div>
+          <div><b><span lang="ru">Работа и бизнес</span><span lang="en">Work and business</span></b><span lang="ru">Партнёры и клиенты в арабских странах.</span><span lang="en">Partners and clients in Arab countries.</span></div>
+          <div><b><span lang="ru">Дети</span><span lang="en">Children</span></b><span lang="ru">Учишь их буквам сам.</span><span lang="en">You teach them the letters yourself.</span></div>
+          <div><b><span lang="ru">Поездки</span><span lang="en">Travel</span></b><span lang="ru">Свободнее в Египте, Марокко, Заливе.</span><span lang="en">More at ease in Egypt, Morocco, the Gulf.</span></div>
+        </div>
+        <div class="faq" id="faq">
+          <details><summary><span lang="ru">Можно с нуля, если не знаю даже букв?</span><span lang="en">Can I start from zero, without knowing the letters?</span></summary><p lang="ru">Да. Первая неделя учит буквы и огласовки по 4 буквы в день, каждая со звуком и формами.</p><p lang="en">Yes. The first week teaches the letters and vowel marks, 4 letters a day, each with audio and its forms.</p></details>
+          <details><summary><span lang="ru">Это фусха или диалект?</span><span lang="en">Is it Fusha or a dialect?</span></summary><p lang="ru">Фусха, литературный арабский: язык Корана, хутбы и новостей. Его понимают во всех арабских странах. Темы при этом бытовые: знакомство, дорога, магазин, семья.</p><p lang="en">Fusha, Modern Standard Arabic: the language of the Quran, the khutbah and the news. It is understood in every Arab country. The topics are everyday ones: meeting people, directions, shopping, family.</p></details>
+          <details><summary><span lang="ru">Сколько времени нужно в день?</span><span lang="en">How much time a day?</span></summary><p lang="ru">Сколько выберешь: 5, 10, 15, 30 или 45 минут. Большинству подходит 10 минут после одного из намазов.</p><p lang="en">As much as you choose: 5, 10, 15, 30 or 45 minutes. For most people 10 minutes after one of the prayers works well.</p></details>
+          <details><summary><span lang="ru">Сколько это стоит?</span><span lang="en">How much does it cost?</span></summary><p lang="ru">Сейчас бесплатно, пока мы набираем первых учеников. Позже будет €{{P:arabic:m}} в месяц или €{{P:arabic:y}} в год, с 3 днями бесплатно. Мы предупредим заранее.</p><p lang="en">Free right now while we gather our first students. Later it will be €{{P:arabic:m}} a month or €{{P:arabic:y}} a year, with 3 free days. We will tell you in advance.</p></details>
+        </div>
+      </div>
+    </div>
+    <div class="al-fin">
+      <a class="btn gold" href="/arabic/app" data-en="/en/arabic/app" data-go="end"><span lang="ru">Начать сегодня</span><span lang="en">Start today</span></a>
+      <p><span lang="ru">Без установки · первые 3 дня без входа</span><span lang="en">Nothing to install · the first 3 days without signing in</span></p>
+    </div>
+  </div>
+</section>
+
+</div>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Можно учить арабский с нуля, если не знаю букв?","acceptedAnswer":{"@type":"Answer","text":"Да. Первая неделя учит буквы и огласовки по 4 буквы в день, каждая со звуком и формами."}},{"@type":"Question","name":"Это фусха или диалект?","acceptedAnswer":{"@type":"Answer","text":"Фусха, литературный арабский: язык Корана, хутбы и новостей. Темы бытовые: знакомство, дорога, магазин, семья."}},{"@type":"Question","name":"Сколько времени нужно в день?","acceptedAnswer":{"@type":"Answer","text":"5, 10, 15, 30 или 45 минут, на выбор. Большинству подходит 10 минут после одного из намазов."}},{"@type":"Question","name":"Can I learn Arabic from zero?","acceptedAnswer":{"@type":"Answer","text":"Yes. The first week teaches the letters and vowel marks, 4 letters a day, each with audio."}},{"@type":"Question","name":"Is it Fusha or a dialect?","acceptedAnswer":{"@type":"Answer","text":"Fusha, Modern Standard Arabic: the language of the Quran, the khutbah and the news, with everyday topics."}}]}</script>

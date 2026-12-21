@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ic } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import type { AppState, Goal, GoalNote, GoalStepItem, Habit } from '../types';
 import { ANCHOR_LABEL } from '../types';
 import { activeLimit, isCounted, slotsUsed, streak, uid } from '../store';
@@ -7,8 +7,9 @@ import { addDays, dayKey, daysBetween, fromKey } from '../dates';
 import {
   goalLimit, TEMPLATES, RAMADAN_TPL, TPL_GROUPS, hifzName, hifzRefs, hifzStep, hifzTotal, hifzMap, hifzAyahs, stepsTick, daysLeft, progress, progressLabel, rawValue, sourceDef, weekDelta,
   todayStep, milestones, dayDots, juzDone, type Template, type TplGroup, type Step,
-  BOOK_HABIT,
+  BOOK_HABIT, basketGoal,
 } from '../goals';
+import { basketOf, money, patchBasket } from '../basket';
 import { goalsWaiting, markStarted } from '../dayplan';
 import { SurahPicker, SurahProgress } from './HifzSurahs';
 import { ramadanMonth } from '../ramadan';
@@ -18,8 +19,10 @@ import { _t, _tj, LOC } from '../i18n';
 import { BecomeStrip } from './Become';
 import { Advice } from './Plan';
 import { SOFT } from '../plan';
+import { track } from '../usage';
 
 interface Props {
+  avatar?: import('react').ReactNode;
   state: AppState;
   update: (fn: (s: AppState) => AppState) => void;
   today: string;
@@ -58,7 +61,7 @@ export function isReviewDay(state: AppState, today: string) {
   return fri && active && (!state.goalReview || daysBetween(state.goalReview, today) >= 6);
 }
 
-export function Goals({ state, update, today, openId, setOpenId, reviewOpen, setReviewOpen, stats, plans, onDo, onCircle }: Props) {
+export function Goals({ avatar, state, update, today, openId, setOpenId, reviewOpen, setReviewOpen, stats, plans, onDo, onCircle }: Props) {
   const [wizard, setWizard] = useState(false);
   const [seg, setSeg] = useState<'goals' | 'plans' | 'stats'>('goals');
   const goals = state.goals ?? [];
@@ -71,9 +74,10 @@ export function Goals({ state, update, today, openId, setOpenId, reviewOpen, set
   const act = (g: Goal, st: Step) => {
     update((s) => markStarted(s, today, `g:${g.id}`));
     if (st.action !== 'add') return onDo(st);
+    track('goals', 'step');
     if (g.source === 'hifz') update((s) => patchGoal(s, g.id, hifzStep(g, 1)));
     else if (g.source === 'steps') update((s) => patchGoal(s, g.id, g.steps?.length && g.steps.every((x) => x.done) ? { status: 'done', doneAt: today } : stepsTick(g, today)));
-    else if (g.source === 'bookch') update((s) => patchGoal(s, g.id, g.manual >= g.target ? { status: 'done', doneAt: today } : { manual: g.manual + 1 }));
+    else if (g.source === 'bookch') { track('books', g.manual >= g.target ? 'book_done' : 'chapter'); update((s) => patchGoal(s, g.id, g.manual >= g.target ? { status: 'done', doneAt: today } : { manual: g.manual + 1 })); }
     else setOpenId(g.id);
   };
 
@@ -83,11 +87,15 @@ export function Goals({ state, update, today, openId, setOpenId, reviewOpen, set
 
   return (
     <div className="g-list">
-      <h1 className="page-h">{_t("Цели")}</h1>
-      <div className="g-seg">
-        <button type="button" aria-pressed={seg === 'goals'} onClick={() => setSeg('goals')}>{_t("Цели")}</button>
-        {plans && <button type="button" aria-pressed={seg === 'plans'} onClick={() => setSeg('plans')}>{_t("Планы")}</button>}
-        <button type="button" aria-pressed={seg === 'stats'} onClick={() => setSeg('stats')}>{_t("Прогресс")}</button>
+      {/* one line at the very top: «Цели», the three tabs and the profile circle, like Круг (06.12, Ильгиз) */}
+      <div className="g-head">
+        <h1 className="page-h">{_t("Цели")}</h1>
+        <div className="g-seg">
+          <button type="button" aria-pressed={seg === 'goals'} onClick={() => setSeg('goals')}>{_t("Цели")}</button>
+          {plans && <button type="button" aria-pressed={seg === 'plans'} onClick={() => setSeg('plans')}>{_t("Планы")}</button>}
+          <button type="button" aria-pressed={seg === 'stats'} onClick={() => setSeg('stats')}>{_t("Прогресс")}</button>
+        </div>
+        {avatar}
       </div>
       {seg === 'stats' ? stats : seg === 'plans' && plans ? plans : (
         <>
@@ -104,7 +112,8 @@ export function Goals({ state, update, today, openId, setOpenId, reviewOpen, set
               <span><b>{_tj("Сегодня ждут шага: {0}", waiting.map((g) => `«${g.title}»`).join(', '))}</b>{_t("Это цифра на вкладке «Цели». Они отмечены ниже. Нажми кнопку шага в карточке, и цифра уменьшится.")}</span>
             </p>
           )}
-          {active.map((g) => <GoalCard key={g.id} g={g} state={state} today={today} waiting={waitIds.has(g.id)} onOpen={() => setOpenId(g.id)} onAct={(st) => act(g, st)} />)}
+          {/* on a phone the wrapper does nothing; on a tablet and laptop the goals stand in two columns (07.12.2026) */}
+          <div className="g-cards">{active.map((g) => <GoalCard key={g.id} g={g} state={state} today={today} waiting={waitIds.has(g.id)} onOpen={() => setOpenId(g.id)} onAct={(st) => act(g, st)} />)}</div>
           <button type="button" className="g-new" onClick={() => setWizard(true)}>{SOFT ? _t("+ Новая цель") : _tj("+ Новая цель · {0}", active.length < goalLimit() ? _t("свободно {0} из {1}", goalLimit() - active.length, goalLimit()) : _t("встанет в «Потом»"))}</button>
           {active.length > 0 && !isReviewDay(state, today) && <button type="button" className="link-btn" onClick={() => setReviewOpen(true)}>{_t("Пересмотреть неделю сейчас")}</button>}
           {later.length > 0 && (
@@ -157,7 +166,9 @@ function GoalCard({ g, state, today, waiting, onOpen, onAct }: { g: Goal; state:
     <div className={`g-card${waiting ? ' wait' : ''}`}>
       {waiting && <span className="g-wait-tag">{_t("ждёт шага сегодня")}</span>}
       <button type="button" className="g-top" onClick={onOpen}>
-        <Ring pct={def.identity ? Math.round((full / 30) * 100) : p.pct} gold={p.behind > 0} label={def.identity ? `${full}/30` : undefined} />
+        {g.source === 'basket'
+          ? (() => { const k = basketGoal(state, g, today); return <Ring pct={k.share} gold={k.ahead || k.over} />; })()
+          : <Ring pct={def.identity ? Math.round((full / 30) * 100) : p.pct} gold={p.behind > 0} label={def.identity ? `${full}/30` : undefined} />}
         <span><b>{g.title}</b>{g.identity && <small className="g-who">{g.identity}</small>}</span>
       </button>
       {def.identity ? (
@@ -168,11 +179,11 @@ function GoalCard({ g, state, today, waiting, onOpen, onAct }: { g: Goal; state:
       ) : (
         <>
           <span className="g-today">
-            <span>{g.source === 'manual' || p.behind ? '' : _t("Сегодня: ")}{st.text}<small>{st.sub}</small></span>
-            <button type="button" className="g-do" onClick={() => onAct(st)}>{st.btn}</button>
+            <span>{g.source === 'manual' || g.source === 'basket' || p.behind ? '' : _t("Сегодня: ")}{st.text}<small>{st.sub}</small></span>
+            <button type="button" className="g-do" onClick={() => onAct(st)}><IcT t={st.btn} /></button>
           </span>
-          {(g.notes?.length ?? 0) > 0 && <small className="g-lastnote">📝 {g.notes![g.notes!.length - 1].text}</small>}
-          <span className="g-mini"><span>{g.source === 'quran' ? _t("{0} из 30 джузов", juzDone(p.raw)) : progressLabel(state, g, today)}</span><span>{g.due ? _t("{0} · до {1}", p.behind ? _t("отстаю на {0} дн.", p.behind) : _t("в графике"), fmt(g.due)) : _t("без срока")}</span></span>
+          {(g.notes?.length ?? 0) > 0 && <small className="g-lastnote"><Ic e="📝" cls="lead" />{g.notes![g.notes!.length - 1].text}</small>}
+          <span className="g-mini"><span>{g.source === 'quran' ? _t("{0} из 30 джузов", juzDone(p.raw)) : progressLabel(state, g, today)}</span><span>{g.source === 'basket' ? _t("каждый месяц") : g.due ? _t("{0} · до {1}", p.behind ? _t("отстаю на {0} дн.", p.behind) : _t("в графике"), fmt(g.due)) : _t("без срока")}</span></span>
         </>
       )}
     </div>
@@ -243,7 +254,7 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
               <input type="number" inputMode="decimal" value={add} onChange={(e) => setAdd(e.target.value)} placeholder={_t("Сколько{0}", g.unit ? ', ' + g.unit : '')} />
               <button type="button" disabled={!Number(add)} onClick={() => { update((s) => patchGoal(s, g.id, { manual: g.manual + Number(add) })); setAdd(''); }}>{_t("+ Добавить")}</button>
             </div>
-          ) : <button type="button" className="g-go" onClick={() => onDo(st)}>{st.btn}{st.action !== 'add' && st.action !== 'today' ? _t(" сейчас") : ''}</button>}
+          ) : <button type="button" className="g-go" onClick={() => onDo(st)}><IcT t={st.btn} />{st.action !== 'add' && st.action !== 'today' ? _t(" сейчас") : ''}</button>}
           {g.source === 'bookch' && g.manual > 0 && <button type="button" className="link-btn g-undo" onClick={() => update((s) => patchGoal(s, g.id, { manual: g.manual - 1 }))}>{_t("Отметил лишнюю: −1 глава")}</button>}
         </div>
       )}
@@ -251,6 +262,16 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
       <GoalNotes g={g} today={today} onAdd={(text) => update((s) => markStarted(patchGoal(s, g.id, { notes: [...(g.notes ?? []), { id: uid(), day: today, at: Date.now(), text }] }), today, `g:${g.id}`))}
         onDel={(id) => update((s) => patchGoal(s, g.id, { notes: (g.notes ?? []).filter((n) => n.id !== id) }))} />
 
+      {g.source === 'basket' ? (() => {
+        const k = basketGoal(state, g, today);
+        return (
+          <>
+            <div className="g-big"><b>{k.over ? `−${money(k.spent - k.limit, k.cur)}` : money(k.left, k.cur)}</b><span>{k.over ? _t("сверх лимита в этом месяце") : _tj("осталось из {0} · потрачено {1}", money(k.limit, k.cur), money(k.spent, k.cur))}</span></div>
+            <div className={`pbar${k.over || k.ahead ? ' gold' : ''}`}><i style={{ width: `${k.share}%` }} /></div>
+            <p className="tiny">{_t("Лимит меняется в Корзине → «Месяц». Считаются завершённые походы.")}</p>
+          </>
+        );
+      })() : <>
       <div className="g-big"><b>{def.identity ? `${dayDots(state, g, today).filter((x) => x === 2).length}/30` : `${p.pct}%`}</b><span>{def.identity ? (g.source === 'prayers' ? _t("дней, когда все 5 намазов вовремя") : _t("дней, когда всё сделано")) : `${progressLabel(state, g, today)}${g.due ? ` · ${p.behind ? _t("отстаю на {0} дн.", p.behind) : _t("в графике")}` : ''}`}</span></div>
       {def.identity ? <Dots state={state} g={g} today={today} /> : <div className="pbar"><i style={{ width: `${p.pct}%` }} /></div>}
       {!def.identity && miles.length > 0 && (
@@ -260,6 +281,7 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
           ))}
         </div>
       )}
+      </>}
       {def.counter && <p className="tiny">{_t("Считается с момента создания цели.")}</p>}
       {g.source === 'steps' && (
         <>
@@ -296,7 +318,7 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
 
       {circles.length > 0 ? (
         <div className="g-circ">
-          <span>🤝 <b>{_t("Показать в круге")}</b><small>{_t("Увидят название и процент, чтобы сделать за тебя дуа")}</small></span>
+          <span><Ic e="🤝" cls="lead" /><b>{_t("Показать в круге")}</b><small>{_t("Увидят название и процент, чтобы сделать за тебя дуа")}</small></span>
           <div className="g-circ-pick">
             {circles.map((c) => <button key={c.code} type="button" aria-pressed={(g.circles ?? []).includes(c.code)} onClick={() => toggleCircle(c.code)}>{kindOf(c.kind)?.ic ?? '👥'} {c.title}</button>)}
           </div>
@@ -309,7 +331,7 @@ function GoalView({ goal: g, state, update, today, onClose, onDo, onCircle }: { 
       )}
       {g.source === 'quran' && (
         <button type="button" className="g-circ g-circ-btn" onClick={onCircle}>
-          <span>👥 <b>{_t("Вместе с братом")}</b><small>{_t("Общий хатм в круге: каждый читает свои джузы")}</small></span><em>{_t("Открыть ›")}</em>
+          <span><Ic e="👥" cls="lead" /><b>{_t("Вместе с братом")}</b><small>{_t("Общий хатм в круге: каждый читает свои джузы")}</small></span><em>{_t("Открыть ›")}</em>
         </button>
       )}
     </div>
@@ -410,7 +432,7 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
     const src = how ?? t.source;
     const d = sourceDef(src);
     setTpl(t); setTitle(t.title === _t("Своя цель") ? '' : t.title); setSource(src);
-    setTarget(t.target ?? (src === 'manual' && u === _t("раз") ? 30 : d.target)); setUnit(u ?? t.unit ?? d.unit); setIdentity(t.identity); setNewHabits(t.habits);
+    setTarget(src === 'basket' && basketOf(state).monthLimit ? basketOf(state).monthLimit! : t.target ?? (src === 'manual' && u === _t("раз") ? 30 : d.target)); setUnit(src === 'basket' ? basketOf(state).cur : u ?? t.unit ?? d.unit); setIdentity(t.identity); setNewHabits(t.habits);
     setRef(src === 'video' ? courses[0]?.id ?? '' : '');
     if (src === 'hifz') { setTarget(0); setTitle(''); }
     if (src === 'video' && courses[0]) setTitle(_t("Пройти курс «{0}»", courses[0].title));
@@ -427,6 +449,7 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
         if (st === 'active') used++;
         return { id: uid(), action: h.action, min: h.min, anchor: h.anchor, sphere: h.sphere, status: st, createdAt: today };
       });
+      track('goals', 'goal_add'); if (source === 'bookch' || source === 'pages') track('books', 'goal_add');
       const g: Goal = {
         id, title: title.trim(), source, identity: identity.trim(), niyya: niyya.trim(), target, unit, start: 0, manual: source === 'bookch' ? Math.min(target, already) : 0,
         due: due || undefined, habitIds: [...pick, ...created.map((h) => h.id)], ref: ref || undefined,
@@ -439,6 +462,8 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
         next = { ...next, videos: { ...v, byCourse: { ...(v.byCourse ?? {}), [ref]: [...new Set([...(v.byCourse?.[ref] ?? []), ...seed])] } } };
       }
       g.start = rawValue(next, g, today);
+      // The goal and the month limit in Корзина are one number.
+      if (source === 'basket') next = patchBasket(next, () => ({ monthLimit: target }));
       return { ...next, goals: [...(next.goals ?? []), g] };
     });
     onClose(id);
@@ -465,8 +490,8 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
           <Advice k="goals" n={activeCount} />
           {showR && (
             <div className="g-season">
-              <b>{_tj("🌙 К Рамадану{0}", rStart ? `, ${fmt(rStart)}` : '')}</b>
-              {RAMADAN_TPL.map((t) => <button key={t.title} type="button" onClick={() => choose(t)}>{t.ar ? <i className="ar">{t.ic}</i> : <i><Ic e={t.ic} /></i>}{t.title}</button>)}
+              <b><IcT t={_tj("🌙 К Рамадану{0}", rStart ? `, ${fmt(rStart)}` : '')} /></b>
+              {RAMADAN_TPL.map((t) => <button key={t.title} type="button" onClick={() => choose(t)}>{t.ar ? <i className="ar"><Ic e={t.ic} /></i> : <i><Ic e={t.ic} /></i>}{t.title}</button>)}
             </div>
           )}
           <div className="g-tabs">
@@ -479,7 +504,7 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
           ))}
           <div className="g-sec">{_t("Своя цель")}</div>
           <button type="button" className="g-tp g-dream" onClick={() => choose(own, 'steps')}>
-            <i>🌍</i><span><b>{_t("Мечта или жизненная цель")}</b><small>{_t("Переехать, поехать отдохнуть, свадьба, свой дом. Без привычек и чисел: просто шаги, которые отмечаешь сам")}</small></span>
+            <i><Ic e="🌍" /></i><span><b>{_t("Мечта или жизненная цель")}</b><small>{_t("Переехать, поехать отдохнуть, свадьба, свой дом. Без привычек и чисел: просто шаги, которые отмечаешь сам")}</small></span>
           </button>
           <p className="tiny" style={{ margin: 0 }}>{_t("Или посчитать цель числом:")}</p>
           <div className="g-how">
@@ -530,6 +555,10 @@ function Wizard({ state, update, today, onClose }: { state: AppState; update: Pr
               <label className="field"><span>{_t("Уже прочитано")}</span><input type="number" inputMode="numeric" min={0} value={already} onChange={(e) => setAlready(Math.max(0, Number(e.target.value)))} /></label>
             </div>
           )}
+          {source === 'basket' && (
+            <label className="field"><span>{_tj("Лимит на продукты в месяц, {0}", unit)}</span><input type="number" inputMode="numeric" value={target} onChange={(e) => setTarget(Number(e.target.value))} /></label>
+          )}
+          {source === 'basket' && <p className="tiny">{_t("Считается по завершённым походам в Корзине. Каждый месяц начинается с нуля.")}</p>}
           {(source === 'manual' || source === 'pages' || source === 'chapters' || source === 'fasts' || source === 'workouts') && (
             <div className="h-row">
               <label className="field"><span>{source === 'pages' ? _t("Страниц в книге") : _t("Сколько")}</span><input type="number" inputMode="numeric" value={target} onChange={(e) => setTarget(Number(e.target.value))} /></label>
@@ -619,7 +648,7 @@ function Review({ state, update, today, onClose }: { state: AppState; update: Pr
   return (
     <div className="g-view">
       <div className="g-bar">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{_t("Пересмотр недели")}</b><small>{_t("что продвинулось за 7 дней")}</small></div>
       </div>
       {active.map((g) => {
@@ -701,7 +730,7 @@ function GoalNotes({ g, today, onAdd, onDel }: { g: Goal; today: string; onAdd: 
           <p>{n.text}</p>
           {del === n.id
             ? <span className="g-note-del"><button type="button" className="link-btn danger" onClick={() => { onDel(n.id); setDel(''); }}>{_t("Удалить")}</button><button type="button" className="link-btn" onClick={() => setDel('')}>{_t("Отмена")}</button></span>
-            : <button type="button" className="st-del" onClick={() => setDel(n.id)} aria-label={_t("Удалить заметку")}>✕</button>}
+            : <button type="button" className="st-del" onClick={() => setDel(n.id)} aria-label={_t("Удалить заметку")}><Ic e="✕" /></button>}
         </div>
       ))}
       {list.length > 5 && !all && <button type="button" className="link-btn" onClick={() => setAll(true)}>{_tj("Все заметки ({0})", list.length)}</button>}
@@ -718,7 +747,7 @@ function StepsEditor({ steps, today, onChange, draft }: { steps: GoalStepItem[];
         <div key={x.id} className={`st-row${x.done ? ' done' : ''}`}>
           {!draft && <input type="checkbox" checked={Boolean(x.done)} onChange={() => onChange(steps.map((y) => (y.id === x.id ? { ...y, done: y.done ? undefined : today } : y)))} aria-label={x.text} />}
           <span>{x.text}{x.done && <small>{_tj(" · {0}", fmt(x.done))}</small>}</span>
-          <button type="button" className="st-del" onClick={() => onChange(steps.filter((y) => y.id !== x.id))} aria-label={_t("Убрать шаг")}>✕</button>
+          <button type="button" className="st-del" onClick={() => onChange(steps.filter((y) => y.id !== x.id))} aria-label={_t("Убрать шаг")}><Ic e="✕" /></button>
         </div>
       ))}
       <div className="task-add">

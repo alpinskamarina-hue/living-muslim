@@ -1,5 +1,6 @@
 // Adhan: settings (reciter, Fajr, each prayer, volume), the player at prayer time, and repeating after the muezzin.
 import { useEffect, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import type { AdhanMode, AdhanPrefs, Anchor, AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
 import type { DayTimes } from '../prayer';
@@ -9,6 +10,8 @@ import {
   ownName, playAdhan, playChime, progress, reciterFor, reciterName, saveOwn, setVolume, stopAdhan, unlockAdhan, wasPlayed,
 } from '../adhan';
 import { _t, _tj } from '../i18n';
+import { ShareBtn } from './SvcShare';
+import { prayerSpec } from './SvcSpecs';
 
 type Settings = AppState['settings'];
 type SetFn = (patch: Partial<Settings>) => void;
@@ -139,6 +142,7 @@ export function AdhanSettings({ s, set, times, onTry }: { s: Settings; set: SetF
 
       <button type="button" className="pri-btn big-btn" onClick={() => { unlockAdhan(); onTry(nearestAnchor(times)); }}>{_t("Проверить, как прозвучит в намаз")}</button>
       {msg && <p className="tiny">{msg}</p>}
+      <ShareBtn ghost label={_t("Поделиться временем намаза")} spec={prayerSpec(s, times)} />
 
       <h2 className="sub-h">{_t("Когда телефон заблокирован")}</h2>
       <p className="tiny">{_t("Сайт не может сам включить азан на заблокированном телефоне: так устроены телефоны. Включи напоминания (Профиль → Напоминания). В момент намаза придёт уведомление с именем чтеца, нажми на него, и азан зазвучит. Полный азан на заблокированном экране умеют только приложения из App Store и Google Play.")}</p>
@@ -197,7 +201,7 @@ export function AdhanPlayer({ open, s, set, onClose }: { open: AdhanOpen; s: Set
   return (
     <div className="sess adh-sess" role="dialog" aria-label={_t("Азан")}>
       <div className="sess-top">
-        <button type="button" className="icon-btn light" onClick={close} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn light" onClick={close} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{_tj("Азан · {0}", ANCHOR_LABEL[a].ru)}</b><small>{reciterName(id)}</small></div>
       </div>
       <div className="adh-head">
@@ -216,9 +220,9 @@ export function AdhanPlayer({ open, s, set, onClose }: { open: AdhanOpen; s: Set
       {state === 'blocked' && <p className="adh-err">{_t("Телефон ждёт касания: нажми «Включить азан».")}</p>}
 
       <label className="adh-vol">
-        <span aria-hidden="true">🔈</span>
+        <span aria-hidden="true"><Ic e="🔈" /></span>
         <input type="range" min={0.1} max={1} step={0.05} value={p.vol} aria-label={_t("Громкость")} onChange={(e) => { const v = Number(e.target.value); setVolume(v); set({ adhan: { ...p, vol: v } }); }} />
-        <span aria-hidden="true">🔊</span>
+        <span aria-hidden="true"><Ic e="🔊" /></span>
       </label>
 
       <div className="adh-words">

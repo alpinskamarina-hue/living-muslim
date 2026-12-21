@@ -1,0 +1,15 @@
+{
+  "_note": "One place for store prices (Ильгиз 13.12.2026). Read by src/svcStore.ts and by scripts/landing.mjs for the landing. api/_crypto.js STORE and supabase _lm_store_eur must match: the landing build checks _crypto.js.",
+  "all": { "m": 9.99, "y": 79.99 },
+  "family": { "m": 14.99 },
+  "familyN": 5,
+  "allm": { "m": 16.99 },
+  "mentor": { "m": 9.99 },
+  "arabic": { "m": 2.99, "y": 23.99 },
+  "english": { "m": 2.99, "y": 23.99 },
+  "umrah": { "once": 10 },
+  "nikah": { "m": 1.99, "q": 4.99 },
+  "books": { "m": 1.99, "y": 15.99 },
+  "workout": { "m": 1.99, "y": 15.99 },
+  "food": { "m": 2.99, "y": 23.99 }
+}

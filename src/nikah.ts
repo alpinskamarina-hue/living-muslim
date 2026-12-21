@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react';
 import { isCloud, meRpc, serverHas, cloudMe } from './cloud';
-import { _t } from './i18n';
+import { _t, LANG } from './i18n';
 import { COUNTRIES } from './places';
+import { show } from './nikahOpen';
 
 // «Никах через свои круги»: a short profile without photo or contacts, seen only by chosen circles and trusted people;
 // proposals come through someone who knows a family and asked them first; families talk through the wali.
 // Server: supabase/nikah.sql. Until it is run, every nikah screen stays hidden.
 
-export interface NkData { age?: string; country?: string; city?: string; prayer?: string; madhab?: string; kids?: string; move?: string; work?: string }
+export interface NkData {
+  /** By choice (05.12.2026, Nasim): a first name or nothing; without it the profile is «Сестра, 31». */
+  name?: string;
+  age?: string; country?: string; city?: string; prayer?: string; madhab?: string; kids?: string; move?: string; work?: string;
+  // v2 (05.12.2026, supabase/nikah-open.sql): a deeper profile and «Кого ищу». Choices are kept as codes (see nikahOpen.ts).
+  height?: string; marital?: string; have?: string; origin?: string; langs?: string; quran?: string; dress?: string; edu?: string; traits?: string;
+  wAgeFrom?: string; wAgeTo?: string; wDist?: string; wValues?: string; wKids?: string; wWork?: string; wPoly?: string; wChild?: string;
+}
 export interface NkMine {
   gender: 'm' | 'f'; data: NkData; about: string; circles: string[]; shared: { uid: string; name: string; nick: string | null }[];
   wali: string | null; wali_name: string | null; wali_rel: string; wali_ok: boolean; active: boolean;
@@ -55,7 +63,7 @@ export const MEET_QUESTIONS = [
 export const countryName = (c?: string) => (c ? COUNTRIES.find((x) => x.id === c)?.name ?? c : '');
 /** «Амстердам, Нидерланды». */
 export const where = (d: NkData) => [d.city, countryName(d.country)].filter(Boolean).join(', ');
-export const brief = (d: NkData) => [d.age && _t("{0} лет", d.age), where(d), d.prayer && _t("намаз {0}", d.prayer), d.madhab, d.kids && _t("дети: {0}", d.kids), d.move && _t("переезд: {0}", d.move), d.work].filter(Boolean).join(' · ');
+export const brief = (d: NkData, g: 'm' | 'f' | '' = '') => [d.age && _t("{0} лет", d.age), where(d), d.prayer && _t("намаз {0}", show('prayer', d.prayer, g)), show('madhab', d.madhab, g), d.kids && _t("дети: {0}", show('kids', d.kids, g)), d.move && _t("переезд: {0}", show('move', d.move, g)), d.work].filter(Boolean).join(' · ');
 
 let readyP: Promise<boolean> | null = null;
 export function nikahReady(): Promise<boolean> {
@@ -106,3 +114,35 @@ export function nikahTodo(x: NkMe | null): { props: number; wali: NkWard[] } {
   if (!x) return { props: 0, wali: [] };
   return { props: x.inbox.filter((p) => p.status === 'new').length, wali: x.wards.filter((w) => !w.ok) };
 }
+
+// ── «Позвать вали по ссылке» (сервис /nikah, 05.12.2026; supabase/nikah-wali-link.sql) ──
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+let linkP: Promise<boolean> | null = null;
+/** true once nikah-wali-link.sql is in the base. */
+export function waliLinkReady(): Promise<boolean> {
+  if (!isCloud) return Promise.resolve(false);
+  linkP ??= waliPeek('x').then((r) => r !== 'nosql');
+  return linkP;
+}
+export function useWaliLinkReady() {
+  const [ok, setOk] = useState(false);
+  useEffect(() => { waliLinkReady().then(setOk); }, []);
+  return ok;
+}
+/** A new link code for my wali ('' = not allowed now: no profile yet or too many links today). */
+export const waliLink = (rel: string) => meRpc<string>('lm_nikah_wali_link', { p_rel: rel }).then((x) => x || '').catch(() => '');
+export type WaliPeek = { state: 'ok'; name: string; rel: string; gender: 'm' | 'f' } | { state: 'used' | 'old' | 'none' };
+/** What the link says before signing in: only the first name and the relation. */
+export async function waliPeek(code: string): Promise<WaliPeek | 'nosql' | 'net'> {
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_nikah_wali_peek`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
+    if (r.status === 404) return 'nosql';
+    if (!r.ok) return 'net';
+    const j = await r.json();
+    return j && typeof j.state === 'string' ? j : 'net';
+  } catch { return 'net'; }
+}
+/** The signed-in person who opened the link becomes the wali (to confirm with the profile in front of them). */
+export const waliClaim = (code: string) => meRpc<string>('lm_nikah_wali_claim', { p_code: code }).catch(() => 'net');
+export const waliUrl = (code: string) => `https://living-muslim.app${LANG === 'en' ? '/en' : ''}/nikah/wali/${code}`;

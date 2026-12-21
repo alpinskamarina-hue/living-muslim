@@ -1,13 +1,205 @@
 // After the app build: the landing becomes the site root, the app moves to /app/.
-import { copyFileSync, mkdirSync, renameSync, readdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, renameSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync('dist/app', { recursive: true });
 renameSync('dist/index.html', 'dist/app/index.html');
 for (const f of readdirSync('dist')) if (/^quran-.*\.json$/.test(f)) copyFileSync(`dist/${f}`, `dist/app/${f}`);
-copyFileSync('landing/index.html', 'dist/index.html');
-copyFileSync('landing/privacy.html', 'dist/privacy.html');
+// Landing tokens (13.12.2026): {{P:<svc>:<m|y|q|once>}} and {{P:familyN}} come from src/storePrices.json (the same file the app
+// reads), {{ICON:<key>}} becomes the brand service icon from src/components/SvcIcon.tsx. So prices and icons are never typed twice.
+const PRICES = JSON.parse(readFileSync('src/storePrices.json', 'utf8'));
+{
+  // api/_crypto.js charges from its own STORE table: stop the build if it drifts from storePrices.json.
+  const cr = readFileSync('api/_crypto.js', 'utf8');
+  for (const [svc, pr] of Object.entries(PRICES)) {
+    if (svc.startsWith('_') || typeof pr !== 'object' || svc === 'umrah') continue;
+    for (const [per, eur] of Object.entries(pr)) {
+      const m = cr.match(new RegExp(`'${svc}:${per}':\\s*([\\d.]+)`));
+      if (!m || Number(m[1]) !== eur) throw new Error(`prices: api/_crypto.js STORE '${svc}:${per}' is ${m ? m[1] : 'missing'}, storePrices.json says ${eur}`);
+    }
+  }
+}
+const ICONS = (() => {
+  const src = readFileSync('src/components/SvcIcon.tsx', 'utf8');
+  const grp = JSON.parse(src.match(/const GRP[^=]*=\s*(\{[^;]*\});/)[1].replace(/'/g, '"').replace(/(\w+):/g, '"$1":'));
+  const i = src.indexOf('const I:'), body = src.slice(src.indexOf('{', i), src.indexOf('\n};', i) + 2);
+  return { grp, I: JSON.parse(body) };
+})();
+const icon = (k) => {
+  const it = ICONS.I[k]; if (!it) throw new Error(`landing: no service icon ${k}`);
+  const [c1, c2] = ICONS.grp[it[0]], id = `lmsi-${k}`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#${id})"/><path d="M10 64V34C10 20 21 11 32 6c11 5 22 14 22 28v30z" fill="#fff" opacity=".07"/><rect x=".75" y=".75" width="62.5" height="62.5" rx="16.5" fill="none" stroke="#e8c170" stroke-opacity=".35" stroke-width="1.5"/>${it[1]}</svg>`;
+};
+const eur = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const fillLanding = (h) => h
+  .replace(/\{\{P:familyN\}\}/g, String(PRICES.familyN))
+  .replace(/\{\{P:(\w+):(\w+)\}\}/g, (m, svc, per) => { const v = PRICES[svc]?.[per]; if (typeof v !== 'number') throw new Error(`landing: no price ${m}`); return eur(v); })
+  .replace(/\{\{ICON:(\w+)\}\}/g, (m, k) => icon(k));
+writeFileSync('dist/index.html', fillLanding(readFileSync('landing/index.html', 'utf8')));
+// Legal pages (06.12.2026): privacy, terms (with payments and refunds), community rules, contacts.
+// One shell (landing/legal/shell.html) + RU/EN body per page. Company details live here, in one place.
+// Served at /privacy, /terms, /rules, /contacts (rewrites in vercel.json) and the old /privacy.html.
+{
+  const CO = {
+    CO_RU: '«НАВО МОТЪРС БЪЛГАРИЯ» ЕООД', CO_EN: 'NAVO MOTORS BULGARIA EOOD', EIK: '200117125',
+    ADDR_RU: 'ул. «Брегова» № 39, 9101 гр. Бяла, обл. Варна, Болгария', ADDR_EN: '39 Bregova St., 9101 Byala, Varna Province, Bulgaria',
+    MGR_RU: 'Илгиз Юсупов', MGR_EN: 'Ilgiz Yusupov',
+    HELLO: 'hello@living-muslim.app', ADMIN: 'admin@living-muslim.app',
+    DATE_RU: '8 декабря 2026', DATE_EN: '8 December 2026',
+  };
+  const PAGES = [
+    ['privacy', 'Конфиденциальность', 'Privacy', 'Какие данные хранит Living Muslim, где и зачем. Privacy policy of Living Muslim.'],
+    ['terms', 'Условия использования', 'Terms of Use', 'Условия использования Living Muslim, оплата и возврат. Terms of use, payments and refunds.'],
+    ['rules', 'Правила сообщества', 'Community Rules', 'Правила общения в кругах, чатах и постах Living Muslim. Community rules.'],
+    ['contacts', 'Контакты', 'Contacts', 'Почта и реквизиты компании, которая ведёт Living Muslim. Contacts and company details.'],
+  ];
+  const shell = readFileSync('landing/legal/shell.html', 'utf8');
+  const fill = (h) => h.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => { if (!(k in CO)) throw new Error(`legal: unknown ${m}`); return CO[k]; });
+  for (const [slug, ru, en, desc] of PAGES) {
+    const docs = `<div class="docs">${PAGES.map(([s, r, e]) => `<a href="/${s}"${s === slug ? ' class="on"' : ''}><span lang="ru">${r}</span><span lang="en">${e}</span></a>`).join('')}</div>`;
+    const foot = `<div class="foot"><p lang="ru">Living Muslim ведёт ${CO.CO_RU}, ЕИК ${CO.EIK}, Болгария.</p><p lang="en">Living Muslim is run by ${CO.CO_EN}, company no. ${CO.EIK}, Bulgaria.</p><p><a href="mailto:${CO.HELLO}">${CO.HELLO}</a> · <a href="mailto:${CO.ADMIN}">${CO.ADMIN}</a></p></div>`;
+    const body = readFileSync(`landing/legal/${slug}.html`, 'utf8');
+    let page = shell.replace('{{TITLE}}', `${ru} · ${en}`).replace('{{DESC}}', desc).replace('{{SLUG}}', slug).replace('{{DOCS}}', docs);
+    page += `\n${body}\n${foot}\n</main>\n<script>var l='';try{l=localStorage.getItem('lm.lang')}catch(e){}if(/[?&]lang=en/.test(location.search))l='en';if(/[?&]lang=ru/.test(location.search))l='ru';document.documentElement.dataset.l = (l || (/^ru|^uk|^be|^kk/i.test(navigator.language) ? 'ru' : 'en'));</script>\n<script src="/hit.js" data-page="${slug}" defer></script>\n<script src="/ga.js" defer></script>\n</body>\n</html>\n`;
+    page = fill(page);
+    writeFileSync(`dist/${slug}.html`, page);
+  }
+}
 mkdirSync('dist/guide', { recursive: true });
 copyFileSync('landing/guide.html', 'dist/guide/index.html');
 mkdirSync('dist/investors', { recursive: true });
-copyFileSync('landing/investors.html', 'dist/investors/index.html');
+writeFileSync('dist/investors/index.html', fillLanding(readFileSync('landing/investors.html', 'utf8')));
 copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m4x2.pdf');
-console.log('landing at /, app at /app/');
+
+// /pricing/ (old Pro/Ultra page) is gone since 13.12.2026: vercel.json sends it to /#store.
+
+// Tools page /services and /en/services (04.12.2026): every service that opens without signing in.
+// Built like /pricing/ from the landing's head, header and footer plus landing/services-section.html.
+// Unlike the landing it never sends returning users to the app: the page is for trying things.
+{
+  const land = readFileSync('landing/index.html', 'utf8');
+  const rep = (h, from, to) => { if (!h.includes(from)) throw new Error(`services: not found ${from.slice(0, 60)}`); return h.split(from).join(to); };
+  const TT = {
+    ru: { title: 'Сервисы для мусульман без регистрации · Living Muslim', desc: 'Бесплатно и без регистрации: время намаза для любого города, кибла, Коран с чтецами, азкары, гид по умре, калории по фото, халяль-сканер, закят, покупки, книги, курсы и тесты.', og: 'Сервисы · Living Muslim' },
+    en: { title: 'Free Muslim tools, no sign-up · Living Muslim', desc: 'Free, no sign-up: prayer times for any city, qibla, the Quran with reciters, adhkar, an umrah guide, calories by photo, halal scanner, zakat, shopping list, books, courses and tests.', og: 'Tools · Living Muslim' },
+  };
+  for (const l of ['ru', 'en']) {
+    const t = TT[l], path = l === 'en' ? '/en/services' : '/services';
+    let head = land.slice(0, land.indexOf('</header>') + '</header>'.length);
+    head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '').replace(/<meta property="og:[^>]*>\n/g, '').replace(/<meta name="twitter:card"[^>]*>\n/, '').replace(/<script type="application\/ld\+json">.*<\/script>\n/, '');
+    head = head.replace(/<title>[^<]*<\/title>/, `<title>${t.title}</title>`);
+    head = head.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${t.desc}">`);
+    head = rep(head, '<meta name="apple-mobile-web-app-title" content="Living Muslim">', [
+      `<meta name="apple-mobile-web-app-title" content="${l === 'en' ? 'Muslim tools' : 'Сервисы'}">`,
+      `<link rel="canonical" href="https://living-muslim.app${path}">`,
+      '<link rel="alternate" hreflang="ru" href="https://living-muslim.app/services">',
+      '<link rel="alternate" hreflang="en" href="https://living-muslim.app/en/services">',
+      '<link rel="alternate" hreflang="x-default" href="https://living-muslim.app/services">',
+      '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Living Muslim">',
+      `<meta property="og:title" content="${t.og}">`, `<meta property="og:description" content="${t.desc}">`,
+      `<meta property="og:url" content="https://living-muslim.app${path}">`,
+      `<meta property="og:image" content="https://living-muslim.app/api/hit?svc=img&amp;s=services${l === 'en' ? '&amp;en=1' : ''}">`,
+      '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+      '<meta name="twitter:card" content="summary_large_image">',
+    ].join('\n'));
+    head = rep(head, "if (q.has('home')) return;", 'return; // the tools page never sends people on to the app');
+    if (l === 'en') head = rep(head, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
+    head = head.replace(/href="#/g, 'href="/#');
+    head = rep(head, '<a class="svc-l" href="/services"', '<a class="svc-l on" aria-current="page" href="/services"');
+    let tail = land.slice(land.indexOf('<footer>'));
+    tail = rep(tail, 'data-page="landing"', 'data-page="services"');
+    // The language flags switch between /services and /en/services, and the title follows.
+    tail = rep(tail, 'var EN_PATH = /^\\/en\\/?$/.test(location.pathname);', 'var EN_PATH = /^\\/en\\/services\\/?$/.test(location.pathname);');
+    tail = rep(tail, "var want = l === 'en' ? '/en/' : '/';", "var want = l === 'en' ? '/en/services' : '/services';");
+    tail = rep(tail, "if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {", "if (/^\\/(en\\/)?services\\/?$/.test(location.pathname) && location.pathname !== want) {");
+    tail = rep(tail, "document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';", `document.title = l === 'en' ? ${JSON.stringify(TT.en.title)} : ${JSON.stringify(TT.ru.title)};`);
+    const out = l === 'en' ? 'dist/en/services' : 'dist/services';
+    mkdirSync(out, { recursive: true });
+    writeFileSync(`${out}/index.html`, `${head}\n<main id="top">\n${readFileSync('landing/services-section.html', 'utf8')}</main>\n${tail}`);
+  }
+}
+// Language mini-apps' own landings (13.12.2026, mockups approved): /arabic + /en/arabic, and /english (Russian only:
+// it teaches English to Russian speakers). Same head, header and footer as /services; the buttons open the mini-app
+// at /<svc>/app (the service page that used to live at /<svc>).
+const LANG_LANDINGS = {
+  arabic: {
+    langs: ['ru', 'en'], icon: ['Арабский', 'Arabic'], svcName: ['Арабский по дням', 'Arabic day by day'],
+    ru: { title: 'Арабский для намаза и Корана по 10 минут в день · Living Muslim', desc: 'Учи арабский с нуля: буквы, 30 уроков фусхи A1 со звуком, слова Фатихи и намаза, карточки и практика речи. Понимай намаз и Коран, общайся с мусульманами мира. 3 дня бесплатно.', og: 'Арабский по 10 минут в день · Living Muslim' },
+    en: { title: 'Arabic for prayer and the Quran, 10 minutes a day · Living Muslim', desc: 'Learn Arabic from zero: letters, 30 Fusha A1 lessons with audio, the words of Al-Fatiha and the prayer, cards and speaking practice. Understand your prayer, talk with Muslims worldwide. 3 days free.', og: 'Arabic, 10 minutes a day · Living Muslim' },
+  },
+  nikah: {
+    langs: ['ru', 'en'], icon: ['Никах', 'Nikah'], svcName: ['Никах', 'Nikah'], signedApp: true,
+    ru: { title: 'Никах по сунне: анкеты мусульман рядом, знакомство при вали · Living Muslim', desc: 'Найди мужа или жену для никаха: анкеты мусульман рядом, знакомство в комнате при вали, 10 главных вопросов, номер скрыт до обоюдного «Обменяться», этапы до никаха. Анкета бесплатно.', og: 'Никах по сунне · Living Muslim' },
+    en: { title: 'Nikah the Sunnah way: Muslim profiles near you, meet with the wali · Living Muslim', desc: 'Find a husband or wife for nikah: profiles of Muslims near you, a room to get to know each other with the wali, 10 key questions, your number hidden until you both tap Exchange, stages up to the nikah. Free profile.', og: 'Nikah the Sunnah way · Living Muslim' },
+  },
+  umrah: {
+    langs: ['ru', 'en'], icon: ['Умра', 'Umrah'], svcName: ['Умра', 'Umrah'], stateKey: 'umrah',
+    ru: { title: 'Умра своими силами: путь за 40 дней, группа, гиды, обряды · Living Muslim', desc: 'Собери умру сам или с группой из своего круга: путь со сроками за 40 дней до вылета, документы, проверенные гиды в Мекке и Медине, обряды шаг за шагом со счётчиком тавафа и саи. Не агентство. Бесплатно.', og: 'Умра своими силами · Living Muslim' },
+    en: { title: 'Umrah on your own: a 40-day path, group, guides, rites · Living Muslim', desc: 'Plan umrah yourself or with a group from your circle: a path with deadlines 40 days before the flight, documents, verified guides in Makkah and Madinah, the rites step by step with a tawaf and saʿi counter. Not an agency. Free.', og: 'Umrah on your own · Living Muslim' },
+  },
+  food: {
+    langs: ['ru', 'en'], icon: ['Питание', 'Food'], svcName: ['Питание', 'Food'], signedApp: true,
+    ru: { title: 'Питание по сунне: личный план халяль, калории по фото, без диет · Living Muslim', desc: 'Ешь так, чтобы хватало сил на намаз, работу и семью: личный план из халяль-блюд под бюджет и время намаза, калории по фото или голосом, правило трети, посты по сунне, тренд веса. «Мера» бесплатно.', og: 'Питание по сунне · Living Muslim' },
+    en: { title: 'Eating by the sunnah: a halal personal plan, calories by photo, no diets · Living Muslim', desc: 'Eat so you have strength for prayer, work and family: a personal plan of halal meals for your budget and prayer times, calories by photo or voice, the rule of a third, sunnah fasts, weight trend. “Measure” is free.', og: 'Eating by the sunnah · Living Muslim' },
+  },
+  books: {
+    langs: ['ru', 'en'], icon: ['Книги', 'Books'], svcName: ['Книги с ИИ', 'Books with AI'], signedApp: true,
+    ru: { title: 'Книги с ИИ: читай и помни — пересказ глав, карточки, карта книги · Living Muslim', desc: 'Читай свои книги PDF, EPUB, TXT и свободную библиотеку по 10 минут в день: пересказ главы, главное, карта книги, 3 вопроса и карточки для повторения, «Спросить» по книге. Читалка бесплатно.', og: 'Книги с ИИ: читай и помни · Living Muslim' },
+    en: { title: 'Books with AI: read and remember — chapter retellings, cards, book map · Living Muslim', desc: 'Read your own PDF, EPUB, TXT books and the free library 10 minutes a day: chapter retellings, key points, a book map, 3 questions and review cards, Ask about the book. The reader is free.', og: 'Books with AI: read and remember · Living Muslim' },
+  },
+  workout: {
+    langs: ['ru', 'en'], icon: ['Тренировки', 'Workouts'], svcName: ['Тренировки', 'Workouts'], signedApp: true,
+    ru: { title: 'Тренировки дома по 12 минут: таймер с голосом, «как правильно», серия недели · Living Muslim', desc: 'Сила для поклонения, семьи и работы: тренировки дома без инвентаря по 12 минут, таймер говорит голосом, живое фото «как правильно», цель недели и серия, мягкие тренировки для сестёр, сон, вода и посты сунны. Бесплатно.', og: 'Тренировки дома по 12 минут · Living Muslim' },
+    en: { title: 'Home workouts in 12 minutes: a voice timer, “how to do it”, a weekly streak · Living Muslim', desc: 'Strength for worship, family and work: home workouts with no equipment in 12 minutes, a timer that speaks, live photos of how to do it, a weekly goal and streak, gentle workouts for sisters, sleep, water and sunnah fasts. Free.', og: 'Home workouts in 12 minutes · Living Muslim' },
+  },
+  english: {
+    langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
+    ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. 3 дня бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
+  },
+};
+for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
+  const land = readFileSync('landing/index.html', 'utf8');
+  const rep = (h, from, to) => { if (!h.includes(from)) throw new Error(`${svc}: not found ${from.slice(0, 60)}`); return h.split(from).join(to); };
+  const both = cfg.langs.includes('en');
+  for (const l of cfg.langs) {
+    const t = cfg[l], path = l === 'en' ? `/en/${svc}` : `/${svc}`;
+    let head = land.slice(0, land.indexOf('</header>') + '</header>'.length);
+    head = head.replace(/<link rel="(canonical|alternate)"[^>]*>\n/g, '').replace(/<meta property="og:[^>]*>\n/g, '').replace(/<meta name="twitter:card"[^>]*>\n/, '').replace(/<script type="application\/ld\+json">.*<\/script>\n/, '');
+    head = head.replace(/<title>[^<]*<\/title>/, `<title>${t.title}</title>`);
+    head = head.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${t.desc}">`);
+    head = rep(head, '<meta name="apple-mobile-web-app-title" content="Living Muslim">', [
+      `<meta name="apple-mobile-web-app-title" content="${cfg.icon[l === 'en' ? 1 : 0]}">`,
+      `<link rel="canonical" href="https://living-muslim.app${path}">`,
+      ...(both ? [`<link rel="alternate" hreflang="ru" href="https://living-muslim.app/${svc}">`, `<link rel="alternate" hreflang="en" href="https://living-muslim.app/en/${svc}">`, `<link rel="alternate" hreflang="x-default" href="https://living-muslim.app/${svc}">`] : []),
+      '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Living Muslim">',
+      `<meta property="og:title" content="${t.og}">`, `<meta property="og:description" content="${t.desc}">`,
+      `<meta property="og:url" content="https://living-muslim.app${path}">`,
+      `<meta property="og:image" content="https://living-muslim.app/api/hit?svc=img&amp;s=${svc}${l === 'en' ? '&amp;en=1' : ''}">`,
+      '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+      '<meta name="twitter:card" content="summary_large_image">',
+    ].join('\n'));
+    // A friend's shared link (?r=s, with ?f=<code> and result params like ?rs=7) shows the landing first (Ильгиз 13.12.2026:
+    // «вначале появился лендинг, человек прочитал и уже туда прошёл»); its buttons carry the query on to /<svc>/app, so the
+    // friend is still counted. Other app links (?pwa=1 from the installed icon, ?go=…) open the mini-app itself.
+    head = rep(head, "if (q.has('home')) return;", "var ks = []; q.forEach(function (v, k) { if (!/^(lang|home|utm_\\w+|gclid|fbclid|yclid|ref)$/.test(k)) ks.push(k); }); if (ks.length && !q.has('r')) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } return; // this landing never sends people on to the app");
+    if (l === 'en') head = rep(head, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
+    // Signed in (Никах): the landing is for newcomers, people with an account go straight to the mini-app.
+    if (cfg.signedApp) head = rep(head, 'return; // this landing never sends people on to the app', "try { var au = JSON.parse(localStorage.getItem('lm.auth') || 'null'); if (au && au.access_token) { location.replace(location.pathname.replace(/\\/$/, '') + '/app'); return; } } catch (e) {} return; // newcomers stay on the landing");
+    // Already preparing an umrah (Умра): straight back to the mini-app.
+    if (cfg.stateKey) head = rep(head, 'return; // this landing never sends people on to the app', `try { var st = JSON.parse(localStorage.getItem('qadam.v1') || 'null'); if (st && st.${cfg.stateKey}) { location.replace(location.pathname.replace(/\\/$/, '') + '/app'); return; } } catch (e) {} return; // newcomers stay on the landing`);
+    if (!both) head = rep(head, '</style>', '.lflags { display: none !important; }\n</style>');
+    head = head.replace(/href="#/g, 'href="/#');
+    let tail = land.slice(land.indexOf('<footer>'));
+    tail = rep(tail, 'data-page="landing"', `data-page="${svc}"`);
+    tail = rep(tail, `<script src="/guest-ai.js" data-page="${svc}" defer></script>`, `<script src="/guest-ai.js" data-page="service" data-svc="${svc}" data-name="${cfg.svcName[l === 'en' ? 1 : 0]}" defer></script>`);
+    tail = rep(tail, 'var EN_PATH = /^\\/en\\/?$/.test(location.pathname);', both ? `var EN_PATH = /^\\/en\\/${svc}\\/?$/.test(location.pathname);` : 'var EN_PATH = false;');
+    tail = rep(tail, "var want = l === 'en' ? '/en/' : '/';", both ? `var want = l === 'en' ? '/en/${svc}' : '/${svc}';` : `var want = '/${svc}';`);
+    tail = rep(tail, "if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {", `if (/^\\/(en\\/)?${svc}\\/?$/.test(location.pathname) && location.pathname !== want) {`);
+    tail = rep(tail, "document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';", `document.title = l === 'en' ? ${JSON.stringify((cfg.en || cfg.ru).title)} : ${JSON.stringify(cfg.ru.title)};`);
+    // The friend's query (r=s, f=<code>…) rides along on every button into the mini-app.
+    tail = rep(tail, '</body>', `<script>(function () { var q = new URLSearchParams(location.search); q.delete('lang'); q.delete('home'); var s = q.toString(); if (!s) return; document.querySelectorAll('a[href]').forEach(function (a) { ['href', 'data-en'].forEach(function (n) { var v = a.getAttribute(n); if (v && /^\\/(en\\/)?${svc}\\/app$/.test(v)) a.setAttribute(n, v + '?' + s); }); }); })();</script>\n</body>`);
+    // A Russian-only page stays Russian whatever the browser says.
+    if (!both) tail = rep(tail, "var q = new URLSearchParams(location.search).get('lang');", "var q = 'ru';");
+    mkdirSync(l === 'en' ? 'dist/en' : 'dist', { recursive: true });
+    writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${readFileSync(`landing/${svc}-section.html`, 'utf8')}</main>\n${tail}`));
+  }
+}
+console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food, /books, /workout');

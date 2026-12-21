@@ -3,8 +3,9 @@
 // translates. Nothing is stored here: the phone keeps the answers.
 // Ayahs are never machine-translated: the model only names surah and ayah, and the phone shows the checked
 // translation. Hadith and du'a in Arabic come back as "sacred" with no text.
-import Anthropic from '@anthropic-ai/sdk';
+import { aiClient } from './_aicost.js';
 import { HAIKU, logUsage } from './_route.js';
+import { take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -86,8 +87,9 @@ async function out(b, res, secret) {
   if (!uid || !token || !code || !text || !to) return res.status(400).json({ error: 'empty' });
   const bad = await member(uid, token, code, secret);
   if (bad) return res.status(bad === 'auth' ? 403 : 503).json({ error: bad });
+  if (!(await take('translate', uid))) return res.status(429).json({ error: 'limit' });
   try {
-    const client = new Anthropic();
+    const client = aiClient('translate');
     const r = await client.messages.create({
       model: HAIKU,
       max_tokens: 3000,
@@ -126,9 +128,10 @@ export default async function handler(req, res) {
   if (!uid || !token || !code || !items.length) return res.status(400).json({ error: 'empty' });
   const bad = await member(uid, token, code, secret);
   if (bad) return res.status(bad === 'auth' ? 403 : 503).json({ error: bad });
+  if (!(await take('translate', uid))) return res.status(429).json({ error: 'limit' });
 
   try {
-    const client = new Anthropic();
+    const client = aiClient('translate');
     const r = await client.messages.create({
       model: HAIKU,
       max_tokens: 4000,

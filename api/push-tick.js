@@ -3,6 +3,28 @@
 import webpush from 'web-push';
 import adhan from 'adhan';
 import { BUILTIN_COURSES } from './_builtin-courses.js';
+import { gaCron, gaRefresh } from './_ga.js';
+import { aiClient } from './_aicost.js';
+import { setOidc } from './_models.js';
+import { hakimCron, hakimOwner } from './_hakim.js';
+import { katibaCron } from './_katiba.js';
+import { aminCallback, aminCron } from './_amin.js';
+import { blogCron } from './_blog.js';
+import { khazinCron } from './_khazin.js';
+import { khabarCron } from './_khabar.js';
+import { bashirCron } from './_bashir.js';
+import { safirCron, safirCallback } from './_safir.js';
+import { kutubiCron, kutubiHook } from './_kutubi.js';
+import { muallimTick } from './_muallim.js';
+import { rashidCron } from './_rashid.js';
+import { muhtasibCron, nkWatch } from './_muhtasib.js';
+import { upostAuto } from './_upostAuto.js';
+import { khadijaCron } from './_khadija.js';
+import { pauseCron, pausedNow, pauseText } from './_pause.js';
+import { linksCron } from './_links.js';
+import { taskPrCron } from './_task_pr.js';
+import { shipCron } from './_ship.js';
+import { runsSave } from './_runs.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -10,6 +32,8 @@ const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const WINDOW_MS = 15 * 60 * 1000;
 const NAMES = { fajr: 'Фаджр', dhuhr: 'Зухр', asr: 'Аср', maghrib: 'Магриб', isha: 'Иша' };
 const AFTER = { fajr: 'Фаджра', dhuhr: 'Зухра', asr: 'Асра', maghrib: 'Магриба', isha: 'Иши' };
+
+const rpcTargets = (secret) => rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
 
 async function rpc(fn, args) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
@@ -153,6 +177,18 @@ export function courseEvents(prefs, day, tz, courses) {
     }));
 }
 
+/** Sadaqa: Friday morning (default) or every morning at 8:30, never in quiet mode. */
+export function sadaqaEvents(prefs, day, tz) {
+  const v = prefs.sadaqa || 'fri';
+  if (v === 'off' || prefs.quiet) return [];
+  const fri = new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay() === 5;
+  if (v === 'fri' && !fri) return [];
+  const en = prefs.lang === 'en';
+  const title = fri ? (en ? 'Jumu\'ah Mubarak' : 'Джума мубарак') : en ? 'Sadaqa today' : 'Садака сегодня';
+  const body = en ? 'Every morning two angels ask: "O Allah, give the one who spends a replacement." Sadaqa today, even €1?' : 'Каждое утро два ангела просят: «О Аллах, дай расходующему замену». Садака сегодня, даже €1?';
+  return [{ key: `${day.key}:sadaqa`, at: zoned(tz, day.y, day.m, day.d, 8, 30), title, body, tag: 'sadaqa', url: '/app/?go=sadaqa' }];
+}
+
 export function events(prefs, now, courses = []) {
   const tz = prefs.tz || 'Europe/Amsterdam';
   const day = localParts(tz, new Date(now));
@@ -185,6 +221,7 @@ export function events(prefs, now, courses = []) {
   out.push(...ramadanEvents(prefs, day, tz, t, params, coords));
   out.push(...nudgeEvents(prefs, day, t));
   out.push(...courseEvents(prefs, day, tz, courses));
+  out.push(...sadaqaEvents(prefs, day, tz));
   if (/^\d\d:\d\d$/.test(prefs.muhasaba || '')) {
     const [hh, mm] = prefs.muhasaba.split(':').map(Number);
     out.push({ key: `${day.key}:muhasaba`, at: zoned(tz, day.y, day.m, day.d, hh, mm), title: prefs.lang === 'en' ? 'Muhasabah' : 'Мухасаба', body: prefs.lang === 'en' ? 'A couple of minutes to look back on the day: what went well and what you are grateful for.' : 'Пара минут, чтобы оглянуться на день: что получилось и за что ты благодарен.', tag: 'muhasaba', url: '/app/' });
@@ -201,6 +238,11 @@ export function events(prefs, now, courses = []) {
       const base = `/app/?go=plans&pl=${encodeURIComponent(pl)}&d=${d}`;
       out.push({ key: `${day.key}:pl-${pl}-${Math.round(r.at / 60000) % 1e6}`, at: r.at, title: `🗓 ${en ? 'Plan' : 'План'}${after}`, body: r.t.slice(0, 160), tag: `plan-${pl}`, url: base,
         actions: [{ action: 'done', title: en ? 'Done' : 'Сделано' }, { action: 'hour', title: en ? 'In an hour' : 'Через час' }, { action: 'tomorrow', title: en ? 'Tomorrow' : 'Завтра' }] });
+      continue;
+    }
+    if (r.m === 1) {
+      // «Наставник» (src/mentor.ts): the morning plan and the evening question, made on the phone from the plan.
+      out.push({ key: `${day.key}:m-${String(r.k).slice(0, 24)}`, at: r.at, title: en ? '🧭 Mentor' : '🧭 Наставник', body: r.t.slice(0, 200), tag: `mentor-${String(r.k).slice(0, 24)}`, url: '/app/?go=mentor' });
       continue;
     }
     if (r.w === 1) {
@@ -307,8 +349,8 @@ async function umrahPush(secret) {
 async function askPush(secret) {
   let list;
   try { list = (await rpc('lm_ask_push', { p_secret: secret })) || []; } catch { return 0; } // profile-path.sql not run yet
-  const RU = { meet: 'познакомиться', question: 'с вопросом', umrah: 'про умру', learn: 'учиться вместе', job: 'про работу', biz: 'про бизнес', dua: 'с просьбой о дуа', study: 'про учёбу' };
-  const EN = { meet: 'to get to know you', question: 'with a question', umrah: 'about umrah', learn: 'to study together', job: 'about work', biz: 'about business', dua: 'asking for dua', study: 'about studies' };
+  const RU = { meet: 'познакомиться', question: 'с вопросом', umrah: 'про умру', learn: 'учиться вместе', job: 'про работу', biz: 'про бизнес', dua: 'с просьбой о дуа', study: 'про учёбу', home: 'про жильё', ride: 'про поездку', advice: 'за советом', help: 'про помощь' };
+  const EN = { meet: 'to get to know you', question: 'with a question', umrah: 'about umrah', learn: 'to study together', job: 'about work', biz: 'about business', dua: 'asking for dua', study: 'about studies', home: 'about housing', ride: 'about a ride', advice: 'for advice', help: 'about help' };
   let sent = 0;
   for (const p of list) {
     const prefs = p.prefs || {};
@@ -326,6 +368,31 @@ async function askPush(secret) {
   return sent;
 }
 
+/** «Ищут» v2 (supabase/seek.sql): «тебя подсказали» and «спасибо, нашёл», once each. */
+async function seekPush(secret) {
+  let list;
+  try { list = (await rpc('lm_seek_push', { p_secret: secret })) || []; } catch { return 0; } // seek.sql not run yet
+  const RU = { umrah: 'умру', job: 'работу', biz: 'партнёра по бизнесу', study: 'напарника по учёбе', home: 'жильё', ride: 'попутчика', advice: 'совет', help: 'помощь' };
+  const EN = { umrah: 'umrah', job: 'a job', biz: 'a business partner', study: 'a study partner', home: 'housing', ride: 'a ride', advice: 'advice', help: 'help' };
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    const en = prefs.lang === 'en';
+    const what = (en ? EN : RU)[p.ikind] || (en ? 'something' : 'кое-что');
+    const msg = p.k === 'tip'
+      ? { title: en ? `↗ ${p.who} suggested you` : `↗ ${p.who} подсказал тебя`, body: en ? `${p.owner} is looking for ${what}${p.title ? `: ${p.title}` : ''}. Can you help?` : `${p.owner} ищет ${what}${p.title ? `: ${p.title}` : ''}. Сможешь помочь?` }
+      : { title: en ? `🤝 ${p.who} found it. Thank you!` : `🤝 ${p.who} нашёл. Спасибо тебе!`, body: en ? `${p.title || what}. Your profile now shows «Helped to find».` : `${p.title || what}. В твоём профиле теперь значок «Помог найти».` };
+    if (prefs.quiet) { msg.title = 'Living Muslim'; msg.body = en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.'; }
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `seek-${p.k}`, url: '/app/?seek=1' }), { TTL: 3600 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+    }
+  }
+  return sent;
+}
+
 // Posts of the team in the common circle with «Пуш» on (supabase/posts.sql), once each.
 async function postPush(secret) {
   let list;
@@ -333,12 +400,67 @@ async function postPush(secret) {
   let sent = 0;
   for (const p of list) {
     const prefs = p.prefs || {};
+    if (prefs.common === false) continue; // «Без звука» in the main circle
     const en = prefs.lang === 'en';
+    const text = en && p.en ? p.en : p.body;
     const msg = prefs.quiet
       ? { title: 'Living Muslim', body: en ? 'A new post from the team. Open the app to read it.' : 'Новый пост от команды. Открой приложение, чтобы прочитать.' }
-      : { title: en ? '📣 Common circle Living Muslim' : '📣 Общий круг Living Muslim', body: String(p.body || '').replace(/\s+/g, ' ').slice(0, 160) };
+      : p.byk === 'khabar'
+        // «Умма за день»: the first line is the title, the news follow.
+        ? { title: String(text || '').split('\n')[0].slice(0, 60), body: String(text || '').split('\n').slice(1).join(' ').replace(/\s+/g, ' ').slice(0, 160) }
+        : { title: 'Living Muslim', body: String(text || '').replace(/\s+/g, ' ').slice(0, 160) };
     try {
-      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `post-${p.id}`, url: '/app/?common=1' }), { TTL: 6 * 3600 });
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `post-${p.id}`, url: p.byk === 'khabar' ? '/app/?news=1' : '/app/?common=1' }), { TTL: 6 * 3600 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+    }
+  }
+  return sent;
+}
+
+// Никах как мини-приложение (supabase/nikah-app.sql): interest, «да», a message in a room, the wali, a meeting, a closed room.
+// One push per person and kind each minute («3 новых сообщения», not three pushes). Rooms silent 14 days close here too.
+async function nikahPush(secret) {
+  let list;
+  try { list = (await rpc('lm_nikah_push', { p_secret: secret })) || []; } catch { return 0; } // nikah-app.sql not run yet
+  try { await rpc('lm_nikah_tick', { p_secret: secret }); } catch { /* */ }
+  const RU = {
+    like: (n, f) => [n > 1 ? `💍 Тобой заинтересовались: ${n}` : '💍 Тобой заинтересовались', f ? 'Открой анкету и ответь «да» или «с уважением, нет».' : 'Открой анкету и ответь.'],
+    yes: () => ['🌙 Ответ «да»', 'Знакомство открыто. Первый вопрос ждёт в комнате.'],
+    msg: (n) => [n > 1 ? `💬 Новых сообщений: ${n}` : '💬 Новое сообщение', 'В комнате знакомства.'],
+    wali: () => ['🕌 Вали написал в комнате', 'Открой знакомство.'],
+    contact_ask: () => ['🤝 Предложение обменяться контактами', 'Нажми «Обменяться», если тоже готов(а).'],
+    contact: () => ['🤝 Контакты открыты', 'Вы оба нажали «Обменяться». Контакты в комнате.'],
+    meet: () => ['👨‍👩‍👧 Встреча семей', 'Предложена дата или подтверждение. Посмотри в «Этапах».'],
+    stage: () => ['🪜 Новый этап', 'Пара перешла на следующий шаг. Открой «Этапы».'],
+    close: () => ['🌿 Знакомство завершено', 'Пусть Аллах даст тебе лучшее.'],
+    done: () => ['🎉 Никах!', 'Баракаллаху лякума. Анкеты закрыты, круг дуа рад за вас.'],
+    silence: () => ['⏳ Тишина 12 дней', 'Через 2 дня знакомство закроется само. Напиши или заверши его.'],
+  };
+  const EN = {
+    like: (n) => [n > 1 ? `💍 ${n} people are interested in you` : '💍 Someone is interested in you', 'Open the profile and answer.'],
+    yes: () => ['🌙 A «yes»', 'The room is open. The first question is waiting.'],
+    msg: (n) => [n > 1 ? `💬 ${n} new messages` : '💬 A new message', 'In your room.'],
+    wali: () => ['🕌 The wali wrote in the room', 'Open the room.'],
+    contact_ask: () => ['🤝 An offer to exchange contacts', 'Press «Exchange» if you are ready too.'],
+    contact: () => ['🤝 Contacts are open', 'You both pressed «Exchange». They are in the room.'],
+    meet: () => ['👨‍👩‍👧 Family meeting', 'A date was proposed or confirmed. See «Stages».'],
+    stage: () => ['🪜 A new stage', 'The pair moved to the next step.'],
+    close: () => ['🌿 The room is closed', 'May Allah give you the best.'],
+    done: () => ['🎉 Nikah!', 'Barakallahu lakuma. The profiles are closed.'],
+    silence: () => ['⏳ 12 days of silence', 'In 2 days the room closes by itself. Write or end it.'],
+  };
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    const en = prefs.lang === 'en';
+    const f = (en ? EN : RU)[p.k];
+    if (!f) continue;
+    const [title, body] = f(Number(p.n) || 1, p.gender === 'f');
+    const msg = prefs.quiet ? { title: 'Living Muslim', body: en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.' } : { title, body };
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `nikah-${p.k}`, url: p.room ? `/app/?go=nikah&room=${p.room}` : '/app/?go=nikah' }), { TTL: 6 * 3600 });
       sent++;
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
@@ -349,14 +471,83 @@ async function postPush(secret) {
 
 export default async function handler(req, res) {
   const secret = process.env.PUSH_SECRET;
+  const oidc = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
+  setOidc(oidc); // «Другая модель» через AI Gateway (api/_models.js)
+  // The owner's «Обновить» in «Для владельца» → Аналитика: Google Analytics summary (api/_ga.js).
+  if (req.query?.ga === '1') {
+    const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    try {
+      const out = await gaRefresh(secret, oidc, jwt);
+      return res.status(out.error ? 403 : 200).json(out);
+    } catch (e) {
+      return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
+    }
+  }
+  // The owner's «Проверить сейчас» / «Собрать сводку» in «Для владельца» → Хаким (api/_hakim.js).
+  if (req.query?.hakim === 'check' || req.query?.hakim === 'morning' || req.query?.hakim === 'billing') {
+    const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const hp = await pausedNow('hakim');
+    if (hp) return res.status(423).json({ error: 'paused', text: `Хаким ${pauseText(hp)}. Включи его в Штабе → Команда.` });
+    try {
+      const out = await hakimOwner(secret, jwt, req.query.hakim, process.env.ANTHROPIC_API_KEY ? aiClient('hakim') : null, oidc);
+      return res.status(out.error ? 403 : 200).json(out);
+    } catch (e) {
+      return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
+    }
+  }
+  // Амин: Zoho sends the owner back here after «Разрешить» (vercel.json /amin/zoho → ?amin=cb, api/_amin.js).
+  if (req.query?.amin === 'cb') {
+    const to = await aminCallback(secret, req.query).catch((e) => { console.error('amin cb', e?.message); return 'https://living-muslim.app/app/?go=amin&amin=error'; });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(302, to);
+  }
+  // Сафир: Google / Instagram send the owner back here after «Разрешить» (vercel.json /safir/yt|ig → ?safir=yt|ig).
+  if (req.query?.safir === 'yt' || req.query?.safir === 'ig') {
+    const p = req.query.safir;
+    const to = await safirCallback(secret, p, req.query).catch((e) => { console.error('safir cb', e?.message); return `https://living-muslim.app/app/?go=safir&safir=${p}-error`; });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(302, to);
+  }
+  // Кутуби (библиотекарь): Telegram sends here what comes to @Living_muslim_bot (setWebhook in api/_kutubi.js tgLink,
+  // checked by the secret token in the header). Always 200 after the check, or Telegram repeats the update.
+  if (req.query?.tg === 'kutubi') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
+    const kp = await pausedNow('kutubi').catch(() => null);
+    const r = await kutubiHook(req, secret, process.env.ANTHROPIC_API_KEY ? aiClient('kutubi') : null, { paused: Boolean(kp) }).catch((e) => { console.error('kutubi hook', e?.message); return `error: ${String(e?.message || e).slice(0, 120)}`; });
+    return res.status(r === 'auth' ? 401 : 200).json({ ok: r !== 'auth', r });
+  }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
-  webpush.setVapidDetails('mailto:alpinskamarina@gmail.com', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+  webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+  // Муаллим (курсы): his own minute from pg_cron 'lm-muallim' (supabase/muallim.sql): writes a course, draws, voices and
+  // assembles the video lessons step by step (api/_muallim.js). A lock in the base keeps two minutes from overlapping.
+  if (req.query?.muallim === '1') {
+    const mp = await pausedNow('muallim').catch(() => null);
+    const r = await muallimTick(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muallim') : null, oidc, { paused: Boolean(mp), budgetMs: 150000 }).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
+    return res.status(200).json({ ok: true, muallim: r });
+  }
 
+  // Шаг 5 «Журнал запусков» (20.12.2026, supabase/team-runs.sql): every part is timed and its result written to lm_runs,
+  // and the parts that do not depend on each other run side by side (before: about 22 one after another, the minute
+  // often took longer than a minute). 3 errors in a row of one part → a card for the owner through Хаким.
+  const t0 = Date.now();
+  const parts = {};
+  const errOf = (e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`;
+  const run = async (name, fn) => {
+    const t = Date.now();
+    let r;
+    try { r = await fn(); } catch (e) { r = errOf(e); }
+    const txt = typeof r === 'string' ? r : r === undefined || r === null ? '' : typeof r === 'number' ? String(r) : JSON.stringify(r);
+    parts[name] = [Date.now() - t, !/^error/.test(txt), txt.slice(0, 160)];
+    return r;
+  };
+  const ai = (k) => (process.env.ANTHROPIC_API_KEY ? aiClient(k) : null);
+
+  // ----- волна 1: пуши людям (не зависят друг от друга) -----
   const now = Date.now();
   const subs = (await rpc('lm_push_list', { p_secret: secret })) || [];
   const courses = await freshCourses(now);
   let sent = 0, dropped = 0;
-  await Promise.all(subs.map(async (s) => {
+  const pushes = run('push', () => Promise.all(subs.map(async (s) => {
     const prefs = s.prefs || {};
     if (typeof prefs.lat !== 'number') return;
     const { day, list } = events(prefs, now, courses);
@@ -374,11 +565,64 @@ export default async function handler(req, res) {
       done.push(e.key);
     }
     await rpc('lm_push_mark', { p_secret: secret, p_endpoint: s.endpoint, p_sent: done }).catch(() => {});
-  }));
-  const chat = await chatPush(secret, subs, now);
-  const ai = await aiPush(secret);
-  const um = await umrahPush(secret);
-  const asks = await askPush(secret);
-  const posts = await postPush(secret);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts });
+  })).then(() => `${sent} sent`));
+  const [, chat, aiN, um, asks, seek, nikah, posts, ga] = await Promise.all([
+    pushes,
+    run('chat', () => chatPush(secret, subs, now)),
+    run('ai', () => aiPush(secret)),
+    run('umrah', () => umrahPush(secret)),
+    run('asks', () => askPush(secret)),
+    run('seek', () => seekPush(secret)),
+    run('nikah', () => nikahPush(secret)),
+    run('posts', () => postPush(secret)),
+    run('ga', () => gaCron(secret, oidc)),
+  ]);
+  // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.
+  const pz = await pauseCron(secret, await rpcTargets(secret)).catch((e) => ({ paused: new Set(), log: errOf(e) }));
+  const off = (a) => pz.paused.has(a);
+  const part = (name, agent, fn) => (agent && off(agent) ? Promise.resolve('paused') : run(name, fn));
+
+  // ----- волна 2: помощники, каждый со своими данными, рядом -----
+  const [hakim, blog, katiba, amin, khazin, khabar, bashir, safir, kutubi, muhtasib, uposts] = await (async () => {
+    // Хаким и блог (оба «hakim»), Мухтасиб и посты «для всех» (одни и те же посты) идут парами друг за другом.
+    const hb = (async () => [await part('hakim', 'hakim', () => hakimCron(secret, ai('hakim'), oidc)), await part('blog', 'hakim', () => blogCron(secret, ai('blog'), oidc))])();
+    const mu = (async () => [
+      off('muhtasib') ? `paused, ${await nkWatch(secret, 'Мухтасиб на паузе.').catch(() => 'nk ?')}` : await run('muhtasib', () => muhtasibCron(secret, ai('muhtasib'))),
+      // Posts «для всех» the app could not hand over to Мухтасиб at once: every minute (api/_upostAuto.js).
+      await part('uposts', 'muhtasib', () => upostAuto(secret, ai('muhtasib'))),
+    ])();
+    const [[h, b], m, ...rest] = await Promise.all([
+      hb, mu,
+      part('katiba', 'katiba', () => katibaCron(secret, ai('katiba'))),
+      part('amin', 'amin', () => aminCron(secret, ai('amin'))),
+      // Хазин (казна): stuck payments, underpayments, «Pro ends in 3 days», the digest (api/_khazin.js).
+      part('khazin', 'khazin', () => khazinCron(secret)),
+      // Хабар (новости уммы): the feeds every few hours, «Умма за день» at 18:30 (api/_khabar.js).
+      part('khabar', 'khabar', () => khabarCron(secret, ai('khabar'))),
+      // Башир (маркетолог): at the chosen hours finds questions online and drafts replies for the owner (api/_bashir.js). Never posts.
+      part('bashir', 'bashir', () => bashirCron(secret, ai('bashir'))),
+      // Сафир (соцсети): план недели, сценарии, видео через AI Gateway, публикация того, что владелец отправил (api/_safir.js).
+      run('safir', () => safirCron(secret, ai('safir'), oidc, { paused: off('safir') })),
+      // Кутуби (библиотекарь): поиск книг по задачам владельца в 09:03 (api/_kutubi.js). Telegram приходит вебхуком выше.
+      part('kutubi', 'kutubi', () => kutubiCron(secret, ai('kutubi'))),
+    ]);
+    const [kt, am, kz, kb, bs, sf, ku] = rest;
+    return [h, b, kt, am, kz, kb, bs, sf, ku, m[0], m[1]];
+  })();
+
+  // ----- волна 3: то, что читает сделанное помощниками, по очереди -----
+  // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
+  const khadija = await part('khadija', 'khadija', () => khadijaCron(secret));
+  // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
+  const rashid = await part('rashid', 'rashid', () => rashidCron(secret, ai('rashid'), req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN));
+  // «Связи» (08.12): the assistants' tasks to each other are answered every 15 minutes without the owner (api/_links.js).
+  const links = await run('links', () => linksCron(secret, oidc, new Date().getUTCMinutes()));
+  // Карточки задач у Claude (09.12): тестовая ссылка готова → «Проверь», выложено → «На сайте ✓» (api/_task_pr.js).
+  const prs = await run('prs', () => taskPrCron(secret, new Date().getUTCMinutes()));
+  // Шаг 7 (20.12): 10 minutes after «Выложить» Хаким checks the site; Monday 07:00 the old pull requests (api/_ship.js).
+  const ship = await run('ship', () => shipCron(secret));
+
+  const ms = Date.now() - t0;
+  const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
+  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, seek, nikah, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs, ship, runs });
 }
