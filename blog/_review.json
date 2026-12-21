@@ -2,7 +2,7 @@
  "articles": [
   {
    "date": "2026-12-23",
-   "decided": null,
+   "decided": "2026-12-21T07:21:51.679458+00:00",
    "lang": "ru",
    "live": false,
    "note": "",
@@ -13,7 +13,7 @@
   },
   {
    "date": "2026-12-23",
-   "decided": null,
+   "decided": "2026-12-21T07:21:51.827466+00:00",
    "lang": "en",
    "live": false,
    "note": "",
@@ -48,7 +48,7 @@
    "date": "2026-12-21",
    "decided": "2026-12-20T14:37:06.417328+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/kak-vyuchit-suru-naizust.md",
    "slug": "kak-vyuchit-suru-naizust",
@@ -59,7 +59,7 @@
    "date": "2026-12-21",
    "decided": "2026-12-20T14:37:06.742247+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/how-to-memorize-a-surah.md",
    "slug": "how-to-memorize-a-surah",
@@ -178,17 +178,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-13T05:48:12.910841+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/chto-narushaet-post.md",
-   "slug": "chto-narushaet-post",
-   "status": "approved",
-   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-14T06:06:42.606295+00:00",
    "lang": "ru",
    "live": true,
@@ -200,14 +189,14 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-13T05:48:13.234795+00:00",
-   "lang": "en",
+   "decided": "2026-12-13T05:48:12.910841+00:00",
+   "lang": "ru",
    "live": true,
    "note": "",
-   "path": "blog/en/what-breaks-your-fast.md",
-   "slug": "what-breaks-your-fast",
+   "path": "blog/ru/chto-narushaet-post.md",
+   "slug": "chto-narushaet-post",
    "status": "approved",
-   "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
+   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
   },
   {
    "date": "2026-12-15",
@@ -219,6 +208,17 @@
    "slug": "qibla-direction",
    "status": "approved",
    "title": "Qibla Direction: How to Find the Direction of the Kaaba"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-13T05:48:13.234795+00:00",
+   "lang": "en",
+   "live": true,
+   "note": "",
+   "path": "blog/en/what-breaks-your-fast.md",
+   "slug": "what-breaks-your-fast",
+   "status": "approved",
+   "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
   },
   {
    "date": "2026-12-14",
@@ -334,6 +334,33 @@
  "tasks": [
   {
    "from": "Рашид (SEO и GEO)",
+   "id": "tmxwykxgt0",
+   "result": "/blog/ramadan-2027/ открывается, есть в sitemap",
+   "sent": "2026-12-21T07:33:48.269Z",
+   "status": "done",
+   "task": "Усилить /blog/ramadan-2027/: блок «Коротко», FAQ, ссылки на города",
+   "why": "Это единственная страница с показами в Bing (39), позиции 3–10. ChatGPT и Copilot ищут через Bing, значит, у страницы есть шанс на цитирование. Нужны блок «Коротко» с датами начала и конца Рамадана 2027, 3–5 вопросов с FAQPage и ссылки на /ramadan-2027/<город>. Новую статью писать не надо, статья уже есть."
+  },
+  {
+   "from": "Рашид (SEO и GEO)",
+   "id": "w2026-12-21-1",
+   "result": "",
+   "sent": "2026-12-21T07:22:04.672Z",
+   "status": "todo",
+   "task": "Усилить вышедшую статью /blog/ramadan-2027/, новую не писать. В начало добавить блок «Коротко» с датами начала и конца Рамадана 2027 и Ураза-байрама. Добавить FAQ: «когда начинается», «когда закончится», «дата Ураза-байрама». Поставить ссылки на /ramadan-2027/<город> и /ramadan. После правки Ильгиз нажимает «Запросить индексирование».",
+   "why": "В Bing статья уже на 3–10 месте по 16 запросам, но кликов 0. Точный ответ в «Коротко» и в описании может дать первые клики и цитаты ИИ. ChatGPT ищет через Bing."
+  },
+  {
+   "from": "Рашид (SEO и GEO)",
+   "id": "w2026-12-21-2",
+   "result": "",
+   "sent": "2026-12-21T07:22:04.672Z",
+   "status": "todo",
+   "task": "Сделать EN-статью «Ayat al-Kursi in English: Arabic, Transliteration, Translation» с источником (сура 2, аят 255) и ссылкой на /quran/2, а также RU-пару. Сначала проверить, нет ли такой статьи: среди 19 вышедших её нет.",
+   "why": "За неделю 7 запросов про Аят аль-Курси на RU и EN. «ayat kursi english» поднялся с 26 на 10 место. Спрос есть, а отдельной страницы нет."
+  },
+  {
+   "from": "Рашид (SEO и GEO)",
    "id": "vq-q-261217-6yanx",
    "result": "",
    "sent": "2026-12-17T10:18:50.450Z",
@@ -380,9 +407,9 @@
   {
    "from": "Рашид (SEO и GEO)",
    "id": "tmxfyk38e0",
-   "result": "Статьи «Рамадан 2027: когда начало и конец» среди вышедших нет. А запрос «1st ramadan 2027 date» уже на позиции 12.5.",
+   "result": "Статья /blog/ramadan-2027/ вышла: 200, без noindex, canonical верный, есть в sitemap, заголовок про даты начала и конца Рамадана.",
    "sent": "2026-12-09T10:01:04.094Z",
-   "status": "todo",
+   "status": "done",
    "task": "Предложить статью-ответ «Рамадан 2027: когда начало и конец» с блоком «Коротко» на русском и английском.",
    "why": "Запросы «ramadan 2027» (8 показов, место 52), «when is ramadan 2027» (место 43,6) и «ramadan 2027 dates» (место 43) показывают интерес, но мы далеко от первой страницы. Перед написанием подобрать формулировки, которыми ищут тему (📘 «Google Search Essentials»). Даты брать только из проверенного источника."
   },
@@ -398,14 +425,25 @@
  ],
  "voices": [
   {
-   "article_en": "new-muslim-where-to-start",
-   "article_ru": "prinyal-islam-s-chego-nachat",
-   "author_words_en": "When you accept Islam, the most important thing is the basics. I took them myself when I accepted Islam. And the first of them is, without question, salah. Without salah nothing will work out. At first it is hard, but you just have to take it and make it a habit. If something is unclear, ask the imam or a brother who has been praying for a long time: how to hold your hands, which surahs to read, and so on. There is already a lot of material on this. By the way, here at Living Muslim we have a section for beginners, and I hope the link will be nearby.\n\nThe most common mistake beginners make is wanting everything at once. It is an emotional impulse, when you want to prove something, especially to your relatives. But take care of yourself. The Almighty says in the Quran that on the Day of Judgment each of us will answer for himself, so let us put ourselves in order.\n\nTo a brother in his first week, I would advise salah first of all. Everything starts with salah. And this is a reminder to myself first: there are people who have been in Islam for 10 to 20 years and still do not properly know how to pray. At least, there are shortcomings. So salah, salah, and salah once again.",
-   "author_words_ru": "Когда вы принимаете ислам, самое главное — это основы. Я брал их сам, когда принял ислам. И первое среди них — обязательно намаз. Без намаза ничего не получится. Первое время это сложно, но надо просто взять и ввести его в привычку. Если что-то непонятно, спрашивайте у имама или у брата, который давно читает намаз: как держать руки, какие суры читать и так далее. Материала по этому уже много. Кстати, у нас в Living Muslim есть раздел для начинающих, надеюсь, ссылка будет рядом.\n\nСамая частая ошибка новичков в том, что они хотят всё сразу. Это эмоциональный порыв, когда хочется что-то доказать, особенно родственникам. Но займитесь собой. Всевышний говорит в Коране, что в Судный день каждый будет отвечать сам за себя, так что давайте приведём в порядок себя.\n\nБрату в первую неделю я бы посоветовал в первую очередь намаз. Всё начинается с намаза. И это напоминание в первую очередь мне самому: есть люди, которые по 10–20 лет в исламе и до сих пор нормально не знают, как делать намаз. По крайней мере, есть упущения. Так что намаз, намаз и ещё раз намаз.",
-   "id": "q-261217-zw6la",
-   "question": "Я принял ислам, с чего начать?",
-   "question_en": "I just became Muslim, where do I start?",
-   "tag": "Новый мусульманин",
+   "article_en": "",
+   "article_ru": "sura-al-mulk",
+   "author_words_en": "Surah Al-Mulk is a great surah that, InshaAllah, can come as an intercessor on the Day of Judgment. Especially in the grave. I don't know exactly what the evidence for this is; it will be given in the article.\n\nKnowing this, it is desirable for us to read it, if possible, in the morning and in the evening. If you can, learn it by heart. If not, then at least read it, and at the very least don't forget about it. By the way, you can set a reminder. In Living Muslim you can set a reminder so as not to forget one surah or another. It is one of those important surahs.",
+   "author_words_ru": "Сура Аль-Мульк — это великая сура, которая, иншаАллах, может прийти заступником в Судный день. Особенно в могиле. Я точно не знаю, какие есть доводы на это, они будут указаны в статье.\n\nЗная об этом, нам желательно читать её по возможности утром и вечером. Если есть возможность, выучить её. Если нет, то хотя бы читать, по крайней мере не забывать о ней. Кстати, можно поставить напоминание. У нас в Living Muslim есть возможность ставить напоминание, чтобы не забыть ту или иную суру. Она одна из таких важных сур.",
+   "id": "a-sura-al-mulk",
+   "question": "Сура Аль-Мульк: текст, транскрипция, перевод и польза",
+   "question_en": "",
+   "tag": "",
+   "voice": true
+  },
+  {
+   "article_en": "",
+   "article_ru": "chto-est-na-iftar-i-suhur",
+   "author_words_en": "Usually, for iftar, when you are on your own, not with family, say on a business trip, people keep it simple: they order food from the nearest halal cafe. But if that isn't possible, the easiest thing is to always keep dates and some dried fruit in stock. That already helps a lot to break the fast well.\n\nSome time after the evening prayer, of course, you want something more substantial. If you can, bake chicken, fish or something else in advance. For those without family, it's convenient to always have a multicooker at hand. That solves the problem.\n\nIf you are just starting, these are the simplest things: when Ramadan begins, always keep dried fruit and dates in stock, prepare fresh fish, chicken and meat in advance, and cook it all in a multicooker. It is very quick.",
+   "author_words_ru": "Обычно на ифтар, когда ты один, не в семье, например в командировке, делают простые вещи: заказывают еду в ближайшем халяльном кафе. Но если такой возможности нет, самое простое — всегда иметь в запасе финики и какие-нибудь сухофрукты. Это уже хорошо помогает разговеться.\n\nЧерез какое-то время после вечернего намаза, конечно, хочется чего-нибудь существенного. Если есть возможность, заранее запеки курицу, рыбу или что-то другое. Тем, кто без семьи, удобно, чтобы под рукой всегда была мультиварка. Это решение проблемы.\n\nЕсли вы только начинаете, то это самые простые вещи: когда начинается Рамадан, всегда иметь в запасе сухофрукты и финики, заранее подготовить свежую рыбу, курицу, мясо и готовить всё это в мультиварке. Это очень быстро.",
+   "id": "a-chto-est-na-iftar-i-suhur",
+   "question": "Что приготовить на ифтар и сухур: меню и идеи",
+   "question_en": "",
+   "tag": "",
    "voice": true
   },
   {
@@ -439,6 +477,17 @@
    "question": "Где найти мечеть рядом в Нидерландах?",
    "question_en": "How to find a mosque near me in the Netherlands?",
    "tag": "Другое",
+   "voice": true
+  },
+  {
+   "article_en": "new-muslim-where-to-start",
+   "article_ru": "prinyal-islam-s-chego-nachat",
+   "author_words_en": "When you accept Islam, the most important thing is the basics. I took them myself when I accepted Islam. And the first of them is, without question, salah. Without salah nothing will work out. At first it is hard, but you just have to take it and make it a habit. If something is unclear, ask the imam or a brother who has been praying for a long time: how to hold your hands, which surahs to read, and so on. There is already a lot of material on this. By the way, here at Living Muslim we have a section for beginners, and I hope the link will be nearby.\n\nThe most common mistake beginners make is wanting everything at once. It is an emotional impulse, when you want to prove something, especially to your relatives. But take care of yourself. The Almighty says in the Quran that on the Day of Judgment each of us will answer for himself, so let us put ourselves in order.\n\nTo a brother in his first week, I would advise salah first of all. Everything starts with salah. And this is a reminder to myself first: there are people who have been in Islam for 10 to 20 years and still do not properly know how to pray. At least, there are shortcomings. So salah, salah, and salah once again.",
+   "author_words_ru": "Когда вы принимаете ислам, самое главное — это основы. Я брал их сам, когда принял ислам. И первое среди них — обязательно намаз. Без намаза ничего не получится. Первое время это сложно, но надо просто взять и ввести его в привычку. Если что-то непонятно, спрашивайте у имама или у брата, который давно читает намаз: как держать руки, какие суры читать и так далее. Материала по этому уже много. Кстати, у нас в Living Muslim есть раздел для начинающих, надеюсь, ссылка будет рядом.\n\nСамая частая ошибка новичков в том, что они хотят всё сразу. Это эмоциональный порыв, когда хочется что-то доказать, особенно родственникам. Но займитесь собой. Всевышний говорит в Коране, что в Судный день каждый будет отвечать сам за себя, так что давайте приведём в порядок себя.\n\nБрату в первую неделю я бы посоветовал в первую очередь намаз. Всё начинается с намаза. И это напоминание в первую очередь мне самому: есть люди, которые по 10–20 лет в исламе и до сих пор нормально не знают, как делать намаз. По крайней мере, есть упущения. Так что намаз, намаз и ещё раз намаз.",
+   "id": "q-261217-zw6la",
+   "question": "Я принял ислам, с чего начать?",
+   "question_en": "I just became Muslim, where do I start?",
+   "tag": "Новый мусульманин",
    "voice": true
   }
  ]
