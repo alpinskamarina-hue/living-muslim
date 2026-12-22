@@ -12850,3 +12850,7 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .sft-pick b { font-weight: 800; }
 .sft-pick select { width: auto; min-width: 0; font: inherit; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; padding: 4px 6px; background: var(--bg, transparent); color: inherit; cursor: pointer; }
 :root[data-theme="dark"] .sft-pick.on { border-color: #e48aab; box-shadow: 0 0 0 1px #e48aab; }
+/* 22.12: «Мнение автора» in every article card, folded */
+.av-opt > summary { cursor: pointer; list-style: none; font-weight: 600; }
+.av-opt > summary::-webkit-details-marker { display: none; }
+.av-opt:not([open]) { gap: 0; }
