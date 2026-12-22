@@ -13,6 +13,8 @@ import { IntentsFeed } from './Person';
 import { SeekBoard, seekNewCount } from './SeekBoard';
 import { intentsFeed, seekReady, seekFeed, openPerson, type FeedItem, type SeekFeed, type Scope } from '../person';
 import { cloudMe, ensureMe } from '../cloud';
+import { blogAt, blogRecent, type BlogApi } from '../blogFeed';
+import { BlogCard, BlogFeed, useReader } from './CircleBlog';
 
 const live = (p: Post) => !p.later && !p.hidden;
 const isNews = (p: Post) => p.byk === 'khabar';
@@ -27,10 +29,10 @@ export function useFeedPosts(on: boolean) {
 }
 export type FeedApi = ReturnType<typeof useFeedPosts>;
 
-type Only = 'all' | 'news' | 'team' | 'people' | 'seek';
+type Only = 'all' | 'news' | 'blog' | 'team' | 'people' | 'seek';
 
-export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, onSeekers, onTogether, me, sister, onReply }: {
-  api: FeedApi; postsOn: boolean; newsOnly: boolean; strip: ReactNode; personOn: boolean; openOn: boolean;
+export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, openOn, onSeekers, onTogether, me, sister, onReply }: {
+  api: FeedApi; blog: BlogApi; postsOn: boolean; newsOnly: boolean; strip: ReactNode; personOn: boolean; openOn: boolean;
   onSeekers: () => void; onTogether: () => void;
   me?: { name: string; color: string; avatarUrl: string }; sister: boolean; onReply: (code: string) => void;
 }) {
@@ -59,6 +61,11 @@ export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, on
   const [sent, setSent] = useState('');
   const [seekTick, setSeekTick] = useState(0);
   const people = (ups.list ?? []).map((p) => ({ key: `u${p.id}`, at: p.at, node: <UPostCard key={`u${p.id}`} p={p} onChange={ups.patch} onGone={() => ups.drop(p.id)} onReply={onReply} /> }));
+  // articles of the site's blog stand among the posts by their day (22.12, Ильгиз)
+  const reader = useReader();
+  const articles = blogRecent(blog.list).map((a) => ({ key: `b${a.u}`, at: blogAt(a), node: <BlogCard key={`b${a.u}`} a={a} onRead={reader.read} /> }));
+  const { see } = blog;
+  useEffect(() => { if (only === 'blog' || (only === 'all' && postsOn && api.d)) see(); }, [only, postsOn, api.d, see]);
   const posts = api.d?.posts ?? [];
   const hasNews = posts.some(isNews);
   // what is on the screen counts as seen, for both places
@@ -74,10 +81,11 @@ export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, on
       {strip}
       {upOn && <ComposeBar me={me} sister={sister} onOpen={async (photo) => { if (!cloudMe()) await ensureMe('').catch(() => null); setCompose({ photo }); }} />}
       {sent && <p className="up-sent" role="status">{sent}</p>}
-      {postsOn && (hasNews || people.length > 0 || personOn || only !== 'all') && (
+      {(postsOn || blog.list.length > 0) && (hasNews || blog.list.length > 0 || people.length > 0 || personOn || only !== 'all') && (
         <div className="wa-filt cf-only">
           <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')}>{_t("Всё")}</button>
           {(hasNews || only === 'news') && <button type="button" aria-pressed={only === 'news'} onClick={() => setOnly('news')}>{_t("Новости")}</button>}
+          {blog.list.length > 0 && <button type="button" aria-pressed={only === 'blog'} onClick={() => setOnly('blog')}>{_t("Блог")}</button>}
           {upOn && <button type="button" aria-pressed={only === 'people'} onClick={() => setOnly('people')}>{_t("Люди")}</button>}
           {personOn && <button type="button" className="cf-seekf" aria-pressed={only === 'seek'} onClick={() => { setOnly('seek'); setSeekTick((x) => x + 1); }}>{_t("Ищут")}{seekNew > 0 && <em>{seekNew}</em>}</button>}
           <button type="button" aria-pressed={only === 'team'} onClick={() => setOnly('team')}>Living Muslim</button>
@@ -89,8 +97,9 @@ export function CircleFeed({ api, postsOn, newsOnly, strip, personOn, openOn, on
           {ups.list && !people.length && <p className="tiny oc-pad ps-empty">{_t("Пока никто не поделился. Будь первым: нажми «Чем поделишься?».")}</p>}
           {people.map((r) => r.node)}
         </div>
-      ) : postsOn ? <PostFeed code={null} api={api} place={only === 'all' ? undefined : (only as 'news' | 'team')} seenKey={only === 'news' ? 'news' : 'common'} empty={empty} extra={only === 'all' ? people : undefined} />
+      ) : only === 'blog' ? <BlogFeed api={blog} onRead={reader.read} /> : postsOn ? <PostFeed code={null} api={api} place={only === 'all' ? undefined : (only as 'news' | 'team')} seenKey={only === 'news' ? 'news' : 'common'} empty={empty} extra={only === 'all' ? [...people, ...articles] : undefined} />
         : <p className="tiny oc-pad">{_t("Лента появится, когда заработают посты.")}</p>}
+      {reader.node}
       {compose && <UPostCompose photoFirst={compose.photo} sister={sister} onClose={() => setCompose(null)}
         onDone={(st, id) => {
           ups.load();

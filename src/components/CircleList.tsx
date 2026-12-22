@@ -20,6 +20,8 @@ import { FindCircle, CommonCircle, CommonRow, NewsRow } from './OpenCircles';
 import { useDmReady, useDms } from '../dm';
 import { DmRow, NewDm } from './Dm';
 import { CircleFeed, useFeedPosts } from './CircleFeed';
+import { useBlog } from '../blogFeed';
+import { BlogRow } from './CircleBlog';
 import { StoryCamera, type StoryMedia } from './StoryCamera';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
@@ -72,7 +74,8 @@ function useBack(open: boolean, close: () => void, key: string) {
   useEffect(() => {
     if (!open) return;
     history.pushState({ [key]: 1 }, ''); window.scrollTo(0, 0);
-    const f = (e: Event) => { e.stopImmediatePropagation(); close(); };
+    // news or the blog opened over this overlay closes first (its own listener is behind this one)
+    const f = (e: Event) => { if (document.querySelector('.lm-newsov, .cb-read')) return; e.stopImmediatePropagation(); close(); };
     window.addEventListener('popstate', f, true);
     return () => window.removeEventListener('popstate', f, true);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,6 +108,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const openOn = useOpenReady();
   const postsOn = usePostsReady();
   const feed = useFeedPosts(postsOn);
+  const blog = useBlog();
+  const feedNew = feed.fresh + blog.fresh;
 
   // the tab: remembered for the session; links ?news=1 / old «Личные» / «Найти круг» still land in the right place
   const [tab, setTabRaw] = useState<Tab>(() => {
@@ -199,13 +204,13 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
       <div className="cf-head">
       <div className="wa-lt"><h1>{_t("Круг")}</h1></div>
       <div className="oc-seg cf-seg" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'feed'} onClick={() => setTab('feed')}>{_t("Лента")}{tab !== 'feed' && feed.fresh > 0 && <em className="dm-segn">{feed.fresh}</em>}</button>
+        <button type="button" role="tab" aria-selected={tab === 'feed'} onClick={() => setTab('feed')}>{_t("Лента")}{tab !== 'feed' && feedNew > 0 && <em className="dm-segn">{feedNew}</em>}</button>
         <button type="button" role="tab" aria-selected={tab === 'chats'} onClick={() => setTab('chats')}>{_t("Чаты")}{chatsBadge > 0 && <em className="dm-segn">{chatsBadge}</em>}</button>
       </div>
       </div>
 
       {tab === 'feed' ? (
-        <CircleFeed api={feed} postsOn={postsOn} newsOnly={newsOnly} strip={storyStrip} personOn={personOn} openOn={openOn}
+        <CircleFeed api={feed} blog={blog} postsOn={postsOn} newsOnly={newsOnly} strip={storyStrip} personOn={personOn} openOn={openOn}
           me={me ? names[me] : undefined} sister={(sex || savedGender()) === 'f'}
           onReply={(code) => { const c = byCode.get(code); if (c) onOpen(c); }}
           onSeekers={() => setSeekers(true)}
@@ -229,6 +234,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
           <div className="wa-rows cf-pinned">
             {openOn && <CommonRow onOpen={() => setCommon(true)} />}
             <NewsRow />
+            <BlogRow api={blog} />
           </div>
         )}
         <div className="wa-rows">
