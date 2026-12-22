@@ -320,7 +320,8 @@ function footer(lang) {
 </body></html>`;
 }
 
-const ORG = { '@type': 'Organization', name: 'Living Muslim', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' } };
+const ORG = { '@type': 'Organization', name: 'Living Muslim', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' },
+  sameAs: ['https://www.youtube.com/@livingmuslimapp', 'https://t.me/living_muslim', 'https://www.instagram.com/livingmuslimapp/', 'https://www.producthunt.com/products/living-muslim'] };
 const crumbs = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + u })) });
 const personLd = (a) => a ? (a.key ? { '@type': 'Person', name: a.name, url: SITE + a.url, image: a.photo ? SITE + a.photo : undefined, jobTitle: a.role || undefined, description: a.bio ? strip(a.bio) : undefined, sameAs: a.sameAs.length ? a.sameAs : undefined, worksFor: ORG } : { '@type': 'Person', name: a.name }) : ORG;
 // «Читайте также»: `related:` slugs first, then the same tag, then the newest.
@@ -573,6 +574,15 @@ ${urlTag(BASE.ru, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${urlTag(BASE.en, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${ACTIVE_AUTHORS.map((k) => LANGS.map((l) => urlTag(`${BASE[l]}author/${k}/`, newest || TODAY, { ru: `${BASE.ru}author/${k}/`, en: `${BASE.en}author/${k}/` })).join('\n')).join('\n')}
 ${all.map((p) => { const q = pairOf(p); return urlTag(url(p), p.updated, q ? { [p.lang]: url(p), [q.lang]: url(q) } : null); }).join('\n')}
+</urlset>
+`);
+
+// Temporary (22.12.2026): the generated city pages that became noindex on 17.12, so Google re-reads them sooner and drops
+// them from the index. Sent by hand in Search Console, not listed in robots.txt. Delete once the index is down to ~1 600.
+const EXTRA = CITIES.filter((c) => c.extra);
+writeFileSync(`${OUT}/sitemap-noindex.xml`, `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${EXTRA.flatMap((c) => ['prayer', 'qibla', 'ramadan-2027'].flatMap((k) => ['', '/en'].map((l) => urlTag(`${l}/${k}/${c.slug}`, '2026-12-17')))).join('\n')}
 </urlset>
 `);
 
