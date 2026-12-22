@@ -16,7 +16,7 @@ const BASE = { ru: '/news/', en: '/en/news/' };
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const jsonld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 const ORG = { '@type': 'Organization', name: 'Living Muslim', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' },
-  sameAs: ['https://www.youtube.com/@livingmuslimapp', 'https://t.me/living_muslim', 'https://www.instagram.com/livingmuslimapp/', 'https://www.producthunt.com/products/living-muslim'] };
+  sameAs: ['https://www.youtube.com/@livingmuslimapp', 'https://t.me/living_muslim', 'https://www.instagram.com/livingmuslimapp/', 'https://www.facebook.com/profile.php?id=61597538844398', 'https://www.producthunt.com/products/living-muslim'] };
 
 const TAG = {
   ummah: ['Умма', 'Ummah'], umrah: ['Умра и хадж', 'Umrah & Hajj'], help: ['Помощь', 'Help'],
