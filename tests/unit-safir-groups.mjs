@@ -112,6 +112,15 @@ ok(base.off.includes('fb:badgroup') && base.off.includes('tg:some_channel'), 're
 ok(!calls[0].messages[0].content.includes('some_channel'), 'channels are not sent to the model');
 const before = base.groups.length; base.st.q = 0; await S.grpFind('s', client); eq(base.groups.length, before, 'the second search adds nothing twice');
 
+// 40 places a night: every query gets its share, the last ones (Telegram) too
+{
+  const was = { ...base }; Object.assign(base, { groups: [], off: [], st: { q: 0 } });
+  results = Object.fromEntries(qs.slice(0, 8).map(([q], i) => [q, Array.from({ length: 10 }, (_, j) => ({ title: 't', snippet: 's', url: i < 6 ? `https://www.facebook.com/groups/many${i}x${j}` : `https://t.me/many_${i}_${j}` }))]));
+  await S.grpFind('s', client);
+  ok(base.groups.length === 40 && base.groups.filter((g) => g.plat === 'tg').length === 10, 'Telegram is not cut off by many Facebook results');
+  Object.assign(base, was);
+}
+
 // no post before the yes; then the post with the link and the mark
 model = (name) => (name === 'save_letter' ? { text: 'Assalamu alaikum! https://living-muslim.app/x', ru: 'Ассаляму алейкум!' } : { text: 'Salam! I build Living Muslim.\n\n👉 living-muslim.app/prayer?src=zzz\n\nWhich city?', ru: 'Салям!', why: 'Приезжие.' });
 eq((await S.grpWrite('s', client, {}, { gid: nl.id })).error, 'stop', 'not taken yet');
