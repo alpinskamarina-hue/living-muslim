@@ -149,7 +149,24 @@ async function consent(pg) {
     await pane('Не получилось').click(); await wait(150); await pane('Попробую позже').click(); await wait(200);
     check(await O.locator('.sfg-ask').count() === 0 && (await txt()).includes('everyone'), 'later: the post stays');
     const pop2 = O.context().waitForEvent('page'); await pane('Скопировать и открыть группу').click(); await (await pop2).close();
-    await pane('Да, опубликовал').click(); await wait(900);
+    // the admin looks at it first: refused → the post is back; then out
+    await pane('На рассмотрении').click(); await wait(1000);
+    check(/Админ рассматривает пост/.test(await O.locator('.sfg-ask').innerText()) && await O.locator('.sfg-pick').count() === 0, 'under review: no other post is offered');
+    await shot(O, '5b-review');
+    await room();
+    check(/Рассматривают/.test(await row('Expat').innerText()) && !/За 30 дней/.test(await O.locator('.sfg-in').innerText()), 'the list shows it, not counted as published');
+    await shot(O, '5c-list');
+    await row('Expat').locator('.go').click(); await wait(300);
+    await pane('Отклонили').click(); await wait(150); await pane('Попробую другой пост').click(); await wait(1000);
+    check((await txt()).includes('everyone') && await O.locator('.sfg-hist').count() === 0, 'refused: the post is back');
+    const pop4 = O.context().waitForEvent('page'); await pane('Скопировать и открыть группу').click(); await (await pop4).close();
+    await pane('На рассмотрении').click(); await wait(1000);
+    await mq(`insert into visits(vid, page, utm) values ('visitorr1', 'app', $1)`, [lab]); await room();
+    check(/Проверить/.test(await row('Expat').innerText()) && /похоже, пост вышел/.test(await row('Expat').innerText()), 'people come by the link: says that it is probably out');
+    await row('Expat').locator('.go').click(); await wait(300); await shot(O, '5d-out');
+    await pane('Пост вышел').click(); await wait(900);
+    check(await O.locator('.sfg-ask').count() === 0 && await O.locator('.sfg-pick').count() === 2, 'out: the usual group again');
+    await mq(`delete from visits where vid = 'visitorr1'`);
     check((await mq(`select count(*)::int n from safir_grp_posts where status = 'done'`))[0].n === 1, 'published is marked');
     check(await O.locator('.sfg-hist tbody tr').count() === 1, 'what was here');
     const was = O.locator('.sfg-pick .was');

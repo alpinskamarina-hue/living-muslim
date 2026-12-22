@@ -7,7 +7,7 @@ import { AiWork } from './Prog';
 import { TeamFace } from './TeamFace';
 import { errText } from './SafirPost';
 import { META, FREE_NOW, PAY_ON, priceLabel } from '../svcStore';
-import { grpCfg, grpLoad, grpOp, grpPost, grpSet, grpToday, type GrpState } from '../safirGroups';
+import { grpCfg, grpLoad, grpOp, grpPost, grpSet, grpToday, reviewDue, reviewNote, reviewOf, type GrpState } from '../safirGroups';
 import {
   CFG_DEF, COUNTRIES, DAY, PAUSED, PRODUCTS, adOn, countryName, donePosts, flagOf, groupStop, inSeason, nextAt, pairStop, productOf, rankFor,
   type GrpPost, type GrpRow,
@@ -201,18 +201,29 @@ function Group({ g, c, back }: { g: GrpRow; c: Ctx; back: () => void }) {
   const stop = groupStop(g);
   const done = donePosts(s.posts, g.id);
   const next = nextAt(g, s.posts, s.cfg);
+  const rev = reviewOf(s, g);
   const writing = c.busy === `w${g.id}`;
   const best = !p ? rankFor(g, s.posts, s.cfg)[0] : '';
   const forget = () => { if (p) setCopied(p.id, false); setAsk(false); setFail(false); };
-  const publish = async () => {
+  const publish = async (review = false) => {
     if (!p) return;
     setWait(true);
+    // the note first: if the second call fails, the post is still a draft and the question stays
+    if (review && !(await c.set(g, { note: reviewNote(p.id) }))) { setWait(false); return; }
     const r = await grpPost(p.id, 'done').catch(() => null);
     setWait(false);
     if (r?.r !== 'ok') { c.say(NET_ERR); return; }
     setCopied(p.id, false);
-    c.say(`Отметил «${svcN(p.svc)}». Переходы появятся здесь и рядом с группой.`);
+    c.say(review ? 'Отметил: админ рассматривает. Переходы уже считаю, когда появятся, подскажу.' : `Отметил «${svcN(p.svc)}». Переходы появятся здесь и рядом с группой.`);
     await c.reload();
+  };
+  const refused = async (never: boolean) => {
+    if (!rev) return;
+    setWait(true);
+    const r = await grpPost(rev.id, 'back').catch(() => null);
+    if (r?.r === 'ok' && await c.set(g, { note: '', ...(never ? { ads: 'no' as const, ads_why: 'реклама запрещена' } : {}) })) c.say(never ? 'Понял, эту группу больше не предлагаю.' : 'Вернул пост. Можно поправить текст или выбрать другой продукт.');
+    else c.say(NET_ERR);
+    setWait(false); setFail(false);
   };
   const undo = async (x: GrpPost) => { const r = await grpPost(x.id, 'back').catch(() => null); c.say(r?.r === 'ok' ? 'Вернул пост.' : r?.r === 'busy' ? 'В этой группе уже есть другой готовый пост.' : NET_ERR); if (r?.r === 'ok') await c.reload(); };
   const open = <a className="sfg-lk" href={g.url} target="_blank" rel="noopener noreferrer">Открыть группу ↗</a>;
@@ -222,7 +233,12 @@ function Group({ g, c, back }: { g: GrpRow; c: Ctx; back: () => void }) {
       <div className="sfg-gh"><Pf p={g.plat} /><b>{g.name}</b>{open}</div>
       {ask && p && <div className="sfg-ask">
         {fail ? <><div><b>Что случилось?</b></div><button type="button" onClick={async () => { forget(); if (await c.set(g, { ads: 'no', ads_why: 'реклама запрещена' })) c.say('Понял, эту группу больше не предлагаю.'); }}>Там нельзя рекламу</button><button type="button" onClick={forget}>Попробую позже</button></>
-          : <><div><b>Опубликовал в этой группе?</b><small>Отметь, и я начну считать переходы</small></div><button type="button" className="g" disabled={wait} onClick={() => void publish()}>Да, опубликовал</button><button type="button" onClick={() => setFail(true)}>Не получилось</button></>}
+          : <><div><b>Опубликовал в этой группе?</b><small>Отметь, и я начну считать переходы</small></div><button type="button" className="g" disabled={wait} onClick={() => void publish()}>Да, опубликовал</button><button type="button" disabled={wait} onClick={() => void publish(true)}>На рассмотрении</button><button type="button" onClick={() => setFail(true)}>Не получилось</button></>}
+      </div>}
+      {rev && <div className="sfg-ask wait">
+        {fail ? <><div><b>Почему отклонили?</b></div><button type="button" disabled={wait} onClick={() => void refused(true)}>Там нельзя рекламу</button><button type="button" disabled={wait} onClick={() => void refused(false)}>Попробую другой пост</button></>
+          : <><div><b>{rev.clicks > 0 ? `Похоже, пост вышел: уже ${nf(rev.clicks)} ${plural(rev.clicks, 'переход', 'перехода', 'переходов')}` : 'Админ рассматривает пост'}</b><small>{productOf(rev.svc)?.ic} {svcN(rev.svc)}, отправлен {dm(rev.done_at!)}</small></div>
+            <button type="button" className="g" disabled={wait} onClick={async () => { if (await c.set(g, { note: '' })) c.say('Отлично, отметил: пост вышел.'); }}>Пост вышел</button><button type="button" onClick={() => setFail(true)}>Отклонили</button></>}
       </div>}
       {stop === 'ru' && <div className="sfg-warn">Группа из России, она на паузе: посты туда не готовим.</div>}
       {stop === 'ads_no' && <div className="sfg-warn">В этой группе {g.ads_why ? `реклама запрещена: «${g.ads_why}»` : 'админ отказал'}. <button type="button" className="sfg-lk" onClick={() => void c.set(g, { ads: 'ask' })}>Всё-таки можно</button></div>}
@@ -231,7 +247,7 @@ function Group({ g, c, back }: { g: GrpRow; c: Ctx; back: () => void }) {
         <div className="sfg-btns"><button type="button" className="p" onClick={() => void c.set(g, { ru_ok: true })}>Можно писать</button><button type="button" onClick={() => void c.set(g, { ru_ok: false })}>Не пишем</button></div></div>}
       {stop === 'ads' && <div className="sfg-warn"><b>Ждём ответ админа</b>{g.asked_at ? ` с ${dm(g.asked_at)}` : ''}.
         <div className="sfg-btns"><button type="button" className="g" onClick={() => void c.set(g, { ads: 'ok' })}>Разрешил</button><button type="button" onClick={() => void c.set(g, { ads: 'no' })}>Отказал</button><button type="button" onClick={() => void c.set(g, { ads: 'ask' })}>Публикуем без ответа</button></div></div>}
-      {!stop && <>
+      {!stop && !rev && <>
         <Picker g={g} c={c} cur={p?.svc || ''} />
         {writing ? <AiWork steps={['Смотрю, кто в этой группе', 'Пишу пост']} now={1} typical="обычно до 30 с" />
           : p ? <PostBox key={p.id} p={p} g={g} c={c} onCopy={() => { setCopied(p.id, true); setAsk(true); setFail(false); }} />
@@ -240,10 +256,10 @@ function Group({ g, c, back }: { g: GrpRow; c: Ctx; back: () => void }) {
         {p && !done.length && g.ads === 'ask' && <p className="sfg-no">Первый раз загляни в правила группы: в некоторых реклама запрещена.</p>}
       </>}
       {done.length > 0 && <div className="sfg-hist"><h3>Что здесь уже было</h3>
-        <table className="sfg-sum"><thead><tr><th>Дата</th><th>Продукт</th><th>Переходы</th></tr></thead><tbody>{done.map((x) => <tr key={x.id}><td>{dm(x.done_at!)}</td><td>{productOf(x.svc)?.ic} {svcN(x.svc)}{Date.now() - Date.parse(x.done_at!) < 2 * DAY && !p && <> <button type="button" className="sfg-lk" onClick={() => void undo(x)}>Вернуть</button></>}</td><td><b>{nf(x.clicks)}</b></td></tr>)}</tbody></table>
+        <table className="sfg-sum"><thead><tr><th>Дата</th><th>Продукт</th><th>Переходы</th></tr></thead><tbody>{done.map((x) => <tr key={x.id}><td>{dm(x.done_at!)}</td><td>{productOf(x.svc)?.ic} {svcN(x.svc)}{x.id === rev?.id ? <small className="sfg-rv">на рассмотрении</small> : Date.now() - Date.parse(x.done_at!) < 2 * DAY && !p && <> <button type="button" className="sfg-lk" onClick={() => void undo(x)}>Вернуть</button></>}</td><td><b>{nf(x.clicks)}</b></td></tr>)}</tbody></table>
         <p className="sfg-no">За 30 дней по ссылкам этой группы пришло {nf(g.clicks)}, открыли само приложение {nf(g.opened)}.</p></div>}
       <div className="sfg-btns s sfg-more">
-        {!stop && g.ads === 'ask' && <button type="button" aria-pressed={more === 'letter'} disabled={!!c.busy && c.busy !== `l${g.id}`} onClick={() => { if (more === 'letter') { setMore(''); return; } setMore('letter'); if (!g.letter) void c.letter(g); }}>Спросить админа</button>}
+        {!stop && !rev && g.ads === 'ask' && <button type="button" aria-pressed={more === 'letter'} disabled={!!c.busy && c.busy !== `l${g.id}`} onClick={() => { if (more === 'letter') { setMore(''); return; } setMore('letter'); if (!g.letter) void c.letter(g); }}>Спросить админа</button>}
         <button type="button" aria-pressed={more === 'edit'} onClick={() => setMore(more === 'edit' ? '' : 'edit')}>Изменить данные</button>
         <button type="button" onClick={async () => { if (confirm(`Скрыть «${g.name}»? Сафир больше не предложит эту группу.`) && await c.set(g, { status: 'no' })) { back(); c.say(`Скрыл «${g.name}».`); } }}>Скрыть группу</button>
       </div>
@@ -281,10 +297,10 @@ function Home({ c, cc, setCc, open, find, finding, settings }: { c: Ctx; cc: str
   const setCountries = async (l: string[], t: string) => { const r = await grpCfg({ cc: l }).catch(() => null); if (!r) { c.say(NET_ERR); return; } c.say(t); await c.reload(); };
   const asked = copied();
   // what to do first: copied and not marked, a post that is ready, the rest by how good the group is
-  const w = (g: GrpRow) => { const d = draftOf(s, g.id); const st = groupStop(g); return st && st !== 'ru_ask' ? -1 : d && asked.includes(d.id) ? 3 : d ? 2 : g.clicks ? 1 : 0; };
+  const w = (g: GrpRow) => { const d = draftOf(s, g.id); const st = groupStop(g); const rv = reviewOf(s, g); return st && st !== 'ru_ask' ? -1 : rv ? (reviewDue(rv) ? 3 : 1) : d && asked.includes(d.id) ? 3 : d ? 2 : g.clicks ? 1 : 0; };
   const rows = of(cc).sort((a, b) => w(b) - w(a) || b.clicks - a.clicks || b.rank - a.rank);
   const paused = PAUSED.includes(cc);
-  const month = s.posts.filter((p) => p.status === 'done' && Date.parse(p.done_at!) > Date.now() - 30 * DAY).length;
+  const month = s.posts.filter((p) => p.status === 'done' && Date.parse(p.done_at!) > Date.now() - 30 * DAY && !s.groups.some((g) => reviewOf(s, g)?.id === p.id)).length;
   const sum = (k: 'clicks' | 'opened') => s.groups.reduce((n, g) => n + g[k], 0);
   const adv = advice(s);
   const line = (g: GrpRow) => {
@@ -293,6 +309,8 @@ function Home({ c, cc, setCc, open, find, finding, settings }: { c: Ctx; cc: str
     if (stop === 'ads') return `Ждём ответ админа${g.asked_at ? ` с ${dm(g.asked_at)}` : ''}`;
     if (stop === 'ru_no') return 'Туда не пишем';
     if (d && asked.includes(d.id)) return `Пост про «${svcN(d.svc)}» скопирован. Опубликовал?`;
+    const rv = reviewOf(s, g);
+    if (rv) return `${productOf(rv.svc)?.ic || ''} ${svcN(rv.svc)}: ${rv.clicks > 0 ? 'похоже, пост вышел' : `админ рассматривает с ${dm(rv.done_at!)}`}`;
     if (last) return `Прошлый пост: ${productOf(last.svc)?.ic || ''} ${svcN(last.svc)}, ${dm(last.done_at!)}`;
     return `${g.about ? `${g.about.replace(/\.$/, '')}. ` : ''}Ещё не публиковали`;
   };
@@ -310,12 +328,12 @@ function Home({ c, cc, setCc, open, find, finding, settings }: { c: Ctx; cc: str
         <small>В каких странах искать каждую ночь:</small><div className="kt-chips">{COUNTRIES.filter(([x]) => !PAUSED.includes(x)).map(([x, n]) => { const on = cfgCc.includes(x); return <button key={x} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => { if (on && cfgCc.length === 1) return; void setCountries(on ? cfgCc.filter((y) => y !== x) : [...cfgCc, x], on ? `${n}: больше не ищу.` : `${n}: добавил, поищу этой ночью.`); }}>{flagOf(x)} {n}</button>; })}</div></div>}
       {!add && paused && <div className="sfg-warn">Россия на паузе: группы собираем в список, посты туда не готовим.</div>}
       {!add && <div className="sfg-gl">{rows.map((g) => {
-        const stop = groupStop(g), d = draftOf(s, g.id);
+        const stop = groupStop(g), d = draftOf(s, g.id), rv = reviewOf(s, g);
         return (
           <div key={g.id} className={`sfg-g${stop && stop !== 'ru_ask' ? ' off' : ''}`}>
             <button type="button" className="nm" onClick={() => open(g)}><Pf p={g.plat} /><span><b>{g.name}</b>{isNew(s, g) && <em>новая</em>}<small>{line(g)}</small><small>{[g.city, g.people ? `${nf(g.people)} чел.` : '', g.lang === 'en' ? 'по-английски' : 'по-русски'].filter(Boolean).join(' · ')}</small></span></button>
             {(g.clicks > 0 || donePosts(s.posts, g.id).length > 0) && <span className="n"><b>{nf(g.clicks)}</b>{plural(g.clicks, 'переход', 'перехода', 'переходов')}</span>}
-            {(!stop || stop === 'ru_ask') && <button type="button" className={`go${d ? ' ready' : ''}`} onClick={() => open(g)}>{d && asked.includes(d.id) ? 'Отметить' : d ? 'Пост готов' : 'Выбрать пост'}</button>}
+            {(!stop || stop === 'ru_ask') && <button type="button" className={`go${rv ? (reviewDue(rv) ? ' ready' : ' wait') : d ? ' ready' : ''}`} onClick={() => open(g)}>{rv ? (reviewDue(rv) ? 'Проверить' : 'Рассматривают') : d && asked.includes(d.id) ? 'Отметить' : d ? 'Пост готов' : 'Выбрать пост'}</button>}
           </div>); })}
         {!rows.length && <p className="hq-empty">{s.groups.length ? 'Здесь пока нет групп. Сафир ищет каждую ночь.' : 'Групп пока нет. Нажми «Найти ещё группы», и Сафир поищет прямо сейчас.'}</p>}</div>}
       {s.st.find_at && <p className="sfg-no">Сафир ищет новые группы каждую ночь. Последний поиск {dm(s.st.find_at)}: {s.st.find_err ? 'не получился' : `просмотрел ${nf(s.st.read || 0)}, подошло ${nf(s.st.found || 0)}`}.</p>}
