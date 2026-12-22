@@ -1,32 +1,54 @@
 {
  "articles": [
   {
+   "date": "2026-12-24",
+   "decided": "2026-12-22T08:33:58.090015+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/dua-za-umershego.md",
+   "slug": "dua-za-umershego",
+   "status": "approved",
+   "title": "Дуа за умершего: текст для мужчины, женщины и всех"
+  },
+  {
+   "date": "2026-12-24",
+   "decided": "2026-12-22T08:33:58.741006+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/dua-for-the-deceased.md",
+   "slug": "dua-for-the-deceased",
+   "status": "approved",
+   "title": "Dua for the Deceased: For a Man, a Woman and Many"
+  },
+  {
    "date": "2026-12-23",
-   "decided": "2026-12-21T07:21:51.679458+00:00",
+   "decided": "2026-12-22T08:54:00.630858+00:00",
    "lang": "ru",
    "live": false,
    "note": "",
    "path": "blog/ru/prinyal-islam-s-chego-nachat.md",
    "slug": "prinyal-islam-s-chego-nachat",
-   "status": "pending",
+   "status": "approved",
    "title": "Я принял ислам: с чего начать?"
   },
   {
    "date": "2026-12-23",
-   "decided": "2026-12-21T07:21:51.827466+00:00",
+   "decided": "2026-12-22T08:54:01.07041+00:00",
    "lang": "en",
    "live": false,
    "note": "",
    "path": "blog/en/new-muslim-where-to-start.md",
    "slug": "new-muslim-where-to-start",
-   "status": "pending",
+   "status": "approved",
    "title": "I Just Became Muslim: Where Do I Start?"
   },
   {
    "date": "2026-12-22",
    "decided": "2026-12-20T14:37:08.187404+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/chek-list-pervoj-umry.md",
    "slug": "chek-list-pervoj-umry",
@@ -37,7 +59,7 @@
    "date": "2026-12-22",
    "decided": "2026-12-20T14:37:08.580397+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/first-umrah-checklist.md",
    "slug": "first-umrah-checklist",
@@ -178,17 +200,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.606295+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kibla.md",
-   "slug": "kibla",
-   "status": "approved",
-   "title": "Кибла: как найти направление на Каабу"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-13T05:48:12.910841+00:00",
    "lang": "ru",
    "live": true,
@@ -197,6 +208,17 @@
    "slug": "chto-narushaet-post",
    "status": "approved",
    "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-14T06:06:42.606295+00:00",
+   "lang": "ru",
+   "live": true,
+   "note": "",
+   "path": "blog/ru/kibla.md",
+   "slug": "kibla",
+   "status": "approved",
+   "title": "Кибла: как найти направление на Каабу"
   },
   {
    "date": "2026-12-15",
@@ -244,7 +266,7 @@
   },
   {
    "date": "2026-12-13",
-   "decided": "2026-12-13T05:51:32.213781+00:00",
+   "decided": "2026-12-22T08:56:40.545254+00:00",
    "lang": "ru",
    "live": true,
    "note": "",
@@ -255,7 +277,7 @@
   },
   {
    "date": "2026-12-13",
-   "decided": "2026-12-13T05:51:32.53984+00:00",
+   "decided": "2026-12-22T08:56:41.150583+00:00",
    "lang": "en",
    "live": true,
    "note": "",
@@ -263,50 +285,6 @@
    "slug": "how-to-pray-in-islam",
    "status": "approved",
    "title": "How to Pray in Islam: Step-by-Step Salah for Beginners"
-  },
-  {
-   "date": "2026-12-10",
-   "decided": "2026-12-08T06:19:46.39079+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/chto-takoe-iftar-i-suhur.md",
-   "slug": "chto-takoe-iftar-i-suhur",
-   "status": "approved",
-   "title": "Что такое ифтар и сухур: простое объяснение для Рамадана"
-  },
-  {
-   "date": "2026-12-10",
-   "decided": "2026-12-08T06:19:46.567346+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/what-is-iftar-and-suhoor.md",
-   "slug": "what-is-iftar-and-suhoor",
-   "status": "approved",
-   "title": "What Is Iftar and Suhoor? A Simple Guide for Ramadan"
-  },
-  {
-   "date": "2026-12-09",
-   "decided": "2026-12-08T06:22:02.788966+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/ayat-al-kursi.md",
-   "slug": "ayat-al-kursi",
-   "status": "approved",
-   "title": "Аятуль-Курси: текст на арабском, транскрипция и перевод"
-  },
-  {
-   "date": "2026-12-09",
-   "decided": "2026-12-08T06:22:03.229254+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/ayatul-kursi.md",
-   "slug": "ayatul-kursi",
-   "status": "approved",
-   "title": "Ayatul Kursi: Arabic Text, Transliteration and English Translation"
   },
   {
    "date": "2026-12-08",
@@ -344,9 +322,9 @@
   {
    "from": "Рашид (SEO и GEO)",
    "id": "w2026-12-21-1",
-   "result": "",
+   "result": "/blog/ramadan-2027/ открывается, есть в sitemap",
    "sent": "2026-12-21T07:22:04.672Z",
-   "status": "todo",
+   "status": "done",
    "task": "Усилить вышедшую статью /blog/ramadan-2027/, новую не писать. В начало добавить блок «Коротко» с датами начала и конца Рамадана 2027 и Ураза-байрама. Добавить FAQ: «когда начинается», «когда закончится», «дата Ураза-байрама». Поставить ссылки на /ramadan-2027/<город> и /ramadan. После правки Ильгиз нажимает «Запросить индексирование».",
    "why": "В Bing статья уже на 3–10 месте по 16 запросам, но кликов 0. Точный ответ в «Коротко» и в описании может дать первые клики и цитаты ИИ. ChatGPT ищет через Bing."
   },
@@ -426,6 +404,28 @@
  "voices": [
   {
    "article_en": "",
+   "article_ru": "kak-chitat-namaz",
+   "author_words_en": "Prayer is the most important thing. I accepted Islam at 27, I am 42 now, and after all these years I understand very well: from the very beginning you should not rush and should give salah as much time as you can, because salah is the foundation of everything.\n\nIf the Almighty has only just opened your heart, congratulations. Give a lot of time to salah. Learn everything the way our beloved Prophet ﷺ did it, and study all the details and subtleties. This article has a lot of useful information. The main thing is not to rush, because this is the foundation, and it will stay with you for your whole life, InshaAllah.",
+   "author_words_ru": "Намаз — это самое важное. Я принял ислам в 27 лет, сейчас мне 42, и спустя годы я прекрасно понимаю: с самого начала нужно не торопиться и выделить намазу как можно больше времени, потому что намаз — это основа всего.\n\nЕсли Всевышний только-только открыл вам сердце, я вас поздравляю. Выделите намазу много времени. Научитесь всему так, как делал наш любимый Пророк ﷺ, изучите все особенности и тонкости. В этой статье много полезной информации. Главное — не торопиться, потому что это основа, и это будет с вами на всю жизнь, иншаАллах.",
+   "id": "a-kak-chitat-namaz",
+   "question": "Как читать намаз: пошагово для начинающих",
+   "question_en": "",
+   "tag": "",
+   "voice": true
+  },
+  {
+   "article_en": "",
+   "article_ru": "dua-za-umershego",
+   "author_words_en": "We must make dua for the deceased, because we are Muslims. If, InshaAllah, our loved ones were Muslims, these duas can help them, if they are sincere and the Almighty accepts them.\n\nIt matters to know how to make dua properly, as our Prophet ﷺ did. This needs to be studied. And the place and time matter too: for example, during rain, on a journey, or at night in tahajjud. Then the chance that the Almighty accepts the dua is greater, and it becomes a reason for our brothers and sisters, our loved ones who have passed to the other world, to find peace.",
+   "author_words_ru": "Делать дуа за умерших обязательно нужно, потому что мы мусульмане. Если, иншаАллах, наши близкие были мусульманами, эти дуа могут им помочь, если они искренние и Всевышний их примет.\n\nВажно знать, как правильно делать дуа, как это делал наш Пророк ﷺ. Это надо изучить. И обязательно учитывать место и время: например, во время дождя, в поездке или ночью в тахаджуде. Тогда шанс, что Всевышний примет дуа, будет больше, и это станет причиной того, чтобы наши братья и сестры, близкие, которые ушли в другой мир, обрели покой.",
+   "id": "a-dua-za-umershego",
+   "question": "Дуа за умершего: текст для мужчины, женщины и всех",
+   "question_en": "",
+   "tag": "",
+   "voice": true
+  },
+  {
+   "article_en": "",
    "article_ru": "sura-al-mulk",
    "author_words_en": "Surah Al-Mulk is a great surah that, InshaAllah, can come as an intercessor on the Day of Judgment. Especially in the grave. I don't know exactly what the evidence for this is; it will be given in the article.\n\nKnowing this, it is desirable for us to read it, if possible, in the morning and in the evening. If you can, learn it by heart. If not, then at least read it, and at the very least don't forget about it. By the way, you can set a reminder. In Living Muslim you can set a reminder so as not to forget one surah or another. It is one of those important surahs.",
    "author_words_ru": "Сура Аль-Мульк — это великая сура, которая, иншаАллах, может прийти заступником в Судный день. Особенно в могиле. Я точно не знаю, какие есть доводы на это, они будут указаны в статье.\n\nЗная об этом, нам желательно читать её по возможности утром и вечером. Если есть возможность, выучить её. Если нет, то хотя бы читать, по крайней мере не забывать о ней. Кстати, можно поставить напоминание. У нас в Living Muslim есть возможность ставить напоминание, чтобы не забыть ту или иную суру. Она одна из таких важных сур.",
@@ -458,14 +458,14 @@
    "voice": true
   },
   {
-   "article_en": "how-to-memorize-a-surah",
-   "article_ru": "kak-vyuchit-suru-naizust",
-   "author_words_en": "How do you memorize a surah quickly? It is up to each person, because Allah created us different: some memorize fast, some slowly. But the principle is this: you just have to take it and do it, there is no other way.\n\nIt is like learning to drive, may Allah forgive me for such a comparison: whether you want to or not, you will learn, because you need to get somewhere. And this is your religion, it is the most important thing. You have to make yourself do it, and if being strict does not work, then gently remind yourself everywhere. For example, hang the surahs you need to learn at the breakfast table. Repeat them in the morning when you wake up, repeat them in the evening, and so on until it becomes automatic, until you have learned the first three or four surahs needed for salah.\n\nWhat gets in the way of learning? Rushing. Everyone knows themselves, their body, their mind, and you just need to come to an agreement with yourself. And with children, do not force them: use games, prizes and so on. Allahu a'lam, I am not that knowledgeable, I am just a simple servant of Allah.",
-   "author_words_ru": "Как быстро выучить суру наизусть? Это дело каждого, потому что Аллах создал нас разными: кто-то запоминает быстро, кто-то медленно. Но принцип такой: нужно просто взять и сделать, по-другому никак.\n\nЭто как с вождением машины, пусть Аллах меня простит за такое сравнение: хочешь не хочешь, научишься, потому что тебе нужно ехать. А это ваша религия, это самое важное. Нужно себя заставить, а если жёстко не получается, то мягко напоминать себе везде. Например, за завтраком повесить суры, которые нужно выучить. Утром, когда проснулись, повторили, вечером повторили, и так до автоматизма, пока не выучите первые три-четыре суры, необходимые для намаза.\n\nЧто мешает выучить? Спешка. Каждый знает себя, свой организм, свой мозг, и нужно просто договориться с самим собой. А с детьми не надо заставлять: через игры, через призы и так далее. Аллаху аʼлям, я не такой знающий, я всего лишь простой раб Аллаха.",
-   "id": "q-261217-mtsdb",
-   "question": "Как быстро выучить суру наизусть?",
-   "question_en": "How to memorize a surah quickly?",
-   "tag": "Коран",
+   "article_en": "new-muslim-where-to-start",
+   "article_ru": "prinyal-islam-s-chego-nachat",
+   "author_words_en": "When you accept Islam, the most important thing is the basics. I took them myself when I accepted Islam. And the first of them is, without question, salah. Without salah nothing will work out. At first it is hard, but you just have to take it and make it a habit. If something is unclear, ask the imam or a brother who has been praying for a long time: how to hold your hands, which surahs to read, and so on. There is already a lot of material on this. By the way, here at Living Muslim we have a section for beginners, and I hope the link will be nearby.\n\nThe most common mistake beginners make is wanting everything at once. It is an emotional impulse, when you want to prove something, especially to your relatives. But take care of yourself. The Almighty says in the Quran that on the Day of Judgment each of us will answer for himself, so let us put ourselves in order.\n\nTo a brother in his first week, I would advise salah first of all. Everything starts with salah. And this is a reminder to myself first: there are people who have been in Islam for 10 to 20 years and still do not properly know how to pray. At least, there are shortcomings. So salah, salah, and salah once again.",
+   "author_words_ru": "Когда вы принимаете ислам, самое главное — это основы. Я брал их сам, когда принял ислам. И первое среди них — обязательно намаз. Без намаза ничего не получится. Первое время это сложно, но надо просто взять и ввести его в привычку. Если что-то непонятно, спрашивайте у имама или у брата, который давно читает намаз: как держать руки, какие суры читать и так далее. Материала по этому уже много. Кстати, у нас в Living Muslim есть раздел для начинающих, надеюсь, ссылка будет рядом.\n\nСамая частая ошибка новичков в том, что они хотят всё сразу. Это эмоциональный порыв, когда хочется что-то доказать, особенно родственникам. Но займитесь собой. Всевышний говорит в Коране, что в Судный день каждый будет отвечать сам за себя, так что давайте приведём в порядок себя.\n\nБрату в первую неделю я бы посоветовал в первую очередь намаз. Всё начинается с намаза. И это напоминание в первую очередь мне самому: есть люди, которые по 10–20 лет в исламе и до сих пор нормально не знают, как делать намаз. По крайней мере, есть упущения. Так что намаз, намаз и ещё раз намаз.",
+   "id": "q-261217-zw6la",
+   "question": "Я принял ислам, с чего начать?",
+   "question_en": "I just became Muslim, where do I start?",
+   "tag": "Новый мусульманин",
    "voice": true
   },
   {
@@ -480,14 +480,14 @@
    "voice": true
   },
   {
-   "article_en": "new-muslim-where-to-start",
-   "article_ru": "prinyal-islam-s-chego-nachat",
-   "author_words_en": "When you accept Islam, the most important thing is the basics. I took them myself when I accepted Islam. And the first of them is, without question, salah. Without salah nothing will work out. At first it is hard, but you just have to take it and make it a habit. If something is unclear, ask the imam or a brother who has been praying for a long time: how to hold your hands, which surahs to read, and so on. There is already a lot of material on this. By the way, here at Living Muslim we have a section for beginners, and I hope the link will be nearby.\n\nThe most common mistake beginners make is wanting everything at once. It is an emotional impulse, when you want to prove something, especially to your relatives. But take care of yourself. The Almighty says in the Quran that on the Day of Judgment each of us will answer for himself, so let us put ourselves in order.\n\nTo a brother in his first week, I would advise salah first of all. Everything starts with salah. And this is a reminder to myself first: there are people who have been in Islam for 10 to 20 years and still do not properly know how to pray. At least, there are shortcomings. So salah, salah, and salah once again.",
-   "author_words_ru": "Когда вы принимаете ислам, самое главное — это основы. Я брал их сам, когда принял ислам. И первое среди них — обязательно намаз. Без намаза ничего не получится. Первое время это сложно, но надо просто взять и ввести его в привычку. Если что-то непонятно, спрашивайте у имама или у брата, который давно читает намаз: как держать руки, какие суры читать и так далее. Материала по этому уже много. Кстати, у нас в Living Muslim есть раздел для начинающих, надеюсь, ссылка будет рядом.\n\nСамая частая ошибка новичков в том, что они хотят всё сразу. Это эмоциональный порыв, когда хочется что-то доказать, особенно родственникам. Но займитесь собой. Всевышний говорит в Коране, что в Судный день каждый будет отвечать сам за себя, так что давайте приведём в порядок себя.\n\nБрату в первую неделю я бы посоветовал в первую очередь намаз. Всё начинается с намаза. И это напоминание в первую очередь мне самому: есть люди, которые по 10–20 лет в исламе и до сих пор нормально не знают, как делать намаз. По крайней мере, есть упущения. Так что намаз, намаз и ещё раз намаз.",
-   "id": "q-261217-zw6la",
-   "question": "Я принял ислам, с чего начать?",
-   "question_en": "I just became Muslim, where do I start?",
-   "tag": "Новый мусульманин",
+   "article_en": "how-to-memorize-a-surah",
+   "article_ru": "kak-vyuchit-suru-naizust",
+   "author_words_en": "How do you memorize a surah quickly? It is up to each person, because Allah created us different: some memorize fast, some slowly. But the principle is this: you just have to take it and do it, there is no other way.\n\nIt is like learning to drive, may Allah forgive me for such a comparison: whether you want to or not, you will learn, because you need to get somewhere. And this is your religion, it is the most important thing. You have to make yourself do it, and if being strict does not work, then gently remind yourself everywhere. For example, hang the surahs you need to learn at the breakfast table. Repeat them in the morning when you wake up, repeat them in the evening, and so on until it becomes automatic, until you have learned the first three or four surahs needed for salah.\n\nWhat gets in the way of learning? Rushing. Everyone knows themselves, their body, their mind, and you just need to come to an agreement with yourself. And with children, do not force them: use games, prizes and so on. Allahu a'lam, I am not that knowledgeable, I am just a simple servant of Allah.",
+   "author_words_ru": "Как быстро выучить суру наизусть? Это дело каждого, потому что Аллах создал нас разными: кто-то запоминает быстро, кто-то медленно. Но принцип такой: нужно просто взять и сделать, по-другому никак.\n\nЭто как с вождением машины, пусть Аллах меня простит за такое сравнение: хочешь не хочешь, научишься, потому что тебе нужно ехать. А это ваша религия, это самое важное. Нужно себя заставить, а если жёстко не получается, то мягко напоминать себе везде. Например, за завтраком повесить суры, которые нужно выучить. Утром, когда проснулись, повторили, вечером повторили, и так до автоматизма, пока не выучите первые три-четыре суры, необходимые для намаза.\n\nЧто мешает выучить? Спешка. Каждый знает себя, свой организм, свой мозг, и нужно просто договориться с самим собой. А с детьми не надо заставлять: через игры, через призы и так далее. Аллаху аʼлям, я не такой знающий, я всего лишь простой раб Аллаха.",
+   "id": "q-261217-mtsdb",
+   "question": "Как быстро выучить суру наизусть?",
+   "question_en": "How to memorize a surah quickly?",
+   "tag": "Коран",
    "voice": true
   }
  ]
