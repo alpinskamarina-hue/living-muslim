@@ -254,7 +254,23 @@ ${d.ar ? `<p class="ar" data-k="ar" dir="rtl" lang="ar">${esc(d.ar)}</p>` : ''}$
 // ---------- shared chunks ----------
 const LOGO = `<svg viewBox="0 0 160 100" width="40" height="25" aria-hidden="true"><path d="M6 72 H44 A18 18 0 0 1 80 72 H90 L97 16 L104 72 H120 L126 62 L132 72 H144" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="40.5" r="7" fill="#d9ad55"/><circle cx="152" cy="72" r="8" fill="#d9ad55"/></svg>`;
 const FAVICON = readFileSync('landing/index.html', 'utf8').match(/<link rel="icon"[^>]*>/)?.[0] || '';
-const CSS = readFileSync('blog/_style.css', 'utf8').replace(/\s*\n\s*/g, '\n');
+const CSS_SRC = readFileSync('blog/_style.css', 'utf8').replace(/\s*\n\s*/g, '\n');
+// The app opens articles over «Круг» in a frame (src/components/CircleBlog.tsx). There the page hides its own header
+// and footer and takes the app's day/night theme (localStorage lm.theme), not the phone's.
+const VARS_DAY = CSS_SRC.match(/^:root\{([^}]*)\}/)?.[1], VARS_NIGHT = CSS_SRC.match(/prefers-color-scheme:dark\)\{:root\{([^}]*)\}/)?.[1];
+if (!VARS_DAY || !VARS_NIGHT) throw new Error('blog/_style.css: не найдены цвета дня и ночи (:root)');
+const CSS = `${CSS_SRC}
+html.inapp{${VARS_DAY};color-scheme:light}html.inapp.night{${VARS_NIGHT};color-scheme:dark}
+.inapp .top,.inapp footer,.inapp .crumbs,.inapp .lnav,.inapp #lm-consent{display:none}`;
+const INAPP_HEAD = `<script>try{if(window.top!==window){var H=document.documentElement;H.classList.add('inapp');if(localStorage.getItem('lm.theme')==='dark')H.classList.add('night')}}catch(e){}</script>`;
+// Links inside the frame: other articles replace this one (no history steps, so the app's «Back» always closes the
+// article), chapters scroll, everything else of the site opens in the app's own window.
+const INAPP_JS = `<script>
+if(document.documentElement.classList.contains('inapp'))document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.target==='_blank'||e.defaultPrevented)return;
+var u=new URL(a.href,location.href);if(u.origin!==location.origin)return;e.preventDefault();
+if(u.pathname===location.pathname&&u.hash){var t=document.getElementById(decodeURIComponent(u.hash.slice(1)));if(t)t.scrollIntoView({behavior:'smooth'});return}
+if(/^\\/(en\\/)?blog\\//.test(u.pathname))location.replace(u.href);else window.top.location.href=u.href;});
+</script>`;
 
 function head({ lang, title, desc, canon, alt, og, type = 'website', extra = '' }) {
   const alts = alt ? Object.entries(alt).map(([l, h]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${h}">`).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${SITE}${alt.ru || alt.en}">` : '';
@@ -278,6 +294,7 @@ ${alts}
 <meta property="og:image" content="${SITE}${og || '/blog/og.png'}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="Living Muslim ${T[lang].blog}" href="${SITE}${BASE[lang]}feed.xml">
+${INAPP_HEAD}
 ${FAVICON}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -317,6 +334,7 @@ function footer(lang) {
 <span>© ${new Date().getFullYear()} Living Muslim</span>
 <a href="${BASE[lang]}">${t.blog}</a><a href="/guide/">${t.guide}</a><a href="/privacy">${t.privacy}</a><a href="/terms">${t.terms}</a><a href="/contacts">${t.contacts}</a><a href="/app/">${t.app}</a>
 </div></footer>
+${INAPP_JS}
 </body></html>`;
 }
 
@@ -430,13 +448,13 @@ return '<div class="cm'+(c.parent?' reply':'')+'"><div class="av" style="backgro
 function draw(arr){var mw=(mine[slug+L]||[]).filter(function(x){return !arr.some(function(c){return c.id===x.id})&&Date.now()-new Date(x.at)<7*864e5});mine[slug+L]=mw;ls('lm.blogMine',mine);
 var all=arr.concat(mw.map(function(x){return Object.assign({wait:true},x)}));S.querySelector('.cm-n').textContent=arr.length?'('+arr.length+')':'';
 list.innerHTML=all.filter(function(c){return !c.parent}).map(function(c){return one(c,all.filter(function(k){return k.parent===c.id}).map(function(k){return one(k)}).join(''))}).join('')}
-function load(){return tok().then(function(t){return rpc('lm_blog_comments',{p_slug:slug,p_lang:L},t)}).then(function(a){S.hidden=false;draw(a)})}
+var first=true;function load(){return tok().then(function(t){return rpc('lm_blog_comments',{p_slug:slug,p_lang:L},t)}).then(function(a){S.hidden=false;draw(a);if(first&&location.hash==='#comments')S.scrollIntoView();first=false})}
 load().catch(function(){});
 list.onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
 if(b.dataset.reply){parent=+b.dataset.reply;to.hidden=false;to.innerHTML=T.to+' '+e(b.dataset.name)+' · <a href="#" class="cm-x">'+T.cancel+'</a>';ta.focus();return}
 if(b.dataset.like)tok().then(function(t){if(!t){go();return}rpc('lm_blog_comment_like',{p_id:+b.dataset.like},t).then(function(r){b.className=r.liked?'on':'';b.textContent='🤲 '+(r.likes||'')})})};
 to.onclick=function(ev){if(ev.target.classList.contains('cm-x')){ev.preventDefault();parent=null;to.hidden=true}};
-function go(){ls('lm.blogDraft',{u:page,b:ta.value});ls('lm.blogBack',{u:page,at:Date.now()});location.href='/?home&login'+(ru?'':'&lang=en')+'#join'}
+function go(){ls('lm.blogDraft',{u:page,b:ta.value});ls('lm.blogBack',{u:page,at:Date.now()});(document.documentElement.classList.contains('inapp')?window.top:window).location.href='/?home&login'+(ru?'':'&lang=en')+'#join'}
 btn.onclick=function(){var b=ta.value.trim();if(b.length<2){ta.focus();return}ls('lm.blogName',nm.value.trim());
 tok().then(function(t){if(!t){go();return}btn.disabled=true;return rpc('lm_blog_comment_add',{p_slug:slug,p_lang:L,p_name:nm.value.trim(),p_body:b,p_parent:parent},t).then(function(r){btn.disabled=false;
 if(r.error){msg.hidden=false;msg.textContent=r.error==='slow'?T.slow:T.err;if(r.error==='auth')go();return}
@@ -547,6 +565,9 @@ for (const lang of LANGS) {
 <rss version="2.0"><channel><title>Living Muslim · ${t.blog}</title><link>${SITE}${BASE[lang]}</link><description>${esc(t.desc)}</description><language>${lang}</language>
 ${posts[lang].slice(0, 50).map((p) => `<item><title>${esc(p.title)}</title><link>${SITE}${url(p)}</link><guid>${SITE}${url(p)}</guid><pubDate>${new Date(p.date + 'T08:00:00Z').toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`).join('\n')}
 </channel></rss>`);
+  // The same articles for «Блог» in the app's «Круг» (src/blogFeed.ts). On test links future drafts stay out.
+  w(`${OUT}${BASE[lang]}list.json`, JSON.stringify(posts[lang].filter((p) => p.date <= TODAY)
+    .map((p) => ({ u: url(p), t: p.title, s: p.description, d: p.date, tag: p.tag || '', img: p.image || '', cover: p.image ? '' : COVERS[p.cover] || COVERS.c1, min: minutes(p) }))));
 }
 if (existsSync('blog/img')) cpSync('blog/img', `${OUT}/blog/img`, { recursive: true });
 cpSync('blog/og.png', `${OUT}/blog/og.png`);

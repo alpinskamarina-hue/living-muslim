@@ -19,6 +19,8 @@ import {
 } from '../openCircles';
 import { TOPICS, topicOf, subjectsText, useSisCirclesReady, openTopicGet, openTopicSet, myTown, sameTown, type Topic } from '../sisCircles';
 import { useSec } from '../usage';
+import { useBlog } from '../blogFeed';
+import { BlogRow } from './CircleBlog';
 
 const KIND_BG: Record<string, string> = { brothers: '#e8f3ec', sisters: '#fbe8f0', friends: '#eef0f3', masjid: '#efe7fb', study: '#e6f4f6', startup: '#ece7fb', other: '#f6f0dc' };
 const WHO: Record<OWho, string> = { brothers: _t("только братья"), sisters: _t("только сёстры"), all: _t("для всех, только текст") };
@@ -455,6 +457,7 @@ export function OpenPreview({ id, today, sex: g, onBack }: { id: string; today: 
 
 /** The whole «Найти круг» view: the common circle card on top, the catalog below; owns its sub-pages. */
 export function FindCircle({ today, sex, onCommon }: { today: string; sex: '' | 'm' | 'f'; onCommon: () => void }) {
+  const blog = useBlog();
   const [view, setView] = useState<string | null>(null);
   const [g, pick] = useGender(sex);
   useEffect(() => {
@@ -469,6 +472,7 @@ export function FindCircle({ today, sex, onCommon }: { today: string; sex: '' | 
     <>
       <CommonCard today={today} onOpen={onCommon} sis={g === 'f'} />
       <div className="wa-rows lm-newsfind"><NewsRow card /></div>
+      <div className="wa-rows lm-newsfind"><BlogRow api={blog} card /></div>
       <OpenCatalog today={today} g={g} pick={pick} onView={(id) => { setView(id); window.scrollTo(0, 0); }} />
     </>
   );
