@@ -9,7 +9,7 @@ import { errText } from './SafirPost';
 import { META, FREE_NOW, PAY_ON, priceLabel } from '../svcStore';
 import { grpCfg, grpLoad, grpOp, grpPost, grpSet, grpToday, type GrpState } from '../safirGroups';
 import {
-  CFG_DEF, COUNTRIES, DAY, PAUSED, PRODUCTS, adOn, countryName, dayKey, donePosts, flagOf, groupStop, inSeason, isFree, nextAt, pairStop, productOf, rankFor,
+  CFG_DEF, COUNTRIES, DAY, PAUSED, PRODUCTS, adOn, countryName, dayKey, donePosts, flagOf, groupStop, inSeason, isFree, nextAt, pairStop, productOf, rankFor, roomToday,
   type GrpPost, type GrpRow,
 } from '../safirGroupsRules.js';
 
@@ -33,7 +33,7 @@ function Ads({ g }: { g: GrpRow }) {
   if (g.ads === 'ok') return <span className="sfg-tag ok">админ разрешил</span>;
   if (g.ads === 'no') return <span className="sfg-tag no">{g.ads_why ? 'нельзя, есть в правилах' : 'админ отказал'}</span>;
   if (g.ads === 'wait') return <span className="sfg-tag ask">ждём ответ с {g.asked_at ? dm(g.asked_at) : 'сегодня'}</span>;
-  return <span className="sfg-tag ask">спросить админа</span>;
+  return <span className="sfg-tag ok">публикуем сразу</span>;
 }
 
 /** The copy starts while the page has the focus, then the group opens in the same tap (as in Башир). */
@@ -84,7 +84,7 @@ function FixBox({ text, ask, byHand }: { text: string; ask: (q: string) => Promi
   );
 }
 
-interface Ctx { s: GrpState; reload: () => Promise<void>; write: (gid: number, svc?: string, not?: string) => Promise<void>; letter: (gid: number, again?: boolean) => Promise<void>; busy: string; say: (t: string) => void; open: (k: string) => void }
+interface Ctx { s: GrpState; reload: () => Promise<void>; write: (gid: number, svc?: string, not?: string) => Promise<void>; letter: (gid: number, again?: boolean) => Promise<void>; take: (gid: number) => Promise<void>; writeAll: (gids: number[]) => Promise<void>; busy: string; say: (t: string) => void; open: (k: string) => void }
 
 function PostPane({ p, c }: { p: GrpPost; c: Ctx }) {
   const { s, reload } = c;
@@ -121,7 +121,7 @@ function PostPane({ p, c }: { p: GrpPost; c: Ctx }) {
   return (
     <div className="sfg-pane">
       <div className="sfg-gh"><Pf p={g.plat} /><b>{g.name}</b><Ads g={g} /></div>
-      <div className="sfg-why"><b>Почему «{svcN(p.svc)}»:</b> {p.why} {last ? `Прошлый наш пост здесь был ${dm(last.done_at!)}.` : 'Это наш первый пост в этой группе.'}{p.day && p.day > dayKey(Date.now()) ? ` Публиковать с ${dm(p.day)}.` : ''}</div>
+      <div className="sfg-why"><b>Почему «{svcN(p.svc)}»:</b> {p.why} {last ? `Прошлый наш пост здесь был ${dm(last.done_at!)}.` : 'Это наш первый пост в этой группе.'}{p.day && p.day > dayKey(Date.now()) ? ` Публиковать с ${dm(p.day)}.` : ''}{g.ads === 'ask' && !last ? ' Перед публикацией загляни в правила группы: если реклама запрещена, нажми «Туда нельзя».' : ''}</div>
       {c.busy === `w${g.id}` ? <AiWork steps={['Выбрал сервис', 'Пишу пост для этой группы']} now={1} typical="обычно до 30 с" /> : (
         <div className="sfg-post">
           <div className="sfg-txt">{(ru ? ruTxt : p.text).split('\n').map((l, i) => (l.startsWith('👉') ? <p key={i} className="a">{l}</p> : l.trim() ? <p key={i}>{l}</p> : <br key={i} />))}</div>
@@ -138,6 +138,8 @@ function PostPane({ p, c }: { p: GrpPost; c: Ctx }) {
         <button type="button" aria-pressed={other} disabled={!!c.busy} onClick={() => { setOther(!other); setFix(false); }}>Другой сервис</button>
         {p.lang === 'en' && <button type="button" aria-pressed={ru} disabled={wait === 'ru'} onClick={() => void showRu()}>{wait === 'ru' ? 'Перевожу…' : ru ? 'Показать оригинал' : 'Перевод на русский'}</button>}
         <button type="button" disabled={!!wait} onClick={() => void act('later')}>Не сегодня</button>
+        {g.ads === 'ask' && <button type="button" disabled={!!c.busy} onClick={() => { c.open(`l${g.id}`); if (!g.letter) void c.letter(g.id); }}>Спросить админа</button>}
+        {g.ads === 'ask' && <button type="button" onClick={async () => { const r = await grpSet(g.id, { ads: 'no', ads_why: 'реклама запрещена' }).catch(() => null); if (!r) { c.say(NET_ERR); return; } c.say(`«${g.name}»: отметил, туда не пишем.`); await c.reload(); }}>Туда нельзя</button>}
       </div>
       {other && <div className="sfg-other"><small>Можно в этой группе сейчас:</small><div className="kt-chips">{list.map((id) => <button key={id} type="button" disabled={!!c.busy} onClick={() => { setOther(false); setRu(false); void c.write(g.id, id); }}>{productOf(id)?.ic} {svcN(id)}</button>)}{!list.length && <span className="tiny">Других подходящих сейчас нет.</span>}</div></div>}
       {fix && <FixBox text={p.text} ask={async (q) => { const r = await grpOp('grp_fix', { pid: p.id, ask: q }); if (r.error) return opErr(r); setRu(false); await reload(); return ''; }}
@@ -155,15 +157,17 @@ function LetterPane({ g, c }: { g: GrpRow; c: Ctx }) {
     if (!r) { c.say(NET_ERR); return false; }
     c.say(t); await c.reload(); return true;
   };
-  const allow = async () => {
-    if (!(await set({ ads: 'ok' }, `«${g.name}»: можно публиковать.`))) return;
-    // a Russian group without a country first gets his yes; the rest get the post at once
-    if (!groupStop({ ...g, ads: 'ok' })) await c.write(g.id);
+  const draft = c.s.posts.find((p) => p.gid === g.id && p.status === 'draft');
+  // the post at once: the one that is ready, else a new one (a Russian group without a country first gets his yes)
+  const go = async (ads: 'ok' | 'ask') => {
+    if (!(await set({ ads }, `«${g.name}»: можно публиковать.`))) return;
+    if (groupStop({ ...g, ads })) return;
+    if (draft) c.open(`p${draft.id}`); else await c.write(g.id);
   };
   return (
     <div className="sfg-pane">
       <div className="sfg-gh"><Pf p={g.plat} /><b>{g.name}</b><Ads g={g} /></div>
-      <div className="sfg-why"><b>Письмо админу.</b> Просим разрешения один раз. {g.plat === 'fb' ? 'Админа видно в группе: «Участники» → «Администраторы».' : 'Админа видно в списке участников группы.'}</div>
+      <div className="sfg-why"><b>Письмо админу, по желанию.</b> Пока ждём ответ, пост в эту группу не предлагаю. {g.plat === 'fb' ? 'Админа видно в группе: «Участники» → «Администраторы».' : 'Админа видно в списке участников группы.'}</div>
       {c.busy === `l${g.id}` ? <AiWork steps={['Смотрю, что за группа', 'Пишу письмо']} now={1} typical="обычно до 20 с" /> : g.letter
         ? <div className="sfg-post one"><div className="sfg-txt">{(ru ? g.letter_ru : g.letter).split('\n').map((l, i) => (l.trim() ? <p key={i}>{l}</p> : <br key={i} />))}</div></div>
         : <div className="sfg-btns"><button type="button" className="p" onClick={() => void c.letter(g.id)}>Написать письмо</button></div>}
@@ -173,12 +177,26 @@ function LetterPane({ g, c }: { g: GrpRow; c: Ctx }) {
         {g.lang === 'en' && g.letter_ru && <button type="button" aria-pressed={ru} onClick={() => setRu(!ru)}>{ru ? 'Показать оригинал' : 'Перевод на русский'}</button>}
       </div>}
       <div className="sfg-btns">
-        <button type="button" className="g" disabled={!!c.busy} onClick={() => void allow()}>Разрешил</button>
+        <button type="button" className="g" disabled={!!c.busy} onClick={() => void go('ok')}>Разрешил</button>
+        <button type="button" disabled={!!c.busy} onClick={() => void go('ask')}>{g.ads === 'wait' ? 'Публикуем без ответа' : 'Публикуем без письма'}</button>
         <button type="button" onClick={() => void set({ ads: 'no' }, 'Отметил: туда не пишем.')}>Отказал</button>
         <button type="button" onClick={() => void set({ ads: 'wait' }, 'Напомню через 5 дней.')}>{g.ads === 'wait' ? 'Молчит, напомнить ещё через 5 дней' : 'Отправил, напомнить через 5 дней'}</button>
       </div>
       {fix && <FixBox text={g.letter} ask={async (q) => { const r = await grpOp('grp_fix', { gid: g.id, ask: q }); if (r.error) return opErr(r); setRu(false); await c.reload(); return ''; }}
         byHand={async (t) => { const r = await grpSet(g.id, { letter: t }); if (!r) return NET_ERR; await c.reload(); return ''; }} />}
+    </div>
+  );
+}
+
+/** A taken group without a post yet. */
+function WritePane({ g, c }: { g: GrpRow; c: Ctx }) {
+  return (
+    <div className="sfg-pane">
+      <div className="sfg-gh"><Pf p={g.plat} /><b>{g.name}</b><Ads g={g} /></div>
+      {c.busy === `w${g.id}` ? <AiWork steps={['Выбрал сервис', 'Пишу пост для этой группы']} now={1} typical="обычно до 30 с" /> : <>
+        <div className="sfg-why">{g.about ? `${g.about} ` : ''}Сафир выберет сервис для этой группы и напишет пост с ссылкой, останется скопировать.</div>
+        <div className="sfg-btns main"><button type="button" className="p" disabled={!!c.busy} onClick={() => void c.write(g.id)}>Написать пост</button><a className="sfg-a" href={g.url} target="_blank" rel="noopener noreferrer">Открыть группу</a>
+          {g.ads === 'ask' && <button type="button" disabled={!!c.busy} onClick={() => { c.open(`l${g.id}`); if (!g.letter) void c.letter(g.id); }}>Спросить админа</button>}</div></>}
     </div>
   );
 }
@@ -203,9 +221,9 @@ function AddBox({ c }: { c: Ctx }) {
     const r = await grpOp<{ id?: number; name?: string; country?: string; paused?: boolean }>('grp_add', { url: u.trim() });
     setBusy(false);
     if (r.error) { c.say(opErr(r)); return; }
-    setU(''); c.say(r.paused ? `Добавил «${r.name}». Это Россия: группа в списке, посты туда на паузе.` : `Добавил «${r.name}». Дальше письмо админу.`);
+    setU(''); c.say(r.paused ? `Добавил «${r.name}». Это Россия: группа в списке, посты туда на паузе.` : `Добавил «${r.name}».`);
     await c.reload();
-    if (!r.paused && r.id) { c.open(`l${r.id}`); await c.letter(r.id); }
+    if (!r.paused && r.id) await c.take(r.id);
   };
   return <form className="sfg-add" onSubmit={(e) => { e.preventDefault(); void go(); }}><input value={u} onChange={(e) => setU(e.target.value)} maxLength={300} placeholder="Вставь ссылку, Сафир разберёт её" aria-label="Ссылка на группу" inputMode="url" /><button type="submit" disabled={busy || !u.trim()}>{busy ? 'Смотрю…' : 'Добавить'}</button></form>;
 }
@@ -213,7 +231,7 @@ function AddBox({ c }: { c: Ctx }) {
 function Today({ c, sel, find, finding }: { c: Ctx; sel: string; find: () => void; finding: boolean }) {
   const { s } = c;
   const t = grpToday(s);
-  const keys = [...t.posts.map((p) => `p${p.id}`), ...t.ask.map((g) => `a${g.id}`), ...t.letters.map((g) => `l${g.id}`)];
+  const keys = [...t.posts.map((p) => `p${p.id}`), ...t.write.map((g) => `w${g.id}`), ...t.ask.map((g) => `a${g.id}`), ...t.letters.map((g) => `l${g.id}`)];
   // the open one: what he pressed (also a post of a later day from the grid), else the first of the queue
   const own = s.posts.find((p) => `p${p.id}` === sel && p.status === 'draft');
   const cur = keys.includes(sel) || own || (sel[0] === 'l' && s.groups.some((g) => `l${g.id}` === sel && g.status === 'in' && g.ads !== 'ok' && g.ads !== 'no')) ? sel : keys[0] || '';
@@ -221,24 +239,30 @@ function Today({ c, sel, find, finding }: { c: Ctx; sel: string; find: () => voi
   const take = async (g: GrpRow, yes: boolean) => {
     const r = await grpSet(g.id, { status: yes ? 'in' : 'no' }).catch(() => null);
     if (!r) { c.say(NET_ERR); return; }
+    if (yes && g.ads !== 'no') { await c.take(g.id); return; }
     await c.reload();
-    if (yes && g.ads === 'ask') { c.open(`l${g.id}`); await c.letter(g.id); }
-    else if (yes) c.say(`Взял «${g.name}» в список. По её правилам реклама запрещена, постов туда не будет.`);
+    if (yes) c.say(`Взял «${g.name}» в список. По её правилам реклама запрещена, постов туда не будет.`);
   };
   const item = (k: string, g: GrpRow, sub: string) => (
     <button key={k} type="button" className={`sfg-it${cur === k ? ' on' : ''}`} aria-pressed={cur === k} onClick={() => c.open(k)}><Pf p={g.plat} /><span><b>{g.name}</b><small>{sub}</small></span></button>);
   const curP = cur[0] === 'p' ? s.posts.find((p) => `p${p.id}` === cur) : undefined;
   const curG = cur && cur[0] !== 'p' ? gOf(Number(cur.slice(1))) : undefined;
-  const pane = curP && gOf(curP.gid) ? <PostPane key={cur} p={curP} c={c} /> : curG ? (cur[0] === 'a' ? <AskPane key={cur} g={curG} c={c} /> : <LetterPane key={cur} g={curG} c={c} />) : null;
+  const pane = curP && gOf(curP.gid) ? <PostPane key={cur} p={curP} c={c} /> : curG ? (cur[0] === 'a' ? <AskPane key={cur} g={curG} c={c} /> : cur[0] === 'w' ? <WritePane key={cur} g={curG} c={c} /> : <LetterPane key={cur} g={curG} c={c} />) : null;
   const ready = s.groups.filter((g) => !groupStop(g)).length;
+  const max = s.cfg.day_max ?? CFG_DEF.day_max;
+  const many = t.posts.length + s.posts.filter((p) => p.status === 'done' && dayKey(p.done_at!) === dayKey(Date.now())).length > max;
+  const some = t.write.slice(0, roomToday(s.posts, s.cfg));
   return (
     <div className="sfg-cols">
       <div className="sfg-l">
         <div className="sfg-lab">Опубликовать сегодня</div>
         {t.posts.map((p) => { const g = gOf(p.gid)!; return item(`p${p.id}`, g, `${svcN(p.svc)} · ${isFree(p.svc) ? (p.lang === 'en' ? 'по-английски' : 'по-русски') : price(p.svc)}`); })}
-        {!t.posts.length && <p className="sfg-no">{ready ? 'На сегодня постов нет: у групп ещё идёт пауза.' : 'Посты появятся, когда хотя бы один админ разрешит.'}</p>}
+        {!t.posts.length && <p className="sfg-no">{t.write.length ? 'Готовых постов пока нет, их можно написать ниже.' : ready ? 'На сегодня постов нет: у групп ещё идёт пауза.' : 'Нажми «Берём» у группы, и пост появится здесь.'}</p>}
+        {many && <p className="sfg-no">Лучше публиковать не больше {max} в день, иначе Facebook может принять это за спам. Остальные посты подождут.</p>}
+        {t.write.length > 0 && <><div className="sfg-lab">Пост ещё не написан · {t.write.length}</div>{t.write.map((g) => item(`w${g.id}`, g, c.busy === `w${g.id}` ? 'Сафир пишет…' : `${place(g)}, можно публиковать`))}
+          {some.length > 1 && <button type="button" className="sfg-find" disabled={!!c.busy} onClick={() => void c.writeAll(some.map((g) => g.id))}>✍️ Написать {some.length} {plural(some.length, 'пост', 'поста', 'постов')} на сегодня</button>}</>}
         {t.ask.length > 0 && <><div className="sfg-lab">Нужно твоё решение</div>{t.ask.map((g) => item(`a${g.id}`, g, 'На русском, без страны: писать туда?'))}</>}
-        {t.letters.length > 0 && <><div className="sfg-lab">Написать админу</div>{t.letters.map((g) => item(`l${g.id}`, g, g.ads === 'wait' ? `Молчит с ${dm(g.asked_at || Date.now())}, пора напомнить` : g.letter ? 'Письмо готово' : 'Письмо ещё не написано'))}</>}
+        {t.letters.length > 0 && <><div className="sfg-lab">Админ молчит</div>{t.letters.map((g) => item(`l${g.id}`, g, `Молчит с ${dm(g.asked_at || Date.now())}, напомнить или публиковать`))}</>}
         <div className="sfg-lab">Новые группы{t.fresh.length ? ` · ${t.fresh.length}` : ''}</div>
         {t.fresh.map((g) => <div key={g.id} className="sfg-it new"><Pf p={g.plat} /><span><a href={g.url} target="_blank" rel="noopener noreferrer"><b>{g.name}</b></a><small>{place(g)} · {g.lang === 'en' ? 'EN' : 'RU'}{g.people ? ` · ${nf(g.people)} чел.` : ''}</small>{g.about && <small>{g.about}</small>}{g.ads === 'no' && <small className="w">В правилах запрет рекламы</small>}</span><span className="yn"><button type="button" className="g" onClick={() => void take(g, true)}>Берём</button><button type="button" onClick={() => void take(g, false)}>Нет</button></span></div>)}
         {!t.fresh.length && <p className="sfg-no">Новых нет. Сафир ищет каждую ночь.</p>}
@@ -247,7 +271,7 @@ function Today({ c, sel, find, finding }: { c: Ctx; sel: string; find: () => voi
         <div className="sfg-lab">Нашёл группу сам?</div>
         <AddBox c={c} />
       </div>
-      <div className="sfg-r">{pane || <div className="sfg-empty"><TeamFace id="safir" size={46} /><b>{t.fresh.length ? 'Выбери новые группы' : s.groups.length ? 'На сегодня всё' : 'Начнём с поиска групп'}</b><p>{t.fresh.length ? 'Нажми «Берём», и я сразу напишу письмо админу. Название открывает группу, можно сначала посмотреть.' : s.groups.length ? 'Когда появится новый пост или письмо, оно откроется здесь.' : 'Нажми «Искать сейчас»: я найду группы мусульман в твоих странах, а ты выберешь, какие берём.'}</p></div>}</div>
+      <div className="sfg-r">{pane || <div className="sfg-empty"><TeamFace id="safir" size={46} /><b>{t.fresh.length ? 'Выбери новые группы' : s.groups.length ? 'На сегодня всё' : 'Начнём с поиска групп'}</b><p>{t.fresh.length ? 'Нажми «Берём», и я сразу напишу пост для этой группы. Название открывает группу, можно сначала посмотреть.' : s.groups.length ? 'Когда появится новый пост, он откроется здесь.' : 'Нажми «Искать сейчас»: я найду группы мусульман в твоих странах, а ты выберешь, какие берём.'}</p></div>}</div>
     </div>
   );
 }
@@ -267,7 +291,7 @@ function GroupEdit({ g, c, onClose }: { g: GrpRow; c: Ctx; onClose: () => void }
         <label>Город<input value={f.city} maxLength={60} placeholder="вся страна" onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
         <label>Язык<select value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value as 'ru' | 'en' })}><option value="ru">Русский</option><option value="en">Английский</option></select></label>
         <label>Людей<input value={f.people} inputMode="numeric" placeholder="впиши сам" onChange={(e) => setF({ ...f, people: e.target.value.replace(/\D/g, '').slice(0, 8) })} /></label>
-        <label>Реклама<select value={f.ads} disabled={g.status !== 'in' || paused} onChange={(e) => setF({ ...f, ads: e.target.value as GrpRow['ads'] })}><option value="ask">Спросить админа</option><option value="wait">Ждём ответ</option><option value="ok">Админ разрешил</option><option value="no">Нельзя</option></select></label>
+        <label>Реклама<select value={f.ads} disabled={g.status !== 'in' || paused} onChange={(e) => setF({ ...f, ads: e.target.value as GrpRow['ads'] })}><option value="ask">Публикуем сразу</option><option value="wait">Ждём ответ</option><option value="ok">Админ разрешил</option><option value="no">Нельзя</option></select></label>
       </div>
       <div className="sfg-btns">
         <button type="button" className="p" disabled={busy} onClick={() => void save({ name: f.name, country: f.country, city: f.city, lang: f.lang, people: (f.people || null) as unknown as number | null, ...(f.ads !== g.ads ? { ads: f.ads } : {}) }, 'Сохранил.')}>Сохранить</button>
@@ -298,7 +322,7 @@ function List({ c, setSub }: { c: Ctx; setSub: (x: Sub) => void }) {
     const d = s.posts.find((p) => p.gid === g.id && p.status === 'draft');
     if (stop === 'new') return <button type="button" onClick={() => setSub('today')}>Решить</button>;
     if (stop === 'ru_ask') return <button type="button" onClick={() => { c.open(`a${g.id}`); setSub('today'); }}>Решить</button>;
-    if (stop === 'ads') return <button type="button" onClick={() => { c.open(`l${g.id}`); setSub('today'); if (!g.letter) void c.letter(g.id); }}>{g.ads === 'wait' ? 'Письмо' : 'Письмо админу'}</button>;
+    if (stop === 'ads') return <button type="button" onClick={() => { c.open(`l${g.id}`); setSub('today'); if (!g.letter) void c.letter(g.id); }}>Письмо</button>;
     if (stop) return null;
     if (d) return <button type="button" className="p" onClick={() => { c.open(`p${d.id}`); setSub('today'); }}>{d.day && d.day > dayKey(Date.now()) ? `Пост на ${dm(d.day)}` : 'Пост готов'}</button>;
     return <button type="button" disabled={!!c.busy} onClick={() => { setSub('today'); void c.write(g.id); }}>Написать пост</button>;
@@ -394,7 +418,7 @@ function Grid({ c, setSub }: { c: Ctx; setSub: (x: Sub) => void }) {
         <span>Тот же продукт снова через <Num v={cfg.again} a={10} b={360} set={(n) => void set({ again: Math.max(10, n) })} /> {plural(cfg.again, 'день', 'дня', 'дней')}</span>
         <span>Постов в день не больше <Num v={cfg.day_max} a={1} b={10} set={(n) => void set({ day_max: n })} /></span>
       </div>
-      {!groups.length ? <p className="hq-empty">Таблица появится, когда хотя бы один админ разрешит пост.</p> : <>
+      {!groups.length ? <p className="hq-empty">Таблица появится, когда возьмёшь первую группу.</p> : <>
         <div className="sfg-gridw"><table className="sfg-grid"><thead><tr><th>Группа</th><th>Можно с</th>{cols.map((p) => <th key={p.id}>{p.n}</th>)}</tr></thead>
           <tbody>{(all ? groups : groups.slice(0, 30)).map((g) => { const at = nextAt(g, s.posts, s.cfg); const draft = s.posts.some((p) => p.gid === g.id && p.status === 'draft'); const next = draft ? '' : rankFor(g, s.posts, s.cfg)[0] || ''; return (
             <tr key={g.id}><th scope="row"><Pf p={g.plat} /> {g.name}</th><td><b>{at > now && dayKey(at) > today ? dm(at) : 'сегодня'}</b></td>{cols.map((p) => cell(g, p.id, next))}</tr>); })}</tbody></table></div>
@@ -468,6 +492,27 @@ export function SafirGroups({ g }: { g: ReturnType<typeof useGroups> }) {
       if (r.error) { setBusy(''); setMsg(opErr(r)); return; }
       await reload(); setBusy(''); if (r.id) open(`p${r.id}`);
       setMsg(r.day ? `Пост готов. В этой группе ещё пауза, он появится в «Сегодня» ${dm(r.day)}.` : '');
+    },
+    // «Берём»: the post at once; a Russian group without a country asks him first
+    take: async (gid) => {
+      const g = await grpLoad().then((x) => x?.groups.find((y) => y.id === gid)).catch(() => undefined);
+      await reload();
+      if (!g) return;
+      const stop = groupStop(g);
+      if (stop === 'ru_ask') { open(`a${gid}`); return; }
+      if (stop) return;
+      open(`w${gid}`); await c.write(gid);
+    },
+    writeAll: async (gids) => {
+      if (busy) return;
+      let n = 0, bad = '';
+      for (const gid of gids) {
+        setBusy(`w${gid}`); setMsg(`Сафир пишет посты: ${n + 1} из ${gids.length}…`);
+        const r = await grpOp<{ id?: number }>('grp_write', { gid });
+        if (r.error) { bad = opErr(r); break; }
+        n++; await reload();
+      }
+      setBusy(''); setMsg(bad || `Готово, постов: ${n}. Копируй и публикуй.`);
     },
     letter: async (gid, again) => {
       if (busy) return;

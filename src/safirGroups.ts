@@ -2,7 +2,7 @@
 // (supabase/safir-groups.sql) and what waits for him. Rules: src/safirGroupsRules.js, server: api/_safir_groups.js.
 import { accessToken } from './auth';
 import { safirOp } from './safir';
-import { PAUSED, dayKey, groupStop, type GrpCfg, type GrpPost, type GrpRow } from './safirGroupsRules.js';
+import { PAUSED, dayKey, groupStop, groupsDue, type GrpCfg, type GrpPost, type GrpRow } from './safirGroupsRules.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -27,14 +27,15 @@ export const grpOp = <T = Record<string, unknown>>(act: GrpAct, body: Record<str
 
 /** What waits for him in «Сегодня». */
 export function grpToday(s: GrpState | null) {
-  const none = { posts: [] as GrpPost[], letters: [] as GrpRow[], ask: [] as GrpRow[], fresh: [] as GrpRow[], n: 0 };
+  const none = { posts: [] as GrpPost[], write: [] as GrpRow[], letters: [] as GrpRow[], ask: [] as GrpRow[], fresh: [] as GrpRow[], n: 0 };
   if (!s) return none;
   const today = dayKey(Date.now());
   const on = new Set(s.groups.filter((g) => !groupStop(g)).map((g) => g.id));
   const posts = s.posts.filter((p) => p.status === 'draft' && (p.day || '') <= today && on.has(p.gid)).sort((a, b) => a.id - b.id);
   const mine = s.groups.filter((g) => !PAUSED.includes(g.country));
-  const letters = mine.filter((g) => g.status === 'in' && (g.ads === 'ask' || (g.ads === 'wait' && !!g.remind_at && Date.parse(g.remind_at) <= Date.now())));
+  const letters = mine.filter((g) => g.status === 'in' && g.ads === 'wait' && !!g.remind_at && Date.parse(g.remind_at) <= Date.now());
+  const write = groupsDue(s.groups, s.posts, s.cfg); // taken, may get a post now, not written yet
   const ask = mine.filter((g) => groupStop(g) === 'ru_ask');
   const fresh = mine.filter((g) => g.status === 'new').sort((a, b) => b.rank - a.rank);
-  return { posts, letters, ask, fresh, n: posts.length + letters.length + ask.length + fresh.length };
+  return { posts, write, letters, ask, fresh, n: posts.length + write.length + letters.length + ask.length + fresh.length };
 }

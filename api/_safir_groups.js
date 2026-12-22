@@ -324,7 +324,7 @@ ${was.length ? `\nEarlier posts in this group (do not repeat their wording):\n${
   return { ok: true, id: r?.posts?.[0], svc };
 }
 
-const STOP_TXT = { gone: 'Этой группы уже нет в списке.', ru: 'Россия на паузе: посты туда не готовим.', new: 'Сначала нажми «Берём» у этой группы.', ads: 'Сначала нужно разрешение админа. Нажми «Разрешил», когда он ответит.', ads_no: 'В этой группе реклама запрещена.', ru_ask: 'Группа на русском без страны: сначала ответь, можно ли туда писать.', ru_no: 'Ты решил не писать в эту группу.' };
+const STOP_TXT = { gone: 'Этой группы уже нет в списке.', ru: 'Россия на паузе: посты туда не готовим.', new: 'Сначала нажми «Берём» у этой группы.', ads: 'Ты спросил админа и ждёшь ответ. Нажми «Разрешил» или «Публикуем без ответа».', ads_no: 'В этой группе реклама запрещена.', ru_ask: 'Группа на русском без страны: сначала ответь, можно ли туда писать.', ru_no: 'Ты решил не писать в эту группу.' };
 const PAIR_TXT = { nofit: 'Этот сервис не подходит людям этой группы.', again: 'Этот сервис здесь уже был, повторять рано.', free: 'В новой группе первые два поста только о бесплатном.', off: 'Этот сервис выключен во вкладке «Наши продукты».' };
 
 /** A post for one group now: the service he pressed, or the best one by the rules. */
@@ -347,7 +347,7 @@ export async function grpWrite(secret, client, sf, { gid, svc = '', not = '' }) 
   return { ...r, day: day > dayKey(Date.now()) ? day : '' };
 }
 
-/** The letter to the admin: we ask once, before the first post. */
+/** The letter to the admin: only when Ильгиз wants to ask first. */
 export async function grpLetter(secret, client, sf, gid, { again = false } = {}) {
   const d = await load(secret);
   if (!d) return { error: 'nosql' };
@@ -398,7 +398,7 @@ export async function grpRu(secret, client, sf, pid) {
   return { ok: true, ru };
 }
 
-/** The morning: the posts of the day (each group its own service, no service twice a day) and the letters that wait. */
+/** The morning: the posts of the day (each group its own service, no service twice a day). */
 export async function grpMorning(secret, client, sf) {
   const d = await load(secret);
   if (!d || !client) return '';
@@ -415,17 +415,15 @@ export async function grpMorning(secret, client, sf) {
   const errs = [];
   const done = await Promise.all(jobs.map(([g, svc]) => writePost(secret, client, sf.cfg || {}, d, g, svc).then(() => 1).catch((e) => { errs.push(String(e?.message || e).slice(0, 80)); return 0; })));
   const n = done.reduce((a, b) => a + b, 0);
-  const need = groups.filter((g) => g.status === 'in' && g.ads === 'ask' && !g.letter && !PAUSED.includes(g.country)).slice(0, 3);
-  await Promise.all(need.map((g) => grpLetter(secret, client, sf, g.id).catch((e) => errs.push(String(e?.message || e).slice(0, 80)))));
   // the number of people in Telegram groups, again every two weeks
   const old = groups.filter((g) => g.plat === 'tg' && g.status === 'in' && Date.now() - Date.parse(g.people_at || 0) > 14 * 86400000).slice(0, 5);
   const gupd = (await Promise.all(old.map((g) => tgPage(g.url).then((t) => (t.people ? { id: g.id, people: t.people, people_by: 'tg' } : null)).catch(() => null)))).filter(Boolean);
   if (gupd.length) await save(secret, { gupd });
   const today = dayKey(Date.now());
   const ready = (d.posts || []).filter((p) => p.status === 'draft' && (p.day || '') <= today).length + n;
-  const letters = groups.filter((g) => g.status === 'in' && !PAUSED.includes(g.country) && (g.ads === 'ask' || (g.ads === 'wait' && g.remind_at && Date.parse(g.remind_at) <= Date.now()))).length;
+  const letters = groups.filter((g) => g.status === 'in' && !PAUSED.includes(g.country) && g.ads === 'wait' && g.remind_at && Date.parse(g.remind_at) <= Date.now()).length;
   const fresh = newWaiting(groups);
-  const parts = [ready && `постов: ${ready}`, letters && `писем админам: ${letters}`, fresh && `новых групп: ${fresh}`].filter(Boolean);
+  const parts = [ready && `постов: ${ready}`, letters && `админ молчит: ${letters}`, fresh && `новых групп: ${fresh}`].filter(Boolean);
   if (ready || (fresh && !letters)) await notify(secret, 'Сафир · группы', `Готово для тебя, ${parts.join(', ')}. Публикуешь сам в два нажатия.`, { url: '/app/?go=safir&tab=groups', agent: 'safir', kind: 'ask' }).catch(() => {});
   return `grp posts ${n}${errs.length ? ` err ${errs[0]}` : ''}`;
 }

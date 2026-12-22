@@ -41,7 +41,8 @@ const P = (gid, svc, d, o = {}) => ({ id: Math.random(), gid, svc, status: 'done
 eq(R.groupStop(G({ country: 'RU' })), 'ru', 'Russia');
 eq(R.groupStop(G({ lang: 'ru', country: '' })), 'ru_ask', 'Russian without a country: asks');
 eq(R.groupStop(G({ lang: 'ru', country: '', ru_ok: true })), '', 'he said yes');
-eq(R.groupStop(G({ ads: 'ask' })), 'ads', 'no yes of the admin');
+eq(R.groupStop(G({ ads: 'ask' })), '', 'the yes of the admin is not needed');
+eq(R.groupStop(G({ ads: 'wait' })), 'ads', 'he asked and waits for the answer');
 eq(R.groupStop(G({ ads: 'no' })), 'ads_no', 'refused');
 eq(R.pairStop(G(), 'arabic', [], {}, NOW), 'free', 'first post: free only');
 eq(R.pairStop(G(), 'arabic', [P(1, 'prayer', 20)], {}, NOW), 'free', 'second post: free only');
@@ -124,10 +125,10 @@ const before = base.groups.length; base.st.q = 0; await S.grpFind('s', client); 
 // no post before the yes; then the post with the link and the mark
 model = (name) => (name === 'save_letter' ? { text: 'Assalamu alaikum! https://living-muslim.app/x', ru: 'Ассаляму алейкум!' } : { text: 'Salam! I build Living Muslim.\n\n👉 living-muslim.app/prayer?src=zzz\n\nWhich city?', ru: 'Салям!', why: 'Приезжие.' });
 eq((await S.grpWrite('s', client, {}, { gid: nl.id })).error, 'stop', 'not taken yet');
-nl.status = 'in';
-ok(/разрешение/.test((await S.grpWrite('s', client, {}, { gid: nl.id })).text), 'no post without the admin');
+nl.status = 'in'; nl.ads = 'wait';
+ok(/ждёшь ответ/.test((await S.grpWrite('s', client, {}, { gid: nl.id })).text), 'he asked the admin: no post before the answer');
 await S.grpLetter('s', client, {}, nl.id); eq(nl.letter, 'Assalamu alaikum!', 'the letter has no link');
-nl.ads = 'ok';
+nl.ads = 'ask';
 r = await S.grpWrite('s', client, {}, { gid: nl.id });
 let post = base.posts[0];
 eq([r.ok, post.svc, post.link], [true, 'halal', `https://living-muslim.app/en/halal?src=${nl.label}`], 'the best service, the English page');
@@ -157,7 +158,7 @@ ok(base.posts[0].text.startsWith('Короче') && base.posts[0].text.includes(
 base.posts = []; base.groups = Array.from({ length: 6 }, (_, i) => ({ id: 10 + i, plat: 'fb', k: `fb:${i}`, name: `G${i}`, url: 'u', status: 'in', ads: i === 5 ? 'ask' : 'ok', country: 'DE', lang: 'en', fit: { best: ['halal', 'prayer', 'quran'] }, label: `fb-g${i}`, letter: '', rank: i }));
 model = (name) => ({ text: `hello Living Muslim ${name}`, ru: 'р', why: 'w' });
 await S.grpMorning('s', client, {});
-eq([base.posts.length, new Set(base.posts.map((p) => p.svc)).size, base.groups[5].letter !== ''], [3, 3, true], '3 posts, 3 services, the letter is written');
+eq([base.posts.length, new Set(base.posts.map((p) => p.svc)).size, base.posts.some((p) => p.gid === 15), base.groups[5].letter], [3, 3, true, ''], '3 posts, 3 services, also without the admin, no letter by itself');
 await S.grpMorning('s', client, {}); eq(base.posts.length, 3, 'not more on the same day');
 // the cron: once a day
 base.st = { find_at: 'x', find_day: '2027-03-20', post_day: '' }; saved = [];

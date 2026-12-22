@@ -110,16 +110,21 @@ async function consent(pg) {
     const row = (n) => O.locator('.sfg-it.new', { hasText: n });
     await shot(O, '2-new');
     await row('Expat').locator('button', { hasText: 'Берём' }).click(); await wait(1500);
-    check((await O.locator('.sfg-txt').innerText()).includes('May I share'), 'taken: the letter to the admin is written');
+    check((await O.locator('.sfg-txt').innerText()).includes('living-muslim.app/en/prayer?src='), 'taken: the post at once, no letter');
+    check((await mq(`select letter from safir_groups where k = 'fb:expatmuslimsnl'`))[0].letter === '', 'the letter is not written by itself');
+    await shot(O, '3-taken');
+    await O.locator('.sfg-pane button', { hasText: 'Спросить админа' }).click(); await wait(1500);
+    check((await O.locator('.sfg-txt').innerText()).includes('May I share'), 'the letter only when he asks');
     await shot(O, '3-letter');
     await O.locator('.sfg-pane button', { hasText: 'Перевод на русский' }).click();
     check((await O.locator('.sfg-txt').innerText()).includes('Можно один'), 'the letter in Russian');
     await O.locator('.sfg-pane button', { hasText: 'Отправил' }).click(); await wait(700);
     check((await mq(`select ads, remind_at > now() + interval '4 days' ok from safir_groups where k = 'fb:expatmuslimsnl'`))[0].ok, 'waits 5 days for the answer');
+    check(await O.locator('.sfg-it:not(.new)', { hasText: 'Expat' }).count() === 0, 'while he waits the post is not offered');
     await row('Алматы').locator('button', { hasText: 'Берём' }).click(); await wait(700);
     check(/реклама запрещена/.test(await O.locator('.sfg-msg').innerText()), 'forbidden by the rules: says no posts');
     await row('IT-Muslim').locator('button', { hasText: 'Берём' }).click(); await wait(1200);
-    check(await O.locator('.sfg-it', { hasText: 'IT-Muslim' }).count() >= 1, 'the third is taken');
+    check(/Писать ли туда/.test(await O.locator('.sfg-pane').innerText()), 'Russian without a country: asks him, no post yet');
     await row('Halal Rotterdam').locator('button', { hasText: 'Нет' }).click(); await wait(700);
     check(await O.locator('.sfg-it.new').count() === 0, 'all new are sorted');
 
@@ -139,7 +144,7 @@ async function consent(pg) {
     await O.locator('.sfg-pane button', { hasText: 'Разрешил' }).click(); await wait(1800);
     const txt = await O.locator('.sfg-txt').innerText();
     const lab = (await mq(`select label from safir_groups where k = 'fb:expatmuslimsnl'`))[0].label;
-    check(txt.includes('How to use it') && txt.includes(`living-muslim.app/en/prayer?src=${lab}`), 'yes → the post at once, with the link of the group');
+    check(txt.includes('How to use it') && txt.includes(`living-muslim.app/en/prayer?src=${lab}`), 'yes → the post that was ready, with the link of the group');
     check(await O.locator('.sfg-pic img').count() === 1 || await O.locator('.sfg-pic.none').count() === 1, 'the screen of the service');
     await wait(600); await shot(O, '6-post');
     const pop = O.context().waitForEvent('page');
@@ -169,13 +174,35 @@ async function consent(pg) {
     check((await mq(`select day - current_date d from safir_grp_posts where status = 'draft'`))[0].d >= 13, 'its day is in two weeks');
 
     // a Russian group without a country asks him
-    await mq(`update safir_groups set ads = 'ok' where k = 'tg:it_muslim'`);
     await room();
     check(await O.locator('.sfg-lab', { hasText: 'Нужно твоё решение' }).count() === 1, 'a Russian group without a country asks him first');
     await O.locator('.sfg-it', { hasText: 'IT-Muslim' }).first().click(); await wait(300);
     await shot(O, '8-ask');
     await O.locator('.sfg-pane button', { hasText: 'Можно писать' }).click(); await wait(1600);
     check((await O.locator('.sfg-txt').innerText()).includes('living-muslim.app/'), 'after his yes the post is written');
+
+    // groups taken before: all posts in one tap, «Публикуем без ответа», «Туда нельзя»
+    await mq(`insert into safir_groups(plat, k, url, name, country, lang, status, ads, label) select 'fb', 'fb:old' || i, 'https://www.facebook.com/groups/old' || i, 'Old ' || i, 'DE', 'en', 'in', 'ask', 'fb-old' || i from generate_series(1, 3) i`);
+    await mq(`update safir_grp_cfg set cfg = cfg || '{"day_max": 4}'`);
+    await room();
+    check(await O.locator('.sfg-it', { hasText: 'Old' }).count() === 3, 'taken before: wait for their posts');
+    await shot(O, '8b-write');
+    await O.locator('.sfg-find', { hasText: 'Написать 2 поста' }).click(); await O.locator('.sfg-msg', { hasText: 'Готово, постов: 2' }).waitFor({ timeout: 15000 });
+    check((await mq(`select count(*)::int n from safir_grp_posts p join safir_groups g on g.id = p.gid where g.k like 'fb:old%'`))[0].n === 2, 'as many posts as the day allows');
+    await O.locator('.sfg-it', { hasText: 'Old' }).last().click(); await wait(300);
+    await shot(O, '8c-writepane');
+    await O.locator('.sfg-pane button', { hasText: 'Написать пост' }).click(); await wait(1600);
+    check((await O.locator('.sfg-txt').innerText()).includes('src=fb-old'), 'one more by hand');
+    check(/не больше 4 в день/.test(await O.locator('.sfg-l').innerText()), 'too many for one day: says so');
+    await O.locator('.sfg-pane button', { hasText: 'Спросить админа' }).click(); await wait(1500);
+    await O.locator('.sfg-pane button', { hasText: 'Отправил' }).click(); await wait(700);
+    await mq(`update safir_groups set remind_at = now() - interval '1 hour' where ads = 'wait'`); await room();
+    await O.locator('.sfg-it', { hasText: 'Молчит с' }).click(); await wait(300);
+    await O.locator('.sfg-pane button', { hasText: 'Публикуем без ответа' }).click(); await wait(1200);
+    check((await O.locator('.sfg-txt').innerText()).includes('src=fb-old'), 'without the answer: the ready post opens');
+    await O.locator('.sfg-pane button', { hasText: 'Туда нельзя' }).click(); await wait(900);
+    check((await mq(`select (select count(*) from safir_groups where k like 'fb:old%' and ads = 'no')::int a, (select count(*) from safir_grp_posts p join safir_groups g on g.id = p.gid where g.k like 'fb:old%')::int b`))[0].b === 2, 'forbidden there: the post is gone');
+    await mq(`delete from safir_groups where k like 'fb:old%'`); await room();
 
     // products: the switch
     await O.locator('.sfg-st button', { hasText: 'Наши продукты' }).click(); await wait(300);
