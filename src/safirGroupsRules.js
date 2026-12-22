@@ -169,7 +169,6 @@ export const donePosts = (posts, gid) => posts.filter((p) => p.gid === gid && p.
 export function groupStop(g) {
   if (!g || g.status === 'no') return 'gone';
   if (PAUSED.includes(g.country)) return 'ru';
-  if (g.status !== 'in') return 'new';
   if (g.ads === 'no') return 'ads_no';
   if (g.ads === 'wait') return 'ads'; // he asked the admin himself and waits
   // Russian without a country: many readers may be in Russia, so Ильгиз says yes himself, once
