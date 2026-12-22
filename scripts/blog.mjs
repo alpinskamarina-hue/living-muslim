@@ -321,7 +321,7 @@ function footer(lang) {
 }
 
 const ORG = { '@type': 'Organization', name: 'Living Muslim', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' },
-  sameAs: ['https://www.youtube.com/@livingmuslimapp', 'https://t.me/living_muslim', 'https://www.instagram.com/livingmuslimapp/', 'https://www.producthunt.com/products/living-muslim'] };
+  sameAs: ['https://www.youtube.com/@livingmuslimapp', 'https://t.me/living_muslim', 'https://www.instagram.com/livingmuslimapp/', 'https://www.facebook.com/profile.php?id=61597538844398', 'https://www.producthunt.com/products/living-muslim'] };
 const crumbs = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + u })) });
 const personLd = (a) => a ? (a.key ? { '@type': 'Person', name: a.name, url: SITE + a.url, image: a.photo ? SITE + a.photo : undefined, jobTitle: a.role || undefined, description: a.bio ? strip(a.bio) : undefined, sameAs: a.sameAs.length ? a.sameAs : undefined, worksFor: ORG } : { '@type': 'Person', name: a.name }) : ORG;
 // «Читайте также»: `related:` slugs first, then the same tag, then the newest.
