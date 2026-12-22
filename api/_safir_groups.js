@@ -183,7 +183,9 @@ export async function grpFind(secret, client, { force = false } = {}) {
   const res = await Promise.all(qs.map(([q, cc]) => webSearch(q).then((l) => l.map((x) => ({ ...x, cc }))).catch((e) => { bad = String(e?.message || e).slice(0, 120); if (e?.budget) throw e; return []; })));
   const known = new Set([...groups.map((g) => g.k), ...(d.off || [])]);
   const cand = new Map();
-  for (const x of res.flat()) {
+  // one result of every query in turn: with 40 places the last queries (Telegram) would otherwise be cut off
+  const turns = Array.from({ length: Math.max(0, ...res.map((l) => l.length)) }, (_, i) => res.map((l) => l[i]).filter(Boolean)).flat();
+  for (const x of turns) {
     const p = parseGroup(x.url);
     if (!p || known.has(p.k)) continue;
     const c = cand.get(p.k);
