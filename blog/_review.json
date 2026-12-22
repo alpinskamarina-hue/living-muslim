@@ -200,17 +200,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-13T05:48:12.910841+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/chto-narushaet-post.md",
-   "slug": "chto-narushaet-post",
-   "status": "approved",
-   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-14T06:06:42.606295+00:00",
    "lang": "ru",
    "live": true,
@@ -219,6 +208,17 @@
    "slug": "kibla",
    "status": "approved",
    "title": "Кибла: как найти направление на Каабу"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-13T05:48:12.910841+00:00",
+   "lang": "ru",
+   "live": true,
+   "note": "",
+   "path": "blog/ru/chto-narushaet-post.md",
+   "slug": "chto-narushaet-post",
+   "status": "approved",
+   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
   },
   {
    "date": "2026-12-15",
@@ -285,28 +285,6 @@
    "slug": "how-to-pray-in-islam",
    "status": "approved",
    "title": "How to Pray in Islam: Step-by-Step Salah for Beginners"
-  },
-  {
-   "date": "2026-12-08",
-   "decided": "2026-12-08T15:12:19.731151+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/dua-na-suhur-i-namerenie.md",
-   "slug": "dua-na-suhur-i-namerenie",
-   "status": "approved",
-   "title": "Дуа на сухур и намерение на пост: что говорить до рассвета"
-  },
-  {
-   "date": "2026-12-08",
-   "decided": "2026-12-08T15:12:20.066293+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/suhoor-dua-and-niyyah.md",
-   "slug": "suhoor-dua-and-niyyah",
-   "status": "approved",
-   "title": "Suhoor Dua and Niyyah for Fasting: What to Say Before Dawn"
   }
  ],
  "tasks": [
