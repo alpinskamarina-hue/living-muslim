@@ -1,0 +1,160 @@
+// «Группы» у Сафира (22.12.2026): the rules without repeats, addresses, links, prices, and the server with a fake base,
+// a fake search and a fake model. node tests/unit-safir-groups.mjs
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import * as R from '../src/safirGroupsRules.js';
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+
+// ---- the list = the store ----
+const store = readFileSync('src/svcStore.ts', 'utf8');
+const meta = [...store.slice(store.indexOf('export const META'), store.indexOf('export const COLLECTIONS')).matchAll(/^ {2}(\w+): \{ kind: '(free|premium)'/gm)].map((m) => `${m[1]}:${m[2]}`).sort();
+eq(R.PRODUCTS.map((p) => `${p.id}:${p.kind}`).sort(), meta, 'products are the services of the store');
+eq(String(R.GRP_PAY_ON), /export const PAY_ON = (true|false)/.exec(store)[1], 'PAY_ON is the same');
+const PR = JSON.parse(readFileSync('src/storePrices.json', 'utf8'));
+ok(R.PRODUCTS.filter((p) => p.kind === 'premium').every((p) => PR[p.id]?.m || PR[p.id]?.once), 'every paid one has a price');
+for (const p of R.PRODUCTS.filter((x) => x.shot)) ok(existsSync(`public/safir-screens/en/${p.id}.jpg`), `the English screen of ${p.id}`);
+const vj = readFileSync('vercel.json', 'utf8');
+for (const p of R.PRODUCTS.filter((x) => x.path)) { const base = p.path.startsWith('/test') ? '/test/:k' : p.path; ok(vj.includes(`"source": "${base}`) || vj.includes(`"source":"${base}`), `page ${p.path}`); if (!p.lang) ok(vj.includes(`/en${base}`), `page /en${p.path}`); }
+
+// ---- addresses, marks, links, prices ----
+eq(R.parseGroup('https://m.facebook.com/groups/12345/posts/77/?x=1').url, 'https://www.facebook.com/groups/12345', 'fb post → group');
+eq(R.parseGroup('@it_muslim').k, 'tg:it_muslim', '@name');
+eq(R.parseGroup('https://t.me/joinchat/AAAAAEabcdefgh').url, 'https://t.me/+AAAAAEabcdefgh', 'invite');
+for (const bad of ['https://t.me/foo_bot', 'https://facebook.com/groups/feed', 'https://facebook.com/somepage', 'https://evil.com/groups/x', 'https://notfacebook.com/groups/abc', '', 'javascript:alert(1)']) eq(R.parseGroup(bad), null, `not a group: ${bad}`);
+const BASHIR = /^b[a-z0-9]{5,8}$/;
+const l1 = R.labelOf({ plat: 'fb', name: 'Expat Muslims in Netherlands', country: 'NL' });
+const l2 = R.labelOf({ plat: 'fb', name: 'Expat Muslims in Netherlands', country: 'NL' }, [l1]);
+ok(l1 !== l2 && /^fb-[a-z0-9-]+$/.test(l1) && l1.length <= 60 && !BASHIR.test(l1), `label ${l1} ${l2}`);
+ok(/^tg-/.test(R.labelOf({ plat: 'tg', name: '☪️☪️', country: '', k: 'tg:abc_def' })), 'label without letters');
+eq(R.linkOf('prayer', 'en', 'fb-x'), 'https://living-muslim.app/en/prayer?src=fb-x', 'en link');
+eq(R.linkOf('tasbih', 'ru', 'tg-x'), 'https://living-muslim.app/services?src=tg-x', 'no own page');
+eq(R.priceLine('english', 'ru', PR.english, false), 'Сейчас бесплатно, потом 2,99 € в месяц.', 'price now');
+eq(R.priceLine('english', 'ru', PR.english, true), 'Стоит 2,99 € в месяц.', 'price when on');
+eq(R.priceLine('umrah', 'en', PR.umrah, false), 'It is free now, later €10 once.', 'once');
+eq(R.priceLine('prayer', 'ru', undefined), '', 'free: no line');
+
+// ---- the rules ----
+const D = 864e5, NOW = Date.parse('2027-03-20T10:00:00Z');
+const at = (d) => new Date(NOW - d * D).toISOString();
+const G = (o) => ({ id: 1, status: 'in', ads: 'ok', country: 'NL', lang: 'en', fit: {}, plat: 'fb', label: 'fb-x', rank: 50, ...o });
+const P = (gid, svc, d, o = {}) => ({ id: Math.random(), gid, svc, status: 'done', done_at: at(d), clicks: 0, ...o });
+eq(R.groupStop(G({ country: 'RU' })), 'ru', 'Russia');
+eq(R.groupStop(G({ lang: 'ru', country: '' })), 'ru_ask', 'Russian without a country: asks');
+eq(R.groupStop(G({ lang: 'ru', country: '', ru_ok: true })), '', 'he said yes');
+eq(R.groupStop(G({ ads: 'ask' })), 'ads', 'no yes of the admin');
+eq(R.groupStop(G({ ads: 'no' })), 'ads_no', 'refused');
+eq(R.pairStop(G(), 'arabic', [], {}, NOW), 'free', 'first post: free only');
+eq(R.pairStop(G(), 'arabic', [P(1, 'prayer', 20)], {}, NOW), 'free', 'second post: free only');
+eq(R.pairStop(G(), 'arabic', [P(1, 'prayer', 20), P(1, 'halal', 40)], {}, NOW), '', 'third: paid may go');
+eq(R.pairStop(G(), 'prayer', [P(1, 'prayer', 89)], {}, NOW), 'again', '89 days');
+eq(R.pairStop(G(), 'prayer', [P(1, 'prayer', 91)], {}, NOW), '', '91 days');
+eq(R.pairStop(G(), 'prayer', [P(2, 'prayer', 1)], {}, NOW), '', 'another group does not count');
+eq(R.pairStop(G(), 'english', [], {}, NOW), 'nofit', 'the English course is for Russian speakers');
+eq(R.pairStop(G({ fit: { no: ['zakat'] } }), 'zakat', [], {}, NOW), 'nofit', 'not for them');
+eq(R.pairStop(G(), 'halal', [], { svc: { halal: false } }, NOW), 'off', 'switched off');
+eq(R.pairStop(G({ lang: 'ru' }), 'nikah', [P(1, 'prayer', 20), P(1, 'halal', 40)], {}, NOW), 'off', 'Nikah is off by default');
+eq(R.inSeason('ramadan', Date.parse('2026-12-23')), false, 'Ramadan not in December');
+eq(R.inSeason('ramadan', Date.parse('2027-01-10')), true, 'Ramadan in January');
+eq(R.inSeason('ramadan', NOW), false, 'after Ramadan');
+ok(R.nextAt(G(), [P(1, 'prayer', 5)], {}) === NOW + 9 * D, 'pause 14 days');
+const rk = R.rankFor(G({ fit: { best: ['halal', 'mosques'] } }), [], {}, { now: NOW });
+ok(rk[0] === 'halal' && rk.every(R.isFree), 'best first, only free');
+ok(R.rankFor(G({ fit: { best: ['halal', 'mosques'] } }), [], {}, { now: NOW, busy: ['halal'] })[0] !== 'halal', 'not the same service twice a day');
+eq(R.groupsDue([G(), G({ id: 2 }), G({ id: 3, country: 'RU' }), G({ id: 4 })], [P(1, 'prayer', 5), P(2, 'prayer', 30), { gid: 4, svc: 'halal', status: 'draft', day: '2027-03-20' }], {}, NOW).map((g) => g.id), [2], 'due: only the free one');
+eq(R.roomToday([P(1, 'prayer', 0), { gid: 2, status: 'draft', day: '2027-03-19' }, { gid: 3, status: 'draft', day: '2027-04-01' }], {}, NOW), 1, 'at most 3 a day');
+for (const s of ['Al-Huda TV', 'канал Аль-Худа', 'аль худа']) ok(R.HUDA.test(s), s);
+ok(!R.HUDA.test('салям, худайбия и привычки'), 'no false alarm');
+
+// ---- the server ----
+process.env.TREG_TOKEN = 'x'; process.env.PUSH_SECRET = '';
+const base = { cfg: {}, st: {}, groups: [], off: [], posts: [] };
+let results = {}, asked = [], page = '', model = null, saved = [], id = 100;
+globalThis.fetch = async (url, o = {}) => {
+  const J = (x) => new Response(JSON.stringify(x)); url = String(url);
+  if (url.includes('/rpc/')) {
+    const fn = url.split('/rpc/')[1], b = JSON.parse(o.body || '{}');
+    if (fn === 'lm_safir_grp_data') return J(base);
+    if (fn === 'lm_safir_grp_srv') {
+      const p = b.p; saved.push(p); const gids = [], pids = [];
+      for (const g of p.groups || []) { if (g.status === 'off') base.off.push(g.k); else { const x = { id: ++id, letter: '', people_at: null, ru_ok: null, ...g }; base.groups.push(x); gids.push(x.id); } }
+      for (const g of p.gupd || []) Object.assign(base.groups.find((x) => x.id === g.id), g);
+      for (const q of p.posts || []) { base.posts = base.posts.filter((x) => !(x.gid === q.gid && x.status === 'draft')); const x = { id: ++id, status: 'draft', clicks: 0, day: R.dayKey(Date.now()), ...q }; base.posts.push(x); pids.push(x.id); }
+      for (const q of p.pupd || []) Object.assign(base.posts.find((x) => x.id === q.id), q);
+      if (p.st) Object.assign(base.st, p.st);
+      return J({ groups: gids, posts: pids });
+    }
+    return J(null);
+  }
+  if (url.includes('treg.web.search')) { const q = JSON.parse(o.body).q; asked.push(q); return J({ status: 200, body: { output: { results: results[q] || [] } } }); }
+  if (url.startsWith('https://t.me/')) return new Response(typeof page === 'function' ? page(url) : page);
+  throw new Error(`network: ${url}`);
+};
+const calls = [];
+const client = { messages: { create: async (p) => { calls.push(p); const name = p.tools[0].name; return { usage: { input_tokens: 100, output_tokens: 50 }, content: [{ type: 'tool_use', name, input: model(name, p) }] }; } } };
+const S = await import('../api/_safir_groups.js');
+const TG = (name, extra, desc = '') => `<div class="tgme_page_title" dir="auto">\n  <span dir="auto">${name}</span>\n</div>\n<div class="tgme_page_extra">${extra}</div>\n<div class="tgme_page_description" dir="auto">${desc}</div>`;
+eq(S.parseTg(TG('IT-Muslim', '1 847 members, 418 online', 'Сообщество<br>правила &amp; работа')), { kind: 'group', name: 'IT-Muslim', people: 1847, desc: 'Сообщество\nправила & работа' }, 'the page of Telegram');
+eq(S.parseTg(TG('Канал', '12 400 subscribers')).kind, 'channel', 'a channel');
+const qs = S.queries();
+ok(qs.length > 40 && new Set(qs.map((q) => q[0])).size === qs.length, 'queries do not repeat');
+ok(!qs.some(([q]) => /Russia|России|Москв/.test(q)), 'Russia is not searched');
+
+results = { [qs[0][0]]: [{ title: 'Expat Muslims in Netherlands | Facebook', url: 'https://www.facebook.com/groups/expatmuslims/posts/9', snippet: '3.2K members' }, { title: 'x', url: 'https://www.facebook.com/groups/badgroup', snippet: 'war' }],
+  [qs[6][0]]: [{ title: 'chat', url: 'https://t.me/muslim_nl', snippet: 's' }, { title: 'ch', url: 'https://t.me/some_channel', snippet: 's' }, { title: 'kzn', url: 'https://t.me/kazan_muslim', snippet: 's' }] };
+page = (u) => (u.includes('channel') ? TG('Ch', '100 subscribers') : u.includes('kazan') ? TG('Казань', '500 members') : TG('Мусульмане Нидерландов', '900 members', 'реклама запрещена'));
+model = (name, p) => ({ groups: [...p.messages[0].content.matchAll(/^(\d+)\. \[.*?\] (\S+)/gm)].map(([, i, u]) => ({ id: +i, keep: !u.includes('bad'), name: u.includes('expat') ? 'Expat Muslims in Netherlands' : 'x', country: u.includes('kazan') ? 'RU' : 'NL', lang: u.includes('t.me') ? 'ru' : 'en', about: 'о', ads: u.includes('muslim_nl') ? 'no' : 'unknown', ads_why: 'реклама запрещена', best: ['halal', 'prayer'], no: ['new'], rank: 70 })) });
+let r = await S.grpFind('s', client);
+eq([r.n, r.ru, asked.length], [2, 1, 8], 'found: two and one of Russia, 8 queries');
+const nl = base.groups.find((g) => g.k === 'fb:expatmuslims');
+eq([nl.people, nl.ads, nl.status, nl.country], [3200, 'ask', 'new', 'NL'], 'fb group');
+eq([base.groups.find((g) => g.k === 'tg:muslim_nl').ads, base.groups.find((g) => g.k === 'tg:muslim_nl').people], ['no', 900], 'the rule of the group is read');
+ok(base.off.includes('fb:badgroup') && base.off.includes('tg:some_channel'), 'refused ones are remembered');
+ok(!calls[0].messages[0].content.includes('some_channel'), 'channels are not sent to the model');
+const before = base.groups.length; base.st.q = 0; await S.grpFind('s', client); eq(base.groups.length, before, 'the second search adds nothing twice');
+
+// no post before the yes; then the post with the link and the mark
+model = (name) => (name === 'save_letter' ? { text: 'Assalamu alaikum! https://living-muslim.app/x', ru: 'Ассаляму алейкум!' } : { text: 'Salam! I build Living Muslim.\n\n👉 living-muslim.app/prayer?src=zzz\n\nWhich city?', ru: 'Салям!', why: 'Приезжие.' });
+eq((await S.grpWrite('s', client, {}, { gid: nl.id })).error, 'stop', 'not taken yet');
+nl.status = 'in';
+ok(/разрешение/.test((await S.grpWrite('s', client, {}, { gid: nl.id })).text), 'no post without the admin');
+await S.grpLetter('s', client, {}, nl.id); eq(nl.letter, 'Assalamu alaikum!', 'the letter has no link');
+nl.ads = 'ok';
+r = await S.grpWrite('s', client, {}, { gid: nl.id });
+let post = base.posts[0];
+eq([r.ok, post.svc, post.link], [true, 'halal', `https://living-muslim.app/en/halal?src=${nl.label}`], 'the best service, the English page');
+ok(post.text.endsWith(`👉 living-muslim.app/en/halal?src=${nl.label}`) && (post.text.match(/living-muslim\.app/g) || []).length === 1 && !post.text.includes('zzz'), 'one link, ours');
+ok(post.shot.endsWith('/safir-screens/en/halal.jpg'), 'the English screen');
+ok(/первые два поста/.test((await S.grpWrite('s', client, {}, { gid: nl.id, svc: 'arabic' })).text), 'paid is refused in a new group');
+Object.assign(post, { status: 'done', done_at: new Date(Date.now() - 864e5).toISOString() });
+ok(/уже был/.test((await S.grpWrite('s', client, {}, { gid: nl.id, svc: 'halal' })).text), 'no repeat');
+r = await S.grpWrite('s', client, {}, { gid: nl.id, svc: 'prayer' });
+eq(r.day, R.dayKey(Date.now() + 13 * 864e5), 'in the pause: the post waits for its day');
+// paid from the third post, with the price
+base.posts = [{ id: 1, gid: nl.id, svc: 'halal', status: 'done', done_at: new Date(Date.now() - 40 * D).toISOString(), clicks: 3, text: 'a' }, { id: 2, gid: nl.id, svc: 'prayer', status: 'done', done_at: new Date(Date.now() - 20 * D).toISOString(), clicks: 9, text: 'b' }];
+await S.grpWrite('s', client, {}, { gid: nl.id, svc: 'arabic' }); post = base.posts.find((x) => x.status === 'draft');
+ok(post.text.includes('It is free now, later €2.99 a month.'), 'the price is said');
+// Russia never
+const ru = base.groups.find((g) => g.country === 'RU'); Object.assign(ru, { status: 'in', ads: 'ok' });
+ok(/Россия/.test((await S.grpWrite('s', client, {}, { gid: ru.id })).text) && (await S.grpLetter('s', client, {}, ru.id)).error === 'stop', 'Russia: no post, no letter');
+// Al-Huda TV: written again, then refused
+let t = 0; model = () => ({ text: t++ ? 'Салям, Living Muslim' : 'Я веду Al-Huda TV', ru: '', why: 'w' });
+base.posts = []; const kz = { id: 7, plat: 'tg', k: 'tg:kz', name: 'KZ', url: 'u', status: 'in', ads: 'ok', country: 'KZ', lang: 'ru', fit: {}, label: 'tg-kz' }; base.groups.push(kz);
+await S.grpWrite('s', client, {}, { gid: 7 }); ok(t === 2 && !R.HUDA.test(base.posts[0].text), 'Al-Huda is written again');
+model = () => ({ text: 'Аль-Худа', ru: '', why: '' }); await assert.rejects(() => S.grpWrite('s', client, {}, { gid: 7 })); n++;
+// the fix keeps the link and the price
+model = () => ({ text: 'Короче. Living Muslim', ru: '', why: '' }); await S.grpFix('s', client, {}, { pid: base.posts[0].id, ask: 'короче' });
+ok(base.posts[0].text.startsWith('Короче') && base.posts[0].text.includes('?src=tg-kz'), 'fixed, the link stays');
+// the morning: at most 3, different services
+base.posts = []; base.groups = Array.from({ length: 6 }, (_, i) => ({ id: 10 + i, plat: 'fb', k: `fb:${i}`, name: `G${i}`, url: 'u', status: 'in', ads: i === 5 ? 'ask' : 'ok', country: 'DE', lang: 'en', fit: { best: ['halal', 'prayer', 'quran'] }, label: `fb-g${i}`, letter: '', rank: i }));
+model = (name) => ({ text: `hello Living Muslim ${name}`, ru: 'р', why: 'w' });
+await S.grpMorning('s', client, {});
+eq([base.posts.length, new Set(base.posts.map((p) => p.svc)).size, base.groups[5].letter !== ''], [3, 3, true], '3 posts, 3 services, the letter is written');
+await S.grpMorning('s', client, {}); eq(base.posts.length, 3, 'not more on the same day');
+// the cron: once a day
+base.st = { find_at: 'x', find_day: '2027-03-20', post_day: '' }; saved = [];
+eq(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 5, mm: 15 }), '', 'searched already');
+eq(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 3, mm: 15 }), '', 'not at 3 at night');
+ok(/^grp posts/.test(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 7, mm: 6 })) && base.st.post_day === '2027-03-20', 'the morning runs and is marked');
+ok(/не ссылка/.test((await S.grpAdd('s', client, 'hello')).text), 'a wrong link is explained');
+console.log(`unit-safir-groups: ${n}/${n}`);
+process.exit(0);

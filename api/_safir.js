@@ -1736,6 +1736,8 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   if (a.mm % 15 === 8 && a.hh >= 8 && a.hh < 22) log.push(await missedTick(secret, data).catch((e) => `miss ${String(e?.message || e).slice(0, 60)}`));
   if (a.mm === 41) log.push(await statsTick(secret, data).catch((e) => `stats ${String(e?.message || e).slice(0, 60)}`));
   if ((a.hh === 5 || a.hh === 6) && a.mm % 10 === 3) log.push(await robotTick(secret, data.st || {}).then((x) => (typeof x === 'string' ? x : x.done ? `robot ${x.done}` : '')).catch((e) => `robot ${String(e?.message || e).slice(0, 60)}`));
+  // «Группы» (22.12.2026): the search at night, the posts and letters in the morning (api/_safir_groups.js)
+  if (a.mm % 10 === 5 || a.mm % 10 === 6) log.push(await import('./_safir_groups.js').then((m) => m.grpCron(secret, client, data, a)).catch((e) => `grp ${String(e?.message || e).slice(0, 60)}`));
   if (a.hh === 3 && a.mm === 33) log.push(await igRefresh(secret, data.tok || {}).catch((e) => `ig ${String(e?.message || e).slice(0, 60)}`));
   return log.filter(Boolean).join(' | ') || 'idle';
 }
@@ -1974,6 +1976,8 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     if (b.id && ['shoot', 'fix', 'redo', 'av', 'subsfit', 'igfit', 'fit', 'scene', 'scenes'].includes(b.act)) await revive(secret, token, Number(b.id));
     // «Сценарист» (14.12.2026): ideas, script, fix, send are in api/_safir_writer.js (Opus)
     if (String(b.act || '').startsWith('wr_')) return (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
+    // «Группы» (22.12.2026): groups in Facebook and Telegram, posts Ильгиз publishes by hand (api/_safir_groups.js)
+    if (String(b.act || '').startsWith('grp_')) return (await import('./_safir_groups.js')).grpOwner(res, b, secret, client);
     // «📷 Своя картинка» and «📱 Экраны» (15.12.2026)
     if (['pic_up', 'shots', 'album', 'noneed', 'robot'].includes(b.act)) return res.status(200).json(await picsAct(secret, client, b));
     if (b.act === 'plan') return res.status(200).json({ r: await safirPlan(secret, client, { force: true }) });

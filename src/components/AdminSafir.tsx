@@ -9,6 +9,7 @@ import { AgentAsk } from './AgentAsk';
 import { SafirWriter } from './SafirWriter';
 import { ShotsRoom } from './SafirPics';
 import { NewPost } from './SafirNewPost';
+import { SafirGroups, useGroups } from './SafirGroups';
 import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, sfShots, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
@@ -484,7 +485,8 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
 export function AdminSafir({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<SafirState | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'plan' | 'posts' | 'wr' | 'shots' | 'ask' | 'room'>('posts');
+  const [view, setView] = useState<'plan' | 'posts' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' ? 'groups' : 'posts'; } catch { return 'posts'; } });
+  const grp = useGroups();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => { try { const r = sessionStorage.getItem('lm.safirRes'); sessionStorage.removeItem('lm.safirRes'); return r ? cbText(r) : ''; } catch { return ''; } });
   const reload = () => { safirLoad(14).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
@@ -514,11 +516,12 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
         <button type="button" aria-pressed={view === 'posts'} onClick={() => setView('posts')}>Публикации{waitN ? ` · ${waitN}` : ''}</button>
         <button type="button" aria-pressed={view === 'wr'} onClick={() => setView('wr')}>✦ Сценарист</button>
         <button type="button" aria-pressed={view === 'shots'} onClick={() => setView('shots')}>📱 Экраны{s.items.some((x) => x.script?.need && !['out', 'skip'].includes(x.status)) ? ' · !' : ''}</button>
+        <button type="button" aria-pressed={view === 'groups'} onClick={() => setView('groups')}>👥 Группы{grp.n ? ` · ${grp.n}` : ''}</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'room'} onClick={() => setView('room')}>Комната</button>
       </div>
       {msg && <p className="tiny" role="status">{msg}</p>}
-      {!s.conn.ig.ok && !s.conn.yt.ok && !s.st?.tg?.ok && view !== 'room' && <p className="bs-warn">Площадки ещё не подключены: ролики будут готовиться, но выйти им некуда. <button type="button" className="link-btn" onClick={() => setView('room')}>Подключить</button></p>}
+      {!s.conn.ig.ok && !s.conn.yt.ok && !s.st?.tg?.ok && view !== 'room' && view !== 'groups' && <p className="bs-warn">Площадки ещё не подключены: ролики будут готовиться, но выйти им некуда. <button type="button" className="link-btn" onClick={() => setView('room')}>Подключить</button></p>}
       {view === 'plan' && <>
         <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.plan_at ? `План на неделю с ${s.st.plan_week} составлен ${when(s.st.plan_at)}.` : 'Плана ещё нет.'} Новый план каждое {['воскресенье', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу'][s.cfg.plan_dow ?? 0]}.</p>
         <IdeasBlock s={s} reload={reload} />
@@ -529,6 +532,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
       {view === 'posts' && <Week s={s} reload={reload} busy={busy} run={() => op('run')} />}
       {view === 'wr' && <SafirWriter s={s} reload={reload} />}
       {view === 'shots' && <ShotsRoom s={s} reload={reload} />}
+      {view === 'groups' && <SafirGroups g={grp} />}
       {view === 'ask' && <AgentAsk agent="safir" />}
       {view === 'room' && <Room s={s} reload={reload} />}
     </div>

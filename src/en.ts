@@ -10783,6 +10783,8 @@ export const EN: Record<string, string> = {
   "Отозвано согласие о вере": "Faith consent withdrawn",
   "Отозвать согласие о вере? Выключим копию в облаке, уберём тебя из кругов и скроем анкету никаха. Всё на телефоне останется. Удалить аккаунт полностью можно ниже.": "Withdraw the faith consent? We will turn off the cloud copy, remove you from Circles and hide your nikah profile. Everything on this phone stays. You can delete the account completely below.",
   "Перед тем как сохранить на сервере": "Before saving on the server",
+  "Фусха с повседневными темами. Со звуком диктора и транскрипцией, по шагам каждый день.": "Fusha with everyday topics. With a speaker's voice and transliteration, step by step every day.",
+  "Что ты уже знаешь": "What you already know",
   "Подтверди согласие": "Confirm your consent",
   "Политику конфиденциальности": "the Privacy policy",
   "Понятно, принимаю": "Got it, I accept",
