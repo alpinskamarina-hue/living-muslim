@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-22',
+    t: 'team-svc-settings.sql (запущен 21.12) только правит одну проверку в lm_team_owner_call: сервер может записать в мои настройки links_idle, ship_watch, stale_prs, stale_at. Своей функции у него нет, проверять нечего.',
+  },
+  {
     at: '2026-12-21',
     t: 'Новые SQL в моём списке: team-hands (руки помощников, lm_team_hands), team-links (связи Катибы и Башира, lm_bashir_week), team-runs (таблица задач и журнал запусков, lm_runs_get), team-trust (доверие по риску, lm_team_acts_recent). Перепроверить места и ИИ-поиск или индексацию в Google можно уже сейчас: в комнате Рашида есть кнопки «↻ Проверить места сейчас», «↻ Проверить сейчас» (ИИ-поиск) и «Проверить в Google». Они платные, их нажимает Ильгиз, новый код для этого не нужен.',
   },
