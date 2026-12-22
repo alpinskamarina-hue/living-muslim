@@ -30,7 +30,6 @@ const save = (secret, p) => rpc('lm_safir_grp_srv', { p_secret: secret, p });
 
 // ---------- finding ----------
 const Q_NIGHT = 8; // queries of one search
-const NEW_MAX = 12; // new groups waiting for his «Берём» at once: more is not read
 let spent = 0;
 
 /** One web search through Treg → [{title, url, snippet}]. */
@@ -152,7 +151,7 @@ async function sortOut(client, list, { taken, own = false }) {
     const country = /^[A-Z]{2}$/.test(String(g.country || '').toUpperCase()) ? String(g.country).toUpperCase() : '';
     const row = {
       plat: c.plat, k: c.k, url: c.url, name: clip(c.name || g.name, 160) || c.url.replace(/^https:\/\/(www\.)?/, ''), country, city: clip(g.city, 60), lang: g.lang === 'en' ? 'en' : 'ru',
-      ...(c.people ? { people: c.people, people_by: c.plat === 'tg' ? 'tg' : 'web' } : {}), about: clip(g.about, 300), status: own && !PAUSED.includes(country) ? 'in' : 'new',
+      ...(c.people ? { people: c.people, people_by: c.plat === 'tg' ? 'tg' : 'web' } : {}), about: clip(g.about, 300), status: PAUSED.includes(country) ? 'new' : 'in',
       ads: g.ads === 'no' ? 'no' : 'ask', ads_why: g.ads === 'no' ? clip(g.ads_why, 300) : '',
       fit: { best: (g.best || []).filter((x) => IDS.includes(x)).slice(0, 6), no: (g.no || []).filter((x) => IDS.includes(x) && !(g.best || []).includes(x)) }, rank: Math.max(1, Math.min(100, Math.round(Number(g.rank) || 40))),
     };
@@ -163,16 +162,15 @@ async function sortOut(client, list, { taken, own = false }) {
   return rows;
 }
 
-const newWaiting = (groups) => groups.filter((g) => g.status === 'new' && !PAUSED.includes(g.country)).length;
+/** Found since yesterday morning. */
+const newToday = (groups) => groups.filter((g) => !PAUSED.includes(g.country) && Date.now() - Date.parse(g.created || 0) < 86400000).length;
 
-/** One search: the next queries in turn → new groups for «Новые группы». */
+/** One search: the next queries in turn → new groups, at once in the list of their country (Ильгиз 22.12.2026: no «Берём»). */
 export async function grpFind(secret, client, { force = false } = {}) {
   const d = await load(secret);
   if (!d) return { error: 'nosql' };
   const cfg = { ...CFG_DEF, ...(d.cfg || {}) }, st = d.st || {}, groups = d.groups || [];
   const now = new Date().toISOString();
-  const wait = newWaiting(groups);
-  if (wait >= NEW_MAX) { await save(secret, { st: { find_at: now, find_say: 'full', find_err: '' } }); return { ok: true, n: 0, full: wait }; }
   if (!process.env.TREG_TOKEN) { await save(secret, { st: { find_at: now, find_err: 'notoken' } }); return { error: 'notoken' }; }
   if (!client) return { error: 'noai' };
   spent = 0;
@@ -203,7 +201,7 @@ export async function grpFind(secret, client, { force = false } = {}) {
   for (const c of list) if (c.kind === 'channel' || c.kind === 'other') rows.push({ plat: c.plat, k: c.k, url: c.url, status: 'off' });
   list = list.filter((c) => c.kind !== 'channel' && c.kind !== 'other');
   if (list.length) rows.push(...await sortOut(client, list, { taken: groups.map((g) => g.label).filter(Boolean) }));
-  const kept = rows.filter((r) => r.status === 'new');
+  const kept = rows.filter((r) => r.status !== 'off');
   const failed = res.every((l) => !l.length) && bad;
   await save(secret, { groups: rows, st: { q: failed ? from : (from + qs.length) % all.length, find_at: now, find_say: '', find_err: failed ? bad : '', found: kept.length, read: cand.size, usd: +spent.toFixed(4) } });
   if (failed && force) return { error: 'search', detail: bad };
@@ -324,8 +322,8 @@ ${was.length ? `\nEarlier posts in this group (do not repeat their wording):\n${
   return { ok: true, id: r?.posts?.[0], svc };
 }
 
-const STOP_TXT = { gone: 'Этой группы уже нет в списке.', ru: 'Россия на паузе: посты туда не готовим.', new: 'Сначала нажми «Берём» у этой группы.', ads: 'Сначала нужно разрешение админа. Нажми «Разрешил», когда он ответит.', ads_no: 'В этой группе реклама запрещена.', ru_ask: 'Группа на русском без страны: сначала ответь, можно ли туда писать.', ru_no: 'Ты решил не писать в эту группу.' };
-const PAIR_TXT = { nofit: 'Этот сервис не подходит людям этой группы.', again: 'Этот сервис здесь уже был, повторять рано.', free: 'В новой группе первые два поста только о бесплатном.', off: 'Этот сервис выключен во вкладке «Наши продукты».' };
+const STOP_TXT = { gone: 'Этой группы уже нет в списке.', ru: 'Россия на паузе: посты туда не готовим.', ads: 'Ты спросил админа и ждёшь ответ. Нажми «Разрешил» или «Публикуем без ответа».', ads_no: 'В этой группе реклама запрещена.', ru_ask: 'Группа на русском без страны: сначала ответь, можно ли туда писать.', ru_no: 'Ты решил не писать в эту группу.' };
+const PAIR_TXT = { nofit: 'Этот сервис не подходит людям этой группы.', again: 'Этот сервис здесь уже был, повторять рано.', off: 'Этот сервис выключен во вкладке «Наши продукты».' };
 
 /** A post for one group now: the service he pressed, or the best one by the rules. */
 export async function grpWrite(secret, client, sf, { gid, svc = '', not = '' }) {
@@ -337,7 +335,8 @@ export async function grpWrite(secret, client, sf, { gid, svc = '', not = '' }) 
   const posts = d.posts || [];
   if (svc) {
     const why = pairStop(g, svc, posts, d.cfg);
-    if (why && why !== 'season') return { error: 'stop', text: PAIR_TXT[why] };
+    // he may choose a paid one himself at once; «free first» is only for what Сафир chooses
+    if (why && why !== 'season' && why !== 'free') return { error: 'stop', text: PAIR_TXT[why] };
   } else svc = rankFor(g, posts, d.cfg, { busy: [...busyToday(posts, g.id), ...(not ? [not] : [])], clicks: clicksBy(posts) }).find((x) => x !== not) || '';
   if (!svc) return { error: 'stop', text: 'Все подходящие сервисы здесь уже были. Включи ещё один в «Наших продуктах» или подожди.' };
   // the pause of the group is not over: the post waits for its day
@@ -347,12 +346,12 @@ export async function grpWrite(secret, client, sf, { gid, svc = '', not = '' }) 
   return { ...r, day: day > dayKey(Date.now()) ? day : '' };
 }
 
-/** The letter to the admin: we ask once, before the first post. */
+/** The letter to the admin: only when Ильгиз wants to ask first. */
 export async function grpLetter(secret, client, sf, gid, { again = false } = {}) {
   const d = await load(secret);
   if (!d) return { error: 'nosql' };
   const g = (d.groups || []).find((x) => x.id === gid);
-  if (!g || g.status !== 'in' || PAUSED.includes(g.country)) return { error: 'stop', text: STOP_TXT[g ? groupStop(g) || 'new' : 'gone'] };
+  if (!g || g.status === 'no' || PAUSED.includes(g.country)) return { error: 'stop', text: STOP_TXT[g ? groupStop(g) || 'gone' : 'gone'] };
   if (g.letter && !again) return { ok: true };
   const best = rankFor(g, d.posts || [], d.cfg).filter((x) => productOf(x).kind === 'free').slice(0, 3);
   const content = `${groupBrief(g)}
@@ -398,7 +397,7 @@ export async function grpRu(secret, client, sf, pid) {
   return { ok: true, ru };
 }
 
-/** The morning: the posts of the day (each group its own service, no service twice a day) and the letters that wait. */
+/** The morning: the posts of the day (each group its own service, no service twice a day). */
 export async function grpMorning(secret, client, sf) {
   const d = await load(secret);
   if (!d || !client) return '';
@@ -415,18 +414,16 @@ export async function grpMorning(secret, client, sf) {
   const errs = [];
   const done = await Promise.all(jobs.map(([g, svc]) => writePost(secret, client, sf.cfg || {}, d, g, svc).then(() => 1).catch((e) => { errs.push(String(e?.message || e).slice(0, 80)); return 0; })));
   const n = done.reduce((a, b) => a + b, 0);
-  const need = groups.filter((g) => g.status === 'in' && g.ads === 'ask' && !g.letter && !PAUSED.includes(g.country)).slice(0, 3);
-  await Promise.all(need.map((g) => grpLetter(secret, client, sf, g.id).catch((e) => errs.push(String(e?.message || e).slice(0, 80)))));
   // the number of people in Telegram groups, again every two weeks
   const old = groups.filter((g) => g.plat === 'tg' && g.status === 'in' && Date.now() - Date.parse(g.people_at || 0) > 14 * 86400000).slice(0, 5);
   const gupd = (await Promise.all(old.map((g) => tgPage(g.url).then((t) => (t.people ? { id: g.id, people: t.people, people_by: 'tg' } : null)).catch(() => null)))).filter(Boolean);
   if (gupd.length) await save(secret, { gupd });
   const today = dayKey(Date.now());
   const ready = (d.posts || []).filter((p) => p.status === 'draft' && (p.day || '') <= today).length + n;
-  const letters = groups.filter((g) => g.status === 'in' && !PAUSED.includes(g.country) && (g.ads === 'ask' || (g.ads === 'wait' && g.remind_at && Date.parse(g.remind_at) <= Date.now()))).length;
-  const fresh = newWaiting(groups);
-  const parts = [ready && `постов: ${ready}`, letters && `писем админам: ${letters}`, fresh && `новых групп: ${fresh}`].filter(Boolean);
-  if (ready || (fresh && !letters)) await notify(secret, 'Сафир · группы', `Готово для тебя, ${parts.join(', ')}. Публикуешь сам в два нажатия.`, { url: '/app/?go=safir&tab=groups', agent: 'safir', kind: 'ask' }).catch(() => {});
+  const letters = groups.filter((g) => g.status === 'in' && !PAUSED.includes(g.country) && g.ads === 'wait' && g.remind_at && Date.parse(g.remind_at) <= Date.now()).length;
+  const fresh = newToday(groups);
+  const parts = [ready && `постов: ${ready}`, letters && `админ молчит: ${letters}`, fresh && `новых групп: ${fresh}`].filter(Boolean);
+  if (ready || fresh || letters) await notify(secret, 'Сафир · группы', `Готово для тебя, ${parts.join(', ')}. Открой страну, скопируй пост и вставь в группу.`, { url: '/app/?go=safir&tab=groups', agent: 'safir', kind: 'ask' }).catch(() => {});
   return `grp posts ${n}${errs.length ? ` err ${errs[0]}` : ''}`;
 }
 

@@ -96,119 +96,139 @@ async function consent(pg) {
       return rt.fulfill({ status: code, contentType: 'application/json', body: JSON.stringify(out) });
     });
     O.setDefaultTimeout(8000);
-    const room = async () => { await O.goto(BASE + '/app/?go=safir&tab=groups'); await O.locator('.sfg-st').waitFor(); await O.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await wait(400); };
+    const room = async () => { await O.goto(BASE + '/app/?go=safir&tab=groups'); await O.locator('.sfg-cc').waitFor(); await O.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await wait(400); };
     await signup(O, 'Ильгиз', 'owner@test.dev');
     await O.setViewportSize({ width: 1280, height: 900 });
     await O.goto(BASE + '/app/?go=safir&tab=groups'); await wait(3500); await consent(O); await O.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
-    check(await O.locator('.sfg').count() === 1, 'the link of the notice opens «Группы»');
-    check(await O.locator('.sfg-empty').count() === 1, 'empty: starts with the search');
+    const tile = (n) => O.locator('.sfg-cc button', { hasText: n });
+    const row = (n) => O.locator('.sfg-g', { hasText: n });
+    const pane = (n) => O.locator('.sfg-pane button', { hasText: n });
+    const txt = () => O.locator('.sfg-post .sfg-txt').first().innerText();
+    check(await O.locator('.sfg-cc').count() === 1, 'the link of the notice opens «Группы»: the countries');
+    check(await tile('Нидерланды').count() === 1 && await tile('Россия').count() === 0, 'empty: the countries he searches');
     await shot(O, '1-empty');
-    await O.locator('.sfg-find').click(); await O.locator('.sfg-it.new').first().waitFor({ timeout: 15000 }); await wait(500);
-    check(await O.locator('.sfg-it.new').count() === 4, 'four new groups, Russia is not offered');
-    check(/из России/.test(await O.locator('.sfg-msg').innerText()), 'says that one is of Russia');
+    await O.locator('.sfg-top button', { hasText: 'Найти ещё группы' }).click(); await O.locator('.sfg-msg', { hasText: 'Нашёл новых' }).waitFor({ timeout: 15000 }); await wait(300);
+    check(/ещё 1 из России/.test(await O.locator('.sfg-msg').innerText()), 'says that one is of Russia');
     check((await mq(`select people from safir_groups where k = 'tg:almaty_muslim'`))[0].people === 3412, 'people of Telegram are read');
-    const row = (n) => O.locator('.sfg-it.new', { hasText: n });
-    await shot(O, '2-new');
-    await row('Expat').locator('button', { hasText: 'Берём' }).click(); await wait(1500);
-    check((await O.locator('.sfg-txt').innerText()).includes('May I share'), 'taken: the letter to the admin is written');
-    await shot(O, '3-letter');
-    await O.locator('.sfg-pane button', { hasText: 'Перевод на русский' }).click();
-    check((await O.locator('.sfg-txt').innerText()).includes('Можно один'), 'the letter in Russian');
-    await O.locator('.sfg-pane button', { hasText: 'Отправил' }).click(); await wait(700);
-    check((await mq(`select ads, remind_at > now() + interval '4 days' ok from safir_groups where k = 'fb:expatmuslimsnl'`))[0].ok, 'waits 5 days for the answer');
-    await row('Алматы').locator('button', { hasText: 'Берём' }).click(); await wait(700);
-    check(/реклама запрещена/.test(await O.locator('.sfg-msg').innerText()), 'forbidden by the rules: says no posts');
-    await row('IT-Muslim').locator('button', { hasText: 'Берём' }).click(); await wait(1200);
-    check(await O.locator('.sfg-it', { hasText: 'IT-Muslim' }).count() >= 1, 'the third is taken');
-    await row('Halal Rotterdam').locator('button', { hasText: 'Нет' }).click(); await wait(700);
-    check(await O.locator('.sfg-it.new').count() === 0, 'all new are sorted');
-
-    // the admin of the first said yes → from the table
-    await O.locator('.sfg-st button', { hasText: 'Группы' }).click(); await wait(300);
-    check(await O.locator('.sfg-tbl .rw').count() === 4, 'the table: three taken and one of Russia');
-    check(/пауза/.test(await O.locator('.sfg-tbl .rw', { hasText: 'Казани' }).innerText()), 'Russia is on pause');
-    await shot(O, '4-list');
-    const ex = O.locator('.sfg-tbl .rw', { hasText: 'Expat' });
-    await ex.locator('.nm').click(); await wait(200);
-    await ex.locator('label', { hasText: 'Людей' }).locator('input').fill('12000');
-    await ex.locator('label', { hasText: 'Город' }).locator('input').fill('Гаага');
-    await shot(O, '5-edit');
-    await ex.locator('button', { hasText: 'Сохранить' }).click(); await wait(700);
-    check((await mq(`select people, city from safir_groups where k = 'fb:expatmuslimsnl'`))[0].city === 'Гаага', 'his fields are saved');
-    await ex.locator('button', { hasText: 'Письмо' }).click(); await wait(400);
-    await O.locator('.sfg-pane button', { hasText: 'Разрешил' }).click(); await wait(1800);
-    const txt = await O.locator('.sfg-txt').innerText();
+    check((await mq(`select count(*)::int n from safir_groups where status = 'in'`))[0].n === 4, 'no «Берём»: at once in the list, Russia aside');
+    await tile('Нидерланды').click(); await wait(200);
+    check(await O.locator('.sfg-g').count() === 2 && /новая/.test(await row('Expat').innerText()), 'the country shows its groups, marked as new');
+    await shot(O, '2-country');
+    // a group the first version left as «new»: works the same
+    await mq(`update safir_groups set status = 'new' where k = 'fb:expatmuslimsnl'`); await room();
+    await row('Expat').locator('.go').click(); await wait(300);
+    check(await O.locator('.sfg-empty').count() === 1 && await O.locator('.sfg-pick').count() === 2, 'the group: free and paid products, no text before he chooses');
+    check(await O.locator('.sfg-pick button', { hasText: 'Умра' }).count() === 0, 'what does not fit the group is not offered');
+    await shot(O, '3-group');
+    await O.locator('.sfg-pick button', { hasText: 'Время намаза' }).click(); await wait(1600);
     const lab = (await mq(`select label from safir_groups where k = 'fb:expatmuslimsnl'`))[0].label;
-    check(txt.includes('How to use it') && txt.includes(`living-muslim.app/en/prayer?src=${lab}`), 'yes → the post at once, with the link of the group');
-    check(await O.locator('.sfg-pic img').count() === 1 || await O.locator('.sfg-pic.none').count() === 1, 'the screen of the service');
-    await wait(600); await shot(O, '6-post');
-    const pop = O.context().waitForEvent('page');
-    await O.locator('.sfg-pane button', { hasText: 'Скопировать и открыть группу' }).click();
-    const g = await pop; check(/facebook\.com\/groups\/expatmuslimsnl/.test(g.url()), 'the group opens'); await g.close();
-    check((await O.evaluate(() => navigator.clipboard.readText())).includes(`?src=${lab}`), 'the text is copied');
-    await O.locator('.sfg-pane button', { hasText: 'Перевод на русский' }).click(); await wait(300);
-    check((await O.locator('.sfg-txt').innerText()).includes('Я сделал простую'), 'the translation');
-    await O.locator('.sfg-pane button', { hasText: 'Поправить' }).click();
+    check((await txt()).includes(`living-muslim.app/en/prayer?src=${lab}`), 'the post with the link of the group');
+    check(await O.locator('.sfg-pic img').count() === 1, 'the screen of the service');
+    await wait(600); await shot(O, '4-post');
+    await O.locator('.sfg-pick .more').last().click(); await wait(150);
+    await O.locator('.sfg-pick button', { hasText: 'Арабский' }).click(); await wait(1600);
+    check(/free now|€/.test(await txt()), 'a paid product may be chosen at once, the price is said');
+    await O.locator('.sfg-pick button', { hasText: 'Время намаза' }).click(); await wait(1600);
+    await pane('По-русски').click(); await wait(300);
+    check((await txt()).includes('Я сделал простую'), 'the translation');
+    await pane('Поправить').click();
     await O.locator('.kt-fix button', { hasText: 'Править руками' }).click();
     await O.locator('.sfg-own').fill((await O.locator('.sfg-own').inputValue()).replace('brothers and sisters', 'everyone'));
     await O.locator('.kt-fix button', { hasText: 'Сохранить' }).click(); await wait(700);
-    check((await O.locator('.sfg-txt').innerText()).includes('everyone'), 'edited by hand');
-    await O.locator('.sfg-pane button', { hasText: 'Другой сервис' }).click(); await wait(200);
-    const others = await O.locator('.sfg-other .kt-chips').innerText();
-    check(!/Арабский|Умра|Никах|Рамадан/.test(others) || /Рамадан/.test(others), 'a new group: only free services are offered');
-    await O.locator('.sfg-pane button', { hasText: 'Опубликовал' }).click(); await wait(900);
-    check((await mq(`select count(*)::int n from safir_grp_posts where status = 'done'`))[0].n === 1, 'published is marked');
-
-    // the grid: no repeat, the next one waits for the pause
-    await O.locator('.sfg-st button', { hasText: 'Что где было' }).click(); await wait(300);
-    check(await O.locator('.sfg-grid .c1').count() === 1, 'the grid shows the post');
-    check(await O.locator('.sfg-grid .c1 button').count() === 0, 'the same service can not be pressed again');
-    await shot(O, '7-grid');
-    await O.locator('.sfg-grid td.cn button').click(); await wait(1600);
-    check(/ещё пауза/.test(await O.locator('.sfg-msg').innerText()), 'a post inside the pause waits for its day');
-    check((await mq(`select day - current_date d from safir_grp_posts where status = 'draft'`))[0].d >= 13, 'its day is in two weeks');
-
-    // a Russian group without a country asks him
-    await mq(`update safir_groups set ads = 'ok' where k = 'tg:it_muslim'`);
+    check((await txt()).includes('everyone'), 'edited by hand');
+    check(await O.locator('.sfg-ask').count() === 0, 'no question before he copies');
+    const pop = O.context().waitForEvent('page');
+    await pane('Скопировать и открыть группу').click();
+    const g = await pop; check(/facebook\.com\/groups\/expatmuslimsnl/.test(g.url()), 'the group opens'); await g.close();
+    check((await O.evaluate(() => navigator.clipboard.readText())).includes(`?src=${lab}`), 'the text is copied');
+    check(await O.locator('.sfg-ask').count() === 1, 'he comes back: «Опубликовал?»');
+    await shot(O, '5-ask');
     await room();
-    check(await O.locator('.sfg-lab', { hasText: 'Нужно твоё решение' }).count() === 1, 'a Russian group without a country asks him first');
-    await O.locator('.sfg-it', { hasText: 'IT-Muslim' }).first().click(); await wait(300);
-    await shot(O, '8-ask');
-    await O.locator('.sfg-pane button', { hasText: 'Можно писать' }).click(); await wait(1600);
-    check((await O.locator('.sfg-txt').innerText()).includes('living-muslim.app/'), 'after his yes the post is written');
+    check(/Опубликовал\?/.test(await row('Expat').innerText()), 'the question waits also after a reload');
+    await row('Expat').locator('.go').click(); await wait(300);
+    await pane('Не получилось').click(); await wait(150); await pane('Попробую позже').click(); await wait(200);
+    check(await O.locator('.sfg-ask').count() === 0 && (await txt()).includes('everyone'), 'later: the post stays');
+    const pop2 = O.context().waitForEvent('page'); await pane('Скопировать и открыть группу').click(); await (await pop2).close();
+    await pane('Да, опубликовал').click(); await wait(900);
+    check((await mq(`select count(*)::int n from safir_grp_posts where status = 'done'`))[0].n === 1, 'published is marked');
+    check(await O.locator('.sfg-hist tbody tr').count() === 1, 'what was here');
+    const was = O.locator('.sfg-pick .was');
+    check(await was.count() === 1 && await was.isDisabled(), 'the same product can not be chosen again');
+    check(/Следующий лучше с/.test(await O.locator('.sfg-pane').innerText()), 'the pause is advised');
 
-    // products: the switch
-    await O.locator('.sfg-st button', { hasText: 'Наши продукты' }).click(); await wait(300);
+    // people who came by the link of the group: next to the group and the country
+    await mq(`insert into visits(vid, page, utm) select 'visitor00' || i, 'app', $1 from generate_series(1, 7) i`, [lab]);
+    await mq(`insert into usage(vid, day, sec, act) select 'visitor00' || i, (now() at time zone 'utc')::date, 'today', 'open' from generate_series(1, 3) i`);
+    await room();
+    check(/7\s*переходов/.test(await row('Expat').innerText()) && /7 переходов/.test(await tile('Нидерланды').innerText()), 'the visits at the group and at the country');
+    check(/1 пост, 7 переходов, открыли приложение 3/.test(await O.locator('.sfg-in').innerText()), 'the sum of 30 days');
+    await shot(O, '6-visits');
+    await row('Expat').locator('.nm').click(); await wait(300);
+    check(/7/.test(await O.locator('.sfg-hist tbody').innerText()), 'the visits at the post');
+    await shot(O, '7-history');
+    await pane('Изменить данные').click();
+    await O.locator('.sfg-f label', { hasText: 'Город' }).locator('input').fill('Гаага'); await pane('Сохранить').click(); await wait(700);
+    check((await mq(`select city from safir_groups where k = 'fb:expatmuslimsnl'`))[0].city === 'Гаага', 'his fields are saved');
+    await O.locator('.sfg-back').click(); await wait(200);
+
+    // the admin, only when he wants
+    await row('Halal Rotterdam').locator('.go').click(); await wait(200);
+    await pane('Написать про').click(); await wait(1600);
+    check((await mq(`select letter from safir_groups where k = 'fb:halalrotterdam'`))[0].letter === '', 'no letter by itself');
+    await pane('Спросить админа').click(); await wait(1500);
+    check((await O.locator('.sfg-other .sfg-txt').innerText()).includes('May I share'), 'the letter when he asks');
+    await shot(O, '8-letter');
+    await pane('Отправил, жду ответ').click(); await wait(800);
+    check(await O.locator('.sfg-pick').count() === 0 && /Ждём ответ админа/.test(await O.locator('.sfg-warn').innerText()), 'while he waits no post is offered');
+    await pane('Публикуем без ответа').click(); await wait(800);
+    check((await txt()).includes('src='), 'without the answer: the ready post is here');
+    const pop3 = O.context().waitForEvent('page'); await pane('Скопировать и открыть группу').click(); await (await pop3).close();
+    await pane('Не получилось').click(); await wait(150); await pane('Там нельзя рекламу').click(); await wait(800);
+    check((await mq(`select ads from safir_groups where k = 'fb:halalrotterdam'`))[0].ads === 'no' && await O.locator('.sfg-post').count() === 0, 'forbidden there: no post');
+    await O.locator('.sfg-back').click(); await wait(200);
+    check(await row('Halal Rotterdam').locator('.go').count() === 0, 'the list does not offer it');
+
+    // Kazakhstan: forbidden by its rules; without a country: asks; Russia: a pause
+    await tile('Казахстан').click(); await wait(200);
+    check(/Реклама там запрещена/.test(await row('Алматы').innerText()), 'forbidden by the rules');
+    await tile('Без страны').click(); await wait(200); await row('IT-Muslim').locator('.go').click(); await wait(200);
+    check(/Писать ли туда/.test(await O.locator('.sfg-warn').innerText()) && await O.locator('.sfg-pick').count() === 0, 'a Russian group without a country asks him first');
+    await shot(O, '9-ru');
+    await pane('Можно писать').click(); await wait(700);
+    check(await O.locator('.sfg-pick').count() === 2, 'after his yes the products open');
+    await O.locator('.sfg-back').click(); await wait(200);
+    await tile('Россия').click(); await wait(200);
+    check(/на паузе/.test(await O.locator('.sfg-warn').innerText()) && await O.locator('.sfg-g .go').count() === 0, 'Russia: a list without posts');
+
+    // add by a link, a new country, hide
+    await tile('Добавить').click(); await wait(200);
+    await O.locator('.sfg-add input').fill('hello'); await O.locator('.sfg-add button').click(); await wait(500);
+    check(/не ссылка/.test(await O.locator('.sfg-msg').innerText()), 'a wrong link is explained');
+    await O.locator('.sfg-other .kt-chips button', { hasText: 'Турция' }).click(); await wait(600);
+    check(await tile('Турция').count() === 1, 'a new country to search');
+    await shot(O, '10-add');
+    await tile('Без страны').click(); await wait(200); await row('IT-Muslim').locator('.nm').click(); await wait(200);
+    await pane('Скрыть группу').click(); await wait(800);
+    check((await mq(`select status from safir_groups where k = 'tg:it_muslim'`))[0].status === 'no' && await O.locator('.sfg-cc').count() === 1, 'hidden, back to the countries');
+
+    // settings: the products and the pauses
+    await O.locator('.sfg-top button', { hasText: 'Настройки' }).click(); await wait(300);
     check(await O.locator('.sfg-tbl .rw').count() === 26, '26 products');
-    await shot(O, '9-products');
+    await shot(O, '11-settings');
     const sw = O.locator('.sfg-tbl .rw', { hasText: 'Закят' }).locator('.sfg-sw').first();
     await sw.click(); await wait(600);
     check((await mq(`select cfg->'svc'->>'zakat' z from safir_grp_cfg`))[0].z === 'false', 'switched off');
 
-    // people who came by the link of the group
-    await mq(`insert into visits(vid, page, utm) select 'visitor00' || i, 'app', $1 from generate_series(1, 7) i`, [lab]);
-    await mq(`insert into usage(vid, day, sec, act) select 'visitor00' || i, (now() at time zone 'utc')::date, 'today', 'open' from generate_series(1, 3) i`);
-    await room();
-    await O.locator('.sfg-st button', { hasText: 'Итоги' }).click(); await wait(300);
-    const kp = (await O.locator('.sfg-kp').innerText()).replace(/\s+/g, ' ');
-    check(/7 переходов/.test(kp) && /3 открыли приложение/.test(kp), `the visits are counted (${kp})`);
-    await shot(O, '10-sum');
-    // add by a link
-    await O.locator('.sfg-st button', { hasText: 'Сегодня' }).click();
-    await O.locator('.sfg-add input').fill('hello'); await O.locator('.sfg-add button').click(); await wait(500);
-    check(/не ссылка/.test(await O.locator('.sfg-msg').innerText()), 'a wrong link is explained');
-
-    // phone, all five, light and dark
-    await mq(`update safir_grp_posts set day = current_date where status = 'draft'`);
+    // phone and dark
     await O.setViewportSize({ width: 390, height: 844 }); await room();
-    for (const [i, t] of ['Сегодня', 'Группы', 'Наши продукты', 'Что где было', 'Итоги'].entries()) {
-      await O.locator('.sfg-st button', { hasText: t }).click(); await wait(300);
-      check(await wide(O), `phone «${t}»: nothing sticks out`);
-      await O.screenshot({ path: OUT + `p${i + 1}.png`, fullPage: true });
-    }
-    await O.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-    await O.setViewportSize({ width: 1280, height: 900 });
-    for (const [i, t] of ['Сегодня', 'Группы', 'Что где было'].entries()) { await O.locator('.sfg-st button', { hasText: t }).click(); await wait(300); await shot(O, `d${i + 1}`); }
+    await tile('Нидерланды').click(); await wait(300);
+    check(await wide(O), 'phone, the countries: nothing sticks out'); await O.screenshot({ path: OUT + 'p1.png', fullPage: true });
+    await row('Expat').locator('.go').click(); await wait(300); await O.locator('.sfg-pick button', { hasText: 'Коран' }).click(); await wait(1800);
+    check(await wide(O), 'phone, the group: nothing sticks out'); await O.screenshot({ path: OUT + 'p2.png', fullPage: true });
+    await O.locator('.sfg-back').click(); await O.locator('.sfg-top button', { hasText: 'Настройки' }).click(); await wait(300);
+    check(await wide(O), 'phone, the settings: nothing sticks out'); await O.screenshot({ path: OUT + 'p3.png', fullPage: true });
+    await O.setViewportSize({ width: 1280, height: 900 }); await room(); await O.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await shot(O, 'd1'); await row('Expat').locator('.go').click(); await wait(300); await shot(O, 'd2');
 
     // not the owner: nothing
     const X = await L.phone(br, 'X'); await signup(X, 'Чужой', 'other@test.dev');
