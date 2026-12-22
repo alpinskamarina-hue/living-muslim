@@ -12951,6 +12951,7 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .sfg-pick .was { background: var(--sfg-ok); border-color: transparent; color: var(--sfg-ok2); opacity: 1; } .sfg-pick .more { border-style: dashed; color: var(--ink-2); }
 .sfg-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; background: var(--sfg-ok); border-radius: 16px; padding: 13px 16px; } .sfg-ask > div { flex: 1 1 210px; } .sfg-ask b { display: block; font-size: 16.5px; } .sfg-ask small { font-size: 13.4px; color: var(--ink); }
 .sfg-ask button { border: 1.5px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--ink); font-weight: 700; font-size: 14.5px; padding: 9px 15px; min-height: 44px; } .sfg-ask .g { background: #2e6b4a; border-color: #2e6b4a; color: #fff; }
+.sfg-ask.wait { background: var(--sfg-ask); } .sfg-g .go.wait, :root[data-theme="dark"] .sfg-g .go.wait { background: var(--sfg-ask); color: var(--sfg-ask2); } .sfg-rv { display: inline-block; margin-left: 6px; background: var(--sfg-ask); color: var(--sfg-ask2); border-radius: 7px; padding: 1px 7px; font-weight: 700; font-size: 12px; }
 .sfg-btns > .big { font-size: 16px; padding: 12px 22px; min-height: 50px; } .sfg-warn .sfg-btns { margin-top: 9px; }
 .sfg-hist { border-top: 1px solid var(--line); padding-top: 12px; } .sfg-hist h3 { margin: 0 0 4px; font-size: 16px; } .sfg-hist .sfg-no { margin: 8px 0 0; }
 .sfg-more { border-top: 1px solid var(--line); padding-top: 12px; }

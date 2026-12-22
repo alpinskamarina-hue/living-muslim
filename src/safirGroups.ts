@@ -2,7 +2,7 @@
 // (supabase/safir-groups.sql) and what waits for him. Rules: src/safirGroupsRules.js, server: api/_safir_groups.js.
 import { accessToken } from './auth';
 import { safirOp } from './safir';
-import { PAUSED, dayKey, groupStop, type GrpCfg, type GrpPost, type GrpRow } from './safirGroupsRules.js';
+import { DAY, PAUSED, dayKey, groupStop, type GrpCfg, type GrpPost, type GrpRow } from './safirGroupsRules.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -25,12 +25,23 @@ export const grpCfg = (c: GrpCfg) => rpc<GrpCfg | null>('lm_safir_grp_cfg', { p_
 export type GrpAct = 'grp_find' | 'grp_add' | 'grp_write' | 'grp_letter' | 'grp_fix' | 'grp_ru';
 export const grpOp = <T = Record<string, unknown>>(act: GrpAct, body: Record<string, unknown> = {}) => safirOp<T>({ act, ...body });
 
-/** What waits for him: the posts that are ready and the admins who have been silent for 5 days (the number on the tab). */
+/**
+ * The post the admin is still looking at (Ильгиз 22.12.2026: groups often publish only after a check). In the base it is
+ * already done, from the day it was sent: the pause, the visits and «no repeats» count from there; the note of the group
+ * keeps that it is not out yet. «Отклонили» returns it.
+ */
+export const reviewNote = (pid: number) => `review:${pid}`;
+export const reviewOf = (s: GrpState, g: GrpRow) => s.posts.find((p) => p.gid === g.id && p.status === 'done' && g.note === reviewNote(p.id));
+/** Time to look: people already come by the link, or three days have passed. */
+export const reviewDue = (p: GrpPost) => p.clicks > 0 || Date.now() - Date.parse(p.done_at || '') > 3 * DAY;
+
+/** What waits for him: the posts that are ready, the ones to check after the admin, the admins who have been silent for 5 days (the number on the tab). */
 export function grpToday(s: GrpState | null) {
-  if (!s) return { posts: [] as GrpPost[], silent: [] as GrpRow[], n: 0 };
+  if (!s) return { posts: [] as GrpPost[], silent: [] as GrpRow[], check: [] as GrpRow[], n: 0 };
   const today = dayKey(Date.now());
   const on = new Set(s.groups.filter((g) => !groupStop(g)).map((g) => g.id));
   const posts = s.posts.filter((p) => p.status === 'draft' && (p.day || '') <= today && on.has(p.gid));
   const silent = s.groups.filter((g) => !PAUSED.includes(g.country) && g.ads === 'wait' && !!g.remind_at && Date.parse(g.remind_at) <= Date.now());
-  return { posts, silent, n: posts.length + silent.length };
+  const check = s.groups.filter((g) => { const p = reviewOf(s, g); return !!p && reviewDue(p); });
+  return { posts, silent, check, n: posts.length + silent.length + check.length };
 }
