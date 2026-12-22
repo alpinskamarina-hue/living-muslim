@@ -17,6 +17,11 @@ const PRICES = JSON.parse(readFileSync('src/storePrices.json', 'utf8'));
     }
   }
 }
+{
+  // Сафир's posts in groups say «сейчас бесплатно» while PAY_ON is off: stop the build if his rules forgot the switch.
+  const on = (f, k) => (readFileSync(f, 'utf8').match(new RegExp(`export const ${k} = (true|false)`)) || [])[1];
+  if (on('src/svcStore.ts', 'PAY_ON') !== on('src/safirGroupsRules.js', 'GRP_PAY_ON')) throw new Error('prices: PAY_ON of src/svcStore.ts and GRP_PAY_ON of src/safirGroupsRules.js differ');
+}
 const ICONS = (() => {
   const src = readFileSync('src/components/SvcIcon.tsx', 'utf8');
   const grp = JSON.parse(src.match(/const GRP[^=]*=\s*(\{[^;]*\});/)[1].replace(/'/g, '"').replace(/(\w+):/g, '"$1":'));
