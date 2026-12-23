@@ -10,7 +10,7 @@ import { errText } from './SafirPost';
 import { META, FREE_NOW, PAY_ON, priceLabel } from '../svcStore';
 import { grpCfg, grpLoad, grpOp, grpPost, grpSet, grpToday, reviewDue, reviewNote, reviewOf, type GrpRule, type GrpState } from '../safirGroups';
 import {
-  CFG_DEF, COUNTRIES, DAY, PAUSED, PRODUCTS, adOn, countryName, donePosts, flagOf, groupStop, inSeason, nextAt, pairStop, productOf, rankFor,
+  CFG_DEF, COUNTRIES, DAY, PRODUCTS, adOn, calmFor, countryName, donePosts, flagOf, groupStop, inSeason, nextAt, onPause, pairStop, productOf, rankFor,
   type GrpPost, type GrpRow,
 } from '../safirGroupsRules.js';
 
@@ -322,14 +322,15 @@ function Group({ g, c, back }: { g: GrpRow; c: Ctx; back: () => void }) {
           : <><div><b>{rev.clicks > 0 ? `Похоже, пост вышел: уже ${nf(rev.clicks)} ${plural(rev.clicks, 'переход', 'перехода', 'переходов')}` : 'Админ рассматривает пост'}</b><small>{productOf(rev.svc)?.ic} {svcN(rev.svc)}, отправлен {dm(rev.done_at!)}</small></div>
             <button type="button" className="g" disabled={wait} onClick={async () => { if (await c.set(g, { note: '' })) c.say('Отлично, отметил: пост вышел.'); }}>Пост вышел</button><button type="button" onClick={() => setFail(true)}>Отклонили</button></>}
       </div>}
-      {stop === 'ru' && <div className="sfg-warn">Группа из России, она на паузе: посты туда не готовим.</div>}
+      {stop === 'ru' && <div className="sfg-warn">Telegram-группа из России: посты туда не готовим, реклама в Telegram там под запретом с 1 января 2027.</div>}
       {stop === 'ads_no' && <div className="sfg-warn">В этой группе {g.ads_why ? `реклама запрещена: «${g.ads_why}»` : 'админ отказал'}. <button type="button" className="sfg-lk" onClick={() => void c.set(g, { ads: 'ask' })}>Всё-таки можно</button></div>}
       {stop === 'ru_no' && <div className="sfg-warn">Ты решил не писать в эту группу. <button type="button" className="sfg-lk" onClick={() => void c.set(g, { ru_ok: true })}>Всё-таки пишем</button></div>}
-      {stop === 'ru_ask' && <div className="sfg-warn"><b>Писать ли туда?</b> Группа на русском и без страны, в ней может быть много людей из России. С 1 января 2027 реклама в Telegram там запрещена, в Facebook уже под запретом. Загляни в группу и реши.
+      {stop === 'ru_ask' && <div className="sfg-warn"><b>Писать ли туда?</b> Группа на русском и без страны, в ней может быть много людей из России. С 1 января 2027 реклама в Telegram там запрещена. Загляни в группу и реши.
         <div className="sfg-btns"><button type="button" className="p" onClick={() => void c.set(g, { ru_ok: true })}>Можно писать</button><button type="button" onClick={() => void c.set(g, { ru_ok: false })}>Не пишем</button></div></div>}
       {stop === 'ads' && <div className="sfg-warn"><b>Ждём ответ админа</b>{g.asked_at ? ` с ${dm(g.asked_at)}` : ''}.
         <div className="sfg-btns"><button type="button" className="g" onClick={() => void c.set(g, { ads: 'ok' })}>Разрешил</button><button type="button" onClick={() => void c.set(g, { ads: 'no' })}>Отказал</button><button type="button" onClick={() => void c.set(g, { ads: 'ask' })}>Публикуем без ответа</button></div></div>}
       {!stop && !rev && <>
+        {calmFor(g) && <p className="sfg-no">{g.country ? 'Группа из России' : 'Группа на русском, в ней могут быть люди из России'}: пишу только о бесплатном, спокойно, без призывов. Реклама в Facebook там запрещена.{!g.country && <> <button type="button" className="sfg-lk" onClick={() => void c.set(g, { ru_ok: true })}>Она не из России</button></>}</p>}
         <Picker g={g} c={c} cur={p?.svc || ''} />
         {writing ? <AiWork steps={['Смотрю, кто в этой группе', 'Пишу пост']} now={1} typical="обычно до 30 с" />
           : p ? <PostBox key={p.id} p={p} g={g} c={c} onCopy={() => { setCopied(p.id, true); setAsk(true); setFail(false); }} />
@@ -364,7 +365,7 @@ function AddBox({ c, added }: { c: Ctx; added: (id: number, cc: string) => void 
     setU('');
     await c.reload();
     added(r.paused ? 0 : r.id || 0, r.country || '');
-    c.say(r.paused ? `Добавил «${r.name}». Это Россия: группа в списке, посты туда на паузе.` : `Добавил «${r.name}».`);
+    c.say(r.paused ? `Добавил «${r.name}». Это Telegram-группа России: она в списке, посты туда не готовим.` : `Добавил «${r.name}».`);
   };
   return <form className="sfg-add" onSubmit={(e) => { e.preventDefault(); void go(); }}><input value={u} onChange={(e) => setU(e.target.value)} maxLength={300} placeholder="Ссылка на группу" aria-label="Ссылка на группу" inputMode="url" /><button type="submit" disabled={busy || !u.trim()}>{busy ? 'Смотрю…' : 'Добавить'}</button></form>;
 }
@@ -379,13 +380,13 @@ function Home({ c, cc, setCc, open, find, finding, settings, rules }: { c: Ctx; 
   const setCountries = async (l: string[], t: string) => { const r = await grpCfg({ cc: l }).catch(() => null); if (!r) { c.say(NET_ERR); return; } c.say(t); await c.reload(); };
   const top = topOf(s);
   const star = async (x: string) => { const on = !top.includes(x); const r = await grpOp('grp_top', { cc: x, on }).catch(() => ({ error: 'net', text: NET_ERR })); if (r.error) { c.say(opErr(r)); return; } c.say(on ? `${countryName(x)} теперь в приоритете: здесь ищу в первую очередь.` : `${countryName(x)}: ищу в обычном порядке.`); await c.reload(); };
-  const blind = s.groups.filter((g) => !PAUSED.includes(g.country) && !s.st.chk?.[g.k]).length;
+  const blind = s.groups.filter((g) => !onPause(g) && !s.st.chk?.[g.k]).length;
   const asked = copied();
   // what to do first: copied and not marked, a post that is ready, the rest by how good the group is
   const bad = (g: GrpRow) => s.st.chk?.[g.k]?.bad || '';
   const w = (g: GrpRow) => { if (bad(g) && !reviewOf(s, g)) return -1; const d = draftOf(s, g.id); const st = groupStop(g); const rv = reviewOf(s, g); return st && st !== 'ru_ask' ? -1 : rv ? (reviewDue(rv) ? 3 : 1) : d && asked.includes(d.id) ? 3 : d ? 2 : g.clicks ? 1 : 0; };
   const rows = of(cc).sort((a, b) => w(b) - w(a) || b.clicks - a.clicks || b.rank - a.rank);
-  const paused = PAUSED.includes(cc);
+  const noCc = cc === 'RU' ? s.groups.filter((g) => !g.country && g.lang === 'ru').length : 0;
   const month = s.posts.filter((p) => p.status === 'done' && Date.parse(p.done_at!) > Date.now() - 30 * DAY && !s.groups.some((g) => reviewOf(s, g)?.id === p.id)).length;
   const sum = (k: 'clicks' | 'opened') => s.groups.reduce((n, g) => n + g[k], 0);
   const adv = advice(s);
@@ -408,15 +409,15 @@ function Home({ c, cc, setCc, open, find, finding, settings, rules }: { c: Ctx; 
       <div className="sfg-cc">
         {tiles.map((x) => { const l = of(x), n = l.reduce((k, g) => k + g.clicks, 0); return (
           <button key={x || '-'} type="button" aria-pressed={cc === x && !add} onClick={() => { setCc(x); setAdd(false); }}><i>{x ? flagOf(x) : '🌍'}{top.includes(x) && <span aria-label="приоритет"> ⭐</span>}</i><b>{x === 'GB' ? 'Британия' : x ? countryName(x) : 'Без страны'}</b>
-            <small>{l.length ? `${l.length} ${plural(l.length, 'группа', 'группы', 'групп')}` : 'пока нет групп'}</small><small>{PAUSED.includes(x) ? 'на паузе' : n ? `${nf(n)} ${plural(n, 'переход', 'перехода', 'переходов')}` : l.length ? (wrote(l) ? '0 переходов' : 'ещё не писали') : 'ищу 2 раза в день'}</small></button>); })}
+            <small>{l.length ? `${l.length} ${plural(l.length, 'группа', 'группы', 'групп')}` : 'пока нет групп'}</small><small>{n ? `${nf(n)} ${plural(n, 'переход', 'перехода', 'переходов')}` : l.length ? (wrote(l) ? '0 переходов' : 'ещё не писали') : 'ищу 2 раза в день'}</small></button>); })}
         <button type="button" className="add" aria-pressed={add} onClick={() => setAdd(!add)}><i>＋</i><b>Добавить</b><small>страну или свою ссылку</small></button>
       </div>
       {c.busy === 'k0' ? <AiWork steps={['Открываю каждую группу', 'Проверяю по правилам']} now={1} typical="обычно до минуты" />
         : blind > 0 && <div className="sfg-vote"><div><b>{blind} {plural(blind, 'группа ещё не проверена', 'группы ещё не проверены', 'групп ещё не проверены')}</b><small>Сафир откроет их и скажет, какие не подходят</small></div><button type="button" disabled={!!c.busy} onClick={() => void c.check()}>Проверить сейчас</button></div>}
-      {!add && !!cc && cfgCc.includes(cc) && !paused && <div className="sfg-star"><button type="button" aria-pressed={top.includes(cc)} onClick={() => void star(cc)}>{top.includes(cc) ? '⭐ В приоритете' : '☆ Сделать приоритетной'}</button><small>{top.includes(cc) ? 'Сафир ищет здесь в первую очередь' : top.length ? `Сейчас в приоритете: ${top.map(countryName).join(', ')}` : 'В приоритетных странах Сафир ищет в первую очередь'}</small></div>}
+      {!add && !!cc && cfgCc.includes(cc) && <div className="sfg-star"><button type="button" aria-pressed={top.includes(cc)} onClick={() => void star(cc)}>{top.includes(cc) ? '⭐ В приоритете' : '☆ Сделать приоритетной'}</button><small>{top.includes(cc) ? 'Сафир ищет здесь в первую очередь' : top.length ? `Сейчас в приоритете: ${top.map(countryName).join(', ')}` : 'В приоритетных странах Сафир ищет в первую очередь'}</small></div>}
       {add && <div className="sfg-other"><small>Нашёл группу сам? Вставь ссылку, Сафир разберёт её:</small><AddBox c={c} added={(id, x) => { setAdd(false); setCc(x); const g = id ? { id } as GrpRow : null; if (g) open(g); }} />
-        <small>В каких странах искать:</small><div className="kt-chips">{COUNTRIES.filter(([x]) => !PAUSED.includes(x)).map(([x, n]) => { const on = cfgCc.includes(x); return <button key={x} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => { if (on && cfgCc.length === 1) return; void setCountries(on ? cfgCc.filter((y) => y !== x) : [...cfgCc, x], on ? `${n}: больше не ищу.` : `${n}: добавил, поищу в следующий раз.`); }}>{flagOf(x)} {n}</button>; })}</div></div>}
-      {!add && paused && <div className="sfg-warn">Россия на паузе: группы собираем в список, посты туда не готовим.</div>}
+        <small>В каких странах искать:</small><div className="kt-chips">{COUNTRIES.map(([x, n]) => { const on = cfgCc.includes(x); return <button key={x} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => { if (on && cfgCc.length === 1) return; void setCountries(on ? cfgCc.filter((y) => y !== x) : [...cfgCc, x], on ? `${n}: больше не ищу.` : `${n}: добавил, поищу в следующий раз.`); }}>{flagOf(x)} {n}</button>; })}</div></div>}
+      {!add && cc === 'RU' && <div className="sfg-warn">Сюда пишем только в Facebook и только о бесплатных сервисах: спокойный рассказ без призывов и цен, потому что реклама в Facebook в России запрещена.{noCc > 0 && <> Ещё {noCc} {plural(noCc, 'группа', 'группы', 'групп')} на русском без страны. <button type="button" className="sfg-lk" onClick={() => setCc('')}>Показать</button></>}</div>}
       {!add && <div className="sfg-gl">{rows.map((g) => {
         const stop = groupStop(g), d = draftOf(s, g.id), rv = reviewOf(s, g);
         return (
@@ -479,16 +480,16 @@ function Settings({ c, back }: { c: Ctx; back: () => void }) {
   );
 }
 
-/** The countries on the screen: his ⭐ ones first, then with groups, then those Сафир searches, Russia last. */
-const topOf = (s: GrpState) => (s.st.top || []).filter((x) => (s.cfg.cc ?? CFG_DEF.cc).includes(x) && !PAUSED.includes(x));
+/** The countries on the screen: his ⭐ ones first, then with groups, then those Сафир searches. */
+const topOf = (s: GrpState) => (s.st.top || []).filter((x) => (s.cfg.cc ?? CFG_DEF.cc).includes(x));
 export function tilesOf(s: GrpState): string[] {
   const top = topOf(s), up = (l: string[]) => [...l.filter((x) => top.includes(x)), ...l.filter((x) => !top.includes(x))];
   return up(tilesIn(s));
 }
 function tilesIn(s: GrpState): string[] {
   const n = (x: string) => s.groups.filter((g) => g.country === x).length;
-  const have = [...new Set(s.groups.map((g) => g.country))].filter((x) => x && !PAUSED.includes(x)).sort((a, b) => n(b) - n(a));
-  return [...have, ...(n('') ? [''] : []), ...(s.cfg.cc ?? CFG_DEF.cc).filter((x) => !have.includes(x)), ...PAUSED.filter((x) => n(x))];
+  const have = [...new Set(s.groups.map((g) => g.country))].filter(Boolean).sort((a, b) => n(b) - n(a));
+  return [...have, ...(n('') ? [''] : []), ...(s.cfg.cc ?? CFG_DEF.cc).filter((x) => !have.includes(x))];
 }
 
 /** One advice from the numbers, no model: the service that brings most people per post, and a country without it. */
@@ -582,7 +583,7 @@ export function SafirGroups({ g }: { g: ReturnType<typeof useGroups> }) {
     setFinding(true); setMsg('');
     const r = await grpOp<{ n?: number; ru?: number; read?: number }>('grp_find').catch(() => ({ error: 'net', text: NET_ERR, n: 0, ru: 0, read: 0 }));
     setFinding(false);
-    setMsg(r.error ? opErr(r) : r.n ? `Нашёл новых: ${r.n}${r.ru ? `, и ещё ${r.ru} из России в список на паузе` : ''}. Они уже стоят в своих странах с пометкой «новая».` : `Просмотрел ${r.read || 0}, подходящих новых нет. Следующий поиск возьмёт другие города.`);
+    setMsg(r.error ? opErr(r) : r.n ? `Нашёл новых: ${r.n}${r.ru ? `, и ещё ${r.ru} из Telegram России, туда не пишем` : ''}. Они уже стоят в своих странах с пометкой «новая».` : `Просмотрел ${r.read || 0}, подходящих новых нет. Следующий поиск возьмёт другие города.`);
     await reload();
   };
   return (

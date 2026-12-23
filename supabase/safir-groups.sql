@@ -176,7 +176,7 @@ begin
     note = case when x ? 'note' then left(coalesce(x->>'note', ''), 300) else note end
   where id = p_id and status <> 'off';
   -- a refused or removed group keeps no draft
-  delete from safir_grp_posts p using safir_groups g where p.gid = p_id and g.id = p_id and p.status = 'draft' and (g.status <> 'in' or g.ads = 'no' or g.country = 'RU');
+  delete from safir_grp_posts p using safir_groups g where p.gid = p_id and g.id = p_id and p.status = 'draft' and (g.status <> 'in' or g.ads = 'no' or (g.country = 'RU' and g.plat = 'tg'));
   return (select to_jsonb(g) from safir_groups g where g.id = p_id);
 end $$;
 

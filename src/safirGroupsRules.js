@@ -10,8 +10,13 @@ export const SITE_URL = 'https://living-muslim.app';
 export const DAY = 86400000;
 /** The same switch as PAY_ON of src/svcStore.ts: false = paid services cost 0 € now, and the post says so. */
 export const GRP_PAY_ON = false;
-/** Countries we only collect (ads in Telegram and Facebook are forbidden there; Ильгиз 22.12.2026: «Пока пауза»). */
-export const PAUSED = ['RU'];
+/**
+ * Russia (Ильгиз 23.12.2026, instead of the pause of 22.12): we write only in Facebook, only about free services and as a calm story
+ * without calls and prices, because an advertisement in Facebook is forbidden there, also a free one. Telegram groups are only collected.
+ */
+export const onPause = (g) => g.country === 'RU' && g.plat === 'tg';
+/** The readers are (or may be) in Russia: the calm post. Russian without a country too, until he says «Можно писать» himself. */
+export const calmFor = (g) => g.country === 'RU' || (g.plat !== 'tg' && g.lang === 'ru' && !g.country && g.ru_ok !== true);
 export const CFG_DEF = { pause: 14, again: 90, day_max: 3, free_first: 2, cc: ['NL', 'DE', 'GB', 'CA', 'KZ'] };
 
 // id = the id of the store. path = its own page ('' = no page of its own: the page of all services).
@@ -95,6 +100,9 @@ export const LOCAL = {
   UZ: ['Ислом дини мусулмонлар', 'Қуръон ва хадис', 'муслима опа-сингиллар', 'намоз дуо ўзбекча', 'Islom dini musulmonlar guruhi', 'умра ҳаж Ўзбекистон', 'жума муборак азизлар', 'Muslim va Muslimalar'],
   TJ: ['дини ислом мусулмонони Тоҷикистон', 'намоз дуо тоҷикӣ', 'Қуръон ҳадис тоҷикӣ', 'мусулмонон Душанбе'],
 };
+// Russia: only Facebook and only by what people talk about. «Мусульмане в России» brings news and politics,
+// «Коран и Сунна на русском» brings the groups. Checked on the live search 23.12.2026.
+export const RU_WORDS = ['Коран и Сунна на русском', 'ислам напоминание хадис на русском', 'мусульманки сёстры в исламе', 'татары мусульмане дин намаз', 'джума мубарак дуа на русском ислам', 'семья в исламе', 'аяты Корана хадисы Пророка', 'как читать намаз вопросы мусульман', 'моя религия ислам', 'поездка в умру и хадж', 'ислам в Татарстане', 'мусульмане Дагестан ислам', 'мусульмане Башкортостан Уфа', 'приняла ислам истории сестёр', 'халяль рецепты мусульманки', 'мусульмане Москва джамаат', 'изучаем арабский язык Коран', 'дуа зикр азкары на русском'];
 export const countryOf = (cc) => COUNTRIES.find((c) => c[0] === cc) || null;
 export const flagOf = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🌍');
 export const countryName = (cc) => {
@@ -177,11 +185,12 @@ export const donePosts = (posts, gid) => posts.filter((p) => p.gid === gid && p.
 /** May we prepare posts for this group at all → '' or the reason. */
 export function groupStop(g) {
   if (!g || g.status === 'no') return 'gone';
-  if (PAUSED.includes(g.country)) return 'ru';
+  if (onPause(g)) return 'ru';
   if (g.ads === 'no') return 'ads_no';
   if (g.ads === 'wait') return 'ads'; // he asked the admin himself and waits
-  // Russian without a country: many readers may be in Russia, so Ильгиз says yes himself, once
-  if (g.lang === 'ru' && !g.country && g.ru_ok !== true) return g.ru_ok === false ? 'ru_no' : 'ru_ask';
+  // Russian without a country: many readers may be in Russia; for Telegram Ильгиз says yes himself, once
+  if (g.lang === 'ru' && !g.country && g.ru_ok === false) return 'ru_no';
+  if (g.lang === 'ru' && !g.country && g.plat === 'tg' && g.ru_ok !== true) return 'ru_ask';
   return '';
 }
 /** When the pause of the group ends (ms); 0 = now. */
@@ -200,13 +209,14 @@ export function inSeason(svc, now = Date.now()) {
 }
 /**
  * May this product be the next post of this group → '' or the reason:
- * nofit (not for them), again (was here within 3 months), free (a new group: free services first), off (his switch), season.
+ * nofit (not for them), paid (Russia: only free ones), again (was here within 3 months), free (a new group: free services first), off (his switch), season.
  */
 export function pairStop(g, svc, posts, cfg, now = Date.now()) {
   const c = cfgOf(cfg), p = productOf(svc);
   if (!p) return 'off';
   if (p.lang && !p.lang.includes(g.lang)) return 'nofit';
   if ((g.fit?.no || []).includes(svc)) return 'nofit';
+  if (p.kind !== 'free' && calmFor(g)) return 'paid';
   const done = donePosts(posts, g.id);
   if (done.some((x) => x.svc === svc && now - T(x.done_at) < c.again * DAY)) return 'again';
   if (p.kind !== 'free' && done.length < c.free_first) return 'free';

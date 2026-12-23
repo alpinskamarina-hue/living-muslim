@@ -2,7 +2,7 @@
 // (supabase/safir-groups.sql) and what waits for him. Rules: src/safirGroupsRules.js, server: api/_safir_groups.js.
 import { accessToken } from './auth';
 import { safirOp } from './safir';
-import { DAY, PAUSED, dayKey, groupStop, type GrpCfg, type GrpPost, type GrpRow } from './safirGroupsRules.js';
+import { DAY, dayKey, groupStop, onPause, type GrpCfg, type GrpPost, type GrpRow } from './safirGroupsRules.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -46,7 +46,7 @@ export function grpToday(s: GrpState | null) {
   const today = dayKey(Date.now());
   const on = new Set(s.groups.filter((g) => !groupStop(g) && !s.st?.chk?.[g.k]?.bad).map((g) => g.id));
   const posts = s.posts.filter((p) => p.status === 'draft' && (p.day || '') <= today && on.has(p.gid));
-  const silent = s.groups.filter((g) => !PAUSED.includes(g.country) && g.ads === 'wait' && !!g.remind_at && Date.parse(g.remind_at) <= Date.now());
+  const silent = s.groups.filter((g) => !onPause(g) && g.ads === 'wait' && !!g.remind_at && Date.parse(g.remind_at) <= Date.now());
   const check = s.groups.filter((g) => { const p = reviewOf(s, g); return !!p && reviewDue(p); });
   return { posts, silent, check, n: posts.length + silent.length + check.length };
 }
