@@ -21,6 +21,10 @@ import { SONNET, logUsage } from './_route.js';
 export const KNOW = [
   {
     at: '2026-12-23',
+    t: 'safir-groups-ru.sql (#413) заново задаёт функцию lm_safir_grp_set из safir-groups.sql: Россия больше не на паузе, готовый пост для группы России в Facebook не удаляется. Новых функций нет, поэтому по имени проверить, запущен ли файл, нельзя.',
+  },
+  {
+    at: '2026-12-23',
     t: '«Java object is gone» на Android (Chrome, /en/halal) — встроенный браузер другого приложения (Facebook, Instagram, Telegram) потерял свой мост к странице. Это не наша поломка, errlog такие строки больше не пишет.',
   },
   {
