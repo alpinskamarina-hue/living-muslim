@@ -60,6 +60,11 @@
     loadPh();
     gtag('consent', 'update', { analytics_storage: 'granted' });
     gtag('js', new Date());
+    // Our short marks (?src=fb-…, ?ref=…) are the source for Google too: it knows only utm_source by itself.
+    try {
+      var q = new URLSearchParams(location.search), mk = q.get('utm_source') ? '' : (q.get('ref') || q.get('src') || (q.get('r') === 's' ? 'share' : ''));
+      if (mk) gtag('set', { campaign_source: mk.slice(0, 60), campaign_medium: 'link' });
+    } catch (e) {}
     gtag('config', GA_ID, { anonymize_ip: true, allow_google_signals: false, allow_ad_personalization_signals: false });
     var s = document.createElement('script');
     s.async = true;

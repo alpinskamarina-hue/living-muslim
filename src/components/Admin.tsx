@@ -38,7 +38,8 @@ const REF: [RegExp, string][] = [
   [/vk\.com|vk\.ru/, 'ВКонтакте'], [/bing\./, 'Bing'], [/claude\.ai/, 'Claude'], [/vercel\.app$/, 'Другие ссылки Vercel'],
 ];
 const refName = (k: string) => REF.find(([r]) => r.test(k))?.[1] ?? k;
-const PAGE: Record<string, string> = { landing: 'Главная', app: 'Приложение', guide: 'Гид', privacy: 'Конфиденциальность', terms: 'Условия', rules: 'Правила', contacts: 'Контакты' };
+const PAGE: Record<string, string> = { landing: 'Главная', app: 'Приложение', guide: 'Гид', privacy: 'Конфиденциальность', terms: 'Условия', rules: 'Правила', contacts: 'Контакты',
+  blog: 'Блог', services: 'Страница «Сервисы»', investors: 'Инвесторам', news: 'Новости', halal: 'Халяль-сканер', prayer: 'Время намаза', qibla: 'Кибла', mosques: 'Мечети рядом', zakat: 'Закят', quran: 'Коран', azkar: 'Азкары', khutba: 'Перевод хутбы', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Питание', umrah: 'Умра', basket: 'Корзина', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировки', ask: 'Спроси помощника', nikah: 'Никах', dua: 'Дуа', namaz: 'Как совершать намаз', 'test-umrah': 'Тест: умра', 'test-salah': 'Тест: намаз', 'test-hard': 'Тест: что труднее' };
 const DEV: Record<string, string> = { mobile: '📱 Телефон', tablet: '📲 Планшет', desktop: '💻 Компьютер', '?': 'Неизвестно' };
 const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '🌐');
 let regions: Intl.DisplayNames | null = null;

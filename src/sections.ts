@@ -57,6 +57,8 @@ const LIST: [string, string, SecGroup][] = [
   ['founders', 'Круг основателей', 'app'],
   ['support', 'Поддержать проект', 'app'],
   ['pro', 'Тарифы', 'app'],
+  ['store', 'Магазин сервисов', 'app'],
+  ['acct', 'Есть аккаунт', 'app'],
   ['practice', 'Практика (главная)', 'app'],
   ['profile', 'Профиль', 'app'],
   ['me', 'Мой профиль', 'app'],

@@ -6,6 +6,7 @@
 // with a small «пока бесплатно» plaque. He switches it on with a word. ?store=pay on a device shows the paid flow for testing.
 import { _t } from './i18n';
 import { meRpc } from './cloud';
+import { trackOnce } from './usage';
 // Prices live in one file (13.12.2026); the landing reads the same file at build.
 import PR from './storePrices.json';
 import { founderPro } from './founders';
@@ -120,7 +121,7 @@ export function paidUntil(id: string): number | undefined {
 export function owned(id: string): boolean { const o = rd<string[]>(K_OWN, []); return o.includes(id) || (id !== 'mentor' && o.includes('all')) || paidUntil(id) !== undefined; }
 /** Asks the server what I paid for (after a payment and when «Сервисы» opens). */
 export async function storeSync(): Promise<void> {
-  try { const g = await meRpc<Record<string, string> | null>('lm_store_mine'); if (g) wr(K_SRV, g); } catch { /* not signed in, or store-pay.sql not run yet */ }
+  try { const g = await meRpc<Record<string, string> | null>('lm_store_mine'); if (g) { wr(K_SRV, g); Object.keys(g).forEach((k) => trackOnce('store', `paid_${k}`)); } } catch { /* not signed in, or store-pay.sql not run yet */ }
 }
 
 export type Access = 'free' | 'open' | 'trial-new' | 'trial' | 'locked';

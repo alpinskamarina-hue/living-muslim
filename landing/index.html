@@ -35,7 +35,7 @@
     var q = new URLSearchParams(location.search);
     if (q.get('c')) { location.replace('/app/' + location.search); return; }
     if (q.has('home')) return;
-    try { if (localStorage.getItem('qadam.v1') || localStorage.getItem('lm.cloud') || localStorage.getItem('lm.signup') || localStorage.getItem('lm.auth')) location.replace('/app/'); } catch (e) {}
+    try { if (localStorage.getItem('qadam.v1') || localStorage.getItem('lm.cloud') || localStorage.getItem('lm.signup') || localStorage.getItem('lm.auth')) location.replace('/app/' + (/[?&](src|ref|utm_source)=/.test(location.search) ? location.search : '')); } catch (e) {}
   })();
 </script>
 <style>
