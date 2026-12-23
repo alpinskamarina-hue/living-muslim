@@ -12967,3 +12967,27 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
   .sfg-cc { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px; } .sfg-cc button { flex: 0 0 122px; }
   .sfg-g { flex-wrap: wrap; } .sfg-g .nm { flex-basis: 60%; } .sfg-g .go { width: 100%; } .sfg-ask button { flex: 1 1 auto; }
 }
+
+/* Штаб → «Аналитика» → «Источники и сервисы» (HqFunnel.tsx, 23.12.2026). Prefix .hqx-fn- only. */
+.hqx-fn-tabs, .hqx-fn-seg { display: flex; gap: 3px; background: var(--surface-2); border-radius: 12px; padding: 3px; }
+.hqx-fn-tabs { margin: 12px 12px 0; }
+.hqx-fn-tabs button, .hqx-fn-seg button { flex: 1; min-width: 0; min-height: 38px; border: 0; background: none; border-radius: 10px; padding: 6px 4px; font: 700 13px var(--f-body); color: var(--ink-2); cursor: pointer; }
+.hqx-fn-seg button[aria-pressed=true] { background: #0f5132; color: #fff; }
+.hqx-fn-tabs button[aria-pressed=true] { background: #13294b; color: #fff; }
+.hqx-fn-row { display: block; width: 100%; box-sizing: border-box; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 11px 12px; font: 500 13px var(--f-body); color: var(--ink); }
+button.hqx-fn-row { cursor: pointer; }
+.hqx-fn-h { display: flex; align-items: center; gap: 8px; }
+.hqx-fn-h > span { flex: 1; min-width: 0; }
+.hqx-fn-h b { display: block; font-size: 14.5px; font-weight: 800; overflow-wrap: anywhere; }
+.hqx-fn-h small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 1px; overflow-wrap: anywhere; }
+.hqx-fn-h > i, .hqx-fn-back > i { font-style: normal; font-size: 21px; line-height: 1; color: #b8862c; }
+.hqx-fn-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 9px; }
+.hqx-fn-4 > span { background: var(--surface-2); border-radius: 10px; padding: 6px 2px; text-align: center; font-size: 11px; color: var(--ink-2); }
+.hqx-fn-4 b { display: block; font-size: 17px; font-weight: 800; color: var(--ink); }
+.hqx-fn-4 .g, .hqx-fn-4 .g b { background: #e3f1e7; color: #0f5132; }
+.hqx-fn-tag { flex: none; font-style: normal; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 3px 8px; background: #e3f1e7; color: #1f6a3f; }
+.hqx-fn-tag.p { background: #fbefc9; color: #7a5a14; }
+.hqx-fn-back { display: flex; align-items: center; gap: 9px; border: 0; background: none; padding: 4px 2px; min-height: 40px; font: 800 17px var(--f-body); color: var(--ink); cursor: pointer; text-align: left; }
+.hqx-fn-st { display: grid; grid-template-columns: 116px 1fr 40px; gap: 8px; align-items: center; font-size: 13px; }
+.hqx-fn-st i { height: 20px; } .hqx-fn-st i b { display: block; height: 100%; border-radius: 6px; background: #0f5132; }
+.hqx-fn-st em { font-style: normal; font-weight: 800; text-align: right; }

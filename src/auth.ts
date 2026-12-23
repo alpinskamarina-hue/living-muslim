@@ -1,7 +1,7 @@
 // Email sign-in (Supabase Auth). The landing page signs people in with a one-time code; a click on the
 // link in the same email lands here with the session in the address hash. Both end up in localStorage 'lm.auth'.
 
-import { friendSignedIn, phOnce } from './usage';
+import { friendSignedIn, phOnce, trackOnce } from './usage';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -13,6 +13,9 @@ function load(): AuthSession | null {
   try { const x = JSON.parse(localStorage.getItem(LS) || 'null'); return x?.access_token && x?.user?.email ? x : null; } catch { return null; }
 }
 
+// «Источники и сервисы» (23.12.2026): this phone has an account. Once per device, only the fact, never who.
+if (load()) trackOnce('acct', 'has');
+
 function save(x: AuthSession | null) {
   const was = load()?.user?.id ?? '';
   try { if (x) localStorage.setItem(LS, JSON.stringify(x)); else localStorage.removeItem(LS); } catch { /* private mode */ }
@@ -22,7 +25,7 @@ function save(x: AuthSession | null) {
   // Signed in after coming by a friend's service link: the owner's «Сервисы» counts it (once).
   // PostHog funnel step «signed_in» (once per device, only how: code or Google; never the email).
   if (x?.user && x.user.id !== was) phOnce('signed_in', { via: x.user.via === 'google' ? 'google' : 'code' });
-  if (x?.user) { friendSignedIn(); void import('./refLink').then((m) => m.refStarted(true)); }
+  if (x?.user) { trackOnce('acct', 'has'); friendSignedIn(); void import('./refLink').then((m) => m.refStarted(true)); }
 }
 
 function decodeJwt(t: string): any {

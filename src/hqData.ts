@@ -24,6 +24,16 @@ export interface Stats {
 }
 export const hqStats = (days: number, cc: string | null) => rpc<Stats>('lm_hq_stats', { p_days: days, p_cc: cc });
 
+/** «Источники и сервисы» (supabase/funnel.sql): c came, o opened a service, a has an account, t started the free days, y paid. */
+export interface Way { c: number; o: number; a: number; t: number; y: number }
+export interface Funnel {
+  from: string; all: Way; paid: number; groups: Record<string, number>;
+  src: (Way & { kind: string; key: string; name: string | null; posts: number | null })[];
+  svc: (Way & { id: string })[];
+  cross: (Way & { id: string; kind: string })[];
+}
+export const hqFunnel = (days: number) => rpc<Funnel>('lm_admin_funnel', { p_days: days });
+
 export type Provider = 'google' | 'email' | 'guest';
 export interface Person { key: string; email: string | null; nick: string | null; name: string; city: string; gender: string; provider: Provider; created: string; seen: string; news: boolean; banned: string | null }
 export type Filter = 'all' | 'new' | 'google' | 'email' | 'news' | 'blocked' | 'guests';
