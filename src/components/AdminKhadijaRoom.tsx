@@ -1,5 +1,6 @@
 // AdminKhadija: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminKhadija.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { TeamUse } from './TeamUse';
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
@@ -40,13 +41,13 @@ function Toggle({ on, set, label, sub, face }: { on: boolean; set: (v: boolean) 
 
 /** Хадиджа's room in «Команда»: the digests she sent, the times, «Срочное сразу». */
 export function AdminKhadija({ onChange }: { onChange?: () => void }) {
-  const [kh, setKh] = useState<KhState | null>(null);
+  const [kh, setKh] = useState<KhState | null>(() => hqPeek<KhState>('kh'));
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<'dig' | 'set' | 'urg' | 'ask' | 'use'>('dig');
-  const load = () => khLoad().then((x) => { setKh(x); setErr(x ? '' : 'Только для владельца.'); }).catch(() => setErr('Не загрузилось. Может, ещё не запущен khadija.sql.'));
-  useEffect(() => { void load(); }, []);
+  const load = (force = true) => hqLoad('kh', khLoad, force).then((x) => { setKh(x); setErr(x ? '' : 'Только для владельца.'); }).catch(() => setErr('Не загрузилось. Может, ещё не запущен khadija.sql.'));
+  useEffect(() => { void load(false); }, []);
   if (err) return <p className="tiny hk-warn">{err}</p>;
   if (!kh) return <p className="tiny">Загружаю…</p>;
   const cfg = khCfg(kh.cfg);

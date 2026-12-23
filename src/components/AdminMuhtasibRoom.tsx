@@ -1,5 +1,6 @@
 // AdminMuhtasib: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminMuhtasib.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
@@ -267,16 +268,16 @@ function NikahDesk({ s, reload }: { s: MhState; reload: () => void }) {
 }
 
 export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<MhState | null>(null);
+  const [s, setS] = useState<MhState | null>(() => hqPeek<MhState>('mh'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<'q' | 'nk' | 'ask' | 'skill' | 'log' | 'cfg'>(() => { try { if (sessionStorage.getItem('lm.mhTab') === 'nk') { sessionStorage.removeItem('lm.mhTab'); return 'nk'; } } catch { /* */ } return 'q'; });
   const [q, setQ] = useState<MhQueue | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  const reload = () => { mhLoad(7).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
-  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = (force = true) => { hqLoad('mh', () => mhLoad(7), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
+  useEffect(() => { reload(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (err === 'nosql') return <p className="tiny hk-warn">Мухтасибу нужна своя таблица: запусти supabase/muhtasib.sql в Supabase.</p>;
-  if (err) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={reload}>Ещё раз</button></p>;
+  if (err && !s) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={() => reload()}>Ещё раз</button></p>;
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (!s.cfg?.hired) return <Hire onDone={reload} />;
   const wait = mhWaiting(s);

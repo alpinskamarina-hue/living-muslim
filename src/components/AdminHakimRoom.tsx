@@ -1,5 +1,6 @@
 // AdminHakim: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminHakim.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useRef, useState } from 'react';
 import { accessToken } from '../auth';
 import { currentSubscription } from '../push';
@@ -219,14 +220,14 @@ function SettingsView({ st, reload }: { st: HakimState; reload: () => void }) {
 // ===== main =====
 
 export function AdminHakim() {
-  const [st, setSt] = useState<HakimState | null>(null);
+  const [st, setSt] = useState<HakimState | null>(() => hqPeek<HakimState>('hakim'));
   const [err, setErr] = useState('');
   // «Оплаты» moved to Хазин, the treasurer (06.12.2026): a push «Хаким · Оплаты» opens Хазин → Расходы (App.tsx).
   const [view, setView] = useState<'main' | 'chat' | 'svc' | 'sec' | 'skills' | 'set'>(() => (/[?&]tab=skills/.test(location.search) ? 'skills' : /[?&]tab=sec/.test(location.search) ? 'sec' : 'main'));
   const [busy, setBusy] = useState('');
 
-  const load = () => loadState().then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
-  useEffect(() => { load(); }, []);
+  const load = (force = true) => hqLoad('hakim', loadState, force).then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
+  useEffect(() => { load(false); }, []);
 
   const run = async (what: 'check' | 'morning') => {
     setBusy(what); setErr('');

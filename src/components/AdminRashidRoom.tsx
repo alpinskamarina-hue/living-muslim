@@ -1,5 +1,6 @@
 // AdminRashid: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminRashid.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useRef, useState } from 'react';
 import { WeekQuestions } from './AuthorVoice';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
@@ -541,16 +542,16 @@ const RUN_SAY: Record<string, (r: string) => string> = {
 };
 
 export function AdminRashid({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<RashidState | null>(null);
+  const [s, setS] = useState<RashidState | null>(() => hqPeek<RashidState>('rashid'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<View>(() => { try { const t = sessionStorage.getItem('lm.rsTab'); sessionStorage.removeItem('lm.rsTab'); if (t && ['today', 'ask', 'vq', 'q', 'geo', 'art', 'news', 'skills', 'rep', 'set'].includes(t)) return t as View; } catch { /* */ } return 'today'; });
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [newsN, setNewsN] = useState(0);
-  const reload = () => { rashidLoad(8).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
-  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = (force = true) => { hqLoad('rashid', () => rashidLoad(8), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
+  useEffect(() => { reload(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (err === 'nosql') return <p className="tiny hk-warn">Рашиду нужна своя таблица: запусти supabase/rashid.sql в Supabase.</p>;
-  if (err) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={reload}>Ещё раз</button></p>;
+  if (err && !s) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={() => reload()}>Ещё раз</button></p>;
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (!s.cfg?.hired) return <Hire onDone={reload} />;
   const set = async (p: RsCfg) => { try { await rashidCfgSet(p); reload(); } catch { alert('Не сохранилось.'); } };
