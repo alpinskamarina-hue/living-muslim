@@ -93,6 +93,37 @@ export function pathOf(x) {
   return m ? m[1] : '';
 }
 
+/** 23.12.2026 («почему у Рашида 31 решение»): technical work never goes to Ильгиз. Vercel, Search Console, keys, checks of
+ *  places are for Хаким (what he cannot do goes to Claude in the next review). His own: passwords, payments, a decision. */
+export const techWork = (t) => /vercel|search console|sitemap|treg|dataforseo|environment|user-agent|noindex|индексир|индексаци|(^|[^а-яё])лог(и|ах|ов)([^а-яё]|$)|в каком разделе|проверку по|\bapi\b/i.test(String(t || ''))
+  && !/парол|двухфактор|двойную защит|код подтвержд|запрашивал|оплат|платить/i.test(String(t || ''));
+
+/** «Новая статья под вопрос» carries only the question id (q-…), not an address. → the pages of the article
+ *  (author-voice.sql links them), [] when the article is not written yet. */
+export function articlePages(x, qs) {
+  const id = x.to === 'blog' ? (String(x.t || '').match(/\bq-[a-z0-9-]{3,40}/i) || [])[0] : '';
+  const q = id ? (qs || []).find((y) => y.id === id.toLowerCase()) : null;
+  return q ? [q.slug && `/blog/${q.slug}`, q.slug_en && `/en/blog/${q.slug_en}`].filter(Boolean) : [];
+}
+/** The tasks of the blog authors, before the ladder: the article is out → «Проверено ✓»; written and waits for its day →
+ *  the date moves on, and Хадиджа's «срок прошёл» card goes away. */
+export async function articlesPass(list, qs, ctx, now = Date.now()) {
+  const iso = new Date(now).toISOString();
+  const out = [];
+  for (const x of list) {
+    const due = x.ask && !x.ask.ans && x.ask.kind === LADDER_ASK;
+    const pages = open(x) && (!x.ask || x.ask.ans || due) && !(x.later && Date.parse(x.later) > now) ? articlePages(x, qs) : [];
+    if (!pages.length || (x.art_at && now - Date.parse(x.art_at) < 2 * H)) { out.push(x); continue; }
+    const rs = [];
+    for (const p of pages) rs.push(await checkOne({ to: 'blog', t: '', url: p }, ctx).catch(() => ({ ok: false })));
+    if (rs.every((r) => r?.ok)) {
+      const note = `${pages.join(' и ')}: на сайте, есть в sitemap`;
+      out.push({ ...x, st: 'done', done: iso, by: 'проверено сайтом', res: note, ask: due ? null : x.ask, redo: null, proof: { st: 'ok', note, at: iso } });
+    } else out.push({ ...x, art_at: iso, due: new Date(Math.max(Date.parse(x.due || 0) || 0, now + DAY)).toISOString(), ...(due ? { ask: null } : {}), ...(x.lad ? { lad: 0 } : {}) });
+  }
+  return out;
+}
+
 /** Check one task. → { ok: true, note } | { ok: false, why } | null (nothing to check yet). */
 export async function checkOne(x, ctx) {
   const k = taskKind(x);
@@ -126,13 +157,14 @@ const WHO = ['hakim', 'rashid', 'katiba', 'khazin', 'amin', 'khabar', 'bashir', 
 export async function splitPartial(client, x) {
   const r = await client.messages.create({
     model: 'claude-haiku-5-5', max_tokens: 400,
-    system: 'Ты разбираешь ответ помощника команды Living Muslim на задачу. Ответ «частично» или «не умею». Раздели: что уже сделано (коротко, одной строкой) и что осталось сделать (одной задачей, повелительно, по-русски). who: кто сделает остаток. hakim — если нужно встроить новую возможность в код («не умею», «нужно встроить»); owner — если это может только Ильгиз руками (войти в Instagram или YouTube Studio, решить, заплатить); иначе id помощника. Если ничего не осталось, rest пустой.',
+    system: 'Ты разбираешь ответ помощника команды Living Muslim на задачу. Ответ «частично» или «не умею». Раздели: что уже сделано (коротко, одной строкой) и что осталось сделать (одной задачей, повелительно, по-русски). who: кто сделает остаток. hakim — если нужно встроить новую возможность в код («не умею», «нужно встроить»); owner — ТОЛЬКО если это может один Ильгиз: его пароль или код, оплата, правка руками в Instagram или YouTube Studio, его решение. Техника никогда не owner: Vercel, Search Console, логи, ключи, индексация, проверка мест, где что лежит в приложении — это hakim. Если Ильгизу делать ничего не обязательно («если это был ты, ничего не нужно»), rest пустой; иначе id помощника. Если ничего не осталось, rest пустой.',
     messages: [{ role: 'user', content: `Задача (${x.to}): ${clip(x.t, 800)}\n\nОтвет: ${clip(x.ans || x.res, 2500)}` }],
     tools: [{ name: 'split', description: 'Сделанное и остаток', input_schema: { type: 'object', additionalProperties: false, required: ['done', 'rest', 'who'], properties: { done: { type: 'string' }, rest: { type: 'string' }, who: { type: 'string', enum: WHO } } } }],
     tool_choice: { type: 'tool', name: 'split' },
   });
   const u = (r.content || []).find((c) => c.type === 'tool_use')?.input;
-  return u ? { done: clip(u.done, 200), rest: clip(u.rest, 600), who: WHO.includes(u.who) ? u.who : 'hakim' } : null;
+  const who = u && WHO.includes(u.who) && !(u.who === 'owner' && techWork(u.rest)) ? u.who : 'hakim';
+  return u ? { done: clip(u.done, 200), rest: clip(u.rest, 600), who } : null;
 }
 
 const NAME = { hakim: 'Хаким', rashid: 'Рашид', katiba: 'Катиба', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', muhtasib: 'Мухтасиб', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', blog: 'Авторы блога', owner: 'ты' };
@@ -176,9 +208,10 @@ export async function taskCheckTick(secret, client) {
   if (!list0) return 'no list';
   const now = Date.now();
   const iso = new Date(now).toISOString();
-  const pass = ladderPass(list0, now);
-  let list = pass.list;
   const ctx = { secret };
+  const qs = list0.some((x) => open(x) && x.to === 'blog') ? await rpc('lm_bq_cron', { p_secret: secret }).catch(() => null) : null;
+  const pass = ladderPass(await articlesPass(list0, qs, ctx, now), now);
+  let list = pass.list;
   let ok = 0; let fail = 0; let parts = 0;
   for (const id of pass.checks.slice(0, 6)) {
     const x = list.find((y) => y.id === id);

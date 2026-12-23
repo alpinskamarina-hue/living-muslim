@@ -185,7 +185,7 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   // Муаллим (учитель): a course is assembled and waits for «Опубликовать» (a faith course for «Проверено» first).
   for (const c of muallimCards(d.muallim, reload)) out.push({ key: c.key, agent: 'muallim', tag: c.tag, rank: c.rank, node: c.node });
   // Рашид (SEO и GEO): steps of the week to confirm, skills he proposes.
-  for (const c of rashidCards(d.rashid, reload)) out.push({ key: c.key, agent: 'rashid', tag: c.tag, rank: c.rank, node: c.node });
+  for (const c of rashidCards(d.rashid, reload)) out.push({ key: c.key, agent: c.agent ?? 'rashid', tag: c.tag, rank: c.rank, node: c.node });
   // Мухтасиб (модератор): complaints, nikah profiles, guides, halal signs, «Не согласен» of people; the urgent first.
   for (const c of muhtasibCards(d.mh, reload)) out.push({ key: c.key, agent: 'muhtasib', tag: c.tag, rank: c.rank, node: c.node });
   // Посты людей «для всех» и посты с жалобами: Марьям Катиба ведёт главный круг, ей и решать вместе с владельцем.
@@ -273,7 +273,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
     const a = agentOf(c.agent);
     return (
       <div key={c.key} className="hq-dec">
-        <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.agent === 'safir' || c.agent === 'kutubi' || c.agent === 'muallim' || c.agent === 'rashid' || c.agent === 'muhtasib' || c.key.startsWith('up')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
+        <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.agent === 'safir' || c.agent === 'kutubi' || c.agent === 'muallim' || c.agent === 'rashid' || c.agent === 'muhtasib' || c.key.startsWith('up') || c.key.startsWith('rs-')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
         {c.node}
       </div>
     );
