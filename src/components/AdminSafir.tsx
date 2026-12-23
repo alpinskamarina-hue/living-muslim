@@ -3,6 +3,7 @@
 // (paid video through Vercel AI Gateway) → video → «Опубликовать» (Instagram Reels, YouTube Shorts, Telegram at the
 // planned time), «Вышло» with links, «Комната»: money, places, rhythm, voice rules. Data: src/safir.ts, server: api/_safir.js.
 // Nothing goes out without the owner's «Опубликовать» (only ayah posts of the channel if he chose «Аят сам»).
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
@@ -483,21 +484,21 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
 }
 
 export function AdminSafir({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<SafirState | null>(null);
+  const [s, setS] = useState<SafirState | null>(() => hqPeek<SafirState>('safir'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<'plan' | 'posts' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' ? 'groups' : 'posts'; } catch { return 'posts'; } });
   const grp = useGroups();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => { try { const r = sessionStorage.getItem('lm.safirRes'); sessionStorage.removeItem('lm.safirRes'); return r ? cbText(r) : ''; } catch { return ''; } });
-  const reload = () => { safirLoad(14).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
-  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = (force = true) => { hqLoad('safir', () => safirLoad(14), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
+  useEffect(() => { reload(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { // a video in work: look again every 30 s
     if (!s?.items.some((x) => x.status === 'shoot' || x.status === 'todo' || x.media?.mix === 'todo')) return undefined;
     const t = setInterval(reload, 30000);
     return () => clearInterval(t);
   }, [s]); // eslint-disable-line react-hooks/exhaustive-deps
   if (err === 'nosql') return <p className="tiny hk-warn">Сафиру нужна своя таблица: запусти supabase/safir.sql в Supabase.</p>;
-  if (err) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={reload}>Ещё раз</button></p>;
+  if (err && !s) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={() => reload()}>Ещё раз</button></p>;
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (!s.cfg?.hired) return <Hire s={s} onDone={reload} />;
   const op = async (act: 'plan' | 'run') => {

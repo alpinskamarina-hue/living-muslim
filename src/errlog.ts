@@ -8,7 +8,8 @@ const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 const seen = new Set<string>();
 // Noise that is not ours: extensions, aborted loads, the browser's own warnings.
-const SKIP = /ResizeObserver loop|Script error\.?$|extension:\/\/|^AbortError|The user aborted|Load failed$|NotAllowedError|play\(\) request was interrupted|cancelled$/i;
+// «Java object is gone»: an Android in-app browser (WebView of Facebook, Instagram, Telegram) dropped its own bridge object, not our code (23.12).
+const SKIP = /ResizeObserver loop|Java object is gone|Script error\.?$|extension:\/\/|^AbortError|The user aborted|Load failed$|NotAllowedError|play\(\) request was interrupted|cancelled$/i;
 
 export function browser(): string {
   const u = navigator.userAgent;

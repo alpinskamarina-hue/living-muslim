@@ -1,5 +1,6 @@
 // AdminBashir: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminBashir.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useState } from 'react';
 import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
@@ -113,16 +114,16 @@ function Hire({ onDone }: { onDone: () => void }) {
 }
 
 export function AdminBashir({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<BashirState | null>(null);
+  const [s, setS] = useState<BashirState | null>(() => hqPeek<BashirState>('bashir'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<'finds' | 'ask' | 'res' | 'where' | 'voice'>('finds');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [all, setAll] = useState(false);
-  const reload = () => { bashirLoad(7).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
-  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = (force = true) => { hqLoad('bashir', () => bashirLoad(7), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
+  useEffect(() => { reload(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (err === 'nosql') return <p className="tiny hk-warn">Баширу нужна своя таблица: запусти supabase/bashir.sql в Supabase.</p>;
-  if (err) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={reload}>Ещё раз</button></p>;
+  if (err && !s) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={() => reload()}>Ещё раз</button></p>;
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (!s.cfg?.hired) return <Hire onDone={reload} />;
   const set = async (p: BsCfg) => { try { await bashirCfgSet(p); reload(); } catch { alert('Не сохранилось.'); } };

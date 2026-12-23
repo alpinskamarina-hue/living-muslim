@@ -3,7 +3,8 @@
 //   - what we advertise: every service of the store (src/svcStore.ts META; tests/unit-safir-groups.mjs and
 //     scripts/landing.mjs stop when the lists, the kinds or PAY_ON drift apart);
 //   - where the next post may go: the pause of a group, no product twice within 3 months, the first two posts of a group
-//     only about free services, Russia on pause, only after the admin said yes;
+//     only about free services, Russia on pause. The yes of the admin is not needed (Ильгиз 22.12.2026: many groups let
+//     anybody post); only when he chose to ask do we wait for the answer;
 //   - links: ?src=<label of the group>, counted by public/hit.js → visits.utm.
 export const SITE_URL = 'https://living-muslim.app';
 export const DAY = 86400000;
@@ -168,9 +169,8 @@ export const donePosts = (posts, gid) => posts.filter((p) => p.gid === gid && p.
 export function groupStop(g) {
   if (!g || g.status === 'no') return 'gone';
   if (PAUSED.includes(g.country)) return 'ru';
-  if (g.status !== 'in') return 'new';
   if (g.ads === 'no') return 'ads_no';
-  if (g.ads !== 'ok') return 'ads';
+  if (g.ads === 'wait') return 'ads'; // he asked the admin himself and waits
   // Russian without a country: many readers may be in Russia, so Ильгиз says yes himself, once
   if (g.lang === 'ru' && !g.country && g.ru_ok !== true) return g.ru_ok === false ? 'ru_no' : 'ru_ask';
   return '';

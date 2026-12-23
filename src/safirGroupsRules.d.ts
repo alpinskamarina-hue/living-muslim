@@ -11,7 +11,7 @@ export interface GrpPost {
   done_at: string | null; cost: number; clicks: number;
 }
 export interface GrpCfg { pause?: number; again?: number; day_max?: number; free_first?: number; cc?: string[]; svc?: Record<string, boolean> }
-export type GrpStop = '' | 'gone' | 'ru' | 'new' | 'ads_no' | 'ads' | 'ru_no' | 'ru_ask';
+export type GrpStop = '' | 'gone' | 'ru' | 'ads_no' | 'ads' | 'ru_no' | 'ru_ask';
 export type PairStop = '' | 'nofit' | 'again' | 'free' | 'off' | 'season';
 type P = Pick<GrpPost, 'gid' | 'svc' | 'status' | 'done_at' | 'day'>;
 export const SITE_URL: string;
