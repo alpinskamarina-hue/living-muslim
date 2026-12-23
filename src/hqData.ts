@@ -31,6 +31,7 @@ export interface Funnel {
   src: (Way & { kind: string; key: string; name: string | null; posts: number | null })[];
   svc: (Way & { id: string })[];
   cross: (Way & { id: string; kind: string })[];
+  mail?: { key: string; c: number }[];
 }
 export const hqFunnel = (days: number) => rpc<Funnel>('lm_admin_funnel', { p_days: days });
 

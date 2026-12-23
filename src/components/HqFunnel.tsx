@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { type Funnel, hqFunnel, type Way } from '../hqData';
 import { PRODUCTS } from '../safirGroupsRules.js';
 import { PAY_ON } from '../svcStore';
@@ -10,14 +10,26 @@ import { PAY_ON } from '../svcStore';
 const KIND: Record<string, [string, string]> = {
   fb: ['Группы Facebook', ''], tg: ['Группы Telegram', ''],
   threads: ['Threads', 'профиль и посты'], safir: ['Посты Сафира', 'Instagram, YouTube, Telegram-канал'], bashir: ['Ответы Башира', 'комментарии с ссылкой'],
-  friends: ['Поделились друзья', 'кнопка «Поделиться»'], blog: ['Статьи блога', 'начали с блога'], search: ['Поиск', 'Google, Bing и другие'],
+  friends: ['Поделились друзья', 'кнопка «Поделиться»'], blog: ['Статьи блога', 'начали со статьи, в том числе из Google'], mail: ['Письма', 'первый заход был из письма'], search: ['Поиск', 'Google, Bing и другие, кроме статей'],
   social: ['Другие соцсети', 'без метки поста'], mark: ['Другие метки', 'ссылки с utm или src'], site: ['Другие сайты', 'перешли по ссылке'],
   none: ['Неизвестно', 'набрали адрес или без метки'],
 };
 const LIST: Record<string, string> = {
   fb: 'Какая группа сколько дала', tg: 'Какая группа сколько дала', safir: 'Какой пост сработал', bashir: 'Какой ответ сработал',
-  search: 'Какой поиск', social: 'Какая соцсеть', mark: 'Какая метка', site: 'Какой сайт',
+  threads: 'Какая ссылка', blog: 'Какая статья', mail: 'Какое письмо', search: 'Какой поиск', social: 'Какая соцсеть', mark: 'Какая метка', site: 'Какой сайт',
 };
+const MARK: Record<string, string> = {
+  threads: 'Ссылка в профиле', 'mail-welcome': 'Письмо «Ты зарегистрирован»', 'mail-founder': 'Письмо основателю', 'mail-pro': 'Письмо «Pro заканчивается»',
+  'mail-pay': 'Письмо «Пора оплатить месяц»', 'mail-receipt': 'Чек об оплате', 'mail-news': 'Рассылка',
+};
+/** Titles of the articles by their mark (blog:<slug>, blog:en/<slug>), from the lists the blog itself publishes. */
+async function articles(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  await Promise.all(['', 'en/'].map(async (l) => {
+    try { const r = await fetch(`/${l}blog/list.json`); if (r.ok) ((await r.json()) as { u: string; t: string }[]).forEach((x) => { const s = x.u.split('/').filter(Boolean).pop(); if (s) out[(l + s).slice(0, 55)] = l ? `${x.t} (EN)` : x.t; }); } catch { /* the address is shown instead */ }
+  }));
+  return out;
+}
 const PERIOD: [number, string][] = [[7, '7 дней'], [30, '30 дней'], [0, 'Всё время']];
 interface Product { id: string; n: string; kind: string }
 const PROD = PRODUCTS as Product[];
@@ -70,6 +82,8 @@ export function HqFunnel() {
   const [open, setOpen] = useState<{ t: 'src' | 'svc'; id: string } | null>(null);
   const [d, setD] = useState<Funnel | null>(null);
   const [err, setErr] = useState('');
+  const [art, setArt] = useState<Record<string, string>>({});
+  useEffect(() => { void articles().then(setArt); }, []);
   useEffect(() => {
     let live = true;
     setErr('');
@@ -99,7 +113,7 @@ export function HqFunnel() {
         <Steps w={w} trial={isSrc || prod(open.id)?.kind === 'premium'} />
         {isSrc && items.length > 0 && <>
           <div className="hqx-sec">{LIST[open.id] ?? 'Подробно'}</div>
-          {items.map((r) => <Row key={r.key} name={r.name || r.key} sub={r.posts != null ? postsN(r.posts) : r.name ? r.key : undefined} w={r} />)}
+          {items.map((r) => <Row key={r.key} name={r.name || MARK[r.key] || (r.kind === 'blog' && art[r.key]) || r.key} sub={r.posts != null ? postsN(r.posts) : r.name ? r.key : undefined} w={r} />)}
         </>}
         {cross.length > 0 && <>
           <div className="hqx-sec">{isSrc ? 'Какие сервисы открывали' : 'Откуда пришли'}</div>
@@ -130,6 +144,7 @@ export function HqFunnel() {
         <Row name="Всего" sub="все источники вместе" w={d.all} />
         {srcs.map(([k, w]) => <Row key={k} name={nameOf(k)} sub={subOf(k)} w={w} onOpen={() => go({ t: 'src', id: k })} />)}
         {!srcs.length && <p className="tiny">За этот срок никто не приходил.</p>}
+        {(d.mail?.length ?? 0) > 0 && <div className="hqx-st-card"><b>Вернулись по письму</b><div className="hqx-st-kv">{d.mail!.map((m) => <Fragment key={m.key}><span>{MARK[m.key] ?? m.key}</span><em>{m.c}</em></Fragment>)}</div></div>}
         {d.paid > d.all.y && <p className="hqx-note">Всего оплатили {people(d.paid)}, у {d.paid - d.all.y} из них источник неизвестен.</p>}
       </> : <>
         {svcs.map((s) => <Row key={s.id} name={prod(s.id)?.n ?? s.id} sub={best(s.id)} w={s} tag={<Tag id={s.id} />} onOpen={() => go({ t: 'svc', id: s.id })} />)}

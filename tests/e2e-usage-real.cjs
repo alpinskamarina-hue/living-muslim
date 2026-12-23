@@ -90,6 +90,9 @@ const it = (s, a, k = 1) => ({ d: today, s, a, n: k });
   x = await open('/?home=1', null, 'https://living-muslim.vercel.app/'); await x.p.mouse.wheel(0, 300); await x.p.waitForTimeout(300); ok(x.hits[0] && x.hits[0].ref === '', 'our old address is not a source'); await x.ctx.close();
   x = await open('/arabic?r=s'); await x.p.mouse.wheel(0, 300); await x.p.waitForTimeout(300); ok(x.hits[0] && x.hits[0].utm === 'share', '«Поделиться» is a source'); await x.ctx.close();
   x = await open('/investors/'); await x.p.mouse.wheel(0, 300); await x.p.waitForTimeout(300); ok(x.hits[0] && x.hits[0].page === 'investors', '/investors sends a visit'); await x.ctx.close();
+  for (const [u, m] of [['/blog/dua-na-iftar/', 'blog:dua-na-iftar'], ['/blog/dua-na-iftar/?src=threads', 'threads'], ['/blog/dua-na-iftar/?r=s', 'share'], ['/blog/', '']]) {
+    x = await open(u); await x.p.mouse.wheel(0, 300); await x.p.waitForTimeout(300); ok(x.hits[0] && x.hits[0].page === 'blog' && x.hits[0].utm === m, `${u}: the mark «${m}»`); await x.ctx.close();
+  }
   await b.close(); srv.close();
   console.log(fails ? `${fails} FAILED` : 'ALL OK');
   process.exit(fails ? 1 : 0);

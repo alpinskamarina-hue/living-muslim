@@ -70,7 +70,7 @@ async function renewLetter(p) {
   const en = p.lang === 'en';
   const until = new Date(p.until).toLocaleDateString(en ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
   const plan = (en ? NAME_EN : NAME)[p.plan] || p.plan;
-  const link = 'https://living-muslim.app/app/?go=pro';
+  const link = 'https://living-muslim.app/app/?go=pro&src=mail-pro';
   const html = en
     ? letter('en', `Your ${plan} ends on ${until}`, ['Assalamu alaykum! Nothing renews by itself and nothing will be charged.', `If you want to keep Pro, you can pay for the next period in the app: <a href="${link}">Profile → My plan</a>. If not, everything you made stays, only Pro features close.`])
     : letter('ru', `Твой ${plan} заканчивается ${until}`, ['Ассаляму алейкум! Ничего не продлится само и ничего не спишется.', `Если хочешь остаться в Pro, оплати следующий срок в приложении: <a href="${link}">Профиль → Мой тариф</a>. Если нет, всё твоё останется, закроются только возможности Pro.`]);
@@ -83,7 +83,7 @@ async function subLetter(x) {
   const en = x.lang === 'en';
   const what = (SUB_NAME[x.plan] || [x.plan, x.plan])[en ? 1 : 0];
   const mon = new Date(x.next_due).toLocaleDateString(en ? 'en-GB' : 'ru-RU', { month: 'long', timeZone: 'Europe/Amsterdam' });
-  const pay = `https://living-muslim.app/app/?go=cpay&s=${x.id}`;
+  const pay = `https://living-muslim.app/app/?go=cpay&s=${x.id}&src=mail-pay`;
   const stop = `https://living-muslim.app/api/invest?op=crypto-stop&s=${x.id}&k=${x.k}`;
   const btn = `<a href="${pay}" style="display:inline-block;background:#11553a;color:#fbf4e6;padding:11px 20px;border-radius:12px;text-decoration:none;font-weight:bold">${en ? `Pay for ${mon}` : `Оплатить за ${mon}`}</a>`;
   const again = x.reminded > 0;
@@ -100,7 +100,7 @@ async function subPush(x) {
   const body = en ? `Time for this month: ${what}, €${x.eur}. Pay with crypto in two taps?` : `Пора ежемесячной оплаты: ${what}, €${x.eur}. Оплатить криптой в два нажатия?`;
   let n = 0;
   for (const s of x.subs) {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: 'Living Muslim', body, tag: `cpay-${x.id}`, url: `/app/?go=cpay&s=${x.id}` }), { TTL: 24 * 3600 }); n++; } catch { /* a gone phone */ }
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: 'Living Muslim', body, tag: `cpay-${x.id}`, url: `/app/?go=cpay&s=${x.id}&src=mail-pay` }), { TTL: 24 * 3600 }); n++; } catch { /* a gone phone */ }
   }
   return n;
 }
