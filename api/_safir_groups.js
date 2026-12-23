@@ -24,7 +24,7 @@ import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
 import {
   CFG_DEF, HUDA, LOCAL, PRODUCTS, RU_WORDS, SITE_URL, calmFor, countryName, countryOf, dayKey, donePosts, groupStop, groupsDue, labelOf, linkOf, nextAt,
-  onPause, pairStop, parseGroup, priceLine, productOf, rankFor, roomToday,
+  onPause, pairStop, parseGroup, priceLine, productOf, ramadanFrom, rankFor, roomToday,
 } from '../src/safirGroupsRules.js';
 
 const { rpc, clip, VOICE } = _wr;
@@ -535,7 +535,7 @@ async function writePost(secret, client, sfCfg, d, g, svc, { day = '' } = {}) {
   const native = /, пост на русском$/.test(d.st?.chk?.[g.k]?.speak || '') ? '\nThe people there write in their own language and read Russian: short, very simple Russian sentences, without idioms.' : '';
   const content = `${groupBrief(g)}${native}
 The service: ${p.en} (in Russian «${p.n}»), ${p.kind === 'free' ? 'free' : 'a paid service (the price is added by the code after your text; do not call it free)'}.
-What it can do: ${p.facts}
+What it can do: ${p.facts}${svc === 'ramadan' && ramadanFrom() ? `\nToday is ${dayKey(Date.now())}, Ramadan begins about ${ramadanFrom()} (the day depends on the moon): write about getting ready for it, not as if it were already here.` : ''}
 ${last ? `Our last post here was ${days} days ago, about ${productOf(last.svc)?.en}. This service was not here before.` : 'It is our first post in this group: say in half a sentence who is writing (Ильгиз).'}
 ${was.length ? `\nEarlier posts in this group (do not repeat their wording):\n${was.slice(0, 2).map((x) => clip(x.text, 500)).join('\n---\n')}` : ''}${other.length ? `\nPosts about this service in other groups (yours must be different):\n${other.map((x) => clip(x.text, 500)).join('\n---\n')}` : ''}`;
   const { out, usd } = await call(client, sfCfg, POST_TOOL, content, 'safir.gpost', calmFor(g));
@@ -558,7 +558,7 @@ export async function grpWrite(secret, client, sf, { gid, svc = '', not = '' }) 
   if (svc) {
     const why = pairStop(g, svc, posts, d.cfg);
     // he may choose a paid one himself at once; «free first» is only for what Сафир chooses
-    if (why && why !== 'season' && why !== 'free') return { error: 'stop', text: PAIR_TXT[why] };
+    if (why && why !== 'season' && why !== 'free' && !(why === 'nofit' && productOf(svc).kind === 'free')) return { error: 'stop', text: PAIR_TXT[why] };
   } else svc = rankFor(g, posts, d.cfg, { busy: [...busyToday(posts, g.id), ...(not ? [not] : [])], clicks: clicksBy(posts) }).find((x) => x !== not) || '';
   if (!svc) return { error: 'stop', text: 'Все подходящие сервисы здесь уже были. Включи ещё один в «Наших продуктах» или подожди.' };
   // the pause of the group is not over: the post waits for its day

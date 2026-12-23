@@ -97,10 +97,11 @@ function Picker({ g, c, cur }: { g: GrpRow; c: Ctx; cur: string }) {
   const [all, setAll] = useState('');
   const best = rankFor(g, s.posts, { ...s.cfg, free_first: 0 });
   const done = donePosts(s.posts, g.id);
+  const at = (id: string) => { const i = best.indexOf(id); return i < 0 ? 99 : i; };
   const row = (kind: 'free' | 'premium') => {
     const l = PRODUCTS.filter((p) => p.kind === kind).map((p) => ({ p, why: pairStop(g, p.id, s.posts, { ...s.cfg, free_first: 0 }) }))
-      .filter(({ p, why }) => why === '' || why === 'again' || p.id === cur)
-      .sort((a, b) => Number(b.p.id === cur) - Number(a.p.id === cur) || Number(a.why === 'again') - Number(b.why === 'again') || best.indexOf(a.p.id) - best.indexOf(b.p.id));
+      .filter(({ p, why }) => why === '' || why === 'again' || p.id === cur || (why === 'nofit' && kind === 'free')) // every free one may be chosen (Ильгиз 23.12.2026)
+      .sort((a, b) => Number(b.p.id === cur) - Number(a.p.id === cur) || Number(a.why === 'again') - Number(b.why === 'again') || at(a.p.id) - at(b.p.id));
     if (!l.length) return null;
     const show = all === kind ? l : l.filter((x, i) => i < FEW[kind] || x.why === 'again');
     return (

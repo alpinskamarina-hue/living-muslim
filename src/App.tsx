@@ -540,7 +540,10 @@ export function App() {
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // Никах (мини-приложение, 13.12): its pushes open «Профиль → Никах»; ?room=<id> opens that room.
       if (g === 'nikah') { try { const r = u.searchParams.get('room'); if (r) sessionStorage.setItem('lm.nkRoom', r); } catch { /* */ } go({ profile: 'nikah' }); return true; }
-      if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
+      if (g === 'sadaqa' || g === 'tasbih' || g === 'focus') { go({ practice: g }); return true; }
+      // the links of Сафир's posts in groups to the services without a page of their own
+      if (g === 'safar') { go({ safar: true }); return true; }
+      if (g === 'quit') { go({ open: 'quit' }); return true; }
       if (g === 'books') { go({ practice: 'books' }); return true; }
       // «Наставник» (src/mentor.ts): its morning plan and evening question.
       if (g === 'mentor') { go({ practice: 'mentor' }); return true; }
