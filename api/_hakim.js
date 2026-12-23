@@ -19,6 +19,7 @@ import { googleToken, report as gaReport } from './_ga.js';
 import tls from 'node:tls';
 import { blogLine } from './_blog.js';
 import { billingRound } from './_billing.js';
+import { LIVE_PARTS, dropNeed, liveFor, needText, parseNeed, pickParts } from './_hakim_need.js';
 import { claudeTasks, taskPrompt, taskOf, teamTaskAdd, TASK_RULES } from './_rashid_tasks.js';
 import { khRoute, khadijaDigest } from './_khadija.js';
 import { KNOW, PROPOSALS, activeRules, ruleFor, learnText, learnDigest, weeklyLearn, ruleHits, proposeRule } from './_hakim_learn.js';
@@ -873,22 +874,27 @@ const OWNER_TABS = [
 ];
 const TAB_CAP = 9000;
 
-async function ownerTabs(token, days) {
+/** `only` = a Set of keys: just those tabs (a task, api/_hakim_need.js); without it, all of them. */
+async function ownerTabs(token, days, only = null) {
   const out = {};
-  const courses = fetch(`${SB}/rest/v1/lm_courses?select=title,cat,lang,kind,hidden,created&order=pos`, { headers: { apikey: KEY }, signal: AbortSignal.timeout(15000) })
+  const want = (k) => !only || only.has(k);
+  const courses = want('courses') && fetch(`${SB}/rest/v1/lm_courses?select=title,cat,lang,kind,hidden,created&order=pos`, { headers: { apikey: KEY }, signal: AbortSignal.timeout(15000) })
     .then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  await Promise.all(OWNER_TABS.map(async ([k, , fn, args]) => {
+  await Promise.all(OWNER_TABS.filter(([k]) => want(k)).map(async ([k, , fn, args]) => {
     try {
       const v = await rpc(fn, args(days), token);
       const j = JSON.stringify(v ?? null);
       out[k] = j.length > TAB_CAP ? `${j.slice(0, TAB_CAP)}… (обрезано)` : v;
     } catch (e) { out[k] = { unavailable: String(e?.message || e).slice(0, 80) }; }
   }));
+  if (!courses) return out;
   const c = await courses;
   out.courses = Array.isArray(c) ? { count: c.length, hidden: c.filter((x) => x.hidden).length, list: c.slice(0, 80) } : { unavailable: 'lm_courses' };
   return out;
 }
-const tabsLegend = () => [...OWNER_TABS.map(([k, t]) => `${k} = ${t}`), 'courses = Курсы (список, скрытые)'].join('; ');
+const tabsLegend = (only = null) => [...OWNER_TABS, ['courses', 'Курсы (список, скрытые)']].filter(([k]) => !only || only.has(k)).map(([k, t]) => `${k} = ${t}`).join('; ');
+/** Every part a task can ask for, in a few words. */
+const partLabels = () => ({ ...LIVE_PARTS, ...Object.fromEntries(OWNER_TABS.map(([k, t]) => [k, t.split(/[:(]/)[0].trim() === 'Аналитика' ? t : t.split(/[:(]/)[0].trim()])), courses: 'Курсы' });
 
 /**
  * Hakim answers the owner from live data. `via` 'maryam': the question came through Марьям (her ask_hakim tool),
@@ -898,21 +904,26 @@ export async function hakimAnswer(token, rawMsgs, client, { days: d, via, facts 
   const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
   if (!owner) return { status: 403, text: '' };
   const days = Math.max(7, Math.min(120, Number(d) || 60));
-  const [data, tabs, commits, posthog] = await Promise.all([
-    rpc('lm_admin_hakim_stats', { p_days: days }, token).catch((e) => ({ error: String(e?.message || e).slice(0, 200) })),
-    ownerTabs(token, Math.min(days, 90)),
-    commitsSince(new Date(Date.now() - 7 * 86400000).toISOString()).catch(() => []),
-    phOn() ? phWeek().catch((e) => ({ error: String(e?.message || e).slice(0, 120) })) : Promise.resolve({ off: true }),
-  ]);
   const raw = Array.isArray(rawMsgs) ? rawMsgs : [];
   const msgs = raw.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-12).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { status: 400, text: '' };
   const last = msgs[msgs.length - 1];
-  last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...data, commits_7d: commits, posthog, check_guide: CHECKS }).slice(0, 80000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 120000)}\n</owner_tabs>\n\n${facts ? `<live_checks>\n${JSON.stringify(facts).slice(0, 12000)}\n</live_checks>\n\n` : ''}${last.content}`;
-  const system = `${HAKIM_VOICE}
-- Answer the owner's question from <live_data> (the last ${days} days; Amsterdam is UTC+1) and <owner_tabs> (everything he sees in the tabs of «Для владельца»: ${tabsLegend()}). Give real numbers. If he asks about a longer period than the data has, say how many days you see. A part marked unavailable means its SQL is not run or it failed: say so.
+  // A task gets only the parts its words point to (api/_hakim_need.js); a chat gets everything (parts = null).
+  const parts = via === 'task' ? pickParts(last.content) : null;
+  const wantPh = () => phOn() && (!parts || parts.has('posthog'));
+  const question = last.content;
+  const [data, tabs, commits, ph0] = await Promise.all([
+    rpc('lm_admin_hakim_stats', { p_days: days }, token).catch((e) => ({ error: String(e?.message || e).slice(0, 200) })),
+    ownerTabs(token, Math.min(days, 90), parts),
+    commitsSince(new Date(Date.now() - 7 * 86400000).toISOString()).catch(() => []),
+    wantPh() ? phWeek().catch((e) => ({ error: String(e?.message || e).slice(0, 120) })) : Promise.resolve(phOn() ? undefined : { off: true }),
+  ]);
+  let posthog = ph0;
+  const fill = () => { last.content = `<live_data days="${days}" now="${new Date().toISOString()}">\n${JSON.stringify({ ...(parts ? liveFor(data, parts) : data), commits_7d: commits, posthog, check_guide: CHECKS }).slice(0, 80000)}\n</live_data>\n\n<owner_tabs>\n${JSON.stringify(tabs).slice(0, 120000)}\n</owner_tabs>\n\n${facts ? `<live_checks>\n${JSON.stringify(facts).slice(0, 12000)}\n</live_checks>\n\n` : ''}${question}`; };
+  const systemOf = (canAsk) => `${HAKIM_VOICE}
+- Answer the owner's question from <live_data> (the last ${days} days; Amsterdam is UTC+1) and <owner_tabs> (${parts ? 'tabs of «Для владельца» that this task needs' : 'everything he sees in the tabs of «Для владельца»'}: ${tabsLegend(parts) || 'none for this task'}). Give real numbers. If he asks about a longer period than the data has, say how many days you see. A part marked unavailable means its SQL is not run or it failed: say so.
 - Service checks: a service is broken only if it has an open incident (two failed checks in a row). One failed check without an incident is a blip: say «один сбой, перепроверяю», not «не работает». A note starting with «⚠» means it works but is worth a look. Google Analytics counts only people who accepted cookies, so it shows fewer people than our own counter; it started collecting on 03.12.2026. Explain what a check means using its «todo» hint; never guess causes.
 - For «where do we lose people», funnels, «возвращаются ли», retention, which sections are alive or quiet and whether a new feature is used, use posthog in <live_data> (PostHog: devices that accepted cookies, since posthog.since; funnel_new_14d = new devices of the last 14 days step by step; retention d1/w1/m1; sections_live/quiet/new_14d). posthog.off = the key is not in Vercel yet: say PostHog is not connected. Small numbers (under ~20 people) are too few for conclusions: say so.
 - For «where did people come from» use refs (referrer host; «(прямой)» = direct), utm, analytics and GA weeks; for «what broke» use incidents, errors_top and state; for «что ждёт моей проверки» count halal_queue, guides_queue, guides_reports, reports_chat, reports_dm, open_circles to verify, teachers, nikah and blog_comments waiting.
@@ -921,6 +932,7 @@ export async function hakimAnswer(token, rawMsgs, client, { days: d, via, facts 
 - If he asks about his own habits or prayers, say kindly that this is for Марьям, his personal assistant; you see only the project.
 ${via === 'maryam' ? '- This question was passed to you by Марьям, his personal assistant, who will tell him your answer. Answer her directly with the facts and numbers, about 80 words, no greeting, no «подготовлю отчёт» line.' : via === 'task' ? TASK_RULES : '- About 120 words unless he asks for detail; lists as «- » lines.'}
 
+${parts ? needText(partLabels(), parts, canAsk) : ''}
 ${via ? '' : taskPrompt('hakim')}
 
 ${learnText(data?.state?.settings)}
@@ -928,9 +940,24 @@ ${learnText(data?.state?.settings)}
 Services you watch (your technical notes):
 ${registryText()}`;
   try {
-    const r = await client.messages.create({ task: 'hakim.chat', model: SONNET, max_tokens: 2000, system, messages: msgs });
-    logUsage(via === 'maryam' ? 'hakim-via-maryam' : via === 'task' ? 'hakim-task' : 'hakim-chat', SONNET, r.usage);
-    const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+    const ask = async (canAsk) => {
+      fill();
+      const r = await client.messages.create({ task: 'hakim.chat', model: SONNET, max_tokens: 2000, system: systemOf(canAsk), messages: msgs });
+      logUsage(via === 'maryam' ? 'hakim-via-maryam' : via === 'task' ? 'hakim-task' : 'hakim-chat', SONNET, r.usage);
+      return r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+    };
+    let text = await ask(Boolean(parts));
+    // «ДАННЫЕ: blog, …»: a part was missing. Once: the same task again with those parts (a fresh request, not a second turn).
+    const more = parts ? parseNeed(text, parts) : [];
+    if (more.length) {
+      const extra = new Set(more);
+      const [t2, p2] = await Promise.all([ownerTabs(token, Math.min(days, 90), extra), extra.has('posthog') && phOn() ? phWeek().catch((e) => ({ error: String(e?.message || e).slice(0, 120) })) : null]);
+      for (const k of more) parts.add(k);
+      Object.assign(tabs, t2);
+      if (p2) posthog = p2;
+      text = await ask(false);
+    }
+    if (parts) text = dropNeed(text);
     return { status: 200, text: text || 'Не получилось ответить, спроси ещё раз.' };
   } catch (e) {
     console.error('hakim chat', e?.status, e?.message);
