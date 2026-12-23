@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-25",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/utrennie-i-vechernie-azkary.md",
+   "slug": "utrennie-i-vechernie-azkary",
+   "status": "pending",
+   "title": "Утренние и вечерние азкары: текст и когда читать"
+  },
+  {
+   "date": "2026-12-25",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/morning-and-evening-adhkar.md",
+   "slug": "morning-and-evening-adhkar",
+   "status": "pending",
+   "title": "Morning and Evening Adhkar: What to Read and When"
+  },
+  {
    "date": "2026-12-24",
    "decided": "2026-12-22T08:33:58.090015+00:00",
    "lang": "ru",
@@ -26,7 +48,7 @@
    "date": "2026-12-23",
    "decided": "2026-12-22T08:54:00.630858+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/prinyal-islam-s-chego-nachat.md",
    "slug": "prinyal-islam-s-chego-nachat",
@@ -37,7 +59,7 @@
    "date": "2026-12-23",
    "decided": "2026-12-22T08:54:01.07041+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/new-muslim-where-to-start.md",
    "slug": "new-muslim-where-to-start",
@@ -200,17 +222,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.606295+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kibla.md",
-   "slug": "kibla",
-   "status": "approved",
-   "title": "Кибла: как найти направление на Каабу"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-13T05:48:12.910841+00:00",
    "lang": "ru",
    "live": true,
@@ -219,6 +230,17 @@
    "slug": "chto-narushaet-post",
    "status": "approved",
    "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-14T06:06:42.606295+00:00",
+   "lang": "ru",
+   "live": true,
+   "note": "",
+   "path": "blog/ru/kibla.md",
+   "slug": "kibla",
+   "status": "approved",
+   "title": "Кибла: как найти направление на Каабу"
   },
   {
    "date": "2026-12-15",
