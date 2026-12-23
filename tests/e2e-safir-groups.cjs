@@ -208,7 +208,7 @@ async function consent(pg) {
     // people who came by the link of the group: next to the group and the country. The way public/hit.js writes them: the
     // links lead to the pages of the services, and each of these pages must be counted (supabase/visits-svc.sql).
     const { PRODUCTS } = await import(require('path').join(__dirname, '..', 'src', 'safirGroupsRules.js'));
-    const pages = PRODUCTS.filter((p) => p.path).map((p) => p.path.slice(1).replace('/', '-'));
+    const pages = [...new Set(PRODUCTS.filter((p) => p.path).map((p) => (p.path.startsWith('/app/') ? 'app' : p.path.slice(1).replace('/', '-'))))];
     const hit = (vid, page, utm) => mq(`select lm_hit2($1, $2, '', $3, 'GB', 'London', 'mobile', 'en', 'living-muslim.app', '')`, [vid, page, utm]);
     for (const [i, pg] of pages.entries()) await hit(`svcpage${10 + i}`, pg, 'fb-svc-check');
     check((await mq(`select count(distinct page)::int n from visits where utm = 'fb-svc-check'`))[0].n === pages.length, `the page of every service is counted (${pages.length})`);

@@ -27,6 +27,7 @@ export const HUDA: RegExp;
 export function productOf(id: string): GrpProduct | null;
 export function isFree(id: string): boolean;
 export function adOn(cfg: GrpCfg | null | undefined, id: string): boolean;
+export function ramadanFrom(now?: number): string;
 export function countryOf(cc: string): [string, string, string, string, string[], string[]] | null;
 export function flagOf(cc: string): string;
 export function countryName(cc: string): string;

@@ -28,7 +28,7 @@ export const PRODUCTS = [
   { id: 'new', ic: '🌱', n: 'Новый путь', en: 'New path', kind: 'free', path: '/new', scr: 'new', shot: 1, who: 'кто недавно принял ислам', where: 'группы новых мусульман, все страны', facts: '40 days for those who recently came to Islam: a prayer teacher with the poses, short suras step by step, a quiet mode for those whose family does not know yet.' },
   { id: 'quran', ic: '📖', n: 'Коран', en: 'Quran', kind: 'free', path: '/quran', scr: 'quran', shot: 1, who: 'всем', where: 'все страны', facts: 'Read and listen to the Quran: Arabic text, transliteration and translation of the meanings; 240 reciters, a sura can be saved to listen offline; a bookmark where you stopped.' },
   { id: 'azkar', ic: '📿', n: 'Азкары', en: 'Azkar', kind: 'free', path: '/azkar', scr: 'azkar', shot: 1, who: 'всем', where: 'все страны', facts: 'Morning and evening adhkar with a counter: it picks morning or evening by itself; Arabic, transliteration and translation; counts the repeats and the days in a row.' },
-  { id: 'ramadan', ic: '🌙', n: 'Рамадан', en: 'Ramadan', kind: 'free', path: '/ramadan', scr: 'ramadan', shot: 1, who: 'всем', where: 'все страны, посты с января', facts: 'For Ramadan: a countdown to iftar for your city, a plan to finish the Quran in the month, a record of the fasts and of the days to make up later.' },
+  { id: 'ramadan', ic: '🌙', n: 'Рамадан', en: 'Ramadan', kind: 'free', path: '/ramadan', scr: 'ramadan', shot: 1, who: 'всем', where: 'все страны, до конца месяца', facts: 'For Ramadan: a countdown to iftar for your city, a plan to finish the Quran in the month, a record of the fasts and of the days to make up later.' },
   { id: 'mosques', ic: '🕍', n: 'Мечети рядом', en: 'Mosques nearby', kind: 'free', path: '/mosques', scr: 'qibla', who: 'приезжим и путешественникам', where: 'Европа, Канада', facts: 'The nearest mosques on a map, with the rating and opening hours where known, and the way there in one tap.' },
   { id: 'qibla', ic: '🧭', n: 'Кибла', en: 'Qibla', kind: 'free', path: '/qibla', scr: 'qibla', shot: 1, who: 'всем, в дороге и на работе', where: 'все страны', facts: 'The direction of the Kaaba anywhere: a compass by the phone and a map with a line to Mecca.' },
   { id: 'khutba', ic: '🎙', n: 'Перевод хутбы', en: 'Khutba translation', kind: 'free', path: '/khutba', scr: 'khutba', shot: 1, who: 'кто не понимает арабский или турецкий', where: 'Европа: мечети с чужим языком', facts: 'Live translation of the khutba in the mosque: open it, put the phone near, the text goes in your language in real time. From Arabic and Turkish. A summary after the prayer. A machine translation: it can make mistakes.' },
@@ -36,11 +36,11 @@ export const PRODUCTS = [
   { id: 'videos', ic: '🎓', n: 'Курсы', en: 'Courses', kind: 'free', path: '/courses', scr: 'courses', who: 'кто хочет учиться понемногу', where: 'все страны', facts: 'Short video courses with a task and a certificate: 5–7 lessons of 5–7 minutes. Courses about the faith are free, skills cost 1 euro.' },
   { id: 'basket', ic: '🛒', n: 'Корзина', en: 'Basket', kind: 'free', path: '/basket', scr: 'basket', shot: 1, who: 'семьям', where: 'все страны', facts: 'A shopping list with a budget: see what the till will say before you pay, take a photo of a price tag or a receipt, share one list with the family.' },
   { id: 'tests', ic: '✅', n: 'Тесты', en: 'Tests', kind: 'free', path: '/test/salah', scr: '', who: 'всем', where: 'живые чаты', facts: 'A short quiz about prayer and the Quran, a few minutes, with the result at once. There are two more: what is harder for me, and am I ready for Umrah.' },
-  { id: 'sadaqa', ic: '💚', n: 'Садака', en: 'Sadaqa', kind: 'free', path: '', scr: 'sadaqa', off: true, who: 'всем', where: 'все страны', facts: 'A private calendar of good deeds: a little sadaqa every day; nobody sees it.' },
-  { id: 'safar', ic: '✈️', n: 'Сафар', en: 'Safar', kind: 'free', path: '', scr: 'safar', off: true, who: 'путешественникам', where: 'группы о поездках', facts: 'For a trip: shortened and combined prayers for any city of the world, the qibla, the dua of a traveller.' },
-  { id: 'tasbih', ic: '🟢', n: 'Тасбих', en: 'Tasbih', kind: 'free', path: '', scr: '', off: true, who: 'всем', where: 'все страны', facts: 'A tasbih on the phone: 33, 33, 34 after the prayer, tap anywhere, it vibrates at 33, 66 and 100.' },
-  { id: 'quit', ic: '🚭', n: 'Хочу оставить', en: 'Quit a habit', kind: 'free', path: '', scr: '', off: true, who: 'кто бросает вредную привычку', where: 'тема личная, осторожно', facts: 'Leave a bad habit quietly: a counter of clean days that only you see.' },
-  { id: 'focus', ic: '⏱', n: 'Фокус-таймер', en: 'Focus timer', kind: 'free', path: '', scr: '', off: true, who: 'студентам и айтишникам', where: 'учебные и рабочие группы', facts: 'A timer for any task: 10–60 minutes or your own time.' },
+  { id: 'sadaqa', ic: '💚', n: 'Садака', en: 'Sadaqa', kind: 'free', path: '/app/?go=sadaqa', scr: 'sadaqa', who: 'всем', where: 'все страны', facts: 'A private calendar of good deeds: a little sadaqa every day; nobody sees it.' },
+  { id: 'safar', ic: '✈️', n: 'Сафар', en: 'Safar', kind: 'free', path: '/app/?go=safar', scr: 'safar', who: 'путешественникам', where: 'группы о поездках', facts: 'For a trip: shortened and combined prayers for any city of the world, the qibla, the dua of a traveller.' },
+  { id: 'tasbih', ic: '🟢', n: 'Тасбих', en: 'Tasbih', kind: 'free', path: '/app/?go=tasbih', scr: '', who: 'всем', where: 'все страны', facts: 'A tasbih on the phone: 33, 33, 34 after the prayer, tap anywhere, it vibrates at 33, 66 and 100.' },
+  { id: 'quit', ic: '🚭', n: 'Хочу оставить', en: 'Quit a habit', kind: 'free', path: '/app/?go=quit', scr: '', who: 'кто бросает вредную привычку', where: 'тема личная, осторожно', facts: 'Leave a bad habit quietly: a counter of clean days that only you see.' },
+  { id: 'focus', ic: '⏱', n: 'Фокус-таймер', en: 'Focus timer', kind: 'free', path: '/app/?go=focus', scr: '', who: 'студентам и айтишникам', where: 'учебные и рабочие группы', facts: 'A timer for any task: 10–60 minutes or your own time.' },
   { id: 'arabic', ic: '🔤', n: 'Арабский', en: 'Arabic', kind: 'premium', path: '/arabic', scr: 'arabic', shot: 1, who: 'кто хочет читать Коран', where: 'русскоязычные и англоязычные', facts: 'Learn Arabic to read the Quran and understand the prayer: a beginner course (A1) by days, 10 minutes a day; a speaker’s voice and a recording of your own; cards with words of the Quran and the prayer.' },
   { id: 'english', ic: '💬', n: 'Английский', en: 'English', kind: 'premium', path: '/english', scr: 'english', shot: 0, lang: ['ru'], who: 'русскоязычным за границей, айтишникам', where: 'русскоязычные группы', facts: 'Spoken English for Russian speakers in 30 days: 30 situations from life; say it aloud and the phone hears you; talk to an AI partner.' },
   { id: 'umrah', ic: '🕋', n: 'Умра', en: 'Umrah', kind: 'premium', path: '/umrah', scr: 'umrah', shot: 1, who: 'кто собирается в поездку', where: 'все страны', facts: 'The whole way of the Umrah: the preparation with dates before the trip, the group, documents and guides, the rites with counters on the spot. The rites and the counters are always free; what is paid is the Umrah Pass.' },
@@ -160,6 +160,8 @@ export function labelOf(g, taken = []) {
 export function linkOf(svc, lang, label) {
   const p = productOf(svc);
   const path = p?.path || '/services';
+  // no page of its own: it opens in the app itself (App.tsx, ?go=…); /services is not counted in the visits
+  if (path.startsWith('/app/')) return `${SITE_URL}${path}${lang === 'en' ? '&lang=en' : ''}&src=${label}`;
   return `${SITE_URL}${lang === 'en' ? '/en' : ''}${path}?src=${label}`;
 }
 const eurRu = (n) => `${String(n).replace('.', ',')} €`;
@@ -198,14 +200,24 @@ export function nextAt(g, posts, cfg) {
   const last = donePosts(posts, g.id)[0];
   return last ? T(last.done_at) + cfgOf(cfg).pause * DAY : 0;
 }
-/** The season of a product: Ramadan from the 20th of Rajab (early January 2027) to the end of the month. */
+/** The season of a product: Ramadan from the beginning of Rajab, two months before (Ильгиз 23.12.2026), to the end of the month. */
 export function inSeason(svc, now = Date.now()) {
   if (svc !== 'ramadan') return true;
+  const m = hijriMonth(now);
+  return !m || (m >= 7 && m <= 9);
+}
+/** The month of the Hijri calendar, 0 = not known. */
+function hijriMonth(t) {
   try {
-    const p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric' }).formatToParts(new Date(now));
-    const m = Number(p.find((x) => x.type === 'month')?.value), d = Number(p.find((x) => x.type === 'day')?.value);
-    return m === 8 || m === 9 || (m === 7 && d >= 20);
-  } catch { return true; }
+    const p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric' }).formatToParts(new Date(t));
+    return Number(p.find((x) => x.type === 'month')?.value) || 0;
+  } catch { return 0; }
+}
+/** The first day of the coming Ramadan (2027-02-08), '' when it is already here or far. */
+export function ramadanFrom(now = Date.now()) {
+  if (hijriMonth(now) === 9) return '';
+  for (let i = 1; i < 100; i++) if (hijriMonth(now + i * DAY) === 9) return new Date(now + i * DAY).toISOString().slice(0, 10);
+  return '';
 }
 /**
  * May this product be the next post of this group → '' or the reason:
@@ -215,13 +227,14 @@ export function pairStop(g, svc, posts, cfg, now = Date.now()) {
   const c = cfgOf(cfg), p = productOf(svc);
   if (!p) return 'off';
   if (p.lang && !p.lang.includes(g.lang)) return 'nofit';
-  if ((g.fit?.no || []).includes(svc)) return 'nofit';
+  if (p.kind !== 'free' && (g.fit?.no || []).includes(svc)) return 'nofit';
   if (p.kind !== 'free' && calmFor(g)) return 'paid';
   const done = donePosts(posts, g.id);
   if (done.some((x) => x.svc === svc && now - T(x.done_at) < c.again * DAY)) return 'again';
   if (p.kind !== 'free' && done.length < c.free_first) return 'free';
   if (!adOn(c, svc)) return 'off';
   if (!inSeason(svc, now)) return 'season';
+  if ((g.fit?.no || []).includes(svc)) return 'nofit'; // last: a free one he may still choose himself
   return '';
 }
 /** The products that may go next, the best first: what fits the group, what brings people, not what others get today. */

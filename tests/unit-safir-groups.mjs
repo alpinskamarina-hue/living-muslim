@@ -14,7 +14,7 @@ const PR = JSON.parse(readFileSync('src/storePrices.json', 'utf8'));
 ok(R.PRODUCTS.filter((p) => p.kind === 'premium').every((p) => PR[p.id]?.m || PR[p.id]?.once), 'every paid one has a price');
 for (const p of R.PRODUCTS.filter((x) => x.shot)) ok(existsSync(`public/safir-screens/en/${p.id}.jpg`), `the English screen of ${p.id}`);
 const vj = readFileSync('vercel.json', 'utf8');
-for (const p of R.PRODUCTS.filter((x) => x.path)) { const base = p.path.startsWith('/test') ? '/test/:k' : p.path; ok(vj.includes(`"source": "${base}`) || vj.includes(`"source":"${base}`), `page ${p.path}`); if (!p.lang) ok(vj.includes(`/en${base}`), `page /en${p.path}`); }
+for (const p of R.PRODUCTS.filter((x) => x.path && !x.path.startsWith('/app/'))) { const base = p.path.startsWith('/test') ? '/test/:k' : p.path; ok(vj.includes(`"source": "${base}`) || vj.includes(`"source":"${base}`), `page ${p.path}`); if (!p.lang) ok(vj.includes(`/en${base}`), `page /en${p.path}`); }
 
 // ---- addresses, marks, links, prices ----
 eq(R.parseGroup('https://m.facebook.com/groups/12345/posts/77/?x=1').url, 'https://www.facebook.com/groups/12345', 'fb post → group');
@@ -27,7 +27,8 @@ const l2 = R.labelOf({ plat: 'fb', name: 'Expat Muslims in Netherlands', country
 ok(l1 !== l2 && /^fb-[a-z0-9-]+$/.test(l1) && l1.length <= 60 && !BASHIR.test(l1), `label ${l1} ${l2}`);
 ok(/^tg-/.test(R.labelOf({ plat: 'tg', name: '☪️☪️', country: '', k: 'tg:abc_def' })), 'label without letters');
 eq(R.linkOf('prayer', 'en', 'fb-x'), 'https://living-muslim.app/en/prayer?src=fb-x', 'en link');
-eq(R.linkOf('tasbih', 'ru', 'tg-x'), 'https://living-muslim.app/services?src=tg-x', 'no own page');
+eq([R.linkOf('tasbih', 'ru', 'tg-x'), R.linkOf('safar', 'en', 'fb-x')], ['https://living-muslim.app/app/?go=tasbih&src=tg-x', 'https://living-muslim.app/app/?go=safar&lang=en&src=fb-x'], 'no own page: in the app');
+eq(R.PRODUCTS.filter((p) => p.kind === 'free' && (p.off || !p.path)).length, 0, 'every free service is offered');
 eq(R.priceLine('english', 'ru', PR.english, false), 'Сейчас бесплатно, потом 2,99 € в месяц.', 'price now');
 eq(R.priceLine('english', 'ru', PR.english, true), 'Стоит 2,99 € в месяц.', 'price when on');
 eq(R.priceLine('umrah', 'en', PR.umrah, false), 'It is free now, later €10 once.', 'once');
@@ -56,7 +57,8 @@ eq(R.pairStop(G(), 'english', [], {}, NOW), 'nofit', 'the English course is for 
 eq(R.pairStop(G({ fit: { no: ['zakat'] } }), 'zakat', [], {}, NOW), 'nofit', 'not for them');
 eq(R.pairStop(G(), 'halal', [], { svc: { halal: false } }, NOW), 'off', 'switched off');
 eq(R.pairStop(G({ lang: 'ru' }), 'nikah', [P(1, 'prayer', 20), P(1, 'halal', 40)], {}, NOW), 'off', 'Nikah is off by default');
-eq(R.inSeason('ramadan', Date.parse('2026-12-23')), false, 'Ramadan not in December');
+eq([R.inSeason('ramadan', Date.parse('2026-12-23')), R.inSeason('ramadan', Date.parse('2026-11-20'))], [true, false], 'Ramadan from Rajab');
+eq([R.ramadanFrom(Date.parse('2026-12-23')), R.ramadanFrom(Date.parse('2027-02-20'))], ['2027-02-08', ''], 'when it begins');
 eq(R.inSeason('ramadan', Date.parse('2027-01-10')), true, 'Ramadan in January');
 eq(R.inSeason('ramadan', NOW), false, 'after Ramadan');
 ok(R.nextAt(G(), [P(1, 'prayer', 5)], {}) === NOW + 9 * D, 'pause 14 days');
@@ -215,6 +217,11 @@ eq(r.day, R.dayKey(Date.now() + 13 * 864e5), 'in the pause: the post waits for i
 base.posts = [{ id: 1, gid: nl.id, svc: 'halal', status: 'done', done_at: new Date(Date.now() - 40 * D).toISOString(), clicks: 3, text: 'a' }, { id: 2, gid: nl.id, svc: 'prayer', status: 'done', done_at: new Date(Date.now() - 20 * D).toISOString(), clicks: 9, text: 'b' }];
 await S.grpWrite('s', client, {}, { gid: nl.id, svc: 'arabic' }); post = base.posts.find((x) => x.status === 'draft');
 ok(post.text.includes('It is free now, later €2.99 a month.'), 'the price is said');
+// a free one that Сафир finds unfit may still be chosen by him, a paid one not
+{ model = () => ({ text: 'Салям, Living Muslim', ru: '', why: 'w' }); base.groups.push({ id: 78, plat: 'fb', k: 'fb:q', name: 'q', url: 'u', status: 'in', ads: 'ok', country: 'NL', lang: 'en', fit: { no: ['tasbih', 'arabic'] }, label: 'fb-q' });
+  ok((await S.grpWrite('s', client, {}, { gid: 78, svc: 'tasbih' })).ok && (await S.grpWrite('s', client, {}, { gid: 78, svc: 'arabic' })).error === 'stop', 'his own choice of a free one');
+  ok(!R.rankFor(base.groups.at(-1), [], {}).includes('tasbih'), 'Сафир himself does not choose it');
+  base.groups = base.groups.filter((g) => g.id !== 78); base.posts = base.posts.filter((p) => p.gid !== 78); }
 // Russia: Facebook, free, calm
 { let k = 0; model = () => ({ text: k++ ? 'Салям. Я сделал Living Muslim, там видно время намаза.' : 'Салям. Попробуйте Living Muslim!', ru: '', why: 'w' });
   const f = { id: 77, plat: 'fb', k: 'fb:rus', name: 'Ислам', url: 'u', status: 'in', ads: 'ask', country: 'RU', lang: 'ru', fit: {}, label: 'fb-rus' }; base.groups.push(f); calls.length = 0;
