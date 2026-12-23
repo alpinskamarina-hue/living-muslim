@@ -69,7 +69,7 @@ ok(!R.HUDA.test('салям, худайбия и привычки'), 'no false a
 // ---- the server ----
 process.env.TREG_TOKEN = 'x'; process.env.PUSH_SECRET = '';
 const base = { cfg: {}, st: {}, groups: [], off: [], posts: [] };
-let results = {}, asked = [], page = '', model = null, saved = [], id = 100;
+let results = {}, asked = [], page = '', model = null, saved = [], id = 100, fb = () => ({}), posted = [];
 globalThis.fetch = async (url, o = {}) => {
   const J = (x) => new Response(JSON.stringify(x)); url = String(url);
   if (url.includes('/rpc/')) {
@@ -87,6 +87,8 @@ globalThis.fetch = async (url, o = {}) => {
     return J(null);
   }
   if (url.includes('treg.web.search')) { const q = JSON.parse(o.body).q; asked.push(q); return J({ status: 200, body: { output: { results: results[q] || [] } } }); }
+  if (url.includes('v1-facebook-group-posts')) { posted.push(url); return J({ success: true, posts: [{ text: 'Assalamu alaikum, where is a mosque?' }] }); }
+  if (url.includes('v1-facebook-group?')) { const u = new URL(url).searchParams.get('url'); const f = fb(u); return f ? J({ status: 200, body: { success: true, name: 'Expat Muslims', description: 'd', privacy: { label: 'Public' }, member_count: 3200, activity: { posts_last_day: 3, posts_last_month: 60 }, rules: [], ...f } }) : new Response('{}', { status: 500 }); }
   if (url.startsWith('https://t.me/')) return new Response(typeof page === 'function' ? page(url) : page);
   throw new Error(`network: ${url}`);
 };
@@ -112,6 +114,62 @@ eq([base.groups.find((g) => g.k === 'tg:muslim_nl').ads, base.groups.find((g) =>
 ok(base.off.includes('fb:badgroup') && base.off.includes('tg:some_channel'), 'refused ones are remembered');
 ok(!calls[0].messages[0].content.includes('some_channel'), 'channels are not sent to the model');
 const before = base.groups.length; base.st.q = 0; await S.grpFind('s', client); eq(base.groups.length, before, 'the second search adds nothing twice');
+
+// ---- learning (23.12.2026) ----
+{
+  const was = { ...base }, wasModel = model;
+  const f = S.fbFacts({ name: 'UMRAH &amp; HAJJ  HOTEL', description: null, privacy: { label: 'Private' }, member_count: 5, activity: { posts_last_month: 1 }, rules: [{ title: 'No spam', description: 'x' }] });
+  eq([f.name, f.desc, f.open, f.month, f.rules], ['UMRAH & HAJJ  HOTEL', '', false, 1, ['No spam: x']], 'the facts of a Facebook group');
+  eq(S.fbFacts({ success: false }), null, 'not read');
+  const R1 = (o) => { Object.assign(base, { cfg: {}, groups: [], off: [], posts: [], st: { q: 0 }, ...o }); posted = []; calls.length = 0; asked.length = 0; };
+  const url = (x) => `https://www.facebook.com/groups/${x}`;
+  results = { [qs[0][0]]: ['hotelads', 'deadone', 'closedoor', 'goodone'].map((x) => ({ title: 'DIY Umrah UK', url: url(x), snippet: 'x' })) };
+  fb = (u) => (u.includes('closedoor') ? null : u.includes('deadone') ? { activity: { posts_last_month: 1 } } : u.includes('hotel') ? { name: 'HOTEL BOOKING', rules: [{ title: 'r', description: 'Links are blocked' }] } : { name: 'Real Name' });
+  model = (n, p) => ({ groups: [...p.messages[0].content.matchAll(/^(\d+)\. \[.*?\] (\S+)/gm)].map(([, i, u]) => ({ id: +i, keep: !u.includes('hotel'), why: u.includes('hotel') ? 'одна реклама отелей' : '', name: 'DIY Umrah UK', country: 'GB', lang: 'en', speak: 'английский', care: '', about: 'о', ads: 'unknown', best: [], no: [], rank: 5 })) });
+  R1(); base.st.rules = [{ id: 'a', good: 0, t: 'Не брать турфирмы', q: [] }]; base.st.ex = [{ k: 'fb:z', name: 'Crawley', good: 1, about: 'город', why: 'живые' }];
+  await S.grpFind('s', client);
+  eq(base.groups.map((g) => g.name), ['Real Name'], 'the real name of the group, not the line of the search');
+  eq([...base.off].sort(), ['fb:deadone', 'fb:hotelads'], 'dead and refused are remembered, a group that did not open is tried again');
+  const sent = calls[0].messages[0].content;
+  ok(!sent.includes('deadone') && !sent.includes('closedoor') && sent.includes('Links are blocked') && sent.includes('where is a mosque'), 'the model reads rules and posts, only of living groups');
+  ok(!posted.some((u) => u.includes('deadone')), 'no money for the posts of a dead group');
+  ok(calls[0].system.includes('Не брать турфирмы') && calls[0].system.includes('Crawley'), 'his rules and examples are read before the search');
+  eq(Object.keys(base.st.chk), ['fb:goodone'], 'the check is kept for groups of the list only');
+  // all closed: an error, the same queries next time
+  R1(); fb = () => null; await S.grpFind('s', client); eq([base.st.q, base.st.find_err], [0, 'группы не открылись'], 'nothing opened: the turn stays');
+  // ⭐
+  fb = () => ({}); results = {}; R1({ st: { q: 0, top: ['GB', 'RU', 'FR'] } });
+  eq(S.topOf(base.st, {}), ['GB'], '⭐ only of the countries that are searched');
+  await S.grpFind('s', client); const gb = new Set(S.queries(['GB'], false).map((q) => q[0]));
+  eq([asked.length, asked.filter((q) => gb.has(q)).length, base.st.pq], [8, 6, 6], '⭐: six of eight queries'); const one = [...asked]; asked.length = 0;
+  await S.grpFind('s', client); ok(!asked.some((q) => one.includes(q)), 'the next search goes on');
+  R1({ cfg: { cc: ['GB'] }, st: { top: ['GB'] } }); await S.grpFind('s', client); eq(asked.length, 8, 'only ⭐ countries: all places are theirs');
+  R1(); await S.grpTop('s', { cc: 'DE', on: true }); await S.grpTop('s', { cc: 'RU', on: true }); eq(base.st.top, ['DE'], 'Russia never'); await S.grpTop('s', { cc: 'DE', on: false }); eq(base.st.top, [], '⭐ away');
+  // the vote
+  const G = { id: 5, plat: 'fb', k: 'fb:v', name: 'Hotel', url: url('v'), status: 'in', ads: 'ask', country: 'GB', lang: 'en', fit: {}, label: 'x', about: 'отели' };
+  R1({ groups: [{ ...G }], st: { chk: { 'fb:v': { bad: 'реклама', topic: 'отели' } } } });
+  model = (n) => (n === 'save_rule' ? { good: true, rule: 'Не брать турфирмы', queries: ['site:facebook.com/groups Muslims Leeds', 'evil', 'site:t.me мусульмане Москва чат'] } : {});
+  let v = await S.grpVote('s', client, { gid: 5, good: false, tags: ['Одна реклама'], text: 'пакистанцы продают отели' });
+  eq([v.rule.good, v.rule.t, v.rule.q, base.st.rules.length, base.st.ex[0].good], [0, 'Не брать турфирмы', [], 1, 0], 'no: a rule and an example, the button decides, not the model');
+  ok(calls[0].messages[0].content.includes('Одна реклама. пакистанцы продают отели'), 'his words reach the model');
+  calls.length = 0; v = await S.grpVote('s', client, { gid: 5, good: true }); eq([v.rule, calls.length, base.st.ex.length, base.st.chk['fb:v'].bad], [null, 0, 1, ''], 'yes without words: only the example, the last opinion counts');
+  v = await S.grpVote('s', client, { gid: 5, good: true, text: 'город' }); eq(v.rule.q, ['site:facebook.com/groups Muslims Leeds'], 'yes: more such queries, never of Russia');
+  asked.length = 0; await S.grpFind('s', client); ok(asked.includes('site:facebook.com/groups Muslims Leeds') && asked.length === 8, 'the next search asks it');
+  // the list of rules
+  const id0 = base.st.rules[0].id; await S.grpRule('s', client, { id: id0, text: 'Мои слова' }); eq([base.st.rules[0].t, base.st.rules[0].id], ['Мои слова', id0], 'his words, word for word');
+  await S.grpRule('s', client, { id: id0 }); eq(base.st.rules.some((x) => x.id === id0), false, 'a rule away'); eq((await S.grpRule('s', client, {})).error, 'ask', 'an empty rule');
+  // the list again: a reason, nothing is removed; his yes is stronger
+  R1({ groups: [{ ...G }, { ...G, id: 6, k: 'fb:w', url: url('w'), country: 'DE' }, { ...G, id: 7, k: 'fb:ru', country: 'RU' }], st: { ex: [{ k: 'fb:w', name: 'w', good: 1 }] } });
+  model = (n, p) => ({ groups: [...p.messages[0].content.matchAll(/^(\d+)\. /gm)].map(([, i]) => ({ id: +i, keep: false, why: 'урду', name: 'x', country: 'GB', lang: 'other', speak: 'урду', care: '', about: 'о', ads: 'unknown', best: [], no: [], rank: 1 })) });
+  r = await S.grpCheck('s', client); eq([r.n, r.bad, base.groups.length, base.st.chk['fb:v'].bad, base.st.chk['fb:w'].bad], [2, 1, 3, 'урду', ''], 'checked again, he decides himself');
+  model = (n, p) => (n === 'save_groups' ? { groups: [{ id: 1, keep: true, why: '', name: 'x', country: 'CA', city: '', lang: 'ru', speak: 'русский', care: '', about: 'о', ads: 'unknown', best: [], no: [], rank: 1 }] } : { text: 'Living Muslim', ru: '', why: '' });
+  r = await S.grpCheck('s', client, { gid: 6 }); eq(r.fix, [{ id: 6, patch: { country: 'CA', city: '', lang: 'ru' } }], 'a wrong country and language are told');
+  await S.grpMorning('s', client, {}); ok(!base.posts.some((p) => p.gid === 5), 'no post by itself for a group that does not fit');
+  // twice a day
+  R1({ st: { find_at: 'x', find_day: '2027-03-20', post_day: '2027-03-20' } });
+  ok(/^grp found/.test(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 14, mm: 5 })) && base.st.find_day2 === '2027-03-20', 'the second search after 14:00'); eq(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 15, mm: 5 }), '', 'and only once');
+  Object.assign(base, { cfg: {}, st: {}, groups: [], off: [], posts: [] }, was); base.groups = was.groups; base.off = was.off; model = wasModel; fb = () => ({}); r = null; asked.length = 0;
+}
 
 // 40 places a night: every query gets its share, the last ones (Telegram) too
 {
