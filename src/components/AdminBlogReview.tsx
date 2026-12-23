@@ -1,3 +1,4 @@
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useRef, useState } from 'react';
 import { useSent, sentTime, copyText } from '../sentMark';
 import { accessToken } from '../auth';
@@ -371,9 +372,9 @@ function LateCard({ a, text }: { a: Art; text: string }) {
 }
 
 export function HakimBlog() {
-  const [d, setD] = useState<BlogData | null>(null);
+  const [d, setD] = useState<BlogData | null>(() => hqPeek<BlogData>('blog'));
   const [err, setErr] = useState('');
-  useEffect(() => { loadBlog().then(setD, (e) => setErr(String(e.message))); }, []);
+  useEffect(() => { hqLoad('blog', loadBlog).then(setD, (e) => setErr(String(e.message))); }, []);
   if (err === 'nosql') return <section className="adm-box hk-box"><b>Блог</b><p className="tiny">Нужно запустить blog-approve.sql в Supabase.</p></section>;
   if (!d) return null;
   const t = d.today;

@@ -2,6 +2,7 @@
 // Rebuilt the same evening (mockup /mnt/project-files/safir-groups/v2, «Утверждаю»): two screens instead of five tabs.
 // 1. the countries with their groups and the people who came; 2. a group: the product, the post, «Скопировать и открыть
 // группу», «Опубликовал?», what was here. Сафир finds the groups every night; Ильгиз publishes himself.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useState } from 'react';
 import { AiWork } from './Prog';
 import { TeamFace } from './TeamFace';
@@ -409,10 +410,10 @@ export function advice(s: GrpState): { t: string; gid?: number; svc?: string; to
 
 /** The state of «Группы»: loaded by the room, so that the tab can show its number. */
 export function useGroups() {
-  const [s, setS] = useState<GrpState | null>(null);
+  const [s, setS] = useState<GrpState | null>(() => hqPeek<GrpState>('grp'));
   const [err, setErr] = useState('');
-  const reload = async () => { try { setS(await grpLoad()); setErr(''); } catch (e) { setErr(String((e as Error).message) === 'nosql' ? 'nosql' : 'net'); } };
-  useEffect(() => { void reload(); }, []);
+  const reload = async (force = true) => { try { setS(await hqLoad('grp', grpLoad, force)); setErr(''); } catch (e) { setErr(String((e as Error).message) === 'nosql' ? 'nosql' : 'net'); } };
+  useEffect(() => { void reload(false); }, []);
   return { s, err, reload, n: grpToday(s).n };
 }
 

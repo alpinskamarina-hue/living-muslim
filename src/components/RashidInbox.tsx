@@ -1,6 +1,7 @@
 // Tasks from Рашид in the room of the one they are for (07.12.2026, mockup /mnt/project-files/rashid/tasks approved):
 // Хаким (comes to Claude in the morning digest too), Хабар («Навыки») and Башир («Голос») with «Принять».
 import { TaskSteps } from './HandsCards';
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useRef, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { RS_DAT, RS_GEN, RS_ST, RS_TO, RS_WHERE, rashidLoad, rsAnswerable, rsFrom, rsTaskRun, rsTasksAdd, rsTasksAnswered, rsTasksFor, rsTasksPatch, type RashidState, type RsRun, type RsTask, type RsTo } from '../rashid';
@@ -86,12 +87,13 @@ export function TaskOffer({ task, from }: { task: { to: string; t: string }; fro
 /** Tasks inside the room of the one they are for. accept = «Принять» (Хабар, Башир, Мухтасиб). Since 08.12.2026 the
  * one it is for answers a task by itself: right after «Поставить», or here (once by itself, then «Ответить сейчас»). */
 export function RashidInbox({ to, accept, note, onAccept }: { to: RsTo; accept?: boolean; note?: string; onAccept?: () => void }) {
-  const [s, setS] = useState<RashidState | null>(null);
+  const [s, setS] = useState<RashidState | null>(() => hqPeek<RashidState>('rashid'));
+  const fresh = useRef(false); // the first look is the copy «Штаб» holds: nothing is asked by itself from it
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState(false);
   const tried = useRef(new Set<string>());
-  const load = () => rashidLoad(1).then(setS).catch(() => setS(null));
-  useEffect(() => { void load(); }, []);
+  const load = (force = true) => hqLoad('rashid', () => rashidLoad(8), force).then((x) => { fresh.current = true; setS(x); }).catch(() => {});
+  useEffect(() => { void load(false); }, []);
   const list = rsTasksFor(s, to);
   const answered = rsTasksAnswered(s, to);
   const ask = async (id: string, again = false) => {
@@ -104,7 +106,7 @@ export function RashidInbox({ to, accept, note, onAccept }: { to: RsTo; accept?:
   };
   // A task that came while the owner was away («Ждёт», no answer yet): the one it is for answers once by itself.
   useEffect(() => {
-    if (busy) return;
+    if (busy || !fresh.current) return;
     const x = list.find((y) => y.st === 'ok' && !y.ans && rsAnswerable(y) && !tried.current.has(y.id));
     if (!x) return;
     tried.current.add(x.id);
