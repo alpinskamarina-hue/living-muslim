@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-23',
+    t: '«Java object is gone» на Android (Chrome, /en/halal) — встроенный браузер другого приложения (Facebook, Instagram, Telegram) потерял свой мост к странице. Это не наша поломка, errlog такие строки больше не пишет.',
+  },
+  {
     at: '2026-12-22',
     t: 'team-svc-settings.sql (запущен 21.12) только правит одну проверку в lm_team_owner_call: сервер может записать в мои настройки links_idle, ship_watch, stale_prs, stale_at. Своей функции у него нет, проверять нечего.',
   },
