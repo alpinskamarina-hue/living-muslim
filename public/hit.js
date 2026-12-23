@@ -8,8 +8,8 @@
     var ls = window.localStorage, vid = ls.getItem('lm.vid');
     if (!vid) { vid = (Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/[^a-z0-9]/g, '').slice(0, 24); ls.setItem('lm.vid', vid); }
     var ref = '';
-    try { var h = document.referrer && new URL(document.referrer).hostname.replace(/^www\./, ''); if (h && h !== location.hostname) ref = h; } catch (e) {}
-    var q = new URLSearchParams(location.search), utm = q.get('utm_source') || q.get('ref') || q.get('src') || '';
+    try { var h = document.referrer && new URL(document.referrer).hostname.replace(/^www\./, ''); if (h && h !== location.hostname && !/^living-muslim\.(app|vercel\.app)$/.test(h)) ref = h; } catch (e) {}
+    var q = new URLSearchParams(location.search), utm = q.get('utm_source') || q.get('ref') || q.get('src') || (q.get('r') === 's' ? 'share' : '');
     var w = Math.min(screen.width, screen.height), device = w < 600 ? 'mobile' : w < 1000 ? 'tablet' : 'desktop';
     var sent = false, timer = null, EV = ['scroll', 'pointerdown', 'keydown', 'touchstart'];
     var send = function () {

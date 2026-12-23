@@ -184,12 +184,12 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     // A friend's shared link (?r=s, with ?f=<code> and result params like ?rs=7) shows the landing first (Ильгиз 13.12.2026:
     // «вначале появился лендинг, человек прочитал и уже туда прошёл»); its buttons carry the query on to /<svc>/app, so the
     // friend is still counted. Other app links (?pwa=1 from the installed icon, ?go=…) open the mini-app itself.
-    head = rep(head, "if (q.has('home')) return;", "var ks = []; q.forEach(function (v, k) { if (!/^(lang|home|utm_\\w+|gclid|fbclid|yclid|ref)$/.test(k)) ks.push(k); }); if (ks.length && !q.has('r')) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } return; // this landing never sends people on to the app");
+    head = rep(head, "if (q.has('home')) return;", "var ks = []; q.forEach(function (v, k) { if (!/^(lang|home|utm_\\w+|gclid|fbclid|yclid|ref|src)$/.test(k)) ks.push(k); }); if (ks.length && !q.has('r')) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } return; // this landing never sends people on to the app");
     if (l === 'en') head = rep(head, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
     // Signed in (Никах): the landing is for newcomers, people with an account go straight to the mini-app.
-    if (cfg.signedApp) head = rep(head, 'return; // this landing never sends people on to the app', "try { var au = JSON.parse(localStorage.getItem('lm.auth') || 'null'); if (au && au.access_token) { location.replace(location.pathname.replace(/\\/$/, '') + '/app'); return; } } catch (e) {} return; // newcomers stay on the landing");
+    if (cfg.signedApp) head = rep(head, 'return; // this landing never sends people on to the app', "try { var au = JSON.parse(localStorage.getItem('lm.auth') || 'null'); if (au && au.access_token) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } } catch (e) {} return; // newcomers stay on the landing");
     // Already preparing an umrah (Умра): straight back to the mini-app.
-    if (cfg.stateKey) head = rep(head, 'return; // this landing never sends people on to the app', `try { var st = JSON.parse(localStorage.getItem('qadam.v1') || 'null'); if (st && st.${cfg.stateKey}) { location.replace(location.pathname.replace(/\\/$/, '') + '/app'); return; } } catch (e) {} return; // newcomers stay on the landing`);
+    if (cfg.stateKey) head = rep(head, 'return; // this landing never sends people on to the app', `try { var st = JSON.parse(localStorage.getItem('qadam.v1') || 'null'); if (st && st.${cfg.stateKey}) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } } catch (e) {} return; // newcomers stay on the landing`);
     if (!both) head = rep(head, '</style>', '.lflags { display: none !important; }\n</style>');
     head = head.replace(/href="#/g, 'href="/#');
     let tail = land.slice(land.indexOf('<footer>'));
