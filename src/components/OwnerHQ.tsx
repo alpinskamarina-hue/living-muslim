@@ -42,8 +42,8 @@ import { ShipBadCard, StalePrCard, shipDone } from './TeamShip';
 import { MyTasks } from './MyTasks';
 import { myCount, myLoad, type MyTask } from '../myTasks';
 import { lazyNamed } from '../lazy';
-import { hqSnapGet, hqSnapPut } from '../hqCache';
-import { HqRuns, serverRuns } from './HqRuns';
+import { hqLoad, hqOn, hqPeek, hqSeed, hqSnapGet, hqSnapPut } from '../hqCache';
+import { HqRuns, claudeStep, serverRuns } from './HqRuns';
 import type { OfficeProps } from './HqOffice';
 import type { ComponentProps } from 'react';
 import { HandsApplyCard, SafirAutoOut } from './HandsCards';
@@ -93,14 +93,35 @@ interface Data {
 const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, uposts: null, kh: null, pz: null, hands: null, manual: {}, at: 0 };
 
 type Part = Partial<Omit<Data, 'at'>>;
-/** Every assistant's data, each part handed to onPart as soon as it comes (the screen does not wait for the slowest). */
-async function loadAll(onPart?: (p: Part) => void): Promise<Data> {
-  const one = <K extends keyof Part,>(k: K, p: Promise<Part[K] | null | undefined>, empty: Part[K] = null as Part[K]) =>
-    p.then((x) => x ?? empty).catch(() => empty).then((v) => { onPart?.({ [k]: v } as Part); return v as Part[K]; });
-  const [hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, muallim, rashid, mh, uposts, kh, pz, hands, manual] = await Promise.all([
-    one('hakim', hakimLoad()), one('katiba', katibaLoad()), one('blog', loadBlog()), one('fb', fbAdmin(30)), one('amin', aminLoad(7)), one('khazin', khazinLoad()), one('khabar', khabarLoad(7)), one('bashir', bashirLoad(7)), one('safir', safirLoad(14)), one('kutubi', kutubiLoad(60)), one('muallim', muallimLoad()), one('rashid', rashidLoad(8)), one('mh', mhLoad(7)), one('uposts', upostQueue()), one('kh', khLoad()), one('pz', pauseLoad()), one('hands', handsLoad(7)), one('manual', manualCounts(), {}),
-  ]);
-  const d = { hakim, katiba, blog, fb, amin, khazin, khabar, bashir, safir, kutubi, muallim, rashid, mh, uposts, kh, pz, hands, manual: manual ?? {}, at: Date.now() } as Data;
+type Key = keyof Part;
+const LOADERS: { [K in Key]-?: () => Promise<Part[K] | null | undefined> } = {
+  hakim: hakimLoad, rashid: () => rashidLoad(8), katiba: katibaLoad, blog: loadBlog, kh: khLoad, safir: () => safirLoad(14), khabar: () => khabarLoad(7), pz: pauseLoad,
+  fb: () => fbAdmin(30), amin: () => aminLoad(7), khazin: khazinLoad, bashir: () => bashirLoad(7), kutubi: () => kutubiLoad(60), muallim: muallimLoad, mh: () => mhLoad(7),
+  uposts: upostQueue, hands: () => handsLoad(7), manual: manualCounts,
+};
+/** What belongs to a room: only this is refreshed after a change in it (23.12.2026), not the whole team. */
+const PARTS: Record<AgentId, Key[]> = {
+  hakim: ['hakim'], katiba: ['katiba', 'blog', 'uposts'], fb: ['fb'], amin: ['amin'], khazin: ['khazin'], khabar: ['khabar'], bashir: ['bashir'], safir: ['safir'],
+  kutubi: ['kutubi'], muallim: ['muallim'], rashid: ['rashid'], muhtasib: ['mh', 'uposts', 'manual'], khadija: ['kh'],
+};
+
+/** Parts of the data, at most six requests at a time (thirty at once made each of them wait 4–9 s); `keys` go in order.
+ * Each part reaches the screen by hqOn as soon as it comes. A part that failed keeps what is already on the screen. */
+async function loadParts(keys: Key[], force: boolean) {
+  const rest = [...keys];
+  const next = async (): Promise<void> => {
+    const k = rest.shift();
+    if (!k) return;
+    await hqLoad<unknown>(k, LOADERS[k], force).catch(() => null);
+    return next();
+  };
+  await Promise.all(Array.from({ length: Math.min(6, rest.length) }, next));
+}
+/** Every assistant's data; `first` (the open room) goes before the others. */
+async function loadAll(first: Key[] = [], force = false): Promise<Data> {
+  await loadParts([...new Set([...first, ...(Object.keys(LOADERS) as Key[])])], force);
+  const d = { ...EMPTY, at: Date.now() } as Data;
+  for (const k of Object.keys(LOADERS) as Key[]) { const v = hqPeek(k); if (v != null) (d as unknown as Record<string, unknown>)[k] = v; }
   void hqSnapPut(d);
   return d;
 }
@@ -617,7 +638,7 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
   const [view, setView] = useState<'work' | 'tasks' | 'runs' | 'rules' | 'learn' | 'model' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : tab === 'runs' && id === 'hakim' ? 'runs' : tab === 'model' && id !== 'fb' ? 'model' : 'work');
   const tn = id === 'khadija' ? tkCounts(tkAll(d.rashid)).stuck : agentTaskCount(d.rashid, id);
   const [sheet, setSheet] = useState(false);
-  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin onChange={reload} /> : id === 'khabar' ? <AdminKhabar onChange={reload} /> : id === 'bashir' ? <AdminBashir onChange={reload} /> : id === 'safir' ? <AdminSafir onChange={reload} /> : id === 'kutubi' ? <AdminKutubi onChange={reload} /> : id === 'muallim' ? <AdminMuallim onChange={reload} /> : id === 'rashid' ? <AdminRashid onChange={reload} /> : id === 'muhtasib' ? <AdminMuhtasib onChange={reload} /> : null;
+  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin /> : id === 'khabar' ? <AdminKhabar /> : id === 'bashir' ? <AdminBashir /> : id === 'safir' ? <AdminSafir /> : id === 'kutubi' ? <AdminKutubi /> : id === 'muallim' ? <AdminMuallim /> : id === 'rashid' ? <AdminRashid /> : id === 'muhtasib' ? <AdminMuhtasib /> : null;
   return (
     <div className={`hq-room r-${id}`}>
       <div className="hq-room-h">
@@ -780,37 +801,47 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   // «Мои задачи» (17.12.2026): the list for the number on the tab; the tab itself keeps it fresh
   const [mine, setMine] = useState<MyTask[]>([]);
   useEffect(() => { myLoad().then(setMine).catch(() => {}); }, []);
-  // a reload shows each assistant's part as it comes; the first open starts from the copy on this device (src/hqCache.ts)
-  const fresh = useRef(false);
+  const [seeded, setSeeded] = useState(false); // a room opened by a link waits a moment for that copy, not for the server
+  // each assistant's part is shown as it comes; the first open starts from the copy on this device (src/hqCache.ts)
   const reload = () => {
     setLoading(true);
-    loadAll((p) => { fresh.current = true; setD((o) => ({ ...o, ...p, at: o.at || Date.now() })); }).then(setD).finally(() => setLoading(false));
+    loadAll([], true).then(setD).finally(() => setLoading(false));
   };
+  /** After a change inside a room: its own data, the tasks and the pauses. */
+  const reloadRoom = (id: AgentId) => { void loadParts([...new Set<Key>([...PARTS[id], 'pz', 'hakim', 'rashid'])], true); };
   useEffect(() => {
-    void hqSnapGet<Data>().then((s) => { if (s && !fresh.current) setD({ ...EMPTY, ...s }); });
-    reload();
-    const t = setInterval(() => { if (document.visibilityState === 'visible') loadAll().then(setD).catch(() => {}); }, 120000);
-    return () => clearInterval(t);
-  }, []);
+    const off = hqOn((k, v) => { if (k in LOADERS && v != null) setD((o) => ({ ...o, [k]: v, at: o.at || Date.now() })); });
+    void hqSnapGet<Data>().then((s) => {
+      setSeeded(true);
+      if (!s) return;
+      const { at, ...parts } = s;
+      hqSeed(parts);
+      setD((o) => { const n = { ...o, at: o.at || at } as unknown as Record<string, unknown>; for (const k of Object.keys(LOADERS)) n[k] = hqPeek(k) ?? n[k]; return n as unknown as Data; });
+    });
+    loadAll(room ? PARTS[room.id] : []).then(setD).finally(() => setLoading(false));
+    const t = setInterval(() => { if (document.visibilityState === 'visible') loadAll().then(setD).catch(() => {}); }, 300000);
+    return () => { off(); clearInterval(t); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (room) setView('team'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // «Идёт сейчас»: while a video is shot or Claude writes code, look again every 30 s (only Сафир and the tasks)
+  // «Идёт сейчас»: while a video is shot or the site is rebuilt, look again every 30 s, only at that part. A task Claude
+  // took can wait for days, the usual refresh is enough for it.
   const runs = serverRuns(d.safir, d.rashid);
-  const busy = runs.length > 0;
+  const watchSf = runs.some((r) => r.agent === 'safir' && r.key.startsWith('sf'));
+  const watchTk = tkAll(d.rashid).some((x) => claudeStep(x) === 3);
   useEffect(() => {
-    if (!busy) return undefined;
+    if (!watchSf && !watchTk) return undefined;
     const t = setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-      Promise.all([safirLoad(14).catch(() => null), rashidLoad(8).catch(() => null)]).then(([safir, rashid]) => setD((o) => ({ ...o, safir: safir ?? o.safir, rashid: rashid ?? o.rashid }))).catch(() => {});
+      if (document.visibilityState === 'visible') void loadParts([...(watchSf ? ['safir' as const] : []), ...(watchTk ? ['rashid' as const] : [])], false);
     }, 30000);
     return () => clearInterval(t);
-  }, [busy]);
+  }, [watchSf, watchTk]);
   // posts of people without the model's note: ask once per load, then show the notes
   const asked = useRef(new Set<number>());
   useEffect(() => {
     const ids = (d.uposts ?? []).filter((x) => x.status === 'review' && !x.ai && !asked.current.has(x.id)).map((x) => x.id);
     if (!ids.length) return;
     ids.forEach((i) => asked.current.add(i));
-    upostCheck().then((k) => { if (k > 0) loadAll().then(setD).catch(() => {}); }).catch(() => {});
+    upostCheck().then((k) => { if (k > 0) void loadParts(['uposts'], true); }).catch(() => {});
   }, [d.uposts]);
   const scrollTop = () => top.current?.scrollIntoView({ block: 'start' });
   const [navN, setNavN] = useState(0); // a tap on a tab starts that tab from its top (Команда → list, not an open panel)
@@ -832,7 +863,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
       </nav>
       <HqRuns server={runs} openRoom={(id, v) => openRoom(id as AgentId, v)} />
       {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} openBoard={openBoard} />}
-      {view === 'team' && (room ? <Room key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={reload} back={() => { setRoom(null); reload(); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} sub={sub} setSub={setSub} decide={n} openInbox={() => go('inbox')} />)}
+      {view === 'team' && (room ? seeded && <Room key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={() => reloadRoom(room.id)} back={() => { const id = room.id; setRoom(null); void loadParts(PARTS[id], false); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} sub={sub} setSub={setSub} decide={n} openInbox={() => go('inbox')} />)}
       {view === 'ask' && <TeamChat />}
       {view === 'mine' && <MyTasks team={tkAll(d.rashid)} reload={reload} openRoom={(id) => openRoom(id as AgentId)} onList={setMine} />}
       {view === 'manual' && (man ? (
