@@ -111,7 +111,7 @@ async function consent(pg) {
     check(await tile('Нидерланды').count() === 1 && await tile('Россия').count() === 0, 'empty: the countries he searches');
     await shot(O, '1-empty');
     await O.locator('.sfg-top button', { hasText: 'Найти ещё группы' }).click(); await O.locator('.sfg-msg', { hasText: 'Нашёл новых' }).waitFor({ timeout: 15000 }); await wait(300);
-    check(/ещё 1 из России/.test(await O.locator('.sfg-msg').innerText()), 'says that one is of Russia');
+    check(/ещё 1 из Telegram России/.test(await O.locator('.sfg-msg').innerText()), 'says that one is of Russia');
     check((await mq(`select people from safir_groups where k = 'tg:almaty_muslim'`))[0].people === 3412, 'people of Telegram are read');
     check((await mq(`select count(*)::int n from safir_groups where status = 'in'`))[0].n === 4, 'no «Берём»: at once in the list, Russia aside');
     await tile('Нидерланды').click(); await wait(200);
@@ -253,7 +253,17 @@ async function consent(pg) {
     check(await O.locator('.sfg-pick').count() === 2, 'after his yes the products open');
     await O.locator('.sfg-back').click(); await wait(200);
     await tile('Россия').click(); await wait(200);
-    check(/на паузе/.test(await O.locator('.sfg-warn').innerText()) && await O.locator('.sfg-g .go').count() === 0, 'Russia: a list without posts');
+    check(/только о бесплатных/.test(await O.locator('.sfg-warn').innerText()) && await O.locator('.sfg-g .go').count() === 0, 'Russia: Telegram is a list without posts');
+    // Facebook of Russia: free ones only, the draft stays when the group is changed
+    const [{ id: rid }] = await mq(`insert into safir_groups (plat, k, url, name, country, lang, status, label) values ('fb', 'fb:rutest', 'https://www.facebook.com/groups/rutest', 'Ислам в Татарстане', 'RU', 'ru', 'in', 'fb-rutest') returning id`);
+    await mq(`insert into safir_grp_posts (gid, svc, lang, day, text, link) values (${rid}, 'prayer', 'ru', current_date, 'Салям. Я сделал Living Muslim.', 'x')`);
+    await O.goto(BASE + '/app/?go=safir&tab=groups'); await wait(3500); await tile('Россия').click(); await wait(200); await shot(O, '10-russia');
+    await row('Татарстане').locator('.nm').click(); await wait(300);
+    check(await O.locator('.sfg-pick').count() === 1 && /только о бесплатном/.test(await O.locator('.sfg-pane').innerText()), 'Facebook of Russia: only free products');
+    await shot(O, '11-russia-group');
+    await pane('Изменить данные').click(); await wait(200); await pane('Сохранить').click(); await wait(700);
+    check((await mq(`select count(*)::int n from safir_grp_posts where gid = ${rid} and status = 'draft'`))[0].n === 1, 'its draft is not deleted by a change');
+    await mq(`delete from safir_grp_posts where gid = ${rid}`); await mq(`delete from safir_groups where id = ${rid}`); await O.goto(BASE + '/app/?go=safir&tab=groups'); await wait(3500);
 
     // add by a link, a new country, hide
     await tile('Добавить').click(); await wait(200);

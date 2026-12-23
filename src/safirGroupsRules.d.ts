@@ -12,12 +12,14 @@ export interface GrpPost {
 }
 export interface GrpCfg { pause?: number; again?: number; day_max?: number; free_first?: number; cc?: string[]; svc?: Record<string, boolean> }
 export type GrpStop = '' | 'gone' | 'ru' | 'ads_no' | 'ads' | 'ru_no' | 'ru_ask';
-export type PairStop = '' | 'nofit' | 'again' | 'free' | 'off' | 'season';
+export type PairStop = '' | 'nofit' | 'paid' | 'again' | 'free' | 'off' | 'season';
 type P = Pick<GrpPost, 'gid' | 'svc' | 'status' | 'done_at' | 'day'>;
 export const SITE_URL: string;
 export const DAY: number;
 export const GRP_PAY_ON: boolean;
-export const PAUSED: string[];
+export function onPause(g: { country: string; plat: string }): boolean;
+export function calmFor(g: { country: string; plat: string; lang: string; ru_ok?: boolean | null }): boolean;
+export const RU_WORDS: string[];
 export const CFG_DEF: Required<Omit<GrpCfg, 'svc'>>;
 export const PRODUCTS: GrpProduct[];
 export const COUNTRIES: [string, string, string, string, string[], string[]][];

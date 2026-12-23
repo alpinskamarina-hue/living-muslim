@@ -38,8 +38,10 @@ const D = 864e5, NOW = Date.parse('2027-03-20T10:00:00Z');
 const at = (d) => new Date(NOW - d * D).toISOString();
 const G = (o) => ({ id: 1, status: 'in', ads: 'ok', country: 'NL', lang: 'en', fit: {}, plat: 'fb', label: 'fb-x', rank: 50, ...o });
 const P = (gid, svc, d, o = {}) => ({ id: Math.random(), gid, svc, status: 'done', done_at: at(d), clicks: 0, ...o });
-eq(R.groupStop(G({ country: 'RU' })), 'ru', 'Russia');
-eq(R.groupStop(G({ lang: 'ru', country: '' })), 'ru_ask', 'Russian without a country: asks');
+eq([R.groupStop(G({ country: 'RU', plat: 'fb' })), R.groupStop(G({ country: 'RU', plat: 'tg' }))], ['', 'ru'], 'Russia: Facebook yes, Telegram no');
+eq([R.pairStop(G({ country: 'RU', plat: 'fb', lang: 'ru' }), 'arabic', [P(1, 'prayer', 20), P(1, 'halal', 40)], {}, NOW), R.pairStop(G({ country: 'RU', plat: 'fb', lang: 'ru' }), 'quran', [], {}, NOW)], ['paid', ''], 'Russia: only free ones');
+eq([[{ country: '' }], [{ country: '', ru_ok: true }], [{ country: 'KZ' }], [{ country: '', lang: 'en' }]].map(([x]) => R.calmFor(G({ plat: 'fb', lang: 'ru', ...x }))), [true, false, false, false], 'Russian without a country in Facebook: calm, until he says it is not Russia');
+eq(R.groupStop(G({ plat: 'tg', lang: 'ru', country: '' })), 'ru_ask', 'Russian without a country: asks');
 eq(R.groupStop(G({ lang: 'ru', country: '', ru_ok: true })), '', 'he said yes');
 eq(R.groupStop(G({ ads: 'ask' })), '', 'the yes of the admin is not needed');
 eq(R.groupStop(G({ ads: 'wait' })), 'ads', 'he asked and waits for the answer');
@@ -61,7 +63,7 @@ ok(R.nextAt(G(), [P(1, 'prayer', 5)], {}) === NOW + 9 * D, 'pause 14 days');
 const rk = R.rankFor(G({ fit: { best: ['halal', 'mosques'] } }), [], {}, { now: NOW });
 ok(rk[0] === 'halal' && rk.every(R.isFree), 'best first, only free');
 ok(R.rankFor(G({ fit: { best: ['halal', 'mosques'] } }), [], {}, { now: NOW, busy: ['halal'] })[0] !== 'halal', 'not the same service twice a day');
-eq(R.groupsDue([G(), G({ id: 2 }), G({ id: 3, country: 'RU' }), G({ id: 4 })], [P(1, 'prayer', 5), P(2, 'prayer', 30), { gid: 4, svc: 'halal', status: 'draft', day: '2027-03-20' }], {}, NOW).map((g) => g.id), [2], 'due: only the free one');
+eq(R.groupsDue([G(), G({ id: 2 }), G({ id: 3, country: 'RU', plat: 'tg' }), G({ id: 4 })], [P(1, 'prayer', 5), P(2, 'prayer', 30), { gid: 4, svc: 'halal', status: 'draft', day: '2027-03-20' }], {}, NOW).map((g) => g.id), [2], 'due: only the free one');
 eq(R.roomToday([P(1, 'prayer', 0), { gid: 2, status: 'draft', day: '2027-03-19' }, { gid: 3, status: 'draft', day: '2027-04-01' }], {}, NOW), 1, 'at most 3 a day');
 for (const s of ['Al-Huda TV', 'канал Аль-Худа', 'аль худа']) ok(R.HUDA.test(s), s);
 ok(!R.HUDA.test('салям, худайбия и привычки'), 'no false alarm');
@@ -100,7 +102,8 @@ eq(S.parseTg(TG('IT-Muslim', '1 847 members, 418 online', 'Сообщество<
 eq(S.parseTg(TG('Канал', '12 400 subscribers')).kind, 'channel', 'a channel');
 const qs = S.queries();
 ok(qs.length > 40 && new Set(qs.map((q) => q[0])).size === qs.length, 'queries do not repeat');
-ok(!qs.some(([q]) => /Russia|России|Москв/.test(q)), 'Russia is not searched');
+ok(!qs.some(([q]) => /Russia|России|Москв/.test(q)), 'Russia is not searched until he adds it');
+{ const l = S.queries(['RU'], false); ok(l.length === R.RU_WORDS.length && l.every(([q, c]) => q.startsWith('site:facebook.com/groups ') && c === 'RU'), 'Russia: only Facebook'); }
 
 results = { [qs[0][0]]: [{ title: 'Expat Muslims in Netherlands | Facebook', url: 'https://www.facebook.com/groups/expatmuslims/posts/9', snippet: '3.2K members' }, { title: 'x', url: 'https://www.facebook.com/groups/badgroup', snippet: 'war' }],
   [qs[6][0]]: [{ title: 'chat', url: 'https://t.me/muslim_nl', snippet: 's' }, { title: 'ch', url: 'https://t.me/some_channel', snippet: 's' }, { title: 'kzn', url: 'https://t.me/kazan_muslim', snippet: 's' }] };
@@ -154,7 +157,7 @@ const before = base.groups.length; base.st.q = 0; await S.grpFind('s', client); 
     await S.grpFind('s', client);
     eq(base.groups.map((g) => [g.k, g.country, g.lang, base.st.chk[g.k].bad, base.st.chk[g.k].speak]), [['fb:kyrgyz', 'KG', 'ru', '', 'киргизский, пост на русском']], 'a Kyrgyz group of Kyrgyzstan is taken'); eq(base.off.length, 2, 'the other two are not');
     model = m0; results = {}; fb = () => ({}); }
-  R1(); await S.grpTop('s', { cc: 'DE', on: true }); await S.grpTop('s', { cc: 'RU', on: true }); eq(base.st.top, ['DE'], 'Russia never'); await S.grpTop('s', { cc: 'DE', on: false }); eq(base.st.top, [], '⭐ away');
+  R1(); await S.grpTop('s', { cc: 'DE', on: true }); await S.grpTop('s', { cc: 'RU', on: true }); eq(base.st.top, ['DE', 'RU'], 'Russia too'); await S.grpTop('s', { cc: 'RU', on: false }); await S.grpTop('s', { cc: 'DE', on: false }); eq(base.st.top, [], '⭐ away');
   // the vote
   const G = { id: 5, plat: 'fb', k: 'fb:v', name: 'Hotel', url: url('v'), status: 'in', ads: 'ask', country: 'GB', lang: 'en', fit: {}, label: 'x', about: 'отели' };
   R1({ groups: [{ ...G }], st: { chk: { 'fb:v': { bad: 'реклама', topic: 'отели' } } } });
@@ -169,7 +172,7 @@ const before = base.groups.length; base.st.q = 0; await S.grpFind('s', client); 
   const id0 = base.st.rules[0].id; await S.grpRule('s', client, { id: id0, text: 'Мои слова' }); eq([base.st.rules[0].t, base.st.rules[0].id], ['Мои слова', id0], 'his words, word for word');
   await S.grpRule('s', client, { id: id0 }); eq(base.st.rules.some((x) => x.id === id0), false, 'a rule away'); eq((await S.grpRule('s', client, {})).error, 'ask', 'an empty rule');
   // the list again: a reason, nothing is removed; his yes is stronger
-  R1({ groups: [{ ...G }, { ...G, id: 6, k: 'fb:w', url: url('w'), country: 'DE' }, { ...G, id: 7, k: 'fb:ru', country: 'RU' }], st: { ex: [{ k: 'fb:w', name: 'w', good: 1 }] } });
+  R1({ groups: [{ ...G }, { ...G, id: 6, k: 'fb:w', url: url('w'), country: 'DE' }, { ...G, id: 7, k: 'tg:ru', plat: 'tg', country: 'RU' }], st: { ex: [{ k: 'fb:w', name: 'w', good: 1 }] } });
   model = (n, p) => ({ groups: [...p.messages[0].content.matchAll(/^(\d+)\. /gm)].map(([, i]) => ({ id: +i, keep: false, why: 'урду', name: 'x', country: 'GB', lang: 'other', speak: 'урду', care: '', about: 'о', ads: 'unknown', best: [], no: [], rank: 1 })) });
   r = await S.grpCheck('s', client); eq([r.n, r.bad, base.groups.length, base.st.chk['fb:v'].bad, base.st.chk['fb:w'].bad], [2, 1, 3, 'урду', ''], 'checked again, he decides himself');
   model = (n, p) => (n === 'save_groups' ? { groups: [{ id: 1, keep: true, why: '', name: 'x', country: 'CA', city: '', lang: 'ru', speak: 'русский', care: 'самореклама запрещена', about: 'о', ads: 'no', ads_why: 'x', best: [], no: [], rank: 1 }] } : { text: 'Living Muslim', ru: '', why: '' });
@@ -212,9 +215,17 @@ eq(r.day, R.dayKey(Date.now() + 13 * 864e5), 'in the pause: the post waits for i
 base.posts = [{ id: 1, gid: nl.id, svc: 'halal', status: 'done', done_at: new Date(Date.now() - 40 * D).toISOString(), clicks: 3, text: 'a' }, { id: 2, gid: nl.id, svc: 'prayer', status: 'done', done_at: new Date(Date.now() - 20 * D).toISOString(), clicks: 9, text: 'b' }];
 await S.grpWrite('s', client, {}, { gid: nl.id, svc: 'arabic' }); post = base.posts.find((x) => x.status === 'draft');
 ok(post.text.includes('It is free now, later €2.99 a month.'), 'the price is said');
-// Russia never
+// Russia: Facebook, free, calm
+{ let k = 0; model = () => ({ text: k++ ? 'Салям. Я сделал Living Muslim, там видно время намаза.' : 'Салям. Попробуйте Living Muslim!', ru: '', why: 'w' });
+  const f = { id: 77, plat: 'fb', k: 'fb:rus', name: 'Ислам', url: 'u', status: 'in', ads: 'ask', country: 'RU', lang: 'ru', fit: {}, label: 'fb-rus' }; base.groups.push(f); calls.length = 0;
+  ok(/бесплатных/.test((await S.grpWrite('s', client, {}, { gid: 77, svc: 'arabic' })).text), 'Russia: a paid one is refused');
+  await S.grpWrite('s', client, {}, { gid: 77, svc: 'prayer' }); const x = base.posts.find((p) => p.gid === 77);
+  ok(k === 2 && !S.CALLS.test(x.text) && !x.text.includes('👉') && x.text.includes('?src=fb-rus') && /only INFORMS/.test(calls[0].messages[0].content), 'Russia: a call is written again, the link stays without a pointing hand');
+  ok(!S.CALLS.test('Можно сохранить город, я открыл страницу, выбирается вручную') && S.CALLS.test('Заходите к нам'), 'only calls are caught');
+  model = () => ({ text: 'Скачайте', ru: '', why: '' }); await assert.rejects(() => S.grpFix('s', client, {}, { pid: x.id, ask: 'короче' })); n++;
+  base.groups = base.groups.filter((g) => g.id !== 77); base.posts = base.posts.filter((p) => p.gid !== 77); }
 const ru = base.groups.find((g) => g.country === 'RU'); Object.assign(ru, { status: 'in', ads: 'ok' });
-ok(/Россия/.test((await S.grpWrite('s', client, {}, { gid: ru.id })).text) && (await S.grpLetter('s', client, {}, ru.id)).error === 'stop', 'Russia: no post, no letter');
+ok(/России/.test((await S.grpWrite('s', client, {}, { gid: ru.id })).text) && (await S.grpLetter('s', client, {}, ru.id)).error === 'stop', 'Russia: no post, no letter');
 // Al-Huda TV: written again, then refused
 let t = 0; model = () => ({ text: t++ ? 'Салям, Living Muslim' : 'Я веду Al-Huda TV', ru: '', why: 'w' });
 base.posts = []; const kz = { id: 7, plat: 'tg', k: 'tg:kz', name: 'KZ', url: 'u', status: 'in', ads: 'ok', country: 'KZ', lang: 'ru', fit: {}, label: 'tg-kz' }; base.groups.push(kz);

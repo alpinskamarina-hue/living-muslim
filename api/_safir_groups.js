@@ -23,8 +23,8 @@ import { costOf } from './_aicost.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
 import {
-  CFG_DEF, HUDA, LOCAL, PAUSED, PRODUCTS, SITE_URL, countryName, countryOf, dayKey, donePosts, groupStop, groupsDue, labelOf, linkOf, nextAt,
-  pairStop, parseGroup, priceLine, productOf, rankFor, roomToday,
+  CFG_DEF, HUDA, LOCAL, PRODUCTS, RU_WORDS, SITE_URL, calmFor, countryName, countryOf, dayKey, donePosts, groupStop, groupsDue, labelOf, linkOf, nextAt,
+  onPause, pairStop, parseGroup, priceLine, productOf, rankFor, roomToday,
 } from '../src/safirGroupsRules.js';
 
 const { rpc, clip, VOICE } = _wr;
@@ -120,6 +120,7 @@ async function webSearch(q) {
 /** All the queries of his countries, Telegram and Facebook in turn, both languages. */
 export function queries(cc = CFG_DEF.cc, general = true) {
   const by = cc.map((c) => countryOf(c)).filter(Boolean).map(([code, , inRu, en, cRu, cEn]) => {
+    if (code === 'RU') return RU_WORDS.map((x) => [`site:facebook.com/groups ${x}`, code]); // no Telegram there
     const l = [
       [`site:facebook.com/groups Muslims in ${en}`, code], [`site:t.me мусульмане ${inRu} чат`, code], [`site:facebook.com/groups мусульмане ${inRu}`, code], [`site:t.me Muslims ${en} group chat`, code],
       [`site:facebook.com/groups halal food ${en} Muslims`, code], [`site:facebook.com/groups Muslim expats ${en}`, code], [`site:t.me русскоязычные мусульмане ${inRu}`, code], [`site:facebook.com/groups Muslim sisters ${en}`, code],
@@ -141,7 +142,7 @@ export function queries(cc = CFG_DEF.cc, general = true) {
   return all.flatMap((x, i) => (i % 5 === 4 && wide[Math.floor(i / 5)] ? [x, wide[Math.floor(i / 5)]] : [x]));
 }
 /** The countries he marked with ⭐ (only those that are searched). */
-export const topOf = (st = {}, cfg = {}) => (st.top || []).filter((c) => (cfg.cc || CFG_DEF.cc).includes(c) && !PAUSED.includes(c));
+export const topOf = (st = {}, cfg = {}) => (st.top || []).filter((c) => (cfg.cc || CFG_DEF.cc).includes(c));
 /** The queries that come from «Подходит»: more groups like those. */
 export const taught = (st = {}) => [...new Set((st.rules || []).filter((x) => x.good).flatMap((x) => x.q || []).filter((q) => Q_OK.test(q)))];
 
@@ -238,7 +239,7 @@ async function sortOut(client, list, { taken, own = false, st = {}, chk = {} }) 
     const country = /^[A-Z]{2}$/.test(String(g.country || '').toUpperCase()) ? String(g.country).toUpperCase() : '';
     const row = {
       plat: c.plat, k: c.k, url: c.url, name: clip(c.name || g.name, 160) || c.url.replace(/^https:\/\/(www\.)?/, ''), country, city: clip(g.city, 60), lang: g.lang === 'en' ? 'en' : 'ru',
-      ...(c.people ? { people: c.people, people_by: c.plat === 'tg' ? 'tg' : 'web' } : {}), about: clip(g.about, 300), status: PAUSED.includes(country) ? 'new' : 'in',
+      ...(c.people ? { people: c.people, people_by: c.plat === 'tg' ? 'tg' : 'web' } : {}), about: clip(g.about, 300), status: onPause({ country, plat: c.plat }) ? 'new' : 'in',
       ads: 'ask', ads_why: '', // the rules of a group are only shown to him (care): he alone decides «Туда нельзя»
       fit: { best: (g.best || []).filter((x) => IDS.includes(x)).slice(0, 6), no: (g.no || []).filter((x) => IDS.includes(x) && !(g.best || []).includes(x)) }, rank: Math.max(1, Math.min(100, Math.round(Number(g.rank) || 40))),
     };
@@ -266,7 +267,7 @@ export async function grpCheck(secret, client, { gid = 0 } = {}) {
   if (!process.env.TREG_TOKEN) return { error: 'notoken' };
   spent = 0;
   const st = d.st || {}, was = st.chk || {};
-  const mine = (d.groups || []).filter((g) => g.status !== 'no' && !PAUSED.includes(g.country) && (!gid || g.id === gid))
+  const mine = (d.groups || []).filter((g) => g.status !== 'no' && !onPause(g) && (!gid || g.id === gid))
     .sort((a, b) => Date.parse(was[a.k]?.at || 0) - Date.parse(was[b.k]?.at || 0)).slice(0, 30);
   if (!mine.length) return { ok: true, n: 0, bad: 0, fix: [] };
   const list = mine.map((g) => ({ g, plat: g.plat, k: g.k, url: g.url, title: g.name, text: '', people: g.people }));
@@ -304,12 +305,12 @@ const RULE_TOOL = {
   }, required: ['good', 'rule', 'queries'] },
 };
 async function ruleOf(client, st, cfg, content) {
-  const sys = `You help Сафир, who looks for open groups of Muslims in Facebook and Telegram where the owner, Ильгиз, tells about the free app Living Muslim (Russian and English). Ильгиз has said what he thinks. Turn it into one general rule for the next searches. Our countries: ${(cfg.cc || CFG_DEF.cc).map((c) => countryOf(c)?.[3]).filter(Boolean).join(', ')}; Russia is never searched.\nEarlier rules:\n${(st.rules || []).map((x) => `- ${x.t}`).join('\n') || '- none'}`;
+  const sys = `You help Сафир, who looks for open groups of Muslims in Facebook and Telegram where the owner, Ильгиз, tells about the free app Living Muslim (Russian and English). Ильгиз has said what he thinks. Turn it into one general rule for the next searches. Our countries: ${(cfg.cc || CFG_DEF.cc).map((c) => countryOf(c)?.[3]).filter(Boolean).join(', ')}; in Russia only Facebook, no Telegram.\nEarlier rules:\n${(st.rules || []).map((x) => `- ${x.t}`).join('\n') || '- none'}`;
   const r = await askTool(client, { task: 'safir.groups', model: SONNET, max_tokens: 900, system: sys, tools: [RULE_TOOL], messages: [{ role: 'user', content }] }, 'save_rule');
   logUsage('safir-groups', SONNET, r.usage);
   return r.content.find((x) => x.type === 'tool_use')?.input || {};
 }
-const mkRule = (o, t, from) => ({ id: Date.now().toString(36), good: o.good ? 1 : 0, t: clip(t, 200), from: clip(from, 160), at: new Date().toISOString(), q: o.good ? (o.queries || []).map((q) => String(q).trim()).filter((q) => Q_OK.test(q) && !/росси|москв|казан|russia|moscow/i.test(q)).slice(0, 6) : [] });
+const mkRule = (o, t, from) => ({ id: Date.now().toString(36), good: o.good ? 1 : 0, t: clip(t, 200), from: clip(from, 160), at: new Date().toISOString(), q: o.good ? (o.queries || []).map((q) => String(q).trim()).filter((q) => Q_OK.test(q) && !(/^site:t\.me/.test(q) && /росси|москв|казан|russia|moscow/i.test(q))).slice(0, 6) : [] });
 const MAX_RULES = 40;
 
 /** «Подходит» / «Не подходит» with his words → an example, and a rule when he said why. */
@@ -349,7 +350,7 @@ export async function grpRule(secret, client, { id = '', text = '' }) {
 
 /** ⭐ on a country: it is searched first. */
 export async function grpTop(secret, { cc, on }) {
-  if (!countryOf(cc) || PAUSED.includes(cc)) return { error: 'state' };
+  if (!countryOf(cc)) return { error: 'state' };
   const d = await load(secret);
   if (!d) return { error: 'nosql' };
   const top = (d.st?.top || []).filter((x) => x !== cc);
@@ -358,7 +359,7 @@ export async function grpTop(secret, { cc, on }) {
 }
 
 /** Found since yesterday morning. */
-const newToday = (groups) => groups.filter((g) => !PAUSED.includes(g.country) && Date.now() - Date.parse(g.created || 0) < 86400000).length;
+const newToday = (groups) => groups.filter((g) => !onPause(g) && Date.now() - Date.parse(g.created || 0) < 86400000).length;
 
 /** One search: the next queries in turn → new groups, at once in the list of their country (Ильгиз 22.12.2026: no «Берём»). */
 export async function grpFind(secret, client, { force = false } = {}) {
@@ -415,7 +416,7 @@ export async function grpFind(secret, client, { force = false } = {}) {
   const keepChk = await chkOf(secret, st, groups, kept, chk);
   await save(secret, { groups: rows, st: { chk: keepChk, ...(failed ? {} : { q: usual.next, pq: first.next, tq: mine.next }), find_at: now, find_say: '', find_err: failed ? bad : '', found: kept.length, read: cand.size, usd: +spent.toFixed(4) } });
   if (failed && force) return { error: 'search', detail: bad };
-  return { ok: true, n: kept.filter((g) => !PAUSED.includes(g.country)).length, ru: kept.filter((g) => PAUSED.includes(g.country)).length, read: cand.size };
+  return { ok: true, n: kept.filter((g) => !onPause(g)).length, ru: kept.filter(onPause).length, read: cand.size };
 }
 
 /** «Нашёл группу сам?»: his link → a group in work at once. */
@@ -443,7 +444,7 @@ export async function grpAdd(secret, client, raw) {
   if (!rows.length) return { error: 'model' };
   const r = await save(secret, { groups: rows, ...(Object.keys(chk).length ? { st: { chk: { ...(d.st?.chk || {}), ...chk } } } : {}) });
   if (!r?.groups?.length) return { error: 'off', text: 'Эту группу Сафир раньше отсеял как неподходящую. Если уверен в ней, напиши Claude.' };
-  return { ok: true, id: r.groups[0], name: rows[0].name, country: rows[0].country, paused: PAUSED.includes(rows[0].country) };
+  return { ok: true, id: r.groups[0], name: rows[0].name, country: rows[0].country, paused: onPause(rows[0]) };
 }
 
 // ---------- the texts ----------
@@ -481,23 +482,34 @@ export function cleanText(s) {
 /** The whole post as it goes to the group: the words, the price, the link. */
 export function wholePost(text, g, svc) {
   const pr = priceLine(svc, g.lang, PRICES[svc]);
-  return [cleanText(text), pr, `👉 ${linkOf(svc, g.lang, g.label).replace('https://', '')}`].filter(Boolean).join('\n\n');
+  return [cleanText(text), pr, `${calmFor(g) ? '' : '👉 '}${linkOf(svc, g.lang, g.label).replace('https://', '')}`].filter(Boolean).join('\n\n');
 }
+// Russia: a story that informs, not an advertisement (the law looks at the aim of a text, not at the price)
+const CALM_TXT = `
+The readers are in Russia, where advertising in Facebook is forbidden. So this post only INFORMS, and this is stronger than the other rules:
+- Tell calmly what you made and how it works, in the first person («я сделал», «там видно», «город выбирается вручную»). Instead of the numbered steps, one or two sentences about how it works.
+- No call to do anything: no «скачайте», «попробуйте», «переходите», «заходите», «откройте», «поделитесь», no «вам пригодится», no invitation.
+- No praise and no comparison («удобный», «лучший», «в отличие от»), do not stress that it is free, no emoji except one at the greeting.
+- The question at the end is about the life of the people, not about the app.`;
+/** The words of a call, forbidden in a calm post. */
+export const CALLS = /(?<![а-яё])(скачай|скачивай|попробуй|переходи|заходи|открой|открывай|установи|устанавливай|нажми|нажимай|жми|регистрируйся|регистрируйтесь|зарегистрируйтесь|подпишись|подпишитесь|подписывайтесь|поделись|поделитесь|пользуйся|пользуйтесь|успей|выбери|сохрани)(те)?(?![а-яё])/i;
 const whereOf = (g) => [g.city, countryName(g.country)].filter(Boolean).join(', ');
-const groupBrief = (g) => `The group: «${g.name}» (${g.plat === 'fb' ? 'Facebook' : 'Telegram'}), ${g.country ? whereOf(g) : 'no country'}${g.people ? `, ${g.people} people` : ''}. Who is there: ${g.about || 'not known, only by the name'}. Write in ${g.lang === 'en' ? 'English' : 'Russian'}.`;
+const groupBrief = (g) => `The group: «${g.name}» (${g.plat === 'fb' ? 'Facebook' : 'Telegram'}), ${g.country ? whereOf(g) : 'no country'}${g.people ? `, ${g.people} people` : ''}. Who is there: ${g.about || 'not known, only by the name'}. Write in ${g.lang === 'en' ? 'English' : 'Russian'}.${calmFor(g) ? CALM_TXT : ''}`;
 
-async function call(client, cfg, tool, content, task = 'safir.gpost') {
+async function call(client, cfg, tool, content, task = 'safir.gpost', calm = false) {
   const sys = `${VOICE(cfg)}\n\nNow you write by hand-made posts and letters for groups, not for our channel.\n${RULES_TXT}`;
-  let out = null, usd = 0;
+  let out = null, usd = 0, say = '';
   for (let i = 0; i < 2; i++) {
-    const r = await askTool(client, { task, model: SONNET, max_tokens: 2200, system: sys, tools: [tool], messages: [{ role: 'user', content: i ? `${content}\n\nYour last text named Al-Huda TV. Write it without any TV channel.` : content }] }, tool.name);
+    const r = await askTool(client, { task, model: SONNET, max_tokens: 2200, system: sys, tools: [tool], messages: [{ role: 'user', content: i ? `${content}\n\n${say}` : content }] }, tool.name);
     logUsage('safir-gpost', SONNET, r.usage);
     usd += costOf(SONNET, r.usage);
     out = r.content.find((x) => x.type === 'tool_use')?.input || null;
     if (!out?.text) throw new Error('model: no text');
-    if (!HUDA.test(`${out.text} ${out.ru || ''}`)) return { out, usd };
+    const huda = HUDA.test(`${out.text} ${out.ru || ''}`), pull = calm && out.text.match(CALLS)?.[0];
+    if (!huda && !pull) return { out, usd };
+    say = huda ? 'Your last text named Al-Huda TV. Write it without any TV channel.' : `Your last text calls people to act («${pull}»). Write it again as a calm story without any call.`;
+    if (i) throw new Error(huda ? 'model: Al-Huda TV' : 'model: a call in a calm post');
   }
-  throw new Error('model: Al-Huda TV');
 }
 
 /** Our real screen for a post: an English one for an English post, else from the library «📱 Экраны». */
@@ -526,14 +538,14 @@ The service: ${p.en} (in Russian «${p.n}»), ${p.kind === 'free' ? 'free' : 'a 
 What it can do: ${p.facts}
 ${last ? `Our last post here was ${days} days ago, about ${productOf(last.svc)?.en}. This service was not here before.` : 'It is our first post in this group: say in half a sentence who is writing (Ильгиз).'}
 ${was.length ? `\nEarlier posts in this group (do not repeat their wording):\n${was.slice(0, 2).map((x) => clip(x.text, 500)).join('\n---\n')}` : ''}${other.length ? `\nPosts about this service in other groups (yours must be different):\n${other.map((x) => clip(x.text, 500)).join('\n---\n')}` : ''}`;
-  const { out, usd } = await call(client, sfCfg, POST_TOOL, content);
+  const { out, usd } = await call(client, sfCfg, POST_TOOL, content, 'safir.gpost', calmFor(g));
   const row = { gid: g.id, svc, lang: g.lang, ...(day ? { day } : {}), text: wholePost(out.text, g, svc), ru: g.lang === 'en' ? nb(out.ru) : '', why: clip(out.why, 600), link: linkOf(svc, g.lang, g.label), shot: shotOf(svc, g.lang), cost: +usd.toFixed(5) };
   const r = await save(secret, { posts: [row] });
   return { ok: true, id: r?.posts?.[0], svc };
 }
 
-const STOP_TXT = { gone: 'Этой группы уже нет в списке.', ru: 'Россия на паузе: посты туда не готовим.', ads: 'Ты спросил админа и ждёшь ответ. Нажми «Разрешил» или «Публикуем без ответа».', ads_no: 'В этой группе реклама запрещена.', ru_ask: 'Группа на русском без страны: сначала ответь, можно ли туда писать.', ru_no: 'Ты решил не писать в эту группу.' };
-const PAIR_TXT = { nofit: 'Этот сервис не подходит людям этой группы.', again: 'Этот сервис здесь уже был, повторять рано.', off: 'Этот сервис выключен во вкладке «Наши продукты».' };
+const STOP_TXT = { gone: 'Этой группы уже нет в списке.', ru: 'В Telegram-группы России посты не готовим.', ads: 'Ты спросил админа и ждёшь ответ. Нажми «Разрешил» или «Публикуем без ответа».', ads_no: 'В этой группе реклама запрещена.', ru_ask: 'Группа на русском без страны: сначала ответь, можно ли туда писать.', ru_no: 'Ты решил не писать в эту группу.' };
+const PAIR_TXT = { paid: 'В группы России пишем только о бесплатных сервисах.', nofit: 'Этот сервис не подходит людям этой группы.', again: 'Этот сервис здесь уже был, повторять рано.', off: 'Этот сервис выключен во вкладке «Наши продукты».' };
 
 /** A post for one group now: the service he pressed, or the best one by the rules. */
 export async function grpWrite(secret, client, sf, { gid, svc = '', not = '' }) {
@@ -561,7 +573,7 @@ export async function grpLetter(secret, client, sf, gid, { again = false } = {})
   const d = await load(secret);
   if (!d) return { error: 'nosql' };
   const g = (d.groups || []).find((x) => x.id === gid);
-  if (!g || g.status === 'no' || PAUSED.includes(g.country)) return { error: 'stop', text: STOP_TXT[g ? groupStop(g) || 'gone' : 'gone'] };
+  if (!g || g.status === 'no' || onPause(g)) return { error: 'stop', text: STOP_TXT[g ? groupStop(g) || 'gone' : 'gone'] };
   if (g.letter && !again) return { ok: true };
   const best = rankFor(g, d.posts || [], d.cfg).filter((x) => productOf(x).kind === 'free').slice(0, 3);
   const content = `${groupBrief(g)}
@@ -588,7 +600,7 @@ The text now:
 ${old}
 
 Ильгиз asks to change it: «${wish}». Change only what he asks, keep the rest and the rules. Return the whole text${p ? ' without the last lines with the price and the link (the code adds them)' : ''}.`;
-  const { out, usd } = await call(client, sf.cfg || {}, post ? POST_TOOL : LETTER_TOOL, content, 'safir.fix');
+  const { out, usd } = await call(client, sf.cfg || {}, post ? POST_TOOL : LETTER_TOOL, content, 'safir.fix', Boolean(post) && calmFor(g));
   if (post) await save(secret, { pupd: [{ id: post.id, text: wholePost(out.text, g, post.svc), ru: g.lang === 'en' ? nb(out.ru) : '', add_cost: +usd.toFixed(5) }] });
   else await save(secret, { gupd: [{ id: g.id, letter: cleanText(out.text), letter_ru: g.lang === 'en' ? nb(out.ru) : '' }] });
   return { ok: true };
@@ -631,7 +643,7 @@ export async function grpMorning(secret, client, sf) {
   if (gupd.length) await save(secret, { gupd });
   const today = dayKey(Date.now());
   const ready = (d.posts || []).filter((p) => p.status === 'draft' && (p.day || '') <= today).length + n;
-  const letters = groups.filter((g) => g.status === 'in' && !PAUSED.includes(g.country) && g.ads === 'wait' && g.remind_at && Date.parse(g.remind_at) <= Date.now()).length;
+  const letters = groups.filter((g) => g.status === 'in' && !onPause(g) && g.ads === 'wait' && g.remind_at && Date.parse(g.remind_at) <= Date.now()).length;
   const fresh = newToday(groups);
   const parts = [ready && `постов: ${ready}`, letters && `админ молчит: ${letters}`, fresh && `новых групп: ${fresh}`].filter(Boolean);
   if (ready || fresh || letters) await notify(secret, 'Сафир · группы', `Готово для тебя, ${parts.join(', ')}. Открой страну, скопируй пост и вставь в группу.`, { url: '/app/?go=safir&tab=groups', agent: 'safir', kind: 'ask' }).catch(() => {});
