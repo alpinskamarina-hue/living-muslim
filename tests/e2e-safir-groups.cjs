@@ -239,7 +239,7 @@ async function consent(pg) {
 
     // Kazakhstan: forbidden by its rules; without a country: asks; Russia: a pause
     await tile('Казахстан').click(); await wait(200);
-    check(/Реклама там запрещена/.test(await row('Алматы').innerText()), 'forbidden by the rules');
+    check(!/Реклама там запрещена/.test(await row('Алматы').innerText()) && await row('Алматы').locator('.go').count() === 1, '«без рекламы» in the rules does not close the group');
     await tile('Без страны').click(); await wait(200); await row('IT-Muslim').locator('.go').click(); await wait(200);
     check(/Писать ли туда/.test(await O.locator('.sfg-warn').innerText()) && await O.locator('.sfg-pick').count() === 0, 'a Russian group without a country asks him first');
     await shot(O, '9-ru');

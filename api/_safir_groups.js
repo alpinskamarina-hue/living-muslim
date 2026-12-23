@@ -188,13 +188,11 @@ const SORT_TOOL = {
             speak: { type: 'string', description: 'the same in Russian words: «английский», «русский», «урду и бенгальский»' },
             care: { type: 'string', description: 'Russian, up to 100 characters: what its rules say about links, ads and self-promotion. Empty when nothing is said' },
             about: { type: 'string', description: 'Russian, up to 90 characters: who is there and what they talk about, only what is seen in the data' },
-            ads: { type: 'string', enum: ['no', 'unknown'], description: 'no ONLY when the description or the rules forbid every ad, any link or any other channel, or block for them. The usual Facebook rule «No promotions or spam» is NOT enough: then unknown, and care tells about it. Never guess' },
-            ads_why: { type: 'string', description: 'when ads is no: the words of the rule, short, in Russian. Else empty' },
             best: { type: 'array', items: { type: 'string', enum: IDS }, description: '3–6 of our services that help these very people most, the best first' },
             no: { type: 'array', items: { type: 'string', enum: IDS }, description: 'services that make no sense for them (a course of English for English speakers; the first steps in Islam for people who practise long ago). Usually 0–4' },
             rank: { type: 'integer', description: '1–100: how much it is worth trying first (clear Muslim community of our countries, many people, alive)' },
           },
-          required: ['id', 'why', 'keep', 'name', 'country', 'lang', 'speak', 'care', 'about', 'ads', 'best', 'no', 'rank'],
+          required: ['id', 'why', 'keep', 'name', 'country', 'lang', 'speak', 'care', 'about', 'best', 'no', 'rank'],
         },
       },
     },
@@ -234,7 +232,7 @@ async function sortOut(client, list, { taken, own = false, st = {}, chk = {} }) 
     const row = {
       plat: c.plat, k: c.k, url: c.url, name: clip(c.name || g.name, 160) || c.url.replace(/^https:\/\/(www\.)?/, ''), country, city: clip(g.city, 60), lang: g.lang === 'en' ? 'en' : 'ru',
       ...(c.people ? { people: c.people, people_by: c.plat === 'tg' ? 'tg' : 'web' } : {}), about: clip(g.about, 300), status: PAUSED.includes(country) ? 'new' : 'in',
-      ads: g.ads === 'no' ? 'no' : 'ask', ads_why: g.ads === 'no' ? clip(g.ads_why, 300) : '',
+      ads: 'ask', ads_why: '', // the rules of a group are only shown to him (care): he alone decides «Туда нельзя»
       fit: { best: (g.best || []).filter((x) => IDS.includes(x)).slice(0, 6), no: (g.no || []).filter((x) => IDS.includes(x) && !(g.best || []).includes(x)) }, rank: Math.max(1, Math.min(100, Math.round(Number(g.rank) || 40))),
     };
     row.label = labelOf(row, taken);
@@ -282,7 +280,6 @@ export async function grpCheck(secret, client, { gid = 0 } = {}) {
     const p = {};
     if (r.country && r.country !== g.country) Object.assign(p, { country: r.country, city: r.city || '' });
     if (r.lang !== g.lang) p.lang = r.lang;
-    if (r.ads === 'no' && g.ads === 'ask') Object.assign(p, { ads: 'no', ads_why: r.ads_why });
     if (Object.keys(p).length) fix.push({ id: g.id, patch: p });
   }
   await save(secret, { gupd, st: { chk: await chkOf(secret, st, d.groups || [], [], chk) } });
