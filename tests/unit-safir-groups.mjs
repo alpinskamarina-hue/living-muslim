@@ -142,9 +142,18 @@ const before = base.groups.length; base.st.q = 0; await S.grpFind('s', client); 
   fb = () => ({}); results = {}; R1({ st: { q: 0, top: ['GB', 'RU', 'FR'] } });
   eq(S.topOf(base.st, {}), ['GB'], '⭐ only of the countries that are searched');
   await S.grpFind('s', client); const gb = new Set(S.queries(['GB'], false).map((q) => q[0]));
-  eq([asked.length, asked.filter((q) => gb.has(q)).length, base.st.pq], [8, 6, 6], '⭐: six of eight queries'); const one = [...asked]; asked.length = 0;
+  eq([asked.length, asked.filter((q) => gb.has(q)).length, base.st.pq], [12, 8, 8], '⭐: eight of twelve queries'); const one = [...asked]; asked.length = 0;
   await S.grpFind('s', client); ok(!asked.some((q) => one.includes(q)), 'the next search goes on');
-  R1({ cfg: { cc: ['GB'] }, st: { top: ['GB'] } }); await S.grpFind('s', client); eq(asked.length, 8, 'only ⭐ countries: all places are theirs');
+  R1({ cfg: { cc: ['GB'] }, st: { top: ['GB'] } }); await S.grpFind('s', client); eq(asked.length, 12, 'only ⭐ countries: all places are theirs');
+  // Kazakhstan, Kyrgyzstan, Uzbekistan: found by their own words, their language fits only there, the post is in Russian
+  const loc = S.queries(['KZ', 'KG', 'UZ'], false).slice(0, 12).map((q) => q[0]);
+  ok(loc.every((q) => /^site:facebook\.com\/groups /.test(q) && /[әғқңөұүһіўҳ]|ислам|ислом|намаз|хадис|муслим|мусулман|баян/i.test(q)), 'the first queries are in the languages of the people', loc);
+  { const m0 = model; R1({ cfg: { cc: ['KG'] }, st: { top: ['KG'] } }); results = { [S.queries(['KG'], false)[0][0]]: ['kyrgyz', 'kazakhabroad', 'urdu'].map((x) => ({ title: x, url: url(x), snippet: 'x' })) };
+    fb = () => ({ name: 'Аманат инсандарым!' });
+    model = (n, p) => ({ groups: [...p.messages[0].content.matchAll(/^(\d+)\. \[.*?\] (\S+)/gm)].map(([, i, u]) => ({ id: +i, keep: true, why: '', name: 'x', country: u.includes('abroad') ? 'NL' : 'KG', lang: u.includes('urdu') ? 'other' : 'local', speak: 'киргизский', care: '', about: 'о', best: [], no: [], rank: 5 })) });
+    await S.grpFind('s', client);
+    eq(base.groups.map((g) => [g.k, g.country, g.lang, base.st.chk[g.k].bad, base.st.chk[g.k].speak]), [['fb:kyrgyz', 'KG', 'ru', '', 'киргизский, пост на русском']], 'a Kyrgyz group of Kyrgyzstan is taken'); eq(base.off.length, 2, 'the other two are not');
+    model = m0; results = {}; fb = () => ({}); }
   R1(); await S.grpTop('s', { cc: 'DE', on: true }); await S.grpTop('s', { cc: 'RU', on: true }); eq(base.st.top, ['DE'], 'Russia never'); await S.grpTop('s', { cc: 'DE', on: false }); eq(base.st.top, [], '⭐ away');
   // the vote
   const G = { id: 5, plat: 'fb', k: 'fb:v', name: 'Hotel', url: url('v'), status: 'in', ads: 'ask', country: 'GB', lang: 'en', fit: {}, label: 'x', about: 'отели' };
