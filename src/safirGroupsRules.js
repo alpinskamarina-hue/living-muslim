@@ -86,6 +86,15 @@ export const COUNTRIES = [
   ['GE', 'Грузия', 'в Грузии', 'Georgia', ['Тбилиси', 'Батуми'], ['Tbilisi']],
   ['RU', 'Россия', 'в России', 'Russia', ['Москва', 'Казань'], []],
 ];
+// Countries where Muslims write in their own language and read Russian (Ильгиз 23.12.2026: «столько групп есть в Казахстане,
+// в Кыргызстане, в Узбекистане»): such groups fit, our post there is in Russian. They are found only by words of that language:
+// «мусульмане в Кыргызстане» brings news, «Ислам дини мусулмандар» brings the groups. Checked on the live search.
+export const LOCAL = {
+  KZ: ['Ислам діні мұсылмандар', 'Мұсылман күнделігі намаз', 'уағыздар ханафи иман', 'қажылық умра Қазақстан', 'Құран хадис қазақша', 'мұсылман апа-сіңлілер', 'дұға намаз үйрену', 'жұма мүбәрәк бауырлар'],
+  KG: ['Ислам дини Кыргызстан мусулмандар', 'намаз ислам Бишкек', 'намаз үйрөнүү кыргызча', 'мусулмандар биримдиги', 'Кыргызстан аалымдары баян', 'дуба намаз ыймандуулук', 'Куран хадис кыргызча', 'ажылык умра Кыргызстан'],
+  UZ: ['Ислом дини мусулмонлар', 'Қуръон ва хадис', 'муслима опа-сингиллар', 'намоз дуо ўзбекча', 'Islom dini musulmonlar guruhi', 'умра ҳаж Ўзбекистон', 'жума муборак азизлар', 'Muslim va Muslimalar'],
+  TJ: ['дини ислом мусулмонони Тоҷикистон', 'намоз дуо тоҷикӣ', 'Қуръон ҳадис тоҷикӣ', 'мусулмонон Душанбе'],
+};
 export const countryOf = (cc) => COUNTRIES.find((c) => c[0] === cc) || null;
 export const flagOf = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🌍');
 export const countryName = (cc) => {
