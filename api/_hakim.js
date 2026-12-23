@@ -99,7 +99,7 @@ export const SQL_FNS = {
   ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', khadija: 'lm_kh_state', 'halal-hist': 'lm_halal_hist_list',
   halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', 'nikah-app': 'lm_nikah_rooms', 'store-pay': 'lm_store_mine',
   // 21.12: руки, связи, журнал запусков и доверие помощников Штаба (#371–#376).
-  'team-hands': 'lm_team_hands', 'team-links': 'lm_bashir_week', 'team-runs': 'lm_runs_get', 'team-trust': 'lm_team_acts_recent',
+  'safir-groups': 'lm_safir_grp_state', 'team-hands': 'lm_team_hands', 'team-links': 'lm_bashir_week', 'team-runs': 'lm_runs_get', 'team-trust': 'lm_team_acts_recent',
   // 15.12: Амин сам закрывает карточки, писатель Сафира.
   'amin-recheck': 'lm_amin_autoclose', 'safir-writer': 'lm_safir_wr_list', 'my-tasks': 'lm_my_tasks_get', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
   'nick-search': 'lm_circle_mates', nicks: 'lm_circle_meta', 'nikah-open': 'lm_admin_nikah_act', 'nikah-mh': 'lm_mh_nikah', 'nikah-share': 'lm_nikah_share_join',
