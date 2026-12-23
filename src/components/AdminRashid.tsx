@@ -1,5 +1,6 @@
 import { AskBlock } from './TaskAsk';
-import { tkAsking } from '../teamTasks';
+import { tkAsking, tkFromFace } from '../teamTasks';
+import type { AgentId } from '../hq';
 import { rashidAccept } from '../rashidAccept';
 import { TaskAnswer } from './RashidInbox';
 import { RS_ST, RS_TO, RS_WHERE, rsFrom, rashidCfgSet, rsPropsNew, rsReviews, rsTasksAnswer, rsTasksFor, rsTasksNew, rsTasksPatch, type RashidState, type RsCfg, type RsProp, type RsTask, type RsTo } from '../rashid';
@@ -68,13 +69,16 @@ export function RashidTasks({ s, reload, only }: { s: RashidState; reload: () =>
 }
 
 // ===== «Решить» =====
-export interface RsCard { key: string; tag: [string, string]; rank: number; node: JSX.Element }
+export interface RsCard { key: string; /** whose card it is in «Решить» (23.12.2026: not everything is Рашид's) */ agent?: AgentId; tag: [string, string]; rank: number; node: JSX.Element }
+const CARD_OF: readonly string[] = ['khadija', 'hakim', 'katiba', 'amin', 'muhtasib', 'khazin', 'khabar', 'bashir', 'safir', 'kutubi', 'muallim', 'rashid'];
+/** The assistant whose card a task is; the blog authors have no room, Катиба brings their articles. */
+const cardOf = (id: string): AgentId => (id === 'blog' ? 'katiba' : CARD_OF.includes(id) ? id as AgentId : 'rashid');
 /** What of Рашид waits for the owner: the weekly steps to confirm, his skill proposals. */
 export function rashidCards(s: RashidState | null, reload: () => void): RsCard[] {
   const asks = (s?.tasks?.list || []).filter(tkAsking);
   const out: RsCard[] = [];
   // «Ждёт тебя» (14.12.2026): questions of Claude on the team's tasks, on top of «Решить», whether Рашид is hired or not.
-  for (const x of asks) out.push({ key: `rs-q-${x.id}`, tag: [`${RS_TO[x.to] ?? x.to} · вопрос от ${x.ask?.by || 'Claude'}`, 'look'], rank: 3, node: (
+  for (const x of asks) out.push({ key: `rs-q-${x.id}`, agent: cardOf(x.to), tag: [`${RS_TO[x.to] ?? x.to} · вопрос от ${x.ask?.by || 'Claude'}`, 'look'], rank: 3, node: (
     <div className="rsd-task">
       <p className="rsd-tt">{x.t}</p>
       <AskBlock x={x} reload={reload} />
@@ -83,7 +87,7 @@ export function rashidCards(s: RashidState | null, reload: () => void): RsCard[]
   if (rsTasksNew(s).length) out.push({ key: 'rs-tasks', tag: ['задачи команде', 'look'], rank: 5, node: <><p className="tiny">{s.weeks[0]?.v?.head}</p><RashidTasks s={s} reload={reload} only="new" /></> });
   const set = async (id: string, p: Partial<RsTask>) => { try { await rsTasksPatch({ [id]: p }); } catch { alert('Не сохранилось.'); } reload(); };
   // Tasks for the owner himself: «Сделал / Позже / Не нужно».
-  for (const x of rsTasksFor(s, 'owner')) out.push({ key: `rs-o-${x.id}`, tag: ['Рашид просит тебя', 'look'], rank: 6, node: (
+  for (const x of rsTasksFor(s, 'owner')) out.push({ key: `rs-o-${x.id}`, agent: cardOf(tkFromFace(x.from) ?? 'khadija'), tag: ['просит тебя', 'look'], rank: 6, node: (
     <div className="rsd-task">
       <p className="rsd-tt">{x.t}</p>
       {x.why && <small>Зачем: {x.why}</small>}
@@ -94,7 +98,7 @@ export function rashidCards(s: RashidState | null, reload: () => void): RsCard[]
       </div>
     </div>) });
   // New rules for Хабар and Башир: they work only after «Принять».
-  for (const to of ['khabar', 'bashir'] as const) for (const x of rsTasksFor(s, to)) out.push({ key: `rs-a-${x.id}`, tag: [`Рашид → ${RS_TO[to]}у`, 'idea'], rank: 7, node: (
+  for (const to of ['khabar', 'bashir'] as const) for (const x of rsTasksFor(s, to)) out.push({ key: `rs-a-${x.id}`, agent: to, tag: [`Рашид → ${RS_TO[to]}у`, 'idea'], rank: 7, node: (
     <div className="rsd-task">
       <p className="rsd-tt">{x.t}</p>
       {x.why && <small>Зачем: {x.why}</small>}

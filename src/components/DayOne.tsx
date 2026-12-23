@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { ONE_WHY, oneSnooze, oneSnoozeN, type OneCardLike, type OneGroup } from '../dayOne';
 import { TeamFace } from './TeamFace';
 
-const NOM: Record<string, string> = { khazin: 'Хазин', fb: 'Обращения', amin: 'Амин', muhtasib: 'Мухтасиб', safir: 'Сафир', hakim: 'Хаким', bashir: 'Башир', khabar: 'Хабар', katiba: 'Марьям Катиба', muallim: 'Муаллим', rashid: 'Рашид', kutubi: 'Кутуби' };
+const NOM: Record<string, string> = { khazin: 'Хазин', fb: 'Обращения', amin: 'Амин', muhtasib: 'Мухтасиб', safir: 'Сафир', hakim: 'Хаким', bashir: 'Башир', khabar: 'Хабар', katiba: 'Марьям Катиба', muallim: 'Муаллим', rashid: 'Рашид', kutubi: 'Кутуби', khadija: 'Хадиджа' };
 const WORD: Record<string, [string, string, string]> = { fb: ['обращение', 'обращения', 'обращений'] };
 const plural = (n: number, [a, b, c]: [string, string, string]) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
 
@@ -18,7 +18,7 @@ export function DayOne<C extends OneCardLike>({ g, pos, total, render, onSkip, o
   return (
     <div className="one-box">
       <div className="one-h"><TeamFace id="khadija" size={22} /><b>Решение дня</b><span className="one-n">{pos <= total ? `${pos} из ${total}` : 'сверх плана'}</span></div>
-      <h4 className="one-q"><TeamFace id={g.agent} size={20} />{NOM[g.agent] || g.agent}: {n} {WORD[g.agent] ? plural(n, WORD[g.agent]) : n === 1 ? 'решение' : 'решения'}</h4>
+      <h4 className="one-q"><TeamFace id={g.agent} size={20} />{NOM[g.agent] || g.agent}: {n} {plural(n, WORD[g.agent] ?? ['решение', 'решения', 'решений'])}</h4>
       <p className="one-ctx">Почему сейчас: {ONE_WHY[g.agent] || 'ждёт тебя'}{g.urgent ? ', есть срочное' : ''}{n > 1 ? `, ${n} в одной пачке` : ''}. Остальное подождёт или идёт само.</p>
       {put >= 3 && <p className="one-warn">Ты откладывал это {put} раза. Может, не нужно? Тогда нажми «Не надо» в карточке, и Хадиджа больше не принесёт.</p>}
       <div className="one-cards">{shown.map((c) => <div key={c.key}>{render(c)}</div>)}</div>

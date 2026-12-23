@@ -86,7 +86,7 @@ export function tkFromFace(from?: string): string | null {
   const f = String(from || '');
   if (f === 'board' || f === 'mine' || f.startsWith('chat:')) return null;
   if (f === 'amin:mail') return 'amin';
-  if (f.endsWith(':auto') || f.endsWith(':code') || f.endsWith(':note')) return f.slice(0, -5);
+  if (f.endsWith(':auto') || f.endsWith(':code') || f.endsWith(':note') || f.endsWith(':rest')) return f.slice(0, -5);
   return 'rashid';
 }
 export const tkFrom = (from?: string) => (from === 'board' ? 'ты, с доски задач' : from === 'mine' ? 'ты, из «Моих задач»' : rsFrom(from));

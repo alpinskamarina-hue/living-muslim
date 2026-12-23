@@ -32,6 +32,7 @@ export const RS_WHERE: Record<RsTo, string> = {
 };
 const AG_GEN: Record<string, string> = { hakim: 'Хакимом', rashid: 'Рашидом', khabar: 'Хабаром', bashir: 'Баширом', katiba: 'Катибой', muhtasib: 'Мухтасибом', amin: 'Амином', khazin: 'Хазином', safir: 'Сафиром', kutubi: 'Кутуби', muallim: 'Муаллимом', khadija: 'Хадиджей', fb: '«Обращениями»' };
 const AG_FROM: Record<string, string> = { hakim: 'Хаким', rashid: 'Рашид', amin: 'Амин', fb: 'Обращения', khazin: 'Хазин', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим' };
+const AG_REST: Record<string, string> = { hakim: 'Хакима', rashid: 'Рашида', amin: 'Амина', khazin: 'Хазина', khabar: 'Хабара', bashir: 'Башира', katiba: 'Катибы', muhtasib: 'Мухтасиба', safir: 'Сафира', kutubi: 'Кутуби', muallim: 'Муаллима', blog: 'авторов блога' };
 /** Who gave a task: «Рашид», «Хаким сам», «ты, в чате с Хабаром». */
 export function rsFrom(from?: string) {
   const f = String(from || '');
@@ -39,6 +40,7 @@ export function rsFrom(from?: string) {
   if (f.endsWith(':code')) return `${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)}: нужен код`;
   if (f === 'amin:mail') return 'Амин: письмо по твоему каналу';
   if (f.endsWith(':note')) return `подсказка от ${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)}`;
+  if (f.endsWith(':rest')) return `остаток от ${AG_REST[f.slice(0, -5)] ?? f.slice(0, -5)}`;
   if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
   if (f === 'board') return 'ты, с доски задач';
   if (f === 'mine') return 'ты, из «Моих задач»';

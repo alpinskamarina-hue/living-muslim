@@ -25,6 +25,7 @@ import { kzSpend } from './_kzspend.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
 import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim, canLine } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
+import { techWork } from './_task_check.js';
 import { linkOn, links } from './_link_task.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
@@ -433,7 +434,7 @@ task_check: по каждой отправленной задаче выше —
   const toKhabar = linkOn(await links(secret).catch(() => ({})), 'rashid_khabar');
   const steps = (json.steps || []).slice(0, 5).map((x, i) => (x.to === 'khabar' && toKhabar
     ? { id: `w${a.monday}-${i}`, to: x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'ok', at: iso, sent: iso, from: 'rashid:auto' }
-    : { id: `w${a.monday}-${i}`, to: x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'new', at: iso, from: `week:${a.monday}` }));
+    : { id: `w${a.monday}-${i}`, to: x.to === 'owner' && techWork(x.t) ? 'hakim' : x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'new', at: iso, from: `week:${a.monday}` }));
   // His check of the tasks sent before: done ones by the data, a reminder once for those waiting over 7 days.
   const chk = Object.fromEntries((json.task_check || []).filter((x) => open.some((y) => y.id === x.id)).map((x) => [x.id, x]));
   let remind = 0;
