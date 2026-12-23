@@ -69,7 +69,7 @@ async function consent(pg) {
     return real(url, o);
   };
   const say = {
-    save_groups: (p) => ({ groups: [...p.matchAll(/^(\d+)\. \[.*?\] (\S+)/gm)].map(([, i, u]) => ({ id: +i, keep: !(strict && /halalr/.test(u)), why: strict && /halalr/.test(u) ? 'одна реклама ресторанов' : '', speak: /facebook/.test(u) ? 'английский' : 'русский', care: /facebook/.test(u) ? 'самореклама запрещена, сначала лучше спросить админа' : '', ads: /almaty/.test(u) ? 'no' : 'unknown', ads_why: 'Без рекламы', rank: 80, best: ['prayer', 'halal'], no: ['umrah'],
+    save_groups: (p) => ({ groups: [...p.matchAll(/^(\d+)\. \[.*?\] (\S+)/gm)].map(([, i, u]) => ({ id: +i, keep: !(strict && /halalr/.test(u)), why: strict && /halalr/.test(u) ? 'одна реклама ресторанов' : '', speak: strict && /halalr/.test(u) ? 'турецкий' : /facebook/.test(u) ? 'английский' : 'русский', care: /facebook/.test(u) ? 'самореклама запрещена, сначала лучше спросить админа' : '', ads: /almaty/.test(u) ? 'no' : 'unknown', ads_why: 'Без рекламы', rank: 80, best: ['prayer', 'halal'], no: ['umrah'],
       ...(/expat/.test(u) ? { name: 'Expat Muslims in Netherlands', country: 'NL', city: '', lang: 'en', about: 'Приезжие мусульмане в Нидерландах: жильё, работа, мечети.' } : /halalr/.test(u) ? { name: 'Halal Rotterdam', country: 'NL', city: 'Роттердам', lang: 'en', about: 'Где поесть халяль.' }
         : /almaty/.test(u) ? { name: 'x', country: 'KZ', city: 'Алматы', lang: 'ru', about: 'Чат города.' } : /kazan/.test(u) ? { name: 'x', country: 'RU', city: 'Казань', lang: 'ru', about: 'Чат.' } : { name: 'x', country: '', city: '', lang: 'ru', about: 'Айтишники-мусульмане.' }) })) }),
     save_rule: (p) => ({ good: /«Подходит»|больше/.test(p), rule: /Одна реклама/.test(p) ? 'Не брать группы, где одна реклама ресторанов и доставки' : 'Чаще искать общины приезжих в одном городе', queries: ['site:facebook.com/groups expat Muslims Utrecht'] }),
@@ -138,7 +138,8 @@ async function consent(pg) {
     await O.locator('.sfg-in button', { hasText: 'Перепроверить все' }).click(); await O.locator('.sfg-msg', { hasText: 'Проверил' }).waitFor(); await wait(300);
     check(/Не подходят: 1/.test(await O.locator('.sfg-msg').innerText()), 'checked by the rules'); await shot(O, '2d-rules');
     await O.locator('.sfg-back').click(); await wait(200);
-    check(/Советую убрать: одна реклама/.test(await row('Halal Rotterdam').innerText()), 'the reason in the list'); await shot(O, '2e-bad');
+    check(/Советую убрать: одна реклама/.test(await row('Halal Rotterdam').innerText()), 'the reason in the list');
+    check(/язык: турецкий/.test(await row('Halal Rotterdam').innerText()) && /по-английски/.test(await row('Expat Muslims').innerText()), 'the language Сафир saw'); await shot(O, '2e-bad');
     // no, with words: away, a rule
     await row('Halal Rotterdam').locator('.go').click(); await wait(200); await pane('👎 Не подходит').click(); await O.locator('.sfg-tags button', { hasText: 'Одна реклама' }).click(); await wait(100); await shot(O, '2f-no');
     await pane('Убрать и запомнить').click(); await O.locator('.sfg-les').waitFor(); await wait(400); await shot(O, '2g-lesson');

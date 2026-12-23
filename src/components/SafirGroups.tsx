@@ -421,7 +421,7 @@ function Home({ c, cc, setCc, open, find, finding, settings, rules }: { c: Ctx; 
         const stop = groupStop(g), d = draftOf(s, g.id), rv = reviewOf(s, g);
         return (
           <div key={g.id} className={`sfg-g${stop && stop !== 'ru_ask' ? ' off' : ''}`}>
-            <button type="button" className="nm" onClick={() => open(g)}><Pf p={g.plat} /><span><b>{g.name}</b>{bad(g) ? <em className="no">не подходит?</em> : isNew(s, g) && <em>новая</em>}<small>{line(g)}</small><small>{[g.city, g.people ? `${nf(g.people)} чел.` : '', g.lang === 'en' ? 'по-английски' : 'по-русски'].filter(Boolean).join(' · ')}</small></span></button>
+            <button type="button" className="nm" onClick={() => open(g)}><Pf p={g.plat} /><span><b>{g.name}</b>{bad(g) ? <em className="no">не подходит?</em> : isNew(s, g) && <em>новая</em>}<small>{line(g)}</small><small>{[g.city, g.people ? `${nf(g.people)} чел.` : '', spoken(s, g)].filter(Boolean).join(' · ')}</small></span></button>
             {(g.clicks > 0 || donePosts(s.posts, g.id).length > 0) && <span className="n"><b>{nf(g.clicks)}</b>{plural(g.clicks, 'переход', 'перехода', 'переходов')}</span>}
             {(!stop || stop === 'ru_ask') && <button type="button" className={`go${bad(g) && !rv ? ' wait' : rv ? (reviewDue(rv) ? ' ready' : ' wait') : d ? ' ready' : ''}`} onClick={() => open(g)}>{bad(g) && !rv ? 'Посмотреть' : rv ? (reviewDue(rv) ? 'Проверить' : 'Рассматривают') : d && asked.includes(d.id) ? 'Отметить' : d ? 'Пост готов' : 'Выбрать пост'}</button>}
           </div>); })}
@@ -500,6 +500,12 @@ export function advice(s: GrpState): { t: string; gid?: number; svc?: string; to
   const [id, o] = top;
   const g = s.groups.find((x) => !groupStop(x) && !pairStop(x, id, s.posts, s.cfg) && !s.posts.some((p) => p.gid === x.id && p.status === 'draft'));
   return { t: `Лучше всего заходит «${svcN(id)}»: в среднем ${nf(Math.round(o.c / o.n))} ${plural(Math.round(o.c / o.n), 'переход', 'перехода', 'переходов')} с поста.${g ? ` Попробовать в «${g.name}»?` : ''}`, top: id, ...(g ? { gid: g.id, svc: id } : {}) };
+}
+
+/** The language of the group as Сафир saw it: he may have opened it and found neither Russian nor English. */
+export function spoken(s: GrpState, g: GrpState['groups'][number]) {
+  const l = s.st.chk?.[g.k]?.speak;
+  return l && !/русск|англ/i.test(l) ? `язык: ${l}` : g.lang === 'en' ? 'по-английски' : 'по-русски';
 }
 
 /** The state of «Группы»: loaded by the room, so that the tab can show its number. */
