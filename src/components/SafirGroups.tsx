@@ -505,6 +505,7 @@ export function advice(s: GrpState): { t: string; gid?: number; svc?: string; to
 /** The language of the group as Сафир saw it: he may have opened it and found neither Russian nor English. */
 export function spoken(s: GrpState, g: GrpState['groups'][number]) {
   const l = s.st.chk?.[g.k]?.speak;
+  if (l && /, пост на русском$/.test(l)) return `язык: ${l}`;
   return l && !/русск|англ/i.test(l) ? `язык: ${l}` : g.lang === 'en' ? 'по-английски' : 'по-русски';
 }
 
