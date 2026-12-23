@@ -142,7 +142,7 @@ export const topOf = (st = {}, cfg = {}) => (st.top || []).filter((c) => (cfg.cc
 /** The queries that come from «Подходит»: more groups like those. */
 export const taught = (st = {}) => [...new Set((st.rules || []).filter((x) => x.good).flatMap((x) => x.q || []).filter((q) => Q_OK.test(q)))];
 
-const ent = (s) => String(s || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&#0?39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => { try { return String.fromCodePoint(+n); } catch { return ''; } }).replace(/&amp;/g, '&').trim();
+const ent = (s) => String(s || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&#0?39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#(x[\da-f]+|\d+);/gi, (_, n) => { try { return String.fromCodePoint(Number(/^x/i.test(n) ? `0${n}` : n)); } catch { return ''; } }).replace(/&amp;/g, '&').trim();
 /** The public page of a Telegram group: its name, people, description. kind: group (members) | channel (subscribers) | other. */
 export function parseTg(html) {
   const pick = (cls) => ent((html.match(new RegExp(`<div class="${cls}[^"]*"[^>]*>([\\s\\S]*?)</div>`)) || [])[1]);

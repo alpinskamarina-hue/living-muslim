@@ -121,6 +121,7 @@ const before = base.groups.length; base.st.q = 0; await S.grpFind('s', client); 
   const f = S.fbFacts({ name: 'UMRAH &amp; HAJJ  HOTEL', description: null, privacy: { label: 'Private' }, member_count: 5, activity: { posts_last_month: 1 }, rules: [{ title: 'No spam', description: 'x' }] });
   eq([f.name, f.desc, f.open, f.month, f.rules], ['UMRAH & HAJJ  HOTEL', '', false, 1, ['No spam: x']], 'the facts of a Facebook group');
   eq(S.fbFacts({ success: false }), null, 'not read');
+  eq(S.fbFacts({ name: 'Muslims in Canada &#x1f1e8;&#x1F1E6; &#x9b9;&#39;' }).name, 'Muslims in Canada 🇨🇦 হ\'', 'letters written as codes');
   const R1 = (o) => { Object.assign(base, { cfg: {}, groups: [], off: [], posts: [], st: { q: 0 }, ...o }); posted = []; calls.length = 0; asked.length = 0; };
   const url = (x) => `https://www.facebook.com/groups/${x}`;
   results = { [qs[0][0]]: ['hotelads', 'deadone', 'closedoor', 'goodone'].map((x) => ({ title: 'DIY Umrah UK', url: url(x), snippet: 'x' })) };
