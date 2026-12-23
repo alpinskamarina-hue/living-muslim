@@ -205,8 +205,14 @@ async function consent(pg) {
     check(await was.count() === 1 && await was.isDisabled(), 'the same product can not be chosen again');
     check(/Следующий лучше с/.test(await O.locator('.sfg-pane').innerText()), 'the pause is advised');
 
-    // people who came by the link of the group: next to the group and the country
-    await mq(`insert into visits(vid, page, utm) select 'visitor00' || i, 'app', $1 from generate_series(1, 7) i`, [lab]);
+    // people who came by the link of the group: next to the group and the country. The way public/hit.js writes them: the
+    // links lead to the pages of the services, and each of these pages must be counted (supabase/visits-svc.sql).
+    const { PRODUCTS } = await import(require('path').join(__dirname, '..', 'src', 'safirGroupsRules.js'));
+    const pages = PRODUCTS.filter((p) => p.path).map((p) => p.path.slice(1).replace('/', '-'));
+    const hit = (vid, page, utm) => mq(`select lm_hit2($1, $2, '', $3, 'GB', 'London', 'mobile', 'en', 'living-muslim.app', '')`, [vid, page, utm]);
+    for (const [i, pg] of pages.entries()) await hit(`svcpage${10 + i}`, pg, 'fb-svc-check');
+    check((await mq(`select count(distinct page)::int n from visits where utm = 'fb-svc-check'`))[0].n === pages.length, `the page of every service is counted (${pages.length})`);
+    await hit('visitor001', 'halal', ''); for (let i = 1; i <= 7; i++) await hit(`visitor00${i}`, 'halal', lab);
     await mq(`insert into usage(vid, day, sec, act) select 'visitor00' || i, (now() at time zone 'utc')::date, 'today', 'open' from generate_series(1, 3) i`);
     await room();
     check(/7\s*переходов/.test(await row('Expat').innerText()) && /7 переходов/.test(await tile('Нидерланды').innerText()), 'the visits at the group and at the country');
