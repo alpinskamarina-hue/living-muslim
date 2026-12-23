@@ -19,11 +19,15 @@ begin
     select distinct v.vid from visits v where v.day >= d0 and not exists (select 1 from visits_other o where o.vid = v.vid and o.why = 'me')),
   u as materialized (select u.vid, u.day, u.sec, u.act from usage u join p using (vid)),
   mark as (select distinct on (v.vid) v.vid, lower(v.utm) m from visits v join p using (vid) where v.utm <> '' order by v.vid, v.first_at),
-  site as (select distinct on (v.vid) v.vid, lower(v.ref) r from visits v join p using (vid) where v.ref <> '' order by v.vid, v.first_at),
+  -- our own addresses, the return from the Google sign-in and the webmaster tools are not a source
+  site as (select distinct on (v.vid) v.vid, lower(v.ref) r from visits v join p using (vid)
+    where v.ref <> '' and v.ref !~* '^living-muslim\.' and v.ref !~* '-habibi9\.vercel\.app$' and lower(v.ref) not in ('accounts.google.com', 'webmaster.yandex.ru', 'search.google.com') order by v.vid, v.first_at),
   page1 as (select distinct on (v.vid) v.vid, v.page from visits v join p using (vid) order by v.vid, v.first_at),
   src as materialized (
     select p.vid, k.kind, case k.kind when 'none' then '' when 'friends' then '' when 'blog' then '' when 'threads' then ''
-        when 'search' then s.r when 'social' then coalesce(m.m, s.r) when 'site' then s.r else m.m end key
+        when 'search' then s.r when 'social' then (select case when x ~ '^(fb|(.+\.)?facebook(\.com)?)$' then 'Facebook' when x ~ '^(ig|(.+\.)?instagram(\.com)?)$' then 'Instagram'
+          when x ~ '^(tg|telegram|t\.me|org\.telegram.*)$' then 'Telegram' when x ~ '^(yt|youtu\.be|(.+\.)?youtube(\.com)?)$' then 'YouTube' when x in ('x', 'twitter', 'twitter.com', 'x.com', 't.co') then 'X' else x end
+          from (select coalesce(m.m, s.r) x) z) when 'site' then s.r else m.m end key
     from p left join mark m using (vid) left join site s using (vid) left join page1 f using (vid)
     cross join lateral (select case
       when m.m is not null then case
