@@ -49,7 +49,7 @@ async function consent(pg) {
   process.env.TREG_TOKEN = 'x';
   const real = globalThis.fetch;
   const TG = (n, x, d) => `<div class="tgme_page_title" dir="auto"><span dir="auto">${n}</span></div><div class="tgme_page_extra">${x}</div><div class="tgme_page_description" dir="auto">${d}</div>`;
-  let asked = 0;
+  let asked = 0, strict = false;
   globalThis.fetch = async (url, o = {}) => {
     url = String(url); const J = (x) => new Response(JSON.stringify(x));
     if (url.includes('/rest/v1/rpc/')) {
@@ -63,13 +63,16 @@ async function consent(pg) {
       { title: 'Halal Rotterdam | Facebook', url: 'https://www.facebook.com/groups/halalrotterdam/', snippet: '3.4K members' },
       { title: 'IT-мусульмане', url: 'https://t.me/it_muslim', snippet: 'чат' },
       { title: 'Казань', url: 'https://t.me/kazan_muslim', snippet: 'чат' }] } } });
+    if (url.includes('v1-facebook-group-posts')) return J({ posts: [{ text: 'Assalamu alaikum, which mosque is near Utrecht?' }] });
+    if (url.includes('v1-facebook-group?')) { const h = url.includes('halalrotterdam'); return J({ name: h ? 'Halal Rotterdam' : 'Expat Muslims in Netherlands', description: 'Muslims in the Netherlands', privacy: { label: h ? 'Private' : 'Public' }, member_count: h ? 3400 : 12000, activity: { posts_last_day: 6, posts_last_month: 140 }, rules: [{ title: 'No promotions or spam', description: '' }] }); }
     if (url.startsWith('https://t.me/')) return new Response(url.includes('almaty') ? TG('Мусульмане Алматы', '3 412 members, 80 online', 'Без рекламы') : url.includes('kazan') ? TG('Мусульмане Казани', '900 members', '') : TG('IT-Muslim', '1 847 members, 418 online', 'Сообщество'));
     return real(url, o);
   };
   const say = {
-    save_groups: (p) => ({ groups: [...p.matchAll(/^(\d+)\. \[.*?\] (\S+)/gm)].map(([, i, u]) => ({ id: +i, keep: true, ads: /almaty/.test(u) ? 'no' : 'unknown', ads_why: 'Без рекламы', rank: 80, best: ['prayer', 'halal'], no: ['umrah'],
+    save_groups: (p) => ({ groups: [...p.matchAll(/^(\d+)\. \[.*?\] (\S+)/gm)].map(([, i, u]) => ({ id: +i, keep: !(strict && /halalr/.test(u)), why: strict && /halalr/.test(u) ? 'одна реклама ресторанов' : '', speak: /facebook/.test(u) ? 'английский' : 'русский', care: /facebook/.test(u) ? 'самореклама запрещена, сначала лучше спросить админа' : '', ads: /almaty/.test(u) ? 'no' : 'unknown', ads_why: 'Без рекламы', rank: 80, best: ['prayer', 'halal'], no: ['umrah'],
       ...(/expat/.test(u) ? { name: 'Expat Muslims in Netherlands', country: 'NL', city: '', lang: 'en', about: 'Приезжие мусульмане в Нидерландах: жильё, работа, мечети.' } : /halalr/.test(u) ? { name: 'Halal Rotterdam', country: 'NL', city: 'Роттердам', lang: 'en', about: 'Где поесть халяль.' }
         : /almaty/.test(u) ? { name: 'x', country: 'KZ', city: 'Алматы', lang: 'ru', about: 'Чат города.' } : /kazan/.test(u) ? { name: 'x', country: 'RU', city: 'Казань', lang: 'ru', about: 'Чат.' } : { name: 'x', country: '', city: '', lang: 'ru', about: 'Айтишники-мусульмане.' }) })) }),
+    save_rule: (p) => ({ good: /«Подходит»|больше/.test(p), rule: /Одна реклама/.test(p) ? 'Не брать группы, где одна реклама ресторанов и доставки' : 'Чаще искать общины приезжих в одном городе', queries: ['site:facebook.com/groups expat Muslims Utrecht'] }),
     save_letter: () => ({ text: 'Assalamu alaikum! I am Ilgiz, I build Living Muslim. May I share one short post about free prayer times in your group? No links in comments, only one post.', ru: 'Ассаляму алейкум! Я Ильгиз, делаю Living Muslim. Можно один короткий пост о бесплатном времени намаза?' }),
     save_post: (p) => ({ text: 'Assalamu alaikum, brothers and sisters 🌙\n\nI moved cities three times and every time I had to work out the prayer times again. So I made a simple page: choose your city and see today’s prayers and the whole month.\n\nHow to use it:\n1. Open the page and type your city\n2. Choose your madhhab for Asr\n3. Save it to your phone screen\n\nNo sign-up, no ads.\n\nWhat is the hardest part of praying on time at your work?', ru: 'Ассаляму алейкум, братья и сёстры 🌙\n\nЯ сделал простую страницу с временем намаза.', why: 'В группе много приезжих, им нужно время намаза в новом городе.' }),
   };
@@ -114,6 +117,34 @@ async function consent(pg) {
     await tile('Нидерланды').click(); await wait(200);
     check(await O.locator('.sfg-g').count() === 2 && /новая/.test(await row('Expat').innerText()), 'the country shows its groups, marked as new');
     await shot(O, '2-country');
+    // what Сафир saw there; «Подходит» with a comment → a rule; ⭐
+    check(!/не проверен/.test(await O.locator('.sfg-in').innerText()), 'found groups are checked already');
+    await O.locator('.sfg-star button').click(); await wait(700);
+    check(/⭐/.test(await O.locator('.sfg-cc button').first().innerText()) && /В приоритете/.test(await O.locator('.sfg-star').innerText()), '⭐: the country is first');
+    await row('Expat').locator('.go').click(); await wait(300);
+    check(/английский/.test(await O.locator('.sfg-chk').innerText()) && /6 постов за сутки/.test(await O.locator('.sfg-chk').innerText()) && /самореклама/.test(await O.locator('.sfg-chk').innerText()), 'the card: language, life, rules');
+    await shot(O, '2b-check');
+    await pane('👍 Подходит').click(); await wait(150);
+    await O.locator('.sfg-tags button', { hasText: 'Живое общение' }).click(); await O.locator('.sfg-vote textarea').fill('приезжие, живут в одном городе'); await shot(O, '2c-yes');
+    await pane('Запомнить').click(); await O.locator('.sfg-les').waitFor(); await wait(400);
+    check(/Чаще искать общины/.test(await O.locator('.sfg-les').innerText()) && /Ты отметил: подходит/.test(await O.locator('.sfg-pane').innerText()), 'yes: «Сафир понял так»');
+    await O.locator('.sfg-les button', { hasText: 'Поправить' }).click(); await O.locator('.sfg-les textarea').fill('Чаще искать приезжих'); await O.locator('.sfg-les button', { hasText: 'Сохранить' }).click(); await wait(800);
+    check(/Чаще искать приезжих/.test(await O.locator('.sfg-les p').innerText()), 'his words instead'); await O.locator('.sfg-les button', { hasText: 'Верно' }).click(); await wait(200);
+    check(await O.locator('.sfg-les').count() === 0, 'the lesson closes');
+    await O.locator('.sfg-back').click(); await wait(200);
+    // the whole list again: one does not fit, nothing is removed
+    strict = true; await O.locator('.sfg-top button', { hasText: 'Правила поиска' }).click(); await wait(200);
+    check(await O.locator('.sfg-rule').count() === 5, 'the rules: his one and four from the start');
+    await O.locator('.sfg-in button', { hasText: 'Перепроверить все' }).click(); await O.locator('.sfg-msg', { hasText: 'Проверил' }).waitFor(); await wait(300);
+    check(/Не подходят: 1/.test(await O.locator('.sfg-msg').innerText()), 'checked by the rules'); await shot(O, '2d-rules');
+    await O.locator('.sfg-back').click(); await wait(200);
+    check(/Советую убрать: одна реклама/.test(await row('Halal Rotterdam').innerText()), 'the reason in the list'); await shot(O, '2e-bad');
+    // no, with words: away, a rule
+    await row('Halal Rotterdam').locator('.go').click(); await wait(200); await pane('👎 Не подходит').click(); await O.locator('.sfg-tags button', { hasText: 'Одна реклама' }).click(); await wait(100); await shot(O, '2f-no');
+    await pane('Убрать и запомнить').click(); await O.locator('.sfg-les').waitFor(); await wait(400); await shot(O, '2g-lesson');
+    check(await row('Halal Rotterdam').count() === 0 && /Не брать группы/.test(await O.locator('.sfg-les').innerText()), 'no: away and a rule');
+    await O.locator('.sfg-les button', { hasText: 'Верно' }).click(); await O.locator('.sfg-msg', { hasText: 'Проверил' }).waitFor(); strict = false;
+    await mq(`update safir_groups set status = 'in' where k = 'fb:halalrotterdam'`);
     // a group the first version left as «new»: works the same
     await mq(`update safir_groups set status = 'new' where k = 'fb:expatmuslimsnl'`); await room();
     await row('Expat').locator('.go').click(); await wait(300);
@@ -241,8 +272,9 @@ async function consent(pg) {
     await tile('Нидерланды').click(); await wait(300);
     check(await wide(O), 'phone, the countries: nothing sticks out'); await O.screenshot({ path: OUT + 'p1.png', fullPage: true });
     await row('Expat').locator('.go').click(); await wait(300); await O.locator('.sfg-pick button', { hasText: 'Коран' }).click(); await wait(1800);
-    check(await wide(O), 'phone, the group: nothing sticks out'); await O.screenshot({ path: OUT + 'p2.png', fullPage: true });
-    await O.locator('.sfg-back').click(); await O.locator('.sfg-top button', { hasText: 'Настройки' }).click(); await wait(300);
+    await pane('Изменить').first().click(); await wait(100); await pane('👎 Не подходит').click(); await wait(150); check(await wide(O), 'phone, the group and the form: nothing sticks out'); await O.screenshot({ path: OUT + 'p2.png', fullPage: true });
+    await O.locator('.sfg-back').click(); await O.locator('.sfg-top button', { hasText: 'Правила поиска' }).click(); await wait(300); check(await wide(O), 'phone, the rules'); await O.screenshot({ path: OUT + 'p4.png', fullPage: true }); await O.locator('.sfg-back').click();
+    await O.locator('.sfg-top button', { hasText: 'Настройки' }).click(); await wait(300);
     check(await wide(O), 'phone, the settings: nothing sticks out'); await O.screenshot({ path: OUT + 'p3.png', fullPage: true });
     await O.setViewportSize({ width: 1280, height: 900 }); await room(); await O.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await shot(O, 'd1'); await row('Expat').locator('.go').click(); await wait(300); await shot(O, 'd2');

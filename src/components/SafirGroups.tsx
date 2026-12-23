@@ -7,7 +7,7 @@ import { AiWork } from './Prog';
 import { TeamFace } from './TeamFace';
 import { errText } from './SafirPost';
 import { META, FREE_NOW, PAY_ON, priceLabel } from '../svcStore';
-import { grpCfg, grpLoad, grpOp, grpPost, grpSet, grpToday, reviewDue, reviewNote, reviewOf, type GrpState } from '../safirGroups';
+import { grpCfg, grpLoad, grpOp, grpPost, grpSet, grpToday, reviewDue, reviewNote, reviewOf, type GrpRule, type GrpState } from '../safirGroups';
 import {
   CFG_DEF, COUNTRIES, DAY, PAUSED, PRODUCTS, adOn, countryName, donePosts, flagOf, groupStop, inSeason, nextAt, pairStop, productOf, rankFor,
   type GrpPost, type GrpRow,
@@ -76,6 +76,7 @@ interface Ctx {
   s: GrpState; reload: () => Promise<void>; busy: string; say: (t: string) => void;
   set: (g: GrpRow, patch: Parameters<typeof grpSet>[1]) => Promise<boolean>;
   write: (g: GrpRow, svc?: string) => Promise<void>; letter: (g: GrpRow, again?: boolean) => Promise<void>;
+  check: (g?: GrpRow) => Promise<void>; vote: (g: GrpRow, good: boolean, tags: string[], text: string) => Promise<boolean>;
 }
 
 /** The posts he copied and did not mark yet: kept on the device, so the question waits also after a reload. */
@@ -190,6 +191,85 @@ function GroupEdit({ g, c, onClose }: { g: GrpRow; c: Ctx; onClose: () => void }
   );
 }
 
+// ---------- does the group fit: what Сафир saw there and what Ильгиз thinks ----------
+const WHY_NO = ['Другой язык', 'Не та страна', 'Одна реклама', 'Мёртвая', 'Не о мусульманах'];
+const WHY_YES = ['Наш язык', 'Живое общение', 'Нужные люди', 'Хорошая страна'];
+function Fit({ g, c }: { g: GrpRow; c: Ctx }) {
+  const k = c.s.st.chk?.[g.k], ex = c.s.st.ex?.find((x) => x.k === g.k);
+  const [form, setForm] = useState<'' | 'yes' | 'no'>('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [t, setT] = useState('');
+  const [again, setAgain] = useState(false);
+  const busy = c.busy === `v${g.id}`;
+  const start = (x: 'yes' | 'no') => { setForm(x); setTags([]); setT(''); };
+  const send = async (good: boolean, plain = false) => { if (await c.vote(g, good, plain ? [] : tags, plain ? '' : t.trim())) { setForm(''); setAgain(false); } };
+  const live = k ? [k.people ? `${nf(k.people)} ${plural(k.people, 'человек', 'человека', 'человек')}` : '', k.day ? `${nf(k.day)} ${plural(k.day, 'пост', 'поста', 'постов')} за сутки` : k.month != null ? `${nf(k.month)} ${plural(k.month, 'пост', 'поста', 'постов')} за месяц` : ''].filter(Boolean).join(', ') : '';
+  const line = (ok: boolean, a: string, b: string) => (b ? <div><i>{ok ? '✅' : '⚠️'}</i><span>{a}</span><b>{b}</b></div> : null);
+  return (
+    <>
+      {c.busy === `k${g.id}` ? <AiWork steps={['Открываю группу', 'Смотрю, кто там и о чём пишут']} now={1} typical="обычно до 40 с" />
+        : k ? <div className={`sfg-chk${k.bad ? ' bad' : ''}`}>
+          {k.bad && <p><b>Советую убрать:</b> {k.bad}</p>}
+          {line(true, 'Страна', g.country ? [g.city, countryName(g.country)].filter(Boolean).join(', ') : 'не привязана к стране')}
+          {line(/русск|англ/i.test(k.speak), 'Язык', k.speak)}{line(!/почти не пишут/.test(k.bad), 'Живая ли', live)}{line(!k.bad || /почти не пишут/.test(k.bad), 'О чём пишут', k.topic)}{line(false, 'Правила', k.care)}
+          {!k.open && <small>Группа закрытая: посты видны только участникам, сужу по описанию и правилам.</small>}
+        </div>
+          : <p className="sfg-no">Эту группу Сафир ещё не открывал. <button type="button" className="sfg-lk" disabled={!!c.busy} onClick={() => void c.check(g)}>Открыть и проверить</button></p>}
+      {ex && !again ? <p className="sfg-no">{ex.good ? '👍 Ты отметил: подходит' : '👎 Ты отметил: не подходит'}, {dm(ex.at)}. <button type="button" className="sfg-lk" onClick={() => setAgain(true)}>Изменить</button></p>
+        : busy ? <AiWork steps={['Читаю твой отзыв', 'Записываю правило']} now={1} typical="обычно до 15 с" />
+          : !form ? <div className="sfg-vote"><div><b>Эта группа подходит?</b><small>Твой ответ учит Сафира</small></div><button type="button" className="g" onClick={() => start('yes')}>👍 Подходит</button><button type="button" onClick={() => start('no')}>👎 Не подходит</button></div>
+            : <div className={`sfg-vote form${form === 'no' ? ' no' : ''}`}>
+              <b>{form === 'no' ? 'Почему не подходит?' : 'Чем она хороша?'}</b>
+              <div className="sfg-tags">{(form === 'no' ? WHY_NO : WHY_YES).map((x) => <button key={x} type="button" aria-pressed={tags.includes(x)} onClick={() => setTags(tags.includes(x) ? tags.filter((y) => y !== x) : [...tags, x])}>{x}</button>)}</div>
+              <textarea className="sfg-own" rows={2} maxLength={500} value={t} onChange={(e) => setT(e.target.value)} aria-label="Комментарий для Сафира" placeholder={form === 'no' ? 'Напиши своими словами, например: одни турфирмы, по-английски никто не пишет' : 'Напиши своими словами, например: живут в одном городе, спокойно общаются'} />
+              <div className="sfg-btns"><button type="button" className="p" disabled={!tags.length && !t.trim()} onClick={() => void send(form === 'yes')}>{form === 'no' ? 'Убрать и запомнить' : 'Запомнить'}</button><button type="button" onClick={() => void send(form === 'yes', true)}>{form === 'no' ? 'Просто убрать' : 'Без комментария'}</button><button type="button" onClick={() => setForm('')}>Отмена</button></div>
+            </div>}
+    </>
+  );
+}
+
+/** A rule in words: right after his comment («Сафир понял так») and in the list. */
+function RuleEdit({ x, c, done }: { x: GrpRule | null; c: Ctx; done: (r?: GrpRule) => void }) {
+  const [t, setT] = useState(x?.t || '');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    const r = await grpOp<{ rule?: GrpRule }>('grp_rule', { id: x?.id || '', text: t.trim() }).catch(() => ({ error: 'net', text: NET_ERR, rule: undefined }));
+    setBusy(false);
+    if (r.error) { c.say(opErr(r)); return; }
+    await c.reload(); done(r.rule);
+  };
+  return <div className="sfg-re"><textarea className="sfg-own" rows={2} maxLength={200} value={t} onChange={(e) => setT(e.target.value)} aria-label="Правило" placeholder="Например: больше групп для сестёр" /><div className="sfg-btns"><button type="button" className="p" disabled={busy || !t.trim()} onClick={() => void save()}>{busy ? 'Записываю…' : 'Сохранить'}</button><button type="button" disabled={busy} onClick={() => done()}>Отмена</button></div></div>;
+}
+function Lesson({ x, c, close, set }: { x: GrpRule; c: Ctx; close: () => void; set: (r: GrpRule) => void }) {
+  const [ed, setEd] = useState(false);
+  return (
+    <div className="sfg-les" role="status"><b>Сафир понял так:</b>
+      {ed ? <RuleEdit x={x} c={c} done={(r) => { setEd(false); if (r) set(r); }} /> : <><p>{x.t}</p><div className="sfg-btns"><button type="button" className="g" onClick={() => { close(); if (!x.good) void c.check(); }}>Верно</button><button type="button" onClick={() => setEd(true)}>Поправить</button></div>
+        {!x.good && <small>После «Верно» перепроверю по этому правилу группы, которые уже в списке.</small>}</>}
+    </div>
+  );
+}
+function Rules({ c, back }: { c: Ctx; back: () => void }) {
+  const [ed, setEd] = useState<string | null>(null);
+  const l = [...(c.s.st.rules || [])].reverse();
+  const ex = c.s.st.ex || [], yes = ex.filter((x) => x.good).length;
+  const away = async (x: GrpRule) => { if (!confirm(`Убрать правило «${x.t}»?`)) return; const r = await grpOp('grp_rule', { id: x.id }).catch(() => ({ error: 'net', text: NET_ERR })); if (r.error) c.say(opErr(r)); else { c.say('Убрал правило.'); await c.reload(); } };
+  return (
+    <div className="sfg-in">
+      <button type="button" className="sfg-back" onClick={back}>‹ К странам</button>
+      <div className="sfg-top"><h3>Чему научился Сафир</h3><span><button type="button" className="sfg-lk" onClick={() => setEd('')}>＋ Добавить правило</button></span></div>
+      {ed === '' && <RuleEdit x={null} c={c} done={(r) => { setEd(null); if (r) c.say('Запомнил. Учту в следующем поиске.'); }} />}
+      <div className="sfg-gl">
+        {l.map((x) => (ed === x.id ? <RuleEdit key={x.id} x={x} c={c} done={() => setEd(null)} /> : <div key={x.id} className="sfg-rule"><i>{x.good ? '👍' : '👎'}</i><div>{x.t}<small>{x.from ? `из отзыва о «${x.from}», ` : 'ты написал сам, '}{dm(x.at)}</small></div><button type="button" className="sfg-lk" onClick={() => setEd(x.id)}>Поправить</button><button type="button" className="sfg-lk" onClick={() => void away(x)}>Убрать</button></div>))}
+        {['Пишут не по-русски и не по-английски', 'Одна реклама: турфирмы, магазины, услуги', 'Почти никто не пишет', 'Политика, вражда, крайние взгляды'].map((x) => <div key={x} className="sfg-rule"><i>👎</i><div>{x}<small>не беру, стоит с самого начала</small></div></div>)}
+      </div>
+      <p className="sfg-no">Сафир читает эти правила перед каждым поиском{ex.length ? `, вместе с твоими отзывами: подходит ${yes}, не подходит ${ex.length - yes}` : ''}.</p>
+      <div className="sfg-btns"><button type="button" disabled={!!c.busy} onClick={() => void c.check()}>Перепроверить все группы</button></div>
+    </div>
+  );
+}
+
 function Group({ g, c, back }: { g: GrpRow; c: Ctx; back: () => void }) {
   const { s } = c;
   const p = draftOf(s, g.id);
@@ -231,6 +311,7 @@ function Group({ g, c, back }: { g: GrpRow; c: Ctx; back: () => void }) {
     <div className="sfg-pane">
       <button type="button" className="sfg-back" onClick={back}>‹ {g.country ? countryName(g.country) : 'Без страны'}</button>
       <div className="sfg-gh"><Pf p={g.plat} /><b>{g.name}</b>{open}</div>
+      {!ask && !rev && stop !== 'ru' && <Fit g={g} c={c} />}
       {ask && p && <div className="sfg-ask">
         {fail ? <><div><b>Что случилось?</b></div><button type="button" onClick={async () => { forget(); if (await c.set(g, { ads: 'no', ads_why: 'реклама запрещена' })) c.say('Понял, эту группу больше не предлагаю.'); }}>Там нельзя рекламу</button><button type="button" onClick={forget}>Попробую позже</button></>
           : <><div><b>Опубликовал в этой группе?</b><small>Отметь, и я начну считать переходы</small></div><button type="button" className="g" disabled={wait} onClick={() => void publish()}>Да, опубликовал</button><button type="button" disabled={wait} onClick={() => void publish(true)}>На рассмотрении</button><button type="button" onClick={() => setFail(true)}>Не получилось</button></>}
@@ -287,7 +368,7 @@ function AddBox({ c, added }: { c: Ctx; added: (id: number, cc: string) => void 
   return <form className="sfg-add" onSubmit={(e) => { e.preventDefault(); void go(); }}><input value={u} onChange={(e) => setU(e.target.value)} maxLength={300} placeholder="Ссылка на группу" aria-label="Ссылка на группу" inputMode="url" /><button type="submit" disabled={busy || !u.trim()}>{busy ? 'Смотрю…' : 'Добавить'}</button></form>;
 }
 
-function Home({ c, cc, setCc, open, find, finding, settings }: { c: Ctx; cc: string; setCc: (x: string) => void; open: (g: GrpRow) => void; find: () => void; finding: boolean; settings: () => void }) {
+function Home({ c, cc, setCc, open, find, finding, settings, rules }: { c: Ctx; cc: string; setCc: (x: string) => void; open: (g: GrpRow) => void; find: () => void; finding: boolean; settings: () => void; rules: () => void }) {
   const { s } = c;
   const [add, setAdd] = useState(false);
   const cfgCc = s.cfg.cc ?? CFG_DEF.cc;
@@ -295,9 +376,13 @@ function Home({ c, cc, setCc, open, find, finding, settings }: { c: Ctx; cc: str
   const tiles = tilesOf(s);
   const wrote = (gs: GrpRow[]) => gs.some((g) => s.posts.some((p) => p.gid === g.id && p.status === 'done'));
   const setCountries = async (l: string[], t: string) => { const r = await grpCfg({ cc: l }).catch(() => null); if (!r) { c.say(NET_ERR); return; } c.say(t); await c.reload(); };
+  const top = topOf(s);
+  const star = async (x: string) => { const on = !top.includes(x); const r = await grpOp('grp_top', { cc: x, on }).catch(() => ({ error: 'net', text: NET_ERR })); if (r.error) { c.say(opErr(r)); return; } c.say(on ? `${countryName(x)} теперь в приоритете: здесь ищу в первую очередь.` : `${countryName(x)}: ищу в обычном порядке.`); await c.reload(); };
+  const blind = s.groups.filter((g) => !PAUSED.includes(g.country) && !s.st.chk?.[g.k]).length;
   const asked = copied();
   // what to do first: copied and not marked, a post that is ready, the rest by how good the group is
-  const w = (g: GrpRow) => { const d = draftOf(s, g.id); const st = groupStop(g); const rv = reviewOf(s, g); return st && st !== 'ru_ask' ? -1 : rv ? (reviewDue(rv) ? 3 : 1) : d && asked.includes(d.id) ? 3 : d ? 2 : g.clicks ? 1 : 0; };
+  const bad = (g: GrpRow) => s.st.chk?.[g.k]?.bad || '';
+  const w = (g: GrpRow) => { if (bad(g) && !reviewOf(s, g)) return -1; const d = draftOf(s, g.id); const st = groupStop(g); const rv = reviewOf(s, g); return st && st !== 'ru_ask' ? -1 : rv ? (reviewDue(rv) ? 3 : 1) : d && asked.includes(d.id) ? 3 : d ? 2 : g.clicks ? 1 : 0; };
   const rows = of(cc).sort((a, b) => w(b) - w(a) || b.clicks - a.clicks || b.rank - a.rank);
   const paused = PAUSED.includes(cc);
   const month = s.posts.filter((p) => p.status === 'done' && Date.parse(p.done_at!) > Date.now() - 30 * DAY && !s.groups.some((g) => reviewOf(s, g)?.id === p.id)).length;
@@ -311,32 +396,36 @@ function Home({ c, cc, setCc, open, find, finding, settings }: { c: Ctx; cc: str
     if (d && asked.includes(d.id)) return `Пост про «${svcN(d.svc)}» скопирован. Опубликовал?`;
     const rv = reviewOf(s, g);
     if (rv) return `${productOf(rv.svc)?.ic || ''} ${svcN(rv.svc)}: ${rv.clicks > 0 ? 'похоже, пост вышел' : `админ рассматривает с ${dm(rv.done_at!)}`}`;
+    if (bad(g)) return `Советую убрать: ${bad(g)}`;
     if (last) return `Прошлый пост: ${productOf(last.svc)?.ic || ''} ${svcN(last.svc)}, ${dm(last.done_at!)}`;
     return `${g.about ? `${g.about.replace(/\.$/, '')}. ` : ''}Ещё не публиковали`;
   };
   return (
     <div className="sfg-in">
-      <div className="sfg-top"><h3>Группы по странам</h3><span><button type="button" className="sfg-lk" disabled={finding} onClick={find}>{finding ? 'Ищу, около минуты…' : '🔎 Найти ещё группы'}</button><button type="button" className="sfg-lk" onClick={settings}>⚙ Настройки</button></span></div>
+      <div className="sfg-top"><h3>Группы по странам</h3><span><button type="button" className="sfg-lk" disabled={finding} onClick={find}>{finding ? 'Ищу, около минуты…' : '🔎 Найти ещё группы'}</button><button type="button" className="sfg-lk" onClick={rules}>🎓 Правила поиска</button><button type="button" className="sfg-lk" onClick={settings}>⚙ Настройки</button></span></div>
       {month > 0 && <p className="sfg-no">За 30 дней: {month} {plural(month, 'пост', 'поста', 'постов')}, {nf(sum('clicks'))} {plural(sum('clicks'), 'переход', 'перехода', 'переходов')}, открыли приложение {nf(sum('opened'))}.{adv.svc || adv.top ? ` ${adv.t}` : ''}</p>}
       <div className="sfg-cc">
         {tiles.map((x) => { const l = of(x), n = l.reduce((k, g) => k + g.clicks, 0); return (
-          <button key={x || '-'} type="button" aria-pressed={cc === x && !add} onClick={() => { setCc(x); setAdd(false); }}><i>{x ? flagOf(x) : '🌍'}</i><b>{x === 'GB' ? 'Британия' : x ? countryName(x) : 'Без страны'}</b>
-            <small>{l.length ? `${l.length} ${plural(l.length, 'группа', 'группы', 'групп')}` : 'пока нет групп'}</small><small>{PAUSED.includes(x) ? 'на паузе' : n ? `${nf(n)} ${plural(n, 'переход', 'перехода', 'переходов')}` : l.length ? (wrote(l) ? '0 переходов' : 'ещё не писали') : 'ищу каждую ночь'}</small></button>); })}
+          <button key={x || '-'} type="button" aria-pressed={cc === x && !add} onClick={() => { setCc(x); setAdd(false); }}><i>{x ? flagOf(x) : '🌍'}{top.includes(x) && <span aria-label="приоритет"> ⭐</span>}</i><b>{x === 'GB' ? 'Британия' : x ? countryName(x) : 'Без страны'}</b>
+            <small>{l.length ? `${l.length} ${plural(l.length, 'группа', 'группы', 'групп')}` : 'пока нет групп'}</small><small>{PAUSED.includes(x) ? 'на паузе' : n ? `${nf(n)} ${plural(n, 'переход', 'перехода', 'переходов')}` : l.length ? (wrote(l) ? '0 переходов' : 'ещё не писали') : 'ищу 2 раза в день'}</small></button>); })}
         <button type="button" className="add" aria-pressed={add} onClick={() => setAdd(!add)}><i>＋</i><b>Добавить</b><small>страну или свою ссылку</small></button>
       </div>
+      {c.busy === 'k0' ? <AiWork steps={['Открываю каждую группу', 'Проверяю по правилам']} now={1} typical="обычно до минуты" />
+        : blind > 0 && <div className="sfg-vote"><div><b>{blind} {plural(blind, 'группа ещё не проверена', 'группы ещё не проверены', 'групп ещё не проверены')}</b><small>Сафир откроет их и скажет, какие не подходят</small></div><button type="button" disabled={!!c.busy} onClick={() => void c.check()}>Проверить сейчас</button></div>}
+      {!add && !!cc && cfgCc.includes(cc) && !paused && <div className="sfg-star"><button type="button" aria-pressed={top.includes(cc)} onClick={() => void star(cc)}>{top.includes(cc) ? '⭐ В приоритете' : '☆ Сделать приоритетной'}</button><small>{top.includes(cc) ? 'Сафир ищет здесь в первую очередь' : top.length ? `Сейчас в приоритете: ${top.map(countryName).join(', ')}` : 'В приоритетных странах Сафир ищет в первую очередь'}</small></div>}
       {add && <div className="sfg-other"><small>Нашёл группу сам? Вставь ссылку, Сафир разберёт её:</small><AddBox c={c} added={(id, x) => { setAdd(false); setCc(x); const g = id ? { id } as GrpRow : null; if (g) open(g); }} />
-        <small>В каких странах искать каждую ночь:</small><div className="kt-chips">{COUNTRIES.filter(([x]) => !PAUSED.includes(x)).map(([x, n]) => { const on = cfgCc.includes(x); return <button key={x} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => { if (on && cfgCc.length === 1) return; void setCountries(on ? cfgCc.filter((y) => y !== x) : [...cfgCc, x], on ? `${n}: больше не ищу.` : `${n}: добавил, поищу этой ночью.`); }}>{flagOf(x)} {n}</button>; })}</div></div>}
+        <small>В каких странах искать:</small><div className="kt-chips">{COUNTRIES.filter(([x]) => !PAUSED.includes(x)).map(([x, n]) => { const on = cfgCc.includes(x); return <button key={x} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => { if (on && cfgCc.length === 1) return; void setCountries(on ? cfgCc.filter((y) => y !== x) : [...cfgCc, x], on ? `${n}: больше не ищу.` : `${n}: добавил, поищу в следующий раз.`); }}>{flagOf(x)} {n}</button>; })}</div></div>}
       {!add && paused && <div className="sfg-warn">Россия на паузе: группы собираем в список, посты туда не готовим.</div>}
       {!add && <div className="sfg-gl">{rows.map((g) => {
         const stop = groupStop(g), d = draftOf(s, g.id), rv = reviewOf(s, g);
         return (
           <div key={g.id} className={`sfg-g${stop && stop !== 'ru_ask' ? ' off' : ''}`}>
-            <button type="button" className="nm" onClick={() => open(g)}><Pf p={g.plat} /><span><b>{g.name}</b>{isNew(s, g) && <em>новая</em>}<small>{line(g)}</small><small>{[g.city, g.people ? `${nf(g.people)} чел.` : '', g.lang === 'en' ? 'по-английски' : 'по-русски'].filter(Boolean).join(' · ')}</small></span></button>
+            <button type="button" className="nm" onClick={() => open(g)}><Pf p={g.plat} /><span><b>{g.name}</b>{bad(g) ? <em className="no">не подходит?</em> : isNew(s, g) && <em>новая</em>}<small>{line(g)}</small><small>{[g.city, g.people ? `${nf(g.people)} чел.` : '', g.lang === 'en' ? 'по-английски' : 'по-русски'].filter(Boolean).join(' · ')}</small></span></button>
             {(g.clicks > 0 || donePosts(s.posts, g.id).length > 0) && <span className="n"><b>{nf(g.clicks)}</b>{plural(g.clicks, 'переход', 'перехода', 'переходов')}</span>}
-            {(!stop || stop === 'ru_ask') && <button type="button" className={`go${rv ? (reviewDue(rv) ? ' ready' : ' wait') : d ? ' ready' : ''}`} onClick={() => open(g)}>{rv ? (reviewDue(rv) ? 'Проверить' : 'Рассматривают') : d && asked.includes(d.id) ? 'Отметить' : d ? 'Пост готов' : 'Выбрать пост'}</button>}
+            {(!stop || stop === 'ru_ask') && <button type="button" className={`go${bad(g) && !rv ? ' wait' : rv ? (reviewDue(rv) ? ' ready' : ' wait') : d ? ' ready' : ''}`} onClick={() => open(g)}>{bad(g) && !rv ? 'Посмотреть' : rv ? (reviewDue(rv) ? 'Проверить' : 'Рассматривают') : d && asked.includes(d.id) ? 'Отметить' : d ? 'Пост готов' : 'Выбрать пост'}</button>}
           </div>); })}
-        {!rows.length && <p className="hq-empty">{s.groups.length ? 'Здесь пока нет групп. Сафир ищет каждую ночь.' : 'Групп пока нет. Нажми «Найти ещё группы», и Сафир поищет прямо сейчас.'}</p>}</div>}
-      {s.st.find_at && <p className="sfg-no">Сафир ищет новые группы каждую ночь. Последний поиск {dm(s.st.find_at)}: {s.st.find_err ? 'не получился' : `просмотрел ${nf(s.st.read || 0)}, подошло ${nf(s.st.found || 0)}`}.</p>}
+        {!rows.length && <p className="hq-empty">{s.groups.length ? 'Здесь пока нет групп. Сафир ищет дважды в день.' : 'Групп пока нет. Нажми «Найти ещё группы», и Сафир поищет прямо сейчас.'}</p>}</div>}
+      {s.st.find_at && <p className="sfg-no">Сафир ищет новые группы дважды в день. Последний поиск {dm(s.st.find_at)}: {s.st.find_err ? 'не получился' : `просмотрел ${nf(s.st.read || 0)}, подошло ${nf(s.st.found || 0)}`}.</p>}
     </div>
   );
 }
@@ -389,8 +478,13 @@ function Settings({ c, back }: { c: Ctx; back: () => void }) {
   );
 }
 
-/** The countries on the screen: with groups first, then those Сафир searches, Russia last. */
+/** The countries on the screen: his ⭐ ones first, then with groups, then those Сафир searches, Russia last. */
+const topOf = (s: GrpState) => (s.st.top || []).filter((x) => (s.cfg.cc ?? CFG_DEF.cc).includes(x) && !PAUSED.includes(x));
 export function tilesOf(s: GrpState): string[] {
+  const top = topOf(s), up = (l: string[]) => [...l.filter((x) => top.includes(x)), ...l.filter((x) => !top.includes(x))];
+  return up(tilesIn(s));
+}
+function tilesIn(s: GrpState): string[] {
   const n = (x: string) => s.groups.filter((g) => g.country === x).length;
   const have = [...new Set(s.groups.map((g) => g.country))].filter((x) => x && !PAUSED.includes(x)).sort((a, b) => n(b) - n(a));
   return [...have, ...(n('') ? [''] : []), ...(s.cfg.cc ?? CFG_DEF.cc).filter((x) => !have.includes(x)), ...PAUSED.filter((x) => n(x))];
@@ -420,7 +514,8 @@ const CCK = 'lm.grpCc';
 export function SafirGroups({ g }: { g: ReturnType<typeof useGroups> }) {
   const { s, err, reload } = g;
   const [gid, setGid] = useState(0);
-  const [set, setSet] = useState(false);
+  const [set, setSet] = useState<'' | 'set' | 'rules'>('');
+  const [les, setLes] = useState<GrpRule | null>(null);
   const [cc, setCcRaw] = useState<string | null>(() => { try { return sessionStorage.getItem(CCK); } catch { return null; } });
   const [busy, setBusy] = useState('');
   const [finding, setFinding] = useState(false);
@@ -454,6 +549,26 @@ export function SafirGroups({ g }: { g: ReturnType<typeof useGroups> }) {
       if (r.error) setMsg(opErr(r));
       await reload(); setBusy('');
     },
+    check: async (x) => {
+      if (busy) return;
+      setBusy(`k${x?.id || 0}`); setMsg('');
+      const r = await grpOp<{ n?: number; bad?: number; shut?: number; fix?: { id: number; patch: Parameters<typeof grpSet>[1] }[] }>('grp_check', { gid: x?.id || 0 }).catch(() => ({ error: 'net', text: NET_ERR, n: 0, bad: 0, shut: 0, fix: [] }));
+      for (const f of r.fix || []) await grpSet(f.id, f.patch).catch(() => null);
+      await reload(); setBusy('');
+      setMsg(r.error ? opErr(r) : x ? (r.bad ? 'Проверил: советую убрать.' : r.n ? 'Проверил: группа подходит.' : 'Группа сейчас не открывается. Попробуй позже.')
+        : `Проверил ${r.n || 0} ${plural(r.n || 0, 'группу', 'группы', 'групп')}. ${r.bad ? `Не подходят: ${r.bad}. Они помечены «не подходит?», решать тебе.` : 'Все подходят.'}${r.shut ? ` Не открылись: ${r.shut}.` : ''}`);
+    },
+    vote: async (x, good, tags, text) => {
+      if (busy) return false;
+      setBusy(`v${x.id}`); setMsg('');
+      const r = await grpOp<{ rule?: GrpRule | null }>('grp_vote', { gid: x.id, good, tags, text }).catch(() => ({ error: 'net', text: NET_ERR, rule: null }));
+      if (r.error) { setBusy(''); setMsg(opErr(r)); return false; }
+      const hid = good || !!(await grpSet(x.id, { status: 'no' }).catch(() => null));
+      if (!good && hid) { setCc(x.country); setGid(0); top(); }
+      setBusy(''); setLes(r.rule || null);
+      setMsg(!hid ? NET_ERR : good ? 'Запомнил: такие группы подходят.' : `Убрал «${x.name}».`);
+      await reload(); return true;
+    },
   };
   const find = async () => {
     setFinding(true); setMsg('');
@@ -465,9 +580,11 @@ export function SafirGroups({ g }: { g: ReturnType<typeof useGroups> }) {
   return (
     <div className="sfg">
       {msg && <p className="sfg-msg" role="status">{msg}</p>}
-      {set ? <Settings c={c} back={() => { setSet(false); setMsg(''); }} />
+      {les && <Lesson key={les.id} x={les} c={c} close={() => { setLes(null); setMsg(''); }} set={setLes} />}
+      {set === 'rules' ? <Rules c={c} back={() => { setSet(''); setMsg(''); }} />
+        : set ? <Settings c={c} back={() => { setSet(''); setMsg(''); }} />
         : cur ? <Group key={cur.id} g={cur} c={c} back={() => { setCc(cur.country); setGid(0); top(); }} />
-          : <Home c={c} cc={cc !== null && tiles.includes(cc) ? cc : tiles[0] ?? ''} setCc={setCc} open={(x) => { setGid(x.id); setMsg(''); top(); }} find={() => void find()} finding={finding} settings={() => { setSet(true); setMsg(''); top(); }} />}
+          : <Home c={c} cc={cc !== null && tiles.includes(cc) ? cc : tiles[0] ?? ''} setCc={setCc} open={(x) => { setGid(x.id); setMsg(''); top(); }} find={() => void find()} finding={finding} settings={() => { setSet('set'); setMsg(''); top(); }} rules={() => { setSet('rules'); setMsg(''); top(); }} />}
     </div>
   );
 }
