@@ -36,9 +36,12 @@ const ok = (c, m, x) => { console.log((c ? 'OK   ' : 'FAIL ') + m + (c || x === 
     await v('first', 'landing', 'fb-reverts-uk', '', 40); await v('first', 'app', 'tg-almaty-kz'); // first mark wins, even older than the period
     await v('late', 'landing', '', 'google.com', 1); await v('late', 'zakat', 's77', '', 0); await u('late', 'sadaqa', 'page'); // a mark wins over an earlier site
     await v('bash', 'quran', 'babc234'); await v('thr', 'landing', '', 'l.threads.com'); await v('fr', 'halal'); await u('fr', 'halal', 'from_friend');
-    await v('goo', 'blog', '', 'google.com'); await v('blg', 'blog'); await v('blg', 'landing', '', '', 0, 5); await v('soc', 'landing', '', 't.me'); await v('ph', 'landing', 'producthunt');
+    await v('goo', 'landing', '', 'google.com'); await v('blg', 'blog', 'blog:dua-na-iftar', 'google.com'); await v('blg', 'landing', '', '', 0, 5); await v('soc', 'landing', '', 't.me'); await v('ph', 'landing', 'producthunt');
     await v('oth', 'landing', '', 'example.org'); await v('non', 'app');  await u('non', 'services', 'open_basket'); await u('non', 'sadaqa', 'open');
     await v('old', 'landing', '', 'living-muslim.vercel.app', 20); await v('old', 'app', '', 'accounts.google.com', 0, 9); // our own address and the sign-in are not a source
+    await v('mai', 'app', 'mail-welcome'); await v('mbk', 'landing'); await v('mbk', 'app', 'mail-welcome', '', 0, 5); // the first visit by a letter; a return by a letter
+    await v('msm', 'app', 'mail-pro'); await su.query(`update visits set hits=2 where vid='msm'`); // came by itself, the letter later the same day
+    await v('thp', 'landing', 'threads'); await v('lnk', 'landing', '', '', 3); await v('lnk', 'blog', 'blog:dua-na-iftar'); // read an article later: not its source
     await v('own', 'arabic', 'fb-muslims-london-gb'); await su.query(`insert into visits_other(day,vid,page,why) values (current_date,'own','app','me')`); await u('own', 'arabic', 'page');
     await u('robot', 'quran', 'page');
     const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'funnel.sql'), 'utf8');
@@ -53,18 +56,21 @@ const ok = (c, m, x) => { console.log((c ? 'OK   ' : 'FAIL ') + m + (c || x === 
     ok(S('fb', 'fb-muslims-london-gb')?.name === 'Muslims in London' && Number(S('fb', 'fb-muslims-london-gb').posts) === 1, 'its name and posts');
     ok(way(S('fb', 'fb-reverts-uk')) === '2 2 0 0 0', 'the first mark of a person wins', S('fb', 'fb-reverts-uk'));
     ok(S('safir')?.name === 'Рилс про намаз' && S('bashir')?.name === 'r/reverts', 'posts of Сафир and answers of Башир have names', [S('safir'), S('bashir')]);
-    ok(['tg', 'threads', 'friends', 'search', 'blog', 'social', 'mark', 'site'].every((k) => Number(S(k)?.c) === 1), 'one person in every other source', data.src);
+    ok(['tg', 'friends', 'search', 'blog', 'social', 'mark', 'site'].every((k) => Number(S(k)?.c) === 1), 'one person in every other source', data.src);
     ok(S('social')?.key === 'Telegram', 'a social network has one name', S('social'));
-    ok(Number(S('none').c) === 2 && !data.src.some((r) => r.kind === 'none' && r.key), 'unknown: two people');
+    ok(Number(S('none').c) === 5 && !data.src.some((r) => r.kind === 'none' && r.key), 'unknown: five people, returns by a letter and later articles among them');
+    ok(S('blog')?.key === 'dua-na-iftar' && S('mail')?.key === 'mail-welcome' && Number(S('mail').c) === 1, 'the article and the first visit by a letter', [S('blog'), S('mail')]);
+    ok(Number(S('threads', '')?.c) === 1 && Number(S('threads', 'threads')?.c) === 1, 'Threads: with the mark and without');
+    ok(data.mail.map((m) => m.key + m.c).join() === 'mail-welcome2,mail-pro1', 'who came back by a letter', data.mail);
     const total = data.src.reduce((a, r) => a + Number(r.c), 0);
-    ok(total === Number(data.all.c) && total === 26, 'every person is in one source only', [total, data.all]);
+    ok(total === Number(data.all.c) && total === 31, 'every person is in one source only', [total, data.all]);
     ok(Number(data.paid) === 2, 'payments of services in all (not sadaqa)', data.paid);
     const V = (id) => data.svc.find((r) => r.id === id);
     ok(way(V('arabic')) === '12 5 3 2 2', 'Arabic: the whole way', V('arabic'));
     ok(way(V('halal')) === '2 2 0 0 0' && way(V('zakat')) === '1 1 0 0 0' && way(V('sadaqa')) === '1 1 0 0 0' && way(V('new')) === '1 1 0 0 0' && way(V('basket')) === '1 1 0 0 0', 'free services', data.svc);
     ok(way(V('quran')) === '1 0 0 0 0', 'a robot is not counted', V('quran'));
     ok(data.cross.filter((r) => r.id === 'halal').map((r) => r.kind).sort().join() === 'fb,friends', 'where the people of a service came from');
-    ok(Number(week.all.c) === 26 && Number((await call(0)).all.c) === 26, 'the period works', week.all);
+    ok(Number(week.all.c) === 31 && Number((await call(0)).all.c) === 31, 'the period works', week.all);
     ok(Number((await su.query(`select has_function_privilege('anon','lm_admin_funnel(int)','execute')::int x`)).rows[0].x) === 0, 'closed for the public');
   } finally { await su.query('rollback'); await su.end(); }
 
@@ -103,6 +109,8 @@ const ok = (c, m, x) => { console.log((c ? 'OK   ' : 'FAIL ') + m + (c || x === 
   ok((await p.locator('.hqx-note').innerText()).includes('4 из 7 открыли сервис, но не создали аккаунт'), 'where people are lost'); ok(await wide(), 'nothing sticks out');
   await p.screenshot({ path: OUT + '/2-istochnik.png', fullPage: true });
   await p.locator('.hqx-fn-back').click();
+  ok((await p.locator('.hqx-fn').innerText()).includes('Письмо «Ты зарегистрирован»'), 'returns by a letter are named');
+  await row('Статьи блога').click(); const blogT = await row('пришли').innerText(); ok(await p.locator('.hqx-fn-row b', { hasText: 'Дуа на ифтар' }).count() === 1, 'an article has its title', blogT); await p.locator('.hqx-fn-back').click();
   await p.locator('.hqx-fn-seg button', { hasText: 'Сервисы' }).click();
   await p.screenshot({ path: OUT + '/3-servisy.png', fullPage: true });
   await p.locator('.hqx-fn-seg button', { hasText: /^Платные$/ }).click();

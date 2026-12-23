@@ -2,8 +2,9 @@
 -- The whole way of a person, by where they came from and by service: came → opened a service → has an account → started
 -- the free days → paid. Only numbers go out: no emails, nicks or device ids.
 -- Who is counted: browsers of the visit counter (visits) in the period, without robots and the owner's phone.
--- Where from: the first mark (?src=, utm_source, ref) this browser ever came with; no mark: a friend's link, then the first
--- outside site, then the blog; else unknown.
+-- Where from: the first mark (?src=, utm_source, ref) this browser ever came with; no mark: a friend's link, then the
+-- blog when the first page was an article (also from Google), then the first outside site; else unknown. The mark of a letter
+-- (mail-…) is a source only when it was the very first visit: letters go to people who already came. The rest is «mail».
 -- Account: usage acct/has (src/auth.ts, once per device) or signin_done, or a phone known as signed in (lm_nudge_steps).
 -- Paid: usage store/paid_<service> (src/svcStore.ts) or a paid crypto_pay of the account seen on this phone.
 -- Run once in Supabase → SQL Editor, after usage.sql, visits-clean.sql, nudges.sql, store-pay.sql, safir-groups.sql,
@@ -18,32 +19,36 @@ begin
   p as materialized (
     select distinct v.vid from visits v where v.day >= d0 and not exists (select 1 from visits_other o where o.vid = v.vid and o.why = 'me')),
   u as materialized (select u.vid, u.day, u.sec, u.act from usage u join p using (vid)),
-  mark as (select distinct on (v.vid) v.vid, lower(v.utm) m from visits v join p using (vid) where v.utm <> '' order by v.vid, v.first_at),
+  mark as (select distinct on (v.vid) v.vid, lower(v.utm) m from visits v join p using (vid) where v.utm <> '' and v.utm !~* '^blog:'
+    and (v.utm !~* '^mail' or (v.hits = 1 and not exists (select 1 from visits e where e.vid = v.vid and e.first_at < v.first_at))) order by v.vid, v.first_at),
+  -- the first article (public/hit.js marks it blog:<address>)
+  art as (select distinct on (v.vid) v.vid, lower(substr(v.utm, 6)) a from visits v join p using (vid) where v.utm ~* '^blog:' order by v.vid, v.first_at),
   -- our own addresses, the return from the Google sign-in and the webmaster tools are not a source
   site as (select distinct on (v.vid) v.vid, lower(v.ref) r from visits v join p using (vid)
     where v.ref <> '' and v.ref !~* '^living-muslim\.' and v.ref !~* '-habibi9\.vercel\.app$' and lower(v.ref) not in ('accounts.google.com', 'webmaster.yandex.ru', 'search.google.com') order by v.vid, v.first_at),
   page1 as (select distinct on (v.vid) v.vid, v.page from visits v join p using (vid) order by v.vid, v.first_at),
   src as materialized (
-    select p.vid, k.kind, case k.kind when 'none' then '' when 'friends' then '' when 'blog' then '' when 'threads' then ''
+    select p.vid, k.kind, case k.kind when 'none' then '' when 'friends' then '' when 'blog' then coalesce(r.a, '') when 'threads' then coalesce(m.m, '')
         when 'search' then s.r when 'social' then (select case when x ~ '^(fb|(.+\.)?facebook(\.com)?)$' then 'Facebook' when x ~ '^(ig|(.+\.)?instagram(\.com)?)$' then 'Instagram'
           when x ~ '^(tg|telegram|t\.me|org\.telegram.*)$' then 'Telegram' when x ~ '^(yt|youtu\.be|(.+\.)?youtube(\.com)?)$' then 'YouTube' when x in ('x', 'twitter', 'twitter.com', 'x.com', 't.co') then 'X' else x end
           from (select coalesce(m.m, s.r) x) z) when 'site' then s.r else m.m end key
-    from p left join mark m using (vid) left join site s using (vid) left join page1 f using (vid)
+    from p left join mark m using (vid) left join site s using (vid) left join page1 f using (vid) left join art r using (vid)
     cross join lateral (select case
       when m.m is not null then case
         when m.m ~ '^fb-' then 'fb' when m.m ~ '^tg-' then 'tg'
         when m.m ~ '^s[0-9]+$' then 'safir'
         when exists (select 1 from bashir_items b where b.code <> '' and m.m in (lower(b.code), 'b' || lower(b.code))) then 'bashir'
-        when m.m = 'share' then 'friends' when m.m ~ '^threads' then 'threads'
+        when m.m = 'share' then 'friends' when m.m ~ '^threads' then 'threads' when m.m ~ '^mail' then 'mail'
         when m.m ~ '^(ig|instagram|facebook|fb|telegram|tg|youtube|yt|tiktok|x|twitter)$' then 'social'
         else 'mark' end
       when exists (select 1 from u where u.vid = p.vid and u.act = 'from_friend') then 'friends'
+      when f.page = 'blog' then 'blog'
       when s.r is not null then case
         when s.r ~ '(^|\.)threads\.(net|com)$' then 'threads'
         when s.r ~ '(^|\.)(google|bing|yandex|duckduckgo|ecosia|yahoo|baidu|brave|startpage|qwant)\.' or s.r ~ 'googlequicksearchbox' then 'search'
         when s.r ~ '(^|\.)(facebook|instagram|youtube|tiktok|twitter|vk|linkedin|reddit|pinterest|whatsapp)\.com$' or s.r in ('t.me', 'x.com', 't.co', 'vk.ru', 'youtu.be', 'wa.me') or s.r ~ '^org\.telegram' then 'social'
         else 'site' end
-      when f.page = 'blog' then 'blog' else 'none' end kind) k),
+      else 'none' end kind) k),
   acc as materialized (
     select vid from u where (sec = 'acct' and act = 'has') or act in ('signin_done', 'friend_signin')
     union select n.vid from lm_nudge_steps n join p using (vid) where n.uid is not null or n.steps ->> 'acct' = '1'),
@@ -95,6 +100,9 @@ begin
       select id, count(*) c, sum(o) o, sum(a) a, sum(t) t, sum(y) y from whs group by id) x),
     'cross', (select coalesce(json_agg(x order by x.c desc), '[]') from (
       select id, kind, count(*) c, sum(o) o, sum(a) a, sum(t) t, sum(y) y from whs group by id, kind) x),
+    -- people who came back by a letter, whatever their source is
+    'mail', (select coalesce(json_agg(x order by x.c desc, x.key), '[]') from (
+      select lower(v.utm) key, count(distinct v.vid) c from visits v join p using (vid) where v.day >= d0 and v.utm ~* '^mail' group by 1) x),
     'groups', (select coalesce(json_object_agg(plat, n), '{}') from (select plat, count(*) n from safir_groups where status = 'in' group by plat) x),
     -- all payments of the period, also those whose phone is not known
     'paid', (select count(distinct uid) from crypto_pay where kind in ('svc', 'pro') and paid is not null and (paid at time zone 'utc')::date >= d0)

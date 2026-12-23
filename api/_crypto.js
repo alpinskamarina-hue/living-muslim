@@ -226,7 +226,7 @@ async function receipt(p) {
 <p>${sq ? (p.plan === 'gift' ? (en ? 'The months of Pro go to people who asked for it; nobody learns who you are.' : 'Месяцы Pro уходят тем, кто попросил; кто ты, никто не узнает.') : (en ? 'The «Supporter» mark is in your profile now.' : 'Значок «Сторонник» уже в профиле.')) : ms ? '' : p.kind === 'svc' ? (en ? 'Nothing renews by itself.' : 'Ничего не продлится само.') : en ? 'Nothing renews by itself. Three days before the end the assistant will remind you, and you decide.' : 'Ничего не продлится само. За 3 дня до конца помощник напомнит, а решишь ты.'}</p>
 ${ms ? `<p>${en ? `Every month: on ${esc(next)} we will send a letter and a notification with a link to pay. Nothing is charged by itself.` : `Каждый месяц: ${esc(next)} пришлём письмо и уведомление со ссылкой на оплату. Само ничего не спишется.`}${stopUrl ? ` <a href="${stopUrl}" style="color:#6b5b47">${en ? 'Stop' : 'Остановить'}</a>` : ''}</p>` : ''}
 <p style="font-style:italic">${en ? 'BarakAllahu feek.' : 'БаракаЛлаху фика.'}</p>
-<p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
+<p style="color:#6b5b47;font-size:12px">Living Muslim · <a href="https://living-muslim.app/app/?src=mail-receipt" style="color:#6b5b47">living-muslim.app</a></p></div>`;
   await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: p.email }], subject: en ? `Living Muslim receipt ${p.no}` : `Чек Living Muslim ${p.no}`, htmlContent: html }, 'crypto');
 }
 export async function notifyOwner(p, site = 'https://living-muslim.app') {

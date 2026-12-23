@@ -400,7 +400,8 @@ if(tg)tg.addEventListener('click',function(e){var b=e.target.closest('button');i
 // Plain links only: no third-party scripts or counters. "Share…" uses the phone's own share sheet where there is one.
 const ICO = { wa: ['#25d366', 'W'], tg: ['#2aabee', 'T'], vk: ['#0077ff', 'VK'], vb: ['#7360f2', 'V'], fb: ['#1877f2', 'f'], x: ['#111', 'X'], em: ['#4f6357', '@'] };
 function shareBlock(p, lang) {
-  const u = SITE + url(p), e = encodeURIComponent, eu = e(u), et = e(p.title), both = e(`${p.title} ${u}`);
+  // ?r=s: a friend who opens it is counted as «Поделились друзья» (public/hit.js).
+  const u = `${SITE}${url(p)}?r=s`, e = encodeURIComponent, eu = e(u), et = e(p.title), both = e(`${p.title} ${u}`);
   const nets = lang === 'ru'
     ? [['wa', 'WhatsApp', `https://wa.me/?text=${both}`], ['tg', 'Telegram', `https://t.me/share/url?url=${eu}&text=${et}`], ['vk', 'ВКонтакте', `https://vk.com/share.php?url=${eu}&title=${et}`], ['vb', 'Viber', `viber://forward?text=${both}`]]
     : [['wa', 'WhatsApp', `https://wa.me/?text=${both}`], ['tg', 'Telegram', `https://t.me/share/url?url=${eu}&text=${et}`], ['fb', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${eu}`], ['x', 'X', `https://x.com/intent/post?text=${et}&url=${eu}`], ['em', 'Email', `mailto:?subject=${et}&body=${eu}`]];

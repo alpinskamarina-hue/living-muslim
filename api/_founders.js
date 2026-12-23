@@ -164,7 +164,7 @@ export function founderMail(f, site) {
 <div style="background:#11553A;color:#F1E8D8;padding:24px 28px;border-radius:16px 16px 0 0"><b style="font-size:20px">Living Muslim</b><div style="font-size:12px;letter-spacing:2px;color:#E0B45C;margin-top:4px">${lang === 'en' ? 'FOUNDERS CIRCLE' : 'КРУГ ОСНОВАТЕЛЕЙ'}</div></div>
 <div style="background:#FFFBF4;border:1px solid #E3D5BC;border-top:0;padding:24px 28px;border-radius:0 0 16px 16px">
 <p>${esc(T.hi)}</p><p>${esc(T.body)}</p><p>${esc(T.pro)}</p>${T.gifts ? `<p style="background:#F6EFE3;border-radius:12px;padding:12px 14px"><b>${esc(T.gifts)}</b></p>` : ''}
-<p style="margin:24px 0"><a href="${site}/app/?founder=mine" style="background:#11553A;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">${T.btn}</a>
+<p style="margin:24px 0"><a href="${site}/app/?founder=mine&src=mail-founder" style="background:#11553A;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">${T.btn}</a>
 &nbsp; <a href="${site}/api/invest?op=cert&code=${encodeURIComponent(f.code)}" style="color:#11553A;font-weight:bold">${T.cert}</a></p>
 <p style="font-size:12px;color:#9C9482;margin-top:24px">${T.disc}</p></div></div>`;
   return { subject: T.subject, html };

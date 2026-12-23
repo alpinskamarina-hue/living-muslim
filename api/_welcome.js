@@ -18,7 +18,7 @@ function letter(name, en, site) {
 <p>${hi}</p>
 <p>${en ? 'Your account is ready. Here is what it gives you:' : 'Твой аккаунт готов. Вот что это даёт:'}</p>
 <table style="border-collapse:collapse">${rows.join('')}</table>
-<p><a href="${site}/app/" style="display:inline-block;background:#11553a;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">${en ? 'Open Living Muslim' : 'Открыть Living Muslim'}</a></p>
+<p><a href="${site}/app/?src=mail-welcome" style="display:inline-block;background:#11553a;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">${en ? 'Open Living Muslim' : 'Открыть Living Muslim'}</a></p>
 <p>${en ? 'A tip: add the app to your home screen, then it opens like a normal app.' : 'Совет: добавь приложение на главный экран телефона, тогда оно открывается как обычное.'}</p>
 <p style="font-style:italic">${en ? 'BarakAllahu feek.' : 'БаракаЛлаху фик.'}</p>
 <p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
