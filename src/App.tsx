@@ -97,7 +97,7 @@ import { placeGuess, type Spot } from './autoPlace';
 import { tgFields, tgSync } from './together';
 import { refDot, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
 import { one, refSecName } from './components/RefLinks';
-import { NickHost } from './components/NickTake';
+import { NickHost, OpenedNotice } from './components/NickTake';
 import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
 import { useMe } from './regStatus';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
@@ -694,6 +694,7 @@ export function App() {
       <MhNoticeHost />
       {peek && <MePeek state={state} name={myName} onProfile={openMe} onClose={() => setPeek(false)} />}
       <NickHost state={state} inCircle={tab === 'circle'} ready={onb === 'done' || onb === 'skip'} onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} />
+      <OpenedNotice state={state} ready={onb === 'done' || onb === 'skip'} />
       <WelcomeHost name={myName} she={state.settings.me === 'f'} />
       <DataGuard state={state} today={today} replace={replace} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}

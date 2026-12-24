@@ -11828,4 +11828,9 @@ export const EN: Record<string, string> = {
   "Тебя сразу можно найти по нику": "You can be found by your nickname at once",
   "Позвать в круг смогут и братья. Оставить только сестёр можно в «Настроить по-своему»": "Brothers can invite you to a circle too. You can limit it to sisters in “Set it my way”",
   "Пока нет ни одного круга. Создай свой или найди открытый.": "No circles yet. Create your own or find an open one.",
+  "Тебя теперь находят по нику": "You can now be found by nickname",
+  "Теперь по нику тебя могут найти все": "Everyone can now find you by your nickname",
+  "Раньше тебя находили и звали в круги только сёстры. Мы открыли поиск для всех, и братья теперь тоже могут найти тебя и позвать в круг. Настройку фото мы не меняли.": "Until now only sisters could find you and invite you to circles. We have opened search to everyone, so brothers can now find you and invite you to a circle too. Your photo setting has not changed.",
+  "Оставить только сестёр": "Keep it to sisters only",
+  "Поменять это можно в любой момент: Профиль → «Аккаунт и приватность».": "You can change this at any time: Profile → “Account and privacy”.",
 };

@@ -146,20 +146,20 @@ export function SistersPage({ state, update, today, onPrivacy, onCycle }: { stat
 
 const PRIV_KEY = 'lm.sisPriv';
 /** Privacy by default for a sister, applied to her cloud profile once she has one. Since 24.12.2026 (Ильгиз) she is found by her
- *  nick at once ('2'); '1' is the earlier card, which promised «только сёстры», so that promise is kept. */
+ *  nick at once, so sisters_only is left alone: she switches it on herself. */
 export function applySisterPrivacy() {
-  try { localStorage.setItem(PRIV_KEY, '2'); } catch { /* */ }
+  try { localStorage.setItem(PRIV_KEY, '1'); } catch { /* */ }
   rememberGender('f');
   return flushSisterPrivacy();
 }
 /** Waits for an identity: the profile is written only once one exists (no account is made for this). */
 export async function flushSisterPrivacy() {
-  let want = '';
-  try { want = localStorage.getItem(PRIV_KEY) || ''; } catch { /* */ }
+  let want = false;
+  try { want = Boolean(localStorage.getItem(PRIV_KEY)); } catch { /* */ }
   if (!want || !cloudMe()) return;
   const p = await getProfile();
   if (!p) return;
-  const patch: Record<string, unknown> = { gender: 'f', show_photo: false, ...(want === '1' ? { sisters_only: true } : {}) };
+  const patch: Record<string, unknown> = { gender: 'f', show_photo: false };
   if (!p.avatar?.k || p.avatar.k === 'initials') patch.avatar = { k: 'pattern', v: 'star', c: '#b04f5a' };
   const r = await saveProfile(patch, p.name || cloudMe()?.name || '');
   if (r === 'ok') { try { localStorage.removeItem(PRIV_KEY); } catch { /* */ } }
