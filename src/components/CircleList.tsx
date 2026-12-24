@@ -8,6 +8,7 @@ import { _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
 import { Ic, IcT } from './LIcon';
 import { openPerson, usePersonReady, useAsks } from '../person';
+import { NickHits, useNickHits } from './NickHits';
 import { AsksBox } from './Person';
 import { SeekBoard } from './SeekBoard';
 import { InviteInbox } from './Nick';
@@ -151,9 +152,10 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   useEffect(() => { if (openOn) openPending().then(setPend); }, [openOn]);
 
   // ---------- «Чаты»: circles and personal chats in one list ----------
-  const s = q.trim().toLowerCase();
+  const s = q.trim().toLowerCase().replace(/^@/, '');
   type Item = { code: string; dm: boolean; last: number };
   const dmShown = dmOn ? dms.list.filter((d) => !d.blocked && byCode.has(d.code)) : [];
+  const by = useNickHits(q, [me ?? '', ...dmShown.map((d) => d.uid)]);
   const items: Item[] = [
     ...circles.filter((c) => !s || c.title.toLowerCase().includes(s)).map((c) => ({ code: c.code, dm: false, last: rows[c.code]?.last?.id ?? 0 })),
     ...dmShown.filter((d) => (s ? `${d.name} ${d.nick ?? ''}`.toLowerCase().includes(s) : !d.hidden || (unread[d.code] ?? 0) > 0)).map((d) => ({ code: d.code, dm: true, last: rows[d.code]?.last?.id ?? 0 })),
@@ -230,7 +232,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
           {dmOn && <button type="button" aria-pressed={f === 'circles'} onClick={() => setF('circles')}>{_t("Круги")}</button>}
           {dmOn && <button type="button" aria-pressed={f === 'dm'} onClick={() => setF('dm')}>{_t("Личные")}</button>}
         </div>
-        {newcomer && (
+        {newcomer && !s && (
           <div className="wa-rows cf-pinned">
             {openOn && <CommonRow onOpen={() => setCommon(true)} />}
             <NewsRow />
@@ -265,8 +267,9 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
               <button type="button" className="pri-btn" onClick={onNew}>{_t("Создать свой круг")}</button>
               {openOn && <button type="button" className="ghost-btn" onClick={() => setFinding(true)}>{_t("Найти круг")}</button>}
             </div>
-          ) : <p className="wa-none">{s || f !== 'all' ? _t("Ничего не найдено") : _t("Пока нет ни одного круга. Создай свой или найди открытый.")}</p>)}
+          ) : by.hits.length ? null : <p className="wa-none">{by.busy ? `${_t("Ищу")}…` : s || f !== 'all' ? _t("Ничего не найдено") : _t("Пока нет ни одного круга. Создай свой или найди открытый.")}</p>)}
         </div>
+        <NickHits hits={by.hits} />
         {openOn && !(newcomer && !items.length) && <button type="button" className="cf-findrow" onClick={() => setFinding(true)}>＋ {_t("Найти круг")}</button>}
         {menu && (
           <div className="cf-menu-bg" onClick={() => setMenu(false)}>

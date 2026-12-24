@@ -13043,8 +13043,7 @@ button.hqx-fn-row { cursor: pointer; }
 .nkt-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
 .nkt-ideas button { padding: 7px 12px; min-height: 36px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
 .nkt-ideas button[aria-pressed="true"] { background: var(--green-2); border-color: var(--green-2); color: #fff; }
-.nkt-only { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-2); line-height: 1.35; }
-.nkt-only b { display: block; color: var(--ink); }
+.nkt-all { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
 .nkt-msg { margin: 0; font-size: 13px; font-weight: 600; }
 .nkt-pick .big-btn { margin-top: 0; overflow-wrap: anywhere; }
 .nkt-pick .big-btn:disabled { opacity: .5; }
@@ -13063,3 +13062,4 @@ button.hqx-fn-row { cursor: pointer; }
 .onb-nick { margin-left: 33px; }
 .ai-nudge-bt.three { flex-wrap: wrap; }
 .ai-nudge-bt.three button:first-child { flex: 1 0 100%; overflow-wrap: anywhere; }
+.nkt-hits { padding: 0 14px; }

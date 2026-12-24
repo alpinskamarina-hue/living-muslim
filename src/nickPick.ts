@@ -74,15 +74,13 @@ export async function freeNicks(state: AppState, n = 3): Promise<string[]> {
   return ideas.filter((_, i) => r[i] === 'ok').slice(0, n);
 }
 
-/** A sister is findable by sisters only, unless she chose otherwise in her profile before. */
-export const sistersOnlyNow = () => { const p = cached(); return p?.gender === 'f' ? Boolean(p.sisters_only) : true; };
-
-/** Takes the nick. 'ok', or the text to show. */
-export async function takeNick(raw: string, state: AppState, src: NickSrc, sistersOnly = sistersOnlyNow()): Promise<'ok' | string> {
+/** Takes the nick. Whoever takes one is found by it at once, sisters too (Ильгиз, 24.12.2026); who may find them is changed later
+ *  in «Аккаунт и приватность», so a sister's earlier choice there is left as it is. 'ok', or the text to show. */
+export async function takeNick(raw: string, state: AppState, src: NickSrc): Promise<'ok' | string> {
   const nick = cleanNick(raw);
   if (!nickOk(nick)) return _t("Ник: от 3 до 20 латинских букв, цифр, «_» или «.».");
   const me = state.settings.me;
-  const body: Partial<Profile> = { nick, ...(me === 'f' ? { gender: 'f' as const, sisters_only: sistersOnly } : me === 'm' ? { gender: 'm' as const, sisters_only: false } : {}) };
+  const body: Partial<Profile> = { nick, ...(me === 'f' ? { gender: 'f' as const } : me === 'm' ? { gender: 'm' as const, sisters_only: false } : {}) };
   const r = await saveProfile(body, myNameNow(state) || _t("Участник"));
   if (r === 'ok') {
     store({ ...(cached() ?? {}), ...body, name: cached()?.name || cloudMe()?.name || '' });

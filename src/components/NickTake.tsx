@@ -10,7 +10,7 @@ import { avatarUrl } from '../avatar';
 import { Ava, cachedProfile } from './Nick';
 import { ShareRow } from './ShareRow';
 import { track } from '../usage';
-import { freeNicks, localNick, myNameNow, nickGo, nickMissing, nickOk, openNick, sistersOnlyNow, takeNick, useNickMissing, type NickOpen, type NickSrc } from '../nickPick';
+import { freeNicks, localNick, myNameNow, nickGo, nickMissing, nickOk, openNick, takeNick, useNickMissing, type NickOpen, type NickSrc } from '../nickPick';
 import { nickRest, saidNo, stepAnswer, stepShown } from '../steps';
 
 type St = '' | 'wait' | 'ok' | 'taken' | 'bad';
@@ -22,7 +22,6 @@ export function NickPicker({ state, src, onTaken, onLater, later }: { state: App
   const typed = useRef(false);
   const [ideas, setIdeas] = useState<string[] | null>(null);
   const [st, setSt] = useState<St>('');
-  const [only, setOnly] = useState(sistersOnlyNow);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -43,7 +42,7 @@ export function NickPicker({ state, src, onTaken, onLater, later }: { state: App
   const set = (x: string) => { typed.current = true; setV(x.replace(/^@/, '').toLowerCase()); setMsg(''); };
   const take = async () => {
     setBusy(true); setMsg('');
-    const r = await takeNick(n, state, src, only);
+    const r = await takeNick(n, state, src);
     setBusy(false);
     if (r === 'ok') onTaken(n); else setMsg(r);
   };
@@ -54,10 +53,7 @@ export function NickPicker({ state, src, onTaken, onLater, later }: { state: App
         <em className={st} role="status">{st === 'ok' ? `✓ ${_t("свободен")}` : st === 'taken' ? _t("занят") : st === 'bad' ? _t("латиница, от 3 знаков") : st === 'wait' ? _t("проверяю…") : ''}</em>
       </label>
       {ideas && ideas.length > 0 && <div className="nkt-ideas">{ideas.map((x) => <button key={x} type="button" aria-pressed={x === n} onClick={() => set(x)}>@{x}</button>)}</div>}
-      {she && (
-        <label className="nkt-only"><span><b>{_t("Находят и зовут только сёстры")}</b>{_t("Братья не найдут тебя по нику")}</span>
-          <span className="switch"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /><span /></span></label>
-      )}
+      <p className="nkt-all">{she && !cachedProfile()?.sisters_only ? _t("По нику тебя сразу смогут найти все. Оставить только сестёр можно потом в Профиле.") : she ? _t("По нику тебя находят только сёстры, как ты выбрала в Профиле.") : _t("По нику тебя сразу смогут найти. Скрыть себя можно потом в Профиле.")}</p>
       {msg && <p className="nkt-msg" role="alert">{msg}</p>}
       <button type="button" className="pri-btn big-btn" disabled={busy || !nickOk(n) || st === 'taken' || st === 'bad' || st === 'wait'} onClick={take}>{busy ? _t("Сохраняю…") : nickOk(n) ? _t("Взять @{0}", n) : _t("Взять ник")}</button>
       <button type="button" className="link-btn nkt-later" onClick={onLater}>{later}</button>
@@ -153,7 +149,7 @@ function Done({ state, inCircle, onClose, onCircle }: { state: AppState; inCircl
       {share ? <ShareRow text={text} url={url} /> : <button type="button" className="pri-btn big-btn" onClick={send}>{she ? _t("Отправить ник подруге") : _t("Отправить ник другу")}</button>}
       <button type="button" className="ghost-btn" onClick={act}>{!has ? _t("Создать свой круг") : she ? _t("Найти подругу по нику") : _t("Найти друга по нику")}</button>
       <button type="button" className="link-btn nkt-later" onClick={() => { onClose(); if (!inCircle) onCircle(); }}>{inCircle ? _t("Готово") : _t("В Круг")}</button>
-      <p className="nkt-note">{she && p?.sisters_only ? _t("Находят и зовут тебя только сёстры. Поменять это и сам ник можно в Профиле.") : _t("Поменять ник и скрыть себя из поиска можно в Профиле.")}</p>
+      <p className="nkt-note">{she && p?.sisters_only ? _t("Находят и зовут тебя только сёстры. Поменять это и сам ник можно в Профиле.") : _t("Тебя уже находят по нику. Поменять ник и скрыть себя из поиска можно в Профиле.")}</p>
     </Sheet>
   );
 }

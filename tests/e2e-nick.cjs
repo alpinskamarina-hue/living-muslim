@@ -1,6 +1,6 @@
 // «Зачем ник» (24.12.2026, src/nickPick.ts, components/NickTake.tsx): the helper offers a free nick in the first-day guide,
 // on the first visit to «Круг», in the bubble and before a first post; it is never required.
-// Run: lmtest as for e2e-nudges plus posts and user-posts; npm run build; LM_DIST=dist node tests/e2e-nick.cjs
+// Run: lmtest as for e2e-nudges plus posts, user-posts, nikah, nikah-open, then intents and seek; npm run build; LM_DIST=dist node tests/e2e-nick.cjs
 const L = require('./e2e-lib.cjs');
 const OUT = __dirname + '/shots/nick/';
 require('fs').mkdirSync(OUT, { recursive: true });
@@ -60,7 +60,7 @@ const tab = (pg, t) => pg.locator('nav.nav button', { hasText: t }).first().clic
       await wait(1200); await tab(p, 'Круг');
       await p.locator('.nkt-sheet').waitFor({ timeout: 9000 }); await wait(900); await shot(p, 'circle-sister');
       const t = await p.locator('.nkt-sheet').innerText();
-      ok(/Сестра/.test(t) && /только сёстры/.test(t) && !/almere/.test(t), 'Марьям talks to a sister, no city in her nick');
+      ok(/Сестра/.test(t) && /смогут найти все/.test(t) && !/almere/.test(t), 'Марьям talks to a sister, no city in her nick');
       const box = await p.locator('.nkt-sheet').boundingBox(); ok(box.y >= 0, `the sheet fits 844 px (top ${Math.round(box.y)})`);
       await p.locator('.nkt-in input').fill('timur'); await wait(1200);
       ok(/занят/.test(await p.locator('.nkt-in em').innerText()) && await p.locator('.nkt-sheet .pri-btn').isDisabled(), 'a taken nick cannot be taken');
@@ -74,7 +74,7 @@ const tab = (pg, t) => pg.locator('nav.nav button', { hasText: t }).first().clic
       await p.locator('.nkt-sheet .pri-btn').click(); await wait(400);
       for (const c of await p.locator('.cs-sheet input').all()) await c.check();
       await p.locator('.cs-sheet .pri-btn').click(); await p.locator('.nkt-done').waitFor({ timeout: 8000 }); await wait(300); await shot(p, 'done-sister');
-      const u = await nickOf('umm_yusuf'); ok(u && u.gender === 'f' && u.sisters_only === true, 'findable by sisters only');
+      const u = await nickOf('umm_yusuf'); ok(u && u.gender === 'f' && u.sisters_only === false, 'a sister is found by everyone at once');
     },
     async later() {
       const p = await start(br, 'later', { days: 5, name: 'Ислам', me: 'm' });
@@ -113,6 +113,25 @@ const tab = (pg, t) => pg.locator('nav.nav button', { hasText: t }).first().clic
     },
   };
   await Promise.all(Object.entries(runs).map(async ([k, f]) => { try { await f(); } catch (e) { bad++; console.log('✗ FAIL', k, e.message.split('\n').slice(0, 3).join(' ')); } }));
+  // Whoever took a nick is found by it at once, by anyone and from the ordinary searches of «Круг» (24.12, Ильгиз).
+  try {
+    const p = await start(br, 'finder', { days: 0, name: 'Юнус', me: 'm', onb: '2' });
+    await p.locator('.onb-go.wide').click({ timeout: 8000 });
+    await p.locator('.onb-nick .pri-btn:not([disabled])').click({ timeout: 9000 }); await wait(1200);
+    await p.locator('.onb-chips button', { hasText: 'Открыть Круг' }).click(); await wait(1500);
+    await p.locator('.cf-seg button', { hasText: 'Чаты' }).click(); await wait(600);
+    for (const [q, who] of [['bil', 'bilal'], ['@umm_y', 'umm_yusuf']]) {
+      await p.locator('.wa-search').fill(q); await wait(1500);
+      const t = await p.locator('.nkt-hits').innerText().catch(() => '');
+      ok(t.includes('@' + who) && !/Ничего не найдено/.test(await p.locator('.wa-list').innerText()), `«Чаты»: ${q} finds @${who}, no shared circle needed`);
+    }
+    await shot(p, 'found');
+    await p.locator('.nkt-hits .nk-hit').first().click(); await wait(1500); await shot(p, 'person');
+    ok(!/Профиль закрыт/.test(await p.locator('body').innerText()) && await p.locator('text=@umm_yusuf').count() > 1, 'a tap opens her profile');
+    await L.q(`update users set sisters_only = true where nick = 'umm_yusuf'`);
+    await p.reload(); await wait(1500); await tab(p, 'Круг'); await wait(800); await p.locator('.cf-seg button', { hasText: 'Чаты' }).click(); await p.locator('.wa-search').fill('umm_y'); await wait(1500);
+    ok(await p.locator('.nkt-hits').count() === 0, 'after she chose «только сёстры» a brother does not find her');
+  } catch (e) { bad++; console.log('✗ FAIL finder', e.message.split('\n').slice(0, 3).join(' ')); }
   console.log(L.errors.filter((e) => !/lm_\w+: (function|relation)/.test(e)).slice(0, 12).join('\n'));
   await br.close(); srv.close(); await L.db.end();
   console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
