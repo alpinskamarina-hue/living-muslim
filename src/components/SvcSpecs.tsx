@@ -55,6 +55,15 @@ export function zakatSpec(): ShareSpec {
   };
 }
 
+/** «Дуа» as a whole: what a friend gets from «Сервисы». */
+export function duaSpec(): ShareSpec {
+  return {
+    s: 'dua', sec: 'dua', kick: _t("Дуа"), foot: _t("Дуа на каждый случай"),
+    body: <><b className="sv-pc-h">{_t("90 дуа на каждый случай")}</b><small>{_t("Арабский, транскрипция, перевод и источник. Без входа.")}</small></>,
+    text: _t("Дуа на каждый случай: арабский, транскрипция, перевод и источник:"),
+  };
+}
+
 // ───── Wave 2: Quran, azkar, khutba, courses, «Новый путь» ─────
 
 /** A surah, or one ayah of it (the card shows the Arabic and the translation; the picture draws them too). */

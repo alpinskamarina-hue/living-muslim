@@ -10,6 +10,7 @@ const LIST: [string, string, SecGroup][] = [
   ['today', 'Сегодня', 'faith'],
   ['quran', 'Коран', 'faith'],
   ['azkar', 'Азкары', 'faith'],
+  ['dua', 'Дуа', 'faith'],
   ['sunnah', 'Сунна-намазы', 'faith'],
   ['tasbih', 'Тасбих', 'faith'],
   ['adhan', 'Азан', 'faith'],

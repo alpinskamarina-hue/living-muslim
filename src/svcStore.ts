@@ -43,6 +43,7 @@ export const META: Record<string, Meta> = {
   qibla: { kind: 'free', tags: 'кибла компас кааба qibla compass kaaba', pitch: () => _t("Направление на Каабу где угодно"), inside: () => [_t("Компас по телефону"), _t("Карта с линией на Мекку")] },
   mosques: { kind: 'free', tags: 'мечеть карта рядом mosque map', pitch: () => _t("Ближайшие мечети на карте"), inside: () => [_t("Карта, рейтинг, часы работы"), _t("Маршрут в один тап")] },
   azkar: { kind: 'free', tags: 'азкары зикр утро вечер azkar dhikr morning evening', pitch: () => _t("Утренние и вечерние азкары со счётчиком"), inside: () => [_t("Сам выбирает утро или вечер"), _t("Арабский, транскрипция и перевод"), _t("Счётчик повторов и серия дней")] },
+  dua: { kind: 'free', tags: 'дуа мольба молитва крепость мусульманина dua supplication hisn', pitch: () => _t("90 дуа на каждый случай, с источником"), inside: () => [_t("Арабский, транскрипция и перевод"), _t("Разделы: дом, еда, сон, дорога, болезнь, Рамадан"), _t("Поиск по словам: «перед едой», «тревога»")] },
   tasbih: { kind: 'free', tags: 'тасбих чётки зикр tasbih beads', pitch: () => _t("33 · 33 · 34 после намаза"), inside: () => [_t("Нажимай в любом месте круга"), _t("Вибрация на 33, 66 и 100")] },
   quran: { kind: 'free', tags: 'коран сура аят чтец quran surah ayah reciter', pitch: () => _t("Читать и слушать, 240 чтецов"), inside: () => [_t("Текст, транскрипция и перевод смыслов"), _t("240 чтецов, можно скачать без интернета"), _t("Закладка и цели по сурам")] },
   zakat: { kind: 'free', tags: 'закят калькулятор zakat calculator', pitch: () => _t("Посчитать закят за минуту"), inside: () => [_t("Нисаб по золоту и серебру"), _t("Суммы не уходят с телефона")] },
@@ -72,7 +73,7 @@ export const META: Record<string, Meta> = {
 
 /** Подборки, like the App Store. */
 export const COLLECTIONS: { id: string; title: () => string; sub: () => string; ids: string[]; tone: string }[] = [
-  { id: 'start', title: () => _t("Для начинающих"), sub: () => _t("Новый путь, намаз, азкары"), ids: ['new', 'prayer', 'qibla', 'azkar', 'quran', 'tests'], tone: 'em' },
+  { id: 'start', title: () => _t("Для начинающих"), sub: () => _t("Новый путь, намаз, азкары"), ids: ['new', 'prayer', 'qibla', 'azkar', 'dua', 'quran', 'tests'], tone: 'em' },
   { id: 'ramadan', title: () => _t("Рамадан"), sub: () => _t("Пост, ифтар, хатм, садака"), ids: ['ramadan', 'quran', 'sadaqa', 'zakat', 'food'], tone: 'cu' },
   { id: 'family', title: () => _t("Семья и дом"), sub: () => _t("Никах, корзина, садака"), ids: ['nikah', 'basket', 'sadaqa', 'halal'], tone: 'pl' },
   { id: 'study', title: () => _t("Учёба"), sub: () => _t("Арабский, английский, книги"), ids: ['videos', 'arabic', 'english', 'books', 'khutba'], tone: 'bl' },
