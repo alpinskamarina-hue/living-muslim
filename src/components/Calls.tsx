@@ -10,6 +10,8 @@ import { isIOS, isStandalone } from '../push';
 import type { DayTimes } from '../prayer';
 import type { Msg } from '../chat';
 import { _t, _tj, LOC } from '../i18n';
+import { plural } from '../dates';
+import { lenOf, noTalk } from '../callHist';
 import {
   answerCall, callCan, callSettings, callSettingsSet, callsReady, closeCall, declineWith, foldCall, hangUp, initCalls, muteCall, setCallPrayer, startCall, useCall,
   type Call, type CallSettings,
@@ -157,22 +159,31 @@ export function CallBtn({ d }: { d: Dm }) {
   return <button type="button" className="wa-hbtn vcall-hb" aria-label={_t("Позвонить")} onClick={() => void startCall(d)}><Ic e="📞" /></button>;
 }
 
-/** The line a call leaves in the chat. */
-export function CallLine({ m, mine }: { m: Msg; mine: boolean }) {
-  const k = m.ref?.k ?? '', sec = m.ref?.s ?? 0;
-  const talked = k === 'done' || (k === 'fail' && sec > 0);
-  const miss = !talked && !mine && k !== 'declined';
-  const h = miss ? _t("Пропущенный звонок") : _t("Звонок");
-  const min = Math.floor(sec / 60);
-  const how = talked ? (min ? _t("{0} мин {1} сек", min, sec % 60) : _t("{0} сек", sec))
-    : miss ? '' : k === 'declined' ? _t("отклонён") : k === 'cancelled' ? _t("отменён") : k === 'busy' ? _t("занято") : k === 'fail' ? _t("не соединилось") : _t("без ответа");
+/** An arrow: to them, from them, missed. */
+export const Arr = ({ k }: { k: 'in' | 'out' | 'miss' }) => <svg className={`vcall-arr ${k}`} viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={k === 'out' ? 'M7 17L17 7M9 7h8v8' : 'M17 7L7 17M15 17H7V9'} /></svg>;
+
+const hadTalk = (m: Msg) => m.ref?.k === 'done' || (m.ref?.s ?? 0) > 0;
+/** A line about a call that I missed. */
+export const isMissed = (m: Msg | undefined, me: string | null) => Boolean(m && m.kind === 'event' && m.ref?.t === 'call' && m.uid !== me && !hadTalk(m) && m.ref.k !== 'declined');
+/** The last message of a chat is a call: what the list of chats says about it. `n`: missed ones in a row. */
+export function callShort(m: Msg, me: string | null, n = 1) {
+  if (isMissed(m, me)) return n > 1 ? _t("Пропущенные звонки: {0}", n) : _t("Пропущенный звонок");
+  return `${m.uid === me ? _t("Исходящий") : _t("Входящий")} · ${hadTalk(m) ? lenOf(m.ref?.s ?? 0) : noTalk(m.ref?.k ?? '')}`;
+}
+export const callDir = (m: Msg, me: string | null) => (isMissed(m, me) ? 'miss' : m.uid === me ? 'out' : 'in');
+
+/** The line a call leaves in the chat. `n`: missed calls in a row share one line. */
+export function CallLine({ m, mine, n = 1 }: { m: Msg; mine: boolean; n?: number }) {
+  const talk = hadTalk(m), miss = !talk && !mine && m.ref?.k !== 'declined';
+  const h = miss ? (n > 1 ? `${n} ${plural(n, _t("пропущенный"), _t("пропущенных"), _t("пропущенных"))}` : _t("Пропущенный звонок")) : mine ? _t("Исходящий звонок") : _t("Входящий звонок");
   const at = new Date(m.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+  const how = talk ? `${lenOf(m.ref?.s ?? 0)} · ${at}` : !miss ? `${noTalk(m.ref?.k ?? '')} · ${at}` : n > 1 ? _t("последний в {0}", at) : at;
   const code = currentCircle()?.code;
   return (
     <div className="vcall-line">
-      <i className={talked ? 'ok' : 'no'}><Ic e="📞" /></i>
-      <span><b>{h}</b><small>{how ? `${how} · ${at}` : at}</small></span>
-      {!talked && <button type="button" onClick={() => { const d = dmOf(code); if (d) void startCall(d); }}>{mine ? _t("Позвонить снова") : _t("Перезвонить")}</button>}
+      <i className={miss ? 'no' : 'ok'}><Ic e="📞" /></i>
+      <span><b>{h}</b><small><Arr k={miss ? 'miss' : mine ? 'out' : 'in'} />{how}</small></span>
+      {!talk && <button type="button" onClick={() => { const d = dmOf(code); if (d) void startCall(d); }}>{mine ? _t("Ещё раз") : _t("Перезвонить")}</button>}
     </div>
   );
 }

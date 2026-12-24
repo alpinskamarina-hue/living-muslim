@@ -110,27 +110,32 @@ function Screen({ r, onChat }: { r: Room; onChat: (code: string) => void }) {
   );
 }
 
+/** «Начать разговор в круге?» */
+export function RoomAsk({ code, title, onClose }: { code: string; title: string; onClose: () => void }) {
+  const [push, setPush] = useState(true);
+  return createPortal(
+    <>
+      <div className="dim" onClick={onClose} />
+      <div className="sheet vroom-ask" role="dialog" aria-modal="true" aria-label={_t("Начать разговор в круге?")}>
+        <h3>{_t("Начать разговор в круге?")}</h3>
+        <p>{_t("В чате появится карточка «Идёт разговор». Войти сможет любой из круга, до 6 человек сразу.")}</p>
+        <label className="dm-tg"><span>{_t("Позвать уведомлением")}<small>{_t("придёт тем, у кого включены уведомления круга")}</small></span>
+          <input type="checkbox" role="switch" checked={push} onChange={(e) => setPush(e.target.checked)} /></label>
+        <button type="button" className="pri-btn" onClick={() => { onClose(); void enterRoom(code, title, true, push); }}>{_t("Начать разговор")}</button>
+        <button type="button" className="link-btn" onClick={onClose}>{_t("Не сейчас")}</button>
+      </div>
+    </>, document.body);
+}
+
 /** The phone in the circle's header. Somebody talks already: it shows who; otherwise it asks before starting. */
 export function RoomBtn({ look, code, title }: { look: RoomLook | null; code: string; title: string }) {
   const [q, setQ] = useState(false);
-  const [push, setPush] = useState(true);
   const mine = useRoom();
   if (!look || look.may === 'closed' || look.may === 'open' || (look.may !== 'ok' && !look.room) || (mine?.code === code && mine.min)) return null;
   return (
     <>
       <button type="button" className="wa-hbtn vcall-hb" aria-label={look.room ? _t("Войти в разговор") : _t("Начать разговор")} onClick={() => (look.room ? lookRoom(title, look.room) : setQ(true))}><Ic e="📞" /></button>
-      {q && createPortal(
-        <>
-          <div className="dim" onClick={() => setQ(false)} />
-          <div className="sheet vroom-ask" role="dialog" aria-modal="true" aria-label={_t("Начать разговор в круге?")}>
-            <h3>{_t("Начать разговор в круге?")}</h3>
-            <p>{_t("В чате появится карточка «Идёт разговор». Войти сможет любой из круга, до 6 человек сразу.")}</p>
-            <label className="dm-tg"><span>{_t("Позвать уведомлением")}<small>{_t("придёт тем, у кого включены уведомления круга")}</small></span>
-              <input type="checkbox" role="switch" checked={push} onChange={(e) => setPush(e.target.checked)} /></label>
-            <button type="button" className="pri-btn" onClick={() => { setQ(false); void enterRoom(code, title, true, push); }}>{_t("Начать разговор")}</button>
-            <button type="button" className="link-btn" onClick={() => setQ(false)}>{_t("Не сейчас")}</button>
-          </div>
-        </>, document.body)}
+      {q && <RoomAsk code={code} title={title} onClose={() => setQ(false)} />}
     </>
   );
 }

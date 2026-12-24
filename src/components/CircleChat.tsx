@@ -23,7 +23,7 @@ import { Globe, TrText } from './TrText';
 import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent, setOutLang, translateOut, useTrSettings, voiceAuto } from '../translate';
 import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
 import { useSec } from '../usage';
-import { CallLine } from './Calls';
+import { CallLine, isMissed } from './Calls';
 import { RoomCard, RoomLine } from './Room';
 import type { SrvRoom } from '../room';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
@@ -94,6 +94,7 @@ export interface ChatAction { ic: string; label: string; run: () => void; c?: st
 export function shortOf(m: Msg, n = 90) {
   if (m.kind === 'voice') return _t("🎙 Голосовое");
   if (m.ref?.t === 'call') return m.ref.k === 'done' || m.ref.k === 'declined' || m.ref.s ? _t("📞 Звонок") : _t("📞 Пропущенный звонок");
+  if (m.ref?.t === 'room') return _t("📞 Разговор");
   if (m.ref?.t === 'poll') return `📊 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'pr') return `✅ ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'post') return `📣 ${m.body.slice(0, n)}`;
@@ -760,7 +761,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             <p>{_tj("Напиши братьям «Ассаляму алейкум» или ответь на просьбу о дуа. Сообщения видят только люди «{0}».", title)}</p>
           </div>
         )}
-        {chat.msgs.map((m) => {
+        {chat.msgs.map((m, i) => {
           const out: React.ReactNode[] = [];
           const dk = dayKey(m.at);
           if (dk !== lastDay) {
@@ -789,7 +790,14 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
 
           if (room && !roomDrawn && Date.parse(m.at) > Date.parse(room.at)) { roomDrawn = true; out.push(<RoomCard key="room" r={room} title={title} />); }
           if (m.kind === 'event' && m.ref?.t === 'room') { out.push(<RoomLine key={m.id} m={m} nm={nm} />); return out; }
-          if (m.kind === 'event' && m.ref?.t === 'call') { out.push(<CallLine key={m.id} m={m} mine={mine} />); return out; }
+          if (m.kind === 'event' && m.ref?.t === 'call') {
+            // missed calls in a row (of one day) are one line, at the place of the last one
+            const run = (x?: Msg) => isMissed(x, me) && dayKey(x!.at) === dk;
+            if (run(m) && run(chat.msgs[i + 1])) return out;
+            let n = 1; if (run(m)) while (run(chat.msgs[i - n])) n++;
+            out.push(<CallLine key={m.id} m={m} mine={mine} n={n} />);
+            return out;
+          }
           if (m.kind === 'event' && m.ref?.t === 'dua') {
             const ask = { t: m.body, d: m.ref.d || today };
             const got = askAnswers(reacts, m.uid, ask);

@@ -13,10 +13,10 @@ import { Ticks, shortOf } from './CircleChat';
 import {
   type Dm, type DmPerson, type DmSettings, srcLine, dmPeople, openDm, dmWhy, dmPref, dmReport, dmSettings, dmSettingsSet, dmBlocked, dmUnblock, loadDms,
 } from '../dm';
-import { CallBtn, CallSettingsBox } from './Calls';
+import { Arr, CallBtn, CallSettingsBox, callDir, callShort } from './Calls';
 import { useSec } from '../usage';
 
-interface Row { last: Msg | null; rd: [number, number] | null }
+interface Row { last: Msg | null; rd: [number, number] | null; /** missed calls in a row at the end */ miss?: number }
 
 function timeOf(iso: string) {
   const d = new Date(iso), now = new Date();
@@ -63,13 +63,15 @@ export function DmTab({ list, rows, unread, me, circles, onOpen, asks }: {
 /** One personal chat in a list (the «Личные» tab and the merged «Чаты» of «Круг»). */
 export function DmRow({ d, r, n, me, onOpen }: { d: Dm; r: Row | undefined; n: number; me: string | null; onOpen: () => void }) {
   const m = r?.last;
-  const text = !m ? _t("Сообщений пока нет") : `${m.uid === me ? `${_t("Ты")}: ` : ''}${shortOf(m, 60)}`;
+  const call = m?.kind === 'event' && m.ref?.t === 'call' ? m : null;
+  const dir = call && callDir(call, me);
+  const text = !m ? _t("Сообщений пока нет") : call ? callShort(call, me, r?.miss) : `${m.uid === me ? `${_t("Ты")}: ` : ''}${shortOf(m, 60)}`;
   return (
     <button type="button" className="wa-row dm-row" onClick={onOpen}>
       <span className="dm-av"><Ava pick={d.avatar} color={d.color} photo={d.photo} name={d.name} size={50} /></span>
       <span className="wa-rt">
         <span className="wa-l1"><b>{d.pinned ? '📌 ' : ''}{d.name || _t("Участник")}{d.muted ? ' 🔕' : ''}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
-        <span className="wa-l2"><span>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r?.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
+        <span className="wa-l2"><span className={dir === 'miss' && n > 0 ? 'chist-new' : undefined}>{dir && <Arr k={dir} />}{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r?.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
         {srcLine(d.src) && <span className="dm-src">{srcLine(d.src)}</span>}
       </span>
     </button>

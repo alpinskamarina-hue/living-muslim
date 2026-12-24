@@ -13158,3 +13158,46 @@ html.vcall-on .wa-head, html.vcall-on .wa-ibar, html.vcall-on .pp-top, html.vcal
 .vroom-own summary b, .vroom-own .dm-sub b { display: block; font-size: 14.5px; color: var(--ink); } .vroom-own summary small { font-size: 12.5px; color: var(--wa-ink2); }
 @media (max-width: 350px) { .vroom-av { width: 76px; height: 76px; } .vroom-av .nk-ava { width: 76px !important; height: 76px !important; min-width: 76px !important; } }
 @media (max-height: 640px) { .vroom-seats { margin-top: 16px; gap: 12px 6px; } .vcall { padding-top: 14px; padding-bottom: 16px; } .vcall-arch { padding-top: 24px; } .vcall-ava { margin-bottom: 18px; } }
+
+/* ---------- call history, «Круг» → «Звонки» (24.12.2026) ---------- */
+.vcall-arr { flex: none; vertical-align: -2px; margin-right: 5px; color: var(--green-2); }
+.vcall-arr.miss, .chist-new, .wa-l2 > span.chist-new, .chist-main b.miss, .chist-it b.miss { color: #b3412e; }
+.chist-new { font-weight: 600; }
+.cf-seg em.dm-segn.miss { background: #c8452f; }
+.cf-head .cf-seg:has(button:nth-child(3)) button { flex: 1 0 auto; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.cf-head .cf-seg:has(button:nth-child(3)) em.dm-segn { margin-left: 4px; }
+.wa-filt .chist-clear { margin-left: auto; background: none; color: #b3412e; padding-right: 0; }
+.chist-day h3 { margin: 12px 16px 2px; font: 700 13px/1.3 var(--f-body, inherit); color: var(--ink-2); }
+.chist-sw { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.chist-sw::-webkit-scrollbar { display: none; }
+.chist-row { flex: 0 0 100%; min-width: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 0; scroll-snap-align: start; border-bottom: 1px solid var(--line); }
+.chist-main { flex: 1; min-width: 0; min-height: 66px; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; padding: 8px 0 8px 16px; }
+.chist-main .nk-ava, .chist-it .nk-ava, .chist-top .nk-ava { flex: none; display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; object-fit: cover; }
+.chist-main > span:not(.nk-ava):not(.chist-rav) { flex: 1; min-width: 0; }
+.chist-main b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chist-main small { display: flex; align-items: center; margin-top: 2px; font-size: 13.5px; color: var(--ink-2); }
+.chist-main small > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chist-main small > :not(span):not(.vcall-arr) { flex: none; margin-right: 5px; color: var(--green-2); }
+.chist-main time, .chist-it time { flex: none; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chist-go { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: var(--green-soft); color: var(--green-2); }
+.chist-del { flex: 0 0 88px; border: 0; background: #c8452f; color: #fff; font: 700 12.5px/1.2 inherit; font-size: 12.5px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; scroll-snap-align: end; }
+.chist-rav { flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--green-soft); color: var(--green-2); }
+.chist-err { margin: 10px 16px; font-size: 14px; color: #b3412e; }
+.chist-more { display: block; margin: 14px auto; } .chist-red { color: #b3412e; }
+.chist-note { margin: 16px 24px; text-align: center; font-size: 13px; color: var(--ink-2); }
+.chist-empty { padding: 48px 0 0; text-align: center; }
+.chist-empty > i { width: 76px; height: 76px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; background: var(--green-soft); color: var(--green-2); }
+.chist-empty > b { font: 700 26px/1.2 var(--f-display); } .chist-empty > p { margin: 6px 32px 18px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.chist-top { padding: 18px 16px 6px; text-align: center; } .chist-top > .nk-ava, .chist-top > .chist-rav { margin: 0 auto; }
+.chist-top h2 { margin: 10px 0 2px; font: 700 28px/1.15 var(--f-display); overflow-wrap: anywhere; } .chist-top p { margin: 0; min-height: 20px; font-size: 14px; color: var(--ink-2); }
+.chist-bs { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+.chist-bs button { min-width: 108px; min-height: 58px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--green-2); font: inherit; font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 8px 10px; }
+.chist-bs button > :first-child { font-size: 20px; }
+.chist-box { margin: 6px 14px 4px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; }
+.chist-it { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); } .chist-it:last-child { border-bottom: 0; }
+.chist-it > i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); } .chist-it > i.miss { background: rgba(200, 69, 47, .14); } .chist-it > i .vcall-arr { margin: 0; }
+.chist-it > span:not(.nk-ava) { flex: 1; min-width: 0; } .chist-it b { display: block; font-size: 15px; } .chist-it small { font-size: 13px; color: var(--ink-2); }
+:is(.chist-main, .chist-go, .chist-del, .chist-bs button):focus-visible { outline: 3px solid #e0b45c; outline-offset: -3px; }
+:root[data-theme="dark"] :is(.vcall-arr.miss, .chist-new, .wa-l2 > span.chist-new, .chist-main b.miss, .chist-it b.miss, .chist-err, .chist-red, .wa-filt .chist-clear) { color: #f08b78; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.vcall-arr.miss, .chist-new, .wa-l2 > span.chist-new, .chist-main b.miss, .chist-it b.miss, .chist-err, .chist-red, .wa-filt .chist-clear) { color: #f08b78; } }
+@media (max-width: 350px) { .chist-main { gap: 9px; padding-left: 12px; } .chist-main small > span { white-space: normal; } .cf-filt.chist-filt button { padding-left: 10px; padding-right: 10px; font-size: 12.5px; } .wa-filt .chist-clear { padding-right: 0; } }
