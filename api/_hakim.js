@@ -99,6 +99,8 @@ export const SQL_FNS = {
   courses: 'lm_course_delete', dm: 'lm_admin_dm_report', 'food-photo': 'lm_photo_give', 'founders-badges': 'lm_founder_tiers', founders: 'lm_admin_founders',
   ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', khadija: 'lm_kh_state', 'halal-hist': 'lm_halal_hist_list',
   halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', 'nikah-app': 'lm_nikah_rooms', 'store-pay': 'lm_store_mine',
+  // 24.12: сёстры тоже находятся по нику (#428).
+  'sisters-visible': 'lm_opened_notice',
   // 21.12: руки, связи, журнал запусков и доверие помощников Штаба (#371–#376).
   'safir-groups': 'lm_safir_grp_state', 'team-hands': 'lm_team_hands', 'team-links': 'lm_bashir_week', 'team-runs': 'lm_runs_get', 'team-trust': 'lm_team_acts_recent',
   // 15.12: Амин сам закрывает карточки, писатель Сафира.
@@ -124,7 +126,7 @@ export const SQL_FNS = {
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru'];
+const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {
