@@ -6,7 +6,7 @@ import { BUILTIN_COURSES } from './_builtin-courses.js';
 import { gaCron, gaRefresh } from './_ga.js';
 import { aiClient } from './_aicost.js';
 import { setOidc } from './_models.js';
-import { hakimCron, hakimOwner } from './_hakim.js';
+import { dropSub, hakimCron, hakimOwner } from './_hakim.js';
 import { katibaCron } from './_katiba.js';
 import { aminCallback, aminCron } from './_amin.js';
 import { blogCron } from './_blog.js';
@@ -296,7 +296,7 @@ async function chatPush(secret, subs, now) {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: `chat-${c.code}`, url: `/app/?chat=${c.code}` }), { TTL: 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) { await rpc('lm_push_delete', { p_endpoint: s.endpoint }).catch(() => {}); continue; }
+      if (err.statusCode === 404 || err.statusCode === 410) { await dropSub(secret, s.endpoint, err.statusCode, 'chat'); continue; }
     }
     await rpc('lm_chat_push_mark', { p_secret: secret, p_endpoint: s.endpoint, p_code: c.code, p_id: c.last }).catch(() => {});
   }
@@ -314,7 +314,7 @@ async function aiPush(secret) {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ title: `⏰ ${p.title || (en ? 'Your circle' : 'Круг')}`, body: String(p.body || '').slice(0, 160), tag: `aip-${p.id}`, url: `/app/?chat=${p.code}` }), { TTL: 900 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'ai');
     }
     await rpc('lm_chat_ai_sent_mark', { p_secret: secret, p_id: p.id, p_endpoint: p.endpoint }).catch(() => {});
   }
@@ -339,7 +339,7 @@ async function umrahPush(secret) {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `um-${p.k}`, url: p.k === 'accepted' ? '/app/' : p.k === 'ask' ? '/app/?umrah=group' : '/app/?umrah=open' }), { TTL: 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'umrah');
     }
   }
   return sent;
@@ -362,7 +362,7 @@ async function askPush(secret) {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: 'ask', url: '/app/?asks=1' }), { TTL: 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'ask');
     }
   }
   return sent;
@@ -387,7 +387,7 @@ async function seekPush(secret) {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `seek-${p.k}`, url: '/app/?seek=1' }), { TTL: 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'seek');
     }
   }
   return sent;
@@ -413,7 +413,7 @@ async function postPush(secret) {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `post-${p.id}`, url: p.byk === 'khabar' ? '/app/?news=1' : '/app/?common=1' }), { TTL: 6 * 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'post');
     }
   }
   return sent;
@@ -463,7 +463,7 @@ async function nikahPush(secret) {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `nikah-${p.k}`, url: p.room ? `/app/?go=nikah&room=${p.room}` : '/app/?go=nikah' }), { TTL: 6 * 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'nikah');
     }
   }
   return sent;
@@ -560,12 +560,12 @@ export default async function handler(req, res) {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: q.title, body: q.body, tag: e.tag, url: prefs.quiet && !e.actions ? '/app/' : e.url || '/app/', ...(e.actions ? { actions: e.actions } : {}) }), { TTL: 900 });
         sent++;
       } catch (err) {
-        if (err.statusCode === 404 || err.statusCode === 410) { dropped++; await rpc('lm_push_delete', { p_endpoint: s.endpoint }).catch(() => {}); return; }
+        if (err.statusCode === 404 || err.statusCode === 410) { dropped++; await dropSub(secret, s.endpoint, err.statusCode, 'tick'); return; }
       }
       done.push(e.key);
     }
     await rpc('lm_push_mark', { p_secret: secret, p_endpoint: s.endpoint, p_sent: done }).catch(() => {});
-  })).then(() => `${sent} sent`));
+  })).then(() => `${sent} sent${dropped ? `, ${dropped} dropped` : ''}`));
   const [, chat, aiN, um, asks, seek, nikah, posts, ga] = await Promise.all([
     pushes,
     run('chat', () => chatPush(secret, subs, now)),
