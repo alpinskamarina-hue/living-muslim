@@ -126,7 +126,7 @@ export async function upostAuto(secret, client, id = null, video = false) {
   const d = await rpc('lm_upost_auto_due', { p_secret: secret, p_id: id }).catch(() => null);
   if (!d) return 'no sql';
   if (d.off) return 'paused';
-  const posts = d.posts || [];
+  const posts = [...(d.posts || []), ...(d.rich || [])]; // rich: with attachments
   if (!posts.length) return 'none';
   if (!client) return `wait ${posts.length}`;
   const out = [];

@@ -497,17 +497,20 @@ end $$;
 -- Posts waiting for his reading (as in upost-auto.sql) with their attachments; the files themselves by lm_soc_file.
 create or replace function public.lm_upost_auto_due(p_secret text, p_id bigint default null) returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
-declare cfg jsonb;
+declare cfg jsonb; ps jsonb;
 begin
   if not _lm_secret_ok(p_secret) then return null; end if;
   select m.cfg into cfg from mh_cfg m where m.id = 1;
-  return jsonb_build_object('off', coalesce((cfg ->> 'off')::boolean, false), 'rules', coalesce(cfg -> 'rules', '[]'::jsonb),
-    'posts', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'body', p.body, 'who', p.who, 'x', p.x,
+  ps := coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'body', p.body, 'who', p.who, 'x', p.x,
         'g', (select u.gender from users u where u.uid = p.uid),
         'files', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'kind', f.kind, 'mime', f.mime, 'name', f.name, 'size', f.size) order by f.n), '[]'::jsonb) from user_post_files f where f.post_id = p.id),
         'pic', (select 'data:' || f.mime || ';base64,' || encode(f.data, 'base64') from user_post_photo f where f.id = p.id)) order by p.created)
       from (select * from user_posts x where x.status = 'review' and x.aud = 'all' and not x.hidden and x.mh_at is null and x.mh_tries < 3
-              and (p_id is null or x.id = p_id) order by x.created limit 4) p), '[]'::jsonb));
+              and (p_id is null or x.id = p_id) order by x.created limit 4) p), '[]'::jsonb);
+  return jsonb_build_object('off', coalesce((cfg ->> 'off')::boolean, false), 'rules', coalesce(cfg -> 'rules', '[]'::jsonb),
+    -- 'rich': posts with attachments. The server code before 24.12.2026 reads only 'posts' and would pass them without looking at the files.
+    'posts', (select coalesce(jsonb_agg(p), '[]'::jsonb) from jsonb_array_elements(ps) p where p -> 'files' = '[]'::jsonb and p -> 'x' - 'cm' = '{}'::jsonb),
+    'rich', (select coalesce(jsonb_agg(p), '[]'::jsonb) from jsonb_array_elements(ps) p where not (p -> 'files' = '[]'::jsonb and p -> 'x' - 'cm' = '{}'::jsonb)));
 end $$;
 create or replace function public.lm_soc_file(p_secret text, p_id bigint) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
