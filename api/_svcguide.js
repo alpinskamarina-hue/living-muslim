@@ -39,6 +39,7 @@ G.prayer = `ВРЕМЯ НАМАЗА (Prayer times; living-muslim.app/prayer and 
 - Settings: calculation method («Какой метод расчёта?»: Всемирная исламская лига (MWL), ISNA (North America), Египетское управление, Университет Карачи, Умм аль-Кура (Мекка), Дубай, Диянет (Турция) and others) and «Мазхаб для Асра» (Shafi'i/Maliki/Hanbali = earlier Asr, Hanafi = later Asr). A difference with Muslim Pro or the mosque is usually the method or the Asr madhhab, not the location. In the app there is also a correction in minutes for one's own mosque (Профиль → Намазы).
 - Mosque QR posters /m/<код>: the prayer times of that mosque for today and the month.
 - Links: «Мечети рядом ›», «Рамадан: посты, дуа и хатм ›», «Поделиться» (a card with today's times for the city).
+- Sunrise (восход, шурук) stands between Фаджр and Зухр in every list: «Сегодня», Сервисы → Время намаза, Профиль → Намазы and Азан. It is not a prayer: no mark, no adhan.
 - In the app: tap a prayer on «Сегодня» to mark it (on time, second tap late, third clears); Азан with reciters and reminders in Профиль → Азан / Напоминания.
 Help: which method to pick for their country (Europe often MWL or the local mosque's method, Turkey Diyanet, Gulf Umm al-Qura, North America ISNA), why Asr differs, how to fix wrong times.`;
 

@@ -261,7 +261,7 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
         <div className="dl-main">
           {cur ? (
             <div className="dl-h">
-              <span><b>{ANCHOR_LABEL[a].ru}</b><small>{current ? _t("сейчас · до {0}", hhmm(end(a))) : _t("скоро · {0}", hhmm(times.fajr))}</small></span>
+              <span><b>{ANCHOR_LABEL[a].ru}</b><small>{current ? (a !== 'fajr' ? _t("сейчас · до {0}", hhmm(end(a))) : now < times.sunrise ? _t("сейчас · до {0}", hhmm(times.sunrise)) : _t("закончился в {0}", hhmm(times.sunrise))) : _t("скоро · {0}", hhmm(times.fajr))}</small></span>
               {!sd && (hardOn || undone) && (
                 <button type="button" className="hard" aria-pressed={hardOn} onClick={() => update((s) => toggleHard(s, today, nowAnchor))}>{_t("Тяжёлый день")}</button>
               )}
@@ -362,7 +362,12 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
         </div>
         <div className="td-main">
         <section className="dayline" aria-label={_t("День по намазам")}>
-          {ANCHORS.map(node)}
+          {ANCHORS.map((a) => (a === 'fajr' ? (
+            <Fragment key={a}>
+              {node(a)}
+              <div className="dl-sun"><i><Ic e="sunrise" /></i><span>{_t("Восход")} <small>{hhmm(times.sunrise)}</small></span></div>
+            </Fragment>
+          ) : node(a)))}
         </section>
         {ss.pick && <PrayerPick state={state} update={update} today={today} a={ss.pick} onClose={() => ss.setPick(null)} />}
         {ss.end && <SisEnd state={state} update={update} today={today} next={next ? `${ANCHOR_LABEL[next].ru} ${hhmm(times[next])}` : ''} onClose={() => ss.setEnd(false)} onGhusl={() => ss.setGhusl(true)} />}

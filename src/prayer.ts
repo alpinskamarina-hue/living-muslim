@@ -31,6 +31,9 @@ export function prayerTimes(s: Settings, date: Date): DayTimes {
   return { fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha };
 }
 
+/** The day's list of times as people expect it: sunrise (shuruq) between Fajr and Dhuhr. Not a prayer, so never marked. */
+export const DAY_TIMES = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
+
 const ORDER: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 /** The window "after X" runs from prayer X to the next prayer (after Isha: until midnight). */

@@ -54,7 +54,7 @@ import { aiName } from '../assistant';
 import { useNikahReady, useNikahMe, nikahTodo } from '../nikah';
 import type { Anchor, AppState, Habit, MethodId } from '../types';
 import { ANCHOR_LABEL } from '../types';
-import { METHODS, type DayTimes } from '../prayer';
+import { DAY_TIMES, METHODS, type DayTimes } from '../prayer';
 import { CityPicker } from './CityPicker';
 import { addDays, dayKey, daysBetween, hhmm, plural } from '../dates';
 import { activeLimit, initialState, slotsUsed } from '../store';
@@ -432,7 +432,14 @@ function PrayerSettings({ s, set, times }: { s: AppState['settings']; set: SetFn
   return (
     <>
       <div className="adj">
-        {ANCHORS.map((a) => {
+        {DAY_TIMES.map((a) => {
+          if (a === 'sunrise') return (
+            <div key={a} className="adj-row sunrise">
+              <span className="ar">{'شروق'}</span>
+              <span className="an"><b>{_t("Восход (шурук)")}</b><small>{_t("до него читают Фаджр")}</small></span>
+              <b className="at">{hhmm(times.sunrise)}</b>
+            </div>
+          );
           const v = off[a] ?? 0;
           return (
             <div key={a} className="adj-row">
