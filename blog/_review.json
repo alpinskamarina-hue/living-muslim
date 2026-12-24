@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-26",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/kak-proverit-halyal-po-shtrihkodu.md",
+   "slug": "kak-proverit-halyal-po-shtrihkodu",
+   "status": "pending",
+   "title": "Как проверить, халяль ли продукт, по штрихкоду?"
+  },
+  {
+   "date": "2026-12-26",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/how-to-check-halal-by-barcode.md",
+   "slug": "how-to-check-halal-by-barcode",
+   "status": "pending",
+   "title": "How to Check if a Product Is Halal by Barcode?"
+  },
+  {
    "date": "2026-12-25",
    "decided": null,
    "lang": "ru",
@@ -26,7 +48,7 @@
    "date": "2026-12-24",
    "decided": "2026-12-22T08:33:58.090015+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/dua-za-umershego.md",
    "slug": "dua-za-umershego",
@@ -37,7 +59,7 @@
    "date": "2026-12-24",
    "decided": "2026-12-22T08:33:58.741006+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/dua-for-the-deceased.md",
    "slug": "dua-for-the-deceased",
@@ -222,17 +244,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.606295+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kibla.md",
-   "slug": "kibla",
-   "status": "approved",
-   "title": "Кибла: как найти направление на Каабу"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-13T05:48:12.910841+00:00",
    "lang": "ru",
    "live": true,
@@ -244,14 +255,14 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.787615+00:00",
-   "lang": "en",
+   "decided": "2026-12-14T06:06:42.606295+00:00",
+   "lang": "ru",
    "live": true,
    "note": "",
-   "path": "blog/en/qibla-direction.md",
-   "slug": "qibla-direction",
+   "path": "blog/ru/kibla.md",
+   "slug": "kibla",
    "status": "approved",
-   "title": "Qibla Direction: How to Find the Direction of the Kaaba"
+   "title": "Кибла: как найти направление на Каабу"
   },
   {
    "date": "2026-12-15",
@@ -263,6 +274,17 @@
    "slug": "what-breaks-your-fast",
    "status": "approved",
    "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-14T06:06:42.787615+00:00",
+   "lang": "en",
+   "live": true,
+   "note": "",
+   "path": "blog/en/qibla-direction.md",
+   "slug": "qibla-direction",
+   "status": "approved",
+   "title": "Qibla Direction: How to Find the Direction of the Kaaba"
   },
   {
    "date": "2026-12-14",
