@@ -16,7 +16,7 @@ import {
   type StApi, type StNote, type StPlan, type StQ, type StQuizQ, type StRef, type StSub, type StTask, type Subj,
 } from '../study';
 import { askAssistant } from './Assistant';
-import { MAX_SEC, Voice, useRecorder } from './CircleChat';
+import { Voice, clockOf, useRecorder } from './CircleChat';
 import { _t, _tj, LOC } from '../i18n';
 import { useSec } from '../usage';
 
@@ -344,12 +344,12 @@ function VoicePick({ chat, me, value, onChange, today }: { chat: ChatApi; me: st
     setBusy(false);
     if (e) { setErr(e === 'voice_off' ? _t("Владелец круга выключил голосовые") : _t("Голосовое не отправилось. Попробуй ещё раз")); return; }
     const id = chat.lastVoiceId(); if (id) onChange(id);
-  });
+  }, chat.voiceMax);
   if (!chat.ready) return <p className="bw-sm">{_t("Голосовые появятся, когда загрузится чат.")}</p>;
   return (
     <div className="sy-vp">
       {rec.rec ? (
-        <div className="sy-rec"><i className="cc-dot" /> <b>0:{String(rec.sec).padStart(2, '0')}</b> <small>{_tj("до {0} сек", MAX_SEC)}</small>
+        <div className="sy-rec"><i className="cc-dot" /> <b>{clockOf(rec.sec)}</b> <small>{_tj("до {0} мин", Math.round(chat.voiceMax / 60))}</small>
           <button type="button" className="link-btn" onClick={() => rec.stop(true)}>{_t("Отмена")}</button>
           <button type="button" className="pri-btn sy-sm" onClick={() => rec.stop(false)}>{_t("Готово")}</button></div>
       ) : rec.supported && chat.voiceOn && (
@@ -365,7 +365,7 @@ function VoicePick({ chat, me, value, onChange, today }: { chat: ChatApi; me: st
         </label>
       ))}
       {value && <button type="button" className="link-btn" onClick={() => onChange(null)}>{_t("Без голосового")}</button>}
-      <p className="bw-from">{_tj("Голосовое до {0} секунд уходит и в чат круга. Длинное отрывок сдавай частями.", MAX_SEC)}</p>
+      <p className="bw-from">{_tj("Голосовое до {0} мин уходит и в чат круга.", Math.round(chat.voiceMax / 60))}</p>
     </div>
   );
 }

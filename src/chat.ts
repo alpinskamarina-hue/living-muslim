@@ -53,6 +53,18 @@ export function trReady(): Promise<boolean> {
   return trP;
 }
 
+/** Long voice messages and pins need supabase/chat-long-voice-pins.sql. */
+let pinsP: Promise<boolean> | null = null;
+function pinsReady(): Promise<boolean> {
+  try { if (sessionStorage.getItem('lm.pins.ok') === '1') return Promise.resolve(true); } catch { /* */ }
+  pinsP ??= serverHas('lm_chat_pins', { p_uid: null, p_token: null, p_code: null }).then((ok) => {
+    if (ok) try { sessionStorage.setItem('lm.pins.ok', '1'); } catch { /* */ }
+    return ok;
+  });
+  return pinsP;
+}
+interface PinsRes { can: boolean; pins: Msg[] }
+
 export function readsReady(): Promise<boolean> {
   if (!isCloud) return Promise.resolve(false);
   try { if (sessionStorage.getItem('lm.reads.ok') === '1') return Promise.resolve(true); } catch { /* */ }
@@ -119,6 +131,14 @@ export interface ChatApi {
   fileUrl: (id: number, down?: (f: number) => void, expect?: number) => Promise<string>;
   /** «Расшифровать»: the text of a voice message ('…' = no words made out), or an error code (limit, nosql, busy, net). */
   transcribe: (id: number) => Promise<{ text?: string; err?: string }>;
+  /** Longest voice message the server takes, seconds. */
+  voiceMax: number;
+  /** Pinned messages, the newest pin first; `canPin`: I may pin and unpin here. */
+  pins: Msg[];
+  canPin: boolean;
+  pin: (id: number, on: boolean) => Promise<boolean>;
+  /** Loads older messages until this one is in the list. */
+  reach: (id: number) => Promise<boolean>;
   /** The assistant in this circle: on/off, who may ask it to remind everyone, and its live reminders (msg id → on for me; missing = cancelled or past). */
   ai: { ready: boolean; on: boolean; all: 'owner' | 'all'; mine: Record<number, boolean> };
   askAi: (body: string, extra: AiAskExtra) => Promise<{ dua?: string; err?: string }>;
@@ -150,6 +170,15 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   const [filesOn, setFilesOn] = useState(false);
   const [ai, setAiState] = useState<ChatApi['ai']>({ ready: false, on: true, all: 'owner', mine: {} });
   const lastSent = useRef(0);
+  const [pinsOn, setPinsOn] = useState(false);
+  const [pinned, setPinned] = useState<PinsRes & { code?: string }>({ can: false, pins: [] });
+  useEffect(() => { if (ready) pinsReady().then(setPinsOn); }, [ready]);
+  const loadPins = useCallback(async () => {
+    if (!code || !pinsOn) return;
+    const r = await meRpc<PinsRes | null>('lm_chat_pins', { p_code: code }).catch(() => null);
+    if (r) setPinned({ ...r, code });
+  }, [code, pinsOn]);
+  useEffect(() => { if (open) void loadPins(); }, [open, loadPins]);
   const loadAi = useCallback(async () => {
     if (!code) return;
     try {
@@ -172,7 +201,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       if (open && readsOn.current) meRpc<Record<string, [number, number]> | null>('lm_chat_reads', { p_code: code }).then((x) => { if (x) setReads(x); }).catch(() => {});
       setVoiceOn(r.voice !== false); setOwner(r.owner || ''); setSeen((s) => Math.max(s, r.seen || 0)); setError((e) => (DM_ERRS().includes(e) ? e : ''));
       if (wantSeen.current) { wantSeen.current = false; setSeenAtOpen(r.seen || 0); }
-      if (full) { setMore(r.msgs.length >= 60); if (open) loadAi(); }
+      if (full) { setMore(r.msgs.length >= 60); if (open) { loadAi(); void loadPins(); } }
       if (full || r.msgs.length) {
         setMsgs((old) => {
           // after a full load drop what is gone (deleted by the owner, people who left)
@@ -183,7 +212,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
         });
       }
     } catch { setError(_t("Нет связи, сообщения обновятся сами")); }
-  }, [code, open, loadAi]);
+  }, [code, open, loadAi, loadPins]);
 
   // full reload now and then picks up reactions and deletions on older messages
   useEffect(() => {
@@ -300,6 +329,25 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     setMsgs((m) => merge(r.msgs, m));
   };
 
+  const reach = async (id: number) => {
+    let list = msgs.filter((m) => !m.pending);
+    for (let i = 0; i < 30 && !list.some((m) => m.id === id); i++) {
+      const first = list[0]?.id ?? 0;
+      if (!code || !first || first < id) return false;
+      const r = await meRpc<ListRes | null>('lm_chat_list', { p_code: code, p_after: 0, p_before: first }).catch(() => null);
+      if (!r?.msgs.length) return false;
+      list = r.msgs;
+      setMore(r.msgs.length >= 60);
+      setMsgs((m) => merge(r.msgs, m));
+    }
+    return list.some((m) => m.id === id);
+  };
+  const pin = async (id: number, on: boolean) => {
+    const r = await meRpc<PinsRes | null>('lm_chat_pin', { p_id: id, p_on: on }).catch(() => null);
+    if (r) setPinned({ ...r, code });
+    return Boolean(r);
+  };
+
   const setVoice = async (on: boolean) => {
     const ok = await meRpc<boolean>('lm_chat_settings', { p_code: code, p_voice: on }).catch(() => false);
     if (ok) setVoiceOn(on);
@@ -400,7 +448,8 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     return ok;
   };
 
-  return { code, ai, askAi, aiPing, setAi, ready, filesOn, msgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl, transcribe };
+  const mineP = pinned.code === code;
+  return { voiceMax: pinsOn ? 1200 : 60, pins: mineP ? pinned.pins : [], canPin: pinsOn && mineP && pinned.can, pin, reach, code, ai, askAi, aiPing, setAi, ready, filesOn, msgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl, transcribe };
 }
 
 /** Unread messages in each of my circles, for the bottom bar and the circle chips. Every 30 s while visible. */
