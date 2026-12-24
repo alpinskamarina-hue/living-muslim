@@ -61,10 +61,13 @@ export interface StoriesApi {
 const photos = new Map<number, string>();
 const toB64 = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] ?? ''); r.onerror = rej; r.readAsDataURL(b); });
 
+let kept: Story[] = [];
 /** All live stories I can see. Refreshed every 60 s while the page is visible. */
 export function useStories(): StoriesApi {
-  const [ready, setReady] = useState(false);
-  const [list, setList] = useState<Story[]>([]);
+  // back from a chat: the strip stands there at once, a fresh list follows
+  const [ready, setReady] = useState(() => { try { return isCloud && sessionStorage.getItem('lm.stories.ok') === '1'; } catch { return false; } });
+  const [list, setList] = useState<Story[]>(kept);
+  useEffect(() => { kept = list; }, [list]);
   const alive = useRef(true);
   const reload = useCallback(async () => {
     const r = await meRpc<Story[] | null>('lm_story_feed').catch(() => null);

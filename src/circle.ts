@@ -78,6 +78,8 @@ export function useCircle(): CircleApi {
   const [reacts, setReacts] = useState<Reacts>({});
   const [names, setNames] = useState<CircleApi['names']>({});
   const [stale, setStale] = useState(false);
+  /** The server has answered (before that: the copy on this phone). */
+  const [fresh, setFresh] = useState(false);
   const [error, setError] = useState('');
   const db = useRef<any>(null);
   const user = useRef<any>(null);
@@ -103,7 +105,7 @@ export function useCircle(): CircleApi {
       unsubs.push(
         d.collection('circle').onSnapshot(
           (snap: any) => {
-            if (!snap.metadata.fromCache) { clearTimeout(slow); setStale(false); }
+            if (!snap.metadata.fromCache) { clearTimeout(slow); setStale(false); setFresh(true); }
             setMembers(snap.docs.filter((x: any) => x.exists).map((x: any) => ({ id: x.id, ...(x.data() as object) }) as Member));
           },
           () => { clearTimeout(slow); setError(_t("Круг сейчас недоступен. Открой позже.")); },
@@ -121,7 +123,10 @@ export function useCircle(): CircleApi {
     return () => { alive = false; clearTimeout(t); unsubs.forEach((f) => f()); unsubs = []; };
   }, []);
 
-  // Names are resolved on every change of who is on screen; never stored.
+  // the owner may have changed since the copy was made
+  useEffect(() => { if (fresh) user.current?.isOwner().then((x: unknown) => setOwner(Boolean(x))); }, [fresh]);
+
+  // Names are resolved on every change of who is on screen, and again when the server has answered.
   useEffect(() => {
     const ids = members.map((m) => m.id);
     if (!user.current || !ids.length) return;
@@ -133,7 +138,7 @@ export function useCircle(): CircleApi {
       setNames(out);
     });
     return () => { alive = false; };
-  }, [members.map((m) => m.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [members.map((m) => m.id).join(','), fresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const serial = (fn: () => Promise<void>) => {
     writing.current = writing.current.then(fn, fn);

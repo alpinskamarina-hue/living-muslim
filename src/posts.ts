@@ -1,7 +1,8 @@
 // Posts in circles (supabase/posts.sql). The common circle: the team writes. Other circles: the owner and helpers.
 // Public posts of an open circle are shown before joining. Hidden until the SQL is run (probe lm_posts).
-import { useCallback, useEffect, useState } from 'react';
-import { cloudMe, cloudRpc, isCloud } from './cloud';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { cloudMe, cloudRpc, isCloud, serverHas } from './cloud';
+import { snapGet, snapPut } from './snap';
 import { accessToken, authMe } from './auth';
 import { savedGender } from './openCircles';
 import { mimeOf, picUrl } from './pic';
@@ -39,8 +40,7 @@ export function usePostsReady(): boolean {
     if (ready !== null) { setOk(ready); return; }
     waiters.add(setOk);
     if (waiters.size === 1) {
-      cloudRpc('lm_posts', { p_uid: null, p_token: null, p_code: null, p_open: null, p_gender: '', p_limit: 1 })
-        .then(() => true, () => false)
+      serverHas('lm_posts', { p_uid: null, p_token: null, p_code: null, p_open: null, p_gender: '', p_limit: 1 })
         .then((v) => { ready = v; waiters.forEach((f) => f(v)); waiters.clear(); });
     }
     return () => { waiters.delete(setOk); };
@@ -67,14 +67,19 @@ export const postPhoto = (id: number) => {
 
 /** Posts of one place, reloaded every 2 minutes while shown. */
 export function usePosts(on: boolean, code: string | null, open: string | null = null, limit = 30) {
-  const [d, setD] = useState<PostList | null>(null);
-  const load = useCallback(() => postsGet(code, open, limit).then((r) => { if (r) setD(r); }), [code, open, limit]);
+  // the posts of last time at once (src/snap.ts), then the fresh ones; an open circle I am not in is not kept
+  const copy = open === null ? `posts.${code ?? '-'}.${g()}.${limit}` : '';
+  const kept = () => (on && copy ? snapGet<PostList>(copy) : null);
+  const [d, setD] = useState<PostList | null>(kept);
+  const shown = useRef(copy);
+  const load = useCallback(() => postsGet(code, open, limit).then((r) => { if (r) { setD(r); if (copy) snapPut(copy, r); } }), [code, open, limit, copy]);
   useEffect(() => {
     if (!on) return;
-    setD(null); load();
+    if (shown.current !== copy) { shown.current = copy; setD(kept()); } else setD((x) => x ?? kept());
+    load();
     const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 120000);
     return () => clearInterval(t);
-  }, [on, load]);
+  }, [on, load]); // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (p: Post) => setD((x) => (x ? { ...x, posts: x.posts.map((y) => (y.id === p.id ? p : y)) } : x));
   return { d, load, patch };
 }

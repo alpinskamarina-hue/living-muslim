@@ -6,6 +6,7 @@ import { IcT } from './LIcon';
 import { _t, _tj } from '../i18n';
 import { usePosts, postSeen, markPostSeen, type Post } from '../posts';
 import { PostFeed } from './Posts';
+import { Rows } from '../near';
 import { useSec } from '../usage';
 import { upostHandOver, useUPostsReady, useUPosts } from '../userPosts';
 import { ComposeBar, UPostCompose, UPostCard } from './UserPosts';
@@ -95,7 +96,7 @@ export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, open
         <div className="ps-feed">
           {ups.list === null && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
           {ups.list && !people.length && <p className="tiny oc-pad ps-empty">{_t("Пока никто не поделился. Будь первым: нажми «Чем поделишься?».")}</p>}
-          {people.map((r) => r.node)}
+          <Rows rows={people} />
         </div>
       ) : only === 'blog' ? <BlogFeed api={blog} onRead={reader.read} /> : postsOn ? <PostFeed code={null} api={api} place={only === 'all' ? undefined : (only as 'news' | 'team')} seenKey={only === 'news' ? 'news' : 'common'} empty={empty} extra={only === 'all' ? [...people, ...articles] : undefined} />
         : <p className="tiny oc-pad">{_t("Лента появится, когда заработают посты.")}</p>}

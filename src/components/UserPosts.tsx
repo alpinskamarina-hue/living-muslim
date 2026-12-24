@@ -8,6 +8,7 @@ import { ProgBar } from './Prog';
 import { myCircles, ensureMe, signupName, cloudMe, isDm } from '../cloud';
 import { avatarUrl } from '../avatar';
 import { RxRow, type Rx8 } from './Reactions';
+import { useNear } from '../near';
 import { shrinkPhoto } from '../posts';
 import { upostAdd, upostHandOver, upostPhoto, upostReact, upostReport, upostSet, type UPost } from '../userPosts';
 
@@ -135,8 +136,9 @@ export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFir
 
 function Photo({ id }: { id: number }) {
   const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => { let on = true; upostPhoto(id).then((s) => { if (on) setSrc(s); }); return () => { on = false; }; }, [id]);
-  return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span className="ps-img ps-img0" />;
+  const [ref, near] = useNear<HTMLSpanElement>();
+  useEffect(() => { if (!near) return; let on = true; upostPhoto(id).then((s) => { if (on) setSrc(s); }); return () => { on = false; }; }, [id, near]);
+  return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span ref={ref} className="ps-img ps-img0" />;
 }
 
 /** One post of a person. Where it comes from («из круга «Братья»» / «для всех»), my own: «На проверке», edit, delete. */

@@ -2,7 +2,7 @@
 // Open circles: an owner shows his circle in «Найти круг»; strangers see only its public card. Brothers never
 // see sisters' circles and the other way round. The common circle: everyone is in it, no free chat.
 import { useCallback, useEffect, useState } from 'react';
-import { cloudMe, cloudRpc, isCloud, meRpc, type CircleKind } from './cloud';
+import { cloudMe, cloudRpc, isCloud, meRpc, type CircleKind, serverHas } from './cloud';
 
 export type OWho = 'brothers' | 'sisters' | 'all';
 export interface OpenCard {
@@ -35,8 +35,7 @@ export function useOpenReady(): boolean {
     if (ready !== null) { setOk(ready); return; }
     waiters.add(setOk);
     if (waiters.size === 1) {
-      cloudRpc('lm_common', { p_uid: null, p_token: null, p_day: '2000-01-01', p_month: '2000-01' })
-        .then(() => true, () => false)
+      serverHas('lm_common', { p_uid: null, p_token: null, p_day: '2000-01-01', p_month: '2000-01' })
         .then((v) => { ready = v; waiters.forEach((f) => f(v)); waiters.clear(); });
     }
     return () => { waiters.delete(setOk); };

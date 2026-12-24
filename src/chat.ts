@@ -1,12 +1,13 @@
 // Circle chat on the standalone site: text, voice (up to 60 s) and event cards (dua requests, challenges).
 // Server: supabase/chat.sql. Until it is run, chatReady() is false and nothing about the chat is shown.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog } from './cloud';
 import { currentSubscription } from './push';
 import { _t } from './i18n';
 import { picBlob, picUrl } from './pic';
 import { isVideo, shrinkVideo } from './chatVideo';
 import { b64Blob, picDrop, picKeep, picPut } from './picCache';
+import { snapGet, snapPut } from './snap';
 
 export type MsgKind = 'text' | 'voice' | 'event' | 'photo' | 'file' | 'ai';
 export interface MsgFile { name: string; size: number; mime: string; thumb?: string; w?: number; h?: number; ok: boolean }
@@ -27,7 +28,7 @@ export interface Msg {
   sec: number | null; bars: number[] | null; reacts: Record<string, string>;
   deleted: boolean; at: string; voice: boolean; file?: MsgFile | null; pending?: boolean; failed?: boolean;
 }
-interface ListRes { msgs: Msg[]; seen: number; voice: boolean; owner: string }
+export interface ListRes { msgs: Msg[]; seen: number; voice: boolean; owner: string }
 
 let readyP: Promise<boolean> | null = null;
 export function chatReady(): Promise<boolean> {
@@ -147,6 +148,8 @@ export interface ChatApi {
 }
 
 const voiceCache = new Map<number, Blob>();
+/** The last messages of a chat as this phone saw them. */
+export interface ChatCopy { msgs: Msg[]; voice: boolean; owner: string; more: boolean }
 
 /** One circle's chat. Polls every 3 s while open, every 20 s otherwise (dua replies and the badge). */
 export function useChat(code: string | undefined, open: boolean): ChatApi {
@@ -165,6 +168,15 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
   const last = useRef(0);
+  /** The server has answered for this chat. Before that the last messages this phone saw are shown (src/snap.ts), nothing counts as read. */
+  const [loaded, setLoaded] = useState(false);
+  const live = useRef(false);
+  useLayoutEffect(() => {
+    live.current = false; last.current = 0; setLoaded(false);
+    const c = code ? snapGet<ChatCopy>(`chat.${code}`) : null;
+    setMsgs(c?.msgs ?? []);
+    if (c) { setVoiceOn(c.voice); setOwner(c.owner); setMore(c.more); }
+  }, [code]);
   const me = cloudMe()?.uid ?? '';
 
   const [filesOn, setFilesOn] = useState(false);
@@ -202,11 +214,14 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       setVoiceOn(r.voice !== false); setOwner(r.owner || ''); setSeen((s) => Math.max(s, r.seen || 0)); setError((e) => (DM_ERRS().includes(e) ? e : ''));
       if (wantSeen.current) { wantSeen.current = false; setSeenAtOpen(r.seen || 0); }
       if (full) { setMore(r.msgs.length >= 60); if (open) { loadAi(); void loadPins(); } }
+      const was = live.current;
+      if (full) { live.current = true; setLoaded(true); }
       if (full || r.msgs.length) {
         setMsgs((old) => {
           // after a full load drop what is gone (deleted by the owner, people who left)
           const minNew = r.msgs[0]?.id ?? Infinity;
-          const next = full ? merge(old.filter((m) => m.pending || m.id < minNew), r.msgs) : merge(old, r.msgs);
+          // the first answer replaces the copy: messages in between may be missing there, or deleted since
+          const next = full ? merge(old.filter((m) => m.pending || (was && m.id < minNew)), r.msgs) : merge(old, r.msgs);
           last.current = next.filter((m) => !m.pending).reduce((a, m) => Math.max(a, m.id), 0);
           return next;
         });
@@ -237,13 +252,15 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   // mark as read while the chat is open
   const top = msgs.filter((m) => !m.pending).reduce((a, m) => Math.max(a, m.id), 0);
   useEffect(() => {
-    if (!open || !code || !top || top <= seen) return;
+    if (!open || !code || !loaded || !top || top <= seen) return;
     setSeen(top);
     meRpc('lm_chat_seen', { p_code: code, p_id: top }).catch(() => {});
     window.dispatchEvent(new Event('lm-chat-seen'));
-  }, [open, code, top, seen]);
+  }, [open, code, top, seen, loaded]);
+  // the copy for the next time
+  useEffect(() => { if (loaded && code) snapPut(`chat.${code}`, { msgs: msgs.filter((m) => !m.pending).slice(-60), voice: voiceOn, owner, more: more || msgs.length > 60 } satisfies ChatCopy); }, [loaded, code, msgs, voiceOn, owner, more]);
 
-  const unread = msgs.filter((m) => m.id > seen && m.uid !== me && !m.deleted && !m.pending).length;
+  const unread = !loaded ? 0 : msgs.filter((m) => m.id > seen && m.uid !== me && !m.deleted && !m.pending).length;
   const readOf = useCallback((m: Msg) => {
     if (!reads || m.pending || m.id <= 0) return null;
     const at = Date.parse(m.at);
@@ -321,7 +338,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   }, [msgs]);
 
   const older = async () => {
-    if (!code || !msgs.length) return;
+    if (!code || !loaded || !msgs.length) return;
     const first = msgs.find((m) => !m.pending)?.id ?? 0;
     const r = await meRpc<ListRes | null>('lm_chat_list', { p_code: code, p_after: 0, p_before: first }).catch(() => null);
     if (!r) return;
@@ -453,8 +470,9 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
 }
 
 /** Unread messages in each of my circles, for the bottom bar and the circle chips. Every 30 s while visible. */
+let lastUnread: Record<string, number> = {};
 export function useChatUnread(): Record<string, number> {
-  const [u, setU] = useState<Record<string, number>>({});
+  const [u, setU] = useState(lastUnread);
   useEffect(() => {
     if (!isCloud) return;
     let alive = true, t: number | undefined;
@@ -462,7 +480,7 @@ export function useChatUnread(): Record<string, number> {
       if (!alive) return;
       if (document.visibilityState === 'visible' && cloudMe() && (await chatReady())) {
         const r = await meRpc<Record<string, number> | null>('lm_chat_unread').catch(() => null);
-        if (r && alive) setU(r);
+        if (r && alive) setU(lastUnread = r);
       }
       t = window.setTimeout(tick, 30000);
     };

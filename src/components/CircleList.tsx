@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { meRpc, cloudMe, myCircles, currentCircle, kindOf, isDm, type CircleRef } from '../cloud';
 import type { Member } from '../circle';
 import { FounderMark } from './FounderBadge';
-import { readsReady, readStateOf, type Msg } from '../chat';
+import { readsReady, readStateOf, type ChatCopy, type ListRes, type Msg } from '../chat';
+import { snapGet, snapPut } from '../snap';
 import { Ticks, shortOf } from './CircleChat';
 import { _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
@@ -42,36 +43,57 @@ function timeOf(iso: string) {
   return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
 }
 
-/** Last message of each of my circles and the names of who wrote it; refreshed every 30 s while the list is open. */
-function useLastMessages(circles: CircleRef[]) {
-  const [rows, setRows] = useState<Record<string, Row>>({});
+/** A row as it is kept on this phone. top: the newest message I know of, at: when the chat was last read in full, wat: when its names were. */
+interface RowCopy extends Row { top: number; at: number; wat: number }
+const FULL_MS = 2 * 60000;
+
+/** Last message of each of my circles and the names of who wrote it. Only while «Чаты» is on the screen (`on`): the rows of last
+ *  time at once, then every 30 s what is new; the whole chat again every 2 minutes, for deleted messages. */
+function useLastMessages(circles: CircleRef[], on: boolean) {
+  const [rows, setRows] = useState<Record<string, RowCopy>>(() => snapGet<Record<string, RowCopy>>('rows') ?? {});
   const codes = circles.map((c) => c.code).join(',');
   useEffect(() => {
+    if (!on) return;
     let alive = true, t: number | undefined;
-    const who: Record<string, Record<string, string>> = {};
-    const load = async (first: boolean) => {
-      const out: Record<string, Row> = {};
-      const rd = (await readsReady()) ? await meRpc<Record<string, [number, number]> | null>('lm_chat_reads', { p_code: null }).catch(() => null) : null;
+    const mine = cloudMe()?.uid ?? null;
+    const membersOf = (s: { members: { uid: string; name: string }[] } | null) => Object.fromEntries((s?.members ?? []).map((m) => [m.uid, m.name]));
+    const load = async () => {
+      const had = snapGet<Record<string, RowCopy>>('rows') ?? {};
+      const out: Record<string, RowCopy> = {};
+      const rdP = readsReady().then((ok) => (ok ? meRpc<Record<string, [number, number]> | null>('lm_chat_reads', { p_code: null }).catch(() => null) : null));
       await Promise.all(circles.map(async (c) => {
-        if (first || !who[c.code]) {
-          const s = await meRpc<{ members: { uid: string; name: string }[] } | null>('lm_state', { p_code: c.code }).catch(() => null);
-          who[c.code] = Object.fromEntries((s?.members ?? []).map((m) => [m.uid, m.name]));
-        }
-        const r = await meRpc<{ msgs: Msg[] } | null>('lm_chat_list', { p_code: c.code }).catch(() => null);
-        const msgs = (r?.msgs ?? []).filter((m) => !m.deleted);
-        const mine = cloudMe()?.uid ?? null;
+        const old = had[c.code];
+        const now = Date.now();
+        const full = !old || now - old.at > FULL_MS;
+        const r = await meRpc<ListRes | null>('lm_chat_list', { p_code: c.code, p_after: full ? 0 : old.top, p_before: 0 }).catch(() => null);
+        if (!r) { if (old) out[c.code] = old; return; } // no connection: what was there stays
+        if (full) snapPut(`chat.${c.code}`, { msgs: r.msgs, voice: r.voice !== false, owner: r.owner || '', more: r.msgs.length >= 60 } satisfies ChatCopy);
+        const msgs = r.msgs.filter((m) => !m.deleted);
         let miss = 0; while (isMissed(msgs[msgs.length - 1 - miss], mine)) miss++;
-        out[c.code] = { miss, last: msgs[msgs.length - 1] ?? null, who: who[c.code], rd: rd ? rd[c.code] ?? [0, 0] : null };
+        if (!full && miss === msgs.length) miss += old.miss;
+        const last = msgs[msgs.length - 1] ?? (full ? null : old.last);
+        let who = old?.who ?? {}, wat = old?.wat ?? 0;
+        if (last && last.uid !== mine && (!who[last.uid] || now - wat > 86400000)) {
+          const s = snapGet<{ members: { uid: string; name: string }[] }>(`state.${c.code}`);
+          who = membersOf(s);
+          // once a day, and for a person I don't know yet: the names from the server
+          if (!who[last.uid] || now - wat > 86400000) { const f = await meRpc<{ members: { uid: string; name: string }[] } | null>('lm_state', { p_code: c.code }).catch(() => null); if (f) { who = membersOf(f); wat = now; } }
+        }
+        out[c.code] = { miss, last, who, wat, rd: old?.rd ?? null, top: r.msgs.reduce((a, m) => Math.max(a, m.id), full ? 0 : old.top), at: full ? now : old.at };
       }));
-      if (alive) setRows(out);
+      const rd = await rdP;
+      if (rd) for (const [k, x] of Object.entries(out)) x.rd = rd[k] ?? [0, 0];
+      if (!alive) return;
+      setRows(out);
+      snapPut('rows', out);
     };
-    const tick = async (first = false) => {
-      if (document.visibilityState === 'visible') await load(first);
-      if (alive) t = window.setTimeout(() => tick(), 30000);
+    const tick = async () => {
+      if (document.visibilityState === 'visible') await load();
+      if (alive) t = window.setTimeout(tick, 30000);
     };
-    tick(true);
+    void tick();
     return () => { alive = false; clearTimeout(t); };
-  }, [codes]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [codes, on]); // eslint-disable-line react-hooks/exhaustive-deps
   return rows;
 }
 
@@ -101,7 +123,6 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   newcomer?: boolean;
 }) {
   const all = myCircles();
-  const rows = useLastMessages(all);
   // «Личные»: chats of two (supabase/dm.sql)
   const dmOn = useDmReady();
   const dms = useDms(dmOn);
@@ -130,6 +151,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
     } catch { return 'feed'; }
   });
   const tab: Tab = tabRaw === 'calls' && !histOn ? 'chats' : tabRaw;
+  const rows = useLastMessages(all, tab === 'chats');
   const setTab = (t: Tab) => { setTabRaw(t); try { sessionStorage.setItem('lm.circleTab', t); } catch { /* */ } window.scrollTo(0, 0); };
   const [newsOnly] = useState(() => { try { const g = sessionStorage.getItem('lm.newsGo'); sessionStorage.removeItem('lm.newsGo'); return Boolean(g); } catch { return false; } });
   const [f, setF] = useState<Filt>('all');

@@ -2,6 +2,7 @@
 // link in the same email lands here with the session in the address hash. Both end up in localStorage 'lm.auth'.
 
 import { picClear } from './picCache';
+import { snapClear } from './snap';
 import { friendSignedIn, phOnce, trackOnce } from './usage';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -135,7 +136,7 @@ export async function signOut() {
   const s = load();
   save(null);
   try { indexedDB.deleteDatabase('lm-hq'); } catch { /* the copy of «Штаб» (src/hqCache.ts) */ }
-  await picClear(); // photos kept on this device (src/picCache.ts)
+  await Promise.all([picClear(), snapClear()]); // photos (src/picCache.ts) and the copies of «Круг» (src/snap.ts) on this device
   if (!s) return;
   try { await fetch(`${SB}/auth/v1/logout`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${s.access_token}` } }); } catch { /* signed out locally anyway */ }
 }
