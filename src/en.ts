@@ -11833,4 +11833,6 @@ export const EN: Record<string, string> = {
   "Раньше тебя находили и звали в круги только сёстры. Мы открыли поиск для всех, и братья теперь тоже могут найти тебя и позвать в круг. Настройку фото мы не меняли.": "Until now only sisters could find you and invite you to circles. We have opened search to everyone, so brothers can now find you and invite you to a circle too. Your photo setting has not changed.",
   "Оставить только сестёр": "Keep it to sisters only",
   "Поменять это можно в любой момент: Профиль → «Аккаунт и приватность».": "You can change this at any time: Profile → “Account and privacy”.",
+  "По нику тебя сейчас не найти": "You can't be found by your nickname",
+  "Поиск по @{0} выключен в твоих настройках.": "Search for @{0} is turned off in your settings.",
 };

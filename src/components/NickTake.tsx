@@ -5,7 +5,7 @@ import type { AppState } from '../types';
 import { _t } from '../i18n';
 import { AiFace } from '../aiLook';
 import { aiName } from '../assistant';
-import { cleanNick, cloudMe, isDm, myCircles, nickFree, pendingInvite } from '../cloud';
+import { cleanNick, cloudMe, isDm, myCircles, nickFree, pendingInvite, saveProfile } from '../cloud';
 import { avatarUrl } from '../avatar';
 import { Ava, cachedProfile, refreshProfile } from './Nick';
 import { ShareRow } from './ShareRow';
@@ -184,6 +184,25 @@ export function OpenedNotice({ state, ready }: { state: AppState; ready: boolean
       <button type="button" className="ghost-btn" disabled={busy} onClick={() => answer('close')}>{_t("Оставить только сестёр")}</button>
       <p className="nkt-note">{_t("Поменять это можно в любой момент: Профиль → «Аккаунт и приватность».")}</p>
     </Sheet>
+  );
+}
+
+/** In «Профиль», only while there is a nick and «Находить меня по нику» is off: it is easy to switch off without noticing. */
+export function HiddenNick({ nick, onOn }: { nick: string; onOn: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const turnOn = async () => {
+    setBusy(true); setMsg('');
+    const r = await saveProfile({ findable: true }, cloudMe()?.name ?? '');
+    if (r === 'ok') { track('nick', 'show_again'); await refreshProfile(); onOn(); } else setMsg(_t("Не получилось сохранить. Проверь интернет и попробуй ещё раз."));
+    setBusy(false);
+  };
+  return (
+    <div className="nkt-hidden">
+      <span><b>{_t("По нику тебя сейчас не найти")}</b><small>{_t("Поиск по @{0} выключен в твоих настройках.", nick)}</small></span>
+      <button type="button" disabled={busy} onClick={turnOn}>{busy ? _t("Сохраняю…") : _t("Включить")}</button>
+      {msg && <p className="nkt-msg" role="alert">{msg}</p>}
+    </div>
   );
 }
 

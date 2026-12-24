@@ -38,6 +38,7 @@ import { adhanOf, reciterName } from '../adhan';
 import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone, onInstallChange, promptInstall, pushState, pushSupported } from '../push';
 import { isCloud, nicksReady, forgetIdentity, signupName, cloudMe } from '../cloud';
 import { MyProfile, Ava, cachedProfile, refreshProfile } from './Nick';
+import { HiddenNick } from './NickTake';
 import { NikahPage } from './Nikah';
 import { NikahApp } from './NikahApp';
 import { useNikahAppReady } from '../nikahApp';
@@ -246,6 +247,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
           <button type="button" className="pf-gear" onClick={() => go('settings')} aria-label={_t("Настройки")}><Ic e="⚙" /></button>
         </div>
         <RegLine she={s.me === 'f'} />
+        {isCloud && nicks && prof?.nick && prof.findable === false && <HiddenNick nick={prof.nick} onOn={() => bump((x) => x + 1)} />}
         {isCloud && personOn && (
           <div className="pf-chips">
             {seek.map((i) => <button key={i.kind} type="button" className="pf-chip" onClick={() => go('seek')}>{INTENTS[i.kind].ic} {i.kind === 'nikah' ? _t("Ищу никах") : modeOf(i).tag}</button>)}
