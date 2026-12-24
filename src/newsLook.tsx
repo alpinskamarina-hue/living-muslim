@@ -3,6 +3,7 @@
 // The text is plain with a small markdown: **bold**, *italic*, lines «- » (list), «1. » (numbered), [text](https://…).
 // The same rules render it on the open site (api/_news.js richHtml).
 import { useEffect, useState, type ReactNode } from 'react';
+import { useNear } from './near';
 import { postPhoto } from './posts';
 
 export type LookSize = 's' | 'm' | 'l';
@@ -86,15 +87,16 @@ export const plainText = (s: string) => String(s || '').replace(/\*\*([^*]+)\*\*
 /** The headline card: colour, size, label, icon or the owner's own photo. */
 export function NewsHead({ look, tagCls, small, title, photo, postId }: { look?: NewsLook | null; tagCls: string; small: string; title: string; photo?: string | null; postId?: number }) {
   const [src, setSrc] = useState<string | null>(photo ?? null);
+  const [ref, near] = useNear<HTMLDivElement>();
   useEffect(() => { setSrc(photo ?? null); }, [photo]);
   useEffect(() => {
     let on = true;
-    if (look?.cover === 'photo' && !photo && postId) postPhoto(postId).then((s) => { if (on) setSrc(s); });
+    if (near && look?.cover === 'photo' && !photo && postId) postPhoto(postId).then((s) => { if (on) setSrc(s); });
     return () => { on = false; };
-  }, [look?.cover, photo, postId]);
+  }, [look?.cover, photo, postId, near]);
   const ph = look?.cover === 'photo' && src;
   return (
-    <div className={lookClass(look, tagCls)} style={ph ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.72)), url(${src})` } : undefined}>
+    <div ref={ref} className={lookClass(look, tagCls)} style={ph ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.72)), url(${src})` } : undefined}>
       <small>{small}</small>
       <b>{title}</b>
       {(look?.cover ?? 'none') === 'icon' && <span className="ps-nic" aria-hidden="true">{look?.icon || '🌙'}</span>}

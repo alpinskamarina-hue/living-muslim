@@ -1,10 +1,11 @@
 // «Living Muslim Блог» in «Круг» (22.12.2026, Ильгиз): the card of an article in «Лента», the filter «Блог»,
 // the pinned row next to Living Muslim News, and the article itself opened over the app. Data: src/blogFeed.ts.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Ic } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { type BlogItem, type BlogApi } from '../blogFeed';
+import { useNear } from '../near';
 
 const NAME = LANG === 'en' ? 'Living Muslim Blog' : 'Living Muslim Блог';
 
@@ -15,7 +16,11 @@ function dayOf(d: string) {
   if (n === 1) return _t("вчера");
   return day.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' });
 }
-const bg = (a: BlogItem) => ({ background: a.img ? `url("${a.img}") center/cover` : a.cover });
+/** The picture of an article; the photo is asked for only when it gets close to the screen. */
+function Cover({ a, cls, children }: { a: BlogItem; cls: string; children?: ReactNode }) {
+  const [ref, near] = useNear<HTMLSpanElement>();
+  return <span ref={ref} className={cls} style={{ background: !a.img ? a.cover : near ? `url("${a.img}") center/cover` : 'var(--surface-2)' }}>{children}</span>;
+}
 
 function Mark({ size = 38 }: { size?: number }) {
   return (
@@ -68,7 +73,7 @@ export function BlogCard({ a, onRead }: { a: BlogItem; onRead: (r: Reading) => v
         <span><b>{NAME}</b><small>{dayOf(a.d)} · {_tj("читать {0} мин", a.min)}</small></span>
       </header>
       <button type="button" className="cb-open" onClick={() => onRead({ a })}>
-        <span className="cb-cov" style={bg(a)}>{a.tag && <em>{a.tag}</em>}</span>
+        <Cover a={a} cls="cb-cov">{a.tag && <em>{a.tag}</em>}</Cover>
         <b>{a.t}</b>
         <span className="cb-s">{a.s}</span>
       </button>
@@ -89,7 +94,7 @@ function BlogItems({ list, onRead }: { list: BlogItem[]; onRead: (r: Reading) =>
       <BlogCard a={list[0]} onRead={onRead} />
       {list.slice(1).map((a) => (
         <button key={a.u} type="button" className="ps-card cb-li" onClick={() => onRead({ a })}>
-          <span className="cb-th" style={bg(a)} />
+          <Cover a={a} cls="cb-th" />
           <span>{a.tag && <em>{a.tag}</em>}<b>{a.t}</b><small>{dayOf(a.d)} · {_tj("{0} мин", a.min)}</small></span>
         </button>
       ))}

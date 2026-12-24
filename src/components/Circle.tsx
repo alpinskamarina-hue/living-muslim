@@ -21,7 +21,7 @@ import { InviteByNick, InviteInbox } from './Nick';
 import { nicksReady, meRpc, serverHas, leaveCircle, cloudMe } from '../cloud';
 import { shareInvite } from './CloudCircle';
 import { TgBar } from './Together';
-import { isCloud, currentCircle, myCircles, switchCircle, kindOf, pendingInvite, isDm, renameCircle, rootOf, suffixOf, circleTitle, SUFFIX_MAX } from '../cloud';
+import { isCloud, currentCircle, myCircles, switchCircle, kindOf, pendingInvite, isDm, soft, renameCircle, rootOf, suffixOf, circleTitle, SUFFIX_MAX } from '../cloud';
 import { useEffect, useState } from 'react';
 import type { Anchor, AppState } from '../types';
 import { FamilySection } from './Family';
@@ -155,7 +155,16 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     return () => window.removeEventListener('lm-open-asks', f);
   }, []);
   const depth = useRef(0);
+  const wide = useWide();
+  const split0 = wide === 'desk'; // the list stays on the screen next to the chat
   const pushNav = () => { try { history.pushState({ lm: 'circle' }, ''); depth.current++; } catch { /* */ } };
+  // A chat opened from the list in the same page (soft.opened): the phone's «Back» returns to the list, as inside one circle.
+  useEffect(() => {
+    if (!soft.opened) return;
+    soft.opened = false;
+    if (listOn || split0) return;
+    if (history.state?.lm === 'circle') depth.current = 1; else pushNav();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const goBack = (fallback: () => void) => { if (depth.current > 0) history.back(); else fallback(); };
   const [view, setView] = useState<'circle' | 'chat'>(() => {
     try { const c = sessionStorage.getItem('lm.chat'); if (c && c === chatCode) { sessionStorage.removeItem('lm.chat'); return 'chat'; } } catch { /* */ }
@@ -165,7 +174,6 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   // «open» marks messages as read, so it must stay off while the list of circles is on screen:
   // otherwise the current circle's new messages were read silently and its number never showed.
   const listShown = listOn && isCloud && myCircles().length > 0;
-  const wide = useWide();
   // the list's own page needs the whole width (Лента, «Найти круг»…): then no chat on the right (07.12.2026, Ильгиз)
   // A chat that opens straight away (a link, a push) shows with the list of chats next to it.
   const [listWide, setListWide] = useState(() => {
