@@ -50,6 +50,7 @@ function b64ToBytes(s: string) {
 async function rpc(fn: string, args: Record<string, unknown>) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(`rpc ${fn} ${r.status}`);
+  return r;
 }
 
 export async function currentSubscription() {
@@ -112,26 +113,66 @@ function serverPrefs(s: Settings, p: ReminderPrefs) {
   };
 }
 
+const saveSub = (sub: PushSubscription, prefs: Record<string, unknown>) => {
+  const j = sub.toJSON();
+  return rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: prefs });
+};
+/** Does the server still have this phone? null: could not ask (offline, or supabase/push-heal.sql not run yet). */
+async function known(endpoint: string): Promise<boolean | null> {
+  try { return (await (await rpc('lm_push_known', { p_endpoint: endpoint })).json()) === true; } catch { return null; }
+}
+
+let healed = ''; // the endpoint already checked since the app was opened
+let healing: Promise<PushSubscription | null> | null = null;
+/**
+ * A living subscription of this phone, saved on the server (24.12.2026: all 6 subscriptions ever made were gone and
+ * the app kept saying «on»). The push service can drop a phone (404/410): the server then deletes it, but the browser
+ * may still return the dead one, so saving it again helps nobody. Unknown to the server → subscribe anew; none at all
+ * but notifications are allowed → subscribe quietly. Never asks for permission. One at a time.
+ */
+function healSub(prefs: () => Record<string, unknown>): Promise<PushSubscription | null> {
+  healing ??= (async () => {
+    if (!pushSupported() || Notification.permission !== 'granted') return null;
+    const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.register('/sw.js'));
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.endpoint === healed) return sub;
+    if (sub && (await known(sub.endpoint)) !== false) { healed = sub.endpoint; return sub; }
+    if (sub) await sub.unsubscribe().catch(() => {});
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+    await saveSub(sub, prefs());
+    healed = sub.endpoint;
+    // The new subscription must belong to the person again, or circle messages would not come.
+    void import('./chat').then((m) => m.linkPush(true)).catch(() => {});
+    return sub;
+  })().finally(() => { healing = null; });
+  return healing;
+}
+
+/** Can reminders reach this phone now? 'off': allowed, but there is no subscription; 'denied': blocked or never allowed here. */
+export async function pushState(): Promise<'on' | 'off' | 'denied' | 'no'> {
+  if (!pushSupported()) return 'no';
+  if (Notification.permission !== 'granted') return 'denied';
+  const sub = await currentSubscription().catch(() => null);
+  return sub && (await known(sub.endpoint)) !== false ? 'on' : 'off';
+}
+
 /** Asks permission if needed, subscribes and saves preferences on the server. Returns '' or an error message. */
 export async function enablePush(s: Settings, p: ReminderPrefs): Promise<string> {
   if (!pushSupported()) return isIOS() && !isStandalone() ? 'ios-install' : 'unsupported';
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return 'denied';
-  const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.register('/sw.js'));
-  await navigator.serviceWorker.ready;
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
-  const j = sub.toJSON();
-  await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: serverPrefs(s, p) });
+  const sub = await healSub(() => serverPrefs(s, p));
+  if (!sub) return 'unsupported';
+  await saveSub(sub, serverPrefs(s, p));
   return '';
 }
 
-/** Re-sends preferences after a settings change (city, offsets, toggles). */
+/** Re-sends preferences after a settings change (city, offsets, toggles). A lost subscription is made again on the way. */
 export async function syncPush(s: Settings, p: ReminderPrefs) {
-  const sub = await currentSubscription();
+  const sub = p.on ? await healSub(() => serverPrefs(s, p)).catch(() => null) : await currentSubscription();
   if (!sub) return;
-  const j = sub.toJSON();
-  await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: serverPrefs(s, p) }).catch(() => {});
+  await saveSub(sub, serverPrefs(s, p)).catch(() => {});
 }
 
 export async function disablePush() {
@@ -151,14 +192,18 @@ export async function disablePush() {
 export async function ownerPushCheck(call: (fn: string, a: Record<string, unknown>) => Promise<unknown>): Promise<'on' | 'off' | 'denied' | 'no'> {
   if (!pushSupported()) return 'no';
   if (Notification.permission === 'denied') return 'denied';
-  const sub = await currentSubscription().catch(() => null);
-  if (!sub || Notification.permission !== 'granted') return 'off';
-  const linked = Boolean(await call('lm_admin_hakim_has_sub', { p_endpoint: sub.endpoint }).catch(() => true));
+  if (Notification.permission !== 'granted') return 'off';
+  // Штаб links only a phone that already gets pushes: with no subscription at all the owner decides («Включить»).
+  const old = await currentSubscription().catch(() => null);
+  if (!old) return 'off';
+  const prefs = () => (lastPrefs ? serverPrefs(...lastPrefs) : {});
+  const sub = await healSub(prefs).catch(() => null);
+  if (!sub) return 'off';
+  const linked = sub.endpoint === old.endpoint && Boolean(await call('lm_admin_hakim_has_sub', { p_endpoint: sub.endpoint }).catch(() => true));
   if (!linked) {
-    // The phone's subscription is not on the server any more (dropped after a 404/410): save it again, then link it.
-    const j = sub.toJSON();
-    await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: lastPrefs ? serverPrefs(...lastPrefs) : {} }).catch(() => {});
-    await call('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: true }).catch(() => {});
+    if (sub.endpoint === old.endpoint) await saveSub(sub, prefs()).catch(() => {});
+    const r = await call('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: true }).catch(() => 'err');
+    if (r !== 'ok') return 'off';
   }
   return 'on';
 }
@@ -168,11 +213,10 @@ export async function ownerPushOn(call: (fn: string, a: Record<string, unknown>)
   if (!pushSupported()) return isIOS() && !isStandalone() ? 'На iPhone пуши работают только из установленного приложения (Поделиться → На экран «Домой»).' : 'Этот браузер не умеет пуши.';
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return 'Телефон не разрешил уведомления. Разреши их для living-muslim.app в настройках браузера.';
-  const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.register('/sw.js'));
-  await navigator.serviceWorker.ready;
-  const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) }));
-  const j = sub.toJSON();
-  await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: lastPrefs ? serverPrefs(...lastPrefs) : {} });
+  const prefs = () => (lastPrefs ? serverPrefs(...lastPrefs) : {});
+  const sub = await healSub(prefs);
+  if (!sub) return 'Телефон не дал подписку. Попробуй ещё раз.';
+  await saveSub(sub, prefs());
   const r = await call('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: true }).catch(() => 'err');
   return r === 'ok' ? '' : 'Подписка есть, но не привязалась к Штабу. Попробуй ещё раз.';
 }

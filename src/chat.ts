@@ -65,12 +65,13 @@ export function readStateOf(rd: number, tot: number): ReadState { return rd <= 0
 
 let linked = false;
 /** Ties this phone's push subscription to me, so the server can announce new messages. */
-async function linkPush() {
-  if (linked) return;
-  linked = true;
+export async function linkPush(again = false) {
+  if (linked && !again) return;
   try {
     const sub = await currentSubscription();
-    if (sub) await meRpc('lm_push_link', { p_endpoint: sub.endpoint });
+    if (!sub) return; // turned on later in this visit: try again then
+    linked = true;
+    await meRpc('lm_push_link', { p_endpoint: sub.endpoint });
   } catch { /* no push or older server */ }
 }
 

@@ -105,7 +105,7 @@ export const SQL_FNS = {
   'amin-recheck': 'lm_amin_autoclose', 'safir-writer': 'lm_safir_wr_list', 'my-tasks': 'lm_my_tasks_get', invest: 'lm_invest_lead', location: 'lm_loc_setting', mail: 'lm_admin_mail',
   'nick-search': 'lm_circle_mates', nicks: 'lm_circle_meta', 'nikah-open': 'lm_admin_nikah_act', 'nikah-mh': 'lm_mh_nikah', 'nikah-share': 'lm_nikah_share_join',
   'nikah-wali-link': 'lm_nikah_wali_claim', nikah: 'lm_nikah_withdraw', 'open-circles': 'lm_admin_dua', plans: 'lm_plans_feed', posters: 'lm_admin_posters',
-  posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
+  posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'push-heal': 'lm_push_drop', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
   feedback: 'lm_fb_send', 'feedback-seen': 'lm_fb_marks', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', 'author-voice': 'lm_bq_public', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
@@ -479,6 +479,12 @@ export async function notify(secret, title, body, opts = {}) {
   return khRoute(secret, t, title, body, opts);
 }
 
+/** A phone the push service calls gone (404/410): logged and deleted (supabase/push-heal.sql); before that SQL, only deleted. */
+export async function dropSub(secret, endpoint, code, via) {
+  await rpc('lm_push_drop', { p_secret: secret, p_endpoint: endpoint, p_code: code, p_via: via })
+    .catch(() => rpc('lm_push_delete', { p_endpoint: endpoint }).catch(() => {}));
+}
+
 /** A push straight to the owner's phones (and Telegram if Хаким's switch is on). Хадиджа decides when to call it. */
 export async function pushNow(secret, t, title, body, { night = false, url = '/app/?go=hakim' } = {}) {
   if (!t) t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
@@ -498,7 +504,7 @@ export async function pushNow(secret, t, title, body, { night = false, url = '/a
       } catch (e) {
         // A gone phone (404/410): drop it now, so «Штаб» shows «Включить пуши здесь» (08.12.2026: since 07.12 every push
         // of Хадиджа went to a dead subscription and nobody knew). Other errors go to the log.
-        if (e?.statusCode === 404 || e?.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: s.endpoint }).catch(() => {});
+        if (e?.statusCode === 404 || e?.statusCode === 410) await dropSub(secret, s.endpoint, e.statusCode, 'owner');
         else console.error('owner push', e?.statusCode || '', String(e?.message || e).slice(0, 120));
       }
     }

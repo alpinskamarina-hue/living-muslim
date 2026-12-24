@@ -35,7 +35,7 @@ import { ShareRow } from './ShareRow';
 import { RamadanPushFields } from './Ramadan';
 import { AdhanSettings, tryAdhan } from './Adhan';
 import { adhanOf, reciterName } from '../adhan';
-import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone, onInstallChange, promptInstall, pushSupported } from '../push';
+import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone, onInstallChange, promptInstall, pushState, pushSupported } from '../push';
 import { isCloud, nicksReady, forgetIdentity, signupName, cloudMe } from '../cloud';
 import { MyProfile, Ava, cachedProfile, refreshProfile } from './Nick';
 import { NikahPage } from './Nikah';
@@ -587,12 +587,22 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
   const setR = (patch: Partial<typeof r>) => set({ reminders: { ...r, ...patch } });
   const standalone = isStandalone();
   const ios = isIOS();
+  // «On» in the settings does not mean that this phone still gets them: the subscription can be gone.
+  const [lost, setLost] = useState(false);
+  const isOn = Boolean(s.reminders?.on);
+  useEffect(() => {
+    if (!isOn) { setLost(false); return; }
+    let live = true;
+    // After the quiet repair of App.tsx (syncPush, 1.5 s).
+    const t = setTimeout(() => { pushState().then((x) => { if (live) setLost(x !== 'on'); }).catch(() => {}); }, 2500);
+    return () => { live = false; clearTimeout(t); };
+  }, [isOn]);
 
   const turnOn = async () => {
     setBusy(true); setMsg('');
     try {
       const e = await enablePush(s, { ...r, on: true });
-      if (!e) { setR({ on: true }); setMsg(_t("Готово. Первое напоминание придёт к ближайшему намазу.")); }
+      if (!e) { setLost(false); setR({ on: true }); setMsg(_t("Готово. Первое напоминание придёт к ближайшему намазу.")); }
       else if (e === 'ios-install') setMsg(_t("На iPhone напоминания работают только после установки на экран «Домой». Сначала установи приложение, как написано выше."));
       else if (e === 'denied') setMsg(_t("Уведомления запрещены. Разреши их для этого сайта в настройках браузера или телефона и попробуй снова."));
       else setMsg(_t("Этот браузер не умеет присылать напоминания. Попробуй Chrome на Android или установи приложение на iPhone."));
@@ -659,6 +669,12 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
       <p className="tiny">{_t("Приходят только в Рамадан, на языке приложения (Профиль → Язык).")}</p>
       <RamadanPushFields l={s.lang ?? 'ru'} prefs={r} onChange={(x) => setR({ ramadan: x })} />
 
+      {r.on && lost && (
+        <>
+          <p><b>{_t("Напоминания включены, но на это устройство не приходят.")}</b>{_t(" Телефон или браузер отключил их. Включи ещё раз, это одно касание.")}</p>
+          <button type="button" className="pri-btn big-btn" disabled={busy} onClick={turnOn}>{busy ? _t("Включаю…") : _t("Включить снова")}</button>
+        </>
+      )}
       {r.on ? (
         <button type="button" className="ghost-btn" disabled={busy} onClick={turnOff}>{_t("Выключить напоминания")}</button>
       ) : (
