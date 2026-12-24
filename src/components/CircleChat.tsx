@@ -947,7 +947,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
         <div className="cc-view" onClick={() => setView('')}>
           <img src={view} alt="" />
           <div className="cc-view-bar" onClick={(e) => e.stopPropagation()}>
-            <a href={view} download="photo.jpg">{_t("Скачать")}</a>
+            <a href={view} download="photo">{_t("Скачать")}</a>
             <button type="button" onClick={() => setView('')}>{_t("Закрыть")}</button>
           </div>
         </div>

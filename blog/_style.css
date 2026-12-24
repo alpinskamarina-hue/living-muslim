@@ -127,7 +127,7 @@ footer a{text-decoration:none;opacity:.9}
 .hero .hero-img{margin:0;aspect-ratio:16/9;object-fit:cover;height:auto}
 figcaption{font-size:13px;color:var(--ink-2);margin-top:6px;line-height:1.45}
 .fig{margin:22px 0}
-.fig img{display:block;width:100%;border-radius:18px}
+.fig img{display:block;width:100%;height:auto;border-radius:18px}
 .scheme{margin:18px 0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;color:var(--ink)}
 .scheme{overflow-x:auto}
 .scheme svg{width:100%;min-width:560px;height:auto;display:block}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog } from './cloud';
 import { currentSubscription } from './push';
 import { _t } from './i18n';
+import { picBlob, picUrl } from './pic';
 
 export type MsgKind = 'text' | 'voice' | 'event' | 'photo' | 'file' | 'ai';
 export interface MsgFile { name: string; size: number; mime: string; thumb?: string; w?: number; h?: number; ok: boolean }
@@ -315,7 +316,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       let blob: Blob = f, meta: Record<string, unknown> = { name: f.name.slice(0, 120), mime: f.type || 'application/octet-stream' };
       if (photo) {
         const p = await shrinkPhoto(f).catch(() => null);
-        if (p) { blob = p.blob; meta = { name: f.name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', thumb: p.thumb, w: p.w, h: p.h }; }
+        if (p) { blob = p.blob; meta = { name: f.name.replace(/\.[^.]+$/, '') + (p.blob.type === 'image/webp' ? '.webp' : '.jpg'), mime: p.blob.type, thumb: p.thumb, w: p.w, h: p.h }; }
         else photo = false; // a picture this browser cannot open goes as a document
       }
       if (blob.size > FILE_MAX) return 'big';
@@ -428,7 +429,7 @@ function b64Blob(b64: string, mime: string) {
   return new Blob([bytes], { type: mime });
 }
 
-/** Photos are shrunk on the phone: up to 1600 px, JPEG ~80%, plus a tiny preview for the list. */
+/** Photos are shrunk on the phone: up to 1600 px, WebP (iPhone: JPEG) ~80%, plus a tiny preview for the list. */
 async function shrinkPhoto(f: File): Promise<{ blob: Blob; thumb: string; w: number; h: number }> {
   const url = URL.createObjectURL(f);
   try {
@@ -443,8 +444,8 @@ async function shrinkPhoto(f: File): Promise<{ blob: Blob; thumb: string; w: num
       return c;
     };
     const big = draw(1600);
-    const blob = await new Promise<Blob>((res, rej) => big.toBlob((b) => (b ? res(b) : rej(new Error('jpeg'))), 'image/jpeg', 0.8));
-    const thumb = draw(48).toDataURL('image/jpeg', 0.6);
+    const blob = await picBlob(big, 0.8);
+    const thumb = picUrl(draw(48), 0.6);
     return { blob, thumb, w: big.width, h: big.height };
   } finally { URL.revokeObjectURL(url); }
 }
