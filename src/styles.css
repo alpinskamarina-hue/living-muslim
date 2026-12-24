@@ -8316,7 +8316,7 @@ body.lm-owner .ai-fab, body.lm-owner .ai-nudge { display: none !important; }
 .adm-fb-mark { margin-top: 8px; border-radius: 10px; padding: 8px 10px; background: var(--surface-2); color: var(--ink); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .adm-fb-mark b { color: var(--green-2); }
 .adm-fb-mark span { display: block; }
-.adm-fb-mark .li { width: 16px; height: 16px; vertical-align: -3px; margin-right: 5px; color: var(--green-2); }
+.adm-fb-mark .li { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin-right: 5px; color: var(--green-2); }
 .ai-fbr .ai-book-acts button { display: inline-flex; align-items: center; gap: 6px; }
 .ai-fbr .ai-book-acts .li { width: 17px; height: 17px; }
 .ai-fbr .ai-book-acts button[aria-pressed="true"], :root[data-theme="dark"] .ai-fbr .ai-book-acts button[aria-pressed="true"], .ai-fbr form button { background: #1f6b45; color: #fff; border-color: transparent; }
