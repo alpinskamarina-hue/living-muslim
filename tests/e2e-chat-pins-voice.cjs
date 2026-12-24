@@ -74,6 +74,14 @@ const uid = (n) => `00000000-0000-4000-a000-00000000000${n}`;
   await touch('touchEnd'); await wait(1500);
   ok(await voices() === 1, 'released: sent');
 
+  // a nervous finger: two presses before the microphone answers must not start two recordings (24.12: files without a beginning)
+  await A.evaluate(() => { const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); window.gum = 0; navigator.mediaDevices.getUserMedia = async (c) => { window.gum++; await new Promise((r) => setTimeout(r, 700)); return g(c); }; });
+  p = await mic(); await touch('touchStart', p); await wait(90); await touch('touchEnd'); await wait(90); await touch('touchStart', p); await wait(2600); await touch('touchEnd'); await wait(1500);
+  if (await A.locator('.cc-rec .cc-send').count()) { await A.locator('.cc-rec .cc-send').click(); await wait(1500); }
+  const heads = await Q(`select encode(substring(v.data from 1 for 4), 'hex') h from chat_voice v join chat_msgs m on m.id = v.id where m.code = 'dmdmdm01' order by v.id`);
+  ok(await A.evaluate(() => window.gum) === 1 && heads.length === 2 && heads.every((x) => x.h === '1a45dfa3'), 'two quick presses: one recording, the file has its beginning');
+  await Q(`delete from chat_msgs where id = (select max(id) from chat_msgs where kind = 'voice' and code = 'dmdmdm01')`);
+
   p = await mic();
   await touch('touchStart', p); await wait(1500); await touch('touchCancel'); await wait(800);
   ok(await voices() === 1 && await A.locator('.cc-rec .cc-send').count() === 1, 'the phone cut the touch: nothing is sent, recording goes on with buttons');

@@ -309,7 +309,7 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
   const [rec, setRec] = useState<null | { start: number; locked: boolean }>(null);
   const [sec, setSec] = useState(0);
   const [msg, setMsg] = useState('');
-  const r = useRef<{ mr?: MediaRecorder; stream?: MediaStream; chunks: Blob[]; levels: number[]; cancel: boolean; ctx?: AudioContext; timer?: number; down: number; up: boolean; busy?: boolean; awake?: { release: () => Promise<void> } | null }>({ chunks: [], levels: [], cancel: false, down: 0, up: false });
+  const r = useRef<{ mr?: MediaRecorder; stream?: MediaStream; gone?: boolean; levels: number[]; cancel: boolean; ctx?: AudioContext; timer?: number; down: number; up: boolean; busy?: boolean; awake?: { release: () => Promise<void> } | null }>({ levels: [], cancel: false, down: 0, up: false });
   const supported = typeof window !== 'undefined' && 'MediaRecorder' in window && !!navigator.mediaDevices?.getUserMedia;
 
   const cleanup = () => {
@@ -323,13 +323,15 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
   };
 
   // leaving the chat turns the microphone off
-  useEffect(() => () => { const x = r.current; x.cancel = true; if (x.mr && x.mr.state !== 'inactive') x.mr.stop(); }, []);
+  useEffect(() => { r.current.gone = false; return () => { const x = r.current; x.gone = true; x.cancel = true; if (x.mr && x.mr.state !== 'inactive') x.mr.stop(); }; }, []);
 
   const start = async (clientX = 0) => {
     const x = r.current;
     if (x.busy) return;
     x.busy = true;
-    x.down = Date.now(); x.up = false; x.cancel = false; x.chunks = []; x.levels = [];
+    x.down = Date.now(); x.up = false; x.cancel = false; x.levels = [];
+    // its own list: two recorders once wrote into a shared one, and such a file has no beginning and plays nowhere
+    const chunks: Blob[] = [];
     const off = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', lost); window.removeEventListener('pointermove', move); window.removeEventListener('contextmenu', noMenu, true); };
     const up = () => { off(); relRef.current(false); };
     // the phone took the finger away (its own menu, a permission question): that is not «send», keep recording with buttons
@@ -341,6 +343,7 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
     let stream: MediaStream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
     catch { off(); x.busy = false; setMsg(_t("Нет доступа к микрофону. Разреши его в настройках браузера")); return; }
+    if (x.gone) { off(); x.busy = false; stream.getTracks().forEach((t) => t.stop()); return; } // the chat was left meanwhile
     const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
     const mr = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 24000 });
     x.mr = mr; x.stream = stream;
@@ -365,10 +368,10 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
       setSec(Math.floor(t));
       if (t >= max) stop(false);
     }, 100);
-    mr.ondataavailable = (e) => { if (e.data.size) x.chunks.push(e.data); };
+    mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     mr.onstop = () => {
       const dur = (Date.now() - t0) / 1000;
-      const blob = new Blob(x.chunks, { type: mr.mimeType || type || 'audio/webm' });
+      const blob = new Blob(chunks, { type: mr.mimeType || type || 'audio/webm' });
       const lv = x.levels;
       const top = lv.reduce((a, v) => Math.max(a, v), 0.02);
       const bars = Array.from({ length: 28 }, (_, i) => {
