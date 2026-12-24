@@ -8,7 +8,7 @@ const DB = 'lm-pics';
 const DAY = 86400000;
 const TTL = 30 * DAY; // since it was downloaded
 const MAX = 200 * 1024 * 1024; // all photos, voices and videos together; above it the ones not opened for longest go first
-type Kind = 'chat' | 'voice' | 'post' | 'upost' | 'story';
+type Kind = 'chat' | 'voice' | 'post' | 'upost' | 'ufile' | 'story';
 interface Meta { k: string; size: number; mime: string; exp: number; used: number }
 
 /** Grows on sign-out: a photo asked for before it must not be saved after it. */

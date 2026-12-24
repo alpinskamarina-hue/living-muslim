@@ -11,9 +11,11 @@ export type PostRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' 
 export interface Post {
   id: number; code: string | null; body: string; link: { l: string; u: string } | null; photo: boolean; vis: 'public' | 'members';
   who: 'all' | 'brothers' | 'sisters'; pinned: boolean; at: string; edited: boolean; hidden: boolean; later: boolean; push: boolean;
-  uid: string | null; by: string | null; role: 'team' | 'owner' | 'helper'; rx: Partial<Record<PostRx, number>>; my: PostRx | null; mine: boolean;
+  uid: string | null; by: string | null; role: 'team' | 'owner' | 'helper'; rx: Partial<Record<string, number>>; my: string | null; mine: boolean;
   // supabase/katiba.sql: English text, a picture card, 'katiba' = written by Марьям Катиба, counters of the common circle
   en?: string | null; card?: PostCardPic | null; byk?: string | null; views?: number; opens?: number;
+  // supabase/post-social.sql: number of comments; nid = the news item's page on the open site (/news/<nid>)
+  cmn?: number; nid?: number | null;
 }
 export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: string; ic?: string; tone?: 'green' | 'blue' | 'gold' | 'night' | 'rose'; news?: PostNews }
 /** supabase/khabar.sql: the parts of a news post of Хабар (Living Muslim News). */
@@ -56,7 +58,7 @@ export const postAdd = (code: string | null, d: PostDraft) => call<{ r: string; 
   p_at: d.at ?? null, p_mime: d.photo?.mime ?? null, p_b64: d.photo?.b64 ?? null,
 }).catch(() => ({ r: 'error' } as { r: string; id?: number; push?: boolean }));
 export const postSet = (id: number, act: 'pin' | 'unpin' | 'edit' | 'del', body = '') => call<boolean>('lm_post_set', { p_id: id, p_act: act, p_body: body }).then((ok) => { if (ok && act === 'del') picDrop('post', [id]); return ok; }, () => false);
-export const postReact = (id: number, e: PostRx) => call<Post | null>('lm_post_react', { p_id: id, p_emoji: e }).catch(() => null);
+export const postReact = (id: number, e: string) => call<Post | null>('lm_post_react', { p_id: id, p_emoji: e }).catch(() => null);
 export const postReport = (id: number) => call<boolean>('lm_post_report', { p_id: id }).catch(() => false);
 
 const photos = new Map<number, Promise<string | null>>();

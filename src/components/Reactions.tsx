@@ -15,7 +15,7 @@ export const RX8: { e: Rx8; ic: string; ru: string; hint: string }[] = [
   { e: '🌿', ic: 'baraka', ru: 'БаракАллаху фик', hint: 'поздравление' },
   { e: '👍', ic: 'agree', ru: 'ИншаАллах, буду', hint: 'событие, сбор' },
 ];
-const BY = Object.fromEntries(RX8.map((r) => [r.e, r])) as Record<Rx8, (typeof RX8)[number]>;
+export const RX_BY = Object.fromEntries(RX8.map((r) => [r.e, r])) as Record<Rx8, (typeof RX8)[number]>;
 export type RxKind = 'sad' | 'news' | 'good' | 'digest' | 'person' | 'team';
 const SETS: Record<RxKind, Rx8[]> = {
   sad: ['🤲', '🕊', '📿'],
@@ -38,16 +38,16 @@ export function RxRow({ kind, rx, my, onReact, off, children }: {
   const shown = [...base, ...extra].filter((e) => !off || (rx[e] ?? 0) > 0);
   const top = RX8.map((r) => r.e).filter((e) => (rx[e] ?? 0) > 0).sort((a, b) => (rx[b] ?? 0) - (rx[a] ?? 0))[0];
   const topN = top ? rx[top] ?? 0 : 0;
-  const who = my && (rx[my] ?? 0) > 1 ? _tj("Ты и ещё {0} сказали «{1}»", (rx[my] ?? 1) - 1, _t(BY[my as Rx8]?.ru ?? ''))
-    : my ? '' : topN >= 2 ? _tj("{0} сказали «{1}»", nf(topN), _t(BY[top].ru)) : '';
+  const who = my && (rx[my] ?? 0) > 1 ? _tj("Ты и ещё {0} сказали «{1}»", (rx[my] ?? 1) - 1, _t(RX_BY[my as Rx8]?.ru ?? ''))
+    : my ? '' : topN >= 2 ? _tj("{0} сказали «{1}»", nf(topN), _t(RX_BY[top].ru)) : '';
   return (
     <>
       <div className="ps-rx rx8">
         {shown.map((e) => {
           const n = rx[e] ?? 0;
           return (
-            <button key={e} type="button" className={my === e ? 'on' : ''} disabled={off} aria-label={_t(BY[e].ru)} onClick={() => onReact(e)}>
-              <Ic e={BY[e].ic} cls="rx" /><span>{_t(BY[e].ru)}</span>{n > 0 && <em>{nf(n)}</em>}
+            <button key={e} type="button" className={my === e ? 'on' : ''} disabled={off} aria-label={_t(RX_BY[e].ru)} onClick={() => onReact(e)}>
+              <Ic e={RX_BY[e].ic} cls="rx" /><span>{_t(RX_BY[e].ru)}</span>{n > 0 && <em>{nf(n)}</em>}
             </button>
           );
         })}
@@ -60,7 +60,8 @@ export function RxRow({ kind, rx, my, onReact, off, children }: {
   );
 }
 
-function RxSheet({ my, onPick, onClose }: { my: string | null; onPick: (e: Rx8) => void; onClose: () => void }) {
+/** All 8 reactions; also opened by holding the like (SocRow.tsx). */
+export function RxSheet({ my, onPick, onClose }: { my: string | null; onPick: (e: Rx8) => void; onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);

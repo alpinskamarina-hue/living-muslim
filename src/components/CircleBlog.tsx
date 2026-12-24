@@ -1,12 +1,15 @@
 // «Living Muslim Блог» in «Круг» (22.12.2026, Ильгиз): the card of an article in «Лента», the filter «Блог»,
 // the pinned row next to Living Muslim News, and the article itself opened over the app. Data: src/blogFeed.ts.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Ic } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { type BlogItem, type BlogApi } from '../blogFeed';
+import { blogShareItem, openShare, useBlogSoc } from '../social';
+import { useLayer } from '../layer';
+import { SocRow } from './SocRow';
 
-const NAME = LANG === 'en' ? 'Living Muslim Blog' : 'Living Muslim Блог';
+export const NAME = LANG === 'en' ? 'Living Muslim Blog' : 'Living Muslim Блог';
 
 function dayOf(d: string) {
   const day = new Date(`${d}T12:00:00`);
@@ -25,28 +28,12 @@ function Mark({ size = 38 }: { size?: number }) {
   );
 }
 
-const share = (a: BlogItem) => {
-  const url = location.origin + a.u;
-  if (navigator.share) navigator.share({ title: a.t, url }).catch(() => {});
-  else navigator.clipboard?.writeText(`${a.t}\n${url}`).then(() => alert(_t("Ссылка на статью скопирована.")), () => {});
-};
+const share = (a: BlogItem) => openShare(blogShareItem(a, NAME));
 
-/** The phone's «Back» closes the overlay (one history step per overlay; the article page itself adds none, scripts/blog.mjs). */
-function useOverlayBack(open: boolean, close: () => void) {
-  const fn = useRef(close); fn.current = close;
-  useEffect(() => {
-    if (!open) return;
-    history.pushState({ lmBlog: 1 }, '');
-    const f = (e: Event) => { e.stopImmediatePropagation(); fn.current(); };
-    window.addEventListener('popstate', f, true);
-    return () => window.removeEventListener('popstate', f, true);
-  }, [open]);
-}
-
-type Reading = { a: BlogItem; talk?: boolean };
+export type Reading = { a: BlogItem; talk?: boolean };
 
 /** The article page of the site over the app; it hides its own header and footer in here (class inapp in scripts/blog.mjs). */
-function Reader({ r }: { r: Reading }) {
+export function Reader({ r }: { r: Reading }) {
   const [ready, setReady] = useState(false);
   return createPortal(
     <div className="cb-read" role="dialog" aria-label={r.a.t}>
@@ -60,7 +47,9 @@ function Reader({ r }: { r: Reading }) {
     </div>, document.body);
 }
 
-export function BlogCard({ a, onRead }: { a: BlogItem; onRead: (r: Reading) => void }) {
+export type BlogSocApi = ReturnType<typeof useBlogSoc>;
+export function BlogCard({ a, onRead, soc }: { a: BlogItem; onRead: (r: Reading) => void; soc: BlogSocApi }) {
+  const s = soc.of(a.u);
   return (
     <article className="ps-card cb-card">
       <header className="ps-by">
@@ -73,20 +62,22 @@ export function BlogCard({ a, onRead }: { a: BlogItem; onRead: (r: Reading) => v
         <span className="cb-s">{a.s}</span>
       </button>
       <button type="button" className="ps-link cb-go" onClick={() => onRead({ a })}><span>{_t("Читать статью")}</span><span>›</span></button>
-      <div className="ps-rx">
-        <button type="button" onClick={() => onRead({ a, talk: true })}>{_t("Обсудить")}</button>
-        <button type="button" onClick={() => share(a)}>{_t("Поделиться")}</button>
-      </div>
+      {soc.on ? <SocRow rx={s.rx} my={s.my} cmn={s.cmn} onReact={(e) => void soc.react(a.u, e)} onTalk={() => onRead({ a, talk: true })} onShare={() => share(a)} />
+        : <div className="ps-rx">
+          <button type="button" onClick={() => onRead({ a, talk: true })}>{_t("Обсудить")}</button>
+          <button type="button" onClick={() => share(a)}>{_t("Поделиться")}</button>
+        </div>}
     </article>
   );
 }
 
 /** The newest article large, the rest as a list. */
 function BlogItems({ list, onRead }: { list: BlogItem[]; onRead: (r: Reading) => void }) {
+  const soc = useBlogSoc(list.slice(0, 1).map((a) => a.u));
   if (!list.length) return <p className="tiny oc-pad ps-empty">{_t("Скоро здесь появятся статьи.")}</p>;
   return (
     <div className="ps-feed">
-      <BlogCard a={list[0]} onRead={onRead} />
+      <BlogCard a={list[0]} onRead={onRead} soc={soc} />
       {list.slice(1).map((a) => (
         <button key={a.u} type="button" className="ps-card cb-li" onClick={() => onRead({ a })}>
           <span className="cb-th" style={bg(a)} />
@@ -100,7 +91,7 @@ function BlogItems({ list, onRead }: { list: BlogItem[]; onRead: (r: Reading) =>
 /** Opens articles from a place: read(…) and the node to render. */
 export function useReader() {
   const [r, read] = useState<Reading | null>(null);
-  useOverlayBack(Boolean(r), () => read(null));
+  useLayer(Boolean(r), () => read(null));
   return { read, node: r ? <Reader r={r} /> : null };
 }
 
@@ -113,19 +104,11 @@ export function BlogFeed({ api, onRead }: { api: BlogApi; onRead: (r: Reading) =
 export function BlogRow({ api, card }: { api: BlogApi; card?: boolean }) {
   const [open, setOpen] = useState(false);
   const [r, setR] = useState<Reading | null>(null);
-  // one listener for both layers: «Back» closes the article first, then the list
-  const top = useRef<() => void>(() => {});
-  top.current = () => (r ? setR(null) : setOpen(false));
-  useEffect(() => {
-    if (!open) return;
-    history.pushState({ lmBlog: 1 }, '');
-    const f = (e: Event) => { e.stopImmediatePropagation(); top.current(); };
-    window.addEventListener('popstate', f, true);
-    return () => window.removeEventListener('popstate', f, true);
-  }, [open]);
+  // «Back» closes the article first, then the list
+  useLayer(open, () => setOpen(false));
+  useLayer(Boolean(r), () => setR(null));
   const { list, see } = api;
   useEffect(() => { if (open) see(); }, [open, see]);
-  const read = (x: Reading) => { history.pushState({ lmBlog: 2 }, ''); setR(x); };
   const last = list[0];
   if (!last) return null;
   return (
@@ -142,7 +125,7 @@ export function BlogRow({ api, card }: { api: BlogApi; card?: boolean }) {
           <div className="page oc-page">
             <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={() => history.back()}><Ic e="←" /></button><b>{NAME}</b></div>
             <p className="oc-sub">{_t("Статьи о намазе, Коране, Рамадане и жизни мусульманина. Коротко, по делу и с источниками.")}</p>
-            <BlogItems list={list} onRead={read} />
+            <BlogItems list={list} onRead={setR} />
           </div>
         </div>, document.body)}
       {r && <Reader r={r} />}

@@ -7,13 +7,19 @@ import { NickLine } from './NickTake';
 import { ProgBar } from './Prog';
 import { myCircles, ensureMe, signupName, cloudMe, isDm } from '../cloud';
 import { avatarUrl } from '../avatar';
-import { RxRow, type Rx8 } from './Reactions';
+import { RxRow } from './Reactions';
+import { SocRow } from './SocRow';
+import { PostExtras } from './PostFiles';
+import { PostCompose } from './PostCompose';
+import { fileUrl, openPost, openShare, useSocChanges, useSocReady, type ShareItem } from '../social';
+import { useLayer } from '../layer';
+import { openPerson, personOk } from '../person';
 import { shrinkPhoto } from '../posts';
 import { upostAdd, upostHandOver, upostPhoto, upostReact, upostReport, upostSet, type UPost } from '../userPosts';
 
-const MIXED_OK = new Set(['sisters', 'family']);
+export const MIXED_OK = new Set(['sisters', 'family']);
 
-function when(iso: string) {
+export function when(iso: string) {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   if (m < 1) return _t("только что");
   if (m < 60) return _tj("{0} мин", m);
@@ -21,7 +27,7 @@ function when(iso: string) {
   return new Date(iso).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' });
 }
 
-function Face({ name, color, url, size = 34 }: { name: string; color: string | null; url: string; size?: number }) {
+export function Face({ name, color, url, size = 34 }: { name: string; color: string | null; url: string; size?: number }) {
   return url ? <img className="up-face" src={url} alt="" style={{ width: size, height: size }} />
     : <i className="up-face" style={{ width: size, height: size, background: color || '#2f7f7a' }}>{(name || '?').trim().charAt(0).toUpperCase()}</i>;
 }
@@ -37,7 +43,7 @@ export function ComposeBar({ me, sister, onOpen }: { me: { name: string; color: 
   );
 }
 
-const ERR: Record<string, string> = {
+export const ERR: Record<string, string> = {
   empty: _t("Напиши хотя бы пару слов."),
   long: _t("Не больше 1 000 знаков."),
   often: _t("Не больше 3 постов в день. Следующий можно завтра."),
@@ -47,8 +53,12 @@ const ERR: Record<string, string> = {
   auth: _t("Сначала войди в приложение."),
 };
 
+type ComposeProps = { photoFirst: boolean; sister: boolean; onClose: () => void; onDone: (status: string, id: number) => void };
+/** «Новый пост» with attachments (PostCompose.tsx) once post-social.sql is run, with one photo before that. */
+export function UPostCompose(p: ComposeProps) { const [rich] = useState(useSocReady()); return rich ? <PostCompose {...p} /> : <OldCompose {...p} />; }
+
 /** «Новый пост»: text up to 1000, one photo; «Мои круги» (at once) or «Все в Living Muslim» (Мухтасиб reads it in seconds; doubt → the owner). */
-export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFirst: boolean; sister: boolean; onClose: () => void; onDone: (status: string, id: number) => void }) {
+function OldCompose({ photoFirst, sister, onClose, onDone }: ComposeProps) {
   const circles = myCircles().filter((c) => !isDm(c.code));
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<{ mime: string; b64: string; url: string } | null>(null);
@@ -59,13 +69,8 @@ export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFir
   const [up, setUp] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
   const fileId = 'up-file';
-  useEffect(() => {
-    history.pushState({ lmUp: 1 }, '');
-    const f = (e: Event) => { e.stopImmediatePropagation(); onClose(); };
-    window.addEventListener('popstate', f, true);
-    if (photoFirst) setTimeout(() => document.getElementById(fileId)?.click(), 150);
-    return () => window.removeEventListener('popstate', f, true);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayer(true, onClose);
+  useEffect(() => { if (photoFirst) setTimeout(() => document.getElementById(fileId)?.click(), 150); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // a sister's photo goes only to sisters' and family circles unless she ticks another herself
   const okFor = (code: string) => !(sister && photo) || MIXED_OK.has(circles.find((c) => c.code === code)?.kind ?? '');
   const on = (code: string) => (touched[code] ? !!pick[code] : !!pick[code] && okFor(code));
@@ -139,13 +144,26 @@ function Photo({ id }: { id: number }) {
   return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span className="ps-img ps-img0" />;
 }
 
+/** What goes out by «Поделиться». A post written for circles goes only to them; null = nowhere to share it. */
+export function upostShareItem(p: UPost): ShareItem | null {
+  const open = p.aud === 'all' && p.status === 'ok';
+  if (!open && !p.in.length) return null;
+  const ph = p.files?.find((f) => f.kind === 'photo');
+  return { k: 'u', id: p.id, from: _t("Пост · {0}", p.by || _t("Участник")), h: p.body.replace(/\s+/g, ' ').trim(), pic: p.photo ? () => upostPhoto(p.id) : ph ? () => fileUrl(ph.id) : undefined,
+    only: open ? undefined : p.in.map((c) => c.code), url: `${location.origin}/app/?post=u${p.id}` };
+}
+
 /** One post of a person. Where it comes from («из круга «Братья»» / «для всех»), my own: «На проверке», edit, delete. */
-export function UPostCard({ p, onChange, onGone, onReply }: { p: UPost; onChange: (p: UPost) => void; onGone: () => void; onReply?: (code: string) => void }) {
+/** talk = the comments of this post are already on the screen (SocialHost.tsx): 💬 goes to the field. */
+export function UPostCard({ p, onChange, onGone, onReply, talk }: { p: UPost; onChange: (p: UPost) => void; onGone: () => void; onReply?: (code: string) => void; talk?: () => void }) {
+  const soc = useSocReady() && p.cmn !== undefined;
+  useSocChanges('u', (id, x) => { if (id !== p.id || talk) return; if (x) onChange(x as UPost); else onGone(); });
+  const shareIt = upostShareItem(p);
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const src = p.in.length ? _tj("из круга «{0}»", p.in[0].title) : p.aud === 'all' ? _t("для всех") : _t("мои круги");
-  const react = async (e: Rx8) => { const r = await upostReact(p.id, e); if (r) onChange(r); };
+  const react = async (e: string) => { const r = await upostReact(p.id, e); if (r) onChange(r); };
   const status = p.mine && p.aud === 'all'
     ? p.status === 'review' ? _t("⏳ Мухтасиб проверяет пост. Пока видят только твои круги.")
       : p.status === 'circles' ? _t("Команда оставила этот пост только для твоих кругов.") : ''
@@ -153,7 +171,7 @@ export function UPostCard({ p, onChange, onGone, onReply }: { p: UPost; onChange
   return (
     <article className="ps-card up-card" data-up={p.id}>
       <header className="ps-by">
-        <Face name={p.by} color={p.color} url={p.avatar || p.pic ? avatarUrl(p.avatar ?? undefined, p.avatar?.c || p.color || '#2f7f7a', p.pic || '') : ''} />
+        <span className="soc-face" onClick={!p.mine && personOk() ? () => openPerson(p.uid) : undefined}><Face name={p.by} color={p.color} url={p.avatar || p.pic ? avatarUrl(p.avatar ?? undefined, p.avatar?.c || p.color || '#2f7f7a', p.pic || '') : ''} /></span>
         <span><b>{p.mine ? _t("Мой пост") : p.by || _t("Участник")}</b><small>{src} · {when(p.at)}{p.edited ? ` · ${_t("изменён")}` : ''}</small></span>
         {p.aud === 'all' && p.status === 'ok' && <em className="up-tag">{_t("для всех")}</em>}
         <button type="button" className="ps-more" aria-label={_t("Ещё")} onClick={() => setMenu((v) => !v)}>⋯</button>
@@ -177,7 +195,7 @@ export function UPostCard({ p, onChange, onGone, onReply }: { p: UPost; onChange
               if (await upostSet(p.id, 'edit', edit)) {
                 const again = p.aud === 'all' && p.status === 'ok';
                 onChange({ ...p, body: edit.trim(), edited: true, status: again ? 'review' : p.status }); setEdit(null);
-                if (again) upostHandOver(p.id).then((ok) => { if (ok) onChange({ ...p, body: edit.trim(), edited: true, status: 'ok' }); });
+                if (again) upostHandOver(p.id).then((r) => { if (r === 'ok') onChange({ ...p, body: edit.trim(), edited: true, status: 'ok' }); });
               }
               else setNote(ERR.link);
             }}>{_t("Сохранить")}</button>
@@ -185,10 +203,13 @@ export function UPostCard({ p, onChange, onGone, onReply }: { p: UPost; onChange
         </div>
       ) : p.body && <p className="ps-body">{p.body}</p>}
       {p.photo && <Photo id={p.id} />}
+      <PostExtras p={p} onChange={onChange} />
       {note && <p className="ps-flag">{note}</p>}
-      <RxRow kind="person" rx={p.rx} my={p.my} off={p.mine} onReact={react}>
-        {!p.mine && onReply && p.in.length > 0 && <button type="button" onClick={() => onReply(p.in[0].code)}>{_t("Ответить")}</button>}
-      </RxRow>
+      {soc ? <SocRow rx={p.rx} my={p.my} cmn={p.cmn ?? 0} names={p.lk} onReact={react} onTalk={p.cm === false ? undefined : talk ?? (() => openPost('u', p.id))} onShare={shareIt ? () => openShare(shareIt) : undefined} />
+        : <RxRow kind="person" rx={p.rx} my={p.my} off={p.mine} onReact={react}>
+          {!p.mine && onReply && p.in.length > 0 && <button type="button" onClick={() => onReply(p.in[0].code)}>{_t("Ответить")}</button>}
+          {shareIt && <button type="button" onClick={() => openShare(shareIt)}>{_t("Поделиться")}</button>}
+        </RxRow>}
     </article>
   );
 }

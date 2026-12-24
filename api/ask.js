@@ -37,7 +37,8 @@ import { siteShip } from './_ship.js';
 import { learnOwner } from './_learn.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
-import { upostAuto } from './_upostAuto.js';
+import { upostAuto, socAuto } from './_upostAuto.js';
+import { linkCard } from './_linkCard.js';
 import { take as rlTake } from './_rl.js';
 import { secOwner } from './_security.js';
 
@@ -414,6 +415,18 @@ export default async function handler(req, res) {
     const id = Number(b.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'id' });
     return res.status(200).json({ r: await upostAuto(process.env.PUSH_SECRET, AI.muhtasib, id).catch((e) => `error ${String(e?.message || e).slice(0, 80)}`) });
+  }
+  // The same for a comment under a post that everyone sees (supabase/post-social.sql).
+  if (b.op === 'soc_auto') {
+    const id = Number(b.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'id' });
+    return res.status(200).json({ r: await socAuto(process.env.PUSH_SECRET, AI.muhtasib, id).catch((e) => `error ${String(e?.message || e).slice(0, 80)}`) });
+  }
+  // The title and picture of a link in a new post (api/_linkCard.js): only for a person of the app, known by uid and token.
+  if (b.op === 'link_card') {
+    const me = await rpc('lm_profile', { p_uid: str(b.uid, 40), p_token: str(b.tok, 200) }).catch(() => null);
+    if (!me) return res.status(403).json({ error: 'auth' });
+    try { return res.status(200).json(await linkCard(str(b.u, 500))); } catch (e) { return res.status(200).json({ error: String(e?.message || e).slice(0, 60) }); }
   }
   const token = str((req.headers.authorization || '').replace(/^Bearer\s+/i, ''), 4000);
   const user = await who(token).catch(() => undefined);

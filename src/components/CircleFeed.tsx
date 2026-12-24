@@ -15,6 +15,7 @@ import { intentsFeed, seekReady, seekFeed, openPerson, type FeedItem, type SeekF
 import { cloudMe, ensureMe } from '../cloud';
 import { blogAt, blogRecent, type BlogApi } from '../blogFeed';
 import { BlogCard, BlogFeed, useReader } from './CircleBlog';
+import { useBlogSoc } from '../social';
 
 const live = (p: Post) => !p.later && !p.hidden;
 const isNews = (p: Post) => p.byk === 'khabar';
@@ -63,7 +64,9 @@ export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, open
   const people = (ups.list ?? []).map((p) => ({ key: `u${p.id}`, at: p.at, node: <UPostCard key={`u${p.id}`} p={p} onChange={ups.patch} onGone={() => ups.drop(p.id)} onReply={onReply} /> }));
   // articles of the site's blog stand among the posts by their day (22.12, Ильгиз)
   const reader = useReader();
-  const articles = blogRecent(blog.list).map((a) => ({ key: `b${a.u}`, at: blogAt(a), node: <BlogCard key={`b${a.u}`} a={a} onRead={reader.read} /> }));
+  const recent = blogRecent(blog.list);
+  const blogSoc = useBlogSoc(recent.map((a) => a.u));
+  const articles = recent.map((a) => ({ key: `b${a.u}`, at: blogAt(a), node: <BlogCard key={`b${a.u}`} a={a} onRead={reader.read} soc={blogSoc} /> }));
   const { see } = blog;
   useEffect(() => { if (only === 'blog' || (only === 'all' && postsOn && api.d)) see(); }, [only, postsOn, api.d, see]);
   const posts = api.d?.posts ?? [];
@@ -107,7 +110,7 @@ export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, open
           if (st !== 'review') { setSent(_t("Пост опубликован в твоих кругах.")); setTimeout(() => setSent(''), 6000); return; }
           // «Все в Living Muslim»: Мухтасиб reads it now; clean → for everyone in seconds
           setSent(_t("Пост опубликован в твоих кругах. Мухтасиб проверяет его для всех…"));
-          upostHandOver(id).then((ok) => { ups.load(); setSent(ok ? _t("Пост опубликован для всех.") : _t("Пост опубликован в твоих кругах. Для всех он появится после проверки командой.")); setTimeout(() => setSent(''), 6000); });
+          upostHandOver(id).then((r) => { ups.load(); setSent(r === 'ok' ? _t("Пост опубликован для всех.") : r === 'later' ? _t("Пост опубликован в твоих кругах. Видео Мухтасиб смотрит до пары минут, потом пост увидят все.") : _t("Пост опубликован в твоих кругах. Для всех он появится после проверки командой.")); setTimeout(() => setSent(''), 6000); });
         }} />}
       {openOn && (
         <button type="button" className="cf-together" onClick={onTogether}>

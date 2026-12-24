@@ -4,9 +4,11 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
-import { postAdd, postHit, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic, type PostRx } from '../posts';
+import { postAdd, postHit, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic } from '../posts';
 import { KatibaFace } from '../aiLook';
 import { RxRow, type RxKind } from './Reactions';
+import { SocRow } from './SocRow';
+import { openPost, openShare, useSocChanges, useSocReady, type ShareItem } from '../social';
 import { TeamFace } from './TeamFace';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
 
@@ -89,9 +91,20 @@ function NewsParts({ p, head }: { p: Post; head?: boolean }) {
   );
 }
 
-export function PostCard({ p, boss, react, onChange, share, guest }: {
-  p: Post; boss: boolean; react: boolean; onChange: (p?: Post) => void; share?: boolean; guest?: boolean;
+/** What goes out by «Поделиться»: a post of the team or a news item (posts in circles stay there). */
+export function postShareItem(p: Post): ShareItem {
+  const n = p.byk === 'khabar' ? p.card?.news : null, en = LANG === 'en';
+  const h = (n && ((en && n.t_en) || n.t)) || postText(p).split('\n')[0].replace(/\s+/g, ' ').trim();
+  return { k: 'p', id: p.id, from: n ? 'Living Muslim News' : 'Living Muslim', h, pic: p.photo ? () => postPhoto(p.id) : undefined,
+    url: p.nid ? `${location.origin}${en ? '/en' : ''}/news/${p.nid}` : `${location.origin}/app/?post=p${p.id}` };
+}
+
+/** talk = the comments of this post are already on the screen (SocialHost.tsx): 💬 goes to the field. */
+export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
+  p: Post; boss: boolean; react: boolean; onChange: (p?: Post) => void; share?: boolean; guest?: boolean; talk?: () => void;
 }) {
+  const soc = useSocReady() && p.cmn !== undefined && !guest;
+  useSocChanges('p', (id, x) => { if (id === p.id && !talk && !guest) onChange((x as Post) ?? undefined); });
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState<string | null>(null);
   const team = p.role === 'team';
@@ -103,7 +116,7 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
   const nl = kat || digest ? text.indexOf('\n') : -1;
   const shown = kh && !digest ? (text.indexOf('\n') > 0 ? text.slice(text.indexOf('\n') + 1) : text) : text;
   const linkL = p.link ? (LANG === 'en' && (p.link as { l_en?: string }).l_en) || p.link.l : '';
-  const doReact = async (e: PostRx) => { if (!cloudMe()) await ensureMe(signupName()); const r = await postReact(p.id, e); if (r) onChange(r); };
+  const doReact = async (e: string) => { if (!cloudMe()) await ensureMe(signupName()); const r = await postReact(p.id, e); if (r) onChange(r); };
   const act = async (a: 'pin' | 'unpin' | 'del' | 'edit') => {
     setMenu(false);
     if (a === 'del' && !confirm(_t("Удалить пост? Его не будет и в чате."))) return;
@@ -112,11 +125,7 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
   };
   const [reported, setReported] = useState(false);
   const report = async () => { setMenu(false); if (!confirm(_t("Пожаловаться на пост? Команда посмотрит. После 3 жалоб пост скрывается."))) return; await postReport(p.id); setReported(true); };
-  const doShare = () => {
-    const text = `${postText(p).slice(0, 400)}\n\nLiving Muslim`;
-    if (navigator.share) navigator.share({ text, url: location.origin + '/app/' }).catch(() => {});
-    else navigator.clipboard?.writeText(text).catch(() => {});
-  };
+  const doShare = share && !p.later && !p.hidden ? () => openShare(postShareItem(p)) : undefined;
   return (
     <article className={`ps-card${p.pinned ? ' pin' : ''}${p.hidden ? ' off' : ''}`} data-id={p.id}>
       <header className="ps-by">
@@ -159,9 +168,10 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
       {p.link && !(kh && /sadaqa/i.test(p.link.u)) && <button type="button" className={`ps-link${kat || kh ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
       {(kat || kh) && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}
       {reported && <p className="ps-flag">{_t("Спасибо, жалоба отправлена.")}</p>}
-      <RxRow kind={rxKind(p)} rx={p.rx} my={p.my} off={!react} onReact={doReact}>
-        {share && <button type="button" onClick={doShare}>{_t("Поделиться")}</button>}
-      </RxRow>
+      {soc ? <SocRow rx={p.rx} my={p.my} cmn={p.cmn ?? 0} off={!react} onReact={doReact} onTalk={talk ?? (() => openPost('p', p.id))} onShare={doShare} />
+        : <RxRow kind={rxKind(p)} rx={p.rx} my={p.my} off={!react} onReact={doReact}>
+          {doShare && <button type="button" onClick={doShare}>{_t("Поделиться")}</button>}
+        </RxRow>}
     </article>
   );
 }

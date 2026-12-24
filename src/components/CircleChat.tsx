@@ -10,6 +10,8 @@ import type { Member, Reacts } from '../circle';
 import { askAnswers } from '../cweek';
 import { blockUser, isDm } from '../cloud';
 import { playVoice, unlock } from '../voicePlay';
+import { openArticle, openPostParam } from '../social';
+import { useBlog } from '../blogFeed';
 import { logError } from '../errlog';
 import { ensureLive, useLoc, useLocReady } from '../location';
 import { LiveMap, LocCard, LocSheet } from './Location';
@@ -99,6 +101,7 @@ export function shortOf(m: Msg, n = 90) {
   if (m.ref?.t === 'pr') return `✅ ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'post') return `📣 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'blog') return `📖 ${(m.ref.h || m.body).slice(0, n)}`;
+  if (m.ref?.t === 'upost') return `📝 ${(m.ref.h || m.body).slice(0, n)}`;
   if (m.kind === 'photo') return _t("📷 Фото") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   if (m.kind === 'file' && m.file && isVideo(m.file)) return _t("🎬 Видео") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   if (m.kind === 'file') return `📄 ${m.file?.name || _t("Файл")}` + (m.body ? ` · ${m.body.slice(0, n)}` : '');
@@ -411,6 +414,26 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
   relRef.current = release;
 
   return { supported, rec, sec, msg, setMsg, start, stop, release };
+}
+
+/** An article sent into the chat: cover, title, «Читать статью»; opens inside the app (24.12.2026). */
+function BlogRef({ m }: { m: Msg }) {
+  const { list } = useBlog();
+  const u = m.ref!.u!, a = list.find((x) => x.u === u);
+  return (
+    <button type="button" className="cc-blog cc-card" onClick={(e) => { e.stopPropagation(); openArticle(u, m.ref!.h || m.body); }}>
+      <i aria-hidden="true" style={a ? { background: a.img ? `url("${a.img}") center/cover` : a.cover } : undefined}>{!a && '☾'}</i>
+      <span><small>{_t("Блог Living Muslim")}{a && ` · ${_t("{0} мин", a.min)}`}</small><b>{m.ref!.h || m.body}</b><em>{_t("Читать статью")} ›</em></span>
+    </button>
+  );
+}
+/** A post or a news item sent into the chat. */
+function PostRef({ m }: { m: Msg }) {
+  return (
+    <button type="button" className="cc-upost" onClick={(e) => { e.stopPropagation(); openPostParam(m.ref!.u!); }}>
+      <small>{m.ref!.n || _t("Пост")}</small><b>{m.ref!.h || _t("Пост")}</b><em>{_t("Открыть пост")} ›</em>
+    </button>
+  );
 }
 
 /** Pinned messages under the chat's header: a tap goes to the message and offers the next pin. */
@@ -948,7 +971,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 {q && <span className="cc-q"><b>{nm(q.uid)}</b>{q.deleted ? _t("Сообщение удалено") : shortOf(q)}</span>}
                 {!q && m.ref?.t === 'st' && m.ref.to && <span className="cc-q cc-st"><b>{m.ref.to === me ? _t("Ответ на твою сторис") : _t("Ответ на сторис: {0}", nm(m.ref.to))}</b>{[m.ref.n, m.ref.k].filter(Boolean).join(' ')}</span>}
                 {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : m.ref?.t === 'loc' ? <LocCard m={m} mine={mine} live={loc.data?.live ?? []} onMap={() => { setLiveMap(true); loc.reload(); }} />
-                  : m.ref?.t === 'blog' && m.ref.u ? <><a className="cc-blog" href={m.ref.u} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}><i aria-hidden="true">☾</i><span><small>{_t("Блог Living Muslim")}</small><b>{m.ref.h || m.body}</b></span></a>{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
+                  : m.ref?.t === 'upost' && m.ref.u ? <><PostRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
+                  : m.ref?.t === 'blog' && m.ref.u ? <><BlogRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
                   : m.kind === 'file' && m.file ? <>{isVideo(m.file) ? <Video m={m} chat={chat} onOpen={(u, n) => { setFilm(n); setView(u); }} /> : <FileCard m={m} chat={chat} />}{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>

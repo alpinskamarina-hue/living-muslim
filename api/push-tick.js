@@ -19,7 +19,7 @@ import { kutubiCron, kutubiHook } from './_kutubi.js';
 import { muallimTick } from './_muallim.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron, nkWatch } from './_muhtasib.js';
-import { upostAuto } from './_upostAuto.js';
+import { upostAuto, socAuto } from './_upostAuto.js';
 import { khadijaCron } from './_khadija.js';
 import { pauseCron, pausedNow, pauseText } from './_pause.js';
 import { linksCron } from './_links.js';
@@ -420,6 +420,30 @@ async function postPush(secret) {
   return sent;
 }
 
+/** Likes and comments on people's posts (supabase/post-social.sql): a comment at once, likes together. */
+async function socPush(secret) {
+  let list;
+  try { list = (await rpc('lm_soc_push', { p_secret: secret })) || []; } catch { return 0; } // post-social.sql not run yet
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    const en = prefs.lang === 'en';
+    const who = p.who || (en ? 'Someone' : 'Кто-то'), more = p.n - 1;
+    const body = String(p.body || '').replace(/\s+/g, ' ').slice(0, 140);
+    const msg = p.kind === 'like'
+      ? { title: en ? '♥ Your post' : '♥ Твой пост', body: en ? `Liked by ${who}${more > 0 ? ` and ${more} more` : ''}` : more > 0 ? `Понравился: ${who} и ещё ${more}` : `Понравился: ${who}` }
+      : { title: p.kind === 're' ? (en ? `💬 ${who} answered you` : `💬 ${who}: ответ тебе`) : (en ? `💬 ${who} commented on your post` : `💬 ${who}: комментарий к твоему посту`), body };
+    if (prefs.quiet) { msg.title = 'Living Muslim'; msg.body = en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.'; }
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `soc-${p.kind}-${p.k}${p.id}`, url: `/app/?post=${p.k}${p.id}` }), { TTL: 6 * 3600 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'soc');
+    }
+  }
+  return sent;
+}
+
 // Никах как мини-приложение (supabase/nikah-app.sql): interest, «да», a message in a room, the wali, a meeting, a closed room.
 // One push per person and kind each minute («3 новых сообщения», not three pushes). Rooms silent 14 days close here too.
 async function nikahPush(secret) {
@@ -577,7 +601,7 @@ export default async function handler(req, res) {
     run('asks', () => askPush(secret)),
     run('seek', () => seekPush(secret)),
     run('nikah', () => nikahPush(secret)),
-    run('posts', () => postPush(secret)),
+    run('posts', async () => (await postPush(secret)) + (await socPush(secret))),
     run('ga', () => gaCron(secret, oidc)),
   ]);
   // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.
@@ -592,7 +616,7 @@ export default async function handler(req, res) {
     const mu = (async () => [
       off('muhtasib') ? `paused, ${await nkWatch(secret, 'Мухтасиб на паузе.').catch(() => 'nk ?')}` : await run('muhtasib', () => muhtasibCron(secret, ai('muhtasib'))),
       // Posts «для всех» the app could not hand over to Мухтасиб at once: every minute (api/_upostAuto.js).
-      await part('uposts', 'muhtasib', () => upostAuto(secret, ai('muhtasib'))),
+      await part('uposts', 'muhtasib', async () => `${await upostAuto(secret, ai('muhtasib'), null, true)}; comments ${await socAuto(secret, ai('muhtasib'))}`),
     ])();
     const [[h, b], m, ...rest] = await Promise.all([
       hb, mu,
