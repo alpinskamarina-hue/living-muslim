@@ -7,7 +7,7 @@
 create table if not exists public.call_prefs (
   uid uuid primary key references public.users(uid) on delete cascade,
   who text not null default 'chats' check (who in ('chats', 'pinned', 'none')),  -- «Кто может мне звонить»
-  bro boolean not null default false,                                          -- a sister allows calls with brothers
+  bro boolean not null default true,                                           -- a sister allows calls with brothers (calls-open.sql)
   quiet boolean not null default true,                                         -- no sound for 20 minutes after the adhan
   bell text not null default encode(extensions.gen_random_bytes(18), 'hex')    -- secret name of the person's live channel
 );
@@ -71,10 +71,9 @@ begin
   if lk then return 'locked'; end if;
   if not exists (select 1 from chat_msgs where code = p_code and uid = p_a and kind <> 'event')
     or not exists (select 1 from chat_msgs where code = p_code and uid = p_b and kind <> 'event') then return 'first'; end if;
-  if coalesce(ga, '') = '' or coalesce(gb, '') = '' then return 'gender'; end if;
-  if ga <> gb and not coalesce((select bro from call_prefs where uid = case when ga = 'f' then p_a else p_b end), false) then
-    return case when ga = 'f' then 'sister_me' else 'sister' end;
-  end if;
+  -- a sister may switch off calls with everyone who is not a sister; on until she does (24.12.2026)
+  if ga = 'f' and gb is distinct from 'f' and not coalesce((select bro from call_prefs where uid = p_a), true) then return 'sister_me'; end if;
+  if gb = 'f' and ga is distinct from 'f' and not coalesce((select bro from call_prefs where uid = p_b), true) then return 'sister'; end if;
   w := coalesce((select who from call_prefs where uid = p_b), 'chats');
   if w = 'none' then return 'closed'; end if;
   if w = 'pinned' and not exists (select 1 from dm_prefs where uid = p_b and code = p_code and pinned) then return 'closed'; end if;
