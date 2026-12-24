@@ -52,7 +52,9 @@ function useCity(c: City, madhab: 'shafi' | 'hanafi') {
     let ni = order.find((i) => today[i].getTime() > now.getTime());
     const nextAt = ni === undefined ? day(d + 1)[0] : today[ni];
     if (ni === undefined) ni = 0;
-    return { d, today, fmt: (x: Date) => fmt.format(x), rows: Array.from({ length: n }, (_, i) => day(i + 1)), date: date0.charAt(0).toUpperCase() + date0.slice(1), month, ni, mins: Math.max(0, Math.round((nextAt.getTime() - now.getTime()) / 60000)) };
+    // Beyond the polar circle the sun may not rise or set for weeks: there is no such time then.
+    const has = (x: Date) => !Number.isNaN(x.getTime());
+    return { d, today, has, polar: !today.every(has), nextOk: has(nextAt), fmt: (x: Date) => (has(x) ? fmt.format(x) : '—'), rows: Array.from({ length: n }, (_, i) => day(i + 1)), date: date0.charAt(0).toUpperCase() + date0.slice(1), month, ni, mins: Math.max(0, Math.round((nextAt.getTime() - now.getTime()) / 60000)) };
   }, [c, madhab, Math.floor(now.getTime() / 60000)]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
@@ -116,9 +118,9 @@ function CityBody({ c, state, mq }: { c: City; state: AppState; mq?: Mq }) {
   };
   const near = mq ? [] : nearOf(c);
   const faq: [string, string][] = [
-    [_tj("Во сколько Фаджр {0} сегодня?", inOf(c)), _tj("В {0}, восход в {1}.", x.fmt(x.today[0]), x.fmt(x.today[1]))],
+    ...(x.has(x.today[0]) && x.has(x.today[1]) ? [[_tj("Во сколько Фаджр {0} сегодня?", inOf(c)), _tj("В {0}, восход в {1}.", x.fmt(x.today[0]), x.fmt(x.today[1]))] as [string, string]] : []),
     [_t("Какой метод расчёта?"), _tj("{0}, Аср по мазхабу: {1}. Мазхаб можно сменить выше.", (METHOD[c.method] ?? (() => c.method))(), madhab === 'hanafi' ? _t("ханафитский") : _t("шафиитский"))],
-    [_tj("Когда Магриб и ифтар {0} сегодня?", inOf(c)), _tj("Магриб в {0}. В Рамадан это время ифтара.", x.fmt(x.today[4]))],
+    ...(x.has(x.today[4]) ? [[_tj("Когда Магриб и ифтар {0} сегодня?", inOf(c)), _tj("Магриб в {0}. В Рамадан это время ифтара.", x.fmt(x.today[4]))] as [string, string]] : []),
   ];
   return (
     <>
@@ -128,8 +130,9 @@ function CityBody({ c, state, mq }: { c: City; state: AppState; mq?: Mq }) {
       {mq?.kind === 'ramadan' && (
         <div className="h-card ct-rm"><b>{_tj("Сухур до {0} · ифтар в {1}", x.fmt(x.today[0]), x.fmt(x.today[4]))}</b><a href={`${pre()}/ramadan`}>{_t("Рамадан: посты, дуа и хатм ›")}</a></div>
       )}
-      <div className="h-card sv-next"><small>{x.date}</small><b>{_tj("{0} через {1}", labels[x.ni], left)}</b></div>
-      <div className="h-card sv-times">{x.today.map((v, i) => <div key={i} className={`sv-pt${i === x.ni ? ' now' : ''}`}><span>{labels[i]}</span><b>{x.fmt(v)}</b></div>)}</div>
+      <div className="h-card sv-next"><small>{x.date}</small>{x.nextOk && <b>{_tj("{0} через {1}", labels[x.ni], left)}</b>}</div>
+      <div className="h-card sv-times">{x.today.map((v, i) => <div key={i} className={`sv-pt${x.nextOk && i === x.ni ? ' now' : ''}`}><span>{labels[i]}</span><b>{x.fmt(v)}</b></div>)}</div>
+      {x.polar && <p className="tiny">{_t("За полярным кругом в это время года солнце не восходит или не заходит, поэтому часть времён рассчитать нельзя. Спроси в местной мечети, по какому времени там молятся.")}</p>}
       <div className="seg" role="group" aria-label={_t("Мазхаб для Асра")}>
         {(['shafi', 'hanafi'] as const).map((m) => <button key={m} type="button" aria-pressed={madhab === m} onClick={() => setMadhab(m)}>{m === 'shafi' ? _t("Аср: шафии, малики, ханбали") : _t("Аср: ханафи")}</button>)}
       </div>
