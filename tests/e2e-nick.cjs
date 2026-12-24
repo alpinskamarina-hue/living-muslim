@@ -9,11 +9,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let bad = 0;
 const ok = (c, m) => { if (!c) bad++; console.log(c ? '✓' : '✗ FAIL', m); };
 const shot = (pg, n) => pg.screenshot({ path: OUT + n + '.png' });
+const PG = {};
 const nickOf = async (n) => (await L.q(`select nick, gender, sisters_only, name from users where nick = $1`, [n]))[0];
 
 /** An open app without the guide: days = how long ago it was first opened. */
 async function start(br, label, o) {
-  const pg = await L.phone(br, label);
+  const pg = PG[label] = await L.phone(br, label);
   await pg.route('**/api/**', (r) => r.fulfill({ status: 204 }));
   await pg.goto(BASE + '/app/'); await wait(700);
   await pg.evaluate((x) => {
@@ -131,6 +132,17 @@ const tab = (pg, t) => pg.locator('nav.nav button', { hasText: t }).first().clic
     await L.q(`update users set sisters_only = true where nick = 'umm_yusuf'`);
     await p.reload(); await wait(1500); await tab(p, 'Круг'); await wait(800); await p.locator('.cf-seg button', { hasText: 'Чаты' }).click(); await p.locator('.wa-search').fill('umm_y'); await wait(1500);
     ok(await p.locator('.nkt-hits').count() === 0, 'after she chose «только сёстры» a brother does not find her');
+    // supabase/sisters-visible.sql: those who were closed are opened once and told so
+    await L.db.query('drop table if exists lm_opened cascade');
+    const sql = require('fs').readFileSync(__dirname + '/../supabase/sisters-visible.sql', 'utf8');
+    await L.db.query(sql);
+    const sis = PG.sister; await sis.reload(); await sis.locator('.nkt-sheet').waitFor({ timeout: 9000 }); await wait(500); await shot(sis, 'opened');
+    ok(/могут найти все/.test(await sis.locator('.nkt-sheet').innerText()) && (await nickOf('umm_yusuf')).sisters_only === false, 'the SQL opens her, and she is told');
+    await sis.locator('.nkt-sheet .ghost-btn').click(); await wait(1000);
+    ok((await nickOf('umm_yusuf')).sisters_only === true && await sis.locator('.nkt-sheet').count() === 0, '«Оставить только сестёр» closes it again');
+    await L.db.query(sql);
+    ok((await nickOf('umm_yusuf')).sisters_only === true, 'running the SQL again does not undo her choice');
+    await sis.reload(); await wait(4000); ok(await sis.locator('.nkt-sheet').count() === 0, 'told only once');
   } catch (e) { bad++; console.log('✗ FAIL finder', e.message.split('\n').slice(0, 3).join(' ')); }
   console.log(L.errors.filter((e) => !/lm_\w+: (function|relation)/.test(e)).slice(0, 12).join('\n'));
   await br.close(); srv.close(); await L.db.end();

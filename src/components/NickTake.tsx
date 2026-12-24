@@ -5,12 +5,12 @@ import type { AppState } from '../types';
 import { _t } from '../i18n';
 import { AiFace } from '../aiLook';
 import { aiName } from '../assistant';
-import { cleanNick, isDm, myCircles, nickFree, pendingInvite } from '../cloud';
+import { cleanNick, cloudMe, isDm, myCircles, nickFree, pendingInvite } from '../cloud';
 import { avatarUrl } from '../avatar';
-import { Ava, cachedProfile } from './Nick';
+import { Ava, cachedProfile, refreshProfile } from './Nick';
 import { ShareRow } from './ShareRow';
 import { track } from '../usage';
-import { freeNicks, localNick, myNameNow, nickGo, nickMissing, nickOk, openNick, takeNick, useNickMissing, type NickOpen, type NickSrc } from '../nickPick';
+import { freeNicks, localNick, myNameNow, nickGo, nickMissing, nickOk, openedNotice, openNick, takeNick, useNickMissing, type NickOpen, type NickSrc } from '../nickPick';
 import { nickRest, saidNo, stepAnswer, stepShown } from '../steps';
 
 type St = '' | 'wait' | 'ok' | 'taken' | 'bad';
@@ -150,6 +150,39 @@ function Done({ state, inCircle, onClose, onCircle }: { state: AppState; inCircl
       <button type="button" className="ghost-btn" onClick={act}>{!has ? _t("Создать свой круг") : she ? _t("Найти подругу по нику") : _t("Найти друга по нику")}</button>
       <button type="button" className="link-btn nkt-later" onClick={() => { onClose(); if (!inCircle) onCircle(); }}>{inCircle ? _t("Готово") : _t("В Круг")}</button>
       <p className="nkt-note">{she && p?.sisters_only ? _t("Находят и зовут тебя только сёстры. Поменять это и сам ник можно в Профиле.") : _t("Тебя уже находят по нику. Поменять ник и скрыть себя из поиска можно в Профиле.")}</p>
+    </Sheet>
+  );
+}
+
+/** Once, to a sister whose «только сёстры» was switched off for her (supabase/sisters-visible.sql). It comes back in one tap. */
+export function OpenedNotice({ state, ready }: { state: AppState; ready: boolean }) {
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    if (!ready || !cloudMe()) return;
+    let live = true;
+    const t = setTimeout(() => { void openedNotice('').then((x) => { if (live && x && !document.querySelector('.cc-compose, [aria-modal="true"], .up-new')) setOn(true); }); }, 2500);
+    return () => { live = false; clearTimeout(t); };
+  }, [ready]);
+  if (!on) return null;
+  const answer = async (a: 'ok' | 'close') => {
+    setBusy(true); setMsg('');
+    const r = await openedNotice(a);
+    setBusy(false);
+    if (r === null) { setMsg(_t("Не получилось сохранить. Проверь интернет и попробуй ещё раз.")); return; }
+    void refreshProfile();
+    setOn(false);
+  };
+  return (
+    <Sheet label={_t("Тебя теперь находят по нику")} onClose={() => setOn(false)}>
+      <div className="nkt-who"><AiFace s={state.settings} size={40} /><span><b>{aiName(state.settings)}</b><small>{state.settings.me === 'm' ? _t("твой помощник") : _t("твоя помощница")}</small></span></div>
+      <h3>{_t("Теперь по нику тебя могут найти все")}</h3>
+      <p className="nkt-all">{_t("Раньше тебя находили и звали в круги только сёстры. Мы открыли поиск для всех, и братья теперь тоже могут найти тебя и позвать в круг. Настройку фото мы не меняли.")}</p>
+      {msg && <p className="nkt-msg" role="alert">{msg}</p>}
+      <button type="button" className="pri-btn big-btn" disabled={busy} onClick={() => answer('ok')}>{_t("Хорошо")}</button>
+      <button type="button" className="ghost-btn" disabled={busy} onClick={() => answer('close')}>{_t("Оставить только сестёр")}</button>
+      <p className="nkt-note">{_t("Поменять это можно в любой момент: Профиль → «Аккаунт и приватность».")}</p>
     </Sheet>
   );
 }

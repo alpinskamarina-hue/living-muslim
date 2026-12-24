@@ -3,7 +3,7 @@
 // Places: the first-day guide (onb), the first visit to «Круг» (circle), the bubble at the round button (nudge),
 // one line before the first post, circle or message (line).
 import { useEffect, useState } from 'react';
-import { cleanNick, cloudMe, getProfile, NICK_RE, nickFree, nicksReady, saveProfile, signupName, type Profile } from './cloud';
+import { cleanNick, cloudMe, getProfile, meRpc, NICK_RE, nickFree, nicksReady, saveProfile, signupName, type Profile } from './cloud';
 import { authMe } from './auth';
 import { consentOk } from './consent';
 import { LANG, _t } from './i18n';
@@ -93,6 +93,10 @@ export async function takeNick(raw: string, state: AppState, src: NickSrc): Prom
   if (!cloudMe() && !consentOk()) return _t("Ник хранится на сервере, поэтому без согласия его не взять. Можно вернуться к этому позже.");
   return _t("Не получилось сохранить. Проверь интернет и попробуй ещё раз.");
 }
+
+/** «Только сёстры» was switched off for me on 24.12.2026 (supabase/sisters-visible.sql): true while I was not told; null = no connection
+ *  or the SQL is not there yet. */
+export const openedNotice = (act: '' | 'ok' | 'close') => meRpc<boolean>('lm_opened_notice', { p_act: act }).catch(() => null);
 
 // ───── The sheet (components/NickTake.tsx, mounted once in App) ─────
 export interface NickOpen { src: NickSrc; view: 'ask' | 'done' }
