@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../types';
 import { type FbOut, bookGoal, pingWhen, runTool } from '../aiActions';
 import { askingOn, errLineDue, fbRead, fbSeen, moodAsk, pulseAsks, pulseDue, pulseShown, secName, sendFeedback, setAsking, shotFrom, type Mood } from '../feedback';
-import { type Facts, type Step, type Task, mayNudge, newsOn, nextTask, nickNow, ruleStep, saidNo, stepAnswer, stepShown, stepState, syncSteps, taskMark, taskSkip } from '../steps';
+import { freeNicks, localNick, openNick, takeNick } from '../nickPick';
+import { track } from '../usage';
+import { type Facts, type Step, type Task, mayNudge, newsOn, nextTask, nickNow, ruleStep, saidNo, stepAnswer, stepDay, stepShown, stepState, syncSteps, taskMark, taskSkip } from '../steps';
 import { InstallSheet } from './InstallBanner';
 import { canPrompt, promptInstall } from '../push';
 import { readBook } from '../bookFile';
@@ -593,7 +595,8 @@ export function AssistantSettings({ s, set, admin, onOpen }: { s: AppState['sett
 
 /** The round button at the bottom right, on every tab. It speaks first: a greeting (first time, and on a new person's
  *  first 3 days once a day) and one line the first time a section is opened (aiNudge.ts). */
-export function AssistantFab({ s, onOpen, newbie = false, facts, onGo }: { s: AppState['settings']; onOpen: (q?: string) => void; newbie?: boolean; facts?: Facts; onGo?: (t: GoTo) => void }) {
+export function AssistantFab({ state, onOpen, newbie = false, facts, onGo }: { state: AppState; onOpen: (q?: string) => void; newbie?: boolean; facts?: Facts; onGo?: (t: GoTo) => void }) {
+  const s = state.settings;
   const onb = useOnb();
   const day = dayKey(new Date());
   const tipOf = () => { try { const x = JSON.parse(localStorage.getItem('lm.ai.tipd') || '{}'); return { d: String(x.d || ''), n: Number(x.n) || 0 }; } catch { return { d: '', n: 3 }; } };
@@ -684,14 +687,17 @@ export function AssistantFab({ s, onOpen, newbie = false, facts, onGo }: { s: Ap
   const factsNow = useRef(facts);
   factsNow.current = facts;
   const [install, setInstall] = useState(false);
-  const stepNudge = (k: Step, taskId: number | null): Nudge | null => {
+  const stepNudge = (k: Step, taskId: number | null, nick?: string): Nudge | null => {
     const n = firstNameOf();
     const she = s.me === 'f';
     const hi = (x: string) => (n ? `${n}, ${x.charAt(0).toLowerCase()}${x.slice(1)}` : x);
     const base = { key: `step:${k}`, ask: '', step: k, taskId };
     if (k === 'acct') return { ...base, text: _t("Ты с нами уже несколько дней, МашаАллах 🤍 Сейчас всё лежит только на этом телефоне: если он потеряется, путь пропадёт. Сохрани аккаунт, это 10 секунд и без пароля."), yes: _t("Сохранить аккаунт"), act: () => { void askEmail('profile'); } };
     if (k === 'city') return { ...base, text: hi(_t("Время намаза у тебя сейчас примерное: я не знаю твой город точно. Выберем город, чтобы время было точным?")), yes: _t("Выбрать город"), act: () => onGo?.({ profile: 'prayer' }) };
-    if (k === 'nick') return { ...base, text: she ? _t("Сестра, у тебя пока нет ника. С ним подруги найдут тебя в круге и смогут позвать на общую цель. Придумаем за минуту?") : _t("Брат, у тебя пока нет ника. С ним друзья найдут тебя в круге и смогут позвать на общую цель. Придумаем за минуту?"), yes: _t("Придумать ник"), act: () => onGo?.({ profile: 'me' }) };
+    if (k === 'nick') {
+      const why = she ? _t("Сестра, в Круге сёстры общаются, ставят общие цели и делают дуа друг за друга. Но без ника тебя там не найти.") : s.me === 'm' ? _t("Брат, в Круге братья общаются, ставят общие цели и делают дуа друг за друга. Но без ника тебя там не найти.") : _t("В Круге общаются, ставят общие цели и делают дуа друг за друга. Но без ника тебя там не найти.");
+      return { ...base, nick, text: nick ? `${why} ${she ? _t("Я уже подобрала: @{0}. Берём?", nick) : _t("Я уже подобрал: @{0}. Берём?", nick)}` : `${why} ${_t("Придумаем за минуту?")}`, yes: nick ? _t("Взять @{0}", nick) : _t("Придумать ник"), act: () => openNick('nudge') };
+    }
     if (k === 'news') return { ...base, text: hi(_t("Хочешь раз в неделю короткое письмо: что нового в приложении и одна полезная мысль? Без спама, отписаться можно в один тап.")), yes: _t("Да, присылай"), act: () => { void mailSet({ news: true, why: 'nudge' }); } };
     if (k === 'install') return { ...base, text: hi(_t("Поставь Living Muslim на телефон как приложение: откроется в одно касание и не потеряется среди вкладок. Показать, как?")), yes: _t("Показать"), act: () => { if (canPrompt()) void promptInstall(); else setInstall(true); } };
     return null;
@@ -712,7 +718,7 @@ export function AssistantFab({ s, onOpen, newbie = false, facts, onGo }: { s: Ap
     const f = factsNow.current;
     if (!f) return;
     const news = await newsOn(mailMe);
-    const nick = f.nick !== undefined ? f.nick : await nickNow();
+    const nick = localNick() || (f.nick !== undefined ? f.nick : await nickNow());
     const st = stepState({ ...f, nick, news });
     void syncSteps(st);
     if (nudgeNow.current) return;
@@ -726,16 +732,24 @@ export function AssistantFab({ s, onOpen, newbie = false, facts, onGo }: { s: Ap
       saveChat([...loadChat(), { role: 'assistant', content: nd.text, at: Date.now() }]);
       show(nd); return;
     }
-    if (!mayNudge(sec, pulseAsks())) return;
+    if (!mayNudge(sec, pulseAsks(), false, 1)) return;
+    // A free nick to offer at once; the person may have moved to another screen meanwhile, so the rules are checked again.
+    const showStep = async (k: Step, id: number | null) => {
+      const free = k === 'nick' ? (await freeNicks(state, 1))[0] : undefined;
+      if (nudgeNow.current || !mayNudge(currentSec(), pulseAsks(), false, stepDay(k))) return;
+      const nd = stepNudge(k, id, free);
+      if (!nd) return;
+      if (k === 'nick') track('nick', 'ask_nudge');
+      void stepShown(k, id); show(nd);
+    };
     if (t?.src === 'camp') {
       const k = t.step as Step;
       if (st[k] === true || saidNo(k)) { taskSkip(t.id); }
-      else { const nd = stepNudge(k, t.id); if (nd) { void stepShown(k, t.id); show(nd); return; } }
+      else { await showStep(k, t.id); return; }
     }
     const k = ruleStep(st);
     if (!k) return;
-    const nd = stepNudge(k, null);
-    if (nd) { void stepShown(k, null); show(nd); }
+    await showStep(k, null);
   };
   useEffect(() => {
     if (!ready) return;
@@ -754,6 +768,16 @@ export function AssistantFab({ s, onOpen, newbie = false, facts, onGo }: { s: Ap
     setNudge(null);
     if (nd.task) { taskMark(nd.task.id, 'done'); if (a === 'go' && nd.act) nd.act(); return; }
     if (nd.step) { stepAnswer(nd.step, a); if (a === 'go' && nd.act) nd.act(); }
+  };
+  // «Взять @timur» right in the bubble; if it does not work out (just taken, no connection), the sheet opens with the field.
+  const [taking, setTaking] = useState(false);
+  const takeNow = async (nick: string) => {
+    if (taking) return;
+    setTaking(true);
+    const r = await takeNick(nick, state, 'nudge');
+    setTaking(false); setNudge(null);
+    stepAnswer('nick', 'go');
+    openNick('nudge', r === 'ok' ? 'done' : 'ask');
   };
   const [thanks, setThanks] = useState(false);
   const answerPulse = (m: Mood) => {
@@ -827,8 +851,10 @@ export function AssistantFab({ s, onOpen, newbie = false, facts, onGo }: { s: Ap
             <button type="button" className="ai-pulse-never" onClick={() => { setAsking(false); setNudge(null); }}>{_t("Не спрашивай меня больше")}</button>
           </>) : nudge.step || nudge.task ? <>
             <p>{nudge.text}</p>
-            <div className="ai-nudge-bt">
-              <button type="button" onClick={() => stepAns('go')}>{nudge.yes}</button>
+            <div className={`ai-nudge-bt${nudge.nick ? ' three' : ''}`}>
+              {nudge.nick
+                ? <><button type="button" disabled={taking} onClick={() => void takeNow(nudge.nick!)}>{taking ? _t("Сохраняю…") : nudge.yes}</button><button type="button" onClick={() => stepAns('go')}>{_t("Придумать свой")}</button></>
+                : <button type="button" onClick={() => stepAns('go')}>{nudge.yes}</button>}
               {nudge.step && <button type="button" onClick={() => stepAns('later')}>{_t("Не сейчас")}</button>}
             </div>
             {nudge.step && <button type="button" className="ai-pulse-never" onClick={() => stepAns('no')}>{_t("Мне это не нужно")}</button>}

@@ -9326,7 +9326,7 @@ body:has(.cf-menu) .ai-fab { display: none; }
 @media (prefers-reduced-motion: reduce) { .rg-welcome, .rg-big { animation: none; } }
 
 /* Consent sheet (07.12.2026) */
-.cs-dim, .cs-sheet { z-index: 70; }
+.cs-dim, .cs-sheet { z-index: 90; } /* over the first-day guide, «Новый пост» and the nick sheet, which may ask for it */
 .cs-chk { display: flex; gap: 10px; align-items: flex-start; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 8px 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); cursor: pointer; }
 .cs-chk input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--green-2); }
 .cs-chk em { font-style: normal; font-size: 11px; font-weight: 800; color: #a2321e; margin-left: 2px; }
@@ -13018,3 +13018,48 @@ button.hqx-fn-row { cursor: pointer; }
 .hqx-fn-st { display: grid; grid-template-columns: 116px 1fr 40px; gap: 8px; align-items: center; font-size: 13px; }
 .hqx-fn-st i { height: 20px; } .hqx-fn-st i b { display: block; height: 100%; border-radius: 6px; background: #0f5132; }
 .hqx-fn-st em { font-style: normal; font-weight: 800; text-align: right; }
+
+/* «Зачем ник» (24.12.2026, components/NickTake.tsx) */
+.nkt-dim { z-index: 84; }
+.nkt-sheet { z-index: 85; display: flex; flex-direction: column; gap: 10px; }
+.nkt-sheet h3 { margin: 0; font-size: 20px; line-height: 1.25; }
+.nkt-sheet .em-grab { margin-bottom: 2px; }
+.nkt-who { display: flex; align-items: center; gap: 10px; }
+.nkt-who b, .nkt-who small { display: block; }
+.nkt-who small, .nkt-p { color: var(--ink-2); font-size: 13px; }
+.nkt-p { margin: -4px 0 0; line-height: 1.4; }
+.nkt-why { display: flex; align-items: center; gap: 11px; }
+.nkt-why i { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--green-soft); color: var(--green-2); }
+.nkt-why svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.nkt-why b { display: block; font-size: 14.5px; line-height: 1.25; }
+.nkt-why small { color: var(--ink-2); font-size: 12.5px; }
+.nkt-pick { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.nkt-in { display: flex; align-items: center; gap: 4px; border: 2px solid var(--green-2); border-radius: 14px; padding: 0 13px; background: var(--surface); }
+.nkt-in > b { color: var(--ink-2); font-size: 16px; }
+.nkt-in input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 12px 0; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); }
+.nkt-in em { flex: none; font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
+.nkt-in em.ok { color: var(--green-2); }
+.nkt-in em.taken, .nkt-in em.bad, .nkt-msg { color: #b04f5a; }
+.nkt-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+.nkt-ideas button { padding: 7px 12px; min-height: 36px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.nkt-ideas button[aria-pressed="true"] { background: var(--green-2); border-color: var(--green-2); color: #fff; }
+.nkt-only { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.nkt-only b { display: block; color: var(--ink); }
+.nkt-msg { margin: 0; font-size: 13px; font-weight: 600; }
+.nkt-pick .big-btn { margin-top: 0; overflow-wrap: anywhere; }
+.nkt-pick .big-btn:disabled { opacity: .5; }
+.nkt-later { align-self: center; min-height: 40px; }
+.nkt-done { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.nkt-done > b { font-size: 24px; overflow-wrap: anywhere; }
+.nkt-done p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.nkt-note { margin: 0; text-align: center; font-size: 12.5px; color: var(--ink-2); }
+.nkt-line { position: relative; display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; padding: 11px 30px 12px 12px; border: 1.5px solid var(--gold); border-radius: 16px; background: var(--surface); font-size: 13.5px; line-height: 1.4; }
+.nkt-line p { margin: 0; }
+.nkt-line.ok { color: var(--green-2); font-weight: 700; }
+.nkt-line span { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.nkt-line span button { padding: 7px 12px; min-height: 36px; border-radius: 999px; border: 1.5px solid var(--line); background: none; color: var(--ink); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.nkt-line span button.on { background: var(--green-2); border-color: var(--green-2); color: #fff; }
+.nkt-x { position: absolute; top: 3px; right: 4px; border: 0; background: none; color: var(--ink-2); font-size: 14px; padding: 6px; cursor: pointer; }
+.onb-nick { margin-left: 33px; }
+.ai-nudge-bt.three { flex-wrap: wrap; }
+.ai-nudge-bt.three button:first-child { flex: 1 0 100%; overflow-wrap: anywhere; }

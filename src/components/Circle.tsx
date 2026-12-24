@@ -16,6 +16,7 @@ import type { IftarApi } from '../iftar';
 import { IftarSection } from './Iftar';
 import { CloudSetup, CloudInvite } from './CloudCircle';
 import { AsksBox } from './Person';
+import { takeNickGo } from '../nickPick';
 import { InviteByNick, InviteInbox } from './Nick';
 import { nicksReady, meRpc, serverHas, leaveCircle, cloudMe } from '../cloud';
 import { shareInvite } from './CloudCircle';
@@ -120,6 +121,17 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     if (sec) setTimeout(() => { const el = document.getElementById(sec); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.classList.add('cx-flash'); setTimeout(() => el?.classList.remove('cx-flash'), 1600); }, 120);
   };
   const [inviting, setInviting] = useState(false);
+  // «Ник взят» → «Найти друга по нику» / «Создать свой круг» (components/NickTake.tsx)
+  const [findIn, setFindIn] = useState('');
+  useEffect(() => {
+    const f = () => {
+      const w = takeNickGo();
+      const c = [currentCircle(), ...myCircles()].find((x) => x && !isDm(x.code));
+      if (w === 'find' && c) setFindIn(c.code); else if (w) setAdding(true);
+    };
+    f(); window.addEventListener('lm:nickgo', f);
+    return () => window.removeEventListener('lm:nickgo', f);
+  }, []);
   const [nicks, setNicks] = useState(false);
   useEffect(() => { nicksReady().then(setNicks); }, []);
   const chatCode = isCloud ? currentCircle()?.code : undefined;
@@ -360,6 +372,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const umraName = (id: string) => names[id]?.name || umrah.names[id] || khatm.names[id] || _t("Участник");
   if (umra) return <UmrahHub state={state} update={update} today={today} api={umrah} nameOf={umraName} start={umra} circle={circle} joined={joined} backLabel={_t("Круг")} onExit={() => { setUmra(false); window.scrollTo(0, 0); }} />;
   if (adding) return <CloudSetup onCancel={() => setAdding(false)} />;
+  if (findIn) return <InviteByNick code={findIn} onBack={() => { setFindIn(''); window.scrollTo(0, 0); }} />;
   if (inviting && cur) return <InviteByNick code={cur.code} onBack={() => { setInviting(false); window.scrollTo(0, 0); }} />;
   const split = wide === 'desk' && isCloud && myCircles().length > 0 && !kicked;
   const listEl = (

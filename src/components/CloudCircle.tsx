@@ -10,6 +10,7 @@ import { nicksReady, signupName, cloudMe, createCircle, rootOf, circleTitle, SUF
 import { _t, _tj } from '../i18n';
 import { authMe, signInUrl } from '../auth';
 import { ShareRow } from './ShareRow';
+import { NickLine } from './NickTake';
 import { useOpenReady } from '../openCircles';
 import { FindCircle, CommonCircle } from './OpenCircles';
 import { dayKey } from '../dates';
@@ -103,6 +104,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
       )}
       {!onCancel && !invited && <InboxIfReady />}
       {!(invited && umrahCall) && <p className="page-sub">{invited ? _t("Тебя позвали в круг. Друзья увидят только итог твоего дня: сколько намазов и привычек отмечено.") : _t("Близкие люди, которые держат друг друга в постоянстве. Друзья видят только итог дня, без названий привычек и заметок.")}</p>}
+      {!invited && <NickLine where="circle" />}
       <div className="join cl-setup">
         <label className="cl-f">
           <span>{_t("Как тебя будут видеть в кругу")}</span>
