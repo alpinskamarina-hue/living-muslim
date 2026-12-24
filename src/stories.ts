@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCloud, meRpc, meRpcProg, serverHas } from './cloud';
 import { picBlob, picUrl } from './pic';
+import { b64Blob, picDrop, picKeep } from './picCache';
 import type { AppState } from './types';
 import { journey } from './gamify';
 import { progress, progressLabel } from './goals';
@@ -101,7 +102,7 @@ export function useStories(): StoriesApi {
   const viewers = async (id: number) => (await meRpc<Viewer[] | null>('lm_story_viewers', { p_id: id }).catch(() => null)) ?? [];
   const remove = async (id: number) => {
     const ok = await meRpc<boolean>('lm_story_delete', { p_id: id }).catch(() => false);
-    if (ok) setList((l) => l.filter((s) => s.id !== id));
+    if (ok) { setList((l) => l.filter((s) => s.id !== id)); picDrop('story', [id]); }
     reload();
     return ok;
   };
@@ -109,11 +110,13 @@ export function useStories(): StoriesApi {
   const photoUrl = async (id: number) => {
     const c = photos.get(id);
     if (c) return c;
-    const r = await meRpc<{ mime: string; b64: string } | null>('lm_story_photo', { p_id: id }).catch(() => null);
-    if (!r) return '';
-    const bin = atob(r.b64), u8 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([u8], { type: r.mime }));
+    // a story lives one day, so does its copy
+    const b = await picKeep('story', id, async () => {
+      const r = await meRpc<{ mime: string; b64: string } | null>('lm_story_photo', { p_id: id }).catch(() => null);
+      return r ? b64Blob(r.b64, r.mime) : null;
+    }, 86400000);
+    if (!b) return '';
+    const url = URL.createObjectURL(b);
     photos.set(id, url);
     return url;
   };

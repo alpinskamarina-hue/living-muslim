@@ -5,6 +5,7 @@ import { cloudMe, cloudRpc, isCloud } from './cloud';
 import { accessToken, authMe } from './auth';
 import { savedGender } from './openCircles';
 import { mimeOf, picUrl } from './pic';
+import { b64Blob, picDrop, picKeep } from './picCache';
 
 export type PostRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' | '👍';
 export interface Post {
@@ -54,13 +55,13 @@ export const postAdd = (code: string | null, d: PostDraft) => call<{ r: string; 
   p_code: code, p_body: d.body, p_link: d.link ?? null, p_vis: d.vis ?? 'members', p_who: d.who ?? 'all', p_pin: Boolean(d.pin), p_push: Boolean(d.push),
   p_at: d.at ?? null, p_mime: d.photo?.mime ?? null, p_b64: d.photo?.b64 ?? null,
 }).catch(() => ({ r: 'error' } as { r: string; id?: number; push?: boolean }));
-export const postSet = (id: number, act: 'pin' | 'unpin' | 'edit' | 'del', body = '') => call<boolean>('lm_post_set', { p_id: id, p_act: act, p_body: body }).catch(() => false);
+export const postSet = (id: number, act: 'pin' | 'unpin' | 'edit' | 'del', body = '') => call<boolean>('lm_post_set', { p_id: id, p_act: act, p_body: body }).then((ok) => { if (ok && act === 'del') picDrop('post', [id]); return ok; }, () => false);
 export const postReact = (id: number, e: PostRx) => call<Post | null>('lm_post_react', { p_id: id, p_emoji: e }).catch(() => null);
 export const postReport = (id: number) => call<boolean>('lm_post_report', { p_id: id }).catch(() => false);
 
 const photos = new Map<number, Promise<string | null>>();
 export const postPhoto = (id: number) => {
-  if (!photos.has(id)) photos.set(id, call<{ mime: string; b64: string } | null>('lm_post_photo', { p_id: id, p_gender: g() }).then((r) => (r ? `data:${r.mime};base64,${r.b64}` : null), () => null));
+  if (!photos.has(id)) photos.set(id, picKeep('post', id, () => call<{ mime: string; b64: string } | null>('lm_post_photo', { p_id: id, p_gender: g() }).then((r) => (r ? b64Blob(r.b64, r.mime) : null))).then((b) => (b ? URL.createObjectURL(b) : null), () => null));
   return photos.get(id)!;
 };
 

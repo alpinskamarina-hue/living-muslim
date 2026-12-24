@@ -1,6 +1,7 @@
 // Email sign-in (Supabase Auth). The landing page signs people in with a one-time code; a click on the
 // link in the same email lands here with the session in the address hash. Both end up in localStorage 'lm.auth'.
 
+import { picClear } from './picCache';
 import { friendSignedIn, phOnce, trackOnce } from './usage';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -134,6 +135,7 @@ export async function signOut() {
   const s = load();
   save(null);
   try { indexedDB.deleteDatabase('lm-hq'); } catch { /* the copy of «Штаб» (src/hqCache.ts) */ }
+  await picClear(); // photos kept on this device (src/picCache.ts)
   if (!s) return;
   try { await fetch(`${SB}/auth/v1/logout`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${s.access_token}` } }); } catch { /* signed out locally anyway */ }
 }

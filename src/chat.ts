@@ -5,6 +5,7 @@ import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog } from './clou
 import { currentSubscription } from './push';
 import { _t } from './i18n';
 import { picBlob, picUrl } from './pic';
+import { b64Blob, picDrop, picKeep, picPut } from './picCache';
 
 export type MsgKind = 'text' | 'voice' | 'event' | 'photo' | 'file' | 'ai';
 export interface MsgFile { name: string; size: number; mime: string; thumb?: string; w?: number; h?: number; ok: boolean }
@@ -279,6 +280,13 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   };
   const report = (id: number, reason: string) => meRpc<boolean>('lm_chat_report', { p_id: id, p_reason: reason }).catch(() => false);
 
+  // a deleted message takes its photo off this phone too
+  useEffect(() => {
+    const gone = msgs.filter((m) => m.deleted && !dropped.has(m.id)).map((m) => m.id);
+    gone.forEach((id) => { dropped.add(id); fileCache.delete(id); });
+    picDrop('chat', gone);
+  }, [msgs]);
+
   const older = async () => {
     if (!code || !msgs.length) return;
     const first = msgs.find((m) => !m.pending)?.id ?? 0;
@@ -324,6 +332,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       const r = await meRpcProg<Msg & { error?: string }>('lm_chat_file_send', { p_code: code, p_kind: photo ? 'photo' : 'file', p_meta: meta, p_b64: await toB64(blob), p_body: caption.trim().slice(0, 1000), p_ref: ref }, { up: prog.up, signal: prog.signal });
       if (r?.error) return r.error;
       fileCache.set(r.id, URL.createObjectURL(blob));
+      if (photo) picPut('chat', r.id, blob);
       setMsgs((m) => merge(m, [r]));
       last.current = Math.max(last.current, r.id);
       return '';
@@ -333,9 +342,12 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   const fileUrl = async (id: number, down?: (f: number) => void, expect?: number) => {
     const c = fileCache.get(id);
     if (c) return c;
-    const r = await meRpcProg<{ mime: string; b64: string } | null>('lm_chat_file', { p_id: id }, { down, expect });
-    if (!r?.b64) return '';
-    const url = URL.createObjectURL(b64Blob(r.b64, r.mime));
+    const b = await picKeep('chat', id, async () => {
+      const r = await meRpcProg<{ mime: string; b64: string } | null>('lm_chat_file', { p_id: id }, { down, expect });
+      return r?.b64 ? b64Blob(r.b64, r.mime) : null;
+    });
+    if (!b) return '';
+    const url = URL.createObjectURL(b);
     fileCache.set(id, url);
     return url;
   };
@@ -413,6 +425,7 @@ export const duaEventId = (msgs: Msg[], asker: string, day: string) =>
   [...msgs].reverse().find((m) => m.kind === 'event' && m.ref?.t === 'dua' && m.uid === asker && (m.ref.d ?? '') >= day)?.id;
 
 const fileCache = new Map<number, string>();
+const dropped = new Set<number>();
 
 function toB64(blob: Blob): Promise<string> {
   return new Promise((res, rej) => {
@@ -421,12 +434,6 @@ function toB64(blob: Blob): Promise<string> {
     fr.onerror = () => rej(fr.error);
     fr.readAsDataURL(blob);
   });
-}
-function b64Blob(b64: string, mime: string) {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
 }
 
 /** Photos are shrunk on the phone: up to 1600 px, WebP (iPhone: JPEG) ~80%, plus a tiny preview for the list. */

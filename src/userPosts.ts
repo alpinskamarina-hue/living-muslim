@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { cloudMe, cloudRpc, cloudRpcProg, isCloud } from './cloud';
 import { accessToken } from './auth';
 import { savedGender } from './openCircles';
+import { b64Blob, picDrop, picKeep } from './picCache';
 
 // 8 reactions (supabase/reactions8.sql), drawn by components/Reactions.tsx
 export type UpRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' | '👍';
@@ -70,13 +71,13 @@ export const upostHandOver = async (id: number): Promise<boolean> => {
     return new RegExp(`(^|, )${id} ok(,|$)`).test(j.r ?? '');
   } catch { return false; }
 };
-export const upostSet = (id: number, act: 'edit' | 'del', body = '') => call<boolean>('lm_upost_set', { p_id: id, p_act: act, p_body: body }).catch(() => false);
+export const upostSet = (id: number, act: 'edit' | 'del', body = '') => call<boolean>('lm_upost_set', { p_id: id, p_act: act, p_body: body }).then((ok) => { if (ok && act === 'del') picDrop('upost', [id]); return ok; }, () => false);
 export const upostReact = (id: number, e: UpRx) => call<UPost | null>('lm_upost_react', { p_id: id, p_emoji: e }).catch(() => null);
 export const upostReport = (id: number) => call<boolean>('lm_upost_report', { p_id: id }).catch(() => false);
 
 const photos = new Map<number, Promise<string | null>>();
 export const upostPhoto = (id: number) => {
-  if (!photos.has(id)) photos.set(id, call<{ mime: string; b64: string } | null>('lm_upost_photo', { p_id: id, p_gender: savedGender() }).then((r) => (r ? `data:${r.mime};base64,${r.b64}` : null), () => null));
+  if (!photos.has(id)) photos.set(id, picKeep('upost', id, () => call<{ mime: string; b64: string } | null>('lm_upost_photo', { p_id: id, p_gender: savedGender() }).then((r) => (r ? b64Blob(r.b64, r.mime) : null))).then((b) => (b ? URL.createObjectURL(b) : null), () => null));
   return photos.get(id)!;
 };
 
