@@ -108,7 +108,7 @@ export const SQL_FNS = {
   posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
-  feedback: 'lm_fb_send', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', 'author-voice': 'lm_bq_public', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
+  feedback: 'lm_fb_send', 'feedback-seen': 'lm_fb_marks', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', 'author-voice': 'lm_bq_public', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
   // 08.12 (утренний разбор): Штаб → Аналитика и Пользователи, пауза помощников.
   'hq-users': 'lm_hq_users', 'team-pause': 'lm_admin_agent_pauses',
   // 08.12: all project finance of Хазин (khazin-all.sql) and the model per task of the assistants (model-routing.sql).
