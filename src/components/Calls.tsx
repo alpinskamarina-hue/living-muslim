@@ -1,0 +1,213 @@
+// Voice calls in chats of two (24.12.2026): the call screen over the whole app, the green strip, the button in the
+// chat's header, the line in the chat and «Кто может мне звонить». The engine is src/calls.ts.
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Ava } from './Nick';
+import { Ic } from './LIcon';
+import { currentCircle } from '../cloud';
+import { dmOf, type Dm } from '../dm';
+import { isIOS, isStandalone } from '../push';
+import type { DayTimes } from '../prayer';
+import type { Msg } from '../chat';
+import { _t, _tj, LOC } from '../i18n';
+import {
+  answerCall, callCan, callSettings, callSettingsSet, callsReady, closeCall, declineWith, foldCall, hangUp, initCalls, muteCall, setCallPrayer, startCall, useCall,
+  type Call, type CallSettings,
+} from '../calls';
+
+const mmss = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+const Down = () => <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 14.8c0-6.4 18-6.4 18 0l-.4 1.8-4.6-.9-.5-2.9a11 11 0 0 0-7 0L8 15.7l-4.6.9z" /></svg>;
+
+function useSec(since: number) {
+  const [, tick] = useState(0);
+  useEffect(() => { if (!since) return; const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, [since]);
+  return since ? Math.max(0, Math.floor((Date.now() - since) / 1000)) : 0;
+}
+
+/** Where to switch the microphone on, for this phone. */
+function micHow() {
+  if (isIOS()) return isStandalone() ? _t("Закрой приложение и открой снова, айфон спросит ещё раз. Если не спросил: Настройки → Safari → Микрофон → Разрешить.") : _t("Настройки → Safari → Микрофон → Разрешить. Потом обнови страницу.");
+  if (/android/i.test(navigator.userAgent)) return isStandalone() ? _t("Подержи значок Living Muslim → «О приложении» → Разрешения → Микрофон.") : _t("Нажми значок слева от адреса сайта → Разрешения → Микрофон.");
+  return _t("Нажми значок слева от адреса сайта и разреши микрофон.");
+}
+
+/** The last screen: a clear reason instead of silence. */
+function whyOf(c: Call): { h: string; t?: string; s?: string; again?: boolean; voice?: boolean } {
+  const first = c.name.split(' ')[0] || _t("Человек");
+  switch (c.why) {
+    case 'done': return { h: _t("Звонок завершён"), s: '' };
+    case 'missed': return c.sent ? { h: _t("Не отвечает"), t: _t("Человек не в сети"), s: _t("Мы отправили ему уведомление о звонке."), again: true, voice: true }
+      : c.sent === null ? { h: _t("Не отвечает"), s: _t("Пропущенный звонок останется в чате."), again: true, voice: true }
+      : { h: _t("Не отвечает"), t: _t("Уведомление не ушло"), s: _t("У собеседника выключены уведомления. Пропущенный звонок он увидит в чате."), again: true, voice: true };
+    case 'declined': return { h: _t("Сейчас не может говорить"), t: _t("Звонок отклонён"), s: _t("Можно оставить голосовое."), voice: true };
+    case 'busy': return { h: _t("Занято"), t: _t("Идёт другой разговор"), s: _t("Попробуй через пару минут."), again: true, voice: true };
+    case 'fail': return { h: _t("Связь прервалась"), t: _t("Слабый интернет"), s: _t("Не получилось восстановить связь за 20 секунд."), again: true };
+    case 'net': return { h: _t("Не удалось соединиться"), t: _t("Телефоны не нашли друг друга"), s: _t("Так бывает в мобильном интернете. Попробуйте оба через Wi-Fi."), again: true, voice: true };
+    case 'mic': return { h: _t("Звонок не начался"), t: _t("Нет доступа к микрофону"), s: micHow(), again: true };
+    case 'micbusy': return { h: _t("Звонок не начался"), t: _t("Микрофон занят"), s: _t("Его использует другое приложение или его нет на этом устройстве."), again: true };
+    case 'slow': return { h: _t("Слишком много звонков"), t: _t("Подожди немного"), s: _t("Уже было несколько звонков подряд. Напиши или попробуй через 10 минут."), voice: true };
+    case 'sister': return { h: _t("Звонок недоступен"), s: _t("Звонки между братом и сестрой выключены, пока сестра сама их не разрешит.") };
+    case 'sister_me': return { h: _t("Звонок недоступен"), s: _t("Звонки с братьями выключены. Включить можно в Профиль → Личные сообщения.") };
+    case 'offline': return { h: _t("Нет интернета"), s: _t("Проверь связь и позвони снова."), again: true };
+    default: return { h: _t("Звонок недоступен"), s: _t("{0} сейчас не принимает звонки.", first) };
+  }
+}
+
+/** Once in the app: listens for calls and draws the call over any tab. */
+export function CallHost({ times, onChat }: { times: DayTimes; onChat: (code: string) => void }) {
+  const c = useCall();
+  const t = useRef(times); t.current = times;
+  useEffect(() => {
+    setCallPrayer(() => { const now = Date.now(); return (['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const).some((a) => { const d = now - t.current[a].getTime(); return d >= 0 && d < 20 * 60000; }); });
+    initCalls();
+  }, []);
+  const strip = Boolean(c?.min);
+  // the sticky headers of the app step down under the strip
+  useEffect(() => { document.documentElement.classList.toggle('vcall-on', strip); return () => document.documentElement.classList.remove('vcall-on'); }, [strip]);
+  if (!c) return null;
+  return createPortal(strip ? <Strip c={c} /> : <Screen c={c} onChat={onChat} />, document.body);
+}
+
+function Strip({ c }: { c: Call }) {
+  const s = useSec(c.since);
+  return (
+    <button type="button" className="vcall-strip" onClick={() => foldCall(false)}>
+      <Ic e="📞" /><b>{c.name}</b><span>{c.phase === 'talk' ? mmss(s) : c.phase === 'lost' ? _t("Восстанавливаем связь…") : c.phase === 'out' ? _t("Звоним…") : _t("Соединяем…")}</span><em>{_t("Вернуться")}</em>
+    </button>
+  );
+}
+
+function Btn({ cls = '', label, onClick, children, on }: { cls?: string; label: string; onClick: () => void; children: React.ReactNode; on?: boolean }) {
+  return <button type="button" className="vcall-b" aria-pressed={on} onClick={onClick}><span className={cls}>{children}</span><small>{label}</small></button>;
+}
+
+function Screen({ c, onChat }: { c: Call; onChat: (code: string) => void }) {
+  const s = useSec(c.phase === 'end' ? 0 : c.since);
+  const d = dmOf(c.code);
+  const from = d?.src?.startsWith('c:') ? d.src.slice(2) : '';
+  const here = currentCircle()?.code === c.code;
+  const end = c.phase === 'end' ? whyOf(c) : null;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus();
+    const o = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = o; };
+  }, []);
+  const line = end ? (c.why === 'done' ? _t("Звонок завершён · {0}", mmss(c.sec)) : end.h)
+    : c.phase === 'in' ? (from ? _t("Звонит тебе · {0}", from) : _t("Звонит тебе"))
+      : c.phase === 'out' ? _t("Звоним…") : c.phase === 'join' ? _t("Соединяем…") : mmss(s);
+  const net = c.phase === 'lost' ? _t("Восстанавливаем связь…") : c.phase !== 'talk' || !c.net ? '' : c.net === 3 ? _t("Связь хорошая") : c.net === 2 ? _t("Связь слабая") : _t("Связь плохая");
+  // «В чат» keeps the talk going in the strip. The chat itself opens only without a reload, that is if it is the current one.
+  const toChat = () => { foldCall(true); if (here) onChat(c.code); };
+  const leave = (voice = false) => { closeCall(); onChat(c.code); if (voice) setTimeout(() => window.dispatchEvent(new Event('lm-chat-voice')), 500); };
+  const who = { code: c.code, uid: c.uid, name: c.name, color: c.color, avatar: c.avatar ?? d?.avatar, photo: c.photo ?? '' } as Pick<Dm, 'code' | 'uid' | 'name' | 'color' | 'avatar' | 'photo'>;
+  return (
+    <div className={`vcall p-${c.phase}`} role="dialog" aria-modal="true" aria-label={_t("Звонок: {0}", c.name)} tabIndex={-1} ref={box}>
+      <div className="vcall-arch">
+        <span className={`vcall-ava${c.phase === 'in' || c.phase === 'out' ? ' ring' : ''}`}><Ava pick={c.avatar} color={c.color} photo={c.photo} name={c.name} size={126} /></span>
+        <h2>{c.name}</h2>
+        <p aria-live="polite">{line}</p>
+      </div>
+      <div className="vcall-mid">
+        {net && <div className={`vcall-net n${c.phase === 'lost' ? 0 : c.net}`}><i /><i /><i /><span>{net}</span></div>}
+        {(c.phase === 'talk' && c.muted) && <div className="vcall-net"><span>{_t("Тебя не слышно, микрофон выключен")}</span></div>}
+        {c.phase === 'out' && c.sent !== null && <div className="vcall-net"><span>{c.sent ? _t("Отправили уведомление") : _t("Уведомления у собеседника выключены")}</span></div>}
+        {c.phase === 'in' && c.noMic && <div className="vcall-why"><b>{_t("Нет доступа к микрофону")}</b>{micHow()}</div>}
+        {end && c.why !== 'done' && (end.t || end.s) && <div className="vcall-why">{end.t && <b>{end.t}</b>}{end.s}</div>}
+        {c.phase === 'in' && (
+          <div className="vcall-qk">
+            {[_t("Перезвоню позже"), _t("Я на намазе")].map((x) => <button key={x} type="button" onClick={() => declineWith(x)}>{x}</button>)}
+          </div>
+        )}
+      </div>
+      <div className="vcall-bs">
+        {c.phase === 'in' ? <>
+          <Btn cls="red" label={_t("Отклонить")} onClick={hangUp}><Down /></Btn>
+          <Btn cls="grn" label={_t("Ответить")} onClick={() => void answerCall()}><Ic e="📞" /></Btn>
+        </> : end ? (c.why === 'done' ? null : <>
+          {end.voice && <Btn label={_t("Голосовое")} onClick={() => leave(true)}><Ic e="🎙" /></Btn>}
+          {end.again && <Btn cls="grn" label={_t("Снова")} onClick={() => void startCall(who)}><Ic e="📞" /></Btn>}
+          <Btn label={_t("В чат")} onClick={() => leave()}><Ic e="💬" /></Btn>
+        </>) : <>
+          <Btn cls={c.muted ? 'wht' : ''} on={c.muted} label={c.muted ? _t("Без звука") : _t("Микрофон")} onClick={muteCall}><Ic e={c.muted ? 'mic-off' : '🎙'} /></Btn>
+          <Btn cls="red" label={c.phase === 'out' ? _t("Отменить") : _t("Завершить")} onClick={hangUp}><Down /></Btn>
+          <Btn label={here ? _t("В чат") : _t("Свернуть")} onClick={toChat}><Ic e="💬" /></Btn>
+        </>}
+      </div>
+    </div>
+  );
+}
+
+/** The phone in the header of a chat of two: only when a call is possible at all. */
+export function CallBtn({ d }: { d: Dm }) {
+  const [can, setCan] = useState('');
+  useEffect(() => {
+    let alive = true, t = 0;
+    const ask = async () => {
+      const r = document.visibilityState === 'visible' ? await callCan(d.code) : 'later';
+      if (!alive) return;
+      if (r !== 'later') setCan(r);
+      // both have to write first: the button comes by itself soon after the reply
+      if (r === 'first' || r === 'later') t = window.setTimeout(ask, 15000);
+    };
+    void ask();
+    return () => { alive = false; clearTimeout(t); };
+  }, [d.code, d.blocked]);
+  if (can !== 'ok') return null;
+  return <button type="button" className="wa-hbtn vcall-hb" aria-label={_t("Позвонить")} onClick={() => void startCall(d)}><Ic e="📞" /></button>;
+}
+
+/** The line a call leaves in the chat. */
+export function CallLine({ m, mine }: { m: Msg; mine: boolean }) {
+  const k = m.ref?.k ?? '', sec = m.ref?.s ?? 0;
+  const talked = k === 'done' || (k === 'fail' && sec > 0);
+  const miss = !talked && !mine && k !== 'declined';
+  const h = miss ? _t("Пропущенный звонок") : _t("Звонок");
+  const min = Math.floor(sec / 60);
+  const how = talked ? (min ? _t("{0} мин {1} сек", min, sec % 60) : _t("{0} сек", sec))
+    : miss ? '' : k === 'declined' ? _t("отклонён") : k === 'cancelled' ? _t("отменён") : k === 'busy' ? _t("занято") : k === 'fail' ? _t("не соединилось") : _t("без ответа");
+  const at = new Date(m.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+  const code = currentCircle()?.code;
+  return (
+    <div className="vcall-line">
+      <i className={talked ? 'ok' : 'no'}><Ic e="📞" /></i>
+      <span><b>{h}</b><small>{how ? `${how} · ${at}` : at}</small></span>
+      {!talked && <button type="button" onClick={() => { const d = dmOf(code); if (d) void startCall(d); }}>{mine ? _t("Позвонить снова") : _t("Перезвонить")}</button>}
+    </div>
+  );
+}
+
+/** Профиль → Личные сообщения: «Кто может мне звонить». */
+export function CallSettingsBox() {
+  const [s, setS] = useState<CallSettings | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => { void callsReady().then((ok) => { if (ok) void callSettings().then(setS); }); }, []);
+  if (!s) return null;
+  const set = async (p: Partial<CallSettings>) => { const old = s; setS({ ...s, ...p }); setErr(false); if (!(await callSettingsSet(p))) { setS(old); setErr(true); } };
+  const R = ({ v, l, sub }: { v: CallSettings['who']; l: string; sub?: string }) => (
+    <label className="dm-opt"><input type="radio" name="callwho" checked={s.who === v} onChange={() => set({ who: v })} /><span>{l}{sub && <small>{sub}</small>}</span></label>
+  );
+  return (
+    <>
+      <div className="dm-grp">
+        <h4>{_t("Кто может мне звонить")}</h4>
+        <R v="chats" l={_t("Все, с кем я переписываюсь")} sub={_t("по умолчанию")} />
+        <R v="pinned" l={_t("Только закреплённые чаты")} />
+        <R v="none" l={_t("Никто")} sub={_t("трубка у них не появится")} />
+      </div>
+      <div className="dm-grp">
+        <label className="dm-tg"><span>{_t("Тихо во время намаза")}<small>{_t("20 минут после азана звонок придёт без звука")}</small></span>
+          <input type="checkbox" role="switch" checked={s.quiet} onChange={(e) => set({ quiet: e.target.checked })} /></label>
+      </div>
+      <div className="dm-grp">
+        <h4>{_t("Брат и сестра")}</h4>
+        {s.gender === 'f' ? (
+          <label className="dm-tg"><span>{_t("Разрешить звонки в этих чатах")}<small>{_t("Выключено, пока ты сама не включишь")}</small></span>
+            <input type="checkbox" role="switch" checked={s.bro} onChange={(e) => set({ bro: e.target.checked })} /></label>
+        ) : <p className="dm-sub">{_t("Звонки в этих чатах выключены, пока сестра сама не разрешит их у себя.")}</p>}
+      </div>
+      {err && <p className="dm-sub">{_t("Не сохранилось. Проверь интернет.")}</p>}
+      <p className="dm-sub">{_tj("Звонки не записываются. Мы храним только время и длительность.")}</p>
+    </>
+  );
+}

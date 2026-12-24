@@ -21,7 +21,7 @@ export const reloading = () => Boolean((window as any).__lmStale);
 /** Reload to the new release. Returns true when a reload is on its way (or already was). */
 export function staleReload(): boolean {
   if (reloading()) return true;
-  if (navigator.onLine === false) return false;
+  if (navigator.onLine === false || (window as any).__lmCallLive?.()) return false; // never in the middle of a voice call
   try {
     const last = Number(sessionStorage.getItem(KEY) || 0);
     if (Date.now() - last < GAP) return false;

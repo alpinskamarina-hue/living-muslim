@@ -141,6 +141,18 @@ async function cycExtra(tag) {
   }
 }
 
+async function callPush(d) {
+  const ws = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  ws.forEach((w) => w.postMessage({ type: 'lm-call' }));
+  const seen = ws.some((w) => w.visibilityState === 'visible' && new URL(w.url).pathname.startsWith('/app'));
+  const silent = Boolean(d.silent || seen);
+  await self.registration.showNotification(d.title, {
+    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag, data: { url: d.url || '/app/' },
+    renotify: d.call === 'ring' && !silent, silent,
+    ...(d.call === 'ring' ? { requireInteraction: true, ...(silent ? {} : { vibrate: [400, 200, 400, 200, 400, 200, 400] }) } : {}),
+  });
+}
+
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Living Muslim', body: e.data && e.data.text() }; }
@@ -152,6 +164,8 @@ self.addEventListener('push', (e) => {
         ? { ...d, title: 'Living Muslim', body: sis.en ? 'A reminder from Living Muslim' : 'Напоминание от Living Muslim', url: '/app/', actions: undefined }
         : { ...d, title: sis.en ? '☾ Time for dhikr' : '☾ Время зикра', body: (sis.en ? SIS_EN : SIS_RU)[a] || (sis.en ? 'A short dhikr.' : 'Короткий зикр.'), url: '/app/', actions: undefined };
     }
+    // A voice call (api/_call.js): an open app rings by itself, so there the notification only wakes it and stays silent.
+    if (d.call) return callPush(d);
     return Promise.all([/^prayer-(dhuhr|isha)$/.test(tag0) ? cycExtra(tag0).catch(() => {}) : null, self.registration.showNotification(d.title || 'Living Muslim', {
     body: d.body || '',
     icon: '/icon-192.png',

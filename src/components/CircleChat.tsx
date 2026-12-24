@@ -23,6 +23,7 @@ import { Globe, TrText } from './TrText';
 import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent, setOutLang, translateOut, useTrSettings, voiceAuto } from '../translate';
 import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
 import { useSec } from '../usage';
+import { CallLine } from './Calls';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
@@ -90,6 +91,7 @@ export interface ChatAction { ic: string; label: string; run: () => void; c?: st
 /** One line for a message in quotes and previews. */
 export function shortOf(m: Msg, n = 90) {
   if (m.kind === 'voice') return _t("🎙 Голосовое");
+  if (m.ref?.t === 'call') return m.ref.k === 'done' || m.ref.k === 'declined' || m.ref.s ? _t("📞 Звонок") : _t("📞 Пропущенный звонок");
   if (m.ref?.t === 'poll') return `📊 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'pr') return `✅ ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'post') return `📣 ${m.body.slice(0, n)}`;
@@ -416,7 +418,7 @@ function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string
   const n = chat.pins.length, k = Math.min(i, n - 1), m = chat.pins[k];
   // under whatever is already stuck to the top: the chat's name, and the tabs of a business circle
   useLayoutEffect(() => {
-    const put = () => { const h = [...document.querySelectorAll<HTMLElement>('.wa-head, .bw-tabs')].reduce((a, e) => a + (getComputedStyle(e).position === 'sticky' ? e.offsetHeight : 0), 0); if (box.current) box.current.style.top = `${h}px`; };
+    const put = () => { const h = [...document.querySelectorAll<HTMLElement>('.wa-head, .bw-tabs')].reduce((a, e) => a + (getComputedStyle(e).position === 'sticky' ? e.offsetHeight : 0), 0); if (box.current) box.current.style.top = `calc(${h}px + var(--vcall-h, 0px))`; };
     put();
     window.addEventListener('resize', put);
     return () => window.removeEventListener('resize', put);
@@ -637,6 +639,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     flash(e === 'cancel' ? _t("Отправка отменена") : e === 'voice_off' ? _t("Владелец круга выключил голосовые") : e === 'big' ? _t("Слишком длинное голосовое") : e === 'day' ? _t("На сегодня лимит голосовых исчерпан") : _t("Голосовое не отправилось. Попробуй ещё раз"));
   };
   const recorder = useRecorder((blob, sec, bars) => sendVoice(blob, sec, bars, ref), chat.voiceMax);
+  // «Голосовое» after a call nobody answered (Calls.tsx): starts recording hands-free
+  const recOf = useRef(recorder); recOf.current = recorder;
+  useEffect(() => {
+    const f = () => { const x = recOf.current; if (x.supported) { void x.start(); x.release(); } };
+    window.addEventListener('lm-chat-voice', f);
+    return () => window.removeEventListener('lm-chat-voice', f);
+  }, []);
   // the finger must stay ours: without this Android takes a long press for its own menu and cuts the recording
   const micRef = useCallback((el: HTMLButtonElement | null) => { el?.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); }, []);
 
@@ -773,6 +782,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           const rs = Object.entries(m.reacts || {});
           const groups = rs.reduce<Record<string, string[]>>((a, [u, e]) => { (a[e] ??= []).push(u); return a; }, {});
 
+          if (m.kind === 'event' && m.ref?.t === 'call') { out.push(<CallLine key={m.id} m={m} mine={mine} />); return out; }
           if (m.kind === 'event' && m.ref?.t === 'dua') {
             const ask = { t: m.body, d: m.ref.d || today };
             const got = askAnswers(reacts, m.uid, ask);

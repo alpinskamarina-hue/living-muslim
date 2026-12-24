@@ -13,6 +13,7 @@ import { Ticks, shortOf } from './CircleChat';
 import {
   type Dm, type DmPerson, type DmSettings, srcLine, dmPeople, openDm, dmWhy, dmPref, dmReport, dmSettings, dmSettingsSet, dmBlocked, dmUnblock, loadDms,
 } from '../dm';
+import { CallBtn, CallSettingsBox } from './Calls';
 import { useSec } from '../usage';
 
 interface Row { last: Msg | null; rd: [number, number] | null }
@@ -153,6 +154,7 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
           <span className="dm-hav">{d ? <Ava pick={d.avatar} color={d.color} photo={d.photo} name={name} size={38} /> : <span className="nk-ava" style={{ width: 38, height: 38, background: '#1f7a4d' }}>{name.slice(0, 1)}</span>}</span>
           <span className="wa-ht"><b>{name}</b><small>{d ? srcLine(d.src) || _t("Личный чат") : _t("Личный чат")}</small></span>
         </button>
+        {d && !d.blocked && <CallBtn d={d} />}
         {d && <button type="button" className="wa-hbtn" aria-label={_t("Ещё")} onClick={() => setMenu((x) => !x)}>⋯</button>}
       </header>
       {menu && d && (
@@ -233,6 +235,7 @@ export function DmSettingsPage() {
         <R k="others" v="circles" l={_t("Только люди из моих кругов, просьбой")} />
         <R k="others" v="none" l={_t("Никто")} />
       </div>
+      <CallSettingsBox />
       {sister && (
         <div className="dm-grp">
           <label className="dm-tg"><span>{_t("Просьбы по делу от братьев")}<small>{_t("Вопрос, умра, учёба, работа, бизнес. Знакомство для никаха только через «Никах» и вали.")}</small></span>

@@ -1,0 +1,35 @@
+// api/_call.js without the network: who gets what, the relay's servers, the texts. Run: node tests/unit-call-api.mjs
+import webpush from 'web-push';
+import { callApi, callText, iceServers } from '../api/_call.js';
+const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } console.log('✓', m); };
+const U = '00000000-0000-4000-a000-000000000001', C = '00000000-0000-4000-a000-0000000000aa';
+let call = { status: 'ring', out: true }, pushed = [], marks = 0, turn = null;
+const json = (x, status = 200) => new Response(JSON.stringify(x), { status });
+globalThis.fetch = async (u, o) => {
+  u = String(u); const b = JSON.parse(o.body || '{}');
+  if (u.includes('rtc.live')) { if (!turn) return json({}, 500); return json(turn, 201); }
+  if (u.endsWith('lm_call_poll')) return json(b.p_token === 'good' ? { call } : null);
+  if (u.endsWith('lm_call_push')) return json({ code: 'abc', msg: 7, from: 'Абдуллах', quiet: true, muted: false, subs: [{ endpoint: 'e1', p256dh: 'x', auth: 'y', prefs: { lang: 'ru' } }, { endpoint: 'e2', p256dh: 'x', auth: 'y', prefs: { quiet: true } }] });
+  if (u.endsWith('lm_chat_push_mark')) marks++;
+  return json(null);
+};
+webpush.setVapidDetails = () => {}; webpush.sendNotification = async (s, t, o) => { pushed.push([s.endpoint, JSON.parse(t), o]); };
+const run = async (op, body, secret = 's', pray = false) => { const r = { h: {}, setHeader() {}, status(c) { this.c = c; return this; }, json(j) { this.j = j; return this; }, end() { return this; } }; await callApi({ method: 'POST', query: { call: op }, body }, r, secret, () => pray); return r; };
+const me = { uid: U, token: 'good', call: C };
+ok((await run('ice', { ...me, token: 'bad' })).c === 403, 'a wrong token gets nothing');
+ok((await run('ice', { ...me, call: 'x' })).c === 400, 'a wrong call id gets nothing');
+ok((await run('ice', me)).j.ice[0].urls[0].startsWith('stun:'), 'without the relay keys: the free helpers');
+const env = { CF_TURN_KEY_ID: 'k', CF_TURN_KEY_TOKEN: 't' };
+ok((await iceServers(env))[0].urls[0].startsWith('stun:'), 'the relay is down: the free helpers');
+turn = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:53'] }, { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:53?transport=udp', 'turns:turn.cloudflare.com:5349?transport=tcp'], username: 'u', credential: 'c' }] };
+const l = await iceServers(env);
+ok(l.length === 2 && l[1].username === 'u' && !JSON.stringify(l).includes(':53?') && l[1].urls.length === 2 && l[0].urls.length === 1, 'the relay is added, port 53 is left out');
+ok((await run('ring', me, '')).c === 204, 'a test link without the push keys stays silent');
+process.env.VAPID_PRIVATE = 'x';
+const r = await run('ring', me);
+ok(r.j.n === 2 && pushed[0][1].title === 'Абдуллах звонит' && pushed[0][1].url === '/app/?chat=abc' && pushed[0][1].silent === false && pushed[0][2].urgency === 'high', 'the call reaches both phones of the person');
+ok(!/Абдуллах|звон/i.test(pushed[1][1].title + pushed[1][1].body), 'the discreet mode names nobody');
+pushed = []; await run('ring', me, 's', true); ok(pushed[0][1].silent === true, 'after the adhan it comes without sound');
+call = { status: 'ring', out: false }; pushed = []; ok((await run('ring', me)).j.n === 0 && !pushed.length, 'the one being called cannot send the push');
+pushed = []; await run('end', me); ok(pushed[0][1].title === 'Пропущенный звонок' && marks >= 2, 'a missed call replaces it and the cron does not repeat it');
+ok(callText('ring', 'Ali', { lang: 'en' }).title === 'Ali is calling', 'English');

@@ -165,12 +165,15 @@ export function currentCircle(): CircleRef | null { const me = load(); return me
 /** Makes another of my circles the current one; `to` opens that page instead of the Circle tab (e.g. the umrah). */
 export function switchCircle(code: string, to?: string) {
   const me = load();
-  if (!me || !me.circles?.some((c) => c.code === code)) return;
+  if (!me || !me.circles?.some((c) => c.code === code) || !callGuard.ask()) return;
   save({ ...me, circle: code });
   if (to) { location.assign(to); return; }
   try { sessionStorage.setItem('lm.tab', 'circle'); } catch { /* */ }
   location.reload();
 }
+
+/** A voice call is a live connection of this page: a reload cuts it. Filled in by calls.ts. */
+export const callGuard: { ask: () => boolean } = { ask: () => true };
 
 const DM = 'lm.dm';
 /** Chats of two opened by an ask: joined without the «Присоединиться» card. */
@@ -268,7 +271,7 @@ export async function ensureMe(name: string): Promise<CloudId> { return ensureId
 /** A circle the server already let me into (an open circle): add it, open its chat. The page reloads. */
 export function enterCircle(ref: CircleRef) {
   const me = load();
-  if (!me) return;
+  if (!me || !callGuard.ask()) return;
   save(addCircle(me, ref));
   pushMeta(me, ref);
   try { sessionStorage.setItem('lm.chat', ref.code); sessionStorage.setItem('lm.autojoin', '1'); sessionStorage.setItem('lm.tab', 'circle'); } catch { /* */ }
@@ -565,6 +568,12 @@ export async function meRpc<T>(fn: string, args: Record<string, unknown> = {}): 
   const me = load();
   if (!me) throw new Error('no identity');
   return rpc<T>(fn, { p_uid: me.uid, p_token: me.token, ...args });
+}
+/** An RPC as me that still leaves when the page is closing. */
+export function meBeacon(fn: string, args: Record<string, unknown>) {
+  const me = load();
+  if (!me) return;
+  try { void fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive: true, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_uid: me.uid, p_token: me.token, ...args }) }).catch(() => {}); } catch { /* */ }
 }
 /** meRpc() with progress (uploads and big downloads: files, voice, stories). */
 export async function meRpcProg<T>(fn: string, args: Record<string, unknown>, p: Prog): Promise<T> {
