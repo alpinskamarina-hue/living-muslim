@@ -109,7 +109,8 @@ export interface ChatApi {
   report: (id: number, reason: string) => Promise<boolean>;
   older: () => Promise<void>;
   setVoice: (on: boolean) => Promise<boolean>;
-  voiceUrl: (id: number) => Promise<string>;
+  /** The sound of a voice message; null when it is gone. */
+  voiceBlob: (id: number) => Promise<Blob | null>;
   /** Id of the last voice message I sent from this phone (0 = none yet). */
   lastVoiceId: () => number;
   /** Photo or document: '' when sent, else an error code (big, type, day, error). */
@@ -124,7 +125,7 @@ export interface ChatApi {
   setAi: (on: boolean, all: 'owner' | 'all') => Promise<boolean>;
 }
 
-const voiceCache = new Map<number, string>();
+const voiceCache = new Map<number, Blob>();
 
 /** One circle's chat. Polls every 3 s while open, every 20 s otherwise (dua replies and the badge). */
 export function useChat(code: string | undefined, open: boolean): ChatApi {
@@ -255,7 +256,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     try {
       const r = await meRpcProg<Msg & { error?: string }>('lm_chat_voice_send', { p_code: code, p_mime: blob.type || 'audio/webm', p_b64: b64, p_sec: Math.round(sec), p_bars: bars, p_ref: ref }, { up: prog.up, signal: prog.signal });
       if (r?.error) return r.error;
-      voiceCache.set(r.id, URL.createObjectURL(blob));
+      voiceCache.set(r.id, blob);
       lastVoice.current = r.id;
       setMsgs((m) => merge(m, [r]));
       last.current = Math.max(last.current, r.id);
@@ -302,17 +303,17 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     return ok;
   };
 
-  const voiceUrl = async (id: number) => {
+  const voiceBlob = async (id: number) => {
     const c = voiceCache.get(id);
     if (c) return c;
     const r = await meRpc<{ mime: string; b64: string } | null>('lm_chat_voice', { p_id: id });
-    if (!r?.b64) return '';
+    if (!r?.b64) return null;
     const bin = atob(r.b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([bytes], { type: r.mime }));
-    voiceCache.set(id, url);
-    return url;
+    const blob = new Blob([bytes], { type: r.mime });
+    voiceCache.set(id, blob);
+    return blob;
   };
 
   const retry = (m: Msg) => { setMsgs((x) => x.filter((y) => y !== m)); send(m.body, m.ref, m.kind === 'event' ? 'event' : 'text'); };
@@ -390,7 +391,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     return ok;
   };
 
-  return { code, ai, askAi, aiPing, setAi, ready, filesOn, msgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, remove, report, older, setVoice, voiceUrl, lastVoiceId: () => lastVoice.current, sendFile, fileUrl, transcribe };
+  return { code, ai, askAi, aiPing, setAi, ready, filesOn, msgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl, transcribe };
 }
 
 /** Unread messages in each of my circles, for the bottom bar and the circle chips. Every 30 s while visible. */

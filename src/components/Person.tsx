@@ -1,6 +1,6 @@
 import { Ic, IcT } from './LIcon';
 import { useEffect, useRef, useState } from 'react';
-import { cloudMe, myCircles, switchCircle, openCircleChat, blockUser, kindOf, meRpc, currentCircle, sendInvite } from '../cloud';
+import { cloudMe, myCircles, switchCircle, openCircleChat, blockUser, kindOf, meRpc, realCircles, sendInvite } from '../cloud';
 import { Ava } from './Nick';
 import { SeekerCard } from './Nikah';
 import { nikahFeed, useNikahMe, useNikahReady } from '../nikah';
@@ -76,6 +76,7 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
   const [msg, setMsg] = useState('');
   const [nk, setNk] = useState<NkCard | null>(null);
   const [menu, setMenu] = useState(false);
+  const [calling, setCalling] = useState(false);
   const nkOn = useNikahReady();
   const dmOn = useDmReady();
   const [dmc, setDmc] = useState<{ mode: DmMode; chat: string | null; ask: string; hi: string } | null>(null);
@@ -110,8 +111,9 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
   const chatRef = p.chat ? mine.get(p.chat) ?? { code: p.chat, title: p.name, kind: 'friends' as const } : null;
   const visible = p.intents.filter((i) => i.kind !== 'nikah' || nk || self);
   const sister = p.gender === 'f' && p.can.hi === 'sister';
-  const cur = currentCircle();
-  const canInvite = !self && cur && !p.shared.includes(cur.code) && !['sister', 'sister_topic', 'closed'].includes(p.can.hi ?? '');
+  // the circles this person can be called into; never a chat of two (24.12: a sister landed in someone else's chat)
+  const callTo = realCircles().filter((c) => !p.shared.includes(c.code));
+  const canInvite = !self && callTo.length > 0 && !['sister', 'sister_topic', 'closed'].includes(p.can.hi ?? '');
   // «Написать» starts with a topic: the person sees what you want and decides; about a published intent the topic is known.
   const startAsk = (k: AskKind, i?: Intent, practical = false) => { setBiz(practical); setAsk({ k, i }); setTopic(''); setText(k === 'hi' ? '' : askTemplate(k, p.name, i)); setMsg(''); };
   const first = p.name.split(' ')[0];
@@ -126,10 +128,10 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
       : r === 'short' ? _t("Напиши чуть подробнее, что ты хочешь.") : r === 'closed' ? _t("{0} сейчас не принимает просьбы.", first) : _t("Не удалось отправить."));
   };
   if (settings) return <PathSettingsPage state={state} update={update} today={dayKey(new Date())} onBack={() => setSettings(false)} />;
-  const invite = async () => {
-    if (!cur) return;
-    const r = await sendInvite(cur.code, p.uid);
-    setMsg(r === 'ok' ? _t("Приглашение в «{0}» отправлено.", cur.title) : r === 'already_in' ? _t("Уже в этом круге.") : _t("Не получилось пригласить. Можно отправить ссылку из круга."));
+  const invite = async (c: (typeof callTo)[number]) => {
+    setCalling(false);
+    const r = await sendInvite(c.code, p.uid);
+    setMsg(r === 'ok' ? _t("Приглашение в «{0}» отправлено.", c.title) : r === 'already_in' ? _t("Уже в этом круге.") : _t("Не получилось пригласить. Можно отправить ссылку из круга."));
   };
   const umrahHint = self ? rangeOf(state.umrah?.from, state.umrah?.to, LOC) : '';
 
@@ -161,10 +163,19 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
               : dmc?.mode === 'direct' ? <button type="button" onClick={async () => { const e = await openDm(p.uid); if (e) setMsg(dmWhy(e, first)); }}><i><Ic e="💬" /></i>{_t("Написать")}</button>
                 : p.can.hi === 'ok' ? <button type="button" disabled={p.asked} onClick={() => startAsk('hi')}><i><Ic e="💬" /></i>{p.asked ? _t("Ждём ответа") : _t("Написать")}</button>
                   : dmc?.ask === 'ok' && <button type="button" disabled={p.asked} onClick={() => startAsk('hi', undefined, true)}><i><Ic e="💬" /></i>{p.asked ? _t("Ждём ответа") : _t("Написать по делу")}</button>}
-            {canInvite && <button type="button" onClick={invite}><i><Ic e="➕" /></i>{_t("В круг")}</button>}
+            {canInvite && <button type="button" aria-expanded={calling} onClick={() => { setMsg(''); setCalling((x) => !x); }}><i><Ic e="➕" /></i>{_t("В круг")}</button>}
           </div>
         )}
       </div>
+      {calling && canInvite && (
+        <div className="pp-ask pp-topic">
+          <b>{_t("В какой круг позвать?")}</b>
+          <div className="pp-why">
+            {callTo.map((c) => <button key={c.code} type="button" onClick={() => void invite(c)}><Ic e={kindOf(c.kind)?.ic ?? '👥'} cls="lead" />{c.title || _t("Круг")}</button>)}
+          </div>
+          <div className="pp-row"><button type="button" className="link-btn" onClick={() => setCalling(false)}>{_t("Отмена")}</button></div>
+        </div>
+      )}
       {msg && <p className="pp-msg">{msg}</p>}
       {ask && ask.k === 'hi' && (
         <div className="pp-ask pp-topic">

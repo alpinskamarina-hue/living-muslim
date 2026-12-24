@@ -157,6 +157,8 @@ export function pendingInviteMeta(): { title: string; kind?: CircleKind } {
 }
 
 export function myCircles(): CircleRef[] { return load()?.circles ?? []; }
+/** My circles without the chats of two. */
+export function realCircles(): CircleRef[] { return myCircles().filter((c) => !isDm(c.code)); }
 export function currentCircle(): CircleRef | null { const me = load(); return me?.circles?.find((c) => c.code === me.circle) ?? null; }
 
 /** Makes another of my circles the open one. The page reloads to reconnect. */
@@ -360,7 +362,7 @@ export async function circleMates(code: string): Promise<Found[]> {
 export async function sendInvite(code: string, to: string): Promise<string> {
   const me = load();
   const c = me?.circles?.find((x) => x.code === code);
-  if (!me || !c) return 'error';
+  if (!me || !c || isDm(code)) return 'error';
   try { return await rpc<string>('lm_invite', { p_uid: me.uid, p_token: me.token, p_code: code, p_to: to, p_title: c.title, p_kind: c.kind ?? '' }); } catch { return 'error'; }
 }
 

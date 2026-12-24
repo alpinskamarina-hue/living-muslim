@@ -4,7 +4,7 @@ import { Ic, IcT } from './LIcon';
 import { useEffect, useRef, useState } from 'react';
 import { avatarUrl, squarePhoto, EMOJIS, PATTERNS, COLORS, type AvatarPick, type AvatarKind } from '../avatar';
 import {
-  getProfile, saveProfile, nickFree, findNick, findNicks, circleMates, sendInvite, inbox, answerInvite, blockUser, myCircles, kindOf, cleanNick, NICK_RE,
+  getProfile, saveProfile, nickFree, findNick, findNicks, circleMates, sendInvite, inbox, answerInvite, blockUser, myCircles, realCircles, kindOf, cleanNick, NICK_RE,
   type Profile, type Found, type Invite,
 } from '../cloud';
 import { inviteText } from './CloudCircle';
@@ -185,7 +185,8 @@ const SEND_ERR: Record<string, string> = {
 export interface TripCall { title: string; url: string; text: string; called: string[]; onCall: (uid: string, name: string) => void }
 
 export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () => void; trip?: TripCall }) {
-  const circles = myCircles();
+  // a chat of two is not a circle: nobody can be called into it
+  const circles = realCircles();
   const cur = circles.find((c) => c.code === code);
   const [q, setQ] = useState('');
   const [list, setList] = useState<Found[] | null>(null);
