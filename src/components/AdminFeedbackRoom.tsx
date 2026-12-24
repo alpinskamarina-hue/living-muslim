@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { type FbAdmin, fbAdmin } from '../feedback';
 import { AdminCamps, AdminStuck } from './AdminNudges';
+import { rashidLoad, type RsTask } from '../rashid';
 import { nudgeAdmin } from '../steps';
 import { AgentAsk } from './AgentAsk';
 import { FbCard } from './AdminFeedback';
@@ -31,7 +32,8 @@ function AdminFbAll() {
   const [f, setF] = useState<Filter>('all');
   const [days, setDays] = useState(30);
   const [ans, setAns] = useState<Record<string, string>>({});
-  const load = () => { void nudgeAdmin().then((x) => setAns(x?.answers ?? {})).catch(() => {}); return fbAdmin(days).then((x) => setD(x ?? 'err')).catch(() => setD('err')); };
+  const [tasks, setTasks] = useState<RsTask[]>();
+  const load = () => { void rashidLoad(1).then((s) => { if (s) setTasks(s.tasks?.list || []); }).catch(() => {}); void nudgeAdmin().then((x) => setAns(x?.answers ?? {})).catch(() => {}); return fbAdmin(days).then((x) => setD(x ?? 'err')).catch(() => setD('err')); };
   useEffect(() => { void load(); }, [days]); // eslint-disable-line react-hooks/exhaustive-deps
   if (d === null) return <p className="page-sub">Загружаю…</p>;
   if (d === 'err') return <p className="page-sub">Не загрузилось. Проверь, что feedback.sql запущен и ты вошёл почтой владельца.</p>;
@@ -42,7 +44,7 @@ function AdminFbAll() {
     <div className="adm-fb">
       <section className="adm-box">
         <h3>Обращения · {d.counts.new} новых</h3>
-        <p className="tiny">Люди пишут своему помощнику, а он передаёт сюда. Идеи не будят пушем: Хаким собирает их в утреннюю сводку. Пуш придёт, только если одна и та же проблема у 3 и больше человек за 3 часа.</p>
+        <p className="tiny">Люди пишут своему помощнику, а он передаёт сюда. Идеи не будят пушем: Хаким собирает их в утреннюю сводку. «Сделать» отдаёт идею Claude: он пришлёт тестовую ссылку, а после «Выложить» человек узнает, что его идея в приложении. Пуш придёт, только если одна и та же проблема у 3 и больше человек за 3 часа.</p>
         <div className="adm-fb-moods">
           <small>Ответы на «Всё ли получается?» за {days} дн. ({asked}):</small>
           {moods.map(([t, n]) => <span key={t}>{t} <b>{n}</b></span>)}
@@ -55,7 +57,7 @@ function AdminFbAll() {
         <label className="tiny adm-fb-days">За <select value={days} onChange={(e) => setDays(Number(e.target.value))}>{[7, 30, 90, 180].map((n) => <option key={n} value={n}>{n} дней</option>)}</select></label>
       </section>
       {!list.length && <p className="page-sub">{f === 'all' ? 'Пока никто ничего не передал. Как только кто-то напишет помощнику, это появится здесь.' : 'Здесь пусто.'}</p>}
-      {list.map((x) => <FbCard key={x.id} x={x} onChange={load} answered={ans[String(x.id)]} />)}
+      {list.map((x) => <FbCard key={x.id} x={x} onChange={load} answered={ans[String(x.id)]} tasks={tasks} />)}
     </div>
   );
 }

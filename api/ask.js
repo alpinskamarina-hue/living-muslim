@@ -2,7 +2,8 @@
 // sign-in and daily limit in Supabase, adds the owner's instructions and knowledge, and asks Claude.
 // The Claude API key (ANTHROPIC_API_KEY) lives only here, in Vercel settings, never in the browser.
 // Nothing of the conversation is stored on the server.
-import { tasksPatch } from './_tasks_db.js';
+import { tasksPatch, tasksWrite } from './_tasks_db.js';
+import { fbTaskNew, fbTaskOf } from '../src/fbTaskRules.js';
 import { APP_GUIDE, SUGGEST } from './_appguide.js';
 import { svcGuide, SVC_RULE } from './_svcguide.js';
 import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
@@ -133,7 +134,7 @@ const ASK_TEAM = {
 };
 const FB_ACT = {
   name: 'fb_act',
-  description: 'Owner only. Act on one item of «Обращения» (what people passed to the team) when the owner clearly asks: status plan («в план»), later («позже»), done («починили» / «сделано»: the person\'s assistant tells them), closed («закрой»), and/or a reply the person\'s assistant will pass on. Take the id from ask_team (who="fb", ask for ids) first.',
+  description: 'Owner only. Act on one item of «Обращения» (what people passed to the team) when the owner clearly asks: status plan («сделать» / «в план»: an idea becomes a task for Claude, who sends a test link), later («позже»), done («починили» / «сделано»: the person\'s assistant tells them), closed («закрой»), and/or a reply the person\'s assistant will pass on. Take the id from ask_team (who="fb", ask for ids) first.',
   input_schema: { type: 'object', properties: {
     id: { type: 'integer' },
     status: { type: 'string', enum: ['plan', 'later', 'done', 'closed'] },
@@ -204,8 +205,20 @@ async function serverTool(c, token, said = true) {
       const st = ['plan', 'later', 'done', 'closed'].includes(c.input?.status) ? c.input.status : null;
       const reply = str(c.input?.reply, 1000) || null;
       if (!id || (!st && !reply)) return 'error: нужен номер обращения и статус или ответ';
+      // «в план» / «сделать» for an idea = a task for Claude, the same as the button «Сделать» (24.12.2026)
+      let task = '';
+      if (st === 'plan') {
+        try {
+          const x = ((await rpc('lm_fb_admin', { p_days: 180 }, token))?.body?.items || []).find((y) => y.id === id);
+          if (x?.kind === 'idea') {
+            const list = (await rpc('lm_rashid_state', { p_days: 1 }, token))?.body?.tasks?.list || [];
+            if (!fbTaskOf(list, id)) await tasksWrite(list, [fbTaskNew(x), ...list], { by: 'Ильгиз', token });
+            task = ' Задача у Claude: он возьмёт её в ближайший разбор и пришлёт тестовую ссылку.';
+          }
+        } catch { return 'error: задача для Claude не создалась, пусть владелец нажмёт «Сделать» в Штабе → «Обращения»'; }
+      }
       const r = await rpc('lm_fb_set', { p_id: id, p_status: st, p_reply: reply }, token).catch(() => null);
-      return r?.body ? `Готово: обращение №${id}${st ? `, статус ${st}` : ''}${reply ? ', ответ передадим человеку' : ''}.` : 'error: не получилось (нет такого обращения?)';
+      return r?.body ? `Готово: обращение №${id}${st ? `, статус ${st}` : ''}${reply ? ', ответ передадим человеку' : ''}.${task}` : 'error: не получилось (нет такого обращения?)';
     }
     if (c.name === 'katiba_post') {
       const r = await katibaAsk(token, client, str(c.input?.topic, 600), str(c.input?.when, 10));
