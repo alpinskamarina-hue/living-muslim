@@ -85,6 +85,11 @@ async function fileParts(secret, f) {
   const lost = [{ type: 'text', text: `The attachment «${clip(f.name, 80) || f.kind}» (${f.kind}) could not be read.` }];
   const d = await rpc('lm_soc_file', { p_secret: secret, p_id: f.id });
   if (!d) return lost;
+  if (d.parts) { // a big file is kept in parts (supabase/post-parts.sql)
+    const bits = [];
+    for (let i = 0; i < d.parts; i++) { const b = await rpc('lm_soc_file_part', { p_secret: secret, p_id: f.id, p_n: i }); if (!b) return lost; bits.push(Buffer.from(b, 'base64')); }
+    d.b64 = Buffer.concat(bits).toString('base64');
+  }
   const buf = Buffer.from(d.b64, 'base64');
   if (f.kind === 'photo' || f.kind === 'link') { const i = imageBlock(`data:${d.mime};base64,${d.b64}`); return i ? [...(f.kind === 'link' ? [{ type: 'text', text: 'The picture of the link:' }] : []), i] : lost; }
   if (f.kind === 'voice') return [{ type: 'text', text: `The voice message says: «${clip(await toText(buf, d.mime), 4000) || 'no words'}»` }];
