@@ -10666,6 +10666,7 @@ export const EN: Record<string, string> = {
   "до Мекки": "to Mecca",
   "Открыть компас на телефоне": "Open the compass on your phone",
   "Все города": "All cities",
+  "За полярным кругом в это время года солнце не восходит или не заходит, поэтому часть времён рассчитать нельзя. Спроси в местной мечети, по какому времени там молятся.": "Beyond the polar circle the sun does not rise or does not set at this time of year, so some times cannot be calculated. Ask your local mosque which times it follows.",
   "Такого города нет в списке. На странице «Время намаза» можно выбрать любой город мира.": "This city is not on the list. On the Prayer times page you can pick any city in the world.",
   "Все страны": "All countries",
   "Все страны · {0}": "All countries · {0}",

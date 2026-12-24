@@ -876,7 +876,7 @@ export const WORLD = [
   ["balakovo","Балаково","в Балакове","Balakovo",52.03,47.8,"Europe/Saratov","RU"],
   ["syzran","Сызрань","в Сызрани","Syzran",53.17,48.48,"Europe/Samara","RU"],
   ["abakan","Абакан","в Абакане","Abakan",53.704,91.445,"Asia/Krasnoyarsk","RU"],
-  ["nakhodka","Находка","в Находке","Nakhodka",67.75,77.52,"Asia/Yekaterinburg","RU"],
+  ["nakhodka","Находка","в Находке","Nakhodka",42.814,132.873,"Asia/Vladivostok","RU"],
   ["orsk","Орск","в Орске","Orsk",51.21,58.627,"Asia/Yekaterinburg","RU"],
   ["rubtsovsk","Рубцовск","в Рубцовске","Rubtsovsk",51.52,81.21,"Asia/Barnaul","RU"],
   ["norilsk","Норильск","в Норильске","Norilsk",69.34,88.225,"Asia/Krasnoyarsk","RU"],

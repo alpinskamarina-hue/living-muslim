@@ -90,7 +90,7 @@ const T = {
       q5: 'Когда Ураза-байрам {0}?', a5: 'Ожидается {0}, если в месяце 29 дней, или на день позже.',
       q6: 'По какому методу время?', a6: '{0}. В мечети время может отличаться на несколько минут.',
       near: 'Рядом', more: 'Ещё про {0}', prayer: 'Время намаза {0}', all: 'Рамадан {0} во всех городах', allH: 'Рамадан {0}: сухур и ифтар по городам', datesTitle: 'Рамадан {0}: даты начала и конца · Living Muslim', allD: 'Расписание сухура и ифтара на Рамадан {0} в {1} городах: Россия, Средняя Азия, Турция, Залив, Европа и Америка. Бесплатно.', home: 'Рамадан' },
-    city6: { title: 'Время намаза {0} сегодня, {1} · Living Muslim', h: 'Время намаза {0}', d: 'Расписание на {0}, кибла и мечети рядом. Бесплатно, без регистрации.', kick: 'ВРЕМЯ НАМАЗА', foot: 'Время для твоего города', month: 'Расписание на {0}', date: 'Дата', sunrise: 'Восход', faq: 'Вопросы', q1: 'Во сколько Фаджр {0} сегодня?', a1: 'В {0}, восход в {1}.', q2: 'Какой метод расчёта?', a2: '{0}, Аср по мазхабу {1}. На странице можно сменить мазхаб.', q3: 'Когда Магриб и ифтар {0} сегодня?', a3: 'Магриб в {0}. В Рамадан это время ифтара.', near: 'Другие города', all: 'Все города', allH: 'Время намаза по городам', allD: 'Время намаза на сегодня и на месяц в {0} городах: Россия, Средняя Азия, Турция, Залив, Европа и Америка. Бесплатно, без регистрации.', hanafi: 'ханафитскому', shafi: 'шафиитскому', methods: { MuslimWorldLeague: 'Всемирная исламская лига', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (Северная Америка)', Egyptian: 'Египетское управление', Karachi: 'Университет Карачи', UmmAlQura: 'Умм аль-Кура (Мекка)', Dubai: 'Дубай', Turkey: 'Диянет (Турция)' } },
+    city6: { polar: 'За полярным кругом в это время года солнце не восходит или не заходит, поэтому часть времён рассчитать нельзя. Спроси в местной мечети, по какому времени там молятся.', title: 'Время намаза {0} сегодня, {1} · Living Muslim', h: 'Время намаза {0}', d: 'Расписание на {0}, кибла и мечети рядом. Бесплатно, без регистрации.', kick: 'ВРЕМЯ НАМАЗА', foot: 'Время для твоего города', month: 'Расписание на {0}', date: 'Дата', sunrise: 'Восход', faq: 'Вопросы', q1: 'Во сколько Фаджр {0} сегодня?', a1: 'В {0}, восход в {1}.', q2: 'Какой метод расчёта?', a2: '{0}, Аср по мазхабу {1}. На странице можно сменить мазхаб.', q3: 'Когда Магриб и ифтар {0} сегодня?', a3: 'Магриб в {0}. В Рамадан это время ифтара.', near: 'Другие города', all: 'Все города', allH: 'Время намаза по городам', allD: 'Время намаза на сегодня и на месяц в {0} городах: Россия, Средняя Азия, Турция, Залив, Европа и Америка. Бесплатно, без регистрации.', hanafi: 'ханафитскому', shafi: 'шафиитскому', methods: { MuslimWorldLeague: 'Всемирная исламская лига', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (Северная Америка)', Egyptian: 'Египетское управление', Karachi: 'Университет Карачи', UmmAlQura: 'Умм аль-Кура (Мекка)', Dubai: 'Дубай', Turkey: 'Диянет (Турция)' } },
     // «Поделиться» в момент результата (05.12.2026): only numbers come in the link, the words are ours.
     res: { wk: '{0} из {1} тренировок на этой неделе', ar: '{0} арабского подряд', en: '{0} английского подряд', test: 'Готовность к умре: {0}%', kh: 'Наш круг прочитал Коран целиком', khD: 'Начни хатм со своими: каждый берёт свободные джузы, в круге видно, сколько прочитано вместе. Бесплатно.' },
     tg: { kick: 'ВМЕСТЕ', azkar: 'Азкары вместе', what: 'утренние и вечерние азкары', K: {
@@ -165,7 +165,7 @@ const T = {
       q5: 'When is Eid al-Fitr in {0}?', a5: 'Expected on {0} if the month has 29 days, or a day later.',
       q6: 'Which calculation method is used?', a6: '{0}. Your mosque may differ by a few minutes.',
       near: 'Nearby', more: 'More about {0}', prayer: 'Prayer times in {0}', all: 'Ramadan {0} in all cities', allH: 'Ramadan {0}: suhoor and iftar by city', datesTitle: 'Ramadan {0}: Start and End Dates · Living Muslim', allD: 'Suhoor and iftar timetables for Ramadan {0} in {1} cities: Russia, Central Asia, Turkey, the Gulf, Europe and America. Free.', home: 'Ramadan' },
-    city6: { title: 'Prayer times in {0} today, {1} · Living Muslim', h: 'Prayer times in {0}', d: 'The timetable for {0}, qibla and mosques nearby. Free, no sign-up.', kick: 'PRAYER TIMES', foot: 'Times for your city', month: 'Timetable for {0}', date: 'Date', sunrise: 'Sunrise', faq: 'Questions', q1: 'What time is Fajr in {0} today?', a1: 'At {0}, sunrise at {1}.', q2: 'Which calculation method is used?', a2: '{0}, Asr by the {1} madhab. You can change the madhab on the page.', q3: 'When are Maghrib and iftar in {0} today?', a3: 'Maghrib is at {0}. In Ramadan this is iftar time.', near: 'Other cities', all: 'All cities', allH: 'Prayer times by city', allD: 'Prayer times for today and the month in {0} cities: Russia, Central Asia, Turkey, the Gulf, Europe and America. Free, no sign-up.', hanafi: 'Hanafi', shafi: 'Shafi', methods: { MuslimWorldLeague: 'Muslim World League', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (North America)', Egyptian: 'Egyptian authority', Karachi: 'University of Karachi', UmmAlQura: 'Umm al-Qura (Mecca)', Dubai: 'Dubai', Turkey: 'Diyanet (Turkey)' } },
+    city6: { polar: 'Beyond the polar circle the sun does not rise or does not set at this time of year, so some times cannot be calculated. Ask your local mosque which times it follows.', title: 'Prayer times in {0} today, {1} · Living Muslim', h: 'Prayer times in {0}', d: 'The timetable for {0}, qibla and mosques nearby. Free, no sign-up.', kick: 'PRAYER TIMES', foot: 'Times for your city', month: 'Timetable for {0}', date: 'Date', sunrise: 'Sunrise', faq: 'Questions', q1: 'What time is Fajr in {0} today?', a1: 'At {0}, sunrise at {1}.', q2: 'Which calculation method is used?', a2: '{0}, Asr by the {1} madhab. You can change the madhab on the page.', q3: 'When are Maghrib and iftar in {0} today?', a3: 'Maghrib is at {0}. In Ramadan this is iftar time.', near: 'Other cities', all: 'All cities', allH: 'Prayer times by city', allD: 'Prayer times for today and the month in {0} cities: Russia, Central Asia, Turkey, the Gulf, Europe and America. Free, no sign-up.', hanafi: 'Hanafi', shafi: 'Shafi', methods: { MuslimWorldLeague: 'Muslim World League', MoonsightingCommittee: 'Moonsighting Committee', NorthAmerica: 'ISNA (North America)', Egyptian: 'Egyptian authority', Karachi: 'University of Karachi', UmmAlQura: 'Umm al-Qura (Mecca)', Dubai: 'Dubai', Turkey: 'Diyanet (Turkey)' } },
     res: { wk: '{0} of {1} workouts this week', ar: '{0} of Arabic in a row', en: '{0} of English in a row', test: 'Ready for umrah: {0}%', kh: 'Our circle read the whole Quran', khD: 'Start a khatm with your people: everyone takes free juz, the circle sees how much is read together. Free.' },
     tg: { kick: 'TOGETHER', azkar: 'Adhkar together', what: 'the morning and evening adhkar', K: {
       quran: ['Khatm together', 'a Quran khatm', 'Everyone takes free juz. The circle sees how much is read together.'],
@@ -196,7 +196,7 @@ function linkTimes(q, lang) {
   const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const [y, mo, d] = ymd.split('-').map(Number);
   const t = new PrayerTimes(coords, new Date(y, mo - 1, d, 12), params);
-  const hm = (x) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(x);
+  const hm = (x) => hmIn(x, tz);
   const day = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ru-RU', { timeZone: tz, day: 'numeric', month: 'long' }).format(new Date(Date.UTC(y, mo - 1, d, 12)));
   return { city: clean(q.c, 40), day, times: [t.fajr, t.dhuhr, t.asr, t.maghrib, t.isha].map(hm) };
 }
@@ -227,7 +227,7 @@ function ramadanInfo(q, lang) {
     const coords = new Coordinates(lat, lng);
     params.highLatitudeRule = HighLatitudeRule.recommended(coords);
     const pt = new PrayerTimes(coords, new Date(y, mo - 1, d + startI, 12), params);
-    const hm = (x) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(x);
+    const hm = (x) => hmIn(x, tz);
     times = [hm(pt.fajr), hm(pt.maghrib)];
   }
   return { state, day: state === 'now' ? h.day : 0, daysTo: i, year: h.year, date, city: clean(q.c, 40), times };
@@ -378,6 +378,11 @@ ${body}
   return res.status(200).send(html);
 }
 
+/** A clock time in a zone. Beyond the polar circle the sun may not rise or set for weeks (Murmansk, Norilsk): there is no
+ * such time then, and formatting it threw and took the whole page down (24.12.2026). */
+const NO_TIME = '—';
+const hmIn = (x, tz) => (Number.isNaN(x.getTime()) ? NO_TIME : new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(x));
+
 /** One city's day and month (step 6, 05.12.2026): today's six times and every day of this month, where the city is. */
 function cityTimes(c, lang) {
   const params = CalculationMethod[c.method]();
@@ -386,7 +391,7 @@ function cityTimes(c, lang) {
   params.highLatitudeRule = HighLatitudeRule.recommended(coords);
   const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: c.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const [y, mo, d] = ymd.split('-').map(Number);
-  const hm = (x) => new Intl.DateTimeFormat('en-GB', { timeZone: c.tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(x);
+  const hm = (x) => hmIn(x, c.tz);
   const at = (dd) => { const t = new PrayerTimes(coords, new Date(y, mo - 1, dd, 12), params); return [t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha].map(hm); };
   const n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   const loc = lang === 'en' ? 'en-GB' : 'ru-RU';
@@ -777,7 +782,8 @@ function rmcFaq(L) {
 }
 function cityFaq(L) {
   const x = T[L.lang].city6, c = L.city, t = L.ct.today;
-  return [[fill(x.q1, L.inName), fill(x.a1, t[0], t[1])], [x.q2, fill(x.a2, x.methods[c.method] || c.method, x[c.madhab])], [fill(x.q3, L.inName), fill(x.a3, t[4])]];
+  const has = (...i) => i.every((k) => t[k] !== NO_TIME);
+  return [...(has(0, 1) ? [[fill(x.q1, L.inName), fill(x.a1, t[0], t[1])]] : []), [x.q2, fill(x.a2, x.methods[c.method] || c.method, x[c.madhab])], ...(has(4) ? [[fill(x.q3, L.inName), fill(x.a3, t[4])]] : [])];
 }
 /** What search engines read before the page's script runs: today, the month, the questions and the neighbours. */
 function cityText(L) {
@@ -802,7 +808,7 @@ function cityText(L) {
   const today = names.map((n, i) => `<li>${esc(n)}: ${L.ct.today[i]}</li>`).join('');
   const faq = cityFaq(L).map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('');
   const near = nearOf(L.city).map((c) => `<a href="${pre}/prayer/${c.slug}">${esc(nm(c))}</a>`).join(' · ');
-  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.ct.day)}</p><ul>${today}</ul><h2>${esc(fill(x.month, L.ct.monthIn))}</h2><table>${head}${rows}</table><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${pre}${RM_PATH}/${L.city.slug}">${esc(fill(T[L.lang].qc.rm, L.inName))}</a> · <a href="${pre}/qibla/${L.city.slug}">${esc(fill(T[L.lang].qc.h, L.inName))}</a> · <a href="${pre}/prayer/cities">${esc(x.all)}</a></p></noscript>\n`;
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.ct.day)}</p><ul>${today}</ul>${L.ct.today.includes(NO_TIME) ? `<p>${esc(x.polar)}</p>` : ''}<h2>${esc(fill(x.month, L.ct.monthIn))}</h2><table>${head}${rows}</table><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${pre}${RM_PATH}/${L.city.slug}">${esc(fill(T[L.lang].qc.rm, L.inName))}</a> · <a href="${pre}/qibla/${L.city.slug}">${esc(fill(T[L.lang].qc.h, L.inName))}</a> · <a href="${pre}/prayer/cities">${esc(x.all)}</a></p></noscript>\n`;
 }
 
 /** Regions → countries with links to their pages (every city is linked from there). */
