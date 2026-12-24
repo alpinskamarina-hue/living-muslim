@@ -1,4 +1,4 @@
-import { STEPS, STEP_NAME, type NudgeStats, nudgeStats } from '../steps';
+import { NICK_PLACES, nickPlaces, STEPS, STEP_NAME, type NudgeStats, nudgeStats } from '../steps';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { secInfo } from '../sections';
 import { countryName, flag } from '../team';
@@ -156,6 +156,8 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
 function StepsCard({ days }: { days: number }) {
   const [d, setD] = useState<NudgeStats | null | 'none'>(null);
   useEffect(() => { let live = true; nudgeStats(days).then((x) => { if (live) setD(x ?? 'none'); }).catch(() => { if (live) setD('none'); }); return () => { live = false; }; }, [days]);
+  const [nk, setNk] = useState<Record<string, number> | null>(null);
+  useEffect(() => { let live = true; void nickPlaces(days).then((x) => { if (live) setNk(x); }); return () => { live = false; }; }, [days]);
   if (d === null || d === 'none') return null;
   const rows = STEPS.map((k) => [k, d.steps[k]] as const).filter(([, v]) => v && v.of > 0);
   return (
@@ -165,6 +167,10 @@ function StepsCard({ days }: { days: number }) {
       {rows.map(([k, v]) => { const p = Math.round((v!.done / v!.of) * 100); return (
         <div key={k}><div className="hqx-nd-row"><span>{STEP_NAME[k]}</span><b>{p}% <small>({v!.done} из {v!.of})</small></b></div><div className="hqx-nd-bar"><i style={{ width: `${p}%` }} /></div></div>
       ); })}
+      {nk && NICK_PLACES.some(([k]) => nk[`ask_${k}`] || nk[`took_${k}`]) && <>
+        <b>Ник: где предложили и где взяли</b>
+        {NICK_PLACES.map(([k, t]) => (nk[`ask_${k}`] || nk[`took_${k}`]) ? <div key={k} className="hqx-nd-row"><span>{t}</span><b>{nk[`took_${k}`] ?? 0} <small>(из {nk[`ask_${k}`] ?? 0})</small></b></div> : null)}
+      </>}
       {d.live.map((c) => <p key={c.step} className="tiny">Идёт кампания «{STEP_NAME[c.step]}» до {new Date(c.ends).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}: услышали {c.shown}, сделали {c.done}.</p>)}
       <p className="tiny">Юсуф и Марьям сами мягко напоминают о шагах; кампании запускаются в «Обращения» → «Кампании».</p>
     </div>

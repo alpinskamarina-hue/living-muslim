@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Ic } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
+import { NickLine } from './NickTake';
 import { ProgBar } from './Prog';
 import { myCircles, ensureMe, signupName, cloudMe, isDm } from '../cloud';
 import { avatarUrl } from '../avatar';
@@ -102,6 +103,7 @@ export function UPostCompose({ photoFirst, sister, onClose, onDone }: { photoFir
           const p = await shrinkPhoto(f);
           if (p) setPhoto(p); else setMsg(ERR.photo);
         }} />
+        <NickLine where="post" />
         <p className="up-lbl">{_t("Кому показать")}</p>
         <div className="up-aud">
           <button type="button" aria-pressed={!all} onClick={() => setAll(false)}>

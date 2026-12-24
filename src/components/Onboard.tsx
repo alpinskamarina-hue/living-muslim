@@ -18,6 +18,10 @@ import { _t } from '../i18n';
 import { SisterPrivacyCard } from './Sisters';
 import { authMe, signInWithGoogle } from '../auth';
 import { askEmail } from '../emailAsk';
+import { NickPicker } from './NickTake';
+import { nickMissing } from '../nickPick';
+import { stepAnswer } from '../steps';
+import { track } from '../usage';
 import { GoogleG } from './EmailSheet';
 import { LANG } from '../i18n';
 
@@ -114,10 +118,21 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState<string[]>([]);
   const [own, setOwn] = useState({ t: '', a: 'fajr' as Anchor });
+  const [nick, setNick] = useState<'' | 'ask' | 'ok'>('');
+  const [mine, setMine] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const prev = useRef({ place: s.place, lat: s.lat, lng: s.lng, madhab: s.madhab, placeBy: s.placeBy });
 
-  useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }); }, [lines, sub, step]);
+  useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }); }, [lines, sub, step, nick]);
+
+  // Before inviting anyone (24.12.2026): what «Круг» is and a nick, so friends can find the person there. «Позже» goes on.
+  useEffect(() => {
+    if (step !== 2 || nick) return;
+    let live = true;
+    // a slow connection must not hold the guide
+    void Promise.race([nickMissing(), new Promise<boolean>((r) => setTimeout(() => r(false), 5000))]).then((x) => { if (!live) return; if (x) track('nick', 'ask_onb'); setNick(x ? 'ask' : 'ok'); });
+    return () => { live = false; };
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const say = (ai: boolean, node: React.ReactNode) => setLines((l) => [...l, { k: uid(), ai, node }]);
   const me = (t: string) => say(false, t);
@@ -217,7 +232,11 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
                 ? <Ai s={s}>{she ? _t("Похоже, ты в городе {0}: я определила это примерно, по интернету. Для точного времени намаза лучше определить место по телефону.", rough.name) : _t("Похоже, ты в городе {0}: я определил это примерно, по интернету. Для точного времени намаза лучше определить место по телефону.", rough.name)}</Ai>
                 : <Ai s={s}>{_t("Где ты живёшь? От этого зависит время намаза. Определю место по телефону или выбери город сам.")}</Ai>)}
           {step === 1 && <Ai s={s}>{_t("Привычка держится, когда она маленькая и привязана к намазу. Что тебе ближе?")}</Ai>}
-          {step === 2 && <Ai s={s}>{_t("Вместе держаться легче. В Круге близкие видят только итог дня и делают дуа друг за друга. Позовём кого-нибудь?")}</Ai>}
+          {step === 2 && nick !== 'ok' && <Ai s={s}>{_t("Дальше Круг. Это как маленькая соцсеть, только для своих: чаты, лента, общие цели и дуа друг за друга.")}</Ai>}
+          {step === 2 && nick === 'ask' && <Ai s={s}>{she ? _t("Чтобы подруги нашли тебя там, нужен ник. Я уже подобрала свободный, а можно написать свой. Настоящее имя не обязательно:") : _t("Чтобы друзья нашли тебя там, нужен ник. Я уже подобрал свободный, а можно написать свой:")}</Ai>}
+          {step === 2 && nick === 'ask' && <div className="onb-nick"><NickPicker state={state} src="onb" later={_t("Позже")} onLater={() => { stepAnswer('nick', 'later'); setNick('ok'); }} onTaken={(n) => { setMine(n); setNick('ok'); }} /></div>}
+          {step === 2 && nick === 'ok' && mine && <><div className="onb-me">@{mine}</div><Ai s={s}>{_t("МашаАллах, теперь ты @{0}. Поменять ник можно в Профиле.", mine)}</Ai></>}
+          {step === 2 && nick === 'ok' && <Ai s={s}>{_t("Вместе держаться легче. В Круге близкие видят только итог дня и делают дуа друг за друга. Позовём кого-нибудь?")}</Ai>}
           {step === 3 && sub === 'acct' && <Ai s={s}>{_t("Приложение уже настроено: город, привычка, круг 🤍")}</Ai>}
           {step === 3 && sub === 'acct' && <Ai s={s}><b>{_t("Последний шаг, 10 секунд:")}</b> {_t("сохрани аккаунт. Тогда ты зарегистрирован, твой путь не потеряется, и войти можно с любого телефона.")}</Ai>}
           {step === 3 && sub !== 'acct' && <Ai s={s}>{_t("Всё готово, барак Аллаху фик 🤍")}<br /><br />{_t("Я всегда рядом: круглая кнопка внизу справа. Спрашивай, как что работает, или просто скажи, и я сделаю: «запиши, что я съел», «напомни в пятницу сделать дуа», «отметь Зухр».")}</Ai>}
@@ -271,7 +290,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
             <button type="button" onClick={() => setSub('ask')}>{_t("Добавить ещё одну")}</button>
           </Chips>}
 
-          {step === 2 && sub === 'ask' && <Chips>
+          {step === 2 && nick === 'ok' && sub === 'ask' && <Chips>
             <button type="button" className="f" onClick={async () => { me(_t("Отправить приглашение")); const r = await inviteFriend(); say(true, r === 'cancel' ? _t("Ничего страшного, позвать можно позже на вкладке «Круг».") : r === 'copied' ? _t("Ссылка скопирована, отправь её близкому в любом мессенджере.") : _t("Отправлено. Когда близкий войдёт, позови его в свой круг на вкладке «Круг».")); setSub('set'); }}>{_t("Отправить приглашение")}</button>
             <button type="button" onClick={() => { finish(); onGo('circle'); }}>{_t("Открыть Круг")}</button>
             <button type="button" onClick={() => { me(_t("Позже")); setSub('set'); }}>{_t("Позже")}</button>

@@ -1,4 +1,5 @@
 // «Личные» in Circles: the tab, «✎ Написать», the chat header menu, report, «Кто может мне писать» (src/dm.ts, supabase/dm.sql).
+import { NickLine } from './NickTake';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { Msg } from '../chat';
@@ -98,6 +99,7 @@ export function NewDm({ onClose }: { onClose: () => void }) {
         <b>{_t("Новое сообщение")}</b>
       </div>
       <p className="dm-hint">{_t("Брату или сестре из своего круга пишешь сразу. Остальным уходит просьба с темой, и человек сам решает.")}</p>
+      <NickLine where="dm" />
       <input className="wa-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("🔍 Имя или ник")} autoFocus />
       {msg && <p className="pp-msg">{msg}</p>}
       {l === null ? <p className="wa-none">{_t("Загружаю…")}</p> : !shown.length ? <p className="wa-none">{s ? _t("Ничего не найдено") : _t("В твоих кругах пока нет других людей. Позови кого-нибудь в круг.")}</p> : (
