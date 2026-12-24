@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Ic, IcT, Rx } from './LIcon';
 import { FounderMark } from './FounderBadge';
+import { isVideo } from '../chatVideo';
 import { FILE_MAX, callsAi, trReady, type ChatApi, type Msg, type MsgRef, type ReadState } from '../chat';
 import { aiName } from '../assistant';
 import { placeOf } from '../plansCloud';
@@ -95,6 +96,7 @@ export function shortOf(m: Msg, n = 90) {
   if (m.ref?.t === 'post') return `📣 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'blog') return `📖 ${(m.ref.h || m.body).slice(0, n)}`;
   if (m.kind === 'photo') return _t("📷 Фото") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
+  if (m.kind === 'file' && m.file && isVideo(m.file)) return _t("🎬 Видео") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   if (m.kind === 'file') return `📄 ${m.file?.name || _t("Файл")}` + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   return m.body.slice(0, n);
 }
@@ -119,6 +121,28 @@ function Photo({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: strin
     <span ref={box} className="cc-photo" style={{ width: w, height: Math.min(320, h), backgroundImage: f.thumb ? `url(${f.thumb})` : undefined }} onClick={() => url && onOpen(url)}>
       {url && <img src={url} alt="" />}
     </span>
+  );
+}
+
+/** A video: its first frame, one tap loads and opens it. */
+function Video({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: string, video: string) => void }) {
+  const [got, setGot] = useState<number | null>(null);
+  const [bad, setBad] = useState(false);
+  const f = m.file!;
+  if (!f.ok) return <span className="cc-gone"><IcT t={_t("🎬 Видео больше не доступно")} /></span>;
+  const open = async () => {
+    if (got != null) return;
+    setGot(0); setBad(false);
+    const url = await chat.fileUrl(m.id, setGot, f.size * 1.35).catch(() => '');
+    setGot(null);
+    if (url) onOpen(url, f.name || 'video.mp4'); else setBad(true);
+  };
+  const w = Math.min(230, f.w || 230), h = f.w && f.h ? Math.round((w * f.h) / f.w) : 150;
+  return (
+    <button type="button" className="cc-photo cc-video" aria-label={_t("Открыть видео")} style={{ width: w, height: Math.max(90, Math.min(320, h)), backgroundImage: f.thumb ? `url(${f.thumb})` : undefined }} onClick={open}>
+      {got != null ? <ProgRing frac={got} /> : <i aria-hidden="true">▶</i>}
+      <em>{bad ? _t("Не загрузилось, нажми ещё раз") : sizeOf(f.size)}</em>
+    </button>
   );
 }
 
@@ -421,22 +445,24 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
 
   const [file, setFile] = useState<File | null>(null);
   // a photo/file/voice on its way up: a bubble with a ring or bar and «✕ Отменить»
-  const [up, setUp] = useState<{ name: string; size: number; photo: boolean; voice?: number; cap: string; thumb?: string; frac: number; ac: AbortController } | null>(null);
+  const [up, setUp] = useState<{ prep?: boolean; name: string; size: number; photo: boolean; voice?: number; cap: string; thumb?: string; frac: number; ac: AbortController } | null>(null);
   const upEta = useEta(up ? up.frac : null);
   const [view, setView] = useState('');
+  const [film, setFilm] = useState(''); // the name of the video shown in `view`; '' = a photo
+  const closeView = () => { setView(''); setFilm(''); };
   const fileIn = useRef<HTMLInputElement>(null);
   const pickKind = (photo: boolean, cam = false) => {
     setPlus(false);
     const el = fileIn.current;
     if (!el) return;
-    el.accept = photo ? 'image/*' : '';
+    el.accept = !photo ? '' : cam ? 'image/*' : 'image/*,video/*';
     if (cam) el.setAttribute('capture', 'environment'); else el.removeAttribute('capture');
     el.click();
   };
   const pickFile = (f: File | undefined) => {
     if (!f) return;
     const pic = /^image\//.test(f.type);
-    if (!pic && f.size > FILE_MAX) { flash(_t("Файл больше 5 МБ. Отправь ссылку на него")); return; }
+    if (!pic && !isVideo(f) && f.size > FILE_MAX) { flash(_t("Файл больше 5 МБ. Отправь ссылку на него")); return; }
     setFile(f);
     setTimeout(() => ta.current?.focus(), 50);
   };
@@ -446,16 +472,16 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     const ac = new AbortController();
     let pv = '';
     setSending(true); setFile(null); setText(''); setRef(null);
-    setUp({ name: f.name, size: f.size, photo: /^image\//.test(f.type), cap, frac: 0, ac });
-    const e = await chat.sendFile(f, cap, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal },
-      (b, thumb) => { if (thumb) pv = URL.createObjectURL(b); setUp((u) => (u && u.ac === ac ? { ...u, size: b.size, thumb: pv || undefined } : u)); });
+    setUp({ name: f.name, size: f.size, photo: /^image\//.test(f.type), prep: isVideo(f), cap, frac: 0, ac });
+    const e = await chat.sendFile(f, cap, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), prep: (x) => setUp((u) => (u && u.ac === ac && u.prep ? { ...u, frac: x } : u)), signal: ac.signal },
+      (b, thumb) => { if (thumb && !isVideo(f)) pv = URL.createObjectURL(b); setUp((u) => (u && u.ac === ac ? { ...u, size: b.size, frac: 0, prep: false, thumb: pv || undefined } : u)); });
     setUp(null);
     if (pv) setTimeout(() => URL.revokeObjectURL(pv), 1000);
     setSending(false);
     if (e === 'cancel') { setFile(f); setText(cap); setRef(r); flash(_t("Отправка отменена")); return; }
     if (e) {
       setFile(f); setText(cap); setRef(r);
-      flash(e === 'big' ? _t("Файл больше 5 МБ. Отправь ссылку на него") : e === 'type' ? _t("Такой тип файла нельзя отправить") : e === 'day' ? _t("На сегодня лимит файлов исчерпан (50 МБ)") : e === 'slow' ? _t("Слишком часто. Подожди минуту") : _t("Файл не отправился. Попробуй ещё раз"));
+      flash(e === 'long' ? _t("Видео длиннее минуты. Обрежь его в галерее и отправь снова") : e === 'novideo' ? _t("Этот телефон не смог уменьшить видео. Отправь видео покороче или ссылку") : e === 'big' ? _t("Файл больше 5 МБ. Отправь ссылку на него") : e === 'type' ? _t("Такой тип файла нельзя отправить") : e === 'day' ? _t("На сегодня лимит файлов исчерпан (50 МБ)") : e === 'slow' ? _t("Слишком часто. Подожди минуту") : _t("Файл не отправился. Попробуй ещё раз"));
     }
   };
   const flash = (t: string) => { setNote(t); setTimeout(() => setNote(''), 2600); };
@@ -820,7 +846,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   : m.ref?.t === 'blog' && m.ref.u ? <><a className="cc-blog" href={m.ref.u} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}><i aria-hidden="true">☾</i><span><small>{_t("Блог Living Muslim")}</small><b>{m.ref.h || m.body}</b></span></a>{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
-                  : m.kind === 'file' && m.file ? <><FileCard m={m} chat={chat} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
+                  : m.kind === 'file' && m.file ? <>{isVideo(m.file) ? <Video m={m} chat={chat} onOpen={(u, n) => { setFilm(n); setView(u); }} /> : <FileCard m={m} chat={chat} />}{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
                   : <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}
                 <small className="cc-time">{m.failed ? <IcT t={_t("⚠ Не отправлено · нажми, чтобы повторить")} /> : <>{hm(m.at)}{mine ? (m.pending ? <> <Ic e="clock" cls="rx" /></> : <> <Ticks s={chat.readOf(m)?.state ?? 'sent'} /></>) : ''}</>}</small>
               </div>
@@ -841,10 +867,10 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 ? <span className="cc-photo cc-up-ph" style={{ width: 230, height: 170, backgroundImage: `url(${up.thumb})` }}><ProgRing frac={up.frac} onCancel={() => up.ac.abort()} /><em>{[_t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')}</em></span>
                 : <div className="cc-file cc-up-f"><i>{up.voice != null ? '🎤' : up.photo ? '📷' : iconOf(up.name)}</i><span>
                     <b>{up.voice != null ? _t("Голосовое {0}", `${Math.floor(up.voice / 60)}:${String(Math.round(up.voice % 60)).padStart(2, '0')}`) : up.name || _t("Файл")}</b>
-                    <ProgBar frac={up.frac} left={[_t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')} cls="cc-pg" />
+                    <ProgBar frac={up.frac} left={[up.prep ? '' : _t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')} cls="cc-pg" />
                   </span><button type="button" className="cc-up-x" onClick={() => up.ac.abort()} aria-label={_t("Отменить")}>✕</button></div>}
               {up.cap && <span className="cc-t cc-cap">{up.cap}</span>}
-              <small className="cc-time">{up.frac >= 1 ? _t("сохраняю…") : up.photo && !up.thumb ? _t("сжимаю фото…") : _t("отправляется…")}</small>
+              <small className="cc-time">{up.prep ? _t("уменьшаю видео, не закрывай чат…") : up.frac >= 1 ? _t("сохраняю…") : up.photo && !up.thumb ? _t("сжимаю фото…") : _t("отправляется…")}</small>
             </div>
           </div>
         )}
@@ -888,7 +914,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             {quick.length > 0 && <div className="cc-quick">{quick.map(([t, f]) => <button key={t} type="button" onClick={f}><IcT t={t} rx /></button>)}</div>}
             {file && (
               <div className="cc-reply cc-pick">
-                <span><b><IcT t={/^image\//.test(file.type) ? _t("📷 Фото") : `${iconOf(file.name)} ${_t("Файл")}`} /></b>{file.name} · {sizeOf(file.size)}</span>
+                <span><b><IcT t={/^image\//.test(file.type) ? _t("📷 Фото") : isVideo(file) ? _t("🎬 Видео") : `${iconOf(file.name)} ${_t("Файл")}`} /></b>{file.name} · {sizeOf(file.size)}</span>
                 <button type="button" aria-label={_t("Убрать файл")} onClick={() => setFile(null)}><Ic e="✕" /></button>
               </div>
             )}
@@ -961,11 +987,11 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
       {locSheet && chat.code && <LocSheet code={chat.code} send={(b, r) => chat.send(b, r)} onClose={() => setLocSheet(false)} flash={flash} />}
       {liveMap && chat.code && <LiveMap code={chat.code} me={me} names={names} live={loc.data?.live ?? []} onClose={() => setLiveMap(false)} flash={flash} />}
       {view && (
-        <div className="cc-view" onClick={() => setView('')}>
-          <img src={view} alt="" />
+        <div className="cc-view" onClick={closeView}>
+          {film ? <video src={view} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} /> : <img src={view} alt="" />}
           <div className="cc-view-bar" onClick={(e) => e.stopPropagation()}>
-            <a href={view} download="photo">{_t("Скачать")}</a>
-            <button type="button" onClick={() => setView('')}>{_t("Закрыть")}</button>
+            <a href={view} download={film || 'photo'}>{_t("Скачать")}</a>
+            <button type="button" onClick={closeView}>{_t("Закрыть")}</button>
           </div>
         </div>
       )}

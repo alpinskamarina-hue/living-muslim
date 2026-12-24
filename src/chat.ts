@@ -5,6 +5,7 @@ import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog } from './clou
 import { currentSubscription } from './push';
 import { _t } from './i18n';
 import { picBlob, picUrl } from './pic';
+import { isVideo, shrinkVideo } from './chatVideo';
 import { b64Blob, picDrop, picKeep, picPut } from './picCache';
 
 export type MsgKind = 'text' | 'voice' | 'event' | 'photo' | 'file' | 'ai';
@@ -113,8 +114,8 @@ export interface ChatApi {
   voiceBlob: (id: number) => Promise<Blob | null>;
   /** Id of the last voice message I sent from this phone (0 = none yet). */
   lastVoiceId: () => number;
-  /** Photo or document: '' when sent, else an error code (big, type, day, error). */
-  sendFile: (f: File, caption: string, ref?: MsgRef | null, prog?: Prog, ready?: (b: Blob, thumb?: string) => void) => Promise<string>;
+  /** Photo, video or document: '' when sent, else an error code (big, long, novideo, type, day, error). `prep`: how far a video is made smaller. */
+  sendFile: (f: File, caption: string, ref?: MsgRef | null, prog?: Prog & { prep?: (x: number) => void }, ready?: (b: Blob, thumb?: string) => void) => Promise<string>;
   fileUrl: (id: number, down?: (f: number) => void, expect?: number) => Promise<string>;
   /** «Расшифровать»: the text of a voice message ('…' = no words made out), or an error code (limit, nosql, busy, net). */
   transcribe: (id: number) => Promise<{ text?: string; err?: string }>;
@@ -257,6 +258,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       const r = await meRpcProg<Msg & { error?: string }>('lm_chat_voice_send', { p_code: code, p_mime: blob.type || 'audio/webm', p_b64: b64, p_sec: Math.round(sec), p_bars: bars, p_ref: ref }, { up: prog.up, signal: prog.signal });
       if (r?.error) return r.error;
       voiceCache.set(r.id, blob);
+      picPut('voice', r.id, blob);
       lastVoice.current = r.id;
       setMsgs((m) => merge(m, [r]));
       last.current = Math.max(last.current, r.id);
@@ -281,11 +283,12 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   };
   const report = (id: number, reason: string) => meRpc<boolean>('lm_chat_report', { p_id: id, p_reason: reason }).catch(() => false);
 
-  // a deleted message takes its photo off this phone too
+  // a deleted message takes its photo or voice off this phone too
   useEffect(() => {
     const gone = msgs.filter((m) => m.deleted && !dropped.has(m.id)).map((m) => m.id);
-    gone.forEach((id) => { dropped.add(id); fileCache.delete(id); });
+    gone.forEach((id) => { dropped.add(id); fileCache.delete(id); voiceCache.delete(id); });
     picDrop('chat', gone);
+    picDrop('voice', gone);
   }, [msgs]);
 
   const older = async () => {
@@ -306,19 +309,18 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   const voiceBlob = async (id: number) => {
     const c = voiceCache.get(id);
     if (c) return c;
-    const r = await meRpc<{ mime: string; b64: string } | null>('lm_chat_voice', { p_id: id });
-    if (!r?.b64) return null;
-    const bin = atob(r.b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const blob = new Blob([bytes], { type: r.mime });
+    const blob = await picKeep('voice', id, async () => {
+      const r = await meRpc<{ mime: string; b64: string } | null>('lm_chat_voice', { p_id: id });
+      return r?.b64 ? b64Blob(r.b64, r.mime) : null;
+    });
+    if (!blob) return null;
     voiceCache.set(id, blob);
     return blob;
   };
 
   const retry = (m: Msg) => { setMsgs((x) => x.filter((y) => y !== m)); send(m.body, m.ref, m.kind === 'event' ? 'event' : 'text'); };
 
-  const sendFile = async (f: File, caption: string, ref: MsgRef | null = null, prog: Prog = {}, ready?: (b: Blob, thumb?: string) => void) => {
+  const sendFile = async (f: File, caption: string, ref: MsgRef | null = null, prog: Prog & { prep?: (x: number) => void } = {}, ready?: (b: Blob, thumb?: string) => void) => {
     if (!code) return 'error';
     try {
       let photo = /^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name);
@@ -328,12 +330,19 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
         if (p) { blob = p.blob; meta = { name: f.name.replace(/\.[^.]+$/, '') + (p.blob.type === 'image/webp' ? '.webp' : '.jpg'), mime: p.blob.type, thumb: p.thumb, w: p.w, h: p.h }; }
         else photo = false; // a picture this browser cannot open goes as a document
       }
+      const film = !photo && isVideo(f);
+      if (film) {
+        const v = await shrinkVideo(f, FILE_MAX, prog.prep, prog.signal);
+        if (v === 'cancel' || v === 'long') return v;
+        if (v === 'novideo') { if (f.size > FILE_MAX) return v; } // small enough: goes as it is, as a document
+        else { blob = v.blob; meta = { name: v.name.slice(-120), mime: v.blob.type, thumb: v.thumb, w: v.w, h: v.h }; }
+      }
       if (blob.size > FILE_MAX) return 'big';
       ready?.(blob, meta.thumb as string | undefined);
       const r = await meRpcProg<Msg & { error?: string }>('lm_chat_file_send', { p_code: code, p_kind: photo ? 'photo' : 'file', p_meta: meta, p_b64: await toB64(blob), p_body: caption.trim().slice(0, 1000), p_ref: ref }, { up: prog.up, signal: prog.signal });
       if (r?.error) return r.error;
       fileCache.set(r.id, URL.createObjectURL(blob));
-      if (photo) picPut('chat', r.id, blob);
+      if (photo || film) picPut('chat', r.id, blob);
       setMsgs((m) => merge(m, [r]));
       last.current = Math.max(last.current, r.id);
       return '';
