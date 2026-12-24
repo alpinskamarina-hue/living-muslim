@@ -8,6 +8,8 @@ import { setAskFor } from '../cweek';
 import type { Member, Reacts } from '../circle';
 import { askAnswers } from '../cweek';
 import { blockUser, isDm } from '../cloud';
+import { playVoice, unlock } from '../voicePlay';
+import { logError } from '../errlog';
 import { ensureLive, useLoc, useLocReady } from '../location';
 import { LiveMap, LocCard, LocSheet } from './Location';
 import { prayerTimes } from '../prayer';
@@ -155,22 +157,36 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
   const [state, setState] = useState<'idle' | 'load' | 'play'>('idle');
   const [pos, setPos] = useState(0);
   const a = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => () => { a.current?.pause(); }, []);
+  const [bad, setBad] = useState('');
+  useEffect(() => () => { const el = a.current; a.current = null; el?.pause(); }, []);
   const toggle = async () => {
+    if (state === 'load') return;
     if (state === 'play') { a.current?.pause(); setState('idle'); return; }
-    if (!a.current) {
-      setState('load');
-      const url = await chat.voiceUrl(m.id).catch(() => '');
-      if (!url) { setState('idle'); return; }
-      const el = new Audio(url);
-      el.ontimeupdate = () => setPos(el.duration && isFinite(el.duration) ? el.currentTime / el.duration : el.currentTime / (m.sec || 1));
-      el.onended = () => { setState('idle'); setPos(0); };
-      a.current = el;
-    }
+    setBad('');
     // only one voice message plays at a time
     window.dispatchEvent(new CustomEvent('lm-voice', { detail: m.id }));
-    await a.current.play().catch(() => setState('idle'));
-    setState('play');
+    if (a.current) { try { await a.current.play(); setState('play'); } catch { a.current = null; setState('idle'); } return; }
+    setState('load');
+    const el = new Audio();
+    a.current = el;
+    unlock(el); // inside the tap, before anything is awaited
+    const alive = () => a.current === el;
+    const blob = await chat.voiceBlob(m.id).catch(() => null);
+    if (!alive()) return;
+    const ok = blob ? await playVoice(el, blob, alive) : false;
+    if (!alive()) return;
+    if (!ok) {
+      a.current = null; el.pause(); setState('idle');
+      setBad(blob ? _t("Этот телефон не смог проиграть голосовое. Нажми «Расшифровать», чтобы прочитать его.") : _t("Не получилось загрузить голосовое. Проверь интернет и нажми ещё раз."));
+      if (blob) logError(`voice: cannot play ${blob.type}`, 'CircleChat');
+      return;
+    }
+    const at = () => setPos(el.duration && isFinite(el.duration) ? el.currentTime / el.duration : el.currentTime / (m.sec || 1));
+    el.ontimeupdate = at;
+    el.onended = () => { setState('idle'); setPos(0); };
+    if (el.ended) { setState('idle'); setPos(0); return; }
+    at();
+    setState(el.paused ? 'idle' : 'play');
   };
   useEffect(() => {
     const stop = (e: Event) => { if ((e as CustomEvent).detail !== m.id && a.current && !a.current.paused) { a.current.pause(); setState('idle'); } };
@@ -208,6 +224,7 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
           <small>0:{String(m.sec || 0).padStart(2, '0')}</small>
         </span>
       ) : <span className="cc-gone"><IcT t={_t("🎙 Голосовое удалено через 30 дней, текст остался")} /></span>}
+      {bad && <span className="cc-tr none">{bad}</span>}
       {text ? (
         text === '…' ? <span className="cc-tr none">{_t("Слов не разобрать")}</span>
           : <><span className={`cc-tr${long && !open ? ' cut' : ''}`} onClick={long ? () => setOpen((o) => !o) : undefined}><TrText id={m.id} text={text} code={chat.code} mine={mine} cls="cc-tr-in" go={tapped || vAuto} /></span>{long && <button type="button" className="cc-tr-more" onClick={() => setOpen((o) => !o)}>{open ? _t("свернуть") : _t("читать дальше")}</button>}</>

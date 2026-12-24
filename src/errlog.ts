@@ -93,3 +93,6 @@ export function startErrorLog() {
     send(msg ? `Promise: ${msg}` : '', at ? where(at[1] || at[2]) : '');
   });
 }
+
+/** An error the app noticed itself (a phone that can't play a voice message): the same rules as above. */
+export function logError(msg: string, src: string) { send(msg, src); }

@@ -11835,4 +11835,7 @@ export const EN: Record<string, string> = {
   "Поменять это можно в любой момент: Профиль → «Аккаунт и приватность».": "You can change this at any time: Profile → “Account and privacy”.",
   "По нику тебя сейчас не найти": "You can't be found by your nickname",
   "Поиск по @{0} выключен в твоих настройках.": "Search for @{0} is turned off in your settings.",
+  "В какой круг позвать?": "Which circle to invite to?",
+  "Этот телефон не смог проиграть голосовое. Нажми «Расшифровать», чтобы прочитать его.": "This phone could not play the voice message. Tap “Transcribe” to read it.",
+  "Не получилось загрузить голосовое. Проверь интернет и нажми ещё раз.": "Could not load the voice message. Check the internet and tap again.",
 };
