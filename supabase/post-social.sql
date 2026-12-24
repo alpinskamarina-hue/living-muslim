@@ -509,8 +509,8 @@ begin
               and (p_id is null or x.id = p_id) order by x.created limit 4) p), '[]'::jsonb);
   return jsonb_build_object('off', coalesce((cfg ->> 'off')::boolean, false), 'rules', coalesce(cfg -> 'rules', '[]'::jsonb),
     -- 'rich': posts with attachments. The server code before 24.12.2026 reads only 'posts' and would pass them without looking at the files.
-    'posts', (select coalesce(jsonb_agg(p), '[]'::jsonb) from jsonb_array_elements(ps) p where p -> 'files' = '[]'::jsonb and p -> 'x' - 'cm' = '{}'::jsonb),
-    'rich', (select coalesce(jsonb_agg(p), '[]'::jsonb) from jsonb_array_elements(ps) p where not (p -> 'files' = '[]'::jsonb and p -> 'x' - 'cm' = '{}'::jsonb)));
+    'posts', (select coalesce(jsonb_agg(p), '[]'::jsonb) from jsonb_array_elements(ps) p where (p -> 'files') = '[]'::jsonb and (p -> 'x') - 'cm'::text = '{}'::jsonb),
+    'rich', (select coalesce(jsonb_agg(p), '[]'::jsonb) from jsonb_array_elements(ps) p where not ((p -> 'files') = '[]'::jsonb and (p -> 'x') - 'cm'::text = '{}'::jsonb)));
 end $$;
 create or replace function public.lm_soc_file(p_secret text, p_id bigint) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
