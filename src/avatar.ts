@@ -1,5 +1,7 @@
 // Profile picture without a photo: initials, an emoji or a geometric pattern, drawn as a small SVG.
 
+import { picUrl } from './pic';
+
 export type AvatarKind = 'initials' | 'emoji' | 'pattern' | 'photo';
 export interface AvatarPick { k?: AvatarKind; v?: string; c?: string }
 
@@ -38,7 +40,7 @@ export function avatarUrl(a: AvatarPick | undefined, color: string, photo = ''):
   return '';
 }
 
-/** Shrinks a picked photo to a 256px square JPEG data URL (about 20–40 KB). */
+/** Shrinks a picked photo to a 256px square data URL, WebP or JPEG (about 10–40 KB). */
 export async function squarePhoto(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
@@ -48,9 +50,9 @@ export async function squarePhoto(file: File): Promise<string> {
     c.width = c.height = 256;
     c.getContext('2d')!.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
     for (const q of [0.82, 0.7, 0.55]) {
-      const d = c.toDataURL('image/jpeg', q);
+      const d = picUrl(c, q);
       if (d.length < 110_000) return d;
     }
-    return c.toDataURL('image/jpeg', 0.4);
+    return picUrl(c, 0.4);
   } finally { URL.revokeObjectURL(url); }
 }

@@ -2,6 +2,7 @@
 // Server: supabase/stories.sql. Until it is run, storiesReady() is false and the strip stays as it was.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCloud, meRpc, meRpcProg, serverHas } from './cloud';
+import { picBlob, picUrl } from './pic';
 import type { AppState } from './types';
 import { journey } from './gamify';
 import { progress, progressLabel } from './goals';
@@ -133,7 +134,7 @@ export function groupStories(list: Story[], me: string | null): StoryGroup[] {
   return [...m.values()].sort((a, b) => (a.uid === me ? -1 : b.uid === me ? 1 : Number(b.unseen) - Number(a.unseen) || b.last - a.last));
 }
 
-/** Photos for a story: up to 1280 px, JPEG ~80%, and a tiny preview. */
+/** Photos for a story: up to 1280 px, WebP or JPEG ~80%, and a tiny preview. */
 export async function shrinkStoryPhoto(f: File): Promise<StoryMedia> {
   const url = URL.createObjectURL(f);
   const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -147,9 +148,9 @@ export async function shrinkStoryPhoto(f: File): Promise<StoryMedia> {
     return c;
   };
   const big = draw(1280);
-  const blob = await new Promise<Blob>((res, rej) => big.toBlob((b) => (b ? res(b) : rej(new Error('jpeg'))), 'image/jpeg', 0.8));
-  const thumb = draw(40).toDataURL('image/jpeg', 0.6);
-  return { kind: 'photo' as const, mime: 'image/jpeg', blob, thumb, w: big.width, h: big.height, url };
+  const blob = await picBlob(big, 0.8);
+  const thumb = picUrl(draw(40), 0.6);
+  return { kind: 'photo' as const, mime: blob.type, blob, thumb, w: big.width, h: big.height, url };
 }
 
 /** Longest story video, seconds; the server takes up to ~5 MB. */

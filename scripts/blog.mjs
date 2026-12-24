@@ -1,8 +1,9 @@
 // Blog: blog/ru/*.md and blog/en/*.md become static pages at /blog/<slug>/ and /en/blog/<slug>/.
 // Also writes sitemap.xml, robots.txt, llms.txt, RSS feeds and the «Из блога» block on the landing.
 // Runs after scripts/landing.mjs (needs dist/index.html). No server functions. How to write: blog/README.md.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, cpSync, statSync } from 'node:fs';
 import { marked } from 'marked';
+import sharp from 'sharp';
 import YAML from 'yaml';
 import { CITIES, COUNTRIES } from '../src/cities.js';
 import { DUAS } from '../src/duas.js';
@@ -164,7 +165,44 @@ const slugify = (s) => strip(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').r
 const ymd = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d ?? '').slice(0, 10));
 const human = (d, l) => { const [y, m, dd] = ymd(d).split('-').map(Number); return l === 'ru' ? `${dd} ${T.ru.months[m - 1]} ${y}` : `${T.en.months[m - 1]} ${dd}, ${y}`; };
 const jsonld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-const coverCss = (p) => p.image ? `background:url('${esc(p.image)}') center/cover` : `background:${COVERS[p.cover] || COVERS.c1}`;
+
+// ---------- photos in several sizes ----------
+// Authors put one big picture (1200–1600 px) into blog/img. The build adds lighter copies next to it
+// (cover.webp → cover-480.webp, cover-800.webp), and every place takes the size it needs: a phone does not download
+// the big one for a small square in the list. Link previews (og:image) and search engines keep the original.
+const SIZES = [480, 800];
+const PICS = new Map(); // '/blog/img/…' → { w, h, by: { 480: url, 800: url } }
+async function makePics() {
+  if (!existsSync('blog/img')) return;
+  cpSync('blog/img', `${OUT}/blog/img`, { recursive: true });
+  const files = readdirSync('blog/img', { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => /\.(webp|png|jpe?g)$/i.test(f));
+  await Promise.all(files.map(async (f) => {
+    const src = `blog/img/${f}`;
+    const { data, info } = await sharp(src).rotate().raw().toBuffer({ resolveWithObject: true }); // turned as the camera held it
+    const by = {};
+    for (const n of SIZES) {
+      if (info.width <= n) continue;
+      const small = f.replace(/\.\w+$/, `-${n}.webp`);
+      const buf = await sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } }).resize({ width: n }).webp({ quality: 76 }).toBuffer();
+      if (buf.length >= statSync(src).size) continue; // the original is already lighter
+      writeFileSync(`${OUT}/blog/img/${small}`, buf);
+      by[n] = `/blog/img/${small}`;
+    }
+    PICS.set(`/blog/img/${f}`, { w: info.width, h: info.height, by });
+  }));
+  console.log(`blog: ${files.length} photos, ${[...PICS.values()].reduce((n, p) => n + Object.keys(p.by).length, 0)} lighter copies`);
+}
+await makePics();
+/** The picture about n px wide (480 or 800), or the original when there is no such copy. */
+const picAt = (u, n) => PICS.get(u)?.by[n] || u;
+/** width/height keep the place on the page while the photo loads; srcset lets the browser take the right size. */
+const picAttrs = (u) => {
+  const p = PICS.get(u);
+  if (!p) return '';
+  const set = Object.entries(p.by).map(([n, s]) => `${esc(s)} ${n}w`);
+  return ` width="${p.w}" height="${p.h}"${set.length ? ` srcset="${[...set, `${esc(u)} ${p.w}w`].join(', ')}" sizes="(max-width:760px) 92vw, 720px"` : ''}`;
+};
+const coverCss = (p, n = 800) => p.image ? `background:url('${esc(picAt(p.image, n))}') center/cover` : `background:${COVERS[p.cover] || COVERS.c1}`;
 
 // ---------- read posts ----------
 function load(lang) {
@@ -237,7 +275,7 @@ ${d.ar ? `<p class="ar" data-k="ar" dir="rtl" lang="ar">${esc(d.ar)}</p>` : ''}$
   };
   // ![alt](src "Подпись") → figure with a caption under the photo.
   r.image = function ({ href, title, text }) {
-    const img = `<img src="${esc(href)}" alt="${esc(text)}" loading="lazy" decoding="async">`;
+    const img = `<img src="${esc(href)}" alt="${esc(text)}"${picAttrs(href)} loading="lazy" decoding="async">`;
     return title ? `<figure class="fig">${img}<figcaption>${esc(title)}</figcaption></figure>` : img;
   };
   r.table = ((orig) => function (t) { return `<div class="tbl">${orig.call(this, t)}</div>`; })(r.table);
@@ -358,7 +396,7 @@ function card(p, big = false) {
 <div class="cover" style="${coverCss(p)}">${p.tag ? `<span class="pill">${esc(p.tag)}</span>` : ''}</div>
 <div class="t"><h2>${esc(p.title)}</h2><div class="meta">${human(p.date, p.lang)} · ${minutes(p)} ${t.min}</div><p>${esc(p.description)}</p></div></a>`;
   return `<a class="it" href="${url(p)}" data-tag="${esc(p.tag || '')}" data-s="${esc((p.title + ' ' + p.description).toLowerCase())}">
-<div class="th" style="${coverCss(p)}"></div><div>${k}<h3>${esc(p.title)}</h3><div class="meta">${human(p.date, p.lang)} · ${minutes(p)} ${t.min}</div></div></a>`;
+<div class="th" style="${coverCss(p, 480)}"></div><div>${k}<h3>${esc(p.title)}</h3><div class="meta">${human(p.date, p.lang)} · ${minutes(p)} ${t.min}</div></div></a>`;
 }
 
 // ---------- index pages ----------
@@ -508,7 +546,7 @@ ${PREVIEW && (p.draft || p.date > TODAY) ? `<div class="draftbar">${t.draft}</di
 <p class="eyebrow">${p.tag ? esc(p.tag) + ' · ' : ''}${minutes(p)} ${t.min}</p>
 <h1>${esc(p.title)}</h1>
 ${by}
-${p.image ? `<figure class="hero"><img class="hero-img" src="${esc(p.image)}" alt="${esc(p.image_alt || p.title)}" fetchpriority="high">${p.image_caption ? `<figcaption>${esc(p.image_caption)}</figcaption>` : ''}</figure>` : ''}
+${p.image ? `<figure class="hero"><img class="hero-img" src="${esc(p.image)}" alt="${esc(p.image_alt || p.title)}"${picAttrs(p.image)} fetchpriority="high">${p.image_caption ? `<figcaption>${esc(p.image_caption)}</figcaption>` : ''}</figure>` : ''}
 ${p.answer ? `<div class="ans"><b>${t.short}</b>${marked.parseInline(String(p.answer))}</div>` : ''}
 ${opinionHtml(voice, p, a, t)}
 ${tocItems.length > 2 ? `<nav class="toc" aria-label="${t.toc}"><div class="h">${t.toc}</div>${tocItems.map((x, i) => `<a href="#${x.id}">${i + 1}. ${esc(x.text)}</a>`).join('')}</nav>` : ''}
@@ -568,9 +606,8 @@ ${posts[lang].slice(0, 50).map((p) => `<item><title>${esc(p.title)}</title><link
 </channel></rss>`);
   // The same articles for «Блог» in the app's «Круг» (src/blogFeed.ts). On test links future drafts stay out.
   w(`${OUT}${BASE[lang]}list.json`, JSON.stringify(posts[lang].filter((p) => p.date <= TODAY)
-    .map((p) => ({ u: url(p), t: p.title, s: p.description, d: p.date, tag: p.tag || '', img: p.image || '', cover: p.image ? '' : COVERS[p.cover] || COVERS.c1, min: minutes(p) }))));
+    .map((p) => ({ u: url(p), t: p.title, s: p.description, d: p.date, tag: p.tag || '', img: p.image ? picAt(p.image, 800) : '', cover: p.image ? '' : COVERS[p.cover] || COVERS.c1, min: minutes(p) }))));
 }
-if (existsSync('blog/img')) cpSync('blog/img', `${OUT}/blog/img`, { recursive: true });
 cpSync('blog/og.png', `${OUT}/blog/og.png`);
 
 // sitemap
@@ -641,7 +678,7 @@ const landing = `${OUT}/index.html`;
 if (existsSync(landing)) {
   const block = LANGS.filter((l) => posts[l].length).map((l) => { const t = T[l]; return `<section class="bl-s" lang="${l}"><div class="wrap">
 <p class="eyebrow">${t.fromBlog}</p><h2>${t.fromH}</h2>
-<div class="bl-grid">${posts[l].slice(0, 2).map((p) => `<a class="bl-card" href="${url(p)}"><span class="bl-th" style="${coverCss(p)}"></span><span><span class="bl-k">${esc(p.tag || '')}</span><h3>${esc(p.title)}</h3></span></a>`).join('')}</div>
+<div class="bl-grid">${posts[l].slice(0, 2).map((p) => `<a class="bl-card" href="${url(p)}"><span class="bl-th" style="${coverCss(p, 480)}"></span><span><span class="bl-k">${esc(p.tag || '')}</span><h3>${esc(p.title)}</h3></span></a>`).join('')}</div>
 <a class="bl-all" href="${BASE[l]}">${t.allLink}</a></div></section>`; }).join('\n');
   writeFileSync(landing, readFileSync(landing, 'utf8').replace('<!--BLOG-LATEST-->', block));
 }

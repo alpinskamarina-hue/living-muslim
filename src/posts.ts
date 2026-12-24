@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { cloudMe, cloudRpc, isCloud } from './cloud';
 import { accessToken, authMe } from './auth';
 import { savedGender } from './openCircles';
+import { mimeOf, picUrl } from './pic';
 
 export type PostRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' | '👍';
 export interface Post {
@@ -99,15 +100,16 @@ export const markPostSeen = (k: string, at: string) => {
   try { const m = JSON.parse(localStorage.getItem(SEEN) || '{}') as Record<string, string>; if ((m[k] || '') < at) { m[k] = at; localStorage.setItem(SEEN, JSON.stringify(m)); } } catch { /* */ }
 };
 
-/** A photo picked by the person, made smaller (long side 1280) and turned into JPEG base64. */
-export async function shrinkPhoto(f: File): Promise<{ mime: string; b64: string; url: string } | null> {
+/** A photo picked by the person, made smaller (long side 1280) and turned into WebP (or JPEG) base64.
+ * jpeg = always JPEG: news photos are also link previews in messengers, and not all of them show WebP. */
+export async function shrinkPhoto(f: File, jpeg = false): Promise<{ mime: string; b64: string; url: string } | null> {
   try {
     const bmp = await createImageBitmap(f);
     const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
-    const url = c.toDataURL('image/jpeg', 0.82);
-    return { mime: 'image/jpeg', b64: url.split(',')[1], url };
+    const url = jpeg ? c.toDataURL('image/jpeg', 0.82) : picUrl(c, 0.82);
+    return { mime: mimeOf(url), b64: url.split(',')[1], url };
   } catch { return null; }
 }

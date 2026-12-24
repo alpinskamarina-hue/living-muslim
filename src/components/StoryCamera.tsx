@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import { _t } from '../i18n';
+import { picBlob } from '../pic';
 import { frameThumb, shrinkStoryPhoto, storyVideoFile, VIDEO_SEC, type StoryMedia } from '../stories';
 import { useSec } from '../usage';
 
@@ -77,9 +78,9 @@ export function StoryCamera({ onClose, onPick }: { onClose: () => void; onPick: 
     const g = c.getContext('2d')!;
     if (front) { g.translate(c.width, 0); g.scale(-1, 1); }
     g.drawImage(v, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.8));
+    const blob = await picBlob(c, 0.8).catch(() => null);
     if (!blob) { setErr(_t('Не получилось сделать фото.')); return; }
-    pick({ media: { kind: 'photo', blob, mime: 'image/jpeg', url: URL.createObjectURL(blob), w: c.width, h: c.height, thumb: frameThumb(v) } });
+    pick({ media: { kind: 'photo', blob, mime: blob.type, url: URL.createObjectURL(blob), w: c.width, h: c.height, thumb: frameThumb(v) } });
   };
 
   const startRec = () => {
