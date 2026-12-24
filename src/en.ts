@@ -12037,6 +12037,7 @@ export const EN: Record<string, string> = {
   "Одно из вложений не подошло. Убери его и попробуй ещё раз.": "One of the attachments did not work. Remove it and try again.",
   "Для опроса напиши вопрос в тексте поста и хотя бы 2 ответа.": "For a poll, write the question in the post and at least 2 answers.",
   "Этот пост нельзя переслать дальше.": "This post can't be shared further.",
+  "Сервер не успел принять файл. Нажми «Опубликовать» ещё раз, отправка продолжится с того же места.": "The server couldn't take the file in time. Tap “Publish” again and it will carry on from where it stopped.",
   "Сейчас ты не можешь писать посты.": "You can't write posts right now.",
   "В один пост помещается до 10 фото. Взял первые.": "A post holds up to 10 photos. I took the first ones.",
   "Подходят только PDF и Word.": "Only PDF and Word files work here.",

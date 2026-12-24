@@ -85,9 +85,44 @@ export function useBlogSoc(us: string[]) {
 
 // ---------- attachments ----------
 export const toB64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+/** Bytes in one part (supabase/post-parts.sql): the database gives a request 3 seconds, and 5 MB at once did not fit in them. */
+const PART = 393216;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Runs `f` for 0…n-1, three at a time; stops at the first failure. */
+async function each(n: number, f: (i: number) => Promise<void>) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(3, n) }, async () => { while (next < n) await f(next++).catch((e) => { next = n; throw e; }); }));
+}
+/** Up to three tries: a part is small, so a weak connection costs little. */
+async function again<T>(f: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) { try { return await f(); } catch (e) { if (i === 2) throw e; await pause(1000 + i * 2000); } }
+}
+// what has already gone up: «Опубликовать» once more goes on from there
+const going = new WeakMap<Blob, { id: number; done: Set<number> }>();
+/** Sends an attachment up. r: 'ok' | the server's reason | 'net' (no connection) | 'slow' (the server did not manage). */
 export async function fileUp(meta: Record<string, unknown>, blob: Blob, up?: (f: number) => void): Promise<{ r: string; id?: number }> {
-  const me = cloudMe();
-  try { return await cloudRpcProg('lm_upost_file_up', { p_uid: me?.uid ?? null, p_token: me?.token ?? null, p_meta: meta, p_b64: await toB64(blob) }, { up }); } catch { return { r: 'error' }; }
+  const me = cloudMe(), who = { p_uid: me?.uid ?? null, p_token: me?.token ?? null };
+  try {
+    if (blob.size <= PART || !(await serverHas('lm_upost_file_open', { p_uid: null, p_token: null, p_meta: {}, p_size: 0 })))
+      return await cloudRpcProg('lm_upost_file_up', { ...who, p_meta: meta, p_b64: await toB64(blob) }, { up });
+    let g = going.get(blob);
+    if (!g) {
+      const o = await again(() => cloudRpc<{ r: string; id?: number }>('lm_upost_file_open', { ...who, p_meta: meta, p_size: blob.size }));
+      if (o.r !== 'ok' || !o.id) return o;
+      going.set(blob, g = { id: o.id, done: new Set() });
+    }
+    const { id, done } = g, n = Math.ceil(blob.size / PART), sent: number[] = Array.from({ length: n }, (_, i) => (done.has(i) ? 1 : 0));
+    const show = () => up?.(sent.reduce((a, b) => a + b, 0) / n);
+    let bad = '';
+    await each(n, async (i) => {
+      if (bad || done.has(i)) return;
+      const b64 = await toB64(blob.slice(i * PART, (i + 1) * PART));
+      const r = await again(() => cloudRpcProg<{ r: string }>('lm_upost_file_add', { ...who, p_id: id, p_n: i, p_b64: b64 }, { up: (f) => { sent[i] = f; show(); } }));
+      if (r.r === 'ok') done.add(i); else bad = r.r;
+    });
+    if (bad) { going.delete(blob); return { r: bad }; }
+    return { r: 'ok', id };
+  } catch (e) { return { r: / net$/.test(String((e as Error)?.message)) ? 'net' : 'slow' }; }
 }
 const blobs = new Map<number, Promise<Blob | null>>();
 /** An attachment; photos, voices and videos stay on this phone once opened. */
@@ -96,8 +131,17 @@ export function fileBlob(id: number, down?: (f: number) => void, size = 0): Prom
     const p = picKeep('ufile', id, async () => {
       const me = cloudMe();
       const bearer = authMe() ? (await accessToken()) ?? undefined : undefined; // the owner checks posts he is not in
-      return cloudRpcProg<{ mime: string; b64: string } | null>('lm_upost_file', { p_uid: me?.uid ?? null, p_token: me?.token ?? null, p_id: id, p_gender: savedGender() }, { down, expect: size * 1.35 }, bearer)
-        .then((r) => (r ? b64Blob(r.b64, r.mime) : null));
+      const q = { p_uid: me?.uid ?? null, p_token: me?.token ?? null, p_id: id, p_gender: savedGender() };
+      const r = await cloudRpcProg<{ mime: string; b64?: string; parts?: number } | null>('lm_upost_file', q, { down, expect: size * 1.35 }, bearer);
+      if (!r?.parts) return r?.b64 ? b64Blob(r.b64, r.mime) : null;
+      const n = r.parts, got: number[] = Array(n).fill(0), bits: Blob[] = [];
+      down?.(0);
+      await each(n, async (i) => {
+        const b = await again(() => cloudRpcProg<string | null>('lm_upost_file_part', { ...q, p_n: i }, { down: (f) => { got[i] = f; down?.(got.reduce((a, c) => a + c, 0) / n); }, expect: PART * 1.35 }, bearer));
+        if (!b) throw new Error('part');
+        bits[i] = b64Blob(b, r.mime);
+      });
+      return new Blob(bits, { type: r.mime });
     }).catch(() => null);
     blobs.set(id, p);
     void p.then((b) => { if (!b) blobs.delete(id); });

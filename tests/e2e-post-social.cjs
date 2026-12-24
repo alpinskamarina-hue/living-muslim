@@ -119,15 +119,24 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     await A.locator('.soc-pf input').nth(0).fill('5–14 февраля');
     ok(await A.locator('.up-go').isDisabled(), 'a poll needs two answers');
     await A.locator('.soc-pf input').nth(1).fill('19–28 февраля');
-    if (process.env.LM_VIDEO) { await A.locator('#up-video').setInputFiles(process.env.LM_VIDEO); await until(async () => await A.locator('.soc-att video').count() === 1, 'a video', 25000); }
+    if (process.env.LM_VIDEO) { await A.locator('#up-video').setInputFiles(process.env.LM_VIDEO); await until(async () => await A.locator('.soc-att video').count() === 1, 'a video', 90000); }
+    // the database gives a request 3 s: nothing big may go in one piece; one part is lost on the way and goes again
+    const bodies = []; let lost = 0;
+    A.on('request', (r) => { if (/lm_upost_file_(up|add)$/.test(r.url())) bodies.push((r.postData() || '').length); });
+    await A.route('**/rpc/lm_upost_file_add', (r) => (lost++ === 2 ? r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"message":"canceling statement due to statement timeout"}' }) : r.fallback()));
     await A.locator('.up-body').evaluate((e) => { e.scrollTop = 0; }); await shot(A, 'so-4-new');
     await A.locator('.up-body').evaluate((e) => { e.scrollTop = 99999; }); await shot(A, 'so-5-new-end-night');
     await A.locator('.up-go').click();
-    await until(async () => await A.locator('.up-new').count() === 0, 'published', 20000);
+    await until(async () => await A.locator('.up-new').count() === 0, 'published', 60000);
+    ok(Math.max(...bodies) < 600000, `the biggest piece sent: ${Math.max(...bodies)}`);
     const pid = (await q1(`select id from user_posts order by id desc limit 1`)).id;
     const kinds = (await D.query(`select kind from user_post_files where post_id = $1 order by n`, [pid])).rows.map((r) => r.kind).join();
     ok(kinds === (process.env.LM_VIDEO ? 'photo,photo,photo,video,voice,doc,link' : 'photo,photo,photo,voice,doc,link'), 'all files are in the post: ' + kinds);
     ok((await q1(`select count(*)::int n from user_post_files where post_id is null`)).n === 0, 'nothing is left over');
+    if (process.env.LM_VIDEO) {
+      const v = await q1(`select f.size, (f.meta ->> 'parts')::int parts, (select count(*)::int from user_post_parts p where p.file_id = f.id) n, (select sum(length(data))::int from user_post_parts p where p.file_id = f.id) len from user_post_files f where f.post_id = $1 and f.kind = 'video'`, [pid]);
+      ok(v.size < 393216 ? v.parts === null : v.parts > 1 && v.n === v.parts && v.len === v.size && lost > v.parts, 'the video is whole: ' + JSON.stringify(v));
+    }
 
     // ---------- B sees it, votes, listens, likes ----------
     await toFeed(B);
@@ -142,7 +151,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     await until(async () => (await pb.locator('.soc-poll button').first().innerText()).includes('100%'), 'the vote and the percents');
     await pb.locator('.soc-voice button').click();
     await until(async () => await pb.locator('.soc-voice i.on').count() > 0, 'the voice plays');
-    if (process.env.LM_VIDEO) { await pb.locator('.soc-film').click(); await until(async () => await pb.locator('video').count() === 1, 'the video opens'); }
+    if (process.env.LM_VIDEO) { await pb.locator('.soc-film').click(); await until(async () => await pb.locator('video').count() === 1, 'the video opens', 20000); await until(async () => await pb.locator('video').evaluate((v) => v.duration > 1 && v.readyState > 1), 'and plays', 15000); }
     const [dl] = await Promise.all([B.waitForEvent('download'), pb.locator('.soc-doc').click()]);
     ok(dl.suggestedFilename().normalize() === 'Программа умры.pdf'.normalize(), 'the document downloads with its name: ' + dl.suggestedFilename());
     await pb.scrollIntoViewIfNeeded();
