@@ -9074,6 +9074,12 @@ body:has(.cf-menu) .ai-fab { display: none; }
 :root[data-theme="dark"] .du-note { background: #2c2618; color: #e9d7a8; }
 .du-play { width: 100%; max-width: 400px; align-self: center; }
 
+/* The same screen inside the app («Сервисы» → «Дуа», 24.12.2026) */
+.du-app { display: flex; flex-direction: column; gap: 10px; }
+.du-app > .pro-back { align-self: flex-start; }
+.du-app .h-card, .du-app .du-play { margin: 0; }
+.du-app > .ghost-btn, .du-app > .tiny { width: 100%; max-width: 400px; align-self: center; margin: 0; }
+
 /* «Как совершать намаз» (06.12.2026): /namaz and /en/how-to-pray */
 .nz-seg { max-width: 400px; padding: 0; align-self: center; }
 .nz-toc, .nz-step, .nz-plan, .nz-table, .nz-mz, .nz-cta { width: 100%; max-width: 400px; align-self: center; box-sizing: border-box; text-align: left; }

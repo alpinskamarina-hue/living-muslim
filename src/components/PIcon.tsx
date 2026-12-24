@@ -28,6 +28,7 @@ const P: Record<string, string> = {
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 7v10M12 7v10M17 7v10"/>',
   arch: '<path d="M5 21V10.5C5 6.5 8 4 12 3c4 1 7 3.5 7 7.5V21"/><path d="M9 21v-6a3 3 0 0 1 6 0v6"/><path d="M3 21h18"/>',
   cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  hands: '<g transform="translate(-1 .6)"><path d="M11.6 12V5.2a1.2 1.2 0 0 0-2.4 0V11M9.2 11V6.4a1.2 1.2 0 0 0-2.4 0v7.4L5.5 11.7a1.3 1.3 0 0 0-2.3 1.2l2.9 6.7a2.4 2.4 0 0 0 2.2 1.4h2.1a1.2 1.2 0 0 0 1.2-1.2V12"/></g><g transform="translate(25 .6) scale(-1 1)"><path d="M11.6 12V5.2a1.2 1.2 0 0 0-2.4 0V11M9.2 11V6.4a1.2 1.2 0 0 0-2.4 0v7.4L5.5 11.7a1.3 1.3 0 0 0-2.3 1.2l2.9 6.7a2.4 2.4 0 0 0 2.2 1.4h2.1a1.2 1.2 0 0 0 1.2-1.2V12"/></g><path d="M12 1.8v2.4M9.4 2.8l.9 1.2M14.6 2.8l-.9 1.2" class="a"/>',
   drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
 };
 export function PIcon({ k, ball, badge, cls }: { k: string; ball?: boolean; badge?: number; cls?: string }) {

@@ -787,8 +787,8 @@ section { padding: 56px 0; }
 .li-sheet [hidden] { display: none !important; }
 /* 13.12.2026: shorter landing + «Всё для веры бесплатно» + «Магазин сервисов» (prices filled from src/storePrices.json at build) */
 .fr-s{padding-top:56px;padding-bottom:40px}
-.fr-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px 8px;margin-top:22px}
-@media(max-width:860px){.fr-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px}}
+.fr-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 8px;margin-top:22px}.fr-grid>.fr-t{width:calc((100% - 64px)/9)}
+@media(max-width:860px){.fr-grid{gap:14px 6px}.fr-grid>.fr-t{width:calc((100% - 18px)/4)}}
 .fr-t{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;text-decoration:none;color:var(--ink-2);font-size:12.5px;font-weight:600;line-height:1.25}
 .fr-t svg{width:56px;height:56px;transition:transform .2s}.fr-t:hover svg{transform:translateY(-2px)}
 .fr-foot{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
@@ -977,6 +977,7 @@ section { padding: 56px 0; }
       <a class="fr-t" href="/mosques" data-en="/en/mosques">{{ICON:mosques}}<span><span lang="ru">Мечети рядом</span><span lang="en">Mosques nearby</span></span></a>
       <a class="fr-t" href="/quran" data-en="/en/quran">{{ICON:quran}}<span><span lang="ru">Коран, 240 чтецов</span><span lang="en">Quran, 240 reciters</span></span></a>
       <a class="fr-t" href="/azkar" data-en="/en/azkar">{{ICON:azkar}}<span><span lang="ru">Азкары</span><span lang="en">Adhkar</span></span></a>
+      <a class="fr-t" href="/dua" data-en="/en/dua">{{ICON:dua}}<span><span lang="ru">Дуа</span><span lang="en">Duas</span></span></a>
       <a class="fr-t" href="/services" data-en="/en/services">{{ICON:tasbih}}<span><span lang="ru">Тасбих</span><span lang="en">Tasbih</span></span></a>
       <a class="fr-t" href="/ramadan" data-en="/en/ramadan">{{ICON:ramadan}}<span><span lang="ru">Рамадан</span><span lang="en">Ramadan</span></span></a>
       <a class="fr-t" href="/zakat" data-en="/en/zakat">{{ICON:zakat}}<span><span lang="ru">Закят</span><span lang="en">Zakat</span></span></a>
