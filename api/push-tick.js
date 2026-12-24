@@ -6,6 +6,7 @@ import { BUILTIN_COURSES } from './_builtin-courses.js';
 import { gaCron, gaRefresh } from './_ga.js';
 import { aiClient } from './_aicost.js';
 import { setOidc } from './_models.js';
+import { callApi, callSweep } from './_call.js';
 import { dropSub, hakimCron, hakimOwner } from './_hakim.js';
 import { katibaCron } from './_katiba.js';
 import { aminCallback, aminCron } from './_amin.js';
@@ -289,7 +290,7 @@ async function chatPush(secret, subs, now) {
     const prefs = s.prefs || {};
     if (inPrayer(prefs, now)) continue;
     const en = prefs.lang === 'en';
-    const what = c.kind === 'voice' ? (en ? '🎙 voice message' : '🎙 голосовое') : c.kind === 'event' ? `🤲 ${c.body}` : c.kind === 'photo' ? `📷 ${c.body || (en ? 'photo' : 'фото')}` : c.kind === 'file' && /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(c.body || '') ? (en ? '🎬 video' : '🎬 видео') : c.kind === 'file' ? `📄 ${c.body || (en ? 'file' : 'файл')}` : c.kind === 'ai' ? `✨ ${c.body}` : c.body;
+    const what = c.kind === 'voice' ? (en ? '🎙 voice message' : '🎙 голосовое') : c.kind === 'event' && String(c.body).startsWith('📞') ? (en ? (/Проп/.test(c.body) ? '📞 Missed call' : '📞 Call') : c.body) : c.kind === 'event' ? `🤲 ${c.body}` : c.kind === 'photo' ? `📷 ${c.body || (en ? 'photo' : 'фото')}` : c.kind === 'file' && /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(c.body || '') ? (en ? '🎬 video' : '🎬 видео') : c.kind === 'file' ? `📄 ${c.body || (en ? 'file' : 'файл')}` : c.kind === 'ai' ? `✨ ${c.body}` : c.body;
     const title = prefs.quiet ? (en ? 'New message' : 'Новое сообщение') : c.title || (en ? 'Your circle' : 'Круг');
     const body = prefs.quiet ? (en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.') : c.n > 1 ? `${c.from}: ${what}`.slice(0, 120) + (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : `${c.from}: ${what}`.slice(0, 140);
     try {
@@ -495,6 +496,8 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
     }
   }
+  // Voice calls in chats of two (api/_call.js): from the app, checked by the person's own token.
+  if (req.query?.call) return callApi(req, res, secret, inPrayer);
   // Амин: Zoho sends the owner back here after «Разрешить» (vercel.json /amin/zoho → ?amin=cb, api/_amin.js).
   if (req.query?.amin === 'cb') {
     const to = await aminCallback(secret, req.query).catch((e) => { console.error('amin cb', e?.message); return 'https://living-muslim.app/app/?go=amin&amin=error'; });
@@ -568,7 +571,7 @@ export default async function handler(req, res) {
   })).then(() => `${sent} sent${dropped ? `, ${dropped} dropped` : ''}`));
   const [, chat, aiN, um, asks, seek, nikah, posts, ga] = await Promise.all([
     pushes,
-    run('chat', () => chatPush(secret, subs, now)),
+    run('chat', async () => { await callSweep(secret); return chatPush(secret, subs, now); }),
     run('ai', () => aiPush(secret)),
     run('umrah', () => umrahPush(secret)),
     run('asks', () => askPush(secret)),

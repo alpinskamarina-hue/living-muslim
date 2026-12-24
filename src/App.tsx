@@ -25,6 +25,7 @@ import { AiFace } from './aiLook';
 import { workoutRings } from './health';
 import { AdhanPlayer, AdhanToast, useAdhanClock } from './components/Adhan';
 import { adhanServer } from './adhan';
+import { CallHost } from './components/Calls';
 import { Today } from './components/Today';
 import { PlansPage, usePlansCloud, setPlanStart } from './components/Plans';
 import { HabitSheet } from './components/HabitSheet';
@@ -162,8 +163,9 @@ export function App() {
   const chatUnread = useChatUnread();
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
   // A chat notification was tapped: open that circle's chat (switching circle reloads the page).
+  const openChatOf = useRef<(code: string) => void>(() => {});
   useEffect(() => {
-    const open = (code: string) => {
+    const open = openChatOf.current = (code: string) => {
       if (!isCloud || !code) return;
       try { sessionStorage.setItem('lm.chat', code); } catch { /* */ }
       if (currentCircle()?.code !== code && myCircles().some((c) => c.code === code)) { switchCircle(code); return; }
@@ -686,6 +688,7 @@ export function App() {
         )}
       </nav>
 
+      {isCloud && <CallHost times={times} onChat={(code) => openChatOf.current(code)} />}
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
