@@ -2224,6 +2224,19 @@ button:disabled { opacity: .5; cursor: default; }
 .cc-rec { display: flex; align-items: center; gap: 10px; min-height: 58px; touch-action: none; }
 .cc-rec-t { flex: 1; display: inline-flex; align-items: center; gap: 6px; }
 .cc-rec-t small, .cc-swipe { color: var(--ink-2); font-size: 12px; }
+.cc-in.cc-rec { align-items: center; }
+.cc-voice .cc-rate { border: 0; background: var(--green-soft); color: var(--green-2); border-radius: 999px; font: inherit; font-size: 11.5px; font-weight: 700; padding: 3px 8px; flex: none; }
+.cc-lost { border-left-color: var(--danger); }
+.cc-reply .cc-lost-go { border: 0; border-radius: 999px; background: var(--green-2); color: #fff; font: inherit; font-weight: 700; padding: 6px 12px; flex: none; }
+.cc-reply.cc-lost b { display: block; }
+.cc-pin { position: sticky; top: 58px; z-index: 3; display: flex; align-items: center; background: var(--surface); border-bottom: 1px solid var(--line); margin: 0 -10px 8px; }
+.cc-pin-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13.5px; text-align: left; padding: 8px 4px 8px 14px; }
+.cc-pin-go > i { font-style: normal; color: var(--gold); flex: none; }
+.cc-pin-go > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-pin-go b { display: block; font-size: 11.5px; color: var(--green-2); overflow: hidden; text-overflow: ellipsis; }
+.cc-pin-x { border: 0; background: none; color: var(--ink-2); font-size: 14px; width: 44px; height: 44px; flex: none; }
+.cc-flash { animation: cc-flash 1.8s ease; }
+@keyframes cc-flash { 0%, 60% { box-shadow: 0 0 0 3px var(--gold); } 100% { box-shadow: 0 0 0 3px transparent; } }
 .cc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); display: inline-block; animation: cc-blink 1s infinite; }
 @keyframes cc-blink { 50% { opacity: .3; } }
 .cc-reply { display: flex; align-items: center; gap: 8px; border-left: 3px solid var(--green-2); background: var(--surface-2); border-radius: 6px; padding: 5px 8px; margin-bottom: 6px; font-size: 12.5px; color: var(--ink-2); }

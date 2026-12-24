@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Ic, IcT, Rx } from './LIcon';
 import { FounderMark } from './FounderBadge';
 import { isVideo } from '../chatVideo';
@@ -39,7 +39,6 @@ const QUICK = [_t("🤲 Амин"), _t("✨ МашаАллах"), _t("💪 Я с
 const EMOJI = ['🤲', '❤️', '✨', '💪', '👍'];
 const RX_NAME: Record<string, string> = { '🤲': _t("Амин"), '❤️': _t("Люблю ради Аллаха"), '✨': _t("МашаАллах"), '💪': _t("Я с тобой"), '👍': _t("Согласен") };
 const PRAYER: Record<string, string> = { fajr: _t("Фаджр"), dhuhr: _t("Зухр"), asr: _t("Аср"), maghrib: _t("Магриб"), isha: _t("Иша") };
-export const MAX_SEC = 60;
 
 const hm = (iso: string) => new Date(iso).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
 const dayKey = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
@@ -177,11 +176,15 @@ function Ava({ id, names }: { id: string; names: Names }) {
   return p?.avatarUrl ? <img className="cc-ava" src={p.avatarUrl} alt="" onClick={open} /> : <span className="cc-ava" style={{ background: p?.color || '#1f7a4d' }} onClick={open}>{(p?.name || '?').slice(0, 1).toUpperCase()}</span>;
 }
 
+/** Speed of voice messages, the same for all of them until the app is closed. */
+let voiceRate = 1;
 export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean }) {
   const [state, setState] = useState<'idle' | 'load' | 'play'>('idle');
   const [pos, setPos] = useState(0);
   const a = useRef<HTMLAudioElement | null>(null);
   const [bad, setBad] = useState('');
+  const [rate, setRate] = useState(voiceRate);
+  const total = m.sec || 1;
   useEffect(() => () => { const el = a.current; a.current = null; el?.pause(); }, []);
   const toggle = async () => {
     if (state === 'load') return;
@@ -205,7 +208,8 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
       if (blob) logError(`voice: cannot play ${blob.type}`, 'CircleChat');
       return;
     }
-    const at = () => setPos(el.duration && isFinite(el.duration) ? el.currentTime / el.duration : el.currentTime / (m.sec || 1));
+    el.playbackRate = voiceRate;
+    const at = () => setPos(Math.min(1, el.currentTime / (el.duration && isFinite(el.duration) ? el.duration : total)));
     el.ontimeupdate = at;
     el.onended = () => { setState('idle'); setPos(0); };
     if (el.ended) { setState('idle'); setPos(0); return; }
@@ -217,6 +221,16 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
     window.addEventListener('lm-voice', stop);
     return () => window.removeEventListener('lm-voice', stop);
   }, [m.id]);
+  // a tap on the wave jumps there; before the first play there is nothing to jump in
+  const seek = (e: React.MouseEvent<HTMLElement>) => {
+    const el = a.current;
+    if (!el || state === 'load') return;
+    e.stopPropagation();
+    const b = e.currentTarget.getBoundingClientRect(), f = Math.max(0, Math.min(0.99, (e.clientX - b.left) / b.width));
+    el.currentTime = f * (el.duration && isFinite(el.duration) ? el.duration : total);
+    setPos(f);
+  };
+  const faster = () => { voiceRate = voiceRate === 1 ? 1.5 : voiceRate === 1.5 ? 2 : 1; setRate(voiceRate); if (a.current) a.current.playbackRate = voiceRate; };
   const trOn = useTrReady();
   useTrSettings();
   const [tr, setTr] = useState<'' | 'load' | string>('');
@@ -234,7 +248,7 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
   };
   // «Голосовые в текст»: voice messages of others from the last week are transcribed by themselves, one after another
   useEffect(() => {
-    if (vAuto && trOn && m.voice && !text && tr === '' && Date.now() - Date.parse(m.at) < 7 * 864e5) void doTr(true);
+    if (vAuto && trOn && m.voice && !text && tr === '' && (m.sec ?? 0) <= 180 && Date.now() - Date.parse(m.at) < 7 * 864e5) void doTr(true);
   }, [vAuto, trOn, m.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!m.voice && !text) return <span className="cc-gone"><IcT t={_t("🎙 Голосовое больше не доступно")} /></span>;
   const bars = m.bars?.length ? m.bars : Array.from({ length: 24 }, (_, i) => 3 + ((m.id * 7 + i * 13) % 6));
@@ -244,8 +258,9 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
       {m.voice ? (
         <span className={`cc-voice${mine ? ' mine' : ''}`}>
           <button type="button" className="cc-play" onClick={toggle} aria-label={state === 'play' ? _t("Пауза") : _t("Слушать")}>{state === 'play' ? '❚❚' : state === 'load' ? '…' : '▶'}</button>
-          <span className="cc-wave" aria-hidden="true">{bars.map((b, i) => <i key={i} className={i / bars.length < pos ? 'on' : ''} style={{ height: `${4 + b * 2.2}px` }} />)}</span>
-          <small>0:{String(m.sec || 0).padStart(2, '0')}</small>
+          <span className="cc-wave" aria-hidden="true" onClick={seek}>{bars.map((b, i) => <i key={i} className={i / bars.length < pos ? 'on' : ''} style={{ height: `${4 + b * 2.2}px` }} />)}</span>
+          <small>{clockOf(pos > 0 ? pos * total : m.sec || 0)}</small>
+          {state === 'play' && total >= 20 && <button type="button" className="cc-rate" onClick={faster} aria-label={_t("Скорость")}>{String(rate).replace('.', ',')}×</button>}
         </span>
       ) : <span className="cc-gone"><IcT t={_t("🎙 Голосовое удалено через 30 дней, текст остался")} /></span>}
       {bad && <span className="cc-tr none">{bad}</span>}
@@ -285,13 +300,16 @@ function useTrReady() {
   return ok;
 }
 
+/** m:ss */
+export const clockOf = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
 /** Hold the mic to record, release to send, slide left to cancel. A short tap records hands-free with buttons. */
-export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) => void) {
-  const relRef = useRef<() => void>(() => {});
+export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) => void, max = 60) {
+  const relRef = useRef<(lost: boolean) => void>(() => {});
   const [rec, setRec] = useState<null | { start: number; locked: boolean }>(null);
   const [sec, setSec] = useState(0);
   const [msg, setMsg] = useState('');
-  const r = useRef<{ mr?: MediaRecorder; stream?: MediaStream; chunks: Blob[]; levels: number[]; cancel: boolean; ctx?: AudioContext; timer?: number; down: number; up: boolean }>({ chunks: [], levels: [], cancel: false, down: 0, up: false });
+  const r = useRef<{ mr?: MediaRecorder; stream?: MediaStream; gone?: boolean; levels: number[]; cancel: boolean; ctx?: AudioContext; timer?: number; down: number; up: boolean; busy?: boolean; awake?: { release: () => Promise<void> } | null }>({ levels: [], cancel: false, down: 0, up: false });
   const supported = typeof window !== 'undefined' && 'MediaRecorder' in window && !!navigator.mediaDevices?.getUserMedia;
 
   const cleanup = () => {
@@ -299,53 +317,70 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
     clearInterval(x.timer);
     x.stream?.getTracks().forEach((t) => t.stop());
     x.ctx?.close().catch(() => {});
-    x.mr = undefined; x.stream = undefined; x.ctx = undefined;
+    x.awake?.release().catch(() => {});
+    x.mr = undefined; x.stream = undefined; x.ctx = undefined; x.awake = null; x.busy = false;
     setRec(null); setSec(0);
   };
 
+  // leaving the chat turns the microphone off
+  useEffect(() => { r.current.gone = false; return () => { const x = r.current; x.gone = true; x.cancel = true; if (x.mr && x.mr.state !== 'inactive') x.mr.stop(); }; }, []);
+
   const start = async (clientX = 0) => {
     const x = r.current;
-    x.down = Date.now(); x.up = false; x.cancel = false; x.chunks = []; x.levels = [];
-    // the mic button is replaced while recording, so listen on the window for release and swipe
-    const up = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('pointermove', move); relRef.current(); };
-    const move = (e: PointerEvent) => { if (clientX && e.clientX - clientX < -80 && x.mr && !x.up) { x.cancel = true; up(); } };
-    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('pointermove', move);
+    if (x.busy) return;
+    x.busy = true;
+    x.down = Date.now(); x.up = false; x.cancel = false; x.levels = [];
+    // its own list: two recorders once wrote into a shared one, and such a file has no beginning and plays nowhere
+    const chunks: Blob[] = [];
+    const off = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', lost); window.removeEventListener('pointermove', move); window.removeEventListener('contextmenu', noMenu, true); };
+    const up = () => { off(); relRef.current(false); };
+    // the phone took the finger away (its own menu, a permission question): that is not «send», keep recording with buttons
+    const lost = () => { off(); relRef.current(true); };
+    const move = (e: PointerEvent) => { if (clientX && e.clientX - clientX < -120 && x.mr && !x.up) { x.cancel = true; up(); } };
+    const noMenu = (e: Event) => e.preventDefault();
+    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', lost); window.addEventListener('pointermove', move); window.addEventListener('contextmenu', noMenu, true);
     setMsg('');
     let stream: MediaStream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch { setMsg(_t("Нет доступа к микрофону. Разреши его в настройках браузера")); return; }
+    catch { off(); x.busy = false; setMsg(_t("Нет доступа к микрофону. Разреши его в настройках браузера")); return; }
+    if (x.gone) { off(); x.busy = false; stream.getTracks().forEach((t) => t.stop()); return; } // the chat was left meanwhile
     const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
     const mr = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 24000 });
     x.mr = mr; x.stream = stream;
+    // a long message must not end because the screen went dark
+    (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request('screen').then((w) => { if (x.mr === mr) x.awake = w; else void w.release().catch(() => {}); }, () => {});
+    const t0 = Date.now();
+    let an: AnalyserNode | null = null;
     try {
       const ctx = new AudioContext();
-      const an = ctx.createAnalyser(); an.fftSize = 256;
+      an = ctx.createAnalyser(); an.fftSize = 256;
       ctx.createMediaStreamSource(stream).connect(an);
       x.ctx = ctx;
-      const buf = new Uint8Array(an.fftSize);
-      x.timer = window.setInterval(() => {
+    } catch { /* no levels: a plain wave is drawn */ }
+    const buf = new Uint8Array(256);
+    x.timer = window.setInterval(() => {
+      if (an) {
         an.getByteTimeDomainData(buf);
         let s = 0; for (const v of buf) s += ((v - 128) / 128) ** 2;
         x.levels.push(Math.sqrt(s / buf.length));
-        const t = (Date.now() - x.down) / 1000;
-        setSec(Math.floor(t));
-        if (t >= MAX_SEC) stop(false);
-      }, 100);
-    } catch { /* no levels: a plain wave is drawn */ }
-    mr.ondataavailable = (e) => { if (e.data.size) x.chunks.push(e.data); };
+      }
+      const t = (Date.now() - t0) / 1000;
+      setSec(Math.floor(t));
+      if (t >= max) stop(false);
+    }, 100);
+    mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     mr.onstop = () => {
-      const dur = (Date.now() - x.down) / 1000;
-      const blob = new Blob(x.chunks, { type: mr.mimeType || type || 'audio/webm' });
+      const dur = (Date.now() - t0) / 1000;
+      const blob = new Blob(chunks, { type: mr.mimeType || type || 'audio/webm' });
       const lv = x.levels;
-      const max = Math.max(0.02, ...lv);
+      const top = lv.reduce((a, v) => Math.max(a, v), 0.02);
       const bars = Array.from({ length: 28 }, (_, i) => {
         const part = lv.slice(Math.floor((i * lv.length) / 28), Math.floor(((i + 1) * lv.length) / 28));
-        const v = part.length ? Math.max(...part) : 0;
-        return Math.round(Math.min(1, v / max) * 9);
+        return Math.round(Math.min(1, part.reduce((a, v) => Math.max(a, v), 0) / top) * 9);
       });
       const cancel = x.cancel;
       cleanup();
-      if (!cancel && dur >= 1 && blob.size > 200) onDone(blob, Math.min(MAX_SEC, dur), bars);
+      if (!cancel && dur >= 1 && blob.size > 200) onDone(blob, Math.min(max, dur), bars);
       else if (!cancel) setMsg(_t("Слишком коротко. Удерживай кнопку и говори"));
     };
     mr.start(250);
@@ -359,18 +394,56 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
     if (x.mr && x.mr.state !== 'inactive') x.mr.stop(); else cleanup();
   };
 
-  /** Pointer up on the mic: a short press keeps recording with buttons, a long one sends. */
-  const release = () => {
+  /** Finger up on the mic: a short press keeps recording with buttons, a long one sends. `lost`: the phone cut the touch. */
+  const release = (lost = false) => {
     const x = r.current;
     x.up = true;
     if (!x.mr) return;
     if (x.cancel) stop(true);
-    else if (Date.now() - x.down < 350) setRec((v) => (v ? { ...v, locked: true } : v));
+    else if (lost || Date.now() - x.down < 350) setRec((v) => (v ? { ...v, locked: true } : v));
     else if (!rec?.locked) stop(false);
   };
   relRef.current = release;
 
   return { supported, rec, sec, msg, setMsg, start, stop, release };
+}
+
+/** Pinned messages under the chat's header: a tap goes to the message and offers the next pin. */
+function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string; flash: (t: string) => void }) {
+  const [i, setI] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const n = chat.pins.length, k = Math.min(i, n - 1), m = chat.pins[k];
+  // under whatever is already stuck to the top: the chat's name, and the tabs of a business circle
+  useLayoutEffect(() => {
+    const put = () => { const h = [...document.querySelectorAll<HTMLElement>('.wa-head, .bw-tabs')].reduce((a, e) => a + (getComputedStyle(e).position === 'sticky' ? e.offsetHeight : 0), 0); if (box.current) box.current.style.top = `${h}px`; };
+    put();
+    window.addEventListener('resize', put);
+    return () => window.removeEventListener('resize', put);
+  }, []);
+  const go = async () => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await chat.reach(m.id);
+    setBusy(false);
+    setI((k + 1) % n);
+    // a frame later the older messages are on the page
+    setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`.cc-list [data-mid="${m.id}"]`);
+      if (!ok || !el) { flash(_t("Не получилось найти сообщение")); return; }
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.classList.add('cc-flash'); setTimeout(() => el.classList.remove('cc-flash'), 1800);
+    }, 80);
+  };
+  return (
+    <div className="cc-pin" ref={box}>
+      <button type="button" className="cc-pin-go" onClick={() => void go()}>
+        <i aria-hidden="true"><Ic e="📌" /></i>
+        <span><b>{n > 1 ? _tj("Закреплено {0} из {1}", k + 1, n) : _t("Закреплено")} · {nm(m.uid)}</b>{busy ? _t("Ищу сообщение…") : shortOf(m, 120).replace(/\s+/g, ' ')}</span>
+      </button>
+      {chat.canPin && <button type="button" className="cc-pin-x" aria-label={_t("Открепить")} onClick={async () => { if (!confirm(_t("Открепить это сообщение для всех?"))) return; const ok = await chat.pin(m.id, false); setI(0); flash(ok ? _t("Откреплено") : _t("Не получилось. Попробуй ещё раз")); }}>✕</button>}
+    </div>
+  );
 }
 
 export function CircleChat({ chat: all, me, names, members, reacts, today, isOwner, state, update, draft, onDraftUsed, onAmin, title, topic, emptyNote, placeholder, actions, onUmrah, other, biz, notice, onPost }: {
@@ -550,23 +623,29 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     if (res.dua) { setAskFor(chat.code, { t: res.dua, d: today }); flash(_t("Просьба о дуа записана в круге")); }
   };
 
-  const recorder = useRecorder(async (blob, sec, bars) => {
-    setSending(true);
+  // a voice message that did not go stays here until it is sent or dropped: nobody records 15 minutes twice
+  const [lostV, setLostV] = useState<{ blob: Blob; sec: number; bars: number[]; ref: MsgRef | null } | null>(null);
+  const sendVoice = async (blob: Blob, sec: number, bars: number[], r: MsgRef | null) => {
+    setSending(true); setLostV(null);
     const ac = new AbortController();
     setUp({ name: '', size: blob.size, photo: false, voice: sec, cap: '', frac: 0, ac });
-    const e = await chat.sendVoice(blob, sec, bars, ref, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal });
+    const e = await chat.sendVoice(blob, sec, bars, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal });
     setUp(null);
     setSending(false);
-    if (e === 'cancel') { flash(_t("Отправка отменена")); return; }
-    if (!e) setRef(null);
-    else flash(e === 'voice_off' ? _t("Владелец круга выключил голосовые") : e === 'big' ? _t("Слишком длинное голосовое") : _t("Голосовое не отправилось. Попробуй ещё раз"));
-  });
+    if (!e) { setRef(null); return; }
+    setLostV({ blob, sec, bars, ref: r });
+    flash(e === 'cancel' ? _t("Отправка отменена") : e === 'voice_off' ? _t("Владелец круга выключил голосовые") : e === 'big' ? _t("Слишком длинное голосовое") : e === 'day' ? _t("На сегодня лимит голосовых исчерпан") : _t("Голосовое не отправилось. Попробуй ещё раз"));
+  };
+  const recorder = useRecorder((blob, sec, bars) => sendVoice(blob, sec, bars, ref), chat.voiceMax);
+  // the finger must stay ours: without this Android takes a long press for its own menu and cuts the recording
+  const micRef = useCallback((el: HTMLButtonElement | null) => { el?.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); }, []);
 
   const replyTo = (m: Msg) => { setRef({ r: m.id }); setMenu(null); setTimeout(() => ta.current?.focus(), 50); };
 
   // long press opens the menu
   const press = useRef<{ t?: number; x: number; y: number }>({ x: 0, y: 0 });
   const holdProps = (m: Msg) => ({
+    'data-mid': m.id,
     onPointerDown: (e: React.PointerEvent) => { press.current = { x: e.clientX, y: e.clientY, t: window.setTimeout(() => { try { navigator.vibrate?.(12); } catch { /* */ } setMenu(m); }, 450) }; },
     onPointerMove: (e: React.PointerEvent) => { if (Math.abs(e.clientX - press.current.x) + Math.abs(e.clientY - press.current.y) > 12) clearTimeout(press.current.t); },
     onPointerUp: () => clearTimeout(press.current.t),
@@ -644,6 +723,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
         <span>{main ? '' : _tj("{0}  {1} · видят только люди круга", members.length, plural(members.length, _t("участник"), _t("участника"), _t("участников")))}</span>
         <button type="button" className="cc-dots" aria-label={_t("Настройки чата")} onClick={() => setOpts((v) => !v)}>⋯</button>
       </div>
+      {chat.pins.length > 0 && <PinBar chat={chat} nm={nm} flash={flash} />}
       {opts && (
         <div className="cc-opts">
           <button type="button" onClick={toggleChatPush}><IcT t={chatPushOn ? _t("🔔 Уведомления о сообщениях: вкл") : _t("🔕 Уведомления о сообщениях: выкл")} /></button>
@@ -747,7 +827,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             const who = typeof m.ref.to === 'string' && m.ref.to !== m.uid ? m.ref.to : m.uid;
             const tipped = who !== m.uid;
             out.push(
-              <div key={m.id} className={`cc-in-card i-${im.cls}`}>
+              <div key={m.id} className={`cc-in-card i-${im.cls}`} {...holdProps(m)}>
                 <span><Ic e={im.ic} cls="lead" />{tipped ? <><b>{mine ? _t("Ты") : nm(m.uid)}</b> {_t("подсказывает:")} </> : <><b>{mine ? _t("Ты") : nm(m.uid)}</b> </>}{m.body}</span>
                 {(!mine || tipped) && <small>{_t("Знаешь, кто может помочь? Подскажи или напиши.")}</small>}
                 <div className="cc-ev-row">
@@ -761,7 +841,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           }
           if (m.kind === 'event' && m.ref?.t === 'post') {
             out.push(
-              <div key={m.id} className="cc-post">
+              <div key={m.id} className="cc-post" {...holdProps(m)}>
                 <b><Ic e="📣" cls="lead" />{mine ? _t("Твой новый пост") : _tj("Новый пост · {0}", nm(m.uid))}</b>
                 <span>{m.body.replace(/\s+/g, ' ')}</span>
                 {onPost && <button type="button" onClick={() => onPost(Number(m.ref?.p))}>{_t("Открыть пост")}</button>}
@@ -773,7 +853,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           if (m.kind === 'event' && m.ref?.t === 'bz') {
             const k = m.ref.k === 'e' ? 'event' : m.ref.k === 'd' ? 'dec' : 'task';
             out.push(
-              <div key={m.id} className={`cc-bz b-${k}`}>
+              <div key={m.id} className={`cc-bz b-${k}`} {...holdProps(m)}>
                 <span><b>{mine ? _t("Ты") : nm(m.uid)}</b> · {m.body}</span>
                 {biz && !m.deleted && <button type="button" onClick={() => biz.open(k)}>{k === 'task' ? _t("Дела ›") : k === 'event' ? _t("Календарь ›") : _t("План ›")}</button>}
                 <small className="cc-time">{hm(m.at)}</small>
@@ -785,7 +865,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             // A call to an umrah trip: the person called gets a card with a button, the others a plain line.
             const forMe = m.ref.to === me;
             out.push(forMe && !m.deleted ? (
-              <div key={m.id} className="cc-um">
+              <div key={m.id} className="cc-um" {...holdProps(m)}>
                 <i aria-hidden="true"><Ic e="🕋" /></i>
                 <span><small>{_tj("{0} зовёт тебя на умру", nm(m.uid))}</small><b>{/«(.+)»/.exec(m.body)?.[1] ?? _t("Умра")}</b></span>
                 {onUmrah && <button type="button" onClick={() => onUmrah(m.ref!.um!)}>{_t("Открыть")}</button>}
@@ -894,23 +974,15 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             <button type="button" aria-label={_t("Отменить ответ")} onClick={() => setRef(null)}><Ic e="✕" /></button>
           </div>
         )}
-        {recorder.rec ? (
-          <div className="cc-rec">
-            <span className="cc-rec-t"><i className="cc-dot" /> <b>0:{String(recorder.sec).padStart(2, '0')}</b> <small>{_tj("до {0} сек", MAX_SEC)}</small></span>
-            {recorder.rec.locked ? (
-              <>
-                <button type="button" className="link-btn" onClick={() => recorder.stop(true)}>{_t("Отменить")}</button>
-                <button type="button" className="cc-send" aria-label={_t("Отправить голосовое")} onClick={() => recorder.stop(false)}><Ic e="send" /></button>
-              </>
-            ) : (
-              <>
-                <small className="cc-swipe">{_t("‹ влево, чтобы отменить")}</small>
-                <span className="cc-mic big" aria-hidden="true"><Ic e="mic" /></span>
-              </>
-            )}
+        {lostV && !recorder.rec && !sending && (
+          <div className="cc-reply cc-lost">
+            <span><b>{_tj("Голосовое {0} не отправлено", clockOf(lostV.sec))}</b>{_t("Оно сохранено здесь, пока открыт чат")}</span>
+            <button type="button" className="cc-lost-go" onClick={() => void sendVoice(lostV.blob, lostV.sec, lostV.bars, lostV.ref)}>{_t("Отправить")}</button>
+            <button type="button" aria-label={_t("Удалить голосовое")} onClick={() => { if (confirm(_t("Удалить это голосовое?"))) setLostV(null); }}><Ic e="✕" /></button>
           </div>
-        ) : (
+        )}
           <>
+            {!recorder.rec && <>
             {quick.length > 0 && <div className="cc-quick">{quick.map(([t, f]) => <button key={t} type="button" onClick={f}><IcT t={t} rx /></button>)}</div>}
             {file && (
               <div className="cc-reply cc-pick">
@@ -946,7 +1018,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 <button type="button" aria-label={_t("Не отправлять статью")} onClick={() => { setBlog(null); clearBlogShare(); }}>✕</button>
               </div>
             )}
-            <div className="cc-in">
+            </>}
+            <div className={`cc-in${recorder.rec ? ' cc-rec' : ''}`}>
+              {recorder.rec && <Fragment key="rec">
+                <span className="cc-rec-t"><i className="cc-dot" /> <b>{clockOf(recorder.sec)}</b> <small>{_tj("до {0} мин", Math.round(chat.voiceMax / 60))}</small></span>
+                {recorder.rec.locked ? <button type="button" className="link-btn" onClick={() => recorder.stop(true)}>{_t("Отменить")}</button> : <small className="cc-swipe">{_t("‹ влево, чтобы отменить")}</small>}
+              </Fragment>}
+              {!recorder.rec && <Fragment key="in">
               <input ref={fileIn} type="file" hidden onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
               {!main && chat.filesOn && <button type="button" className="cc-clip" disabled={sending} aria-label={_t("Прикрепить фото или файл")} onClick={() => fileIn.current?.click()}>{sending ? '…' : <Ic e="clip" />}</button>}
               <div className={main ? 'cc-field' : 'cc-field plain'}>
@@ -961,16 +1039,18 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   <Globe />{outTo && <b>{outTo.toUpperCase()}</b>}
                 </button>
               )}
-              {file || text.trim() || blog || !recorder.supported || !chat.voiceOn ? (
-                <button type="button" className="cc-send" disabled={(!text.trim() && !file && !blog) || sending} aria-label={_t("Отправить")} onClick={() => { if (file) sendFile(); else send(); if (ta.current) ta.current.style.height = 'auto'; }}><Ic e="send" /></button>
+              </Fragment>}
+              {recorder.rec?.locked ? (
+                <button key="rs" type="button" className="cc-send" aria-label={_t("Отправить голосовое")} onClick={() => recorder.stop(false)}><Ic e="send" /></button>
+              ) : !recorder.rec && (file || text.trim() || blog || !recorder.supported || !chat.voiceOn) ? (
+                <button key="send" type="button" className="cc-send" disabled={(!text.trim() && !file && !blog) || sending} aria-label={_t("Отправить")} onClick={() => { if (file) sendFile(); else send(); if (ta.current) ta.current.style.height = 'auto'; }}><Ic e="send" /></button>
               ) : (
-                <button type="button" className="cc-mic" disabled={sending} aria-label={_t("Удерживай, чтобы записать голосовое")}
-                  onPointerDown={(e) => { e.preventDefault(); recorder.start(e.clientX); }}
+                <button key="mic" ref={micRef} type="button" className={`cc-mic${recorder.rec ? ' big' : ''}`} disabled={sending} aria-label={_t("Удерживай, чтобы записать голосовое")}
+                  onPointerDown={(e) => { e.preventDefault(); try { navigator.vibrate?.(12); } catch { /* */ } void recorder.start(e.clientX); }}
                   onContextMenu={(e) => e.preventDefault()}>{sending ? '…' : <Ic e="mic" />}</button>
               )}
             </div>
           </>
-        )}
       </div>
 
       {plus && actions && (
@@ -1007,6 +1087,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               <button type="button" className="cc-bzm" onClick={() => { biz.make('dec', menu); setMenu(null); }}><IcT t={_t("✅ Записать как решение")} /></button>
             </>}
             {!menu.deleted && <button type="button" onClick={() => replyTo(menu)}><IcT t={_t("↩️ Ответить")} /></button>}
+            {chat.canPin && !menu.deleted && !menu.pending && !menu.failed && (() => { const on = !chat.pins.some((p) => p.id === menu.id); return <button type="button" onClick={async () => { setMenu(null); const ok = await chat.pin(menu.id, on); flash(!ok ? _t("Не получилось. Попробуй ещё раз") : on ? _t("Закреплено сверху для всех в чате") : _t("Откреплено")); }}><IcT t={on ? _t("📌 Закрепить сверху") : _t("📌 Открепить")} /></button>; })()}
             {!menu.deleted && (menu.kind !== 'voice' || (menu.body && menu.body !== '…')) && <button type="button" onClick={() => { navigator.clipboard?.writeText(menu.body).catch(() => {}); setMenu(null); flash(_t("Скопировано")); }}><IcT t={_t("📋 Скопировать")} /></button>}
             {menu.uid !== me && !menu.deleted && <button type="button" onClick={async () => { const ok = await chat.report(menu.id, 'chat'); setMenu(null); flash(ok ? _t("Жалоба отправлена. Спасибо, разберёмся") : _t("Не получилось отправить жалобу")); }}><IcT t={_t("🚩 Пожаловаться")} /></button>}
             {menu.uid !== me && <button type="button" onClick={async () => { if (!confirm(_t("Скрыть все сообщения {0} и запретить ему приглашать тебя?", nm(menu.uid)))) return; const ok = await blockUser(menu.uid); setMenu(null); flash(ok ? _t("Его сообщения скрыты") : _t("Не получилось")); }}><IcT t={_t("🙈 Скрыть сообщения человека")} /></button>}
@@ -1051,7 +1132,7 @@ function useTopic(chat: ChatApi, topic?: string): ChatApi {
     const tag = (r?: MsgRef | null): MsgRef | null => (topic ? { ...(r ?? {}), tr: topic } : r ?? null);
     const msgs = chat.msgs.filter((m) => (topic ? m.ref?.tr === topic : !m.ref?.tr));
     const out: ChatApi = {
-      ...chat, msgs,
+      ...chat, msgs, pins: chat.pins.filter((m) => (topic ? m.ref?.tr === topic : !m.ref?.tr)),
       send: (b, r, k) => chat.send(b, tag(r), k),
       sendVoice: (bl, sec, bars, r, p) => chat.sendVoice(bl, sec, bars, tag(r), p),
       sendFile: (f, c, r, p, ready) => chat.sendFile(f, c, tag(r), p, ready),

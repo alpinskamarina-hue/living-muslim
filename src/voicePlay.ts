@@ -24,13 +24,15 @@ async function toWav(blob: Blob): Promise<Blob> {
   const Ctx = W.OfflineAudioContext ?? W.webkitOfflineAudioContext;
   if (!Ctx) throw new Error('no decoder');
   let ctx: OfflineAudioContext;
-  try { ctx = new Ctx(1, 1, 24000); } catch { ctx = new Ctx(1, 1, 44100); } // older Safari takes only the usual rates
+  // 20 minutes unpacked are a lot for a phone's memory: a long message is unpacked at a lower rate
+  try { ctx = new Ctx(1, 1, blob.size > 500_000 ? 16000 : 24000); } catch { ctx = new Ctx(1, 1, 44100); } // older Safari takes only the usual rates
   const bytes = await blob.arrayBuffer();
   const buf = await new Promise<AudioBuffer>((res, rej) => {
     const p = ctx.decodeAudioData(bytes, res, rej); // old Safari has no promise form
     p?.catch?.(rej);
   });
   if (!buf.length) throw new Error('empty');
+  if (buf.numberOfChannels === 1) return wavOf(buf.getChannelData(0), buf.sampleRate);
   const out = new Float32Array(buf.length);
   for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) out[i] += d[i] / buf.numberOfChannels; }
   return wavOf(out, buf.sampleRate);
