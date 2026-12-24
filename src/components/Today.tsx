@@ -261,7 +261,7 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
         <div className="dl-main">
           {cur ? (
             <div className="dl-h">
-              <span><b>{ANCHOR_LABEL[a].ru}</b><small>{current ? _t("сейчас · до {0}", hhmm(end(a))) : _t("скоро · {0}", hhmm(times.fajr))}</small></span>
+              <span><b>{ANCHOR_LABEL[a].ru}</b><small>{current ? (a !== 'fajr' ? _t("сейчас · до {0}", hhmm(end(a))) : now < times.sunrise ? _t("сейчас · до {0}", hhmm(times.sunrise)) : _t("закончился в {0}", hhmm(times.sunrise))) : _t("скоро · {0}", hhmm(times.fajr))}</small></span>
               {!sd && (hardOn || undone) && (
                 <button type="button" className="hard" aria-pressed={hardOn} onClick={() => update((s) => toggleHard(s, today, nowAnchor))}>{_t("Тяжёлый день")}</button>
               )}

@@ -9480,6 +9480,7 @@ export const EN: Record<string, string> = {
   "Восход": "Sunrise",
   "Восход (шурук)": "Sunrise (shuruq)",
   "азана нет": "no adhan",
+  "закончился в {0}": "ended at {0}",
   "до него читают Фаджр": "Fajr is prayed before it",
   "Мазхаб для Асра": "Madhab for Asr",
   "Аср: шафии, малики, ханбали": "Asr: Shafi'i, Maliki, Hanbali",
