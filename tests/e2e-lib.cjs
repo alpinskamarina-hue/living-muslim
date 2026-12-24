@@ -22,7 +22,7 @@ async function rpc0(fn, args, claims) {
   const t = await argTypes(fn);
   if (!t) return { status: 404, body: { code: 'PGRST202', message: `no function ${fn}` } };
   const keys = Object.keys(args || {});
-  const vals = keys.map((k) => { const v = args[k]; return v === null || v === undefined ? null : typeof v === 'object' ? JSON.stringify(v) : String(v); });
+  const vals = keys.map((k) => { const v = args[k]; return v === null || v === undefined ? null : Array.isArray(v) && (t[k] || '').endsWith('[]') ? `{${v.join(',')}}` : typeof v === 'object' ? JSON.stringify(v) : String(v); });
   const sql = `select to_json(public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}::${t[k] || 'text'}`).join(', ')})) r`;
   try {
     await db.query('begin');

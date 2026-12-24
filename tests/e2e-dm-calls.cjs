@@ -158,7 +158,7 @@ const rpc = async (fn, n, ...a) => (await Q(`select ${fn}($1, $2${a.map((_, i) =
   await A.locator('.vcall').waitFor({ state: 'detached', timeout: 6000 });
   await A.locator('.vcall-line i.ok').waitFor({ timeout: 10000 });
   const line = await A.locator('.vcall-line').last().innerText();
-  ok(/Звонок/.test(line) && /сек/.test(line), `the chat keeps the line: ${line.replace(/\s+/g, ' ')}`);
+  ok(/Исходящий звонок/.test(line) && /сек/.test(line), `the chat keeps the line: ${line.replace(/\s+/g, ' ')}`);
   ok(await A.evaluate(() => !window.__pcs.some((p) => p.signalingState !== 'closed')), 'the connection and the microphone are closed');
 
   // declined with words

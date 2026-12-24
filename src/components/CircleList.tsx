@@ -23,10 +23,13 @@ import { DmRow, NewDm } from './Dm';
 import { CircleFeed, useFeedPosts } from './CircleFeed';
 import { useBlog } from '../blogFeed';
 import { BlogRow } from './CircleBlog';
+import { isMissed } from './Calls';
+import { CallDetail, CallsTab, type HistOpen } from './CallHistory';
+import { useHistReady, useMissed } from '../callHist';
 import { StoryCamera, type StoryMedia } from './StoryCamera';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
-interface Row { last: Msg | null; who: Record<string, string>; rd: [number, number] | null }
+interface Row { last: Msg | null; who: Record<string, string>; rd: [number, number] | null; miss: number }
 
 const KIND_BG: Record<string, string> = { family: '#fdeee0', brothers: '#e8f3ec', sisters: '#fbe8f0', biz: '#e7eefb', friends: '#eef0f3', masjid: '#efe7fb', study: '#e6f4f6', work: '#e7eefb', other: '#f6f0dc' };
 
@@ -56,7 +59,9 @@ function useLastMessages(circles: CircleRef[]) {
         }
         const r = await meRpc<{ msgs: Msg[] } | null>('lm_chat_list', { p_code: c.code }).catch(() => null);
         const msgs = (r?.msgs ?? []).filter((m) => !m.deleted);
-        out[c.code] = { last: msgs[msgs.length - 1] ?? null, who: who[c.code], rd: rd ? rd[c.code] ?? [0, 0] : null };
+        const mine = cloudMe()?.uid ?? null;
+        let miss = 0; while (isMissed(msgs[msgs.length - 1 - miss], mine)) miss++;
+        out[c.code] = { miss, last: msgs[msgs.length - 1] ?? null, who: who[c.code], rd: rd ? rd[c.code] ?? [0, 0] : null };
       }));
       if (alive) setRows(out);
     };
@@ -82,7 +87,7 @@ function useBack(open: boolean, close: () => void, key: string) {
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-type Tab = 'feed' | 'chats';
+type Tab = 'feed' | 'chats' | 'calls';
 type Filt = 'all' | 'unread' | 'circles' | 'dm';
 
 /** «Круг» (06.12, Ильгиз): two tabs. «Лента»: stories, «Кто что ищет», news of Хабар and posts of Living Muslim.
@@ -113,13 +118,18 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const feedNew = feed.fresh + blog.fresh;
 
   // the tab: remembered for the session; links ?news=1 / old «Личные» / «Найти круг» still land in the right place
-  const [tab, setTabRaw] = useState<Tab>(() => {
+  const histOn = useHistReady() && !newcomer;
+  const [missN, missSeen] = useMissed(histOn);
+  const [detail, setDetail] = useState<HistOpen | null>(null);
+  useBack(Boolean(detail), () => setDetail(null), 'lmCallOne');
+  const [tabRaw, setTabRaw] = useState<Tab>(() => {
     try {
       if (sessionStorage.getItem('lm.newsGo')) return 'feed';
       if (sessionStorage.getItem('lm.asksGo')) return 'chats';
-      const t = sessionStorage.getItem('lm.circleTab'); return t === 'chats' ? 'chats' : 'feed';
+      const t = sessionStorage.getItem('lm.circleTab'); return t === 'chats' || t === 'calls' ? t : 'feed';
     } catch { return 'feed'; }
   });
+  const tab: Tab = tabRaw === 'calls' && !histOn ? 'chats' : tabRaw;
   const setTab = (t: Tab) => { setTabRaw(t); try { sessionStorage.setItem('lm.circleTab', t); } catch { /* */ } window.scrollTo(0, 0); };
   const [newsOnly] = useState(() => { try { const g = sessionStorage.getItem('lm.newsGo'); sessionStorage.removeItem('lm.newsGo'); return Boolean(g); } catch { return false; } });
   const [f, setF] = useState<Filt>('all');
@@ -167,6 +177,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const ringOf = (m: Member) => (m.day !== today ? 0 : Math.min(1, (m.prayers / 5) * 0.6 + (m.total ? (m.done / m.total) * 0.4 : 0)));
   const people = [...members].sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : ringOf(b) - ringOf(a)));
 
+  if (detail) return <CallDetail x={detail} chat={byCode.get(detail.code)} me={me} onOpen={onOpen} />;
   if (seekers) return <SeekBoard onBack={() => history.back()} sister={(sex || savedGender()) === 'f'} />;
   if (common) return <CommonCircle today={today} onBack={() => history.back()} onFind={() => { history.back(); setTimeout(() => setFinding(true), 50); }} />;
   if (writing) return <div className="page wa-list"><NewDm onClose={() => setWriting(false)} /></div>;
@@ -208,6 +219,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
       <div className="oc-seg cf-seg" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'feed'} onClick={() => setTab('feed')}>{_t("Лента")}{tab !== 'feed' && feedNew > 0 && <em className="dm-segn">{feedNew}</em>}</button>
         <button type="button" role="tab" aria-selected={tab === 'chats'} onClick={() => setTab('chats')}>{_t("Чаты")}{chatsBadge > 0 && <em className="dm-segn">{chatsBadge}</em>}</button>
+        {histOn && <button type="button" role="tab" aria-selected={tab === 'calls'} onClick={() => setTab('calls')}>{_t("Звонки")}{tab !== 'calls' && missN > 0 && <em className="dm-segn miss" aria-label={_t("Пропущенные")}>{missN}</em>}</button>}
       </div>
       </div>
 
@@ -217,6 +229,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
           onReply={(code) => { const c = byCode.get(code); if (c) onOpen(c); }}
           onSeekers={() => setSeekers(true)}
           onTogether={() => { try { sessionStorage.setItem('lm.commonTab', 'together'); } catch { /* */ } setCommon(true); }} />
+      ) : tab === 'calls' ? (
+        <CallsTab dms={dmShown} circles={byCode} onDetail={setDetail} onOpen={onOpen} onSeen={missSeen} />
       ) : <>
         {pend.filter((p) => circles.some((c) => c.code === p.code)).map((p) => (
           <button key={p.code} type="button" className="wa-asks oc-pend" onClick={() => { try { sessionStorage.setItem('lm.ocOwn', p.code); } catch { /* */ } onOpen(circles.find((c) => c.code === p.code)!); }}>
