@@ -1,13 +1,14 @@
 // Photos this person has already opened (circle chats, posts, stories) stay on the device, so opening the same chat
 // again does not download them again (24.12.2026). Before this they lived only until the page was reloaded.
 // IndexedDB, one record per person and photo: another account on the same phone never gets someone else's copies.
-// Signing out clears everything. Photos of /nikah and files that are not pictures are never kept here.
+// Signing out clears everything. Photos of /nikah and documents are never kept here.
+// Voice messages and videos of the chats are kept the same way once opened; the server forgets voices after 30 days too.
 
 const DB = 'lm-pics';
 const DAY = 86400000;
 const TTL = 30 * DAY; // since it was downloaded
-const MAX = 100 * 1024 * 1024; // all photos together; above it the ones not opened for longest go first
-type Kind = 'chat' | 'post' | 'upost' | 'story';
+const MAX = 200 * 1024 * 1024; // all photos, voices and videos together; above it the ones not opened for longest go first
+type Kind = 'chat' | 'voice' | 'post' | 'upost' | 'story';
 interface Meta { k: string; size: number; mime: string; exp: number; used: number }
 
 /** Grows on sign-out: a photo asked for before it must not be saved after it. */
@@ -72,7 +73,7 @@ async function get(k: string): Promise<Blob | null> {
 }
 
 async function put(k: string, blob: Blob, ttl: number, at: number) {
-  if (!blob.type.startsWith('image/')) return;
+  if (!/^(image|audio|video)\//.test(blob.type)) return;
   const buf = await blob.arrayBuffer();
   if (at !== gen) return;
   try {
@@ -88,7 +89,7 @@ async function put(k: string, blob: Blob, ttl: number, at: number) {
   }
 }
 
-/** The photo from this device, or load() and keep it for the next time. */
+/** The photo or voice from this device, or load() and keep it for the next time. */
 export async function picKeep(kind: Kind, id: number, load: () => Promise<Blob | null>, ttl = TTL): Promise<Blob | null> {
   const k = keyOf(kind, id), at = gen;
   if (k) { const b = await get(k).catch(() => null); if (b) return b; }
@@ -97,7 +98,7 @@ export async function picKeep(kind: Kind, id: number, load: () => Promise<Blob |
   return b;
 }
 
-/** A photo I have just sent: no need to download it later. */
+/** A photo or voice I have just sent: no need to download it later. */
 export function picPut(kind: Kind, id: number, blob: Blob) {
   const k = keyOf(kind, id);
   if (k) void put(k, blob, TTL, gen).catch(() => {});

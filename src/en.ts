@@ -11838,4 +11838,11 @@ export const EN: Record<string, string> = {
   "В какой круг позвать?": "Which circle to invite to?",
   "Этот телефон не смог проиграть голосовое. Нажми «Расшифровать», чтобы прочитать его.": "This phone could not play the voice message. Tap “Transcribe” to read it.",
   "Не получилось загрузить голосовое. Проверь интернет и нажми ещё раз.": "Could not load the voice message. Check the internet and tap again.",
+  "🎬 Видео": "🎬 Video",
+  "🎬 Видео больше не доступно": "🎬 Video is no longer available",
+  "Открыть видео": "Open the video",
+  "Не загрузилось, нажми ещё раз": "Did not load, tap again",
+  "Видео длиннее минуты. Обрежь его в галерее и отправь снова": "The video is longer than a minute. Trim it in your gallery and send again",
+  "Этот телефон не смог уменьшить видео. Отправь видео покороче или ссылку": "This phone could not make the video smaller. Send a shorter one or a link",
+  "уменьшаю видео, не закрывай чат…": "making the video smaller, keep the chat open…",
 };
