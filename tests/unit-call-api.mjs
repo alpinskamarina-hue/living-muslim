@@ -1,6 +1,6 @@
 // api/_call.js without the network: who gets what, the relay's servers, the texts. Run: node tests/unit-call-api.mjs
 import webpush from 'web-push';
-import { callApi, callText, iceServers } from '../api/_call.js';
+import { callApi, callText, iceServers, roomText } from '../api/_call.js';
 const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } console.log('✓', m); };
 const U = '00000000-0000-4000-a000-000000000001', C = '00000000-0000-4000-a000-0000000000aa';
 let call = { status: 'ring', out: true }, pushed = [], marks = 0, turn = null;
@@ -33,3 +33,24 @@ pushed = []; await run('ring', me, 's', true); ok(pushed[0][1].silent === true, 
 call = { status: 'ring', out: false }; pushed = []; ok((await run('ring', me)).j.n === 0 && !pushed.length, 'the one being called cannot send the push');
 pushed = []; await run('end', me); ok(pushed[0][1].title === 'Пропущенный звонок' && marks >= 2, 'a missed call replaces it and the cron does not repeat it');
 ok(callText('ring', 'Ali', { lang: 'en' }).title === 'Ali is calling', 'English');
+
+// ---------- conversations in circles ----------
+let room = { over: false, starter: U }, asked = 0;
+const f0 = globalThis.fetch;
+globalThis.fetch = async (u, o) => {
+  u = String(u); const b = JSON.parse(o.body || '{}');
+  if (u.endsWith('lm_room_poll')) return json(b.p_token === 'good' ? { room } : null);
+  if (u.endsWith('lm_room_push')) { asked++; return json(asked > 1 ? null : { code: 'abc', from: 'Ильгиз', subs: [{ endpoint: 'e1', p256dh: 'x', auth: 'y', title: 'Братья · Фаджр', prefs: { lang: 'ru' } }, { endpoint: 'e2', p256dh: 'x', auth: 'y', title: 'Братья · Фаджр', prefs: { quiet: true } }] }); }
+  return f0(u, o);
+};
+const inn = { uid: U, token: 'good', room: C };
+ok((await run('ice', { ...inn, token: 'bad' })).c === 403 && (await run('ice', { ...inn, room: 'x' })).c === 400, 'a conversation: a stranger gets no servers');
+ok((await run('ice', inn)).j.ice.length > 0, 'a member gets them');
+pushed = []; const rr = await run('room', inn);
+ok(rr.j.n === 2 && pushed[0][1].title === 'Братья · Фаджр' && pushed[0][1].body === 'Ильгиз начал разговор. Нажми, чтобы войти' && pushed[0][1].call === 'room' && pushed[0][1].silent === false && pushed[0][1].url === '/app/?chat=abc', 'the notification opens the chat of the circle');
+ok(!/Ильгиз|Братья|разговор/i.test(pushed[1][1].title + pushed[1][1].body), 'the discreet mode names nobody');
+pushed = []; ok((await run('room', inn)).j.n === 0 && !pushed.length, 'the second time nothing goes out');
+asked = 0; pushed = []; await run('room', inn, 's', true); ok(pushed[0][1].silent === true, 'after the adhan it comes without sound');
+asked = 0; pushed = []; room = { over: false, starter: 'x' }; ok((await run('room', inn)).j.n === 0 && !pushed.length, 'only the one who started can send it');
+room = { over: true, starter: U }; ok((await run('ice', inn)).c === 410, 'the conversation is over: nothing');
+ok(roomText('', 'Ali', { lang: 'en' }).body === 'Ali started a talk. Tap to come in', 'English');

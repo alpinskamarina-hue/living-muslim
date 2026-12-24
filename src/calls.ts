@@ -38,6 +38,9 @@ const tell = () => subs.forEach((f) => f());
 const put = (p: Partial<Call>) => { if (call) { call = { ...call, ...p }; tell(); } };
 export function useCall(): Call | null { return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => call); }
 const live = () => call !== null && call.phase !== 'end' && call.phase !== 'in';
+/** The other kind of talk, a conversation in a circle (room.ts sets it): one microphone, one talk at a time. */
+export const roomTalk: { live: () => boolean; leave: () => void } = { live: () => false, leave: () => {} };
+export const callLive = live;
 export const callsSupported = () => typeof RTCPeerConnection !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 
 let readyP: Promise<boolean> | null = null;
@@ -61,16 +64,16 @@ let prayerNow: () => boolean = () => false;
 export const setCallPrayer = (f: () => boolean) => { prayerNow = f; };
 
 // ---------- our server: ICE servers and pushes ----------
-async function api<T>(op: 'ice' | 'ring' | 'end', id: string): Promise<T | null> {
+export async function callServer<T>(op: 'ice' | 'ring' | 'end' | 'room', id: string, what: 'call' | 'room' = 'call'): Promise<T | null> {
   const me = cloudMe();
   if (!me) return null;
   try {
-    const r = await fetch(`/api/push-tick?call=${op}`, { method: 'POST', keepalive: op === 'end', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: me.uid, token: me.token, call: id }) });
+    const r = await fetch(`/api/push-tick?call=${op}`, { method: 'POST', keepalive: op === 'end', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: me.uid, token: me.token, [what]: id }) });
     return r.status === 200 ? ((await r.json()) as T) : null;
   } catch { return null; }
 }
-function getIce(id: string): Promise<RTCIceServer[]> {
-  const ours = api<{ ice: RTCIceServer[] }>('ice', id).then((r) => (r?.ice?.length ? r.ice : STUN));
+export function getIce(id: string, what: 'call' | 'room' = 'call'): Promise<RTCIceServer[]> {
+  const ours = callServer<{ ice: RTCIceServer[] }>('ice', id, what).then((r) => (r?.ice?.length ? r.ice : STUN));
   return Promise.race([ours, new Promise<RTCIceServer[]>((ok) => setTimeout(() => ok(STUN), 4000))]);
 }
 
@@ -115,7 +118,7 @@ let iceP: Promise<RTCIceServer[]> | null = null;
 let awake: { release: () => Promise<void> } | null = null;
 let turn = 0; // grows with every call, so late answers of an old one are dropped
 
-const micAsk = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+export const micAsk = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
 const send = (d: Sig) => {
   const id = call?.id; if (!id) return;
   const once = () => meRpc<boolean>('lm_call_signal', { p_call: id, p_dev: DEV, p_data: d });
@@ -161,7 +164,7 @@ function unpush(code: string) {
 function endOnServer(id: string, why: string) {
   if (!id) return;
   const one = () => meRpc('lm_call_end', { p_call: id, p_why: why });
-  void one().catch(() => new Promise((r) => setTimeout(r, 1500)).then(one)).catch(() => {}).then(() => api('end', id));
+  void one().catch(() => new Promise((r) => setTimeout(r, 1500)).then(one)).catch(() => {}).then(() => callServer('end', id));
 }
 
 function peer(servers: RTCIceServer[]) {
@@ -295,6 +298,7 @@ const micWhy = (e: unknown) => (/NotFound|NotReadable|Abort/i.test(String((e as 
 export async function startCall(d: Pick<Dm, 'code' | 'uid' | 'name' | 'color' | 'avatar' | 'photo'>) {
   if (call?.phase === 'in' && call.code === d.code) { void answerCall(); return; }
   if (call && call.phase !== 'end') { put({ min: false }); return; }
+  if (roomTalk.live()) { if (!confirm(_t("Ты сейчас в разговоре круга. Выйти из него и позвонить?"))) return; roomTalk.leave(); }
   off();
   const my = turn;
   call = { phase: 'out', id: '', code: d.code, out: true, uid: d.uid, name: d.name, color: d.color, avatar: d.avatar, photo: d.photo, min: false, muted: false, since: 0, sec: 0, net: 0, why: '', sent: null, noMic: false };
@@ -315,7 +319,7 @@ export async function startCall(d: Pick<Dm, 'code' | 'uid' | 'name' | 'color' | 
   ringOn('out');
   ringT = window.setTimeout(() => { finish('missed'); endOnServer(id, 'timeout'); }, RING_MS);
   pollSoon();
-  void api<{ n: number }>('ring', id).then((x) => { if (call?.id === id) put({ sent: x ? x.n : null }); });
+  void callServer<{ n: number }>('ring', id).then((x) => { if (call?.id === id) put({ sent: x ? x.n : null }); });
   const ice = await getIce(id);
   if (my !== turn) return;
   peer(ice);
@@ -325,6 +329,7 @@ export async function startCall(d: Pick<Dm, 'code' | 'uid' | 'name' | 'color' | 
 /** Answers: the microphone first (in the tap itself), then the server, then the connection. */
 export async function answerCall() {
   const c = call; if (!c || c.phase !== 'in') return;
+  roomTalk.leave();
   const my = turn;
   ringOff();
   let st: MediaStream;
@@ -410,7 +415,7 @@ async function idle(ping = false) {
   if (r) {
     quiet = r.quiet;
     if (r.bell !== bell || !ws) { bell = r.bell; connect(); }
-    if (r.call && (!call || call.phase === 'end')) incoming(r.call);
+    if (r.call && !roomTalk.live() && (!call || call.phase === 'end')) incoming(r.call);
   }
   again();
 }
@@ -453,11 +458,16 @@ function connect() {
     if (ws !== s) return;
     ws = null; wsUp = false; clearInterval(beat);
     const wait = Math.min(60000, 2000 * 2 ** Math.min(retry++, 5));
-    retryT = window.setTimeout(() => { if (document.visibilityState === 'visible' || live()) connect(); }, wait);
+    retryT = window.setTimeout(() => { if (document.visibilityState === 'visible' || live() || roomTalk.live()) connect(); }, wait);
   };
 }
 /** Something happened with a call: look at once. */
-function look() { if (call?.id && call.phase !== 'end') { clearTimeout(pollT); void poll(); } else void idle(); }
+function look() { window.dispatchEvent(new Event('lm-bell')); if (roomTalk.live()) return; if (call?.id && call.phase !== 'end') { clearTimeout(pollT); void poll(); } else void idle(); }
+
+/** The doorbell is needed for a conversation in a circle too, also by somebody without private chats. */
+export function listen() { if (!on) void callsReady().then((ok) => { if (ok && !on) { on = true; void idle(true); } }); }
+/** The doorbell works in this session, so asking often is not needed. */
+export const bellWorks = () => heard && wsUp;
 
 /** From the app's start: listens for calls when this person has chats of two. */
 export function initCalls() {
@@ -477,14 +487,14 @@ export function initCalls() {
   navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'lm-call' && on) look(); });
   // the page goes away in the middle of a talk: say goodbye, or the other person waits for 20 seconds
   window.addEventListener('pagehide', () => { if (live() && call?.id) meBeacon('lm_call_end', { p_call: call.id, p_why: '' }); });
-  window.addEventListener('beforeunload', (e) => { if (live() && !leaving) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', (e) => { if ((live() || roomTalk.live()) && !leaving) { e.preventDefault(); e.returnValue = ''; } });
 }
 let leaving = false;
 /** Another chat or circle opens with a reload, which would cut the talk: ask first. */
-(window as any).__lmCallLive = live; // read by stale.ts: a new release waits for the end of the talk
+(window as any).__lmCallLive = () => live() || roomTalk.live(); // read by stale.ts: a new release waits for the end of the talk
 callGuard.ask = () => {
-  if (!live()) return true;
-  if (!confirm(_t("Идёт звонок. Если открыть другой чат, он прервётся. Открыть?"))) return false;
+  if (!live() && !roomTalk.live()) return true;
+  if (!confirm(live() ? _t("Идёт звонок. Если открыть другой чат, он прервётся. Открыть?") : _t("Ты в разговоре круга. Если открыть другой чат, ты выйдешь из него. Открыть?"))) return false;
   leaving = true;
   return true;
 };

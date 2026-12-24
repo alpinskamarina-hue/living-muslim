@@ -13128,4 +13128,33 @@ html.vcall-on .wa-head, html.vcall-on .wa-ibar, html.vcall-on .pp-top, html.vcal
 .vcall-line > i.ok { background: #e0f2e5; color: #1d6b49; } .vcall-line > i.no { background: #fbe5e0; color: #b3412e; }
 .vcall-line > span { flex: 1; min-width: 0; } .vcall-line b { display: block; font-size: 14.5px; } .vcall-line small { font-size: 12px; color: var(--wa-ink2); }
 .vcall-line button { flex: none; min-height: 38px; border: 0; background: none; color: var(--green-2); font-weight: 700; font-size: 13.5px; }
-@media (max-height: 640px) { .vcall { padding-top: 14px; padding-bottom: 16px; } .vcall-arch { padding-top: 24px; } .vcall-ava { margin-bottom: 18px; } }
+/* Conversations in circles (24.12.2026, components/Room.tsx) */
+.vroom-top { width: 100%; max-width: 400px; text-align: center; }
+.vroom h2 { font-size: 31px; }
+.vroom-top p { margin: 5px 0 0; font-size: 15.5px; color: #cfe0d4; font-variant-numeric: tabular-nums; }
+.vroom-seats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 6px; margin-top: 34px; }
+.vroom.p-look .vroom-seats, .vroom.p-end .vroom-seats { display: flex; flex-wrap: wrap; justify-content: center; } .vroom.p-look .vroom-seat, .vroom.p-end .vroom-seat { width: 31%; }
+.vroom-seat b { display: block; margin-top: 12px; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vroom-seat small { font-size: 12.5px; color: #a9c4b4; }
+.vroom-av { position: relative; display: block; width: 92px; height: 92px; margin: 0 auto; border-radius: 50%; transition: box-shadow .2s; }
+.vroom-av .nk-ava, .vroom-faces .nk-ava { display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; object-fit: cover; }
+.vroom-av em { position: absolute; right: -2px; bottom: -2px; width: 29px; height: 29px; border-radius: 50%; display: grid; place-items: center; background: #fbf4e6; color: #b3412e; font-size: 15px; }
+.vroom-seat.talk .vroom-av { box-shadow: 0 0 0 4px #e0b45c, 0 0 0 12px rgba(224, 180, 92, .25); } .vroom-seat.talk small { color: #e0b45c; }
+.vroom-seat.s-join .nk-ava, .vroom-seat.s-lost .nk-ava { opacity: .5; }
+.vroom-seat.emp i { display: grid; place-items: center; width: 100%; height: 100%; box-sizing: border-box; border: 1.5px dashed rgba(224, 180, 92, .5); border-radius: 50%; color: rgba(224, 180, 92, .8); font-style: normal; font-size: 24px; } .vroom-seat.emp b { color: #a9c4b4; font-weight: 500; }
+.vroom .vcall-mid { min-height: 60px; }
+.vroom-ask h3 { margin: 12px 0 6px; font-size: 20px; } .vroom-ask p { margin: 0 0 6px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.vroom-ask .dm-tg { padding: 10px 0 14px; } .vroom-ask .pri-btn { width: 100%; min-height: 50px; font-size: 16px; }
+.vroom-ask .dm-tg input { appearance: none; -webkit-appearance: none; position: relative; width: 46px; height: 27px; margin: 0; border-radius: 99px; background: var(--line); transition: background .15s; } .vroom-ask .dm-tg input:checked { background: var(--green-2); }
+.vroom-ask .dm-tg input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: left .15s; } .vroom-ask .dm-tg input:checked::after { left: 22px; }
+ .vroom-ask .link-btn { display: block; width: 100%; min-height: 46px; margin-top: 6px; text-align: center; }
+.vroom-card { align-self: center; width: min(94%, 380px); box-sizing: border-box; margin: 8px auto; padding: 12px 13px; border: 1.5px solid #2f9e66; border-radius: 16px; background: var(--wa-in); color: var(--ink); }
+.vroom-card > div { display: flex; align-items: center; gap: 9px; } .vroom-card > div + div { justify-content: space-between; margin-top: 11px; }
+.vroom-card i { width: 9px; height: 9px; margin: 0 4px; border-radius: 50%; background: #2f9e66; box-shadow: 0 0 0 4px rgba(47, 158, 102, .2); } .vroom-card b { font-size: 15px; }
+.vroom-card small { margin-left: auto; font-size: 12.5px; color: var(--wa-ink2); font-variant-numeric: tabular-nums; }
+.vroom-card button { min-height: 40px; padding: 8px 20px; border: 0; border-radius: 99px; background: var(--green-2); color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; }
+.vroom-faces { display: flex; min-width: 0; padding-left: 6px; } .vroom-faces .nk-ava { box-sizing: border-box; margin-left: -6px; border: 2px solid var(--wa-in); }
+.vroom-own summary { display: flex; align-items: center; gap: 12px; min-height: 44px; list-style: none; cursor: pointer; } .vroom-own summary::-webkit-details-marker { display: none; }
+.vroom-own summary::after { content: '›'; margin-left: auto; font-size: 20px; color: var(--wa-ink2); } .vroom-own[open] summary::after { transform: rotate(90deg); }
+.vroom-own summary b, .vroom-own .dm-sub b { display: block; font-size: 14.5px; color: var(--ink); } .vroom-own summary small { font-size: 12.5px; color: var(--wa-ink2); }
+@media (max-width: 350px) { .vroom-av { width: 76px; height: 76px; } .vroom-av .nk-ava { width: 76px !important; height: 76px !important; min-width: 76px !important; } }
+@media (max-height: 640px) { .vroom-seats { margin-top: 16px; gap: 12px 6px; } .vcall { padding-top: 14px; padding-bottom: 16px; } .vcall-arch { padding-top: 24px; } .vcall-ava { margin-bottom: 18px; } }

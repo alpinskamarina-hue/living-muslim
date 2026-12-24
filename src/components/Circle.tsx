@@ -33,6 +33,8 @@ import { NikahInCircle } from './Nikah';
 import { ShuraCard, BizHabitsOffer, AdviceBox, bizLine } from './BizCircle';
 import { useChat, duaReplies, duaEventId } from '../chat';
 import { CircleChat, DuaReplies, type Draft } from './CircleChat';
+import { RoomBtn, RoomOwnerBox, roomSub } from './Room';
+import { useRoomLook } from '../room';
 import { CircleList } from './CircleList';
 import { OpenOwnerBox, OpenChatNote } from './OpenCircles';
 import { DmHead, DmNote } from './Dm';
@@ -275,6 +277,8 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     setTimeout(() => { const el = document.getElementById('oc-own'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); else openPanel('oc-own'); }, 600);
   }, [openOn, status, chatCode, listShown]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const roomCode = isCloud ? currentCircle()?.code : undefined;
+  const talk = useRoomLook(roomCode && joined && !isDm(roomCode) ? roomCode : undefined);
   if (status === 'loading')
     return <div className="page"><h1 className="page-h">{_t("Круг")}</h1><p className="page-sub">{_t("Подключаюсь…")}</p></div>;
 
@@ -642,6 +646,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
             </div>
           </div>
           {openOn && cur && !isDm(cur.code) && <OpenOwnerBox code={cur.code} kind={kind} />}
+          {cur && !isDm(cur.code) && <RoomOwnerBox look={talk} code={cur.code} />}
           {cur && <TrSettings code={cur.code} />}
           {chips.length > 0 && chips[0].k !== 'n' && (
             <div className="wa-isec">
@@ -671,8 +676,9 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
           {backBtn}
           <button type="button" className="wa-who" onClick={() => openPanel()}>
             <span className="wa-hav"><Ic e={kindOf(kind)?.ic ?? '👥'} /></span>
-            <span className="wa-ht"><b>{cur?.title || _t("Круг")}</b><small>{others.length ? `${_t("Ты")}, ${others.join(', ')}` : _t("Ты")}</small></span>
+            <span className="wa-ht"><b>{cur?.title || _t("Круг")}</b><small>{talk?.room ? roomSub(talk.room) : others.length ? `${_t("Ты")}, ${others.join(', ')}` : _t("Ты")}</small></span>
           </button>
+          {cur && <RoomBtn look={talk} code={cur.code} title={cur.title || _t("Круг")} />}
           <button type="button" className="wa-hbtn" aria-label={_t("Данные круга")} onClick={() => openPanel()}>⋮</button>
         </header>
         )}
@@ -714,7 +720,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
             : bizTab === 'cal' ? <BizCalendar {...bizCommon} />
               : <BizPlanPane {...bizCommon} />
         ) : (
-        <CircleChat notice={dmChat ? <DmNote msgs={chat.msgs} me={me} /> : openOn ? <OpenChatNote code={chatCode} /> : undefined} onPost={postCircle ? goPost : undefined} chat={chat} me={me} names={names} members={members} reacts={reacts} today={today} isOwner={isOwner} state={state} update={update} actions={acts}
+        <CircleChat room={talk?.room} notice={dmChat ? <DmNote msgs={chat.msgs} me={me} /> : openOn ? <OpenChatNote code={chatCode} /> : undefined} onPost={postCircle ? goPost : undefined} chat={chat} me={me} names={names} members={members} reacts={reacts} today={today} isOwner={isOwner} state={state} update={update} actions={acts}
           draft={draft} onDraftUsed={() => setDraft(null)} onAmin={(asker) => { say('dua_sent'); circle.react(`a:${asker}`, '🤲', today); }} title={cur?.title || _t("Круг")} placeholder={_t("Сообщение")} other={isDm(cur?.code) ? cur?.title : undefined} onUmrah={openTrip}
           biz={bizOn && !isSt ? {
             make: (k, m) => {

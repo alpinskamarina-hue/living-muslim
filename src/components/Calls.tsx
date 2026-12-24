@@ -15,17 +15,17 @@ import {
   type Call, type CallSettings,
 } from '../calls';
 
-const mmss = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-const Down = () => <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 14.8c0-6.4 18-6.4 18 0l-.4 1.8-4.6-.9-.5-2.9a11 11 0 0 0-7 0L8 15.7l-4.6.9z" /></svg>;
+export const mmss = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+export const Down = () => <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 14.8c0-6.4 18-6.4 18 0l-.4 1.8-4.6-.9-.5-2.9a11 11 0 0 0-7 0L8 15.7l-4.6.9z" /></svg>;
 
-function useSec(since: number) {
+export function useSec(since: number) {
   const [, tick] = useState(0);
   useEffect(() => { if (!since) return; const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, [since]);
   return since ? Math.max(0, Math.floor((Date.now() - since) / 1000)) : 0;
 }
 
 /** Where to switch the microphone on, for this phone. */
-function micHow() {
+export function micHow() {
   if (isIOS()) return isStandalone() ? _t("Закрой приложение и открой снова, айфон спросит ещё раз. Если не спросил: Настройки → Safari → Микрофон → Разрешить.") : _t("Настройки → Safari → Микрофон → Разрешить. Потом обнови страницу.");
   if (/android/i.test(navigator.userAgent)) return isStandalone() ? _t("Подержи значок Living Muslim → «О приложении» → Разрешения → Микрофон.") : _t("Нажми значок слева от адреса сайта → Разрешения → Микрофон.");
   return _t("Нажми значок слева от адреса сайта и разреши микрофон.");
@@ -63,7 +63,7 @@ export function CallHost({ times, onChat }: { times: DayTimes; onChat: (code: st
   }, []);
   const strip = Boolean(c?.min);
   // the sticky headers of the app step down under the strip
-  useEffect(() => { document.documentElement.classList.toggle('vcall-on', strip); return () => document.documentElement.classList.remove('vcall-on'); }, [strip]);
+  useEffect(() => { if (!strip) return; document.documentElement.classList.add('vcall-on'); return () => document.documentElement.classList.remove('vcall-on'); }, [strip]);
   if (!c) return null;
   return createPortal(strip ? <Strip c={c} /> : <Screen c={c} onChat={onChat} />, document.body);
 }
@@ -77,7 +77,7 @@ function Strip({ c }: { c: Call }) {
   );
 }
 
-function Btn({ cls = '', label, onClick, children, on }: { cls?: string; label: string; onClick: () => void; children: React.ReactNode; on?: boolean }) {
+export function Btn({ cls = '', label, onClick, children, on }: { cls?: string; label: string; onClick: () => void; children: React.ReactNode; on?: boolean }) {
   return <button type="button" className="vcall-b" aria-pressed={on} onClick={onClick}><span className={cls}>{children}</span><small>{label}</small></button>;
 }
 
