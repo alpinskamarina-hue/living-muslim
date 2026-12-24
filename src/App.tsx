@@ -26,6 +26,7 @@ import { workoutRings } from './health';
 import { AdhanPlayer, AdhanToast, useAdhanClock } from './components/Adhan';
 import { adhanServer } from './adhan';
 import { CallHost } from './components/Calls';
+import { RoomHost } from './components/Room';
 import { Today } from './components/Today';
 import { PlansPage, usePlansCloud, setPlanStart } from './components/Plans';
 import { HabitSheet } from './components/HabitSheet';
@@ -689,6 +690,7 @@ export function App() {
       </nav>
 
       {isCloud && <CallHost times={times} onChat={(code) => openChatOf.current(code)} />}
+      {isCloud && <RoomHost onChat={(code) => openChatOf.current(code)} />}
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />

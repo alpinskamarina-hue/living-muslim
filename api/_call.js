@@ -4,6 +4,9 @@
 //          Realtime → TURN) a relay is added: mobile networks often do not let phones connect directly.
 //   ring — a push to the person being called, at once (the minute cron would be too late).
 //   end  — nobody answered: the same notification turns into «Пропущенный звонок».
+// Conversations in circles (supabase/circle-calls.sql, src/room.ts) come with { uid, token, room } instead of call:
+//   ice  — the same servers for somebody who is inside or may come in.
+//   room — one push per conversation to the circle: «Ильгиз начал разговор».
 import webpush from 'web-push';
 import { dropSub } from './_hakim.js';
 
@@ -42,6 +45,32 @@ export function callText(what, from, prefs) {
     : { title: en ? 'Missed call' : 'Пропущенный звонок', body: en ? `${who} · tap to call back` : `${who} · нажми, чтобы перезвонить` };
 }
 
+/** «Ильгиз начал разговор» for the people of the circle. */
+export function roomText(title, from, prefs) {
+  const en = prefs.lang === 'en';
+  if (prefs.quiet) return { title: en ? 'New message' : 'Новое сообщение', body: en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.' };
+  const who = from || (en ? 'Someone' : 'Участник');
+  return { title: title || (en ? 'Your circle' : 'Круг'), body: en ? `${who} started a talk. Tap to come in` : `${who} начал разговор. Нажми, чтобы войти` };
+}
+
+async function pushRoom(secret, room, inPrayer) {
+  const p = await rpc('lm_room_push', { p_secret: secret, p_room: room });
+  if (!p) return 0;
+  let n = 0;
+  await Promise.all((p.subs || []).map(async (s) => {
+    const prefs = s.prefs || {};
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        JSON.stringify({ ...roomText(s.title, p.from, prefs), call: 'room', silent: Boolean(inPrayer(prefs, Date.now())), tag: `chat-${p.code}`, url: `/app/?chat=${p.code}` }),
+        { TTL: 900, urgency: 'high' });
+      n++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, s.endpoint, err.statusCode, 'room');
+    }
+  }));
+  return n;
+}
+
 async function push(secret, call, what, inPrayer) {
   const p = await rpc('lm_call_push', { p_secret: secret, p_call: call, p_what: what });
   if (!p) return null;
@@ -68,6 +97,7 @@ export async function callApi(req, res, secret, inPrayer) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  if (b.room) return roomApi(req, res, b, secret, inPrayer);
   const id = String(b.call || '');
   if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f-]{36}$/.test(String(b.uid || ''))) return res.status(400).json({ error: 'bad' });
   const r = await rpc('lm_call_poll', { p_uid: b.uid, p_token: String(b.token || ''), p_call: id, p_dev: '', p_after: -1 }).catch(() => null);
@@ -83,5 +113,18 @@ export async function callApi(req, res, secret, inPrayer) {
   return res.status(400).json({ error: 'op' });
 }
 
-/** Every minute: closes calls whose phones went silent. Before dm-calls.sql is run: nothing. */
-export const callSweep = (secret) => rpc('lm_call_sweep', { p_secret: secret }).catch(() => null);
+async function roomApi(req, res, b, secret, inPrayer) {
+  const id = String(b.room);
+  if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f-]{36}$/.test(String(b.uid || ''))) return res.status(400).json({ error: 'bad' });
+  const r = (await rpc('lm_room_poll', { p_uid: b.uid, p_token: String(b.token || ''), p_room: id, p_dev: '', p_after: 0, p_muted: null }).catch(() => null))?.room;
+  if (!r) return res.status(403).json({ error: 'no' });
+  if (r.over) return res.status(410).json({ error: 'end' });
+  if (req.query.call === 'ice') return res.status(200).json({ ice: await iceServers() });
+  if (req.query.call !== 'room') return res.status(400).json({ error: 'op' });
+  if (!secret || !process.env.VAPID_PRIVATE) return res.status(204).end();
+  webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+  return res.status(200).json({ n: r.starter === b.uid ? (await pushRoom(secret, id, inPrayer).catch(() => 0)) : 0 });
+}
+
+/** Every minute: closes calls and conversations whose phones went silent. Before the SQL files are run: nothing. */
+export const callSweep = (secret) => Promise.all(['lm_call_sweep', 'lm_room_sweep'].map((f) => rpc(f, { p_secret: secret }).catch(() => null)));

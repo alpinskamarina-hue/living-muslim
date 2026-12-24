@@ -24,6 +24,8 @@ import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent
 import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
 import { useSec } from '../usage';
 import { CallLine } from './Calls';
+import { RoomCard, RoomLine } from './Room';
+import type { SrvRoom } from '../room';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
@@ -448,7 +450,9 @@ function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string
   );
 }
 
-export function CircleChat({ chat: all, me, names, members, reacts, today, isOwner, state, update, draft, onDraftUsed, onAmin, title, topic, emptyNote, placeholder, actions, onUmrah, other, biz, notice, onPost }: {
+export function CircleChat({ chat: all, me, names, members, reacts, today, isOwner, state, update, draft, onDraftUsed, onAmin, title, topic, emptyNote, placeholder, actions, onUmrah, other, biz, notice, onPost, room }: {
+  /** A voice conversation is going on in this circle right now. */
+  room?: SrvRoom | null;
   /** A line on top of the composer (the newcomer rules of an open circle). */
   notice?: import('react').ReactNode;
   onPost?: (id: number) => void;
@@ -680,6 +684,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   let lastPer = '';
   let newLine = false;
   let ayahShown = false;
+  let roomDrawn = false;
   const nowP = main ? prayerOfNow(state) : '';
   const prayed = (p: string) => chat.msgs.some((m) => m.uid === me && m.ref?.t === 'pr' && m.ref.p === p && m.ref.d === today && !m.deleted);
   const sayPrayed = () => { if (nowP && !prayed(nowP)) chat.send(_t("помолился {0}", PRAYER[nowP]), { t: 'pr', p: nowP, d: today }, 'event'); };
@@ -782,6 +787,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           const rs = Object.entries(m.reacts || {});
           const groups = rs.reduce<Record<string, string[]>>((a, [u, e]) => { (a[e] ??= []).push(u); return a; }, {});
 
+          if (room && !roomDrawn && Date.parse(m.at) > Date.parse(room.at)) { roomDrawn = true; out.push(<RoomCard key="room" r={room} title={title} />); }
+          if (m.kind === 'event' && m.ref?.t === 'room') { out.push(<RoomLine key={m.id} m={m} nm={nm} />); return out; }
           if (m.kind === 'event' && m.ref?.t === 'call') { out.push(<CallLine key={m.id} m={m} mine={mine} />); return out; }
           if (m.kind === 'event' && m.ref?.t === 'dua') {
             const ask = { t: m.body, d: m.ref.d || today };
@@ -950,6 +957,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           return out;
         })}
         {!ayahShown && ayahCard}
+        {room && !roomDrawn && <RoomCard r={room} title={title} />}
         {up && (
           <div className="cc-row mine cc-up">
             <div className="cc-m mine">
