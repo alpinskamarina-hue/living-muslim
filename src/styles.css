@@ -820,6 +820,7 @@ button:disabled { opacity: .5; cursor: default; }
 .adj-row .an b { display: block; font-size: 15px; }
 .adj-row .an small { display: block; font-size: 12px; color: var(--ink-2); }
 .adj-row button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 18px; font-weight: 700; }
+.adj-row.sunrise { grid-template-columns: 54px 1fr 142px; }
 .adj-row .at { text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
 .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
 .seg3 button { border: 0; background: none; border-radius: 10px; padding: 10px 4px; font-weight: 600; color: var(--ink-2); }
@@ -4765,6 +4766,12 @@ body:has(.wa-fab) .ai-tip { bottom: calc(var(--nav-h) + 92px + env(safe-area-ins
 .dl-dot[data-m="late"] { background: var(--gold); border-color: var(--gold); }
 .dl-dot[data-m="locked"] { border-style: dashed; border-color: var(--line); opacity: .8; }
 .dl-node.now .dl-dot { border-color: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 22%, transparent); }
+/* Sunrise between Fajr and Dhuhr: a thin line of the day, not a prayer and not a button. */
+.dl-sun { display: flex; align-items: center; gap: 10px; position: relative; padding-bottom: 12px; color: var(--ink-2); font-size: 13.5px; }
+.dl-sun::before { content: ""; position: absolute; left: 21px; top: 26px; bottom: 2px; width: 2px; border-radius: 2px; background: var(--line); }
+.dl-sun i { flex: none; width: 44px; display: grid; place-items: center; color: var(--gold); }
+.dl-sun .li { width: 20px; height: 20px; }
+.dl-sun small { margin-left: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .dl-main { flex: 1; min-width: 0; }
 .dl-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); min-height: 44px; font: inherit; }
 .dl-h > span:first-child { min-width: 0; }
@@ -7630,6 +7637,8 @@ body.hp-on { background: var(--bg); }
 .svt-times > div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
 .svt-times > div:last-child { border: 0; }
 .svt-times b { font-variant-numeric: tabular-nums; }
+.svt-times .sunrise, .adh-mode.sunrise, .adj-row.sunrise .an b, .adj-row.sunrise .at { color: var(--ink-2); }
+.svt-times .sunrise b, .adj-row.sunrise .at { font-weight: 600; }
 /* «Сервисы» вариант Б (06.12.2026): «Частые» крупно + все остальные фирменными значками по 4 в ряд */
 .svt-page { -webkit-touch-callout: none; }
 .svt-page .svt-q { margin-top: 10px; }

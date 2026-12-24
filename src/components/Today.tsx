@@ -362,7 +362,12 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
         </div>
         <div className="td-main">
         <section className="dayline" aria-label={_t("День по намазам")}>
-          {ANCHORS.map(node)}
+          {ANCHORS.map((a) => (a === 'fajr' ? (
+            <Fragment key={a}>
+              {node(a)}
+              <div className="dl-sun"><i><Ic e="sunrise" /></i><span>{_t("Восход")} <small>{hhmm(times.sunrise)}</small></span></div>
+            </Fragment>
+          ) : node(a)))}
         </section>
         {ss.pick && <PrayerPick state={state} update={update} today={today} a={ss.pick} onClose={() => ss.setPick(null)} />}
         {ss.end && <SisEnd state={state} update={update} today={today} next={next ? `${ANCHOR_LABEL[next].ru} ${hhmm(times[next])}` : ''} onClose={() => ss.setEnd(false)} onGhusl={() => ss.setGhusl(true)} />}

@@ -9,13 +9,13 @@ import { CryptoPay } from './CryptoPay';
 import type { CryptoOrder } from '../cryptoPay';
 import type { AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
-import type { DayTimes } from '../prayer';
+import { DAY_TIMES, type DayTimes } from '../prayer';
 import { hhmm } from '../dates';
 import { LANG, _t, _tj, durL, isEn, nw } from '../i18n';
 import { PIcon } from './PIcon';
 import { SvcIcon } from './SvcIcon';
 import { Hint } from './Guide';
-import { IcT } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import { ShareBtn, SvcShare, Niyyah, ShareIc, type ShareSpec } from './SvcShare';
 import { arabicSpec, duaSpec, englishSpec, foodSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, ramadanSpec, servicesSpec, nikahSpec, umrahSpec, workoutSpec, zakatSpec } from './SvcSpecs';
 import { ramadanDay, ramadanMonth } from '../ramadan';
@@ -124,7 +124,7 @@ export function PrayerTimes({ state, times, back, onBack }: { state: AppState; t
       <div className="svt-hrow"><h1 className="page-h">{_t("Время намаза")}</h1><ShareBtn spec={prayerSpec(s, times)} label={_t("Поделиться")} cls="svt-chip" /></div>
       <p className="page-sub">{String(s.place || '').split(',')[0]}</p>
       <div className="svt-times">
-        {ANCHORS.map((a) => <div key={a}><span>{ANCHOR_LABEL[a].ru}</span><b>{hhmm(times[a])}</b></div>)}
+        {DAY_TIMES.map((a) => <div key={a} className={a === 'sunrise' ? 'sunrise' : undefined}><span>{a === 'sunrise' ? <><Ic e="sunrise" cls="lead" />{_t("Восход (шурук)")}</> : ANCHOR_LABEL[a].ru}</span><b>{hhmm(times[a])}</b></div>)}
       </div>
       <p className="tiny">{_t("Способ расчёта, мазхаб и поправку минут под свою мечеть можно поменять в Профиле → Намазы. Там же азан.")}</p>
     </div>
