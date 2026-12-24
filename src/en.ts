@@ -11826,6 +11826,6 @@ export const EN: Record<string, string> = {
   "Тебя уже находят по нику. Поменять ник и скрыть себя из поиска можно в Профиле.": "People can already find you by your nickname. You can change it and hide yourself from search in Profile.",
   "Нашлись по нику": "Found by nickname",
   "Тебя сразу можно найти по нику": "You can be found by your nickname at once",
-  "Позвать в круг и написать по делу смогут и братья. Оставить только сестёр можно в «Настроить по-своему»": "Brothers can invite you to a circle and write about practical matters too. You can limit it to sisters in “Set it my way”",
+  "Позвать в круг смогут и братья. Оставить только сестёр можно в «Настроить по-своему»": "Brothers can invite you to a circle too. You can limit it to sisters in “Set it my way”",
   "Пока нет ни одного круга. Создай свой или найди открытый.": "No circles yet. Create your own or find an open one.",
 };

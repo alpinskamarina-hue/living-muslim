@@ -1,6 +1,6 @@
 // «Зачем ник» (24.12.2026, src/nickPick.ts, components/NickTake.tsx): the helper offers a free nick in the first-day guide,
 // on the first visit to «Круг», in the bubble and before a first post; it is never required.
-// Run: lmtest as for e2e-nudges plus posts and user-posts; npm run build; LM_DIST=dist node tests/e2e-nick.cjs
+// Run: lmtest as for e2e-nudges plus posts, user-posts, nikah, nikah-open, then intents and seek; npm run build; LM_DIST=dist node tests/e2e-nick.cjs
 const L = require('./e2e-lib.cjs');
 const OUT = __dirname + '/shots/nick/';
 require('fs').mkdirSync(OUT, { recursive: true });
@@ -127,7 +127,7 @@ const tab = (pg, t) => pg.locator('nav.nav button', { hasText: t }).first().clic
     }
     await shot(p, 'found');
     await p.locator('.nkt-hits .nk-hit').first().click(); await wait(1500); await shot(p, 'person');
-    ok(/@umm_yusuf/.test(await p.locator('body').innerText()) && await p.locator('[role=dialog], .pp-sheet, .pp').count() > 0, 'a tap opens the profile');
+    ok(!/Профиль закрыт/.test(await p.locator('body').innerText()) && await p.locator('text=@umm_yusuf').count() > 1, 'a tap opens her profile');
     await L.q(`update users set sisters_only = true where nick = 'umm_yusuf'`);
     await p.reload(); await wait(1500); await tab(p, 'Круг'); await wait(800); await p.locator('.cf-seg button', { hasText: 'Чаты' }).click(); await p.locator('.wa-search').fill('umm_y'); await wait(1500);
     ok(await p.locator('.nkt-hits').count() === 0, 'after she chose «только сёстры» a brother does not find her');

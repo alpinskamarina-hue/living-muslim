@@ -174,7 +174,7 @@ export function SisterPrivacyCard({ state, update, onOwn }: { state: AppState; u
   return (
     <div className="sis-priv">
       <b>{_t("Сестра, мы закрыли для тебя лишнее")}</b>
-      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Тебя сразу можно найти по нику")}<small>{_t("Позвать в круг и написать по делу смогут и братья. Оставить только сестёр можно в «Настроить по-своему»")}</small></span></div>
+      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Тебя сразу можно найти по нику")}<small>{_t("Позвать в круг смогут и братья. Оставить только сестёр можно в «Настроить по-своему»")}</small></span></div>
       <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Фото скрыто")}<small>{_t("Включишь сама, его увидят только участники твоих кругов")}</small></span></div>
       <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Аватар без лица")}<small>{_t("Узор вместо фото, сменить можно в профиле")}</small></span></div>
       <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Дни без намаза видишь только ты")}</span></div>

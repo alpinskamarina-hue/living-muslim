@@ -232,7 +232,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
           {dmOn && <button type="button" aria-pressed={f === 'circles'} onClick={() => setF('circles')}>{_t("Круги")}</button>}
           {dmOn && <button type="button" aria-pressed={f === 'dm'} onClick={() => setF('dm')}>{_t("Личные")}</button>}
         </div>
-        {newcomer && (
+        {newcomer && !s && (
           <div className="wa-rows cf-pinned">
             {openOn && <CommonRow onOpen={() => setCommon(true)} />}
             <NewsRow />
