@@ -1,5 +1,6 @@
 // «Личные» in Circles: the tab, «✎ Написать», the chat header menu, report, «Кто может мне писать» (src/dm.ts, supabase/dm.sql).
 import { NickLine } from './NickTake';
+import { NickHits, useNickHits } from './NickHits';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { Msg } from '../chat';
@@ -82,7 +83,8 @@ export function NewDm({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState('');
   useEffect(() => { dmPeople().then(setL); }, []);
   useEffect(() => { history.pushState({ lmDmNew: 1 }, ''); const f = (e: Event) => { e.stopImmediatePropagation(); onClose(); }; window.addEventListener('popstate', f, true); return () => window.removeEventListener('popstate', f, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const s = q.trim().toLowerCase();
+  const s = q.trim().toLowerCase().replace(/^@/, '');
+  const by = useNickHits(q, (l ?? []).map((p) => p.uid));
   const shown = (l ?? []).filter((p) => !s || `${p.name} ${p.nick ?? ''}`.toLowerCase().includes(s));
   const go = async (p: DmPerson) => {
     if (p.mode === 'ask') { openPerson(p.uid); return; }
@@ -102,7 +104,7 @@ export function NewDm({ onClose }: { onClose: () => void }) {
       <NickLine where="dm" />
       <input className="wa-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("🔍 Имя или ник")} autoFocus />
       {msg && <p className="pp-msg">{msg}</p>}
-      {l === null ? <p className="wa-none">{_t("Загружаю…")}</p> : !shown.length ? <p className="wa-none">{s ? _t("Ничего не найдено") : _t("В твоих кругах пока нет других людей. Позови кого-нибудь в круг.")}</p> : (
+      {l === null ? <p className="wa-none">{_t("Загружаю…")}</p> : !shown.length ? (by.hits.length ? null : by.busy ? <p className="wa-none">{_t("Ищу")}…</p> : <p className="wa-none">{s ? _t("Ничего не найдено") : _t("В твоих кругах пока нет других людей. Позови кого-нибудь в круг.")}</p>) : (
         <div className="wa-rows">
           {shown.map((p) => (
             <button key={p.uid} type="button" className="wa-row dm-row" disabled={busy === p.uid} onClick={() => go(p)}>
@@ -115,6 +117,7 @@ export function NewDm({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       )}
+      <NickHits hits={by.hits} />
     </div>
   );
 }

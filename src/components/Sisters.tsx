@@ -145,20 +145,21 @@ export function SistersPage({ state, update, today, onPrivacy, onCycle }: { stat
 }
 
 const PRIV_KEY = 'lm.sisPriv';
-/** «Включили для тебя»: privacy by default for a sister, applied to her cloud profile once she has one. */
+/** Privacy by default for a sister, applied to her cloud profile once she has one. Since 24.12.2026 (Ильгиз) she is found by her
+ *  nick at once ('2'); '1' is the earlier card, which promised «только сёстры», so that promise is kept. */
 export function applySisterPrivacy() {
-  try { localStorage.setItem(PRIV_KEY, '1'); } catch { /* */ }
+  try { localStorage.setItem(PRIV_KEY, '2'); } catch { /* */ }
   rememberGender('f');
   return flushSisterPrivacy();
 }
 /** Waits for an identity: the profile is written only once one exists (no account is made for this). */
 export async function flushSisterPrivacy() {
-  let want = false;
-  try { want = localStorage.getItem(PRIV_KEY) === '1'; } catch { /* */ }
+  let want = '';
+  try { want = localStorage.getItem(PRIV_KEY) || ''; } catch { /* */ }
   if (!want || !cloudMe()) return;
   const p = await getProfile();
   if (!p) return;
-  const patch: Record<string, unknown> = { gender: 'f', sisters_only: true, show_photo: false };
+  const patch: Record<string, unknown> = { gender: 'f', show_photo: false, ...(want === '1' ? { sisters_only: true } : {}) };
   if (!p.avatar?.k || p.avatar.k === 'initials') patch.avatar = { k: 'pattern', v: 'star', c: '#b04f5a' };
   const r = await saveProfile(patch, p.name || cloudMe()?.name || '');
   if (r === 'ok') { try { localStorage.removeItem(PRIV_KEY); } catch { /* */ } }
@@ -173,7 +174,7 @@ export function SisterPrivacyCard({ state, update, onOwn }: { state: AppState; u
   return (
     <div className="sis-priv">
       <b>{_t("Сестра, мы закрыли для тебя лишнее")}</b>
-      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Звать в круги и писать могут только сёстры")}<small>{_t("Братья не найдут тебя по нику")}</small></span></div>
+      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Тебя сразу можно найти по нику")}<small>{_t("Позвать в круг и написать по делу смогут и братья. Оставить только сестёр можно в «Настроить по-своему»")}</small></span></div>
       <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Фото скрыто")}<small>{_t("Включишь сама, его увидят только участники твоих кругов")}</small></span></div>
       <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Аватар без лица")}<small>{_t("Узор вместо фото, сменить можно в профиле")}</small></span></div>
       <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Дни без намаза видишь только ты")}</span></div>
