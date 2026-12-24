@@ -1,11 +1,14 @@
 // Entry: the English dictionary is a separate download, fetched only for English, and set before any
 // module that translates strings at load time is evaluated.
 import { isEn, setEN } from './i18n';
+import { guardDom } from './domGuard';
 import { startErrorLog } from './errlog';
 import { staleReload } from './stale';
 
 // Errors in people's browsers go to «Хаким» (the owner's technical director).
 startErrorLog();
+// Before React draws anything: a translated page must not break the app.
+guardDom();
 
 // Mini-apps with a landing (13.12.2026) open at /<svc>/app: those paths load the service page too, not the main app.
 // After a new release, a lazily loaded part of an old page may be gone from the server: reload to the new one

@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-24',
+    t: '«Failed to execute insertBefore / removeChild on Node» — браузер переводит страницу (Google Translate) и подменяет текст, а React на этом падал, экран пустел. 23.12 один человек из Марокко с арабским телефоном поймал это 9 раз. Исправлено в src/domGuard.ts. Если ошибка появится снова после выкладки, это уже настоящая поломка.',
+  },
+  {
     at: '2026-12-23',
     t: 'safir-groups-ru.sql (#413) заново задаёт функцию lm_safir_grp_set из safir-groups.sql: Россия больше не на паузе, готовый пост для группы России в Facebook не удаляется. Новых функций нет, поэтому по имени проверить, запущен ли файл, нельзя.',
   },
