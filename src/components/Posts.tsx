@@ -10,6 +10,7 @@ import { RxRow, type RxKind } from './Reactions';
 import { SocRow } from './SocRow';
 import { openPost, openShare, useSocChanges, useSocReady, type ShareItem } from '../social';
 import { TeamFace } from './TeamFace';
+import { Rows, useNear } from '../near';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
 
 /** Which 3 reactions fit the post: news of people in trouble (a dua or «Помощь») = sad, «Умма» without a dua = neutral, mosques/umrah/culture/science = good, «Умма за день», the team, an amir in a circle. */
@@ -32,8 +33,9 @@ function when(iso: string) {
 
 function Photo({ id }: { id: number }) {
   const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => { let on = true; postPhoto(id).then((s) => { if (on) setSrc(s); }); return () => { on = false; }; }, [id]);
-  return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span className="ps-img ps-img0" />;
+  const [ref, near] = useNear<HTMLSpanElement>();
+  useEffect(() => { if (!near) return; let on = true; postPhoto(id).then((s) => { if (on) setSrc(s); }); return () => { on = false; }; }, [id, near]);
+  return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span ref={ref} className="ps-img ps-img0" />;
 }
 
 const go = (u: string) => { if (u.startsWith('/')) location.href = u; else window.open(u, '_blank', 'noopener'); };
@@ -285,7 +287,8 @@ export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }
         // posts of people (src/userPosts.ts) go between the team's by time; pinned posts of the team stay on top
         const card = (p: Post) => ({ key: `t${p.id}`, at: p.pinned ? '9' : p.at, node: <PostCard key={p.id} p={p} boss={d.can} react onChange={(x) => (x ? patch(x) : load())} share={team} /> });
         const rows = extra?.length ? [...list.map(card), ...extra].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)) : list.map(card);
-        return rows.map((r) => <Fragment key={r.key}>{r.node}</Fragment>);
+        // a circle's own feed is drawn whole: a link from the chat scrolls to its post
+        return team ? <Rows key={place ?? 'all'} rows={rows} /> : rows.map((r) => <Fragment key={r.key}>{r.node}</Fragment>);
       })()}
       {compose && <PostComposer code={code} team={team} open={open} onClose={() => setCompose(false)} onDone={() => { setCompose(false); load(); }} />}
     </div>

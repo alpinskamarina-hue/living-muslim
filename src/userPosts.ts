@@ -2,7 +2,8 @@
 // «Мои круги»: the chosen circles see it at once. «Все в Living Muslim»: the owner decides in «Штаб» → «Решить».
 // Hidden until the SQL is run (the probe lm_upost_feed answers 404 before that).
 import { useCallback, useEffect, useState } from 'react';
-import { cloudMe, cloudRpc, cloudRpcProg, isCloud } from './cloud';
+import { cloudMe, cloudRpc, cloudRpcProg, isCloud, serverHas } from './cloud';
+import { snapGet, snapPut } from './snap';
 import { accessToken } from './auth';
 import { savedGender } from './openCircles';
 import { b64Blob, picDrop, picKeep } from './picCache';
@@ -34,8 +35,7 @@ export function useUPostsReady(): boolean {
     if (ready !== null) { setOk(ready); return; }
     waiters.add(setOk);
     if (waiters.size === 1) {
-      cloudRpc('lm_upost_feed', { p_uid: null, p_token: null, p_gender: '', p_limit: 1 })
-        .then(() => true, () => false)
+      serverHas('lm_upost_feed', { p_uid: null, p_token: null, p_gender: '', p_limit: 1 })
         .then((v) => { ready = v; waiters.forEach((f) => f(v)); waiters.clear(); });
     }
     return () => { waiters.delete(setOk); };
@@ -43,13 +43,14 @@ export function useUPostsReady(): boolean {
   return ok;
 }
 
+const copyKey = () => `uposts.${savedGender()}`;
 /** The posts of people I may see; reloaded every 2 minutes while shown. */
 export function useUPosts(on: boolean) {
-  const [list, setList] = useState<UPost[] | null>(null);
+  const [list, setList] = useState<UPost[] | null>(() => snapGet<UPost[]>(copyKey())); // the posts of last time at once (src/snap.ts)
   const load = useCallback(async () => {
     if (!cloudMe()) { setList([]); return; }
     const r = await call<{ posts: UPost[] } | null>('lm_upost_feed', { p_gender: savedGender(), p_limit: 40 }).catch(() => null);
-    if (r) setList(r.posts ?? []);
+    if (r) { setList(r.posts ?? []); snapPut(copyKey(), r.posts ?? []); }
   }, []);
   useEffect(() => {
     if (!on) return;

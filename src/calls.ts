@@ -492,6 +492,7 @@ export function initCalls() {
 let leaving = false;
 /** Another chat or circle opens with a reload, which would cut the talk: ask first. */
 (window as any).__lmCallLive = () => live() || roomTalk.live(); // read by stale.ts: a new release waits for the end of the talk
+callGuard.live = () => live() || roomTalk.live();
 callGuard.ask = () => {
   if (!live() && !roomTalk.live()) return true;
   if (!confirm(live() ? _t("Идёт звонок. Если открыть другой чат, он прервётся. Открыть?") : _t("Ты в разговоре круга. Если открыть другой чат, ты выйдешь из него. Открыть?"))) return false;

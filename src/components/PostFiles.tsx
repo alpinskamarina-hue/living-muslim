@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
+import { useNear } from '../near';
 import { mb, ProgBar } from './Prog';
 import { playVoice, unlock } from '../voicePlay';
 import { fileBlob, fileUrl, hostOf, openArticle, openPost, openView, toast, upostVote, type PostFile, type PostLink, type PostPoll, type PostShare } from '../social';
@@ -13,18 +14,6 @@ export function useFile(id: number | null | undefined) {
   const [u, setU] = useState('');
   useEffect(() => { if (!id) return; let on = true; void fileUrl(id).then((x) => { if (on) setU(x); }); return () => { on = false; }; }, [id]);
   return u;
-}
-/** True once the element is close to the screen: photos of posts far below are not downloaded. */
-export function useNear<T extends Element>(): [React.RefObject<T>, boolean] {
-  const ref = useRef<T>(null);
-  const [near, setNear] = useState(typeof IntersectionObserver === 'undefined');
-  useEffect(() => {
-    if (near || !ref.current) return;
-    const o = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { setNear(true); o.disconnect(); } }, { rootMargin: '600px 0px' });
-    o.observe(ref.current);
-    return () => o.disconnect();
-  }, [near]);
-  return [ref, near];
 }
 const failed = () => toast(_t("Не получилось загрузить. Проверь интернет и нажми ещё раз."));
 

@@ -7,13 +7,14 @@ import { NickLine } from './NickTake';
 import { ProgBar } from './Prog';
 import { myCircles, ensureMe, signupName, cloudMe, isDm } from '../cloud';
 import { avatarUrl } from '../avatar';
-import { RxRow } from './Reactions';
 import { SocRow } from './SocRow';
 import { PostExtras } from './PostFiles';
 import { PostCompose } from './PostCompose';
 import { fileUrl, openPost, openShare, useSocChanges, useSocReady, type ShareItem } from '../social';
 import { useLayer } from '../layer';
 import { openPerson, personOk } from '../person';
+import { RxRow } from './Reactions';
+import { useNear } from '../near';
 import { shrinkPhoto } from '../posts';
 import { upostAdd, upostHandOver, upostPhoto, upostReact, upostReport, upostSet, type UPost } from '../userPosts';
 
@@ -140,8 +141,9 @@ function OldCompose({ photoFirst, sister, onClose, onDone }: ComposeProps) {
 
 function Photo({ id }: { id: number }) {
   const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => { let on = true; upostPhoto(id).then((s) => { if (on) setSrc(s); }); return () => { on = false; }; }, [id]);
-  return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span className="ps-img ps-img0" />;
+  const [ref, near] = useNear<HTMLSpanElement>();
+  useEffect(() => { if (!near) return; let on = true; upostPhoto(id).then((s) => { if (on) setSrc(s); }); return () => { on = false; }; }, [id, near]);
+  return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span ref={ref} className="ps-img ps-img0" />;
 }
 
 /** What goes out by «Поделиться». A post written for circles goes only to them; null = nowhere to share it. */

@@ -6,6 +6,7 @@ import { needConsent } from './consent';
 import { avatarUrl, type AvatarPick } from './avatar';
 import { authMe, accessToken } from './auth';
 import { _t } from './i18n';
+import { snapDrop, snapGet, snapPut, snapReady } from './snap';
 
 const URL_ = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -161,7 +162,6 @@ export function myCircles(): CircleRef[] { return load()?.circles ?? []; }
 export function realCircles(): CircleRef[] { return myCircles().filter((c) => !isDm(c.code)); }
 export function currentCircle(): CircleRef | null { const me = load(); return me?.circles?.find((c) => c.code === me.circle) ?? null; }
 
-/** Makes another of my circles the open one. The page reloads to reconnect. */
 /** Makes another of my circles the current one; `to` opens that page instead of the Circle tab (e.g. the umrah). */
 export function switchCircle(code: string, to?: string) {
   const me = load();
@@ -169,11 +169,20 @@ export function switchCircle(code: string, to?: string) {
   save({ ...me, circle: code });
   if (to) { location.assign(to); return; }
   try { sessionStorage.setItem('lm.tab', 'circle'); } catch { /* */ }
-  location.reload();
+  reopen();
+}
+
+/** Builds the app anew without reloading the page; set by boot.tsx. `opened`: the circle was opened this way (Circle.tsx reads it once). */
+export const soft: { go: (() => void) | null; opened: boolean } = { go: null, opened: false };
+/** Connects to the circle that is current now and opens the app again from the start, as a reload would, only at once. */
+function reopen() {
+  if (!soft.go || callGuard.live()) { location.reload(); return; }
+  // a moment later, so what was changed in the same tap is saved first
+  setTimeout(() => { soft.opened = true; connect(); if (soft.go) soft.go(); else location.reload(); }, 0);
 }
 
 /** A voice call is a live connection of this page: a reload cuts it. Filled in by calls.ts. */
-export const callGuard: { ask: () => boolean } = { ask: () => true };
+export const callGuard: { ask: () => boolean; live: () => boolean } = { ask: () => true, live: () => false };
 
 const DM = 'lm.dm';
 /** Chats of two opened by an ask: joined without the «Присоединиться» card. */
@@ -189,7 +198,7 @@ export function addCircleQuiet(ref: CircleRef) {
   if (me.circles?.some((c) => c.code === ref.code)) return;
   save({ ...me, circle: me.circle ?? ref.code, circles: [...(me.circles ?? []), ref] });
 }
-/** Adds a circle and opens its chat (the page reloads). */
+/** Adds a circle and opens its chat. */
 export function openCircleChat(ref: CircleRef) {
   const me = load();
   if (!me) return;
@@ -268,21 +277,25 @@ export async function setName(name: string) { await ensureId(name, true); }
 
 /** Makes sure I have an identity (open circles, the common circle). */
 export async function ensureMe(name: string): Promise<CloudId> { return ensureId(name || load()?.name || signupName() || _t("Участник")); }
-/** A circle the server already let me into (an open circle): add it, open its chat. The page reloads. */
+/** A circle the server already let me into (an open circle): add it, open its chat. */
 export function enterCircle(ref: CircleRef) {
   const me = load();
   if (!me || !callGuard.ask()) return;
   save(addCircle(me, ref));
   pushMeta(me, ref);
   try { sessionStorage.setItem('lm.chat', ref.code); sessionStorage.setItem('lm.autojoin', '1'); sessionStorage.setItem('lm.tab', 'circle'); } catch { /* */ }
-  location.reload();
+  reopen();
 }
+
+/** What this phone kept of a circle (src/snap.ts): gone when I am no longer in it. */
+const forgetCopies = (code: string) => snapDrop(`state.${code}`, `chat.${code}`, `posts.${code}.`, 'rows', 'uposts.');
 
 /** Leaves the circle on the server and forgets it here. */
 export async function leaveCircle() {
   const me = load();
   if (!me?.circle) return;
   try { await rpc('lm_leave', { p_uid: me.uid, p_token: me.token, p_code: me.circle }); } catch { /* still forget locally */ }
+  forgetCopies(me.circle);
   const rest = (me.circles ?? []).filter((c) => c.code !== me.circle);
   save({ ...me, circle: rest[0]?.code, circles: rest });
 }
@@ -375,7 +388,7 @@ export async function inbox(): Promise<Invite[]> {
   try { return (await rpc<Invite[]>('lm_inbox', { p_uid: me.uid, p_token: me.token })) ?? []; } catch { return []; }
 }
 
-/** Accepting adds the circle here and opens it (the page reloads). */
+/** Accepting adds the circle here and opens it. */
 export async function answerInvite(inv: Invite, accept: boolean): Promise<boolean> {
   const me = load();
   if (!me) return false;
@@ -386,7 +399,7 @@ export async function answerInvite(inv: Invite, accept: boolean): Promise<boolea
       const kind = CIRCLE_KINDS.some((k) => k.id === r.kind) ? (r.kind as CircleKind) : undefined;
       save(addCircle(me, { code: r.code, title: r.title || _t("Круг"), kind }));
       try { sessionStorage.setItem('lm.tab', 'circle'); sessionStorage.setItem('lm.autojoin', '1'); } catch { /* */ }
-      location.reload();
+      reopen();
     }
     return true;
   } catch { return false; }
@@ -395,7 +408,11 @@ export async function answerInvite(inv: Invite, accept: boolean): Promise<boolea
 export async function blockUser(uid: string): Promise<boolean> {
   const me = load();
   if (!me) return false;
-  try { return await rpc<boolean>('lm_block', { p_uid: me.uid, p_token: me.token, p_other: uid }); } catch { return false; }
+  try {
+    const ok = await rpc<boolean>('lm_block', { p_uid: me.uid, p_token: me.token, p_other: uid });
+    if (ok) snapDrop('chat.', 'rows', 'posts.', 'uposts.'); // their messages are not shown from the copies either
+    return ok;
+  } catch { return false; }
 }
 
 /**
@@ -440,13 +457,17 @@ interface State { owner: string; members: { uid: string; name: string; color: st
 type Listener = { coll: string; next: (snap: any) => void; err: (e: any) => void };
 
 function makeRuntime(me: CloudId & { circle: string }) {
-  let state: State | null = null;
+  const copy = `state.${me.circle}`;
+  // what this phone saw last is shown at once; `old` until the server has answered
+  let state: State | null = snapGet<State>(copy);
+  let old = Boolean(state);
+  let stopped = false;
   const listeners = new Set<Listener>();
   let timer: number | undefined;
   let failing = false;
 
   const snapOf = (coll: string) => ({
-    metadata: { fromCache: false },
+    metadata: { fromCache: old },
     docs: (state?.docs ?? []).filter((d) => d.coll === coll).map((d) => ({ id: d.key, exists: true, data: () => d.data })),
   });
   const emit = () => listeners.forEach((l) => l.next(snapOf(l.coll)));
@@ -454,18 +475,29 @@ function makeRuntime(me: CloudId & { circle: string }) {
   async function refresh() {
     try {
       const s = await rpc<State | null>('lm_state', { p_uid: me.uid, p_token: me.token, p_code: me.circle });
-      if (!s) throw new Error('not a member');
-      state = s; failing = false; emit();
+      if (stopped) return;
+      if (!s) {
+        // I am not in this circle any more: what the copy showed goes off the screen too
+        forgetCopies(me.circle);
+        if (state) { state = { owner: '', members: [], docs: [] }; old = false; emit(); }
+        throw new Error('not a member');
+      }
+      state = s; old = false; failing = false; emit();
+      snapPut(copy, s);
     } catch (e) {
-      if (!failing) { failing = true; listeners.forEach((l) => l.err(e)); }
+      if (!failing && !stopped) { failing = true; listeners.forEach((l) => l.err(e)); }
     }
   }
   function schedule() {
     clearTimeout(timer);
+    if (stopped) return;
     timer = window.setTimeout(async () => { if (document.visibilityState === 'visible') await refresh(); schedule(); }, POLL_MS);
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
-  const first = refresh().then(schedule);
+  const vis = () => { if (document.visibilityState === 'visible') refresh(); };
+  document.addEventListener('visibilitychange', vis);
+  const fresh = refresh().then(schedule);
+  const first = old ? Promise.resolve() : fresh;
+  const stop = () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', vis); listeners.clear(); };
 
   async function write(path: string, data: any) {
     const [coll, key] = path.split('/');
@@ -477,6 +509,7 @@ function makeRuntime(me: CloudId & { circle: string }) {
       state.docs = state.docs.filter((d) => !(d.coll === coll && d.key === key));
       if (data !== null) state.docs.push({ coll, key, data });
       emit();
+      snapPut(copy, state);
     }
     refresh();
   }
@@ -514,7 +547,15 @@ function makeRuntime(me: CloudId & { circle: string }) {
       return out;
     },
   };
-  return { db, user };
+  return { db, user, stop };
+}
+
+let rt: ReturnType<typeof makeRuntime> | null = null;
+/** Connects to the circle that is current now. */
+function connect() {
+  rt?.stop();
+  const me = load();
+  rt = me?.circle ? makeRuntime(me as CloudId & { circle: string }) : null;
 }
 
 /** Sign-up from the landing page: retry sending it if the first attempt failed. */
@@ -537,10 +578,9 @@ if (isCloud) {
   flushSignup();
   const a = authMe();
   if (a && localStorage.getItem(CLAIMED) !== a.id) accessToken().then((t) => { if (t) void claimByEmail(t, a.id, signupName() || a.name || ''); });
-  const me = load();
-  const rt = me?.circle ? makeRuntime(me as CloudId & { circle: string }) : null;
+  const up = snapReady.then(connect);
   window.claude = {
-    use: async (name: string) => (name === 'db' ? rt?.db ?? null : name === 'user' ? rt?.user ?? null : null),
+    use: async (name: string) => { await up; return name === 'db' ? rt?.db ?? null : name === 'user' ? rt?.user ?? null : null; },
   };
 }
 
@@ -581,7 +621,14 @@ export async function meRpcProg<T>(fn: string, args: Record<string, unknown>, p:
   if (!me) throw new Error('no identity');
   return rpcX<T>(fn, { p_uid: me.uid, p_token: me.token, ...args }, p);
 }
-/** Probes for a server function without an identity: true when it exists. */
+const HAS = 'lm.has';
+/** Probes for a server function without an identity: true when it exists. A «yes» is remembered on this phone for a month:
+ *  functions are only added, and asking again before every first request made the feed and the chats wait. */
 export async function serverHas(fn: string, args: Record<string, unknown>): Promise<boolean> {
-  try { await rpc(fn, args); return true; } catch { return false; }
+  const k = `${fn}(${Object.keys(args).sort().join()})`;
+  const seen = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(HAS) || '{}') ?? {}; } catch { return {}; } };
+  if (Date.now() - (seen()[k] ?? 0) < 30 * 86400000) return true;
+  try { await rpc(fn, args); } catch { return false; }
+  try { localStorage.setItem(HAS, JSON.stringify({ ...seen(), [k]: Date.now() })); } catch { /* */ }
+  return true;
 }
