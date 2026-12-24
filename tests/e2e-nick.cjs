@@ -10,7 +10,7 @@ let bad = 0;
 const ok = (c, m) => { if (!c) bad++; console.log(c ? '✓' : '✗ FAIL', m); };
 const shot = (pg, n) => pg.screenshot({ path: OUT + n + '.png' });
 const PG = {};
-const nickOf = async (n) => (await L.q(`select nick, gender, sisters_only, name from users where nick = $1`, [n]))[0];
+const nickOf = async (n) => (await L.q(`select nick, gender, sisters_only, findable, name from users where nick = $1`, [n]))[0];
 
 /** An open app without the guide: days = how long ago it was first opened. */
 async function start(br, label, o) {
@@ -48,7 +48,7 @@ const tab = (pg, t) => pg.locator('nav.nav button', { hasText: t }).first().clic
       ok(/Взять @timur_almere/.test(t), 'day 2: the nick comes first, @timur is taken so a free one is offered'); 
       await p.locator('.ai-nudge button', { hasText: 'Взять @' }).click();
       await p.locator('.nkt-done').waitFor({ timeout: 8000 }); await wait(400); await shot(p, 'done');
-      const u = await nickOf('timur_almere'); ok(u && u.gender === 'm' && u.name === 'Тимур', 'one tap: the nick is on the server');
+      const u = await nickOf('timur_almere'); ok(u && u.findable === true, 'found by nick from the start'); ok(u && u.gender === 'm' && u.name === 'Тимур', 'one tap: the nick is on the server');
       await p.locator('.nkt-sheet button', { hasText: 'Создать свой круг' }).click(); await wait(1500);
       ok(await p.locator('.cl-setup').count() === 1, '«Создать свой круг» opens the form'); 
       ok(await p.locator('.nkt-line').count() === 0, 'no nick line for someone who has one');
@@ -143,6 +143,14 @@ const tab = (pg, t) => pg.locator('nav.nav button', { hasText: t }).first().clic
     await L.db.query(sql);
     ok((await nickOf('umm_yusuf')).sisters_only === true, 'running the SQL again does not undo her choice');
     await sis.reload(); await wait(4000); ok(await sis.locator('.nkt-sheet').count() === 0, 'told only once');
+    // «Находить меня по нику» switched off (24.12): the profile says so and one tap brings the search back
+    await L.q(`update users set findable = false where nick = 'umm_yusuf'`);
+    await L.q(`update users set sisters_only = false where nick = 'umm_yusuf'`);
+    await sis.goto(BASE + '/app/?go=me'); await sis.locator('.nkt-hidden').waitFor({ timeout: 9000 }); await wait(500); await shot(sis, 'hidden');
+    const look = async () => { await p.reload(); await wait(1500); await tab(p, 'Круг'); await wait(800); await p.locator('.cf-seg button', { hasText: 'Чаты' }).click(); await p.locator('.wa-search').fill('umm_y'); await wait(1500); return p.locator('.nkt-hits').count(); };
+    ok(await look() === 0, 'hidden: nobody finds her');
+    await sis.locator('.nkt-hidden button').click(); await wait(1500);
+    ok(await sis.locator('.nkt-hidden').count() === 0 && await look() === 1, '«Включить»: the line goes and she is found at once');
   } catch (e) { bad++; console.log('✗ FAIL finder', e.message.split('\n').slice(0, 3).join(' ')); }
   console.log(L.errors.filter((e) => !/lm_\w+: (function|relation)/.test(e)).slice(0, 12).join('\n'));
   await br.close(); srv.close(); await L.db.end();
