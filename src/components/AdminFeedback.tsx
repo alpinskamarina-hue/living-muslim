@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { type FbItem, fbSet, fbShot, secName } from '../feedback';
+import { fbTaskOf } from '../fbTaskRules.js';
+import { rsIdeaTask, type RsTask } from '../rashid';
+import { tkLive, tkLiveUrl, tkPrevUrl, tkReady, tkWhere } from '../teamTasks';
 import { HakimFace } from './AdminHakim';
 import { AnswerBox } from './AdminNudges';
 
@@ -43,7 +46,18 @@ function report(x: FbItem): string {
 
 const ANS: Record<string, string> = { new: 'ждёт, когда человек зайдёт', shown: 'помощник сказал', done: 'человек прочитал ✓', later: 'ждёт', expired: 'не дошло за 30 дней' };
 
-export function FbCard({ x, onChange, answered }: { x: FbItem; onChange: () => void; answered?: string }) {
+/** Where the approved idea is now: the same line as on the task board, with the test link when it is ready. */
+function FbTask({ x }: { x: RsTask }) {
+  const url = tkLive(x) ? tkLiveUrl(x) : tkReady(x) ? tkPrevUrl(x) : '';
+  return (
+    <div className="adm-fb-hk"><HakimFace size={20} /><span><b>В работе у Claude.</b> {tkWhere(x).t}
+      {url && <> <a href={url} target="_blank" rel="noreferrer">{tkLive(x) ? 'Открыть на сайте' : 'Открыть тестовую ссылку'}</a></>}
+      {tkReady(x) && <> Кнопка «Выложить»: Штаб → «Решить».</>}
+    </span></div>
+  );
+}
+
+export function FbCard({ x, onChange, answered, tasks }: { x: FbItem; onChange: () => void; answered?: string; tasks?: RsTask[] }) {
   const [via, setVia] = useState(false);
   const [shot, setShot] = useState<string | null>(null);
   const [reply, setReply] = useState<string | null>(null);
@@ -55,6 +69,14 @@ export function FbCard({ x, onChange, answered }: { x: FbItem; onChange: () => v
     setBusy(true);
     try { await fbSet(x.id, st, r); onChange(); } catch { alert('Не сохранилось, попробуй ещё раз.'); }
     setBusy(false); setReply(null);
+  };
+  // «Сделать» (24.12.2026): the idea becomes a task for Claude first, then «в работе»; a repeat after a failure is safe.
+  const [made, setMade] = useState<RsTask | null>(null);
+  const task = x.kind === 'idea' ? fbTaskOf(tasks, x.id) ?? made : null;
+  const make = async () => {
+    setBusy(true);
+    try { setMade(await rsIdeaTask(x)); await fbSet(x.id, 'plan'); onChange(); } catch { alert('Не сохранилось, попробуй ещё раз.'); }
+    setBusy(false);
   };
   const done = x.status === 'done' || x.status === 'closed';
   return (
@@ -71,7 +93,8 @@ export function FbCard({ x, onChange, answered }: { x: FbItem; onChange: () => v
       {x.shot && (shot ? <img className="adm-fb-shot" src={shot} alt="Скриншот" /> : <button type="button" className="link-btn" onClick={() => fbShot(x.id).then((s) => setShot(s || '')).catch(() => setShot(''))}>Показать скриншот</button>)}
       {x.reply && <p className="tiny adm-fb-reply">Твой ответ: {x.reply}</p>}
       {done && <p className="tiny">{STATUS[x.status]}{x.done_at ? ` ${when(x.done_at)}` : ''}{(x.status === 'done' && x.notify) || x.reply ? (x.delivered ? ' · человеку сообщено ✓' : ' · помощник скажет человеку при следующем открытии') : ''}</p>}
-      {!done && x.status !== 'new' && <p className="tiny">Статус: {STATUS[x.status]}</p>}
+      {!done && x.status !== 'new' && !task && <p className="tiny">Статус: {STATUS[x.status]}{x.kind === 'idea' && x.status === 'plan' && tasks ? '. Задачи для Claude ещё нет: нажми «Сделать»' : ''}</p>}
+      {!done && task && <FbTask x={task} />}
       {answered && <p className="tiny adm-fb-reply">Ответ через помощника: {ANS[answered] ?? answered}</p>}
       {via ? <AnswerBox ids={[x.id]} onCancel={() => setVia(false)} onDone={() => { setVia(false); onChange(); }} /> : reply !== null ? (
         <div className="adm-fb-rep">
@@ -84,8 +107,8 @@ export function FbCard({ x, onChange, answered }: { x: FbItem; onChange: () => v
       ) : (
         <div className="adm-fb-acts">
           {x.kind === 'bug' && !done && <button type="button" className="p" onClick={() => { void navigator.clipboard?.writeText(report(x)).then(() => setCopied(true)); }}>{copied ? 'Скопировано ✓' : 'Отчёт для Claude'}</button>}
-          {x.kind === 'idea' && !done && x.status !== 'plan' && <button type="button" disabled={busy} onClick={() => set('plan')}>В план</button>}
-          {x.kind === 'idea' && !done && x.status !== 'later' && <button type="button" disabled={busy} onClick={() => set('later')}>Позже</button>}
+          {x.kind === 'idea' && !done && !task && (x.status !== 'plan' || tasks) && <button type="button" className="p" disabled={busy} onClick={() => void make()}>{busy ? 'Передаю…' : 'Сделать'}</button>}
+          {x.kind === 'idea' && !done && !task && x.status !== 'later' && <button type="button" disabled={busy} onClick={() => set('later')}>Позже</button>}
           {x.kind !== 'praise' && !done && !answered && <button type="button" disabled={busy} onClick={() => setVia(true)}>Через помощника</button>}
           {x.kind !== 'praise' && <button type="button" disabled={busy} onClick={() => setReply(x.reply || '')}>Ответить</button>}
           {!done && (x.kind === 'bug' || x.kind === 'idea') && <button type="button" disabled={busy} onClick={() => set('done')}>{x.kind === 'bug' ? 'Починили ✓' : 'Сделано ✓'}</button>}

@@ -1,6 +1,7 @@
 // «Задачи» of every assistant + the board in «Команда» (08.12.2026, mockup /mnt/project-files/team-tasks approved by
 // Ильгиз). No new store: the tasks between the team live in Рашид's list (src/rashid.ts, rashid_kv 'tasks'). Here only
 // how to read one task: its column (Ждёт / В работе / Сделано), the line «где сейчас», its path step by step, stuck.
+import { FB_FROM } from './fbTaskRules.js';
 import { RS_GEN, RS_TO, rsAnswerable, rsFrom, type RashidState, type RsTask, type RsTo } from './rashid';
 
 export type TkCol = 'wait' | 'work' | 'check' | 'done';
@@ -33,8 +34,8 @@ export const tkLive = (x: RsTask) => x.pr?.st === 'live';
 export const tkPrevUrl = (x: RsTask) => (x.pr?.prev ? `${x.pr.prev.replace(/\/$/, '')}${x.pr.path || '/'}` : '');
 /** The page on the site. */
 export const tkLiveUrl = (x: RsTask) => `https://living-muslim.app${x.pr?.path || x.url || '/'}`;
-/** When Claude's review takes a task given to Claude: the first 07:37 or 18:07 Amsterdam after it was given (14.12.2026: twice a day). */
-const REVIEWS: [number, number][] = [[7, 37], [18, 7]];
+/** When Claude's review takes a task given to Claude: the first 07:37, 13:07 or 18:07 Amsterdam after it was given. */
+const REVIEWS: [number, number][] = [[7, 37], [13, 7], [18, 7]];
 export function tkReviewAt(x: RsTask): { t: string; now: boolean } {
   const from = Date.parse(x.ask?.ans_at || x.ans_at || x.took || x.sent || x.at);
   // hh:mm Amsterdam on the day of `d` (Amsterdam is UTC+1 in winter, UTC+2 in summer)
@@ -84,7 +85,7 @@ export function tkCounts(xs: RsTask[]): TkCounts {
 /** The face of who gave it, when it is one of the team (null = the owner himself). */
 export function tkFromFace(from?: string): string | null {
   const f = String(from || '');
-  if (f === 'board' || f === 'mine' || f.startsWith('chat:')) return null;
+  if (f === 'board' || f === 'mine' || f === FB_FROM || f.startsWith('chat:')) return null;
   if (f === 'amin:mail') return 'amin';
   if (f.endsWith(':auto') || f.endsWith(':code') || f.endsWith(':note') || f.endsWith(':rest')) return f.slice(0, -5);
   return 'rashid';
@@ -145,6 +146,7 @@ export function tkWhere(x: RsTask): { t: string; tone: TkTone } {
 function starter(from: string) {
   if (from === 'board') return 'Ты поставил с доски задач';
   if (from === 'mine') return 'Ты отдал из «Моих задач»';
+  if (from === FB_FROM) return 'Ты нажал «Сделать» в «Обращениях»';
   if (from.startsWith('chat:')) return `Ты поставил ${rsFrom(from).replace(/^ты, /, '')}`;
   if (from.endsWith(':auto')) return `${rsFrom(from).replace(/ сам$/, '')} поставил сам`;
   if (from.endsWith(':code')) return `${rsFrom(from).replace(/: нужен код$/, '')} передал Хакиму: нужен код`;

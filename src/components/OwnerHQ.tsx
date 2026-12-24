@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
-import { fbAdmin, type FbAdmin } from '../feedback';
+import { fbAdmin, fbSet, type FbAdmin } from '../feedback';
+import { fbShipped } from '../fbTaskRules.js';
 import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } from '../hq';
 import { HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
 import { DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type KatibaData } from './AdminKatiba';
@@ -194,7 +195,7 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   for (const a of handsWaiting(d.hands)) out.push({ key: `hd${a.id}`, agent: a.agent, tag: ['ждёт тебя', 'look'], rank: 2, node: <HandsApplyCard a={a} reload={reload} /> });
   // A question that came by mail is answered by Амин's card above, not twice.
   for (const x of (d.fb?.items ?? []).filter((x) => x.status === 'new' && x.kind !== 'praise' && x.trig !== 'mail')) {
-    out.push({ key: `fb${x.id}`, agent: 'fb', tag: x.kind === 'bug' ? ['баг', 'bug'] : x.kind === 'idea' ? ['идея', 'idea'] : ['вопрос', 'q'], rank: x.kind === 'bug' ? 1 : x.kind === 'question' ? 6 : 7, node: <FbCard x={x} onChange={reload} /> });
+    out.push({ key: `fb${x.id}`, agent: 'fb', tag: x.kind === 'bug' ? ['баг', 'bug'] : x.kind === 'idea' ? ['идея', 'idea'] : ['вопрос', 'q'], rank: x.kind === 'bug' ? 1 : x.kind === 'question' ? 6 : 7, node: <FbCard x={x} onChange={reload} tasks={d.rashid ? tkAll(d.rashid) : undefined} /> });
   }
   return out.sort((a, b) => a.rank - b.rank);
 }
@@ -843,6 +844,14 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     ids.forEach((i) => asked.current.add(i));
     upostCheck().then((k) => { if (k > 0) void loadParts(['uposts'], true); }).catch(() => {});
   }, [d.uposts]);
+  // An approved idea is on the site: close the message, and the person's assistant tells them (24.12.2026).
+  const told = useRef(new Set<number>());
+  useEffect(() => {
+    const xs = fbShipped(d.fb?.items, d.rashid?.tasks?.list).filter((x) => !told.current.has(x.id));
+    if (!xs.length) return;
+    xs.forEach((x) => told.current.add(x.id));
+    void Promise.allSettled(xs.map((x) => fbSet(x.id, 'done'))).then(() => loadParts(['fb'], true)).catch(() => {});
+  }, [d.fb, d.rashid]);
   const scrollTop = () => top.current?.scrollIntoView({ block: 'start' });
   const [navN, setNavN] = useState(0); // a tap on a tab starts that tab from its top (Команда → list, not an open panel)
   const go = (v: View) => { setView(v); setRoom(null); setMan(null); setNavN((x) => x + 1); if (v === 'team' && view === 'team') setSub('list'); scrollTop(); };

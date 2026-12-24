@@ -1,6 +1,8 @@
 // «Рашид · SEO и GEO» (07.12.2026, mockup /mnt/project-files/rashid approved): data of «Штаб» → Рашид
 // (supabase/rashid.sql) and his server actions (api/ask.js op 'rashid' → api/_rashid.js).
 // He finds, explains and proposes; he never changes the site, the base or an article himself.
+import { FB_FROM, fbTaskNew, fbTaskOf } from './fbTaskRules.js';
+import { type FbItem, secName } from './feedback';
 import { accessToken } from './auth';
 import type { RsTrack } from './rashidBase';
 import type { TaskStep } from './hands';
@@ -44,6 +46,7 @@ export function rsFrom(from?: string) {
   if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
   if (f === 'board') return 'ты, с доски задач';
   if (f === 'mine') return 'ты, из «Моих задач»';
+  if (f === FB_FROM) return 'ты, из «Обращений»';
   return 'Рашид';
 }
 export type RsSec = 'news' | 'blog' | 'cities' | 'quran' | 'pages';
@@ -178,6 +181,17 @@ export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: 
   const add = xs.filter((x) => !list.some((y) => y.t === x.t)).map((x, i): RsTask => ({ id: `t${Date.now().toString(36)}${i}`, to: x.to, t: x.t, why: x.why || '', st: 'ok', at: now, sent: now, from, ...(x.url ? { url: x.url } : {}) }));
   if (add.length && !(await rsTasksDb({}, add))) await rashidKvSet('tasks', { list: rsTrim([...add, ...list]) });
   return add;
+}
+/** «Сделать» on an idea of «Обращения» (24.12.2026): a task for Claude; a second tap finds the first one. */
+export async function rsIdeaTask(x: FbItem): Promise<RsTask> {
+  const s = await rashidLoad(1);
+  if (!s) throw new Error('no access');
+  const list = s.tasks?.list || [];
+  const have = fbTaskOf(list, x.id);
+  if (have) return have;
+  const t = fbTaskNew(x, secName(x.sec));
+  if (!(await rsTasksDb({}, [t]))) await rashidKvSet('tasks', { list: rsTrim([t, ...list]) });
+  return t;
 }
 // The one a task is for answers it by itself (08.12.2026, api/_task_run.js). Same as ANSWERS / answerable there.
 const RS_ANSWERS = new Set<RsTo>(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim']);
