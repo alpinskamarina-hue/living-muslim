@@ -27,7 +27,10 @@ export interface AiMsg {
   atts?: AiAttach[];
   /** One attachment (chats saved before several were allowed). */
   att?: AiAttach;
+  /** News from the team about the person's own message («Обращения»): its id and kind, «read» sent, the reaction. */
+  fb?: { id: number; kind: string; read?: boolean; react?: FbReact; text?: string };
 }
+export type FbReact = 'jazak' | 'like' | 'miss';
 
 const LS = 'lm.ai.chat';
 const KEEP = 60;

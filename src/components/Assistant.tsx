@@ -3,7 +3,7 @@ import { Ic } from './LIcon';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../types';
 import { type FbOut, bookGoal, pingWhen, runTool } from '../aiActions';
-import { askingOn, errLineDue, fbSeen, moodAsk, pulseAsks, pulseDue, pulseShown, secName, sendFeedback, setAsking, shotFrom, type Mood } from '../feedback';
+import { askingOn, errLineDue, fbRead, fbSeen, moodAsk, pulseAsks, pulseDue, pulseShown, secName, sendFeedback, setAsking, shotFrom, type Mood } from '../feedback';
 import { type Facts, type Step, type Task, mayNudge, newsOn, nextTask, nickNow, ruleStep, saidNo, stepAnswer, stepShown, stepState, syncSteps, taskMark, taskSkip } from '../steps';
 import { InstallSheet } from './InstallBanner';
 import { canPrompt, promptInstall } from '../push';
@@ -19,6 +19,7 @@ import { askEmail } from '../emailAsk';
 import { _t, _tj, LANG, LOC } from '../i18n';
 import { hush, listen, speak, sttAvailable, ttsAvailable, type Listening } from '../speech';
 import { useOnb } from './Onboard';
+import { FbReacts } from './FbReacts';
 import { aiTopics, openLabel, splitOffer } from '../aiTopics';
 import { SCREENS } from '../aiActions';
 import { AI_COLORS, AI_FINISHES, AI_PEOPLE, AI_STYLES, Ai3D, AiFace, aiDefaultStyle, badgeUrl, photoToUrl, setAiPhoto, useAiPhoto } from '../aiLook';
@@ -88,6 +89,15 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     const t = setInterval(tick, 20000);
     return () => clearInterval(t);
   }, []);
+
+  // News from the team about the person's message is read once the chat is open (24.12.2026, «Прочитано» in «Обращения»).
+  const readSent = useRef(new Set<number>());
+  useEffect(() => {
+    const ids = msgs.flatMap((m) => (m.fb && !m.fb.read && !readSent.current.has(m.fb.id) ? [m.fb.id] : []));
+    if (!ids.length || !signed) return;
+    ids.forEach((id) => readSent.current.add(id));
+    fbRead(ids).then(() => setMsgs((h) => h.map((x) => (x.fb && ids.includes(x.fb.id) ? { ...x, fb: { ...x.fb, read: true } } : x)))).catch(() => { /* tried again next time the chat opens */ });
+  }, [msgs, signed]);
 
   const say = (i: number, t: string) => {
     if (saying === i) { hush(); setSaying(null); return; }
@@ -364,6 +374,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
                 if (!asks || i !== msgs.length - 1 || !signed || busy) return null;
                 return <div className="ai-book-acts ai-asks">{asks.map((a) => <button key={a} type="button" onClick={() => send(a)}>{a}</button>)}</div>;
               })()}
+              {m.fb && signed && <FbReacts fb={m.fb} onSave={(react, t) => setMsgs((h) => h.map((x, k) => (k === i && x.fb ? { ...x, fb: { ...x.fb, react, text: t || undefined } } : x)))} />}
               {m.ping && i === msgs.length - 1 && signed && !busy && (
                 <div className="ai-book-acts">
                   <button type="button" onClick={() => send(_t("Сделано ✓"))}>{_t("Сделано ✓")}</button>

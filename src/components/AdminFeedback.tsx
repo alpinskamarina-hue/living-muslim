@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { type FbItem, fbSet, fbShot, secName } from '../feedback';
+import { type FbItem, type FbMark, fbReactName, fbSet, fbShot, secName } from '../feedback';
 import { fbTaskOf } from '../fbTaskRules.js';
 import { rsIdeaTask, type RsTask } from '../rashid';
-import { tkLive, tkLiveUrl, tkPrevUrl, tkReady, tkWhere } from '../teamTasks';
+import { tkLive, tkLiveUrl, tkPrevUrl, tkReady, tkWhen, tkWhere } from '../teamTasks';
 import { HakimFace } from './AdminHakim';
+import { Ic } from './LIcon';
 import { AnswerBox } from './AdminNudges';
 
 // «Для владельца» → «Обращения» (05.12.2026): what people passed to the team through Юсуф / Марьям.
@@ -57,7 +58,7 @@ function FbTask({ x }: { x: RsTask }) {
   );
 }
 
-export function FbCard({ x, onChange, answered, tasks }: { x: FbItem; onChange: () => void; answered?: string; tasks?: RsTask[] }) {
+export function FbCard({ x, onChange, answered, tasks, mark }: { x: FbItem; onChange: () => void; answered?: string; tasks?: RsTask[]; mark?: FbMark }) {
   const [via, setVia] = useState(false);
   const [shot, setShot] = useState<string | null>(null);
   const [reply, setReply] = useState<string | null>(null);
@@ -92,9 +93,15 @@ export function FbCard({ x, onChange, answered, tasks }: { x: FbItem; onChange: 
       {note && <div className="adm-fb-hk"><HakimFace size={20} /><span><b>Хаким:</b> {note}</span></div>}
       {x.shot && (shot ? <img className="adm-fb-shot" src={shot} alt="Скриншот" /> : <button type="button" className="link-btn" onClick={() => fbShot(x.id).then((s) => setShot(s || '')).catch(() => setShot(''))}>Показать скриншот</button>)}
       {x.reply && <p className="tiny adm-fb-reply">Твой ответ: {x.reply}</p>}
-      {done && <p className="tiny">{STATUS[x.status]}{x.done_at ? ` ${when(x.done_at)}` : ''}{(x.status === 'done' && x.notify) || x.reply ? (x.delivered ? ' · человеку сообщено ✓' : ' · помощник скажет человеку при следующем открытии') : ''}</p>}
+      {done && <p className="tiny">{STATUS[x.status]}{x.done_at ? ` ${when(x.done_at)}` : ''}{(x.status === 'done' && x.notify) || x.reply ? (x.delivered ? (mark?.told ? '' : ' · помощник написал человеку ✓') : ' · помощник скажет человеку при следующем открытии') : ''}</p>}
       {!done && x.status !== 'new' && !task && <p className="tiny">Статус: {STATUS[x.status]}{x.kind === 'idea' && x.status === 'plan' && tasks ? '. Задачи для Claude ещё нет: нажми «Сделать»' : ''}</p>}
       {!done && task && <FbTask x={task} />}
+      {x.delivered && mark?.told && (
+        <div className="adm-fb-mark">
+          {mark.seen ? <><b>✓✓ Прочитано</b> {tkWhen(mark.seen)}</> : <>✓ Помощник написал {tkWhen(mark.told)}, чат ещё не открыт</>}
+          {mark.react && <span>{mark.react !== 'miss' && <Ic e={mark.react === 'jazak' ? 'amin' : 'love'} />}<b>{fbReactName(mark.react, x.kind)}</b>{mark.text && `: «${mark.text}»`}</span>}
+        </div>
+      )}
       {answered && <p className="tiny adm-fb-reply">Ответ через помощника: {ANS[answered] ?? answered}</p>}
       {via ? <AnswerBox ids={[x.id]} onCancel={() => setVia(false)} onDone={() => { setVia(false); onChange(); }} /> : reply !== null ? (
         <div className="adm-fb-rep">

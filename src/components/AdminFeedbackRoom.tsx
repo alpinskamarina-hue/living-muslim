@@ -1,7 +1,7 @@
 // AdminFeedback: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminFeedback.tsx.
 import { useEffect, useState } from 'react';
-import { type FbAdmin, fbAdmin } from '../feedback';
+import { type FbAdmin, type FbMark, fbAdmin, fbMarks } from '../feedback';
 import { AdminCamps, AdminStuck } from './AdminNudges';
 import { rashidLoad, type RsTask } from '../rashid';
 import { nudgeAdmin } from '../steps';
@@ -33,7 +33,8 @@ function AdminFbAll() {
   const [days, setDays] = useState(30);
   const [ans, setAns] = useState<Record<string, string>>({});
   const [tasks, setTasks] = useState<RsTask[]>();
-  const load = () => { void rashidLoad(1).then((s) => { if (s) setTasks(s.tasks?.list || []); }).catch(() => {}); void nudgeAdmin().then((x) => setAns(x?.answers ?? {})).catch(() => {}); return fbAdmin(days).then((x) => setD(x ?? 'err')).catch(() => setD('err')); };
+  const [marks, setMarks] = useState<Record<string, FbMark>>({});
+  const load = () => { void fbMarks(days).then(setMarks); void rashidLoad(1).then((s) => { if (s) setTasks(s.tasks?.list || []); }).catch(() => {}); void nudgeAdmin().then((x) => setAns(x?.answers ?? {})).catch(() => {}); return fbAdmin(days).then((x) => setD(x ?? 'err')).catch(() => setD('err')); };
   useEffect(() => { void load(); }, [days]); // eslint-disable-line react-hooks/exhaustive-deps
   if (d === null) return <p className="page-sub">Загружаю…</p>;
   if (d === 'err') return <p className="page-sub">Не загрузилось. Проверь, что feedback.sql запущен и ты вошёл почтой владельца.</p>;
@@ -57,7 +58,7 @@ function AdminFbAll() {
         <label className="tiny adm-fb-days">За <select value={days} onChange={(e) => setDays(Number(e.target.value))}>{[7, 30, 90, 180].map((n) => <option key={n} value={n}>{n} дней</option>)}</select></label>
       </section>
       {!list.length && <p className="page-sub">{f === 'all' ? 'Пока никто ничего не передал. Как только кто-то напишет помощнику, это появится здесь.' : 'Здесь пусто.'}</p>}
-      {list.map((x) => <FbCard key={x.id} x={x} onChange={load} answered={ans[String(x.id)]} tasks={tasks} />)}
+      {list.map((x) => <FbCard key={x.id} x={x} onChange={load} answered={ans[String(x.id)]} tasks={tasks} mark={marks[String(x.id)]} />)}
     </div>
   );
 }

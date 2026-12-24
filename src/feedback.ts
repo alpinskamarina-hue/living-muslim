@@ -7,7 +7,7 @@
 // (back in Профиль → Помощник). When the team fixes something, the person's assistant tells them in the chat.
 import { accessToken, authMe } from './auth';
 import { browser, recentErrors } from './errlog';
-import { type AiMsg, getUnread, loadChat, saveChat, setUnread } from './assistant';
+import { type AiMsg, type FbReact, getUnread, loadChat, saveChat, setUnread } from './assistant';
 import { secInfo } from './sections';
 import { _t, LANG } from './i18n';
 import { stepAsks } from './steps';
@@ -153,6 +153,13 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, signed = true):
   return (await r.json()) as T;
 }
 
+/** A function that returns nothing (204, no body). */
+async function rpcVoid(fn: string, args: Record<string, unknown>): Promise<void> {
+  const t = await accessToken();
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(String(r.status));
+}
+
 export interface FbSend {
   kind: 'bug' | 'question' | 'idea' | 'praise' | 'mood';
   sec?: string; title?: string; body?: string; anon?: boolean; notify?: boolean; shot?: string; mood?: Mood | ''; trig?: string;
@@ -211,13 +218,19 @@ export async function deliverFbNews(she: boolean, name: string): Promise<number>
     if (x.reply && x.status !== 'done') t = `💬 ${C(_t("ответ команды на твоё сообщение"))} ${what}:\n\n${x.reply}`;
     else if (x.kind === 'idea') t = `🌿 ${C(_t("твоя идея уже в приложении!"))} ${what}${extra}\n\n${she ? _t("Джазакаллаху хайран, что подсказала!") : _t("Джазакаллаху хайран, что подсказал!")}`;
     else t = `🌿 ${C(she ? _t("хорошая новость. Ты писала:") : _t("хорошая новость. Ты писал:"))} ${what}. ${she ? _t("Мы это починили, джазакаллаху хайран, что сказала!") : _t("Мы это починили, джазакаллаху хайран, что сказал!")}${extra}`;
-    return { role: 'assistant', content: t, at: Date.now() };
+    return { role: 'assistant', content: t, at: Date.now(), fb: { id: x.id, kind: x.kind } };
   });
   saveChat([...loadChat(), ...out]);
   setUnread(getUnread() + out.length);
-  try { await rpc('lm_fb_seen', { p_ids: list.map((x) => x.id) }); } catch { /* told again next time */ }
+  try { await rpcVoid('lm_fb_seen', { p_ids: list.map((x) => x.id) }); } catch { /* told again next time */ }
   return out.length;
 }
+
+/** The person opened the chat with the news, and their reaction under it (supabase/feedback-seen.sql, 24.12.2026). */
+export const fbRead = (ids: number[]) => rpcVoid('lm_fb_read', { p_ids: ids });
+export const fbReact = (id: number, r: FbReact, text = '') => rpc<boolean>('lm_fb_react', { p_id: id, p_react: r, p_text: text });
+/** The words of a reaction; for a bug the third one says that it is still broken. */
+export const fbReactName = (r: FbReact, kind: string) => (r === 'jazak' ? _t("Джазакаллаху хайран") : r === 'like' ? _t("Нравится") : kind === 'bug' ? _t("Всё ещё не работает") : _t("Не совсем то"));
 
 // ───── Owner: «Для владельца» → «Обращения» ─────
 export interface FbItem {
@@ -228,4 +241,7 @@ export interface FbItem {
 export interface FbAdmin { items: FbItem[]; moods: Record<string, number>; counts: { new: number; bug: number; question: number; idea: number } }
 export const fbAdmin = (days = 30) => rpc<FbAdmin | null>('lm_fb_admin', { p_days: days });
 export const fbSet = (id: number, status: FbItem['status'] | null, reply?: string) => rpc<boolean>('lm_fb_set', { p_id: id, p_status: status, p_reply: reply ?? null });
+/** Told, read and the reaction, by message id; {} while feedback-seen.sql is not run. */
+export interface FbMark { told: string | null; seen: string | null; react: FbReact | ''; text: string }
+export const fbMarks = (days = 30) => rpc<Record<string, FbMark> | null>('lm_fb_marks', { p_days: days }).then((x) => x ?? {}).catch(() => ({} as Record<string, FbMark>));
 export const fbShot = (id: number) => rpc<string | null>('lm_fb_shot', { p_id: id });
