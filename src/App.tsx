@@ -91,6 +91,8 @@ import { npOf } from './newpath';
 import { lazyNamed } from './lazy';
 import type { OutGo } from './components/NewPathScreens';
 import { PersonHost } from './components/Person';
+import { SocialHost } from './components/SocialHost';
+import { openPostParam } from './social';
 import { usePersonReady, useAsks } from './person';
 import { syncPath, usePathReady } from './path';
 import { openSec } from './usage';
@@ -143,6 +145,7 @@ export function App() {
     try { const t = sessionStorage.getItem('lm.tab'); sessionStorage.removeItem('lm.tab'); if (t === 'circle') return 'circle' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.get('c')) { if (q.has('umrah')) sessionStorage.setItem('lm.umrahGo', '1'); return 'circle' as Tab; } if (q.has('umrah') || q.get('course') || q.get('learn')) return 'practice' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); const b = q.get('blog'); if (b && /^\/(en\/)?blog\/[a-z0-9-]+\/$/.test(b)) { sessionStorage.setItem('lm.blogShare', JSON.stringify({ u: b, h: (q.get('bt') || '').slice(0, 160) })); return 'circle' as Tab; } } catch { /* */ }
+    try { if (/^[up]\d+$/.test(new URLSearchParams(location.search).get('post') || '')) { sessionStorage.setItem('lm.circleTab', 'feed'); return 'circle' as Tab; } } catch { /* */ } // SocialHost opens the post itself
     try { if (new URLSearchParams(location.search).has('news')) { sessionStorage.setItem('lm.newsGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('common')) { sessionStorage.setItem('lm.commonGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('asks')) { sessionStorage.setItem('lm.asksGo', '1'); return 'circle' as Tab; } } catch { /* */ }
@@ -517,6 +520,7 @@ export function App() {
   useEffect(() => {
     const handle = (href: string) => {
       const u = new URL(href, location.origin);
+      if (openPostParam(u.searchParams.get('post'))) return true; // a like or a comment: the post over whatever is open
       const g = u.searchParams.get('go');
       if (g === 'workouts') { go({ practice: 'workout' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
@@ -560,7 +564,7 @@ export function App() {
       return true;
     };
     try {
-      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
+      if (!new URL(location.href).searchParams.has('post') && handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
     } catch { /* */ }
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') handle(e.data.url); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);
@@ -691,6 +695,7 @@ export function App() {
 
       {isCloud && <CallHost times={times} onChat={(code) => openChatOf.current(code)} />}
       {isCloud && <RoomHost onChat={(code) => openChatOf.current(code)} />}
+      {isCloud && <SocialHost />}
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
