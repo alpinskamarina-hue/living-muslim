@@ -162,7 +162,8 @@ const T = {
     p.ctx.mailBad = true; await row.click(); await wait(600); ok(await row.locator('input').isChecked() && /Не получилось/.test(await p.locator('.rmd-msg').innerText()), 'no connection: stays on and says so');
     p.ctx.mailBad = false; await row.click(); await wait(600); ok(!(await row.locator('input').isChecked()) && p.ctx.mailOn === false, 'off');
     await p.evaluate(() => localStorage.setItem('lm.mailr.want', String(Date.now()))); await p.goto(BASE + '/app/'); await wait(6500); ok(p.ctx.mailOn === true, 'the wish survives the reload of the sign-in');
-    await p.goto(BASE + '/app/?go=to&s=quran&from=mail_friday'); await wait(3000); ok(/push\|tap_mail_friday/.test(await acts(p)), 'the return from a letter is counted');
+    let sent = ''; p.on('request', (q) => { if (/rpc\/lm_use$/.test(q.url())) sent += q.postData(); }); // the queue goes to the server after 3 s
+    await p.goto(BASE + '/app/?go=to&s=quran&from=mail_friday'); await wait(3000); ok(/tap_mail_friday/.test(await acts(p) + sent), 'the return from a letter is counted');
     ok(!g.errs.length && !p.errs.length, 'no errors ' + g.errs + p.errs);
   },
   async mailen(br) {
