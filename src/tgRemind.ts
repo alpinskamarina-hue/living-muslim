@@ -11,7 +11,7 @@ const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const API = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 export const TG_BOT = 'Living_muslim_bot';
 /** false: only the owner and test links see «В Telegram» (he tries everything first). true: everyone. */
-const OPEN = false;
+const OPEN = true;
 export const tgOffered = () => isCloud && (OPEN || isOwner() || tgOn() || !/(^|\.)living-muslim\.app$/.test(location.hostname));
 
 interface Link { k: string; on: boolean }
