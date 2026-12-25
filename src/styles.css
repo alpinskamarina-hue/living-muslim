@@ -13382,3 +13382,22 @@ body.soc-on .pp { z-index: 95; }
   .soc-sheet .rx8-g { visibility: hidden; }
   .soc-new, .up-new .soc-err { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
 }
+
+/* «Общий сторис» (25.12, stories-public.sql): my circles green, the common story gold */
+.st-ring.new.c { background: conic-gradient(from 20deg, #3cc47a, var(--wa-acc, #25a55f), #13703f, #3cc47a); }
+.st-sep { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 18px; color: var(--gold); }
+.st-sep i { width: 1px; height: 44px; background: color-mix(in srgb, var(--gold) 55%, var(--line)); }
+.st-sep small { font-size: 9px; writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .08em; text-transform: uppercase; font-weight: 700; opacity: .8; }
+.st-globe { position: absolute; right: -3px; bottom: -2px; font-size: 13px; line-height: 1; background: var(--surface); border-radius: 50%; padding: 2px; border: 1px solid var(--line); }
+.st-pubtag { color: #f0c46a; font-weight: 600; }
+.st-who2 { display: flex; gap: 8px; justify-content: center; margin: 6px 12px 4px; }
+.st-who2 button { flex: 1; max-width: 190px; background: rgba(255, 255, 255, .12); color: #fff; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; padding: 10px 12px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.st-stat { display: flex; gap: 8px; padding: 0 16px 10px; }
+.st-stat span { flex: 1; background: var(--surface-2); border-radius: 12px; padding: 8px 6px; text-align: center; font-size: 11.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
+.st-stat b { font-size: 18px; color: var(--ink); }
+.st-stat span.g b { color: var(--gold); }
+.st-call { flex: none; border: 1px solid color-mix(in srgb, var(--gold) 60%, var(--line)); background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--ink); border-radius: 999px; padding: 5px 10px; font-size: 12.5px; font-weight: 600; }
+.st-ck.st-pub { align-items: flex-start; border: 1.5px solid color-mix(in srgb, var(--gold) 60%, var(--line)); background: color-mix(in srgb, var(--gold) 9%, transparent); border-radius: 14px; padding: 10px 12px; }
+.st-ck.st-pub span { display: flex; flex-direction: column; gap: 3px; }
+.st-ck.st-pub small { color: var(--ink-2); font-size: 12.5px; line-height: 1.35; }
+.st-lbl.sub { text-transform: none; letter-spacing: 0; font-size: 13px; margin: 12px 0 4px; }

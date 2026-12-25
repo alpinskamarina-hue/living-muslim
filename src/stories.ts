@@ -1,5 +1,7 @@
 // Stories in circles: live 24 hours, seen only by the circles the author chose; replies go to the circle chat.
 // Server: supabase/stories.sql. Until it is run, storiesReady() is false and the strip stays as it was.
+// «Общий сторис» (25.12, supabase/stories-public.sql): a first tick sends it to everybody in Living Muslim (a sister's to sisters);
+// people outside my circles only give the quick answers. Until that SQL is run, pubReady() is false and nothing changes.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCloud, meRpc, meRpcProg, serverHas } from './cloud';
 import { picBlob, picUrl } from './pic';
@@ -26,8 +28,14 @@ export interface Story {
   in: string[];
   photo: boolean; seen: boolean; react: string | null; views: number | null;
   name: string; color: string; avatar: Record<string, string> | null; pic: string; gender: string;
+  /** in the common story (stories-public.sql) */
+  pub?: boolean;
+  /** mine only: taken out of the common one after a complaint, until it is checked */
+  pub_hidden?: boolean | null;
+  /** how many quick answers it has */
+  answers?: number;
 }
-export interface Viewer { uid: string; name: string; color: string; avatar: Record<string, string> | null; pic: string; react: string | null; at: string }
+export interface Viewer { uid: string; name: string; color: string; avatar: Record<string, string> | null; pic: string; react: string | null; at: string; /** from my circles (else a new person) */ circle?: boolean }
 
 /** Quick answers: no hearts or likes, only words of the deen. */
 export const STORY_REACTS = [
@@ -48,14 +56,29 @@ export function storiesReady(): Promise<boolean> {
   return readyP;
 }
 
+let pubP: Promise<boolean> | null = null;
+/** The common story is on the server (stories-public.sql). */
+export function pubReady(): Promise<boolean> {
+  if (!isCloud) return Promise.resolve(false);
+  pubP ??= serverHas('lm_story_unpub', { p_uid: null, p_token: null, p_id: 0 });
+  return pubP;
+}
+export function usePubReady() {
+  const [ok, setOk] = useState(false);
+  useEffect(() => { let on = true; pubReady().then((x) => { if (on) setOk(x); }); return () => { on = false; }; }, []);
+  return ok;
+}
+
 export interface StoriesApi {
   ready: boolean;
   list: Story[];
   reload: () => Promise<void>;
-  add: (kind: StoryKind, body: string, card: StoryCard, circles: string[], photo?: { blob: Blob; w: number; h: number; thumb: string; mime?: string }, up?: (f: number) => void) => Promise<string>;
+  add: (kind: StoryKind, body: string, card: StoryCard, circles: string[], photo?: { blob: Blob; w: number; h: number; thumb: string; mime?: string }, up?: (f: number) => void, pub?: boolean) => Promise<string>;
   seen: (id: number, react?: string) => void;
   viewers: (id: number) => Promise<Viewer[]>;
   remove: (id: number) => Promise<boolean>;
+  /** take my story out of the common one */
+  unpub: (id: number) => Promise<boolean>;
   report: (id: number, reason: string) => Promise<boolean>;
   photoUrl: (id: number) => Promise<string>;
 }
@@ -90,7 +113,9 @@ export function useStories(): StoriesApi {
     return () => { alive.current = false; clearTimeout(t); };
   }, [reload]);
 
-  const add: StoriesApi['add'] = async (kind, body, card, circles, photo, up) => {
+  const add: StoriesApi['add'] = async (kind, body, card0, circles, photo, up, pub) => {
+    // the server reads «also in the common story» from the card, so older phones and files keep working
+    const card = pub ? { ...card0, pub: true } : card0;
     try {
       if (kind === 'video' && photo && mediaFits(photo.blob) && (await mediaReady())) {
         const u = await mediaUp(photo.blob, up);
@@ -120,6 +145,12 @@ export function useStories(): StoriesApi {
     reload();
     return ok;
   };
+  const unpub = async (id: number) => {
+    const ok = await meRpc<boolean>('lm_story_unpub', { p_id: id }).catch(() => false);
+    if (ok) setList((l) => l.map((s) => (s.id === id ? { ...s, pub: false } : s)));
+    reload();
+    return ok;
+  };
   const report = async (id: number, reason: string) => meRpc<boolean>('lm_story_report', { p_id: id, p_reason: reason }).catch(() => false);
   const photoUrl = async (id: number) => {
     const c = photos.get(id);
@@ -137,21 +168,31 @@ export function useStories(): StoriesApi {
     photos.set(id, url);
     return url;
   };
-  return { ready, list, reload, add, seen, viewers, remove, report, photoUrl };
+  return { ready, list, reload, add, seen, viewers, remove, unpub, report, photoUrl };
 }
 
-/** Stories grouped by author: me first, then those with something new (newest first), then the rest. */
-export interface StoryGroup { uid: string; name: string; color: string; avatar: Record<string, string> | null; pic: string; stories: Story[]; unseen: boolean; last: number }
+/** Stories grouped by author: me first, then my circles (something new first), then the common story of others
+ * (new first, then fresh ones and those with more answers, as a small «Instagram» order). */
+export interface StoryGroup {
+  uid: string; name: string; color: string; avatar: Record<string, string> | null; pic: string; stories: Story[]; unseen: boolean; last: number;
+  /** we share a circle (green ring); else only the common story (gold ring) */
+  circle: boolean; answers: number;
+}
 export function groupStories(list: Story[], me: string | null): StoryGroup[] {
   const m = new Map<string, StoryGroup>();
   for (const s of list) {
-    const g = m.get(s.uid) ?? { uid: s.uid, name: s.name, color: s.color, avatar: s.avatar, pic: s.pic, stories: [], unseen: false, last: 0 };
+    const g = m.get(s.uid) ?? { uid: s.uid, name: s.name, color: s.color, avatar: s.avatar, pic: s.pic, stories: [], unseen: false, last: 0, circle: false, answers: 0 };
     g.stories.push(s);
     if (!s.seen) g.unseen = true;
+    if (s.in.length > 0) g.circle = true;
+    g.answers += s.answers ?? 0;
     g.last = Math.max(g.last, Date.parse(s.at));
     m.set(s.uid, g);
   }
-  return [...m.values()].sort((a, b) => (a.uid === me ? -1 : b.uid === me ? 1 : Number(b.unseen) - Number(a.unseen) || b.last - a.last));
+  // a fresh story counts most; each answer is worth about an hour
+  const score = (g: StoryGroup) => g.last / 3600000 + Math.min(g.answers, 24);
+  return [...m.values()].sort((a, b) => (a.uid === me ? -1 : b.uid === me ? 1
+    : Number(b.circle) - Number(a.circle) || Number(b.unseen) - Number(a.unseen) || (a.circle ? b.last - a.last : score(b) - score(a))));
 }
 
 /** Photos for a story: up to 1280 px, WebP or JPEG ~80%, and a tiny preview. */
