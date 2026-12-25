@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-25',
+    t: 'chat-long-voice-pins.sql (#432): голосовые до 20 минут и закреплённые сообщения в чатах, проверяю по функции lm_chat_pins. #443: «Пригласить друга» теперь внутри Профиля («Твои ссылки»), раньше соседняя кнопка уводила на страницу сайта и это выглядело как выход из аккаунта.',
+  },
+  {
     at: '2026-12-24',
     t: 'sisters-visible.sql (#428): сёстры тоже находятся по нику, проверяю по функции lm_opened_notice. dm-two-only.sql (#430): в личный чат нельзя позвать третьего человека. Там только служебные функции триггеров, поэтому по имени проверить, запущен ли файл, нельзя.',
   },

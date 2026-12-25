@@ -100,7 +100,7 @@ export const SQL_FNS = {
   ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', khadija: 'lm_kh_state', 'halal-hist': 'lm_halal_hist_list',
   halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', 'post-social': 'lm_soc_open', 'post-parts': 'lm_upost_file_open', 'nikah-app': 'lm_nikah_rooms', 'store-pay': 'lm_store_mine',
   // 24.12: сёстры тоже находятся по нику (#428).
-  'sisters-visible': 'lm_opened_notice',
+  'sisters-visible': 'lm_opened_notice', 'chat-long-voice-pins': 'lm_chat_pins',
   // 21.12: руки, связи, журнал запусков и доверие помощников Штаба (#371–#376).
   'safir-groups': 'lm_safir_grp_state', 'team-hands': 'lm_team_hands', 'team-links': 'lm_bashir_week', 'team-runs': 'lm_runs_get', 'team-trust': 'lm_team_acts_recent',
   // 15.12: Амин сам закрывает карточки, писатель Сафира.
