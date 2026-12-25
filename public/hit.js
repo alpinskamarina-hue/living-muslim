@@ -13,20 +13,35 @@
     // An article without a mark: its own address is the mark (blog:slug, blog:en/slug), so «Источники и сервисы» shows which article works.
     if (!utm && page === 'blog') { var a = /^\/(en\/)?blog\/([\w-]+)\/?$/.exec(location.pathname); if (a) utm = ('blog:' + (a[1] || '') + a[2]).slice(0, 60); }
     var w = Math.min(screen.width, screen.height), device = w < 600 ? 'mobile' : w < 1000 ? 'tablet' : 'desktop';
-    var sent = false, timer = null, EV = ['scroll', 'pointerdown', 'keydown', 'touchstart'];
-    var send = function () {
-      if (sent) return;
-      sent = true; clearTimeout(timer);
-      EV.forEach(function (e) { window.removeEventListener(e, send, true); });
-      document.removeEventListener('visibilitychange', vis);
-      var body = JSON.stringify({ vid: vid, page: page, ref: ref, utm: utm, device: device, lang: (navigator.language || '').slice(0, 2),
-        wd: navigator.webdriver === true ? 1 : 0, me: ls.getItem('lm.notrack') === '1' ? 1 : 0 });
+    var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    // TOUCH: only a person does it (a robot's window.scrollTo gives «scroll» alone). A touch after the visit was sent
+    // goes as a second short message («up»), so the reports can tell people from pages that were only opened.
+    var sent = false, touched = false, timer = null, TOUCH = ['pointerdown', 'keydown', 'touchstart', 'wheel'];
+    var post = function (up) {
+      var body = JSON.stringify({ vid: vid, page: page, ref: ref, utm: utm, device: device, lang: (navigator.language || '').slice(0, 2), tz: tz.slice(0, 40),
+        act: touched ? 1 : 0, up: up ? 1 : 0, wd: navigator.webdriver === true ? 1 : 0, me: ls.getItem('lm.notrack') === '1' ? 1 : 0 });
       if (navigator.sendBeacon) navigator.sendBeacon('/api/hit', new Blob([body], { type: 'application/json' }));
       else fetch('/api/hit', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
     };
+    var send = function () {
+      if (sent) return;
+      sent = true; clearTimeout(timer);
+      window.removeEventListener('scroll', scrolled, true);
+      document.removeEventListener('visibilitychange', vis);
+      post(false);
+    };
+    var touch = function (e) {
+      if (touched || e.isTrusted === false) return;
+      touched = true;
+      TOUCH.forEach(function (n) { window.removeEventListener(n, touch, true); });
+      if (sent) post(true); else send();
+    };
+    // A finger or a wheel comes a moment before «scroll», so a person's scroll is already sent as a touch.
+    var scrolled = function () { setTimeout(send, 50); };
     var arm = function () { if (!timer && document.visibilityState === 'visible') timer = setTimeout(send, 4000); };
     var vis = function () { if (document.visibilityState === 'visible') arm(); else { clearTimeout(timer); timer = null; } };
-    EV.forEach(function (e) { window.addEventListener(e, send, { capture: true, passive: true }); });
+    TOUCH.forEach(function (n) { window.addEventListener(n, touch, { capture: true, passive: true }); });
+    window.addEventListener('scroll', scrolled, { capture: true, passive: true });
     document.addEventListener('visibilitychange', vis);
     arm();
   } catch (e) {}

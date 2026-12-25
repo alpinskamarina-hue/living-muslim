@@ -19,8 +19,12 @@ export interface Stats {
   from: string; days: number; ccs: string[] | null; super: boolean; mine: string[] | null;
   visitors: number; visitors_prev: number; app: number; new_visitors: number; returning: number; active7: number;
   accounts: number | null; accounts_prev: number | null; accounts_total: number | null; mails: number | null; guests_total: number | null; news_total: number | null;
-  series: { d: string; v: number; s: number | null }[];
-  countries: KN[]; cities: KN[]; refs: KN[]; devices: KN[]; langs: KN[]; sections: KN[]; services: KN[];
+  series: { d: string; v: number; l?: number; s: number | null }[];
+  // supabase/visits-live.sql (25.12.2026): living people, what was set aside, countries by the phone's clock.
+  live?: number; live_prev?: number; accounts_ok?: number | null;
+  bots?: { n: number; why: KN[]; places: KN[] };
+  tz?: { n: number; vpn: number; rows: { k: string; n: number; i: number }[] };
+  countries: (KN & { l?: number })[]; cities: KN[]; refs: KN[]; devices: KN[]; langs: KN[]; sections: KN[]; services: KN[];
 }
 export const hqStats = (days: number, cc: string | null) => rpc<Stats>('lm_hq_stats', { p_days: days, p_cc: cc });
 

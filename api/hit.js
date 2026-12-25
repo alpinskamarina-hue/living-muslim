@@ -3,6 +3,7 @@
 import { halalImage, halalPage } from './_halal.js';
 import { posterPrint, svcImage, svcManifest, svcPage, metalPrices } from './_svc.js';
 import { newsPage } from './_news.js';
+import { tzCountry } from './_tz.js';
 import { blogReviewLive, rashidBlogTasks } from './_rashid_tasks.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -14,6 +15,8 @@ const PROD = /^(www\.)?living-muslim\.(app|vercel\.app)$/;
 // Towns that are mostly data centres (Amazon, Google, Microsoft, Meta): a visit from there is almost always a robot.
 const DC = new Set(['ashburn', 'boardman', 'council bluffs', 'the dalles', 'prineville', 'moses lake', 'luleå', 'lulea',
   'middenmeer', 'eemshaven', 'saint-ghislain', 'hamina', 'clonee']);
+// Data centres of Facebook in towns where people live too: only a visit from Facebook without a touch is its link check.
+const FB = new Set(['forest city', 'fort worth', 'altoona', 'springfield', 'gallatin']);
 
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
@@ -87,7 +90,8 @@ export default async function handler(req, res) {
   try { city = decodeURIComponent(str(req.headers['x-vercel-ip-city'], 120)); } catch { /* keep empty */ }
   const host = str(req.headers['x-forwarded-host'] || req.headers.host, 80).toLowerCase();
   // Real visitors go to `visits`; the rest is kept apart with the reason (supabase/visits-clean.sql).
-  const why = !PROD.test(host) ? 'test' : b.wd ? 'robot' : b.me ? 'me' : DC.has(city.toLowerCase()) ? 'dc' : '';
+  const why = !PROD.test(host) ? 'test' : b.wd ? 'robot' : b.me ? 'me' : DC.has(city.toLowerCase()) ? 'dc'
+    : !b.act && req.headers['x-vercel-ip-country'] === 'US' && FB.has(city.toLowerCase()) && /(^|\.)facebook\.com$/.test(str(b.ref, 80)) ? 'fb' : '';
   const args = {
     p_vid: str(b.vid, 40), p_page: str(b.page, 20), p_ref: str(b.ref, 80), p_utm: str(b.utm, 60),
     p_country: str(req.headers['x-vercel-ip-country'], 2), p_city: city.slice(0, 60),
@@ -95,9 +99,10 @@ export default async function handler(req, res) {
   };
   const rpc = (fn, body) => fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   try {
-    const r = await rpc('lm_hit2', { ...args, p_host: host, p_why: why });
-    // Before visits-clean.sql is run the new function is missing: count real visitors the old way.
-    if (!r.ok && !why) await rpc('lm_hit', args);
+    const r = await rpc('lm_hit3', { p: { vid: args.p_vid, page: args.p_page, ref: args.p_ref, utm: args.p_utm, country: args.p_country, city: args.p_city,
+      device: args.p_device, lang: args.p_lang, host, why, act: !!b.act, up: !!b.up, tzc: tzCountry(b.tz) } });
+    // Before visits-live.sql is run the new function is missing: count the old way (it knows no «touched after all»).
+    if (r.status === 404 && !b.up) await rpc('lm_hit2', { ...args, p_host: host, p_why: why });
   } catch { /* counting must never break the page */ }
   res.status(204).end();
 }

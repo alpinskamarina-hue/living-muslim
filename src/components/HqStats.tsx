@@ -40,6 +40,60 @@ function Bars({ rows, name, tone = '' }: { rows: KN[]; name: (k: string) => stri
   ))}</div>;
 }
 
+const abs = (n: number | null | undefined) => (n == null ? 0 : n < 0 ? 4 : n);
+const Legend = () => <p className="tiny hqx-st-leg"><i className="hqx-lv" />живые <i className="hqx-gl" />просто открыли страницу</p>;
+
+/** Living people and, paler, those who only opened a page. The number at the end = living. */
+function Duo({ rows }: { rows: (KN & { l?: number })[] }) {
+  if (!rows.length) return <p className="tiny">Пока нет данных.</p>;
+  const max = Math.max(1, ...rows.map((r) => abs(r.n)));
+  return <div className="hqx-st-bars">{rows.map((r) => (
+    <div key={r.k} className="hqx-st-hb"><span>{ccName(r.k)}</span><i className="duo"><b className="hqx-lv" style={{ width: `${(abs(r.l) / max) * 100}%` }} /><b className="hqx-gl" style={{ width: `${(Math.max(0, abs(r.n) - abs(r.l)) / max) * 100}%` }} /></i><em>{n0(r.l)}</em></div>
+  ))}</div>;
+}
+
+const WHY: Record<string, [string, string]> = {
+  wave: ['Пачки одинаковых заходов', 'Несколько заходов в одну минуту из разных городов: одна страница, один и тот же вид браузера, никаких нажатий.'],
+  fb: ['Серверы Facebook', 'Проверяют наши ссылки, когда мы публикуем пост.'],
+  dc: ['Другие серверы', 'Города, где стоят дата-центры Amazon, Google, Microsoft.'],
+  robot: ['Автоматический браузер', 'Программа сама сообщила, что это не человек. Сюда же попадают наши проверки.'],
+  me: ['Твой телефон', 'Чтобы ты не считался посетителем.'],
+  test: ['Тестовые ссылки', 'Заходы на ссылки, где мы проверяем новое.'],
+};
+const Back = ({ t, back }: { t: string; back: () => void }) => <button type="button" className="hqx-st-back" onClick={back}>‹ {t}</button>;
+
+/** «Не люди»: what is not in the reports and why (visits_other). */
+function Bots({ d, back }: { d: Stats; back: () => void }) {
+  const b = d.bots!;
+  return <>
+    <Back t="Не люди" back={back} />
+    <div className="hqx-note">{b.n ? <><b>Не вошли в отчёты: {n0(b.n)}.</b> Ничего не удалено. Если отсеянный браузер коснётся страницы или вернётся в другой день, он сам вернётся в отчёты.</> : 'За этот срок никого не отсеяли.'}</div>
+    {b.why.map((r) => { const [t, x] = WHY[r.k] ?? [r.k, '']; return <div key={r.k} className="hqx-st-card"><div className="hqx-st-row"><b>{t}</b><em>{n0(r.n)}</em></div>{x && <p className="tiny">{x}</p>}</div>; })}
+    {b.places.length > 0 && <section className="hqx-st-card"><b>Откуда чаще всего</b><Bars rows={b.places} name={(k) => { const m = /^(.*), ([A-Z]{2})$/.exec(k); return m ? `${flag(m[2])} ${m[1]}` : k; }} tone="hqx-gl" /></section>}
+  </>;
+}
+
+/** «Страны»: by the network (a VPN shows its own country) and by the phone's clock. */
+function Countries({ d, back }: { d: Stats; back: () => void }) {
+  const [by, setBy] = useState<'net' | 'tz'>('net');
+  const z = d.tz;
+  return <>
+    <Back t="Страны" back={back} />
+    <div className="hqx-fn-seg hqx-st-seg">
+      <button type="button" aria-pressed={by === 'net'} onClick={() => setBy('net')}>По интернету</button>
+      <button type="button" aria-pressed={by === 'tz'} onClick={() => setBy('tz')}>По часам телефона</button>
+    </div>
+    {by === 'net' ? <section className="hqx-st-card"><Duo rows={d.countries} /><Legend /></section> : <>
+      <div className="hqx-note"><b>Зачем два вида.</b> Интернет показывает страну VPN, а часы телефона обычно показывают, где человек живёт.</div>
+      {!z || !z.n ? <p className="tiny">Пока нет данных: часы телефонов сохраняются с 25 декабря 2026.</p> : <>
+        {z.rows.map((r) => <div key={r.k} className="hqx-st-card"><div className="hqx-st-row"><b>{ccName(r.k)}<small>{r.i === r.n ? 'по интернету столько же' : `по интернету: ${n0(r.i)}`}</small></b><em>{n0(r.n)}</em></div></div>)}
+        <div className="hqx-st-card"><div className="hqx-st-row"><b>Похоже на VPN или поездку<small>страна и часы не совпали</small></b><em>{n0(z.vpn)}</em></div></div>
+        <p className="tiny">Здесь живые люди, у которых известны часы телефона: {n0(z.n)}. За дни до 25 декабря 2026 их нет.</p>
+      </>}
+    </>}
+  </>;
+}
+
 /** The super-admin has two screens here: the overview and «Источники и сервисы» (23.12.2026). */
 export function HqStats({ sup, mine }: { sup: boolean; mine?: string[] }) {
   const [tab, setTab] = useState<'all' | 'way'>(() => (new URLSearchParams(location.search).get('t') === 'way' ? 'way' : 'all'));
@@ -59,6 +113,8 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
   const [d, setD] = useState<Stats | null>(null);
   const [err, setErr] = useState('');
   const [more, setMore] = useState<'' | 'sec' | 'svc'>('');
+  const [sub, setSub] = useState<'' | 'bots' | 'cc'>('');
+  const open = (x: '' | 'bots' | 'cc') => { setSub(x); window.scrollTo({ top: 0 }); };
   useEffect(() => {
     let live = true;
     setErr('');
@@ -68,9 +124,10 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
   }, [days, cc]);
 
   const own = mine && mine.length ? mine : null;
+  const live = d?.live != null; // before visits-live.sql is run the old numbers are shown
   const ccList = own ?? (d?.countries ?? []).map((x) => x.k).filter((k) => /^[A-Z]{2}$/.test(k)).slice(0, 8);
   const all = d && !d.ccs;
-  const peak = d ? Math.max(1, ...d.series.map((x) => Math.max(x.v < 0 ? 4 : x.v, (x.s ?? 0) * 3))) : 1;
+  const peak = d ? Math.max(1, ...d.series.map((x) => Math.max(x.v < 0 ? 4 : x.v, live ? 0 : (x.s ?? 0) * 3))) : 1;
   const ret = d && d.visitors > 0 && d.returning >= 0 ? Math.round((d.returning / d.visitors) * 100) : null;
   const wd = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString('ru-RU', d && d.days > 7 ? { day: 'numeric', month: 'numeric' } : { weekday: 'short' });
 
@@ -86,25 +143,34 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
         {(own && own.length < 2 ? [] : ccList).map((k) => <button type="button" key={k} className={`hqx-chip${cc === k ? ' on' : ''}`} onClick={() => setCc(k)}>{ccName(k)}</button>)}
       </div>
       {err && <p className="hqx-note">{err}</p>}
-      {!d ? (!err && <p className="tiny">Загружаю цифры…</p>) : <>
+      {d && sub === 'bots' && d.bots ? <Bots d={d} back={() => open('')} /> : d && sub === 'cc' ? <Countries d={d} back={() => open('')} /> : !d ? (!err && <p className="tiny">Загружаю цифры…</p>) : <>
+        {live && <div className="hqx-st-hero"><span>Живые люди</span><b>{n0(d.live)}</b><small>открыли приложение, вернулись в другой день или что-то нажали</small><Delta a={d.live!} b={d.live_prev ?? null} /></div>}
         <div className="hqx-st-tiles">
-          <div className="hqx-st-tile"><span>Посетители</span><b>{n0(d.visitors)}</b><Delta a={d.visitors} b={d.visitors_prev} /></div>
-          {all ? <div className="hqx-st-tile"><span>Новые регистрации</span><b>{n0(d.accounts)}</b><Delta a={d.accounts} b={d.accounts_prev} /></div>
+          {live ? <>
+            <div className="hqx-st-tile"><span>Просто открыли</span><b>{d.visitors < 0 || d.live! < 0 ? '—' : n0(d.visitors - d.live!)}</b><small>посмотрели страницу и ушли</small></div>
+            <button type="button" className="hqx-st-tile go" onClick={() => open('bots')}><span>Не люди</span><b>{n0(d.bots?.n)}</b><small>роботы, в отчёты не входят</small></button>
+          </> : <div className="hqx-st-tile"><span>Посетители</span><b>{n0(d.visitors)}</b><Delta a={d.visitors} b={d.visitors_prev} /></div>}
+          {all ? <div className="hqx-st-tile"><span>Новые аккаунты</span><b>{n0(d.accounts)}</b>{d.accounts_ok != null && <small>с подтверждённой почтой: {n0(d.accounts_ok)}</small>}<Delta a={d.accounts} b={d.accounts_prev} /></div>
             : <div className="hqx-st-tile"><span>Новые посетители</span><b>{n0(d.new_visitors)}</b><small>впервые за всё время</small></div>}
-          <div className="hqx-st-tile"><span>Открывали приложение за 7 дней</span><b>{n0(d.active7)}</b>{all && d.accounts_total != null && <small>аккаунтов всего: {n0(d.accounts_total)}</small>}</div>
-          <div className="hqx-st-tile"><span>Приходили больше одного дня</span><b>{ret == null ? n0(d.returning) : `${ret}%`}</b><small>{n0(d.returning)} из {n0(d.visitors)}</small></div>
+          {!live && <div className="hqx-st-tile"><span>Открывали приложение за 7 дней</span><b>{n0(d.active7)}</b>{all && d.accounts_total != null && <small>аккаунтов всего: {n0(d.accounts_total)}</small>}</div>}
+          <div className="hqx-st-tile"><span>Вернулись</span><b>{n0(d.returning)}</b><small>приходили больше одного дня{ret == null ? '' : `, ${ret}% посетителей`}</small></div>
         </div>
 
         <div className="hqx-st-card">
-          <b>{all ? 'Посетители и регистрации по дням' : 'Посетители по дням'}</b>
-          <div className="hqx-st-chart">{d.series.map((x) => (
+          <b>{live ? 'По дням' : all ? 'Посетители и регистрации по дням' : 'Посетители по дням'}</b>
+          <div className="hqx-st-chart">{d.series.map((x) => live ? (
+            <div key={x.d} className="st" title={`${x.d}: живых ${n0(x.l)} из ${n0(x.v)}${x.s != null ? ` · регистраций ${x.s}` : ''}`}>
+              <i className="hqx-gl" style={{ height: `${(Math.max(0, abs(x.v) - abs(x.l)) / peak) * 100}%` }} />
+              <i className="hqx-lv" style={{ height: `${(abs(x.l) / peak) * 100}%` }} />
+            </div>
+          ) : (
             <div key={x.d} title={`${x.d}: ${n0(x.v)}${x.s != null ? ` · регистраций ${x.s}` : ''}`}>
               <i style={{ height: `${((x.v < 0 ? 4 : x.v) / peak) * 100}%` }} />
               {all && <i className="g" style={{ height: `${(((x.s ?? 0) * 3) / peak) * 100}%` }} />}
             </div>
           ))}</div>
           {d.series.length <= 14 && <div className="hqx-st-lbl">{d.series.map((x) => <span key={x.d}>{wd(x.d)}</span>)}</div>}
-          <p className="tiny">{all ? '■ синий — посетители, ■ золотой — регистрации (×3, чтобы было видно). ' : ''}Роботы уже отфильтрованы.</p>
+          {live ? <Legend /> : <p className="tiny">{all ? '■ синий — посетители, ■ золотой — регистрации (×3, чтобы было видно). ' : ''}Роботы уже отфильтрованы.</p>}
         </div>
 
         <div className="hqx-st-card">
@@ -121,7 +187,8 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
         {all && <StepsCard days={Math.max(days, 7)} />}
 
         <div className="hqx-st-grid">
-          <section className="hqx-st-card"><b>{d.ccs ? 'Города' : 'Страны'}</b>{d.ccs ? <Bars rows={d.cities} name={(k) => k} /> : <Bars rows={d.countries} name={ccName} />}</section>
+          <section className="hqx-st-card"><b>{d.ccs ? 'Города' : 'Страны'}</b>{d.ccs ? <Bars rows={d.cities} name={(k) => k} /> : live ? <><Duo rows={d.countries.slice(0, 10)} /><Legend /></> : <Bars rows={d.countries} name={ccName} />}
+            {live && !d.ccs && <button type="button" className="hqx-st-more" onClick={() => open('cc')}>Все страны и VPN ›</button>}</section>
           <section className="hqx-st-card"><b>Откуда пришли</b><Bars rows={d.refs} name={refName} tone="g" /></section>
           <section className="hqx-st-card"><b>Разделы приложения</b><Bars rows={d.sections.slice(0, 10)} name={(k) => secInfo(k).t} tone="v" /></section>
           <section className="hqx-st-card"><b>Сервисы (отдельные страницы)</b><Bars rows={d.services.slice(0, 10)} name={(k) => SVC[k] ?? secInfo(k).t} tone="v" /></section>

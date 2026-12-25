@@ -29,7 +29,7 @@ interface Stats {
   errors?: Record<string, string>;
 }
 
-const WHY: Record<string, string> = { robot: '🤖 Роботы (автоматические браузеры)', dc: '🏭 Дата-центры (почти всегда роботы)', test: '🧪 Тестовые ссылки', me: '🙋 Твой телефон' };
+const WHY: Record<string, string> = { robot: '🤖 Роботы (автоматические браузеры)', dc: '🏭 Дата-центры (почти всегда роботы)', test: '🧪 Тестовые ссылки', me: '🙋 Твой телефон', wave: '🌊 Пачки одинаковых заходов', fb: '📘 Серверы Facebook' };
 interface Other { why: KN[]; places: KN[] }
 
 const REF: [RegExp, string][] = [
