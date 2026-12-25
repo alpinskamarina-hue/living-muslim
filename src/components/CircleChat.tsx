@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Ic, IcT, Rx } from './LIcon';
 import { FounderMark } from './FounderBadge';
 import { isVideo } from '../chatVideo';
+import { shrinkStop, warmVideo } from '../media';
 import { FILE_MAX, callsAi, trReady, type ChatApi, type Msg, type MsgRef, type ReadState } from '../chat';
 import { aiName } from '../assistant';
 import { placeOf } from '../plansCloud';
@@ -562,11 +563,16 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     if (cam) el.setAttribute('capture', 'environment'); else el.removeAttribute('capture');
     el.click();
   };
+  const dropFile = () => { if (file) shrinkStop(file); setFile(null); };
+  const waiting = useRef<File | null>(null); waiting.current = file;
+  useEffect(() => () => { if (waiting.current) shrinkStop(waiting.current); }, []);
   const pickFile = (f: File | undefined) => {
     if (!f) return;
+    if (file) shrinkStop(file);
     const pic = /^image\//.test(f.type);
     if (!pic && !isVideo(f) && f.size > FILE_MAX) { flash(_t("Файл больше 5 МБ. Отправь ссылку на него")); return; }
     setFile(f);
+    if (isVideo(f)) void warmVideo(f, FILE_MAX); // gets smaller and goes up while the words are being written
     setTimeout(() => ta.current?.focus(), 50);
   };
   const sendFile = async () => {
@@ -1037,7 +1043,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             {file && (
               <div className="cc-reply cc-pick">
                 <span><b><IcT t={/^image\//.test(file.type) ? _t("📷 Фото") : isVideo(file) ? _t("🎬 Видео") : `${iconOf(file.name)} ${_t("Файл")}`} /></b>{file.name} · {sizeOf(file.size)}</span>
-                <button type="button" aria-label={_t("Убрать файл")} onClick={() => setFile(null)}><Ic e="✕" /></button>
+                <button type="button" aria-label={_t("Убрать файл")} onClick={dropFile}><Ic e="✕" /></button>
               </div>
             )}
             {chat.ai.ready && chat.ai.on && !topic && /(^|\s)@[^\s@]{0,12}$/.test(text) && (
@@ -1120,7 +1126,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
         <div className="cc-view" onClick={closeView}>
           {film ? <video src={view} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} /> : <img src={view} alt="" />}
           <div className="cc-view-bar" onClick={(e) => e.stopPropagation()}>
-            <a href={view} download={film || 'photo'}>{_t("Скачать")}</a>
+            <a href={film && /^http/.test(view) ? `${view}&download=${encodeURIComponent(film)}` : view} download={film || 'photo'}>{_t("Скачать")}</a>
             <button type="button" onClick={closeView}>{_t("Закрыть")}</button>
           </div>
         </div>

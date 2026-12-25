@@ -6,7 +6,7 @@ import { picUrl } from './pic';
 const AUDIO = 64_000; // bits per second
 
 /** The video ready to send in at most `max` bytes, or why not: 'long', 'novideo' (this phone cannot read or shrink it), 'cancel'. */
-export async function shrink(f: File, max: number, onProg?: (x: number) => void, signal?: AbortSignal): Promise<ChatVideo | 'long' | 'novideo' | 'cancel'> {
+export async function shrink(f: File, max: number, onProg?: (x: number) => void, signal?: AbortSignal, secs = CHAT_VIDEO_SEC): Promise<ChatVideo | 'long' | 'novideo' | 'cancel'> {
   const input = new Input({ source: new BlobSource(f), formats: [MP4, QTFF, WEBM, MATROSKA] });
   const off = () => !!signal?.aborted;
   try {
@@ -14,7 +14,7 @@ export async function shrink(f: File, max: number, onProg?: (x: number) => void,
     if (!v) return 'novideo';
     const sound = await input.getPrimaryAudioTrack();
     const sec = await input.computeDuration();
-    if (sec > CHAT_VIDEO_SEC + 1) return 'long';
+    if (sec > secs + 1) return 'long';
     const w0 = await v.getDisplayWidth(), h0 = await v.getDisplayHeight();
     const codec = (await v.getCodec());
     const thumb = await preview(v).catch(() => '');
@@ -50,7 +50,7 @@ export async function shrink(f: File, max: number, onProg?: (x: number) => void,
       } finally { signal?.removeEventListener('abort', stop); }
       if (off()) return 'cancel';
       const buf = target.buffer;
-      if (buf && buf.byteLength <= max) return { blob: new Blob([buf], { type: 'video/mp4' }), name: `${f.name.replace(/\.[^.]+$/, '') || 'video'}.mp4`, thumb, w, h };
+      if (buf && buf.byteLength <= max) return { blob: new Blob([buf], { type: 'video/mp4' }), name: `${f.name.replace(/\.[^.]+$/, '') || 'video'}.mp4`, thumb, w, h, sec };
       if (buf && !copy) room *= (max / buf.byteLength) * 0.9; // the encoder went over: ask for less
     }
     return 'novideo';

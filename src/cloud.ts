@@ -10,6 +10,8 @@ import { snapDrop, snapGet, snapPut, snapReady } from './snap';
 
 const URL_ = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+/** The file storage of the same Supabase project (src/media.ts). */
+export const STORE = { url: `${URL_}/storage/v1`, headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } };
 const LS = 'lm.cloud';
 const POLL_MS = 8000;
 

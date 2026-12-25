@@ -50,7 +50,7 @@ function Film({ f }: { f: PostFile }) {
     if (x) setU(x); else failed();
   };
   const ratio = { aspectRatio: `${f.w && f.h ? Math.max(0.8, Math.min(1.9, f.w / f.h)) : 1.6}` };
-  if (u) return <video className="soc-film" style={ratio} src={u} controls autoPlay playsInline />;
+  if (u) return <video className="soc-film" style={ratio} src={u} poster={f.thumb} controls autoPlay playsInline onError={() => { setU(''); failed(); }} />;
   return (
     <button type="button" className="soc-film" style={ratio} aria-label={_t("Смотреть видео")} onClick={() => void play()}>
       {f.thumb && <img src={f.thumb} alt="" />}

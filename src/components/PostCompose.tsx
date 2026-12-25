@@ -1,5 +1,6 @@
 // «Новый пост» with attachments (24.12.2026, Ильгиз; supabase/post-social.sql): up to 10 photos, a video up to a minute,
-// a voice message up to 3 minutes, documents, a link with a picture, a poll. Files go up on «Опубликовать», one by one;
+// a voice message up to 3 minutes, documents, a link with a picture, a poll. Files go up on «Опубликовать», one by one
+// (a video as soon as it is chosen, src/media.ts);
 // what is already up is not sent again when the connection breaks.
 import { useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
@@ -11,6 +12,7 @@ import { shrinkPhoto } from '../posts';
 import { b64Blob } from '../picCache';
 import { picUrl } from '../pic';
 import { CHAT_VIDEO_SEC, isVideo, shrinkVideo } from '../chatVideo';
+import { mediaDrop, mediaFits, mediaReady, mediaUp } from '../media';
 import { fileUp, linkCard, upostNew, type FileKind, type PostLink } from '../social';
 import { useLayer } from '../layer';
 import { useRecorder } from './CircleChat';
@@ -67,15 +69,17 @@ export function PostCompose({ photoFirst, sister, onClose, onDone }: { photoFirs
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState<{ f: number; t: string } | null>(null);
   const [prep, setPrep] = useState<number | null>(null);
+  const [early, setEarly] = useState<{ blob: Blob; f: number } | null>(null); // the video goes up while the post is being written
   const [msg, setMsg] = useState('');
   const photoIn = useRef<HTMLInputElement>(null), videoIn = useRef<HTMLInputElement>(null), docIn = useRef<HTMLInputElement>(null);
   const cancel = useRef<AbortController | null>(null);
   useEffect(() => { if (photoFirst) setTimeout(() => photoIn.current?.click(), 150); return () => cancel.current?.abort(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const live = useRef(atts); live.current = atts;
-  useEffect(() => () => live.current.forEach((a) => URL.revokeObjectURL(a.url)), []);
+  const sending = useRef(false); sending.current = busy;
+  useEffect(() => () => live.current.forEach((a) => { URL.revokeObjectURL(a.url); if (a.kind === 'video' && !sending.current) mediaDrop(a.blob); }), []);
   const of = (k: FileKind) => atts.filter((a) => a.kind === k);
   const add = (a: Omit<Att, 'key'>) => setAtts((l) => [...l, { ...a, key: ++keys }]);
-  const drop = (key: number) => setAtts((l) => l.filter((a) => a.key !== key));
+  const drop = (key: number) => { atts.forEach((a) => { if (a.key === key && a.kind === 'video') mediaDrop(a.blob); }); setAtts((l) => l.filter((a) => a.key !== key)); };
   const recorder = useRecorder((blob, sec, bars) => add({ kind: 'voice', blob, name: '', url: URL.createObjectURL(blob), sec: Math.round(sec), bars }), 180);
 
   const addPhotos = async (fs: File[]) => {
@@ -101,7 +105,12 @@ export function PostCompose({ photoFirst, sister, onClose, onDone }: { photoFirs
     else { blob = v.blob; name = v.name; w = v.w; h = v.h; thumb = v.thumb; }
     const url = URL.createObjectURL(blob), s = await still(url);
     if (s.sec && s.sec > CHAT_VIDEO_SEC + 2) { URL.revokeObjectURL(url); setMsg(_t("Видео длиннее минуты. Обрежь его в галерее и отправь снова")); return; }
+    if (ac.signal.aborted) { URL.revokeObjectURL(url); return; }
     add({ kind: 'video', blob, name, url, w, h, thumb: s.thumb || thumb, sec: s.sec });
+    if (cloudMe() && mediaFits(blob) && (await mediaReady()) && live.current.some((a) => a.blob === blob)) {
+      await mediaUp(blob, (f) => setEarly({ blob, f }));
+      setEarly((e) => (e?.blob === blob ? null : e));
+    }
   };
   const addDoc = (f: File) => {
     const mime = DOCS[(/\.([a-z]+)$/i.exec(f.name)?.[1] ?? '').toLowerCase()];
@@ -182,7 +191,7 @@ export function PostCompose({ photoFirst, sister, onClose, onDone }: { photoFirs
           </div>
         )}
         {prep != null && <ProgBar frac={prep} left={_t("уменьшаю видео")} />}
-        {of('video').map((a) => <div key={a.key} className="soc-att"><video src={a.url} controls playsInline preload="metadata" />{x(_t("Убрать видео"), () => drop(a.key))}</div>)}
+        {of('video').map((a) => <div key={a.key} className="soc-att"><video src={a.url} controls playsInline preload="metadata" />{x(_t("Убрать видео"), () => drop(a.key))}{!up && early?.blob === a.blob && <ProgBar frac={early.f} left={_t("видео уже отправляется, пиши дальше")} />}</div>)}
         {recorder.rec && (
           <div className="soc-rec"><i className="cc-dot" /><b>{clock(recorder.sec)}</b><small>{_t("до 3 минут")}</small>
             <button type="button" onClick={() => recorder.stop(true)}>{_t("Отменить")}</button>

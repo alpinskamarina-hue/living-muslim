@@ -20,6 +20,24 @@ async function rpc(fn, args) {
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
+/** A video from the file storage (supabase/video-storage.sql). Null when it is not there. */
+async function stored(path) {
+  const h = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
+  const r = await fetch(`${SB}/storage/v1/object/sign/media/${path}`, { method: 'POST', headers: h, body: JSON.stringify({ expiresIn: 300 }), signal: AbortSignal.timeout(15000) });
+  const u = r.ok ? (await r.json())?.signedURL : '';
+  if (!u) return null;
+  const f = await fetch(`${SB}/storage/v1${u}`, { signal: AbortSignal.timeout(30000) });
+  return f.ok ? Buffer.from(await f.arrayBuffer()) : null;
+}
+/** Removes from the storage the videos whose post, story or message is gone, and abandoned uploads. Every minute, api/push-tick.js. */
+export async function mediaClean(secret) {
+  const l = await rpc('lm_media_dead', { p_secret: secret }).catch((e) => { if (/ 404$/.test(e.message)) return null; throw e; });
+  if (!l) return 'no sql';
+  if (!l.length) return 'none';
+  const r = await fetch(`${SB}/storage/v1/object/media`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: l }), signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`storage delete ${r.status}`);
+  return `${(await r.json()).length} of ${l.length} removed`;
+}
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 const SYSTEM = `You are Мухтасиб, the moderator of Living Muslim, an app for Muslims (habits, prayer, circles of friends).
@@ -85,6 +103,7 @@ async function fileParts(secret, f) {
   const lost = [{ type: 'text', text: `The attachment «${clip(f.name, 80) || f.kind}» (${f.kind}) could not be read.` }];
   const d = await rpc('lm_soc_file', { p_secret: secret, p_id: f.id });
   if (!d) return lost;
+  if (d.path) { const v = await stored(d.path); if (!v) return lost; return f.kind === 'video' ? (await videoParts(v)) ?? lost : lost; }
   if (d.parts) { // a big file is kept in parts (supabase/post-parts.sql)
     const bits = [];
     for (let i = 0; i < d.parts; i++) { const b = await rpc('lm_soc_file_part', { p_secret: secret, p_id: f.id, p_n: i }); if (!b) return lost; bits.push(Buffer.from(b, 'base64')); }
