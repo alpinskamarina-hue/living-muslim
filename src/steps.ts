@@ -208,8 +208,10 @@ export const nudgeStats = (days: number) => rpc<NudgeStats | null>('lm_nudge_sta
 
 /** «Ник для Круга»: how many phones were offered a nick and took one, by place (owner only; supabase/usage.sql, section 'nick'). */
 export const NICK_PLACES: [string, string][] = [['onb', 'в знакомстве'], ['circle', 'при входе в Круг'], ['nudge', 'после напоминания'], ['line', 'перед постом, кругом, личкой']];
-export async function nickPlaces(days: number): Promise<Record<string, number> | null> {
-  const r = await rpc<{ acts: { k: string; u: number }[] | null } | null>('lm_admin_section', { p_sec: 'nick', p_days: days }).catch(() => null);
+export const nickPlaces = (days: number) => sectionActs('nick', days);
+/** Phones per action of one section of the counter (owner only). */
+export async function sectionActs(sec: string, days: number): Promise<Record<string, number> | null> {
+  const r = await rpc<{ acts: { k: string; u: number }[] | null } | null>('lm_admin_section', { p_sec: sec, p_days: days }).catch(() => null);
   return r ? Object.fromEntries((r.acts ?? []).map((a) => [a.k, a.u])) : null;
 }
 

@@ -700,7 +700,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const toggleChatPush = async () => {
     const r = state.settings.reminders;
     if (chatPushOn) { update((s) => ({ ...s, settings: { ...s.settings, reminders: { ...(s.settings.reminders ?? DEFAULT_PREFS), chat: false } } })); flash(_t("Уведомления о сообщениях выключены")); return; }
-    const next = { ...(r ?? { ...DEFAULT_PREFS, prayers: [] }), on: true, chat: true };
+    const next = { ...(r ?? { ...DEFAULT_PREFS, prayers: [], tips: false, back: false, friday: false, since: new Date().toISOString() }), on: true, chat: true };
     if (!r?.on || !(await currentSubscription())) {
       const err = await enablePush(state.settings, next);
       if (err) { flash(err === 'ios-install' ? _t("На iPhone сначала добавь приложение на экран «Домой»") : err === 'denied' ? _t("Уведомления запрещены в настройках браузера") : _t("Этот браузер не умеет уведомления")); return; }

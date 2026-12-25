@@ -3,6 +3,7 @@ import { aiName } from './assistant';
 import { isCloud } from './cloud';
 import type { Anchor, AppState, Ping, RamadanPush, ReminderPrefs, Settings } from './types';
 import { adhanServer } from './adhan';
+import { _t } from './i18n';
 import type { PlanRing } from './plans';
 export type { ReminderPrefs, RamadanPush };
 
@@ -79,6 +80,9 @@ export function nudgeOf(st: AppState, today: string): Nudge {
   return { d: today, b, p };
 }
 let nudge: Nudge | null = null;
+let tips: string[] = [];
+/** Topic codes for the assistant's message of the day (src/tips.ts); they go to the server with the next save. */
+export const setTips = (list: string[]) => { tips = list; };
 /** The app keeps this current; it goes to the server with the next save. */
 export const setNudge = (n: Nudge) => { nudge = n; };
 
@@ -109,6 +113,8 @@ function serverPrefs(s: Settings, p: ReminderPrefs) {
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, prayers: p.prayers, before: p.before, muhasaba: p.muhasaba,
     ramadan: rpushOf(p), chat: p.chat !== false, quiet: Boolean(s.quiet), lang: s.lang ?? (/^en\b/i.test(navigator.language) ? 'en' : 'ru'),
     adhan: adhanServer(s),
+    freq: p.freq ?? 'all', tips: p.tips !== false ? tips : [], back: p.back !== false, friday: p.friday !== false,
+    seen: nudge?.d ?? '', she: s.me === 'f', city: s.placeBy && s.place !== _t("Моё место") ? (s.place ?? '').slice(0, 40) : '', ok: p.since ?? '',
     habits: p.habits !== false, courses: p.courses !== false, sadaqa: p.sadaqa ?? 'fri', nudge: p.habits !== false ? nudge : null, pings, ainame: aiName(s).slice(0, 30),
   };
 }

@@ -13416,3 +13416,32 @@ body.soc-on .pp { z-index: 95; }
 .st-ck.st-pub span { display: flex; flex-direction: column; gap: 3px; }
 .st-ck.st-pub small { color: var(--ink-2); font-size: 12.5px; line-height: 1.35; }
 .st-lbl.sub { text-transform: none; letter-spacing: 0; font-size: 13px; margin: 12px 0 4px; }
+
+/* «Куда тебе напомнить?» and Профиль → Напоминания (25.12.2026) */
+.rmd-head { display: flex; align-items: center; gap: 12px; margin: 2px 0 8px; }
+.rmd-head h3 { margin: 0; font-family: var(--f-display); font-size: 25px; line-height: 1.12; text-wrap: balance; }
+.rmd-opt { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font: inherit; }
+.rmd-opt i { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--green); color: #fff; }
+.rmd-opt span { flex: 1; min-width: 0; }
+.rmd-opt b, .rmd-opt small { display: block; }
+.rmd-opt small { color: var(--ink-2); font-size: 13px; }
+.rmd-opt em { font-style: normal; font-size: 22px; color: var(--gold); }
+.rmd-opt + .em-err { margin-top: 10px; }
+.rmd-freq { display: flex; flex-wrap: wrap; gap: 8px; }
+.rmd-freq button { min-height: 42px; padding: 8px 15px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; }
+.rmd-freq button[aria-checked="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.rmd-hint { margin: 8px 2px 0; font-size: 13.5px; color: var(--ink-2); }
+.rmd-next { margin: 12px 2px; font-size: 14.5px; font-weight: 600; }
+.rmd-box { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 4px 14px; margin-bottom: 14px; }
+.rmd-box > .rmd-freq { padding-top: 10px; }
+.rmd-box > .rmd-hint { margin-bottom: 10px; }
+.rmd-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 0; cursor: pointer; }
+.rmd-row + .rmd-row { border-top: 1px solid var(--line); }
+.rmd-row > span:first-child { min-width: 0; }
+.rmd-row b { display: block; font-size: 15px; font-weight: 600; }
+.rmd-row small { display: block; font-size: 12.5px; color: var(--ink-2); }
+.rmd-row.off { cursor: default; } .rmd-row.off b, .rmd-row.off .switch { opacity: .55; }
+.rmd-row input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.rmd-msg { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-2); }
+.rmd-more { margin-bottom: 14px; }
+.rmd-more summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--green-2); cursor: pointer; }

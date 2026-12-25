@@ -120,6 +120,16 @@ export interface ReminderPrefs {
   courses?: boolean;
   /** Sadaqa reminder: Friday morning (default), every morning or off. */
   sadaqa?: 'fri' | 'day' | 'off';
+  /** How often (25.12.2026): every prayer (missing), one message a day, or Fridays only. */
+  freq?: 'all' | 'day' | 'fri';
+  /** Once a day the assistant writes about the rest of the app (src/tips.ts); missing means on. */
+  tips?: boolean;
+  /** Day 2 and day 7 without opening the app; missing means on. */
+  back?: boolean;
+  /** «Польза в пятницу»; missing means on. */
+  friday?: boolean;
+  /** When the person turned the notifications on (the consent, ISO time). */
+  since?: string;
 }
 
 export interface RamadanPush {
