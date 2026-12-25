@@ -126,6 +126,15 @@ export async function brevo(payload, tag = 'founders') {
   return r.ok;
 }
 
+/** The same for letters to many people: the log keeps the number of the error, never an address. */
+export async function brevoQuiet(payload, tag) {
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', accept: 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000) });
+    if (!r.ok) console.error(`${tag}: brevo`, r.status);
+    return r.ok;
+  } catch (e) { console.error(`${tag}: brevo`, e?.name); return false; }
+}
+
 export async function telegram(text, tag = 'founders') {
   const token = process.env.TG_BOT_TOKEN;
   const chats = String(process.env.TG_CHAT_ID || '').split(',').map((x) => x.trim()).filter(Boolean);

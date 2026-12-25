@@ -100,6 +100,7 @@
       "source": "/amin/zoho",
       "destination": "/api/push-tick?amin=cb"
     },
+    { "source": "/mail", "destination": "/api/push-tick?mail=page" },
     { "source": "/safir/yt", "destination": "/api/push-tick?safir=yt" },
     { "source": "/safir/ig", "destination": "/api/push-tick?safir=ig" },
     {

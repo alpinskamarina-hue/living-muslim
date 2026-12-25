@@ -36,6 +36,7 @@ import { Profile } from './components/Profile';
 import { DEFAULT_PREFS, syncPush, setNudge, nudgeOf, setPings, setTips } from './push';
 import { TIP_GO, tipCodes } from './tips';
 import { syncTg, useTgOn } from './tgRemind';
+import { mailSync } from './mailRemind';
 import { RemindHost } from './components/RemindAsk';
 import { planRings } from './plans';
 import { effectiveTheme, themeMode, setCurrentTheme, sysPrefersDark } from './theme';
@@ -228,6 +229,12 @@ export function App() {
     }, 1500);
     return () => clearTimeout(t);
   }, [lat, lng, method, madhab, offKey, remKey, tgLive]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Почта» (src/mailRemind.ts): once a day, and when what the letters need has changed.
+  const mailKey = [today, state.settings.lang, state.settings.name, state.settings.me, state.settings.reminders?.back, state.settings.reminders?.friday, state.settings.reminders?.freq, state.settings.reminders?.on || tgLive].join('|');
+  useEffect(() => {
+    const t = setTimeout(() => { void mailSync(state.settings, today, Boolean(state.settings.reminders?.on || tgLive)); }, 3000);
+    return () => clearTimeout(t);
+  }, [mailKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const { textScale = 1 } = state.settings;
   const [sysDark, setSysDark] = useState(sysPrefersDark);
   useEffect(() => {
@@ -536,7 +543,7 @@ export function App() {
       const g = u.searchParams.get('go');
       // Which notification brought the person back (numbers for Штаб → Аналитика).
       const from = u.searchParams.get('from');
-      if (from && /^(tg_)?(prayer|habits|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
+      if (from && /^(tg_|mail_)?(prayer|habits|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
       if (g === 'to') { const t = TIP_GO[u.searchParams.get('s') || '']; if (t) go(t); return true; }
       if (g === 'remind') { go({ profile: 'remind' }); return true; }
       if (g === 'workouts') { go({ practice: 'workout' }); return true; }

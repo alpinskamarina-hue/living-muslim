@@ -1,4 +1,4 @@
-import { NICK_PLACES, nickPlaces, reachNow, sectionActs, STEPS, STEP_NAME, type NudgeStats, nudgeStats } from '../steps';
+import { type Letter, type Letters, letters, lettersTest, type LetterText, NICK_PLACES, nickPlaces, reachNow, sectionActs, STEPS, STEP_NAME, type NudgeStats, nudgeStats } from '../steps';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { secInfo } from '../sections';
 import { countryName, flag } from '../team';
@@ -186,6 +186,7 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
 
         {all && <StepsCard days={Math.max(days, 7)} />}
         {all && <ReachCard days={Math.max(days, 7)} />}
+        {all && sup && <LettersCard />}
 
         <div className="hqx-st-grid">
           <section className="hqx-st-card"><b>{d.ccs ? 'Города' : 'Страны'}</b>{d.ccs ? <Bars rows={d.cities} name={(k) => k} /> : live ? <><Duo rows={d.countries.slice(0, 10)} /><Legend /></> : <Bars rows={d.countries} name={ccName} />}
@@ -236,9 +237,61 @@ function ReachCard({ days }: { days: number }) {
       <div className="hqx-nd-row"><span>Спросили «Напомнить?»</span><b>{n('ask')}</b></div>
       <div className="hqx-nd-row"><span>Включили на телефоне</span><b>{n('ask_yes')} <small>(«Не сейчас»: {n('ask_later')}, iPhone без установки: {n('ask_ios')})</small></b></div>
       <div className="hqx-nd-row"><span>Подключили Telegram</span><b>{n('tg_yes')} <small>(открыли бота: {n('tg_open')})</small></b></div>
+      <div className="hqx-nd-row"><span>Включили письма</span><b>{n('mail_yes')} <small>(нажали «На почту»: {n('mail_open')})</small></b></div>
       <b>Кто вернулся по нажатию</b>
-      {back.map(([k, t]) => <div key={k} className="hqx-nd-row"><span>{t}</span><b>{n(k)}{n(k.replace('tap_', 'tap_tg_')) > 0 && <small> (и из Telegram: {n(k.replace('tap_', 'tap_tg_'))})</small>}</b></div>)}
-      <p className="tiny">Считаются люди, а не нажатия. Письма добавятся сюда, когда их подключим.</p>
+      {back.map(([k, t]) => <div key={k} className="hqx-nd-row"><span>{t}</span><b>{n(k)}{n(k.replace('tap_', 'tap_tg_')) > 0 && <small> (и из Telegram: {n(k.replace('tap_', 'tap_tg_'))})</small>}{n(k.replace('tap_', 'tap_mail_')) > 0 && <small> (и из письма: {n(k.replace('tap_', 'tap_mail_'))})</small>}</b></div>)}
+      <p className="tiny">Считаются люди, а не нажатия.</p>
+    </div>
+  );
+}
+
+/** «Письма» (25.12.2026): the Friday letter waits here for the owner's «Отправить»; without it nothing goes out. */
+const LT_F: [keyof LetterText, string][] = [['ayah', 'Аят'], ['src', 'Откуда'], ['deed', 'Дело на сегодня'], ['deedSub', 'Пояснение'], ['app', 'В приложении'], ['appSub', 'Пояснение']];
+function LettersCard() {
+  const [x, setX] = useState<Letters | null>(null);
+  const [d, setD] = useState<Letter | null>(null);
+  const [l, setL] = useState<'ru' | 'en'>('ru');
+  const [edit, setEdit] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const take = (r: Letters | null) => { if (r) { setX(r); setD(r.list[0]?.d ?? null); } return Boolean(r); };
+  const [off, setOff] = useState(false); // mail-letters.sql is not run yet: only the test letters work
+  useEffect(() => { letters().then(take).catch(() => setOff(true)); }, []);
+  if (!x && !off) return null;
+  const top = x?.list[0];
+  const date = (k: string) => new Date(`${k}T12:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const live = Boolean(top && top.day >= new Date().toISOString().slice(0, 10));
+  const go = async (act: 'ok' | 'skip' | 'wait' | 'save') => {
+    if (!top) return;
+    setBusy(true); setMsg('');
+    const ok = await letters(top.day, act, d ?? undefined).then(take).catch(() => false);
+    setMsg(!ok ? 'Не получилось. Проверь интернет и попробуй ещё раз.' : act === 'save' ? 'Текст сохранён.' : ''); if (ok) setEdit(false);
+    setBusy(false);
+  };
+  const test = async () => { setBusy(true); setMsg(''); const n = await lettersTest(d ?? undefined, l).catch(() => 0); setMsg(n ? `Отправлено писем: ${n}. Проверь свою почту, и папку «Спам» тоже.` : 'Не отправилось. Попробуй ещё раз.'); setBusy(false); };
+  return (
+    <div className="hqx-st-card hqx-lt">
+      <b>Письма</b>
+      {x && <><div className="hqx-nd-row"><span>Каждую пятницу и на 2-й, 7-й день</span><b>{x.week}</b></div>
+      <div className="hqx-nd-row"><span>Раз в месяц (старое согласие)</span><b>{x.month}</b></div>
+      <div className="hqx-nd-row"><span>Отписались</span><b>{x.stopped}</b></div></>}
+      {live && top && d ? (
+        <>
+          <b>Пятница, {date(top.day)}: {top.st === 'ok' ? (top.sent ? `отправлено ${top.sent}` : 'уйдёт в 9:00 по времени человека') : top.st === 'skip' ? 'не отправляем' : 'ждёт твоего решения'}</b>
+          <div className="seg3" role="radiogroup" aria-label="Язык письма">{(['ru', 'en'] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={l === k} onClick={() => setL(k)}>{k === 'ru' ? 'По-русски' : 'По-английски'}</button>)}</div>
+          {edit ? LT_F.map(([k, t]) => <label key={k} className="field"><span>{t}</span><textarea rows={k === 'ayah' ? 3 : 2} maxLength={300} value={d[l][k]} onChange={(e) => setD({ ...d, [l]: { ...d[l], [k]: e.target.value } })} /></label>)
+            : ([['Аят', d[l].ayah, d[l].src], ['Дело на сегодня', d[l].deed, d[l].deedSub], ['В приложении', d[l].app, d[l].appSub]]).map(([t, a, b]) => <div key={t} className="hqx-lt-c"><small>{t}</small><b>{a}</b><small>{b}</small></div>)}
+          {edit ? <button type="button" className="hqx-btn g" disabled={busy} onClick={() => void go('save')}>Сохранить текст</button> : <>
+            {top.st !== 'ok' && <button type="button" className="hqx-btn g" disabled={busy} onClick={() => void go('ok')}>Отправить в пятницу</button>}
+            {top.st === 'ok' && <button type="button" className="hqx-btn red" disabled={busy} onClick={() => void go('wait')}>{top.sent ? 'Остановить отправку' : 'Отменить отправку'}</button>}
+            {!top.sent && <button type="button" className="hqx-btn o" disabled={busy} onClick={() => setEdit(true)}>Изменить текст</button>}
+            {top.st === 'wait' && <button type="button" className="hqx-btn o" disabled={busy} onClick={() => void go('skip')}>В эту пятницу не отправлять</button>}
+          </>}
+        </>
+      ) : off ? <p className="tiny">Рассылка ещё не включена в базе. Пробные письма уже можно посмотреть.</p> : <p className="tiny">Письмо на ближайшую пятницу появится здесь в четверг в 10:00. Без твоего «Отправить» оно не уйдёт.</p>}
+      <button type="button" className="hqx-btn o" disabled={busy} onClick={() => void test()}>Прислать мне пробные письма</button>
+      {msg && <p className="tiny" role="status">{msg}</p>}
+      <p className="tiny">Письма 2-го и 7-го дня уходят сами, только тем, кто включил «Почту» и не получает напоминания на телефон или в Telegram.</p>
     </div>
   );
 }

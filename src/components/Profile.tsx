@@ -38,6 +38,7 @@ import { AdhanSettings, tryAdhan } from './Adhan';
 import { adhanOf, reciterName } from '../adhan';
 import { track } from '../usage';
 import { TgOpen, TgWait } from './RemindAsk';
+import { mailAsk, mailOffered, mailRemind, useMailOn } from '../mailRemind';
 import { tgCheck, tgOff, tgOffered, useTgOn } from '../tgRemind';
 import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone, onInstallChange, promptInstall, pushState, pushSupported } from '../push';
 import { isCloud, nicksReady, forgetIdentity, signupName, cloudMe } from '../cloud';
@@ -628,6 +629,15 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
   const [tgWait, setTgWait] = useState(false);
   useEffect(() => { void tgCheck(); }, []); // «Остановить» or «Включить снова» in the bot
   const tgStop = async () => { setBusy(true); setMsg(await tgOff() ? _t("Telegram отключён.") : _t("Не получилось связаться с сервером. Проверь интернет и попробуй ещё раз.")); setBusy(false); };
+  const mail = useMailOn();
+  const mailTo = authMe()?.email ?? '';
+  const setMail = async (v: boolean) => {
+    setBusy(true); setMsg('');
+    const r = v ? await mailAsk(s, dayKey(new Date()), 'page') : (await mailRemind(false, s, dayKey(new Date()), 'page')) ? 'ok' : 'fail';
+    if (r === 'ok' && v && s.reminders?.friday === false) setR({ friday: true }); // the letter is the Friday one
+    setMsg(r === 'fail' ? _t("Не получилось связаться с сервером. Проверь интернет и попробуй ещё раз.") : r === 'no' ? '' : v ? _t("Готово. Письмо придёт в пятницу утром.") : _t("Писем с напоминаниями больше не будет."));
+    setBusy(false);
+  };
   const row = (title: string, sub: string, on: boolean, change: (v: boolean) => void, off = false) => (
     <label className={`rmd-row${off ? ' off' : ''}`}>
       <span><b>{title}</b>{sub && <small>{sub}</small>}</span>
@@ -654,6 +664,12 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
             <span><b>Telegram</b><small>{_t("номер телефона не нужен")}</small></span><span className="rmd-go">{_t("Подключить")}</span>
           </TgOpen>
         ))}
+        {mailOffered() && (
+          <label className="rmd-row">
+            <span><b>{_t("Почта")}</b><small>{works || tg || freq === 'fri' || r.back === false ? _t("письмо по пятницам") : _t("по пятницам и если давно нет")}{mail && mailTo ? <><br />{mailTo}</> : null}</small></span>
+            <span className="switch"><input type="checkbox" role="switch" checked={mail} disabled={busy} onChange={(e) => void setMail(e.target.checked)} /><span /></span>
+          </label>
+        )}
         {msg && <p className="rmd-msg" role="status">{msg}</p>}
         {!pushSupported() && !msg && <p className="rmd-msg">{ios && !standalone ? _t("На iPhone сначала установи приложение на экран «Домой».") : _t("В этом браузере напоминания могут не работать.")}</p>}
       </div>
@@ -731,6 +747,7 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
       <p className="tiny">{she ? _t("Напоминания, которые ты поставила сама (в Планах или через помощника), приходят всегда.") : _t("Напоминания, которые ты поставил сам (в Планах или через помощника), приходят всегда.")}</p>
       <p className="tiny">{_t("Сервер знает только твой город, время намазов, сколько дел ждёт после каждого намаза, какие разделы начаты и в какой день приложение открывали. Названия привычек, целей и заметки остаются на телефоне.")}</p>
       {tgOffered() && <p className="tiny">{_t("Если подключён Telegram, туда уходит только сам текст напоминания. Имя и номер из Telegram мы не храним. Остановить можно и там: напиши «стоп».")}</p>}
+      {mailOffered() && <p className="tiny">{_t("Для писем сервер хранит почту, имя, язык, часовой пояс и день, когда приложение открывали. Отписаться можно в каждом письме.")}</p>}
     </>
   );
 }

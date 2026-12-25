@@ -4,7 +4,7 @@
 import { authMe } from './auth';
 import { needConsent } from './consent';
 
-export type Why = 'streak' | 'circle' | 'install' | 'pay' | 'profile' | 'halal' | 'svc' | 'backup' | 'peek' | 'onboard' | 'other';
+export type Why = 'streak' | 'circle' | 'install' | 'pay' | 'profile' | 'halal' | 'svc' | 'backup' | 'peek' | 'onboard' | 'remind' | 'other';
 const AUTO: Why[] = ['streak', 'circle', 'install'];
 const KEY = 'lm.ask';
 const WEEK = 7 * 864e5;

@@ -13428,6 +13428,9 @@ body.soc-on .pp { z-index: 95; }
 .rmd-opt em { font-style: normal; font-size: 22px; color: var(--gold); }
 .rmd-opt + .rmd-opt { margin-top: 10px; }
 a.rmd-opt, a.rmd-row { text-decoration: none; color: var(--ink); box-sizing: border-box; }
+.rmd-opt i.ml { background: #a9761f; }
+.hqx-lt .hqx-btn { margin-top: 8px; } .hqx-lt .seg3 { margin: 8px 0; grid-template-columns: 1fr 1fr; } .hqx-lt textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.hqx-lt-c { margin: 8px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); overflow-wrap: anywhere; } .hqx-lt-c b, .hqx-lt-c small { display: block; }
 .rmd-opt i.tg { background: #2a7fb0; }
 .rmd-go { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--green); color: #fff; font-size: 14px; font-weight: 700; }
 .rmd-wait { padding: 10px 0; text-align: center; }
