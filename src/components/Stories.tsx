@@ -3,17 +3,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import type { AppState } from '../types';
 import type { Member } from '../circle';
-import { cloudMe, meRpc, myCircles, currentCircle } from '../cloud';
+import { cloudMe, meRpc, myCircles, currentCircle, realCircles, sendInvite } from '../cloud';
+import { openPerson } from '../person';
 import { mediaDrop, mediaFits, mediaReady, mediaUp } from '../media';
 import { avatarUrl } from '../avatar';
 import {
-  achievements, agoOf, ayahCard, groupStories, reactText, shrinkStoryPhoto, storyVideoFile, STORY_REACTS,
+  achievements, agoOf, ayahCard, groupStories, reactText, shrinkStoryPhoto, storyVideoFile, STORY_REACTS, usePubReady,
   type Story, type StoryMedia, type StoryBg, type StoryCard, type StoryGroup, type StoriesApi, type StoryKind, type Viewer,
 } from '../stories';
 import { _t } from '../i18n';
 import { ProgBar, mb, useEta } from './Prog';
 import { plural } from '../dates';
 import { useSec } from '../usage';
+import { isSister } from '../sisters';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string; gender?: string } | undefined>;
 const circleTitle = (code: string) => myCircles().find((c) => c.code === code)?.title ?? _t('Круг');
@@ -43,7 +45,8 @@ export function StoryStrip({ api, me, members, names, today, onPerson, onCreate,
 }) {
   const groups = useMemo(() => groupStories(api.list, me), [api.list, me]);
   const byUid = new Map(groups.map((g) => [g.uid, g]));
-  const others = groups.filter((g) => g.uid !== me);
+  const others = groups.filter((g) => g.uid !== me && g.circle);
+  const pubs = groups.filter((g) => g.uid !== me && !g.circle);
   const mine = me ? byUid.get(me) : undefined;
   const rest = members.filter((m) => m.id !== me && !byUid.has(m.id));
   const dayOf = (id: string) => { const m = members.find((x) => x.id === id); return m && m.day === today ? m.prayers : null; };
@@ -63,7 +66,7 @@ export function StoryStrip({ api, me, members, names, today, onPerson, onCreate,
         const n = names[g.uid];
         return (
           <button key={g.uid} type="button" className="st-p" onClick={() => onView(groups, groups.indexOf(g))}>
-            <span className={`st-ring ${g.unseen ? 'new' : 'seen'}`} style={{ ['--n' as string]: g.stories.length }}>
+            <span className={`st-ring ${g.unseen ? (pubs.length ? 'new c' : 'new') : 'seen'}`} style={{ ['--n' as string]: g.stories.length }}>
               <Face name={g.name} color={n?.color || g.color} url={n?.avatarUrl || picOf(g)} />
               {badge(g.uid)}
             </span>
@@ -71,6 +74,16 @@ export function StoryStrip({ api, me, members, names, today, onPerson, onCreate,
           </button>
         );
       })}
+      {pubs.length > 0 && <span className="st-sep" aria-hidden="true"><i /><small>{_t('общий')}</small></span>}
+      {pubs.map((g) => (
+        <button key={g.uid} type="button" className="st-p" onClick={() => onView(groups, groups.indexOf(g))}>
+          <span className={`st-ring ${g.unseen ? 'new' : 'seen'}`} style={{ ['--n' as string]: g.stories.length }}>
+            <Face name={g.name} color={g.color} url={picOf(g)} />
+            <span className="st-globe" aria-label={_t('общий сторис')}>🌍</span>
+          </span>
+          <small>{g.unseen ? <b>{g.name.split(' ')[0]}</b> : g.name.split(' ')[0]}</small>
+        </button>
+      ))}
       {rest.map((m) => {
         const n = names[m.id];
         return (
@@ -144,11 +157,12 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [photo, setPhoto] = useState('');
+  const [calling, setCalling] = useState<{ uid: string; name: string } | null>(null);
   const g = gs[gi];
   const s = g?.stories[si];
   const mine = s?.uid === me;
   const cur = s ? api.list.find((x) => x.id === s.id) ?? s : null;
-  const hold = paused || menu || sheet || text.length > 0;
+  const hold = paused || menu || sheet || !!calling || text.length > 0;
   useBackClose(true, onClose);
 
   useEffect(() => { if (s && !mine && !s.seen) api.seen(s.id); }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -195,9 +209,12 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
 
   // the answer goes to the chat of a circle we share (the open one when it is among them)
   const code = (() => { const c = currentCircle()?.code; return c && cur.in.includes(c) ? c : cur.in[0]; })();
+  // not from my circles (the common story): only the quick answers, they stay with the story
+  const stranger = !mine && cur.in.length === 0;
   const say = async (body: string, react?: string) => {
     if (react !== undefined) api.seen(s.id, react);
     if (react !== undefined && cur.react === react) return; // taking the answer back: nothing to post
+    if (!code) { setNote(_t('{0} увидит твой ответ', g.name.split(' ')[0])); setTimeout(() => setNote(''), 2500); return; }
     const ok = await meRpc<{ id?: number; error?: string }>('lm_chat_send', {
       p_code: code, p_body: body, p_kind: 'text',
       p_ref: { t: 'st', to: s.uid, k: (s.card?.t || s.body || (s.kind === 'photo' ? _t('фото') : s.kind === 'video' ? _t('видео') : '')).slice(0, 60), n: s.card?.ic || (s.kind === 'photo' ? '📷' : s.kind === 'video' ? '📹' : '✍️') },
@@ -206,7 +223,7 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
     setTimeout(() => setNote(''), 2500);
   };
   const tap = (e: React.MouseEvent) => {
-    if (menu || sheet) return;
+    if (menu || sheet || calling) return;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     if (e.clientX - r.left < r.width / 3) prev(); else next();
   };
@@ -216,7 +233,7 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
       <div className="st-bars">{g.stories.map((x, i) => <span key={x.id}><i style={{ width: `${i < si ? 100 : i === si ? frac * 100 : 0}%` }} /></span>)}</div>
       <div className="st-who">
         <Face name={g.name} color={g.color} url={face} size={36} />
-        <div><b>{mine ? _t('Моя сторис') : g.name}</b><small>{agoOf(s.at)} · {cur.in.map((c) => `«${circleTitle(c)}»`).join(', ')}</small></div>
+        <div><b>{mine ? _t('Моя сторис') : g.name}</b><small>{agoOf(s.at)}{cur.pub && <> · <span className="st-pubtag">🌍 {_t('общий')}</span></>}{cur.in.length > 0 && ` · ${cur.in.map((c) => `«${circleTitle(c)}»`).join(', ')}`}</small></div>
         {isVid && <button type="button" aria-label={muted ? _t('Включить звук') : _t('Без звука')} onClick={() => setMuted((m) => !m)}>{muted ? '🔇' : '🔊'}</button>}
         <button type="button" aria-label={_t('Ещё')} onClick={() => setMenu(true)}>⋯</button>
         <button type="button" aria-label={_t('Закрыть')} onClick={close}><Ic e="✕" /></button>
@@ -235,15 +252,53 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
           <div className="st-reac">
             {STORY_REACTS.map((r) => <button key={r.e} type="button" className={cur.react === reactText(r) ? 'on' : ''} onClick={() => say(reactText(r), reactText(r))}>{reactText(r)}</button>)}
           </div>
-          <form className="st-rep" onSubmit={(e) => { e.preventDefault(); const t = text.trim(); if (!t) return; setText(''); say(t); }}>
+          {stranger ? (
+            <div className="st-who2">
+              <button type="button" onClick={() => { history.back(); setTimeout(() => openPerson(s.uid), 60); }}><Ic e="👤" cls="lead" />{_t('Профиль')}</button>
+              {realCircles().length > 0 && <button type="button" onClick={() => setCalling({ uid: s.uid, name: g.name })}><Ic e="➕" cls="lead" />{_t('Позвать в круг')}</button>}
+            </div>
+          ) : <form className="st-rep" onSubmit={(e) => { e.preventDefault(); const t = text.trim(); if (!t) return; setText(''); say(t); }}>
             <input value={text} onChange={(e) => setText(e.target.value)} placeholder={_t('Ответить в чат круга…')} maxLength={500} />
             <button type="submit" aria-label={_t('Отправить')} disabled={!text.trim()}><Ic e="send" /></button>
-          </form>
+          </form>}
         </>
       )}
-      <p className="st-priv">{_t('Видят только участники: {0} · исчезнет через {1} ч', cur.in.map((c) => `«${circleTitle(c)}»`).join(', '), Math.max(1, 24 - Math.floor((Date.now() - Date.parse(s.at)) / 3600000)))}</p>
+      <p className="st-priv">{privLine(cur, mine, Math.max(1, 24 - Math.floor((Date.now() - Date.parse(s.at)) / 3600000)))}</p>
       {menu && <StoryMenu s={cur} mine={mine} api={api} onClose={() => setMenu(false)} onGone={() => { setMenu(false); next(); }} />}
-      {sheet && <ViewersSheet s={cur} api={api} onClose={() => setSheet(false)} onGone={() => { setSheet(false); next(); }} />}
+      {sheet && <ViewersSheet s={cur} api={api} onClose={() => setSheet(false)} onGone={() => { setSheet(false); next(); }} onCall={(v) => setCalling(v)} />}
+      {calling && <CallSheet who={calling} onClose={() => setCalling(null)} />}
+    </div>
+  );
+}
+
+/** Who sees it, in one line under the story. */
+function privLine(s: Story, mine: boolean, h: number) {
+  const cs = s.in.map((c) => `«${circleTitle(c)}»`).join(', ');
+  if (mine && s.pub && s.pub_hidden) return _t('Пока убрана из общего: на неё пожаловались, Мухтасиб проверит · исчезнет через {0} ч', h);
+  if (s.pub) {
+    const all = s.gender === 'f' ? _t('Видят все сёстры в Living Muslim') : _t('Видят все в Living Muslim');
+    return cs && mine ? _t('{0} и {1} · исчезнет через {2} ч', all, cs, h) : _t('{0} · исчезнет через {1} ч', all, h);
+  }
+  return _t('Видят только участники: {0} · исчезнет через {1} ч', cs, h);
+}
+
+/** «Позвать в круг»: one of my circles for a person I met in the common story. */
+function CallSheet({ who, onClose }: { who: { uid: string; name: string }; onClose: () => void }) {
+  const [done, setDone] = useState('');
+  const list = realCircles();
+  const call = async (code: string, title: string) => {
+    const r = await sendInvite(code, who.uid);
+    setDone(r === 'ok' ? _t('Приглашение в «{0}» отправлено.', title) : r === 'already_in' ? _t('Уже в этом круге.') : r === 'closed' ? _t('{0} сейчас не принимает приглашения.', who.name.split(' ')[0])
+      : r === 'wrong_kind' ? _t('В этот круг позвать нельзя.') : _t('Не получилось пригласить. Можно отправить ссылку из круга.'));
+  };
+  return (
+    <div className="st-menu" onClick={onClose}>
+      <div className="st-sheet" onClick={(e) => e.stopPropagation()}>
+        <i className="st-grab" />
+        <p className="st-done"><b>{_t('В какой круг позвать {0}?', who.name.split(' ')[0])}</b></p>
+        {done ? <p className="st-done">{done}</p> : list.map((c) => <button key={c.code} type="button" onClick={() => void call(c.code, c.title || _t('Круг'))}><Ic e="👥" cls="lead" />{c.title || _t('Круг')}</button>)}
+        <button type="button" className="quiet" onClick={onClose}>{_t('Закрыть')}</button>
+      </div>
     </div>
   );
 }
@@ -255,11 +310,14 @@ function StoryMenu({ s, mine, api, onClose, onGone }: { s: Story; mine: boolean;
       <div className="st-sheet" onClick={(e) => e.stopPropagation()}>
         <i className="st-grab" />
         {done ? <p className="st-done">{done}</p> : mine ? (
-          <button type="button" onClick={async () => { if (!confirm(_t('Удалить сторис?'))) return; await api.remove(s.id); onGone(); }}><Ic e="trash" cls="lead" />{_t('Удалить')}</button>
+          <>
+            {s.pub && <button type="button" onClick={async () => { if (!confirm(s.in.length ? _t('Убрать из общего сторис? В кругах она останется.') : _t('Убрать из общего сторис? Кругов у неё нет, поэтому она исчезнет.'))) return; const ok = await api.unpub(s.id); if (!ok) setDone(_t('Не получилось. Попробуй ещё раз.')); else if (!s.in.length) onGone(); else setDone(_t('Убрана из общего. Видят только твои круги.')); }}><Ic e="🌍" cls="lead" />{_t('Убрать из общего')}</button>}
+            <button type="button" onClick={async () => { if (!confirm(_t('Удалить сторис?'))) return; await api.remove(s.id); onGone(); }}><Ic e="trash" cls="lead" />{_t('Удалить')}</button>
+          </>
         ) : (
           <>
-            <button type="button" onClick={async () => { const ok = await api.report(s.id, _t('неуместно')); setDone(ok ? _t('Спасибо. Жалоба ушла владельцу приложения.') : _t('Не получилось. Попробуй ещё раз.')); }}><Ic e="flag" cls="lead" />{_t('Пожаловаться')}</button>
-            <button type="button" onClick={async () => { if (!confirm(_t('Убрать эту сторис из кругов, где ты владелец?'))) return; if (await api.remove(s.id)) onGone(); else setDone(_t('Убрать чужую сторис может только владелец круга.')); }}><Ic e="🗑" cls="lead" />{_t('Убрать из моего круга')}</button>
+            <button type="button" onClick={async () => { const ok = await api.report(s.id, _t('неуместно')); setDone(ok ? (s.pub ? _t('Спасибо. Сторис убрана из общего, пока Мухтасиб не проверит.') : _t('Спасибо. Жалоба ушла владельцу приложения.')) : _t('Не получилось. Попробуй ещё раз.')); }}><Ic e="flag" cls="lead" />{_t('Пожаловаться')}</button>
+            {s.in.length > 0 && <button type="button" onClick={async () => { if (!confirm(_t('Убрать эту сторис из кругов, где ты владелец?'))) return; if (await api.remove(s.id)) onGone(); else setDone(_t('Убрать чужую сторис может только владелец круга.')); }}><Ic e="🗑" cls="lead" />{_t('Убрать из моего круга')}</button>}
           </>
         )}
         <button type="button" className="quiet" onClick={onClose}>{_t('Закрыть')}</button>
@@ -269,12 +327,14 @@ function StoryMenu({ s, mine, api, onClose, onGone }: { s: Story; mine: boolean;
 }
 
 /** My story: who saw it and what they answered; delete; share to the circle chat. */
-function ViewersSheet({ s, api, onClose, onGone }: { s: Story; api: StoriesApi; onClose: () => void; onGone: () => void }) {
+function ViewersSheet({ s, api, onClose, onGone, onCall }: { s: Story; api: StoriesApi; onClose: () => void; onGone: () => void; onCall: (v: { uid: string; name: string }) => void }) {
   const [list, setList] = useState<Viewer[] | null>(null);
   const [tab, setTab] = useState<'all' | 'ans'>('all');
   const [note, setNote] = useState('');
   useEffect(() => { api.viewers(s.id).then(setList); }, [s.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const ans = (list ?? []).filter((v) => v.react);
+  const fresh = (list ?? []).filter((v) => v.circle === false);
+  const [gone, setGone] = useState(false);
   const shown = tab === 'all' ? list ?? [] : ans;
   const toChat = async () => {
     const body = [s.card?.ic, s.card?.t, s.body].filter(Boolean).join(' ') || _t('Моя сторис');
@@ -289,20 +349,27 @@ function ViewersSheet({ s, api, onClose, onGone }: { s: Story; api: StoriesApi; 
           <button type="button" aria-pressed={tab === 'all'} onClick={() => setTab('all')}><Ic e="views" cls="lead" />{_t('Посмотрели {0}', list?.length ?? '…')}</button>
           <button type="button" aria-pressed={tab === 'ans'} onClick={() => setTab('ans')}><Ic e="chat" cls="lead" />{_t('Ответы {0}', ans.length)}</button>
         </div>
+        {s.pub && list && <div className="st-stat">
+          <span><b>{list.length - fresh.length}</b>{_t('из кругов')}</span>
+          <span className="g"><b>{fresh.length}</b>{_t('новых людей')}</span>
+          <span><b>{ans.length}</b>{_t('ответов')}</span>
+        </div>}
         <div className="st-vlist">
           {list === null ? <p className="tiny">{_t('Загружаю…')}</p> : !shown.length ? <p className="tiny">{tab === 'all' ? _t('Пока никто не смотрел') : _t('Пока без ответов')}</p>
             : shown.map((v) => (
               <div key={v.uid} className="st-vr">
                 <Face name={v.name} color={v.color} url={picOf(v)} size={38} />
-                <div><b>{v.name || _t('Участник')}</b><small>{agoOf(v.at)}</small></div>
+                <div><b>{v.name || _t('Участник')}</b><small>{agoOf(v.at)}{s.pub && v.circle === false && ` · ${_t('новый')}`}</small></div>
                 <span>{v.react || <small>{_t('посмотрел')}</small>}</span>
+                {s.pub && v.circle === false && realCircles().length > 0 && <button type="button" className="st-call" onClick={() => onCall({ uid: v.uid, name: v.name || _t('Участник') })}>＋ {_t('в круг')}</button>}
               </div>
             ))}
         </div>
         {note && <p className="st-done">{note}</p>}
         <div className="st-acts">
           <button type="button" onClick={async () => { if (!confirm(_t('Удалить сторис?'))) return; await api.remove(s.id); onGone(); }}><b><Ic e="trash" /></b>{_t('Удалить')}</button>
-          <button type="button" onClick={toChat}><b>↗</b>{_t('В чат круга')}</button>
+          {s.pub && !gone && <button type="button" onClick={async () => { if (!confirm(s.in.length ? _t('Убрать из общего сторис? В кругах она останется.') : _t('Убрать из общего сторис? Кругов у неё нет, поэтому она исчезнет.'))) return; if (await api.unpub(s.id)) { if (!s.in.length) onGone(); else { setGone(true); setNote(_t('Убрана из общего. Видят только твои круги.')); } } }}><b>🌍</b>{_t('Убрать из общего')}</button>}
+          {s.in.length > 0 && <button type="button" onClick={toChat}><b>↗</b>{_t('В чат круга')}</button>}
           <button type="button" onClick={onClose}><b><Ic e="close" /></b>{_t('Закрыть')}</button>
         </div>
       </div>
@@ -321,7 +388,7 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
 }) {
   useBackClose(true, onClose);
   const circles = myCircles();
-  const sister = (me && names[me]?.gender) === 'f';
+  const sister = (me && names[me]?.gender) === 'f' || isSister(state);
   const achs = useMemo(() => achievements(state, today), [state, today]);
   const [kind, setKind] = useState<StoryKind>(media ? media.kind : start === 'ach' && !achs.length ? 'text' : start ?? (achs.length ? 'ach' : 'text'));
   const [ai, setAi] = useState(0);
@@ -352,16 +419,20 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const on = (code: string) => (touched[code] ? !!pick[code] : !!pick[code] && okFor(code));
   const chosen = circles.filter((c) => on(c.code)).map((c) => c.code);
+  // the common story comes first and is on by default (supabase/stories-public.sql)
+  const pubOk = usePubReady();
+  const [pubOn, setPubOn] = useState(true);
+  const pub = pubOk && pubOn;
   const close = () => history.back();
 
   const card: StoryCard = kind === 'ach' ? achs[ai] ?? {} : kind === 'ayah' ? ayahCard(today, ay) : kind === 'text' ? { bg } : kind === 'video' && ph?.sec ? { sec: ph.sec } : {};
   const body = kind === 'text' ? text.trim() : cap.trim();
-  const ready = chosen.length > 0 && (kind === 'photo' || kind === 'video' ? !!ph && ph.kind === kind : kind === 'text' ? !!text.trim() : kind === 'ach' ? !!achs[ai] : true);
+  const ready = (chosen.length > 0 || pub) && (kind === 'photo' || kind === 'video' ? !!ph && ph.kind === kind : kind === 'text' ? !!text.trim() : kind === 'ach' ? !!achs[ai] : true);
   const share = async () => {
     if (!ready || busy) return;
     setBusy(true); setErr(''); setUp(null);
     const media = (kind === 'photo' || kind === 'video') && ph ? ph : undefined;
-    const r = await api.add(kind, body, card, chosen, media, media ? setUp : undefined);
+    const r = await api.add(kind, body, card, chosen, media, media ? setUp : undefined, pub);
     setBusy(false); setUp(null);
     if (!r) { close(); return; }
     setErr(r === 'day' ? _t('Не больше 10 сторис за сутки.') : r === 'big' ? (kind === 'video' ? _t('Видео слишком большое. Сними покороче.') : _t('Фото слишком большое.'))
@@ -423,6 +494,14 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
         )}
 
         <p className="st-lbl">{_t('Кому показать')}</p>
+        {pubOk && (
+          <label className="st-ck st-pub">
+            <input type="checkbox" checked={pubOn} onChange={(e) => setPubOn(e.target.checked)} />
+            <span><b>🌍 {sister ? _t('Общий сторис сестёр') : _t('В общий сторис')}</b>
+              <small>{sister ? _t('Увидят все сёстры в Living Muslim. Братья не видят.') : _t('Увидят все в Living Muslim. Помогает, чтобы тебя заметили и добавили в круги.')}</small></span>
+          </label>
+        )}
+        {pubOk && circles.length > 0 && <p className="st-lbl sub">{_t('и в круги:')}</p>}
         {circles.map((c) => {
           const n = !okFor(c.code);
           return (
@@ -440,7 +519,10 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
       </div>
       {busy && up != null && ph && <div className="st-up"><ProgBar frac={up} left={[_t("{0} из {1}", mb(ph.blob.size * up), mb(ph.blob.size)), upEta].filter(Boolean).join(' · ')} /></div>}
       <button type="button" className="st-go" disabled={!ready || busy} onClick={share}>
-        {busy ? (up != null && up < 1 ? _t('Отправляю… {0}%', Math.round(up * 100)) : _t('Отправляю…')) : chosen.length ? _t('Поделиться: {0}', `${chosen.length} ${plural(chosen.length, _t('круг'), _t('круга'), _t('кругов'))}`) : _t('Выбери круг')}
+        {busy ? (up != null && up < 1 ? _t('Отправляю… {0}%', Math.round(up * 100)) : _t('Отправляю…'))
+          : pub && chosen.length ? _t('Поделиться: общий + {0}', `${chosen.length} ${plural(chosen.length, _t('круг'), _t('круга'), _t('кругов'))}`)
+          : pub ? _t('Поделиться в общий сторис')
+          : chosen.length ? _t('Поделиться: {0}', `${chosen.length} ${plural(chosen.length, _t('круг'), _t('круга'), _t('кругов'))}`) : _t('Выбери круг')}
       </button>
     </div>
   );

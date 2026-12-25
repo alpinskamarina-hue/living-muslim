@@ -194,7 +194,7 @@ export function StoryCamera({ onClose, onPick }: { onClose: () => void; onPick: 
           <button type="button" role="tab" aria-selected={mode === 'video'} disabled={recording} onClick={() => setMode('video')}>{_t('Видео')}</button>
           <button type="button" role="tab" onClick={() => pick({ kind: 'ach' })}>{_t('Достижение')}</button>
         </div>
-        <p className="sc-foot">{_t('Видео до 30 секунд · видят только твои круги 24 часа')}</p>
+        <p className="sc-foot">{_t('Видео до 30 секунд · исчезнет через 24 часа')}</p>
       </div>
       <input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) gallery(f); }} />
     </div>
