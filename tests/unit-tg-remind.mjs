@@ -82,7 +82,7 @@ await ok('the minute: sent once even twice in a row, 403 stops', async () => {
 await ok('the webhook: Telegram\'s secret is checked, a stranger gets an answer, the owner reaches Кутуби', async () => {
   const call = async (body, token) => { let code, j; await handler({ method: 'POST', query: { tg: 'kutubi' }, headers: { 'x-telegram-bot-api-secret-token': token }, body }, { status(c) { code = c; return this; }, json(x) { j = x; }, setHeader() {} }); return [code, j?.r]; };
   assert.deepEqual(await call(msg('стоп'), 'bad'), [401, 'auth']);
-  row = null; reset(); assert.deepEqual(await call(msg('привет'), hookSecret('S')), [200, 'stranger']); assert.match(out[0].text, /Напоминания → Telegram/);
+  row = null; reset(); assert.deepEqual(await call(msg('привет'), hookSecret('S')), [200, 'stranger']); assert.match(out[0].text, /бот приложения Living Muslim/);
   row = { on: true, prefs: base }; assert.deepEqual(await call(msg('привет'), hookSecret('S')), [200, 'rm help']);
   reset(); assert.equal((await call({ message: { chat: { id: 1, type: 'private' }, from: {}, photo: [{}] } }, hookSecret('S')))[1], 'media', 'the owner');
   assert.equal((await call(msg('стоп', 1), hookSecret('S')))[1], 'rm stop', 'the owner can stop his reminders too');

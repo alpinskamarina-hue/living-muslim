@@ -11,6 +11,7 @@ import { freqOf } from './_tips.js';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const HOME = 'https://living-muslim.app';
+const OPEN = false; // together with OPEN in src/tgRemind.ts
 const WINDOW_MS = 15 * 60 * 1000;
 
 async function rpc(fn, args) {
@@ -204,6 +205,8 @@ export async function remindStranger(secret, msg) {
     await say(msg.chat.id, en ? 'Here I only remind. To talk or ask a question, open the assistant in the app.' : 'Здесь я только напоминаю. Поговорить или задать вопрос можно с помощником в приложении.', [[{ text: en ? 'Open the assistant' : 'Открыть помощника', url: `${HOME}/app/?go=ai&via=tg` }], [{ text: en ? 'How often to write' : 'Как часто писать', callback_data: 'rm|less' }]]);
     return 'rm help';
   }
+  // While «В Telegram» is shown only to the owner (OPEN in src/tgRemind.ts), nobody is sent to look for it.
+  if (!OPEN) { await say(msg.chat.id, en ? 'As-salamu alaykum! This is the bot of the Living Muslim app: living-muslim.app' : 'Ассаляму алейкум! Это бот приложения Living Muslim: living-muslim.app'); return 'stranger'; }
   await say(msg.chat.id, en ? 'As-salamu alaykum! This is the bot of the Living Muslim app. To get reminders here, open the app: Profile → Settings → Reminders → Telegram.' : 'Ассаляму алейкум! Это бот приложения Living Muslim. Чтобы получать здесь напоминания, открой приложение: Профиль → Настройки → Напоминания → Telegram.', [[{ text: 'Living Muslim', url: `${HOME}/app/` }]]);
   return 'stranger';
 }
