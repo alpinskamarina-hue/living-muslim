@@ -13449,5 +13449,7 @@ a.rmd-opt, a.rmd-row { text-decoration: none; color: var(--ink); box-sizing: bor
 .rmd-row.off { cursor: default; } .rmd-row.off b, .rmd-row.off .switch { opacity: .55; }
 .rmd-row input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
 .rmd-msg { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-2); }
+.rmd-to { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; text-align: left; margin-bottom: 14px; padding: 12px 14px; border: 1.5px solid var(--gold); border-radius: 16px; background: var(--surface); color: var(--ink); font: inherit; }
+.rmd-to span { flex: 1; min-width: 0; } .rmd-to b, .rmd-to small { display: block; } .rmd-to small { font-size: 12.5px; color: var(--ink-2); } .rmd-to em { font-style: normal; font-size: 22px; color: var(--gold); }
 .rmd-more { margin-bottom: 14px; }
 .rmd-more summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--green-2); cursor: pointer; }

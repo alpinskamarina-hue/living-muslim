@@ -141,6 +141,11 @@ const T = {
     await p.locator('.rmd-row', { hasText: 'Telegram' }).click(); await p.locator('.rmd-go').waitFor(); ok(p.ctx.tg.some((x) => x[0] === 'lm_tg_off') && !(await p.evaluate(() => JSON.parse(localStorage.getItem('lm.tg') || '{}').on)), 'switched off, the server forgets the chat');
     await p.screenshot({ path: OUT + '10-tg-off.png' }); ok(!p.errs.length, 'no errors ' + p.errs);
   },
+  async way(br) {
+    const p = await open(br, {}, '?go=pings'); await shot(p, '13-pings');
+    await p.locator('.rmd-to').click(); await wait(800); ok(await p.locator('.rmd-freq').count() === 1 && await p.locator('.rmd-go').count() === 1, 'from the list of reminders to «Куда»');
+    const q = await open(br, {}, '?go=remind'); ok(await q.locator('.rmd-go').count() === 1, 'a direct link opens it'); ok(!p.errs.length && !q.errs.length, 'no errors');
+  },
   async tgios(br) {
     const p = await open(br, { ios: true, lang: 'en', width: 340 }); await p.evaluate(() => localStorage.setItem('lm.lang', 'en')); await mark(p); await wait(300); await shot(p, '11-tg-ios-en');
     ok(/In Telegram/.test(await p.locator(SHEET + ' .rmd-opt').first().innerText()), 'iPhone without the icon: Telegram comes first');

@@ -12249,4 +12249,7 @@ export const EN: Record<string, string> = {
   "Готово. Telegram подключён.": "Done. Telegram is connected.",
   "Подключить": "Connect",
   "Если подключён Telegram, туда уходит только сам текст напоминания. Имя и номер из Telegram мы не храним. Остановить можно и там: напиши «стоп».": "If Telegram is connected, only the text of the reminder goes there. We do not keep your Telegram name or number. You can stop it there too: write “stop”.",
+  "Куда и как часто напоминать": "Where and how often to remind",
+  "намаз, привычки, польза в пятницу, выбор частоты": "prayer, habits, Friday benefit, how often",
+  "здесь выключено": "off here",
 };
