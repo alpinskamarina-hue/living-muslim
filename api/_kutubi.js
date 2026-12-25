@@ -20,7 +20,7 @@ import { amsterdam } from './_safir.js';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const HOME = 'https://living-muslim.app';
-const HOOK = `${HOME}/api/push-tick?tg=kutubi`;
+export const HOOK = `${HOME}/api/push-tick?tg=kutubi`;
 const MAX_TG = 20 * 1024 * 1024; // the Bot API gives files up to 20 MB
 const MAX_LIB = 40 * 1024 * 1024;
 const KINDS = { pdf: 'application/pdf', epub: 'application/epub+zip', txt: 'text/plain; charset=utf-8' };
@@ -360,7 +360,7 @@ async function onCallback(secret, client, D, cq) {
 }
 
 /** POST /api/push-tick?tg=kutubi from Telegram. Always answers 200 (Telegram would repeat the update otherwise). */
-export async function kutubiHook(req, secret, client, { paused = false } = {}) {
+export async function kutubiHook(req, secret, client, { paused = false, stranger = null } = {}) {
   if (!secret || req.headers['x-telegram-bot-api-secret-token'] !== hookSecret(secret)) return 'auth';
   const u = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const D = await data(secret);
@@ -393,9 +393,12 @@ export async function kutubiHook(req, secret, client, { paused = false } = {}) {
       return 'linked';
     }
     if (String(chat.id) === String(owner)) { await say(chat.id, 'Мы уже знакомы 🙂 Пришли книгу или напиши, что найти.'); return 'hi'; }
+    if (stranger) return stranger(msg);
     await say(chat.id, 'Ассаляму алейкум! Это бот приложения Living Muslim: living-muslim.app');
     return 'stranger';
   }
+  // Not the owner: the bot's other job is reminders (api/_remind_tg.js), it answers also while Кутуби is on a pause.
+  if (chat.type === 'private' && String(chat.id) !== String(owner) && stranger) return stranger(msg);
   if (!cfg.hired || cfg.off || paused) { if (String(chat.id) === String(owner) && chat.type === 'private') await say(chat.id, 'Я сейчас на паузе. Включить можно в Штабе → Команда → Кутуби.').catch(() => {}); return 'off'; }
   const from = { chat: chat.id, title: chat.title || '', msg: msg.message_id, caption: msg.caption || '', fwd: msg.forward_origin?.chat?.title || msg.forward_origin?.sender_user?.first_name || msg.forward_from_chat?.title || '' };
   // the owner's own chat with the bot

@@ -1,12 +1,13 @@
 // «Куда тебе напомнить?» (25.12.2026, mockup /mnt/project-files/comeback, approved): the assistant asks once, right after
-// the second marked prayer or the first done habit, whether to remind on this phone, then how often. Telegram and email
-// join the same sheet when they can send. Rules of asking: src/tips.ts (mayAskRemind).
+// the second marked prayer or the first done habit, whether to remind on this phone, then how often. Telegram stands
+// beside the phone (src/tgRemind.ts); email joins the same sheet when it can send. Rules of asking: src/tips.ts (mayAskRemind).
 import { useEffect, useRef, useState } from 'react';
 import { type Anchor, type AppState, type Settings } from '../types';
 import { _t } from '../i18n';
 import { DEFAULT_PREFS, enablePush, isIOS, isStandalone, pushSupported } from '../push';
 import { windowState, type DayTimes } from '../prayer';
 import { hhmm } from '../dates';
+import { tgCheck, tgLink, tgOffered, tgPrepare } from '../tgRemind';
 import { mayAskRemind, marksOf, remindAsked } from '../tips';
 import { quietSec } from '../steps';
 import { AiFace } from '../aiLook';
@@ -52,7 +53,7 @@ export function RemindHost({ state, times, now, ready, set }: { state: AppState;
     if (!grew || m.prayers + m.habits - was.prayers - was.habits > 5) return;
     const t = setTimeout(() => {
       const ios = isIOS() && !isStandalone();
-      const can = pushSupported() ? Notification.permission !== 'denied' : ios;
+      const can = tgOffered() || (pushSupported() ? Notification.permission !== 'denied' : ios);
       if (!isCloud || !can || !live.current.ready || !mayAskRemind(live.current.r)) return;
       if (quietSec('today') || document.querySelector('[aria-modal="true"]')) return;
       remindAsked(); track('push', 'ask');
@@ -66,7 +67,7 @@ export function RemindHost({ state, times, now, ready, set }: { state: AppState;
 
 function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayTimes; now: Date; set: SetFn; onClose: () => void }) {
   const next = windowState(times, now).next ?? 'fajr';
-  const [step, setStep] = useState<'ask' | 'ios' | 'freq'>('ask');
+  const [step, setStep] = useState<'ask' | 'ios' | 'tg' | 'freq'>('ask');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [freq, setFreq] = useState<Freq>(s.reminders?.freq ?? 'all');
@@ -83,7 +84,14 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
     } catch { setErr(_t("Не получилось связаться с сервером. Проверь интернет и попробуй ещё раз.")); }
     setBusy(false);
   };
-  const pick = (f: Freq) => { setFreq(f); track('push', `freq_${f}`); set({ reminders: { ...DEFAULT_PREFS, ...s.reminders, on: true, freq: f } }); };
+  const pick = (f: Freq) => { setFreq(f); track('push', `freq_${f}`); set({ reminders: { ...DEFAULT_PREFS, ...s.reminders, freq: f } }); };
+  const tgDone = () => { track('push', 'tg_yes'); setStep('freq'); };
+  const iosFirst = isIOS() && !isStandalone();
+  const inTelegram = tgOffered() && <TgOpen key="tg" s={s} className="rmd-opt" onOpen={() => { track('push', 'tg_open'); setStep('tg'); }}>
+    <i aria-hidden="true" className="tg"><TgIcon /></i>
+    <span><b>{_t("В Telegram")}</b><small>{_t("номер телефона не нужен")}</small></span>
+    <em aria-hidden="true">›</em>
+  </TgOpen>;
   const later = () => { track('push', 'ask_later'); onClose(); };
 
   return (
@@ -95,15 +103,18 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
         {step === 'ask' && (
           <>
             <p className="em-p">{_t("Напомню о намазе, привычках и о том, что ты здесь начнёшь: Коран, цели, книги, уроки.")}</p>
+            {iosFirst && inTelegram}
             <button type="button" className="rmd-opt" disabled={busy} onClick={turnOn}>
               <i aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></svg></i>
               <span><b>{busy ? _t("Включаю…") : phone ? _t("На этот телефон") : _t("На этот компьютер")}</b><small>{_t("уведомление, без регистрации")}</small></span>
               <em aria-hidden="true">›</em>
             </button>
+            {!iosFirst && inTelegram}
             {err && <p className="em-err" role="alert">{err}</p>}
             <button type="button" className="link-btn em-later" onClick={later}>{_t("Не сейчас")}</button>
           </>
         )}
+        {step === 'tg' && <TgWait s={s} onDone={tgDone} onBack={() => setStep('ask')} />}
         {step === 'ios' && (
           <>
             <p className="em-p">{_t("iPhone присылает напоминания, только если приложение стоит на экране «Домой». Это два касания:")}</p>
@@ -125,5 +136,34 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
         )}
       </div>
     </>
+  );
+}
+
+export const TgIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M20.5 4 3.5 11l5.5 2 2 6 3-4 4.5 3.5z" /><path d="m9 13 7-5.5" /></svg>;
+
+/** A link to the bot, ready before the tap; the server gets the city and the assistant's name at the same moment. */
+export function TgOpen({ s, className, children, onOpen }: { s: Settings; className: string; children: React.ReactNode; onOpen: () => void }) {
+  const [href, setHref] = useState('');
+  useEffect(() => { let live = true; tgLink().then((x) => { if (live) setHref(x); }).catch(() => {}); return () => { live = false; }; }, []);
+  return <a className={className} href={href || undefined} target="_blank" rel="noopener" onClick={(e) => { if (!href) { e.preventDefault(); return; } void tgPrepare(s, s.reminders); onOpen(); }}>{children}</a>;
+}
+
+/** «Нажми Старт и вернись»: looks every few seconds and when the person comes back, for 10 minutes. */
+export function TgWait({ s, onDone, onBack }: { s: Settings; onDone: () => void; onBack: () => void }) {
+  const done = useRef(onDone); done.current = onDone;
+  useEffect(() => {
+    let live = true, n = 0;
+    const look = async () => { if (live && document.visibilityState === 'visible' && (await tgCheck()) && live) { live = false; done.current(); } };
+    const t = setInterval(() => { if (++n > 200) clearInterval(t); else void look(); }, 3000);
+    const back = () => void look();
+    document.addEventListener('visibilitychange', back);
+    return () => { live = false; clearInterval(t); document.removeEventListener('visibilitychange', back); };
+  }, []);
+  return (
+    <div className="rmd-wait">
+      <p className="em-p" role="status">{_t("Нажми «Старт» в Telegram и вернись сюда. Здесь всё включится само.")}</p>
+      <TgOpen s={s} className="pri-btn big-btn" onOpen={() => {}}>{_t("Открыть Telegram ещё раз")}</TgOpen>
+      <button type="button" className="link-btn em-later" onClick={onBack}>{_t("Назад")}</button>
+    </div>
   );
 }

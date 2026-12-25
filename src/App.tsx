@@ -33,8 +33,9 @@ import { HabitSheet } from './components/HabitSheet';
 import { Practice } from './components/Practice';
 import { Progress } from './components/Progress';
 import { Profile } from './components/Profile';
-import { syncPush, setNudge, nudgeOf, setPings, setTips } from './push';
+import { DEFAULT_PREFS, syncPush, setNudge, nudgeOf, setPings, setTips } from './push';
 import { TIP_GO, tipCodes } from './tips';
+import { syncTg, useTgOn } from './tgRemind';
 import { RemindHost } from './components/RemindAsk';
 import { planRings } from './plans';
 import { effectiveTheme, themeMode, setCurrentTheme, sysPrefersDark } from './theme';
@@ -214,13 +215,19 @@ export function App() {
   const tOf = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; };
   const pingKey = JSON.stringify(setPings(state.pings, planRings(state), wRings, [...safarRings(state, today), ...mentorRings(state, today, tOf)]));
   const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge) + tips.join();
+  const tgLive = useTgOn();
   useEffect(() => {
-    if (!state.settings.reminders?.on) return;
+    if (!state.settings.reminders?.on && !tgLive) return;
     // Ticking habits changes the counts often: wait a moment so a burst of ticks is one save.
     // On a trip the server computes prayer reminders for the destination.
-    const t = setTimeout(() => syncPush(place, state.settings.reminders!), 1500);
+    const t = setTimeout(async () => {
+      if (state.settings.reminders?.on) await syncPush(place, state.settings.reminders);
+      // «Раз в день» or «не пиши о курсах» said to the bot in Telegram comes back into the settings here.
+      const said = tgLive ? await syncTg(place, state.settings.reminders) : null;
+      if (said) update((x) => ({ ...x, settings: { ...x.settings, reminders: { ...DEFAULT_PREFS, ...x.settings.reminders, ...said } } }));
+    }, 1500);
     return () => clearTimeout(t);
-  }, [lat, lng, method, madhab, offKey, remKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lat, lng, method, madhab, offKey, remKey, tgLive]); // eslint-disable-line react-hooks/exhaustive-deps
   const { textScale = 1 } = state.settings;
   const [sysDark, setSysDark] = useState(sysPrefersDark);
   useEffect(() => {
@@ -529,7 +536,7 @@ export function App() {
       const g = u.searchParams.get('go');
       // Which notification brought the person back (numbers for Штаб → Аналитика).
       const from = u.searchParams.get('from');
-      if (from && /^(prayer|habits|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
+      if (from && /^(tg_)?(prayer|habits|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
       if (g === 'to') { const t = TIP_GO[u.searchParams.get('s') || '']; if (t) go(t); return true; }
       if (g === 'workouts') { go({ practice: 'workout' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
@@ -573,7 +580,7 @@ export function App() {
       return true;
     };
     try {
-      if (!new URL(location.href).searchParams.has('post') && (handle(location.href) || new URL(location.href).searchParams.has('from'))) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room', 'from'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
+      if (!new URL(location.href).searchParams.has('post') && (handle(location.href) || new URL(location.href).searchParams.has('from'))) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room', 'from', 'via'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
     } catch { /* */ }
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') handle(e.data.url); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);

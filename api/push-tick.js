@@ -15,7 +15,8 @@ import { khazinCron } from './_khazin.js';
 import { khabarCron } from './_khabar.js';
 import { bashirCron } from './_bashir.js';
 import { safirCron, safirCallback } from './_safir.js';
-import { kutubiCron, kutubiHook } from './_kutubi.js';
+import { HOOK as TG_HOOK, hookSecret, kutubiCron, kutubiHook } from './_kutubi.js';
+import { epHash, hookAlive, isAssist, remindHook, remindStranger, remindTg, tgList } from './_remind_tg.js';
 import { muallimTick } from './_muallim.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron, nkWatch } from './_muhtasib.js';
@@ -581,8 +582,13 @@ export default async function handler(req, res) {
   // checked by the secret token in the header). Always 200 after the check, or Telegram repeats the update.
   if (req.query?.tg === 'kutubi') {
     if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
+    if (!secret || req.headers['x-telegram-bot-api-secret-token'] !== hookSecret(secret)) return res.status(401).json({ ok: false, r: 'auth' });
+    // Reminders of people first (api/_remind_tg.js), the owner's books after. Any trouble there never stops Кутуби.
+    const u = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const rm = await remindHook(secret, u, { events }).catch((e) => { console.error('tg remind hook', e?.message); return null; });
+    if (rm) return res.status(200).json({ ok: true, r: rm });
     const kp = await pausedNow('kutubi').catch(() => null);
-    const r = await kutubiHook(req, secret, process.env.ANTHROPIC_API_KEY ? aiClient('kutubi') : null, { paused: Boolean(kp) }).catch((e) => { console.error('kutubi hook', e?.message); return `error: ${String(e?.message || e).slice(0, 120)}`; });
+    const r = await kutubiHook(req, secret, process.env.ANTHROPIC_API_KEY ? aiClient('kutubi') : null, { paused: Boolean(kp), stranger: (m) => remindStranger(secret, m) }).catch((e) => { console.error('kutubi hook', e?.message); return `error: ${String(e?.message || e).slice(0, 120)}`; });
     return res.status(r === 'auth' ? 401 : 200).json({ ok: r !== 'auth', r });
   }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
@@ -614,12 +620,16 @@ export default async function handler(req, res) {
   // ----- волна 1: пуши людям (не зависят друг от друга) -----
   const now = Date.now();
   const subs = (await rpc('lm_push_list', { p_secret: secret })) || [];
-  const courses = await freshCourses(now);
+  const [courses, tgs] = await Promise.all([freshCourses(now), tgList(secret)]);
+  // Phones whose person also reads Telegram: the assistant writes there, not twice (api/_remind_tg.js).
+  const inTg = new Map(tgs.filter((s) => s.prefs?.ep).map((s) => [s.prefs.ep, s.over || {}]));
   let sent = 0, dropped = 0;
   const pushes = run('push', () => Promise.all(subs.map(async (s) => {
-    const prefs = s.prefs || {};
+    const over = inTg.size ? inTg.get(epHash(s.endpoint)) : undefined;
+    const prefs = { ...s.prefs, ...over };
     if (typeof prefs.lat !== 'number') return;
-    const { day, list } = events(prefs, now, courses);
+    const { day, list: all } = events(prefs, now, courses);
+    const list = over ? all.filter((e) => !isAssist(e)) : all;
     const done = (s.sent || []).filter((k) => k.startsWith(day));
     const due = list.filter((e) => now >= e.at && now - e.at < WINDOW_MS && !done.includes(e.key));
     if (!due.length) return;
@@ -646,6 +656,8 @@ export default async function handler(req, res) {
     run('posts', async () => (await postPush(secret)) + (await socPush(secret))),
     run('ga', () => gaCron(secret, oidc)),
     run('media', () => mediaClean(secret)),
+    run('tg', () => remindTg(secret, tgs, new Set(subs.map((s) => epHash(s.endpoint))), now, courses, { events, quietText })),
+    new Date(now).getUTCMinutes() === 7 && process.env.TG_BOT_TOKEN ? run('tghook', () => hookAlive(TG_HOOK, hookSecret(secret))) : null,
   ]);
   // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.
   const pz = await pauseCron(secret, await rpcTargets(secret)).catch((e) => ({ paused: new Set(), log: errOf(e) }));
