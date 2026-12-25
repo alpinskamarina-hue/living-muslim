@@ -3,7 +3,7 @@ import { _t } from './i18n';
 
 // Where a guide button leads. App.tsx knows how to open each of these.
 export type GoTo =
-  | { tab: 'today' | 'circle' | 'progress' | 'profile' }
+  | { tab: 'today' | 'services' | 'circle' | 'progress' | 'profile' }
   | { practice: 'quran' | 'tasbih' | 'focus' | 'books' | 'videos' | 'langs' | 'health' | 'workout' | 'food' | 'sadaqa' | 'umrah' | 'azkar' | 'tests' | 'mentor' }
   | { profile: 'prayer' | 'remind' | 'habits' | 'garden' | 'account' | 'words' | 'data' | 'pro' | 'nikah' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'seek' | 'seekers' | 'sisters' | 'cycle' | 'me' | 'adhan' | 'refs' | 'admin' }
   | { open: 'halal' | 'khutba' | 'qibla' | 'mosques' | 'quit' }

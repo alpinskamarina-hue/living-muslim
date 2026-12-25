@@ -140,7 +140,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'words') return <Sub title={_t("Фразы и напоминания")} onBack={back} label={bl}><WordsSettings s={s} set={set} /></Sub>;
   if (page === 'lang') return <Sub title="Язык · Language" onBack={back} label={bl}><LangSettings s={s} set={set} /></Sub>;
   if (page === 'look') return <Sub title={_t("Вид и тон")} onBack={back} label={bl}><LookSettings s={s} set={set} /><h3 className="pf-sub">{_t("Фразы и тон")}</h3><WordsSettings s={s} set={set} /></Sub>;
-  if (page === 'refs') return <Sub title={_t("Твои ссылки")} onBack={back} label={bl}><RefLinks onShare={() => { location.href = '/services'; }} /></Sub>;
+  if (page === 'refs') return <Sub title={_t("Твои ссылки")} onBack={back} label={bl}><RefLinks onShare={onGo ? () => onGo({ tab: 'services' }) : undefined} /></Sub>;
   if (page === 'data') return <Sub title={_t("Данные")} onBack={back} label={bl}><DataSettings state={state} replace={replace} /></Sub>;
   if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} /></Sub>;
   if (page === 'seekers') return <SeekBoard onBack={back} sister={state.settings.me === 'f'} />;
@@ -276,7 +276,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
       {isCloud && !onClaude && (
         <button type="button" className="pro-entry rf-entry" onClick={() => go('refs')}>
           <span className="pro-badge rf-pbadge" aria-hidden="true">🤍{refDot() && <i className="rf-dot" />}</span>
-          <span><b>{_t("Твои ссылки")}</b><small>{_t("Сколько людей пришло по тому, чем ты поделился")}</small></span>
+          <span><b>{_t("Твои ссылки")}</b><small>{_t("Пригласить друга и увидеть, сколько людей пришло")}</small></span>
           <i aria-hidden="true">›</i>
         </button>
       )}

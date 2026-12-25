@@ -99,7 +99,7 @@ import { openSec } from './usage';
 import { PlaceWatch } from './components/AutoPlace';
 import { placeGuess, type Spot } from './autoPlace';
 import { tgFields, tgSync } from './together';
-import { refDot, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
+import { refDot, refFromLanding, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
 import { one, refSecName } from './components/RefLinks';
 import { NickHost, OpenedNotice } from './components/NickTake';
 import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
@@ -257,6 +257,7 @@ export function App() {
   const [refNote, setRefNote] = useState<RefStats | null>(null);
   useEffect(() => {
     if (!isCloud) return;
+    refFromLanding();
     try { if (refInUrl()) refOpened(new URLSearchParams(location.search).get('c') ? 'circle' : 'app'); } catch { /* */ }
     refStarted();
     const t = setTimeout(() => { void refNews().then((s) => { if (s) { setRefNote(s); setTimeout(() => setRefNote(null), 9000); } }); }, 4000);
