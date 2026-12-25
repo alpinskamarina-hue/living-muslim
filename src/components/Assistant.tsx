@@ -939,6 +939,7 @@ export function PingsPage({ state, update, onAsk, onRemind }: { state: AppState;
   const all = [...soon.map((p) => ({ ...p, plan: '' })), ...rings].sort((a, b) => a.at - b.at);
   return (
     <>
+      <button type="button" className="rmd-to" onClick={onRemind}><span><b>{_t("Куда и как часто напоминать")}</b><small>{_t("намаз, привычки, польза в пятницу, выбор частоты")}</small></span><em aria-hidden="true">›</em></button>
       {all.length === 0 ? <p className="tiny">{_t("Скажи помощнику «напомни…», например «напомни в пятницу после Джумы позвонить брату».")}</p> : (
         <div className="ai-ideas">
           {all.map((p) => (
@@ -964,7 +965,6 @@ export function PingsPage({ state, update, onAsk, onRemind }: { state: AppState;
       )}
       <div className="ai-photo-acts">
         <button type="button" className="ghost-btn" onClick={onAsk}>{_t("Сказать помощнику")}</button>
-        {!state.settings.reminders?.on && <button type="button" className="link-btn" onClick={onRemind}>{_t("Включить уведомления")}</button>}
       </div>
     </>
   );

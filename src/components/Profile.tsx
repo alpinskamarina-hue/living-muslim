@@ -623,6 +623,7 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
   const she = s.me === 'f';
   const who = aiName(s);
   const works = r.on && !lost;
+  const phone = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
   const tg = useTgOn();
   const [tgWait, setTgWait] = useState(false);
   useEffect(() => { void tgCheck(); }, []); // «Остановить» or «Включить снова» in the bot
@@ -640,7 +641,7 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
       <div className="pf-h">{_t("Куда")}</div>
       <div className="rmd-box">
         <label className="rmd-row">
-          <span><b>{/android|iphone|ipad|ipod/i.test(navigator.userAgent) ? _t("На этот телефон") : _t("На этот компьютер")}</b><small>{busy ? _t("минуту…") : works ? _t("включено") : r.on ? _t("телефон отключил их, включи ещё раз") : _t("выключено")}</small></span>
+          <span><b>{phone ? _t("На этот телефон") : _t("На этот компьютер")}</b><small>{busy ? _t("минуту…") : works ? _t("включено") : r.on ? (phone ? _t("телефон отключил их, включи ещё раз") : _t("здесь выключено")) : _t("выключено")}</small></span>
           <span className="switch"><input type="checkbox" role="switch" checked={works} disabled={busy} onChange={(e) => { if (e.target.checked) void turnOn(); else void turnOff(); }} /><span /></span>
         </label>
         {tgOffered() && (tg ? (
