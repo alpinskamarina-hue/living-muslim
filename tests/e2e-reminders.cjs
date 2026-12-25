@@ -17,6 +17,7 @@ async function phone(br, { lang = 'ru', theme = 'light', me = 'm', ios = false, 
     const u = rt.request().url();
     if (/lm_push_save/.test(u)) saved.push(JSON.parse(rt.request().postData()));
     if (/rpc\/lm_tg_/.test(u)) { const b = JSON.parse(rt.request().postData()); (c.tg ??= []).push([u.split('/').pop(), b]); if (/off$/.test(u)) c.tgOn = false; const over = c.tgOver && !b.p_ack ? c.tgOver : {}; if (b.p_ack) c.tgOver = null; return rt.fulfill({ json: /off$/.test(u) ? true : { on: Boolean(c.tgOn), over } }); }
+    if (/rpc\/lm_mail_(remind|me)/.test(u)) { const b = JSON.parse(rt.request().postData() || '{}'); (c.mail ??= []).push(b.p ?? null); if (typeof b.p?.on === 'boolean') c.mailOn = b.p.on; return rt.fulfill(c.mailBad ? { status: 500, json: {} } : { json: { news: false, remind: Boolean(c.mailOn), back: true } }); }
     if (/rpc\/lm_push_known/.test(u)) return rt.fulfill({ json: true });
     if (/lm_use/.test(u)) (c.usage ??= []).push(rt.request().postData());
     if (/supabase/.test(u)) return rt.fulfill({ json: null });
@@ -63,7 +64,7 @@ const T = {
     await mark(p);
     ok(await p.locator(SHEET + ' h3').innerText() === 'Напомнить тебе об Асре?', 'after the second marked prayer: about the next one');
     await shot(p, '1-ask');
-    await p.locator('button.rmd-opt').click(); await p.locator('.rmd-freq').waitFor();
+    await p.locator('button.rmd-opt').first().click(); await p.locator('.rmd-freq').waitFor();
     let st = await state(p);
     ok(st.settings.reminders.on && /^2026-12-25T/.test(st.settings.reminders.since), 'on, with the date of consent');
     ok(/Асра, 13:2\d/.test(await p.locator('.rmd-next').innerText()), 'names the first reminder');
@@ -87,11 +88,11 @@ const T = {
     ok(await p.locator(SHEET).count() === 0, 'after the second «Не сейчас» never');
   },
   async denied(br) {
-    const p = await open(br, {}); await p.evaluate(() => { window.__deny = true; }); await mark(p); await p.locator('button.rmd-opt').click(); await wait(500);
+    const p = await open(br, {}); await p.evaluate(() => { window.__deny = true; }); await mark(p); await p.locator('button.rmd-opt').first().click(); await wait(500);
     ok(/не разрешил/.test(await p.locator('.em-err').innerText()) && !(await state(p)).settings.reminders?.on, 'refused by the phone: says so, stays off');
   },
   async ios(br) {
-    const p = await open(br, { ios: true }); await mark(p); await p.locator('button.rmd-opt').click(); await wait(400); await shot(p, '3-iphone');
+    const p = await open(br, { ios: true }); await mark(p); await p.locator('button.rmd-opt').first().click(); await wait(400); await shot(p, '3-iphone');
     ok(await p.locator(SHEET + ' .rt-steps li').count() === 3 && !p.saved.length, 'iPhone without the icon: how to install, nothing promised');
   },
   async sister(br) {
@@ -100,7 +101,7 @@ const T = {
   },
   async en(br) {
     const p = await open(br, { lang: 'en', width: 340 }); await p.evaluate(() => { localStorage.setItem('lm.lang', 'en'); }); await mark(p);
-    const t = await p.locator(SHEET).innerText(); ok(!/[А-Яа-я]/.test(t), 'English: ' + t.slice(0, 60)); await p.locator('button.rmd-opt').click(); await wait(600); await shot(p, '5-en');
+    const t = await p.locator(SHEET).innerText(); ok(!/[А-Яа-я]/.test(t), 'English: ' + t.slice(0, 60)); await p.locator('button.rmd-opt').first().click(); await wait(600); await shot(p, '5-en');
     ok(!/[А-Яа-я]/.test(await p.locator(SHEET).innerText()), 'English, the second step');
   },
   async page(br) {
@@ -145,6 +146,28 @@ const T = {
     const p = await open(br, {}, '?go=pings'); await shot(p, '13-pings');
     await p.locator('.rmd-to').click(); await wait(800); ok(await p.locator('.rmd-freq').count() === 1 && await p.locator('.rmd-go').count() === 1, 'from the list of reminders to «Куда»');
     const q = await open(br, {}, '?go=remind'); ok(await q.locator('.rmd-go').count() === 1, 'a direct link opens it'); ok(!p.errs.length && !q.errs.length, 'no errors');
+  },
+  async mail(br) {
+    const sign = (p) => p.addInitScript(() => { if (!localStorage.getItem('t.auth')) { localStorage.setItem('t.auth', '1'); localStorage.setItem('lm.auth', JSON.stringify({ access_token: 'x.y.z', refresh_token: 'r', expires_at: Date.now() + 864e5, user: { id: 'u1', email: 'timur@example.com', name: 'Тимур' } })); } });
+    const g = await open(br, {}); await mark(g); await shot(g, '14-mail-ask');
+    await g.locator('button.rmd-opt', { hasText: 'На почту' }).click(); await g.locator('.em-in').waitFor(); await wait(300); await shot(g, '15-mail-sign');
+    ok(await g.locator('.em-chk').count() === 0 && await g.locator(SHEET).count() === 0 && /На какую почту писать/.test(await g.locator('.em-sheet').innerText()), 'a guest: one sheet, asks where to write'); ok(!g.ctx.mail, 'nothing is sent before the sign-in');
+    await g.locator('.em-later').click(); await wait(400); ok(await g.locator('button.rmd-opt').count() >= 2 && !(await g.evaluate(() => localStorage.getItem('lm.mailr.want'))), '«Позже» comes back to the choice');
+    const p = await phone(br, {}); await sign(p); await p.goto(BASE + '/app/'); await p.locator('nav button').first().waitFor({ timeout: 15000 }); await wait(4500);
+    ok(p.ctx.mail.every((x) => !x || !('on' in x)), 'opening the app turns nothing on'); await mark(p);
+    await p.locator('button.rmd-opt', { hasText: 'На почту' }).click(); await p.locator(SHEET, { hasText: 'Письмо придёт в пятницу' }).waitFor(); await shot(p, '16-mail-done');
+    const on = p.ctx.mail.find((x) => x?.on); ok(on.src === 'sheet' && on.lang === 'ru' && on.tz === 'Europe/Moscow' && on.seen === '2026-12-25' && !/страница/.test(JSON.stringify(on)), 'signed in: one tap, only what the letters need');
+    await p.locator(SHEET + ' .pri-btn').click(); await p.goto(BASE + '/app/?go=remind'); await p.locator('.rmd-freq').waitFor(); await wait(800);
+    const row = p.locator('.rmd-row', { hasText: 'Почта' }); ok(await row.locator('input').isChecked() && /timur@example\.com/.test(await row.innerText()), 'the switch is on and shows the address'); await p.screenshot({ path: OUT + '17-mail-page.png', fullPage: true });
+    p.ctx.mailBad = true; await row.click(); await wait(600); ok(await row.locator('input').isChecked() && /Не получилось/.test(await p.locator('.rmd-msg').innerText()), 'no connection: stays on and says so');
+    p.ctx.mailBad = false; await row.click(); await wait(600); ok(!(await row.locator('input').isChecked()) && p.ctx.mailOn === false, 'off');
+    await p.evaluate(() => localStorage.setItem('lm.mailr.want', String(Date.now()))); await p.goto(BASE + '/app/'); await wait(6500); ok(p.ctx.mailOn === true, 'the wish survives the reload of the sign-in');
+    await p.goto(BASE + '/app/?go=to&s=quran&from=mail_friday'); await wait(3000); ok(/push\|tap_mail_friday/.test(await acts(p)), 'the return from a letter is counted');
+    ok(!g.errs.length && !p.errs.length, 'no errors ' + g.errs + p.errs);
+  },
+  async mailen(br) {
+    const p = await open(br, { lang: 'en', width: 340 }); await p.evaluate(() => localStorage.setItem('lm.lang', 'en')); await mark(p); const t = await p.locator(SHEET).innerText(); ok(/By email/.test(t) && !/[А-Яа-я]/.test(t), 'English'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out');
+    await p.locator('button.rmd-opt', { hasText: 'By email' }).click(); await p.locator('.em-in').waitFor(); ok(!/[А-Яа-я]/.test(await p.locator('.em-sheet').innerText()), 'English, the sign-in'); await shot(p, '18-mail-en');
   },
   async tgios(br) {
     const p = await open(br, { ios: true, lang: 'en', width: 340 }); await p.evaluate(() => localStorage.setItem('lm.lang', 'en')); await mark(p); await wait(300); await shot(p, '11-tg-ios-en');

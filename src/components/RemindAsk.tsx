@@ -1,13 +1,14 @@
 // «Куда тебе напомнить?» (25.12.2026, mockup /mnt/project-files/comeback, approved): the assistant asks once, right after
 // the second marked prayer or the first done habit, whether to remind on this phone, then how often. Telegram stands
-// beside the phone (src/tgRemind.ts); email joins the same sheet when it can send. Rules of asking: src/tips.ts (mayAskRemind).
+// beside the phone (src/tgRemind.ts), then email (src/mailRemind.ts). Rules of asking: src/tips.ts (mayAskRemind).
 import { useEffect, useRef, useState } from 'react';
 import { type Anchor, type AppState, type Settings } from '../types';
 import { _t } from '../i18n';
 import { DEFAULT_PREFS, enablePush, isIOS, isStandalone, pushSupported } from '../push';
 import { windowState, type DayTimes } from '../prayer';
-import { hhmm } from '../dates';
+import { hhmm, dayKey } from '../dates';
 import { tgCheck, tgLink, tgOffered, tgPrepare } from '../tgRemind';
+import { mailAsk, mailOffered } from '../mailRemind';
 import { mayAskRemind, marksOf, remindAsked } from '../tips';
 import { quietSec } from '../steps';
 import { AiFace } from '../aiLook';
@@ -67,7 +68,7 @@ export function RemindHost({ state, times, now, ready, set }: { state: AppState;
 
 function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayTimes; now: Date; set: SetFn; onClose: () => void }) {
   const next = windowState(times, now).next ?? 'fajr';
-  const [step, setStep] = useState<'ask' | 'ios' | 'tg' | 'freq'>('ask');
+  const [step, setStep] = useState<'ask' | 'ios' | 'tg' | 'freq' | 'sign' | 'mail'>('ask');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [freq, setFreq] = useState<Freq>(s.reminders?.freq ?? 'all');
@@ -92,14 +93,22 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
     <span><b>{_t("В Telegram")}</b><small>{_t("номер телефона не нужен")}</small></span>
     <em aria-hidden="true">›</em>
   </TgOpen>;
+  // The sign-in sheet takes the place of this one while it is open.
+  const byMail = async () => {
+    setErr(''); setStep('sign');
+    const r = await mailAsk(s, dayKey(now), 'sheet');
+    setStep(r === 'ok' ? 'mail' : 'ask');
+    if (r === 'fail') setErr(_t("Не получилось связаться с сервером. Проверь интернет и попробуй ещё раз."));
+  };
   const later = () => { track('push', 'ask_later'); onClose(); };
 
+  if (step === 'sign') return null;
   return (
     <>
       <div className="dim" onClick={step === 'ask' ? later : onClose} />
       <div className="sheet em-sheet rmd-sheet" role="dialog" aria-modal="true" aria-label={_t("Напоминания")}>
         <span className="em-grab" aria-hidden="true" />
-        <div className="rmd-head"><AiFace s={s} size={52} /><h3>{step === 'freq' ? _t("Готово! Как часто писать?") : ASK[next]()}</h3></div>
+        <div className="rmd-head"><AiFace s={s} size={52} /><h3>{step === 'mail' ? _t("Готово!") : step === 'freq' ? _t("Готово! Как часто писать?") : ASK[next]()}</h3></div>
         {step === 'ask' && (
           <>
             <p className="em-p">{_t("Напомню о намазе, привычках и о том, что ты здесь начнёшь: Коран, цели, книги, уроки.")}</p>
@@ -110,6 +119,11 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
               <em aria-hidden="true">›</em>
             </button>
             {!iosFirst && inTelegram}
+            {mailOffered() && <button type="button" className="rmd-opt" disabled={busy} onClick={() => void byMail()}>
+              <i aria-hidden="true" className="ml"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4.5 7 7.5 6 7.5-6" /></svg></i>
+              <span><b>{_t("На почту")}</b><small>{_t("польза по пятницам, и твой путь сохранится")}</small></span>
+              <em aria-hidden="true">›</em>
+            </button>}
             {err && <p className="em-err" role="alert">{err}</p>}
             <button type="button" className="link-btn em-later" onClick={later}>{_t("Не сейчас")}</button>
           </>
@@ -124,6 +138,13 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
               <li>{_t("Открой Living Muslim с иконки: Профиль → Настройки → Напоминания.")}</li>
             </ol>
             <button type="button" className="pri-btn big-btn" onClick={onClose}>{_t("Понятно")}</button>
+          </>
+        )}
+        {step === 'mail' && (
+          <>
+            <p className="em-p">{_t("Письмо придёт в пятницу утром. Если тебя давно нет, напишем на 2-й и 7-й день, потом тишина.")}</p>
+            <button type="button" className="pri-btn big-btn" onClick={onClose}>{_t("Хорошо")}</button>
+            <p className="em-note">{_t("Изменить или выключить: Профиль → Настройки → Напоминания.")}</p>
           </>
         )}
         {step === 'freq' && (

@@ -17,6 +17,7 @@ import { bashirCron } from './_bashir.js';
 import { safirCron, safirCallback } from './_safir.js';
 import { HOOK as TG_HOOK, hookSecret, kutubiCron, kutubiHook } from './_kutubi.js';
 import { epHash, hookAlive, isAssist, remindHook, remindStranger, remindTg, tgList } from './_remind_tg.js';
+import { lettersCron, lettersTest, mailPage } from './_letters.js';
 import { muallimTick } from './_muallim.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron, nkWatch } from './_muhtasib.js';
@@ -563,6 +564,14 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
     }
   }
+  // Letters (api/_letters.js): «Отписаться» / «Писать реже» from a letter (vercel.json /mail), the owner's test letters.
+  if (req.query?.mail === 'page') return mailPage(req, res);
+  if (req.query?.mail === 'test') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
+    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const out = await lettersTest(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''), b).catch((e) => { console.error('letters test', e?.message); return { error: 'server' }; });
+    return res.status(out.error ? 403 : 200).json(out);
+  }
   // Voice calls in chats of two (api/_call.js): from the app, checked by the person's own token.
   if (req.query?.call) return callApi(req, res, secret, inPrayer);
   // Амин: Zoho sends the owner back here after «Разрешить» (vercel.json /amin/zoho → ?amin=cb, api/_amin.js).
@@ -657,6 +666,7 @@ export default async function handler(req, res) {
     run('ga', () => gaCron(secret, oidc)),
     run('media', () => mediaClean(secret)),
     run('tg', () => remindTg(secret, tgs, new Set(subs.map((s) => epHash(s.endpoint))), now, courses, { events, quietText })),
+    new Date(now).getUTCMinutes() % 5 === 3 ? run('letters', () => lettersCron(secret, now)) : null,
     new Date(now).getUTCMinutes() === 7 && process.env.TG_BOT_TOKEN ? run('tghook', () => hookAlive(TG_HOOK, hookSecret(secret))) : null,
   ]);
   // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.

@@ -17,6 +17,7 @@ import type { GoTo } from '../guide';
 import { dayKey } from '../dates';
 import { type AiConfig, type AiMsg, addDuePings, attsOf, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onMemory, onUnread, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
 import { authMe, mailMe, mailSet } from '../auth';
+import { mailRemind } from '../mailRemind';
 import { askEmail } from '../emailAsk';
 import { _t, _tj, LANG, LOC } from '../i18n';
 import { hush, listen, speak, sttAvailable, ttsAvailable, type Listening } from '../speech';
@@ -698,7 +699,7 @@ export function AssistantFab({ state, onOpen, newbie = false, facts, onGo }: { s
       const why = she ? _t("Сестра, в Круге сёстры общаются, ставят общие цели и делают дуа друг за друга. Но без ника тебя там не найти.") : s.me === 'm' ? _t("Брат, в Круге братья общаются, ставят общие цели и делают дуа друг за друга. Но без ника тебя там не найти.") : _t("В Круге общаются, ставят общие цели и делают дуа друг за друга. Но без ника тебя там не найти.");
       return { ...base, nick, text: nick ? `${why} ${she ? _t("Я уже подобрала: @{0}. Берём?", nick) : _t("Я уже подобрал: @{0}. Берём?", nick)}` : `${why} ${_t("Придумаем за минуту?")}`, yes: nick ? _t("Взять @{0}", nick) : _t("Придумать ник"), act: () => openNick('nudge') };
     }
-    if (k === 'news') return { ...base, text: hi(_t("Хочешь раз в неделю короткое письмо: что нового в приложении и одна полезная мысль? Без спама, отписаться можно в один тап.")), yes: _t("Да, присылай"), act: () => { void mailSet({ news: true, why: 'nudge' }); } };
+    if (k === 'news') return { ...base, text: hi(_t("Хочешь раз в неделю короткое письмо: что нового в приложении и одна полезная мысль? Без спама, отписаться можно в один тап.")), yes: _t("Да, присылай"), act: () => { void mailRemind(true, s, dayKey(new Date()), 'nudge', true).then((ok) => { if (!ok) void mailSet({ news: true, why: 'nudge' }); }); } };
     if (k === 'install') return { ...base, text: hi(_t("Поставь Living Muslim на телефон как приложение: откроется в одно касание и не потеряется среди вкладок. Показать, как?")), yes: _t("Показать"), act: () => { if (canPrompt()) void promptInstall(); else setInstall(true); } };
     return null;
   };

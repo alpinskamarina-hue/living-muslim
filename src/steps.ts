@@ -84,14 +84,15 @@ export async function nickNow(): Promise<string | null | undefined> {
 }
 
 /** Newsletter tick of the signed-in person, cached for a day. */
-export async function newsOn(load: () => Promise<{ news: boolean } | null>): Promise<boolean | undefined> {
+export async function newsOn(load: () => Promise<{ news: boolean; remind?: boolean } | null>): Promise<boolean | undefined> {
   if (!authMe()) return undefined;
   const s = get();
   if (s.news && s.news[0] === dayStr()) return s.news[1];
   const r = await load().catch(() => null);
   if (!r) return undefined;
-  put({ ...get(), news: [dayStr(), r.news] });
-  return r.news;
+  const on = r.news || Boolean(r.remind);
+  put({ ...get(), news: [dayStr(), on] });
+  return on;
 }
 
 /** Once a day the steps go to the server (numbers for Аналитика and the audience of campaigns); also reports
@@ -217,6 +218,18 @@ export async function sectionActs(sec: string, days: number): Promise<Record<str
 
 /** How many people can be written to now: phones and Telegram (owner only; supabase/tg-remind.sql). */
 export const reachNow = () => rpc<{ push: number; tg: number; tg_stop: number } | null>('lm_admin_reach', {});
+
+/** The Friday letter and how many people get letters (owner only; supabase/mail-letters.sql, api/_letters.js). */
+export interface LetterText { ayah: string; src: string; deed: string; deedSub: string; app: string; appSub: string }
+export interface Letter { go: string; ru: LetterText; en: LetterText }
+export interface Letters { list: { day: string; d: Letter; st: 'wait' | 'ok' | 'skip'; sent: number }[]; week: number; month: number; stopped: number }
+export const letters = (day?: string, act?: 'ok' | 'skip' | 'wait' | 'save', d?: Letter) => rpc<Letters | null>('lm_admin_letters', day ? { p_day: day, p_act: act, p_d: d ?? null } : {});
+/** The three letters to the owner's own address. */
+export async function lettersTest(d?: Letter, lang = 'ru'): Promise<number> {
+  const t = await accessToken();
+  const r = await fetch('/api/push-tick?mail=test', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ d, lang }) });
+  return r.ok ? Number((await r.json()).sent) || 0 : 0;
+}
 
 export const STEP_NAME: Record<Step, string> = { acct: 'Сохранить аккаунт (вход)', city: 'Выбрать город', nick: 'Придумать ник', news: 'Письма раз в неделю', install: 'Установить на телефон' };
 /** Screens an answer from «Обращения» may open (keys of SCREENS in src/aiActions.ts). */

@@ -1,0 +1,83 @@
+// «Почта» in Напоминания (25.12.2026, mockup /mnt/project-files/comeback approved): a letter on Fridays and, if the
+// person is away, on day 2 and day 7. The sender: api/_letters.js, the table: supabase/mail-letters.sql. Needs an account
+// (the address is confirmed by its code). The server learns the language, the time zone, the name and the day the app was
+// opened, and only after the person turned letters on.
+import { useEffect, useState } from 'react';
+import { accessToken, authMe } from './auth';
+import { askEmail } from './emailAsk';
+import { isCloud } from './cloud';
+import { isEn } from './i18n';
+import { track } from './usage';
+import type { Settings } from './types';
+
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const API = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+const STORE = 'lm.mailr', WANT = 'lm.mailr.want';
+/** on: as the server said last; news: the monthly letter; said: what this phone sent last. */
+interface Kept { id: string; on: boolean; news: boolean; said?: string; back?: boolean; friday?: boolean }
+const load = (): Kept | null => { try { const x = JSON.parse(localStorage.getItem(STORE) || 'null'); return x && x.id === authMe()?.id ? x : null; } catch { return null; } };
+const subs = new Set<() => void>();
+const keep = (x: Kept) => { try { localStorage.setItem(STORE, JSON.stringify(x)); } catch { /* private mode */ } subs.forEach((f) => f()); };
+
+export const mailOffered = () => isCloud;
+export const mailOn = () => Boolean(load()?.on);
+export function useMailOn(): boolean {
+  const [on, setOn] = useState(mailOn);
+  useEffect(() => { const f = () => setOn(mailOn()); subs.add(f); f(); return () => { subs.delete(f); }; }, []);
+  return on;
+}
+
+type Me = { news: boolean; remind?: boolean; back?: boolean };
+async function call(fn: string, args: Record<string, unknown>): Promise<Me | null> {
+  const t = await accessToken();
+  if (!t) return null;
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: API, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+const took = (r: Me, more: Partial<Kept> = {}) => { const me = authMe(); if (me) keep({ ...(load() ?? {}), id: me.id, on: Boolean(r.remind), news: Boolean(r.news), ...more }); };
+
+const about = (s: Settings) => ({ lang: s.lang ?? (isEn ? 'en' : 'ru'), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, name: (s.name ?? '').trim().slice(0, 40), she: s.me === 'f' });
+const wants = (s: Settings) => ({ back: s.reminders?.back !== false && s.reminders?.freq !== 'fri', friday: s.reminders?.friday !== false });
+
+/** The switch for a signed-in person. `only`: Fridays alone, when that is what was asked. */
+export async function mailRemind(on: boolean, s: Settings, today: string, src: 'sheet' | 'page' | 'nudge', only = false): Promise<boolean> {
+  const w = only ? { back: false, friday: true } : { ...wants(s), friday: true };
+  const r = await call('lm_mail_remind', { p: on ? { on, src, ...about(s), ...w, seen: today } : { on } });
+  if (!r || typeof r.remind !== 'boolean') return false;
+  took(r, on ? w : {});
+  if (on) track('push', 'mail_yes');
+  return r.remind === on;
+}
+
+/** «На почту»: signs in first when needed. The sign-in may reload the app, so the wish is kept for half an hour. */
+export async function mailAsk(s: Settings, today: string, src: 'sheet' | 'page'): Promise<'ok' | 'no' | 'fail'> {
+  track('push', 'mail_open');
+  if (!authMe()) {
+    try { localStorage.setItem(WANT, String(Date.now())); } catch { /* */ }
+    const r = await askEmail('remind');
+    if (!r?.signedIn) { try { localStorage.removeItem(WANT); } catch { /* */ } return 'no'; }
+  }
+  const ok = await mailRemind(true, s, today, src);
+  try { if (ok) localStorage.removeItem(WANT); } catch { /* */ }
+  return ok ? 'ok' : 'fail';
+}
+
+/** When the app is open: finishes a wish left by the sign-in, and once a day tells the letters that the person is here. */
+export async function mailSync(s: Settings, today: string, other: boolean): Promise<void> {
+  if (!mailOffered() || !authMe()) return;
+  let want = 0;
+  try { want = Number(localStorage.getItem(WANT)) || 0; } catch { /* */ }
+  if (want) {
+    try { localStorage.removeItem(WANT); } catch { /* */ }
+    if (Date.now() - want < 30 * 60_000) { await mailRemind(true, s, today, 'sheet'); return; }
+  }
+  const was = load(), w = wants(s);
+  const said = JSON.stringify([today, about(s), w, other]);
+  if (was?.said === said) return;
+  // «Только по пятницам» can be pressed in a letter: back and friday go up only when they were changed here.
+  const p = { ...about(s), other, seen: today, ...(was?.back !== undefined && was.back !== w.back ? { back: w.back } : {}), ...(was?.friday !== undefined && was.friday !== w.friday ? { friday: w.friday } : {}) };
+  const r = await call('lm_mail_remind', { p });
+  if (r && typeof r.remind === 'boolean') took(r, { said, ...w });
+}
