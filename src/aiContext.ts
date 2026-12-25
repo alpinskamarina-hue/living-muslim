@@ -71,6 +71,7 @@ export function buildContext(s: AppState, today: string, now: Date, times?: DayT
 
   // Ideas
   const pings = (s.pings ?? []).filter((x) => x.at > Date.now() - 3600e3).sort((a, b) => a.at - b.at).slice(0, 15);
+  { const r = s.settings.reminders; if (r?.on) { const off = [!r.prayers.length && 'prayer_times', r.habits === false && 'habits', r.tips === false && 'daily_message', r.back === false && 'comeback', r.friday === false && 'friday', r.courses === false && 'new_courses', r.chat === false && 'circle_messages'].filter(Boolean); L.push('', `NOTIFICATIONS: on, ${r.freq === 'day' ? 'once_a_day' : r.freq === 'fri' ? 'fridays' : 'every_prayer'}${off.length ? `, switched off: ${off.join(', ')}` : ''}.`); } else L.push('', 'NOTIFICATIONS: off on this phone.'); }
   if (pings.length) L.push('', `REMINDERS set (local time): ${pings.map((x) => `[id:${x.id}] ${new Date(x.at).toString().slice(0, 21)}${x.prayer ? ` (after ${x.prayer})` : ''}: ${cut(x.text, 100)}`).join(' | ')}. Phone notifications: ${s.settings.reminders?.on ? 'on' : 'OFF'}.`);
   // Plans («Планы»)
   try {

@@ -32,6 +32,7 @@ import { sendFeedback } from '../feedback';
 import { DOCS_VER, getConsent, needConsent, withdrawFaith } from '../consent';
 import { useEffect, useRef, useState } from 'react';
 import { ShareRow } from './ShareRow';
+import { FreqPick } from './RemindAsk';
 import { RamadanPushFields } from './Ramadan';
 import { AdhanSettings, tryAdhan } from './Adhan';
 import { adhanOf, reciterName } from '../adhan';
@@ -186,7 +187,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
       [_t("Намаз"), [
         { icon: '🕌', title: _t("Время намазов"), sub: `${s.place} · ${methodName}`, go: () => go('prayer'), keys: 'намаз город метод prayer' },
         { icon: '📢', title: _t("Азан"), sub: adhanOf(s).on ? _tj("Включён · {0}", reciterName(adhanOf(s).reciter)) : _t("Выключен · выбери чтеца"), go: () => go('adhan'), keys: 'adhan' },
-        ...(isCloud ? [{ icon: '🔔', title: _t("Уведомления"), sub: s.reminders?.on ? _t("Включены · {0} из 5 намазов", s.reminders.prayers.length) : (isStandalone() ? _t("Выключены") : _t("Установить на телефон, напоминания")), go: () => go('remind'), keys: 'пуш напоминания push установить' }] : []),
+        ...(isCloud ? [{ icon: '🔔', title: _t("Напоминания"), sub: s.reminders?.on ? (s.reminders.freq === 'day' ? _t("Включены · раз в день") : s.reminders.freq === 'fri' ? _t("Включены · по пятницам") : _t("Включены · {0} из 5 намазов", s.reminders.prayers.length)) : (isStandalone() ? _t("Выключены") : _t("Установить на телефон, напоминания")), go: () => go('remind'), keys: 'пуш уведомления push установить' }] : []),
       ]],
       [_t("Приложение"), [
         { icon: '🌐', title: 'Язык · Language', sub: LANG === 'en' ? 'English' : 'Русский', go: () => go('lang'), keys: 'english' },
@@ -603,9 +604,10 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
   const turnOn = async () => {
     setBusy(true); setMsg('');
     try {
-      const e = await enablePush(s, { ...r, on: true });
-      if (!e) { setLost(false); setR({ on: true }); setMsg(_t("Готово. Первое напоминание придёт к ближайшему намазу.")); }
-      else if (e === 'ios-install') setMsg(_t("На iPhone напоминания работают только после установки на экран «Домой». Сначала установи приложение, как написано выше."));
+      const next = { on: true, since: new Date().toISOString() };
+      const e = await enablePush(s, { ...r, ...next });
+      if (!e) { setLost(false); setR(next); setMsg(freq === 'all' ? _t("Готово. Первое напоминание придёт к ближайшему намазу.") : _t("Готово.")); }
+      else if (e === 'ios-install') setMsg(_t("На iPhone напоминания работают только после установки на экран «Домой». Сначала установи приложение, как написано ниже."));
       else if (e === 'denied') setMsg(_t("Уведомления запрещены. Разреши их для этого сайта в настройках браузера или телефона и попробуй снова."));
       else setMsg(_t("Этот браузер не умеет присылать напоминания. Попробуй Chrome на Android или установи приложение на iPhone."));
     } catch { setMsg(_t("Не получилось связаться с сервером. Проверь интернет и попробуй ещё раз.")); }
@@ -613,78 +615,103 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
   };
   const turnOff = async () => { setBusy(true); await disablePush(); setR({ on: false }); setMsg(_t("Напоминания выключены.")); setBusy(false); };
   const togglePrayer = (a: Anchor) => setR({ prayers: r.prayers.includes(a) ? r.prayers.filter((x) => x !== a) : ANCHORS.filter((x) => x === a || r.prayers.includes(x)) });
+  const freq = r.freq ?? 'all';
+  const every = freq === 'all';
+  const she = s.me === 'f';
+  const who = aiName(s);
+  const works = r.on && !lost;
+  const row = (title: string, sub: string, on: boolean, change: (v: boolean) => void, off = false) => (
+    <label className={`rmd-row${off ? ' off' : ''}`}>
+      <span><b>{title}</b>{sub && <small>{sub}</small>}</span>
+      <span className="switch"><input type="checkbox" role="switch" checked={on} disabled={off} onChange={(e) => change(e.target.checked)} /><span /></span>
+    </label>
+  );
+  const notNow = freq === 'fri' ? _t("сейчас выбрано «По пятницам»") : _t("сейчас выбрано «Раз в день»");
 
   return (
     <>
-      <div className="inst">
-        {standalone ? (
-          <p><b><IcT t={_t("✓ Приложение установлено.")} /></b>{_t(" Оно открывается с экрана телефона, как обычное приложение.")}</p>
-        ) : canPrompt() ? (
-          <>
-            <p><b>{_t("Установи Living Muslim на телефон.")}</b>{_t(" Иконка на экране, открывается без браузера и работает без интернета.")}</p>
-            <button type="button" className="pri-btn big-btn" onClick={() => promptInstall()}>{_t("Установить")}</button>
-          </>
-        ) : ios ? (
-          <>
-            <p><b>{_t("Установи на iPhone в два касания.")}</b>{_t(" Без этого iPhone не присылает напоминания.")}</p>
-            <ol><li>{_t("Открой сайт в Safari и нажми ")}<b>{_t("Поделиться")}</b>{_t(" (квадрат со стрелкой внизу экрана).")}</li><li>{_t("Выбери ")}<b>{_t("«На экран „Домой“»")}</b>{_t(" и нажми «Добавить».")}</li><li>{_t("Открой Living Muslim с иконки и вернись сюда.")}</li></ol>
-          </>
-        ) : (
-          <>
+      <div className="pf-h">{_t("Куда")}</div>
+      <div className="rmd-box">
+        <label className="rmd-row">
+          <span><b>{/android|iphone|ipad|ipod/i.test(navigator.userAgent) ? _t("На этот телефон") : _t("На этот компьютер")}</b><small>{busy ? _t("минуту…") : works ? _t("включено") : r.on ? _t("телефон отключил их, включи ещё раз") : _t("выключено")}</small></span>
+          <span className="switch"><input type="checkbox" role="switch" checked={works} disabled={busy} onChange={(e) => { if (e.target.checked) void turnOn(); else void turnOff(); }} /><span /></span>
+        </label>
+        {msg && <p className="rmd-msg" role="status">{msg}</p>}
+        {!pushSupported() && !msg && <p className="rmd-msg">{ios && !standalone ? _t("На iPhone сначала установи приложение на экран «Домой».") : _t("В этом браузере напоминания могут не работать.")}</p>}
+      </div>
+      {!standalone && (
+        <div className="inst">
+          {canPrompt() ? (
+            <>
+              <p><b>{_t("Установи Living Muslim на телефон.")}</b>{_t(" Иконка на экране, открывается без браузера и работает без интернета.")}</p>
+              <button type="button" className="pri-btn big-btn" onClick={() => promptInstall()}>{_t("Установить")}</button>
+            </>
+          ) : ios ? (
+            <>
+              <p><b>{_t("Установи на iPhone в два касания.")}</b>{_t(" Без этого iPhone не присылает напоминания.")}</p>
+              <ol><li>{_t("Открой сайт в Safari и нажми ")}<b>{_t("Поделиться")}</b>{_t(" (квадрат со стрелкой внизу экрана).")}</li><li>{_t("Выбери ")}<b>{_t("«На экран „Домой“»")}</b>{_t(" и нажми «Добавить».")}</li><li>{_t("Открой Living Muslim с иконки и вернись сюда.")}</li></ol>
+            </>
+          ) : (
             <p><b>{_t("Установи на телефон.")}</b>{_t(" В Chrome открой меню ")}<b>⋮</b>{_t(" и выбери ")}<b>{_t("«Установить приложение»")}</b>{_t(" или «Добавить на главный экран».")}</p>
+          )}
+        </div>
+      )}
+
+      <div className="pf-h">{_t("Как часто")}</div>
+      <div className="rmd-box"><FreqPick v={freq} onPick={(f) => setR({ freq: f })} /></div>
+
+      <div className="pf-h">{_t("О чём")}</div>
+      <div className="rmd-box">
+        {row(_t("Время намаза"), every ? '' : notNow, every && r.prayers.length > 0, (v) => setR({ prayers: v ? [...ANCHORS] : [] }), !every)}
+        {row(_t("Мои привычки"), every ? _t("после намаза, если дело ещё не отмечено") : notNow, every && r.habits !== false, (v) => setR({ habits: v }), !every)}
+        {row(_t("{0} пишет раз в день", who), freq === 'fri' ? notNow : _t("привычки, Коран, цели, книги, уроки, круг"), freq !== 'fri' && r.tips !== false, (v) => setR({ tips: v }), freq === 'fri')}
+        {row(_t("Если меня давно нет"), freq === 'fri' ? notNow : _t("на 2-й и 7-й день, потом тишина"), freq !== 'fri' && r.back !== false, (v) => setR({ back: v }), freq === 'fri')}
+        {row(_t("Польза в пятницу"), _t("утром, вместо обычного сообщения"), r.friday !== false, (v) => setR({ friday: v, ...(!v && (r.sadaqa ?? 'fri') === 'fri' ? { sadaqa: 'off' as const } : {}) }))}
+        {row(_t("Новый курс"), freq === 'fri' ? notNow : '', freq !== 'fri' && r.courses !== false, (v) => setR({ courses: v }), freq === 'fri')}
+        {row(_t("Сообщения в кругу"), _t("во время намаза ждут"), r.chat !== false, (v) => setR({ chat: v }))}
+      </div>
+
+      <details className="rmd-more">
+        <summary>{_t("Точная настройка")}</summary>
+        {every && (
+          <>
+            <h2 className="sub-h">{_t("Напоминания о намазах")}</h2>
+            <div className="chips5">
+              {ANCHORS.map((a) => (
+                <button key={a} type="button" aria-pressed={r.prayers.includes(a)} onClick={() => togglePrayer(a)}>
+                  <span className="ar">{ANCHOR_LABEL[a].ar}</span>{ANCHOR_LABEL[a].ru}<small>{hhmm(times[a])}</small>
+                </button>
+              ))}
+            </div>
+            <label className="field">
+              <span>{_t("Когда напоминать")}</span>
+              <select value={r.before} onChange={(e) => setR({ before: Number(e.target.value) })}>
+                <option value={0}>{_t("В момент намаза")}</option>
+                <option value={5}>{_t("За 5 минут")}</option>
+                <option value={10}>{_t("За 10 минут")}</option>
+                <option value={15}>{_t("За 15 минут")}</option>
+                <option value={30}>{_t("За 30 минут")}</option>
+              </select>
+            </label>
           </>
         )}
-      </div>
-
-      <h2 className="sub-h">{_t("Мои дела и курсы")}</h2>
-      <label className="check-row"><input type="checkbox" checked={r.habits !== false} onChange={(e) => setR({ habits: e.target.checked })} />{_t("Привычки после намаза: через 25 минут, если дело ещё не отмечено. Не больше 3 в день, Коран первым.")}</label>
-      <label className="check-row"><input type="checkbox" checked={r.courses !== false} onChange={(e) => setR({ courses: e.target.checked })} />{_t("Когда выходит новый курс")}</label>
-      <label className="check-row"><input type="checkbox" checked={r.chat !== false} onChange={(e) => setR({ chat: e.target.checked })} />{_t("Новые сообщения в кругу (во время намаза ждут)")}</label>
-
-      <h2 className="sub-h">{_t("Напоминания о намазах")}</h2>
-      <div className="chips5">
-        {ANCHORS.map((a) => (
-          <button key={a} type="button" aria-pressed={r.prayers.includes(a)} onClick={() => togglePrayer(a)}>
-            <span className="ar">{ANCHOR_LABEL[a].ar}</span>{ANCHOR_LABEL[a].ru}<small>{hhmm(times[a])}</small>
-          </button>
-        ))}
-      </div>
-      <label className="field">
-        <span>{_t("Когда напоминать")}</span>
-        <select value={r.before} onChange={(e) => setR({ before: Number(e.target.value) })}>
-          <option value={0}>{_t("В момент намаза")}</option>
-          <option value={5}>{_t("За 5 минут")}</option>
-          <option value={10}>{_t("За 10 минут")}</option>
-          <option value={15}>{_t("За 15 минут")}</option>
-          <option value={30}>{_t("За 30 минут")}</option>
-        </select>
-      </label>
-      <label className="field">
-        <span>{_t("Вечерняя мухасаба")}</span>
-        <select value={r.muhasaba} onChange={(e) => setR({ muhasaba: e.target.value })}>
-          <option value="">{_t("Не напоминать")}</option>
-          {['20:00', '20:30', '21:00', '21:30', '22:00', '22:30', '23:00'].map((t) => <option key={t} value={t}>{_tj("В {0}", t)}</option>)}
-        </select>
-      </label>
-
-      <h2 className="sub-h">{_t("Рамадан")}</h2>
-      <p className="tiny">{_t("Приходят только в Рамадан, на языке приложения (Профиль → Язык).")}</p>
-      <RamadanPushFields l={s.lang ?? 'ru'} prefs={r} onChange={(x) => setR({ ramadan: x })} />
-
-      {r.on && lost && (
-        <>
-          <p><b>{_t("Напоминания включены, но на это устройство не приходят.")}</b>{_t(" Телефон или браузер отключил их. Включи ещё раз, это одно касание.")}</p>
-          <button type="button" className="pri-btn big-btn" disabled={busy} onClick={turnOn}>{busy ? _t("Включаю…") : _t("Включить снова")}</button>
-        </>
-      )}
-      {r.on ? (
-        <button type="button" className="ghost-btn" disabled={busy} onClick={turnOff}>{_t("Выключить напоминания")}</button>
-      ) : (
-        <button type="button" className="pri-btn big-btn" disabled={busy} onClick={turnOn}>{busy ? _t("Включаю…") : _t("Включить напоминания")}</button>
-      )}
-      {msg && <p className="tiny">{msg}</p>}
-      {!pushSupported() && !msg && <p className="tiny">{ios && !standalone ? _t("На iPhone сначала установи приложение на экран «Домой».") : _t("В этом браузере напоминания могут не работать.")}</p>}
-      <p className="tiny">{_t("Сервер знает только твой город, время намазов и сколько дел ждёт после каждого намаза. Названия привычек и заметки остаются на телефоне.")}</p>
+        <label className="field">
+          <span>{_t("Вечерняя мухасаба")}</span>
+          <select value={r.muhasaba} onChange={(e) => setR({ muhasaba: e.target.value })}>
+            <option value="">{_t("Не напоминать")}</option>
+            {['20:00', '20:30', '21:00', '21:30', '22:00', '22:30', '23:00'].map((t) => <option key={t} value={t}>{_tj("В {0}", t)}</option>)}
+          </select>
+        </label>
+        {every && (
+          <>
+            <h2 className="sub-h">{_t("Рамадан")}</h2>
+            <p className="tiny">{_t("Приходят только в Рамадан, на языке приложения (Профиль → Язык).")}</p>
+            <RamadanPushFields l={s.lang ?? 'ru'} prefs={r} onChange={(x) => setR({ ramadan: x })} />
+          </>
+        )}
+      </details>
+      <p className="tiny">{she ? _t("Напоминания, которые ты поставила сама (в Планах или через помощника), приходят всегда.") : _t("Напоминания, которые ты поставил сам (в Планах или через помощника), приходят всегда.")}</p>
+      <p className="tiny">{_t("Сервер знает только твой город, время намазов, сколько дел ждёт после каждого намаза, какие разделы начаты и в какой день приложение открывали. Названия привычек, целей и заметки остаются на телефоне.")}</p>
     </>
   );
 }

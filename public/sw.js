@@ -157,9 +157,9 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Living Muslim', body: e.data && e.data.text() }; }
   const tag0 = d.tag || '';
-  e.waitUntil((/^prayer-/.test(tag0) ? sisFlag() : Promise.resolve(null)).then((sis) => {
+  e.waitUntil((/^(prayer-|tip-quran$|tip-azkar$|back-2$)/.test(tag0) ? sisFlag() : Promise.resolve(null)).then((sis) => {
     if (sis && sis.on) {
-      const a = String(d.tag).slice(7);
+      const a = String(d.tag).replace('prayer-', '');
       d = sis.modest
         ? { ...d, title: 'Living Muslim', body: sis.en ? 'A reminder from Living Muslim' : 'Напоминание от Living Muslim', url: '/app/', actions: undefined }
         : { ...d, title: sis.en ? '☾ Time for dhikr' : '☾ Время зикра', body: (sis.en ? SIS_EN : SIS_RU)[a] || (sis.en ? 'A short dhikr.' : 'Короткий зикр.'), url: '/app/', actions: undefined };

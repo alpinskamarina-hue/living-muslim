@@ -6,6 +6,7 @@ import type { AppState, Anchor, BookMeta, Goal, Habit, Ping, Sphere } from './ty
 import { prayerTimes } from './prayer';
 import { type Plan, type PlanAfter, type PlanRepeat, addDays, dayLabel, dropPlan, editPlan, movePlan, pid, ringAt, toggleDone, weekStart, whenLabel } from './plans';
 import { ANCHORS, ANCHOR_LABEL } from './types';
+import { DEFAULT_PREFS } from './push';
 import { setMark, setPrayer, uid } from './store';
 import { rawValue } from './goals';
 import { defaultHealth, WORKOUTS, WTYPES, ownEntry, parseW } from './health';
@@ -383,7 +384,27 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
       if (S(i.name, 40)) { st.name = S(i.name, 40); lines.push(_t("имя")); }
       if (i.madhab === 'hanafi' || i.madhab === 'shafi') { st.madhab = i.madhab; lines.push(_t("мазхаб для Асра")); }
       if (isAnchor(i.offset_prayer) && typeof i.offset_minutes === 'number' && Math.abs(i.offset_minutes) <= 60) { st.offsets = { ...(st.offsets ?? {}), [i.offset_prayer]: Math.round(i.offset_minutes) }; lines.push(_t("поправка {0}: {1} мин", ANCHOR_LABEL[i.offset_prayer].ru, Math.round(i.offset_minutes))); }
-      if (!lines.length) return fail('nothing to change (language, city and notifications are changed by the person in Профиль)');
+      // Notifications (Профиль → Напоминания): how often and about what. Turning them on needs the person's own tap.
+      const rm = { ...DEFAULT_PREFS, ...(s.settings.reminders ?? {}) };
+      const often = ({ every_prayer: 'all', once_a_day: 'day', fridays: 'fri' } as const)[S(i.notify_how_often) as 'every_prayer'];
+      if (often) { rm.freq = often; lines.push(often === 'all' ? _t("писать к каждому намазу") : often === 'day' ? _t("писать раз в день") : _t("писать по пятницам")); }
+      const about = S(i.notify_about), on = i.notify_on !== false;
+      const topic = ({ prayer_times: _t("время намаза"), habits: _t("привычки"), daily_message: _t("сообщение раз в день"), comeback: _t("если давно не заходить"), friday: _t("польза в пятницу"), new_courses: _t("новые курсы"), circle_messages: _t("сообщения в кругу") } as Record<string, string>)[about];
+      if (topic) {
+        if (about === 'prayer_times') rm.prayers = on ? [...ANCHORS] : [];
+        if (about === 'habits') rm.habits = on;
+        if (about === 'daily_message') rm.tips = on;
+        if (about === 'comeback') rm.back = on;
+        if (about === 'friday') { rm.friday = on; if (!on && (rm.sadaqa ?? 'fri') === 'fri') rm.sadaqa = 'off'; }
+        if (about === 'new_courses') rm.courses = on;
+        if (about === 'circle_messages') rm.chat = on;
+        lines.push(on ? _t("напоминать: {0}", topic) : _t("не напоминать: {0}", topic));
+      }
+      if (often || topic) {
+        st.reminders = rm;
+        if (!rm.on) return ok({ ...s, settings: st }, _t("Настройки: {0}", lines.join(', ')), 'saved, but notifications are OFF on this phone: open the screen «reminders» so the person turns on «На этот телефон» themselves');
+      }
+      if (!lines.length) return fail('nothing to change (language and city are changed by the person in Профиль)');
       return ok({ ...s, settings: st }, _t("Настройки: {0}", lines.join(', ')));
     }
     case 'memory': {

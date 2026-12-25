@@ -33,7 +33,9 @@ import { HabitSheet } from './components/HabitSheet';
 import { Practice } from './components/Practice';
 import { Progress } from './components/Progress';
 import { Profile } from './components/Profile';
-import { syncPush, setNudge, nudgeOf, setPings } from './push';
+import { syncPush, setNudge, nudgeOf, setPings, setTips } from './push';
+import { TIP_GO, tipCodes } from './tips';
+import { RemindHost } from './components/RemindAsk';
 import { planRings } from './plans';
 import { effectiveTheme, themeMode, setCurrentTheme, sysPrefersDark } from './theme';
 import { Circle } from './components/Circle';
@@ -95,7 +97,7 @@ import { SocialHost } from './components/SocialHost';
 import { openPostParam } from './social';
 import { usePersonReady, useAsks } from './person';
 import { syncPath, usePathReady } from './path';
-import { openSec } from './usage';
+import { openSec, track } from './usage';
 import { PlaceWatch } from './components/AutoPlace';
 import { placeGuess, type Spot } from './autoPlace';
 import { tgFields, tgSync } from './together';
@@ -206,10 +208,12 @@ export function App() {
   const setSettings = (patch: Partial<AppState['settings']>) => update((x) => ({ ...x, settings: { ...x.settings, ...patch } }));
   const nudge = nudgeOf(state, today);
   setNudge(nudge);
+  const tips = useMemo(() => tipCodes(state, today), [state, today]);
+  setTips(tips);
   const wRings = workoutRings(state, today, (d) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; });
   const tOf = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; };
   const pingKey = JSON.stringify(setPings(state.pings, planRings(state), wRings, [...safarRings(state, today), ...mentorRings(state, today, tOf)]));
-  const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge);
+  const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge) + tips.join();
   useEffect(() => {
     if (!state.settings.reminders?.on) return;
     // Ticking habits changes the counts often: wait a moment so a burst of ticks is one save.
@@ -523,6 +527,10 @@ export function App() {
       const u = new URL(href, location.origin);
       if (openPostParam(u.searchParams.get('post'))) return true; // a like or a comment: the post over whatever is open
       const g = u.searchParams.get('go');
+      // Which notification brought the person back (numbers for Штаб → Аналитика).
+      const from = u.searchParams.get('from');
+      if (from && /^(prayer|habits|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
+      if (g === 'to') { const t = TIP_GO[u.searchParams.get('s') || '']; if (t) go(t); return true; }
       if (g === 'workouts') { go({ practice: 'workout' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
       // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
@@ -565,7 +573,7 @@ export function App() {
       return true;
     };
     try {
-      if (!new URL(location.href).searchParams.has('post') && handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
+      if (!new URL(location.href).searchParams.has('post') && (handle(location.href) || new URL(location.href).searchParams.has('from'))) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room', 'from'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
     } catch { /* */ }
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') handle(e.data.url); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);
@@ -700,6 +708,7 @@ export function App() {
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
+      <RemindHost state={state} times={times} now={now} ready={onb === 'done' || onb === 'skip'} set={setSettings} />
       <ConsentHost hasServer={Boolean(authMe() || consentCloudMe())} />
       {/* Мухтасиб (07.12.2026): the reason of a moderation decision and «Не согласен» */}
       <MhNoticeHost />

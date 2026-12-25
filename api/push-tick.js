@@ -26,6 +26,7 @@ import { linksCron } from './_links.js';
 import { taskPrCron } from './_task_pr.js';
 import { shipCron } from './_ship.js';
 import { runsSave } from './_runs.js';
+import { freqOf, quietDays, tipOf } from './_tips.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -119,24 +120,21 @@ const NUDGE_AFTER_MS = 25 * 60 * 1000;
 const ruDeeds = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'дело' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'дела' : 'дел');
 
 /**
- * Habit nudges, 25 minutes after a prayer, at most 3 a day. The phone sends only counts per prayer
- * (b: all active habits, p: what is still open today, q: one of them is Quran), never habit names.
- * The 3 prayers are picked from b, Quran first, so the set stays the same all day.
- * If the phone has not reported for over 2 days, one nudge a day; after 14 days, none.
+ * Habit nudges, 25 minutes after a prayer, at most 3 a day (2 when the assistant also writes about the app that day).
+ * The phone sends only counts per prayer (b: all active habits, p: what is still open today, q: one of them is Quran),
+ * never habit names. The prayers are picked from b, Quran first, so the set stays the same all day.
+ * Two days without opening the app: silence here, the day 2 and day 7 messages (backEvents) speak instead.
  */
 export function nudgeEvents(prefs, day, t) {
   const N = prefs.nudge;
-  if (prefs.habits === false || !N || !N.b) return [];
+  if (prefs.habits === false || !N || !N.b || freqOf(prefs) !== 'all') return [];
+  if (quietDays(prefs, day.key) >= 2) return [];
   const en = prefs.lang === 'en';
-  const pick = ORDER.filter((a) => t[a] && N.b[a]?.n > 0)
+  const chosen = ORDER.filter((a) => t[a] && N.b[a]?.n > 0)
     .sort((x, y) => (N.b[y].q ? 1 : 0) - (N.b[x].q ? 1 : 0) || ORDER.indexOf(x) - ORDER.indexOf(y))
-    .slice(0, 3);
-  // Not opened for a while: one nudge a day, and none after two weeks of silence.
-  const quiet = Math.round((Date.parse(day.key) - Date.parse(N.d || day.key)) / 86400000);
-  if (quiet > 14) return [];
+    .slice(0, Array.isArray(prefs.tips) && prefs.tips.length ? 2 : 3);
   const open = N.d === day.key ? N.p || {} : N.b;
   const out = [];
-  const chosen = quiet > 2 ? pick.slice(0, 1) : pick;
   for (const a of ORDER.filter((x) => chosen.includes(x))) {
     const v = open[a];
     if (!v || !(v.n > 0)) continue;
@@ -146,9 +144,39 @@ export function nudgeEvents(prefs, day, t) {
         : n > 1 ? `${n} small deeds are waiting. Even the minimum counts.` : 'One small deed is waiting. Even the minimum counts.'
       : q ? (n > 1 ? `Коран и ещё ${n - 1} ${ruDeeds(n - 1)}. Хватит и минимума.` : 'Время для Корана. Хватит и минимума.')
         : n > 1 ? `Тебя ждут ${n} ${ruDeeds(n)}. Хватит и минимума.` : 'Тебя ждёт одно маленькое дело. Хватит и минимума.';
-    out.push({ key: `${day.key}:h-${a}`, at: t[a].getTime() + NUDGE_AFTER_MS, title: en ? `After ${NAMES_EN[a]}` : `После ${AFTER[a]}`, body, tag: `habits-${a}`, url: '/app/' });
+    out.push({ key: `${day.key}:h-${a}`, at: t[a].getTime() + NUDGE_AFTER_MS, title: who(prefs) ? `${who(prefs)} · ${en ? 'after' : 'после'} ${en ? NAMES_EN[a] : AFTER[a]}` : en ? `After ${NAMES_EN[a]}` : `После ${AFTER[a]}`, body, tag: `habits-${a}`, url: '/app/?from=habits' });
   }
   return out;
+}
+
+/** The person's own assistant (Юсуф / Марьям or the name they gave), who signs what is not a prayer time. */
+const who = (prefs) => (typeof prefs.ainame === 'string' ? prefs.ainame.trim().slice(0, 30) : '');
+/** The first of these local times that is not close to a prayer (20 min before … 35 min after), always 9:00–21:00. */
+function calm(day, tz, t, hours) {
+  const ms = hours.map(([h, m]) => zoned(tz, day.y, day.m, day.d, h, m));
+  return ms.find((at) => ORDER.every((a) => at < t[a].getTime() - 20 * 60000 || at > t[a].getTime() + 35 * 60000)) ?? ms[0];
+}
+
+/** «Если меня давно нет»: day 2 and day 7 without opening the app, then silence. Not for «по пятницам». */
+export function backEvents(prefs, day, tz, t) {
+  if (prefs.back === false || freqOf(prefs) === 'fri') return [];
+  const n = quietDays(prefs, day.key);
+  if (n !== 2 && n !== 7) return [];
+  const en = prefs.lang === 'en', she = prefs.she === true;
+  const [title, body] = n === 2
+    ? en ? ['Your path is right here', 'Go on from where you stopped. One prayer is enough.'] : ['Твой путь на месте', `Продолжи с того, где ${she ? 'остановилась' : 'остановился'}. Хватит одного намаза.`]
+    : en ? ['Start small?', 'One habit for the week. The rest can wait.'] : ['Начнём с малого?', 'Одна привычка на неделю. Остальные подождут.'];
+  return [{ key: `${day.key}:back`, at: calm(day, tz, t, [[12, 0], [11, 15], [14, 30], [10, 30]]), title, body, tag: `back-${n}`, url: `/app/?from=back${n}` }];
+}
+
+/** Once a day the assistant writes about the app: what the person has started or has not tried yet (api/_tips.js). */
+export function tipEvents(prefs, day, tz, t) {
+  if (freqOf(prefs) === 'fri' || quietDays(prefs, day.key) >= 2) return [];
+  if (prefs.friday !== false && isFriday(day)) return []; // the Friday message is the one of that day
+  const en = prefs.lang === 'en';
+  const x = tipOf(prefs.tips, day.key, en);
+  if (!x) return [];
+  return [{ key: `${day.key}:tip`, at: calm(day, tz, t, [[19, 0], [18, 0], [20, 0], [17, 15]]), title: who(prefs) || 'Living Muslim', body: x.body, tag: `tip-${x.code.slice(2)}`, url: `/app/?go=to&s=${x.go}&from=tip` }];
 }
 
 /** Courses added in the admin screen in the last 15 minutes (not changes to built-in ones, not hidden). */
@@ -164,7 +192,7 @@ async function freshCourses(now) {
 
 /** One notice per new course, in the person's app language, never in quiet mode. */
 export function courseEvents(prefs, day, tz, courses) {
-  if (prefs.courses === false || prefs.quiet) return [];
+  if (prefs.courses === false || prefs.quiet || freqOf(prefs) === 'fri' || quietDays(prefs, day.key) > 7) return [];
   const en = prefs.lang === 'en';
   return courses
     .filter((c) => (c.lang || 'ru') === (en ? 'en' : 'ru'))
@@ -178,16 +206,26 @@ export function courseEvents(prefs, day, tz, courses) {
     }));
 }
 
-/** Sadaqa: Friday morning (default) or every morning at 8:30, never in quiet mode. */
+const isFriday = (day) => new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay() === 5;
+
+/**
+ * «Польза в пятницу» and sadaqa. Friday 9:00 is one message: Surah al-Kahf one week, sadaqa the next (sadaqa «по
+ * пятницам» is the default in Садака); only the one the person kept on, if the other is off. Sadaqa «каждое утро»
+ * comes at 9:00 on the other days. Never in quiet mode.
+ */
 export function sadaqaEvents(prefs, day, tz) {
-  const v = prefs.sadaqa || 'fri';
-  if (v === 'off' || prefs.quiet) return [];
-  const fri = new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay() === 5;
-  if (v === 'fri' && !fri) return [];
-  const en = prefs.lang === 'en';
-  const title = fri ? (en ? 'Jumu\'ah Mubarak' : 'Джума мубарак') : en ? 'Sadaqa today' : 'Садака сегодня';
-  const body = en ? 'Every morning two angels ask: "O Allah, give the one who spends a replacement." Sadaqa today, even €1?' : 'Каждое утро два ангела просят: «О Аллах, дай расходующему замену». Садака сегодня, даже €1?';
-  return [{ key: `${day.key}:sadaqa`, at: zoned(tz, day.y, day.m, day.d, 8, 30), title, body, tag: 'sadaqa', url: '/app/?go=sadaqa' }];
+  if (prefs.quiet) return [];
+  const v = prefs.sadaqa || 'fri', en = prefs.lang === 'en', at = zoned(tz, day.y, day.m, day.d, 9, 0);
+  const sadaqa = en ? 'Every morning two angels ask: "O Allah, give the one who spends a replacement." Sadaqa today, even €1?' : 'Каждое утро два ангела просят: «О Аллах, дай расходующему замену». Садака сегодня, даже €1?';
+  if (!isFriday(day)) return v === 'day' && freqOf(prefs) === 'all' ? [{ key: `${day.key}:sadaqa`, at, title: en ? 'Sadaqa today' : 'Садака сегодня', body: sadaqa, tag: 'sadaqa', url: '/app/?go=sadaqa' }] : [];
+  // Day 2 or 7 of silence on a Friday: that message is enough.
+  if (prefs.back !== false && freqOf(prefs) !== 'fri' && [2, 7].includes(quietDays(prefs, day.key))) return [];
+  const kahf = prefs.friday !== false, give = v !== 'off';
+  if (!kahf && !give) return [];
+  const title = en ? 'Jumu\'ah Mubarak' : 'Джума мубарак';
+  const week = Math.floor(Date.UTC(day.y, day.m - 1, day.d) / (7 * 864e5));
+  if (kahf && (!give || week % 2 === 0)) return [{ key: `${day.key}:friday`, at, title, body: en ? 'A good day to read Surah al-Kahf. You can start with the first ten ayahs.' : 'Сегодня хорошо прочитать суру «Аль-Кахф». Можно начать с первых десяти аятов.', tag: 'tip-quran', url: '/app/?go=to&s=quran&from=friday' }];
+  return [{ key: `${day.key}:sadaqa`, at, title, body: sadaqa, tag: 'sadaqa', url: '/app/?go=sadaqa&from=friday' }];
 }
 
 export function events(prefs, now, courses = []) {
@@ -205,7 +243,9 @@ export function events(prefs, now, courses = []) {
   const before = Number(prefs.before) || 0;
   // Adhan chosen in the app: the notification names the reciter and a tap opens the app playing it.
   const adhan = prefs.adhan && !prefs.quiet && Array.isArray(prefs.adhan.p) ? prefs.adhan : null;
-  for (const a of prefs.prayers || []) {
+  const freq = freqOf(prefs);
+  const city = typeof prefs.city === 'string' ? prefs.city.trim().slice(0, 40) : '';
+  for (const a of freq === 'all' ? prefs.prayers || [] : []) {
     if (!t[a]) continue;
     const at = t[a].getTime() - before * 60000;
     const withAdhan = adhan && adhan.p.includes(a);
@@ -213,16 +253,18 @@ export function events(prefs, now, courses = []) {
     const tap = !withAdhan ? '' : prefs.lang === 'en' ? ` Tap to play the adhan${who ? ` (${who})` : ''}.` : ` Нажми, чтобы включить азан${who ? ` (${who})` : ''}.`;
     out.push({
       key: `${day.key}:${a}`, at,
-      title: prefs.lang === 'en' ? (before ? `${NAMES_EN[a]} in ${before} min` : `Time for ${NAMES_EN[a]}`) : before ? `Через ${before} мин ${NAMES[a]}` : `Время намаза ${NAMES[a]}`,
-      body: (prefs.lang === 'en' ? `${NAMES_EN[a]} at ${hhmm(t[a].getTime(), tz)}.` : `${NAMES[a]} в ${hhmm(t[a].getTime(), tz)}.`) + (tap || (prefs.lang === 'en' ? ` Your small deeds are waiting after ${NAMES_EN[a]}.` : ` После ${AFTER[a]} тебя ждут твои маленькие дела.`)),
+      title: prefs.lang === 'en' ? (before ? `${NAMES_EN[a]} in ${before} min` : `Time for ${NAMES_EN[a]}`) : before ? `Через ${before} мин ${NAMES[a]}` : `Время ${AFTER[a]}`,
+      body: `${city ? `${city}, ` : prefs.lang === 'en' ? 'At ' : 'В '}${hhmm(t[a].getTime(), tz)}.` + (tap || (prefs.lang === 'en' ? ' Mark it once you have prayed.' : ' Отметь, когда прочитаешь.')),
       tag: `prayer-${a}`,
-      url: withAdhan ? `/app/?adhan=${a}` : '/app/',
+      url: withAdhan ? `/app/?adhan=${a}` : '/app/?from=prayer',
     });
   }
-  out.push(...ramadanEvents(prefs, day, tz, t, params, coords));
+  if (freq === 'all') out.push(...ramadanEvents(prefs, day, tz, t, params, coords));
   out.push(...nudgeEvents(prefs, day, t));
   out.push(...courseEvents(prefs, day, tz, courses));
   out.push(...sadaqaEvents(prefs, day, tz));
+  out.push(...backEvents(prefs, day, tz, t));
+  out.push(...tipEvents(prefs, day, tz, t));
   if (/^\d\d:\d\d$/.test(prefs.muhasaba || '')) {
     const [hh, mm] = prefs.muhasaba.split(':').map(Number);
     out.push({ key: `${day.key}:muhasaba`, at: zoned(tz, day.y, day.m, day.d, hh, mm), title: prefs.lang === 'en' ? 'Muhasabah' : 'Мухасаба', body: prefs.lang === 'en' ? 'A couple of minutes to look back on the day: what went well and what you are grateful for.' : 'Пара минут, чтобы оглянуться на день: что получилось и за что ты благодарен.', tag: 'muhasaba', url: '/app/' });

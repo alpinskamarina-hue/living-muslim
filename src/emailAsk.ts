@@ -40,7 +40,7 @@ export function registerEmailSheet(f: Opener | null) { opener = f; }
 /** Opens the sheet (if allowed for an automatic moment). Resolves with the email, or null if the person said «Позже». */
 export async function askEmail(why: Why): Promise<AskResult | null> {
   if (!opener) return null;
-  if (AUTO.includes(why)) { if (!mayAsk(why)) return null; mark(why); }
+  if (AUTO.includes(why)) { if (!mayAsk(why) || document.querySelector('[aria-modal="true"]')) return null; mark(why); }
   // GDPR (07.12.2026): the account lives on the server, so the consent sheet comes first (once). Payment asks too.
   if (!authMe() && !(await needConsent('signin'))) return null;
   return opener(why);
