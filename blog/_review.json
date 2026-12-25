@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-27",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/treker-privychek-musulmanina.md",
+   "slug": "treker-privychek-musulmanina",
+   "status": "pending",
+   "title": "Как вести трекер привычек мусульманину?"
+  },
+  {
+   "date": "2026-12-27",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/muslim-habit-tracker.md",
+   "slug": "muslim-habit-tracker",
+   "status": "pending",
+   "title": "How Do You Keep a Muslim Habit Tracker?"
+  },
+  {
    "date": "2026-12-26",
    "decided": null,
    "lang": "ru",
@@ -244,17 +266,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-13T05:48:12.910841+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/chto-narushaet-post.md",
-   "slug": "chto-narushaet-post",
-   "status": "approved",
-   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-14T06:06:42.606295+00:00",
    "lang": "ru",
    "live": true,
@@ -263,6 +274,17 @@
    "slug": "kibla",
    "status": "approved",
    "title": "Кибла: как найти направление на Каабу"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-13T05:48:12.910841+00:00",
+   "lang": "ru",
+   "live": true,
+   "note": "",
+   "path": "blog/ru/chto-narushaet-post.md",
+   "slug": "chto-narushaet-post",
+   "status": "approved",
+   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
   },
   {
    "date": "2026-12-15",
