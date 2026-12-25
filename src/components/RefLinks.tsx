@@ -5,6 +5,8 @@ import { _t, _tj } from '../i18n';
 import { plural } from '../dates';
 import { myRefCode, refDotOff, refSeenNow, refStats, type RefStats } from '../refLink';
 import { track } from '../usage';
+import { ShareBtn } from './SvcShare';
+import { inviteSpec } from './SvcSpecs';
 import { myPosters, type MyPoster } from '../poster';
 
 const NAME: Record<string, () => string> = {
@@ -42,6 +44,7 @@ export function RefLinks({ onShare }: { onShare?: () => void }) {
         <div><b>{s.start}</b><small>{_t("начали сами")}</small></div>
         <div><b>{s.circle}</b><small>{_t("в твоих кругах")}</small></div>
       </div>
+      <ShareBtn spec={inviteSpec()} label={_t("Пригласить друга")} />
       {s.by.length > 0 ? s.by.map((x) => <div key={x.sec} className="rf-sv"><span>{refSecName(x.sec)}</span><b>{x.n}</b></div>)
         : <p className="tiny">{_t("Пока никто. Поделись любым сервисом: в шторке «Поделиться» стоит галочка «Подписать моим именем».")}</p>}
       <div className="rf-q"><b>{_t("«Кто указал на благо, получит награду, как совершивший его»")}</b><small>{_t("Муслим, 1893")}</small></div>

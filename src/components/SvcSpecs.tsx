@@ -6,6 +6,7 @@ import { ANCHORS, ANCHOR_LABEL } from '../types';
 import type { DayTimes } from '../prayer';
 import { hhmm } from '../dates';
 import { LANG, LOC, _t, _tj, nw } from '../i18n';
+import { SHARE_URL } from '../plan';
 import type { ShareSpec } from './SvcShare';
 
 const cityOf = (s: Settings) => String(s.place || '').split(',')[0].trim();
@@ -251,6 +252,15 @@ export function servicesSpec(): ShareSpec {
     s: 'services', sec: 'services', head: _t("Поделиться всеми сервисами"), kick: _t("Сервисы"), foot: _t("Бесплатно, без входа"), noPic: true,
     body: <><b className="sv-pc-h">{_t("Время намаза, кибла, Коран, халяль-сканер")}</b><small>{_t("И ещё много полезного для мусульманина. Открывается без регистрации.")}</small></>,
     text: _t("Полезные сервисы для мусульманина: время намаза, кибла, Коран, халяль-сканер и другое. Без регистрации:"),
+  };
+}
+
+/** Профиль → «Твои ссылки» → «Пригласить друга»: the app itself, by my own link. */
+export function inviteSpec(): ShareSpec {
+  return {
+    s: 'services', sec: 'reflinks', head: _t("Пригласить друга"), kick: _t("Приглашение"), foot: _t("Бесплатно"), noPic: true, noName: true, url: SHARE_URL,
+    body: <><b className="sv-pc-h">{_t("Намаз, привычки и круг близких")}</b><small>{_t("Всё вокруг пяти намазов: время, Коран, цели и свой круг.")}</small></>,
+    text: _t("Я держу намазы и привычки в Living Muslim, а близкие в круге помогают не бросать. Попробуй:"),
   };
 }
 
