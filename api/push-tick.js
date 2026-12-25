@@ -19,7 +19,7 @@ import { kutubiCron, kutubiHook } from './_kutubi.js';
 import { muallimTick } from './_muallim.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron, nkWatch } from './_muhtasib.js';
-import { upostAuto, socAuto } from './_upostAuto.js';
+import { mediaClean, upostAuto, socAuto } from './_upostAuto.js';
 import { khadijaCron } from './_khadija.js';
 import { pauseCron, pausedNow, pauseText } from './_pause.js';
 import { linksCron } from './_links.js';
@@ -593,7 +593,7 @@ export default async function handler(req, res) {
     }
     await rpc('lm_push_mark', { p_secret: secret, p_endpoint: s.endpoint, p_sent: done }).catch(() => {});
   })).then(() => `${sent} sent${dropped ? `, ${dropped} dropped` : ''}`));
-  const [, chat, aiN, um, asks, seek, nikah, posts, ga] = await Promise.all([
+  const [, chat, aiN, um, asks, seek, nikah, posts, ga, media] = await Promise.all([
     pushes,
     run('chat', async () => { await callSweep(secret); return chatPush(secret, subs, now); }),
     run('ai', () => aiPush(secret)),
@@ -603,6 +603,7 @@ export default async function handler(req, res) {
     run('nikah', () => nikahPush(secret)),
     run('posts', async () => (await postPush(secret)) + (await socPush(secret))),
     run('ga', () => gaCron(secret, oidc)),
+    run('media', () => mediaClean(secret)),
   ]);
   // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.
   const pz = await pauseCron(secret, await rpcTargets(secret)).catch((e) => ({ paused: new Set(), log: errOf(e) }));
@@ -651,5 +652,5 @@ export default async function handler(req, res) {
 
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
-  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, seek, nikah, posts, ga, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs, ship, runs });
+  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs, ship, runs });
 }

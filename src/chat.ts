@@ -5,7 +5,8 @@ import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog } from './clou
 import { currentSubscription } from './push';
 import { _t } from './i18n';
 import { picBlob, picUrl } from './pic';
-import { isVideo, shrinkVideo } from './chatVideo';
+import { isVideo } from './chatVideo';
+import { mediaDrop, mediaFits, mediaForget, mediaReady, mediaUp, mediaUrl, shrinkOnce } from './media';
 import { b64Blob, picDrop, picKeep, picPut } from './picCache';
 import { snapGet, snapPut } from './snap';
 
@@ -397,14 +398,24 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       }
       const film = !photo && isVideo(f);
       if (film) {
-        const v = await shrinkVideo(f, FILE_MAX, prog.prep, prog.signal);
+        const v = await shrinkOnce(f, FILE_MAX, prog.prep, prog.signal);
         if (v === 'cancel' || v === 'long') return v;
         if (v === 'novideo') { if (f.size > FILE_MAX) return v; } // small enough: goes as it is, as a document
         else { blob = v.blob; meta = { name: v.name.slice(-120), mime: v.blob.type, thumb: v.thumb, w: v.w, h: v.h }; }
       }
       if (blob.size > FILE_MAX) return 'big';
       ready?.(blob, meta.thumb as string | undefined);
-      const r = await meRpcProg<Msg & { error?: string }>('lm_chat_file_send', { p_code: code, p_kind: photo ? 'photo' : 'file', p_meta: meta, p_b64: await toB64(blob), p_body: caption.trim().slice(0, 1000), p_ref: ref }, { up: prog.up, signal: prog.signal });
+      const words = { p_code: code, p_meta: meta, p_body: caption.trim().slice(0, 1000), p_ref: ref };
+      let r: Msg & { error?: string };
+      if (film && mediaFits(blob) && (await mediaReady())) {
+        const stop = () => mediaDrop(blob);
+        if (prog.signal?.aborted) { stop(); return 'cancel'; }
+        prog.signal?.addEventListener('abort', stop, { once: true });
+        const u = await mediaUp(blob, prog.up).finally(() => prog.signal?.removeEventListener('abort', stop));
+        if (u.r !== 'ok') return u.r === 'often' ? 'day' : u.r === 'size' ? 'big' : u.r === 'cancel' ? 'cancel' : 'error';
+        r = await meRpc<Msg & { error?: string }>('lm_chat_video', { ...words, p_path: u.path });
+        if (!r?.error || r.error === 'file') mediaForget(blob);
+      } else r = await meRpcProg<Msg & { error?: string }>('lm_chat_file_send', { ...words, p_kind: photo ? 'photo' : 'file', p_b64: await toB64(blob) }, { up: prog.up, signal: prog.signal });
       if (r?.error) return r.error;
       fileCache.set(r.id, URL.createObjectURL(blob));
       if (photo || film) picPut('chat', r.id, blob);
@@ -417,10 +428,13 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   const fileUrl = async (id: number, down?: (f: number) => void, expect?: number) => {
     const c = fileCache.get(id);
     if (c) return c;
+    let path = '';
     const b = await picKeep('chat', id, async () => {
-      const r = await meRpcProg<{ mime: string; b64: string } | null>('lm_chat_file', { p_id: id }, { down, expect });
+      const r = await meRpcProg<{ mime: string; b64?: string; path?: string } | null>('lm_chat_file', { p_id: id }, { down, expect });
+      path = r?.path ?? '';
       return r?.b64 ? b64Blob(r.b64, r.mime) : null;
     });
+    if (path) return mediaUrl(path); // a video in the file storage plays while it loads
     if (!b) return '';
     const url = URL.createObjectURL(b);
     fileCache.set(id, url);

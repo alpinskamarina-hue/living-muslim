@@ -5,6 +5,7 @@ import { cloudMe, cloudRpc, cloudRpcProg, ensureMe, isCloud, meRpc, serverHas, s
 import { accessToken, authMe } from './auth';
 import { savedGender } from './openCircles';
 import { b64Blob, picKeep } from './picCache';
+import { mediaFits, mediaForget, mediaReady, mediaUp, mediaUrl } from './media';
 import { _t } from './i18n';
 import { dmErr, type MsgRef } from './chat';
 import type { BlogItem } from './blogFeed';
@@ -103,6 +104,13 @@ const going = new WeakMap<Blob, { id: number; done: Set<number> }>();
 export async function fileUp(meta: Record<string, unknown>, blob: Blob, up?: (f: number) => void): Promise<{ r: string; id?: number }> {
   const me = cloudMe(), who = { p_uid: me?.uid ?? null, p_token: me?.token ?? null };
   try {
+    if (meta.kind === 'video' && mediaFits(blob) && (await mediaReady())) {
+      const u = await mediaUp(blob, up);
+      if (u.r !== 'ok') return u;
+      const r = await again(() => cloudRpc<{ r: string; id?: number }>('lm_upost_video', { ...who, p_path: u.path, p_meta: meta }));
+      if (r.r === 'ok' || r.r === 'file') mediaForget(blob);
+      return r;
+    }
     if (blob.size <= PART || !(await serverHas('lm_upost_file_open', { p_uid: null, p_token: null, p_meta: {}, p_size: 0 })))
       return await cloudRpcProg('lm_upost_file_up', { ...who, p_meta: meta, p_b64: await toB64(blob) }, { up });
     let g = going.get(blob);
@@ -125,6 +133,8 @@ export async function fileUp(meta: Record<string, unknown>, blob: Blob, up?: (f:
   } catch (e) { return { r: / net$/.test(String((e as Error)?.message)) ? 'net' : 'slow' }; }
 }
 const blobs = new Map<number, Promise<Blob | null>>();
+/** Videos in the file storage: they are not downloaded whole, fileUrl() gives a link that plays at once. */
+const paths = new Map<number, string>();
 /** An attachment; photos, voices and videos stay on this phone once opened. */
 export function fileBlob(id: number, down?: (f: number) => void, size = 0): Promise<Blob | null> {
   if (!blobs.has(id)) {
@@ -132,7 +142,8 @@ export function fileBlob(id: number, down?: (f: number) => void, size = 0): Prom
       const me = cloudMe();
       const bearer = authMe() ? (await accessToken()) ?? undefined : undefined; // the owner checks posts he is not in
       const q = { p_uid: me?.uid ?? null, p_token: me?.token ?? null, p_id: id, p_gender: savedGender() };
-      const r = await cloudRpcProg<{ mime: string; b64?: string; parts?: number } | null>('lm_upost_file', q, { down, expect: size * 1.35 }, bearer);
+      const r = await cloudRpcProg<{ mime: string; b64?: string; parts?: number; path?: string } | null>('lm_upost_file', q, { down, expect: size * 1.35 }, bearer);
+      if (r?.path) { paths.set(id, r.path); return null; }
       if (!r?.parts) return r?.b64 ? b64Blob(r.b64, r.mime) : null;
       const n = r.parts, got: number[] = Array(n).fill(0), bits: Blob[] = [];
       down?.(0);
@@ -150,7 +161,9 @@ export function fileBlob(id: number, down?: (f: number) => void, size = 0): Prom
 }
 const urls = new Map<number, string>();
 export async function fileUrl(id: number, down?: (f: number) => void, size = 0): Promise<string> {
-  if (!urls.has(id)) { const b = await fileBlob(id, down, size); if (b) urls.set(id, URL.createObjectURL(b)); }
+  if (!urls.has(id) && !paths.has(id)) { const b = await fileBlob(id, down, size); if (b) urls.set(id, URL.createObjectURL(b)); }
+  const p = paths.get(id);
+  if (p) return mediaUrl(p).catch(() => '');
   return urls.get(id) ?? '';
 }
 export const upostVote = (id: number, o: number) => meRpc<UPost | null>('lm_upost_vote', { p_id: id, p_o: o }).catch(() => null);

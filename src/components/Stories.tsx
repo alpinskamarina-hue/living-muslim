@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import type { AppState } from '../types';
 import type { Member } from '../circle';
-import { meRpc, myCircles, currentCircle } from '../cloud';
+import { cloudMe, meRpc, myCircles, currentCircle } from '../cloud';
+import { mediaDrop, mediaFits, mediaReady, mediaUp } from '../media';
 import { avatarUrl } from '../avatar';
 import {
   achievements, agoOf, ayahCard, groupStories, reactText, shrinkStoryPhoto, storyVideoFile, STORY_REACTS,
@@ -331,6 +332,16 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
   const [ph, setPh] = useState<StoryMedia | null>(media ?? null);
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState<number | null>(null);
+  const [prep, setPrep] = useState<number | null>(null);
+  // the video goes up while the words are being written and the circles chosen
+  const sending = useRef(false); sending.current = busy;
+  useEffect(() => {
+    const b = ph?.kind === 'video' ? ph.blob : null;
+    if (!b) return;
+    let on = true;
+    void mediaReady().then((ok) => { if (ok && on && cloudMe() && mediaFits(b)) void mediaUp(b); });
+    return () => { on = false; if (!sending.current) mediaDrop(b); };
+  }, [ph]);
   const upEta = useEta(up);
   const [err, setErr] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -379,9 +390,10 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
           if (!f) return;
           setErr('');
           if (f.type.startsWith('video/')) {
-            const r = await storyVideoFile(f);
+            setPrep(0);
+            const r = await storyVideoFile(f, setPrep).finally(() => setPrep(null));
             if (r === 'long') setErr(_t('Видео длиннее 30 секунд. Сними короткое камерой сторис.'));
-            else if (r === 'big') setErr(_t('Видео больше 5 МБ. Сними короткое камерой сторис, оно получится легче.'));
+            else if (r === 'big') setErr(_t('Этот телефон не смог уменьшить видео. Сними короткое камерой сторис.'));
             else if (r === 'bad') setErr(_t('Не получилось открыть видео.'));
             else { setPh(r); setKind('video'); }
             return;
@@ -389,6 +401,7 @@ export function StoryCreate({ state, today, api, me, names, start, media, onClos
           try { setPh(await shrinkStoryPhoto(f)); setKind('photo'); } catch { setErr(_t('Не получилось открыть фото.')); }
         }} />
 
+        {prep != null && <ProgBar frac={prep} left={_t("уменьшаю видео")} />}
         <p className="st-lbl">{_t('Что получится')}</p>
         <div className="st-prev">
           {(kind === 'photo' || kind === 'video') && ph?.kind !== kind ? <button type="button" className="st-pick" onClick={() => fileRef.current?.click()}><Ic e={kind === 'video' ? 'video' : 'camera'} cls="lead" />{kind === 'video' ? _t('Выбрать видео до 30 секунд') : _t('Выбрать фото')}</button>

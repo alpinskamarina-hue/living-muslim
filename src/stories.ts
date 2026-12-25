@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCloud, meRpc, meRpcProg, serverHas } from './cloud';
 import { picBlob, picUrl } from './pic';
 import { b64Blob, picDrop, picKeep } from './picCache';
+import { mediaFits, mediaForget, mediaReady, mediaUp, mediaUrl } from './media';
+import { shrinkVideo } from './chatVideo';
 import type { AppState } from './types';
 import { journey } from './gamify';
 import { progress, progressLabel } from './goals';
@@ -90,6 +92,15 @@ export function useStories(): StoriesApi {
 
   const add: StoriesApi['add'] = async (kind, body, card, circles, photo, up) => {
     try {
+      if (kind === 'video' && photo && mediaFits(photo.blob) && (await mediaReady())) {
+        const u = await mediaUp(photo.blob, up);
+        if (u.r !== 'ok') return u.r === 'often' ? 'day' : u.r === 'size' ? 'big' : u.r;
+        const r = await meRpc<{ id?: number; error?: string }>('lm_story_video', { p_path: u.path, p_body: body, p_card: card, p_circles: circles, p_w: photo.w, p_h: photo.h, p_thumb: photo.thumb });
+        if (!r?.error || r.error === 'file') mediaForget(photo.blob);
+        if (r?.error) return r.error;
+        await reload();
+        return '';
+      }
       const args: Record<string, unknown> = { p_kind: kind, p_body: body, p_card: card, p_circles: circles };
       if (photo) Object.assign(args, { p_mime: (photo.mime || 'image/jpeg').split(';')[0], p_b64: await toB64(photo.blob), p_w: photo.w, p_h: photo.h, p_thumb: photo.thumb });
       const r = photo ? await meRpcProg<{ id?: number; error?: string }>('lm_story_add', args, { up }) : await meRpc<{ id?: number; error?: string }>('lm_story_add', args);
@@ -114,10 +125,13 @@ export function useStories(): StoriesApi {
     const c = photos.get(id);
     if (c) return c;
     // a story lives one day, so does its copy
+    let path = '';
     const b = await picKeep('story', id, async () => {
-      const r = await meRpc<{ mime: string; b64: string } | null>('lm_story_photo', { p_id: id }).catch(() => null);
-      return r ? b64Blob(r.b64, r.mime) : null;
+      const r = await meRpc<{ mime: string; b64?: string; path?: string } | null>('lm_story_photo', { p_id: id }).catch(() => null);
+      path = r?.path ?? '';
+      return r?.b64 ? b64Blob(r.b64, r.mime) : null;
     }, 86400000);
+    if (path) return mediaUrl(path).catch(() => ''); // a video plays while it loads
     if (!b) return '';
     const url = URL.createObjectURL(b);
     photos.set(id, url);
@@ -163,8 +177,12 @@ export async function shrinkStoryPhoto(f: File): Promise<StoryMedia> {
 export const VIDEO_SEC = 30;
 export const VIDEO_MAX = 5_000_000;
 
-/** A video from the gallery: up to 30 s and 5 MB, with its first frame as a tiny preview. */
-export async function storyVideoFile(f: File): Promise<StoryMedia | 'long' | 'big' | 'bad'> {
+/** A video up to 30 s from the gallery or the camera: the phone makes it smaller, as in chats and posts. */
+export async function storyVideoFile(f: File, onProg?: (x: number) => void): Promise<StoryMedia | 'long' | 'big' | 'bad'> {
+  const s = await shrinkVideo(f, VIDEO_MAX, onProg, undefined, VIDEO_SEC);
+  if (s === 'long') return 'long';
+  if (typeof s !== 'string') return { kind: 'video', blob: s.blob, mime: s.blob.type, url: URL.createObjectURL(s.blob), w: s.w, h: s.h, thumb: s.thumb, sec: Math.max(1, Math.round(s.sec)) };
+  // this phone cannot make it smaller: a short one goes as it is
   if (f.size > VIDEO_MAX) return 'big';
   const url = URL.createObjectURL(f);
   try {
