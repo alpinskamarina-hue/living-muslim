@@ -215,6 +215,9 @@ export async function sectionActs(sec: string, days: number): Promise<Record<str
   return r ? Object.fromEntries((r.acts ?? []).map((a) => [a.k, a.u])) : null;
 }
 
+/** How many people can be written to now: phones and Telegram (owner only; supabase/tg-remind.sql). */
+export const reachNow = () => rpc<{ push: number; tg: number; tg_stop: number } | null>('lm_admin_reach', {});
+
 export const STEP_NAME: Record<Step, string> = { acct: 'Сохранить аккаунт (вход)', city: 'Выбрать город', nick: 'Придумать ник', news: 'Письма раз в неделю', install: 'Установить на телефон' };
 /** Screens an answer from «Обращения» may open (keys of SCREENS in src/aiActions.ts). */
 export const ANSWER_GO: [string, string][] = [['', 'без кнопки'], ['me', 'Профиль → ник и фото'], ['account', 'Аккаунт'], ['prayer_settings', 'Настройки намаза'], ['circle', 'Круг'], ['goals', 'Цели'], ['reminders', 'Напоминания'], ['my_habits', 'Мои привычки']];

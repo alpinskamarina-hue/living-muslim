@@ -36,6 +36,9 @@ import { FreqPick } from './RemindAsk';
 import { RamadanPushFields } from './Ramadan';
 import { AdhanSettings, tryAdhan } from './Adhan';
 import { adhanOf, reciterName } from '../adhan';
+import { track } from '../usage';
+import { TgOpen, TgWait } from './RemindAsk';
+import { tgCheck, tgOff, tgOffered, useTgOn } from '../tgRemind';
 import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone, onInstallChange, promptInstall, pushState, pushSupported } from '../push';
 import { isCloud, nicksReady, forgetIdentity, signupName, cloudMe } from '../cloud';
 import { MyProfile, Ava, cachedProfile, refreshProfile } from './Nick';
@@ -620,6 +623,10 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
   const she = s.me === 'f';
   const who = aiName(s);
   const works = r.on && !lost;
+  const tg = useTgOn();
+  const [tgWait, setTgWait] = useState(false);
+  useEffect(() => { void tgCheck(); }, []); // «Остановить» or «Включить снова» in the bot
+  const tgStop = async () => { setBusy(true); setMsg(await tgOff() ? _t("Telegram отключён.") : _t("Не получилось связаться с сервером. Проверь интернет и попробуй ещё раз.")); setBusy(false); };
   const row = (title: string, sub: string, on: boolean, change: (v: boolean) => void, off = false) => (
     <label className={`rmd-row${off ? ' off' : ''}`}>
       <span><b>{title}</b>{sub && <small>{sub}</small>}</span>
@@ -636,6 +643,16 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
           <span><b>{/android|iphone|ipad|ipod/i.test(navigator.userAgent) ? _t("На этот телефон") : _t("На этот компьютер")}</b><small>{busy ? _t("минуту…") : works ? _t("включено") : r.on ? _t("телефон отключил их, включи ещё раз") : _t("выключено")}</small></span>
           <span className="switch"><input type="checkbox" role="switch" checked={works} disabled={busy} onChange={(e) => { if (e.target.checked) void turnOn(); else void turnOff(); }} /><span /></span>
         </label>
+        {tgOffered() && (tg ? (
+          <label className="rmd-row">
+            <span><b>Telegram</b><small>{works ? _t("подключён, {0} пишет туда, время намаза приходит на телефон", who) : _t("подключён")}</small></span>
+            <span className="switch"><input type="checkbox" role="switch" checked disabled={busy} onChange={() => void tgStop()} /><span /></span>
+          </label>
+        ) : tgWait ? <TgWait s={s} onDone={() => { track('push', 'tg_yes'); setTgWait(false); setMsg(_t("Готово. Telegram подключён.")); }} onBack={() => setTgWait(false)} /> : (
+          <TgOpen s={s} className="rmd-row" onOpen={() => { track('push', 'tg_open'); setTgWait(true); }}>
+            <span><b>Telegram</b><small>{_t("номер телефона не нужен")}</small></span><span className="rmd-go">{_t("Подключить")}</span>
+          </TgOpen>
+        ))}
         {msg && <p className="rmd-msg" role="status">{msg}</p>}
         {!pushSupported() && !msg && <p className="rmd-msg">{ios && !standalone ? _t("На iPhone сначала установи приложение на экран «Домой».") : _t("В этом браузере напоминания могут не работать.")}</p>}
       </div>
@@ -712,6 +729,7 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
       </details>
       <p className="tiny">{she ? _t("Напоминания, которые ты поставила сама (в Планах или через помощника), приходят всегда.") : _t("Напоминания, которые ты поставил сам (в Планах или через помощника), приходят всегда.")}</p>
       <p className="tiny">{_t("Сервер знает только твой город, время намазов, сколько дел ждёт после каждого намаза, какие разделы начаты и в какой день приложение открывали. Названия привычек, целей и заметки остаются на телефоне.")}</p>
+      {tgOffered() && <p className="tiny">{_t("Если подключён Telegram, туда уходит только сам текст напоминания. Имя и номер из Telegram мы не храним. Остановить можно и там: напиши «стоп».")}</p>}
     </>
   );
 }

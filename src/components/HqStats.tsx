@@ -1,4 +1,4 @@
-import { NICK_PLACES, nickPlaces, sectionActs, STEPS, STEP_NAME, type NudgeStats, nudgeStats } from '../steps';
+import { NICK_PLACES, nickPlaces, reachNow, sectionActs, STEPS, STEP_NAME, type NudgeStats, nudgeStats } from '../steps';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { secInfo } from '../sections';
 import { countryName, flag } from '../team';
@@ -224,17 +224,21 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
 function ReachCard({ days }: { days: number }) {
   const [d, setD] = useState<Record<string, number> | null>(null);
   useEffect(() => { let live = true; void sectionActs('push', days).then((x) => { if (live) setD(x); }); return () => { live = false; }; }, [days]);
+  const [to, setTo] = useState<{ push: number; tg: number; tg_stop: number } | null>(null);
+  useEffect(() => { let live = true; reachNow().then((x) => { if (live) setTo(x); }).catch(() => { /* tg-remind.sql not run yet */ }); return () => { live = false; }; }, []);
   if (!d) return null;
   const n = (k: string) => d[k] ?? 0;
   const back: [string, string][] = [['tap_prayer', 'время намаза'], ['tap_habits', 'привычки после намаза'], ['tap_tip', 'сообщение Юсуфа или Марьям'], ['tap_friday', 'польза в пятницу'], ['tap_back2', 'день 2 без приложения'], ['tap_back7', 'день 7 без приложения']];
   return (
     <div className="hqx-st-card">
-      <b>Возвращаем людей · уведомления за {days} дн.</b>
+      <b>Возвращаем людей за {days} дн.</b>
+      {to && <div className="hqx-nd-row"><span>Можем написать сейчас</span><b>телефон {to.push}, Telegram {to.tg} <small>(остановили бота: {to.tg_stop})</small></b></div>}
       <div className="hqx-nd-row"><span>Спросили «Напомнить?»</span><b>{n('ask')}</b></div>
       <div className="hqx-nd-row"><span>Включили на телефоне</span><b>{n('ask_yes')} <small>(«Не сейчас»: {n('ask_later')}, iPhone без установки: {n('ask_ios')})</small></b></div>
+      <div className="hqx-nd-row"><span>Подключили Telegram</span><b>{n('tg_yes')} <small>(открыли бота: {n('tg_open')})</small></b></div>
       <b>Кто вернулся по нажатию</b>
-      {back.map(([k, t]) => <div key={k} className="hqx-nd-row"><span>{t}</span><b>{n(k)}</b></div>)}
-      <p className="tiny">Считаются люди, а не нажатия. Telegram и письма добавятся сюда, когда их подключим.</p>
+      {back.map(([k, t]) => <div key={k} className="hqx-nd-row"><span>{t}</span><b>{n(k)}{n(k.replace('tap_', 'tap_tg_')) > 0 && <small> (и из Telegram: {n(k.replace('tap_', 'tap_tg_'))})</small>}</b></div>)}
+      <p className="tiny">Считаются люди, а не нажатия. Письма добавятся сюда, когда их подключим.</p>
     </div>
   );
 }

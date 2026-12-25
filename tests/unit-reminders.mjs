@@ -76,7 +76,7 @@ ok('an old phone (no new fields) keeps working; quiet mode shows no religious wo
 });
 
 // ----- the phone -----
-const stub = { name: 's', setup(b) { b.onResolve({ filter: /^\.\/(cloud|guide)$/ }, (a) => ({ path: a.path, namespace: 's' })); b.onLoad({ filter: /.*/, namespace: 's' }, () => ({ contents: 'export const myCircles=()=>globalThis.CIR||[]', loader: 'js' })); } };
+const stub = { name: 's', setup(b) { b.onResolve({ filter: /^\.\/(cloud|guide|tgRemind)$/ }, (a) => ({ path: a.path, namespace: 's' })); b.onLoad({ filter: /.*/, namespace: 's' }, () => ({ contents: 'export const myCircles=()=>globalThis.CIR||[],tgOn=()=>false', loader: 'js' })); } };
 const js = (await build({ entryPoints: [new URL('../src/tips.ts', import.meta.url).pathname], bundle: true, write: false, format: 'esm', plugins: [stub] })).outputFiles[0].text;
 const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
 const T = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);

@@ -17,6 +17,7 @@ import { famOf, toggleKidTask } from './family';
 import { search as foodSearch, itemFrom } from './foodcalc';
 import type { FastMark, FoodItem, FoodState, Meal, UmrahState } from './types';
 import type { GoTo } from './guide';
+import { tgOn } from './tgRemind';
 import { _t, _tj, LANG } from './i18n';
 import { getMemory, setMemory } from './assistant';
 import { setAsking } from './feedback';
@@ -402,7 +403,7 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
       }
       if (often || topic) {
         st.reminders = rm;
-        if (!rm.on) return ok({ ...s, settings: st }, _t("Настройки: {0}", lines.join(', ')), 'saved, but notifications are OFF on this phone: open the screen «reminders» so the person turns on «На этот телефон» themselves');
+        if (!rm.on && !tgOn()) return ok({ ...s, settings: st }, _t("Настройки: {0}", lines.join(', ')), 'saved, but notifications are OFF on this phone: open the screen «reminders» so the person turns on «На этот телефон» themselves');
       }
       if (!lines.length) return fail('nothing to change (language and city are changed by the person in Профиль)');
       return ok({ ...s, settings: st }, _t("Настройки: {0}", lines.join(', ')));

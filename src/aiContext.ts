@@ -1,6 +1,7 @@
 // What the assistant knows about this person: a short plain-text summary built on the phone from the app's own data
 // and sent with each question (it is not stored on the server). Only the person's own data, plus what their circle
 // already sees (names and day totals); notes and the dua list stay out unless they belong to a goal the person keeps.
+import { tgOn } from './tgRemind';
 import { addDays as plAdd, dayPlans, isDone, listsOf, live as livePlans } from './plans';
 import type { AppState, Anchor } from './types';
 import { ANCHORS, ANCHOR_LABEL } from './types';
@@ -71,7 +72,7 @@ export function buildContext(s: AppState, today: string, now: Date, times?: DayT
 
   // Ideas
   const pings = (s.pings ?? []).filter((x) => x.at > Date.now() - 3600e3).sort((a, b) => a.at - b.at).slice(0, 15);
-  { const r = s.settings.reminders; if (r?.on) { const off = [!r.prayers.length && 'prayer_times', r.habits === false && 'habits', r.tips === false && 'daily_message', r.back === false && 'comeback', r.friday === false && 'friday', r.courses === false && 'new_courses', r.chat === false && 'circle_messages'].filter(Boolean); L.push('', `NOTIFICATIONS: on, ${r.freq === 'day' ? 'once_a_day' : r.freq === 'fri' ? 'fridays' : 'every_prayer'}${off.length ? `, switched off: ${off.join(', ')}` : ''}.`); } else L.push('', 'NOTIFICATIONS: off on this phone.'); }
+  { const r = s.settings.reminders; if (r?.on) { const off = [!r.prayers.length && 'prayer_times', r.habits === false && 'habits', r.tips === false && 'daily_message', r.back === false && 'comeback', r.friday === false && 'friday', r.courses === false && 'new_courses', r.chat === false && 'circle_messages'].filter(Boolean); L.push('', `NOTIFICATIONS: on, ${r.freq === 'day' ? 'once_a_day' : r.freq === 'fri' ? 'fridays' : 'every_prayer'}${off.length ? `, switched off: ${off.join(', ')}` : ''}.`); } else L.push('', 'NOTIFICATIONS: off on this phone.'); if (tgOn()) L.push('REMINDERS IN TELEGRAM: connected (@Living_muslim_bot), the same choice of how often and about what.'); }
   if (pings.length) L.push('', `REMINDERS set (local time): ${pings.map((x) => `[id:${x.id}] ${new Date(x.at).toString().slice(0, 21)}${x.prayer ? ` (after ${x.prayer})` : ''}: ${cut(x.text, 100)}`).join(' | ')}. Phone notifications: ${s.settings.reminders?.on ? 'on' : 'OFF'}.`);
   // Plans («Планы»)
   try {

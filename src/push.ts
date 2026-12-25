@@ -105,7 +105,7 @@ export async function setCommonMuted(on: boolean) {
   try { if (on) localStorage.setItem(COMMON_MUTE, '1'); else localStorage.removeItem(COMMON_MUTE); } catch { /* */ }
   if (lastPrefs) await syncPush(...lastPrefs);
 }
-function serverPrefs(s: Settings, p: ReminderPrefs) {
+export function serverPrefs(s: Settings, p: ReminderPrefs) {
   lastPrefs = [s, p];
   return {
     common: !commonMuted(),

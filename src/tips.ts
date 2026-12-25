@@ -4,6 +4,7 @@
 import type { AppState, ReminderPrefs } from './types';
 import type { GoTo } from './guide';
 import { myCircles } from './cloud';
+import { tgOn } from './tgRemind';
 
 const DAY = 864e5;
 
@@ -40,7 +41,7 @@ const KEY = 'lm.remask';
 interface Asked { n: number; at: number }
 const load = (): Asked => { try { return { n: 0, at: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { n: 0, at: 0 }; } };
 export function mayAskRemind(r?: ReminderPrefs): boolean {
-  if (r?.on) return false;
+  if (r?.on || tgOn()) return false;
   const a = load();
   return a.n < 2 && Date.now() - a.at > 7 * DAY;
 }
