@@ -519,7 +519,7 @@ export const duaEventId = (msgs: Msg[], asker: string, day: string) =>
 const fileCache = new Map<number, string>();
 const dropped = new Set<number>();
 
-function toB64(blob: Blob): Promise<string> {
+export function toB64(blob: Blob): Promise<string> {
   return new Promise((res, rej) => {
     const fr = new FileReader();
     fr.onload = () => res(String(fr.result).split(',')[1] || '');
@@ -529,7 +529,7 @@ function toB64(blob: Blob): Promise<string> {
 }
 
 /** Photos are shrunk on the phone: up to 1600 px, WebP (iPhone: JPEG) ~80%, plus a tiny preview for the list. */
-async function shrinkPhoto(f: File): Promise<{ blob: Blob; thumb: string; w: number; h: number }> {
+export async function shrinkPhoto(f: File): Promise<{ blob: Blob; thumb: string; w: number; h: number }> {
   const url = URL.createObjectURL(f);
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
