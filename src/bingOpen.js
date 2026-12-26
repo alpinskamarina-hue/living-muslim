@@ -1,12 +1,12 @@
 // Generated cities for Bing, step by step (26.12.2026, Ильгиз: «не все 1100 сразу… постепенно, каждый день по какому-то
 // количеству, чтобы не резко»). Since 17.12 the ~1 100 generated cities (extra) carry noindex because Google took
 // ~7 000 near-identical pages at once and the site's impressions fell to zero. ChatGPT searches through Bing, and it
-// sent people to exactly these pages (Google Analytics 28.11–25.12). So from 27.12 the noindex on them is for Google
+// sent people to exactly these pages (Google Analytics 28.11–25.12). So from 26.12 the noindex on them is for Google
 // (and Yandex) only, and Bing gets PER_DAY cities a day: first the cities ChatGPT already sent people to, then the rest
 // in list order. Google sees no change at all. The rule of 26.12 («не туда-обратно»): this order and pace stay fixed.
 import { CITIES } from './cities.js';
 
-export const BING_START = '2026-12-27';
+export const BING_START = '2026-12-26';
 export const PER_DAY = 40;
 /** Cities ChatGPT sent people to before the start (GA): they open on the first day. */
 const FIRST = ['arusha', 'dresden', 'funchal', 'odense', 'furth'];
