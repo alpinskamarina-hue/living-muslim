@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-28",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/dua-v-ramadan.md",
+   "slug": "dua-v-ramadan",
+   "status": "pending",
+   "title": "Дуа в Рамадан: какие читать и когда?"
+  },
+  {
+   "date": "2026-12-28",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/ramadan-duas.md",
+   "slug": "ramadan-duas",
+   "status": "pending",
+   "title": "Ramadan Duas: What to Say and When?"
+  },
+  {
    "date": "2026-12-27",
    "decided": "2026-12-25T18:18:06.448341+00:00",
    "lang": "ru",
@@ -26,7 +48,7 @@
    "date": "2026-12-26",
    "decided": "2026-12-25T18:19:07.721779+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/kak-proverit-halyal-po-shtrihkodu.md",
    "slug": "kak-proverit-halyal-po-shtrihkodu",
@@ -37,7 +59,7 @@
    "date": "2026-12-26",
    "decided": "2026-12-25T18:19:08.066757+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/how-to-check-halal-by-barcode.md",
    "slug": "how-to-check-halal-by-barcode",
@@ -266,17 +288,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.606295+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kibla.md",
-   "slug": "kibla",
-   "status": "approved",
-   "title": "Кибла: как найти направление на Каабу"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-13T05:48:12.910841+00:00",
    "lang": "ru",
    "live": true,
@@ -285,6 +296,17 @@
    "slug": "chto-narushaet-post",
    "status": "approved",
    "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
+  },
+  {
+   "date": "2026-12-15",
+   "decided": "2026-12-14T06:06:42.606295+00:00",
+   "lang": "ru",
+   "live": true,
+   "note": "",
+   "path": "blog/ru/kibla.md",
+   "slug": "kibla",
+   "status": "approved",
+   "title": "Кибла: как найти направление на Каабу"
   },
   {
    "date": "2026-12-15",
