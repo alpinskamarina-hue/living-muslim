@@ -2284,9 +2284,9 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     // (lm_safir_state) sees it: it comes back to «script» (no video) or «ready» (has one) first.
     if (b.id && ['shoot', 'fix', 'redo', 'av', 'subsfit', 'igfit', 'fit', 'scene', 'scenes'].includes(b.act)) await revive(secret, token, Number(b.id));
     // «Сценарист» (14.12.2026): ideas, script, fix, send are in api/_safir_writer.js (Opus)
-    if (String(b.act || '').startsWith('wr_')) return (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
+    if (String(b.act || '').startsWith('wr_')) return await (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
     // «Группы» (22.12.2026): groups in Facebook and Telegram, posts Ильгиз publishes by hand (api/_safir_groups.js)
-    if (String(b.act || '').startsWith('grp_')) return (await import('./_safir_groups.js')).grpOwner(res, b, secret, client);
+    if (String(b.act || '').startsWith('grp_')) return await (await import('./_safir_groups.js')).grpOwner(res, b, secret, client);
     // «Пишу сам» (26.12.2026): own posts, reels and stories (api/_safir_own.js)
     if (String(b.act || '').startsWith('own_')) {
       return res.status(200).json(await ownAct(b, {
@@ -2466,6 +2466,8 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     }
   } catch (e) {
     console.error('safir', e?.status, e?.message);
+    // «Доли бюджета»: the day's or the month's money is over, say it in words (26.12.2026: «Группы» showed «Нет связи»)
+    if (e?.budget) return res.status(402).json({ error: 'spent', text: `${/месячн/.test(e.message) ? 'Месячный бюджет Сафира кончился. Снова с 1-го числа' : 'Бюджет Сафира на сегодня кончился. Снова завтра'} или когда ты разрешишь ещё у Хазина.` });
     return res.status(502).json({ error: 'model', detail: String(e?.message || e).slice(0, 200) });
   }
   return res.status(400).json({ error: 'act' });

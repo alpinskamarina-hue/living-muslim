@@ -237,7 +237,7 @@ ok(/России/.test((await S.grpWrite('s', client, {}, { gid: ru.id })).text)
 let t = 0; model = () => ({ text: t++ ? 'Салям, Living Muslim' : 'Я веду Al-Huda TV', ru: '', why: 'w' });
 base.posts = []; const kz = { id: 7, plat: 'tg', k: 'tg:kz', name: 'KZ', url: 'u', status: 'in', ads: 'ok', country: 'KZ', lang: 'ru', fit: {}, label: 'tg-kz' }; base.groups.push(kz);
 await S.grpWrite('s', client, {}, { gid: 7 }); ok(t === 2 && !R.HUDA.test(base.posts[0].text), 'Al-Huda is written again');
-model = () => ({ text: 'Аль-Худа', ru: '', why: '' }); await assert.rejects(() => S.grpWrite('s', client, {}, { gid: 7 })); n++;
+model = () => ({ text: 'Аль-Худа', ru: '', why: '' }); await assert.rejects(() => S.grpWrite('s', client, {}, { gid: 7, svc: 'zakat' })); n++;
 // the fix keeps the link and the price
 model = () => ({ text: 'Короче. Living Muslim', ru: '', why: '' }); await S.grpFix('s', client, {}, { pid: base.posts[0].id, ask: 'короче' });
 ok(base.posts[0].text.startsWith('Короче') && base.posts[0].text.includes('?src=tg-kz'), 'fixed, the link stays');
@@ -279,5 +279,13 @@ eq(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 5, mm: 15 }), '', '
 eq(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 3, mm: 15 }), '', 'not at 3 at night');
 ok(/^grp posts/.test(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 7, mm: 6 })) && base.st.post_day === '2027-03-20', 'the morning runs and is marked');
 ok(/не ссылка/.test((await S.grpAdd('s', client, 'hello')).text), 'a wrong link is explained');
+// the money of the day is over: an answer in words, not a crash (26.12.2026 the screen said «Нет связи»)
+{ const F = globalThis.fetch; globalThis.fetch = async (url, o) => (String(url).endsWith('/lm_is_admin') ? new Response('true') : F(url, o));
+  const { safirOwner } = await import('../api/_safir.js');
+  const ask = async (err) => { let r = {}; model = () => { throw err; };
+    await safirOwner({ status: (c) => ({ json: (j) => { r = { c, j }; } }) }, { act: 'grp_tpl', svc: 'focus', v: 'en', again: true }, 't', client, 's', ''); return r; };
+  const day = await ask(Object.assign(new Error('budget: мой бюджет на сегодня кончился.'), { budget: 'safir' })), month = await ask(Object.assign(new Error('budget: месячный бюджет исчерпан.'), { budget: 'safir' }));
+  ok(day.c === 402 && /на сегодня кончился/.test(day.j.text) && /Месячный/.test(month.j.text), 'the budget is explained');
+  ok((await ask(new Error('boom'))).c === 502, 'another failure is an answer too'); globalThis.fetch = F; }
 console.log(`unit-safir-groups: ${n}/${n}`);
 process.exit(0);
