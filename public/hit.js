@@ -15,6 +15,12 @@
     var q = new URLSearchParams(location.search), utm = q.get('utm_source') || q.get('ref') || q.get('src') || (q.get('r') === 's' ? 'share' : '');
     // An article without a mark: its own address is the mark (blog:slug, blog:en/slug), so «Источники и сервисы» shows which article works.
     if (!utm && page === 'blog') { var a = /^\/(en\/)?blog\/([\w-]+)\/?$/.exec(location.pathname); if (a) utm = ('blog:' + (a[1] || '') + a[2]).slice(0, 60); }
+    // «Откуда пришли анкеты» (supabase/nikah-grow.sql): the link of a partner (/nikah?p=amina), a meeting (/nikah/m/<code>), a post
+    // (?src=s12 on any page) or a shared profile; else the site a person came from. src/nikahGrow.ts sends it once the profile exists.
+    var nk = /^\/(?:en\/)?nikah(?:\/(m|a)\/([a-z0-9]{6,12}))?/.exec(location.pathname), np = (q.get('p') || '').toLowerCase();
+    var mark = nk && nk[1] === 'm' ? 'm:' + nk[2] : nk && /^[a-z0-9-]{2,30}$/.test(np) ? 'p:' + np : /^s\d{1,9}$/.test(q.get('src') || '') ? q.get('src') : nk && nk[1] === 'a' ? 'a' : '';
+    if (nk && /^[pm]:/.test(mark)) utm = mark;
+    if (mark || (nk && ref && !ls.getItem('lm.nk.src'))) ls.setItem('lm.nk.src', (mark || 'r:' + ref).slice(0, 70) + '|' + Date.now());
     var w = Math.min(screen.width, screen.height), device = w < 600 ? 'mobile' : w < 1000 ? 'tablet' : 'desktop';
     var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
     // TOUCH: only a person does it (a robot's window.scrollTo gives «scroll» alone). A touch after the visit was sent

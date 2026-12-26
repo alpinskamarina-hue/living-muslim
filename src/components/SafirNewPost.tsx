@@ -90,9 +90,12 @@ export function powerOf(kind: WrKind, v: WrScript | null, o: { screen: string; t
 
 /** The networks that take a kind of post (NETS_OF in api/_safir.js). */
 const FMT: Record<WrKind, SfPlat[]> = { tg: ['tg', 'ig', 'fb', 'th'], ig: ['ig', 'fb', 'th'], reel: ['ig', 'yt', 'fb', 'th', 'tg'], reel30: ['ig', 'yt', 'fb', 'th', 'tg'] };
+/** The text a page of the Штаб asked to put into the new post («Пост в соцсети» of «Рост Никаха»); read once. */
+const given = () => { try { const t = sessionStorage.getItem('lm.sfText') ?? ''; if (t) setTimeout(() => sessionStorage.removeItem('lm.sfText'), 0); return t; } catch { return ''; } };
 export function NewPost({ ymd, s, onClose, onDone }: { ymd: string; s: SafirState; onClose: () => void; onDone: (id?: number) => void }) {
   // «Пишу сам» (26.12.2026): the last choice is remembered on this device
-  const [mine, setMineS] = useState(() => { try { return localStorage.getItem('lm.sfMine') === '1'; } catch { return false; } });
+  const [text0] = useState(given);
+  const [mine, setMineS] = useState(() => { if (text0) return true; try { return localStorage.getItem('lm.sfMine') === '1'; } catch { return false; } });
   const setMine = (v: boolean) => { setMineS(v); try { localStorage.setItem('lm.sfMine', v ? '1' : '0'); } catch { /* private mode */ } };
   // «Куда публикуем?» comes first (Ильгиз, 26.12.2026); the kinds of posts and the texts follow the networks he chose
   const [to, setTo] = useState<SfPlat[]>([]);
@@ -101,7 +104,7 @@ export function NewPost({ ymd, s, onClose, onDone }: { ymd: string; s: SafirStat
   const [kind, setKind] = useState<WrKind>('tg');
   const [tm, setTm] = useState(BEST.tg);
   const [own, setOwn] = useState(false);
-  const [wish, setWish] = useState('');
+  const [wish, setWish] = useState(text0);
   const [busy, setBusy] = useState('');
   const [say, setSay] = useState('');
   const [row, setRow] = useState<WrRow | null>(null);
@@ -230,7 +233,7 @@ ${week.length ? `Already planned around this day:\n${week.map((x: SfItem) => `- 
   const choose = (v: SfPlat[]) => { setTo(v); if (v.length && !FMT[kind].some((p) => v.includes(p))) pickKind(v.join() === 'yt' ? 'reel' : 'tg'); if (kind === 'ig' && !v.includes('ig')) pickKind('tg'); };
   if (!asked) return <div className="kt-dr sf-addsheet"><div className="kt-hd"><TeamFace id="safir" size={22} /><b>Новый пост · {title}</b><button type="button" className="link-btn" onClick={onClose} aria-label="Закрыть">×</button></div>
     <Where s={s} on={to} set={choose} onNext={() => { setAsked(true); setTimeout(() => document.querySelector('.sf-addsheet')?.scrollIntoView({ block: 'start' }), 30); }} /></div>;
-  if (mine) return <OwnPost ymd={ymd} s={s} to={to} onTo={choose} switcher={sw} onClose={onClose} onDone={onDone} />;
+  if (mine) return <OwnPost ymd={ymd} s={s} text0={text0} to={to} onTo={choose} switcher={sw} onClose={onClose} onDone={onDone} />;
 
   return (
     <div className="kt-dr sf-addsheet snp">

@@ -9,6 +9,7 @@ import {
 } from '../team';
 import { deskInbox, type DeskInbox } from '../desk';
 import { hereText, secName, useHere, type Here, type HereAll } from '../hqHere';
+import { useNgN } from '../nkGrow';
 import { Dot, MemberDesk, MyChat, MyDay, MyNikah, MySafir, useDesk } from './Desk';
 
 // «Штаб» команды на своём адресе living-muslim.app/hq (07.12.2026, макет /mnt/project-files/hq-roles/mockup.png утверждён).
@@ -24,6 +25,10 @@ const LoginWays = lazy(() => import('./PasswordSheet').then((m) => ({ default: m
 // «Аналитика» (numbers, for roles with «stats» too) and «Пользователи» (super-admin only), 07.12.2026: supabase/hq-users.sql.
 const HqStats = lazy(() => import('./HqStats').then((m) => ({ default: m.HqStats })));
 const HqUsers = lazy(() => import('./HqUsers').then((m) => ({ default: m.HqUsers })));
+
+const NkGrow = lazy(() => import('./NkGrow').then((m) => ({ default: m.NkGrow })));
+/** A new post of Сафир with this text already in it (components/SafirNewPost.tsx). */
+const postText = (t: string) => { try { sessionStorage.setItem('lm.sfNew', '1'); sessionStorage.setItem('lm.sfText', t); } catch { /* */ } };
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -345,10 +350,10 @@ function Journal({ mine }: { mine?: boolean }) {
   const load = () => teamJournal(200, kind).then((x) => setRows(x ?? [])).catch(() => setRows([]));
   useEffect(() => { void load(); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const undo = async (id: number) => { await teamUndo(id).catch(() => null); void load(); };
-  const icon = (k: string) => ({ safir: '📣', nikah: '💍', desk: '✅', users: '👁', team: '👥', enter: '🔑', security: '🛡', transfer: '👑' } as Record<string, string>)[k] ?? '•';
+  const icon = (k: string) => ({ safir: '📣', nikah: '💍', nkgrow: '🌱', desk: '✅', users: '👁', team: '👥', enter: '🔑', security: '🛡', transfer: '👑' } as Record<string, string>)[k] ?? '•';
   return (
     <div className="hqx-body hqx-narrow">
-      {!mine && <div className="hqx-chips">{([[null, 'Все'], ['team', 'Команда и права'], ['safir', 'Соцсети'], ['nikah', 'Никах'], ['users', 'Пользователи'], ['enter', 'Входы'], ['security', 'Безопасность'], ['transfer', 'Супер-админ']] as [string | null, string][]).map(([k, l]) => <button type="button" key={l} className={`hqx-chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{l}</button>)}</div>}
+      {!mine && <div className="hqx-chips">{([[null, 'Все'], ['team', 'Команда и права'], ['safir', 'Соцсети'], ['nikah', 'Никах'], ['nkgrow', 'Рост Никаха'], ['users', 'Пользователи'], ['enter', 'Входы'], ['security', 'Безопасность'], ['transfer', 'Супер-админ']] as [string | null, string][]).map(([k, l]) => <button type="button" key={l} className={`hqx-chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{l}</button>)}</div>}
       {!rows ? <p className="tiny">Загружаю…</p> : rows.length === 0 ? <p className="tiny">Пока пусто.</p> : rows.map((r) => (
         <div key={r.id} className={`hqx-log${r.undone_at ? ' undone' : ''}${r.kind === 'security' ? ' sec' : ''}`}>
           <span className="hqx-li">{icon(r.kind)}</span>
@@ -403,15 +408,15 @@ function Settings({ me, reload }: { me: Me; reload: () => void }) {
 
 // ===== Штаб человека команды (не супер-админа) =====
 
-type MTab = 'day' | 'safir' | 'nikah' | 'chat' | 'ideas' | 'log' | 'stats' | 'set';
+type MTab = 'day' | 'safir' | 'nikah' | 'grow' | 'chat' | 'ideas' | 'log' | 'stats' | 'set';
 /** The tabs of a person of the team: only what the owner opened. */
-function memberTabs(me: Me, ideas: boolean): [MTab, string][] {
+function memberTabs(me: Me, ideas: boolean, grow: boolean): [MTab, string][] {
   const p = me.perms ?? {};
-  return [['day', 'Мой день'], ...(p.safir === 'do' ? [['safir', 'Соцсети'] as [MTab, string]] : []), ...(p.nikahdesk === 'do' ? [['nikah', 'Никах'] as [MTab, string]] : []),
+  return [['day', 'Мой день'], ...(p.safir === 'do' ? [['safir', 'Соцсети'] as [MTab, string]] : []), ...(p.nikahdesk === 'do' ? [['nikah', 'Никах'] as [MTab, string]] : []), ...(grow ? [['grow', 'Рост Никаха'] as [MTab, string]] : []),
     ['chat', 'Ильгиз'], ...(ideas ? [['ideas', 'Идеи'] as [MTab, string]] : []), ...((p.stats ?? 'none') !== 'none' ? [['stats', 'Аналитика'] as [MTab, string]] : []), ['log', 'Мой журнал'], ['set', 'Настройки']];
 }
 
-function MemberHq({ me, tab, desk, go, owner, news }: { news: IdeaNews; me: Me; tab: MTab; desk: ReturnType<typeof useDesk>; go: (v: string) => void; owner?: Here | null }) {
+function MemberHq({ me, tab, desk, go, owner, news, onGrow }: { onGrow: () => void; news: IdeaNews; me: Me; tab: MTab; desk: ReturnType<typeof useDesk>; go: (v: string) => void; owner?: Here | null }) {
   const perms = me.perms ?? {};
   const mine = SECTIONS.filter((s) => (perms[s.k] ?? 'none') !== 'none');
   const rest = mine.filter((s) => !s.full);
@@ -428,6 +433,7 @@ function MemberHq({ me, tab, desk, go, owner, news }: { news: IdeaNews; me: Me; 
   if (tab === 'ideas') return <div className="hqx-body dsk"><Ideas member={null} name={me.name || 'Ты'} onNews={news.load} /></div>;
   if (tab === 'safir') return <MySafir desk={desk} />;
   if (tab === 'nikah') return <MyNikah desk={desk} />;
+  if (tab === 'grow') return <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><NkGrow member name={me.name ?? ''} onChange={onGrow} post={perms.safir === 'do' ? (t) => { postText(t); go('safir'); } : undefined} /></Suspense>;
   if (tab === 'chat') return desk.err === 'nosql' ? <p className="tiny hqx-pad">Чат скоро появится.</p> : <MyChat desk={desk} owner={owner} />;
   return <MyDay name={me.name ?? ''} desk={desk} safir={perms.safir === 'do'} nikah={perms.nikahdesk === 'do'} go={go} extra={<>
     {mine.length === 0 && <p className="tiny">Ильгиз ещё не открыл тебе разделы.</p>}
@@ -452,27 +458,29 @@ function TabIcon({ v }: { v: string }) {
   if (v === 'ideas') return <svg {...p}><path d="M9 18h6M10 21h4M8.5 15C6.5 13.5 6 11.500 6 10a6 6 0 0 1 12 0c0 1.500-.5 3.500-2.500 5z" /></svg>;
   if (v === 'safir') return <svg {...p}><path d="M4 10v4h3l8 5V5l-8 5z" /><path d="M18 9c1.3 1.6 1.3 4.4 0 6" /></svg>;
   if (v === 'nikah') return <svg {...p}><circle cx="9" cy="14" r="5" /><circle cx="15" cy="14" r="5" /><path d="M7 6l2-2 2 2-2 2.500z" /></svg>;
+  if (v === 'grow') return <svg {...p}><path d="M12 21v-9" /><path d="M12 12c0-4-2.500-6-7-6 0 4 2.500 6 7 6z" /><path d="M12 14c0-4 2.500-7 7-7 0 4.500-2.500 7-7 7z" /></svg>;
   if (v === 'set') return <svg {...p}><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" /></svg>;
   return <svg {...p}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>;
 }
 
-type SView = 'hq' | 'stats' | 'users' | 'people' | 'log' | 'set';
+type SView = 'hq' | 'stats' | 'users' | 'people' | 'grow' | 'log' | 'set';
 
 export function HqApp() {
   const [me, setMe] = useState<Me | null | 'nosql' | undefined>(undefined);
-  const [view, setView] = useState<SView>(() => { const v = new URLSearchParams(location.search).get('v'); return (['hq', 'stats', 'users', 'people', 'log', 'set'] as SView[]).includes(v as SView) ? (v as SView) : 'hq'; });
+  const [view, setView] = useState<SView>(() => { const v = new URLSearchParams(location.search).get('v'); return (['hq', 'stats', 'users', 'people', 'grow', 'log', 'set'] as SView[]).includes(v as SView) ? (v as SView) : 'hq'; });
   // ?v=safir is the way back from Google / Instagram after «Разрешить» (api/_safir.js), ?v=desk a push about a message
   const [mtab, setMtab] = useState<MTab>(() => {
     const q = new URLSearchParams(location.search);
     try { const r = q.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); if (q.get('v') === 'safir' && q.get('tab')) sessionStorage.setItem('lm.sfTab', q.get('tab')!); } catch { /* */ }
     if (q.get('v') === 'ideas') { ideaFromUrl(); return 'ideas'; }
-    return q.get('v') === 'desk' ? 'chat' : q.get('v') === 'safir' ? 'safir' : q.get('v') === 'nikah' ? 'nikah' : openIdea() ? 'ideas' : 'day';
+    return q.get('v') === 'desk' ? 'chat' : q.get('v') === 'safir' ? 'safir' : q.get('v') === 'nikah' ? 'nikah' : q.get('v') === 'grow' ? 'grow' : openIdea() ? 'ideas' : 'day';
   });
   const member = Boolean(me && me !== 'nosql' && me.fresh && me.role && me.role !== 'super');
   const desk = useDesk(null, member);
   // who else is in the Штаб now; my own section goes to the super-admin only
   const here = useHere(Boolean(me && me !== 'nosql' && me.fresh && me.role), member ? mtab : '');
   const news = useIdeaNews(Boolean(me && me !== 'nosql' && me.fresh && me.role));
+  const grow = useNgN(Boolean(me && me !== 'nosql' && me.fresh && (me.role === 'super' || me.perms?.nikahdesk === 'do')));
   const team = useTeam(Boolean(me && me !== 'nosql' && me.fresh && me.role === 'super'));
   // «first» / «forgot» wait for the new password even after a reload of the page
   const [why, setWhy] = useState<Why>(() => { try { return (sessionStorage.getItem('lm.hqWhy') as Why) || 'pw'; } catch { return 'pw'; } });
@@ -505,8 +513,8 @@ export function HqApp() {
   if (member && hasPw === null) return <div className="hqx"><p className="tiny hqx-pad">Загружаю Штаб…</p></div>;
 
   const sup = me.role === 'super';
-  const tabs: [string, string][] = sup ? [['hq', 'Помощники'], ['stats', 'Аналитика'], ['users', 'Пользователи'], ['people', 'Команда'], ['log', 'Журнал'], ['set', 'Настройки']]
-    : memberTabs(me, Boolean(news.n));
+  const tabs: [string, string][] = sup ? [['hq', 'Помощники'], ['stats', 'Аналитика'], ['users', 'Пользователи'], ['people', 'Команда'], ...(grow.n !== null ? [['grow', 'Рост Никаха'] as [string, string]] : []), ['log', 'Журнал'], ['set', 'Настройки']]
+    : memberTabs(me, Boolean(news.n), grow.n !== null);
   const cur = sup ? view : tabs.some(([v]) => v === mtab) ? mtab : 'day';
   // the people themselves stand in the menu right under «Команда», with the number of new messages
   const mates = sup ? (team.list ?? []).filter((m) => m.role !== 'super' && m.active && !(m.until && Date.parse(m.until) < Date.now())) : [];
@@ -528,7 +536,7 @@ export function HqApp() {
           <button type="button" className="hqx-ic" title="Выйти" onClick={out}>⎋</button>
         </header>
         <nav className="hqx-tabs">{tabs.map(([v, l]) => <Fragment key={v}>
-          <button type="button" className={cur === v && !(v === 'people' && room) ? 'on' : ''} onClick={() => pick(v)}><TabIcon v={v} />{l}{v === 'chat' && <Dot h={here?.owner} />}{v === 'chat' && (desk.d?.unread ?? 0) > 0 && <em className="dsk-n">{desk.d!.unread}</em>}{v === 'ideas' && myIdeas > 0 && <em className="dsk-n">{myIdeas}</em>}{v === 'people' && fresh > 0 && <em className="dsk-n hqx-sum">{fresh}</em>}</button>
+          <button type="button" className={cur === v && !(v === 'people' && room) ? 'on' : ''} onClick={() => pick(v)}><TabIcon v={v} />{l}{v === 'chat' && <Dot h={here?.owner} />}{v === 'chat' && (desk.d?.unread ?? 0) > 0 && <em className="dsk-n">{desk.d!.unread}</em>}{v === 'ideas' && myIdeas > 0 && <em className="dsk-n">{myIdeas}</em>}{v === 'grow' && (grow.n ?? 0) > 0 && <em className="dsk-n">{grow.n}</em>}{v === 'people' && fresh > 0 && <em className="dsk-n hqx-sum">{fresh}</em>}</button>
           {v === 'people' && mates.map((m) => {
             const n = fresh1(m);
             const h = m.joined_at ? here?.people?.[m.email] : undefined;
@@ -546,9 +554,10 @@ export function HqApp() {
           {view === 'hq' && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><AdminPage /></Suspense>}
           {(view === 'stats' || view === 'users') && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}>{view === 'stats' ? <HqStats sup /> : <HqUsers />}</Suspense>}
           {view === 'people' && <People team={team} here={here} news={news} />}
+          {view === 'grow' && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><NkGrow member={false} name={me.name ?? ''} onChange={grow.load} post={(t) => { postText(t); try { sessionStorage.setItem('lm.admTab', 'safir'); } catch { /* */ } go('hq'); }} write={(email) => { team.setOpen(email); go('people'); }} /></Suspense>}
           {view === 'log' && <Journal />}
           {view === 'set' && <Settings me={me} reload={load} />}
-        </> : <MemberHq me={me} tab={cur as MTab} desk={desk} go={pick} owner={here?.owner} news={news} />}
+        </> : <MemberHq me={me} tab={cur as MTab} desk={desk} go={pick} owner={here?.owner} news={news} onGrow={grow.load} />}
       </main>
     </div>
   );

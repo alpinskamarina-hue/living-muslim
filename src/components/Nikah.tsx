@@ -12,6 +12,8 @@ import { COUNTRIES } from '../places';
 import { show, useNikahOpenReady, useMine2, refreshMine2 } from '../nikahOpen';
 import { lazyNamed } from '../lazy';
 const ShareBox = lazyNamed(() => import('./NikahShare').then((m) => m.ShareBox));
+import { useNkSrc } from '../nikahGrow';
+import { useVouched, Vouch } from './NikahGrow';
 import { saveFull, useCameByLink } from '../nikahShare';
 
 const NikahWizard = lazyNamed(() => import('./NikahOpen').then((m) => m.NikahWizard));
@@ -113,6 +115,7 @@ export function NikahPage() {
   const [fresh, setFresh] = useState(false);
   useEffect(() => { if (ready) nikahFeed('').then(setShared); }, [ready]);
   const came = useCameByLink(me?.mine ?? null);
+  useNkSrc(me?.mine ?? null);
   if (!ready) return <p className="page-sub">{_t("Этот раздел скоро откроется.")}</p>;
   if (!me) return <p className="page-sub">{_t("Загружаю…")}</p>;
   const mine = me.mine;
@@ -340,7 +343,7 @@ function PropCard({ p, forWard }: { p: NkProp; forWard: string }) {
 }
 
 /** A seeker's card: in a circle, or shared with me directly (code ''). */
-export function SeekerCard({ c, code, dua }: { c: NkCard; code: string; dua?: { on: boolean; n: number; tap: () => void } }) {
+export function SeekerCard({ c, code, dua, vouch }: { c: NkCard; code: string; vouch?: ReturnType<typeof useVouched>; dua?: { on: boolean; n: number; tap: () => void } }) {
   const [open, setOpen] = useState(false);
   const [d, setD] = useState<NkData>({});
   const [note, setNote] = useState('');
@@ -382,6 +385,7 @@ export function SeekerCard({ c, code, dua }: { c: NkCard; code: string; dua?: { 
           {dua && <button type="button" aria-pressed={dua.on} onClick={dua.tap}><IcT t={_tj("🤲 Дуа{0}", dua.n ? ` · ${dua.n}` : '')} /></button>}
         </div>
       )}
+      {vouch && <Vouch uid={c.uid} g={c.gender} x={vouch} />}
       <small className="tiny">{_tj("{0}без фото и контактов, видно только этому кругу", c.props ? `${c.props} ${c.props === 1 ? _t("предложение уже у семьи") : _t("предложения уже у семьи")} · ` : '')}</small>
     </div>
   );
@@ -392,6 +396,7 @@ export function NikahInCircle({ code, me, reacts, react, today, onOpenMine }: { 
   const ready = useNikahReady();
   const [list, setList] = useState<NkCard[]>([]);
   const mine = useNikahMe(ready);
+  const vouch = useVouched();
   useEffect(() => { if (ready && code) nikahFeed(code).then(setList); }, [ready, code]);
   if (!ready) return null;
   const myShown = Boolean(mine?.mine?.active && mine.mine.circles.includes(code));
@@ -399,7 +404,7 @@ export function NikahInCircle({ code, me, reacts, react, today, onOpenMine }: { 
   if (!list.length && !myShown) return null;
   return (
     <div className="nk-circle">
-      {list.map((c) => <SeekerCard key={c.uid} c={c} code={code} dua={{ on: reacts[me]?.[`nk:${c.uid}`]?.day === today, n: duaN(c.uid), tap: () => react(`nk:${c.uid}`) }} />)}
+      {list.map((c) => <SeekerCard key={c.uid} c={c} code={code} vouch={vouch} dua={{ on: reacts[me]?.[`nk:${c.uid}`]?.day === today, n: duaN(c.uid), tap: () => react(`nk:${c.uid}`) }} />)}
       {myShown && <button type="button" className="da-ask" onClick={onOpenMine}><IcT t={_tj("💍 Твоя анкета видна этому кругу{0} ›", duaN(me) ? _t(" · 🤲 {0} дуа сегодня", duaN(me)) : '')} /></button>}
     </div>
   );

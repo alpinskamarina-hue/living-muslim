@@ -93,6 +93,8 @@
 .al-who i { width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--gold-2); display: grid; place-items: center; font-style: normal; font-weight: 800; }
 .nk-pain .al-c { background: var(--surface); }
 .nk-pain .al-c .ic { background: #f6e3df; }
+.nk-tales { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin: 18px 0 12px; }
+.nk-tales blockquote { margin: 0; padding: 16px 18px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .nk-q { font-family: var(--f-serif); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.3; font-style: italic; margin: 22px 0 0; max-width: 760px; color: var(--ink-2); }
 .nk-steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
 .nk-steps div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 15px; }
@@ -180,6 +182,25 @@
     <div class="al-acts"><a class="btn green" href="/nikah/app" data-en="/en/nikah/app" data-go="how"><span lang="ru">Посмотреть анкеты рядом</span><span lang="en">See profiles near you</span></a></div>
   </div>
 </section>
+
+<section id="stories" hidden>
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Истории пар</span><span lang="en">Stories of pairs</span></p>
+    <h2><span lang="ru">Они уже <i>заключили никах</i></span><span lang="en">They have <i>already married</i></span></h2>
+    <div class="nk-tales"></div>
+    <p class="tiny"><span lang="ru">Настоящие истории с согласия обоих. Без имён, городов и фото.</span><span lang="en">Real stories, told with the consent of both. No names, towns or photos.</span></p>
+  </div>
+</section>
+<script>
+// «Истории пар» (supabase/nikah-grow.sql): hidden until a pair has agreed to its text.
+fetch('https://pbpllsoiesquknuibyyj.supabase.co/rest/v1/rpc/lm_nikah_stories', { method: 'POST', headers: { apikey: 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo', 'Content-Type': 'application/json' }, body: '{}' })
+  .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+    if (!l || !l.length) return;
+    var box = document.querySelector('#stories .nk-tales');
+    l.forEach(function (x) { var q = document.createElement('blockquote'); q.textContent = x.t; box.appendChild(q); });
+    document.getElementById('stories').hidden = false;
+  }).catch(function () {});
+</script>
 
 <section class="al-dk" id="end">
   <div class="wrap">
