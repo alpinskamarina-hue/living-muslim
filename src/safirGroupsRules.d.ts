@@ -35,6 +35,13 @@ export function parseGroup(raw: string): { plat: 'fb' | 'tg'; k: string; url: st
 export function labelOf(g: { name?: string; country?: string; plat: string; k?: string }, taken?: string[]): string;
 export function linkOf(svc: string, lang: string, label: string): string;
 export function priceLine(svc: string, lang: string, pr?: { m?: number; once?: number }, payOn?: boolean): string;
+export type TplVar = 'ru' | 'calm' | 'en' | 'encalm';
+export interface GrpTpl { t: string; ru?: string; at: string }
+export const TPL_VARS: TplVar[];
+export function tplVar(g: { country: string; plat: string; lang: string; ru_ok?: boolean | null }): TplVar;
+export function tplKey(svc: string, v: TplVar, now?: number): string;
+export function tplMay(svc: string, v: TplVar): boolean;
+export function joinPost(words: string, svc: string, o: { lang: string; calm: boolean; label: string }, pr?: { m?: number; once?: number }): string;
 export function dayKey(t: number | string): string;
 export function donePosts<X extends P>(posts: X[], gid: number): X[];
 export function groupStop(g: GrpRow): GrpStop;

@@ -28,6 +28,7 @@ export const PRODUCTS = [
   { id: 'new', ic: '🌱', n: 'Новый путь', en: 'New path', kind: 'free', path: '/new', scr: 'new', shot: 1, who: 'кто недавно принял ислам', where: 'группы новых мусульман, все страны', facts: '40 days for those who recently came to Islam: a prayer teacher with the poses, short suras step by step, a quiet mode for those whose family does not know yet.' },
   { id: 'quran', ic: '📖', n: 'Коран', en: 'Quran', kind: 'free', path: '/quran', scr: 'quran', shot: 1, who: 'всем', where: 'все страны', facts: 'Read and listen to the Quran: Arabic text, transliteration and translation of the meanings; 240 reciters, a sura can be saved to listen offline; a bookmark where you stopped.' },
   { id: 'azkar', ic: '📿', n: 'Азкары', en: 'Azkar', kind: 'free', path: '/azkar', scr: 'azkar', shot: 1, who: 'всем', where: 'все страны', facts: 'Morning and evening adhkar with a counter: it picks morning or evening by itself; Arabic, transliteration and translation; counts the repeats and the days in a row.' },
+  { id: 'dua', ic: '🤲', n: 'Дуа', en: 'Dua', kind: 'free', path: '/dua', scr: '', who: 'всем', where: 'все страны', facts: '90 duas for every occasion, each with its source: home, food, sleep, the road, illness, Ramadan. Arabic, transliteration and translation; a search by words such as «before eating» or «anxiety». Opens without an account.' },
   { id: 'ramadan', ic: '🌙', n: 'Рамадан', en: 'Ramadan', kind: 'free', path: '/ramadan', scr: 'ramadan', shot: 1, who: 'всем', where: 'все страны, до конца месяца', facts: 'For Ramadan: a countdown to iftar for your city, a plan to finish the Quran in the month, a record of the fasts and of the days to make up later.' },
   { id: 'mosques', ic: '🕍', n: 'Мечети рядом', en: 'Mosques nearby', kind: 'free', path: '/mosques', scr: 'qibla', who: 'приезжим и путешественникам', where: 'Европа, Канада', facts: 'The nearest mosques on a map, with the rating and opening hours where known, and the way there in one tap.' },
   { id: 'qibla', ic: '🧭', n: 'Кибла', en: 'Qibla', kind: 'free', path: '/qibla', scr: 'qibla', shot: 1, who: 'всем, в дороге и на работе', where: 'все страны', facts: 'The direction of the Kaaba anywhere: a compass by the phone and a map with a line to Mecca.' },
@@ -178,6 +179,22 @@ export function priceLine(svc, lang, pr, payOn = GRP_PAY_ON) {
   // 26.12.2026 (Ильгиз): no prices while everything is free
   return en ? 'It is free now.' : 'Сейчас бесплатно.';
 }
+
+// ---------- the ready posts (Ильгиз 26.12.2026: «пост один раз можно написать и его там сохранить») ----------
+// One text of a service for all groups: Russian, Russian for Russia (calm), English. Kept in safir_grp_cfg.st, a key of its own
+// for every text ('tpl:quran:ru' → {t, ru, at}), so two texts written at once never lose each other and no SQL is needed.
+export const TPL_VARS = ['ru', 'calm', 'en'];
+/** Which of the texts a group gets. */
+export const tplVar = (g) => (calmFor(g) ? (g.lang === 'en' ? 'encalm' : 'calm') : g.lang === 'en' ? 'en' : 'ru');
+/** During Ramadan its post is another one than before it. */
+export const tplKey = (svc, v, now = Date.now()) => `tpl:${svc}${svc === 'ramadan' && hijriMonth(now) === 9 ? '-now' : ''}:${v}`;
+/** Does a text of this kind exist at all: Russia only about free services, English lessons only for Russian speakers. */
+export const tplMay = (svc, v) => {
+  const p = productOf(svc), lang = v.startsWith('en') ? 'en' : 'ru';
+  return Boolean(p) && !(p.lang && !p.lang.includes(lang)) && !(v.endsWith('calm') && p.kind !== 'free');
+};
+/** The words, the price and the link of one group (or of the list of ready posts: label «groups»). */
+export const joinPost = (words, svc, { lang, calm, label }, pr) => [words, priceLine(svc, lang, pr), `${calm ? '' : '👉 '}${linkOf(svc, lang, label).replace('https://', '')}`].filter(Boolean).join('\n\n');
 
 // ---------- where the next post may go ----------
 const T = (x) => (x ? Date.parse(x) : 0);
