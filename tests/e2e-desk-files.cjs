@@ -2,7 +2,7 @@
 // Run: lmtest with all supabase/*.sql; npm run build; LM_DIST=$PWD/dist node tests/e2e-desk-files.cjs
 const L = require('./e2e-lib.cjs'); const fs = require('fs');
 const OUT = process.env.LM_SHOTS || __dirname + '/shots/desk-files/'; fs.mkdirSync(OUT, { recursive: true });
-const PORT = 5233, BASE = `http://localhost:${PORT}`; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = Number(process.env.LM_PORT) || 5233, BASE = `http://localhost:${PORT}`; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if (!c) fails++; };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); const O = 'owner@test.dev', K = 'karina@test.dev';
 (async () => {
@@ -57,7 +57,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); const O
     const got = fs.readFileSync(await dl.path()); ok(got.equals(pdf), `the document comes down whole (${got.length})`); ok(dl.suggestedFilename() === 'Договор с блогером, январь 2027.pdf', `with its name: ${dl.suggestedFilename()}`);
     await o.locator('.dsk-photo').click(); await o.locator('.dsk-view img').waitFor(); await wait(200); await o.screenshot({ path: OUT + '5-view.png' }); await o.keyboard.press('Escape'); ok(await o.locator('.dsk-view').count() === 0, 'the photo opens and closes');
     // drop on the chat
-    await o.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['Дата;Тема'], 'План на январь.csv', { type: 'text/csv' })); const c = document.querySelector('.dsk-chat'); for (const t of ['dragover', 'drop']) c.dispatchEvent(new DragEvent(t, { dataTransfer: d, bubbles: true, cancelable: true })); });
+    await o.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['Дата;Тема'], 'План на январь.csv', { type: 'text/csv' })); const c = document.querySelector('.dsk-chat .dsk-talk'); for (const t of ['dragover', 'drop']) c.dispatchEvent(new DragEvent(t, { dataTransfer: d, bubbles: true, cancelable: true })); });
     await o.locator('.dsk-picked', { hasText: 'План на январь.csv' }).waitFor(); await o.locator('.dsk-in button[type=submit]').click(); await wait(900); ok(await o.locator('.dsk-doc').count() === 2, 'a file dropped on the chat');
     // no connection: the recording is kept
     await o.route('**/rpc/lm_desk_file_send', (r) => r.abort()); await o.locator('.dsk-btn.mic').click(); await o.locator('.dsk-rec').waitFor(); await wait(1800); await o.locator('button', { hasText: 'Отправить голосовое' }).click();
@@ -69,7 +69,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); const O
     ok(await p.locator('.dsk-card.gold .dsk-voice').count() === 1, 'on «Мой день» the voice plays at once'); await p.screenshot({ path: OUT + '6-day.png' }); await wide(p, 'Мой день');
     // the base without the update: only text
     const old = await open(K, { width: 390, height: 844 }, '/hq?v=desk', (pg) => pg.route('**/rpc/lm_desk_file', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{"message":"no"}' })));
-    ok(await old.locator('.dsk-btn.ic').count() === 0 && await old.locator('.dsk-in textarea').count() === 1, 'before the SQL: only text, nothing broken');
+    ok(await old.locator('.dsk-btn.ic .li').count() === 0 && await old.locator('.dsk-in textarea').count() === 1, 'before the SQL: only text, nothing broken');
     const errs = L.errors.filter((e) => !/no function|does not exist/.test(e)); ok(!errs.length, `no errors ${errs.slice(0, 4).join(' | ')}`);
   } catch (e) { console.error(e.message.slice(0, 700), L.errors.slice(0, 5)); fails++; } finally { await br.close(); await wait(300); await q('delete from lm_desk_msgs'); srv.close(); await L.db.end(); }
   console.log(fails ? `FAILED ${fails}` : 'ALL OK'); process.exit(fails ? 1 : 0);

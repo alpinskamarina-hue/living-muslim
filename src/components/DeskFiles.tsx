@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { deskBlob, type DeskMsg } from '../desk';
+import { deskBlob, deskKey, type DeskMsg } from '../desk';
 import { playVoice, unlock } from '../voicePlay';
 import { Ic } from './LIcon';
 import { mb } from './Prog';
@@ -7,10 +7,12 @@ import { clockOf } from './recorder';
 
 // Voice messages, photos and documents in the chat of Ильгиз and a person of the team (26.12.2026, supabase/desk-files.sql).
 
+type AttMsg = Pick<DeskMsg, 'id' | 'idea' | 'att'>;
+
 /** The speed is the same for all voice messages until the page is closed. */
 let speed = 1;
 
-export function DeskVoice({ m }: { m: DeskMsg }) {
+export function DeskVoice({ m }: { m: AttMsg }) {
   const [st, setSt] = useState<'idle' | 'load' | 'play'>('idle');
   const [pos, setPos] = useState(0);
   const [bad, setBad] = useState('');
@@ -21,7 +23,7 @@ export function DeskVoice({ m }: { m: DeskMsg }) {
   useEffect(() => () => { const el = a.current; a.current = null; el?.pause(); }, []);
   useEffect(() => {
     // only one plays at a time
-    const stop = (e: Event) => { if ((e as CustomEvent).detail !== `desk${m.id}` && a.current && !a.current.paused) { a.current.pause(); setSt('idle'); } };
+    const stop = (e: Event) => { if ((e as CustomEvent).detail !== `desk${deskKey(m)}` && a.current && !a.current.paused) { a.current.pause(); setSt('idle'); } };
     window.addEventListener('lm-voice', stop);
     return () => window.removeEventListener('lm-voice', stop);
   }, [m.id]);
@@ -29,14 +31,14 @@ export function DeskVoice({ m }: { m: DeskMsg }) {
     if (st === 'load') return;
     if (st === 'play') { a.current?.pause(); setSt('idle'); return; }
     setBad('');
-    window.dispatchEvent(new CustomEvent('lm-voice', { detail: `desk${m.id}` }));
+    window.dispatchEvent(new CustomEvent('lm-voice', { detail: `desk${deskKey(m)}` }));
     if (a.current) { try { await a.current.play(); setSt('play'); } catch { a.current = null; setSt('idle'); } return; }
     setSt('load');
     const el = new Audio();
     a.current = el;
     unlock(el); // inside the tap, before anything is awaited
     const alive = () => a.current === el;
-    const blob = await deskBlob(m.id);
+    const blob = await deskBlob(m);
     if (!alive()) return;
     const ok = blob ? await playVoice(el, blob, alive) : false;
     if (!alive()) return;
@@ -74,14 +76,14 @@ function save(url: string, name: string) {
   document.body.appendChild(l); l.click(); l.remove();
 }
 
-export function DeskPhoto({ m }: { m: DeskMsg }) {
+export function DeskPhoto({ m }: { m: AttMsg }) {
   const f = m.att!;
   const [url, setUrl] = useState('');
   const [bad, setBad] = useState(false);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLButtonElement>(null);
   const made = useRef('');
-  const load = () => { setBad(false); void deskBlob(m.id).then((b) => { if (!b) { setBad(true); return; } if (!made.current) made.current = URL.createObjectURL(b); setUrl(made.current); }); };
+  const load = () => { setBad(false); void deskBlob(m).then((b) => { if (!b) { setBad(true); return; } if (!made.current) made.current = URL.createObjectURL(b); setUrl(made.current); }); };
   useEffect(() => {
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '300px' });
     if (box.current) io.observe(box.current);
@@ -107,14 +109,14 @@ export function DeskPhoto({ m }: { m: DeskMsg }) {
 }
 
 const kindOf = (n: string) => (/\.([a-z0-9]{1,5})$/i.exec(n)?.[1] ?? 'файл').toUpperCase();
-export function DeskDoc({ m }: { m: DeskMsg }) {
+export function DeskDoc({ m }: { m: AttMsg }) {
   const f = m.att!;
   const [got, setGot] = useState<number | null>(null);
   const [bad, setBad] = useState(false);
   const open = async () => {
     if (got !== null) return;
     setGot(0); setBad(false);
-    const b = await deskBlob(m.id, { down: setGot, expect: f.size * 1.35 });
+    const b = await deskBlob(m, { down: setGot, expect: f.size * 1.35 });
     setGot(null);
     if (!b) { setBad(true); return; }
     const url = URL.createObjectURL(b);

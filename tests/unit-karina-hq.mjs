@@ -1,6 +1,6 @@
 // Who may use the rooms of «Штаб» through the server, the pushes of the chat, the digest (26.12.2026). node tests/unit-karina-hq.mjs
 import assert from 'node:assert/strict';
-const calls = []; let ping = null;
+const calls = []; let ping = null, due = null;
 globalThis.fetch = async (url, o) => {
   const fn = String(url).split('/rpc/')[1] || String(url); const b = JSON.parse(o?.body || '{}');
   const who = String(o?.headers?.Authorization || '').replace('Bearer ', ''); calls.push([fn, b, who]);
@@ -13,6 +13,7 @@ globalThis.fetch = async (url, o) => {
   if (fn === 'lm_safir_data') return J({ cfg: { apps: { yt: { id: 'i', secret: 's' } } }, items: [], oauth_state: 'yt.hq.1', oauth_at: new Date().toISOString() });
   if (fn === 'lm_desk_ping') { const x = ping; ping = null; return J(x); }
   if (fn === 'lm_hakim_targets') return J({ settings: { night: false }, subs: [] });
+  if (fn === 'lm_ideas_due') return due ? J(due) : J({}, 404);
   return J(null);
 };
 const sent = [];
@@ -48,4 +49,11 @@ r = res(); await D.deskOp(r, { act: 'ping', id: 1 }, 'karina', 's'); ok(r.body.s
 const ppl = [{ name: 'Карина', pub: ['Вали', 'Фаджр'], groups: 0, nikah: 4, done: 1, asks: 1 }];
 ok(D.deskLines('pm', ppl)[0] === 'Карина сегодня: на публикацию 2 («Вали», «Фаджр»), решений по Никаху 4, дел сделано 1. Ждёт твоего ответа вопросов: 1.', 'evening');
 ok(D.deskLines('am', ppl)[0] === 'Карина. Ждёт твоего ответа вопросов: 1.' && D.deskLines('am', [{ name: 'Карина', pub: [], asks: 0 }]).length === 0 && D.deskLines('pm', null).length === 0, 'morning');
+// «Идеи»: the words of the push, the link to the idea itself, the reminder the day before
+const { ideaPush, ideasCron } = await import('../api/_desk.js');
+const i1 = ideaPush({ to: 'owner', name: 'Карина', t: 'Марафон', body: 'Марафон', idea: 'x1', fresh: true }), i2 = ideaPush({ to: 'member', name: 'Карина', t: 'Марафон', body: 'Берём', idea: 'x1' });
+ok(i1.title === 'Карина: новая идея' && i1.url === '/hq?v=people&idea=x1' && i2.title === 'Ильгиз · идея «Марафон»' && i2.url === '/hq?v=ideas&idea=x1', 'the push of an idea');
+ok((await ideasCron('s')) === 0, 'before desk-ideas.sql the tick is quiet');
+const vk = (await import('web-push')).default.generateVAPIDKeys(); process.env.VAPID_PUBLIC = vk.publicKey; process.env.VAPID_PRIVATE = vk.privateKey;
+due = [{ idea: 'x1', t: 'Марафон', name: 'Карина', member: 'karina' }]; ok((await ideasCron('s')) === 1 && calls.some(([f, b]) => f === 'lm_desk_phones' && b.p_member === 'karina'), 'the reminder goes to both');
 console.log(`ok ${n}`);
