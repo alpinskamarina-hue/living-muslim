@@ -14,7 +14,7 @@ const amsterdam = (o) => +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/A
 /** What the assistant of Никах must know to answer a question about the app. */
 const FACTS = `How Nikah in Living Muslim works:
 - A profile has 5 short steps. The name is optional, no surname. Only from 18 years. Мухтасиб checks every profile, usually in some minutes; after each change it is checked again.
-- If the app asks to confirm the age: Никах → «Мой никах» → «Подтвердить возраст», a live selfie, one minute. The selfie is only for the check, nobody sees it, it is not saved by us and does not appear in the profile. Without a selfie: a short video call with a document, a sister calls sisters. Never promise that a certain person will pass.
+- New profiles must confirm the age once; profiles made before the check began do not. If the app asks to confirm the age: Никах → «Мой никах» → «Подтвердить возраст», a live selfie, one minute. The selfie is only for the check, nobody sees it, it is not saved by us and does not appear in the profile. Without a selfie: a short video call with a document, a sister calls sisters. Never promise that a certain person will pass.
 - A sister chooses in the last step: «Со мной вали» or «Решаю сама». With a wali, people see the profile only after the wali confirms. She invites him with a link: Никах → «Мой никах» → «Вали».
 - To be seen nearby a city is needed: choose it in «Время намаза», then open the profile and press «Сохранить».
 - 10 new profiles a day. «Интересна» / «Интересен» → the other side answers «да» or «с уважением, нет» → «да» opens a room inside the app with 10 questions by turns. The wali of the sister reads the room.

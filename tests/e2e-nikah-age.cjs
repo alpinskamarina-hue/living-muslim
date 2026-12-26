@@ -57,9 +57,11 @@ const O = 'owner@test.dev', K = 'karina@test.dev';
     // the owner switches it on
     const o = await hq(O, '/hq', { width: 1200, height: 900 }); await o.locator('.hqx-tabs, .hqx-gate').first().waitFor(); await wait(900); await o.goto(BASE + '/app/?go=muhtasib_nk'); await o.locator('.mh-nk-tabs button', { hasText: 'Возраст' }).click(); await o.locator('text=Проверка выключена').waitFor(); await wait(300); await shot(o, 'o1-rules', true);
     await o.locator('button', { hasText: 'Сделать пробу' }).click(); await o.locator('.nka-cam').waitFor(); await o.locator('.nkag-try').waitFor({ timeout: 20000 }); ok(/На вид 38/.test(await o.locator('.nkag-try').innerText()) && o.sent[0].shots.length === 3, '«Проба на себе»');
-    await o.locator('button', { hasText: 'Включить для всех' }).click(); await o.locator('text=Проверка включена').waitFor(); ok(true, 'switched on');
+    await o.locator('button', { hasText: 'Включить для новых' }).click(); await o.locator('text=Проверка включена').waitFor(); ok(true, 'switched on');
 
-    // a brother: consent, camera, ok
+    await nikah(b); ok(await b.locator('.nka-card').count() === 0, 'whoever had a profile before sees nothing');
+
+    // a brother with a new profile: consent, camera, ok
     await q('update nikah_age set due = null where uid = $1', [T.uid]); await q('delete from mh_notices');
     await nikah(b); await b.locator('.nka-card').waitFor(); await wait(300); await shot(b, 'b1-today');
     await b.locator('.nka-card button').click(); ok(await b.locator('button', { hasText: 'Сделать селфи' }).isDisabled(), 'no selfie without the consent'); await wait(300); await shot(b, 'b2-ask', true); await wide(b, 'the consent');

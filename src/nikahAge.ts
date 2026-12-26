@@ -10,7 +10,7 @@ export type AgeTask = 'left' | 'right' | 'smile' | 'up' | 'mouth';
 export interface NkAge {
   /** Switched on for everybody. Before that only the owner sees the check. */ on: boolean;
   ok: boolean; st: '' | 'second' | 'call' | 'desk_ok' | 'desk_no' | 'no'; why: '' | 'young' | 'mismatch' | 'bad' | 'fake' | 'choice';
-  /** Until this day the profile stays visible without the mark. */ due: string | null;
+  /** Had a profile before the check began: nothing to do. */ old?: boolean;
   slot: string | null; left: number; /** A sister of the team calls. */ sis: boolean; slots: string[];
 }
 export type AgeRes = 'ok' | 'bad' | 'second' | 'signin' | 'old' | 'net';
@@ -26,7 +26,7 @@ export function useNkAge(has: boolean) {
     return x;
   }, [has]);
   useEffect(() => { void load(); }, [load]);
-  return { age: a && (a.on || admin) ? a : null, test: Boolean(a && !a.on), load };
+  return { age: a && !a.old && (a.on || admin) ? a : null, test: Boolean(a && !a.on), load };
 }
 
 export const ageStart = () => meRpc<{ tasks?: AgeTask[]; error?: string } | null>('lm_nikah_age_start').catch(() => null);

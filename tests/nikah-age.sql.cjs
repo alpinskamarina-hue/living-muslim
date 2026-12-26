@@ -53,19 +53,21 @@ const O = 'owner@t.dev', K = 'karina@t.dev', M = 'mod@t.dev';
     ok(await take(A, 'x') === null && await put(A, 'ok', '', 'x') === null, 'only the server may write the result');
     ok((await ph({ uid: A.uid, token: T.token }, 'lm_nikah_age')) === null, 'nobody asks about another person');
 
-    // on: 14 days for those who are shown
+    // on: whoever has a profile already is left alone
     let r = await as(O, 'lm_nk_age_set', { p_on: true });
-    ok(r.ok && r.told === 2 && await listed(A) && Number(await one(`select count(*) from mh_notices where kind = 'nikah_help' and ru like '%14 дней%'`)) === 2, 'on: two people are told, still shown');
-    ok((await as(O, 'lm_nk_age_set', { p_on: true })).told === 0, 'on again: nobody is told twice');
+    ok(r.ok && r.old === 2 && await listed(A) && await listed(T) && Number(await one('select count(*) from mh_notices')) === 0, 'on: the two old profiles stay shown, nobody is written to');
+    ok((await ph(A, 'lm_nikah_age')).old === true && (await st(A)).st === 'shown' && Number((await as(O, 'lm_nk_age_list')).n_wait) === 0, 'an old profile has nothing to do, no reminder, not counted');
+    await q(`update nikah_profiles set about = 'новое' where uid = $1`, [A.uid]); await q('update nikah_profiles set mh_ok = true where uid = $1', [A.uid]); ok(await listed(A), 'also after an edit');
     const N = await prof('Новый', 'm', '30', false);
+    await as(O, 'lm_nk_age_set', { p_on: false }); ok((await as(O, 'lm_nk_age_set', { p_on: true })).old === 0 && (await ph(N, 'lm_nikah_age')).old === false, 'off and on again: a new profile does not become an old one');
     await q(`select _lm_mh_note($1, 'nikah_ok', 'Анкета одобрена, её видят.', 'ok', null, false)`, [N.uid]);
     const nt = (await q('select kind, ru from mh_notices where uid = $1 order by id desc limit 1', [N.uid]))[0];
     ok(nt.kind === 'nikah_help' && /подтвердить, что тебе есть 18/.test(nt.ru), '«одобрена» of a new profile says that the age is left');
     await q('update nikah_profiles set mh_ok = true where uid = $1', [N.uid]);
     ok(!(await listed(N)) && !(await shown(N)), 'a new profile is hidden without the mark');
     ok(await ph(N, 'lm_nikah_like', { p_to: A.uid }) === 'age', '«Интересна» says why');
-    await q(`update nikah_age set due = now() - interval '2 days' where uid = $1`, [T.uid]);
-    const s1 = await st(T); ok(!(await listed(T)) && s1.st === 'age' && s1.k === 'age' && s1.due, 'after 14 days: hidden, «застряла», a reminder may go');
+    await q(`update nikah_age set due = null, updated = now() - interval '2 days' where uid = $1`, [T.uid]); // from here he is a new one
+    const s1 = await st(T); ok(!(await listed(T)) && s1.st === 'age' && s1.k === 'age' && s1.due, 'a new one without the mark: hidden, «застряла», a reminder may go');
     ok((await as(O, 'lm_nk_list')).list.find((x) => x.no === T.no).a18 === false, 'the list knows about the mark');
     ok((await as(O, 'lm_nk_remind', { p_no: T.no })).ok && /есть 18/.test(await one('select ru from mh_notices where uid = $1 order by id desc limit 1', [T.uid])), 'the reminder about the age');
 
@@ -106,7 +108,7 @@ const O = 'owner@t.dev', K = 'karina@t.dev', M = 'mod@t.dev';
     ok(kl.list[0].contact === '@amina' && ol.list.find((x) => x.g === 'f').contact === '' && !ol.list.find((x) => x.g === 'f').mine, 'only the sister sees her contact, the owner does not');
     ok(!JSON.stringify([kl, ol]).includes('Амина') && !JSON.stringify([kl, ol]).includes(A.uid), 'no name, no uid');
     ok((await as(K, 'lm_nk_age_act', { p_no: A.no, p_act: 'ok' })).error === 'moved', 'she cannot approve by herself');
-    ok((await as(K, 'lm_nk_age_act', { p_no: A.no, p_act: 'no' })).ok && await one('select contact from nikah_age where uid = $1', [A.uid]) === '' && await listed(A), 'her «нет 18» is a word for the owner, the 14 days still run');
+    ok((await as(K, 'lm_nk_age_act', { p_no: A.no, p_act: 'no' })).ok && await one('select contact from nikah_age where uid = $1', [A.uid]) === '' && await listed(A), 'her «нет 18» is a word for the owner, nothing changes yet');
     ok((await call('anon', {}, 'lm_nk_age_round', { p_secret: 'sek' })).list[0].k === 'desk_no', 'the owner is told');
     const lk = await one(`insert into nikah_likes(from_uid, to_uid, status) values ($1, $2, 'yes') returning id`, [T.uid, A.uid]);
     const room = await one(`insert into nikah_rooms(m_uid, f_uid, like_id) values ($1, $2, $3) returning id`, [T.uid, A.uid, lk]);
