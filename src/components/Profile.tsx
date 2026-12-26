@@ -147,7 +147,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'lang') return <Sub title="Язык · Language" onBack={back} label={bl}><LangSettings s={s} set={set} /></Sub>;
   if (page === 'look') return <Sub title={_t("Вид и тон")} onBack={back} label={bl}><LookSettings s={s} set={set} /><h3 className="pf-sub">{_t("Фразы и тон")}</h3><WordsSettings s={s} set={set} /></Sub>;
   if (page === 'refs') return <Sub title={_t("Твои ссылки")} onBack={back} label={bl}><RefLinks onShare={onGo ? () => onGo({ tab: 'services' }) : undefined} /></Sub>;
-  if (page === 'days') return <Sub title={_t("Мои дни")} onBack={back} label={bl}><DaysPage onGo={(t) => onGo?.(t)} /></Sub>;
+  if (page === 'days') return <Sub title={_t("Мои часы")} onBack={back} label={bl}><DaysPage onGo={(t) => onGo?.(t)} /></Sub>;
   if (page === 'data') return <Sub title={_t("Данные")} onBack={back} label={bl}><DataSettings state={state} replace={replace} /></Sub>;
   if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} /></Sub>;
   if (page === 'seekers') return <SeekBoard onBack={back} sister={state.settings.me === 'f'} />;

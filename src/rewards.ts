@@ -1,5 +1,5 @@
-// «1 действие = 1 день» (26.12.2026, макет /mnt/project-files/reward-days утверждён Ильгизом): a day of any paid service for
-// each first step, so that a newcomer has a reason to come back. The days are counted by the server (supabase/reward-days.sql);
+// «1 действие = 1 день» (26.12.2026, макет /mnt/project-files/reward-days утверждён Ильгизом): 3 hours of any paid service
+// (a day at first, his decision of 26.12.2026) for each first step, so that a newcomer has a reason to come back. The days are counted by the server (supabase/reward-days.sql);
 // Only what is really done counts, never a tap (Ильгиз, 26.12.2026): the server checks what it can by itself,
 // this file reports what only the phone knows, keeps a copy and tells the screens (components/Rewards.tsx).
 // Until the SQL is run nothing of this is shown. No days for prayer, Quran, sadaqa or fasting: that is between a person and Allah.
@@ -18,12 +18,14 @@ import { hash32, tgOn, tgProof } from './tgRemind';
 import { deviceId, track } from './usage';
 
 export type StepKey = 'nick' | 'circle' | 'acct' | 'habit' | 'msg' | 'lesson' | 'remind' | 'install' | 'friend';
-export interface Got { k: StepKey | 'week' | 'invited' | /** a link was opened: given only on 26.12.2026 */ 'ref'; at: string; who?: string | null; uid?: string | null; new?: boolean }
-export interface Days { left: number; got: Got[]; spent: { svc: string; days: number; at: string }[]; week: number; first: number | null; /** a friend's invitation waits until I save the account and begin: the name, or '' */ inv?: string | null }
-export interface RewardStep { k: StepKey; ic: string; t: string; sub: string; /** «за круг», after «+1 день» */ why: string; go: GoTo | 'nick' | 'acct' | 'invite' | 'install' }
+/** One reward, in hours (HOURS in supabase/reward-days.sql: default of lm_rewards.hours). */
+export const STEP_H = 3;
+export interface Got { /** hours it gave: 24 before the change */ h: number; k: StepKey | 'week' | 'invited' | /** a link was opened: given only on 26.12.2026 */ 'ref'; at: string; who?: string | null; uid?: string | null; new?: boolean }
+export interface Days { hours: number; got: Got[]; spent: { svc: string; h: number; at: string }[]; week: number; first: number | null; /** a friend's invitation waits until I save the account and begin: the name, or '' */ inv?: string | null }
+export interface RewardStep { k: StepKey; ic: string; t: string; sub: string; /** «за круг», after «+3 часа» */ why: string; go: GoTo | 'nick' | 'acct' | 'invite' | 'install' }
 
-/** The most days in stock (the same number in supabase/reward-days.sql). */
-export const DAYS_MAX = 30;
+/** The most hours in stock: 30 days (the same number in supabase/reward-days.sql). */
+export const HOURS_MAX = 720;
 /** Services that days open (lm_reward_spend also knows 'nikah', free since 26.12.2026): not «Наставник», not «Умра». */
 export const DAY_SVCS = ['arabic', 'english', 'food', 'workout', 'books'];
 
@@ -36,7 +38,7 @@ export const REWARD_STEPS: RewardStep[] = [
   { k: 'msg', ic: 'chat', t: _t("Написать в круге"), sub: _t("Первое сообщение, хватит и салама"), why: _t("за первое сообщение"), go: { tab: 'circle' } },
   { k: 'remind', ic: 'bell', t: _t("Включить напоминания"), sub: _t("На телефон, в Telegram или на почту"), why: _t("за напоминания"), go: { profile: 'remind' } },
   { k: 'install', ic: 'phone', t: _t("Поставить на телефон"), sub: _t("И открыть с главного экрана"), why: _t("за установку"), go: 'install' },
-  { k: 'friend', ic: 'plus', t: _t("Посоветовать другу"), sub: _t("Когда друг зарегистрируется и начнёт пользоваться, день получите оба"), why: _t("за друга"), go: 'invite' },
+  { k: 'friend', ic: 'plus', t: _t("Посоветовать другу"), sub: _t("Когда друг зарегистрируется и начнёт пользоваться, часы получите оба"), why: _t("за друга"), go: 'invite' },
 ];
 export const gotTitle = (g: Got): string => g.k === 'week' ? _t("Неделя: 5 дней из 7") : g.k === 'invited' ? (g.who ? _t("Тебя позвал друг: {0}", g.who) : _t("Тебя позвал друг"))
   : g.k === 'friend' && g.who ? _t("Пришёл друг: {0}", g.who) : { nick: _t("Ник"), circle: _t("Первый круг"), acct: _t("Аккаунт сохранён"), lesson: _t("Первый урок"), ref: _t("Совет другу"), habit: _t("Первая привычка"), msg: _t("Первое сообщение"), remind: _t("Напоминания"), install: _t("Приложение на телефоне"), friend: _t("Пришёл друг") }[g.k];
@@ -50,9 +52,12 @@ const put = (k: string, v: unknown) => { try { if (v === null) localStorage.remo
 const say = () => { try { window.dispatchEvent(new Event(EV)); } catch { /* */ } };
 
 interface Copy extends Days { uid: string }
+/** The answer of a server, or a copy, from before the hours: everything in it is whole days. */
+type Old = Omit<Days, 'hours' | 'got' | 'spent'> & { left?: number; hours?: number; got: (Omit<Got, 'h'> & { h?: number })[]; spent: { svc: string; days?: number; h?: number; at: string }[] };
+const inHours = (r: Old): Days => ({ hours: r.hours ?? (r.left ?? 0) * 24, got: r.got.map((g) => ({ ...g, h: g.h ?? 24 })), spent: r.spent.map((x) => ({ svc: x.svc, at: x.at, h: x.h ?? (x.days ?? 0) * 24 })), week: r.week, first: r.first, inv: r.inv });
 /** My days as this phone knows them; null for someone without a profile on the server. */
-export function myDays(): Days | null { const c = get<Copy>(LS); return c && c.uid === cloudMe()?.uid ? c : null; }
-export const daysNews = (): Got[] => (myDays() ? get<Got[]>(NEWS) ?? [] : []);
+export function myDays(): Days | null { const c = get<Copy>(LS); return c && c.uid === cloudMe()?.uid ? inHours(c) : null; }
+export const daysNews = (): Got[] => (myDays() ? (get<Got[]>(NEWS) ?? []).map((g) => ({ ...g, h: g.h ?? 24 })) : []);
 /** The person has already been told what the days are for. */
 export const daysMet = () => { try { return localStorage.getItem('lm.rw.met') === '1'; } catch { return true; } };
 export const daysTold = () => { try { localStorage.setItem('lm.rw.met', '1'); } catch { /* */ } put(NEWS, null); say(); };
@@ -102,8 +107,9 @@ export function syncDays(): Promise<Got[]> {
   const run = async (): Promise<Got[]> => {
     if (!cloudMe() || !(await daysReady())) return [];
     const uid = cloudMe()!.uid;
-    const r = await meRpc<Days | null>('lm_reward_sync', { p_claims: [...mine, ...await remindProof()], p_vid: deviceId(), p_from: cameCode() ?? '' }).catch(() => null);
-    if (!r || cloudMe()?.uid !== uid) return [];
+    const raw = await meRpc<Old | null>('lm_reward_sync', { p_claims: [...mine, ...await remindProof()], p_vid: deviceId(), p_from: cameCode() ?? '' }).catch(() => null);
+    if (!raw || cloudMe()?.uid !== uid) return [];
+    const r = inHours(raw);
     const fresh = r.got.filter((g) => g.new);
     put(LS, { ...r, uid } satisfies Copy);
     if (fresh.length) { put(NEWS, [...(get<Got[]>(NEWS) ?? []), ...fresh]); fresh.forEach((g) => track('days', `got_${g.k}`)); }
@@ -115,9 +121,9 @@ export function syncDays(): Promise<Got[]> {
   return p;
 }
 
-/** Opens a service for my days. The date it is open until, or null when it did not work. */
-export async function spendDays(svc: string, days: number): Promise<string | null> {
-  const r = await meRpc<{ until?: string; left?: number; error?: string } | null>('lm_reward_spend', { p_svc: svc, p_days: days }).catch(() => null);
+/** Opens a service for my hours. The date it is open until, or null when it did not work. */
+export async function spendHours(svc: string, hours: number): Promise<string | null> {
+  const r = await meRpc<{ until?: string; error?: string } | null>('lm_reward_open', { p_svc: svc, p_hours: hours }).catch(() => null);
   if (!r) return null;
   if (r.until) { track('days', `spent_${svc}`); await storeSync(); }
   void syncDays();
@@ -137,10 +143,10 @@ export function useDays(): DaysNow {
   return v;
 }
 
-/** For the reminder of day 2 (api/push-tick.js): how many days wait and the code of the next step. */
-export function daysPush(): { n: number; next: string } | null {
+/** For the reminder of day 2 (api/push-tick.js): how many hours wait and the code of the next step. */
+export function daysPush(): { h: number; next: string } | null {
   const d = myDays();
-  return d && d.left > 0 ? { n: d.left, next: nextStep()?.k ?? '' } : null;
+  return d && d.hours > 0 ? { h: d.hours, next: nextStep()?.k ?? '' } : null;
 }
 
 // ───── «Первая тысяча»: the badge next to names ─────
