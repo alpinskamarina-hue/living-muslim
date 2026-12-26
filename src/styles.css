@@ -13049,6 +13049,7 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .sfg-btns > .big { font-size: 16px; padding: 12px 22px; min-height: 50px; } .sfg-warn .sfg-btns { margin-top: 9px; }
 .sfg-hist { border-top: 1px solid var(--line); padding-top: 12px; } .sfg-hist h3 { margin: 0 0 4px; font-size: 16px; } .sfg-hist .sfg-no { margin: 8px 0 0; }
 .sfg-more { border-top: 1px solid var(--line); padding-top: 12px; }
+.sfg-rd .sfg-other { margin-bottom: 14px; } .sfg-g .ic { font-style: normal; font-size: 24px; width: 32px; text-align: center; flex: none; } .sfg-g .nm:disabled { opacity: 1; cursor: default; }
 @media (max-width: 639px) {
   .sfg-cc { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px; } .sfg-cc button { flex: 0 0 122px; }
   .sfg-g { flex-wrap: wrap; } .sfg-g .nm { flex-basis: 60%; } .sfg-g .go { width: 100%; } .sfg-ask button { flex: 1 1 auto; }

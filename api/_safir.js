@@ -2268,7 +2268,7 @@ const NOTE = {
   plan: 'план составлен', replan: 'план составлен заново', clear: 'план убран', shoot: 'съёмка ролика', add: 'новый пост', own_save: 'свой пост', own_del: 'свой пост убран', own_help: 'помощь со своим постом', newtopic: 'другая тема поста', dup: 'копия поста',
   redo: 'пост переписан заново', fix: 'пост поправлен', auth: 'подключение соцсети', tg: 'проверка канала Telegram', pic_up: 'своя картинка', album: 'экраны к посту', miss: 'пропущенная площадка',
   unerr: 'пост снова к публикации', scenes: 'сцены ролика', scene: 'сцены ролика', av: 'звук и титры ролика', brand_remix: 'бренд роликов', run: 'черновики сейчас',
-  wr_script: 'Сценарист: текст', wr_send: 'Сценарист: пост в план', grp_find: 'поиск групп', grp_add: 'новая группа', grp_write: 'пост для группы', grp_letter: 'письмо админу группы',
+  wr_script: 'Сценарист: текст', wr_send: 'Сценарист: пост в план', grp_find: 'поиск групп', grp_add: 'новая группа', grp_write: 'пост для группы', grp_tpl: 'готовый пост для групп', grp_letter: 'письмо админу группы',
   cm_send: 'ответ на комментарий', cm_hide: 'комментарий скрыт', cm_show: 'комментарий показан', cm_del: 'комментарий удалён', cm_skip: 'комментарий без ответа',
 };
 export async function safirOwner(res, b, token, client, secret, oidc) {
@@ -2284,9 +2284,9 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     // (lm_safir_state) sees it: it comes back to «script» (no video) or «ready» (has one) first.
     if (b.id && ['shoot', 'fix', 'redo', 'av', 'subsfit', 'igfit', 'fit', 'scene', 'scenes'].includes(b.act)) await revive(secret, token, Number(b.id));
     // «Сценарист» (14.12.2026): ideas, script, fix, send are in api/_safir_writer.js (Opus)
-    if (String(b.act || '').startsWith('wr_')) return (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
+    if (String(b.act || '').startsWith('wr_')) return await (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
     // «Группы» (22.12.2026): groups in Facebook and Telegram, posts Ильгиз publishes by hand (api/_safir_groups.js)
-    if (String(b.act || '').startsWith('grp_')) return (await import('./_safir_groups.js')).grpOwner(res, b, secret, client);
+    if (String(b.act || '').startsWith('grp_')) return await (await import('./_safir_groups.js')).grpOwner(res, b, secret, client);
     // «Пишу сам» (26.12.2026): own posts, reels and stories (api/_safir_own.js)
     if (String(b.act || '').startsWith('own_')) {
       return res.status(200).json(await ownAct(b, {
@@ -2466,6 +2466,8 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     }
   } catch (e) {
     console.error('safir', e?.status, e?.message);
+    // «Доли бюджета»: the day's or the month's money is over, say it in words (26.12.2026: «Группы» showed «Нет связи»)
+    if (e?.budget) return res.status(402).json({ error: 'spent', text: `${/месячн/.test(e.message) ? 'Месячный бюджет Сафира кончился. Снова с 1-го числа' : 'Бюджет Сафира на сегодня кончился. Снова завтра'} или когда ты разрешишь ещё у Хазина.` });
     return res.status(502).json({ error: 'model', detail: String(e?.message || e).slice(0, 200) });
   }
   return res.status(400).json({ error: 'act' });

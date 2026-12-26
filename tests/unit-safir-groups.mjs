@@ -28,7 +28,7 @@ ok(l1 !== l2 && /^fb-[a-z0-9-]+$/.test(l1) && l1.length <= 60 && !BASHIR.test(l1
 ok(/^tg-/.test(R.labelOf({ plat: 'tg', name: '☪️☪️', country: '', k: 'tg:abc_def' })), 'label without letters');
 eq(R.linkOf('prayer', 'en', 'fb-x'), 'https://living-muslim.app/en/prayer?src=fb-x', 'en link');
 eq([R.linkOf('tasbih', 'ru', 'tg-x'), R.linkOf('safar', 'en', 'fb-x')], ['https://living-muslim.app/app/?go=tasbih&src=tg-x', 'https://living-muslim.app/app/?go=safar&lang=en&src=fb-x'], 'no own page: in the app');
-eq(R.PRODUCTS.filter((p) => p.kind === 'free' && (p.off || !p.path)).length, 0, 'every free service is offered');
+eq(R.PRODUCTS.filter((p) => p.kind === 'free' && p.id !== 'nikah' && (p.off || !p.path)).length, 0, 'every free service is offered (Nikah only when he switches it on)');
 eq(R.priceLine('english', 'ru', PR.english, false), 'Сейчас бесплатно.', 'price now');
 eq(R.priceLine('english', 'ru', PR.english, true), 'Стоит 2,99 € в месяц.', 'price when on');
 eq(R.priceLine('umrah', 'en', PR.umrah, false), 'It is free now.', 'once');
@@ -237,10 +237,36 @@ ok(/России/.test((await S.grpWrite('s', client, {}, { gid: ru.id })).text)
 let t = 0; model = () => ({ text: t++ ? 'Салям, Living Muslim' : 'Я веду Al-Huda TV', ru: '', why: 'w' });
 base.posts = []; const kz = { id: 7, plat: 'tg', k: 'tg:kz', name: 'KZ', url: 'u', status: 'in', ads: 'ok', country: 'KZ', lang: 'ru', fit: {}, label: 'tg-kz' }; base.groups.push(kz);
 await S.grpWrite('s', client, {}, { gid: 7 }); ok(t === 2 && !R.HUDA.test(base.posts[0].text), 'Al-Huda is written again');
-model = () => ({ text: 'Аль-Худа', ru: '', why: '' }); await assert.rejects(() => S.grpWrite('s', client, {}, { gid: 7 })); n++;
+model = () => ({ text: 'Аль-Худа', ru: '', why: '' }); await assert.rejects(() => S.grpWrite('s', client, {}, { gid: 7, svc: 'zakat' })); n++;
 // the fix keeps the link and the price
 model = () => ({ text: 'Короче. Living Muslim', ru: '', why: '' }); await S.grpFix('s', client, {}, { pid: base.posts[0].id, ask: 'короче' });
 ok(base.posts[0].text.startsWith('Короче') && base.posts[0].text.includes('?src=tg-kz'), 'fixed, the link stays');
+// the ready posts: written once, the same words with the link of every group
+{ const keep = { groups: base.groups, posts: base.posts, st: base.st }; const G = (id, country, lang, plat = 'fb') => ({ id, plat, k: `${plat}:t${id}`, name: `T${id}`, url: 'u', status: 'in', ads: 'ok', country, lang, fit: {}, label: `${plat}-t${id}` });
+  Object.assign(base, { posts: [], st: {}, groups: [G(1, 'NL', 'en'), G(2, 'GB', 'en'), G(3, 'KZ', 'ru'), G(4, 'RU', 'ru'), G(5, '', 'ru')] });
+  let k = 0; model = () => ({ text: `Салям ${++k}. Living Muslim, время намаза.\n\nВопрос?`, ru: 'перевод', why: '' });
+  const P = (g) => base.posts.find((x) => x.gid === g && x.status === 'draft');
+  for (const g of [1, 2, 3, 4, 5]) await S.grpWrite('s', client, {}, { gid: g, svc: 'quran' });
+  eq([k, Object.keys(base.st).sort()], [3, ['tpl:quran:calm', 'tpl:quran:en', 'tpl:quran:ru']], 'five groups, three texts');
+  ok(P(1).text.replace('fb-t1', 'fb-t2') === P(2).text && P(2).text.endsWith('/en/quran?src=fb-t2') && P(2).ru === 'перевод' && P(2).cost === 0, 'the same words, the own link, for nothing');
+  ok(P(4).text.split('\n')[0] === P(5).text.split('\n')[0] && !P(4).text.includes('👉') && P(3).text.includes('👉'), 'Russia has its own calm text');
+  const sys = calls.at(-1).system; ok(!/THIS group|its own text/.test(sys) && /name no country/.test(sys), 'the text is written for all groups');
+  // his own words: the ready text, and the posts that nobody touched
+  P(2).text = `Мои слова\n\n👉 living-muslim.app/en/quran?src=fb-t2`;
+  await S.grpTpl('s', client, {}, { svc: 'quran', v: 'en', text: 'New words\n\n👉 living-muslim.app/en/quran?src=groups' });
+  eq([k, base.st['tpl:quran:en'].t, P(1).text, P(2).text.slice(0, 9)], [3, 'New words', 'New words\n\n👉 living-muslim.app/en/quran?src=fb-t1', 'Мои слова'], 'by hand: no model, no link inside, a post he changed stays');
+  await S.grpTpl('s', client, {}, { pid: P(2).id }); eq(base.st['tpl:quran:en'].t, 'Мои слова', 'the words of a post for all groups');
+  await S.grpFix('s', client, {}, { svc: 'quran', v: 'en', ask: 'короче' }); eq([k, base.st['tpl:quran:en'].t.slice(0, 7)], [4, 'Салям 4'], 'changed by a word');
+  await S.grpTpl('s', client, {}, { svc: 'quran', v: 'en' }); eq(k, 4, 'written already: not again'); await S.grpTpl('s', client, {}, { svc: 'quran', v: 'en', again: true }); eq(k, 5, 'anew when he asks');
+  ok(calls.at(-1).messages[0].content.includes('another beginning'), 'anew is another text');
+  eq((await S.grpTpl('s', client, {}, { svc: 'arabic', v: 'calm' })).error, 'state', 'no paid one for Russia'); eq((await S.grpTpl('s', client, {}, { svc: 'english', v: 'en' })).error, 'state', 'no English lessons in English');
+  // a post he already published is the base
+  base.posts = [{ id: 900, gid: 3, svc: 'azkar', status: 'done', done_at: new Date().toISOString(), text: 'Старый пост об азкарах\n\n👉 living-muslim.app/azkar?src=fb-t3' }];
+  await S.grpTpl('s', client, {}, { svc: 'azkar', v: 'ru' }); ok(/Старый пост об азкарах$/m.test(calls.at(-1).messages[0].content) && !calls.at(-1).messages[0].content.includes('fb-t3'), 'his old post is the base, without the link');
+  ok((await S.grpTpl('s', client, {}, { svc: 'arabic', v: 'ru', text: 'Арабский\n\nСейчас бесплатно.' })).ok && base.st['tpl:arabic:ru'].t === 'Арабский', 'the line about the price is not kept twice');
+  // the text for Ramadan is another one when it comes
+  ok(R.tplKey('ramadan', 'ru', Date.parse('2027-01-10')) !== R.tplKey('ramadan', 'ru', Date.parse('2027-02-20')), 'before and in Ramadan');
+  Object.assign(base, keep); for (const x of Object.keys(base.st)) if (x.startsWith('tpl:')) delete base.st[x]; }
 // the morning: at most 3, different services
 base.posts = []; base.groups = Array.from({ length: 6 }, (_, i) => ({ id: 10 + i, plat: 'fb', k: `fb:${i}`, name: `G${i}`, url: 'u', status: 'in', ads: i === 5 ? 'ask' : 'ok', country: 'DE', lang: 'en', fit: { best: ['halal', 'prayer', 'quran'] }, label: `fb-g${i}`, letter: '', rank: i }));
 model = (name) => ({ text: `hello Living Muslim ${name}`, ru: 'р', why: 'w' });
@@ -253,5 +279,13 @@ eq(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 5, mm: 15 }), '', '
 eq(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 3, mm: 15 }), '', 'not at 3 at night');
 ok(/^grp posts/.test(await S.grpCron('s', client, {}, { day: '2027-03-20', hh: 7, mm: 6 })) && base.st.post_day === '2027-03-20', 'the morning runs and is marked');
 ok(/не ссылка/.test((await S.grpAdd('s', client, 'hello')).text), 'a wrong link is explained');
+// the money of the day is over: an answer in words, not a crash (26.12.2026 the screen said «Нет связи»)
+{ const F = globalThis.fetch; globalThis.fetch = async (url, o) => (String(url).endsWith('/lm_is_admin') ? new Response('true') : F(url, o));
+  const { safirOwner } = await import('../api/_safir.js');
+  const ask = async (err) => { let r = {}; model = () => { throw err; };
+    await safirOwner({ status: (c) => ({ json: (j) => { r = { c, j }; } }) }, { act: 'grp_tpl', svc: 'focus', v: 'en', again: true }, 't', client, 's', ''); return r; };
+  const day = await ask(Object.assign(new Error('budget: мой бюджет на сегодня кончился.'), { budget: 'safir' })), month = await ask(Object.assign(new Error('budget: месячный бюджет исчерпан.'), { budget: 'safir' }));
+  ok(day.c === 402 && /на сегодня кончился/.test(day.j.text) && /Месячный/.test(month.j.text), 'the budget is explained');
+  ok((await ask(new Error('boom'))).c === 502, 'another failure is an answer too'); globalThis.fetch = F; }
 console.log(`unit-safir-groups: ${n}/${n}`);
 process.exit(0);
