@@ -10,11 +10,14 @@
 //           Not confirmed → back to its owner with the reason (linksAnswer runs it again).
 //   «Частично» → the done part is closed, the rest becomes a new task with its own owner (a short Haiku call).
 //   lad   — the deadline ladder: on the date the owner tries again; +1 day Хадиджа asks what is in the way (he can call a
-//           neighbour by «СОСЕДУ:»); +2 days one card to Ильгиз: «Продлить на 2 дня / Отдать … / Снять».
+//           neighbour by «СОСЕДУ:»); +2 days Хадиджа decides herself (26.12.2026, макет /mnt/project-files/hq-clear
+//           утверждён): once «ещё 2 дня», the second time the task is taken off and named in the evening digest.
+//   kd    — what Хадиджа decided on the task, for «Хадиджа решила сама» with «Отменить» (src/khSelf.ts).
 // Every 5 minutes from api/_links.js (mm % 5 === 4). Not a Vercel function (the «_»).
 import { tasksWrite } from './_tasks_db.js';
 import { notify } from './_hakim.js';
 import { svcRpc, svcUse } from './_svc_owner.js';
+import { pausedEntry, pauseSettings } from './_pause.js';
 import { LINKS, linksIdle, linksReset } from './_link_task.js';
 import { IDLE_N, linksToPause } from './_link_use.js';
 
@@ -98,6 +101,15 @@ export function pathOf(x) {
 export const techWork = (t) => /vercel|search console|sitemap|treg|dataforseo|environment|user-agent|noindex|индексир|индексаци|(^|[^а-яё])лог(и|ах|ов)([^а-яё]|$)|в каком разделе|проверку по|\bapi\b/i.test(String(t || ''))
   && !/парол|двухфактор|двойную защит|код подтвержд|запрашивал|оплат|платить/i.test(String(t || ''));
 
+/** 26.12.2026: «проверь, что книга стоит на полке» is not Ильгиз's work either: Хаким looks. Not where only he can sign in. */
+export const checkWork = (t) => /^\s*(проверь|проверить|посмотри|посмотреть|убедись|убедиться|сверь|сверить)(?![а-яё])/i.test(String(t || ''))
+  && !/парол|двухфактор|код подтвержд|оплат|платить|купи|войди|войти|вход |аккаунт|кабинет|instagram|facebook|threads|youtube|telegram|brevo|банк|play console|app store|реши/i.test(String(t || ''));
+/** A task Ильгиз gave himself or said «давай» to: Хадиджа never takes it off, only moves the date. */
+export const hisTask = (x) => /^(chat:|board$|mine$|fb:idea$)/.test(String(x.from || '')) || !!(x.ask?.ans && x.ask.kind !== 'due');
+/** Advice of one assistant to another becomes a rule for ever only by Ильгиз; without him it is taken into account once. */
+const ACCEPT = new Set(['khabar', 'bashir', 'muhtasib']);
+export const hint = (x) => ACCEPT.has(x.to) && !hisTask(x);
+
 /** «Новая статья под вопрос» carries only the question id (q-…), not an address. → the pages of the article
  *  (author-voice.sql links them), [] when the article is not written yet. */
 export function articlePages(x, qs) {
@@ -163,42 +175,56 @@ export async function splitPartial(client, x) {
     tool_choice: { type: 'tool', name: 'split' },
   });
   const u = (r.content || []).find((c) => c.type === 'tool_use')?.input;
-  const who = u && WHO.includes(u.who) && !(u.who === 'owner' && techWork(u.rest)) ? u.who : 'hakim';
+  const who = u && WHO.includes(u.who) && !(u.who === 'owner' && (techWork(u.rest) || checkWork(u.rest))) ? u.who : 'hakim';
   return u ? { done: clip(u.done, 200), rest: clip(u.rest, 600), who } : null;
 }
 
 const NAME = { hakim: 'Хаким', rashid: 'Рашид', katiba: 'Катиба', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', muhtasib: 'Мухтасиб', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', blog: 'Авторы блога', owner: 'ты' };
-/** Who can take a late task instead: Рашид watches the site and the blog, Хаким the code, Хадиджа for the rest. */
-export const helperOf = (to) => (to === 'blog' || to === 'hakim' ? 'rashid' : to === 'rashid' ? 'hakim' : 'rashid');
 export const LADDER_ASK = 'due';
+const EXT = 2 * DAY;
 
-/** Pure: one pass over the list (no network). Returns { list, ask: [tasks that got the card], checks: [tasks to check],
- *  split: [done tasks to split] }. Kept apart for the test. */
-export function ladderPass(list, now = Date.now()) {
+/** Pure: one pass over the list (no network). S = hakim_settings.s (the pauses). Returns { list, self: [tasks Хадиджа
+ *  decided on now], checks: [tasks to check], split: [done tasks to split] }. Kept apart for the test. */
+export function ladderPass(list, now = Date.now(), S = {}) {
   const iso = new Date(now).toISOString();
-  const ask = []; const checks = []; const split = [];
+  const self = []; const checks = []; const split = [];
+  const decide = (x, k, p, was) => { self.push(x.id); return { ...x, ...p, kd: { k, at: iso, ...(was ? { was } : {}) } }; };
   const out = list.map((x0) => {
     let x = x0;
+    if (x.to === 'owner' && open(x) && !x.own && /:rest$/.test(String(x.from || '')) && (checkWork(x.t) || techWork(x.t))) {
+      return decide(x, 'give', { to: 'hakim', st: 'ok', sent: iso, due: dueFor({ ...x, to: 'hakim', sent: iso }, now), later: undefined });
+    }
     if (x.to === 'owner' || x.st === 'new') return x;
     if (open(x) && !x.due) x = { ...x, due: dueFor(x, now) };
     if (x.st === 'done' && !x.proof && partialAns(x.ans || x.res) && now - Date.parse(x.done || x.ans_at || x.at) < 7 * DAY) split.push(x.id);
     if (!open(x)) return x;
     if (x.later && Date.parse(x.later) > now) return x;
-    if (x.ask && !x.ask.ans) return x;
+    // an old card «Срок прошёл 2 дня назад» of the time before 26.12: decided by her now
+    const old = x.ask && !x.ask.ans && x.ask.kind === LADDER_ASK;
+    if (x.ask && !x.ask.ans && !old) return x;
+    // The assistant is on a pause: its tasks wait with it, the date moves on (at most twice a day).
+    const p = pausedEntry(S, x.to, now);
+    if (p) {
+      const until = Math.max(Date.parse(p.until || '') || 0, now) + DAY;
+      const move = Date.parse(x.due) < now + DAY / 2;
+      if (!move && !old) return x;
+      return { ...x, ...(move ? { due: new Date(until).toISOString(), lad: 0, redo: undefined } : {}), ...(old ? { ask: undefined, lad: 0 } : {}) };
+    }
+    if (hint(x) && x.ans) return decide(x, 'once', { st: 'done', done: iso, by: 'Хадиджа: учтено один раз, правилом не стало', ask: undefined, redo: undefined });
     const k = taskKind(x);
     if (((k === 'page' && pathOf(x)) || (k === 'post' && x.item)) && x.st === 'took' && !(x.proof?.at && now - Date.parse(x.proof.at) < 2 * H)) checks.push(x.id);
     const late = now - Date.parse(x.due);
     const lad = x.lad || 0;
-    if (late >= 2 * DAY && lad < 3) {
-      const help = helperOf(x.to);
-      ask.push(x.id);
-      return { ...x, lad: 3, lad_at: iso, redo: undefined, ask: { q: `Срок прошёл 2 дня назад (${new Date(Date.parse(x.due)).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'Europe/Amsterdam' })}). ${x.proof?.st === 'fail' ? `Проверка: ${x.proof.note}. ` : ''}Что делаем?`, opts: ['Продлить на 2 дня', `Отдать: ${NAME[help]}`, 'Снять'], by: 'Хадиджа', kind: LADDER_ASK, at: iso } };
+    if (old || late >= (x.ext ? DAY : EXT)) {
+      const pr = x.pr && x.pr.st !== 'closed';
+      if (x.ext && !hisTask(x) && !pr) return decide(x, 'drop', { st: 'no', done: iso, by: 'Хадиджа сняла: срок прошёл второй раз', ask: undefined, redo: undefined }, { st: x.st });
+      return decide(x, 'ext', { due: new Date(now + EXT).toISOString(), ext: (x.ext || 0) + 1, lad: 0, lad_at: iso, ask: undefined, redo: undefined });
     }
     if (late >= DAY && lad < 2) return { ...x, lad: 2, lad_at: iso, redo: 2 };
     if (late >= 0 && lad < 1) return { ...x, lad: 1, lad_at: iso, redo: 1 };
     return x;
   });
-  return { list: out, ask, checks, split };
+  return { list: out, self, checks, split };
 }
 
 /** The minute cron, every 5 minutes. */
@@ -210,7 +236,8 @@ export async function taskCheckTick(secret, client) {
   const iso = new Date(now).toISOString();
   const ctx = { secret };
   const qs = list0.some((x) => open(x) && x.to === 'blog') ? await rpc('lm_bq_cron', { p_secret: secret }).catch(() => null) : null;
-  const pass = ladderPass(await articlesPass(list0, qs, ctx, now), now);
+  const S = await pauseSettings(secret, { fresh: true }).catch(() => ({}));
+  const pass = ladderPass(await articlesPass(list0, qs, ctx, now), now, S);
   let list = pass.list;
   let ok = 0; let fail = 0; let parts = 0;
   for (const id of pass.checks.slice(0, 6)) {
@@ -261,9 +288,11 @@ export async function taskCheckTick(secret, client) {
   try {
     svcUse(secret);
     const idle = await linksIdle(secret);
-    const ks = linksToPause(list, idle, now);
-    if (ks.length) {
-      const next = { ...idle };
+    // 26.12: only the real links. A letter task has link «mail:<id>» and gave a card with no text and no buttons.
+    const ks = linksToPause(list, idle, now).filter((k) => LINKS[k]);
+    const known = Object.fromEntries(Object.entries(idle || {}).filter(([k]) => LINKS[k]));
+    if (ks.length || Object.keys(known).length < Object.keys(idle || {}).length) {
+      const next = known;
       for (const k of ks) next[k] = { at: iso, n: IDLE_N };
       await svcRpc('lm_admin_hakim_set', { p_settings: { links_idle: next } });
       linksReset();
@@ -274,11 +303,7 @@ export async function taskCheckTick(secret, client) {
       idleN = ks.length;
     }
   } catch (e) { console.error('[task-check] idle', e?.message); }
-  for (const id of pass.ask) {
-    const x = list.find((y) => y.id === id);
-    await notify(secret, 'Задача просрочена на 2 дня', `${NAME[x.to] || x.to}: «${clip(x.t, 120)}». Продлить, отдать другому или снять?`, { agent: 'khadija', kind: 'ask', url: '/hq?board=1' }).catch(() => 0);
-  }
-  return `${idleN ? `idle ${idleN}, ` : ''}tasks: due ${list.filter((y) => y.due && !list0.find((z) => z.id === y.id)?.due).length}, ok ${ok}, fail ${fail}, part ${parts}, ask ${pass.ask.length}`;
+  return `${idleN ? `idle ${idleN}, ` : ''}tasks: due ${list.filter((y) => y.due && !list0.find((z) => z.id === y.id)?.due).length}, ok ${ok}, fail ${fail}, part ${parts}, self ${pass.self.length}`;
 }
 
 /** The recheck words for the owner of a task that came back (redo): 1 = on the date, 2 = +1 day (Хадиджа), 3 = not confirmed. */

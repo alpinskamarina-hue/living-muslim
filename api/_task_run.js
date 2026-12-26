@@ -15,7 +15,7 @@ import { pausedNow, pauseText, NOM } from './_pause.js';
 import { taskRules } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
 import { HANDS, handsRun } from './_hands.js';
-import { KIND_RU, followBlock, openInChain, partialAns, pathOf, redoText, taskKind } from './_task_check.js';
+import { KIND_RU, followBlock, hint, openInChain, partialAns, pathOf, redoText, taskKind } from './_task_check.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -225,6 +225,8 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     if (dup) return { ...base, st: 'done', done: iso, code: false, dup, by: `дубль задачи ${dup}`, res: firstLine(ans) };
     if (hk0) return { ...base, st: 'done', done: iso, code: false, hakim: hk0.id, by: 'код уже ждёт у Хакима в этой цепочке', res: firstLine(ans) };
     if (toHakim) return { ...base, st: 'took', took: y.took || iso, code: false, hakim: hid, by: `${she ? 'ответила и передала' : 'ответил и передал'} Хакиму: нужен код` };
+    // 26.12: advice of a neighbour is taken into account once and closed; a rule for ever is only by his «Сделать правилом».
+    if (accept && hint(y)) return { ...base, st: 'done', done: iso, code: false, by: 'Хадиджа: учтено один раз, правилом не стало', res: firstLine(ans), kd: { k: 'once', at: iso }, proof: { st: 'ok', note: 'ответ есть', at: iso } };
     if (accept) return { ...base, st: 'took', took: y.took || iso, code: false, by: 'ответил, ждёт твоего «Принять»' };
     if (made) return { ...base, made, st: 'done', done: iso, code: false, by: 'положила черновик в «Посты»', res: `Черновик поста №${made.id}`, proof: { st: 'ok', note: `черновик №${made.id} в «Постах»`, at: iso } };
     // «Готово = проверено» (20.12, api/_task_check.js): a page or a post is «done» only after the check of the site;
@@ -247,7 +249,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   // To the owner through Хадиджа: «answer» goes at once by default (her switch «Ответ на твою задачу»).
   if (secret) {
     const name = NOM[x.to] || x.to;
-    await notify(secret, `${name} ${she ? 'ответила' : 'ответил'} на задачу`, `${firstLine(ans)}${code ? ' Хаким передал Claude.' : toHakim ? ' Передано Хакиму.' : dup ? ' Такая задача уже есть.' : accept ? ' Ждёт твоего «Принять».' : ''}`, { agent: x.to, kind: 'answer', url: `/app/?go=${x.to === 'katiba' ? 'katiba' : x.to}` }).catch(() => 0);
+    await notify(secret, `${name} ${she ? 'ответила' : 'ответил'} на задачу`, `${firstLine(ans)}${code ? ' Хаким передал Claude.' : toHakim ? ' Передано Хакиму.' : dup ? ' Такая задача уже есть.' : accept && !hint(x) ? ' Ждёт твоего «Принять».' : ''}`, { agent: x.to, kind: 'answer', url: `/app/?go=${x.to === 'katiba' ? 'katiba' : x.to}` }).catch(() => 0);
   }
   const mine = list.find((y) => y.id === id);
   return res.status(200).json({ ans, st: mine?.st || (code || accept || toHakim ? 'took' : 'done'), proof: mine?.proof, code, accept, hakim: hid || undefined, dup: dup || undefined, steps: hands.steps.length ? hands.steps : undefined });

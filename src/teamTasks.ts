@@ -184,7 +184,7 @@ export function tkPath(x: RsTask): TkStep[] {
     }
   }
   if (x.proof?.st === 'fail') out.push({ t: 'Проверка не подтвердила', sub: x.proof.note, at: x.proof.at, k: 'done' });
-  if (x.lad && x.lad >= 2 && x.lad_at) out.push({ t: x.lad >= 3 ? 'Хадиджа спросила тебя: срок прошёл 2 дня назад' : 'Хадиджа спросила, что мешает', at: x.lad_at, k: 'done' });
+  if (x.lad && x.lad >= 2 && x.lad_at) out.push({ t: x.lad >= 3 ? 'Хадиджа решала: срок прошёл 2 дня назад' : 'Хадиджа спросила, что мешает', at: x.lad_at, k: 'done' });
   if (x.st === 'done' && x.proof?.st === 'ok') { out.push({ t: 'Проверено ✓', sub: x.proof.note, at: x.proof.at || x.done, k: 'done' }); return out; }
   if (x.st === 'done' && x.proof?.st === 'part') { out.push({ t: 'Частично', sub: `${x.proof.note || ''}${x.proof.rest ? ' · остаток стал новой задачей' : ''}`, at: x.proof.at, k: 'done' }); return out; }
   if (x.st === 'done') { out.push({ t: 'Сделано', sub: x.res || x.by, at: x.done, k: 'done' }); return out; }
@@ -200,7 +200,7 @@ export function tkPath(x: RsTask): TkStep[] {
   if (x.proof?.st === 'wait') out.push({ t: 'Проверка сайтом', sub: TK_KIND_RU[tkKind(x)], k: 'next' }, { t: 'Готово ✓, закроется само', k: 'next' });
   const due = tkDue(x);
   if (due && due.tone !== 'r') out.push({ t: due.t.replace(/^срок /, 'Срок: '), sub: 'в срок напомнит себе сам, +1 день Хадиджа, +2 дня карточка тебе', k: 'next' });
-  else if (tkStuck(x)) out.push({ t: x.due ? `${due?.t[0].toUpperCase()}${due?.t.slice(1)}: ${(x.lad || 0) >= 3 ? 'карточка у тебя' : 'Хадиджа спросит, что мешает; через 2 дня карточка тебе'}` : `Хадиджа напомнит в вечерней сводке: без движения ${tkAge(x)} дн.`, k: 'next' });
+  else if (tkStuck(x)) out.push({ t: x.due ? `${due?.t[0].toUpperCase()}${due?.t.slice(1)}: ${x.ext ? 'Хадиджа уже продлила один раз; не сделает, снимет' : 'Хадиджа спросит, что мешает; через 2 дня решит сама'}` : `Хадиджа напомнит в вечерней сводке: без движения ${tkAge(x)} дн.`, k: 'next' });
   return out;
 }
 
@@ -229,7 +229,7 @@ export function tkDue(x: RsTask, now = Date.now()): { t: string; tone: 'ok' | 'w
   return { t: `срок ${shortDay(d)}`, tone: 'ok' };
 }
 /** Move the date by `days` from now (or from the date, if it is later): the owner's «+1 день» / «Продлить на 2 дня». */
-export const tkMoveDue = (x: RsTask, days: number, now = Date.now()): Partial<RsTask> => ({ due: new Date(Math.max(now, Date.parse(x.due || '') || now) + days * DAY).toISOString(), lad: 0, redo: undefined });
+export const tkMoveDue = (x: RsTask, days: number, now = Date.now()): Partial<RsTask> => ({ due: new Date(Math.max(now, Date.parse(x.due || '') || now) + days * DAY).toISOString(), lad: 0, ext: undefined, redo: undefined });
 /** Хадиджа's card «Срок прошёл 2 дня назад»: the owner's button → the change of the task. */
 export function tkDueAnswer(x: RsTask, ans: string, now = Date.now()): Partial<RsTask> {
   const iso = new Date(now).toISOString();

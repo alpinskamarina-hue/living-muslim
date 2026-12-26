@@ -9697,7 +9697,8 @@ body.hqx-on { background: #e9e4d6; }
   .hqx-main .hq-nav { max-width: 760px; margin: 0 0 6px; }
   .hqx-main .hq-inbox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
   .hqx-main .hq-inbox > * { grid-column: 1 / -1; }
-  .hqx-main .hq-inbox > .hq-dec:not(.hq-man) { grid-column: auto; margin: 0; }
+  .hqx-main .hq-inbox > .need-box { grid-column: auto; align-self: stretch; }
+  .hqx-main .hq-inbox > .need-box:has(.need-body) { grid-column: 1 / -1; }
   .hqx-main .hq-inbox > .link-btn { justify-self: start; }
   .hqx-main .hq-team, .hqx-main .hq-manual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
   .hqx-main .hq-team > :not(.hq-ag), .hqx-main .hq-manual > :not(.hq-grp) { grid-column: 1 / -1; }
@@ -12871,17 +12872,37 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .tkd-score td.g { color: var(--green-2); font-weight: 800; } .tkd-score td.b { color: #c0503a; font-weight: 800; }
 @container (min-width: 640px) { .tk-kb.tk-kb-5 { --tk-kb-n: 5; } }
 
-/* ---------- «Решение дня» (20.12.2026, src/components/DayOne.tsx) ---------- */
-.one-box { border: 2px solid var(--gold); border-radius: 16px; padding: 10px 11px; margin: 6px 0 10px; background: var(--surface); display: grid; gap: 6px; }
-.one-box.done { border-color: var(--line); }
-.one-h { display: flex; align-items: center; gap: 7px; font-size: 13px; }
-.one-n { margin-left: auto; font-size: 10.5px; font-weight: 800; border-radius: 6px; padding: 1px 7px; background: color-mix(in srgb, #d9ad55 28%, var(--surface)); color: color-mix(in srgb, #8a5a00 85%, var(--ink)); }
-.one-q { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 15px; }
-.one-ctx { margin: 0; font-size: 12.3px; color: var(--ink-2); line-height: 1.38; }
-.one-warn { margin: 0; font-size: 12px; color: #a2321e; background: #f6dcd6; border-radius: 10px; padding: 6px 9px; }
-.one-cards { display: grid; gap: 6px; }
-.one-acts button { flex: 1; }
-.one-fold { display: block; width: 100%; text-align: left; background: none; border: 1px dashed var(--line); border-radius: 12px; padding: 9px 10px; margin: 4px 0; font: inherit; font-size: 12.5px; font-weight: 800; color: var(--ink-2); cursor: pointer; }
+/* ---------- «Нужно от тебя» and «Хадиджа решила сама» (26.12.2026, src/components/NeedYou.tsx) ---------- */
+.hq-inbox { display: flex; flex-direction: column; gap: 11px; }
+.kh-head:empty { display: none; }
+.need-head { display: flex; align-items: center; gap: 11px; width: 100%; padding: 4px 2px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.need-head b { display: block; font-size: 21px; line-height: 1.2; } .need-head small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+.need-box { display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 13px; min-width: 0; }
+.need-box.urg { border-color: #c0503a; }
+.need-box.gone { padding: 11px 13px; color: var(--green-2); background: var(--green-soft); font-size: 13.5px; font-weight: 700; }
+.need-who { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.need-who em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 800; color: color-mix(in srgb, #c0503a 80%, var(--ink)); }
+.need-box h4 { margin: 8px 0 4px; font-size: 17px; line-height: 1.3; font-weight: 800; overflow-wrap: anywhere; }
+.need-box p { margin: 0; font-size: 14px; line-height: 1.42; overflow-wrap: anywhere; }
+.need-box .need-no { margin: 7px 0 10px; font-size: 13px; color: color-mix(in srgb, #8a6a1c 70%, var(--ink)); }
+.need-b { display: flex; gap: 8px; margin-top: auto; }
+.need-b button { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 1.5px solid var(--green-2); border-radius: 13px; background: none; color: var(--green-2); font: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer; }
+.need-b button.p { background: #0f5132; border-color: #0f5132; color: #fff; }
+.need-more { align-self: flex-start; min-height: 40px; padding: 6px 2px; border: 0; background: none; color: var(--green-2); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.need-box .need-msg { margin-top: 8px; font-weight: 700; color: color-mix(in srgb, #c0503a 80%, var(--ink)); }
+.need-body { display: grid; gap: 9px; margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--line); min-width: 0; }
+.need-body > .hq-dec { border: 0; padding: 0; min-width: 0; } .need-body > .hq-dec + .hq-dec { border-top: 1px dashed var(--line); border-radius: 0; padding-top: 9px; }
+.need-fold { display: block; width: 100%; min-height: 44px; padding: 10px 13px; border: 1.5px dashed var(--line); border-radius: 14px; background: none; color: var(--ink-2); font: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.45; text-align: left; cursor: pointer; }
+.need-done { display: grid; gap: 5px; margin-top: 6px; font-weight: 500; color: var(--ink); }
+.need-put { margin: 0 2px; font-size: 13px; color: var(--ink-2); }
+.need-empty { padding: 26px 18px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface); text-align: center; }
+.need-empty h4 { margin: 10px 0 4px; font-size: 19px; } .need-empty p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.self-box { display: grid; gap: 9px; }
+.self-list { padding: 2px 13px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface); }
+.self-row { display: flex; align-items: flex-start; gap: 9px; padding: 9px 0; font-size: 13.5px; line-height: 1.4; } .self-row + .self-row { border-top: 1px solid var(--line); }
+.self-row > span:not([class]) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.self-row button { flex: none; max-width: 104px; min-height: 40px; margin: -7px 0; padding: 4px 0 4px 6px; border: 0; background: none; color: var(--green-2); font: inherit; font-size: 13px; font-weight: 800; text-align: right; cursor: pointer; }
+.self-rules { display: grid; gap: 8px; margin: 0; padding: 12px 13px 12px 28px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface); font-size: 13.5px; line-height: 1.42; }
 
 /* Шаг 5 «Журнал запусков» (20.12.2026): Хаким → «Расписание», история задачи (src/components/TeamRuns.tsx) */
 .tmr { display: grid; gap: 8px; }

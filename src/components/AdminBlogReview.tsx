@@ -308,6 +308,13 @@ export function BlogDecision({ a, d, onDone, onOpen }: { a: Art; d: BlogData; on
     </div>
   );
 }
+/** «Выпустить» from «Нужно от тебя» (26.12.2026). → '' done, 'voice' = his «Мнение автора» is needed first, or an error. */
+export async function blogApprove(a: Art): Promise<string> {
+  const r = await op<{ r?: string }>({ act: 'approve', lang: a.lang, slug: a.slug }).catch(() => ({ error: 'net' }) as { r?: string; error?: string });
+  return r.r === 'ok' ? '' : r.r || 'net';
+}
+export const blogWhen = (a: Art, today: string) => whenWord(a.pub, today);
+export const blogMinutes = (a: Art) => minutes(a.words);
 /** Articles that wait for the owner (RU first, an EN pair inside its RU card). */
 export const blogWaiting = (d: BlogData) => groups(d.list).filter((a) => a.status === 'pending' || a.changed_after);
 

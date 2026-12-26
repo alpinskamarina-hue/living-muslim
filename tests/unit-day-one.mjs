@@ -2,7 +2,7 @@
 // node tests/unit-day-one.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const { ONE_W, onePick, onePush, checkedToday } = await import('../api/_khadija.js');
+const { ONE_W, onePick, onePush, checkedToday, realWait, selfDone } = await import('../api/_khadija.js');
 let n = 0;
 const ok = async (name, f) => { await f(); n++; console.log('✓', name); };
 
@@ -13,17 +13,32 @@ await ok('the pick: weight + 5 for each more, empty groups out', () => {
   assert.ok(!g.some((x) => x.k === 'bashir'));
   assert.equal(onePick({ khazin: 1, fb: 1 })[0].k, 'khazin');
 });
-await ok('morning push: one decision, no list', () => {
+await ok('morning push: the question itself, no list', () => {
   const t = onePush('am', { fb: 4, safir: 8, khabar: 3 }, 0, { n: 0, line: '' });
-  assert.match(t, /Одно решение на сегодня: обращения людей \(4\)/);
+  assert.match(t, /Главный вопрос на сегодня: что ответить людям \(4 обращения\)\? Есть ещё 2, не срочно\./);
   assert.ok(!/Сафир|Хабар/.test(t));
-  assert.match(onePush('am', {}, 0, { n: 0, line: '' }), /решать нечего/);
+  assert.match(onePush('am', {}, 0, { n: 0, line: '' }), /От тебя ничего не нужно/);
 });
-await ok('evening push: 3 lines — checked, urgent, tomorrow first', () => {
-  const t = onePush('pm', { safir: 2 }, 1, { n: 11, line: 'Сафир 4, Рашид 3' });
+await ok('evening push: checked, urgent, taken off, the question for tomorrow', () => {
+  const t = onePush('pm', { safir: 2 }, 1, { n: 11, line: 'Сафир 4, Рашид 3', drop: 1 });
   assert.match(t, /Проверено ✓ сегодня: 11 \(Сафир 4, Рашид 3\)/);
   assert.match(t, /Срочного было: 1/);
-  assert.match(t, /завтра первым: ролики и посты Сафира \(2\)/);
+  assert.match(t, /Сняла несделанное: 1/);
+  assert.match(t, /Главный вопрос на завтра: опубликовать 2 поста Сафира\?/);
+});
+await ok('what really waits: no paused assistants, with articles, questions of Claude and his own tasks', () => {
+  const S = { pause: { bashir: { mode: 'pause', until: '2099-01-01T00:00:00Z' } } };
+  const tasks = [{ to: 'owner', st: 'ok' }, { to: 'owner', st: 'done' }, { to: 'rashid', st: 'took', ask: { q: '?' } }, { to: 'blog', st: 'took', ask: { q: '?', kind: 'due' } }];
+  const blog = { list: [{ lang: 'en', slug: 'dua-en', pair: 'dua', status: 'pending', title: 'Dua' }, { lang: 'ru', slug: 'dua', pair: 'dua-en', status: 'pending', title: 'Дуа' }, { lang: 'ru', slug: 'old', status: 'approved' }] };
+  const w = realWait({ bashir: 4, safir: 13, khabar: 0 }, tasks, S, { blog, safir: { items: [{ status: 'plan' }] } });
+  assert.deepEqual(w, { safir: 13, claude: 1, own: 1, blog: 1 });
+  assert.match(onePush('am', w, 0, { n: 0, line: '' }), /одобрить посты Сафира на неделю\? Есть ещё 3/);
+  assert.match(onePush('am', realWait({}, [], {}, { blog }), 0, { n: 0, line: '' }), /выпустить статью «Дуа»\?/);
+});
+await ok('the evening names what was taken off', () => {
+  const now = Date.now();
+  const s = selfDone([{ to: 'blog', t: 'Статья про аят', kd: { k: 'drop', at: new Date(now).toISOString() } }, { to: 'hakim', t: 'x', kd: { k: 'ext', at: new Date(now).toISOString() } }, { to: 'hakim', t: 'y', kd: { k: 'ext', at: '2020-01-01' } }], now - 86400000);
+  assert.equal(s.n, 2); assert.equal(s.drop, 1); assert.match(s.lines[0], /Авторы блога.*Статья про аят/); assert.match(s.lines[1], /дала ещё 2 дня: 1/);
 });
 await ok('checked today: only done with a check, today in Amsterdam', () => {
   const now = new Date();
