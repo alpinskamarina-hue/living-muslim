@@ -136,9 +136,9 @@ function Rules({ s, st, reload, load, close, toRoom }: { s: SafirState; st: CmSt
       <p className="sfc-lab">Что умеет каждая сеть</p>
       {(['ig', 'fb', 'th', 'yt', 'tg'] as CmNet[]).map((p) => {
         const need = netNeed(s, st, p), n = p === 'tg' ? undefined : st.cm?.net?.[p];
-        const ok = !need && (p === 'tg' || Boolean(n?.at && !n.err));
+        const ok = !need && (p === 'tg' || Boolean(n?.at && !n.err && !n.maybe && !n.blind));
         return <div key={p} className="own-card sfc-net"><i className={`p-${p}`}>{PLAT_ICON[p]}</i><span><b>{SF_NET_NAME[p]}</b><small>{CM_CAN[p].text}{p === 'tg' && need ? ' Комментарии появятся, когда к каналу привязана группа, где наш бот админ.' : ''}</small>
-          <span className={`sfc-tag${ok ? ' ok' : need ? ' w' : ''}`}>{ok ? '✓ работает' : need || (n?.err ? 'сеть ответила ошибкой' : 'ещё не проверяли')}</span>
+          <span className={`sfc-tag${ok ? ' ok' : need ? ' w' : ''}`}>{ok ? '✓ работает' : need || (n?.err ? 'сеть ответила ошибкой' : n?.maybe ? 'проверим на первом комментарии' : n?.blind ? 'текст не приходит' : 'ещё не проверяли')}</span>
           {!need && n?.err && <small>{n.err}</small>}
           {Boolean(n?.blind) && <small>{SF_NET_NAME[p]} считает комментариев: {n?.blind}, но их текст не отдаёт. Скорее всего, приложение Meta ещё не опубликовано.</small>}
           {need && p !== 'tg' && !member && <button type="button" className="link-btn" onClick={toRoom}>Подключить в «Комнате» ›</button>}

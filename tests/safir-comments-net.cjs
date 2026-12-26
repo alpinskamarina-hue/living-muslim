@@ -19,6 +19,7 @@ module.exports = function fakeNet(db) {
       return J({ ok: true, result: me === 'getMe' ? { id: 77 } : me === 'getChat' ? (body.chat_id === '@living_muslim' ? { id: -1001, username: 'living_muslim', ...(N.group ? { linked_chat_id: -1002 } : {}) } : { id: -1002, title: 'Обсуждение' }) : me === 'getChatMember' ? { status: N.group, can_delete_messages: true } : { message_id: 5000 + ++N.n } });
     }
     if (m === 'GET') {
+      if (/\/me\/permissions$/.test(path)) return N.may ? J({ data: N.may.map((permission) => ({ permission, status: 'granted' })) }) : J({ error: { message: 'x' } }, 400);
       if (/\/media$/.test(path)) return J({ data: N.ig });
       if (/published_posts$/.test(path)) return J({ data: N.fb });
       if (net === 'fb' && /\/comments$/.test(path)) return J(N.reel[path.split('/')[1]] || { data: [] });

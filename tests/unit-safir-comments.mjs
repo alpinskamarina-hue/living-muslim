@@ -15,7 +15,7 @@ const q = async (s, a) => (await db.query(s, a)).rows;
 const row = async (k) => (await q('select * from safir_comments where k = $1', [k]))[0];
 await q(`insert into lm_config(key, val) values ('push_secret', $1) on conflict (key) do update set val = $1`, [S]);
 await q('delete from safir_comments'); await q('delete from safir_items');
-await q(`update safir_cfg set cfg = '{"hired":true,"tg_chat":"@living_muslim","apps":{}}', st = '{}', tok = $1`, [JSON.stringify({ ig: { token: 't', fb: true, user: '17', name: 'livingmuslimapp' }, fb: { token: 't', page: '1', name: 'LM' }, th: { token: 't', user: '9', name: 'livingmuslimapp' }, yt: { refresh: 'r', access: 'a', exp: now + 36e5, channel: 'UCme' } })]);
+await q(`update safir_cfg set cfg = '{"hired":true,"tg_chat":"@living_muslim","apps":{}}', st = '{}', tok = $1`, [JSON.stringify({ ig: { token: 't', fb: true, user: '17', name: 'livingmuslimapp' }, fb: { token: 't', page: '1', name: 'LM' }, th: { token: 't', user: '9', name: 'livingmuslimapp', cm: true }, yt: { refresh: 'r', access: 'a', exp: now + 36e5, channel: 'UCme' } })]);
 const [{ id }] = await q(`insert into safir_items(kind, plats, topic, status, at, link, src, script, media, pub) values ('reel', '{ig,fb,yt,tg}', 'Один стол', 'out', $1, '/', 'week', '{}', '{}', $2) returning id`, [T(600), JSON.stringify({ ig: { id: '171' }, fb: { id: '9001', at: T(600) }, yt: { id: 'vid1' }, tg: { id: 55 } })]);
 const data = async () => (await q('select lm_safir_data($1) r', [S]))[0].r;
 
@@ -91,6 +91,10 @@ await mode({}); only(['p1', 'Спасибо']); await C.cmTick(S, N.client, awai
 N.fail['ig GET'] = '(#10) Application does not have permission for this action'; await C.cmTick(S, N.client, await data(), A); N.fail = {};
 ok((await data()).st.cm.net.ig.need === true && (await data()).st.cm.net.yt.at, 'a network without the right says so, the others work');
 N.ig = [{ id: '171', timestamp: T(600), comments_count: 3 }]; await C.cmTick(S, N.client, await data(), A); ok((await data()).st.cm.net.ig.blind === 3, 'Instagram counts comments but gives no text: it is seen');
+
+N.ig = []; await C.cmTick(S, N.client, await data(), A); ok((await data()).st.cm.net.ig.maybe === true, 'nothing under the posts and the rights are unknown: not «works»');
+N.may = ['instagram_basic']; await q(`update safir_cfg set tok = tok #- '{th,cm}'`); await C.cmTick(S, N.client, await data(), A); { const z = (await data()).st.cm.net; ok(z.ig.need === true && z.th.need === true, 'an old key of Instagram or Threads without the right is told before the first comment'); }
+N.may.push('instagram_manage_comments'); await C.cmTick(S, N.client, await data(), A); { const z = (await data()).st.cm.net.ig; ok(!z.need && !z.maybe && z.at, 'the new key: works'); }
 
 // ----- pushes -----
 const P = [{ k: 1, kind: 'question' }, { k: 2, kind: 'simple' }, { k: 3, kind: 'faith' }];
