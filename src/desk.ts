@@ -2,9 +2,14 @@
 // chat, questions with an answer, tasks; the desk of Никах without names. Base: supabase/karina-hq.sql.
 import { accessToken } from './auth';
 import { adminCall } from './isAdmin';
+import { shrinkPhoto, toB64 } from './chat';
+import { cloudRpcProg, type Prog } from './cloud';
+import { b64Blob } from './picCache';
 
 export interface DeskRef { k: 'safir' | 'nikah'; id: string; t: string }
-export interface DeskMsg { id: number; own: boolean; kind: 'msg' | 'ask'; body: string; ref: DeskRef | null; ans: 'yes' | 'no' | 'text' | null; ans_text: string; ans_at: string | null; seen: string | null; ans_seen: string | null; created: string }
+/** A voice message, a photo or a document (supabase/desk-files.sql); cap: the words written with it. */
+export interface DeskAtt { k: 'voice' | 'photo' | 'file'; name: string; size: number; mime: string; cap?: string; sec?: number; bars?: number[]; thumb?: string; w?: number; h?: number }
+export interface DeskMsg { att?: DeskAtt | null; id: number; own: boolean; kind: 'msg' | 'ask'; body: string; ref: DeskRef | null; ans: 'yes' | 'no' | 'text' | null; ans_text: string; ans_at: string | null; seen: string | null; ans_seen: string | null; created: string }
 export interface DeskTask { id: number; own: boolean; t: string; due: string | null; done: string | null; created: string }
 export interface DeskState { member: string; name: string; unread: number; msgs: DeskMsg[]; tasks: DeskTask[] }
 export interface DeskAsk { id: number; member: string; name: string; body: string; ref: DeskRef | null; created: string }
@@ -26,6 +31,56 @@ export async function deskSay(member: string | null, body: string, kind: 'msg' |
   void ping(r.id);
   return true;
 }
+
+// ===== voice messages, photos, documents =====
+export const DESK_MAX = 10 * 1024 * 1024;
+const FILE_ERR: Record<string, string> = {
+  big: 'Файл больше 10 МБ. Положи его в облако и пришли ссылку.', type: 'Такие файлы нельзя отправлять: программы и страницы опасны.', day: 'На сегодня файлов уже много. Продолжи завтра.',
+  many: 'Слишком много сообщений за час. Подожди немного.', empty: 'Файл пустой.', mime: 'Этот формат не подходит.',
+};
+let filesOn: Promise<boolean> | null = null;
+/** Is supabase/desk-files.sql in the base? Without it the page only writes text, as before. */
+export function deskFilesOn(): Promise<boolean> {
+  filesOn ||= adminCall('lm_desk_file', { p_id: null }).then(() => true, (e) => { if (!/^404/.test(String((e as Error).message))) filesOn = null; return false; });
+  return filesOn;
+}
+async function sendAtt(member: string | null, att: Omit<DeskAtt, 'size'>, blob: Blob, cap: string, ref: DeskRef | null, prog: Prog): Promise<string> {
+  try {
+    const t = await accessToken();
+    if (!t) return 'Вход закончился. Открой Штаб заново.';
+    const r = await cloudRpcProg<{ id?: number; error?: string } | null>('lm_desk_file_send', { p_member: member, p_att: att, p_b64: await toB64(blob), p_body: cap, p_ref: ref }, prog, t);
+    if (!r?.id) return FILE_ERR[r?.error ?? ''] ?? 'Не отправилось. Обнови страницу и попробуй ещё раз.';
+    urls.set(r.id, Promise.resolve(blob));
+    void ping(r.id);
+    return '';
+  } catch { return 'Не отправилось. Проверь связь и попробуй ещё раз.'; }
+}
+/** Each returns '' when it went, or what to tell the person. */
+export const deskVoice = (member: string | null, blob: Blob, sec: number, bars: number[], prog: Prog = {}) =>
+  sendAtt(member, { k: 'voice', name: '', mime: blob.type || 'audio/webm', sec: Math.max(1, Math.round(sec)), bars }, blob, '', null, prog);
+export async function deskFile(member: string | null, f: File, cap: string, ref: DeskRef | null, prog: Prog = {}): Promise<string> {
+  let blob: Blob = f, att: Omit<DeskAtt, 'size'> = { k: 'file', name: f.name.slice(-120), mime: f.type || 'application/octet-stream' };
+  if (/^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name)) {
+    // a picture this browser cannot open goes as a document
+    const p = await shrinkPhoto(f).catch(() => null);
+    if (p) { blob = p.blob; att = { k: 'photo', name: f.name.replace(/\.[^.]+$/, '').slice(-110) + (p.blob.type === 'image/webp' ? '.webp' : '.jpg'), mime: p.blob.type, thumb: p.thumb, w: p.w, h: p.h }; }
+  }
+  if (!blob.size) return FILE_ERR.empty;
+  if (blob.size > DESK_MAX) return FILE_ERR.big;
+  return sendAtt(member, att, blob, cap, ref, prog);
+}
+const urls = new Map<number, Promise<Blob | null>>();
+/** The file of a message; kept until the page is closed, never on the disk of the device. */
+export function deskBlob(id: number, prog: Prog = {}): Promise<Blob | null> {
+  let p = urls.get(id);
+  if (!p) {
+    p = accessToken().then((t) => (t ? cloudRpcProg<{ mime: string; b64: string } | null>('lm_desk_file', { p_id: id }, prog, t) : null)).then((r) => (r?.b64 ? b64Blob(r.b64, r.mime) : null)).catch(() => null);
+    urls.set(id, p);
+    void p.then((b) => { if (!b) urls.delete(id); });
+  }
+  return p;
+}
+
 export async function deskAnswer(id: number, ans: 'yes' | 'no' | 'text', text = ''): Promise<boolean> {
   const ok = await adminCall<boolean>('lm_desk_answer', { p_id: id, p_ans: ans, p_text: text }).catch(() => false);
   if (ok) void ping(id);

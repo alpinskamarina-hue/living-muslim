@@ -16,7 +16,8 @@ import {
   type StApi, type StNote, type StPlan, type StQ, type StQuizQ, type StRef, type StSub, type StTask, type Subj,
 } from '../study';
 import { askAssistant } from './Assistant';
-import { Voice, clockOf, useRecorder } from './CircleChat';
+import { Voice } from './CircleChat';
+import { clockOf, useRecorder } from './recorder';
 import { _t, _tj, LOC } from '../i18n';
 import { useSec } from '../usage';
 

@@ -13663,6 +13663,32 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
 .dsk-refto { font-size: 12.5px !important; color: var(--ink-2); }
 .dsk-in { display: flex; flex-direction: column; gap: 7px; }
 .dsk-in > span { justify-content: flex-end; }
+.dsk-chat.over { outline: 2px dashed #b8862c; outline-offset: -4px; }
+.dsk-btn.ic { width: 42px; min-height: 40px; padding: 0; display: grid; place-items: center; flex: none; align-self: center; }
+.dsk-btn.ic .li { width: 20px; height: 20px; }
+.dsk-in > span > .dsk-btn.mic { margin-right: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dsk-btn.mic.on { background: var(--danger); border-color: var(--danger); color: #fff; box-shadow: 0 0 0 7px rgba(179, 65, 46, .16); }
+.dsk-card .dsk-rec { display: flex; align-items: center; gap: 8px; min-height: 60px; font-size: 13.5px; }
+.dsk-rec i { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: dsk-blink 1s infinite alternate; }
+@keyframes dsk-blink { to { opacity: .25; } }
+.dsk-voice { display: flex; align-items: center; gap: 9px; min-width: 210px; max-width: 100%; }
+.dsk-play { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #13294b; color: #fff; font-size: 12px; flex: none; cursor: pointer; }
+.dsk-b.me .dsk-play { background: #fff; color: #13294b; }
+.dsk-wave { display: flex; align-items: center; gap: 2px; height: 26px; flex: 1; cursor: pointer; }
+.dsk-wave i { width: 3px; border-radius: 2px; background: currentColor; opacity: .35; } .dsk-wave i.on { opacity: 1; }
+.dsk-voice small { font-size: 11.5px; }
+.dsk-rate { border: 1px solid currentColor; background: none; color: inherit; border-radius: 9px; font: 700 11.5px var(--f-body); padding: 4px 7px; cursor: pointer; }
+.dsk-photo { display: block; width: 240px; max-width: 100%; max-height: 320px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: rgba(0, 0, 0, .08) center / cover no-repeat; color: inherit; cursor: zoom-in; }
+.dsk-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dsk-doc { display: flex; align-items: center; gap: 10px; max-width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); padding: 8px 10px; cursor: pointer; }
+.dsk-doc i { font: 800 10.5px var(--f-body); font-style: normal; min-width: 38px; height: 38px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--gold-soft); color: var(--ink); display: grid; place-items: center; flex: none; }
+.dsk-doc span { display: flex; flex-direction: column; min-width: 0; } .dsk-doc b { font-size: 13.5px; overflow-wrap: anywhere; } .dsk-doc small { font-size: 12px; color: var(--ink-2); }
+.dsk-picked { display: flex; flex-direction: column; gap: 5px; }
+.dsk-picked span { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px; font-size: 13px; }
+.dsk-picked b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dsk-picked small { color: var(--ink-2); flex: none; } .dsk-picked .li { width: 16px; height: 16px; flex: none; }
+.dsk-picked button { border: 0; background: none; color: var(--ink-2); padding: 6px; cursor: pointer; }
+.dsk-view { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
+.dsk-view img { max-width: 100%; max-height: calc(100dvh - 100px); border-radius: 6px; } .dsk-view span { display: flex; gap: 8px; }
 .dsk-n { font: 800 11px var(--f-body); font-style: normal; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #c43d6b; color: #fff; text-align: center; display: inline-block; }
 .dsk-pn { display: flex; align-items: center; gap: 6px; }
 .dsk-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }

@@ -16,7 +16,7 @@ import { CHAT_VIDEO_SEC, isVideo, shrinkVideo } from '../chatVideo';
 import { mediaDrop, mediaFits, mediaReady, mediaUp } from '../media';
 import { fileUp, linkCard, upostNew, type FileKind, type PostLink } from '../social';
 import { useLayer } from '../layer';
-import { useRecorder } from './CircleChat';
+import { useRecorder } from './recorder';
 import { ERR, MIXED_OK } from './UserPosts';
 import { AudRow, audLabel, colorOf, useCircleSubs, WorldRow } from './Audience';
 import { ART_MAX, ART_MIN, ccName, myCc, useWorldReady } from '../world';

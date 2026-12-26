@@ -1,11 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { hqLoad, hqPeek } from '../hqCache';
 import { ownerPushCheck, ownerPushOn } from '../push';
-import { deskAnswer, deskGet, deskPushCall, deskSay, deskSeen, deskTask, nkDecide, nkDesk, type DeskAsk, type DeskMsg, type DeskRef, type DeskState, type NkDesk, type NkItem } from '../desk';
+import { DESK_MAX, deskAnswer, deskFile, deskFilesOn, deskGet, deskPushCall, deskSay, deskSeen, deskTask, deskVoice, nkDecide, nkDesk, type DeskAsk, type DeskMsg, type DeskRef, type DeskState, type NkDesk, type NkItem } from '../desk';
 import { MH_LABEL } from '../muhtasib';
 import { safirAct, safirLoad, type SafirState, type SfItem } from '../safir';
 import { teamJournal, type LogRow } from '../team';
 import { AgentAsk } from './AgentAsk';
+import { DeskDoc, DeskPhoto, DeskVoice, Picked } from './DeskFiles';
+import { Ic } from './LIcon';
+import { ProgBar } from './Prog';
+import { clockOf, useRecorder } from './recorder';
 import { TeamFace } from './TeamFace';
 
 // The work of a person of the team in «Штаб» (26.12.2026, Карина: соцсети и Никах; макет
@@ -45,7 +49,8 @@ function Bubble({ m, sup, reload }: { m: DeskMsg; sup: boolean; reload: () => vo
     <div className={`dsk-b${mine ? ' me' : ''}${m.kind === 'ask' ? ' ask' : ''}`}>
       {m.ref && <span className="dsk-ref">{m.ref.k === 'safir' ? 'Пост' : 'Никах'} · {m.ref.t || `№ ${m.ref.id}`}</span>}
       {m.kind === 'ask' && <span className="dsk-ref q">Вопрос на решение</span>}
-      <p>{m.body}</p>
+      {m.att?.k === 'voice' ? <DeskVoice m={m} /> : m.att?.k === 'photo' ? <DeskPhoto m={m} /> : m.att ? <DeskDoc m={m} /> : null}
+      {m.att ? m.att.cap && <p>{m.att.cap}</p> : <p>{m.body}</p>}
       {m.kind === 'ask' && (m.ans ? <p className="dsk-ans"><b>{m.ans === 'yes' ? 'Да' : m.ans === 'no' ? 'Нет' : 'Ответ'}</b>{m.ans_text ? `${m.ans === 'text' ? ': ' : '. '}${m.ans_text}` : ''}</p>
         : sup ? <Answer id={m.id} onDone={reload} /> : <small className="dsk-wait">ждёт ответа Ильгиза</small>)}
       <small>{stamp(m.created)}{mine && m.seen ? ' · прочитано' : ''}</small>
@@ -84,7 +89,46 @@ export function DeskChat({ desk, member, refTo, clearRef }: { desk: Desk; member
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const box = useRef<HTMLDivElement>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [up, setUp] = useState<{ t: string; f: number } | null>(null);
+  const [over, setOver] = useState(false);
+  const [can, setCan] = useState(false);
+  const pick = useRef<HTMLInputElement>(null);
   const last = d?.msgs[d.msgs.length - 1]?.id;
+  useEffect(() => { void deskFilesOn().then(setCan); }, []);
+  // a recording that did not go stays here, so nobody has to say it twice
+  const [kept, setKept] = useState<{ blob: Blob; sec: number; bars: number[] } | null>(null);
+  const voice = async (blob: Blob, sec: number, bars: number[]) => {
+    setBusy(true); setErr(''); setKept(null); setUp({ t: 'Отправляю голосовое', f: 0 });
+    const e = await deskVoice(member, blob, sec, bars, { up: (f) => setUp({ t: 'Отправляю голосовое', f }) });
+    setBusy(false); setUp(null);
+    if (e) { setErr(e); setKept({ blob, sec, bars }); return; }
+    await load();
+  };
+  const rec = useRecorder((b, s, w) => void voice(b, s, w), 1200);
+  const add = (l: FileList | null | undefined) => {
+    const all = [...(l ?? [])];
+    if (!all.length) return;
+    // photos are made smaller before they go, so only other files are checked here
+    const big = all.filter((f) => f.size > DESK_MAX && !/^image\//.test(f.type));
+    setErr(big.length ? `Больше 10 МБ, не прикрепил: ${big.map((f) => f.name).join(', ')}. Положи в облако и пришли ссылку.` : files.length + all.length - big.length > 10 ? 'За один раз можно отправить 10 файлов.' : '');
+    setFiles((x) => [...x, ...all.filter((f) => !big.includes(f))].slice(0, 10));
+  };
+  const sendFiles = async () => {
+    if (busy || !files.length) return;
+    setBusy(true); setErr('');
+    let left = files, e = '';
+    for (const [i, f] of files.entries()) {
+      const label = files.length > 1 ? `Отправляю ${i + 1} из ${files.length}` : 'Отправляю файл';
+      setUp({ t: label, f: 0 });
+      e = await deskFile(member, f, i ? '' : t.trim(), i ? null : refTo ?? null, { up: (x) => setUp({ t: label, f: x }) });
+      if (e) { e = files.length > 1 ? `${f.name}: ${e}` : e; break; }
+      if (!i) { setT(''); clearRef?.(); }
+      left = left.slice(1); setFiles(left);
+    }
+    setBusy(false); setUp(null); setErr(e);
+    await load();
+  };
   useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [last]);
   useEffect(() => { if (d?.unread) void deskSeen(member).then(load); }, [d?.unread, last]); // eslint-disable-line react-hooks/exhaustive-deps
   const send = async (as: 'msg' | 'ask' | 'task') => {
@@ -99,20 +143,31 @@ export function DeskChat({ desk, member, refTo, clearRef }: { desk: Desk; member
   if (!d) return <p className="tiny">Загружаю…</p>;
   const who = sup ? d.name || 'сотрудник' : 'Ильгиз';
   return (
-    <section className="dsk-card dsk-chat">
+    <section className={`dsk-card dsk-chat${over ? ' over' : ''}`} onDragOver={(e) => { if (can && !busy && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }} onDrop={(e) => { if (!can) return; e.preventDefault(); setOver(false); if (!busy) add(e.dataTransfer.files); }}>
       <h3>{sup ? `Чат: Ильгиз и ${who}` : 'Чат с Ильгизом'}</h3>
       <div className="dsk-msgs" ref={box}>
-        {!d.msgs.length && <p className="tiny">Здесь вы пишете друг другу. {sup ? 'Любое сообщение можно сразу сделать задачей.' : 'Если нужно решение Ильгиза, нажми «Спросить»: вопрос придёт ему отдельно с кнопками «Да» и «Нет».'}</p>}
+        {!d.msgs.length && <p className="tiny">Здесь вы пишете друг другу. {sup ? 'Можно отправить голосовое, документ или фото, а любое сообщение сразу сделать задачей.' : 'Можно отправить голосовое, документ или фото. Если нужно решение Ильгиза, нажми «Спросить»: вопрос придёт ему отдельно с кнопками «Да» и «Нет».'}</p>}
         {d.msgs.map((m) => <Bubble key={m.id} m={m} sup={sup} reload={load} />)}
       </div>
       {refTo && <p className="dsk-refto">{refTo.k === 'safir' ? 'К посту' : 'К анкете'}: {refTo.t || refTo.id} <button type="button" className="link-btn" onClick={clearRef}>убрать</button></p>}
-      <form className="dsk-in" onSubmit={(e) => { e.preventDefault(); void send('msg'); }}>
-        <textarea value={t} rows={2} maxLength={2000} placeholder={sup ? `Написать: ${who}…` : 'Написать Ильгизу…'} onChange={(e) => setT(e.target.value)} />
+      {files.length > 0 && !up && <Picked files={files} drop={(i) => setFiles((x) => x.filter((_, j) => j !== i))} />}
+      {up && <ProgBar frac={up.f} left={up.t} />}
+      <form className="dsk-in" onSubmit={(e) => { e.preventDefault(); void (files.length ? sendFiles() : send('msg')); }}>
+        {rec.rec ? <p className="dsk-rec" role="status"><i /><b>{clockOf(rec.sec)}</b> {rec.rec.locked ? 'Идёт запись, говори' : 'Отпусти, чтобы отправить. Влево: отменить'}</p>
+          : <textarea value={t} rows={2} maxLength={files.length ? 1000 : 2000} placeholder={files.length ? 'Подпись, можно без неё' : sup ? `Написать: ${who}…` : 'Написать Ильгизу…'} onChange={(e) => setT(e.target.value)}
+            onPaste={(e) => { if (can && !busy && e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } }} />}
         <span>
-          {sup ? <button type="button" className="dsk-btn" disabled={busy || !t.trim()} onClick={() => send('task')}>+ Задача</button> : <button type="button" className="dsk-btn y" disabled={busy || !t.trim()} onClick={() => send('ask')}>Спросить: да или нет</button>}
-          <button type="submit" className="dsk-btn n" disabled={busy || !t.trim()}>{busy ? '…' : 'Отправить'}</button>
+          {can && !rec.rec && <><input ref={pick} type="file" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+            <button type="button" className="dsk-btn ic" disabled={busy} aria-label="Прикрепить документ или фото" title="Документ или фото" onClick={() => pick.current?.click()}><Ic e="clip" /></button></>}
+          {can && rec.supported && !rec.rec?.locked && <button key="mic" type="button" className={`dsk-btn ic mic${rec.rec ? ' on' : ''}`} disabled={busy} aria-label="Записать голосовое" title="Нажми или удерживай, чтобы записать голосовое"
+            onPointerDown={(e) => { if (e.button) return; e.preventDefault(); void rec.start(e.clientX); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) void rec.start().then(() => rec.release(true)); } }} onContextMenu={(e) => e.preventDefault()}><Ic e="mic" /></button>}
+          {rec.rec ? rec.rec.locked && <><button type="button" className="dsk-btn" onClick={() => rec.stop(true)}>Отменить</button><button type="button" className="dsk-btn n" onClick={() => rec.stop(false)}>Отправить голосовое</button></>
+            : <>{!files.length && (sup ? <button type="button" className="dsk-btn" disabled={busy || !t.trim()} onClick={() => send('task')}>+ Задача</button> : <button type="button" className="dsk-btn y" disabled={busy || !t.trim()} onClick={() => send('ask')}>Спросить: да или нет</button>)}
+              <button type="submit" className="dsk-btn n" disabled={busy || (!t.trim() && !files.length)}>{busy ? '…' : 'Отправить'}</button></>}
         </span>
       </form>
+      {rec.msg && <p className="hqx-err">{rec.msg}</p>}
+      {kept && !busy && <span className="dsk-btns"><button type="button" className="dsk-btn n" onClick={() => void voice(kept.blob, kept.sec, kept.bars)}>Отправить голосовое ещё раз</button><button type="button" className="dsk-btn" onClick={() => { setKept(null); setErr(''); }}>Удалить запись</button></span>}
       {err && <p className="hqx-err">{err}</p>}
     </section>
   );
@@ -221,8 +276,8 @@ export function MyDay({ name, desk, safir, nikah, go, extra }: { name: string; d
       {news.slice(-3).map((m) => (
         <div key={m.id} className="dsk-card gold">
           <h3>{m.own ? 'Ильгиз написал' : 'Ильгиз ответил'}<em>{stamp(m.own ? m.created : m.ans_at!)}</em></h3>
-          {m.own ? <p>{m.body}</p> : <p><small>{m.body}</small><br /><b>{m.ans === 'yes' ? 'Да' : m.ans === 'no' ? 'Нет' : ''}</b>{m.ans !== 'text' && m.ans_text ? '. ' : ''}{m.ans_text}</p>}
-          <span className="dsk-btns"><button type="button" className="dsk-btn" onClick={() => go('chat')}>{m.own ? 'Ответить' : 'Открыть чат'}</button>{m.own && <button type="button" className="dsk-btn" onClick={() => asTask(m)}>Взять в задачи</button>}</span>
+          {m.own ? m.att?.k === 'voice' ? <DeskVoice m={m} /> : <p>{m.body}</p> : <p><small>{m.body}</small><br /><b>{m.ans === 'yes' ? 'Да' : m.ans === 'no' ? 'Нет' : ''}</b>{m.ans !== 'text' && m.ans_text ? '. ' : ''}{m.ans_text}</p>}
+          <span className="dsk-btns"><button type="button" className="dsk-btn" onClick={() => go('chat')}>{m.own ? 'Ответить' : 'Открыть чат'}</button>{m.own && m.att?.k !== 'voice' && <button type="button" className="dsk-btn" onClick={() => asTask(m)}>Взять в задачи</button>}</span>
         </div>
       ))}
       <div className="dsk-2">
