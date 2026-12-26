@@ -13052,7 +13052,12 @@ button.hqx-fn-row { cursor: pointer; }
 
 /* «Зачем ник» (24.12.2026, components/NickTake.tsx) */
 .nkt-dim { z-index: 84; }
-.nkt-sheet { z-index: 85; display: flex; flex-direction: column; gap: 10px; }
+.nkt-sheet { z-index: 85; color: var(--ink); display: flex; flex-direction: column; gap: 10px; }
+.nkt-dim.top { z-index: 6100; } .nkt-sheet.top { z-index: 6101; } /* above the screen of a circle talk */
+.nkt-p2 { margin: 0; font-size: 14.5px; line-height: 1.42; }
+.nkt-tg { margin: 0; display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border-radius: 14px; background: var(--green-soft); color: var(--ink); font-size: 13.5px; line-height: 1.4; text-align: left; }
+.nkt-tg > b { flex: none; color: var(--green-2); font-size: 19px; line-height: 1; }
+.vcall-as { border: 1px solid rgba(224, 180, 92, .5); border-radius: 99px; padding: 8px 15px; color: #f1d896; overflow-wrap: anywhere; }
 .nkt-sheet h3 { margin: 0; font-size: 20px; line-height: 1.25; }
 .nkt-sheet .em-grab { margin-bottom: 2px; }
 .nkt-who { display: flex; align-items: center; gap: 10px; }

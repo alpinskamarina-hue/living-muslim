@@ -10,6 +10,7 @@ import { health, parseW, weekCount, wGoal } from './health';
 import { isCounted, streak } from './store';
 import { daysLeft, progressLabel, todayStep } from './goals';
 import { dayPlan } from './dayplan';
+import { localNick } from './nickPick';
 import { catalog } from './videos';
 import { myCircles, currentCircle } from './cloud';
 import type { CircleApi } from './circle';
@@ -23,6 +24,7 @@ export function buildContext(s: AppState, today: string, now: Date, times?: DayT
   const st = s.settings;
   L.push(`Today: ${today} (${now.toLocaleDateString('en-GB', { weekday: 'long' })}), local time ${hm(now)}. City: ${st.place || '—'}.`);
   if (st.name) L.push(`Name in the app: ${st.name}.`);
+  L.push(localNick() ? `NICK: @${localNick()}.` : 'NICK: none on this phone (cannot call by voice, friends cannot find them).');
   // How long they use the app (earliest marked prayer or habit): the first week gets «Кстати, здесь есть ещё…».
   const first = [...Object.keys(s.prayers ?? {}), ...s.habits.map((h) => h.createdAt)].filter(Boolean).sort()[0];
   if (first) { const d = Math.max(0, Math.round((Date.parse(today) - Date.parse(first)) / 864e5)); L.push(`Using the app for ${d + 1} day(s)${d < 7 ? ' (NEW USER: first week)' : ''}.`); }

@@ -10,7 +10,10 @@ import { nicksReady, signupName, cloudMe, createCircle, rootOf, circleTitle, SUF
 import { _t, _tj } from '../i18n';
 import { authMe, signInUrl } from '../auth';
 import { ShareRow } from './ShareRow';
-import { NickLine } from './NickTake';
+import { LikeTg, NickLine, NickPicker } from './NickTake';
+import { useNickMissing } from '../nickPick';
+import { track } from '../usage';
+import type { AppState } from '../types';
 import { useOpenReady } from '../openCircles';
 import { FindCircle, CommonCircle } from './OpenCircles';
 import { dayKey } from '../dates';
@@ -48,6 +51,11 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
   const full = mineCodes.length >= limitOf('circles');
   const k = kindOf(kind)!;
   const invited = Boolean(code && code === inv);
+  // Joining by an invitation: the nick is taken with the same button (26.12.2026); «Вступить без ника» stays.
+  const noNick = useNickMissing() && invited && !full;
+  const [app] = useState<AppState | null>(() => { try { return JSON.parse(localStorage.getItem('qadam.v1') || 'null') as AppState | null; } catch { return null; } });
+  const askNick = noNick && Boolean(app?.settings) && !busy;
+  useEffect(() => { if (noNick) track('nick', 'ask_join'); }, [noNick]);
   const inviteTg = invited ? pendingTogether() : null;
   const umrahCall = (() => { try { return Boolean(sessionStorage.getItem('lm.umrahGo')); } catch { return false; } })();
   const run = async (fn: () => Promise<boolean | string>) => {
@@ -64,6 +72,8 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
     }
     setBusy(false);
   };
+
+  const join = () => { void run(() => joinCircle(name, code, meta.title, meta.kind)); };
 
   // A newcomer with no circle sees the common circle and open circles first (supabase/open-circles.sql).
   const openOn = useOpenReady() && !onCancel && !invited;
@@ -118,7 +128,12 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
             </div>
             {full ? <ProGate k="circles" have={mineCodes.length} /> : <>
             {meta.kind === 'biz' && <BizPick pick={pick} setPick={setPick} />}
-            <button type="button" className="pri-btn big-btn" disabled={busy} onClick={() => run(() => joinCircle(name, code, meta.title, meta.kind))}>{_t("Вступить в круг")}</button>
+            {askNick && app ? <>
+              <LikeTg t={_t("Возьми ник, и в круге будет всё: звонки, разговоры и приглашения. Номеров телефона здесь нет, люди знают друг друга по нику, как по @имени в Telegram.")} />
+              <NickPicker state={{ ...app, settings: { ...app.settings, name: name.trim() || app.settings.name } }} src="join" later={_t("Вступить без ника")} onLater={join} act={(x) => _t("Вступить как @{0}", x)}
+                before={() => { if (!ok) setErr(_t("Напиши имя, хотя бы две буквы.")); return ok; }} onTaken={join} />
+              <p className="nkt-note">{_t("Без ника можно читать и писать, но не звонить.")}</p>
+            </> : <button type="button" className="pri-btn big-btn" disabled={busy} onClick={join}>{_t("Вступить в круг")}</button>}
             </>}
             <button type="button" className="link-btn" onClick={() => { setCode(''); try { sessionStorage.removeItem('lm.invite'); } catch { /* */ } }}>{_t("Нет, создать свой")}</button>
           </>

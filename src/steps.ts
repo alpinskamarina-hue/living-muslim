@@ -208,7 +208,7 @@ export interface NudgeStats { phones: number; steps: Partial<Record<Step, { of: 
 export const nudgeStats = (days: number) => rpc<NudgeStats | null>('lm_nudge_stats', { p_days: days });
 
 /** «Ник для Круга»: how many phones were offered a nick and took one, by place (owner only; supabase/usage.sql, section 'nick'). */
-export const NICK_PLACES: [string, string][] = [['onb', 'в знакомстве'], ['circle', 'при входе в Круг'], ['nudge', 'после напоминания'], ['line', 'перед постом, кругом, личкой']];
+export const NICK_PLACES: [string, string][] = [['onb', 'в знакомстве'], ['circle', 'при входе в Круг'], ['nudge', 'после напоминания'], ['line', 'перед постом, кругом, личкой'], ['call', 'когда хотел позвонить'], ['room', 'перед разговором в круге'], ['join', 'при вступлении в круг'], ['ai', 'у помощника']];
 export const nickPlaces = (days: number) => sectionActs('nick', days);
 /** Phones per action of one section of the counter (owner only). */
 export async function sectionActs(sec: string, days: number): Promise<Record<string, number> | null> {
