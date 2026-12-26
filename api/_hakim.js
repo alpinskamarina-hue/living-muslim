@@ -100,6 +100,8 @@ export const SQL_FNS = {
   ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', khadija: 'lm_kh_state', 'halal-hist': 'lm_halal_hist_list',
   halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', 'post-social': 'lm_soc_open', 'post-parts': 'lm_upost_file_open', 'video-storage': 'lm_media_open', 'nikah-app': 'lm_nikah_rooms', 'store-pay': 'lm_store_mine',
   // 24.12: сёстры тоже находятся по нику (#428).
+  // 26.12: письма 2-й и 7-й день и пятница, общий сторис, напоминания в Telegram, честная аналитика (#447–#453).
+  'mail-letters': 'lm_mail_friday', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3',
   'sisters-visible': 'lm_opened_notice', 'chat-long-voice-pins': 'lm_chat_pins',
   // 21.12: руки, связи, журнал запусков и доверие помощников Штаба (#371–#376).
   'safir-groups': 'lm_safir_grp_state', 'team-hands': 'lm_team_hands', 'team-links': 'lm_bashir_week', 'team-runs': 'lm_runs_get', 'team-trust': 'lm_team_acts_recent',
@@ -135,6 +137,7 @@ export const CHECKS = {
   db: { name: 'База Supabase', who: 'круги, чаты, вход, аналитика, сохранение почты', todo: 'Supabase → Logs; не превышен ли бесплатный лимит; не на паузе ли проект.' },
   auth: { name: 'Вход (Supabase Auth)', who: 'новые люди не могут войти', todo: 'Supabase → Auth → Logs; капча Turnstile; Brevo SMTP.' },
   ai: { name: 'Помощник ИИ (Claude)', who: 'Марьям и Юсуф, книги, фото еды, перевод', todo: 'Ключ ANTHROPIC_API_KEY в Vercel и баланс в Anthropic Console.' },
+  api: { name: 'Код помощников на сервере', who: 'Марьям, Юсуф, Хадиджа и чаты Штаба молчат; фото еды, перевод, голосовые', todo: 'Vercel → Logs: ошибка загрузки функции из заметки (часто опечатка в api/ после последней выкладки); вернуть прошлую выкладку или исправить.' },
   mail: { name: 'Письма (Brevo)', who: 'коды входа по почте, письма инвесторам', todo: 'Brevo → Transactional → Logs (что ушло и что нет); план и лимит писем. Ключ в Vercel ограничен правом «Transactional email», поэтому /v3/account даёт 403 — это норма.' },
   owner_push: { name: 'Пуши команды тебе', who: 'срочное и сводки Хадиджи, ответы на задачи', todo: 'Открой Штаб на своём телефоне и нажми «Включить пуши здесь» (на iPhone — из установленного приложения).' },
   push: { name: 'Пуш-уведомления', who: 'напоминания о намазе и сообщения кругов', todo: 'VAPID-ключи в Vercel.' },
@@ -162,7 +165,7 @@ const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
 const SECURITY = new Set(['captcha', 'domain', 'dns']);
 const SLOW_MS = 3000;
 // Outside services: their speed is not a problem of the site.
-const NOT_SPEED = new Set(['ai', 'mail', 'tg', 'maps', 'captcha', 'ga', 'posthog', 'yt', 'deploy', 'domain', 'dns', 'owner_push']);
+const NOT_SPEED = new Set(['ai', 'api', 'mail', 'tg', 'maps', 'captcha', 'ga', 'posthog', 'yt', 'deploy', 'domain', 'dns', 'owner_push']);
 
 // ===== small helpers =====
 
@@ -243,6 +246,20 @@ async function checkAi() {
     const ms = Date.now() - t0;
     return r.ok ? { ok: true, ms, note: '' } : { ok: false, ms, note: r.status === 401 ? 'ключ не принят' : `Claude ответил ${r.status}` };
   } catch (e) { return { ok: false, ms: Date.now() - t0, note: `Claude не ответил: ${String(e?.message || e).slice(0, 60)}` }; }
+}
+
+// 25–26.12.2026: a typo in api/_tools.js kept /api/ask from loading for 9 hours, and checkAi was green, because it asks
+// Claude and not our own function. A GET is free: a living function answers 405 at once, a broken one answers 5xx.
+const API_FNS = ['ask', 'food-photo', 'remember', 'transcribe', 'translate', 'khutba', 'circle-ai'];
+async function checkApi() {
+  const t0 = Date.now();
+  const bad = (await Promise.all(API_FNS.map(async (f) => {
+    try {
+      const r = await fetch(`${SITE}/api/${f}`, { headers: { 'user-agent': 'LivingMuslim-Hakim/1.0 (health check)' }, signal: AbortSignal.timeout(12000) });
+      return r.status >= 500 || r.status === 404 ? `/api/${f}: ответ ${r.status}` : '';
+    } catch (e) { return `/api/${f}: ${e?.name === 'TimeoutError' ? 'не ответил за 12 с' : 'не открылся'}`; }
+  }))).filter(Boolean);
+  return { ok: !bad.length, ms: Date.now() - t0, note: bad.join(', ') };
 }
 
 // Rules for every check below, so Hakim never cries wolf:
@@ -426,7 +443,7 @@ async function checkOwnerPush(secret) {
 /** All checks of one round: [{k, ok, ms, note}]. Service pages are 'pg:<k>'. */
 export async function runChecks(secret, oidc) {
   const pages = SERVICES.filter((s) => s.path && s.k !== 'landing' && s.k !== 'app');
-  const EXTRA = [['tg', checkTg], ['maps', checkMaps], ['captcha', checkCaptcha], ['ga', () => checkGa(oidc)], ['posthog', () => timed(phCheck)], ['yt', checkYt], ['sitemap', checkSitemap], ['deploy', checkDeploy], ['domain', checkDomain], ['dns', checkDns]];
+  const EXTRA = [['api', checkApi], ['tg', checkTg], ['maps', checkMaps], ['captcha', checkCaptcha], ['ga', () => checkGa(oidc)], ['posthog', () => timed(phCheck)], ['yt', checkYt], ['sitemap', checkSitemap], ['deploy', checkDeploy], ['domain', checkDomain], ['dns', checkDns]];
   const extraP = Promise.all(EXTRA.map(([, f]) => f()));
   const [site, app, auth, ai, mail, ...pg] = await Promise.all([
     probe(`${SITE}/`, { expect: 'Living Muslim' }),
@@ -659,8 +676,8 @@ export async function registryGaps() {
     gh('contents/supabase').catch(() => null),
   ]);
   const known = new Set(SERVICES.filter((s) => s.path).map((s) => s.path.split('/')[1] || ''));
-  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the second address of /namaz, the other documents.
-  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'how-to-pray', 'privacy', 'rules', 'contacts'].forEach((x) => known.add(x));
+  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents.
+  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts'].forEach((x) => known.add(x));
   const pages = new Set();
   for (const r of vj?.rewrites || []) {
     const seg = String(r.source || '').split('/')[1]?.replace(/[:(].*$/, '') || '';
