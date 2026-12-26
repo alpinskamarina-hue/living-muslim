@@ -13,7 +13,6 @@ import {
   useMine2, refreshMine2, nikahPic, nikahConsent, nikahNear, nikahLike, nikahLikeAnswer, nikahLikes, nikahHide, nikahReport,
   type NkMine2, type NkOpen, type NkNear, type NkLikeIn, type NkLikeOut, type Opt,
 } from '../nikahOpen';
-import { nikahHelpAct } from '../nikahApp';
 import { CountryField, RELS } from './Nikah';
 import { Arch } from './NikahArch';
 
@@ -73,8 +72,6 @@ export function NikahWizard({ mine, onDone }: { mine: NkMine | null; onDone: () 
   const [err, setErr] = useState('');
   // 18+ and consent (06.12.2026, legal docs): a new profile needs the tick; an existing one already agreed.
   const [ok18, setOk18] = useState(Boolean(mine));
-  // A new profile: a separate yes to a person of the team, by choice (supabase/nikah-desk2.sql); later it is a switch in «Мой никах».
-  const [team, setTeam] = useState(false);
   useEffect(() => { void nikahPeople().then(setPeople); }, []);
   const sw = selfWali ?? m2?.self_wali ?? false;
   const op = open ?? m2?.open ?? true;
@@ -104,7 +101,6 @@ export function NikahWizard({ mine, onDone }: { mine: NkMine | null; onDone: () 
     };
     const r = await meRpc<string>('lm_nikah_save', { p }).catch(() => 'error');
     if (r === 'ok' && pic !== undefined) await nikahPic(pic?.full ?? null, pic?.blur ?? null);
-    if (r === 'ok' && !mine && team) await nikahHelpAct('team');
     setBusy(false);
     if (r !== 'ok') { setErr(_t("Не удалось сохранить. Проверь интернет и попробуй ещё раз.")); return; }
     track('nikah', mine ? 'profile_edit' : 'profile_new');
@@ -243,12 +239,6 @@ export function NikahWizard({ mine, onDone }: { mine: NkMine | null; onDone: () 
           <label className="nko-ok18">
             <input type="checkbox" checked={ok18} onChange={(e) => setOk18(e.target.checked)} />
             <span>{_t("Мне есть 18 лет. Я согласен(на), чтобы анкету видели люди, которых я выбрал, и понимаю, что она говорит о моей вере.")} <a href="/terms#nikah" target="_blank" rel="noopener">{_t("Условия никаха")}</a> · <a href="/rules" target="_blank" rel="noopener">{_t("Правила")}</a></span>
-          </label>
-        )}
-        {step === 4 && !mine && (
-          <label className="nko-ok18">
-            <input type="checkbox" checked={team} onChange={(e) => setTeam(e.target.checked)} />
-            <span>{_t("По желанию: пусть сотрудник команды Никаха может прочитать анкету, в том числе из-за пределов ЕС, и помочь, если она застрянет. Имя, контакты и переписку он не видит.")}</span>
           </label>
         )}
         {err && <div className="warn">{err}</div>}

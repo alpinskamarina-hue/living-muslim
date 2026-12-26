@@ -60,7 +60,7 @@ export function NkProfile({ no, onBack, onChange, ask }: { no: number; onBack: (
     <div className="dsk-col dsk-prof">
       <div className="dsk-ph">{back}<h2>{nkName(p)}</h2><i className={`dsk-tag ${tag[1]}`}>{tag[0]}</i></div>
       <p className="tiny">П-{p.no} · {p.line}</p>
-      {p.lock && <section className="dsk-card gold"><h3>Анкета закрыта</h3><p>Человек ещё не согласился, что анкету читает команда Никаха. Юсуф и Марьям спросят об этом в приложении. До этого видно только, на каком она шаге.</p></section>}
+      {p.lock && <section className="dsk-card gold"><h3>Анкета закрыта</h3><p>Прочитать её может только Ильгиз. Здесь видно, на каком она шаге, и можно отправить напоминание.</p></section>}
       <div className="dsk-2">
         {d && <section className="dsk-card">
           {p.pic ? <figure className="dsk-ppic"><img src={p.pic} alt="Фото анкеты" /><figcaption>{p.photo === 'open' ? 'Фото видно всем: так выбрал человек' : 'Фото размыто: так выбрал человек'}</figcaption></figure> : <p className="tiny">Без фото.</p>}

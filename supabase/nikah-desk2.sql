@@ -21,13 +21,15 @@ revoke all on function public._lm_nk_num() from public, anon, authenticated;
 drop trigger if exists nk_num on public.nikah_profiles;
 create trigger nk_num after insert on public.nikah_profiles for each row execute function public._lm_nk_num();
 
--- The person agreed that a member of the Nikah team may read the profile. Without it only the owner opens it.
+-- team_ok: not used since 26.12.2026 (the team does not read profiles at all, _lm_nk_lock).
 -- pair_off: «не подсказывать подходящих».
 create table if not exists public.nk_prefs (
   uid uuid primary key references public.users(uid) on delete cascade,
   team_ok timestamptz,
   pair_off boolean not null default false
 );
+-- Марьям told the team about this profile.
+alter table public.nk_nums add column if not exists told timestamptz;
 
 -- Reminders that were sent.
 create table if not exists public.nk_helps (
@@ -198,8 +200,10 @@ end $$;
 
 -- ===== the list and an open profile =====
 
+-- Only the owner reads a profile. A person of the team sees that it exists and on what step it is (Ильгиз 26.12.2026:
+-- «она пускай будет, но внутри она не может читать»), whatever the person of the profile agreed to.
 create or replace function public._lm_nk_lock(u uuid) returns boolean language sql stable security definer set search_path = public as $$
-  select not _lm_is_admin() and not exists (select 1 from nk_prefs x where x.uid = u and x.team_ok is not null);
+  select not _lm_is_admin();
 $$;
 create or replace function public._lm_nk_row(p nikah_profiles, p_s jsonb) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('no', (select no from nk_nums where uid = p.uid), 'g', p.gender, 'age', left(p.data->>'age', 3), 'country', p.data->>'country',
@@ -407,6 +411,11 @@ begin
       (select coalesce(jsonb_agg(_lm_nk_row(p, _lm_nk_state(p)) || jsonb_build_object('help', _lm_nk_text(p, _lm_nk_state(p)->>'k', false)) order by p.updated), '[]'::jsonb)
         from _lm_nk_due() d join nk_nums n on n.no = d join nikah_profiles p on p.uid = n.uid) else '[]'::jsonb end,
     'quests', (select count(*) from nk_quests q where q.st = 'wait' and _lm_nk_q_may(q.kind)),
+    -- what Марьям writes: new profiles of three days, then who is stuck
+    'notes', (select coalesce(jsonb_agg(x.r order by x.fresh desc, x.at desc), '[]'::jsonb) from (
+      select _lm_nk_row(p, s.s) || jsonb_build_object('fresh', p.created > now() - interval '3 days') r, p.created > now() - interval '3 days' fresh, p.created at
+      from nikah_profiles p cross join lateral (select _lm_nk_state(p) s) s
+      where p.active and (p.created > now() - interval '3 days' or s.s->>'k' is not null) order by 2 desc, 3 desc limit 8) x),
     'remind', _lm_nk_who('remind'));
 end $$;
 
@@ -552,7 +561,7 @@ begin
   end if;
   return jsonb_build_object('pair', pr,
     'off', coalesce((select pair_off from nk_prefs where uid = p_uid), false), 'on', _lm_nk_who('pair') <> 'off',
-    'team', me.uid is null or exists (select 1 from nk_prefs where uid = p_uid and team_ok is not null),
+    'team', true, -- the older app asks for a consent when this is false; nobody is asked now
     'wards', (select coalesce(jsonb_agg(jsonb_build_object('name', split_part(trim(u.name), ' ', 1), 'm', k.fm, 'age', m.data->>'age', 'country', m.data->>'country', 'city', m.data->>'city')), '[]'::jsonb)
       from nikah_profiles f join nk_pairs k on k.f_uid = f.uid and k.st = 'told' join nikah_profiles m on m.uid = k.m_uid join users u on u.uid = f.uid
       where f.wali = p_uid and f.wali_ok and not f.self_wali and _lm_nk_listed(m)),
@@ -624,6 +633,20 @@ begin
   return n;
 end $$;
 
+-- Once an hour, 9:00 to 20:59 in Amsterdam: checked profiles Марьям has not told the team about yet; they are marked as told.
+create or replace function public.lm_nk_fresh(p_secret text) returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare l jsonb; m jsonb;
+begin
+  if not _lm_secret_ok(p_secret) then return null; end if;
+  if extract(hour from now() at time zone 'Europe/Amsterdam') not between 9 and 20 then return null; end if;
+  select jsonb_agg(t.email) into m from lm_team t where t.active and t.role <> 'super' and (t.until is null or t.until > now()) and t.perms->>'nikahdesk' = 'do';
+  if m is null then return null; end if;
+  with x as (update nk_nums n set told = now() from nikah_profiles p where p.uid = n.uid and n.told is null and p.mh_ok and p.active returning n.no, p.gender g, left(p.data->>'age', 3) age)
+  select jsonb_agg(jsonb_build_object('no', x.no, 'g', x.g, 'age', x.age) order by x.no) into l from x;
+  return case when l is null then null else jsonb_build_object('members', m, 'list', l) end;
+end $$;
+
 -- 9:00: how much waits for each person of the team.
 create or replace function public.lm_nk_morning(p_secret text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -645,13 +668,13 @@ begin
       '_lm_nk_who', '_lm_nk_may', '_lm_nk_deskon', '_lm_nk_own', '_lm_nk_days', '_lm_nk_ru', '_lm_nk_state', '_lm_nk_text', '_lm_nk_send', '_lm_nk_lock', '_lm_nk_row', '_lm_nk_by_no', '_lm_nk_due',
       '_lm_nk_q_may', '_lm_nk_answer', '_lm_nk_num0', '_lm_nk_match', '_lm_nk_pairable', '_lm_nk_awake', '_lm_nk_find', '_lm_nk_pair_like',
       'lm_nk_list', 'lm_nk_open', 'lm_nk_remind', 'lm_nk_remind_all', 'lm_nk_return', 'lm_nk_undo', 'lm_nk_quests', 'lm_nk_answer', 'lm_nk_day', 'lm_nk_report',
-      'lm_nikah_ask', 'lm_nikah_help', 'lm_nikah_help_act', 'lm_nk_round', 'lm_nk_quest_put', 'lm_nk_morning') loop
+      'lm_nikah_ask', 'lm_nikah_help', 'lm_nikah_help_act', 'lm_nk_round', 'lm_nk_quest_put', 'lm_nk_fresh', 'lm_nk_morning') loop
     execute format('revoke all on function %s from public, anon, authenticated', s);
   end loop;
 end $$;
 grant execute on function public.lm_nk_list(), public.lm_nk_open(bigint), public.lm_nk_remind(bigint, text), public.lm_nk_remind_all(), public.lm_nk_return(bigint, text), public.lm_nk_undo(bigint),
   public.lm_nk_quests(), public.lm_nk_answer(bigint, text), public.lm_nk_day(), public.lm_nk_report(int) to authenticated;
 grant execute on function public.lm_nikah_ask(uuid, text, text, text), public.lm_nikah_help(uuid, text), public.lm_nikah_help_act(uuid, text, text, bigint),
-  public.lm_nk_round(text, boolean), public.lm_nk_quest_put(text, jsonb), public.lm_nk_morning(text) to anon, authenticated;
+  public.lm_nk_round(text, boolean), public.lm_nk_quest_put(text, jsonb), public.lm_nk_fresh(text), public.lm_nk_morning(text) to anon, authenticated;
 
 select 'nikah-desk2 ready' as status, (select count(*) from public.nikah_profiles) as profiles;

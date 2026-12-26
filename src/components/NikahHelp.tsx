@@ -53,22 +53,6 @@ export function WardPairs({ help }: { help: NkHelp | null }) {
   ))}</>;
 }
 
-/** Her or his own yes to a person of the team; asked once, later in «Мой никах». */
-export function TeamConsent({ help, reload }: { help: NkHelp | null; reload: () => void }) {
-  const [hid, setHid] = useState(() => { try { return localStorage.getItem('lm.nkTeam') === 'no'; } catch { return false; } });
-  if (!help || help.team || hid) return null;
-  return (
-    <div className="la-card nk-ask">
-      <small>{_t("ПОМОЩЬ КОМАНДЫ НИКАХА")}</small>
-      <p>{_t("Если анкета застрянет, сотрудник команды Никаха поможет. Для этого ему нужно её прочитать, в том числе из-за пределов ЕС. Имя, контакты, вали и переписку он не видит. Согласие по желанию, отменить можно в «Мой никах».")}</p>
-      <div className="nko-two">
-        <button type="button" className="la-pri sm" onClick={async () => { await nikahHelpAct('team'); reload(); }}>{_t("Согласен(на)")}</button>
-        <button type="button" className="nko-gh" onClick={() => { try { localStorage.setItem('lm.nkTeam', 'no'); } catch { /* */ } setHid(true); }}>{_t("Не нужно")}</button>
-      </div>
-    </div>
-  );
-}
-
 const ASK_ERR = (): Record<string, string> => ({ empty: _t("Напиши вопрос чуть подробнее."), limit: _t("Можно 3 вопроса в день. Спроси завтра."), auth: _t("Войди в аккаунт и попробуй ещё раз.") });
 
 export function AskTeam({ help, reload }: { help: NkHelp | null; reload: () => void }) {

@@ -149,9 +149,10 @@ begin
     'items', (select coalesce(jsonb_agg(x.v order by x.id desc), '[]'::jsonb) from (
       select i.id, jsonb_build_object('id', i.id, 'src', i.src, 'label', i.label, 'did', i.did, 'propose', i.propose, 'created', i.created,
         'g', coalesce(i.ctx->>'g', (select p.gender from nikah_profiles p where p.uid = i.who)), 'age', i.ctx#>>'{data,age}', 'country', i.ctx#>>'{data,country}',
-        't', _lm_nk_clean(left(coalesce(i.ctx->>'t', ''), 600), i.ctx->>'name'), 'reason', _lm_nk_clean(i.ctx->>'reason', i.ctx->>'name'),
+        -- the text and the photo of a profile are only for the owner (Ильгиз 26.12.2026); she decides by the note of Мухтасиб
+        't', case when _lm_is_admin() then _lm_nk_clean(left(coalesce(i.ctx->>'t', ''), 600), i.ctx->>'name') else '' end, 'reason', _lm_nk_clean(i.ctx->>'reason', i.ctx->>'name'),
         'note', _lm_nk_clean(i.note, i.ctx->>'name'), 'fix', _lm_nk_clean(i.fix, i.ctx->>'name'),
-        'pic', (select p.pic_blur from nikah_profiles p where p.uid = i.who)) v
+        'pic', case when _lm_is_admin() then (select p.pic_blur from nikah_profiles p where p.uid = i.who) end) v
       from mh_items i where i.status = 'wait' and i.src in ('nikah', 'nikah_rep') and not _lm_nk_own(i) order by i.id desc limit 60) x));
 end $$;
 revoke all on function public.lm_nk_desk_state() from public, anon;

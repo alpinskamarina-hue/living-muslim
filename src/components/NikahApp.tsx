@@ -10,7 +10,7 @@ import { Facts, NkCheck, WaliLink } from './Nikah';
 import { COUNTRIES } from '../places';
 import { Checklist, Istikhara, Questions, ReadyTest } from './NikahSvc';
 import { ShareBox } from './NikahShare';
-import { AskTeam, PairCard, TeamConsent, WardPairs } from './NikahHelp';
+import { AskTeam, PairCard, WardPairs } from './NikahHelp';
 import { saveFull } from '../nikahShare';
 import {
   ROOM_QS, Q_N, STAGES, TIPS, ago, roomDay, stageIdx, useNikahAppReady,
@@ -203,7 +203,6 @@ function TodayTab({ help, reload, me, mine, m2, today, g, top, onCards, onRooms,
         <button type="button" className="la-card nk-row" onClick={onCards}><b>{g === 'm' ? _t("Анкеты сестёр рядом") : _t("Анкеты братьев рядом")}</b><small>{today && today.left >= 0 ? _tj("Сегодня осталось {0} из 10 новых", today.left) : _t("Без лимита")}</small><i>›</i></button>
       )}
       {me.wards.some((w) => w.ok) && <button type="button" className="la-card nk-row" onClick={onWali}><b>{_t("Я вали")}</b><small>{_t("Кто интересуется подопечной, комнаты, встреча семей")}</small><i>›</i></button>}
-      <TeamConsent help={help} reload={reload} />
       <AskTeam help={help} reload={reload} />
       <div className="la-card nk-tip"><small>{_t("СОВЕТ ДНЯ")}</small><p>{tip}</p></div>
     </>
@@ -640,7 +639,6 @@ function MyTab({ help, reload, me, mine, m2, today, g, top, paid, onEdit, onView
         {!(m2?.self_wali) && !mine.wali_ok && <div className="nk nk-wl"><p className="tiny">{mine.wali ? _tj("Вали: {0} · ждём подтверждения", mine.wali_name) : _t("Вали ещё не выбран.")}</p><WaliLink /></div>}
         {mine.wali_ok && <p className="tiny">{_tj("Вали: {0}{1} ✓", mine.wali_name, mine.wali_rel ? `, ${mine.wali_rel}` : '')}</p>}
         {help?.on && <label className="nk-tog"><span><b>{_t("Подсказывать подходящие анкеты")}</b><small>{_tj("{0} сообщит, когда многое совпало", nikahAiName(g))}</small></span><input type="checkbox" checked={!help.off} onChange={async (e) => { await nikahHelpAct(e.target.checked ? 'on' : 'off'); reload(); }} /></label>}
-        {help && <label className="nk-tog"><span><b>{_t("Помощь команды Никаха")}</b><small>{_t("сотрудник может прочитать анкету, в том числе из-за пределов ЕС; без имени, контактов и переписки")}</small></span><input type="checkbox" checked={help.team} onChange={async (e) => { await nikahHelpAct(e.target.checked ? 'team' : 'team_no'); reload(); }} /></label>}
         {paid && <div className="nk-rowb"><span><b>{_t("Поднять анкету")}</b><small>{boost || _t("на сутки первой в списках")}</small></span><button type="button" className="nko-gh" onClick={doBoost}>{_t("Поднять")}</button></div>}
       </div>
       <ShareBox mine={mine} m2={m2} fresh={fresh} onNear={onCards} onClose={() => setFresh(false)} />

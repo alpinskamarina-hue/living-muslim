@@ -137,8 +137,8 @@ export interface NkPairM { n: number; of: number; hits: string[] }
 export interface NkHelp {
   /** A sister: a fitting profile nobody told him about; a brother: the one who pressed «Интересен» after it. */
   pair: { id: number; m: NkPairM; card: NkCard2 } | null;
-  /** off: this person switched suggestions off; on: they work at all; team: agreed that the team may read the profile. */
-  off: boolean; on: boolean; team: boolean;
+  /** off: this person switched suggestions off; on: they work at all. */
+  off: boolean; on: boolean;
   wards: { name: string; m: NkPairM; age: string | null; country: string | null; city: string | null }[];
   quests: { id: number; t: string; st: 'wait' | 'done' | 'skip'; ans: string; at: string | null; seen: boolean; created: string }[];
 }

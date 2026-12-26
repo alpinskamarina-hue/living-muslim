@@ -59,19 +59,19 @@ const O = 'owner@t.dev', K = 'karina@t.dev', M = 'mod@t.dev', S = 'sek';
 
     // the list and an open profile
     let l = await as(K, 'lm_nk_list'); let a = l.list.find((x) => x.no === A.no);
-    ok(l.total === 2 && l.desk === true && a.st === 'wali' && a.k === 'wali' && a.due && /ждёт вали 6 дней/.test(a.line) && a.lock && a.city === null, 'the list: she waits for her wali, stuck; before her consent no city');
+    ok(l.total === 2 && l.desk === true && a.st === 'wali' && a.k === 'wali' && a.due && /ждёт вали 6 дней/.test(a.line) && a.lock && a.city === null, 'the list: she waits for her wali, stuck; no city');
     let p = await as(K, 'lm_nk_open', { p_no: A.no });
-    ok(p.lock && !p.data && !p.about && !p.pic && /подтверждение вали/.test(p.help), 'without the consent of the person the profile does not open to the team, a reminder may go');
+    ok(p.lock && !p.data && !p.about && !p.pic && /подтверждение вали/.test(p.help), 'the profile does not open to the team, a reminder may go');
     ok(Number(await one(`select count(*) from lm_team_log where what = 'открыта анкета' and actor = $1`, [K])) === 0, 'and nothing was opened');
     p = await as(O, 'lm_nk_open', { p_no: A.no });
     ok(p.data.madhab === 'hanafi' && p.pic === 'data:BLURPIC' && p.wali === 'wait', 'the owner opens it, the photo is blurred');
-    ok(await ph(A, 'lm_nikah_help_act', { p_act: 'team' }) === true && await ph(T, 'lm_nikah_help_act', { p_act: 'team' }) === true, 'they agreed that the team may read');
-    p = await as(K, 'lm_nk_open', { p_no: A.no }); const js = JSON.stringify(p);
-    ok(!p.lock && p.data.city === 'Берлин' && p.pic === 'data:BLURPIC' && /\[контакт\]/.test(p.about) && /\[телефон\]/.test(p.about), 'now she opens it');
-    ok(!/Амина|amina|FULLPIC|3161|Ибрагим/.test(js) && !js.includes(A.uid) && !js.includes(wali.uid), 'no name, nick, phone, clear photo, wali or uid');
-    ok((await as(K, 'lm_nk_open', { p_no: T.no })).pic === 'data:FULLPIC', 'an open photo is seen as he chose');
-    await as(K, 'lm_nk_open', { p_no: A.no });
-    ok(Number(await one(`select count(*) from lm_team_log where what = 'открыта анкета' and actor = $1`, [K])) === 2, 'every opening is in the journal (once in 10 minutes)');
+    ok(await ph(A, 'lm_nikah_help_act', { p_act: 'team' }) === true && await ph(T, 'lm_nikah_help_act', { p_act: 'team' }) === true, 'the older app can still say yes');
+    p = await as(K, 'lm_nk_open', { p_no: A.no }); const t1 = await as(K, 'lm_nk_open', { p_no: T.no });
+    ok([p, t1].every((x) => x.lock && !x.data && !x.about && !x.pic && !x.checks && !('likes_in' in x) && x.city === null), 'even then she never reads it (Ильгиз 26.12): only the owner does');
+    const js = JSON.stringify(await as(O, 'lm_nk_open', { p_no: A.no })); await as(O, 'lm_nk_open', { p_no: A.no });
+    ok(/\[контакт\]/.test(js) && /\[телефон\]/.test(js) && !/Амина|amina|FULLPIC|3161|Ибрагим/.test(js) && !js.includes(A.uid) && !js.includes(wali.uid), 'no name, nick, phone, clear photo, wali or uid');
+    ok((await as(O, 'lm_nk_open', { p_no: T.no })).pic === 'data:FULLPIC', 'an open photo is seen as he chose');
+    ok(Number(await one(`select count(*) from lm_team_log where what = 'открыта анкета' and actor = $1`, [O])) === 2 && Number(await one(`select count(*) from lm_team_log where what = 'открыта анкета' and actor = $1`, [K])) === 0, 'every opening is in the journal (once in 10 minutes)');
     ok((await as(K, 'lm_nk_open', { p_no: 999999 })).error === 'gone', 'a wrong number');
 
     // reminders
@@ -89,12 +89,17 @@ const O = 'owner@t.dev', K = 'karina@t.dev', M = 'mod@t.dev', S = 'sek';
     // «Вернуть на правку» and «Отменить»
     await q('update nikah_profiles set wali_ok = true where uid = $1', [A.uid]);
     ok((await as(K, 'lm_nk_return', { p_no: A.no, p_note: '' })).error === 'empty', 'a return needs words');
-    ok((await as(K, 'lm_nk_return', { p_no: A.no, p_note: 'Убери контакты из текста.' })).ok, 'she returns it for a fix');
+    ok((await as(K, 'lm_nk_return', { p_no: A.no, p_note: 'Убери контакты.' })).error === 'lock', 'what she cannot read she does not return');
+    const vA = await one(`select _lm_nk_ver(p) from nikah_profiles p where uid = $1`, [A.uid]);
+    const cA = Number(await one(`insert into mh_items(src, ref, who, label, sev, status, note, propose, ctx) values ('nikah', $1, $2, 'other', 'wait', 'wait', 'Контакты в тексте?', 'fix', '{"g":"f","who":"desk","t":"Я Амина, люблю книги","name":"Амина"}') returning id`, [vA, A.uid]));
+    const its = [(await as(K, 'lm_nk_desk_state')).items.find((x) => x.id === cA), (await as(O, 'lm_nk_desk_state')).items.find((x) => x.id === cA)];
+    ok(its[0].t === '' && its[0].pic === null && its[0].note && /книги/.test(its[1].t), 'a doubt: she sees the note of Мухтасиб, not the text or the photo');
+    ok((await as(K, 'lm_nk_desk_decide', { p_id: cA, p_act: 'fix', p_note: 'Убери контакты из текста.' })).ok, 'she returns it for a fix by his note');
     let r = (await q('select mh_ok, mh_hold, active from nikah_profiles where uid = $1', [A.uid]))[0];
     ok(!r.mh_ok && r.mh_hold && !r.active, 'the profile is not shown');
     ok((await ph(A, 'lm_nikah_mine2')).mh === 'hold' && (await ph(A, 'lm_nikah_mine2')).mh_fix === 'Убери контакты из текста.', 'the person sees what to change');
-    let rep = await as(O, 'lm_nk_report'); let row = rep.log.find((x) => x.what === 'анкета возвращена на правку');
-    ok(row.who === 'Карина' && row.undo && rep.opened.find((x) => x.name === 'Карина').n === 2 && rep.funnel.made === 2 && rep.desk[0].email === K, 'the report: what she decided, how many she opened');
+    let rep = await as(O, 'lm_nk_report'); let row = rep.log.find((x) => x.item === cA);
+    ok(row.who === 'Карина' && row.undo && rep.funnel.made === 2 && rep.desk[0].email === K, 'the report: what she decided');
     ok((await as(K, 'lm_nk_undo', { p_id: row.item })) === null && (await as(O, 'lm_nk_undo', { p_id: row.item })).ok, 'the owner cancels it');
     r = (await q('select mh_ok, mh_hold, active from nikah_profiles where uid = $1', [A.uid]))[0];
     ok(r.mh_ok && !r.mh_hold && r.active && (await as(O, 'lm_nk_undo', { p_id: row.item })).error === 'gone', 'shown again, once');
@@ -104,7 +109,7 @@ const O = 'owner@t.dev', K = 'karina@t.dev', M = 'mod@t.dev', S = 'sek';
     const i1 = await mk(N, { who: 'me' });
     ok((await as(K, 'lm_nk_desk_state')).items.every((x) => x.id !== i1) && (await as(K, 'lm_nk_desk_decide', { p_id: i1, p_act: 'ok' })).error === 'own', '«Ко мне»: the case is not on her desk');
     ok((await as(K, 'lm_nk_list')).list.find((x) => x.no === N.no).st === 'own', 'in the list: решает Ильгиз');
-    await ph(N, 'lm_nikah_help_act', { p_act: 'team' }); ok((await as(K, 'lm_nk_return', { p_no: N.no, p_note: 'x' })).error === 'own', 'and she cannot return it');
+    await ph(N, 'lm_nikah_help_act', { p_act: 'team' }); ok((await as(K, 'lm_nk_return', { p_no: N.no, p_note: 'x' })).error === 'lock', 'and she cannot return it');
     await q(`update mh_items set ctx = ctx || '{"who":"desk"}' where id = $1`, [i1]);
     ok((await as(K, 'lm_nk_day')).nos[i1] === N.no && (await as(K, 'lm_nk_desk_decide', { p_id: i1, p_act: 'ok' })).ok, '«С Кариной»: she approves');
     ok((await as(O, 'lm_nk_undo', { p_id: i1 })).ok && (await one('select mh_ok from nikah_profiles where uid = $1', [N.uid])) === false && (await as(K, 'lm_nk_desk_state')).items.every((x) => x.id !== i1), 'cancelled: hidden again and back to the owner');
@@ -180,6 +185,13 @@ const O = 'owner@t.dev', K = 'karina@t.dev', M = 'mod@t.dev', S = 'sek';
     ok(!('ans_by' in h.quests[0]) && !JSON.stringify(h).includes(K), 'who answered is not told');
     const mo = await call('anon', {}, 'lm_nk_morning', { p_secret: S }); ok(Array.isArray(mo) && mo.length === 0, 'the morning: nothing waits for her, no push');
     await q(`insert into nk_quests(uid, body, kind) values ($1, 'вопрос', 'app')`, [A.uid]); ok((await call('anon', {}, 'lm_nk_morning', { p_secret: S }))[0].quests === 1, 'one question: a push at 9:00');
+
+    // Марьям writes to her: new profiles, who is stuck
+    await q(`update nikah_profiles set created = now() - interval '1 day' where uid = $1`, [T.uid]); d = await as(K, 'lm_nk_day');
+    ok(d.notes[0]?.fresh && d.notes.some((x) => x.fresh && x.no === T.no) && d.notes.every((x) => x.lock && x.city === null) && !/Тимур|Амина/.test(JSON.stringify(d.notes)), 'the notes: the new one first, no names or cities');
+    const hr = Number(await one(`select extract(hour from now() at time zone 'Europe/Amsterdam')`)); await q('update nk_nums set told = null');
+    const f1 = await call('anon', {}, 'lm_nk_fresh', { p_secret: S }), f2 = await call('anon', {}, 'lm_nk_fresh', { p_secret: S });
+    ok(hr >= 9 && hr <= 20 ? f1.members[0] === K && f1.list.length >= 1 && f1.list.every((x) => x.no && x.g) : f1 === null, 'the push about new profiles, only in the day'); ok(f2 === null, 'and only once');
 
     // off
     await q('update lm_team set active = false where email = $1', [K]);

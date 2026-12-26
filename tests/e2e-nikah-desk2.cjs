@@ -67,21 +67,20 @@ const DESK = { width: 1360, height: 900 }, PHONE = { width: 390, height: 844 };
     // Карина
     const k = await open(K, DESK, '/hq?v=nikah');
     await k.locator('.dsk-seg button', { hasText: 'Анкеты' }).waitFor(); ok(await k.locator('text=Анкета № ').count() === 1, 'the push opens «Никах», the case is there');
-    ok(await k.locator('.dsk-prow').count() === 2, 'two reminders are ready: the wali, the fix'); await shot(k, 'k1-day'); await wide(k, 'Сегодня');
-    await k.locator('button', { hasText: 'Открыть анкету' }).click(); await k.locator('.dsk-prof').waitFor(); await wait(400);
-    ok(await k.locator('.dsk-prof', { hasText: 'Нужно решение' }).count() === 1 && await k.locator('.dsk-chk .y', { hasText: 'один человек' }).count() === 1, 'the case opens as a whole profile'); await shot(k, 'k2-case');
-    await k.locator('.dsk-prof button', { hasText: 'На правку' }).click(); await k.locator('.dsk-prof button', { hasText: 'Отправить на правку' }).click(); await wait(700);
-    ok(await one('select mh_hold from nikah_profiles where uid = $1', [N.uid]) === true, 'returned for a fix from the profile');
-    await k.locator('button', { hasText: 'К списку' }).click(); await k.locator('.dsk-prow').first().waitFor();
+    ok(await k.locator('.dsk-card', { hasText: 'Готовые напоминания' }).locator('.dsk-prow').count() === 2, 'two reminders are ready: the wali, the fix'); await shot(k, 'k1-day'); await wide(k, 'Сегодня');
+    ok(await k.locator('.dsk-card', { hasText: 'Марьям пишет' }).locator('.dsk-prow').count() >= 1, 'Марьям writes about the profiles');
+    const cs = k.locator('.dsk-card', { hasText: 'Анкета № ' }); ok(/двое людей/.test(await cs.innerText()) && !/тихие вечера/.test(await cs.innerText()) && await cs.locator('img, button:has-text("Открыть анкету")').count() === 0, 'a doubt: the note of Мухтасиб, no text and no photo');
+    await cs.locator('button', { hasText: 'На правку' }).click(); await cs.locator('button', { hasText: 'Отправить на правку' }).click(); await wait(700);
+    ok(await one('select mh_hold from nikah_profiles where uid = $1', [N.uid]) === true, 'returned for a fix by the note');
+    await k.locator('.dsk-seg button', { hasText: 'Анкеты' }).click(); await k.locator('.dsk-prow').first().waitFor();
     ok(await k.locator('.dsk-prow').count() === 5, 'all five profiles'); await shot(k, 'k3-list');
     await k.locator('.dsk-seg button', { hasText: 'Застряли' }).click(); ok(await k.locator('.dsk-prow').count() === 2, '«Застряли»');
-    await k.locator('.dsk-prow', { hasText: 'Казань' }).click(); await k.locator('.dsk-prof').waitFor(); await wait(400);
+    await k.locator('.dsk-prow', { hasText: 'Россия' }).click(); await k.locator('.dsk-prof').waitFor(); await wait(400);
     const t = await k.locator('.dsk-prof').innerText();
-    ok(/учительница/.test(t) && /ханафи/.test(t) && /30|50–60/.test(t) && !/Лейла|Ибрагим/.test(t), 'her profile in words, no name, no wali'); await shot(k, 'k4-profile'); await wide(k, 'Анкета');
+    ok(/Анкета закрыта/.test(t) && !/учительница|ханафи|Казань|Лейла|Ибрагим/.test(t), 'she sees the step, not the profile'); await shot(k, 'k4-profile'); await wide(k, 'Анкета');
     await k.locator('button', { hasText: 'Изменить' }).click(); await k.locator('textarea[aria-label="Текст напоминания"]').fill('Ассаляму алейкум! Отправь ссылку вали ещё раз, мы поможем.'); await k.locator('.dsk-prof button', { hasText: 'Отправить' }).first().click();
     await k.locator('text=Отправлено. Человек увидит').waitFor(); ok(/мы поможем/.test(await one(`select ru from mh_notices where uid = $1 and kind = 'nikah_help'`, [W.uid])), 'her own words went');
-    await k.locator('button', { hasText: 'К списку' }).click(); await k.locator('.dsk-prow', { hasText: 'Турция' }).click(); await k.locator('text=Анкета закрыта').waitFor();
-    ok(!/инженер|Стамбул/.test(await k.locator('.dsk-prof').innerText()), 'without the consent of the person the profile is closed'); await shot(k, 'k5-lock');
+    await k.locator('button', { hasText: 'К списку' }).click(); await k.locator('.dsk-prow', { hasText: 'Турция' }).click(); await k.locator('text=Анкета закрыта').waitFor(); await shot(k, 'k5-lock');
     await k.setViewportSize(PHONE); await wait(300); await wide(k, 'the phone');
 
     // Марьям tells the sister
@@ -103,19 +102,14 @@ const DESK = { width: 1360, height: 900 }, PHONE = { width: 390, height: 844 };
     await k.locator('button', { hasText: 'Отправить ответ' }).click(); await k.locator('text=Вопросов без ответа нет').waitFor();
     await nikah(s); await s.locator('.nk-qa .a', { hasText: 'Отправь ему ссылку' }).waitFor(); await s.locator('.nk-qs').scrollIntoViewIfNeeded(); await shot(s, 's3-answer');
     await s.locator('.la-nav button', { hasText: 'Мой никах' }).click(); await s.locator('text=Подсказывать подходящие анкеты').waitFor();
-    await s.locator('.nk-tog', { hasText: 'Помощь команды' }).scrollIntoViewIfNeeded(); await shot(s, 's4-my');
-    await s.locator('.nk-tog', { hasText: 'Помощь команды' }).locator('input').click(); await wait(600);
-    ok(await one('select team_ok is null from nk_prefs where uid = $1', [A.uid]) === true, 'she takes the consent back');
-    await nikah(b); ok(await b.locator('.nk-ask', { hasText: 'из-за пределов ЕС' }).count() === 0, 'who agreed is not asked again');
-    const u = await person(F); await nikah(u); await u.locator('.nk-ask', { hasText: 'из-за пределов ЕС' }).waitFor(); await u.locator('.nk-ask').scrollIntoViewIfNeeded(); await shot(u, 'u1-consent');
-    await u.locator('.nk-ask button', { hasText: 'Согласен' }).click(); await wait(600); ok(await one('select team_ok is not null from nk_prefs where uid = $1', [F.uid]) === true, 'the consent of who has a profile');
+    ok(await s.locator('.nk-tog', { hasText: 'Помощь команды' }).count() === 0, 'nothing to agree to'); await shot(s, 's4-my');
+    const u = await person(F); await nikah(u); ok(await u.locator('text=из-за пределов ЕС').count() === 0, 'nobody is asked for a consent');
 
     // the owner watches
     const o = await open(O, DESK, '/hq'); await o.goto(BASE + '/app/?go=muhtasib_nk'); await o.locator('.mh-nk-tabs button', { hasText: 'Отчёт' }).waitFor(); await o.locator('.dsk-prow').first().waitFor();
     ok(await o.locator('.dsk-prow').count() === 5, 'the owner has the same list'); await shot(o, 'o1-list');
-    await o.locator('.dsk-prow', { hasText: 'Берлин' }).click(); await o.locator('.dsk-prof dl').waitFor(); ok(await o.locator('button', { hasText: 'Спросить Ильгиза' }).count() === 0, 'and opens a profile');
+    await o.locator('.dsk-prow', { hasText: 'Берлин' }).click(); await o.locator('.dsk-prof dl').waitFor(); ok(/учительница/.test(await o.locator('.dsk-prof').innerText()) && await o.locator('button', { hasText: 'Спросить Ильгиза' }).count() === 0, 'and opens a profile');
     await o.locator('.mh-nk-tabs button', { hasText: 'Отчёт' }).click(); await o.locator('.dsk-fun').first().waitFor(); await shot(o, 'o2-report', true); await wide(o, 'Отчёт');
-    ok(/Карина \d+/.test(await o.locator('.dsk', { hasText: 'Открывали анкет' }).last().innerText()), 'how many she opened');
     await o.locator('button', { hasText: 'Отдать: Карина' }).click(); await o.locator('text=Задача у Карина').waitFor(); ok(Number(await one('select count(*) from lm_desk_tasks')) >= 1, 'a task for her');
     await o.locator('.dsk-row button', { hasText: 'Отменить' }).first().click(); await wait(900); ok(await one('select mh_hold from nikah_profiles where uid = $1', [N.uid]) === false, 'he cancelled her decision');
     await o.locator('.mh-nk-tabs button', { hasText: 'Правила' }).click(); const rule = o.locator('.hq-rule', { hasText: 'Напоминание застрявшему' }); await rule.locator('button', { hasText: 'Сам' }).click(); await wait(700);

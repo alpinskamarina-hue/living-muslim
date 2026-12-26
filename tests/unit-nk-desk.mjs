@@ -1,6 +1,6 @@
 // The part of Мухтасиб for «Никах» with a person of the team (api/_nkdesk.js) and what goes to whom in his round
 // (api/_muhtasib.js). The base and the model are faked. Run: node tests/unit-nk-desk.mjs
-import { morningPush, nkRound, readQuests } from '../api/_nkdesk.js';
+import { freshPush, morningPush, nkRound, readQuests } from '../api/_nkdesk.js';
 import { muhtasibCron } from '../api/_muhtasib.js';
 let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if (!c) fails++; };
 const seen = [];
@@ -26,7 +26,12 @@ ok(t.told.length === 1 && /фикх/.test(t.told[0][2]) && /деньги/.test(t
 t = await run({ desk: true, helps: 0, pairs: 0, who: { ...who, fiqh: 'desk' }, quests: [Q[0]] }, { minute: 7, hour: 9 });
 ok(t.calls[0][1].p_hour === false && !t.calls.some(([f]) => f === 'lm_nk_morning'), 'later in the hour: neither');
 const m = morningPush({ cases: 1, helps: 3, quests: 5 });
-ok(m.title === 'Никах: на сегодня дел 9' && m.body === 'Мухтасиб собрал: 1 анкета ждёт решения, 3 напоминания готовы, 5 вопросов.' && m.url === '/hq?v=nikah', `the push: ${m.body}`);
+ok(m.title === 'Марьям · Никах: на сегодня дел 9' && m.body === 'Ассаляму алейкум! Собрала для тебя: 1 анкета ждёт решения, 3 напоминания готовы, 5 вопросов.' && m.url === '/hq?v=nikah', `the push: ${m.body}`);
+
+const f1 = freshPush([{ no: 1, g: 'f', age: '23' }]), f5 = freshPush(Array.from({ length: 5 }, (_, i) => ({ no: i, g: 'm', age: `${30 + i}` })));
+ok(f1.body === 'Новая анкета: сестра, 23. Мухтасиб её проверил, она уже в списке.' && /^5 новых анкет: брат, 30; брат, 31; брат, 32 и другие\./.test(f5.body), `Марьям: ${f5.body}`);
+t = await run({ desk: true, helps: 0, pairs: 0, who, quests: [] }, { minute: 2, hour: 12 }); ok(t.calls.some(([f]) => f === 'lm_nk_fresh'), 'once an hour she looks for new profiles');
+t = await run({ desk: false, helps: 0, pairs: 0, who, quests: [] }, { minute: 2, hour: 12 }); ok(!t.calls.some(([f]) => f === 'lm_nk_fresh'), 'nobody in the team: she writes to nobody');
 
 // who decides in the round
 const item = async (w, desk, verdict, fixes = 0) => { let put = null;

@@ -98,7 +98,7 @@ const O = 'owner@test.dev', K = 'karina@test.dev';
     const p = await open(K, PHONE, '/hq'); const pn = (t) => p.locator('.hqx-tabs button', { hasText: t }).click();
     ok(await p.locator('.dsk-card.gold', { hasText: 'Ильгиз ответил' }).count() === 1, 'the answer on «Мой день»'); await wait(500); await shot(p, '7-phone-day'); await wide(p, 'телефон, Мой день');
     await pn('Никах'); await p.locator('.dsk-nk').waitFor(); const body = await p.locator('body').innerText();
-    ok(!body.includes('Амина') && body.includes('[имя]') && body.includes('Германия'), 'a profile without the name'); await shot(p, '8-phone-nikah'); await wide(p, 'телефон, Никах');
+    ok(!body.includes('Амина') && body.includes('Германия'), 'a profile without the name'); await shot(p, '8-phone-nikah'); await wide(p, 'телефон, Никах');
     await p.locator('.dsk-btn', { hasText: 'На правку' }).click(); await p.locator('button', { hasText: 'Отправить на правку' }).click(); await wait(900);
     ok((await q('select decision from mh_items'))[0].decision === 'fix', 'she returned the profile');
     await pn('Ильгиз'); await wait(900); ok(await p.locator('.dsk-ans', { hasText: 'Да' }).count() === 1, 'the answer in the chat'); await shot(p, '9-phone-chat'); await wide(p, 'телефон, чат');
