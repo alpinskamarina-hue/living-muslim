@@ -13,6 +13,7 @@ import { Books, shelfOf } from './Books';
 import { markChapter } from './BookAi';
 import { Md } from './Summaries';
 import { PaySheet } from './Services';
+import { FreeNow } from './FreeNow';
 import { ShareBtn } from './SvcShare';
 import { booksHomeSpec } from './SvcSpecs';
 import { AiWork } from './Prog';
@@ -275,6 +276,7 @@ function Today({ app, books, today, step, streak, locked, acc, left, state, due,
     <>
       {top(_t("Сегодня"), `${dateStr[0].toUpperCase()}${dateStr.slice(1)} · ${app.mins} ${_t("мин")}`, undefined,
         streak ? <span className="la-sk">🔥 {streak} {plural(streak, _t("день"), _t("дня"), _t("дней"))}</span> : <button type="button" className="la-sk btn" onClick={onMore}>☰</button>)}
+      <FreeNow />
       {acc === 'trial' && left !== undefined && left <= 1 && (
         <div className="la-ban">{_tj("Бесплатные дни заканчиваются {0}. Книги и заметки останутся с тобой.", left === 1 ? _t("завтра") : _t("сегодня"))} <button type="button" onClick={onPay}>{_t("Тарифы")}</button></div>
       )}

@@ -1,4 +1,6 @@
 import { GiftPassCard } from './GiftPass';
+import { FreeNow } from './FreeNow';
+import { payMode } from '../svcStore';
 import { Ic, IcT } from './LIcon';
 import { useState } from 'react';
 import type { UmrahApi, URsvp, UTrip, URoom, UPaid } from '../umrahCircle';
@@ -377,6 +379,8 @@ export function PassCard({ isHost, going }: { isHost: boolean; going: number }) 
   const n = Math.max(1, going);
   const price = passPrice(n);
   const solo = n === 1;
+  // 26.12.2026 (Ильгиз): no prices while everything is free.
+  if (!payMode()) return <FreeNow full title={_t("Умра сейчас бесплатная")} />;
   const soon = (what: string) => setNote(_t("{0} появится, когда подключим оплату. Сейчас совместная умра открыта всем бесплатно.", what));
   return (
     <div className={`up-pass${open ? ' open' : ''}`}>

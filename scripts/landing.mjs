@@ -128,8 +128,8 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
 const LANG_LANDINGS = {
   arabic: {
     langs: ['ru', 'en'], icon: ['Арабский', 'Arabic'], svcName: ['Арабский по дням', 'Arabic day by day'],
-    ru: { title: 'Арабский для намаза и Корана по 10 минут в день · Living Muslim', desc: 'Учи арабский с нуля: буквы, 30 уроков фусхи A1 со звуком, слова Фатихи и намаза, карточки и практика речи. Понимай намаз и Коран, общайся с мусульманами мира. 3 дня бесплатно.', og: 'Арабский по 10 минут в день · Living Muslim' },
-    en: { title: 'Arabic for prayer and the Quran, 10 minutes a day · Living Muslim', desc: 'Learn Arabic from zero: letters, 30 Fusha A1 lessons with audio, the words of Al-Fatiha and the prayer, cards and speaking practice. Understand your prayer, talk with Muslims worldwide. 3 days free.', og: 'Arabic, 10 minutes a day · Living Muslim' },
+    ru: { title: 'Арабский для намаза и Корана по 10 минут в день · Living Muslim', desc: 'Учи арабский с нуля: буквы, 30 уроков фусхи A1 со звуком, слова Фатихи и намаза, карточки и практика речи. Понимай намаз и Коран, общайся с мусульманами мира. Сейчас бесплатно.', og: 'Арабский по 10 минут в день · Living Muslim' },
+    en: { title: 'Arabic for prayer and the Quran, 10 minutes a day · Living Muslim', desc: 'Learn Arabic from zero: letters, 30 Fusha A1 lessons with audio, the words of Al-Fatiha and the prayer, cards and speaking practice. Understand your prayer, talk with Muslims worldwide. Free now.', og: 'Arabic, 10 minutes a day · Living Muslim' },
   },
   nikah: {
     langs: ['ru', 'en'], icon: ['Никах', 'Nikah'], svcName: ['Никах', 'Nikah'], signedApp: true,
@@ -158,7 +158,7 @@ const LANG_LANDINGS = {
   },
   english: {
     langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
-    ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. 3 дня бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
+    ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. Сейчас бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
   },
 };
 for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {

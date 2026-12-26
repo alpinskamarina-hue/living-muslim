@@ -1,6 +1,7 @@
 // «Наставник» (13.12.2026, макет утверждён: /mnt/project-files/services-mentor/mockup.png): choose directions,
 // the week plan, the chat where it writes first in the morning and asks in the evening, the week review,
 // what it remembers and the daily limit. Logic and storage: src/mentor.ts; the server: api/_mentor.js.
+import { FreeNow } from './FreeNow';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, MentorItem, MentorState } from '../types';
 import { _t, _tj, LANG } from '../i18n';
@@ -67,6 +68,7 @@ export function Mentor({ state, update, today, times, back, onExit }: { state: A
     <div className="page mnt">
       <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={back} /></button>
       <div className="mn-hd"><div className="mn-av">ن</div><div><b>{_t("Наставник")}</b><small>{m.paused ? _t("на паузе") : m.goal || _t("ведёт твой план")}</small></div></div>
+      <FreeNow />
       <div className="mn-sg mn-tabs">
         {(['chat', 'plan', 'set'] as View[]).map((v) => <button key={v} type="button" className={view === v ? 'on' : ''} onClick={() => setView(v)}>{v === 'chat' ? _t("Сегодня") : v === 'plan' ? _t("План") : _t("Настройки")}</button>)}
       </div>

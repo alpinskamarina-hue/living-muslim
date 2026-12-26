@@ -4,7 +4,7 @@ import type { AppState } from '../types';
 import type { VideoItem, VideoState } from '../videos';
 import { catOf } from '../videos';
 import { buyCourse, courseOpen, lessonKey, lessonOpen, lmOf, lmPoster, walletCached, walletSync, type LmLesson } from '../ownCourse';
-import { eur, FREE_NOW, owned, payMode } from '../svcStore';
+import { eur, FREE_NOW, owned, PAID_LATER, payMode } from '../svcStore';
 import { askAssistant } from './Assistant';
 import { CryptoPay } from './CryptoPay';
 import { drawCard, shareCard, type CardSpec } from '../share';
@@ -24,12 +24,12 @@ const today = () => dayKey(new Date());
 const plural = (n: number) => (n === 1 ? _t("урок") : n > 1 && n < 5 ? _t("урока") : _t("уроков"));
 const WALLET: CryptoOrder = { kind: 'svc', svc: 'wallet', plan: '5', eur: 5, title: _t("Кошелёк курсов · пополнить €5") };
 
-/** The price line: free, €1 crossed out while everything is free, or €1 / «твой». */
+/** The price line: free, «Сейчас бесплатно» while payments are off (26.12.2026), or €1 / «твой». */
 export function LmPrice({ item }: { item: VideoItem }) {
   const p = lmOf(item);
   if (!p) return null;
   if (p.price === 'free') return <span className="lmc-price free">{_t("Бесплатно")}</span>;
-  if (!payMode()) return <span className="lmc-price"><s>€1</s> <em>{_t("0 €")}</em></span>;
+  if (!payMode()) return <span className="lmc-price free">{FREE_NOW()}</span>;
   if (courseOpen(item)) return <span className="lmc-price own">{owned('all') ? _t("во «Всё включено»") : _t("твой")}</span>;
   return <span className="lmc-price">€1</span>;
 }
@@ -237,7 +237,7 @@ export function OwnCourse({ item, state, vs, setVs, lockAt, onLocked, onBack, on
       <div className="lmc-hero" style={lmPoster(item) ? { backgroundImage: `url(${lmPoster(item)})` } : undefined}><i className="lmc-our">Living Muslim</i></div>
       <h1 className="page-h">{item.title}</h1>
       <p className="lmc-meta">{p.lessons.length} {plural(p.lessons.length)} · {p.min} {_t("мин")} · {p.faith ? _t("Вера") : catOf(item.cat).ru} · <LmPrice item={item} /></p>
-      {paid && !payMode() && <p className="lmc-free">{FREE_NOW()}</p>}
+      {paid && !payMode() && <p className="lmc-free">{PAID_LATER()}</p>}
       {p.sub && <p className="page-sub">{p.sub}</p>}
       {!!p.outcomes.length && <div className="lmc-out"><h4>{_t("Что ты унесёшь")}</h4><ul>{p.outcomes.map((x, k) => <li key={k}>{x}</li>)}</ul></div>}
       <button type="button" className="pri-btn big-btn" onClick={() => (next < 0 ? setPage({ p: 'cert' }) : open(next))}>

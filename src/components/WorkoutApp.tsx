@@ -9,7 +9,7 @@ import { here } from '../safar';
 import { WORKOUTS, entryKcal, health, parseW, patchHealth, wEntries, wStreak, weekMin, weekStart, workoutKcal, workoutMin, type Workout } from '../health';
 import { lastWeight } from '../foodcalc';
 import { isSister } from '../sisters';
-import { access, eur, FREE_NOW, META, payMode, startTrial, storeSync, trialLeft, TRIAL_DAYS } from '../svcStore';
+import { access, eur, META, payMode, startTrial, storeSync, trialLeft, TRIAL_DAYS } from '../svcStore';
 import { dirOf } from '../mentor';
 import { picG } from '../wkpics';
 import {
@@ -18,6 +18,7 @@ import {
 } from '../coach';
 import { OwnSheet, Runner, Sleep, WSettings } from './Health';
 import { PaySheet } from './Services';
+import { FreeNow } from './FreeNow';
 import { ShareBtn } from './SvcShare';
 import { workoutSpec } from './SvcSpecs';
 import { SvcAbout } from './SvcAbout';
@@ -154,7 +155,7 @@ export function WorkoutApp({ state, update, today, onExit, onMentor, onFinish, h
       {tab === 'today' && (
         <>
           {top(_t("Тренировки"), `${goalL} · ${placeL} · ${_tj("неделя {0}", weekN)}`, undefined, <button type="button" className="la-sk btn" onClick={() => setMore(true)} aria-label={_t("Ещё")}>☰</button>)}
-          {!payMode() && <div className="la-ban soft wo-free">{_t("Время первых: сейчас всё бесплатно")}</div>}
+          <FreeNow />
           {acc === 'trial' && left !== undefined && left <= 1 && <div className="la-ban">{_tj("Бесплатные дни заканчиваются {0}. Тренировки с таймером останутся.", left === 1 ? _t("завтра") : _t("сегодня"))} <button type="button" onClick={openPay}>{_t("Тарифы")}</button></div>}
           {locked
             ? <LockCard onPay={openPay} />
@@ -256,7 +257,7 @@ function Setup({ state, c, top, first, onSave }: { state: AppState; c: CoachStat
       <div className="lab la-lab">{_t("Что болит или нельзя")}<em>{_t("по желанию")}</em></div>
       <div className="la-chips">{LIMITS(sister).map((l) => <button key={l.id} type="button" aria-pressed={lim.includes(l.id)} onClick={() => tog(l.id)}>{l.l}</button>)}</div>
       <button type="button" className="la-pri" onClick={() => onSave({ goal, place, min, days, when, limits: lim })}>{first ? (paid ? _tj("Собрать план · {0} дня бесплатно", TRIAL_DAYS) : _t("Собрать план")) : _t("Сохранить и собрать неделю")}</button>
-      {first && !payMode() && <p className="tiny la-c wo-firsts">{_t("Время первых: сейчас бесплатно")}</p>}
+      {first && !payMode() && <p className="tiny la-c wo-firsts">{_t("Сейчас бесплатно")}</p>}
       {paid && <p className="tiny la-c">{_tj("Потом {0} в месяц или «Всё включено». Тренировки с таймером и дневник бесплатны всегда.", eur(META[SVC].price?.m ?? 0))}</p>}
       <p className="tiny la-c">{_t("Это ориентир, а не медицинский совет. При беременности, после родов, при давлении сначала спроси врача.")}</p>
     </>
@@ -606,12 +607,13 @@ function Review({ state, update, c, today, plus, onPay, onMentor, onPlan }: { st
         </div>
       )}
       {onMentor && <button type="button" className="link-btn la-w" onClick={onMentor}>{_t("Обсудить с Наставником")}</button>}
-      <div className="la-card wo-tarif">
+      <FreeNow full />
+      {payMode() && <div className="la-card wo-tarif">
         <small>{_t("ТАРИФ «ТРЕНИРОВКИ»")}</small>
-        <b>{_tj("{0} / мес", eur(META[SVC].price?.m ?? 0))}{!payMode() && <em> · {FREE_NOW()}</em>}</b>
-        <span>{payMode() ? _tj("{0} дня бесплатно, потом тариф или «Всё включено».", TRIAL_DAYS) : _t("Время первых: всё открыто. Позже 3 дня бесплатно, потом тариф или «Всё включено».")}</span>
+        <b>{_tj("{0} / мес", eur(META[SVC].price?.m ?? 0))}</b>
+        <span>{_tj("{0} дня бесплатно, потом тариф или «Всё включено».", TRIAL_DAYS)}</span>
         <span className="wo-free2"><b>{_t("Бесплатно всегда")}:</b> {_t("готовые тренировки с таймером, дневник спорта, сон от Фаджра")}</span>
-      </div>
+      </div>}
     </>
   );
 }
