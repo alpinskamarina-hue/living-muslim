@@ -11,7 +11,7 @@ check(questionOf('/prayer/kazan?x=1') === 'Время намаза в Казан
 check(questionOf('/en/nikah') === 'muslim marriage app with wali', 'service page');
 check(questionOf('/app') === '' && questionOf('/nikah/app') === '' && questionOf('/prayer/nowhere') === '', 'app and unknown pages give no question');
 check(questionOf('/blog/abc', (l, s) => (l === 'ru' && s === 'abc' ? 'Как сделать abc?' : '')) === 'Как сделать abc?', 'blog page uses the article title');
-check(closedOf('/en/qibla/arusha') === true && closedOf('/ramadan-2027/khujand') === false && closedOf('/en/nikah') === false, 'noindex city pages are marked');
+check(closedOf('/en/qibla/arusha', '2026-12-25') === 'all' && closedOf('/en/qibla/arusha', '2026-12-26') === 'google' && closedOf('/qibla/bilaspur', '2026-12-26') === 'all' && closedOf('/ramadan-2027/khujand') === '' && closedOf('/en/nikah') === '', 'noindex: all, or Google only once open for Bing');
 const pages = ['/app', '/en/mosques', '/en/nikah', '/en/qibla/arusha', '/en/qibla/dresden', '/en/qibla/funchal', '/en/qibla/odense', '/en/ramadan-2027/furth', '/nikah/app', '/ramadan-2027/khujand']
   .map((p) => ({ p, src: 'ChatGPT', n: 1 }));
 const ex = refQuestions(pages, ['find mosques near me app'], 8);
@@ -37,7 +37,7 @@ const r = await aiRefs('oidc', '2026-12-20', '2026-12-26');
 globalThis.fetch = realFetch;
 check(gaBody?.dimensionFilter?.filter?.stringFilter?.matchType === 'PARTIAL_REGEXP' && gaBody.dateRanges[0].startDate === '2026-12-20', 'GA asked with the AI-source filter and the dates');
 check(r.total === 3 && r.by.ChatGPT === 2 && r.by.Perplexity === 1, 'totals by assistant');
-check(r.pages[0].noindex === true && !r.pages[1].noindex, 'pages carry noindex');
+check(r.pages[0].noindex === 'google' && !r.pages[1].noindex, 'pages carry noindex (arusha is open for Bing since 26.12)');
 
 console.log(fails ? `${fails} failed` : 'all ok');
 process.exit(fails ? 1 : 0);
