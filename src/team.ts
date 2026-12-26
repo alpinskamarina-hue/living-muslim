@@ -17,7 +17,7 @@ export interface LogRow { id: number; at: string; actor: string; actor_name: str
 export const SECTIONS: { k: string; name: string; hint: string; full?: true }[] = [
   // full: the section is a working room, opened whole or not at all (supabase/karina-hq.sql)
   { k: 'safir', name: 'Соцсети (кабинет Сафира)', hint: 'весь кабинет: пишет и публикует', full: true },
-  { k: 'nikahdesk', name: 'Никах с Мухтасибом', hint: 'анкеты без имён; открывай после подписи о защите данных', full: true },
+  { k: 'nikahdesk', name: 'Никах с Мухтасибом', hint: 'анкеты без имён и контактов, напоминания, вопросы людей; открывай после подписи о защите данных', full: true },
   { k: 'reports', name: 'Жалобы, круги и посты', hint: 'скрыть пост, разобрать жалобу' },
   { k: 'guides', name: 'Гиды и учительницы', hint: 'проверить документы; значок ставит супер-админ' },
   { k: 'nikah', name: 'Никах', hint: 'жалобы на анкеты' },

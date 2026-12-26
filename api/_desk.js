@@ -55,7 +55,7 @@ export async function deskOp(res, b, token, secret) {
 }
 
 /** To every phone where the person switched the messages on. */
-async function toMember(secret, member, p) {
+export async function toMember(secret, member, p) {
   let sent = 0;
   if (process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE) {
     webpush.setVapidDetails(SITE, process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);

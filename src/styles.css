@@ -11806,6 +11806,9 @@ body.la-on { background: #f4f1e6; }
 .nk-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; } .nk-h small { color: var(--ink-2); font-size: 12px; }
 .nk-tip p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; font-family: var(--f-display); }
 .nk-ask p { margin: 4px 0 8px; font-size: 14px; line-height: 1.45; }
+.nk-pair { border-color: var(--sf, #d9b25f); } .nk-pair > small { color: var(--tc); font-weight: 800; font-size: 10.5px; letter-spacing: .07em; } .nk-pair p { margin: 6px 0; font-size: 14px; line-height: 1.45; } .nk-pair p.tiny { font-size: 12.5px; }
+.nk-qs textarea { width: 100%; box-sizing: border-box; margin-top: 8px; font: 500 16px/1.4 var(--f-body); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; } .nk-qs > .nko-gh { margin-top: 8px; }
+.nk-qa { margin: 8px 0; padding: 9px 11px; border-radius: 12px; background: var(--surface-2); } .nk-qa.new { outline: 1.5px solid var(--sf, #d9b25f); } .nk-qa p { margin: 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; } .nk-qa p.a { margin-top: 6px; font-weight: 600; } .nk-qa small { color: var(--ink-2); font-size: 12px; }
 .nk-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .nk-tools button { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 10px 8px; font-weight: 700; font-size: 13.5px; font-family: inherit; }
 .nk-pc { background: var(--surface); border-color: var(--line); color: var(--ink); } .nk-pc .t small { color: var(--ink-2); }
@@ -13740,6 +13743,19 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
 .dsk-nums > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px; display: flex; flex-direction: column; }
 .dsk-nums b { font-size: 20px; } .dsk-nums span { font-size: 12px; color: var(--ink-2); } .dsk-nums small { font-size: 11px; color: var(--ink-2); }
 .dsk-nk { display: flex; align-items: center; gap: 10px; } .dsk-nk img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; } .dsk-nk small { font-size: 12.5px; color: var(--ink-2); }
+/* «Анкеты» Никаха: the list, an open profile, the report (components/NkProfiles.tsx, NkReport.tsx) */
+.dsk-prow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: 500 14px/1.35 var(--f-body); text-align: left; cursor: pointer; }
+.dsk-prow:first-child { border-top: 0; }
+.dsk-prow > span { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; } .dsk-prow small { font-size: 12.5px; color: var(--ink-2); }
+.dsk-pav { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 800 14px var(--f-body); font-style: normal; background: #e2ebf7; color: #244a7a; } .dsk-pav.f { background: #f7e1ea; color: #8a2c50; }
+.dsk-ph { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .dsk-ph h2 { flex: 1; min-width: 160px; }
+.dsk-ppic { margin: 0; display: flex; align-items: center; gap: 12px; } .dsk-ppic img { width: 96px; height: 96px; border-radius: 16px; object-fit: cover; } .dsk-ppic figcaption { font-size: 12.5px; color: var(--ink-2); }
+.dsk-dl { margin: 0; display: grid; grid-template-columns: minmax(96px, auto) 1fr; gap: 6px 12px; font-size: 14px; } .dsk-dl dt { color: var(--ink-2); } .dsk-dl dd { margin: 0; overflow-wrap: anywhere; }
+.dsk-chk { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 14px; } .dsk-chk li { padding-left: 22px; position: relative; }
+.dsk-chk li::before { content: '✓'; position: absolute; left: 0; font-weight: 800; color: #1f6a43; } .dsk-chk li.y::before { content: '!'; left: 4px; color: #b8862c; }
+.dsk-fun { display: grid; grid-template-columns: 128px 1fr 30px; align-items: center; gap: 8px; font-size: 13.5px; } .dsk-fun > i { height: 14px; border-radius: 7px; background: var(--surface-2); overflow: hidden; } .dsk-fun b { display: block; height: 100%; border-radius: 7px; background: #1f6a43; } .dsk-fun em { font-style: normal; font-weight: 800; text-align: right; }
+.dsk-seg.wrap { flex-wrap: wrap; }
+.hq-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 8px 0; }
 .dsk-who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dsk-who > span:not(.hqx-av) { display: flex; flex-direction: column; flex: 1; min-width: 140px; } .dsk-who b { font-size: 18px; } .dsk-who small { font-size: 12px; color: var(--ink-2); }
 .dsk-seg { display: flex; gap: 6px; }

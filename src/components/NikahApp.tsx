@@ -10,11 +10,12 @@ import { Facts, NkCheck, WaliLink } from './Nikah';
 import { COUNTRIES } from '../places';
 import { Checklist, Istikhara, Questions, ReadyTest } from './NikahSvc';
 import { ShareBox } from './NikahShare';
+import { AskTeam, PairCard, TeamConsent, WardPairs } from './NikahHelp';
 import { saveFull } from '../nikahShare';
 import {
   ROOM_QS, Q_N, STAGES, TIPS, ago, roomDay, stageIdx, useNikahAppReady,
-  nikahBoost, nikahClose, nikahContact, nikahMeet, nikahNear2, nikahRoom, nikahRooms, nikahSay, nikahSelfie, nikahStage, nikahToday, nikahViewsMe,
-  type NkCard2, type NkFilter, type NkMsg, type NkRoom, type NkSort, type NkToday, type NkViews, type Stage,
+  nikahBoost, nikahClose, nikahContact, nikahMeet, nikahNear2, nikahRoom, nikahRooms, nikahSay, nikahSelfie, nikahStage, nikahToday, nikahViewsMe, nikahAiName, nikahHelp, nikahHelpAct,
+  type NkCard2, type NkFilter, type NkHelp, type NkMsg, type NkRoom, type NkSort, type NkToday, type NkViews, type Stage,
 } from '../nikahApp';
 import { SvcAbout } from './SvcAbout';
 import { LANG } from '../i18n';
@@ -42,6 +43,7 @@ export function NikahApp({ onExit, page }: Props) {
   const [tab, setTab] = useState<Tab>('today');
   const [view, setView] = useState<View>({ k: 'home' });
   const [today, setToday] = useState<NkToday | null>(null);
+  const [help, setHelp] = useState<NkHelp | null>(null);
   const dark = currentTheme() === 'dark';
   const mine = me?.mine ?? null;
   const g: 'm' | 'f' = mine?.gender ?? 'm';
@@ -54,6 +56,8 @@ export function NikahApp({ onExit, page }: Props) {
   useEffect(() => { track('nikah', 'app'); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [tab, view.k]);
   const loadToday = () => { if (appOn) void nikahToday().then((t) => { if (t) setToday(t); }); };
+  const loadHelp = () => { if (appOn) void nikahHelp().then(setHelp); };
+  useEffect(loadHelp, [appOn, tab, view.k]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(loadToday, [appOn, tab, view.k]); // eslint-disable-line react-hooks/exhaustive-deps
   // A push «?go=nikah&room=…» opens that room.
   useEffect(() => {
@@ -82,7 +86,7 @@ export function NikahApp({ onExit, page }: Props) {
   if (view.k === 'room') return <div className={cls}><Room id={view.id} top={top} onBack={() => setView({ k: 'home' })} onStages={() => setView({ k: 'stages', id: view.id })} /></div>;
   if (view.k === 'stages') return <div className={cls}><Stages id={view.id} top={top} onBack={() => setView({ k: 'room', id: view.id })} /></div>;
   if (view.k === 'views') return <div className={cls}><ViewsMe top={top} onBack={home} onCard={(c) => setView({ k: 'card', c })} /></div>;
-  if (view.k === 'wali') return <div className={cls}><WaliHub me={me} top={top} onBack={home} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} /></div>;
+  if (view.k === 'wali') return <div className={cls}><WaliHub me={me} help={help} top={top} onBack={home} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} /></div>;
   if (view.k === 'tool') {
     const T = { test: [_t("Готов ли я?"), _t("Тест, 12 вопросов")], questions: [_t("Вопросы семьям"), _t("Для первой встречи")], istikhara: [_t("Истихара"), _t("Дуа и как совершать")], checklist: [_t("Чек-лист никаха"), _t("Вали, махр, свидетели")] }[view.t];
     return <div className={cls}>{top(T[0], T[1], home)}<div className="nks nk-tool">
@@ -117,6 +121,7 @@ export function NikahApp({ onExit, page }: Props) {
             {(['test', 'questions', 'istikhara', 'checklist'] as const).map((t) => <button key={t} type="button" onClick={() => setView({ k: 'tool', t })}>{{ test: _t("Готов ли я?"), questions: _t("Вопросы семьям"), istikhara: _t("Истихара"), checklist: _t("Чек-лист") }[t]}</button>)}
           </div>
         </div>
+        <AskTeam help={help} reload={loadHelp} />
         <FreeNow />
         <p className="tiny la-c">{_t("Имя не показывается никому. Фото только по твоему выбору, контакт только по обоюдному решению. Анкеты проверяет Мухтасиб.")}</p>
         <button type="button" className="link-btn nk-aboutlink" onClick={() => setView({ k: 'about' })}>{_t("О приложении")}</button>
@@ -128,10 +133,10 @@ export function NikahApp({ onExit, page }: Props) {
   const NAV: { k: Tab; l: string }[] = [{ k: 'today', l: _t("Сегодня") }, { k: 'cards', l: _t("Анкеты") }, { k: 'rooms', l: _t("Знакомства") }, { k: 'my', l: _t("Мой никах") }];
   return (
     <div className={cls}>
-      {tab === 'today' && <TodayTab me={me} mine={mine} m2={m2} today={today} g={g} top={top} onCards={() => setTab('cards')} onRooms={() => setTab('rooms')} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} onWali={() => setView({ k: 'wali' })} />}
+      {tab === 'today' && <TodayTab help={help} reload={loadHelp} me={me} mine={mine} m2={m2} today={today} g={g} top={top} onCards={() => setTab('cards')} onRooms={() => setTab('rooms')} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} onWali={() => setView({ k: 'wali' })} />}
       {tab === 'cards' && <CardsTab mine={mine} g={g} top={top} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} />}
       {tab === 'rooms' && <RoomsTab g={g} top={top} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onWali={() => setView({ k: 'wali' })} />}
-      {tab === 'my' && <MyTab me={me} mine={mine} m2={m2} today={today} g={g} top={top} paid={paid} onEdit={() => setView({ k: 'wizard' })} onViews={() => setView({ k: 'views' })} onTool={(t) => setView({ k: 'tool', t })} onWali={() => setView({ k: 'wali' })} onCards={() => setTab('cards')} onAbout={() => setView({ k: 'about' })} />}
+      {tab === 'my' && <MyTab help={help} reload={loadHelp} me={me} mine={mine} m2={m2} today={today} g={g} top={top} paid={paid} onEdit={() => setView({ k: 'wizard' })} onViews={() => setView({ k: 'views' })} onTool={(t) => setView({ k: 'tool', t })} onWali={() => setView({ k: 'wali' })} onCards={() => setTab('cards')} onAbout={() => setView({ k: 'about' })} />}
 
       <nav className="um-nav la-nav" aria-label={_t("Никах")}>
         {NAV.map((n) => (
@@ -148,7 +153,8 @@ export function NikahApp({ onExit, page }: Props) {
 type Top = (title: string, sub: string, back?: () => void, right?: JSX.Element) => JSX.Element;
 
 // ── Сегодня ──
-function TodayTab({ me, mine, m2, today, g, top, onCards, onRooms, onRoom, onCard, onEdit, onWali }: {
+function TodayTab({ help, reload, me, mine, m2, today, g, top, onCards, onRooms, onRoom, onCard, onEdit, onWali }: {
+  help: NkHelp | null; reload: () => void;
   me: NonNullable<ReturnType<typeof useNikahMe>>; mine: NkMine; m2: NkMine2 | null; today: NkToday | null; g: 'm' | 'f'; top: Top;
   onCards: () => void; onRooms: () => void; onRoom: (id: string) => void; onCard: (c: NkCard2) => void; onEdit: () => void; onWali: () => void;
 }) {
@@ -162,8 +168,10 @@ function TodayTab({ me, mine, m2, today, g, top, onCards, onRooms, onRoom, onCar
       {top(_t("Никах"), [_tj("Ассаляму алейкум{0}", name ? `, ${name}` : ''), today && today.pairs > 0 ? _tj("{0} пар заключили никах", today.pairs) : ''].filter(Boolean).join(' · '))}
       <WardAsks asks={asks} />
       {mh && mh !== 'ok' && <div className="nk nk-in"><NkCheck mh={mh} fix={m2?.mh_fix ?? ''} at={m2?.mh_at} g={g} onEdit={onEdit} onNear={onCards} /></div>}
+      <PairCard help={help} g={g} onCard={onCard} onRooms={onRooms} reload={reload} />
+      <WardPairs help={help} />
 
-      {(today?.likes_new ?? 0) > 0 && (
+      {(today?.likes_new ?? 0) > (g === 'm' && help?.pair ? 1 : 0) && (
         <button type="button" className="la-card la-dark nk-row nk-hot" onClick={onRooms}>
           <small>{_t("ЖДУТ ТВОЕГО ОТВЕТА")}</small>
           <b>{g === 'f' ? _tj("Тобой заинтересовались: {0}", today!.likes_new) : _tj("Тобой заинтересовались: {0}", today!.likes_new)}</b>
@@ -195,6 +203,8 @@ function TodayTab({ me, mine, m2, today, g, top, onCards, onRooms, onRoom, onCar
         <button type="button" className="la-card nk-row" onClick={onCards}><b>{g === 'm' ? _t("Анкеты сестёр рядом") : _t("Анкеты братьев рядом")}</b><small>{today && today.left >= 0 ? _tj("Сегодня осталось {0} из 10 новых", today.left) : _t("Без лимита")}</small><i>›</i></button>
       )}
       {me.wards.some((w) => w.ok) && <button type="button" className="la-card nk-row" onClick={onWali}><b>{_t("Я вали")}</b><small>{_t("Кто интересуется подопечной, комнаты, встреча семей")}</small><i>›</i></button>}
+      <TeamConsent help={help} reload={reload} />
+      <AskTeam help={help} reload={reload} />
       <div className="la-card nk-tip"><small>{_t("СОВЕТ ДНЯ")}</small><p>{tip}</p></div>
     </>
   );
@@ -528,7 +538,7 @@ function Stages({ id, top, onBack }: { id: string; top: Top; onBack: () => void 
 }
 
 // ── Страница вали ──
-function WaliHub({ me, top, onBack, onRoom, onCard }: { me: NonNullable<ReturnType<typeof useNikahMe>>; top: Top; onBack: () => void; onRoom: (id: string) => void; onCard: (c: NkCard2) => void }) {
+function WaliHub({ me, help, top, onBack, onRoom, onCard }: { help: NkHelp | null; me: NonNullable<ReturnType<typeof useNikahMe>>; top: Top; onBack: () => void; onRoom: (id: string) => void; onCard: (c: NkCard2) => void }) {
   const [rs, setRs] = useState<NkRoom[]>([]);
   const [likes, setLikes] = useState<NkLikeIn[]>([]);
   const [msg, setMsg] = useState('');
@@ -543,6 +553,7 @@ function WaliHub({ me, top, onBack, onRoom, onCard }: { me: NonNullable<ReturnTy
     <>
       {top(wards.length === 1 ? _tj("Я вали {0}", wards[0].name) : _t("Я вали"), wards.map((w) => `${w.name}${w.rel ? ` · ${w.rel}` : ''}`).join(', '), onBack)}
       <WardAsks asks={me.wards.filter((w) => !w.ok)} />
+      <WardPairs help={help} />
       {msg && <p className="nko-note nk-in">{msg}</p>}
       {likes.length > 0 && <div className="lab">{_tj("Интересуются · {0}", likes.length)}</div>}
       {likes.map((l) => (
@@ -589,8 +600,8 @@ const FreeNow = () => (
 );
 
 // ── Мой никах ──
-function MyTab({ me, mine, m2, today, g, top, paid, onEdit, onViews, onTool, onWali, onCards, onAbout }: {
-  me: NonNullable<ReturnType<typeof useNikahMe>>; mine: NkMine; m2: NkMine2 | null; today: NkToday | null; g: 'm' | 'f'; top: Top; paid: boolean;
+function MyTab({ help, reload, me, mine, m2, today, g, top, paid, onEdit, onViews, onTool, onWali, onCards, onAbout }: {
+  help: NkHelp | null; reload: () => void; me: NonNullable<ReturnType<typeof useNikahMe>>; mine: NkMine; m2: NkMine2 | null; today: NkToday | null; g: 'm' | 'f'; top: Top; paid: boolean;
   onEdit: () => void; onViews: () => void; onTool: (t: 'test' | 'questions' | 'istikhara' | 'checklist') => void; onWali: () => void; onCards: () => void; onAbout: () => void;
 }) {
   const [selfie, setSelfie] = useState<'' | 'busy' | 'yes' | 'no' | 'unsure' | 'nopic' | 'limit' | 'net' | 'signin'>('');
@@ -628,6 +639,8 @@ function MyTab({ me, mine, m2, today, g, top, paid, onEdit, onViews, onTool, onW
         {g === 'm' && mine.data.wPoly && <button type="button" className="nk-rowb" onClick={onEdit}><span><b>{show('wPoly', mine.data.wPoly, g)}</b><small>{_t("Изменить")}</small></span><i>›</i></button>}
         {!(m2?.self_wali) && !mine.wali_ok && <div className="nk nk-wl"><p className="tiny">{mine.wali ? _tj("Вали: {0} · ждём подтверждения", mine.wali_name) : _t("Вали ещё не выбран.")}</p><WaliLink /></div>}
         {mine.wali_ok && <p className="tiny">{_tj("Вали: {0}{1} ✓", mine.wali_name, mine.wali_rel ? `, ${mine.wali_rel}` : '')}</p>}
+        {help?.on && <label className="nk-tog"><span><b>{_t("Подсказывать подходящие анкеты")}</b><small>{_tj("{0} сообщит, когда многое совпало", nikahAiName(g))}</small></span><input type="checkbox" checked={!help.off} onChange={async (e) => { await nikahHelpAct(e.target.checked ? 'on' : 'off'); reload(); }} /></label>}
+        {help && <label className="nk-tog"><span><b>{_t("Помощь команды Никаха")}</b><small>{_t("сотрудник может прочитать анкету, в том числе из-за пределов ЕС; без имени, контактов и переписки")}</small></span><input type="checkbox" checked={help.team} onChange={async (e) => { await nikahHelpAct(e.target.checked ? 'team' : 'team_no'); reload(); }} /></label>}
         {paid && <div className="nk-rowb"><span><b>{_t("Поднять анкету")}</b><small>{boost || _t("на сутки первой в списках")}</small></span><button type="button" className="nko-gh" onClick={doBoost}>{_t("Поднять")}</button></div>}
       </div>
       <ShareBox mine={mine} m2={m2} fresh={fresh} onNear={onCards} onClose={() => setFresh(false)} />

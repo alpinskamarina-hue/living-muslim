@@ -7,7 +7,7 @@ import { mhAppeal, mhMine, mhSeen, type MhNotice } from '../muhtasib';
 
 const TITLE: Record<string, string> = {
   hidden: 'Сообщение временно скрыто', warn: 'Предупреждение', mute7: 'Писать пока нельзя', ban: 'Решение по аккаунту', ban_del: 'Решение по аккаунту',
-  del: 'Сообщение удалено', nikah_fix: 'Поправь одно, и анкету покажем', nikah_ok: 'Анкета одобрена', nikah_slow: 'Проверка займёт чуть дольше', nikah_fake: 'Решение по анкете', ask_doc: 'Нужен ещё документ',
+  del: 'Сообщение удалено', nikah_fix: 'Поправь одно, и анкету покажем', nikah_help: 'Подсказка по твоей анкете', nikah_ok: 'Анкета одобрена', nikah_slow: 'Проверка займёт чуть дольше', nikah_fake: 'Решение по анкете', ask_doc: 'Нужен ещё документ',
   thanks: 'Мы разобрали твою жалобу', nothing: 'Мы разобрали твою жалобу', restore: 'Сообщение снова видно', appeal_ok: 'Решение отменено', appeal_no: 'Ответ на «Не согласен»',
 };
 
@@ -66,9 +66,11 @@ export function MhNoticeHost() {
             <p className="em-p mhn-body">{body}</p>
             {n.kind === 'nikah_fix' || n.kind === 'nikah_ok' ? (
               <a className="pri-btn big-btn mhn-go" href="/nikah/my" onClick={() => { void mhSeen(n.id); }}>{n.kind === 'nikah_fix' ? _t('Исправить анкету') : _t('Смотреть анкеты рядом')}</a>
+            ) : n.kind === 'nikah_help' ? (
+              <a className="pri-btn big-btn mhn-go" href="/nikah/my" onClick={() => { void mhSeen(n.id); }}>{_t('Открыть Никах')}</a>
             ) : <button type="button" className="pri-btn big-btn" onClick={close}>{_t('Понятно')}</button>}
             <div className="mhn-row">
-              {(n.kind === 'nikah_fix' || n.kind === 'nikah_ok') && <button type="button" className="ghost-btn" onClick={close}>{_t('Позже')}</button>}
+              {(n.kind === 'nikah_fix' || n.kind === 'nikah_ok' || n.kind === 'nikah_help') && <button type="button" className="ghost-btn" onClick={close}>{_t('Позже')}</button>}
               {n.can_appeal && <button type="button" className="ghost-btn" onClick={() => setMode('appeal')}>{_t('Не согласен')}</button>}
               <a className="ghost-btn" href="/rules" target="_blank" rel="noopener">{_t('Правила')}</a>
             </div>

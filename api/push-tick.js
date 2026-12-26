@@ -509,6 +509,10 @@ async function nikahPush(secret) {
     close: () => ['🌿 Знакомство завершено', 'Пусть Аллах даст тебе лучшее.'],
     done: () => ['🎉 Никах!', 'Баракаллаху лякума. Анкеты закрыты, круг дуа рад за вас.'],
     silence: () => ['⏳ Тишина 12 дней', 'Через 2 дня знакомство закроется само. Напиши или заверши его.'],
+    // Мухтасиб found a pair: the person's own assistant tells it (supabase/nikah-desk2.sql); a brother learns only from «like»
+    pair: (n, f, a) => [`💍 ${a || (f ? 'Марьям' : 'Юсуф')}: есть подходящая анкета`, 'Многое совпало с тем, кого ты ищешь. Посмотри, когда будет время.'],
+    pair_w: () => ['💍 Подходящая анкета для твоей подопечной', 'Она уже знает. Открой Никах и посмотрите вместе.'],
+    answer: () => ['💬 Ответ на твой вопрос', 'Открой Никах, чтобы прочитать.'],
   };
   const EN = {
     like: (n) => [n > 1 ? `💍 ${n} people are interested in you` : '💍 Someone is interested in you', 'Open the profile and answer.'],
@@ -522,6 +526,9 @@ async function nikahPush(secret) {
     close: () => ['🌿 The room is closed', 'May Allah give you the best.'],
     done: () => ['🎉 Nikah!', 'Barakallahu lakuma. The profiles are closed.'],
     silence: () => ['⏳ 12 days of silence', 'In 2 days the room closes by itself. Write or end it.'],
+    pair: (n, f, a) => [`💍 ${a || (f ? 'Maryam' : 'Yusuf')}: a profile that fits you`, 'Much of what you look for matches. Have a look when you have time.'],
+    pair_w: () => ['💍 A fitting profile for your ward', 'She already knows. Open Nikah and look at it together.'],
+    answer: () => ['💬 An answer to your question', 'Open Nikah to read it.'],
   };
   let sent = 0;
   for (const p of list) {
@@ -529,7 +536,7 @@ async function nikahPush(secret) {
     const en = prefs.lang === 'en';
     const f = (en ? EN : RU)[p.k];
     if (!f) continue;
-    const [title, body] = f(Number(p.n) || 1, p.gender === 'f');
+    const [title, body] = f(Number(p.n) || 1, p.gender === 'f', who(prefs));
     const msg = prefs.quiet ? { title: 'Living Muslim', body: en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.' } : { title, body };
     try {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `nikah-${p.k}`, url: p.room ? `/app/?go=nikah&room=${p.room}` : '/app/?go=nikah' }), { TTL: 6 * 3600 });
