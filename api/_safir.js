@@ -21,6 +21,7 @@ import { SONNET, HAIKU, logUsage } from './_route.js';
 import { cardOf, picsOf, picIn, picClean, shotGuess, smallJpeg, keepOwn, ourUrl, SVC_IDS, PICS_MAX, SHOTS_MAX } from './_safir_pics.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
+import { teamNote, whoCan } from './_who_can.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -1595,13 +1596,14 @@ export async function missAct(secret, d, p, what) {
 
 // ---------- connecting YouTube and Instagram ----------
 const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
-export async function safirAuth(secret, p) {
+export async function safirAuth(secret, p, member = false) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   const app = data?.cfg?.apps?.[p];
   if (p === 'fb') return app?.secret ? fbConnect(secret, app) : { error: 'noapp' };
   if (!app?.id || !app?.secret) return { error: 'noapp' };
   if (p === 'ig' && /^EAA/.test(app.secret)) return igSysConnect(secret, app);
-  const state = `${p}.${rand()}`;
+  // a person of the team comes back to «Штаб», not to the owner's screen in the app
+  const state = `${p}.${member ? 'hq.' : ''}${rand()}`;
   await srv(secret, { oauth: state });
   if (p === 'yt') {
     const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -1625,7 +1627,7 @@ async function igSysConnect(secret, app) {
 }
 /** Google / Instagram send the owner back here (vercel.json /safir/yt|ig → api/push-tick.js?safir=yt|ig). */
 export async function safirCallback(secret, p, q) {
-  const back = (r) => `${HOME}/app/?go=safir&safir=${p}-${r}`;
+  const back = (r) => (/^[a-z]+\.hq\./.test(String(q.state || '')) ? `${HOME}/hq?v=safir&safir=${p}-${r}` : `${HOME}/app/?go=safir&safir=${p}-${r}`);
   if (!secret) return back('nosecret');
   if (q.error) return back(q.error === 'access_denied' ? 'denied' : 'error');
   const data = await rpc('lm_safir_data', { p_secret: secret });
@@ -1965,10 +1967,18 @@ async function revive(secret, token, id) {
   await srv(secret, { upd: [{ id, patch: { status: to, pub: { err: {} }, media: { job: null } } }] });
 }
 
+// What a person of the team (not the owner) did here goes to the journal (26.12.2026, Карина ведёт соцсети сама).
+const NOTE = {
+  plan: 'план составлен', replan: 'план составлен заново', clear: 'план убран', shoot: 'съёмка ролика', add: 'новый пост', newtopic: 'другая тема поста', dup: 'копия поста',
+  redo: 'пост переписан заново', fix: 'пост поправлен', auth: 'подключение соцсети', tg: 'проверка канала Telegram', pic_up: 'своя картинка', album: 'экраны к посту', miss: 'пропущенная площадка',
+  unerr: 'пост снова к публикации', scenes: 'сцены ролика', scene: 'сцены ролика', av: 'звук и титры ролика', brand_remix: 'бренд роликов', run: 'черновики сейчас',
+  wr_script: 'Сценарист: текст', wr_send: 'Сценарист: пост в план', grp_find: 'поиск групп', grp_add: 'новая группа', grp_write: 'пост для группы', grp_letter: 'письмо админу группы',
+};
 export async function safirOwner(res, b, token, client, secret, oidc) {
-  const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
-  if (!owner) return res.status(403).json({ error: 'owner' });
+  const who = await whoCan('safir', token);
+  if (!who) return res.status(403).json({ error: 'owner' });
   if (!secret) return res.status(400).json({ error: 'nosecret' });
+  if (who === 'member' && NOTE[b.act]) await teamNote('safir', NOTE[b.act], [b.id ? `#${Number(b.id)}` : '', b.act === 'auth' ? String(b.p || '') : ''].filter(Boolean).join(' '), token);
   try {
     // A failed item is not handed to the server (lm_safir_data), so «Снять ещё раз», «Переписать», «Звук» on it
     // answered «state» (09.12.2026: the reel with «Invalid resolution» could not be shot again). The owner's own view
@@ -2023,7 +2033,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const r = await safirShoot(secret, b.id, oidc);
       return res.status(r.error ? 400 : 200).json(r);
     }
-    if (b.act === 'auth') { const r = await safirAuth(secret, ['ig', 'fb'].includes(b.p) ? b.p : 'yt'); return res.status(r.error ? 400 : 200).json(r); }
+    if (b.act === 'auth') { const r = await safirAuth(secret, ['ig', 'fb'].includes(b.p) ? b.p : 'yt', who === 'member'); return res.status(r.error ? 400 : 200).json(r); }
     if (b.act === 'tg') {
       const data = await rpc('lm_safir_data', { p_secret: secret });
       const chat = String(b.chat || data?.cfg?.tg_chat || '').trim();

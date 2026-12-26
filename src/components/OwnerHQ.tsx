@@ -21,6 +21,8 @@ import { khWaiting, khabarCfgSet, khabarLoad, type KhabarState } from '../khabar
 import { bashirCards, bashirDone } from './AdminBashir';
 import { bashirCfgSet, bashirLoad, bsWaiting, type BashirState } from '../bashir';
 import { AdminSafir, safirCards, safirDone } from './AdminSafir';
+import { deskInbox, type DeskInbox } from '../desk';
+import { DeskAsks } from './Desk';
 import { safirCfgSet, safirLoad, sfWaiting, type SafirState } from '../safir';
 import { kutubiCards, kutubiDone, kutubiRules } from './AdminKutubi';
 import { kbWaiting, kutubiCfgSet, kutubiLoad, type KutubiState } from '../kutubi';
@@ -89,17 +91,17 @@ const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 
 
 type View = 'inbox' | 'team' | 'ask' | 'manual' | 'mine';
 interface Data {
-  hakim: HakimState | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null;
+  hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, uposts: null, soc: null, kh: null, pz: null, hands: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, kh: null, pz: null, hands: null, manual: {}, at: 0 };
 
 type Part = Partial<Omit<Data, 'at'>>;
 type Key = keyof Part;
 const LOADERS: { [K in Key]-?: () => Promise<Part[K] | null | undefined> } = {
   hakim: hakimLoad, rashid: () => rashidLoad(8), katiba: katibaLoad, blog: loadBlog, kh: khLoad, safir: () => safirLoad(14), khabar: () => khabarLoad(7), pz: pauseLoad,
   fb: () => fbAdmin(30), amin: () => aminLoad(7), khazin: khazinLoad, bashir: () => bashirLoad(7), kutubi: () => kutubiLoad(60), muallim: muallimLoad, mh: () => mhLoad(7),
-  uposts: upostQueue, soc: socQueue, hands: () => handsLoad(7), manual: manualCounts,
+  desk: deskInbox, uposts: upostQueue, soc: socQueue, hands: () => handsLoad(7), manual: manualCounts,
 };
 /** What belongs to a room: only this is refreshed after a change in it (23.12.2026), not the whole team. */
 const PARTS: Record<AgentId, Key[]> = {
@@ -207,7 +209,7 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
 const mhHired = (d: Data) => Boolean(d.mh?.cfg?.hired && !d.mh.cfg.off);
 const manualWaiting = (d: Data) => (Object.entries(d.manual) as [ManualKey, number][]).filter(([k, v]) => v > 0 && !(mhHired(d) && agentOf('muhtasib').manual.includes(k)));
 /** The number on «Решить»: cards + the manual screens that have something waiting. */
-const waitCount = (d: Data) => inboxCards(d, () => {}, () => {}).length + manualWaiting(d).reduce((s, [, v]) => s + v, 0);
+const waitCount = (d: Data) => inboxCards(d, () => {}, () => {}).length + manualWaiting(d).reduce((s, [, v]) => s + v, 0) + (d.desk?.asks.length ?? 0);
 const countFor = (d: Data, id: AgentId) => {
   const cards = inboxCards(d, () => {}, () => {}).filter((c) => c.agent === id).length;
   const man = id === 'muhtasib' && mhHired(d) ? 0 : agentOf(id).manual.reduce((s, k) => s + (d.manual[k] ?? 0), 0);
@@ -287,6 +289,8 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
     <div className="hq-inbox">
       <KhHead kh={d.kh} wait={waitCount(d)} onOpen={() => openRoom('khadija')} stuck={tkCounts(tkAll(d.rashid)).stuck} onBoard={openBoard} />
       <Health st={d.hakim} onOpen={() => openRoom('hakim')} />
+      {/* a person of the team waits for a yes or no (26.12.2026): above the assistants */}
+      {d.desk && d.desk.asks.length > 0 && <DeskAsks asks={d.desk.asks} reload={() => void loadParts(['desk'], true)} />}
       <TeamUse inbox openRoom={(id) => openRoom(id)} />
       {one > 0 && cards.length > 0 ? <>
         {urgent.length > 0 && <><div className="hq-sec tk-bad"><span>Срочное · {urgent.length}</span></div>{urgent.map(card)}</>}
@@ -295,7 +299,7 @@ function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Dat
         {!fold && rest.map(card)}
       </> : <>
         <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{loading ? <i>обновляю…</i> : cards.length > 0 && <i>сначала срочное</i>}</div>
-        {!cards.length && !man.length && !loading && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
+        {!cards.length && !man.length && !d.desk?.asks.length && !loading && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
         {cards.map(card)}
       </>}
       <AutoOut khabar={d.khabar} katiba={d.katiba} reload={reload} />

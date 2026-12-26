@@ -85,7 +85,7 @@ export async function pwDone(req, res) {
 
 // «Штаб» команды (07.12.2026): the invitation letter. The server asks Supabase, as the super-admin who called,
 // for this invite (lm_team_invite_info answers only to a super-admin and only for 10 minutes after the invite).
-const ROLE_RU = { country: 'админ страны', mod: 'модератор', journalist: 'журналист', marketer: 'маркетолог', dev: 'программист', custom: 'своя роль' };
+const ROLE_RU = { country: 'админ страны', mod: 'модератор', journalist: 'журналист', marketer: 'маркетолог', smm: 'соцсети и Никах', dev: 'программист', custom: 'своя роль' };
 export async function teamInvite(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });

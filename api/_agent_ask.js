@@ -7,6 +7,7 @@ import { SONNET, logUsage } from './_route.js';
 import { taskPrompt, taskOf, canLine } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
 import { finBrief } from '../src/kzcalc.js';
+import { whoCan } from './_who_can.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -55,10 +56,18 @@ export const AGENTS = {
 export async function agentAsk(res, b, token, clients) {
   const a = AGENTS[b.agent];
   if (!a) return res.status(400).json({ error: 'agent' });
-  if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) return res.status(403).json({ error: 'owner' });
+  // A person of the team asks only the assistant of their section (26.12.2026): Сафир, and Мухтасиб about Никах.
+  let member = false;
+  if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) {
+    const section = { safir: 'safir', muhtasib: 'nikahdesk' }[b.agent];
+    if (!section || token === SVC || (await whoCan(section, token)) !== 'member') return res.status(403).json({ error: 'owner' });
+    member = true;
+  }
   const q = String(b.q || '').trim().slice(0, 1500);
   if (!q) return res.status(400).json({ error: 'q' });
-  let data = await rpc(a.fn[0], a.fn[1], token).catch((e) => {
+  // Мухтасиб for a member: only the desk of Никах, without names and contacts
+  const [fn, args] = member && b.agent === 'muhtasib' ? ['lm_nk_desk_state', {}] : a.fn;
+  let data = await rpc(fn, args, token).catch((e) => {
     const t = String(e?.message || e);
     // the server answers a task as the owner only through the functions named in lm_team_owner_call (supabase/team-owner-call-2.sql)
     if (/fn not allowed/.test(t)) return { unavailable: `${a.fn[0]}: не запущен supabase/team-owner-call-2.sql (сервер не может читать эти данные от имени владельца)` };
@@ -74,17 +83,19 @@ export async function agentAsk(res, b, token, clients) {
     const fin = await rpc('lm_kz_fin', {}, token).catch(() => null);
     if (fin) data = { fin: finBrief(fin), ...(data || {}), pays: (data?.pays || []).slice(0, 60) };
   }
+  if (member && b.agent === 'muhtasib') data = { ...(data || {}), items: (data?.items || []).map(({ pic, ...x }) => x) };
+  const me = member ? await rpc('lm_desk_get', {}, token).then((x) => String(x?.name || '').replace(/[^\p{L}\p{N} -]/gu, '').slice(0, 40)).catch(() => '') : '';
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-8).map((m) => ({ role: m?.me ? 'user' : 'assistant', content: String(m?.t || '').slice(0, 1500) })).filter((m) => m.content);
   const msgs = [...hist, { role: 'user', content: q }];
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   const system = `You are ${a.team ? '«Обращения»' : a.name}, one of the AI assistants of the owner's team in Living Muslim, an app and website for Muslims (living-muslim.app). You ${a.about}
-The owner is Ильгиз, a brother. Answer him in Russian with «ты», as a colleague, calmly and to the point, ${a.team ? 'in the third person about the people («пишут», «жалуются»)' : a.she ? 'in feminine verbs («я подготовила», «я проверила»)' : 'in masculine verbs («я проверил», «я нашёл»)'}.
+${member ? `You are talking with ${me || 'a person of the team'}, who works in the team of the owner Ильгиз and runs ${b.agent === 'safir' ? 'the social accounts: writes, plans and publishes the posts in your room' : 'the direction Никах: decides on doubtful profiles and complaints. A fake, a child, danger, fraud, blocking or deleting a person, and any new rule are only for Ильгиз (the button «Спросить Ильгиза»)'}. This is NOT the owner: never talk about money of the project, other assistants or the owner's own matters, and do not guess the person's gender from the name. Answer the person` : 'The owner is Ильгиз, a brother. Answer him'} in Russian with «ты», as a colleague, calmly and to the point, ${a.team ? 'in the third person about the people («пишут», «жалуются»)' : a.she ? 'in feminine verbs («я подготовила», «я проверила»)' : 'in masculine verbs («я проверил», «я нашёл»)'}.
 Answer only from YOUR DATA below. Give real numbers and examples from it; if it has no answer, say honestly what you do not see and what you would check. A part marked unavailable means its SQL is not run or failed: say so. Never invent a number.
-2–6 short paragraphs or a short list of «- » lines, no tables. You cannot change anything from this chat: say where in your room or in «Решить» he can do it.
+2–6 short paragraphs or a short list of «- » lines, no tables. You cannot change anything from this chat: say where in your room${member ? '' : ' or in «Решить»'} ${member ? 'it is done' : 'he can do it'}.
 Never repeat e-mails, phones or private messages of people in full (nicks and counts are fine). No fatwas.
 ${b.task ? '' : canLine(b.agent)}
-${a.rules ? 'If his message is a lasting instruction for your work (always / never / from now on) that you can follow with what you really can do, answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». If it needs a new ability, no such line: say it must be built. Otherwise no such line.' : 'You keep no rules of your own; if he asks you to always do something, say you will pass it on to Claude, who changes your work after his «утверждаю».'}
-${b.task ? `${b.task.rules}\n<live_checks>${JSON.stringify(b.task.facts || {}).slice(0, 12000)}</live_checks>` : taskPrompt(b.agent)}
+${member ? 'You keep no new rules from this person; if something must always be done another way, say to ask Ильгиз with the button «Спросить Ильгиза».' : a.rules ? 'If his message is a lasting instruction for your work (always / never / from now on) that you can follow with what you really can do, answer, and put on the very last line: «ПРАВИЛО: <the rule in one short sentence, in Russian>». If it needs a new ability, no such line: say it must be built. Otherwise no such line.' : 'You keep no rules of your own; if he asks you to always do something, say you will pass it on to Claude, who changes your work after his «утверждаю».'}
+${b.task ? `${b.task.rules}\n<live_checks>${JSON.stringify(b.task.facts || {}).slice(0, 12000)}</live_checks>` : member ? '' : taskPrompt(b.agent)}
 ${b.ctx ? `He is asking from the «Новый пост» window, about THIS post he is making now (judge it, compare with your data, suggest concrete changes):\n<post>${String(b.ctx).replace(/[<>]/g, '').slice(0, 6000)}</post>\n` : ''}Now (UTC): ${new Date().toISOString()}. Amsterdam is UTC+1.
 YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;
   const client = clients[b.agent] || clients.hq;
@@ -94,9 +105,9 @@ YOUR DATA (JSON): ${JSON.stringify(data).slice(0, 60000)}`;
     let say = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     const tk = taskOf(say); say = tk.text;
     let rule = null;
-    const m = a.rules ? say.match(/\n?ПРАВИЛО:\s*(.+)\s*$/) : null;
+    const m = a.rules && !member ? say.match(/\n?ПРАВИЛО:\s*(.+)\s*$/) : null;
     if (m) { rule = m[1].trim().slice(0, 300); say = say.slice(0, m.index).trim(); }
-    return res.status(200).json({ say: say || 'Не получилось ответить, спроси ещё раз.', rule, task: tk.task });
+    return res.status(200).json({ say: say || 'Не получилось ответить, спроси ещё раз.', rule, task: member ? null : tk.task });
   } catch (e) {
     if (e?.budget) return res.status(200).json({ say: String(e.message).replace(/^budget:\s*/, '').replace(/^./, (c) => c.toUpperCase()) + '.', rule: null, task: null });
     console.error('agent ask', b.agent, e?.status, e?.message);
