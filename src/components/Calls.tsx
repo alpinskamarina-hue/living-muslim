@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Ava } from './Nick';
 import { Ic } from './LIcon';
 import { currentCircle } from '../cloud';
+import { localNick } from '../nickPick';
 import { dmOf, type Dm } from '../dm';
 import { isIOS, isStandalone } from '../push';
 import type { DayTimes } from '../prayer';
@@ -113,6 +114,7 @@ function Screen({ c, onChat }: { c: Call; onChat: (code: string) => void }) {
       <div className="vcall-mid">
         {net && <div className={`vcall-net n${c.phase === 'lost' ? 0 : c.net}`}><i /><i /><i /><span>{net}</span></div>}
         {(c.phase === 'talk' && c.muted) && <div className="vcall-net"><span>{_t("Тебя не слышно, микрофон выключен")}</span></div>}
+        {c.phase === 'out' && localNick() && <div className="vcall-net"><span className="vcall-as">{_t("Ты звонишь как @{0}", localNick())}</span></div>}
         {c.phase === 'out' && c.sent !== null && <div className="vcall-net"><span>{c.sent ? _t("Отправили уведомление") : _t("Уведомления у собеседника выключены")}</span></div>}
         {c.phase === 'in' && c.noMic && <div className="vcall-why"><b>{_t("Нет доступа к микрофону")}</b>{micHow()}</div>}
         {end && c.why !== 'done' && (end.t || end.s) && <div className="vcall-why">{end.t && <b>{end.t}</b>}{end.s}</div>}

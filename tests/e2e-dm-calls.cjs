@@ -5,7 +5,7 @@
 const L = require('./e2e-lib.cjs');
 const fs = require('fs');
 const { Client } = require('pg');
-const cfg = { host: '/tmp', port: 5455, user: 'postgres', database: 'lmtest' };
+const cfg = { host: '/tmp', port: 5455, user: 'postgres', database: process.env.LM_DB || 'lmtest' };
 const su = new Client(cfg), ear = new Client(cfg);
 const Q = async (sql, a) => (await su.query(sql, a)).rows;
 const BASE = 'http://localhost:5195';

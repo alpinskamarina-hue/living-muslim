@@ -6,6 +6,7 @@ import { cloudMe, isCloud, meBeacon, meRpc, serverHas } from './cloud';
 import type { AvatarPick } from './avatar';
 import { bellWorks, callLive, callServer, callsSupported, closeCall, getIce, hangUp, listen, micAsk, roomTalk } from './calls';
 import { _t } from './i18n';
+import { nickGate } from './nickPick';
 
 export const ROOM_MAX = 6;
 export type RoomWho = 'all' | 'owner' | 'none';
@@ -296,7 +297,9 @@ export function lookRoom(title: string, r: SrvRoom) {
 }
 /** Comes in, from a tap; `fresh`: starts the conversation if there is none, `call`: with a notification to the circle. */
 export async function enterRoom(code: string, title: string, fresh = false, call = false) {
-  if (inside()) { if (room!.code === code) { put({ min: false }); return; } leaveRoom(); }
+  if (inside() && room!.code === code) { put({ min: false }); return; }
+  if (!nickGate('room', title, () => void enterRoom(code, title, fresh, call))) return;
+  if (inside()) leaveRoom();
   if (callLive()) { if (!confirm(_t("Идёт звонок. Завершить его и войти в разговор?"))) return; hangUp(); closeCall(); }
   off();
   room = { ...blank(code, title), seats: room?.code === code ? room.seats : [], since: room?.code === code ? room.since : 0, id: '' };

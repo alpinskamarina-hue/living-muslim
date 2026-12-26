@@ -11,6 +11,7 @@ export type GoTo =
   | { ramadan: true }
   | { safar: true }
   | { assistant: true }
+  | { nick: true }
   | { muhasaba: true };
 
 export interface GuideItem { id: string; ic: string; title: string; why: string; how: string[]; tip?: string; go?: GoTo; open?: string }

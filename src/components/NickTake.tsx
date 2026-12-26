@@ -17,7 +17,7 @@ import { nickRest, saidNo, stepAnswer, stepShown } from '../steps';
 type St = '' | 'wait' | 'ok' | 'taken' | 'bad';
 
 /** The field with free nicks under it. `later` is the soft way out: the nick is never required. */
-export function NickPicker({ state, src, onTaken, onLater, later }: { state: AppState; src: NickSrc; onTaken: (nick: string) => void; onLater: () => void; later: string }) {
+export function NickPicker({ state, src, onTaken, onLater, later, act, before }: { state: AppState; src: NickSrc; onTaken: (nick: string) => void; onLater: () => void; later: string; /** the button when the nick is taken for something, e.g. «Взять @x и позвонить» */ act?: (nick: string) => string; /** in the tap itself; false stops it */ before?: () => boolean | void }) {
   const she = state.settings.me === 'f';
   const [v, setV] = useState('');
   const typed = useRef(false);
@@ -42,6 +42,7 @@ export function NickPicker({ state, src, onTaken, onLater, later }: { state: App
   }, [n, ideas]);
   const set = (x: string) => { typed.current = true; setV(x.replace(/^@/, '').toLowerCase()); setMsg(''); };
   const take = async () => {
+    if (before?.() === false) return;
     setBusy(true); setMsg('');
     const r = await takeNick(n, state, src);
     setBusy(false);
@@ -56,7 +57,7 @@ export function NickPicker({ state, src, onTaken, onLater, later }: { state: App
       {ideas && ideas.length > 0 && <div className="nkt-ideas">{ideas.map((x) => <button key={x} type="button" aria-pressed={x === n} onClick={() => set(x)}>@{x}</button>)}</div>}
       <p className="nkt-all">{she && !cachedProfile()?.sisters_only ? _t("По нику тебя сразу смогут найти все. Оставить только сестёр можно потом в Профиле.") : she ? _t("По нику тебя находят только сёстры, как ты выбрала в Профиле.") : _t("По нику тебя сразу смогут найти. Скрыть себя можно потом в Профиле.")}</p>
       {msg && <p className="nkt-msg" role="alert">{msg}</p>}
-      <button type="button" className="pri-btn big-btn" disabled={busy || !nickOk(n) || st === 'taken' || st === 'bad' || st === 'wait'} onClick={take}>{busy ? _t("Сохраняю…") : nickOk(n) ? _t("Взять @{0}", n) : _t("Взять ник")}</button>
+      <button type="button" className="pri-btn big-btn" disabled={busy || !nickOk(n) || st === 'taken' || st === 'bad' || st === 'wait'} onClick={take}>{busy ? _t("Сохраняю…") : nickOk(n) ? (act ? act(n) : _t("Взять @{0}", n)) : _t("Взять ник")}</button>
       <button type="button" className="link-btn nkt-later" onClick={onLater}>{later}</button>
     </div>
   );
@@ -66,7 +67,10 @@ const Why = ({ d, t, s }: { d: ReactNode; t: string; s: string }) => (
   <div className="nkt-why"><i aria-hidden="true"><svg viewBox="0 0 24 24">{d}</svg></i><span><b>{t}</b><small>{s}</small></span></div>
 );
 
-function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+/** The rule everybody knows from Telegram. */
+export const LikeTg = ({ t }: { t: string }) => <p className="nkt-tg"><b aria-hidden="true">@</b><span>{t}</span></p>;
+
+function Sheet({ label, onClose, top = false, children }: { label: string; onClose: () => void; top?: boolean; children: ReactNode }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', esc);
@@ -74,8 +78,8 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
   }, [onClose]);
   return createPortal(
     <>
-      <div className="dim nkt-dim" onClick={onClose} />
-      <div className="sheet nkt-sheet" role="dialog" aria-modal="true" aria-label={label}>
+      <div className={`dim nkt-dim${top ? ' top' : ''}`} onClick={onClose} />
+      <div className={`sheet nkt-sheet${top ? ' top' : ''}`} role="dialog" aria-modal="true" aria-label={label}>
         <span className="em-grab" aria-hidden="true" />
         {children}
       </div>
@@ -113,6 +117,19 @@ export function NickHost({ state, inCircle, ready, onCircle }: { state: AppState
   if (!open) return null;
   const close = () => setOpen(null);
   const later = () => { stepAnswer('nick', 'later'); close(); };
+  // A tap on «Позвонить» or «Войти» (26.12.2026): the rule, a free nick, and then the call goes on by itself.
+  if (open.then && (open.src === 'call' || open.src === 'room')) {
+    const { then, prime, name = '' } = open, call = open.src === 'call';
+    return (
+      <Sheet top label={call ? _t("Для звонка нужен ник") : _t("Для разговора нужен ник")} onClose={close}>
+        <div className="nkt-who"><AiFace s={s} size={40} /><span><b>{aiName(s)}</b><small>{she ? _t("твоя помощница") : _t("твой помощник")}</small></span></div>
+        <h3>{call ? _t("Для звонка нужен ник") : _t("Для разговора нужен ник")}</h3>
+        <p className="nkt-p2">{call ? _t("Здесь звонят по нику, а не по номеру телефона. {0} увидит, что это ты, а номер телефона не нужен.", name.split(' ')[0] || _t("Собеседник")) : _t("В разговоре тебя узнают по нику. Настоящее имя и номер телефона не нужны.")}</p>
+        <LikeTg t={she ? _t("Как @имя в Telegram. Ник может быть любым, например umm_yusuf.") : _t("Как @имя в Telegram: по нему тебя находят, пишут тебе и звонят.")} />
+        <NickPicker state={state} src={open.src} later={call ? _t("Не сейчас") : _t("Не сейчас, почитаю чат")} onLater={close} before={prime} act={(x) => (call ? _t("Взять @{0} и позвонить", x) : _t("Взять @{0} и войти", x))} onTaken={() => { close(); then(); }} />
+      </Sheet>
+    );
+  }
   if (open.view === 'done') return <Done state={state} inCircle={inCircle} onClose={close} onCircle={onCircle} />;
   return (
     <Sheet label={_t("Ник для Круга")} onClose={later}>
@@ -120,7 +137,7 @@ export function NickHost({ state, inCircle, ready, onCircle }: { state: AppState
       <h3>{she ? _t("Сестра, придумаем тебе ник для Круга?") : s.me === 'm' ? _t("Брат, в Круге тебя узнают по нику") : _t("В Круге тебя узнают по нику")}</h3>
       <p className="nkt-p">{_t("Круг это маленькая соцсеть для своих: чаты, лента, общие цели и дуа друг за друга.")}</p>
       <Why d={<><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5.5 5.5" /></>} t={she ? _t("Подруги найдут тебя") : _t("Друзья найдут тебя")} s={_t("набрав первые буквы ника")} />
-      <Why d={<><circle cx="9" cy="8" r="3.500" /><path d="M3 20c.4-4 2.700-6 6-6s5.600 2 6 6M18.500 8v6M15.500 11h6" /></>} t={_t("Позовут в свой круг")} s={_t("без ссылок и номера телефона")} />
+      <Why d={<><circle cx="9" cy="8" r="3.500" /><path d="M3 20c.4-4 2.700-6 6-6s5.600 2 6 6M18.500 8v6M15.500 11h6" /></>} t={_t("Позовут в круг и позвонят")} s={_t("по нику, как в Telegram, без номера телефона")} />
       <Why d={<><circle cx="12" cy="12" r="4" /><path d="M16 8v5.500a2.500 2.500 0 0 0 5 0V12a9 9 0 1 0-3.500 7.100" /></>} t={she ? _t("Настоящее имя не нужно") : _t("Тебя не спутают")} s={she ? _t("ник может быть любым, например umm_yusuf") : _t("имён похожих много, а ник один")} />
       <NickPicker state={state} src={open.src} later={open.src === 'circle' ? _t("Не сейчас, просто посмотрю") : _t("Не сейчас")} onLater={later} onTaken={() => { void taken(open.src); }} />
     </Sheet>

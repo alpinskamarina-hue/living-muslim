@@ -6,6 +6,7 @@ import { callGuard, cloudMe, isCloud, meBeacon, meRpc, serverHas } from './cloud
 import { dmOf, dmsCached, type Dm } from './dm';
 import type { AvatarPick } from './avatar';
 import { _t } from './i18n';
+import { nickGate } from './nickPick';
 
 /** in: rings here · out: we ring · join: answered, connecting · talk · lost: reconnecting · end: the last screen. */
 export type CallPhase = 'in' | 'out' | 'join' | 'talk' | 'lost' | 'end';
@@ -298,6 +299,7 @@ const micWhy = (e: unknown) => (/NotFound|NotReadable|Abort/i.test(String((e as 
 export async function startCall(d: Pick<Dm, 'code' | 'uid' | 'name' | 'color' | 'avatar' | 'photo'>) {
   if (call?.phase === 'in' && call.code === d.code) { void answerCall(); return; }
   if (call && call.phase !== 'end') { put({ min: false }); return; }
+  if (!nickGate('call', d.name, () => void startCall(d), wakeAudio)) return;
   if (roomTalk.live()) { if (!confirm(_t("Ты сейчас в разговоре круга. Выйти из него и позвонить?"))) return; roomTalk.leave(); }
   off();
   const my = turn;
