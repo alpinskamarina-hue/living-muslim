@@ -28,6 +28,10 @@ export interface Stats {
 }
 export const hqStats = (days: number, cc: string | null) => rpc<Stats>('lm_hq_stats', { p_days: days, p_cc: cc });
 
+/** «Сейчас в приложении» (supabase/online.sql). hours: the most people at one moment in each hour, null for several countries. */
+export interface Online { n: number; site: number; last: string | null; secs: KN[]; countries: KN[]; hours: { h: string; n: number }[] | null }
+export const hqOnline = (cc: string | null) => rpc<Online>('lm_hq_online', { p_cc: cc });
+
 /** «Источники и сервисы» (supabase/funnel.sql): c came, o opened a service, a has an account, t started the free days, y paid. */
 export interface Way { c: number; o: number; a: number; t: number; y: number }
 export interface Funnel {

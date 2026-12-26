@@ -2,6 +2,7 @@ import { type Letter, type Letters, letters, lettersTest, type LetterText, NICK_
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { secInfo } from '../sections';
 import { countryName, flag } from '../team';
+import { NowCard, NowPage, useOnline } from './HqNow';
 import { hqStats, type KN, type Stats } from '../hqData';
 
 // Штаб → «Аналитика» (07.12.2026, макет /mnt/project-files/hq-analytics/mockup.png, экраны 1, 2, 6).
@@ -113,8 +114,9 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
   const [d, setD] = useState<Stats | null>(null);
   const [err, setErr] = useState('');
   const [more, setMore] = useState<'' | 'sec' | 'svc'>('');
-  const [sub, setSub] = useState<'' | 'bots' | 'cc'>('');
-  const open = (x: '' | 'bots' | 'cc') => { setSub(x); window.scrollTo({ top: 0 }); };
+  const [sub, setSub] = useState<'' | 'bots' | 'cc' | 'now'>('');
+  const on = useOnline(cc);
+  const open = (x: '' | 'bots' | 'cc' | 'now') => { setSub(x); window.scrollTo({ top: 0 }); };
   useEffect(() => {
     let live = true;
     setErr('');
@@ -135,16 +137,18 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
     <div className="hqx-body hqx-st">
       {own ? <div className="hqx-scope">🔒 Цифры только по: {own.map(ccName).join(', ')}. Почт, ников и списка людей здесь нет.</div>
         : !sup ? <div className="hqx-scope">🔒 Цифры без почт, ников и имён.</div> : null}
-      <div className="hqx-chips">
+      {on && !sub && <NowCard d={on} open={() => open('now')} />}
+      {on && sub === 'now' && <NowPage d={on} back={() => open('')} bars={(rows, name) => <Bars rows={rows} name={name} tone="v" />} ccName={ccName} secName={(k) => (k ? SVC[k] ?? secInfo(k).t : 'Приложение')} />}
+      {sub !== 'now' && <><div className="hqx-chips">
         {([[1, 'Сегодня'], [7, '7 дней'], [30, '30 дней'], [90, '90 дней']] as [number, string][]).map(([n, l]) => <button type="button" key={n} className={`hqx-chip${days === n ? ' on' : ''}`} onClick={() => setDays(n)}>{l}</button>)}
       </div>
       <div className="hqx-chips">
         <button type="button" className={`hqx-chip${cc === null ? ' on' : ''}`} onClick={() => setCc(null)}>{own && own.length > 1 ? 'Все мои страны' : own ? ccName(own[0]) : '🌐 Все страны'}</button>
         {(own && own.length < 2 ? [] : ccList).map((k) => <button type="button" key={k} className={`hqx-chip${cc === k ? ' on' : ''}`} onClick={() => setCc(k)}>{ccName(k)}</button>)}
-      </div>
-      {err && <p className="hqx-note">{err}</p>}
+      </div></>}
+      {sub === 'now' && on ? null : <>{err && <p className="hqx-note">{err}</p>}
       {d && sub === 'bots' && d.bots ? <Bots d={d} back={() => open('')} /> : d && sub === 'cc' ? <Countries d={d} back={() => open('')} /> : !d ? (!err && <p className="tiny">Загружаю цифры…</p>) : <>
-        {live && <div className="hqx-st-hero"><span>Живые люди</span><b>{n0(d.live)}</b><small>открыли приложение, вернулись в другой день или что-то нажали</small><Delta a={d.live!} b={d.live_prev ?? null} /></div>}
+        {live && <div className="hqx-st-hero"><span>{days === 1 ? 'Живые люди за сегодня' : `Живые люди за ${days} дней`}</span><b>{n0(d.live)}</b><small>открыли приложение, вернулись в другой день или что-то нажали</small><Delta a={d.live!} b={d.live_prev ?? null} /></div>}
         <div className="hqx-st-tiles">
           {live ? <>
             <div className="hqx-st-tile"><span>Просто открыли</span><b>{d.visitors < 0 || d.live! < 0 ? '—' : n0(d.visitors - d.live!)}</b><small>посмотрели страницу и ушли</small></div>
@@ -215,7 +219,7 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
             <AdminGa />
           </Suspense>
         </>}
-      </>}
+      </>}</>}
     </div>
   );
 }
