@@ -159,7 +159,7 @@ export async function lettersCron(secret, now = Date.now()) {
     const due = dueOf(p, now, fri);
     if (!due) continue;
     if (!(await rpc('lm_mail_claim', { p_secret: secret, p_email: p.email, p_key: due[1] }).catch(() => false))) continue;
-    // «Мои дни» for the letter of day 2: asked once a round, and without the SQL the letter goes as before.
+    // «Мои часы» for the letter of day 2: asked once a round, and without the SQL the letter goes as before.
     if (due[0] === 'back2') { days ??= (await rpc('lm_reward_mail', { p_secret: secret }).catch(() => null)) ?? {}; p.days = days[p.tok]; }
     const m = letter(due[0], p, fri[due[1].slice(4)]);
     if (await brevoQuiet(payload(p.email, m, sender), 'letters')) sent++; else bad++;

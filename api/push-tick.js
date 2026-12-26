@@ -165,7 +165,7 @@ export function backEvents(prefs, day, tz, t) {
   const n = quietDays(prefs, day.key);
   if (n !== 2 && n !== 7) return [];
   const en = prefs.lang === 'en', she = prefs.she === true;
-  // «Мои дни»: the days that wait are the better reason to come back.
+  // «Мои часы»: the hours that wait are the better reason to come back.
   const dt = n === 2 ? daysText(prefs.days, en) : null;
   const [title, body] = dt ? [dt.title, dt.body] : n === 2
     ? en ? ['Your path is right here', 'Go on from where you stopped. One prayer is enough.'] : ['Твой путь на месте', `Продолжи с того, где ${she ? 'остановилась' : 'остановился'}. Хватит одного намаза.`]
