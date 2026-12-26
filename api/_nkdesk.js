@@ -47,7 +47,14 @@ export async function readQuests(client, list, track = () => {}) {
 
 export function morningPush(m) {
   const parts = [m.cases && plural(m.cases, 'анкета ждёт решения', 'анкеты ждут решения', 'анкет ждут решения'), m.helps && plural(m.helps, 'напоминание готово', 'напоминания готовы', 'напоминаний готовы'), m.quests && plural(m.quests, 'вопрос', 'вопроса', 'вопросов')].filter(Boolean);
-  return { title: `Никах: на сегодня дел ${m.cases + m.helps + m.quests}`, body: `Мухтасиб собрал: ${parts.join(', ')}.`, url: '/hq?v=nikah' };
+  return { title: `Марьям · Никах: на сегодня дел ${m.cases + m.helps + m.quests}`, body: `Ассаляму алейкум! Собрала для тебя: ${parts.join(', ')}.`, url: '/hq?v=nikah' };
+}
+
+/** Марьям writes to the team about new checked profiles. */
+export function freshPush(list) {
+  const who = (x) => `${x.g === 'f' ? 'сестра' : 'брат'}${x.age ? `, ${x.age}` : ''}`;
+  return { title: 'Марьям · Никах', url: '/hq?v=nikah', body: list.length === 1 ? `Новая анкета: ${who(list[0])}. Мухтасиб её проверил, она уже в списке.`
+    : `${plural(list.length, 'новая анкета', 'новые анкеты', 'новых анкет')}: ${list.slice(0, 3).map(who).join('; ')}${list.length > 3 ? ' и другие' : ''}. Мухтасиб их проверил, они уже в списке.` };
 }
 
 /** Returns who decides what and whether a person of the team works with Никах; null: the SQL is not run yet. */
@@ -65,6 +72,10 @@ export async function nkRound({ rpc, secret, client, track, notify, minute = ams
       const mine = items.filter((x) => x.kind === 'owner' || (x.kind === 'fiqh' && r.who.fiqh === 'me') || (x.kind === 'app' && r.who.quest === 'me'));
       if (mine.length) await notify(secret, 'Мухтасиб', `Вопрос из Никаха ждёт тебя: ${mine.slice(0, 2).map((x) => x.note).join('; ')}`, { agent: 'muhtasib', kind: 'info', url: '/app/?go=muhtasib_nk' }).catch(() => 0);
     } catch (e) { out.push(`quests error: ${clip(e?.message || e, 120)}`); }
+  }
+  if (first && r.desk) {
+    const f = await rpc('lm_nk_fresh', { p_secret: secret }).catch(() => null); // null: nothing new, the night, or the older SQL
+    if (f?.list?.length) { out.push(`fresh ${f.list.length}`); for (const m of f.members || []) await toMember(secret, m, freshPush(f.list)).catch(() => 0); }
   }
   if (first && hour === 9) {
     for (const m of (await rpc('lm_nk_morning', { p_secret: secret }).catch(() => [])) || []) await toMember(secret, m.member, morningPush(m)).catch(() => 0);

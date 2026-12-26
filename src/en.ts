@@ -12476,8 +12476,6 @@ export const EN: Record<string, string> = {
   "ПОДХОДЯЩАЯ АНКЕТА": "A FITTING PROFILE",
   "брат{0}, {1}. Совпало {2} из {3}.": "a brother{0}, {1}. {2} of {3} match.",
   "Она уже получила эту анкету. Посмотрите её вместе. Брат узнает, только если она нажмёт «Интересен».": "She already has this profile. Look at it together. The brother will only know if she presses «Interested».",
-  "ПОМОЩЬ КОМАНДЫ НИКАХА": "HELP FROM THE NIKAH TEAM",
-  "Если анкета застрянет, сотрудник команды Никаха поможет. Для этого ему нужно её прочитать, в том числе из-за пределов ЕС. Имя, контакты, вали и переписку он не видит. Согласие по желанию, отменить можно в «Мой никах».": "If your profile gets stuck, a member of the Nikah team can help. For that they need to read it, possibly from outside the EU. They do not see your name, contacts, wali or messages. It is your choice, and you can take it back in «My nikah».",
   "Согласен(на)": "I agree",
   "Не нужно": "No, thanks",
   "Напиши вопрос чуть подробнее.": "Please write a little more.",
@@ -12491,9 +12489,6 @@ export const EN: Record<string, string> = {
   "Вопрос прочитает Мухтасиб, наш ИИ-помощник, и сотрудник команды. На вопросы по фикху отвечаем вместе с имамом.": "Muhtasib, our AI helper, and a member of the team will read it. We answer questions of fiqh together with an imam.",
   "Подсказывать подходящие анкеты": "Suggest fitting profiles",
   "{0} сообщит, когда многое совпало": "{0} will tell you when much of it matches",
-  "Помощь команды Никаха": "Help from the Nikah team",
-  "сотрудник может прочитать анкету, в том числе из-за пределов ЕС; без имени, контактов и переписки": "a team member may read your profile, possibly from outside the EU; no name, contacts or messages",
-  "По желанию: пусть сотрудник команды Никаха может прочитать анкету, в том числе из-за пределов ЕС, и помочь, если она застрянет. Имя, контакты и переписку он не видит.": "Optional: a member of the Nikah team may read my profile, possibly from outside the EU, and help if it gets stuck. They do not see my name, contacts or messages.",
   "Открыть Никах": "Open Nikah",
   "Подсказка по твоей анкете": "A tip for your profile",
 };

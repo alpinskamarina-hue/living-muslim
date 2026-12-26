@@ -17,7 +17,7 @@ export interface NkFull extends NkP {
 export type NkWho = Partial<Record<'clean' | 'contact' | 'doubt' | 'remind' | 'quest' | 'fiqh' | 'pair', 'self' | 'desk' | 'me' | 'off'>>;
 export interface NkList { list: NkP[]; total: number; who: NkWho; desk: boolean }
 export interface NkQuest { id: number; t: string; lang: string; kind: '' | 'app' | 'fiqh' | 'owner'; draft: string; note: string; st: 'wait' | 'done' | 'skip'; ans: string; ans_at: string | null; created: string; g: 'm' | 'f' | null; may: boolean }
-export interface NkDay { ok24: number; fix24: number; nos: Record<string, number>; helps: (NkP & { help: string })[]; quests: number; remind: boolean }
+export interface NkDay { ok24: number; fix24: number; nos: Record<string, number>; helps: (NkP & { help: string })[]; quests: number; remind: boolean; notes?: (NkP & { fresh: boolean })[] }
 export interface NkReport {
   funnel: { made: number; passed: number; shown: number; liked: number; rooms: number }; stuck: Partial<Record<NkHelpK, number>>; meets: number; done: number;
   pairs: { told: number; liked: number; yes: number; no: number }; helps: { team: number; self: number }; quests: { done: number; wait: number };
@@ -40,7 +40,7 @@ export const nkReport = (days: number) => adminCall<NkReport>('lm_nk_report', { 
 
 export const NK_ERR: Record<string, string> = {
   own: 'Это решает только Ильгиз.', gone: 'Этого уже нет: человек удалил анкету или вопрос закрыт.', moved: 'У человека уже всё изменилось. Обнови список.', soon: 'Напоминание уже отправлено. Следующее можно через 3 дня.',
-  contact: 'В тексте есть телефон, ник или ссылка. Убери их: общение идёт только через приложение.', empty: 'Напиши несколько слов.', lock: 'Человек ещё не согласился, что анкету читает команда.', changed: 'Человек уже изменил анкету, отменять нечего.',
+  contact: 'В тексте есть телефон, ник или ссылка. Убери их: общение идёт только через приложение.', empty: 'Напиши несколько слов.', lock: 'Анкету читает только Ильгиз.', changed: 'Человек уже изменил анкету, отменять нечего.',
 };
 export const nkErr = (r: R | undefined) => (r?.error ? NK_ERR[r.error] ?? 'Не получилось. Обнови страницу.' : 'Не получилось. Проверь связь и обнови страницу.');
 /** No SQL in the base yet: the old parts only. */

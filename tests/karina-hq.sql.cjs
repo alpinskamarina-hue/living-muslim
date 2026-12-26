@@ -75,7 +75,7 @@ const O = 'owner@t.dev', K = 'karina@t.dev', M = 'mod@t.dev', X = 'stranger@t.de
     await as(O, 'lm_team_put', { p_who: K, p_name: 'Карина', p_role: 'smm', p_countries: '{}', p_perms: { safir: 'do', nikahdesk: 'do' }, p_days: 90 });
     r = await as(K, 'lm_nk_desk_state'); const js = JSON.stringify(r);
     ok(r.items.length === 2 && r.own === 2 && !js.includes('секретный'), 'only what she may decide; hard cases are a number');
-    ok(!/Амина|amina|1234|Утрехт|data:clear/.test(js) && js.includes('data:blur') && !js.includes(P['А']), 'no name, contacts, city, id or clear photo');
+    ok(!/Амина|amina|1234|Утрехт|data:clear/.test(js) && !js.includes('data:blur') && r.items.every((x) => x.t === '') && !js.includes(P['А']), 'no text of the profile or photo, name, contacts, city, id or clear photo');
     ok((await as(M, 'lm_nk_desk_state')) === null, 'the old right «nikah» does not open the desk');
     const dec = (id, act, note = '') => as(K, 'lm_nk_desk_decide', { p_id: id, p_act: act, p_note: note });
     ok((await dec(f1, 'ok')).error === 'own' && (await dec(u1, 'warn')).error === 'own' && (await dec(h1, 'warn')).error === 'own', 'fake, urgent, other places: only the owner');
