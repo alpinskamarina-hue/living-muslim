@@ -397,7 +397,8 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   const [going, setGoing] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState('');
-  const [adding, setAdding] = useState('');
+  // «+ Новый пост» of «Мой день» (components/Desk.tsx): the window of a new post for today, at once
+  const [adding, setAdding] = useState(() => { try { const n = sessionStorage.getItem('lm.sfNew'); if (n) { setTimeout(() => sessionStorage.removeItem('lm.sfNew'), 0); return dkey(Date.now()); } } catch { /* */ } return ''; });
   /** A card dropped on another day: the same time on that day (own times of the networks move with it). */
   const moveTo = async (id: number, ymd: string) => {
     const x = items.find((z) => z.id === id);
@@ -410,7 +411,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
     if (!r) alert('Не получилось перенести. Обнови страницу.');
     reload();
   };
-  const [mode, setModeS] = useState<'list' | 'cal'>(() => { try { return localStorage.getItem('lm.safirView') === 'cal' ? 'cal' : 'list'; } catch { return 'list'; } });
+  const [mode, setModeS] = useState<'list' | 'cal'>(() => { if (adding) return 'cal'; try { return localStorage.getItem('lm.safirView') === 'cal' ? 'cal' : 'list'; } catch { return 'list'; } });
   const setMode = (m: 'list' | 'cal') => { setModeS(m); setDay(''); setOpen(null); try { localStorage.setItem('lm.safirView', m); } catch { /* private mode */ } };
   const days = Array.from({ length: 7 }, (_, k) => mon + k * DAY);
   const inWeek = (x: SfItem) => { const t = Date.parse(x.at || ''); return t >= mon - DAY / 2 && t < mon + 7 * DAY - DAY / 2; };

@@ -5,6 +5,8 @@ import {
   COUNTRIES, NEVER, rememberTeam, ROLES, SECTIONS, countryName, flag, inviteMail, moveAccept, moveCancel, moveStart, roleName, teamFreeze, teamJournal,
   teamList, teamMe, teamPut, teamSwitch, teamUndo, type LogRow, type Lvl, type Me, type Member, type Perms, type Role,
 } from '../team';
+import { deskInbox, type DeskInbox } from '../desk';
+import { MemberDesk, MyChat, MyDay, MyNikah, MySafir, useDesk } from './Desk';
 
 // «Штаб» команды на своём адресе living-muslim.app/hq (07.12.2026, макет /mnt/project-files/hq-roles/mockup.png утверждён).
 // Вход: почта + пароль, потом код из письма (сервер пускает только сессию, открытую кодом за последние 30 дней).
@@ -22,7 +24,8 @@ const HqUsers = lazy(() => import('./HqUsers').then((m) => ({ default: m.HqUsers
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-const ROLE_COLOR: Record<Role, string> = { super: '#13294b', country: '#2f7a52', mod: '#3d4c66', journalist: '#b8862c', marketer: '#7a2e4a', dev: '#244a7a', custom: '#8a7a5a' };
+const ROLE_COLOR: Record<Role, string> = { super: '#13294b', country: '#2f7a52', mod: '#3d4c66', journalist: '#b8862c', marketer: '#7a2e4a', smm: '#8a3b62', dev: '#244a7a', custom: '#8a7a5a' };
+const LVL_FULL: Lvl[] = ['none', 'do'];
 const LVL: [Lvl, string][] = [['none', 'Нет'], ['view', 'Видит'], ['ask', 'С «утв.»'], ['do', 'Делает']];
 const lvlName = (l?: Lvl) => LVL.find((x) => x[0] === (l ?? 'none'))?.[1] ?? 'Нет';
 const ago = (iso: string | null) => {
@@ -149,7 +152,7 @@ function MemberSheet({ m, onClose, onSaved }: { m: Member | null; onClose: () =>
           {SECTIONS.map((s) => (
             <div className="hqx-prow" key={s.k}>
               <div><b>{s.name}</b><small>{s.hint}</small></div>
-              <div className="hqx-tri">{LVL.map(([l, t]) => <button type="button" key={l} className={(perms[s.k] ?? 'none') === l ? `on ${l}` : ''} onClick={() => { setPerms({ ...perms, [s.k]: l }); if (role !== 'custom' && JSON.stringify({ ...perms, [s.k]: l }) !== JSON.stringify(ROLES[role].perms)) setRole('custom'); }}>{t}</button>)}</div>
+              <div className="hqx-tri">{LVL.filter(([l]) => !s.full || LVL_FULL.includes(l)).map(([l, t]) => <button type="button" key={l} className={(perms[s.k] ?? 'none') === l ? `on ${l}` : ''} onClick={() => { setPerms({ ...perms, [s.k]: l }); if (role !== 'custom' && role !== 'smm' && JSON.stringify({ ...perms, [s.k]: l }) !== JSON.stringify(ROLES[role].perms)) setRole('custom'); }}>{t}</button>)}</div>
             </div>
           ))}
         </div>
@@ -163,20 +166,63 @@ function MemberSheet({ m, onClose, onSaved }: { m: Member | null; onClose: () =>
   );
 }
 
+/** One person: «Чат и дела» and «Доступ» (26.12.2026, макет karina-hq). */
+function MemberPage({ m, back, reload }: { m: Member; back: () => void; reload: () => void }) {
+  const [tab, setTab] = useState<'desk' | 'access'>('desk');
+  const [edit, setEdit] = useState(false);
+  const left = Boolean(m.until && Date.parse(m.until) < Date.now());
+  const sees = SECTIONS.filter((s) => (m.perms[s.k] ?? 'none') !== 'none');
+  return (
+    <div className="hqx-body dsk">
+      <div className="dsk-who">
+        <button type="button" className="hq-back" onClick={back} aria-label="Назад к команде">‹</button>
+        <Av name={m.name || m.email} role={m.role} />
+        <span><b>{m.name || m.email}</b><small>{roleName(m.role)} · {!m.active ? 'доступ выключен' : left ? 'срок доступа закончился' : m.joined_at ? ago(m.seen_at) : 'приглашение отправлено'}</small></span>
+        <div className="dsk-seg"><button type="button" aria-pressed={tab === 'desk'} onClick={() => setTab('desk')}>Чат и дела</button><button type="button" aria-pressed={tab === 'access'} onClick={() => setTab('access')}>Доступ</button></div>
+      </div>
+      {tab === 'desk' ? <MemberDesk email={m.email} /> : <>
+        <div className="hqx-set"><div><b>{m.active ? 'Доступ включён' : 'Доступ выключен'}</b><small>Вход своей почтой и кодом из письма.{m.until ? ` Доступ до ${new Date(m.until).toLocaleDateString('ru-RU')}.` : ' Без срока.'} Выключатель закрывает Штаб сразу на всех устройствах.</small></div>
+          <button type="button" aria-label={m.active ? 'Выключить доступ' : 'Включить доступ'} className={`hqx-sw${m.active ? '' : ' off'}`} onClick={async () => { await teamSwitch(m.email, !m.active).catch(() => null); reload(); }} /></div>
+        <div className="dsk-2">
+          <section className="dsk-card"><h3>Открыто</h3>{!sees.length && <p className="tiny">Пока ничего.</p>}{sees.map((s) => <div key={s.k} className="dsk-row"><span><b>{s.name}</b><br /><small>{s.hint}</small></span><i className="dsk-tag g">{lvlName(m.perms[s.k])}</i></div>)}
+            <button type="button" className="dsk-btn n" onClick={() => setEdit(true)}>Изменить права</button></section>
+          <section className="dsk-card"><h3>Закрыто всегда</h3>{['Деньги и выплаты', 'База, код и ключи', 'Пароли от соцсетей', 'Почты и телефоны людей', 'Другие помощники', 'Твоё «Решить» и чат с Хадиджей', 'Блокировка и удаление людей'].map((t) => <div key={t} className="dsk-row"><span>✕ {t}</span></div>)}</section>
+        </div>
+        <p className="tiny">Каждое действие записано в «Журнале» с датой. Стереть запись нельзя.</p>
+      </>}
+      {edit && <MemberSheet m={m} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); reload(); }} />}
+    </div>
+  );
+}
+
 function People() {
   const [list, setList] = useState<Member[] | null>(null);
+  const [open, setOpen] = useState('');
+  const [ib, setIb] = useState<DeskInbox | null>(null);
+  // a push about a message: /hq?v=people&chat=1 opens the room where something waits
+  useEffect(() => {
+    void deskInbox().then((x) => {
+      setIb(x);
+      const u = new URL(location.href);
+      if (!x || !u.searchParams.get('chat')) return;
+      u.searchParams.delete('chat'); history.replaceState(null, '', u.toString());
+      setOpen(Object.keys(x.unread)[0] || x.asks[0]?.member || '');
+    }).catch(() => {});
+  }, [open === '']); // eslint-disable-line react-hooks/exhaustive-deps
   const [edit, setEdit] = useState<Member | null | 'new'>(null);
   const load = () => teamList().then((x) => setList(x ?? [])).catch(() => setList([]));
   useEffect(() => { void load(); }, []);
   const flip = async (m: Member) => { setList((l) => l?.map((x) => (x.email === m.email ? { ...x, active: !m.active } : x)) ?? null); await teamSwitch(m.email, !m.active).catch(() => null); void load(); };
   if (!list) return <p className="tiny hqx-pad">Загружаю…</p>;
+  const cur = list.find((m) => m.email === open && m.role !== 'super');
+  if (cur) return <MemberPage m={cur} back={() => setOpen('')} reload={load} />;
   return (
     <div className="hqx-body hqx-people">
       <button type="button" className="hqx-btn" onClick={() => setEdit('new')}>＋ Пригласить человека</button>
       {list.map((m) => {
         const left = m.until && Date.parse(m.until) < Date.now();
         return (
-          <div key={m.email} className={`hqx-person${m.active && !left ? '' : ' off'}`} onClick={() => m.role !== 'super' && setEdit(m)}>
+          <div key={m.email} className={`hqx-person${m.active && !left ? '' : ' off'}`} onClick={() => { if (m.role !== 'super') { setOpen(m.email); window.scrollTo(0, 0); } }}>
             <Av name={m.name || m.email} role={m.role} />
             <div className="hqx-pm">
               <b>{m.name || m.email}{m.role === 'super' && m.email === authMe()?.email?.toLowerCase() ? ' (ты)' : ''}</b>
@@ -185,13 +231,13 @@ function People() {
               {m.role === 'super' && m.until && <small>супер-админ до {tm(m.until)} (перенос роли)</small>}
             </div>
             <div className="hqx-pr">
-              <Badge role={m.role} />
+              <span className="dsk-pn">{(ib?.unread[m.email] ?? 0) > 0 && <em className="dsk-n">{ib!.unread[m.email]}</em>}<Badge role={m.role} /></span>
               {m.role !== 'super' && <button type="button" aria-label={m.active ? 'Выключить' : 'Включить'} className={`hqx-sw${m.active ? '' : ' off'}`} onClick={(e) => { e.stopPropagation(); void flip(m); }} />}
             </div>
           </div>
         );
       })}
-      <p className="tiny">Тап по человеку — права. Выключатель закрывает Штаб сразу на всех его устройствах.</p>
+      <p className="tiny">Тап по человеку: чат, задачи и доступ. Выключатель закрывает Штаб сразу на всех его устройствах.</p>
       <div className="hqx-card">
         <b>Программист</b> работает вне Штаба: свой GitHub, изменения через pull request, в main сливаешь ты по правилу «выложи». В Vercel — только тестовые ссылки, в Supabase — отдельная тестовая база. Ключи в чате не передаются. Ушёл — выключи его здесь и убери из GitHub и Vercel.
       </div>
@@ -208,10 +254,10 @@ function Journal({ mine }: { mine?: boolean }) {
   const load = () => teamJournal(200, kind).then((x) => setRows(x ?? [])).catch(() => setRows([]));
   useEffect(() => { void load(); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const undo = async (id: number) => { await teamUndo(id).catch(() => null); void load(); };
-  const icon = (k: string) => ({ users: '👁', team: '👥', enter: '🔑', security: '🛡', transfer: '👑' } as Record<string, string>)[k] ?? '•';
+  const icon = (k: string) => ({ safir: '📣', nikah: '💍', desk: '✅', users: '👁', team: '👥', enter: '🔑', security: '🛡', transfer: '👑' } as Record<string, string>)[k] ?? '•';
   return (
     <div className="hqx-body hqx-narrow">
-      {!mine && <div className="hqx-chips">{([[null, 'Все'], ['team', 'Команда и права'], ['users', 'Пользователи'], ['enter', 'Входы'], ['security', 'Безопасность'], ['transfer', 'Супер-админ']] as [string | null, string][]).map(([k, l]) => <button type="button" key={l} className={`hqx-chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{l}</button>)}</div>}
+      {!mine && <div className="hqx-chips">{([[null, 'Все'], ['team', 'Команда и права'], ['safir', 'Соцсети'], ['nikah', 'Никах'], ['users', 'Пользователи'], ['enter', 'Входы'], ['security', 'Безопасность'], ['transfer', 'Супер-админ']] as [string | null, string][]).map(([k, l]) => <button type="button" key={l} className={`hqx-chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{l}</button>)}</div>}
       {!rows ? <p className="tiny">Загружаю…</p> : rows.length === 0 ? <p className="tiny">Пока пусто.</p> : rows.map((r) => (
         <div key={r.id} className={`hqx-log${r.undone_at ? ' undone' : ''}${r.kind === 'security' ? ' sec' : ''}`}>
           <span className="hqx-li">{icon(r.kind)}</span>
@@ -265,22 +311,32 @@ function Settings({ me, reload }: { me: Me; reload: () => void }) {
 
 // ===== Штаб человека команды (не супер-админа) =====
 
-function MemberHq({ me, tab }: { me: Me; tab: 'mine' | 'log' | 'stats' }) {
+type MTab = 'day' | 'safir' | 'nikah' | 'chat' | 'log' | 'stats';
+/** The tabs of a person of the team: only what the owner opened. */
+function memberTabs(me: Me): [MTab, string][] {
+  const p = me.perms ?? {};
+  return [['day', 'Мой день'], ...(p.safir === 'do' ? [['safir', 'Соцсети'] as [MTab, string]] : []), ...(p.nikahdesk === 'do' ? [['nikah', 'Никах'] as [MTab, string]] : []),
+    ['chat', 'Ильгиз'], ...((p.stats ?? 'none') !== 'none' ? [['stats', 'Аналитика'] as [MTab, string]] : []), ['log', 'Мой журнал']];
+}
+
+function MemberHq({ me, tab, desk, go }: { me: Me; tab: MTab; desk: ReturnType<typeof useDesk>; go: (v: string) => void }) {
   const perms = me.perms ?? {};
   const mine = SECTIONS.filter((s) => (perms[s.k] ?? 'none') !== 'none');
+  const rest = mine.filter((s) => !s.full);
   const where = me.countries?.length ? me.countries.map((c) => `${flag(c)} ${countryName(c)}`).join(', ') : 'все страны';
-  return <>
-    {tab === 'stats' ? <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><HqStats sup={false} mine={me.countries ?? []} /></Suspense> : tab === 'log' ? <Journal mine /> : (
-      <div className="hqx-body hqx-narrow">
-        <div className="hqx-scope">{me.countries?.length ? `Ты видишь только: ${where}.` : 'Твои разделы — по всем странам.'} Деньги, другие страны и почты людей закрыты.</div>
-        {mine.length === 0 ? <p className="tiny">Ильгиз ещё не открыл тебе разделы.</p> : mine.map((s) => (
-          <div key={s.k} className="hqx-set"><div><b>{s.name}</b><small>{s.hint}</small></div><span className={`hqx-lvl ${perms[s.k]}`}>{lvlName(perms[s.k])}</span></div>
-        ))}
-        <div className="hqx-card">Разделы открываются здесь по одному, по мере того как Ильгиз подключает их для команды. Всё, что ты делаешь, пишется в журнал; то, что отмечено «С утв.», выходит наружу только после «утверждаю» Ильгиза.</div>
-        {me.until && <p className="tiny">Доступ до {new Date(me.until).toLocaleDateString('ru-RU')}.</p>}
-      </div>
-    )}
-  </>;
+  if (tab === 'stats') return <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><HqStats sup={false} mine={me.countries ?? []} /></Suspense>;
+  if (tab === 'log') return <Journal mine />;
+  if (tab === 'safir') return <MySafir desk={desk} />;
+  if (tab === 'nikah') return <MyNikah desk={desk} />;
+  if (tab === 'chat') return desk.err === 'nosql' ? <p className="tiny hqx-pad">Чат скоро появится.</p> : <MyChat desk={desk} />;
+  return <MyDay name={me.name ?? ''} desk={desk} safir={perms.safir === 'do'} nikah={perms.nikahdesk === 'do'} go={go} extra={<>
+    {mine.length === 0 && <p className="tiny">Ильгиз ещё не открыл тебе разделы.</p>}
+    {rest.length > 0 && <>
+      <div className="hqx-scope">{me.countries?.length ? `Ты видишь только: ${where}.` : 'Твои разделы: по всем странам.'} Деньги, другие страны и почты людей закрыты.</div>
+      {rest.map((s) => <div key={s.k} className="hqx-set"><div><b>{s.name}</b><small>{s.hint}</small></div><span className={`hqx-lvl ${perms[s.k]}`}>{lvlName(perms[s.k])}</span></div>)}
+    </>}
+    <p className="tiny">Всё, что ты делаешь в Штабе, пишется в журнал.{me.until ? ` Доступ до ${new Date(me.until).toLocaleDateString('ru-RU')}.` : ''}</p>
+  </>} />;
 }
 
 // ===== страница =====
@@ -292,6 +348,9 @@ function TabIcon({ v }: { v: string }) {
   if (v === 'log') return <svg {...p}><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7M9 7h4" /></svg>;
   if (v === 'stats') return <svg {...p}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>;
   if (v === 'users') return <svg {...p}><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" /><path d="M18.5 4.5l1.5 1.5 3-3" /></svg>;
+  if (v === 'chat') return <svg {...p}><path d="M4 5h16v11H10l-5 4v-4H4z" /><path d="M8 9h8M8 12h5" /></svg>;
+  if (v === 'safir') return <svg {...p}><path d="M4 10v4h3l8 5V5l-8 5z" /><path d="M18 9c1.3 1.6 1.3 4.4 0 6" /></svg>;
+  if (v === 'nikah') return <svg {...p}><circle cx="9" cy="14" r="5" /><circle cx="15" cy="14" r="5" /><path d="M7 6l2-2 2 2-2 2.500z" /></svg>;
   if (v === 'set') return <svg {...p}><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" /></svg>;
   return <svg {...p}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>;
 }
@@ -301,7 +360,14 @@ type SView = 'hq' | 'stats' | 'users' | 'people' | 'log' | 'set';
 export function HqApp() {
   const [me, setMe] = useState<Me | null | 'nosql' | undefined>(undefined);
   const [view, setView] = useState<SView>(() => { const v = new URLSearchParams(location.search).get('v'); return (['hq', 'stats', 'users', 'people', 'log', 'set'] as SView[]).includes(v as SView) ? (v as SView) : 'hq'; });
-  const [mtab, setMtab] = useState<'mine' | 'log' | 'stats'>('mine');
+  // ?v=safir is the way back from Google / Instagram after «Разрешить» (api/_safir.js), ?v=desk a push about a message
+  const [mtab, setMtab] = useState<MTab>(() => {
+    const q = new URLSearchParams(location.search);
+    try { const r = q.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); } catch { /* */ }
+    return q.get('v') === 'desk' ? 'chat' : q.get('v') === 'safir' ? 'safir' : 'day';
+  });
+  const member = Boolean(me && me !== 'nosql' && me.fresh && me.role && me.role !== 'super');
+  const desk = useDesk(null, member);
   const load = () => { if (!authMe()) { setMe(null); return; } void teamMe().then((m) => { setMe(m); if (m === null) rememberTeam(false); else if (m && m !== 'nosql' && m.role && m.role !== 'super') rememberTeam(true); }); };
   useEffect(() => { document.title = 'Штаб · Living Muslim'; load(); }, []);
   const go = (v: SView) => { setView(v); window.scrollTo(0, 0); const u = new URL(location.href); if (v === 'hq') u.searchParams.delete('v'); else u.searchParams.set('v', v); history.replaceState(null, '', u.toString()); };
@@ -319,9 +385,9 @@ export function HqApp() {
 
   const sup = me.role === 'super';
   const tabs: [string, string][] = sup ? [['hq', 'Помощники'], ['stats', 'Аналитика'], ['users', 'Пользователи'], ['people', 'Команда'], ['log', 'Журнал'], ['set', 'Настройки']]
-    : [['mine', 'Мои разделы'], ...((me.perms?.stats ?? 'none') !== 'none' ? [['stats', 'Аналитика'] as [string, string]] : []), ['log', 'Мой журнал']];
-  const cur = sup ? view : mtab;
-  const pick = (v: string) => { if (sup) go(v as SView); else { setMtab(v as 'mine' | 'log' | 'stats'); window.scrollTo(0, 0); } };
+    : memberTabs(me);
+  const cur = sup ? view : tabs.some(([v]) => v === mtab) ? mtab : 'day';
+  const pick = (v: string) => { if (sup) go(v as SView); else { setMtab(v as MTab); window.scrollTo(0, 0); } };
   // Phone: header + tabs on top. Laptop and tablet (≥ 760px): the same header and tabs become a menu on the left,
   // the work takes the rest of the screen (styles .hqx-shell in styles.css).
   return (
@@ -333,7 +399,7 @@ export function HqApp() {
           <a className="hqx-toapp" href="/app/?go=me" title="Вернуться в приложение">В приложение</a>
           <button type="button" className="hqx-ic" title="Выйти" onClick={out}>⎋</button>
         </header>
-        <nav className="hqx-tabs">{tabs.map(([v, l]) => <button type="button" key={v} className={cur === v ? 'on' : ''} onClick={() => pick(v)}><TabIcon v={v} />{l}</button>)}</nav>
+        <nav className="hqx-tabs">{tabs.map(([v, l]) => <button type="button" key={v} className={cur === v ? 'on' : ''} onClick={() => pick(v)}><TabIcon v={v} />{l}{v === 'chat' && (desk.d?.unread ?? 0) > 0 && <em className="dsk-n">{desk.d!.unread}</em>}</button>)}</nav>
         <div className="hqx-side-foot">
           <a href="/app/?go=me">← В приложение</a>
           <button type="button" onClick={out}>⎋ Выйти из Штаба</button>
@@ -347,7 +413,7 @@ export function HqApp() {
           {view === 'people' && <People />}
           {view === 'log' && <Journal />}
           {view === 'set' && <Settings me={me} reload={load} />}
-        </> : <MemberHq me={me} tab={mtab} />}
+        </> : <MemberHq me={me} tab={cur as MTab} desk={desk} go={pick} />}
       </main>
     </div>
   );

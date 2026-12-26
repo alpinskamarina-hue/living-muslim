@@ -7,6 +7,7 @@ import { isPaused } from './_pause.js';
 import { teamTasksAll, stuckLine } from './_rashid_tasks.js';
 import { linkUse } from './_link_use.js';
 import { teamUse } from './_team_use.js';
+import { deskDay, deskLines } from './_desk.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -223,8 +224,11 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   if (ship) g.text += `\n${shipLine(ship).trim()}`;
   if ((cfg.one ?? 1) !== 0) g.push = onePush(slot, d.wait, g.urgent, { ...checkedToday(tasks, a.day), links: lw, ship });
   else if (ship) g.push = `${g.push || ''}${shipLine(ship)}`.trim();
+  // The people of the team (26.12.2026): what each did today and the questions that wait for him.
+  const ppl = deskLines(slot, await deskDay(secret).catch(() => []));
+  if (ppl.length) { g.text += `\n${ppl.join('\n')}`; g.push = `${g.push || ''} ${ppl.join(' ')}`.trim(); }
   let pushed = 0;
-  if (g.total || g.urgent || ship || !cfg.empty || force) {
+  if (g.total || g.urgent || ppl.length || ship || !cfg.empty || force) {
     pushed = await pushNow(secret, t, slot === 'am' ? ((cfg.one ?? 1) !== 0 ? 'Хадиджа · решение дня' : 'Хадиджа · утро') : 'Хадиджа · вечер', g.push, { night: false, url: (cfg.one ?? 1) !== 0 ? '/hq?one=1' : d.stuck ? '/hq?board=1' : '/app/?go=hq' });
   }
   if (cfg.tg) pushed += await telegram(`Хадиджа · ${slot === 'am' ? 'утро' : 'вечер'}\n${g.text}`);

@@ -31,6 +31,7 @@ import { kutubiOwner } from './_kutubi.js';
 import { muallimOwner } from './_muallim.js';
 import { rashidOwner } from './_rashid.js';
 import { agentAsk } from './_agent_ask.js';
+import { deskOp } from './_desk.js';
 import { taskRun } from './_task_run.js';
 import { taskShip } from './_task_pr.js';
 import { siteShip } from './_ship.js';
@@ -482,6 +483,8 @@ export default async function handler(req, res) {
   if (b.op === 'kutubi') return kutubiOwner(res, b, token, AI.kutubi, process.env.PUSH_SECRET);
   // «Штаб» → Муаллим (учитель): заказ курса, проверка уроков, «Опубликовать», правила (api/_muallim.js).
   if (b.op === 'muallim') return muallimOwner(res, b, token, AI.muallim, process.env.PUSH_SECRET);
+  // «Штаб» → Команда → человек: a push for a new message or an answer (api/_desk.js).
+  if (b.op === 'desk') return deskOp(res, b, token, process.env.PUSH_SECRET);
   // «Спросить» in the room of one assistant (Хадиджа, Катиба, Амин, Хазин, Хабар, Башир, Мухтасиб): api/_agent_ask.js.
   if (b.op === 'agent') return agentAsk(res, b, token, AI);
   // A task on the team's list: the one it is for answers it by itself, with a fresh check (api/_task_run.js, 08.12.2026).

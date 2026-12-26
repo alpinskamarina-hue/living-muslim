@@ -5,7 +5,7 @@ import { accessToken } from './auth';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-export type Role = 'super' | 'country' | 'mod' | 'journalist' | 'marketer' | 'dev' | 'custom';
+export type Role = 'super' | 'country' | 'mod' | 'journalist' | 'marketer' | 'smm' | 'dev' | 'custom';
 export type Lvl = 'none' | 'view' | 'ask' | 'do';
 export type Perms = Partial<Record<string, Lvl>>;
 
@@ -14,7 +14,10 @@ export interface Member { email: string; name: string; role: Role; countries: st
 export interface LogRow { id: number; at: string; actor: string; actor_name: string; kind: string; what: string; target: string; country: string; undone_at: string | null; undone_by: string | null; can_undo: boolean }
 
 /** Sections of the Штаб a person can get. Money, roles, deleting data and the working database are never on this list. */
-export const SECTIONS: { k: string; name: string; hint: string }[] = [
+export const SECTIONS: { k: string; name: string; hint: string; full?: true }[] = [
+  // full: the section is a working room, opened whole or not at all (supabase/karina-hq.sql)
+  { k: 'safir', name: 'Соцсети (кабинет Сафира)', hint: 'весь кабинет: пишет и публикует', full: true },
+  { k: 'nikahdesk', name: 'Никах с Мухтасибом', hint: 'анкеты без имён; открывай после подписи о защите данных', full: true },
   { k: 'reports', name: 'Жалобы, круги и посты', hint: 'скрыть пост, разобрать жалобу' },
   { k: 'guides', name: 'Гиды и учительницы', hint: 'проверить документы; значок ставит супер-админ' },
   { k: 'nikah', name: 'Никах', hint: 'жалобы на анкеты' },
@@ -36,6 +39,7 @@ export const ROLES: Record<Exclude<Role, 'super'>, { name: string; about: string
   journalist: { name: 'Журналист', about: 'Новости, блог, главный круг. Публикует после твоего «утверждаю»', country: false,
     perms: { news: 'ask', blog: 'ask', circle: 'view', stats: 'view' } },
   marketer: { name: 'Маркетолог', about: 'Башир, лендинг и SEO-страницы, аналитика без имён', country: false, perms: { marketing: 'ask', stats: 'view' } },
+  smm: { name: 'Соцсети и Никах', about: 'Весь кабинет Сафира: пишет и публикует посты. Никах с Мухтасибом включи отдельно, после подписи о защите данных', country: false, perms: { safir: 'do' } },
   dev: { name: 'Программист', about: 'В Штабе только ошибки Хакима. Код — через GitHub и тестовую базу', country: false, perms: { tech: 'view' } },
   custom: { name: 'Своя роль', about: 'Разделы галочками', country: false, perms: {} },
 };

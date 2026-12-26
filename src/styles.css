@@ -9572,7 +9572,7 @@ body.hqx-on { background: #e9e4d6; }
 .hqx-top { display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 10px; background: #13294b; color: #fff; }
 .hqx-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hqx-who b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hqx-who span { font-size: 12px; color: rgba(255,255,255,.75); }
+.hqx-who > span { font-size: 12px; color: rgba(255,255,255,.75); }
 .hqx-ic { background: rgba(255,255,255,.12); border: 0; color: #fff; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; text-decoration: none; cursor: pointer; }
 .hqx-av { border-radius: 50%; display: inline-grid; place-items: center; font-weight: 800; flex: none; }
 .hqx-role { display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 7px; text-transform: uppercase; letter-spacing: .3px; white-space: nowrap; }
@@ -13602,3 +13602,75 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
 .rwd-first svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .rwd-first b { display: block; font-size: 14px; color: #2b2219; }
 .rwd-first small { display: block; font-size: 12px; color: #5f430f; }
+
+/* «Штаб» человека команды: Мой день, чат с Ильгизом, задачи, Никах (26.12.2026, components/Desk.tsx). Prefix .dsk- */
+.dsk { --navy: #13294b; }
+.dsk h2 { margin: 0; font-size: 20px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.dsk-hello { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.dsk-2, .dsk-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dsk-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dsk-card.gold { background: var(--gold-soft); border-color: #d9b25f; }
+.dsk-card.red { border-color: #e2a493; }
+.dsk-card h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.dsk-card h3 em, .dsk-card h3 .dsk-tag { margin-left: auto; }
+.dsk-card h3 em { font: 500 11.5px var(--f-body); color: var(--ink-2); }
+.dsk-card p { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.dsk-card p.tiny { font-size: 12.5px; }
+.dsk-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dsk-btn { font: 700 13px var(--f-body); padding: 8px 12px; min-height: 36px; border-radius: 11px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; align-self: flex-start; }
+.dsk-btn.n { background: #13294b; border-color: #13294b; color: #fff; }
+.dsk-btn.g { background: #1f6a43; border-color: #1f6a43; color: #fff; }
+.dsk-btn.y { background: var(--gold-soft); border-color: #b8862c; }
+.dsk-btn.r { color: var(--danger); border-color: #e2a493; }
+.dsk-btn.big { min-height: 42px; padding: 10px 16px; font-size: 14px; }
+.dsk-btn:disabled { opacity: .5; }
+.dsk-tag { font: 800 10.5px var(--f-body); font-style: normal; padding: 3px 8px; border-radius: 8px; background: var(--surface-2); color: var(--ink); white-space: nowrap; flex: none; }
+.dsk-tag.b { background: #e2ebf7; color: #244a7a; } .dsk-tag.g { background: #e3f1e7; color: #1f6a3f; } .dsk-tag.y { background: #fbefc9; color: #7a5a14; } .dsk-tag.r { background: #fbe3dc; color: #96341c; }
+.dsk-row { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.35; }
+.dsk-row > span, .dsk-row > label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dsk-row > label { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; }
+.dsk-row input[type=checkbox] { width: 18px; height: 18px; flex: none; margin: 0; accent-color: #1f6a43; }
+.dsk-row small, .dsk-row time { font-size: 11.5px; color: var(--ink-2); }
+.dsk-row > small, .dsk-row time { flex: none; }
+.dsk-row.done label span { text-decoration: line-through; color: var(--ink-2); }
+.dsk-row .dsk-btn { min-height: 32px; padding: 5px 10px; font-size: 12px; align-self: center; flex: none; }
+.dsk-x { border: 0; background: none; color: var(--ink-2); font-size: 13px; padding: 6px; cursor: pointer; }
+.dsk-add, .dsk-askf, .dsk-ansb { display: flex; flex-direction: column; gap: 7px; }
+.dsk-add > span, .dsk-askf > span, .dsk-ansb > span, .dsk-in > span { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dsk-add label { font-size: 12.5px; color: var(--ink-2); }
+.dsk textarea, .dsk-add input, .dsk-askf select, .dsk-inask textarea { width: 100%; box-sizing: border-box; font: 500 15px/1.4 var(--f-body); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 11px; resize: vertical; }
+.dsk-add label input { width: auto; padding: 6px 8px; font-size: 13px; }
+.dsk-asko { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .dsk-asko small { color: var(--ink-2); font-size: 12px; }
+.dsk-askf { background: var(--gold-soft); border: 1px solid #d9b25f; border-radius: 14px; padding: 10px; }
+.dsk-msgs { display: flex; flex-direction: column; gap: 8px; max-height: 56dvh; min-height: 120px; overflow-y: auto; padding: 2px; }
+.dsk-b { align-self: flex-start; max-width: 86%; background: var(--surface-2); color: var(--ink); border-radius: 14px 14px 14px 4px; padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; }
+.dsk-b.me { align-self: flex-end; background: #13294b; color: #fff; border-radius: 14px 14px 4px 14px; }
+.dsk-b > small { font-size: 10.5px; opacity: .72; }
+.dsk-b .dsk-wait { font-size: 12px; opacity: .9; }
+.dsk-ref { align-self: flex-start; font: 700 11.5px var(--f-body); padding: 4px 8px; border-left: 3px solid #c43d6b; background: rgba(196, 61, 107, .1); border-radius: 0 7px 7px 0; }
+.dsk-b.me .dsk-ref { background: rgba(255, 255, 255, .14); }
+.dsk-ref.q { border-color: #b8862c; background: rgba(184, 134, 44, .16); }
+.dsk-card .dsk-ans { padding: 6px 9px; border-radius: 9px; background: rgba(31, 106, 67, .14); }
+.dsk-b.me .dsk-ans { background: rgba(255, 255, 255, .16); }
+.dsk-refto { font-size: 12.5px !important; color: var(--ink-2); }
+.dsk-in { display: flex; flex-direction: column; gap: 7px; }
+.dsk-in > span { justify-content: flex-end; }
+.dsk-n { font: 800 11px var(--f-body); font-style: normal; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #c43d6b; color: #fff; text-align: center; display: inline-block; }
+.dsk-pn { display: flex; align-items: center; gap: 6px; }
+.dsk-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.dsk-nums > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px; display: flex; flex-direction: column; }
+.dsk-nums b { font-size: 20px; } .dsk-nums span { font-size: 12px; color: var(--ink-2); } .dsk-nums small { font-size: 11px; color: var(--ink-2); }
+.dsk-nk { display: flex; align-items: center; gap: 10px; } .dsk-nk img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; } .dsk-nk small { font-size: 12.5px; color: var(--ink-2); }
+.dsk-who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dsk-who > span:not(.hqx-av) { display: flex; flex-direction: column; flex: 1; min-width: 140px; } .dsk-who b { font-size: 18px; } .dsk-who small { font-size: 12px; color: var(--ink-2); }
+.dsk-seg { display: flex; gap: 6px; }
+.dsk-seg button { font: 700 13px var(--f-body); padding: 9px 13px; border-radius: 11px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.dsk-seg button[aria-pressed='true'] { background: #13294b; border-color: #13294b; color: #fff; }
+.dsk-av { width: 24px; height: 24px; border-radius: 50%; background: #8a3b62; color: #fff; font: 800 12px/24px var(--f-body); text-align: center; flex: none; }
+.dsk-inask > p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; } .dsk-inask .dsk-ref { display: inline-block; margin-bottom: 6px; }
+.hqx-r-smm { background: #f6e2ee; color: #7a2e4a; }
+@media (min-width: 1100px) {
+  .dsk-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .dsk-2.chat { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+}
+@media (max-width: 759px) { .hqx-tabs { overflow-x: auto; } .hqx-tabs button { white-space: nowrap; padding: 8px 6px; } }
