@@ -86,10 +86,13 @@ function BlogItems({ list, onRead }: { list: BlogItem[]; onRead: (r: Reading) =>
     <div className="ps-feed">
       <BlogCard a={list[0]} onRead={onRead} soc={soc} />
       {list.slice(1).map((a) => (
-        <button key={a.u} type="button" className="ps-card cb-li" onClick={() => onRead({ a })}>
+        <div key={a.u} className="ps-card cb-li">
+          <button type="button" className="cb-li-go" onClick={() => onRead({ a })}>
           <Cover a={a} cls="cb-th" />
           <span>{a.tag && <em>{a.tag}</em>}<b>{a.t}</b><small>{dayOf(a.d)} · {_tj("{0} мин", a.min)}</small></span>
-        </button>
+          </button>
+          <button type="button" className="cb-li-sh" aria-label={_tj("Поделиться: {0}", a.t)} onClick={() => share(a)}><Ic e="share" /></button>
+        </div>
       ))}
     </div>
   );

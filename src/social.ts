@@ -26,7 +26,7 @@ export interface PostFile { id: number; kind: FileKind; mime: string; name: stri
 export interface PostPoll { o: string[]; my: number | null; tot: number; n: number[] | null }
 export interface PostLink { u: string; t: string; s: string }
 /** A shared article ('b') or post inside a post. gone = I may not see the original, or it was deleted. */
-export interface PostShare { k: 'b' | SocKind; u?: string; h?: string; h_en?: string; id?: number; by?: string; byk?: string | null; photo?: boolean; file?: number | null; gone?: boolean; art?: boolean }
+export interface PostShare { k: 'b' | 's' | SocKind; /** a story: photo, video, text… */ sk?: string; u?: string; h?: string; h_en?: string; id?: number; by?: string; byk?: string | null; photo?: boolean; file?: number | null; gone?: boolean; art?: boolean }
 
 let readyP: Promise<boolean> | null = null;
 let readyV = false;
@@ -168,7 +168,7 @@ export async function fileUrl(id: number, down?: (f: number) => void, size = 0):
 }
 export const upostVote = (id: number, o: number) => meRpc<UPost | null>('lm_upost_vote', { p_id: id, p_o: o }).catch(() => null);
 
-export interface PostExtra { link?: PostLink | null; poll?: string[] | null; cm?: false; art?: true; t?: string; cc?: string; sh?: { k: 'b' | SocKind; u?: string; h?: string; id?: number } | null }
+export interface PostExtra { link?: PostLink | null; poll?: string[] | null; cm?: false; art?: true; t?: string; cc?: string; sh?: { k: 'b' | 's' | SocKind; u?: string; h?: string; id?: number } | null }
 export const upostNew = (body: string, circles: string[], all: boolean, files: number[], x: PostExtra) =>
   meRpc<{ r: string; id?: number; status?: string }>('lm_upost_new', { p_body: body, p_circles: circles, p_all: all, p_files: files, p_x: x }).catch(() => ({ r: 'error' } as { r: string; id?: number; status?: string }));
 
@@ -186,16 +186,42 @@ export const hostOf = (u: string) => { try { return new URL(u).hostname.replace(
 // ---------- sharing ----------
 /** What is shared. `only` = a post written for circles: it goes nowhere else (codes of the circles it stands in). */
 export interface ShareItem {
-  k: 'b' | SocKind; id?: number; u?: string; from: string; h: string; cover?: string; pic?: () => Promise<string | null>; only?: string[]; /** my own post for the world: the world sees it already */ mine?: boolean; url: string | null;
+  /** 's' = a story, 't' = only words (`text`): the week of a circle, a khutba */
+  k: 'b' | 's' | 't' | SocKind; text?: string; /** for other apps instead of the title and the link */ ext?: string;
+  /** mine, and it may go further than now (shareAllReady): the server opens it for those I choose */ own?: boolean;
+  /** only circles saw it so far: the world comes first but is not ticked by itself */ priv?: boolean;
+  onClose?: () => void;
+  id?: number; u?: string; from: string; h: string; cover?: string; pic?: () => Promise<string | null>; only?: string[]; /** my own post for the world: the world sees it already */ mine?: boolean; url: string | null;
 }
 export const blogShareItem = (a: BlogItem, name: string): ShareItem => ({ k: 'b', u: a.u, from: name, h: a.t, cover: a.img ? `url("${a.img}") center/cover` : a.cover, url: location.origin + a.u });
+
+/** What a text item says: my words, then the text. */
+export const shareText = (it: ShareItem, words: string) => [words.trim(), it.text].filter(Boolean).join('\n\n');
+
+let allP: Promise<boolean> | null = null, allV = false;
+/** Stories and my own posts of circles may go further (supabase/share-everywhere.sql). */
+export function useShareAll(): boolean {
+  const [ok, setOk] = useState(allV);
+  useEffect(() => {
+    if (!isCloud) return;
+    let on = true;
+    allP ??= serverHas('lm_upost_open', { p_uid: null, p_token: null, p_id: 0, p_all: false, p_circles: [], p_cc: '' }).then((v) => (allV = v));
+    void allP.then((v) => { if (on) setOk(v); });
+    return () => { on = false; };
+  }, []);
+  return ok;
+}
+/** My own post or story of circles, opened for the world and/or more circles before the card goes there. */
+export const openPostFor = (id: number, all: boolean, circles: string[], cc?: string) =>
+  meRpc<{ r: string; id?: number; status?: string }>('lm_upost_open', { p_id: id, p_all: all, p_circles: circles, p_cc: cc ?? null }).catch(() => ({ r: 'error' } as { r: string; id?: number; status?: string }));
+export const openStoryFor = (id: number, all: boolean, circles: string[]) => meRpc<string>('lm_story_open', { p_id: id, p_pub: all, p_circles: circles }).catch(() => 'error');
 
 /** Into a circle or a personal chat: the card and my words. '' = sent, else why not. */
 export async function sendCard(code: string, it: ShareItem, words: string): Promise<string> {
   const h = it.h.replace(/\s+/g, ' ').trim().slice(0, 120);
-  const ref: MsgRef = it.k === 'b' ? { t: 'blog', u: it.u, h } : { t: 'upost', u: `${it.k}${it.id}`, h: h.slice(0, 110), n: it.from.slice(0, 30) };
+  const ref: MsgRef | null = it.k === 't' ? null : it.k === 'b' ? { t: 'blog', u: it.u, h } : it.k === 's' ? { t: 'story', u: String(it.id), h: h.slice(0, 110), n: it.from.slice(0, 40) } : { t: 'upost', u: `${it.k}${it.id}`, h: h.slice(0, 110), n: it.from.slice(0, 30) };
   try {
-    const r = await meRpc<{ error?: string } | null>('lm_chat_send', { p_code: code, p_body: words.trim() || ref.h || it.from, p_ref: ref, p_kind: 'text' });
+    const r = await meRpc<{ error?: string } | null>('lm_chat_send', { p_code: code, p_body: ref ? words.trim() || ref.h || it.from : shareText(it, words).slice(0, 2000), p_ref: ref, p_kind: 'text' });
     return r?.error ? r.error : '';
   } catch (e) {
     const m = String((e as Error).message);
@@ -210,8 +236,9 @@ export const socQueue = async (): Promise<SocAdmin[] | null> => ((await socReady
 export const socDecide = async (id: number, act: 'ok' | 'del' | 'show') => cloudRpc<boolean>('lm_admin_soc_set', { p_id: id, p_act: act }, (await accessToken()) ?? undefined);
 
 // ---------- the overlays (components/SocialHost.tsx, mounted once in App) ----------
-export type SocEvent = { a: 'post'; k: SocKind; id: number; write?: boolean } | { a: 'share'; it: ShareItem } | { a: 'read'; u: string; h: string; talk?: boolean } | { a: 'view'; urls: string[]; i: number } | { a: 'toast'; t: string };
-const say = (d: SocEvent) => window.dispatchEvent(new CustomEvent<SocEvent>('lm-soc', { detail: d }));
+export type SocEvent = { a: 'post'; k: SocKind; id: number; write?: boolean } | { a: 'share'; it: ShareItem } | { a: 'read'; u: string; h: string; talk?: boolean } | { a: 'story'; id: number } | { a: 'view'; urls: string[]; i: number } | { a: 'toast'; t: string };
+/** true = the overlays are on this page (a service on its own address may have none). */
+const say = (d: SocEvent) => !window.dispatchEvent(new CustomEvent<SocEvent>('lm-soc', { detail: d, cancelable: true }));
 export const openPost = (k: SocKind, id: number, write = false) => say({ a: 'post', k, id, write });
 /** «u12» / «p12» from /app/?post=… */
 export function openPostParam(v: string | null): boolean {
@@ -222,6 +249,7 @@ export function openPostParam(v: string | null): boolean {
 }
 export const openShare = (it: ShareItem) => say({ a: 'share', it });
 export const openArticle = (u: string, h: string, talk = false) => say({ a: 'read', u, h, talk });
+export const openStory = (id: number) => say({ a: 'story', id });
 export const openView = (list: string[], i: number) => say({ a: 'view', urls: list, i });
 export const toast = (t: string) => say({ a: 'toast', t });
 

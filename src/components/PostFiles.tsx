@@ -6,8 +6,9 @@ import { _t, _tj, LANG } from '../i18n';
 import { useNear } from '../near';
 import { mb, ProgBar } from './Prog';
 import { playVoice, unlock } from '../voicePlay';
-import { fileBlob, fileUrl, hostOf, openArticle, openPost, openView, toast, upostVote, type PostFile, type PostLink, type PostPoll, type PostShare } from '../social';
+import { fileBlob, fileUrl, hostOf, openArticle, openPost, openStory, openView, toast, upostVote, type PostFile, type PostLink, type PostPoll, type PostShare } from '../social';
 import { postPhoto } from '../posts';
+import { storyPhoto } from '../stories';
 import { minutes, useBlogItem } from '../world';
 import { plural } from '../dates';
 import type { UPost } from '../userPosts';
@@ -155,28 +156,32 @@ function Poll({ q, id, onVote }: { q: PostPoll; id: number; onVote: (p: UPost) =
 /** «Этой статьёй поделились ещё 4 человека»; more = besides the one on the screen. */
 export function alsoShared(k: PostShare['k'], n: number, more = false, news = false) {
   const who = LANG === 'en' ? (n === 1 ? 'person' : 'people') : plural(n, 'человек', 'человека', 'человек');
-  if (LANG === 'en') return `${n} ${more ? 'more ' : ''}${who} shared this ${k === 'b' ? 'article' : news ? 'news' : 'post'}`;
-  return `${k === 'b' ? 'Этой статьёй' : news ? 'Этой новостью' : 'Этим постом'} ${plural(n, 'поделился', 'поделились', 'поделились')}${more ? ' ещё' : ''} ${n} ${who}`;
+  if (LANG === 'en') return `${n} ${more ? 'more ' : ''}${who} shared this ${k === 's' ? 'story' : k === 'b' ? 'article' : news ? 'news' : 'post'}`;
+  return `${k === 's' ? 'Этой сторис' : k === 'b' ? 'Этой статьёй' : news ? 'Этой новостью' : 'Этим постом'} ${plural(n, 'поделился', 'поделились', 'поделились')}${more ? ' ещё' : ''} ${n} ${who}`;
 }
 
-/** A shared article or post inside a post. */
+/** What a story without words is. */
+export const storyKind = (k?: string) => (k === 'photo' ? _t("Фото") : k === 'video' ? _t("Видео") : _t("Сторис"));
+
+/** A shared article, story or post inside a post. */
 export function SharedCard({ s, also }: { s: PostShare; /** how many more people told the world about it */ also?: number | null }) {
   const [ref, near] = useNear<HTMLButtonElement>();
   const file = useFile(s.k === 'u' && near ? s.file : null);
   const art = useBlogItem(s.k === 'b' && near ? s.u : null);
   const [ph, setPh] = useState('');
   useEffect(() => { if (s.k !== 'p' || !s.photo || !s.id || !near) return; let on = true; void postPhoto(s.id).then((u) => { if (on && u) setPh(u); }, () => {}); return () => { on = false; }; }, [s.k, s.photo, s.id, near]);
+  useEffect(() => { if (s.k !== 's' || s.sk !== 'photo' || !s.id || !near) return; let on = true; void storyPhoto(s.id).then((u) => { if (on && u) setPh(u); }); return () => { on = false; }; }, [s.k, s.sk, s.id, near]);
   const pic = file || ph;
-  if (s.gone) return <p className="soc-gone">{_t("Этот пост удалён или закрыт для тебя.")}</p>;
-  const blog = s.k === 'b';
-  const by = blog ? (LANG === 'en' ? 'Living Muslim Blog' : 'Living Muslim Блог') : s.k === 'u' ? _t("Пост · {0}", s.by || _t("Участник")) : s.byk === 'khabar' ? 'Living Muslim News' : 'Living Muslim';
+  if (s.gone) return <p className="soc-gone">{s.k === 's' ? _t("Эта сторис уже исчезла или закрыта для тебя.") : _t("Этот пост удалён или закрыт для тебя.")}</p>;
+  const blog = s.k === 'b', story = s.k === 's';
+  const by = blog ? (LANG === 'en' ? 'Living Muslim Blog' : 'Living Muslim Блог') : story ? _t("Сторис · {0}", s.by || _t("Участник")) : s.k === 'u' ? _t("Пост · {0}", s.by || _t("Участник")) : s.byk === 'khabar' ? 'Living Muslim News' : 'Living Muslim';
   const news = s.k === 'p' && s.byk === 'khabar';
   return (
     <>
-      <button ref={ref} type="button" className={`soc-shared${blog ? ' art' : ''}`} onClick={() => (blog ? openArticle(s.u!, s.h || '') : openPost(s.k as 'u' | 'p', s.id!))}>
+      <button ref={ref} type="button" className={`soc-shared${blog ? ' art' : ''}`} onClick={() => (blog ? openArticle(s.u!, s.h || '') : story ? openStory(s.id!) : openPost(s.k as 'u' | 'p', s.id!))}>
         {blog && <i style={{ background: art ? (art.img ? `url("${art.img}") center/cover` : art.cover) : 'var(--surface-2)' }} />}
         {pic && <img src={pic} alt="" />}
-        <span><small>{by}{art ? ` · ${_tj("{0} мин", art.min)}` : ''}</small><b>{(LANG === 'en' && s.h_en) || s.h || _t("Пост")}</b><em>{blog || s.art ? _t("Читать статью") : _t("Открыть пост")} ›</em></span>
+        <span><small>{by}{art ? ` · ${_tj("{0} мин", art.min)}` : ''}</small><b>{(LANG === 'en' && s.h_en) || s.h || (story ? storyKind(s.sk) : _t("Пост"))}</b><em>{story ? _t("Смотреть сторис") : blog || s.art ? _t("Читать статью") : _t("Открыть пост")} ›</em></span>
       </button>
       {(also ?? 0) > 0 && <p className="soc-also">{alsoShared(s.k, also!, true, news)}</p>}
     </>

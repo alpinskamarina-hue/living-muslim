@@ -1,6 +1,6 @@
 // Overlays of the feed, opened from anywhere by the events of src/social.ts (24.12.2026): a post with its comments,
 // «Поделиться», an article, photos full screen, a short note at the bottom. Mounted once in App.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Ic } from './LIcon';
 import { _t, _tj } from '../i18n';
@@ -13,9 +13,11 @@ import { savedGender } from '../openCircles';
 import type { UPost } from '../userPosts';
 import { openPostParam, socAdd, socChanged, socHandOver, socOpen, socReady, socSet, useSocReady, type SocComment, type SocEvent, type SocKind, type SocPost } from '../social';
 import { UPostCard, Face, when } from './UserPosts';
-import { PostCard } from './Posts';
+import { canShare, PostCard } from './Posts';
 import { ShareSheet } from './ShareSheet';
 import { Reader } from './CircleBlog';
+
+const StoryOne = lazy(() => import('./Stories').then((m) => ({ default: m.StoryOne })));
 
 const ADD_ERR: Record<string, string> = {
   empty: _t("Напиши пару слов."),
@@ -119,7 +121,7 @@ function PostView({ k, id, write, onClose }: { k: SocKind; id: number; write?: b
         {d === null && <p className="soc-note">{_t("Этот пост удалён или закрыт для тебя.")}</p>}
         {post && (k === 'u'
           ? <UPostCard p={post as UPost} onChange={change} onGone={() => { socChanged(k, id, null); history.back(); }} talk={() => ta.current?.focus()} />
-          : <PostCard p={post as Post} boss={Boolean(d?.boss)} react={Boolean(cloudMe()) || !(post as Post).code} share={!(post as Post).code} onChange={(p) => (p ? change(p) : void load())} talk={() => ta.current?.focus()} />)}
+          : <PostCard p={post as Post} boss={Boolean(d?.boss)} react={Boolean(cloudMe()) || !(post as Post).code} share={canShare(post as Post)} onChange={(p) => (p ? change(p) : void load())} talk={() => ta.current?.focus()} />)}
         {tops.map((c) => (
           <div key={c.id} className="soc-th">
             <Comment c={c} onReply={reply} onDone={() => void load()} />
@@ -172,6 +174,7 @@ export function SocialHost() {
     let t = 0;
     const f = (e: Event) => {
       const d = (e as CustomEvent<SocEvent>).detail;
+      e.preventDefault(); // tells say() that somebody heard it
       if (d.a === 'toast') { setNote(d.t); clearTimeout(t); t = window.setTimeout(() => setNote(''), 4500); return; }
       setNote(''); // a hint must not lie over the buttons of a sheet
       setList((l) => [...l, { ...d, key: ++n.current }]);
@@ -191,7 +194,8 @@ export function SocialHost() {
   return (
     <>
       {list.map((x) => (x.a === 'post' ? <PostView key={x.key} k={x.k} id={x.id} write={x.write} onClose={() => close(x.key)} />
-        : x.a === 'share' ? createPortal(<ShareSheet it={x.it} onClose={() => close(x.key)} />, document.body, String(x.key))
+        : x.a === 'share' ? createPortal(<ShareSheet it={x.it} onClose={() => { close(x.key); x.it.onClose?.(); }} />, document.body, String(x.key))
+          : x.a === 'story' ? createPortal(<Suspense fallback={null}><StoryOne id={x.id} onClose={() => close(x.key)} /></Suspense>, document.body, String(x.key))
           : x.a === 'view' ? <Viewer key={x.key} urls={x.urls} i={x.i} onClose={() => close(x.key)} />
             : <Article key={x.key} u={x.u} h={x.h} talk={x.talk} onClose={() => close(x.key)} />))}
       {note && createPortal(<p className="soc-toast" role="status">{note}</p>, document.body)}
