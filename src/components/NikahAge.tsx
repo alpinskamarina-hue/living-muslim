@@ -1,7 +1,7 @@
 // Никах «Только 18+»: the card in «Сегодня» and «Мой никах», the consent, the live selfie with two tasks, the result, a call
 // instead of a selfie. Mockup /mnt/project-files/nikah-age/mockup.png, screens 1–6.
 import { useEffect, useRef, useState } from 'react';
-import { _t, _tj, LANG } from '../i18n';
+import { _t, _tj } from '../i18n';
 import { track } from '../usage';
 import { ageCall, ageSend, ageStart, slotPast, slotText, type AgeRes, type AgeTask, type NkAge } from '../nikahAge';
 
@@ -87,12 +87,11 @@ const Ck = ({ l }: { l: string[] }) => <ul className="nka-ck">{l.map((t) => <li 
 /** A line about the check above everything else, until the mark is there. */
 export function AgeCard({ a, test, onOpen }: { a: NkAge; test?: boolean; onOpen: () => void }) {
   if (a.ok) return null;
-  const hid = !a.due && a.on;
   const [t, s, b] = a.st === 'no' ? [_t("Никах открыт с 18 лет"), _t("Поэтому анкета закрыта. Остальные разделы открыты для тебя."), '']
     : a.st === 'desk_ok' || a.st === 'desk_no' ? [_t("Звонок прошёл"), _t("Решение о возрасте скоро придёт сообщением."), '']
     : a.st === 'call' && a.slot && !slotPast(a.slot) ? [_tj("Звонок: {0}", slotText(a.slot)), _t("Приготовь документ с датой рождения. Время показано по твоему телефону."), _t("Изменить время")]
     : a.st === 'second' || a.st === 'call' ? [_t("Нужна ещё одна проверка"), _t("Выбери время для короткого видеозвонка. Решение принимает человек, а не ИИ."), _t("Выбрать время")]
-    : [_t("Подтверди, что тебе есть 18"), a.due ? _tj("Это одна минута. До {0} анкету видят как раньше, потом без отметки она скроется.", new Date(a.due).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long' })) : hid ? _t("Это одна минута. Пока отметки нет, анкету никто не видит.") : _t("Это одна минута."), _t("Подтвердить возраст")];
+    : [_t("Подтверди, что тебе есть 18"), a.on ? _t("Это одна минута. Пока отметки нет, анкету никто не видит.") : _t("Это одна минута."), _t("Подтвердить возраст")];
   return (
     <div className="nkm nka-card" role="status">
       <span className="nka-seal" aria-hidden="true">18+</span>
@@ -147,7 +146,7 @@ export function AgeCheck({ a, g, load, onDone, onPhoto }: { a: NkAge; g: 'm' | '
         <div className="nko-shield nka-shield"><b>{_t("Фото только для проверки возраста")}</b>{_t("Его не увидят ни братья, ни команда Living Muslim. Мы его не сохраняем.")}</div>
         <div className="la-card"><Ck l={[_t("Можно в хиджабе, нужно открытое лицо"), _t("Проверяет ИИ, у ИИ-сервиса фото удаляется в срок до 30 дней"), _t("В анкете фото не появится"), _t("Своё фото можешь добавить потом сама, если захочешь")]} /></div>
       </> : <>
-        <div className="la-card"><b>{_t("Зачем селфи")}</b><p className="tiny">{_t("Никах только для взрослых. Проверка занимает меньше минуты, и так проходят все: и братья, и сёстры.")}</p></div>
+        <div className="la-card"><b>{_t("Зачем селфи")}</b><p className="tiny">{_t("Никах только для взрослых. Проверка занимает меньше минуты, её проходят все новые анкеты: и братья, и сёстры.")}</p></div>
         <div className="la-card"><b>{_t("Что будет с фото")}</b><Ck l={[_t("Снимаем камерой, из галереи нельзя"), _t("Мухтасиб, наш ИИ-модератор, оценит возраст"), _t("Мы фото не сохраняем, у ИИ-сервиса оно удаляется в срок до 30 дней"), _t("В анкету селфи не попадёт")]} /></div>
       </>}
       <label className="nka-agree"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>{f ? _t("Согласна, чтобы моё селфи один раз проверили на возраст с помощью ИИ-сервиса.") : _t("Согласен, чтобы моё селфи один раз проверили на возраст с помощью ИИ-сервиса.")} <a href="/privacy" target="_blank" rel="noreferrer">{_t("Подробнее")}</a></span></label>

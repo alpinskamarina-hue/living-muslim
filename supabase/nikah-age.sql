@@ -3,7 +3,8 @@
 -- After any repeated run of nikah-mh.sql, nikah-share.sql, nikah-app.sql or nikah-desk2.sql run this file again.
 --
 -- Nothing changes for people until the owner switches the check on (Штаб → Мухтасиб → Анкеты → «Возраст»): lm_nk_age_on.
--- Then a profile is shown only with the mark 18+. Profiles that were shown at that moment get 14 days.
+-- Then a NEW profile is shown only with the mark 18+. Whoever had a profile before the first switching on is left alone:
+-- no check, no message (Ильгиз, 26.12).
 -- Kept: the mark, the date, the way (selfie or call), the consent. Never kept here: the selfie, the estimated age, the document.
 -- The phone for a call is removed as soon as the call has a result.
 
@@ -22,17 +23,18 @@ create table if not exists public.nikah_age (
   contact text not null default '',
   told boolean not null default false,         -- who calls got a push about this call
   soon boolean not null default false,         -- and one more just before it
-  due timestamptz,                             -- shown before the check was switched on: may stay until then
+  due timestamptz,                             -- shown without the mark until then; 'infinity': had a profile before the check began
   updated timestamptz not null default now()
 );
 alter table public.nikah_age enable row level security;
 revoke all on public.nikah_age from public, anon, authenticated;
 
--- ===== settings: mh_cfg.cfg.nk_age = {on, th, times} =====
+-- ===== settings: mh_cfg.cfg.nk_age = {on, th, times, since} =====
 create or replace function public._lm_nk_age_cfg() returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('on', coalesce((cfg->'nk_age'->>'on')::boolean, false),
     'th', case when cfg->'nk_age'->>'th' in ('21', '23', '25') then (cfg->'nk_age'->>'th')::int else 25 end,
-    'times', case when jsonb_typeof(cfg->'nk_age'->'times') = 'array' and jsonb_array_length(cfg->'nk_age'->'times') > 0 then cfg->'nk_age'->'times' else '["11:00", "19:00"]'::jsonb end)
+    'times', case when jsonb_typeof(cfg->'nk_age'->'times') = 'array' and jsonb_array_length(cfg->'nk_age'->'times') > 0 then cfg->'nk_age'->'times' else '["11:00", "19:00"]'::jsonb end,
+    'since', cfg->'nk_age'->'since')          -- when it was switched on for the first time
   from mh_cfg where id = 1;
 $$;
 
@@ -114,7 +116,7 @@ begin
   select * into a from nikah_age where uid = p_uid;
   select gender into g from nikah_profiles where uid = p_uid;
   return jsonb_build_object('on', (_lm_nk_age_cfg()->>'on')::boolean, 'ok', coalesce(a.ok, false), 'st', coalesce(a.st, ''), 'why', coalesce(a.why, ''),
-    'due', case when a.due > now() then a.due end, 'slot', case when a.st = 'call' then a.slot end, 'left', greatest(0, 3 - coalesce(a.bad, 0)),
+    'old', coalesce(a.due = 'infinity', false), 'slot', case when a.st = 'call' then a.slot end, 'left', greatest(0, 3 - coalesce(a.bad, 0)),
     'sis', g = 'f' and _lm_nk_deskon(),        -- a sister of the team calls a sister
     'slots', case when coalesce(a.ok, false) or coalesce(a.st, '') = 'no' then '[]'::jsonb else to_jsonb(_lm_nk_age_slots(coalesce(g, 'm'))) end);
 end $$;
@@ -204,7 +206,7 @@ begin
   return _lm_nk_age_cfg() || jsonb_build_object('owner', own, 'desk', _lm_nk_deskon(),
     'n_ok', (select count(*) from nikah_age where ok and via = 'selfie'), 'n_call', (select count(*) from nikah_age where ok and via = 'call'),
     'n_no', (select count(*) from nikah_age where st = 'no'),
-    'n_wait', (select count(*) from nikah_profiles p left join nikah_age a on a.uid = p.uid where p.active and not coalesce(a.ok, false) and coalesce(a.st, '') <> 'no'),
+    'n_wait', (select count(*) from nikah_profiles p left join nikah_age a on a.uid = p.uid where p.active and not coalesce(a.ok, false) and coalesce(a.st, '') <> 'no' and a.due is distinct from 'infinity'),
     'list', (select coalesce(jsonb_agg(jsonb_build_object('no', n.no, 'g', p.gender, 'age', left(p.data->>'age', 3), 'country', p.data->>'country', 'st', a.st, 'why', a.why,
         'slot', a.slot, 'at', a.updated, 'mine', _lm_nk_age_mine(p.gender),
         'contact', case when a.st = 'call' and _lm_nk_age_mine(p.gender) then a.contact else '' end) order by a.st = 'no', a.st = 'second', a.slot nulls first), '[]'::jsonb)
@@ -251,13 +253,13 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- The owner: on or off, the threshold, the hours of calls. Switched on: what is shown now stays for 14 days, the people are told.
+-- The owner: on or off, the threshold, the hours of calls. Switched on for the first time: everybody who has a profile is left alone.
 create or replace function public.lm_nk_age_set(p_on boolean default null, p_th int default null, p_times text[] default null) returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
-declare c jsonb; was boolean; u uuid; n int := 0;
+declare c jsonb; n int := 0;
 begin
   if not _lm_is_admin() then return null; end if;
-  c := _lm_nk_age_cfg(); was := (c->>'on')::boolean;
+  c := _lm_nk_age_cfg();
   if p_th is not null then
     if p_th not in (21, 23, 25) then return jsonb_build_object('error', 'th'); end if;
     c := c || jsonb_build_object('th', p_th);
@@ -267,17 +269,14 @@ begin
     c := c || jsonb_build_object('times', to_jsonb(p_times));
   end if;
   if p_on is not null then c := c || jsonb_build_object('on', p_on); end if;
-  if p_on and not was then
-    -- the list is made while the check is still off: these are the profiles people see now
-    for u in select p.uid from nikah_profiles p left join nikah_age a on a.uid = p.uid where _lm_nk_shown(p) and not coalesce(a.ok, false) and a.due is null loop
-      insert into nikah_age(uid, due) values (u, now() + interval '14 days') on conflict (uid) do update set due = excluded.due;
-      perform _lm_mh_note(u, 'nikah_help', 'В Никахе появилась проверка возраста: только для взрослых, с 18 лет. Пройди её за 14 дней, это одна минута: Никах, «Мой никах». Потом анкета без отметки будет скрыта, но не удалена.',
-        'Nikah now has an age check: it is only for adults, from 18. Please pass it within 14 days, it takes a minute: Nikah, «My nikah». After that a profile without the mark is hidden, not deleted.', null, false);
-      n := n + 1;
-    end loop;
+  if p_on and c->>'since' is null then
+    insert into nikah_age(uid, due) select uid, 'infinity' from nikah_profiles
+      on conflict (uid) do update set due = 'infinity' where not nikah_age.ok and nikah_age.st <> 'no';
+    get diagnostics n = row_count;
+    c := c || jsonb_build_object('since', now());
   end if;
   update mh_cfg set cfg = cfg || jsonb_build_object('nk_age', c) where id = 1;
-  return jsonb_build_object('ok', true, 'told', n);
+  return jsonb_build_object('ok', true, 'old', n);
 end $$;
 
 -- The round of Мухтасиб, every 5 minutes: calls the caller has not heard about, and those that start within 20 minutes.

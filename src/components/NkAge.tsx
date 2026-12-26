@@ -68,16 +68,16 @@ function AgeRules({ d, onDone }: { d: NkAgeData; onDone: () => void }) {
   const [t, setT] = useState<AgeTry | 'busy' | 'err' | null>(null);
   const set = async (p: Parameters<typeof nkAgeSet>[0]) => { const r = await nkAgeSet(p).catch(() => null); if (!r?.ok) alert(r?.error === 'times' ? 'Напиши время так: 11:00, 19:00' : 'Не сохранилось. Обнови страницу.'); onDone(); };
   const flip = () => {
-    if (!d.on && !confirm(`Включить проверку для всех? Анкеты, которые видны сейчас, останутся ещё 14 дней, людям уйдёт сообщение. Новые без отметки 18+ никто не увидит.`)) return;
-    if (d.on && !confirm('Выключить? Анкеты без отметки 18+ снова станут видны.')) return;
+    if (!d.on && !confirm('Включить проверку для новых анкет? Кто уже с анкетой, того не трогаем: ни проверки, ни сообщений. Новую анкету без отметки 18+ никто не увидит.')) return;
+    if (d.on && !confirm('Выключить? Новые анкеты без отметки 18+ тоже станут видны.')) return;
     void set({ p_on: !d.on });
   };
   return (
     <>
       <div className="mh-nk-kv"><div><b>{d.n_ok}</b>по селфи</div><div><b>{d.n_call}</b>по звонку</div><div className={d.n_no ? 'r' : ''}><b>{d.n_no}</b>нет 18</div><div><b>{d.n_wait}</b>без отметки</div></div>
       <div className="hq-rule"><b>{d.on ? 'Проверка включена' : 'Проверка выключена, видишь только ты'}</b>
-        <small>Одобряю сам, если лицо живое, оба задания выполнены, на вид старше порога и похоже на возраст из анкеты. Остальное идёт на звонок.</small>
-        <button type="button" className={`dsk-btn${d.on ? '' : ' g'}`} onClick={flip}>{d.on ? 'Выключить' : 'Включить для всех'}</button></div>
+        <small>Одобряю сам, если лицо живое, оба задания выполнены, на вид старше порога и похоже на возраст из анкеты. Остальное идёт на звонок. Кто был с анкетой до включения, проверку не проходит.</small>
+        <button type="button" className={`dsk-btn${d.on ? '' : ' g'}`} onClick={flip}>{d.on ? 'Выключить' : 'Включить для новых'}</button></div>
       <div className="hq-rule"><b>Порог: на вид не младше</b>
         <div className="hq-tri">{([21, 23, 25] as const).map((n) => <button key={n} type="button" aria-pressed={d.th === n} onClick={() => d.th !== n && set({ p_th: n })}>{n === 21 ? '21 год' : n === 23 ? '23 года' : '25 лет'}</button>)}</div>
         <small>Чем выше порог, тем безопаснее, но тем больше звонков.</small></div>
