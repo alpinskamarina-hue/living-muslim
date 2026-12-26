@@ -1,4 +1,5 @@
-import { shareCard } from '../share';
+import { shareCard, SITE } from '../share';
+import { openShare } from '../social';
 import { Ic, IcT } from './LIcon';
 import { useState, type ReactNode } from 'react';
 import type { Member, Reacts } from '../circle';
@@ -123,7 +124,7 @@ export function WeekSummary({ members, reacts, today, title, nameOf }: Props) {
   const crLine = courseLine(members, today);
   const shLine = sh && sh.shared ? _t("🧭 Шура: поделились {0} из {1}, {2} {3}, {4} дуа", sh.shared, members.length, sh.advice, plural(sh.advice, _t("совет"), _t("совета"), _t("советов")), sh.duas) : '';
 
-  const text = [
+  const lines = (inApp: boolean) => [
     _t("🤝 Наш круг «{0}» {1} ({2}):", title, live ? _t("на этой неделе") : _t("за неделю"), rangeLabel(w)),
     _t("🕌 {0} {1}, из них {2}% вовремя", t.p, plural(t.p, _t("намаз"), _t("намаза"), _t("намазов")), pctOn),
     t.f ? _t("🌅 {0} {1} вовремя", t.f, plural(t.f, _t("Фаджр"), _t("Фаджра"), _t("Фаджров"))) : '',
@@ -133,10 +134,11 @@ export function WeekSummary({ members, reacts, today, title, nameOf }: Props) {
     shLine,
     crLine,
     goal ? _t("🎯 Цель «{0} {1}»: {2}", goal.n, unit(goal.k as GoalKind, goal.n), gv >= goal.n ? _t("выполнена ✓") : _t("{0} из {1}", gv, goal.n)) : '',
-    sup.length ? _t("🤲 Больше всех поддерживали: {0}", sup.map((x) => nameOf(x.id)).join(', ')) : '',
-    '',
-    _t("Держимся вместе в Living Muslim: https://living-muslim.app"),
-  ].filter((x, i, a) => x !== '' || i === a.length - 2).join('\n');
+    sup.length && !inApp ? _t("🤲 Больше всех поддерживали: {0}", sup.map((x) => nameOf(x.id)).join(', ')) : '',
+    ...(inApp ? [] : ['',
+    _t("Держимся вместе в Living Muslim: https://living-muslim.app")]),
+  ].filter((x, i, a) => x !== '' || (!inApp && i === a.length - 2)).join('\n');
+  const text = lines(false);
 
   // The picture carries only the circle's totals: no names, so it can travel further than the circle.
   const sharePic = async () => {
@@ -150,6 +152,8 @@ export function WeekSummary({ members, reacts, today, title, nameOf }: Props) {
     setPic(r === 'saved' ? _t("✓ Сохранено, текст скопирован") : r === 'shared' ? _t("✓ Отправлено") : '');
   };
   const share = async () => {
+    // the world, my circles and chats, then other apps; inside the app without names of the people
+    if (openShare({ k: 't', text: lines(true), from: _t("Наш круг · {0}", rangeLabel(w)), h: _t("Итог недели круга «{0}»", title), priv: true, url: `https://${SITE}`, ext: text })) return;
     try { if (navigator.share) { await navigator.share({ text }); setSent(true); return; } } catch { return; }
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     setSent(true);
@@ -171,7 +175,7 @@ export function WeekSummary({ members, reacts, today, title, nameOf }: Props) {
       {sup.length > 0 && <p className="ws-line"><IcT t={_t("🤲 Больше всех поддерживали: ")} /><b>{sup.map((x) => nameOf(x.id)).join(', ')}</b></p>}
       <p className="ws-line ws-soft">{_tj("В деле было {0} из {1}. Общий итог, без рейтинга по поклонению.", t.people, members.length)}</p>
       <div className="ws-btns">
-        <button type="button" className="pri-btn ws-share" onClick={share}><IcT t={sent ? _t("✓ Отправлено") : _t("Отправить итог текстом")} /></button>
+        <button type="button" className="pri-btn ws-share" onClick={share}><IcT t={sent ? _t("✓ Отправлено") : _t("Поделиться итогом")} /></button>
         <button type="button" className="ws-pic" onClick={sharePic}>{pic || <IcT t={_t("🖼 Картинкой")} />}</button>
       </div>
     </div>

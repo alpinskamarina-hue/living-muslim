@@ -13,7 +13,7 @@ import { askAnswers } from '../cweek';
 import { blockUser, isDm } from '../cloud';
 import { playVoice, unlock } from '../voicePlay';
 import { clockOf, useRecorder } from './recorder';
-import { openArticle, openPostParam } from '../social';
+import { openArticle, openPostParam, openStory } from '../social';
 import { useBlog } from '../blogFeed';
 import { logError } from '../errlog';
 import { ensureLive, useLoc, useLocReady } from '../location';
@@ -104,6 +104,7 @@ export function shortOf(m: Msg, n = 90) {
   if (m.ref?.t === 'pr') return `✅ ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'post') return `📣 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'blog') return `📖 ${(m.ref.h || m.body).slice(0, n)}`;
+  if (m.ref?.t === 'story') return `◉ ${(m.ref.n || m.body).slice(0, n)}`;
   if (m.ref?.t === 'upost') return `📝 ${(m.ref.h || m.body).slice(0, n)}`;
   if (m.kind === 'photo') return _t("📷 Фото") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   if (m.kind === 'file' && m.file && isVideo(m.file)) return _t("🎬 Видео") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
@@ -327,6 +328,15 @@ function PostRef({ m }: { m: Msg }) {
   return (
     <button type="button" className="cc-upost" onClick={(e) => { e.stopPropagation(); openPostParam(m.ref!.u!); }}>
       <small>{m.ref!.n || _t("Пост")}</small><b>{m.ref!.h || _t("Пост")}</b><em>{_t("Открыть пост")} ›</em>
+    </button>
+  );
+}
+
+/** A story sent into the chat; it lives a day, then opening says so. */
+function StoryRef({ m }: { m: Msg }) {
+  return (
+    <button type="button" className="cc-upost" onClick={(e) => { e.stopPropagation(); openStory(Number(m.ref!.u)); }}>
+      <small>{m.ref!.n || _t("Сторис")}</small><b>{m.ref!.h || _t("Сторис")}</b><em>{_t("Смотреть сторис")} ›</em>
     </button>
   );
 }
@@ -872,6 +882,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 {!q && m.ref?.t === 'st' && m.ref.to && <span className="cc-q cc-st"><b>{m.ref.to === me ? _t("Ответ на твою сторис") : _t("Ответ на сторис: {0}", nm(m.ref.to))}</b>{[m.ref.n, m.ref.k].filter(Boolean).join(' ')}</span>}
                 {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : m.ref?.t === 'loc' ? <LocCard m={m} mine={mine} live={loc.data?.live ?? []} onMap={() => { setLiveMap(true); loc.reload(); }} />
                   : m.ref?.t === 'upost' && m.ref.u ? <><PostRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
+                  : m.ref?.t === 'story' && m.ref.u ? <><StoryRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.ref?.t === 'blog' && m.ref.u ? <><BlogRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>

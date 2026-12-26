@@ -8,7 +8,7 @@ import { postAdd, postHit, postPhoto, postReact, postReport, postSet, shrinkPhot
 import { KatibaFace } from '../aiLook';
 import { RxRow, type RxKind } from './Reactions';
 import { SocRow } from './SocRow';
-import { openPost, openShare, useSocChanges, useSocReady, type ShareItem } from '../social';
+import { openPost, openShare, useShareAll, useSocChanges, useSocReady, type ShareItem } from '../social';
 import { TeamFace } from './TeamFace';
 import { Rows, useNear } from '../near';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
@@ -93,11 +93,13 @@ function NewsParts({ p, head }: { p: Post; head?: boolean }) {
   );
 }
 
-/** What goes out by «Поделиться»: a post of the team or a news item (posts in circles stay there). */
+/** A post of the team, a news item, or a post of a circle that everyone may see; the rest stays in its circle. */
+export const canShare = (p: Post) => !p.code || p.vis === 'public';
+/** What goes out by «Поделиться». */
 export function postShareItem(p: Post): ShareItem {
   const n = p.byk === 'khabar' ? p.card?.news : null, en = LANG === 'en';
   const h = (n && ((en && n.t_en) || n.t)) || postText(p).split('\n')[0].replace(/\s+/g, ' ').trim();
-  return { k: 'p', id: p.id, from: n ? 'Living Muslim News' : 'Living Muslim', h, pic: p.photo ? () => postPhoto(p.id) : undefined,
+  return { k: 'p', id: p.id, from: n ? 'Living Muslim News' : p.code ? _t("Пост · {0}", p.by || _t("Участник")) : 'Living Muslim', h, pic: p.photo ? () => postPhoto(p.id) : undefined,
     url: p.nid ? `${location.origin}${en ? '/en' : ''}/news/${p.nid}` : `${location.origin}/app/?post=p${p.id}` };
 }
 
@@ -127,7 +129,8 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
   };
   const [reported, setReported] = useState(false);
   const report = async () => { setMenu(false); if (!confirm(_t("Пожаловаться на пост? Команда посмотрит. После 3 жалоб пост скрывается."))) return; await postReport(p.id); setReported(true); };
-  const doShare = share && !p.later && !p.hidden ? () => openShare(postShareItem(p)) : undefined;
+  const all = useShareAll();
+  const doShare = share && (!p.code || all) && !p.later && !p.hidden ? () => openShare(postShareItem(p)) : undefined;
   return (
     <article className={`ps-card${p.pinned ? ' pin' : ''}${p.hidden ? ' off' : ''}`} data-id={p.id}>
       <header className="ps-by">
@@ -286,7 +289,7 @@ export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }
       {list && !list.length && !extra?.length && empty !== '' && <p className="tiny oc-pad ps-empty">{empty ?? _t("Постов пока нет.")}</p>}
       {d && list && (() => {
         // posts of people (src/userPosts.ts) go between the team's by time; pinned posts of the team stay on top
-        const card = (p: Post) => ({ key: `t${p.id}`, at: p.pinned ? '9' : p.at, node: <PostCard key={p.id} p={p} boss={d.can} react onChange={(x) => (x ? patch(x) : load())} share={team} /> });
+        const card = (p: Post) => ({ key: `t${p.id}`, at: p.pinned ? '9' : p.at, node: <PostCard key={p.id} p={p} boss={d.can} react onChange={(x) => (x ? patch(x) : load())} share={canShare(p)} /> });
         const rows = extra?.length ? [...list.map(card), ...extra].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)) : list.map(card);
         // a circle's own feed is drawn whole: a link from the chat scrolls to its post
         return team ? <Rows key={place ?? 'all'} rows={rows} /> : rows.map((r) => <Fragment key={r.key}>{r.node}</Fragment>);

@@ -3,22 +3,32 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import type { AppState } from '../types';
 import type { Member } from '../circle';
-import { cloudMe, meRpc, myCircles, currentCircle, realCircles, sendInvite } from '../cloud';
+import { cloudMe, isDm, meRpc, myCircles, currentCircle, realCircles, sendInvite } from '../cloud';
 import { openPerson } from '../person';
 import { mediaDrop, mediaFits, mediaReady, mediaUp } from '../media';
 import { avatarUrl } from '../avatar';
 import {
-  achievements, agoOf, ayahCard, groupStories, reactText, shrinkStoryPhoto, storyVideoFile, STORY_REACTS, usePubReady,
-  type Story, type StoryMedia, type StoryBg, type StoryCard, type StoryGroup, type StoriesApi, type StoryKind, type Viewer,
+  achievements, agoOf, ayahCard, groupStories, reactText, shrinkStoryPhoto, storyPhoto, storyVideoFile, STORY_REACTS, usePubReady,
+  useStories, type Story, type StoryMedia, type StoryBg, type StoryCard, type StoryGroup, type StoriesApi, type StoryKind, type Viewer,
 } from '../stories';
 import { _t } from '../i18n';
 import { ProgBar, mb, useEta } from './Prog';
 import { plural } from '../dates';
 import { useSec } from '../usage';
+import { useLayer } from '../layer';
+import { openShare, toast, useShareAll, type ShareItem } from '../social';
+import { storyKind } from './PostFiles';
 import { isSister } from '../sisters';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string; gender?: string } | undefined>;
-const circleTitle = (code: string) => myCircles().find((c) => c.code === code)?.title ?? _t('Круг');
+const circleTitle = (code: string) => (isDm(code) ? _t('личный чат') : myCircles().find((c) => c.code === code)?.title ?? _t('Круг'));
+/** «Поделиться»: mine and the common ones go to the world and anywhere; a story of a circle by somebody else stays there. */
+function storyShareItem(s: Story, mine: boolean, name: string): ShareItem {
+  // a sister's common story is only for sisters: its words do not go into chats where brothers read
+  const words = s.pub && s.gender === 'f' && !mine ? '' : s.body || s.card?.t || '';
+  return { k: 's', id: s.id, from: _t('Сторис · {0}', name), h: words.replace(/\s+/g, ' ').trim() || storyKind(s.kind), pic: s.kind === 'photo' ? () => storyPhoto(s.id) : undefined,
+    own: mine || undefined, priv: (mine && !s.pub) || undefined, only: mine || s.pub ? undefined : s.in, url: null };
+}
 const picOf = (p: { avatar: Record<string, string> | null; color: string; pic: string }) => avatarUrl(p.avatar ?? undefined, p.avatar?.c || p.color, p.pic);
 
 /** Back button closes an overlay: push a history entry while it is open. */
@@ -142,9 +152,11 @@ export function StoryFace({ s, photo, vref, muted, onTime, onEnd }: {
 const SEC = 6000;
 /** Full screen, author by author. Tap right: next, left: back; hold: pause. Answers go to the circle chat. */
 export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
-  groups: StoryGroup[]; start: number; api: StoriesApi; me: string | null; onClose: () => void; onCreate: () => void;
+  groups: StoryGroup[]; start: number; api: StoriesApi; me: string | null; onClose: () => void; onCreate?: () => void;
 }) {
   useSec('stories');
+  const shareOn = useShareAll();
+  const [sharing, setSharing] = useState(false);
   // the list can change while watching; keep the groups as they were when opened
   const [gs] = useState(groups);
   const [gi, setGi] = useState(start);
@@ -162,8 +174,8 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
   const s = g?.stories[si];
   const mine = s?.uid === me;
   const cur = s ? api.list.find((x) => x.id === s.id) ?? s : null;
-  const hold = paused || menu || sheet || !!calling || text.length > 0;
-  useBackClose(true, onClose);
+  const hold = paused || menu || sheet || sharing || !!calling || text.length > 0;
+  useLayer(true, onClose); // «Поделиться» opens over it: «Back» closes the one on top
 
   useEffect(() => { if (s && !mine && !s.seen) api.seen(s.id); }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -228,6 +240,8 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
     if (e.clientX - r.left < r.width / 3) prev(); else next();
   };
   const face = picOf(g);
+  const share = !shareOn || cur.pub_hidden ? undefined : () => { setSharing(true); openShare({ ...storyShareItem(cur, mine, g.name || _t('Участник')), onClose: () => setSharing(false) }); };
+  const shareBtn = share && <button type="button" className="st-share" aria-label={_t('Поделиться')} onClick={share}><Ic e="share" /></button>;
   return (
     <div className="st-view" role="dialog" aria-label={_t('Сторис {0}', g.name)}>
       <div className="st-bars">{g.stories.map((x, i) => <span key={x.id}><i style={{ width: `${i < si ? 100 : i === si ? frac * 100 : 0}%` }} /></span>)}</div>
@@ -245,7 +259,8 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
       {mine ? (
         <div className="st-foot">
           <button type="button" className="st-views" onClick={() => setSheet(true)}><Ic e="views" cls="lead" />{_t('Посмотрели: {0}', cur.views ?? 0)}</button>
-          <button type="button" className="st-views" onClick={onCreate}>＋ {_t('Ещё сторис')}</button>
+          {share && <button type="button" className="st-views" onClick={share}><Ic e="share" cls="lead" />{_t('Поделиться')}</button>}
+          {onCreate && <button type="button" className="st-views" onClick={onCreate}>＋ {_t('Ещё сторис')}</button>}
         </div>
       ) : (
         <>
@@ -256,16 +271,18 @@ export function StoryViewer({ groups, start, api, me, onClose, onCreate }: {
             <div className="st-who2">
               <button type="button" onClick={() => { history.back(); setTimeout(() => openPerson(s.uid), 60); }}><Ic e="👤" cls="lead" />{_t('Профиль')}</button>
               {realCircles().length > 0 && <button type="button" onClick={() => setCalling({ uid: s.uid, name: g.name })}><Ic e="➕" cls="lead" />{_t('Позвать в круг')}</button>}
+              {shareBtn}
             </div>
           ) : <form className="st-rep" onSubmit={(e) => { e.preventDefault(); const t = text.trim(); if (!t) return; setText(''); say(t); }}>
             <input value={text} onChange={(e) => setText(e.target.value)} placeholder={_t('Ответить в чат круга…')} maxLength={500} />
             <button type="submit" aria-label={_t('Отправить')} disabled={!text.trim()}><Ic e="send" /></button>
+            {!text.trim() && shareBtn}
           </form>}
         </>
       )}
       <p className="st-priv">{privLine(cur, mine, Math.max(1, 24 - Math.floor((Date.now() - Date.parse(s.at)) / 3600000)))}</p>
       {menu && <StoryMenu s={cur} mine={mine} api={api} onClose={() => setMenu(false)} onGone={() => { setMenu(false); next(); }} />}
-      {sheet && <ViewersSheet s={cur} api={api} onClose={() => setSheet(false)} onGone={() => { setSheet(false); next(); }} onCall={(v) => setCalling(v)} />}
+      {sheet && <ViewersSheet s={cur} api={api} onClose={() => setSheet(false)} onShare={share && (() => { setSheet(false); share(); })} onGone={() => { setSheet(false); next(); }} onCall={(v) => setCalling(v)} />}
       {calling && <CallSheet who={calling} onClose={() => setCalling(null)} />}
     </div>
   );
@@ -327,7 +344,7 @@ function StoryMenu({ s, mine, api, onClose, onGone }: { s: Story; mine: boolean;
 }
 
 /** My story: who saw it and what they answered; delete; share to the circle chat. */
-function ViewersSheet({ s, api, onClose, onGone, onCall }: { s: Story; api: StoriesApi; onClose: () => void; onGone: () => void; onCall: (v: { uid: string; name: string }) => void }) {
+function ViewersSheet({ s, api, onClose, onGone, onCall, onShare }: { onShare?: () => void; s: Story; api: StoriesApi; onClose: () => void; onGone: () => void; onCall: (v: { uid: string; name: string }) => void }) {
   const [list, setList] = useState<Viewer[] | null>(null);
   const [tab, setTab] = useState<'all' | 'ans'>('all');
   const [note, setNote] = useState('');
@@ -369,12 +386,26 @@ function ViewersSheet({ s, api, onClose, onGone, onCall }: { s: Story; api: Stor
         <div className="st-acts">
           <button type="button" onClick={async () => { if (!confirm(_t('Удалить сторис?'))) return; await api.remove(s.id); onGone(); }}><b><Ic e="trash" /></b>{_t('Удалить')}</button>
           {s.pub && !gone && <button type="button" onClick={async () => { if (!confirm(s.in.length ? _t('Убрать из общего сторис? В кругах она останется.') : _t('Убрать из общего сторис? Кругов у неё нет, поэтому она исчезнет.'))) return; if (await api.unpub(s.id)) { if (!s.in.length) onGone(); else { setGone(true); setNote(_t('Убрана из общего. Видят только твои круги.')); } } }}><b>🌍</b>{_t('Убрать из общего')}</button>}
-          {s.in.length > 0 && <button type="button" onClick={toChat}><b>↗</b>{_t('В чат круга')}</button>}
+          {onShare ? <button type="button" onClick={onShare}><b><Ic e="share" /></b>{_t('Поделиться')}</button> : s.in.length > 0 && <button type="button" onClick={toChat}><b>↗</b>{_t('В чат круга')}</button>}
           <button type="button" onClick={onClose}><b><Ic e="close" /></b>{_t('Закрыть')}</button>
         </div>
       </div>
     </div>
   );
+}
+
+/** One story opened from a card in a chat or in «Мир». */
+export function StoryOne({ id, onClose }: { id: number; onClose: () => void }) {
+  const api = useStories();
+  const [asked, setAsked] = useState(false);
+  const { reload } = api;
+  useEffect(() => { let on = true; void reload().then(() => { if (on) setAsked(true); }); return () => { on = false; }; }, [reload]);
+  const me = cloudMe()?.uid ?? null;
+  const s = api.list.find((x) => x.id === id);
+  const [g, setG] = useState<StoryGroup[] | null>(null);
+  useEffect(() => { if (s && !g) setG(groupStories([s], me)); }, [s, g, me]);
+  useEffect(() => { if (asked && !s && !g) { onClose(); toast(_t('Эта сторис уже исчезла или закрыта для тебя.')); } }, [asked, s, g]); // eslint-disable-line react-hooks/exhaustive-deps
+  return g ? <StoryViewer groups={g} start={0} api={api} me={me} onClose={onClose} /> : null;
 }
 
 const BGS: StoryBg[] = ['green', 'night', 'dawn', 'sand'];

@@ -10,7 +10,7 @@ import { avatarUrl } from '../avatar';
 import { SocRow, WhoSheet } from './SocRow';
 import { ArticleView, PostExtras } from './PostFiles';
 import { PostCompose } from './PostCompose';
-import { fileUrl, openPost, openShare, socOpen, useSocChanges, useSocReady, type ShareItem } from '../social';
+import { fileUrl, openPost, openShare, socOpen, useShareAll, useSocChanges, useSocReady, type ShareItem } from '../social';
 import { useLayer } from '../layer';
 import { openPerson, personOk } from '../person';
 import { RxRow, rxAbout } from './Reactions';
@@ -149,15 +149,16 @@ function Photo({ id }: { id: number }) {
   return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span ref={ref} className="ps-img ps-img0" />;
 }
 
-/** What goes out by «Поделиться». A post written for circles goes only to them; null = nowhere to share it. */
-export function upostShareItem(p: UPost): ShareItem | null {
+/** What goes out by «Поделиться». A post written for circles goes only to them; its author may open it further (wide). null = nowhere to share it. */
+export function upostShareItem(p: UPost, wide = false): ShareItem | null {
   const open = p.aud === 'all' && p.status === 'ok';
-  if (!open && !p.in.length) return null;
+  const own = wide && p.mine && p.aud === 'circles' && !p.hidden;
+  if (!open && !own && !p.in.length) return null;
   // someone's «look at this» without a word of their own: the article itself goes on, not the post around it
   if (open && p.sh && !p.sh.gone && p.sh.k === 'b' && p.sh.u && !p.body.trim()) return { k: 'b', u: p.sh.u, from: LANG === 'en' ? 'Living Muslim Blog' : 'Living Muslim Блог', h: p.sh.h || '', url: location.origin + p.sh.u };
   const ph = p.files?.find((f) => f.kind === 'photo');
   return { k: 'u', id: p.id, from: p.art ? _t("Статья · {0}", p.by || _t("Участник")) : _t("Пост · {0}", p.by || _t("Участник")), h: p.t || p.body.replace(/\s+/g, ' ').trim(), pic: p.photo ? () => upostPhoto(p.id) : ph ? () => fileUrl(ph.id) : undefined,
-    mine: p.mine && open, only: open ? undefined : p.in.map((c) => c.code), url: `${location.origin}/app/?post=u${p.id}` };
+    mine: p.mine && open, own: own || undefined, priv: own || undefined, only: open || own ? undefined : p.in.map((c) => c.code), url: own ? null : `${location.origin}/app/?post=u${p.id}` };
 }
 
 /** Changing my post; an article is fetched whole first, the feed has only its beginning. */
@@ -194,7 +195,7 @@ function EditPost({ p, onClose, onChange, onFail }: { p: UPost; onClose: () => v
 export function UPostCard({ p, onChange, onGone, onReply, talk }: { p: UPost; onChange: (p: UPost) => void; onGone: () => void; onReply?: (code: string) => void; talk?: () => void }) {
   const soc = useSocReady() && p.cmn !== undefined;
   useSocChanges('u', (id, x) => { if (id !== p.id || talk) return; if (x) onChange(x as UPost); else onGone(); });
-  const shareIt = upostShareItem(p);
+  const shareIt = upostShareItem(p, useShareAll());
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState(false);
   const [note, setNote] = useState('');

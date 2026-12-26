@@ -86,6 +86,24 @@ export interface StoriesApi {
 const photos = new Map<number, string>();
 const toB64 = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] ?? ''); r.onerror = rej; r.readAsDataURL(b); });
 
+/** The photo or video of a story, as a link for the page; '' = gone or no connection. */
+export async function storyPhoto(id: number): Promise<string> {
+  const c = photos.get(id);
+  if (c) return c;
+  // a story lives one day, so does its copy
+  let path = '';
+  const b = await picKeep('story', id, async () => {
+    const r = await meRpc<{ mime: string; b64?: string; path?: string } | null>('lm_story_photo', { p_id: id }).catch(() => null);
+    path = r?.path ?? '';
+    return r?.b64 ? b64Blob(r.b64, r.mime) : null;
+  }, 86400000);
+  if (path) return mediaUrl(path).catch(() => ''); // a video plays while it loads
+  if (!b) return '';
+  const url = URL.createObjectURL(b);
+  photos.set(id, url);
+  return url;
+}
+
 let kept: Story[] = [];
 /** All live stories I can see. Refreshed every 60 s while the page is visible. */
 export function useStories(): StoriesApi {
@@ -110,7 +128,10 @@ export function useStories(): StoriesApi {
       };
       tick();
     });
-    return () => { alive.current = false; clearTimeout(t); };
+    // it was shown to more people from «Поделиться»
+    const f = () => { void reload(); };
+    window.addEventListener('lm-stories', f);
+    return () => { alive.current = false; clearTimeout(t); window.removeEventListener('lm-stories', f); };
   }, [reload]);
 
   const add: StoriesApi['add'] = async (kind, body, card0, circles, photo, up, pub) => {
@@ -152,23 +173,7 @@ export function useStories(): StoriesApi {
     return ok;
   };
   const report = async (id: number, reason: string) => meRpc<boolean>('lm_story_report', { p_id: id, p_reason: reason }).catch(() => false);
-  const photoUrl = async (id: number) => {
-    const c = photos.get(id);
-    if (c) return c;
-    // a story lives one day, so does its copy
-    let path = '';
-    const b = await picKeep('story', id, async () => {
-      const r = await meRpc<{ mime: string; b64?: string; path?: string } | null>('lm_story_photo', { p_id: id }).catch(() => null);
-      path = r?.path ?? '';
-      return r?.b64 ? b64Blob(r.b64, r.mime) : null;
-    }, 86400000);
-    if (path) return mediaUrl(path).catch(() => ''); // a video plays while it loads
-    if (!b) return '';
-    const url = URL.createObjectURL(b);
-    photos.set(id, url);
-    return url;
-  };
-  return { ready, list, reload, add, seen, viewers, remove, unpub, report, photoUrl };
+  return { ready, list, reload, add, seen, viewers, remove, unpub, report, photoUrl: storyPhoto };
 }
 
 /** Stories grouped by author: me first, then my circles (something new first), then the common story of others

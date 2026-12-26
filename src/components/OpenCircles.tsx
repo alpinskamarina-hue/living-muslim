@@ -421,7 +421,7 @@ export function OpenPreview({ id, today, sex: g, onBack }: { id: string; today: 
       {postsOn && v.kind === 'other' && !v.member && Boolean(posts.d?.posts.length) && (
         <>
           <div className="oc-lbl">{_t("Посты круга")}</div>
-          <div className="ps-guest">{posts.d!.posts.map((p) => <PostCard key={p.id} p={p} boss={false} react={false} guest onChange={() => {}} />)}</div>
+          <div className="ps-guest">{posts.d!.posts.map((p) => <PostCard key={p.id} p={p} boss={false} react={false} guest share onChange={() => {}} />)}</div>
         </>
       )}
       <div className="oc-sec">
