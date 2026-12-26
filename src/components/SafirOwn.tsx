@@ -92,12 +92,12 @@ function StoryLook({ x, s }: { x: SfItem; s: SafirState }) {
     {x.kind === 'reel' ? <video src={x.media.video} poster={x.media.cover || undefined} controls playsInline preload="metadata" /> : pic ? <><img className="bg" src={pic} alt="" /><img src={pic} alt="" /></> : null}</div>;
 }
 
-export function OwnPost({ ymd, s, x, to: to0, onTo, switcher, onClose, onDone }: { ymd: string; s: SafirState; x?: SfItem; to?: SfPlat[]; onTo?: (v: SfPlat[]) => void; switcher?: JSX.Element; onClose: () => void; onDone: (id?: number) => void }) {
+export function OwnPost({ ymd, s, x, text0 = '', to: to0, onTo, switcher, onClose, onDone }: { ymd: string; s: SafirState; x?: SfItem; text0?: string; to?: SfPlat[]; onTo?: (v: SfPlat[]) => void; switcher?: JSX.Element; onClose: () => void; onDone: (id?: number) => void }) {
   const sc = x?.script || {};
   const best = sfBestHour(s) ?? 19;
   const star = TIMES.find((t) => Number(t.slice(0, 2)) === best) || '19:00';
   const [kind, setKind] = useState<Kind>(x ? (sc.only ? 'story' : x.kind === 'reel' ? 'reel' : 'pic') : to0?.join() === 'yt' ? 'reel' : 'pic');
-  const [text, setText] = useState(sc.text || '');
+  const [text, setText] = useState(sc.text || text0);
   const [net, setNet] = useState<Net>(sc.net || {});
   const [to, setToS] = useState<SfPlat[]>(() => (x ? x.plats : to0) || NETS.filter((p) => sfConn(s, p)));
   const setTo = (v: SfPlat[]) => { setToS(v); onTo?.(v); };

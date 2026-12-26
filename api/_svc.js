@@ -68,6 +68,7 @@ const T = {
       test: ['ТЕСТ', 'Тест: готов ли я к никаху? · Living Muslim', 'Готов ли я к никаху?', '12 вопросов о вере, характере, доме, деньгах и семье. Итог видишь только ты. Бесплатно.', '12 вопросов, 3 минуты'],
       questions: ['НИКАХ', 'Вопросы для встречи семей перед никахом · Living Muslim', 'Вопросы для встречи семей', 'Что важно спросить на первой встрече семей перед никахом: намаз, жильё, дети, работа, родители. Список можно отправить родителям.', 'Для встречи семей'],
       wali: ['НИКАХ', 'Просьба быть вали · Living Muslim', 'Просьба быть вали', 'Тебя просят быть вали в поиске пары для никаха. Открой, чтобы узнать, что это значит. Анкета показывается только после входа.', 'Через семью, с вали'],
+      m: ['ВСТРЕЧА СЕСТЁР', '', 'Онлайн-встреча сестёр', 'Разговор о никахе только для сестёр. Запись по ссылке, вопрос можно задать без имени.', 'Только для сестёр'],
       a: { kick: 'АНКЕТА ДЛЯ НИКАХА', f: 'Сестра', m: 'Брат', seekF: 'ищет мужа', seekM: 'ищет жену', title: '{0} · анкета для никаха · Living Muslim', d: 'Анкета без контактов. Если знаешь подходящего человека, перешли ему ссылку.', closed: 'Анкета больше не ищет пару', closedD: 'Человек закрыл ссылку. Посмотри другие анкеты рядом с тобой.', foot: 'Без контактов, с уважением', yrs: '{0} лет', wali: 'с вали', P: { five: 'намаз 5 раз', try: 'стараюсь 5 раз', start: 'начинаю намаз' }, M: { hanafi: 'ханафи', shafii: 'шафии', maliki: 'малики', hanbali: 'ханбали' } } },
     arabic: { kick: 'АРАБСКИЙ ПО ДНЯМ', title: 'Арабский по дням: 10 минут в день · Living Muslim', h: 'Учу арабский по 10 минут в день', d: 'Фусха A1: фразы со звуком, транскрипцией и карточками. Первые 3 дня без входа. Бесплатно.', foot: '10 минут в день, со звуком' },
     workout: { kick: 'ТРЕНИРОВКА ДНЯ', title: 'Тренировка дома за 10–15 минут · Living Muslim', h: 'Тренировка дома за 10–15 минут', d: 'Таймер, голос и картинки «как правильно». Без инвентаря и без входа. Бесплатно.', foot: 'Дома, без инвентаря' },
@@ -143,6 +144,7 @@ const T = {
       test: ['TEST', 'Test: am I ready for nikah? · Living Muslim', 'Am I ready for nikah?', '12 questions on faith, character, home, money and family. Only you see the result. Free.', '12 questions, 3 minutes'],
       questions: ['NIKAH', 'Questions for the families before nikah · Living Muslim', 'Questions for the families meeting', 'What to ask at the first meeting of the families before nikah: prayer, home, children, work, parents. Send the list to your parents.', 'For the families meeting'],
       wali: ['NIKAH', 'A request to be a wali · Living Muslim', 'A request to be a wali', 'You are asked to be the wali in the search for a spouse. Open to see what it means. The profile is shown only after signing in.', 'Through family, with a wali'],
+      m: ['SISTERS\' MEETING', '', 'An online meeting of sisters', 'A talk about nikah for sisters only. Sign up by the link, ask a question without your name.', 'Sisters only'],
       a: { kick: 'NIKAH PROFILE', f: 'Sister', m: 'Brother', seekF: 'looking for a husband', seekM: 'looking for a wife', title: '{0} · nikah profile · Living Muslim', d: 'A profile without contacts. If you know someone suitable, forward them the link.', closed: 'This profile is no longer looking', closedD: 'The person closed the link. See other profiles near you.', foot: 'No contacts, with respect', yrs: '{0}', wali: 'with a wali', P: { five: 'prays 5 times', try: 'tries 5 times', start: 'starting to pray' }, M: { hanafi: 'Hanafi', shafii: 'Shafi\'i', maliki: 'Maliki', hanbali: 'Hanbali' } } },
     arabic: { kick: 'ARABIC DAY BY DAY', title: 'Arabic day by day: 10 minutes a day · Living Muslim', h: 'Learning Arabic 10 minutes a day', d: 'Fusha A1: phrases with audio, transliteration and cards. The first 3 days without sign-up. Free.', foot: '10 minutes a day, with audio' },
     workout: { kick: 'WORKOUT OF THE DAY', title: 'A home workout in 10–15 minutes · Living Muslim', h: 'A home workout in 10–15 minutes', d: 'A timer, a voice and pictures of the right form. No equipment, no sign-up. Free.', foot: 'At home, no equipment' },
@@ -277,6 +279,13 @@ async function basketPeek(code) {
 async function nikahPeek(code) {
   try {
     const r = await fetch(`${SB}/rest/v1/rpc/lm_nikah_share_peek`, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code, p_count: false }), signal: AbortSignal.timeout(2500) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+/** A meeting for sisters (supabase/nikah-grow.sql): title and words for the preview, never the link of the broadcast. */
+async function meetPeek(code) {
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/lm_nikah_meet_page`, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }), signal: AbortSignal.timeout(2500) });
     return r.ok ? await r.json() : null;
   } catch { return null; }
 }
@@ -488,8 +497,12 @@ async function look(req) {
       const pic = typeof pk.pic === 'string' && /^data:image\/jpeg;base64,/.test(pk.pic) && pk.pic.length < 200000 ? pk.pic : null;
       return { ...base, h: head, title: fill(a.title, who), d: `${pills.join(' · ')}${about ? `. «${cut(about, 120)}»` : ''}. ${a.d}`, nk: { pills, about, pic } };
     }
+    if (k === 'm') { // a meeting for sisters: its title, never the link of the broadcast or who signed up
+      const code = /^[a-z0-9]{6,12}$/.test(String(req.query.c || '')) ? String(req.query.c) : '', m = code ? await meetPeek(code) : null, y = x.m;
+      return { lang, s, kick: y[0], title: `${m?.title ? clean(m.title, 100) : y[2]} · Living Muslim`, h: m?.title ? clean(m.title, 100) : y[2], d: m?.about ? cut(clean(m.about, 300), 180) : y[3], foot: y[4], path: code ? `/nikah/m/${code}` : '/nikah', noindex: true };
+    }
     const sub = ['test', 'questions', 'wali'].includes(k) ? x[k] : null;
-    if (!sub) return { lang, s, kick: x.kick, title: x.title, h: x.h, d: x.d, foot: x.foot, path: '/nikah' };
+    if (!sub) return { lang, s, kick: x.kick, title: x.title, h: x.h, d: x.d, foot: x.foot, path: '/nikah', ...(k === 'p' ? { noindex: true } : {}) };
     return { lang, s, k, kick: sub[0], title: sub[1], h: sub[2], d: sub[3], foot: sub[4], path: k === 'wali' ? '/nikah' : `/nikah/${k}`, ...(k === 'wali' ? { noindex: true } : {}) };
   }
   if (s === 'ramadan' && req.query.city) {

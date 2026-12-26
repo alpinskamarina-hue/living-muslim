@@ -86,6 +86,7 @@ const O = 'owner@test.dev', K = 'karina@test.dev';
     await nikah(b); await b.locator('.la-nav button', { hasText: 'Анкеты' }).click(); await b.locator('.nko-bdg em', { hasText: '18+ ✓' }).first().waitFor(); ok(true, 'the badge on her card'); await shot(b, 'b6-cards');
   } catch (e) { fails++; console.log('  ✗', e.message.slice(0, 900)); }
   const bad = L.errors.filter((e) => !/rpc (lm_|_)\w+: .*does not exist/.test(e)); if (bad.length) { console.log('page errors:', [...new Set(bad)].slice(0, 8)); }
+  await q("update mh_cfg set cfg = cfg - 'nk_age'"); // the next test must not find the check switched on
   await br.close(); srv.close(); await L.db.end(); await mine.end();
   console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);
 })();

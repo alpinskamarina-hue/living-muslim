@@ -37,7 +37,7 @@ const O = 'owner@test.dev', K = 'karina@test.dev';
   const shot = (pg, n) => pg.screenshot({ path: `${OUT}${n}.png` });
   const DESK = { width: 1360, height: 860 }, PHONE = { width: 390, height: 844 };
   try {
-    const k = await open(K, DESK, '/hq'); const nav = (t) => k.locator('.hqx-tabs button', { hasText: t }).click();
+    const k = await open(K, DESK, '/hq'); const nav = (t) => k.locator('.hqx-tabs button', { hasText: new RegExp('^\\s*' + t) }).click();
     const tabs = (await k.locator('.hqx-tabs button').allInnerTexts()).map((x) => x.trim());
     ok(JSON.stringify(tabs) === JSON.stringify(['Мой день', 'Соцсети', 'Ильгиз', 'Идеи', 'Мой журнал', 'Настройки']), `her tabs, Никах is off: ${tabs}`);
     ok(await k.locator('text=Вали: зачем он нужен').count() === 1 && await k.locator('text=Дуа утра').count() === 1, 'the posts of today');
@@ -95,7 +95,7 @@ const O = 'owner@test.dev', K = 'karina@test.dev';
     ok(pings.filter(([e]) => e === K).length === 1 && pings.filter(([e]) => e === O).length === 2, `pushes asked: ${pings.length}`);
 
     // her phone
-    const p = await open(K, PHONE, '/hq'); const pn = (t) => p.locator('.hqx-tabs button', { hasText: t }).click();
+    const p = await open(K, PHONE, '/hq'); const pn = (t) => p.locator('.hqx-tabs button', { hasText: new RegExp('^\\s*' + t) }).click();
     ok(await p.locator('.dsk-card.gold', { hasText: 'Ильгиз ответил' }).count() === 1, 'the answer on «Мой день»'); await wait(500); await shot(p, '7-phone-day'); await wide(p, 'телефон, Мой день');
     await pn('Никах'); await p.locator('.dsk-nk').waitFor(); const body = await p.locator('body').innerText();
     ok(!body.includes('Амина') && body.includes('Германия'), 'a profile without the name'); await shot(p, '8-phone-nikah'); await wide(p, 'телефон, Никах');

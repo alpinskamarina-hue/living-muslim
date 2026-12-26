@@ -2,6 +2,7 @@
 // /mnt/project-files/khadija/mockup.png). Every assistant's push comes through notify() → khRoute(): urgent things go
 // at once under her name, the rest wait in kh_items for her two digests (08:00 and 20:00 Amsterdam by default).
 // She approves nothing by herself. Settings: hakim_settings.s.kh (supabase/khadija.sql), edited in «Штаб» → Хадиджа.
+import { nkWeek } from './_nkgrow.js';
 import { pushNow } from './_hakim.js';
 import { isPaused } from './_pause.js';
 import { teamTasksAll, stuckLine } from './_rashid_tasks.js';
@@ -227,8 +228,11 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   // The people of the team (26.12.2026): what each did today and the questions that wait for him.
   const ppl = deskLines(slot, await deskDay(secret).catch(() => []));
   if (ppl.length) { g.text += `\n${ppl.join('\n')}`; g.push = `${g.push || ''} ${ppl.join(' ')}`.trim(); }
+  // «Рост Никаха» (26.12.2026): on Friday three lines, the goal, what worked, what is in the way (api/_nkgrow.js). Not twice: in the evening if the Friday morning is off.
+  const nk = a.dow === 'Fri' && slot === (cfg.fri || mins(cfg.am) === null ? 'pm' : 'am') ? await nkWeek(secret) : [];
+  if (nk.length) { g.text += `\n${nk.join('\n')}`; g.push = `${g.push || ''} ${nk[0]}`.trim(); }
   let pushed = 0;
-  if (g.total || g.urgent || ppl.length || ship || !cfg.empty || force) {
+  if (nk.length || g.total || g.urgent || ppl.length || ship || !cfg.empty || force) {
     pushed = await pushNow(secret, t, slot === 'am' ? ((cfg.one ?? 1) !== 0 ? 'Хадиджа · решение дня' : 'Хадиджа · утро') : 'Хадиджа · вечер', g.push, { night: false, url: (cfg.one ?? 1) !== 0 ? '/hq?one=1' : d.stuck ? '/hq?board=1' : '/app/?go=hq' });
   }
   if (cfg.tg) pushed += await telegram(`Хадиджа · ${slot === 'am' ? 'утро' : 'вечер'}\n${g.text}`);

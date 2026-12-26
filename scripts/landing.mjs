@@ -132,7 +132,7 @@ const LANG_LANDINGS = {
     en: { title: 'Arabic for prayer and the Quran, 10 minutes a day · Living Muslim', desc: 'Learn Arabic from zero: letters, 30 Fusha A1 lessons with audio, the words of Al-Fatiha and the prayer, cards and speaking practice. Understand your prayer, talk with Muslims worldwide. Free now.', og: 'Arabic, 10 minutes a day · Living Muslim' },
   },
   nikah: {
-    langs: ['ru', 'en'], icon: ['Никах', 'Nikah'], svcName: ['Никах', 'Nikah'], signedApp: true,
+    langs: ['ru', 'en'], icon: ['Никах', 'Nikah'], svcName: ['Никах', 'Nikah'], signedApp: true, marks: true,
     ru: { title: 'Никах по сунне: анкеты мусульман рядом, знакомство при вали · Living Muslim', desc: 'Найди мужа или жену для никаха: анкеты мусульман рядом, знакомство в комнате при вали, 10 главных вопросов, номер скрыт до обоюдного «Обменяться», этапы до никаха. Анкета бесплатно.', og: 'Никах по сунне · Living Muslim' },
     en: { title: 'Nikah the Sunnah way: Muslim profiles near you, meet with the wali · Living Muslim', desc: 'Find a husband or wife for nikah: profiles of Muslims near you, a room to get to know each other with the wali, 10 key questions, your number hidden until you both tap Exchange, stages up to the nikah. Free profile.', og: 'Nikah the Sunnah way · Living Muslim' },
   },
@@ -187,6 +187,8 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     // friend is still counted. Other app links (?pwa=1 from the installed icon, ?go=…) open the mini-app itself.
     head = rep(head, "if (q.has('home')) return;", "var ks = []; q.forEach(function (v, k) { if (!/^(lang|home|utm_\\w+|gclid|fbclid|yclid|ref|src)$/.test(k)) ks.push(k); }); if (ks.length && !q.has('r')) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } return; // this landing never sends people on to the app");
     if (l === 'en') head = rep(head, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
+    // The link of a partner (/nikah?p=amina) and of a post (?src=s12&n=tg) shows the landing first too; hit.js keeps the mark.
+    if (cfg.marks) head = rep(head, '|ref|src)$/', '|ref|src|p|n)$/');
     // Signed in (Никах): the landing is for newcomers, people with an account go straight to the mini-app.
     if (cfg.signedApp) head = rep(head, 'return; // this landing never sends people on to the app', "try { var au = JSON.parse(localStorage.getItem('lm.auth') || 'null'); if (au && au.access_token) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } } catch (e) {} return; // newcomers stay on the landing");
     // Already preparing an umrah (Умра): straight back to the mini-app.

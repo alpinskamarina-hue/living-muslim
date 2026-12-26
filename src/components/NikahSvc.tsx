@@ -19,6 +19,8 @@ import { lazyNamed } from '../lazy';
 
 const NikahPage = lazyNamed(() => import('./Nikah').then((m) => m.NikahPage));
 const NikahLinkPage = lazyNamed(() => import('./NikahShare').then((m) => m.NikahLinkPage));
+const MeetPage = lazyNamed(() => import('./NikahGrow').then((m) => m.MeetPage));
+const PartnerPage = lazyNamed(() => import('./NikahGrow').then((m) => m.PartnerPage));
 const NikahApp = lazyNamed(() => import('./NikahApp').then((m) => m.NikahApp));
 
 const pre = () => (LANG === 'en' ? '/en' : '');
@@ -60,6 +62,9 @@ export function NikahBody({ k, gate }: { k?: string; gate: () => boolean }) {
   };
   // 13.12.2026: a signed-in person on /nikah or /nikah/my gets the mini-app itself (Сегодня · Анкеты · Знакомства · Мой никах).
   const app = useNikahAppReady();
+  // a meeting for sisters, the numbers of a partner's link (supabase/nikah-grow.sql): pages of their own, without the tabs
+  if (k?.startsWith('m/')) return <div className="nks"><MeetPage code={k.slice(2)} gate={gate} /></div>;
+  if (k?.startsWith('p/')) return <div className="nks"><PartnerPage k={k.slice(2)} /></div>;
   if (app && authMe() && !wali && !acode && (!k || k === 'my')) return <div className="nks nks-app"><MyTab gate={gate} /></div>;
 
   return (

@@ -13,6 +13,8 @@ import { COUNTRIES } from '../places';
 import { Checklist, Istikhara, Questions, ReadyTest } from './NikahSvc';
 import { ShareBox } from './NikahShare';
 import { AskTeam, PairCard, WardPairs } from './NikahHelp';
+import { StoryAsk } from './NikahGrow';
+import { useNkSrc } from '../nikahGrow';
 import { saveFull } from '../nikahShare';
 import {
   ROOM_QS, Q_N, STAGES, TIPS, ago, roomDay, stageIdx, useNikahAppReady,
@@ -49,6 +51,7 @@ export function NikahApp({ onExit, page }: Props) {
   const dark = currentTheme() === 'dark';
   const mine = me?.mine ?? null;
   const g: 'm' | 'f' = mine?.gender ?? 'm';
+  useNkSrc(mine);
 
   useEffect(() => {
     if (page) return;
@@ -109,6 +112,7 @@ export function NikahApp({ onExit, page }: Props) {
       <div className={cls}>
         {top(_t("Никах"), _t("От анкеты до никаха, по сунне"))}
         <WardAsks asks={asks} />
+        <StoryAsk />
         <div className="la-card la-dark nk-door">
           <small>{_t("ИЩУ ПАРУ ДЛЯ НИКАХА")}</small>
           <h3>{_t("Анкета, знакомство в приложении, встреча семей, никах")}</h3>
@@ -173,6 +177,7 @@ function TodayTab({ age, help, reload, me, mine, m2, today, g, top, onCards, onR
       {top(_t("Никах"), [_tj("Ассаляму алейкум{0}", name ? `, ${name}` : ''), today && today.pairs > 0 ? _tj("{0} пар заключили никах", today.pairs) : ''].filter(Boolean).join(' · '))}
       <WardAsks asks={asks} />
       {age}
+      <StoryAsk />
       {mh && mh !== 'ok' && <div className="nk nk-in"><NkCheck mh={mh} fix={m2?.mh_fix ?? ''} at={m2?.mh_at} g={g} onEdit={onEdit} onNear={onCards} /></div>}
       <PairCard help={help} g={g} onCard={onCard} onRooms={onRooms} reload={reload} />
       <WardPairs help={help} />

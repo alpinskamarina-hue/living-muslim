@@ -101,6 +101,9 @@ export const SQL_FNS = {
   'reward-days': 'lm_reward_sync', halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', 'post-social': 'lm_soc_open', 'post-parts': 'lm_upost_file_open', 'video-storage': 'lm_media_open', 'world-share': 'lm_world_feed', 'nikah-app': 'lm_nikah_rooms', 'nikah-filters': 'lm_nikah_near2', 'nikah-age': 'lm_nikah_age', 'store-pay': 'lm_store_mine',
   // 24.12: сёстры тоже находятся по нику (#428).
   // 26.12: письма 2-й и 7-й день и пятница, общий сторис, напоминания в Telegram, честная аналитика (#447–#453).
+  // 26.12 вечер: кабинет сотрудника (Карина), «Идеи», Никах для команды, комментарии и статистика Сафира (#463–#487).
+  'karina-hq': 'lm_desk_get', 'desk-files': 'lm_desk_file_send', 'desk-ideas': 'lm_idea_get', 'hq-here': 'lm_hq_here', 'nikah-desk2': 'lm_nk_list',
+  'safir-comments': 'lm_safir_cm_list', 'safir-stats': 'lm_safir_stats',
   'mail-letters': 'lm_mail_friday', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'online': 'lm_online_ping',
   'sisters-visible': 'lm_opened_notice', 'chat-long-voice-pins': 'lm_chat_pins',
   // 21.12: руки, связи, журнал запусков и доверие помощников Штаба (#371–#376).
@@ -128,7 +131,7 @@ export const SQL_FNS = {
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only'];
+const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {
@@ -677,7 +680,7 @@ export async function registryGaps() {
   ]);
   const known = new Set(SERVICES.filter((s) => s.path).map((s) => s.path.split('/')[1] || ''));
   // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents.
-  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts'].forEach((x) => known.add(x));
+  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'sitemap-bing.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts'].forEach((x) => known.add(x));
   const pages = new Set();
   for (const r of vj?.rewrites || []) {
     const seg = String(r.source || '').split('/')[1]?.replace(/[:(].*$/, '') || '';
