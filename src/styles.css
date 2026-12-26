@@ -13715,6 +13715,14 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
   .dsk-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .dsk-2.chat { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 }
+/* 26.12.2026: a person of the team in the menu, right under «Команда» */
+.hqx-mate > span:not(.hqx-av) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 760px) {
+  .hqx-side .hqx-tabs .hqx-mate { padding: 9px 12px 9px 26px; }
+  .hqx-side .hqx-tabs .hqx-mate.new { color: #fff; background: rgba(196,61,107,.28); }
+  .hqx-mate .dsk-n { margin-left: auto; }
+  .hqx-tabs .hqx-sum { display: none; }
+}
 @media (max-width: 759px) { .hqx-tabs { overflow-x: auto; } .hqx-tabs button { white-space: nowrap; padding: 8px 6px; } }
 
 /* 26.12.2026: «Сейчас бесплатно» instead of prices (components/FreeNow.tsx) */
