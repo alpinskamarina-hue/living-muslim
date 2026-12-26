@@ -253,7 +253,9 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
   const g = s.geo[0]?.v;
   const prev = s.geo[1]?.v;
   const go = s.st.geo?.on ? s.st.geo : null;
-  const total = (s.cfg.qs?.length || DEFAULT_QS.length);
+  const total = (s.cfg.qs?.length || DEFAULT_QS.length) + (go?.extra?.length || 0);
+  const refs = g?.refs;
+  const refQs = (g?.res || []).filter((r) => r.ref);
   const examples = (g?.res || []).filter((r) => Object.values(r.by).some((x) => x.brands?.length || x.named));
   return (
     <div className="rsd-geo">
@@ -275,6 +277,21 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
           <div className="hq-sec"><span>Кого называют вместо нас</span></div>
           <div className="kh-chips rsd-cc">{g.brands.map(([b, n]) => <span key={b}>{b} · {n}</span>)}</div>
         </>}
+        {refs && <>
+          <div className="hq-sec"><span>Переходы из ИИ · Google Analytics</span><i>{refs.total}</i></div>
+          <p className="tiny">{dm(refs.from)}–{dm(refs.to)}: люди нажали ссылку на нас прямо в ответе ИИ. {refs.total ? Object.entries(refs.by).map(([k, n]) => `${k} ${n}`).join(', ') + '.' : 'Таких переходов не было.'}</p>
+          {refs.pages.length > 0 && <div className="rsd-refs">{refs.pages.slice(0, 12).map((x) => {
+            const r = refQs.find((y) => y.ref?.p === x.p);
+            const named = r ? Object.values(r.by).some((e) => e.named) : null;
+            return (
+              <div key={`${x.p}|${x.src}`} className="rsd-ref">
+                <b>{x.p}</b><span>{x.src} · {x.n}</span>
+                {x.noindex && <small>закрыта от поиска (noindex)</small>}
+                {r && <small>Спросил «{r.q}»: {named ? 'нас называют ✓' : 'нас не назвали'}</small>}
+              </div>
+            );
+          })}</div>}
+        </>}
         {g.summary && <div className="rsd-say"><TeamFace id="rashid" size={22} /><p>{g.summary}</p></div>}
         {(g.actions || []).length > 0 && <>
           <div className="hq-sec"><span>Что сделать, чтобы нас цитировали</span></div>
@@ -295,7 +312,7 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
         </>}
       </>}
       <div className="kh-run"><button type="button" className="ghost-btn" disabled={!!busy || !!go} onClick={() => run('geo')}>{busy === 'geo' ? 'Спрашиваю…' : go ? 'Проверка идёт' : '↻ Проверить сейчас'}</button></div>
-      <p className="tiny">Вся проверка ({total} вопросов × 4 поисковика) стоит около $2. Вопросы меняются в «Настройках».</p>
+      <p className="tiny">Вся проверка ({total} вопросов × 4 поисковика) стоит около $2. Вопросы меняются в «Настройках». Каждое воскресенье Рашид сначала смотрит в Google Analytics, куда ИИ-помощники прислали людей за неделю, и добавляет до 8 вопросов по этим страницам.</p>
     </div>
   );
 }

@@ -9794,6 +9794,11 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .rsd-eng i { display: block; height: 10px; border-radius: 5px; background: #8a5fb8; }
 .rsd-eng b { font-size: 12px; white-space: nowrap; }
 .rsd-e { font-weight: 700; }
+.rsd-refs { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+.rsd-ref { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; font-size: 13px; }
+.rsd-ref b { font-weight: 600; word-break: break-all; }
+.rsd-ref span { color: var(--muted, #8a7f6e); white-space: nowrap; }
+.rsd-ref small { grid-column: 1 / -1; color: var(--muted, #8a7f6e); }
 .rsd-ex { display: flex; flex-direction: column; gap: 4px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; font: inherit; color: var(--ink); }
 .rsd-ex b { font-size: 13px; }
 .rsd-ex > span { display: flex; flex-wrap: wrap; gap: 4px; }
