@@ -51,7 +51,7 @@ const VID = '/tmp/own-test.webm'; // Chromium of the tests has no H.264
     process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_store_secret';
     const { ownAct } = await import('../api/_safir_own.js');
     const ops = []; let np = 0;
-    const row = (x) => ({ ...x, at: x.at && new Date(x.at).toISOString() });
+    const row = (x) => ({ ...x, id: Number(x.id), at: x.at && new Date(x.at).toISOString() });
     await pg.route('**/api/ask', async (rt) => {
       const b = JSON.parse(rt.request().postData() || '{}'); let out = { ok: true };
       if (b.op === 'safir') {
