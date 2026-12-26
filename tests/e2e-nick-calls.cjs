@@ -35,7 +35,7 @@ const nick = async (n) => (await Q('select nick from users where uid = $1', [uid
     await pg.route('**/api/**', (r) => r.fulfill({ status: 204 }));
     await pg.context().addInitScript(([u, tk, name, she, dm, c, lang]) => {
       if (localStorage.getItem('lm.e2e')) return;
-      localStorage.setItem('lm.e2e', '1');
+      localStorage.setItem('lm.e2e', '1'); localStorage.setItem('lm.rw.met', '1'); // the sheet of «1 действие = 1 день» has its own test
       localStorage.setItem('lm.consent', 'no'); localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
       localStorage.setItem('lm.onb', 'done'); localStorage.setItem('lm.nk.circle', '1');
       if (!u || u.endsWith('6')) { if (u) localStorage.setItem('lm.cloud', JSON.stringify({ uid: u, token: tk, name, circles: [] })); return; }
