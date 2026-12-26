@@ -3,10 +3,11 @@ import { _t, _tj } from '../i18n';
 import { cloudMe } from '../cloud';
 import { track } from '../usage';
 import { currentTheme } from '../theme';
-import { answerWali, deleteNikah, refreshNikah, useNikahMe, useNikahReady, type NkMine, type NkWard } from '../nikah';
+import { answerWali, countryName, deleteNikah, where, refreshNikah, useNikahMe, useNikahReady, type NkMine, type NkWard } from '../nikah';
 import { distKm, match, nikahLikeAnswer, nikahLikes, refreshMine2, show, useMine2, type NkLikeIn, type NkLikeOut, type NkMine2 } from '../nikahOpen';
 import { Badges, Consent, NikahWizard, OpenProfile, PhotoArch, whoName } from './NikahOpen';
-import { Facts, NkCheck, WaliLink, CountryField } from './Nikah';
+import { Facts, NkCheck, WaliLink } from './Nikah';
+import { COUNTRIES } from '../places';
 import { Checklist, Istikhara, Questions, ReadyTest } from './NikahSvc';
 import { ShareBox } from './NikahShare';
 import { saveFull } from '../nikahShare';
@@ -217,7 +218,7 @@ function WardAsks({ asks }: { asks: NkWard[] }) {
 /** One line of the catalogue: the photo arch, who, where, the badges and «8 из 9». */
 function CardRow({ c, mine, g, onOpen, sub }: { c: NkCard2; mine: NkMine; g: 'm' | 'f'; onOpen: () => void; sub?: string }) {
   const m = match(mine.data, c.data, c.km, g);
-  const line = sub ?? [c.data.city, c.km ? _tj("{0} км", c.km) : '', show('madhab', c.data.madhab, c.gender), c.data.have && c.data.have !== 'none' ? _tj("дети: {0}", show('have', c.data.have, c.gender)) : '', c.data.work].filter(Boolean).join(' · ');
+  const line = sub ?? [c.data.country && c.data.country !== mine.data.country ? where(c.data) : c.data.city, c.km ? _tj("{0} км", c.km) : '', show('madhab', c.data.madhab, c.gender), c.data.have && c.data.have !== 'none' ? _tj("дети: {0}", show('have', c.data.have, c.gender)) : '', c.data.work].filter(Boolean).join(' · ');
   return (
     <button type="button" className="nko-pc nk-pc" onClick={onOpen}>
       <PhotoArch c={c} />
@@ -234,6 +235,8 @@ function CardsTab({ mine, g, top, onCard, onEdit }: { mine: NkMine; g: 'm' | 'f'
   const [sort, setSort] = useState<NkSort>('match');
   const [more, setMore] = useState(false);
   const [r, setR] = useState<Awaited<ReturnType<typeof nikahNear2>> | 'load'>('load');
+  // A country replaces the distance: «Испания» within 100 km of Almere is always empty.
+  const pickCountry = (v: string) => { setF({ ...f, country: v }); setKm(v ? 0 : distKm(mine.data.wDist)); };
   const load = () => { setR('load'); void nikahNear2(km, f, sort).then(setR); };
   useEffect(load, [km, sort, f.country, f.madhab, f.have, f.poly, f.selfie]); // eslint-disable-line react-hooks/exhaustive-deps
   const them = g === 'm' ? _t("сёстры") : _t("братья");
@@ -250,10 +253,10 @@ function CardsTab({ mine, g, top, onCard, onEdit }: { mine: NkMine; g: 'm' | 'f'
   const ageT = f.age_lo || f.age_hi ? `${f.age_lo || '…'}–${f.age_hi || '…'}` : _t("возраст");
   return (
     <>
-      {head([_tj("{0} · {1}", them, km ? _tj("до {0} км", km) : _t("весь мир")), r.left >= 0 ? _tj("осталось сегодня {0} из 10", r.left) : _tj("{0} анкет", list.length)].join(' · '))}
+      {head([_tj("{0} · {1}", them, f.country ? countryName(f.country) : km ? _tj("до {0} км", km) : _t("весь мир")), r.left >= 0 ? _tj("осталось сегодня {0} из 10", r.left) : _tj("{0} анкет", list.length)].join(' · '))}
       <div className="nko-chips nk-chips">
         {chip(true, ageT, () => setMore(true))}
-        {chip(Boolean(f.country), f.country ? _t("страна ✓") : _t("страна"), () => setMore(true))}
+        {chip(Boolean(f.country), f.country ? countryName(f.country) : _t("страна"), () => setMore(true))}
         {chip(Boolean(f.madhab), f.madhab ? show('madhab', f.madhab, g) : _t("мазхаб"), () => setMore(true))}
         {chip(Boolean(f.have), f.have === 'yes' ? _t("дети: есть") : f.have === 'no' ? _t("дети: нет") : _t("дети"), () => setMore(true))}
         {g === 'm' && chip(f.poly === 'ok', _t("вторая жена: готова"), () => setF({ ...f, poly: f.poly ? '' : 'ok' }))}
@@ -261,12 +264,15 @@ function CardsTab({ mine, g, top, onCard, onEdit }: { mine: NkMine; g: 'm' | 'f'
       </div>
       {more && (
         <div className="la-card nk-filters">
+          <div className="lab">{_t("Страна")}</div>
+          <div className="nk"><select aria-label={_t("Страна")} value={f.country ?? ''} onChange={(e) => pickCountry(e.target.value)}>
+            <option value="">{_t("Любая страна")}</option>
+            {COUNTRIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select></div>
           <div className="lab">{_t("Расстояние")}</div>
-          <div className="nko-chips nko-rad">{KM().map(([v, t]) => <button key={v} type="button" aria-pressed={km === v} onClick={() => setKm(v)}>{t}</button>)}</div>
+          <div className="nko-chips nko-rad">{KM().map(([v, t]) => <button key={v} type="button" aria-pressed={km === v} onClick={() => { setKm(v); if (v && f.country) setF({ ...f, country: '' }); }}>{t}</button>)}</div>
           <div className="lab">{_t("Возраст")}</div>
           <div className="nk-range"><input inputMode="numeric" placeholder={_t("от")} value={f.age_lo ?? ''} onChange={(e) => setF({ ...f, age_lo: e.target.value.replace(/\D/g, '').slice(0, 2) })} onBlur={load} /><span>–</span><input inputMode="numeric" placeholder={_t("до")} value={f.age_hi ?? ''} onChange={(e) => setF({ ...f, age_hi: e.target.value.replace(/\D/g, '').slice(0, 2) })} onBlur={load} /></div>
-          <div className="lab">{_t("Страна")}</div>
-          <div className="nk"><CountryField v={f.country ?? ''} set={(v) => setF({ ...f, country: v })} /></div>
           <div className="lab">{_t("Мазхаб")}</div>
           <div className="nko-chips">{['', 'hanafi', 'shafii', 'maliki', 'hanbali'].map((v) => <button key={v} type="button" aria-pressed={(f.madhab ?? '') === v} onClick={() => setF({ ...f, madhab: v })}>{v ? show('madhab', v, g) : _t("не важно")}</button>)}</div>
           <div className="lab">{_t("Дети сейчас")}</div>

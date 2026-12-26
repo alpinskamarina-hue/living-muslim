@@ -12444,4 +12444,5 @@ export const EN: Record<string, string> = {
   "У неё уже открыто знакомство. Сначала нужно закрыть его.": "She already has an open conversation. It needs to be closed first.",
   "Сначала закрой открытое знакомство.": "Close the open conversation first.",
   "Кто именно, пока не показываем. Эта функция появится позже.": "We do not show who yet. This function will come later.",
+  "Любая страна": "Any country",
 };
