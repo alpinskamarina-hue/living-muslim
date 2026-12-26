@@ -19,7 +19,7 @@ import { notify } from './_hakim.js';
 import { googleToken } from './_ga.js';
 import { GSC_SCOPES, googleIndexed, indexNow, parseArticle, rawFile, resubmitSitemap } from './_blog.js';
 import { costOf } from './_aicost.js';
-import { bingNumbers, bingOn, bingLine } from './_bing.js';
+import { bingNumbers, bingOn, bingLine, bingSubmit, bingQuota } from './_bing.js';
 import { yandexOn, yandexRound, yandexLine } from './_yandex.js';
 import { kzSpend } from './_kzspend.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
@@ -597,6 +597,24 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
       stPatch.bing_cities = { day: a.day, open: openCount(a.day), of: BING_ORDER.length, sent: ok ? urls.length : 0 };
       out.push(`bing cities ${openCount(a.day)}/${BING_ORDER.length}, indexnow ${ok ? urls.length : 'fail'}`);
     }
+  }
+
+  // 1c) 26.12.2026: Bing «URL Submission», once a day at 07:24 — the most useful addresses Bing has not been asked about yet:
+  // home and the blog first, then the services, the cities open for Bing (src/bingOpen.js), the main cities, the rest.
+  if (bingOn() && is('sitemap', a.hh === 7 && a.mm === 24) && st.bing_sub_day !== a.day) {
+    try {
+      const quota = Math.min(100, await bingQuota());
+      const done = new Set(st.bing_sub || []);
+      const site = (await sitemapUrls()).map((x) => x.url);
+      const open = BING_ORDER.slice(0, openCount(a.day)).flatMap((c) => ['prayer', 'qibla', 'ramadan-2027'].flatMap((k) => [`${SITE}/${k}/${c}`, `${SITE}/en/${k}/${c}`]));
+      const rank = (u) => (u === SITE || u === `${SITE}/` || u === `${SITE}/en/` ? 0 : { blog: 1, pages: 2, cities: 4, quran: 5, news: 6 }[secOf(u)] ?? 7);
+      const list = [...new Set([...site.filter((u) => rank(u) <= 2), ...open, ...site.filter((u) => rank(u) > 2)])].filter((u) => !done.has(u))
+        .sort((x, y) => (rank(x) <= 2 ? rank(x) : 3) - (rank(y) <= 2 ? rank(y) : 3)).slice(0, quota);
+      const n = await bingSubmit(list);
+      stPatch.bing_sub = [...done, ...list].slice(-3000);
+      stPatch.bing_sub_day = a.day;
+      out.push(`bing submit ${n} (quota ${quota})`);
+    } catch (e) { stPatch.bing_sub_err = err(e); stPatch.bing_sub_day = a.day; out.push(`bing submit error: ${err(e)}`); }
   }
 
   // 2) Search Console: is each new address in Google? (8 per round, every 10 minutes in the daytime)

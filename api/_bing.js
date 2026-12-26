@@ -1,13 +1,33 @@
 // Bing Webmaster Tools for Рашид (08.12.2026, Ильгиз: «Дай сейчас этот доступ Рашиду»). Not a Vercel function (the «_»).
-// READ ONLY: only Get* methods of the Bing Webmaster JSON API are called, never Submit*/Add*/Remove*.
+// READ ONLY: only Get* methods of the Bing Webmaster JSON API are called, never Add*/Remove*.
+// One exception (26.12.2026, Ильгиз: «давай делать» on «what else for Bing»): SubmitUrlBatch, the daily «URL Submission»
+// quota (100 a day). Bing knew 1 700 of our addresses but had crawled 3 («Discovered but not crawled»); a submitted
+// address is crawled first. It only asks Bing to crawl our own pages; it changes nothing in the site or the account.
 // The key is the owner's Bing Webmaster API key in the Vercel env BING_WMT_KEY (Bing → Settings → API access).
 // Site in Bing: https://living-muslim.app/ (imported from Search Console on 08.12).
 // Bing has no API for «AI Performance» (Copilot citations) yet; Рашид links to that page in Bing instead.
 const BASE = 'https://ssl.bing.com/webmaster/api.svc/json/';
 export const BING_SITE = 'https://living-muslim.app/';
-const READ = new Set(['GetQueryStats', 'GetRankAndTrafficStats', 'GetPageStats', 'GetCrawlStats', 'GetCrawlIssues', 'GetUrlInfo']);
+const READ = new Set(['GetQueryStats', 'GetRankAndTrafficStats', 'GetPageStats', 'GetCrawlStats', 'GetCrawlIssues', 'GetUrlInfo', 'GetUrlSubmissionQuota']);
 export const bingOn = () => Boolean(process.env.BING_WMT_KEY);
 export const BING_AI_URL = `https://www.bing.com/webmasters/aiperformance?siteUrl=${encodeURIComponent(BING_SITE)}`; // checked 08.12
+
+/** Ask Bing to crawl these addresses now (POST SubmitUrlBatch; at most `quota` of them). Returns how many were sent. */
+export async function bingSubmit(urls, fetcher = fetch) {
+  const key = process.env.BING_WMT_KEY;
+  if (!key || !urls.length) return 0;
+  const r = await fetcher(`${BASE}SubmitUrlbatch?apikey=${encodeURIComponent(key)}`, {
+    method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ siteUrl: BING_SITE, urlList: urls }), signal: AbortSignal.timeout(25000),
+  });
+  if (!r.ok) throw new Error(`bing SubmitUrlBatch ${r.status} ${(await r.text()).slice(0, 160).replace(key, '***')}`);
+  return urls.length;
+}
+/** Addresses Bing still lets us submit today (URL Submission). */
+export async function bingQuota(fetcher = fetch) {
+  const d = await call('GetUrlSubmissionQuota', {}, fetcher);
+  return Number(d?.DailyQuota ?? 0);
+}
 
 async function call(method, params = {}, fetcher = fetch) {
   if (!READ.has(method)) throw new Error(`bing: ${method} is not a read method`);
