@@ -367,6 +367,8 @@ export interface TalkState {
 export interface LangState {
   current: string; // language id
   decks: Record<string, Card[]>;
+  /** A lesson was finished in earnest (3 minutes or more), for the day in «Мои дни». */
+  real?: boolean;
   /** Languages the learner answered «с какого места» for (05.12.2026): language → start day. */
   lvl?: Record<string, number>;
   /** Days with a finished lesson, per language: the streak on the language screen. */

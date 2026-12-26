@@ -42,7 +42,7 @@ const PIC: Record<string, ReactNode> = {
   week: <><rect x="4" y="5" width="16" height="15" rx="2.500" /><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" /></>,
 };
 const Pic = ({ k }: { k: string }) => <svg viewBox="0 0 24 24" aria-hidden="true">{PIC[k] ?? PIC.plus}</svg>;
-const picOf = (k: Got['k']) => (k === 'week' ? 'week' : REWARD_STEPS.find((s) => s.k === k)?.ic ?? 'plus');
+const picOf = (k: Got['k']) => (k === 'week' ? 'week' : k === 'ref' ? 'share' : REWARD_STEPS.find((s) => s.k === k)?.ic ?? 'plus');
 
 /** The brass coin «+1 день» / «4 дня». */
 function Coin({ n, plus, size = '' }: { n: number; plus?: boolean; size?: '' | 's' | 'xs' }) {
@@ -139,7 +139,7 @@ function FirstDay({ state, got, left, onClose, onStep }: { state: AppState; got:
   const inv = got.find((g) => g.k === 'invited');
   const next = nextStep();
   const n = got.length;
-  const text = inv?.who ? _t("{0} зовёт тебя сюда, поэтому у тебя сразу {1}: за ник и за приглашение. {0} увидит, что ты здесь.", inv.who, daysN(n))
+  const text = inv?.who ? _t("{0} зовёт тебя сюда, и день за это получили вы оба. У тебя уже {1} любого платного сервиса.", inv.who, daysN(left))
     : n === 1 && got[0].k === 'nick' ? (s.me ? _t(she ? "Ты взяла ник @{0} и получила 1 день любого платного сервиса." : "Ты взял ник @{0} и получил 1 день любого платного сервиса.", nick) : _t("За ник @{0} у тебя 1 день любого платного сервиса.", nick))
       : _t("У тебя {0} любого платного сервиса: {1}.", daysN(left), got.map((g) => gotWhy(g.k)).join(', '));
   return (
@@ -202,13 +202,14 @@ export function DaysPage({ onGo }: { onGo: (t: GoTo) => void }) {
       </div>
       {guest ? <button type="button" className="rwd-warn" onClick={() => go(REWARD_STEPS[0])}><Pic k="at" /><span>{doneN > 0 ? _t("Возьми ник, и за сделанное у тебя сразу будет {0}.", daysN(doneN + 1)) : _t("Возьми ник, и дни начнут копиться.")}</span></button>
         : !me && <button type="button" className="rwd-warn" onClick={() => go(REWARD_STEPS.find((s) => s.k === 'acct')!)}><Pic k="lock" /><span>{_t("Дни пока только на этом телефоне. Сохрани аккаунт, чтобы не потерять.")}</span></button>}
+      {days?.inv != null && <p className="rwd-warn" role="note"><Pic k="plus" /><span>{days.inv ? _t("{0} зовёт тебя сюда.", days.inv) : _t("Тебя позвал друг.")} {me ? _t("Начни пользоваться: вступи в круг, пройди урок или зайди завтра. День получите оба.") : _t("Сохрани аккаунт и начни пользоваться, тогда день получите оба.")}</span></p>}
       {left >= DAYS_MAX && <p className="rwd-note">{_t("Запас полный: больше {0} не копится. Открой за них сервис, и дни пойдут снова.", daysN(DAYS_MAX))}</p>}
 
       <div className="rwd-lbl"><span>{_t("Получи ещё")}</span><em>{_t("1 шаг = 1 день")}</em></div>
       {(all ? todo : todo.slice(0, 3)).map((s) => <StepRow key={s.k} s={s} onGo={() => go(s)} />)}
       {todo.length > 3 && !all && <button type="button" className="link-btn rwd-more" onClick={() => setAll(true)}>{_t("Ещё {0}", stepsN(todo.length - 3))}</button>}
       <div className="rwd-st off"><i><Pic k="week" /></i><span><b>{_t("Неделя с Living Muslim")}</b><small>{_t("Заходи 5 дней из 7. Сейчас {0} из 5", wk)}</small></span><em>+1</em></div>
-      {done.has('friend') && <StepRow s={{ ...REWARD_STEPS.find((s) => s.k === 'friend')!, t: _t("Позвать ещё друга") }} onGo={() => go(REWARD_STEPS.find((s) => s.k === 'friend')!)} />}
+      {done.has('friend') && <StepRow s={{ ...REWARD_STEPS.find((s) => s.k === 'friend')!, t: _t("Посоветовать ещё другу") }} onGo={() => go(REWARD_STEPS.find((s) => s.k === 'friend')!)} />}
 
       {got.length > 0 && <>
         <div className="rwd-lbl"><span>{_t("Уже получено")}</span></div>
@@ -222,6 +223,12 @@ export function DaysPage({ onGo }: { onGo: (t: GoTo) => void }) {
       <div className="rwd-box"><b>{_t("Как это работает")}</b>
         <p>{payMode() ? _t("За свои дни открываешь любой платный сервис: арабский, английский, питание, тренировки или книги с ИИ.") : _t("Сейчас всё бесплатно, дни не тратятся. Когда часть сервисов станет платной, откроешь за них арабский, английский, питание, тренировки или книги с ИИ.")}</p>
         <p>{_t("Каждый шаг считается один раз, дни не сгорают. За намаз, Коран, пост и садаку дней нет: это между тобой и Аллахом.")}</p></div>
+      <div className="rwd-box rwd-rule"><b>{_t("Когда день засчитывается")}</b>
+        <p>{_t("Когда шаг сделан на самом деле. Просто нажать кнопку мало.")}</p>
+        <p><b>{_t("За друга:")}</b> {_t("друг пришёл по твоей ссылке, сохранил аккаунт (почта или Google) и начал пользоваться: вступил в круг, написал, прошёл урок, ведёт привычку или зашёл на другой день. Если друг только открыл ссылку, дня пока нет.")}</p>
+        <p><b>{_t("За привычку:")}</b> {_t("она выполнена в 3 разных дня.")}</p>
+        <p><b>{_t("За урок:")}</b> {_t("он пройден до конца, не меньше 3 минут.")}</p>
+        <p><b>{_t("За напоминания:")}</b> {_t("они подключены и могут до тебя дойти.")}</p></div>
       {over}
     </div>
   );

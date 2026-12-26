@@ -1,5 +1,6 @@
 // «1 действие = 1 день» (26.12.2026, макет /mnt/project-files/reward-days утверждён Ильгизом): a day of any paid service for
 // each first step, so that a newcomer has a reason to come back. The days are counted by the server (supabase/reward-days.sql);
+// Only what is really done counts, never a tap (Ильгиз, 26.12.2026): the server checks what it can by itself,
 // this file reports what only the phone knows, keeps a copy and tells the screens (components/Rewards.tsx).
 // Until the SQL is run nothing of this is shown. No days for prayer, Quran, sadaqa or fasting: that is between a person and Allah.
 import { useEffect, useState } from 'react';
@@ -10,15 +11,15 @@ import { cloudMe, cloudRpc, isCloud, meRpc, serverHas } from './cloud';
 import { _t } from './i18n';
 import { mailOn } from './mailRemind';
 import { localNick } from './nickPick';
-import { isStandalone } from './push';
+import { currentSubscription, isStandalone } from './push';
 import { cameCode } from './refLink';
 import { storeSync } from './svcStore';
-import { tgOn } from './tgRemind';
+import { hash32, tgOn, tgProof } from './tgRemind';
 import { deviceId, track } from './usage';
 
-export type StepKey = 'nick' | 'circle' | 'acct' | 'ref' | 'habit' | 'msg' | 'lesson' | 'remind' | 'install' | 'friend';
-export interface Got { k: StepKey | 'week' | 'invited'; at: string; who?: string | null; uid?: string | null; new?: boolean }
-export interface Days { left: number; got: Got[]; spent: { svc: string; days: number; at: string }[]; week: number; first: number | null }
+export type StepKey = 'nick' | 'circle' | 'acct' | 'habit' | 'msg' | 'lesson' | 'remind' | 'install' | 'friend';
+export interface Got { k: StepKey | 'week' | 'invited' | /** a link was opened: given only on 26.12.2026 */ 'ref'; at: string; who?: string | null; uid?: string | null; new?: boolean }
+export interface Days { left: number; got: Got[]; spent: { svc: string; days: number; at: string }[]; week: number; first: number | null; /** a friend's invitation waits until I save the account and begin: the name, or '' */ inv?: string | null }
 export interface RewardStep { k: StepKey; ic: string; t: string; sub: string; /** «за круг», after «+1 день» */ why: string; go: GoTo | 'nick' | 'acct' | 'invite' | 'install' }
 
 /** The most days in stock (the same number in supabase/reward-days.sql). */
@@ -28,19 +29,18 @@ export const DAY_SVCS = ['arabic', 'english', 'food', 'workout', 'books'];
 
 export const REWARD_STEPS: RewardStep[] = [
   { k: 'nick', ic: 'at', t: _t("Взять ник"), sub: _t("По нему тебя находят друзья"), why: _t("за ник"), go: 'nick' },
-  { k: 'circle', ic: 'circle', t: _t("Вступить в круг"), sub: _t("Там переписка, звонки и новости"), why: _t("за круг"), go: { tab: 'circle' } },
-  { k: 'acct', ic: 'lock', t: _t("Сохранить аккаунт"), sub: _t("Почта или Google"), why: _t("за аккаунт"), go: 'acct' },
-  { k: 'lesson', ic: 'book', t: _t("Пройти первый урок"), sub: _t("Арабский или английский, 10 минут"), why: _t("за первый урок"), go: { practice: 'langs' } },
-  { k: 'ref', ic: 'share', t: _t("Посоветовать сервис"), sub: _t("Когда друг откроет твою ссылку"), why: _t("за совет другу"), go: { tab: 'services' } },
-  { k: 'habit', ic: 'leaf', t: _t("Добавить первую привычку"), sub: _t("Маленькую, после намаза"), why: _t("за первую привычку"), go: { add: true } },
+  { k: 'circle', ic: 'circle', t: _t("Вступить в круг"), sub: _t("Где есть хотя бы ещё один человек"), why: _t("за круг"), go: { tab: 'circle' } },
+  { k: 'acct', ic: 'lock', t: _t("Сохранить аккаунт"), sub: _t("Почта с кодом или Google"), why: _t("за аккаунт"), go: 'acct' },
+  { k: 'lesson', ic: 'book', t: _t("Пройти первый урок"), sub: _t("Арабский или английский, до конца"), why: _t("за первый урок"), go: { practice: 'langs' } },
+  { k: 'habit', ic: 'leaf', t: _t("Начать привычку"), sub: _t("Добавь и выполни в 3 разных дня"), why: _t("за первую привычку"), go: { add: true } },
   { k: 'msg', ic: 'chat', t: _t("Написать в круге"), sub: _t("Первое сообщение, хватит и салама"), why: _t("за первое сообщение"), go: { tab: 'circle' } },
-  { k: 'remind', ic: 'bell', t: _t("Включить напоминания"), sub: _t("Чтобы не пропустить важное"), why: _t("за напоминания"), go: { profile: 'remind' } },
-  { k: 'install', ic: 'phone', t: _t("Поставить на телефон"), sub: _t("Значок на главном экране"), why: _t("за установку"), go: 'install' },
-  { k: 'friend', ic: 'plus', t: _t("Позвать друга"), sub: _t("Когда он возьмёт ник, день получите оба"), why: _t("за друга"), go: 'invite' },
+  { k: 'remind', ic: 'bell', t: _t("Включить напоминания"), sub: _t("На телефон, в Telegram или на почту"), why: _t("за напоминания"), go: { profile: 'remind' } },
+  { k: 'install', ic: 'phone', t: _t("Поставить на телефон"), sub: _t("И открыть с главного экрана"), why: _t("за установку"), go: 'install' },
+  { k: 'friend', ic: 'plus', t: _t("Посоветовать другу"), sub: _t("Когда друг зарегистрируется и начнёт пользоваться, день получите оба"), why: _t("за друга"), go: 'invite' },
 ];
 export const gotTitle = (g: Got): string => g.k === 'week' ? _t("Неделя: 5 дней из 7") : g.k === 'invited' ? (g.who ? _t("Тебя позвал друг: {0}", g.who) : _t("Тебя позвал друг"))
   : g.k === 'friend' && g.who ? _t("Пришёл друг: {0}", g.who) : { nick: _t("Ник"), circle: _t("Первый круг"), acct: _t("Аккаунт сохранён"), lesson: _t("Первый урок"), ref: _t("Совет другу"), habit: _t("Первая привычка"), msg: _t("Первое сообщение"), remind: _t("Напоминания"), install: _t("Приложение на телефоне"), friend: _t("Пришёл друг") }[g.k];
-export const gotWhy = (k: Got['k']): string => k === 'week' ? _t("за неделю вместе") : k === 'invited' ? _t("за приглашение") : REWARD_STEPS.find((s) => s.k === k)!.why;
+export const gotWhy = (k: Got['k']): string => k === 'week' ? _t("за неделю вместе") : k === 'invited' ? _t("за приглашение") : k === 'ref' ? _t("за совет другу") : REWARD_STEPS.find((s) => s.k === k)!.why;
 
 const LS = 'lm.rw';        // what the server said last
 const NEWS = 'lm.rw.news'; // days not told yet: they survive a reload (joining a circle opens the app again)
@@ -69,18 +69,27 @@ export function daysReady(): Promise<boolean> {
 /** What is done on this phone, as bare codes: no names of habits, no lesson, nothing else leaves the phone. */
 export function claims(s: AppState): string[] {
   const out: string[] = [];
-  if (s.habits.length > 0) out.push('habit');
-  if (s.course?.done.length || s.courseAr?.done.length) out.push('lesson');
+  if (Object.values(s.log).filter((day) => Object.values(day).some((m) => m === 'done' || m === 'min')).length >= 3) out.push('habit3');
+  if (s.langs?.real) out.push('lesson3');
   if (s.settings.reminders?.on || tgOn() || mailOn()) out.push('remind');
   if (isStandalone()) out.push('install');
   return out;
 }
+/** What reminders arrive by, as a hash the server looks up among its subscriptions: the switch alone is not enough. */
+async function remindProof(): Promise<string[]> {
+  if (!mine.includes('remind')) return [];
+  const sub = await currentSubscription().catch(() => null);
+  const tg = await tgProof().catch(() => null);
+  return [...(sub ? [`push:${await hash32(sub.endpoint)}`] : []), ...(tg ? [`tg:${tg}`] : [])];
+}
 let mine: string[] = [];
 export const setClaims = (c: string[]) => { mine = c; };
 
-/** Steps done on this phone or known to the server. Without a profile on the server they wait and give their days with the nick. */
+/** Steps the server has counted. Without a profile there: what is done on this phone, it gives its days with the nick. */
 export function doneSteps(): Set<string> {
-  const d = new Set<string>([...mine, ...(myDays()?.got ?? []).map((g) => g.k)]);
+  const days = myDays();
+  if (days) return new Set<string>(days.got.map((g) => g.k));
+  const d = new Set<string>(mine.map((k) => k.replace('3', '')));
   if (localNick()) d.add('nick');
   if (authMe()) d.add('acct');
   return d;
@@ -93,7 +102,7 @@ export function syncDays(): Promise<Got[]> {
   const run = async (): Promise<Got[]> => {
     if (!cloudMe() || !(await daysReady())) return [];
     const uid = cloudMe()!.uid;
-    const r = await meRpc<Days | null>('lm_reward_sync', { p_claims: mine, p_vid: deviceId(), p_from: cameCode() ?? '' }).catch(() => null);
+    const r = await meRpc<Days | null>('lm_reward_sync', { p_claims: [...mine, ...await remindProof()], p_vid: deviceId(), p_from: cameCode() ?? '' }).catch(() => null);
     if (!r || cloudMe()?.uid !== uid) return [];
     const fresh = r.got.filter((g) => g.new);
     put(LS, { ...r, uid } satisfies Copy);

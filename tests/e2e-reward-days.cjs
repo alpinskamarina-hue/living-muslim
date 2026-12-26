@@ -58,7 +58,9 @@ const leftOf = async (n) => Number((await L.q(`select _lm_reward_left(uid) l fro
     ok(await p.locator('.rwd-sheet').count() === 0, 'not explained twice');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out sideways');
     await p.locator('.rwd-more').first().click(); await wait(300);
-    ok(await p.locator('button.rwd-st').count() === 9, 'nine steps wait');
+    ok(await p.locator('button.rwd-st').count() === 8, 'eight steps wait');
+    ok(/Когда день засчитывается/.test(d) && /только открыл ссылку, дня пока нет/.test(d), 'the rule about a friend is written');
+    await p.locator('.rwd-rule').scrollIntoViewIfNeeded(); await shot(p, '3-rules');
     await p.locator('button.rwd-st', { hasText: 'Поставить на телефон' }).click(); await wait(700);
     ok(await p.locator('[role=dialog], .sheet').count() > 0, 'a step opens its own place'); await shot(p, '3-install');
 
@@ -67,6 +69,7 @@ const leftOf = async (n) => Number((await L.q(`select _lm_reward_left(uid) l fro
     await p.goto(BASE + '/app/'); await wait(2500); await tab(p, 'Круг'); await wait(1000);
     await L.q(`insert into circles(code, owner) values ('TESTRW', $1)`, [u]);
     await L.q(`insert into members(code, uid) values ('TESTRW', $1)`, [u]);
+    await L.q(`with n as (insert into users(uid, name, token_hash) values (gen_random_uuid(), 'Сосед', 'x') returning uid) insert into members(code, uid) select 'TESTRW', uid from n`);
     await p.evaluate(() => window.dispatchEvent(new Event('lm:did')));
     await p.locator('.rwd-toast').waitFor({ timeout: 8000 }); await shot(p, '2-toast');
     ok(/\+1 день за круг/.test(await p.locator('.rwd-toast').innerText()) && /2 дня/.test(await p.locator('.rwd-toast').innerText()), 'the second day: one line');
@@ -79,13 +82,19 @@ const leftOf = async (n) => Number((await L.q(`select _lm_reward_left(uid) l fro
     if (!await strip.count()) await p.locator('button', { hasText: /^Премиум/ }).first().click().catch(() => {});
     await wait(800); ok(await strip.count() === 1, 'the strip in «Сервисы»'); await strip.scrollIntoViewIfNeeded().catch(() => {}); await shot(p, '5-services');
 
-    // the friend: comes by the link, takes a nick
+    // the friend: comes by the link, takes a nick; the day waits for the account and the first step
     await L.q(`insert into lm_refs(uid, code) values ($1, 'ilyas77')`, [u]);
     const b = await start(br, 'bilal', { name: 'Билал', me: 'm' });
     await b.evaluate(() => localStorage.setItem('lm.ref.came', JSON.stringify({ c: 'ilyas77', s: 'app', d: '2026-12-26' })));
     await b.reload(); await nick(b, 'bilal');
-    await b.locator('.rwd-sheet').waitFor({ timeout: 9000 }); await shot(b, '7-invited');
-    ok(/Ильяс зовёт тебя сюда/.test(await b.locator('.rwd-sheet').innerText()) && await leftOf('bilal') === 2, 'the friend has two days at once and sees who invited');
+    await b.locator('.rwd-sheet').waitFor({ timeout: 9000 }); await b.locator('.rwd-sheet .nkt-later').click();
+    ok(await leftOf('bilal') === 1 && await leftOf('ilyas') === 2, 'a nick alone: no day for the invitation yet, to either');
+    await b.goto(BASE + '/app/?go=days'); await b.locator('.rwd-warn[role=note]').waitFor({ timeout: 9000 }); await shot(b, '7-waits');
+    ok(/Ильяс зовёт тебя сюда.*Сохрани аккаунт/s.test(await b.locator('.rwd-warn[role=note]').innerText()), 'the friend sees what is left to do');
+    await L.q(`with a as (insert into auth.users(id, email) values (gen_random_uuid(), 'b@example.test') returning id) update users set auth_id = (select id from a) where nick = 'bilal'`);
+    await L.q(`insert into members(code, uid) select 'TESTRW', uid from users where nick = 'bilal'`);
+    await b.goto(BASE + '/app/'); await b.locator('.rwd-toast').waitFor({ timeout: 12000 }); await shot(b, '7-invited');
+    ok(await leftOf('bilal') === 4, 'the account, the circle and the invitation: three more days');
     ok(await leftOf('ilyas') === 3, 'the one who invited has one more');
     await p.goto(BASE + '/app/'); await p.locator('.rwd-sheet').waitFor({ timeout: 12000 }); await shot(p, '7-friend');
     ok(/Билал уже здесь/.test(await p.locator('.rwd-sheet').innerText()), '«Билал уже здесь»');

@@ -30,9 +30,9 @@ export const TIPS = {
 // «1 действие = 1 день» (src/rewards.ts): what the next day is given for, by the code of the step.
 const NEXT = {
   nick: ['ник', 'a nick'], circle: ['вступление в круг', 'joining a circle'], acct: ['сохранённый аккаунт', 'saving your account'],
-  lesson: ['первый урок арабского, это 10 минут', 'the first Arabic lesson, 10 minutes'], ref: ['совет другу', 'telling a friend about a service'],
-  habit: ['первая привычка', 'the first habit'], msg: ['первое сообщение в круге', 'the first message in a circle'],
-  remind: ['напоминания', 'reminders'], install: ['значок на главном экране', 'the icon on your home screen'], friend: ['друг, которого ты позовёшь', 'a friend you invite'],
+  lesson: ['первый урок арабского, это 10 минут', 'the first Arabic lesson, 10 minutes'],
+  habit: ['привычка, выполненная 3 дня', 'a habit kept for 3 days'], msg: ['первое сообщение в круге', 'the first message in a circle'],
+  remind: ['напоминания', 'reminders'], install: ['значок на главном экране', 'the icon on your home screen'], friend: ['друг, который придёт по твоему совету и останется', 'a friend who comes by your advice and stays'],
 };
 /** «У тебя 4 дня в запасе» for someone who has not come for two days; null when there are none. */
 export function daysText(d, en) {

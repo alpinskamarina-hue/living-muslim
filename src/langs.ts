@@ -25,11 +25,14 @@ export const LEVELS: Record<CourseLang, { day: number; t: () => string; s: () =>
 };
 
 /** Record a finished lesson day for the streak. */
-export const markLessonDay = (l: LangState, lang: string, today: string): LangState => {
+/** A lesson finished faster than this was tapped through. */
+const LESSON_MS = 3 * 60000;
+/** from: when the lesson was opened. */
+export const markLessonDay = (l: LangState, lang: string, today: string, from = Date.now()): LangState => {
   const days = { ...(l.days ?? {}) };
   const have = days[lang] ?? [];
   days[lang] = have.includes(today) ? have : [...have, today].slice(-60);
-  return { ...l, days };
+  return { ...l, days, ...(Date.now() - from >= LESSON_MS ? { real: true } : {}) };
 };
 
 /** Days in a row with a lesson, ending today or yesterday. */
