@@ -52,6 +52,21 @@ export const AGENTS = {
     about: 'the moderator: checks posts, chats, profiles and complaints, proposes an action (hide, warn, mute) and the owner decides. His data: the queues, the log of decisions, appeals, the owner\'s rules.' },
 };
 
+/** The profiles of «Никах» now: all, in the catalogue, waiting for the check. No names, no texts. */
+export async function nikahCounts(token) {
+  const [all, mh] = await Promise.all([
+    rpc('lm_admin_nikah', {}, token).catch(() => null),
+    token === SVC ? null : rpc('lm_mh_nikah', { p_days: 7 }, token).catch(() => null),
+  ]);
+  const no = 'not visible in this answer';
+  const n = (x) => (x === undefined || x === null ? no : Number(x));
+  return {
+    total: n(all?.profiles), published: n(all?.listed), published_sisters: n(all?.sisters), open_complaints: all ? (all.reports || []).length : no,
+    waiting_for_your_check: n(mh?.queue), waiting_for_owner: n(mh?.owner), on_recheck_still_shown: n(mh?.rechk),
+    note: 'exact counts of the profiles of «Никах» at this moment; total − published are not all «на проверке»: some are hidden by the person or sent back for changes',
+  };
+}
+
 /** POST /api/ask { op: 'agent', agent, q, hist } → { say, rule? }. Only the owner. */
 export async function agentAsk(res, b, token, clients) {
   const a = AGENTS[b.agent];
@@ -83,6 +98,9 @@ export async function agentAsk(res, b, token, clients) {
     const fin = await rpc('lm_kz_fin', {}, token).catch(() => null);
     if (fin) data = { fin: finBrief(fin), ...(data || {}), pays: (data?.pays || []).slice(0, 60) };
   }
+  // Мухтасиб for the owner: how many profiles of Никах there are now (26.12.2026), only counts. «waiting»/«owner» come from
+  // lm_mh_nikah, which the server may not read when it answers a task by itself, so there they are «not visible», not 0.
+  if (!member && b.agent === 'muhtasib') data = { nikah_profiles_now: await nikahCounts(token), ...(data || {}) };
   if (member && b.agent === 'muhtasib') data = { ...(data || {}), items: (data?.items || []).map(({ pic, ...x }) => x) };
   const me = member ? await rpc('lm_desk_get', {}, token).then((x) => String(x?.name || '').replace(/[^\p{L}\p{N} -]/gu, '').slice(0, 40)).catch(() => '') : '';
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-8).map((m) => ({ role: m?.me ? 'user' : 'assistant', content: String(m?.t || '').slice(0, 1500) })).filter((m) => m.content);
