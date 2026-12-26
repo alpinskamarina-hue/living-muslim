@@ -146,3 +146,5 @@ const DOT = 'lm.ref.dot';
 /** The dot on my avatar: somebody came by my link and I have not looked at «Твои ссылки» yet. */
 export const refDot = () => get(DOT) === '1';
 export const refDotOff = () => { put(DOT, '0'); window.dispatchEvent(new Event('lm:refdot')); };
+/** The code of the friend's link this phone first came by («1 действие = 1 день», src/rewards.ts). */
+export const cameCode = (): string | null => came()?.c ?? null;

@@ -250,6 +250,9 @@ function circleMoment() { setTimeout(() => { void import('./emailAsk').then((m) 
 /** The circle forms are prefilled; a prefilled name that is just the Google one is not the person's own choice. */
 const typed = (name: string) => Boolean(name.trim()) && name.trim() !== (authMe()?.name || '').trim();
 
+/** «1 действие = 1 день» (src/rewards.ts): a circle or a message is worth asking the server about. */
+export const did = () => { try { window.dispatchEvent(new Event('lm:did')); } catch { /* */ } };
+
 export async function createCircle(name: string, title = _t("Мой круг"), kind?: CircleKind): Promise<string> {
   const me = await ensureId(name, typed(name));
   const code = await rpc<string>('lm_create_circle', { p_uid: me.uid, p_token: me.token });
@@ -257,6 +260,7 @@ export async function createCircle(name: string, title = _t("Мой круг"), 
   save(addCircle(me, ref));
   pushMeta(me, ref);
   circleMoment();
+  did();
   return code;
 }
 
@@ -269,6 +273,7 @@ export async function joinCircle(name: string, code: string, title = '', kind?: 
     const ref = { code: c, title: title.trim().slice(0, 40) || old?.title || _t("Круг друзей"), kind: kind ?? old?.kind };
     save(addCircle(me, ref));
     pushMeta(me, ref);
+    did();
     try { sessionStorage.removeItem('lm.invite'); sessionStorage.removeItem('lm.inviteMeta'); } catch { /* */ }
     circleMoment();
   }

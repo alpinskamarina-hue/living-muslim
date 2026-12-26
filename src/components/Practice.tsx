@@ -79,6 +79,7 @@ interface Props {
   times?: DayTimes;
   onQibla?: (t?: 'qibla' | 'mosques') => void;
   onAsk?: (q?: string) => void;
+  onDays?: () => void;
   umPinned?: boolean;
   umBadge?: number;
   onUmrah?: () => void;
@@ -91,7 +92,7 @@ type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' 
 /** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
 const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
 
-export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah, onTab }: Props) {
+export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah, onTab, onDays }: Props) {
   const [mode, setMode] = useState<Mode>((start?.mode as Mode) ?? 'home');
   const [sref, setSref] = useState<string | undefined>(start?.ref);
   const backT = view === 'services' ? _t("← Сервисы") : _t("← Развитие");
@@ -148,7 +149,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   const svcMode = (m: SvcMode, r?: string) => { setSref(r); setUStart(undefined); if (m === 'videos') { setVref(r); setVcat(undefined); } setMode(m as Mode); };
   if (mode === 'prayer' && times) return <PrayerTimes state={state} times={times} back={backT} onBack={() => setMode('home')} />;
   if (mode === 'svc') return <Services state={state} update={update} today={today} times={times} avatar={avatar} umPinned={umPinned} umBadge={umBadge} onUmrah={onUmrah} openId={svcOpen}
-    onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onGrowth={() => setMode('home')} />;
+    onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onDays={onDays} onGrowth={() => setMode('home')} />;
   if (mode === 'mentor') return <Mentor state={state} update={update} today={today} times={(times ?? null) as unknown as Record<string, Date> | null} back={backT} onExit={() => setMode('home')} />;
   if (mode === 'focus') return <Focus habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'meaning') return <Meaning state={state} update={update} habit={habit} onAsk={onAsk} onExit={() => setMode('home')} onFinish={markHabit} />;
@@ -191,7 +192,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
 
   if (view === 'services') return (
     <Services state={state} update={update} today={today} times={times} avatar={avatar} umPinned={umPinned} umBadge={umBadge} onUmrah={onUmrah}
-      onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onGrowth={onTab ? () => onTab('practice') : undefined} />
+      onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onDays={onDays} onGrowth={onTab ? () => onTab('practice') : undefined} />
   );
 
   // ---- home: «Сейчас», favourites, groups ----

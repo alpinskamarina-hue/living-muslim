@@ -6,6 +6,7 @@
 // App opens the full-screen ones (qibla, safar, halal, khutba, Ramadan, assistant).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CryptoPay } from './CryptoPay';
+import { DaysStrip, SpendDays } from './Rewards';
 import type { CryptoOrder } from '../cryptoPay';
 import type { AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
@@ -152,6 +153,8 @@ interface Props {
   onQuit?: () => void;
   /** Go to «Развитие» (after «Добавить в Развитие»). */
   onGrowth?: () => void;
+  /** «Мои дни» in the profile. */
+  onDays?: () => void;
   /** Open this service's page right away (from «Развитие» when its free days are over). */
   openId?: string;
 }
@@ -184,7 +187,7 @@ export const toggleGrowth = (s: AppState, id: string): AppState => {
 
 type Seg = 'all' | 'free' | 'premium';
 
-export function Services({ state, update, today, times, avatar, umPinned, umBadge, onMode, onSafar, onHalal, onKhutba, onRamadan, onQibla, onUmrah, onQuit, onGrowth, openId }: Props) {
+export function Services({ state, update, today, times, avatar, umPinned, umBadge, onMode, onSafar, onHalal, onKhutba, onRamadan, onQibla, onUmrah, onQuit, onGrowth, onDays, openId }: Props) {
   const [q, setQ] = useState('');
   const [seg, setSegS] = useState<Seg>(() => { const v = rd<string>(SEG, 'all'); return v === 'free' || v === 'premium' ? v : 'all'; });
   const [prayer, setPrayer] = useState(false);
@@ -440,6 +443,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
             ))}</div>
           </>}
           {seg === 'premium' && <>
+            <DaysStrip onOpen={onDays} />
             {all.mentor && <button type="button" className="svs-mentor" onClick={() => launch('mentor')}><small>{_t("Новое · личный помощник")}</small><b>{_t("Наставник")}</b><p>{_t("Вместо дорогого репетитора и тренера. Ставит цель, ведёт каждый день и доводит до результата: языки, Коран, фитнес, питание, книги.")}</p>{pm ? <><span className="pr">+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</span><span className="pr">{_tj("со «Всё включено» {0}", eur(MENTOR_ALL.m ?? 0))}</span></> : <><span className="pr"><s>+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</s></span><span className="pr svs-tag">{FREE_NOW()}</span></>}</button>}
             {pm
               ? <button type="button" className="svs-all" onClick={() => setPay('all')}><span><b>{_t("Всё включено")}</b><small>{_tj("Все премиум-сервисы сразу · Family на {0} человек {1}", FAMILY_N, eur(FAMILY.m ?? 0))}</small></span><em>{eur(ALL_IN.m ?? 0)}<i>{_t("/мес")}</i></em></button>
@@ -483,6 +487,7 @@ export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; ti
   const [pick, setPick] = useState<Pick>(isAll ? 'all' : 'm');
   const [crypto, setCrypto] = useState<CryptoOrder | null>(null);
   const [soon, setSoon] = useState(false);
+  const [byDays, setByDays] = useState(false);
   const fresh = !isAll && trialLeft(id) === undefined;
   const opt = (k: Pick, name: string, price: number, note?: string, gold = false) => (
     <button type="button" className={`svs-opt${gold ? ' gold' : ''}${pick === k ? ' on' : ''}`} onClick={() => setPick(k)}><b>{name}</b>{note ? <small>{note}</small> : null}<em>{eur(price)}</em></button>
@@ -501,7 +506,9 @@ export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; ti
       <div className="dim" onClick={onClose} />
       <div className="sheet svt-menu svs-pay" role="dialog" aria-label={_t("Тариф")}>
         <div className="grab" />
-        <div className="svt-mh">{isAll ? <SvcIcon k="courses" size={40} /> : <SvcIcon k={ik(id)} size={40} />}<span><b>{isAll ? _t("Всё включено") : title}</b><small>{fresh ? _tj("Первые {0} дня бесплатно, потом по выбору", TRIAL_DAYS) : isAll ? _t("Все премиум-сервисы сразу") : (trialLeft(id) ?? 0) > 0 ? _tj("Бесплатно ещё {0} дн., потом по выбору", trialLeft(id)) : _t("Пробные дни закончились. Выбери тариф")}</small></span></div>
+        <div className="svt-mh">{isAll ? <SvcIcon k="courses" size={40} /> : <SvcIcon k={ik(id)} size={40} />}<span><b>{isAll ? _t("Всё включено") : title}</b><small>{byDays ? _t("За свои дни") : fresh ? _tj("Первые {0} дня бесплатно, потом по выбору", TRIAL_DAYS) : isAll ? _t("Все премиум-сервисы сразу") : (trialLeft(id) ?? 0) > 0 ? _tj("Бесплатно ещё {0} дн., потом по выбору", trialLeft(id)) : _t("Пробные дни закончились. Выбери тариф")}</small></span></div>
+        {!isAll && <SpendDays id={id} onPaid={onPaid} onOpened={() => setByDays(true)} />}
+        {byDays ? <button type="button" className="svs-b1 w" onClick={onClose}>{_t("Готово")}</button> : <>
         {!isAll && p.m ? opt('m', isMentor ? _t("Наставник") : _t("Месяц"), p.m, isMentor ? _t("в месяц, к любым сервисам") : undefined) : null}
         {!isAll && p.q ? opt('q', _t("3 месяца"), p.q, _tj("Выгоднее: {0} в месяц", eur(Math.round((p.q / 3) * 100) / 100))) : null}
         {!isAll && p.y ? opt('y', _t("Год"), p.y, _t("Выгоднее на треть")) : null}
@@ -515,7 +522,7 @@ export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; ti
           ? <><button type="button" className="svs-b1 w" onClick={onTry}>{_tj("Начать {0} дня бесплатно", TRIAL_DAYS)}</button>
             <button type="button" className="svs-b2 w" onClick={buy}>{_t("Оплатить сразу криптой")}</button></>
           : <button type="button" className="svs-b1 w" onClick={buy}>{_t("Оплатить криптой")}</button>}
-        <p className="tiny svs-c">{_t("Ничего не продлится само: оплачиваешь срок и решаешь дальше сам.")}</p>
+        <p className="tiny svs-c">{_t("Ничего не продлится само: оплачиваешь срок и решаешь дальше сам.")}</p></>}
       </div>
       {crypto && <CryptoPay order={crypto} onClose={() => setCrypto(null)} onPaid={onPaid} />}
     </>

@@ -7,6 +7,7 @@
 //   • Every letter has «Писать реже» and «Отписаться» (/mail, no sign-in) and the one-click header of mail programs.
 import { brevoQuiet, esc } from './_founders.js';
 import { notify } from './_hakim.js';
+import { daysText } from './_tips.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -69,12 +70,14 @@ export function letter(kind, p, d) {
   const hi = en ? `As-salamu alaykum${nm ? `, ${esc(nm)}` : ''}!` : `Ассаляму алейкум${nm ? `, ${esc(nm)}` : ''}!`;
   const P = (t) => `<p style="margin:0 0 14px">${t}</p>`;
   let subject, h, body, btn, go = '', why, less = 'fri';
+  const dt = kind === 'back2' ? daysText(p.days, en) : null;
   if (kind === 'back2') {
     subject = en ? `${nm ? `${nm}, shall` : 'Shall'} we go on from the same place?` : `${nm ? `${nm}, продолжим` : 'Продолжим'} с того же места?`;
     h = en ? 'Your path is saved' : 'Твой путь сохранён';
     // A sister may be in days without prayer, so her letters never ask for a prayer.
     body = P(hi) + P(en ? 'Your marks, habits and goals are in their place and waiting for you.' : 'Твои отметки, привычки и цели на месте и ждут тебя.')
       + card('', en ? 'The most beloved deeds to Allah are the most consistent, even if small.' : 'Самые любимые дела у Аллаха самые постоянные, даже если их мало.', en ? 'al-Bukhari, 6464; Muslim, 783' : 'аль-Бухари, 6464; Муслим, 783')
+      + (dt ? card('', dt.title, dt.body) : '')
       + P(she ? (en ? 'One small deed is enough today.' : 'Сегодня хватит одного маленького дела.') : en ? 'One step is enough today: mark the next prayer.' : 'Сегодня хватит одного шага: отметить следующий намаз.');
     btn = en ? 'Go on' : 'Продолжить';
     why = en ? 'You get this letter because you turned on reminders by email.' : 'Письмо пришло, потому что у тебя включены напоминания на почту.';
@@ -150,12 +153,14 @@ export async function lettersCron(secret, now = Date.now()) {
     const x = await rpc('lm_mail_friday', { p_secret: secret, p_day: day });
     if (x?.st === 'ok') fri[day] = x.d;
   }
-  let sent = 0, bad = 0;
+  let sent = 0, bad = 0, days;
   for (const p of list) {
     if (sent + bad >= 25) break; // the rest in the next round
     const due = dueOf(p, now, fri);
     if (!due) continue;
     if (!(await rpc('lm_mail_claim', { p_secret: secret, p_email: p.email, p_key: due[1] }).catch(() => false))) continue;
+    // «Мои дни» for the letter of day 2: asked once a round, and without the SQL the letter goes as before.
+    if (due[0] === 'back2') { days ??= (await rpc('lm_reward_mail', { p_secret: secret }).catch(() => null)) ?? {}; p.days = days[p.tok]; }
     const m = letter(due[0], p, fri[due[1].slice(4)]);
     if (await brevoQuiet(payload(p.email, m, sender), 'letters')) sent++; else bad++;
   }
