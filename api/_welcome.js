@@ -106,7 +106,9 @@ export async function teamInvite(req, res) {
 <p>Ассаляму алейкум${inv.name ? `, ${esc(inv.name)}` : ''}!</p>
 <p>Тебя пригласили в Штаб Living Muslim. Роль: <b>${esc(ROLE_RU[inv.role] || inv.role)}${esc(where)}</b>.</p>
 ${till}
-<p>Вход — только с этой почты (${esc(inv.email)}), кодом из письма. Пароль можно задать потом, в Штабе.</p>
+<p><b>Как войти в первый раз:</b></p>
+<ol style="padding-left:20px;margin:0 0 14px"><li>Открой Штаб и введи эту почту: ${esc(inv.email)}</li><li>Нажми «Первый вход», код придёт отдельным письмом</li><li>Придумай свой пароль</li></ol>
+<p>Потом вход по почте и паролю, а на новом устройстве ещё и код из письма. Если пароль забудется, нажми «Забыли пароль?».</p>
 <p><a href="${site}/hq" style="display:inline-block;background:#13294b;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">Открыть Штаб</a></p>
 <p style="color:#6b5b47;font-size:12px">Всё, что ты делаешь в Штабе, пишется в журнал. Данные людей не выносятся из Штаба и не пересылаются никому. Если ты не ждал этого письма, просто удали его.</p>
 <p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;

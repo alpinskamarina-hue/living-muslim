@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { authMe, sendCode, signOut, verifyCode } from '../auth';
+import { authMe, loginInfo, pwLikeMail, sendCode, setPassword, signOut, verifyCode } from '../auth';
 import { humanToken, warmHuman } from '../human';
 import {
   COUNTRIES, NEVER, rememberTeam, ROLES, SECTIONS, countryName, flag, inviteMail, moveAccept, moveCancel, moveStart, roleName, teamFreeze, teamJournal,
@@ -10,6 +10,7 @@ import { MemberDesk, MyChat, MyDay, MyNikah, MySafir, useDesk } from './Desk';
 
 // «Штаб» команды на своём адресе living-muslim.app/hq (07.12.2026, макет /mnt/project-files/hq-roles/mockup.png утверждён).
 // Вход: почта + пароль, потом код из письма (сервер пускает только сессию, открытую кодом за последние 30 дней).
+// Первый вход и «Забыли пароль?» (26.12.2026): код из письма, потом новый пароль. Человек команды без пароля дальше не проходит.
 // Супер-админ: вкладки «Помощники» (весь прежний Штаб), «Аналитика», «Пользователи», «Команда» (бывшие «Люди»), «Журнал», «Настройки». Остальные люди команды видят
 // только свои разделы. Права проверяет supabase/team.sql, не эта страница.
 
@@ -42,10 +43,14 @@ const Badge = ({ role }: { role: Role }) => <span className={`hqx-role hqx-r-${r
 
 // ===== вход =====
 
-function Login({ onIn, note }: { onIn: () => void; note?: string }) {
+/** How the person came in: with the password, for the first time, or without remembering the password. */
+type Why = 'pw' | 'first' | 'forgot';
+
+function Login({ onIn, note }: { onIn: (why: Why) => void; note?: string }) {
   const [email, setEmail] = useState(authMe()?.email ?? '');
   const [pw, setPw] = useState('');
   const [step, setStep] = useState<'pw' | 'code'>('pw');
+  const [why, setWhy] = useState<Why>('pw');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -55,28 +60,33 @@ function Login({ onIn, note }: { onIn: () => void; note?: string }) {
   const send = async () => {
     const ts = await humanToken(box.current);
     const r = await sendCode(email.trim().toLowerCase(), '', 'ru', ts);
-    if (r === 'ok') { setStep('code'); setErr(''); return; }
-    setErr(r === 'wait' ? 'Код уже отправлен, подожди минуту.' : r === 'net' ? 'Нет связи.' : 'Не получилось отправить код. Попробуй ещё раз.');
+    if (r === 'ok' || r === 'wait') { setStep('code'); setErr(r === 'wait' ? 'Письмо уже в пути. Новый код можно запросить через минуту.' : ''); return; }
+    setErr(r === 'net' ? 'Нет связи.' : r === 'email' ? 'Почта не подходит. Проверь, нет ли ошибки.' : 'Не получилось отправить код. Обнови страницу и попробуй ещё раз.');
   };
   const withPw = async () => {
     if (!okMail || pw.length < 8) { setErr('Почта и пароль (не меньше 8 знаков).'); return; }
-    setBusy(true); setErr('');
+    setBusy(true); setErr(''); setWhy('pw');
     try {
       // The password is checked here and its session thrown away: the Штаб opens only with the code that follows.
       const ts = await humanToken(box.current);
       const r = await fetch(`${SB}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim().toLowerCase(), password: pw, gotrue_meta_security: { captcha_token: ts } }) });
-      if (!r.ok) { setErr('Почта или пароль не подошли. Если пароля ещё нет, войди только кодом и задай пароль в Настройках.'); return; }
+      if (!r.ok) {
+        const m = JSON.stringify(await r.json().catch(() => ''));
+        setErr(r.status === 429 ? 'Слишком много попыток. Подожди несколько минут.' : /captcha/i.test(m) ? 'Проверка «не робот» не прошла. Обнови страницу и попробуй ещё раз.'
+          : 'Почта или пароль не подошли. Если это первый вход или пароль забыт, выбери ниже.');
+        return;
+      }
       await send();
     } catch { setErr('Нет связи.'); } finally { setBusy(false); }
   };
-  const onlyCode = async () => { if (!okMail) { setErr('Введи почту.'); return; } setBusy(true); try { await send(); } finally { setBusy(false); } };
+  const byCode = async (w: Why) => { if (!okMail) { setErr('Сначала введи почту.'); return; } setWhy(w); setErr(''); setBusy(true); try { await send(); } finally { setBusy(false); } };
   const check = async () => {
     setBusy(true); setErr('');
     const s = await verifyCode(email.trim().toLowerCase(), code.trim());
     setBusy(false);
     if (!s) { setErr('Код не подошёл или устарел.'); return; }
-    onIn();
+    onIn(why);
   };
 
   return (
@@ -89,18 +99,76 @@ function Login({ onIn, note }: { onIn: () => void; note?: string }) {
         <label className="hqx-field"><small>Почта</small><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={() => warmHuman(box.current)} /></label>
         <label className="hqx-field"><small>Пароль</small><input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void withPw(); }} /></label>
         <button type="button" className="hqx-btn" disabled={busy} onClick={withPw}>{busy ? '…' : 'Дальше'}</button>
-        <button type="button" className="link-btn" disabled={busy} onClick={onlyCode}>Пароля ещё нет — войти только кодом</button>
+        <div className="hqx-ways">
+          <button type="button" className="link-btn" disabled={busy} onClick={() => byCode('first')}>Первый вход</button>
+          <button type="button" className="link-btn" disabled={busy} onClick={() => byCode('forgot')}>Забыли пароль?</button>
+        </div>
       </> : <>
-        <p className="hqx-step">Шаг 2 · код из письма на {email.trim()}</p>
+        <p className="hqx-step">{why === 'pw' ? 'Шаг 2 · код' : 'Код'} из письма на {email.trim()}</p>
+        {why !== 'pw' && <p className="tiny">{why === 'first' ? 'После кода придумаешь пароль.' : 'После кода придумаешь новый пароль.'}</p>}
         <input className="hqx-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') void check(); }} autoFocus />
-        <p className="tiny">Код действует 10 минут. Это устройство запомнится на 30 дней, потом снова код.</p>
+        <p className="tiny">Код действует 10 минут. Если письма нет, загляни в «Спам». Это устройство запомнится на 30 дней, потом снова код.</p>
         <button type="button" className="hqx-btn g" disabled={busy || code.length < 6} onClick={check}>{busy ? '…' : 'Войти в Штаб'}</button>
-        <button type="button" className="link-btn" onClick={() => { setStep('pw'); setCode(''); }}>‹ Другая почта</button>
+        <div className="hqx-ways">
+          <button type="button" className="link-btn" disabled={busy} onClick={() => { setStep('pw'); setCode(''); setErr(''); }}>‹ Назад</button>
+          <button type="button" className="link-btn" disabled={busy} onClick={async () => { setCode(''); setErr(''); setBusy(true); try { await send(); } finally { setBusy(false); } }}>Прислать код ещё раз</button>
+        </div>
       </>}
       {err && <p className="hqx-err">{err}</p>}
       <div ref={box} className="hqx-ts" />
       <p className="tiny hqx-fine">Если почты нет в команде, Штаб откроется пустым. Подбирать адреса бесполезно.</p>
     </div>
+  );
+}
+
+/** The password after the first code, or a new one instead of a forgotten one. A person of the team cannot skip it. */
+function NewPassword({ why, later, onDone }: { why: Why; later: boolean; onDone: () => void }) {
+  const mail = authMe()?.email ?? '';
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const forgot = why === 'forgot';
+  const save = async () => {
+    if (pw.length < 8) { setErr('Пароль должен быть не короче 8 знаков.'); return; }
+    if (pwLikeMail(pw, mail)) { setErr('Пароль не должен быть похож на почту.'); return; }
+    if (pw !== pw2) { setErr('Пароли не совпадают.'); return; }
+    setBusy(true); setErr('');
+    // a forgotten password: every other phone and computer is signed out
+    const r = await setPassword(pw, forgot, 'ru');
+    setBusy(false);
+    if (r === 'ok') { onDone(); return; }
+    setErr(r === 'same' ? 'Это прежний пароль. Придумай новый.' : r === 'weak' ? 'Пароль слишком простой. Добавь цифры или другие буквы.' : r === 'net' ? 'Нет связи.' : 'Не сохранилось. Выйди и войди кодом ещё раз.');
+  };
+  return (
+    <form className="hqx-login" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <div className="hqx-logo">🔑</div>
+      <h1>{forgot ? 'Новый пароль' : 'Придумай пароль'}</h1>
+      <p className="tiny">Для {mail}. На новом устройстве понадобятся и пароль, и код из письма.</p>
+      <input type="email" autoComplete="username" value={mail} readOnly hidden />
+      <label className="hqx-field"><small>Пароль</small><input type={show ? 'text' : 'password'} autoComplete="new-password" maxLength={72} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus /></label>
+      <label className="hqx-field"><small>Ещё раз</small><input type={show ? 'text' : 'password'} autoComplete="new-password" maxLength={72} value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
+      <p className="tiny">{pw.length >= 8 ? '✓' : '○'} не меньше 8 знаков · {pw && pw === pw2 ? '✓' : '○'} совпадают</p>
+      {forgot && <p className="tiny">На других устройствах будет выполнен выход.</p>}
+      {err && <p className="hqx-err" role="alert">{err}</p>}
+      <button type="submit" className="hqx-btn g" disabled={busy}>{busy ? 'Сохраняю…' : 'Сохранить и открыть Штаб'}</button>
+      <div className="hqx-ways"><button type="button" className="link-btn" onClick={() => setShow(!show)}>{show ? 'Скрыть пароль' : 'Показать пароль'}</button>
+        {later && <button type="button" className="link-btn" onClick={onDone}>Позже</button>}</div>
+    </form>
+  );
+}
+
+/** «Штаб» as its own icon (public/hq.webmanifest, set by hqBoot.tsx). */
+function InstallHq() {
+  const [ev, setEv] = useState<any>(() => (window as any).lmHqInstall ?? null);
+  useEffect(() => { const f = () => setEv((window as any).lmHqInstall ?? null); window.addEventListener('lm:hqinstall', f); return () => window.removeEventListener('lm:hqinstall', f); }, []);
+  if (matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone) return null;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/mac/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  return (
+    <div className="hqx-set"><div><b>Штаб отдельным значком</b><small>{ev ? 'Откроется как приложение, без адресной строки.'
+      : ios ? 'В Safari: «Поделиться» → «На экран „Домой“». На новом значке войди ещё раз.' : 'В меню браузера: «Установить приложение» или «Добавить на главный экран».'}</small></div>
+      {ev && <button type="button" className="dsk-btn n" onClick={async () => { ev.prompt(); await ev.userChoice?.catch(() => null); (window as any).lmHqInstall = null; setEv(null); }}>Установить</button>}</div>
   );
 }
 
@@ -293,6 +361,7 @@ function Settings({ me, reload }: { me: Me; reload: () => void }) {
       <div className="hqx-never"><b>Никогда, ни для одной роли:</b> {NEVER}. Это проверяет сервер.</div>
       <div className="hqx-sec">Безопасность</div>
       <div className="hqx-set"><div><b>Код на почту при входе</b><small>всегда включён: без кода Штаб не открывается; знакомое устройство помнит 30 дней</small></div><span className="hqx-sw" /></div>
+      <InstallHq />
       <Suspense fallback={null}><LoginWays /></Suspense>
       <div className="hqx-sec">Почта супер-админа</div>
       <div className="hqx-set gold"><div><b>Сейчас: {me.email}</b><small>{mv ? `перенос на ${mv.to} начат, ждёт входа с новой почты до ${tm(new Date(Date.parse(mv.at) + 86400000).toISOString())}` : 'перенести роль на новую почту — когда заведёшь отдельный ящик'}</small></div></div>
@@ -311,12 +380,12 @@ function Settings({ me, reload }: { me: Me; reload: () => void }) {
 
 // ===== Штаб человека команды (не супер-админа) =====
 
-type MTab = 'day' | 'safir' | 'nikah' | 'chat' | 'log' | 'stats';
+type MTab = 'day' | 'safir' | 'nikah' | 'chat' | 'log' | 'stats' | 'set';
 /** The tabs of a person of the team: only what the owner opened. */
 function memberTabs(me: Me): [MTab, string][] {
   const p = me.perms ?? {};
   return [['day', 'Мой день'], ...(p.safir === 'do' ? [['safir', 'Соцсети'] as [MTab, string]] : []), ...(p.nikahdesk === 'do' ? [['nikah', 'Никах'] as [MTab, string]] : []),
-    ['chat', 'Ильгиз'], ...((p.stats ?? 'none') !== 'none' ? [['stats', 'Аналитика'] as [MTab, string]] : []), ['log', 'Мой журнал']];
+    ['chat', 'Ильгиз'], ...((p.stats ?? 'none') !== 'none' ? [['stats', 'Аналитика'] as [MTab, string]] : []), ['log', 'Мой журнал'], ['set', 'Настройки']];
 }
 
 function MemberHq({ me, tab, desk, go }: { me: Me; tab: MTab; desk: ReturnType<typeof useDesk>; go: (v: string) => void }) {
@@ -326,6 +395,13 @@ function MemberHq({ me, tab, desk, go }: { me: Me; tab: MTab; desk: ReturnType<t
   const where = me.countries?.length ? me.countries.map((c) => `${flag(c)} ${countryName(c)}`).join(', ') : 'все страны';
   if (tab === 'stats') return <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><HqStats sup={false} mine={me.countries ?? []} /></Suspense>;
   if (tab === 'log') return <Journal mine />;
+  if (tab === 'set') return (
+    <div className="hqx-body hqx-narrow">
+      <InstallHq />
+      <Suspense fallback={null}><LoginWays /></Suspense>
+      <p className="tiny">Код из письма нужен на каждом новом устройстве и раз в 30 дней. Никому не пересылай его, даже если просят от имени Living Muslim.</p>
+    </div>
+  );
   if (tab === 'safir') return <MySafir desk={desk} />;
   if (tab === 'nikah') return <MyNikah desk={desk} />;
   if (tab === 'chat') return desk.err === 'nosql' ? <p className="tiny hqx-pad">Чат скоро появится.</p> : <MyChat desk={desk} />;
@@ -368,6 +444,18 @@ export function HqApp() {
   });
   const member = Boolean(me && me !== 'nosql' && me.fresh && me.role && me.role !== 'super');
   const desk = useDesk(null, member);
+  // «first» / «forgot» wait for the new password even after a reload of the page
+  const [why, setWhy] = useState<Why>(() => { try { return (sessionStorage.getItem('lm.hqWhy') as Why) || 'pw'; } catch { return 'pw'; } });
+  const [hasPw, setHasPw] = useState<boolean | null>(null);
+  const onIn = (w: Why) => { try { if (w === 'pw') sessionStorage.removeItem('lm.hqWhy'); else sessionStorage.setItem('lm.hqWhy', w); } catch { /* */ } setWhy(w); setHasPw(null); setMe(undefined); load(); };
+  const pwDone = () => { try { sessionStorage.removeItem('lm.hqWhy'); } catch { /* */ } setWhy('pw'); setHasPw(true); };
+  const inside = Boolean(me && me !== 'nosql' && me.fresh && me.role);
+  useEffect(() => {
+    if (!inside || (!member && why === 'pw')) return;
+    const id = authMe()?.id ?? '';
+    try { if (localStorage.getItem('lm.hqPwOk') === id) { setHasPw(true); return; } } catch { /* */ }
+    void loginInfo().then((x) => { if (x?.pwAt) { try { localStorage.setItem('lm.hqPwOk', id); } catch { /* */ } } setHasPw(!x || Boolean(x.pwAt)); }); // no network: the work is not blocked
+  }, [inside, member, why]);
   const load = () => { if (!authMe()) { setMe(null); return; } void teamMe().then((m) => { setMe(m); if (m === null) rememberTeam(false); else if (m && m !== 'nosql' && m.role && m.role !== 'super') rememberTeam(true); }); };
   useEffect(() => { document.title = 'Штаб · Living Muslim'; load(); }, []);
   const go = (v: SView) => { setView(v); window.scrollTo(0, 0); const u = new URL(location.href); if (v === 'hq') u.searchParams.delete('v'); else u.searchParams.set('v', v); history.replaceState(null, '', u.toString()); };
@@ -375,13 +463,16 @@ export function HqApp() {
 
   if (me === undefined) return <div className="hqx"><p className="tiny hqx-pad">Загружаю Штаб…</p></div>;
   if (me === 'nosql') return <div className="hqx"><div className="hqx-login"><h1>Штаб готовится</h1><p className="tiny">Нужно один раз запустить team.sql в Supabase. До этого Штаб открывается в приложении, как раньше: Профиль → «Для владельца».</p><a className="hqx-btn" href="/app/?go=hq">Открыть в приложении</a></div></div>;
-  if (!authMe() || (me && me.fresh === false && !me.move)) return <div className="hqx"><Login onIn={load} note={authMe() && me?.fresh === false ? 'Для Штаба нужен вход кодом из письма (раз в 30 дней на этом устройстве).' : undefined} /></div>;
+  if (!authMe() || (me && me.fresh === false && !me.move)) return <div className="hqx"><Login onIn={onIn} note={authMe() && me?.fresh === false ? 'Для Штаба нужен вход кодом из письма (раз в 30 дней на этом устройстве).' : undefined} /></div>;
   if (me && me.move === true) {
-    if (!me.fresh) return <div className="hqx"><Login onIn={load} note="Подтверди новую почту супер-админа кодом из письма." /></div>;
+    if (!me.fresh) return <div className="hqx"><Login onIn={onIn} note="Подтверди новую почту супер-админа кодом из письма." /></div>;
     return <div className="hqx"><div className="hqx-login"><div className="hqx-logo">👑</div><h1>Принять роль супер-админа</h1><p className="tiny">На эту почту ({authMe()?.email}) переносится роль супер-админа Living Muslim. Старая почта останется супер-админом ещё 24 часа.</p>
       <button type="button" className="hqx-btn g" onClick={async () => { await moveAccept().catch(() => null); load(); }}>Принять роль</button></div></div>;
   }
   if (!me) return <div className="hqx"><div className="hqx-login"><div className="hqx-logo">☪</div><h1>Нет доступа</h1><p className="tiny">Почта {authMe()?.email} не в команде Штаба, или доступ выключен.</p><button type="button" className="hqx-btn o" onClick={out}>Войти с другой почты</button><a className="link-btn" href="/app/">Открыть приложение</a></div></div>;
+
+  if (why === 'forgot' || hasPw === false) return <div className="hqx"><NewPassword why={why === 'forgot' ? 'forgot' : 'first'} later={!member} onDone={pwDone} /></div>;
+  if (member && hasPw === null) return <div className="hqx"><p className="tiny hqx-pad">Загружаю Штаб…</p></div>;
 
   const sup = me.role === 'super';
   const tabs: [string, string][] = sup ? [['hq', 'Помощники'], ['stats', 'Аналитика'], ['users', 'Пользователи'], ['people', 'Команда'], ['log', 'Журнал'], ['set', 'Настройки']]
