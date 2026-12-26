@@ -83,7 +83,7 @@ export function SafirStats({ s }: { s: SafirState }) {
     const bestH = Object.entries(hours).filter(([, l]) => l.length >= 2).sort((a, b) => avg(b[1]) - avg(a[1]))[0];
     const k = Math.max(ar, ap) / Math.max(1, Math.min(ar, ap));
     const hint = posts.length >= 6 && V > 0 ? [reels.length >= 3 && plain.length >= 3 && k >= 1.3 ? `${ar > ap ? 'рилсы собирают' : 'посты собирают'} в ${k.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} раза больше просмотров, чем ${ar > ap ? 'посты' : 'рилсы'}` : '', bestH ? `лучшее время около ${bestH[0]}:00` : ''].filter(Boolean).join('; ') : '';
-    return <div className="own sfs">{chips}
+    return <div className="sfo sfs">{chips}
       <div className="kt-chips own-kinds">{([['best', 'Лучшие'], ['new', 'Новые'], ['reel', 'Рилсы'], ['story', 'Сторис']] as const).map(([z, t]) => <button key={z} type="button" aria-pressed={sort === z} onClick={() => setSort(z)}>{t}</button>)}</div>
       {authors.length > 1 && <div className="kt-chips own-kinds"><button type="button" aria-pressed={!by} onClick={() => setBy('')}>Все</button>{authors.map((a) => <button key={a} type="button" aria-pressed={by === a} onClick={() => setBy(a)}>{a}</button>)}</div>}
       {list.slice(0, 60).map(row)}
@@ -91,7 +91,7 @@ export function SafirStats({ s }: { s: SafirState }) {
       {hint && <p className="own-ok">Подсказка Сафира: {hint}.</p>}
     </div>;
   }
-  return <div className="own sfs">{chips}
+  return <div className="sfo sfs">{chips}
     <div className="sfs-kpi"><div><b>{nf(V)}</b>просмотров<em className={V < pV ? 'dn' : ''}>{pct(V, pV)}</em></div><div><b>{F ? nf(F) : '—'}</b>подписчиков<em className={(plus || 0) < 0 ? 'dn' : ''}>{plus ? `${plus > 0 ? '+' : '−'}${nf(Math.abs(plus))}` : ''}</em></div><div><b>{nf(R)}</b>реакций<em className={R < pR ? 'dn' : ''}>{pct(R, pR)}</em></div></div>
     <div className="own-card"><b>Просмотры по {step === 1 ? 'дням' : 'неделям'}</b>
       <div className="sfs-bars" role="img" aria-label={bars.map((b) => `${b.l}: ${b.v}`).join(', ')}>{bars.map((b, k) => <div key={k} title={`${b.l}: ${nf(b.v)}`}><small>{days === 90 && b.v !== max ? '' : b.v ? nf(b.v) : ''}</small><i className={b.v === max && b.v ? 'top' : ''} style={{ height: `${Math.max(3, (b.v / max) * 76)}px` }} /><span>{days === 90 && k % 3 ? '' : b.l}</span></div>)}</div>

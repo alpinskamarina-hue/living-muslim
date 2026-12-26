@@ -70,7 +70,7 @@ export function Tiles({ nets, on, no, reel, toggle }: { nets: SfPlat[]; on: SfPl
 export function Where({ s, on, set, onNext }: { s: SafirState; on: SfPlat[]; set: (v: SfPlat[]) => void; onNext: () => void }) {
   const all = NETS.filter((p) => sfConn(s, p));
   const every = all.length > 0 && all.every((p) => on.includes(p));
-  return <div className="own own-where"><p className="own-q">Куда публикуем?</p>
+  return <div className="sfo own-where"><p className="own-q">Куда публикуем?</p>
     <button type="button" className="own-all" aria-pressed={every} onClick={() => set(every ? [] : all)}><b>Везде</b><span>{all.map((p) => <i key={p} className={`p-${p}`}>{PLAT_ICON[p]}</i>)}</span><em aria-hidden>{every ? '✓' : ''}</em></button>
     <p className="tiny">или выбери одну, две, сколько нужно</p>
     <div className="own-list">{all.map((p) => <button key={p} type="button" aria-pressed={on.includes(p)} onClick={() => set(on.includes(p) ? on.filter((z) => z !== p) : NETS.filter((z) => z === p || on.includes(z)))}><i className={`p-${p}`}>{PLAT_ICON[p]}</i><b>{SF_NET_NAME[p]}</b><small>{p === 'yt' ? 'только видео' : p === 'ig' ? 'нужно фото или видео' : ''}</small><em aria-hidden>{on.includes(p) ? '✓' : ''}</em></button>)}</div>
@@ -259,7 +259,7 @@ export function OwnPost({ ymd, s, x, to: to0, onTo, switcher, onClose, onDone }:
     // a chosen network that does not take the post as it is now says why
     const left = to.filter((p) => sfConn(s, p) && !nets.includes(p)).map((p) => `${SF_NET_NAME[p]}: ${!order.includes(p) ? 'только видео' : no(p)}`);
     const where = <><WhereBar on={nets} open={pick} toggle={() => setPick(!pick)} note={pick ? '' : left.join(' · ')} />{pick && <Tiles nets={order} on={nets} no={no} reel={isReel} toggle={flip} />}</>;
-    return <div className="kt-dr sf-addsheet own">
+    return <div className="kt-dr sf-addsheet sfo">
       {head(x ? 'Правка поста' : `Новый пост · ${dayName(ymd, true)}`)}
       {switcher}
       {!x && <div className="kt-chips own-kinds">{([['pic', 'Пост с фото'], ['reel', 'Свой рилс'], ['story', 'Только сторис']] as [Kind, string][]).map(([k, t]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setSay(''); }}>{t}</button>)}</div>}
@@ -287,7 +287,7 @@ export function OwnPost({ ymd, s, x, to: to0, onTo, switcher, onClose, onDone }:
   // ===== 2. how it looks =====
   if (step === 'look') {
     const probs = kind === 'story' ? [] : ownProblems(draft, cur, url);
-    return <div className="kt-dr sf-addsheet own">
+    return <div className="kt-dr sf-addsheet sfo">
       {head('Как выйдет')}
       <div className="own-tabs" role="tablist">{nets.map((p) => <button key={p} type="button" role="tab" aria-selected={cur === p} onClick={() => { setTab(p); setEdit(false); setHint(null); setTopic(false); }}><i className={`p-${p}`}>{PLAT_ICON[p]}</i>{SF_NET_NAME[p]}{bad.some(([z]) => z === p) && <b>!</b>}</button>)}</div>
       {kind === 'story' ? <StoryLook x={draft} s={s} /> : <NetLook x={draft} p={cur} s={s} />}
@@ -315,7 +315,7 @@ export function OwnPost({ ymd, s, x, to: to0, onTo, switcher, onClose, onDone }:
   const vals = split ? nets.map((p) => times[p] || `${day}T${tm}`) : [`${day}T${tm}`];
   const past = !now && vals.some((v) => Date.parse(fromLocal(v)) < Date.now() + 30e3);
   const whenT = now ? 'Сейчас' : new Set(vals).size > 1 ? 'У каждой сети своё время' : `${dayName(vals[0].slice(0, 10), true)}, ${vals[0].slice(11, 16)}`;
-  return <div className="kt-dr sf-addsheet own">
+  return <div className="kt-dr sf-addsheet sfo">
     {head('Когда выйдет')}
     <div className="own-seg"><button type="button" aria-pressed={now} onClick={() => setNow(true)}>Сейчас</button><button type="button" aria-pressed={!now} onClick={() => setNow(false)}>По времени</button></div>
     {!now && <>
@@ -375,7 +375,7 @@ export function OwnView({ x, s, reload }: { x: SfItem; s: SafirState; reload: ()
   const line = (p: SfPlat | 'igs' | 'fbs', name: string) => { const pub = x.pub?.[p]; const err = x.pub?.err?.[p]; const no = p === 'igs' || p === 'fbs' ? '' : sfConnNo(s, p); return (
     <div key={p} className="own-line"><i className={`p-${p.slice(0, 2)}`}>{PLAT_ICON[p.slice(0, 2) as SfPlat]}</i><span><b>{name}</b><small className={err && !pub?.id ? 'no' : ''}>{pub?.id ? `вышло ${hm(pub.at)}${nStat(pub.stats) ? ` · ${nStat(pub.stats)}` : ''}` : err ? `не вышло: ${err.m}` : no || (x.status === 'sched' ? `выйдет ${when(x.script.times?.[p.slice(0, 2) as SfPlat] || x.at)}` : x.status === 'out' ? 'не вышло' : 'готово')}</small></span>{pub?.url && <a href={pub.url} target="_blank" rel="noopener">Открыть</a>}</div>); };
   const editable = ['script', 'ready', 'sched', 'fail'].includes(x.status);
-  return <div className="sfp-post own own-view">
+  return <div className="sfp-post sfo own-view">
     <p className="tiny">{byOf(x)} · {only ? 'сторис на 24 часа' : x.kind === 'reel' ? 'свой рилс' : 'свой пост'}, без ИИ{x.script.link ? ` · ссылка: ${OWN_LINKS.find(([p]) => p === x.script.link)?.[1] || x.script.link}` : ''}</p>
     {!only && nets.length > 1 && <div className="own-tabs" role="tablist">{nets.map((p) => <button key={p} type="button" role="tab" aria-selected={cur === p} onClick={() => setTab(p)}><i className={`p-${p}`}>{PLAT_ICON[p]}</i>{SF_NET_NAME[p]}</button>)}</div>}
     {only ? <StoryLook x={x} s={s} /> : <NetLook x={x} p={cur} s={s} />}
