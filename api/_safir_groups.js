@@ -11,6 +11,8 @@
 //   - in the morning: up to 3 posts for the groups where the admin allowed it, and the letters to the admins. Which service
 //     goes to which group is decided by the rules (src/safirGroupsRules.js), not by the model: nothing is repeated;
 //   - groups of Russia are only collected into the list (ads there are forbidden).
+//   - since 26.12.2026 a post is written ONCE for a service and a kind of reader and kept (st 'tpl:…', src/safirGroupsRules.js):
+//     every group gets that text with its own link, without the model.
 // The link, its mark and the price are added by the code, so the model cannot get them wrong.
 // Data: supabase/safir-groups.sql. Owner: op 'safir' act 'grp_*' (api/_safir.js → grpOwner).
 import { readFileSync } from 'node:fs';
@@ -23,8 +25,8 @@ import { costOf } from './_aicost.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
 import {
-  CFG_DEF, HUDA, LOCAL, PRODUCTS, RU_WORDS, SITE_URL, calmFor, countryName, countryOf, dayKey, donePosts, groupStop, groupsDue, labelOf, linkOf, nextAt,
-  onPause, pairStop, parseGroup, priceLine, productOf, ramadanFrom, rankFor, roomToday,
+  CFG_DEF, HUDA, LOCAL, PRODUCTS, RU_WORDS, SITE_URL, calmFor, countryName, countryOf, dayKey, donePosts, groupStop, groupsDue, joinPost, labelOf, linkOf, nextAt,
+  onPause, pairStop, parseGroup, priceLine, productOf, ramadanFrom, rankFor, roomToday, tplKey, tplMay, tplVar,
 } from '../src/safirGroupsRules.js';
 
 const { rpc, clip, VOICE } = _wr;
@@ -481,8 +483,12 @@ export function cleanText(s) {
 }
 /** The whole post as it goes to the group: the words, the price, the link. */
 export function wholePost(text, g, svc) {
-  const pr = priceLine(svc, g.lang, PRICES[svc]);
-  return [cleanText(text), pr, `${calmFor(g) ? '' : '👉 '}${linkOf(svc, g.lang, g.label).replace('https://', '')}`].filter(Boolean).join('\n\n');
+  return joinPost(cleanText(text), svc, { lang: g.lang, calm: calmFor(g), label: g.label }, PRICES[svc]);
+}
+/** The other way round: only the words of a whole post, as a ready text is kept. */
+export function wordsOf(text, svc, lang) {
+  const t = cleanText(text), pr = priceLine(svc, lang, PRICES[svc]);
+  return pr && t.endsWith(pr) ? t.slice(0, -pr.length).trim() : t;
 }
 // Russia: a story that informs, not an advertisement (the law looks at the aim of a text, not at the price)
 const CALM_TXT = `
@@ -496,8 +502,8 @@ export const CALLS = /(?<![а-яё])(скачай|скачивай|попроб�
 const whereOf = (g) => [g.city, countryName(g.country)].filter(Boolean).join(', ');
 const groupBrief = (g) => `The group: «${g.name}» (${g.plat === 'fb' ? 'Facebook' : 'Telegram'}), ${g.country ? whereOf(g) : 'no country'}${g.people ? `, ${g.people} people` : ''}. Who is there: ${g.about || 'not known, only by the name'}. Write in ${g.lang === 'en' ? 'English' : 'Russian'}.${calmFor(g) ? CALM_TXT : ''}`;
 
-async function call(client, cfg, tool, content, task = 'safir.gpost', calm = false) {
-  const sys = `${VOICE(cfg)}\n\nNow you write by hand-made posts and letters for groups, not for our channel.\n${RULES_TXT}`;
+async function call(client, cfg, tool, content, task = 'safir.gpost', calm = false, rules = RULES_TXT) {
+  const sys = `${VOICE(cfg)}\n\nNow you write by hand-made posts and letters for groups, not for our channel.\n${rules}`;
   let out = null, usd = 0, say = '';
   for (let i = 0; i < 2; i++) {
     const r = await askTool(client, { task, model: SONNET, max_tokens: 2200, system: sys, tools: [tool], messages: [{ role: 'user', content: i ? `${content}\n\n${say}` : content }] }, tool.name);
@@ -525,21 +531,59 @@ const clicksBy = (posts) => { const o = {}; for (const p of posts) if (p.status 
 /** The services given to other groups today. */
 const busyToday = (posts, gid) => { const t = dayKey(Date.now()); return posts.filter((p) => p.gid !== gid && (p.status === 'draft' || (p.status === 'done' && dayKey(p.done_at) === t))).map((p) => p.svc); };
 
-async function writePost(secret, client, sfCfg, d, g, svc, { day = '' } = {}) {
-  const p = productOf(svc);
-  const posts = d.posts || [];
-  const was = donePosts(posts, g.id);
-  const last = was[0];
-  const days = last ? Math.floor((Date.now() - Date.parse(last.done_at)) / 86400000) : 0;
-  const other = posts.filter((x) => x.gid !== g.id && x.svc === svc).slice(0, 3);
-  const native = /, пост на русском$/.test(d.st?.chk?.[g.k]?.speak || '') ? '\nThe people there write in their own language and read Russian: short, very simple Russian sentences, without idioms.' : '';
-  const content = `${groupBrief(g)}${native}
+// ---------- the ready posts ----------
+/** One text for many groups: the same rules, without what belongs to one group. */
+const RULES_ALL = RULES_TXT
+  .replace(/- Start with a real situation of the people of THIS group \([^)]*\)/, '- Start with a real situation that any Muslim knows from life')
+  .replace(/\n- Every group gets its own text:.*$/, '\n- This text is written once and pasted into many groups of Muslims in different countries, for months: name no country, city, nation or group, no date, season or number of days. Short, simple sentences: for some readers it is a second language.');
+const varOf = (v) => ({ lang: v.startsWith('en') ? 'en' : 'ru', calm: v.endsWith('calm') });
+/** Keeps a ready text. Posts that stand in groups with the old ready text, untouched by him, change with it. */
+async function keepTpl(secret, d, svc, v, text, ru = '') {
+  const key = tplKey(svc, v), old = d.st?.[key];
+  const t = { t: clip(wordsOf(text, svc, varOf(v).lang), 5000), ru: nb(ru), at: new Date().toISOString() };
+  const pupd = !old ? [] : (d.posts || []).filter((p) => p.status === 'draft' && p.svc === svc).flatMap((p) => {
+    const g = (d.groups || []).find((x) => x.id === p.gid);
+    return g && tplVar(g) === v && p.text === wholePost(old.t, g, svc) ? [{ id: p.id, text: wholePost(t.t, g, svc), ru: t.ru }] : [];
+  });
+  await save(secret, { st: { [key]: t }, ...(pupd.length ? { pupd } : {}) });
+  (d.st ??= {})[key] = t;
+  return t;
+}
+/** Writes the ready text. A post he already has about this service is the base: his words stay, only the one group goes away. */
+async function makeTpl(secret, client, sfCfg, d, svc, v, { fresh = false } = {}) {
+  const p = productOf(svc), { lang, calm } = varOf(v);
+  const mine = (d.posts || []).filter((x) => x.svc === svc && x.text && (d.groups || []).some((g) => g.id === x.gid && tplVar(g) === v));
+  const base = fresh ? null : mine.find((x) => x.status === 'done') || mine[0];
+  const old = fresh ? d.st?.[tplKey(svc, v)]?.t : '';
+  const content = `The readers: groups of Muslims in Facebook and Telegram. Write in ${lang === 'en' ? 'English' : 'Russian'}. Say in half a sentence who is writing (Ильгиз${lang === 'en' ? ', in English Ilgiz' : ''}).${calm ? CALM_TXT : ''}
 The service: ${p.en} (in Russian «${p.n}»), ${p.kind === 'free' ? 'free' : 'a paid service (the price is added by the code after your text; do not call it free)'}.
-What it can do: ${p.facts}${svc === 'ramadan' && ramadanFrom() ? `\nToday is ${dayKey(Date.now())}, Ramadan begins about ${ramadanFrom()} (the day depends on the moon): write about getting ready for it, not as if it were already here.` : ''}
-${last ? `Our last post here was ${days} days ago, about ${productOf(last.svc)?.en}. This service was not here before.` : 'It is our first post in this group: say in half a sentence who is writing (Ильгиз).'}
-${was.length ? `\nEarlier posts in this group (do not repeat their wording):\n${was.slice(0, 2).map((x) => clip(x.text, 500)).join('\n---\n')}` : ''}${other.length ? `\nPosts about this service in other groups (yours must be different):\n${other.map((x) => clip(x.text, 500)).join('\n---\n')}` : ''}`;
-  const { out, usd } = await call(client, sfCfg, POST_TOOL, content, 'safir.gpost', calmFor(g));
-  const row = { gid: g.id, svc, lang: g.lang, ...(day ? { day } : {}), text: wholePost(out.text, g, svc), ru: g.lang === 'en' ? nb(out.ru) : '', why: clip(out.why, 600), link: linkOf(svc, g.lang, g.label), shot: shotOf(svc, g.lang), cost: +usd.toFixed(5) };
+What it can do: ${p.facts}${svc === 'ramadan' ? (ramadanFrom() ? '\nRamadan is ahead: write about getting ready for it, without saying how many days or weeks are left.' : '\nIt is Ramadan now.') : ''}${base ? `\n\nThis post about it was already written for one group. Keep its words as they are and change only what breaks the rules, above all what belongs to one group, place or time:\n${clip(wordsOf(base.text, svc, lang), 3000)}` : ''}${old ? `\n\nThe text we have now; write a new one with another beginning and another question:\n${clip(old, 1500)}` : ''}`;
+  const { out, usd } = await call(client, sfCfg, POST_TOOL, content, 'safir.gpost', calm, RULES_ALL);
+  return { t: await keepTpl(secret, d, svc, v, out.text, lang === 'en' ? out.ru : ''), usd };
+}
+/** «Готовые посты»: write (again: anew), keep his own words, or keep the text of a post for all groups. */
+export async function grpTpl(secret, client, sf, { svc = '', v = '', text = '', again = false, pid = 0 }) {
+  const d = await load(secret);
+  if (!d) return { error: 'nosql' };
+  if (pid) {
+    const post = (d.posts || []).find((x) => x.id === pid), g = post && (d.groups || []).find((x) => x.id === post.gid);
+    if (!g) return { error: 'state' };
+    await keepTpl(secret, d, post.svc, tplVar(g), post.text, post.ru);
+    return { ok: true };
+  }
+  if (!['ru', 'calm', 'en', 'encalm'].includes(v) || !tplMay(svc, v)) return { error: 'state' };
+  if (nb(text)) { await keepTpl(secret, d, svc, v, text); return { ok: true }; }
+  if (d.st?.[tplKey(svc, v)] && !again) return { ok: true };
+  await makeTpl(secret, client, sf.cfg || {}, d, svc, v, { fresh: again });
+  return { ok: true };
+}
+
+/** The post of a group: the ready text with the link of the group. Only the very first time it is written. */
+async function writePost(secret, client, sfCfg, d, g, svc, { day = '' } = {}) {
+  const v = tplVar(g);
+  let t = d.st?.[tplKey(svc, v)], usd = 0;
+  if (!t?.t) ({ t, usd } = await makeTpl(secret, client, sfCfg, d, svc, v));
+  const row = { gid: g.id, svc, lang: g.lang, ...(day ? { day } : {}), text: wholePost(t.t, g, svc), ru: g.lang === 'en' ? nb(t.ru) : '', why: '', link: linkOf(svc, g.lang, g.label), shot: shotOf(svc, g.lang), cost: +usd.toFixed(5) };
   const r = await save(secret, { posts: [row] });
   return { ok: true, id: r?.posts?.[0], svc };
 }
@@ -584,11 +628,23 @@ Write a short private message (60–90 words) to the admin of this group from И
 }
 
 /** «Поправить»: his words → the text again (a post or a letter). */
-export async function grpFix(secret, client, sf, { pid, gid, ask }) {
+export async function grpFix(secret, client, sf, { pid, gid, ask, svc = '', v = '' }) {
   const wish = clip(ask, 600);
   if (!wish) return { error: 'ask' };
   const d = await load(secret);
   if (!d) return { error: 'nosql' };
+  if (svc) {
+    const t = d.st?.[tplKey(svc, v)], { lang, calm } = varOf(v), q = productOf(svc);
+    if (!t || !q) return { error: 'state' };
+    const { out } = await call(client, sf.cfg || {}, POST_TOOL, `Write in ${lang === 'en' ? 'English' : 'Russian'}.${calm ? CALM_TXT : ''}
+The service: ${q.en}. What it can do: ${q.facts}
+The text now:
+${t.t}
+
+Ильгиз asks to change it: «${wish}». Change only what he asks, keep the rest and the rules. Return the whole text.`, 'safir.fix', calm, RULES_ALL);
+    await keepTpl(secret, d, svc, v, out.text, lang === 'en' ? out.ru : '');
+    return { ok: true };
+  }
   const post = pid ? (d.posts || []).find((x) => x.id === pid && x.status === 'draft') : null;
   const g = (d.groups || []).find((x) => x.id === (post ? post.gid : gid));
   if (!g || (pid && !post)) return { error: 'state' };
@@ -606,15 +662,17 @@ ${old}
   return { ok: true };
 }
 /** «Перевод на русский» of a text he changed by hand. */
-export async function grpRu(secret, client, sf, pid) {
+export async function grpRu(secret, client, sf, pid, svc = '') {
   const d = await load(secret);
-  const post = (d?.posts || []).find((x) => x.id === pid);
+  const key = tplKey(svc, 'en'), tpl = svc ? d?.st?.[key] : null;
+  const post = tpl ? { text: tpl.t, lang: 'en' } : (d?.posts || []).find((x) => x.id === pid);
   if (!post || post.lang !== 'en') return { error: 'state' };
   const tool = { name: 'save_ru', description: 'Save the translation.', input_schema: { type: 'object', properties: { text: { type: 'string', description: 'the exact translation into Russian' } }, required: ['text'] } };
   const r = await askTool(client, { task: 'safir.fix', model: SONNET, max_tokens: 1500, system: 'Translate the post into Russian exactly, keep the paragraphs.', tools: [tool], messages: [{ role: 'user', content: post.text }] }, 'save_ru');
   logUsage('safir-gpost', SONNET, r.usage);
   const ru = nb(r.content.find((x) => x.type === 'tool_use')?.input?.text);
   if (!ru) return { error: 'model' };
+  if (tpl) await save(secret, { st: { [key]: { ...tpl, ru } } });
   if (post.status === 'draft') await save(secret, { pupd: [{ id: post.id, ru }] });
   return { ok: true, ru };
 }
@@ -689,8 +747,9 @@ export async function grpOwner(res, b, secret, client) {
   else if (b.act === 'grp_add') r = await grpAdd(secret, client, String(b.url || '').slice(0, 400));
   else if (b.act === 'grp_write') r = await grpWrite(secret, client, sf, { gid: Number(b.gid), svc: productOf(b.svc) ? b.svc : '', not: String(b.not || '') });
   else if (b.act === 'grp_letter') r = await grpLetter(secret, client, sf, Number(b.gid), { again: b.again === true });
-  else if (b.act === 'grp_fix') r = await grpFix(secret, client, sf, { pid: Number(b.pid) || 0, gid: Number(b.gid) || 0, ask: String(b.ask || '') });
-  else if (b.act === 'grp_ru') r = await grpRu(secret, client, sf, Number(b.pid));
+  else if (b.act === 'grp_fix') r = await grpFix(secret, client, sf, { pid: Number(b.pid) || 0, gid: Number(b.gid) || 0, ask: String(b.ask || ''), svc: productOf(b.svc) ? b.svc : '', v: String(b.v || '') });
+  else if (b.act === 'grp_tpl') r = await grpTpl(secret, client, sf, { svc: String(b.svc || ''), v: String(b.v || ''), text: String(b.text || '').slice(0, 5500), again: b.again === true, pid: Number(b.pid) || 0 });
+  else if (b.act === 'grp_ru') r = await grpRu(secret, client, sf, Number(b.pid), productOf(b.svc) ? b.svc : '');
   else return res.status(400).json({ error: 'act' });
   return res.status(r?.error ? 400 : 200).json(r);
 }

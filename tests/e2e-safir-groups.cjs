@@ -228,7 +228,7 @@ async function consent(pg) {
 
     // the admin, only when he wants
     await row('Halal Rotterdam').locator('.go').click(); await wait(200);
-    await pane('Написать про').click(); await wait(1600);
+    await pane('Пост про').click(); await wait(1600);
     check((await mq(`select letter from safir_groups where k = 'fb:halalrotterdam'`))[0].letter === '', 'no letter by itself');
     await pane('Спросить админа').click(); await wait(1500);
     check((await O.locator('.sfg-other .sfg-txt').innerText()).includes('May I share'), 'the letter when he asks');
@@ -276,9 +276,36 @@ async function consent(pg) {
     await pane('Скрыть группу').click(); await wait(800);
     check((await mq(`select status from safir_groups where k = 'tg:it_muslim'`))[0].status === 'no' && await O.locator('.sfg-cc').count() === 1, 'hidden, back to the countries');
 
+    // the ready posts: written once, copied, changed; the group gets them at once
+    await O.locator('.sfg-top button', { hasText: 'Готовые посты' }).click(); await wait(300);
+    const rd = (n) => O.locator('.sfg-rd', { hasText: n });
+    const lang = async (n) => { await O.locator('.sfg-chips button', { hasText: n }).click(); await wait(200); };
+    check(/Не написано бесплатных/.test(await O.locator('.sfg-in').innerText()), 'ready posts: says how many are missing');
+    await lang('Английский'); check(await rd('Время намаза').locator('.go', { hasText: 'Скопировать' }).count() === 1, 'the post he took for a group is kept here');
+    await shot(O, '12-ready-some');
+    await lang('Русский для России'); check(await O.locator('.sfg-rd', { hasText: 'Арабский' }).count() === 0, 'for Russia only free ones');
+    await O.locator('.sfg-chips button').first().click(); await wait(200);
+    await O.locator('.sfg-vote button', { hasText: 'Написать все' }).click(); await O.locator('.sfg-vote').waitFor({ state: 'detached', timeout: 60000 }); await wait(700);
+    const nT = async () => (await mq(`select count(*)::int n from jsonb_object_keys((select st from safir_grp_cfg)) k where k like 'tpl:%:ru'`))[0].n;
+    check(await nT() >= PRODUCTS.filter((p) => p.kind === 'free' && !p.off).length, 'all the free ones are written and none is lost');
+    await rd('Коран').locator('.go').click(); await wait(200);
+    check(/living-muslim\.app\/quran\?src=groups$/.test(await O.evaluate(() => navigator.clipboard.readText())), 'copied with the common mark');
+    await rd('Коран').locator('.nm').click(); await wait(200); await O.locator('.sfg-rd button', { hasText: 'Поправить' }).click(); await O.locator('.kt-fix button', { hasText: 'Править руками' }).click();
+    check(!(await O.locator('.sfg-own').inputValue()).includes('living-muslim.app'), 'by hand: the words without the link');
+    await O.locator('.sfg-own').fill('Салям! Мой готовый пост про Коран.'); await O.locator('.kt-fix button', { hasText: 'Сохранить' }).click(); await wait(900);
+    check((await O.locator('.sfg-rd .sfg-txt').innerText()).startsWith('Салям! Мой готовый'), 'his words are kept'); await shot(O, '13-ready-all');
+    await O.locator('.sfg-back').click(); await wait(200); await tile('Казахстан').click(); await wait(200); await row('Алматы').locator('.go').click(); await wait(300);
+    await O.locator('.sfg-pick button', { hasText: 'Коран' }).click(); await wait(1200); const alm = (await mq(`select label from safir_groups where k = 'tg:almaty_muslim'`))[0].label;
+    check((await txt()).startsWith('Салям! Мой готовый') && (await txt()).includes(`quran?src=${alm}`), 'the group gets it at once with its own link'); await shot(O, '14-from-ready');
+    // changed in the group → for all
+    await pane('Поправить').click(); await O.locator('.kt-fix button', { hasText: 'Править руками' }).click(); await O.locator('.sfg-own').fill((await O.locator('.sfg-own').inputValue()).replace('Мой готовый', 'Лучший')); await O.locator('.kt-fix button', { hasText: 'Сохранить' }).click(); await wait(800);
+    await pane('Сохранить его для всех групп').click(); await wait(900);
+    check((await mq(`select st->'tpl:quran:ru'->>'t' t from safir_grp_cfg`))[0].t === 'Салям! Лучший пост про Коран.' && await pane('Сохранить его для всех групп').count() === 0, 'his change is kept for all groups');
+    await O.locator('.sfg-back').click(); await wait(200);
+
     // settings: the products and the pauses
     await O.locator('.sfg-top button', { hasText: 'Настройки' }).click(); await wait(300);
-    check(await O.locator('.sfg-tbl .rw').count() === 26, '26 products');
+    check(await O.locator('.sfg-tbl .rw').count() === 27, '27 products');
     await shot(O, '11-settings');
     const sw = O.locator('.sfg-tbl .rw', { hasText: 'Закят' }).locator('.sfg-sw').first();
     await sw.click(); await wait(600);
@@ -293,6 +320,7 @@ async function consent(pg) {
     await O.locator('.sfg-back').click(); await O.locator('.sfg-top button', { hasText: 'Правила поиска' }).click(); await wait(300); check(await wide(O), 'phone, the rules'); await O.screenshot({ path: OUT + 'p4.png', fullPage: true }); await O.locator('.sfg-back').click();
     await O.locator('.sfg-top button', { hasText: 'Настройки' }).click(); await wait(300);
     check(await wide(O), 'phone, the settings: nothing sticks out'); await O.screenshot({ path: OUT + 'p3.png', fullPage: true });
+    await O.locator('.sfg-back').click(); await O.locator('.sfg-top button', { hasText: 'Готовые посты' }).click(); await wait(200); await rd('Коран').locator('.nm').click(); await wait(300); check(await wide(O), 'phone, the ready posts'); await O.screenshot({ path: OUT + 'p5.png', fullPage: true });
     await O.setViewportSize({ width: 1280, height: 900 }); await room(); await O.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await shot(O, 'd1'); await row('Expat').locator('.go').click(); await wait(300); await shot(O, 'd2');
 
