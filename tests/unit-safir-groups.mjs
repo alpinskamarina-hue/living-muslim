@@ -29,9 +29,9 @@ ok(/^tg-/.test(R.labelOf({ plat: 'tg', name: '☪️☪️', country: '', k: 'tg
 eq(R.linkOf('prayer', 'en', 'fb-x'), 'https://living-muslim.app/en/prayer?src=fb-x', 'en link');
 eq([R.linkOf('tasbih', 'ru', 'tg-x'), R.linkOf('safar', 'en', 'fb-x')], ['https://living-muslim.app/app/?go=tasbih&src=tg-x', 'https://living-muslim.app/app/?go=safar&lang=en&src=fb-x'], 'no own page: in the app');
 eq(R.PRODUCTS.filter((p) => p.kind === 'free' && (p.off || !p.path)).length, 0, 'every free service is offered');
-eq(R.priceLine('english', 'ru', PR.english, false), 'Сейчас бесплатно, потом 2,99 € в месяц.', 'price now');
+eq(R.priceLine('english', 'ru', PR.english, false), 'Сейчас бесплатно.', 'price now');
 eq(R.priceLine('english', 'ru', PR.english, true), 'Стоит 2,99 € в месяц.', 'price when on');
-eq(R.priceLine('umrah', 'en', PR.umrah, false), 'It is free now, later €10 once.', 'once');
+eq(R.priceLine('umrah', 'en', PR.umrah, false), 'It is free now.', 'once');
 eq(R.priceLine('prayer', 'ru', undefined), '', 'free: no line');
 
 // ---- the rules ----
@@ -216,7 +216,7 @@ eq(r.day, R.dayKey(Date.now() + 13 * 864e5), 'in the pause: the post waits for i
 // paid from the third post, with the price
 base.posts = [{ id: 1, gid: nl.id, svc: 'halal', status: 'done', done_at: new Date(Date.now() - 40 * D).toISOString(), clicks: 3, text: 'a' }, { id: 2, gid: nl.id, svc: 'prayer', status: 'done', done_at: new Date(Date.now() - 20 * D).toISOString(), clicks: 9, text: 'b' }];
 await S.grpWrite('s', client, {}, { gid: nl.id, svc: 'arabic' }); post = base.posts.find((x) => x.status === 'draft');
-ok(post.text.includes('It is free now, later €2.99 a month.'), 'the price is said');
+ok(post.text.includes('It is free now.') && !post.text.includes('€'), 'it is said to be free, without a price');
 // a free one that Сафир finds unfit may still be chosen by him, a paid one not
 { model = () => ({ text: 'Салям, Living Muslim', ru: '', why: 'w' }); base.groups.push({ id: 78, plat: 'fb', k: 'fb:q', name: 'q', url: 'u', status: 'in', ads: 'ok', country: 'NL', lang: 'en', fit: { no: ['tasbih', 'arabic'] }, label: 'fb-q' });
   ok((await S.grpWrite('s', client, {}, { gid: 78, svc: 'tasbih' })).ok && (await S.grpWrite('s', client, {}, { gid: 78, svc: 'arabic' })).error === 'stop', 'his own choice of a free one');

@@ -21,6 +21,7 @@ import { WordCard } from './Words';
 import { LogoLockup } from './Logo';
 import { ProPlans } from './Pro';
 import { LIMITS_ON, SOFT, usePlan } from '../plan';
+import { payMode } from '../svcStore';
 import { Advice } from './Plan';
 import { GiftPass } from './GiftPass';
 import { Garden } from './Garden';
@@ -315,8 +316,8 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         </button>
       )}
 
-      {/* 06.12.2026: while tariffs are off, only the owner (to check crypto payment) and people who paid see this row («Мой тариф»). */}
-      {(LIMITS_ON || plan.owner || (plan.founder && !cachedFounder()?.tier)) && (
+      {/* 06.12.2026: while tariffs are off, only the owner with ?store=pay (to check crypto payment) and people who paid see this row («Мой тариф»). */}
+      {(LIMITS_ON || (plan.owner && payMode()) || (plan.founder && !cachedFounder()?.tier)) && (
       <button type="button" className="pro-entry" onClick={() => go('pro')}>
         <span className="pro-badge">PRO</span>
         <span><b>Living Muslim Pro</b><small>{plan.owner ? _t("Ты владелец: всё открыто. Здесь можно проверить оплату криптой") : plan.founder && !cachedFounder()?.tier ? (plan.founderUntil ? _t("Мой тариф: Pro до {0}", plan.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long' })) : _t("Мой тариф: Pro навсегда")) : plan.gift ? _t("Pro в подарок на первый год") : plan.early ? _t("Ты в списке первых: Pro открыт") : plan.trial ? _t("Pro открыт ещё {0} {1}. Потом по 3", plan.daysLeft, plural(plan.daysLeft, _t("день"), _t("дня"), _t("дней"))) : _t("Сейчас бесплатный: по 3. Первый год Pro −37%")}</small></span>
@@ -358,9 +359,9 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
 
       <BadgeShelf state={state} update={update} onOpen={onGo ? () => onGo({ practice: 'videos' }) : undefined} />
 
-      <button type="button" className="pf-gift" onClick={() => go('gift')}>
+      {payMode() && <button type="button" className="pf-gift" onClick={() => go('gift')}>
         <b>€10</b><span>{_t("Подари пропуск на умру тому, кто не может оплатить")}</span><i aria-hidden="true">›</i>
-      </button>
+      </button>}
     </div>
   );
 }

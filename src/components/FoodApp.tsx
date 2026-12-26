@@ -20,6 +20,7 @@ import { DUAS, RULES, SUNNA, THIRD, fastingInfo, foodOf, ruleLabel, ruleStreak }
 import { ModeSetup } from './FoodPlan';
 import { PhotoEntry } from './FoodPhoto';
 import { PaySheet } from './Services';
+import { FreeNow } from './FreeNow';
 import { ShareBtn, svcUrl } from './SvcShare';
 import { foodSpec } from './SvcSpecs';
 import { SvcAbout } from './SvcAbout';
@@ -155,6 +156,7 @@ export function FoodApp({ state, update, today, onExit, onMentor, onBasket, page
         <>
           {top(_t("Питание"), `${_tj("Режим «{0}»", modeL)} · ${_tj("день {0}", dayN)}${w0 && w1 && w0[1] !== w1 ? ` · ${w1 - w0[1] > 0 ? '+' : '−'}${kg(Math.abs(w1 - w0[1]))} ${_t("кг")}` : ''}`, undefined,
             <button type="button" className="la-sk btn" onClick={() => setMore(true)} aria-label={_t("Ещё")}>☰</button>)}
+          <FreeNow />
           {acc === 'trial' && left !== undefined && left <= 1 && <div className="la-ban">{_tj("Бесплатные дни заканчиваются {0}. Записи и вес останутся с тобой.", left === 1 ? _t("завтра") : _t("сегодня"))} <button type="button" onClick={openPay}>{_t("Тарифы")}</button></div>}
           {acc === 'trial' && left !== undefined && left > 1 && <div className="la-ban soft">{_tj("План и фото без лимита бесплатно ещё {0} дня", left)}</div>}
           {locked && mode !== 'mera' && (

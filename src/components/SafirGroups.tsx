@@ -105,7 +105,7 @@ function Picker({ g, c, cur }: { g: GrpRow; c: Ctx; cur: string }) {
     if (!l.length) return null;
     const show = all === kind ? l : l.filter((x, i) => i < FEW[kind] || x.why === 'again');
     return (
-      <div className="sfg-pick"><small>{kind === 'free' ? 'Бесплатные' : `Платные${PAY_ON ? '' : ', сейчас 0 €'}`}</small>
+      <div className="sfg-pick"><small>{kind === 'free' ? 'Бесплатные' : `Платные${PAY_ON ? '' : ', сейчас бесплатно'}`}</small>
         <div>{show.map(({ p, why }) => {
           const was = why === 'again' ? done.find((x) => x.svc === p.id) : undefined;
           return <button key={p.id} type="button" className={was ? 'was' : ''} aria-pressed={p.id === cur} disabled={!!c.busy || !!was} title={was ? `Здесь уже был, снова можно с ${dm(Date.parse(was.done_at!) + (s.cfg.again ?? CFG_DEF.again) * DAY)}` : undefined} onClick={() => { if (p.id !== cur) void c.write(g, p.id); }}>{p.ic} {p.n}{was ? ` ✓ ${dm(was.done_at!)}` : ''}</button>;
@@ -446,7 +446,7 @@ function Products({ c }: { c: Ctx }) {
         {PRODUCTS.filter((p) => !k || p.kind === k).map((p) => { const on = adOn(s.cfg, p.id); const was = new Set(s.posts.filter((x) => x.status === 'done' && x.svc === p.id).map((x) => x.gid)).size; return (
           <div key={p.id} className={`rw${on ? '' : ' sfg-dim'}`}><div className="r" role="row">
             <span className="nm"><b>{p.ic} {p.n}</b></span>
-            <span data-l="Цена"><span className={`sfg-tag ${p.kind === 'free' ? 'ok' : 'ask'}`}>{p.kind === 'free' ? 'бесплатно' : priceLabel(META[p.id]?.price)}</span>{p.kind !== 'free' && !PAY_ON && <small>{FREE_NOW()}</small>}</span>
+            <span data-l="Цена"><span className={`sfg-tag ${p.kind === 'free' ? 'ok' : 'ask'}`}>{p.kind === 'free' ? 'бесплатно' : PAY_ON ? priceLabel(META[p.id]?.price) : FREE_NOW()}</span></span>
             <span data-l="Кому">{p.who}</span><span data-l="Где">{p.where}{!inSeason(p.id) && <small>сейчас не сезон</small>}</span>
             <span data-l="Страница">{p.path ? <a href={`https://living-muslim.app${p.path}`} target="_blank" rel="noopener noreferrer">{p.path}</a> : <small>своей нет, ведём на /services</small>}</span>
             <span data-l="Был в группах">{was}</span>

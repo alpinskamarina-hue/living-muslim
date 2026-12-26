@@ -1,6 +1,7 @@
 import { Zakat } from './Zakat';
 import { Ic } from './LIcon';
 import { GiftPassCard } from './GiftPass';
+import { payMode } from '../svcStore';
 import { GiftProCard, GiftPro, WhereRow, WhereToGive } from './SadaqaPay';
 import { useState } from 'react';
 import type { AppState, SadaqaDay, SadaqaState } from '../types';
@@ -166,7 +167,7 @@ export function Sadaqa({ state, update, today, onExit, startSub }: Props) {
 
             <MonthCal q={q} today={today} />
 
-            <GiftProCard onOpen={() => setSub('gift')} />
+            {payMode() && <GiftProCard onOpen={() => setSub('gift')} />}
             <WhereRow onOpen={() => setSub('where')} />
 
             <div className="h-card deed">

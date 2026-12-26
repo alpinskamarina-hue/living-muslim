@@ -13682,3 +13682,11 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
   .dsk-2.chat { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 }
 @media (max-width: 759px) { .hqx-tabs { overflow-x: auto; } .hqx-tabs button { white-space: nowrap; padding: 8px 6px; } }
+
+/* 26.12.2026: «Сейчас бесплатно» instead of prices (components/FreeNow.tsx) */
+.la-ban.free-now { justify-content: flex-start; flex-wrap: wrap; gap: 2px 8px; }
+.la-ban.free-now span { font-weight: 500; }
+.la-ban.free-now.full { display: block; padding: 12px 14px; }
+.la-ban.free-now.full b { display: block; font-size: 15px; margin-bottom: 2px; }
+.la-ban.free-now.full span { font-size: 13px; line-height: 1.4; }
+.um-dk .la-ban.free-now { background: rgba(63, 138, 75, .22); color: #9fd3a7; }

@@ -164,7 +164,7 @@ function Review({ j, reload, back }: { j: MuJob; reload: () => void; back: () =>
         <span className={`mu-pill p-${c}`}>{t}</span>
       </div>
       {ru?.sub && <p className="tiny">{ru.sub}</p>}
-      <p className="tiny">{faith ? 'Вера · бесплатно' : 'Навык · €1 (сейчас 0 €)'} · {ru?.lessons?.length || j.n} уроков · {minOf(j)} мин · потрачено {muUsd(j.cost)}{j.langs.includes('en') ? ' · RU + EN' : ''}</p>
+      <p className="tiny">{faith ? 'Вера · бесплатно' : 'Навык · сейчас бесплатно'} · {ru?.lessons?.length || j.n} уроков · {minOf(j)} мин · потрачено {muUsd(j.cost)}{j.langs.includes('en') ? ' · RU + EN' : ''}</p>
       {j.status === 'fail' && <p className="bs-warn">Остановился: {j.err}. <button type="button" className="link-btn" disabled={!!busy} onClick={() => act('retry')}>Продолжить</button></p>}
       {j.err === 'limit' && <p className="bs-warn">{j.step} <button type="button" className="link-btn" disabled={!!busy} onClick={() => act('allow')}>Разрешить ещё $5</button></p>}
       {(j.status === 'write' || j.status === 'media' || j.status === 'new') && <p className="tiny">Сейчас: {j.step} · {j.prog}%</p>}
