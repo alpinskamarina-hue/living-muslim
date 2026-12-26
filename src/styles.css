@@ -13882,3 +13882,48 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
 .sfc .own-list small b { display: block; font-size: 14.5px; color: var(--ink); } .sfc-never span { display: block; }
 .sfc-net { flex-direction: row; align-items: flex-start; gap: 11px; } .sfc-net > span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; overflow-wrap: anywhere; }
 @media (min-width: 821px) { .sfo.sfc { max-width: 620px; } }
+
+/* «Рост Никаха» in the Штаб (26.12.2026, components/NkGrow.tsx). Prefix .ngr- */
+.ngr-big { font: 800 22px/1.25 var(--f-body); color: var(--ink); overflow-wrap: anywhere; }
+.ngr-bar { display: block; height: 11px; border-radius: 6px; background: rgba(0, 0, 0, .1); overflow: hidden; } .ngr-bar b { display: block; height: 100%; border-radius: 6px; background: #1f6a43; }
+.dsk-card h3 .ngr-r { margin-left: auto; }
+.ngr-split { display: flex; border-radius: 8px; overflow: hidden; color: #fff; font: 700 12.5px var(--f-body); } .ngr-split span { flex: 1 1 0; padding: 6px 9px; white-space: nowrap; background: #9c4a24; } .ngr-split span + span { background: #0f5c57; }
+.ngr-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } .ngr-t th, .ngr-t td { padding: 9px 4px; border-top: 1px solid var(--line); text-align: right; font-weight: 700; }
+.ngr-t th:first-child { text-align: left; padding-left: 0; font-weight: 500; overflow-wrap: anywhere; } .ngr-t thead th { border: 0; padding-top: 0; font-weight: 500; font-size: 11.5px; color: var(--ink-2); }
+.ngr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ngr-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.ngr-steps li { background: rgba(0, 0, 0, .07); color: var(--ink-2); border-radius: 8px; padding: 7px 4px; text-align: center; font: 700 11.5px/1.25 var(--f-body); overflow-wrap: anywhere; } .ngr-steps li.ok { background: #e3f1e7; color: #1f6a3f; } .ngr-steps li.now { background: #13294b; color: #fff; }
+.ngr-dl { display: contents; }
+.ngr-form label { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; } .dsk-add.ngr-form label input, .ngr-form label textarea, .ngr-form select { width: 100%; box-sizing: border-box; font: 500 15px/1.4 var(--f-body); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 11px; padding: 9px 11px; min-width: 0; }
+.ngr-two { display: flex; gap: 8px; flex-wrap: wrap; } .ngr-two label { flex: 1 1 150px; }
+.ngr-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ngr-top > .dsk-btn { margin-left: auto; align-self: center; }
+.ngr-one + .ngr-one { border-top: 1px solid var(--line); } .ngr-one .dsk-prow { border-top: 0; } .ngr-one > .dsk-card { background: var(--surface-2); margin-bottom: 10px; }
+.ngr-st button { padding: 7px 10px; font-size: 12px; }
+.ngr-a { text-decoration: none; display: inline-flex; align-items: center; box-sizing: border-box; }
+.ngr-q { flex-wrap: wrap; } .ngr-q > span { flex: 1 1 200px; }
+.ngr-past summary { cursor: pointer; list-style: none; } .ngr-past[open] { padding-bottom: 8px; }
+.ngr-words { background: var(--surface-2); border-radius: 12px; padding: 8px 11px; display: flex; flex-direction: column; gap: 4px; } .ngr-words small { color: var(--ink-2); }
+.ngr-story { margin: 0; padding: 9px 12px; border: 1px dashed var(--line); border-radius: 12px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ngr-weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .ngr-weeks > div { display: flex; flex-direction: column; gap: 5px; } .ngr-weeks small { font-size: 11px; color: var(--ink-2); }
+.ngr-cols { display: flex; gap: 4px; align-items: flex-end; height: 86px; } .ngr-cols > span { flex: 0 1 26px; display: flex; flex-direction: column; align-items: center; } .ngr-cols em { font: 700 11.5px var(--f-body); }
+.ngr-cols i { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; } .ngr-cols i.f, .ngr-leg i.f { background: #9c4a24; } .ngr-cols i.m, .ngr-leg i.m { background: #0f5c57; }
+.dsk-card p.ngr-leg { font-size: 12px; color: var(--ink-2); } .ngr-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; } .ngr-leg i + i, .ngr-leg i.m { margin-left: 10px; }
+.ngr-back { align-self: flex-start; }
+
+/* The person's side of «Рост Никаха» (26.12.2026, components/NikahGrow.tsx). Prefix .nkm- */
+.nkm { display: flex; flex-direction: column; gap: 12px; }
+.nkm-c h2 { margin: 6px 0 8px; font-size: 23px; line-height: 1.2; overflow-wrap: anywhere; }
+.nkm-tag { font: 800 11px var(--f-body); font-style: normal; background: #e2ebf7; color: #244a7a; border-radius: 8px; padding: 4px 9px; }
+.nks-in p.nkm-at { font-size: 16px; font-weight: 700; color: var(--ink); } .nkm-at small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-top: 2px; }
+.nks-in p.nkm-about { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.nkm-c textarea, .nkm-story textarea { width: 100%; max-width: none; box-sizing: border-box; font: 500 16px/1.4 var(--f-body); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 5px 0 9px; }
+.nkm-c .nk-f { width: 100%; align-self: stretch; }
+.nkm-c a.nko-btn { box-sizing: border-box; text-decoration: none; }
+.nkm-q { border: 0; border-radius: 12px; padding: 10px 15px; font: 700 14px var(--f-body); cursor: pointer; align-self: flex-start; } .nkm-q:disabled { opacity: .5; }
+.nkm-end { display: flex; justify-content: center; gap: 18px; }
+.nkm-nums { display: flex; gap: 10px; margin: 12px 0; } .nkm-nums span { flex: 1; background: var(--green-soft); border-radius: 14px; padding: 11px; } .nkm-nums b { font-size: 26px; margin: 0; } .nkm-nums small { font-size: 12.5px; color: var(--ink-2); }
+.nks-in p.nkm-url { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.nkm-story { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .nkm-story .nk-f { width: 100%; } .nkm-story p { margin: 0; }
+.nkm-story blockquote { margin: 0; padding: 10px 13px; border-left: 3px solid #b8862c; background: rgba(184, 134, 44, .12); border-radius: 0 12px 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.nkm-b { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.nkm-v { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 9px; } .nkm-v p { margin: 0; font-size: 14px; }

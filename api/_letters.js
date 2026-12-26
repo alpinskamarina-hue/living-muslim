@@ -7,6 +7,7 @@
 //   • Every letter has «Писать реже» and «Отписаться» (/mail, no sign-in) and the one-click header of mail programs.
 import { brevoQuiet, esc } from './_founders.js';
 import { notify } from './_hakim.js';
+import { nkMailOff } from './_nkgrow.js';
 import { daysText } from './_tips.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -191,15 +192,17 @@ export async function lettersTest(jwt, body) {
  */
 export async function mailPage(req, res) {
   const q = req.query || {}, tok = /^[0-9a-f]{32}$/.test(q.k || '') ? q.k : '', en = q.l === 'en';
-  const act = ['stop', 'fri', 'month'].includes(q.a) ? q.a : 'stop';
+  const act = ['stop', 'fri', 'month', 'nk', 'meet'].includes(q.a) ? q.a : 'stop';
   let done = false, fail = false;
   if (req.method === 'POST' && tok) {
-    try { done = tok === '0'.repeat(32) || Boolean(await rpc('lm_mail_click', { p_tok: tok, p_act: act })); fail = !done; } catch { fail = true; }
+    try { done = tok === '0'.repeat(32) || Boolean(await (act === 'nk' || act === 'meet' ? nkMailOff(tok) : rpc('lm_mail_click', { p_tok: tok, p_act: act }))); fail = !done; } catch { fail = true; }
   }
   const T = {
     stop: en ? ['Unsubscribe?', 'No more letters with reminders and news. Sign-in codes and receipts will still come.', 'Unsubscribe', 'Done, no more letters', 'Your path in the app stays as it is.'] : ['Отписаться от писем?', 'Больше не будет писем с напоминаниями и новостями. Коды входа и чеки приходить будут.', 'Отписаться', 'Готово, больше не пишем', 'Твой путь в приложении на месте.'],
     fri: en ? ['Only on Fridays?', 'We will not write when you are away, only the Friday letter once a week.', 'Only on Fridays', 'Done, only on Fridays', 'You can change it in the app: Profile → Settings → Reminders.'] : ['Писать только по пятницам?', 'Не будем писать, если тебя давно нет. Останется одно письмо в неделю.', 'Только по пятницам', 'Готово, только по пятницам', 'Изменить можно в приложении: Профиль → Настройки → Напоминания.'],
     month: en ? ['Once a month?', 'Instead of every Friday, one letter at the start of the month.', 'Once a month', 'Done, once a month', 'You can change it in the app: Profile → Settings → Reminders.'] : ['Писать раз в месяц?', 'Вместо каждой пятницы одно письмо в начале месяца.', 'Раз в месяц', 'Готово, раз в месяц', 'Изменить можно в приложении: Профиль → Настройки → Напоминания.'],
+    nk: en ? ['Turn off letters about interest?', 'We will no longer write when someone is interested in your profile. You will see it in the app.', 'Turn off', 'Done, no more such letters', 'You will see new interest in the app, in Nikah.'] : ['Отключить письма об интересе?', 'Больше не будем писать, когда твоя анкета кого-то заинтересовала. Это будет видно в приложении.', 'Отключить', 'Готово, таких писем больше не будет', 'Новый интерес увидишь в приложении, в разделе «Никах».'],
+    meet: en ? ['Cancel your sign-up?', 'We will not send reminders of this meeting.', 'Cancel my sign-up', 'Done, your sign-up is cancelled', 'You can sign up again on the meeting page.'] : ['Отменить запись на встречу?', 'Напоминаний об этой встрече больше не будет.', 'Отменить запись', 'Готово, запись отменена', 'Записаться снова можно на странице встречи.'],
   }[act];
   const err = en ? ['It did not work', 'The link is old or there is no connection. Write to hello@living-muslim.app and we will do it by hand.'] : ['Не получилось', 'Ссылка устарела или нет связи. Напиши на hello@living-muslim.app, и мы сделаем это вручную.'];
   const [h, t] = !tok || fail ? err : done ? [T[3], T[4]] : [T[0], T[1]];

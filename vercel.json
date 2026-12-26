@@ -122,8 +122,24 @@
       "destination": "/api/hit?svc=page&s=nikah&k=wali"
     },
     {
+      "source": "/nikah/m/:code([a-z0-9]{6,12})",
+      "destination": "/api/hit?svc=page&s=nikah&k=m&c=:code"
+    },
+    {
+      "source": "/nikah/p/:code([a-z0-9]{6,12})",
+      "destination": "/api/hit?svc=page&s=nikah&k=p"
+    },
+    {
       "source": "/nikah/a/:code([a-z0-9]{6,12})",
       "destination": "/api/hit?svc=page&s=nikah&k=a&c=:code"
+    },
+    {
+      "source": "/en/nikah/m/:code([a-z0-9]{6,12})",
+      "destination": "/api/hit?svc=page&s=nikah&k=m&c=:code&en=1"
+    },
+    {
+      "source": "/en/nikah/p/:code([a-z0-9]{6,12})",
+      "destination": "/api/hit?svc=page&s=nikah&k=p&en=1"
     },
     {
       "source": "/en/nikah/a/:code([a-z0-9]{6,12})",

@@ -61,7 +61,7 @@ export function useHere(on: boolean, sec: string): HereAll | null {
   return all;
 }
 
-const SEC: Record<string, string> = { day: 'Мой день', safir: 'Соцсети', nikah: 'Никах', chat: 'чат с тобой', ideas: 'Идеи', stats: 'Аналитика', log: 'Мой журнал', set: 'Настройки' };
+const SEC: Record<string, string> = { day: 'Мой день', safir: 'Соцсети', nikah: 'Никах', grow: 'Рост Никаха', chat: 'чат с тобой', ideas: 'Идеи', stats: 'Аналитика', log: 'Мой журнал', set: 'Настройки' };
 export const secName = (h?: Here | null) => (h?.st === 'on' && h.sec && SEC[h.sec]) || '';
 
 /** «последний раз в 14:20», «последний раз вчера в 14:20», «последний раз 12 дек.». */

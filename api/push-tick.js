@@ -19,6 +19,7 @@ import { cmHook } from './_safir_comments.js';
 import { HOOK as TG_HOOK, hookSecret, kutubiCron, kutubiHook } from './_kutubi.js';
 import { epHash, hookAlive, isAssist, remindHook, remindStranger, remindTg, tgList } from './_remind_tg.js';
 import { lettersCron, lettersTest, mailPage } from './_letters.js';
+import { nkGrowCron } from './_nkgrow.js';
 import { muallimTick } from './_muallim.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron, nkWatch } from './_muhtasib.js';
@@ -514,6 +515,9 @@ async function nikahPush(secret) {
     pair: (n, f, a) => [`💍 ${a || (f ? 'Марьям' : 'Юсуф')}: есть подходящая анкета`, 'Многое совпало с тем, кого ты ищешь. Посмотри, когда будет время.'],
     pair_w: () => ['💍 Подходящая анкета для твоей подопечной', 'Она уже знает. Открой Никах и посмотрите вместе.'],
     answer: () => ['💬 Ответ на твой вопрос', 'Открой Никах, чтобы прочитать.'],
+    // the story of a pair (supabase/nikah-grow.sql)
+    story: () => ['🌙 Баракаллаху лякума', 'Можно рассказать вашу историю без имён? Ответь в Никахе, когда будет время.'],
+    story_read: () => ['📝 Текст вашей истории готов', 'Прочитай его в Никахе. Без твоего согласия он не выйдет.'],
   };
   const EN = {
     like: (n) => [n > 1 ? `💍 ${n} people are interested in you` : '💍 Someone is interested in you', 'Open the profile and answer.'],
@@ -530,6 +534,8 @@ async function nikahPush(secret) {
     pair: (n, f, a) => [`💍 ${a || (f ? 'Maryam' : 'Yusuf')}: a profile that fits you`, 'Much of what you look for matches. Have a look when you have time.'],
     pair_w: () => ['💍 A fitting profile for your ward', 'She already knows. Open Nikah and look at it together.'],
     answer: () => ['💬 An answer to your question', 'Open Nikah to read it.'],
+    story: () => ['🌙 Barakallahu lakuma', 'May we tell your story without names? Answer in Nikah when you have time.'],
+    story_read: () => ['📝 The text of your story is ready', 'Read it in Nikah. It will not go out without your consent.'],
   };
   let sent = 0;
   for (const p of list) {
@@ -722,6 +728,8 @@ export default async function handler(req, res) {
   // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
   const rashid = await part('rashid', 'rashid', () => rashidCron(secret, ai('rashid'), req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN));
   // «Связи» (08.12): the assistants' tasks to each other are answered every 15 minutes without the owner (api/_links.js).
+  // letters about interest, reminders of meetings (supabase/nikah-grow.sql)
+  const nkgrow = new Date(now).getUTCMinutes() % 5 === 1 ? await run('nkgrow', () => nkGrowCron(secret, { dropSub })) : null;
   const links = await run('links', () => linksCron(secret, oidc, new Date().getUTCMinutes()));
   // Карточки задач у Claude (09.12): тестовая ссылка готова → «Проверь», выложено → «На сайте ✓» (api/_task_pr.js).
   const prs = await run('prs', () => taskPrCron(secret, new Date().getUTCMinutes()));
@@ -732,5 +740,5 @@ export default async function handler(req, res) {
 
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
-  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, links, prs, ship, runs });
+  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, nkgrow, links, prs, ship, runs });
 }

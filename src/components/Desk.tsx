@@ -352,7 +352,7 @@ export function MemberDesk({ email }: { email: string }) {
   const [s, setS] = useState<SafirState | null>(() => hqPeek<SafirState>('safir'));
   const [refTo, setRef] = useState<DeskRef | null>(null);
   const loadLog = () => {
-    teamJournal(500).then((x) => setLog((x ?? []).filter((r) => r.actor === email && ['safir', 'nikah', 'desk'].includes(r.kind)))).catch(() => setLog([]));
+    teamJournal(500).then((x) => setLog((x ?? []).filter((r) => r.actor === email && ['safir', 'nikah', 'nkgrow', 'desk'].includes(r.kind)))).catch(() => setLog([]));
     hqLoad('safir', () => safirLoad(14), true).then(setS).catch(() => {});
   };
   useEffect(loadLog, [email]); // eslint-disable-line react-hooks/exhaustive-deps
