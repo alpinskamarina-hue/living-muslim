@@ -1,6 +1,7 @@
 // «Сафир · соцсети» (08.12.2026, mockup /mnt/project-files/safir approved): data of «Штаб» → Сафир
 // (supabase/safir.sql) and his server actions (api/ask.js op 'safir' → api/_safir.js).
 // Plan of the week → «Утвердить» (free) → script + storyboard (cents) → «Снимать» (paid video) → «Опубликовать».
+import type { CmCfg, CmRow } from './safirComments.js';
 import { accessToken } from './auth';
 import { loadShots } from './safirScenes';
 import { TH_MAX, thLen, thText } from './safirThreads.js';
@@ -207,6 +208,8 @@ export interface SfCfg {
   ideas?: SfIdea[];
   /** «Сценарист» (14.12.2026): Opus calls a day (ideas, script, a change), 20 by default. */
   wr_limit?: number;
+  /** «Комментарии» (26.12.2026): who answers, the spam, the pushes; defaults in src/safirComments.js. */
+  cm?: Partial<CmCfg>;
   /** «Бренд» (14.12.2026): the logo in a corner of every reel and the end card of 2 s. */
   brand?: { logo?: 'tr' | 'tl' | 'off'; end?: boolean; end_t?: string };
 }
@@ -245,6 +248,10 @@ export const safirStats = (days = 180): Promise<SfStats | null> => rpc<SfStats |
   const s = await rpc<SafirState | null>('lm_safir_state', { p_days: 60 });
   return s && { items: s.items.filter((x) => x.status === 'out'), clicks: Object.entries(s.by || {}).map(([u, n]) => ({ u, r: '', n })), an: s.st?.an || null, short: true };
 });
+/** «Комментарии» (supabase/safir-comments.sql, api/_safir_comments.js). */
+export interface CmState { rows: CmRow[]; st: { cm?: { at?: string; net?: Partial<Record<SfPlat, { at?: string; need?: boolean; err?: string; blind?: number }>> } | null; tg?: { ok: boolean; at?: string; chat?: number; title?: string; admin?: boolean } | null } }
+export const cmList = () => rpc<CmState | null>('lm_safir_cm_list');
+export const cmCount = () => rpc<number | null>('lm_safir_cm_n');
 /** The acts of «Пишу сам» (api/_safir_own.js); a person of the team signs with the name from «Штаб». */
 export const ownOp = <T = Record<string, unknown>>(body: Record<string, unknown>) => safirOp<T>({ ...body, by: teamName() });
 export const safirAct = (id: number | null, act: 'plan_ok' | 'go' | 'skip' | 'back', at?: string | null) => rpc<{ r: string; n?: number }>('lm_safir_act', { p_id: id, p_act: act, p_at: at ?? null });
