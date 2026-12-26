@@ -33,7 +33,7 @@ const ROWS: [string, (d: NkData, g: 'm' | 'f') => string][] = [
   ['Ищет', (d, g) => [d.wAgeFrom || d.wAgeTo ? `${d.wAgeFrom || '…'}–${d.wAgeTo || '…'} лет` : '', show('wDist', d.wDist, g), show('wValues', d.wValues, g)].filter(Boolean).join(', ')],
 ];
 const WALI: Record<string, [string, string]> = { self: ['g', 'Решает сама, без вали: так выбрала она'], none: ['y', 'Вали ещё не выбран'], ok: ['g', 'Вали подтвердил'], wait: ['y', 'Вали приглашён, ещё не подтвердил'] };
-const HELP: Record<string, string> = { fix: 'о правке', wali: 'о вали', nowali: 'о вали', place: 'о городе', answer: 'об ответе', room: 'о тишине в знакомстве' };
+const HELP: Record<string, string> = { fix: 'о правке', wali: 'о вали', nowali: 'о вали', place: 'о городе', answer: 'об ответе', room: 'о тишине в знакомстве', age: 'о проверке возраста' };
 
 /** One open profile. */
 export function NkProfile({ no, onBack, onChange, ask }: { no: number; onBack: () => void; onChange?: () => void } & NkAsk) {

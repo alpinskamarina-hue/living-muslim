@@ -50,6 +50,8 @@ import { hqLoad, hqOn, hqPeek, hqSeed, hqSnapGet, hqSnapPut } from '../hqCache';
 import { HqRuns, claudeStep, serverRuns } from './HqRuns';
 import type { OfficeProps } from './HqOffice';
 import type { ComponentProps } from 'react';
+import { AgeCase, ageMine } from './NkAge';
+import { nkAgeList, type NkAgeData } from '../nkDesk';
 import { HandsApplyCard, SafirAutoOut } from './HandsCards';
 import { HakimRuns, RunIncActs } from './TeamRuns';
 import { LinkIdleCard } from './TeamLinks';
@@ -91,22 +93,22 @@ const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 
 
 type View = 'inbox' | 'team' | 'ask' | 'manual' | 'mine';
 interface Data {
-  hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null;
+  hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null; age: NkAgeData | null;
   manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, kh: null, pz: null, hands: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, kh: null, pz: null, hands: null, age: null, manual: {}, at: 0 };
 
 type Part = Partial<Omit<Data, 'at'>>;
 type Key = keyof Part;
 const LOADERS: { [K in Key]-?: () => Promise<Part[K] | null | undefined> } = {
   hakim: hakimLoad, rashid: () => rashidLoad(8), katiba: katibaLoad, blog: loadBlog, kh: khLoad, safir: () => safirLoad(14), khabar: () => khabarLoad(7), pz: pauseLoad,
   fb: () => fbAdmin(30), amin: () => aminLoad(7), khazin: khazinLoad, bashir: () => bashirLoad(7), kutubi: () => kutubiLoad(60), muallim: muallimLoad, mh: () => mhLoad(7),
-  desk: deskInbox, uposts: upostQueue, soc: socQueue, hands: () => handsLoad(7), manual: manualCounts,
+  desk: deskInbox, uposts: upostQueue, soc: socQueue, hands: () => handsLoad(7), age: nkAgeList, manual: manualCounts,
 };
 /** What belongs to a room: only this is refreshed after a change in it (23.12.2026), not the whole team. */
 const PARTS: Record<AgentId, Key[]> = {
   hakim: ['hakim'], katiba: ['katiba', 'blog', 'uposts'], fb: ['fb'], amin: ['amin'], khazin: ['khazin'], khabar: ['khabar'], bashir: ['bashir'], safir: ['safir'],
-  kutubi: ['kutubi'], muallim: ['muallim'], rashid: ['rashid'], muhtasib: ['mh', 'uposts', 'soc', 'manual'], khadija: ['kh'],
+  kutubi: ['kutubi'], muallim: ['muallim'], rashid: ['rashid'], muhtasib: ['mh', 'uposts', 'soc', 'manual', 'age'], khadija: ['kh'],
 };
 
 /** Parts of the data, at most six requests at a time (thirty at once made each of them wait 4–9 s); `keys` go in order.
@@ -193,6 +195,8 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   // Мухтасиб (модератор): complaints, nikah profiles, guides, halal signs, «Не согласен» of people; the urgent first.
   for (const c of muhtasibCards(d.mh, reload)) out.push({ key: c.key, agent: 'muhtasib', tag: c.tag, rank: c.rank, node: c.node });
   // Посты людей «для всех» и посты с жалобами: Марьям Катиба ведёт главный круг, ей и решать вместе с владельцем.
+  // Никах 18+: calls with brothers and what the team found out on a call with a sister.
+  for (const x of ageMine(d.age)) out.push({ key: `age${x.no}`, agent: 'muhtasib', tag: ['возраст 18+', 'look'], rank: 2, node: <AgeCase x={x} owner onDone={reload} /> });
   for (const c of upostCards(d.uposts, reload)) out.push({ key: c.key, agent: 'katiba', tag: c.tag, rank: c.rank, node: c.node });
   // Комментарии, в которых Мухтасиб не уверен, и комментарии с жалобами.
   for (const c of socCards(d.soc, reload)) out.push({ key: c.key, agent: 'muhtasib', tag: c.tag, rank: c.rank, node: c.node });

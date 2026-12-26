@@ -18,6 +18,7 @@ import { aiClient } from './_aicost.js';
 import { handsOwner } from './_hands.js';
 import { talk, TALK_TURNS_DAY } from './_talk.js';
 import { nkSelfie } from './_nkselfie.js';
+import { nkAge } from './_nkage.js';
 import { foodplan } from './_foodplan.js';
 import { coach } from './_coach.js';
 import { modelsOwner, setOidc, TASKS } from './_models.js';
@@ -530,6 +531,13 @@ export default async function handler(req, res) {
   if (b.op === 'nkselfie') {
     if (!(await rlTake('nk_selfie', user.id, 5))) return res.status(429).json({ error: 'limit', limit: 5 });
     return nkSelfie(res, b, AI.mentor, process.env.PUSH_SECRET, (fn, args) => rpc(fn, args));
+  }
+  // Никах «Только 18+» (api/_nkage.js): a live selfie, 8 a day; after that a person of the team checks. Nothing is stored.
+  if (b.op === 'nkage') {
+    const owner = b.try ? (await rpc('lm_is_admin', {}, token)).body === true : false;
+    const limited = !(await rlTake(b.try ? 'nk_age_try' : 'nk_age', user.id, b.try ? 40 : 8));
+    if (b.try && limited) return res.status(429).json({ error: 'limit' });
+    return nkAge(res, b, AI.mentor, process.env.PUSH_SECRET, (fn, args) => rpc(fn, args).then((r) => r.body), { owner, limited });
   }
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {
