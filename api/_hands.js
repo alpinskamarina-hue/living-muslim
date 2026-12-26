@@ -49,7 +49,7 @@ export const HANDS = {
     { name: 'safir_post_move', risk: 'auto', ru: 'Перенести время', d: 'Перенести время поста, который ещё не вышел.', p: { id, at: str('новое время ISO, например 2026-12-21T09:30:00+01:00') }, req: ['id', 'at'] },
     { name: 'safir_post_skip', risk: 'auto', ru: 'Снять из плана (в «Пропущено»)', d: 'Снять пост из плана, если он устарел или повторяет другой. Он не удаляется, переходит в «Пропущено».', p: { id, why: str('почему, одной фразой') }, req: ['id', 'why'] },
     { name: 'safir_post_add', risk: 'auto', ru: 'Добавить пост в план', d: 'Добавить в план новый пост: ты сам напишешь его по пожеланию. kind: tg (пост в канал), ig (картинка), reel (ролик).', p: { at: str('время ISO'), kind: { type: 'string', enum: ['tg', 'ig', 'reel'] }, wish: str('о чём пост и что важно') }, req: ['at', 'kind', 'wish'] },
-    { name: 'safir_out_fix', risk: 'wait', ru: 'Правка вышедшего поста (Telegram, YouTube, Instagram, Facebook)', d: 'Предложить правку поста, который УЖЕ ВЫШЕЛ (status out) в одной сети. Сам не меняется: Ильгиз увидит «было / стало» и нажмёт «Применить».', p: { id, net: { type: 'string', enum: OUT_NETS }, text: str('новый полный текст (для YouTube описание)'), title: str('для YouTube: новый заголовок'), why: str('что исправил и зачем') }, req: ['id', 'net', 'text', 'why'] },
+    { name: 'safir_out_fix', risk: 'wait', ru: 'Правка вышедшего поста (Telegram, YouTube, Instagram, Facebook, Threads)', d: 'Предложить правку поста, который УЖЕ ВЫШЕЛ (status out) в одной сети. Сам не меняется: Ильгиз увидит «было / стало» и нажмёт «Применить».', p: { id, net: { type: 'string', enum: OUT_NETS }, text: str('новый полный текст (для YouTube описание)'), title: str('для YouTube: новый заголовок'), why: str('что исправил и зачем') }, req: ['id', 'net', 'text', 'why'] },
     { name: 'task_note', risk: 'auto', ru: 'Дописать замечание к задаче', d: 'Дописать своё замечание к уже открытой задаче доски по её id (например, замечания к постам в задачу Сафира). Задачу не меняет и не закрывает: Claude видит замечания на ближайшем разборе (07:37, 13:07, 18:07 Амстердам).', p: { task: str('id задачи'), t: str('замечание по пунктам, коротко и по делу') }, req: ['task', 't'] },
   ],
   rashid: [
@@ -171,7 +171,7 @@ async function runTool(ctx, name, inp) {
       if (!d) return { out: { error: 'нет поста с таким id' } };
       if (!d.pub?.[inp.net]?.id) return { out: { error: `пост не выходил в ${NET_NAME[inp.net] || inp.net}` } };
       const s = d.script || {};
-      const before = inp.net === 'yt' ? `${s.net?.yt?.title || s.title || d.topic}\n\n${s.net?.yt?.desc || s.caption || ''}` : inp.net === 'tg' && d.kind !== 'reel' ? String(s.text || '') : inp.net === 'fb' ? String(s.net?.fb?.text || s.text || s.caption || '') : String(s.caption || '');
+      const before = inp.net === 'yt' ? `${s.net?.yt?.title || s.title || d.topic}\n\n${s.net?.yt?.desc || s.caption || ''}` : inp.net === 'tg' && d.kind !== 'reel' ? String(s.text || '') : inp.net === 'fb' || inp.net === 'th' ? String(s.net?.[inp.net]?.text || s.text || s.caption || '') : String(s.caption || '');
       const title = `Правка вышедшего «${clip(d.topic, 70)}» в ${NET_NAME[inp.net]}: ${clip(inp.why, 140)}`;
       // «Доверие» (шаг 2, 20.12.2026): a small typo fix in Telegram is applied at once, with «Откатить» 24 hours
       if (inp.net === 'tg' && trustOn(ctx.cfg, 'safir_typo') && smallFix(before, inp.text)) {

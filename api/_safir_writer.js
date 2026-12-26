@@ -7,7 +7,7 @@
 //      caption and hashtags, how the rules are kept. Kept as version 1.
 //   3. wr_fix: he asks in words («сильнее крючок», «для сестёр»), a new version comes with a short answer what changed.
 //   4. wr_send: the version goes to a day and hour of «Неделя» as an item of Сафир (status script): the frames are drawn
-//      from the storyboard, the text is not rewritten (only the Facebook text is fitted). Then as always: «Снимать»,
+//      from the storyboard, the text is not rewritten (only the Facebook and Threads texts are fitted). Then as always: «Снимать»,
 //      «Опубликовать».
 // Learns from his 👍/👎, his asks and how the sent ones did (views, likes). Limit: cfg.wr_limit Opus calls a day (20).
 // Data: supabase/safir-writer.sql. Owner: op 'safir' act 'wr_*' (api/_safir.js → wrOwner).
@@ -17,7 +17,7 @@ import { SCREEN_IDS, screensText, screenTool, labelOf } from './_safir_scenes.js
 import { logUsage } from './_route.js';
 import { askTool } from './_tool.js';
 
-const { screenPic, screenOf, fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST } = _wr;
+const { screenPic, screenOf, fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFits, LINKS, LINK_SET, clip, mondayOf, IMG_COST } = _wr;
 export const OPUS = 'claude-opus-5-5';
 const DAY = 86400000;
 export const WR_LIMIT = 20;
@@ -236,7 +236,7 @@ async function ask(client, cfg, taste, tool, content, maxTokens) {
 
 function brief(row, ctx = '') {
   const kind = row.kind;
-  return `Format: ${kind === 'reel' || kind === 'reel30' ? `a vertical reel of ${durOf(kind)} seconds for Instagram Reels, YouTube Shorts and Facebook` : kind === 'ig' ? 'an Instagram carousel' : 'a post of the Telegram channel (also Facebook)'}.
+  return `Format: ${kind === 'reel' || kind === 'reel30' ? `a vertical reel of ${durOf(kind)} seconds for Instagram Reels, YouTube Shorts and Facebook` : kind === 'ig' ? 'an Instagram carousel' : 'a post of the Telegram channel (also Facebook and Threads)'}.
 Topic: ${row.topic ? `«${clip(row.topic, 600)}»` : 'none: surprise him, pick what will touch people this week'}.
 For whom: ${WHO[row.who] || WHO.all}.
 The feeling it must leave: ${FEEL[row.feel] || 'pick the strongest one for the topic'}.
@@ -368,11 +368,11 @@ export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [
   const ver = row?.vers?.[v != null ? Number(v) : row?.cur];
   if (!ver?.s) return { error: 'none' };
   const s = withShot(row.kind, ver.s, clip(shot, 40));
-  const ok = row.kind === 'ig' ? ['ig'] : row.kind === 'tg' ? ['tg', 'fb'] : ['ig', 'yt', 'fb', 'tg'];
+  const ok = row.kind === 'ig' ? ['ig', 'th'] : row.kind === 'tg' ? ['tg', 'fb', 'th'] : ['ig', 'yt', 'fb', 'th', 'tg'];
   let pl = [...new Set((Array.isArray(plats) ? plats : []).filter((p) => ok.includes(p)))];
   if (!pl.length) return { error: 'plats' };
   if (pl.includes('ig') && !data.tok?.ig?.token) pl = pl.filter((p) => p !== 'ig');
-  if (pl.includes('fb') && !data.tok?.fb?.token) pl = pl.filter((p) => p !== 'fb');
+  pl = pl.filter((p) => (p !== 'fb' && p !== 'th') || data.tok?.[p]?.token);
   if (!pl.length) return { error: 'noig' };
   const item = itemOf(row, s, { at: t, plats: pl, cfg });
   const ins = await srv(secret, { add: [item] });
@@ -410,7 +410,7 @@ export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [
     // an ayah not in our base, a drawing that failed: the item stays, he sees the error on it
     await upd(secret, iid, { err: String(e?.message || e).slice(0, 200) }).catch(() => {});
   }
-  if (pl.includes('fb') && client) await netFit(secret, client, cfg, d, 'fb').catch(() => {});
+  if (client) await netFits(secret, client, cfg, d);
   await wrRpc.srv(secret, row.id, { item_id: iid, status: 'sent' });
   return { ok: true, item: iid, at: d.at, plats: pl };
 }
