@@ -122,7 +122,7 @@ const VID = '/tmp/own-test.webm'; // Chromium of the tests has no H.264
     await btn('Дальше: когда').click(); await wait(300); await btn('Сейчас').click(); await shot('7-now', true); await btn('Опубликовать').click(); await wait(1200);
     x = (await q(`select * from safir_items where topic = 'Мой первый рилс'`))[0];
     ok(x?.status === 'sched' && x.kind === 'reel' && x.plats.length === 5 && x.script.story.join() === 'ig,fb' && x.media.len === 6 && /own-/.test(x.media.cover), 'the reel is on its way with two stories');
-    await pg.locator('.sf-room button', { hasText: 'Список' }).click(); await wait(400); ok((await pg.locator('.sfp-ch.st', { hasNotText: '✓' }).count()) > 0, 'the chip «+ сторис» in the week'); await shot('8-week', true);
+    await pg.locator('.sf-room button', { hasText: 'Список' }).click(); await wait(300); await pg.locator('.sf-room button', { hasText: /^Все/ }).first().click(); await wait(300); ok((await pg.locator('.sfp-ch.st', { hasNotText: '✓' }).count()) > 0, 'the chip «+ сторис» in the week'); await shot('8-week', true);
 
     // ----- the statistics -----
     await open('Статистика'); await wait(600);
