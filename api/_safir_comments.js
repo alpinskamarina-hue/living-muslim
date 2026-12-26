@@ -51,15 +51,19 @@ async function readIg(tok, items) {
   const t = tok.ig, me = low(t.name);
   const F = 'id,text,username,timestamp,hidden';
   const j = await igCall(`/${t.user || 'me'}/media`, { fields: `id,caption,permalink,timestamp,media_type,media_url,thumbnail_url,comments_count,comments.limit(50){${F},replies.limit(50){${F}}}`, limit: '25', access_token: t.token }, 'GET', t.fb ? FB : IG);
-  const rows = []; let blind = 0;
+  // without the right Instagram stays silent instead of an error, so an empty list proves nothing: ask what the key may do
+  const may = t.fb ? await igCall('/me/permissions', { access_token: t.token, limit: '200' }, 'GET', FB).then((x) => (x.data || []).filter((p) => p.status === 'granted').map((p) => p.permission)).catch(() => null) : null;
+  if (may?.length && !may.includes('instagram_manage_comments')) throw new Error('instagram: no permission instagram_manage_comments');
+  const rows = []; let blind = 0, saw = Boolean(may?.length);
   const one = (c) => ({ id: c.id, text: c.text, author: c.username, at: c.timestamp, hidden: c.hidden });
   for (const m of j.data || []) {
     if (!fresh(m.timestamp, 40)) continue;
     const base = { net: 'ig', post: String(m.id), url: m.permalink || '', img: (m.media_type === 'VIDEO' ? m.thumbnail_url : m.media_url) || '', post_at: iso(m.timestamp), ...titleOf(items, 'ig', m.id, m.caption) };
     if (Number(m.comments_count) > 0 && !m.comments?.data?.length) blind += Number(m.comments_count);
+    if (m.comments?.data?.length) saw = true;
     for (const c of m.comments?.data || []) rows.push(...threadRows(one(c), (c.replies?.data || []).map(one), (x) => low(x.author) === me, base));
   }
-  return { rows, blind };
+  return { rows, blind, saw };
 }
 async function readFb(tok, items, hourly) {
   const t = tok.fb;
@@ -82,6 +86,8 @@ async function readFb(tok, items, hourly) {
 }
 async function readTh(tok, items, hourly) {
   const t = tok.th, me = low(t.name);
+  // the rights for comments came on 26.12.2026: an older «Подключить» did not ask for them (cm is set in safirCallback)
+  if (!t.cm) throw new Error('threads: no permission threads_read_replies');
   const j = await thCall(`/${t.user || 'me'}/threads`, { fields: 'id,text,permalink,timestamp', limit: '25', access_token: t.token });
   const rows = [];
   for (const p of (j.data || []).filter((x) => fresh(x.timestamp, hourly ? DAYS : 2))) {
@@ -141,7 +147,7 @@ export async function cmRead(secret, data, items, hourly, now = new Date().toISO
     try {
       const r = await fn();
       rows.push(...r.rows.filter((x) => x.text !== '' && fresh(x.at)));
-      net[p] = { at: now, ...(r.blind ? { blind: r.blind } : {}) };
+      net[p] = { at: now, ...(r.blind ? { blind: r.blind } : {}), ...(r.saw === false ? { maybe: true } : {}) };
     } catch (e) {
       const m = String(e?.message || e).slice(0, 160);
       net[p] = { at: was[p]?.at || '', need: noRight(m), err: m };
