@@ -15,14 +15,17 @@ export const blogAt = (a: BlogItem) => `${a.d}T06:45:00+00:00`;
 
 let cache: BlogItem[] | null = null;
 let loadedAt = 0;
-async function fetchList(): Promise<BlogItem[] | null> {
+async function fetchList(src = URL_LIST): Promise<BlogItem[] | null> {
   try {
-    const r = await fetch(URL_LIST);
+    const r = await fetch(src);
     if (!r.ok) return null;
     const l = await r.json();
     return Array.isArray(l) ? l as BlogItem[] : null;
   } catch { return null; }
 }
+
+/** The articles of one language: for the card of a shared article (src/world.ts). */
+export const blogList = (src: string) => fetchList(src).then((l) => l ?? []);
 
 /** The day I last saw the blog; someone who never opened it sees only the last two days as new, not the whole archive. */
 const seenAt = () => postSeen('blog') || new Date(Date.now() - 2 * DAY).toISOString().slice(0, 10);

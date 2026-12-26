@@ -26,7 +26,7 @@ export interface PostFile { id: number; kind: FileKind; mime: string; name: stri
 export interface PostPoll { o: string[]; my: number | null; tot: number; n: number[] | null }
 export interface PostLink { u: string; t: string; s: string }
 /** A shared article ('b') or post inside a post. gone = I may not see the original, or it was deleted. */
-export interface PostShare { k: 'b' | SocKind; u?: string; h?: string; h_en?: string; id?: number; by?: string; byk?: string | null; photo?: boolean; file?: number | null; gone?: boolean }
+export interface PostShare { k: 'b' | SocKind; u?: string; h?: string; h_en?: string; id?: number; by?: string; byk?: string | null; photo?: boolean; file?: number | null; gone?: boolean; art?: boolean }
 
 let readyP: Promise<boolean> | null = null;
 let readyV = false;
@@ -64,7 +64,7 @@ export async function socHandOver(id: number) {
 }
 
 // ---------- articles ----------
-export interface BlogSoc { rx: RxMap; my: string | null; cmn: number }
+export interface BlogSoc { rx: RxMap; my: string | null; cmn: number; w?: string | null; hm?: boolean; /** how many people told the world about it */ shn?: number }
 /** Reactions and comments of articles by their page. */
 export function useBlogSoc(us: string[]) {
   const [m, setM] = useState<Record<string, BlogSoc>>({});
@@ -168,7 +168,7 @@ export async function fileUrl(id: number, down?: (f: number) => void, size = 0):
 }
 export const upostVote = (id: number, o: number) => meRpc<UPost | null>('lm_upost_vote', { p_id: id, p_o: o }).catch(() => null);
 
-export interface PostExtra { link?: PostLink | null; poll?: string[] | null; cm?: false; sh?: { k: 'b' | SocKind; u?: string; h?: string; id?: number } | null }
+export interface PostExtra { link?: PostLink | null; poll?: string[] | null; cm?: false; art?: true; t?: string; cc?: string; sh?: { k: 'b' | SocKind; u?: string; h?: string; id?: number } | null }
 export const upostNew = (body: string, circles: string[], all: boolean, files: number[], x: PostExtra) =>
   meRpc<{ r: string; id?: number; status?: string }>('lm_upost_new', { p_body: body, p_circles: circles, p_all: all, p_files: files, p_x: x }).catch(() => ({ r: 'error' } as { r: string; id?: number; status?: string }));
 
@@ -186,7 +186,7 @@ export const hostOf = (u: string) => { try { return new URL(u).hostname.replace(
 // ---------- sharing ----------
 /** What is shared. `only` = a post written for circles: it goes nowhere else (codes of the circles it stands in). */
 export interface ShareItem {
-  k: 'b' | SocKind; id?: number; u?: string; from: string; h: string; cover?: string; pic?: () => Promise<string | null>; only?: string[]; url: string | null;
+  k: 'b' | SocKind; id?: number; u?: string; from: string; h: string; cover?: string; pic?: () => Promise<string | null>; only?: string[]; /** my own post for the world: the world sees it already */ mine?: boolean; url: string | null;
 }
 export const blogShareItem = (a: BlogItem, name: string): ShareItem => ({ k: 'b', u: a.u, from: name, h: a.t, cover: a.img ? `url("${a.img}") center/cover` : a.cover, url: location.origin + a.u });
 

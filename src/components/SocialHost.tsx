@@ -112,7 +112,7 @@ function PostView({ k, id, write, onClose }: { k: SocKind; id: number; write?: b
     <div className="soc-view" role="dialog" aria-label={_t("Комментарии")}>
       <div className="wa-ibar soc-bar">
         <button type="button" aria-label={_t("Назад")} onClick={() => history.back()}><Ic e="←" /></button>
-        <span><b>{soc ? _t("Комментарии") : _t("Пост")}</b>{by && <small>{_t("пост · {0}", by)}</small>}</span>
+        <span><b>{post && k === 'u' && (post as UPost).art ? _t("Статья") : soc ? _t("Комментарии") : _t("Пост")}</b>{by && <small>{post && (post as UPost).art ? by : _t("пост · {0}", by)}</small>}</span>
       </div>
       <div className="soc-scroll"><div className="soc-col">
         {d === undefined && (bad ? <p className="soc-note">{_t("Нет связи.")} <button type="button" className="link-btn" onClick={() => void load()}>{_t("Повторить")}</button></p> : <p className="tiny oc-pad">{_t("Загружаю…")}</p>)}

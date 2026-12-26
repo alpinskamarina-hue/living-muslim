@@ -7,6 +7,9 @@ import { useNear } from '../near';
 import { mb, ProgBar } from './Prog';
 import { playVoice, unlock } from '../voicePlay';
 import { fileBlob, fileUrl, hostOf, openArticle, openPost, openView, toast, upostVote, type PostFile, type PostLink, type PostPoll, type PostShare } from '../social';
+import { postPhoto } from '../posts';
+import { minutes, useBlogItem } from '../world';
+import { plural } from '../dates';
 import type { UPost } from '../userPosts';
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -149,25 +152,58 @@ function Poll({ q, id, onVote }: { q: PostPoll; id: number; onVote: (p: UPost) =
   );
 }
 
+/** «Этой статьёй поделились ещё 4 человека»; more = besides the one on the screen. */
+export function alsoShared(k: PostShare['k'], n: number, more = false, news = false) {
+  const who = LANG === 'en' ? (n === 1 ? 'person' : 'people') : plural(n, 'человек', 'человека', 'человек');
+  if (LANG === 'en') return `${n} ${more ? 'more ' : ''}${who} shared this ${k === 'b' ? 'article' : news ? 'news' : 'post'}`;
+  return `${k === 'b' ? 'Этой статьёй' : news ? 'Этой новостью' : 'Этим постом'} ${plural(n, 'поделился', 'поделились', 'поделились')}${more ? ' ещё' : ''} ${n} ${who}`;
+}
+
 /** A shared article or post inside a post. */
-export function SharedCard({ s }: { s: PostShare }) {
-  const pic = useFile(s.k === 'u' ? s.file : null);
+export function SharedCard({ s, also }: { s: PostShare; /** how many more people told the world about it */ also?: number | null }) {
+  const [ref, near] = useNear<HTMLButtonElement>();
+  const file = useFile(s.k === 'u' && near ? s.file : null);
+  const art = useBlogItem(s.k === 'b' && near ? s.u : null);
+  const [ph, setPh] = useState('');
+  useEffect(() => { if (s.k !== 'p' || !s.photo || !s.id || !near) return; let on = true; void postPhoto(s.id).then((u) => { if (on && u) setPh(u); }, () => {}); return () => { on = false; }; }, [s.k, s.photo, s.id, near]);
+  const pic = file || ph;
   if (s.gone) return <p className="soc-gone">{_t("Этот пост удалён или закрыт для тебя.")}</p>;
   const blog = s.k === 'b';
   const by = blog ? (LANG === 'en' ? 'Living Muslim Blog' : 'Living Muslim Блог') : s.k === 'u' ? _t("Пост · {0}", s.by || _t("Участник")) : s.byk === 'khabar' ? 'Living Muslim News' : 'Living Muslim';
+  const news = s.k === 'p' && s.byk === 'khabar';
   return (
-    <button type="button" className="soc-shared" onClick={() => (blog ? openArticle(s.u!, s.h || '') : openPost(s.k as 'u' | 'p', s.id!))}>
-      {pic && <img src={pic} alt="" />}
-      <span><small>{by}</small><b>{(LANG === 'en' && s.h_en) || s.h || _t("Пост")}</b><em>{blog ? _t("Читать статью") : _t("Открыть пост")} ›</em></span>
-    </button>
+    <>
+      <button ref={ref} type="button" className={`soc-shared${blog ? ' art' : ''}`} onClick={() => (blog ? openArticle(s.u!, s.h || '') : openPost(s.k as 'u' | 'p', s.id!))}>
+        {blog && <i style={{ background: art ? (art.img ? `url("${art.img}") center/cover` : art.cover) : 'var(--surface-2)' }} />}
+        {pic && <img src={pic} alt="" />}
+        <span><small>{by}{art ? ` · ${_tj("{0} мин", art.min)}` : ''}</small><b>{(LANG === 'en' && s.h_en) || s.h || _t("Пост")}</b><em>{blog || s.art ? _t("Читать статью") : _t("Открыть пост")} ›</em></span>
+      </button>
+      {(also ?? 0) > 0 && <p className="soc-also">{alsoShared(s.k, also!, true, news)}</p>}
+    </>
+  );
+}
+
+/** The cover, the title and the beginning of a person's article; open = the whole text. */
+export function ArticleView({ p, t, b, open, onOpen }: { p: UPost; t: string; b: string; open: boolean; onOpen?: () => void }) {
+  const [ref, near] = useNear<HTMLDivElement>();
+  const f = p.files?.find((x) => x.kind === 'photo'), u = useFile(near ? f?.id : null);
+  const cover = f && <span className="soc-cov">{u && <img src={u} alt="" />}</span>;
+  if (open) return <div ref={ref} className="soc-art open">{cover}<h2 dir="auto">{t}</h2><p className="ps-body" dir="auto">{b}</p></div>;
+  return (
+    <div ref={ref}>
+      <button type="button" className="soc-art" onClick={onOpen}>
+        {cover}<b dir="auto">{t}</b><span dir="auto">{b.replace(/\s+/g, ' ').slice(0, 260)}</span>
+        <em>{_tj("читать {0} мин", minutes(p.len ?? p.body.length))} ›</em>
+      </button>
+    </div>
   );
 }
 
 /** Everything attached to a post, in the order people look at it. */
-export function PostExtras({ p, onChange }: { p: UPost; onChange: (p: UPost) => void }) {
+export function PostExtras({ p, onChange, noCover }: { p: UPost; onChange: (p: UPost) => void; /** the first photo is already shown as the cover of an article */ noCover?: boolean }) {
   const fs = p.files ?? [];
   const of = (k: PostFile['kind']) => fs.filter((f) => f.kind === k);
-  const photos = of('photo');
+  const photos = of('photo').slice(noCover ? 1 : 0);
   return (
     <>
       {photos.length > 0 && <Photos list={photos} />}
@@ -176,7 +212,7 @@ export function PostExtras({ p, onChange }: { p: UPost; onChange: (p: UPost) => 
       {p.poll && <Poll q={p.poll} id={p.id} onVote={onChange} />}
       {of('doc').map((f) => <DocRow key={f.id} f={f} />)}
       {p.link && <LinkOf l={p.link} f={of('link')[0]} />}
-      {p.sh && <SharedCard s={p.sh} />}
+      {p.sh && <SharedCard s={p.sh} also={p.shn} />}
     </>
   );
 }

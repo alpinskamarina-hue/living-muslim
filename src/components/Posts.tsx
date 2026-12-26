@@ -170,7 +170,7 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
       {p.link && !(kh && /sadaqa/i.test(p.link.u)) && <button type="button" className={`ps-link${kat || kh ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
       {(kat || kh) && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}
       {reported && <p className="ps-flag">{_t("Спасибо, жалоба отправлена.")}</p>}
-      {soc ? <SocRow rx={p.rx} my={p.my} cmn={p.cmn ?? 0} off={!react} onReact={doReact} onTalk={talk ?? (() => openPost('p', p.id))} onShare={doShare} />
+      {soc ? <SocRow s={p} kind={rxKind(p)} cmn={p.cmn ?? 0} off={!react} onReact={doReact} onTalk={talk ?? (() => openPost('p', p.id))} onShare={doShare} />
         : <RxRow kind={rxKind(p)} rx={p.rx} my={p.my} off={!react} onReact={doReact}>
           {doShare && <button type="button" onClick={doShare}>{_t("Поделиться")}</button>}
         </RxRow>}

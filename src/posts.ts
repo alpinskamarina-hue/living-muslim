@@ -16,7 +16,7 @@ export interface Post {
   // supabase/katiba.sql: English text, a picture card, 'katiba' = written by Марьям Катиба, counters of the common circle
   en?: string | null; card?: PostCardPic | null; byk?: string | null; views?: number; opens?: number;
   // supabase/post-social.sql: number of comments; nid = the news item's page on the open site (/news/<nid>)
-  cmn?: number; nid?: number | null;
+  cmn?: number; w?: string | null; hm?: boolean; nid?: number | null;
 }
 export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: string; ic?: string; tone?: 'green' | 'blue' | 'gold' | 'night' | 'rose'; news?: PostNews }
 /** supabase/khabar.sql: the parts of a news post of Хабар (Living Muslim News). */

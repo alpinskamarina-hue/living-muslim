@@ -8,7 +8,7 @@ import { usePosts, postSeen, markPostSeen, type Post } from '../posts';
 import { PostFeed } from './Posts';
 import { Rows } from '../near';
 import { useSec } from '../usage';
-import { upostHandOver, useUPostsReady, useUPosts } from '../userPosts';
+import { upostHandOver, useUPostsReady, useUPosts, type UPost } from '../userPosts';
 import { ComposeBar, UPostCompose, UPostCard } from './UserPosts';
 import { IntentsFeed } from './Person';
 import { SeekBoard, seekNewCount } from './SeekBoard';
@@ -17,6 +17,7 @@ import { cloudMe, ensureMe } from '../cloud';
 import { blogAt, blogRecent, type BlogApi } from '../blogFeed';
 import { BlogCard, BlogFeed, useReader } from './CircleBlog';
 import { useBlogSoc } from '../social';
+import { oneShare, savedSort, saveSort, spread, useWorld, useWorldReady, type WorldSort } from '../world';
 
 const live = (p: Post) => !p.later && !p.hidden;
 const isNews = (p: Post) => p.byk === 'khabar';
@@ -31,7 +32,7 @@ export function useFeedPosts(on: boolean) {
 }
 export type FeedApi = ReturnType<typeof useFeedPosts>;
 
-type Only = 'all' | 'news' | 'blog' | 'team' | 'people' | 'seek';
+type Only = 'all' | 'world' | 'circles' | 'news' | 'blog' | 'team' | 'seek';
 
 export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, openOn, onSeekers, onTogether, me, sister, onReply }: {
   api: FeedApi; blog: BlogApi; postsOn: boolean; newsOnly: boolean; strip: ReactNode; personOn: boolean; openOn: boolean;
@@ -62,7 +63,18 @@ export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, open
   const seekNew = board ? seekNewCount(board) : (seek ?? []).filter((x) => Date.now() - Date.parse(x.updated) < 86400000).length;
   const [sent, setSent] = useState('');
   const [seekTick, setSeekTick] = useState(0);
-  const people = (ups.list ?? []).map((p) => ({ key: `u${p.id}`, at: p.at, node: <UPostCard key={`u${p.id}`} p={p} onChange={ups.patch} onGone={() => ups.drop(p.id)} onReply={onReply} /> }));
+  // «Мир» (26.12, Ильгиз): posts for everyone, the lively ones higher or by time; «Круги»: always by time, people there are few and close
+  const worldOn = useWorldReady();
+  const [sort, setSort] = useState<WorldSort>(savedSort);
+  const world = useWorld(upOn && worldOn && only === 'world', sort);
+  const card = (p: UPost) => ({ key: `u${p.id}`, at: p.at, node: <UPostCard key={`u${p.id}`} p={p} onChange={(x) => { ups.patch(x); world.patch(x); }} onGone={() => { ups.drop(p.id); world.drop(p.id); }} onReply={onReply} /> });
+  const list = ups.list ?? [];
+  const people = oneShare(list).map(card);
+  const inCircles = list.filter((p) => p.in.length > 0 || p.aud === 'circles').map(card);
+  const wl = worldOn ? world.list : ups.list && list.filter((p) => p.aud === 'all' && p.status === 'ok');
+  // my post still being checked stands on top, for me only
+  const wait = list.filter((p) => p.mine && p.aud === 'all' && p.status === 'review' && !wl?.some((x) => x.id === p.id));
+  const inWorld = [...wait, ...(sort === 'top' && worldOn ? spread(oneShare(wl ?? [])) : oneShare(wl ?? []))].map(card);
   // articles of the site's blog stand among the posts by their day (22.12, Ильгиз)
   const reader = useReader();
   const recent = blogRecent(blog.list);
@@ -88,18 +100,30 @@ export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, open
       {(postsOn || blog.list.length > 0) && (hasNews || blog.list.length > 0 || people.length > 0 || personOn || only !== 'all') && (
         <div className="wa-filt cf-only">
           <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')}>{_t("Всё")}</button>
+          {upOn && <button type="button" aria-pressed={only === 'world'} onClick={() => setOnly('world')}>{_t("Мир")}</button>}
+          {upOn && <button type="button" aria-pressed={only === 'circles'} onClick={() => setOnly('circles')}>{_t("Круги")}</button>}
           {(hasNews || only === 'news') && <button type="button" aria-pressed={only === 'news'} onClick={() => setOnly('news')}>{_t("Новости")}</button>}
           {blog.list.length > 0 && <button type="button" aria-pressed={only === 'blog'} onClick={() => setOnly('blog')}>{_t("Блог")}</button>}
-          {upOn && <button type="button" aria-pressed={only === 'people'} onClick={() => setOnly('people')}>{_t("Люди")}</button>}
           {personOn && <button type="button" className="cf-seekf" aria-pressed={only === 'seek'} onClick={() => { setOnly('seek'); setSeekTick((x) => x + 1); }}>{_t("Ищут")}{seekNew > 0 && <em>{seekNew}</em>}</button>}
           <button type="button" aria-pressed={only === 'team'} onClick={() => setOnly('team')}>Living Muslim</button>
         </div>
       )}
-      {only === 'seek' ? (board ? <SeekBoard key={seekTick} initial={board} sister={sister} onData={setBoard} /> : <IntentsFeed items={seek} />) : only === 'people' ? (
+      {only === 'seek' ? (board ? <SeekBoard key={seekTick} initial={board} sister={sister} onData={setBoard} /> : <IntentsFeed items={seek} />) : only === 'world' ? (
+        <div className="ps-feed">
+          {worldOn && (
+            <div className="cf-sort" role="group" aria-label={_t("Порядок постов")}>
+              {(['top', 'new'] as const).map((s) => <button key={s} type="button" aria-pressed={sort === s} onClick={() => { setSort(s); saveSort(s); }}>{s === 'top' ? _t("Живые") : _t("Новое")}</button>)}
+            </div>
+          )}
+          {!wl && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
+          {wl && !inWorld.length && <p className="tiny oc-pad ps-empty">{_t("Пока никто не поделился. Будь первым: нажми «Чем поделишься?».")}</p>}
+          <Rows key={sort} rows={inWorld} />
+        </div>
+      ) : only === 'circles' ? (
         <div className="ps-feed">
           {ups.list === null && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
-          {ups.list && !people.length && <p className="tiny oc-pad ps-empty">{_t("Пока никто не поделился. Будь первым: нажми «Чем поделишься?».")}</p>}
-          <Rows rows={people} />
+          {ups.list && !inCircles.length && <p className="tiny oc-pad ps-empty">{_t("В твоих кругах пока нет постов.")}</p>}
+          <Rows rows={inCircles} />
         </div>
       ) : only === 'blog' ? <BlogFeed api={blog} onRead={reader.read} /> : postsOn ? <PostFeed code={null} api={api} place={only === 'all' ? undefined : (only as 'news' | 'team')} seenKey={only === 'news' ? 'news' : 'common'} empty={empty} extra={only === 'all' ? [...people, ...articles] : undefined} />
         : <p className="tiny oc-pad">{_t("Лента появится, когда заработают посты.")}</p>}
@@ -107,11 +131,13 @@ export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, open
       {compose && <UPostCompose photoFirst={compose.photo} sister={sister} onClose={() => setCompose(null)}
         onDone={(st, id) => {
           ups.load();
-          if (st === 'ok') { setSent(_t("Пост опубликован для всех.")); setTimeout(() => setSent(''), 6000); return; }
+          // a post for the world: to «Мир», where it stands
+          const told = () => { setOnly('world'); window.dispatchEvent(new Event('lm-uposts')); setSent(_t("Готово. Твой пост видит весь мир.")); };
+          if (st === 'ok') { told(); setTimeout(() => setSent(''), 6000); return; }
           if (st !== 'review') { setSent(_t("Пост опубликован в твоих кругах.")); setTimeout(() => setSent(''), 6000); return; }
-          // «Все в Living Muslim»: Мухтасиб reads it now; clean → for everyone in seconds
-          setSent(_t("Пост опубликован в твоих кругах. Мухтасиб проверяет его для всех…"));
-          upostHandOver(id).then((r) => { ups.load(); setSent(r === 'ok' ? _t("Пост опубликован для всех.") : r === 'later' ? _t("Пост опубликован в твоих кругах. Видео Мухтасиб смотрит до пары минут, потом пост увидят все.") : _t("Пост опубликован в твоих кругах. Для всех он появится после проверки командой.")); setTimeout(() => setSent(''), 6000); });
+          // «Всему миру»: Мухтасиб reads it now; clean → for everyone in seconds
+          setSent(_t("Мухтасиб проверяет пост, обычно до минуты…"));
+          upostHandOver(id).then((r) => { ups.load(); if (r === 'ok') told(); else setSent(r === 'later' ? _t("Видео Мухтасиб смотрит до пары минут, потом пост увидит весь мир.") : _t("Пост ждёт проверки командой. После неё его увидит весь мир.")); setTimeout(() => setSent(''), 6000); });
         }} />}
       {openOn && (
         <button type="button" className="cf-together" onClick={onTogether}>
