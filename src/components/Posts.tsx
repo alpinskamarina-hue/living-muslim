@@ -221,8 +221,8 @@ export function PostComposer({ code, team, open, onClose, onDone }: { code: stri
   return (
     <>
       <div className="dim" onClick={onClose} />
-      <div className="sheet ps-sheet" role="dialog" aria-label={_t("Новый пост")}>
-        <div className="sheet-head"><h3>{_t("Новый пост")}</h3><button type="button" className="link-btn" onClick={onClose}><Ic e="✕" /></button></div>
+      <div className="sheet ps-sheet" role="dialog" aria-label={team ? _t("Пост от Living Muslim") : _t("Новый пост")}>
+        <div className="sheet-head"><h3>{team ? _t("Пост от Living Muslim") : _t("Новый пост")}</h3><button type="button" className="link-btn" onClick={onClose}><Ic e="✕" /></button></div>
         <textarea className="ps-ta" rows={5} maxLength={2000} value={body} autoFocus onChange={(e) => setBody(e.target.value)}
           placeholder={team ? _t("Например: Ассаляму алейкум! Начинаем «10 дней Зуль-хиджи»…") : _t("Например: Сбор в субботу после Фаджра, потом завтрак")} />
         {photo && <div className="ps-prev"><img src={photo.url} alt="" /><button type="button" className="link-btn" onClick={() => setPhoto(null)}>{_t("Убрать фото")}</button></div>}
@@ -280,7 +280,8 @@ export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }
   useEffect(() => { if (team && d && !d.can && list) postHit(list.filter((p) => !p.later && !p.hidden).slice(0, 10).map((p) => p.id), 'v'); }, [list, d, team]);
   return (
     <div className="ps-feed">
-      {d?.can && place !== 'news' && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {_t("Новый пост")}</button>}
+      {/* in «Всё» only «Чем поделишься?» stands: the owner writes for Living Muslim from its own filter (26.12.2026, Ильгиз) */}
+      {d?.can && (!team || place === 'team') && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {team ? _t("Пост от Living Muslim") : _t("Новый пост")}</button>}
       {!d && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
       {list && !list.length && !extra?.length && empty !== '' && <p className="tiny oc-pad ps-empty">{empty ?? _t("Постов пока нет.")}</p>}
       {d && list && (() => {

@@ -185,6 +185,22 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok((await cp.locator('.ps-by').innerText()).includes('из круга') && await cp.locator('.up-tag').count() === 0, 'in «Круги», without «Мир»');
     await C.reload(); await wait(1500); await toFeed(C); await chip(C, 'Мир').click(); await wait(1500);
     ok(await card(C, 'после Иша').count() === 0, 'the world does not see it');
+    // ---------- the owner: one way to write in «Всё», «Пост от Living Muslim» only in its own filter ----------
+    ok(await B.locator('.ps-new').count() === 0, 'a member never sees the button of Living Muslim');
+    const mail = 'owner-ws@test.lm', id = L.uidOf(mail);
+    await D.query('insert into lm_admins(email) values ($1) on conflict do nothing', [mail]);
+    await D.query(`insert into auth.users(id, email, raw_user_meta_data) values ($1, $2, '{}') on conflict do nothing`, [id, mail]);
+    const exp = Math.floor(Date.now() / 1000) + 3600, claims = Buffer.from(JSON.stringify({ sub: id, email: mail, role: 'authenticated', exp, user_metadata: {} })).toString('base64url');
+    await A.evaluate((x) => localStorage.setItem('lm.auth', JSON.stringify(x)), { access_token: `h.${claims}.s`, refresh_token: 'r.' + mail, expires_at: exp * 1000, user: { id, email: mail } });
+    await A.reload(); await wait(1500); await toFeed(A);
+    await chip(A, 'Living Muslim').click(); await until(async () => await A.locator('.ps-new').count() === 1, 'the owner has the button under «Living Muslim»');
+    ok((await A.locator('.ps-new').innerText()).includes('Пост от Living Muslim'), 'it says on whose behalf'); await shot(A, 'ws-16-owner-lm');
+    for (const f of ['Всё', 'Мир', 'Круги']) { await chip(A, f).click(); await wait(1200); ok(await A.locator('.up-bar').count() === 1 && await A.locator('.ps-new').count() === 0, `«${f}»: only «Чем поделишься?»`); if (f === 'Всё') await shot(A, 'ws-17-owner-all'); }
+    await chip(A, 'Living Muslim').click(); await A.locator('.ps-new').click(); await A.locator('.ps-sheet h3', { hasText: 'Пост от Living Muslim' }).waitFor();
+    await A.locator('.ps-sheet textarea').fill('Ассаляму алейкум! Новый курс уже в приложении.'); await shot(A, 'ws-18-owner-sheet');
+    await A.locator('.ps-sheet button', { hasText: 'Опубликовать' }).click();
+    await until(async () => await A.locator('.ps-card', { hasText: 'Новый курс уже' }).count() === 1, 'a post of Living Muslim is out');
+
     // narrow phone and laptop
     const over = async (pg) => pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await C.setViewportSize({ width: 320, height: 640 }); await wait(500); ok(await over(C) <= 0, 'nothing sticks out on a narrow phone'); await shot(C, 'ws-14-narrow');
