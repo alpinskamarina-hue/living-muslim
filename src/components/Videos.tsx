@@ -1,3 +1,4 @@
+import { payMode } from '../svcStore';
 import { useEffect, useRef, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { AppState, Habit, Mark, Sphere } from '../types';
@@ -139,7 +140,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page,
 
   const inCat = (x: VideoItem) => cat === 'all' || x.cat === cat;
   const courses = catalog().filter((x) => x.kind === 'list' && inCat(x));
-  // Our own courses by Муаллим (13.12.2026): faith free, skills €1 (crossed out while everything is free).
+  // Our own courses by Муаллим (13.12.2026): faith free, skills €1 (no price shown while payments are off).
   const own = catalog().filter((x) => x.kind === 'lm' && lmOf(x) && inCat(x));
   const ownFaith = own.filter((x) => lmOf(x)!.price === 'free');
   const ownSkill = own.filter((x) => lmOf(x)!.price !== 'free');
@@ -187,7 +188,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page,
       )}
 
       {ownFaith.length > 0 && <><h3 className="vh">{_t("Вера · бесплатно")}</h3><div className="vgrid">{ownFaith.map((x) => <LmCard key={x.id} item={x} vs={vs} onClick={() => go({ page: 'own', item: x })} />)}</div></>}
-      {ownSkill.length > 0 && <><h3 className="vh">{_t("Навыки · €1")}</h3><div className="vgrid">{ownSkill.map((x) => <LmCard key={x.id} item={x} vs={vs} onClick={() => go({ page: 'own', item: x })} />)}</div></>}
+      {ownSkill.length > 0 && <><h3 className="vh">{payMode() ? _t("Навыки · €1") : _t("Навыки · сейчас бесплатно")}</h3><div className="vgrid">{ownSkill.map((x) => <LmCard key={x.id} item={x} vs={vs} onClick={() => go({ page: 'own', item: x })} />)}</div></>}
       {courses.length > 0 && <h3 className="vh">{own.length ? _t("С YouTube · бесплатно") : _t("Курсы")}</h3>}
       <div className="vgrid">{courses.map((x) => <Card key={x.id} item={x} vs={vs} stat={stats[x.id]} onClick={() => go({ page: 'item', item: x })} />)}</div>
 

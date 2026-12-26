@@ -12174,6 +12174,7 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .svs-all.svs-off { opacity: .92; cursor: default; }
 .svs-all.svs-off em s { opacity: .75; text-decoration-thickness: 2px; }
 .svs-ban.svs-gift { background: linear-gradient(135deg, var(--green-soft), #f3ead6); color: var(--ink); border: 1px solid rgba(181, 131, 42, .35); }
+:root[data-theme="dark"] .svs-ban.svs-gift { background: var(--green-soft); }
 .um-dk .svs-fr span, .um-dk .svs-tag { background: rgba(63, 138, 75, .22); color: #9fd3a7; }
 .svs-ban.svs-gift b { display: block; font-family: var(--f-display); font-size: 15px; margin-bottom: 2px; }
 .svs-ban.svs-gift { font-weight: 500; }
@@ -13682,3 +13683,11 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
   .dsk-2.chat { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 }
 @media (max-width: 759px) { .hqx-tabs { overflow-x: auto; } .hqx-tabs button { white-space: nowrap; padding: 8px 6px; } }
+
+/* 26.12.2026: «Сейчас бесплатно» instead of prices (components/FreeNow.tsx) */
+.la-ban.free-now { justify-content: flex-start; flex-wrap: wrap; gap: 2px 8px; }
+.la-ban.free-now span { font-weight: 500; }
+.la-ban.free-now.full { display: block; padding: 12px 14px; }
+.la-ban.free-now.full b { display: block; font-size: 15px; margin-bottom: 2px; }
+.la-ban.free-now.full span { font-size: 13px; line-height: 1.4; }
+.um-dk .la-ban.free-now { background: rgba(63, 138, 75, .22); color: #9fd3a7; }

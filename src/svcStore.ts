@@ -2,8 +2,10 @@
 // Worship and everyday help are free forever; useful extras (languages, nikah, AI books, sport, food) are
 // paid one by one, each with 3 free days first, then a choice of plan. Umrah stays as it is: Umrah Pass €10 once.
 // Prices approved by Ильгиз 13.12.2026 (the same table: api/_crypto.js STORE, supabase/store-pay.sql _lm_store_eur).
-// 13.12.2026 (Ильгиз): PAY_ON=false again — everything is free while we gather the first subscribers; prices stay visible
-// with a small «пока бесплатно» plaque. He switches it on with a word. ?store=pay on a device shows the paid flow for testing.
+// 13.12.2026 (Ильгиз): PAY_ON=false again — everything is free while we gather the first subscribers.
+// 26.12.2026 (Ильгиз): and no prices are shown anywhere, only «Сейчас бесплатно, платные функции появятся позже» (FreeNow.tsx).
+// The prices stay in storePrices.json for that day; he switches it on with a word. ?store=pay on a device shows the paid flow
+// for testing (the owner too: his own phone looks like everybody's).
 import { _t } from './i18n';
 import { meRpc } from './cloud';
 import { trackOnce } from './usage';
@@ -13,8 +15,9 @@ import { founderPro } from './founders';
 
 /** Kill switch: true = premium services lock after their 3 free days. false until Ильгиз says «включай». */
 export const PAY_ON = false;
-/** Shown wherever a price is, while PAY_ON is off. */
-export const FREE_NOW = () => _t("Сейчас 0 € · время первых");
+/** Shown instead of a price, while PAY_ON is off. */
+export const FREE_NOW = () => _t("Сейчас бесплатно");
+export const PAID_LATER = () => _t("Платные функции появятся позже, когда мы улучшим сервис. Предупредим заранее.");
 export const TRIAL_DAYS = 3;
 
 /** m: a month, y: a year, q: 3 months at once (Никах), once: a one-off (Umrah Pass). */
@@ -57,7 +60,7 @@ export const META: Record<string, Meta> = {
   quit: { kind: 'free', tags: 'оставить вредная привычка quit habit', pitch: () => _t("Оставить вредную привычку, тайно"), inside: () => [_t("Счётчик чистых дней"), _t("Видно только тебе")] },
   focus: { kind: 'free', tags: 'фокус таймер помидор focus timer', pitch: () => _t("Засечь время на любое дело"), inside: () => [_t("10–60 минут или своё"), _t("Отметка привычки в конце")] },
   // ---- premium: 3 days free, then a plan ----
-  mentor: { kind: 'premium', price: PR.mentor, tags: 'наставник план коуч помощник ии репетитор тренер учитель mentor coach tutor trainer plan ai', pitch: () => _t("Личный наставник вместо дорогого репетитора и тренера"), inside: () => [_t("Доводит до результата: ставит цель, даёт задание на каждый день, проверяет и разбирает неделю"), _t("Заменяет репетитора по арабскому и английскому, учителя Корана, тренера по фитнесу и наставника по питанию и сну"), _t("Пишет первым утром, вечером спрашивает, как прошло, и не даёт бросить"), _t("Помнит тебя и подстраивает план, если что-то не получается"), _t("Репетитор берёт €20–50 за одно занятие, Наставник рядом каждый день за €9.99 в месяц"), _t("Про здоровье даёт общие советы и не заменяет врача")] },
+  mentor: { kind: 'premium', price: PR.mentor, tags: 'наставник план коуч помощник ии репетитор тренер учитель mentor coach tutor trainer plan ai', pitch: () => _t("Личный наставник вместо дорогого репетитора и тренера"), inside: () => [_t("Доводит до результата: ставит цель, даёт задание на каждый день, проверяет и разбирает неделю"), _t("Заменяет репетитора по арабскому и английскому, учителя Корана, тренера по фитнесу и наставника по питанию и сну"), _t("Пишет первым утром, вечером спрашивает, как прошло, и не даёт бросить"), _t("Помнит тебя и подстраивает план, если что-то не получается"), _t("Репетитор приходит раз в неделю, Наставник рядом каждый день"), _t("Про здоровье даёт общие советы и не заменяет врача")] },
   arabic: { kind: 'premium', price: PR.arabic, tags: 'арабский язык курс alphabet arabic language', pitch: () => _t("Читать Коран и понимать намаз"), inside: () => [_t("Курс A1 по дням, 10 минут в день"), _t("Голос диктора и запись своего голоса"), _t("Карточки слов из Корана и намаза")] },
   english: { kind: 'premium', price: PR.english, tags: 'английский язык курс english language разговор speaking', pitch: () => _t("Заговорить за 30 дней"), inside: () => [_t("30 ситуаций из жизни, разговор с ИИ-собеседником"), _t("«Скажи это по-английски»: телефон слышит тебя"), _t("Ситуация недели и 3 фразы на повтор")] },
   umrah: { kind: 'premium', own: true, price: PR.umrah, tags: 'умра хадж мекка umrah hajj mecca pass', pitch: () => _t("Весь путь умры: подготовка, группа, гиды"), inside: () => [_t("Путь со сроками до поездки"), _t("Группа, документы и гиды"), _t("Обряды со счётчиком на месте")] },
@@ -67,7 +70,7 @@ export const META: Record<string, Meta> = {
   workout: { kind: 'premium', price: PR.workout, tags: 'тренировки спорт здоровье сон вода workout sport health', pitch: () => _t("Тренировки, сон и вода"), inside: () => [_t("Свои тренировки и серия"), _t("Голос в таймере"), _t("Как правильно: живое фото")] },
   food: { kind: 'premium', price: PR.food, tags: 'питание еда калории фото план меню food calories plan', pitch: () => _t("Личный план питания"), inside: () => [_t("Что есть сейчас, по времени намаза"), _t("План недели из халяль-блюд под режим и бюджет"), _t("Фото тарелки, штрихкод, голос"), _t("Вес, тренд и прогноз"), _t("Сунна, посты и дуа бесплатно")] },
   // 13.12 Ильгиз: «Курсы» в Сервисы. Сам сервис бесплатный: курсы о вере бесплатно, навыки по €1 из кошелька курса.
-  videos: { kind: 'free', tags: 'курсы видео уроки обучение бизнес развитие courses video lessons', pitch: () => _t("Короткие видеокурсы с заданием и сертификатом"), inside: () => [_t("Свои курсы Living Muslim: 5–7 уроков по 5–7 минут"), _t("Вера бесплатно, навыки по €1"), _t("Задание, 3 вопроса и сертификат")] },
+  videos: { kind: 'free', tags: 'курсы видео уроки обучение бизнес развитие courses video lessons', pitch: () => _t("Короткие видеокурсы с заданием и сертификатом"), inside: () => [_t("Свои курсы Living Muslim: 5–7 уроков по 5–7 минут"), _t("Вера и навыки, сейчас всё бесплатно"), _t("Задание, 3 вопроса и сертификат")] },
   // 13.12 Ильгиз: перевод хутбы — это исламское, бесплатно.
   khutba: { kind: 'free', tags: 'хутба перевод мечеть пятница khutba translation friday', pitch: () => _t("Живой перевод хутбы в мечети"), inside: () => [_t("Текст на твоём языке в реальном времени"), _t("Арабский и турецкий"), _t("Итог хутбы после намаза")] },
 };
@@ -95,10 +98,10 @@ try {
   if (m) { if (m[1] === 'pay') localStorage.setItem(K_PAY, '1'); else localStorage.removeItem(K_PAY); }
 } catch { /* */ }
 
-/** Paid flow visible: switched on for everyone, or on this device for testing (owner / ?store=pay). */
+/** Paid flow visible: switched on for everyone, or on this device for testing (?store=pay). */
 export function payMode(): boolean {
   if (PAY_ON) return true;
-  try { return localStorage.getItem(K_PAY) === '1' || localStorage.getItem('lm.owner') === '1'; } catch { return false; }
+  try { return localStorage.getItem(K_PAY) === '1'; } catch { return false; }
 }
 
 export const isPremium = (id: string) => META[id]?.kind === 'premium';

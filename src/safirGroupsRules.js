@@ -8,7 +8,7 @@
 //   - links: ?src=<label of the group>, counted by public/hit.js → visits.utm.
 export const SITE_URL = 'https://living-muslim.app';
 export const DAY = 86400000;
-/** The same switch as PAY_ON of src/svcStore.ts: false = paid services cost 0 € now, and the post says so. */
+/** The same switch as PAY_ON of src/svcStore.ts: false = everything is free now, and the post says so (no prices). */
 export const GRP_PAY_ON = false;
 /**
  * Russia (Ильгиз 23.12.2026, instead of the pause of 22.12): we write only in Facebook, only about free services and as a calm story
@@ -175,7 +175,8 @@ export function priceLine(svc, lang, pr, payOn = GRP_PAY_ON) {
   const per = pr.once ? (en ? 'once' : 'один раз') : (en ? 'a month' : 'в месяц');
   const cost = en ? `€${v} ${per}` : `${eurRu(v)} ${per}`;
   if (payOn) return en ? `It costs ${cost}.` : `Стоит ${cost}.`;
-  return en ? `It is free now, later ${cost}.` : `Сейчас бесплатно, потом ${cost}.`;
+  // 26.12.2026 (Ильгиз): no prices while everything is free
+  return en ? 'It is free now.' : 'Сейчас бесплатно.';
 }
 
 // ---------- where the next post may go ----------
