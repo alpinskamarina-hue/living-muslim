@@ -180,6 +180,9 @@ function PlacesSet({ s, reload, hire = false }: { s: SafirState; reload: () => v
   };
   const connect = async (p: 'yt' | 'ig' | 'fb' | 'th') => {
     if (id.includes('@') || (p !== 'yt' && id.trim() && !/^\d+$/.test(id.trim()))) { setMsg('В первом поле должны быть только цифры ID, а там похоже на почту. Ничего не сохранил.'); return; }
+    // the keys look alike to a person: the wrong one is not saved over the right one
+    if (p === 'th' && sec.trim() && !/^[0-9a-f]{32}$/i.test(sec.trim())) { setMsg(errText({ error: 'thsecret' })); return; }
+    if ((p === 'ig' || p === 'fb') && sec.trim() && !/^EAA/.test(sec.trim())) { setMsg('Это не ключ Meta: он длинный и начинается с EAA. Ничего не сохранил.'); return; }
     setBusy(true); setMsg('');
     if (id.trim() || sec.trim()) await safirCfgSet({ apps: { [p]: { id: id.trim() || String(s.cfg.apps?.[p]?.id || ''), secret: sec.trim() } } }).catch(() => {});
     const r = await safirOp<{ url?: string; ok?: boolean; name?: string; m?: string }>({ act: 'auth', p });

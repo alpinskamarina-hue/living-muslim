@@ -86,10 +86,14 @@ const O = 'owner@test.dev', K = 'karina@test.dev'; // the room is the same for b
     await pg.locator('.sf-how input').first().fill('someone@test.dev'); await pg.locator('.sf-key').fill('a-password');
     await pg.locator('.sf-how button', { hasText: 'Подключить Threads' }).click(); await wait(500);
     ok((await q('select cfg from safir_cfg'))[0].cfg.apps.th.id === '258' && !ops.some((b) => b.act === 'auth') && /похоже на почту/.test(await pg.locator('.sf-room').innerText()), 'an email instead of the ID is not saved');
-    await pg.locator('.sf-how input').first().fill('2589869951518057'); await pg.locator('.sf-how input').nth(1).fill('test-secret');
+    await pg.locator('.sf-how input').first().fill(''); await pg.locator('.sf-key').fill(`EAAB${'z'.repeat(120)}`);
+    await pg.locator('.sf-how button', { hasText: 'Подключить Threads' }).click(); await wait(500);
+    ok(!/EAAB/.test(JSON.stringify((await q('select cfg from safir_cfg'))[0].cfg)) && !ops.some((b) => b.act === 'auth') && /не секрет Threads/.test(await pg.locator('.sf-room').innerText()), 'the Meta key in the Threads field is not saved, and it is said why');
+    const SEC = 'a1'.repeat(16);
+    await pg.locator('.sf-how input').first().fill('2589869951518057'); await pg.locator('.sf-how input').nth(1).fill(SEC);
     await pg.locator('.sf-how button', { hasText: 'Подключить Threads' }).click(); await pg.waitForURL('**/auth-page').catch(() => {});
     const cfg = (await q('select cfg from safir_cfg'))[0].cfg;
-    ok(cfg.apps.th.id === '2589869951518057' && cfg.apps.th.secret === 'test-secret' && ops.some((b) => b.act === 'auth' && b.p === 'th'), '«Подключить» keeps the keys and opens the login');
+    ok(cfg.apps.th.id === '2589869951518057' && cfg.apps.th.secret === SEC && ops.some((b) => b.act === 'auth' && b.p === 'th'), '«Подключить» keeps the keys and opens the login');
     ok(!L.errors.length, `no errors ${L.errors.slice(0, 3).join(' ; ')}`);
   } catch (e) { await br.contexts()[0]?.pages()[0]?.screenshot({ path: '/tmp/fail.png' }).catch(() => {}); fails++; console.log('  ✗', e.message.split('\n').slice(0, 4).join(' | ')); } finally { await br.close(); srv.close(); await L.db.end(); }
   console.log(fails ? `FAILED ${fails}` : 'ALL OK'); process.exit(fails ? 1 : 0);
