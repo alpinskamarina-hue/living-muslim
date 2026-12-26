@@ -1914,7 +1914,7 @@ export async function safirCallback(secret, p, q) {
       const long = await thCall('https://graph.threads.com/access_token', { grant_type: 'th_exchange_token', client_secret: app.secret, access_token: j.access_token });
       // the id comes from the profile as a string: in the answer above it is a number too long for JavaScript
       const me = await thCall('/me', { fields: 'id,username', access_token: long.access_token });
-      await srv(secret, { oauth: '', tok: { th: { token: long.access_token, exp: new Date(Date.now() + (Number(long.expires_in) || 5184000) * 1000).toISOString(), user: String(me.id || ''), name: me.username || '' } } });
+      await srv(secret, { oauth: '', tok: { th: { token: long.access_token, exp: new Date(Date.now() + (Number(long.expires_in) || 5184000) * 1000).toISOString(), user: String(me.id || ''), name: me.username || '', cm: true } } });
       return back('ok');
     }
     const r = await fetch('https://api.instagram.com/oauth/access_token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: app.id, client_secret: app.secret, grant_type: 'authorization_code', redirect_uri: IG_REDIRECT, code: String(q.code).replace(/#_$/, '') }), signal: AbortSignal.timeout(15000) });

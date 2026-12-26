@@ -249,7 +249,7 @@ export const safirStats = (days = 180): Promise<SfStats | null> => rpc<SfStats |
   return s && { items: s.items.filter((x) => x.status === 'out'), clicks: Object.entries(s.by || {}).map(([u, n]) => ({ u, r: '', n })), an: s.st?.an || null, short: true };
 });
 /** «Комментарии» (supabase/safir-comments.sql, api/_safir_comments.js). */
-export interface CmState { rows: CmRow[]; st: { cm?: { at?: string; net?: Partial<Record<SfPlat, { at?: string; need?: boolean; err?: string; blind?: number }>> } | null; tg?: { ok: boolean; at?: string; chat?: number; title?: string; admin?: boolean } | null } }
+export interface CmState { rows: CmRow[]; st: { cm?: { at?: string; net?: Partial<Record<SfPlat, { at?: string; need?: boolean; err?: string; blind?: number; maybe?: boolean }>> } | null; tg?: { ok: boolean; at?: string; chat?: number; title?: string; admin?: boolean } | null } }
 export const cmList = () => rpc<CmState | null>('lm_safir_cm_list');
 export const cmCount = () => rpc<number | null>('lm_safir_cm_n');
 /** The acts of «Пишу сам» (api/_safir_own.js); a person of the team signs with the name from «Штаб». */
