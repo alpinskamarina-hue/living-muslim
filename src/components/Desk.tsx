@@ -4,10 +4,13 @@ import { hqLoad, hqPeek } from '../hqCache';
 import { ownerPushCheck, ownerPushOn } from '../push';
 import { deskAnswer, deskGet, deskPushCall, deskSay, deskSeen, deskTask, nkDecide, nkDesk, type DeskAsk, type DeskMsg, type DeskRef, type DeskState, type NkDesk, type NkItem } from '../desk';
 import { MH_LABEL } from '../muhtasib';
+import { countryName } from '../nikah';
 import { safirAct, safirLoad, type SafirState, type SfItem } from '../safir';
 import { teamJournal, type LogRow } from '../team';
+import { nkDay, nkRemindAll, type NkDay } from '../nkDesk';
 import { AgentAsk } from './AgentAsk';
 import { DeskVoice } from './DeskFiles';
+import { NkProfiles, NkQuests, NkRowBtn } from './NkProfiles';
 import { dkey, hm, stamp, Talk, TZ } from './Talk';
 import { TeamFace } from './TeamFace';
 
@@ -182,7 +185,9 @@ function useSafir(on: boolean): SafirState | null {
 export function MyDay({ name, desk, safir, nikah, go, extra }: { name: string; desk: Desk; safir: boolean; nikah: boolean; go: (tab: string) => void; extra?: ReactNode }) {
   const s = useSafir(safir);
   const [nk, setNk] = useState<NkDesk | null>(null);
-  useEffect(() => { if (nikah) nkDesk().then(setNk).catch(() => {}); }, [nikah]);
+  const [nd, setNd] = useState<NkDay | null>(null);
+  useEffect(() => { if (nikah) { nkDesk().then(setNk).catch(() => {}); nkDay().then(setNd).catch(() => {}); } }, [nikah]);
+  const helps = nd?.remind ? nd.helps.length : 0;
   const today = dkey(Date.now());
   const posts = (s?.items ?? []).filter((x) => x.at && x.status !== 'skip' && dkey(x.at) === today).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!));
   const news = (desk.d?.msgs ?? []).filter((m) => (m.own && !m.seen) || (!m.own && m.ans && !m.ans_seen));
@@ -209,9 +214,11 @@ export function MyDay({ name, desk, safir, nikah, go, extra }: { name: string; d
         </section>}
         {nikah && <section className="dsk-card">
           <h3><TeamFace id="muhtasib" size={26} />Никах{nk && nk.items.length > 0 && <i className="dsk-tag r">ждут {nk.items.length}</i>}</h3>
-          {!nk ? <p className="tiny">Загружаю…</p> : !nk.items.length ? <p className="tiny">Сейчас ничего не ждёт решения.</p> : nk.items.slice(0, 4).map((x) => (
+          {!nk ? <p className="tiny">Загружаю…</p> : !nk.items.length ? (!helps && !nd?.quests && <p className="tiny">Сейчас ничего не ждёт решения.</p>) : nk.items.slice(0, 4).map((x) => (
             <div key={x.id} className="dsk-row"><span>{x.src === 'nikah' ? `Анкета № ${x.id}` : `Жалоба № ${x.id}`}: {(MH_LABEL[x.label] ?? [x.label])[0]}</span><button type="button" className="dsk-btn" onClick={() => go('nikah')}>Решить</button></div>
           ))}
+          {helps > 0 && <div className="dsk-row"><span>Готовые напоминания</span><b>{helps}</b></div>}
+          {(nd?.quests ?? 0) > 0 && <div className="dsk-row"><span>Вопросы людей</span><b>{nd!.quests}</b></div>}
           <button type="button" className="dsk-btn" onClick={() => go('nikah')}>Открыть Никах</button>
         </section>}
         {desk.d && <DeskTasks desk={desk} member={null} title="Мои задачи" />}
@@ -239,7 +246,7 @@ export function MySafir({ desk }: { desk: Desk }) {
 
 // ===== «Никах» with Мухтасиб =====
 
-function NkCard({ x, reload, onAsk }: { x: NkItem; reload: () => void; onAsk: () => void }) {
+function NkCard({ x, reload, onAsk, onOpen }: { x: NkItem; reload: () => void; onAsk: () => void; onOpen?: () => void }) {
   const [fix, setFix] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lab = MH_LABEL[x.label] ?? [x.label, 'look'];
@@ -253,13 +260,13 @@ function NkCard({ x, reload, onAsk }: { x: NkItem; reload: () => void; onAsk: ()
   return (
     <section className="dsk-card">
       <h3>{x.src === 'nikah' ? 'Анкета' : 'Жалоба'} № {x.id}<i className="dsk-tag y">{lab[0]}</i></h3>
-      <div className="dsk-nk">{x.pic && <img src={x.pic} alt="Размытое фото" />}<small>{[x.g === 'f' ? 'Сестра' : x.g === 'm' ? 'Брат' : '', x.age, x.country].filter(Boolean).join(', ')}{x.src === 'nikah' ? '. Имя и контакты скрыты.' : ''}</small></div>
+      <div className="dsk-nk">{x.pic && <img src={x.pic} alt="Размытое фото" />}<small>{[x.g === 'f' ? 'Сестра' : x.g === 'm' ? 'Брат' : '', x.age, countryName(x.country ?? '')].filter(Boolean).join(', ')}{x.src === 'nikah' ? '. Имя и контакты скрыты.' : ''}</small></div>
       {x.t && <p>«{x.t}»</p>}
       {x.reason && <p><b>Жалоба:</b> {x.reason}</p>}
       {x.note && <p><b>Мухтасиб:</b> {x.note}</p>}
       {fix !== null && <textarea value={fix} rows={3} maxLength={400} autoFocus aria-label="Что поправить" placeholder="Что человеку поправить в анкете" onChange={(e) => setFix(e.target.value)} />}
       <span className="dsk-btns">
-        {x.src === 'nikah' ? fix === null ? <><button type="button" className="dsk-btn g" disabled={busy} onClick={() => go('ok')}>Одобрить</button><button type="button" className="dsk-btn" disabled={busy} onClick={() => setFix(x.fix || '')}>На правку</button></>
+        {x.src === 'nikah' ? fix === null ? <><button type="button" className="dsk-btn g" disabled={busy} onClick={() => go('ok')}>Одобрить</button><button type="button" className="dsk-btn" disabled={busy} onClick={() => setFix(x.fix || '')}>На правку</button>{onOpen && <button type="button" className="dsk-btn" onClick={onOpen}>Открыть анкету</button>}</>
           : <><button type="button" className="dsk-btn n" disabled={busy || !fix.trim()} onClick={() => go('fix', fix.trim())}>Отправить на правку</button><button type="button" className="dsk-btn" onClick={() => setFix(null)}>Отмена</button></>
           : <><button type="button" className="dsk-btn g" disabled={busy} onClick={() => go('warn')}>{x.did === 'hidden' ? 'Верно, скрыть и предупредить' : 'Верно, предупредить'}</button><button type="button" className="dsk-btn" disabled={busy} onClick={() => go('restore')}>Нарушения нет</button></>}
       </span>
@@ -268,26 +275,55 @@ function NkCard({ x, reload, onAsk }: { x: NkItem; reload: () => void; onAsk: ()
   );
 }
 
+type NkTab = 'day' | 'list' | 'quest';
 export function MyNikah({ desk }: { desk: Desk }) {
   const [d, setD] = useState<NkDesk | null>(null);
+  const [day, setDay] = useState<NkDay | null>(null);
   const [err, setErr] = useState(false);
-  const load = () => { nkDesk().then((x) => { setD(x); setErr(!x); }).catch(() => setErr(true)); };
+  const [tab, setTab] = useState<NkTab>('day');
+  const [no, setNo] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  // before supabase/nikah-desk2.sql lm_nk_day answers 404: only the cases, as it was
+  const load = () => { nkDesk().then((x) => { setD(x); setErr(!x); }).catch(() => setErr(true)); nkDay().then(setDay).catch(() => setDay(null)); };
   useEffect(load, []);
   if (err && !d) return <div className="hqx-body"><p className="tiny">Не загрузилось. <button type="button" className="link-btn" onClick={load}>Ещё раз</button></p></div>;
   if (!d) return <p className="tiny hqx-pad">Загружаю…</p>;
+  const open = (n: number) => { setNo(n); setTab('list'); };
+  const ask = (n: number) => <AskOwner refTo={{ k: 'nikah', id: `p${n}`, t: `анкета П-${n}` }} onSent={desk.load} />;
+  const todo = d.items.length + (day ? (day.remind ? day.helps.length : 0) + day.quests : 0);
+  const sendAll = async () => {
+    if (!day || !confirm(`Отправить напоминания: ${day.helps.length}? Тексты Мухтасиба уйдут без изменений.`)) return;
+    setBusy(true);
+    const n = await nkRemindAll().catch(() => null);
+    setBusy(false);
+    if (n === null) alert('Не отправилось. Обнови страницу.');
+    load();
+  };
   return (
     <div className="hqx-body dsk">
       <div className="dsk-hello"><h2><TeamFace id="muhtasib" size={36} /> Никах · Мухтасиб</h2></div>
-      <div className="dsk-nums">{([['Анкет видно', d.shown, `сёстры ${d.shown_f}, братья ${d.shown_m}`], ['Новых за неделю', d.new7, ''], ['Одобрено за неделю', d.ok7, ''], ['На правке за неделю', d.fix7, ''], ['Жалоб за неделю', d.rep7, '']] as [string, number, string][]).map(([t, n, s]) => <div key={t}><b>{n}</b><span>{t}</span>{s && <small>{s}</small>}</div>)}</div>
-      <div className="dsk-2">
-        <div className="dsk-col">
-          {!d.items.length && <section className="dsk-card"><h3>Сейчас ничего не ждёт</h3><p className="tiny">Мухтасиб проверяет анкеты сам. Сюда приходит то, в чём он сомневается.</p></section>}
-          {d.items.map((x) => <NkCard key={x.id} x={x} reload={load} onAsk={desk.load} />)}
-          <section className="dsk-card red"><h3>Сразу Ильгизу{d.own > 0 && <i className="dsk-tag r">сейчас {d.own}</i>}</h3><p className="tiny">Фейк, возраст меньше 18, угрозы, деньги, блокировка и удаление человека.</p></section>
+      {day && <div className="dsk-seg wrap">{([['day', 'Сегодня', todo], ['list', 'Анкеты', 0], ['quest', 'Вопросы', day.quests]] as [NkTab, string, number][]).map(([k, t, n]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => { setNo(null); setTab(k); }}>{t}{n > 0 && <i className="dsk-n">{n}</i>}</button>)}</div>}
+      {day && tab === 'list' && <NkProfiles key={no ?? 0} start={no} onStart={() => setNo(null)} ask={ask} onChange={load} />}
+      {day && tab === 'quest' && <NkQuests onChange={load} />}
+      {(!day || tab === 'day') && <>
+        <div className="dsk-nums">{([['Анкет видно', d.shown, `сёстры ${d.shown_f}, братья ${d.shown_m}`], ['Новых за неделю', d.new7, ''], ['Одобрено за неделю', d.ok7, ''], ['На правке за неделю', d.fix7, ''], ['Жалоб за неделю', d.rep7, '']] as [string, number, string][]).map(([t, n, s]) => <div key={t}><b>{n}</b><span>{t}</span>{s && <small>{s}</small>}</div>)}</div>
+        <div className="dsk-2">
+          <div className="dsk-col">
+            {day && <section className="dsk-card gold"><h3>{todo ? `Сегодня дел: ${todo}` : 'На сегодня всё сделано'}</h3><p className="tiny">За сутки Мухтасиб сам одобрил: {day.ok24}, вернул на правку: {day.fix24}.</p>
+              {day.quests > 0 && <button type="button" className="dsk-btn" onClick={() => setTab('quest')}>Вопросы людей: {day.quests}</button>}</section>}
+            {day && day.remind && day.helps.length > 0 && <section className="dsk-card">
+              <h3>Готовые напоминания<i className="dsk-tag y">{day.helps.length}</i></h3>
+              <div>{day.helps.map((p) => <NkRowBtn key={p.no} p={p} onOpen={() => open(p.no)} tag={<i className="dsk-tag">посмотреть</i>} />)}</div>
+              <button type="button" className="dsk-btn g" disabled={busy} onClick={sendAll}>{busy ? 'Отправляю…' : `Отправить все готовые · ${day.helps.length}`}</button>
+            </section>}
+            {!d.items.length && <section className="dsk-card"><h3>Сейчас ничего не ждёт</h3><p className="tiny">Мухтасиб проверяет анкеты сам. Сюда приходит то, в чём он сомневается.</p></section>}
+            {d.items.map((x) => <NkCard key={x.id} x={x} reload={load} onAsk={desk.load} onOpen={day?.nos[x.id] ? () => open(day.nos[x.id]) : undefined} />)}
+            <section className="dsk-card red"><h3>Сразу Ильгизу{d.own > 0 && <i className="dsk-tag r">сейчас {d.own}</i>}</h3><p className="tiny">Фейк, возраст меньше 18, угрозы, деньги, блокировка и удаление человека.</p></section>
+          </div>
+          <section className="dsk-card"><h3>Чат с Мухтасибом</h3>
+            <AgentAsk agent="muhtasib" box="desk" chips={['Что сейчас ждёт решения?', 'Почему анкеты возвращают на правку?', 'Сколько анкет за неделю?']} hint="Спроси Мухтасиба про анкеты и жалобы. Имён и контактов он здесь не видит." /></section>
         </div>
-        <section className="dsk-card"><h3>Чат с Мухтасибом</h3>
-          <AgentAsk agent="muhtasib" box="desk" chips={['Что сейчас ждёт решения?', 'Почему анкеты возвращают на правку?', 'Сколько анкет за неделю?']} hint="Спроси Мухтасиба про анкеты и жалобы. Имён и контактов он здесь не видит." /></section>
-      </div>
+      </>}
     </div>
   );
 }

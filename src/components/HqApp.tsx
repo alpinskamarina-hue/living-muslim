@@ -466,7 +466,7 @@ export function HqApp() {
     const q = new URLSearchParams(location.search);
     try { const r = q.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); if (q.get('v') === 'safir' && q.get('tab')) sessionStorage.setItem('lm.sfTab', q.get('tab')!); } catch { /* */ }
     if (q.get('v') === 'ideas') { ideaFromUrl(); return 'ideas'; }
-    return q.get('v') === 'desk' ? 'chat' : q.get('v') === 'safir' ? 'safir' : openIdea() ? 'ideas' : 'day';
+    return q.get('v') === 'desk' ? 'chat' : q.get('v') === 'safir' ? 'safir' : q.get('v') === 'nikah' ? 'nikah' : openIdea() ? 'ideas' : 'day';
   });
   const member = Boolean(me && me !== 'nosql' && me.fresh && me.role && me.role !== 'super');
   const desk = useDesk(null, member);

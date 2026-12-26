@@ -54,6 +54,8 @@ export interface MhItem {
     t?: string; reason?: string; n?: number; past?: number; circle?: string; around?: MhAround[]; checks?: MhCheck[]; g?: string; flags?: string[]; links?: string[];
     name?: string; kind?: string; place?: string; until?: string; subjects?: string[]; ref_person?: string; signs?: number; body?: string; bad?: string[];
     data?: { age?: unknown; city?: string; country?: string }; photo?: string; later?: string;
+    /** Никах: a person of the team decides (desk), the owner chose «Ко мне» (me). Absent: the owner's. */
+    who?: 'desk' | 'me';
   };
   who_nick?: string; who_g?: string; by_g?: string; reports?: number; muted?: string | null; pic?: string | null;
 }
@@ -66,6 +68,8 @@ export interface MhCfg {
   rules?: MhRule[]; props?: MhProp[]; props_no?: string[];
   /** Nikah profiles (10.12.2026): the rules «можно / нельзя / к Ильгизу» and how he decides. */
   nk_rules?: NkRules; nk_mode?: 'ask' | 'report' | 'silent';
+  /** Who decides in Никах (26.12.2026, supabase/nikah-desk2.sql): Мухтасиб, a person of the team, the owner. */
+  nk_who?: import('./nkDesk').NkWho;
 }
 export interface NkRules { yes: string[]; no: string[]; owner: string[] }
 /** The start rules of nikah profiles; the same list is in api/_muhtasibBase.js NK_RULES. */
@@ -129,8 +133,9 @@ export const mhDecide = (id: number, act: string, note = '') => rpc<{ ok?: boole
 export const mhNikah = (days = 7) => rpc<MhNk | null>('lm_mh_nikah', { p_days: days });
 export const mhAppealAnswer = (id: number, ok: boolean, text = '') => rpc<boolean>('lm_mh_appeal_answer', { p_id: id, p_ok: ok, p_text: text });
 
-/** Cases that wait for the owner (not «Потом» in the last 12 hours), urgent first. */
-export const mhWaiting = (s: MhState | null) => (s?.cfg?.hired ? (s.wait || []).filter((x) => !x.ctx?.later || Date.now() - Date.parse(x.ctx.later) > 12 * 3600000) : []);
+/** Cases that wait for the owner (not «Потом» in the last 12 hours; what a person of the team decides comes after 24 hours without an answer), urgent first. */
+export const mhWaiting = (s: MhState | null) => (s?.cfg?.hired ? (s.wait || []).filter((x) => (!x.ctx?.later || Date.now() - Date.parse(x.ctx.later) > 12 * 3600000)
+  && !(x.ctx?.who === 'desk' && x.sev !== 'urgent' && Date.now() - Date.parse(x.created) < 24 * 3600000)) : []);
 /** Skill proposals the owner has not answered. */
 export const mhPropsNew = (s: MhState | null) => {
   if (!s?.cfg?.hired) return [];

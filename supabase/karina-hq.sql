@@ -129,7 +129,7 @@ revoke all on function public._lm_nk_clean(text, text) from public, anon, authen
 
 -- Only the owner decides these: a fake, a child, danger, fraud, anything urgent.
 create or replace function public._lm_nk_own(i mh_items) returns boolean language sql immutable as $$
-  select i.sev = 'urgent' or i.label in ('fake', 'child', 'danger', 'scam', 'sexual') or i.propose in ('fake', 'ban', 'ban_del', 'del', 'mute7');
+  select i.sev = 'urgent' or i.label in ('fake', 'child', 'danger', 'scam', 'sexual') or i.propose in ('fake', 'ban', 'ban_del', 'del', 'mute7') or coalesce(i.ctx->>'who', '') = 'me';
 $$;
 revoke all on function public._lm_nk_own(mh_items) from public, anon, authenticated;
 

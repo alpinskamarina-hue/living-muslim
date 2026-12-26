@@ -44,7 +44,7 @@ const O = 'owner@test.dev', K = 'karina@test.dev';
     await shot(k, '1-day'); await wide(k, 'Мой день');
     await nav('Соцсети'); await k.locator('.sf-room').waitFor();
     const sf = (await k.locator('.sf-room > .hk-tabs button').allInnerTexts()).map((x) => x.replace(/ ·.*/, '').trim());
-    ok(JSON.stringify(sf) === JSON.stringify(['План', 'Публикации', '📊 Статистика', '✦ Сценарист', '📱 Экраны', '👥 Группы', 'Спросить', 'Комната']), `all the tabs of Сафир: ${sf}`);
+    ok(JSON.stringify(sf) === JSON.stringify(['План', 'Публикации', '💬 Комментарии', '📊 Статистика', '✦ Сценарист', '📱 Экраны', '👥 Группы', 'Спросить', 'Комната']), `all the tabs of Сафир: ${sf}`);
     await wait(500); await shot(k, '2-safir'); await wide(k, 'Соцсети');
     for (const t of ['План', 'Сценарист', 'Экраны', 'Группы', 'Спросить', 'Комната']) { await k.locator('.sf-room > .hk-tabs button', { hasText: t }).click(); await wait(500); ok((await k.locator('.sf-room').innerText()).length > 120, `«${t}» opens`); }
     const pl = k.locator('.sf-seen'); await shot(k, '2b-places');

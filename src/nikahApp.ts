@@ -3,7 +3,7 @@
 // Server: supabase/nikah-app.sql. The profile itself, likes and the photo stay in src/nikahOpen.ts.
 import { useEffect, useState } from 'react';
 import { isCloud, cloudMe, meRpc, serverHas } from './cloud';
-import { _t } from './i18n';
+import { _t, LANG } from './i18n';
 import { accessToken } from './auth';
 import type { NkOpen } from './nikahOpen';
 
@@ -131,3 +131,22 @@ export const TIPS = (): string[] => [
   _t("Честность в анкете — половина баракята."),
   _t("Тишина 14 дней закрывает комнату сама: лучше сказать «не сложилось», чем молчать."),
 ];
+
+// ── Юсуф и Марьям в Никахе, вопросы команде (26.12.2026, supabase/nikah-desk2.sql) ──
+export interface NkPairM { n: number; of: number; hits: string[] }
+export interface NkHelp {
+  /** A sister: a fitting profile nobody told him about; a brother: the one who pressed «Интересен» after it. */
+  pair: { id: number; m: NkPairM; card: NkCard2 } | null;
+  /** off: this person switched suggestions off; on: they work at all; team: agreed that the team may read the profile. */
+  off: boolean; on: boolean; team: boolean;
+  wards: { name: string; m: NkPairM; age: string | null; country: string | null; city: string | null }[];
+  quests: { id: number; t: string; st: 'wait' | 'done' | 'skip'; ans: string; at: string | null; seen: boolean; created: string }[];
+}
+export const nikahHelp = () => meRpc<NkHelp | null>('lm_nikah_help').catch(() => null);
+export const nikahHelpAct = (act: 'open' | 'no' | 'on' | 'off' | 'team' | 'team_no' | 'read', id: number | null = null) => meRpc<boolean>('lm_nikah_help_act', { p_act: act, p_id: id }).catch(() => false);
+export const nikahAsk = (text: string) => meRpc<string>('lm_nikah_ask', { p_text: text, p_lang: LANG }).catch(() => 'error');
+/** The name this person gave their assistant, else Юсуф or Марьям. */
+export function nikahAiName(g: 'm' | 'f'): string {
+  try { const n = JSON.parse(localStorage.getItem('qadam.v1') || 'null')?.settings?.aiName; if (typeof n === 'string' && n.trim()) return n.trim().slice(0, 30); } catch { /* */ }
+  return g === 'f' ? _t("Марьям") : _t("Юсуф");
+}
