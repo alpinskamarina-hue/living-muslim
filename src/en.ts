@@ -12306,4 +12306,5 @@ export const EN: Record<string, string> = {
   "Выбери, кому показать": "Choose who will see it",
   "Отправить в круг «{0}»": "Send to “{0}”",
   "Отправить: {0}": "Send: {0}",
+  "Пост от Living Muslim": "Post from Living Muslim",
 };
