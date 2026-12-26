@@ -12376,8 +12376,8 @@ export const EN: Record<string, string> = {
   "Все {0}": "All {0}",
   "Открыто за дни": "Opened with days",
   "Как это работает": "How it works",
-  "За свои дни открываешь любой платный сервис: арабский, английский, питание, тренировки, книги с ИИ или никах.": "With your days you open any paid service: Arabic, English, food, workouts, AI books or nikah.",
-  "Сейчас всё бесплатно, дни не тратятся. Когда часть сервисов станет платной, откроешь за них арабский, английский, питание, тренировки, книги с ИИ или никах.": "Everything is free now, days are not spent. When some services become paid, you will open Arabic, English, food, workouts, AI books or nikah with them.",
+  "За свои дни открываешь любой платный сервис: арабский, английский, питание, тренировки или книги с ИИ.": "With your days you open any paid service: Arabic, English, food, workouts or AI books.",
+  "Сейчас всё бесплатно, дни не тратятся. Когда часть сервисов станет платной, откроешь за них арабский, английский, питание, тренировки или книги с ИИ.": "Everything is free now, days are not spent. When some services become paid, you will open Arabic, English, food, workouts or AI books with them.",
   "Каждый шаг считается один раз, дни не сгорают. За намаз, Коран, пост и садаку дней нет: это между тобой и Аллахом.": "Each step counts once, days do not expire. There are no days for prayer, Quran, fasting and sadaqa: that is between you and Allah.",
   "{0} в запасе, ещё {1}": "{0} saved up, {1} more",
   "{0} в запасе": "{0} saved up",
@@ -12436,4 +12436,12 @@ export const EN: Record<string, string> = {
   "Приложение на телефоне": "App on the phone",
   "за неделю вместе": "for a week together",
   "за приглашение": "for the invitation",
+  // Никах without prices (26.12.2026)
+  "Никах сейчас бесплатный": "Nikah is free now",
+  "Платные функции появятся позже, они будут улучшать сервис. Заранее предупредим.": "Paid functions will come later to make the service better. We will tell you in advance.",
+  "Чтобы открыть второе знакомство, сначала закрой первое.": "To open a second conversation, close the first one.",
+  "Чтобы открыть второе знакомство, сначала закрой первое. Одно дело за раз.": "To open a second conversation, close the first one. One thing at a time.",
+  "У неё уже открыто знакомство. Сначала нужно закрыть его.": "She already has an open conversation. It needs to be closed first.",
+  "Сначала закрой открытое знакомство.": "Close the open conversation first.",
+  "Кто именно, пока не показываем. Эта функция появится позже.": "We do not show who yet. This function will come later.",
 };
