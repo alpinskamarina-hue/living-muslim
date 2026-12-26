@@ -4,6 +4,8 @@
 import { accessToken } from './auth';
 import { loadShots } from './safirScenes';
 import { TH_MAX, thLen, thText } from './safirThreads.js';
+import { isOwn, ownProblems, ownText, ownTitle, withNet } from './safirOwn.js';
+import { teamName } from './team';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -113,7 +115,7 @@ export const sfSound = (id?: string) => SF_SOUNDS.find((z) => z.id === id);
 export const sfVol = (snd?: SfSound) => (snd?.vol && snd.vol > 0 ? Math.min(1, snd.vol) : sfSound(snd?.id)?.vol || (sfSound(snd?.id)?.kind === 'adhan' ? 0.6 : 0.25));
 export const SF_SUB_STYLES: Record<SfSubStyle, string> = { calm: 'Спокойный', box: 'Плашка', title: 'Заголовок' };
 export const SF_FONTS: Record<SfFont, [string, string]> = { manrope: ['Manrope', "'Manrope', system-ui, sans-serif"], lora: ['Lora', "'Lora', Georgia, serif"], rubik: ['Rubik', "'Rubik', system-ui, sans-serif"] };
-export const SF_SRC: Record<string, string> = { khabar: 'Хабар', blog: 'блог', svc: 'сервис', ayah: 'аят', hadith: 'хадис', day: 'день' };
+export const SF_SRC: Record<string, string> = { khabar: 'Хабар', blog: 'блог', svc: 'сервис', ayah: 'аят', hadith: 'хадис', day: 'день', own: 'свой пост' };
 
 export type SfStatus = 'plan' | 'todo' | 'script' | 'shoot' | 'ready' | 'sched' | 'out' | 'skip' | 'fail';
 /** A frame of the storyboard = a scene of a reel shot in scenes (14.12.2026): its video, the old one (prev), its state. */
@@ -187,11 +189,11 @@ export const SF_SHOOT_TYPICAL = 6 * 60;
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { /** «Доверие» (20.12.2026): when it went out by itself */ auto?: string; album?: SfPic[]; need?: string; wr?: number; fx?: SfFx[]; fx_own?: boolean; miss?: Partial<Record<'yt' | 'ig' | 'fb' | 'th', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; scenes_on?: boolean; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
-    net?: { fb?: { text?: string; tags?: string[] }; th?: { text?: string; tag?: string }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
+  script: { /** «Пишу сам» (26.12.2026, src/safirOwn.js): who wrote it, its link, the stories of it, only a story */ own?: string; link?: string; /** he chose the networks himself */ to?: boolean; story?: ('ig' | 'fb')[]; only?: boolean; /** «Доверие» (20.12.2026): when it went out by itself */ auto?: string; album?: SfPic[]; need?: string; wr?: number; fx?: SfFx[]; fx_own?: boolean; miss?: Partial<Record<'yt' | 'ig' | 'fb' | 'th', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; scenes_on?: boolean; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
+    net?: { tg?: { text?: string }; ig?: { text?: string }; fb?: { text?: string; tags?: string[] }; th?: { text?: string; tag?: string }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
     sound?: SfSound; subs?: SfSubs };
-  media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null; asm?: string; asm_err?: string; marks?: { n: number; a: number; b: number }[]; len?: number };
-  pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string; container?: string; stats?: { likes?: number; comments?: number; shares?: number; views?: number } }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>>; late?: string };
+  media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null; asm?: string; asm_err?: string; marks?: { n: number; a: number; b: number }[]; len?: number; w?: number; h?: number; cover_t?: number; gone?: boolean };
+  pub: Partial<Record<SfPlat | 'igs' | 'fbs', { id?: string; url?: string; at?: string; privacy?: string; container?: string; stats?: { likes?: number; comments?: number; shares?: number; views?: number } }>> & { err?: Partial<Record<SfPlat | 'igs' | 'fbs', { n: number; m: string }>>; late?: string };
   err: string; edited: string | null;
 }
 export interface SfCfg {
@@ -211,10 +213,12 @@ export interface SfCfg {
 export interface SfIdea { id: string; t: string; every?: boolean; at?: string }
 /** The plan item came from one of his ideas (st.ideas_used is written by the server when it plans). */
 export const sfFromIdea = (s: SafirState, id: number) => Object.values(s.st?.ideas_used || {}).some((u) => u.ids?.includes(id));
+/** The followers by day and the rights the Meta key lacks (statsTick in api/_safir.js). */
+export interface SfAn { at?: string; f?: Record<string, Partial<Record<SfPlat, number>>>; need?: { ig?: boolean; fb?: boolean } }
 export interface SafirState {
   cfg: SfCfg;
   conn: { yt: { ok: boolean; name: string }; ig: { ok: boolean; name: string; exp?: string }; fb?: { ok: boolean; name: string; page?: string }; th?: { ok: boolean; name: string; exp?: string } };
-  st: { shots?: SfShot[]; shots_hide?: string[]; robot_at?: string; wr?: { d: string; n: number }; plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
+  st: { an?: SfAn; shots?: SfShot[]; shots_hide?: string[]; robot_at?: string; wr?: { d: string; n: number }; plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
   items: SfItem[];
   month: { usd: number; video: number; out: number; reels: number; tg: number };
   clicks: number; app: number; by: Record<string, number>;
@@ -234,6 +238,15 @@ export async function safirOp<T = Record<string, unknown>>(body: Record<string, 
 
 export const safirLoad = (days = 14) => rpc<SafirState | null>('lm_safir_state', { p_days: days }).then((x) => { loadShots(x?.st); return x; });
 export const safirCfgSet = (c: Omit<SfCfg, 'apps'> & { disc?: SfPlat; apps?: Record<string, { id: string; secret: string }> }) => rpc<SfCfg>('lm_safir_cfg_set', { p_cfg: c });
+/** «Статистика»: what went out and who came by its links (supabase/safir-stats.sql); before that SQL — from the state of 60 days. */
+export interface SfStats { items: SfItem[]; clicks: { u: string; r: string; n: number }[]; an: SfAn | null; short?: boolean }
+export const safirStats = (days = 180): Promise<SfStats | null> => rpc<SfStats | null>('lm_safir_stats', { p_days: days }).catch(async (e) => {
+  if (String((e as Error).message) !== 'nosql') throw e;
+  const s = await rpc<SafirState | null>('lm_safir_state', { p_days: 60 });
+  return s && { items: s.items.filter((x) => x.status === 'out'), clicks: Object.entries(s.by || {}).map(([u, n]) => ({ u, r: '', n })), an: s.st?.an || null, short: true };
+});
+/** The acts of «Пишу сам» (api/_safir_own.js); a person of the team signs with the name from «Штаб». */
+export const ownOp = <T = Record<string, unknown>>(body: Record<string, unknown>) => safirOp<T>({ ...body, by: teamName() });
 export const safirAct = (id: number | null, act: 'plan_ok' | 'go' | 'skip' | 'back', at?: string | null) => rpc<{ r: string; n?: number }>('lm_safir_act', { p_id: id, p_act: act, p_at: at ?? null });
 export const safirEdit = (id: number, patch: Record<string, unknown>) => rpc<SfItem | null>('lm_safir_edit', { p_id: id, p_patch: patch });
 
@@ -241,6 +254,7 @@ export const safirEdit = (id: number, patch: Record<string, unknown>) => rpc<SfI
 export const sfIsIg = (x: Pick<SfItem, 'kind' | 'plats' | 'script'>) => x.kind === 'tg' && x.script?.fmt === 'ig';
 /** The caption as Instagram gets it (api/_safir.js igCaption): Russian only, no links → «Ссылка в профиле», hashtags at the end. */
 export function sfIgCaption(x: SfItem) {
+  if (isOwn(x)) { const t = ownText(x, 'ig', ''); return { body: t, tags: '', nTags: (t.match(/#[^\s#]+/g) || []).length, len: t.length }; }
   const sc = x.script || {};
   const noLinks = (t: string) => String(t || '').split('\n')
     .map((l) => (/(https?:\/\/|living-muslim\.app)/i.test(l) ? (/👉/.test(l) ? '👉 Ссылка в профиле' : l.replace(/(https?:\/\/)?\S*living-muslim\.app\S*/gi, '').trim()) : l))
@@ -252,7 +266,7 @@ export function sfIgCaption(x: SfItem) {
   return { body: body.slice(0, 2200 - tags.length - 2), tags, nTags: new Set(all).size, len: body.length + (tags ? tags.length + 2 : 0) };
 }
 /** Its text and pictures are written already. */
-export const sfHasDraft = (x: SfItem) => Boolean(x.kind === 'reel' ? x.script?.video_prompt : sfIsIg(x) ? x.script?.slides?.length : x.script?.text);
+export const sfHasDraft = (x: SfItem) => isOwn(x) || Boolean(x.kind === 'reel' ? x.script?.video_prompt : sfIsIg(x) ? x.script?.slides?.length : x.script?.text);
 
 /** What waits for the owner in «Решить»: the plan to approve, reels to shoot, ready things to publish, failures. */
 /**
@@ -326,15 +340,17 @@ export const sfTgEdited = (x: SfItem) => {
 
 // ===== every network has its own text, time and checks (09.12, mockup /mnt/project-files/safir-social) =====
 const SITE_URL = 'https://living-muslim.app';
-export const sfLink = (x: Pick<SfItem, 'id' | 'link'>) => `${SITE_URL}${x.link && x.link !== '/' ? x.link : ''}?src=s${x.id}`;
+export const sfLink = (x: Pick<SfItem, 'id' | 'link'> & { script?: SfItem['script'] }) => { const l = x.script?.own ? x.script.link ?? '' : x.link; return `${SITE_URL}${l && l !== '/' ? l : ''}?src=s${x.id}`; };
 /** The networks this item can go to (on or off): a reel — all five; an Instagram post — Instagram, Facebook, Threads; a channel post — Telegram, Instagram (with a picture), Facebook, Threads. */
 export function sfNetsOf(x: SfItem): SfPlat[] {
+  if (isOwn(x)) return (['tg', 'ig', 'fb', 'th', 'yt'] as SfPlat[]).filter((p) => x.plats.includes(p));
   if (x.kind === 'reel') return ['tg', 'ig', 'fb', 'th', 'yt'];
   if (sfIsIg(x)) return ['ig', 'fb', 'th'];
   return x.media?.img ? ['tg', 'ig', 'fb', 'th'] : ['tg', 'fb', 'th'];
 }
 /** The Facebook text (as api/_safir.js fbText): his own, else the channel post / the caption with the full link. */
 export function sfFbText(x: SfItem): { body: string; tags: string; own: boolean } {
+  if (isOwn(x)) return { body: ownText(x, 'fb', withNet(sfLink(x), 'fb')), tags: '', own: true };
   const s = x.script || {};
   const own = s.net?.fb?.text || '';
   const tags = (s.net?.fb?.tags || s.tags || []).slice(0, 3).map((t) => `#${String(t).replace(/^#/, '').replace(/\s+/g, '')}`).filter((t) => t.length > 1).join(' ');
@@ -349,11 +365,20 @@ export function sfFbText(x: SfItem): { body: string; tags: string; own: boolean 
 export const sfThText = (x: SfItem) => thText(x, sfLink(x), sfIsIg(x));
 /** Is this network connected (a channel for Telegram, a sign-in or a token for the others)? */
 export const sfConn = (s: SafirState, p: SfPlat) => (p === 'tg' ? Boolean(s.st?.tg?.ok || s.cfg.tg_chat) : Boolean(s.conn[p]?.ok));
-export const sfYt = (x: SfItem) => ({ title: x.script?.net?.yt?.title || x.script?.title || x.topic, desc: x.script?.net?.yt?.desc || x.script?.caption || '', own: Boolean(x.script?.net?.yt?.title) });
+export const sfYt = (x: SfItem) => (isOwn(x) ? { title: ownTitle(x), desc: ownText(x, 'yt', withNet(sfLink(x), 'yt')), own: true } : { title: x.script?.net?.yt?.title || x.script?.title || x.topic, desc: x.script?.net?.yt?.desc || x.script?.caption || '', own: Boolean(x.script?.net?.yt?.title) });
+/** An own post in the channel: his words, the link as a word link (api/_safir.js ownHtml). */
+export function sfOwnTg(x: SfItem) {
+  const url = sfLink(x);
+  const t = ownText(x, 'tg', url);
+  const tail = `👉 ${url}`;
+  const body = t.endsWith(tail) ? t.slice(0, -tail.length).trim() : t;
+  return [escT(body), body !== t ? `👉 <a href="${escT(url)}" target="_blank" rel="noopener">Открыть в приложении</a>` : ''].filter(Boolean).join('\n\n');
+}
 const htmlLen = (h: string) => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').length;
 const AR = /[؀-ۿ]/;
 /** The checks of one network: [ok, words]. */
 export function sfChecks(x: SfItem, p: SfPlat): [boolean, string][] {
+  if (isOwn(x)) { const no = x.script.only || x.media?.gone ? [] : ownProblems(x, p, sfLink(x)); return no.length ? no.map((t) => [false, t] as [boolean, string]) : [[true, `Всё по стандартам ${SF_NET_NAME[p]}`]]; }
   const sc = x.script || {};
   if (p === 'tg') {
     if (x.kind === 'reel') return [[Boolean(x.media?.video), x.media?.video ? 'Видео есть' : 'Видео ещё не снято'], [true, 'Подпись под видео до 1024 знаков (длиннее — уйдёт без оформления)']];

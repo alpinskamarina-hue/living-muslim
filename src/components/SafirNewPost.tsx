@@ -9,12 +9,13 @@ import { AiWork } from './Prog';
 import { AgentAsk } from './AgentAsk';
 import { TeamFace } from './TeamFace';
 import { errText, fromLocal, sfBestHour, toLocal } from './SafirPost';
-import { NET, QUICK, Script, netsOf, wrErr } from './SafirWriter';
+import { NET, QUICK, Script, wrErr } from './SafirWriter';
 import { svcOfPost } from './SafirPics';
+import { OwnPost, Tiles, Where, WhereBar } from './SafirOwn';
 import { TimePick } from './SafirTime';
 import {
   WR_LIMIT, safirOp, sfShots, wrSet,
-  type SafirState, type SfItem, sfConn, type SfShot, type WrKind, type WrRow, type WrScript,
+  type SafirState, type SfItem, sfConn, type SfPlat, type SfShot, type WrKind, type WrRow, type WrScript,
 } from '../safir';
 
 const DAY = 86400000;
@@ -87,7 +88,16 @@ export function powerOf(kind: WrKind, v: WrScript | null, o: { screen: string; t
   return { score: Math.round((100 * got) / (tot || 1)), list };
 }
 
+/** The networks that take a kind of post (NETS_OF in api/_safir.js). */
+const FMT: Record<WrKind, SfPlat[]> = { tg: ['tg', 'ig', 'fb', 'th'], ig: ['ig', 'fb', 'th'], reel: ['ig', 'yt', 'fb', 'th', 'tg'], reel30: ['ig', 'yt', 'fb', 'th', 'tg'] };
 export function NewPost({ ymd, s, onClose, onDone }: { ymd: string; s: SafirState; onClose: () => void; onDone: (id?: number) => void }) {
+  // «Пишу сам» (26.12.2026): the last choice is remembered on this device
+  const [mine, setMineS] = useState(() => { try { return localStorage.getItem('lm.sfMine') === '1'; } catch { return false; } });
+  const setMine = (v: boolean) => { setMineS(v); try { localStorage.setItem('lm.sfMine', v ? '1' : '0'); } catch { /* private mode */ } };
+  // «Куда публикуем?» comes first (Ильгиз, 26.12.2026); the kinds of posts and the texts follow the networks he chose
+  const [to, setTo] = useState<SfPlat[]>([]);
+  const [asked, setAsked] = useState(false);
+  const [pick, setPick] = useState(false);
   const [kind, setKind] = useState<WrKind>('tg');
   const [tm, setTm] = useState(BEST.tg);
   const [own, setOwn] = useState(false);
@@ -105,8 +115,10 @@ export function NewPost({ ymd, s, onClose, onDone }: { ymd: string; s: SafirStat
   const past = Date.parse(at) < Date.now() + 5 * 60e3;
   const title = new Date(`${ymd}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const short = new Date(`${ymd}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
-  const nets = netsOf(kind).filter((p) => sfConn(s, p));
-  const kinds: [WrKind, string][] = [['tg', `Пост (${netsOf('tg').filter((p) => p === 'tg' || sfConn(s, p)).map((p) => NET[p]).join(' + ')})`], ...(s.conn.ig.ok ? [['ig', 'Instagram-карусель'] as [WrKind, string]] : []), ['reel', 'Ролик 8 с'], ['reel30', 'Ролик 30 с']];
+  const fits0 = (k: WrKind) => FMT[k].filter((p) => to.includes(p) && sfConn(s, p));
+  const nets = fits0(kind);
+  const out = to.filter((p) => !nets.includes(p));
+  const kinds: [WrKind, string][] = ([['tg', 'Пост'], ...(to.includes('ig') ? [['ig', 'Карусель'] as [WrKind, string]] : []), ['reel', 'Ролик 8 с'], ['reel30', 'Ролик 30 с']] as [WrKind, string][]).filter(([k]) => fits0(k).length > 0);
   // the week around the day: what is already planned (the Writer must not repeat it)
   const t0 = Date.parse(`${ymd}T12:00:00Z`);
   const week = s.items.filter((x) => x.at && x.status !== 'skip' && Math.abs(Date.parse(x.at) - t0) < 4 * DAY).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!));
@@ -142,9 +154,9 @@ ${week.length ? `Already planned around this day:\n${week.map((x: SfItem) => `- 
   const pickV = async (i: number) => { if (!row) return; setRow({ ...row, cur: i }); await wrSet(row.id, { cur: i }).catch(() => null); };
   // the quick way of before: one call, Сафир writes the draft himself
   const quick = async (mine: boolean) => {
-    if (busy || past || (mine && wish.trim().length < 3)) return;
+    if (busy || past || !nets.length || (mine && wish.trim().length < 3)) return;
     setBusy('add'); setSay('');
-    const r = await safirOp<{ ok?: boolean; id?: number }>({ act: 'add', at, kind: kind === 'reel30' ? 'reel' : kind, wish: mine ? wish.trim() : '' });
+    const r = await safirOp<{ ok?: boolean; id?: number }>({ act: 'add', at, kind: kind === 'reel30' ? 'reel' : kind, wish: mine ? wish.trim() : '', plats: nets });
     setBusy('');
     if (r.error) { setSay(r.error === 'time' ? 'Это время уже прошло, выбери другое.' : errText(r)); return; }
     onDone(r.id);
@@ -152,7 +164,7 @@ ${week.length ? `Already planned around this day:\n${week.map((x: SfItem) => `- 
   const put = async () => {
     if (!row || !v || busy || past || !nets.length) return;
     setBusy('send'); setSay('');
-    const x = await safirOp<{ ok?: boolean; item?: number }>({ act: 'wr_send', id: row.id, v: row.cur, at, plats: nets, shot });
+    const x = await safirOp<{ ok?: boolean; item?: number }>({ act: 'wr_send', id: row.id, v: row.cur, at, plats: nets, to: true, shot });
     if (x.error || !x.item) { setBusy(''); setSay(wrErr(x)); return; }
     // «как есть»: the screen without the phone frame (the album of the post)
     const z = scr ? scrOf(scr) : undefined;
@@ -213,12 +225,21 @@ ${week.length ? `Already planned around this day:\n${week.map((x: SfItem) => `- 
       {c.st !== 'ok' && c.fix && <button type="button" className="snp-fx" disabled={!!busy} onClick={() => { if (c.fix!.time) { setOwn(true); setTm(c.fix!.time); } else if (c.fix!.tab) setTab(c.fix!.tab); else if (c.fix!.ask) fix(c.fix!.ask); }}>{c.fix.l}</button>}</div>)}
   </>;
   const bad = pw.list.filter((c) => c.st !== 'ok').length;
+  const sw = <div className="own-seg"><button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>✦ С Сафиром</button><button type="button" aria-pressed={mine} onClick={() => setMine(true)}>✎ Пишу сам</button></div>;
+  // a kind that none of the chosen networks takes gives way to the first that fits
+  const choose = (v: SfPlat[]) => { setTo(v); if (v.length && !FMT[kind].some((p) => v.includes(p))) pickKind(v.join() === 'yt' ? 'reel' : 'tg'); if (kind === 'ig' && !v.includes('ig')) pickKind('tg'); };
+  if (!asked) return <div className="kt-dr sf-addsheet"><div className="kt-hd"><TeamFace id="safir" size={22} /><b>Новый пост · {title}</b><button type="button" className="link-btn" onClick={onClose} aria-label="Закрыть">×</button></div>
+    <Where s={s} on={to} set={choose} onNext={() => { setAsked(true); setTimeout(() => document.querySelector('.sf-addsheet')?.scrollIntoView({ block: 'start' }), 30); }} /></div>;
+  if (mine) return <OwnPost ymd={ymd} s={s} to={to} onTo={choose} switcher={sw} onClose={onClose} onDone={onDone} />;
 
   return (
     <div className="kt-dr sf-addsheet snp">
       <div className="kt-hd"><TeamFace id="safir" size={22} /><b>Новый пост · {title}</b><button type="button" className="link-btn" onClick={onClose} aria-label="Закрыть">×</button></div>
+      {sw}
       <div className="snp-cols">
         <div className="snp-left">
+          <div className="own"><WhereBar on={nets} open={pick} toggle={() => setPick(!pick)} note={!pick && out.length ? `${out.map((p) => NET[p]).join(', ')}: ${kind === 'ig' ? 'карусель туда не встаёт' : 'нужен ролик'}` : ''} />
+            {pick && <Tiles nets={(['tg', 'ig', 'fb', 'th', 'yt'] as SfPlat[]).filter((p) => sfConn(s, p))} on={to} no={() => ''} toggle={(p) => { const v = to.includes(p) ? to.filter((z) => z !== p) : [...to, p]; if (v.length) choose(v); }} />}</div>
           <p className="tiny">Что это</p>
           <div className="kt-chips">{kinds.map(([k, t]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}>{t}</button>)}</div>
           <p className="tiny">Время (Амстердам)</p>
