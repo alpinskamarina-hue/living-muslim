@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { authMe, loginInfo, pwLikeMail, sendCode, setPassword, signOut, verifyCode } from '../auth';
 import { humanToken, warmHuman } from '../human';
 import {
@@ -263,32 +263,42 @@ function MemberPage({ m, back, reload }: { m: Member; back: () => void; reload: 
   );
 }
 
-function People() {
+/** The people of the team for the menu and for «Команда»: who is there, whose messages are new, whose room is open. */
+function useTeam(on: boolean) {
   const [list, setList] = useState<Member[] | null>(null);
   // the open room survives a reload: the page reloads itself once after an update, and the push link is already used up by then
   const [open, setOpenS] = useState(() => { try { return sessionStorage.getItem('lm.hqRoom') || ''; } catch { return ''; } });
   const setOpen = (e: string) => { setOpenS(e); try { if (e) sessionStorage.setItem('lm.hqRoom', e); else sessionStorage.removeItem('lm.hqRoom'); } catch { /* */ } };
   const [ib, setIb] = useState<DeskInbox | null>(null);
-  // leaving «Команда» forgets it (a reload does not run this)
-  useEffect(() => () => { try { sessionStorage.removeItem('lm.hqRoom'); } catch { /* */ } }, []);
-  // a push about a message: /hq?v=people&chat=1 opens the room where something waits
+  const load = () => teamList().then((x) => setList(x ?? [])).catch(() => setList((l) => l ?? []));
+  useEffect(() => { if (on) void load(); }, [on]);
+  // new messages: at once, when a room opens or closes, then every 20 seconds
   useEffect(() => {
-    void deskInbox().then((x) => {
-      setIb(x);
+    if (!on) return undefined;
+    const look = () => deskInbox().then((x) => {
+      if (x) setIb(x);
+      // a push about a message: /hq?v=people&chat=1 opens the room where something waits
       const u = new URL(location.href);
       if (!x || !u.searchParams.get('chat')) return;
       u.searchParams.delete('chat'); history.replaceState(null, '', u.toString());
       const who = Object.keys(x.unread)[0] || x.asks[0]?.member;
       if (who) setOpen(who);
     }).catch(() => {});
-  }, [open === '']); // eslint-disable-line react-hooks/exhaustive-deps
+    void look();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void look(); }, 20000);
+    return () => clearInterval(t);
+  }, [on, open]);
+  return { list, setList, open, setOpen, ib, load };
+}
+
+function People({ team }: { team: ReturnType<typeof useTeam> }) {
+  const { list, setList, open, setOpen, ib, load } = team;
   const [edit, setEdit] = useState<Member | null | 'new'>(null);
-  const load = () => teamList().then((x) => setList(x ?? [])).catch(() => setList([]));
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const flip = async (m: Member) => { setList((l) => l?.map((x) => (x.email === m.email ? { ...x, active: !m.active } : x)) ?? null); await teamSwitch(m.email, !m.active).catch(() => null); void load(); };
   if (!list) return <p className="tiny hqx-pad">Загружаю…</p>;
   const cur = list.find((m) => m.email === open && m.role !== 'super');
-  if (cur) return <MemberPage m={cur} back={() => setOpen('')} reload={load} />;
+  if (cur) return <MemberPage key={cur.email} m={cur} back={() => setOpen('')} reload={load} />;
   return (
     <div className="hqx-body hqx-people">
       <button type="button" className="hqx-btn" onClick={() => setEdit('new')}>＋ Пригласить человека</button>
@@ -449,6 +459,7 @@ export function HqApp() {
   });
   const member = Boolean(me && me !== 'nosql' && me.fresh && me.role && me.role !== 'super');
   const desk = useDesk(null, member);
+  const team = useTeam(Boolean(me && me !== 'nosql' && me.fresh && me.role === 'super'));
   // «first» / «forgot» wait for the new password even after a reload of the page
   const [why, setWhy] = useState<Why>(() => { try { return (sessionStorage.getItem('lm.hqWhy') as Why) || 'pw'; } catch { return 'pw'; } });
   const [hasPw, setHasPw] = useState<boolean | null>(null);
@@ -483,7 +494,12 @@ export function HqApp() {
   const tabs: [string, string][] = sup ? [['hq', 'Помощники'], ['stats', 'Аналитика'], ['users', 'Пользователи'], ['people', 'Команда'], ['log', 'Журнал'], ['set', 'Настройки']]
     : memberTabs(me);
   const cur = sup ? view : tabs.some(([v]) => v === mtab) ? mtab : 'day';
-  const pick = (v: string) => { if (sup) go(v as SView); else { setMtab(v as MTab); window.scrollTo(0, 0); } };
+  // the people themselves stand in the menu right under «Команда», with the number of new messages
+  const mates = sup ? (team.list ?? []).filter((m) => m.role !== 'super' && m.active && !(m.until && Date.parse(m.until) < Date.now())) : [];
+  const room = sup && view === 'people' && mates.some((m) => m.email === team.open) ? team.open : '';
+  const news = (m: Member) => (room === m.email ? 0 : team.ib?.unread[m.email] ?? 0);
+  const fresh = mates.reduce((n, m) => n + news(m), 0); // on a phone the row of tabs is cut on the right, so «Команда» carries the number too
+  const pick = (v: string) => { if (sup) { team.setOpen(''); go(v as SView); } else { setMtab(v as MTab); window.scrollTo(0, 0); } };
   // Phone: header + tabs on top. Laptop and tablet (≥ 760px): the same header and tabs become a menu on the left,
   // the work takes the rest of the screen (styles .hqx-shell in styles.css).
   return (
@@ -495,7 +511,13 @@ export function HqApp() {
           <a className="hqx-toapp" href="/app/?go=me" title="Вернуться в приложение">В приложение</a>
           <button type="button" className="hqx-ic" title="Выйти" onClick={out}>⎋</button>
         </header>
-        <nav className="hqx-tabs">{tabs.map(([v, l]) => <button type="button" key={v} className={cur === v ? 'on' : ''} onClick={() => pick(v)}><TabIcon v={v} />{l}{v === 'chat' && (desk.d?.unread ?? 0) > 0 && <em className="dsk-n">{desk.d!.unread}</em>}</button>)}</nav>
+        <nav className="hqx-tabs">{tabs.map(([v, l]) => <Fragment key={v}>
+          <button type="button" className={cur === v && !(v === 'people' && room) ? 'on' : ''} onClick={() => pick(v)}><TabIcon v={v} />{l}{v === 'chat' && (desk.d?.unread ?? 0) > 0 && <em className="dsk-n">{desk.d!.unread}</em>}{v === 'people' && fresh > 0 && <em className="dsk-n hqx-sum">{fresh}</em>}</button>
+          {v === 'people' && mates.map((m) => {
+            const n = news(m);
+            return <button type="button" key={m.email} className={`hqx-mate${room === m.email ? ' on' : ''}${n ? ' new' : ''}`} onClick={() => { team.setOpen(m.email); go('people'); }}><Av name={m.name || m.email} role={m.role} size={26} /><span>{m.name || m.email}</span>{n > 0 && <em className="dsk-n" aria-label={`Новых сообщений: ${n}`}>{n}</em>}</button>;
+          })}
+        </Fragment>)}</nav>
         <div className="hqx-side-foot">
           <a href="/app/?go=me">← В приложение</a>
           <button type="button" onClick={out}>⎋ Выйти из Штаба</button>
@@ -506,7 +528,7 @@ export function HqApp() {
         {sup ? <>
           {view === 'hq' && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><AdminPage /></Suspense>}
           {(view === 'stats' || view === 'users') && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}>{view === 'stats' ? <HqStats sup /> : <HqUsers />}</Suspense>}
-          {view === 'people' && <People />}
+          {view === 'people' && <People team={team} />}
           {view === 'log' && <Journal />}
           {view === 'set' && <Settings me={me} reload={load} />}
         </> : <MemberHq me={me} tab={cur as MTab} desk={desk} go={pick} />}
