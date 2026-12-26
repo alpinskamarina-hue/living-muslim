@@ -28,6 +28,7 @@ import { SVC, svcRpc } from './_svc_owner.js';
 import { techWork } from './_task_check.js';
 import { linkOn, links } from './_link_task.js';
 import { aiRefs, refQuestions } from './_ai_refs.js';
+import { bingBatch, openCount, BING_ORDER } from '../src/bingOpen.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
 export const TECH_RE = /404|5xx|robots\.txt|noindex|redirect error|ошибка переадресации|server error|ошибка сервера/i;
@@ -584,6 +585,18 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
       stPatch.sitemap = { at: new Date().toISOString(), n: list.length, fresh: fresh.length, seed: Boolean(add?.seed) };
       out.push(`sitemap ${list.length}${add?.seed ? ' seed' : ` +${fresh.length}`}`);
     } catch (e) { stPatch.sitemap_err = err(e); out.push(`sitemap error: ${err(e)}`); }
+  }
+
+  // 1b) 26.12.2026 (src/bingOpen.js): the generated cities that open for Bing today → IndexNow (Bing), once a day at 07:22
+  if (is('sitemap', a.hh === 7 && a.mm === 22) && st.bing_open !== a.day) {
+    const batch = bingBatch(a.day);
+    if (batch.length) {
+      const urls = batch.flatMap((c) => ['prayer', 'qibla', 'ramadan-2027'].flatMap((k) => [`${SITE}/${k}/${c}`, `${SITE}/en/${k}/${c}`]));
+      const ok = await indexNow(urls).catch(() => false);
+      stPatch.bing_open = a.day;
+      stPatch.bing_cities = { day: a.day, open: openCount(a.day), of: BING_ORDER.length, sent: ok ? urls.length : 0 };
+      out.push(`bing cities ${openCount(a.day)}/${BING_ORDER.length}, indexnow ${ok ? urls.length : 'fail'}`);
+    }
   }
 
   // 2) Search Console: is each new address in Google? (8 per round, every 10 minutes in the daytime)
