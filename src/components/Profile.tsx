@@ -68,6 +68,7 @@ import { _t, _tj, LANG, LOC } from '../i18n';
 import { TeacherPage } from './Teacher';
 import { FoundersPage, FounderTerms, tierName, type FounderStart } from './Founders';
 import { FounderBadge } from './FounderBadge';
+import { DaysPage, DaysRow, FirstBadge } from './Rewards';
 import { useFoundersReady, cachedFounder } from '../founders';
 import { useSadaqaReady } from '../sadaqa';
 import { SupportPage } from './SadaqaPay';
@@ -146,6 +147,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'lang') return <Sub title="Язык · Language" onBack={back} label={bl}><LangSettings s={s} set={set} /></Sub>;
   if (page === 'look') return <Sub title={_t("Вид и тон")} onBack={back} label={bl}><LookSettings s={s} set={set} /><h3 className="pf-sub">{_t("Фразы и тон")}</h3><WordsSettings s={s} set={set} /></Sub>;
   if (page === 'refs') return <Sub title={_t("Твои ссылки")} onBack={back} label={bl}><RefLinks onShare={onGo ? () => onGo({ tab: 'services' }) : undefined} /></Sub>;
+  if (page === 'days') return <Sub title={_t("Мои дни")} onBack={back} label={bl}><DaysPage onGo={(t) => onGo?.(t)} /></Sub>;
   if (page === 'data') return <Sub title={_t("Данные")} onBack={back} label={bl}><DataSettings state={state} replace={replace} /></Sub>;
   if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} /></Sub>;
   if (page === 'seekers') return <SeekBoard onBack={back} sister={state.settings.me === 'f'} />;
@@ -251,6 +253,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
           </button>
           <button type="button" className="pf-gear" onClick={() => go('settings')} aria-label={_t("Настройки")}><Ic e="⚙" /></button>
         </div>
+        {myUid && <FirstBadge uid={myUid} />}
         <RegLine she={s.me === 'f'} />
         {isCloud && nicks && prof?.nick && prof.findable === false && <HiddenNick nick={prof.nick} onOn={() => bump((x) => x + 1)} />}
         {isCloud && personOn && (
@@ -269,6 +272,8 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
           {isCloud && personOn && myUid && <button type="button" onClick={() => openPerson(myUid)}><IcT t={pathOn ? _t("👁 Как видят другие") : _t("👁 Мой профиль")} /></button>}
         </div>
       </div>
+
+      <DaysRow onOpen={() => go('days')} />
 
       {isCloud && !onClaude && (() => { const sh = shield(); return (
         <button type="button" className="ds-card" onClick={() => go('data')}>
@@ -362,7 +367,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
 
 const COUNTED = new Set<string>(['plans', 'pings', 'ideas', 'nikah', 'sisters', 'adhan', 'seek', 'founders', 'support', 'teacher', 'garden', 'guide', 'words', 'remind', 'pro', 'me', 'look']);
 
-export type Page = 'cycle' | 'support' | 'founders' | 'founders-terms' | 'teacher' | 'sisters' | 'settings' | 'dm' | 'seek' | 'seekers' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'adhan' | 'lang' | 'nikah' | 'admin' | 'guide' | 'main' | 'gift' | 'words' | 'me' | 'garden' | 'remind' | 'pro' | 'account' | 'prayer' | 'habits' | 'look' | 'data' | 'help' | 'refs';
+export type Page = 'days' | 'cycle' | 'support' | 'founders' | 'founders-terms' | 'teacher' | 'sisters' | 'settings' | 'dm' | 'seek' | 'seekers' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'adhan' | 'lang' | 'nikah' | 'admin' | 'guide' | 'main' | 'gift' | 'words' | 'me' | 'garden' | 'remind' | 'pro' | 'account' | 'prayer' | 'habits' | 'look' | 'data' | 'help' | 'refs';
 const onClaude = typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname);
 const SUPPORT_EMAIL = 'hello@living-muslim.app';
 const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];

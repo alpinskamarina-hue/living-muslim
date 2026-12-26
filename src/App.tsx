@@ -33,7 +33,7 @@ import { HabitSheet } from './components/HabitSheet';
 import { Practice } from './components/Practice';
 import { Progress } from './components/Progress';
 import { Profile } from './components/Profile';
-import { DEFAULT_PREFS, syncPush, setNudge, nudgeOf, setPings, setTips } from './push';
+import { DEFAULT_PREFS, syncPush, setNudge, nudgeOf, setPings, setTips, setDaysPush } from './push';
 import { TIP_GO, tipCodes } from './tips';
 import { syncTg, useTgOn } from './tgRemind';
 import { mailSync } from './mailRemind';
@@ -107,6 +107,8 @@ import { refDot, refFromLanding, refInUrl, refNews, refOpened, refStarted, type 
 import { one, refSecName } from './components/RefLinks';
 import { NickHost, OpenedNotice } from './components/NickTake';
 import { nickMissing, openNick } from './nickPick';
+import { RewardHost } from './components/Rewards';
+import { daysPush, useDays } from './rewards';
 import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
 import { useMe } from './regStatus';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
@@ -213,10 +215,13 @@ export function App() {
   setNudge(nudge);
   const tips = useMemo(() => tipCodes(state, today), [state, today]);
   setTips(tips);
+  useDays(); // new days: the reminder of day 2 names how many there are
+  const rwPush = daysPush();
+  setDaysPush(rwPush);
   const wRings = workoutRings(state, today, (d) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; });
   const tOf = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; };
   const pingKey = JSON.stringify(setPings(state.pings, planRings(state), wRings, [...safarRings(state, today), ...mentorRings(state, today, tOf)]));
-  const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge) + tips.join();
+  const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge) + tips.join() + JSON.stringify(rwPush);
   const tgLive = useTgOn();
   useEffect(() => {
     if (!state.settings.reminders?.on && !tgLive) return;
@@ -548,6 +553,7 @@ export function App() {
       if (from && /^(tg_|mail_)?(prayer|habits|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
       if (g === 'to') { const t = TIP_GO[u.searchParams.get('s') || '']; if (t) go(t); return true; }
       if (g === 'remind') { go({ profile: 'remind' }); return true; }
+      if (g === 'days') { go({ profile: 'days' }); return true; }
       if (g === 'workouts') { go({ practice: 'workout' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
       // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
@@ -673,7 +679,7 @@ export function App() {
           <Circle circle={circle} joined={joined} today={today} summary={summary} onCircleGoal={setMyGoal} myAsk={askLive(myAsk, today) ? myAsk : null} onAsk={setMyAsk} ch={myCh} amir={myAmir} onAmir={setMyAmir} shura={myShura} onShura={setMyShura} adv={myAdv} giveAdv={giveAdv} chatUnread={chatUnread} myCC={myCC} onCC={setMyCC} onOpenCourse={(id) => { window.scrollTo(0, 0); setPracticeStart((x) => ({ n: x.n + 1, mode: 'videos', ref: id })); setTab('practice'); }} onNikah={() => go({ profile: 'nikah' })} onJoin={() => circle.join(summary)} onLeave={() => circle.leave()} umrah={umrah} myReady={umrahReady(state)} khatm={khatm} iftar={iftar} state={state} update={update} current={current} />
         )}
         {tab === 'umrah' && <UmrahHub key={umStart} start={umFrom} state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} backLabel="Living Muslim" onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} onExit={() => { setTab(back === 'umrah' ? 'today' : back); window.scrollTo(0, 0); }} />}
-        {(tab === 'practice' || tab === 'services') && <Practice view={svcView ? 'services' : undefined} avatar={me} times={times} onQibla={(t) => setQiblaOpen(t ?? 'qibla')} onAsk={(q?: string) => { setAiAsk(typeof q === 'string' ? q : ''); setAiOpen(true); }} umPinned={umTab} umBadge={umAsks.to_me.length} onUmrah={() => { setBack('services'); setUmFrom(umAsks.to_me.length ? 'group' : undefined); setUmStart((n) => n + 1); window.scrollTo(0, 0); setTab('umrah'); }} umrah={umrah} circle={circle} joined={joined} umrahStart={practiceStart.mode === 'umrah' ? (practiceStart.ref === 'group' ? 'group' : 'now') : undefined} key={`${svcView ? 's' : 'p'}${practiceStart.n}`} start={practiceStart.mode ? { mode: practiceStart.mode, ref: practiceStart.ref } : undefined} state={state} update={update} today={today} suggestedId={nextUp?.id} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onHalal={() => setHalal('cam')} onRamadan={() => { say('ramadan_open'); setRamadan('auto'); }} onQuit={() => setQuitOpen({})} onTab={(t) => { window.scrollTo(0, 0); setTab(t); }} />}
+        {(tab === 'practice' || tab === 'services') && <Practice onDays={() => go({ profile: 'days' })} view={svcView ? 'services' : undefined} avatar={me} times={times} onQibla={(t) => setQiblaOpen(t ?? 'qibla')} onAsk={(q?: string) => { setAiAsk(typeof q === 'string' ? q : ''); setAiOpen(true); }} umPinned={umTab} umBadge={umAsks.to_me.length} onUmrah={() => { setBack('services'); setUmFrom(umAsks.to_me.length ? 'group' : undefined); setUmStart((n) => n + 1); window.scrollTo(0, 0); setTab('umrah'); }} umrah={umrah} circle={circle} joined={joined} umrahStart={practiceStart.mode === 'umrah' ? (practiceStart.ref === 'group' ? 'group' : 'now') : undefined} key={`${svcView ? 's' : 'p'}${practiceStart.n}`} start={practiceStart.mode ? { mode: practiceStart.mode, ref: practiceStart.ref } : undefined} state={state} update={update} today={today} suggestedId={nextUp?.id} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onHalal={() => setHalal('cam')} onRamadan={() => { say('ramadan_open'); setRamadan('auto'); }} onQuit={() => setQuitOpen({})} onTab={(t) => { window.scrollTo(0, 0); setTab(t); }} />}
         {tab === 'progress' && (
           <div className="page">
             {!goalOpen && !reviewOpen && <Hint id="goals" />}
@@ -731,6 +737,7 @@ export function App() {
       <MhNoticeHost />
       {peek && <MePeek state={state} name={myName} onProfile={openMe} onClose={() => setPeek(false)} />}
       <NickHost state={state} inCircle={tab === 'circle'} ready={onb === 'done' || onb === 'skip'} onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} />
+      <RewardHost state={state} ready={onb === 'done' || onb === 'skip'} onGo={go} />
       <OpenedNotice state={state} ready={onb === 'done' || onb === 'skip'} />
       <WelcomeHost name={myName} she={state.settings.me === 'f'} />
       <DataGuard state={state} today={today} replace={replace} />

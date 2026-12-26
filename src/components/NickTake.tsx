@@ -11,6 +11,7 @@ import { Ava, cachedProfile, refreshProfile } from './Nick';
 import { ShareRow } from './ShareRow';
 import { track } from '../usage';
 import { freeNicks, localNick, myNameNow, nickGo, nickMissing, nickOk, openedNotice, openNick, takeNick, useNickMissing, type NickOpen, type NickSrc } from '../nickPick';
+import { daysMet, daysNews, syncDays } from '../rewards';
 import { nickRest, saidNo, stepAnswer, stepShown } from '../steps';
 
 type St = '' | 'wait' | 'ok' | 'taken' | 'bad';
@@ -90,8 +91,10 @@ export function NickHost({ state, inCircle, ready, onCircle }: { state: AppState
   const [open, setOpen] = useState<NickOpen | null>(null);
   const s = state.settings;
   const she = s.me === 'f';
+  // The first day for the nick (components/Rewards.tsx) tells what to do next, so «Ник твой» would be a second sheet in a row.
+  const taken = async (src: NickSrc) => { await syncDays(); const day = !daysMet() && daysNews().some((g) => g.k === 'nick'); setOpen(day ? null : { src, view: 'done' }); };
   useEffect(() => {
-    const f = (e: Event) => setOpen((e as CustomEvent<NickOpen>).detail);
+    const f = (e: Event) => { const d = (e as CustomEvent<NickOpen>).detail; if (d.view === 'done') void taken(d.src); else setOpen(d); };
     window.addEventListener('lm:nickask', f);
     return () => window.removeEventListener('lm:nickask', f);
   }, []);
@@ -136,7 +139,7 @@ export function NickHost({ state, inCircle, ready, onCircle }: { state: AppState
       <Why d={<><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5.5 5.5" /></>} t={she ? _t("Подруги найдут тебя") : _t("Друзья найдут тебя")} s={_t("набрав первые буквы ника")} />
       <Why d={<><circle cx="9" cy="8" r="3.500" /><path d="M3 20c.4-4 2.700-6 6-6s5.600 2 6 6M18.500 8v6M15.500 11h6" /></>} t={_t("Позовут в круг и позвонят")} s={_t("по нику, как в Telegram, без номера телефона")} />
       <Why d={<><circle cx="12" cy="12" r="4" /><path d="M16 8v5.500a2.500 2.500 0 0 0 5 0V12a9 9 0 1 0-3.500 7.100" /></>} t={she ? _t("Настоящее имя не нужно") : _t("Тебя не спутают")} s={she ? _t("ник может быть любым, например umm_yusuf") : _t("имён похожих много, а ник один")} />
-      <NickPicker state={state} src={open.src} later={open.src === 'circle' ? _t("Не сейчас, просто посмотрю") : _t("Не сейчас")} onLater={later} onTaken={() => setOpen({ src: open.src, view: 'done' })} />
+      <NickPicker state={state} src={open.src} later={open.src === 'circle' ? _t("Не сейчас, просто посмотрю") : _t("Не сейчас")} onLater={later} onTaken={() => { void taken(open.src); }} />
     </Sheet>
   );
 }

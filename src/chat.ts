@@ -1,7 +1,7 @@
 // Circle chat on the standalone site: text, voice (up to 60 s) and event cards (dua requests, challenges).
 // Server: supabase/chat.sql. Until it is run, chatReady() is false and nothing about the chat is shown.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog } from './cloud';
+import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog, did } from './cloud';
 import { currentSubscription } from './push';
 import { _t } from './i18n';
 import { picBlob, picUrl } from './pic';
@@ -280,6 +280,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     try {
       const r = await meRpc<Msg & { error?: string }>('lm_chat_send', { p_code: code, p_body: b, p_ref: ref, p_kind: kind });
       if (r?.error) throw new Error(r.error);
+      did();
       setMsgs((m) => merge(m.filter((x) => x !== local), [r]));
       last.current = Math.max(last.current, r.id);
       lastSent.current = r.id;

@@ -84,6 +84,9 @@ let tips: string[] = [];
 /** Topic codes for the assistant's message of the day (src/tips.ts); they go to the server with the next save. */
 export const setTips = (list: string[]) => { tips = list; };
 /** The app keeps this current; it goes to the server with the next save. */
+let days: { n: number; next: string } | null = null;
+/** «Мои дни» (src/rewards.ts): how many wait and the code of the next step, for the message of day 2. */
+export const setDaysPush = (d: typeof days) => { days = d; };
 export const setNudge = (n: Nudge) => { nudge = n; };
 
 /** Server copy of what it needs to compute prayer times: place, method, offsets, time zone, and counts for habit nudges. No habit names or notes. */
@@ -115,7 +118,7 @@ export function serverPrefs(s: Settings, p: ReminderPrefs) {
     adhan: adhanServer(s),
     freq: p.freq ?? 'all', tips: p.tips !== false ? tips : [], back: p.back !== false, friday: p.friday !== false,
     seen: nudge?.d ?? '', she: s.me === 'f', city: s.placeBy && s.place !== _t("Моё место") ? (s.place ?? '').slice(0, 40) : '', ok: p.since ?? '',
-    habits: p.habits !== false, courses: p.courses !== false, sadaqa: p.sadaqa ?? 'fri', nudge: p.habits !== false ? nudge : null, pings, ainame: aiName(s).slice(0, 30),
+    habits: p.habits !== false, courses: p.courses !== false, sadaqa: p.sadaqa ?? 'fri', nudge: p.habits !== false ? nudge : null, pings, days, ainame: aiName(s).slice(0, 30),
   };
 }
 

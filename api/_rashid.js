@@ -27,6 +27,7 @@ import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim, canLine } fr
 import { SVC, svcRpc } from './_svc_owner.js';
 import { techWork } from './_task_check.js';
 import { linkOn, links } from './_link_task.js';
+import { aiRefs, refQuestions } from './_ai_refs.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
 export const TECH_RE = /404|5xx|robots\.txt|noindex|redirect error|ошибка переадресации|server error|ошибка сервера/i;
@@ -470,12 +471,13 @@ async function geoFinish(client, cfg, g) {
       task: 'rashid.geo', system: system(cfg), effort: 'high', max: 12000, schema: GEOSUM, model: OPUS,
       user: `Итог недельной проверки ИИ-поиска. Вопросов ${res.length}, нас назвали хотя бы один раз в ${named}.
 По движкам: ${JSON.stringify(by_engine)}. Кого называют вместо нас (сколько раз): ${JSON.stringify(top)}.
-Ответы (вопрос → по каждому движку: назвали ли нас, процитировали ли сайт, кого назвали, какие сайты в источниках): ${JSON.stringify(res.map((r) => ({ q: r.q, by: Object.fromEntries(Object.entries(r.by || {}).map(([k, x]) => [k, x.error ? 'ошибка' : { named: x.named, cited: x.cited, brands: x.brands, hosts: x.hosts }])) })))}.
-summary: 2–3 предложения, честно. actions: 3–5 действий, чтобы нас чаще называли и цитировали (кому: hakim, blog, khabar, bashir, owner).`,
+Ответы (вопрос → по каждому движку: назвали ли нас, процитировали ли сайт, кого назвали, какие сайты в источниках): ${JSON.stringify(res.map((r) => ({ q: r.q, ...(r.ref ? { ref: r.ref.p } : {}), by: Object.fromEntries(Object.entries(r.by || {}).map(([k, x]) => [k, x.error ? 'ошибка' : { named: x.named, cited: x.cited, brands: x.brands, hosts: x.hosts }])) })))}.
+${g.refs ? `Настоящие переходы из ИИ-помощников за 7 дней по Google Analytics (${g.refs.from}…${g.refs.to}): всего ${g.refs.total}, по источникам ${JSON.stringify(g.refs.by)}, по страницам входа ${JSON.stringify(g.refs.pages.slice(0, 30))}. Вопросы с пометкой ref в ответах построены из этих страниц. Сверь: где ИИ реально присылает людей, а наша проверка нас не находит (люди спрашивают другими словами или из другой страны), и наоборот. Отметь, если ИИ ведёт на страницы, закрытые от поиска (noindex): это знание для Ильгиза, НЕ предлагай открывать или закрывать страницы (его правило).
+` : ''}summary: 2–3 предложения, честно${g.refs ? ', одним предложением про реальные переходы из ИИ' : ''}. actions: 3–5 действий, чтобы нас чаще называли и цитировали (кому: hakim, blog, khabar, bashir, owner).`,
     });
     ai = { summary: clip(json.summary, 600), actions: (json.actions || []).slice(0, 5).map((x) => ({ to: x.to, t: clip(x.t, 1500) })) };
   }
-  return { at: new Date().toISOString(), total: res.length, named, by_engine, brands: top, res, ...ai };
+  return { at: new Date().toISOString(), total: res.length, named, by_engine, brands: top, res, ...(g.refs ? { refs: g.refs } : {}), ...ai };
 }
 
 // ---------- the cron ----------
@@ -677,18 +679,31 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
   }
 
   // 7) AI search: Sunday from 10:00 a new round; one question every 5 minutes until the list is done
-  const qs = (Array.isArray(cfg.qs) && cfg.qs.length ? cfg.qs : DEFAULT_QS).slice(0, 40);
+  const base = (Array.isArray(cfg.qs) && cfg.qs.length ? cfg.qs : DEFAULT_QS).slice(0, 40);
   let g = st.geo && st.geo.on ? st.geo : null;
   if (!g && (force === 'geo' || (!force && a.dow === 6 && a.hh >= 10 && a.hh < 18 && st.geo_week !== a.monday))) {
     g = { on: true, week: a.monday, i: 0, res: [], at: new Date().toISOString() };
+    // 26.12.2026: real visits from AI assistants in Google Analytics for the last 7 days, and their pages as extra
+    // questions of this round (the topics people really asked ChatGPT about). See api/_ai_refs.js.
+    if (oidc) {
+      try {
+        g.refs = await aiRefs(oidc, addDays(a.day, -7), addDays(a.day, -1));
+        const blog = await rpc('lm_blog_cron', { p_secret: secret }).catch(() => null);
+        const title = (lang, slug) => (blog?.list || []).find((x) => x.lang === lang && x.slug === slug)?.title || '';
+        g.extra = refQuestions(g.refs.pages, base, 8, title);
+        out.push(`ai refs ${g.refs.total}, +${g.extra.length} questions`);
+      } catch (e) { g.refs_err = err(e); out.push(`ai refs error: ${err(e)}`); }
+    }
     stPatch.geo_week = a.monday;
     // 21.12.2026: the round was only saved on a minute with mm % 5 === 2. Started on any other minute, it was lost
     // while geo_week was already marked, so the weekly check never ran after 07.12. Save it the moment it starts.
     stPatch.geo = g;
   }
+  const qs = [...base, ...(g?.extra || []).map((x) => x.q)];
   if (g && !over && (force === 'geo' || (!force && a.mm % 5 === 2))) {
     if (g.i < qs.length && !tregOver) {
-      g.res = [...(g.res || []), await askEngines(qs[g.i], ai, cfg)];
+      const ref = (g.extra || []).find((x) => x.q === qs[g.i]);
+      g.res = [...(g.res || []), { ...(await askEngines(qs[g.i], ai, cfg)), ...(ref ? { ref: { p: ref.p, src: ref.src } } : {}) }];
       g.i += 1;
       out.push(`geo ${g.i}/${qs.length}`);
     }
@@ -696,7 +711,8 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
       try {
         const v = await geoFinish(ai, cfg, g);
         await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: `geo:${a.day}`, v }], p_st: {} });
-        await notify(secret, 'Рашид', `ИИ-поиск: нас называют в ${v.named} из ${v.total} вопросов. ${v.summary}`.slice(0, 400), { agent: 'rashid', kind: 'info', url: '/app/?go=rashid&tab=geo' }).catch(() => 0);
+        const refLine = v.refs ? ` Переходов из ИИ за неделю (Google Analytics): ${v.refs.total}${v.refs.total ? ` (${Object.entries(v.refs.by).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''}.` : '';
+        await notify(secret, 'Рашид', `ИИ-поиск: нас называют в ${v.named} из ${v.total} вопросов.${refLine} ${v.summary}`.slice(0, 500), { agent: 'rashid', kind: 'info', url: '/app/?go=rashid&tab=geo' }).catch(() => 0);
         g = { on: false, week: g.week, done: new Date().toISOString() };
         out.push('geo done');
       } catch (e) { out.push(`geo finish error: ${err(e)}`); }
@@ -738,7 +754,7 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
       const ctx = {
         day: view?.days?.[0]?.v ? { day: view.days[0].k, summary: view.days[0].v.summary, week: view.days[0].v.gsc?.week, prev: view.days[0].v.gsc?.prev, near: view.days[0].v.gsc?.near, queries: view.days[0].v.gsc?.queries?.slice(0, 25), advice: view.days[0].v.advice, stuck: view.days[0].v.stuck } : null,
         week: view?.weeks?.[0]?.v ? { head: view.weeks[0].v.head, best: view.weeks[0].v.best, worst: view.weeks[0].v.worst } : null,
-        geo: view?.geo?.[0]?.v ? { named: view.geo[0].v.named, total: view.geo[0].v.total, summary: view.geo[0].v.summary, brands: view.geo[0].v.brands } : null,
+        geo: view?.geo?.[0]?.v ? { named: view.geo[0].v.named, total: view.geo[0].v.total, summary: view.geo[0].v.summary, brands: view.geo[0].v.brands, ai_visits_ga: view.geo[0].v.refs || null } : null,
         yandex: view?.st?.yandex ? (({ at, searchable, excluded, sqi, problems, sitemaps, sent, quota, errors }) => ({ at, searchable, excluded, sqi, problems, sitemaps, sent: sent?.length || 0, quota, errors }))(view.st.yandex) : null,
         bing: view?.days?.[0]?.v?.bing ? (({ until, week, prev, index, crawl7, near, issues, queries, pages }) => ({ until, week, prev, index, crawl7, near, issues: issues.slice(0, 10), queries: queries.slice(0, 25), pages: pages.slice(0, 10) }))(view.days[0].v.bing) : null,
         serp: view?.serp?.[0]?.v?.rows || null,

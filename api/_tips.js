@@ -27,6 +27,24 @@ export const TIPS = {
   t_ask: { go: 'ai', ru: ['Есть вопрос о намазе, вере или своём плане? Спроси меня, я рядом.'], en: ['A question about prayer, faith or your plan? Ask me, I am here.'] },
 };
 
+// «1 действие = 1 день» (src/rewards.ts): what the next day is given for, by the code of the step.
+const NEXT = {
+  nick: ['ник', 'a nick'], circle: ['вступление в круг', 'joining a circle'], acct: ['сохранённый аккаунт', 'saving your account'],
+  lesson: ['первый урок арабского, это 10 минут', 'the first Arabic lesson, 10 minutes'], ref: ['совет другу', 'telling a friend about a service'],
+  habit: ['первая привычка', 'the first habit'], msg: ['первое сообщение в круге', 'the first message in a circle'],
+  remind: ['напоминания', 'reminders'], install: ['значок на главном экране', 'the icon on your home screen'], friend: ['друг, которого ты позовёшь', 'a friend you invite'],
+};
+/** «У тебя 4 дня в запасе» for someone who has not come for two days; null when there are none. */
+export function daysText(d, en) {
+  const n = Math.min(30, Math.floor(Number(d?.n)) || 0);
+  if (n < 1) return null;
+  const w = n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'дня' : 'дней';
+  const next = Object.hasOwn(NEXT, d.next || '') ? NEXT[d.next][en ? 1 : 0] : '';
+  return en
+    ? { title: `You have ${n} ${n === 1 ? 'day' : 'days'} saved up`, body: `${n === 1 ? 'It opens' : 'They open'} any paid service.${next ? ` One more day is for ${next}.` : ''}` }
+    : { title: `У тебя ${n} ${w} в запасе`, body: `Это дни любого платного сервиса.${next ? ` Ещё один даст ${next}.` : ''}` };
+}
+
 const dayNo = (key) => Math.round(Date.parse(key) / 864e5);
 export const cleanCodes = (list) => (Array.isArray(list) ? [...new Set(list)].filter((c) => typeof c === 'string' && Object.hasOwn(TIPS, c)).slice(0, 14) : []);
 
