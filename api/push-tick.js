@@ -582,8 +582,8 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.redirect(302, to);
   }
-  // Сафир: Google / Instagram send the owner back here after «Разрешить» (vercel.json /safir/yt|ig → ?safir=yt|ig).
-  if (req.query?.safir === 'yt' || req.query?.safir === 'ig') {
+  // Сафир: Google / Instagram / Threads send the owner back here after «Разрешить» (vercel.json /safir/yt|ig|th → ?safir=yt|ig|th).
+  if (['yt', 'ig', 'th'].includes(req.query?.safir)) {
     const p = req.query.safir;
     const to = await safirCallback(secret, p, req.query).catch((e) => { console.error('safir cb', e?.message); return `https://living-muslim.app/app/?go=safir&safir=${p}-error`; });
     res.setHeader('Cache-Control', 'no-store');

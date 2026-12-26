@@ -14,7 +14,7 @@ import { svcOfPost } from './SafirPics';
 import { TimePick } from './SafirTime';
 import {
   WR_LIMIT, safirOp, sfShots, wrSet,
-  type SafirState, type SfItem, type SfPlat, type SfShot, type WrKind, type WrRow, type WrScript,
+  type SafirState, type SfItem, sfConn, type SfShot, type WrKind, type WrRow, type WrScript,
 } from '../safir';
 
 const DAY = 86400000;
@@ -105,9 +105,8 @@ export function NewPost({ ymd, s, onClose, onDone }: { ymd: string; s: SafirStat
   const past = Date.parse(at) < Date.now() + 5 * 60e3;
   const title = new Date(`${ymd}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const short = new Date(`${ymd}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
-  const conn = (p: SfPlat) => (p === 'tg' ? Boolean(s.st?.tg?.ok || s.cfg.tg_chat) : p === 'yt' ? s.conn.yt.ok : p === 'ig' ? s.conn.ig.ok : Boolean(s.conn.fb?.ok));
-  const nets = netsOf(kind).filter(conn);
-  const kinds: [WrKind, string][] = [['tg', s.conn.fb?.ok ? 'Пост (Telegram + Facebook)' : 'Пост (Telegram)'], ...(s.conn.ig.ok ? [['ig', 'Instagram-карусель'] as [WrKind, string]] : []), ['reel', 'Ролик 8 с'], ['reel30', 'Ролик 30 с']];
+  const nets = netsOf(kind).filter((p) => sfConn(s, p));
+  const kinds: [WrKind, string][] = [['tg', `Пост (${netsOf('tg').filter((p) => p === 'tg' || sfConn(s, p)).map((p) => NET[p]).join(' + ')})`], ...(s.conn.ig.ok ? [['ig', 'Instagram-карусель'] as [WrKind, string]] : []), ['reel', 'Ролик 8 с'], ['reel30', 'Ролик 30 с']];
   // the week around the day: what is already planned (the Writer must not repeat it)
   const t0 = Date.parse(`${ymd}T12:00:00Z`);
   const week = s.items.filter((x) => x.at && x.status !== 'skip' && Math.abs(Date.parse(x.at) - t0) < 4 * DAY).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!));

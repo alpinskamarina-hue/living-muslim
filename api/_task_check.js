@@ -143,7 +143,7 @@ export async function checkOne(x, ctx) {
     if (!d) return { ok: false, why: `поста №${x.item} нет в плане Сафира` };
     if (d.status === 'skip') return { ok: false, why: `пост №${x.item} снят` };
     if (d.status !== 'out') return null;
-    const NET = { tg: 'Telegram', fb: 'Facebook', ig: 'Instagram', yt: 'YouTube' };
+    const NET = { tg: 'Telegram', fb: 'Facebook', th: 'Threads', ig: 'Instagram', yt: 'YouTube' };
     const plats = (d.plats || []).filter((p) => NET[p]);
     const miss = plats.filter((p) => !(d.pub?.[p]?.id || d.pub?.[p]?.url));
     if (miss.length) return { ok: false, why: `пост №${x.item} есть не везде: нет ${miss.map((p) => NET[p]).join(', ')}` };

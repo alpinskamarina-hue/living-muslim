@@ -9,7 +9,7 @@
 export const CHANNELS = [
   { id: 'youtube', name: 'YouTube', owner: 'safir', help: ['rashid'], re: /youtube|yt[- ]?api|api audit|youtube-disputes/i },
   { id: 'instagram', name: 'Instagram', owner: 'safir', help: [], re: /instagram/i },
-  { id: 'meta', name: 'Facebook · Meta', owner: 'safir', help: [], re: /facebookmail|facebook|meta for developers|business\.facebook|@meta\.com|meta business|business suite/i },
+  { id: 'meta', name: 'Facebook · Meta', owner: 'safir', help: [], re: /facebookmail|facebook|threads\.(?:com|net)|meta for developers|business\.facebook|@meta\.com|meta business|business suite/i },
   { id: 'telegram', name: 'Telegram', owner: 'safir', help: ['hakim'], re: /telegram/i },
   { id: 'tiktok', name: 'TikTok', owner: 'safir', help: [], re: /tiktok/i },
   { id: 'gsc', name: 'Google Search Console', owner: 'rashid', help: ['hakim'], re: /search console|sc-noreply|search-console/i },

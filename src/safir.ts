@@ -3,12 +3,13 @@
 // Plan of the week → «Утвердить» (free) → script + storyboard (cents) → «Снимать» (paid video) → «Опубликовать».
 import { accessToken } from './auth';
 import { loadShots } from './safirScenes';
+import { TH_MAX, thLen, thText } from './safirThreads.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-export type SfPlat = 'ig' | 'yt' | 'tg' | 'fb';
-export const SF_PLAT: Record<SfPlat, [string, string]> = { tg: ['Telegram', 'TG'], ig: ['Instagram', 'IG'], fb: ['Facebook', 'FB'], yt: ['YouTube Shorts', 'YT'] };
+export type SfPlat = 'ig' | 'yt' | 'tg' | 'fb' | 'th';
+export const SF_PLAT: Record<SfPlat, [string, string]> = { tg: ['Telegram', 'TG'], ig: ['Instagram', 'IG'], fb: ['Facebook', 'FB'], th: ['Threads', '@'], yt: ['YouTube Shorts', 'YT'] };
 export const SF_PLATS = Object.keys(SF_PLAT) as SfPlat[];
 /** The same keys and $ per second as api/_safir.js VIDEO. */
 export const SF_VIDEO: Record<string, { n: string; s: number; durs?: number[]; min?: number; max?: number; note: string }> = {
@@ -186,8 +187,8 @@ export const SF_SHOOT_TYPICAL = 6 * 60;
 export interface SfItem {
   id: number; created: string; week: string | null; at: string | null; kind: 'reel' | 'tg'; plats: SfPlat[];
   topic: string; idea: string; src: string; link: string; model: string; dur: number; est: number; cost: number; status: SfStatus;
-  script: { /** «Доверие» (20.12.2026): when it went out by itself */ auto?: string; album?: SfPic[]; need?: string; wr?: number; fx?: SfFx[]; fx_own?: boolean; miss?: Partial<Record<'yt' | 'ig' | 'fb', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; scenes_on?: boolean; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
-    net?: { fb?: { text?: string; tags?: string[] }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
+  script: { /** «Доверие» (20.12.2026): when it went out by itself */ auto?: string; album?: SfPic[]; need?: string; wr?: number; fx?: SfFx[]; fx_own?: boolean; miss?: Partial<Record<'yt' | 'ig' | 'fb' | 'th', { seen?: string; due?: string; off?: boolean; done?: string }>>; fmt?: 'ig'; slides?: SfSlide[]; title?: string; hook?: string; caption?: string; caption_en?: string; tags?: string[]; frames?: SfFrame[]; scenes_on?: boolean; video_prompt?: string; text?: string; html?: string; parts?: Partial<SfTgParts>; sura?: number; ayah?: number;
+    net?: { fb?: { text?: string; tags?: string[] }; th?: { text?: string; tag?: string }; yt?: { title?: string; desc?: string } }; times?: Partial<Record<SfPlat, string>>;
     sound?: SfSound; subs?: SfSubs };
   media: { video?: string; cover?: string; img?: string; size?: number; raw?: string; mix?: string; mix_at?: string; job?: SfJob | null; asm?: string; asm_err?: string; marks?: { n: number; a: number; b: number }[]; len?: number };
   pub: Partial<Record<SfPlat, { id?: string; url?: string; at?: string; privacy?: string; container?: string; stats?: { likes?: number; comments?: number; shares?: number; views?: number } }>> & { err?: Partial<Record<SfPlat, { n: number; m: string }>>; late?: string };
@@ -197,7 +198,7 @@ export interface SfCfg {
   hired?: boolean; off?: boolean; budget?: number; tg_chat?: string; plan_dow?: number; plan_hh?: number; reels?: number; tgs?: number; igs?: number;
   model?: string; dur?: number; tg_auto?: boolean; plats?: SfPlat[]; voice?: string[]; yt_private?: boolean;
   subs_on?: boolean; subs_style?: SfSubStyle; subs_font?: SfFont;
-  apps?: { yt?: { id: string; secret: boolean | string }; ig?: { id: string; secret: boolean | string }; fb?: { id: string; secret: boolean | string } }; fb_auto?: boolean;
+  apps?: { yt?: { id: string; secret: boolean | string }; ig?: { id: string; secret: boolean | string }; fb?: { id: string; secret: boolean | string }; th?: { id: string; secret: boolean | string } }; fb_auto?: boolean; th_auto?: boolean;
   /** Хабар's important news (10.12.2026): news_auto false = only a task for the owner; news_slot 'next' = the next free hour today instead of tomorrow 08:30. */
   news_auto?: boolean; news_slot?: 'morning' | 'next';
   /** «Мои идеи для плана» (14.12.2026): his own ideas for the week's plan; every = each week again. */
@@ -212,7 +213,7 @@ export interface SfIdea { id: string; t: string; every?: boolean; at?: string }
 export const sfFromIdea = (s: SafirState, id: number) => Object.values(s.st?.ideas_used || {}).some((u) => u.ids?.includes(id));
 export interface SafirState {
   cfg: SfCfg;
-  conn: { yt: { ok: boolean; name: string }; ig: { ok: boolean; name: string; exp?: string }; fb?: { ok: boolean; name: string; page?: string } };
+  conn: { yt: { ok: boolean; name: string }; ig: { ok: boolean; name: string; exp?: string }; fb?: { ok: boolean; name: string; page?: string }; th?: { ok: boolean; name: string; exp?: string } };
   st: { shots?: SfShot[]; shots_hide?: string[]; robot_at?: string; wr?: { d: string; n: number }; plan_week?: string; plan_at?: string; plan_say?: string; ideas_used?: Record<string, { week: string; ids: number[] }>; error?: string | null; tg?: { ok: boolean; title?: string; bot?: string; err?: string; chat?: string; at?: string } };
   items: SfItem[];
   month: { usd: number; video: number; out: number; reels: number; tg: number };
@@ -326,11 +327,11 @@ export const sfTgEdited = (x: SfItem) => {
 // ===== every network has its own text, time and checks (09.12, mockup /mnt/project-files/safir-social) =====
 const SITE_URL = 'https://living-muslim.app';
 export const sfLink = (x: Pick<SfItem, 'id' | 'link'>) => `${SITE_URL}${x.link && x.link !== '/' ? x.link : ''}?src=s${x.id}`;
-/** The networks this item can go to (on or off): a reel — all four; an Instagram post — Instagram and Facebook; a channel post — Telegram, Instagram (with a picture), Facebook. */
+/** The networks this item can go to (on or off): a reel — all five; an Instagram post — Instagram, Facebook, Threads; a channel post — Telegram, Instagram (with a picture), Facebook, Threads. */
 export function sfNetsOf(x: SfItem): SfPlat[] {
-  if (x.kind === 'reel') return ['tg', 'ig', 'fb', 'yt'];
-  if (sfIsIg(x)) return ['ig', 'fb'];
-  return x.media?.img ? ['tg', 'ig', 'fb'] : ['tg', 'fb'];
+  if (x.kind === 'reel') return ['tg', 'ig', 'fb', 'th', 'yt'];
+  if (sfIsIg(x)) return ['ig', 'fb', 'th'];
+  return x.media?.img ? ['tg', 'ig', 'fb', 'th'] : ['tg', 'fb', 'th'];
 }
 /** The Facebook text (as api/_safir.js fbText): his own, else the channel post / the caption with the full link. */
 export function sfFbText(x: SfItem): { body: string; tags: string; own: boolean } {
@@ -344,6 +345,10 @@ export function sfFbText(x: SfItem): { body: string; tags: string; own: boolean 
   if (!/living-muslim\.app/.test(body)) body += `\n\n👉 ${sfLink(x)}`;
   return { body, tags: /#\S/.test(own) ? '' : tags, own: Boolean(own) };
 }
+/** The Threads text exactly as the server sends it (src/safirThreads.js): his own, else the channel post / the caption cut to 500. */
+export const sfThText = (x: SfItem) => thText(x, sfLink(x), sfIsIg(x));
+/** Is this network connected (a channel for Telegram, a sign-in or a token for the others)? */
+export const sfConn = (s: SafirState, p: SfPlat) => (p === 'tg' ? Boolean(s.st?.tg?.ok || s.cfg.tg_chat) : Boolean(s.conn[p]?.ok));
 export const sfYt = (x: SfItem) => ({ title: x.script?.net?.yt?.title || x.script?.title || x.topic, desc: x.script?.net?.yt?.desc || x.script?.caption || '', own: Boolean(x.script?.net?.yt?.title) });
 const htmlLen = (h: string) => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').length;
 const AR = /[؀-ۿ]/;
@@ -367,16 +372,22 @@ export function sfChecks(x: SfItem, p: SfPlat): [boolean, string][] {
     const nt = f.tags ? f.tags.split(' ').length : (f.body.match(/#\S+/g) || []).length;
     return [[first.length <= 200, `Крючок ${first.length} из 200 знаков (до «Ещё»)`], [!AR.test(first), AR.test(first) ? 'Первая строка по-арабски: начни по-русски' : 'Начало по-русски'], [/living-muslim\.app/.test(f.body), 'Живая ссылка на приложение'], [nt <= 3, `Хэштегов ${nt} (1–3)`]];
   }
+  if (p === 'th') {
+    const t = sfThText(x);
+    const first = t.text.split('\n')[0];
+    const long = t.raw > TH_MAX;
+    return [[!long, long ? `${t.raw} из ${TH_MAX} знаков: лишнее обрежется, лучше «Переписать»` : `${thLen(t.text)} из ${TH_MAX} знаков`], [!AR.test(first), AR.test(first) ? 'Первая строка по-арабски: начни по-русски' : 'Начало по-русски'], [/living-muslim\.app/.test(t.text), 'Живая ссылка на приложение'], [!/#\S/.test(t.text), t.tag ? `Тема: ${t.tag}` : 'Одна тема вместо хэштегов'], ...(x.kind === 'reel' ? [[Boolean(x.media?.video), x.media?.video ? 'Видео есть' : 'Видео ещё не снято'] as [boolean, string]] : [])];
+  }
   const y = sfYt(x);
   return [[Boolean(x.media?.video), x.media?.video ? 'Вертикальное видео до 60 с' : 'Видео ещё не снято'], [y.title.length <= 60, `Заголовок ${y.title.length} из 60 (+ #Shorts)`]];
 }
 export const sfBad = (x: SfItem, p: SfPlat) => sfChecks(x, p).filter(([ok]) => !ok).length;
 
 /** «Пропущенные площадки» (14.12.2026): reels that went out without a network that works now; Сафир uploads them himself. */
-export const SF_NET_NAME: Record<string, string> = { tg: 'Telegram', ig: 'Instagram', fb: 'Facebook', yt: 'YouTube' };
-export function sfMissed(s: SafirState): { x: SfItem; p: 'yt' | 'ig' | 'fb'; due: string }[] {
-  const out: { x: SfItem; p: 'yt' | 'ig' | 'fb'; due: string }[] = [];
-  for (const x of s.items) for (const [p, m] of Object.entries(x.script?.miss || {})) if (m && !m.done && !m.off) out.push({ x, p: p as 'yt' | 'ig' | 'fb', due: m.due || '' });
+export const SF_NET_NAME: Record<string, string> = { tg: 'Telegram', ig: 'Instagram', fb: 'Facebook', th: 'Threads', yt: 'YouTube' };
+export function sfMissed(s: SafirState): { x: SfItem; p: Exclude<SfPlat, 'tg'>; due: string }[] {
+  const out: { x: SfItem; p: Exclude<SfPlat, 'tg'>; due: string }[] = [];
+  for (const x of s.items) for (const [p, m] of Object.entries(x.script?.miss || {})) if (m && !m.done && !m.off) out.push({ x, p: p as Exclude<SfPlat, 'tg'>, due: m.due || '' });
   return out;
 }
 export const safirMiss = (id: number, net: string, what: 'off' | 'now') => safirOp({ act: 'miss', id, net, what });

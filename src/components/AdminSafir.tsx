@@ -152,7 +152,7 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
     setMsg(r.error ? errText(r) : r.ok ? `Готово: «${r.title}», бот может публиковать.` : `Пока нет: ${r.err}`);
     reload();
   };
-  const connect = async (p: 'yt' | 'ig' | 'fb') => {
+  const connect = async (p: 'yt' | 'ig' | 'fb' | 'th') => {
     setBusy(true); setMsg('');
     if (id.trim() || sec.trim()) await safirCfgSet({ apps: { [p]: { id: id.trim() || String(s.cfg.apps?.[p]?.id || ''), secret: sec.trim() } } }).catch(() => {});
     const r = await safirOp<{ url?: string; ok?: boolean; name?: string; m?: string }>({ act: 'auth', p });
@@ -161,7 +161,7 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
     else if (r.ok) { setMsg(p === 'fb' ? `Facebook подключён ✓ ${r.name || ''}` : `Instagram подключён ✓ @${r.name || ''}`); setId(''); setSec(''); reload(); }
     else setMsg(r.m ? `${errText(r)} (${r.m})` : errText(r));
   };
-  const app = (p: 'yt' | 'ig' | 'fb') => s.cfg.apps?.[p];
+  const app = (p: 'yt' | 'ig' | 'fb' | 'th') => s.cfg.apps?.[p];
   const row = (p: SfPlat, sub: string, ok: boolean) => (
     <button type="button" className={`sf-place${ok ? ' ok' : ''}`} onClick={() => { setOpen(open === p ? '' : p); setMsg(''); setId(''); setSec(''); }}>
       <i className={`p-${p}`}>{SF_PLAT[p][1]}</i><span>{SF_PLAT[p][0]}<small>{sub}</small></span><b>{ok ? 'готово ✓' : 'Подключить ›'}</b>
@@ -196,6 +196,21 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
           <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('fb')?.id ? `ID страницы: ${app('fb')?.id}` : 'ID страницы (можно пусто: найду сам)'} inputMode="numeric" />
           <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('fb')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} type="password" autoComplete="off" />
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('fb')}>Подключить Facebook</button>{s.conn.fb?.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'fb' }).then(reload)}>Отключить</button>}</div>
+        </div>
+      )}
+      {row('th', s.conn.th?.ok ? `@${s.conn.th.name} · посты, карусели, ролики` : 'профиль @livingmuslimapp', Boolean(s.conn.th?.ok))}
+      {open === 'th' && (
+        <div className="sf-how">
+          <ol>
+            <li>Войди в Threads через Instagram @livingmuslimapp: <a href="https://www.threads.com/login" target="_blank" rel="noopener">threads.com/login</a>. Профиль должен быть открытым, иначе доступ не продлится.</li>
+            <li>Прими приглашение: <a href="https://www.threads.com/settings/account" target="_blank" rel="noopener">настройки Threads</a> → «Разрешения сайта» → «Приглашения» → Living Muslim Safir.</li>
+            <li>Открой <a href="https://developers.facebook.com/apps/1028657862999947/use_cases/customize/settings/?use_case_enum=THREADS_API&business_id=1496187929335398" target="_blank" rel="noopener">Meta → Доступ к Threads API → Настройки</a>, скопируй сюда «ID приложения Threads» и «Секрет приложения Threads» (не общий ID приложения).</li>
+            <li>Нажми «Подключить Threads» и разреши доступ. Адрес возврата в Meta: <code>https://living-muslim.app/safir/th</code>.</li>
+          </ol>
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('th')?.id ? `ID: ${app('th')?.id}` : 'ID приложения Threads (цифры)'} inputMode="numeric" />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('th')?.secret ? 'секрет сохранён' : 'Секрет приложения Threads'} type="password" autoComplete="off" />
+          {s.conn.th?.ok && s.conn.th.exp && <p className="tiny">Доступ до {new Date(s.conn.th.exp).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}, Сафир продлевает его сам.</p>}
+          <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('th')}>Подключить Threads</button>{s.conn.th?.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'th' }).then(reload)}>Отключить</button>}</div>
         </div>
       )}
       {row('yt', s.conn.yt.ok ? `${s.conn.yt.name} · Shorts` : 'вертикальные до 60 с', s.conn.yt.ok)}
@@ -300,6 +315,7 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       <div className="hq-rule"><b>Роликов в неделю</b><div className="hq-tri">{[1, 2, 3, 5].map((n) => <button key={n} type="button" aria-pressed={(c.reels ?? 2) === n} onClick={() => set({ reels: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>Постов в Instagram в неделю</b><div className="hq-tri">{[0, 2, 3, 5].map((n) => <button key={n} type="button" aria-pressed={(c.igs ?? 2) === n} onClick={() => set({ igs: n })}>{n}</button>)}</div><small>Карусели из 2–5 картинок с подписью. Ролики и так идут в Instagram Reels.</small></div>
       {s.conn.fb?.ok && <div className="hq-rule"><b>Facebook в плане</b><div className="hq-tri"><button type="button" aria-pressed={c.fb_auto !== false} onClick={() => set({ fb_auto: true })}>Каждый пост</button><button type="button" aria-pressed={c.fb_auto === false} onClick={() => set({ fb_auto: false })}>Только когда включу</button></div><small>Сафир сразу пишет и свой текст для Facebook (≈ $0.005 за пост). В каждом посте Facebook можно выключить.</small></div>}
+      {s.conn.th?.ok && <div className="hq-rule"><b>Threads в плане</b><div className="hq-tri"><button type="button" aria-pressed={c.th_auto !== false} onClick={() => set({ th_auto: true })}>Каждый пост</button><button type="button" aria-pressed={c.th_auto === false} onClick={() => set({ th_auto: false })}>Только когда включу</button></div><small>Сафир сразу пишет для Threads свой короткий текст до 500 знаков.</small></div>}
       <div className="hq-rule"><b>Постов в Telegram в неделю</b><div className="hq-tri">{[3, 7, 14].map((n) => <button key={n} type="button" aria-pressed={(c.tgs ?? 7) === n} onClick={() => set({ tgs: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>Модель видео по умолчанию</b><div className="sf-models">{Object.entries(SF_VIDEO).map(([k, m]) => <button key={k} type="button" aria-pressed={(c.model || SF_DEF_VIDEO) === k} onClick={() => set({ model: k, dur: sfFitDur(k, c.dur || 8) })}><span>{m.n}<small>{m.note}</small></span><b>{usd(sfEst(k, c.dur || 8))}</b></button>)}</div></div>
       <Brand s={s} reload={reload} />
@@ -313,7 +329,7 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       <div className="hq-rule"><b>Сценарист в день</b><div className="hq-tri">{[10, 20, 40].map((n) => <button key={n} type="button" aria-pressed={(Number(c.wr_limit) || 20) === n} onClick={() => set({ wr_limit: n })}>{n} {n === 20 ? '★' : ''}</button>)}</div><p className="tiny">Каждая просьба к Сценаристу (5 идей, сценарий, правка) стоит 2–6 центов на Opus.</p></div>
       <div className="hq-rule"><b>Новость Хабара</b><div className="hq-tri"><button type="button" aria-pressed={c.news_auto !== false} onClick={() => set({ news_auto: true })}>Сам кладёт пост в план</button><button type="button" aria-pressed={c.news_auto === false} onClick={() => set({ news_auto: false })}>Только задача мне</button></div>
         {c.news_auto !== false && <div className="hq-tri"><button type="button" aria-pressed={(c.news_slot || 'morning') === 'morning'} onClick={() => set({ news_slot: 'morning' })}>Утром следующего дня 08:30</button><button type="button" aria-pressed={c.news_slot === 'next'} onClick={() => set({ news_slot: 'next' })}>В ближайший свободный час</button></div>}
-        <small>Когда Хабар публикует важную новость про Рамадан или умру, Сафир сам пишет пост о ней в Telegram{s.conn.fb?.ok ? ' и Facebook' : ''} со ссылкой на новость и ставит в план; выходит только после твоего «Опубликовать». Не больше одного такого поста в день. Работает, пока включена связь «Хабар → Сафир» в «Команда» → «Связи».</small></div>
+        <small>Когда Хабар публикует важную новость про Рамадан или умру, Сафир сам пишет пост о ней в Telegram{[s.conn.fb?.ok ? 'Facebook' : '', s.conn.th?.ok ? 'Threads' : ''].filter(Boolean).map((z) => ` + ${z}`).join('')} со ссылкой на новость и ставит в план; выходит только после твоего «Опубликовать». Не больше одного такого поста в день. Работает, пока включена связь «Хабар → Сафир» в «Команда» → «Связи».</small></div>
       <div className="hq-rule"><b>План недели</b><div className="hq-tri">{[[0, 'вс 18:00'], [6, 'сб 18:00'], [5, 'пт 15:00']].map(([d, t]) => <button key={d} type="button" aria-pressed={(c.plan_dow ?? 0) === d} onClick={() => set({ plan_dow: d as number, plan_hh: d === 5 ? 15 : 18 })}>{t}</button>)}</div></div>
       <div className="hq-rule"><b>Сафир работает</b><div className="hq-tri"><button type="button" aria-pressed={!c.off} onClick={() => set({ off: false })}>Да</button><button type="button" aria-pressed={Boolean(c.off)} onClick={() => set({ off: true })}>Пауза</button></div><small>На паузе не пишет и не планирует; то, что ты уже отправил кнопкой «Опубликовать», всё равно выйдет.</small></div>
       <div className="hq-sec"><span>Как выглядит пост в Telegram</span></div>
@@ -354,7 +370,7 @@ function Hire({ s, onDone }: { s: SafirState; onDone: () => void }) {
 }
 
 const CB: Record<string, string> = {
-  'yt-ok': 'YouTube подключён ✓', 'ig-ok': 'Instagram подключён ✓', 'fb-ok': 'Facebook подключён ✓', 'yt-nochannel': 'Вход есть, но у аккаунта нет канала YouTube. Создай канал и подключи ещё раз.',
+  'yt-ok': 'YouTube подключён ✓', 'ig-ok': 'Instagram подключён ✓', 'fb-ok': 'Facebook подключён ✓', 'th-ok': 'Threads подключён ✓', 'yt-nochannel': 'Вход есть, но у аккаунта нет канала YouTube. Создай канал и подключи ещё раз.',
   'yt-norefresh': 'Google не дал постоянный доступ. Отключи приложение в myaccount.google.com/permissions и подключи ещё раз.',
 };
 const cbText = (r: string) => CB[r] ?? (r.endsWith('-denied') ? 'Ты отменил разрешение.' : r.endsWith('-state') ? 'Ссылка устарела, нажми «Подключить» ещё раз.' : `Не получилось подключить (${r}).`);
@@ -472,7 +488,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
       {days.map((t) => { const k = dkey(t); const its = items.filter((x) => dkey(x.at!) === k); const pl = new Set(its.flatMap((x) => x.plats)); return (
         <button key={k} type="button" aria-pressed={day === k} className={k === today ? 'today' : ''} onClick={() => setDay(day === k ? '' : k)}>
           {new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b>
-          <span>{(['tg', 'ig', 'fb', 'yt'] as SfPlat[]).filter((p) => pl.has(p)).map((p) => <i key={p} className={`p-${p}`} />)}</span>
+          <span>{(['tg', 'ig', 'fb', 'th', 'yt'] as SfPlat[]).filter((p) => pl.has(p)).map((p) => <i key={p} className={`p-${p}`} />)}</span>
         </button>); })}
       <button type="button" className="nav" onClick={() => { setMon(mon + 7 * DAY); setDay(''); }}>›</button>
     </div>

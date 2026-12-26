@@ -104,6 +104,7 @@
     { "source": "/sitemap-bing.xml", "destination": "/api/hit?svc=bingmap" },
     { "source": "/safir/yt", "destination": "/api/push-tick?safir=yt" },
     { "source": "/safir/ig", "destination": "/api/push-tick?safir=ig" },
+    { "source": "/safir/th", "destination": "/api/push-tick?safir=th" },
     {
       "source": "/nikah",
       "destination": "/nikah.html"
