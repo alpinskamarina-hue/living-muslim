@@ -33,9 +33,8 @@ import { rashidCfgSet, rashidLoad, rsTasksNew, type RashidState } from '../rashi
 import { muhtasibCards, muhtasibDone } from './AdminMuhtasib';
 import { mhLoad, mhWaiting, type MhState } from '../muhtasib';
 import { KhHead } from './AdminKhadija';
-import { khLoad, khSeen, khCfg, type KhState } from '../khadija';
-import { oneGroups, oneSnoozed } from '../dayOne';
-import { DayOne } from './DayOne';
+import { AGENT_RU, URGENT_KINDS, khLoad, khSeen, khCfg, type KhState } from '../khadija';
+import { NeedYou, SelfDone, budDay, needsNow, needsOf, type Need } from './NeedYou';
 import { PauseBand, PauseKey, PausePanel, PauseSheet, PauseSummary } from './TeamPause';
 import { pauseLine, pauseLoad, pausedOf, type PauseData } from '../teamPause';
 import { AutoOut, KhabarTrust, ktGoes } from './TeamTrust';
@@ -54,7 +53,7 @@ import { AgeCase, ageMine } from './NkAge';
 import { nkAgeList, type NkAgeData } from '../nkDesk';
 import { HandsApplyCard, SafirAutoOut } from './HandsCards';
 import { HakimRuns, RunIncActs } from './TeamRuns';
-import { LinkIdleCard } from './TeamLinks';
+import { LINKS, LinkIdleCard } from './TeamLinks';
 import { handsLoad, handsWaiting, handsDoneDay, sfAutoAt, type HandsState } from '../hands';
 // opened rarely: downloaded on first use (14.12.2026, faster «Штаб»)
 const TeamLinks = lazyNamed<ComponentProps<typeof import('./TeamLinks').TeamLinks> & object>(() => import('./TeamLinks').then((m) => m.TeamLinks));
@@ -140,9 +139,10 @@ export function AgentFace({ id, size = 24, status }: { id: AgentId; size?: numbe
 
 // ===== what waits for the owner =====
 
+const LINK_KEYS = new Set(LINKS.map((x) => x.k));
 interface Card { key: string; agent: AgentId; tag: [string, string]; rank: number; node: ReactNode }
 
-function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void): Card[] {
+function allCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void): Card[] {
   const out: Card[] = [];
   // Шаг 7: after «Выложить» Хаким found a problem on the site → «Откатить сайт» (api/_ship.js).
   const sw = d.hakim?.settings?.ship_watch;
@@ -155,7 +155,7 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   if (stale.length) out.push({ key: 'claude-stale', agent: 'hakim', tag: ['старые PR', 'look'], rank: 6, node: <StalePrCard xs={stale} reload={reload} /> });
   // Шаг 6: a link that ran idle (5 in a row, nothing out) waits for «Выключить» / «Ещё неделю».
   for (const [k, e] of Object.entries(d.hakim?.settings?.links_idle || {})) {
-    if (e && !e.keep) out.push({ key: `idle${k}`, agent: 'khadija', tag: ['вхолостую', 'bug'], rank: 3, node: <LinkIdleCard st={d.hakim} k={k} reload={reload} /> });
+    if (e && !e.keep && LINK_KEYS.has(k)) out.push({ key: `idle${k}`, agent: 'khadija', tag: ['вхолостую', 'bug'], rank: 3, node: <LinkIdleCard st={d.hakim} k={k} reload={reload} /> });
   }
   for (const i of d.hakim?.open ?? []) {
     // Шаг 5: a part of the minute failed 3 times in a row (api/_runs.js) → the same card + «Отдать Claude» / «Пауза».
@@ -209,11 +209,39 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
   return out.sort((a, b) => a.rank - b.rank);
 }
 
+/** «Хадиджа решила сама» (26.12.2026, макет hq-clear): the cards of an assistant on a pause wait with it (never the urgent
+ *  ones, nor what Claude made or asked), and «не хватает бюджета на сегодня» goes on tomorrow by itself. */
+const pauseHides = (d: Data, c: Card) => c.rank > 1 && !/^(claude-|rs-[qo]-|ship)/.test(c.key) && !!pausedOf(d.pz, c.agent);
+const budToday = (d: Data, c: Card) => c.key.startsWith('kza') && !!(d.khazin?.alerts ?? []).find((a) => `kza${a.id}` === c.key && budDay(a));
+function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void): Card[] {
+  return allCards(d, reload, openRoom).filter((c) => !pauseHides(d, c) && !budToday(d, c));
+}
+
 // The screens Мухтасиб watches stop counting once he is hired: his cards carry the same cases.
 const mhHired = (d: Data) => Boolean(d.mh?.cfg?.hired && !d.mh.cfg.off);
 const manualWaiting = (d: Data) => (Object.entries(d.manual) as [ManualKey, number][]).filter(([k, v]) => v > 0 && !(mhHired(d) && agentOf('muhtasib').manual.includes(k)));
-/** The number on «Решить»: cards + the manual screens that have something waiting. */
-const waitCount = (d: Data) => inboxCards(d, () => {}, () => {}).length + manualWaiting(d).reduce((s, [, v]) => s + v, 0) + (d.desk?.asks.length ?? 0);
+/** The questions to him: the cards in plain words, a person of the team who asks, the screens with no assistant yet. */
+function inboxNeeds(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void, openManual: (k: ManualKey) => void): Need[] {
+  const extra: Need[] = [];
+  const asks = d.desk?.asks ?? [];
+  if (asks.length) {
+    const who = [...new Set(asks.map((x) => x.name))].join(', ');
+    extra.push({ key: 'desk', agent: 'khadija', who: 'Люди команды', q: asks.length === 1 ? `${who} спрашивает: ответишь?` : `Ответить на вопросы: ${who} (${asks.length})?`, p: asks.length === 1 ? asks[0].body.slice(0, 220) : '', no: 'человек ждёт тебя и не может продолжить', min: asks.length, pts: 60, urgent: false, n: asks.length, open: 'Ответить', body: <DeskAsks asks={asks} reload={() => void loadParts(['desk'], true)} /> });
+  }
+  const man = manualWaiting(d);
+  if (man.length) {
+    extra.push({ key: 'man', agent: 'khadija', who: 'Проверки, где нет помощника', q: `Посмотреть самому: ${man.map(([k, v]) => `${MANUAL[k][0].toLowerCase()} ${v}`).join(', ')}?`, no: 'люди ждут проверки', min: 2, pts: 16, urgent: false, n: man.length, open: 'Открыть', body: <div className="hq-chips">{man.map(([k, v]) => <button key={k} type="button" onClick={() => openManual(k)}>{MANUAL[k][0]} · {v}</button>)}</div> });
+  }
+  const card = (c: Card) => (
+    <div key={c.key} className="hq-dec">
+      <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{agentOf(c.agent).name}</b><span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span></div>
+      {c.node}
+    </div>
+  );
+  return needsOf(inboxCards(d, reload, openRoom), d, (c) => card(c as Card), extra);
+}
+/** The number on «Решить»: the same «Нужно от тебя: N» as on the screen. */
+const waitCount = (d: Data) => needsNow(inboxNeeds(d, () => {}, () => {}, () => {})).length;
 const countFor = (d: Data, id: AgentId) => {
   const cards = inboxCards(d, () => {}, () => {}).filter((c) => c.agent === id).length;
   const man = id === 'muhtasib' && mhHired(d) ? 0 : agentOf(id).manual.reduce((s, k) => s + (d.manual[k] ?? 0), 0);
@@ -263,59 +291,26 @@ function Health({ st, onOpen }: { st: HakimState | null; onOpen: () => void }) {
   );
 }
 
-function Inbox({ d, loading, reload, openRoom, openManual, openBoard }: { d: Data; loading: boolean; reload: () => void; openRoom: (a: AgentId, v?: string) => void; openManual: (k: ManualKey) => void; openBoard: () => void }) {
-  const cards = inboxCards(d, reload, openRoom);
-  const man = manualWaiting(d);
+function Inbox({ d, loading, reload, openRoom, openManual }: { d: Data; loading: boolean; reload: () => void; openRoom: (a: AgentId, v?: string) => void; openManual: (k: ManualKey) => void }) {
+  const needs = inboxNeeds(d, reload, openRoom, openManual);
   const done = doneLine(d);
+  const [doneOn, setDoneOn] = useState(false);
+  const news = (d.kh?.items ?? []).filter((x) => !x.digest && !URGENT_KINDS.has(x.kind)); // since her last digest
   useEffect(() => { void khSeen(); }, []);
-  // «Одно решение в день» (20.12.2026, src/dayOne.ts): one group on top, the urgent ones above it, the rest folded.
-  const [fold, setFold] = useState(true);
-  const [pick, setPick] = useState(0);
-  const [, setSkip] = useState(0);
-  const one = khCfg(d.kh?.cfg).one ?? 1;
-  const urgent = cards.filter((c) => c.rank === 0);
-  const live = oneGroups(cards).filter((g) => !oneSnoozed(g.agent));
-  const maxOne = Math.max(1, Math.min(one === 3 ? 3 : 1, live.length));
-  const at = Math.min(pick, Math.max(0, live.length - 1));
-  const top = live[at];
-  const rest = cards.filter((c) => c.rank !== 0 && c.agent !== top?.agent);
-  const card = (c: Card) => {
-    const a = agentOf(c.agent);
-    return (
-      <div key={c.key} className="hq-dec">
-        <div className="hq-dec-h"><AgentFace id={c.agent} size={22} /><b>{a.name}</b>{(c.agent === 'hakim' || c.agent === 'amin' || c.agent === 'khazin' || c.agent === 'khabar' || c.agent === 'bashir' || c.agent === 'safir' || c.agent === 'kutubi' || c.agent === 'muallim' || c.agent === 'rashid' || c.agent === 'muhtasib' || c.key.startsWith('up') || c.key.startsWith('rs-')) && <span className={`hq-tag ${c.tag[1]}`}>{c.tag[0]}</span>}</div>
-        {c.node}
-      </div>
-    );
-  };
+  const hidden: Partial<Record<AgentId, number>> = {};
+  for (const c of allCards(d, reload, openRoom)) if (pauseHides(d, c)) hidden[c.agent] = (hidden[c.agent] ?? 0) + 1;
+  const red = (d.hakim?.open ?? []).some((i) => i.level === 'red');
   if (loading && !d.at) return <p className="tiny">Собираю, что ждёт тебя…</p>;
   return (
     <div className="hq-inbox">
-      <KhHead kh={d.kh} wait={waitCount(d)} onOpen={() => openRoom('khadija')} stuck={tkCounts(tkAll(d.rashid)).stuck} onBoard={openBoard} />
-      <Health st={d.hakim} onOpen={() => openRoom('hakim')} />
-      {/* a person of the team waits for a yes or no (26.12.2026): above the assistants */}
-      {d.desk && d.desk.asks.length > 0 && <DeskAsks asks={d.desk.asks} reload={() => void loadParts(['desk'], true)} />}
-      <TeamUse inbox openRoom={(id) => openRoom(id)} />
-      {one > 0 && cards.length > 0 ? <>
-        {urgent.length > 0 && <><div className="hq-sec tk-bad"><span>Срочное · {urgent.length}</span></div>{urgent.map(card)}</>}
-        <DayOne g={top} pos={at + 1} total={maxOne} render={card} onSkip={() => { setPick(0); setSkip((x) => x + 1); }} onNext={at + 1 < live.length ? () => setPick(at + 1) : undefined} />
-        {rest.length > 0 && <button type="button" className="one-fold" onClick={() => setFold(!fold)}>{fold ? '▸' : '▾'} Подождёт: {rest.length} · Хадиджа принесёт по одному{fold ? '' : ' · свернуть'}</button>}
-        {!fold && rest.map(card)}
-      </> : <>
-        <div className="hq-sec"><span>Ждут тебя · {waitCount(d)}</span>{loading ? <i>обновляю…</i> : cards.length > 0 && <i>сначала срочное</i>}</div>
-        {!cards.length && !man.length && !d.desk?.asks.length && !loading && <p className="hq-empty">Сейчас ничего не ждёт тебя, Ильгиз. Команда работает, альхамдулиллях.</p>}
-        {cards.map(card)}
-      </>}
+      <KhHead kh={d.kh} />
+      {red && <Health st={d.hakim} onOpen={() => openRoom('hakim')} />}
+      <NeedYou needs={needs} loading={loading && !d.at} all={khCfg(d.kh?.cfg).one === 0} reload={reload} onHead={() => openRoom('khadija')} />
       <AutoOut khabar={d.khabar} katiba={d.katiba} reload={reload} />
       <SafirAutoOut s={d.safir} cfg={d.hands?.cfg} reload={reload} />
-      {man.length > 0 && (
-        <div className="hq-dec hq-man">
-          <div className="hq-dec-h"><span className="hq-sign soon" style={{ width: 22, height: 22, fontSize: 10 }}>✓</span><b>Проверки вручную</b><span className="hq-tag look">пока без помощника</span></div>
-          <p className="tiny">Здесь пока нет помощника, нужно посмотреть самому:</p>
-          <div className="hq-chips">{man.map(([k, v]) => <button key={k} type="button" onClick={() => openManual(k)}>{MANUAL[k][0]} · {v}</button>)}</div>
-        </div>
-      )}
-      {done.length > 0 && <button type="button" className="hq-done" onClick={() => openRoom('hakim')}>✓ Сделали сами: {done.join(' · ')} ›</button>}
+      {done.length + news.length > 0 && <button type="button" className="need-fold" aria-expanded={doneOn} onClick={() => setDoneOn(!doneOn)}>{doneOn ? <>✓ Сделали сегодня:<span className="need-done">{done.map((t) => <span key={t}>{t[0].toUpperCase() + t.slice(1)}</span>)}{news.map((x) => <span key={x.id}>{AGENT_RU[x.agent] || x.agent}: {x.body}</span>)}</span></> : <>✓ Сделали сегодня: {done.slice(0, 3).join(', ') || 'новости команды'}{done.length > 3 ? ` и ещё ${done.length - 3}` : ''} ›</>}</button>}
+      <SelfDone d={d} hidden={hidden} reload={reload} openRoom={(id) => openRoom(id)} onRules={() => openRoom('khadija')} />
+      <TeamUse inbox openRoom={(id) => openRoom(id)} />
       <button type="button" className="link-btn" onClick={reload} disabled={loading}>{loading ? 'Обновляю…' : '↻ Обновить'}</button>
     </div>
   );
@@ -866,7 +861,6 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
   const scrollTop = () => top.current?.scrollIntoView({ block: 'start' });
   const [navN, setNavN] = useState(0); // a tap on a tab starts that tab from its top (Команда → list, not an open panel)
   const go = (v: View) => { setView(v); setRoom(null); setMan(null); setNavN((x) => x + 1); if (v === 'team' && view === 'team') setSub('list'); scrollTop(); };
-  const openBoard = () => { setView('team'); setRoom(null); setMan(null); setSub('board'); scrollTop(); };
   const openRoom = (id: AgentId, v?: string) => { if (v === 'blog') { try { sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } } setView('team'); setRoom({ id, v }); setMan(null); scrollTop(); };
   const openManual = (k: ManualKey) => { setView('manual'); setMan(k); setRoom(null); scrollTop(); };
   const n = d.at ? waitCount(d) : 0;
@@ -882,7 +876,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
         ))}
       </nav>
       <HqRuns server={runs} openRoom={(id, v) => openRoom(id as AgentId, v)} />
-      {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} openBoard={openBoard} />}
+      {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} />}
       {view === 'team' && (room ? seeded && <Room key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={() => reloadRoom(room.id)} back={() => { const id = room.id; setRoom(null); void loadParts(PARTS[id], false); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} sub={sub} setSub={setSub} decide={n} openInbox={() => go('inbox')} />)}
       {view === 'ask' && <TeamChat />}
       {view === 'mine' && <MyTasks team={tkAll(d.rashid)} reload={reload} openRoom={(id) => openRoom(id as AgentId)} onList={setMine} />}

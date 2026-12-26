@@ -38,7 +38,7 @@ await ok('out → closed with proof, the card goes; waits for its day → no car
   globalThis.fetch = real;
   assert.equal(out[0].st, 'done'); assert.equal(out[0].proof.st, 'ok'); assert.equal(out[0].ask, null);
   assert.equal(out[1].st, 'took'); assert.equal(out[1].ask, null); assert.ok(Date.parse(out[1].due) > now);
-  assert.equal(ladderPass([out[1]], now).ask.length, 0);
+  assert.equal(ladderPass([out[1]], now).self.length, 0);
   assert.ok(out[2].ask); assert.deepEqual(out[3], own);
 });
 await ok('«Решить»: each card is of its own assistant, not all of Рашид', () => {

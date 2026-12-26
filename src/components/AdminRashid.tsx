@@ -75,7 +75,7 @@ const CARD_OF: readonly string[] = ['khadija', 'hakim', 'katiba', 'amin', 'muhta
 const cardOf = (id: string): AgentId => (id === 'blog' ? 'katiba' : CARD_OF.includes(id) ? id as AgentId : 'rashid');
 /** What of Рашид waits for the owner: the weekly steps to confirm, his skill proposals. */
 export function rashidCards(s: RashidState | null, reload: () => void): RsCard[] {
-  const asks = (s?.tasks?.list || []).filter(tkAsking);
+  const asks = (s?.tasks?.list || []).filter((x) => tkAsking(x) && x.ask?.kind !== 'due'); // a late task is Хадиджа's to decide (26.12.2026, api/_task_check.js)
   const out: RsCard[] = [];
   // «Ждёт тебя» (14.12.2026): questions of Claude on the team's tasks, on top of «Решить», whether Рашид is hired or not.
   for (const x of asks) out.push({ key: `rs-q-${x.id}`, agent: cardOf(x.to), tag: [`${RS_TO[x.to] ?? x.to} · вопрос от ${x.ask?.by || 'Claude'}`, 'look'], rank: 3, node: (
@@ -97,8 +97,9 @@ export function rashidCards(s: RashidState | null, reload: () => void): RsCard[]
         <button type="button" onClick={() => set(x.id, { st: 'no', by: 'ты: не нужно' })}>Не нужно</button>
       </div>
     </div>) });
-  // New rules for Хабар and Башир: they work only after «Принять».
-  for (const to of ['khabar', 'bashir'] as const) for (const x of rsTasksFor(s, to)) out.push({ key: `rs-a-${x.id}`, agent: to, tag: [`Рашид → ${RS_TO[to]}у`, 'idea'], rank: 7, node: (
+  // New rules for Хабар and Башир: they work only after «Принять». Only his own tasks: advice of one assistant to another
+  // Хадиджа takes into account once by herself (26.12.2026), «Сделать правилом» is in «Хадиджа решила сама».
+  for (const to of ['khabar', 'bashir'] as const) for (const x of rsTasksFor(s, to).filter((y) => tkFromFace(y.from) === null)) out.push({ key: `rs-a-${x.id}`, agent: to, tag: [`правило: ${RS_TO[to]}`, 'idea'], rank: 7, node: (
     <div className="rsd-task">
       <p className="rsd-tt">{x.t}</p>
       {x.why && <small>Зачем: {x.why}</small>}
