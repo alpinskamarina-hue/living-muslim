@@ -236,7 +236,10 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 export async function safirOp<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T & { error?: string; detail?: string; text?: string }> {
   const t = await accessToken();
   const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'safir', ...body }) });
-  return r.json().catch(() => ({ error: 'net' }));
+  const j = await r.json().catch(() => ({ error: 'net' }));
+  // Vercel itself answers { error: { code, message } } when there are too many requests in a row
+  if (j?.error && typeof j.error === 'object') return { error: 'net', text: r.status === 429 ? 'Слишком много запросов подряд. Подожди минуту и нажми ещё раз.' : 'Сервер не ответил. Попробуй ещё раз.' } as T & { error?: string; text?: string };
+  return j;
 }
 
 export const safirLoad = (days = 14) => rpc<SafirState | null>('lm_safir_state', { p_days: days }).then((x) => { loadShots(x?.st); return x; });
