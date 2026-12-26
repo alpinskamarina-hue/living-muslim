@@ -1,16 +1,21 @@
--- «1 действие = 1 день» (26.12.2026, макет /mnt/project-files/reward-days утверждён Ильгизом): a newcomer gets one day of any
--- paid service for each first step (nick, circle, account, …), sees the days in «Профиль → Мои дни» and spends them on a
+-- «1 действие = 1 день» (26.12.2026, макет /mnt/project-files/reward-days утверждён Ильгизом): a newcomer gets three hours of any
+-- paid service (a day until 12:17 on 26.12.2026, Ильгиз: too much) for each first step (nick, circle, account, …), sees the days in «Профиль → Мои дни» and spends them on a
 -- service once payments are switched on (src/rewards.ts, components/Rewards.tsx).
--- The server counts: what it can see (nick, circles, sign-in, messages, links) it checks itself; what lives only on the phone
--- (first habit, first lesson, reminders, installed) the phone reports by a bare code, each code counts once.
+-- Only what is really done counts (Ильгиз, 26.12.2026), never a tap. The server checks itself: the nick, the account, a circle
+-- with other people in it, a message that is there, a way for reminders to arrive, days with the app, a friend. Three things
+-- live only on the phone, which reports a bare code after the work is done: 'habit3' (a habit kept on three days, and the
+-- server must have seen the person on three days too), 'lesson3' (a lesson to the end, 3 minutes or more), 'install' (opened
+-- from the home screen). Each counts once. The codes of the first version ('habit', 'lesson', 'remind') give nothing now.
+-- A friend counts when they came by the link, saved the account and began to use the app; opening the link is not enough.
 -- Never rewarded: prayer, Quran, sadaqa, fasting. No lotteries, days are not sold or passed on, they do not expire.
 -- Limits: at most 30 days in stock. «Наставник» and «Умра» are not opened by days.
--- Run once in Supabase → SQL Editor, after schema, nicks, claim-fix, chat, dm, ref-links, store-pay and mail-letters. Safe to run again.
+-- Run once in Supabase → SQL Editor, after schema, nicks, claim-fix, chat, dm, ref-links, store-pay, push, tg-remind and mail-letters. Safe to run again.
 -- Undo: drop trigger lm_first_nick on public.users; then drop the lm_reward* / lm_first* functions and tables below
 -- (services already opened by days stay in svc_grants, source 'days:…').
 
--- Each row = one day. key: a step ('nick', 'circle', 'acct', 'ref', 'msg', 'habit', 'lesson', 'remind', 'install'), 'week:<Monday>',
--- 'friend:<uid>' (this person took a nick by my link) or 'invited' (I came by someone's link).
+-- Each row = 3 hours (hours). key: a step ('nick', 'circle', 'acct', 'msg', 'habit', 'lesson', 'remind', 'install'), 'week:<Monday>',
+-- 'friend:<uid>' (this person came by my link and stayed) or 'invited' (I came by someone's link). 'ref' (a link was opened) was
+-- given only on 26.12.2026; those days stay.
 create table if not exists public.lm_rewards (
   uid uuid not null references public.users(uid) on delete cascade,
   key text not null,
@@ -18,6 +23,9 @@ create table if not exists public.lm_rewards (
   told boolean not null default false,          -- the phone has already said «+1 день»
   primary key (uid, key)
 );
+-- What was given before the change of 26.12.2026 stays a whole day, as it was promised; everything new is 3 hours.
+alter table public.lm_rewards add column if not exists hours int not null default 24;
+alter table public.lm_rewards alter column hours set default 3;
 -- The days the app was opened, only for «5 из 7 дней» (older than two weeks are deleted).
 create table if not exists public.lm_reward_visits (
   uid uuid not null references public.users(uid) on delete cascade,
@@ -31,6 +39,9 @@ create table if not exists public.lm_reward_spent (
   days int not null check (days > 0),
   at timestamptz not null default now()
 );
+alter table public.lm_reward_spent add column if not exists hours int;
+update public.lm_reward_spent set hours = days * 24 where hours is null;
+alter table public.lm_reward_spent alter column days drop not null; -- only rows of the first version have it
 create index if not exists lm_reward_spent_uid on public.lm_reward_spent (uid);
 -- Who came by whose link. dev: a one-way mark of the device, so one phone is not a new friend twice.
 create table if not exists public.lm_reward_friends (
@@ -80,15 +91,19 @@ insert into public.lm_first(uid, n)
   on conflict do nothing;
 
 -- ---------- the days ----------
-create or replace function public._lm_reward_left(p_uid uuid) returns int
+create or replace function public._lm_reward_hours(p_uid uuid) returns int
 language sql stable security definer set search_path = public as $$
-  select (select count(*) from lm_rewards where uid = p_uid)::int - (select coalesce(sum(days), 0) from lm_reward_spent where uid = p_uid)::int;
+  select (select coalesce(sum(hours), 0) from lm_rewards where uid = p_uid)::int - (select coalesce(sum(hours), 0) from lm_reward_spent where uid = p_uid)::int;
 $$;
--- One more day, once per key and not over 30 in stock. The caller holds the person's row.
+revoke all on function public._lm_reward_hours(uuid) from public, anon, authenticated;
+-- Whole days, for an app that has not been updated yet.
+create or replace function public._lm_reward_left(p_uid uuid) returns int
+language sql stable security definer set search_path = public as $$ select _lm_reward_hours(p_uid) / 24 $$;
+-- Three more hours, once per key and not over 30 days in stock. The caller holds the person's row.
 create or replace function public._lm_reward_give(p_uid uuid, p_key text) returns boolean
 language plpgsql volatile security definer set search_path = public as $$
 begin
-  if exists (select 1 from lm_rewards where uid = p_uid and key = p_key) or _lm_reward_left(p_uid) >= 30 then return false; end if;
+  if exists (select 1 from lm_rewards where uid = p_uid and key = p_key) or _lm_reward_hours(p_uid) >= 720 then return false; end if;
   insert into lm_rewards(uid, key) values (p_uid, p_key) on conflict do nothing;
   return found;
 end $$;
@@ -100,16 +115,30 @@ language sql stable security definer set search_path = public as $$
   select split_part(trim(a.name), ' ', 1) from users a, users b
   where a.uid = p_a and b.uid = p_b and coalesce(a.findable, true) and (not coalesce(a.sisters_only, false) or b.gender = 'f');
 $$;
-revoke all on function public._lm_reward_name(uuid, uuid) from public, anon, authenticated;
+-- The same about a friend who came: without a nick they stay a number.
+create or replace function public._lm_reward_friend(p_a uuid, p_b uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select _lm_reward_name(p_a, p_b) where exists (select 1 from users where uid = p_a and coalesce(nick, '') <> '');
+$$;
+revoke all on function public._lm_reward_name(uuid, uuid), public._lm_reward_friend(uuid, uuid) from public, anon, authenticated;
 
 -- Is this file on the server? (the app hides the days until it is)
 create or replace function public.lm_reward_ready() returns boolean language sql immutable as $$ select true $$;
 
--- Gives what is due and returns my days. p_claims: codes of the steps done on this phone; p_vid: this phone (my own openings
--- of my own link do not count); p_from: the code of the link this phone first came by.
+-- Is there another person in this circle? A circle made for oneself is not joining one; a private chat is not a circle.
+create or replace function public._lm_reward_circle(p_code text, p_uid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from members where code = p_code and uid = p_uid) and exists (select 1 from members where code = p_code and uid <> p_uid)
+    and not exists (select 1 from dms where code = p_code);
+$$;
+revoke all on function public._lm_reward_circle(text, uuid) from public, anon, authenticated;
+
+-- Gives what is due and returns my days. p_claims: codes of the steps done on this phone, and for reminders the hash of what
+-- they arrive by ('push:<32 hex>', 'tg:<32 hex>'), only looked up, not kept; p_vid: this phone; p_from: the code of the link
+-- this phone first came by. inv: someone's invitation still waits for me to save the account and begin.
 create or replace function public.lm_reward_sync(p_uid uuid, p_token text, p_claims text[] default '{}', p_vid text default '', p_from text default '') returns json
 language plpgsql volatile security definer set search_path = public as $$
-declare u users; c text; k text; d date := (now() at time zone 'utc')::date; mon date := date_trunc('week', now() at time zone 'utc')::date; inviter uuid; mark text; fresh json; wk int;
+declare u users; d date := (now() at time zone 'utc')::date; mon date := date_trunc('week', now() at time zone 'utc')::date; inviter uuid; mark text; fresh json; wk int; days int; waits boolean := false;
 begin
   if not _lm_ok(p_uid, p_token) then return null; end if;
   -- a friend's sync also gives a day to the one who invited: both rows are taken in one order, so two friends cannot block each other
@@ -121,23 +150,36 @@ begin
 
   if coalesce(u.nick, '') <> '' then perform _lm_reward_give(p_uid, 'nick'); end if;
   if u.auth_id is not null then perform _lm_reward_give(p_uid, 'acct'); end if;
-  if exists (select 1 from members m where m.uid = p_uid and not exists (select 1 from dms where dms.code = m.code)) then perform _lm_reward_give(p_uid, 'circle'); end if;
-  if exists (select 1 from chat_msgs m where m.uid = p_uid and m.kind in ('text', 'voice', 'photo', 'file') and not exists (select 1 from dms where dms.code = m.code)) then perform _lm_reward_give(p_uid, 'msg'); end if;
-  if exists (select 1 from lm_refs r join lm_ref_hits h on h.code = r.code where r.uid = p_uid and h.act = 'open' and h.vid <> coalesce(p_vid, '')) then perform _lm_reward_give(p_uid, 'ref'); end if;
-  foreach k in array coalesce(p_claims, '{}') loop
-    if k in ('habit', 'lesson', 'remind', 'install') then perform _lm_reward_give(p_uid, k); end if;
-  end loop;
+  if exists (select 1 from members m where m.uid = p_uid and _lm_reward_circle(m.code, p_uid)) then perform _lm_reward_give(p_uid, 'circle'); end if;
+  if exists (select 1 from chat_msgs m where m.uid = p_uid and not m.deleted and (m.kind in ('voice', 'photo', 'file') or m.kind = 'text' and char_length(btrim(m.body)) >= 2)
+      and _lm_reward_circle(m.code, p_uid)) then perform _lm_reward_give(p_uid, 'msg'); end if;
 
   -- «Неделя с заходами в 5 из 7 дней»
   insert into lm_reward_visits(uid, day) values (p_uid, d) on conflict do nothing;
   delete from lm_reward_visits where uid = p_uid and day < d - 14;
+  select count(*) into days from lm_reward_visits where uid = p_uid;
   select count(*) into wk from lm_reward_visits where uid = p_uid and day >= mon;
   if wk >= 5 then perform _lm_reward_give(p_uid, 'week:' || mon); end if;
 
-  -- A new person with a nick who came by a friend's link: a day to both. Not more than 10 friends a day for one person.
-  if inviter is not null and coalesce(u.nick, '') <> '' and u.created > now() - interval '7 days'
+  if 'lesson3' = any(p_claims) then perform _lm_reward_give(p_uid, 'lesson'); end if;
+  if 'install' = any(p_claims) then perform _lm_reward_give(p_uid, 'install'); end if;
+  if 'habit3' = any(p_claims) and days >= 3 then perform _lm_reward_give(p_uid, 'habit'); end if;
+  -- Reminders: a subscription of this phone, a connected chat of the bot, or letters to the confirmed address.
+  if not exists (select 1 from lm_rewards where uid = p_uid and key = 'remind') and (
+       exists (select 1 from push_subs s where 'push:' || left(encode(sha256(convert_to(s.endpoint, 'UTF8')), 'hex'), 32) = any(p_claims))
+    or exists (select 1 from tg_subs t where 'tg:' || t.id = any(p_claims) and t.chat is not null and t.is_on)
+    or exists (select 1 from mail_prefs m where m.auth_id = u.auth_id and m.remind)) then perform _lm_reward_give(p_uid, 'remind'); end if;
+
+  -- A new person who came by a friend's link: a day to both once the account is saved and the person has begun to use the app
+  -- (any step in it, or a second day). Not more than 10 friends a day for one person.
+  if inviter is not null and u.created > now() - interval '30 days'
+     and not exists (select 1 from lm_reward_friends where dev = md5('lm-reward:' || p_vid))
      and (select count(*) from lm_reward_friends where by_uid = inviter and at > now() - interval '1 day') < 10
      and not exists (select 1 from lm_reward_friends where uid = inviter and by_uid = p_uid) then
+    waits := u.auth_id is null or not (days >= 2 or exists (select 1 from lm_rewards where uid = p_uid and key in ('circle', 'msg', 'habit', 'lesson')));
+  else inviter := null;
+  end if;
+  if inviter is not null and not waits then
     mark := md5('lm-reward:' || p_vid);
     insert into lm_reward_friends(uid, by_uid, dev) values (p_uid, inviter, mark) on conflict do nothing;
     if found then
@@ -150,29 +192,34 @@ begin
     select coalesce(json_agg(key), '[]'::json) into fresh from t;
   return json_build_object(
     'left', _lm_reward_left(p_uid),
-    'got', (select coalesce(json_agg(json_build_object('k', split_part(r.key, ':', 1), 'at', r.at,
-        'who', case when r.key like 'friend:%' then _lm_reward_name(substr(r.key, 8)::uuid, p_uid) when r.key = 'invited' then (select _lm_reward_name(f.by_uid, p_uid) from lm_reward_friends f where f.uid = p_uid) end,
-        'uid', case when r.key like 'friend:%' and _lm_reward_name(substr(r.key, 8)::uuid, p_uid) is not null then substr(r.key, 8) end,
+    'hours', _lm_reward_hours(p_uid),
+    'got', (select coalesce(json_agg(json_build_object('k', split_part(r.key, ':', 1), 'at', r.at, 'h', r.hours,
+        'who', case when r.key like 'friend:%' then _lm_reward_friend(substr(r.key, 8)::uuid, p_uid) when r.key = 'invited' then (select _lm_reward_name(f.by_uid, p_uid) from lm_reward_friends f where f.uid = p_uid) end,
+        'uid', case when r.key like 'friend:%' and _lm_reward_friend(substr(r.key, 8)::uuid, p_uid) is not null then substr(r.key, 8) end,
         'new', r.key in (select json_array_elements_text(fresh))) order by r.at desc, r.key), '[]'::json) from lm_rewards r where r.uid = p_uid),
-    'spent', (select coalesce(json_agg(json_build_object('svc', s.svc, 'days', s.days, 'at', s.at) order by s.id desc), '[]'::json) from lm_reward_spent s where s.uid = p_uid),
+    'spent', (select coalesce(json_agg(json_build_object('svc', s.svc, 'h', s.hours, 'days', s.hours / 24, 'at', s.at) order by s.id desc), '[]'::json) from lm_reward_spent s where s.uid = p_uid),
     'week', wk,
+    'inv', case when waits then coalesce(_lm_reward_name(inviter, p_uid), '') end,
     'first', (select n from lm_first where uid = p_uid));
 end $$;
 
--- Opens a service for p_days of my days (added to the end of what is already open). {"left": …, "until": …} or {"error": …}.
-create or replace function public.lm_reward_spend(p_uid uuid, p_token text, p_svc text, p_days int) returns json
+-- Opens a service for p_hours of my hours (added to the end of what is already open). {"hours": …, "until": …} or {"error": …}.
+create or replace function public.lm_reward_open(p_uid uuid, p_token text, p_svc text, p_hours int) returns json
 language plpgsql volatile security definer set search_path = public as $$
 declare i bigint; t timestamptz;
 begin
   if not _lm_ok(p_uid, p_token) then return null; end if;
-  if p_svc not in ('arabic', 'english', 'food', 'workout', 'books', 'nikah') or p_days is null or p_days < 1 then return json_build_object('error', 'input'); end if;
+  if p_svc not in ('arabic', 'english', 'food', 'workout', 'books', 'nikah') or p_hours is null or p_hours < 1 then return json_build_object('error', 'input'); end if;
   perform 1 from users where uid = p_uid for update;
-  if _lm_reward_left(p_uid) < p_days then return json_build_object('error', 'few', 'left', _lm_reward_left(p_uid)); end if;
-  insert into lm_reward_spent(uid, svc, days) values (p_uid, p_svc, p_days) returning id into i;
-  t := greatest(now(), coalesce((select max(until) from svc_grants where uid = p_uid and svc in (p_svc, 'all', 'family', 'allm')), now())) + make_interval(days => p_days);
+  if _lm_reward_hours(p_uid) < p_hours then return json_build_object('error', 'few', 'hours', _lm_reward_hours(p_uid)); end if;
+  insert into lm_reward_spent(uid, svc, hours) values (p_uid, p_svc, p_hours) returning id into i;
+  t := greatest(now(), coalesce((select max(until) from svc_grants where uid = p_uid and svc in (p_svc, 'all', 'family', 'allm')), now())) + make_interval(hours => p_hours);
   insert into svc_grants(uid, svc, until, source) values (p_uid, p_svc, t, 'days:' || i);
-  return json_build_object('left', _lm_reward_left(p_uid), 'until', t);
+  return json_build_object('left', _lm_reward_left(p_uid), 'hours', _lm_reward_hours(p_uid), 'until', t);
 end $$;
+-- The same in whole days, for an app that has not been updated yet.
+create or replace function public.lm_reward_spend(p_uid uuid, p_token text, p_svc text, p_days int) returns json
+language sql volatile security definer set search_path = public as $$ select lm_reward_open(p_uid, p_token, p_svc, least(p_days, 1000) * 24) $$;
 
 -- «№ 57 из 1000» of these people (the badge next to names in circles): {"<uid>": 57}. Only for someone with a profile.
 create or replace function public.lm_firsts(p_uid uuid, p_token text, p_uids uuid[]) returns json
@@ -182,20 +229,20 @@ begin
   return (select coalesce(json_object_agg(uid, n), '{}'::json) from lm_first where uid = any(p_uids[1:200]));
 end $$;
 
--- For the letter of day 2 (api/_letters.js, only with consent): how many days wait and the next step, by the key of the letter.
+-- For the letter of day 2 (api/_letters.js, only with consent): how many hours wait and the next step, by the key of the letter.
 create or replace function public.lm_reward_mail(p_secret text) returns json
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not _lm_secret_ok(p_secret) then return null; end if;
-  return (select coalesce(json_object_agg(x.tok, json_build_object('n', x.n, 'next', x.next)), '{}'::json) from (
-    select m.tok, _lm_reward_left(u.uid) n, (select s.k from unnest(array['nick', 'circle', 'lesson', 'habit', 'ref', 'msg']) with ordinality s(k, o)
-        where not exists (select 1 from lm_rewards r where r.uid = u.uid and r.key = s.k) order by s.o limit 1) next
-    from mail_prefs m join auth.users a on lower(a.email) = m.email join users u on u.auth_id = a.id where m.remind and m.back) x where x.n > 0);
+  return (select coalesce(json_object_agg(x.tok, json_build_object('n', x.h / 24, 'h', x.h, 'next', x.next)), '{}'::json) from (
+    select m.tok, _lm_reward_hours(u.uid) h, (select s.k from unnest(array['nick', 'circle', 'lesson', 'habit', 'msg', 'friend']) with ordinality s(k, o)
+        where not exists (select 1 from lm_rewards r where r.uid = u.uid and split_part(r.key, ':', 1) = s.k) order by s.o limit 1) next
+    from mail_prefs m join auth.users a on lower(a.email) = m.email join users u on u.auth_id = a.id where m.remind and m.back) x where x.h > 0);
 end $$;
 
-revoke all on function public.lm_reward_ready(), public.lm_reward_sync(uuid, text, text[], text, text), public.lm_reward_spend(uuid, text, text, int),
+revoke all on function public.lm_reward_ready(), public.lm_reward_sync(uuid, text, text[], text, text), public.lm_reward_spend(uuid, text, text, int), public.lm_reward_open(uuid, text, text, int),
   public.lm_firsts(uuid, text, uuid[]), public.lm_reward_mail(text) from public;
-grant execute on function public.lm_reward_ready(), public.lm_reward_sync(uuid, text, text[], text, text), public.lm_reward_spend(uuid, text, text, int),
+grant execute on function public.lm_reward_ready(), public.lm_reward_sync(uuid, text, text[], text, text), public.lm_reward_spend(uuid, text, text, int), public.lm_reward_open(uuid, text, text, int),
   public.lm_firsts(uuid, text, uuid[]) to anon, authenticated;
 grant execute on function public.lm_reward_mail(text) to anon;
 

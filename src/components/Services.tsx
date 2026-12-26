@@ -153,7 +153,7 @@ interface Props {
   onQuit?: () => void;
   /** Go to «Развитие» (after «Добавить в Развитие»). */
   onGrowth?: () => void;
-  /** «Мои дни» in the profile. */
+  /** «Мои часы» in the profile. */
   onDays?: () => void;
   /** Open this service's page right away (from «Развитие» when its free days are over). */
   openId?: string;
@@ -506,7 +506,7 @@ export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; ti
       <div className="dim" onClick={onClose} />
       <div className="sheet svt-menu svs-pay" role="dialog" aria-label={_t("Тариф")}>
         <div className="grab" />
-        <div className="svt-mh">{isAll ? <SvcIcon k="courses" size={40} /> : <SvcIcon k={ik(id)} size={40} />}<span><b>{isAll ? _t("Всё включено") : title}</b><small>{byDays ? _t("За свои дни") : fresh ? _tj("Первые {0} дня бесплатно, потом по выбору", TRIAL_DAYS) : isAll ? _t("Все премиум-сервисы сразу") : (trialLeft(id) ?? 0) > 0 ? _tj("Бесплатно ещё {0} дн., потом по выбору", trialLeft(id)) : _t("Пробные дни закончились. Выбери тариф")}</small></span></div>
+        <div className="svt-mh">{isAll ? <SvcIcon k="courses" size={40} /> : <SvcIcon k={ik(id)} size={40} />}<span><b>{isAll ? _t("Всё включено") : title}</b><small>{byDays ? _t("За свои часы") : fresh ? _tj("Первые {0} дня бесплатно, потом по выбору", TRIAL_DAYS) : isAll ? _t("Все премиум-сервисы сразу") : (trialLeft(id) ?? 0) > 0 ? _tj("Бесплатно ещё {0} дн., потом по выбору", trialLeft(id)) : _t("Пробные дни закончились. Выбери тариф")}</small></span></div>
         {!isAll && <SpendDays id={id} onPaid={onPaid} onOpened={() => setByDays(true)} />}
         {byDays ? <button type="button" className="svs-b1 w" onClick={onClose}>{_t("Готово")}</button> : <>
         {!isAll && p.m ? opt('m', isMentor ? _t("Наставник") : _t("Месяц"), p.m, isMentor ? _t("в месяц, к любым сервисам") : undefined) : null}

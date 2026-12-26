@@ -28,13 +28,16 @@ export function useTgOn(): boolean {
 }
 
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-const hash32 = async (s: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).slice(0, 32);
+export const hash32 = async (s: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).slice(0, 32);
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive: true, headers: { apikey: API, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(`rpc ${fn} ${r.status}`);
   return r.json();
 }
+
+/** The id of my connected chat, as the server keeps it. */
+export const tgProof = async (): Promise<string | null> => { const l = load(); return l?.on ? hash32(l.k) : null; };
 
 /** The link for «В Telegram», ready before the tap (Safari opens another app only right from the tap). */
 export async function tgLink(): Promise<string> {

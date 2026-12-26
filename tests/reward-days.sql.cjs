@@ -23,68 +23,103 @@ const sync = (me, o = {}) => rpc('lm_reward_sync', { ...me, p_claims: o.claims ?
 const keys = (r, only) => r.got.filter((g) => !only || g.new).map((g) => g.k).sort().join();
 const nick = (me, n, more = {}) => rpc('lm_profile_set', { ...me, p: { nick: n, ...more } });
 
+const h32 = (x) => require('crypto').createHash('sha256').update(x).digest('hex').slice(0, 32);
+/** The account is saved: what lm_claim leaves after the code from the letter or Google. */
+const account = (me) => db.query(`with a as (insert into auth.users(id, email) values (gen_random_uuid(), $1::text || '@example.test') returning id) update users set auth_id = (select id from a) where uid = $1::uuid`, [me.p_uid]);
+/** The app was opened n days ago. */
+const visits = (me, n) => db.query(`insert into lm_reward_visits values ($1, (now() at time zone 'utc')::date - $2::int) on conflict do nothing`, [me.p_uid, n]);
+
 (async () => {
   await db.connect();
   if ((await one('select count(*)::int c from users')).c) throw new Error('the database must be new and empty');
   const A = await reg('Тимур');
   let r = await sync(A);
-  ok(r.left === 0 && r.got.length === 0, 'nothing done, no days', r);
-  r = await sync(A, { claims: ['nick', 'acct', 'circle', 'friend:x', 'quran', 'habit', 'habit'] });
-  ok(keys(r) === 'habit', 'the phone cannot claim what the server can check itself', r);
+  ok(r.hours === 0 && r.got.length === 0, 'nothing done, no days', r);
+  r = await sync(A, { claims: ['nick', 'acct', 'circle', 'friend:x', 'quran', 'habit', 'lesson', 'remind', 'habit3', 'push:' + 'a'.repeat(32), 'tg:' + 'b'.repeat(32)] });
+  ok(keys(r) === '', 'a tap is not enough: nothing the server can check, no codes of the first version, no habit on the first day', r);
+  r = await sync(A, { claims: ['lesson3', 'lesson3'] }); ok(keys(r) === 'lesson', 'a lesson done to the end: +3 h, once', r);
   await nick(A, 'timur'); r = await sync(A);
-  ok(keys(r, 1) === 'nick' && r.left === 2 && r.first === 1, 'nick: +1, first of the thousand', r);
+  ok(keys(r, 1) === 'nick' && r.hours === 6 && r.first === 1, 'nick: +3 h, first of the thousand', r);
   await nick(A, 'timur2'); r = await sync(A);
-  ok(keys(r, 1) === '' && r.left === 2, 'another nick gives nothing more', r);
+  ok(keys(r, 1) === '' && r.hours === 6, 'another nick gives nothing more', r);
 
+  await visits(A, 1); r = await sync(A, { claims: ['habit3'] }); ok(keys(r, 1) === '', 'a habit: the server has seen the person on two days only', r);
+  await visits(A, 2); r = await sync(A, { claims: ['habit3'] }); ok(keys(r, 1) === 'habit', 'a habit kept on three days: +3 h', r);
+
+  // reminders: only when there is a way for them to arrive
+  const ep = 'https://push.example/abc';
+  r = await sync(A, { claims: ['push:' + h32(ep)] }); ok(keys(r, 1) === '', 'the switch without a subscription gives nothing', r);
+  await db.query(`insert into push_subs(endpoint, p256dh, auth) values ($1, 'x', 'y')`, [ep]);
+  r = await sync(A, { claims: ['push:' + h32(ep)] }); ok(keys(r, 1) === 'remind', 'a working subscription: +3 h', r);
+  const T1 = await reg('Телеграм'), tg = 'c'.repeat(32);
+  await db.query(`insert into tg_subs(id) values ($1)`, [tg]);
+  r = await sync(T1, { claims: ['tg:' + tg] }); ok(keys(r) === '', 'the bot was not started: nothing', r);
+  await db.query(`update tg_subs set chat = 5, is_on = true where id = $1`, [tg]);
+  r = await sync(T1, { claims: ['tg:' + tg] }); ok(keys(r) === 'remind', 'the bot is connected: +3 h', r);
+
+  // a circle: with other people in it
+  const N = await reg('Сосед'); // someone else in the circles
   const code = await rpc('lm_create_circle', A);
-  r = await sync(A); ok(keys(r, 1) === 'circle', 'circle: +1', r);
-  await db.query(`insert into chat_msgs(code, uid, kind, body) values ($1, $2, 'event', '')`, [code, A.p_uid]);
-  r = await sync(A); ok(keys(r, 1) === '', 'an automatic event is not a message', r);
+  r = await sync(A); ok(keys(r, 1) === '', 'a circle made for oneself is not yet joining one', r);
   await db.query(`insert into chat_msgs(code, uid, body) values ($1, $2, 'Салям')`, [code, A.p_uid]);
-  r = await sync(A); ok(keys(r, 1) === 'msg', 'first message: +1', r);
+  r = await sync(A); ok(keys(r, 1) === '', 'a message nobody can read does not count', r);
+  await db.query(`update chat_msgs set deleted = true where code = $1`, [code]);
+  await db.query(`insert into members(code, uid) values ($1, $2)`, [code, N.p_uid]);
+  r = await sync(A); ok(keys(r, 1) === 'circle', 'another person is in the circle: +3 h', r);
+  await db.query(`insert into chat_msgs(code, uid, kind, body) values ($1, $2, 'event', '')`, [code, A.p_uid]);
+  await db.query(`insert into chat_msgs(code, uid, body) values ($1, $2, '.')`, [code, A.p_uid]);
+  r = await sync(A); ok(keys(r, 1) === '', 'an automatic event, a dot or a deleted message is not a message', r);
+  await db.query(`insert into chat_msgs(code, uid, body) values ($1, $2, 'Салям')`, [code, A.p_uid]);
+  r = await sync(A); ok(keys(r, 1) === 'msg', 'first message: +3 h', r);
 
+  // a friend: came by the link, saved the account and began to use the app
   const rc = await rpc('lm_ref_code', A);
-  await rpc('lm_ref_hit', { p_code: rc, p_vid: 'phone-A-000', p_sec: 'quran', p_act: 'open' });
-  r = await sync(A, { vid: 'phone-A-000' }); ok(keys(r, 1) === '', 'opening my own link gives nothing', r);
   await rpc('lm_ref_hit', { p_code: rc, p_vid: 'phone-B-000', p_sec: 'quran', p_act: 'open' });
-  r = await sync(A, { vid: 'phone-A-000' }); ok(keys(r, 1) === 'ref', 'a friend opened it: +1', r);
-
-  const B = await reg('Билал');
-  r = await sync(B, { vid: 'phone-B-000', from: rc }); ok(r.left === 0, 'a friend without a nick does not count yet', r);
-  await nick(B, 'bilal'); r = await sync(B, { vid: 'phone-B-000', from: rc });
-  ok(keys(r) === 'invited,nick' && r.got.find((g) => g.k === 'invited').who === 'Тимур' && r.first === 2, 'the friend: two days at once, knows who called', r);
+  r = await sync(A, { vid: 'phone-A-000' }); ok(keys(r, 1) === '', 'a friend only opened the link: no day', r);
+  const B = await reg('Билал'), fromB = { vid: 'phone-B-000', from: rc };
+  await nick(B, 'bilal'); r = await sync(B, fromB);
+  ok(keys(r) === 'nick' && r.inv === 'Тимур', 'a nick is not enough: the invitation waits and says whose it is', r);
+  await account(B); r = await sync(B, fromB);
+  ok(keys(r, 1) === 'acct' && r.inv === 'Тимур', 'the account is saved, but nothing is done yet: still waits', r);
+  r = await sync(A); ok(keys(r, 1) === '', '… and the one who invited has no day yet', r);
+  await db.query(`insert into members(code, uid) values ($1, $2)`, [code, B.p_uid]); r = await sync(B, fromB);
+  ok(keys(r, 1) === 'circle,invited' && r.got.find((g) => g.k === 'invited').who === 'Тимур' && r.inv === null, 'saved and began: the day comes', r);
   r = await sync(A);
   const f = r.got.find((g) => g.k === 'friend');
-  ok(keys(r, 1) === 'friend' && f.who === 'Билал' && f.uid === B.p_uid, 'the one who invited: +1, told once', r);
+  ok(keys(r, 1) === 'friend' && f.who === 'Билал' && f.uid === B.p_uid, 'the one who invited: +3 h, told once', r);
   r = await sync(A); ok(keys(r, 1) === '', '… and not told twice', r);
-  const B2 = await reg('Билал'); await nick(B2, 'bilal_again'); r = await sync(B2, { vid: 'phone-B-000', from: rc });
-  ok(keys(r) === 'nick', 'the same phone with a new profile is not a new friend', r);
+  const B2 = await reg('Билал'); await account(B2); await visits(B2, 1); r = await sync(B2, fromB);
+  ok(keys(r) === 'acct' && r.inv === null, 'the same phone with a new profile is not a new friend', r);
   r = await sync(A, { vid: 'phone-A-000', from: await rpc('lm_ref_code', B) });
   ok(!r.got.some((g) => g.k === 'invited'), 'two friends cannot invite each other', r);
-  const O = await reg('Старый'); await nick(O, 'old'); await db.query(`update users set created = now() - interval '8 days' where uid = $1`, [O.p_uid]);
-  r = await sync(O, { vid: 'phone-O-000', from: rc }); ok(keys(r) === 'nick', 'an old profile is not a new friend', r);
-  const S = await reg('Айша'); await nick(S, 'aisha', { gender: 'f', sisters_only: true }); await sync(S, { vid: 'phone-S-000', from: rc });
+  const O = await reg('Старый'); await account(O); await visits(O, 1); await db.query(`update users set created = now() - interval '31 days' where uid = $1`, [O.p_uid]);
+  r = await sync(O, { vid: 'phone-O-000', from: rc }); ok(keys(r) === 'acct' && r.inv === null, 'an old profile is not a new friend', r);
+  const S = await reg('Айша'); await nick(S, 'aisha', { gender: 'f', sisters_only: true }); await account(S); await visits(S, 1);
+  r = await sync(S, { vid: 'phone-S-000', from: rc }); ok(keys(r) === 'acct,invited,nick', 'an account and a second day are enough', r);
   r = await sync(A);
   const s = r.got.find((g) => g.new);
   ok(s && s.k === 'friend' && s.who === null && s.uid === null, 'a sister who shows herself only to sisters: a day, but no name', s);
+  const Q = await reg('Тихий'); await account(Q); await visits(Q, 1); await sync(Q, { vid: 'phone-Q-000', from: rc });
+  r = await sync(A); ok(r.got.find((g) => g.new)?.who === null, 'a friend without a nick: a day, but no name', r);
 
   await db.query(`insert into lm_reward_visits select $1, d::date from generate_series(date_trunc('week', now() at time zone 'utc'), date_trunc('week', now() at time zone 'utc') + interval '4 days', '1 day') d on conflict do nothing`, [B.p_uid]);
-  r = await sync(B); ok(keys(r, 1) === 'week' && r.week >= 5, 'five days of the week: +1', r);
+  r = await sync(B); ok(keys(r, 1) === 'week' && r.week >= 5, 'five days of the week: +3 h', r);
   r = await sync(B); ok(keys(r, 1) === '', '… once a week', r);
 
-  const have = (await sync(A)).left;
-  r = await rpc('lm_reward_spend', { ...A, p_svc: 'umrah', p_days: 1 }); ok(r.error === 'input', 'Umrah is not opened by days', r);
-  r = await rpc('lm_reward_spend', { ...A, p_svc: 'mentor', p_days: 1 }); ok(r.error === 'input', 'Mentor neither', r);
-  r = await rpc('lm_reward_spend', { ...A, p_svc: 'arabic', p_days: have + 1 }); ok(r.error === 'few', 'not more than I have', r);
-  r = await rpc('lm_reward_spend', { ...A, p_svc: 'arabic', p_days: -5 }); ok(r.error === 'input', 'not a negative number', r);
-  r = await rpc('lm_reward_spend', { ...A, p_svc: 'arabic', p_days: 2 });
-  const hours = (x) => (Date.parse(x) - Date.now()) / 36e5;
-  ok(r.left === have - 2 && Math.abs(hours(r.until) - 48) < 0.1, 'two days open Arabic for 48 hours', r);
-  r = await rpc('lm_reward_spend', { ...A, p_svc: 'arabic', p_days: 1 }); ok(Math.abs(hours(r.until) - 72) < 0.1, 'more days go to the end', r);
+  ok(r.got.every((g) => g.h === 3), 'every step gives 3 hours', r.got);
+  const have = (await sync(A)).hours, hours = (x) => (Date.parse(x) - Date.now()) / 36e5;
+  const open = (o) => rpc('lm_reward_open', { ...A, p_svc: 'arabic', p_hours: 3, ...o });
+  r = await open({ p_svc: 'umrah' }); ok(r.error === 'input', 'Umrah is not opened by hours', r);
+  r = await open({ p_svc: 'mentor' }); ok(r.error === 'input', 'Mentor neither', r);
+  r = await open({ p_hours: have + 1 }); ok(r.error === 'few', 'not more than I have', r);
+  r = await open({ p_hours: -5 }); ok(r.error === 'input', 'not a negative number', r);
+  r = await open({ p_hours: 6 }); ok(r.hours === have - 6 && Math.abs(hours(r.until) - 6) < 0.1, 'six hours open Arabic for six hours', r);
+  r = await open({}); ok(Math.abs(hours(r.until) - 9) < 0.1, 'more hours go to the end', r);
+  r = await rpc('lm_reward_spend', { ...A, p_svc: 'arabic', p_days: 1 }); ok(r.error === 'few', 'an app not updated yet asks in days: 24 hours are needed', r);
   ok('arabic' in (await rpc('lm_store_mine', A)), 'the store sees the service as open');
 
-  await db.query(`insert into lm_rewards(uid, key) select $1, 'week:t' || i from generate_series(1, 60) i`, [O.p_uid]);
-  r = await sync(O, { claims: ['habit'] }); ok(!r.got.some((g) => g.k === 'habit'), 'no more days while 30 or more are in stock', r.left);
+  await db.query(`insert into lm_rewards(uid, key) select $1, 'week:t' || i from generate_series(1, 240) i`, [O.p_uid]);
+  r = await sync(O, { claims: ['lesson3'] }); ok(!r.got.some((g) => g.k === 'lesson'), 'no more while 30 days or more are in stock', r.hours);
 
   ok((await rpc('lm_reward_sync', { p_uid: A.p_uid, p_token: 'wrong' })) === null, 'a wrong token gets nothing');
   ok(/permission denied/.test((await rpc('_lm_reward_give', { p_uid: A.p_uid, p_key: 'x' })).err), 'nobody can give days from outside');

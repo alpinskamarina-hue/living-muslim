@@ -84,8 +84,8 @@ let tips: string[] = [];
 /** Topic codes for the assistant's message of the day (src/tips.ts); they go to the server with the next save. */
 export const setTips = (list: string[]) => { tips = list; };
 /** The app keeps this current; it goes to the server with the next save. */
-let days: { n: number; next: string } | null = null;
-/** «Мои дни» (src/rewards.ts): how many wait and the code of the next step, for the message of day 2. */
+let days: { h: number; next: string } | null = null;
+/** «Мои часы» (src/rewards.ts): how many wait and the code of the next step, for the message of day 2. */
 export const setDaysPush = (d: typeof days) => { days = d; };
 export const setNudge = (n: Nudge) => { nudge = n; };
 
