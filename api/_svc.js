@@ -11,6 +11,7 @@ import { appShell, crescent, loadFonts } from './_halal.js';
 import { arLines } from './_ar.js';
 import { BUILTIN_INFO } from './_builtin-courses.js';
 import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf } from '../src/cities.js';
+import { bingOpen } from '../src/bingOpen.js';
 import { RM_PATH, RM_YEAR, fastLen, rmDatesText, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
 import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
 import * as NZ from '../src/namaz.js';
@@ -709,7 +710,7 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? '\n<meta name="robots" content="noindex">' : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '') + aboutHead(L) + (L.noindex || L.cityQ || L.duaQ || L.namazQ || L.zakatQ || (L.s === 'quran' && L.su && !L.a) ? '' : langAlt(L.path));
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? noidxTag(L.noindex) : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '') + aboutHead(L) + (L.noindex || L.cityQ || L.duaQ || L.namazQ || L.zakatQ || (L.s === 'quran' && L.su && !L.a) ? '' : langAlt(L.path));
   const base = await appShell(host);
   let html;
   if (base) {
@@ -733,7 +734,11 @@ export async function svcPage(req, res) {
 /** «О сервисе» (07.12.2026, src/svcAbout.js): only the main page of a service, as /prayer or /test/umrah. */
 /** 17.12.2026: Google took ~7 000 near-identical city pages at once and the site's impressions fell to zero.
  * Only the 139 hand-made cities stay in the index; the ~1 100 generated ones (extra) still open for people, with noindex. */
-const noidx = (c) => (c.extra ? { noindex: true } : {});
+// 26.12.2026 (src/bingOpen.js): from 27.12, 40 of them a day open for Bing (ChatGPT searches through Bing); for those the
+// noindex is written for Google and Yandex only, so Google sees exactly what it saw before.
+const noidx = (c) => (c.extra ? { noindex: bingOpen(c.slug) ? 'google' : true } : {});
+/** The noindex tag: for everyone, or only for Google and Yandex. */
+const noidxTag = (v) => (v === 'google' ? '\n<meta name="googlebot" content="noindex">\n<meta name="yandex" content="noindex">' : '\n<meta name="robots" content="noindex">');
 
 function aboutOf(L) {
   if (L.noindex || !L.path || (L.s === 'nikah' && L.k)) return null;
