@@ -1347,12 +1347,18 @@ export async function ytUploadVideo(secret, bytes, { title, desc = '', lang = 'r
 const IG = 'https://graph.instagram.com/v23.0';
 const FB = 'https://graph.facebook.com/v23.0';
 const IG_REDIRECT = `${HOME}/safir/ig`;
+/** Meta repeats a wrong key in the text of its error («Invalid client_secret: …»): no key may reach the log or the screen. */
+export function hushKeys(msg, params = {}) {
+  let t = String(msg || '');
+  for (const k of ['client_secret', 'access_token', 'code', 'refresh_token']) { const v = String(params[k] || ''); if (v.length > 5) t = t.split(v).join('***'); }
+  return t.replace(/\b(EAA|THAA|IGAA)[A-Za-z0-9_-]{8,}/g, '***').replace(/(client_secret\W{1,3})[^\s*]{6,}/gi, '$1***');
+}
 async function igCall(path, params, method = 'GET', base = IG) {
   const u = new URL(path.startsWith('http') ? path : `${base}${path}`);
   if (method === 'GET') u.search = new URLSearchParams(params).toString();
   const r = await fetch(u, method === 'GET' ? { signal: AbortSignal.timeout(20000) } : { method, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params), signal: AbortSignal.timeout(30000) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(`instagram: ${j.error?.message || r.status}`);
+  if (!r.ok || j.error) throw new Error(`instagram: ${hushKeys(j.error?.message || j.error_message || r.status, params)}`);
   return j;
 }
 /** One step: create the container, or publish it when ready. Returns {done, …} or {wait}. */
@@ -1857,12 +1863,15 @@ export async function missAct(secret, d, p, what) {
 
 // ---------- connecting YouTube and Instagram ----------
 const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
+/** The secret of a Meta app: 32 signs 0-9 a-f. */
+const TH_SECRET = /^[0-9a-f]{32}$/i;
 export async function safirAuth(secret, p, member = false) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   const app = data?.cfg?.apps?.[p];
   if (p === 'fb') return app?.secret ? fbConnect(secret, app) : { error: 'noapp' };
   if (!app?.id || !app?.secret) return { error: 'noapp' };
   if (p === 'ig' && /^EAA/.test(app.secret)) return igSysConnect(secret, app);
+  if (p === 'th' && !TH_SECRET.test(app.secret)) return { error: 'thsecret' }; // the Meta key pasted here by mistake: say so before Threads does
   // a person of the team comes back to «Штаб», not to the owner's screen in the app
   const state = `${p}.${member ? 'hq.' : ''}${rand()}`;
   await srv(secret, { oauth: state });

@@ -76,16 +76,26 @@ p = await cron({ th: { container: '100' } }, (x) => (x.endsWith('/100') ? { stat
 ok(p.status === 'out' && p.pub.th.id === '7' && p.pub.th.url === 'https://t/7', 'the post is out');
 
 // ----- the login, the renewal, the plan -----
-base = { cfg: { apps: { th: { id: '258', secret: 'sec' } } }, tok: {} }; saved = [];
+const SEC = '0123456789abcdef'.repeat(2);
+base = { cfg: { apps: { th: { id: '258', secret: SEC } } }, tok: {} }; saved = [];
 const a = await S.safirAuth('s', 'th');
 const u = new URL(a.url);
-ok(u.host === 'threads.com' && u.searchParams.get('client_id') === '258' && u.searchParams.get('redirect_uri') === 'https://living-muslim.app/safir/th' && !a.url.includes('sec'), 'the login page, without the secret');
+ok(u.host === 'threads.com' && u.searchParams.get('client_id') === '258' && u.searchParams.get('redirect_uri') === 'https://living-muslim.app/safir/th' && !a.url.includes(SEC), 'the login page, without the secret');
 base.oauth_state = u.searchParams.get('state'); base.oauth_at = new Date().toISOString(); saved = []; calls = [];
 api = (x) => (x.endsWith('/oauth/access_token') ? { access_token: 'short', user_id: 1 } : x.endsWith('/me') ? { id: '17841400000000001', username: 'livingmuslimapp' } : { access_token: 'long', expires_in: 5184000 });
 let back = await S.safirCallback('s', 'th', { code: 'abc#_', state: base.oauth_state });
 ok(back.endsWith('safir=th-ok') && saved[0].p_tok.th.token === 'long' && saved[0].p_tok.th.user === '17841400000000001' && calls[0].p.code === 'abc', 'the way back: the long token and the exact id are kept');
 back = await S.safirCallback('s', 'th', { code: 'abc', state: 'th.other' });
 ok(back.endsWith('th-state'), 'a foreign state is refused');
+const said = []; const cerr = console.error; console.error = (...z) => said.push(z.join(' '));
+api = (x, q) => ({ error: { message: `Invalid client_secret: ${q.client_secret}` } });
+back = await S.safirCallback('s', 'th', { code: 'abc#_', state: base.oauth_state });
+console.error = cerr;
+ok(back.endsWith('th-token') && said.length === 1 && /Invalid client_secret/.test(said[0]) && !said[0].includes(SEC), 'a refused secret does not reach the log');
+ok(!/EAAB|zzzz/.test(S.hushKeys('Bad token EAABzzzzzzzzzz here')) && S.hushKeys('Invalid client_secret: qwertyuiop') === 'Invalid client_secret: ***', 'keys in any error text are hidden');
+const good = base.cfg.apps.th.secret; base.cfg.apps.th.secret = `EAAB${'z'.repeat(120)}`;
+ok((await S.safirAuth('s', 'th')).error === 'thsecret', 'the Meta key in the Threads field is refused at once');
+base.cfg.apps.th.secret = good;
 saved = []; api = () => ({ access_token: 'new', expires_in: 5184000 });
 ok((await S.thRefresh('s', tok)) === '' && (await S.thRefresh('s', { th: { ...tok.th, exp: new Date(Date.now() + 5 * 864e5).toISOString() } })) === 'th renewed' && saved[0].p_tok.th.token === 'new' && saved[0].p_tok.th.user === '99', 'the token is renewed in its last 10 days');
 ok(S.autoNets({ fb: { token: 'x' }, th: { token: 'y' } }, {}).join() === 'fb,th' && S.autoNets({ th: { token: 'y' } }, { th_auto: false }).length === 0 && S.autoNets({}, {}).length === 0, 'new posts go to Threads only when it is connected and not switched off');
