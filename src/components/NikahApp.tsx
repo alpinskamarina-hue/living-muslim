@@ -60,7 +60,7 @@ export function NikahApp({ onExit, page }: Props) {
   }, [appOn]);
 
   // 26.12.2026 (Ильгиз): no prices or plans in Никах for now. What the server keeps for later (`paid` in supabase/nikah-app.sql:
-  // extra filters, «поднять», who viewed) is not shown at all to those who do not have it.
+  // «поднять», who viewed) is not shown at all to those who do not have it.
   const paid = Boolean(today?.paid);
 
   const cls = `um-app la-app nk-app${dark ? ' um-dk' : ''}${page ? ' la-page' : ''}`;
@@ -128,7 +128,7 @@ export function NikahApp({ onExit, page }: Props) {
   return (
     <div className={cls}>
       {tab === 'today' && <TodayTab me={me} mine={mine} m2={m2} today={today} g={g} top={top} onCards={() => setTab('cards')} onRooms={() => setTab('rooms')} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} onWali={() => setView({ k: 'wali' })} />}
-      {tab === 'cards' && <CardsTab mine={mine} g={g} top={top} paid={paid} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} />}
+      {tab === 'cards' && <CardsTab mine={mine} g={g} top={top} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} />}
       {tab === 'rooms' && <RoomsTab g={g} top={top} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onWali={() => setView({ k: 'wali' })} />}
       {tab === 'my' && <MyTab me={me} mine={mine} m2={m2} today={today} g={g} top={top} paid={paid} onEdit={() => setView({ k: 'wizard' })} onViews={() => setView({ k: 'views' })} onTool={(t) => setView({ k: 'tool', t })} onWali={() => setView({ k: 'wali' })} onCards={() => setTab('cards')} onAbout={() => setView({ k: 'about' })} />}
 
@@ -228,7 +228,7 @@ function CardRow({ c, mine, g, onOpen, sub }: { c: NkCard2; mine: NkMine; g: 'm'
 }
 
 // ── Анкеты ──
-function CardsTab({ mine, g, top, paid, onCard, onEdit }: { mine: NkMine; g: 'm' | 'f'; top: Top; paid: boolean; onCard: (c: NkCard2) => void; onEdit: () => void }) {
+function CardsTab({ mine, g, top, onCard, onEdit }: { mine: NkMine; g: 'm' | 'f'; top: Top; onCard: (c: NkCard2) => void; onEdit: () => void }) {
   const [km, setKm] = useState(() => distKm(mine.data.wDist));
   const [f, setF] = useState<NkFilter>(() => ({ age_lo: mine.data.wAgeFrom || '', age_hi: mine.data.wAgeTo || '' }));
   const [sort, setSort] = useState<NkSort>('match');
@@ -246,7 +246,6 @@ function CardsTab({ mine, g, top, paid, onCard, onEdit }: { mine: NkMine; g: 'm'
   if (r.state !== 'ok') return null;
   const list = r.list.map((c) => ({ c, m: match(mine.data, c.data, c.km, g) }));
   if (sort === 'match') list.sort((a, b) => (b.m.of ? b.m.n / b.m.of : 0) - (a.m.of ? a.m.n / a.m.of : 0) || a.c.km - b.c.km);
-  const isPaid = r.paid || paid;
   const chip = (on: boolean, t: string, fn: () => void) => <button key={t} type="button" aria-pressed={on} onClick={fn}>{t}</button>;
   const ageT = f.age_lo || f.age_hi ? `${f.age_lo || '…'}–${f.age_hi || '…'}` : _t("возраст");
   return (
@@ -254,11 +253,11 @@ function CardsTab({ mine, g, top, paid, onCard, onEdit }: { mine: NkMine; g: 'm'
       {head([_tj("{0} · {1}", them, km ? _tj("до {0} км", km) : _t("весь мир")), r.left >= 0 ? _tj("осталось сегодня {0} из 10", r.left) : _tj("{0} анкет", list.length)].join(' · '))}
       <div className="nko-chips nk-chips">
         {chip(true, ageT, () => setMore(true))}
-        {isPaid && chip(Boolean(f.country), f.country ? _t("страна ✓") : _t("страна"), () => setMore(true))}
-        {isPaid && chip(Boolean(f.madhab), f.madhab ? show('madhab', f.madhab, g) : _t("мазхаб"), () => setMore(true))}
-        {isPaid && chip(Boolean(f.have), f.have === 'yes' ? _t("дети: есть") : f.have === 'no' ? _t("дети: нет") : _t("дети"), () => setMore(true))}
-        {isPaid && g === 'm' && chip(f.poly === 'ok', _t("вторая жена: готова"), () => setF({ ...f, poly: f.poly ? '' : 'ok' }))}
-        {isPaid && chip(f.selfie === '1', _t("фото ✓"), () => setF({ ...f, selfie: f.selfie ? '' : '1' }))}
+        {chip(Boolean(f.country), f.country ? _t("страна ✓") : _t("страна"), () => setMore(true))}
+        {chip(Boolean(f.madhab), f.madhab ? show('madhab', f.madhab, g) : _t("мазхаб"), () => setMore(true))}
+        {chip(Boolean(f.have), f.have === 'yes' ? _t("дети: есть") : f.have === 'no' ? _t("дети: нет") : _t("дети"), () => setMore(true))}
+        {g === 'm' && chip(f.poly === 'ok', _t("вторая жена: готова"), () => setF({ ...f, poly: f.poly ? '' : 'ok' }))}
+        {chip(f.selfie === '1', _t("фото ✓"), () => setF({ ...f, selfie: f.selfie ? '' : '1' }))}
       </div>
       {more && (
         <div className="la-card nk-filters">
@@ -266,16 +265,12 @@ function CardsTab({ mine, g, top, paid, onCard, onEdit }: { mine: NkMine; g: 'm'
           <div className="nko-chips nko-rad">{KM().map(([v, t]) => <button key={v} type="button" aria-pressed={km === v} onClick={() => setKm(v)}>{t}</button>)}</div>
           <div className="lab">{_t("Возраст")}</div>
           <div className="nk-range"><input inputMode="numeric" placeholder={_t("от")} value={f.age_lo ?? ''} onChange={(e) => setF({ ...f, age_lo: e.target.value.replace(/\D/g, '').slice(0, 2) })} onBlur={load} /><span>–</span><input inputMode="numeric" placeholder={_t("до")} value={f.age_hi ?? ''} onChange={(e) => setF({ ...f, age_hi: e.target.value.replace(/\D/g, '').slice(0, 2) })} onBlur={load} /></div>
-          {isPaid && (
-            <>
-              <div className="lab">{_t("Страна")}</div>
-              <div className="nk"><CountryField v={f.country ?? ''} set={(v) => setF({ ...f, country: v })} /></div>
-              <div className="lab">{_t("Мазхаб")}</div>
-              <div className="nko-chips">{['', 'hanafi', 'shafii', 'maliki', 'hanbali'].map((v) => <button key={v} type="button" aria-pressed={(f.madhab ?? '') === v} onClick={() => setF({ ...f, madhab: v })}>{v ? show('madhab', v, g) : _t("не важно")}</button>)}</div>
-              <div className="lab">{_t("Дети сейчас")}</div>
-              <div className="nko-chips">{([['', _t("не важно")], ['no', _t("нет")], ['yes', _t("есть")]] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={(f.have ?? '') === v} onClick={() => setF({ ...f, have: v })}>{t}</button>)}</div>
-            </>
-          )}
+          <div className="lab">{_t("Страна")}</div>
+          <div className="nk"><CountryField v={f.country ?? ''} set={(v) => setF({ ...f, country: v })} /></div>
+          <div className="lab">{_t("Мазхаб")}</div>
+          <div className="nko-chips">{['', 'hanafi', 'shafii', 'maliki', 'hanbali'].map((v) => <button key={v} type="button" aria-pressed={(f.madhab ?? '') === v} onClick={() => setF({ ...f, madhab: v })}>{v ? show('madhab', v, g) : _t("не важно")}</button>)}</div>
+          <div className="lab">{_t("Дети сейчас")}</div>
+          <div className="nko-chips">{([['', _t("не важно")], ['no', _t("нет")], ['yes', _t("есть")]] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={(f.have ?? '') === v} onClick={() => setF({ ...f, have: v })}>{t}</button>)}</div>
         </div>
       )}
       <div className="la-seg nk-sort">{([['match', _t("По совпадению")], ['km', _t("Поближе")], ['new', _t("Новые")]] as [NkSort, string][]).map(([v, t]) => <button key={v} type="button" aria-pressed={sort === v} onClick={() => setSort(v)}>{t}</button>)}</div>

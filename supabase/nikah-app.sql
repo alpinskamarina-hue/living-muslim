@@ -152,15 +152,14 @@ begin
       and not exists (select 1 from nikah_hidden h where h.viewer = p.uid and h.target = p_uid)
       and not (coalesce(me.data->>'wPoly', '') = 'second' and coalesce(p.data->>'wPoly', '') = 'no')
       and not (coalesce(p.data->>'wPoly', '') = 'second' and coalesce(me.data->>'wPoly', '') = 'no')
-      -- the free filters: age and distance
+      -- the filters, free for everyone since 26.12.2026
       and (alo is null or nullif(regexp_replace(coalesce(p.data->>'age', ''), '\D', '', 'g'), '')::int >= alo)
       and (ahi is null or nullif(regexp_replace(coalesce(p.data->>'age', ''), '\D', '', 'g'), '')::int <= ahi)
-      -- the paid filters
-      and (not paid or coalesce(p_f->>'country', '') = '' or p.data->>'country' = p_f->>'country')
-      and (not paid or coalesce(p_f->>'madhab', '') = '' or p.data->>'madhab' = p_f->>'madhab')
-      and (not paid or coalesce(p_f->>'have', '') = '' or (case when p_f->>'have' = 'yes' then coalesce(p.data->>'have', '') not in ('', 'no') else coalesce(p.data->>'have', '') in ('', 'no') end))
-      and (not paid or coalesce(p_f->>'poly', '') = '' or coalesce(p.data->>'wPoly', '') in ('second', 'ok', 'yes'))
-      and (not paid or coalesce(p_f->>'selfie', '') = '' or p.selfie_ok)
+      and (coalesce(p_f->>'country', '') = '' or p.data->>'country' = p_f->>'country')
+      and (coalesce(p_f->>'madhab', '') = '' or p.data->>'madhab' = p_f->>'madhab')
+      and (coalesce(p_f->>'have', '') = '' or (case when p_f->>'have' = 'yes' then coalesce(p.data->>'have', '') not in ('', 'no') else coalesce(p.data->>'have', '') in ('', 'no') end))
+      and (coalesce(p_f->>'poly', '') = '' or coalesce(p.data->>'wPoly', '') in ('second', 'ok', 'yes'))
+      and (coalesce(p_f->>'selfie', '') = '' or p.selfie_ok)
   ), pick as (
     select * from c where (coalesce(p_km, 0) = 0 or km <= p_km) and seen
     union all
