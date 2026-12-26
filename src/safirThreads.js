@@ -9,6 +9,8 @@ export const thLen = (t) => [...String(t || '')].reduce((n, c) => n + (EMOJI.tes
 export const thTag = (t) => String(t || '').replace(/^#+/, '').replace(/[.&#]/g, '').replace(/\s+/g, ' ').trim().slice(0, 50).trim();
 
 const LINK_LINE = /living-muslim\.app/;
+/** The mark of the network in our link (as withNet in src/safirOwn.js), before the text is cut to the limit. */
+const netLink = (t) => String(t || '').replace(/(\?src=s\d+)(?![\d&])/g, '$1&n=th');
 /** A line that ends at a whole sentence, else at a whole word with «…». */
 function cutLine(t, max) {
   if (thLen(t) <= max) return t;
@@ -49,10 +51,17 @@ export function thCut(text, max = TH_MAX) {
 export function thText(d, link, ig = false) {
   const s = d.script || {};
   const own = s.net?.th?.text || '';
+  // «Пишу сам» (src/safirOwn.js): his words, and a link only if he chose one
+  if (s.own) {
+    const t = String(own || s.text || '').trim();
+    const full = (s.link ?? d.link) && !LINK_LINE.test(t) ? [t, `👉 ${netLink(link)}`].filter(Boolean).join('\n\n') : t;
+    return { text: thCut(full), raw: thLen(full), tag: thTag(s.net?.th?.tag || ''), own: Boolean(own) };
+  }
   let body;
   if (own) body = own;
   else if (d.kind === 'tg' && !ig) body = String(s.text || '').replace(/(^|\s)((?:https?:\/\/)?living-muslim\.app\S*)/g, (_m, a, u) => `${a}${/^https?:/.test(u) ? u : `https://${u}`}`);
   else body = [d.kind === 'reel' && s.title ? s.title : '', String(s.caption || '').replace(/\n*👉 Ссылка в профиле\s*$/, '')].filter(Boolean).join('\n\n');
   if (!LINK_LINE.test(body)) body += `\n\n👉 ${link}`;
+  body = netLink(body);
   return { text: thCut(body), raw: thLen(body.trim()), tag: thTag(s.net?.th?.tag || (own ? '' : (s.tags || [])[0]) || ''), own: Boolean(own) };
 }

@@ -8,7 +8,7 @@ const ok = (c, m) => { assert.ok(c, m); n++; console.log('✓', m); };
 
 // ----- the text -----
 ok(thLen('Привет') === 6 && thLen('👉') === 4 && thLen('a🌙b') === 6, 'an emoji counts as its bytes, a letter as one');
-const LINK = 'https://living-muslim.app/quran?src=s7';
+const LINK = 'https://living-muslim.app/quran?src=s7&n=th';
 const long = `Первая мысль, которая цепляет.\n\n${'Длинное предложение о пользе Корана каждый день. '.repeat(14).trim()}\n\n👉 ${LINK}`;
 const cut = thCut(long);
 ok(thLen(cut) <= TH_MAX && cut.startsWith('Первая мысль') && cut.endsWith(`👉 ${LINK}`), 'a long text is cut to 500, the link stays last');

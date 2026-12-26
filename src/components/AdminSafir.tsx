@@ -10,6 +10,8 @@ import { AgentAsk } from './AgentAsk';
 import { SafirWriter } from './SafirWriter';
 import { ShotsRoom } from './SafirPics';
 import { NewPost } from './SafirNewPost';
+import { byOf } from './SafirOwn';
+import { SafirStats } from './SafirStats';
 import { SafirGroups, useGroups } from './SafirGroups';
 import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, sfShots, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
@@ -176,7 +178,7 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
           <ol>
             <li>Профиль Instagram (профессиональный) добавлен в бизнес-портфолио: <a href="https://business.facebook.com/latest/settings/instagram_account" target="_blank" rel="noopener">Meta Business → Профили Instagram</a>.</li>
             <li>Там же «Системные пользователи» → системный пользователь-админ → «Назначить объекты»: профиль Instagram и приложение.</li>
-            <li>«Сгенерировать маркер» → приложение, срок «Никогда», разрешения <code>instagram_basic</code>, <code>instagram_content_publish</code>.</li>
+            <li>«Сгенерировать маркер» → приложение, срок «Никогда», разрешения <code>instagram_basic</code>, <code>instagram_content_publish</code>, для просмотров <code>instagram_manage_insights</code>.</li>
             <li>Впиши сюда ID профиля Instagram (цифры) и вставь маркер, нажми «Подключить». Маркер не истекает.</li>
           </ol>
           <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('ig')?.id ? `ID: ${app('ig')?.id}` : 'ID профиля Instagram (цифры)'} inputMode="numeric" />
@@ -191,7 +193,7 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
             <li>Из Facebook-аккаунта на hello@ создай страницу «Living Muslim» (категория «Приложение»): <a href="https://www.facebook.com/pages/create" target="_blank" rel="noopener">facebook.com/pages/create</a>.</li>
             <li>Добавь страницу в бизнес-портфолио Living Muslim: <a href="https://business.facebook.com/latest/settings/pages" target="_blank" rel="noopener">Meta Business → Страницы</a>.</li>
             <li>«Системные пользователи» → Safir → «Назначить объекты» → страница, полный доступ: <a href="https://business.facebook.com/latest/settings/system_users" target="_blank" rel="noopener">Системные пользователи</a>.</li>
-            <li>«Сгенерировать маркер» (срок «Никогда»): к прежним правам Instagram добавь <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>. Вставь сюда и нажми «Подключить». Этот же маркер подойдёт и для Instagram.</li>
+            <li>«Сгенерировать маркер» (срок «Никогда»): к прежним правам Instagram добавь <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, для просмотров и сторис <code>read_insights</code> и <code>business_management</code>. Вставь сюда и нажми «Подключить». Этот же маркер подойдёт и для Instagram.</li>
           </ol>
           <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('fb')?.id ? `ID страницы: ${app('fb')?.id}` : 'ID страницы (можно пусто: найду сам)'} inputMode="numeric" />
           <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('fb')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} type="password" autoComplete="off" />
@@ -467,7 +469,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
           <div className="h">{new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b></div>
           {its.map((x) => <button key={x.id} type="button" className={`sfp-cc ${cls(x)}${open === x.id ? ' on' : ''}`} aria-pressed={open === x.id} data-t={hm(x.at)}
             draggable={!['out', 'shoot'].includes(x.status)} onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(x.id)); e.dataTransfer.effectAllowed = 'move'; setDrag(x.id); }} onDragEnd={() => { setDrag(null); setOver(''); }} onClick={() => { setOpen(open === x.id ? null : x.id); setTimeout(() => document.querySelector('.sfp-calsel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>
-            <span className="k">{tag(x)}</span><b>{x.topic}</b><small>{hm(x.at)} · {kindLabel(x).replace('▶ ', '').toLowerCase()}{x.kind === 'reel' ? ` ${x.dur} с` : ''}</small>
+            <span className="k">{tag(x)}</span><b>{x.topic}</b><small>{hm(x.at)} · {kindLabel(x).replace('▶ ', '').toLowerCase()}{x.kind === 'reel' ? ` ${x.dur} с` : ''}<br /><span className={`sf-by${x.script?.own ? ' me' : ''}`}>{byOf(x)}</span>{x.script?.story?.length && !x.script.only ? ' · + сторис' : ''}</small>
             <span className="d">{sfNetsOf(x).map((p) => <i key={p} className={`p-${p}${netState(x, p).cls === 'off' ? ' off' : ''}`} />)}</span>
           </button>)}
           {k >= today && <button type="button" className={`sfp-add${adding === k ? ' on' : ''}`} onClick={() => { setAdding(adding === k ? '' : k); setOpen(null); setTimeout(() => document.querySelector('.sf-addsheet')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>+ пост</button>}
@@ -503,7 +505,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
 export function AdminSafir({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<SafirState | null>(() => hqPeek<SafirState>('safir'));
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'plan' | 'posts' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' ? 'groups' : 'posts'; } catch { return 'posts'; } });
+  const [view, setView] = useState<'plan' | 'posts' | 'stats' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' ? 'groups' : 'posts'; } catch { return 'posts'; } });
   const grp = useGroups();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => { try { const r = sessionStorage.getItem('lm.safirRes'); sessionStorage.removeItem('lm.safirRes'); return r ? cbText(r) : ''; } catch { return ''; } });
@@ -532,6 +534,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>План{w.plan.length ? ` · ${w.plan.length}` : ''}</button>
         <button type="button" aria-pressed={view === 'posts'} onClick={() => setView('posts')}>Публикации{waitN ? ` · ${waitN}` : ''}</button>
+        <button type="button" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>📊 Статистика</button>
         <button type="button" aria-pressed={view === 'wr'} onClick={() => setView('wr')}>✦ Сценарист</button>
         <button type="button" aria-pressed={view === 'shots'} onClick={() => setView('shots')}>📱 Экраны{s.items.some((x) => x.script?.need && !['out', 'skip'].includes(x.status)) ? ' · !' : ''}</button>
         <button type="button" aria-pressed={view === 'groups'} onClick={() => setView('groups')}>👥 Группы{grp.n ? ` · ${grp.n}` : ''}</button>
@@ -548,6 +551,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
         {!w.plan.length && <p className="hq-empty">Нового плана нет. Утверждённое — во вкладке «Публикации».</p>}
       </>}
       {view === 'posts' && <Week s={s} reload={reload} busy={busy} run={() => op('run')} />}
+      {view === 'stats' && <SafirStats s={s} />}
       {view === 'wr' && <SafirWriter s={s} reload={reload} />}
       {view === 'shots' && <ShotsRoom s={s} reload={reload} />}
       {view === 'groups' && <SafirGroups g={grp} />}

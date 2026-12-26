@@ -9,6 +9,9 @@
     if (!vid) { vid = (Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/[^a-z0-9]/g, '').slice(0, 24); ls.setItem('lm.vid', vid); }
     var ref = '';
     try { var h = document.referrer && new URL(document.referrer).hostname.replace(/^www\./, ''); if (h && h !== location.hostname && !/^living-muslim\.(app|vercel\.app)$/.test(h)) ref = h; } catch (e) {}
+    var q0 = new URLSearchParams(location.search), nets = { tg: 't.me', ig: 'instagram.com', fb: 'facebook.com', th: 'threads.com', yt: 'youtube.com' };
+    // A link of Сафир's post says its network (?src=s12&n=tg): the apps of the networks often hide where a person came from.
+    if (!ref && /^s\d+$/.test(q0.get('src') || '')) ref = nets[q0.get('n')] || '';
     var q = new URLSearchParams(location.search), utm = q.get('utm_source') || q.get('ref') || q.get('src') || (q.get('r') === 's' ? 'share' : '');
     // An article without a mark: its own address is the mark (blog:slug, blog:en/slug), so «Источники и сервисы» shows which article works.
     if (!utm && page === 'blog') { var a = /^\/(en\/)?blog\/([\w-]+)\/?$/.exec(location.pathname); if (a) utm = ('blog:' + (a[1] || '') + a[2]).slice(0, 60); }

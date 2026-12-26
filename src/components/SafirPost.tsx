@@ -15,8 +15,9 @@ import { TimePick } from './SafirTime';
 import { sceneOn } from '../safirScenes';
 import {
   SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SOUND_GROUP, type SfFx, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfThText, sfConn, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
-  sfTgEdited, sfTgHtml, sfYt, sfFromIdea, sfPics, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat,
+  sfTgEdited, sfTgHtml, sfYt, sfFromIdea, sfPics, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat, sfOwnTg,
 } from '../safir';
+import { OwnView, byOf } from './SafirOwn';
 
 export const TZ = 'Europe/Amsterdam';
 export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('ru-RU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
@@ -42,12 +43,13 @@ const ERR: Record<string, string> = {
   nochat: 'Впиши канал, например @livingmuslim.', model: 'Не получилось, попробуй ещё раз через минуту.', owner: 'Только для владельца.', net: 'Нет связи.',
 };
 export const errText = (r: { error?: string; text?: string; detail?: string }) => r.text || ERR[r.error || ''] || `Не получилось: ${r.detail || r.error}`;
-export const kindLabel = (x: SfItem, short = false) => (x.kind === 'reel' ? (short ? '▶' : '▶ Ролик') : sfIsIg(x) ? (short ? 'IG' : 'IG карусель') : (short ? 'Пост' : 'Пост'));
+export const kindLabel = (x: SfItem, short = false) => (x.script?.only ? 'Сторис' : x.kind === 'reel' ? (short ? '▶' : '▶ Ролик') : sfIsIg(x) ? (short ? 'IG' : 'IG карусель') : (short ? 'Пост' : 'Пост'));
 export const kindCls = (x: SfItem) => (x.kind === 'reel' ? 'k-reel' : sfIsIg(x) ? 'k-ig' : 'k-tg');
-const ICON: Record<SfPlat, string> = { tg: '✈', ig: '◎', fb: 'f', th: '@', yt: '▶' };
+export const PLAT_ICON: Record<SfPlat, string> = { tg: '✈', ig: '◎', fb: 'f', th: '@', yt: '▶' };
+const ICON = PLAT_ICON;
 const NAME: Record<SfPlat, string> = { tg: 'Telegram', ig: 'Instagram', fb: 'Facebook', th: 'Threads', yt: 'YouTube' };
 const account = (s: SafirState, p: SfPlat) => (p === 'tg' ? s.cfg.tg_chat || '' : p === 'ig' ? (s.conn.ig.name ? `@${s.conn.ig.name}` : '') : p === 'fb' ? s.conn.fb?.name || '' : p === 'th' ? (s.conn.th?.name ? `@${s.conn.th.name}` : '') : s.conn.yt.name || '');
-const nStat = (st?: { likes?: number; comments?: number; shares?: number; views?: number }) => (st ? [st.views ? `${st.views} просм.` : '', `♡ ${st.likes ?? 0}`, st.comments ? `💬 ${st.comments}` : '', st.shares ? `↗ ${st.shares}` : ''].filter(Boolean).join(' · ') : '');
+export const nStat = (st?: { likes?: number; comments?: number; shares?: number; views?: number }) => (st ? [st.views ? `${st.views} просм.` : '', `♡\u00a0${st.likes ?? 0}`, st.comments ? `💬 ${st.comments}` : '', st.shares ? `↗ ${st.shares}` : ''].filter(Boolean).join(' · ') : '');
 
 /** The state of one network of an item: off, out, error, warnings, ready. */
 export function netState(x: SfItem, p: SfPlat): { cls: string; mark: string } {
@@ -58,8 +60,16 @@ export function netState(x: SfItem, p: SfPlat): { cls: string; mark: string } {
   const n = sfBad(x, p);
   return n ? { cls: 'w', mark: `⚠${n}` } : { cls: 'ok', mark: '✓' };
 }
+/** The stories of an own post: one chip for both networks. */
+function StoryChip({ x }: { x: SfItem }) {
+  const l = x.script?.story || [];
+  if (!l.length) return null;
+  const bad = l.some((p) => x.pub?.err?.[`${p}s`] && !x.pub?.[`${p}s`]?.id);
+  const out = l.every((p) => x.pub?.[`${p}s`]?.id);
+  return <span className={`sfp-ch st ${bad ? 'err' : out ? 'out' : 'ok'}`}>{x.script.only ? `сторис ${l.map((p) => ICON[p]).join(' ')}` : '+ сторис'}{bad ? ' !' : out ? ' ✓' : ''}</span>;
+}
 export function NetChips({ x }: { x: SfItem }) {
-  return <span className="sfp-chips">{sfNetsOf(x).map((p) => { const t = netState(x, p); return <span key={p} className={`sfp-ch ${t.cls}`} title={NAME[p]}><i className={`p-${p}`}>{ICON[p]}</i>{t.mark}</span>; })}</span>;
+  return <span className="sfp-chips">{!x.script?.only && sfNetsOf(x).map((p) => { const t = netState(x, p); return <span key={p} className={`sfp-ch ${t.cls}`} title={NAME[p]}><i className={`p-${p}`}>{ICON[p]}</i>{t.mark}</span>; })}<StoryChip x={x} /></span>;
 }
 
 // ===== editing: the text of a network right in its preview =====
@@ -148,6 +158,7 @@ function Media({ x, ratio }: { x: SfItem; ratio: '4:5' | '9:16' | 'wide' }) {
   const [i, setI] = useState(0);
   const sc = x.script || {};
   if (x.kind === 'reel') {
+    if (x.media?.gone) return x.media.cover ? <img className={`sfp-media r${ratio === '4:5' ? '45' : '916'}`} src={x.media.cover} alt="" /> : <div className="sfp-media none">видео уже в соцсетях</div>;
     if (x.media?.video) return <video className={`sfp-media r${ratio === '9:16' ? '916' : ratio === '4:5' ? '45' : 'w'}`} src={x.media.video} controls playsInline preload="metadata" poster={x.media.cover} />;
     const fr = (sc.frames || []).filter((f) => f.img);
     return fr.length ? <div className="sfp-frames">{fr.map((f, k) => <figure key={k}><img src={f.img} alt={f.d} loading="lazy" /><figcaption>{f.t}</figcaption></figure>)}</div> : <div className="sfp-media none">ролик ещё не снят</div>;
@@ -164,6 +175,11 @@ function Media({ x, ratio }: { x: SfItem; ratio: '4:5' | '9:16' | 'wide' }) {
 }
 function TgLook({ x }: { x: SfItem }) {
   const sc = x.script || {};
+  if (sc.own) {
+    const im = sfPics(x);
+    const t = sfOwnTg(x);
+    return <div className="sf-post sf-tgp">{x.kind === 'reel' ? <Media x={x} ratio="9:16" /> : im.length > 1 ? <div className="sfpic-tgalbum">{im.slice(0, 4).map((u, k) => <img key={k} src={u} alt="" />)}{im.length > 4 && <span>+{im.length - 4}</span>}</div> : im[0] && <img src={im[0]} alt="" />}{t && <p dangerouslySetInnerHTML={{ __html: t }} />}</div>;
+  }
   if (x.kind === 'reel') {
     return <div className="sf-post sf-tgp"><Media x={x} ratio="9:16" /><p dangerouslySetInnerHTML={{ __html: [sc.title ? `<b>${esc(sc.title)}</b>` : '', esc(sc.caption || ''), `👉 <a href="${esc(sfLink(x))}" target="_blank" rel="noopener">Открыть в приложении</a>`, (sc.tags || []).slice(0, 6).map((t) => `#${esc(t)}`).join(' ')].filter(Boolean).join('\n\n') }} /></div>;
   }
@@ -219,6 +235,11 @@ function ThLook({ x, s }: { x: SfItem; s: SafirState }) {
 function YtLook({ x }: { x: SfItem }) {
   const y = sfYt(x);
   return <div className="sfp-yt"><Media x={x} ratio="9:16" /><b>{y.title} #Shorts</b><p>{y.desc}</p></div>;
+}
+
+/** How a post looks in one network. */
+export function NetLook({ x, p, s }: { x: SfItem; p: SfPlat; s: SafirState }) {
+  return p === 'tg' ? <TgLook x={x} /> : p === 'ig' ? <IgLook x={x} /> : p === 'fb' ? <FbLook x={x} s={s} /> : p === 'th' ? <ThLook x={x} s={s} /> : <YtLook x={x} />;
 }
 
 // ===== one network tab =====
@@ -746,7 +767,11 @@ function FullEditor({ x, s, reload, start, onClose }: { x: SfItem; s: SafirState
   );
 }
 
-export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: () => void }) {
+/** An own post («Пишу сам») has its own simple view: no scripts, no models. */
+export function PostView(p: { x: SfItem; s: SafirState; reload: () => void }) {
+  return p.x.script?.own ? <OwnView {...p} /> : <SafirPostView {...p} />;
+}
+function SafirPostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: () => void }) {
   const nets = sfNetsOf(x);
   const first = nets.find((p) => x.plats.includes(p)) || nets[0];
   const [tab, setTab] = useState<SfPlat | 'all'>(first);
@@ -854,7 +879,7 @@ export function PostRow({ x, s, reload, open, onToggle }: { x: SfItem; s: SafirS
     <div className={`sfp-item sf-${x.status}${open ? ' on' : ''}`}>
       <button type="button" className="sfp-row" aria-expanded={open} onClick={onToggle}>
         <span className="tm">{dayOf(x.at).replace(/,? \d+$/, '')}<b>{hm(x.at)}</b></span>
-        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video ? '' : x.status === 'shoot' ? ' · снимается' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}{x.src === 'khabar' && x.link.startsWith('/news/') ? <span className="sf-k sf-news">📰 Новость Хабара</span> : null}{sfFromIdea(s, x.id) ? <span className="sf-k sf-mine">💡 твоя идея</span> : null}{x.script?.wr ? <span className="sf-k sf-mine">✦ от Сценариста</span> : null}</small><NetChips x={x} /></span>
+        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video || x.script?.own ? '' : x.status === 'shoot' ? ' · снимается' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}<span className={`sf-by${x.script?.own ? ' me' : ''}`}>{byOf(x)}</span>{x.src === 'khabar' && x.link.startsWith('/news/') ? <span className="sf-k sf-news">📰 Новость Хабара</span> : null}{sfFromIdea(s, x.id) ? <span className="sf-k sf-mine">💡 твоя идея</span> : null}{x.script?.wr ? <span className="sf-k sf-mine">✦ от Сценариста</span> : null}</small><NetChips x={x} /></span>
         <span className={`go${['Снимать', 'Утвердить'].includes(main) ? ' p' : ''}`}>{open ? '▴' : main}</span>
       </button>
       {x.status === 'shoot' && !open && <div className="sf-row-bar"><SfShoot x={x} brief /></div>}
@@ -864,7 +889,7 @@ export function PostRow({ x, s, reload, open, onToggle }: { x: SfItem; s: SafirS
 }
 const nStatAll = (x: SfItem) => {
   const a = Object.values(x.pub || {}).reduce((t: { l: number; v: number }, z) => { const st = (z as { stats?: { likes?: number; views?: number } })?.stats; return st ? { l: t.l + (st.likes || 0), v: t.v + (st.views || 0) } : t; }, { l: 0, v: 0 });
-  return a.l || a.v ? `${a.v ? `${a.v} просм. · ` : ''}♡ ${a.l}` : 'вышло';
+  return a.l || a.v ? `${a.v ? `${a.v} просм. · ` : ''}♡\u00a0${a.l}` : 'вышло';
 };
 
 /** For «Решить» of Штаб: the same line, opened by tapping. */

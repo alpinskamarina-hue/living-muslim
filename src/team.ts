@@ -68,8 +68,11 @@ export function deviceName(): string {
 }
 
 /** null = not in the team (or team.sql not run yet: 'nosql'). */
+let myName = '';
+/** The name of the person of the team who is here now (own posts of Сафир are signed with it). */
+export const teamName = () => myName;
 export async function teamMe(): Promise<Me | null | 'nosql'> {
-  try { return await rpc<Me>('lm_team_me', { p_dev: deviceName() }); } catch (e) { return String((e as Error).message) === '404' ? 'nosql' : null; }
+  try { const m = await rpc<Me>('lm_team_me', { p_dev: deviceName() }); myName = m?.name || ''; return m; } catch (e) { return String((e as Error).message) === '404' ? 'nosql' : null; }
 }
 export const teamList = () => rpc<Member[]>('lm_team_list');
 export const teamPut = (p: { who: string; name: string; role: Role; countries: string[]; perms: Perms; days: number; note?: string }) =>

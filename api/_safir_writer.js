@@ -357,7 +357,7 @@ export function withShot(kind, s, shot) {
   return { ...s, beats: set(s.beats, 'none') };
 }
 
-export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [], shot = '' }) {
+export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [], shot = '', to = false }) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   if (!data) return { error: 'nosecret' };
   const cfg = data.cfg || {};
@@ -368,13 +368,14 @@ export async function wrSend(secret, client, oidc, { id, v = null, at, plats = [
   const ver = row?.vers?.[v != null ? Number(v) : row?.cur];
   if (!ver?.s) return { error: 'none' };
   const s = withShot(row.kind, ver.s, clip(shot, 40));
-  const ok = row.kind === 'ig' ? ['ig', 'th'] : row.kind === 'tg' ? ['tg', 'fb', 'th'] : ['ig', 'yt', 'fb', 'th', 'tg'];
+  const ok = row.kind === 'ig' ? ['ig', 'fb', 'th'] : row.kind === 'tg' ? ['tg', 'ig', 'fb', 'th'] : ['ig', 'yt', 'fb', 'th', 'tg'];
   let pl = [...new Set((Array.isArray(plats) ? plats : []).filter((p) => ok.includes(p)))];
   if (!pl.length) return { error: 'plats' };
   if (pl.includes('ig') && !data.tok?.ig?.token) pl = pl.filter((p) => p !== 'ig');
   pl = pl.filter((p) => (p !== 'fb' && p !== 'th') || data.tok?.[p]?.token);
   if (!pl.length) return { error: 'noig' };
   const item = itemOf(row, s, { at: t, plats: pl, cfg });
+  if (to) item.script.to = true; // he chose the networks himself: nothing is added later
   const ins = await srv(secret, { add: [item] });
   const iid = ins?.ids?.[0];
   if (!iid) return { error: 'insert' };
@@ -422,7 +423,7 @@ export async function wrOwner(res, b, secret, client, oidc) {
   if (b.act === 'wr_ideas') r = await wrIdeas(secret, client, { id: b.id ? Number(b.id) : null, kind: String(b.kind || 'reel'), topic: String(b.topic || ''), who: String(b.who || ''), feel: String(b.feel || ''), ctx: b.ctx });
   else if (b.act === 'wr_script') r = await wrScript(secret, client, { id: Number(b.id), pick: b.pick != null ? Number(b.pick) : null, ctx: b.ctx });
   else if (b.act === 'wr_fix') r = await wrScript(secret, client, { id: Number(b.id), ask: String(b.ask || '').slice(0, 800) || 'Совсем другой вариант той же идеи: другой крючок, другая сцена, сильнее.', from: b.from != null ? Number(b.from) : null, ctx: b.ctx });
-  else if (b.act === 'wr_send') r = await wrSend(secret, client, oidc, { id: Number(b.id), v: b.v != null ? Number(b.v) : null, at: String(b.at || ''), plats: b.plats, shot: String(b.shot || '') });
+  else if (b.act === 'wr_send') r = await wrSend(secret, client, oidc, { id: Number(b.id), v: b.v != null ? Number(b.v) : null, at: String(b.at || ''), plats: b.plats, shot: String(b.shot || ''), to: Boolean(b.to) });
   else return res.status(400).json({ error: 'act' });
   return res.status(r?.error ? 400 : 200).json(r);
 }
