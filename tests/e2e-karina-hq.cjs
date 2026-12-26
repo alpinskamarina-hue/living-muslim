@@ -68,6 +68,7 @@ const O = 'owner@test.dev', K = 'karina@test.dev';
     const o = await open(O, DESK, '/hq?v=people&chat=1');
     ok(await o.locator('.dsk-chat', { hasText: 'Можно запустить рекламу' }).count() === 1, 'the push opens her room'); await wait(800);
     ok(await o.locator('.dsk-row.log', { hasText: 'публикация:' }).count() >= 1, 'what she did today');
+    ok((await o.locator('.dsk-2.chat .dsk-col h3').allInnerTexts()).map((t) => t.split('\n')[0].replace(/ставите.*/, '').trim()).join() === 'Задачи,За неделю,Сделано сегодня', 'on the right: the tasks, the week, then the day');
     await shot(o, '4-owner'); await wide(o, 'Карина у Ильгиза');
     await o.locator('.dsk-in textarea').fill('Сделай, пожалуйста, два поста про Никах для сестёр.'); await o.locator('.dsk-in button', { hasText: '+ Задача' }).click(); await wait(700);
     ok(await o.locator('.dsk-row label', { hasText: 'два поста' }).count() === 1, 'a message became a task');

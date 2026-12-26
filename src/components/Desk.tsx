@@ -372,6 +372,10 @@ export function MemberDesk({ email }: { email: string }) {
     <div className="dsk-2 chat">
       <DeskChat desk={desk} member={email} refTo={refTo} clearRef={() => setRef(null)} />
       <div className="dsk-col">
+        <DeskTasks desk={desk} member={email} title="Задачи" />
+        <section className="dsk-card"><h3>За неделю</h3>
+          {([['Постов на публикацию', pub.size], ['Решений по Никаху', week.filter((r) => r.kind === 'nikah').length], ['Вопросов тебе', (desk.d?.msgs ?? []).filter((m) => m.kind === 'ask' && Date.parse(m.created) > Date.now() - 7 * 86400000).length]] as [string, number][]).map(([t, n]) => <div key={t} className="dsk-row"><span>{t}</span><b>{n}</b></div>)}
+        </section>
         <section className="dsk-card">
           <h3>Сделано сегодня</h3>
           {!log ? <p className="tiny">Загружаю…</p> : !today.length ? <p className="tiny">Сегодня записей ещё нет.</p> : today.slice(0, 12).map((r) => {
@@ -384,10 +388,6 @@ export function MemberDesk({ email }: { email: string }) {
                 {x?.status === 'sched' && r.what.startsWith('публикация: ') && <button type="button" className="dsk-btn r" onClick={() => undo(id)}>Снять</button>}
               </div>);
           })}
-        </section>
-        <DeskTasks desk={desk} member={email} title="Задачи" />
-        <section className="dsk-card"><h3>За неделю</h3>
-          {([['Постов на публикацию', pub.size], ['Решений по Никаху', week.filter((r) => r.kind === 'nikah').length], ['Вопросов тебе', (desk.d?.msgs ?? []).filter((m) => m.kind === 'ask' && Date.parse(m.created) > Date.now() - 7 * 86400000).length]] as [string, number][]).map(([t, n]) => <div key={t} className="dsk-row"><span>{t}</span><b>{n}</b></div>)}
         </section>
       </div>
     </div>
