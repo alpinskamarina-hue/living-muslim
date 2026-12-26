@@ -123,7 +123,7 @@ begin
     if split_part(i.ref, ':', 2) is distinct from split_part(_lm_nk_ver(p), ':', 2) then st := 'new'; ln := 'исправлена, Мухтасиб читает снова';
     else
       d := _lm_nk_days(coalesce(i.decided, i.created)); st := 'fix';
-      ln := 'на правке ' || _lm_nk_ru(d, 'день', 'дня', 'дней') || case i.label when 'contact' then ': контакты в тексте' when 'photo' then ': фото' else '' end;
+      ln := 'на правке ' || case when d = 0 then 'с сегодняшнего дня' else _lm_nk_ru(d, 'день', 'дня', 'дней') end || case i.label when 'contact' then ': контакты в тексте' when 'photo' then ': фото' else '' end;
       if d >= 3 then k := 'fix'; end if;
     end if;
   elsif not p.active then
@@ -132,7 +132,7 @@ begin
   elsif not p.mh_ok then st := 'new'; ln := 'Мухтасиб читает, обычно несколько минут';
   elsif p.gender = 'f' and not p.wali_ok and not p.self_wali then
     d := _lm_nk_days(coalesce(p.mh_ok_at, p.updated)); st := 'wali';
-    ln := case when p.wali is null then 'вали не выбран ' else 'ждёт вали ' end || _lm_nk_ru(d, 'день', 'дня', 'дней') || ', поэтому её никто не видит';
+    ln := case when p.wali is null then 'вали не выбран ' else 'ждёт вали ' end || case when d = 0 then 'с сегодняшнего дня' else _lm_nk_ru(d, 'день', 'дня', 'дней') end || ', поэтому её никто не видит';
     if d >= 3 then k := case when p.wali is null then 'nowali' else 'wali' end; end if;
   elsif not p.open then st := 'circles'; ln := case when p.gender = 'f' then 'показана только своим кругам: так выбрала она' else 'показана только своим кругам: так выбрал он' end;
   elsif p.lat is null or p.lng is null then
