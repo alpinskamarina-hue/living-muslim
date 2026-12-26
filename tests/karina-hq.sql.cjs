@@ -44,7 +44,11 @@ const O = 'owner@t.dev', K = 'karina@t.dev', M = 'mod@t.dev', X = 'stranger@t.de
     ok((await as(K, 'lm_safir_act', { p_id: it, p_act: 'go' })).r === 'ok', 'she publishes');
     let log = await q(`select kind, what, target, actor from lm_team_log where kind = 'safir' and id > ${log0} order by id`);
     ok(log.length === 2 && log[0].what === 'пост изменён' && /^публикация: \d\d\.\d\d \d\d:\d\d \(tg, ig\)$/.test(log[1].what) && log[1].target === `#${it} Зачем вали` && log.every((x) => x.actor === K), 'both are in the journal, typing once');
-    await as(K, 'lm_safir_cfg_set', { p_cfg: { budget: 50, apps: { ig: { id: '1', secret: 'TOPSECRET' } } } });
+    await as(O, 'lm_safir_cfg_set', { p_cfg: { tg_chat: '@lm', apps: { ig: { id: '1', secret: 'TOPSECRET' } } } }); await q(`update safir_cfg set tok = '{"ig":{"token":"T"}}'`);
+    const keys = async () => JSON.stringify((await q(`select cfg->'apps' a, cfg->'tg_chat' c, tok from safir_cfg`))[0]); const k0 = await keys();
+    for (const c of [{ apps: { ig: { id: 'karina@t.dev', secret: 'herpassword' } } }, { disc: 'ig' }, { tg_chat: '@other' }]) ok(/owner only/.test((await as(K, 'lm_safir_cfg_set', { p_cfg: c })).err), `she cannot connect or disconnect: ${Object.keys(c)}`);
+    ok(k0.includes('TOPSECRET') && (await keys()) === k0, 'the keys of the networks stay as they were');
+    await as(K, 'lm_safir_cfg_set', { p_cfg: { budget: 50 } });
     log = await q(`select what, target from lm_team_log where what like 'настройки%'`);
     ok(log.length === 1 && log[0].target.includes('budget') && !JSON.stringify(log).includes('TOPSECRET'), 'settings: names only, no keys');
     ok(!JSON.stringify(await as(K, 'lm_safir_state')).includes('TOPSECRET'), 'the keys do not come back');

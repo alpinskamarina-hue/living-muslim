@@ -320,7 +320,7 @@ export function MySafir({ desk }: { desk: Desk }) {
       <div className="hq hq-room r-safir">
         <div className="hq-room-h"><TeamFace id="safir" size={40} /><span className="hq-t"><b>Сафир</b><small>соцсети: пишешь и публикуешь здесь, входить в сами соцсети не нужно</small></span></div>
         <AskOwner refs={refs} onSent={desk.load} />
-        <Suspense fallback={<p className="tiny">Загружаю…</p>}><AdminSafir /></Suspense>
+        <Suspense fallback={<p className="tiny">Загружаю…</p>}><AdminSafir member /></Suspense>
       </div>
     </div>
   );

@@ -2263,6 +2263,8 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
   const who = await whoCan('safir', token);
   if (!who) return res.status(403).json({ error: 'owner' });
   if (!secret) return res.status(400).json({ error: 'nosecret' });
+  // the networks are connected by the owner only (26.12.2026); supabase/safir-places.sql keeps the keys the same way
+  if (who === 'member' && ['auth', 'tg'].includes(b.act)) return res.status(403).json({ error: 'owner', text: 'Соцсети подключает только Ильгиз. Тебе ничего вводить не нужно.' });
   if (who === 'member' && NOTE[b.act]) await teamNote('safir', NOTE[b.act], [b.id ? `#${Number(b.id)}` : '', b.act === 'auth' ? String(b.p || '') : ''].filter(Boolean).join(' '), token);
   try {
     // A failed item is not handed to the server (lm_safir_data), so «Снять ещё раз», «Переписать», «Звук» on it

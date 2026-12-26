@@ -3,9 +3,9 @@
 // Nothing is written or changed by a model; «Помощь Сафира» answers with a variant only when its button is pressed.
 // Files go up at once (a video straight into our Blob store), the post is kept only by «Сохранить» or «Запланировать».
 // Rules: src/safirOwn.js. Server: api/_safir_own.js. OwnView = an own post opened in the week.
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { TimePick } from './SafirTime';
-import { NetLook, PLAT_ICON, errText, fromLocal, hm, nStat, sfBestHour, toLocal, when } from './SafirPost';
+import { SfMember, NetLook, PLAT_ICON, errText, fromLocal, hm, nStat, sfBestHour, toLocal, when } from './SafirPost';
 import { OWN_LINKS, OWN_MAX, OWN_VIDEO_MB, STORY_NETS, ownLen, ownProblems, ownText, ownTitle, videoNo } from '../safirOwn.js';
 import { SF_NET_NAME, ownOp, safirAct, safirOp, sfConn, sfLink, sfSmallPic, type SafirState, type SfItem, type SfPlat } from '../safir';
 
@@ -69,12 +69,13 @@ export function Tiles({ nets, on, no, reel, toggle }: { nets: SfPlat[]; on: SfPl
 /** The first question of «+ пост» (Ильгиз, 26.12.2026): where it goes — «Везде» or any networks. */
 export function Where({ s, on, set, onNext }: { s: SafirState; on: SfPlat[]; set: (v: SfPlat[]) => void; onNext: () => void }) {
   const all = NETS.filter((p) => sfConn(s, p));
+  const member = useContext(SfMember);
   const every = all.length > 0 && all.every((p) => on.includes(p));
   return <div className="sfo own-where"><p className="own-q">Куда публикуем?</p>
     <button type="button" className="own-all" aria-pressed={every} onClick={() => set(every ? [] : all)}><b>Везде</b><span>{all.map((p) => <i key={p} className={`p-${p}`}>{PLAT_ICON[p]}</i>)}</span><em aria-hidden>{every ? '✓' : ''}</em></button>
     <p className="tiny">или выбери одну, две, сколько нужно</p>
     <div className="own-list">{all.map((p) => <button key={p} type="button" aria-pressed={on.includes(p)} onClick={() => set(on.includes(p) ? on.filter((z) => z !== p) : NETS.filter((z) => z === p || on.includes(z)))}><i className={`p-${p}`}>{PLAT_ICON[p]}</i><b>{SF_NET_NAME[p]}</b><small>{p === 'yt' ? 'только видео' : p === 'ig' ? 'нужно фото или видео' : ''}</small><em aria-hidden>{on.includes(p) ? '✓' : ''}</em></button>)}</div>
-    {!all.length && <p className="bs-warn">Ни одна сеть пока не подключена. Это делается во вкладке «Комната».</p>}
+    {!all.length && <p className="bs-warn">Ни одна сеть пока не подключена. {member ? 'Это делает Ильгиз.' : 'Это делается во вкладке «Комната».'}</p>}
     <div className="own-foot"><button type="button" className="p" disabled={!on.length} onClick={onNext}>{on.length ? 'Дальше' : 'Выбери сеть'}</button></div></div>;
 }
 /** What was chosen, in one line; opens for a change. */
