@@ -13883,6 +13883,42 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
 .sfc-net { flex-direction: row; align-items: flex-start; gap: 11px; } .sfc-net > span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; overflow-wrap: anywhere; }
 @media (min-width: 821px) { .sfo.sfc { max-width: 620px; } }
 
+/* ===== Никах «Только 18+» (26.12.2026, mockup nikah-age) ===== */
+.nka { display: flex; flex-direction: column; gap: 10px; }
+.nka > * { margin: 0; }
+.nka-card { border-radius: 18px; }
+.nka-card .nko-btn, .nka-big .nko-btn { margin-top: 10px; }
+.nka-seal { display: grid; place-items: center; width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 50%; border: 3px double #e0a83a; background: #0f5c5a; color: #fff; font-weight: 700; font-size: 14px; }
+.nka-seal.big { width: 92px; height: 92px; font-size: 27px; border-width: 6px; margin-bottom: 12px; }
+.nka-test { display: block; margin-top: 8px; opacity: .75; font-size: 12px; }
+.nka-big { text-align: center; padding: 22px 16px !important; }
+.nka-big h3 { margin: 0 0 6px; font-size: 20px; } .nka-big p { margin: 0 0 6px; line-height: 1.45; }
+.nka-bd { font-style: normal; font-size: 12px; font-weight: 700; border-radius: 8px; padding: 2px 7px; background: #e3f0ee; color: #0f5c5a; white-space: nowrap; }
+.nka-shield { border-width: 2px; padding: 15px; font-size: 15px; margin: 0; } .nka-shield b { display: block; font-size: 17px; margin-bottom: 5px; }
+.nka-ck { list-style: none; margin: 4px 0 0; padding: 0; } .nka-ck li { position: relative; padding: 5px 0 5px 26px; font-size: 14px; line-height: 1.4; }
+.nka-ck li::before { content: '✓'; position: absolute; left: 2px; top: 5px; color: #16736f; font-weight: 700; }
+.nka-agree { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; padding: 4px 2px; cursor: pointer; }
+.nka-agree input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: #16736f; } .nka-agree a { color: #0f5c5a; }
+.nka-lnk { display: block; width: 100%; border: 0; background: none; color: #0f5c5a; font: 700 14px var(--f-body); padding: 11px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nka-tip { background: #fbecc8; border: 1px solid #efd292; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.4; color: #6a4c10; }
+.nka-slots { margin: 10px 0; } .nka-slots button { min-height: 40px; }
+.nka-f { display: block; font-size: 13px; font-weight: 700; } .nka-f input { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; padding: 11px 12px; font: 400 16px var(--f-body); border: 1.5px solid #ead9bd; border-radius: 12px; background: #fff; color: #33261c; }
+.nka-cam { position: fixed; inset: 0; z-index: 1200; background: #0b2f2e; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; overflow-y: auto; }
+.nka-cam h3 { margin: 6px 0 0; font-size: 25px; color: #fff; } .nka-cam p { margin: 0; opacity: .9; font-size: 15px; line-height: 1.45; max-width: 340px; } .nka-cam small { opacity: .75; font-size: 13px; }
+.nka-x { position: absolute; right: 14px; top: calc(14px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; border-radius: 50%; background: #ffffff22; color: #fff; font-size: 17px; cursor: pointer; }
+.nka-dots { display: flex; gap: 7px; } .nka-dots i { width: 9px; height: 9px; border-radius: 50%; background: #ffffff40; } .nka-dots .d { background: #5bb8b0; } .nka-dots .c { background: #e0a83a; width: 24px; border-radius: 6px; }
+.nka-oval { position: relative; width: min(66vw, 40vh, 300px); aspect-ratio: 220 / 290; margin: 10px 0; }
+.nka-oval video { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; transform: scaleX(-1); background: #0a2524; }
+.nka-oval svg { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); }
+.nka-oval ellipse { fill: none; stroke: #e0a83a; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: nkaRun linear forwards; }
+@keyframes nkaRun { to { stroke-dashoffset: 0; } }
+.nka-next { min-height: 22px; }
+.nka-err .nko-btn { max-width: 340px; margin-top: 10px; } .nka-err .nka-lnk { color: #bfe6e0; max-width: 340px; }
+.um-dk .nka-lnk, .um-dk .nka-agree a { color: #8fe0d7; } .um-dk .nka-ck li::before { color: #8fe0d7; } .um-dk .nka-bd { background: #173f44; color: #9fdcd3; }
+.um-dk .nka-tip { background: #33280f; border-color: #57431a; color: #f0d29a; } .um-dk .nka-f input { background: #0f1a19; border-color: #2c3e3c; color: #f1e6d2; }
+.nkag > .dsk-card, .nkag > .hq-rule, .nkag > .mh-nk-kv { margin-bottom: 12px; } .nkag .hq-rule .dsk-btn { margin-top: 8px; }
+.nkag-times { display: flex; gap: 8px; align-items: center; } .nkag .nkag-times .dsk-btn { margin: 0; align-self: auto; } .nkag-times input { flex: 1; min-width: 0; padding: 9px 11px; font: 400 16px var(--f-body); border: 1.5px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); }
+.nkag-try { margin: 8px 0 0; padding: 9px 11px; border-radius: 11px; background: var(--gold-soft); font-size: 14px; }
 /* «Рост Никаха» in the Штаб (26.12.2026, components/NkGrow.tsx). Prefix .ngr- */
 .ngr-big { font: 800 22px/1.25 var(--f-body); color: var(--ink); overflow-wrap: anywhere; }
 .ngr-bar { display: block; height: 11px; border-radius: 6px; background: rgba(0, 0, 0, .1); overflow: hidden; } .ngr-bar b { display: block; height: 100%; border-radius: 6px; background: #1f6a43; }

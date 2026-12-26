@@ -8,7 +8,7 @@ import { accessToken } from './auth';
 import type { NkOpen } from './nikahOpen';
 
 /** The card of src/nikahOpen.ts plus the trust badges and the room with this person. */
-export interface NkCard2 extends NkOpen { selfie?: boolean; vouch?: number; wali_on?: boolean; fresh?: boolean; room?: string | null }
+export interface NkCard2 extends NkOpen { a18?: boolean; selfie?: boolean; vouch?: number; wali_on?: boolean; fresh?: boolean; room?: string | null }
 export type NkSort = 'match' | 'km' | 'new';
 export interface NkFilter { age_lo?: string; age_hi?: string; country?: string; madhab?: string; have?: '' | 'yes' | 'no'; poly?: '' | 'ok'; selfie?: '' | '1' }
 export type NkNear2 = { state: 'ok'; paid: boolean; left: number; list: NkCard2[] } | { state: 'profile' | 'place' | 'consent' | 'auth' };

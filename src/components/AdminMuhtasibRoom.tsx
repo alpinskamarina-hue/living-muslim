@@ -7,6 +7,7 @@ import { AgentAsk } from './AgentAsk';
 import { teamList } from '../team';
 import { nkList, nkQuests, type NkList, type NkWho } from '../nkDesk';
 import { NkProfiles, NkQuests } from './NkProfiles';
+import { NkAge } from './NkAge';
 import { NkReport, NkWhoRules } from './NkReport';
 import { RashidInbox } from './RashidInbox';
 import { MH_LABEL, MH_QUEUE, MH_QUEUES, MH_WHERE, mhCfgSet, mhDecide, mhLoad, mhNikah, mhOp, mhPropText, mhPropsNew, mhUnmute, mhWaiting, nkRulesOf, NK_RULES, type MhCfg, type MhNk, type MhNkRow, type MhQueue, type MhRule, type MhState, type NkRules } from '../muhtasib';
@@ -217,7 +218,7 @@ function NkRuleList({ k, title, sub, cls, rules, save }: { k: keyof NkRules; tit
 function NikahDesk({ s, reload }: { s: MhState; reload: () => void }) {
   const [d, setD] = useState<MhNk | null>(null);
   const [err, setErr] = useState('');
-  const [part, setPart] = useState<'all' | 'list' | 'quest' | 'rep' | 'rules'>('list');
+  const [part, setPart] = useState<'all' | 'list' | 'quest' | 'age' | 'rep' | 'rules'>('list');
   // supabase/nikah-desk2.sql: all profiles, questions, the report, «кто решает». Before it only the old two parts.
   const [nk, setNk] = useState<NkList | null>(null);
   const [team, setTeam] = useState('');
@@ -238,10 +239,11 @@ function NikahDesk({ s, reload }: { s: MhState; reload: () => void }) {
         {nk && <button type="button" aria-pressed={part === 'all'} onClick={() => setPart('all')}>Анкеты · {nk.total}</button>}
         <button type="button" aria-pressed={part === 'list'} onClick={() => setPart('list')}>{nk ? 'Проверки' : 'Анкеты'}</button>
         {nk && <button type="button" aria-pressed={part === 'quest'} onClick={() => setPart('quest')}>Вопросы{quests ? ` · ${quests}` : ''}</button>}
+        {nk && <button type="button" aria-pressed={part === 'age'} onClick={() => setPart('age')}>Возраст</button>}
         {nk && <button type="button" aria-pressed={part === 'rep'} onClick={() => setPart('rep')}>Отчёт</button>}
         <button type="button" aria-pressed={part === 'rules'} onClick={() => setPart('rules')}>{nk ? 'Правила' : 'Правила анкет'}</button>
       </div>
-      {part === 'all' ? <div className="dsk"><NkProfiles onChange={done} /></div> : part === 'quest' ? <div className="dsk"><NkQuests onChange={loadNk} /></div> : part === 'rep' ? <NkReport onChange={done} /> : part === 'rules' ? (
+      {part === 'all' ? <div className="dsk"><NkProfiles onChange={done} /></div> : part === 'quest' ? <div className="dsk"><NkQuests onChange={loadNk} /></div> : part === 'age' ? <div className="dsk"><NkAge onChange={reload} /></div> : part === 'rep' ? <NkReport onChange={done} /> : part === 'rules' ? (
         <>
           <p className="tiny">Мухтасиб решает только по этому списку. Нажми на пункт, чтобы изменить или удалить.</p>
           <NkRuleList k="yes" cls="g" title="Можно, одобряю сам" sub={`${rules.yes.length} пунктов`} rules={rules} save={(r) => set({ nk_rules: r })} />

@@ -7,10 +7,11 @@ import { MH_LABEL } from '../muhtasib';
 import { countryName } from '../nikah';
 import { safirAct, safirLoad, type SafirState, type SfItem } from '../safir';
 import { teamJournal, type LogRow } from '../team';
-import { nkDay, nkRemindAll, type NkDay } from '../nkDesk';
+import { nkAgeList, nkDay, nkRemindAll, type NkDay } from '../nkDesk';
 import { AgentAsk } from './AgentAsk';
 import { DeskVoice } from './DeskFiles';
 import { NkProfiles, NkQuests, NkRowBtn } from './NkProfiles';
+import { NkAge, ageMine } from './NkAge';
 import { dkey, hm, stamp, Talk, TZ } from './Talk';
 import { TeamFace } from './TeamFace';
 
@@ -275,7 +276,7 @@ function NkCard({ x, reload, onAsk }: { x: NkItem; reload: () => void; onAsk: ()
   );
 }
 
-type NkTab = 'day' | 'list' | 'quest';
+type NkTab = 'day' | 'list' | 'quest' | 'age';
 export function MyNikah({ desk }: { desk: Desk }) {
   const [d, setD] = useState<NkDesk | null>(null);
   const [day, setDay] = useState<NkDay | null>(null);
@@ -285,6 +286,9 @@ export function MyNikah({ desk }: { desk: Desk }) {
   const [busy, setBusy] = useState(false);
   // before supabase/nikah-desk2.sql lm_nk_day answers 404: only the cases, as it was
   const load = () => { nkDesk().then((x) => { setD(x); setErr(!x); }).catch(() => setErr(true)); nkDay().then(setDay).catch(() => setDay(null)); };
+  const [age, setAge] = useState<number | null>(null); // calls 18+ that wait; null: no nikah-age.sql yet
+  const loadAge = () => { nkAgeList().then((x) => setAge(x ? ageMine(x).length : null)).catch(() => setAge(null)); };
+  useEffect(loadAge, []);
   useEffect(load, []);
   if (err && !d) return <div className="hqx-body"><p className="tiny">Не загрузилось. <button type="button" className="link-btn" onClick={load}>Ещё раз</button></p></div>;
   if (!d) return <p className="tiny hqx-pad">Загружаю…</p>;
@@ -302,14 +306,16 @@ export function MyNikah({ desk }: { desk: Desk }) {
   return (
     <div className="hqx-body dsk">
       <div className="dsk-hello"><h2><TeamFace id="muhtasib" size={36} /> Никах · Мухтасиб</h2></div>
-      {day && <div className="dsk-seg wrap">{([['day', 'Сегодня', todo], ['list', 'Анкеты', 0], ['quest', 'Вопросы', day.quests]] as [NkTab, string, number][]).map(([k, t, n]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => { setNo(null); setTab(k); }}>{t}{n > 0 && <i className="dsk-n">{n}</i>}</button>)}</div>}
+      {day && <div className="dsk-seg wrap">{([['day', 'Сегодня', todo], ['list', 'Анкеты', 0], ['quest', 'Вопросы', day.quests], ...(age === null ? [] : [['age', 'Возраст', age] as [NkTab, string, number]])] as [NkTab, string, number][]).map(([k, t, n]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => { setNo(null); setTab(k); }}>{t}{n > 0 && <i className="dsk-n">{n}</i>}</button>)}</div>}
       {day && tab === 'list' && <NkProfiles key={no ?? 0} start={no} onStart={() => setNo(null)} ask={ask} onChange={load} />}
       {day && tab === 'quest' && <NkQuests onChange={load} />}
+      {day && tab === 'age' && <NkAge onChange={loadAge} />}
       {(!day || tab === 'day') && <>
         <div className="dsk-nums">{([['Анкет видно', d.shown, `сёстры ${d.shown_f}, братья ${d.shown_m}`], ['Новых за неделю', d.new7, ''], ['Одобрено за неделю', d.ok7, ''], ['На правке за неделю', d.fix7, ''], ['Жалоб за неделю', d.rep7, '']] as [string, number, string][]).map(([t, n, s]) => <div key={t}><b>{n}</b><span>{t}</span>{s && <small>{s}</small>}</div>)}</div>
         <div className="dsk-2">
           <div className="dsk-col">
             {day && <section className="dsk-card gold"><h3>{todo ? `Сегодня дел: ${todo}` : 'На сегодня всё сделано'}</h3><p className="tiny">За сутки Мухтасиб сам одобрил: {day.ok24}, вернул на правку: {day.fix24}.</p>
+              {(age ?? 0) > 0 && <button type="button" className="dsk-btn g" onClick={() => setTab('age')}>Звонки о возрасте: {age}</button>}
               {day.quests > 0 && <button type="button" className="dsk-btn" onClick={() => setTab('quest')}>Вопросы людей: {day.quests}</button>}</section>}
             {day && (day.notes?.length ?? 0) > 0 && <section className="dsk-card"><h3>Марьям пишет</h3>
               <p>Ассаляму алейкум! {day.notes!.some((n) => n.fresh) ? 'Есть новые анкеты.' : 'Новых анкет нет, но кому-то нужна помощь.'}</p>

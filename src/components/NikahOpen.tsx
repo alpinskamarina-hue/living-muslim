@@ -351,8 +351,9 @@ export function Consent({ g, onOk }: { g: 'm' | 'f'; onOk: () => void }) {
 }
 
 /** Trust badges of the mini-app (13.12): «фото ✓» (a selfie matched the photo), «ручается круг», «вали на связи». */
-export function Badges({ c, small }: { c: NkOpen & { selfie?: boolean; vouch?: number; wali_on?: boolean }; small?: boolean }) {
+export function Badges({ c, small }: { c: NkOpen & { a18?: boolean; selfie?: boolean; vouch?: number; wali_on?: boolean }; small?: boolean }) {
   const b: [string, string][] = [];
+  if (c.a18) b.push(['ok', '18+ ✓']);
   if (c.selfie) b.push(['ok', _t("фото ✓")]);
   if (c.vouch) b.push(['vouch', small ? _t("ручаются") : _tj("ручается круг · {0}", c.vouch)]);
   if (c.wali_on) b.push(['wali', _t("вали на связи")]);
@@ -360,7 +361,7 @@ export function Badges({ c, small }: { c: NkOpen & { selfie?: boolean; vouch?: n
   return <span className="nko-bdg">{b.map(([k, t]) => <em key={k} className={k}>{t}</em>)}</span>;
 }
 
-export function OpenProfile({ c, me, g, onBack, onRoom, app }: { c: NkOpen & { selfie?: boolean; vouch?: number; wali_on?: boolean; room?: string | null }; me: NkMine; g: 'm' | 'f'; onBack: () => void;
+export function OpenProfile({ c, me, g, onBack, onRoom, app }: { c: NkOpen & { a18?: boolean; selfie?: boolean; vouch?: number; wali_on?: boolean; room?: string | null }; me: NkMine; g: 'm' | 'f'; onBack: () => void;
   /** In the mini-app: open the room with this person; «Интересна» explains the room, not a phone number. */
   onRoom?: (id: string) => void; app?: boolean }) {
   const [like, setLike] = useState(c.like);
@@ -373,7 +374,7 @@ export function OpenProfile({ c, me, g, onBack, onRoom, app }: { c: NkOpen & { s
   const doLike = async () => {
     const r = await nikahLike(c.uid);
     if (r === 'ok') { setLike('new'); track('nikah', 'like'); setMsg(app ? (c.wali ? _t("Отправлено ей и её вали. Если «да», здесь откроется комната знакомства.") : _t("Отправлено. Если «да», здесь откроется комната знакомства.")) : c.wali ? _t("Отправлено ей и её вали. Ответ увидишь в «Мой никах».") : _t("Отправлено. Ответ увидишь в «Мой никах».")); }
-    else setMsg(r === 'check' ? _t("«Интересна» откроется, когда твою анкету одобрят. Обычно это до 10 минут.") : r === 'limit' ? _t("На сегодня хватит: лимит «Интересна» на день исчерпан.") : r === 'rooms' ? _t("Сначала закрой открытое знакомство.") : _t("Анкета больше не доступна."));
+    else setMsg(r === 'age' ? _t("Сначала подтверди, что тебе есть 18: «Мой никах», «Подтвердить возраст».") : r === 'check' ? _t("«Интересна» откроется, когда твою анкету одобрят. Обычно это до 10 минут.") : r === 'limit' ? _t("На сегодня хватит: лимит «Интересна» на день исчерпан.") : r === 'rooms' ? _t("Сначала закрой открытое знакомство.") : _t("Анкета больше не доступна."));
   };
   return (
     <div className="nko">
@@ -423,7 +424,7 @@ export function LikesBox() {
   if (!x || (!x.in.length && !x.out.length)) return null;
   const act = async (id: string, a: 'yes' | 'no' | 'photo') => {
     if (a === 'no' && !confirm(_t("Ответить «с уважением, нет»? Он не узнает об отказе, анкета просто уйдёт из списка."))) return;
-    await nikahLikeAnswer(id, a); track('nikah', `answer_${a}`); load();
+    if (await nikahLikeAnswer(id, a) === 'age') alert(_t("Сначала возраст должны подтвердить оба: у одной из анкет ещё нет отметки 18+.")); track('nikah', `answer_${a}`); load();
   };
   return (
     <div className="nko nko-likes">

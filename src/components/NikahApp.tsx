@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { _t, _tj } from '../i18n';
 import { cloudMe } from '../cloud';
 import { track } from '../usage';
@@ -6,6 +6,8 @@ import { currentTheme } from '../theme';
 import { answerWali, countryName, deleteNikah, where, refreshNikah, useNikahMe, useNikahReady, type NkMine, type NkWard } from '../nikah';
 import { distKm, match, nikahLikeAnswer, nikahLikes, refreshMine2, show, useMine2, type NkLikeIn, type NkLikeOut, type NkMine2 } from '../nikahOpen';
 import { Badges, Consent, NikahWizard, OpenProfile, PhotoArch, whoName } from './NikahOpen';
+import { AgeCard, AgeCheck } from './NikahAge';
+import { useNkAge, type NkAge } from '../nikahAge';
 import { Facts, NkCheck, WaliLink } from './Nikah';
 import { COUNTRIES } from '../places';
 import { Checklist, Istikhara, Questions, ReadyTest } from './NikahSvc';
@@ -28,7 +30,7 @@ import { LANG } from '../i18n';
 // The pair walks the stages знакомство → встреча семей → истихара → никах → «мы заключили никах». Server: supabase/nikah-app.sql.
 
 type Tab = 'today' | 'cards' | 'rooms' | 'my';
-type View = { k: 'home' } | { k: 'wizard' } | { k: 'card'; c: NkCard2 } | { k: 'room'; id: string } | { k: 'stages'; id: string } | { k: 'views' } | { k: 'wali' } | { k: 'tool'; t: 'test' | 'questions' | 'istikhara' | 'checklist' } | { k: 'about' };
+type View = { k: 'home' } | { k: 'wizard' } | { k: 'card'; c: NkCard2 } | { k: 'room'; id: string } | { k: 'stages'; id: string } | { k: 'views' } | { k: 'wali' } | { k: 'tool'; t: 'test' | 'questions' | 'istikhara' | 'checklist' } | { k: 'about' } | { k: 'age' };
 const KM = (): [number, string][] => [[30, _t("мой город")], [100, _t("до 100 км")], [800, _t("моя страна")], [0, _t("весь мир")]];
 
 interface Props {
@@ -58,6 +60,8 @@ export function NikahApp({ onExit, page }: Props) {
   }, [page]);
   useEffect(() => { track('nikah', 'app'); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [tab, view.k]);
+  const ag = useNkAge(Boolean(mine));
+  const age = ag.age && <AgeCard a={ag.age} test={ag.test} onOpen={() => setView({ k: 'age' })} />;
   const loadToday = () => { if (appOn) void nikahToday().then((t) => { if (t) setToday(t); }); };
   const loadHelp = () => { if (appOn) void nikahHelp().then(setHelp); };
   useEffect(loadHelp, [appOn, tab, view.k]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,7 +88,8 @@ export function NikahApp({ onExit, page }: Props) {
 
   if (!ready || !me) return <div className={cls}>{top(_t("Никах"), _t("Загружаю…"))}<p className="tiny la-c">{ready ? _t("Загружаю…") : _t("Этот раздел скоро откроется.")}</p></div>;
 
-  if (view.k === 'wizard') return <div className={cls}>{top(mine ? _t("Моя анкета") : _t("Анкета"), _t("5 коротких шагов, имя по желанию"), home)}<NikahWizard mine={mine} onDone={() => { home(); void refreshNikah(); void refreshMine2(); setTab('my'); }} /></div>;
+  if (view.k === 'wizard') return <div className={cls}>{top(mine ? _t("Моя анкета") : _t("Анкета"), _t("5 коротких шагов, имя по желанию"), home)}<NikahWizard mine={mine} onDone={() => { home(); void refreshNikah(); void refreshMine2(); setTab('my'); void ag.load().then((x) => { if (x?.on && !x.ok && x.st === '') setView({ k: 'age' }); }); }} /></div>;
+  if (view.k === 'age' && ag.age) return <div className={cls}>{top(_t("Проверка 18+"), ag.age.ok ? _t("Готово") : _t("Остался один шаг"), home)}<AgeCheck a={ag.age} g={g} load={ag.load} onDone={home} onPhoto={() => setView({ k: 'wizard' })} /></div>;
   if (view.k === 'card' && mine) return <div className={cls}>{top(whoName(view.c.gender, view.c.data), view.c.data.city || '', home)}<OpenProfile app c={view.c} me={mine} g={g} onBack={home} onRoom={openRoom} /></div>;
   if (view.k === 'room') return <div className={cls}><Room id={view.id} top={top} onBack={() => setView({ k: 'home' })} onStages={() => setView({ k: 'stages', id: view.id })} /></div>;
   if (view.k === 'stages') return <div className={cls}><Stages id={view.id} top={top} onBack={() => setView({ k: 'room', id: view.id })} /></div>;
@@ -137,10 +142,10 @@ export function NikahApp({ onExit, page }: Props) {
   const NAV: { k: Tab; l: string }[] = [{ k: 'today', l: _t("Сегодня") }, { k: 'cards', l: _t("Анкеты") }, { k: 'rooms', l: _t("Знакомства") }, { k: 'my', l: _t("Мой никах") }];
   return (
     <div className={cls}>
-      {tab === 'today' && <TodayTab help={help} reload={loadHelp} me={me} mine={mine} m2={m2} today={today} g={g} top={top} onCards={() => setTab('cards')} onRooms={() => setTab('rooms')} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} onWali={() => setView({ k: 'wali' })} />}
+      {tab === 'today' && <TodayTab age={age} help={help} reload={loadHelp} me={me} mine={mine} m2={m2} today={today} g={g} top={top} onCards={() => setTab('cards')} onRooms={() => setTab('rooms')} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} onWali={() => setView({ k: 'wali' })} />}
       {tab === 'cards' && <CardsTab mine={mine} g={g} top={top} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} />}
       {tab === 'rooms' && <RoomsTab g={g} top={top} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onWali={() => setView({ k: 'wali' })} />}
-      {tab === 'my' && <MyTab help={help} reload={loadHelp} me={me} mine={mine} m2={m2} today={today} g={g} top={top} paid={paid} onEdit={() => setView({ k: 'wizard' })} onViews={() => setView({ k: 'views' })} onTool={(t) => setView({ k: 'tool', t })} onWali={() => setView({ k: 'wali' })} onCards={() => setTab('cards')} onAbout={() => setView({ k: 'about' })} />}
+      {tab === 'my' && <MyTab age={age} a={ag.age} help={help} reload={loadHelp} me={me} mine={mine} m2={m2} today={today} g={g} top={top} paid={paid} onEdit={() => setView({ k: 'wizard' })} onViews={() => setView({ k: 'views' })} onTool={(t) => setView({ k: 'tool', t })} onWali={() => setView({ k: 'wali' })} onCards={() => setTab('cards')} onAbout={() => setView({ k: 'about' })} />}
 
       <nav className="um-nav la-nav" aria-label={_t("Никах")}>
         {NAV.map((n) => (
@@ -157,8 +162,8 @@ export function NikahApp({ onExit, page }: Props) {
 type Top = (title: string, sub: string, back?: () => void, right?: JSX.Element) => JSX.Element;
 
 // ── Сегодня ──
-function TodayTab({ help, reload, me, mine, m2, today, g, top, onCards, onRooms, onRoom, onCard, onEdit, onWali }: {
-  help: NkHelp | null; reload: () => void;
+function TodayTab({ age, help, reload, me, mine, m2, today, g, top, onCards, onRooms, onRoom, onCard, onEdit, onWali }: {
+  age: ReactNode; help: NkHelp | null; reload: () => void;
   me: NonNullable<ReturnType<typeof useNikahMe>>; mine: NkMine; m2: NkMine2 | null; today: NkToday | null; g: 'm' | 'f'; top: Top;
   onCards: () => void; onRooms: () => void; onRoom: (id: string) => void; onCard: (c: NkCard2) => void; onEdit: () => void; onWali: () => void;
 }) {
@@ -171,6 +176,7 @@ function TodayTab({ help, reload, me, mine, m2, today, g, top, onCards, onRooms,
     <>
       {top(_t("Никах"), [_tj("Ассаляму алейкум{0}", name ? `, ${name}` : ''), today && today.pairs > 0 ? _tj("{0} пар заключили никах", today.pairs) : ''].filter(Boolean).join(' · '))}
       <WardAsks asks={asks} />
+      {age}
       <StoryAsk />
       {mh && mh !== 'ok' && <div className="nk nk-in"><NkCheck mh={mh} fix={m2?.mh_fix ?? ''} at={m2?.mh_at} g={g} onEdit={onEdit} onNear={onCards} /></div>}
       <PairCard help={help} g={g} onCard={onCard} onRooms={onRooms} reload={reload} />
@@ -314,6 +320,7 @@ function RoomsTab({ g, top, onRoom, onCard, onWali }: { g: 'm' | 'f'; top: Top; 
     if (a === 'no' && !confirm(_t("Ответить «с уважением, нет»? Отказ мягкий: анкета просто уйдёт из списка."))) return;
     const r = await nikahLikeAnswer(id, a); track('nikah', `answer_${a}`);
     if (r === 'rooms') setMsg(_t("Чтобы открыть второе знакомство, сначала закрой первое."));
+    else if (r === 'age') setMsg(_t("Сначала возраст должны подтвердить оба: у одной из анкет ещё нет отметки 18+."));
     else if (r === 'ok' && a === 'yes') setMsg(_t("Комната открыта. Первый вопрос ждёт брата."));
     load();
   };
@@ -551,7 +558,7 @@ function WaliHub({ me, help, top, onBack, onRoom, onCard }: { help: NkHelp | nul
   const wards = me.wards.filter((w) => w.ok);
   const act = async (id: string, a: 'yes' | 'no') => {
     if (a === 'no' && !confirm(_t("Ответить «с уважением, нет» от её имени?"))) return;
-    const r = await nikahLikeAnswer(id, a); if (r === 'rooms') setMsg(_t("У неё уже открыто знакомство. Сначала нужно закрыть его.")); load();
+    const r = await nikahLikeAnswer(id, a); if (r === 'rooms') setMsg(_t("У неё уже открыто знакомство. Сначала нужно закрыть его.")); else if (r === 'age') setMsg(_t("Сначала возраст должны подтвердить оба: у одной из анкет ещё нет отметки 18+.")); load();
   };
   return (
     <>
@@ -604,8 +611,8 @@ const FreeNow = () => (
 );
 
 // ── Мой никах ──
-function MyTab({ help, reload, me, mine, m2, today, g, top, paid, onEdit, onViews, onTool, onWali, onCards, onAbout }: {
-  help: NkHelp | null; reload: () => void; me: NonNullable<ReturnType<typeof useNikahMe>>; mine: NkMine; m2: NkMine2 | null; today: NkToday | null; g: 'm' | 'f'; top: Top; paid: boolean;
+function MyTab({ age, a, help, reload, me, mine, m2, today, g, top, paid, onEdit, onViews, onTool, onWali, onCards, onAbout }: {
+  age: ReactNode; a: NkAge | null; help: NkHelp | null; reload: () => void; me: NonNullable<ReturnType<typeof useNikahMe>>; mine: NkMine; m2: NkMine2 | null; today: NkToday | null; g: 'm' | 'f'; top: Top; paid: boolean;
   onEdit: () => void; onViews: () => void; onTool: (t: 'test' | 'questions' | 'istikhara' | 'checklist') => void; onWali: () => void; onCards: () => void; onAbout: () => void;
 }) {
   const [selfie, setSelfie] = useState<'' | 'busy' | 'yes' | 'no' | 'unsure' | 'nopic' | 'limit' | 'net' | 'signin'>('');
@@ -620,6 +627,7 @@ function MyTab({ help, reload, me, mine, m2, today, g, top, paid, onEdit, onView
   return (
     <>
       {top(_t("Мой никах"), [whoName(g, mine.data), mh === 'ok' ? _t("анкета проверена Мухтасибом ✓") : mh ? _t("анкета на проверке") : ''].filter(Boolean).join(' · '))}
+      {age}
       {mh && mh !== 'ok' && <div className="nk nk-in"><NkCheck mh={mh} fix={m2?.mh_fix ?? ''} at={m2?.mh_at} g={g} onEdit={onEdit} onNear={onCards} /></div>}
       <div className="nk-stats3">
         <button type="button" onClick={onViews}><b>{today?.views7 ?? '…'}</b><small>{_t("смотрели за неделю")}</small></button>
@@ -631,8 +639,9 @@ function MyTab({ help, reload, me, mine, m2, today, g, top, paid, onEdit, onView
         <button type="button" className="nko-gh" onClick={onEdit}>{_t("Изменить анкету")}</button>
       </div>
       <div className="la-card nk-set">
-        <label className="nk-tog"><span><b>{g === 'm' ? _t("Показывать анкету сёстрам") : _t("Показывать анкету братьям")}</b><small>{m2?.listed ? _t("показывается рядом") : m2?.open ? (!m2.place ? _t("нужен город: «Время намаза» → сохранить анкету") : g === 'f' && !m2.self_wali && !mine.wali_ok ? _t("после подтверждения вали") : mh && mh !== 'ok' ? _t("после проверки Мухтасиба") : _t("скоро")) : _t("только мои круги")}</small></span><input type="checkbox" checked={Boolean(m2?.open)} onChange={(e) => toggle({ open: e.target.checked })} /></label>
+        <label className="nk-tog"><span><b>{g === 'm' ? _t("Показывать анкету сёстрам") : _t("Показывать анкету братьям")}</b><small>{m2?.listed ? _t("показывается рядом") : m2?.open ? (!m2.place ? _t("нужен город: «Время намаза» → сохранить анкету") : g === 'f' && !m2.self_wali && !mine.wali_ok ? _t("после подтверждения вали") : mh && mh !== 'ok' ? _t("после проверки Мухтасиба") : a?.on && !a.ok && !a.due ? _t("после проверки возраста") : _t("скоро")) : _t("только мои круги")}</small></span><input type="checkbox" checked={Boolean(m2?.open)} onChange={(e) => toggle({ open: e.target.checked })} /></label>
         <button type="button" className="nk-rowb" onClick={onEdit}><span><b>{_tj("Фото: {0}", m2?.photo === 'open' ? _t("видно") : m2?.photo === 'blur' ? _t("размыто до «да»") : _t("нет"))}</b><small>{_t("Изменить в анкете")}</small></span><i>›</i></button>
+        {a?.ok && <div className="nk-rowb"><span><b>{_t("Возраст 18+ ✓")}</b><small>{_t("подтверждён, значок виден на анкете")}</small></span></div>}
         {m2?.pic && (
           <div className="nk-rowb">
             <span><b>{_t("Подтвердить фото селфи")}</b><small>{selfieOk ? _t("сделано ✓ · значок «фото ✓» на анкете") : selfie === 'busy' ? _t("сравниваю…") : selfie === 'no' ? _t("не похоже на фото анкеты, попробуй другое") : selfie === 'unsure' ? _t("не уверен, попробуй при свете") : selfie === 'limit' ? _t("5 попыток в день, завтра ещё") : selfie === 'net' || selfie === 'signin' ? _t("не получилось, попробуй позже") : _t("селфи не сохраняется, только значок «фото ✓»")}</small></span>
