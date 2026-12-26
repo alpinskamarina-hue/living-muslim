@@ -464,7 +464,7 @@ export function HqApp() {
   // ?v=safir is the way back from Google / Instagram after «Разрешить» (api/_safir.js), ?v=desk a push about a message
   const [mtab, setMtab] = useState<MTab>(() => {
     const q = new URLSearchParams(location.search);
-    try { const r = q.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); } catch { /* */ }
+    try { const r = q.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); if (q.get('v') === 'safir' && q.get('tab')) sessionStorage.setItem('lm.sfTab', q.get('tab')!); } catch { /* */ }
     if (q.get('v') === 'ideas') { ideaFromUrl(); return 'ideas'; }
     return q.get('v') === 'desk' ? 'chat' : q.get('v') === 'safir' ? 'safir' : q.get('v') === 'nikah' ? 'nikah' : openIdea() ? 'ideas' : 'day';
   });

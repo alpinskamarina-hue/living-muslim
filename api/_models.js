@@ -67,6 +67,7 @@ export const TASKS = {
   'safir.script': { agent: 'safir', name: 'Сценарий ролика и пост канала', about: 'Тексты людям и промпты кадров.', def: 'sonnet', rec: 'sonnet', trial: true },
   'safir.fix': { agent: 'safir', name: 'Поправить сценарий или пост', def: 'sonnet', rec: 'sonnet' },
   'safir.writer': { agent: 'safir', name: 'Сценарист: идеи и сценарии', about: 'Вкладка «Сценарист»: лучший сценарист, поэтому Opus.', def: 'opus', rec: 'opus' },
+  'safir.reply': { agent: 'safir', name: 'Комментарии: разобрать и подготовить ответы', about: 'Только когда пришли новые. Отвечает людям, поэтому Sonnet.', def: 'sonnet', rec: 'sonnet' },
   'safir.groups': { agent: 'safir', name: 'Группы: отобрать найденные', about: 'Дважды в день: какие группы Facebook и Telegram подходят, страна, язык, правила; правила из отзывов.', def: 'sonnet', rec: 'sonnet' },
   'safir.gpost': { agent: 'safir', name: 'Группы: пост и письмо админу', about: 'Тексты людям, до 3 постов в день.', def: 'sonnet', rec: 'sonnet' },
   'kutubi.check': { agent: 'kutubi', name: 'Что за книга и чьи права', about: 'Каждая книга из Telegram. Короткое решение; сомнение всё равно идёт к тебе.', def: 'haiku', rec: 'haiku', trial: true },

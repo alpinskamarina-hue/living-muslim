@@ -13,6 +13,7 @@ import { NewPost } from './SafirNewPost';
 import { byOf } from './SafirOwn';
 import { SafirStats } from './SafirStats';
 import { SafirGroups, useGroups } from './SafirGroups';
+import { SafirComments, useCmCount } from './SafirComments';
 import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, sfShots, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
@@ -217,7 +218,7 @@ function PlacesSet({ s, reload, hire = false }: { s: SafirState; reload: () => v
             <li>Из Facebook-аккаунта на hello@ создай страницу «Living Muslim» (категория «Приложение»): <a href="https://www.facebook.com/pages/create" target="_blank" rel="noopener">facebook.com/pages/create</a>.</li>
             <li>Добавь страницу в бизнес-портфолио Living Muslim: <a href="https://business.facebook.com/latest/settings/pages" target="_blank" rel="noopener">Meta Business → Страницы</a>.</li>
             <li>«Системные пользователи» → Safir → «Назначить объекты» → страница, полный доступ: <a href="https://business.facebook.com/latest/settings/system_users" target="_blank" rel="noopener">Системные пользователи</a>.</li>
-            <li>«Сгенерировать маркер» (срок «Никогда»): к прежним правам Instagram добавь <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, для просмотров и сторис <code>read_insights</code> и <code>business_management</code>. Вставь сюда и нажми «Подключить». Этот же маркер подойдёт и для Instagram.</li>
+            <li>«Сгенерировать маркер» (срок «Никогда»): к прежним правам Instagram добавь <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, для просмотров и сторис <code>read_insights</code> и <code>business_management</code>, для комментариев <code>instagram_manage_comments</code>, <code>ads_read</code>, <code>pages_read_user_content</code> и <code>pages_manage_engagement</code>. Вставь сюда и нажми «Подключить». Этот же маркер подойдёт и для Instagram.</li>
           </ol>
           <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('fb')?.id ? `ID страницы: ${app('fb')?.id}` : 'ID страницы (можно пусто: найду сам)'} inputMode="numeric" {...KEEP_OFF} />
           <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('fb')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} className="sf-key" {...KEEP_OFF} />
@@ -535,8 +536,9 @@ function SafirRoom({ onChange }: { onChange?: () => void }) {
   const member = useContext(SfMember);
   const [s, setS] = useState<SafirState | null>(() => hqPeek<SafirState>('safir'));
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'plan' | 'posts' | 'stats' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' ? 'groups' : 'posts'; } catch { return 'posts'; } });
+  const [view, setView] = useState<'plan' | 'posts' | 'comments' | 'stats' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' || t === 'comments' ? t : 'posts'; } catch { return 'posts'; } });
   const grp = useGroups();
+  const [cmN, setCmN] = useCmCount();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => { try { const r = sessionStorage.getItem('lm.safirRes'); sessionStorage.removeItem('lm.safirRes'); return r ? cbText(r) : ''; } catch { return ''; } });
   const reload = (force = true) => { hqLoad('safir', () => safirLoad(14), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
@@ -564,6 +566,7 @@ function SafirRoom({ onChange }: { onChange?: () => void }) {
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>План{w.plan.length ? ` · ${w.plan.length}` : ''}</button>
         <button type="button" aria-pressed={view === 'posts'} onClick={() => setView('posts')}>Публикации{waitN ? ` · ${waitN}` : ''}</button>
+        <button type="button" aria-pressed={view === 'comments'} onClick={() => setView('comments')}>💬 Комментарии{cmN ? ` · ${cmN}` : ''}</button>
         <button type="button" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>📊 Статистика</button>
         <button type="button" aria-pressed={view === 'wr'} onClick={() => setView('wr')}>✦ Сценарист</button>
         <button type="button" aria-pressed={view === 'shots'} onClick={() => setView('shots')}>📱 Экраны{s.items.some((x) => x.script?.need && !['out', 'skip'].includes(x.status)) ? ' · !' : ''}</button>
@@ -581,6 +584,7 @@ function SafirRoom({ onChange }: { onChange?: () => void }) {
         {!w.plan.length && <p className="hq-empty">Нового плана нет. Утверждённое — во вкладке «Публикации».</p>}
       </>}
       {view === 'posts' && <Week s={s} reload={reload} busy={busy} run={() => op('run')} />}
+      {view === 'comments' && <SafirComments s={s} reload={reload} onCount={setCmN} toRoom={() => setView('room')} />}
       {view === 'stats' && <SafirStats s={s} />}
       {view === 'wr' && <SafirWriter s={s} reload={reload} />}
       {view === 'shots' && <ShotsRoom s={s} reload={reload} />}

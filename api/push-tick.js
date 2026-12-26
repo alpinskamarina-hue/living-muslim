@@ -15,6 +15,7 @@ import { khazinCron } from './_khazin.js';
 import { khabarCron } from './_khabar.js';
 import { bashirCron } from './_bashir.js';
 import { safirCron, safirCallback } from './_safir.js';
+import { cmHook } from './_safir_comments.js';
 import { HOOK as TG_HOOK, hookSecret, kutubiCron, kutubiHook } from './_kutubi.js';
 import { epHash, hookAlive, isAssist, remindHook, remindStranger, remindTg, tgList } from './_remind_tg.js';
 import { lettersCron, lettersTest, mailPage } from './_letters.js';
@@ -606,6 +607,9 @@ export default async function handler(req, res) {
     const u = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
     const rm = await remindHook(secret, u, { events }).catch((e) => { console.error('tg remind hook', e?.message); return null; });
     if (rm) return res.status(200).json({ ok: true, r: rm });
+    // The comments of the channel live in its discussion group (Сафир → «Комментарии», api/_safir_comments.js).
+    const cr = await cmHook(secret, u).catch((e) => { console.error('cm hook', e?.message); return null; });
+    if (cr) return res.status(200).json({ ok: true, r: cr });
     const kp = await pausedNow('kutubi').catch(() => null);
     const r = await kutubiHook(req, secret, process.env.ANTHROPIC_API_KEY ? aiClient('kutubi') : null, { paused: Boolean(kp), stranger: (m) => remindStranger(secret, m) }).catch((e) => { console.error('kutubi hook', e?.message); return `error: ${String(e?.message || e).slice(0, 120)}`; });
     return res.status(r === 'auth' ? 401 : 200).json({ ok: r !== 'auth', r });

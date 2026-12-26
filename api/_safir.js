@@ -1868,12 +1868,12 @@ export async function safirAuth(secret, p, member = false) {
   await srv(secret, { oauth: state });
   if (p === 'yt') {
     const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    u.search = new URLSearchParams({ client_id: app.id, redirect_uri: YT_REDIRECT, response_type: 'code', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly', state }).toString();
+    u.search = new URLSearchParams({ client_id: app.id, redirect_uri: YT_REDIRECT, response_type: 'code', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.force-ssl', state }).toString();
     return { url: u.toString() };
   }
   if (p === 'th') {
     const u = new URL('https://threads.com/oauth/authorize');
-    u.search = new URLSearchParams({ client_id: app.id, redirect_uri: TH_REDIRECT, response_type: 'code', scope: 'threads_basic,threads_content_publish,threads_manage_insights', state }).toString();
+    u.search = new URLSearchParams({ client_id: app.id, redirect_uri: TH_REDIRECT, response_type: 'code', scope: 'threads_basic,threads_content_publish,threads_manage_insights,threads_read_replies,threads_manage_replies', state }).toString();
     return { url: u.toString() };
   }
   const u = new URL('https://www.instagram.com/oauth/authorize');
@@ -1987,6 +1987,8 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   if ((data.items || []).some((x) => x.status === 'sched' && Date.parse(x.at) <= Date.now())) log.push(await publishDue(secret, data));
   // the numbers cost nothing, so they come on a pause too
   if (a.mm === 41) log.push(await statsTick(secret, data, { all: a.hh === 4 }).catch((e) => `stats ${String(e?.message || e).slice(0, 60)}`));
+  // «Комментарии» (26.12.2026): reading is free, so on a pause too; the drafts and the answers wait (api/_safir_comments.js)
+  if (a.mm % 5 === 3) log.push(await import('./_safir_comments.js').then((m) => m.cmTick(secret, client, data, a, { paused: Boolean(cfg.off || paused) })).catch((e) => `cm ${String(e?.message || e).slice(0, 60)}`));
   if (a.hh === 3 && a.mm === 51) log.push(await ownTidy(data.items || [], (id, patch) => upd(secret, id, patch)).catch((e) => `own ${String(e?.message || e).slice(0, 60)}`));
   if ((cfg.off || paused) && !force) return log.filter(Boolean).join(' | ') || 'paused';
   if (a.mm % 5 === 4) log.push(await lateTick(secret, data.items || []).catch((e) => `late ${String(e?.message || e).slice(0, 60)}`));
@@ -2258,6 +2260,7 @@ const NOTE = {
   redo: 'пост переписан заново', fix: 'пост поправлен', auth: 'подключение соцсети', tg: 'проверка канала Telegram', pic_up: 'своя картинка', album: 'экраны к посту', miss: 'пропущенная площадка',
   unerr: 'пост снова к публикации', scenes: 'сцены ролика', scene: 'сцены ролика', av: 'звук и титры ролика', brand_remix: 'бренд роликов', run: 'черновики сейчас',
   wr_script: 'Сценарист: текст', wr_send: 'Сценарист: пост в план', grp_find: 'поиск групп', grp_add: 'новая группа', grp_write: 'пост для группы', grp_letter: 'письмо админу группы',
+  cm_send: 'ответ на комментарий', cm_hide: 'комментарий скрыт', cm_show: 'комментарий показан', cm_del: 'комментарий удалён', cm_skip: 'комментарий без ответа',
 };
 export async function safirOwner(res, b, token, client, secret, oidc) {
   const who = await whoCan('safir', token);
@@ -2286,6 +2289,8 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
         mondayOf: (t) => mondayOf(amsterdam(new Date(t)).day),
       }));
     }
+    // «Комментарии» (26.12.2026): api/_safir_comments.js
+    if (String(b.act || '').startsWith('cm_')) return await (await import('./_safir_comments.js')).cmOwner(res, b, { secret, client, a: amsterdam(), author: who === 'owner' ? 'Ильгиз' : clip(b.by, 30) || 'Команда' });
     // «Статистика» → «Обновить»
     if (b.act === 'stats') { const data = await rpc('lm_safir_data', { p_secret: secret }); return res.status(200).json(data ? { r: await statsTick(secret, data) } : { error: 'nosecret' }); }
     // what a model does with a post of Сафир is not for an own post
@@ -2458,4 +2463,4 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
 }
 
 // «Сценарист» (14.12.2026, api/_safir_writer.js) uses the same helpers: one place for the rules, the drawing and the base
-export const _wr = { screenPic, screenOf, keepOwn, fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFits, LINKS, LINK_SET, clip, mondayOf, IMG_COST, VOICE };
+export const _wr = { igCall, fbCall, thCall, tg, ytAccess, IG, FB, screenPic, screenOf, keepOwn, fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFits, LINKS, LINK_SET, clip, mondayOf, IMG_COST, VOICE };
