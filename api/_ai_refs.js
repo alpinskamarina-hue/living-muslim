@@ -5,6 +5,7 @@
 // real visits from AI (GA) and whether AI names us for those topics (his check).
 import { googleToken, report } from './_ga.js';
 import { CITIES } from '../src/cities.js';
+import { bingOpen } from '../src/bingOpen.js';
 
 /** GA «session source» of AI assistants. */
 export const AI_SRC_RE = 'chatgpt|openai|perplexity|gemini\\.google|bard\\.google|copilot|bing\\.com/chat|claude\\.ai|deepseek|grok|meta\\.ai|you\\.com|phind|mistral';
@@ -35,7 +36,8 @@ export async function aiRefs(oidc, from, to) {
   });
   const pages = (rep.rows || []).map((r) => {
     const p = r.dimensionValues?.[0]?.value || '/';
-    return { p, src: aiName(r.dimensionValues?.[1]?.value), n: Number(r.metricValues?.[0]?.value || 0), ...(closedOf(p) ? { noindex: true } : {}) };
+    const c = closedOf(p);
+    return { p, src: aiName(r.dimensionValues?.[1]?.value), n: Number(r.metricValues?.[0]?.value || 0), ...(c ? { noindex: c } : {}) };
   }).filter((x) => x.n > 0);
   const by = {};
   for (const x of pages) by[x.src] = (by[x.src] || 0) + x.n;
@@ -44,10 +46,12 @@ export async function aiRefs(oidc, from, to) {
 
 const city = (slug) => CITIES.find((c) => c.slug === slug);
 
-/** A generated city page (noindex since 17.12.2026, api/_svc.js): open for people, closed for search engines. */
-export function closedOf(path) {
+/** A generated city page (noindex since 17.12.2026, api/_svc.js): '' (open), 'all' (closed for every search engine) or
+ * 'google' (26.12.2026, src/bingOpen.js: closed for Google and Yandex only, open for Bing and so for ChatGPT). */
+export function closedOf(path, day) {
   const m = String(path || '').split('?')[0].match(/^(?:\/en)?\/(?:prayer|qibla|ramadan-2027)\/([a-z0-9-]+)\/?$/);
-  return Boolean(m && city(m[1])?.extra);
+  if (!m || !city(m[1])?.extra) return '';
+  return bingOpen(m[1], day) ? 'google' : 'all';
 }
 
 /** One question in people's words for a landing page, or '' when the page says nothing about a topic (the app itself). */

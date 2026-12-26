@@ -90,7 +90,7 @@ export interface RsWeek { at: string; numbers: Record<string, unknown>; head: st
 export interface RsEngineRes { named?: boolean; cited?: boolean; brands?: string[]; hosts?: string[]; said?: string; error?: string }
 export interface RsGeoQ { q: string; ru: boolean; at: string; by: Record<string, RsEngineRes>; ref?: { p: string; src: string } }
 /** Real visits from AI assistants in Google Analytics for the 7 days before the round (api/_ai_refs.js, 26.12.2026). */
-export interface RsAiRefs { from: string; to: string; total: number; by: Record<string, number>; pages: { p: string; src: string; n: number; noindex?: boolean }[] }
+export interface RsAiRefs { from: string; to: string; total: number; by: Record<string, number>; pages: { p: string; src: string; n: number; noindex?: boolean | 'all' | 'google' }[] }
 export interface RsGeo { at: string; total: number; named: number; by_engine: Record<string, { named: number; cited: number; asked: number }>; brands: [string, number][]; res: RsGeoQ[]; refs?: RsAiRefs; summary?: string; actions?: { to: RsTo; t: string }[] }
 export interface RsSerpRow { q: string; lang: string; c: string; pos: number | null; url: string | null; top?: string[]; was?: number | null; error?: string }
 export interface RsReview { sha: string; lang: string; slug: string; title: string; at: string; score: number; checks: { st: 'ok' | 'warn' | 'bad'; t: string }[]; fixes: string[]; summary: string; facts?: Record<string, unknown> }
@@ -101,7 +101,7 @@ export interface RashidState {
   st: {
     last?: string; day?: string; week?: string; spent?: { m: string; ai: number; treg: number };
     sitemap?: { at: string; n: number; fresh: number; seed: boolean }; sitemap_err?: string; day_err?: string; week_err?: string;
-    geo?: { on: boolean; week: string; i?: number; res?: RsGeoQ[]; done?: string; extra?: { q: string; p: string; src: string }[] };
+    geo?: { on: boolean; week: string; i?: number; res?: RsGeoQ[]; done?: string; extra?: { q: string; p: string; src: string }[]; pause?: string; redo?: boolean };
     yandex?: RsYandex; yandex_err?: string;
   };
   days: Kv<RsDay>[]; weeks: Kv<RsWeek>[]; geo: Kv<RsGeo>[]; serp: Kv<{ at: string; rows: RsSerpRow[] }>[];

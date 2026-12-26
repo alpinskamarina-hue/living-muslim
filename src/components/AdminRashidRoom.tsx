@@ -259,7 +259,7 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
   const examples = (g?.res || []).filter((r) => Object.values(r.by).some((x) => x.brands?.length || x.named));
   return (
     <div className="rsd-geo">
-      {go && <p className="bs-warn">Идёт проверка: {go.i ?? 0} из {total} вопросов. Один вопрос каждые 5 минут, итог придёт через Хадиджу.</p>}
+      {go && <p className="bs-warn">Идёт проверка: {go.i ?? 0} из {total} вопросов. Один вопрос каждые 5 минут, итог придёт через Хадиджу.{go.pause ? ' Сегодня дневной бюджет Рашида кончился, вопросы продолжатся завтра.' : ''}</p>}
       {!g && !go && <p className="hq-empty">Ещё не проверял. Проверка идёт по воскресеньям с 10:00: {total} вопросов, которые задают наши люди, четырём ИИ-поисковикам.</p>}
       {g && <>
         <div className="rsd-hero one"><div><b>{g.named} из {g.total}</b><span>вопросов, где нас называют</span><small>{prev ? `неделю назад ${prev.named}` : `проверка ${dm(g.at)}`}</small></div></div>
@@ -286,7 +286,7 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
             return (
               <div key={`${x.p}|${x.src}`} className="rsd-ref">
                 <b>{x.p}</b><span>{x.src} · {x.n}</span>
-                {x.noindex && <small>закрыта от поиска (noindex)</small>}
+                {x.noindex === 'google' ? <small>закрыта для Google, открыта для Bing и ChatGPT</small> : x.noindex && <small>закрыта от поиска (noindex)</small>}
                 {r && <small>Спросил «{r.q}»: {named ? 'нас называют ✓' : 'нас не назвали'}</small>}
               </div>
             );

@@ -473,7 +473,7 @@ async function geoFinish(client, cfg, g) {
       user: `Итог недельной проверки ИИ-поиска. Вопросов ${res.length}, нас назвали хотя бы один раз в ${named}.
 По движкам: ${JSON.stringify(by_engine)}. Кого называют вместо нас (сколько раз): ${JSON.stringify(top)}.
 Ответы (вопрос → по каждому движку: назвали ли нас, процитировали ли сайт, кого назвали, какие сайты в источниках): ${JSON.stringify(res.map((r) => ({ q: r.q, ...(r.ref ? { ref: r.ref.p } : {}), by: Object.fromEntries(Object.entries(r.by || {}).map(([k, x]) => [k, x.error ? 'ошибка' : { named: x.named, cited: x.cited, brands: x.brands, hosts: x.hosts }])) })))}.
-${g.refs ? `Настоящие переходы из ИИ-помощников за 7 дней по Google Analytics (${g.refs.from}…${g.refs.to}): всего ${g.refs.total}, по источникам ${JSON.stringify(g.refs.by)}, по страницам входа ${JSON.stringify(g.refs.pages.slice(0, 30))}. Вопросы с пометкой ref в ответах построены из этих страниц. Сверь: где ИИ реально присылает людей, а наша проверка нас не находит (люди спрашивают другими словами или из другой страны), и наоборот. Отметь, если ИИ ведёт на страницы, закрытые от поиска (noindex): это знание для Ильгиза, НЕ предлагай открывать или закрывать страницы (его правило).
+${g.refs ? `Настоящие переходы из ИИ-помощников за 7 дней по Google Analytics (${g.refs.from}…${g.refs.to}): всего ${g.refs.total}, по источникам ${JSON.stringify(g.refs.by)}, по страницам входа ${JSON.stringify(g.refs.pages.slice(0, 30))}. Вопросы с пометкой ref в ответах построены из этих страниц. Сверь: где ИИ реально присылает людей, а наша проверка нас не находит (люди спрашивают другими словами или из другой страны), и наоборот. Поле noindex у страницы: 'google' = закрыта только для Google и Яндекса, а для Bing (и значит ChatGPT) открыта по плану с 26.12, по 40 городов в день, это нормально и не проблема; 'all' = закрыта для всех, откроется для Bing позже по тому же плану. НЕ предлагай открывать или закрывать страницы (правило Ильгиза).
 ` : ''}summary: 2–3 предложения, честно${g.refs ? ', одним предложением про реальные переходы из ИИ' : ''}. actions: 3–5 действий, чтобы нас чаще называли и цитировали (кому: hakim, blog, khabar, bashir, owner).`,
     });
     ai = { summary: clip(json.summary, 600), actions: (json.actions || []).slice(0, 5).map((x) => ({ to: x.to, t: clip(x.t, 1500) })) };
@@ -712,7 +712,9 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
   // 7) AI search: Sunday from 10:00 a new round; one question every 5 minutes until the list is done
   const base = (Array.isArray(cfg.qs) && cfg.qs.length ? cfg.qs : DEFAULT_QS).slice(0, 40);
   let g = st.geo && st.geo.on ? st.geo : null;
-  if (!g && (force === 'geo' || (!force && a.dow === 6 && a.hh >= 10 && a.hh < 18 && st.geo_week !== a.monday))) {
+  // 26.12.2026: a round that ended with questions lost to the day's budget runs again the next day (redo).
+  const redo = Boolean(st.geo?.redo && String(st.geo.done || '').slice(0, 10) !== a.day && a.hh >= 10 && a.hh < 18);
+  if (!g && (force === 'geo' || (!force && ((a.dow === 6 && a.hh >= 10 && a.hh < 18 && st.geo_week !== a.monday) || redo)))) {
     g = { on: true, week: a.monday, i: 0, res: [], at: new Date().toISOString() };
     // 26.12.2026: real visits from AI assistants in Google Analytics for the last 7 days, and their pages as extra
     // questions of this round (the topics people really asked ChatGPT about). See api/_ai_refs.js.
@@ -731,12 +733,22 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
     stPatch.geo = g;
   }
   const qs = [...base, ...(g?.extra || []).map((x) => x.q)];
-  if (g && !over && (force === 'geo' || (!force && a.mm % 5 === 2))) {
+  // 26.12.2026: on 26.12 the day's budget ran out mid-round and 24 of 39 questions were saved as «ошибка» at all 4 engines.
+  // Now a question every engine refused for the budget is not saved: the round waits for the next day (g.pause).
+  if (g && g.pause && g.pause !== a.day) delete g.pause;
+  if (g && !over && !(g.pause && force !== 'geo') && (force === 'geo' || (!force && a.mm % 5 === 2))) {
     if (g.i < qs.length && !tregOver) {
       const ref = (g.extra || []).find((x) => x.q === qs[g.i]);
-      g.res = [...(g.res || []), { ...(await askEngines(qs[g.i], ai, cfg)), ...(ref ? { ref: { p: ref.p, src: ref.src } } : {}) }];
-      g.i += 1;
-      out.push(`geo ${g.i}/${qs.length}`);
+      const r = await askEngines(qs[g.i], ai, cfg);
+      const by = Object.values(r.by || {});
+      if (by.length && by.every((x) => /^budget/.test(String(x?.error || '')))) {
+        g.pause = a.day;
+        out.push(`geo paused at ${g.i}/${qs.length}: day budget`);
+      } else {
+        g.res = [...(g.res || []), { ...r, ...(ref ? { ref: { p: ref.p, src: ref.src } } : {}) }];
+        g.i += 1;
+        out.push(`geo ${g.i}/${qs.length}`);
+      }
     }
     if (g.i >= qs.length || tregOver) {
       try {
@@ -744,7 +756,8 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
         await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: `geo:${a.day}`, v }], p_st: {} });
         const refLine = v.refs ? ` Переходов из ИИ за неделю (Google Analytics): ${v.refs.total}${v.refs.total ? ` (${Object.entries(v.refs.by).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''}.` : '';
         await notify(secret, 'Рашид', `ИИ-поиск: нас называют в ${v.named} из ${v.total} вопросов.${refLine} ${v.summary}`.slice(0, 500), { agent: 'rashid', kind: 'info', url: '/app/?go=rashid&tab=geo' }).catch(() => 0);
-        g = { on: false, week: g.week, done: new Date().toISOString() };
+        const lost = (g.res || []).filter((r) => { const b = Object.values(r.by || {}); return b.length && b.every((x) => /^budget/.test(String(x?.error || ''))); }).length;
+        g = { on: false, week: g.week, done: new Date().toISOString(), ...(lost ? { redo: true } : {}) };
         out.push('geo done');
       } catch (e) { out.push(`geo finish error: ${err(e)}`); }
     }
