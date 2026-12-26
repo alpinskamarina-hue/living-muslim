@@ -101,6 +101,7 @@
       "destination": "/api/push-tick?amin=cb"
     },
     { "source": "/mail", "destination": "/api/push-tick?mail=page" },
+    { "source": "/sitemap-bing.xml", "destination": "/api/hit?svc=bingmap" },
     { "source": "/safir/yt", "destination": "/api/push-tick?safir=yt" },
     { "source": "/safir/ig", "destination": "/api/push-tick?safir=ig" },
     {
