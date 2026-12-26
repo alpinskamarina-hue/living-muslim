@@ -6,7 +6,8 @@ import {
   teamList, teamMe, teamPut, teamSwitch, teamUndo, type LogRow, type Lvl, type Me, type Member, type Perms, type Role,
 } from '../team';
 import { deskInbox, type DeskInbox } from '../desk';
-import { MemberDesk, MyChat, MyDay, MyNikah, MySafir, useDesk } from './Desk';
+import { hereText, secName, useHere, type Here, type HereAll } from '../hqHere';
+import { Dot, MemberDesk, MyChat, MyDay, MyNikah, MySafir, useDesk } from './Desk';
 
 // «Штаб» команды на своём адресе living-muslim.app/hq (07.12.2026, макет /mnt/project-files/hq-roles/mockup.png утверждён).
 // Вход: почта + пароль, потом код из письма (сервер пускает только сессию, открытую кодом за последние 30 дней).
@@ -36,8 +37,8 @@ const ago = (iso: string | null) => {
 };
 const tm = (iso: string) => new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-function Av({ name, role, size = 38 }: { name: string; role: Role; size?: number }) {
-  return <span className="hqx-av" style={{ width: size, height: size, fontSize: size * 0.4, background: ROLE_COLOR[role], color: role === 'super' ? '#f1d896' : '#fff' }}>{(name || '?').trim().charAt(0).toUpperCase()}</span>;
+function Av({ name, role, size = 38, here }: { name: string; role: Role; size?: number; here?: Here | null }) {
+  return <span className="hqx-av" style={{ width: size, height: size, fontSize: size * 0.4, background: ROLE_COLOR[role], color: role === 'super' ? '#f1d896' : '#fff' }}>{(name || '?').trim().charAt(0).toUpperCase()}<Dot h={here} /></span>;
 }
 const Badge = ({ role }: { role: Role }) => <span className={`hqx-role hqx-r-${role}`}>{roleName(role)}</span>;
 
@@ -235,7 +236,7 @@ function MemberSheet({ m, onClose, onSaved }: { m: Member | null; onClose: () =>
 }
 
 /** One person: «Чат и дела» and «Доступ» (26.12.2026, макет karina-hq). */
-function MemberPage({ m, back, reload }: { m: Member; back: () => void; reload: () => void }) {
+function MemberPage({ m, back, reload, here }: { m: Member; back: () => void; reload: () => void; here?: Here }) {
   const [tab, setTab] = useState<'desk' | 'access'>('desk');
   const [edit, setEdit] = useState(false);
   const left = Boolean(m.until && Date.parse(m.until) < Date.now());
@@ -244,8 +245,8 @@ function MemberPage({ m, back, reload }: { m: Member; back: () => void; reload: 
     <div className="hqx-body dsk">
       <div className="dsk-who">
         <button type="button" className="hq-back" onClick={back} aria-label="Назад к команде">‹</button>
-        <Av name={m.name || m.email} role={m.role} />
-        <span><b>{m.name || m.email}</b><small>{roleName(m.role)} · {!m.active ? 'доступ выключен' : left ? 'срок доступа закончился' : m.joined_at ? ago(m.seen_at) : 'приглашение отправлено'}</small></span>
+        <Av name={m.name || m.email} role={m.role} here={here} />
+        <span><b>{m.name || m.email}</b><small className={here ? `hq-st ${here.st}` : ''}>{here ? hereText(here) : <>{roleName(m.role)} · {!m.active ? 'доступ выключен' : left ? 'срок доступа закончился' : m.joined_at ? ago(m.seen_at) : 'приглашение отправлено'}</>}</small></span>
         <div className="dsk-seg"><button type="button" aria-pressed={tab === 'desk'} onClick={() => setTab('desk')}>Чат и дела</button><button type="button" aria-pressed={tab === 'access'} onClick={() => setTab('access')}>Доступ</button></div>
       </div>
       {tab === 'desk' ? <MemberDesk email={m.email} /> : <>
@@ -291,14 +292,16 @@ function useTeam(on: boolean) {
   return { list, setList, open, setOpen, ib, load };
 }
 
-function People({ team }: { team: ReturnType<typeof useTeam> }) {
+function People({ team, here }: { team: ReturnType<typeof useTeam>; here: HereAll | null }) {
   const { list, setList, open, setOpen, ib, load } = team;
   const [edit, setEdit] = useState<Member | null | 'new'>(null);
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const flip = async (m: Member) => { setList((l) => l?.map((x) => (x.email === m.email ? { ...x, active: !m.active } : x)) ?? null); await teamSwitch(m.email, !m.active).catch(() => null); void load(); };
   if (!list) return <p className="tiny hqx-pad">Загружаю…</p>;
+  // who has not come in yet keeps «приглашён, ещё не входил»
+  const hereOf = (m: Member) => (m.joined_at && m.active ? here?.people?.[m.email] : undefined);
   const cur = list.find((m) => m.email === open && m.role !== 'super');
-  if (cur) return <MemberPage key={cur.email} m={cur} back={() => setOpen('')} reload={load} />;
+  if (cur) return <MemberPage key={cur.email} m={cur} here={hereOf(cur)} back={() => setOpen('')} reload={load} />;
   return (
     <div className="hqx-body hqx-people">
       <button type="button" className="hqx-btn" onClick={() => setEdit('new')}>＋ Пригласить человека</button>
@@ -306,10 +309,10 @@ function People({ team }: { team: ReturnType<typeof useTeam> }) {
         const left = m.until && Date.parse(m.until) < Date.now();
         return (
           <div key={m.email} className={`hqx-person${m.active && !left ? '' : ' off'}`} onClick={() => { if (m.role !== 'super') { setOpen(m.email); window.scrollTo(0, 0); } }}>
-            <Av name={m.name || m.email} role={m.role} />
+            <Av name={m.name || m.email} role={m.role} here={hereOf(m)} />
             <div className="hqx-pm">
               <b>{m.name || m.email}{m.role === 'super' && m.email === authMe()?.email?.toLowerCase() ? ' (ты)' : ''}</b>
-              <small>{m.nick ? `@${m.nick} · ` : ''}{m.role === 'super' ? m.email : !m.active ? 'выключен · доступа нет' : left ? 'срок доступа закончился' : `${m.countries.length ? m.countries.map(flag).join(' ') + ' · ' : ''}${m.joined_at ? ago(m.seen_at) : 'приглашён, ещё не входил'}`}</small>
+              <small className={hereOf(m) ? `hq-st ${hereOf(m)!.st}` : ''}>{m.nick ? `@${m.nick} · ` : ''}{m.role === 'super' ? m.email : !m.active ? 'выключен · доступа нет' : left ? 'срок доступа закончился' : `${m.countries.length ? m.countries.map(flag).join(' ') + ' · ' : ''}${hereOf(m) ? hereText(hereOf(m)!) : m.joined_at ? ago(m.seen_at) : 'приглашён, ещё не входил'}`}</small>
               {m.until && m.role !== 'super' && !left && <small>доступ до {new Date(m.until).toLocaleDateString('ru-RU')}</small>}
               {m.role === 'super' && m.until && <small>супер-админ до {tm(m.until)} (перенос роли)</small>}
             </div>
@@ -403,7 +406,7 @@ function memberTabs(me: Me): [MTab, string][] {
     ['chat', 'Ильгиз'], ...((p.stats ?? 'none') !== 'none' ? [['stats', 'Аналитика'] as [MTab, string]] : []), ['log', 'Мой журнал'], ['set', 'Настройки']];
 }
 
-function MemberHq({ me, tab, desk, go }: { me: Me; tab: MTab; desk: ReturnType<typeof useDesk>; go: (v: string) => void }) {
+function MemberHq({ me, tab, desk, go, owner }: { me: Me; tab: MTab; desk: ReturnType<typeof useDesk>; go: (v: string) => void; owner?: Here | null }) {
   const perms = me.perms ?? {};
   const mine = SECTIONS.filter((s) => (perms[s.k] ?? 'none') !== 'none');
   const rest = mine.filter((s) => !s.full);
@@ -419,7 +422,7 @@ function MemberHq({ me, tab, desk, go }: { me: Me; tab: MTab; desk: ReturnType<t
   );
   if (tab === 'safir') return <MySafir desk={desk} />;
   if (tab === 'nikah') return <MyNikah desk={desk} />;
-  if (tab === 'chat') return desk.err === 'nosql' ? <p className="tiny hqx-pad">Чат скоро появится.</p> : <MyChat desk={desk} />;
+  if (tab === 'chat') return desk.err === 'nosql' ? <p className="tiny hqx-pad">Чат скоро появится.</p> : <MyChat desk={desk} owner={owner} />;
   return <MyDay name={me.name ?? ''} desk={desk} safir={perms.safir === 'do'} nikah={perms.nikahdesk === 'do'} go={go} extra={<>
     {mine.length === 0 && <p className="tiny">Ильгиз ещё не открыл тебе разделы.</p>}
     {rest.length > 0 && <>
@@ -459,6 +462,8 @@ export function HqApp() {
   });
   const member = Boolean(me && me !== 'nosql' && me.fresh && me.role && me.role !== 'super');
   const desk = useDesk(null, member);
+  // who else is in the Штаб now; my own section goes to the super-admin only
+  const here = useHere(Boolean(me && me !== 'nosql' && me.fresh && me.role), member ? mtab : '');
   const team = useTeam(Boolean(me && me !== 'nosql' && me.fresh && me.role === 'super'));
   // «first» / «forgot» wait for the new password even after a reload of the page
   const [why, setWhy] = useState<Why>(() => { try { return (sessionStorage.getItem('lm.hqWhy') as Why) || 'pw'; } catch { return 'pw'; } });
@@ -512,10 +517,11 @@ export function HqApp() {
           <button type="button" className="hqx-ic" title="Выйти" onClick={out}>⎋</button>
         </header>
         <nav className="hqx-tabs">{tabs.map(([v, l]) => <Fragment key={v}>
-          <button type="button" className={cur === v && !(v === 'people' && room) ? 'on' : ''} onClick={() => pick(v)}><TabIcon v={v} />{l}{v === 'chat' && (desk.d?.unread ?? 0) > 0 && <em className="dsk-n">{desk.d!.unread}</em>}{v === 'people' && fresh > 0 && <em className="dsk-n hqx-sum">{fresh}</em>}</button>
+          <button type="button" className={cur === v && !(v === 'people' && room) ? 'on' : ''} onClick={() => pick(v)}><TabIcon v={v} />{l}{v === 'chat' && <Dot h={here?.owner} />}{v === 'chat' && (desk.d?.unread ?? 0) > 0 && <em className="dsk-n">{desk.d!.unread}</em>}{v === 'people' && fresh > 0 && <em className="dsk-n hqx-sum">{fresh}</em>}</button>
           {v === 'people' && mates.map((m) => {
             const n = news(m);
-            return <button type="button" key={m.email} className={`hqx-mate${room === m.email ? ' on' : ''}${n ? ' new' : ''}`} onClick={() => { team.setOpen(m.email); go('people'); }}><Av name={m.name || m.email} role={m.role} size={26} /><span>{m.name || m.email}</span>{n > 0 && <em className="dsk-n" aria-label={`Новых сообщений: ${n}`}>{n}</em>}</button>;
+            const h = m.joined_at ? here?.people?.[m.email] : undefined;
+            return <button type="button" key={m.email} className={`hqx-mate${room === m.email ? ' on' : ''}${n ? ' new' : ''}`} onClick={() => { team.setOpen(m.email); go('people'); }}><Av name={m.name || m.email} role={m.role} size={26} here={h} /><span>{m.name || m.email}{h && <small className={`hq-st ${h.st}`}>{h.st === 'on' ? `в Штабе${secName(h) ? ` · ${secName(h)}` : ''}` : h.st === 'idle' ? 'не у экрана' : hereText(h)}</small>}</span>{n > 0 && <em className="dsk-n" aria-label={`Новых сообщений: ${n}`}>{n}</em>}</button>;
           })}
         </Fragment>)}</nav>
         <div className="hqx-side-foot">
@@ -528,10 +534,10 @@ export function HqApp() {
         {sup ? <>
           {view === 'hq' && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><AdminPage /></Suspense>}
           {(view === 'stats' || view === 'users') && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}>{view === 'stats' ? <HqStats sup /> : <HqUsers />}</Suspense>}
-          {view === 'people' && <People team={team} />}
+          {view === 'people' && <People team={team} here={here} />}
           {view === 'log' && <Journal />}
           {view === 'set' && <Settings me={me} reload={load} />}
-        </> : <MemberHq me={me} tab={cur as MTab} desk={desk} go={pick} />}
+        </> : <MemberHq me={me} tab={cur as MTab} desk={desk} go={pick} owner={here?.owner} />}
       </main>
     </div>
   );
