@@ -1,3 +1,4 @@
+import { hereText, type Here } from '../hqHere';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { hqLoad, hqPeek } from '../hqCache';
 import { ownerPushCheck, ownerPushOn } from '../push';
@@ -82,7 +83,12 @@ export function Answer({ id, onDone }: { id: number; onDone: () => void }) {
   );
 }
 
-export function DeskChat({ desk, member, refTo, clearRef }: { desk: Desk; member: string | null; refTo?: DeskRef | null; clearRef?: () => void }) {
+/** The dot of a person who is in the Штаб now: green, or yellow when nobody touched the page for 5 minutes. */
+export function Dot({ h }: { h?: Here | null }) {
+  return h && h.st !== 'off' ? <i className={`hq-dot ${h.st}`} role="img" aria-label={h.st === 'on' ? 'сейчас в Штабе' : 'не у экрана'} /> : null;
+}
+
+export function DeskChat({ desk, member, refTo, clearRef, owner }: { desk: Desk; member: string | null; owner?: Here | null; refTo?: DeskRef | null; clearRef?: () => void }) {
   const sup = member !== null;
   const { d, load } = desk;
   const [t, setT] = useState('');
@@ -144,7 +150,8 @@ export function DeskChat({ desk, member, refTo, clearRef }: { desk: Desk; member
   const who = sup ? d.name || 'сотрудник' : 'Ильгиз';
   return (
     <section className={`dsk-card dsk-chat${over ? ' over' : ''}`} onDragOver={(e) => { if (can && !busy && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }} onDrop={(e) => { if (!can) return; e.preventDefault(); setOver(false); if (!busy) add(e.dataTransfer.files); }}>
-      <h3>{sup ? `Чат: Ильгиз и ${who}` : 'Чат с Ильгизом'}</h3>
+      {!sup && owner ? <div className="dsk-own"><span className="hqx-av">И<Dot h={owner} /></span><span><b>Ильгиз</b><small className={`hq-st ${owner.st}`}>{hereText(owner)}</small></span></div>
+        : <h3>{sup ? `Чат: Ильгиз и ${who}` : 'Чат с Ильгизом'}</h3>}
       <div className="dsk-msgs" ref={box}>
         {!d.msgs.length && <p className="tiny">Здесь вы пишете друг другу. {sup ? 'Можно отправить голосовое, документ или фото, а любое сообщение сразу сделать задачей.' : 'Можно отправить голосовое, документ или фото. Если нужно решение Ильгиза, нажми «Спросить»: вопрос придёт ему отдельно с кнопками «Да» и «Нет».'}</p>}
         {d.msgs.map((m) => <Bubble key={m.id} m={m} sup={sup} reload={load} />)}
@@ -247,8 +254,8 @@ function DeskPush() {
   );
 }
 
-export function MyChat({ desk }: { desk: Desk }) {
-  return <div className="hqx-body dsk"><DeskPush /><div className="dsk-2 chat"><DeskChat desk={desk} member={null} /><DeskTasks desk={desk} member={null} title="Мои задачи" /></div></div>;
+export function MyChat({ desk, owner }: { desk: Desk; owner?: Here | null }) {
+  return <div className="hqx-body dsk"><DeskPush /><div className="dsk-2 chat"><DeskChat desk={desk} member={null} owner={owner} /><DeskTasks desk={desk} member={null} title="Мои задачи" /></div></div>;
 }
 
 // ===== «Мой день» =====

@@ -1,3 +1,4 @@
+import { useHere } from '../hqHere';
 import { RegLine } from './RegStatus';
 import { RefLinks } from './RefLinks';
 import { refDot } from '../refLink';
@@ -14,6 +15,8 @@ import { GuidePage } from './Guide';
 import { useIsAdmin } from '../isAdmin';
 import { lazyNamed } from '../lazy';
 // «Для владельца» is downloaded only when the owner opens it.
+// the owner in the Штаб inside the app is «in the Штаб» too
+function HereBeat() { useHere(true, ''); return null; }
 const AdminPage = lazyNamed(() => import('./Admin').then((m) => m.AdminPage));
 import { inTeamCached } from '../team';
 import type { GoTo } from '../guide';
@@ -154,7 +157,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'seekers') return <SeekBoard onBack={back} sister={state.settings.me === 'f'} />;
   if (page === 'dm') return <Sub title={_t("Личные сообщения")} onBack={back} label={bl}><DmSettingsPage /></Sub>;
   if (page === 'nikah') return nikahApp ? <NikahApp onExit={back} /> : <Sub title={_t("Никах")} onBack={back} label={bl}><NikahPage /></Sub>;
-  if (page === 'admin') return <Sub title={_t("Для владельца")} onBack={back} label={bl}><AdminPage /></Sub>;
+  if (page === 'admin') return <Sub title={_t("Для владельца")} onBack={back} label={bl}><AdminPage /><HereBeat /></Sub>;
   if (page === 'guide') return <Sub title={_t("Как пользоваться")} onBack={back} label={bl}><GuidePage go={(t) => onGo?.(t)} /></Sub>;
   if (page === 'assistant') return <Sub title={aiName(s)} onBack={back} label={bl}><AssistantSettings s={s} set={set} admin={admin} onOpen={() => onGo?.({ assistant: true })} /></Sub>;
   if (page === 'plans') return <Sub title={_t("Планы")} onBack={back} label={bl}><PlansPage state={state} update={update} today={dayKey(new Date())} start={takePlanStart()} onAsk={() => onGo?.({ assistant: true })} /></Sub>;
