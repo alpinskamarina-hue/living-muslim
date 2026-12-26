@@ -23,6 +23,7 @@ import { rashidCron } from './_rashid.js';
 import { muhtasibCron, nkWatch } from './_muhtasib.js';
 import { mediaClean, upostAuto, socAuto } from './_upostAuto.js';
 import { khadijaCron } from './_khadija.js';
+import { ideasCron } from './_desk.js';
 import { pauseCron, pausedNow, pauseText } from './_pause.js';
 import { linksCron } from './_links.js';
 import { taskPrCron } from './_task_pr.js';
@@ -715,6 +716,8 @@ export default async function handler(req, res) {
   const prs = await run('prs', () => taskPrCron(secret, new Date().getUTCMinutes()));
   // Шаг 7 (20.12): 10 minutes after «Выложить» Хаким checks the site; Monday 07:00 the old pull requests (api/_ship.js).
   const ship = await run('ship', () => shipCron(secret));
+  // «Идеи» в Штабе (26.12): за день до срока напоминание Ильгизу и человеку команды (api/_desk.js).
+  const ideas = await run('ideas', () => ideasCron(secret));
 
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));

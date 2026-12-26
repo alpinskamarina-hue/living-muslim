@@ -39,7 +39,7 @@ const O = 'owner@test.dev', K = 'karina@test.dev';
   try {
     const k = await open(K, DESK, '/hq'); const nav = (t) => k.locator('.hqx-tabs button', { hasText: t }).click();
     const tabs = (await k.locator('.hqx-tabs button').allInnerTexts()).map((x) => x.trim());
-    ok(JSON.stringify(tabs) === JSON.stringify(['Мой день', 'Соцсети', 'Ильгиз', 'Мой журнал', 'Настройки']), `her tabs, Никах is off: ${tabs}`);
+    ok(JSON.stringify(tabs) === JSON.stringify(['Мой день', 'Соцсети', 'Ильгиз', 'Идеи', 'Мой журнал', 'Настройки']), `her tabs, Никах is off: ${tabs}`);
     ok(await k.locator('text=Вали: зачем он нужен').count() === 1 && await k.locator('text=Дуа утра').count() === 1, 'the posts of today');
     await shot(k, '1-day'); await wide(k, 'Мой день');
     await nav('Соцсети'); await k.locator('.sf-room').waitFor();
