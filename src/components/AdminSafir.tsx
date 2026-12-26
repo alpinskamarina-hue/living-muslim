@@ -4,7 +4,7 @@
 // planned time), «Вышло» with links, «Комната»: money, places, rhythm, voice rules. Data: src/safir.ts, server: api/_safir.js.
 // Nothing goes out without the owner's «Опубликовать» (only ayah posts of the channel if he chose «Аят сам»).
 import { hqLoad, hqPeek } from '../hqCache';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import { SafirWriter } from './SafirWriter';
@@ -19,7 +19,7 @@ import {
 } from '../safir';
 import { brandOf } from '../safirScenes';
 import { sfMissed, safirMiss, SF_NET_NAME, SF_SOUND_GROUP, type SfIdea } from '../safir';
-import { ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
+import { SfMember, ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
 
@@ -136,7 +136,30 @@ function IdeasBlock({ s, reload }: { s: SafirState; reload: () => void }) {
 
 // ===== places =====
 
-function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void; hire?: boolean }) {
+/** A person of the team only sees where the posts go. Connecting is the owner's: api/_safir.js and supabase/safir-places.sql refuse it too. */
+function PlacesSeen({ s }: { s: SafirState }) {
+  const tg = s.st?.tg;
+  const list: [SfPlat, string, boolean][] = [
+    ['ig', s.conn.ig.ok ? `@${s.conn.ig.name}` : '', s.conn.ig.ok], ['fb', s.conn.fb?.ok ? s.conn.fb.name : '', Boolean(s.conn.fb?.ok)],
+    ['th', s.conn.th?.ok ? `@${s.conn.th.name}` : '', Boolean(s.conn.th?.ok)], ['yt', s.conn.yt.ok ? s.conn.yt.name : '', s.conn.yt.ok], ['tg', tg?.ok ? tg.title || '' : '', Boolean(tg?.ok)],
+  ];
+  return (
+    <div className="kh-src sf-seen">
+      <div className="hq-sec"><span>Площадки</span><i>подключает Ильгиз</i></div>
+      {list.map(([p, sub, ok]) => <div key={p} className={`sf-place${ok ? ' ok' : ''}`}><i className={`p-${p}`}>{SF_PLAT[p][1]}</i><span>{SF_PLAT[p][0]}<small>{sub || 'пока не подключено'}</small></span><b>{ok ? 'готово ✓' : ''}</b></div>)}
+      <p className="tiny">Тебе ничего подключать и вводить не нужно: посты уходят отсюда сами.</p>
+    </div>
+  );
+}
+
+/** The browser must not put a saved email and password here: no password field, so nothing to fill in. */
+const KEEP_OFF = { autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'off', spellCheck: false, 'data-1p-ignore': true, 'data-lpignore': 'true', 'data-bwignore': true, 'data-form-type': 'other' } as const;
+
+function Places(p: { s: SafirState; reload: () => void; hire?: boolean }) {
+  return useContext(SfMember) ? <PlacesSeen s={p.s} /> : <PlacesSet {...p} />;
+}
+
+function PlacesSet({ s, reload, hire = false }: { s: SafirState; reload: () => void; hire?: boolean }) {
   const [open, setOpen] = useState<SfPlat | ''>('');
   const [chat, setChat] = useState(s.cfg.tg_chat || '');
   const [id, setId] = useState('');
@@ -155,6 +178,7 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
     reload();
   };
   const connect = async (p: 'yt' | 'ig' | 'fb' | 'th') => {
+    if (id.includes('@') || (p !== 'yt' && id.trim() && !/^\d+$/.test(id.trim()))) { setMsg('В первом поле должны быть только цифры ID, а там похоже на почту. Ничего не сохранил.'); return; }
     setBusy(true); setMsg('');
     if (id.trim() || sec.trim()) await safirCfgSet({ apps: { [p]: { id: id.trim() || String(s.cfg.apps?.[p]?.id || ''), secret: sec.trim() } } }).catch(() => {});
     const r = await safirOp<{ url?: string; ok?: boolean; name?: string; m?: string }>({ act: 'auth', p });
@@ -181,8 +205,8 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
             <li>«Сгенерировать маркер» → приложение, срок «Никогда», разрешения <code>instagram_basic</code>, <code>instagram_content_publish</code>, для просмотров <code>instagram_manage_insights</code>.</li>
             <li>Впиши сюда ID профиля Instagram (цифры) и вставь маркер, нажми «Подключить». Маркер не истекает.</li>
           </ol>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('ig')?.id ? `ID: ${app('ig')?.id}` : 'ID профиля Instagram (цифры)'} inputMode="numeric" />
-          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('ig')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} type="password" autoComplete="off" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('ig')?.id ? `ID: ${app('ig')?.id}` : 'ID профиля Instagram (цифры)'} inputMode="numeric" {...KEEP_OFF} />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('ig')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} className="sf-key" {...KEEP_OFF} />
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('ig')}>Подключить Instagram</button>{s.conn.ig.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'ig' }).then(reload)}>Отключить</button>}</div>
         </div>
       )}
@@ -195,8 +219,8 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
             <li>«Системные пользователи» → Safir → «Назначить объекты» → страница, полный доступ: <a href="https://business.facebook.com/latest/settings/system_users" target="_blank" rel="noopener">Системные пользователи</a>.</li>
             <li>«Сгенерировать маркер» (срок «Никогда»): к прежним правам Instagram добавь <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, для просмотров и сторис <code>read_insights</code> и <code>business_management</code>. Вставь сюда и нажми «Подключить». Этот же маркер подойдёт и для Instagram.</li>
           </ol>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('fb')?.id ? `ID страницы: ${app('fb')?.id}` : 'ID страницы (можно пусто: найду сам)'} inputMode="numeric" />
-          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('fb')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} type="password" autoComplete="off" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('fb')?.id ? `ID страницы: ${app('fb')?.id}` : 'ID страницы (можно пусто: найду сам)'} inputMode="numeric" {...KEEP_OFF} />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('fb')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} className="sf-key" {...KEEP_OFF} />
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('fb')}>Подключить Facebook</button>{s.conn.fb?.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'fb' }).then(reload)}>Отключить</button>}</div>
         </div>
       )}
@@ -209,8 +233,8 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
             <li>Открой <a href="https://developers.facebook.com/apps/1028657862999947/use_cases/customize/settings/?use_case_enum=THREADS_API&business_id=1496187929335398" target="_blank" rel="noopener">Meta → Доступ к Threads API → Настройки</a>, скопируй сюда «ID приложения Threads» и «Секрет приложения Threads» (не общий ID приложения).</li>
             <li>Нажми «Подключить Threads» и разреши доступ. Адрес возврата в Meta: <code>https://living-muslim.app/safir/th</code>.</li>
           </ol>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('th')?.id ? `ID: ${app('th')?.id}` : 'ID приложения Threads (цифры)'} inputMode="numeric" />
-          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('th')?.secret ? 'секрет сохранён' : 'Секрет приложения Threads'} type="password" autoComplete="off" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('th')?.id ? `ID: ${app('th')?.id}` : 'ID приложения Threads (цифры)'} inputMode="numeric" {...KEEP_OFF} />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('th')?.secret ? 'секрет сохранён' : 'Секрет приложения Threads'} className="sf-key" {...KEEP_OFF} />
           {s.conn.th?.ok && s.conn.th.exp && <p className="tiny">Доступ до {new Date(s.conn.th.exp).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}, Сафир продлевает его сам.</p>}
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('th')}>Подключить Threads</button>{s.conn.th?.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'th' }).then(reload)}>Отключить</button>}</div>
         </div>
@@ -224,8 +248,8 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
             <li>Адрес возврата (Authorized redirect URI): <code>https://living-muslim.app/safir/yt</code>. На экране согласия добавь hello@ в тестовые пользователи.</li>
             <li>Скопируй Client ID и Client secret сюда и нажми «Подключить».</li>
           </ol>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('yt')?.id ? `ID: ${String(app('yt')?.id).slice(0, 18)}…` : 'Client ID'} />
-          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('yt')?.secret ? 'секрет сохранён' : 'Client secret'} type="password" autoComplete="off" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('yt')?.id ? `ID: ${String(app('yt')?.id).slice(0, 18)}…` : 'Client ID'} {...KEEP_OFF} />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('yt')?.secret ? 'секрет сохранён' : 'Client secret'} className="sf-key" {...KEEP_OFF} />
           <p className="tiny">Пока Google не проверил приложение, YouTube может делать загруженные ролики закрытыми. Тогда открой их вручную в YouTube Studio или пройди проверку.</p>
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('yt')}>Подключить YouTube</button>{s.conn.yt.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'yt' }).then(reload)}>Отключить</button>}</div>
         </div>
@@ -502,7 +526,13 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   </>;
 }
 
-export function AdminSafir({ onChange }: { onChange?: () => void }) {
+/** member: a person of the team works here, not the owner. */
+export function AdminSafir({ onChange, member = false }: { onChange?: () => void; member?: boolean }) {
+  return <SfMember.Provider value={member}><SafirRoom onChange={onChange} /></SfMember.Provider>;
+}
+
+function SafirRoom({ onChange }: { onChange?: () => void }) {
+  const member = useContext(SfMember);
   const [s, setS] = useState<SafirState | null>(() => hqPeek<SafirState>('safir'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<'plan' | 'posts' | 'stats' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' ? 'groups' : 'posts'; } catch { return 'posts'; } });
@@ -542,7 +572,7 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
         <button type="button" aria-pressed={view === 'room'} onClick={() => setView('room')}>Комната</button>
       </div>
       {msg && <p className="tiny" role="status">{msg}</p>}
-      {!s.conn.ig.ok && !s.conn.yt.ok && !s.st?.tg?.ok && view !== 'room' && view !== 'groups' && <p className="bs-warn">Площадки ещё не подключены: ролики будут готовиться, но выйти им некуда. <button type="button" className="link-btn" onClick={() => setView('room')}>Подключить</button></p>}
+      {!member && !s.conn.ig.ok && !s.conn.yt.ok && !s.st?.tg?.ok && view !== 'room' && view !== 'groups' && <p className="bs-warn">Площадки ещё не подключены: ролики будут готовиться, но выйти им некуда. <button type="button" className="link-btn" onClick={() => setView('room')}>Подключить</button></p>}
       {view === 'plan' && <>
         <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.plan_at ? `План на неделю с ${s.st.plan_week} составлен ${when(s.st.plan_at)}.` : 'Плана ещё нет.'} Новый план каждое {['воскресенье', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу'][s.cfg.plan_dow ?? 0]}.</p>
         <IdeasBlock s={s} reload={reload} />

@@ -360,7 +360,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(c2.tg_auto === true && c2.budget === 40, 'db: «Аят сам», limit $40');
     await O.locator('.sf-place', { hasText: 'Instagram' }).click(); await wait(300);
     await O.locator('.sf-how input').first().fill('1234567890');
-    await O.locator('.sf-how input[type=password]').fill('s3cr3t');
+    await O.locator('.sf-how input.sf-key').fill('s3cr3t');
     await O.locator('.sf-how button', { hasText: 'Подключить Instagram' }).click(); await wait(2500);
     const apps = (await L.q("select cfg->'apps' a from safir_cfg"))[0].a;
     check(apps?.ig?.id === '1234567890' && apps?.ig?.secret === 's3cr3t', 'db: Instagram app keys saved');

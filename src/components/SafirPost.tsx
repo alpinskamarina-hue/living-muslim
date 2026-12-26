@@ -2,7 +2,7 @@
 // network (Telegram, Instagram, Facebook, Threads, YouTube). Every tab has its own look, its own text (edited right in the preview,
 // paragraphs moved up and down), its own checks, its own «Переписать под стандарты», its own time and its own switch.
 // «Все» shows the whole post across the networks. The week of posts is one line per post (PostRow) with a chip per network.
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { prayerTimes } from '../prayer';
 import type { Settings } from '../types';
@@ -18,6 +18,9 @@ import {
   sfTgEdited, sfTgHtml, sfYt, sfFromIdea, sfPics, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat, sfOwnTg,
 } from '../safir';
 import { OwnView, byOf } from './SafirOwn';
+
+/** true: a person of the team is in the room of Сафир, not the owner (she does not connect networks). */
+export const SfMember = createContext(false);
 
 export const TZ = 'Europe/Amsterdam';
 export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('ru-RU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
@@ -296,6 +299,7 @@ function NetTab({ x, p, s, reload, onEdit }: { x: SfItem; p: SfPlat; s: SafirSta
   const [busy, setBusy] = useState('');
   const [say, setSay] = useState('');
   const [open, setOpen] = useState(false);
+  const member = useContext(SfMember);
   const on = x.plats.includes(p);
   const ok = sfConn(s, p);
   const pub = x.pub?.[p];
@@ -328,7 +332,7 @@ function NetTab({ x, p, s, reload, onEdit }: { x: SfItem; p: SfPlat; s: SafirSta
         <div className="sfp-sw done">{pub?.id ? <>✓ Вышло {hm(pub.at)} в {NAME[p]}{pub.url && <a href={pub.url} target="_blank" rel="noopener">открыть</a>}<small>{nStat(pub.stats)}{p === 'tg' ? 'Telegram не даёт ботам число просмотров' : ''}</small></> : <>Не выходило в {NAME[p]}</>}</div>
       ) : (
         <button type="button" className="sfp-sw" disabled={!ok && !on} onClick={toggle}>
-          <span>Выкладывать в {NAME[p]}{account(s, p) ? ` · ${account(s, p)}` : ''}{!ok && <small>не подключён — Комната → Площадки</small>}</span>
+          <span>Выкладывать в {NAME[p]}{account(s, p) ? ` · ${account(s, p)}` : ''}{!ok && <small>{member ? 'не подключён, это делает Ильгиз' : 'не подключён — Комната → Площадки'}</small>}</span>
           <i className={on ? 'on' : ''} />
         </button>
       )}

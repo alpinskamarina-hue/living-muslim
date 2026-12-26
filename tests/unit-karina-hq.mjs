@@ -35,9 +35,8 @@ r = res(); await agentAsk(r, { agent: 'safir', q: 'Что стоит?' }, 'owner
 ok(/The owner is Ильгиз, a brother/.test(sent.at(-1).system) && /ЗАДАЧА/.test(sent.at(-1).system) && r.body.task, 'the owner as before');
 
 const S = await import('../api/_safir.js');
-r = res(); await S.safirOwner(r, { act: 'auth', p: 'yt' }, 'karina', client, 's'); const u = new URL(r.body.url);
-ok(/^yt\.hq\./.test(u.searchParams.get('state')), 'the sign-in of a network comes back to /hq');
-ok(calls.some(([f, b, w]) => f === 'lm_team_note' && b.p_what === 'подключение соцсети' && w === 'karina'), 'and is in the journal');
+for (const act of ['auth', 'tg']) { r = res(); await S.safirOwner(r, { act, p: 'yt', chat: '@x' }, 'karina', client, 's'); ok(r.code === 403 && /только Ильгиз/.test(r.body.text), `she does not connect networks: ${act}`); }
+r = res(); await S.safirOwner(r, { act: 'auth', p: 'yt' }, 'owner', client, 's'); ok(/^yt\.(?!hq)/.test(new URL(r.body.url).searchParams.get('state')), 'the owner connects as before');
 ok((await S.safirCallback('s', 'yt', { error: 'access_denied', state: 'yt.hq.1' })) === 'https://living-muslim.app/hq?v=safir&safir=yt-denied', 'back to her');
 ok((await S.safirCallback('s', 'yt', { error: 'access_denied', state: 'yt.1' })).includes('/app/?go=safir'), 'back to the owner');
 r = res(); await S.safirOwner(r, { act: 'plan' }, 'x', client, 's'); ok(r.code === 403, 'a stranger is refused');

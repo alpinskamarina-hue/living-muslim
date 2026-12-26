@@ -71,11 +71,21 @@ const O = 'owner@test.dev', K = 'karina@test.dev'; // the room is the same for b
     await tab('Комната'); await wait(500);
     const place = pg.locator('.sf-place', { hasText: 'Threads' });
     ok(/@livingmuslimapp/.test(await place.innerText()) && /готово/.test(await place.innerText()), 'the room: Threads is connected');
-    await place.click(); await wait(300); await place.scrollIntoViewIfNeeded(); await wide('Комната');
+    ok(await pg.locator('.sf-seen button, .sf-seen input').count() === 0, 'a person of the team cannot connect'); await wide('Комната');
+    // the owner connects
+    const oid = L.uidOf(O); await q('insert into auth.users(id, email) values ($1, $2) on conflict do nothing', [oid, O]);
+    const otok = `h.${b64({ sub: oid, email: O, role: 'authenticated', exp: now + 7200, amr: [{ method: 'otp', timestamp: now - 60 }] })}.s`;
+    await pg.addInitScript(([t, i, e]) => localStorage.setItem('lm.auth', JSON.stringify({ access_token: t, refresh_token: 'r', expires_at: Date.now() + 7200e3, user: { id: i, email: e } })), [otok, oid, O]);
+    await pg.goto(`${BASE}/app/?go=safir`); await pg.locator('button', { hasText: 'Позже' }).click().catch(() => {}); await pg.goto(`${BASE}/app/?go=safir`); await wait(2500); await pg.locator('button', { hasText: 'Позже' }).click({ timeout: 2000 }).catch(() => {}); await pg.locator('.sf-room').waitFor({ timeout: 15000 }); await wait(900); await tab('Комната');
+    await place.click(); await wait(300); await place.scrollIntoViewIfNeeded(); await wide('Комната, владелец');
     await pg.evaluate(() => { const e = [...document.querySelectorAll('.sf-place')].find((x) => /Threads/.test(x.textContent)); window.scrollTo(0, 0); e.scrollIntoView({ block: 'start' }); }); await pg.screenshot({ path: `${OUT}4-room.png` });
     ok(!/SECRETTOK|APPSECRET/.test(state) && /"th":\{"ok":true/.test(state.replace(/\s/g, '')), 'the page never gets the token or the secret');
     await pg.locator('.sf-how button', { hasText: 'Отключить' }).click(); await wait(800);
     ok(!('th' in (await q('select tok from safir_cfg'))[0].tok), '«Отключить» forgets the token');
+    ok(await pg.locator('.sf-how input[type=password]').count() === 0 && await pg.locator('.sf-key').evaluate((e) => getComputedStyle(e).webkitTextSecurity) === 'disc', 'the key is hidden, and it is no password field for the browser');
+    await pg.locator('.sf-how input').first().fill('someone@test.dev'); await pg.locator('.sf-key').fill('a-password');
+    await pg.locator('.sf-how button', { hasText: 'Подключить Threads' }).click(); await wait(500);
+    ok((await q('select cfg from safir_cfg'))[0].cfg.apps.th.id === '258' && !ops.some((b) => b.act === 'auth') && /похоже на почту/.test(await pg.locator('.sf-room').innerText()), 'an email instead of the ID is not saved');
     await pg.locator('.sf-how input').first().fill('2589869951518057'); await pg.locator('.sf-how input').nth(1).fill('test-secret');
     await pg.locator('.sf-how button', { hasText: 'Подключить Threads' }).click(); await pg.waitForURL('**/auth-page').catch(() => {});
     const cfg = (await q('select cfg from safir_cfg'))[0].cfg;
