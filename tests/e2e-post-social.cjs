@@ -1,10 +1,10 @@
 // Likes, comments, sharing into circles and attachments of posts (24.12.2026, supabase/post-social.sql, src/social.ts).
-// Run: local Postgres lmtest with supabase/*.sql incl. post-social.sql, BLOG_PREVIEW=1 npm run build,
+// Run: local Postgres lmtest with supabase/*.sql incl. world-share.sql, BLOG_PREVIEW=1 npm run build,
 // then LM_DIST=$PWD/dist LM_VIDEO=<a short .webm> node tests/e2e-post-social.cjs.
 const L = require('./e2e-lib.cjs');
 const fs = require('fs'), path = require('path');
 const { Client } = require('pg');
-const D = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: 'lmtest' });
+const D = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: process.env.LM_DB || 'lmtest' });
 const OUT = path.join(__dirname, 'shots/'); fs.mkdirSync(OUT, { recursive: true });
 const PORT = 5197, BASE = `http://localhost:${PORT}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -40,6 +40,8 @@ async function toFeed(pg) {
 }
 /** What the site's server does: Мухтасиб answers at once, a link gets its card. */
 async function api(pg) {
+  // videos here go in parts through the database; the file storage has its own test (e2e-video-storage.cjs)
+  await pg.route('**/rpc/lm_media_open', (rt) => rt.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"code":"PGRST202"}' }));
   await pg.route('**/api/ask', async (rt) => {
     const b = JSON.parse(rt.request().postData() || '{}');
     const send = (x) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
@@ -50,7 +52,6 @@ async function api(pg) {
   });
 }
 const up = (pg, t) => pg.locator('.cf-feed .up-card', { hasText: t });
-const hold = async (pg, loc) => { const b = await loc.boundingBox(); await pg.mouse.move(b.x + 12, b.y + b.height / 2); await pg.mouse.down(); await wait(620); await pg.mouse.up(); await wait(250); };
 
 process.on('unhandledRejection', (e) => console.error('UNH', e));
 (async () => {
@@ -72,14 +73,16 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok(await art.locator('.soc-row button').count() === 3, 'an article: like, comments, «Поделиться»');
     await art.locator('.soc-like').click();
     await until(async () => (await art.locator('.soc-like').innerText()).trim() === '1', 'a like on an article');
-    ok(await A.locator('.soc-toast', { hasText: 'Держи палец' }).count() === 1, 'the first like tells about the other reactions');
+    ok(await art.locator('.soc-rx > div button').count() === 8 && await art.locator('.soc-rx-all').isVisible(), 'the Islamic answers are in sight');
     await art.locator('.soc-share').click();
     await A.locator('.soc-sheet').waitFor();
     ok((await A.locator('.soc-prev').innerText()).includes(title), 'the sheet shows what is shared');
-    ok(await A.locator('.soc-go').isDisabled(), 'nothing chosen yet');
+    ok(await A.locator('.aud-world').getAttribute('aria-checked') === 'true' && (await A.locator('.soc-go').innerText()) === 'Рассказать миру', 'the world is already chosen');
+    await A.locator('.aud-world').click();
+    ok(await A.locator('.soc-go').isDisabled(), 'nothing chosen');
     await A.locator('.soc-to').first().click();
     await A.locator('.soc-words').fill('Братья, прочитайте до поездки');
-    ok((await A.locator('.soc-go').innerText()).includes('1'), '«Отправить · 1»');
+    ok((await A.locator('.soc-go').innerText()).includes('Отправить в круг «Братья»'), 'the button names the circle');
     ok(await A.locator('.soc-sheet .sh-btn').count() >= 3, 'other apps below');
     await until(async () => (await A.locator('.soc-to small').first().innerText()).includes('2 человека'), 'how many people are in the circle');
     await shot(A, 'so-2-share');
@@ -101,6 +104,8 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
 
     // ---------- a post with everything ----------
     await A.locator('.up-bar-t').click(); await A.locator('.soc-tiles').waitFor();
+    await A.locator('.aud-world').click();
+    ok((await A.locator('.up-go').innerText()) === 'Отправить в круг «Братья»', 'the world taken off: my only circle is chosen');
     ok(await A.locator('.soc-tile').count() === 6, 'six kinds of attachments');
     await A.locator('.up-ta').fill('Собираемся на умру в феврале. Когда летим?');
     await A.locator('#up-file').setInputFiles([OUT + 'so-1-feed.png', OUT + 'so-2-share.png', OUT + 'so-3-chat.png']);
@@ -157,10 +162,11 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     await pb.scrollIntoViewIfNeeded();
     await pb.locator('.soc-like').click();
     await until(async () => (await pb.locator('.soc-like').innerText()).trim() === '1', 'a like');
-    await hold(B, pb.locator('.soc-like'));
-    ok(await B.locator('.rx8-grid button').count() === 8, 'holding the like opens the 8 reactions');
+    await pb.locator('.soc-rx-all').click();
+    ok(await B.locator('.rx8-grid button').count() === 8, '«Ещё» opens all 8');
     await B.locator('.rx8-grid button', { hasText: 'Амин' }).click();
-    await until(async () => (await q1(`select reacts::text r from user_posts where id = $1`, [pid])).r.includes('🤲'), '«Амин» instead of the like');
+    await until(async () => (await q1(`select reacts::text r from user_posts where id = $1`, [pid])).r.includes('🤲'), '«Амин»');
+    ok((await pb.locator('.soc-like').innerText()).trim() === '1', 'the heart stays beside the word');
     await pb.scrollIntoViewIfNeeded(); await shot(B, 'so-7-post-night');
 
     // ---------- comments ----------
@@ -200,9 +206,9 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
 
     // ---------- for everyone: checked, then anywhere ----------
     await toFeed(B); await B.locator('.up-bar-t').click(); await B.locator('.up-ta').fill('Кто едет на джума в Альмере? Есть два места в машине.');
-    await B.locator('.up-aud button', { hasText: 'Все в' }).click(); await B.locator('.soc-cmo .uo-sw').click(); await B.locator('.soc-cmo .uo-sw').click();
+    ok((await B.locator('.up-go').innerText()) === 'Рассказать миру', 'a new post is for the world first'); await B.locator('.soc-cmo .uo-sw').click(); await B.locator('.soc-cmo .uo-sw').click();
     await B.locator('.up-go').click();
-    await until(async () => (await B.locator('.up-sent').innerText()).includes('опубликован для всех'), 'a post for everyone after the check');
+    await until(async () => (await B.locator('.up-sent').innerText()).includes('видит весь мир'), 'a post for everyone after the check');
     await C.reload(); await wait(1500); await toFeed(C);
     const pc = up(C, 'Альмере'); await pc.waitFor();
     await pc.locator('.soc-talk').click(); await C.locator('.soc-in textarea').fill('пиши t.me/xx_bot'); await C.locator('.soc-in-r button').click();
@@ -212,8 +218,8 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     await until(async () => await C.locator('.soc-wait').count() === 0, 'and is shown after his check');
     await C.goBack(); await wait(400);
     ok((await pc.locator('.soc-talk').innerText()).trim() === '1', 'the number of comments in the feed');
-    await pc.locator('.soc-share').click(); await C.locator('.soc-to', { hasText: 'В мою ленту' }).click(); await C.locator('.soc-words').fill('Братья, смотрите'); await C.locator('.soc-go').click();
-    await until(async () => await C.locator('.cf-feed .soc-shared', { hasText: 'Альмере' }).count() === 1, '«В мою ленту»: my post with the card');
+    await pc.locator('.soc-share').click(); await C.locator('.soc-words').fill('Братья, смотрите'); await C.locator('.soc-go').click();
+    await until(async () => await C.locator('.cf-feed .soc-shared', { hasText: 'Альмере' }).count() === 1, 'told to the world: my post with the card');
     await C.locator('.cf-feed .soc-shared').click(); await until(async () => await C.locator('.soc-view .up-card', { hasText: 'Альмере' }).count() === 1, 'the card opens the original');
     await C.goBack(); await wait(400);
 

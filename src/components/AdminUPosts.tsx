@@ -33,8 +33,8 @@ export function UPostDecision({ x, reload }: { x: UPostAdmin; reload: () => void
         <span className="upa-by"><i style={{ background: x.color || '#2f7f7a' }}>{(x.by || '?').charAt(0).toUpperCase()}</i><b>{x.by || 'Участник'}</b><small>{x.n > 1 ? `постов: ${x.n}` : 'первый пост'}</small></span>
         <span className="kt-tm">{ago(x.at)}</span>
       </div>
-      <p className="upa-what">{review ? `Хочет показать всем в Living Muslim${who}. Его круги уже видят.` : `Жалоб: ${x.reports}${x.hidden ? ', пост скрыт до твоего решения' : ''}.`}</p>
-      <div className="kt-prev"><p>{x.body}</p>{x.photo && <Pic id={x.id} />}
+      <p className="upa-what">{review ? `Хочет показать всему миру${who}. Его круги уже видят.` : `Жалоб: ${x.reports}${x.hidden ? ', пост скрыт до твоего решения' : ''}.`}</p>
+      <div className="kt-prev">{x.t && <p><b>Статья: {x.t}</b></p>}<p>{x.body}</p>{x.photo && <Pic id={x.id} />}
         <PostExtras p={{ id: x.id, files: x.files, link: x.link, sh: x.sh as PostShare | null } as UPost} onChange={() => {}} />
         {x.poll && <p>Опрос: {x.poll.join(' · ')}</p>}</div>
       {x.ai ? <p className={`upa-ai ${/^ок\b|^чисто|^всё в порядке/i.test(x.ai) ? 'ok' : ''}`}>{x.ai}</p> : <p className="upa-ai wait">ИИ ещё смотрит пост…</p>}

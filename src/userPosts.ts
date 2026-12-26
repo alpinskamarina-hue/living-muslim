@@ -1,5 +1,5 @@
 // Posts from every person in «Круг» → «Лента» (06.12.2026, supabase/user-posts.sql).
-// «Мои круги»: the chosen circles see it at once. «Все в Living Muslim»: the owner decides in «Штаб» → «Решить».
+// «Мои круги»: the chosen circles see it at once. «Всему миру»: Мухтасиб reads it first, a doubt goes to the owner («Штаб» → «Решить»).
 // Hidden until the SQL is run (the probe lm_upost_feed answers 404 before that).
 import { useCallback, useEffect, useState } from 'react';
 import { cloudMe, cloudRpc, cloudRpcProg, isCloud, serverHas } from './cloud';
@@ -17,8 +17,11 @@ export interface UPost {
   in: { code: string; title: string }[]; circles: string[] | null; rx: RxMap; my: string | null;
   // supabase/post-social.sql: comments (how many, allowed), the first two who liked my post, attachments
   cmn?: number; cm?: boolean; lk?: string[] | null; files?: PostFile[]; link?: PostLink | null; poll?: PostPoll | null; sh?: PostShare | null;
+  // supabase/world-share.sql: my word and my heart apart, the title of an article (body = only its beginning while cut), the author's
+  // country, how many more shared the same; only for the author: who saw, who answered, how many gave a heart or a word
+  w?: string | null; hm?: boolean; t?: string | null; art?: boolean; cut?: boolean; len?: number; cc?: string | null; shn?: number | null; views?: number | null; ans?: number | null; rn?: number | null;
 }
-export interface UPostAdmin { id: number; uid: string; body: string; photo: boolean; status: UPost['status']; aud: UPost['aud']; who: UPost['who']; ai: string | null; reports: number; hidden: boolean; at: string; by: string; color: string | null; n: number; files?: PostFile[]; link?: PostLink | null; poll?: string[] | null; sh?: { k: string; u?: string; h?: string; id?: number } | null }
+export interface UPostAdmin { id: number; uid: string; body: string; photo: boolean; status: UPost['status']; aud: UPost['aud']; who: UPost['who']; ai: string | null; reports: number; hidden: boolean; at: string; by: string; color: string | null; n: number; t?: string | null; files?: PostFile[]; link?: PostLink | null; poll?: string[] | null; sh?: { k: string; u?: string; h?: string; id?: number } | null }
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';

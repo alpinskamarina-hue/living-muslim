@@ -1,10 +1,11 @@
-// «Новый пост» with attachments (24.12.2026, Ильгиз; supabase/post-social.sql): up to 10 photos, a video up to a minute,
-// a voice message up to 3 minutes, documents, a link with a picture, a poll. Files go up on «Опубликовать», one by one
+// «Новый пост» (24.12.2026, Ильгиз; supabase/post-social.sql). 26.12: «Всему миру» first and already chosen, and the second kind,
+// «Статья» — a title, a cover and up to 10 000 letters (supabase/world-share.sql). A post carries up to 10 photos, a video up to a minute,
+// a voice message up to 3 minutes, documents, a link with a picture, a poll. Files go up on sending, one by one
 // (a video as soon as it is chosen, src/media.ts);
 // what is already up is not sent again when the connection breaks.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ic } from './LIcon';
-import { _t } from '../i18n';
+import { _t, _tj, LANG } from '../i18n';
 import { NickLine } from './NickTake';
 import { mb, ProgBar } from './Prog';
 import { cloudMe, ensureMe, isDm, myCircles, signupName } from '../cloud';
@@ -17,9 +18,14 @@ import { fileUp, linkCard, upostNew, type FileKind, type PostLink } from '../soc
 import { useLayer } from '../layer';
 import { useRecorder } from './CircleChat';
 import { ERR, MIXED_OK } from './UserPosts';
+import { AudRow, audLabel, colorOf, useCircleSubs, WorldRow } from './Audience';
+import { ART_MAX, ART_MIN, ccName, myCc, useWorldReady } from '../world';
 import { clock, LinkCard, VoiceLine } from './PostFiles';
 
 const MAX = 5 * 1024 * 1024;
+/** An unfinished article stays on this phone: a long text must not be lost with a closed screen. */
+const DRAFT = 'lm.artDraft';
+const draft = (): { t: string; b: string } => { try { const d = JSON.parse(localStorage.getItem(DRAFT) || '{}'); return { t: String(d.t || ''), b: String(d.b || '') }; } catch { return { t: '', b: '' }; } };
 const DOCS: Record<string, string> = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
 interface Att { key: number; kind: FileKind; blob: Blob; name: string; url: string; sec?: number; bars?: number[]; w?: number; h?: number; thumb?: string; /** already on the server */ id?: number }
 let keys = 0;
@@ -29,10 +35,12 @@ const POST_ERR: Record<string, string> = {
   size: _t("Файл больше 5 МБ. Отправь ссылку на него"),
   poll: _t("Для опроса напиши вопрос в тексте поста и хотя бы 2 ответа."),
   share: _t("Этот пост нельзя переслать дальше."),
-  slow: _t("Сервер не успел принять файл. Нажми «Опубликовать» ещё раз, отправка продолжится с того же места."),
+  article: _t("Статье нужны заголовок и хотя бы пара предложений."),
+  slow: _t("Сервер не успел принять файл. Нажми кнопку ещё раз, отправка продолжится с того же места."),
   muted: _t("Сейчас ты не можешь писать посты."),
 };
 
+const nf = (n: number) => n.toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU');
 const sizeOfPic = (url: string) => new Promise<{ w: number; h: number }>((res) => { const i = new Image(); i.onload = () => res({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => res({ w: 0, h: 0 }); i.src = url; });
 /** A still of the video and its length: the feed shows it before the video is loaded. */
 function still(url: string): Promise<{ thumb?: string; sec?: number }> {
@@ -59,12 +67,22 @@ function still(url: string): Promise<{ thumb?: string; sec?: number }> {
 export function PostCompose({ photoFirst, sister, onClose, onDone }: { photoFirst: boolean; sister: boolean; onClose: () => void; onDone: (status: string, id: number) => void }) {
   useLayer(true, onClose);
   const circles = myCircles().filter((c) => !isDm(c.code));
-  const [body, setBody] = useState('');
+  const arts = useWorldReady();
+  const [kind, setKind] = useState<'post' | 'art'>('post');
+  const art = kind === 'art';
+  const [post, setPost] = useState('');
+  const [text, setText] = useState(() => draft().b);
+  const [title, setTitle] = useState(() => draft().t);
+  const body = art ? text : post;
+  const setBody = art ? setText : setPost;
+  useEffect(() => { try { if (title || text) localStorage.setItem(DRAFT, JSON.stringify({ t: title, b: text })); else localStorage.removeItem(DRAFT); } catch { /* */ } }, [title, text]);
+  const cc = useMemo(() => ccName(myCc()), []);
+  const subOf = useCircleSubs(circles.map((c) => c.code));
   const [atts, setAtts] = useState<Att[]>([]);
   const [link, setLink] = useState<{ on: boolean; u: string; busy?: boolean; card?: PostLink; pic?: Att }>({ on: false, u: '' });
   const [poll, setPoll] = useState<string[] | null>(null);
   const [cm, setCm] = useState(true);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(true); // the world comes first (26.12)
   const [pick, setPick] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState<{ f: number; t: string } | null>(null);
@@ -134,14 +152,17 @@ export function PostCompose({ photoFirst, sister, onClose, onDone }: { photoFirs
   };
 
   // a sister's face or voice goes only to sisters' and family circles unless she ticks another herself
-  const own = atts.some((a) => a.kind === 'photo' || a.kind === 'video' || a.kind === 'voice');
+  const own = (art ? atts.filter((a) => a.kind === 'photo').slice(0, 1) : atts).some((a) => a.kind === 'photo' || a.kind === 'video' || a.kind === 'voice');
   const okFor = (code: string) => !(sister && own) || MIXED_OK.has(circles.find((c) => c.code === code)?.kind ?? '');
-  const on = (code: string) => pick[code] ?? okFor(code);
+  const on = (code: string) => pick[code] ?? false;
+  // the world taken off: with a single circle there is nothing to choose
+  const flipWorld = () => { const v = !all; setAll(v); const free = circles.filter((c) => okFor(c.code)); if (!v && free.length === 1 && pick[free[0].code] === undefined) setPick({ ...pick, [free[0].code]: true }); };
   const chosen = circles.filter((c) => on(c.code)).map((c) => c.code);
   const answers = (poll ?? []).map((x) => x.trim()).filter(Boolean);
-  const files = [...of('photo'), ...of('video'), ...of('voice'), ...of('doc'), ...(link.card && link.pic ? [link.pic] : [])];
+  // an article carries only its cover; what was added to the post waits there
+  const files = art ? of('photo').slice(0, 1) : [...of('photo'), ...of('video'), ...of('voice'), ...of('doc'), ...(link.card && link.pic ? [link.pic] : [])];
   const has = body.trim().length >= 2 || files.length > 0 || Boolean(link.card);
-  const ready = (poll ? body.trim().length >= 2 && answers.length >= 2 : has) && (chosen.length > 0 || all) && prep == null && !recorder.rec;
+  const ready = (art ? title.trim().length >= 2 && body.trim().length >= ART_MIN : poll ? body.trim().length >= 2 && answers.length >= 2 : has) && (chosen.length > 0 || all) && prep == null && !recorder.rec;
 
   const send = async () => {
     if (busy) return;
@@ -160,9 +181,9 @@ export function PostCompose({ photoFirst, sister, onClose, onDone }: { photoFirs
       gone += a.blob.size;
       ids.push(a.id);
     }
-    const r = await upostNew(body.trim(), chosen, all, ids, { link: link.card ?? undefined, poll: poll ? answers : undefined, ...(cm ? {} : { cm: false as const }) });
+    const r = await upostNew(body.trim(), chosen, all, ids, { ...(art ? { art: true as const, t: title.trim() } : { link: link.card ?? undefined, poll: poll ? answers : undefined }), ...(cm ? {} : { cm: false as const }), cc: all ? myCc() || undefined : undefined });
     setBusy(false); setUp(null);
-    if (r.r === 'ok') { onDone(r.status || 'live', r.id ?? 0); history.back(); return; }
+    if (r.r === 'ok') { if (art) { setTitle(''); setText(''); try { localStorage.removeItem(DRAFT); } catch { /* */ } } onDone(r.status || 'live', r.id ?? 0); history.back(); return; }
     if (r.r === 'file') files.forEach((a) => { a.id = undefined; }); // the server let them go: send them again
     setMsg(POST_ERR[r.r] ?? ERR[r.r] ?? _t("Не получилось. Проверь интернет и попробуй ещё раз."));
   };
@@ -176,14 +197,25 @@ export function PostCompose({ photoFirst, sister, onClose, onDone }: { photoFirs
     <div className="up-new" role="dialog" aria-label={_t("Новый пост")}>
       <div className="up-hd">
         <button type="button" aria-label={_t("Закрыть")} onClick={() => history.back()}><Ic e="✕" /></button>
-        <b>{_t("Новый пост")}</b>
-        <button type="button" className="up-go" disabled={!ready || busy} onClick={() => void send()}>{busy ? _t("Отправляю…") : _t("Опубликовать")}</button>
+        <b>{art ? _t("Новая статья") : _t("Новый пост")}</b>
       </div>
       {up && <ProgBar frac={up.f} left={up.t} cls="up-pg" />}
       <div className="up-body soc-new">
-        <textarea className="up-ta" rows={5} maxLength={1000} value={body} autoFocus={!photoFirst} onChange={(e) => setBody(e.target.value)}
-          placeholder={poll ? _t("Напиши вопрос для опроса") : _t("Поделись: что получилось, что ищешь, совет, радость…")} />
-        <span className="up-count">{body.length} / 1000</span>
+        {arts && (
+          <div className="up-kind" role="tablist">
+            <button type="button" role="tab" aria-selected={!art} disabled={busy} onClick={() => setKind('post')}>{_t("Пост")}</button>
+            <button type="button" role="tab" aria-selected={art} disabled={busy} onClick={() => setKind('art')}>{_t("Статья")}</button>
+          </div>
+        )}
+        {art && <>
+          {photos[0] ? <span className="up-cover"><img src={photos[0].url} alt="" />{x(_t("Убрать обложку"), () => drop(photos[0].key))}</span>
+            : <button type="button" className="up-cover add" disabled={busy} onClick={() => photoIn.current?.click()}><Ic e="gallery" />{_t("Добавить обложку")}</button>}
+          <input className="up-title" value={title} maxLength={160} placeholder={_t("Заголовок")} aria-label={_t("Заголовок")} onChange={(e) => setTitle(e.target.value)} />
+        </>}
+        <textarea key={kind} className={`up-ta${art ? ' art' : ''}`} rows={art ? 10 : 5} maxLength={art ? ART_MAX : 1000} value={body} autoFocus={!photoFirst && !art} onChange={(e) => setBody(e.target.value)}
+          placeholder={art ? _t("Расскажи свою историю, опыт или чему научился…") : poll ? _t("Напиши вопрос для опроса") : _t("Поделись: что получилось, что ищешь, совет, радость…")} />
+        <span className="up-count">{nf(body.length)} / {nf(art ? ART_MAX : 1000)}</span>
+        {!art && <>
         {photos.length > 0 && (
           <div className="soc-thumbs">
             {photos.map((a) => <span key={a.key}><img src={a.url} alt="" />{x(_t("Убрать фото"), () => drop(a.key))}</span>)}
@@ -220,33 +252,29 @@ export function PostCompose({ photoFirst, sister, onClose, onDone }: { photoFirs
           {tile('link', _t("Ссылка"), _t("с картинкой"), () => setLink({ on: true, u: '' }), link.on)}
           {tile('poll', _t("Опрос"), _t("до 6 ответов"), () => setPoll(['', '']), Boolean(poll))}
         </div>
+        </>}
         <input ref={photoIn} id="up-file" type="file" accept="image/*" multiple hidden onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; void addPhotos(fs.filter((f) => !isVideo(f))); }} />
         <input ref={videoIn} id="up-video" type="file" accept="video/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void addVideo(f); }} />
         <input ref={docIn} id="up-doc" type="file" accept=".pdf,.doc,.docx" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) addDoc(f); }} />
         <NickLine where="post" />
         <p className="up-lbl">{_t("Кому показать")}</p>
-        <div className="up-aud">
-          <button type="button" aria-pressed={!all} onClick={() => setAll(false)}><i /><span><b>{_t("Мои круги")}</b><small>{_t("видят сразу")}</small></span></button>
-          <button type="button" aria-pressed={all} onClick={() => setAll(true)}><i /><span><b>{_t("Все в Living Muslim")}</b><small>{_t("твои круги видят сразу, остальные после проверки Мухтасибом, обычно до минуты")}</small></span></button>
-        </div>
+        <WorldRow on={all} sub={cc ? _tj("все страны, после быстрой проверки · под именем: {0}", cc) : _t("все страны, после быстрой проверки")} onFlip={flipWorld} />
         {circles.length > 0 && (
-          <div className="up-cks">
-            {circles.map((c) => (
-              <label key={c.code} className="st-ck">
-                <input type="checkbox" checked={on(c.code)} onChange={(e) => setPick({ ...pick, [c.code]: e.target.checked })} />
-                <span>{c.title}</span>
-                {!okFor(c.code) && <small className="st-lock">{_t("фото, видео и голос сестёр сюда не идут сами")}</small>}
-              </label>
-            ))}
+          <div className="soc-tos">
+            <p className="up-lbl">{all ? _t("И в мои круги тоже") : _t("Мои круги")}</p>
+            {circles.map((c) => <AudRow key={c.code} on={on(c.code)} name={c.title} color={colorOf(c.code)} sub={okFor(c.code) ? subOf(c.code) : _t("здесь есть братья, фото и голос увидят и они")} onFlip={() => setPick({ ...pick, [c.code]: !on(c.code) })} />)}
           </div>
         )}
-        {!circles.length && !all && <p className="up-hint">{_t("У тебя пока нет своих кругов. Выбери «Все в Living Muslim» или вступи в круг.")}</p>}
-        {sister && own && all && <p className="up-hint">{_t("Пост сестры с фото, видео или голосом для всех увидят только сёстры.")}</p>}
+        {!circles.length && !all && <p className="up-hint">{_t("У тебя пока нет своих кругов. Выбери «Всему миру» или вступи в круг.")}</p>}
+        {sister && own && all && <p className="up-hint">{_t("Пост сестры с фото, видео или голосом увидят сёстры всего мира, братья не увидят.")}</p>}
         <div className="ps-opt soc-cmo"><span><b>{_t("Комментарии")}</b><small>{_t("можно выключить для этого поста")}</small></span>
           <button type="button" className={`uo-sw${cm ? ' on' : ''}`} aria-pressed={cm} aria-label={_t("Комментарии")} onClick={() => setCm(!cm)}><i /></button></div>
         <p className="up-hint">{_t("До 3 постов в день. Без рекламы и фетв. В тексте постов для всех без ссылок и ников, ссылку добавь кнопкой «Ссылка».")}</p>
       </div>
-      {msg && <p className="uo-msg soc-err" role="status">{msg}</p>}
+      <div className="up-ft">
+        {msg && <p className="uo-msg soc-err" role="status">{msg}</p>}
+        <button type="button" className="pri-btn up-go" disabled={!ready || busy} onClick={() => void send()}>{busy ? _t("Отправляю…") : audLabel(all, circles.filter((c) => on(c.code)).map((c) => c.title))}</button>
+      </div>
     </div>
   );
 }

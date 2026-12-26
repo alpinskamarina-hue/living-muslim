@@ -3,7 +3,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { Client } = require('pg');
 const { chromium } = require('playwright');
 const ROOT = process.env.LM_DIST || '/home/claude/habits/dist';
-const db = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: 'lmtest' });
+const db = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: process.env.LM_DB || 'lmtest' });
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = (c) => `h.${b64(c)}.s`;
 const uidOf = (email) => { const h = crypto.createHash('md5').update(email).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`; };

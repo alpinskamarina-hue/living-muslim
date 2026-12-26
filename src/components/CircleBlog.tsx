@@ -8,6 +8,7 @@ import { type BlogItem, type BlogApi } from '../blogFeed';
 import { blogShareItem, openShare, useBlogSoc } from '../social';
 import { useLayer } from '../layer';
 import { SocRow } from './SocRow';
+import { alsoShared } from './PostFiles';
 import { useNear } from '../near';
 
 export const NAME = LANG === 'en' ? 'Living Muslim Blog' : 'Living Muslim Блог';
@@ -67,7 +68,8 @@ export function BlogCard({ a, onRead, soc }: { a: BlogItem; onRead: (r: Reading)
         <span className="cb-s">{a.s}</span>
       </button>
       <button type="button" className="ps-link cb-go" onClick={() => onRead({ a })}><span>{_t("Читать статью")}</span><span>›</span></button>
-      {soc.on ? <SocRow rx={s.rx} my={s.my} cmn={s.cmn} onReact={(e) => void soc.react(a.u, e)} onTalk={() => onRead({ a, talk: true })} onShare={() => share(a)} />
+      {(s.shn ?? 0) > 0 && <p className="soc-also">{alsoShared('b', s.shn!)}</p>}
+      {soc.on ? <SocRow s={s} kind="article" cmn={s.cmn} onReact={(e) => soc.react(a.u, e)} onTalk={() => onRead({ a, talk: true })} onShare={() => share(a)} />
         : <div className="ps-rx">
           <button type="button" onClick={() => onRead({ a, talk: true })}>{_t("Обсудить")}</button>
           <button type="button" onClick={() => share(a)}>{_t("Поделиться")}</button>
