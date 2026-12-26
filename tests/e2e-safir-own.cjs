@@ -69,7 +69,7 @@ const VID = '/tmp/own-test.webm'; // Chromium of the tests has no H.264
     const open = async (t) => { await pg.goto(`${BASE}/hq`); await pg.locator('.hqx-tabs button', { hasText: 'Соцсети' }).click(); await pg.locator('.sf-room').waitFor(); await wait(700); await pg.locator('.sf-room > .hk-tabs button', { hasText: t }).click(); await wait(500); };
     const wide = async (n) => { const o = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, `${n}: nothing is wider than the phone (${o})`); };
     const shot = async (n, full) => { await pg.screenshot({ path: `${OUT}${n}.png`, fullPage: Boolean(full) }); };
-    const own = pg.locator('.own').first();
+    const own = pg.locator('.sfo').first();
     const btn = (t) => own.locator('button', { hasText: t }).first();
 
     // ----- an own post -----

@@ -238,7 +238,7 @@ ${week.length ? `Already planned around this day:\n${week.map((x: SfItem) => `- 
       {sw}
       <div className="snp-cols">
         <div className="snp-left">
-          <div className="own"><WhereBar on={nets} open={pick} toggle={() => setPick(!pick)} note={!pick && out.length ? `${out.map((p) => NET[p]).join(', ')}: ${kind === 'ig' ? 'карусель туда не встаёт' : 'нужен ролик'}` : ''} />
+          <div className="sfo"><WhereBar on={nets} open={pick} toggle={() => setPick(!pick)} note={!pick && out.length ? `${out.map((p) => NET[p]).join(', ')}: ${kind === 'ig' ? 'карусель туда не встаёт' : 'нужен ролик'}` : ''} />
             {pick && <Tiles nets={(['tg', 'ig', 'fb', 'th', 'yt'] as SfPlat[]).filter((p) => sfConn(s, p))} on={to} no={() => ''} toggle={(p) => { const v = to.includes(p) ? to.filter((z) => z !== p) : [...to, p]; if (v.length) choose(v); }} />}</div>
           <p className="tiny">Что это</p>
           <div className="kt-chips">{kinds.map(([k, t]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}>{t}</button>)}</div>
