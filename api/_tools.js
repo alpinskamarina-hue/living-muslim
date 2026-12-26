@@ -211,7 +211,7 @@ export const TOOLS = [
   },
   {
     name: 'change_setting',
-    description: 'Change app settings: theme (prayer = dark from Maghrib to Fajr), text size, how many Islamic phrases (normal, calm, phrases only), brother/sister form, name in the app, madhab for Asr, a minutes correction to one prayer time to match the local mosque, or the app's notifications: how often (every prayer, once a day, only Fridays) and about what («не пиши мне о курсах» → notify_about new_courses, notify_on false; «пиши реже» → once_a_day; «не пиши вообще» → open the screen reminders). Language, city and switching notifications on or off for the phone the person does in Профиль (open the screen).',
+    description: 'Change app settings: theme (prayer = dark from Maghrib to Fajr), text size, how many Islamic phrases (normal, calm, phrases only), brother/sister form, name in the app, madhab for Asr, a minutes correction to one prayer time to match the local mosque, or the app notifications: how often (every prayer, once a day, only Fridays) and about what («не пиши мне о курсах» → notify_about new_courses, notify_on false; «пиши реже» → once_a_day; «не пиши вообще» → open the screen reminders). Language, city and switching notifications on or off for the phone the person does in Профиль (open the screen).',
     input_schema: { type: 'object', properties: {
       theme: { type: 'string', enum: ['prayer', 'auto', 'light', 'dark'] }, text_size: { type: 'string', enum: ['normal', 'large', 'larger'] },
       words: { type: 'string', enum: ['normal', 'calm', 'phrases'] }, me: { type: 'string', enum: ['brother', 'sister'] }, name: { type: 'string' },
