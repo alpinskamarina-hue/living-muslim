@@ -97,12 +97,16 @@ export default async function handler(req, res) {
     p_country: str(req.headers['x-vercel-ip-country'], 2), p_city: city.slice(0, 60),
     p_device: str(b.device, 10), p_lang: str(b.lang, 5),
   };
+  // «Сейчас в приложении» (supabase/online.sql): this page is on screen now. Only people, so nothing with a reason.
+  const online = () => (b.on && !why ? rpc('lm_online_ping', { p: { vid: args.p_vid, app: !!b.app, sec: str(b.sec, 48), country: args.p_country } }) : null);
   const rpc = (fn, body) => fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   try {
+    if (b.now) { await online(); return res.status(204).end(); }
     const r = await rpc('lm_hit3', { p: { vid: args.p_vid, page: args.p_page, ref: args.p_ref, utm: args.p_utm, country: args.p_country, city: args.p_city,
       device: args.p_device, lang: args.p_lang, host, why, act: !!b.act, up: !!b.up, tzc: tzCountry(b.tz) } });
     // Before visits-live.sql is run the new function is missing: count the old way (it knows no «touched after all»).
     if (r.status === 404 && !b.up) await rpc('lm_hit2', { ...args, p_host: host, p_why: why });
+    await online();
   } catch { /* counting must never break the page */ }
   res.status(204).end();
 }

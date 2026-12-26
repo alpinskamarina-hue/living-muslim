@@ -9880,6 +9880,12 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .hqx-st-hero { background: #0f5132; color: #fff; border-radius: 16px; padding: 11px 14px; display: flex; flex-direction: column; gap: 2px; }
 .hqx-st-hero > span { font-size: 13px; font-weight: 700; } .hqx-st-hero > b { font-size: 36px; font-weight: 800; line-height: 1.1; } .hqx-st-hero > small { font-size: 12px; opacity: .88; }
 .hqx-st-hero .hqx-st-d { color: #fff; }
+/* «Сейчас в приложении» (HqNow.tsx) */
+.hqx-st-now { background: #13294b; color: #fff; border: 0; border-radius: 16px; padding: 11px 14px; display: flex; flex-direction: column; gap: 2px; font: inherit; text-align: left; position: relative; width: 100%; }
+button.hqx-st-now { cursor: pointer; } button.hqx-st-now::after { content: '›'; position: absolute; right: 14px; top: 6px; font-size: 22px; color: #ecd58d; }
+.hqx-st-now > span { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 10px; } .hqx-st-now > b { font-size: 40px; font-weight: 800; line-height: 1.1; } .hqx-st-now > small { font-size: 12px; opacity: .88; }
+.hqx-st-dot { width: 10px; height: 10px; margin-left: 4px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 4px rgba(74, 222, 128, .25); } .hqx-st-dot.off { background: #9aa7bb; box-shadow: none; }
+.hqx-st-ends { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-2); }
 button.hqx-st-tile { font: inherit; color: inherit; text-align: left; cursor: pointer; position: relative; }
 button.hqx-st-tile::after { content: '›'; position: absolute; right: 11px; top: 4px; font-size: 20px; color: #8a6a1f; }
 .hqx-st-chart > div.st { flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 1px; }

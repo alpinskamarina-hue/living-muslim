@@ -16,12 +16,26 @@
     var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
     // TOUCH: only a person does it (a robot's window.scrollTo gives «scroll» alone). A touch after the visit was sent
     // goes as a second short message («up»), so the reports can tell people from pages that were only opened.
+    // «Сейчас в приложении» (supabase/online.sql): while the page is on screen, a sign once a minute with the section opened
+    // last. Not from the Штаб, not from a robot or the owner's phone; on the site only after a touch; stops after 30 minutes
+    // without a touch, so a forgotten screen is not a person.
+    var hq = /^\/hq(\/|$)/.test(location.pathname), app = page === 'app' || /\/app\/?$/.test(location.pathname);
+    var seen = Date.now(), pinged = 0;
+    var here = function () { return !hq && (app || touched) && document.visibilityState === 'visible' && Date.now() - seen < 18e5; };
+    var sec = function () { return page === 'app' ? String(window.__lmSec || '').slice(0, 48) : page; };
     var sent = false, touched = false, timer = null, TOUCH = ['pointerdown', 'keydown', 'touchstart', 'wheel'];
     var post = function (up) {
       var body = JSON.stringify({ vid: vid, page: page, ref: ref, utm: utm, device: device, lang: (navigator.language || '').slice(0, 2), tz: tz.slice(0, 40),
-        act: touched ? 1 : 0, up: up ? 1 : 0, wd: navigator.webdriver === true ? 1 : 0, me: ls.getItem('lm.notrack') === '1' ? 1 : 0 });
+        act: touched ? 1 : 0, up: up ? 1 : 0, wd: navigator.webdriver === true ? 1 : 0, me: ls.getItem('lm.notrack') === '1' ? 1 : 0,
+        on: here() ? 1 : 0, app: app ? 1 : 0, sec: sec() });
+      if (here()) pinged = Date.now();
       if (navigator.sendBeacon) navigator.sendBeacon('/api/hit', new Blob([body], { type: 'application/json' }));
       else fetch('/api/hit', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
+    };
+    var ping = function () {
+      if (!sent || !here() || navigator.webdriver === true || ls.getItem('lm.notrack') === '1') return;
+      pinged = Date.now();
+      fetch('/api/hit', { method: 'POST', body: JSON.stringify({ now: 1, on: 1, vid: vid, app: app ? 1 : 0, sec: sec() }), headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(function () {});
     };
     var send = function () {
       if (sent) return;
@@ -44,5 +58,8 @@
     window.addEventListener('scroll', scrolled, { capture: true, passive: true });
     document.addEventListener('visibilitychange', vis);
     arm();
+    TOUCH.forEach(function (n) { window.addEventListener(n, function () { seen = Date.now(); }, { capture: true, passive: true }); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { seen = Date.now(); if (Date.now() - pinged > 30000) ping(); } });
+    setInterval(ping, 60000);
   } catch (e) {}
 })();
