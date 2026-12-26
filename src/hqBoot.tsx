@@ -10,6 +10,11 @@ document.body.classList.add('hqx-on', 'lm-owner');
 const robots = document.createElement('meta');
 robots.name = 'robots'; robots.content = 'noindex, nofollow';
 document.head.appendChild(robots);
+// «Штаб» installs as its own app (26.12.2026): own name, navy icon, opens at /hq.
+document.querySelector('link[rel="manifest"]')?.setAttribute('href', '/hq.webmanifest');
+document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', '/hq-icon-180.png');
+document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', 'Штаб');
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (window as any).lmHqInstall = e; window.dispatchEvent(new Event('lm:hqinstall')); });
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HqApp />

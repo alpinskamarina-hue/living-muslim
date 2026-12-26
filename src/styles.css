@@ -9598,6 +9598,7 @@ body.hqx-on { background: #e9e4d6; }
 .hqx-logo { width: 64px; height: 64px; border-radius: 18px; background: #13294b; color: #f1d896; font-size: 30px; display: grid; place-items: center; margin: 0 auto; }
 .hqx-step { font-weight: 700; margin: 6px 0 0; }
 .hqx-code { font: 800 28px var(--f-body); letter-spacing: 10px; text-align: center; padding: 10px; border: 1.5px solid #13294b; border-radius: 12px; background: var(--surface); color: #13294b; width: 100%; }
+.hqx-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
 .hqx-err { color: var(--danger); font-size: 13px; margin: 0; }
 .hqx-note { background: var(--gold-soft); border-radius: 12px; padding: 9px 11px; font-size: 13px; margin: 0; text-align: left; }
 .hqx-fine { margin-top: 10px; }
