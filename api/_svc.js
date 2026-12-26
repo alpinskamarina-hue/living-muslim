@@ -11,7 +11,7 @@ import { appShell, crescent, loadFonts } from './_halal.js';
 import { arLines } from './_ar.js';
 import { BUILTIN_INFO } from './_builtin-courses.js';
 import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf } from '../src/cities.js';
-import { bingOpen } from '../src/bingOpen.js';
+import { bingOpen, amsDay, openCount, BING_ORDER, BING_START, PER_DAY } from '../src/bingOpen.js';
 import { RM_PATH, RM_YEAR, fastLen, rmDatesText, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
 import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
 import * as NZ from '../src/namaz.js';
@@ -649,6 +649,20 @@ const SHORT = {
 const shortOf = (lang, s) => SHORT[lang][s] || 'Living Muslim';
 
 /** GET ?svc=man&s=…: a web app manifest of one service (its own id, name and start address). */
+/** 26.12.2026 (src/bingOpen.js): /sitemap-bing.xml — the generated cities already open for Bing, growing by 40 a day.
+ * Sent only in Bing Webmaster Tools; not in robots.txt and not in Search Console (Google keeps noindex on them). */
+export function bingSitemap(req, res) {
+  const day = amsDay();
+  const n = openCount(day);
+  const urls = BING_ORDER.slice(0, n).flatMap((slug, i) => {
+    const from = new Date(Date.parse(`${BING_START}T12:00:00Z`) + Math.floor(i / PER_DAY) * 864e5).toISOString().slice(0, 10);
+    return ['prayer', 'qibla', 'ramadan-2027'].flatMap((k) => ['', '/en'].map((l) => `<url><loc>https://living-muslim.app${l}/${k}/${slug}</loc><lastmod>${from}</lastmod></url>`));
+  });
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=3600');
+  return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
+}
+
 export function svcManifest(req, res) {
   const lang = req.query.en ? 'en' : 'ru';
   const s = String(req.query.s || '');
