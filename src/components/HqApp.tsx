@@ -265,8 +265,12 @@ function MemberPage({ m, back, reload }: { m: Member; back: () => void; reload: 
 
 function People() {
   const [list, setList] = useState<Member[] | null>(null);
-  const [open, setOpen] = useState('');
+  // the open room survives a reload: the page reloads itself once after an update, and the push link is already used up by then
+  const [open, setOpenS] = useState(() => { try { return sessionStorage.getItem('lm.hqRoom') || ''; } catch { return ''; } });
+  const setOpen = (e: string) => { setOpenS(e); try { if (e) sessionStorage.setItem('lm.hqRoom', e); else sessionStorage.removeItem('lm.hqRoom'); } catch { /* */ } };
   const [ib, setIb] = useState<DeskInbox | null>(null);
+  // leaving «Команда» forgets it (a reload does not run this)
+  useEffect(() => () => { try { sessionStorage.removeItem('lm.hqRoom'); } catch { /* */ } }, []);
   // a push about a message: /hq?v=people&chat=1 opens the room where something waits
   useEffect(() => {
     void deskInbox().then((x) => {
@@ -274,7 +278,8 @@ function People() {
       const u = new URL(location.href);
       if (!x || !u.searchParams.get('chat')) return;
       u.searchParams.delete('chat'); history.replaceState(null, '', u.toString());
-      setOpen(Object.keys(x.unread)[0] || x.asks[0]?.member || '');
+      const who = Object.keys(x.unread)[0] || x.asks[0]?.member;
+      if (who) setOpen(who);
     }).catch(() => {});
   }, [open === '']); // eslint-disable-line react-hooks/exhaustive-deps
   const [edit, setEdit] = useState<Member | null | 'new'>(null);
