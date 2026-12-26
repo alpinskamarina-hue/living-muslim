@@ -18,6 +18,7 @@ import { useDmReady, dmCan, openDm, dmWhy, type DmMode } from '../dm';
 import { dayKey } from '../dates';
 import { foundersReady, founderOf, type Tier } from '../founders';
 import { FounderBadge } from './FounderBadge';
+import { FirstBadge } from './Rewards';
 import { tierName } from './Founders';
 import { sadaqaReady, supporterOf } from '../sadaqa';
 import { SupporterTag } from './SadaqaPay';
@@ -148,6 +149,7 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
         <Ava pick={p.avatar} color={p.color} photo={p.photo} name={p.name} size={88} />
         <b>{p.name || _t("Участник")}</b>
         <small>{[p.nick && `@${p.nick}`, p.city, sinceLine(p.since)].filter(Boolean).join(' · ')}</small>
+        <FirstBadge uid={p.uid} />
         {p.bio && <p className="pp-bio">{p.bio}</p>}
         {supporter && !founder && <div className="pp-tags"><SupporterTag /></div>}
         {founder && <div className="pp-founder"><FounderBadge tier={founder} size={64} open title={tierName(founder)} /><div className="pp-tags"><span className={`pp-tag t-founder t-${founder}`}><FounderBadge tier={founder} size={14} /> {_t("Основатель Living Muslim")} · {tierName(founder)}</span></div></div>}

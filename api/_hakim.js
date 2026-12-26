@@ -98,7 +98,7 @@ export const SQL_FNS = {
   chat: 'lm_chat_reports', 'circle-ai': 'lm_chat_ai_sent_mark', 'circle-kick': 'lm_kicked', 'course-reviews': 'lm_course_review_hide',
   courses: 'lm_course_delete', dm: 'lm_admin_dm_report', 'dm-calls': 'lm_call_push', 'calls-open': 'lm_call_can', 'circle-calls': 'lm_room_push', 'call-history': 'lm_calls_hide', 'food-photo': 'lm_photo_give', 'founders-badges': 'lm_founder_tiers', founders: 'lm_admin_founders',
   ga: 'lm_admin_ga', guides: 'lm_guide_decide', 'guides2-legal': 'lm_guide_report_done', hakim: 'lm_admin_hakim', katiba: 'lm_katiba_list', khadija: 'lm_kh_state', 'halal-hist': 'lm_halal_hist_list',
-  halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', 'post-social': 'lm_soc_open', 'post-parts': 'lm_upost_file_open', 'video-storage': 'lm_media_open', 'world-share': 'lm_world_feed', 'nikah-app': 'lm_nikah_rooms', 'store-pay': 'lm_store_mine',
+  'reward-days': 'lm_reward_sync', halal: 'lm_halal_decide', intents: 'lm_intents_feed', seek: 'lm_seek_mine', 'upost-auto': 'lm_upost_auto_due', 'post-social': 'lm_soc_open', 'post-parts': 'lm_upost_file_open', 'video-storage': 'lm_media_open', 'world-share': 'lm_world_feed', 'nikah-app': 'lm_nikah_rooms', 'store-pay': 'lm_store_mine',
   // 24.12: сёстры тоже находятся по нику (#428).
   // 26.12: письма 2-й и 7-й день и пятница, общий сторис, напоминания в Telegram, честная аналитика (#447–#453).
   'mail-letters': 'lm_mail_friday', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3',

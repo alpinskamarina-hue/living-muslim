@@ -28,7 +28,7 @@ import { linksCron } from './_links.js';
 import { taskPrCron } from './_task_pr.js';
 import { shipCron } from './_ship.js';
 import { runsSave } from './_runs.js';
-import { freqOf, quietDays, tipOf } from './_tips.js';
+import { daysText, freqOf, quietDays, tipOf } from './_tips.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -165,10 +165,12 @@ export function backEvents(prefs, day, tz, t) {
   const n = quietDays(prefs, day.key);
   if (n !== 2 && n !== 7) return [];
   const en = prefs.lang === 'en', she = prefs.she === true;
-  const [title, body] = n === 2
+  // «Мои дни»: the days that wait are the better reason to come back.
+  const dt = n === 2 ? daysText(prefs.days, en) : null;
+  const [title, body] = dt ? [dt.title, dt.body] : n === 2
     ? en ? ['Your path is right here', 'Go on from where you stopped. One prayer is enough.'] : ['Твой путь на месте', `Продолжи с того, где ${she ? 'остановилась' : 'остановился'}. Хватит одного намаза.`]
     : en ? ['Start small?', 'One habit for the week. The rest can wait.'] : ['Начнём с малого?', 'Одна привычка на неделю. Остальные подождут.'];
-  return [{ key: `${day.key}:back`, at: calm(day, tz, t, [[12, 0], [11, 15], [14, 30], [10, 30]]), title, body, tag: `back-${n}`, url: `/app/?from=back${n}` }];
+  return [{ key: `${day.key}:back`, at: calm(day, tz, t, [[12, 0], [11, 15], [14, 30], [10, 30]]), title, body, tag: `back-${n}`, url: `/app/?${dt ? 'go=days&' : ''}from=back${n}` }];
 }
 
 /** Once a day the assistant writes about the app: what the person has started or has not tried yet (api/_tips.js). */
