@@ -23,8 +23,8 @@ export interface RewardStep { k: StepKey; ic: string; t: string; sub: string; /*
 
 /** The most days in stock (the same number in supabase/reward-days.sql). */
 export const DAYS_MAX = 30;
-/** Services that days open (the same list in lm_reward_spend): not «Наставник», not «Умра». */
-export const DAY_SVCS = ['arabic', 'english', 'food', 'workout', 'books', 'nikah'];
+/** Services that days open (lm_reward_spend also knows 'nikah', free since 26.12.2026): not «Наставник», not «Умра». */
+export const DAY_SVCS = ['arabic', 'english', 'food', 'workout', 'books'];
 
 export const REWARD_STEPS: RewardStep[] = [
   { k: 'nick', ic: 'at', t: _t("Взять ник"), sub: _t("По нему тебя находят друзья"), why: _t("за ник"), go: 'nick' },

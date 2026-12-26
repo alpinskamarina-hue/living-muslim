@@ -11574,7 +11574,8 @@ body.la-on { background: #f4f1e6; }
   background: radial-gradient(120% 50% at 85% -5%, rgba(217, 173, 85, .14), transparent 60%), var(--bg); }
 .la-nav { grid-template-columns: repeat(4, 1fr); }
 .la-nav button.on { color: var(--green-2); }
-.la-nav button.on .k { background: linear-gradient(180deg, #2a8f88, #1b6f6a); box-shadow: 0 4px 0 #11504c, 0 6px 12px rgba(27, 111, 106, .35), inset 0 1px 0 rgba(255, 255, 255, .35); }
+/* color: the flat-bar rule above paints .on .k icons var(--green-2), invisible on this same-coloured key. */
+.la-nav button.on .k { color: #fff; background: linear-gradient(180deg, #2a8f88, #1b6f6a); box-shadow: 0 4px 0 #11504c, 0 6px 12px rgba(27, 111, 106, .35), inset 0 1px 0 rgba(255, 255, 255, .35); }
 .la-nav button.on:active .k { box-shadow: 0 0 0 #11504c, 0 1px 2px rgba(27, 111, 106, .3), inset 0 2px 4px rgba(0, 0, 0, .2); }
 .la-app.um-dk .la-nav button.on { color: #e8c170; }
 .la-app.um-dk .la-nav button.on .k { background: linear-gradient(180deg, #e8c170, #b5832a); color: #1d1606; box-shadow: 0 4px 0 #7a5415, 0 6px 12px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .3); }
