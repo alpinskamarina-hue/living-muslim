@@ -173,7 +173,7 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
           {mediaOn && <button type="button" onClick={() => { setMenu(false); openMedia({ chat: { code: d.code, title: name, kind: 'friends' }, name }); }}><Ic e="gallery" cls="lead" />{_t("Медиа и файлы")}</button>}
           <button type="button" onClick={() => pref({ muted: !d.muted })}><IcT t={d.muted ? _t("🔔 Включить звук") : _t("🔕 Без звука")} /></button>
           <button type="button" onClick={() => pref({ pinned: !d.pinned })}><IcT t={d.pinned ? _t("📌 Открепить") : _t("📌 Закрепить сверху")} /></button>
-          <button type="button" onClick={() => { setMenu(false); setBgOn(true); }}><Ic e="wall" cls="lead" />{_t("Фон")}</button>
+          <button type="button" onClick={() => { setMenu(false); setBgOn(true); }}><Ic e="wall" cls="lead" />{_t("Вид")}</button>
           <button type="button" onClick={() => pref({ hide: true })}><IcT t={_t("🗂 Убрать из списка")} /></button>
           <hr />
           <button type="button" className="red" onClick={() => { setMenu(false); setRep(true); }}><IcT t={_t("⚠️ Пожаловаться")} /></button>

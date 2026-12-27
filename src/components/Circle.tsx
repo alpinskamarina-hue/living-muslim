@@ -121,7 +121,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     window.addEventListener('popstate', f);
     return () => window.removeEventListener('popstate', f);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // «Фон» stands in the circle's data: the panel closes first, then the gallery opens over the chat
+  // «Вид» stands in the circle's data: the panel closes first, then the gallery opens over the chat
   const [bgOn, setBgOn] = useState(false);
   const bgNext = useRef(false);
   useEffect(() => { if (!panel && bgNext.current) { bgNext.current = false; setBgOn(true); } }, [panel]);
@@ -694,7 +694,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
               <button type="button" onClick={invite}><span><Ic e="invite" /></span>{_t("Позвать")}</button>
               <button type="button" onClick={() => { goBack(() => setPanel(false)); setTimeout(() => { setDuaText(''); setSheet('dua'); }, 80); }}><span><Ic e="dua" /></span>{_t("Дуа")}</button>
               <button type="button" onClick={() => goBack(() => setPanel(false))}><span><Ic e="chat" /></span>{_t("Чат")}</button>
-              {cur && <button type="button" onClick={() => { bgNext.current = true; setPtab('chat'); setBizTab('chat'); goBack(() => setPanel(false)); }}><span><Ic e="wall" /></span>{_t("Фон")}</button>}
+              {cur && <button type="button" onClick={() => { bgNext.current = true; setPtab('chat'); setBizTab('chat'); goBack(() => setPanel(false)); }}><span><Ic e="wall" /></span>{_t("Вид")}</button>}
             </div>
           </div>
           {cur && !isDm(cur.code) && people.data && <div className="wa-isec"><WhoWeAwait people={people.data} inN={members.length} reload={people.reload} onInvite={invite} /></div>}

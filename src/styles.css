@@ -13974,6 +13974,16 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
 .sfc .own-list small b { display: block; font-size: 14.5px; color: var(--ink); } .sfc-never span { display: block; }
 .sfc-net { flex-direction: row; align-items: flex-start; gap: 11px; } .sfc-net > span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; overflow-wrap: anywhere; }
 @media (min-width: 821px) { .sfo.sfc { max-width: 620px; } }
+/* Сафир → «Ветки» (27.12.2026) */
+.sff-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .sff a:not(.own-card) { color: var(--own); font-weight: 700; } a.sfc-c { color: inherit; text-decoration: none; }
+.sff-tags { display: flex; flex-wrap: wrap; gap: 6px; } .sfc-tag.g { color: var(--own-ok); background: color-mix(in srgb, #1d8a52 12%, var(--surface)); }
+.sff-bar { height: 8px; border-radius: 9px; background: color-mix(in srgb, var(--line) 70%, var(--surface)); overflow: hidden; margin-top: 7px; } .sfo .sff-bar i { display: block; height: 100%; background: #1d8a52; border-radius: 9px; }
+.sff-in { width: 100%; font: inherit; font-size: 14.5px; line-height: 1.4; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 11px; padding: 9px 11px; margin-top: 8px; resize: vertical; }
+.sff-url { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--own-ok); background: color-mix(in srgb, #1d8a52 10%, var(--surface)); border-radius: 9px; padding: 7px 10px; overflow-wrap: anywhere; }
+.sff-foot { flex-direction: column; } .sff-foot button { flex: none; width: 100%; } .sff-wrap { flex-wrap: wrap; }
+.sff-num { flex: none; display: flex; align-items: center; gap: 4px; } .sff-num b { min-width: 46px; text-align: center; color: var(--own-ok); } .sff-num button { width: 40px; height: 40px; border: 1.5px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; } .sff-num button:disabled { opacity: .35; }
+.sff-add { display: flex; gap: 8px; } .sff-add input { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 11px; padding: 9px 11px; }
+.sff .own-list button:disabled { opacity: .55; cursor: default; } .sff-cut { flex: 1; min-width: 0; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ===== Никах «Только 18+» (26.12.2026, mockup nikah-age) ===== */
 .nka { display: flex; flex-direction: column; gap: 10px; }
@@ -14354,6 +14364,50 @@ body.sira-on { background: #0b1530; color: #f8efdd; overscroll-behavior-y: none;
   .app.wide .cbg > i:is([data-cbg="maroc"], [data-cbg="osman"], [data-cbg="andal"], [data-cbg="mamluk"], [data-cbg="mughal"]) { background-size: auto 100%; background-repeat: repeat-x; }
 }
 @media (prefers-reduced-motion: reduce) { .cbg-dots i { transition: none; } }
+
+/* chat fonts («Вид» → «Шрифт», src/chatFont.ts). SIL Open Font License, texts in src/cfont/OFL-*.txt. A phone downloads only the font it shows. */
+@font-face { font-family: "LM Nunito"; font-weight: 200 1000; font-display: swap; src: url("./cfont/nunito-cyrillic.woff2") format("woff2"); unicode-range: U+0, U+D, U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116; }
+@font-face { font-family: "LM Nunito"; font-weight: 200 1000; font-display: swap; src: url("./cfont/nunito-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0, U+D, U+20, U+A0, U+462-463, U+46A-46B, U+472-475, U+48A-48F, U+492-4A5, U+4A8-4AF, U+4B2-4FF, U+510-513, U+51A-51D, U+524-529, U+52E-52F, U+20B4; }
+@font-face { font-family: "LM Nunito"; font-weight: 200 1000; font-display: swap; src: url("./cfont/nunito-latin-ext.woff2") format("woff2"); unicode-range: U+0, U+D, U+20, U+A0, U+100-130, U+132, U+134-151, U+154-17E, U+181, U+18A, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1B3-1B4, U+1C4-1CE, U+1D4, U+1E5-1E7, U+1E9-1EB, U+1EF, U+1FA-21B, U+21F, U+226-228, U+22A-22D, U+230-233, U+237, U+253, U+257, U+259, U+292, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E37, U+1E3A-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E5B, U+1E5E-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113; }
+@font-face { font-family: "LM Nunito"; font-weight: 200 1000; font-display: swap; src: url("./cfont/nunito-latin.woff2") format("woff2"); unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215; }
+@font-face { font-family: "LM Rubik"; font-weight: 300 900; font-display: swap; src: url("./cfont/rubik-cyrillic.woff2") format("woff2"); unicode-range: U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116; }
+@font-face { font-family: "LM Rubik"; font-weight: 300 900; font-display: swap; src: url("./cfont/rubik-cyrillic-ext.woff2") format("woff2"); unicode-range: U+20, U+A0, U+462-463, U+46A-46B, U+472-475, U+492-49D, U+4A0-4A5, U+4AA-4AB, U+4AE-4AF, U+4B6-4BB, U+4C0-4C2, U+4CB-4CC, U+4CF-4D9, U+4DC-4DF, U+4E2-4E9, U+4EE-4F9, U+51A-51D, U+524-525, U+20B4; }
+@font-face { font-family: "LM Rubik"; font-weight: 300 900; font-display: swap; src: url("./cfont/rubik-latin-ext.woff2") format("woff2"); unicode-range: U+20, U+A0, U+100-130, U+132-151, U+154-161, U+164-17F, U+192, U+1FC-1FF, U+218-21B, U+237, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2020, U+20AA, U+20AE, U+20B4, U+20B8-20B9, U+20BD; }
+@font-face { font-family: "LM Rubik"; font-weight: 300 900; font-display: swap; src: url("./cfont/rubik-latin.woff2") format("woff2"); unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215; }
+@font-face { font-family: "LM Onest"; font-weight: 100 900; font-display: swap; src: url("./cfont/onest-cyrillic.woff2") format("woff2"); unicode-range: U+D, U+20, U+A0, U+301, U+401-40C, U+40E-44F, U+451-45C, U+45E-45F, U+490-491, U+4B0-4B1, U+2116; }
+@font-face { font-family: "LM Onest"; font-weight: 100 900; font-display: swap; src: url("./cfont/onest-cyrillic-ext.woff2") format("woff2"); unicode-range: U+D, U+20, U+A0, U+492-49D, U+4A0-4A5, U+4AA-4AB, U+4AE-4AF, U+4B2-4B3, U+4B6-4BB, U+4C0-4C2, U+4CF-4D9, U+4DC-4DF, U+4E2-4EB, U+4EE-4F5, U+20B4; }
+@font-face { font-family: "LM Onest"; font-weight: 100 900; font-display: swap; src: url("./cfont/onest-latin-ext.woff2") format("woff2"); unicode-range: U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+181, U+186-18A, U+18E-194, U+196-199, U+19D, U+1A0-1A1, U+1A4-1A5, U+1AC-1AD, U+1AF-1B0, U+1B2-1B4, U+1B7, U+1CD-1DD, U+1E6-1E7, U+1F0, U+1F8-1F9, U+218-21B, U+237, U+244-245, U+24C-24D, U+253-254, U+256-257, U+259, U+25B, U+260, U+263, U+268-269, U+272, U+289, U+28B-28C, U+292, U+294, U+2B7, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+329, U+1E04-1E05, U+1E0C-1E0D, U+1E24-1E25, U+1E32-1E3B, U+1E3E-1E3F, U+1E42-1E47, U+1E56-1E57, U+1E5A-1E5D, U+1E62-1E63, U+1E6C-1E6D, U+1E80-1E85, U+1E90-1E93, U+1E9E, U+1EF2-1EF9, U+20B4, U+20B8, U+20BA, U+20BC-20BD, U+A78B-A78C; }
+@font-face { font-family: "LM Onest"; font-weight: 100 900; font-display: swap; src: url("./cfont/onest-latin.woff2") format("woff2"); unicode-range: U+D, U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B4, U+B6-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+329, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212; }
+@font-face { font-family: "LM Literata"; font-weight: 200 900; font-display: swap; src: url("./cfont/literata-cyrillic.woff2") format("woff2"); unicode-range: U+20, U+A0, U+301, U+401-44F, U+451-45F, U+490-491, U+4B0-4B1, U+2116; }
+@font-face { font-family: "LM Literata"; font-weight: 200 900; font-display: swap; src: url("./cfont/literata-cyrillic-ext.woff2") format("woff2"); unicode-range: U+20, U+A0, U+462-463, U+46A-46B, U+492-493, U+496-497, U+49A-49B, U+4A2-4A3, U+4AE-4AF, U+4BA-4BB, U+4D8-4D9, U+4E8-4E9, U+20B4; }
+@font-face { font-family: "LM Literata"; font-weight: 200 900; font-display: swap; src: url("./cfont/literata-latin-ext.woff2") format("woff2"); unicode-range: U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1DC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+251, U+259, U+261, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113; }
+@font-face { font-family: "LM Literata"; font-weight: 200 900; font-display: swap; src: url("./cfont/literata-latin.woff2") format("woff2"); unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+[data-cf-s="wa"] { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+[data-cf-s="soft"] { font-family: "LM Nunito", system-ui, sans-serif; }
+[data-cf-s="round"] { font-family: "LM Rubik", system-ui, sans-serif; }
+[data-cf-s="modern"] { font-family: "LM Onest", system-ui, sans-serif; }
+[data-cf-s="book"] { font-family: "LM Literata", Georgia, serif; }
+[data-cf-s="old"] { font-family: var(--f-body); }
+/* --cf and --cs (the size of a message) are set on <html> by src/chatFont.ts */
+.cc-m, .cc-in textarea { font-family: var(--cf, -apple-system, system-ui, "Segoe UI", Roboto, sans-serif); }
+.cc-m { font-size: var(--cs, 16px); }
+.cc-m .cc-who { font-size: max(12px, calc(var(--cs, 16px) * .8)); }
+.cc-m .cc-q, .cc-m .cc-q b { font-size: max(12.5px, calc(var(--cs, 16px) * .82)); }
+.cc-m .cc-tr { font-size: calc(var(--cs, 16px) * .96); }
+.cc-in textarea { font-size: max(16px, var(--cs, 16px)); } /* under 16px an iPhone zooms the page in */
+/* the font panel lies over the chat: the last messages stay in sight above it */
+:root.cf-open .page.cx.wa .cc { padding-bottom: var(--cf-pad); }
+.cf-tabs { margin: 4px 0 12px; }
+.cf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cf-grid button { min-width: 0; border: 0; border-radius: 14px; padding: 9px 2px 8px; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+.cf-grid button[aria-checked="true"] { background: var(--green-soft); box-shadow: inset 0 0 0 2.5px var(--green-2); }
+.cf-grid b { display: block; font-size: 27px; font-weight: 500; line-height: 1.2; }
+.cf-grid span { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-grid button[aria-checked="true"] span { color: var(--ink); }
+@media (max-width: 350px) { .cf-grid span { font-size: 11px; letter-spacing: -.02em; } }
+.cf-size { margin-top: 10px; }
+.cf-size span:first-child { font-size: 14px; } .cf-size span:last-child { font-size: 23px; }
+.cf-note { margin: 0 0 12px; text-align: center; font-size: 12.5px; color: var(--ink-2); }
 
 /* «Медиа, ссылки и файлы» of a personal chat (27.12.2026) */
 .cm-more { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 2px 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; }
