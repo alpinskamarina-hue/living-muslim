@@ -38,6 +38,8 @@ import { useRoomLook } from '../room';
 import { CircleList } from './CircleList';
 import { OpenOwnerBox, OpenChatNote } from './OpenCircles';
 import { DmHead, DmNote } from './Dm';
+import { ChatBgLayer } from './ChatBg';
+import { useChatBg } from '../chatBg';
 import { typingLine, useTypers } from '../typing';
 import { useDmReady, dmOf } from '../dm';
 import { useOpenReady, openMe } from '../openCircles';
@@ -142,6 +144,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const personOn = usePersonReady();
   const openOn = useOpenReady();
   const dmOn = useDmReady();
+  const dmBg = useChatBg(dmOn && isDm(chatCode) ? chatCode : undefined);
   const asks = useAsks(personOn && isCloud);
   const [listOn, setListOn] = useState(() => {
     if (!isCloud || !myCircles().length) return false;
@@ -680,7 +683,8 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
       );
     }
     return inSplit(
-      <div className="page cx wa">
+      <div className="page cx wa" data-bg={dmChat && dmBg.id ? dmBg.id : undefined}>
+        {dmChat && <ChatBgLayer code={cur?.code} />}
         {dmChat ? <DmHead d={dmOf(cur?.code)} code={cur?.code} title={cur?.title || _t("Чат")} onBack={backToList ?? undefined} back={backBtn} /> : (
         <header className="wa-head">
           {backBtn}

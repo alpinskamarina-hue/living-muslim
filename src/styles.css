@@ -14113,3 +14113,101 @@ body.sira-on { background: #0b1530; color: #f8efdd; }
 @keyframes ty-dot { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
 @keyframes ty-blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .ty-dots i, .cc-typing-v .li { animation: none; } }
+
+/* chat backgrounds («Фон» in a personal chat, src/chatBg.ts): the picture, the bubbles that suit it, the gallery, trying on */
+.page.cx.wa[data-bg] { position: relative; background: var(--cbg-flat); padding-bottom: calc(var(--nav-h) + 90px + env(safe-area-inset-bottom, 0px)); }
+.screen:has(> .page.cx.wa[data-bg]) { padding-bottom: 0; }
+.cbg { position: absolute; inset: 0; pointer-events: none; }
+.cbg > i { --cbg-top: calc(56px + env(safe-area-inset-top, 0px)); position: sticky; top: var(--cbg-top); display: block; height: calc(100dvh - var(--cbg-top) - var(--nav-h) + 8px - env(safe-area-inset-bottom, 0px)); background-color: var(--cbg-flat); background-position: center bottom; background-size: cover; background-repeat: no-repeat; }
+.cbg > i > b { position: absolute; inset: 0; background: #0a0d0b; }
+.wa[data-bg] > .cc { position: relative; }
+.wa[data-bg] .cc-m { box-shadow: 0 1px 3px rgba(0, 0, 0, .24), 0 0 0 .5px rgba(0, 0, 0, .1); }
+:root[data-theme="dark"] .wa[data-bg] .cc-m { box-shadow: 0 1px 3px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .07); }
+:root[data-theme="dark"] .wa[data-bg] .cc-m.mine .cc-time { color: #e2d8c4; }
+.wa[data-bg] .cc-who { color: var(--cbg-who); }
+.wa[data-bg] .cc-new { border-top: 0; }
+.wa[data-bg] .cc-new span { background: var(--wa-pill); color: var(--wa-ink2); border-radius: 8px; padding: 3px 10px; box-shadow: 0 1px .5px rgba(0, 0, 0, .13); }
+[data-bg="maroc"] { --wa-in: #fffaf0; --wa-mine: #dfeadb; --cbg-who: #1c6a4b; --cbg-flat: #c5b899; }
+:root[data-theme="dark"] [data-bg="maroc"] { --wa-in: #2d3a33; --wa-mine: #1f5641; --cbg-who: #7fd0a2; --cbg-flat: #2c362d; }
+[data-cbg="maroc"] { background-image: url("./cbg/maroc-day.webp"); }
+:root[data-theme="dark"] [data-cbg="maroc"] { background-image: url("./cbg/maroc-night.webp"); }
+[data-cbg-s="maroc"] { background-image: url("./cbg/maroc-day-s.webp"); }
+:root[data-theme="dark"] [data-cbg-s="maroc"] { background-image: url("./cbg/maroc-night-s.webp"); }
+[data-bg="medina"] { --wa-in: #fffaf0; --wa-mine: #dcebd3; --cbg-who: #1d6b49; --cbg-flat: #cbc3a1; }
+:root[data-theme="dark"] [data-bg="medina"] { --wa-in: #233a33; --wa-mine: #1d5a42; --cbg-who: #7fd0a2; --cbg-flat: #243d35; }
+[data-cbg="medina"] { background-image: url("./cbg/medina-day.webp"); }
+:root[data-theme="dark"] [data-cbg="medina"] { background-image: url("./cbg/medina-night.webp"); }
+[data-cbg-s="medina"] { background-image: url("./cbg/medina-day-s.webp"); }
+:root[data-theme="dark"] [data-cbg-s="medina"] { background-image: url("./cbg/medina-night-s.webp"); }
+[data-bg="osman"] { --wa-in: #fdfefc; --wa-mine: #dcedf8; --cbg-who: #23528f; --cbg-flat: #b6c9d0; }
+:root[data-theme="dark"] [data-bg="osman"] { --wa-in: #22395a; --wa-mine: #1f527c; --cbg-who: #8cc4ee; --cbg-flat: #1e354d; }
+[data-cbg="osman"] { background-image: url("./cbg/osman-day.webp"); }
+:root[data-theme="dark"] [data-cbg="osman"] { background-image: url("./cbg/osman-night.webp"); }
+[data-cbg-s="osman"] { background-image: url("./cbg/osman-day-s.webp"); }
+:root[data-theme="dark"] [data-cbg-s="osman"] { background-image: url("./cbg/osman-night-s.webp"); }
+[data-bg="andal"] { --wa-in: #fffbf2; --wa-mine: #f3e3b9; --cbg-who: #7c5615; --cbg-flat: #d6c49d; }
+:root[data-theme="dark"] [data-bg="andal"] { --wa-in: #38322e; --wa-mine: #5a4524; --cbg-who: #e6c17a; --cbg-flat: #33312e; }
+[data-cbg="andal"] { background-image: url("./cbg/andal-day.webp"); }
+:root[data-theme="dark"] [data-cbg="andal"] { background-image: url("./cbg/andal-night.webp"); }
+[data-cbg-s="andal"] { background-image: url("./cbg/andal-day-s.webp"); }
+:root[data-theme="dark"] [data-cbg-s="andal"] { background-image: url("./cbg/andal-night-s.webp"); }
+[data-bg="persia"] { --wa-in: #fffaf2; --wa-mine: #f3d9d3; --cbg-who: #8b2c3b; --cbg-flat: #c2ada2; }
+:root[data-theme="dark"] [data-bg="persia"] { --wa-in: #38293a; --wa-mine: #5e2836; --cbg-who: #f0a7a7; --cbg-flat: #332229; }
+[data-cbg="persia"] { background-image: url("./cbg/persia-day.webp"); }
+:root[data-theme="dark"] [data-cbg="persia"] { background-image: url("./cbg/persia-night.webp"); }
+[data-cbg-s="persia"] { background-image: url("./cbg/persia-day-s.webp"); }
+:root[data-theme="dark"] [data-cbg-s="persia"] { background-image: url("./cbg/persia-night-s.webp"); }
+[data-bg="mamluk"] { --wa-in: #fffaf0; --wa-mine: #f0dab4; --cbg-who: #7a4a18; --cbg-flat: #c6aa85; }
+:root[data-theme="dark"] [data-bg="mamluk"] { --wa-in: #3a2e22; --wa-mine: #5b3f1f; --cbg-who: #efbd6d; --cbg-flat: #2d2114; }
+[data-cbg="mamluk"] { background-image: url("./cbg/mamluk-day.webp"); }
+:root[data-theme="dark"] [data-cbg="mamluk"] { background-image: url("./cbg/mamluk-night.webp"); }
+[data-cbg-s="mamluk"] { background-image: url("./cbg/mamluk-day-s.webp"); }
+:root[data-theme="dark"] [data-cbg-s="mamluk"] { background-image: url("./cbg/mamluk-night-s.webp"); }
+[data-bg="mughal"] { --wa-in: #fffcfa; --wa-mine: #f8d5d9; --cbg-who: #a03a50; --cbg-flat: #dfc6bc; }
+:root[data-theme="dark"] [data-bg="mughal"] { --wa-in: #43344a; --wa-mine: #63384a; --cbg-who: #f2aab6; --cbg-flat: #3a2e35; }
+[data-cbg="mughal"] { background-image: url("./cbg/mughal-day.webp"); }
+:root[data-theme="dark"] [data-cbg="mughal"] { background-image: url("./cbg/mughal-night.webp"); }
+[data-cbg-s="mughal"] { background-image: url("./cbg/mughal-day-s.webp"); }
+:root[data-theme="dark"] [data-cbg-s="mughal"] { background-image: url("./cbg/mughal-night-s.webp"); }
+[data-bg="desert"] { --wa-in: #fffaf3; --wa-mine: #dfe5f0; --cbg-who: #3c5480; --cbg-flat: #d0baa9; }
+:root[data-theme="dark"] [data-bg="desert"] { --wa-in: #202d56; --wa-mine: #2c4684; --cbg-who: #a9c4f7; --cbg-flat: #212a4b; }
+[data-cbg="desert"] { background-image: url("./cbg/desert-day.webp"); }
+:root[data-theme="dark"] [data-cbg="desert"] { background-image: url("./cbg/desert-night.webp"); }
+[data-cbg-s="desert"] { background-image: url("./cbg/desert-day-s.webp"); }
+:root[data-theme="dark"] [data-cbg-s="desert"] { background-image: url("./cbg/desert-night-s.webp"); }
+.cbg-sheet .soc-note { margin: 2px 0 12px; }
+.cbg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+.cbg-grid button { border: 0; background: none; padding: 3px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); text-align: center; min-width: 0; }
+.cbg-th { position: relative; display: block; aspect-ratio: 4 / 5; margin-bottom: 6px; border-radius: 14px; background-color: var(--wa-wall); background-position: center bottom; background-size: cover; background-repeat: no-repeat; box-shadow: 0 0 0 1px var(--line); }
+.cbg-grid button[aria-pressed="true"] .cbg-th { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--green-2); }
+.cbg-th u { position: absolute; left: 8%; top: 26%; width: 50%; height: 14px; border-radius: 7px; background: var(--wa-in); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.cbg-th u.me { left: auto; right: 8%; top: 42%; width: 43%; background: var(--wa-mine); }
+.cbg-th em { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--green-2); color: #fff; }
+.cbg-th em .li { width: 14px; height: 14px; margin: 0; }
+.cbg-try { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 480px; box-sizing: border-box; z-index: 86; background: var(--surface); color: var(--ink); border-radius: 24px 24px 0 0; padding: 14px 18px calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0, 0, 0, .25); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cbg-dots { display: flex; justify-content: center; gap: 6px; }
+.cbg-dots i { width: 7px; height: 7px; border-radius: 7px; background: var(--line); transition: width .18s; }
+.cbg-dots i.on { width: 20px; background: var(--green-2); }
+.cbg-nm { display: flex; align-items: center; margin: 6px 0 8px; }
+.cbg-nm > div { flex: 1; min-width: 0; text-align: center; }
+.cbg-nm h3 { margin: 0; font-family: var(--f-display); font-size: 25px; line-height: 1.15; }
+.cbg-nm small { color: var(--ink-2); font-size: 13px; }
+.cbg-nm > button { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--ink); display: grid; place-items: center; }
+.cbg-nm > button .li { margin: 0; }
+.cbg-nm > .next .li { transform: scaleX(-1); }
+.cbg-dim { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
+.cbg-dim.off { opacity: .4; }
+.cbg-dim input { flex: 1; min-width: 0; height: 36px; margin: 0; appearance: none; -webkit-appearance: none; background: linear-gradient(90deg, var(--green-2) var(--v), var(--line) var(--v)) center / 100% 5px no-repeat; touch-action: none; }
+.cbg-dim input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .4); }
+.cbg-dim input::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .4); }
+.cbg-seg { display: flex; margin: 8px 0 12px; padding: 4px; border-radius: 14px; background: var(--surface-2); }
+.cbg-seg button { flex: 1; border: 0; border-radius: 11px; padding: 10px 4px; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.cbg-seg button[aria-pressed="true"] { background: var(--surface); color: var(--green-2); box-shadow: 0 1px 4px rgba(0, 0, 0, .16); }
+.cbg-go { width: 100%; }
+@media (min-width: 700px) {
+  .app.wide .cbg-try { left: var(--lm-cx); border-radius: 24px; bottom: 16px; }
+  .app.wide .cbg-th { aspect-ratio: 1; }
+  /* a wide chat: patterns go on sideways, scenes fill it whole */
+  .app.wide .cbg > i:is([data-cbg="maroc"], [data-cbg="osman"], [data-cbg="andal"], [data-cbg="mamluk"], [data-cbg="mughal"]) { background-size: auto 100%; background-repeat: repeat-x; }
+}
+@media (prefers-reduced-motion: reduce) { .cbg-dots i { transition: none; } }
