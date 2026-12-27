@@ -372,6 +372,18 @@ function TypingBubble({ code, topic, nm, two }: { code: string | undefined; topi
 }
 export const TypingDots = () => <i className="ty-dots" aria-hidden="true"><i /><i /><i /></i>;
 
+/** Brings a message to the middle of the screen and marks it for a moment, loading older messages when it is not on the page yet. */
+async function goToMsg(chat: ChatApi, id: number, flash: (t: string) => void) {
+  const ok = await chat.reach(id);
+  // a frame later the older messages are on the page
+  await new Promise((r) => setTimeout(r, 80));
+  const el = document.querySelector<HTMLElement>(`.cc-list [data-mid="${id}"]`);
+  if (!ok || !el) { flash(_t("Не получилось найти сообщение")); return; }
+  // a message taller than the screen is read from its beginning
+  el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.6 ? 'start' : 'center', behavior: 'smooth' });
+  el.classList.add('cc-flash'); setTimeout(() => el.classList.remove('cc-flash'), 1800);
+}
+
 /** Pinned messages under the chat's header: a tap goes to the message and offers the next pin. */
 function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string; flash: (t: string) => void }) {
   const [i, setI] = useState(0);
@@ -388,16 +400,9 @@ function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string
   const go = async () => {
     if (busy) return;
     setBusy(true);
-    const ok = await chat.reach(m.id);
+    await goToMsg(chat, m.id, flash);
     setBusy(false);
     setI((k + 1) % n);
-    // a frame later the older messages are on the page
-    setTimeout(() => {
-      const el = document.querySelector<HTMLElement>(`.cc-list [data-mid="${m.id}"]`);
-      if (!ok || !el) { flash(_t("Не получилось найти сообщение")); return; }
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      el.classList.add('cc-flash'); setTimeout(() => el.classList.remove('cc-flash'), 1800);
-    }, 80);
   };
   return (
     <div className="cc-pin" ref={box}>
@@ -626,15 +631,25 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const replyTo = (m: Msg) => { setRef({ r: m.id }); setMenu(null); setTimeout(() => ta.current?.focus(), 50); };
 
   // long press opens the menu
-  const press = useRef<{ t?: number; x: number; y: number }>({ x: 0, y: 0 });
+  const press = useRef<{ t?: number; x: number; y: number; held?: boolean }>({ x: 0, y: 0 });
   const holdProps = (m: Msg) => (sel ? { 'data-mid': m.id } : {
     'data-mid': m.id,
-    onPointerDown: (e: React.PointerEvent) => { press.current = { x: e.clientX, y: e.clientY, t: window.setTimeout(() => { try { navigator.vibrate?.(12); } catch { /* */ } setMenu(m); }, 450) }; },
+    onPointerDown: (e: React.PointerEvent) => { press.current = { x: e.clientX, y: e.clientY, t: window.setTimeout(() => { try { navigator.vibrate?.(12); } catch { /* */ } press.current.held = true; setMenu(m); }, 450) }; },
     onPointerMove: (e: React.PointerEvent) => { if (Math.abs(e.clientX - press.current.x) + Math.abs(e.clientY - press.current.y) > 12) clearTimeout(press.current.t); },
     onPointerUp: () => clearTimeout(press.current.t),
     onPointerCancel: () => clearTimeout(press.current.t),
-    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); setMenu(m); },
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); press.current.held = true; setMenu(m); },
   });
+
+  // a tap on the quote in a reply goes to the message it answers; a long press on it still opens the menu
+  const [seek, setSeek] = useState(0); // the reply whose original is being looked for
+  const goQuote = async (e: React.SyntheticEvent, m: Msg) => {
+    e.stopPropagation();
+    if (seek || press.current.held || !m.ref?.r) return;
+    setSeek(m.id);
+    await goToMsg(chat, m.ref.r, flash);
+    setSeek(0);
+  };
 
   // «Переслать» and «Выбрать несколько», as in WhatsApp
   const fwdOn = useFwdReady();
@@ -941,6 +956,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             return out;
           }
           const q = m.ref?.r ? byId.get(m.ref.r) : null;
+          // the original is further up than what is loaded: the quote still shows, and a tap loads it
+          const far = !q && !!m.ref?.r && chat.more && m.ref.r < (chat.msgs[0]?.id ?? 0);
           const card = m.kind === 'photo' || m.kind === 'file' || m.ref?.t === 'blog' || m.ref?.t === 'upost' || m.ref?.t === 'story';
           const quickF = fwdOn && !sel && card && canFwd(m) ? <button type="button" className="fwd-go" aria-label={_t("Переслать")} onClick={() => setFwd([m])}><Ic e="forward" /></button> : null;
           out.push(
@@ -951,7 +968,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               <div className={`cc-m${mine ? ' mine' : ''}${m.failed ? ' failed' : ''}`} {...holdProps(m)} onClick={m.failed ? () => chat.retry(m) : undefined}>
                 {!mine && <b className="cc-who" onClick={personOk() ? (e) => { e.stopPropagation(); openPerson(m.uid); } : undefined}>{nm(m.uid)}<FounderMark uid={m.uid} /><FirstMark uid={m.uid} /></b>}
                 {!m.deleted && (m.fwd ?? 0) > 0 && <span className="fwd-lb"><Ic e="forward" cls="lead" />{(m.fwd ?? 0) >= FWD_MANY ? _t("Пересылали много раз") : _t("Переслано")}</span>}
-                {q && <span className="cc-q"><b>{nm(q.uid)}</b>{q.deleted ? _t("Сообщение удалено") : shortOf(q)}</span>}
+                {(q || far) && (
+                  <span className="cc-q cc-q-go" role="button" tabIndex={0} aria-label={_t("Перейти к исходному сообщению")} onClick={(e) => void goQuote(e, m)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { press.current.held = false; void goQuote(e, m); } }}>
+                    <b>{q ? nm(q.uid) : _t("Ответ на сообщение выше")}</b>
+                    {seek === m.id ? _t("Ищу сообщение…") : !q ? _t("Нажми, чтобы показать") : q.deleted ? _t("Сообщение удалено") : shortOf(q)}
+                  </span>
+                )}
                 {!q && m.ref?.t === 'st' && m.ref.to && <span className="cc-q cc-st"><b>{m.ref.to === me ? _t("Ответ на твою сторис") : _t("Ответ на сторис: {0}", nm(m.ref.to))}</b>{[m.ref.n, m.ref.k].filter(Boolean).join(' ')}</span>}
                 {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : m.ref?.t === 'loc' ? <LocCard m={m} mine={mine} live={loc.data?.live ?? []} onMap={() => { setLiveMap(true); loc.reload(); }} />
                   : m.ref?.t === 'upost' && m.ref.u ? <><PostRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
