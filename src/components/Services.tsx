@@ -31,7 +31,7 @@ import { azkarNow } from '../azkar';
 import { catalog as videoCatalog } from '../videos';
 import { isCloud } from '../cloud';
 import { siraMine } from '../siraTile';
-import { gamesMine } from '../kidsGames';
+import { gamesMine, gamesPay } from '../kidsGames';
 import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW, PAID_LATER } from '../svcStore';
 
 
@@ -319,7 +319,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const prem = m?.kind === 'premium';
     const l = trialLeft(id);
     const status = !prem ? _t("Бесплатно навсегда")
-      : m.paid ? _tj("Мечеть бесплатно, все игры {0}", priceLabel(m.price))
+      : m.paid ? !gamesPay() ? _tj("По подписке, {0}. Сейчас бета: приглашённым бесплатно", priceLabel(m.price)) : _tj("Мечеть бесплатно, все игры {0}", priceLabel(m.price))
       : !pm ? `${FREE_NOW()}. ${PAID_LATER()}`
       : m.own ? _tj("Umrah Pass {0} разово, как и раньше", eur(m.price?.once ?? 10))
       : owned(id) ? _t("Куплено")

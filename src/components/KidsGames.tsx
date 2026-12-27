@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { authMe } from '../auth';
 import type { CryptoOrder } from '../cryptoPay';
 import { _t, _tj, LANG, LOC } from '../i18n';
-import { gamesDrop, gamesFind, gamesInvite, gamesMe, gamesPeople, loadGame, type GameId, type GamesHit, type GamesMe, type GamesPerson } from '../kidsGames';
+import { gamesDrop, gamesFind, gamesInvite, gamesMe, gamesPay, gamesPeople, loadGame, type GameId, type GamesHit, type GamesMe, type GamesPerson } from '../kidsGames';
 import { useLayer } from '../layer';
 import PRICES from '../storePrices.json';
 import { track } from '../usage';
@@ -111,6 +111,7 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
   useEffect(() => () => { if (game) URL.revokeObjectURL(game.url); }, [game]);
 
   const m = me && me !== 'err' && me.ok ? me : null;
+  const beta = !gamesPay(); // the plaque without the payment
   const owner = Boolean(m?.owner) && !asGuest;
   const paid = asGuest ? Boolean(m?.paid) || demo : Boolean(m?.paid || m?.keys?.city);
   const id: GameId = owner || paid ? 'city' : 'city-free';
@@ -153,11 +154,14 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
       {m && (<>
         <article className="kgm-card">
           <div className="kgm-pic"><img src="/games-data/city.jpg" alt="" width={900} height={643} />
-            {!owner && <span className={paid ? 'ok' : ''}>{paid ? _t("Подписка открыта") : _t("По подписке")}</span>}</div>
+            {(beta || !owner) && <span className={paid && !beta ? 'ok' : ''}>{paid && !beta ? _t("Подписка открыта") : _t("По подписке")}</span>}</div>
           <div>
             <h2>{_t("Город света")}</h2>
             <p>{_t("Собери мечеть, оживи сад, построй мост и открой рынок. 6–9 лет, без рекламы.")}</p>
-            {owner || paid ? playBtn(_t("Играть")) : (<>
+            {beta ? (<>
+              <div className="kgm-free"><b>{_t("Это платная игра")}</b><span>{_tj("Подписка на все игры: {0} в месяц или {1} в год. Пока идёт закрытая бета, для приглашённых игра открыта бесплатно. Оплату включим позже.", money(PRICE.m), money(PRICE.y))}</span></div>
+              {playBtn(_t("Играть"), ' gap')}
+            </>) : owner || paid ? playBtn(_t("Играть")) : (<>
               <div className="kgm-free"><b>{_t("Мечеть бесплатно, дальше платно")}</b><span>{_t("Попробуйте с ребёнком. Подписка откроет сад, мост, рынок и все новые игры.")}</span></div>
               {terms}
               <button type="button" className="kgm-play" onClick={openPay}><span>{_t("Оплатить криптовалютой")}</span></button>
@@ -167,15 +171,15 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
             {err && <p className="kgm-err" role="alert">{_t("Игра не загрузилась. Проверь интернет и попробуй ещё раз.")}</p>}
           </div>
         </article>
-        {!owner && !paid && <p className="kgm-note">{_t("Один платёж открывает игры на месяц или на год. Сам он не повторяется. Внутри игры ребёнок не видит ни цен, ни кнопок оплаты.")}</p>}
-        {!owner && !paid && !authMe() && <p className="kgm-note">{_t("Перед оплатой войди по почте, чтобы подписка сохранилась за тобой.")} <a href="/app/?go=me">{_t("Войти по почте")}</a></p>}
-        {!owner && paid && (<>
+        {!beta && !owner && !paid && <p className="kgm-note">{_t("Один платёж открывает игры на месяц или на год. Сам он не повторяется. Внутри игры ребёнок не видит ни цен, ни кнопок оплаты.")}</p>}
+        {!beta && !owner && !paid && !authMe() && <p className="kgm-note">{_t("Перед оплатой войди по почте, чтобы подписка сохранилась за тобой.")} <a href="/app/?go=me">{_t("Войти по почте")}</a></p>}
+        {!beta && !owner && paid && (<>
           <p className="kgm-ok" role="status">{m.until ? _tj("Все игры открыты до {0}, новые тоже.", dayOf(m.until)) : _t("Все игры открыты, новые тоже.")}</p>
           {m.until && <details className="kgm-more"><summary>{_t("Продлить подписку")}</summary>{terms}<button type="button" className="kgm-play" onClick={openPay}><span>{_t("Оплатить криптовалютой")}</span></button><p>{_t("Новый срок прибавится к оплаченному.")}</p></details>}
           <p className="kgm-note">{_t("Подписка привязана к твоему профилю. На другом телефоне войди со своей почтой, и игры откроются там.")}</p>
         </>)}
         <p className="kgm-note">{_t("Игра сохраняется на этом телефоне. Новые игры появятся здесь.")}</p>
-        {m.owner && (
+        {m.owner && !beta && (
           <p className="kgm-note kgm-own">{asGuest ? 'Сейчас ты видишь страницу глазами приглашённого.' : 'Ты играешь бесплатно. Приглашённые видят цену и кнопку оплаты.'}
             <button type="button" onClick={() => { setAsGuest(!asGuest); setDemo(false); setErr(false); window.scrollTo(0, 0); }}>{asGuest ? 'Вернуть мой вид' : 'Посмотреть, как видят они'}</button></p>
         )}

@@ -75,7 +75,13 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
     await o.locator('.kgm-hits li', { hasText: '@rustam' }).locator('button').click(); await o.locator('text=приглашение уже в личных сообщениях').waitFor(); await o.locator('.kgm-people li').waitFor(); await shot(o, 'g4-sent'); ok(await narrow(o), 'the list is not wider than the phone');
     const m = await q('select m.*, d.a, d.b from chat_msgs m join dms d on d.code = m.code'); ok(m.length === 1 && m[0].uid === uid(1) && m[0].b === uid(2), 'one message, from the owner to the person');
 
-    g = await open(2, null, `/app/?chat=${m[0].code}`); await g.locator('.cc-game').waitFor(); await g.waitForTimeout(700); await shot(g, 'g5-message');
+    // The payment is off (GAMES_PAY_ON in src/kidsGames.ts): the plaque with the prices, no way to pay, the game opens as before.
+    if (!/GAMES_PAY_ON = true/.test(fs.readFileSync(__dirname + '/../src/kidsGames.ts', 'utf8'))) for (const [w, n] of [[o, 'owner'], [await open(2, null, '/app/?go=games'), 'guest']]) {
+      if (n === 'guest') { await q(`update lm_games_people set seen_at = null`); await w.locator('.kgm-free').waitFor(); await w.waitForTimeout(400); await shot(w, 'g4b-beta'); }
+      const t = await w.locator('.kgm').innerText(); ok(/Это платная игра/.test(t) && /€2,99/.test(t) && !/Оплатить|Попробовать бесплатно/.test(t) && await narrow(w), `the plaque without the payment (${n})`);
+      if (n === 'guest') await w.context().close(); else { await w.evaluate(() => localStorage.setItem('lm.store.pay', '1')); await w.goto(BASE + '/app/?go=games'); await w.addStyleTag({ content: '.ai-nudge{display:none!important}' }); await w.locator('.kgm-own').waitFor(); }
+    }
+    g = await open(2, null, `/app/?chat=${m[0].code}`); await g.evaluate(() => localStorage.setItem('lm.store.pay', '1')); await g.locator('.cc-game').waitFor(); await g.waitForTimeout(700); await shot(g, 'g5-message');
     await g.locator('.cc-game').click(); await g.locator('.kgm-play.line').waitFor(); ok(await g.locator('.kgm-who, .kgm-own').count() === 0, 'one tap on the message and the person is on the page, with no sign-in and without the owner’s block');
     await g.waitForTimeout(500); await shot(g, 'g5b-unpaid'); ok(await narrow(g) && await g.locator('text=€23,99').count() === 1, 'not paid: the plaque, both prices, the free mosque');
     await g.locator('.kgm-play.line').click(); await g.locator('.kgm-full iframe').waitFor();

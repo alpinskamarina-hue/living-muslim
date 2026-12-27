@@ -14576,6 +14576,7 @@ button.nk-r > i { font-style: normal; font-size: 22px; opacity: .45; }
 .kgm-card .kgm-err { margin: 12px 0 0; color: #ffd9b0; }
 .kgm-play.line { margin-top: 10px; border: 1.5px solid rgba(255, 246, 228, .5); background: none; color: #fff6e4; font-size: 17px; }
 .kgm-play.line i { background: rgba(255, 196, 77, .35); }
+.kgm-play.gap { margin-top: 14px; }
 .kgm-pic { position: relative; }
 .kgm-card > .kgm-pic { padding: 0; }
 .kgm-pic span { position: absolute; top: 14px; left: 14px; padding: 7px 14px; border-radius: 999px; background: #ffc44d; color: #3b2405; font-size: 14px; font-weight: 800; }

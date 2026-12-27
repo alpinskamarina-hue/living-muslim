@@ -6,6 +6,13 @@ import type { AvatarPick } from './avatar';
 import { cloudMe, meRpc } from './cloud';
 import { adminCall } from './isAdmin';
 import LIST from './gamesList.json';
+import { payMode } from './svcStore';
+
+/** 27.12.2026 (Ильгиз): the plaque «платно» hangs already, the payment itself waits for his word (closed beta, those invited play for free).
+ *  To switch it on: true here, and run supabase/kids-games-pay.sql in full right after the release (until then lm_games_open gives every key). */
+export const GAMES_PAY_ON = false;
+/** On this device the paid flow can be tried with ?store=pay. */
+export const gamesPay = (): boolean => GAMES_PAY_ON || payMode();
 
 /** paid / until: the subscription (supabase/kids-games-pay.sql). Without it the keys are only of the free games ('city-free': the mosque). */
 export interface GamesMe { ok: boolean; owner?: boolean; paid?: boolean; until?: string | null; keys?: Record<string, string> }
