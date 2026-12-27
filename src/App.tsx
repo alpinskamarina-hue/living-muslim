@@ -380,15 +380,20 @@ export function App() {
   busyNow.current = aiOpen || (onb !== 'done' && onb !== 'skip' && onb !== '');
   useEffect(() => {
     if (!isCloud || !authMe() || meetIsOff()) return;
-    const hello = async () => {
-      if (!(await askMeet()) || busyNow.current || meetIsOff() || document.hidden || document.querySelector('.sess, .cc-screen, .um-on')) return;
+    let again = 0;
+    // Something else may be on the screen, or the connection is not there yet: she tries a few more times, then stays quiet.
+    const hello = async (left = 5) => {
+      if (meetIsOff() || document.hidden) return;
+      const who = await askMeet();
+      if (who === '') return;
+      if (who === null || busyNow.current || document.querySelector('.sess, .cc-screen, .um-on')) { if (left > 0) again = window.setTimeout(() => { void hello(left - 1); }, 2500); return; }
       setTalk(true); setAiAsk(''); setAiOpen(true);
     };
     // a link that leads somewhere (a push, an invitation) is not interrupted
     const t = DEEP ? 0 : window.setTimeout(() => { void hello(); }, 900);
     const back = () => { if (!document.hidden && meetAgo() > 30 * 60_000) void hello(); };
     document.addEventListener('visibilitychange', back);
-    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', back); };
+    return () => { clearTimeout(t); clearTimeout(again); document.removeEventListener('visibilitychange', back); };
   }, []);
   // A sister's days without prayer look like ordinary days to the circle: a dhikr at a prayer time counts (sisters.ts).
   useSisSync(state);

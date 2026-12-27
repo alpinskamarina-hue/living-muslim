@@ -91,6 +91,7 @@ async function others(br) {
   const g = await phone(br, { who: 'owner', signed: false });
   const l = await phone(br, { who: 'owner', owner: true, url: '/app/?go=azkar' });
   await wait(5000);
+  for (const x of [a, g, l]) ok((await x.pg.textContent('body')).length > 100, 'the app itself is on the screen');
   ok(!(await a.pg.$('.vt')) && a.log.every((b) => b.act === 'me'), 'anybody else sees nothing');
   ok(!(await g.pg.$('.vt')) && !g.log.length, 'without an account the server is not even asked');
   ok(!(await l.pg.$('.vt')), 'a link into the app is not interrupted');

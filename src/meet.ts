@@ -25,14 +25,14 @@ function known(): Known | null {
 }
 /** Is the voice meeting open for this person, as far as the device knows. */
 export const meetWho = (): MeetWho => known()?.who ?? '';
-/** Asks the server (every 6 hours at most) and answers with what is true now. */
-export async function askMeet(): Promise<MeetWho> {
+/** Asks the server (every 6 hours at most) and answers with what is true now. null: no answer yet. */
+export async function askMeet(): Promise<MeetWho | null> {
   const u = authMe()?.id;
   if (!u) return '';
   const k = known();
   if (k && Date.now() - k.at < AGAIN) return k.who;
   const r = await call<{ who: MeetWho }>({ act: 'me' }, 15000);
-  if (!r) return k?.who ?? '';
+  if (!r) return k?.who ?? null;
   try { localStorage.setItem(K, JSON.stringify({ u, who: r.who, at: Date.now() })); } catch { /* full */ }
   return r.who;
 }
