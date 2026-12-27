@@ -14278,6 +14278,7 @@ body.sira-on { background: #0b1530; color: #f8efdd; }
 }
 
 /* «Встреча голосом» (27.12.2026): components/VoiceTalk.tsx */
+.ai-voice { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
 .ai-sess > .vtalk { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px calc(18px + env(safe-area-inset-bottom, 0px)); background: radial-gradient(120% 80% at 50% 0%, #185a3c, #0a2a1b 72%); color: #f3efe2; overflow-y: auto; }
 .vtalk button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 .vtalk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

@@ -328,7 +328,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
         <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
         <AiFace s={s} size={40} className="ai-head-face" />
         <div className="ai-head"><b>{um ? _tj("{0} · Умра", name) : name}</b><small>{_t("Ответы ИИ, не фетва. Важное уточняй у имама")}</small></div>
-        {signed && meetWho() !== '' && <button type="button" className="ai-clear" onClick={() => { hush(); setTalk(true); }}>{_t("Голосом")}</button>}
+        {signed && meetWho() !== '' && <button type="button" className="ai-clear ai-voice" onClick={() => { hush(); setTalk(true); }} aria-label={_t("Разговор голосом")}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" /></svg></button>}
         {msgs.length > 0 && <button type="button" className="ai-clear" onClick={clear}>{_t("Очистить")}</button>}
       </div>
 
