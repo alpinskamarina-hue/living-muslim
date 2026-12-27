@@ -144,7 +144,7 @@ export function live(h: LiveHost): Live {
   const tell = (o: unknown) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
   const keep = (role: 'user' | 'assistant', text: string) => {
     const x = text.trim(); if (!x) return;
-    words.push(`${role === 'user' ? 'Person' : 'You'}: ${x}`); if (words.length > 12) words.shift();
+    words.push(`${role === 'user' ? 'Person' : 'You'}: ${x}`); if (words.length > 40) words.shift();
     pushChat({ role, content: x, at: Date.now(), ...(role === 'user' ? { voice: true } : {}) });
   };
   const herDone = () => { keep('assistant', plain(her)); shut = Date.now(); };
@@ -199,7 +199,7 @@ export function live(h: LiveHost): Live {
     w.binaryType = 'arraybuffer';
     let why = '';
     const slow = window.setTimeout(() => { why = 'busy'; w.close(); }, 15000);
-    w.onopen = () => tell({ t: 'hi', token, lang: LANG === 'en' ? 'en' : 'ru', about: h.about(), greet: !words.length, before: words.join('\n').slice(-2900) });
+    w.onopen = () => tell({ t: 'hi', token, lang: LANG === 'en' ? 'en' : 'ru', about: h.about(), greet: !words.length, before: words.join('\n').slice(-5900) });
     w.onmessage = (e: MessageEvent<ArrayBuffer | string>) => {
       if (ws !== w) return;
       if (typeof e.data !== 'string') { sound(e.data); return; }
