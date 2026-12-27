@@ -15,7 +15,7 @@ import { isOwner, limitOf, openPro } from '../plan';
 import { renewDue, renewShown } from '../cryptoPay';
 import type { GoTo } from '../guide';
 import { dayKey } from '../dates';
-import { type AiConfig, type AiMsg, addDuePings, attsOf, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onMemory, onUnread, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
+import { type AiConfig, type AiMsg, addDuePings, attsOf, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onMemory, onUnread, answerTold, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
 import { authMe, mailMe, mailSet } from '../auth';
 import { mailRemind } from '../mailRemind';
 import { askEmail } from '../emailAsk';
@@ -727,7 +727,10 @@ export function AssistantFab({ state, onOpen, newbie = false, facts, onGo }: { s
     if (nudgeNow.current) return;
     if (t?.src === 'fb') {
       if (!mayNudge(sec, [], true)) return;
+      // Told once (27.12 bug): the server gives an answer again until it is «done», and a person who read it in the chat
+      // or closed the app without a tap on the bubble got one more copy at every opening.
       const nd = taskNudge(t);
+      if (answerTold(t.id)) { taskMark(t.id, 'done'); return; }
       taskMark(t.id, 'shown');
       // The answer stays in the chat too, as the assistant's own message.
       saveChat([...loadChat(), { role: 'assistant', content: nd.text, at: Date.now() }]);
