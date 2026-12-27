@@ -11,7 +11,7 @@ import { placeOf } from '../plansCloud';
 import { setAskFor } from '../cweek';
 import type { Member, Reacts } from '../circle';
 import { askAnswers } from '../cweek';
-import { blockUser, isDm } from '../cloud';
+import { currentCircle, blockUser, isDm } from '../cloud';
 import { playVoice, unlock } from '../voicePlay';
 import { clockOf, useRecorder } from './recorder';
 import { openArticle, openPostParam, openStory } from '../social';
@@ -27,6 +27,8 @@ import { _t, _tj, LANG, LOC, isEn } from '../i18n';
 import { DAY_AYAHS } from '../ayahs';
 import { Globe, TrText } from './TrText';
 import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent, setOutLang, translateOut, useTrSettings, voiceAuto } from '../translate';
+import { isJoin, joinText } from '../circleInvite';
+import { sexOf } from './Words';
 import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
 import { useSec } from '../usage';
 import { CallLine, isMissed } from './Calls';
@@ -479,6 +481,11 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const nm = (id: string) => (id === me ? _t("Ты") : names[id]?.name || other || _t("Участник"));
   const byId = new Map(chat.msgs.map((m) => [m.id, m]));
   const quiet = prayerNow(state);
+  // «Поздоровайся первым»: under the newest «вступил», for the one who called (or the owner), until I write something
+  const joinAt = chat.msgs.map((m) => isJoin(m) && m.ref?.k !== 'made').lastIndexOf(true);
+  const newbie = chat.msgs[joinAt];
+  const greet = newbie && newbie.uid !== me && (isOwner || newbie.ref?.to === me) && Date.now() - Date.parse(newbie.at) < 3 * 864e5
+    && !chat.msgs.slice(joinAt + 1).some((m) => m.uid === me && !m.deleted) ? newbie.id : 0;
 
   useEffect(() => {
     if (!draft) return;
@@ -779,7 +786,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
         if (el) selFlip(Number(el.getAttribute('data-mid')));
       } : undefined}>
         {chat.more && <button type="button" className="link-btn cc-older" onClick={() => chat.older()}>{_t("Показать раньше")}</button>}
-        {!chat.msgs.length && (
+        {chat.msgs.every(isJoin) && (
           <div className="cc-empty">
             <i><Ic e="💬" /></i>
             <b>{_t("Здесь пока тихо")}</b>
@@ -866,6 +873,16 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   </button>
                 ))}
                 {!m.deleted && <small>{total ? _tj("Голосов: {0}. Нажми ещё раз, чтобы снять свой", total) : _t("Пока никто не голосовал")}</small>}
+              </div>,
+            );
+            return out;
+          }
+          if (isJoin(m)) {
+            out.push(<div key={m.id} className={`cc-sys${m.ref?.k === 'nick' ? ' cc-joined' : ''}`}>{m.ref?.k === 'nick' && <Ic e="check" cls="lead" />}{joinText(m, mine, nm(m.uid), sexOf(state) || '', currentCircle()?.kind)} · {hm(m.at)}</div>);
+            if (m.id === greet) out.push(
+              <div key={`g${m.id}`} className="cc-greet">
+                <b>{_tj("{0} теперь с вами. Поздоровайся первым:", nm(m.uid))}</b>
+                <button type="button" className="pri-btn" onClick={() => chat.send(_t("Ассаляму алейкум, добро пожаловать!"))}>{_t("Ассаляму алейкум, добро пожаловать!")}</button>
               </div>,
             );
             return out;

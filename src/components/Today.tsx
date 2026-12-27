@@ -52,7 +52,7 @@ interface Props {
   onReview: () => void;
   onRamadan: (tab?: 'prep' | 'day' | 'fast' | 'quran' | 'nights' | 'eid') => void;
   onGarden: () => void;
-  support?: { text: string; onOpen: () => void; cls?: string }[];
+  support?: { text: string; onOpen: () => void; cls?: string; /** a person waits for an answer: shown before everything else */ first?: boolean }[];
   plan?: React.ReactNode;
   /** Open «Хочу оставить» for one habit. */
   onQuit: (id: string) => void;
@@ -179,7 +179,13 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
   const khutbaOn = Boolean(onKhutba && fridayWindow(now, times.asr) && khHidden !== today);
 
   // Everything that is not the day itself: one card at a time in «Главное сейчас», most pressing first.
+  const line = (x: NonNullable<Props['support']>[number], i: number) => (
+    <button key={`sp${i}`} type="button" className={`circle-line support${x.cls ? ` ${x.cls}` : ""}`} onClick={x.onOpen}>
+      <span>{x.text}</span><span aria-hidden="true">›</span>
+    </button>
+  );
   const slot = [
+    ...(support ?? []).map((x, i) => (x.first ? line(x, i) : null)),
     <RamadanToday key="rm" state={state} update={update} today={today} now={now} times={times} onOpen={onRamadan} />,
     khutbaOn && onKhutba && <KhutbaCard key="kh" onOpen={onKhutba} onHide={() => { try { localStorage.setItem('lm.khutbaHide', today); } catch { /* */ } setKhHidden(today); }} />,
     <MosqueCard key="mq" state={state} update={update} today={today} now={now} times={times} next={next} onOpen={onQibla} />,
@@ -191,11 +197,7 @@ export function Today({ avatar, state, update, today, now, times, onEdit, onAdd,
       </button>
     ),
     <PlansLate key="late" state={state} update={update} today={today} onOpen={onPlans} />,
-    ...(support ?? []).map((x, i) => (
-      <button key={`sp${i}`} type="button" className={`circle-line support${x.cls ? ` ${x.cls}` : ""}`} onClick={x.onOpen}>
-        <span>{x.text}</span><span aria-hidden="true">›</span>
-      </button>
-    )),
+    ...(support ?? []).map((x, i) => (x.first ? null : line(x, i))),
     circleLine && (
       <button key="cl" type="button" className="circle-line" onClick={circleLine.onOpen}>
         <span><b>{circleLine.names.slice(0, 2).join(_t(" и "))}</b>{_tj("{0} уже {1} сегодня", circleLine.names.length > 2 ? _t(" и ещё {0}", circleLine.names.length - 2) : '', circleLine.names.length > 1 ? _t("отметились") : _t("отметился"))}</span>

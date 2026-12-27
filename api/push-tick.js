@@ -340,9 +340,12 @@ async function chatPush(secret, subs, now) {
     const prefs = s.prefs || {};
     if (inPrayer(prefs, now)) continue;
     const en = prefs.lang === 'en';
+    // «Омар вступил в круг» (circle-invite.sql); «создал круг» is news to nobody
+    const joined = c.kind === 'event' && /^(вступила? в круг|теперь в круге)$/.test(c.body || '');
+    if (c.kind === 'event' && /^созда(ла?|ёт) круг$/.test(c.body || '')) continue;
     const what = c.kind === 'voice' ? (en ? '🎙 voice message' : '🎙 голосовое') : c.kind === 'event' && String(c.body).startsWith('📞') ? (en ? (/Проп/.test(c.body) ? '📞 Missed call' : '📞 Call') : c.body) : c.kind === 'event' ? `🤲 ${c.body}` : c.kind === 'photo' ? `📷 ${c.body || (en ? 'photo' : 'фото')}` : c.kind === 'file' && /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(c.body || '') ? (en ? '🎬 video' : '🎬 видео') : c.kind === 'file' ? `📄 ${c.body || (en ? 'file' : 'файл')}` : c.kind === 'ai' ? `✨ ${c.body}` : c.body;
     const title = prefs.quiet ? (en ? 'New message' : 'Новое сообщение') : c.title || (en ? 'Your circle' : 'Круг');
-    const body = prefs.quiet ? (en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.') : c.n > 1 ? `${c.from}: ${what}`.slice(0, 120) + (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : `${c.from}: ${what}`.slice(0, 140);
+    const body = prefs.quiet ? (en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.') : joined ? `👋 ${c.from} ${en ? 'joined the circle' : c.body}` : c.n > 1 ? `${c.from}: ${what}`.slice(0, 120) + (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : `${c.from}: ${what}`.slice(0, 140);
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: `chat-${c.code}`, url: `/app/?chat=${c.code}` }), { TTL: 3600 });
       sent++;
@@ -415,6 +418,29 @@ async function askPush(secret) {
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'ask');
     }
+  }
+  return sent;
+}
+
+/** «Тимур зовёт тебя в круг» (supabase/circle-invite.sql): once per invitation, and once more after «Напомнить». */
+async function invitePush(secret, now) {
+  let list;
+  try { list = (await rpc('lm_invite_push', { p_secret: secret })) || []; } catch { return 0; } // circle-invite.sql not run yet
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    if (inPrayer(prefs, now)) continue; // after the prayer
+    const en = prefs.lang === 'en';
+    const who = p.who || (en ? 'A friend' : 'Друг');
+    const msg = { title: en ? `${who} invites you to a circle` : `${who} зовёт тебя в круг`, body: `${p.title || (en ? 'Circle' : 'Круг')}. ${p.again ? (en ? 'Still waiting for your answer.' : 'Ждёт твоего ответа.') : en ? 'Tap to answer.' : 'Нажми, чтобы ответить.'}` };
+    if (prefs.quiet) { msg.title = 'Living Muslim'; msg.body = en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.'; }
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `inv-${p.id}`, url: '/app/?go=invites' }), { TTL: 43200 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) { await dropSub(secret, p.endpoint, err.statusCode, 'invite'); continue; }
+    }
+    await rpc('lm_invite_push_mark', { p_secret: secret, p_id: p.id }).catch(() => {});
   }
   return sent;
 }
@@ -675,12 +701,13 @@ export default async function handler(req, res) {
     }
     await rpc('lm_push_mark', { p_secret: secret, p_endpoint: s.endpoint, p_sent: done }).catch(() => {});
   })).then(() => `${sent} sent${dropped ? `, ${dropped} dropped` : ''}`));
-  const [, chat, aiN, um, asks, seek, nikah, posts, ga, media] = await Promise.all([
+  const [, chat, aiN, um, asks, inv, seek, nikah, posts, ga, media] = await Promise.all([
     pushes,
     run('chat', async () => { await callSweep(secret); return chatPush(secret, subs, now); }),
     run('ai', () => aiPush(secret)),
     run('umrah', () => umrahPush(secret)),
     run('asks', () => askPush(secret)),
+    run('invites', () => invitePush(secret, now)),
     run('seek', () => seekPush(secret)),
     run('nikah', () => nikahPush(secret)),
     run('posts', async () => (await postPush(secret)) + (await socPush(secret))),
@@ -743,5 +770,5 @@ export default async function handler(req, res) {
 
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
-  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, nkgrow, links, prs, fblive, ship, runs });
+  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, nkgrow, links, prs, fblive, ship, runs });
 }

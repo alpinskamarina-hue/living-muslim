@@ -7,7 +7,6 @@ import {
   getProfile, saveProfile, nickFree, findNick, findNicks, circleMates, sendInvite, inbox, answerInvite, blockUser, myCircles, realCircles, kindOf, cleanNick, NICK_RE,
   type Profile, type Found, type Invite,
 } from '../cloud';
-import { inviteText } from './CloudCircle';
 import { ShareRow } from './ShareRow';
 import { authMe, signInUrl } from '../auth';
 import { plural } from '../dates';
@@ -177,7 +176,7 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
   );
 }
 
-const SEND_ERR: Record<string, string> = {
+export const SEND_ERR: Record<string, string> = {
   closed: _t("Этот человек сейчас не принимает приглашения от тебя."),
   already_in: _t("Он уже в этом круге."),
   wrong_kind: _t("Этот круг не подходит: «Братья» только для братьев, «Сёстры» только для сестёр."),
@@ -187,39 +186,23 @@ const SEND_ERR: Record<string, string> = {
   error: _t("Не получилось отправить. Проверь интернет и попробуй ещё раз."),
 };
 
-/** Circle → «+ Пригласить»: type the first letters of a nick, tap a person, pick a circle, send. Or share the link. */
 /** trip: calling someone into an umrah trip. The circle is fixed to the trip's one; someone already in it gets a personal call to the trip. */
 export interface TripCall { title: string; url: string; text: string; called: string[]; onCall: (uid: string, name: string) => void }
 
-export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () => void; trip?: TripCall }) {
-  // a chat of two is not a circle: nobody can be called into it
-  const circles = realCircles();
-  const cur = circles.find((c) => c.code === code);
-  const [q, setQ] = useState('');
+/** Search by the first letters of a nick, from 2 letters; an older server knows only the exact nick. */
+export function useNickSearch() {
+  const [q, setQraw] = useState('');
   const [list, setList] = useState<Found[] | null>(null);
   const [old, setOld] = useState(false); // server without prefix search: exact nick only
   const [found, setFound] = useState<Found | null | 'none' | 'error'>(null);
-  const [mates, setMates] = useState<Found[]>([]);
   const [busy, setBusy] = useState(false);
   const [looking, setLooking] = useState(false);
-  const [to, setTo] = useState(code);
-  const [sent, setSent] = useState<Record<string, Record<string, string>>>({});
-  const [mine, setMine] = useState(cachedProfile());
   const seq = useRef(0);
-  useEffect(() => { refreshProfile().then((ch) => ch && setMine(cachedProfile())); }, []);
-  useEffect(() => { circleMates(code).then(setMates); }, [code]);
-
-  const pick = (r: Found) => {
-    setFound(r);
-    if (trip) { setTo(code); return; }
-    setTo(circles.find((c) => c.code === code && !r.shared.includes(c.code))?.code ?? circles.find((c) => !r.shared.includes(c.code))?.code ?? code);
-  };
-
-  // Live search as you type, from 2 letters.
+  const n = cleanNick(q);
+  const setQ = (v: string) => { setQraw(v.replace(/^@/, '').toLowerCase()); setFound(null); };
   useEffect(() => {
-    const n = cleanNick(q);
-    if (old || n.length < 2) { setList(null); setLooking(false); return; }
     const my = ++seq.current;
+    if (old || n.length < 2) { setList(null); setLooking(false); return; }
     setLooking(true);
     const t = setTimeout(async () => {
       const r = await findNicks(n);
@@ -230,49 +213,66 @@ export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () 
       if (r === 'error') setFound('error');
     }, 280);
     return () => clearTimeout(t);
-  }, [q, old]);
-
+  }, [n, old]);
+  /** Enter or «Найти»: the exact nick. */
   const search = async () => {
-    const n = cleanNick(q);
     const exact = list?.find((x) => x.nick === n);
-    if (exact) { pick(exact); return; }
+    if (exact) { setFound(exact); return; }
     if (n.length < 3) return;
     setBusy(true);
     const r = await findNick(n);
     setBusy(false);
-    if (r && r !== 'error') pick(r); else setFound(r === 'error' ? 'error' : 'none');
+    setFound(r === 'error' ? 'error' : r || 'none');
   };
+  return { q, setQ, n, list, old, found, setFound, busy, looking, search };
+}
+
+/** «Позвать в поездку»: the circle is the trip's one. Calling into a circle is InvitePeople (CircleInvite.tsx). */
+export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () => void; trip: TripCall }) {
+  // a chat of two is not a circle: nobody can be called into it
+  const circles = realCircles();
+  const cur = circles.find((c) => c.code === code);
+  const { q, setQ, n, list, old, found, setFound, busy: searching, looking, search } = useNickSearch();
+  const [mates, setMates] = useState<Found[]>([]);
+  const [sending, setBusy] = useState(false);
+  const busy = searching || sending;
+  const to = code;
+  const [sent, setSent] = useState<Record<string, Record<string, string>>>({});
+  const [mine, setMine] = useState(cachedProfile());
+  useEffect(() => { refreshProfile().then((ch) => ch && setMine(cachedProfile())); }, []);
+  useEffect(() => { circleMates(code).then(setMates); }, [code]);
+  const pick = (r: Found) => setFound(r);
+
   const send = async (f: Found) => {
     setBusy(true);
     const r = await sendInvite(to, f.uid);
     setBusy(false);
-    if (trip && r === 'ok') trip.onCall(f.uid, f.name);
+    if (r === 'ok') trip.onCall(f.uid, f.name);
     setSent((s) => ({ ...s, [f.uid]: { ...s[f.uid], [to]: r } }));
   };
 
   const title = (c: string) => circles.find((x) => x.code === c)?.title || _t("Круг");
   const f = found && typeof found === 'object' ? found : null;
   const r = f ? sent[f.uid]?.[to] : undefined;
-  const n = cleanNick(q);
   const sentTo = (x: Found) => Object.entries(sent[x.uid] ?? {}).some(([, v]) => v === 'ok');
 
   const row = (x: Found) => (
     <button key={x.uid} type="button" className="nk-hit" onClick={() => pick(x)}>
       <Ava pick={x.avatar} color={x.color} photo={x.photo} name={x.name} size={42} />
       <span className="nk-hit-t"><b>{x.name || _t("Без имени")}</b><small>@{x.nick}{x.shared.length > 0 ? _t(" · с тобой в «{0}»{1}", title(x.shared[0]), x.shared.length > 1 ? _t(" и ещё {0}", x.shared.length - 1) : '') : ''}</small></span>
-      {sentTo(x) || trip?.called.includes(x.uid) ? <em className="ok"><Ic e="✓" /></em> : trip && x.shared.includes(code) ? <em>{_t("Позвать")}</em> : x.can !== 'ok' ? <em><Ic e="🔒" /></em> : <em>{_t("Позвать")}</em>}
+      {sentTo(x) || trip.called.includes(x.uid) ? <em className="ok"><Ic e="✓" /></em> : x.shared.includes(code) ? <em>{_t("Позвать")}</em> : x.can !== 'ok' ? <em><Ic e="🔒" /></em> : <em>{_t("Позвать")}</em>}
     </button>
   );
 
   return (
     <div className="page">
       <button type="button" className="link-btn pro-back" onClick={f ? () => setFound(null) : onBack}><Ic e="←" cls="lead" />{f ? _t("К поиску") : cur?.title || _t("Круг")}</button>
-      <h1 className="page-h">{trip ? _t("Позвать в поездку") : _t("Позвать в круг")}</h1>
-      {trip && !f && <p className="page-sub">{_tj("«{0}». Кто уже в Круге, получит личное приглашение в поездку. Кого нет, сначала получит приглашение в Круг «{1}».", trip.title, title(code))}</p>}
+      <h1 className="page-h">{_t("Позвать в поездку")}</h1>
+      {!f && <p className="page-sub">{_tj("«{0}». Кто уже в Круге, получит личное приглашение в поездку. Кого нет, сначала получит приглашение в Круг «{1}».", trip.title, title(code))}</p>}
       {!f && (
         <form className="nk-search" onSubmit={(e) => { e.preventDefault(); search(); }}>
           <span aria-hidden="true">@</span>
-          <input value={q} autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={old ? _t("ник друга") : _t("начни писать ник")} onChange={(e) => { setQ(e.target.value.replace(/^@/, '').toLowerCase()); setFound(null); }} />
+          <input value={q} autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={old ? _t("ник друга") : _t("начни писать ник")} onChange={(e) => setQ(e.target.value)} />
           {old ? <button type="submit" disabled={busy || n.length < 3}>{_t("Найти")}</button> : looking ? <i className="nk-spin" aria-label={_t("Ищу")} /> : null}
         </form>
       )}
@@ -296,7 +296,7 @@ export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () 
           <b>{f.name || _t("Без имени")}</b>
           <span className="nk-at">@{f.nick}</span>
           {(f.bio || f.shared.length > 0) && <p>{f.bio}{f.bio && f.shared.length > 0 && <br />}{f.shared.length > 0 && <>{_tj("С тобой уже в {0}  {1}", f.shared.length > 1 ? _t("кругах") : _t("круге"), f.shared.map((c) => `«${title(c)}»`).join(', '))}</>}</p>}
-          {trip && f.shared.includes(code) ? (
+          {f.shared.includes(code) ? (
             trip.called.includes(f.uid) ? (
               <div className="nk-done"><IcT t={_tj("✓ {0} позван в поездку. Он увидит приглашение в Круге, а в чате поездки появится запись.", f.name || _t("Человек"))} /></div>
             ) : (
@@ -306,16 +306,11 @@ export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () 
             <div className="nk-none">{f.can === 'closed' ? _t("{0} сейчас не принимает приглашения в круги.", f.name || _t("Этот человек")) : _t("{0} принимает приглашения только от людей из своих кругов. Отправь ссылку.", f.name || _t("Этот человек"))}</div>
           ) : (
             <>
-              {trip ? <p className="tiny">{_tj("{0} пока не в Круге «{1}». Придёт приглашение в Круг, после вступления он сразу увидит поездку.", f.name || _t("Человек"), title(code))}</p> : <div className="nk-pick">
-                {circles.map((c) => {
-                  const already = f.shared.includes(c.code);
-                  return <button key={c.code} type="button" disabled={already} aria-pressed={to === c.code} onClick={() => setTo(c.code)}>{kindOf(c.kind)?.ic ?? '👥'} {c.title}{already ? ' ✓' : ''}</button>;
-                })}
-              </div>}
+              <p className="tiny">{_tj("{0} пока не в Круге «{1}». Придёт приглашение в Круг, после вступления он сразу увидит поездку.", f.name || _t("Человек"), title(code))}</p>
               {r === 'ok' ? (
                 <div className="nk-done"><IcT t={_tj("✓ Приглашение в «{0}» отправлено. {1} увидит его сразу в приложении и сам решит, вступать или нет.", title(to), f.name || _t("Человек"))} /></div>
               ) : (
-                <button type="button" className="pri-btn big-btn" disabled={busy || f.shared.includes(to)} onClick={() => send(f)}><IcT t={busy ? _t("Отправляю…") : trip ? _t("🕋 Позвать в Круг и в поездку") : _t("Отправить приглашение")} /></button>
+                <button type="button" className="pri-btn big-btn" disabled={busy || f.shared.includes(to)} onClick={() => send(f)}><IcT t={busy ? _t("Отправляю…") : _t("🕋 Позвать в Круг и в поездку")} /></button>
               )}
               {r && r !== 'ok' && <p className="nk-msg">{SEND_ERR[r] ?? SEND_ERR.error}</p>}
             </>
@@ -327,7 +322,7 @@ export function InviteByNick({ code, onBack, trip }: { code: string; onBack: () 
       {!mine?.nick && <p className="tiny nk-note">{_t("У тебя пока нет ника. Его можно задать в Профиле → Мой профиль, тогда тебя тоже смогут найти.")}</p>}
 
       <div className="nk-sec">{_t("Или по ссылке")}</div>
-      <ShareRow {...(trip ? { url: trip.url, text: trip.text } : inviteText(to || code))} />
+      <ShareRow url={trip.url} text={trip.text} />
     </div>
   );
 }
@@ -374,7 +369,7 @@ export function InviteInbox() {
     setBusy(inv.id);
     const ok = await answerInvite(inv, yes);
     setBusy('');
-    if (ok && !yes) setList((l) => l.filter((x) => x.id !== inv.id));
+    if (ok) setList((l) => l.filter((x) => x.id !== inv.id));
   };
   const block = async (inv: Invite) => {
     if (!confirm(_t("Заблокировать {0}? Он больше не сможет найти тебя и позвать в круг.", inv.from.name || _t("этого человека")))) return;
@@ -384,7 +379,7 @@ export function InviteInbox() {
 
   return (
     <div className="nk-inbox">
-      <div className="nk-bell"><Ic e="🔔" cls="lead" /><span><b>{list.length} {plural(list.length, _t("приглашение"), _t("приглашения"), _t("приглашений"))}</b>{_tj("  {0} ответа", list.length > 1 ? _t("ждут") : _t("ждёт"))}</span></div>
+      {list.length > 1 && <div className="nk-bell"><Ic e="🔔" cls="lead" /><span><b>{list.length} {plural(list.length, _t("приглашение"), _t("приглашения"), _t("приглашений"))}</b>{_tj("  {0} ответа", list.length > 1 ? _t("ждут") : _t("ждёт"))}</span></div>}
       {list.map((inv) => {
         const k = kindOf(inv.kind as never);
         return (
@@ -395,7 +390,7 @@ export function InviteInbox() {
               <button type="button" className="nk-more" aria-label={_t("Ещё")} onClick={() => setMenu(menu === inv.id ? '' : inv.id)}>⋯</button>
             </div>
             {menu === inv.id && <button type="button" className="link-btn nk-block" onClick={() => block(inv)}>{_tj("Заблокировать @{0}", inv.from.nick || _t("пользователя"))}</button>}
-            <div className="nk-ci">{k?.ic ?? '👥'} <b>{inv.title || _t("Круг")}</b> · {inv.count} {plural(inv.count, _t("человек"), _t("человека"), _t("человек"))}{k && <small>{k.hint}</small>}</div>
+            <div className="nk-ci"><Ic e={k?.ic ?? '👥'} cls="lead" /><b>{inv.title || _t("Круг")}</b> · {inv.count} {plural(inv.count, _t("человек"), _t("человека"), _t("человек"))}{k && <small>{k.hint}</small>}</div>
             {gate === inv.id && <ProGate k="circles" have={myCircles().length} />}
             <div className="nk-row">
               <button type="button" className="pri-btn" disabled={busy === inv.id} onClick={() => (myCircles().length >= limitOf('circles') ? setGate(inv.id) : answer(inv, true))}>{_t("Вступить")}</button>
