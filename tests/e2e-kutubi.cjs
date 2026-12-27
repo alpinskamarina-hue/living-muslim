@@ -177,7 +177,7 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     check(w[1] > w[0] * 0.8 && w[2] !== 'grid', 'the sheet is upright: the choice spans the full width');
     await shot(O, 'kb-6-sheet');
     await O.locator('.bk-add .bk-go').click(); await wait(1200);
-    check(await O.locator('.bks-cell', { hasText: 'Книга о терпении' }).locator('.bkc-ok', { hasText: '✓' }).count() === 1, 'my books: the book with ✓');
+    check(await O.locator('.bks-cell', { hasText: 'Книга о терпении' }).locator('.bks-more').count() === 1, 'my books: the book with its ⋯');
     await O.locator('.bks-tabs button', { hasText: 'Библиотека' }).click(); await aud(O, 'Всем'); await closeF(O);
     await O.locator('.bks-chips button', { hasText: 'Сердце и нравы' }).click(); await wait(300);
     check(await O.locator('.bks-grid .bks-it').count() === 1 && await O.locator('.bks-grid .bkc-ok').count() === 1, 'the library shows it once, with ✓');
