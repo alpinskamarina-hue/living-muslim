@@ -131,9 +131,10 @@ export interface LiveChats {
 const NO = /^\W*(нет|не |стоп|стой|отмен|подожд|погод|no\b|don'?t|stop|cancel|wait)|не (надо|отправ|нужно|посыл|пиши)|don'?t send/i;
 const YES = /(^|[^а-яёa-z])(да|ага|угу|давай|конечно|хорошо|верно|правильно|можно|ок|окей|отлично|отправ[а-яё]*|шли|пошли|посылай|yes|yeah|yep|sure|ok|okay|send|go ahead)(?![а-яёa-z])/i;
 const TTL = 5 * 60_000;
+const NOT_OPEN = ' (a call is on, or the connection is slow). Say so, do not say that it is open';
 
-/** `sent`: a line for the chat with her, that it has been sent. */
-export function liveChats(sent: (line: string) => void): LiveChats {
+/** `sent`: a line for the chat with her, that it has been sent. `open`: puts the chat on the screen, true once it is there. */
+export function liveChats(sent: (line: string) => void, open: (code: string) => Promise<boolean>): LiveChats {
   let draft: { p: Place; text: string; at: number } | null = null, heard = false, reply = '';
   const send = async (): Promise<string> => {
     const d = draft;
@@ -156,6 +157,8 @@ export function liveChats(sent: (line: string) => void): LiveChats {
       if (!r || r.error) return whyOf(r?.error ?? '');
       did();
       void loadDms();
+      // the first message to somebody: only now there is a chat to show
+      if (!d.p.code) void open(code); else window.dispatchEvent(new CustomEvent('lm-chat-sent', { detail: code }));
       sent(d.p.what === 'circle' ? _t("Отправлено в круг «{0}»: {1}", d.p.name, d.text) : _t("Отправлено, {0}: {1}", d.p.name, d.text));
       return `Sent to «${d.p.name}».`;
     } catch (e) { return whyOf(String((e as Error)?.message)); }
@@ -167,6 +170,12 @@ export function liveChats(sent: (line: string) => void): LiveChats {
       if (!cloudMe()) return 'error: the person has no profile with chats on this device';
       try {
         if (name === 'read_chats') return a.who ? await read(String(a.who)) : await overview();
+        if (name === 'open_chat') {
+          const p = await one(String(a.who ?? ''), true);
+          if (typeof p === 'string') return p;
+          if (!p.code) return `error: nothing was opened: there is no chat with «${p.name}» yet. Offer to write the first message`;
+          return await open(p.code) ? `Open on the screen now: the ${p.what === 'circle' ? 'circle' : 'chat with'} «${p.name}».` : `error: ${label(p)} did not open${NOT_OPEN}`;
+        }
         if (name === 'write_message') {
           const text = String(a.text ?? '').trim();
           if (!text || text.length > 2000) return 'error: the text is empty or longer than 2000 characters';
@@ -174,7 +183,10 @@ export function liveChats(sent: (line: string) => void): LiveChats {
           const p = await one(String(a.who ?? ''), true);
           if (typeof p === 'string') return p;
           draft = { p, text, at: Date.now() }; heard = false; reply = '';
-          return `NOT sent yet. Waiting: to ${p.what === 'circle' ? `the circle «${p.name}», everybody there will see it` : `«${p.name}»${p.nick ? ` (@${p.nick})` : ''}${p.code ? '' : ', the first message to this person'}`}. Text: «${text}». Now say aloud to whom and the text word for word, ask «Отправить?», and call send_message only after a clear yes. For a change call write_message again.`;
+          // he sees the chat he writes to
+          const seen = p.code ? await open(p.code) : false;
+          if (draft?.p === p) { heard = false; reply = ''; }
+          return `NOT sent yet.${seen ? ' This chat is open on the screen.' : ' The chat is not on the screen.'} Waiting: to ${p.what === 'circle' ? `the circle «${p.name}», everybody there will see it` : `«${p.name}»${p.nick ? ` (@${p.nick})` : ''}${p.code ? '' : ', the first message to this person'}`}. Text: «${text}». Now say aloud to whom and the text word for word, ask «Отправить?», and call send_message only after a clear yes. For a change call write_message again.`;
         }
         if (name === 'send_message') return await send();
       } catch { return name === 'read_chats' ? 'error: the chats did not load, no connection' : 'error: NOT sent, no connection'; }

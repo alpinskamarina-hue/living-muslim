@@ -12,6 +12,7 @@ import { snapReady } from './snap';
 function Root() {
   const [n, setN] = useState(0);
   useEffect(() => { soft.go = () => { window.scrollTo(0, 0); setN((x) => x + 1); }; return () => { soft.go = null; }; }, []);
+  useEffect(() => { soft.moving = false; }, [n]); // after the old app has gone and the new one stands
   return <App key={n} />;
 }
 

@@ -9,16 +9,16 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { WordCard, WordsLayer } from './components/Words';
 import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
-import { isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
+import { callGuard, isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
 import { authMe } from './auth';
 import { askMeet, meetWho } from './meet';
 import type { Called } from './ears';
 import { Ears } from './components/Ears';
-import { wakeSound } from './live';
+import { kept, wakeSound } from './live';
 import { LiveTalk } from './components/LiveTalk';
 import { askTab } from './askedTab';
 import { IcT } from './components/LIcon';
-import { useChatUnread } from './chat';
+import { shown, useChatUnread } from './chat';
 import { markFajrOnce } from './openCircles';
 import type { Anchor, AppState, Habit } from './types';
 import { useAppState } from './store';
@@ -380,7 +380,7 @@ export function App() {
   useMeetNew({ state, update, today, fresh: onb === '' && onbFor, toCircle: () => setTab('circle') });
   // The live talk by voice (27.12.2026): only for the two people the server names. The app works as usual until she is called by
   // her name (components/Ears.tsx) or by the button in the chat; then she sits in her round picture over the app.
-  const [talk, setTalk] = useState<'' | 'tap' | Called>('');
+  const [talk, setTalk] = useState<'' | 'tap' | Called>(() => (kept.l ? 'tap' : ''));
   const callHer = () => { wakeSound(); setTalk('tap'); };
   const [who, setWho] = useState(meetWho);
   useEffect(() => {
@@ -570,7 +570,16 @@ export function App() {
     if ('muhasaba' in t) { setTab('today'); setTimeout(() => document.querySelector('.muhasaba')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150); }
   };
   // «Хадиджа, открой сервисы»: whatever lies over the tabs gives way to what she opens.
-  const voiceGo = (t: GoTo) => { setVoiceN((n) => n + 1); setGoalOpen(null); setReviewOpen(false); setPathOpen(null); setAiOpen(false); setSheet(null); setPeek(false); setQuitOpen(null); setRamadan(false); setSafar(false); setKhutba(false); setHalal(''); setQiblaOpen(null); if ('tab' in t) setPracticeStart((x) => ({ n: x.n + 1 })); go(t); };
+  const uncover = () => { setGoalOpen(null); setReviewOpen(false); setPathOpen(null); setAiOpen(false); setSheet(null); setPeek(false); setQuitOpen(null); setRamadan(false); setSafar(false); setKhutba(false); setHalal(''); setQiblaOpen(null); };
+  const voiceGo = (t: GoTo) => { setVoiceN((n) => n + 1); uncover(); if ('tab' in t) setPracticeStart((x) => ({ n: x.n + 1 })); go(t); };
+  // «Открой чат с Кариной», «напиши Карине»: that very chat. A call of the app would be cut by it, so not during one.
+  const voiceChat = (code: string) => {
+    if (callGuard.live()) return false;
+    if (tab === 'circle' && shown.code === code) { uncover(); return true; }
+    try { sessionStorage.setItem('lm.chat', code); } catch { /* */ }
+    if (currentCircle()?.code !== code) switchCircle(code); else voiceGo({ tab: 'circle' });
+    return true;
+  };
   // A tap on a reminder notification opens /app/?go=pings (Мои напоминания) or ?go=plans&pl=…&do=…&d=… (a plan,
   // with «Сделано», «Через час», «Завтра» from the notification buttons). Also when the app is already open.
   useEffect(() => {
@@ -787,7 +796,7 @@ export function App() {
       {cpay && <CryptoSubLink id={cpay} onClose={() => setCpay('')} />}
       {aiOpen && <Assistant talking={Boolean(talk)} onVoice={talk ? undefined : callHer} state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
       {who && !talk && !(onbFor && onb !== 'done' && onb !== 'skip') && <Ears dot={!aiOpen} onCall={setTalk} />}
-      {talk && <LiveTalk state={state} start={talk} apply={(st) => update(() => st)} context={(st) => buildContext(st, today, new Date(), times, circle)} about={() => liveAbout(state, times)} onGo={voiceGo} onChat={() => { setAiAsk(''); setAiOpen(true); }} onEnd={() => setTalk('')} />}
+      {talk && <LiveTalk state={state} start={talk} apply={(st) => update(() => st)} context={(st) => buildContext(st, today, new Date(), times, circle)} about={() => liveAbout(state, times)} onGo={voiceGo} onOpenChat={voiceChat} onChat={() => { setAiAsk(''); setAiOpen(true); }} onEnd={() => setTalk('')} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
       {refNote && (

@@ -175,12 +175,12 @@ export function switchCircle(code: string, to?: string) {
 }
 
 /** Builds the app anew without reloading the page; set by boot.tsx. `opened`: the circle was opened this way (Circle.tsx reads it once). */
-export const soft: { go: (() => void) | null; opened: boolean } = { go: null, opened: false };
+export const soft: { go: (() => void) | null; opened: boolean; /** it is being built anew right now: the live talk goes on (components/LiveTalk.tsx) */ moving: boolean } = { go: null, opened: false, moving: false };
 /** Connects to the circle that is current now and opens the app again from the start, as a reload would, only at once. */
 function reopen() {
   if (!soft.go || callGuard.live()) { location.reload(); return; }
   // a moment later, so what was changed in the same tap is saved first
-  setTimeout(() => { soft.opened = true; connect(); if (soft.go) soft.go(); else location.reload(); }, 0);
+  setTimeout(() => { soft.opened = true; connect(); if (soft.go) { soft.moving = true; soft.go(); } else location.reload(); }, 0);
 }
 
 /** A voice call is a live connection of this page: a reload cuts it. Filled in by calls.ts. */

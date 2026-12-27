@@ -14,6 +14,7 @@ import { _t, LANG } from './i18n';
 import type { AppState } from './types';
 import { logError } from './errlog';
 import type { Called } from './ears';
+import { shown } from './chat';
 import { liveChats } from './liveChats';
 
 export type LiveAt = 'touch' | 'join' | 'listen' | 'think' | 'say' | 'pause' | 'fail';
@@ -25,13 +26,17 @@ export interface LiveHost {
   /** The clock, the city, the name, the prayers: all the voice model is told about the person. */
   about: () => string;
   go: (t: GoTo) => void;
+  /** Opens the chat with this code over whatever is on the screen; false: it cannot now (a call is on). */
+  chat: (code: string) => boolean;
   view: (v: LiveView) => void;
   /** Loudness of the microphone, 0…1. */
   level: (v: number) => void;
   /** The talk is over: by a word, by the button or after a minute of silence. */
   end: () => void;
 }
-export interface Live { /** `call`: she was called by name (src/ears.ts) */ start: (call?: Called) => void; mute: (on: boolean) => void; stop: () => void }
+export interface Live { /** `call`: she was called by name (src/ears.ts) */ start: (call?: Called) => void; mute: (on: boolean) => void; stop: () => void; /** the app was built anew: the same talk, another screen */ host: (h: LiveHost) => void }
+/** The talk that is on now. Another chat opens by building the app anew, and the talk must not end with that. */
+export const kept: { l: Live | null } = { l: null };
 
 const RATE = 24000, QUIET_MS = 60_000;
 
@@ -126,7 +131,12 @@ export async function askApp(q: string, h: Pick<LiveHost, 'state' | 'apply' | 'c
 
 export const NO_MIC = () => _t("Нет доступа к микрофону. Разреши его для этого сайта в настройках телефона или браузера.");
 
-export function live(h: LiveHost): Live {
+export function live(begin: LiveHost): Live {
+  let host = begin;
+  const h: LiveHost = {
+    state: () => host.state(), apply: (s) => host.apply(s), context: (s) => host.context(s), about: () => host.about(), go: (t) => host.go(t),
+    chat: (c) => host.chat(c), view: (x) => host.view(x), level: (x) => host.level(x), end: () => host.end(),
+  };
   const v: LiveView = { at: 'touch', cap: '', note: '', mute: false, on: 0 };
   const show = (p: Partial<LiveView>) => { let ch = false; for (const k of Object.keys(p) as (keyof LiveView)[]) if (v[k] !== p[k]) { (v as unknown as Record<string, unknown>)[k] = p[k]; ch = true; } if (ch) h.view({ ...v }); };
   let ws: WebSocket | null = null, stream: MediaStream | null = null, tap: Tap | null = null;
@@ -183,7 +193,12 @@ export function live(h: LiveHost): Live {
   const micOff = () => { called?.drop(); called = early = null; tap?.off(); stream?.getTracks().forEach((t) => t.stop()); tap = stream = null; h.level(0); };
 
   // the chats of the person by voice: only the owner's line offers these tools (api/_live.js)
-  const chats = liveChats((line) => pushChat({ role: 'assistant', content: '', at: Date.now(), acts: [line] }));
+  const openChat = async (code: string) => {
+    if (!h.chat(code)) return false;
+    for (let i = 0; i < 60 && shown.code !== code; i++) await new Promise((r) => setTimeout(r, 100));
+    return shown.code === code;
+  };
+  const chats = liveChats((line) => pushChat({ role: 'assistant', content: '', at: Date.now(), acts: [line] }), openChat);
 
   const act = async (id: string, name: string, args: string) => {
     const n = run;
@@ -197,7 +212,7 @@ export function live(h: LiveHost): Live {
       busy++; waiting = true; if (!playing.size) show({ at: 'think' });
       out = await askApp(String(a.question || '').slice(0, 1500), h).catch(() => _t("Не получилось ответить. Попробуй через минуту."));
       busy--; last = Date.now();
-    } else if (name === 'read_chats' || name === 'write_message' || name === 'send_message') {
+    } else if (name === 'open_chat' || name === 'read_chats' || name === 'write_message' || name === 'send_message') {
       busy++; waiting = true; if (!playing.size) show({ at: 'think' });
       out = await chats.run(name, a);
       busy--; last = Date.now();
@@ -294,5 +309,5 @@ export function live(h: LiveHost): Live {
   };
   const stop = () => { clean(); document.removeEventListener('visibilitychange', hidden); h.end(); };
   document.addEventListener('visibilitychange', hidden);
-  return { start, stop, mute: (m) => { last = Date.now(); show({ mute: m }); } };
+  return { start, stop, mute: (m) => { last = Date.now(); show({ mute: m }); }, host: (x) => { host = x; h.view({ ...v }); } };
 }
