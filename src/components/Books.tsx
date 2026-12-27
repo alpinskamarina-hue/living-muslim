@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Ic } from './LIcon';
 import type { AppState, BookGenre, BookMeta, Mark } from '../types';
 import { addDays, dayKey } from '../dates';
 import { deleteFile } from '../idb';
@@ -11,8 +10,8 @@ import { Reader } from './Reader';
 import { ProGate } from './Plan';
 import { isOwner, limitOf } from '../plan';
 import { booksLib, kbMine, kutubiLoad, type KbBook, kutubiOp, KB_TOPICS, type KbAge, type KbTopic, type LibBook } from '../kutubi';
-import { AUD_CHIPS, bookKey, Cover, LibCard, LibRow, TextSearch, ageOk, audOk, libHay, norm, topicChip, topicName, type AudChip } from './BookShelves';
-import { KB_AGES } from '../kutubi';
+import { AUD_CHIPS, bookKey, FilterSheet, LibCard, LibRow, TextSearch, ageOk, audOk, libHay, norm, topicChip, type AudChip } from './BookShelves';
+import { Cover, coverTone } from './BookCover';
 import { _t, _tj, isEn } from '../i18n';
 import { ProgBar, ProgSteps, mb } from './Prog';
 import { track } from '../usage';
@@ -133,6 +132,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
   const [age, setAge] = useState<KbAge | ''>('');
   const [topic, setTopic] = useState<KbTopic | ''>('');
   const [seg, setSeg] = useState<'lib' | 'mine'>('lib'); // «Библиотека» or «Мои книги»
+  const [flt, setFlt] = useState(false); // the sheet «Что показать»
   const [card, setCard] = useState<(LibBook & { own?: boolean }) | null>(null);
   const [kidsAsk, setKidsAsk] = useState('');
   const lib = useLibrary();
@@ -143,7 +143,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
   // The mini-app asks to open a book, a chapter, a page, or the file picker.
   useEffect(() => {
     if (!openReq) return;
-    if (openReq.add) { setQ(''); setSeg('mine'); if (books.length < limitOf('books')) input.current?.click(); return; }
+    if (openReq.add) { pickAdd(); return; }
     const b = openReq.id ? books.find((x) => x.id === openReq.id) : undefined;
     if (!b) return;
     if (openReq.page) { setAiOpen(null); setAiCh(null); setOpen({ id: b.id, page: openReq.page }); return; }
@@ -304,8 +304,9 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
   const theme = topic && themes.includes(topic) ? topic : '';
   const found = theme ? forWho.filter((b) => themeOf(b) === theme) : forWho;
   const filtered = chip !== 'all' || Boolean(theme);
-  const foundName = [chip !== 'all' && AUD_CHIPS.find(([k]) => k === chip)?.[1](), theme && topicName(theme)].filter(Boolean).join(' · ') || _t("Все книги");
   const reset = () => { setChip('all'); setAge(''); setTopic(''); };
+
+  const pickAdd = () => { setQ(''); setSeg('mine'); if (books.length < limitOf('books')) input.current?.click(); };
 
   const words = norm(q).split(' ').filter((w) => w.length > 1);
   const searching = q.trim().length > 0;
@@ -347,24 +348,21 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
 
   return (
     <div className={`sess light-sess${embed ? ' bk-embed' : ''}`}>
-      {!embed && (
-        <div className="sess-top">
-          {!page && <button type="button" className="icon-btn" onClick={onExit} aria-label={_t("Выйти")}><Ic e="✕" /></button>}
-          <div><b>{_t("Мои книги")}</b><small>{habitName ?? _t("Читать самому или с пересказом ИИ")}</small></div>
-        </div>
-      )}
-      <div className="q-list">
-        {(books.length > 0 || anyLib) && (
+      <div className="q-list bks">
+        <div className="bks-top">
+          {!page && !searching && <button type="button" className="bks-ib" onClick={onExit} aria-label={embed ? _t("В Living Muslim") : _t("Выйти")}>✕</button>}
           <label className="bks-search">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Название, автор или тема")} aria-label={_t("Найти книгу, автора или тему")} enterKeyHint="search" />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Найти книгу")} aria-label={_t("Найти книгу, автора или тему")} enterKeyHint="search" />
             {q && <button type="button" onClick={() => setQ('')} aria-label={_t("Очистить")}>✕</button>}
           </label>
-        )}
-        {anyLib && !searching && (
-          <div className="bk-seg bks-seg">
-            <button type="button" aria-pressed={tab === 'lib'} onClick={() => setSeg('lib')}>{_t("Библиотека")}</button>
+          {!searching && <button type="button" className="bks-ib add" onClick={pickAdd} aria-label={_t("+ Добавить книгу")}>+</button>}
+        </div>
+        {!searching && (
+          <div className="bks-tabs">
+            {anyLib && <button type="button" aria-pressed={tab === 'lib'} onClick={() => setSeg('lib')}>{_t("Библиотека")}</button>}
             <button type="button" aria-pressed={tab === 'mine'} onClick={() => setSeg('mine')}>{_t("Мои книги")}</button>
+            <small aria-live="polite">{tab === 'lib' ? found.length : books.length || ''}</small>
           </div>
         )}
         {read ? <BookReading f={readF} r={read} /> : libKey && libPct != null && libPct < 100 && busy
@@ -388,36 +386,22 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
           </>
         ) : tab === 'lib' ? (
           <>
-            <div className="bks-flt" role="group" aria-label={_t("Кому")}>
-              <span className="bks-fl">{isEn ? 'For' : _t("Кому")}</span>
-              <div className="bks-chips">
-                {AUD_CHIPS.map(([k, n]) => <button type="button" key={k} aria-pressed={chip === k} onClick={() => { setChip(k); setAge(''); }}>{n()}</button>)}
-              </div>
-              {chip === 'kids' && (
-                <div className="bks-chips sm">
-                  {KB_AGES.map((a) => <button type="button" key={a} aria-pressed={age === a} onClick={() => setAge(age === a ? '' : a)}>{_tj("{0} лет", a.replace('-', '–'))}</button>)}
-                </div>
-              )}
+            <div className="bks-chips line" role="group" aria-label={_t("Что показать")}>
+              <button type="button" className="bks-fb" aria-pressed={chip !== 'all'} aria-haspopup="dialog" onClick={() => setFlt(true)}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
+                {chip !== 'all' ? AUD_CHIPS.find(([k]) => k === chip)?.[1]() : isEn ? 'For' : _t("Кому")}
+              </button>
+              <button type="button" aria-pressed={!theme} onClick={() => setTopic('')}>{isEn ? 'All' : _t("Все")}</button>
+              {themes.map((t) => <button type="button" key={t} aria-pressed={theme === t} ref={theme === t ? showChip : undefined} onClick={() => setTopic(theme === t ? '' : t)}>{topicChip(t)}</button>)}
             </div>
-            {themes.length > 0 && (
-              <div className="bks-flt" role="group" aria-label={_t("О чём")}>
-                <span className="bks-fl">{isEn ? 'About' : _t("О чём")}</span>
-                <div className="bks-chips">
-                  <button type="button" aria-pressed={!theme} onClick={() => setTopic('')}>{_t("Всё")}</button>
-                  {themes.map((t) => <button type="button" key={t} aria-pressed={theme === t} onClick={() => setTopic(theme === t ? '' : t)}>{topicChip(t)}</button>)}
-                </div>
-              </div>
-            )}
-            <p className="bks-cnt" aria-live="polite"><b>{foundName}</b><em>{found.length}</em>{filtered && <button type="button" className="link-btn" onClick={reset}>{_t("Сбросить")}</button>}</p>
             {found.length > 0 ? (
               <div className="bks-grid">
                 {found.map((b) => (
-                  <button type="button" className="bks-it" key={`${b.own ? 'm' : 'a'}${b.id}`} onClick={() => setCard(b)}>
-                    <Cover title={b.title} topic={b.topic} ok={Boolean(mineOf(b))} />
-                    <b>{b.title}</b>
-                    {b.author && <small>{b.author}</small>}
-                    {b.own && <small>{_t("🔒 только тебе")}</small>}
-                  </button>
+                  <div className="bks-cell" key={`${b.own ? 'm' : 'a'}${b.id}`}>
+                    <button type="button" className="bks-it" aria-label={[b.title, b.author, b.own && _t("🔒 только тебе")].filter(Boolean).join('. ')} onClick={() => setCard(b)}>
+                      <Cover title={b.title} author={b.author} topic={b.topic} ok={Boolean(mineOf(b))} lock={b.own} />
+                    </button>
+                  </div>
                 ))}
               </div>
             ) : chip === 'kids' && !age ? (
@@ -433,15 +417,15 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
           </>
         ) : (
           <>
-            {books.length >= limitOf('books') ? <ProGate k="books" have={books.length} /> : (!embed || !books.length) && (
+            {books.length >= limitOf('books') ? <ProGate k="books" have={books.length} /> : !books.length && (
               <button type="button" className="upload bks-up" onClick={() => input.current?.click()}>
                 <b>{_t("+ Добавить книгу")}</b>
                 <small>{_t("PDF, EPUB или TXT с телефона")}</small>
               </button>
             )}
             {now && (
-              <div className="bks-now">
-                <Cover title={now.title} topic={now.topic} />
+              <div className="bks-now" style={{ background: `linear-gradient(140deg, ${coverTone(now.topic).join(', ')})` }}>
+                <Cover title={now.title} author={now.author} topic={now.topic} />
                 <div>
                   <small>{_t("Продолжить")}</small>
                   <b>{now.title}</b>
@@ -452,7 +436,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
               </div>
             )}
             {books.length > 0 && (
-              <div className="bks-chips" role="group" aria-label={_t("Мои книги")}>
+              <div className="bks-chips line" role="group" aria-label={_t("Мои книги")}>
                 <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{isEn ? 'All' : _t("Все")} · {books.length}</button>
                 {(cnt('reading') > 0 || filter === 'reading') && <button type="button" aria-pressed={filter === 'reading'} onClick={() => setFilter('reading')}>{_tj("Читаю · {0}", cnt('reading'))}</button>}
                 {(cnt('want') > 0 || filter === 'want') && <button type="button" aria-pressed={filter === 'want'} onClick={() => setFilter('want')}>{_tj("Хочу · {0}", cnt('want'))}</button>}
@@ -463,12 +447,10 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
             <div className="bks-grid">
               {shown.map((b) => (
                 <div className="bks-cell" key={b.id}>
-                  <button type="button" className="bks-it" onClick={() => openBook(b)}>
-                    <Cover title={b.title} topic={b.topic} ok />
-                    <b>{b.title}</b>
-                    <small>{b.mode === 'ai' ? '✨ ' : ''}{where(b)}</small>
+                  <button type="button" className="bks-it" aria-label={`${b.title}. ${where(b)}`} onClick={() => openBook(b)}>
+                    <Cover title={b.title} author={b.author} topic={b.topic} ok={shelfOf(b) === 'done' && _t("прочитана")} pct={shelfOf(b) === 'reading' ? pctOf(b) : undefined} />
                   </button>
-                  <button type="button" className="bks-more" onClick={() => setMenu(b.id)} aria-label={_tj("Ещё: «{0}»", b.title)}>⋯</button>
+                  <button type="button" className="bks-more" onClick={() => setMenu(b.id)} aria-label={_tj("Ещё: «{0}»", b.title)}><i>⋯</i></button>
                 </div>
               ))}
             </div>
@@ -480,6 +462,10 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
       {card && !adding && (
         <LibCard b={card} all={libAll} onShelf={Boolean(mineOf(card))} busy={Boolean(libKey)} pct={libKey === card.title.trim().toLowerCase() ? libPct : null}
           onPick={() => void addLib(card)} onRead={() => readLib(card)} onOther={(x) => setCard(x)} onClose={() => setCard(null)} />
+      )}
+      {flt && !card && (
+        <FilterSheet chip={chip} age={age} theme={theme} themes={themes.map((t) => [t, forWho.filter((b) => themeOf(b) === t).length])} total={forWho.length} n={found.length}
+          onChip={(c) => { setChip(c); setAge(''); }} onAge={setAge} onTheme={setTopic} onReset={reset} onClose={() => setFlt(false)} />
       )}
       {menuBook && (
         <>
@@ -499,6 +485,12 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
     </div>
   );
 }
+
+/** The chosen theme is in sight in the line of chips. */
+const showChip = (el: HTMLButtonElement | null) => {
+  const line = el?.parentElement;
+  if (el && line && (el.offsetLeft < line.scrollLeft || el.offsetLeft + el.offsetWidth > line.scrollLeft + line.clientWidth)) line.scrollLeft = el.offsetLeft - 60;
+};
 
 /** A book being read: «Файл открыт → Ищу главы (страница N из M) → Ставлю на полку». */
 function BookReading({ f, r }: { f: { name: string; size: number }; r: ReadStep }) {

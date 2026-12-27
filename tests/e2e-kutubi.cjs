@@ -8,6 +8,8 @@ const OUT = __dirname + '/shots/kutubi/';
 require('fs').mkdirSync(OUT, { recursive: true });
 const PORT = 5199, BASE = `http://localhost:${PORT}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const aud = async (pg, t) => { await pg.locator('.bks-fb').click(); await pg.locator('.bks-fs .bks-flt').first().locator('button', { hasText: t }).click(); };
+const closeF = (pg) => pg.locator('.bks-fs .pri-btn').click();
 const shot = (pg, n, full = false) => pg.screenshot({ path: OUT + n + '.png', fullPage: full });
 let fails = 0;
 const check = (ok, what) => { console.log(ok ? '  ✓' : '  ✗', what); if (!ok) fails++; };
@@ -140,22 +142,23 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     await L.q(`select lm_kutubi_srv('S3', $1::jsonb)`, [JSON.stringify([{ src: 'lib', title: 'Книга о терпении', genre: 'islam', lic: 'free', shelf: 'all', status: 'ok', k: 'ws:sabr', aud: ['sisters', 'parents', 'spouses'], topic: 'heart', file: { url: 'https://blob.test/kutubi/sabr.txt', kind: 'txt', size: 20000 } }])]);
     await shelf(O);
     check(await O.locator('.bks-search input').count() === 1, 'Книги: the search box');
-    check(await O.locator('.bks-flt').first().locator('button').count() === 4, 'Книги: «Всем · Сёстрам · Семье · Детям»');
-    check(await O.locator('.bks-chips button', { hasText: 'Сира' }).count() === 1, 'the theme «Сира» in the filter');
-    check(await O.locator('.bks-chips button', { hasText: 'Сердце и нравы' }).count() === 1, 'the theme «Сердце и нравы» in the filter');
-    await shot(O, 'kb-5-books', true);
+    await O.locator('.bks-fb').click(); await wait(300);
+    check(await O.locator('.bks-fs .bks-flt').first().locator('button').count() === 4, 'Книги: «Всем · Сёстрам · Семье · Детям»');
+    check(await O.locator('.bks-fs .bks-chips button', { hasText: 'Сира' }).count() === 1, 'the theme «Сира» in the filter');
+    check(await O.locator('.bks-fs .bks-chips button', { hasText: 'Сердце и нравы' }).count() === 1, 'the theme «Сердце и нравы» in the filter');
+    await closeF(O); await shot(O, 'kb-5-books', true);
     await O.locator('.bks-search input').fill('нектар'); await wait(400);
     check(await O.locator('.bks-row', { hasText: 'Ар-Рахик' }).count() === 1, 'search finds a book by a word of its title');
     await O.locator('.bks-search input').fill('сердце'); await wait(400);
     check(await O.locator('.bks-row', { hasText: 'терпении' }).count() === 1, 'search finds a book by its theme');
     await shot(O, 'kb-5b-search', true);
     await O.locator('.bks-search input').fill(''); await wait(300);
-    await O.locator('.bks-chips button', { hasText: 'Детям' }).click(); await wait(400);
+    await aud(O, 'Детям'); await wait(400);
     check(await O.locator('.bks-grid .bks-it', { hasText: 'Сира Пророка' }).count() === 1, '«Детям»: the sira for kids');
     check(await O.locator('.bks-grid .bks-it', { hasText: 'терпении' }).count() === 0, '«Детям»: never a book «Супругам 18+»');
     check(await O.locator('.bks-chips.sm button').count() === 3, '«Детям»: age chips');
-    await shot(O, 'kb-5c-kids', true);
-    await O.locator('.bks-chips button', { hasText: 'Сёстрам' }).first().click(); await wait(400);
+    await shot(O, 'kb-5c-kids'); await closeF(O);
+    await aud(O, 'Сёстрам'); await closeF(O); await wait(400);
     check(await O.locator('.bks-grid .bks-it', { hasText: 'терпении' }).count() === 1, '«Сёстрам»: the book for sisters');
     check(await O.locator('.bks-grid .bks-it', { hasText: 'Атомные' }).count() === 0, '«Сёстрам»: not the book for brothers');
 
@@ -174,10 +177,10 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     check(w[1] > w[0] * 0.8 && w[2] !== 'grid', 'the sheet is upright: the choice spans the full width');
     await shot(O, 'kb-6-sheet');
     await O.locator('.bk-add .bk-go').click(); await wait(1200);
-    check(await O.locator('.bks-cell', { hasText: 'Книга о терпении' }).locator('.bkc-ok', { hasText: '✓✓' }).count() === 1, 'my books: the book with ✓✓');
-    await O.locator('.bks-seg button', { hasText: 'Библиотека' }).click(); await O.locator('.bks-chips button', { hasText: 'Всем' }).click();
+    check(await O.locator('.bks-cell', { hasText: 'Книга о терпении' }).locator('.bkc-ok', { hasText: '✓' }).count() === 1, 'my books: the book with ✓');
+    await O.locator('.bks-tabs button', { hasText: 'Библиотека' }).click(); await aud(O, 'Всем'); await closeF(O);
     await O.locator('.bks-chips button', { hasText: 'Сердце и нравы' }).click(); await wait(300);
-    check(await O.locator('.bks-grid .bks-it').count() === 1 && await O.locator('.bks-grid .bkc-ok').count() === 1, 'the library shows it once, with ✓✓');
+    check(await O.locator('.bks-grid .bks-it').count() === 1 && await O.locator('.bks-grid .bkc-ok').count() === 1, 'the library shows it once, with ✓');
     check(await O.locator('.q-msg', { hasText: 'ИИ' }).count() === 0, 'no extra notes about ИИ');
     await shot(O, 'kb-7-done', true);
 
@@ -200,9 +203,9 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     // 8. Sync: the owner fixes a book that is already on the phone → «Книги» shows the new title and theme
     await L.q("update kutubi_books set orig = title, title = 'Книга о терпении и благодарности', topic = 'aqida', aud = '{sisters}' where k = 'ws:sabr'");
     await shelf(O);
-    await O.locator('.bks-chips button', { hasText: 'Вера' }).click(); await O.locator('.bks-chips button', { hasText: 'Сёстрам' }).click(); await wait(300);
+    await O.locator('.bks-chips button', { hasText: 'Вера' }).click(); await aud(O, 'Сёстрам'); await closeF(O); await wait(300);
     check(await O.locator('.bks-grid .bks-it', { hasText: 'благодарности' }).locator('.bkc-ok').count() === 1, 'sync: «Сёстрам» + «Вера» shows my book with its new title');
-    await O.locator('.bks-seg button', { hasText: 'Мои книги' }).click(); await wait(300);
+    await O.locator('.bks-tabs button', { hasText: 'Мои книги' }).click(); await wait(300);
     check(await O.locator('.bks-cell', { hasText: 'благодарности' }).count() === 1, 'sync: «Мои книги» took the new title');
     await shot(O, 'kb-9-sync', true);
 

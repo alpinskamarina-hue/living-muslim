@@ -2,14 +2,17 @@
 // approved by Ильгиз). The books of «Библиотека Living Muslim» come from Кутуби (supabase/kutubi.sql lm_books_lib) with
 // «для кого» (aud) and a theme (topic); the owner also sees his own shelf «От Кутуби · только тебе».
 // 27.12.2026 (mockup /mnt/project-files/books-shelf-v2 approved): «Кому» and «О чём» are one filter under one search, they work
-// together, and the books are a grid. The search looks at titles, authors, descriptions and themes, and inside the text of the books on the phone.
+// together, and the books are a grid. The same day (mockup books-shelf-v3 approved): «books first» — covers are in BookCover.tsx,
+// «Кому» and «О чём» open in FilterSheet. The search looks at titles, authors, descriptions and themes, and inside the text of the books on the phone.
 import { useEffect, useRef, useState } from 'react';
 import type { BookMeta } from '../types';
 import { getFile } from '../idb';
 import { loadPdf, searchBook, type Hit } from '../bookFile';
-import { KB_AGES, KB_AUD, KB_TOPIC, KB_TOPIC_C, KB_TOPICS, kbMb, type KbAge, type KbAud, type KbTopic, type LibBook } from '../kutubi';
+import { KB_AGES, KB_AUD, KB_TOPIC, KB_TOPICS, kbMb, type KbAge, type KbAud, type KbTopic, type LibBook } from '../kutubi';
 import { _t, _tj, isEn } from '../i18n';
+import { Cover } from './BookCover';
 import { ShareRow } from './ShareRow';
+import { plural } from '../dates';
 import { track } from '../usage';
 
 export type AudChip = 'all' | 'sisters' | 'family' | 'kids';
@@ -35,17 +38,6 @@ export const ageOk = (b: { age?: string }, age: KbAge | '') => !age || !b.age ||
 /** Words a book is found by. */
 export const libHay = (b: { title: string; author?: string; about?: string; topic?: string; aud?: readonly string[] }) =>
   norm([b.title, b.author, b.about, topicName(b.topic), ...(b.aud ?? []).map(audName)].filter(Boolean).join(' '));
-
-/** A book cover: the theme's colour and the title, like a real spine. */
-export function Cover({ title, topic, ok, big, small }: { title: string; topic?: string; ok?: boolean; big?: boolean; small?: boolean }) {
-  const t = topicOf(topic);
-  return (
-    <span className={`bkc${big ? ' big' : small ? ' sm' : ''}`} style={{ background: t ? KB_TOPIC_C[t] : undefined }}>
-      <span className="bkc-t">{title.replace(/\.(pdf|epub|txt)$/i, '').slice(0, big ? 60 : 40)}</span>
-      {ok && <i className="bkc-ok" aria-label={_t("Книга загружена")}>✓✓</i>}
-    </span>
-  );
-}
 
 export function Tags({ aud, topic }: { aud?: readonly string[]; topic?: string }) {
   const a = aud ?? [];
@@ -101,14 +93,12 @@ export function LibCard({ b, all, onShelf, busy, pct, onPick, onRead, onOther, o
       <div className="dim" onClick={onClose} />
       <div className="sheet bks-card" role="dialog" aria-label={b.title}>
         <div className="grab" />
+        <Cover title={b.title} author={b.author} topic={b.topic} big ok={onShelf} />
         <div className="bks-ch">
-          <Cover title={b.title} topic={b.topic} big ok={onShelf} />
-          <div>
-            <b className="bks-ttl">{b.title}</b>
-            {b.author && <small>{b.author}</small>}
-            <Tags aud={b.aud} topic={b.topic} />
-            <small>{[b.kind?.toUpperCase(), kbMb(b.size), b.year].filter(Boolean).join(' · ')}</small>
-          </div>
+          <b className="bks-ttl">{b.title}</b>
+          <small>{[b.author, topicName(b.topic), b.year].filter(Boolean).join(' · ')}</small>
+          {(b.aud?.length ?? 0) > 0 && <Tags aud={b.aud} />}
+          <small>{[b.kind?.toUpperCase(), kbMb(b.size)].filter(Boolean).join(' · ')}</small>
         </div>
         {b.about && <p className="bks-about">{b.about}</p>}
         {onShelf
@@ -119,9 +109,40 @@ export function LibCard({ b, all, onShelf, busy, pct, onPick, onRead, onOther, o
           : <button type="button" className="ghost-btn bks-sh-btn" onClick={() => { setShare(true); track('books', 'lib_share'); }}>{_t("📤 Поделиться книгой")}</button>)}
         {like.length > 0 && (
           <Shelf title={_t("Похожие")}>
-            {like.map((x) => <button type="button" key={x.id} className="bks-it" onClick={() => onOther(x)}><Cover title={x.title} topic={x.topic} /><b>{x.title}</b></button>)}
+            {like.map((x) => <button type="button" key={x.id} className="bks-it" aria-label={x.title} onClick={() => onOther(x)}><Cover title={x.title} author={x.author} topic={x.topic} /></button>)}
           </Shelf>
         )}
+      </div>
+    </>
+  );
+}
+
+/** «Что показать»: for whom and about what, together, with the number of books. The shelf behind follows every tap. */
+export function FilterSheet({ chip, age, theme, themes, total, n, onChip, onAge, onTheme, onReset, onClose }: {
+  chip: AudChip; age: KbAge | ''; theme: KbTopic | ''; themes: [KbTopic, number][]; total: number; n: number;
+  onChip: (c: AudChip) => void; onAge: (a: KbAge | '') => void; onTheme: (t: KbTopic | '') => void; onReset: () => void; onClose: () => void;
+}) {
+  return (
+    <>
+      <div className="dim" onClick={onClose} />
+      <div className="sheet bks-fs" role="dialog" aria-label={_t("Что показать")}>
+        <div className="grab" />
+        <div className="bks-fh"><b>{_t("Что показать")}</b><button type="button" className="link-btn" onClick={onReset}>{_t("Сбросить")}</button></div>
+        <div className="bks-flt" role="group" aria-label={isEn ? 'For' : _t("Кому")}>
+          <span className="bks-fl">{isEn ? 'For' : _t("Кому")}</span>
+          <div className="bks-chips">{AUD_CHIPS.map(([k, name]) => <button type="button" key={k} aria-pressed={chip === k} onClick={() => onChip(k)}>{name()}</button>)}</div>
+          {chip === 'kids' && <div className="bks-chips sm">{KB_AGES.map((a) => <button type="button" key={a} aria-pressed={age === a} onClick={() => onAge(age === a ? '' : a)}>{_tj("{0} лет", a.replace('-', '–'))}</button>)}</div>}
+        </div>
+        {themes.length > 0 && (
+          <div className="bks-flt" role="group" aria-label={isEn ? 'About' : _t("О чём")}>
+            <span className="bks-fl">{isEn ? 'About' : _t("О чём")}</span>
+            <div className="bks-chips">
+              <button type="button" aria-pressed={!theme} onClick={() => onTheme('')}>{_t("Всё")} <i>{total}</i></button>
+              {themes.map(([t, c]) => <button type="button" key={t} aria-pressed={theme === t} onClick={() => onTheme(theme === t ? '' : t)}>{topicChip(t)} <i>{c}</i></button>)}
+            </div>
+          </div>
+        )}
+        <button type="button" className="pri-btn" onClick={onClose}>{n ? _tj("Показать {0} {1}", n, plural(n, _t("книгу"), _t("книги"), _t("книг"))) : _t("Здесь пока нет книг.")}</button>
       </div>
     </>
   );
