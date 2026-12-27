@@ -6578,6 +6578,8 @@ body:has(.dm-fab) .ai-fab { bottom: calc(var(--nav-h) + 86px + env(safe-area-ins
 /* «Место»: location in circle chats */
 .lc-map { position: relative; overflow: hidden; border-radius: 10px; background: #e9e3d3; isolation: isolate; }
 .lc-map img { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+/* a map that is only a picture: taps go to the link around it */
+.lc-gm:not(.move) .gmap-box { pointer-events: none; }
 .lc-osm { position: absolute; right: 4px; bottom: 2px; font-size: 9px; color: #555; background: rgba(255,255,255,.75); padding: 0 4px; border-radius: 4px; z-index: 3; }
 .lc-pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; z-index: 2; pointer-events: none; }
 .lc-pin i { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--green-2, #11553a); border: 3px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); }

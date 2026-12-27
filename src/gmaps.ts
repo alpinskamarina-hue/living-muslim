@@ -20,7 +20,7 @@ export function loadGmaps(): Promise<any> {
     const t = setTimeout(() => { loading = null; rej(new Error('timeout')); }, 15000);
     w[cb] = () => { clearTimeout(t); delete w[cb]; res(w.google.maps); };
     // A wrong key or a quota stop: Google calls this instead of throwing.
-    w.gm_authFailure = () => { w.__lmGmapsFailed = true; };
+    w.gm_authFailure = () => { w.__lmGmapsFailed = true; window.dispatchEvent(new Event('lm-gmaps-fail')); };
     const s = document.createElement('script');
     s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GMAPS_KEY)}&v=weekly&loading=async&libraries=places&language=${LANG}&callback=${cb}`;
     s.async = true;
@@ -65,6 +65,21 @@ export async function googleMosques(at: { lat: number; lng: number }, radiusM: n
     phone: p.nationalPhoneNumber ?? undefined,
     hours: p.regularOpeningHours?.periods?.map((x: any) => ({ o: pt(x.open), c: x.close ? pt(x.close) : undefined })),
   }));
+}
+
+/** The street address at a point: that of the closest place Google knows within 40 m; '' when there is none. */
+export async function googleAddress(at: { lat: number; lng: number }): Promise<string> {
+  const maps = await loadGmaps();
+  const { Place } = await maps.importLibrary('places');
+  const { places } = await Place.searchNearby({
+    fields: ['formattedAddress'],
+    locationRestriction: { center: at, radius: 40 },
+    maxResultCount: 1,
+    rankPreference: 'DISTANCE',
+    language: LANG,
+  });
+  const a = shortAddr(places?.[0]?.formattedAddress) ?? '';
+  return /^[0-9A-Z]{4,8}\+[0-9A-Z]{2,}/.test(a) ? '' : a; // a plus code («FR8G+2X») says nothing to a person
 }
 
 /** «Street 12, 1056 Amsterdam, Netherlands» → «Street 12». */
