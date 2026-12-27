@@ -20,6 +20,10 @@ import { SONNET, logUsage } from './_route.js';
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
   {
+    at: '2026-12-27',
+    t: 'Новое с 26.12: «Рост Никаха» в Штабе — цель, партнёры, встречи сестёр и истории пар (nikah-grow.sql); «Поделиться» везде в «Круге»: сначала в «Мир», потом в круги (share-everywhere.sql); проверка 18+ по живому селфи только для новых анкет никаха. Картинка для ссылки /books падала с ошибкой, исправлено.'
+  },
+  {
     at: '2026-12-26',
     t: 'Новое в Штабе с 26.12: кабинет Карины (karina-hq.sql), файлы и голосовые в чате с ней (desk-files.sql), «Идеи» (desk-ideas.sql), «кто сейчас работает» (hq-here.sql), Никах для команды (nikah-desk2.sql); у Сафира — Threads, «Комментарии» и «Статистика» (safir-threads, safir-comments, safir-stats, safir-places). /sitemap-bing.xml — карта городов только для Bing, не страница для людей.'
   },
