@@ -8,7 +8,7 @@ for (const t of ['Марьям!', 'Мариам, привет', 'Марям.', '
 for (const t of ['', 'Ходит же он каждый день.', 'Ходили мы в магазин', 'Мария пришла домой', 'Марка машины', 'Салам алейкум']) ok(!named(t, 'owner') && !named(t, 'member'), `«${t}» calls nobody`);
 ok(!named('Хадиджа', ''), 'nobody else has a name to call');
 
-const r = await build({ entryPoints: ['src/ears.ts'], bundle: true, write: false, format: 'esm', external: ['./live', './meet'], plugins: [{ name: 'no', setup(b) { b.onResolve({ filter: /^\.\/(live|meet)$/ }, () => ({ path: 'x', namespace: 'no' })); b.onLoad({ filter: /.*/, namespace: 'no' }, () => ({ contents: 'export const tapMic=0,wakeSound=0,sayName=0;' })); } }] });
+const r = await build({ entryPoints: ['src/ears.ts'], bundle: true, write: false, format: 'esm', external: ['./live', './meet'], plugins: [{ name: 'no', setup(b) { b.onResolve({ filter: /^\.\/(live|meet)$/ }, () => ({ path: 'x', namespace: 'no' })); b.onLoad({ filter: /.*/, namespace: 'no' }, () => ({ contents: 'export const tapMic=0,wakeSound=0,sayName=0,meetWho=0;' })); b.onResolve({ filter: /errlog$/ }, () => ({ path: 'e', namespace: 'er' })); b.onLoad({ filter: /.*/, namespace: 'er' }, () => ({ contents: 'export const logError=0;' })); } }] });
 const { pieces, wav64 } = await import(`data:text/javascript;base64,${Buffer.from(r.outputFiles[0].text).toString('base64')}`);
 const hear = (list) => { const out = [], f = pieces((a, b) => out.push([a, b])); list.forEach(([v, n]) => { for (let i = 0; i < n; i++) f(v * (0.9 + (i % 3) * 0.1)); }); return out; };
 let p = hear([[0.002, 40], [0.08, 14], [0.002, 40]]);
