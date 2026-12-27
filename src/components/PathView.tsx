@@ -83,7 +83,7 @@ const LABEL: Record<Block, [string, string]> = {
 const VIS: [Vis, string][] = [['all', _t("Все")], ['circles', _t("Круги")], ['none', _t("Никто")]];
 
 /** My profile → «Что видят другие». */
-export function PathSettingsPage({ state, update, today, onBack }: { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onBack: () => void }) {
+export function PathSettingsPage({ state, update, today, onBack, noAsk }: { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onBack: () => void; noAsk?: boolean }) {
   const [st, setSt] = useState<PathSettings | null | undefined>(undefined);
   const [saved, setSaved] = useState('');
   useEffect(() => { getPathSettings().then(setSt); }, []);
@@ -125,14 +125,14 @@ export function PathSettingsPage({ state, update, today, onBack }: { state: AppS
                 ))}
               </div>
             )}
-            <div className="pa-card">
+            {!noAsk && <div className="pa-card">
               <b className="pa-ct"><IcT t={_t("💬 Кто может мне писать")} /></b>
               <div className="pa-vis">
                 <span>{_t("Личные сообщения")}<small>{_t("любого можно заблокировать в меню чата")}</small></span>
                 <div className="pa-three" role="radiogroup" aria-label={_t("Личные сообщения")}>{VIS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={st.ask_from === v} onClick={() => pick('ask', v)}>{l}</button>)}</div>
               </div>
-              {st.gender === 'f' && <small className="pa-small">{_t("Чтобы писали только сёстры: Профиль → «Личные сообщения».")}</small>}
-            </div>
+              {st.gender === 'f' && <small className="pa-small">{_t("Чтобы писали только сёстры: Профиль → «Приватность».")}</small>}
+            </div>}
             {saved && <p className="pa-saved" role="status">{saved}</p>}
           </>
         )}

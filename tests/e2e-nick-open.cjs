@@ -29,12 +29,14 @@ const row = async (uid) => (await L.q('select nick, name, gender, sisters_only, 
       if (x.cache) localStorage.setItem('lm.profile', JSON.stringify(x.cache));
     }, { name, uid, cache, key: KEY });
     await pg.goto(BASE + '/app/?go=me'); await wait(1500);
-    if (!(await pg.locator('.nk-grp').count())) { await pg.locator('button', { hasText: /Аккаунт и приватность|Изменить/ }).first().click(); }
+    await pg.locator('.pf-btns button', { hasText: 'Изменить' }).click();
     await pg.locator('.nk-grp').first().waitFor({ timeout: 9000 }); await wait(800);
     return pg;
   };
   const save = async (pg) => { await pg.locator('.nk-save').last().click(); await wait(1500); };
   const closed = (pg) => pg.locator('.nk-r', { hasText: 'Приглашения только от сестёр' }).locator('input');
+  // «Приватность» is its own page: a switch there is saved at once.
+  const toggle = async (pg) => { await pg.locator('.page > .pro-back').click(); await pg.locator('.menu-row', { hasText: 'Кто меня видит' }).click(); await closed(pg).waitFor({ state: 'attached' }); await closed(pg).evaluate((e) => e.click()); await wait(1500); };
   const KEY = require('fs').readFileSync(__dirname + '/../src/cloud.ts', 'utf8').match(/const LS = '([^']+)'/)[1];
   const runs = {
     async stale() {
@@ -50,11 +52,12 @@ const row = async (uid) => (await L.q('select nick, name, gender, sisters_only, 
       await pg.locator('.nk input[maxlength="21"], .nk .nk-nick input, .nk input[autocapitalize="none"]').first().fill('amina_t'); await wait(1200); await save(pg);
       const r = await row(u); ok(r.nick === 'amina_t' && r.sisters_only === false && r.findable === true, 'a first nick is open to everyone');
       ok((await find(bro, 'Bro', 'amin')).length === 1, 'a brother finds it by the first letters');
-      await closed(pg).evaluate((e) => e.click()); await save(pg);
+      await toggle(pg);
       ok((await row(u)).sisters_only === true && (await find(bro, 'Bro', 'amin')).length === 0, 'she closes it herself: closed');
+      await pg.locator('.page > .pro-back').click(); await pg.locator('.pf-btns button', { hasText: 'Изменить' }).click(); await wait(1200);
       await pg.locator('.nk input[maxlength="80"]').fill('Utrecht'); await save(pg);
       ok((await row(u)).sisters_only === true, 'her own choice survives the next save');
-      await closed(pg).evaluate((e) => e.click()); await save(pg);
+      await toggle(pg);
       ok((await row(u)).sisters_only === false, 'and she opens it again');
     },
   };

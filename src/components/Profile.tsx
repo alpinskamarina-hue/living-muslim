@@ -29,7 +29,8 @@ import { Advice } from './Plan';
 import { GiftPass } from './GiftPass';
 import { Garden } from './Garden';
 import { garden, journey } from '../gamify';
-import { authMe, mailMe, mailSet, signInUrl, signOut } from '../auth';
+import { authMe, mailMe, mailSet, signInUrl, signOutOthers } from '../auth';
+import { signOutAsk } from '../regStatus';
 import { LoginWays } from './PasswordSheet';
 import { askEmail } from '../emailAsk';
 import { sendFeedback } from '../feedback';
@@ -45,8 +46,8 @@ import { TgOpen, TgWait } from './RemindAsk';
 import { mailAsk, mailOffered, mailRemind, useMailOn } from '../mailRemind';
 import { tgCheck, tgOff, tgOffered, useTgOn } from '../tgRemind';
 import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone, onInstallChange, promptInstall, pushState, pushSupported } from '../push';
-import { isCloud, nicksReady, forgetIdentity, signupName, cloudMe } from '../cloud';
-import { MyProfile, Ava, cachedProfile, refreshProfile } from './Nick';
+import { isCloud, nicksReady, signupName, cloudMe } from '../cloud';
+import { MyProfile, MyPrivacy, Ava, cachedProfile, refreshProfile } from './Nick';
 import { HiddenNick } from './NickTake';
 import { NikahPage } from './Nikah';
 import { NikahApp } from './NikahApp';
@@ -57,11 +58,11 @@ import { DmSettingsPage } from './Dm';
 import { useDmReady } from '../dm';
 import { usePersonReady, openPerson, myIntents, INTENTS, modeOf, type Intent } from '../person';
 import { usePathReady, buildPath } from '../path';
+import { PathSettingsPage } from './PathView';
 import { AssistantSettings, IdeasPage, PingsPage } from './Assistant';
 import { PlansPage, takePlanStart } from './Plans';
 import { dayPlans, planRings } from '../plans';
 import { aiName } from '../assistant';
-import { useNikahReady, useNikahMe, nikahTodo } from '../nikah';
 import type { Anchor, AppState, Habit, MethodId } from '../types';
 import { ANCHOR_LABEL } from '../types';
 import { DAY_TIMES, METHODS, type DayTimes } from '../prayer';
@@ -71,16 +72,15 @@ import { activeLimit, initialState, slotsUsed } from '../store';
 import { _t, _tj, LANG, LOC } from '../i18n';
 import { TeacherPage } from './Teacher';
 import { FoundersPage, FounderTerms, tierName, type FounderStart } from './Founders';
-import { FounderBadge } from './FounderBadge';
-import { DaysPage, DaysRow, FirstBadge } from './Rewards';
+import { DaysPage, FirstBadge, hoursN } from './Rewards';
+import { useDays } from '../rewards';
 import { useFoundersReady, cachedFounder } from '../founders';
 import { useSadaqaReady } from '../sadaqa';
 import { SupportPage } from './SadaqaPay';
 import { useSisCirclesReady } from '../sisCircles';
 import { openSec } from '../usage';
-import { cloudAt, fileAt, fileFresh, fileSaved, setCloud, shield, statsOf } from '../dataSafe';
+import { cloudAt, fileAt, fileSaved, setCloud, shield, statsOf } from '../dataSafe';
 import { InstallSheet } from './InstallBanner';
-import { ShieldIc } from './DataGuard';
 
 interface Props {
   state: AppState;
@@ -99,18 +99,16 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   const [founderStart] = useState(takeFounderStartOnce); // read once: /app/?founder=… or ?gift=…
   const [, bump] = useState(0);
   const [nicks, setNicks] = useState(false);
-  const nikahOn = useNikahReady();
   const pathOn = usePathReady();
   const personOn = usePersonReady();
   const dmOn = useDmReady();
-  const nk = useNikahMe(nikahOn);
-  const nkTodo = nikahTodo(nk);
   const nikahApp = useNikahAppReady();
   const admin = useIsAdmin();
   const teachOn = useSisCirclesReady();
   const foundersOn = useFoundersReady();
   const sadaqaOn = useSadaqaReady();
   const plan = usePlan();
+  const hours = useDays();
   useEffect(() => { nicksReady().then(setNicks); }, []);
   // Anonymous section counter (owner analytics). «Мой цикл» is never counted.
   useEffect(() => { if (COUNTED.has(page)) openSec(page); }, [page]);
@@ -122,8 +120,8 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
       if (ch) bump((n) => n + 1);
     });
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Pages opened from «Настройки» go back there; everything else goes back to the profile.
-  const [parent, setParent] = useState<Page>('main');
+  // Every page goes back to the page it was opened from; the last one leads to the profile.
+  const [stack, setStack] = useState<Page[]>([]);
   const [cyView, setCyView] = useState<CyView>('main');
   const [sq, setSq] = useState('');
   const [seek, setSeek] = useState<Intent[]>([]);
@@ -133,26 +131,28 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
     myIntents().then((r) => { if (alive && r) setSeek(r.list.filter((i) => !i.until || i.until >= dayKey(new Date()))); });
     return () => { alive = false; };
   }, [personOn, page]);
-  const go = (p: Page) => { setParent(page === 'settings' ? 'settings' : 'main'); setPage(p); window.scrollTo(0, 0); };
-  const back = () => { setPage(page === 'settings' ? 'main' : parent); setParent('main'); window.scrollTo(0, 0); };
-  const bl = parent === 'settings' && page !== 'settings' ? _t("← Настройки") : undefined;
+  const go = (p: Page) => { setStack(page === 'main' ? [] : [...stack, page]); setPage(p); window.scrollTo(0, 0); };
+  const back = () => { setPage(stack[stack.length - 1] ?? 'main'); setStack(stack.slice(0, -1)); window.scrollTo(0, 0); };
+  const from = stack[stack.length - 1];
+  const bl = from && BACK_TO[from];
   const pathNowSum = page === 'main' ? buildPath(state, dayKey(new Date())) : null;
   const bestRun = Math.max(0, ...(pathNowSum?.habits ?? []).map((h) => h.run));
   const studyN = pathNowSum?.study?.length ?? 0;
 
-  if (page === 'garden') return <Sub title={_t("Мой сад")} onBack={back} label={bl}><Garden state={state} today={dayKey(new Date())} /><WordCard t="garden" state={state} today={dayKey(new Date())} /></Sub>;
+  if (page === 'garden') return <Sub title={_t("Сад и значки")} onBack={back} label={bl}><Garden state={state} today={dayKey(new Date())} /><BadgeShelf state={state} update={update} onOpen={onGo ? () => onGo({ practice: 'videos' }) : undefined} /><WordCard t="garden" state={state} today={dayKey(new Date())} /></Sub>;
   if (page === 'pro') return <ProPlans onBack={back} />;
   if (page === 'gift') return <Sub title={_t("Садака")} onBack={back} label={bl}><GiftPass /></Sub>;
   if (page === 'prayer') return <Sub title={_t("Намазы")} onBack={back} label={bl}><PrayerSettings s={s} set={set} times={times} /></Sub>;
   if (page === 'habits') return <Sub title={_t("Мои привычки")} onBack={back} label={bl}><HabitsSettings state={state} update={update} onEdit={onEdit} /></Sub>;
   if (page === 'adhan') return <Sub title={_t("Азан")} onBack={back} label={bl}><AdhanSettings s={s} set={set} times={times} onTry={tryAdhan} /></Sub>;
-  if (page === 'remind') return <Sub title={_t("Напоминания")} onBack={back} label={bl}><RemindPage s={s} set={set} times={times} /></Sub>;
+  if (page === 'remind') return <Sub title={_t("Уведомления")} onBack={back} label={bl}><RemindPage s={s} set={set} times={times} /></Sub>;
   if (page === 'words') return <Sub title={_t("Фразы и напоминания")} onBack={back} label={bl}><WordsSettings s={s} set={set} /></Sub>;
   if (page === 'lang') return <Sub title="Язык · Language" onBack={back} label={bl}><LangSettings s={s} set={set} /></Sub>;
   if (page === 'look') return <Sub title={_t("Вид и тон")} onBack={back} label={bl}><LookSettings s={s} set={set} /><h3 className="pf-sub">{_t("Фразы и тон")}</h3><WordsSettings s={s} set={set} /></Sub>;
   if (page === 'refs') return <Sub title={_t("Твои ссылки")} onBack={back} label={bl}><RefLinks onShare={onGo ? () => onGo({ tab: 'services' }) : undefined} /></Sub>;
   if (page === 'days') return <Sub title={_t("Мои часы")} onBack={back} label={bl}><DaysPage onGo={(t) => onGo?.(t)} /></Sub>;
-  if (page === 'data') return <Sub title={_t("Данные")} onBack={back} label={bl}><DataSettings state={state} replace={replace} /></Sub>;
+  if (page === 'consents') return <Sub title={_t("Мои согласия")} onBack={back} label={bl}><MyConsents /></Sub>;
+  if (page === 'erase') return <Sub title={_t("Стереть и удалить")} onBack={back} label={bl}><WipeData replace={replace} /><DeleteAccount /></Sub>;
   if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} /></Sub>;
   if (page === 'seekers') return <SeekBoard onBack={back} sister={state.settings.me === 'f'} />;
   if (page === 'dm') return <Sub title={_t("Личные сообщения")} onBack={back} label={bl}><DmSettingsPage /></Sub>;
@@ -160,23 +160,31 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'admin') return <Sub title={_t("Для владельца")} onBack={back} label={bl}><AdminPage /><HereBeat /></Sub>;
   if (page === 'guide') return <Sub title={_t("Как пользоваться")} onBack={back} label={bl}><GuidePage go={(t) => onGo?.(t)} /></Sub>;
   if (page === 'assistant') return <Sub title={aiName(s)} onBack={back} label={bl}><AssistantSettings s={s} set={set} admin={admin} onOpen={() => onGo?.({ assistant: true })} /></Sub>;
-  if (page === 'plans') return <Sub title={_t("Планы")} onBack={back} label={bl}><PlansPage state={state} update={update} today={dayKey(new Date())} start={takePlanStart()} onAsk={() => onGo?.({ assistant: true })} /></Sub>;
+  if (page === 'plans') return <Sub title={_t("Планы")} onBack={back} label={bl}><PlansPage state={state} update={update} today={dayKey(new Date())} start={takePlanStart()} onAsk={() => onGo?.({ assistant: true })}
+    foot={<div className="menu pf-gap"><Row icon="💡" title={_t("Мои идеи")} sub={state.ideas?.length ? _t("Записано: {0}", state.ideas.length) : _t("Мысли, которые не хочется забыть")} onClick={() => go('ideas')} /></div>} /></Sub>;
   if (page === 'pings') return <Sub title={_t("Мои напоминания")} onBack={back} label={bl}><PingsPage state={state} update={update} onAsk={() => onGo?.({ assistant: true })} onRemind={() => go('remind')} /></Sub>;
   if (page === 'ideas') return <Sub title={_t("Мои идеи")} onBack={back} label={bl}><IdeasPage state={state} update={update} onAsk={() => onGo?.({ assistant: true })} /></Sub>;
-  if (page === 'help') return <Sub title={_t("Помощь")} onBack={back} label={bl}><HelpPage /></Sub>;
-  if (page === 'me') return <Sub title={_t("Аккаунт и приватность")} onBack={back} label={bl}><MyProfile name={s.name.trim() || cloudMe()?.name || signupName() || authMe()?.name || ''} onName={(n) => set({ name: n })} onSex={(g) => set({ me: g })} />{!onClaude && <><h3 className="pf-sub">{_t("Вход по почте")}</h3><AccountCard /><LoginWays /></>}</Sub>;
+  if (page === 'help') return <Sub title={_t("Помощь")} onBack={back} label={bl}><HelpPage onGuide={() => go('guide')} /></Sub>;
+  if (page === 'me') return <Sub title={_t("Изменить профиль")} onBack={back} label={bl}>
+    <p className="pf-lead pf-me">{_t("Только то, что видят люди.")}</p>
+    {isCloud ? <MyProfile name={s.name.trim() || cloudMe()?.name || signupName() || authMe()?.name || ''} onName={(n) => set({ name: n })} onSex={(g) => set({ me: g })}
+      more={personOn && <div className="menu pf-gap"><Row icon="🧭" title={_t("Что я сейчас ищу")} sub={_t("Работа, бизнес, учёба, умра, никах")} onClick={() => go('seek')} /></div>} /> : <NameField s={s} set={set} />}
+  </Sub>;
+  if (page === 'privacy') return <Sub title={_t("Приватность")} onBack={back} label={bl}><MyPrivacy name={s.name.trim() || cloudMe()?.name || ''} dm={dmOn} onDm={() => go('dm')} onPath={pathOn ? () => go('path') : undefined} /></Sub>;
+  if (page === 'path') return <PathSettingsPage state={state} update={update} today={dayKey(new Date())} onBack={back} noAsk={dmOn} />;
   if (page === 'teacher') return <Sub title={_t("Я учительница")} onBack={back} label={bl}><TeacherPage /></Sub>;
   if (page === 'support') return <Sub title={_t("Поддержать Living Muslim")} onBack={back} label={bl}><SupportPage onFounders={foundersOn ? () => go('founders') : undefined} /></Sub>;
-  if (page === 'founders') return <Sub title={_t("Круг основателей")} onBack={back} label={bl}><FoundersPage start={founderStart} admin={admin} onTerms={() => { setParent('founders'); setPage('founders-terms'); window.scrollTo(0, 0); }} /></Sub>;
-  if (page === 'founders-terms') return <Sub title={_t("Условия Круга основателей")} onBack={() => { if (parent === 'founders') { setPage('founders'); setParent('main'); window.scrollTo(0, 0); } else back(); }} label={parent === 'founders' ? _t("← Круг основателей") : bl}><FounderTerms /></Sub>;
-  if (page === 'sisters') return <Sub title={_t("Для сестёр")} onBack={back} label={bl}><SisterPrivacyCard state={state} update={update} onOwn={() => go(isCloud && nicks ? 'me' : 'account')} /><SistersPage state={state} update={update} today={dayKey(new Date())} onPrivacy={() => go(isCloud && nicks ? 'me' : 'account')} onCycle={() => { setParent('sisters'); setCyView('main'); setPage('cycle'); window.scrollTo(0, 0); }} /></Sub>;
+  if (page === 'founders') return <Sub title={_t("Круг основателей")} onBack={back} label={bl}><FoundersPage start={founderStart} admin={admin} onTerms={() => go('founders-terms')} /></Sub>;
+  if (page === 'founders-terms') return <Sub title={_t("Условия Круга основателей")} onBack={back} label={bl}><FounderTerms /></Sub>;
+  if (page === 'sisters') return <Sub title={_t("Для сестёр")} onBack={back} label={bl}><SisterPrivacyCard state={state} update={update} onOwn={() => go('privacy')} /><SistersPage state={state} update={update} today={dayKey(new Date())} onPrivacy={() => go('privacy')} onCycle={() => { setCyView('main'); go('cycle'); }} />
+    {teachOn && <div className="menu pf-gap"><Row icon="🎓" title={_t("Я учительница")} sub={_t("Значок «проверенная учительница» на твоих кругах")} onClick={() => go('teacher')} /></div>}</Sub>;
   if (page === 'cycle') {
-    const cyBack = () => { if (cyView !== 'main') { setCyView(cyView === 'setpin' ? 'privacy' : 'main'); window.scrollTo(0, 0); } else if (parent === 'sisters') { setPage('sisters'); setParent('main'); window.scrollTo(0, 0); } else back(); };
+    const cyBack = () => { if (cyView !== 'main') { setCyView(cyView === 'setpin' ? 'privacy' : 'main'); window.scrollTo(0, 0); } else back(); };
     const cyTitle = { main: _t("Мой цикл"), qada: _t("Посты восполнить"), madhab: _t("Мазхаб"), privacy: _t("Приватность"), setpin: _t("PIN-код") }[cyView];
-    const cyLabel = cyView !== 'main' ? _t("← Мой цикл") : parent === 'sisters' ? _t("← Для сестёр") : bl;
+    const cyLabel = cyView !== 'main' ? _t("← Мой цикл") : bl;
     return <Sub title={cyTitle} onBack={cyBack} label={cyLabel}><CyclePage state={state} update={update} today={dayKey(new Date())} view={cyView} setView={(v) => { setCyView(v); window.scrollTo(0, 0); }} /></Sub>;
   }
-  if (page === 'account') return <Sub title={_t("Аккаунт")} onBack={back} label={bl}><AccountPage s={s} set={set} /></Sub>;
+  if (page === 'account' || page === 'data') return <Sub title={_t("Аккаунт и вход")} onBack={back} label={bl}><AccountPage state={state} replace={replace} toData={page === 'data'} onConsents={() => go('consents')} onErase={() => go('erase')} /></Sub>;
 
   const me = authMe();
   const prof = isCloud ? cachedProfile() : null;
@@ -188,7 +196,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   const methodName = METHODS.find((m) => m.id === s.method)?.ru ?? '';
   const theme = themeLabel(themeMode(s)).toLowerCase();
   const myUid = cloudMe()?.uid;
-  const editMe = () => go(isCloud && nicks ? 'me' : 'account');
+  const editMe = () => go('me');
   const pings = (state.pings ?? []).filter((p) => p.at > Date.now()).length + planRings(state).filter((p) => p.at > Date.now()).length;
   const plansToday = dayPlans(state, today).length;
 
@@ -197,25 +205,26 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
       [_t("Намаз"), [
         { icon: '🕌', title: _t("Время намазов"), sub: `${s.place} · ${methodName}`, go: () => go('prayer'), keys: 'намаз город метод prayer' },
         { icon: '📢', title: _t("Азан"), sub: adhanOf(s).on ? _tj("Включён · {0}", reciterName(adhanOf(s).reciter)) : _t("Выключен · выбери чтеца"), go: () => go('adhan'), keys: 'adhan' },
-        ...(isCloud ? [{ icon: '🔔', title: _t("Напоминания"), sub: s.reminders?.on ? (s.reminders.freq === 'day' ? _t("Включены · раз в день") : s.reminders.freq === 'fri' ? _t("Включены · по пятницам") : _t("Включены · {0} из 5 намазов", s.reminders.prayers.length)) : (isStandalone() ? _t("Выключены") : _t("Установить на телефон, напоминания")), go: () => go('remind'), keys: 'пуш уведомления push установить' }] : []),
+      ]],
+      [_t("Уведомления"), [
+        ...(isCloud ? [{ icon: '🔔', title: _t("Уведомления"), sub: s.reminders?.on ? (s.reminders.freq === 'day' ? _t("Включены · раз в день") : s.reminders.freq === 'fri' ? _t("Включены · по пятницам") : _t("Включены · {0} из 5 намазов", s.reminders.prayers.length)) : (isStandalone() ? _t("Выключены") : _t("Установить на телефон, напоминания")), go: () => go('remind'), keys: 'пуш уведомления push установить' }] : []),
       ]],
       [_t("Приложение"), [
         { icon: '🌐', title: 'Язык · Language', sub: LANG === 'en' ? 'English' : 'Русский', go: () => go('lang'), keys: 'english' },
         { icon: '🎨', title: _t("Вид и тон"), sub: _t("Тема {0} · фразы {1}", theme, (s.words ?? 'calm') === 'normal' ? _t("обычно") : (s.words ?? 'calm') === 'calm' ? _t("спокойно") : _t("только фразы")), go: () => go('look'), keys: 'тема тёмная шрифт текст фразы брат сестра внешний вид' },
-      ]],
-      [_t("Аккаунт"), [
-        onClaude ? { icon: '👤', title: _t("Имя"), sub: name, go: () => go('account') }
-          : { icon: '👤', title: isCloud && nicks ? _t("Аккаунт и приватность") : _t("Аккаунт"), sub: isCloud && nicks ? (prof?.nick ? _t("@{0} · почта, фото, кто может писать", prof.nick) : _t("Ник, почта, фото, кто может писать")) : me ? _t("{0} · имя «{1}»", me.email, name) : _t("Войти по почте, имя"), go: editMe, keys: 'почта ник фото вход email профиль' },
-        { icon: '💾', title: _t("Данные"), sub: _t("Где хранятся, копия, перенос"), go: () => go('data'), keys: 'копия удалить облако главный экран' },
-      ]],
-      [_t("Помощь"), [
-        { icon: '📖', title: _t("Как пользоваться"), sub: _t("Гид по всем разделам и частые вопросы"), go: () => go('guide'), keys: 'гид' },
-        { icon: '🤝', title: SUPPORT_EMAIL ? _t("Написать нам") : _t("Помощь"), sub: SUPPORT_EMAIL ? _t("Поделиться приложением, конфиденциальность") : _t("Поделиться приложением, конфиденциальность"), go: () => go('help'), keys: 'помощь поддержка' },
+        { icon: '✨', title: _tj("Помощник {0}", aiName(s)), sub: _t("Аватар и настройки помощника"), go: () => go('assistant'), keys: 'юсуф марьям голос память' },
       ]],
     ];
+    // Not in the list here (they have their own rows in the profile), but the search still finds them.
+    const elsewhere: (typeof groups)[number] = [_t("В профиле"), [
+      { icon: '👤', title: _t("Аккаунт и вход"), sub: _t("Почта, пароль, копия данных"), go: () => go('account'), keys: 'выйти выход копия облако файл согласия удалить стереть данные google login password' },
+      ...(isCloud ? [{ icon: '🔒', title: _t("Приватность"), sub: _t("Кто меня видит, пишет, зовёт"), go: () => go('privacy'), keys: 'личные сообщения звонки заблокированные фото privacy' }] : []),
+      { icon: '✎', title: _t("Изменить профиль"), sub: _t("Имя, фото, ник"), go: editMe, keys: 'брат сестра аватар nick name' },
+      { icon: '❓', title: _t("Помощь"), sub: _t("Как пользоваться, написать нам"), go: () => go('help'), keys: 'гид поддержка конфиденциальность условия контакты' },
+    ]];
     const q = sq.trim().toLowerCase();
     const hit = (r: { title: string; sub: string; keys?: string }) => !q || `${r.title} ${r.sub} ${r.keys ?? ''}`.toLowerCase().includes(q);
-    const shown = groups.map(([g, rows]) => [g, rows.filter(hit)] as const).filter(([, rows]) => rows.length);
+    const shown = (q ? [...groups, elsewhere] : groups).map(([g, rows]) => [g, rows.filter(hit)] as const).filter(([, rows]) => rows.length);
     return (
       <Sub title={_t("Настройки")} onBack={back} label={bl}>
         <input className="pf-search" type="search" value={sq} onChange={(e) => setSq(e.target.value)} placeholder={_t("🔍 Найти настройку: азан, тема, язык…")} />
@@ -233,15 +242,16 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   }
 
   const tiles: { icon: string; title: string; sub: string; n?: number; go: () => void }[] = [
-    { icon: '✨', title: aiName(s), sub: _t("спросить"), go: () => onGo ? onGo({ assistant: true }) : go('assistant') },
-    { icon: '🗓', title: _t("Планы"), sub: plansToday ? _t("сегодня {0}", plansToday) : _t("день и неделя"), go: () => go('plans') },
-    { icon: '⏰', title: _t("Напоминания"), sub: pings ? _t("впереди {0}", pings) : _t("мои и намазы"), n: pings || undefined, go: () => go('pings') },
-    { icon: '💡', title: _t("Идеи"), sub: state.ideas?.length ? String(state.ideas.length) : _t("записать"), go: () => go('ideas') },
+    { icon: '🗓', title: _t("Планы"), sub: plansToday ? _t("сегодня {0}", plansToday) : _t("и мои идеи"), go: () => go('plans') },
+    { icon: '⏰', title: _t("Напоминания"), sub: pings ? _t("впереди {0}", pings) : _t("о чём не забыть"), go: () => go('pings') },
     { icon: '🌱', title: _t("Привычки"), sub: _t("активных: {0}", used), go: () => go('habits') },
-    { icon: '🌳', title: _t("Мой сад"), sub: _tj("{0} {1}", gd.leaves, plural(gd.leaves, _t("лист"), _t("листа"), _t("листьев"))), go: () => go('garden') },
+    { icon: '🌳', title: _t("Сад и значки"), sub: _tj("{0} {1}", gd.leaves, plural(gd.leaves, _t("лист"), _t("листа"), _t("листьев"))), go: () => go('garden') },
   ];
-  const people = isCloud && (nikahOn || personOn || dmOn);
+  const tier = foundersOn ? cachedFounder()?.tier : undefined;
+  // 06.12.2026: while tariffs are off, only the owner with ?store=pay (to check crypto payment) and people who paid see this row («Мой тариф»).
+  const proRow = LIMITS_ON || (plan.owner && payMode()) || (plan.founder && !cachedFounder()?.tier);
 
+  // Макет 27.12.2026: «Я» (card) · «Моё» · «Аккаунт» · «Living Muslim». New things go inside one of these, not as one more banner.
   return (
     <div className="page">
       <div className="me-card pf-card">
@@ -250,20 +260,18 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
             {isCloud && nicks && prof?.avatar ? <Ava pick={prof.avatar} color={prof.color} photo={prof.photo} name={name} size={56} />
               : <span className="me-av" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
             <span className="me-txt">
-              <b>{name}</b>
-              <small>{[prof?.nick ? `@${prof.nick}` : (!isCloud || !nicks) && !me && '', _tj("с нами {0}  {1}", st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")))].filter(Boolean).join(' · ')}</small>
+              <b>{name}{me && !onClaude && <span className="pf-ok" role="img" aria-label={s.me === 'f' ? _t("Зарегистрирована") : _t("Зарегистрирован")}>✓</span>}</b>
+              <small>{[prof?.nick ? `@${prof.nick}` : '', _tj("с нами {0}  {1}", st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")))].filter(Boolean).join(' · ')}</small>
               {prof?.bio && <small>{prof.bio}</small>}
             </span>
           </button>
-          <button type="button" className="pf-gear" onClick={() => go('settings')} aria-label={_t("Настройки")}><Ic e="⚙" /></button>
         </div>
         {myUid && <FirstBadge uid={myUid} />}
-        <RegLine she={s.me === 'f'} />
+        {!me && <RegLine she={s.me === 'f'} />}
         {isCloud && nicks && prof?.nick && prof.findable === false && <HiddenNick nick={prof.nick} onOn={() => bump((x) => x + 1)} />}
-        {isCloud && personOn && (
+        {isCloud && personOn && seek.length > 0 && (
           <div className="pf-chips">
             {seek.map((i) => <button key={i.kind} type="button" className="pf-chip" onClick={() => go('seek')}>{INTENTS[i.kind].ic} {i.kind === 'nikah' ? _t("Ищу никах") : modeOf(i).tag}</button>)}
-            <button type="button" className="pf-chip add" onClick={() => go('seek')}><IcT t={seek.length ? _t("✎ Что я ищу") : _t("+ Что я сейчас ищу")} /></button>
           </div>
         )}
         <div className="pf-path">
@@ -273,27 +281,9 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         </div>
         <div className="pf-btns">
           <button type="button" onClick={editMe}><IcT t={_t("✎ Изменить")} /></button>
-          {isCloud && personOn && myUid && <button type="button" onClick={() => openPerson(myUid)}><IcT t={pathOn ? _t("👁 Как видят другие") : _t("👁 Мой профиль")} /></button>}
+          {isCloud && personOn && myUid && <button type="button" onClick={() => openPerson(myUid)}><IcT t={_t("👁 Как видят другие")} /></button>}
         </div>
       </div>
-
-      <DaysRow onOpen={() => go('days')} />
-
-      {isCloud && !onClaude && (() => { const sh = shield(); return (
-        <button type="button" className="ds-card" onClick={() => go('data')}>
-          <ShieldIc c="currentColor" s={26} />
-          <span><b>{_t("Данные под твоим контролем")}</b><small>{sh.n === 3 ? _t("Хранятся на телефоне. Все 3 шага защиты") : !fileFresh() && fileAt() ? _t("Пора сохранить копию файлом. Одно касание") : _t("Хранятся на этом телефоне. {0} из 3 шагов защиты", sh.n)}</small></span>
-          <i aria-hidden="true">›</i>
-        </button>
-      ); })()}
-
-      {isCloud && !onClaude && (
-        <button type="button" className="pro-entry rf-entry" onClick={() => go('refs')}>
-          <span className="pro-badge rf-pbadge" aria-hidden="true">🤍{refDot() && <i className="rf-dot" />}</span>
-          <span><b>{_t("Твои ссылки")}</b><small>{_t("Пригласить друга и увидеть, сколько людей пришло")}</small></span>
-          <i aria-hidden="true">›</i>
-        </button>
-      )}
 
       {(admin || inTeamCached()) && (
         <a className="pro-entry adm-entry hq-entry" href="/hq">
@@ -303,75 +293,51 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         </a>
       )}
 
-      {foundersOn && (
-        <button type="button" className="pro-entry fd-entry" onClick={() => go('founders')}>
-          <span className="pro-badge fd-pbadge">{cachedFounder()?.tier ? <FounderBadge tier={cachedFounder()!.tier!} size={24} /> : '◆'}</span>
-          <span>{cachedFounder()?.tier ? <><b>{_tj("Мой вклад · {0}", tierName(cachedFounder()!.tier!))}</b><small>{_t("Сертификат, подарочные «Всё включено», стена основателей")}</small></> : <><b>{_t("Круг основателей · от €100")}</b><small>{_t("«Всё включено», имя на стене, сертификат. Войти в круг тех, кто сделал приложение")}</small></>}</span>
-          <i aria-hidden="true">›</i>
-        </button>
-      )}
-
-      {(sadaqaOn || isCloud) && (
-        <button type="button" className="pro-entry sq-entry" onClick={() => go('support')}>
-          <span className="pro-badge sq-pbadge" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z" fill="currentColor" /></svg></span>
-          <span><b>{_t("Поддержать Living Muslim")}</b><small>{_t("От €5, один раз или каждый месяц. Значок «Сторонник»")}</small></span>
-          <i aria-hidden="true">›</i>
-        </button>
-      )}
-
-      {/* 06.12.2026: while tariffs are off, only the owner with ?store=pay (to check crypto payment) and people who paid see this row («Мой тариф»). */}
-      {(LIMITS_ON || (plan.owner && payMode()) || (plan.founder && !cachedFounder()?.tier)) && (
-      <button type="button" className="pro-entry" onClick={() => go('pro')}>
-        <span className="pro-badge">PRO</span>
-        <span><b>Living Muslim Pro</b><small>{plan.owner ? _t("Ты владелец: всё открыто. Здесь можно проверить оплату криптой") : plan.founder && !cachedFounder()?.tier ? (plan.founderUntil ? _t("Мой тариф: Pro до {0}", plan.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long' })) : _t("Мой тариф: Pro навсегда")) : plan.gift ? _t("Pro в подарок на первый год") : plan.early ? _t("Ты в списке первых: Pro открыт") : plan.trial ? _t("Pro открыт ещё {0} {1}. Потом по 3", plan.daysLeft, plural(plan.daysLeft, _t("день"), _t("дня"), _t("дней"))) : _t("Сейчас бесплатный: по 3. Первый год Pro −37%")}</small></span>
-        <i aria-hidden="true">›</i>
-      </button>
-      )}
-
-      <div className="pf-h">{_t("Каждый день")}</div>
-      <div className="pf-tiles">
+      <div className="pf-h">{_t("Моё")}</div>
+      <div className="pf-tiles two">
         {tiles.map((t) => (
           <button key={t.title} type="button" className="pf-tile" onClick={t.go}>
-            {t.n ? <em className="pf-dot">{t.n}</em> : null}
             <span className="mi" aria-hidden="true"><Ic e={t.icon} /></span>
             <b>{t.title}</b><small>{t.sub}</small>
           </button>
         ))}
       </div>
-
       {isSister(state) && (
-        <>
-          <div className="pf-h">{_t("Для сестёр")}</div>
-          <div className="menu">
-            <Row icon="🌙" title={_t("Для сестёр")} sub={sisNow(state) && !state.sis?.lock ? _tj("Дни без намаза: день {0}", sisDayN(state, today)) : _t("Мой цикл, приватность, режим «Мама»")} onClick={() => go('sisters')} />
-            {teachOn && <Row icon="🎓" title={_t("Я учительница")} sub={_t("Значок «проверенная учительница» на твоих кругах")} onClick={() => go('teacher')} />}
-          </div>
-        </>
+        <div className="menu pf-gap">
+          <Row icon="🌙" title={_t("Для сестёр")} sub={sisNow(state) && !state.sis?.lock ? _tj("Дни без намаза: день {0}", sisDayN(state, today)) : _t("Мой цикл, приватность, режим «Мама»")} onClick={() => go('sisters')} />
+        </div>
       )}
 
-      {people && (
-        <>
-          <div className="pf-h">{_t("Люди")}</div>
-          <div className="menu">
-            {nikahOn && <Row icon="💍" title={_t("Никах")} n={nkTodo.props + nkTodo.wali.length} sub={nkTodo.props || nkTodo.wali.length ? _t("Новое: {0}", [nkTodo.props && `${nkTodo.props} ${plural(nkTodo.props, _t("предложение"), _t("предложения"), _t("предложений"))}`, nkTodo.wali.length && _t("просьба быть вали")].filter(Boolean).join(', ')) : nk?.mine ? _t("Моя анкета, предложения, шаги") : _t("Ищу пару через свои круги, с вали")} onClick={() => go('nikah')} />}
-            {dmOn && <Row icon="💬" title={_t("Личные сообщения")} sub={_t("Кто может мне писать, заблокированные")} onClick={() => go('dm')} />}
-            {personOn && <Row icon="🧭" title={_t("Кто что ищет")} sub={_t("Чем можно помочь людям из твоих кругов")} onClick={() => go('seekers')} />}
-          </div>
-        </>
-      )}
+      <div className="pf-h">{_t("Аккаунт")}</div>
+      <div className="menu">
+        <Row icon="👤" title={_t("Аккаунт и вход")} sub={me ? _t("Почта, пароль, копия данных") : _t("Войти, копия данных")} onClick={() => go('account')} />
+        {isCloud && <Row icon="🔒" title={_t("Приватность")} sub={_t("Кто меня видит, пишет, зовёт")} onClick={() => go('privacy')} />}
+        <Row icon="⚙" title={_t("Настройки")} sub={_t("Намаз, азан, уведомления, язык, вид")} onClick={() => go('settings')} />
+        <Row icon="❓" title={_t("Помощь")} sub={_t("Как пользоваться, написать нам")} onClick={() => go('help')} />
+      </div>
 
-      <BadgeShelf state={state} update={update} onOpen={onGo ? () => onGo({ practice: 'videos' }) : undefined} />
-
-      {payMode() && <button type="button" className="pf-gift" onClick={() => go('gift')}>
-        <b>€10</b><span>{_t("Подари пропуск на умру тому, кто не может оплатить")}</span><i aria-hidden="true">›</i>
-      </button>}
+      <div className="pf-h">Living Muslim</div>
+      <div className="menu">
+        {isCloud && !onClaude && <Row icon="🔗" title={_t("Пригласить друга")} sub={_t("Твоя ссылка и кто пришёл")} dot={refDot()} onClick={() => go('refs')} />}
+        {hours.on && <Row icon="🕐" title={_t("Мои часы")} sub={hours.days?.hours ? _t("{0} в запасе", hoursN(hours.days.hours)) : _t("Подарочные часы сервисов за твои шаги")} onClick={() => go('days')} />}
+        {tier && <Row icon="⭐" title={_tj("Мой вклад · {0}", tierName(tier))} sub={_t("Сертификат, подарки, стена основателей")} onClick={() => go('founders')} />}
+        {proRow && <Row icon="🎟" title="Living Muslim Pro" sub={plan.owner ? _t("Ты владелец: всё открыто. Здесь можно проверить оплату криптой") : plan.founder && !cachedFounder()?.tier ? (plan.founderUntil ? _t("Мой тариф: Pro до {0}", plan.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long' })) : _t("Мой тариф: Pro навсегда")) : plan.gift ? _t("Pro в подарок на первый год") : plan.early ? _t("Ты в списке первых: Pro открыт") : plan.trial ? _t("Pro открыт ещё {0} {1}. Потом по 3", plan.daysLeft, plural(plan.daysLeft, _t("день"), _t("дня"), _t("дней"))) : _t("Сейчас бесплатный: по 3. Первый год Pro −37%")} onClick={() => go('pro')} />}
+        {(sadaqaOn || isCloud) && <Row icon="💚" title={_t("Поддержать проект")} sub={foundersOn && !tier ? _t("От €5 или Круг основателей") : _t("От €5, один раз или каждый месяц")} onClick={() => go('support')} />}
+        {payMode() && <Row icon="🎁" title={_t("Подари пропуск на умру")} sub={_t("€10 тому, кто не может оплатить")} onClick={() => go('gift')} />}
+      </div>
     </div>
   );
 }
 
+/** «← …» on a page opened from another page. */
+const BACK_TO: Partial<Record<Page, string>> = {
+  settings: _t("← Настройки"), me: _t("← Изменить профиль"), account: _t("← Аккаунт и вход"), data: _t("← Аккаунт и вход"), privacy: _t("← Приватность"), help: _t("← Помощь"),
+  sisters: _t("← Для сестёр"), plans: _t("← Планы"), pings: _t("← Напоминания"), support: _t("← Поддержать проект"), founders: _t("← Круг основателей"),
+};
+
 const COUNTED = new Set<string>(['plans', 'pings', 'ideas', 'nikah', 'sisters', 'adhan', 'seek', 'founders', 'support', 'teacher', 'garden', 'guide', 'words', 'remind', 'pro', 'me', 'look']);
 
-export type Page = 'days' | 'cycle' | 'support' | 'founders' | 'founders-terms' | 'teacher' | 'sisters' | 'settings' | 'dm' | 'seek' | 'seekers' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'adhan' | 'lang' | 'nikah' | 'admin' | 'guide' | 'main' | 'gift' | 'words' | 'me' | 'garden' | 'remind' | 'pro' | 'account' | 'prayer' | 'habits' | 'look' | 'data' | 'help' | 'refs';
+export type Page = 'days' | 'cycle' | 'support' | 'founders' | 'founders-terms' | 'teacher' | 'sisters' | 'settings' | 'dm' | 'seek' | 'seekers' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'adhan' | 'lang' | 'nikah' | 'admin' | 'guide' | 'main' | 'gift' | 'words' | 'me' | 'garden' | 'remind' | 'pro' | 'account' | 'prayer' | 'habits' | 'look' | 'data' | 'help' | 'refs' | 'privacy' | 'path' | 'consents' | 'erase';
 const onClaude = typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname);
 const SUPPORT_EMAIL = 'hello@living-muslim.app';
 const ANCHORS: Anchor[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -392,10 +358,10 @@ function takeFounderStartOnce(): FounderStart | null {
   try { const x = sessionStorage.getItem('lm.founderStart'); sessionStorage.removeItem('lm.founderStart'); return x ? JSON.parse(x) : null; } catch { return null; }
 }
 
-function Row({ icon, title, sub, n, onClick }: { icon: string; title: string; sub: string; n?: number; onClick: () => void }) {
+function Row({ icon, title, sub, n, dot, onClick }: { icon: string; title: string; sub: string; n?: number; dot?: boolean; onClick: () => void }) {
   return (
     <button type="button" className="menu-row" onClick={onClick}>
-      <span className="mi" aria-hidden="true"><Ic e={icon} /></span>
+      <span className="mi" aria-hidden="true"><Ic e={icon} />{dot && <i className="rf-dot" />}</span>
       <span className="mt"><b>{title}</b><small>{sub}</small></span>
       {n ? <em className="pf-n">{n}</em> : <i aria-hidden="true">›</i>}
     </button>
@@ -414,16 +380,48 @@ function Sub({ title, onBack, label, children }: { title: string; onBack: () => 
 
 type SetFn = (patch: Partial<AppState['settings']>) => void;
 
-function AccountPage({ s, set }: { s: AppState['settings']; set: SetFn }) {
+/** «Изменить профиль» without the server (claude.ai preview): only the name. */
+function NameField({ s, set }: { s: AppState['settings']; set: SetFn }) {
+  return (
+    <label className="field">
+      <span>{_t("Как к тебе обращаться")}</span>
+      <input value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder={_t("Имя")} maxLength={40} />
+    </label>
+  );
+}
+
+/** «Аккаунт и вход» (макет 27.12.2026): signing in, the copies of my data, signing out, all on one page. */
+function AccountPage({ state, replace, toData, onConsents, onErase }: { state: AppState; replace: Props['replace']; toData: boolean; onConsents: () => void; onErase: () => void }) {
+  const me = authMe();
+  const data = useRef<HTMLDivElement>(null);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { if (toData) data.current?.scrollIntoView({ block: 'start' }); }, [toData]);
+  const others = async () => {
+    if (!confirm(_t("Выйти на всех других телефонах и компьютерах? Здесь ты останешься в аккаунте."))) return;
+    setMsg((await signOutOthers()) ? _t("Готово: на других устройствах выполнен выход.") : _t("Не получилось. Попробуй ещё раз чуть позже."));
+  };
   return (
     <>
-      <label className="field">
-        <span>{_t("Как к тебе обращаться")}</span>
-        <input value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder={_t("Имя")} maxLength={40} />
-      </label>
-      <AccountCard />
-      <LoginWays />
-      {!onClaude && <p className="tiny">{_t("Вход не обязателен: привычки и заметки и так хранятся на этом телефоне. Войди, если хочешь копию в облаке.")}</p>}
+      <p className="pf-lead">{_t("Как войти и как не потерять свой путь.")}</p>
+      {!onClaude && <>
+        <div className="pf-h">{_t("Вход")}</div>
+        {me ? <LoginWays bare /> : <SignInCard />}
+        {!me && <p className="tiny">{_t("Вход не обязателен: привычки и заметки и так хранятся на этом телефоне. Войди, если хочешь копию в облаке.")}</p>}
+      </>}
+      <div className="pf-h" ref={data}>{_t("Мои данные")}</div>
+      <DataSteps state={state} replace={replace} />
+      <div className="menu"><Row icon="📄" title={_t("Мои согласия")} sub={_t("Условия, вера, аналитика")} onClick={onConsents} /></div>
+      {me && !onClaude && <>
+        <div className="pf-h">{_t("Письма")}</div>
+        <NewsSwitch />
+        <div className="pf-h">{_t("Выход")}</div>
+        <div className="menu">
+          <Row icon="exit" title={_t("Выйти")} sub={_t("На этом телефоне")} onClick={() => void signOutAsk()} />
+          <Row icon="📱" title={_t("Выйти на других устройствах")} sub={_t("Здесь ты останешься в аккаунте")} onClick={() => void others()} />
+        </div>
+        {msg && <p className="lw-msg" role="status">{msg}</p>}
+      </>}
+      <button type="button" className="link-btn pf-erase" onClick={onErase}>{_t("Стереть данные или удалить аккаунт")}</button>
     </>
   );
 }
@@ -761,9 +759,9 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
   );
 }
 
-function DataSettings({ state, replace }: { state: AppState; replace: Props['replace'] }) {
+/** «Мои данные»: where the progress is kept and its copies. */
+function DataSteps({ state, replace }: { state: AppState; replace: Props['replace'] }) {
   const [msg, setMsg] = useState('');
-  const [wipe, setWipe] = useState('');
   const [steps, setSteps] = useState(false);
   const [, tick] = useState(0);
   const file = useRef<HTMLInputElement>(null);
@@ -797,11 +795,6 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
 
   return (
     <>
-      <div className="ds-hero">
-        <b>{_t("Твои данные — только у тебя")}</b>
-        <span>{_t("Привычки, намазы и заметки лежат на твоём телефоне, а не на чужом сервере. Без рекламы и без продажи данных. Решаешь ты.")}</span>
-      </div>
-      <div className="pf-h">{_t("Защита прогресса")}</div>
       <div className="ds-steps">
         <div className="ds-st"><span className="ds-d ok">✓</span><span className="ds-t"><b>{_t("Хранится на этом телефоне")}</b><small>{_tj("{0} {1} пути · {2} {3} · {4} {5}", st.days, plural(st.days, _t("день"), _t("дня"), _t("дней")), st.habits, plural(st.habits, _t("привычка"), _t("привычки"), _t("привычек")), st.marks, plural(st.marks, _t("отметка"), _t("отметки"), _t("отметок")))}</small></span></div>
         {isCloud && (
@@ -823,19 +816,26 @@ function DataSettings({ state, replace }: { state: AppState; replace: Props['rep
         ))}
       </div>
       {msg && <p className="tiny">{msg}</p>}
-      <p className="tiny">{_t("Главный экран не поможет, если удалить приложение или сменить телефон. Для этого есть копия файлом и облако.")}</p>
       <button type="button" className="link-btn" onClick={() => file.current?.click()}>{_t("Загрузить из файла")}</button>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f); e.target.value = ''; }} />
 
+      {steps && <InstallSheet onClose={() => setSteps(false)} />}
+    </>
+  );
+}
+
+function WipeData({ replace }: { replace: Props['replace'] }) {
+  const [msg, setMsg] = useState('');
+  const [wipe, setWipe] = useState('');
+  return (
+    <>
       <h2 className="sub-h">{_t("Удалить всё")}</h2>
-      <p className="tiny">{sh.cloud ? _t("Сотрёт все привычки, отметки и заметки на всех твоих устройствах, где ты вошёл в аккаунт. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.") : _t("Сотрёт все привычки, отметки и заметки на этом устройстве. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.")}</p>
+      <p className="tiny">{shield().cloud ? _t("Сотрёт все привычки, отметки и заметки на всех твоих устройствах, где ты вошёл в аккаунт. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.") : _t("Сотрёт все привычки, отметки и заметки на этом устройстве. Отменить нельзя. Чтобы подтвердить, напиши слово УДАЛИТЬ.")}</p>
       <div className="row2">
         <input className="wipe" value={wipe} onChange={(e) => setWipe(e.target.value)} placeholder={_t("УДАЛИТЬ")} aria-label={_t("Подтверждение удаления")} />
         <button type="button" className="danger" disabled={wipe.trim().toUpperCase() !== _t("УДАЛИТЬ")} onClick={() => { replace(initialState()); setWipe(''); setMsg(_t("Всё очищено.")); }}>{_t("Стереть")}</button>
       </div>
-      <MyConsents />
-      <DeleteAccount />
-      {steps && <InstallSheet onClose={() => setSteps(false)} />}
+      {msg && <p className="tiny" role="status">{msg}</p>}
     </>
   );
 }
@@ -868,7 +868,6 @@ function MyConsents() {
   };
   return (
     <>
-      <h2 className="sub-h">{_t("Мои согласия")}</h2>
       <div className="cs-list">
         <div className="cs-row"><span><b>{_t("Условия и конфиденциальность")}</b><small>{c.v ? _t("Версия от {0} · принято {1}", c.v === DOCS_VER ? ver : c.v, when(c.at)) : _t("Действуют с первого открытия приложения")}</small></span>
           <a href="/terms" target="_blank" rel="noopener">{_t("Читать")}</a></div>
@@ -926,12 +925,13 @@ function DeleteAccount() {
   );
 }
 
-function HelpPage() {
+function HelpPage({ onGuide }: { onGuide: () => void }) {
   const [open, setOpen] = useState(false);
   const url = typeof location !== 'undefined' && !onClaude ? location.origin + '/' : 'https://living-muslim.app/';
   const text = _t("Living Muslim: привычки вокруг пяти намазов, без рекламы и без вины за пропуски.");
   return (
     <div className="menu">
+      <Row icon="📖" title={_t("Как пользоваться")} sub={_t("Гид по всем разделам и частые вопросы")} onClick={onGuide} />
       <button type="button" className="menu-row" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="mi" aria-hidden="true"><Ic e="💌" /></span>
         <span className="mt"><b>{_t("Поделиться приложением")}</b><small>{_t("Садака джария: за каждого, кто начнёт молиться вовремя")}</small></span>
@@ -987,36 +987,23 @@ function HabitGroup({ title, list, onEdit, action }: {
   );
 }
 
-/** Email account: who is signed in (with the newsletter switch), or a way to sign in right here. Hidden inside claude.ai. */
-function AccountCard() {
+function SignInCard() {
+  return (
+    <a className="acct" href={signInUrl} onClick={(e) => { e.preventDefault(); void askEmail('profile'); }}>
+      <span><b>{_t("Войти или создать аккаунт")}</b><small>{_t("По желанию: войди, и прогресс вернётся на новом телефоне")}</small></span>
+      <i aria-hidden="true">›</i>
+    </a>
+  );
+}
+
+function NewsSwitch() {
   const me = authMe();
   const [news, setNews] = useState<boolean | null>(null);
   useEffect(() => { if (me) void mailMe().then((r) => setNews(r ? r.news : null)); }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname)) return null;
-  if (!me) {
-    return (
-      <a className="acct" href={signInUrl} onClick={(e) => { e.preventDefault(); void askEmail('profile'); }}>
-        <span><b>{_t("Копия в облаке")}</b><small>{_t("По желанию: войди, и прогресс вернётся на новом телефоне")}</small></span>
-        <i aria-hidden="true">›</i>
-      </a>
-    );
-  }
   return (
-    <>
-      <div className="acct">
-        <span><b>{me.email}</b><small>{_t("Данные сохранены, можно войти на любом телефоне")}</small></span>
-        <button type="button" className="link-btn" onClick={async () => {
-          if (!confirm(_t("Выйти из аккаунта на этом устройстве? Круги и профиль вернутся, когда снова войдёшь по этой почте."))) return;
-          const wipe = confirm(_t("Удалить с этого телефона и твои привычки, намазы и заметки? Нажми «Отмена», если телефон только твой и их надо оставить."));
-          await signOut(); forgetIdentity();
-          if (wipe) { try { Object.keys(localStorage).filter((k) => k.startsWith('lm.') || k === 'qadam.v1' || k === 'istiqama.v1').forEach((k) => localStorage.removeItem(k)); } catch { /* */ } }
-          location.replace(wipe ? '/?home' : '/app/'); // a wiped phone opens the sign-up page for the next person
-        }}>{_t("Выйти")}</button>
-      </div>
-      <label className="acct-news">
-        <span><b>{_t("Полезное раз в месяц")}</b><small>{news === null ? _t("Курсы, Рамадан, новости. Чеки и коды входа приходят всегда.") : news ? _t("Включено. Отписаться можно здесь или по ссылке в письме.") : _t("Курсы, Рамадан, новости. Чеки и коды входа приходят всегда.")}</small></span>
-        <input type="checkbox" checked={Boolean(news)} onChange={async (e) => { const on = e.target.checked; setNews(on); if (!(await mailSet({ news: on, why: 'profile' }))) setNews(!on); }} />
-      </label>
-    </>
+    <label className="acct-news">
+      <span><b>{_t("Полезное раз в месяц")}</b><small>{news ? _t("Включено. Отписаться можно здесь или по ссылке в письме.") : _t("Курсы, Рамадан, новости. Чеки и коды входа приходят всегда.")}</small></span>
+      <input type="checkbox" checked={Boolean(news)} onChange={async (e) => { const on = e.target.checked; setNews(on); if (!(await mailSet({ news: on, why: 'profile' }))) setNews(!on); }} />
+    </label>
   );
 }

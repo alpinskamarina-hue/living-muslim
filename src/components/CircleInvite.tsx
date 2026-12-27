@@ -88,7 +88,7 @@ export function InvitePeople({ code, onBack }: { code: string; onBack: () => voi
       <div className="cinv-lbl">{_t("Кого нет в приложении")}</div>
       <ShareRow {...inviteText(code)} />
       <p className="tiny nk-note">{_t("Человек увидит приглашение в приложении и сам решит, вступать или нет.")}</p>
-      {!mine?.nick && <p className="tiny nk-note">{_t("У тебя пока нет ника. Его можно задать в Профиле → Мой профиль, тогда тебя тоже смогут найти.")}</p>}
+      {!mine?.nick && <p className="tiny nk-note">{_t("У тебя пока нет ника. Его можно задать в Профиль → Изменить, тогда тебя тоже смогут найти.")}</p>}
       <div className="cinv-foot"><button type="button" className="pri-btn big-btn" onClick={onBack}>{called ? _t("Готово · приглашений: {0}", called) : _t("Готово")}</button></div>
     </div>
   );

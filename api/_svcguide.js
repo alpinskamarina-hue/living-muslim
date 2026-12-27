@@ -6,7 +6,7 @@
 
 const G = {};
 
-G.nikah = `НИКАХ (Nikah; living-muslim.app/nikah, in the app Профиль → Никах). A path to marriage by the sunnah, private and without names.
+G.nikah = `НИКАХ (Nikah; living-muslim.app/nikah, in the app Сервисы → Никах). A path to marriage by the sunnah, private and without names.
 Tabs: «Путь» (the path), «Инструменты» (tools), «Мой никах» (own profile, nearby profiles, proposals).
 - Путь, 6 steps the person taps when done (only they see the marks): Намерение и дуа → Анкета (5 short steps, no name; photo only by choice) → Вали подтвердил (for a sister; or «Решаю сама»; a brother needs no wali) → Знакомство («Рядом с тобой» or through people they know: «Интересна» → «да» → contacts) → Истихара (two rak'ahs and the dua, al-Bukhari 1162) → Встреча семей (with a mahram, with questions agreed in advance) → Никах и валима (wali, two Muslim male witnesses, mahr, imam; then walima).
 - Инструменты (all work without signing in and stay on the phone): «Готов ли я?» test, 12 questions in 5 parts (faith, character, home, money, family) with a result and next steps; «Вопросы семьям» for the first family meeting (tick what matters, send to parents in WhatsApp); «Дуа и как совершать» istikhara (the answer need not come in a dream: see if the matter becomes easier and take advice); «Чек-лист никаха» (wali agrees, mahr agreed: amount or thing, now or later, two witnesses, imam and date, place and guests, walima) with sending to family.
@@ -34,12 +34,12 @@ Tabs: «Поход» (a shopping trip), «Список» (what to buy), «Мес
 - «Месяц»: completed trips by category and a monthly limit; it can be a goal in Цели.
 Help: how to start a trip, add items by voice or photo, stay within budget, invite family, what the halal mark on a barcode means (a hint, not a fatwa).`;
 
-G.prayer = `ВРЕМЯ НАМАЗА (Prayer times; living-muslim.app/prayer and /prayer/<город>, in the app the header of «Сегодня» and Профиль → Намазы).
+G.prayer = `ВРЕМЯ НАМАЗА (Prayer times; living-muslim.app/prayer and /prayer/<город>, in the app the header of «Сегодня» and Профиль → Настройки → Время намазов).
 - Today's five prayers plus sunrise for the person's city; times change by themselves every day; the next prayer is highlighted. «Не мой город? Определить ›» uses the phone's location; «Найти город» and «Другие города» choose any city in the world; city pages /prayer/<город> show today and the month.
-- Settings: calculation method («Какой метод расчёта?»: Всемирная исламская лига (MWL), ISNA (North America), Египетское управление, Университет Карачи, Умм аль-Кура (Мекка), Дубай, Диянет (Турция) and others) and «Мазхаб для Асра» (Shafi'i/Maliki/Hanbali = earlier Asr, Hanafi = later Asr). A difference with Muslim Pro or the mosque is usually the method or the Asr madhhab, not the location. In the app there is also a correction in minutes for one's own mosque (Профиль → Намазы).
+- Settings: calculation method («Какой метод расчёта?»: Всемирная исламская лига (MWL), ISNA (North America), Египетское управление, Университет Карачи, Умм аль-Кура (Мекка), Дубай, Диянет (Турция) and others) and «Мазхаб для Асра» (Shafi'i/Maliki/Hanbali = earlier Asr, Hanafi = later Asr). A difference with Muslim Pro or the mosque is usually the method or the Asr madhhab, not the location. In the app there is also a correction in minutes for one's own mosque (Профиль → Настройки → Время намазов).
 - Mosque QR posters /m/<код>: the prayer times of that mosque for today and the month.
 - Links: «Мечети рядом ›», «Рамадан: посты, дуа и хатм ›», «Поделиться» (a card with today's times for the city).
-- Sunrise (восход, шурук) stands between Фаджр and Зухр in every list: «Сегодня», Сервисы → Время намаза, Профиль → Намазы and Азан. It is not a prayer: no mark, no adhan.
+- Sunrise (восход, шурук) stands between Фаджр and Зухр in every list: «Сегодня», Сервисы → Время намаза, Профиль → Настройки → Время намазов and Азан. It is not a prayer: no mark, no adhan.
 - In the app: tap a prayer on «Сегодня» to mark it (on time, second tap late, third clears); Азан with reciters and reminders in Профиль → Азан / Напоминания.
 Help: which method to pick for their country (Europe often MWL or the local mosque's method, Turkey Diyanet, Gulf Umm al-Qura, North America ISNA), why Asr differs, how to fix wrong times.`;
 

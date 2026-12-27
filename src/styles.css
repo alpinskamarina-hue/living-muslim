@@ -13638,7 +13638,6 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
 .rwd-strip > span:not(.rwd-coin) b { display: block; font-size: 15px; }
 .rwd-strip small { display: block; font-size: 12.5px; color: #5f430f; }
 .rwd-strip > i { font-style: normal; font-size: 22px; color: #7d5712; }
-.rwd-row { margin: 4px 0 14px; }
 .rwd-toast { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav-h, 76px) + 12px + env(safe-area-inset-bottom, 0px)); z-index: 60; max-width: 456px; margin: 0 auto; display: flex; align-items: center; gap: 11px; padding: 10px 13px; border: 1.5px solid #d9b25a; border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: 0 10px 26px rgba(60, 40, 10, .22); animation: ai-nudge-in .35s ease; }
 .rwd-toast.up { bottom: auto; top: calc(66px + env(safe-area-inset-top, 0px)); }
 .rwd-toast > .rwd-tx { flex: 1; min-width: 0; }
@@ -14515,3 +14514,23 @@ body:has(.page.cinv) :is(.ai-fab, .ai-nudge) { display: none; } /* its place is 
 .cgone-c b { display: block; font-size: 15.5px; overflow-wrap: anywhere; }
 .cgone-c small { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
 .cgone-c .ghost-btn { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 16px; font-size: 14.5px; }
+
+/* «Мой профиль» (макет 27.12.2026): Я · Моё · Аккаунт · Living Muslim */
+.pf-ok { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 7px; border-radius: 50%; background: var(--green-2); color: #fff; font: 700 11px var(--f-body); vertical-align: 4px; }
+.pf-tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pf-tiles.two .pf-tile { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; row-gap: 0; justify-items: start; padding: 11px 12px; text-align: left; }
+.pf-tiles.two .pf-tile .mi { grid-row: 1 / 3; margin: 0; }
+.pf-tiles.two .pf-tile b { align-self: end; }
+.pf-tiles.two .pf-tile small { align-self: start; }
+.pf-h + .menu, .ds-steps + .link-btn + .menu { margin-bottom: 0; }
+.menu.pf-gap { margin: 8px 0 0; }
+.page > .menu.pf-gap { margin-bottom: 0; }
+.menu-row .mi { position: relative; }
+.pf-lead { margin: 0 0 4px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.pf-erase { display: block; margin: 18px auto 0; min-height: 44px; color: var(--danger); }
+button.nk-r { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-align: left; }
+button.nk-r > i { font-style: normal; font-size: 22px; opacity: .45; }
+.pf-lead.pf-me { margin-bottom: 14px; }
+.nk > .pf-h { margin: 8px 4px -4px; }
+.me-back:has(+ .page > .pro-back), .me-back:has(+ .pa-set) { display: none; }
+.pf-tiles.two .pf-tile b { white-space: normal; }

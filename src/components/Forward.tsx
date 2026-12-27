@@ -152,7 +152,7 @@ export function FwdHideSheet({ onClose }: { onClose: () => void }) {
         <i className="rx8-g" />
         <div className="soc-sh-hd"><h3>{_t("Галочки для сестёр")}</h3><button type="button" aria-label={_t("Закрыть")} onClick={() => history.back()}><Ic e="✕" /></button></div>
         <FwdHideBox sister />
-        <p className="soc-note">{_t("Они всегда здесь: Профиль → Личные сообщения.")}</p>
+        <p className="soc-note">{_t("Они всегда здесь: Профиль → Приватность.")}</p>
         <button type="button" className="pri-btn soc-go" onClick={() => history.back()}>{_t("Готово")}</button>
       </div>
     </div>

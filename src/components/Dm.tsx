@@ -262,7 +262,7 @@ export function DmSettingsPage() {
         <div className="dm-grp">
           <label className="dm-tg"><span>{_t("Братья могут мне писать")}<small>{_t("Если выключить, новые сообщения придут только от сестёр. Кому ты уже ответила, может писать дальше, пока ты его не заблокируешь.")}</small></span>
             <input type="checkbox" role="switch" checked={s.bro && !s.sisters_only} disabled={s.sisters_only} onChange={(e) => set({ bro: e.target.checked })} /></label>
-          {s.sisters_only && <small className="dm-sub">{_t("Сейчас включено «только сёстры» в «Аккаунт и приватность», поэтому братья не пишут совсем.")}</small>}
+          {s.sisters_only && <small className="dm-sub">{_t("Сейчас включено «только от сестёр» в «Приватности», поэтому братья не пишут совсем.")}</small>}
         </div>
       )}
       <FwdHideBox sister={sister} />

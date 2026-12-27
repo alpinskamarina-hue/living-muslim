@@ -585,6 +585,7 @@ export function App() {
       // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
       if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
       if (g === 'remind') { go({ profile: 'remind' }); return true; }
+      if (g === 'privacy') { go({ profile: 'privacy' }); return true; }
       if (g === 'days') { go({ profile: 'days' }); return true; }
       if (g === 'workouts') { go({ practice: 'workout' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
@@ -661,7 +662,7 @@ export function App() {
   const choice = !state.settings.path && active.length === 0 ? <PathChoice state={state} update={update} today={today} /> : null;
   const onbOver = onb === 'done' || onb === 'skip';
   const pathCard = npOn ? <PathToday state={state} update={update} today={today} prayer={teachA} />
-    : onbFor ? <><OnboardCard state={state} update={update} times={times} today={today} onGo={(t) => (t === 'circle' ? go({ tab: 'circle' }) : t === 'privacy' ? go({ profile: 'me' }) : setAiOpen(true))} />{onbOver && choice}</>
+    : onbFor ? <><OnboardCard state={state} update={update} times={times} today={today} onGo={(t) => (t === 'circle' ? go({ tab: 'circle' }) : t === 'privacy' ? go({ profile: 'privacy' }) : setAiOpen(true))} />{onbOver && choice}</>
     : choice;
   const pathGo = (g: OutGo) => {
     setPathOpen(null);

@@ -125,7 +125,7 @@ export function SistersPage({ state, update, today, onPrivacy, onCycle }: { stat
       <div className="nk-sec">{_t("Что видит круг")}</div>
       <div className="nk-grp">
         <div className="nk-r"><span>{_t("Твой «Свет дня» в круге выглядит как обычно")}<small>{_t("Зикр на время намаза засчитывается как намаз. Никаких меток, пауз и полумесяцев")}</small></span></div>
-        <div className="nk-r"><span>{_t("На сервер не уходит ничего")}<small>{_t("Сменишь телефон: эта история начнётся заново (резервная копия в «Данных» её сохранит)")}</small></span></div>
+        <div className="nk-r"><span>{_t("На сервер не уходит ничего")}<small>{_t("Сменишь телефон: эта история начнётся заново (резервная копия в «Мои данные» её сохранит)")}</small></span></div>
       </div>
 
       <div className="nk-sec">{_t("Мой цикл")}</div>
@@ -138,7 +138,7 @@ export function SistersPage({ state, update, today, onPrivacy, onCycle }: { stat
 
       <div className="nk-sec">{_t("Приватность")}</div>
       <div className="nk-grp">
-        <button type="button" className="nk-r sis-row" onClick={onPrivacy}><span>{_t("Кто может звать, писать и видеть фото")}<small>{_t("Аккаунт и приватность")}</small></span><i aria-hidden="true">›</i></button>
+        <button type="button" className="nk-r sis-row" onClick={onPrivacy}><span>{_t("Кто может звать, писать и видеть фото")}<small>{_t("Профиль → «Приватность»")}</small></span><i aria-hidden="true">›</i></button>
       </div>
     </div>
   );

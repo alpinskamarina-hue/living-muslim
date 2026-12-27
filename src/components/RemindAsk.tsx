@@ -81,7 +81,7 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
     try {
       const e = await enablePush(s, r);
       if (!e) { track('push', 'ask_yes'); set({ reminders: r }); setStep('freq'); }
-      else setErr(e === 'denied' ? _t("Телефон не разрешил уведомления. Их можно включить позже: Профиль → Настройки → Напоминания.") : _t("Этот браузер не умеет присылать уведомления."));
+      else setErr(e === 'denied' ? _t("Телефон не разрешил уведомления. Их можно включить позже: Профиль → Настройки → Уведомления.") : _t("Этот браузер не умеет присылать уведомления."));
     } catch { setErr(_t("Не получилось связаться с сервером. Проверь интернет и попробуй ещё раз.")); }
     setBusy(false);
   };
@@ -135,7 +135,7 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
             <ol className="rt-steps">
               <li>{_t("Внизу Safari нажми «Поделиться» ⬆︎")}</li>
               <li>{_t("Пролистай и выбери «На экран \"Домой\"»")}</li>
-              <li>{_t("Открой Living Muslim с иконки: Профиль → Настройки → Напоминания.")}</li>
+              <li>{_t("Открой Living Muslim с иконки: Профиль → Настройки → Уведомления.")}</li>
             </ol>
             <button type="button" className="pri-btn big-btn" onClick={onClose}>{_t("Понятно")}</button>
           </>
@@ -144,7 +144,7 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
           <>
             <p className="em-p">{_t("Письмо придёт в пятницу утром. Если тебя давно нет, напишем на 2-й и 7-й день, потом тишина.")}</p>
             <button type="button" className="pri-btn big-btn" onClick={onClose}>{_t("Хорошо")}</button>
-            <p className="em-note">{_t("Изменить или выключить: Профиль → Настройки → Напоминания.")}</p>
+            <p className="em-note">{_t("Изменить или выключить: Профиль → Настройки → Уведомления.")}</p>
           </>
         )}
         {step === 'freq' && (
@@ -152,7 +152,7 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
             <FreqPick v={freq} onPick={pick} />
             <p className="rmd-next">{freq === 'all' ? _t("Первое напоминание: время {0}, {1}.", OF[next](), hhmm(times[next])) : freq === 'day' ? _t("Напишу вечером, около 19:00.") : _t("Напишу в пятницу в 9:00.")}</p>
             <button type="button" className="pri-btn big-btn" onClick={onClose}>{_t("Хорошо")}</button>
-            <p className="em-note">{_t("Изменить или выключить: Профиль → Настройки → Напоминания.")}</p>
+            <p className="em-note">{_t("Изменить или выключить: Профиль → Настройки → Уведомления.")}</p>
           </>
         )}
       </div>

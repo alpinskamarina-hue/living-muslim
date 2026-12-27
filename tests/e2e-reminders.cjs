@@ -55,7 +55,7 @@ const shot = (p, n) => p.screenshot({ path: OUT + n + '.png' });
 
 const toPage = async (p) => {
   await p.locator('.me-btn').first().click(); await wait(1200);
-  await p.locator('button', { hasText: 'Открыть профиль' }).click(); await wait(1200); await p.locator('.pf-gear').click(); await wait(800); await p.locator('button', { hasText: 'Напоминания' }).first().click(); await wait(900);
+  await p.locator('button', { hasText: 'Открыть профиль' }).click(); await wait(1200); await p.locator('.menu-row', { hasText: 'Настройки' }).click(); await wait(800); await p.locator('.menu-row', { hasText: 'Уведомления' }).first().click(); await wait(900);
 };
 const T = {
   async main(br) {
@@ -111,7 +111,7 @@ const T = {
     ok(/Коран/.test(await p.locator('body').innerText()) && !/from=|go=/.test(p.url()), 'the notification about the Quran opens the Quran, the address is clean');
     ok(/push\|tap_tip/.test(await acts(p)), 'the return is counted');
     await p.goto(BASE + '/app/'); await wait(3000); await p.locator('.me-btn').first().click(); await wait(1200);
-    await p.locator('button', { hasText: 'Открыть профиль' }).click(); await wait(1200); await p.locator('.pf-gear').click(); await wait(800); await p.locator('button', { hasText: 'Напоминания' }).first().click(); await wait(900);
+    await p.locator('button', { hasText: 'Открыть профиль' }).click(); await wait(1200); await p.locator('.menu-row', { hasText: 'Настройки' }).click(); await wait(800); await p.locator('.menu-row', { hasText: 'Уведомления' }).first().click(); await wait(900);
     const sw = (t) => p.locator('.rmd-row', { hasText: t }).locator('input');
     await p.locator('.rmd-row', { hasText: 'На этот телефон' }).click(); await wait(600);
     ok(await sw('На этот телефон').isChecked(), 'the phone switch turns it on');
