@@ -128,6 +128,8 @@ export function fromFriend(sec: string, signedIn: boolean) {
 }
 /** Call when the person is signed in: counts «friend_signin» once for the service that brought them. */
 export function friendSignedIn() {
+  // «Экран встречи»: this device was met by Юсуф and Марьям and now has an account
+  try { if (ls()?.getItem('lm.meet.seen')) trackOnce('meet', 'acct'); } catch { /* */ }
   try {
     const v = JSON.parse(ls()?.getItem(FF) || 'null') as { s: string; done: boolean } | null;
     if (!v || v.done || !OK.test(v.s)) return;

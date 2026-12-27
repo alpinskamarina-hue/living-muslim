@@ -189,6 +189,7 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
         </div>
 
         {all && <StepsCard days={Math.max(days, 7)} />}
+        {all && <MeetCard days={Math.max(days, 7)} />}
         {all && <ReachCard days={Math.max(days, 7)} />}
         {all && sup && <LettersCard />}
 
@@ -220,6 +221,27 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
           </Suspense>
         </>}
       </>}</>}
+    </div>
+  );
+}
+
+/** «Встреча новичков» (27.12.2026): at which step new people leave the meeting with Юсуф and Марьям. Counted by the phones
+ *  themselves (section 'meet' of the counter, public/meet-new.js, src/meetNew.ts), numbers only. */
+function MeetCard({ days }: { days: number }) {
+  const [d, setD] = useState<Record<string, number> | null>(null);
+  useEffect(() => { let live = true; void sectionActs('meet', days).then((x) => { if (live) setD(x); }); return () => { live = false; }; }, [days]);
+  if (!d) return null;
+  const n = (k: string) => d[k] ?? 0;
+  const near: [string, string][] = [['near_pray', 'молиться вовремя'], ['near_quran', 'читать Коран'], ['near_habits', 'привычки'], ['near_path', 'недавно в исламе'], ['near_circle', 'общаться']];
+  const all = near.reduce((a, [k]) => a + n(k), 0);
+  return (
+    <div className="hqx-st-card">
+      <b>Встреча новичков за {days} дн.</b>
+      <div className="hqx-nd-row"><span>1. Увидели Юсуфа и Марьям</span><b>{n('seen')} <small>(«Посмотрю сам»: {n('skip1')})</small></b></div>
+      <div className="hqx-nd-row"><span>2. Выбрали «брат» или «сестра»</span><b>{n('bro') + n('sis')} <small>(братья {n('bro')}, сёстры {n('sis')}, ушли после: {n('skip2') + n('skip3')})</small></b></div>
+      <div className="hqx-nd-row"><span>3. Ответили, что ближе</span><b>{all} <small>({near.map(([k, t]) => `${t} ${n(k)}`).join(', ')})</small></b></div>
+      <div className="hqx-nd-row"><span>4. Нажали «Сохранить»</span><b>{n('google') + n('mail')} <small>(Google {n('google')}, почта {n('mail')}, «Пока без аккаунта» {n('noacct')})</small></b></div>
+      <div className="hqx-nd-row"><span>5. Появился аккаунт</span><b>{n('acct')}</b></div>
     </div>
   );
 }

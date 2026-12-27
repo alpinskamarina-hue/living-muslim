@@ -1,5 +1,5 @@
 // Living Muslim: Google Analytics 4 and PostHog with consent (GDPR). Usage: <script src="/ga.js" defer></script>
-// Nothing goes to Google or PostHog until the visitor taps «Принять» / «Accept» on the small bottom bar.
+// Nothing goes to Google or PostHog until the visitor taps «Принять» / «Accept» on the thin strip at the bottom.
 // PostHog (EU cloud, project «Living Muslim»): product analytics — which screens people open, funnels, retention,
 // session replay is off, clicked elements are sent without their text. The app sends its section events through window.posthog (src/usage.ts).
 // The choice is kept on the device (localStorage lm.consent = 'yes' | 'no'); «Отказаться» means GA never loads.
@@ -102,32 +102,39 @@
   };
 
   var TXT = {
-    ru: { l: 'Пользуясь сайтом, ты принимаешь <a href="/terms">Условия</a> и <a href="/privacy">Конфиденциальность</a>.', t: 'Мы используем Google Analytics и PostHog, чтобы понимать, какие страницы полезны. Включим только с твоего согласия.', y: 'Принять', n: 'Отказаться', more: 'Подробнее' },
-    en: { l: 'By using the site you accept the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.', t: 'We use Google Analytics and PostHog to see which pages help people. It only turns on if you agree.', y: 'Accept', n: 'Decline', more: 'Details' }
+    ru: { l: 'Пользуясь сайтом, ты принимаешь <a href="/terms">Условия</a> и <a href="/privacy">Конфиденциальность</a>.', t: 'Можно включить статистику посещений (Google Analytics, PostHog)?', y: 'Принять', n: 'Отказаться', more: 'Подробнее' },
+    en: { l: 'By using the site you accept the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.', t: 'May we turn on visit statistics (Google Analytics, PostHog)?', y: 'Accept', n: 'Decline', more: 'Details' }
   };
 
   var bar = null;
-  var hide = function () { if (bar) { bar.remove(); bar = null; } };
+  // The round buttons of the helpers and of the app stand above the bar while it is on the screen (27.12.2026: it used to
+  // cover them, so a new person could not reach «Я брат / Я сестра»).
+  var lift = function () { if (bar) document.documentElement.style.setProperty('--lmc', bar.offsetHeight + 8 + 'px'); };
+  var hide = function () { if (bar) { bar.remove(); bar = null; window.removeEventListener('resize', lift); document.documentElement.style.removeProperty('--lmc'); } };
   var show = function () {
     if (bar || !document.body) return;
     var t = TXT[lang()];
     var inApp = location.pathname.indexOf('/app') === 0;
+    // The meeting screen and the first card of the app already say this line about the terms.
+    var legal = inApp; try { legal = legal || !!ls.getItem('lm.meet.seen'); } catch (e) {}
     bar = document.createElement('div');
     bar.setAttribute('role', 'dialog');
     bar.setAttribute('aria-label', 'Cookies');
     bar.id = 'lm-consent';
     bar.innerHTML =
       '<style>#lm-consent{position:fixed;left:12px;right:12px;bottom:calc(' + (inApp ? '84px' : '12px') + ' + env(safe-area-inset-bottom,0px));z-index:2147483001;' +
-      'max-width:560px;margin:0 auto;background:#fbf6ea;color:#14261c;border:1px solid #e3d7bb;border-radius:16px;' +
-      'box-shadow:0 10px 30px rgba(20,38,28,.18);padding:12px 14px;font:14px/1.45 Manrope,system-ui,-apple-system,sans-serif;' +
-      'display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}' +
-      '#lm-consent p{margin:0;flex:1 1 240px}#lm-consent a{color:#8a6a1f}' +
-      '#lm-consent .b{display:flex;gap:8px;margin-left:auto}' +
-      '#lm-consent button{font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;cursor:pointer;border:1px solid #0f5132}' +
+      'max-width:560px;margin:0 auto;background:#fbf6ea;color:#14261c;border:1px solid #e3d7bb;border-radius:14px;' +
+      'box-shadow:0 10px 30px rgba(20,38,28,.18);padding:8px 10px 8px 14px;font:13px/1.35 Manrope,system-ui,-apple-system,sans-serif;' +
+      'display:flex;align-items:center;gap:8px}' +
+      'body:has([aria-modal="true"]) #lm-consent{visibility:hidden}' + // never over a sheet: it covered «Согласен, продолжить» of the sign-in
+      '.lmg-fab,.lmg-nudge,.ai-fab,.ai-tip,.fab,.wa-fab,.bw-fab{margin-bottom:var(--lmc,0px)}' +
+      '#lm-consent p{margin:0;flex:1 1 0;min-width:0}#lm-consent a{color:#8a6a1f}' +
+      '#lm-consent .b{display:flex;gap:6px;flex:none}@media (max-width:480px){#lm-consent .b{flex-direction:column-reverse}}' +
+      '#lm-consent button{font:inherit;font-weight:700;border-radius:999px;min-height:36px;padding:6px 12px;cursor:pointer;border:1px solid #0f5132}' +
       '#lm-consent .y{background:#0f5132;color:#f6ecd4}#lm-consent .n{background:transparent;color:#0f5132}' +
       '@media (prefers-color-scheme:dark){#lm-consent{background:#13221a;color:#ecf1ed;border-color:#2a4034}#lm-consent a{color:#d9ad55}' +
       '#lm-consent .n{color:#ecf1ed;border-color:#4f6a5b}#lm-consent .y{background:#d9ad55;color:#14261c;border-color:#d9ad55}}</style>' +
-      '<p>' + t.l + ' ' + t.t + ' <a href="/privacy#analytics' + (lang() === 'en' ? '-en' : '') + '">' + t.more + '</a></p>' +
+      '<p>' + (legal ? '' : t.l + ' ') + t.t + ' <a href="/privacy#analytics' + (lang() === 'en' ? '-en' : '') + '">' + t.more + '</a></p>' +
       '<div class="b"><button type="button" class="n">' + t.n + '</button><button type="button" class="y">' + t.y + '</button></div>';
     bar.querySelector('.y').onclick = function () {
       set('yes'); hide();
@@ -148,6 +155,7 @@
       }
     };
     document.body.appendChild(bar);
+    lift(); window.addEventListener('resize', lift);
   };
 
   // Reopen the choice (Privacy page button, or any page).
@@ -157,7 +165,13 @@
   if (c === 'yes') load();
   else if (c === 'no') window.__lmPh = null;
   else {
-    if (document.body) show();
-    else document.addEventListener('DOMContentLoaded', show);
+    // A new person is met by Юсуф and Марьям first (/meet-new.js): the bar waits until that is over.
+    var first = function () {
+      var m = window.__lmMeet;
+      if (m && m.wait()) window.addEventListener('lm:meet-end', function () { setTimeout(function () { if (!get()) show(); }, 600); }, { once: true });
+      else show();
+    };
+    if (document.body) first();
+    else document.addEventListener('DOMContentLoaded', first);
   }
 })();

@@ -16,9 +16,9 @@ const HOW = 'Тёплая, спокойная мусульманка говор�
 /** Models in order: when the first one fails, the next one speaks. Measured 27.12.2026 on a line of 95 letters: v4 Turbo 1.7 s,
  *  Flash 0.6 s (both $0.00004 a letter, about half a cent an answer), Gemini 3.4 s. All said «Хадиджа» and «Ас-саляму алейкум» right. */
 export const VOICES = [
-  { model: 'elevenlabs/eleven-v4-turbo', khadija: 'EXAVITQu4vr4xnSDxMaL', maryam: 'cgSgspJ2msm6clMCkdW9' },
-  { model: 'elevenlabs/eleven-flash-v2.5', khadija: 'EXAVITQu4vr4xnSDxMaL', maryam: 'cgSgspJ2msm6clMCkdW9' },
-  { model: 'google/gemini-3.8-flash-tts', khadija: 'Kore', maryam: 'Leda', instructions: HOW },
+  { model: 'elevenlabs/eleven-v4-turbo', khadija: 'EXAVITQu4vr4xnSDxMaL', maryam: 'cgSgspJ2msm6clMCkdW9', yusuf: 'JBFqnCBsd6RMkjVDRZzb' },
+  { model: 'elevenlabs/eleven-flash-v2.5', khadija: 'EXAVITQu4vr4xnSDxMaL', maryam: 'cgSgspJ2msm6clMCkdW9', yusuf: 'JBFqnCBsd6RMkjVDRZzb' },
+  { model: 'google/gemini-3.8-flash-tts', khadija: 'Kore', maryam: 'Leda', yusuf: 'Charon', instructions: HOW },
 ];
 
 const wavOf = (pcm, rate) => {
@@ -72,4 +72,33 @@ export async function meet(res, b, token, user) {
     return res.status(502).json({ error: 'busy' });
   }
   return res.status(400).json({ error: 'act' });
+}
+
+/** «Экран встречи» (public/meet-new.js): what Юсуф and Марьям say aloud to a new person. The same words are on the screen there.
+ *  Only these lines can be asked for, without an account, and the CDN keeps each one for a month, so strangers cost nothing. */
+export const CLIPS = {
+  'hi-m-ru': 'Ва-алейкуму с-салям, брат! Я Юсуф, рад, что ты здесь. Я помогу тебе с намазом, Кораном и добрыми привычками. Давай начнём с одного маленького шага.',
+  'hi-f-ru': 'Ва-алейкуму с-салям, сестра! Я Марьям, рада, что ты здесь. Я помогу тебе с намазом, Кораном и добрыми привычками. Давай начнём с одного маленького шага.',
+  'near-ru': 'Что тебе сейчас ближе?',
+  'done-ru': 'Готово! Сохраним, чтобы это не потерялось? Это десять секунд.',
+  'hi-m-en': 'Wa alaykum assalam, brother! I am Yusuf, glad you are here. I will help you with prayer, Quran and good habits. Let us start with one small step.',
+  'hi-f-en': 'Wa alaykum assalam, sister! I am Maryam, glad you are here. I will help you with prayer, Quran and good habits. Let us start with one small step.',
+  'near-en': 'What is closest to you now?',
+  'done-en': 'Ready! Shall we save it so it is not lost? It takes ten seconds.',
+};
+
+/** GET /api/transcribe?clip=hi-f-ru → the sound itself. Nothing but «clip» in the address, or every address would be a new one for the CDN. */
+export async function clip(req, res) {
+  const id = String(req.query.clip), [, kind, me, l] = id.match(/^(hi|near|done)-(m|f)-(ru|en)$/) || [];
+  const text = kind && (CLIPS[id] || CLIPS[`${kind}-${l}`]);
+  if (!text || Object.keys(req.query).length !== 1) return res.status(404).json({ error: 'clip' });
+  for (const v of VOICES) {
+    try {
+      const a = await speakWith(v, me === 'm' ? 'yusuf' : 'maryam', text);
+      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=2592000');
+      res.setHeader('Content-Type', a.mime);
+      return res.status(200).send(a.bytes);
+    } catch (e) { console.log(`[meet] clip ${id} ${v.model} failed: ${String(e?.message || e).slice(0, 200)}`); }
+  }
+  return res.status(502).json({ error: 'busy' });
 }
