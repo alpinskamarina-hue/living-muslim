@@ -14415,10 +14415,10 @@ body.sira-on { background: #0b1530; color: #f8efdd; overscroll-behavior-y: none;
 
 /* «Хадиджа на связи» (27.12.2026): components/LiveTalk.tsx. Over every section and the chat, under a phone call (6000). */
 .ai-voice { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
-.lt { --lv: 0; position: fixed; z-index: 5900; right: max(16px, calc(50vw - 224px)); bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px)); width: 64px; height: 64px; }
-body:has(.fab) .lt { bottom: calc(var(--nav-h) + 80px + env(safe-area-inset-bottom, 0px)); }
-body:has(.wa-fab) .lt, body:has(.bw-fab) .lt, body:has(.dm-fab) .lt, body:has(.cc-compose) .lt, body:has(.ai-sess) .lt { bottom: calc(var(--nav-h) + 92px + env(safe-area-inset-bottom, 0px)); }
-.app.wide .lt { right: calc(var(--lm-r, 0px) + 20px); }
+.lt-box { --lv: 0; position: fixed; z-index: 5900; right: max(16px, calc(50vw - 224px)); bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px)); width: 64px; height: 64px; }
+body:has(.fab) .lt-box { bottom: calc(var(--nav-h) + 80px + env(safe-area-inset-bottom, 0px)); }
+body:has(.wa-fab) .lt-box, body:has(.bw-fab) .lt-box, body:has(.dm-fab) .lt-box, body:has(.cc-compose) .lt-box, body:has(.ai-sess) .lt-box { bottom: calc(var(--nav-h) + 92px + env(safe-area-inset-bottom, 0px)); }
+.app.wide .lt-box { right: calc(var(--lm-r, 0px) + 20px); }
 .lt-hid { visibility: hidden; }
 .lt-face { position: relative; display: block; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; box-shadow: 0 10px 24px -8px rgba(10, 42, 27, .6); }
 .lt-face > :not(i, em) { pointer-events: none; }
@@ -14432,7 +14432,7 @@ body:has(.wa-fab) .lt, body:has(.bw-fab) .lt, body:has(.dm-fab) .lt, body:has(.c
 .lt-think .lt-face > i + i, .lt-mute .lt-face > i + i { opacity: 0; }
 .lt-mute .lt-face > i { border-color: #9aa39d; }
 .lt-face > em { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #b23a2c; color: #fff; box-shadow: 0 0 0 2px #fff; }
-.lt.moving .lt-cap { display: none; }
+.lt-box.moving .lt-cap { display: none; }
 @keyframes lt-say { from { transform: scale(1); } to { transform: scale(1.1); } }
 @keyframes lt-spin { to { transform: rotate(360deg); } }
 .lt-cap { position: absolute; right: calc(100% + 16px); bottom: 0; box-sizing: border-box; width: max-content; max-width: min(270px, calc(100vw - 118px)); padding: 10px 14px; border: 1px solid #d9b25f; border-radius: 16px 16px 4px 16px; background: #fffaf0; color: #1d2a22; box-shadow: 0 10px 26px -12px rgba(10, 42, 27, .5); }
