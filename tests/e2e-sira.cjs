@@ -32,7 +32,7 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
   const br = await L.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = async (email, size = { width: 390, height: 844 }) => {
     const p = await L.phone(br, email || 'guest'); await p.setViewportSize(size); p.setDefaultTimeout(15000);
-    if (email) await p.addInitScript(([tok, u]) => { if (window.top === window) localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u })); }, [`h.${b64(as(email))}.s`, { id: L.uidOf(email), email }]);
+    if (email) await p.addInitScript(([tok, u]) => { if (window.top === window) { localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u })); localStorage.setItem('lm.claimed2', u.id); } }, [`h.${b64(as(email))}.s`, { id: L.uidOf(email), email }]);
     p.got = []; p.on('request', (r) => { if (/sira-data\/.*bin/.test(r.url())) p.got.push(r.url()); });
     await p.goto(BASE + '/sira'); return p;
   };
