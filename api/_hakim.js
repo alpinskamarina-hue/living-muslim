@@ -106,6 +106,9 @@ export const SQL_FNS = {
   'nikah-grow': 'lm_ng', 'share-everywhere': 'lm_story_open',
   'safir-comments': 'lm_safir_cm_list', 'safir-stats': 'lm_safir_stats',
   'mail-letters': 'lm_mail_friday', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'online': 'lm_online_ping',
+  // 27.12: «Сира», чаты (пересылка, медиа, писать всем) и круги (приглашения, выйти и вернуть 7 дней) (#500–#526).
+  sira: 'lm_sira_me', 'sira-nick': 'lm_sira_find', 'sira-app': 'lm_sira_prog', 'chat-forward': 'lm_chat_forward', 'chat-media': 'lm_chat_media',
+  'dm-free': 'lm_dm_open', 'circle-invite': 'lm_circle_people', 'circle-leave': 'lm_circle_leave',
   'sisters-visible': 'lm_opened_notice', 'chat-long-voice-pins': 'lm_chat_pins',
   // 21.12: руки, связи, журнал запусков и доверие помощников Штаба (#371–#376).
   'safir-groups': 'lm_safir_grp_state', 'team-hands': 'lm_team_hands', 'team-links': 'lm_bashir_week', 'team-runs': 'lm_runs_get', 'team-trust': 'lm_team_acts_recent',
