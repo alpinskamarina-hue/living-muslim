@@ -17,6 +17,7 @@ import {
 import { Arr, CallBtn, CallSettingsBox, callDir, callShort } from './Calls';
 import { useSec } from '../usage';
 import { typingLine, useTypers } from '../typing';
+import { ChatBgPick } from './ChatBg';
 
 interface Row { last: Msg | null; rd: [number, number] | null; /** missed calls in a row at the end */ miss?: number }
 
@@ -142,6 +143,7 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState(false);
   const [rep, setRep] = useState(false);
+  const [bgOn, setBgOn] = useState(false);
   const [note, setNote] = useState('');
   const name = d?.name || title;
   const first = name.split(' ')[0];
@@ -168,12 +170,14 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
           <button type="button" onClick={() => { setMenu(false); openPerson(d.uid); }}><IcT t={_t("👤 Профиль")} /></button>
           <button type="button" onClick={() => pref({ muted: !d.muted })}><IcT t={d.muted ? _t("🔔 Включить звук") : _t("🔕 Без звука")} /></button>
           <button type="button" onClick={() => pref({ pinned: !d.pinned })}><IcT t={d.pinned ? _t("📌 Открепить") : _t("📌 Закрепить сверху")} /></button>
+          <button type="button" onClick={() => { setMenu(false); setBgOn(true); }}><Ic e="wall" cls="lead" />{_t("Фон")}</button>
           <button type="button" onClick={() => pref({ hide: true })}><IcT t={_t("🗂 Убрать из списка")} /></button>
           <hr />
           <button type="button" className="red" onClick={() => { setMenu(false); setRep(true); }}><IcT t={_t("⚠️ Пожаловаться")} /></button>
           <button type="button" className="red" onClick={block}><IcT t={_t("⛔ Заблокировать")} /></button>
         </div>
       )}
+      {bgOn && d && <ChatBgPick code={d.code} onClose={() => setBgOn(false)} />}
       {rep && d && <DmReport d={d} onClose={(done) => { setRep(false); if (done) { setNote(_t("Спасибо. Мы посмотрим. {0} не узнает, кто пожаловался.", first)); if (done === 'block') onBack?.(); } }} />}
       {note && <p className="pp-msg dm-note" onClick={() => setNote('')}>{note}</p>}
     </>
