@@ -20,7 +20,7 @@ export const NEWS = [
   { at: '2026-12-27', t: 'Профиль is rebuilt into clear blocks: «Моё», «Аккаунт и вход», «Приватность», «Настройки», «Помощь». Name, photo and nick: «✎ Изменить».' },
   { at: '2026-12-27', t: 'Circles: a new one is made on one screen, invitations show «Кого ждём», one can leave, hand over or delete a circle and bring it back for 7 days.' },
   { at: '2026-12-27', t: 'Everyone who has a nick can write to everyone, no common circle needed.' },
-  { at: '2026-12-27', who: 'sisters', t: 'A sister decides whether brothers may write to her: Профиль → «Приватность» → «Братья могут мне писать».' },
+  { at: '2026-12-27', who: 'sisters', t: 'A sister decides whether brothers may write to her: Профиль → «Приватность» → switch OFF «Братья могут мне писать» and only sisters write.' },
   { at: '2026-12-27', t: 'Personal chats: everything sent is in one place, ⋯ → «Медиа и файлы» (photos, links, files, with search).' },
   { at: '2026-12-27', t: 'Messages can be forwarded to other chats and circles: long press → «Переслать» or «Выбрать несколько».' },
   { at: '2026-12-27', t: 'A tap on the quote in a reply goes to the original message; chats show «печатает…» and «записывает голосовое…».' },
