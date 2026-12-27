@@ -10,10 +10,11 @@ import { AnswerBox } from './AdminNudges';
 // «Для владельца» → «Обращения» (05.12.2026): what people passed to the team through Юсуф / Марьям.
 // Hakim's notes come from the database (supabase/feedback.sql → lm_fb_admin): how many other people wrote about a
 // problem in the same section within a day, and errors on that phone around that time. «Починили ✓» / «Сделано ✓»
-// and «Ответить» go back to the person: their assistant tells them in the chat.
+// and «Ответить» go back to the person: their assistant tells them in the chat. «Взять в работу» and «Сделать» too:
+// «заявка принята, уже чиним» (27.12.2026, supabase/feedback-work.sql).
 
 const KIND: Record<FbItem['kind'], [string, string]> = { bug: ['баг', 'bug'], question: ['вопрос', 'q'], idea: ['идея', 'idea'], praise: ['спасибо', 'ok'] };
-const STATUS: Record<FbItem['status'], string> = { new: 'новое', plan: 'в плане', later: 'позже', done: 'сделано', closed: 'закрыто' };
+const STATUS: Record<FbItem['status'], string> = { new: 'новое', plan: 'в работе', later: 'позже', done: 'сделано', closed: 'закрыто' };
 
 const when = (iso: string) => new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -96,6 +97,7 @@ export function FbCard({ x, onChange, answered, tasks, mark }: { x: FbItem; onCh
       {done && <p className="tiny">{STATUS[x.status]}{x.done_at ? ` ${when(x.done_at)}` : ''}{(x.status === 'done' && x.notify) || x.reply ? (x.delivered ? (mark?.told ? '' : ' · помощник написал человеку ✓') : ' · помощник скажет человеку при следующем открытии') : ''}</p>}
       {!done && x.status !== 'new' && !task && <p className="tiny">Статус: {STATUS[x.status]}{x.kind === 'idea' && x.status === 'plan' && tasks ? '. Задачи для Claude ещё нет: нажми «Сделать»' : ''}</p>}
       {!done && task && <FbTask x={task} />}
+      {x.status === 'plan' && x.notify && mark?.work && <p className="tiny">✓ Помощник сказал человеку «взяли в работу» {tkWhen(mark.work)}</p>}
       {x.delivered && mark?.told && (
         <div className="adm-fb-mark">
           {mark.seen ? <><b>✓✓ Прочитано</b> {tkWhen(mark.seen)}</> : <>✓ Помощник написал {tkWhen(mark.told)}, чат ещё не открыт</>}
@@ -114,6 +116,7 @@ export function FbCard({ x, onChange, answered, tasks, mark }: { x: FbItem; onCh
       ) : (
         <div className="adm-fb-acts">
           {x.kind === 'bug' && !done && <button type="button" className="p" onClick={() => { void navigator.clipboard?.writeText(report(x)).then(() => setCopied(true)); }}>{copied ? 'Скопировано ✓' : 'Отчёт для Claude'}</button>}
+          {(x.kind === 'bug' || x.kind === 'question') && !done && x.status !== 'plan' && <button type="button" disabled={busy} onClick={() => set('plan')}>Взять в работу</button>}
           {x.kind === 'idea' && !done && !task && (x.status !== 'plan' || tasks) && <button type="button" className="p" disabled={busy} onClick={() => void make()}>{busy ? 'Передаю…' : 'Сделать'}</button>}
           {x.kind === 'idea' && !done && !task && x.status !== 'later' && <button type="button" disabled={busy} onClick={() => set('later')}>Позже</button>}
           {x.kind !== 'praise' && !done && !answered && <button type="button" disabled={busy} onClick={() => setVia(true)}>Через помощника</button>}
