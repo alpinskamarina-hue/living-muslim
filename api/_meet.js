@@ -13,10 +13,12 @@ const MAX_AUDIO = 3_000_000; // about a minute and a half of speech, with a big 
 const HINT = 'Разговор с помощницей в приложении для мусульман. Ас-саляму алейкум, намаз, Фаджр, Зухр, Аср, Магриб, Иша, дуа, зикр, ин шаа Аллах, альхамдулиллях, Хадиджа, Марьям, Living Muslim.';
 const HOW = 'Тёплая, спокойная мусульманка говорит с близким человеком. Живо, дружелюбно, не как диктор, в обычном темпе.';
 
-/** Models in order: when the first one fails, the next one speaks. */
+/** Models in order: when the first one fails, the next one speaks. Measured 27.12.2026 on a line of 95 letters: v4 Turbo 1.7 s,
+ *  Flash 0.6 s (both $0.00004 a letter, about half a cent an answer), Gemini 3.4 s. All said «Хадиджа» and «Ас-саляму алейкум» right. */
 export const VOICES = [
+  { model: 'elevenlabs/eleven-v4-turbo', khadija: 'EXAVITQu4vr4xnSDxMaL', maryam: 'cgSgspJ2msm6clMCkdW9' },
+  { model: 'elevenlabs/eleven-flash-v2.5', khadija: 'EXAVITQu4vr4xnSDxMaL', maryam: 'cgSgspJ2msm6clMCkdW9' },
   { model: 'google/gemini-3.8-flash-tts', khadija: 'Kore', maryam: 'Leda', instructions: HOW },
-  { model: 'openai/tts-1', khadija: 'nova', maryam: 'shimmer' },
 ];
 
 const wavOf = (pcm, rate) => {

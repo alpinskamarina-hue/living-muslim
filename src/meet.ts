@@ -68,7 +68,7 @@ export const salam = () => _t("Ас-саляму алейкум! Я тебя с�
 const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 /** The voice for one piece, as an address the player can open. null: no voice now (the phone's own voice speaks). `keep`: the salam is the same every day, so it stays on the device. */
 export async function voiceOf(text: string, keep = false): Promise<string | null> {
-  const key = `/lm-meet/${meetWho()}/${encodeURIComponent(text)}`;
+  const key = `/lm-meet/1/${meetWho()}/${encodeURIComponent(text)}`;
   if (keep) try { const hit = await (await caches.open('lm-meet')).match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch { /* no cache here */ }
   const r = await call<{ mime: string; audio: string }>({ act: 'say', text });
   if (!r?.audio) return null;

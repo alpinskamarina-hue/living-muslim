@@ -50,7 +50,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && req.query?.bench && process.env.VERCEL_ENV === 'preview') { // TEMP
     const { speakWith } = await import('./_meet.js');
     const txt = 'Ас-саляму алейкум! Это Хадиджа. Я тебя слушаю. Сегодня ты уже отметил два намаза, до Асра час.';
-    const L = [['google/gemini-3.8-flash-tts','Kore'],['google/gemini-3.8-flash-lite-tts','Kore'],['openai/tts-1','nova'],['elevenlabs/eleven-flash-v2.5','EXAVITQu4vr4xnSDxMaL'],['elevenlabs/eleven-v4-turbo','EXAVITQu4vr4xnSDxMaL'],['elevenlabs/eleven-v3-conversational','EXAVITQu4vr4xnSDxMaL']];
+    const { VOICES } = await import('./_meet.js'); const L = VOICES.flatMap((v) => [[v.model, v.khadija], [v.model, v.maryam]]);
     const out = await Promise.all(L.map(async ([model, v]) => { const t0 = Date.now(); try { const a = await speakWith({ model, k: v }, 'k', txt); const ms = Date.now() - t0; const t1 = Date.now(); const heard = await toText(a.bytes, a.mime).catch((e) => String(e.message)); return { model, ms, bytes: a.bytes.length, mime: a.mime, heard, sttMs: Date.now() - t1 }; } catch (e) { return { model, ms: Date.now() - t0, err: String(e?.message || e).slice(0, 200) }; } }));
     return res.status(200).json(out);
   }

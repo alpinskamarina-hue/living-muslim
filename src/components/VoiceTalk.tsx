@@ -132,25 +132,25 @@ export function VoiceTalk({ s, name, ask, onClose, onChat }: Props) {
   const hint = at === 'listen' ? _t("Замолчишь, и я отвечу. Или нажми «Готово»") : at === 'say' ? _t("Нажми, чтобы перебить") : '';
 
   return (
-    <div className={`vt vt-${at}`} role="dialog" aria-label={_t("Разговор голосом")} onClick={at === 'tap' ? start : undefined}>
-      <div className="vt-top">
+    <div className={`vtalk vtalk-${at}`} role="dialog" aria-label={_t("Разговор голосом")} onClick={at === 'tap' ? start : undefined}>
+      <div className="vtalk-top">
         <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} aria-label={_t("Закрыть")}>✕</button>
         <b>{name}</b>
         <button type="button" className={mute ? 'on' : ''} aria-pressed={mute} onClick={(e) => { e.stopPropagation(); quiet.current = !mute; setMute(!mute); if (!mute && at === 'say') void hear(); }}>{mute ? _t("Со звуком") : _t("Без звука")}</button>
       </div>
-      <div className="vt-mid">
-        {me && <p className="vt-me">{me}</p>}
-        <button type="button" className="vt-face" onClick={(e) => { e.stopPropagation(); press(); }} aria-label={label}>
-          <div ref={ring} className="vt-ring"><i /><i /><AiFace s={face} size={148} /></div>
+      <div className="vtalk-mid">
+        {me && <p className="vtalk-me">{me}</p>}
+        <button type="button" className="vtalk-face" onClick={(e) => { e.stopPropagation(); press(); }} aria-label={label}>
+          <div ref={ring} className="vtalk-ring"><i /><i /><AiFace s={face} size={148} /></div>
         </button>
-        <div className="vt-st" aria-live="polite"><b>{label}</b>{hint && <small>{hint}</small>}</div>
-        {her && <p className="vt-her">{spoken(her)}</p>}
-        {note && <p className="vt-note">{note}</p>}
+        <div className="vtalk-st" aria-live="polite"><b>{label}</b>{hint && <small>{hint}</small>}</div>
+        {her && <p className="vtalk-her">{spoken(her)}</p>}
+        {note && <p className="vtalk-note">{note}</p>}
       </div>
-      <div className="vt-bot">
-        {at === 'listen' ? <button type="button" className="vt-go" onClick={press}>{_t("Готово")}</button>
+      <div className="vtalk-bot">
+        {at === 'listen' ? <button type="button" className="vtalk-go" onClick={press}>{_t("Готово")}</button>
           : at === 'think' ? null
-          : <button type="button" className="vt-go" onClick={(e) => { e.stopPropagation(); press(); }}>{at === 'tap' ? _t("Поговорить") : at === 'say' ? _t("Сказать") : _t("Говорить")}</button>}
+          : <button type="button" className="vtalk-go" onClick={(e) => { e.stopPropagation(); press(); }}>{at === 'tap' ? _t("Поговорить") : at === 'say' ? _t("Сказать") : _t("Говорить")}</button>}
         <div>
           <button type="button" onClick={(e) => { e.stopPropagation(); onChat(); }}>{_t("Написать в чат")}</button>
           <button type="button" onClick={(e) => { e.stopPropagation(); meetOffToday(); onClose(); }}>{_t("Сегодня не здоровайся")}</button>
