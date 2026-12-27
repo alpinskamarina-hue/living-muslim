@@ -12651,4 +12651,10 @@ export const EN: Record<string, string> = {
   "Сторис · {0}": "Story · {0}",
   "Поделиться итогом": "Share the summary",
   "Итог недели круга «{0}»": "Week of the circle “{0}”",
+  "Сира": "Sira",
+  "Путь Пророка ﷺ на живой карте": "The Prophet’s ﷺ path on a living map",
+  "Жизнь Пророка ﷺ, рассказанная на живой карте": "The life of the Prophet ﷺ, told on a living map",
+  "Три серии о хиджре: голос и 3D-карта": "Three episodes about the Hijra: voice and a 3D map",
+  "Людей не изображаем, только свет пути": "No people are shown, only the light of the path",
+  "Пока закрыто: видят только приглашённые": "Closed for now: only invited people see it",
 };

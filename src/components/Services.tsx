@@ -30,6 +30,7 @@ import { track } from '../usage';
 import { azkarNow } from '../azkar';
 import { catalog as videoCatalog } from '../videos';
 import { isCloud } from '../cloud';
+import { siraMine } from '../siraTile';
 import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW, PAID_LATER } from '../svcStore';
 
 
@@ -85,6 +86,8 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
     add({ id: 'qibla', ic: 'compass', title: _t("Кибла"), sub: _t("Направление на Каабу"), open: () => q('qibla'), spec: qiblaSpec });
     add({ id: 'mosques', ic: 'mosque', title: _t("Мечети рядом"), sub: _t("Карта, рейтинг, часы"), open: () => q('mosques'), spec: mosquesSpec });
   }
+  // «Сира» (27.12.2026) is closed for now: the tile is only for the owner and the people he let in (src/siraTile.ts).
+  if (siraMine()) add({ id: 'sira', ic: 'book', title: _t("Сира"), sub: _t("Путь Пророка ﷺ на живой карте"), open: () => { location.href = '/sira'; } });
   add({ id: 'azkar', ic: 'sun', title: _t("Азкары"), sub: az.done ? (az.part === 'm' ? _t("Утренние прочитаны ✓") : _t("Вечерние прочитаны ✓")) : az.line, open: () => onMode('azkar') });
   add({ id: 'dua', ic: 'hands', title: _t("Дуа"), sub: _t("90 дуа на каждый случай"), open: () => onMode('dua'), spec: duaSpec });
   add({ id: 'quran', ic: 'book', title: _t("Коран"), sub: state.quran ? _t("Сура {0}, аят {1}", state.quran.surah, state.quran.ayah) : _t("Читать и слушать, 240 чтецов"), open: () => onMode('quran') });

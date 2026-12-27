@@ -51,7 +51,7 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
 
     p = await page(G); await p.locator('.sira-hero').waitFor(); ok(await p.locator('.sira-guests').count() === 0, 'the invited person sees the episodes without the list of people');
     if (process.env.LM_SIRA_KEYS) {
-      for (const n of [18, 19, 20]) {
+      for (const n of process.env.LM_SHORT ? [] : [18, 19, 20]) {
         await p.locator('.sira-eps button').nth(n - 18).click();
         const f = p.frameLocator('.sira-play iframe'); await f.locator('#go').waitFor(); await f.locator('#ld').waitFor({ state: 'detached', timeout: 60000 });
         if (n === 18) await shot(p, '5-episode');
@@ -66,6 +66,27 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
         }
       }
     }
+    // «Сервисы»: the tile is there for the owner and the invited person, and not for a stranger or a guest.
+    const app = async (who, size) => {
+      const w = await L.phone(br, 'app ' + (who || 'guest')); if (size) await w.setViewportSize(size); w.setDefaultTimeout(15000);
+      await w.addInitScript(([tok, u]) => {
+        if (window.top !== window || localStorage.getItem('lm.onb')) return;
+        if (u) localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u }));
+        localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: 'Тест', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true } }));
+        localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })); localStorage.setItem('lm.ai.hint', '1'); localStorage.setItem('lm.onb', 'done');
+      }, who ? [`h.${b64(as(who))}.s`, { id: L.uidOf(who), email: who, name: 'Тест' }] : ['', null]);
+      await w.goto(BASE + '/app/?go=services'); await w.addStyleTag({ content: '.ai-nudge{display:none!important}' }); await w.locator('.svs-list').first().waitFor(); await w.waitForTimeout(1500); return w;
+    };
+    const tile = (w) => w.locator('.svs-row', { has: w.locator('b', { hasText: /^Сира$/ }) });
+    for (const [who, n] of [[null, 0], [S, 0], [G, 1], [O, 1]]) {
+      const w = await app(who); ok(await tile(w).count() === n, `«Сира» in «Сервисы», ${who || 'guest'}: ${n ? 'yes' : 'no'}`);
+      if (who === O) {
+        await tile(w).scrollIntoViewIfNeeded(); await shot(w, '8-services'); await tile(w).click(); await w.locator('.svs-top').waitFor(); await shot(w, '9-service-page');
+        await w.locator('.svs-b1').click(); await w.locator('.sira-hero').waitFor(); ok(new URL(w.url()).pathname === '/sira', '«Открыть» leads to /sira');
+        await w.locator('.sira-link', { hasText: 'Все сервисы' }).click(); await w.locator('.svs-list').first().waitFor(); ok(true, '«Все сервисы» leads back');
+      }
+    }
+
     p = await page(O, { width: 1360, height: 860 }); await p.locator('.sira-guests li').waitFor(); await p.screenshot({ path: `${OUT}7-desktop.png`, fullPage: true });
     await p.locator('button', { hasText: 'Закрыть доступ' }).click(); await p.locator('button', { hasText: 'Точно закрыть?' }).click(); await p.locator('text=закрыт.').waitFor();
     ok((await q('select count(*)::int c from lm_sira_access'))[0].c === 0, 'the owner closes the access on the page');
