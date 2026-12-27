@@ -8,7 +8,7 @@ import { agentOf, type AgentId } from '../hq';
 import { blogApprove, blogMinutes, blogWaiting, blogWhen, type BlogData } from './AdminBlogReview';
 import { safirAct, sfIsIg, type SafirState } from '../safir';
 import { rsTasksPatch, RS_GEN, type RashidState, type RsTask } from '../rashid';
-import { tkAll, tkAskNo, tkAskOpts } from '../teamTasks';
+import { tkAll, tkAskNo, tkAskOpts, tkReady } from '../teamTasks';
 import { rashidAccept } from '../rashidAccept';
 import { needSnooze, needSnoozed, onePoints } from '../dayOne';
 import { SELF_RULES, selfRows } from '../khSelf';
@@ -118,7 +118,10 @@ function describe(g: string, cs: NeedCard[], d: NeedData): Def {
     }
   }
   if (g.startsWith('ship')) return { who: role('сайт'), q: 'Откатить сайт к прошлой версии?', p: 'После выкладки Хаким нашёл проблему.', no: 'проблема останется на сайте', min: 1 };
-  if (g === 'claude-ready') return { who: 'Claude · готово к выкладке', q: 'Выложить на сайт то, что сделал Claude?', p: 'Сначала посмотри тестовую ссылку.', no: 'на сайте ничего не изменится', min: 3 };
+  if (g === 'claude-ready') {
+    const xs = d.rashid ? tkAll(d.rashid).filter(tkReady) : [];
+    return { who: 'Claude · готово к выкладке', q: xs.length > 1 ? `Выложить на сайт ${pl(xs.length, 'работу', 'работы', 'работ')} Claude?` : 'Выложить на сайт то, что сделал Claude?', p: `${xs.map((x) => `«${clip(x.t, xs.length > 1 ? 70 : 140)}»`).join(', ')}${xs.length ? '. ' : ''}Сначала посмотри тестовую ссылку.`, no: 'на сайте ничего не изменится', min: 3 };
+  }
   if (g === 'claude-stale') return { who: 'Claude · старая работа', q: 'Что делать со старыми заготовками Claude?', p: 'Они ждут больше недели.', no: 'они просто лежат', min: 2 };
   if (g.startsWith('idle')) return { who: 'Хадиджа · команда', q: 'Выключить связь помощников, от которой нет пользы?', p: 'Пять задач подряд ничего не дали.', no: 'связь остаётся на паузе', min: 1 };
   if (g.startsWith('inc')) return c.tag[1] === 'bug' ? { who: role('поломка'), q: 'Что-то не работает: посмотришь?', p: 'Хаким нашёл поломку и пишет, что именно.', no: 'Хаким проверяет дальше и напишет, когда починится', min: 2 } : { who: role('сайт'), q: 'Посмотреть, что заметил Хаким?', p: 'Сайт работает, это не срочно.', no: 'Хаким проверяет дальше', min: 1 };

@@ -199,7 +199,7 @@ export function tkPath(x: RsTask): TkStep[] {
   } else if (x.st === 'ok' && rsAnswerable(x)) out.push({ t: 'Ответ придёт тебе через Хадиджу', k: 'next' });
   if (x.proof?.st === 'wait') out.push({ t: 'Проверка сайтом', sub: TK_KIND_RU[tkKind(x)], k: 'next' }, { t: 'Готово ✓, закроется само', k: 'next' });
   const due = tkDue(x);
-  if (due && due.tone !== 'r') out.push({ t: due.t.replace(/^срок /, 'Срок: '), sub: 'в срок напомнит себе сам, +1 день Хадиджа, +2 дня карточка тебе', k: 'next' });
+  if (due && due.tone !== 'r') out.push({ t: due.t.replace(/^срок /, 'Срок: '), sub: 'не успеет: Хадиджа один раз продлит на 2 дня, потом снимет', k: 'next' });
   else if (tkStuck(x)) out.push({ t: x.due ? `${due?.t[0].toUpperCase()}${due?.t.slice(1)}: ${x.ext ? 'Хадиджа уже продлила один раз; не сделает, снимет' : 'Хадиджа спросит, что мешает; через 2 дня решит сама'}` : `Хадиджа напомнит в вечерней сводке: без движения ${tkAge(x)} дн.`, k: 'next' });
   return out;
 }

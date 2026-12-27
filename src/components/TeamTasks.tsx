@@ -630,13 +630,13 @@ export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => vo
       {add && <NewTask to={who && isTo(who) && who !== 'owner' ? who : null} onDone={() => { setAdd(false); reload(); }} />}
       {who && who !== 'khadija' && <button type="button" className="link-btn" onClick={() => openRoom(who)}>Открыть комнату: {NAME[who]} ›</button>}
       {view === 'kb' && xs.length > 0 && <Kanban card={mcard} start={stuck.length ? 'stuck' : wait.length ? 'wait' : work.length ? 'work' : 'done'} cols={[
-        { k: 'stuck', name: 'Просрочено', tone: 'bad', n: stuck.length, xs: stuck, empty: 'Ничего не просрочено', foot: stuck.length ? <p className="tk-kb-empty">+1 день Хадиджа спросит хозяина · +2 дня карточка тебе</p> : null },
+        { k: 'stuck', name: 'Просрочено', tone: 'bad', n: stuck.length, xs: stuck, empty: 'Ничего не просрочено', foot: stuck.length ? <p className="tk-kb-empty">Хадиджа один раз продлит на 2 дня, потом снимет сама</p> : null },
         { k: 'wait', name: 'Ждёт', tone: 'me', n: wait.length, xs: wait, empty: 'Новых задач нет' },
         { k: 'work', name: 'В работе', n: work.length, xs: work, empty: 'Ничего не в работе' },
         { k: 'check', name: 'Проверяю', n: check.length, xs: check, empty: 'Нечего проверять' },
         { k: 'done', name: 'Готово ✓', tone: 'ok', n: today.length, xs: today, empty: 'Сегодня пока ничего', foot: <DoneFoot older={older} card={mcard} label="Раньше, за 30 дней" /> },
       ]} />}
-      {view === 'list' && stuck.length > 0 && <><div className="hq-sec tk-bad"><span>Просрочено</span><i>+1 день Хадиджа · +2 дня тебе</i></div>{stuck.map(card)}</>}
+      {view === 'list' && stuck.length > 0 && <><div className="hq-sec tk-bad"><span>Просрочено</span><i>Хадиджа продлит один раз, потом снимет</i></div>{stuck.map(card)}</>}
       {view === 'list' && wait.length > 0 && <><div className="hq-sec"><span>Ждёт</span><i>{wait.length}</i></div>{wait.map(card)}</>}
       {view === 'list' && work.length > 0 && <><div className="hq-sec"><span>В работе</span><i>{work.length}</i></div>{work.map(card)}</>}
       {view === 'list' && check.length > 0 && <><div className="hq-sec"><span>Проверяю</span><i>{check.length}</i></div>{check.map(card)}</>}

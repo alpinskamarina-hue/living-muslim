@@ -76,7 +76,7 @@ process.env.TG_BOT_TOKEN = 'x'; process.env.TG_CHAT_ID = '1';
   const r = await K.khadijaDigest(SECRET, 'am');
   check(r.startsWith('digest am'), `сводка собрана: ${r}`);
   const tg = got.at(-1) || '';
-  check(tg.startsWith('Хадиджа · утро') && /Ждут тебя \d/.test(tg), `пуш сводки: «${tg.split('\n').slice(0, 2).join(' / ')}»`);
+  check(tg.startsWith('Хадиджа · утро') && /Нужно от тебя: \d/.test(tg), `пуш сводки: «${tg.split('\n').slice(0, 2).join(' / ')}»`);
   const d = (await L.q('select * from kh_digests order by id desc limit 1'))[0];
   check(d.text.includes('Хаким: Всё работает') && d.text.includes('Башир:') && d.text.includes('Хазин:'), 'в тексте: утро Хакима, Башир, Хазин');
   check(d.text.includes('Срочного было: 2') || d.text.includes('Срочного было: 3'), 'в тексте: сколько было срочного');
