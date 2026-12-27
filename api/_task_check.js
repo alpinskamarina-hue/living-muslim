@@ -105,7 +105,7 @@ export const techWork = (t) => /vercel|search console|sitemap|treg|dataforseo|en
 export const checkWork = (t) => /^\s*(проверь|проверить|посмотри|посмотреть|убедись|убедиться|сверь|сверить)(?![а-яё])/i.test(String(t || ''))
   && !/парол|двухфактор|код подтвержд|оплат|платить|купи|войди|войти|вход |аккаунт|кабинет|instagram|facebook|threads|youtube|telegram|brevo|банк|play console|app store|реши/i.test(String(t || ''));
 /** A task Ильгиз gave himself or said «давай» to: Хадиджа never takes it off, only moves the date. */
-export const hisTask = (x) => /^(chat:|board$|mine$|fb:idea$)/.test(String(x.from || '')) || !!(x.ask?.ans && x.ask.kind !== 'due');
+export const hisTask = (x) => /^(chat:|board$|mine$|fb:idea$|rashid:questions$)/.test(String(x.from || '')) || !!(x.ask?.ans && x.ask.kind !== 'due');
 /** Advice of one assistant to another becomes a rule for ever only by Ильгиз; without him it is taken into account once. */
 const ACCEPT = new Set(['khabar', 'bashir', 'muhtasib']);
 export const hint = (x) => ACCEPT.has(x.to) && !hisTask(x);
@@ -134,6 +134,18 @@ export async function articlesPass(list, qs, ctx, now = Date.now()) {
     } else out.push({ ...x, art_at: iso, due: new Date(Math.max(Date.parse(x.due || 0) || 0, now + DAY)).toISOString(), ...(due ? { ask: null } : {}), ...(x.lad ? { lad: 0 } : {}) });
   }
   return out;
+}
+
+/** «Усилить статью» (27.12.2026): the page was open before too, so «it opens» proves nothing. The task is done when the
+ *  files of the article changed since it was given (sha of blog_articles). x.up = [{ p, sha }]: from «Вопросы недели», or
+ *  noted here the first time the task is seen. */
+export const isUp = (x) => x.to === 'blog' && (!!x.up || (!!pathOf(x) && /^\s*(усил|дополн|обнов|допис|добав|поправ|исправ|улучш)/i.test(x.t || '')));
+const shaOf = (arts, p) => (arts || []).find((a) => `${a.lang === 'en' ? '/en' : ''}/blog/${a.slug}` === p.replace(/\/$/, ''))?.sha || '';
+/** → { up } to note the version first | { wait } not changed yet | null all changed: check the pages. */
+export function upState(x, arts) {
+  if (!x.up) { const p = pathOf(x).replace(/\/$/, ''); return { up: [{ p, sha: shaOf(arts, p) }] }; }
+  const left = x.up.filter((u) => { const s = shaOf(arts, u.p); return !s || s === u.sha; });
+  return left.length ? { wait: `ещё не изменилась: ${left.map((u) => u.p).join(' и ')}` } : null;
 }
 
 /** Check one task. → { ok: true, note } | { ok: false, why } | null (nothing to check yet). */
@@ -242,7 +254,13 @@ export async function taskCheckTick(secret, client) {
   let ok = 0; let fail = 0; let parts = 0;
   for (const id of pass.checks.slice(0, 6)) {
     const x = list.find((y) => y.id === id);
-    const r = await checkOne(x, ctx).catch((e) => ({ ok: false, why: `проверка не прошла: ${String(e?.message || e).slice(0, 80)}` }));
+    if (isUp(x)) {
+      if (ctx.arts === undefined) ctx.arts = (await rpc('lm_blog_cron', { p_secret: secret }).catch(() => null))?.list || null;
+      if (!ctx.arts) continue;
+      const u = upState(x, ctx.arts);
+      if (u) { list = list.map((y) => (y.id === id ? { ...y, ...(u.up ? { up: u.up } : {}), proof: { st: 'wait', note: u.wait || 'жду правку статьи', at: iso } } : y)); continue; }
+    }
+    const r = await checkOne(x.up ? { ...x, url: x.up[0].p } : x, ctx).catch((e) => ({ ok: false, why: `проверка не прошла: ${String(e?.message || e).slice(0, 80)}` }));
     if (!r) continue;
     list = list.map((y) => {
       if (y.id !== id) return y;

@@ -220,27 +220,34 @@ export function VoiceDesk({ arts }: { arts: ArtLite[] }) {
   );
 }
 
+/** What goes to the authors for a question: article = the page to make better, '' = a new article; was = Рашид's own choice. */
+interface PlanRow { id: string; article: string; title: string; was: string }
 /** Рашид → «Вопросы»: the questions of the week. */
 export function WeekQuestions({ run, busy }: { run: (what: string) => void; busy: string }) {
   const [list, setList] = useState<Vq[] | null | undefined>(undefined);
   const [own, setOwn] = useState('');
   const [msg, setMsg] = useState('');
   const [wait, setWait] = useState(false);
+  const [plan, setPlan] = useState<PlanRow[] | null>(null);
   const reload = () => loadVq(true).then(setList);
   useEffect(() => { reload(); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
   if (list === undefined) return <p className="tiny">Загружаю…</p>;
   if (list === null) return <p className="tiny hk-warn">Нужно запустить в Supabase файл supabase/author-voice.sql.</p>;
   const fresh = list.filter((v) => v.st === 'new' || v.st === 'pick');
   const sent = list.filter((v) => v.st === 'sent');
+  const better = list.filter((v) => v.st === 'skip' && v.src.includes('up'));
+  const ups = new Set((plan || []).map((x) => x.article).filter(Boolean)).size;
+  const news = (plan || []).filter((x) => !x.article).length;
   const picked = fresh.filter((v) => v.st === 'pick');
   const toggle = async (v: Vq) => {
     const st = v.st === 'pick' ? 'new' : 'pick';
+    setPlan(null);
     setList((xs) => (xs || []).map((x) => (x.id === v.id ? { ...x, st } : x)));
     await op({ act: 'vq_set', id: v.id, st });
   };
   return (
     <div className="av-wq">
-      <p className="tiny">Каждый понедельник в 08:10 я собираю 10–15 вопросов, которые мусульмане реально задают: Google «Люди также спрашивают», Search Console, Bing и вопросы ИИ-поиска, где нас не называют. 4 лучших отмечаю сам. Под каждый вопрос авторы пишут статью, а ты добавляешь своё мнение голосом.</p>
+      <p className="tiny">Каждый понедельник в 08:10 я собираю 10–15 вопросов, которые мусульмане реально задают: Google «Люди также спрашивают», Search Console, Bing и вопросы ИИ-поиска, где нас не называют. 4 лучших отмечаю сам. Если статья на эту тему уже есть, авторы её усилят, если нет, напишут новую, а ты добавишь своё мнение голосом. Отметь нужные и нажми «Отдать авторам» внизу.</p>
       {!fresh.length && <p className="tiny">Новых вопросов пока нет. <button type="button" className="link-btn" disabled={!!busy} onClick={() => run('questions')}>{busy === 'questions' ? 'Ищу вопросы… около минуты' : 'Найти сейчас'}</button></p>}
       {fresh.map((v) => (
         <div key={v.id} className={`av-q${v.st === 'pick' ? ' on' : ''}`}>
@@ -255,25 +262,45 @@ export function WeekQuestions({ run, busy }: { run: (what: string) => void; busy
             </div>
             {v.why && <small>{v.why}</small>}
           </div>
-          <button type="button" className="av-x" aria-label="Убрать" onClick={async () => { setList((xs) => (xs || []).filter((x) => x.id !== v.id)); await op({ act: 'vq_set', id: v.id, st: 'skip' }); }}>×</button>
+          <button type="button" className="av-x" aria-label="Убрать" onClick={async () => { setPlan(null); setList((xs) => (xs || []).filter((x) => x.id !== v.id)); await op({ act: 'vq_set', id: v.id, st: 'skip' }); }}>×</button>
         </div>
       ))}
       <form className="av-own" onSubmit={async (e) => {
         e.preventDefault(); if (own.trim().length < 6) return;
         setWait(true); const r = await op<{ v?: Vq }>({ act: 'vq_add', q: own.trim() }); setWait(false);
-        if (r.v) { setOwn(''); setList((xs) => [r.v!, ...(xs || [])]); } else setMsg('Не добавилось. Попробуй ещё раз.');
+        if (r.v) { setOwn(''); setPlan(null); setList((xs) => [r.v!, ...(xs || [])]); } else setMsg('Не добавилось. Попробуй ещё раз.');
       }}>
         <input value={own} maxLength={300} placeholder="+ Добавить свой вопрос" onChange={(e) => setOwn(e.target.value)} />
         <button type="submit" className="ghost-btn" disabled={wait || own.trim().length < 6}>{wait ? '…' : 'Добавить'}</button>
       </form>
-      {picked.length > 0 && <button type="button" className="pri-btn av-send" disabled={wait} onClick={async () => {
-        setWait(true); const r = await op<{ sent?: number }>({ act: 'vq_send' }); setWait(false);
-        if (r.sent) { setMsg(`Отдал авторам «SEO Geo»: ${r.sent}. Катиба попросит твой голос для каждого вопроса.`); reload(); } else setMsg('Не получилось. Попробуй ещё раз.');
-      }}>Отдать авторам · {picked.length} {picked.length === 1 ? 'вопрос' : picked.length < 5 ? 'вопроса' : 'вопросов'}</button>}
+      {picked.length > 0 && !plan && <button type="button" className="pri-btn av-send" disabled={wait} onClick={async () => {
+        setWait(true); setMsg(''); const r = await op<{ plan?: Omit<PlanRow, 'was'>[] }>({ act: 'vq_plan' }); setWait(false);
+        if (r.plan) setPlan(r.plan.map((x) => ({ ...x, was: x.article }))); else setMsg('Не получилось сверить со статьями. Попробуй ещё раз.');
+      }}>{wait ? 'Смотрю, какие статьи уже есть…' : `Отдать авторам · ${picked.length} ${picked.length === 1 ? 'вопрос' : picked.length < 5 ? 'вопроса' : 'вопросов'}`}</button>}
+      {plan && (
+        <div className="av-plan">
+          <h4>Что получат авторы</h4>
+          {plan.map((x) => (
+            <div key={x.id} className="av-pl">
+              <b>{list.find((v) => v.id === x.id)?.q}</b>
+              {x.article ? <span>✏️ Усилить статью <a href={x.article} target="_blank" rel="noreferrer">«{x.title}»</a></span> : <span>📝 Новая статья, понадобится твой голос</span>}
+              {x.was && <button type="button" className="link-btn" onClick={() => setPlan(plan.map((y) => (y.id === x.id ? { ...y, article: y.article ? '' : y.was } : y)))}>{x.article ? 'Лучше новая статья' : 'Лучше усилить готовую'}</button>}
+            </div>
+          ))}
+          <div className="av-row">
+            <button type="button" className="ghost-btn" disabled={wait} onClick={() => setPlan(null)}>Назад</button>
+            <button type="button" className="pri-btn" disabled={wait} onClick={async () => {
+              setWait(true); const r = await op<{ sent?: number; up?: number; fresh?: number }>({ act: 'vq_send', plan: plan.map(({ id, article }) => ({ id, article })) }); setWait(false);
+              if (r.sent) { setPlan(null); setMsg(`Отдал авторам. Усилить статей: ${r.up || 0}, новых: ${r.fresh || 0}.${r.fresh ? ' Для новых Катиба попросит твой голос.' : ''}`); reload(); } else setMsg('Не получилось. Попробуй ещё раз.');
+            }}>{wait ? 'Отдаю…' : `Отдать · усилить ${ups}, новых ${news}`}</button>
+          </div>
+        </div>
+      )}
       {msg && <p className="tiny rsd-msg">{msg}</p>}
-      {sent.length > 0 && (
+      {sent.length + better.length > 0 && (
         <div className="av-sent">
           <h4>У авторов</h4>
+          {better.slice(0, 20).map((v) => <p key={v.id} className="tiny">✏️ {v.q} · усиливают готовую статью</p>)}
           {sent.slice(0, 20).map((v) => <p key={v.id} className="tiny">{v.slug ? '📝' : '⏳'} {v.q} · {v.vst === 'ok' ? 'твой голос есть ✓' : 'ждёт твой голос'}{v.slug ? ' · статья пришла' : ''}</p>)}
         </div>
       )}
