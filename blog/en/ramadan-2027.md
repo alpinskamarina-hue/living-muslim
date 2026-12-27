@@ -2,6 +2,7 @@
 title: "Ramadan 2027: Start and End Dates by Country"
 description: "When does Ramadan 2027 start? Expected Monday 8 February, first taraweeh on 7 February, Eid al-Fitr on 9 or 10 March. Dates by country, Laylat al-Qadr and the new moon dua."
 date: 2026-12-03
+updated: 2026-12-22
 tag: Ramadan
 cover: c1
 image: /blog/img/ramadan-2027/cover.webp
@@ -20,6 +21,10 @@ sources:
   - "Spiritual Administration of Muslims of Kazakhstan, 2027 calendar, published 19.10.2026."
   - "Emirates Astronomical Society and International Astronomy Centre forecasts for Ramadan 1448."
 faq:
+  - q: When does Ramadan 2027 start?
+    a: "Astronomers expect Monday 8 February 2027, with the first taraweeh on the evening of 7 February. Your local mosque or Islamic council confirms the date after the moon sighting."
+  - q: When does Ramadan 2027 end?
+    a: "The last day of fasting is expected on 8 or 9 March 2027, because the month lasts 29 or 30 days. Eid al-Fitr is the next day."
   - q: How many days will Ramadan 2027 last?
     a: "29 or 30 days. The Prophet ﷺ said: «The month is twenty-nine nights, so do not fast until you see it, and if it is cloudy, complete thirty» (Bukhari 1907)."
   - q: When is Eid al-Fitr 2027?
@@ -107,7 +112,14 @@ caption: Ilgiz on welcoming Ramadan 2027
 
 ## How long is the fast?
 
-Ramadan 2027 is a winter Ramadan, so fasts in the northern hemisphere are short. In London the fast lasts about 11.5 hours on the first day and about 13.3 hours at the end. In Sydney it is the other way round: about 15 hours at the start and 14 at the end. See exact suhoor and iftar times for your city in the [Ramadan 2027 timetable](/en/blog/ramadan-timetable-2027/).
+Ramadan 2027 is a winter Ramadan, so fasts in the northern hemisphere are short. In London the fast lasts about 11.5 hours on the first day and about 13.3 hours at the end. In Sydney it is the other way round: about 15 hours at the start and 14 at the end. See exact suhoor and iftar times for your city in the [Ramadan 2027 timetable](/en/blog/ramadan-timetable-2027/) or go straight to a city page:
+
+- **UK and Ireland:** [London](/en/ramadan-2027/london), [Birmingham](/en/ramadan-2027/birmingham), [Manchester](/en/ramadan-2027/manchester), [Dublin](/en/ramadan-2027/dublin).
+- **USA and Canada:** [New York](/en/ramadan-2027/new-york), [Chicago](/en/ramadan-2027/chicago), [Houston](/en/ramadan-2027/houston), [Dearborn](/en/ramadan-2027/dearborn), [Toronto](/en/ramadan-2027/toronto), [Montreal](/en/ramadan-2027/montreal).
+- **Europe:** [Amsterdam](/en/ramadan-2027/amsterdam), [Berlin](/en/ramadan-2027/berlin), [Paris](/en/ramadan-2027/paris), [Stockholm](/en/ramadan-2027/stockholm).
+- **Australia:** [Sydney](/en/ramadan-2027/sydney), [Melbourne](/en/ramadan-2027/melbourne).
+
+Other cities are in the [city list](/en/ramadan-2027), and a fasting and Quran plan is in the [Ramadan](/en/ramadan) section.
 
 ![A blank paper calendar on the wall, dates, tea and a pen on the table](/blog/img/ramadan-2027/calendar.webp "The weeks before the fast are a good time to make your own plan")
 
