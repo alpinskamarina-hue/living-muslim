@@ -14504,13 +14504,14 @@ body:has(.page.cinv) :is(.ai-fab, .ai-nudge) { display: none; } /* its place is 
 .cleave-list b { flex: 1; min-width: 0; font-size: 15.5px; overflow-wrap: anywhere; }
 .cleave-list em { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); }
 .cleave-list [aria-checked="true"] em { border: 7px solid var(--green-2); }
-.cgone { display: flex; flex-direction: column; gap: 10px; margin: 10px 14px 14px; }
-.cgone-c { position: relative; padding: 14px; border-radius: 18px; background: var(--green-soft); color: var(--ink); text-align: left; }
-.cgone-c.my { background: var(--gold-soft); }
-.cgone-c b { display: block; font-size: 16px; overflow-wrap: anywhere; }
-.cgone-c.my > b { padding-right: 34px; }
-.cgone-c p { margin: 4px 0 12px; font-size: 14.5px; line-height: 1.4; color: var(--ink); }
-.cgone-c .pri-btn, .cgone-c .ghost-btn { padding: 10px 18px; font-size: 14.5px; }
-.cgone-x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--ink-2); font-size: 22px; }
-.cgone-s { margin: 0; font-size: 13.5px; color: var(--ink-2); }
-.cgone-s .link-btn { padding: 6px 0; font-size: 13.5px; }
+.cgone-row { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); min-height: 48px; margin: 12px 16px 0; padding: 0 4px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 14.5px; text-align: left; }
+.cgone-row span { flex: 1; min-width: 0; }
+.cgone-row em { font-style: normal; }
+.cgone-row i { font-style: normal; font-size: 18px; }
+.cgone-h { margin: 12px 16px 4px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.cgone > .warn { margin: 12px 16px 0; }
+.cgone-c { display: flex; align-items: center; gap: 12px; margin: 0 16px; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-align: left; }
+.cgone-c span { flex: 1; min-width: 0; }
+.cgone-c b { display: block; font-size: 15.5px; overflow-wrap: anywhere; }
+.cgone-c small { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+.cgone-c .ghost-btn { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 16px; font-size: 14.5px; }
