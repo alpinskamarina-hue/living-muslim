@@ -10,6 +10,12 @@ document.title = 'Сира';
 const robots = document.createElement('meta');
 robots.name = 'robots'; robots.content = 'noindex, nofollow';
 document.head.appendChild(robots);
+// «Сира» installs as its own app: own name and icon, opens at /sira.
+document.querySelector('link[rel="manifest"]')?.setAttribute('href', '/sira.webmanifest');
+document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', '/sira-icon-180.png');
+document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', 'Сира');
+document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.removeAttribute('media'); m.setAttribute('content', '#0b1530'); });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (window as any).lmSiraInstall = e; window.dispatchEvent(new Event('lm:sirainstall')); });
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <SiraApp />

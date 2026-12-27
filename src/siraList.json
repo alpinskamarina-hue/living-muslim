@@ -1,15 +1,18 @@
 {
  "18": {
   "page": "18-3df1247c3d.bin",
-  "voice": "18-d89550c8d6.bin"
+  "voice": "18-d89550c8d6.bin",
+  "extra": "18-e989a3081d.bin"
  },
  "19": {
   "page": "19-ac7421212b.bin",
-  "voice": "19-b5a9a48e66.bin"
+  "voice": "19-b5a9a48e66.bin",
+  "extra": "19-67eff45113.bin"
  },
  "20": {
   "page": "20-dca32f8580.bin",
-  "voice": "20-dda7257a2d.bin"
+  "voice": "20-dda7257a2d.bin",
+  "extra": "20-0de5646a23.bin"
  },
  "tex": {
   "big.jpg": "big-f7b474ca86.jpg",
