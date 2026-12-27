@@ -1,3 +1,4 @@
+import { iStop, iType, typingLine, useIRecord, useTypers } from '../typing';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Ic, IcT, Rx } from './LIcon';
 import { FounderMark } from './FounderBadge';
@@ -355,6 +356,22 @@ function StoryRef({ m }: { m: Msg }) {
   );
 }
 
+/** Somebody types or records right now: a bubble at the end of the chat. */
+function TypingBubble({ code, topic, nm, two }: { code: string | undefined; topic?: string; nm: (id: string) => string; two: boolean }) {
+  const l = useTypers(code, topic ?? '');
+  if (!l.length) return null;
+  const voice = l.every((x) => x.kind === 'v');
+  return (
+    <div className="cc-row cc-typing" role="status" aria-label={typingLine(l, two)}>
+      <div className="cc-m">
+        {!two && <b className="cc-who">{l.length > 2 ? typingLine(l) : l.map((x) => nm(x.uid)).join(', ')}</b>}
+        {voice ? <span className="cc-typing-v"><Ic e="mic" />{_t("записывает голосовое…")}</span> : <TypingDots />}
+      </div>
+    </div>
+  );
+}
+export const TypingDots = () => <i className="ty-dots" aria-hidden="true"><i /><i /><i /></i>;
+
 /** Pinned messages under the chat's header: a tap goes to the message and offers the next pin. */
 function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string; flash: (t: string) => void }) {
   const [i, setI] = useState(0);
@@ -500,11 +517,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     let pv = '';
     setSending(true); setFile(null); setText(''); setRef(null);
     setUp({ name: f.name, size: f.size, photo: /^image\//.test(f.type), prep: isVideo(f), cap, frac: 0, ac });
+    iStop(chat.code, topic);
     const e = await chat.sendFile(f, cap, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), prep: (x) => setUp((u) => (u && u.ac === ac && u.prep ? { ...u, frac: x } : u)), signal: ac.signal },
       (b, thumb) => { if (thumb && !isVideo(f)) pv = URL.createObjectURL(b); setUp((u) => (u && u.ac === ac ? { ...u, size: b.size, frac: 0, prep: false, thumb: pv || undefined } : u)); });
     setUp(null);
     if (pv) setTimeout(() => URL.revokeObjectURL(pv), 1000);
     setSending(false);
+    if (!e) iStop(chat.code, topic, true);
     if (e === 'cancel') { setFile(f); setText(cap); setRef(r); flash(_t("Отправка отменена")); return; }
     if (e) {
       setFile(f); setText(cap); setRef(r);
@@ -568,6 +587,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     if (body === text) setText('');
     setRef(null);
     const ok = await chat.send(out, r, kind);
+    iStop(chat.code, topic, ok);
     if (!ok || kind !== 'text' || topic || !chat.ai.ready || !callsAi(body, myAi)) return;
     if (!chat.ai.on) { flash(_t("Владелец круга выключил помощника в этом круге")); return; }
     setThinking(true);
@@ -586,11 +606,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     const e = await chat.sendVoice(blob, sec, bars, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal });
     setUp(null);
     setSending(false);
-    if (!e) { setRef(null); return; }
+    if (!e) { iStop(chat.code, topic, true); setRef(null); return; }
     setLostV({ blob, sec, bars, ref: r });
     flash(e === 'cancel' ? _t("Отправка отменена") : e === 'voice_off' ? _t("Владелец круга выключил голосовые") : e === 'big' ? _t("Слишком длинное голосовое") : e === 'day' ? _t("На сегодня лимит голосовых исчерпан") : _t("Голосовое не отправилось. Попробуй ещё раз"));
   };
   const recorder = useRecorder((blob, sec, bars) => sendVoice(blob, sec, bars, ref), chat.voiceMax);
+  useIRecord(chat.code, topic, Boolean(recorder.rec));
+  useEffect(() => () => iStop(chat.code, topic), [chat.code, topic]);
   // «Голосовое» after a call nobody answered (Calls.tsx): starts recording hands-free
   const recOf = useRef(recorder); recOf.current = recorder;
   useEffect(() => {
@@ -968,6 +990,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             </div>
           </div>
         )}
+        <TypingBubble code={chat.code} topic={topic} nm={nm} two={Boolean(other)} />
         <div ref={end} />
       </div>
 
@@ -1052,7 +1075,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               {!main && chat.filesOn && <button type="button" className="cc-clip" disabled={sending} aria-label={_t("Прикрепить фото или файл")} onClick={() => fileIn.current?.click()}>{sending ? '…' : <Ic e="clip" />}</button>}
               <div className={main ? 'cc-field' : 'cc-field plain'}>
               <textarea ref={ta} rows={1} value={text} maxLength={2000} placeholder={file ? _t("Подпись, можно без неё") : ref ? _t("Ответ…") : placeholder ?? _t("Написать в круг…")}
-                onChange={(e) => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(110, e.target.scrollHeight)}px`; }}
+                onChange={(e) => { setText(e.target.value); if (e.target.value.trim()) iType(chat.code, topic, 't'); else iStop(chat.code, topic); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(110, e.target.scrollHeight)}px`; }}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); if (file) sendFile(); else send(); } }} />
               {main && <button type="button" className="cc-plus" disabled={sending} aria-label={_t("Прикрепить и действия круга")} onClick={() => setPlus(true)}>{sending ? '…' : <ClipIcon />}</button>}
               {main && chat.filesOn && !text.trim() && !file && <button type="button" className="cc-cam" disabled={sending} aria-label={_t("Камера")} onClick={() => pickKind(true, true)}><CamIcon /></button>}

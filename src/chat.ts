@@ -9,6 +9,7 @@ import { isVideo } from './chatVideo';
 import { mediaDrop, mediaFits, mediaForget, mediaReady, mediaUp, mediaUrl, shrinkOnce } from './media';
 import { b64Blob, picDrop, picKeep, picPut } from './picCache';
 import { snapGet, snapPut } from './snap';
+import { useTypingHere } from './typing';
 
 export type MsgKind = 'text' | 'voice' | 'event' | 'photo' | 'file' | 'ai';
 export interface MsgFile { name: string; size: number; mime: string; thumb?: string; w?: number; h?: number; ok: boolean }
@@ -248,6 +249,14 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     return () => { alive = false; clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
   }, [ready, code, open, pull]);
 
+  // somebody has just sent a message (typing.ts): it is here at once, without waiting for the next tick
+  useTypingHere(ready && open);
+  useEffect(() => {
+    if (!open) return;
+    const f = (e: Event) => { if ((e as CustomEvent<string>).detail === code && document.visibilityState === 'visible') void pull(); };
+    window.addEventListener('lm-chat-sent', f);
+    return () => window.removeEventListener('lm-chat-sent', f);
+  }, [open, code, pull]);
   useEffect(() => { if (ready && open) linkPush(); }, [ready, open]);
   // the «new messages» line: what I had read before opening; if nothing was loaded yet, take it from the first answer
   useEffect(() => { if (open) { setSeenAtOpen(seen || null); wantSeen.current = !seen; } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -432,7 +432,12 @@ function incoming(s: SrvCall) {
   pollSoon();
 }
 
-/** Supabase Realtime, only its simplest part: one public channel with a secret name, nothing but «look now». */
+/** «печатает…» comes through the same live channel (typing.ts). */
+export interface TypingSig { c?: string; u?: string; n?: string; k?: string; tr?: string | null }
+let typing: (p: TypingSig) => void = () => {};
+export const onTyping = (f: (p: TypingSig) => void) => { typing = f; };
+
+/** Supabase Realtime, only its simplest part: one public channel with a secret name, nothing but «look now» and «печатает…». */
 function connect() {
   clearTimeout(retryT);
   if (ws) { ws.onclose = null; ws.close(); ws = null; }
@@ -449,11 +454,12 @@ function connect() {
     beat = window.setInterval(() => out('phoenix', 'heartbeat', {}), 25000);
   };
   s.onmessage = (e) => {
-    let m: { topic?: string; event?: string; payload?: { status?: string; event?: string } };
+    let m: { topic?: string; event?: string; payload?: { status?: string; event?: string; payload?: TypingSig } };
     try { m = JSON.parse(String(e.data)); } catch { return; }
     if (m.topic !== topic) return;
     if (m.event === 'phx_reply' && m.payload?.status === 'ok' && !wsUp) { wsUp = true; retry = 0; void idle(!heard); }
     if (m.event === 'broadcast' && m.payload?.event === 'call') { heard = true; look(); }
+    if (m.event === 'broadcast' && m.payload?.event === 'typing' && m.payload.payload) typing(m.payload.payload);
     if (m.event === 'phx_error' || m.event === 'phx_close') s.close();
   };
   s.onclose = () => {

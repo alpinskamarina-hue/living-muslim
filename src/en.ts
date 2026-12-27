@@ -12712,4 +12712,12 @@ export const EN: Record<string, string> = {
   "Три серии о хиджре: голос и 3D-карта": "Three episodes about the Hijra: voice and a 3D map",
   "Людей не изображаем, только свет пути": "No people are shown, only the light of the path",
   "Пока закрыто: видят только приглашённые": "Closed for now: only invited people see it",
+  "печатает…": "typing…",
+  "записывает голосовое…": "recording a voice message…",
+  "{0} печатает…": "{0} is typing…",
+  "{0} записывает голосовое…": "{0} is recording a voice message…",
+  "{0} и {1} печатают…": "{0} and {1} are typing…",
+  "{0} и {1} записывают голосовое…": "{0} and {1} are recording voice messages…",
+  "Печатают: {0}…": "{0} people are typing…",
+  "Телефон прервал запись. Нажми на микрофон ещё раз": "The phone interrupted the recording. Tap the microphone again",
 };

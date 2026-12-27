@@ -29,6 +29,7 @@ import { isMissed } from './Calls';
 import { CallDetail, CallsTab, type HistOpen } from './CallHistory';
 import { useHistReady, useMissed } from '../callHist';
 import { StoryCamera, type StoryMedia } from './StoryCamera';
+import { typingLine, useTypers, useTypingHere } from '../typing';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
 interface Row { last: Msg | null; who: Record<string, string>; rd: [number, number] | null; miss: number }
@@ -98,6 +99,12 @@ function useLastMessages(circles: CircleRef[], on: boolean) {
   return rows;
 }
 
+/** The second line of a circle in the list: who types there now, else the last message. */
+function LastLine({ code, children }: { code: string; children: React.ReactNode }) {
+  const ty = typingLine(useTypers(code));
+  return ty ? <span className="wa-ty">{ty}</span> : <span>{children}</span>;
+}
+
 /** Back button closes an overlay opened from the list. */
 function useBack(open: boolean, close: () => void, key: string) {
   useEffect(() => {
@@ -153,6 +160,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   });
   const tab: Tab = tabRaw === 'calls' && !histOn ? 'chats' : tabRaw;
   const rows = useLastMessages(all, tab === 'chats');
+  useTypingHere(tab === 'chats' && Boolean(me));
   const setTab = (t: Tab) => { setTabRaw(t); try { sessionStorage.setItem('lm.circleTab', t); } catch { /* */ } window.scrollTo(0, 0); };
   const [newsOnly] = useState(() => { try { const g = sessionStorage.getItem('lm.newsGo'); sessionStorage.removeItem('lm.newsGo'); return Boolean(g); } catch { return false; } });
   const [f, setF] = useState<Filt>('all');
@@ -293,7 +301,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
                 <span className="wa-av" style={{ background: KIND_BG[c.kind ?? 'other'] ?? '#eef0f3' }}><Ic e={kindOf(c.kind)?.ic ?? '👥'} /></span>
                 <span className="wa-rt">
                   <span className="wa-l1"><b>{c.title}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
-                  <span className="wa-l2"><span>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
+                  <span className="wa-l2"><LastLine code={c.code}>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</LastLine>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
                 </span>
               </button>
             );
