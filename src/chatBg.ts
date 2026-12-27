@@ -1,4 +1,4 @@
-// Backgrounds of personal chats (27.12.2026, Ильгиз): eight Islamic styles, each with a day and an evening picture (src/cbg/*.webp)
+// Backgrounds of personal chats and circles (27.12.2026, Ильгиз): eight Islamic styles, each with a day and an evening picture (src/cbg/*.webp)
 // and its own bubble colours (styles.css, «chat backgrounds»). Only the person sees it; the choice lives on this phone.
 import { useSyncExternalStore } from 'react';
 import { _t } from './i18n';
@@ -46,7 +46,7 @@ export function keepBg(code: string, bg: ChatBg, everywhere: boolean) {
   try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* private mode: until the app is closed */ }
   tell();
 }
-/** The background of a personal chat; no code (a circle) means the usual one. */
+/** The background of a chat, personal or a circle's; no code means the usual one. */
 export function useChatBg(code: string | undefined): ChatBg {
   return useSyncExternalStore(sub, () => (!code ? NONE : trying?.code === code ? trying.bg : savedBg(code)));
 }

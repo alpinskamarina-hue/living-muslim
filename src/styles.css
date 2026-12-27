@@ -14212,7 +14212,7 @@ body.sira-on { background: #0b1530; color: #f8efdd; overscroll-behavior-y: none;
 .cbg { position: absolute; inset: 0; pointer-events: none; }
 .cbg > i { --cbg-top: calc(56px + env(safe-area-inset-top, 0px)); position: sticky; top: var(--cbg-top); display: block; height: calc(100dvh - var(--cbg-top) - var(--nav-h) + 8px - env(safe-area-inset-bottom, 0px)); background-color: var(--cbg-flat); background-position: center bottom; background-size: cover; background-repeat: no-repeat; }
 .cbg > i > b { position: absolute; inset: 0; background: #0a0d0b; }
-.wa[data-bg] > .cc { position: relative; }
+.wa[data-bg] > :is(.cc, .wa-asks, .nk-inbox) { position: relative; }
 .wa[data-bg] .cc-m { box-shadow: 0 1px 3px rgba(0, 0, 0, .24), 0 0 0 .5px rgba(0, 0, 0, .1); }
 :root[data-theme="dark"] .wa[data-bg] .cc-m { box-shadow: 0 1px 3px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .07); }
 :root[data-theme="dark"] .wa[data-bg] .cc-m.mine .cc-time { color: #e2d8c4; }
