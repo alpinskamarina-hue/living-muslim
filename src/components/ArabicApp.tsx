@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, Card, LangState, Mark } from '../types';
+import { askedTab } from '../askedTab';
 import { uid } from '../store';
 import { addDays, plural } from '../dates';
 import { _t, _tj, isEn } from '../i18n';
@@ -70,7 +71,7 @@ export function ArabicApp({ state, update, today, habitName, onExit, onFinish, o
   const due = deck.filter((x) => x.due <= today);
   const mins = ls.mins?.ar ?? 10;
   const needsStart = ls.lvl?.ar === undefined && !c;
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('arabic') ?? 'today');
   const [view, setView] = useState<View>('home');
   const [inLesson, setInLesson] = useState(false);
   const [reviewed, setReviewed] = useState(0);

@@ -2,17 +2,19 @@ import type { AppState } from './types';
 import { _t } from './i18n';
 
 // Where a guide button leads. App.tsx knows how to open each of these.
-export type GoTo =
+/** `in`: the tab inside, [app, tab] (src/askedTab.ts, the names are in src/voiceSections.ts). */
+export type GoTo = { in?: [string, string] } & (
   | { tab: 'today' | 'practice' | 'services' | 'circle' | 'progress' | 'profile' }
-  | { practice: 'quran' | 'tasbih' | 'focus' | 'books' | 'videos' | 'langs' | 'health' | 'workout' | 'food' | 'sadaqa' | 'umrah' | 'azkar' | 'tests' | 'mentor' }
-  | { profile: 'prayer' | 'remind' | 'habits' | 'garden' | 'account' | 'words' | 'data' | 'pro' | 'nikah' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'seek' | 'seekers' | 'sisters' | 'cycle' | 'me' | 'adhan' | 'refs' | 'days' | 'admin' }
+  | { practice: 'quran' | 'tasbih' | 'focus' | 'books' | 'videos' | 'langs' | 'health' | 'workout' | 'food' | 'sadaqa' | 'umrah' | 'azkar' | 'tests' | 'mentor' | 'basket' | 'dua' | 'sunnah' | 'meaning' | 'prayer' | 'test-umrah' | 'test-salah'; /** a part of it: 'ar' of the languages, 'zakat', the number of a surah */ ref?: string }
+  | { profile: 'prayer' | 'remind' | 'habits' | 'garden' | 'account' | 'words' | 'data' | 'pro' | 'nikah' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'seek' | 'seekers' | 'sisters' | 'cycle' | 'me' | 'adhan' | 'refs' | 'days' | 'admin' | 'settings' | 'look' | 'lang' | 'guide' | 'help' | 'support' | 'founders' }
   | { open: 'halal' | 'khutba' | 'qibla' | 'mosques' | 'quit' }
   | { add: true }
   | { ramadan: true }
   | { safar: true }
+  | { path: true }
   | { assistant: true }
   | { nick: true }
-  | { muhasaba: true };
+  | { muhasaba: true });
 
 export interface GuideItem { id: string; ic: string; title: string; why: string; how: string[]; tip?: string; go?: GoTo; open?: string }
 

@@ -34,8 +34,8 @@ export const tkLive = (x: RsTask) => x.pr?.st === 'live';
 export const tkPrevUrl = (x: RsTask) => (x.pr?.prev ? `${x.pr.prev.replace(/\/$/, '')}${x.pr.path || '/'}` : '');
 /** The page on the site. */
 export const tkLiveUrl = (x: RsTask) => `https://living-muslim.app${x.pr?.path || x.url || '/'}`;
-/** When Claude's review takes a task given to Claude: the first 07:37, 13:07 or 18:07 Amsterdam after it was given. */
-const REVIEWS: [number, number][] = [[7, 37], [13, 7], [18, 7]];
+/** When Claude's review takes a task given to Claude: 07:37, then every hour 08:07–20:07 Amsterdam (27.12.2026, Ильгиз: «давай»; before that three times a day). */
+const REVIEWS: [number, number][] = [[7, 37], ...Array.from({ length: 13 }, (_, i): [number, number] => [8 + i, 7])];
 export function tkReviewAt(x: RsTask): { t: string; now: boolean } {
   const from = Date.parse(x.ask?.ans_at || x.ans_at || x.took || x.sent || x.at);
   // hh:mm Amsterdam on the day of `d` (Amsterdam is UTC+1 in winter, UTC+2 in summer)
@@ -192,7 +192,7 @@ export function tkPath(x: RsTask): TkStep[] {
   out.push({ t: tkWhere(x).t.replace(/^[⏱✋✓]\s*/, ''), sub: 'сейчас', k: 'now' });
   if (pr?.st === 'ready' && !pr.note) out.push({ t: 'На сайте', sub: 'сразу после «Выложить», само', k: 'next' });
   else if (pr?.st === 'merged') out.push({ t: 'На сайте ✓, задача закроется сама', k: 'next' });
-  else if (tkAsking(x)) out.push({ t: 'Claude возьмёт в ближайший разбор после ответа', sub: '07:37, 13:07 или 18:07', k: 'next' }, { t: 'Тестовая ссылка тебе', k: 'next' });
+  else if (tkAsking(x)) out.push({ t: 'Claude возьмёт в ближайшую проверку после ответа', sub: 'каждый час, 8:07–20:07', k: 'next' }, { t: 'Тестовая ссылка тебе', k: 'next' });
   else if (x.code || pr) {
     out.push({ t: 'Тестовая ссылка тебе', k: 'next' }, { t: 'На сайте', sub: 'после «Выложить», закроется само', k: 'next' });
     if (x.to === 'hakim' && (x.from || '').startsWith('rashid')) out.push({ t: 'Рашид проверит в Google и закроет сам', sub: 'через 2–5 дней', k: 'next' });

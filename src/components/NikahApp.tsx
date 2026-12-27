@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { _t, _tj } from '../i18n';
+import { askedTab } from '../askedTab';
 import { cloudMe } from '../cloud';
 import { track } from '../usage';
 import { currentTheme } from '../theme';
@@ -44,7 +45,7 @@ export function NikahApp({ onExit, page }: Props) {
   const appOn = useNikahAppReady();
   const me = useNikahMe(ready);
   const m2 = useMine2(ready);
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('nikah') ?? 'today');
   const [view, setView] = useState<View>({ k: 'home' });
   const [today, setToday] = useState<NkToday | null>(null);
   const [help, setHelp] = useState<NkHelp | null>(null);

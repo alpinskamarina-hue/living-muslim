@@ -10,6 +10,7 @@ import { Ic, IcT } from './LIcon';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppState, HealthState, Mark, SleepLog } from '../types';
+import { askedTab } from '../askedTab';
 import { prayerTimes } from '../prayer';
 import { addDays, fromKey, hhmm, durationLabel } from '../dates';
 import { here } from '../safar';
@@ -53,7 +54,7 @@ function sportKcal(s: AppState) {
 }
 
 export function Health({ state, update, today, habitName, onExit, onFinish, page }: Props) {
-  const [view, setView] = useState<View>(() => (page ? 'workouts' : firstView()));
+  const [view, setView] = useState<View>(() => (page ? 'workouts' : askedTab<View>('health') ?? firstView()));
   const [run, setRun] = useState<Workout | null>(null);
   const [own, setOwn] = useState(false);
   const h = health(state);

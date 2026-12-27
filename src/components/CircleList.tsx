@@ -7,6 +7,7 @@ import { readsReady, readStateOf, type ChatCopy, type ListRes, type Msg } from '
 import { snapGet, snapPut } from '../snap';
 import { Ticks, shortOf } from './CircleChat';
 import { _t, _tj, LOC } from '../i18n';
+import { askedTab } from '../askedTab';
 import { plural } from '../dates';
 import { Ic, IcT } from './LIcon';
 import { openPerson, usePersonReady, useAsks } from '../person';
@@ -157,6 +158,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const [detail, setDetail] = useState<HistOpen | null>(null);
   useBack(Boolean(detail), () => setDetail(null), 'lmCallOne');
   const [tabRaw, setTabRaw] = useState<Tab>(() => {
+    const asked = askedTab<Tab>('circle'); if (asked) return asked;
     try {
       if (sessionStorage.getItem('lm.newsGo')) return 'feed';
       if (sessionStorage.getItem('lm.asksGo')) return 'chats';
