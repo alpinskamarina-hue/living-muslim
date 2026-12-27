@@ -17,6 +17,7 @@ import { famOf, toggleKidTask } from './family';
 import { search as foodSearch, itemFrom } from './foodcalc';
 import type { FastMark, FoodItem, FoodState, Meal, UmrahState } from './types';
 import type { GoTo } from './guide';
+import { placeOf } from './voiceSections';
 import { tgOn } from './tgRemind';
 import { _t, _tj, LANG } from './i18n';
 import { getMemory, setMemory } from './assistant';
@@ -442,7 +443,7 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
       // Answered on the server; it reaches the phone only when mixed with other tools.
       return fail(`call ${c.name} alone, in its own step`);
     case 'open_screen': {
-      const g = SCREENS[S(i.screen, 40)]; if (!g) return fail('unknown screen');
+      const g = i.surah ? placeOf(S(i.screen, 40), i.surah) : SCREENS[S(i.screen, 40)] ?? placeOf(S(i.screen, 40)); if (!g) return fail('unknown screen');
       return { s, done: { ok: true, line: '', result: 'opening' }, go: g };
     }
   }

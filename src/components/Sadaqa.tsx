@@ -5,6 +5,7 @@ import { payMode } from '../svcStore';
 import { GiftProCard, GiftPro, WhereRow, WhereToGive } from './SadaqaPay';
 import { useState } from 'react';
 import type { AppState, SadaqaDay, SadaqaState } from '../types';
+import { askedTab } from '../askedTab';
 import { addDays, fromKey } from '../dates';
 import { hijri } from '../health';
 import { _t, _tj, LOC } from '../i18n';
@@ -76,8 +77,8 @@ function Money({ v, cur, secret }: { v: number; cur: string; secret: boolean }) 
 }
 
 export function Sadaqa({ state, update, today, onExit, startSub }: Props) {
-  const [tab, setTab] = useState<'day' | 'ramadan' | 'jariya' | 'zakat'>(startSub === 'zakat' ? 'zakat' : 'day');
-  const [sub, setSub] = useState<'' | 'gift' | 'where'>(startSub === 'gift' ? 'gift' : '');
+  const [tab, setTab] = useState<'day' | 'ramadan' | 'jariya' | 'zakat'>(() => (startSub === 'zakat' ? 'zakat' : askedTab('sadaqa') === 'jariya' ? 'jariya' : 'day'));
+  const [sub, setSub] = useState<'' | 'gift' | 'where'>(() => (startSub === 'gift' ? 'gift' : askedTab('sadaqa') === 'where' ? 'where' : ''));
   const q = sadaqaOf(state);
   const d = q.days[today] ?? {};
   const [amt, setAmt] = useState(d.amt ? String(d.amt) : '');

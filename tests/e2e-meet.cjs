@@ -65,9 +65,10 @@ async function phone(br, { who, signed = true, owner = false, mic = true, url = 
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.goto(BASE + url);
+  const calm = () => pg.addStyleTag({ content: '.ai-nudge { display: none !important }' }); // her daily hint may come over the button at any moment
   const at = (x, ms = 15000) => pg.waitForSelector(`.lt-${x}`, { timeout: ms });
   const shot = (n) => (process.env.SHOT ? pg.screenshot({ path: path.join(process.env.SHOT, `${n}.png`) }) : null);
-  const chat = async () => { await pg.click('.ai-fab'); await pg.click('.ai-voice'); };
+  const chat = async () => { await calm(); await pg.click('.ai-fab'); await pg.click('.ai-voice'); };
   return { pg, log, name, chat, at, shot, errs, up, line, say, until };
 }
 
@@ -153,7 +154,7 @@ async function karina(br) {
 async function noMic(br) {
   const p = await phone(br, { who: 'owner', owner: true, mic: false, size: [320, 568] });
   await p.until(async () => /Коснись экрана/.test(await p.pg.textContent('.ears-ask').catch(() => '')), 'the phone wants a touch first: says so');
-  await p.pg.mouse.click(160, 60); await p.until(async () => /не слышу/.test(await p.pg.textContent('.ears-ask').catch(() => '')) && !(await p.pg.$('.ears-dot')), 'no microphone: says so, no dot'); await p.shot('11-small'); await p.pg.click('.ears-ask .go'); await p.chat(); await p.until(async () => /микрофон/.test(await cap(p)), 'no microphone: says how to allow it'); await p.shot('12-nomic');
+  await p.pg.mouse.click(8, 300); await p.until(async () => /не слышу/.test(await p.pg.textContent('.ears-ask').catch(() => '')) && !(await p.pg.$('.ears-dot')), 'no microphone: says so, no dot'); await p.shot('11-small'); await p.pg.click('.ears-ask .go'); await p.chat(); await p.until(async () => /микрофон/.test(await cap(p)), 'no microphone: says how to allow it'); await p.shot('12-nomic');
 }
 async function oldUser(br) {
   const p = await phone(br, { who: 'owner', owner: true, old: true, size: [1500, 800] });

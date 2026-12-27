@@ -4,6 +4,7 @@
 // Nothing of the conversation is stored on the server.
 import { tasksPatch, tasksWrite } from './_tasks_db.js';
 import { fbTaskNew, fbTaskOf } from '../src/fbTaskRules.js';
+import { sectionIds, sectionMap } from './_sections.js';
 import { APP_GUIDE, SUGGEST } from './_appguide.js';
 import { svcGuide, SVC_RULE } from './_svcguide.js';
 import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
@@ -182,6 +183,12 @@ const TEAM_ACT = {
 };
 /** A Сафир item that waits for the owner: the weekly plan, a ready video, a Telegram post with its text. */
 const safirWaits = (x) => x.status === 'plan' || x.status === 'ready' || (x.status === 'script' && x.kind === 'tg');
+/** open_screen of the owner (обращения №13 и №14, 27.12.2026): the parts inside the sections too, «Никах → Знакомства». */
+const OPEN_ANY = {
+  ...TOOLS.find((t) => t.name === 'open_screen'),
+  description: `Open a section of the app or a part inside it (the chat closes). Use only when they ask to open, show or go somewhere, also when they only say the name («круги», «цели»), as the last action. Take the most exact place; the name of a whole section opens the section itself. The places, «id = name (other words, what is inside)»:\n${sectionMap(true)}\nnick = the window to take a nick.`,
+  input_schema: { type: 'object', properties: { screen: { type: 'string', enum: [...sectionIds(true), 'nick'] }, surah: { type: 'integer', description: 'Only with quran: the number of the surah they named, 1-114.' } }, required: ['screen'] },
+};
 const SERVER_TOOLS = new Set(['ask_hakim', 'ask_team', 'fb_act', 'katiba_post', 'katiba_act', 'katiba_stats', 'kh_today', 'team_act']);
 
 /** A tool of the owner's assistant that runs on the server with his sign-in. Returns the text for tool_result. */
@@ -578,7 +585,7 @@ export default async function handler(req, res) {
   const system = systemPrompt(cfg, b);
   const sent = withPersonData(msgs, b, isToolTurn);
   // Only the owner can ask Хаким through his assistant; the server asks Hakim itself and continues the answer.
-  const tools = b.isOwner ? [...TOOLS, ASK_HAKIM, ASK_TEAM, FB_ACT, KATIBA_POST, KATIBA_ACT, KATIBA_STATS, KH_TODAY, TEAM_ACT] : TOOLS;
+  const tools = b.isOwner ? [...TOOLS.filter((t) => t.name !== 'open_screen'), OPEN_ANY, ASK_HAKIM, ASK_TEAM, FB_ACT, KATIBA_POST, KATIBA_ACT, KATIBA_STATS, KH_TODAY, TEAM_ACT] : TOOLS;
   const call = (model) => client.beta.messages.create(model === SONNET ? {
     model,
     max_tokens: 4000,

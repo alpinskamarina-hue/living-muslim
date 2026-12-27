@@ -36,7 +36,7 @@ const row = async (uid) => (await L.q('select nick, name, gender, sisters_only, 
   const save = async (pg) => { await pg.locator('.nk-save').last().click(); await wait(1500); };
   const closed = (pg) => pg.locator('.nk-r', { hasText: 'Приглашения только от сестёр' }).locator('input');
   // «Приватность» is its own page: a switch there is saved at once.
-  const toggle = async (pg) => { await pg.locator('.page > .pro-back').click(); await pg.locator('.menu-row', { hasText: 'Приватность' }).click(); await closed(pg).waitFor({ state: 'attached' }); await closed(pg).evaluate((e) => e.click()); await wait(1500); };
+  const toggle = async (pg) => { await pg.locator('.page > .pro-back').click(); await pg.locator('.menu-row', { hasText: 'Кто меня видит' }).click(); await closed(pg).waitFor({ state: 'attached' }); await closed(pg).evaluate((e) => e.click()); await wait(1500); };
   const KEY = require('fs').readFileSync(__dirname + '/../src/cloud.ts', 'utf8').match(/const LS = '([^']+)'/)[1];
   const runs = {
     async stale() {

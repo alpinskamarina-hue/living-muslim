@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, BookMeta, BooksAppState, Mark } from '../types';
+import { askedTab } from '../askedTab';
 import { uid } from '../store';
 import { addDays, plural } from '../dates';
 import { _t, _tj, isEn } from '../i18n';
@@ -74,7 +75,7 @@ interface Props {
 export function BooksApp({ state, update, today, habitName, onExit, onFinish, onMentor, page }: Props) {
   const app = state.booksApp ?? EMPTY;
   const books = state.books ?? [];
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('books') ?? 'today');
   const [deep, setDeep] = useState(false);
   const [req, setReq] = useState<{ k: number; id?: string; ch?: number; page?: number; add?: boolean }>();
   const [pay, setPay] = useState(false);

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { shareCard } from '../share';
 import { svcUrl } from './SvcShare';
 import type { AppState, UmrahState } from '../types';
+import { askedTab } from '../askedTab';
 import type { UmrahApi } from '../umrahCircle';
 import { IHRAM_RULES, PREP, STEPS, type Step } from '../umrah/guide';
 import { AskAi, DuaList, StepView, umrahOf } from './Umrah';
@@ -115,11 +116,12 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
   // «Планирую снова»: a new trip from the start, the rite counters at zero.
   const planAgain = () => { update((s) => patch(s, { stage: 'prep', from: undefined, to: undefined, tawaf: 0, saee: 0, ihram: undefined, asked: [], returned: undefined, began: today, days: [] })); go('today'); };
 
-  const [tab, setTab] = useState<UTab>(() => (start === 'group' ? 'people' : start === 'duas' ? 'duas' : start === 'heart' ? 'know' : start === 'rites' ? (onSite ? 'rite' : 'know') : onSite ? 'rite' : 'today'));
+  const [asked] = useState(() => askedTab<UTab | 'rites'>('umrah'));
+  const [tab, setTab] = useState<UTab>(() => (asked === 'rites' ? (onSite ? 'rite' : 'know') : asked ? asked : start === 'group' ? 'people' : start === 'duas' ? 'duas' : start === 'heart' ? 'know' : start === 'rites' ? (onSite ? 'rite' : 'know') : onSite ? 'rite' : 'today'));
   const gProbe = useGuides(isCloud && tab === 'step');
   const go = (t: UTab) => { setTab(t); setKn(null); window.scrollTo(0, 0); };
   // «Знания»: one screen of tiles; a tile opens its own page.
-  const [kn, setKn] = useState<KnPage | null>(() => (start === 'heart' ? 'heart' : start === 'rites' && !onSite ? 'rites' : null));
+  const [kn, setKn] = useState<KnPage | null>(() => (start === 'heart' ? 'heart' : (start === 'rites' || asked === 'rites') && !onSite ? 'rites' : null));
   const openKn = (k: KnPage) => { setKn(k); window.scrollTo(0, 0); };
 
   // Light or dark like the whole app (auto follows the phone); the moon/sun switches it for the whole app.

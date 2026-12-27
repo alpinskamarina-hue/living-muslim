@@ -1,5 +1,6 @@
 // The line of the live talk (api/live.js, api/_live.js) between a fake phone and a fake voice model.
 // Run: node --experimental-test-module-mocks tests/unit-live.mjs
+import { readFileSync } from 'node:fs';
 import { mock } from 'node:test';
 import WebSocket, { WebSocketServer } from 'ws';
 const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } console.log('✓', m); };
@@ -37,6 +38,14 @@ const p = phone(hi);
 await until(() => p.msgs.some((x) => x.t === 'ready'), 'the owner is on the line');
 const s = got[0].config;
 ok(auth === 'Bearer k' && /You are Хадиджа/.test(s.instructions) && /Тест/.test(s.instructions) && s.voice === 'Sulafat' && s.tools.length === 3, 'the model gets the voice, the name and the tools');
+// the map of the sections (обращение №14): what she may open = what the phone can open
+const { sectionIds, sectionMap } = await import(at('_sections.js'));
+const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+const phoneIds = [...src('voiceSections.ts').split('PLACES')[1].split('/** The place')[0].matchAll(/(\w+): (?:\{ go:|hq\()/g)].map((m) => m[1]);
+const ids = sectionIds(true), open = s.tools[0].parameters.properties.screen.enum;
+ok(ids.length === new Set(ids).size && [...ids].sort().join() === [...phoneIds].sort().join(), `the map and the phone have the same ${ids.length} places`);
+ok(open.join() === ids.join() && s.instructions.includes(sectionMap(true)), 'the owner gets the whole map');
+ok(!sectionIds(false).some((x) => x.startsWith('hq')) && !/Штаб/.test(sectionMap(false)), 'the rooms of the team are only in the map of the owner');
 await until(() => got.some((e) => e.type === 'input-audio-append' && Buffer.from(e.audio, 'base64').length === 2400), 'words said while joining are not lost');
 ok(got.some((e) => e.type === 'conversation-item-create' && /Greet them/.test(e.item.text)) && got.some((e) => e.type === 'response-create'), 'she is asked to greet');
 const down = (e) => up.send(JSON.stringify(e));
@@ -50,7 +59,7 @@ await until(() => got.some((e) => e.item?.type === 'function-call-output' && e.i
 p.ws.close(); await until(() => up.readyState >= 2, 'the phone hangs up: the model is let go at once');
 who = 'member'; got.length = 0; const k = phone({ ...hi, greet: false, before: 'Person: да' });
 await until(() => k.msgs.some((x) => x.t === 'ready'), 'the second person is on the line');
-ok(/You are Марьям/.test(got[0].config.instructions) && /do not greet/.test(got[0].config.instructions) && !got.some((e) => e.type === 'response-create'), 'Марьям goes on without a second salam');
+ok(!got[0].config.tools[0].parameters.properties.screen.enum.includes('hq') && /You are Марьям/.test(got[0].config.instructions) && /do not greet/.test(got[0].config.instructions) && !got.some((e) => e.type === 'response-create'), 'Марьям goes on without a second salam');
 got.length = 0; const c = phone({ ...hi, greet: false, called: true });
 await until(() => c.msgs.some((x) => x.t === 'ready'), 'called by name: on the line');
 ok(/called you by your name/.test(got[0].config.instructions) && !got.some((e) => e.type === 'response-create'), 'she answers what was said, without a salam of her own'); c.ws.close();

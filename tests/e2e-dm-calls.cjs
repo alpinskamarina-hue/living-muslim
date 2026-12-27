@@ -212,7 +212,7 @@ const rpc = async (fn, n, ...a) => (await Q(`select ${fn}($1, $2${a.map((_, i) =
   ok(/Нет доступа к микрофону/.test(await S.locator('.vcall').innerText()) && (await Q('select count(*)::int n from dm_calls'))[0].n === 0, 'no microphone: the reason is shown and nobody is disturbed');
   await S.getByRole('button', { name: 'В чат' }).click();
   await S.goto(BASE + '/app/?tab=profile');
-  await S.locator('.menu-row', { hasText: 'Приватность' }).click(); await S.locator('.nk-r', { hasText: 'Звонки' }).click();
+  await S.locator('.menu-row', { hasText: 'Кто меня видит' }).click(); await S.locator('.nk-r', { hasText: 'Звонки' }).click();
   await S.getByText('Кто может мне звонить').scrollIntoViewIfNeeded();
   await S.getByText('Только закреплённые чаты').click(); await wait(400);
   ok((await rpc('lm_call_settings', 1)).who === 'pinned', '«Кто может мне звонить» is saved');

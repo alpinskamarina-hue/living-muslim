@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { AppState, CoachDay, CoachGoal, CoachPlace, CoachReview, CoachState, CoachWeek, CoachWhen, HealthState, Mark } from '../types';
+import { askedTab } from '../askedTab';
 import { addDays, fromKey, hhmm } from '../dates';
 import { _t, _tj, isEn, LOC } from '../i18n';
 import { track } from '../usage';
@@ -56,7 +57,7 @@ interface Props {
 export function WorkoutApp({ state, update, today, onExit, onMentor, onFinish, habitName, page }: Props) {
   const h = health(state);
   const c = coachOf(h);
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('workout') ?? 'today');
   const [view, setView] = useState<View>('home');
   const [run, setRun] = useState<Run | null>(null);
   const [own, setOwn] = useState(false);
