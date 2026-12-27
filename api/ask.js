@@ -42,6 +42,7 @@ import { upostOwner } from './_upost.js';
 import { upostAuto, socAuto } from './_upostAuto.js';
 import { linkCard } from './_linkCard.js';
 import { take as rlTake } from './_rl.js';
+import { meet } from './_meet.js';
 import { secOwner } from './_security.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -350,6 +351,12 @@ function openSection(b) {
   return `<open_section key="${key}">\nThe person is in this section of the app right now (or opened you from it). What it has:\n${g}\n${SVC_RULE} Give advice and suggestions that fit this section and their data in it.${advise}\n</open_section>`;
 }
 
+/** The voice meeting (api/_meet.js): the answer is read aloud, so it must sound like talk, not like a page. */
+const VOICE = `<voice_talk>
+The app: this is a live conversation by voice. The person spoke (speech recognition, small mistakes are possible: understand the meaning), and your answer will be READ ALOUD. You have already said salam aloud when they opened the app: answer their greeting warmly in a few words, do not start every answer with one.
+Speak like a close person in a talk: 1 to 3 short sentences, about 40 words at most, unless they ask to tell more. No lists, no markdown, no bold, no emoji, no links, no [[ask:…]] and no [[open:…]]. Say numbers and times the way people say them. When it helps the talk, end with one short question. You are a woman: speak of yourself in feminine forms in Russian.
+</voice_talk>`;
+
 /** The person's data changes every minute (the clock, marks), so it goes with the current question, not into the
  *  system prompt: the system prompt and the earlier conversation then stay the same and are read from the cache. */
 function withPersonData(msgs, b, isToolTurn) {
@@ -359,6 +366,7 @@ function withPersonData(msgs, b, isToolTurn) {
   for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === 'user' && !isToolTurn(msgs[i])) { qi = i; break; }
   return msgs.map((m, i) => {
     const content = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : m.content.map((x) => ({ ...x }));
+    if (i === qi && b.voice === true) content.unshift({ type: 'text', text: VOICE });
     if (i === qi && sec) content.unshift({ type: 'text', text: sec });
     if (i === qi && data) content.unshift({ type: 'text', text: `<person_data>\nThe person's own data from the app right now, built on their phone. Use it to answer questions about their habits, goals, prayers, plans and circles: be specific, name their goals and numbers. Do not recite all of it unasked. Circle members' names and totals are visible to the person anyway; still mention others only when asked.\n${data}\n</person_data>` });
     // The end of the conversation so far: the next tool round or question reads everything up to here from the cache.
@@ -505,6 +513,7 @@ export default async function handler(req, res) {
   if (b.op === 'upost') return upostOwner(res, b, token, AI.upost);
 
   // «Наставник» (api/_mentor.js): its own daily limit of 50 questions (the same counter as the assistant).
+  if (b.op === 'meet') return meet(res, b, token, user);
   if (b.op === 'mentor') {
     const t = await rpc('lm_ai_take', { p_limit: MENTOR_LIMIT }, token).catch(() => ({ status: 0 }));
     if (t.body && t.body.ok === false) return res.status(429).json({ error: t.body.reason || 'limit', limit: t.body.limit });

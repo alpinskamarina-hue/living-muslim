@@ -11,6 +11,7 @@ import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
 import { isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
 import { authMe } from './auth';
+import { askMeet, meetAgo, meetIsOff } from './meet';
 import { IcT } from './components/LIcon';
 import { useChatUnread } from './chat';
 import { markFajrOnce } from './openCircles';
@@ -146,6 +147,9 @@ function MeBtn({ name, onOpen, light }: { name: string; onOpen: () => void; ligh
     </button>
   );
 }
+
+/** The app was opened by a link to one place in it (read before the address is cleaned). */
+const DEEP = typeof location !== 'undefined' && /[?&](go|ask|path|c|join|k|u|s)=/.test(location.search);
 
 export function App() {
   const [state, update, replace] = useAppState();
@@ -370,6 +374,22 @@ export function App() {
   const onb = useOnb();
   const [onbFor, setOnbFor] = useState(() => onb !== 'done' && onb !== 'skip' && (onb !== '' || (active.length === 0 && !state.settings.path)));
   useEffect(() => { if (onb === 'again') setOnbFor(true); }, [onb]);
+  // «Встреча голосом» (27.12.2026): only for the two people the server names. On opening the app, and on coming back after half an hour.
+  const [talk, setTalk] = useState(false);
+  const busyNow = useRef(false);
+  busyNow.current = aiOpen || (onb !== 'done' && onb !== 'skip' && onb !== '');
+  useEffect(() => {
+    if (!isCloud || !authMe() || meetIsOff()) return;
+    const hello = async () => {
+      if (!(await askMeet()) || busyNow.current || meetIsOff() || document.hidden || document.querySelector('.sess, .cc-screen, .um-on')) return;
+      setTalk(true); setAiAsk(''); setAiOpen(true);
+    };
+    // a link that leads somewhere (a push, an invitation) is not interrupted
+    const t = DEEP ? 0 : window.setTimeout(() => { void hello(); }, 900);
+    const back = () => { if (!document.hidden && meetAgo() > 30 * 60_000) void hello(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', back); };
+  }, []);
   // A sister's days without prayer look like ordinary days to the circle: a dhikr at a prayer time counts (sisters.ts).
   useSisSync(state);
   const prayersToday = prayersSeen(state, today);
@@ -753,7 +773,7 @@ export function App() {
       {safar && <Safar state={state} update={update} today={today} at={safarAt} onClose={() => { setSafar(false); setSafarAt(undefined); }} circle={circle} joined={joined} />}
       <PlaceWatch state={state} update={update} today={today} onSafar={(p) => { setSafarAt(p); setSafar(true); }} />
       {cpay && <CryptoSubLink id={cpay} onClose={() => setCpay('')} />}
-      {aiOpen && <Assistant state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
+      {aiOpen && <Assistant talk={talk} state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); setTalk(false); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); setTalk(false); go(t); }} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
       {refNote && (
