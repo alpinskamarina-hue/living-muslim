@@ -2,6 +2,7 @@
 // (supabase/safir.sql) and his server actions (api/ask.js op 'safir' → api/_safir.js).
 // Plan of the week → «Утвердить» (free) → script + storyboard (cents) → «Снимать» (paid video) → «Опубликовать».
 import type { CmCfg, CmRow } from './safirComments.js';
+import type { FdCfg, FdRow } from './safirFind.js';
 import { accessToken } from './auth';
 import { loadShots } from './safirScenes';
 import { TH_MAX, thLen, thText } from './safirThreads.js';
@@ -210,6 +211,8 @@ export interface SfCfg {
   wr_limit?: number;
   /** «Комментарии» (26.12.2026): who answers, the spam, the pushes; defaults in src/safirComments.js. */
   cm?: Partial<CmCfg>;
+  /** «Ветки» (27.12.2026): topics, languages, answers a day; defaults in src/safirFind.js. */
+  fd?: Partial<FdCfg>;
   /** «Бренд» (14.12.2026): the logo in a corner of every reel and the end card of 2 s. */
   brand?: { logo?: 'tr' | 'tl' | 'off'; end?: boolean; end_t?: string };
 }
@@ -255,6 +258,12 @@ export const safirStats = (days = 180): Promise<SfStats | null> => rpc<SfStats |
 export interface CmState { rows: CmRow[]; st: { cm?: { at?: string; net?: Partial<Record<SfPlat, { at?: string; need?: boolean; err?: string; blind?: number; maybe?: boolean }>> } | null; tg?: { ok: boolean; at?: string; chat?: number; title?: string; admin?: boolean } | null } }
 export const cmList = () => rpc<CmState | null>('lm_safir_cm_list');
 export const cmCount = () => rpc<number | null>('lm_safir_cm_n');
+/** «Ветки» (supabase/safir-find.sql, api/_safir_find.js). */
+export interface FdState { rows: FdRow[]; today: number; st: { at?: string; looked?: number; read?: number; n?: number; err?: string } | null }
+export const fdList = () => rpc<FdState | null>('lm_safir_fd_list');
+export const fdCount = () => rpc<number | null>('lm_safir_fd_n');
+/** take, done, skip, back; signed as in «Комментарии». */
+export const fdAct = (k: string, act: 'take' | 'done' | 'skip' | 'back', by: string, p: Record<string, unknown> = {}) => rpc<{ ok?: boolean; error?: string; by?: string } | null>('lm_safir_fd_act', { p_k: k, p_act: act, p: { ...p, by: teamName() || by } });
 /** The acts of «Пишу сам» (api/_safir_own.js); a person of the team signs with the name from «Штаб». */
 export const ownOp = <T = Record<string, unknown>>(body: Record<string, unknown>) => safirOp<T>({ ...body, by: teamName() });
 export const safirAct = (id: number | null, act: 'plan_ok' | 'go' | 'skip' | 'back', at?: string | null) => rpc<{ r: string; n?: number }>('lm_safir_act', { p_id: id, p_act: act, p_at: at ?? null });

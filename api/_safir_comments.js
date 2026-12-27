@@ -308,12 +308,12 @@ export async function cmSend(secret, data, k, text, by) {
 }
 
 // ---------- every 5 minutes ----------
-async function pushTeam(secret, title, body) {
-  await notify(secret, title, body, { url: '/app/?go=safir&tab=comments', agent: 'safir', kind: 'ask' }).catch(() => 0);
+export async function pushTeam(secret, title, body, tab = 'comments') {
+  await notify(secret, title, body, { url: `/app/?go=safir&tab=${tab}`, agent: 'safir', kind: 'ask' }).catch(() => 0);
   if (!process.env.VAPID_PUBLIC || !process.env.VAPID_PRIVATE) return;
   webpush.setVapidDetails('https://living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
   for (const s of (await rpc('lm_safir_cm_phones', { p_secret: secret }).catch(() => [])) || []) {
-    await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body: String(body).slice(0, 180), tag: 'safir-cm', url: '/hq?v=safir&tab=comments' }), { TTL: 12 * 3600 })
+    await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body: String(body).slice(0, 180), tag: tab === 'comments' ? 'safir-cm' : `safir-${tab}`, url: `/hq?v=safir&tab=${tab}` }), { TTL: 12 * 3600 })
       .catch((e) => (e?.statusCode === 404 || e?.statusCode === 410 ? dropSub(secret, s.endpoint, e.statusCode, 'safir-cm') : console.error('cm push', e?.statusCode || e?.message)));
   }
 }
