@@ -137,7 +137,7 @@ const ASK_TEAM = {
 };
 const FB_ACT = {
   name: 'fb_act',
-  description: 'Owner only. Act on one item of «Обращения» (what people passed to the team) when the owner clearly asks: status plan («сделать» / «в план»: an idea becomes a task for Claude, who sends a test link), later («позже»), done («починили» / «сделано»: the person\'s assistant tells them), closed («закрой»), and/or a reply the person\'s assistant will pass on. Take the id from ask_team (who="fb", ask for ids) first.',
+  description: 'Owner only. Act on one item of «Обращения» (what people passed to the team) when the owner clearly asks: status plan («сделать» / «в план» / «взяли в работу»: the person\'s assistant tells them it is in work; an idea also becomes a task for Claude, who sends a test link), later («позже»), done («починили» / «сделано»: the person\'s assistant tells them), closed («закрой»), and/or a reply the person\'s assistant will pass on. Take the id from ask_team (who="fb", ask for ids) first.',
   input_schema: { type: 'object', properties: {
     id: { type: 'integer' },
     status: { type: 'string', enum: ['plan', 'later', 'done', 'closed'] },

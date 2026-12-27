@@ -225,10 +225,38 @@ function notTold(list: News[]): News[] {
   try { localStorage.setItem(TOLD, JSON.stringify(list.map(newsKey))); } catch { /* private mode */ }
   return fresh;
 }
+// ───── «Заявка принята, уже чиним» (27.12.2026, supabase/feedback-work.sql): the team took the message to work ─────
+interface Work { id: number; kind: string; title: string; at: string }
+const WORK = 'lm.fb.work';
+/** Told once, like the news above: this phone remembers it even if the server does not keep the mark. */
+async function deliverFbWork(she: boolean, name: string): Promise<number> {
+  let list: Work[] = [];
+  try { list = await rpc<Work[]>('lm_fb_work', {}); } catch { return 0; } // the SQL may not be run yet
+  if (!Array.isArray(list)) return 0;
+  let told: string[] = [];
+  try { const x = JSON.parse(localStorage.getItem(WORK) || '[]'); if (Array.isArray(x)) told = x; } catch { /* */ }
+  const key = (x: Work) => `${x.id}:${x.at}`;
+  const fresh = list.filter((x) => !told.includes(key(x)));
+  try { localStorage.setItem(WORK, JSON.stringify(list.map(key))); } catch { /* private mode */ }
+  if (!list.length) return 0;
+  const C = (x: string) => (name ? `${name}, ${x}` : x.charAt(0).toUpperCase() + x.slice(1));
+  const out: AiMsg[] = fresh.map((x) => {
+    const what = x.title ? ` «${x.title}»` : '';
+    const t = x.kind === 'idea' ? `💡 ${C(_t("твою идею взяли в работу:"))}${what}. ${_t("Как только она появится в приложении, я сразу тебе напишу.")}`
+      : x.kind === 'question' ? `💬 ${C(_t("твой вопрос принят, команда уже разбирается:"))}${what}. ${_t("Как только будет ответ, я сразу тебе напишу.")}`
+        : `🛠 ${C(_t("твоя заявка принята, команда уже чинит:"))}${what}. ${she ? _t("Как только починим, я сразу тебе напишу. Спасибо, что сказала!") : _t("Как только починим, я сразу тебе напишу. Спасибо, что сказал!")}`;
+    return { role: 'assistant', content: t, at: Date.now() };
+  });
+  if (out.length) { saveChat([...loadChat(), ...out]); setUnread(getUnread() + out.length); }
+  try { await rpcVoid('lm_fb_work_told', { p_ids: list.map((x) => x.id) }); } catch { /* offered again, not told twice */ }
+  return out.length;
+}
+
 /** Phone side: asks at most every 10 minutes; puts the news into the chat as the assistant's messages. */
 export async function deliverFbNews(she: boolean, name: string): Promise<number> {
   if (!authMe() || Date.now() - lastNews < 10 * 60000) return 0;
   lastNews = Date.now();
+  await deliverFbWork(she, name);
   let list: News[] = [];
   try { list = await rpc<News[]>('lm_fb_news', {}); } catch { return 0; }
   if (!Array.isArray(list)) return 0;
@@ -264,7 +292,7 @@ export interface FbItem {
 export interface FbAdmin { items: FbItem[]; moods: Record<string, number>; counts: { new: number; bug: number; question: number; idea: number } }
 export const fbAdmin = (days = 30) => rpc<FbAdmin | null>('lm_fb_admin', { p_days: days });
 export const fbSet = (id: number, status: FbItem['status'] | null, reply?: string) => rpc<boolean>('lm_fb_set', { p_id: id, p_status: status, p_reply: reply ?? null });
-/** Told, read and the reaction, by message id; {} while feedback-seen.sql is not run. */
-export interface FbMark { told: string | null; seen: string | null; react: FbReact | ''; text: string }
+/** Told, read, the reaction, and told that it is in work, by message id; {} while feedback-seen.sql is not run. */
+export interface FbMark { work?: string | null; told: string | null; seen: string | null; react: FbReact | ''; text: string }
 export const fbMarks = (days = 30) => rpc<Record<string, FbMark> | null>('lm_fb_marks', { p_days: days }).then((x) => x ?? {}).catch(() => ({} as Record<string, FbMark>));
 export const fbShot = (id: number) => rpc<string | null>('lm_fb_shot', { p_id: id });
