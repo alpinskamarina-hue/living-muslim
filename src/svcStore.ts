@@ -32,6 +32,8 @@ export type Meta = {
   price?: Price;
   /** Umrah: its own Umrah Pass inside, never gated here. */
   own?: boolean;
+  /** Paid already now, while everything else is free: «Детские игры» sell themselves on their own page (KidsGames.tsx). */
+  paid?: boolean;
 };
 
 /** «Всё включено»: every premium service. Family: the same for up to 5 people. */
@@ -49,7 +51,8 @@ export const META: Record<string, Meta> = {
   dua: { kind: 'free', tags: 'дуа мольба молитва крепость мусульманина dua supplication hisn', pitch: () => _t("90 дуа на каждый случай, с источником"), inside: () => [_t("Арабский, транскрипция и перевод"), _t("Разделы: дом, еда, сон, дорога, болезнь, Рамадан"), _t("Поиск по словам: «перед едой», «тревога»")] },
   tasbih: { kind: 'free', tags: 'тасбих чётки зикр tasbih beads', pitch: () => _t("33 · 33 · 34 после намаза"), inside: () => [_t("Нажимай в любом месте круга"), _t("Вибрация на 33, 66 и 100")] },
   sira: { kind: 'free', tags: 'сира пророк мухаммад хиджра история мекка медина карта sira seerah prophet hijra', pitch: () => _t("Жизнь Пророка ﷺ, рассказанная на живой карте"), inside: () => [_t("Три серии о хиджре: голос и 3D-карта"), _t("Людей не изображаем, только свет пути"), _t("Пока закрыто: видят только приглашённые")] },
-  games: { kind: 'free', tags: 'дети детские игры игра ребёнок город света мечеть kids children games play mosque', pitch: () => _t("Ребёнок зажигает свет и строит город"), inside: () => [_t("Мечеть, сад, мост и рынок"), _t("Без рекламы, чата и ссылок"), _t("Игра сохраняется на этом телефоне")] },
+  // 27.12.2026 (Ильгиз): by subscription from the start, the mosque is free.
+  games: { kind: 'premium', own: true, paid: true, price: PR.games, tags: 'дети детские игры игра ребёнок город света мечеть kids children games play mosque', pitch: () => _t("Ребёнок зажигает свет и строит город"), inside: () => [_t("Мечеть, сад, мост и рынок"), _t("Без рекламы, чата и ссылок"), _t("Игра сохраняется на этом телефоне")] },
   quran: { kind: 'free', tags: 'коран сура аят чтец quran surah ayah reciter', pitch: () => _t("Читать и слушать, 240 чтецов"), inside: () => [_t("Текст, транскрипция и перевод смыслов"), _t("240 чтецов, можно скачать без интернета"), _t("Закладка и цели по сурам")] },
   zakat: { kind: 'free', tags: 'закят калькулятор zakat calculator', pitch: () => _t("Посчитать закят за минуту"), inside: () => [_t("Нисаб по золоту и серебру"), _t("Суммы не уходят с телефона")] },
   ramadan: { kind: 'free', tags: 'рамадан пост ифтар сухур ramadan fast iftar', pitch: () => _t("Пост, ифтар, хатм и последние ночи"), inside: () => [_t("Обратный отсчёт до ифтара"), _t("План хатма Корана"), _t("Учёт постов и долга")] },
