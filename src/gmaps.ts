@@ -67,19 +67,17 @@ export async function googleMosques(at: { lat: number; lng: number }, radiusM: n
   }));
 }
 
-/** The street address at a point: that of the closest place Google knows within 40 m; '' when there is none. */
+/** The street address at a point, from Google's geocoder; '' when there is none or the key may not geocode. */
 export async function googleAddress(at: { lat: number; lng: number }): Promise<string> {
   const maps = await loadGmaps();
-  const { Place } = await maps.importLibrary('places');
-  const { places } = await Place.searchNearby({
-    fields: ['formattedAddress'],
-    locationRestriction: { center: at, radius: 40 },
-    maxResultCount: 1,
-    rankPreference: 'DISTANCE',
-    language: LANG,
-  });
-  const a = shortAddr(places?.[0]?.formattedAddress) ?? '';
-  return /^[0-9A-Z]{4,8}\+[0-9A-Z]{2,}/.test(a) ? '' : a; // a plus code («FR8G+2X») says nothing to a person
+  const { Geocoder } = await maps.importLibrary('geocoding');
+  const { results } = await new Geocoder().geocode({ location: at, language: LANG });
+  const part = (r: any, t: string): string => r.address_components.find((c: any) => c.types.includes(t))?.long_name ?? '';
+  for (const r of results ?? []) {
+    const road = part(r, 'route');
+    if (road) return [road, part(r, 'street_number')].filter(Boolean).join(' ');
+  }
+  return '';
 }
 
 /** «Street 12, 1056 Amsterdam, Netherlands» → «Street 12». */
