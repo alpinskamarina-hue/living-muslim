@@ -1,6 +1,8 @@
 // «Сира» (27.12.2026): the closed section /sira. Who may enter is decided by the server (supabase/sira.sql): it gives the keys
-// of the episodes only to the owner and to the people he added. On the site the episodes lie encrypted (public/sira-data).
-import { accessToken } from './auth';
+// of the episodes only to the owner and to the people he added: by nick (supabase/sira-nick.sql), before 27.12 also by email. On the site the episodes lie encrypted (public/sira-data).
+import { accessToken, authMe } from './auth';
+import type { AvatarPick } from './avatar';
+import { cloudMe, meRpc } from './cloud';
 import { siraKnown } from './siraTile';
 import LIST from './siraList.json';
 
@@ -10,6 +12,8 @@ const DATA = '/sira-data/';
 
 export interface SiraMe { ok: boolean; owner?: boolean; keys?: Record<string, string> }
 export interface SiraGuest { email: string; name: string; added: string; seen: string | null }
+export interface SiraHit { uid: string; name: string; nick: string; color: string; avatar: AvatarPick; have: boolean }
+export interface SiraPerson { uid: string; name: string; nick: string | null; color: string; avatar: AvatarPick; sent: string | null; seen: string | null }
 export interface Episode { n: number; title: string; about: string; min: string; when: string }
 
 export const EPISODES: Episode[] = [
@@ -26,9 +30,20 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   if (!r.ok) throw new Error(String(r.status));
   return (await r.json()) as T;
 }
-export const siraMe = async () => { const m = await rpc<SiraMe>('lm_sira_me'); siraKnown(m.ok); return m; };
+/** The email first (it may be the owner's), then the profile of this device: whoever was added by nick enters without signing in. */
+export async function siraMe(): Promise<SiraMe> {
+  let m: SiraMe = { ok: false }; let err: unknown = null;
+  if (authMe()) try { m = await rpc<SiraMe>('lm_sira_me'); } catch (e) { err = e; }
+  if (!m.ok && cloudMe()) try { m = await meRpc<SiraMe>('lm_sira_open'); } catch (e) { err ??= e; }
+  if (!m.ok && err) throw err;
+  siraKnown(m.ok);
+  return m;
+}
+export const siraFind = (q: string) => rpc<SiraHit[]>('lm_sira_find', { p_q: q });
+export const siraInvite = (uid: string) => rpc<{ r: string; sent?: boolean }>('lm_sira_invite', { p_to: uid });
+export const siraPeople = () => rpc<SiraPerson[] | null>('lm_sira_people');
+export const siraDrop = (uid: string) => rpc<string>('lm_sira_drop', { p_to: uid });
 export const siraList = () => rpc<SiraGuest[] | null>('lm_sira_list');
-export const siraAdd = (email: string, name: string) => rpc<string>('lm_sira_add', { p_email: email, p_name: name });
 export const siraRemove = (email: string) => rpc<string>('lm_sira_remove', { p_email: email });
 
 async function open(file: string, key: CryptoKey): Promise<ArrayBuffer> {

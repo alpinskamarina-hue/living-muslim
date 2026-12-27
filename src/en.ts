@@ -12648,6 +12648,7 @@ export const EN: Record<string, string> = {
   "На эту сторис пожаловались. Всем её можно показать после проверки.": "This story was reported. It can be shown to everyone after a check.",
   "Эта сторис уже исчезла или закрыта для тебя.": "This story is gone or closed to you.",
   "Смотреть сторис": "Watch the story",
+  "Открыть «Сиру»": "Open Sira",
   "Сторис · {0}": "Story · {0}",
   "Поделиться итогом": "Share the summary",
   "Итог недели круга «{0}»": "Week of the circle “{0}”",

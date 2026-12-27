@@ -180,6 +180,8 @@ export function App() {
       if (!isCloud || !code) return;
       try { sessionStorage.setItem('lm.chat', code); } catch { /* */ }
       if (currentCircle()?.code !== code && myCircles().some((c) => c.code === code)) { switchCircle(code); return; }
+      // The first message of a new chat of two: this phone does not know the chat yet.
+      if (!myCircles().some((c) => c.code === code)) void import('./dm').then(async (m) => { await m.loadDms(); if (myCircles().some((c) => c.code === code)) switchCircle(code); });
       setTab('circle');
       window.dispatchEvent(new Event('lm-open-chat'));
     };
