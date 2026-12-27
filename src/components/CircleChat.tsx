@@ -31,6 +31,10 @@ import { useSec } from '../usage';
 import { CallLine, isMissed } from './Calls';
 import { RoomCard, RoomLine } from './Room';
 import type { SrvRoom } from '../room';
+import { useLayer } from '../layer';
+import { isSister } from '../sisters';
+import { canFwd, FWD_MANY, FWD_MSGS, useFwdReady } from '../forward';
+import { ForwardSheet, FwdHideSheet, FwdHint } from './Forward';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
@@ -591,7 +595,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
 
   // long press opens the menu
   const press = useRef<{ t?: number; x: number; y: number }>({ x: 0, y: 0 });
-  const holdProps = (m: Msg) => ({
+  const holdProps = (m: Msg) => (sel ? { 'data-mid': m.id } : {
     'data-mid': m.id,
     onPointerDown: (e: React.PointerEvent) => { press.current = { x: e.clientX, y: e.clientY, t: window.setTimeout(() => { try { navigator.vibrate?.(12); } catch { /* */ } setMenu(m); }, 450) }; },
     onPointerMove: (e: React.PointerEvent) => { if (Math.abs(e.clientX - press.current.x) + Math.abs(e.clientY - press.current.y) > 12) clearTimeout(press.current.t); },
@@ -599,6 +603,30 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     onPointerCancel: () => clearTimeout(press.current.t),
     onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); setMenu(m); },
   });
+
+  // «Переслать» and «Выбрать несколько», as in WhatsApp
+  const fwdOn = useFwdReady();
+  const sister = isSister(state);
+  const [sel, setSel] = useState<number[] | null>(null);
+  const [fwd, setFwd] = useState<Msg[] | null>(null);
+  const [ticks, setTicks] = useState(false);
+  useLayer(Boolean(sel), () => setSel(null));
+  useEffect(() => { setSel(null); setFwd(null); }, [chat.code]);
+  const selected = sel ? chat.msgs.filter((m) => sel.includes(m.id) && canFwd(m)) : [];
+  const selFlip = (id: number) => {
+    const m = byId.get(id);
+    if (!sel || !m) return;
+    if (sel.includes(id)) setSel(sel.filter((x) => x !== id));
+    else if (!canFwd(m)) flash(_t("Это сообщение переслать нельзя"));
+    else if (selected.length >= FWD_MSGS) flash(_t("За один раз можно до 30 сообщений"));
+    else setSel([...sel, id]);
+  };
+  const copySel = () => {
+    const words = selected.map((m) => m.body).filter((b) => b && b !== '…').join('\n');
+    if (!words) { flash(_t("В выбранном нет текста")); return; }
+    navigator.clipboard?.writeText(words).catch(() => {});
+    setSel(null); flash(_t("Скопировано"));
+  };
 
   const chatPushOn = state.settings.reminders?.on && state.settings.reminders.chat !== false;
   const toggleChatPush = async () => {
@@ -666,7 +694,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   ] : [];
 
   return (
-    <div className="cc" ref={rootRef}>
+    <div className={`cc${sel ? ' fwd-on' : ''}`} ref={rootRef}>
+      {sel && <div className="fwd-top"><button type="button" aria-label={_t("Отменить выбор")} onClick={() => setSel(null)}><Ic e="✕" /></button><b>{_t("Выбери сообщения")}</b></div>}
       <div className="cc-bar">
         <span>{main ? '' : _tj("{0}  {1} · видят только люди круга", members.length, plural(members.length, _t("участник"), _t("участника"), _t("участников")))}</span>
         <button type="button" className="cc-dots" aria-label={_t("Настройки чата")} onClick={() => setOpts((v) => !v)}>⋯</button>
@@ -685,7 +714,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
       )}
       {quiet && <div className="cc-quiet"><IcT t={_tj("🕌 Сейчас {0}. Уведомления придут после намаза", quiet)} /></div>}
 
-      <div className="cc-list">
+      <div className="cc-list" onClickCapture={sel ? (e) => {
+        // while choosing, a tap anywhere on a message only marks it
+        const row = (e.target as HTMLElement).closest('.cc-list > *'), el = row?.matches('[data-mid]') ? row : row?.querySelector('[data-mid]');
+        if (!row || row.classList.contains('cc-older')) return;
+        e.preventDefault(); e.stopPropagation();
+        if (el) selFlip(Number(el.getAttribute('data-mid')));
+      } : undefined}>
         {chat.more && <button type="button" className="link-btn cc-older" onClick={() => chat.older()}>{_t("Показать раньше")}</button>}
         {!chat.msgs.length && (
           <div className="cc-empty">
@@ -850,6 +885,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             const at = m.ref?.at ? new Date(m.ref.at) : null;
             out.push(
               <div key={m.id} className="cc-row cc-ai-row">
+                {sel && <i className={`fwd-ck${sel.includes(m.id) ? ' on' : ''}${canFwd(m) ? '' : ' no'}`} role="checkbox" aria-checked={sel.includes(m.id)} aria-label={_t("Выбрать сообщение")}>{sel.includes(m.id) && <Ic e="check" />}</i>}
                 <div className="cc-ai" {...holdProps(m)}>
                   <b className="cc-ai-who"><i aria-hidden="true" />{m.ref?.n || _t("Помощник")} <small><Ic e="↩" cls="lead" />{asker ? _t("тебе") : nm(m.uid)}</small></b>
                   {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : <span className="cc-t">{m.body}</span>}
@@ -873,11 +909,16 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             return out;
           }
           const q = m.ref?.r ? byId.get(m.ref.r) : null;
+          const card = m.kind === 'photo' || m.kind === 'file' || m.ref?.t === 'blog' || m.ref?.t === 'upost' || m.ref?.t === 'story';
+          const quickF = fwdOn && !sel && card && canFwd(m) ? <button type="button" className="fwd-go" aria-label={_t("Переслать")} onClick={() => setFwd([m])}><Ic e="forward" /></button> : null;
           out.push(
-            <div key={m.id} className={`cc-row${mine ? ' mine' : ''}`}>
+            <div key={m.id} className={`cc-row${mine ? ' mine' : ''}${quickF ? ' fwd-r' : ''}`}>
+              {sel && <i className={`fwd-ck${sel.includes(m.id) ? ' on' : ''}${canFwd(m) ? '' : ' no'}`} role="checkbox" aria-checked={sel.includes(m.id)} aria-label={_t("Выбрать сообщение")}>{sel.includes(m.id) && <Ic e="check" />}</i>}
+              {mine && quickF}
               {!mine && <Ava id={m.uid} names={names} />}
               <div className={`cc-m${mine ? ' mine' : ''}${m.failed ? ' failed' : ''}`} {...holdProps(m)} onClick={m.failed ? () => chat.retry(m) : undefined}>
                 {!mine && <b className="cc-who" onClick={personOk() ? (e) => { e.stopPropagation(); openPerson(m.uid); } : undefined}>{nm(m.uid)}<FounderMark uid={m.uid} /><FirstMark uid={m.uid} /></b>}
+                {!m.deleted && (m.fwd ?? 0) > 0 && <span className="fwd-lb"><Ic e="forward" cls="lead" />{(m.fwd ?? 0) >= FWD_MANY ? _t("Пересылали много раз") : _t("Переслано")}</span>}
                 {q && <span className="cc-q"><b>{nm(q.uid)}</b>{q.deleted ? _t("Сообщение удалено") : shortOf(q)}</span>}
                 {!q && m.ref?.t === 'st' && m.ref.to && <span className="cc-q cc-st"><b>{m.ref.to === me ? _t("Ответ на твою сторис") : _t("Ответ на сторис: {0}", nm(m.ref.to))}</b>{[m.ref.n, m.ref.k].filter(Boolean).join(' ')}</span>}
                 {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : m.ref?.t === 'loc' ? <LocCard m={m} mine={mine} live={loc.data?.live ?? []} onMap={() => { setLiveMap(true); loc.reload(); }} />
@@ -890,6 +931,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   : <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}
                 <small className="cc-time">{m.failed ? <IcT t={_t("⚠ Не отправлено · нажми, чтобы повторить")} /> : <>{hm(m.at)}{mine ? (m.pending ? <> <Ic e="clock" cls="rx" /></> : <> <Ticks s={chat.readOf(m)?.state ?? 'sent'} /></>) : ''}</>}</small>
               </div>
+              {!mine && quickF}
               {rs.length > 0 && (
                 <div className="cc-rs">
                   {Object.entries(groups).map(([e, us]) => <button key={e} type="button" data-e={e} className={us.includes(me) ? 'on' : ''} title={us.map(nm).join(', ')} onClick={() => chat.react(m.id, e)}><Rx e={e} /> {us.length}</button>)}
@@ -921,8 +963,17 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
       {thinking && <div className="cc-ai-wait"><i aria-hidden="true" />{_tj("{0} пишет…", myAi)}</div>}
       {(note || chat.error || recorder.msg) && <div className="cc-note" onClick={() => recorder.setMsg('')}>{note || recorder.msg || chat.error}</div>}
 
-      <div className="cc-compose">
+      {sel ? (
+        <div className="cc-compose fwd-bar">
+          <div>
+            <b>{_tj("Выбрано: {0}", selected.length)}</b>
+            <button type="button" className="fwd-cp" disabled={!selected.length} aria-label={_t("Копировать")} onClick={copySel}><Ic e="copy" /></button>
+            <button type="button" className="fwd-send" disabled={!selected.length} onClick={() => setFwd(selected)}><Ic e="forward" />{_t("Переслать")}</button>
+          </div>
+        </div>
+      ) : <div className="cc-compose">
         {notice}
+        {(file || recorder.rec) && <FwdHint sister={sister} onOpen={() => setTicks(true)} />}
         {reply && (
           <div className="cc-reply">
             <span><b>{_tj("Ответ {0}", reply.uid === me ? _t("себе") : nm(reply.uid))}</b>{shortOf(reply, 80)}</span>
@@ -1012,7 +1063,9 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               )}
             </div>
           </>
-      </div>
+      </div>}
+      {fwd && <ForwardSheet msgs={fwd} sister={sister} onClose={(sent) => { setFwd(null); if (sent) setSel(null); }} />}
+      {ticks && <FwdHideSheet onClose={() => setTicks(false)} />}
 
       {plus && actions && (
         <>
@@ -1048,6 +1101,10 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               <button type="button" className="cc-bzm" onClick={() => { biz.make('dec', menu); setMenu(null); }}><IcT t={_t("✅ Записать как решение")} /></button>
             </>}
             {!menu.deleted && <button type="button" onClick={() => replyTo(menu)}><IcT t={_t("↩️ Ответить")} /></button>}
+            {fwdOn && canFwd(menu) && <>
+              <button type="button" onClick={() => { setFwd([menu]); setMenu(null); }}><Ic e="forward" cls="lead" />{_t("Переслать")}</button>
+              <button type="button" onClick={() => { setSel([menu.id]); setMenu(null); }}><Ic e="check" cls="lead" />{_t("Выбрать несколько")}</button>
+            </>}
             {chat.canPin && !menu.deleted && !menu.pending && !menu.failed && (() => { const on = !chat.pins.some((p) => p.id === menu.id); return <button type="button" onClick={async () => { setMenu(null); const ok = await chat.pin(menu.id, on); flash(!ok ? _t("Не получилось. Попробуй ещё раз") : on ? _t("Закреплено сверху для всех в чате") : _t("Откреплено")); }}><IcT t={on ? _t("📌 Закрепить сверху") : _t("📌 Открепить")} /></button>; })()}
             {!menu.deleted && (menu.kind !== 'voice' || (menu.body && menu.body !== '…')) && <button type="button" onClick={() => { navigator.clipboard?.writeText(menu.body).catch(() => {}); setMenu(null); flash(_t("Скопировано")); }}><IcT t={_t("📋 Скопировать")} /></button>}
             {menu.uid !== me && !menu.deleted && <button type="button" onClick={async () => { const ok = await chat.report(menu.id, 'chat'); setMenu(null); flash(ok ? _t("Жалоба отправлена. Спасибо, разберёмся") : _t("Не получилось отправить жалобу")); }}><IcT t={_t("🚩 Пожаловаться")} /></button>}
