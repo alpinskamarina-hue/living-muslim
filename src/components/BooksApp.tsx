@@ -163,8 +163,6 @@ export function BooksApp({ state, update, today, habitName, onExit, onFinish, on
       )}
       {tab === 'shelf' && (
         <>
-          {!deep && top(_t("Полка"), books.length ? _tj("{0} {1}", books.length, plural(books.length, _t("книга"), _t("книги"), _t("книг"))) : _t("Пока пусто"), undefined,
-            <button type="button" className="la-sk btn bk-addb" onClick={() => setReq({ k: Date.now(), add: true })}>{_t("+ Добавить")}</button>)}
           <Books embed page={page} state={state} update={update} habitName={habitName} onExit={onExit} onFinish={finish}
             openReq={req} onDepth={setDeep} onChapterDone={chapterDone} gateAi={gateAi}
             onSimpler={(b, t, p) => { if (gateAi()) setSimpler({ b, t, p }); }} onCard={(b, t, p) => addCard(b, _tj("О чём это: «{0}»", t.slice(0, 80)), t, p)} onAsk={(b, t) => { setAskSeed(_tj("Объясни из «{0}»: «{1}»", b.title.slice(0, 40), t.slice(0, 200))); setTab('ask'); }} />
