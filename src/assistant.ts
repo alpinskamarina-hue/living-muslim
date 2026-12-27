@@ -45,6 +45,16 @@ export function saveChat(m: AiMsg[]) {
   try { if (m.length) localStorage.setItem(LS, JSON.stringify(m.slice(-KEEP).map(light))); else localStorage.removeItem(LS); } catch { /* private mode */ }
 }
 
+const TOLD = 'lm.ai.told';
+/** Was this answer from «Обращения» (a task of src/steps.ts) already told on this phone? Remembers it for the next time. */
+export function answerTold(id: number): boolean {
+  let told: number[] = [];
+  try { const x = JSON.parse(localStorage.getItem(TOLD) || '[]'); if (Array.isArray(x)) told = x; } catch { /* */ }
+  if (told.includes(id)) return true;
+  try { localStorage.setItem(TOLD, JSON.stringify([...told, id].slice(-80))); } catch { /* */ }
+  return false;
+}
+
 // ───── Reminders in the chat: when a reminder the assistant set comes due, it appears as her message ─────
 const UNREAD = 'lm.ai.unread';
 const unreadSubs = new Set<() => void>();

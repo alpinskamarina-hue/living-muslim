@@ -202,15 +202,39 @@ async function shrink(src: string): Promise<string> {
 // ───── «Спасибо, починили»: news about the person's own messages, told by their assistant ─────
 interface News { id: number; kind: string; sec: string; title: string; status: string; reply: string }
 let lastNews = 0;
+// What this phone has told and the server still offers: `id:status:reply`. 27.12.2026 bug: lm_fb_seen failed on the live
+// database, so «delivered» was never kept and the same news came into the chat at every opening of the app.
+const TOLD = 'lm.fb.told';
+const newsKey = (x: News) => `${x.id}:${x.status}:${x.reply}`;
+/** The news not told on this phone yet. A key is forgotten once the server stops offering it, so a message that is
+ *  fixed a second time is told again. */
+function notTold(list: News[]): News[] {
+  let told: string[] | null = null;
+  try { const x = JSON.parse(localStorage.getItem(TOLD) || 'null'); if (Array.isArray(x)) told = x; } catch { /* */ }
+  if (!told) {
+    // First run with this code: what is in the chat was told; of several copies one stays (with the reaction, or the last).
+    const chat = loadChat();
+    const keep = new Map<number, AiMsg>();
+    for (const m of chat) if (m.fb && !keep.get(m.fb.id)?.fb?.react) keep.set(m.fb.id, m);
+    const one = chat.filter((m) => !m.fb || keep.get(m.fb.id) === m);
+    const extra = chat.length - one.length;
+    if (extra) { saveChat(one); const u = getUnread(); if (u) setUnread(Math.max(1, u - extra)); }
+    told = list.filter((x) => keep.has(x.id)).map(newsKey);
+  }
+  const fresh = list.filter((x) => !told!.includes(newsKey(x)));
+  try { localStorage.setItem(TOLD, JSON.stringify(list.map(newsKey))); } catch { /* private mode */ }
+  return fresh;
+}
 /** Phone side: asks at most every 10 minutes; puts the news into the chat as the assistant's messages. */
 export async function deliverFbNews(she: boolean, name: string): Promise<number> {
   if (!authMe() || Date.now() - lastNews < 10 * 60000) return 0;
   lastNews = Date.now();
   let list: News[] = [];
   try { list = await rpc<News[]>('lm_fb_news', {}); } catch { return 0; }
-  if (!Array.isArray(list) || !list.length) return 0;
+  if (!Array.isArray(list)) return 0;
+  const msgs0 = notTold(list);
+  if (!list.length) return 0;
   const C = (x: string) => (name ? `${name}, ${x}` : x.charAt(0).toUpperCase() + x.slice(1));
-  const msgs0 = list;
   const out: AiMsg[] = msgs0.map((x) => {
     const what = x.title ? `«${x.title}»` : '';
     const extra = x.reply ? `\n\n${x.reply}` : '';
@@ -220,9 +244,8 @@ export async function deliverFbNews(she: boolean, name: string): Promise<number>
     else t = `🌿 ${C(she ? _t("хорошая новость. Ты писала:") : _t("хорошая новость. Ты писал:"))} ${what}. ${she ? _t("Мы это починили, джазакаллаху хайран, что сказала!") : _t("Мы это починили, джазакаллаху хайран, что сказал!")}${extra}`;
     return { role: 'assistant', content: t, at: Date.now(), fb: { id: x.id, kind: x.kind } };
   });
-  saveChat([...loadChat(), ...out]);
-  setUnread(getUnread() + out.length);
-  try { await rpcVoid('lm_fb_seen', { p_ids: list.map((x) => x.id) }); } catch { /* told again next time */ }
+  if (out.length) { saveChat([...loadChat(), ...out]); setUnread(getUnread() + out.length); }
+  try { await rpcVoid('lm_fb_seen', { p_ids: list.map((x) => x.id) }); } catch { /* offered again next time; notTold keeps it from being told twice */ }
   return out.length;
 }
 
