@@ -5722,7 +5722,6 @@ p.ug-terms { padding-left: 0; }
   .nav.six .k { width: 42px; }
   .wa-ht b { font-size: 15px; }
   .page { padding-left: 12px; padding-right: 12px; }
-  .cinv-foot { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
 }
 /* Startup circle («Путь» tab): purple accent next to the business blue */
 :root { --su: #3b2a6b; --su-2: #6a4fc2; --su-soft: #efeafb; }
@@ -14438,6 +14437,7 @@ body:has(.page.cinv) :is(.ai-fab, .ai-nudge) { display: none; } /* its place is 
 .cinv .cinv-priv { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); margin: 0; text-align: left; }
 .cinv-foot { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); z-index: 3; margin: auto -16px 0; padding: 12px 16px 10px; background: linear-gradient(transparent, var(--surface) 14px); display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: center; box-shadow: 0 24px 0 var(--surface); }
 .cinv-foot > .link-btn { align-self: center; padding: 6px 10px; }
+@media (max-width: 360px) { .cinv-foot { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; } }
 .cinv-foot .warn { margin: 0; }
 .cinv-foot .cl-row { margin: 0; }
 .cinv-dim { color: var(--ink-2); font-size: 13px; }
