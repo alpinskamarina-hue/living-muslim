@@ -74,6 +74,7 @@ self.addEventListener('fetch', (e) => {
   const r = e.request;
   const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  if (u.pathname.startsWith('/games-data/')) return; // big files with a hash in the name: the browser's own cache keeps them
   if (r.mode === 'navigate' && isApp(u)) { e.respondWith(appPage(e)); return; }
   // Files with a content hash in the name never change: phone first.
   if (u.pathname.startsWith('/app/assets/')) {

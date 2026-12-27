@@ -1,7 +1,7 @@
 /* Brand service icons (06.12.2026, approved by Ильгиз): a rounded tile in the group colour, a pale mihrab arch,
    the drawing in brass with cream fills, the 8-point star as an accent. Same set by day and by night.
    Generated from /mnt/project-files/services-simplify/icons (the approved mockup). */
-const GRP: Record<string, [string, string]> = { pray: ['#1f7a52', '#0f4a32'], study: ['#256a78', '#123f4a'], home: ['#b0643a', '#7a3d1f'], good: ['#8a3b5c', '#561d38'], night: ['#2f4690', '#141f49'] };
+const GRP: Record<string, [string, string]> = { pray: ['#1f7a52', '#0f4a32'], study: ['#256a78', '#123f4a'], home: ['#b0643a', '#7a3d1f'], good: ['#8a3b5c', '#561d38'], night: ['#2f4690', '#141f49'], kids: ['#6a4a9c', '#2f1d5c'] };
 const I: Record<string, [string, string]> = {
  "prayer": [
   "pray",
@@ -106,6 +106,10 @@ const I: Record<string, [string, string]> = {
  "courses": [
   "study",
   "<rect x=\"12\" y=\"17\" width=\"40\" height=\"27\" rx=\"5\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M28 24.5v12l10-6z\" fill=\"#f6ecd6\"/><path d=\"M22 51h20M32 44v7\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ ],
+ "games": [
+  "kids",
+  "<path d=\"M28 17a4 4 0 0 1 8 0M25 22h14l3 6H22zM24 28v18h16V28M21 46h22v5H21z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 31c3 3.4 4.2 5.4 4.2 7.4a4.2 4.2 0 0 1-8.4 0c0-2 1.2-4 4.2-7.4z\" fill=\"#f6ecd6\"/><path d=\"M47 15l1.3 3.2 3.2 1.3-3.2 1.3L47 24l-1.3-3.2-3.2-1.3 3.2-1.3z\" fill=\"#f6ecd6\"/>"
  ],
  "sira": [
   "night",

@@ -123,7 +123,7 @@ const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m
 
 type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
 /** Opened in «Сервисы» (04.12.2026); the rest of Practice's screens are «Развитие». */
-const SVC_MODES = new Set(['sadaqa', 'basket', 'food', 'workout', 'health', 'umrah', 'body']);
+const SVC_MODES = new Set(['games', 'sadaqa', 'basket', 'food', 'workout', 'health', 'umrah', 'body']);
 const UmrahHub = lazyNamed(() => import('./components/UmrahHub').then((m) => m.UmrahHub));
 
 const ICONS: Record<Tab, JSX.Element> = {
@@ -622,6 +622,8 @@ export function App() {
       if (g === 'mentor') { go({ practice: 'mentor' }); return true; }
       // «В приложение» from the Штаб (/hq): back to the Profile, where the «Штаб» button is.
       if (g === 'me') { go({ tab: 'profile' }); return true; }
+      // «Детские игры»: the button in the invitation (components/KidsGames.tsx).
+      if (g === 'games') { go({ practice: 'games' }); return true; }
       if (g === 'services') { go({ tab: 'services' }); return true; }
       if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;

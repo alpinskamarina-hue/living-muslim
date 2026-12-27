@@ -13459,6 +13459,7 @@ body.soc-on .pp { z-index: 95; }
 .cc-sira img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .cc-sira b { display: block; margin: 10px 0 8px; font-size: 19px; }
 .cc-sira em { display: inline-block; padding: 10px 20px; border-radius: 999px; background: #e8c170; color: #14204a; font-style: normal; font-size: 15px; font-weight: 700; }
+.cc-game { background: #171d3d; } .cc-game em { background: #ffc44d; color: #3b2405; }
 .cc-upost small { font-size: 11.5px; color: var(--ink-2); }
 .cc-upost b { font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; }
 
@@ -14534,3 +14535,34 @@ button.nk-r > i { font-style: normal; font-size: 22px; opacity: .45; }
 .nk > .pf-h { margin: 8px 4px -4px; }
 .me-back:has(+ .page > .pro-back), .me-back:has(+ .pa-set) { display: none; }
 .pf-tiles.two .pf-tile b { white-space: normal; }
+
+/* «Детские игры» (27.12.2026, components/KidsGames.tsx) */
+.kgm-card { margin-top: 14px; border-radius: 24px; overflow: hidden; background: #171d3d; color: #fff6e4; box-shadow: 0 10px 26px rgba(26, 31, 68, .2); }
+.kgm-card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 25%; }
+.kgm-card > div { padding: 16px 18px 18px; }
+.kgm-card h2 { margin: 0; color: #fff6e4; font-size: 23px; }
+.kgm-card p { margin: 5px 0 14px; color: #cfd0e2; font-size: 15px; line-height: 1.45; }
+.kgm-play { position: relative; display: block; width: 100%; min-height: 56px; overflow: hidden; border: 0; border-radius: 18px; background: #ffc44d; color: #3b2405; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
+.kgm-play:disabled { background: #7d6536; color: #fff6e4; cursor: default; }
+.kgm-play i { position: absolute; inset: 0 auto 0 0; background: #b98526; transition: width .2s; }
+.kgm-play span { position: relative; }
+.kgm-card .kgm-err { margin: 12px 0 0; color: #ffd9b0; }
+.kgm-note { margin: 16px 0 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.45; }
+.kgm-full { position: fixed; inset: 0; z-index: 2147483000; background: #171d3d; }
+.kgm-full iframe { display: block; width: 100%; height: 100%; border: 0; }
+.kgm-on { overflow: hidden; }
+.kgm-who { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
+.kgm-who h2 { margin: 0; font-size: 24px; }
+.kgm-who h3 { margin: 24px 0 0; font-size: 16px; }
+.kgm-who > p { margin: 6px 0 14px; color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.kgm-who label small { display: block; margin-bottom: 5px; color: var(--ink-2); font-size: 14px; }
+.kgm-who input { width: 100%; height: 50px; padding: 0 16px; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 16px; }
+.kgm-who .kgm-msg { margin: 14px 0 0; color: var(--green-2); font-weight: 600; overflow-wrap: anywhere; }
+.kgm-who ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.kgm-who li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.kgm-who li > span:not(.nk-ava) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kgm-who li b { display: block; font-size: 16px; }
+.kgm-who li small { display: block; color: var(--ink-2); font-size: 13.5px; }
+.kgm-who li button { flex: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--green-2); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.kgm-who li button:disabled { opacity: .5; }
+.kgm-who li .kgm-acts { display: flex; flex-direction: column; align-items: flex-end; }
