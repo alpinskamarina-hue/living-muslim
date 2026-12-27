@@ -15,14 +15,13 @@ import { isOwner, limitOf, openPro } from '../plan';
 import { renewDue, renewShown } from '../cryptoPay';
 import type { GoTo } from '../guide';
 import { dayKey } from '../dates';
-import { type AiConfig, type AiMsg, addDuePings, attsOf, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onMemory, onUnread, answerTold, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
+import { type AiConfig, type AiMsg, addDuePings, attsOf, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onChat, onMemory, onUnread, answerTold, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
 import { authMe, mailMe, mailSet } from '../auth';
 import { mailRemind } from '../mailRemind';
 import { askEmail } from '../emailAsk';
 import { _t, _tj, LANG, LOC } from '../i18n';
 import { hush, listen, speak, sttAvailable, ttsAvailable, type Listening } from '../speech';
 import { meetWho } from '../meet';
-import { VoiceTalk } from './VoiceTalk';
 import { useOnb } from './Onboard';
 import { FbReacts } from './FbReacts';
 import { aiTopics, openLabel, splitOffer } from '../aiTopics';
@@ -45,8 +44,10 @@ interface Props {
   onGo?: (t: GoTo) => void;
   /** Opened from the umrah section: umrah questions first, the trip in the summary. */
   topic?: 'umrah';
-  /** Opened by the voice meeting: she talks first, the chat waits underneath (src/meet.ts). */
-  talk?: boolean;
+  /** Starts the live talk by voice over the app (components/LiveTalk.tsx); only where it is open for this person. */
+  onVoice?: () => void;
+  /** The live talk is on: the chat does not begin with advice of its own. */
+  talking?: boolean;
   /** A question to send as soon as the chat opens («Спросить помощника про таваф»). */
   question?: string;
 }
@@ -63,10 +64,9 @@ const ERR: Record<string, () => string> = {
 };
 
 /** Full-screen chat with the assistant. The conversation stays on this device. */
-export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topic, question, talk: talk0 = false }: Props) {
+export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topic, question, onVoice, talking = false }: Props) {
   useSec('assistant');
   const s = state.settings;
-  const [talk, setTalk] = useState(talk0);
   const name = aiName(s) === _t("Помощник") && meetWho() ? _t("Марьям") : aiName(s);
   const [msgs, setMsgs] = useState<AiMsg[]>(loadChat);
   const unread0 = useRef(getUnread());
@@ -91,22 +91,22 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
   useEffect(() => () => { mic.current?.abort(); hush(); }, []);
   // Reminders she set: while the chat is open, a due one appears here as her message (closed: App puts it in and counts it unread).
   useEffect(() => {
-    if (talk) return; // the chat is not on the screen: its news stays unread
     setUnread(0);
     const tick = () => setMsgs((m) => addDuePings(m, live.current.pings) ?? m);
     tick();
     const t = setInterval(tick, 20000);
     return () => clearInterval(t);
-  }, [talk]);
+  }, []);
+  useEffect(() => onChat((m) => setMsgs((h) => [...h, ...m])), []);
 
   // News from the team about the person's message is read once the chat is open (24.12.2026, «Прочитано» in «Обращения»).
   const readSent = useRef(new Set<number>());
   useEffect(() => {
     const ids = msgs.flatMap((m) => (m.fb && !m.fb.read && !readSent.current.has(m.fb.id) ? [m.fb.id] : []));
-    if (!ids.length || !signed || talk) return;
+    if (!ids.length || !signed) return;
     ids.forEach((id) => readSent.current.add(id));
     fbRead(ids).then(() => setMsgs((h) => h.map((x) => (x.fb && ids.includes(x.fb.id) ? { ...x, fb: { ...x.fb, read: true } } : x)))).catch(() => { /* tried again next time the chat opens */ });
-  }, [msgs, signed, talk]);
+  }, [msgs, signed]);
 
   const say = (i: number, t: string) => {
     if (saying === i) { hush(); setSaying(null); return; }
@@ -147,13 +147,11 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
   // The section the chat was opened from (its guide goes with every question); advice asked on opening.
   const secAt = useRef(currentSec());
   const adviseNext = useRef(false);
-  /** What the voice meeting reads out: the answer, or what went wrong. The chat itself does not look at it. */
-  type Said = { text: string } | { err: string };
-  const send = async (q = text, voice = false, withAtt = false, aloud = false): Promise<Said> => {
+  const send = async (q = text, voice = false, withAtt = false) => {
     const v = q.trim();
     const advise = adviseNext.current; adviseNext.current = false;
     const att = withAtt ? pending : [];
-    if ((!v && !att.length) || busy || reading) return { err: '' };
+    if ((!v && !att.length) || busy || reading) return;
     const at = Date.now();
     const books = att.filter((x) => x.file).map((x) => x.file!);
     if (books.length) files.current.set(at, books);
@@ -171,15 +169,14 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     let ctx = '';
     try { ctx = context?.(cur) ?? ''; } catch { /* answer without it */ }
     for (let round = 0; round < 5; round++) {
-      const r = await ask(hist.slice(-40), s, ctx, secAt.current, advise, aloud);
+      const r = await ask(hist.slice(-40), s, ctx, secAt.current, advise);
       // After actions the model may have nothing more to say: that is not a refusal.
       if ('error' in r && r.error === 'refused' && round > 0) break;
       if ('error' in r) {
         setBusy(false);
-        if (r.error === 'signin') { const m = _t("Чтобы говорить с помощником, войди по почте."); setErr(m); return { err: m }; }
-        const m = ERR[r.error]?.() ?? ERR.busy();
-        setErr(m);
-        return { err: m };
+        if (r.error === 'signin') { setErr(_t("Чтобы говорить с помощником, войди по почте.")); return; }
+        setErr(ERR[r.error]?.() ?? ERR.busy());
+        return;
       }
       if (r.left !== undefined && r.left !== null) setLeft(r.left);
       if (!r.calls?.length || !apply) {
@@ -230,8 +227,6 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     // Messages that just left the window go into the assistant's memory (in the background).
     if (s.aiMemory !== false) void fold(hist);
     if (go && onGo) setTimeout(() => onGo(go!), acts0(hist) ? 900 : 0);
-    const now = hist.filter((m) => m.role === 'assistant' && m.at >= at);
-    return { text: now.map((m) => m.content).filter((x) => x.trim()).pop() || now.flatMap((m) => m.acts ?? []).join('. ') || _t("Готово.") };
   };
   const acts0 = (h: AiMsg[]) => h.some((m) => m.acts?.length);
   const undoNow = () => {
@@ -313,7 +308,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
   // (05.12.2026, Nasim: «открываешь помощника, а он уже тебе говорит, что лучше сделать»). Once per section a day, 4 a day.
   useEffect(() => {
     // Unread news from her (a reminder, «Спасибо, починили») comes first: no advice on top of it this time.
-    if (talk || question || !signed || asked.current || um || s.aiData === false || unread0.current > 0) return;
+    if (talking || question || !signed || asked.current || um || s.aiData === false || unread0.current > 0) return;
     const a = adviceFor();
     if (!a) return;
     asked.current = true; adviceGiven(a.sec); adviseNext.current = true;
@@ -322,13 +317,12 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
 
   return (
     <div className={`sess light-sess ai-sess ai-glow-${s.aiGlow || 'ring'}`}>
-      {talk && <VoiceTalk s={s} name={name} ask={(q) => send(q, true, false, true)} onClose={onClose} onChat={() => setTalk(false)} />}
       <i className="ai-light" aria-hidden="true" />
       <div className="sess-top">
         <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
         <AiFace s={s} size={40} className="ai-head-face" />
         <div className="ai-head"><b>{um ? _tj("{0} · Умра", name) : name}</b><small>{_t("Ответы ИИ, не фетва. Важное уточняй у имама")}</small></div>
-        {signed && meetWho() !== '' && <button type="button" className="ai-clear ai-voice" onClick={() => { hush(); setTalk(true); }} aria-label={_t("Разговор голосом")}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" /></svg></button>}
+        {signed && onVoice && meetWho() !== '' && <button type="button" className="ai-clear ai-voice" onClick={() => { hush(); setSaying(null); onVoice(); }} aria-label={_t("Разговор голосом")}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" /></svg></button>}
         {msgs.length > 0 && <button type="button" className="ai-clear" onClick={clear}>{_t("Очистить")}</button>}
       </div>
 

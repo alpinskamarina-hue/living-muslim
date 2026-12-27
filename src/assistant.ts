@@ -45,6 +45,11 @@ export function saveChat(m: AiMsg[]) {
   try { if (m.length) localStorage.setItem(LS, JSON.stringify(m.slice(-KEEP).map(light))); else localStorage.removeItem(LS); } catch { /* private mode */ }
 }
 
+const chatSubs = new Set<(m: AiMsg[]) => void>();
+/** While the chat is on the screen it keeps its own copy: new lines from outside (the live talk) go through it. */
+export function onChat(f: (m: AiMsg[]) => void) { chatSubs.add(f); return () => { chatSubs.delete(f); }; }
+export function pushChat(...m: AiMsg[]) { if (chatSubs.size) chatSubs.forEach((f) => f(m)); else saveChat([...loadChat(), ...m]); }
+
 const TOLD = 'lm.ai.told';
 /** Was this answer from «Обращения» (a task of src/steps.ts) already told on this phone? Remembers it for the next time. */
 export function answerTold(id: number): boolean {

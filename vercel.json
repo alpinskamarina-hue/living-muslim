@@ -50,6 +50,9 @@
     }
   ],
   "functions": {
+    "api/live.js": {
+      "maxDuration": 800
+    },
     "api/invest.js": {
       "includeFiles": "{landing/investors-deck.pdf,api/_fonts/*}"
     },

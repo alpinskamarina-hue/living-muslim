@@ -1,5 +1,5 @@
-// «Встреча голосом» (src/meet.ts, components/VoiceTalk.tsx): opens only for the two people the server names, says salam after a
-// touch, hears one phrase (a fake microphone: a tone, then silence), sends it to the assistant and speaks the answer.
+// «Хадиджа на связи» (src/live.ts, components/LiveTalk.tsx): offered only to the two people the server names; she talks from her
+// round picture over the app (the line is played here by hand), opens sections, asks the app, and hangs up by herself.
 // Run: npm run build; node tests/e2e-meet.cjs   (SHOT=dir keeps pictures)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -7,15 +7,8 @@ const ROOT = process.env.LM_DIST || 'dist', PORT = 5211, BASE = `http://localhos
 const ok = (c, m) => { if (!c) throw new Error(m); console.log('✓', m); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-/** 16-bit mono WAV from [seconds, loudness] parts. */
-const wav = (parts, rate = 16000) => {
-  const pcm = Buffer.concat(parts.map(([s, v]) => { const b = Buffer.alloc(s * rate * 2); for (let i = 0; i < s * rate; i++) b.writeInt16LE(Math.round(Math.sin(i / 8) * v * 32000), i * 2); return b; }));
-  const h = Buffer.alloc(44);
-  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
-  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([h, pcm]);
-};
-const VOICE = wav([[1, 0.2]]).toString('base64');
+/** A tone as bare PCM16 24 kHz: her voice. */
+const tone = (sec) => { const n = Math.round(sec * 24000), b = Buffer.alloc(n * 2); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin(i / 9) * 4000), i * 2); return b; };
 const srv = http.createServer((q, r) => {
   let p = decodeURIComponent(q.url.split('?')[0]);
   if (p.startsWith('/api/')) { r.statusCode = 204; return r.end(); }
@@ -26,8 +19,8 @@ const srv = http.createServer((q, r) => {
 }).listen(PORT);
 const jwt = `h.${Buffer.from(JSON.stringify({ sub: 'u1', email: 'a@test.dev', role: 'authenticated', exp: 4e9 })).toString('base64url')}.s`;
 
-async function phone(br, { who, signed = true, owner = false, mic = true, url = '/app/', auto = false }) {
-  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU', serviceWorkers: 'block', permissions: mic ? ['microphone'] : [] });
+async function phone(br, { who, signed = true, owner = false, mic = true, url = '/app/', auto = false, size = [390, 844] }) {
+  const ctx = await br.newContext({ viewport: { width: size[0], height: size[1] }, locale: 'ru-RU', serviceWorkers: 'block', permissions: mic ? ['microphone'] : [] });
   const log = [];
   await ctx.route(/supabase\.co/, (rt) => {
     const fn = rt.request().url().split('/').pop();
@@ -36,16 +29,24 @@ async function phone(br, { who, signed = true, owner = false, mic = true, url = 
   await ctx.route('**/api/ask', async (rt) => {
     const b = rt.request().postDataJSON(); log.push(b);
     const j = (x) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
-    if (b.op !== 'meet') return j({ text: 'Ва алейкум ассалям! **Два намаза** ты уже отметил, до Асра ещё час.\n\n- Прочитаем зикр вместе? 🌿' });
+    if (b.op !== 'meet') return j({ text: 'Два намаза ты уже отметил, до Асра ещё час.' });
     if (b.act === 'me') return j({ who });
-    if (b.act === 'say') { await wait(150); return j({ mime: 'audio/wav', audio: VOICE }); }
-    await wait(500); return j({ text: 'Салам, что у меня сегодня?' });
+    return j({});
   });
+  // the line: what the phone says goes to `up`, `say` speaks for the server
+  const up = [], line = { ws: null, bytes: 0, n: 0 };
+  await ctx.routeWebSocket(/\/api\/live$/, (ws) => {
+    line.ws = ws; line.n++;
+    ws.onMessage((m) => { if (typeof m === 'string') { const x = JSON.parse(m); up.push(x); if (x.t === 'hi') setTimeout(() => ws.send('{"t":"ready"}'), 100); } else line.bytes += m.length; });
+  });
+  const say = (o) => line.ws.send(Buffer.isBuffer(o) ? o : JSON.stringify(o));
+  const until = async (f, m, ms = 8000) => { const t = Date.now(); while (!(await f())) { if (Date.now() - t > ms) throw new Error(`waited for: ${m}`); await wait(50); } console.log('✓', m); };
   await ctx.addInitScript(([tok, sg, ow, m, au]) => {
     // Playwright's own calls count as a touch for the browser, so «no sound before a touch» is played here by hand
     let touched = false; addEventListener('pointerdown', () => { touched = true; }, true);
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () { return au || touched ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); };
+    if (!au) navigator.permissions.query = () => Promise.resolve({ state: 'prompt' });
     localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
     localStorage.setItem('lm.onb', 'done');
     if (sg) localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: 4e12, user: { id: 'u1', email: 'a@test.dev' } }));
@@ -55,44 +56,88 @@ async function phone(br, { who, signed = true, owner = false, mic = true, url = 
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.goto(BASE + url);
-  const at = (x, ms = 15000) => pg.waitForSelector(`.vtalk-${x}`, { timeout: ms });
+  const at = (x, ms = 15000) => pg.waitForSelector(`.lt-${x}`, { timeout: ms });
   const shot = (n) => (process.env.SHOT ? pg.screenshot({ path: path.join(process.env.SHOT, `${n}.png`) }) : null);
-  return { pg, log, at, shot, errs };
+  return { pg, log, at, shot, errs, up, line, say, until };
 }
 
+const cap = (p) => p.pg.textContent('.lt-cap').catch(() => '');
 async function talk(br) {
-  const p = await phone(br, { who: 'owner', owner: true });
-  await p.at('tap'); await wait(500); await p.shot('1-tap');
-  ok(/Хадиджа/.test(await p.pg.textContent('.vtalk-top')), 'the owner is met by Хадиджа');
-  await p.pg.click('.vtalk-go'); await p.at('say'); await p.shot('2-say'); ok(true, 'a touch starts her voice');
-  await p.at('listen'); await wait(400); await p.shot('3-listen');
-  await p.at('think'); ok(true, 'the end of the phrase is found without a button');
-  await p.at('say'); await wait(300); await p.shot('4-answer');
-  const her = await p.pg.textContent('.vtalk-her');
-  ok(!/[*🌿]/u.test(her) && /Два намаза/.test(her), `the answer is spoken clean: ${her}`);
-  const q = p.log.find((b) => b.op !== 'meet');
-  ok(q.voice === true && q.name === 'Хадиджа', 'the assistant is told that this is a voice talk');
-  ok(p.log.find((b) => b.act === 'hear').audio.length > 1000, 'the recording went out');
-  await p.at('listen'); ok(true, 'and she listens again');
-  await p.pg.click('text=Написать в чат'); await wait(400); await p.shot('5-chat');
-  ok(!(await p.pg.$('.vtalk')) && (await p.pg.$$('.ai-msg.me')).length >= 1, 'the talk stays in the chat as text');
+  const p = await phone(br, { who: 'owner', owner: true }), { pg } = p;
+  await p.at('rest'); await wait(500); await p.shot('1-offer');
+  ok(/Хадиджа/.test(await cap(p)) && !p.line.n, 'she offers to talk, the line is not open before a touch');
+  ok(await pg.isVisible('.nav'), 'the app stays on the screen');
+  await pg.click('.lt-face'); await p.at('think');
+  await p.until(() => p.up[0], 'a touch opens the line');
+  ok(p.up[0].greet === true && /City:/.test(p.up[0].about) && !/HABITS|Last 7 days/.test(p.up[0].about), 'she is told the clock and the city, nothing personal');
+  p.say({ t: 'her', d: '[warm] Ас-саляму алейкум, Ильгиз! ' }); p.say(tone(1.2)); await p.at('say'); await wait(300); await p.shot('2-say');
+  ok(/Ас-саляму алейкум/.test(await cap(p)) && !/warm/.test(await cap(p)), 'her words are beside her while she speaks'); p.say({ t: 'end' });
+  await p.at('listen'); await p.until(() => p.line.bytes > 48000, 'the microphone goes to the line');
+  // walking around: the talk goes on
+  await pg.click('.nav button:nth-of-type(4)'); await wait(400); await p.shot('3-circle');
+  ok(p.line.n === 1 && await pg.isVisible('.lt-listen'), 'another section, the same talk');
+  // she opens a section
+  p.say({ t: 'you' }); p.say({ t: 'think' }); p.say({ t: 'said', text: 'Открой сервисы.' }); p.say({ t: 'do', id: 'c1', name: 'open_section', args: '{"screen":"services"}' });
+  await p.until(() => p.up.find((x) => x.t === 'did' && x.id === 'c1'), 'the section is opened and she knows it');
+  ok(/Сервисы/.test(await pg.textContent('.nav button.on')), '«Сервисы» are on the screen');
+  p.say({ t: 'her', d: 'Открыла. Что ищешь, киблу или мечеть рядом?' }); p.say({ t: 'end' }); p.say(tone(3)); await wait(700); await p.shot('4-services');
+  // an interruption
+  p.say({ t: 'you' }); p.say({ t: 'hush' }); await p.at('listen', 1000); ok(!(await pg.$('.lt-cap')), 'interrupted: she is silent at once');
+  p.say({ t: 'do', id: 'c0', name: 'open_section', args: '{"screen":"quran"}' }); await wait(700);
+  ok(await pg.isVisible('.lt-face'), 'and she stays over an open section'); await p.shot('5-quran');
+  // the app's own assistant
+  p.say({ t: 'said', text: 'Сколько намазов я отметил?' }); p.say({ t: 'do', id: 'c2', name: 'ask_app', args: '{"question":"Сколько намазов я сегодня отметил?"}' });
+  await p.until(() => p.up.find((x) => x.id === 'c2' && /Два намаза/.test(x.out)), 'a question about the person goes through the assistant');
+  const q = p.log.find((b) => b.op !== 'meet'); ok(q.voice === true && /Prayers marked/.test(q.ctx), 'with the usual summary');
+  p.say({ t: 'end' });
+  // the panel
+  await pg.click('.lt-face'); await pg.waitForSelector('.lt-panel'); await wait(200); await p.shot('6-panel');
+  ok(/на связи \d:\d\d/.test(await pg.textContent('.lt-panel')), 'the panel shows how long they talk');
+  await pg.click('text=Микрофон выключить'); await pg.mouse.click(200, 100); await p.at('mute'); ok(!(await pg.$('.lt-panel')), 'a tap outside closes it, the microphone is off'); await p.shot('7-mute');
+  await pg.click('.lt-face'); await pg.click('text=Открыть чат'); await pg.waitForSelector('.ai-sess'); await wait(500); await p.shot('8-chat');
+  const list = await pg.textContent('.ai-list');
+  ok(list.indexOf('Открой сервисы') >= 0 && list.indexOf('Открой сервисы') < list.indexOf('Открыла. Что ищешь'), 'the talk is in the chat as text, in order');
+  ok(p.log.filter((b) => b.op !== 'meet').length === 1, 'the chat does not begin a talk of its own meanwhile');
+  p.say({ t: 'said', text: 'Новая фраза' }); await p.until(async () => /Новая фраза/.test(await pg.textContent('.ai-list')), 'and goes on there');
+  // moving her
+  const b = await (await pg.$('.lt-face')).boundingBox();
+  await pg.mouse.move(b.x + 30, b.y + 30); await pg.mouse.down(); await pg.mouse.move(100, 300, { steps: 6 }); await pg.mouse.up(); await wait(200);
+  const c = await (await pg.$('.lt-face')).boundingBox(); ok(c.x < 30 && Math.abs(c.y - 268) < 40 && !(await pg.$('.lt-panel')), 'she can be moved to the other edge'); 
+  // the end by a word, after the last words
+  p.say({ t: 'her', d: 'До встречи!' }); p.say(tone(0.5)); p.say({ t: 'do', id: 'c3', name: 'end_talk', args: '{}' }); p.say({ t: 'end' });
+  await p.shot('9-left'); await pg.waitForSelector('.lt', { state: 'detached', timeout: 4000 }); ok(true, 'goodbye ends the talk');
   ok(!p.errs.length, `no page errors ${p.errs.join()}`);
 }
 async function karina(br) {
   const p = await phone(br, { who: 'member' });
-  await p.at('tap'); ok(/Марьям/.test(await p.pg.textContent('.vtalk-top')), 'Карина is met by Марьям');
-  await p.pg.click('text=Сегодня не здоровайся'); await wait(300);
-  ok(!(await p.pg.$('.vtalk')) && !(await p.pg.$('.ai-sess')), 'closes');
-  await p.pg.reload(); await wait(3500); ok(!(await p.pg.$('.vtalk')), 'and stays away for the day');
+  await p.at('rest'); ok(/Марьям/.test(await cap(p)), 'Карина is met by Марьям');
+  await p.pg.click('text=Не сегодня'); await wait(300);
+  ok(!(await p.pg.$('.lt')) && !p.line.n, 'closes');
+  await p.pg.reload(); await wait(3500); ok(!(await p.pg.$('.lt')), 'and stays away for the day');
+  // the round button calls her
+  await p.pg.click('.ai-fab'); await p.until(() => p.line.n === 1, 'a tap on the round button starts the talk');
+  await p.at('think'); await wait(300);
+  p.say({ t: 'her', d: 'Салам!' }); p.say(tone(0.3)); p.say({ t: 'end' }); await p.at('listen');
+  // the line is joined again with the last words
+  p.say({ t: 'bye', why: 'again' }); p.line.ws.close(); await p.until(() => p.line.n === 2 && p.up.filter((x) => x.t === 'hi').length === 2, 'the line is joined again by itself');
+  const h = p.up.filter((x) => x.t === 'hi')[1]; ok(!h.greet && /You: Салам!/.test(h.before), 'without a second salam');
+  await p.at('listen');
+  // the app is hidden
+  await p.pg.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); Object.defineProperty(document, 'hidden', { value: false, configurable: true }); });
+  await p.at('rest'); ok(/на паузе/.test(await cap(p)), 'hidden: a pause'); await p.shot('10-pause');
+  await p.pg.click('.lt-cap .go'); await p.until(() => p.line.n === 3, 'a touch goes on'); await p.at('listen');
+  // a minute of silence (the clock is moved)
+  await p.pg.evaluate(() => { const n = Date.now; Date.now = () => n() + 61000; });
+  await p.pg.waitForSelector('.lt', { state: 'detached', timeout: 3000 }); ok(await p.pg.isVisible('.ai-fab'), 'a minute of silence: she hangs up, the usual button is back');
+  ok(!p.errs.length, `no page errors ${p.errs.join()}`);
 }
 async function byHerself(br) {
   const p = await phone(br, { who: 'owner', owner: true, auto: true });
-  await p.at('say'); ok(p.log.some((b) => b.act === 'say'), 'where the browser allows it, she says salam without a touch');
+  await p.until(() => p.up.some((b) => b.greet), 'where the browser allows it, she says salam without a touch');
 }
 async function noMic(br) {
-  const p = await phone(br, { who: 'owner', owner: true, mic: false });
-  await p.at('tap'); await p.pg.click('.vtalk-go'); await p.at('rest'); await p.shot('6-nomic');
-  ok(/микрофон/.test(await p.pg.textContent('.vtalk-note')), 'no microphone: says how to allow it');
+  const p = await phone(br, { who: 'owner', owner: true, mic: false, size: [320, 568] });
+  await p.at('rest'); await wait(300); await p.shot('11-small'); await p.pg.click('.lt-cap .go'); await p.until(async () => /микрофон/.test(await cap(p)), 'no microphone: says how to allow it'); await p.shot('12-nomic');
 }
 async function others(br) {
   const a = await phone(br, { who: '' });
@@ -100,14 +145,13 @@ async function others(br) {
   const l = await phone(br, { who: 'owner', owner: true, url: '/app/?go=azkar' });
   await wait(5000);
   for (const x of [a, g, l]) ok((await x.pg.textContent('body')).length > 100, 'the app itself is on the screen');
-  ok(!(await a.pg.$('.vtalk')) && a.log.every((b) => b.act === 'me'), 'anybody else sees nothing');
-  ok(!(await g.pg.$('.vtalk')) && !g.log.length, 'without an account the server is not even asked');
-  ok(!(await l.pg.$('.vtalk')), 'a link into the app is not interrupted');
+  ok(!(await a.pg.$('.lt')) && a.log.every((b) => b.act === 'me'), 'anybody else sees nothing');
+  await a.pg.click('.ai-fab'); await a.pg.waitForSelector('.ai-sess'); ok(!a.line.n && !(await a.pg.$('.ai-voice')), 'their round button opens the chat as before');
+  ok(!(await g.pg.$('.lt')) && !g.log.length, 'without an account the server is not even asked');
+  ok(!(await l.pg.$('.lt')), 'a link into the app is not interrupted');
 }
 (async () => {
-  const f = path.join(require('os').tmpdir(), 'lm-mic.wav');
-  fs.writeFileSync(f, wav([[2, 0], [2, 0.5], [3, 0]], 48000));
-  const br = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${f}`, '--autoplay-policy=no-user-gesture-required'] });
+  const br = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const r = await Promise.allSettled([talk(br), karina(br), noMic(br), others(br), byHerself(br)]);
   await br.close(); srv.close();
   const bad = r.filter((x) => x.status === 'rejected');

@@ -11,7 +11,9 @@ import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
 import { isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
 import { authMe } from './auth';
-import { askMeet, meetAgo, meetIsOff } from './meet';
+import { askMeet, meetAgo, meetIsOff, meetShown, meetWho } from './meet';
+import { wakeSound } from './live';
+import { LiveTalk } from './components/LiveTalk';
 import { IcT } from './components/LIcon';
 import { useChatUnread } from './chat';
 import { markFajrOnce } from './openCircles';
@@ -62,10 +64,10 @@ import { Safar } from './components/Safar';
 import { Khutba } from './components/Khutba';
 import { HalalScan } from './components/HalalScan';
 import { Assistant, AssistantFab } from './components/Assistant';
-import { deliverPings } from './assistant';
+import { deliverPings, getUnread } from './assistant';
 import { deliverFbNews, fbInit } from './feedback';
 import { firstName } from './aiNudge';
-import { buildContext } from './aiContext';
+import { buildContext, liveAbout } from './aiContext';
 import { QiblaScreen, type QiblaTab } from './components/Mosques';
 import { Ramadan } from './components/Ramadan';
 import { ramadanHidden } from './rplan';
@@ -377,9 +379,11 @@ export function App() {
   useEffect(() => { if (onb === 'again') setOnbFor(true); }, [onb]);
   useMeetNew({ state, update, today, fresh: onb === '' && onbFor, toCircle: () => setTab('circle') });
   // «Встреча голосом» (27.12.2026): only for the two people the server names. On opening the app, and on coming back after half an hour.
-  const [talk, setTalk] = useState(false);
+  // She sits in her round picture over the app: 'hello' she offers to talk, 'tap' the person called her.
+  const [talk, setTalk] = useState<'' | 'hello' | 'tap'>('');
+  const callHer = () => { wakeSound(); setTalk('tap'); };
   const busyNow = useRef(false);
-  busyNow.current = aiOpen || (onb !== 'done' && onb !== 'skip' && onb !== '');
+  busyNow.current = Boolean(talk) || aiOpen || (onb !== 'done' && onb !== 'skip' && onb !== '');
   useEffect(() => {
     if (!isCloud || !authMe() || meetIsOff()) return;
     let again = 0;
@@ -389,7 +393,7 @@ export function App() {
       const who = await askMeet();
       if (who === '') return;
       if (who === null || busyNow.current || document.querySelector('.sess, .cc-screen, .um-on')) { if (left > 0) again = window.setTimeout(() => { void hello(left - 1); }, 2500); return; }
-      setTalk(true); setAiAsk(''); setAiOpen(true);
+      meetShown(); setTalk('hello');
     };
     // a link that leads somewhere (a push, an invitation) is not interrupted
     const t = DEEP ? 0 : window.setTimeout(() => { void hello(); }, 900);
@@ -571,6 +575,8 @@ export function App() {
     if ('open' in t) { if (t.open === 'halal') setHalal('cam'); else if (t.open === 'khutba') setKhutba(true); else if (t.open === 'quit') setQuitOpen({}); else setQiblaOpen(t.open); return; }
     if ('muhasaba' in t) { setTab('today'); setTimeout(() => document.querySelector('.muhasaba')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150); }
   };
+  // «Хадиджа, открой сервисы»: whatever lies over the tabs gives way to what she opens.
+  const voiceGo = (t: GoTo) => { setAiOpen(false); setSheet(null); setPeek(false); setQuitOpen(null); setRamadan(false); setSafar(false); setKhutba(false); setHalal(''); setQiblaOpen(null); if ('tab' in t) setPracticeStart((x) => ({ n: x.n + 1 })); go(t); };
   // A tap on a reminder notification opens /app/?go=pings (Мои напоминания) or ?go=plans&pl=…&do=…&d=… (a plan,
   // with «Сделано», «Через час», «Завтра» from the notification buttons). Also when the app is already open.
   useEffect(() => {
@@ -734,7 +740,7 @@ export function App() {
         </button>
       )}
 
-      {!aiOpen && <AssistantFab state={state} newbie={newbie} facts={{ placeGuess: placeGuess(state), nick: isCloud ? (cachedProfile() ?? undefined)?.nick : undefined }} onGo={go} onOpen={(q) => { setAiAsk(q ?? ''); setAiOpen(true); }} />}
+      {!aiOpen && !talk && <AssistantFab state={state} newbie={newbie} facts={{ placeGuess: placeGuess(state), nick: isCloud ? (cachedProfile() ?? undefined)?.nick : undefined }} onGo={go} onOpen={(q) => { if (!q && meetWho() && !getUnread()) { callHer(); return; } setAiAsk(q ?? ''); setAiOpen(true); }} />}
 
       {railOn && <DeskRail state={state} times={times} now={now} place={place.place} nextUp={nextUp} onStart={() => (nextUp ? toToday() : setSheet({ anchor: current }))} onAsk={() => { setAiAsk(''); setAiOpen(true); }} />}
 
@@ -780,7 +786,8 @@ export function App() {
       {safar && <Safar state={state} update={update} today={today} at={safarAt} onClose={() => { setSafar(false); setSafarAt(undefined); }} circle={circle} joined={joined} />}
       <PlaceWatch state={state} update={update} today={today} onSafar={(p) => { setSafarAt(p); setSafar(true); }} />
       {cpay && <CryptoSubLink id={cpay} onClose={() => setCpay('')} />}
-      {aiOpen && <Assistant talk={talk} state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); setTalk(false); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); setTalk(false); go(t); }} />}
+      {aiOpen && <Assistant talking={Boolean(talk)} onVoice={talk ? undefined : callHer} state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
+      {talk && <LiveTalk state={state} start={talk} apply={(st) => update(() => st)} context={(st) => buildContext(st, today, new Date(), times, circle)} about={() => liveAbout(state, times)} onGo={voiceGo} onChat={() => { setAiAsk(''); setAiOpen(true); }} onEnd={() => setTalk('')} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
       {refNote && (

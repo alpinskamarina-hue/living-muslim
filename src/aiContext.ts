@@ -19,6 +19,14 @@ import type { DayTimes } from './prayer';
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const cut = (t: string, n = 140) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
 
+/** All that the voice model of the live talk is told by itself (src/live.ts). The rest it asks the app for, when it is needed. */
+export function liveAbout(s: AppState, times?: DayTimes): string {
+  const now = new Date();
+  return [`Now: ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, ${hm(now)}. City: ${s.settings.place || '—'}.`,
+    s.settings.name ? `Name of the person: ${s.settings.name}.` : '', s.settings.me === 'f' ? 'A woman.' : s.settings.me === 'm' ? 'A man.' : '',
+    times ? `Prayer times today: ${ANCHORS.map((a) => `${a} ${hm(times[a])}`).join(', ')}.` : ''].filter(Boolean).join('\n');
+}
+
 export function buildContext(s: AppState, today: string, now: Date, times?: DayTimes, circle?: CircleApi): string {
   const L: string[] = [];
   const st = s.settings;
