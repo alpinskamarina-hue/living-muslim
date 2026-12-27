@@ -51,6 +51,8 @@ export function howText(how: string, sex: Sex = ''): string {
   if (how === 'made') return sex === 'f' ? _t("создала круг") : sex === 'm' ? _t("создал круг") : _t("создаёт круг");
   if (how === 'nick') return sex === 'f' ? _t("приняла приглашение") : sex === 'm' ? _t("принял приглашение") : _t("теперь в круге, по приглашению");
   if (how === 'link') return sex === 'f' ? _t("вступила по ссылке") : sex === 'm' ? _t("вступил по ссылке") : _t("теперь в круге, по ссылке");
+  if (how === 'left') return sex === 'f' ? _t("вышла из круга") : sex === 'm' ? _t("вышел из круга") : _t("больше не в круге");
+  if (how === 'own') return sex === 'f' ? _t("передала круг") : sex === 'm' ? _t("передал круг") : _t("передаёт круг");
   if (how === 'open') return sex === 'f' ? _t("вступила в круг") : sex === 'm' ? _t("вступил в круг") : _t("теперь в круге");
   return '';
 }
@@ -58,6 +60,9 @@ export const isJoin = (m?: Msg | null) => m?.kind === 'event' && m.ref?.t === 'j
 /** The line in the chat and in the list of chats. */
 export function joinText(m: Msg, mine: boolean, name: string, mySex: Sex = '', kind?: CircleKind): string {
   const g = (mine && mySex) || (m.ref?.g as Sex) || (kind === 'brothers' ? 'm' : kind === 'sisters' ? 'f' : '');
-  if (mine && !g) return m.ref?.k === 'made' ? _t("Круг создан") : _t("Ты теперь в круге");
-  return `${mine ? _t("Ты") : name} ${howText(m.ref?.k || 'open', g) || m.body}`;
+  // the one who left is no longer among the members: the line itself knows the name
+  const who = m.ref?.n && ['left', 'own'].includes(String(m.ref.k)) ? String(m.ref.n) : name;
+  if (m.ref?.k === 'own') return `${mine ? _t("Ты") : who} ${howText('own', g)}. ${_t("Теперь хозяин: {0}", String(m.ref.tn || _t("Участник")))}`;
+  if (mine && !g) return m.ref?.k === 'left' ? _t("Ты больше не в круге") : m.ref?.k === 'made' ? _t("Круг создан") : _t("Ты теперь в круге");
+  return `${mine ? _t("Ты") : who} ${howText(m.ref?.k || 'open', g) || m.body}`;
 }

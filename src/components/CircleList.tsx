@@ -14,6 +14,8 @@ import { NickHits, useNickHits } from './NickHits';
 import { AsksBox } from './Person';
 import { SeekBoard } from './SeekBoard';
 import { InviteInbox, useInvites } from './Nick';
+import { GoneCards } from './CircleLeave';
+import { useGone } from '../circleLeave';
 import { isJoin, joinText } from '../circleInvite';
 import type { AppState } from '../types';
 import { useStories, type StoryGroup } from '../stories';
@@ -131,6 +133,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   /** No circle yet (07.12.2026, Ильгиз): the main circle Living Muslim and Living Muslim News are pinned in «Чаты», the Лента opens first. */
   newcomer?: boolean;
 }) {
+  useGone(); // draws the list again when a circle was deleted or came back
   const all = myCircles();
   // «Личные»: chats of two (supabase/dm.sql)
   const dmOn = useDmReady();
@@ -257,6 +260,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
       </div>
 
       {tab !== 'calls' && <InviteInbox />}
+      {tab !== 'calls' && <GoneCards />}
       {tab === 'feed' ? (
         <CircleFeed api={feed} blog={blog} postsOn={postsOn} newsOnly={newsOnly} strip={storyStrip} personOn={personOn} openOn={openOn}
           me={me ? names[me] : undefined} sister={(sex || savedGender()) === 'f'}

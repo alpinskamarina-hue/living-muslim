@@ -482,7 +482,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const byId = new Map(chat.msgs.map((m) => [m.id, m]));
   const quiet = prayerNow(state);
   // «Поздоровайся первым»: under the newest «вступил», for the one who called (or the owner), until I write something
-  const joinAt = chat.msgs.map((m) => isJoin(m) && m.ref?.k !== 'made').lastIndexOf(true);
+  const joinAt = chat.msgs.map((m) => isJoin(m) && !['made', 'left', 'own'].includes(String(m.ref?.k))).lastIndexOf(true);
   const newbie = chat.msgs[joinAt];
   const greet = newbie && newbie.uid !== me && (isOwner || newbie.ref?.to === me) && Date.now() - Date.parse(newbie.at) < 3 * 864e5
     && !chat.msgs.slice(joinAt + 1).some((m) => m.uid === me && !m.deleted) ? newbie.id : 0;

@@ -302,10 +302,25 @@ export async function leaveCircle() {
   const me = load();
   if (!me?.circle) return;
   try { await rpc('lm_leave', { p_uid: me.uid, p_token: me.token, p_code: me.circle }); } catch { /* still forget locally */ }
-  forgetCopies(me.circle);
-  const rest = (me.circles ?? []).filter((c) => c.code !== me.circle);
-  save({ ...me, circle: rest[0]?.code, circles: rest });
+  forgetCircle(me.circle);
 }
+
+/** Takes a circle out of the list on this phone. True when it was the current one. */
+export function forgetCircle(code: string): boolean {
+  const me = load();
+  if (!me?.circles?.some((c) => c.code === code)) return false;
+  forgetCopies(code);
+  const rest = me.circles.filter((c) => c.code !== code);
+  save({ ...me, circle: me.circle === code ? rest[0]?.code : me.circle, circles: rest });
+  return me.circle === code;
+}
+/** A deleted circle its owner brought back: it is in my list again, nothing opens. */
+export function keepCircle(ref: CircleRef) {
+  const me = load();
+  if (!me || me.circles?.some((c) => c.code === ref.code)) return;
+  save({ ...me, circle: me.circle ?? ref.code, circles: [...(me.circles ?? []), { ...ref, title: ref.title || _t("Круг") }] });
+}
+export const kindId = (k: string): CircleKind | undefined => (CIRCLE_KINDS.some((x) => x.id === k) ? (k as CircleKind) : undefined);
 
 export async function cloudSummaries(): Promise<any[]> {
   try { return await rpc<any[]>('lm_summaries', {}); } catch { return []; }

@@ -15,6 +15,8 @@ import { KhatmSection } from './Khatm';
 import type { IftarApi } from '../iftar';
 import { IftarSection } from './Iftar';
 import { CloudSetup, CloudInvite } from './CloudCircle';
+import { LeaveCircle } from './CircleLeave';
+import { useGone, useLeft } from '../circleLeave';
 import { AsksBox } from './Person';
 import { takeNickGo } from '../nickPick';
 import { CircleMade, InvitePeople, WhoWeAwait } from './CircleInvite';
@@ -282,6 +284,8 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const [made, setMade] = useState(() => { try { return sessionStorage.getItem('lm.made') || ''; } catch { return ''; } });
   const closeMade = () => { setMade(''); try { sessionStorage.removeItem('lm.made'); } catch { /* */ } };
   const people = useCirclePeople(joined && !listShown ? chatCode : undefined);
+  const left = useLeft(joined && !listShown && !isDm(chatCode) ? chatCode : undefined);
+  useGone(); // a circle its owner deleted closes here too
   const inKey = circle.members.map((m) => m.id).join();
   useEffect(() => { if (inKey) people.reload(); }, [inKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Came by a link: the nick is offered once inside, not before (27.12.2026).
@@ -472,6 +476,11 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         </div>
       </>
     );
+  const leaveBlock = isCloud && !kicked && joined && cur && !isDm(cur.code) ? (
+    <LeaveCircle key={cur.code} code={cur.code} title={cur.title || _t("Круг")} isOwner={isOwner}
+      others={sorted.filter((m) => m.id !== me).map((m) => ({ id: m.id, name: names[m.id]?.name || _t("Участник"), color: names[m.id]?.color, avatarUrl: names[m.id]?.avatarUrl }))}
+      old={<button type="button" className="link-btn" onClick={async () => { if (confirm(_t("Покинуть этот круг? Твой итог исчезнет у друзей."))) { await leaveCircle(); location.reload(); } }}>{_t("Покинуть круг")}</button>} />
+  ) : null;
   const body = (
     <>
       {kicked ? (
@@ -610,7 +619,8 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
           ))}
         </div>
       )}
-      {isCloud && !kicked && <CloudInvite isOwner={isOwner} />}
+      {isCloud && !kicked && <CloudInvite isOwner={isOwner} leave={false} />}
+      {!panel && leaveBlock}
       {!isCloud && isOwner && (
         <div className="invite">
           <b>{_t("Как пригласить")}</b>
@@ -705,6 +715,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
             </div>
             {membersBlock}
           </div>
+          {leaveBlock && <div className="wa-isec">{leaveBlock}</div>}
           <div className="wa-isec">
             <h3 className="ch-h">{_t("Вместе")}</h3>
             {body}
@@ -764,7 +775,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
             : bizTab === 'cal' ? <BizCalendar {...bizCommon} />
               : <BizPlanPane {...bizCommon} />
         ) : (
-        <CircleChat room={talk?.room} notice={dmChat ? <DmNote key={chatCode} msgs={chat.msgs} me={me} code={chatCode} /> : openOn ? <OpenChatNote code={chatCode} /> : undefined} onPost={postCircle ? goPost : undefined} chat={chat} me={me} names={names} members={members} reacts={reacts} today={today} isOwner={isOwner} state={state} update={update} actions={acts}
+        <CircleChat room={talk?.room} notice={dmChat ? <DmNote key={chatCode} msgs={chat.msgs} me={me} code={chatCode} /> : openOn ? <OpenChatNote code={chatCode} /> : undefined} onPost={postCircle ? goPost : undefined} chat={chat} me={me} names={Object.keys(left).length ? { ...left, ...names } : names} members={members} reacts={reacts} today={today} isOwner={isOwner} state={state} update={update} actions={acts}
           draft={draft} onDraftUsed={() => setDraft(null)} onAmin={(asker) => { say('dua_sent'); circle.react(`a:${asker}`, '🤲', today); }} title={cur?.title || _t("Круг")} placeholder={_t("Сообщение")} other={isDm(cur?.code) ? cur?.title : undefined} onUmrah={openTrip}
           biz={bizOn && !isSt ? {
             make: (k, m) => {
