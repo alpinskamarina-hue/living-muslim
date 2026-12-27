@@ -14,6 +14,7 @@ import { _t, LANG } from './i18n';
 import type { AppState } from './types';
 import { logError } from './errlog';
 import type { Called } from './ears';
+import { liveChats } from './liveChats';
 
 export type LiveAt = 'touch' | 'join' | 'listen' | 'think' | 'say' | 'pause' | 'fail';
 export interface LiveView { at: LiveAt; /** her words that sound now */ cap: string; note: string; mute: boolean; /** ms on the line */ on: number }
@@ -181,6 +182,9 @@ export function live(h: LiveHost): Live {
   };
   const micOff = () => { called?.drop(); called = early = null; tap?.off(); stream?.getTracks().forEach((t) => t.stop()); tap = stream = null; h.level(0); };
 
+  // the chats of the person by voice: only the owner's line offers these tools (api/_live.js)
+  const chats = liveChats((line) => pushChat({ role: 'assistant', content: '', at: Date.now(), acts: [line] }));
+
   const act = async (id: string, name: string, args: string) => {
     const n = run;
     let a: Record<string, unknown> = {}; try { a = JSON.parse(args || '{}'); } catch { /* empty */ }
@@ -192,6 +196,10 @@ export function live(h: LiveHost): Live {
     } else if (name === 'ask_app') {
       busy++; waiting = true; if (!playing.size) show({ at: 'think' });
       out = await askApp(String(a.question || '').slice(0, 1500), h).catch(() => _t("Не получилось ответить. Попробуй через минуту."));
+      busy--; last = Date.now();
+    } else if (name === 'read_chats' || name === 'write_message' || name === 'send_message') {
+      busy++; waiting = true; if (!playing.size) show({ at: 'think' });
+      out = await chats.run(name, a);
       busy--; last = Date.now();
     } else if (name === 'end_talk') { shut = Date.now(); leaving = true; return; }
     if (run === n) tell({ t: 'did', id, out });
@@ -213,10 +221,10 @@ export function live(h: LiveHost): Live {
       if (typeof e.data !== 'string') { sound(e.data); return; }
       let m: { t: string; [k: string]: string }; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'ready') { clearTimeout(slow); on = true; tries = 0; last = Date.now(); if (!t0) t0 = last; waiting = Boolean(early) || !words.length; early?.splice(0).forEach((b) => w.send(b)); early = null; show({ at: waiting ? 'think' : 'listen', note: '' }); }
-      else if (m.t === 'you') { last = Date.now(); waiting = false; leaving = false; if (playing.size) { duck(true); clearTimeout(loud); loud = window.setTimeout(() => duck(false), 2500); } else show({ at: 'listen', cap: '' }); }
+      else if (m.t === 'you') { chats.spoke(); last = Date.now(); waiting = false; leaving = false; if (playing.size) { duck(true); clearTimeout(loud); loud = window.setTimeout(() => duck(false), 2500); } else show({ at: 'listen', cap: '' }); }
       else if (m.t === 'hush') { hush(); duck(false); last = Date.now(); show({ at: waiting ? 'think' : 'listen', cap: '' }); }
       else if (m.t === 'think') { duck(false); last = Date.now(); waiting = true; if (!playing.size) show({ at: 'think' }); }
-      else if (m.t === 'said') keep('user', m.text || '');
+      else if (m.t === 'said') { chats.said(m.text || ''); keep('user', m.text || ''); }
       else if (m.t === 'her') { if (shut) { her = ''; shut = 0; } her += m.d || ''; }
       else if (m.t === 'end') { if (!shut) herDone(); if (!busy) waiting = false; }
       else if (m.t === 'do') void act(m.id, m.name, m.args);

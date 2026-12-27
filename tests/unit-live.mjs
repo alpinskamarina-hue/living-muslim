@@ -37,7 +37,7 @@ ok(!got.length, 'none of them reached the voice model');
 const p = phone(hi);
 await until(() => p.msgs.some((x) => x.t === 'ready'), 'the owner is on the line');
 const s = got[0].config;
-ok(auth === 'Bearer k' && /You are Хадиджа/.test(s.instructions) && /Тест/.test(s.instructions) && s.voice === 'Sulafat' && s.tools.length === 3, 'the model gets the voice, the name and the tools');
+ok(auth === 'Bearer k' && /You are Хадиджа/.test(s.instructions) && /Тест/.test(s.instructions) && s.voice === 'Sulafat' && s.tools.map((t) => t.name).join() === 'open_section,ask_app,end_talk,read_chats,write_message,send_message' && /only after they say yes/.test(s.instructions), 'the model gets the voice, the name and the tools');
 // the map of the sections (обращение №14): what she may open = what the phone can open
 const { sectionIds, sectionMap } = await import(at('_sections.js'));
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
@@ -59,7 +59,7 @@ await until(() => got.some((e) => e.item?.type === 'function-call-output' && e.i
 p.ws.close(); await until(() => up.readyState >= 2, 'the phone hangs up: the model is let go at once');
 who = 'member'; got.length = 0; const k = phone({ ...hi, greet: false, before: 'Person: да' });
 await until(() => k.msgs.some((x) => x.t === 'ready'), 'the second person is on the line');
-ok(!got[0].config.tools[0].parameters.properties.screen.enum.includes('hq') && /You are Марьям/.test(got[0].config.instructions) && /do not greet/.test(got[0].config.instructions) && !got.some((e) => e.type === 'response-create'), 'Марьям goes on without a second salam');
+ok(!got[0].config.tools[0].parameters.properties.screen.enum.includes('hq') && got[0].config.tools.length === 3 && !/read_chats|send_message/.test(got[0].config.instructions) && /You are Марьям/.test(got[0].config.instructions) && /do not greet/.test(got[0].config.instructions) && !got.some((e) => e.type === 'response-create'), 'Марьям goes on without a second salam');
 got.length = 0; const c = phone({ ...hi, greet: false, called: true });
 await until(() => c.msgs.some((x) => x.t === 'ready'), 'called by name: on the line');
 ok(/called you by your name/.test(got[0].config.instructions) && !got.some((e) => e.type === 'response-create'), 'she answers what was said, without a salam of her own'); c.ws.close();
