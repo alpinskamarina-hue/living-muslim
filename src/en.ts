@@ -15,6 +15,8 @@ export const EN: Record<string, string> = {
   "{0} думает": "{0} is thinking",
   "Микрофон выключен": "The microphone is off",
   "Микрофон включить": "Turn the microphone on",
+  "Отправлено в круг «{0}»: {1}": "Sent to the Circle “{0}”: {1}",
+  "Отправлено, {0}: {1}": "Sent to {0}: {1}",
   "Коснись экрана": "Touch the screen",
   "Я тебя не слышу": "I cannot hear you",
   "После этого я услышу своё имя: «{0}».": "After that I will hear my name: “{0}”.",
