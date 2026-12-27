@@ -1,4 +1,4 @@
-// «Фон» in a personal chat (27.12.2026): the gallery, trying on, keeping for one chat or for all, evening pictures, circles stay as they were.
+// «Фон» in a personal chat and in a circle (27.12.2026): the gallery, trying on, keeping for one chat or for all, evening pictures.
 // Run: local Postgres lmtest as for tests/e2e-chat-typing.cjs; npm run build; LM_DIST=dist node tests/e2e-chat-bg.cjs
 const L = require('./e2e-lib.cjs');
 const fs = require('fs');
@@ -30,7 +30,7 @@ const MINE = [{ code: A, title: NAMES[2], kind: 'friends' }, { code: B, title: N
   const open = async (pg, code, theme) => {
     await pg.context().addInitScript(([u, mine, code]) => {
       localStorage.setItem('lm.cloud', JSON.stringify({ uid: u, token: 't1', name: 'Ильгиз', circle: code, circles: mine }));
-      localStorage.setItem('lm.dm', JSON.stringify(mine.slice(0, 2).map((x) => x.code))); localStorage.setItem('lm.gender', 'm');
+      localStorage.setItem('lm.dm', JSON.stringify(mine.slice(0, 2).map((x) => x.code))); localStorage.setItem('lm.gender', 'm'); localStorage.setItem('lm.meet.seen', '1');
     }, [uid(1), MINE, code]);
     await pg.addLocatorHandler(pg.locator('.cs-sheet'), async () => { await pg.getByText(/^(Позже|Later)$/).click(); });
     pg.setDefaultTimeout(9000);
@@ -73,7 +73,14 @@ const MINE = [{ code: A, title: NAMES[2], kind: 'friends' }, { code: B, title: N
   await open(pg, B); ok(await bg(pg) === null, '«Только здесь»: the other chat is as it was');
   await menu(pg); await pg.locator('.cbg-grid').getByText('Пустыня').click(); await pg.getByText('Во всех чатах').click(); await pg.getByText('Поставить фон').click(); await wait(500);
   await open(pg, A); ok((await bg(pg)).id === 'desert', '«Во всех чатах»: the first chat too, after a reload');
-  await open(pg, C); ok(await pg.locator('.cc-in').isVisible() && await bg(pg) === null, 'a circle keeps its usual background');
+  await open(pg, C); ok((await bg(pg)).id === 'desert', '«Во всех чатах»: circles too');
+  const data = async (pg) => { await pg.locator('.wa-head .wa-hbtn').last().click(); await pg.locator('.wa-ibtn').getByText('Фон').click(); await pg.locator('.cbg-grid').waitFor(); };
+  await pg.locator('.wa-head .wa-hbtn').last().click(); await shot(pg, 'bg-circle-data'); await pg.locator('.wa-ibtn').getByText('Фон').click(); await pg.locator('.cbg-grid').waitFor();
+  ok(await pg.locator('.wa-info').count() === 0 && await pg.getByText('у других в круге').isVisible(), 'a circle: its data closes, the gallery opens over the chat');
+  await pg.goBack(); await pg.locator('.cbg-grid').waitFor({ state: 'detached' }); await wait(300); ok(await pg.locator('.cc-in').isVisible(), '«Back» from the gallery: the circle\'s chat');
+  await data(pg); await pg.locator('.cbg-grid').getByText('Марокканский').click(); await pg.getByText('Поставить фон').click(); await wait(500);
+  ok((await bg(pg)).id === 'maroc' && await pg.locator('.cc-in').isVisible(), 'kept in the circle'); await shot(pg, 'bg-circle');
+  await pg.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await shot(pg, 'bg-circle-night');
   await open(pg, A); await menu(pg); await pg.locator('.cbg-grid').getByText('Обычный').click(); await pg.getByText('Поставить фон').click(); await wait(400);
   ok(await bg(pg) === null, '«Обычный» here only'); await open(pg, B); ok((await bg(pg)).id === 'desert', 'and the other chat keeps its own');
 

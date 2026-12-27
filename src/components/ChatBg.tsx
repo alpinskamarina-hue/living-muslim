@@ -1,7 +1,8 @@
-// «Фон» in a personal chat's ⋯: the picture under the messages, the gallery, and trying one on over your own chat (src/chatBg.ts).
+// «Фон» in a personal chat's ⋯ and in a circle's data: the picture under the messages, the gallery, and trying one on over your own chat (src/chatBg.ts).
 import { useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import { _t } from '../i18n';
+import { isDm } from '../cloud';
 import { useLayer } from '../layer';
 import { toast } from '../social';
 import { CHAT_BGS, keepBg, savedBg, tryBg, useChatBg } from '../chatBg';
@@ -32,7 +33,7 @@ export function ChatBgPick({ code, onClose }: { code: string; onClose: () => voi
         <div className="soc-sheet cbg-sheet" role="dialog" aria-modal="true" aria-label={_t("Фон чата")} onClick={(e) => e.stopPropagation()}>
           <i className="rx8-g" />
           <div className="soc-sh-hd"><h3>{_t("Фон чата")}</h3><button type="button" aria-label={_t("Закрыть")} onClick={() => history.back()}><Ic e="✕" /></button></div>
-          <p className="soc-note">{_t("Видишь только ты, у собеседника ничего не меняется.")}</p>
+          <p className="soc-note">{isDm(code) ? _t("Видишь только ты, у собеседника ничего не меняется.") : _t("Видишь только ты, у других в круге ничего не меняется.")}</p>
           <div className="cbg-grid">
             {list.map((x) => (
               <button key={x.id} type="button" aria-pressed={x.id === bg.id} onClick={() => { put({ ...bg, id: x.id }); setOn(true); }}>
@@ -62,7 +63,7 @@ export function ChatBgPick({ code, onClose }: { code: string; onClose: () => voi
         <button type="button" aria-pressed={!all} onClick={() => setAll(false)}>{_t("Только здесь")}</button>
         <button type="button" aria-pressed={all} onClick={() => setAll(true)}>{_t("Во всех чатах")}</button>
       </div>
-      <button type="button" className="pri-btn cbg-go" onClick={() => { keepBg(code, bg, all); toast(all ? _t("Фон стоит во всех личных чатах") : _t("Фон стоит в этом чате")); done.current = true; history.back(); }}>{_t("Поставить фон")}</button>
+      <button type="button" className="pri-btn cbg-go" onClick={() => { keepBg(code, bg, all); toast(all ? _t("Фон стоит во всех чатах и кругах") : _t("Фон стоит в этом чате")); done.current = true; history.back(); }}>{_t("Поставить фон")}</button>
     </div>
   );
 }
