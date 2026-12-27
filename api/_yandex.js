@@ -82,9 +82,13 @@ export async function yandexRound({ fresh = [], seen = {}, fetcher = fetch, max 
 // the site, so the models get this spelled out and never turn it into a task.
 const YA_NOTE = ' ВАЖНО: ошибка 404 HOST_NOT_LOADED у «summary» и «sitemaps» = сбой на стороне Яндекса (у них «Сводка» не обновляется и «Файлы Sitemap» только для чтения у всех сайтов). Сайт заведён правильно: «https:living-muslim.app:443» — это обычный формат адреса в API Яндекса, переобход работает. Пересоздавать сайт, удалять его или менять адрес НЕЛЬЗЯ (потеряется подтверждение и история). Задачу Ильгизу из-за этой ошибки не ставить, просто ждать: Рашид сам добавит карты, когда Яндекс откроет инструмент.';
 
+const YA_DOWN = ' ВАЖНО: «yandex 5xx» (например 504) = не ответил сам API Яндекса, а не наш сайт и не наши карты. Карты сайта Хаким проверяет отдельно. Задач из-за этого не ставить, завтра Рашид спросит снова.';
+
 /** One line for the models. */
 export function yandexLine(y) {
   if (!y) return 'Яндекс: токен ещё не подключён.';
   const outage = (y.errors || []).some((e) => /HOST_NOT_LOADED/.test(e)) || (y.sitemaps || []).some((s) => /HOST_NOT_LOADED/.test(s.why || ''));
-  return `Яндекс (${y.at.slice(0, 10)}): в поиске ${y.searchable ?? '—'} страниц, исключено ${y.excluded ?? '—'}, ИКС ${y.sqi ?? '—'}. Проблемы: ${JSON.stringify(y.problems || [])}. Карты сайта: ${JSON.stringify((y.sitemaps || []).map((s) => `${s.url.replace('https://living-muslim.app', '')} ${s.st}`))}. На переобход отправлено сегодня: ${y.sent?.length || 0}${y.quota ? ` (лимит ${y.quota.daily}/день)` : ''}.${y.errors?.length ? ` Ошибки: ${y.errors.slice(0, 3).join('; ')}` : ''}${outage ? YA_NOTE : ''}`;
+  // «yandex 5xx» is the answer of Yandex's own API, not of our sitemaps (21.12 Рашид took a 504 for our site failing YandexBot).
+  const down = [...(y.errors || []), ...(y.sitemaps || []).map((s) => s.why || '')].some((e) => /yandex 5\d\d/.test(e));
+  return `Яндекс (${y.at.slice(0, 10)}): в поиске ${y.searchable ?? '—'} страниц, исключено ${y.excluded ?? '—'}, ИКС ${y.sqi ?? '—'}. Проблемы: ${JSON.stringify(y.problems || [])}. Карты сайта: ${JSON.stringify((y.sitemaps || []).map((s) => `${s.url.replace('https://living-muslim.app', '')} ${s.st}`))}. На переобход отправлено сегодня: ${y.sent?.length || 0}${y.quota ? ` (лимит ${y.quota.daily}/день)` : ''}.${y.errors?.length ? ` Ошибки: ${y.errors.slice(0, 3).join('; ')}` : ''}${outage ? YA_NOTE : ''}${down ? YA_DOWN : ''}`;
 }
