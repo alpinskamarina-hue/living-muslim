@@ -79,7 +79,7 @@ async function open(br, ids) {
       const vis = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) return false; const t = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.x + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.y + r.height / 2))); return !!t && (e.contains(t) || t.contains(e)); };
       const on = [...document.querySelectorAll('[aria-current="page"], [aria-pressed="true"], [role=tab][aria-selected="true"], .nav button.on')].filter(vis).map((e) => e.textContent.trim());
       const words = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      while (w.nextNode()) { const x = w.currentNode.textContent.trim(), p = w.currentNode.parentElement; if (x && p && !p.closest('script,style,.lt') && vis(p)) words.push(x); }
+      while (w.nextNode()) { const x = w.currentNode.textContent.trim(), p = w.currentNode.parentElement; if (x && p && !p.closest('script,style,.lt-box') && vis(p)) words.push(x); }
       return { on: on.join(' | '), text: words.join(' · ') };
     });
     let s; const [say, tab] = WANT[id] || [];

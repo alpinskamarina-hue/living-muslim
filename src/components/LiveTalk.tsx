@@ -105,7 +105,7 @@ export function LiveTalk(props: Props) {
           </div>
         </div>
       )}
-      <div ref={box} className={`lt lt-${ring}${pos?.left ? ' lt-left' : ''}${panel ? ' lt-hid' : ''}`}>
+      <div ref={box} className={`lt-box lt-${ring}${pos?.left ? ' lt-left' : ''}${panel ? ' lt-hid' : ''}`}>
         {words && (
           <div className="lt-cap" role="status">
             <b>{label}</b>

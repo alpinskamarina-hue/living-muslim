@@ -56,7 +56,7 @@ async function phone(br, { who, signed = true, owner = false, mic = true, url = 
     };
     localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
     // a person from before the first-day card has no mark of it at all
-    if (od) localStorage.setItem('qadam.v1', JSON.stringify({ version: 1, log: {}, hard: {}, notes: {}, prayers: {}, settings: { place: 'Бяла', lat: 43.45, lng: 25.73, method: 'MuslimWorldLeague', madhab: 'shafi', name: '' }, habits: [{ id: 'h', action: 'x', min: 'x', anchor: 'fajr', sphere: 'faith', status: 'active', createdAt: '2026-12-01' }] }));
+    if (od) localStorage.setItem('qadam.v1', JSON.stringify({ version: 1, log: {}, hard: {}, notes: {}, prayers: {}, settings: { place: 'Бяла', lat: 43.45, lng: 25.73, method: 'MuslimWorldLeague', madhab: 'shafi', name: '' }, habits: [{ id: 'h', action: 'x', min: 'x', anchor: 'fajr', sphere: 'faith', status: 'active', createdAt: '2026-12-01' }].flatMap((x) => ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((anchor) => ({ ...x, id: anchor, anchor }))) }));
     else localStorage.setItem('lm.onb', 'done');
     if (sg) localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: 4e12, user: { id: 'u1', email: 'a@test.dev' } }));
     if (ow) localStorage.setItem('lm.owner', '1');
@@ -76,11 +76,11 @@ const cap = (p) => p.pg.textContent('.lt-cap').catch(() => '');
 async function talk(br) {
   const p = await phone(br, { who: 'owner', owner: true }), { pg } = p;
   await pg.waitForSelector('.ears-dot', { state: 'attached' }); await wait(700); await p.shot('1-waits');
-  ok(!(await pg.$('.ears-ask')) && await pg.evaluate(() => window.mics === 1) && !p.line.n && !(await pg.$('.lt')), 'for the owner the microphone waits for the name at once, she is silent');
+  ok(!(await pg.$('.ears-ask')) && await pg.evaluate(() => window.mics === 1) && !p.line.n && !(await pg.$('.lt-box')), 'for the owner the microphone waits for the name at once, she is silent');
   const names = () => p.log.filter((b) => b.act === 'name');
   await wait(1500); ok(!names().length, 'silence is not sent anywhere');
   await pg.evaluate(() => window.speak(700)); await p.until(() => names().length === 1, 'a piece of speech is checked');
-  await wait(800); ok(!p.line.n && !(await pg.$('.lt')), 'without the name nothing happens');
+  await wait(800); ok(!p.line.n && !(await pg.$('.lt-box')), 'without the name nothing happens');
   // the app plays something: the microphone is let go, and comes back afterwards
   await pg.evaluate(async () => { const b = new Uint8Array(44 + 32000), d = new DataView(b.buffer); 'RIFF'.split('').forEach((c, i) => { b[i] = c.charCodeAt(0); }); d.setUint32(4, 32036, true); 'WAVEfmt '.split('').forEach((c, i) => { b[8 + i] = c.charCodeAt(0); }); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 16000, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); 'data'.split('').forEach((c, i) => { b[36 + i] = c.charCodeAt(0); }); d.setUint32(40, 32000, true); await new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))).play(); });
   ok(await pg.evaluate(() => window.mics === 0), 'a sound in the app: the microphone is let go');
@@ -126,7 +126,7 @@ async function talk(br) {
   const c = await (await pg.$('.lt-face')).boundingBox(); ok(c.x < 30 && Math.abs(c.y - 268) < 40 && !(await pg.$('.lt-panel')), 'she can be moved to the other edge'); 
   // the end by a word, after the last words
   p.say({ t: 'her', d: 'До встречи!' }); p.say(tone(0.5)); p.say({ t: 'do', id: 'c3', name: 'end_talk', args: '{}' }); p.say({ t: 'end' });
-  await p.shot('9-left'); await pg.waitForSelector('.lt', { state: 'detached', timeout: 4000 }); ok(true, 'goodbye ends the talk');
+  await p.shot('9-left'); await pg.waitForSelector('.lt-box', { state: 'detached', timeout: 4000 }); ok(true, 'goodbye ends the talk');
   await p.until(() => pg.evaluate(() => window.mics === 1), 'and she waits for her name again');
   ok(!p.errs.length, `no page errors ${p.errs.join()}`);
 }
@@ -134,7 +134,7 @@ async function karina(br) {
   const p = await phone(br, { who: 'member' });
   await p.pg.waitForSelector('.ears-ask'); await p.shot('1-offer'); ok(/Марьям/.test(await p.pg.textContent('.ears-ask')) && await p.pg.evaluate(() => window.mics === 0), 'Карина is asked for leave once, the microphone is off');
   await p.pg.click('text=Не нужно'); await p.pg.reload(); await wait(3500);
-  ok(!(await p.pg.$('.lt, .ears-ask')) && !p.line.n && await p.pg.evaluate(() => window.mics === 0), 'refused: never asked again, no microphone');
+  ok(!(await p.pg.$('.lt-box, .ears-ask')) && !p.line.n && await p.pg.evaluate(() => window.mics === 0), 'refused: never asked again, no microphone');
   await p.chat(); await p.until(() => p.line.n === 1, 'the button in the chat still starts the talk');
   await p.at('think'); await wait(300);
   p.say({ t: 'her', d: 'Салам!' }); p.say(tone(0.3)); p.say({ t: 'end' }); await p.at('listen');
@@ -148,7 +148,7 @@ async function karina(br) {
   await p.pg.click('.lt-cap .go'); await p.until(() => p.line.n === 3, 'a touch goes on'); await p.at('listen');
   // a minute of silence (the clock is moved)
   await p.pg.evaluate(() => { const n = Date.now; Date.now = () => n() + 61000; });
-  await p.pg.waitForSelector('.lt', { state: 'detached', timeout: 3000 }); ok(await p.pg.isVisible('.ai-voice'), 'a minute of silence: she hangs up, the chat is as before');
+  await p.pg.waitForSelector('.lt-box', { state: 'detached', timeout: 3000 }); ok(await p.pg.isVisible('.ai-voice'), 'a minute of silence: she hangs up, the chat is as before');
   ok(!p.errs.length, `no page errors ${p.errs.join()}`);
 }
 async function noMic(br) {
@@ -162,20 +162,27 @@ async function oldUser(br) {
   ok(await p.pg.evaluate(() => getComputedStyle(document.querySelector('.nav-ask'), '::after').width === '14px'), 'an old user on a wide screen: she waits too, the dot is on the button at the side'); await p.shot('14-desk-dot');
   p.name.is = true; await wait(1200); await p.pg.evaluate(() => window.speak(900)); await p.until(() => p.line.n === 1, 'and she comes by her name');
 }
+// 27.12.2026: the styles of the talk caught the «Позже» button of a habit (both were .lt) and put it over her button on «Сегодня».
+async function seenToday(br) {
+  const p = await phone(br, { who: 'owner', owner: true, old: true });
+  await p.pg.waitForSelector('.ai-fab'); await p.pg.waitForSelector('.acts .lt', { state: 'attached' }); await p.pg.addStyleTag({ content: '.ai-nudge { display: none !important }' }); await wait(600); await p.shot('15-today');
+  ok(await p.pg.evaluate(() => { const r = document.querySelector('.ai-fab').getBoundingClientRect(); return Boolean(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.ai-fab')); }), 'on «Сегодня» nothing lies over her button');
+  ok(await p.pg.evaluate(() => getComputedStyle(document.querySelector('.acts .lt')).position !== 'fixed'), '«Позже» stays in the row of its habit');
+}
 async function others(br) {
   const a = await phone(br, { who: '' });
   const g = await phone(br, { who: 'owner', signed: false });
   const l = await phone(br, { who: 'owner', owner: true, ears: '1', url: '/app/?go=azkar' });
   await wait(5000);
   for (const x of [a, g, l]) ok((await x.pg.textContent('body')).length > 100, 'the app itself is on the screen');
-  ok(!(await a.pg.$('.lt, .ears-ask, .ears-dot')) && a.log.every((b) => b.act === 'me'), 'anybody else sees nothing');
+  ok(!(await a.pg.$('.lt-box, .ears-ask, .ears-dot')) && a.log.every((b) => b.act === 'me'), 'anybody else sees nothing');
   await a.pg.click('.ai-fab'); await a.pg.waitForSelector('.ai-sess'); ok(!a.line.n && !(await a.pg.$('.ai-voice')), 'their round button opens the chat as before');
-  ok(!(await g.pg.$('.lt')) && !g.log.length, 'without an account the server is not even asked');
-  ok(!(await l.pg.$('.lt')), 'a link into the app is not interrupted'); ok(await l.pg.$('.ears-dot'), 'and she waits for her name there too');
+  ok(!(await g.pg.$('.lt-box')) && !g.log.length, 'without an account the server is not even asked');
+  ok(!(await l.pg.$('.lt-box')), 'a link into the app is not interrupted'); ok(await l.pg.$('.ears-dot'), 'and she waits for her name there too');
 }
 (async () => {
   const br = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
-  const r = await Promise.allSettled([talk(br), karina(br), noMic(br), others(br), oldUser(br)]);
+  const r = await Promise.allSettled([talk(br), karina(br), noMic(br), others(br), oldUser(br), seenToday(br)]);
   await br.close(); srv.close();
   const bad = r.filter((x) => x.status === 'rejected');
   bad.forEach((x) => console.error('✗', x.reason.message));
