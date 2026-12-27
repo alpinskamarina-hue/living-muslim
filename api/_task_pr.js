@@ -99,7 +99,7 @@ async function previewOf(sha, ref, opened, asked) {
 }
 
 /** Is the merge commit already on the site? The running deployment knows its own commit. */
-async function isLive(mergeSha) {
+export async function isLive(mergeSha) {
   const live = process.env.VERCEL_GIT_COMMIT_SHA || '';
   if (!live || !mergeSha) return false;
   if (live === mergeSha) return true;
