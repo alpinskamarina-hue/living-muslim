@@ -51,11 +51,15 @@ p.ws.close(); await until(() => up.readyState >= 2, 'the phone hangs up: the mod
 who = 'member'; got.length = 0; const k = phone({ ...hi, greet: false, before: 'Person: да' });
 await until(() => k.msgs.some((x) => x.t === 'ready'), 'the second person is on the line');
 ok(/You are Марьям/.test(got[0].config.instructions) && /do not greet/.test(got[0].config.instructions) && !got.some((e) => e.type === 'response-create'), 'Марьям goes on without a second salam');
+got.length = 0; const c = phone({ ...hi, greet: false, called: true });
+await until(() => c.msgs.some((x) => x.t === 'ready'), 'called by name: on the line');
+ok(/called you by your name/.test(got[0].config.instructions) && !got.some((e) => e.type === 'response-create'), 'she answers what was said, without a salam of her own'); c.ws.close();
+got.length = 0; const k0 = phone({ ...hi, greet: false }); await until(() => k0.msgs.some((x) => x.t === 'ready'), 'on the line again');
 const now = Date.now; Date.now = () => now() + 250_000;
-const again = () => k.msgs.some((x) => x.t === 'bye');
+const again = () => k0.msgs.some((x) => x.t === 'bye');
 down({ type: 'audio-delta', delta: 'AAAA' }); down({ type: 'response-done' }); down({ type: 'custom', rawType: 'voiceActivity', raw: { voiceActivity: { type: 'ACTIVITY_START' } } });
 await new Promise((r) => setTimeout(r, 1800)); ok(!again(), 'after four minutes: not while the person speaks');
-down({ type: 'response-done' }); await bye(k, 'again', 'but in a pause the phone joins again with the words so far'); Date.now = now;
+down({ type: 'response-done' }); await bye(k0, 'again', 'but in a pause the phone joins again with the words so far'); Date.now = now;
 const k2 = phone({ ...hi, greet: false }); await until(() => k2.msgs.some((x) => x.t === 'ready'), 'joined again');
 up.close(); await bye(k2, 'again', 'the model is gone: the phone is told to join again');
 process.exit(0);

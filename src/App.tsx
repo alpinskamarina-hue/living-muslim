@@ -11,7 +11,9 @@ import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
 import { isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
 import { authMe } from './auth';
-import { askMeet, meetAgo, meetIsOff, meetShown, meetWho } from './meet';
+import { askMeet, meetWho } from './meet';
+import type { Called } from './ears';
+import { Ears } from './components/Ears';
 import { wakeSound } from './live';
 import { LiveTalk } from './components/LiveTalk';
 import { IcT } from './components/LIcon';
@@ -64,7 +66,7 @@ import { Safar } from './components/Safar';
 import { Khutba } from './components/Khutba';
 import { HalalScan } from './components/HalalScan';
 import { Assistant, AssistantFab } from './components/Assistant';
-import { deliverPings, getUnread } from './assistant';
+import { deliverPings } from './assistant';
 import { deliverFbNews, fbInit } from './feedback';
 import { firstName } from './aiNudge';
 import { buildContext, liveAbout } from './aiContext';
@@ -150,9 +152,6 @@ function MeBtn({ name, onOpen, light }: { name: string; onOpen: () => void; ligh
     </button>
   );
 }
-
-/** The app was opened by a link to one place in it (read before the address is cleaned). */
-const DEEP = typeof location !== 'undefined' && /[?&](go|ask|path|c|join|k|u|s)=/.test(location.search);
 
 export function App() {
   const [state, update, replace] = useAppState();
@@ -378,28 +377,17 @@ export function App() {
   const [onbFor, setOnbFor] = useState(() => onb !== 'done' && onb !== 'skip' && (onb !== '' || (active.length === 0 && !state.settings.path)));
   useEffect(() => { if (onb === 'again') setOnbFor(true); }, [onb]);
   useMeetNew({ state, update, today, fresh: onb === '' && onbFor, toCircle: () => setTab('circle') });
-  // «Встреча голосом» (27.12.2026): only for the two people the server names. On opening the app, and on coming back after half an hour.
-  // She sits in her round picture over the app: 'hello' she offers to talk, 'tap' the person called her.
-  const [talk, setTalk] = useState<'' | 'hello' | 'tap'>('');
+  // The live talk by voice (27.12.2026): only for the two people the server names. The app works as usual until she is called by
+  // her name (components/Ears.tsx) or by the button in the chat; then she sits in her round picture over the app.
+  const [talk, setTalk] = useState<'' | 'tap' | Called>('');
   const callHer = () => { wakeSound(); setTalk('tap'); };
-  const busyNow = useRef(false);
-  busyNow.current = Boolean(talk) || aiOpen || (onb !== 'done' && onb !== 'skip' && onb !== '');
+  const [who, setWho] = useState(meetWho);
   useEffect(() => {
-    if (!isCloud || !authMe() || meetIsOff()) return;
-    let again = 0;
-    // Something else may be on the screen, or the connection is not there yet: she tries a few more times, then stays quiet.
-    const hello = async (left = 5) => {
-      if (meetIsOff() || document.hidden) return;
-      const who = await askMeet();
-      if (who === '') return;
-      if (who === null || busyNow.current || document.querySelector('.sess, .cc-screen, .um-on')) { if (left > 0) again = window.setTimeout(() => { void hello(left - 1); }, 2500); return; }
-      meetShown(); setTalk('hello');
-    };
-    // a link that leads somewhere (a push, an invitation) is not interrupted
-    const t = DEEP ? 0 : window.setTimeout(() => { void hello(); }, 900);
-    const back = () => { if (!document.hidden && meetAgo() > 30 * 60_000) void hello(); };
-    document.addEventListener('visibilitychange', back);
-    return () => { clearTimeout(t); clearTimeout(again); document.removeEventListener('visibilitychange', back); };
+    if (!isCloud || !authMe()) return;
+    const see = () => { if (!document.hidden) void askMeet().then((w) => { if (w !== null) setWho(w); }); };
+    const t = window.setTimeout(see, 900);
+    document.addEventListener('visibilitychange', see);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', see); };
   }, []);
   // A sister's days without prayer look like ordinary days to the circle: a dhikr at a prayer time counts (sisters.ts).
   useSisSync(state);
@@ -740,7 +728,7 @@ export function App() {
         </button>
       )}
 
-      {!aiOpen && !talk && <AssistantFab state={state} newbie={newbie} facts={{ placeGuess: placeGuess(state), nick: isCloud ? (cachedProfile() ?? undefined)?.nick : undefined }} onGo={go} onOpen={(q) => { if (!q && meetWho() && !getUnread()) { callHer(); return; } setAiAsk(q ?? ''); setAiOpen(true); }} />}
+      {!aiOpen && !talk && <AssistantFab state={state} newbie={newbie} facts={{ placeGuess: placeGuess(state), nick: isCloud ? (cachedProfile() ?? undefined)?.nick : undefined }} onGo={go} onOpen={(q) => { setAiAsk(q ?? ''); setAiOpen(true); }} />}
 
       {railOn && <DeskRail state={state} times={times} now={now} place={place.place} nextUp={nextUp} onStart={() => (nextUp ? toToday() : setSheet({ anchor: current }))} onAsk={() => { setAiAsk(''); setAiOpen(true); }} />}
 
@@ -787,6 +775,7 @@ export function App() {
       <PlaceWatch state={state} update={update} today={today} onSafar={(p) => { setSafarAt(p); setSafar(true); }} />
       {cpay && <CryptoSubLink id={cpay} onClose={() => setCpay('')} />}
       {aiOpen && <Assistant talking={Boolean(talk)} onVoice={talk ? undefined : callHer} state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
+      {who && !talk && (onb === 'done' || onb === 'skip') && <Ears dot={!aiOpen} onCall={setTalk} />}
       {talk && <LiveTalk state={state} start={talk} apply={(st) => update(() => st)} context={(st) => buildContext(st, today, new Date(), times, circle)} about={() => liveAbout(state, times)} onGo={voiceGo} onChat={() => { setAiAsk(''); setAiOpen(true); }} onEnd={() => setTalk('')} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
