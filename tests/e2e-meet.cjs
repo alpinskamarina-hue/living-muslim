@@ -42,9 +42,10 @@ async function phone(br, { who, signed = true, owner = false, mic = true, url = 
     await wait(500); return j({ text: 'Салам, что у меня сегодня?' });
   });
   await ctx.addInitScript(([tok, sg, ow, m, au]) => {
-    // the browser's own choice about sound without a touch changes from run to run: here it is fixed
+    // Playwright's own calls count as a touch for the browser, so «no sound before a touch» is played here by hand
+    let touched = false; addEventListener('pointerdown', () => { touched = true; }, true);
     const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function () { return au || navigator.userActivation.hasBeenActive ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); };
+    HTMLMediaElement.prototype.play = function () { return au || touched ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); };
     localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
     localStorage.setItem('lm.onb', 'done');
     if (sg) localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: 4e12, user: { id: 'u1', email: 'a@test.dev' } }));
