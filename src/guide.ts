@@ -5,7 +5,7 @@ import { _t } from './i18n';
 /** `in`: the tab inside, [app, tab] (src/askedTab.ts, the names are in src/voiceSections.ts). */
 export type GoTo = { in?: [string, string] } & (
   | { tab: 'today' | 'practice' | 'services' | 'circle' | 'progress' | 'profile' }
-  | { practice: 'quran' | 'tasbih' | 'focus' | 'books' | 'videos' | 'langs' | 'health' | 'workout' | 'food' | 'sadaqa' | 'umrah' | 'azkar' | 'tests' | 'mentor' | 'basket' | 'dua' | 'sunnah' | 'meaning' | 'prayer' | 'test-umrah' | 'test-salah'; /** a part of it: 'ar' of the languages, 'zakat', the number of a surah */ ref?: string }
+  | { practice: 'quran' | 'tasbih' | 'focus' | 'books' | 'videos' | 'langs' | 'health' | 'workout' | 'food' | 'sadaqa' | 'umrah' | 'azkar' | 'tests' | 'mentor' | 'basket' | 'dua' | 'sunnah' | 'games' | 'meaning' | 'prayer' | 'test-umrah' | 'test-salah'; /** a part of it: 'ar' of the languages, 'zakat', the number of a surah */ ref?: string }
   | { profile: 'prayer' | 'remind' | 'habits' | 'garden' | 'account' | 'words' | 'data' | 'pro' | 'nikah' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'seek' | 'seekers' | 'sisters' | 'cycle' | 'me' | 'privacy' | 'adhan' | 'refs' | 'days' | 'admin' | 'settings' | 'look' | 'lang' | 'guide' | 'help' | 'support' | 'founders' }
   | { open: 'halal' | 'khutba' | 'qibla' | 'mosques' | 'quit' }
   | { add: true }

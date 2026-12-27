@@ -332,6 +332,16 @@ function BlogRef({ m }: { m: Msg }) {
   );
 }
 /** A post or a news item sent into the chat. */
+/** «Детские игры»: the owner opened them for this person (supabase/kids-games.sql). */
+function GameRef() {
+  return (
+    <button type="button" className="cc-sira cc-game" onClick={(e) => { e.stopPropagation(); location.href = '/app/?go=games'; }}>
+      <img src="/games-data/city.jpg" alt="" width={900} height={643} />
+      <b>{_t("Город света")}</b><em>{_t("Открыть игру")}</em>
+    </button>
+  );
+}
+
 function PostRef({ m }: { m: Msg }) {
   return (
     <button type="button" className="cc-upost" onClick={(e) => { e.stopPropagation(); openPostParam(m.ref!.u!); }}>
@@ -1006,6 +1016,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : m.ref?.t === 'loc' ? <LocCard m={m} mine={mine} live={loc.data?.live ?? []} onMap={() => { setLiveMap(true); loc.reload(); }} />
                   : m.ref?.t === 'upost' && m.ref.u ? <><PostRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.ref?.t === 'story' && m.ref.u ? <><StoryRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
+                  : m.ref?.t === 'game' ? <><GameRef /><TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} /></>
                   : m.ref?.t === 'sira' ? <><SiraRef /><TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} /></>
                   : m.ref?.t === 'blog' && m.ref.u ? <><BlogRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
