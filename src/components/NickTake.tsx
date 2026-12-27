@@ -55,7 +55,7 @@ export function NickPicker({ state, src, onTaken, onLater, later, act, before }:
         <em className={st} role="status">{st === 'ok' ? `✓ ${_t("свободен")}` : st === 'taken' ? _t("занят") : st === 'bad' ? _t("латиница, от 3 знаков") : st === 'wait' ? _t("проверяю…") : ''}</em>
       </label>
       {ideas && ideas.length > 0 && <div className="nkt-ideas">{ideas.map((x) => <button key={x} type="button" aria-pressed={x === n} onClick={() => set(x)}>@{x}</button>)}</div>}
-      <p className="nkt-all">{she && !cachedProfile()?.sisters_only ? _t("По нику тебя сразу смогут найти все. Оставить только сестёр можно потом в Профиле.") : she ? _t("По нику тебя находят только сёстры, как ты выбрала в Профиле.") : _t("По нику тебя сразу смогут найти. Скрыть себя можно потом в Профиле.")}</p>
+      <p className="nkt-all">{she ? _t("По нику тебя сразу смогут найти все. Оставить только сестёр можно потом в Профиле.") : _t("По нику тебя сразу смогут найти. Скрыть себя можно потом в Профиле.")}</p>
       {msg && <p className="nkt-msg" role="alert">{msg}</p>}
       <button type="button" className="pri-btn big-btn" disabled={busy || !nickOk(n) || st === 'taken' || st === 'bad' || st === 'wait'} onClick={take}>{busy ? _t("Сохраняю…") : nickOk(n) ? (act ? act(n) : _t("Взять @{0}", n)) : _t("Взять ник")}</button>
       <button type="button" className="link-btn nkt-later" onClick={onLater}>{later}</button>
