@@ -253,6 +253,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
   const note = (id: string) => {
     const m = META[id];
     if (m?.kind !== 'premium') return null;
+    if (m.paid) return <em className="svs-tr">{_t("По подписке")}</em>;
     if (!pm) return <em className="svs-tr svs-fr"><span>{FREE_NOW()}</span></em>;
     if (m.own) return <em className="svs-tr">{_t("Umrah Pass, как и раньше")}</em>;
     if (owned(id)) return <em className="svs-tr">{_t("Куплено")}</em>;
@@ -318,6 +319,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const prem = m?.kind === 'premium';
     const l = trialLeft(id);
     const status = !prem ? _t("Бесплатно навсегда")
+      : m.paid ? _tj("Мечеть бесплатно, все игры {0}", priceLabel(m.price))
       : !pm ? `${FREE_NOW()}. ${PAID_LATER()}`
       : m.own ? _tj("Umrah Pass {0} разово, как и раньше", eur(m.price?.once ?? 10))
       : owned(id) ? _t("Куплено")

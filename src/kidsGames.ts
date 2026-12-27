@@ -7,7 +7,8 @@ import { cloudMe, meRpc } from './cloud';
 import { adminCall } from './isAdmin';
 import LIST from './gamesList.json';
 
-export interface GamesMe { ok: boolean; owner?: boolean; keys?: Record<string, string> }
+/** paid / until: the subscription (supabase/kids-games-pay.sql). Without it the keys are only of the free games ('city-free': the mosque). */
+export interface GamesMe { ok: boolean; owner?: boolean; paid?: boolean; until?: string | null; keys?: Record<string, string> }
 export interface GamesHit { uid: string; name: string; nick: string; color: string; avatar: AvatarPick; have: boolean }
 export interface GamesPerson { uid: string; name: string; nick: string | null; color: string; avatar: AvatarPick; sent: string | null; seen: string | null }
 
