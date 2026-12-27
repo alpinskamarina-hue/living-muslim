@@ -174,6 +174,9 @@ export async function chatFileUrl(id: number, down?: (f: number) => void, expect
 export interface ChatCopy { msgs: Msg[]; voice: boolean; owner: string; more: boolean }
 
 /** One circle's chat. Polls every 3 s while open, every 20 s otherwise (dua replies and the badge). */
+/** The chat whose messages are on the screen now: the live voice says «открыла» only after it is there (src/live.ts). */
+export const shown = { code: '' };
+
 export function useChat(code: string | undefined, open: boolean): ChatApi {
   const [ready, setReady] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -200,6 +203,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     if (c) { setVoiceOn(c.voice); setOwner(c.owner); setMore(c.more); }
   }, [code]);
   const me = cloudMe()?.uid ?? '';
+  useEffect(() => { if (!open || !code) return; shown.code = code; return () => { if (shown.code === code) shown.code = ''; }; }, [open, code]);
 
   const [filesOn, setFilesOn] = useState(false);
   const [ai, setAiState] = useState<ChatApi['ai']>({ ready: false, on: true, all: 'owner', mine: {} });

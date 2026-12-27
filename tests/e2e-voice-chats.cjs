@@ -29,7 +29,7 @@ const CHATS = {
   const br = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   try {
     const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU', serviceWorkers: 'block', permissions: ['microphone'] });
-    const sent = [], seen = [], opened = [];
+    const sent = [], seen = [], opened = [], docs = { FAMILY: ['me', 'mam'].map((key) => ({ coll: 'circle', key, data: { d: '2026-12-27' } })) };
     let deny = '';
     await ctx.route(/supabase\.co/, (rt) => {
       const fn = rt.request().url().split('/').pop().split('?')[0], a = rt.request().postDataJSON?.() ?? {};
@@ -39,7 +39,8 @@ const CHATS = {
       if (fn === 'lm_dm_people') return j([{ uid: 'mam', name: 'Мадина', nick: 'madina', color: '', avatar: null, gender: '', photo: '', circle: 'Семья', mode: 'direct' }]);
       if (fn === 'lm_dm_open') { opened.push(a.p_other); return j({ code: 'DMMAD', title: 'Мадина' }); }
       if (fn === 'lm_chat_unread') return j({ DMKAR: 2, DMYUS: 1, FAMILY: 1 });
-      if (fn === 'lm_state') return j({ members: [{ uid: 'me', name: 'Ильгиз' }, { uid: 'mam', name: 'Мадина' }] });
+      if (fn === 'lm_state') { const [uid, name] = { DMKAR: ['kar', 'Карина'], DMYUS: ['yus', 'Юсуф'], DMAL2: ['al2', 'Али Омар'] }[a.p_code] ?? ['mam', 'Мадина']; return j({ owner: 'me', members: [{ uid: 'me', name: 'Ильгиз' }, { uid, name }], docs: docs[a.p_code] ?? [] }); }
+      if (fn === 'lm_write') { docs[a.p_code] = [...(docs[a.p_code] ?? []).filter((d) => d.coll !== a.p_coll || d.key !== 'me'), { coll: a.p_coll, key: 'me', data: a.p_data }]; return j(true); }
       if (fn === 'lm_chat_list') return j({ ...(CHATS[a.p_code] ?? { seen: 0, msgs: [] }), voice: true, owner: 'me' });
       if (fn === 'lm_chat_seen') { seen.push([a.p_code, a.p_id]); return j(true); }
       if (fn === 'lm_chat_send') { if (deny) return j({ message: deny }, 400); sent.push([a.p_code, a.p_body]); return j(msg(99, 'me', a.p_body)); }
@@ -47,8 +48,8 @@ const CHATS = {
     });
     await ctx.route('**/api/transcribe', (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: '{"text":"Купи хлеб по дороге"}' }));
     await ctx.route('**/api/ask', (rt) => { const b = rt.request().postDataJSON() || {}; return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.op === 'meet' && b.act === 'me' ? { who: 'owner' } : {}) }); });
-    let line; const up = [];
-    await ctx.routeWebSocket(/\/api\/live$/, (ws) => { line = ws; ws.onMessage((m) => { if (typeof m === 'string') { const x = JSON.parse(m); up.push(x); if (x.t === 'hi') setTimeout(() => ws.send('{"t":"ready"}'), 50); } }); });
+    let line, lines = 0; const up = [];
+    await ctx.routeWebSocket(/\/api\/live$/, (ws) => { line = ws; lines++; ws.onMessage((m) => { if (typeof m === 'string') { const x = JSON.parse(m); up.push(x); if (x.t === 'hi') setTimeout(() => ws.send('{"t":"ready"}'), 50); } }); });
     await ctx.addInitScript((tok) => {
       localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
       for (const [k, v] of [['lm.onb', 'done'], ['lm.consent', 'no'], ['lm.owner', '1'], ['lm.pall', '1'], ['lm.ears', 'off']]) localStorage.setItem(k, v);
@@ -80,10 +81,24 @@ const CHATS = {
     o = await call('read_chats', { who: 'Али' }); ok(/several fit/.test(o) && /Али Хасан/.test(o) && /Али Омар/.test(o), 'two people with one name: she has to ask');
     o = await call('read_chats', { who: 'Зейнаб' }); ok(/^error: nobody/.test(o), 'nobody with such a name');
 
+    // the very chat he names, on the screen, while the talk goes on
+    const inChat = async (name, words) => { await pg.waitForFunction(([n, w]) => { const t = document.querySelector('main, #root').innerText; return t.includes(n) && t.includes(w) && Boolean(document.querySelector('textarea')); }, [name, words], { timeout: 6000 }).catch(() => { throw new Error(`the chat of ${name} is not on the screen`); }); };
+    await person('Открой чат с Кариной');
+    o = await call('open_chat', { who: 'Кариной' }); ok(/^Open on the screen now: the chat with «Карина»/.test(o), '«чат с Кариной»: she says it is open');
+    await inChat('Карина', 'Во сколько ты будешь дома?'); ok(true, 'and it is: her messages are on the screen');
+    if (process.env.SHOT) await pg.screenshot({ path: path.join(process.env.SHOT, 'voice-open-chat.png') });
+    ok(lines === 1 && await pg.locator('.lt-listen, .lt-think').count() === 1, 'the talk went on over the change of the chat, on the same line');
+    o = await call('open_section', { screen: 'quran' }); o = await call('open_chat', { who: 'Карина' }); ok(/^Open on the screen now/.test(o), 'from another section back into the same chat'); await inChat('Карина', 'Во сколько ты будешь дома?');
+    o = await call('open_chat', { who: 'Семью' }); ok(/the circle «Семья»/.test(o), 'a circle by its name'); await inChat('Семья', 'Кто придёт на ифтар?');
+    o = await call('open_chat', { who: 'Али' }); ok(/several fit/.test(o), 'two of one name: she asks which one');
+    o = await call('open_chat', { who: 'Мадина' }); ok(/nothing was opened: there is no chat/.test(o) && !opened.length, 'no chat with this person yet: she says so and nothing is made');
+    ok(lines === 1, 'still the same talk');
+
     // a message is a draft until he says yes
     await person('Напиши Карине и сразу отправь: буду в восемь');
     o = await call('write_message', { who: 'Карина', text: 'Буду в восемь' });
     ok(/^NOT sent yet/.test(o) && /«Карина» \(@karina\)/.test(o) && /«Буду в восемь»/.test(o), 'the draft names the person and the text');
+    ok(/This chat is open on the screen/.test(o), '«напиши Карине» opens her chat'); await inChat('Карина', 'Во сколько ты будешь дома?');
     o = await call('send_message'); ok(/NOT sent yet/.test(o) && !sent.length, 'without his answer it is not sent, whatever he said before');
     await person('Отправить?'); o = await call('send_message'); ok(/no clear yes/.test(o) && !sent.length, 'her own question from the loudspeaker is not a yes');
     await person('А сколько времени?'); o = await call('send_message'); ok(/no clear yes/.test(o) && !sent.length, 'other words are not a yes');

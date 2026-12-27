@@ -6,7 +6,8 @@ import type { GoTo } from '../guide';
 import { AiFace } from '../aiLook';
 import { aiName } from '../assistant';
 import { _t } from '../i18n';
-import { type Live, type LiveView, live } from '../live';
+import { kept, type Live, type LiveHost, type LiveView, live } from '../live';
+import { soft } from '../cloud';
 import type { Called } from '../ears';
 import { meetWho } from '../meet';
 
@@ -15,7 +16,7 @@ interface Props {
   /** 'tap': by the button in the chat; otherwise she was called by name (src/ears.ts). */
   start: 'tap' | Called;
   apply: (s: AppState) => void; context: (s: AppState) => string; about: () => string;
-  onGo: (t: GoTo) => void; onChat: () => void; onEnd: () => void;
+  onGo: (t: GoTo) => void; /** opens one chat by its code */ onOpenChat: (code: string) => boolean; onChat: () => void; onEnd: () => void;
 }
 const SIZE = 64, POS = 'lm.live.pos', CAP = 'lm.live.cap';
 type Pos = { left: boolean; /** px from the bottom */ b: number };
@@ -36,13 +37,15 @@ export function LiveTalk(props: Props) {
 
   useEffect(() => {
     let gone = false;
-    const l = line.current = live({
+    const host: LiveHost = {
       state: () => p.current.state, apply: (x) => p.current.apply(x), context: (x) => p.current.context(x), about: () => p.current.about(),
-      go: (t) => { setPanel(false); p.current.onGo(t); }, view: setV,
+      go: (t) => { setPanel(false); p.current.onGo(t); }, chat: (c) => { setPanel(false); return p.current.onOpenChat(c); }, view: setV,
       level: (x) => box.current?.style.setProperty('--lv', x.toFixed(2)), end: () => { if (!gone) p.current.onEnd(); },
-    });
-    l.start(props.start === 'tap' ? undefined : props.start);
-    return () => { gone = true; l.stop(); };
+    };
+    const on = kept.l, l = line.current = kept.l = on ?? live(host);
+    if (on) on.host(host); else l.start(props.start === 'tap' ? undefined : props.start);
+    // another chat opens by building the app anew (soft in cloud.ts): the talk goes over to the new one
+    return () => { gone = true; if (soft.moving) return; kept.l = null; l.stop(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The picture can be moved: it stays by the nearer edge, where it was put.
