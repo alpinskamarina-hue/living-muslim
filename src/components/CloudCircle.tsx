@@ -232,7 +232,7 @@ export async function shareInvite(code: string) {
 }
 
 /** Invite link + name change + leaving the circle, shown under the members list. */
-export function CloudInvite({ isOwner }: { isOwner: boolean }) {
+export function CloudInvite({ isOwner, leave = true }: { isOwner: boolean; leave?: boolean }) {
   const me = cloudMe();
   const [editing, setEditing] = useState(false);
   const [name, setN] = useState(me?.name ?? '');
@@ -253,7 +253,7 @@ export function CloudInvite({ isOwner }: { isOwner: boolean }) {
           <button type="button" className="pri-btn" disabled={name.trim().length < 2} onClick={async () => { try { await setName(name.trim()); location.reload(); } catch { /* keep editing */ } }}>{_t("Сохранить")}</button>
         </div>
       )}
-      <button type="button" className="link-btn" onClick={async () => { if (confirm(_t("Покинуть этот круг? Твой итог исчезнет у друзей."))) { await leaveCircle(); location.reload(); } }}>{_t("Покинуть круг")}</button>
+      {leave && <button type="button" className="link-btn" onClick={async () => { if (confirm(_t("Покинуть этот круг? Твой итог исчезнет у друзей."))) { await leaveCircle(); location.reload(); } }}>{_t("Покинуть круг")}</button>}
     </div>
   );
 }
