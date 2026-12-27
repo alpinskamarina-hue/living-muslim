@@ -47,6 +47,13 @@ export default async function handler(req, res) {
     wav.writeUInt32LE(16000, 24); wav.writeUInt32LE(32000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
     try { await toText(wav, 'audio/wav'); return res.status(200).json({ ok: true }); } catch (e) { return res.status(200).json({ ok: false, error: String(e?.message || e).slice(0, 300) }); }
   }
+  if (req.method === 'GET' && req.query?.bench && process.env.VERCEL_ENV === 'preview') { // TEMP
+    const { speakWith } = await import('./_meet.js');
+    const txt = 'Ас-саляму алейкум! Это Хадиджа. Я тебя слушаю. Сегодня ты уже отметил два намаза, до Асра час.';
+    const L = [['google/gemini-3.8-flash-tts','Kore'],['google/gemini-3.8-flash-lite-tts','Kore'],['openai/tts-1','nova'],['elevenlabs/eleven-flash-v2.5','EXAVITQu4vr4xnSDxMaL'],['elevenlabs/eleven-v4-turbo','EXAVITQu4vr4xnSDxMaL'],['elevenlabs/eleven-v3-conversational','EXAVITQu4vr4xnSDxMaL']];
+    const out = await Promise.all(L.map(async ([model, v]) => { const t0 = Date.now(); try { const a = await speakWith({ model, k: v }, 'k', txt); const ms = Date.now() - t0; const t1 = Date.now(); const heard = await toText(a.bytes, a.mime).catch((e) => String(e.message)); return { model, ms, bytes: a.bytes.length, mime: a.mime, heard, sttMs: Date.now() - t1 }; } catch (e) { return { model, ms: Date.now() - t0, err: String(e?.message || e).slice(0, 200) }; } }));
+    return res.status(200).json(out);
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const secret = process.env.PUSH_SECRET;
   if (!secret) return res.status(503).json({ error: 'nokey' });
