@@ -28,6 +28,8 @@ export interface Msg {
   id: number; uid: string; kind: MsgKind; body: string; ref: MsgRef | null;
   sec: number | null; bars: number[] | null; reacts: Record<string, string>;
   deleted: boolean; at: string; voice: boolean; file?: MsgFile | null; pending?: boolean; failed?: boolean;
+  /** How many times it was passed on in a row (chat-forward.sql). */
+  fwd?: number;
 }
 export interface ListRes { msgs: Msg[]; seen: number; voice: boolean; owner: string }
 

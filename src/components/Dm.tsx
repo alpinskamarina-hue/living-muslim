@@ -1,4 +1,5 @@
 // «Личные» in Circles: the tab, «✎ Написать», the chat header menu, report, «Кто может мне писать» (src/dm.ts, supabase/dm.sql).
+import { FwdHideBox } from './Forward';
 import { NickLine } from './NickTake';
 import { NickHits, useNickHits } from './NickHits';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -245,6 +246,7 @@ export function DmSettingsPage() {
           {s.sisters_only && <small className="dm-sub">{_t("Сейчас включено «только сёстры» в «Аккаунт и приватность», поэтому братья не пишут совсем.")}</small>}
         </div>
       )}
+      <FwdHideBox sister={sister} />
       <div className="dm-grp">
         <label className="dm-tg"><span>{_t("Показывать «прочитано» ✓✓")}<small>{_t("Если выключить, ты тоже не увидишь, прочитали ли тебя.")}</small></span>
           <input type="checkbox" role="switch" checked={s.ticks} onChange={(e) => set({ ticks: e.target.checked })} /></label>
