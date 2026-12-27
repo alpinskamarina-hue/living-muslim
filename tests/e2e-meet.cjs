@@ -74,10 +74,8 @@ async function phone(br, { who, signed = true, owner = false, mic = true, url = 
 const cap = (p) => p.pg.textContent('.lt-cap').catch(() => '');
 async function talk(br) {
   const p = await phone(br, { who: 'owner', owner: true }), { pg } = p;
-  await pg.waitForSelector('.ears-ask'); await p.shot('1-offer');
-  ok(/Хадиджа/.test(await pg.textContent('.ears-ask')) && !p.line.n && !(await pg.$('.lt')) && await pg.evaluate(() => window.mics === 0), 'she asks for leave once, the microphone is off');
-  await pg.click('.ears-ask .go'); await pg.waitForSelector('.ears-dot', { state: 'attached' }); await wait(700); await p.shot('1-waits');
-  ok(!(await pg.$('.ears-ask')) && await pg.evaluate(() => window.mics === 1), 'the microphone waits for the name');
+  await pg.waitForSelector('.ears-dot', { state: 'attached' }); await wait(700); await p.shot('1-waits');
+  ok(!(await pg.$('.ears-ask')) && await pg.evaluate(() => window.mics === 1) && !p.line.n && !(await pg.$('.lt')), 'for the owner the microphone waits for the name at once, she is silent');
   const names = () => p.log.filter((b) => b.act === 'name');
   await wait(1500); ok(!names().length, 'silence is not sent anywhere');
   await pg.evaluate(() => window.speak(700)); await p.until(() => names().length === 1, 'a piece of speech is checked');
@@ -133,7 +131,7 @@ async function talk(br) {
 }
 async function karina(br) {
   const p = await phone(br, { who: 'member' });
-  await p.pg.waitForSelector('.ears-ask'); ok(/Марьям/.test(await p.pg.textContent('.ears-ask')), 'Карина calls Марьям');
+  await p.pg.waitForSelector('.ears-ask'); await p.shot('1-offer'); ok(/Марьям/.test(await p.pg.textContent('.ears-ask')) && await p.pg.evaluate(() => window.mics === 0), 'Карина is asked for leave once, the microphone is off');
   await p.pg.click('text=Не нужно'); await p.pg.reload(); await wait(3500);
   ok(!(await p.pg.$('.lt, .ears-ask')) && !p.line.n && await p.pg.evaluate(() => window.mics === 0), 'refused: never asked again, no microphone');
   await p.chat(); await p.until(() => p.line.n === 1, 'the button in the chat still starts the talk');
@@ -154,12 +152,13 @@ async function karina(br) {
 }
 async function noMic(br) {
   const p = await phone(br, { who: 'owner', owner: true, mic: false, size: [320, 568] });
-  await p.pg.waitForSelector('.ears-ask'); await p.shot('11-small'); await p.pg.click('.ears-ask .go'); await wait(500); ok(!(await p.pg.$('.ears-dot')), 'no microphone: no dot'); await p.chat(); await p.until(async () => /микрофон/.test(await cap(p)), 'no microphone: says how to allow it'); await p.shot('12-nomic');
+  await p.until(async () => /Коснись экрана/.test(await p.pg.textContent('.ears-ask').catch(() => '')), 'the phone wants a touch first: says so');
+  await p.pg.mouse.click(160, 60); await p.until(async () => /не слышу/.test(await p.pg.textContent('.ears-ask').catch(() => '')) && !(await p.pg.$('.ears-dot')), 'no microphone: says so, no dot'); await p.shot('11-small'); await p.pg.click('.ears-ask .go'); await p.chat(); await p.until(async () => /микрофон/.test(await cap(p)), 'no microphone: says how to allow it'); await p.shot('12-nomic');
 }
 async function oldUser(br) {
   const p = await phone(br, { who: 'owner', owner: true, old: true, size: [1500, 800] });
-  await p.pg.waitForSelector('.ears-ask'); await p.shot('13-desk'); await p.pg.click('.ears-ask .go'); await p.pg.waitForSelector('.ears-dot', { state: 'attached' });
-  ok(await p.pg.evaluate(() => getComputedStyle(document.querySelector('.nav-ask'), '::after').width === '14px'), 'an old user on a wide screen: asked too, the dot is on the button at the side'); await p.shot('14-desk-dot');
+  await p.pg.waitForSelector('.ears-dot', { state: 'attached' });
+  ok(await p.pg.evaluate(() => getComputedStyle(document.querySelector('.nav-ask'), '::after').width === '14px'), 'an old user on a wide screen: she waits too, the dot is on the button at the side'); await p.shot('14-desk-dot');
   p.name.is = true; await wait(1200); await p.pg.evaluate(() => window.speak(900)); await p.until(() => p.line.n === 1, 'and she comes by her name');
 }
 async function others(br) {
