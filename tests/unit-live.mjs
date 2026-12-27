@@ -1,0 +1,55 @@
+// The line of the live talk (api/live.js, api/_live.js) between a fake phone and a fake voice model.
+// Run: node --experimental-test-module-mocks tests/unit-live.mjs
+import { mock } from 'node:test';
+import WebSocket, { WebSocketServer } from 'ws';
+const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } console.log('✓', m); };
+const until = async (f, m) => { const t = Date.now(); while (!f()) { if (Date.now() - t > 4000) ok(false, m); await new Promise((r) => setTimeout(r, 15)); } ok(true, m); };
+
+const model = new WebSocketServer({ port: 0 }), got = []; let up = null, auth = '';
+model.on('connection', (ws, req) => { up = ws; auth = req.headers.authorization; ws.on('message', (d) => { const e = JSON.parse(d); got.push(e); if (e.type === 'session-update') ws.send('{"type":"session-updated"}'); }); });
+let who = 'owner', left = true;
+const at = (p) => new URL(`../api/${p}`, import.meta.url).href;
+mock.module('ai', { namedExports: { gateway: { experimental_realtime: () => ({ getServerWebSocketConfig: async () => ({ url: `ws://localhost:${model.address().port}`, headers: { Authorization: 'Bearer k' } }) }) } } });
+mock.module(at('_who_can.js'), { namedExports: { whoCan: async () => who } });
+mock.module(at('_rl.js'), { namedExports: { take: async () => left } });
+globalThis.fetch = async (_u, o) => ({ ok: o.headers.Authorization === 'Bearer good', json: async () => ({ id: 'u1' }) });
+
+const { default: server } = await import(at('live.js'));
+await new Promise((r) => server.listen(0, r));
+const host = `localhost:${server.address().port}`;
+const phone = (hi, origin = `http://${host}`) => {
+  const ws = new WebSocket(`ws://${host}/api/live`, { origin }), p = { ws, msgs: [], bytes: 0, closed: false, send: (o) => ws.send(JSON.stringify(o)) };
+  ws.on('message', (d, bin) => { if (bin) p.bytes += d.length; else p.msgs.push(JSON.parse(d)); });
+  ws.on('close', () => { p.closed = true; });
+  ws.on('open', () => { if (hi) { p.send(hi); ws.send(Buffer.alloc(2400)); } });
+  return p;
+};
+const bye = async (p, why, m) => { await until(() => p.closed && p.msgs.some((x) => x.t === 'bye' && x.why === why), m); };
+const hi = { t: 'hi', token: 'good', lang: 'ru', about: 'Name of the person: Тест.', greet: true };
+
+await bye(phone(hi, 'https://evil.example'), 'origin', 'a page of another site is refused');
+await bye(phone({ ...hi, token: 'bad' }), 'closed', 'without an account it is closed');
+who = ''; await bye(phone(hi), 'closed', 'for everybody else it is closed');
+who = 'owner'; left = false; await bye(phone(hi), 'limit', 'the daily limit'); left = true;
+ok(!got.length, 'none of them reached the voice model');
+
+const p = phone(hi);
+await until(() => p.msgs.some((x) => x.t === 'ready'), 'the owner is on the line');
+const s = got[0].config;
+ok(auth === 'Bearer k' && /You are Хадиджа/.test(s.instructions) && /Тест/.test(s.instructions) && s.voice === 'EXAVITQu4vr4xnSDxMaL' && s.tools.length === 3, 'the model gets the voice, the name and the tools');
+await until(() => got.some((e) => e.type === 'input-audio-append' && Buffer.from(e.audio, 'base64').length === 2400), 'words said while joining are not lost');
+ok(got.some((e) => e.type === 'conversation-item-create' && /Greet them/.test(e.item.text)) && got.some((e) => e.type === 'response-create'), 'she is asked to greet');
+const down = (e) => up.send(JSON.stringify(e));
+down({ type: 'audio-delta', delta: Buffer.alloc(4800).toString('base64') }); down({ type: 'audio-transcript-delta', delta: 'Салам', itemId: 'i' }); down({ type: 'speech-started' }); down({ type: 'custom', rawType: 'output_audio_buffer.cleared' });
+await until(() => p.bytes === 4800 && ['her', 'you', 'hush'].every((t) => p.msgs.some((x) => x.t === t)), 'her voice, her words and an interruption reach the phone');
+const n = got.filter((e) => e.type === 'response-create').length;
+down({ type: 'function-call-arguments-done', callId: 'c1', name: 'open_section', arguments: '{"screen":"quran"}' });
+await until(() => p.msgs.some((x) => x.t === 'do' && x.name === 'open_section'), 'the phone is asked to open a section');
+p.send({ t: 'did', id: 'other', out: 'x' }); p.send({ t: 'did', id: 'c1', out: 'open' });
+await until(() => got.some((e) => e.item?.type === 'function-call-output' && e.item.callId === 'c1' && e.item.output === 'open') && got.filter((e) => e.type === 'response-create').length === n + 1, 'the answer goes back once');
+p.ws.close(); await until(() => up.readyState >= 2, 'the phone hangs up: the model is let go at once');
+who = 'member'; got.length = 0; const k = phone({ ...hi, greet: false, before: 'Person: да' });
+await until(() => k.msgs.some((x) => x.t === 'ready'), 'the second person is on the line');
+ok(/You are Марьям/.test(got[0].config.instructions) && /do not greet/.test(got[0].config.instructions) && !got.some((e) => e.type === 'response-create'), 'Марьям goes on without a second salam');
+up.close(); await bye(k, 'again', 'the model is gone: the phone is told to join again');
+process.exit(0);
