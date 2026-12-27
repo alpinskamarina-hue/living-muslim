@@ -14,7 +14,7 @@ import { NickHits, useNickHits } from './NickHits';
 import { AsksBox } from './Person';
 import { SeekBoard } from './SeekBoard';
 import { InviteInbox, useInvites } from './Nick';
-import { GoneCards } from './CircleLeave';
+import { GonePage, GoneRow } from './CircleLeave';
 import { useGone } from '../circleLeave';
 import { isJoin, joinText } from '../circleInvite';
 import type { AppState } from '../types';
@@ -184,6 +184,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const wideNow = tab === 'feed' || seekers || common || finding;
   useEffect(() => { onWide?.(wideNow); }, [wideNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useBack(finding, () => setFinding(false), 'lmFind');
+  const [trash, setTrash] = useState(false);
+  useBack(trash, () => setTrash(false), 'lmTrash');
   const [writing, setWriting] = useState(false);
   const [menu, setMenu] = useState(false);
 
@@ -216,6 +218,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   if (detail) return <CallDetail x={detail} chat={byCode.get(detail.code)} me={me} onOpen={onOpen} />;
   if (seekers) return <SeekBoard onBack={() => history.back()} sister={(sex || savedGender()) === 'f'} />;
   if (common) return <CommonCircle today={today} onBack={() => history.back()} onFind={() => { history.back(); setTimeout(() => setFinding(true), 50); }} />;
+  if (trash) return <GonePage onBack={() => history.back()} />;
   if (writing) return <div className="page wa-list"><NewDm onClose={() => setWriting(false)} /></div>;
   if (finding) return (
     <div className="page wa-list cf-find">
@@ -260,7 +263,6 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
       </div>
 
       {tab !== 'calls' && <InviteInbox />}
-      {tab !== 'calls' && <GoneCards />}
       {tab === 'feed' ? (
         <CircleFeed api={feed} blog={blog} postsOn={postsOn} newsOnly={newsOnly} strip={storyStrip} personOn={personOn} openOn={openOn}
           me={me ? names[me] : undefined} sister={(sex || savedGender()) === 'f'}
@@ -322,6 +324,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
         </div>
         <NickHits hits={by.hits} />
         {openOn && !(newcomer && !items.length) && <button type="button" className="cf-findrow" onClick={() => setFinding(true)}>＋ {_t("Найти круг")}</button>}
+        {!s && f === 'all' && <GoneRow onOpen={() => setTrash(true)} />}
         {menu && (
           <div className="cf-menu-bg" onClick={() => setMenu(false)}>
             <div className="cf-menu" role="menu" onClick={(e) => e.stopPropagation()}>

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { callGuard, enterCircle, forgetCircle, kindId } from '../cloud';
 import { deleteIt, goneSeen, hasLeave, leaveIt, restoreIt, useGone, type Mine } from '../circleLeave';
 import { plural } from '../dates';
-import { _t, _tj, LOC } from '../i18n';
+import { _t, LOC } from '../i18n';
 import { Ic } from './LIcon';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
@@ -86,7 +86,7 @@ export function LeaveCircle({ code, title, isOwner, others, old }: { code: strin
         <Ask title={_t("Удалить круг «{0}»?", title)} onClose={close}>
           <Points list={[
             others.length ? _t("Круг исчезнет у всех. Сейчас в нём {0} {1}.", n, plural(n, _t("участник"), _t("участника"), _t("участников"))) : _t("Круг исчезнет из твоего списка."),
-            _t("Вместе с ним пропадут чат, фото, голосовые и общие дела."), _t("7 дней его можно вернуть, потом он стирается навсегда.")]} />
+            _t("Вместе с ним пропадут чат, фото, голосовые и общие дела."), _t("7 дней его можно вернуть: «Чаты», внизу «Удалённые круги». Потом он стирается навсегда.")]} />
           {err && <p className="warn" role="alert">{err}</p>}
           <button type="button" className="pri-btn cleave-bad" disabled={busy} onClick={() => void run(() => deleteIt(code))}>{busy ? _t("Удаляю…") : others.length ? _t("Удалить у всех") : _t("Удалить круг")}</button>
           <button type="button" className="link-btn" disabled={busy} onClick={close}>{_t("Не удалять")}</button>
@@ -96,44 +96,44 @@ export function LeaveCircle({ code, title, isOwner, others, old }: { code: strin
   );
 }
 
-const HID = 'lm.goneHid';
-const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HID) || '[]') as string[]; } catch { return []; } };
-
-/** On top of the list of circles: «Вернуть круг» for the one who deleted it, «Тимур удалил круг» for the members. */
-export function GoneCards() {
+/** At the very bottom of «Чаты» (27.12.2026, Ильгиз: nothing about deleted circles on top): one quiet row, only while there is something in it. */
+export function GoneRow({ onOpen }: { onOpen: () => void }) {
   const { mine, gone } = useGone();
-  const [hid, setHid] = useState(hidden);
+  const n = mine.length + gone.length;
+  if (!n) return null;
+  return <button type="button" className="cgone-row" onClick={onOpen}><Ic e="trash" /><span>{_t("Удалённые круги")}</span><em>{n}</em><i aria-hidden="true">›</i></button>;
+}
+
+/** The page behind that row: «Вернуть» for the one who deleted a circle, «Тимур удалил круг» for its members. */
+export function GonePage({ onBack }: { onBack: () => void }) {
+  const { mine, gone } = useGone();
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
-  if (!mine.length && !gone.length) return null;
-  const hide = (c: string) => { const l = [...hid, c].slice(-50); setHid(l); try { localStorage.setItem(HID, JSON.stringify(l)); } catch { /* */ } };
   const back = async (m: Mine) => {
     setBusy(m.code); setErr('');
     const r = await restoreIt(m.code);
-    if (r) { try { localStorage.setItem(HID, JSON.stringify(hid.filter((x) => x !== m.code))); } catch { /* */ } enterCircle({ code: r.code, title: r.title || _t("Круг"), kind: kindId(r.kind) }); return; }
+    if (r) { enterCircle({ code: r.code, title: r.title || _t("Круг"), kind: kindId(r.kind) }); return; }
     setBusy('');
     setErr(r === null ? _t("Этот круг уже нельзя вернуть.") : _t("Не получилось. Проверь интернет и попробуй ещё раз."));
   };
   return (
-    <div className="cgone">
+    <div className="page wa-list cgone">
+      <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Удалённые круги")}</b></div>
+      {err && <p className="warn" role="alert">{err}</p>}
+      {mine.length > 0 && <p className="cgone-h">{_t("Круг вернётся со всеми сообщениями и участниками. Через 7 дней он стирается навсегда.")}</p>}
+      {mine.map((m) => (
+        <div key={m.code} className="cgone-c cgone-my">
+          <span><b>{m.title || _t("Круг")}</b><small>{_t("можно вернуть до {0}", day(m.until))}</small></span>
+          <button type="button" className="ghost-btn" disabled={Boolean(busy)} onClick={() => void back(m)}>{busy === m.code ? _t("Возвращаю…") : _t("Вернуть")}</button>
+        </div>
+      ))}
       {gone.map((x) => (
-        <div key={x.code} className="cgone-c" role="status">
-          <b>{x.g === 'f' ? _t("{0} удалила круг «{1}»", x.by || _t("Хозяйка"), x.title || _t("Круг")) : _t("{0} удалил круг «{1}»", x.by || _t("Хозяин"), x.title || _t("Круг"))}</b>
-          <p>{_t("Чат и общие дела этого круга больше не открываются.")}</p>
+        <div key={x.code} className="cgone-c">
+          <span><b>{x.g === 'f' ? _t("{0} удалила круг «{1}»", x.by || _t("Хозяйка"), x.title || _t("Круг")) : _t("{0} удалил круг «{1}»", x.by || _t("Хозяин"), x.title || _t("Круг"))}</b><small>{_t("Чат и общие дела этого круга больше не открываются.")}</small></span>
           <button type="button" className="ghost-btn" onClick={() => void goneSeen(x.code)}>{_t("Понятно")}</button>
         </div>
       ))}
-      {mine.map((m) => (hid.includes(m.code) ? (
-        <p key={m.code} className="cgone-s">{_tj("Удалён «{0}»", m.title || _t("Круг"))} · <button type="button" className="link-btn" disabled={busy === m.code} onClick={() => void back(m)}>{_t("вернуть до {0}", day(m.until))}</button></p>
-      ) : (
-        <div key={m.code} className="cgone-c my" role="status">
-          <button type="button" className="cgone-x" aria-label={_t("Скрыть")} onClick={() => hide(m.code)}>×</button>
-          <b>{_t("Круг «{0}» удалён", m.title || _t("Круг"))}</b>
-          <p>{_t("Вернуть со всеми сообщениями можно до {0}.", day(m.until))}</p>
-          <button type="button" className="pri-btn" disabled={busy === m.code} onClick={() => void back(m)}>{busy === m.code ? _t("Возвращаю…") : _t("Вернуть круг")}</button>
-        </div>
-      )))}
-      {err && <p className="warn" role="alert">{err}</p>}
+      {!mine.length && !gone.length && <p className="wa-none">{_t("Здесь пусто.")}</p>}
     </div>
   );
 }

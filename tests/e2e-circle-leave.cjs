@@ -40,6 +40,7 @@ const list = async (pg, q = '') => {
   await pg.goto(`${BASE}/app/${q}`); await pg.locator('nav.nav').waitFor(); await wait(900);
   await pg.locator('nav.nav button').nth(3).click(); await pg.locator('.cf-seg button').nth(1).click(); await wait(900);
 };
+const trash = async (pg) => { await list(pg); await pg.locator('.cgone-row').click(); await see(pg, '.cgone-c'); await wait(300); };
 const info = async (pg, name) => {
   await pg.locator('.wa-row', { hasText: name }).first().click(); await see(pg, '.cc-compose');
   const j = pg.locator('button', { hasText: /^(Присоединиться|Join)$/ }); if (await j.count()) { await j.first().click(); await wait(800); }
@@ -106,19 +107,20 @@ const info = async (pg, name) => {
       const before = JSON.stringify(await L.q('select * from members where code = $1 order by uid', [c2.code])), msgs = await one('select count(*)::int from chat_msgs where code = $1', [c2.code]);
       await list(A); await info(A, 'мечеть'); await see(A, '.cleave-row.bad'); await A.locator('.cleave-row.bad').click(); await wait(500); await shot(A, '7-delete');
       await A.locator('.cleave-ask .pri-btn').click(); await wait(3000);
-      if (!(await A.locator('.cgone-c.my').count())) await list(A);
-      ok(await see(A, '.cgone-c.my'), 'he can bring it back'); await shot(A, '8-gone-owner');
+      await list(A); ok(await see(A, '.cgone-row'), 'a quiet row at the bottom of «Чаты»');
+      ok(await A.evaluate(() => { const r = document.querySelector('.cgone-row').getBoundingClientRect(); return [...document.querySelectorAll('.wa-row')].every((x) => x.getBoundingClientRect().bottom <= r.top); }), 'below all the chats'); await shot(A, '8-chats');
       ok(await A.locator('.wa-row', { hasText: 'мечеть' }).count() === 0, 'and it is not in the list');
       ok(await one('select count(*)::int from chat_msgs where code = $1', [c2.code]) === msgs, 'nothing is erased yet');
       ok(await rpc('lm_join', iu, 'Юнус', c2.code) === false, 'nobody joins it by an old link');
       ok(await rpc('lm_chat_list', om, 'Омар', c2.code) === null, 'and nobody reads it');
-      await list(B); ok(await see(B, '.cgone-c'), 'Омар is told'); ok(/Тимур удалил круг «Братья · мечеть»/.test(await B.locator('.cgone-c').innerText()), 'who and what');
+      await B.goto(`${BASE}/app/`); await B.locator('nav.nav button').nth(3).click(); await B.locator('.cf-seg button').first().click(); await wait(1200); ok(!/удал/i.test(await B.locator('.wa-list').innerText()), 'nothing about it in «Лента»'); await shot(B, '8-feed');
+      await trash(B); ok(await see(B, '.cgone-c'), 'Омар is told'); ok(/Тимур удалил круг «Братья · мечеть»/.test(await B.locator('.cgone-c').innerText()), 'who and what');
       ok(await B.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'fits 320 px'); await shot(B, '9-gone-member');
-      await B.locator('.cgone-c .ghost-btn').click(); await wait(500); await list(B); ok(await B.locator('.cgone-c').count() === 0, '«Понятно» once');
+      await B.locator('.cgone-c .ghost-btn').click(); await wait(500); await list(B); ok(await B.locator('.cgone-row').count() === 0, '«Понятно» once, and the row goes away');
       // ---------- back ----------
       ok(await rpc('lm_circle_restore', om, 'Омар', c2.code) === null, 'only the one who deleted it brings it back');
-      await A.locator('.cgone-x').click(); ok(await see(A, '.cgone-s'), 'the card folds into a line');
-      await A.locator('.cgone-s .link-btn').click(); ok(await see(A, '.cc-compose'), '«Вернуть круг» opens it'); await wait(1200);
+      await trash(A); ok(await see(A, '.cgone-my'), 'he can bring it back'); await shot(A, '9-trash');
+      await A.locator('.cgone-my .ghost-btn').click(); ok(await see(A, '.cc-compose'), '«Вернуть» opens it'); await wait(1200);
       ok(/салам от Омара/.test(await A.locator('.cc-list').innerText()), 'with its messages'); await shot(A, '10-back');
       ok(JSON.stringify(await L.q('select * from members where code = $1 order by uid', [c2.code])) === before, 'the members are exactly as before');
       ok(await one('select count(*)::int from chat_msgs where code = $1', [c2.code]) === msgs, 'no «вступил» lines');
