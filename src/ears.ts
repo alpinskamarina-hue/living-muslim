@@ -15,7 +15,7 @@ export const setEars = (on: boolean) => { try { localStorage.setItem(ON, on ? '1
 /** She was called: the open microphone and everything said since the beginning of the phrase go over to the talk. */
 export interface Called { stream: MediaStream; take: () => ArrayBuffer[]; drop: () => void }
 
-const FRAME = 50, PRE = 6, QUIET = 8, MIN = 5, MAX = 3000 / FRAME, KEEP = 300, A_MINUTE = 12;
+const FRAME = 50, PRE = 10, QUIET = 8, MIN = 5, MAX = 3000 / FRAME, KEEP = 300, A_MINUTE = 40, OVER = 18;
 
 /** Finds pieces of speech in frames of 50 ms: a piece begins with a voice over the noise of the room and ends with a pause or
  *  after three seconds; a longer speech is cut into pieces that overlap, so that a name on the edge is not lost. */
@@ -31,7 +31,7 @@ export function pieces(found: (from: number, to: number) => void) {
       const end = quiet >= QUIET;
       if (end || n - from >= MAX) {
         if (loud >= MIN) found(from, n);
-        if (end) from = -1; else { from = n - 12; loud = 0; }
+        if (end) from = -1; else { from = n - OVER; loud = 0; }
       }
     }
     a = b; b = v;
@@ -68,7 +68,7 @@ export function ears(h: EarsHost, touch0 = false): () => void {
   const ask = async (from: number, to: number) => {
     const now = Date.now(), mine = tap;
     asked = asked.filter((t) => now - t < 60_000);
-    if (asking > 1 || asked.length >= A_MINUTE) return;
+    if (asking > 2 || asked.length >= A_MINUTE) return;
     asked.push(now); asking++; h.at('ask');
     const r = await sayName(wav64(frames.slice(from - first, to - first), 24000));
     asking--;

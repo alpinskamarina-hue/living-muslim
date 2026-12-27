@@ -47,13 +47,23 @@ export async function speakWith(v, who, text) {
 // «Отзывается на имя» (27.12.2026, Ильгиз: «только когда по имени мы её называли, только тогда она голосом начнёт разговаривать»).
 // The phone finds a short piece of speech by itself (src/ears.ts) and asks only one thing: was the name in it. What was said is
 // neither returned nor logged nor kept.
-const NAME_DAY = 1200, MAX_NAME = 200_000; // four seconds of 16-bit sound at 24 kHz
+const NAME_DAY = 4000, MAX_NAME = 200_000; // four seconds of 16-bit sound at 24 kHz
 // No names here on purpose: with a name in the hint the model «hears» it in noise.
 const NAME_HINT = 'Обычный разговор на русском языке.';
-const NAMES = { owner: /(^|[^а-яёa-z])(х[аоя]д[иеы]?д?ж|х[ао]т[иеы]д?ж|х[ао]д[иеы][чшз]|(kh|h)ad[iey]+d?j)/i, member: /(^|[^а-яёa-z])(мар[ьъ]?[яа]м|мар[иь][яа]м|мерь?[яе]м|mar[iy]+a+m)/i };
+const NAMED_HINT = { owner: 'Хадиджа, ты здесь?', member: 'Марьям, ты здесь?' };
+const NAMES = { owner: /(^|[^а-яёa-z])([а-яё]?[аоя]д[иеы]дж|х[аоя]д[иеы]?д?ж|х[ао]т[иеы]д?ж|х[ао]д[иеы][чшз]|(kh|h)ad[iey]+d?j)/i, member: /(^|[^а-яёa-z])(мар[ьъ]?[яа]м|мар[иь][яа]м|мерь?[яе]м|mar[iy]+a+m)/i };
 // «Марьям!» alone is often written down as «Мария.» (measured 27.12.2026); inside a phrase that is another person.
 const ALONE = /^[\s.,!?…«»"]*(мария|мариа|maria)[\s.,!?…«»"]*$/i;
 export const named = (text, who) => Boolean(NAMES[who]?.test(text)) || (who === 'member' && ALONE.test(text));
+
+// What the name turns into when it is said fast or from afar: «Эй, ходи же!», «Ходить же».
+const LIKE = { owner: /(^|[^а-яё])(?!сх)[а-яё]{0,2}[аоя]д[иеы](ть|т)?[\s,]*[джчш]/i, member: /(^|[^а-яё])[а-яё]?[аея]р[ьъ]?[иеяюй]?[аяе]?[мн]?/i };
+/** Two ears at once: one knows nothing of the name, the other expects it. The second alone «hears» the name in noise, so it is
+ *  believed only where the first heard something like it. */
+export async function called(audio, who) {
+  const [free, primed] = await Promise.all([toText(audio, 'audio/wav', NAME_HINT), toText(audio, 'audio/wav', NAMED_HINT[who]).catch(() => '')]);
+  return named(free, who) || (Boolean(LIKE[who]?.test(free)) && named(primed, who));
+}
 
 export async function meet(res, b, token, user) {
   const who = await whoCan('safir', token);
@@ -73,7 +83,7 @@ export async function meet(res, b, token, user) {
     if (audio.length < 8000 || audio.length > MAX_NAME || audio.toString('latin1', 0, 4) !== 'RIFF') return res.status(400).json({ error: 'audio' });
     if (!(await take('meet_name', user.id, NAME_DAY))) return res.status(429).json({ error: 'limit' });
     try {
-      const hit = named(await toText(audio, 'audio/wav', NAME_HINT), who);
+      const hit = await called(audio, who);
       console.log(`[name] ${who} ${hit ? 'yes' : 'no'}`); // never what was said
       return res.status(200).json({ hit });
     } catch { return res.status(502).json({ error: 'busy' }); }

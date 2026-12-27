@@ -3,9 +3,9 @@
 import { build } from 'esbuild';
 import { named } from '../api/_meet.js';
 const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } console.log('✓', m); };
-for (const t of ['Хадиджа!', 'Слушай, хадижа, открой Коран', 'Хатиджа.', 'Khadija', 'Hadija?']) ok(named(t, 'owner') && !named(t, 'member'), `«${t}» calls Хадиджа`);
+for (const t of ['Хадиджа!', 'Слушай, хадижа, открой Коран', 'Хатиджа.', 'Khadija', 'Hadija?', 'Адиджа, ты меня слышишь?', 'Кадиджа, открой Коран.']) ok(named(t, 'owner') && !named(t, 'member'), `«${t}» calls Хадиджа`);
 for (const t of ['Марьям!', 'Мариам, привет', 'Марям.', 'Мария.', 'Maryam']) ok(named(t, 'member') && !named(t, 'owner'), `«${t}» calls Марьям`);
-for (const t of ['', 'Ходит же он каждый день.', 'Ходили мы в магазин', 'Мария пришла домой', 'Марка машины', 'Салам алейкум']) ok(!named(t, 'owner') && !named(t, 'member'), `«${t}» calls nobody`);
+for (const t of ['', 'Ходит же он каждый день.', 'Ходили мы в магазин', 'Она надела новую одежду', 'Подожди, один же', 'Сходи же туда', 'Мария пришла домой', 'Марка машины', 'Салам алейкум']) ok(!named(t, 'owner') && !named(t, 'member'), `«${t}» calls nobody`);
 ok(!named('Хадиджа', ''), 'nobody else has a name to call');
 
 const r = await build({ entryPoints: ['src/ears.ts'], bundle: true, write: false, format: 'esm', external: ['./live', './meet'], plugins: [{ name: 'no', setup(b) { b.onResolve({ filter: /^\.\/(live|meet)$/ }, () => ({ path: 'x', namespace: 'no' })); b.onLoad({ filter: /.*/, namespace: 'no' }, () => ({ contents: 'export const tapMic=0,wakeSound=0,sayName=0,meetWho=0;' })); b.onResolve({ filter: /errlog$/ }, () => ({ path: 'e', namespace: 'er' })); b.onLoad({ filter: /.*/, namespace: 'er' }, () => ({ contents: 'export const logError=0;' })); } }] });
@@ -17,6 +17,6 @@ ok(!hear([[0.002, 400]]).length && !hear([[0.002, 40], [0.3, 2], [0.002, 40]]).l
 p = hear([[0.002, 40], [0.08, 200], [0.002, 40]]);
 ok(p.length >= 3 && p.every(([a, b]) => b - a <= 60) && p.slice(1).every((x, i) => x[0] < p[i][1]), 'a long speech: pieces of three seconds that overlap');
 ok(hear([[0.02, 2400], [0.02, 200]]).filter((x) => x[0] > 2400).length === 0, 'an even noise becomes the silence of this room');
-ok(hear([[0.02, 2400], [0.2, 14], [0.02, 40]]).some((x) => x[0] > 2390), 'and a voice over it is heard');
+ok(hear([[0.02, 2400], [0.2, 14], [0.02, 40]]).some((x) => x[0] > 2385), 'and a voice over it is heard');
 const w = Buffer.from(wav64([new Int16Array(1200).buffer, new Int16Array(1200).buffer], 24000), 'base64');
 ok(w.toString('latin1', 0, 4) === 'RIFF' && w.length === 44 + 4800 && w.readUInt32LE(24) === 24000, 'a piece goes as WAV');
