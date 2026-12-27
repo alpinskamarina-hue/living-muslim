@@ -1,6 +1,7 @@
 // «Личные» in Circles (supabase/dm.sql): the tab, «✎ Написать» from a circle, rules, mute, report, block,
 // a brother's practical request to a sister, settings, and the list on a second phone.
 // Run: local Postgres lmtest with supabase/*.sql incl. profile-path.sql, open-circles.sql and dm.sql, npm run build, then node tests/e2e-dm.cjs
+// 27.12.2026: stops at making a circle (the screen changed long ago) and holds the rules of 22.11; today's rules are in e2e-dm-free.cjs and dm-free.sql.cjs.
 const L = require('./e2e-lib.cjs');
 const { Client } = require('pg');
 const su = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: 'lmtest' });

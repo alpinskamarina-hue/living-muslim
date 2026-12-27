@@ -1,4 +1,5 @@
 -- Living Muslim: «Путь» in a person's profile (prayers, habits, studies, good deeds, goals) and
+-- 27.12.2026: after this file run dm-free.sql again (the newest rules of who may write to whom live there).
 -- message requests with a topic. Run once in Supabase → SQL Editor after intents.sql. Safe to run again.
 --
 -- The phone keeps the real data. It sends a short summary (only good things: on-time share, days in a row,

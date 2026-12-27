@@ -161,7 +161,7 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
             <option value="">{_t("Не указано")}</option><option value="m">{_t("Брат")}</option><option value="f">{_t("Сестра")}</option>
           </select></label>
         {p.gender === 'f' && (
-          <label className="nk-r"><span>{_t("Приглашения только от сестёр")}<small>{_t("Братья не смогут найти тебя и позвать")}</small></span>
+          <label className="nk-r"><span>{_t("Приглашения только от сестёр")}<small>{_t("Братья не смогут найти тебя, позвать и написать")}</small></span>
             <span className="switch"><input type="checkbox" checked={p.sisters_only} onChange={(e) => setPriv({ sisters_only: e.target.checked })} /><span /></span></label>
         )}
         <label className="nk-r"><span>{_t("Показывать фото")}<small>{_t("Только участникам моих кругов")}</small></span>

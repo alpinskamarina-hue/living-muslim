@@ -563,11 +563,11 @@ export async function shrinkPhoto(f: File): Promise<{ blob: Blob; thumb: string;
 }
 
 /** Errors from the chat-of-two guard (supabase/dm.sql). They stay on screen until a message goes through. */
-const DM_ERRS = () => ['dm_first', 'dm_blocked', 'dm_locked'].map(dmErr);
-export function dmCode(m: string): string { const x = /dm_(first|blocked|locked)/.exec(m || ''); return x ? x[0] : ''; }
+const DM_ERRS = () => ['dm_first', 'dm_blocked', 'dm_locked', 'dm_shut'].map(dmErr);
+export function dmCode(m: string): string { const x = /dm_(first|blocked|locked|shut)/.exec(m || ''); return x ? x[0] : ''; }
 export function dmErr(m: string): string {
   const c = dmCode(m);
   return c === 'dm_first' ? _t("Ссылки, фото и файлы можно после первого ответа собеседника.")
     : c === 'dm_blocked' ? _t("Этот чат закрыт: один из вас заблокировал другого.")
-      : c === 'dm_locked' ? _t("Личные сообщения закрыты до проверки жалоб.") : '';
+      : c === 'dm_locked' ? _t("Личные сообщения закрыты до проверки жалоб.") : c === 'dm_shut' ? _t("Сестра принимает сообщения только от сестёр.") : '';
 }

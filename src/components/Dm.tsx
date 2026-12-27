@@ -9,10 +9,10 @@ import { readStateOf } from '../chat';
 import type { CircleRef } from '../cloud';
 import { _t, _tj, LOC } from '../i18n';
 import { openPerson } from '../person';
-import { Ava } from './Nick';
+import { Ava, cachedProfile } from './Nick';
 import { Ticks, shortOf } from './CircleChat';
 import {
-  type Dm, type DmPerson, type DmSettings, srcLine, dmPeople, openDm, dmWhy, dmPref, dmReport, dmSettings, dmSettingsSet, dmBlocked, dmUnblock, loadDms,
+  type Dm, type DmPerson, type DmSettings, srcLine, dmPeople, openDm, dmWhy, dmPref, dmReport, dmSettings, dmSettingsSet, dmBlocked, dmUnblock, loadDms, dmOf,
 } from '../dm';
 import { Arr, CallBtn, CallSettingsBox, callDir, callShort } from './Calls';
 import { useSec } from '../usage';
@@ -55,7 +55,7 @@ export function DmTab({ list, rows, unread, me, circles, onOpen, asks }: {
         {!shown.length && (s ? <p className="wa-none">{_t("Ничего не найдено")}</p> : (
           <div className="dm-empty">
             <b>{_t("Личных чатов пока нет")}</b>
-            <p>{_t("Нажми «✎ Написать» и выбери брата или сестру из своих кругов. Тем, кто в одном круге с тобой, можно писать сразу, остальным уходит просьба с темой.")}</p>
+            <p>{_t("Нажми «✎ Написать» и найди человека по имени или нику. Писать можно сразу, даже если вы не в одном круге.")}</p>
           </div>
         ))}
       </div>
@@ -108,7 +108,7 @@ export function NewDm({ onClose }: { onClose: () => void }) {
         <button type="button" aria-label={_t("Назад")} onClick={() => history.back()}><Ic e="←" /></button>
         <b>{_t("Новое сообщение")}</b>
       </div>
-      <p className="dm-hint">{_t("Брату или сестре из своего круга пишешь сразу. Остальным уходит просьба с темой, и человек сам решает.")}</p>
+      <p className="dm-hint">{_t("Найди человека по нику и пиши сразу: брату или сестре, из своего круга или нет.")}</p>
       <NickLine where="dm" />
       <input className="wa-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("🔍 Имя или ник")} autoFocus />
       {msg && <p className="pp-msg">{msg}</p>}
@@ -213,9 +213,18 @@ function DmReport({ d, onClose }: { d: Dm; onClose: (done: '' | 'yes' | 'block')
 }
 
 /** Above the composer in a chat of two. */
-export function DmNote({ msgs, me }: { msgs: Msg[]; me: string | null }) {
+export function DmNote({ msgs, me, code }: { msgs: Msg[]; me: string | null; code?: string }) {
+  const [shut, setShut] = useState<'' | 'busy' | 'ok' | 'fail'>('');
   const real = msgs.filter((m) => m.kind !== 'event' && !m.deleted);
   const theyWrote = real.some((m) => m.uid !== me);
+  // a sister whom a brother wrote first (27.12.2026: everybody may write): one tap leaves only sisters
+  if (theyWrote && !real.some((m) => m.uid === me) && cachedProfile()?.gender === 'f' && dmOf(code) && dmOf(code)?.gender !== 'f') {
+    if (shut === 'ok') return <p className="oc-chatnote">{_t("Готово: теперь тебе пишут только сёстры. Вернуть можно в Профиле, «Личные сообщения».")}</p>;
+    return (
+      <p className="oc-chatnote">{shut === 'fail' ? _t("Не сохранилось. Проверь интернет.") : _t("Отвечать не обязательно. Писать тебе могут все, у кого есть ник.")}{' '}
+        <button type="button" className="link-btn" disabled={shut === 'busy'} onClick={async () => { setShut('busy'); setShut(await dmSettingsSet({ bro: false }) ? 'ok' : 'fail'); }}>{_t("Оставить только сестёр")}</button></p>
+    );
+  }
   if (!real.length) return <p className="oc-chatnote"><IcT t={_t("🔒 Личный чат: видите только вы двое. Ссылки, фото и файлы можно после первого ответа.")} /></p>;
   if (!theyWrote) return <p className="oc-chatnote">{_t("Ссылки, фото и файлы можно после первого ответа собеседника.")}</p>;
   return null;
@@ -237,21 +246,21 @@ export function DmSettingsPage() {
     <div className="dm-set">
       {s.locked && <p className="note">{_t("Личные сообщения сейчас закрыты: на тебя пожаловались несколько человек. Мы посмотрим и откроем, если всё в порядке.")}</p>}
       <div className="dm-grp">
-        <h4>{sister ? _t("Сёстры из моих кругов") : _t("Братья из моих кругов")}</h4>
+        <h4>{_t("Люди из моих кругов")}</h4>
         <R k="circles" v="direct" l={_t("Пишут сразу")} sub={_t("по умолчанию")} />
         <R k="circles" v="ask" l={_t("Сначала просьба")} />
         <R k="circles" v="none" l={_t("Не пишут")} />
       </div>
       <div className="dm-grp">
         <h4>{_t("Остальные люди")}</h4>
-        <R k="others" v="all" l={_t("Просьба с темой")} sub={_t("ты решаешь, принять ли её")} />
-        <R k="others" v="circles" l={_t("Только люди из моих кругов, просьбой")} />
+        <R k="others" v="all" l={_t("Пишут сразу")} sub={_t("по умолчанию")} />
+        <R k="others" v="circles" l={_t("Только люди из моих кругов")} />
         <R k="others" v="none" l={_t("Никто")} />
       </div>
       <CallSettingsBox />
       {sister && (
         <div className="dm-grp">
-          <label className="dm-tg"><span>{_t("Просьбы по делу от братьев")}<small>{_t("Вопрос, умра, учёба, работа, бизнес. Знакомство для никаха только через «Никах» и вали.")}</small></span>
+          <label className="dm-tg"><span>{_t("Братья могут мне писать")}<small>{_t("Если выключить, новые сообщения придут только от сестёр. Кому ты уже ответила, может писать дальше, пока ты его не заблокируешь.")}</small></span>
             <input type="checkbox" role="switch" checked={s.bro && !s.sisters_only} disabled={s.sisters_only} onChange={(e) => set({ bro: e.target.checked })} /></label>
           {s.sisters_only && <small className="dm-sub">{_t("Сейчас включено «только сёстры» в «Аккаунт и приватность», поэтому братья не пишут совсем.")}</small>}
         </div>
@@ -270,7 +279,7 @@ export function DmSettingsPage() {
             <button type="button" className="link-btn" onClick={async () => { if (await dmUnblock(u.uid)) { setBl(bl.filter((x) => x.uid !== u.uid)); setS({ ...s, blocked: Math.max(0, s.blocked - 1) }); } }}>{_t("Разблокировать")}</button></div>
         ))}
       </div>
-      <p className="dm-sub">{_t("Брат и сестра пишут друг другу только просьбой по делу. Новые люди могут писать в личку через сутки после регистрации, не больше 10 новых чатов в день. Первое сообщение без ссылок и файлов.")}</p>
+      <p className="dm-sub">{_t("Писать друг другу могут все, у кого есть ник. Не больше 10 новых чатов в день. Первое сообщение без ссылок и файлов.")}</p>
       {saved && <p className="dm-sub ok">{_t("Сохранено")}</p>}
     </div>
   );

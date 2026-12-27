@@ -1,4 +1,5 @@
 -- Living Muslim: «Ищут» v2 in the Circle feed (mockup approved 10.12.2026, /mnt/project-files/seekers-v2/mockup.png).
+-- 27.12.2026: after this file run dm-free.sql again (the newest rules of who may write to whom live there).
 -- A request has a side (ищу / могу помочь), a reach (мои круги / мой город / все братья или сёстры), a length,
 -- new topics (жильё, попутчик, совет, помощь), «Подсказать» (a tip to a person), «Нашёл ✓» with thanks to those who helped,
 -- counters «нашли через Living Muslim», and Мухтасиб checks requests that go beyond one's circles.
