@@ -12804,6 +12804,7 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .av-pl { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; border-top: 1px solid var(--line); padding-top: 8px; }
 .av-pl b { font-size: 13.5px; line-height: 1.3; }
 .av-pl span { font-size: 12.5px; color: var(--ink-2); }
+.av-pl .link-btn { font-size: 12.5px; padding: 4px 0; margin: 0; }
 .av-pl a { color: var(--green-2); font-weight: 700; }
 .av-sent h4 { margin: 6px 0 4px; font-size: 13px; }
 .av-own > button { flex: none; width: auto; margin: 0; padding: 8px 12px; }
