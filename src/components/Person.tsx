@@ -22,6 +22,7 @@ import { FirstBadge } from './Rewards';
 import { tierName } from './Founders';
 import { sadaqaReady, supporterOf } from '../sadaqa';
 import { SupporterTag } from './SadaqaPay';
+import { MediaStrip } from './ChatMedia';
 
 const daysSince = (iso: string) => Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 86400000));
 function sinceLine(iso: string) {
@@ -110,6 +111,8 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
   const mine = new Map(myCircles().map((c) => [c.code, c]));
   const shared = p.shared.map((c) => mine.get(c)).filter(Boolean) as ReturnType<typeof myCircles>;
   const chatRef = p.chat ? mine.get(p.chat) ?? { code: p.chat, title: p.name, kind: 'friends' as const } : null;
+  const dmCode = dmc?.chat ?? p.chat; // «Написать» straight away and an accepted request keep the chat's code in different places
+  const dmRef = dmCode ? mine.get(dmCode) ?? { code: dmCode, title: p.name, kind: 'friends' as const } : null;
   const visible = p.intents.filter((i) => i.kind !== 'nikah' || nk || self);
   const sister = p.gender === 'f' && p.can.hi === 'sister';
   // the circles this person can be called into; never a chat of two (24.12: a sister landed in someone else's chat)
@@ -201,6 +204,7 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
           <div className="pp-row"><button type="button" className="link-btn" onClick={() => setAsk(null)}>{_t("Отмена")}</button><button type="button" className="pri-btn" disabled={text.trim().length < 10} onClick={() => send()}>{_t("Отправить")}</button></div>
         </div>
       )}
+      {dmRef && !self && <MediaStrip chat={dmRef} name={p.name} />}
       {(visible.length > 0 || self) && (
         <div className="pp-sec">
           <h4>{_t("Сейчас")}</h4>

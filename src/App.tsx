@@ -95,6 +95,7 @@ import { npOf } from './newpath';
 import { lazyNamed } from './lazy';
 import type { OutGo } from './components/NewPathScreens';
 import { PersonHost } from './components/Person';
+import { ChatMediaHost } from './components/ChatMedia';
 import { SocialHost } from './components/SocialHost';
 import { openPostParam } from './social';
 import { usePersonReady, useAsks } from './person';
@@ -732,6 +733,7 @@ export function App() {
       {isCloud && <RoomHost onChat={(code) => openChatOf.current(code)} />}
       {isCloud && <SocialHost />}
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
+      {personOn && <ChatMediaHost state={state} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
       <RemindHost state={state} times={times} now={now} ready={onb === 'done' || onb === 'skip'} set={setSettings} />
