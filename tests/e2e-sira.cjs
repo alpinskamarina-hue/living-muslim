@@ -1,0 +1,75 @@
+// «Сира» (/sira, 27.12.2026): a guest, a stranger, an invited person, the owner. Who may enter is decided by supabase/sira.sql.
+// Run: a database with tests/e2e-pre.sql, supabase/admin.sql, team.sql, sira.sql (and the keys of public/sira-data, LM_SIRA_KEYS=<file.sql>);
+// npm run build; LM_DIST=$PWD/dist node tests/e2e-sira.cjs
+const L = require('./e2e-lib.cjs'); const fs = require('fs');
+const OUT = process.env.LM_SHOTS || __dirname + '/shots/sira/'; fs.mkdirSync(OUT, { recursive: true });
+const PORT = 5247, BASE = `http://localhost:${PORT}`;
+let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if (!c) fails++; };
+const O = 'owner@test.dev', G = 'mama@test.dev', S = 'stranger@test.dev';
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
+(async () => {
+  await L.db.connect(); const q = L.q;
+  await q('delete from lm_sira_access'); await q('delete from lm_team');
+  await q(`insert into lm_team(email, name, role, joined_at) values ($1, 'Owner', 'super', now())`, [O]);
+  if (process.env.LM_SIRA_KEYS) await L.db.query(fs.readFileSync(process.env.LM_SIRA_KEYS, 'utf8'));
+  // The server itself, past the page.
+  const call = async (email, sql) => {
+    await q('begin'); await q(`set local role ${email ? 'authenticated' : 'anon'}`);
+    await q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(email ? as(email) : { role: 'anon' })]);
+    try { const r = await q(`select ${sql} r`); await q('commit'); return r[0].r; } catch (e) { await q('rollback'); return 'ERR ' + e.message; }
+  };
+  ok(/^ERR permission/.test(await call(null, 'lm_sira_me()')), 'a guest: the server refuses');
+  const no = await call(S, 'lm_sira_me()'); ok(no.ok === false && !no.keys, 'a stranger with an account: no, and no keys');
+  ok(await call(S, `lm_sira_add('${S}', '')`) === 'no' && await call(S, 'lm_sira_list()') === null && await call(S, `lm_sira_remove('${G}')`) === 'no', 'a stranger cannot add himself, see or change the list');
+  for (const t of ['lm_sira_keys', 'lm_sira_access']) for (const w of [S, O, null]) ok(/^ERR permission/.test(await call(w, `(select count(*) from ${t})`)), `${t} is not readable directly (${w || 'guest'})`);
+  ok(await call(O, `lm_sira_add(' MAMA@test.dev ', 'Мама')`) === 'ok' && await call(O, `lm_sira_add('nope', '')`) === 'email', 'the owner adds an email; a typo is refused');
+  const yes = await call(G, 'lm_sira_me()'); ok(yes.ok && !yes.owner && Object.keys(yes.keys).length === 3, 'the invited person gets the keys, not the rights');
+  ok(await call(G, `lm_sira_add('${S}', '')`) === 'no' && await call(G, 'lm_sira_list()') === null, 'the invited person cannot invite others or see the list');
+  ok(await call(O, `lm_sira_remove('${G}')`) === 'ok' && (await call(G, 'lm_sira_me()')).ok === false, 'removed: closed at once');
+
+  const srv = L.server(PORT); srv.prependListener('request', (r) => { if (/^\/sira(\?|$)/.test(r.url)) r.url = '/app/index.html'; });
+  const br = await L.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const page = async (email, size = { width: 390, height: 844 }) => {
+    const p = await L.phone(br, email || 'guest'); await p.setViewportSize(size); p.setDefaultTimeout(15000);
+    if (email) await p.addInitScript(([tok, u]) => { if (window.top === window) localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u })); }, [`h.${b64(as(email))}.s`, { id: L.uidOf(email), email }]);
+    p.got = []; p.on('request', (r) => { if (/sira-data\/.*bin/.test(r.url())) p.got.push(r.url()); });
+    await p.goto(BASE + '/sira'); return p;
+  };
+  const shot = (p, n) => p.screenshot({ path: `${OUT}${n}.png` });
+  try {
+    let p = await page(null); await p.locator('text=Раздел пока закрыт').waitFor(); await shot(p, '1-guest');
+    ok(await p.evaluate(() => document.querySelector('meta[name=robots][content*=noindex]') !== null), 'hidden from search');
+    await p.locator('button', { hasText: 'Войти' }).click(); await p.locator('.em-sheet').waitFor(); await p.waitForTimeout(500); await shot(p, '2-signin');
+    p = await page(S); await p.locator('text=доступ пока не открыт').waitFor(); await shot(p, '3-stranger'); ok(p.got.length === 0, 'a stranger sees «доступ пока не открыт», nothing is downloaded');
+
+    p = await page(O); await p.locator('.sira-guests').waitFor();
+    await p.locator('.sira-guests input').nth(0).fill(G); await p.locator('.sira-guests input').nth(1).fill('Мама'); await p.locator('button', { hasText: 'Открыть доступ' }).click();
+    await p.locator('.sira-guests li').waitFor(); ok(await p.locator('.sira-guests li', { hasText: 'Мама' }).count() === 1, 'the owner adds a person on the page');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'the phone: nothing is wider than the screen'); await p.waitForTimeout(400);
+    await p.screenshot({ path: `${OUT}4-owner.png`, fullPage: true });
+
+    p = await page(G); await p.locator('.sira-hero').waitFor(); ok(await p.locator('.sira-guests').count() === 0, 'the invited person sees the episodes without the list of people');
+    if (process.env.LM_SIRA_KEYS) {
+      for (const n of [18, 19, 20]) {
+        await p.locator('.sira-eps button').nth(n - 18).click();
+        const f = p.frameLocator('.sira-play iframe'); await f.locator('#go').waitFor(); await f.locator('#ld').waitFor({ state: 'detached', timeout: 60000 });
+        if (n === 18) await shot(p, '5-episode');
+        await f.locator('#go').click(); await p.waitForTimeout(2500);
+        const fr = p.frames().find((x) => x.url().startsWith('blob:'));
+        ok(await fr.evaluate(() => document.querySelector('#tm') === null || !/^0:00/.test(document.querySelector('#tm').textContent)) && await fr.evaluate(() => Number(document.querySelector('#sl').value) > 0), `episode ${n} opens and plays`);
+        if (n === 19) { await p.goBack(); ok(await p.locator('.sira-play').count() === 0 && await p.locator('.sira-hero').isVisible(), '«Назад» closes the episode, not the section'); }
+        else if (n === 18) { await p.locator('.sira-x').click(); await p.locator('.sira-play').waitFor({ state: 'detached' }); }
+        else {
+          await fr.evaluate(() => parent.postMessage('sira-end', '*')); await p.locator('text=Серия 20 пройдена').waitFor(); await shot(p, '6-end');
+          await p.locator('button', { hasText: 'К списку серий' }).click(); await p.locator('.sira-eps small', { hasText: 'пройдена' }).waitFor(); ok(true, 'the end of an episode is remembered');
+        }
+      }
+    }
+    p = await page(O, { width: 1360, height: 860 }); await p.locator('.sira-guests li').waitFor(); await p.screenshot({ path: `${OUT}7-desktop.png`, fullPage: true });
+    await p.locator('button', { hasText: 'Закрыть доступ' }).click(); await p.locator('button', { hasText: 'Точно закрыть?' }).click(); await p.locator('text=закрыт.').waitFor();
+    ok((await q('select count(*)::int c from lm_sira_access'))[0].c === 0, 'the owner closes the access on the page');
+  } catch (e) { ok(false, e.message); }
+  const bad = L.errors.filter((e) => !/permission denied/.test(e)); ok(bad.length === 0, 'no errors on the page ' + bad.slice(0, 5).join(' | '));
+  await br.close(); srv.close(); await L.db.end(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
+})();

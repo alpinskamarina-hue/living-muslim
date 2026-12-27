@@ -28,6 +28,20 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
     },
     {
+      "source": "/sira",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/sira-data/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "public, max-age=2592000" }
+      ]
+    },
+    {
       "source": "/hq(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
@@ -50,6 +64,7 @@
     }
   },
   "rewrites": [
+    { "source": "/sira", "destination": "/app/index.html" },
     { "source": "/hq", "destination": "/app/index.html" },
     { "source": "/hq/:path*", "destination": "/app/index.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
