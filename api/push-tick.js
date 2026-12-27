@@ -29,6 +29,7 @@ import { ideasCron } from './_desk.js';
 import { pauseCron, pausedNow, pauseText } from './_pause.js';
 import { linksCron } from './_links.js';
 import { taskPrCron } from './_task_pr.js';
+import { fbLiveCron } from './_fb_live.js';
 import { shipCron } from './_ship.js';
 import { runsSave } from './_runs.js';
 import { daysText, freqOf, quietDays, tipOf } from './_tips.js';
@@ -733,6 +734,8 @@ export default async function handler(req, res) {
   const links = await run('links', () => linksCron(secret, oidc, new Date().getUTCMinutes()));
   // Карточки задач у Claude (09.12): тестовая ссылка готова → «Проверь», выложено → «На сайте ✓» (api/_task_pr.js).
   const prs = await run('prs', () => taskPrCron(secret, new Date().getUTCMinutes()));
+  // «Обращения» (27.12): исправление на сайте → «Починили ✓», помощник сам скажет человеку (api/_fb_live.js).
+  const fblive = await run('fblive', () => fbLiveCron(secret, new Date().getUTCMinutes()));
   // Шаг 7 (20.12): 10 minutes after «Выложить» Хаким checks the site; Monday 07:00 the old pull requests (api/_ship.js).
   const ship = await run('ship', () => shipCron(secret));
   // «Идеи» в Штабе (26.12): за день до срока напоминание Ильгизу и человеку команды (api/_desk.js).
@@ -740,5 +743,5 @@ export default async function handler(req, res) {
 
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
-  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, nkgrow, links, prs, ship, runs });
+  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, nkgrow, links, prs, fblive, ship, runs });
 }
