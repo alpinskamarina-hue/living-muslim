@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-29",
+   "decided": "2026-12-27T05:59:44.454894+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/azan-i-ikamat.md",
+   "slug": "azan-i-ikamat",
+   "status": "approved",
+   "title": "Азан и икамат: что значат слова и что отвечать?"
+  },
+  {
+   "date": "2026-12-29",
+   "decided": "2026-12-27T05:59:44.771256+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/adhan-and-iqamah-meaning.md",
+   "slug": "adhan-and-iqamah-meaning",
+   "status": "approved",
+   "title": "Adhan and Iqamah: What Do the Words Mean?"
+  },
+  {
    "date": "2026-12-28",
    "decided": null,
    "lang": "ru",
@@ -26,7 +48,7 @@
    "date": "2026-12-27",
    "decided": "2026-12-25T18:18:06.448341+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/treker-privychek-musulmanina.md",
    "slug": "treker-privychek-musulmanina",
@@ -37,7 +59,7 @@
    "date": "2026-12-27",
    "decided": "2026-12-25T18:18:06.843138+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/muslim-habit-tracker.md",
    "slug": "muslim-habit-tracker",
@@ -299,17 +321,6 @@
   },
   {
    "date": "2026-12-15",
-   "decided": "2026-12-13T05:48:12.910841+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/chto-narushaet-post.md",
-   "slug": "chto-narushaet-post",
-   "status": "approved",
-   "title": "Что нарушает пост в Рамадан: что можно и что нельзя"
-  },
-  {
-   "date": "2026-12-15",
    "decided": "2026-12-14T06:06:42.787615+00:00",
    "lang": "en",
    "live": true,
@@ -318,39 +329,6 @@
    "slug": "qibla-direction",
    "status": "approved",
    "title": "Qibla Direction: How to Find the Direction of the Kaaba"
-  },
-  {
-   "date": "2026-12-15",
-   "decided": "2026-12-13T05:48:13.234795+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/what-breaks-your-fast.md",
-   "slug": "what-breaks-your-fast",
-   "status": "approved",
-   "title": "What Breaks Your Fast in Ramadan? What Is Allowed and What Is Not"
-  },
-  {
-   "date": "2026-12-14",
-   "decided": "2026-12-13T05:53:24.292641+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kak-derzhat-post-ramadan.md",
-   "slug": "kak-derzhat-post-ramadan",
-   "status": "approved",
-   "title": "Как держать пост в Рамадан: правила и порядок дня для начинающих"
-  },
-  {
-   "date": "2026-12-14",
-   "decided": "2026-12-13T05:53:24.677158+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/ramadan-fasting-rules.md",
-   "slug": "ramadan-fasting-rules",
-   "status": "approved",
-   "title": "Ramadan Fasting Rules: How to Fast in Ramadan as a Beginner"
   },
   {
    "date": "2026-12-13",
@@ -470,6 +448,17 @@
  "voices": [
   {
    "article_en": "",
+   "article_ru": "azan-i-ikamat",
+   "author_words_en": "As-salamu alaykum. As for the adhan and iqamah, you need to go by where you live. If you live in a non-Muslim country, it is preferable, Allahu a'lam, to call the adhan at home, because there is no mosque nearby. First, it is needed for the family: especially a father or the eldest son should set the example. The adhan should sound in the home constantly, because it is like a symbol that Muslims live here. The adhan is one of the main weapons against Shaytan: Shaytan runs away when he hears the adhan. The adhan is a call to salvation, a call to prayer. Perhaps the neighbours, hearing it all the time, will stop to think, reflect and come to the path of truth.\n\nThe iqamah is recited before the prayer, and it must be recited. In the mosque you don't have to do much: the muezzin calls the adhan, and the imam's assistant or the imam himself recites the iqamah. But you should be able to do all of this at home, with your family, on a trip, in different places where you have to take responsibility yourself.\n\nMay the Almighty guide us all. I am not a scholar, and if something is wrong, may Allah forgive me.",
+   "author_words_ru": "Ас-саляму алейкум. Что касается азана и икамата, здесь нужно ориентироваться по месту. Если вы живёте в неисламской стране, желательно, Аллаху алям, читать азан дома, потому что рядом нет мечети. Во-первых, это нужно для семьи: особенно отцу или старшему сыну нужно показывать пример. Азан в доме должен звучать постоянно, потому что он как символ того, что здесь живут мусульмане. Азан — одно из главных оружий против шайтана: шайтан убегает, когда слышит азан. Азан — это призыв к спасению, призыв к молитве. Возможно, соседи, слыша его постоянно, задумаются, поразмышляют и станут на путь истины.\n\nИкамат читают перед молитвой, его обязательно нужно прочитать. В мечети вам особо ничего делать не нужно: азан читает муэдзин, икамат читает помощник имама или сам имам. Но все эти вещи вы должны уметь делать дома, с семьёй, в походе, в разных местах, где вы сами должны брать ответственность на себя.\n\nПусть Всевышний всех наставит. Я не учёный, и если что-то не так, пусть Аллах меня простит.",
+   "id": "a-azan-i-ikamat",
+   "question": "Азан и икамат: что значат слова и что отвечать?",
+   "question_en": "",
+   "tag": "",
+   "voice": true
+  },
+  {
+   "article_en": "",
    "article_ru": "utrennie-i-vechernie-azkary",
    "author_words_en": "The most important thing here is consistency, because the morning and evening adhkar are our protection. If for some reason you are lazy about them, or think they are something extra and unimportant, you are missing out on a lot. Our greatest enemy, Shaytan, does not sleep. He is constantly whispering and trying to knock us off the straight path, may Allah protect us from this.\n\nThe adhkar are our protection, and if you do not have that protection, you expose yourself to temptation and danger. So we need to try to bring them into our lives, morning and evening. In Living Muslim there are many ways to help with this, especially for building habits. In the settings you can add a reminder to arrive in the morning and in the evening. May Allah strengthen you, because safety is the most important thing for a Muslim.",
    "author_words_ru": "Самое важное здесь — постоянство, потому что утренние и вечерние азкары — это наша защита. Если вы по какой-то причине ленитесь или считаете, что это что-то дополнительное и неважное, то вы многое упускаете. Наш самый главный враг, шайтан, не дремлет. Он постоянно нашёптывает и пытается сбить нас с прямого пути, пусть Аллах убережёт от этого.\n\nАзкары — это наша защита, и если у вас её нет, вы подвергаете себя искушению и опасности. Поэтому нужно стараться внедрить их в свою жизнь, утром и вечером. В Living Muslim для этого есть много возможностей, особенно для привычек. В настройках вы можете добавить напоминание, чтобы оно приходило утром и вечером. Пусть Аллах вас укрепит, потому что безопасность — самое главное для мусульманина.",
@@ -546,6 +535,17 @@
    "voice": true
   },
   {
+   "article_en": "first-umrah-checklist",
+   "article_ru": "chek-list-pervoj-umry",
+   "author_words_en": "In 2025 I did my first Umrah. The first Umrah is emotional, and you forget everything: when you find yourself near Al-Haram, it simply takes your breath away. Everyone who has done Umrah feels this. I would say the first Umrah is a test one, may Allah accept it. But the first time is the first time: everyone remembers doing something for the first time and often forgetting everything, even after preparing a lot. The second time is more conscious, and I did it not with a guide but with a brother.\n\nThe most important thing is the intention. Then come the practical things: buy the ihram, prepare yourself, take a bath, put your body in order. And work out the miqats correctly. Often people arrive and keep asking which miqat to enter from; here you really need to look into it. For those who go through an agency, the agency does everything, but the most important thing is still the intention.\n\nWhen you are at the tawaf, InshaAllah, prepare several good duas of the Prophet ﷺ; it is very important to know them. And prepare what you want from Allah, which things in your life you need. Don't forget to write it down; it's fine if you write it in your phone. And my last recommendation: please, don't take selfies and don't show off, it will lead to nothing good.",
+   "author_words_ru": "В 2025 году я сделал свою первую умру. Первая умра эмоциональная, ты всё забываешь: когда оказываешься около Аль-Харама, у тебя просто перебивает дыхание. Все, кто делал умру, это чувствуют. Первая умра, я могу сказать, тестовая, пусть Аллах её примет. Но первый раз есть первый раз: все помнят, как в первый раз делали что-то и часто всё забывали, хотя много готовились. Второй раз уже более осознанный, и я делал его не с гидом, а с братом.\n\nСамое главное — намерение. Потом уже атрибутика: купить ихрам, подготовить тело, искупаться, привести всё в порядок. И правильно рассчитать микаты. Часто люди приезжают, и у них постоянно вопрос, с какого миката заезжать, здесь надо реально всё посмотреть. Те, кто едет через агентство, там агентство всё делает, но самое главное всё равно намерение.\n\nКогда вы, иншаАллах, будете на таwафе, подготовьте несколько хороших дуа Пророка ﷺ, их очень важно знать. И подготовьтесь, что вы хотите от Аллаха, какие жизненные вещи вам необходимы. Не забудьте записать, ничего страшного, если запишете в телефон. И последняя рекомендация: пожалуйста, не делайте селфи и всю эту показуху, ни к чему хорошему это не приведёт.",
+   "id": "q-261217-3un96",
+   "question": "Чек-лист для первой умры: что нужно знать и взять?",
+   "question_en": "First Umrah checklist: what to know and pack?",
+   "tag": "Умра",
+   "voice": true
+  },
+  {
    "article_en": "new-muslim-where-to-start",
    "article_ru": "prinyal-islam-s-chego-nachat",
    "author_words_en": "When you accept Islam, the most important thing is the basics. I took them myself when I accepted Islam. And the first of them is, without question, salah. Without salah nothing will work out. At first it is hard, but you just have to take it and make it a habit. If something is unclear, ask the imam or a brother who has been praying for a long time: how to hold your hands, which surahs to read, and so on. There is already a lot of material on this. By the way, here at Living Muslim we have a section for beginners, and I hope the link will be nearby.\n\nThe most common mistake beginners make is wanting everything at once. It is an emotional impulse, when you want to prove something, especially to your relatives. But take care of yourself. The Almighty says in the Quran that on the Day of Judgment each of us will answer for himself, so let us put ourselves in order.\n\nTo a brother in his first week, I would advise salah first of all. Everything starts with salah. And this is a reminder to myself first: there are people who have been in Islam for 10 to 20 years and still do not properly know how to pray. At least, there are shortcomings. So salah, salah, and salah once again.",
@@ -554,17 +554,6 @@
    "question": "Я принял ислам, с чего начать?",
    "question_en": "I just became Muslim, where do I start?",
    "tag": "Новый мусульманин",
-   "voice": true
-  },
-  {
-   "article_en": "how-to-memorize-a-surah",
-   "article_ru": "kak-vyuchit-suru-naizust",
-   "author_words_en": "How do you memorize a surah quickly? It is up to each person, because Allah created us different: some memorize fast, some slowly. But the principle is this: you just have to take it and do it, there is no other way.\n\nIt is like learning to drive, may Allah forgive me for such a comparison: whether you want to or not, you will learn, because you need to get somewhere. And this is your religion, it is the most important thing. You have to make yourself do it, and if being strict does not work, then gently remind yourself everywhere. For example, hang the surahs you need to learn at the breakfast table. Repeat them in the morning when you wake up, repeat them in the evening, and so on until it becomes automatic, until you have learned the first three or four surahs needed for salah.\n\nWhat gets in the way of learning? Rushing. Everyone knows themselves, their body, their mind, and you just need to come to an agreement with yourself. And with children, do not force them: use games, prizes and so on. Allahu a'lam, I am not that knowledgeable, I am just a simple servant of Allah.",
-   "author_words_ru": "Как быстро выучить суру наизусть? Это дело каждого, потому что Аллах создал нас разными: кто-то запоминает быстро, кто-то медленно. Но принцип такой: нужно просто взять и сделать, по-другому никак.\n\nЭто как с вождением машины, пусть Аллах меня простит за такое сравнение: хочешь не хочешь, научишься, потому что тебе нужно ехать. А это ваша религия, это самое важное. Нужно себя заставить, а если жёстко не получается, то мягко напоминать себе везде. Например, за завтраком повесить суры, которые нужно выучить. Утром, когда проснулись, повторили, вечером повторили, и так до автоматизма, пока не выучите первые три-четыре суры, необходимые для намаза.\n\nЧто мешает выучить? Спешка. Каждый знает себя, свой организм, свой мозг, и нужно просто договориться с самим собой. А с детьми не надо заставлять: через игры, через призы и так далее. Аллаху аʼлям, я не такой знающий, я всего лишь простой раб Аллаха.",
-   "id": "q-261217-mtsdb",
-   "question": "Как быстро выучить суру наизусть?",
-   "question_en": "How to memorize a surah quickly?",
-   "tag": "Коран",
    "voice": true
   },
   {
@@ -579,14 +568,14 @@
    "voice": true
   },
   {
-   "article_en": "first-umrah-checklist",
-   "article_ru": "chek-list-pervoj-umry",
-   "author_words_en": "In 2025 I did my first Umrah. The first Umrah is emotional, and you forget everything: when you find yourself near Al-Haram, it simply takes your breath away. Everyone who has done Umrah feels this. I would say the first Umrah is a test one, may Allah accept it. But the first time is the first time: everyone remembers doing something for the first time and often forgetting everything, even after preparing a lot. The second time is more conscious, and I did it not with a guide but with a brother.\n\nThe most important thing is the intention. Then come the practical things: buy the ihram, prepare yourself, take a bath, put your body in order. And work out the miqats correctly. Often people arrive and keep asking which miqat to enter from; here you really need to look into it. For those who go through an agency, the agency does everything, but the most important thing is still the intention.\n\nWhen you are at the tawaf, InshaAllah, prepare several good duas of the Prophet ﷺ; it is very important to know them. And prepare what you want from Allah, which things in your life you need. Don't forget to write it down; it's fine if you write it in your phone. And my last recommendation: please, don't take selfies and don't show off, it will lead to nothing good.",
-   "author_words_ru": "В 2025 году я сделал свою первую умру. Первая умра эмоциональная, ты всё забываешь: когда оказываешься около Аль-Харама, у тебя просто перебивает дыхание. Все, кто делал умру, это чувствуют. Первая умра, я могу сказать, тестовая, пусть Аллах её примет. Но первый раз есть первый раз: все помнят, как в первый раз делали что-то и часто всё забывали, хотя много готовились. Второй раз уже более осознанный, и я делал его не с гидом, а с братом.\n\nСамое главное — намерение. Потом уже атрибутика: купить ихрам, подготовить тело, искупаться, привести всё в порядок. И правильно рассчитать микаты. Часто люди приезжают, и у них постоянно вопрос, с какого миката заезжать, здесь надо реально всё посмотреть. Те, кто едет через агентство, там агентство всё делает, но самое главное всё равно намерение.\n\nКогда вы, иншаАллах, будете на таwафе, подготовьте несколько хороших дуа Пророка ﷺ, их очень важно знать. И подготовьтесь, что вы хотите от Аллаха, какие жизненные вещи вам необходимы. Не забудьте записать, ничего страшного, если запишете в телефон. И последняя рекомендация: пожалуйста, не делайте селфи и всю эту показуху, ни к чему хорошему это не приведёт.",
-   "id": "q-261217-3un96",
-   "question": "Чек-лист для первой умры: что нужно знать и взять?",
-   "question_en": "First Umrah checklist: what to know and pack?",
-   "tag": "Умра",
+   "article_en": "how-to-memorize-a-surah",
+   "article_ru": "kak-vyuchit-suru-naizust",
+   "author_words_en": "How do you memorize a surah quickly? It is up to each person, because Allah created us different: some memorize fast, some slowly. But the principle is this: you just have to take it and do it, there is no other way.\n\nIt is like learning to drive, may Allah forgive me for such a comparison: whether you want to or not, you will learn, because you need to get somewhere. And this is your religion, it is the most important thing. You have to make yourself do it, and if being strict does not work, then gently remind yourself everywhere. For example, hang the surahs you need to learn at the breakfast table. Repeat them in the morning when you wake up, repeat them in the evening, and so on until it becomes automatic, until you have learned the first three or four surahs needed for salah.\n\nWhat gets in the way of learning? Rushing. Everyone knows themselves, their body, their mind, and you just need to come to an agreement with yourself. And with children, do not force them: use games, prizes and so on. Allahu a'lam, I am not that knowledgeable, I am just a simple servant of Allah.",
+   "author_words_ru": "Как быстро выучить суру наизусть? Это дело каждого, потому что Аллах создал нас разными: кто-то запоминает быстро, кто-то медленно. Но принцип такой: нужно просто взять и сделать, по-другому никак.\n\nЭто как с вождением машины, пусть Аллах меня простит за такое сравнение: хочешь не хочешь, научишься, потому что тебе нужно ехать. А это ваша религия, это самое важное. Нужно себя заставить, а если жёстко не получается, то мягко напоминать себе везде. Например, за завтраком повесить суры, которые нужно выучить. Утром, когда проснулись, повторили, вечером повторили, и так до автоматизма, пока не выучите первые три-четыре суры, необходимые для намаза.\n\nЧто мешает выучить? Спешка. Каждый знает себя, свой организм, свой мозг, и нужно просто договориться с самим собой. А с детьми не надо заставлять: через игры, через призы и так далее. Аллаху аʼлям, я не такой знающий, я всего лишь простой раб Аллаха.",
+   "id": "q-261217-mtsdb",
+   "question": "Как быстро выучить суру наизусть?",
+   "question_en": "How to memorize a surah quickly?",
+   "tag": "Коран",
    "voice": true
   }
  ]
