@@ -241,21 +241,6 @@ export function DaysPage({ onGo }: { onGo: (t: GoTo) => void }) {
 }
 const svcName = (id: string) => ({ arabic: _t("Арабский"), english: _t("Английский"), food: _t("Питание"), workout: _t("Тренировки"), books: _t("Книги с ИИ"), nikah: _t("Никах") } as Record<string, string>)[id] ?? id;
 
-/** The row in Профиль, near the top. */
-export function DaysRow({ onOpen }: { onOpen: () => void }) {
-  const { on, days } = useDays();
-  useMe();
-  if (!on) return null;
-  const left = days?.hours ?? 0, more = REWARD_STEPS.filter((s) => !doneSteps().has(s.k)).length;
-  return (
-    <button type="button" className="rwd-strip rwd-row" onClick={onOpen}>
-      <Coin n={left} size="xs" />
-      <span><b>{_t("Мои часы")}</b><small>{left ? (more ? _t("{0} в запасе, ещё {1}", hoursN(left), stepsN(more)) : _t("{0} в запасе", hoursN(left))) : _t("1 шаг = {0} любого платного сервиса", hoursN(STEP_H))}</small></span>
-      <i aria-hidden="true">›</i>
-    </button>
-  );
-}
-
 /** «Сервисы» → «Премиум». */
 export function DaysStrip({ onOpen }: { onOpen?: () => void }) {
   const { on, days } = useDays();

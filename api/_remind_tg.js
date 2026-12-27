@@ -176,7 +176,7 @@ export async function remindHook(secret, u, { events, now = Date.now() }) {
   if (link) {
     const r = await hook('link', chat, { p_id: link[1] });
     const en0 = /^en/.test(msg.from?.language_code || '');
-    if (!r || r.r === 'taken') { await say(chat, en0 ? 'This link is already used. Open the app: Profile → Settings → Reminders → Telegram.' : 'Эта ссылка уже использована. Открой в приложении: Профиль → Настройки → Напоминания → Telegram.'); return 'rm taken'; }
+    if (!r || r.r === 'taken') { await say(chat, en0 ? 'This link is already used. Open the app: Profile → Settings → Notifications → Telegram.' : 'Эта ссылка уже использована. Открой в приложении: Профиль → Настройки → Уведомления → Telegram.'); return 'rm taken'; }
     const p = r.prefs, en = p.lang ? p.lang === 'en' : en0, nm = esc(String(msg.from?.first_name || '').slice(0, 40)), who = esc(signed(p));
     await say(chat, [
       en ? `Wa alaykum as-salam${nm ? `, ${nm}` : ''}!${who ? ` This is ${who}.` : ''}` : `Ва алейкум ас-салям${nm ? `, ${nm}` : ''}!${who ? ` Это ${who}.` : ''}`,
@@ -192,7 +192,7 @@ export async function remindHook(secret, u, { events, now = Date.now() }) {
   const en = row.prefs.lang === 'en';
   if (c.act === 'stop') await say(chat, ...STOPPED(en));
   else if (c.act === 'menu') await say(chat, en ? 'How often should I write?' : 'Как часто тебе писать?', freqKb(en, freqOf(row.prefs)));
-  else if (c.act === 'topic') await say(chat, en ? `All right, I will not write ${c.en}. To turn it back on: Profile → Settings → Reminders in the app.` : `Хорошо, не буду писать ${c.ru}. Вернуть можно в приложении: Профиль → Настройки → Напоминания.`);
+  else if (c.act === 'topic') await say(chat, en ? `All right, I will not write ${c.en}. To turn it back on: Profile → Settings → Notifications in the app.` : `Хорошо, не буду писать ${c.ru}. Вернуть можно в приложении: Профиль → Настройки → Уведомления.`);
   else await say(chat, `${en ? 'Good.' : 'Хорошо.'} ${esc(nextLine(row.prefs, now, events))}`);
   return `rm ${c.act}`;
 }
@@ -207,7 +207,7 @@ export async function remindStranger(secret, msg) {
   }
   // If OPEN is ever turned off again, nobody is sent to look for «Telegram» in the app.
   if (!OPEN) { await say(msg.chat.id, en ? 'As-salamu alaykum! This is the bot of the Living Muslim app: living-muslim.app' : 'Ассаляму алейкум! Это бот приложения Living Muslim: living-muslim.app'); return 'stranger'; }
-  await say(msg.chat.id, en ? 'As-salamu alaykum! This is the bot of the Living Muslim app. To get reminders here, open the app: Profile → Settings → Reminders → Telegram.' : 'Ассаляму алейкум! Это бот приложения Living Muslim. Чтобы получать здесь напоминания, открой приложение: Профиль → Настройки → Напоминания → Telegram.', [[{ text: 'Living Muslim', url: `${HOME}/app/` }]]);
+  await say(msg.chat.id, en ? 'As-salamu alaykum! This is the bot of the Living Muslim app. To get reminders here, open the app: Profile → Settings → Notifications → Telegram.' : 'Ассаляму алейкум! Это бот приложения Living Muslim. Чтобы получать здесь напоминания, открой приложение: Профиль → Настройки → Уведомления → Telegram.', [[{ text: 'Living Muslim', url: `${HOME}/app/` }]]);
   return 'stranger';
 }
 

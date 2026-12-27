@@ -127,9 +127,8 @@ const seen = async (code) => Number((await Q('select * from chat_seen where code
     await pg.evaluate(([t, id]) => { localStorage.setItem('lm.claimed2', id); localStorage.setItem('lm.auth', JSON.stringify({ access_token: t, refresh_token: 'r.fast@test.dev', expires_at: Date.now() + 36e5, user: { id, email: 'fast@test.dev' } })); },
       [`h.${b64({ sub: au, email: 'fast@test.dev', role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.s`, au]);
     await pg.goto(BASE + '/app/?tab=profile');
-    await pg.locator('.pf-gear').click({ timeout: 15000 });
-    await pg.locator('button', { hasText: 'Аккаунт' }).first().click();
-    await pg.locator('.acct button', { hasText: 'Выйти' }).click({ timeout: 8000 }); await wait(3000);
+    await pg.locator('.menu-row', { hasText: 'Аккаунт и вход' }).click({ timeout: 15000 });
+    await pg.locator('.menu-row', { hasText: 'На этом телефоне' }).click({ timeout: 8000 }); await wait(3000);
     const left = await pg.evaluate(() => new Promise((res) => { const r = indexedDB.open('lm-snap', 1); r.onsuccess = () => { const q = r.result.transaction('snap').objectStore('snap').count(); q.onsuccess = () => { r.result.close(); res(q.result); }; }; }));
     ok(left === 0, `signing out erases every copy (${left})`);
     const pageErr = L.errors.filter((e) => /PAGEERR/.test(e));

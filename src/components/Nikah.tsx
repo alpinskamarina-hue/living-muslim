@@ -353,7 +353,7 @@ export function SeekerCard({ c, code, dua, vouch }: { c: NkCard; code: string; v
   const [sent, setSent] = useState(c.sent);
   const send = async () => {
     const r = await propose(c.uid, code, { data: d, note, contact, agreed });
-    if (r === 'ok') { setSent(true); setOpen(false); setMsg(_t("Отправлено: {0}{1}. Ответ увидишь в Профиле → Никах.", c.name, c.wali_name ? _t(" и вали {0}", c.wali_name) : '')); refreshNikah(); }
+    if (r === 'ok') { setSent(true); setOpen(false); setMsg(_t("Отправлено: {0}{1}. Ответ увидишь в Сервисах → Никах.", c.name, c.wali_name ? _t(" и вали {0}", c.wali_name) : '')); refreshNikah(); }
     else setMsg(r === 'limit' ? _t("Слишком много предложений подряд. Попробуй позже.") : r === 'closed' ? _t("Анкета больше не доступна.") : _t("Не удалось отправить."));
   };
   const other = c.gender === 'm' ? _t("сестру") : _t("брата");

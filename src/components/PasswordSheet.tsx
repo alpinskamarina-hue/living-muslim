@@ -17,7 +17,8 @@ function strength(pw: string) {
   return n;
 }
 
-export function LoginWays() {
+/** bare: «Аккаунт и вход» in the profile, where the page has its own headings and sign-out rows. */
+export function LoginWays({ bare }: { bare?: boolean }) {
   const me = authMe();
   const [info, setInfo] = useState<LoginInfo | null>(null);
   const [open, setOpen] = useState(false);
@@ -27,17 +28,20 @@ export function LoginWays() {
   const pwDate = info?.pwAt ? new Date(info.pwAt).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' }) : '';
   return (
     <>
-      <h3 className="pf-sub">{_t("Как ты входишь")}</h3>
+      {!bare && <h3 className="pf-sub">{_t("Как ты входишь")}</h3>}
       <div className="lw-card">
-        <div className="lw-row"><span className="lw-ic" aria-hidden="true">✉</span><span className="lw-t">{_t("Код на почту")}<small>{_t("Всегда работает")}</small></span><span className="lw-tag y">{_t("Есть")}</span></div>
+        <div className="lw-row"><span className="lw-ic" aria-hidden="true">✉</span><span className="lw-t">{bare ? me.email : _t("Код на почту")}<small>{bare ? _t("Код на почту работает всегда") : _t("Всегда работает")}</small></span><span className="lw-tag y">{_t("Есть")}</span></div>
         <div className="lw-row"><span className="lw-ic" aria-hidden="true"><GoogleG /></span><span className="lw-t">Google<small>{info?.google ? _t("Входишь через Google") : _t("Можно войти через Google с этой же почтой")}</small></span>{info?.google ? <span className="lw-tag y">{_t("Есть")}</span> : <span className="lw-tag">—</span>}</div>
-        <div className="lw-row"><span className="lw-ic" aria-hidden="true">🔑</span><span className="lw-t">{_t("Пароль")}<small>{info?.pwAt ? _t("Задан {0}", pwDate) : _t("Чтобы входить без письма")}</small></span>{info?.pwAt ? <span className="lw-tag y">{_t("Есть")}</span> : <span className="lw-tag n">{_t("Не задан")}</span>}</div>
+        <div className="lw-row"><span className="lw-ic" aria-hidden="true">🔑</span><span className="lw-t">{_t("Пароль")}<small>{info?.pwAt ? _t("Задан {0}", pwDate) : _t("Чтобы входить без письма")}</small></span>{bare ? <button type="button" className="ds-mini" onClick={() => { setMsg(''); setOpen(true); }}>{info?.pwAt ? _t("Сменить") : _t("Задать")}</button>
+          : info?.pwAt ? <span className="lw-tag y">{_t("Есть")}</span> : <span className="lw-tag n">{_t("Не задан")}</span>}</div>
       </div>
+      {!bare && <>
       <button type="button" className="pri-btn big-btn lw-btn" onClick={() => { setMsg(''); setOpen(true); }}>{info?.pwAt ? _t("Сменить пароль") : _t("Задать пароль")}</button>
       <button type="button" className="link-btn lw-others" onClick={async () => {
         if (!confirm(_t("Выйти на всех других телефонах и компьютерах? Здесь ты останешься в аккаунте."))) return;
         setMsg((await signOutOthers()) ? _t("Готово: на других устройствах выполнен выход.") : _t("Не получилось. Попробуй ещё раз чуть позже."));
       }}>{_t("Выйти на всех других устройствах")}</button>
+      </>}
       {msg && <p className="lw-msg" role="status">{msg}</p>}
       {open && <PasswordSheet email={me.email} fresh={!!info && Date.now() - info.lastSignIn < DAY} had={!!info?.pwAt}
         onClose={(ok) => { setOpen(false); if (ok) { setMsg(_t("Пароль сохранён. Теперь можно входить почтой и паролем.")); void loginInfo().then(setInfo); } }} />}

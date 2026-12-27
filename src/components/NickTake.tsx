@@ -202,7 +202,7 @@ export function OpenedNotice({ state, ready }: { state: AppState; ready: boolean
       {msg && <p className="nkt-msg" role="alert">{msg}</p>}
       <button type="button" className="pri-btn big-btn" disabled={busy} onClick={() => answer('ok')}>{_t("Хорошо")}</button>
       <button type="button" className="ghost-btn" disabled={busy} onClick={() => answer('close')}>{_t("Оставить только сестёр")}</button>
-      <p className="nkt-note">{_t("Поменять это можно в любой момент: Профиль → «Аккаунт и приватность».")}</p>
+      <p className="nkt-note">{_t("Поменять это можно в любой момент: Профиль → «Приватность».")}</p>
     </Sheet>
   );
 }

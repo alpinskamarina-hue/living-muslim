@@ -102,7 +102,7 @@ const leftOf = async (n) => Number((await L.q(`select _lm_reward_hours(uid) l fr
 
     // the profile: the row and the badge
     await p.goto(BASE + '/app/?tab=profile'); await wait(2500); await shot(p, '8-profile');
-    ok(await p.locator('.rwd-row').count() === 1 && /9 часов в запасе/.test(await p.locator('.rwd-row').innerText()), 'the row in the profile');
+    ok(await p.locator('.menu-row', { hasText: 'Мои часы' }).count() === 1 && /9 часов в запасе/.test(await p.locator('.menu-row', { hasText: 'Мои часы' }).innerText()), 'the row in the profile');
     ok(/№ 1 из 1000/.test(await p.locator('.rwd-first').innerText().catch(() => '')), 'the badge with the number');
 
     // spending

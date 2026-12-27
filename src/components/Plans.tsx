@@ -1,6 +1,6 @@
 // «Планы»: day (between the prayers), week and month views, a form for a plan, and settings
 // (where plans are kept, the calendar subscription). The card «Планы на сегодня» sits on Today.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { AppState, Anchor } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
@@ -86,7 +86,7 @@ let pending: PlansStart | undefined;
 export const setPlanStart = (x: PlansStart) => { pending = x; };
 export const takePlanStart = () => { const x = pending; pending = undefined; return x; };
 
-export function PlansPage({ state, update, today, onAsk, start }: { state: AppState; update: Up; today: string; onAsk: () => void; start?: PlansStart }) {
+export function PlansPage({ state, update, today, onAsk, start, foot }: { state: AppState; update: Up; today: string; onAsk: () => void; start?: PlansStart; foot?: ReactNode }) {
   const [view, setView] = useState<View>('day');
   const [cur, setCur] = useState(start?.day || today);
   const [form, setForm] = useState<{ p?: Plan; date: string } | null>(null);
@@ -138,6 +138,7 @@ export function PlansPage({ state, update, today, onAsk, start }: { state: AppSt
         <button type="button" className="pn-btn" onClick={() => setForm({ date: cur < today ? today : cur })}>+ {_t("План")}</button>
         <button type="button" className="ghost-btn" onClick={onAsk}>{_t("Сказать помощнику")}</button>
       </div>
+      {foot}
       {open && <PlanSheet state={state} update={update} p={open} k={on(open, cur) ? cur : open.date} onClose={() => setOpen(null)} onEdit={() => { setForm({ p: open, date: open.date }); setOpen(null); }} />}
     </div>
   );

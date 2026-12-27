@@ -153,7 +153,7 @@ const tabDm = async (pg) => { await toList(pg); await pg.locator('.oc-seg button
 
     // settings page
     await nav(B, 'Профиль'); await wait(1000);
-    await B.locator('.menu-row', { hasText: 'Личные сообщения' }).click(); await wait(2000);
+    await B.locator('.menu-row', { hasText: 'Приватность' }).click(); await wait(1200); await B.locator('.nk-r', { hasText: 'Звонки' }).click(); await wait(2000);
     await B.locator('.dm-opt', { hasText: 'Сначала просьба' }).click(); await wait(1500);
     ok((await Q(`select dm_circles from users where uid = $1`, [b.uid]))[0].dm_circles === 'ask', '«Кто может мне писать» saves');
     await B.locator('.dm-blk').click(); await wait(1500);

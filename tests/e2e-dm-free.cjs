@@ -70,7 +70,7 @@ const KEY = fs.readFileSync(__dirname + '/../src/cloud.ts', 'utf8').match(/const
     ok(/только от сестёр/.test(await A.locator('.cc-note').first().innerText()), 'and is told why');
 
     await T.goto(BASE + '/app/?go=me'); await wait(1500);
-    await T.locator('.menu-row', { hasText: 'Личные сообщения' }).click();
+    await T.locator('.menu-row', { hasText: 'Приватность' }).click(); await wait(1200); await T.locator('.nk-r', { hasText: 'Звонки' }).click();
     const sw = T.locator('.dm-tg', { hasText: 'Братья могут мне писать' }).locator('input'); await sw.waitFor();
     ok(!(await sw.isChecked()), 'her settings: «Братья могут мне писать» is off');
     await T.screenshot({ path: OUT + 'free-5-settings.png', fullPage: true });

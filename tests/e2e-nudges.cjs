@@ -98,7 +98,7 @@ const oldPhone = (pg) => pg.evaluate(() => {
     ok(/Тимур, помнишь, ты спрашивал: «Где поменять ник»\? Я узнал у команды: ник в Профиле/.test(ans), 'Юсуф passes the answer in his own words');
     await shot(A, '05-answer');
     await A.locator('.ai-nudge button', { hasText: 'Открыть' }).click(); await wait(2000);
-    ok(await A.locator('text=Аккаунт и приватность').count() >= 1, '«Открыть» goes to the nick screen');
+    ok(await A.locator('text=Изменить профиль').count() >= 1, '«Открыть» goes to the nick screen');
     await shot(A, '06-opened');
     const done = await L.q(`select status from lm_nudges where src = 'fb' and uid = $1`, [aUid]);
     ok(done[0].status === 'done', 'the task is marked done');

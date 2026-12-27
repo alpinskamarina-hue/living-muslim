@@ -312,7 +312,7 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
               <button type="button" role="switch" aria-checked={on} aria-label={m.label} className={`sk-sw${on ? ' on' : ''}`}
                 onClick={() => { if (on) off(k); else if (k === 'nikah') { if (nkActive) setIntent('nikah', { mode: '', title: '', note: '', vis: 'circles' }).then(reload); else onNikah(); } else turnOn(k); }} />
             </div>
-            {k === 'nikah' && !nkActive && <p className="sk-note">{_t("Сначала заполни анкету в Профиль → Никах. Значок увидят только круги, которые ты там выберешь.")} <button type="button" className="link-btn" onClick={onNikah}>{_t("Открыть «Никах»")}</button></p>}
+            {k === 'nikah' && !nkActive && <p className="sk-note">{_t("Сначала заполни анкету: Сервисы → Никах. Значок увидят только круги, которые ты там выберешь.")} <button type="button" className="link-btn" onClick={onNikah}>{_t("Открыть «Никах»")}</button></p>}
             {open === k && k !== 'nikah' && (
               <div className="sk-ed">
                 {m.help && (
