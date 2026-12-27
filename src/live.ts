@@ -12,6 +12,7 @@ import type { GoTo } from './guide';
 import { _t, LANG } from './i18n';
 import type { AppState } from './types';
 import { logError } from './errlog';
+import type { Called } from './ears';
 
 export type LiveAt = 'touch' | 'join' | 'listen' | 'think' | 'say' | 'pause' | 'fail';
 export interface LiveView { at: LiveAt; /** her words that sound now */ cap: string; note: string; mute: boolean; /** ms on the line */ on: number }
@@ -28,7 +29,7 @@ export interface LiveHost {
   /** The talk is over: by a word, by the button or after a minute of silence. */
   end: () => void;
 }
-export interface Live { start: () => void; mute: (on: boolean) => void; stop: () => void }
+export interface Live { /** `call`: she was called by name (src/ears.ts) */ start: (call?: Called) => void; mute: (on: boolean) => void; stop: () => void }
 
 const RATE = 24000, QUIET_MS = 60_000;
 
@@ -49,15 +50,25 @@ export function wakeSound(): AudioContext | null {
   try { if (!ctx || ctx.state === 'closed') ctx = new AudioContext(); void ctx.resume().catch(() => { /* before a touch */ }); } catch { ctx = null; }
   return ctx;
 }
-/** True where she may begin without a touch: the browser gives sound at once and the microphone is allowed already. */
-export async function canStartAlone(): Promise<boolean> {
-  try {
-    const p = await navigator.permissions.query({ name: 'microphone' as PermissionName });
-    if (p.state !== 'granted') return false;
-    const c = wakeSound();
-    await new Promise((r) => setTimeout(r, 150));
-    return c?.state === 'running';
-  } catch { return false; }
+export interface Tap { off: () => void }
+/** The microphone in pieces of 50 ms with the loudness of each. The stream itself stays open after off(). */
+export async function tapMic(c: AudioContext, s: MediaStream, f: (b: ArrayBuffer, rms: number) => void): Promise<Tap> {
+  const url = URL.createObjectURL(new Blob([MIC], { type: 'text/javascript' }));
+  try { await c.audioWorklet.addModule(url); } catch (e) { if (!/already registered/i.test(String(e))) throw e; } finally { URL.revokeObjectURL(url); }
+  const src = c.createMediaStreamSource(s), node = new AudioWorkletNode(c, 'lm-mic', { numberOfOutputs: 1 }), off = c.createGain();
+  off.gain.value = 0;
+  src.connect(node); node.connect(off); off.connect(c.destination);
+  node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => { const p = new Int16Array(e.data); let q = 0; for (const x of p) q += x * x; f(e.data, Math.sqrt(q / p.length) / 32768); };
+  return { off: () => { node.port.onmessage = null; src.disconnect(); node.disconnect(); off.disconnect(); } };
+}
+/** Two soft notes: she has heard her name. */
+function chime() {
+  if (!ctx) return;
+  [660, 880].forEach((hz, i) => {
+    const o = ctx!.createOscillator(), g = ctx!.createGain(), t = ctx!.currentTime + i * 0.11;
+    o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.06, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.22);
+    o.connect(g); g.connect(ctx!.destination); o.start(t); o.stop(t + 0.24);
+  });
 }
 const session = (t: string) => { try { const a = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (a) a.type = t; } catch { /* only Safari */ } };
 
@@ -116,7 +127,9 @@ export const NO_MIC = () => _t("Нет доступа к микрофону. Р�
 export function live(h: LiveHost): Live {
   const v: LiveView = { at: 'touch', cap: '', note: '', mute: false, on: 0 };
   const show = (p: Partial<LiveView>) => { let ch = false; for (const k of Object.keys(p) as (keyof LiveView)[]) if (v[k] !== p[k]) { (v as unknown as Record<string, unknown>)[k] = p[k]; ch = true; } if (ch) h.view({ ...v }); };
-  let ws: WebSocket | null = null, stream: MediaStream | null = null, src: MediaStreamAudioSourceNode | null = null, node: AudioWorkletNode | null = null;
+  let ws: WebSocket | null = null, stream: MediaStream | null = null, tap: Tap | null = null;
+  // Called by name: what was said before the line is ready goes there first.
+  let called: Called | null = null, early: ArrayBuffer[] | null = null;
   let run = 0;                    // every start and stop takes a number: what comes back late sees it is not its turn
   let on = false, tries = 0, last = Date.now(), t0 = 0, spent = 0, tick = 0, busy = 0, waiting = false;
   let lock: { release: () => Promise<void> } | null = null;
@@ -150,27 +163,22 @@ export function live(h: LiveHost): Live {
   const herDone = () => { keep('assistant', plain(her)); shut = Date.now(); };
 
   const mic = async (n: number) => {
-    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const s = called?.stream ?? await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     if (run !== n || !ctx) { s.getTracks().forEach((t) => t.stop()); return; }
     stream = s;
-    const url = URL.createObjectURL(new Blob([MIC], { type: 'text/javascript' }));
-    try { await ctx.audioWorklet.addModule(url); } catch (e) { if (!/already registered/i.test(String(e))) throw e; } finally { URL.revokeObjectURL(url); }
-    if (run !== n || !ctx) { s.getTracks().forEach((t) => t.stop()); return; }
-    src = ctx.createMediaStreamSource(s); node = new AudioWorkletNode(ctx, 'lm-mic', { numberOfOutputs: 1 });
-    const off = ctx.createGain(); off.gain.value = 0;
-    src.connect(node); node.connect(off); off.connect(ctx.destination);
-    node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => {
-      const p = new Int16Array(e.data); let q = 0; for (const x of p) q += x * x;
-      const rms = Math.sqrt(q / p.length) / 32768;
+    const t = await tapMic(ctx, s, (b, rms) => {
       h.level(v.mute ? 0 : Math.min(1, rms * 9));
-      if (!on || ws?.readyState !== 1) return;
+      if (!on || ws?.readyState !== 1) { if (early && early.length < 400) early.push(b); return; }
       // While she speaks, the faint rest of her own voice from the loudspeaker is not sent back to her.
-      if (v.mute || (playing.size && rms < 0.012)) p.fill(0);
-      ws.send(p.buffer);
-    };
+      if (v.mute || (playing.size && rms < 0.012)) new Int16Array(b).fill(0);
+      ws.send(b);
+    });
+    if (run !== n) { t.off(); s.getTracks().forEach((x) => x.stop()); return; }
+    tap = t;
+    if (called) { early = [...called.take(), ...(early ?? [])]; called = null; }
     s.getAudioTracks()[0]?.addEventListener('ended', () => { if (run === n) pause(); });
   };
-  const micOff = () => { if (node) node.port.onmessage = null; src?.disconnect(); node?.disconnect(); stream?.getTracks().forEach((t) => t.stop()); src = node = stream = null; h.level(0); };
+  const micOff = () => { called?.drop(); called = early = null; tap?.off(); stream?.getTracks().forEach((t) => t.stop()); tap = stream = null; h.level(0); };
 
   const act = async (id: string, name: string, args: string) => {
     const n = run;
@@ -199,12 +207,12 @@ export function live(h: LiveHost): Live {
     w.binaryType = 'arraybuffer';
     let why = '';
     const slow = window.setTimeout(() => { why = 'busy'; w.close(); }, 15000);
-    w.onopen = () => tell({ t: 'hi', token, lang: LANG === 'en' ? 'en' : 'ru', about: h.about(), greet: !words.length, before: words.join('\n').slice(-5900) });
+    w.onopen = () => tell({ t: 'hi', token, lang: LANG === 'en' ? 'en' : 'ru', about: h.about(), greet: !words.length && !early, called: Boolean(early), before: words.join('\n').slice(-5900) });
     w.onmessage = (e: MessageEvent<ArrayBuffer | string>) => {
       if (ws !== w) return;
       if (typeof e.data !== 'string') { sound(e.data); return; }
       let m: { t: string; [k: string]: string }; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === 'ready') { clearTimeout(slow); on = true; tries = 0; last = Date.now(); if (!t0) t0 = last; show({ at: words.length ? 'listen' : 'think', note: '' }); waiting = !words.length; }
+      if (m.t === 'ready') { clearTimeout(slow); on = true; tries = 0; last = Date.now(); if (!t0) t0 = last; waiting = Boolean(early) || !words.length; early?.splice(0).forEach((b) => w.send(b)); early = null; show({ at: waiting ? 'think' : 'listen', note: '' }); }
       else if (m.t === 'you') { last = Date.now(); waiting = false; leaving = false; if (playing.size) { duck(true); clearTimeout(loud); loud = window.setTimeout(() => duck(false), 2500); } else show({ at: 'listen', cap: '' }); }
       else if (m.t === 'hush') { hush(); duck(false); last = Date.now(); show({ at: waiting ? 'think' : 'listen', cap: '' }); }
       else if (m.t === 'think') { duck(false); last = Date.now(); waiting = true; if (!playing.size) show({ at: 'think' }); }
@@ -251,10 +259,11 @@ export function live(h: LiveHost): Live {
     if (on && !busy && Date.now() - last > QUIET_MS) stop();
   };
 
-  const start = () => {
-    if (v.at !== 'touch' && v.at !== 'pause' && v.at !== 'fail') return;
+  const start = (call?: Called) => {
+    if (v.at !== 'touch' && v.at !== 'pause' && v.at !== 'fail') { call?.drop(); return; }
     wakeSound(); // inside the tap
     clean();
+    if (call) { called = call; early = []; chime(); }
     const n = run;
     if (ctx) { out = ctx.createGain(); out.connect(ctx.destination); }
     tries = 0; last = Date.now();

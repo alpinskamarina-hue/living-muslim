@@ -6,17 +6,18 @@ import type { GoTo } from '../guide';
 import { AiFace } from '../aiLook';
 import { aiName } from '../assistant';
 import { _t } from '../i18n';
-import { type Live, type LiveView, canStartAlone, live } from '../live';
-import { meetOffToday, meetShown, meetWho } from '../meet';
+import { type Live, type LiveView, live } from '../live';
+import type { Called } from '../ears';
+import { meetWho } from '../meet';
 
 interface Props {
   state: AppState;
-  /** 'hello': she offers to talk on entering the app; 'tap': the person has just called her. */
-  start: 'hello' | 'tap';
+  /** 'tap': by the button in the chat; otherwise she was called by name (src/ears.ts). */
+  start: 'tap' | Called;
   apply: (s: AppState) => void; context: (s: AppState) => string; about: () => string;
   onGo: (t: GoTo) => void; onChat: () => void; onEnd: () => void;
 }
-const SIZE = 64, POS = 'lm.live.pos', CAP = 'lm.live.cap', WAIT_MS = 45_000;
+const SIZE = 64, POS = 'lm.live.pos', CAP = 'lm.live.cap';
 type Pos = { left: boolean; /** px from the bottom */ b: number };
 const savedPos = (): Pos | null => { try { const p = JSON.parse(localStorage.getItem(POS) || 'null'); return p && Number.isFinite(p.b) ? p : null; } catch { return null; } };
 const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
@@ -38,16 +39,10 @@ export function LiveTalk(props: Props) {
     const l = line.current = live({
       state: () => p.current.state, apply: (x) => p.current.apply(x), context: (x) => p.current.context(x), about: () => p.current.about(),
       go: (t) => { setPanel(false); p.current.onGo(t); }, view: setV,
-      level: (x) => box.current?.style.setProperty('--lv', x.toFixed(2)), end: () => { if (!gone) { meetShown(); p.current.onEnd(); } },
+      level: (x) => box.current?.style.setProperty('--lv', x.toFixed(2)), end: () => { if (!gone) p.current.onEnd(); },
     });
-    let t = 0;
-    if (props.start === 'tap') l.start();
-    else {
-      void canStartAlone().then((ok) => { if (ok && !gone && at.current === 'touch') l.start(); });
-      // nobody answered: she goes back to being the usual button
-      t = window.setTimeout(() => { if (at.current === 'touch') l.stop(); }, WAIT_MS);
-    }
-    return () => { gone = true; clearTimeout(t); l.stop(); };
+    l.start(props.start === 'tap' ? undefined : props.start);
+    return () => { gone = true; l.stop(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The picture can be moved: it stays by the nearer edge, where it was put.
@@ -92,7 +87,7 @@ export function LiveTalk(props: Props) {
   const ring = v.at === 'say' ? 'say' : v.at === 'listen' ? (v.mute ? 'mute' : 'listen') : v.at === 'think' || v.at === 'join' ? 'think' : 'rest';
   const label = v.at === 'say' || v.cap ? _t("{0} говорит", name) : v.at === 'listen' ? (v.mute ? _t("Микрофон выключен") : _t("{0} слушает", name)) : v.at === 'think' ? _t("{0} думает", name) : v.at === 'join' ? _t("Соединяюсь…") : name;
   const quiet = v.at === 'touch' || v.at === 'pause' || v.at === 'fail';
-  const words = v.at === 'touch' ? _t("Ас-саляму алейкум! Коснись меня, и поговорим.") : quiet ? v.note : caps ? v.cap : '';
+  const words = quiet ? v.note : caps ? v.cap : '';
 
   return (
     <>
@@ -118,8 +113,7 @@ export function LiveTalk(props: Props) {
             {quiet && (
               <div>
                 <button type="button" className="go" onClick={() => line.current?.start()}>{v.at === 'pause' ? _t("Продолжить") : _t("Поговорить")}</button>
-                {v.at === 'touch' && <button type="button" onClick={() => { meetOffToday(); end(); }}>{_t("Не сегодня")}</button>}
-                {v.at !== 'touch' && <button type="button" onClick={end}>{_t("Закрыть")}</button>}
+                <button type="button" onClick={end}>{_t("Закрыть")}</button>
               </div>
             )}
           </div>

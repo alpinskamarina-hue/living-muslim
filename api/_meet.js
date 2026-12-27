@@ -21,7 +21,7 @@ export const VOICES = [
   { model: 'google/gemini-3.8-flash-tts', khadija: 'Kore', maryam: 'Leda', yusuf: 'Charon', instructions: HOW },
 ];
 
-export const wavOf = (pcm, rate) => {
+const wavOf = (pcm, rate) => {
   const h = Buffer.alloc(44);
   h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
   h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
@@ -49,9 +49,11 @@ export async function speakWith(v, who, text) {
 // neither returned nor logged nor kept.
 const NAME_DAY = 1200, MAX_NAME = 200_000; // four seconds of 16-bit sound at 24 kHz
 // No names here on purpose: with a name in the hint the model «hears» it in noise.
-export const NAME_HINT = 'Обычный разговор на русском языке.';
-const NAMES = { owner: /(^|[^а-яёa-z])(х[аоя]д[иеы]?д?ж|х[ао]т[иеы]д?ж|х[ао]д[иеы][чшз]|kh?ad[iey]+d?j)/i, member: /(^|[^а-яёa-z])(мар[ьъ]?[яа]м|мар[иь][яа]м|мерь?[яе]м|mar[iy]+a+m)/i };
-export const named = (text, who) => Boolean(NAMES[who]?.test(text));
+const NAME_HINT = 'Обычный разговор на русском языке.';
+const NAMES = { owner: /(^|[^а-яёa-z])(х[аоя]д[иеы]?д?ж|х[ао]т[иеы]д?ж|х[ао]д[иеы][чшз]|(kh|h)ad[iey]+d?j)/i, member: /(^|[^а-яёa-z])(мар[ьъ]?[яа]м|мар[иь][яа]м|мерь?[яе]м|mar[iy]+a+m)/i };
+// «Марьям!» alone is often written down as «Мария.» (measured 27.12.2026); inside a phrase that is another person.
+const ALONE = /^[\s.,!?…«»"]*(мария|мариа|maria)[\s.,!?…«»"]*$/i;
+export const named = (text, who) => Boolean(NAMES[who]?.test(text)) || (who === 'member' && ALONE.test(text));
 
 export async function meet(res, b, token, user) {
   const who = await whoCan('safir', token);

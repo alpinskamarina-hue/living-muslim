@@ -50,7 +50,6 @@ export default async function handler(req, res) {
     try { await toText(wav, 'audio/wav'); return res.status(200).json({ ok: true }); } catch (e) { return res.status(200).json({ ok: false, error: String(e?.message || e).slice(0, 300) }); }
   }
   if (req.method === 'GET' && req.query?.clip) return clip(req, res); // the voice of the meeting screen (public/meet-new.js)
-  if (req.query?.bench === '0c64656641c99158a8a335aaa6cd9466') return (await import('./_bench.js')).bench(res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const secret = process.env.PUSH_SECRET;
   if (!secret) return res.status(503).json({ error: 'nokey' });

@@ -22,6 +22,7 @@ import { askEmail } from '../emailAsk';
 import { _t, _tj, LANG, LOC } from '../i18n';
 import { hush, listen, speak, sttAvailable, ttsAvailable, type Listening } from '../speech';
 import { meetWho } from '../meet';
+import { EarsSwitch } from './Ears';
 import { useOnb } from './Onboard';
 import { FbReacts } from './FbReacts';
 import { aiTopics, openLabel, splitOffer } from '../aiTopics';
@@ -587,6 +588,7 @@ export function AssistantSettings({ s, set, admin, onOpen }: { s: AppState['sett
       <p className="tiny">{_t("Данные не копируются на сервер: помощник читает нужный кусок с телефона только когда ты спрашиваешь, и только для этого ответа. Дни без намаза в «Для сестёр» он не видит никогда.")}</p>
 
       <AskingSwitch />
+      <EarsSwitch />
 
       <h4 className="ai-h">{_t("Кнопка")}</h4>
       <label className="ai-switch">
