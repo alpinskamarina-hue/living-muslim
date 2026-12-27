@@ -10,8 +10,8 @@ import { AiBook, chapterGoal } from './BookAi';
 import { Reader } from './Reader';
 import { ProGate } from './Plan';
 import { isOwner, limitOf } from '../plan';
-import { booksLib, kbMine, kutubiLoad, type KbBook, kutubiOp, KB_TOPICS, KB_TOPIC, type KbAge, type LibBook } from '../kutubi';
-import { AUD_CHIPS, bookKey, Cover, LibCard, LibRow, Shelf, TextSearch, ageOk, audOk, libHay, norm, type AudChip } from './BookShelves';
+import { booksLib, kbMine, kutubiLoad, type KbBook, kutubiOp, KB_TOPICS, type KbAge, type KbTopic, type LibBook } from '../kutubi';
+import { AUD_CHIPS, bookKey, Cover, LibCard, LibRow, TextSearch, ageOk, audOk, libHay, norm, topicChip, topicName, type AudChip } from './BookShelves';
 import { KB_AGES } from '../kutubi';
 import { _t, _tj, isEn } from '../i18n';
 import { ProgBar, ProgSteps, mb } from './Prog';
@@ -25,9 +25,8 @@ interface Props {
   onFinish: (m: Mark) => void;
   /** On its own page (/books): no ✕. */
   page?: boolean;
-  /** Inside the Books mini-app (13.12.2026): no header of its own, a card above the shelf, requests from the app. */
+  /** Inside the Books mini-app (13.12.2026): no header of its own, requests from the app. */
   embed?: boolean;
-  above?: React.ReactNode;
   /** Open this book (a chapter of an AI book, or a page), or the file picker (add). k changes with every request. */
   openReq?: { k: number; id?: string; ch?: number; page?: number; add?: boolean };
   /** true while a book is open full-screen (the app hides its own bottom bar). */
@@ -113,7 +112,7 @@ function AddSheet({ meta, onAdd, onCancel }: { meta: BookMeta; onAdd: (m: BookMe
   );
 }
 
-export function Books({ state, update, habitName, onExit, onFinish, page, embed, above, openReq, onDepth, onChapterDone, gateAi, onSimpler, onCard, onAsk }: Props) {
+export function Books({ state, update, habitName, onExit, onFinish, page, embed, openReq, onDepth, onChapterDone, gateAi, onSimpler, onCard, onAsk }: Props) {
   const books = state.books ?? [];
   const [open, setOpen] = useState<{ id: string; page?: number; back?: boolean } | null>(null);
   const [aiOpen, setAiOpen] = useState<string | null>(null);
@@ -132,7 +131,8 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
   const [q, setQ] = useState('');
   const [chip, setChip] = useState<AudChip>('all');
   const [age, setAge] = useState<KbAge | ''>('');
-  const [view, setView] = useState<'' | 'mine' | string>(''); // '' home, 'mine' my whole shelf, or a theme
+  const [topic, setTopic] = useState<KbTopic | ''>('');
+  const [seg, setSeg] = useState<'lib' | 'mine'>('lib'); // «Библиотека» or «Мои книги»
   const [card, setCard] = useState<(LibBook & { own?: boolean }) | null>(null);
   const [kidsAsk, setKidsAsk] = useState('');
   const lib = useLibrary();
@@ -143,7 +143,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
   // The mini-app asks to open a book, a chapter, a page, or the file picker.
   useEffect(() => {
     if (!openReq) return;
-    if (openReq.add) { input.current?.click(); return; }
+    if (openReq.add) { setQ(''); setSeg('mine'); if (books.length < limitOf('books')) input.current?.click(); return; }
     const b = openReq.id ? books.find((x) => x.id === openReq.id) : undefined;
     if (!b) return;
     if (openReq.page) { setAiOpen(null); setAiCh(null); setOpen({ id: b.id, page: openReq.page }); return; }
@@ -241,7 +241,7 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
     update((s) => ({ ...s, books: [...(s.books ?? []), m], ...(g ? { goals: [...(s.goals ?? []), g] } : {}) }));
     track('books', meta.mode === 'ai' ? 'book_add_ai' : 'book_add');
     if (g) track('books', 'goal_add');
-    setAdding(null);
+    setAdding(null); setQ(''); setSeg('mine'); setFilter('all');
     setLibKey(''); setLibPct(null);
     setBusy('');
     if (meta.mode === 'ai' && !(gateAi && !gateAi())) setAiOpen(meta.id);
@@ -289,57 +289,61 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
         onChapterDone={onChapterDone ? (i) => onChapterDone(aiBook.id, i) : undefined} gateAi={gateAi} />
     );
 
-  const shown = books.filter((b) => filter === 'all' || shelfOf(b) === filter);
+  type Lib = LibBook & { own?: boolean };
+  const shown = [...books].reverse().filter((b) => filter === 'all' || shelfOf(b) === filter);
   const cnt = (f: Filter) => books.filter((b) => shelfOf(b) === f).length;
-  const have = new Set(books.map((b) => norm(b.title)));
-  const onShelf = (b: { title: string }) => have.has(norm(b.title));
-  // a book on the shelf is not repeated below (the one being added stays until it is on the shelf)
-  const left = (b: LibBook) => !onShelf(b) || libKey === b.title.trim().toLowerCase();
-  const libAll = [...lib.mine.map((b) => ({ ...b, own: true })), ...lib.list.filter((b) => !lib.mine.some((m) => m.id === b.id))];
-  const libLeft = libAll.filter(left);
-  const nq = norm(q);
-  const words = nq.split(' ').filter((w) => w.length > 1);
+  // a library book already on my shelf: by its library id, else by its title
+  const mineOf = (b: { id: number; title: string }) => (libKey === b.title.trim().toLowerCase() ? undefined : books.find((x) => x.libId === b.id) ?? books.find((x) => norm(x.title) === norm(b.title)));
+  const libAll: Lib[] = [...lib.mine.map((b) => ({ ...b, own: true })), ...lib.list.filter((b) => !lib.mine.some((m) => m.id === b.id))];
+  const anyLib = libAll.length > 0;
+  const tab = anyLib ? seg : 'mine';
+  // «Кому» and «О чём» work together; a theme without books for these readers is not offered
+  const themeOf = (b: LibBook): KbTopic => ((KB_TOPICS as string[]).includes(b.topic || '') ? (b.topic as KbTopic) : 'other');
+  const forWho = libAll.filter((b) => audOk(b.aud, chip) && (chip !== 'kids' || ageOk(b, age)));
+  const themes = KB_TOPICS.filter((t) => forWho.some((b) => themeOf(b) === t));
+  const theme = topic && themes.includes(topic) ? topic : '';
+  const found = theme ? forWho.filter((b) => themeOf(b) === theme) : forWho;
+  const filtered = chip !== 'all' || Boolean(theme);
+  const foundName = [chip !== 'all' && AUD_CHIPS.find(([k]) => k === chip)?.[1](), theme && topicName(theme)].filter(Boolean).join(' · ') || _t("Все книги");
+  const reset = () => { setChip('all'); setAge(''); setTopic(''); };
+
+  const words = norm(q).split(' ').filter((w) => w.length > 1);
+  const searching = q.trim().length > 0;
   const match = (hay: string) => words.length > 0 && words.every((w) => hay.includes(w));
-  const myHits = q ? books.filter((b) => match(libHay({ title: b.title, author: b.author, topic: b.topic, aud: b.aud }))) : [];
-  const libHits: (LibBook & { own?: boolean })[] = q ? libLeft.filter((b) => match(libHay(b))) : [];
-  const forChip: (LibBook & { own?: boolean })[] = chip === 'all' ? [] : libLeft.filter((b) => audOk(b.aud, chip) && (chip !== 'kids' || ageOk(b, age)));
-  const myForChip = chip === 'all' ? [] : books.filter((b) => audOk(b.aud, chip));
-  const topics = KB_TOPICS.map((t) => [t, libLeft.filter((b) => b.topic === t) as (LibBook & { own?: boolean })[]] as const).filter(([, l]) => l.length);
-  const unsorted: (LibBook & { own?: boolean })[] = libLeft.filter((b) => !b.topic);
-  // my books sit on the shelves of their themes (✓✓); «Мои книги» on top: what I am reading, then the books without a theme
-  const myOf = (t: string) => books.filter((b) => b.topic === t);
-  const started = (b: BookMeta) => b.page > 1 || (b.read?.length ?? 0) > 0;
-  const myTop = (() => {
-    const l = [...books].reverse().filter((b) => started(b) || !b.topic || !(KB_TOPICS as string[]).includes(b.topic));
-    return l.length ? l : [...books].reverse();
-  })();
-  const openLib = (b: LibBook & { own?: boolean }) => setCard(b);
-  const readLib = (b: LibBook) => { const m = books.find((x) => norm(x.title) === norm(b.title)); setCard(null); if (m) openBook(m); };
-  const myCover = (b: BookMeta) => {
-    const ai = b.mode === 'ai';
-    const pct = ai ? Math.round(((b.read?.length ?? 0) / Math.max(1, b.chapters?.length ?? 1)) * 100) : Math.round(((b.page - 1) / Math.max(1, b.pages - 1)) * 100);
+  const myHits = searching ? books.filter((b) => match(libHay({ title: b.title, author: b.author, topic: b.topic, aud: b.aud }))) : [];
+  const libHits = searching ? libAll.filter((b) => !mineOf(b) && match(libHay(b))) : [];
+  const sumHits = searching ? sumBooks.filter((k) => match(norm(`${SUMMARY_BOOKS[k].title} ${SUMMARY_BOOKS[k].author}`))) : [];
+
+  const pctOf = (b: BookMeta) => (b.mode === 'ai' ? Math.round(((b.read?.length ?? 0) / Math.max(1, b.chapters?.length ?? 1)) * 100) : Math.round(((b.page - 1) / Math.max(1, b.pages - 1)) * 100));
+  const where = (b: BookMeta) => (shelfOf(b) === 'done' ? _t("прочитана")
+    : shelfOf(b) === 'want' ? _t("не начата")
+      : b.mode === 'ai' ? _tj("глава {0} из {1}", Math.min(b.chapters?.length ?? 0, (b.read?.length ?? 0) + 1), b.chapters?.length ?? 0) : _tj("стр. {0} из {1}", b.page, b.pages));
+  const inHand = books.filter((b) => shelfOf(b) === 'reading');
+  const now = inHand.find((b) => b.id === state.booksApp?.cur) ?? inHand[inHand.length - 1];
+  const menuBook = menu ? books.find((b) => b.id === menu) : undefined;
+  const readLib = (b: LibBook) => { const m = mineOf(b); setCard(null); if (m) openBook(m); };
+  const sumRow = (k: string) => {
+    const ch = summaries.filter((s) => s.book === k);
+    const done = ch.filter((s) => state.summaryRead?.includes(`${s.book}:${s.n}`)).length;
     return (
-      <button type="button" className="bks-it" key={b.id} onClick={() => openBook(b)}>
-        <Cover title={b.title} topic={b.topic} ok />
-        <b>{b.title}</b>
-        <small>{pct > 0 ? (ai ? _tj("глава {0} из {1}", Math.min(b.chapters?.length ?? 0, (b.read?.length ?? 0) + 1), b.chapters?.length ?? 0) : _tj("стр. {0} из {1}", b.page, b.pages)) : _t("не начата")}</small>
-      </button>
+      <div className="book" key={k}>
+        <button type="button" className="book-main" onClick={() => setSumBook(k)}>
+          <span className="cover sum-cover">{_t("А")}</span>
+          <span className="q-t">
+            <b>{SUMMARY_BOOKS[k].title}</b>
+            <small>{_tj("{0} · глав: {1}", SUMMARY_BOOKS[k].author, ch.length)}</small>
+            <span className="bar"><i style={{ width: `${(done / Math.max(1, ch.length)) * 100}%` }} /></span>
+          </span>
+        </button>
+      </div>
     );
   };
-  const libCover = (b: LibBook & { own?: boolean }) => (
-    <button type="button" className="bks-it" key={`${b.own ? 'm' : 'a'}${b.id}`} onClick={() => openLib(b)}>
-      <Cover title={b.title} topic={b.topic} />
-      <b>{b.title}</b>
-      {b.own && <small>{_t("🔒 только тебе")}</small>}
-    </button>
-  );
+  const summariesList = sumBooks.length > 0 && <><p className="bk-h">{_t("Готовые пересказы")}</p>{sumBooks.map(sumRow)}</>;
   const askKids = async () => {
     setKidsAsk(_t("Кутуби ищет…"));
     const r = await kutubiOp<{ books?: unknown[]; say?: string }>({ act: 'find', q: 'исламские книги для детей: истории пророков, сира для детей, азбука ислама', n: 5 });
     setKidsAsk(r.error ? _t("Не получилось, попробуй позже.") : r.books?.length ? _tj("Нашёл {0}. Открой Штаб → Кутуби, проверь и поставь на полку.", r.books.length) : (r.say || _t("Свободных пока не нашёл.")));
   };
-  const back = (t: string) => <button type="button" className="link-btn bks-back" onClick={() => setView('')}>‹ {t}</button>;
-  const anyLib = libAll.length > 0;
 
   return (
     <div className={`sess light-sess${embed ? ' bk-embed' : ''}`}>
@@ -350,150 +354,146 @@ export function Books({ state, update, habitName, onExit, onFinish, page, embed,
         </div>
       )}
       <div className="q-list">
-        {above}
         {(books.length > 0 || anyLib) && (
           <label className="bks-search">
-            <span aria-hidden>🔍</span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Найти книгу, автора или тему")} enterKeyHint="search" />
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Название, автор или тема")} aria-label={_t("Найти книгу, автора или тему")} enterKeyHint="search" />
             {q && <button type="button" onClick={() => setQ('')} aria-label={_t("Очистить")}>✕</button>}
           </label>
         )}
-        {anyLib && !q && (
-          <div className="bks-chips">
-            {AUD_CHIPS.map(([k, n]) => <button type="button" key={k} aria-pressed={chip === k} onClick={() => { setChip(k); setView(''); }}>{n()}</button>)}
+        {anyLib && !searching && (
+          <div className="bk-seg bks-seg">
+            <button type="button" aria-pressed={tab === 'lib'} onClick={() => setSeg('lib')}>{_t("Библиотека")}</button>
+            <button type="button" aria-pressed={tab === 'mine'} onClick={() => setSeg('mine')}>{_t("Мои книги")}</button>
           </div>
         )}
         {read ? <BookReading f={readF} r={read} /> : libKey && libPct != null && libPct < 100 && busy
           ? <div className="bk-prog"><b>{readF.name || busy}</b><ProgBar frac={libPct / 100} left={_t("скачиваю с полки")} /></div>
           : busy && <p className="q-msg">{busy}</p>}
 
-        {q ? (
+        {searching ? (
           <>
+            {libHits.length > 0 && <p className="bks-cnt"><b>{_t("В библиотеке")}</b><em>{libHits.length}</em></p>}
+            {libHits.map((b) => <LibRow key={`${b.own ? 'm' : 'a'}${b.id}`} b={b} own={b.own} busy={Boolean(libKey)} onOpen={() => setCard(b)} onAdd={() => void addLib(b)} />)}
+            {myHits.length + sumHits.length > 0 && <p className="bks-cnt"><b>{_t("В моих книгах")}</b><em>{myHits.length + sumHits.length}</em></p>}
             {myHits.map((b) => (
               <button type="button" key={b.id} className="bks-row" onClick={() => openBook(b)}>
                 <Cover title={b.title} topic={b.topic} small ok />
-                <span className="bks-rt"><b>{b.title}</b><small>{[b.author, _t("на моей полке")].filter(Boolean).join(' · ')}</small></span>
+                <span className="bks-rt"><b>{b.title}</b><small>{[b.author, where(b)].filter(Boolean).join(' · ')}</small></span>
               </button>
             ))}
-            {libHits.map((b) => <LibRow key={`${b.own ? 'm' : 'a'}${b.id}`} b={b} own={b.own} onOpen={() => openLib(b)} />)}
-            {!myHits.length && !libHits.length && <p className="q-msg">{_t("По названию, автору и теме ничего нет.")}</p>}
+            {sumHits.map(sumRow)}
+            {words.length > 0 && !myHits.length && !libHits.length && !sumHits.length && <p className="q-msg">{_t("По названию, автору и теме ничего нет.")}</p>}
             <TextSearch q={q} books={books} onOpen={(b, p) => setOpen({ id: b.id, page: p })} />
           </>
-        ) : chip !== 'all' ? (
+        ) : tab === 'lib' ? (
           <>
-            {chip === 'kids' && (
-              <div className="bks-chips sm">
-                {KB_AGES.map((a) => <button type="button" key={a} aria-pressed={age === a} onClick={() => setAge(age === a ? '' : a)}>{_tj("{0} лет", a.replace('-', '–'))}</button>)}
+            <div className="bks-flt" role="group" aria-label={_t("Кому")}>
+              <span className="bks-fl">{isEn ? 'For' : _t("Кому")}</span>
+              <div className="bks-chips">
+                {AUD_CHIPS.map(([k, n]) => <button type="button" key={k} aria-pressed={chip === k} onClick={() => { setChip(k); setAge(''); }}>{n()}</button>)}
               </div>
-            )}
-            {myForChip.length > 0 && <Shelf title={_t("На моей полке")} n={myForChip.length}>{myForChip.map(myCover)}</Shelf>}
-            {forChip.map((b) => <LibRow key={`${b.own ? 'm' : 'a'}${b.id}`} b={b} own={b.own} onOpen={() => openLib(b)} />)}
-            {!forChip.length && !myForChip.length && (
-              chip === 'kids' ? (
-                <div className="bks-empty">
-                  <span aria-hidden>🧒</span>
-                  <b>{_t("Для детей пока нет книг")}</b>
-                  {isOwner()
-                    ? <>{kidsAsk ? <small>{kidsAsk}</small> : <button type="button" className="pri-btn" onClick={() => void askKids()}>{_t("Поручить Кутуби найти")}</button>}</>
-                    : <small>{_t("Скоро здесь появятся книги для детей.")}</small>}
-                </div>
-              ) : <p className="q-msg">{_t("Здесь пока нет книг.")}</p>
-            )}
-          </>
-        ) : view === 'mine' ? (
-          <>
-            {back(_t("Мои книги"))}
-            <div className="bk-seg">
-              <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{_t("Все")}</button>
-              <button type="button" aria-pressed={filter === 'reading'} onClick={() => setFilter('reading')}>{_tj("Читаю · {0}", cnt('reading'))}</button>
-              <button type="button" aria-pressed={filter === 'want'} onClick={() => setFilter('want')}>{_tj("Хочу · {0}", cnt('want'))}</button>
-              <button type="button" aria-pressed={filter === 'done'} onClick={() => setFilter('done')}>{_tj("Прочитано · {0}", cnt('done'))}</button>
-            </div>
-        {shown.map((b) => {
-          const ai = b.mode === 'ai';
-          const nCh = b.chapters?.length ?? 0;
-          const done = b.read?.length ?? 0;
-          const made = Object.keys(b.ai ?? {}).length;
-          const pct = ai ? Math.round((done / Math.max(1, nCh)) * 100) : Math.round(((b.page - 1) / Math.max(1, b.pages - 1)) * 100);
-          return (
-            <div className="book" key={b.id}>
-              <button type="button" className="book-main" onClick={() => openBook(b)}>
-                <span className={`cover${ai ? ' ai-cover' : ''}`}>{b.title.slice(0, 1).toUpperCase()}</span>
-                <span className="q-t">
-                  <b>{b.title}</b>
-                  <small>{ai ? _tj("глава {0} из {1} · пересказов: {2}", Math.min(nCh, done + 1), nCh, made) : _tj("стр. {0} из {1} · {2}", b.page, b.pages, b.kind.toUpperCase())}</small>
-                  <span className="bk-tags"><span className="bk-ok" title={_t("Книга загружена")}>✓✓</span><span className={`bk-tag${ai ? ' ai' : ''}`}>{ai ? _t("✨ С пересказом") : _t("📖 Обычная")}</span></span>
-                  <span className={`bar${ai ? ' ai' : ''}`}><i style={{ width: `${pct}%` }} /></span>
-                </span>
-              </button>
-              <button type="button" className="hg-act" onClick={() => setMenu(menu === b.id ? null : b.id)} aria-label={_t("Ещё")}>⋯</button>
-              {menu === b.id && (
-                <div className="bk-menu">
-                  {ai
-                    ? <button type="button" onClick={() => { patchBook(b.id, { mode: 'plain' }); setMenu(null); }}>{_t("📖 Читать без ИИ")}</button>
-                    : <button type="button" onClick={() => { setMenu(null); if (gateAi && !gateAi()) return; patchBook(b.id, { mode: 'ai', genre: b.genre ?? 'self' }); setAiOpen(b.id); }}>{_t("✨ Сделать пересказ")}</button>}
-                  {ai && <button type="button" onClick={() => { setMenu(null); setOpen({ id: b.id }); }}>{_t("Открыть оригинал")}</button>}
-                  <button type="button" className="danger" onClick={() => { setMenu(null); void remove(b); }}>{_t("Убрать с полки")}</button>
+              {chip === 'kids' && (
+                <div className="bks-chips sm">
+                  {KB_AGES.map((a) => <button type="button" key={a} aria-pressed={age === a} onClick={() => setAge(age === a ? '' : a)}>{_tj("{0} лет", a.replace('-', '–'))}</button>)}
                 </div>
               )}
             </div>
-          );
-        })}
-          </>
-        ) : view ? (
-          <>
-            {back(view === 'other' ? _t("Разное") : _t(KB_TOPIC[view as keyof typeof KB_TOPIC] ?? ''))}
-            {myOf(view).map((b) => (
-              <button type="button" key={b.id} className="bks-row" onClick={() => openBook(b)}>
-                <Cover title={b.title} topic={b.topic} small ok />
-                <span className="bks-rt"><b>{b.title}</b><small>{[b.author, _t("на моей полке")].filter(Boolean).join(' · ')}</small></span>
-              </button>
-            ))}
-            {(view === 'other' ? [...(topics.find(([t]) => t === 'other')?.[1] ?? []), ...unsorted] : topics.find(([t]) => t === view)?.[1] ?? []).map((b) => <LibRow key={`${b.own ? 'm' : 'a'}${b.id}`} b={b} own={b.own} onOpen={() => openLib(b)} />)}
+            {themes.length > 0 && (
+              <div className="bks-flt" role="group" aria-label={_t("О чём")}>
+                <span className="bks-fl">{isEn ? 'About' : _t("О чём")}</span>
+                <div className="bks-chips">
+                  <button type="button" aria-pressed={!theme} onClick={() => setTopic('')}>{_t("Всё")}</button>
+                  {themes.map((t) => <button type="button" key={t} aria-pressed={theme === t} onClick={() => setTopic(theme === t ? '' : t)}>{topicChip(t)}</button>)}
+                </div>
+              </div>
+            )}
+            <p className="bks-cnt" aria-live="polite"><b>{foundName}</b><em>{found.length}</em>{filtered && <button type="button" className="link-btn" onClick={reset}>{_t("Сбросить")}</button>}</p>
+            {found.length > 0 ? (
+              <div className="bks-grid">
+                {found.map((b) => (
+                  <button type="button" className="bks-it" key={`${b.own ? 'm' : 'a'}${b.id}`} onClick={() => setCard(b)}>
+                    <Cover title={b.title} topic={b.topic} ok={Boolean(mineOf(b))} />
+                    <b>{b.title}</b>
+                    {b.author && <small>{b.author}</small>}
+                    {b.own && <small>{_t("🔒 только тебе")}</small>}
+                  </button>
+                ))}
+              </div>
+            ) : chip === 'kids' && !age ? (
+              <div className="bks-empty">
+                <span aria-hidden>🧒</span>
+                <b>{_t("Для детей пока нет книг")}</b>
+                {isOwner()
+                  ? <>{kidsAsk ? <small>{kidsAsk}</small> : <button type="button" className="pri-btn" onClick={() => void askKids()}>{_t("Поручить Кутуби найти")}</button>}</>
+                  : <small>{_t("Скоро здесь появятся книги для детей.")}</small>}
+              </div>
+            ) : <p className="q-msg">{_t("Здесь пока нет книг.")}</p>}
+            {!filtered && summariesList}
           </>
         ) : (
           <>
-            {books.length >= limitOf('books') ? <ProGate k="books" have={books.length} /> : (
+            {books.length >= limitOf('books') ? <ProGate k="books" have={books.length} /> : (!embed || !books.length) && (
               <button type="button" className="upload bks-up" onClick={() => input.current?.click()}>
                 <b>{_t("+ Добавить книгу")}</b>
                 <small>{_t("PDF, EPUB или TXT с телефона")}</small>
               </button>
             )}
-            {books.length > 0 && <Shelf title={_t("Мои книги")} n={books.length} onAll={() => setView('mine')}>{myTop.map(myCover)}</Shelf>}
-            {KB_TOPICS.filter((t) => t !== 'other').map((t) => {
-              const l = topics.find(([x]) => x === t)?.[1] ?? [];
-              const my = myOf(t);
-              return my.length + l.length > 0 && <Shelf key={t} title={_t(KB_TOPIC[t])} n={my.length + l.length} onAll={() => setView(t)}>{my.map(myCover)}{l.map(libCover)}</Shelf>;
-            })}
-            {(unsorted.length > 0 || topics.some(([t]) => t === 'other') || myOf('other').length > 0) && (
-              <Shelf title={_t("Разное")} n={unsorted.length + (topics.find(([t]) => t === 'other')?.[1].length ?? 0) + myOf('other').length} onAll={() => setView('other')}>
-                {myOf('other').map(myCover)}{[...(topics.find(([t]) => t === 'other')?.[1] ?? []), ...unsorted].map(libCover)}
-              </Shelf>
+            {now && (
+              <div className="bks-now">
+                <Cover title={now.title} topic={now.topic} />
+                <div>
+                  <small>{_t("Продолжить")}</small>
+                  <b>{now.title}</b>
+                  <small>{where(now)}</small>
+                  <span className="bar"><i style={{ width: `${pctOf(now)}%` }} /></span>
+                  <button type="button" className="pri-btn" onClick={() => openBook(now)}>{_t("Читать")}</button>
+                </div>
+              </div>
             )}
+            {books.length > 0 && (
+              <div className="bks-chips" role="group" aria-label={_t("Мои книги")}>
+                <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{isEn ? 'All' : _t("Все")} · {books.length}</button>
+                {(cnt('reading') > 0 || filter === 'reading') && <button type="button" aria-pressed={filter === 'reading'} onClick={() => setFilter('reading')}>{_tj("Читаю · {0}", cnt('reading'))}</button>}
+                {(cnt('want') > 0 || filter === 'want') && <button type="button" aria-pressed={filter === 'want'} onClick={() => setFilter('want')}>{_tj("Хочу · {0}", cnt('want'))}</button>}
+                {(cnt('done') > 0 || filter === 'done') && <button type="button" aria-pressed={filter === 'done'} onClick={() => setFilter('done')}>{_tj("Прочитано · {0}", cnt('done'))}</button>}
+              </div>
+            )}
+            {books.length > 0 && !shown.length && <p className="q-msg">{_t("Здесь пока нет книг.")}</p>}
+            <div className="bks-grid">
+              {shown.map((b) => (
+                <div className="bks-cell" key={b.id}>
+                  <button type="button" className="bks-it" onClick={() => openBook(b)}>
+                    <Cover title={b.title} topic={b.topic} ok />
+                    <b>{b.title}</b>
+                    <small>{b.mode === 'ai' ? '✨ ' : ''}{where(b)}</small>
+                  </button>
+                  <button type="button" className="bks-more" onClick={() => setMenu(b.id)} aria-label={_tj("Ещё: «{0}»", b.title)}>⋯</button>
+                </div>
+              ))}
+            </div>
+            {!anyLib && summariesList}
           </>
         )}
         <input ref={input} type="file" accept=".pdf,.txt,.epub,application/pdf,text/plain,application/epub+zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void add(f); e.target.value = ''; }} />
-        {!q && chip === 'all' && !view && sumBooks.length > 0 && <p className="bk-h">{_t("Готовые пересказы")}</p>}
-        {!q && chip === 'all' && !view && sumBooks.map((k) => {
-          const ch = summaries.filter((s) => s.book === k);
-          const done = ch.filter((s) => state.summaryRead?.includes(`${s.book}:${s.n}`)).length;
-          return (
-            <div className="book" key={k}>
-              <button type="button" className="book-main" onClick={() => setSumBook(k)}>
-                <span className="cover sum-cover">{_t("А")}</span>
-                <span className="q-t">
-                  <b>{SUMMARY_BOOKS[k].title}</b>
-                  <small>{_tj("{0} · глав: {1}", SUMMARY_BOOKS[k].author, ch.length)}</small>
-                  <span className="bar"><i style={{ width: `${(done / Math.max(1, ch.length)) * 100}%` }} /></span>
-                </span>
-              </button>
-            </div>
-          );
-        })}
       </div>
       {card && !adding && (
-        <LibCard b={card} all={libAll} onShelf={onShelf(card) && libKey !== card.title.trim().toLowerCase()} busy={Boolean(libKey)} pct={libKey === card.title.trim().toLowerCase() ? libPct : null}
+        <LibCard b={card} all={libAll} onShelf={Boolean(mineOf(card))} busy={Boolean(libKey)} pct={libKey === card.title.trim().toLowerCase() ? libPct : null}
           onPick={() => void addLib(card)} onRead={() => readLib(card)} onOther={(x) => setCard(x)} onClose={() => setCard(null)} />
+      )}
+      {menuBook && (
+        <>
+          <div className="dim" onClick={() => setMenu(null)} />
+          <div className="sheet bks-menu" role="dialog" aria-label={menuBook.title}>
+            <div className="grab" />
+            <b className="bks-ttl">{menuBook.title}</b>
+            {menuBook.mode === 'ai'
+              ? <button type="button" className="ghost-btn" onClick={() => { patchBook(menuBook.id, { mode: 'plain' }); setMenu(null); }}>{_t("📖 Читать без ИИ")}</button>
+              : <button type="button" className="ghost-btn" onClick={() => { setMenu(null); if (gateAi && !gateAi()) return; patchBook(menuBook.id, { mode: 'ai', genre: menuBook.genre ?? 'self' }); setAiOpen(menuBook.id); }}>{_t("✨ Сделать пересказ")}</button>}
+            {menuBook.mode === 'ai' && <button type="button" className="ghost-btn" onClick={() => { setMenu(null); setOpen({ id: menuBook.id }); }}>{_t("Открыть оригинал")}</button>}
+            <button type="button" className="ghost-btn danger" onClick={() => { setMenu(null); void remove(menuBook); }}>{_t("Убрать с полки")}</button>
+          </div>
+        </>
       )}
       {adding && <AddSheet meta={adding} onAdd={confirmAdd} onCancel={cancelAdd} />}
     </div>
