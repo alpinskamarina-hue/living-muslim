@@ -1,11 +1,12 @@
 // «Место» in circle chats: send one point, or share it live for 15 min / 1 hour / «до встречи».
 // One point is an ordinary chat message (ref.t = 'loc'). Live sharing keeps only the latest point on the server
 // (supabase/location.sql) and updates it every ~20 s while the app is open; nothing is kept after the time is up.
-// Maps are OpenStreetMap tiles (free), routes open in Google or Apple Maps.
+// Maps, addresses and routes are Google's; OpenStreetMap is the spare when Google can't be loaded.
 import { useCallback, useEffect, useState } from 'react';
 import { isCloud, meRpc, serverHas } from './cloud';
 import { findMosques, sortNear, mosqueName, savePos } from './mosques';
 import { LANG } from './i18n';
+import { gmapsFailed, googleAddress, hasGmaps } from './gmaps';
 
 export interface LivePt { uid: string; lat: number; lng: number; until: string; upd: string }
 export interface LocData { on: boolean; live: LivePt[] }
@@ -71,8 +72,10 @@ export function km(a: Pt, b: Pt) {
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
-/** A short address («ул. Ибрагим аль-Халиль 12») from OpenStreetMap; '' when not found. */
+/** A short address («ул. Ибрагим аль-Халиль 12») from Google, or OpenStreetMap when Google has none; '' when not found. */
 export async function addressOf(p: Pt): Promise<string> {
+  const g = hasGmaps() && !gmapsFailed() ? await googleAddress(p).catch(() => '') : '';
+  if (g) return g.slice(0, 60);
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 7000);
@@ -95,13 +98,8 @@ export async function mosqueNear(p: Pt): Promise<{ name: string; km: number; lat
   } catch { return null; }
 }
 
-const ios = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
-export const routeTo = (p: Pt) => ios()
-  ? `https://maps.apple.com/?daddr=${p.lat},${p.lng}&dirflg=w`
-  : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
-export const openAt = (p: Pt) => ios()
-  ? `https://maps.apple.com/?ll=${p.lat},${p.lng}&q=${p.lat},${p.lng}`
-  : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+export const routeTo = (p: Pt) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
+export const openAt = (p: Pt) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
 
 // ───── live sharing on this phone ─────
 const KEY = 'lm.live';

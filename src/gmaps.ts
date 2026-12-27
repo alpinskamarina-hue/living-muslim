@@ -20,7 +20,7 @@ export function loadGmaps(): Promise<any> {
     const t = setTimeout(() => { loading = null; rej(new Error('timeout')); }, 15000);
     w[cb] = () => { clearTimeout(t); delete w[cb]; res(w.google.maps); };
     // A wrong key or a quota stop: Google calls this instead of throwing.
-    w.gm_authFailure = () => { w.__lmGmapsFailed = true; };
+    w.gm_authFailure = () => { w.__lmGmapsFailed = true; window.dispatchEvent(new Event('lm-gmaps-fail')); };
     const s = document.createElement('script');
     s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GMAPS_KEY)}&v=weekly&loading=async&libraries=places&language=${LANG}&callback=${cb}`;
     s.async = true;
@@ -65,6 +65,19 @@ export async function googleMosques(at: { lat: number; lng: number }, radiusM: n
     phone: p.nationalPhoneNumber ?? undefined,
     hours: p.regularOpeningHours?.periods?.map((x: any) => ({ o: pt(x.open), c: x.close ? pt(x.close) : undefined })),
   }));
+}
+
+/** The street address at a point, from Google's geocoder; '' when there is none or the key may not geocode. */
+export async function googleAddress(at: { lat: number; lng: number }): Promise<string> {
+  const maps = await loadGmaps();
+  const { Geocoder } = await maps.importLibrary('geocoding');
+  const { results } = await new Geocoder().geocode({ location: at, language: LANG });
+  const part = (r: any, t: string): string => r.address_components.find((c: any) => c.types.includes(t))?.long_name ?? '';
+  for (const r of results ?? []) {
+    const road = part(r, 'route');
+    if (road) return [road, part(r, 'street_number')].filter(Boolean).join(' ');
+  }
+  return '';
 }
 
 /** «Street 12, 1056 Amsterdam, Netherlands» → «Street 12». */

@@ -1,16 +1,16 @@
 // «Место» in circle chats: the send sheet, the card in the chat and the map «Кто где сейчас».
 import { useEffect, useMemo, useState } from 'react';
 import { Ic } from './LIcon';
+import { ChatMap, type MapPin } from './ChatMap';
 import type { Msg, MsgRef } from '../chat';
 import { addressOf, fitZoom, here, km, livePt, mosqueNear, myLive, openAt, routeTo, startLive, stopLive, TILE, worldPx, type LivePt, type Pt } from '../location';
 import { distLabel, lastPos, locate } from '../mosques';
 import { _t, _tj } from '../i18n';
 
 type Names = Record<string, { name: string } | undefined>;
-export interface MapPin extends Pt { cls?: string; label?: string; dot?: boolean }
 
-/** OpenStreetMap tiles around a centre, with pins. Width follows the container. */
-export function TileMap({ pins, h, zoom, fit }: { pins: MapPin[]; h: number; zoom?: number; fit?: { w: number; h: number } }) {
+/** Spare map when Google can't be loaded: OpenStreetMap tiles around a centre, with pins. */
+function TileMap({ pins, h, zoom, fit }: { pins: MapPin[]; h: number; zoom?: number; fit?: { w: number; h: number } }) {
   const pts = pins.length ? pins : [{ lat: 0, lng: 0 }];
   const z = zoom ?? (fit ? fitZoom(pts, fit.w, fit.h) : 16);
   const xs = pts.map((p) => worldPx(p, z));
@@ -38,6 +38,11 @@ const ago = (iso: string) => {
 };
 const left = (until: number) => { const m = Math.max(1, Math.round((until - Date.now()) / 60000)); return m >= 60 ? (m % 60 ? _tj("ещё {0} ч {1} мин", Math.floor(m / 60), m % 60) : _tj("ещё {0} ч", m / 60)) : _tj("ещё {0} мин", m); };
 
+/** Google map with pins; `move` lets the person drag and zoom it. */
+function PlaceMap({ move, ...p }: { pins: MapPin[]; h: number; zoom?: number; fit?: { w: number; h: number }; move?: boolean }) {
+  return <ChatMap {...p} move={move} fallback={<TileMap {...p} />} />;
+}
+
 /** The card inside a chat bubble. */
 export function LocCard({ m, mine, live, onMap }: { m: Msg; mine: boolean; live: LivePt[]; onMap: () => void }) {
   const r = m.ref as MsgRef;
@@ -51,7 +56,7 @@ export function LocCard({ m, mine, live, onMap }: { m: Msg; mine: boolean; live:
   return (
     <div className={`lc-card${lv ? ' live' : ''}`}>
       <a href={openAt(p)} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (lv && on) { e.preventDefault(); onMap(); } }}>
-        <TileMap pins={[{ ...p, cls: lv ? 't' : '' }]} h={lv ? 120 : 140} zoom={16} />
+        <PlaceMap pins={[{ ...p, cls: lv ? 't' : '' }]} h={lv ? 120 : 140} zoom={16} />
       </a>
       {lv ? (
         on && cur ? <>
@@ -122,7 +127,7 @@ export function LocSheet({ code, send, onClose, flash }: { code: string; send: S
         {sharing ? <button type="button" className="lc-opt" disabled={busy} onClick={async () => { await stopLive(code); flash(_t("Ты больше не делишься местом")); onClose(); }}><i className="r">◉</i><span><b>{_t("Остановить моё место")}</b><small>{_tj("Ты делишься местом · {0}", left(sharing))}</small></span></button> : null}
         {err ? <p className="lc-err">{err}</p> : !p ? <p className="lc-sub">{_t("Ищу, где ты…")}</p> : <>
           <p className="lc-sub">{_t("Точность около 10 м")}{addr ? ` · ${addr}` : ''}</p>
-          <TileMap pins={pins} h={180} fit={mq ? { w: 240, h: 100 } : undefined} zoom={mq ? undefined : 16} />
+          <PlaceMap pins={pins} h={180} fit={mq ? { w: 240, h: 100 } : undefined} zoom={mq ? undefined : 16} />
           {mq && <p className="lc-sub"><Ic e="🕌" cls="lead" />{mq.name} · {distLabel(mq.km)}</p>}
           <button type="button" className="lc-opt pri" disabled={busy} onClick={one}><i><Ic e="📍" /></i><span><b>{_t("Отправить моё место")}</b><small>{_t("Одна точка, ничего не обновляется")}</small></span></button>
           {sharing ? null : (
@@ -161,7 +166,7 @@ export function LiveMap({ code, me, names, live, onClose, flash }: { code: strin
       <div className="dim" onClick={onClose} />
       <div className="sheet lc-sheet lc-full" role="dialog" aria-label={_t("Кто где сейчас")}>
         <h3>{_t("Кто где сейчас")} <small>{_tj("Делятся местом: {0}", list.length)}</small></h3>
-        {pins.length ? <TileMap pins={pins} h={300} fit={{ w: 280, h: 240 }} /> : <p className="lc-sub">{_t("Сейчас никто не делится местом")}</p>}
+        {pins.length ? <PlaceMap move pins={pins} h={300} fit={{ w: 280, h: 240 }} /> : <p className="lc-sub">{_t("Сейчас никто не делится местом")}</p>}
         {list.map((l) => {
           const mine = l.uid === me;
           const p = { lat: l.lat, lng: l.lng };
