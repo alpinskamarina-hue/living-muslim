@@ -14099,3 +14099,17 @@ body.sira-on { background: #0b1530; color: #f8efdd; }
 .fwd-hint > .li { flex: none; width: 17px; height: 17px; margin-top: 1px; color: var(--green-2); }
 .fwd-hint b { color: var(--green-2); }
 .fwd-box .dm-tg input { width: 22px; height: 22px; }
+
+/* «печатает…», «записывает голосовое…» (typing.ts) */
+.wa-ht small.wa-hty { opacity: 1; color: #b9f0cd; }
+.wa-l2 > span.wa-ty { color: var(--wa-acc); font-weight: 600; }
+.cc-typing .cc-m { padding: 9px 12px; margin-left: 35px; }
+.cc-typing-v { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--wa-ink2); }
+.cc-typing-v .li { width: 16px; height: 16px; margin: 0; color: var(--danger); animation: ty-blink 1.2s ease-in-out infinite; }
+.ty-dots { display: flex; gap: 4px; align-items: center; height: 14px; }
+.ty-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--wa-ink2); animation: ty-dot 1.2s ease-in-out infinite; }
+.ty-dots i:nth-child(2) { animation-delay: .18s; }
+.ty-dots i:nth-child(3) { animation-delay: .36s; }
+@keyframes ty-dot { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+@keyframes ty-blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .ty-dots i, .cc-typing-v .li { animation: none; } }

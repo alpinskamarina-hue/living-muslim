@@ -38,6 +38,7 @@ import { useRoomLook } from '../room';
 import { CircleList } from './CircleList';
 import { OpenOwnerBox, OpenChatNote } from './OpenCircles';
 import { DmHead, DmNote } from './Dm';
+import { typingLine, useTypers } from '../typing';
 import { useDmReady, dmOf } from '../dm';
 import { useOpenReady, openMe } from '../openCircles';
 import { usePostsReady, usePosts, postSeen } from '../posts';
@@ -215,6 +216,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     const title = currentCircle()?.title || _t("Бизнес");
     update((s) => syncPlans(s, chatCode, title, bizApi.data!.events, today, isSt) ?? s);
   }, [bizEvKey, chatCode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ty = typingLine(useTypers(chatCode, ''));
   const chat = useChat(joined ? chatCode : undefined, !listShown && (!bizOn || bizTab === 'chat') && (view === 'chat' || (cxOn && !panel)));
   // Posts: a «Чат · Посты» switch once the circle has posts or I may write them. Only in circles of the kind «Своё»:
   // the ready-made kinds (brothers, sisters, business, study…) have their own tools and stay without posts (22.11, Nasim).
@@ -684,7 +686,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
           {backBtn}
           <button type="button" className="wa-who" onClick={() => openPanel()}>
             <span className="wa-hav"><Ic e={kindOf(kind)?.ic ?? '👥'} /></span>
-            <span className="wa-ht"><b>{cur?.title || _t("Круг")}</b><small>{talk?.room ? roomSub(talk.room) : others.length ? `${_t("Ты")}, ${others.join(', ')}` : _t("Ты")}</small></span>
+            <span className="wa-ht"><b>{cur?.title || _t("Круг")}</b><small className={ty ? 'wa-hty' : undefined}>{ty ? ty : talk?.room ? roomSub(talk.room) : others.length ? `${_t("Ты")}, ${others.join(', ')}` : _t("Ты")}</small></span>
           </button>
           {cur && <RoomBtn look={talk} code={cur.code} title={cur.title || _t("Круг")} />}
           <button type="button" className="wa-hbtn" aria-label={_t("Данные круга")} onClick={() => openPanel()}>⋮</button>

@@ -16,6 +16,7 @@ import {
 } from '../dm';
 import { Arr, CallBtn, CallSettingsBox, callDir, callShort } from './Calls';
 import { useSec } from '../usage';
+import { typingLine, useTypers } from '../typing';
 
 interface Row { last: Msg | null; rd: [number, number] | null; /** missed calls in a row at the end */ miss?: number }
 
@@ -64,6 +65,7 @@ export function DmTab({ list, rows, unread, me, circles, onOpen, asks }: {
 /** One personal chat in a list (the «Личные» tab and the merged «Чаты» of «Круг»). */
 export function DmRow({ d, r, n, me, onOpen }: { d: Dm; r: Row | undefined; n: number; me: string | null; onOpen: () => void }) {
   const m = r?.last;
+  const ty = typingLine(useTypers(d.code), true);
   const call = m?.kind === 'event' && m.ref?.t === 'call' ? m : null;
   const dir = call && callDir(call, me);
   const text = !m ? _t("Сообщений пока нет") : call ? callShort(call, me, r?.miss) : `${m.uid === me ? `${_t("Ты")}: ` : ''}${shortOf(m, 60)}`;
@@ -72,7 +74,7 @@ export function DmRow({ d, r, n, me, onOpen }: { d: Dm; r: Row | undefined; n: n
       <span className="dm-av"><Ava pick={d.avatar} color={d.color} photo={d.photo} name={d.name} size={50} /></span>
       <span className="wa-rt">
         <span className="wa-l1"><b>{d.pinned ? '📌 ' : ''}{d.name || _t("Участник")}{d.muted ? ' 🔕' : ''}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
-        <span className="wa-l2"><span className={dir === 'miss' && n > 0 ? 'chist-new' : undefined}>{dir && <Arr k={dir} />}{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r?.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
+        <span className="wa-l2">{ty ? <span className="wa-ty">{ty}</span> : <span className={dir === 'miss' && n > 0 ? 'chist-new' : undefined}>{dir && <Arr k={dir} />}{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r?.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>}{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
         {srcLine(d.src) && <span className="dm-src">{srcLine(d.src)}</span>}
       </span>
     </button>
@@ -143,6 +145,7 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
   const [note, setNote] = useState('');
   const name = d?.name || title;
   const first = name.split(' ')[0];
+  const ty = typingLine(useTypers(code, ''), true);
   const pref = async (p: { muted?: boolean; pinned?: boolean; hide?: boolean }) => { setMenu(false); if (!d) return; await dmPref(d.code, p); if (p.hide) { setNote(_t("Чат убран из списка. Вернётся, когда придёт новое сообщение.")); onBack?.(); } };
   const block = async () => {
     setMenu(false);
@@ -155,7 +158,7 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
         {back}
         <button type="button" className="wa-who" onClick={() => d && openPerson(d.uid)}>
           <span className="dm-hav">{d ? <Ava pick={d.avatar} color={d.color} photo={d.photo} name={name} size={38} /> : <span className="nk-ava" style={{ width: 38, height: 38, background: '#1f7a4d' }}>{name.slice(0, 1)}</span>}</span>
-          <span className="wa-ht"><b>{name}</b><small>{d ? srcLine(d.src) || _t("Личный чат") : _t("Личный чат")}</small></span>
+          <span className="wa-ht"><b>{name}</b><small className={ty ? 'wa-hty' : undefined}>{ty ? ty : d ? srcLine(d.src) || _t("Личный чат") : _t("Личный чат")}</small></span>
         </button>
         {d && !d.blocked && <CallBtn d={d} />}
         {d && <button type="button" className="wa-hbtn" aria-label={_t("Ещё")} onClick={() => setMenu((x) => !x)}>⋯</button>}

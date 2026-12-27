@@ -1,9 +1,13 @@
 // Recording a voice message: the chats of circles, study, posts and «Штаб» share it (moved out of CircleChat.tsx 26.12.2026).
 import { useEffect, useRef, useState } from 'react';
 import { _t } from '../i18n';
+import { logError } from '../errlog';
 
 /** m:ss */
 export const clockOf = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+/** The microphone came later than this: the phone was asking for permission. */
+const ASKED_MS = 1200;
 
 /** Hold the mic to record, release to send, slide left to cancel. A short tap records hands-free with buttons. */
 export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) => void, max = 60) {
@@ -11,7 +15,7 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
   const [rec, setRec] = useState<null | { start: number; locked: boolean }>(null);
   const [sec, setSec] = useState(0);
   const [msg, setMsg] = useState('');
-  const r = useRef<{ mr?: MediaRecorder; stream?: MediaStream; gone?: boolean; levels: number[]; cancel: boolean; ctx?: AudioContext; timer?: number; down: number; up: boolean; busy?: boolean; awake?: { release: () => Promise<void> } | null }>({ levels: [], cancel: false, down: 0, up: false });
+  const r = useRef<{ mr?: MediaRecorder; stream?: MediaStream; gone?: boolean; levels: number[]; cancel: boolean; ctx?: AudioContext; timer?: number; down: number; up: boolean; busy?: boolean; /** when the sound began */ t0: number; /** somebody pressed «stop», or the time ran out */ asked?: boolean; awake?: { release: () => Promise<void> } | null }>({ levels: [], cancel: false, down: 0, up: false, t0: 0 });
   const supported = typeof window !== 'undefined' && 'MediaRecorder' in window && !!navigator.mediaDevices?.getUserMedia;
 
   const cleanup = () => {
@@ -31,10 +35,10 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
     const x = r.current;
     if (x.busy) return;
     x.busy = true;
-    x.down = Date.now(); x.up = false; x.cancel = false; x.levels = [];
+    x.down = Date.now(); x.up = false; x.cancel = false; x.asked = false; x.levels = [];
     // its own list: two recorders once wrote into a shared one, and such a file has no beginning and plays nowhere
     const chunks: Blob[] = [];
-    const off = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', lost); window.removeEventListener('pointermove', move); window.removeEventListener('contextmenu', noMenu, true); };
+    const off = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', lost); window.removeEventListener('pointerdown', lost, true); window.removeEventListener('pointermove', move); window.removeEventListener('contextmenu', noMenu, true); };
     const up = () => { off(); relRef.current(false); };
     // the phone took the finger away (its own menu, a permission question): that is not «send», keep recording with buttons
     const lost = () => { off(); relRef.current(true); };
@@ -47,11 +51,15 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
     catch { off(); x.busy = false; setMsg(_t("Нет доступа к микрофону. Разреши его в настройках браузера")); return; }
     if (x.gone) { off(); x.busy = false; stream.getTracks().forEach((t) => t.stop()); return; } // the chat was left meanwhile
     const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
+    // An iPhone asks «Allow the microphone?» again after a minute without recording. Its window takes the finger, and the
+    // page is often not told: the recording then waited for a finger that was gone, and the next touch cut it short.
+    // So after a wait that long, or when a new touch begins, the recording goes on hands-free with buttons.
+    if (Date.now() - x.down > ASKED_MS) { off(); x.up = true; } else if (!x.up) window.addEventListener('pointerdown', lost, true);
     const mr = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 24000 });
     x.mr = mr; x.stream = stream;
     // a long message must not end because the screen went dark
     (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request('screen').then((w) => { if (x.mr === mr) x.awake = w; else void w.release().catch(() => {}); }, () => {});
-    const t0 = Date.now();
+    const t0 = x.t0 = Date.now();
     let an: AnalyserNode | null = null;
     try {
       const ctx = new AudioContext();
@@ -80,9 +88,11 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
         const part = lv.slice(Math.floor((i * lv.length) / 28), Math.floor(((i + 1) * lv.length) / 28));
         return Math.round(Math.min(1, part.reduce((a, v) => Math.max(a, v), 0) / top) * 9);
       });
-      const cancel = x.cancel;
+      const cancel = x.cancel, cut = !x.asked && !cancel;
       cleanup();
+      if (cut) logError(`voice: recording cut by the phone after ${Math.round(dur)} s`, 'recorder');
       if (!cancel && dur >= 1 && blob.size > 200) onDone(blob, Math.min(max, dur), bars);
+      else if (cut) setMsg(_t("Телефон прервал запись. Нажми на микрофон ещё раз"));
       else if (!cancel) setMsg(_t("Слишком коротко. Удерживай кнопку и говори"));
     };
     mr.start(250);
@@ -92,17 +102,18 @@ export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) =>
 
   const stop = (cancel: boolean) => {
     const x = r.current;
-    x.cancel = cancel;
+    x.cancel = cancel; x.asked = true;
     if (x.mr && x.mr.state !== 'inactive') x.mr.stop(); else cleanup();
   };
 
-  /** Finger up on the mic: a short press keeps recording with buttons, a long one sends. `lost`: the phone cut the touch. */
+  /** Finger up on the mic: a short press (or less than a second of sound: the microphone
+   *  of an iPhone wakes slowly) keeps recording with buttons, a long one sends. `lost`: the phone cut the touch. */
   const release = (lost = false) => {
     const x = r.current;
     x.up = true;
     if (!x.mr) return;
     if (x.cancel) stop(true);
-    else if (lost || Date.now() - x.down < 350) setRec((v) => (v ? { ...v, locked: true } : v));
+    else if (lost || Date.now() - x.down < 350 || Date.now() - x.t0 < 1000) setRec((v) => (v ? { ...v, locked: true } : v));
     else if (!rec?.locked) stop(false);
   };
   relRef.current = release;
