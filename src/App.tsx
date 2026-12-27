@@ -79,7 +79,7 @@ import type { Page as ProfilePage } from './components/Profile';
 import { takeFounderStart } from './founders';
 import { takeSadaqaReturn } from './sadaqa';
 import { FirstWeek, Hint } from './components/Guide';
-import { useInvites, Ava, cachedProfile } from './components/Nick';
+import { refreshInvites, useInvites, Ava, cachedProfile } from './components/Nick';
 import { useNikahReady, useNikahMe, nikahTodo } from './nikah';
 import { bizToday, takeBizPick, addBizHabits, useMyShura, useMyAdvice } from './biz';
 import { activeLimit, slotsUsed } from './store';
@@ -490,7 +490,7 @@ export function App() {
   const circleToday = circle.members.filter((m) => m.id !== circle.me && m.day === today && (m.done > 0 || m.prayers > 0));
 
   // Support from the circle for me today: who made dua and who nudged me.
-  const support: { text: string; onOpen: () => void; cls?: string }[] = [];
+  const support: { text: string; onOpen: () => void; cls?: string; first?: boolean }[] = [];
   // Someone called me to their umrah trip and I have not answered: first, it is a real invitation.
   const uCall = joined && circle.me ? umrahCall(umrah, circle.reacts, today) : null;
   const umAsks = useUmrahAsks(isCloud);
@@ -506,7 +506,7 @@ export function App() {
   if (nkTodo.props) support.push({ cls: 'invite', text: _t("💍 {0} для никаха", nkTodo.props === 1 ? _t("Новое предложение") : _t("{0} новых предложения", nkTodo.props)), onOpen: () => go({ profile: 'nikah' }) });
   if (invites.length) {
     const f = invites[0];
-    support.push({ cls: 'invite', onOpen: () => { window.scrollTo(0, 0); setTab('circle'); },
+    support.push({ cls: 'invite', first: true, onOpen: () => { window.scrollTo(0, 0); setTab('circle'); window.dispatchEvent(new Event('lm-open-asks')); },
       text: invites.length === 1 ? _t("🔔 {0} зовёт тебя в круг «{1}»", f.from.name || _t("Кто-то"), f.title || _t("Круг")) : _t("🔔 {0} приглашения в круги ждут ответа", invites.length) });
   }
   if (chatTotal > 0) {
@@ -588,6 +588,8 @@ export function App() {
       const from = u.searchParams.get('from');
       if (from && /^(tg_|mail_)?(prayer|habits|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
       if (g === 'to') { const t = TIP_GO[u.searchParams.get('s') || '']; if (t) go(t); return true; }
+      // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
+      if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
       if (g === 'remind') { go({ profile: 'remind' }); return true; }
       if (g === 'days') { go({ profile: 'days' }); return true; }
       if (g === 'workouts') { go({ practice: 'workout' }); return true; }

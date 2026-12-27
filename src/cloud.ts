@@ -43,7 +43,7 @@ export const KIND_INFO: Record<CircleKind, { sub: string; caps: string[] }> = {
   startup: { sub: _t("от идеи до запуска"), caps: [_t("🪜 Путь из 5 ступеней: от идеи до роста"), _t("📄 Идея на одной странице, помощник ищет слабые места"), _t("⏱ Проверка идеи за 7 дней и разговоры с клиентами"), _t("🤲 Истихара и голос команды перед большим решением"), _t("🎙 Демо-день по четвергам и пульс недели"), _t("📋 Дела и календарь команды вокруг намаза")] },
   friends: { sub: _t("поддержка"), caps: [_t("👀 Итог дня друг друга, без подробностей"), _t("🎯 Цель недели и вызовы"), _t("🤲 Дуа и чат")] },
   masjid: { sub: _t("община, уроки"), caps: [_t("📖 Общий хатм: каждый берёт свой джуз"), _t("🍲 Ифтары в Рамадан"), _t("💬 Чат общины и опросы"), _t("🤲 Просьбы о дуа")] },
-  study: { sub: _t("Хифз, таджвид, арабский"), caps: [_t("📅 План учёбы: что учим, темп, кто где"), _t("🎙 Хифз: сдача голосом, устаз отмечает ошибки, повторение"), _t("📝 Устаз и домашка со сроком «до Иши»"), _t("⏱ «Сажусь учить»: учимся вместе по 25 минут"), _t("❓ Вопросы устазу, конспекты уроков, пятничный квиз")] },
+  study: { sub: _t("учиться вместе"), caps: [_t("📅 План учёбы: что учим, темп, кто где"), _t("🎙 Хифз: сдача голосом, устаз отмечает ошибки, повторение"), _t("📝 Устаз и домашка со сроком «до Иши»"), _t("⏱ «Сажусь учить»: учимся вместе по 25 минут"), _t("❓ Вопросы устазу, конспекты уроков, пятничный квиз")] },
   work: { sub: _t("коллеги"), caps: [_t("👀 Итог дня, цель недели"), _t("💬 Чат")] },
   other: { sub: _t("своя цель"), caps: [_t("🎯 Итог дня, цель недели и вызовы"), _t("🤲 Дуа, чат и опросы")] },
 };
@@ -149,13 +149,13 @@ export function inviteLink(code: string, extra: Record<string, string> = {}) {
   return `${location.origin}/circle/${encodeURIComponent(code)}${qs ? `?${qs}` : ''}`;
 }
 
-/** Title and kind that came with the invite link (?n=…&k=…). */
-export function pendingInviteMeta(): { title: string; kind?: CircleKind } {
+/** Title, kind and who invites, as they came with the invite link (?n=…&k=…&by=…). */
+export function pendingInviteMeta(): { title: string; kind?: CircleKind; by?: string } {
   try {
     const u = new URLSearchParams(location.search);
-    if (u.get('c')) sessionStorage.setItem('lm.inviteMeta', JSON.stringify({ title: u.get('n') || '', kind: u.get('k') || undefined }));
+    if (u.get('c')) sessionStorage.setItem('lm.inviteMeta', JSON.stringify({ title: u.get('n') || '', kind: u.get('k') || undefined, by: u.get('by') || undefined }));
     const m = JSON.parse(sessionStorage.getItem('lm.inviteMeta') || 'null');
-    return { title: String(m?.title || '').slice(0, 40), kind: CIRCLE_KINDS.some((k) => k.id === m?.kind) ? m.kind : undefined };
+    return { title: String(m?.title || '').slice(0, 40), kind: CIRCLE_KINDS.some((k) => k.id === m?.kind) ? m.kind : undefined, by: String(m?.by || '').trim().slice(0, 30) || undefined };
   } catch { return { title: '' }; }
 }
 

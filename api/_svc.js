@@ -74,7 +74,7 @@ const T = {
     workout: { kick: 'ТРЕНИРОВКА ДНЯ', title: 'Тренировка дома за 10–15 минут · Living Muslim', h: 'Тренировка дома за 10–15 минут', d: 'Таймер, голос и картинки «как правильно». Без инвентаря и без входа. Бесплатно.', foot: 'Дома, без инвентаря' },
     ask: { kick: 'ПОМОЩНИК', title: 'Спроси помощника Living Muslim', h: 'Спроси помощника о намазе, Коране и привычках', d: 'Юсуф для братьев, Марьям для сестёр. 2 вопроса без входа. Ответы ИИ, не фетва.', foot: 'Ответы ИИ, не фетва' },
     books: { kick: 'КНИГИ', title: 'Читалка и пересказ глав · Living Muslim', h: 'Читай свои книги, пересказ глав по желанию', d: 'PDF, EPUB, TXT: файл остаётся на телефоне. Пересказ глав, главное и карточки для повторения. Бесплатно.', foot: 'Свои книги, пересказ по желанию', pts: '{0} мысли из «{1}»', ch: 'Главное из главы' },
-    circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
+    circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', by: '{0} зовёт тебя в круг', byNamed: '{0} зовёт тебя в круг «{1}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     adv: '{0} советует: {1}',
     namaz: { kick: 'КАК СОВЕРШАТЬ НАМАЗ', foot: 'По шагам, с картинками', h: 'Как совершать намаз: по шагам, с картинками', title: 'Как совершать намаз: пошагово с картинками для начинающих (брат и сестра) · Living Muslim', d: 'Как правильно совершать намаз по шагам: омовение, такбир, Фатиха, руку, суджуд, ташаххуд и салам. Слова на арабском с транскрипцией и переводом, 2, 3 и 4 ракаата, для братьев и сестёр, ханафи и шафии.', steps: 'Намаз по шагам', plan: 'Сколько ракаатов и что читать', read: 'Что читать в намазе', wudu: 'Омовение (вуду) по шагам', after: 'После омовения скажи:', madhab: 'Ханафи и шафии: в чём разница', hanafi: 'Ханафи', shafii: 'Шафии', mistakes: 'Частые ошибки новичков', faq: 'Частые вопросы', sister: 'Сестре', fard: 'фард', test: 'Тест «Намаз и Коран»', newp: 'Новый путь для новых мусульман', duas: 'Дуа на каждый случай', prayer: 'Время намаза', home: 'Как совершать намаз' },
     dua: { kick: 'ДУА', foot: 'Арабский · транскрипция · перевод', h: 'Дуа на каждый случай', title: 'Дуа на каждый случай: {0} дуа с транскрипцией и переводом · Living Muslim', d: '{0} дуа из «Крепости мусульманина» и Корана по разделам: дом, еда, сон, дорога, намаз, погода, трудности, Рамадан. Текст на арабском, транскрипция, перевод и источник. Бесплатно.', one: '{0}: текст на арабском, транскрипция и перевод · Living Muslim', oneD: '{0} Перевод: «{1}» Источник: {2}.', src: 'Источник', note: 'Как читать', all: 'Все дуа', more: 'Ещё в разделе «{0}»', home: 'Дуа', azkar: 'Утренние и вечерние азкары' },
@@ -150,7 +150,7 @@ const T = {
     workout: { kick: 'WORKOUT OF THE DAY', title: 'A home workout in 10–15 minutes · Living Muslim', h: 'A home workout in 10–15 minutes', d: 'A timer, a voice and pictures of the right form. No equipment, no sign-up. Free.', foot: 'At home, no equipment' },
     ask: { kick: 'ASSISTANT', title: 'Ask the Living Muslim assistant', h: 'Ask about prayer, the Quran and habits', d: 'Yusuf for brothers, Maryam for sisters. 2 questions without sign-up. AI answers, not a fatwa.', foot: 'AI answers, not a fatwa' },
     books: { kick: 'BOOKS', title: 'Book reader and chapter summaries · Living Muslim', h: 'Read your own books, chapter summaries if you like', d: 'PDF, EPUB, TXT: the file stays on your phone. Chapter retellings, key points and review cards. Free.', foot: 'Your books, summaries if you like', pts: '{0} ideas from «{1}»', ch: 'Key points of a chapter' },
-    circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
+    circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', by: '{0} invites you to a circle', byNamed: '{0} invites you to the circle «{1}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     adv: '{0} recommends: {1}',
     namaz: { kick: 'HOW TO PRAY', foot: 'Step by step, with pictures', h: 'How to pray in Islam: step by step, with pictures', title: 'How to pray Salah: a step-by-step guide with pictures for beginners (men and women) · Living Muslim', d: 'How to perform the Muslim prayer step by step: wudu, takbir, al-Fatiha, ruku, sujud, tashahhud and salam. The words in Arabic with transliteration and meaning, 2, 3 and 4 rak‘ahs, for brothers and sisters, Hanafi and Shafi‘i.', steps: 'The prayer step by step', plan: 'How many rak‘ahs and what to recite', read: 'What to recite in the prayer', wudu: 'Wudu step by step', after: 'After wudu say:', madhab: 'Hanafi and Shafi‘i: the differences', hanafi: 'Hanafi', shafii: 'Shafi‘i', mistakes: 'Common beginner mistakes', faq: 'Questions', sister: 'For sisters', fard: 'fard', test: 'Test: Prayer and Quran', newp: 'New path for new Muslims', duas: 'Duas for every occasion', prayer: 'Prayer times', home: 'How to pray' },
     dua: { kick: 'DUA', foot: 'Arabic · transliteration · meaning', h: 'Duas for every occasion', title: 'Duas for every occasion: {0} duas with transliteration and translation · Living Muslim', d: '{0} duas from Hisn al-Muslim and the Quran by section: home, food, sleep, travel, prayer, weather, hardship, Ramadan. Arabic text, transliteration, meaning and source. Free.', one: '{0}: Arabic text, transliteration and meaning · Living Muslim', oneD: '{0} Meaning: “{1}” Source: {2}.', src: 'Source', note: 'How to say it', all: 'All duas', more: 'More in “{0}”', home: 'Duas', azkar: 'Morning and evening adhkar' },
@@ -576,6 +576,9 @@ async function look(req) {
       const tg = { t: tk, ...(days ? { d: String(days) } : {}), ...(by ? { by } : {}), ...(/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.ts || '')) ? { ts: String(req.query.ts) } : {}) };
       return { lang, s, code, n, kick: x.kick, h: head, d: by ? `${title}. ${kd}` : kd, foot: x.foot, title, tg };
     }
+    // Who invites (27.12.2026): «Тимур зовёт тебя в круг «…»».
+    const by = clean(req.query.by, 30);
+    if (by) return { lang, s, code, n, by, kick: t.circle.kick, h: n ? fill(t.circle.byNamed, by, n) : fill(t.circle.by, by), d: t.circle.d, foot: t.circle.foot, title: n ? fill(t.circle.byNamed, by, n) : fill(t.circle.by, by) };
     return { lang, s, code, n, kick: t.circle.kick, h: n ? fill(t.circle.named, n) : t.circle.h, d: t.circle.d, foot: t.circle.foot, title: n ? fill(t.circle.named, n) : t.circle.h };
   }
   if (s === 'test') {
@@ -704,7 +707,7 @@ export async function svcPage(req, res) {
   if (!L) return res.status(404).end();
   // Личная ссылка (05.12.2026): ?f=CODE of who shared it → «Насим советует: …» in the preview.
   const f = clean(req.query.f, 10).toLowerCase();
-  if (/^[a-z0-9]{4,10}$/.test(f) && !(L.tg && L.tg.by)) {
+  if (/^[a-z0-9]{4,10}$/.test(f) && !(L.tg && L.tg.by) && !L.by) {
     const nm = await refNameOf(f);
     if (nm) L.title = fill(T[L.lang].adv, nm, L.title || L.h);
   }
@@ -715,7 +718,7 @@ export async function svcPage(req, res) {
   const keep = new URLSearchParams();
   for (const k of ['lat', 'lng', 'tz', 'm', 'z', 'c']) if (req.query[k]) keep.set(k, clean(req.query[k], 60));
   const sub = L.s === 'quran' && L.n ? `${L.n}${L.a ? `/${L.a}` : ''}` : L.k;
-  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt || L.rm ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.tg ?? {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}), ...(L.res ?? {}), ...(L.kh ? { kh: '1' } : {}), ...(L.cityQ ?? {}) });
+  const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt || L.rm ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.by ? { by: L.by } : {}), ...(L.tg ?? {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}), ...(L.res ?? {}), ...(L.kh ? { kh: '1' } : {}), ...(L.cityQ ?? {}) });
   const img = `${origin}/api/hit?${imgQ}`;
   const pre = L.lang === 'en' ? '/en' : '';
   const desc = L.pt ? `${T[L.lang].names.map((n, i) => `${n} ${L.pt.times[i]}`).join(' · ')}. ${L.d}` : L.d;
@@ -727,6 +730,7 @@ export async function svcPage(req, res) {
     if (k) q.set('k', k);
     const um = clean(req.query.umrah, 12).replace(/[^a-z]/g, '');
     if (um) q.set('umrah', um);
+    if (L.by) q.set('by', L.by);
     for (const [kk, vv] of Object.entries(L.tg ?? {})) q.set(kk, vv);
     if (/^[a-z0-9]{4,10}$/.test(f)) q.set('f', f);
     if (L.lang === 'en') q.set('lang', 'en');

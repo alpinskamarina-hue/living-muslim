@@ -13,7 +13,8 @@ import { openPerson, usePersonReady, useAsks } from '../person';
 import { NickHits, useNickHits } from './NickHits';
 import { AsksBox } from './Person';
 import { SeekBoard } from './SeekBoard';
-import { InviteInbox } from './Nick';
+import { InviteInbox, useInvites } from './Nick';
+import { isJoin, joinText } from '../circleInvite';
 import type { AppState } from '../types';
 import { useStories, type StoryGroup } from '../stories';
 import { StoryStrip, StoryViewer, StoryCreate, StoryNudge } from './Stories';
@@ -140,6 +141,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const [q, setQ] = useState('');
   const personOn = usePersonReady();
   const asks = useAsks(personOn);
+  const invites = useInvites();
   const openOn = useOpenReady();
   const postsOn = usePostsReady();
   const feed = useFeedPosts(postsOn);
@@ -203,7 +205,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   ].filter((x) => f === 'all' || (f === 'unread' ? (unread[x.code] ?? 0) > 0 : f === 'dm' ? x.dm : !x.dm))
     .sort((a, b) => b.last - a.last);
   const unreadN = [...circles.map((c) => c.code), ...dmShown.map((d) => d.code)].filter((c) => (unread[c] ?? 0) > 0).length;
-  const chatsBadge = unreadN + asks.list.length;
+  const chatsBadge = unreadN + asks.list.length + invites.length;
 
   const ringOf = (m: Member) => (m.day !== today ? 0 : Math.min(1, (m.prayers / 5) * 0.6 + (m.total ? (m.done / m.total) * 0.4 : 0)));
   const people = [...members].sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : ringOf(b) - ringOf(a)));
@@ -254,6 +256,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
       </div>
       </div>
 
+      {tab !== 'calls' && <InviteInbox />}
       {tab === 'feed' ? (
         <CircleFeed api={feed} blog={blog} postsOn={postsOn} newsOnly={newsOnly} strip={storyStrip} personOn={personOn} openOn={openOn}
           me={me ? names[me] : undefined} sister={(sex || savedGender()) === 'f'}
@@ -268,7 +271,6 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
             <IcT t={_tj("📩 {0} {1} в «{2}» ›", p.n, plural(p.n, _t("просится"), _t("просятся"), _t("просятся")), p.title)} />
           </button>
         ))}
-        <InviteInbox />
         {personOn && <AsksBox list={asks.list} reload={asks.reload} />}
         <input className="wa-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("🔍 Поиск по кругам и людям")} />
         <div className="wa-filt cf-filt">
@@ -295,7 +297,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
             const c = byCode.get(it.code)!;
             const m = r?.last;
             const who = m ? (m.uid === me ? _t("Ты") : (r.who[m.uid] || '').split(' ')[0]) : '';
-            const text = !m ? _t("Сообщений пока нет") : `${m.ref?.t === 'dua' ? '🤲 ' : ''}${who ? `${who}: ` : ''}${shortOf(m, 60)}`;
+            const text = !m ? _t("Сообщений пока нет") : isJoin(m) ? joinText(m, m.uid === me, (r.who[m.uid] || _t("Участник")).split(' ')[0], sex, c.kind) : `${m.ref?.t === 'dua' ? '🤲 ' : ''}${who ? `${who}: ` : ''}${shortOf(m, 60)}`;
             return (
               <button key={c.code} type="button" className="wa-row" onClick={() => onOpen(c)}>
                 <span className="wa-av" style={{ background: KIND_BG[c.kind ?? 'other'] ?? '#eef0f3' }}><Ic e={kindOf(c.kind)?.ic ?? '👥'} /></span>

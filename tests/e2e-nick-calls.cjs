@@ -84,24 +84,25 @@ const nick = async (n) => (await Q('select nick from users where uid = $1', [uid
       ok((await Q('select 1 from room_seats where uid = $1', [uid(3)])).length === 1 && Boolean(await nick(3)), 'she has a nick and is inside');
       await shot(p, 'room-in');
     },
+    // 27.12.2026: by a link there is one button, «Вступить в круг»; the nick is offered inside, a moment later.
     async join() {
       const p = await open('join', `/app/?c=${C}`, 0);
-      await p.locator('.cl-setup .nkt-pick .pri-btn:not([disabled])').waitFor({ timeout: 20000 }); await wait(400);
-      await p.locator('.cl-inv').scrollIntoViewIfNeeded(); await shot(p, 'join-ask'); await p.screenshot({ path: OUT + 'join-full.png', fullPage: true });
-      ok(await p.locator('.cl-setup .pri-btn').count() === 1, 'one main button when joining by an invitation');
-      const f = p.locator('.cl-setup .cl-f input').first(); await f.fill(''); await p.locator('.nkt-pick .pri-btn').click(); await wait(500);
-      ok(/Напиши имя/.test(await p.locator('.cl-setup').innerText()), 'no name: said plainly, nothing is taken'); await f.fill('Юнус');
-      const label = await p.locator('.nkt-pick .pri-btn').innerText(); await p.locator('.nkt-pick .pri-btn').click();
-      for (let i = 0; i < 20 && !(await Q(`select 1 from users u join members m using(uid) where m.code = $1 and u.nick like 'yunus%'`, [C])).length; i++) await wait(400);
-      const u = (await Q(`select u.nick, u.name from users u join members m using(uid) where m.code = $1 and u.nick like 'yunus%'`, [C]))[0];
-      ok(u && label.includes('@' + u.nick) && u.name === 'Юнус', `«${label}»: the nick and the circle in one tap`);
+      const go = p.locator('.cinv-link .cinv-foot .pri-btn'); await go.waitFor({ timeout: 20000 }); await wait(400); await shot(p, 'join-ask');
+      ok(await p.locator('.cinv-link .pri-btn').count() === 1 && await p.locator('.cinv-link .nkt-pick').count() === 0, 'one main button when joining by an invitation, no nick before it');
+      const f = p.locator('.cl-setup .cl-f input').first(); await f.fill(''); await go.click(); await wait(500);
+      ok(/Напиши имя/.test(await p.locator('.cinv-link').innerText()), 'no name: said plainly'); await f.fill('Юнус'); await go.click();
+      const take = p.locator('.nkt-sheet .pri-btn:not([disabled])'); await take.waitFor({ timeout: 20000 });
+      ok((await Q(`select 1 from users u join members m using(uid) where m.code = $1 and u.name = 'Юнус'`, [C])).length === 1, 'already in the circle when the nick is offered');
+      await take.click();
+      for (let i = 0; i < 20 && !(await Q(`select 1 from users where nick like 'yunus%'`)).length; i++) await wait(400);
+      ok((await Q(`select 1 from users where nick like 'yunus%'`)).length === 1, 'and the nick is taken in one tap');
     },
     async joinNo() {
       const p = await open('joinNo', `/app/?c=${DM.replace('dmcall01', C)}`, 0, 'en');
-      await p.locator('.cl-setup .nkt-later').waitFor({ timeout: 20000 }); await wait(800); await shot(p, 'join-en');
-      await p.locator('.cl-setup .cl-f input').first().fill('Yunus'); await p.locator('.cl-setup .nkt-later').click();
-      for (let i = 0; i < 20 && !(await Q(`select 1 from users u join members m using(uid) where m.code = $1 and u.nick is null and u.uid::text not like '00000000%'`, [C])).length; i++) await wait(400);
-      ok((await Q(`select 1 from users u join members m using(uid) where m.code = $1 and u.nick is null and u.uid::text not like '00000000%'`, [C])).length === 1, '«Вступить без ника» joins without one');
+      const go = p.locator('.cinv-link .cinv-foot .pri-btn'); await go.waitFor({ timeout: 20000 }); await wait(500); await shot(p, 'join-en');
+      await p.locator('.cl-setup .cl-f input').first().fill('Yunus'); await go.click();
+      await p.locator('.nkt-sheet').getByRole('button', { name: 'Not now' }).click({ timeout: 20000 }); await wait(400);
+      ok((await Q(`select 1 from users u join members m using(uid) where m.code = $1 and u.nick is null and u.name = 'Yunus'`, [C])).length === 1 && await p.locator('.nkt-sheet').count() === 0, 'the nick can be refused, the circle stays');
     },
     async helper() {
       const p = await open('helper', '/app/', 6);
