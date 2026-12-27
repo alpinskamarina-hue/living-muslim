@@ -148,9 +148,10 @@ html[data-l="ru"] .top nav a.blog-l[href^="/en/"], html[data-l="en"] .top nav a.
 .sv-more .btn { min-height: 48px; }
 .sv-more small { color: var(--ink-2); font-size: 13.5px; }
 @media (max-width: 440px) { .top nav a.svc-l { padding: 7px 8px; } }
-@media (max-width: 400px) { .brand span { display: none; } }
+@media (max-width: 720px) { .brand span { display: none; } }
 @media (max-width: 380px) { .top nav a.svc-l { padding: 6px 6px; font-size: 13px; } }
 @media (max-width: 340px) { .top .wrap { padding: 0 12px; gap: 4px; } .top nav { gap: 3px; } .top nav a.svc-l, .top nav a.blog-l { padding: 6px 5px; font-size: 12.5px; } .top .btn { padding: 0 8px; font-size: 13px; } }
+@media (max-width: 339px) { .top nav a.news-l { display: none; } }
 /* «Из блога» (filled at build by scripts/blog.mjs) */
 .bl-s { padding-bottom: 40px; }
 .bl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
@@ -741,7 +742,7 @@ section { padding: 56px 0; }
 /* «Уже пользуешься? Войти» (07.12.2026): header button, hero plaque and the sign-in sheet. */
 .top nav a.in-l { min-height: 38px; padding: 0 14px; font-size: 14.5px; color: var(--gold-2); border-color: var(--gold-2); }
 @media (max-width: 440px) { .top nav a.in-l { padding: 0 9px; font-size: 13.5px; } }
-@media (max-width: 400px) { .top nav a.in-l { display: none; } }
+@media (max-width: 720px) { .top nav a.in-l { display: none; } }
 .back-in { display: flex; align-items: center; gap: 12px; max-width: 480px; margin: 6px 0 16px; padding: 11px 12px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1.5px solid rgba(217,173,85,.55); color: var(--cream); text-decoration: none; }
 .back-in > i { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--gold-2); color: #1d1606; display: grid; place-items: center; font-style: normal; font-weight: 800; }
 .back-in .bi-t { flex: 1; min-width: 0; line-height: 1.3; }
@@ -2078,6 +2079,7 @@ window.lmHuman = (function () {
 })();
 </script>
 <script src="/hit.js" data-page="landing" defer></script>
+<script src="/meet-new.js" data-page="landing" defer></script>
 <script src="/ga.js" defer></script>
 
 <script>

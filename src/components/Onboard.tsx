@@ -36,6 +36,8 @@ const ls = {
 /** '' = not started, '1'..'3' = steps done, 'done' / 'skip' = finished. */
 export const onbState = () => ls.get(KEY) || '';
 const setOnb = (v: string) => { ls.set(KEY, v); try { window.dispatchEvent(new Event(KEY)); } catch { /* */ } };
+/** The first setup is over; «Первая неделя» begins (also after the meeting screen, src/meetNew.ts). */
+export const onbDone = () => { setOnb('done'); ls.set('lm.fw', `after:${dayKey(new Date())}`); };
 /** Start again from Profile → «Как пользоваться». */
 export const onbReset = () => setOnb('again');
 
@@ -211,7 +213,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
     setSub('set');
   };
 
-  const finish = () => { setOnb('done'); try { localStorage.setItem('lm.fw', `after:${dayKey(new Date())}`); } catch { /* */ } };
+  const finish = onbDone;
 
   const city = s.place;
   /** The city is really known (the phone or the person chose it), not the default or a guess. */

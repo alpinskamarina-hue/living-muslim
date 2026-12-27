@@ -92,6 +92,7 @@ import { inTeamCached } from './team';
 import { _t, _tj } from './i18n';
 import { PathChoice, PathToday, PATH_EVENT, type PathView } from './components/NewPath';
 import { OnboardCard, useOnb } from './components/Onboard';
+import { useMeetNew } from './meetNew';
 import { npOf } from './newpath';
 import { lazyNamed } from './lazy';
 import type { OutGo } from './components/NewPathScreens';
@@ -374,6 +375,7 @@ export function App() {
   const onb = useOnb();
   const [onbFor, setOnbFor] = useState(() => onb !== 'done' && onb !== 'skip' && (onb !== '' || (active.length === 0 && !state.settings.path)));
   useEffect(() => { if (onb === 'again') setOnbFor(true); }, [onb]);
+  useMeetNew({ state, update, today, fresh: onb === '' && onbFor, toCircle: () => setTab('circle') });
   // «Встреча голосом» (27.12.2026): only for the two people the server names. On opening the app, and on coming back after half an hour.
   const [talk, setTalk] = useState(false);
   const busyNow = useRef(false);

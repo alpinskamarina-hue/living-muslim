@@ -170,6 +170,7 @@
     return true;
   }
   function sayA() {
+    if (window.__lmMeet && window.__lmMeet.wait()) return; // the meeting screen speaks first
     if (ss('lm.gai.sawA') || ls('lm.gai.no') || ls('lm.gai.used')) return;
     var ok = me
       ? say(me === 'f' ? t('aBackF') : t('aBackM'), [[t('chips')[0], function () { ask(t('chips')[0]); }], [t('chips')[1], function () { ask(t('chips')[1]); }]])
@@ -183,6 +184,7 @@
     if (ok) ss('lm.gai.sawC', '1');
   }
   setTimeout(sayA, INV ? 9000 : 6000);
+  window.addEventListener('lm:meet-end', function () { me = ls('lm.gai.me') || me; fi.src = av(); }); // «Я брат» / «Я сестра» was said there
   var cAt = INV ? document.querySelector('section.round') : document.getElementById('store');
   if (cAt && 'IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); setTimeout(sayC, 1500); } }, { threshold: 0.35 });
