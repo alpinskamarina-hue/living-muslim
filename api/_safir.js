@@ -2033,6 +2033,8 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   if (a.dow === dow && a.hh === hh && a.mm % 10 === 7) log.push(await safirPlan(secret, client).catch((e) => `plan ${String(e?.message || e).slice(0, 80)}`));
   if (a.mm % 15 === 8 && a.hh >= 8 && a.hh < 22) log.push(await missedTick(secret, data).catch((e) => `miss ${String(e?.message || e).slice(0, 60)}`));
   if ((a.hh === 5 || a.hh === 6) && a.mm % 10 === 3) log.push(await robotTick(secret, data.st || {}).then((x) => (typeof x === 'string' ? x : x.done ? `robot ${x.done}` : '')).catch((e) => `robot ${String(e?.message || e).slice(0, 60)}`));
+  // «Ветки» (27.12.2026): threads of other people where we can help, twice a day (api/_safir_find.js)
+  if (a.mm % 10 === 8) log.push(await import('./_safir_find.js').then((m) => m.fdCron(secret, client, data, a)).catch((e) => `fd ${String(e?.message || e).slice(0, 60)}`));
   // «Группы» (22.12.2026): the search at night, the posts and letters in the morning (api/_safir_groups.js)
   if (a.mm % 10 === 5 || a.mm % 10 === 6) log.push(await import('./_safir_groups.js').then((m) => m.grpCron(secret, client, data, a)).catch((e) => `grp ${String(e?.message || e).slice(0, 60)}`));
   if (a.hh === 3 && a.mm === 33) log.push(await igRefresh(secret, data.tok || {}).catch((e) => `ig ${String(e?.message || e).slice(0, 60)}`));
@@ -2270,6 +2272,7 @@ const NOTE = {
   unerr: 'пост снова к публикации', scenes: 'сцены ролика', scene: 'сцены ролика', av: 'звук и титры ролика', brand_remix: 'бренд роликов', run: 'черновики сейчас',
   wr_script: 'Сценарист: текст', wr_send: 'Сценарист: пост в план', grp_find: 'поиск групп', grp_add: 'новая группа', grp_write: 'пост для группы', grp_tpl: 'готовый пост для групп', grp_letter: 'письмо админу группы',
   cm_send: 'ответ на комментарий', cm_hide: 'комментарий скрыт', cm_show: 'комментарий показан', cm_del: 'комментарий удалён', cm_skip: 'комментарий без ответа',
+  fd_run: 'поиск веток в Threads',
 };
 export async function safirOwner(res, b, token, client, secret, oidc) {
   const who = await whoCan('safir', token);
@@ -2300,6 +2303,8 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     }
     // «Комментарии» (26.12.2026): api/_safir_comments.js
     if (String(b.act || '').startsWith('cm_')) return await (await import('./_safir_comments.js')).cmOwner(res, b, { secret, client, a: amsterdam(), author: who === 'owner' ? 'Ильгиз' : clip(b.by, 30) || 'Команда' });
+    // «Ветки» (27.12.2026): api/_safir_find.js
+    if (String(b.act || '').startsWith('fd_')) return await (await import('./_safir_find.js')).fdOwner(res, b, { secret, client });
     // «Статистика» → «Обновить»
     if (b.act === 'stats') { const data = await rpc('lm_safir_data', { p_secret: secret }); return res.status(200).json(data ? { r: await statsTick(secret, data) } : { error: 'nosecret' }); }
     // what a model does with a post of Сафир is not for an own post

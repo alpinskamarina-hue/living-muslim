@@ -104,7 +104,7 @@ export const SQL_FNS = {
   // 26.12 вечер: кабинет сотрудника (Карина), «Идеи», Никах для команды, комментарии и статистика Сафира (#463–#487).
   'karina-hq': 'lm_desk_get', 'desk-files': 'lm_desk_file_send', 'desk-ideas': 'lm_idea_get', 'hq-here': 'lm_hq_here', 'nikah-desk2': 'lm_nk_list',
   'nikah-grow': 'lm_ng', 'share-everywhere': 'lm_story_open',
-  'safir-comments': 'lm_safir_cm_list', 'safir-stats': 'lm_safir_stats',
+  'safir-comments': 'lm_safir_cm_list', 'safir-stats': 'lm_safir_stats', 'safir-find': 'lm_safir_fd_list',
   'mail-letters': 'lm_mail_friday', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'online': 'lm_online_ping',
   // 27.12: «Сира», чаты (пересылка, медиа, писать всем) и круги (приглашения, выйти и вернуть 7 дней) (#500–#526).
   sira: 'lm_sira_me', 'sira-nick': 'lm_sira_find', 'sira-app': 'lm_sira_prog', 'chat-forward': 'lm_chat_forward', 'chat-media': 'lm_chat_media',

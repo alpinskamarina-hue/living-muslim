@@ -14,6 +14,7 @@ import { byOf } from './SafirOwn';
 import { SafirStats } from './SafirStats';
 import { SafirGroups, useGroups } from './SafirGroups';
 import { SafirComments, useCmCount } from './SafirComments';
+import { SafirFind, useFdCount } from './SafirFind';
 import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, sfShots, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
@@ -539,9 +540,10 @@ function SafirRoom({ onChange }: { onChange?: () => void }) {
   const member = useContext(SfMember);
   const [s, setS] = useState<SafirState | null>(() => hqPeek<SafirState>('safir'));
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'plan' | 'posts' | 'comments' | 'stats' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' || t === 'comments' ? t : 'posts'; } catch { return 'posts'; } });
+  const [view, setView] = useState<'plan' | 'posts' | 'comments' | 'finds' | 'stats' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' || t === 'comments' || t === 'finds' ? t : 'posts'; } catch { return 'posts'; } });
   const grp = useGroups();
   const [cmN, setCmN] = useCmCount();
+  const [fdN, setFdN] = useFdCount();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => { try { const r = sessionStorage.getItem('lm.safirRes'); sessionStorage.removeItem('lm.safirRes'); return r ? cbText(r) : ''; } catch { return ''; } });
   const reload = (force = true) => { hqLoad('safir', () => safirLoad(14), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
@@ -570,6 +572,7 @@ function SafirRoom({ onChange }: { onChange?: () => void }) {
         <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>План{w.plan.length ? ` · ${w.plan.length}` : ''}</button>
         <button type="button" aria-pressed={view === 'posts'} onClick={() => setView('posts')}>Публикации{waitN ? ` · ${waitN}` : ''}</button>
         <button type="button" aria-pressed={view === 'comments'} onClick={() => setView('comments')}>💬 Комментарии{cmN ? ` · ${cmN}` : ''}</button>
+        <button type="button" aria-pressed={view === 'finds'} onClick={() => setView('finds')}>🔎 Ветки{fdN ? ` · ${fdN}` : ''}</button>
         <button type="button" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>📊 Статистика</button>
         <button type="button" aria-pressed={view === 'wr'} onClick={() => setView('wr')}>✦ Сценарист</button>
         <button type="button" aria-pressed={view === 'shots'} onClick={() => setView('shots')}>📱 Экраны{s.items.some((x) => x.script?.need && !['out', 'skip'].includes(x.status)) ? ' · !' : ''}</button>
@@ -588,6 +591,7 @@ function SafirRoom({ onChange }: { onChange?: () => void }) {
       </>}
       {view === 'posts' && <Week s={s} reload={reload} busy={busy} run={() => op('run')} />}
       {view === 'comments' && <SafirComments s={s} reload={reload} onCount={setCmN} toRoom={() => setView('room')} />}
+      {view === 'finds' && <SafirFind s={s} reload={reload} onCount={setFdN} />}
       {view === 'stats' && <SafirStats s={s} />}
       {view === 'wr' && <SafirWriter s={s} reload={reload} />}
       {view === 'shots' && <ShotsRoom s={s} reload={reload} />}

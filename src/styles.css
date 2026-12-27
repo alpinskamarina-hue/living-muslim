@@ -13972,6 +13972,16 @@ button.soc-who > b { flex: none; margin-left: auto; color: var(--green-2); }
 .sfc .own-list small b { display: block; font-size: 14.5px; color: var(--ink); } .sfc-never span { display: block; }
 .sfc-net { flex-direction: row; align-items: flex-start; gap: 11px; } .sfc-net > span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; overflow-wrap: anywhere; }
 @media (min-width: 821px) { .sfo.sfc { max-width: 620px; } }
+/* Сафир → «Ветки» (27.12.2026) */
+.sff-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .sff a:not(.own-card) { color: var(--own); font-weight: 700; } a.sfc-c { color: inherit; text-decoration: none; }
+.sff-tags { display: flex; flex-wrap: wrap; gap: 6px; } .sfc-tag.g { color: var(--own-ok); background: color-mix(in srgb, #1d8a52 12%, var(--surface)); }
+.sff-bar { height: 8px; border-radius: 9px; background: color-mix(in srgb, var(--line) 70%, var(--surface)); overflow: hidden; margin-top: 7px; } .sfo .sff-bar i { display: block; height: 100%; background: #1d8a52; border-radius: 9px; }
+.sff-in { width: 100%; font: inherit; font-size: 14.5px; line-height: 1.4; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 11px; padding: 9px 11px; margin-top: 8px; resize: vertical; }
+.sff-url { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--own-ok); background: color-mix(in srgb, #1d8a52 10%, var(--surface)); border-radius: 9px; padding: 7px 10px; overflow-wrap: anywhere; }
+.sff-foot { flex-direction: column; } .sff-foot button { flex: none; width: 100%; } .sff-wrap { flex-wrap: wrap; }
+.sff-num { flex: none; display: flex; align-items: center; gap: 4px; } .sff-num b { min-width: 46px; text-align: center; color: var(--own-ok); } .sff-num button { width: 40px; height: 40px; border: 1.5px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; } .sff-num button:disabled { opacity: .35; }
+.sff-add { display: flex; gap: 8px; } .sff-add input { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 11px; padding: 9px 11px; }
+.sff .own-list button:disabled { opacity: .55; cursor: default; } .sff-cut { flex: 1; min-width: 0; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ===== Никах «Только 18+» (26.12.2026, mockup nikah-age) ===== */
 .nka { display: flex; flex-direction: column; gap: 10px; }
