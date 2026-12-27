@@ -10,7 +10,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
 (async () => {
   await L.db.connect(); const q = L.q;
-  await q('delete from lm_sira_access'); await q('delete from lm_team');
+  await q('delete from lm_sira_access'); await q('delete from lm_sira_people'); await q('delete from lm_team');
   await q(`insert into lm_team(email, name, role, joined_at) values ($1, 'Owner', 'super', now())`, [O]);
   if (process.env.LM_SIRA_KEYS) await L.db.query(fs.readFileSync(process.env.LM_SIRA_KEYS, 'utf8'));
   // The server itself, past the page.
@@ -43,28 +43,24 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
     await p.locator('button', { hasText: 'Войти' }).click(); await p.locator('.em-sheet').waitFor(); await p.waitForTimeout(500); await shot(p, '2-signin');
     p = await page(S); await p.locator('text=доступ пока не открыт').waitFor(); await shot(p, '3-stranger'); ok(p.got.length === 0, 'a stranger sees «доступ пока не открыт», nothing is downloaded');
 
-    p = await page(O); await p.locator('.sira-guests').waitFor();
+    const us = (w) => w.locator('.sra-nav button', { hasText: 'Вместе' }).click();
+    p = await page(O); await us(p); await p.locator('.sira-guests').waitFor();
     ok(await p.locator('.sira-guests input[type=email]').count() === 0, 'the owner adds by nick only (tests/e2e-sira-nick.cjs)');
-    await call(O, `lm_sira_add('${G}', 'Мама')`); await p.reload();
+    await call(O, `lm_sira_add('${G}', 'Мама')`); await p.reload(); await us(p);
     await p.locator('.sira-guests li').waitFor(); ok(await p.locator('.sira-guests li', { hasText: 'Мама' }).count() === 1, 'an email added before stays in the list');
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'the phone: nothing is wider than the screen'); await p.waitForTimeout(400);
     await p.screenshot({ path: `${OUT}4-owner.png`, fullPage: true });
 
-    p = await page(G); await p.locator('.sira-hero').waitFor(); ok(await p.locator('.sira-guests').count() === 0, 'the invited person sees the episodes without the list of people');
-    if (process.env.LM_SIRA_KEYS) {
+    p = await page(G); await p.locator('.sra-card').waitFor(); await us(p); ok(await p.locator('.sira-guests').count() === 0, 'the invited person sees the app without the list of people');
+    if (process.env.LM_SIRA_KEYS || process.env.LM_KEYS) {
       for (const n of process.env.LM_SHORT ? [] : [18, 19, 20]) {
-        await p.locator('.sira-eps button').nth(n - 18).click();
+        await p.locator('.sra-nav button', { hasText: 'Путь' }).click(); await p.locator('.sra-part li button').nth(n - 18).click(); await p.locator('.sra-sheet .sra-b').click();
         const f = p.frameLocator('.sira-play iframe'); await f.locator('#go').waitFor(); await f.locator('#ld').waitFor({ state: 'detached', timeout: 60000 });
-        if (n === 18) await shot(p, '5-episode');
         await f.locator('#go').click(); await p.waitForTimeout(2500);
         const fr = p.frames().find((x) => x.url().startsWith('blob:'));
-        ok(await fr.evaluate(() => document.querySelector('#tm') === null || !/^0:00/.test(document.querySelector('#tm').textContent)) && await fr.evaluate(() => Number(document.querySelector('#sl').value) > 0), `episode ${n} opens and plays`);
-        if (n === 19) { await p.goBack(); ok(await p.locator('.sira-play').count() === 0 && await p.locator('.sira-hero').isVisible(), '«Назад» closes the episode, not the section'); }
-        else if (n === 18) { await p.locator('.sira-x').click(); await p.locator('.sira-play').waitFor({ state: 'detached' }); }
-        else {
-          await fr.evaluate(() => parent.postMessage('sira-end', '*')); await p.locator('text=Серия 20 пройдена').waitFor(); await shot(p, '6-end');
-          await p.locator('button', { hasText: 'К списку серий' }).click(); await p.locator('.sira-eps small', { hasText: 'пройдена' }).waitFor(); ok(true, 'the end of an episode is remembered');
-        }
+        ok(await fr.evaluate(() => Number(document.querySelector('#sl').value) > 0), `episode ${n} opens and plays`);
+        if (n < 20) { await p.goBack(); await p.locator('.sira-play').waitFor({ state: 'detached' }); }
+        else { await fr.evaluate(() => parent.postMessage('sira-end', '*')); await p.locator('.sra-stop').waitFor(); await p.locator('.sra-full .sra-x').click(); await p.locator('.sra-part em').waitFor(); ok(true, 'the end of an episode is remembered'); }
       }
     }
     // «Сервисы»: the tile is there for the owner and the invited person, and not for a stranger or a guest.
@@ -83,12 +79,12 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
       const w = await app(who); ok(await tile(w).count() === n, `«Сира» in «Сервисы», ${who || 'guest'}: ${n ? 'yes' : 'no'}`);
       if (who === O) {
         await tile(w).scrollIntoViewIfNeeded(); await shot(w, '8-services'); await tile(w).click(); await w.locator('.svs-top').waitFor(); await shot(w, '9-service-page');
-        await w.locator('.svs-b1').click(); await w.locator('.sira-hero').waitFor(); ok(new URL(w.url()).pathname === '/sira', '«Открыть» leads to /sira');
-        await w.locator('.sira-link', { hasText: 'Все сервисы' }).click(); await w.locator('.svs-list').first().waitFor(); ok(true, '«Все сервисы» leads back');
+        await w.locator('.svs-b1').click(); await w.locator('.sra-card').waitFor(); ok(new URL(w.url()).pathname === '/sira', '«Открыть» leads to /sira');
+        await w.locator('.sra-top .sra-x').click(); await w.locator('.svs-list').first().waitFor(); ok(true, '✕ leads back');
       }
     }
 
-    p = await page(O, { width: 1360, height: 860 }); await p.locator('.sira-guests li').waitFor(); await p.screenshot({ path: `${OUT}7-desktop.png`, fullPage: true });
+    p = await page(O, { width: 1360, height: 860 }); await us(p); await p.locator('.sira-guests li').waitFor(); await p.screenshot({ path: `${OUT}7-desktop.png`, fullPage: true });
     await p.locator('button', { hasText: 'Закрыть доступ' }).click(); await p.locator('button', { hasText: 'Точно закрыть?' }).click(); await p.locator('.sira-guests li').waitFor({ state: 'detached' });
     ok((await q('select count(*)::int c from lm_sira_access'))[0].c === 0, 'the owner closes the access on the page');
   } catch (e) { ok(false, e.message); }

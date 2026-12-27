@@ -55,19 +55,19 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
   const shot = (p, n) => p.screenshot({ path: `${OUT}${n}.png` });
   try {
     let g = await open(2, null, '/sira'); await g.locator('text=Раздел пока закрыт').waitFor(); ok(true, 'the guest before: closed'); await g.context().close();
-    const o = await open(1, O, '/sira'); await o.locator('.sira-nick input').fill('@Rus'); await o.locator('.sira-hits li').first().waitFor();
+    const o = await open(1, O, '/sira'); await o.locator('.sra-nav button', { hasText: 'Вместе' }).click(); await o.locator('.sira-nick input').fill('@Rus'); await o.locator('.sira-hits li').first().waitFor();
     await o.locator('.sira-nick').scrollIntoViewIfNeeded(); await o.evaluate(() => document.querySelector('.sira-guests').scrollIntoView()); await shot(o, 'n1-search');
     await o.locator('.sira-hits button', { hasText: '@rustam' }).click(); await o.locator('text=приглашение уже в личных сообщениях').waitFor(); await o.locator('.sira-people li').waitFor(); await shot(o, 'n2-sent');
     ok(await o.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'the phone: nothing is wider than the screen');
     const m = (await q(`select m.*, d.a, d.b from chat_msgs m join dms d on d.code = m.code`)); ok(m.length === 1 && m[0].uid === uid(1) && m[0].b === uid(2), 'one message, from the owner to the person');
     g = await open(2, null, `/app/?chat=${m[0].code}`); await g.addStyleTag({ content: '.ai-nudge{display:none!important}' });
     await g.locator('.cc-sira').waitFor(); await g.waitForTimeout(700); await shot(g, 'n3-message');
-    await g.locator('.cc-sira').click(); await g.locator('.sira-hero').waitFor(); ok(new URL(g.url()).pathname === '/sira' && await g.locator('.sira-guests').count() === 0, 'one tap on the message and the person is inside, with no sign-in'); await shot(g, 'n4-inside');
+    await g.locator('.cc-sira').click(); await g.locator('.sra-card').waitFor(); ok(new URL(g.url()).pathname === '/sira' && await g.locator('.sira-guests').count() === 0, 'one tap on the message and the person is inside, with no sign-in'); await shot(g, 'n4-inside');
     await g.goto(BASE + '/app/?go=services'); await g.locator('.svs-list').first().waitFor(); ok(await g.locator('.svs-row', { has: g.locator('b', { hasText: /^Сира$/ }) }).count() === 1, 'and the tile is in their «Сервисы»');
     await g.goto(BASE + '/app/'); await g.locator('nav.nav button', { hasText: 'Круг' }).click(); await g.locator('button', { hasText: 'Личные' }).first().click(); await g.locator('text=Ильгиз').first().waitFor(); await g.waitForTimeout(500); await shot(g, 'n5-list'); ok(true, 'the chat is in «Личные»');
     ok((await call(O, 'lm_sira_people()'))[0].seen !== null, 'the owner sees the visit');
     ok((await enter(2, 'wrong')).ok === false, 'a wrong token opens nothing');
-    const d = await open(1, O, '/sira', { width: 1360, height: 860 }); await d.locator('.sira-people li').waitFor(); await d.locator('.sira-nick input').fill('ru'); await d.locator('.sira-hits li').first().waitFor(); await d.evaluate(() => document.querySelector('.sira-guests').scrollIntoView()); await shot(d, 'n6-desktop');
+    const d = await open(1, O, '/sira', { width: 1360, height: 860 }); await d.locator('.sra-nav button', { hasText: 'Вместе' }).click(); await d.locator('.sira-people li').waitFor(); await d.locator('.sira-nick input').fill('ru'); await d.locator('.sira-hits li').first().waitFor(); await d.evaluate(() => document.querySelector('.sira-guests').scrollIntoView()); await shot(d, 'n6-desktop');
     await d.locator('.sira-people button', { hasText: 'Закрыть доступ' }).click(); await d.locator('button', { hasText: 'Точно закрыть?' }).click(); await d.locator('text=Доступ для @rustam закрыт').waitFor();
     ok((await enter(2)).ok === false, 'closed: the person is out at once');
   } catch (e) { ok(false, e.message); }
