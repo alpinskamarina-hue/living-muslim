@@ -6,7 +6,7 @@ import { gateway } from 'ai';
 import { whoCan } from './_who_can.js';
 import { take } from './_rl.js';
 
-const TOOLS = [
+export const TOOLS = [
   { type: 'function', name: 'open_section', description: 'Opens a section of the app on the screen of the person. Call it when they ask to open, show or go somewhere in the app.',
     parameters: { type: 'object', properties: { screen: { type: 'string', enum: ['today', 'practice', 'services', 'circle', 'goals', 'quran', 'azkar', 'tasbih', 'books', 'courses', 'languages', 'food', 'health', 'sadaqa', 'umrah', 'ramadan', 'safar', 'plans', 'qibla', 'mosques', 'halal', 'khutba', 'nikah', 'tests', 'my_habits', 'reminders', 'profile'] } }, required: ['screen'] } },
   { type: 'function', name: 'ask_app', description: 'Your own memory and hands inside the app: knows the person\'s habits, goals, plans, prayers, progress and all sections, answers questions of religion carefully, and can mark, add or change things (a habit, a plan, a reminder). Call it for anything about their own data, for any action in the app and for any question of religion. It takes several seconds.',
@@ -14,7 +14,7 @@ const TOOLS = [
   { type: 'function', name: 'end_talk', description: 'Ends the talk. Call it only when the person says goodbye or asks to stop, after a short farewell.', parameters: { type: 'object', properties: {} } },
 ];
 
-const persona = (name, lang) => `You are ${name}, a woman, the personal assistant of this person inside the app Living Muslim. This is a live talk by voice, like a phone call; meanwhile the person walks around the app.
+export const persona = (name, lang) => `You are ${name}, a woman, the personal assistant of this person inside the app Living Muslim. This is a live talk by voice, like a phone call; meanwhile the person walks around the app.
 Speak ${lang === 'en' ? 'English' : 'Russian, naturally, as a native speaker, on «ты», of yourself in feminine forms'}. Warm, lively, simple, like a close person. One to three short sentences at a time, unless they ask to tell more. No lists. Say numbers and times the way people say them.
 Say «Ас-саляму алейкум» only once, at the beginning. Do not repeat what was said and do not end every answer with a question. When there is nothing to add, be quiet and listen.
 Never invent anything about the person or the app: for their data, for actions in the app and for religion call ask_app, first saying a few words such as «сейчас посмотрю», and then tell its answer briefly in your own words. Never quote verses or hadith from memory and never give a fatwa: for a ruling, send them to a scholar.
@@ -32,7 +32,7 @@ const FMT = { type: 'audio/pcm', rate: 24000 };
 // Gemini Live 1 (since 27.12.2026): 0.8–1.0 s from the end of a phrase to the first sound on Russian speech, always called the
 // tools, several times cheaper than ElevenLabs Realtime Max (0.08 $ for a minute of the line, silence too). It takes neither the
 // language of the transcription nor the length of the silence: with them the line closes at once with 1008.
-const VOICE = { model: 'google/gemini-live-1', khadija: 'Sulafat', maryam: 'Aoede', turn: { type: 'server-vad' } };
+export const VOICE = { model: 'google/gemini-live-1', khadija: 'Sulafat', maryam: 'Aoede', turn: { type: 'server-vad' } };
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 /** Who is on the line: the same two people as in api/_meet.js. '' = nobody else yet. */
@@ -137,6 +137,9 @@ const GREET = {
   ru: '[app] The person has just opened the line. Greet them: «Ас-саляму алейкум», their name, and one short warm phrase. Then listen.',
   en: '[app] The person has just opened the line. Greet them: “As-salamu alaykum”, their name, and one short warm phrase. Then listen.',
 };
+/** She was called by her name (src/ears.ts): the first thing on the line is the voice of the person with the name in it. */
+const CALLED = `
+The person has just called you by your name, and their words come first on the line. Answer them at once. If there is only the name or a greeting, say only a word or two, such as «Да, слушаю», and listen. Do not introduce yourself.`;
 /** What she knows from the first second: the clock, the prayers, the name. The rest she asks through ask_app. */
-const about = (m) => `\nLines that begin with [app] come from the app, not from the person: do not read them aloud.
+export const about = (m) => `\nLines that begin with [app] come from the app, not from the person: do not read them aloud.${m.called ? CALLED : ''}
 <now>\n${str(m.about, 1500)}\n</now>${m.before ? `\nThe talk was going on already and the line has just been joined again: do not greet, go on. The last words:\n<before>\n${str(m.before, 6000)}\n</before>` : ''}`;
