@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, FoodAppState, FoodItem, FoodMode, FoodState, Meal, PlanDay, PlanMeal, PlanSlot } from '../types';
+import { askedTab } from '../askedTab';
 import { addDays, fromKey, hhmm } from '../dates';
 import { _t, _tj, isEn, LANG, LOC } from '../i18n';
 import { track } from '../usage';
@@ -63,7 +64,7 @@ export function FoodApp({ state, update, today, onExit, onMentor, onBasket, page
   const f = foodOf(state);
   const a = appOf(f);
   const mode: FoodMode = f.mode ?? 'mera';
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('food') ?? 'today');
   const [view, setView] = useState<View>({ k: 'home' });
   const [pay, setPay] = useState(false);
   const [more, setMore] = useState(false);

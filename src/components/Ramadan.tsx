@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Ic } from './LIcon';
 import { ayahIndex } from '../goals';
 import type { AppState, FastMark, RamadanPush, RDua, ReminderPrefs } from '../types';
+import { askedTab } from '../askedTab';
 import { addDays, fromKey, hhmm } from '../dates';
 import { type DayTimes, prayerTimes } from '../prayer';
 import { here } from '../safar';
@@ -171,7 +172,7 @@ export function Ramadan({ state, update, today, onClose, start, page }: { state:
   const t = tr(l);
   const mon = ramadanMonth(today);
   const h = hOf(today);
-  const [tab, setTab] = useState<Tab>(start ?? (h?.month === 10 ? 'eid' : mon.state === 'next' ? 'prep' : mon.state === 'now' ? 'day' : 'fast'));
+  const [tab, setTab] = useState<Tab>(() => start ?? askedTab<Tab>('ramadan') ?? (h?.month === 10 ? 'eid' : mon.state === 'next' ? 'prep' : mon.state === 'now' ? 'day' : 'fast'));
   const sub = mon.state === 'now' ? t(`День ${ramadanDay(today)} из ${mon.days.length}`, `Day ${ramadanDay(today)} of ${mon.days.length}`) : mon.state === 'past' ? t(`Рамадан ${mon.year} прошёл`, `Ramadan ${mon.year} has ended`) : t(`До Рамадана ${mon.daysTo} дн.`, `${nw(l, mon.daysTo, ['', '', ''], ['day', 'days'])} to Ramadan`);
   const setLang = (x: Lang) => { if (x === l) return; update((s) => ({ ...s, settings: { ...s.settings, lang: x } })); setTimeout(() => location.reload(), 200); };
   const tabs: [Tab, string][] = [['prep', t('Старт', 'Prep')], ['day', t('День', 'Today')], ['fast', t('Пост', 'Fast')], ['quran', t('Коран', 'Quran')], ['nights', t('Ночи', 'Nights')], ['eid', t('Ид', 'Eid')]];

@@ -4,6 +4,7 @@ import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { fbAdmin, fbSet, type FbAdmin } from '../feedback';
 import { fbShipped } from '../fbTaskRules.js';
+import { askedTab } from '../askedTab';
 import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } from '../hq';
 import { HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
 import { DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type KatibaData } from './AdminKatiba';
@@ -799,7 +800,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
     try { const g = new URLSearchParams(location.search).get('agent'); if (g && AGENTS.some((a) => a.id === g)) return { id: g as AgentId }; } catch { /* */ }
     // шаг 5: /hq?runs=1 opens Хаким → «Расписание»
     try { if (new URLSearchParams(location.search).get('runs')) return { id: 'hakim', v: 'runs' }; } catch { /* */ }
-    try { const t = sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t === 'katiba') return { id: 'katiba' }; if (t === 'amin') return { id: 'amin' }; if (t === 'khazin') return { id: 'khazin' }; if (t === 'khabar') return { id: 'khabar' }; if (t === 'bashir') return { id: 'bashir' }; if (t === 'safir') return { id: 'safir' }; if (t === 'kutubi') return { id: 'kutubi' }; if (t === 'muallim') return { id: 'muallim' }; if (t === 'rashid') return { id: 'rashid' }; if (t === 'muhtasib') return { id: 'muhtasib' }; } catch { /* */ }
+    try { const t = askedTab('hq') ?? sessionStorage.getItem('lm.admTab'); sessionStorage.removeItem('lm.admTab'); if (t && AGENTS.some((a) => a.id === t)) return { id: t as AgentId }; } catch { /* */ }
     return null;
   });
   const [man, setMan] = useState<ManualKey | null>(null);

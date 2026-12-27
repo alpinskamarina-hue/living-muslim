@@ -3,12 +3,13 @@
 // Only for the two people the server names (src/meet.ts, api/_live.js).
 import { accessToken } from './auth';
 import { type AiMsg, ask, loadChat, pushChat } from './assistant';
-import { type FbOut, SCREENS, runTool } from './aiActions';
+import { type FbOut, runTool } from './aiActions';
 import { splitOffer } from './aiTopics';
 import { currentSec } from './aiNudge';
 import { dayKey } from './dates';
 import { sendFeedback } from './feedback';
 import type { GoTo } from './guide';
+import { placeOf } from './voiceSections';
 import { _t, LANG } from './i18n';
 import type { AppState } from './types';
 import { logError } from './errlog';
@@ -185,10 +186,9 @@ export function live(h: LiveHost): Live {
     let a: Record<string, unknown> = {}; try { a = JSON.parse(args || '{}'); } catch { /* empty */ }
     let out = 'ok';
     if (name === 'open_section') {
-      const s = String(a.screen || '');
-      const g: GoTo | undefined = s === 'practice' ? { tab: 'practice' } : s === 'services' ? { tab: 'services' } : SCREENS[s];
+      const s = String(a.screen || ''), g = placeOf(s, a.surah);
       if (g) h.go(g);
-      out = g ? 'The section is open on the screen.' : 'error: there is no such section';
+      out = g ? `Open on the screen: ${s}.` : 'error: there is no such section in the map; nothing was opened';
     } else if (name === 'ask_app') {
       busy++; waiting = true; if (!playing.size) show({ at: 'think' });
       out = await askApp(String(a.question || '').slice(0, 1500), h).catch(() => _t("Не получилось ответить. Попробуй через минуту."));
