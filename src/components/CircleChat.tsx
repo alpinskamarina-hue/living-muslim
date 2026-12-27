@@ -336,6 +336,16 @@ function PostRef({ m }: { m: Msg }) {
   );
 }
 
+/** «Сира»: the owner opened the closed section for this person (supabase/sira-nick.sql); one tap and they are inside. */
+function SiraRef() {
+  return (
+    <button type="button" className="cc-sira" onClick={(e) => { e.stopPropagation(); location.href = '/sira'; }}>
+      <img src="/sira-data/s18.jpg" alt="" width={720} height={450} />
+      <b>{_t("Сира")}</b><em>{_t("Открыть «Сиру»")}</em>
+    </button>
+  );
+}
+
 /** A story sent into the chat; it lives a day, then opening says so. */
 function StoryRef({ m }: { m: Msg }) {
   return (
@@ -924,6 +934,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : m.ref?.t === 'loc' ? <LocCard m={m} mine={mine} live={loc.data?.live ?? []} onMap={() => { setLiveMap(true); loc.reload(); }} />
                   : m.ref?.t === 'upost' && m.ref.u ? <><PostRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.ref?.t === 'story' && m.ref.u ? <><StoryRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
+                  : m.ref?.t === 'sira' ? <><SiraRef /><TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} /></>
                   : m.ref?.t === 'blog' && m.ref.u ? <><BlogRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>

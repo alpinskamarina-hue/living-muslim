@@ -1,5 +1,5 @@
 // «Сира» (/sira, 27.12.2026): a guest, a stranger, an invited person, the owner. Who may enter is decided by supabase/sira.sql.
-// Run: a database with tests/e2e-pre.sql, supabase/admin.sql, team.sql, sira.sql (and the keys of public/sira-data, LM_SIRA_KEYS=<file.sql>);
+// Run: a database with tests/e2e-pre.sql, the files listed in tests/e2e-sira-nick.cjs (and the keys of public/sira-data, LM_SIRA_KEYS=<file.sql>);
 // npm run build; LM_DIST=$PWD/dist node tests/e2e-sira.cjs
 const L = require('./e2e-lib.cjs'); const fs = require('fs');
 const OUT = process.env.LM_SHOTS || __dirname + '/shots/sira/'; fs.mkdirSync(OUT, { recursive: true });
@@ -32,7 +32,7 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
   const br = await L.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = async (email, size = { width: 390, height: 844 }) => {
     const p = await L.phone(br, email || 'guest'); await p.setViewportSize(size); p.setDefaultTimeout(15000);
-    if (email) await p.addInitScript(([tok, u]) => { if (window.top === window) localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u })); }, [`h.${b64(as(email))}.s`, { id: L.uidOf(email), email }]);
+    if (email) await p.addInitScript(([tok, u]) => { if (window.top === window) { localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u })); localStorage.setItem('lm.claimed2', u.id); } }, [`h.${b64(as(email))}.s`, { id: L.uidOf(email), email }]);
     p.got = []; p.on('request', (r) => { if (/sira-data\/.*bin/.test(r.url())) p.got.push(r.url()); });
     await p.goto(BASE + '/sira'); return p;
   };
@@ -44,8 +44,9 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
     p = await page(S); await p.locator('text=доступ пока не открыт').waitFor(); await shot(p, '3-stranger'); ok(p.got.length === 0, 'a stranger sees «доступ пока не открыт», nothing is downloaded');
 
     p = await page(O); await p.locator('.sira-guests').waitFor();
-    await p.locator('.sira-guests input').nth(0).fill(G); await p.locator('.sira-guests input').nth(1).fill('Мама'); await p.locator('button', { hasText: 'Открыть доступ' }).click();
-    await p.locator('.sira-guests li').waitFor(); ok(await p.locator('.sira-guests li', { hasText: 'Мама' }).count() === 1, 'the owner adds a person on the page');
+    ok(await p.locator('.sira-guests input[type=email]').count() === 0, 'the owner adds by nick only (tests/e2e-sira-nick.cjs)');
+    await call(O, `lm_sira_add('${G}', 'Мама')`); await p.reload();
+    await p.locator('.sira-guests li').waitFor(); ok(await p.locator('.sira-guests li', { hasText: 'Мама' }).count() === 1, 'an email added before stays in the list');
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'the phone: nothing is wider than the screen'); await p.waitForTimeout(400);
     await p.screenshot({ path: `${OUT}4-owner.png`, fullPage: true });
 
@@ -71,7 +72,7 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
       const w = await L.phone(br, 'app ' + (who || 'guest')); if (size) await w.setViewportSize(size); w.setDefaultTimeout(15000);
       await w.addInitScript(([tok, u]) => {
         if (window.top !== window || localStorage.getItem('lm.onb')) return;
-        if (u) localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u }));
+        if (u) { localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u })); localStorage.setItem('lm.claimed2', u.id); }
         localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: 'Тест', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true } }));
         localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })); localStorage.setItem('lm.ai.hint', '1'); localStorage.setItem('lm.onb', 'done');
       }, who ? [`h.${b64(as(who))}.s`, { id: L.uidOf(who), email: who, name: 'Тест' }] : ['', null]);
@@ -88,7 +89,7 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
     }
 
     p = await page(O, { width: 1360, height: 860 }); await p.locator('.sira-guests li').waitFor(); await p.screenshot({ path: `${OUT}7-desktop.png`, fullPage: true });
-    await p.locator('button', { hasText: 'Закрыть доступ' }).click(); await p.locator('button', { hasText: 'Точно закрыть?' }).click(); await p.locator('text=закрыт.').waitFor();
+    await p.locator('button', { hasText: 'Закрыть доступ' }).click(); await p.locator('button', { hasText: 'Точно закрыть?' }).click(); await p.locator('.sira-guests li').waitFor({ state: 'detached' });
     ok((await q('select count(*)::int c from lm_sira_access'))[0].c === 0, 'the owner closes the access on the page');
   } catch (e) { ok(false, e.message); }
   const bad = L.errors.filter((e) => !/permission denied/.test(e)); ok(bad.length === 0, 'no errors on the page ' + bad.slice(0, 5).join(' | '));

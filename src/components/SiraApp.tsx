@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authMe, signOut } from '../auth';
-import { doneEps, EPISODES, markDone, openEpisode, siraAdd, siraList, siraMe, siraRemove, still, type Episode, type SiraGuest, type SiraMe } from '../sira';
+import { cloudMe } from '../cloud';
+import { doneEps, EPISODES, markDone, openEpisode, siraDrop, siraFind, siraInvite, siraList, siraMe, siraPeople, siraRemove, still, type Episode, type SiraGuest, type SiraHit, type SiraMe, type SiraPerson } from '../sira';
 import { EmailSheet } from './EmailSheet';
+import { Ava } from './Nick';
 
 const LINK = 'https://living-muslim.app/sira';
 const keepBack = () => { try { localStorage.setItem('lm.halalBack', JSON.stringify({ u: '/sira', at: Date.now() })); } catch { /* */ } };
@@ -13,15 +15,15 @@ type State = 'load' | 'out' | 'closed' | 'net' | SiraMe;
 export function SiraApp() {
   // A reload in the middle of an episode opens the list: forget the old mark of the history.
   useState(() => { if (history.state?.sira) history.replaceState(null, ''); });
-  const [st, setSt] = useState<State>(() => (authMe() ? 'load' : 'out'));
+  const [st, setSt] = useState<State>(() => (authMe() || cloudMe() ? 'load' : 'out'));
   const [ask, setAsk] = useState(false);
   const [ep, setEp] = useState<Episode | null>(null);
   const [done, setDone] = useState(doneEps);
 
   const check = useCallback(async () => {
-    if (!authMe()) { setSt('out'); return; }
+    if (!authMe() && !cloudMe()) { setSt('out'); return; }
     setSt('load');
-    try { const m = await siraMe(); setSt(m.ok ? m : 'closed'); }
+    try { const m = await siraMe(); setSt(m.ok ? m : authMe() ? 'closed' : 'out'); }
     catch (e) { setSt((e as Error).message === 'signin' ? 'out' : 'net'); }
   }, []);
   useEffect(() => { void check(); }, [check]);
@@ -34,12 +36,12 @@ export function SiraApp() {
         <h1>Сира</h1>
         {st === 'load' && <p role="status">Открываю…</p>}
         {st === 'out' && <>
-          <p>Путь Пророка Мухаммада ﷺ на живой карте. Раздел пока закрыт: войди с почтой, которой дали доступ.</p>
+          <p>Путь Пророка Мухаммада ﷺ на живой карте. Раздел пока закрыт, его видят только приглашённые. Если тебя пригласили, войди в свой профиль Living Muslim.</p>
           <button type="button" className="sira-btn" onClick={() => { keepBack(); setAsk(true); }}>Войти</button>
         </>}
         {st === 'closed' && <>
-          <p>Для почты <b>{authMe()?.email}</b> доступ пока не открыт. Напиши тому, кто тебя пригласил, или войди с другой почтой.</p>
-          <button type="button" className="sira-btn" onClick={() => void leave()}>Войти с другой почтой</button>
+          <p>Для твоего профиля доступ пока не открыт. Напиши тому, кто тебя пригласил, или войди в другой профиль.</p>
+          <button type="button" className="sira-btn" onClick={() => void leave()}>Войти в другой профиль</button>
         </>}
         {st === 'net' && <>
           <p>Не получилось открыть. Проверь интернет.</p>
@@ -47,7 +49,7 @@ export function SiraApp() {
         </>}
         <a className="sira-link" href="/app/">В приложение Living Muslim</a>
       </main>
-      {ask && <EmailSheet why="svc" name={authMe()?.name || ''} head="Вход в «Сиру»" text="Введи почту, которой дали доступ. Пароль не нужен: пришлём код."
+      {ask && <EmailSheet why="svc" name={authMe()?.name || ''} head="Вход в «Сиру»" text="Введи почту, с которой ты в Living Muslim. Пароль не нужен: пришлём код."
           onClose={(r) => { setAsk(false); dropBack(); if (r?.signedIn) void check(); }} />}
     </>);
   }
@@ -84,7 +86,7 @@ export function SiraApp() {
           <p className="sira-note">Это черновик: тексты ещё проверяет знающий человек. Остальные серии появятся здесь по мере готовности. Голоса созданы ИИ (ElevenLabs).</p>
         </section>
         {st.owner && <Guests />}
-        <button type="button" className="sira-link" onClick={() => void leave()}>Выйти ({authMe()?.email})</button>
+        {authMe() && <button type="button" className="sira-link" onClick={() => void leave()}>Выйти ({authMe()?.email})</button>}
       </main>
       {ep && <Player key={ep.n} ep={ep} k={st.keys?.[ep.n]} onEnd={() => setDone(markDone(ep.n))} onNext={setEp} onClose={() => setEp(null)} />}
     </>
@@ -140,58 +142,101 @@ function Player({ ep, k, onEnd, onNext, onClose }: { ep: Episode; k?: string; on
   );
 }
 
-/** «Кто видит Сиру»: only for the owner. */
-function Guests() {
-  const [list, setList] = useState<SiraGuest[] | null>(null);
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
+const lastSeen = (d: string | null) => (d ? `последний вход ${new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}` : 'входа ещё не было');
+
+/** Access by nick: a tap on the person opens «Сира» for them and sends the invitation to their «Личные». */
+function ByNick() {
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<{ q: string; l: SiraHit[] } | null>(null);
+  const [people, setPeople] = useState<SiraPerson[]>([]);
+  const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [ask, setAsk] = useState('');
-  const load = () => siraList().then((l) => setList(l ?? [])).catch(() => setMsg('Список не загрузился. Обнови страницу.'));
+  const n = q.trim().replace(/^@/, '').toLowerCase();
+  const load = () => siraPeople().then((l) => setPeople(l ?? [])).catch(() => setMsg('Список не загрузился. Обнови страницу.'));
   useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    if (!/^[a-z0-9_.]{2,20}$/.test(n)) { setHits(null); return undefined; }
+    let on = true;
+    const t = setTimeout(() => { siraFind(n).then((l) => { if (on) setHits({ q: n, l }); }).catch(() => { if (on) setMsg('Поиск не ответил. Проверь интернет.'); }); }, 280);
+    return () => { on = false; clearTimeout(t); };
+  }, [n]);
 
-  const add = async () => {
-    setBusy(true); setMsg('');
+  const give = async (p: { uid: string; name: string; nick: string | null }) => {
+    if (busy) return;
+    const who = p.nick ? `@${p.nick}` : p.name;
+    setBusy(p.uid); setMsg('');
     try {
-      const r = await siraAdd(email, name);
-      if (r === 'ok') { setMsg(`Доступ открыт для ${email.trim().toLowerCase()}. Отправь приглашение кнопкой ниже.`); setEmail(''); setName(''); await load(); }
-      else setMsg(r === 'email' ? 'Похоже, в почте опечатка.' : 'Не получилось добавить.');
+      const a = await siraInvite(p.uid);
+      if (a.r === 'ok') {
+        setMsg(a.sent ? `Готово: ${who} видит «Сиру», приглашение уже в личных сообщениях.` : `Доступ для ${who} открыт, но сообщение не ушло: настройки человека не разрешают писать в личные. Отправь ссылку сам: ${LINK}`);
+        setQ(''); setHits(null); await load();
+      } else setMsg(a.r === 'me' ? 'Сначала открой приложение Living Muslim с этой же почтой, чтобы появился твой профиль.' : 'Не получилось добавить этого человека.');
     } catch { setMsg('Не получилось. Проверь интернет.'); }
-    setBusy(false);
+    setBusy('');
   };
+  const drop = async (p: SiraPerson) => {
+    if (ask !== p.uid) { setAsk(p.uid); return; }
+    setAsk('');
+    try { await siraDrop(p.uid); setMsg(`Доступ для ${p.nick ? `@${p.nick}` : p.name} закрыт.`); await load(); } catch { setMsg('Не получилось. Проверь интернет.'); }
+  };
+  return (
+    <>
+      <label className="sira-nick"><small>Ник в Living Muslim</small>
+        <input type="search" maxLength={21} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@ник" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      {hits && hits.q === n && (hits.l.length ? (
+        <ul className="sira-hits">
+          {hits.l.map((h) => (
+            <li key={h.uid}><button type="button" disabled={busy !== ''} onClick={() => void give(h)}>
+              <Ava pick={h.avatar} color={h.color} name={h.name} size={42} />
+              <span><b>{h.name || 'Без имени'}</b><small>@{h.nick}</small></span>
+              <em>{busy === h.uid ? 'Отправляю…' : h.have ? 'Отправить ещё раз' : 'Пригласить'}</em>
+            </button></li>
+          ))}
+        </ul>
+      ) : <p className="sira-note">Такого ника не нашлось. Возможно, человек скрыл себя из поиска.</p>)}
+      {msg && <p className="sira-msg" role="status">{msg}</p>}
+      <ul className="sira-people">
+        {people.map((p) => (
+          <li key={p.uid}>
+            <Ava pick={p.avatar} color={p.color} name={p.name} size={42} />
+            <span><b>{p.name || 'Без имени'}</b><small>{p.nick ? `@${p.nick} · ` : ''}{lastSeen(p.seen)}</small></span>
+            <button type="button" className="sira-link" disabled={busy !== ''} onClick={() => void give(p)}>Отправить ещё раз</button>
+            <button type="button" className="sira-link" onClick={() => void drop(p)}>{ask === p.uid ? 'Точно закрыть?' : 'Закрыть доступ'}</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** «Кто видит Сиру»: only for the owner. Access is given by nick only (27.12.2026); an email added before that stays in the list
+ *  until the owner closes it. */
+function Guests() {
+  const [old, setOld] = useState<SiraGuest[]>([]);
+  const [ask, setAsk] = useState('');
+  useEffect(() => { siraList().then((l) => setOld(l ?? [])).catch(() => { /* the main list says when the net is gone */ }); }, []);
   const remove = async (e: string) => {
     if (ask !== e) { setAsk(e); return; }
     setAsk('');
-    try { await siraRemove(e); setMsg(`Доступ для ${e} закрыт.`); await load(); } catch { setMsg('Не получилось. Проверь интернет.'); }
-  };
-  const invite = async (g: SiraGuest) => {
-    const text = `Ас-саляму алейкум! Открыл тебе доступ к «Сире», это путь Пророка ﷺ на живой карте: ${LINK}\nВойди с почтой ${g.email}, пароль не нужен.`;
-    try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text }); return; }
-      await navigator.clipboard.writeText(text); setMsg('Приглашение скопировано, вставь его в любой чат.');
-    } catch (e) { if ((e as Error).name !== 'AbortError') setMsg(text); }
+    if (await siraRemove(e).catch(() => '') === 'ok') setOld((l) => l.filter((x) => x.email !== e));
   };
   return (
     <section className="sira-part sira-guests">
       <h2>Кто видит «Сиру»</h2>
-      <p className="sira-sub">Этот блок видишь только ты. Добавь почту человека, и он сможет войти.</p>
-      <form onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <label><small>Почта</small><input type="email" required maxLength={120} autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label><small>Имя, чтобы не забыть</small><input maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <button type="submit" className="sira-btn" disabled={busy}>{busy ? 'Добавляю…' : 'Открыть доступ'}</button>
-      </form>
-      {msg && <p className="sira-msg" role="status">{msg}</p>}
-      {list && list.length === 0 && <p className="sira-note">Пока доступ только у тебя.</p>}
-      <ul>
-        {list?.map((g) => (
-          <li key={g.email}>
-            <span><b>{g.name || g.email}</b><small>{g.name ? `${g.email} · ` : ''}{g.seen ? `последний вход ${new Date(g.seen).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}` : 'входа ещё не было'}</small></span>
-            <button type="button" className="sira-link" onClick={() => void invite(g)}>Пригласить</button>
-            <button type="button" className="sira-link" onClick={() => void remove(g.email)}>{ask === g.email ? 'Точно закрыть?' : 'Закрыть доступ'}</button>
-          </li>
-        ))}
-      </ul>
+      <p className="sira-sub">Этот блок видишь только ты. Начни вводить ник и нажми на человека: приглашение сразу придёт ему в личные сообщения.</p>
+      <ByNick />
+      {old.length > 0 && (<>
+        <h3>Добавлены раньше по почте</h3>
+        <ul>
+          {old.map((g) => (
+            <li key={g.email}>
+              <span><b>{g.name || g.email}</b><small>{g.name ? `${g.email} · ` : ''}{lastSeen(g.seen)}</small></span>
+              <button type="button" className="sira-link" onClick={() => void remove(g.email)}>{ask === g.email ? 'Точно закрыть?' : 'Закрыть доступ'}</button>
+            </li>
+          ))}
+        </ul>
+      </>)}
     </section>
   );
 }
