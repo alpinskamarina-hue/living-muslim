@@ -1,7 +1,8 @@
 // «Книги»: поиск, «Для кого», полки по темам, карточка книги (09.12.2026, mockup /mnt/project-files/books-shelves
 // approved by Ильгиз). The books of «Библиотека Living Muslim» come from Кутуби (supabase/kutubi.sql lm_books_lib) with
 // «для кого» (aud) and a theme (topic); the owner also sees his own shelf «От Кутуби · только тебе».
-// The search looks at titles, authors, descriptions and themes, and on request inside the text of the books on the phone.
+// 27.12.2026 (mockup /mnt/project-files/books-shelf-v2 approved): «Кому» and «О чём» are one filter under one search, they work
+// together, and the books are a grid. The search looks at titles, authors, descriptions and themes, and inside the text of the books on the phone.
 import { useEffect, useRef, useState } from 'react';
 import type { BookMeta } from '../types';
 import { getFile } from '../idb';
@@ -12,12 +13,14 @@ import { ShareRow } from './ShareRow';
 import { track } from '../usage';
 
 export type AudChip = 'all' | 'sisters' | 'family' | 'kids';
-export const AUD_CHIPS: [AudChip, () => string][] = [['all', () => _t("Все")], ['sisters', () => _t("Сёстрам")], ['family', () => _t("Семье")], ['kids', () => _t("Детям")]];
+export const AUD_CHIPS: [AudChip, () => string][] = [['all', () => _t("Всем")], ['sisters', () => _t("Сёстрам")], ['family', () => _t("Семье")], ['kids', () => _t("Детям")]];
 /** A title as a match key: no file extension, «_» and «-» as spaces, no «(1)». */
 export const bookKey = (s?: string) => norm((s || '').replace(/\.(pdf|epub|txt)$/i, '').replace(/[_]+/g, ' ').replace(/\(\d+\)/g, '').replace(/\s+[—–-]\s+/g, ' ').replace(/[.,:;!?]+/g, ' '));
 export const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/[«»"'‘’`]/g, '').replace(/\s+/g, ' ').trim();
 const topicOf = (t?: string): KbTopic | null => (t && (KB_TOPICS as string[]).includes(t) ? (t as KbTopic) : null);
 export const topicName = (t?: string) => { const k = topicOf(t); return k ? _t(KB_TOPIC[k]) : ''; };
+/** The short name of a theme for the filter. */
+export const topicChip = (t: KbTopic) => (t === 'sira' ? _t("Сира") : _t(KB_TOPIC[t]));
 const audName = (a: string) => (a in KB_AUD ? _t(KB_AUD[a as KbAud]) : a);
 
 /** Does a book belong to the chip «Для кого»? «Супругам 18+» is never with children. */
@@ -54,19 +57,20 @@ export function Tags({ aud, topic }: { aud?: readonly string[]; topic?: string }
   );
 }
 
-/** A row of a list (search, «Для кого», a theme). */
-export function LibRow({ b, onOpen, note, own }: { b: LibBook; onOpen: () => void; note?: string; own?: boolean }) {
+/** A found book: a tap opens it (its card), the button on the right adds it to my shelf. */
+export function LibRow({ b, onOpen, onAdd, own, busy }: { b: LibBook; onOpen: () => void; onAdd: () => void; own?: boolean; busy?: boolean }) {
   return (
-    <button type="button" className="bks-row" onClick={onOpen}>
-      <Cover title={b.title} topic={b.topic} small />
-      <span className="bks-rt">
-        <b>{b.title}</b>
-        <small>{[b.author, b.kind?.toUpperCase()].filter(Boolean).join(' · ')}</small>
-        {note && <small className="bks-note">{note}</small>}
-        {own && <span className="bk-tag">{_t("🔒 Только тебе")}</span>}
-        <Tags aud={b.aud} topic={b.topic} />
-      </span>
-    </button>
+    <div className="bks-row">
+      <button type="button" className="bks-rm" onClick={onOpen}>
+        <Cover title={b.title} topic={b.topic} small />
+        <span className="bks-rt">
+          <b>{b.title}</b>
+          <small>{[b.author, topicName(b.topic)].filter(Boolean).join(' · ') || b.kind?.toUpperCase()}</small>
+          {own && <small>{_t("🔒 только тебе")}</small>}
+        </span>
+      </button>
+      <button type="button" className="bks-plus" disabled={busy} onClick={onAdd} aria-label={_tj("Добавить «{0}» на полку", b.title)}>+</button>
+    </div>
   );
 }
 
@@ -123,41 +127,45 @@ export function LibCard({ b, all, onShelf, busy, pct, onPick, onRead, onOther, o
   );
 }
 
-export interface TextHit { book: BookMeta; hit: Hit; n: number }
-/** Search inside the text of the books on this phone (one by one, PDFs are slow): the first hits of each book. */
+export interface TextHit { book: BookMeta; hit: Hit }
+/** Search inside the text of the books on this phone, by itself after a pause in typing (one by one, PDFs are slow). */
 export function TextSearch({ q, books, onOpen }: { q: string; books: BookMeta[]; onOpen: (b: BookMeta, page: number) => void }) {
-  const [hits, setHits] = useState<TextHit[] | null>(null);
-  const [doing, setDoing] = useState('');
-  const stop = useRef(false);
-  useEffect(() => () => { stop.current = true; }, []);
-  useEffect(() => { stop.current = true; setHits(null); setDoing(''); }, [q]);
-  const run = async () => {
-    stop.current = false;
-    const out: TextHit[] = [];
-    setHits([]);
-    for (const b of books.slice(0, 30)) {
-      if (stop.current) return;
-      setDoing(b.title);
-      try {
-        const blob = await getFile(b.id);
-        if (!blob) continue;
-        let found: Hit[] = [];
-        if (b.kind === 'pdf') {
-          const pdfjs = await loadPdf();
-          const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
-          found = await searchBook({ doc }, q, () => {}, () => stop.current, 3);
-          void doc.destroy();
-        } else found = await searchBook({ text: await blob.text() }, q, () => {}, () => stop.current, 3);
-        if (found.length) { out.push({ book: b, hit: found[0], n: found.length }); setHits([...out]); }
-      } catch { /* a broken file: skip */ }
-    }
-    setDoing('');
-  };
-  if (q.trim().length < 3 || !books.length) return null;
-  if (hits == null) return <button type="button" className="link-btn bks-deep" onClick={() => void run()}>{_tj("🔎 Искать «{0}» в тексте моих книг", q.trim())}</button>;
+  const [hits, setHits] = useState<TextHit[]>([]);
+  const [st, setSt] = useState<'' | 'run' | 'done'>('');
+  const list = useRef(books);
+  list.current = books;
+  const word = q.trim();
+  useEffect(() => {
+    setHits([]); setSt('');
+    if (word.length < 3 || !list.current.length) return;
+    let off = false; // this search is over: another word, or the screen is closed
+    const run = async () => {
+      setSt('run');
+      const out: TextHit[] = [];
+      for (const b of list.current.slice(0, 30)) {
+        if (off) return;
+        try {
+          const blob = await getFile(b.id);
+          if (!blob || off) continue;
+          let found: Hit[] = [];
+          if (b.kind === 'pdf') {
+            const pdfjs = await loadPdf();
+            const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+            try { found = await searchBook({ doc }, word, () => {}, () => off, 1); } finally { void doc.destroy(); }
+          } else found = await searchBook({ text: await blob.text() }, word, () => {}, () => off, 1);
+          if (off) return;
+          if (found.length) { out.push({ book: b, hit: found[0] }); setHits([...out]); }
+        } catch { /* a broken file: skip */ }
+      }
+      if (!off) setSt('done');
+    };
+    const t = setTimeout(() => void run(), 900);
+    return () => { off = true; clearTimeout(t); };
+  }, [word]);
+  if (word.length < 3 || !books.length) return null;
   return (
     <>
-      {doing && <p className="q-msg">{_tj("Ищу в «{0}»…", doing)}</p>}
+      {hits.length > 0 && <p className="bks-cnt"><b>{_t("В тексте моих книг")}</b><em>{hits.length}</em></p>}
       {hits.map((h) => (
         <button type="button" key={h.book.id} className="bks-row" onClick={() => onOpen(h.book, h.hit.page)}>
           <Cover title={h.book.title} topic={h.book.topic} small ok />
@@ -167,7 +175,8 @@ export function TextSearch({ q, books, onOpen }: { q: string; books: BookMeta[];
           </span>
         </button>
       ))}
-      {!doing && !hits.length && <p className="q-msg">{_t("В тексте твоих книг не нашёл.")}</p>}
+      {st === 'run' && <p className="q-msg" aria-live="polite">{_t("Ищу в тексте твоих книг…")}</p>}
+      {st === 'done' && !hits.length && <p className="q-msg">{_t("В тексте твоих книг не нашёл.")}</p>}
     </>
   );
 }

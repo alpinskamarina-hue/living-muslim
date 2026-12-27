@@ -32,6 +32,12 @@ async function consent(pg) {
   for (let i = 0; i < await boxes.count(); i++) await boxes.nth(i).check({ force: true }).catch(() => {});
   await go.click().catch(() => {}); await wait(1200);
 }
+/** «Книги» → «Полка» (the mini-app is started before the first time). */
+async function shelf(pg) {
+  await pg.evaluate(() => { const r = JSON.parse(localStorage.getItem('qadam.v1')); r.booksApp = { mins: 15, genres: [], days: [], ...r.booksApp, on: true }; localStorage.setItem('qadam.v1', JSON.stringify(r)); });
+  await pg.goto(BASE + '/app/?go=books'); await wait(3000);
+  await pg.locator('.la-nav button', { hasText: 'Полка' }).click(); await wait(700);
+}
 const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::jsonb, null) r`, [a.add ? JSON.stringify(a.add) : null, a.tg ? JSON.stringify(a.tg) : null]);
 
 (async () => {
@@ -132,11 +138,11 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
       { id: ids['tg:a2'], patch: { aud: ['brothers'], topic: 'mind' } },
     ])]);
     await L.q(`select lm_kutubi_srv('S3', $1::jsonb)`, [JSON.stringify([{ src: 'lib', title: 'Книга о терпении', genre: 'islam', lic: 'free', shelf: 'all', status: 'ok', k: 'ws:sabr', aud: ['sisters', 'parents', 'spouses'], topic: 'heart', file: { url: 'https://blob.test/kutubi/sabr.txt', kind: 'txt', size: 20000 } }])]);
-    await O.goto(BASE + '/app/?go=books'); await wait(3500);
+    await shelf(O);
     check(await O.locator('.bks-search input').count() === 1, 'Книги: the search box');
-    check(await O.locator('.bks-chips button').count() === 4, 'Книги: «Все · Сёстрам · Семье · Детям»');
-    check(await O.locator('.bks-sh b', { hasText: 'Сира и сахабы' }).count() === 1, 'a shelf «Сира и сахабы»');
-    check(await O.locator('.bks-sh b', { hasText: 'Сердце и нравы' }).count() === 1, 'a shelf «Сердце и нравы»');
+    check(await O.locator('.bks-flt').first().locator('button').count() === 4, 'Книги: «Всем · Сёстрам · Семье · Детям»');
+    check(await O.locator('.bks-chips button', { hasText: 'Сира' }).count() === 1, 'the theme «Сира» in the filter');
+    check(await O.locator('.bks-chips button', { hasText: 'Сердце и нравы' }).count() === 1, 'the theme «Сердце и нравы» in the filter');
     await shot(O, 'kb-5-books', true);
     await O.locator('.bks-search input').fill('нектар'); await wait(400);
     check(await O.locator('.bks-row', { hasText: 'Ар-Рахик' }).count() === 1, 'search finds a book by a word of its title');
@@ -145,20 +151,20 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     await shot(O, 'kb-5b-search', true);
     await O.locator('.bks-search input').fill(''); await wait(300);
     await O.locator('.bks-chips button', { hasText: 'Детям' }).click(); await wait(400);
-    check(await O.locator('.bks-row', { hasText: 'Сира Пророка' }).count() === 1, '«Детям»: the sira for kids');
-    check(await O.locator('.bks-row', { hasText: 'терпении' }).count() === 0, '«Детям»: never a book «Супругам 18+»');
+    check(await O.locator('.bks-grid .bks-it', { hasText: 'Сира Пророка' }).count() === 1, '«Детям»: the sira for kids');
+    check(await O.locator('.bks-grid .bks-it', { hasText: 'терпении' }).count() === 0, '«Детям»: never a book «Супругам 18+»');
     check(await O.locator('.bks-chips.sm button').count() === 3, '«Детям»: age chips');
     await shot(O, 'kb-5c-kids', true);
     await O.locator('.bks-chips button', { hasText: 'Сёстрам' }).first().click(); await wait(400);
-    check(await O.locator('.bks-row', { hasText: 'терпении' }).count() === 1, '«Сёстрам»: the book for sisters');
-    check(await O.locator('.bks-row', { hasText: 'Атомные' }).count() === 0, '«Сёстрам»: not the book for brothers');
+    check(await O.locator('.bks-grid .bks-it', { hasText: 'терпении' }).count() === 1, '«Сёстрам»: the book for sisters');
+    check(await O.locator('.bks-grid .bks-it', { hasText: 'Атомные' }).count() === 0, '«Сёстрам»: not the book for brothers');
 
     // 6. The card: share, «+ На полку» → downloads → the sheet opens upright → ✓✓
-    await O.locator('.bks-row', { hasText: 'терпении' }).click(); await wait(500);
+    await O.locator('.bks-grid .bks-it', { hasText: 'терпении' }).click(); await wait(500);
     check(await O.locator('.bks-card .bks-ttl', { hasText: 'терпении' }).count() === 1, 'the card of the book opens');
     await O.locator('.bks-card button', { hasText: 'Поделиться' }).click(); await wait(300);
     const shareHref = await O.locator('.bks-share a').first().getAttribute('href').catch(() => '');
-    check(/books%3Fb%3D\d+|books\?b=\d+/.test(decodeURIComponent(shareHref || '')) || /books\?b=\d+/.test(shareHref || ''), 'share: a link to the book');
+    check(/books\/app\?b=\d+/.test(decodeURIComponent(shareHref || '')), 'share: a link to the book');
     await shot(O, 'kb-5d-card');
     await O.locator('.bks-card .pri-btn', { hasText: 'На полку' }).click();
     await O.locator('.bk-add .bk-mode').first().waitFor({ timeout: 8000 });
@@ -168,10 +174,10 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
     check(w[1] > w[0] * 0.8 && w[2] !== 'grid', 'the sheet is upright: the choice spans the full width');
     await shot(O, 'kb-6-sheet');
     await O.locator('.bk-add .bk-go').click(); await wait(1200);
-    await O.locator('.bks-chips button', { hasText: 'Все' }).first().click(); await wait(400);
-    check(await O.locator('.bks-it', { hasText: 'Книга о терпении' }).locator('.bkc-ok', { hasText: '✓✓' }).count() >= 1, 'my shelf: the book with ✓✓');
-    check(await O.locator('.bks-shelf', { hasText: 'Сердце и нравы' }).locator('.bks-it').count() === 1, 'the library no longer repeats it');
-    check(await O.locator('.bks-shelf', { hasText: 'Сердце и нравы' }).locator('.bkc-ok').count() === 1, 'my book sits on its theme shelf with ✓✓');
+    check(await O.locator('.bks-cell', { hasText: 'Книга о терпении' }).locator('.bkc-ok', { hasText: '✓✓' }).count() === 1, 'my books: the book with ✓✓');
+    await O.locator('.bks-seg button', { hasText: 'Библиотека' }).click(); await O.locator('.bks-chips button', { hasText: 'Всем' }).click();
+    await O.locator('.bks-chips button', { hasText: 'Сердце и нравы' }).click(); await wait(300);
+    check(await O.locator('.bks-grid .bks-it').count() === 1 && await O.locator('.bks-grid .bkc-ok').count() === 1, 'the library shows it once, with ✓✓');
     check(await O.locator('.q-msg', { hasText: 'ИИ' }).count() === 0, 'no extra notes about ИИ');
     await shot(O, 'kb-7-done', true);
 
@@ -193,10 +199,11 @@ const srv = (a) => L.q(`select lm_kutubi_srv('S3', $1::jsonb, null, null, $2::js
 
     // 8. Sync: the owner fixes a book that is already on the phone → «Книги» shows the new title and theme
     await L.q("update kutubi_books set orig = title, title = 'Книга о терпении и благодарности', topic = 'aqida', aud = '{sisters}' where k = 'ws:sabr'");
-    await O.goto(BASE + '/app/?go=books'); await wait(3500);
-    check(await O.locator('.bks-shelf', { hasText: 'Вера' }).locator('.bks-it', { hasText: 'благодарности' }).locator('.bkc-ok').count() === 1, 'sync: the phone book took the new title and moved to «Вера»');
-    await O.locator('.bks-chips button', { hasText: 'Сёстрам' }).first().click(); await wait(400);
-    check(await O.locator('.bks-it', { hasText: 'благодарности' }).count() === 1, 'sync: «Сёстрам» shows my book');
+    await shelf(O);
+    await O.locator('.bks-chips button', { hasText: 'Вера' }).click(); await O.locator('.bks-chips button', { hasText: 'Сёстрам' }).click(); await wait(300);
+    check(await O.locator('.bks-grid .bks-it', { hasText: 'благодарности' }).locator('.bkc-ok').count() === 1, 'sync: «Сёстрам» + «Вера» shows my book with its new title');
+    await O.locator('.bks-seg button', { hasText: 'Мои книги' }).click(); await wait(300);
+    check(await O.locator('.bks-cell', { hasText: 'благодарности' }).count() === 1, 'sync: «Мои книги» took the new title');
     await shot(O, 'kb-9-sync', true);
 
     // a guest sees only the shelf for everyone

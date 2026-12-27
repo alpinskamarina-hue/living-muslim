@@ -75,7 +75,8 @@ interface Props {
 export function BooksApp({ state, update, today, habitName, onExit, onFinish, onMentor, page }: Props) {
   const app = state.booksApp ?? EMPTY;
   const books = state.books ?? [];
-  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('books') ?? 'today');
+  // a shared book …/books/app?b=<id> opens on the shelf, where its card is
+  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('books') ?? (Number(new URLSearchParams(location.search).get('b')) ? 'shelf' : 'today'));
   const [deep, setDeep] = useState(false);
   const [req, setReq] = useState<{ k: number; id?: string; ch?: number; page?: number; add?: boolean }>();
   const [pay, setPay] = useState(false);
@@ -158,14 +159,13 @@ export function BooksApp({ state, update, today, habitName, onExit, onFinish, on
     <div className={cls}>
       {tab === 'today' && (
         <Today app={app} books={books} today={today} step={step} streak={streak} locked={locked} acc={acc} left={left} state={state} due={due} top={top}
-          onPay={() => setPay(true)} onOpen={openBook} onStep={setStep} onCards={() => setTab('memory')} onAdd={() => { setTab('shelf'); setReq({ k: Date.now(), add: true }); }} onMentor={onMentor} onMore={() => setMore(true)} onAsk={(t) => { setAskSeed(t); setTab('ask'); }} />
+          update={update} onPay={() => setPay(true)} onOpen={openBook} onStep={setStep} onCards={() => setTab('memory')} onAdd={() => { setTab('shelf'); setReq({ k: Date.now(), add: true }); }} onMentor={onMentor} onMore={() => setMore(true)} onAsk={(t) => { setAskSeed(t); setTab('ask'); }} />
       )}
       {tab === 'shelf' && (
         <>
           {!deep && top(_t("Полка"), books.length ? _tj("{0} {1}", books.length, plural(books.length, _t("книга"), _t("книги"), _t("книг"))) : _t("Пока пусто"), undefined,
             <button type="button" className="la-sk btn bk-addb" onClick={() => setReq({ k: Date.now(), add: true })}>{_t("+ Добавить")}</button>)}
           <Books embed page={page} state={state} update={update} habitName={habitName} onExit={onExit} onFinish={finish}
-            above={!deep ? <YearCard state={state} update={update} today={today} /> : undefined}
             openReq={req} onDepth={setDeep} onChapterDone={chapterDone} gateAi={gateAi}
             onSimpler={(b, t, p) => { if (gateAi()) setSimpler({ b, t, p }); }} onCard={(b, t, p) => addCard(b, _tj("О чём это: «{0}»", t.slice(0, 80)), t, p)} onAsk={(b, t) => { setAskSeed(_tj("Объясни из «{0}»: «{1}»", b.title.slice(0, 40), t.slice(0, 200))); setTab('ask'); }} />
         </>
@@ -240,8 +240,8 @@ function Start({ page, top, onStart }: { page?: boolean; top: (t: string, s: str
 }
 
 // ---- «Сегодня» ----
-function Today({ app, books, today, step, streak, locked, acc, left, state, due, top, onPay, onOpen, onStep, onCards, onAdd, onMentor, onMore, onAsk }: {
-  app: BooksAppState; books: BookMeta[]; today: string; step: number; streak: number; locked: boolean; acc: string; left?: number; state: AppState; due: number;
+function Today({ app, books, today, step, streak, locked, acc, left, state, update, due, top, onPay, onOpen, onStep, onCards, onAdd, onMentor, onMore, onAsk }: {
+  app: BooksAppState; books: BookMeta[]; today: string; step: number; streak: number; locked: boolean; acc: string; left?: number; state: AppState; update: Props['update']; due: number;
   top: (t: string, s: string, b?: () => void, r?: JSX.Element) => JSX.Element;
   onPay: () => void; onOpen: (b: BookMeta, ch?: number) => void; onStep: (n: number) => void; onCards: () => void; onAdd: () => void; onMentor?: () => void; onMore: () => void; onAsk: (t: string) => void;
 }) {
@@ -320,6 +320,7 @@ function Today({ app, books, today, step, streak, locked, acc, left, state, due,
         <span className="la-grow"><b>{_t("Карточки на повтор")}</b><small>{due ? _tj("{0} карточек из {1} книг · {2} мин", due, books.filter((b) => dueCardsAll(b, today).length).length, Math.max(1, Math.round(due / 4))) : _t("На сегодня всё повторено")}</small></span>
         <em>›</em>
       </button>
+      <YearCard state={state} update={update} today={today} />
       {thought && (
         <div className="la-card">
           <small className="bk-kick">{_t("Мысль дня из твоих выделений")}</small>
@@ -355,7 +356,7 @@ function MentorLine({ state, today, onMentor, streak, cur }: { state: AppState; 
   );
 }
 
-/** «12 книг в год» above the shelf. */
+/** «12 книг в год», in «Сегодня» (27.12.2026: moved from the shelf, books come first there). */
 function YearCard({ state, update, today }: { state: AppState; update: Props['update']; today: string }) {
   const year = today.slice(0, 4);
   const books = state.books ?? [];
