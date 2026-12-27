@@ -105,6 +105,8 @@ const merge = (a: Msg[], b: Msg[]) => {
 export interface ChatApi {
   code: string | undefined;
   ready: boolean;
+  /** The server has answered: before that `msgs` is this phone's copy. */
+  loaded: boolean;
   /** Photos and documents: true once supabase/chat-files.sql is on the server. */
   filesOn: boolean;
   msgs: Msg[];
@@ -152,6 +154,22 @@ export interface ChatApi {
 }
 
 const voiceCache = new Map<number, Blob>();
+/** The photo, video or document of a message, from this phone when it was opened before. '' when it is gone. */
+export async function chatFileUrl(id: number, down?: (f: number) => void, expect?: number): Promise<string> {
+  const c = fileCache.get(id);
+  if (c) return c;
+  let path = '';
+  const b = await picKeep('chat', id, async () => {
+    const r = await meRpcProg<{ mime: string; b64?: string; path?: string } | null>('lm_chat_file', { p_id: id }, { down, expect });
+    path = r?.path ?? '';
+    return r?.b64 ? b64Blob(r.b64, r.mime) : null;
+  });
+  if (path) return mediaUrl(path); // a video in the file storage plays while it loads
+  if (!b) return '';
+  const url = URL.createObjectURL(b);
+  fileCache.set(id, url);
+  return url;
+}
 /** The last messages of a chat as this phone saw them. */
 export interface ChatCopy { msgs: Msg[]; voice: boolean; owner: string; more: boolean }
 
@@ -364,10 +382,10 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     for (let i = 0; i < 30 && !list.some((m) => m.id === id); i++) {
       const first = list[0]?.id ?? 0;
       if (!code || !first || first < id) return false;
-      const r = await meRpc<ListRes | null>('lm_chat_list', { p_code: code, p_after: 0, p_before: first }).catch(() => null);
+      const r = await meRpc<ListRes | null>('lm_chat_list', { p_code: code, p_after: 1, p_before: first }).catch(() => null); // p_after: 200 at a time instead of 60
       if (!r?.msgs.length) return false;
       list = r.msgs;
-      setMore(r.msgs.length >= 60);
+      setMore(r.msgs.length >= 200);
       setMsgs((m) => merge(r.msgs, m));
     }
     return list.some((m) => m.id === id);
@@ -437,22 +455,6 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     } catch (e) { if ((e as Error)?.name === 'AbortError') return 'cancel'; const d = dmCode(String((e as Error)?.message)); if (d) setError(dmErr(d)); return d || 'error'; }
   };
 
-  const fileUrl = async (id: number, down?: (f: number) => void, expect?: number) => {
-    const c = fileCache.get(id);
-    if (c) return c;
-    let path = '';
-    const b = await picKeep('chat', id, async () => {
-      const r = await meRpcProg<{ mime: string; b64?: string; path?: string } | null>('lm_chat_file', { p_id: id }, { down, expect });
-      path = r?.path ?? '';
-      return r?.b64 ? b64Blob(r.b64, r.mime) : null;
-    });
-    if (path) return mediaUrl(path); // a video in the file storage plays while it loads
-    if (!b) return '';
-    const url = URL.createObjectURL(b);
-    fileCache.set(id, url);
-    return url;
-  };
-
   const transcribe = async (id: number) => {
     const me = cloudMe();
     if (!me) return { err: 'auth' };
@@ -492,7 +494,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   };
 
   const mineP = pinned.code === code;
-  return { voiceMax: pinsOn ? 1200 : 60, pins: mineP ? pinned.pins : [], canPin: pinsOn && mineP && pinned.can, pin, reach, code, ai, askAi, aiPing, setAi, ready, filesOn, msgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl, transcribe };
+  return { loaded, voiceMax: pinsOn ? 1200 : 60, pins: mineP ? pinned.pins : [], canPin: pinsOn && mineP && pinned.can, pin, reach, code, ai, askAi, aiPing, setAi, ready, filesOn, msgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl: chatFileUrl, transcribe };
 }
 
 /** Unread messages in each of my circles, for the bottom bar and the circle chips. Every 30 s while visible. */

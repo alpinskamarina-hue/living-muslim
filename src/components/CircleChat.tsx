@@ -37,6 +37,7 @@ import { isSister } from '../sisters';
 import { canFwd, FWD_MANY, FWD_MSGS, useFwdReady } from '../forward';
 import { ForwardSheet, FwdHideSheet, FwdHint } from './Forward';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
+import { takeGoto } from '../chatMedia';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
 
@@ -116,7 +117,7 @@ export function shortOf(m: Msg, n = 90) {
   if (m.kind === 'file') return `📄 ${m.file?.name || _t("Файл")}` + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   return m.body.slice(0, n);
 }
-const sizeOf = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} ${_t("МБ")}` : `${Math.max(1, Math.round(b / 1024))} ${_t("КБ")}`);
+export const sizeOf = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} ${_t("МБ")}` : `${Math.max(1, Math.round(b / 1024))} ${_t("КБ")}`);
 const iconOf = (name: string) => (/\.pdf$/i.test(name) ? '📕' : /\.(docx?|odt|rtf|txt)$/i.test(name) ? '📝' : /\.(xlsx?|csv|ods)$/i.test(name) ? '📊' : /\.(pptx?|key)$/i.test(name) ? '📽' : /\.(zip|rar|7z)$/i.test(name) ? '🗜' : /\.(mp3|m4a|ogg|wav)$/i.test(name) ? '🎵' : /\.(mp4|mov|webm)$/i.test(name) ? '🎬' : '📄');
 
 function Photo({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: string) => void }) {
@@ -372,6 +373,17 @@ function TypingBubble({ code, topic, nm, two }: { code: string | undefined; topi
 }
 export const TypingDots = () => <i className="ty-dots" aria-hidden="true"><i /><i /><i /></i>;
 
+/** Brings a message of the open chat to the middle of the screen, loading older ones if needed. */
+async function goToMsg(chat: ChatApi, id: number, behavior: ScrollBehavior): Promise<boolean> {
+  const ok = await chat.reach(id);
+  await new Promise((r) => setTimeout(r, 80)); // a frame later the older messages are on the page
+  const el = document.querySelector<HTMLElement>(`.cc-list [data-mid="${id}"]`);
+  if (!ok || !el) return false;
+  el.scrollIntoView({ block: 'center', behavior });
+  el.classList.add('cc-flash'); setTimeout(() => el.classList.remove('cc-flash'), 1800);
+  return true;
+}
+
 /** Pinned messages under the chat's header: a tap goes to the message and offers the next pin. */
 function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string; flash: (t: string) => void }) {
   const [i, setI] = useState(0);
@@ -388,16 +400,10 @@ function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string
   const go = async () => {
     if (busy) return;
     setBusy(true);
-    const ok = await chat.reach(m.id);
+    const ok = await goToMsg(chat, m.id, 'smooth');
     setBusy(false);
     setI((k + 1) % n);
-    // a frame later the older messages are on the page
-    setTimeout(() => {
-      const el = document.querySelector<HTMLElement>(`.cc-list [data-mid="${m.id}"]`);
-      if (!ok || !el) { flash(_t("Не получилось найти сообщение")); return; }
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      el.classList.add('cc-flash'); setTimeout(() => el.classList.remove('cc-flash'), 1800);
-    }, 80);
+    if (!ok) flash(_t("Не получилось найти сообщение"));
   };
   return (
     <div className="cc-pin" ref={box}>
@@ -461,6 +467,15 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { ro.disconnect(); window.removeEventListener('scroll', onScroll); };
   }, []);
+  // «Показать в чате» from «Медиа, ссылки и файлы»
+  const live = useRef(chat); live.current = chat;
+  useEffect(() => {
+    if (!chat.loaded) return;
+    const go = () => { const id = takeGoto(chat.code); if (id) void goToMsg(live.current, id, 'auto').then((ok) => { if (!ok) flash(_t("Не получилось найти сообщение")); }); };
+    go();
+    window.addEventListener('lm-chat-goto', go);
+    return () => window.removeEventListener('lm-chat-goto', go);
+  }, [chat.code, chat.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const nm = (id: string) => (id === me ? _t("Ты") : names[id]?.name || other || _t("Участник"));
   const byId = new Map(chat.msgs.map((m) => [m.id, m]));
   const quiet = prayerNow(state);

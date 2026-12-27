@@ -18,6 +18,7 @@ import { Arr, CallBtn, CallSettingsBox, callDir, callShort } from './Calls';
 import { useSec } from '../usage';
 import { typingLine, useTypers } from '../typing';
 import { ChatBgPick } from './ChatBg';
+import { openMedia, useMediaReady } from '../chatMedia';
 
 interface Row { last: Msg | null; rd: [number, number] | null; /** missed calls in a row at the end */ miss?: number }
 
@@ -144,6 +145,7 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
   const [menu, setMenu] = useState(false);
   const [rep, setRep] = useState(false);
   const [bgOn, setBgOn] = useState(false);
+  const mediaOn = useMediaReady();
   const [note, setNote] = useState('');
   const name = d?.name || title;
   const first = name.split(' ')[0];
@@ -168,6 +170,7 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
       {menu && d && (
         <div className="dm-menu" role="menu">
           <button type="button" onClick={() => { setMenu(false); openPerson(d.uid); }}><IcT t={_t("👤 Профиль")} /></button>
+          {mediaOn && <button type="button" onClick={() => { setMenu(false); openMedia({ chat: { code: d.code, title: name, kind: 'friends' }, name }); }}><Ic e="gallery" cls="lead" />{_t("Медиа и файлы")}</button>}
           <button type="button" onClick={() => pref({ muted: !d.muted })}><IcT t={d.muted ? _t("🔔 Включить звук") : _t("🔕 Без звука")} /></button>
           <button type="button" onClick={() => pref({ pinned: !d.pinned })}><IcT t={d.pinned ? _t("📌 Открепить") : _t("📌 Закрепить сверху")} /></button>
           <button type="button" onClick={() => { setMenu(false); setBgOn(true); }}><Ic e="wall" cls="lead" />{_t("Фон")}</button>

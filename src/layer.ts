@@ -2,7 +2,8 @@
 // One listener for all of them, added before the screens': the overlay on top closes first and nothing under it moves.
 import { useEffect, useRef } from 'react';
 
-interface Layer { close: () => void }
+/** over: opened from a person's profile, so it stands above it. */
+interface Layer { close: () => void; over: boolean }
 const stack: Layer[] = [];
 let skip = 0;
 
@@ -10,7 +11,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('popstate', (e) => {
     if (skip > 0) { skip--; e.stopImmediatePropagation(); return; }
     // a person's profile stands above these overlays and closes itself (components/Person.tsx)
-    if (!stack.length || document.body.classList.contains('pp-on')) return;
+    if (!stack.length || (document.body.classList.contains('pp-on') && !stack[stack.length - 1].over)) return;
     e.stopImmediatePropagation();
     stack.pop()!.close();
   }, true);
@@ -21,7 +22,7 @@ export function useLayer(open: boolean, close: () => void) {
   const fn = useRef(close); fn.current = close;
   useEffect(() => {
     if (!open) return;
-    const l: Layer = { close: () => fn.current() };
+    const l: Layer = { close: () => fn.current(), over: document.body.classList.contains('pp-on') };
     stack.push(l);
     history.pushState({ lmLayer: stack.length }, '');
     return () => {
