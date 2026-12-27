@@ -14413,6 +14413,7 @@ body:has(.wa-fab) .lt, body:has(.bw-fab) .lt, body:has(.dm-fab) .lt, body:has(.c
 .ears-dot { display: none; }
 body:has(.ears-dot) .nav-ask { position: relative; }
 body:has(.ears-dot) :is(.ai-fab, .nav-ask)::after { content: ''; position: absolute; left: 0; bottom: 2px; width: 14px; height: 14px; border-radius: 50%; background: #2f9e6a; box-shadow: 0 0 0 2px #fff; }
+body:has(.ears-dot.ask) :is(.ai-fab, .nav-ask)::after { background: #d9a531; }
 .lt-legal { display: block; font-size: 13px; color: #55625a; }
 @media (prefers-reduced-motion: reduce) { .lt-say .lt-face > i, .lt-think .lt-face > i { animation: none; } }
 

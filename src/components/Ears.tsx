@@ -1,7 +1,7 @@
 // «Отзывается на имя» (27.12.2026): the small part of it that is seen. Once she asks for leave to wait for her name, later there is
 // only a green dot by her button while the microphone waits. The listening itself: src/ears.ts.
 import { useEffect, useRef, useState } from 'react';
-import { type Called, ears, earsOn, setEars } from '../ears';
+import { type Called, type EarsAt, ears, earsOn, setEars } from '../ears';
 import { _t } from '../i18n';
 import { meetWho } from '../meet';
 
@@ -15,8 +15,9 @@ export function useEarsOn() {
 export function Ears({ onCall, dot }: { onCall: (c: Called) => void; dot: boolean }) {
   const on = useEarsOn(), call = useRef(onCall), tapped = useRef(false);
   call.current = onCall;
-  const [live, setLive] = useState(false);
-  useEffect(() => (on === '1' ? ears({ hit: (c) => call.current(c), on: setLive }, tapped.current) : undefined), [on]);
+  const [at, setAt] = useState<EarsAt>('off');
+  const [hid, setHid] = useState(false);
+  useEffect(() => (on === '1' ? ears({ hit: (c) => call.current(c), at: setAt }, tapped.current) : undefined), [on]);
   if (on === '') return !dot ? null : (
     <div className="ears-ask" role="dialog" aria-label={_t("Позвать по имени")}>
       <b>{_t("Позови меня: «{0}»", herName())}</b>
@@ -27,7 +28,16 @@ export function Ears({ onCall, dot }: { onCall: (c: Called) => void; dot: boolea
       </div>
     </div>
   );
-  return live && dot ? <i className="ears-dot" role="img" aria-label={_t("{0} ждёт своё имя", herName())} /> : null;
+  if (on !== '1' || !dot) return null;
+  // It must be seen that she does not hear: a silent helper looks broken.
+  if ((at === 'touch' || at === 'no') && !hid) return (
+    <div className="ears-ask" role="status">
+      <b>{at === 'touch' ? _t("Коснись экрана") : _t("Я тебя не слышу")}</b>
+      <p>{at === 'touch' ? _t("После этого я услышу своё имя: «{0}».", herName()) : _t("Нет доступа к микрофону. Разреши его для этого сайта в настройках телефона или браузера.")}</p>
+      {at === 'no' && <div><button type="button" className="go" onClick={() => setHid(true)}>{_t("Понятно")}</button><button type="button" onClick={() => setEars(false)}>{_t("Выключить")}</button></div>}
+    </div>
+  );
+  return at === 'on' || at === 'ask' ? <i className={`ears-dot${at === 'ask' ? ' ask' : ''}`} role="img" aria-label={_t("{0} ждёт своё имя", herName())} /> : null;
 }
 
 /** Профиль → Помощник. */

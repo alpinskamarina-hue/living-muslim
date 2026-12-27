@@ -3,11 +3,13 @@
 // server, which answers «the name was there» or «it was not» and keeps nothing (api/_meet.js, act 'name').
 // The microphone is let go whenever the app plays or records anything else, is hidden, or is in a talk.
 import { type Tap, tapMic, wakeSound } from './live';
-import { sayName } from './meet';
+import { meetWho, sayName } from './meet';
+import { logError } from './errlog';
 
 const ON = 'lm.ears';
 export type EarsOn = '' | '1' | '0';
-export const earsOn = (): EarsOn => { try { const v = localStorage.getItem(ON); return v === '1' || v === '0' ? v : ''; } catch { return '0'; } };
+/** '' = not asked yet. Ильгиз asked for it himself, so for him it is on from the start; the phone still asks for the microphone. */
+export const earsOn = (): EarsOn => { try { const v = localStorage.getItem(ON); return v === '1' || v === '0' ? v : meetWho() === 'owner' ? '1' : ''; } catch { return '0'; } };
 export const setEars = (on: boolean) => { try { localStorage.setItem(ON, on ? '1' : '0'); } catch { /* full */ } dispatchEvent(new Event('lm:ears')); };
 
 /** She was called: the open microphone and everything said since the beginning of the phrase go over to the talk. */
@@ -22,7 +24,7 @@ export function pieces(found: (from: number, to: number) => void) {
   return (rms: number) => {
     n++;
     floor = rms < floor ? floor + (rms - floor) * 0.3 : floor + (Math.min(rms, floor * 8) - floor) * 0.004;
-    const v = rms > Math.max(0.007, floor * 2.5);
+    const v = rms > Math.max(0.004, floor * 2.5);
     if (from < 0) { if (v && (a || b)) { from = Math.max(0, n - 2 - PRE); loud = 2; quiet = 0; } }
     else {
       if (v) { loud++; quiet = 0; } else quiet++;
@@ -47,26 +49,31 @@ export function wav64(list: ArrayBuffer[], rate: number): string {
   return btoa(s);
 }
 
-export interface EarsHost { hit: (c: Called) => void; /** the microphone is really listening for the name */ on: (v: boolean) => void }
+/** 'on': sound really comes from the microphone; 'ask': a piece of speech is being checked; 'touch': the phone gives sound only after
+ *  a touch; 'no': the microphone is not allowed; 'off': let go for now. */
+export type EarsAt = 'off' | 'on' | 'ask' | 'touch' | 'no';
+export interface EarsHost { hit: (c: Called) => void; at: (v: EarsAt) => void }
 
 /** The phone has already given the microphone since the app was opened / has refused it. */
-let had = false, no = false;
+let had = false, no = false, told = false;
 
 /** Listens for the name until the returned function is called. `touch`: called inside a tap. */
 export function ears(h: EarsHost, touch0 = false): () => void {
-  let gone = false, given = false, opening = false, tired = false, stream: MediaStream | null = null, tap: Tap | null = null;
+  let gone = false, given = false, early = false, opening = false, tired = false, stream: MediaStream | null = null, tap: Tap | null = null;
   let frames: ArrayBuffer[] = [], first = 0, asking = 0, asked: number[] = [];
   const busy = new Set<() => boolean>(); // what holds the microphone or the loudspeaker now
   const free = () => { busy.forEach((f) => { if (!f()) busy.delete(f); }); return !busy.size; };
 
-  const close = () => { tap?.off(); tap = null; stream?.getTracks().forEach((t) => t.stop()); stream = null; frames = []; first = 0; h.on(false); };
+  const close = () => { tap?.off(); tap = null; stream?.getTracks().forEach((t) => t.stop()); stream = null; frames = []; first = 0; h.at(no ? 'no' : 'off'); };
   const ask = async (from: number, to: number) => {
     const now = Date.now(), mine = tap;
     asked = asked.filter((t) => now - t < 60_000);
     if (asking > 1 || asked.length >= A_MINUTE) return;
-    asked.push(now); asking++;
+    asked.push(now); asking++; h.at('ask');
     const r = await sayName(wav64(frames.slice(from - first, to - first), 24000));
     asking--;
+    if (!asking && stream && tap === mine && !given) h.at('on');
+    if (r === null && !told) { told = true; logError('name: no answer', 'ears'); }
     if (r === 'limit') { tired = true; if (!given) close(); return; }
     if (r !== true || gone || given || !stream || tap !== mine) return;
     given = true;
@@ -77,7 +84,7 @@ export function ears(h: EarsHost, touch0 = false): () => void {
       drop: () => { tap?.off(); tap = null; stream = null; s.getTracks().forEach((t) => t.stop()); },
     });
   };
-  const open = async () => {
+  const open = async (touch: boolean) => {
     if (opening) return;
     opening = true;
     const ctx = wakeSound();
@@ -85,8 +92,12 @@ export function ears(h: EarsHost, touch0 = false): () => void {
       const s = await mic!({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       if (gone || document.hidden || !free() || !ctx) { s.getTracks().forEach((t) => t.stop()); return; }
       had = true; stream = s; frames = []; first = 0;
+      // made before a touch, the sound may still sleep: with the microphone open most browsers let it go on
+      void ctx.resume().catch(() => { /* waits for a touch */ });
       const hear = pieces((a, b) => { void ask(a, b); });
+      let heard = false;
       tap = await tapMic(ctx, s, (f, rms) => {
+        if (!heard) { heard = true; h.at('on'); }
         frames.push(f);
         if (!given && !asking && frames.length > KEEP) { frames.shift(); first++; }
         // her own reading aloud is not the person
@@ -94,8 +105,13 @@ export function ears(h: EarsHost, touch0 = false): () => void {
       });
       if (stream !== s) { tap.off(); tap = null; return; }
       s.getAudioTracks()[0]?.addEventListener('ended', () => { if (stream === s && !given) close(); });
-      h.on(true);
-    } catch (e) { if ((e as Error)?.name === 'NotAllowedError') no = true; if (!given) close(); } finally { opening = false; }
+      setTimeout(() => { if (!heard && stream === s && !given && !gone) h.at('touch'); }, 1500);
+    } catch (e) {
+      // without a touch a refusal may only mean «not now»; after a touch it is the person's own
+      if ((e as Error)?.name === 'NotAllowedError') { if (touch) no = true; else early = true; } else if (!told) { told = true; logError(String((e as Error)?.message || e), 'ears'); }
+      if (!given) close();
+      if (early && !no) h.at('touch');
+    } finally { opening = false; }
   };
   /** `touch`: inside a tap, where the phone may ask for the microphone. */
   const look = async (touch = false) => {
@@ -103,9 +119,11 @@ export function ears(h: EarsHost, touch0 = false): () => void {
     const should = !tired && !document.hidden && free();
     if (!should) { if (stream) close(); return; }
     if (stream) { if (touch) wakeSound(); return; }
-    let ok = had || (touch && !no);
-    if (!ok) { try { ok = (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state === 'granted'; } catch { /* asks at the first touch */ } }
-    if (ok && !gone && !given && !stream && !document.hidden && free()) void open();
+    let state = '';
+    try { state = (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state; } catch { /* older phones */ }
+    if (state === 'granted') no = early = false;
+    // The phone asks by itself when the app opens, once; where it wants a touch first, at the first touch.
+    if ((had || touch || !early) && !no && !gone && !given && !stream && !document.hidden && free()) void open(touch);
   };
 
   // Everything else in the app that sounds or records goes first.
@@ -132,6 +150,6 @@ export function ears(h: EarsHost, touch0 = false): () => void {
     document.removeEventListener('pointerup', touch); document.removeEventListener('visibilitychange', seen); removeEventListener('lm:mic-use', spoken);
     if (md.getUserMedia === mineGum) md.getUserMedia = mic;
     if (HTMLMediaElement.prototype.play === minePlay) HTMLMediaElement.prototype.play = play;
-    if (!given) close(); else h.on(false);
+    if (!given) close(); else h.at('off');
   };
 }

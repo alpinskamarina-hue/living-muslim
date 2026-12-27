@@ -72,7 +72,11 @@ export async function meet(res, b, token, user) {
     const audio = Buffer.from(typeof b.audio === 'string' ? b.audio : '', 'base64');
     if (audio.length < 8000 || audio.length > MAX_NAME || audio.toString('latin1', 0, 4) !== 'RIFF') return res.status(400).json({ error: 'audio' });
     if (!(await take('meet_name', user.id, NAME_DAY))) return res.status(429).json({ error: 'limit' });
-    try { return res.status(200).json({ hit: named(await toText(audio, 'audio/wav', NAME_HINT), who) }); } catch { return res.status(502).json({ error: 'busy' }); }
+    try {
+      const hit = named(await toText(audio, 'audio/wav', NAME_HINT), who);
+      console.log(`[name] ${who} ${hit ? 'yes' : 'no'}`); // never what was said
+      return res.status(200).json({ hit });
+    } catch { return res.status(502).json({ error: 'busy' }); }
   }
 
   if (b.act === 'say') {
