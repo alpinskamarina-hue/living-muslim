@@ -2,7 +2,7 @@
 // The line and the database are played here by hand. Run: npm run build; node tests/e2e-voice-chats.cjs   (SHOT=dir keeps a picture)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const ROOT = process.env.LM_DIST || 'dist', PORT = 5247, BASE = `http://localhost:${PORT}`;
+const ROOT = process.env.LM_DIST || 'dist', PORT = 5298, BASE = `http://localhost:${PORT}`;
 const ok = (c, m) => { if (!c) throw new Error(m); console.log('✓', m); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
