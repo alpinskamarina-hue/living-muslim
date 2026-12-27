@@ -2235,6 +2235,9 @@ button:disabled { opacity: .5; cursor: default; }
 .cc-pin-go > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-pin-go b { display: block; font-size: 11.5px; color: var(--green-2); overflow: hidden; text-overflow: ellipsis; }
 .cc-pin-x { border: 0; background: none; color: var(--ink-2); font-size: 14px; width: 44px; height: 44px; flex: none; }
+.cc-q-go { cursor: pointer; }
+.cc-q-go:active { background: rgba(0,0,0,.08); }
+.cc-list [data-mid] { scroll-margin-top: 130px; }
 .cc-flash { animation: cc-flash 1.8s ease; }
 @keyframes cc-flash { 0%, 60% { box-shadow: 0 0 0 3px var(--gold); } 100% { box-shadow: 0 0 0 3px transparent; } }
 .cc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); display: inline-block; animation: cc-blink 1s infinite; }

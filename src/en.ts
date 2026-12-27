@@ -11919,6 +11919,9 @@ export const EN: Record<string, string> = {
   "Не получилось найти сообщение": "Could not find the message",
   "Закреплено {0} из {1}": "Pinned {0} of {1}",
   "Ищу сообщение…": "Looking for the message…",
+  "Перейти к исходному сообщению": "Go to the original message",
+  "Ответ на сообщение выше": "Reply to an earlier message",
+  "Нажми, чтобы показать": "Tap to show it",
   "Открепить это сообщение для всех?": "Unpin this message for everyone?",
   // Голосовые звонки в личных чатах (24.12.2026)
   "Идёт звонок. Если открыть другой чат, он прервётся. Открыть?": "You are in a call. Opening another chat will end it. Open?",
