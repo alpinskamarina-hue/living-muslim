@@ -12799,6 +12799,12 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .av-own { display: flex; gap: 6px; }
 .av-own input { flex: 1; min-width: 0; font: inherit; font-size: 13.5px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 9px 11px; background: var(--surface); color: var(--ink); }
 .av-send { width: 100%; }
+.av-plan { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1.5px solid var(--green-2); border-radius: 14px; padding: 11px 12px; }
+.av-plan h4 { margin: 0; font-size: 14px; }
+.av-pl { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; border-top: 1px solid var(--line); padding-top: 8px; }
+.av-pl b { font-size: 13.5px; line-height: 1.3; }
+.av-pl span { font-size: 12.5px; color: var(--ink-2); }
+.av-pl a { color: var(--green-2); font-weight: 700; }
 .av-sent h4 { margin: 6px 0 4px; font-size: 13px; }
 .av-own > button { flex: none; width: auto; margin: 0; padding: 8px 12px; }
 .av-row > button { font-size: 12.5px; padding: 9px 6px; margin: 0; width: auto; }
