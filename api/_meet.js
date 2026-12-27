@@ -44,6 +44,17 @@ export async function speakWith(v, who, text) {
   return { mime: mt.startsWith('audio/') ? mt : 'audio/mpeg', bytes: raw };
 }
 
+// «Отзывается на имя» (27.12.2026, Ильгиз: «только когда по имени мы её называли, только тогда она голосом начнёт разговаривать»).
+// The phone finds a short piece of speech by itself (src/ears.ts) and asks only one thing: was the name in it. What was said is
+// neither returned nor logged nor kept.
+const NAME_DAY = 1200, MAX_NAME = 200_000; // four seconds of 16-bit sound at 24 kHz
+// No names here on purpose: with a name in the hint the model «hears» it in noise.
+const NAME_HINT = 'Обычный разговор на русском языке.';
+const NAMES = { owner: /(^|[^а-яёa-z])(х[аоя]д[иеы]?д?ж|х[ао]т[иеы]д?ж|х[ао]д[иеы][чшз]|(kh|h)ad[iey]+d?j)/i, member: /(^|[^а-яёa-z])(мар[ьъ]?[яа]м|мар[иь][яа]м|мерь?[яе]м|mar[iy]+a+m)/i };
+// «Марьям!» alone is often written down as «Мария.» (measured 27.12.2026); inside a phrase that is another person.
+const ALONE = /^[\s.,!?…«»"]*(мария|мариа|maria)[\s.,!?…«»"]*$/i;
+export const named = (text, who) => Boolean(NAMES[who]?.test(text)) || (who === 'member' && ALONE.test(text));
+
 export async function meet(res, b, token, user) {
   const who = await whoCan('safir', token);
   if (b.act === 'me') return res.status(200).json({ who });
@@ -55,6 +66,13 @@ export async function meet(res, b, token, user) {
     if (!mime || !audio.length || audio.length > MAX_AUDIO) return res.status(400).json({ error: 'audio' });
     if (!(await take('meet_hear', user.id, HEAR_DAY))) return res.status(429).json({ error: 'limit' });
     try { return res.status(200).json({ text: await toText(audio, mime, HINT) }); } catch { return res.status(502).json({ error: 'busy' }); }
+  }
+
+  if (b.act === 'name') {
+    const audio = Buffer.from(typeof b.audio === 'string' ? b.audio : '', 'base64');
+    if (audio.length < 8000 || audio.length > MAX_NAME || audio.toString('latin1', 0, 4) !== 'RIFF') return res.status(400).json({ error: 'audio' });
+    if (!(await take('meet_name', user.id, NAME_DAY))) return res.status(429).json({ error: 'limit' });
+    try { return res.status(200).json({ hit: named(await toText(audio, 'audio/wav', NAME_HINT), who) }); } catch { return res.status(502).json({ error: 'busy' }); }
   }
 
   if (b.act === 'say') {

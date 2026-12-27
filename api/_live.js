@@ -137,6 +137,9 @@ const GREET = {
   ru: '[app] The person has just opened the line. Greet them: «Ас-саляму алейкум», their name, and one short warm phrase. Then listen.',
   en: '[app] The person has just opened the line. Greet them: “As-salamu alaykum”, their name, and one short warm phrase. Then listen.',
 };
+/** She was called by her name (src/ears.ts): the first thing on the line is the voice of the person with the name in it. */
+const CALLED = `
+The person has just called you by your name, and their words come first on the line. Answer them at once. If there is only the name or a greeting, say only a word or two, such as «Да, слушаю», and listen. Do not introduce yourself.`;
 /** What she knows from the first second: the clock, the prayers, the name. The rest she asks through ask_app. */
-const about = (m) => `\nLines that begin with [app] come from the app, not from the person: do not read them aloud.
+const about = (m) => `\nLines that begin with [app] come from the app, not from the person: do not read them aloud.${m.called ? CALLED : ''}
 <now>\n${str(m.about, 1500)}\n</now>${m.before ? `\nThe talk was going on already and the line has just been joined again: do not greet, go on. The last words:\n<before>\n${str(m.before, 6000)}\n</before>` : ''}`;

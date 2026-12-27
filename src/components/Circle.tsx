@@ -41,7 +41,7 @@ import { useRoomLook } from '../room';
 import { CircleList } from './CircleList';
 import { OpenOwnerBox, OpenChatNote } from './OpenCircles';
 import { DmHead, DmNote } from './Dm';
-import { ChatBgLayer } from './ChatBg';
+import { ChatBgLayer, ChatBgPick } from './ChatBg';
 import { useChatBg } from '../chatBg';
 import { typingLine, useTypers } from '../typing';
 import { useDmReady, dmOf } from '../dm';
@@ -119,6 +119,10 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     window.addEventListener('popstate', f);
     return () => window.removeEventListener('popstate', f);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Фон» stands in the circle's data: the panel closes first, then the gallery opens over the chat
+  const [bgOn, setBgOn] = useState(false);
+  const bgNext = useRef(false);
+  useEffect(() => { if (!panel && bgNext.current) { bgNext.current = false; setBgOn(true); } }, [panel]);
   const [openM, setOpenM] = useState('');
   const [sheet, setSheet] = useState<'' | 'dua' | 'poll'>('');
   const [duaText, setDuaText] = useState('');
@@ -147,7 +151,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const personOn = usePersonReady();
   const openOn = useOpenReady();
   const dmOn = useDmReady();
-  const dmBg = useChatBg(dmOn && isDm(chatCode) ? chatCode : undefined);
+  const chatBg = useChatBg(chatCode);
   const asks = useAsks(personOn && isCloud);
   const [listOn, setListOn] = useState(() => {
     if (!isCloud || !myCircles().length) return false;
@@ -652,6 +656,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     };
     const others = sorted.filter((m) => m.id !== me).map((m) => (names[m.id]?.name || _t("Участник")).split(' ')[0]);
     const dmChat = dmOn && isDm(cur?.code);
+    const bgHere = !(postCircle && ptab === 'posts') && !(bizOn && bizTab !== 'chat'); // under the messages only, not under posts or the work tabs
     const backBtn = backToList ? <button type="button" className="wa-back" aria-label={_t("Назад к кругам")} onClick={backToList}><Ic e="←" cls="lead" />{(() => { const n = Object.entries(chatUnread ?? {}).filter(([c]) => c !== cur?.code).reduce((a, [, v]) => a + v, 0); return n ? <em>{n > 99 ? '99+' : n}</em> : null; })()}</button> : null;
     if (panel) {
       return inSplit(
@@ -679,6 +684,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
               <button type="button" onClick={invite}><span><Ic e="invite" /></span>{_t("Позвать")}</button>
               <button type="button" onClick={() => { goBack(() => setPanel(false)); setTimeout(() => { setDuaText(''); setSheet('dua'); }, 80); }}><span><Ic e="dua" /></span>{_t("Дуа")}</button>
               <button type="button" onClick={() => goBack(() => setPanel(false))}><span><Ic e="chat" /></span>{_t("Чат")}</button>
+              {cur && <button type="button" onClick={() => { bgNext.current = true; setPtab('chat'); setBizTab('chat'); goBack(() => setPanel(false)); }}><span><Ic e="wall" /></span>{_t("Фон")}</button>}
             </div>
           </div>
           {cur && !isDm(cur.code) && people.data && <div className="wa-isec"><WhoWeAwait people={people.data} inN={members.length} reload={people.reload} onInvite={invite} /></div>}
@@ -707,8 +713,9 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
       );
     }
     return inSplit(
-      <div className="page cx wa" data-bg={dmChat && dmBg.id ? dmBg.id : undefined}>
-        {dmChat && <ChatBgLayer code={cur?.code} />}
+      <div className="page cx wa" data-bg={(bgHere && chatBg.id) || undefined}>
+        {bgHere && <ChatBgLayer code={cur?.code} />}
+        {bgOn && cur && !dmChat && <ChatBgPick code={cur.code} onClose={() => setBgOn(false)} />}
         {dmChat ? <DmHead d={dmOf(cur?.code)} code={cur?.code} title={cur?.title || _t("Чат")} onBack={backToList ?? undefined} back={backBtn} /> : (
         <header className="wa-head">
           {backBtn}
