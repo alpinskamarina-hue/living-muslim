@@ -20,7 +20,7 @@ const srv = http.createServer((q, r) => {
 }).listen(PORT);
 const jwt = `h.${Buffer.from(JSON.stringify({ sub: 'u1', email: 'a@test.dev', role: 'authenticated', exp: 4e9 })).toString('base64url')}.s`;
 
-async function phone(br, { who, signed = true, owner = false, mic = true, url = '/app/', ears = '', size = [390, 844] }) {
+async function phone(br, { who, signed = true, owner = false, mic = true, url = '/app/', ears = '', old = false, size = [390, 844] }) {
   const ctx = await br.newContext({ viewport: { width: size[0], height: size[1] }, locale: 'ru-RU', serviceWorkers: 'block', permissions: mic ? ['microphone'] : [] });
   const log = [], name = { is: false };
   await ctx.route(/supabase\.co/, (rt) => {
@@ -43,7 +43,7 @@ async function phone(br, { who, signed = true, owner = false, mic = true, url = 
   });
   const say = (o) => line.ws.send(Buffer.isBuffer(o) ? o : JSON.stringify(o));
   const until = async (f, m, ms = 8000) => { const t = Date.now(); while (!(await f())) { if (Date.now() - t > ms) throw new Error(`waited for: ${m}`); await wait(50); } console.log('✓', m); };
-  await ctx.addInitScript(([tok, sg, ow, m, e]) => {
+  await ctx.addInitScript(([tok, sg, ow, m, e, od]) => {
     if (e) localStorage.setItem('lm.ears', e);
     // the microphone of the test: silence until speak() is called
     const md = navigator.mediaDevices; window.mics = 0;
@@ -55,11 +55,13 @@ async function phone(br, { who, signed = true, owner = false, mic = true, url = 
       return d.stream;
     };
     localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
-    localStorage.setItem('lm.onb', 'done');
+    // a person from before the first-day card has no mark of it at all
+    if (od) localStorage.setItem('qadam.v1', JSON.stringify({ version: 1, log: {}, hard: {}, notes: {}, prayers: {}, settings: { place: 'Бяла', lat: 43.45, lng: 25.73, method: 'MuslimWorldLeague', madhab: 'shafi', name: '' }, habits: [{ id: 'h', action: 'x', min: 'x', anchor: 'fajr', sphere: 'faith', status: 'active', createdAt: '2026-12-01' }] }));
+    else localStorage.setItem('lm.onb', 'done');
     if (sg) localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: 4e12, user: { id: 'u1', email: 'a@test.dev' } }));
     if (ow) localStorage.setItem('lm.owner', '1');
     if (!m && navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
-  }, [jwt, signed, owner, mic, ears]);
+  }, [jwt, signed, owner, mic, ears, old]);
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.goto(BASE + url);
@@ -154,6 +156,12 @@ async function noMic(br) {
   const p = await phone(br, { who: 'owner', owner: true, mic: false, size: [320, 568] });
   await p.pg.waitForSelector('.ears-ask'); await p.shot('11-small'); await p.pg.click('.ears-ask .go'); await wait(500); ok(!(await p.pg.$('.ears-dot')), 'no microphone: no dot'); await p.chat(); await p.until(async () => /микрофон/.test(await cap(p)), 'no microphone: says how to allow it'); await p.shot('12-nomic');
 }
+async function oldUser(br) {
+  const p = await phone(br, { who: 'owner', owner: true, old: true, size: [1500, 800] });
+  await p.pg.waitForSelector('.ears-ask'); await p.shot('13-desk'); await p.pg.click('.ears-ask .go'); await p.pg.waitForSelector('.ears-dot', { state: 'attached' });
+  ok(await p.pg.evaluate(() => getComputedStyle(document.querySelector('.nav-ask'), '::after').width === '14px'), 'an old user on a wide screen: asked too, the dot is on the button at the side'); await p.shot('14-desk-dot');
+  p.name.is = true; await wait(1200); await p.pg.evaluate(() => window.speak(900)); await p.until(() => p.line.n === 1, 'and she comes by her name');
+}
 async function others(br) {
   const a = await phone(br, { who: '' });
   const g = await phone(br, { who: 'owner', signed: false });
@@ -167,7 +175,7 @@ async function others(br) {
 }
 (async () => {
   const br = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
-  const r = await Promise.allSettled([talk(br), karina(br), noMic(br), others(br)]);
+  const r = await Promise.allSettled([talk(br), karina(br), noMic(br), others(br), oldUser(br)]);
   await br.close(); srv.close();
   const bad = r.filter((x) => x.status === 'rejected');
   bad.forEach((x) => console.error('✗', x.reason.message));
