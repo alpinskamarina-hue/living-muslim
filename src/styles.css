@@ -14411,6 +14411,7 @@ body:has(.wa-fab) .lt, body:has(.bw-fab) .lt, body:has(.dm-fab) .lt, body:has(.c
 .ears-ask button { min-height: 46px; padding: 0 18px; border: 0; border-radius: 13px; background: none; color: #14532d; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 .ears-ask button.go { background: #14532d; color: #fff; }
 .ears-dot { display: none; }
-body:has(.ears-dot) .ai-fab::after { content: ''; position: absolute; left: 0; bottom: 2px; width: 14px; height: 14px; border-radius: 50%; background: #2f9e6a; box-shadow: 0 0 0 2px #fff; }
+body:has(.ears-dot) .nav-ask { position: relative; }
+body:has(.ears-dot) :is(.ai-fab, .nav-ask)::after { content: ''; position: absolute; left: 0; bottom: 2px; width: 14px; height: 14px; border-radius: 50%; background: #2f9e6a; box-shadow: 0 0 0 2px #fff; }
 .lt-legal { display: block; font-size: 13px; color: #55625a; }
 @media (prefers-reduced-motion: reduce) { .lt-say .lt-face > i, .lt-think .lt-face > i { animation: none; } }
