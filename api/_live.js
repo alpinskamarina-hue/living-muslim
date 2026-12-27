@@ -26,10 +26,10 @@ const TALKS_DAY = 40;            // connections a day for one person (a talk lon
 const LIMIT_MS = 760_000;        // the function itself lives 800 s (vercel.json): the phone is told to call again before that
 const SILENT_MS = 150_000;       // the phone hangs up by itself after a minute of silence; this is for a phone that vanished
 const FMT = { type: 'audio/pcm', rate: 24000 };
-// Compared on Russian speech, 27.12.2026 (from the end of a phrase to the first sound): eleven max 0.5–1.1 s, always called the
-// tools; eleven mini 0.3–1.4 s, but made up an answer about the person instead of asking the app; gpt-realtime-2.1 0.7–1.5 s, and
-// another voice. The voices are the ones they already know (ElevenLabs). It takes only semantic turns.
-const VOICE = { model: 'elevenlabs/eleven-realtime-v1-max', khadija: 'EXAVITQu4vr4xnSDxMaL', maryam: 'cgSgspJ2msm6clMCkdW9', turn: { type: 'semantic-vad' } };
+// Gemini Live 1 (since 27.12.2026): 0.8–1.0 s from the end of a phrase to the first sound on Russian speech, always called the
+// tools, several times cheaper than ElevenLabs Realtime Max (0.08 $ for a minute of the line, silence too). It takes neither the
+// language of the transcription nor the length of the silence: with them the line closes at once with 1008.
+const VOICE = { model: 'google/gemini-live-1', khadija: 'Sulafat', maryam: 'Aoede', turn: { type: 'server-vad' } };
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 /** Who is on the line: the same two people as in api/_meet.js. '' = nobody else yet. */
@@ -61,8 +61,7 @@ export async function line(ws, req) {
       if (m.t === 'hi') { clearTimeout(t); ok(m); }
       if (m.t === 'did' && calls.has(m.id)) {
         send({ type: 'conversation-item-create', item: { type: 'function-call-output', callId: m.id, name: calls.get(m.id), output: str(m.out, 4000) || 'ok' } });
-        calls.delete(m.id);
-        if (!calls.size) send({ type: 'response-create' });
+        calls.delete(m.id); // she goes on by herself after the answer of a tool
       }
       // the screen changed, or the phone asks her to say something first
       if (m.t === 'note') { send({ type: 'conversation-item-create', item: { type: 'text-message', role: 'user', text: `[app] ${str(m.text, 400)}` } }); if (m.say) send({ type: 'response-create' }); }
@@ -98,24 +97,25 @@ export async function line(ws, req) {
     config: {
       instructions: persona(me.who === 'owner' ? 'Хадиджа' : 'Марьям', lang) + about(m),
       voice: v[me.who === 'owner' ? 'khadija' : 'maryam'], inputAudioFormat: FMT, outputAudioFormat: FMT,
-      inputAudioTranscription: { language: lang }, outputAudioTranscription: {},
+      inputAudioTranscription: {}, outputAudioTranscription: {},
       turnDetection: v.turn, tools: TOOLS,
     },
   }));
   up.on('message', (d) => {
     let e; try { e = JSON.parse(d.toString()); } catch { return; }
     switch (e.type) {
-      case 'session-updated':
+      case 'session-created': case 'session-updated':
         if (ready) return;
         ready = true; tell({ t: 'ready' });
         early.splice(0).forEach(sound);
         if (m.greet) { send({ type: 'conversation-item-create', item: { type: 'text-message', role: 'user', text: GREET[lang] } }); send({ type: 'response-create' }); }
         return;
       case 'audio-delta': last = Date.now(); if (ws.readyState === 1) ws.send(Buffer.from(e.delta, 'base64')); return;
-      case 'speech-started': last = Date.now(); tell({ t: 'you' }); return;
-      // The model has decided that this is an interruption and not a cough or «угу»: the phone drops the rest of her words.
-      case 'custom': if (e.rawType === 'output_audio_buffer.cleared') tell({ t: 'hush' }); return;
-      case 'speech-stopped': tell({ t: 'think' }); return;
+      // The person began or finished to speak. An interruption comes apart: only then the phone drops the rest of her words.
+      case 'custom':
+        if (e.rawType !== 'voiceActivity') return;
+        last = Date.now(); tell({ t: /START/.test(JSON.stringify(e.raw ?? '')) ? 'you' : 'think' }); return;
+      case 'speech-started': last = Date.now(); tell({ t: 'hush' }); return;
       case 'input-transcription-completed': tell({ t: 'said', text: e.transcript }); return;
       case 'audio-transcript-delta': tell({ t: 'her', d: e.delta, id: e.itemId }); return;
       case 'response-done': tell({ t: 'end' }); return;
