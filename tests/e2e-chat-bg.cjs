@@ -40,7 +40,7 @@ const MINE = [{ code: A, title: NAMES[2], kind: 'friends' }, { code: B, title: N
   const bg = (pg) => pg.evaluate(() => { const i = document.querySelector('.cbg > i'); return i ? { id: i.dataset.cbg, img: getComputedStyle(i).backgroundImage, dim: +getComputedStyle(i.firstChild).opacity, r: i.getBoundingClientRect().toJSON() } : null; });
   // a sheet that opens by itself («Подтверди согласие») is put off first, and the page is let to settle
   const shot = async (pg, n) => { if (await pg.locator('.cs-sheet').isVisible()) await pg.getByText(/^(Позже|Later)$/).click({ timeout: 2000 }).catch(() => {}); await wait(2600); await pg.screenshot({ path: OUT + n + '.png' }); };
-  const menu = async (pg) => { await pg.locator('.dm-head .wa-hbtn').last().click(); await pg.locator('.dm-menu').getByText(/^(Фон|Background)$/).click(); await pg.locator('.cbg-grid').waitFor(); };
+  const menu = async (pg) => { await pg.locator('.dm-head .wa-hbtn').last().click(); await pg.locator('.dm-menu').getByText(/^(Вид|Look)$/).click(); await pg.locator('.cf-tabs').getByText(/^(Фон|Background)$/).click(); await pg.locator('.cbg-grid').waitFor(); };
 
   const pg = await L.phone(br, 'a'); await open(pg, A, 'light');
   ok(await bg(pg) === null, 'the usual background at first');
@@ -74,8 +74,8 @@ const MINE = [{ code: A, title: NAMES[2], kind: 'friends' }, { code: B, title: N
   await menu(pg); await pg.locator('.cbg-grid').getByText('Пустыня').click(); await pg.getByText('Во всех чатах').click(); await pg.getByText('Поставить фон').click(); await wait(500);
   await open(pg, A); ok((await bg(pg)).id === 'desert', '«Во всех чатах»: the first chat too, after a reload');
   await open(pg, C); ok((await bg(pg)).id === 'desert', '«Во всех чатах»: circles too');
-  const data = async (pg) => { await pg.locator('.wa-head .wa-hbtn').last().click(); await pg.locator('.wa-ibtn').getByText('Фон').click(); await pg.locator('.cbg-grid').waitFor(); };
-  await pg.locator('.wa-head .wa-hbtn').last().click(); await shot(pg, 'bg-circle-data'); await pg.locator('.wa-ibtn').getByText('Фон').click(); await pg.locator('.cbg-grid').waitFor();
+  const data = async (pg) => { await pg.locator('.wa-head .wa-hbtn').last().click(); await pg.locator('.wa-ibtn').getByText('Вид').click(); await pg.locator('.cf-tabs').getByText('Фон').click(); await pg.locator('.cbg-grid').waitFor(); };
+  await pg.locator('.wa-head .wa-hbtn').last().click(); await shot(pg, 'bg-circle-data'); await pg.locator('.wa-ibtn').getByText('Вид').click(); await pg.locator('.cf-tabs').getByText('Фон').click(); await pg.locator('.cbg-grid').waitFor();
   ok(await pg.locator('.wa-info').count() === 0 && await pg.getByText('у других в круге').isVisible(), 'a circle: its data closes, the gallery opens over the chat');
   await pg.goBack(); await pg.locator('.cbg-grid').waitFor({ state: 'detached' }); await wait(300); ok(await pg.locator('.cc-in').isVisible(), '«Back» from the gallery: the circle\'s chat');
   await data(pg); await pg.locator('.cbg-grid').getByText('Марокканский').click(); await pg.getByText('Поставить фон').click(); await wait(500);

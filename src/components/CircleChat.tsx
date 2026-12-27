@@ -1,3 +1,4 @@
+import '../chatFont';
 import { iStop, iType, typingLine, useIRecord, useTypers } from '../typing';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Ic, IcT, Rx } from './LIcon';
