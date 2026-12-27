@@ -103,6 +103,7 @@ export const SQL_FNS = {
   // 26.12: письма 2-й и 7-й день и пятница, общий сторис, напоминания в Telegram, честная аналитика (#447–#453).
   // 26.12 вечер: кабинет сотрудника (Карина), «Идеи», Никах для команды, комментарии и статистика Сафира (#463–#487).
   'karina-hq': 'lm_desk_get', 'desk-files': 'lm_desk_file_send', 'desk-ideas': 'lm_idea_get', 'hq-here': 'lm_hq_here', 'nikah-desk2': 'lm_nk_list',
+  'nikah-grow': 'lm_ng', 'share-everywhere': 'lm_story_open',
   'safir-comments': 'lm_safir_cm_list', 'safir-stats': 'lm_safir_stats',
   'mail-letters': 'lm_mail_friday', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'online': 'lm_online_ping',
   'sisters-visible': 'lm_opened_notice', 'chat-long-voice-pins': 'lm_chat_pins',

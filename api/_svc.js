@@ -1063,7 +1063,7 @@ export async function svcImage(req, res) {
       ...(L.nk.about ? [h('div', { display: 'flex', fontFamily: 'Sans', fontSize: 30, color: '#6B5B47', lineHeight: 1.35 }, `«${cut(L.nk.about, 110)}»`)] : []));
     mid = h('div', { display: 'flex', flex: 1, alignItems: 'center', gap: 40, padding: '0 56px' }, text,
       ...(L.nk.pic ? [{ type: 'img', props: { src: L.nk.pic, width: 300, height: 360, style: { width: 300, height: 360, objectFit: 'cover', borderRadius: '150px 150px 24px 24px', border: '6px solid #c4623a' } } }] : []));
-  } else if (L.pts) {
+  } else if (Array.isArray(L.pts)) { // the plain /books page has its own text «pts» (a template), not the points of a chapter
     // A chapter's key points (books): the title, then the points one under another.
     const sz = L.pts.join('').length > 300 ? 28 : 32;
     mid = h('div', { display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'center', gap: 14, padding: '0 56px' },
