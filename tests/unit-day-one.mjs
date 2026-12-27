@@ -2,7 +2,7 @@
 // node tests/unit-day-one.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const { ONE_W, onePick, onePush, checkedToday, realWait, selfDone } = await import('../api/_khadija.js');
+const { ONE_W, onePick, onePush, checkedToday, realWait, selfDone, askCount, digestText } = await import('../api/_khadija.js');
 let n = 0;
 const ok = async (name, f) => { await f(); n++; console.log('✓', name); };
 
@@ -34,6 +34,18 @@ await ok('what really waits: no paused assistants, with articles, questions of C
   assert.deepEqual(w, { safir: 13, claude: 1, own: 1, blog: 1 });
   assert.match(onePush('am', w, 0, { n: 0, line: '' }), /одобрить посты Сафира на неделю\? Есть ещё 3/);
   assert.match(onePush('am', realWait({}, [], {}, { blog }), 0, { n: 0, line: '' }), /выпустить статью «Дуа»\?/);
+});
+await ok('27.12: mood answers are not «обращения», posts Катиба puts out herself are not questions, the count is of questions', () => {
+  const now = Date.parse('2026-12-27T07:00:00Z');
+  const fb = { items: [{ status: 'new', kind: 'praise' }, { status: 'done', kind: 'bug' }, { status: 'new', kind: 'question', trig: 'mail' }] };
+  const kt = { cfg: { auto: true }, drafts: [{ id: 1, status: 'draft', day: '2026-12-27' }, { id: 2, status: 'draft', day: '2026-12-27' }] };
+  const w = realWait({ fb: 7, safir: 14, katiba: 2 }, [], {}, { fb, kt, now });
+  assert.deepEqual(w, { safir: 14 });
+  assert.equal(askCount({ safir: 14, blog: 1, own: 2 }), 4);
+  assert.deepEqual(realWait({ fb: 7, katiba: 2 }, [], {}, { now }), { fb: 7, katiba: 2 });
+  assert.equal(realWait({ fb: 7 }, [], {}, { fb: { items: [{ status: 'new', kind: 'bug' }] }, now }).fb, 1);
+  assert.equal(realWait({ katiba: 2 }, [], {}, { kt: { ...kt, cfg: { auto: true, stop_ids: [2] } }, now }).katiba, 1);
+  assert.match(digestText('am', { items: [], wait: { safir: 14, blog: 1 } }).text, /Нужно от тебя: 2 \(ролики Сафира 14, статьи 1\)/);
 });
 await ok('the evening names what was taken off', () => {
   const now = Date.now();
