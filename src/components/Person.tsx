@@ -35,7 +35,6 @@ const ago = (iso: string) => {
   const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
   return d <= 0 ? _t("сегодня") : d === 1 ? _t("вчера") : _tj("{0}  {1} назад", d, plural(d, _t("день"), _t("дня"), _t("дней")));
 };
-const PRACTICAL = ['question', 'umrah', 'learn', 'job', 'biz'];
 const askTemplate = (k: AskKind, name: string, i?: Intent) => {
   const first = name.split(' ')[0];
   if (k === 'umrah') return _t("Ассаляму алейкум, {0}! Хочу на умру с вами{1}. Расскажешь подробнее?", first, i?.title ? ` (${i.title})` : '');
@@ -82,7 +81,6 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
   const nkOn = useNikahReady();
   const dmOn = useDmReady();
   const [dmc, setDmc] = useState<{ mode: DmMode; chat: string | null; ask: string; hi: string } | null>(null);
-  const [biz, setBiz] = useState(false);
   useEffect(() => { getPerson(uid).then(setP); }, [uid]);
   const [founder, setFounder] = useState<Tier | null>(null);
   useEffect(() => { setFounder(null); foundersReady().then((ok) => { if (ok) founderOf(uid).then(setFounder); }); }, [uid]);
@@ -117,9 +115,9 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
   const sister = p.gender === 'f' && p.can.hi === 'sister';
   // the circles this person can be called into; never a chat of two (24.12: a sister landed in someone else's chat)
   const callTo = realCircles().filter((c) => !p.shared.includes(c.code));
-  const canInvite = !self && callTo.length > 0 && !['sister', 'sister_topic', 'closed'].includes(p.can.hi ?? '');
+  const canInvite = !self && callTo.length > 0 && !['sister', 'closed'].includes(p.can.hi ?? '');
   // «Написать» starts with a topic: the person sees what you want and decides; about a published intent the topic is known.
-  const startAsk = (k: AskKind, i?: Intent, practical = false) => { setBiz(practical); setAsk({ k, i }); setTopic(''); setText(k === 'hi' ? '' : askTemplate(k, p.name, i)); setMsg(''); };
+  const startAsk = (k: AskKind, i?: Intent) => { setAsk({ k, i }); setTopic(''); setText(k === 'hi' ? '' : askTemplate(k, p.name, i)); setMsg(''); };
   const first = p.name.split(' ')[0];
   const minLen = ask?.k === 'hi' ? 20 : 10;
   const send = async (kind?: AskKind) => {
@@ -127,7 +125,7 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
     if (!k || k === 'hi') return;
     const r = await sendAsk(p.uid, k, text.trim());
     if (r === 'ok') { setAsk(null); setP({ ...p, asked: true }); setMsg(_t("Просьба отправлена. Когда {0} примет её, у вас откроется чат в «Кругах».", first)); }
-    else setMsg(r === 'sister_topic' ? _t("Сестре можно написать только по делу: вопрос, умра, учёба, работа или бизнес.") : r === 'new' ? dmWhy('new') : r === 'locked' ? dmWhy('locked') : r === 'already' ? _t("Ты уже написал. Ждём ответа.") : r === 'slow' ? _t("Сегодня уже 5 просьб. Попробуй завтра.") : r === 'sister' ? _t("Сёстрам могут писать только сёстры.")
+    else setMsg(r === 'new' ? dmWhy('new') : r === 'locked' ? dmWhy('locked') : r === 'already' ? _t("Ты уже написал. Ждём ответа.") : r === 'slow' ? _t("Сегодня уже 5 просьб. Попробуй завтра.") : r === 'sister' ? _t("Сестра принимает сообщения только от сестёр.")
       : r === 'later' ? _t("{0} уже ответил «не сейчас». Написать снова можно через 30 дней.", first) : r === 'circles' ? _t("{0} принимает просьбы только от людей из своих кругов.", first)
       : r === 'short' ? _t("Напиши чуть подробнее, что ты хочешь.") : r === 'closed' ? _t("{0} сейчас не принимает просьбы.", first) : _t("Не удалось отправить."));
   };
@@ -165,9 +163,8 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
         ) : (
           <div className="pp-btns">
             {chatRef ? <button type="button" onClick={() => openCircleChat(chatRef)}><i><Ic e="💬" /></i>{_t("Чат")}</button>
-              : dmc?.mode === 'direct' ? <button type="button" onClick={async () => { const e = await openDm(p.uid); if (e) setMsg(dmWhy(e, first)); }}><i><Ic e="💬" /></i>{_t("Написать")}</button>
-                : p.can.hi === 'ok' ? <button type="button" disabled={p.asked} onClick={() => startAsk('hi')}><i><Ic e="💬" /></i>{p.asked ? _t("Ждём ответа") : _t("Написать")}</button>
-                  : dmc?.ask === 'ok' && <button type="button" disabled={p.asked} onClick={() => startAsk('hi', undefined, true)}><i><Ic e="💬" /></i>{p.asked ? _t("Ждём ответа") : _t("Написать по делу")}</button>}
+              : dmc?.mode === 'direct' || dmc?.chat ? <button type="button" onClick={async () => { const e = await openDm(p.uid); if (e) setMsg(dmWhy(e, first)); }}><i><Ic e="💬" /></i>{dmc.chat ? _t("Чат") : _t("Написать")}</button>
+                : p.can.hi === 'ok' ? <button type="button" disabled={p.asked} onClick={() => startAsk('hi')}><i><Ic e="💬" /></i>{p.asked ? _t("Ждём ответа") : _t("Написать")}</button> : null}
             {canInvite && <button type="button" aria-expanded={calling} onClick={() => { setMsg(''); setCalling((x) => !x); }}><i><Ic e="➕" /></i>{_t("В круг")}</button>}
           </div>
         )}
@@ -185,10 +182,9 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
       {ask && ask.k === 'hi' && (
         <div className="pp-ask pp-topic">
           <b>{_t("О чём ты хочешь написать?")}</b>
-          {biz && <p className="note"><IcT t={_tj("🤍 Переписка брата и сестры только по делу. {0} сама решит, принять ли просьбу. Хочешь познакомиться для никаха? Это делается через раздел «Никах», с вали.", first)} /></p>}
           <small>{_t("Выбери тему. {0} увидит тему, твоё имя и это сообщение, и сам решит, отвечать или нет.", first)}</small>
           <div className="pp-why" role="radiogroup" aria-label={_t("Тема")}>
-            {TOPICS.filter((t) => !biz || PRACTICAL.includes(t.k)).map((t) => <button key={t.k} type="button" role="radio" aria-checked={topic === t.k} onClick={() => setTopic(t.k)}><IcT t={t.l} /></button>)}
+            {TOPICS.map((t) => <button key={t.k} type="button" role="radio" aria-checked={topic === t.k} onClick={() => setTopic(t.k)}><IcT t={t.l} /></button>)}
           </div>
           <textarea rows={4} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={_t("Ассаляму алейкум! Коротко: кто ты и чего хочешь")} />
           <small className="pp-cnt">{_tj("{0} / 300 · минимум {1} знаков", text.trim().length, minLen)}</small>
@@ -228,7 +224,7 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
         </div>
       )}
       <PathView uid={p.uid} self={self} onSettings={() => setSettings(true)} />
-      {sister && <p className="pp-lock"><IcT t={_t("🔒 Фото, «Написать» и сообщения от братьев закрыты. Это настройки сестры. Никах только через её вали.")} /></p>}
+      {sister && <p className="pp-lock"><IcT t={_t("🔒 Сообщения от братьев закрыты: так выбрала сестра.")} /></p>}
       {shared.length > 0 && (
         <div className="pp-sec">
           <h4>{_tj("Общие круги · {0}", shared.length)}</h4>

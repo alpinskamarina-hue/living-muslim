@@ -126,12 +126,12 @@ export function PathSettingsPage({ state, update, today, onBack }: { state: AppS
               </div>
             )}
             <div className="pa-card">
-              <b className="pa-ct"><IcT t={_t("💬 Кто может попросить написать")} /></b>
+              <b className="pa-ct"><IcT t={_t("💬 Кто может мне писать")} /></b>
               <div className="pa-vis">
-                <span>{_t("Просьбы о сообщении")}<small>{_t("ты сначала видишь, зачем пишут, и сам решаешь")}</small></span>
-                <div className="pa-three" role="radiogroup" aria-label={_t("Просьбы о сообщении")}>{VIS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={st.ask_from === v} onClick={() => pick('ask', v)}>{l}</button>)}</div>
+                <span>{_t("Личные сообщения")}<small>{_t("любого можно заблокировать в меню чата")}</small></span>
+                <div className="pa-three" role="radiogroup" aria-label={_t("Личные сообщения")}>{VIS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={st.ask_from === v} onClick={() => pick('ask', v)}>{l}</button>)}</div>
               </div>
-              {st.gender === 'f' && <small className="pa-small">{_t("Братья не могут писать сёстрам: это правило для всех сестёр.")}</small>}
+              {st.gender === 'f' && <small className="pa-small">{_t("Чтобы писали только сёстры: Профиль → «Личные сообщения».")}</small>}
             </div>
             {saved && <p className="pa-saved" role="status">{saved}</p>}
           </>
