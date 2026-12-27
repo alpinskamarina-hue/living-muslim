@@ -55,12 +55,15 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
   const [msg, setMsg] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const savedNick = useRef(p.nick ?? '');
+  // Who may find me: only what the person switched on this screen is sent. The phone may remember an old «только сёстры»
+  // (switched off for everyone on 24.12.2026), and saving a name used to bring it back without her knowing (27.12.2026).
+  const priv = useRef<Partial<Pick<Profile, 'findable' | 'invite_from' | 'sisters_only' | 'show_photo'>>>({});
   const signed = authMe();
 
   useEffect(() => {
     getProfile().then((r) => {
       if (!r) return;
-      const merged = { ...DEFAULTS, ...r, name: r.name || name, avatar: r.avatar?.k ? r.avatar : { k: 'initials' as const } };
+      const merged = { ...DEFAULTS, ...r, ...priv.current, name: r.name || name, avatar: r.avatar?.k ? r.avatar : { k: 'initials' as const } };
       setP(merged); setNick(r.nick ?? ''); savedNick.current = r.nick ?? ''; cache(merged);
       if (r.name && r.name.trim() !== name.trim()) onName(r.name.trim()); // this device catches up with the saved name
     });
@@ -77,6 +80,7 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
   }, [nick]);
 
   const patch = (x: Partial<Profile>) => { setP((o) => ({ ...o, ...x })); setMsg(''); };
+  const setPriv = (x: typeof priv.current) => { priv.current = { ...priv.current, ...x }; patch(x); };
   const pick = (a: AvatarPick) => patch({ avatar: { ...p.avatar, ...a } });
   const color = p.avatar.c || p.color;
 
@@ -93,13 +97,16 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
     setBusy(true); setMsg('');
     const body: Partial<Profile> = {
       name: p.name.trim(), nick: n || null, bio: p.bio, avatar: p.avatar, photo: p.avatar.k === 'photo' ? p.photo : '',
-      findable: p.findable, invite_from: p.invite_from, gender: p.gender, sisters_only: p.gender === 'f' && p.sisters_only, show_photo: p.show_photo,
+      gender: p.gender,
+      ...(n && !savedNick.current ? { findable: true, sisters_only: false } : {}), // a first nick is found by everyone at once
+      ...priv.current,
+      ...(p.gender !== 'f' ? { sisters_only: false } : {}),
     };
     const r = await saveProfile(body, p.name.trim());
     setBusy(false);
     if (r === 'ok') {
       savedNick.current = n; setNickState(n ? 'mine' : ''); setMsg(_t("Сохранено"));
-      cache({ ...p, ...body }); onName(p.name.trim()); if (p.gender === 'm' || p.gender === 'f') onSex?.(p.gender); say('profile_saved');
+      priv.current = {}; setP((o) => ({ ...o, ...body })); cache({ ...p, ...body }); onName(p.name.trim()); if (p.gender === 'm' || p.gender === 'f') onSex?.(p.gender); say('profile_saved');
     } else setMsg(r === 'nick_taken' ? _t("Этот ник уже занят, попробуй другой.") : r === 'nick_bad' ? _t("Ник: от 3 до 20 латинских букв, цифр, «_» или «.».") : r === 'photo_big' ? _t("Фото слишком большое.") : _t("Не получилось сохранить. Проверь интернет и попробуй ещё раз."));
   };
 
@@ -144,9 +151,9 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
       <div className="nk-sec">{_t("Приватность")}</div>
       <div className="nk-grp">
         <label className="nk-r"><span>{_t("Находить меня по нику")}<small>{_t("Иначе только по ссылке-приглашению")}</small></span>
-          <span className="switch"><input type="checkbox" checked={p.findable} onChange={(e) => patch({ findable: e.target.checked })} /><span /></span></label>
+          <span className="switch"><input type="checkbox" checked={p.findable} onChange={(e) => setPriv({ findable: e.target.checked })} /><span /></span></label>
         <label className="nk-r"><span>{_t("Кто может звать в круги")}</span>
-          <select value={p.invite_from} onChange={(e) => patch({ invite_from: e.target.value as Profile['invite_from'] })}>
+          <select value={p.invite_from} onChange={(e) => setPriv({ invite_from: e.target.value as Profile['invite_from'] })}>
             <option value="all">{_t("Все")}</option><option value="circles">{_t("Только из моих кругов")}</option><option value="none">{_t("Никто")}</option>
           </select></label>
         <label className="nk-r"><span>{_t("Я")}<small>{_t("Нужно для кругов «Братья» и «Сёстры»")}</small></span>
@@ -155,10 +162,10 @@ export function MyProfile({ name, onName, onSex }: { name: string; onName: (n: s
           </select></label>
         {p.gender === 'f' && (
           <label className="nk-r"><span>{_t("Приглашения только от сестёр")}<small>{_t("Братья не смогут найти тебя и позвать")}</small></span>
-            <span className="switch"><input type="checkbox" checked={p.sisters_only} onChange={(e) => patch({ sisters_only: e.target.checked })} /><span /></span></label>
+            <span className="switch"><input type="checkbox" checked={p.sisters_only} onChange={(e) => setPriv({ sisters_only: e.target.checked })} /><span /></span></label>
         )}
         <label className="nk-r"><span>{_t("Показывать фото")}<small>{_t("Только участникам моих кругов")}</small></span>
-          <span className="switch"><input type="checkbox" checked={p.show_photo} onChange={(e) => patch({ show_photo: e.target.checked })} /><span /></span></label>
+          <span className="switch"><input type="checkbox" checked={p.show_photo} onChange={(e) => setPriv({ show_photo: e.target.checked })} /><span /></span></label>
       </div>
 
       <button type="button" className="pri-btn big-btn nk-save" disabled={busy} onClick={save}>{busy ? _t("Сохраняю…") : _t("Сохранить")}</button>
