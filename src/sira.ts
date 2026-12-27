@@ -1,6 +1,7 @@
 // «Сира» (27.12.2026): the closed section /sira. Who may enter is decided by the server (supabase/sira.sql): it gives the keys
 // of the episodes only to the owner and to the people he added. On the site the episodes lie encrypted (public/sira-data).
 import { accessToken } from './auth';
+import { siraKnown } from './siraTile';
 import LIST from './siraList.json';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -25,7 +26,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   if (!r.ok) throw new Error(String(r.status));
   return (await r.json()) as T;
 }
-export const siraMe = () => rpc<SiraMe>('lm_sira_me');
+export const siraMe = async () => { const m = await rpc<SiraMe>('lm_sira_me'); siraKnown(m.ok); return m; };
 export const siraList = () => rpc<SiraGuest[] | null>('lm_sira_list');
 export const siraAdd = (email: string, name: string) => rpc<string>('lm_sira_add', { p_email: email, p_name: name });
 export const siraRemove = (email: string) => rpc<string>('lm_sira_remove', { p_email: email });

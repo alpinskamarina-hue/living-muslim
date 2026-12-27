@@ -58,7 +58,7 @@ export function SiraApp() {
       <main className="sira-home" hidden={ep !== null}>
         <header className="sira-head">
           <div><h1>Сира</h1><p>Жизнь Пророка Мухаммада ﷺ</p></div>
-          <a className="sira-link" href="/app/">Living Muslim</a>
+          <a className="sira-link" href="/app/?go=services">Все сервисы</a>
         </header>
         <section className="sira-hero" style={{ backgroundImage: `url(${still(next.n)})` }}>
           <div>

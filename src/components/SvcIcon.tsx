@@ -1,7 +1,7 @@
 /* Brand service icons (06.12.2026, approved by Ильгиз): a rounded tile in the group colour, a pale mihrab arch,
    the drawing in brass with cream fills, the 8-point star as an accent. Same set by day and by night.
    Generated from /mnt/project-files/services-simplify/icons (the approved mockup). */
-const GRP: Record<string, [string, string]> = { pray: ['#1f7a52', '#0f4a32'], study: ['#256a78', '#123f4a'], home: ['#b0643a', '#7a3d1f'], good: ['#8a3b5c', '#561d38'] };
+const GRP: Record<string, [string, string]> = { pray: ['#1f7a52', '#0f4a32'], study: ['#256a78', '#123f4a'], home: ['#b0643a', '#7a3d1f'], good: ['#8a3b5c', '#561d38'], night: ['#2f4690', '#141f49'] };
 const I: Record<string, [string, string]> = {
  "prayer": [
   "pray",
@@ -106,6 +106,10 @@ const I: Record<string, [string, string]> = {
  "courses": [
   "study",
   "<rect x=\"12\" y=\"17\" width=\"40\" height=\"27\" rx=\"5\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M28 24.5v12l10-6z\" fill=\"#f6ecd6\"/><path d=\"M22 51h20M32 44v7\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ ],
+ "sira": [
+  "night",
+  "<path d=\"M13 49l12-19 7 10 5-7 14 16z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M25.5 24.5c1.5-6 6-9.5 12-9.5\" fill=\"none\" stroke=\"#f6ecd6\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-dasharray=\"0.1 4.9\"/><circle cx=\"25\" cy=\"30\" r=\"3\" fill=\"#f6ecd6\"/><polygon points=\"46.00,11.50 47.52,13.34 49.89,13.11 49.66,15.48 51.50,17.00 49.66,18.52 49.89,20.89 47.52,20.66 46.00,22.50 44.48,20.66 42.11,20.89 42.34,18.52 40.50,17.00 42.34,15.48 42.11,13.11 44.48,13.34\" fill=\"#e8c170\"/>"
  ],
  "quit": [
   "good",
