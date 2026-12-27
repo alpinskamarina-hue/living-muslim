@@ -11920,7 +11920,9 @@ body.la-on:has(.nk-app) .me-back, body.la-on:has(.nk-app) .ai-fab, body.la-on:ha
 .bk-embed .q-list { padding-top: 0; }
 .bk-app .bk-embed { position: relative; inset: auto; z-index: auto; min-height: 0; height: auto; overflow: visible; padding: 0; background: transparent; }
 .bk-app .bk-embed .q-list { padding-bottom: 8px; }
-.bk-app .la-nav { z-index: 30; }
+/* The bar keeps the common z-index (7): with 30 it lay over «Как читать эту книгу?», «Ещё» and the assistant (27.12, обращение №12). */
+body:has(.bk-app :is(.sheet, .bk-inp)) :is(.ai-nudge, .wd) { display: none; }
+body:has(.bk-app .la-nav) .ai-nudge.over { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 .bk-seg3 { margin-bottom: 12px; }
 .bk-cnt { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); margin-bottom: 8px; gap: 8px; }
 .bk-cnt b { color: var(--green-2); }
