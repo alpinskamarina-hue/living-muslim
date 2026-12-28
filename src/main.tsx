@@ -52,7 +52,7 @@ const moving = Boolean((window as any).__lmMoveIn || (window as any).__lmMoveOut
 const umrahGo = !moving && /^\/(en\/)?umrah\/?$/.test(location.pathname);
 if (umrahGo) location.replace(`/app/?umrah${isEn ? '&lang=en' : ''}`);
 // iPhone home-screen app, first start: bring the data over from Safari before anything reads it (iosMove.ts).
-const movedIn = !moving && !umrahGo && /iphone|ipad|ipod/i.test(navigator.userAgent) && (navigator as any).standalone === true && (() => { try { return !localStorage.getItem('lm.mvDone'); } catch { return false; } })()
+const movedIn = !moving && !umrahGo && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && (navigator as any).standalone === true && (() => { try { return !localStorage.getItem('lm.mvDone'); } catch { return false; } })()
   ? import('./iosMove').then((m) => Promise.race([m.moveIn(), new Promise((r) => setTimeout(r, 6000))])).catch(() => {})
   : Promise.resolve();
 if (!moving && !umrahGo) movedIn.then(() => (/[?&]via=tg/.test(location.search) ? import('./tgGate').then((m) => (m.tgGateNeeded() ? m.tgGate() : undefined)) : undefined)).then(() => isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())

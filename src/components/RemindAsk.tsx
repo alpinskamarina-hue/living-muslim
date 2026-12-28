@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Anchor, type AppState, type Settings } from '../types';
 import { _t } from '../i18n';
-import { DEFAULT_PREFS, enablePush, isIOS, isStandalone, pushSupported } from '../push';
+import { DEFAULT_PREFS, enablePush, isIOS, isStandalone, iosSteps, pushSupported } from '../push';
 import { windowState, type DayTimes } from '../prayer';
 import { hhmm, dayKey } from '../dates';
 import { tgCheck, tgLink, tgOffered, tgPrepare } from '../tgRemind';
@@ -133,8 +133,7 @@ function RemindSheet({ s, times, now, set, onClose }: { s: Settings; times: DayT
           <>
             <p className="em-p">{_t("iPhone присылает напоминания, только если приложение стоит на экране «Домой». Это два касания:")}</p>
             <ol className="rt-steps">
-              <li>{_t("Внизу Safari нажми «Поделиться» ⬆︎")}</li>
-              <li>{_t("Пролистай и выбери «На экран \"Домой\"»")}</li>
+              {iosSteps().map((x) => <li key={x}>{x}</li>)}
               <li>{_t("Открой Living Muslim с иконки: Профиль → Настройки → Уведомления.")}</li>
             </ol>
             <button type="button" className="pri-btn big-btn" onClick={onClose}>{_t("Понятно")}</button>

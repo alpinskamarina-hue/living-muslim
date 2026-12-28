@@ -3405,20 +3405,6 @@ button.ud-wait em { font-style: normal; }
 .ib-t span { font-size: 12.5px; line-height: 1.4; color: #e3d6be; }
 .ib-go { position: relative; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #e0b45c; color: #2b2219; font: inherit; font-size: 14px; font-weight: 800; flex: none; }
 .ib-x { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border: 0; background: none; color: #e3d6be; font: inherit; font-size: 15px; }
-.ib-sheet { display: flex; flex-direction: column; gap: 12px; }
-.ib-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.ib-head h3 { margin: 0; font-family: var(--f-serif, 'Cormorant Garamond', Georgia, serif); font-size: 28px; line-height: 1.1; color: var(--green, #11553a); }
-.ib-close { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--green-soft, #f3ebdd); color: inherit; font: inherit; font-size: 15px; flex: none; }
-.ib-p { margin: 0; font-size: 14px; line-height: 1.5; opacity: .85; }
-.ib-step { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; font-size: 14.5px; line-height: 1.4; }
-.ib-step > i { width: 30px; height: 30px; border-radius: 50%; background: #11553a; color: #fff; font-style: normal; font-weight: 800; display: grid; place-items: center; flex: none; }
-.ib-step > span { flex: 1; }
-.ib-step > em { width: 44px; height: 44px; border-radius: 12px; background: var(--green-soft, #f3ebdd); display: grid; place-items: center; flex: none; }
-.ib-step.gold { background: var(--gold-soft, #f5e7c8); border-color: transparent; }
-.ib-step.gold > i { background: #b5832a; }
-.ib-note { margin: 0; font-size: 13px; line-height: 1.45; opacity: .85; }
-.ib-arrow { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--green, #11553a); }
-.ib-arrow small { font-size: 11.5px; font-weight: 700; }
 
 /* ---- Circle as a chat (main screen): rail of circles on the left, chat, panel of the circle on the right ---- */
 .page.cx { --rail: 60px; padding: 0 0 0 var(--rail); }
@@ -7746,9 +7732,6 @@ body.hp-on { background: var(--bg); }
 :root { --g-text: #11553a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --g-text: #5fd08f; } }
 :root[data-theme="dark"] { --g-text: #5fd08f; }
-.ib-head h3 { color: var(--g-text); }
-.ib-priv { display: flex; gap: 10px; align-items: center; background: var(--green-soft); color: var(--g-text); border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin-bottom: 10px; }
-.ib-priv svg { flex: none; }
 .ib-ic svg { display: block; }
 .ds-sheet { display: flex; flex-direction: column; gap: 10px; }
 .ds-shield { width: 60px; height: 60px; border-radius: 18px; background: linear-gradient(135deg, var(--green-2), var(--green)); color: #fbf4e6; display: grid; place-items: center; margin: 4px auto 0; }
