@@ -115,21 +115,56 @@ export let authError = '';
 
 export function authMe(): AuthSession['user'] | null { return load()?.user ?? null; }
 
-/** A valid access token, refreshed if it is about to expire. Null when signed out or the refresh failed. */
-export async function accessToken(): Promise<string | null> {
+/** fetch that gives up: right after a laptop wakes up a request can hang without an answer. */
+export const fetchT = (url: string, init: RequestInit, ms = 15_000): Promise<Response> => {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, { ...init, signal: c.signal }).finally(() => clearTimeout(t));
+};
+
+let refreshing: Promise<string | null> | null = null;
+/** One refresh at a time in this tab, and (navigator.locks) one tab at a time: a refresh token may be used only once. */
+function refresh(old: string): Promise<string | null> {
+  if (refreshing) return refreshing;
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  refreshing = Promise.resolve(locks ? locks.request('lm.auth', () => refreshNow(old)) : refreshNow(old)).catch(() => null).finally(() => { refreshing = null; });
+  return refreshing;
+}
+async function refreshNow(old: string): Promise<string | null> {
   const s = load();
   if (!s) return null;
-  if (s.expires_at - Date.now() > 60_000) return s.access_token;
+  // another tab has refreshed while this one was waiting
+  if (s.access_token !== old && s.expires_at - Date.now() > 60_000) return s.access_token;
   try {
-    const r = await fetch(`${SB}/auth/v1/token?grant_type=refresh_token`, {
+    const r = await fetchT(`${SB}/auth/v1/token?grant_type=refresh_token`, {
       method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
-    if (!r.ok) { if (r.status === 400 || r.status === 401) save(null); return null; }
+    const now = load();
+    if (!r.ok) {
+      if (now && now.refresh_token !== s.refresh_token) return now.expires_at - Date.now() > 60_000 ? now.access_token : null;
+      if (r.status === 400 || r.status === 401) save(null);
+      return null;
+    }
     const j = await r.json();
+    if (!load()) return null; // signed out meanwhile
     const n = fromTokens(j.access_token, j.refresh_token, j.expires_in);
     if (n) save(n);
     return n?.access_token ?? null;
   } catch { return null; }
+}
+
+/** A valid access token, refreshed if it is about to expire. Null when signed out or the refresh failed: after a failure
+ *  without an answer authMe() still gives the person, so «no network» and «signed out» can be told apart. */
+export async function accessToken(): Promise<string | null> {
+  const s = load();
+  if (!s) return null;
+  return s.expires_at - Date.now() > 60_000 ? s.access_token : refresh(s.access_token);
+}
+
+/** The server refused this token (401) though the clock of this device says it is good: get a new one. */
+export async function renewToken(bad: string): Promise<string | null> {
+  const s = load();
+  if (!s) return null;
+  return s.access_token !== bad ? accessToken() : refresh(bad);
 }
 
 export async function signOut() {

@@ -494,11 +494,32 @@ export function HqApp() {
     try { if (localStorage.getItem('lm.hqPwOk') === id) { setHasPw(true); return; } } catch { /* */ }
     void loginInfo().then((x) => { if (x?.pwAt) { try { localStorage.setItem('lm.hqPwOk', id); } catch { /* */ } } setHasPw(!x || Boolean(x.pwAt)); }); // no network: the work is not blocked
   }, [inside, member, why]);
-  const load = () => { if (!authMe()) { setMe(null); return; } void teamMe().then((m) => { setMe(m); if (m === null) rememberTeam(false); else if (m && m !== 'nosql' && m.role && m.role !== 'super') rememberTeam(true); }); };
+  // No answer from the server is not «Нет доступа»: the page says so and keeps asking by itself (a laptop that has just woken up).
+  const [lost, setLost] = useState(0);
+  const asking = useRef(0);
+  const load = () => {
+    if (!authMe()) { setLost(0); setMe(null); return; }
+    const my = ++asking.current;
+    void teamMe().then((m) => {
+      if (my !== asking.current) return;
+      if (m === 'net') { setLost((n) => n + 1); return; } // who is already inside stays inside
+      setLost(0); setMe(m);
+      if (m === null) rememberTeam(false); else if (m !== 'nosql' && m.role && m.role !== 'super') rememberTeam(true);
+    });
+  };
+  useEffect(() => {
+    if (!lost) return undefined;
+    const again = () => { if (document.visibilityState === 'visible') load(); };
+    const t = setTimeout(load, Math.min(1000 * 2 ** (lost - 1), 20000));
+    window.addEventListener('online', again); document.addEventListener('visibilitychange', again);
+    return () => { clearTimeout(t); window.removeEventListener('online', again); document.removeEventListener('visibilitychange', again); };
+  }, [lost]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.title = 'Штаб · Living Muslim'; load(); }, []);
   const go = (v: SView) => { setView(v); window.scrollTo(0, 0); const u = new URL(location.href); if (v === 'hq') u.searchParams.delete('v'); else u.searchParams.set('v', v); history.replaceState(null, '', u.toString()); };
   const out = async () => { await signOut(); setMe(null); };
 
+  if (me === undefined && lost > 1) return <div className="hqx"><div className="hqx-login"><div className="hqx-logo">☪</div><h1>Нет связи с сервером</h1><p className="tiny">Твой доступ на месте{authMe()?.email ? ` (${authMe()!.email})` : ''}. Штаб откроется сам, как только появится связь.</p>
+    <button type="button" className="hqx-btn" onClick={load}>Повторить сейчас</button><a className="link-btn" href="/app/">Открыть приложение</a></div></div>;
   if (me === undefined) return <div className="hqx"><p className="tiny hqx-pad">Загружаю Штаб…</p></div>;
   if (me === 'nosql') return <div className="hqx"><div className="hqx-login"><h1>Штаб готовится</h1><p className="tiny">Нужно один раз запустить team.sql в Supabase. До этого Штаб открывается в приложении, как раньше: Профиль → «Для владельца».</p><a className="hqx-btn" href="/app/?go=hq">Открыть в приложении</a></div></div>;
   if (!authMe() || (me && me.fresh === false && !me.move)) return <div className="hqx"><Login onIn={onIn} note={authMe() && me?.fresh === false ? 'Для Штаба нужен вход кодом из письма (раз в 30 дней на этом устройстве).' : undefined} /></div>;
