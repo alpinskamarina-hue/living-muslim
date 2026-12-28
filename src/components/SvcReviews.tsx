@@ -8,7 +8,7 @@ import { askEmail } from '../emailAsk';
 import { sendFeedback } from '../feedback';
 import { localNick, nickMissing } from '../nickPick';
 import { track } from '../usage';
-import { avgText, BODY_MAX, dropReview, handOver, rateSvc, ratingsN, reportReview, reviewsOf, reviewsOn, usedSvc, useSvcStats, whenText, type MyReview, type SvcReview, type SvcStat } from '../svcReviews';
+import { avgText, BODY_MAX, dropReview, handOver, rateSvc, ratingsN, reportReview, reviewsOf, reviewsOn, usedSvc, useSvcStats, whenText, type MyReview, type SvcReview } from '../svcReviews';
 import { NickPicker } from './NickTake';
 import { SvcIcon } from './SvcIcon';
 
@@ -24,8 +24,6 @@ export function PickStars({ v, onPick }: { v: number; onPick: (n: number) => voi
     </div>
   );
 }
-/** «★ 4,7 · 37», only from 5 ratings on. */
-export const RateLine = ({ s }: { s?: SvcStat }) => (s?.avg ? <em className="rv-line">★ {avgText(s.avg)} <u>· {s.n}</u></em> : null);
 
 const Answer = ({ t }: { t: string }) => (t ? <div className="rv-ans"><b>{_t("Ответ Living Muslim")}</b>{t}</div> : null);
 const WHY = { abuse: () => _t("грубость"), ads: () => _t("реклама"), private: () => _t("чужие данные") };
