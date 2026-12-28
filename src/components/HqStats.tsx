@@ -246,6 +246,7 @@ function MeetCard({ days }: { days: number }) {
       <div className="hqx-nd-row"><span>3. Ответили, что ближе</span><b>{all} <small>({NEAR.map(([k, t]) => `${t} ${n(k)}`).join(', ')})</small></b></div>
       <div className="hqx-nd-row"><span>4. Нажали «Сохранить»</span><b>{n('google') + n('mail')} <small>(Google {n('google')}, почта {n('mail')}, «Пока без аккаунта» {n('noacct')})</small></b></div>
       <div className="hqx-nd-row"><span>5. Появился аккаунт</span><b>{n('acct')}</b></div>
+      <div className="hqx-nd-row"><span>6. Предложили ник</span><b>{n('nick_seen')} <small>(взяли {n('nick_took')}, «Позже» {n('nick_later')}, отправили другу {n('nick_share')})</small></b></div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ const WAV = (() => { const n = 16000, b = Buffer.alloc(44 + n * 2); b.write('RIF
 async function phone(br, o = {}) {
   const dev = devices[o.dev || 'iPhone 13'];
   const ctx = await br.newContext({ ...dev, defaultBrowserType: undefined, locale: o.locale || 'ru-RU', serviceWorkers: 'block' });
-  const s = { acts: [], clips: [], went: [], errs: [] };
+  const s = { acts: [], clips: [], rpc: [], went: [], errs: [] };
   await ctx.route('**/*', async (rt) => {
     const u = new URL(rt.request().url());
     const j = (b, st = 200) => rt.fulfill({ status: st, contentType: 'application/json', body: JSON.stringify(b) });
@@ -28,10 +28,17 @@ async function phone(br, o = {}) {
     if (u.hostname === 'lm.test') { if (u.pathname.startsWith('/api/')) return j({}); return rt.continue({ url: `http://localhost:${PORT}${u.pathname}${u.search}` }).catch(() => {}); }
     if (/\/auth\/v1\/authorize/.test(u.pathname)) { s.went.push('google'); return rt.fulfill({ status: 200, contentType: 'text/html', body: 'google' }); }
     if (/rpc\/lm_use$/.test(u.pathname)) { for (const x of JSON.parse(rt.request().postData() || '{}').p_items || []) if (x.s === 'meet') s.acts.push(x.a); return rt.fulfill({ status: 204 }); }
+    const f = (u.pathname.match(/rpc\/(\w+)$/) || [])[1], b = f ? JSON.parse(rt.request().postData() || '{}') : {};
+    if (f) s.rpc.push([f, b]);
+    if (f === 'lm_nick_free') return o.noServer ? rt.abort() : j(b.p_nick === 'karim' ? 'taken' : 'ok');
+    if (f === 'lm_register') return j({ uid: 'u-new', token: 't' });
+    if (f === 'lm_claim') return j({ uid: 'u-new', token: 't', name: b.p_name, same: true });
+    if (f === 'lm_profile') return j({ nick: o.nick || '' });
+    if (f === 'lm_profile_set') return j(b.p.nick === 'busy_one' ? 'nick_taken' : 'ok');
     if (/supabase\.co/.test(u.hostname)) return j(null);
     return rt.abort();
   });
-  if (o.ls) await ctx.addInitScript((v) => { for (const k in v) if (localStorage.getItem(k) === null) localStorage.setItem(k, v[k]); }, o.ls);
+  if (o.ls) await ctx.addInitScript((v) => { if (sessionStorage.getItem('t.ls')) return; sessionStorage.setItem('t.ls', '1'); for (const k in v) if (localStorage.getItem(k) === null) localStorage.setItem(k, v[k]); }, o.ls);
   const pg = await ctx.newPage();
   pg.on('pageerror', (e) => s.errs.push(String(e)));
   await pg.goto(BASE + (o.url || '/'), { waitUntil: 'load' });
@@ -59,11 +66,15 @@ const parts = {
     ok(await hit(p.pg, '.lmm button'), `${dev}: the account buttons can be tapped`);
     const st = await p.st();
     ok(st.settings.me === 'f' && st.settings.placeBy === 'ip' && st.habits.length === 1, 'sister, city and one habit are saved');
-    await p.pg.click('.lmm >> text=Пока без аккаунта'); await p.pg.waitForSelector('#lm-consent', { timeout: 5000 }); await p.shot('5-strip');
+    ok(/Шаг 2 из 3/.test(await p.pg.textContent('.lmm-hd')), 'step 2 of 3');
+    await p.pg.click('.lmm >> text=Пока без аккаунта'); await p.pg.waitForSelector('.lmm-nk'); await p.shot('4b-nick');
+    ok(/Шаг 3 из 3/.test(await p.pg.textContent('.lmm-hd')) && /Хорошо, сестра, аккаунт можно сохранить потом/.test(await p.pg.textContent('.lmm-it')), 'without an account: the nick is the last step');
+    ok(await p.pg.isDisabled('.lmm-go.gold') && await hit(p.pg, '.lmm button:not(:disabled), .lmm input'), `${dev}: an empty field, «Позже» can be tapped`);
+    await p.pg.click('.lmm >> text=Позже'); await p.pg.waitForSelector('#lm-consent', { timeout: 5000 }); await p.shot('5-strip');
     const h = await p.pg.$eval('#lm-consent', (e) => e.offsetHeight); ok(h <= 100, `the strip is thin: ${h}px`);
     ok(await hit(p.pg, '#lm-consent button'), 'its buttons can be tapped');
     await p.pg.waitForSelector('.ai-fab'); ok(await hit(p.pg, '.ai-fab'), 'the round button is not covered');
-    await wait(5500); for (const a of ['seen', 'sis', 'near_pray', 'noacct']) ok(p.s.acts.filter((x) => x === a).length === 1, `counted once: ${a}`);
+    await wait(5500); for (const a of ['seen', 'sis', 'near_pray', 'noacct', 'nick_seen', 'nick_later']) ok(p.s.acts.filter((x) => x === a).length === 1, `counted once: ${a}`);
     await p.pg.reload(); await wait(4500); ok(!(await p.pg.$('.lmm')), 'never again');
     ok(!p.s.errs.length, `no page errors ${p.s.errs.join()}`);
   },
@@ -76,6 +87,8 @@ const parts = {
     await p.pg.click('.lmm >> text=Я недавно в исламе'); await p.pg.waitForSelector('.lmm-ok', { timeout: 10000 });
     ok((await p.st()).settings.path === 'new', 'a new Muslim gets the path');
     await p.pg.click('.lmm >> text=Продолжить с Google'); await wait(1500); ok(p.s.went.length === 1, 'Google opens');
+    const o = await phone(br, { url: '/app/', noServer: true }); await o.pg.waitForSelector('.lmm h2', { timeout: 15000 }); await o.pg.click('.lmm >> text=Я брат'); await o.pg.click('.lmm >> text=Давай, Юсуф'); await o.pg.click('.lmm >> text=Полезные привычки'); await o.pg.waitForSelector('.lmm-ok', { timeout: 10000 });
+    await o.pg.click('.lmm >> text=Пока без аккаунта'); await wait(500); ok(!(await o.pg.$('.lmm')), 'the server is silent: no nick step, the person goes on');
     ok(!p.s.errs.length, `no page errors ${p.s.errs.join()}`);
   },
   async mail(br) {
@@ -86,6 +99,43 @@ const parts = {
     ok(!(await p.pg.evaluate(() => localStorage.getItem('lm.onb'))), 'and the card on «Сегодня» will still ask for it');
     await p.pg.click('.lmm >> text=По почте'); await wait(1200); await p.shot('7-mail');
     ok(await p.pg.$('[aria-modal="true"]') && !(await p.pg.isVisible('#lm-consent')), 'the e-mail door opens and the strip does not lie over it');
+    await p.pg.click('.cs-sheet .em-later'); await p.pg.waitForSelector('.lmm-nk', { timeout: 5000 }); ok(/аккаунт можно сохранить потом/.test(await p.pg.textContent('.lmm-it')), 'no account after all: the nick is still offered');
+  },
+  // no account: a taken nick, the consent, the nick is saved, then the Circle
+  async nick(br) {
+    const p = await phone(br, { url: '/app/' });
+    await p.pg.waitForSelector('.lmm h2', { timeout: 15000 }); await p.pg.click('.lmm >> text=Я брат'); await p.pg.click('.lmm >> text=Давай, Юсуф');
+    await p.pg.click('.lmm >> text=Общаться с братьями'); await p.pg.waitForSelector('.lmm-ok', { timeout: 12000 }); await wait(500);
+    await p.pg.click('.lmm >> text=Пока без аккаунта'); await p.pg.waitForSelector('.lmm-nk'); ok(p.s.clips.includes('nonick-m-ru'), 'Юсуф says it aloud');
+    const em = (t) => p.pg.waitForFunction((x) => document.querySelector('.lmm-nk em').textContent.includes(x), t, { timeout: 5000 });
+    await p.pg.fill('.lmm-nk input', 'Т'); await em('латиница'); await p.pg.fill('.lmm-nk input', 'karim'); await em('занят'); ok(await p.pg.isDisabled('.lmm-go.gold'), 'a taken nick cannot be chosen');
+    await p.pg.fill('.lmm-nk input', 'busy_one'); await em('свободен'); await p.pg.click('.lmm >> text=Взять @busy_one');
+    await p.pg.waitForSelector('.cs-sheet'); await p.shot('10-consent'); ok(await hit(p.pg, '.cs-sheet .big-btn'), 'the consent comes first and can be reached');
+    ok(!p.s.rpc.some(([f]) => f === 'lm_register'), 'nothing went to the server before it');
+    await p.pg.click('.cs-sheet .em-later'); await p.pg.waitForSelector('.lmm-er:not([hidden])'); ok(/без согласия/.test(await p.pg.textContent('.lmm-er')), 'no consent: it is said why, «Позже» stays');
+    await p.pg.click('.lmm-go.gold'); await p.pg.waitForSelector('.cs-sheet'); for (const c of await p.pg.$$('.cs-sheet input')) await c.check(); await p.pg.click('.cs-sheet .big-btn');
+    await p.pg.waitForFunction(() => /уже занят/.test(document.querySelector('.lmm-er')?.textContent || '')); ok(true, 'somebody was quicker: try another one');
+    await p.pg.fill('.lmm-nk input', '@Karim_R'); await em('свободен'); await p.pg.click('.lmm >> text=Взять @karim_r'); await p.pg.waitForSelector('.lmm-big'); await p.shot('11-took');
+    const set = p.s.rpc.filter(([f]) => f === 'lm_profile_set').pop()[1].p; ok(set.nick === 'karim_r' && set.findable === true && set.sisters_only === false, 'saved, and everybody finds it');
+    ok(/@karim_r/.test(await p.pg.textContent('.lmm-big')) && p.s.clips.includes('took-m-ru'), 'the nick is theirs');
+    await p.pg.click('.lmm >> text=Начать'); await wait(3500); ok(!(await p.pg.$('.lmm, .nkt-sheet')), 'then the Circle, and the nick is not asked again'); await p.shot('12-after');
+    ok(!p.s.errs.length, `no page errors ${p.s.errs.join()}`);
+  },
+  // Google: another page, back with an account
+  async back(br) {
+    const auth = JSON.stringify({ access_token: 'x.' + Buffer.from('{"sub":"u1"}').toString('base64') + '.x', refresh_token: 'x', expires_at: 4e12, user: { id: 'u1', email: 'a@test.dev', name: 'Тимур Р' } });
+    const st = JSON.stringify({ version: 1, log: {}, hard: {}, notes: {}, prayers: {}, settings: { me: "m", place: "Бургас", lat: 42.5, lng: 27.46, placeBy: "ip", method: "MuslimWorldLeague", madhab: "shafi", name: "" }, habits: [{ id: 'h', action: 'x', min: 'x', anchor: 'fajr', sphere: 'faith', status: 'active', createdAt: '2026-12-01' }] });
+    const ls = { 'lm.auth': auth, 'qadam.v1': st, 'lm.onb': 'done', 'lm.meet.seen': '1', 'lm.authNew': 'u1', 'lm.docs': JSON.stringify({ v: '2026-12-06', at: 1, faith: 1 }) };
+    const near = JSON.stringify({ near: 'pray', at: Date.now() });
+    const [p, q, r] = await Promise.all([phone(br, { url: '/app/', ls: { ...ls, 'lm.meet.nick': near } }), phone(br, { url: '/app/', nick: 'timur', ls: { ...ls, 'lm.meet.nick': near, 'lm.authNew': 'x' } }), phone(br, { url: '/app/', ls: { ...ls, 'lm.authNew': 'x', 'lm.meet.nick': JSON.stringify({ near: 'pray', at: Date.now() - 36e5 }) } })]);
+    await p.pg.waitForSelector('.rg-welcome', { timeout: 15000 }); await wait(2000); ok(!(await p.pg.$('.lmm')), '«Ты зарегистрирован» first'); await p.pg.click('.rg-welcome .pri-btn');
+    await p.pg.waitForSelector('.lmm-nk', { timeout: 15000 }); await p.shot('13-back');
+    ok(/Аккаунт сохранён, брат/.test(await p.pg.textContent('.lmm-it')) && await p.pg.inputValue('.lmm-nk input') === 'timur', 'then the nick, made of the name');
+    ok(await hit(p.pg, '.lmm button'), 'every button can be tapped');
+    await p.pg.click('.lmm-ch button >> nth=1'); const n = await p.pg.inputValue('.lmm-nk input'); await p.pg.click('.lmm-go.gold'); await p.pg.waitForSelector('.lmm-big'); ok((await p.pg.textContent('.lmm-big')) === '@' + n, 'one tap takes it');
+    await p.pg.click('.lmm >> text=Начать'); await p.pg.reload(); await wait(5000); ok(!(await p.pg.$('.lmm')), 'only once');
+    ok(!(await q.pg.$('.lmm')) && !(await r.pg.$('.lmm')), 'not for someone who has a nick, nor long after');
+    ok(!p.s.errs.length, `no page errors ${p.s.errs.join()}`);
   },
   async skip(br) {
     const p = await phone(br, {});
@@ -111,7 +161,8 @@ const parts = {
   async force(br) {
     const st = { version: 1, log: {}, hard: {}, notes: {}, prayers: {}, settings: { me: "m", place: "Бургас", lat: 42.5, lng: 27.46, placeBy: "me", method: "MuslimWorldLeague", madhab: "shafi", name: "" }, habits: [{ id: 'h', action: 'x', min: 'x', anchor: 'fajr', sphere: 'faith', status: 'active', createdAt: '2026-12-01' }] };
     const p = await phone(br, { url: '/app/?meet=1', ls: { 'qadam.v1': JSON.stringify(st), 'lm.onb': 'done' } });
-    await p.pg.waitForSelector('.lmm h2', { timeout: 15000 }); await p.pg.click('.lmm >> text=Я сестра'); await p.pg.click('.lmm >> text=Давай, Марьям'); await p.pg.click('.lmm >> text=Полезные привычки'); await p.pg.waitForSelector('.lmm-ok');
+    await p.pg.waitForSelector('.lmm h2', { timeout: 15000 }); await p.pg.click('.lmm >> text=Я сестра'); await p.pg.click('.lmm >> text=Давай, Марьям'); await p.pg.click('.lmm >> text=Полезные привычки'); await p.pg.waitForSelector('.lmm-ok'); await wait(500); await p.pg.click('.lmm >> text=Пока без аккаунта'); await p.pg.fill('.lmm-nk input', 'test_nick'); await p.pg.waitForSelector('.lmm-nk em.ok'); await p.pg.click('.lmm-go.gold'); await p.pg.waitForSelector('.lmm-big'); await p.pg.click('.lmm >> text=Начать');
+    ok(!p.s.rpc.some(([f]) => f === 'lm_profile_set' || f === 'lm_register'), 'a look saves no nick');
     const s = await p.st(); ok(s.settings.me === 'm' && s.settings.place === 'Бургас' && s.habits.length === 1, '?meet=1 only shows the screen, nothing of a used phone changes');
     await wait(5500); ok(!p.s.acts.length, 'and is not counted');
   },
@@ -121,7 +172,7 @@ const parts = {
   const br = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
   const want = process.argv.slice(2);
   try {
-    for (const k of want.length ? want : ['way', 'app', 'mail', 'skip', 'others', 'force']) {
+    for (const k of want.length ? want : ['way', 'app', 'mail', 'nick', 'back', 'skip', 'others', 'force']) {
       if (k === 'way') for (const d of (process.env.DEV || 'iPhone 13,iPhone 15 Pro Max,Pixel 7,iPhone SE').split(',')) await parts.way(br, d);
       else await parts[k](br);
     }
