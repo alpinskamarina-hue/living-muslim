@@ -13,4 +13,11 @@ for (const t of tiles) { const n = cats.filter((c) => c.ids.includes(t)).length;
 ok(cats.flatMap((c) => c.ids).every((x) => tiles.includes(x)), 'no unknown service on a shelf');
 ok(cats.every((c) => c.top.length <= 4 && c.top.every((x) => c.ids.includes(x))), 'the front four are from the same shelf');
 ok(picks.length >= 8 && picks.every((x) => tiles.includes(x)), 'the choice of the week exists');
+// how many people use it (supabase/svc-people.sql, src/svcPeople.ts)
+const sql = readFileSync(new URL('../supabase/svc-people.sql', import.meta.url), 'utf8'), pp = readFileSync(new URL('../src/svcPeople.ts', import.meta.url), 'utf8');
+const arr = (n) => list(sql.slice(sql.indexOf(`function public.${n}()`)).match(/array\[([\s\S]*?)\]/)[1]), CLOSED = ['sira', 'games'];
+const same = (a, b) => [...a].sort().join() === [...b].sort().join();
+ok(same(arr('_lm_svc_ids'), tiles.filter((t) => !CLOSED.includes(t))), 'the server counts every open service');
+ok(same([...arr('_lm_svc_private'), ...CLOSED], list(pp.match(/const PRIVATE = \[(.*?)\]/)[1])), 'the private ones are the same on both sides');
+ok(list(pp.match(/const TEAM: string\[\] = \[(.*?)\]/)[1]).every((x) => tiles.includes(x)), 'the choice of the team exists');
 if (bad) process.exit(1); console.log('ALL OK');

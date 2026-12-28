@@ -11557,6 +11557,7 @@ body:has(.bk-app .bks-top) :is(.ai-fab, .ai-tip, .ai-nudge) { display: none !imp
 .svs-rt b { font-size: 15px; line-height: 1.25; }
 .svs-rt small { color: var(--ink-2); font-size: 12.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svs-tr { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--green-2); margin-top: 1px; }
+.svs-tr.later { color: var(--gold); }
 .svs-open { flex: none; border: 0; background: var(--green-soft); color: var(--green-2); font-weight: 800; font-size: 13px; padding: 7px 14px; border-radius: 99px; }
 .svs-buy { flex: none; border: 0; background: var(--green); color: #fff; font-weight: 800; font-size: 13.5px; padding: 5px 12px; border-radius: 99px; line-height: 1.1; text-align: center; min-width: 58px; }
 .svs-buy i { display: block; font-style: normal; font-size: 9.5px; font-weight: 600; opacity: .85; }
@@ -12282,11 +12283,8 @@ body:has(.bk-app .la-nav) .ai-nudge.over { bottom: calc(92px + env(safe-area-ins
 .fa-abt .nk-row i { grid-row: 1 / span 2; grid-column: 2; }
 
 /* ───── PAY_ON off (13.12.2026): prices visible, struck, with a «пока бесплатно» plaque ───── */
-.svs-fr s { color: var(--ink-3); font-weight: 600; text-decoration-thickness: 1.5px; }
-.svs-fr span { display: inline-block; background: var(--green-soft); color: var(--green-2); border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .01em; white-space: nowrap; }
 .svs-all.svs-off { opacity: .92; cursor: default; }
 .svs-all.svs-off em s { opacity: .75; text-decoration-thickness: 2px; }
-.um-dk .svs-fr span { background: rgba(63, 138, 75, .22); color: #9fd3a7; }
 
 /* ───── Питание: ввод текстом/голосом и список съеденного (13.12) ───── */
 .fa-say { display: flex; gap: 6px; align-items: center; margin-top: 8px; background: rgba(255, 255, 255, .12); border: 1.5px solid rgba(255, 255, 255, .35); border-radius: 999px; padding: 4px 4px 4px 6px; }
@@ -15016,7 +15014,6 @@ button.svs-coll { cursor: pointer; }
 :root[data-theme="dark"] .rv-st i:not(.on), :root[data-theme="dark"] .rv-pick button:not(.on) { color: #5b5346; }
 .rv-line { font-style: normal; font-size: 12px; font-weight: 800; color: var(--gold); margin-top: 1px; }
 .rv-line u { text-decoration: none; color: var(--ink-2); font-weight: 600; }
-.svs-top .rv-top { display: block; border: 0; background: none; padding: 2px 0 4px; font: inherit; font-size: 13px; font-weight: 800; color: var(--gold); cursor: pointer; }
 .rv-sum { display: flex; gap: 18px; align-items: center; }
 .rv-sum strong { display: block; font: 800 40px/1 var(--f-body); }
 .rv-sum small { color: var(--ink-2); font-size: 12px; white-space: nowrap; }
@@ -15082,6 +15079,23 @@ button.svs-coll { cursor: pointer; }
 .rv-warn { background: var(--gold-soft); border-radius: 12px; padding: 9px 12px; margin-top: 8px; font-size: 13px; }
 .rv-ad .rv-ta { margin-top: 8px; min-height: 80px; }
 .rv-ad .kt-acts { margin-top: 10px; }
+
+/* How many people use a service (28.12.2026, components/SvcPeople.tsx) */
+.sp-no { flex: none; width: 20px; font-size: 17px; font-weight: 800; text-align: center; color: var(--ink-2); }
+.sp-tag { align-self: flex-start; margin-top: 4px; padding: 3px 9px; border-radius: 99px; font-style: normal; font-size: 11.5px; font-weight: 800; line-height: 1.25; background: var(--green-soft); color: var(--green-2); }
+.sp-tag.team { background: var(--gold-soft); color: #7d5a14; }
+.sp-tag.hot { background: #f6dfd2; color: #8f4420; }
+.sp-tag.circle { background: #dceaf0; color: #1d5968; }
+:root[data-theme="dark"] .sp-tag.team { color: #ecc878; }
+:root[data-theme="dark"] .sp-tag.hot { background: #4a2a1c; color: #f3b897; }
+:root[data-theme="dark"] .sp-tag.circle { background: #1c3b45; color: #a9d6e4; }
+.sp-facts { display: flex; margin: 14px 0 4px; border: 1px solid var(--line); border-width: 1px 0; }
+.sp-facts button { flex: 1 1 0; min-width: 0; padding: 11px 4px; border: 0; background: none; color: var(--ink); font: inherit; text-align: center; cursor: pointer; }
+.sp-facts button + button { border-left: 1px solid var(--line); }
+.sp-facts small { display: block; font-size: 11.5px; line-height: 1.3; color: var(--ink-2); }
+.sp-facts b { display: block; font-size: 18px; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+.sp-rate { display: block; border: 0; background: none; padding: 8px 0 0; font: inherit; font-size: 13px; font-weight: 800; color: var(--gold); cursor: pointer; }
+.sp-why b { font-size: 15px; } .sp-why p { margin: 2px 0 13px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
 
 /* «Поделиться» of a service: my circles and personal chats first (InShare.tsx), and its card in a chat (28.12.2026) */
 .shi-prev { display: flex; flex-direction: column; gap: 10px; }
