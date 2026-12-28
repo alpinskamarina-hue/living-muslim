@@ -125,7 +125,7 @@ export function AdminKatiba() {
       <div hidden={view !== 'blog'}><BlogReview onCount={setBlogN} /></div>
       {view === 'blog' ? null : view === 'set' ? <Setup cfg={d.cfg || {}} onSave={saveCfg} /> : view === 'stats' ? (
         <div className="kt-stats">
-          <p className="tiny">Посты главного круга за 30 дней. 👁 видели, ↗ нажали кнопку, 🤲 реакции. Твой телефон не считается.</p>
+          <p className="tiny">Посты главного круга за 30 дней. 👁 видели (пост был на экране), ↗ нажали кнопку, 🤲 реакции. Твой телефон и роботы не считаются.</p>
           {!d.posts.length && <p className="tiny">Постов пока нет.</p>}
           {d.posts.map((p) => (
             <div key={p.id} className="kt-st">

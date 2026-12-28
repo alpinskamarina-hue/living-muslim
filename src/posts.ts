@@ -93,12 +93,24 @@ function devKey(): string {
   try { let k = localStorage.getItem(DEV); if (!k) { k = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(DEV, k); } return k; } catch { return ''; }
 }
 const hitDone = new Set<string>();
+/** Not people: robots of search engines and social networks, our own automatic checks, the owner's phone (src/isAdmin.ts).
+ * The server knows the robots too (supabase/post-views.sql): this only saves the call and catches automated browsers. */
+function notPerson(): boolean {
+  if (navigator.webdriver === true || /bot\b|crawl|spider|slurp|headless|lighthouse|indexer|externalagent|externalhit/i.test(navigator.userAgent.replace(/cubot/gi, ''))) return true;
+  try { return localStorage.getItem('lm.notrack') === '1'; } catch { return false; }
+}
 export function postHit(ids: number[], kind: 'v' | 'o') {
   const k = devKey();
   const todo = ids.filter((i) => !hitDone.has(`${kind}${i}`));
-  if (!k || !todo.length || !isCloud) return;
+  if (!k || !todo.length || !isCloud || notPerson()) return;
   todo.forEach((i) => hitDone.add(`${kind}${i}`));
   cloudRpc('lm_post_hit', { p_ids: todo.slice(0, 20), p_k: k, p_kind: kind }).catch(() => { /* katiba.sql not run yet */ });
+}
+let sawWait: number[] = [], sawTimer = 0;
+/** This post stood on the screen: told to the server together with the others seen in the same two seconds. */
+export function postSaw(id: number) {
+  sawWait.push(id);
+  sawTimer ||= window.setTimeout(() => { sawTimer = 0; postHit(sawWait.splice(0, 20), 'v'); }, 2000);
 }
 
 const SEEN = 'lm.postSeen';

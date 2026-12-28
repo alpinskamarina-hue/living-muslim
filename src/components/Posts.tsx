@@ -4,13 +4,13 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
-import { postAdd, postHit, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic } from '../posts';
+import { postAdd, postHit, postSaw, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic } from '../posts';
 import { KatibaFace } from '../aiLook';
 import { RxRow, type RxKind } from './Reactions';
 import { SocRow } from './SocRow';
 import { openPost, openShare, useShareAll, useSocChanges, useSocReady, type ShareItem } from '../social';
 import { TeamFace } from './TeamFace';
-import { Rows, useNear } from '../near';
+import { Rows, useNear, useSaw } from '../near';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
 
 /** Which 3 reactions fit the post: news of people in trouble (a dua or «Помощь») = sad, «Умма» without a dua = neutral, mosques/umrah/culture/science = good, «Умма за день», the team, an amir in a circle. */
@@ -112,6 +112,9 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState<string | null>(null);
   const team = p.role === 'team';
+  // «Видели»: a post of the common circle that really stood on the screen, once per person (28.12.2026, Ильгиз)
+  const el = useRef<HTMLElement>(null);
+  useSaw(el, team && !boss && !guest && !p.later && !p.hidden, () => postSaw(p.id));
   const kat = team && p.byk === 'katiba';
   const kh = team && p.byk === 'khabar';
   const digest = kh && p.card?.news?.kind === 'digest';
@@ -132,7 +135,7 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
   const all = useShareAll();
   const doShare = share && (!p.code || all) && !p.later && !p.hidden ? () => openShare(postShareItem(p)) : undefined;
   return (
-    <article className={`ps-card${p.pinned ? ' pin' : ''}${p.hidden ? ' off' : ''}`} data-id={p.id}>
+    <article ref={el} className={`ps-card${p.pinned ? ' pin' : ''}${p.hidden ? ' off' : ''}`} data-id={p.id}>
       <header className="ps-by">
         {kh ? <TeamFace id="khabar" size={38} /> : kat ? <KatibaFace size={38} /> : <i className={team ? 'team' : ''}>{team ? '☪' : (p.by || '?').trim().charAt(0).toUpperCase()}</i>}
         <span>
@@ -279,8 +282,6 @@ export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }
     return l && only ? l.filter(only) : l;
   }, [d, team, place, only]);
   useEffect(() => { const top = list?.filter((p) => !p.later).map((p) => p.at).sort().pop(); if (top) markPostSeen(seenKey, top); }, [list, seenKey]);
-  // «Видели»: the posts of the common circle shown on this phone (the first 10 of the feed), once per phone.
-  useEffect(() => { if (team && d && !d.can && list) postHit(list.filter((p) => !p.later && !p.hidden).slice(0, 10).map((p) => p.id), 'v'); }, [list, d, team]);
   return (
     <div className="ps-feed">
       {/* in «Всё» only «Чем поделишься?» stands: the owner writes for Living Muslim from its own filter (26.12.2026, Ильгиз) */}
