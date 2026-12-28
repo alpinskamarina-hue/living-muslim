@@ -67,7 +67,7 @@ export const SERVICES = [
   { k: 'ask', name: 'Помощник (страница)', path: '/ask', expect: '<html', sql: ['assistant'], deps: ['anthropic'], note: 'api/ask.js: вошедшие на Sonnet 5.5, гости на Haiku 5.5, лимит 30 вопросов в день.' },
   { k: 'nikah', name: 'Никах', path: '/nikah', expect: '<html', sql: ['nikah', 'nikah-country', 'nikah-wali-link', 'nikah-open', 'nikah-share', 'nikah-name', 'nikah-mh', 'nikah-app', 'nikah-filters', 'nikah-age'], deps: [], note: 'Анкеты, вали по ссылке, «Поделиться анкетой» /nikah/a/<код>. С 10.12 анкету никто не видит, пока её не одобрил Мухтасиб (nikah-mh.sql: lm_mh_nikah, lm_mh_nk_tick); «на проверке» до 10 минут — это нормально.' },
   { k: 'halal', name: 'Халяль-сканер', path: '/halal', expect: '<html', sql: ['halal', 'halal-hist'], deps: ['openfoodfacts'], note: 'api/hit.js?halal=page → api/_halal.js, общая база знаков halal.sql.' },
-  { k: 'circles', name: 'Круги и чат', path: null, sql: ['chat', 'chat-files', 'chat-reads', 'chat-typing', 'chat-transcribe', 'circle-ai', 'circle-kick', 'open-circles', 'posts', 'stories', 'dm', 'dm-calls', 'calls-open', 'circle-calls', 'call-history', 'location', 'nick-search', 'intents', 'profile-path', 'biz-work', 'startup', 'study', 'sisters-circles', 'seek'], deps: ['anthropic'], note: 'Чаты в Supabase, пуши о сообщениях lm_chat_push, перевод api/translate.js, расшифровка голосовых api/transcribe.js.' },
+  { k: 'circles', name: 'Круги и чат', path: null, sql: ['chat', 'chat-files', 'chat-reads', 'chat-typing', 'chat-mentions', 'chat-transcribe', 'circle-ai', 'circle-kick', 'open-circles', 'posts', 'stories', 'dm', 'dm-calls', 'calls-open', 'circle-calls', 'call-history', 'location', 'nick-search', 'intents', 'profile-path', 'biz-work', 'startup', 'study', 'sisters-circles', 'seek'], deps: ['anthropic'], note: 'Чаты в Supabase, пуши о сообщениях lm_chat_push, перевод api/translate.js, расшифровка голосовых api/transcribe.js.' },
   { k: 'khadija', name: 'Хадиджа (секретарша команды)', path: null, sql: ['khadija'], deps: [], note: 'api/_khadija.js: все пуши помощников идут через notify() → khRoute (срочное сразу под её именем, остальное в kh_items), сводки 08:00/20:00 Амстердам (push-tick khadijaCron), «ещё раз» через 30 мин; настройки hakim_settings.s.kh; «Штаб» → Решить (lm_kh_state, lm_kh_seen).' },
   { k: 'katiba', name: 'Марьям Катиба (главный круг)', path: null, sql: ['katiba', 'post-views'], deps: ['anthropic', 'github'], note: 'api/_katiba.js: черновики постов общего круга в 07:30 Амстердам (push-tick, Sonnet), «Для владельца» → Катиба (api/ask.js op katiba), автопубликация в 12:00 только если включена; таблицы katiba_drafts, katiba_cfg; просмотры и нажатия постов circle_post_hits (28.12, post-views.sql: только люди и только пост, который был на экране; роботы и тестовые ссылки не считаются, старые отложены в circle_post_hits_other).' },
   { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
@@ -107,11 +107,11 @@ export const SQL_FNS = {
   'karina-hq': 'lm_desk_get', 'desk-files': 'lm_desk_file_send', 'desk-ideas': 'lm_idea_get', 'hq-here': 'lm_hq_here', 'nikah-desk2': 'lm_nk_list',
   'nikah-grow': 'lm_ng', 'share-everywhere': 'lm_story_open',
   'safir-comments': 'lm_safir_cm_list', 'safir-stats': 'lm_safir_stats', 'safir-find': 'lm_safir_fd_list',
-  'mail-letters': 'lm_mail_friday', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'online': 'lm_online_ping',
+  'mail-letters': 'lm_mail_friday', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'visits-net': 'lm_hq_sweep', 'online': 'lm_online_ping',
   // 28.12: «Детские игры» по нику и по подписке (#530, #533).
   'kids-games': 'lm_games_find', 'kids-games-pay': '_lm_games_until',
   // 27.12: «Сира», чаты (пересылка, медиа, писать всем) и круги (приглашения, выйти и вернуть 7 дней) (#500–#526).
-  sira: 'lm_sira_me', 'sira-nick': 'lm_sira_find', 'sira-app': 'lm_sira_prog', 'chat-forward': 'lm_chat_forward', 'chat-media': 'lm_chat_media',
+  sira: 'lm_sira_me', 'sira-nick': 'lm_sira_find', 'sira-app': 'lm_sira_prog', 'chat-forward': 'lm_chat_forward', 'chat-mentions': 'lm_chat_men', 'chat-media': 'lm_chat_media',
   'dm-free': 'lm_dm_open', 'circle-invite': 'lm_circle_people', 'circle-leave': 'lm_circle_leave',
   'sisters-visible': 'lm_opened_notice', 'chat-long-voice-pins': 'lm_chat_pins',
   // 21.12: руки, связи, журнал запусков и доверие помощников Штаба (#371–#376).
@@ -125,7 +125,7 @@ export const SQL_FNS = {
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
   feedback: 'lm_fb_send', 'feedback-seen': 'lm_fb_marks', 'feedback-work': 'lm_fb_work', 'feedback-live': 'lm_fb_live', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', 'author-voice': 'lm_bq_public', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
   // 08.12 (утренний разбор): Штаб → Аналитика и Пользователи, пауза помощников.
-  'hq-users': 'lm_hq_users', 'team-pause': 'lm_admin_agent_pauses',
+  'hq-users': 'lm_hq_users', 'hq-users-more': 'lm_hq_people', 'team-pause': 'lm_admin_agent_pauses',
   // 08.12: all project finance of Хазин (khazin-all.sql) and the model per task of the assistants (model-routing.sql).
   'khazin-all': 'lm_kz_fin', 'model-routing': 'lm_admin_models',
   // 09.12: shares of the budget per assistant (Хазин, kz-budget.sql).

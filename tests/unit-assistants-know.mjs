@@ -22,6 +22,7 @@ const EXAM = [
   ['Где найти фото, которое мне прислали месяц назад?', ['⋯', '«Медиа и файлы»', 'Only personal chats have it'], 'circle'],
   ['Как позвать подругу в круг?', ['«Позвать»', 'by nick'], 'circle'],
   ['Как создать круг?', ['«＋»', '«Новый круг»'], 'circle'],
+  ['Как поменять фото круга?', ['«Данные круга»', '«Своё фото»', 'Only the owner'], 'circle'],
   ['Как сделать, чтобы братья мне не писали?', ['«Приватность»|Приватность', '«Братья могут мне писать»', 'switches it OFF'], 'circle'],
   ['Где посмотреть пропущенные звонки?', ['«Звонки»', '«Пропущенные»'], 'circle'],
   ['Как отправить, где я нахожусь?', ['«＋»', '«Место»'], 'circle'],
@@ -37,6 +38,9 @@ const EXAM = [
   ['Где в Никахе анкеты?', ['Никах', 'Анкеты'], 'nikah'],
   ['Что такое «Мои часы»?', ['«Мои часы»', '3 hours'], null],
   ['Как отправить халяль-сканер подруге?', ['Халяль-сканер', 'barcode'], 'halal'],
+  ['Вошла через Google, а мои круги и приглашение пропали?', ['TWO accounts', '«Войти в прежний аккаунт»', '«Выйти»'], null],
+  ['Открыл старую ссылку из Телеграма, а приложение пустое. Где мой аккаунт?', ['keeps its own sign-in', 'hello@living-muslim.app'], null],
+  ['Как сделать, чтобы почта и Google открывали один аккаунт?', ['«Привязать»', '«Этот Google уже занят»'], null],
   ['Сколько это стоит?', ['EVERYTHING in the app is open and free'], null],
 ];
 const lines = `${APP_GUIDE}\n${SUGGEST}`.split('\n');
@@ -49,6 +53,11 @@ for (const [q, need, sec] of EXAM) {
 ok(svcGuide('halal').includes('«Поделиться сканером с друзьями»'), 'the halal section says how to send the scanner itself');
 
 ok(['«Сира»', 'by invitation', 'Сервисы'].every((w) => CLOSED.includes(w)), 'Как послушать новые серии «Сиры»? By invitation, the tile stands in «Сервисы»');
+
+ok(NEWS.some((x) => x.who === 'closed' && ['«Сира»', '«Начать путь»'].every((w) => x.t.includes(w))), 'С какой серии начинается «Сира»? From the first one');
+ok(NEWS.some((x) => x.who === 'closed' && ['«Хадиджа и Чёрный камень»', '«Путь»', '1–6 and 18–23'].every((w) => x.t.includes(w))), 'Какие серии «Сиры» уже открыты? 1–6 and 18–23');
+
+ok(/type @/.test(APP_GUIDE) && NEWS.some((x) => !x.who && /type @/.test(x.t)), 'Как обратиться к одному человеку в круге? Type @ and tap the person');
 
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;

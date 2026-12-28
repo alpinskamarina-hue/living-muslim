@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { authMe } from '../auth';
 import { plural } from '../dates';
 import { ayahUrl, reciterById } from '../quranAudio';
-import { addDone, answered, deedNow, doneEps, dueQs, EPISODES, openEpisode, openExtra, optName, setDeed, siraProg, still, type Deed, type Episode, type Extra, type Question, type SiraMe, type SiraProg, type Walker } from '../sira';
+import { addDone, answered, deedNow, doneEps, dueQs, EPISODES, openEpisode, openExtra, openRuns, optName, setDeed, siraProg, still, type Deed, type Episode, type Extra, type Question, type SiraMe, type SiraProg, type Walker } from '../sira';
 import type { Pad, Pin, SiraMap } from '../siraMap3d';
 import { MECCAN, MEDINAN, PARTS, PLACES, TOTAL, WHOLE, WHOLE_WIDE, type PlaceId, type Sura, type View } from '../siraPlan';
 import { Guests } from './SiraGuests';
@@ -23,8 +23,8 @@ const TABS: { k: Tab; t: string; d: string }[] = [
   { k: 'us', t: 'Вместе', d: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 2.700-5 6-5s6 2 6 5M16 6a3 3 0 010 5M17 14c2.500.5 4 2.400 4 5' },
 ];
 const epOf = (n: number) => EPISODES.find((e) => e.n === n);
-const LAST = EPISODES[EPISODES.length - 1]!.n;
-const titleOf = (n: number) => PARTS.flatMap((p) => p.eps).find(([i]) => i === n)?.[1] ?? '';
+/** The first episode of the plan that is not ready yet. */
+const SOON = PARTS.flatMap((p) => p.eps).find(([n]) => !epOf(n));
 const NONE: Pad = [0, 0, 0];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -128,7 +128,7 @@ function MapTab({ done, due, deed, onPlay, onQuiz, onDeed }: { done: number[]; d
   const next = nextEp(done), ready = EPISODES.filter((e) => done.includes(e.n)).length;
   const view = useMemo<View>(() => (at ? { to: PLACES[at].at, d: PLACES[at].near, az: 350, p: 40 } : wide ? WHOLE_WIDE : { ...WHOLE, d: WHOLE.d * (tall ? 1.24 : 1) }), [at, wide, tall]);
   const pins = useMemo<Pin[]>(() => (at
-    ? [...new Set<PlaceId>(['mecca', 'thawr', 'usfan', 'juhfa', 'quba', 'medina', at])].map((id) => ({ id, big: id === at }))
+    ? [...new Set<PlaceId>(['mecca', 'thawr', 'usfan', 'juhfa', 'abwa', 'quba', 'medina', at])].map((id) => ({ id, big: id === at }))
     : [{ id: 'medina', big: true }, { id: 'juhfa' }, { id: 'usfan' }, { id: 'mecca', big: true }]), [at]);
   const p = at ? PLACES[at] : null, pe = p?.ep ? epOf(p.ep) : undefined;
   return (
@@ -139,7 +139,7 @@ function MapTab({ done, due, deed, onPlay, onQuiz, onDeed }: { done: number[]; d
         <div><h1>Сира</h1><p>Жизнь Пророка Мухаммада ﷺ</p></div>
       </header>
       <div className="sra-prog">
-        <p><b>Пройдено {done.length} из {TOTAL}</b><span>Открыты серии {EPISODES[0]!.n}–{LAST}</span></p>
+        <p><b>Пройдено {done.length} из {TOTAL}</b><span>Открыты серии {openRuns()}</span></p>
         <div aria-hidden="true">{PARTS.map((x) => { const n = x.eps.filter(([i]) => done.includes(i)).length; return <i key={x.t} style={{ flex: x.eps.length }}><u style={{ width: `${(n / x.eps.length) * 100}%` }} /></i>; })}</div>
       </div>
       <div ref={dock} className="sra-dock">
@@ -153,12 +153,12 @@ function MapTab({ done, due, deed, onPlay, onQuiz, onDeed }: { done: number[]; d
           </section>
         ) : next ? (
           <section className="sra-card">
-            <small>{next.n - 17} из {EPISODES.length} · {next.min}</small><h2>{next.title}</h2><p>{next.about}</p>
+            <small>Серия {next.n} · {next.min}</small><h2>{next.title}</h2><p>{next.about}</p>
             <button type="button" className="sra-b" onClick={() => onPlay(next)}><Svg fill d={PLAY} />{ready ? 'Продолжить путь' : 'Начать путь'}</button>
           </section>
         ) : (
           <section className="sra-card">
-            <small>Ты прошёл все открытые серии</small><h2>Ты дошёл до Медины</h2><p>Следующая серия «{titleOf(LAST + 1)}» готовится. А пока нажми на любое место на карте.</p>
+            <small>Ты прошёл все открытые серии</small><h2>Ты дошёл до Медины</h2><p>{SOON && `Серия ${SOON[0]} «${SOON[1]}» готовится. `}А пока нажми на любое место на карте.</p>
             <button type="button" className="sra-b" onClick={() => onPlay(EPISODES[0]!)}><Svg fill d={PLAY} />Пройти путь ещё раз</button>
           </section>
         )}
@@ -311,7 +311,7 @@ function After({ ep, k, onDeed, onNext, onClose }: { ep: Episode; k?: string; on
   const [took, setTook] = useState(false);
   const [n, setN] = useState(0);
   const { on, err, play, stop } = useAyat();
-  const next = epOf(ep.n + 1), soon = PARTS.flatMap((p) => p.eps).find(([i]) => i === ep.n + 1);
+  const next = epOf(ep.n + 1), later = next ? undefined : EPISODES.find((e) => e.n > ep.n), soon = PARTS.flatMap((p) => p.eps).find(([i]) => i === ep.n + 1);
   if (typeof x === 'string') return <Full t={ep.title} sub={`Серия ${ep.n}`} dark onClose={onClose}><Wait err={x === 'err'} retry={retry} /></Full>;
   const id = `${x.ayah.s}:${x.ayah.a}`;
   if (step === 'stop') return (
@@ -347,7 +347,9 @@ function After({ ep, k, onDeed, onNext, onClose }: { ep: Episode; k?: string; on
             <button type="button" className="sra-b" disabled={took} onClick={() => { setTook(true); onDeed(x.deed); }}>{took ? 'Записал, напомню на карте' : 'Сделаю сегодня'}</button></div>
           <button type="button" className="sra-row" onClick={() => setN((v) => Math.min(10, v + 1))}><span><b>Салават</b><small>{n < 10 ? 'Скажи 10 раз, нажимай на каждый' : 'Да примет Аллах'}</small></span><strong aria-live="polite">{n}/10</strong></button>
           {next ? <button type="button" className="sra-b g" onClick={() => onNext(next)}><Svg fill d={PLAY} />Серия {next.n}. {next.title}</button>
-            : <><p className="sra-soon"><small>Дальше, серия {ep.n + 1}</small><b>{soon?.[1]}</b>Эта серия готовится.</p><button type="button" className="sra-b g" onClick={onClose}>К карте пути</button></>}
+            : <><p className="sra-soon"><small>Дальше, серия {ep.n + 1}</small><b>{soon?.[1]}</b>Эта серия готовится.</p>
+              {later && <button type="button" className="sra-b g" onClick={() => onNext(later)}><Svg fill d={PLAY} />Пока: серия {later.n}. {later.title}</button>}
+              <button type="button" className={later ? 'sra-b ghost' : 'sra-b g'} onClick={onClose}>К карте пути</button></>}
         </section>
       </div>
     </Full>

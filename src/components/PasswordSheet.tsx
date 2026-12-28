@@ -2,9 +2,10 @@
 // If the last real sign-in was more than a day ago, a code by email comes first, so nobody changes the password from a forgotten phone.
 import { useEffect, useRef, useState } from 'react';
 import { _t, LANG } from '../i18n';
-import { authMe, loginInfo, pwLikeMail, sendCode, setPassword, signOutOthers, verifyCode, type LoginInfo } from '../auth';
+import { authMe, linkEnd, linkEndSeen, linkGoogle, loginInfo, pwLikeMail, sendCode, setPassword, signOutOthers, unlinkGoogle, verifyCode, type LoginInfo } from '../auth';
 import { humanToken, warmHuman } from '../human';
 import { GoogleG } from './EmailSheet';
+import { inTg } from '../inTg';
 
 const DAY = 864e5;
 
@@ -22,7 +23,15 @@ export function LoginWays({ bare }: { bare?: boolean }) {
   const me = authMe();
   const [info, setInfo] = useState<LoginInfo | null>(null);
   const [open, setOpen] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(() => (linkEnd === 'ok' ? _t("Google привязан. Теперь почта и Google открывают этот аккаунт.") : linkEnd === 'fail' ? _t("Google не привязан. Попробуй ещё раз.") : ''));
+  const [link, setLink] = useState<'' | 'ask' | 'busy'>(linkEnd === 'busy' ? 'busy' : '');
+  useEffect(() => { linkEndSeen(); }, []);
+  const unlink = async () => {
+    if (!info?.gId || !confirm(_t("Отвязать {0}? Входить сможешь кодом на {1}.", info.gMail, me?.email ?? ''))) return;
+    const ok = await unlinkGoogle(info.gId);
+    setMsg(ok ? _t("Google отвязан.") : _t("Не получилось. Попробуй ещё раз чуть позже."));
+    if (ok) void loginInfo().then(setInfo);
+  };
   useEffect(() => { if (me) void loginInfo().then(setInfo); }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
   const pwDate = info?.pwAt ? new Date(info.pwAt).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' }) : '';
@@ -31,7 +40,9 @@ export function LoginWays({ bare }: { bare?: boolean }) {
       {!bare && <h3 className="pf-sub">{_t("Как ты входишь")}</h3>}
       <div className="lw-card">
         <div className="lw-row"><span className="lw-ic" aria-hidden="true">✉</span><span className="lw-t">{bare ? me.email : _t("Код на почту")}<small>{bare ? _t("Код на почту работает всегда") : _t("Всегда работает")}</small></span><span className="lw-tag y">{_t("Есть")}</span></div>
-        <div className="lw-row"><span className="lw-ic" aria-hidden="true"><GoogleG /></span><span className="lw-t">Google<small>{info?.google ? _t("Входишь через Google") : _t("Можно войти через Google с этой же почтой")}</small></span>{info?.google ? <span className="lw-tag y">{_t("Есть")}</span> : <span className="lw-tag">—</span>}</div>
+        <div className="lw-row"><span className="lw-ic" aria-hidden="true"><GoogleG /></span><span className="lw-t">Google<small>{info?.google ? info.gMail || _t("Входишь через Google") : bare && inTg() ? _t("Привязать можно в Safari или Chrome") : bare ? _t("Входи одним нажатием в этот же аккаунт") : _t("Можно войти через Google с этой же почтой")}</small></span>{info?.google
+          ? bare && info.gId ? <button type="button" className="ds-mini" onClick={() => void unlink()}>{_t("Отвязать")}</button> : <span className="lw-tag y">{_t("Есть")}</span>
+          : bare && info && !inTg() ? <button type="button" className="ds-mini" onClick={() => { setMsg(''); setLink('ask'); }}>{_t("Привязать")}</button> : <span className="lw-tag">—</span>}</div>
         <div className="lw-row"><span className="lw-ic" aria-hidden="true">🔑</span><span className="lw-t">{_t("Пароль")}<small>{info?.pwAt ? _t("Задан {0}", pwDate) : _t("Чтобы входить без письма")}</small></span>{bare ? <button type="button" className="ds-mini" onClick={() => { setMsg(''); setOpen(true); }}>{info?.pwAt ? _t("Сменить") : _t("Задать")}</button>
           : info?.pwAt ? <span className="lw-tag y">{_t("Есть")}</span> : <span className="lw-tag n">{_t("Не задан")}</span>}</div>
       </div>
@@ -43,8 +54,36 @@ export function LoginWays({ bare }: { bare?: boolean }) {
       }}>{_t("Выйти на всех других устройствах")}</button>
       </>}
       {msg && <p className="lw-msg" role="status">{msg}</p>}
+      {link && <LinkGoogle busy={link === 'busy'} onClose={() => setLink('')} />}
       {open && <PasswordSheet email={me.email} fresh={!!info && Date.now() - info.lastSignIn < DAY} had={!!info?.pwAt}
         onClose={(ok) => { setOpen(false); if (ok) { setMsg(_t("Пароль сохранён. Теперь можно входить почтой и паролем.")); void loginInfo().then(setInfo); } }} />}
+    </>
+  );
+}
+
+/** «Привязать Google»: what will happen, then Google itself; or why it did not work (that Google has an account of its own). */
+function LinkGoogle({ busy, onClose }: { busy: boolean; onClose: () => void }) {
+  const [wait, setWait] = useState(false);
+  const [err, setErr] = useState('');
+  const go = async () => {
+    setWait(true); setErr('');
+    const r = await linkGoogle();
+    setWait(false);
+    setErr(r === 'net' ? _t("Нет связи. Проверь интернет.") : r === 'off' ? _t("Привязка пока не включена. Попробуй позже.") : _t("Не получилось. Попробуй ещё раз чуть позже."));
+  };
+  const head = busy ? _t("Этот Google уже занят") : _t("Привязать Google");
+  return (
+    <>
+      <div className="dim" onClick={() => !wait && onClose()} />
+      <div className="sheet em-sheet" role="dialog" aria-modal="true" aria-label={head}>
+        <span className="em-grab" aria-hidden="true" />
+        <h3 className="em-h">{head}</h3>
+        <p className="em-p">{busy ? _t("С ним уже есть отдельный аккаунт в Living Muslim, поэтому привязать его нельзя. Этот аккаунт не изменился.") : _t("Сейчас откроется Google. Выбери свой аккаунт, почта там может быть другой.")}</p>
+        {!busy && <ul className="em-why"><li>{_t("Почта и Google откроют один аккаунт")}</li><li>{_t("Круги, ник и привычки не изменятся")}</li><li>{_t("Отвязать можно здесь же")}</li></ul>}
+        {err && <p className="em-err" role="alert">{err}</p>}
+        <button type="button" className="g-btn" disabled={wait} onClick={() => void go()}><GoogleG />{busy ? _t("Выбрать другой Google") : _t("Выбрать аккаунт Google")}</button>
+        <button type="button" className="link-btn em-later" onClick={onClose}>{busy ? _t("Оставить как есть") : _t("Отмена")}</button>
+      </div>
     </>
   );
 }

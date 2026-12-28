@@ -60,10 +60,40 @@ function rememberName(s: AuthSession) {
 const GPEND = 'lm.gpend';
 
 /** Goes to Google. `why` = which moment (for the admin stats), `news` = the newsletter tick, both applied on return. */
-export function signInWithGoogle(why: string, news: boolean, lang?: string) {
+export function signInWithGoogle(why: string, news: boolean, lang?: string, choose = false) {
   try { localStorage.setItem(GPEND, JSON.stringify({ why, news, lang: lang || '', at: Date.now() })); } catch { /* */ }
   const back = location.origin + '/app/';
-  location.href = `${SB}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
+  // `choose`: Google shows the list of accounts instead of quietly taking the last one
+  location.href = `${SB}/auth/v1/authorize?provider=google${choose ? '&prompt=select_account' : ''}&redirect_to=${encodeURIComponent(back)}`;
+}
+
+// ---- «Привязать Google» (28.12.2026, mockup approved): one more way into the same account. Needs «Allow manual linking» in Supabase Auth. ----
+const GLINK = 'lm.glink';
+
+/** Goes to Google to add it to this account. Comes back only when it did not start: 'off' = switched off in Supabase. */
+export async function linkGoogle(): Promise<'off' | 'net' | 'fail'> {
+  const t = await accessToken(), me = authMe();
+  if (!t || !me) return 'fail';
+  try {
+    const back = location.origin + '/app/';
+    const r = await fetchT(`${SB}/auth/v1/user/identities/authorize?provider=google&prompt=select_account&skip_http_redirect=true&redirect_to=${encodeURIComponent(back)}`, { headers: { apikey: KEY, Authorization: `Bearer ${t}` } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !/^https:\/\//.test(j?.url || '')) return /manual.?linking/i.test(`${j?.error_code || ''} ${j?.msg || ''}`) ? 'off' : 'fail';
+    localStorage.setItem(GLINK, JSON.stringify({ u: me.id, at: Date.now() }));
+    location.href = j.url;
+    return await new Promise<never>(() => {}); // the page is leaving
+  } catch { return 'net'; }
+}
+
+/** How the trip to Google ended, set once at start-up: 'busy' = that Google already has an account of its own here. */
+export let linkEnd: '' | 'ok' | 'busy' | 'fail' = '';
+export const linkEndSeen = () => { linkEnd = ''; };
+
+/** Takes Google off this account (the server allows it only while another way in stays). */
+export async function unlinkGoogle(id: string): Promise<boolean> {
+  const t = await accessToken();
+  if (!t) return false;
+  try { return (await fetchT(`${SB}/auth/v1/user/identities/${id}`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${t}` } })).ok; } catch { return false; }
 }
 
 /** First return from Google: newsletter tick + moment (mail.sql) and the sign-up list, like the code path does. */
@@ -85,6 +115,13 @@ export let authError = '';
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('error_description')) authError = h.get('error_description') || '';
   const at = h.get('access_token'), rt = h.get('refresh_token');
+  let link: { u: string; at: number } | null = null;
+  try { link = JSON.parse(localStorage.getItem(GLINK) || 'null'); if (at || authError) localStorage.removeItem(GLINK); } catch { /* */ }
+  if (link && Date.now() - link.at < 30 * 60_000 && load()?.user.id === link.u) {
+    if (authError) { linkEnd = /already.?(exists|linked)/i.test(`${h.get('error_code')} ${authError}`) ? 'busy' : 'fail'; authError = ''; history.replaceState(null, '', location.pathname); return; }
+    if (at) linkEnd = decodeJwt(at)?.sub === link.u ? 'ok' : 'fail';
+    if (linkEnd === 'fail') { history.replaceState(null, '', location.pathname); return; } // never into somebody else's account
+  }
   if (at && rt) {
     const s = fromTokens(at, rt, Number(h.get('expires_in')) || undefined);
     if (s) { save(s); rememberName(s); afterGoogle(s); }
@@ -187,13 +224,15 @@ async function post(path: string, body: unknown, bearer?: string) {
   return { ok: r.ok, status: r.status, body: j as any };
 }
 
-/** Sends the code. 'wait' = asked too often, 'email' = address refused, 'fail' = anything else. */
-export async function sendCode(email: string, name: string, lang: string, captcha: string): Promise<'ok' | 'wait' | 'email' | 'fail' | 'net'> {
+/** Sends the code. 'wait' = asked too often, 'email' = address refused, 'none' = no such account (only with `old`), 'fail' = anything else.
+ *  `old`: only into an account that exists already, a typo must not make one more. */
+export async function sendCode(email: string, name: string, lang: string, captcha: string, old = false): Promise<'ok' | 'wait' | 'email' | 'none' | 'fail' | 'net'> {
   try {
     const r = await post('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + '/app/'),
-      { email, create_user: true, data: { name, lang }, gotrue_meta_security: { captcha_token: captcha } });
+      { email, create_user: !old, ...(old ? {} : { data: { name, lang } }), gotrue_meta_security: { captcha_token: captcha } });
     if (r.ok) return 'ok';
     if (r.status === 429) return 'wait';
+    if (old && (r.body?.error_code === 'otp_disabled' || /signups not allowed/i.test(r.body?.msg || ''))) return 'none';
     if (r.status === 400 && /email/i.test(r.body?.msg || r.body?.error_description || '') && !/captcha/i.test(r.body?.msg || '')) return 'email';
     return 'fail';
   } catch { return 'net'; }
@@ -228,7 +267,8 @@ export async function mailConsentByEmail(email: string, why: string): Promise<vo
 
 // ---- Свой пароль (07.12.2026): Профиль → Аккаунт. A password is an extra way in; the code by email and Google keep working. ----
 
-export interface LoginInfo { google: boolean; pwAt: string | null; lastSignIn: number }
+/** gId: the Google that may be taken off here (another address than the account's own; the same address would join again by itself). */
+export interface LoginInfo { google: boolean; gMail: string; gId: string; pwAt: string | null; lastSignIn: number }
 
 /** How this account signs in: Google linked? Password set (date)? When was the last real sign-in (not a token refresh)? */
 export async function loginInfo(): Promise<LoginInfo | null> {
@@ -240,7 +280,9 @@ export async function loginInfo(): Promise<LoginInfo | null> {
     const u = await r.json();
     const ids: string[] = (u.identities || []).map((i: any) => i.provider);
     const provs: string[] = u.app_metadata?.providers || [];
-    return { google: ids.includes('google') || provs.includes('google'), pwAt: u.user_metadata?.lm_pw_at || null, lastSignIn: Date.parse(u.last_sign_in_at || '') || 0 };
+    const g = (u.identities || []).find((i: any) => i.provider === 'google'), gMail = String(g?.identity_data?.email || g?.email || '');
+    const other = ids.length > 1 && gMail.toLowerCase() !== String(u.email || '').toLowerCase();
+    return { gMail, gId: g && other ? String(g.identity_id || '') : '', google: ids.includes('google') || provs.includes('google'), pwAt: u.user_metadata?.lm_pw_at || null, lastSignIn: Date.parse(u.last_sign_in_at || '') || 0 };
   } catch { return null; }
 }
 

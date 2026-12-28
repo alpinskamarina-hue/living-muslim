@@ -24,7 +24,7 @@ async function start(br, label, o, url = '/app/') {
     const d = new Date().toISOString().slice(0, 10), at = Date.now() - 9 * 864e5;
     localStorage.setItem('lm.ask', JSON.stringify({ first: at })); localStorage.setItem('lm.ai.hint', '1');
     localStorage.setItem('lm.ai.tipd', JSON.stringify({ d, n: 3 })); localStorage.setItem('lm.nk.circle', '1');
-    localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })); localStorage.setItem('lm.onb', 'done');
+    localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })); localStorage.setItem('lm.onb', 'done'); localStorage.setItem('lm.rw.met', '1');
     if (x.uid) localStorage.setItem(x.key, JSON.stringify({ uid: x.uid, token: `t${x.name}`, name: x.name, circles: [] }));
   }, { ...o, key: KEY });
   await pg.goto(`${BASE}/app/`); await pg.locator('nav.nav').waitFor();
