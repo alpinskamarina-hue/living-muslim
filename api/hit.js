@@ -1,9 +1,11 @@
 // Anonymous visit counter. The browser sends a random id, the page and where it came from;
-// country and city come from Vercel's edge headers. No IP address is stored anywhere.
+// country and city come from Vercel's edge headers. The IP address is only compared with the list of data centres
+// (api/_dcnet.js) and is not stored anywhere.
 import { halalImage, halalPage } from './_halal.js';
 import { posterPrint, svcImage, svcManifest, svcPage, metalPrices, bingSitemap } from './_svc.js';
 import { newsPage } from './_news.js';
 import { tzCountry } from './_tz.js';
+import { isServerNet } from './_dcnet.js';
 import { blogReviewLive, rashidBlogTasks } from './_rashid_tasks.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -92,14 +94,16 @@ export default async function handler(req, res) {
   const host = str(req.headers['x-forwarded-host'] || req.headers.host, 80).toLowerCase();
   // Real visitors go to `visits`; the rest is kept apart with the reason (supabase/visits-clean.sql).
   const why = !PROD.test(host) ? 'test' : b.wd ? 'robot' : b.me ? 'me' : DC.has(city.toLowerCase()) ? 'dc'
-    : !b.act && req.headers['x-vercel-ip-country'] === 'US' && FB.has(city.toLowerCase()) && /(^|\.)facebook\.com$/.test(str(b.ref, 80)) ? 'fb' : '';
+    : !b.act && req.headers['x-vercel-ip-country'] === 'US' && FB.has(city.toLowerCase()) && /(^|\.)facebook\.com$/.test(str(b.ref, 80)) ? 'fb'
+    : isServerNet(req.headers['x-real-ip'] || req.headers['x-forwarded-for']) ? 'net' : '';
   const args = {
     p_vid: str(b.vid, 40), p_page: str(b.page, 20), p_ref: str(b.ref, 80), p_utm: str(b.utm, 60),
     p_country: str(req.headers['x-vercel-ip-country'], 2), p_city: city.slice(0, 60),
     p_device: str(b.device, 10), p_lang: str(b.lang, 5),
   };
-  // «Сейчас в приложении» (supabase/online.sql): this page is on screen now. Only people, so nothing with a reason.
-  const online = () => (b.on && !why ? rpc('lm_online_ping', { p: { vid: args.p_vid, app: !!b.app, sec: str(b.sec, 48), country: args.p_country } }) : null);
+  // «Сейчас в приложении» (supabase/online.sql): this page is on screen now. Only people, so nothing with a reason;
+  // from a server network the database lets in only a browser it already knows as a person.
+  const online = () => (b.on && (!why || why === 'net') ? rpc('lm_online_ping', { p: { vid: args.p_vid, app: !!b.app, sec: str(b.sec, 48), country: args.p_country } }) : null);
   const rpc = (fn, body) => fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   try {
     if (b.now) { await online(); return res.status(204).end(); }
