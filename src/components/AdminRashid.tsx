@@ -1,5 +1,5 @@
 import { AskBlock } from './TaskAsk';
-import { ownDone, tkAsking, tkFromFace } from '../teamTasks';
+import { tkAsking, tkFromFace } from '../teamTasks';
 import { humOf } from '../plainRules.js';
 import { agentOf, type AgentId } from '../hq';
 import { rashidAccept } from '../rashidAccept';
@@ -96,15 +96,10 @@ export function rashidCards(s: RashidState | null, reload: () => void): RsCard[]
   if (!s?.cfg?.hired) return out;
   if (rsTasksNew(s).length) out.push({ key: 'rs-tasks', tag: ['задачи команде', 'look'], rank: 5, node: <><p className="tiny">{s.weeks[0]?.v?.head}</p><RashidTasks s={s} reload={reload} only="new" /></> });
   const set = async (id: string, p: Partial<RsTask>) => { try { await rsTasksPatch({ [id]: p }); } catch { alert('Не сохранилось.'); } reload(); };
-  // Tasks for the owner himself: «Сделал / Позже / Не нужно».
+  // Tasks for the owner himself: the buttons are on the question (NeedYou.tsx), here the text of the assistant.
   for (const x of rsTasksFor(s, 'owner')) out.push({ key: `rs-o-${x.id}`, agent: cardOf(tkFromFace(x.from) ?? 'khadija'), tag: ['просит тебя', 'look'], rank: 6, node: (
     <div className="rsd-task">
       <PlainBody x={x} by={agentOf(cardOf(tkFromFace(x.from) ?? 'khadija')).name} />
-      <div className="kt-acts">
-        <button type="button" className="p" onClick={() => void rsTasksPatch(ownDone(x)).catch(() => alert('Не сохранилось.')).then(reload)}>Сделал</button>
-        <button type="button" onClick={() => set(x.id, { later: new Date(Date.now() + 86400000).toISOString() })}>Позже</button>
-        <button type="button" onClick={() => set(x.id, { st: 'no', by: 'ты: не нужно' })}>Не нужно</button>
-      </div>
     </div>) });
   // New rules for Хабар and Башир: they work only after «Принять». Only his own tasks: advice of one assistant to another
   // Хадиджа takes into account once by herself (26.12.2026), «Сделать правилом» is in «Хадиджа решила сама».
