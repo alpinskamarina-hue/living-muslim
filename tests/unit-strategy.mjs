@@ -25,7 +25,7 @@ ok(S.stState(it('2.6'), { tk: 'a1', to: 'katiba' }, [task({ st: 'done' })], T) =
 ok(S.stState(it('2.6'), { tk: 'a1', to: 'katiba' }, [task({ st: 'no' })], T) === 'next', 'refused: ahead again');
 ok(S.stState(it('2.6'), { tk: 'a1', to: 'katiba' }, [], T) === 'next', 'the team forgot the task after 30 days: not «in work» for ever');
 ok(S.stState(it('2.1'), {}, [], T) === 'me' && S.stState(it('2.1'), { me: T }, [], T) === 'next', 'his part is asked, then not');
-ok(S.stState(it('3.3'), {}, [], T) === 'next' && S.stState(it('3.3'), {}, [], '2027-02-01') === 'me', 'asked a month ahead, not in December about February');
+ok(S.stState(it('3.5'), {}, [], T) === 'next' && S.stState(it('3.5'), {}, [], '2027-02-01') === 'me', 'asked a month ahead, not in December about February');
 ok(S.stState(it('4.1'), {}, [], T) === 'done' && S.stState(it('4.1'), { done: null }, [], T) === 'next', 'done in the plan can be taken back');
 ok(S.stStage('2027-01-10').n === 1 && S.stStage('2027-01-11').n === 2 && S.stStage('2028-01-01').n === 5, 'stages');
 ok(S.stTeam(it('1.2'))[0] === 'hakim' && S.stTeam(it('2.6'))[0] === 'katiba' && S.stTeam(it('5.1')).length === 6, 'whom to give');
@@ -47,6 +47,14 @@ ok(parts('2.6', {}, 'bashir').length === 1 && S.stGoes(it('2.6')) === 'Кати�
   ok(S.stState(it('2.6'), m, all.map((y) => ({ ...y, st: 'no' })), T) === 'next', 'stopped');
 }
 
+{
+  // his turn comes after the others (28.12: «Мне что, нужно нажать «Сделал», чтобы работа была сделана?»)
+  const m = { tk: 'a1', tks: ['a1'] }, t = (st) => [task({ st, code: true, to: 'hakim' })];
+  ok(S.stState(it('1.7'), {}, [], T) === 'next' && S.stState(it('1.7'), m, t('took'), T) === 'work', 'Claude prepares: nothing is asked of him');
+  ok(S.stState(it('1.7'), m, t('done'), T) === 'me' && S.stState(it('1.7'), { ...m, me: T }, t('done'), T) === 'check', 'prepared: his turn, then «Проверь»');
+  ok(S.stBefore(it('1.7'), {}).join() === '1.2,1.3,1.4,1.5' && !S.stBefore(it('5.2'), { 'i:5.1': { done: T } }).length, 'what must be ready first');
+  ok(S.ST_ALL.every((x) => !x.me || x.me.ok) && S.ST_ALL.every((x) => (x.after ?? []).every((id) => it(id))), 'every button says what it means');
+}
 const q = (named, cited, o = {}) => ({ q: 'q', ru: true, at: T, by: { claude: { named, cited, brands: ['Athan'], hosts: ['rustore.ru'] } }, ...o });
 const geo = (len, at = '2026-12-27T10:00:00Z') => ({ k: 'g', at, v: { at, total: len, named: 2, by_engine: {}, brands: [], res: Array.from({ length: len }, (_, i) => q(i < 2, i === 0)) } });
 const num = (s, d = {}, day = T) => Object.fromEntries(S.stNums(s, d, day).map((x) => [x.k, x]));
