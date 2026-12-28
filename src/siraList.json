@@ -14,6 +14,21 @@
   "voice": "20-dda7257a2d.bin",
   "extra": "20-0de5646a23.bin"
  },
+ "21": {
+  "page": "21-e537f1a9c0.bin",
+  "voice": "21-cebbbaa332.bin",
+  "extra": "21-a4ed8866b3.bin"
+ },
+ "22": {
+  "page": "22-242ad08935.bin",
+  "voice": "22-67db39e100.bin",
+  "extra": "22-daac5573fd.bin"
+ },
+ "23": {
+  "page": "23-f4601231da.bin",
+  "voice": "23-b8dcbd11b3.bin",
+  "extra": "23-9142bc619f.bin"
+ },
  "tex": {
   "big.jpg": "big-f7b474ca86.jpg",
   "big_h.png": "big_h-27cc7fad7c.png",
