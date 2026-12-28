@@ -78,6 +78,8 @@
     { "source": "/hq", "destination": "/app/index.html" },
     { "source": "/hq/:path*", "destination": "/app/index.html" },
     { "source": "/mcp", "destination": "/api/hit?mcp=1" },
+    { "source": "/ai", "destination": "/ai.html" },
+    { "source": "/en/ai", "destination": "/en/ai.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/rules", "destination": "/rules.html" },

@@ -156,6 +156,11 @@ const LANG_LANDINGS = {
     ru: { title: 'Тренировки дома по 12 минут: таймер с голосом, «как правильно», серия недели · Living Muslim', desc: 'Сила для поклонения, семьи и работы: тренировки дома без инвентаря по 12 минут, таймер говорит голосом, живое фото «как правильно», цель недели и серия, мягкие тренировки для сестёр, сон, вода и посты сунны. Бесплатно.', og: 'Тренировки дома по 12 минут · Living Muslim' },
     en: { title: 'Home workouts in 12 minutes: a voice timer, “how to do it”, a weekly streak · Living Muslim', desc: 'Strength for worship, family and work: home workouts with no equipment in 12 minutes, a timer that speaks, live photos of how to do it, a weekly goal and streak, gentle workouts for sisters, sleep, water and sunnah fasts. Free.', og: 'Home workouts in 12 minutes · Living Muslim' },
   },
+  ai: {
+    langs: ['ru', 'en'], noGuest: true, icon: ['ChatGPT и Claude', 'ChatGPT & Claude'], svcName: ['Living Muslim в ChatGPT и Claude', 'Living Muslim in ChatGPT and Claude'],
+    ru: { title: 'Living Muslim в ChatGPT и Claude: время намаза, кибла, азкары, закят', desc: 'Как добавить Living Muslim в ChatGPT и Claude: один адрес, без регистрации. Время намаза в 1 259 городах, кибла, Рамадан 2027, азкары и закят со ссылкой для проверки.', og: 'Living Muslim в ChatGPT и Claude' },
+    en: { title: 'Living Muslim in ChatGPT and Claude: prayer times, qibla, adhkar, zakat', desc: 'How to add Living Muslim to ChatGPT and Claude: one address, no sign-up. Prayer times in 1,259 cities, qibla, Ramadan 2027, adhkar and zakat, with a link to check.', og: 'Living Muslim in ChatGPT and Claude' },
+  },
   english: {
     langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
     ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. Сейчас бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
@@ -198,6 +203,8 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     let tail = land.slice(land.indexOf('<footer>'));
     tail = rep(tail, 'data-page="landing"', `data-page="${svc}"`);
     tail = rep(tail, `<script src="/guest-ai.js" data-page="${svc}" defer></script>`, `<script src="/guest-ai.js" data-page="service" data-svc="${svc}" data-name="${cfg.svcName[l === 'en' ? 1 : 0]}" defer></script>`);
+    // A page of steps (/ai): the helpers' greeting would cover them.
+    if (cfg.noGuest) tail = tail.replace(/<script src="\/guest-ai\.js"[^>]*><\/script>\n?/, '');
     tail = rep(tail, 'var EN_PATH = /^\\/en\\/?$/.test(location.pathname);', both ? `var EN_PATH = /^\\/en\\/${svc}\\/?$/.test(location.pathname);` : 'var EN_PATH = false;');
     tail = rep(tail, "var want = l === 'en' ? '/en/' : '/';", both ? `var want = l === 'en' ? '/en/${svc}' : '/${svc}';` : `var want = '/${svc}';`);
     tail = rep(tail, "if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {", `if (/^\\/(en\\/)?${svc}\\/?$/.test(location.pathname) && location.pathname !== want) {`);
