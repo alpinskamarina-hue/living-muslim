@@ -17,6 +17,22 @@ export function useNear<T extends Element>(): [React.RefObject<T>, boolean] {
   return [ref, near];
 }
 
+/** Calls saw once, when more than half of the element (or of the screen) stood in sight for a second. */
+export function useSaw(ref: React.RefObject<Element>, on: boolean, saw: () => void) {
+  const f = useRef(saw); f.current = saw;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !on || !hasIO) return;
+    let t = 0;
+    const io = new IntersectionObserver(([e]) => {
+      clearTimeout(t);
+      if (e.isIntersecting && (e.intersectionRatio >= 0.5 || e.intersectionRect.height >= innerHeight / 2)) t = window.setTimeout(() => { f.current(); io.disconnect(); }, 1000);
+    }, { threshold: [0, 0.25, 0.5, 0.75] });
+    io.observe(el);
+    return () => { clearTimeout(t); io.disconnect(); };
+  }, [ref, on]);
+}
+
 const STEP = 10;
 /** The first ten rows, then ten more each time the end of the list gets close. Give it a new key to start over. */
 export function Rows({ rows }: { rows: { key: string; node: ReactNode }[] }) {

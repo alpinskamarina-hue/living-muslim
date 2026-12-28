@@ -17,7 +17,7 @@ import { RxRow, rxAbout } from './Reactions';
 import { plural } from '../dates';
 import { fromLabel } from '../translate';
 import { ART_MAX, ART_MIN, ccName, postSeenBy, upostArticle, usePostTr } from '../world';
-import { useNear } from '../near';
+import { useNear, useSaw } from '../near';
 import { shrinkPhoto } from '../posts';
 import { upostAdd, upostHandOver, upostPhoto, upostReact, upostReport, upostSet, type UPost } from '../userPosts';
 
@@ -204,17 +204,7 @@ export function UPostCard({ p, onChange, onGone, onReply, talk }: { p: UPost; on
   const [ref, near] = useNear<HTMLElement>();
   const world = p.aud === 'all' && p.status === 'ok';
   // seen = more than half of it (or of the screen) stood in sight for a second
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !world || p.mine || typeof IntersectionObserver === 'undefined') return;
-    let t = 0;
-    const io = new IntersectionObserver(([e]) => {
-      clearTimeout(t);
-      if (e.isIntersecting && (e.intersectionRatio >= 0.5 || e.intersectionRect.height >= innerHeight / 2)) t = window.setTimeout(() => { postSeenBy(p.id); io.disconnect(); }, 1000);
-    }, { threshold: [0, 0.25, 0.5, 0.75] });
-    io.observe(el);
-    return () => { clearTimeout(t); io.disconnect(); };
-  }, [p.id, p.mine, world, ref]);
+  useSaw(ref, world && !p.mine, () => postSeenBy(p.id));
   const whole = Boolean(talk) || !p.art;
   const tr = usePostTr(p, near, !whole);
   const src = p.aud === 'all' ? ccName(p.cc) : p.in.length ? _tj("из круга «{0}»", p.in[0].title) : _t("мои круги");

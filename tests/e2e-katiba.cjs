@@ -90,6 +90,7 @@ const pickGender = async (pg, t) => { const b = pg.locator('.oc-gender button', 
 
     // 2. A brother with his own circle: the main circle pinned first
     const A = await L.phone(br, 'A');
+    await A.addInitScript(() => { const u = navigator.userAgent.replace('Headless', ''); Object.defineProperty(navigator, 'webdriver', { get: () => false }); Object.defineProperty(navigator, 'userAgent', { get: () => u }); }); // «видели» counts people only
     await signup(A, 'Абдулла', 'a-kat@test.lm');
     await nav(A, 'Круг');
     await pickGender(A, 'Я брат');
