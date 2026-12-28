@@ -48,6 +48,8 @@ export function rsFrom(from?: string) {
   if (f === 'mine') return 'ты, из «Моих задач»';
   if (f === 'strategy') return 'ты, из «Стратегии»';
   if (f === FB_FROM) return 'ты, из «Обращений»';
+  if (f === 'kh:asst') return 'Хадиджа, ответы Юсуфа и Марьям';
+  if (f === 'kh:week') return 'ты, из итога недели Юсуфа и Марьям';
   if (f === 'stale') return 'ты, из «Старых заготовок»';
   return 'Рашид';
 }
@@ -192,14 +194,14 @@ export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: 
  * already given to him (the next hourly review takes it); `then: 'claude'` = the answer goes on to Claude (api/_task_run.js).
  * The same task is opened again, not doubled. */
 export interface RsPart { to: RsTo; t: string; why: string; code?: boolean; then?: 'claude' }
-export async function rsTasksStart(xs: RsPart[], from: string): Promise<RsTask[]> {
+export async function rsTasksStart(xs: RsPart[], from: string, by = 'ты нажал «Начать» в «Стратегии»'): Promise<RsTask[]> {
   const s = await rashidLoad(1);
   if (!s) throw new Error('no access');
   const list = s.tasks?.list || [];
   const now = new Date().toISOString();
   const add: RsTask[] = [], patch: Record<string, Record<string, unknown>> = {}, out: RsTask[] = [];
   xs.forEach((x, i) => {
-    const p = { to: x.to, t: x.t, why: x.why, from, st: (x.code ? 'took' : 'ok') as RsTaskSt, sent: now, ...(x.code ? { code: true, took: now, by: 'ты нажал «Начать» в «Стратегии»' } : {}), ...(x.then ? { then: x.then } : {}) };
+    const p = { to: x.to, t: x.t, why: x.why, from, st: (x.code ? 'took' : 'ok') as RsTaskSt, sent: now, ...(x.code ? { code: true, took: now, by } : {}), ...(x.then ? { then: x.then } : {}) };
     const old = list.find((y) => y.t === x.t && y.to === x.to);
     if (old && (old.st === 'ok' || old.st === 'took')) { out.push(old); return; }
     if (!old) { const y: RsTask = { id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}${i}`, at: now, ...p }; add.push(y); out.push(y); return; }

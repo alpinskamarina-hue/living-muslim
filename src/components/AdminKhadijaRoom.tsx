@@ -2,6 +2,7 @@
 // The cards for «Решить» and the shared parts stay in ./AdminKhadija.tsx.
 import { hqLoad, hqPeek } from '../hqCache';
 import { TeamUse } from './TeamUse';
+import { AsstReport } from './AsstReport';
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
@@ -26,8 +27,12 @@ const RULES: { k: KhRuleKey; who: string; sec: string; t: string; s?: string }[]
   { k: 'founder', who: 'khazin', sec: 'Инвесторы и основатели', t: 'Взнос в «Круг основателей»', s: 'сразу' },
   { k: 'tg_copy', who: 'khadija', sec: 'Инвесторы и основатели', t: 'Копия в Telegram', s: 'как раньше, если хочешь' },
   { k: 'answer', who: 'hakim', sec: 'Задачи', t: 'Помощник ответил на твою задачу', s: 'ответ виден у задачи; ночью молчит' },
+  { k: 'asst', who: 'fb', sec: 'Юсуф и Марьям', t: 'Не отвечают людям или дали опасный ответ', s: '3 ответа подряд не дошли; придуман хадис, дана фетва или названа цена' },
   { k: 'repeat', who: 'khadija', sec: 'Напоминание', t: 'Не открыл срочное 30 минут: напомнить ещё раз', s: 'один раз' },
 ];
+
+/** Her line about the assistants in the morning digest (api/_asst.js morningLines). */
+const AR = 'Юсуф и Марьям:';
 
 function Toggle({ on, set, label, sub, face }: { on: boolean; set: (v: boolean) => void; label: string; sub?: string; face?: string }) {
   return (
@@ -45,7 +50,7 @@ export function AdminKhadija({ onChange }: { onChange?: () => void }) {
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [view, setView] = useState<'dig' | 'set' | 'urg' | 'ask' | 'use'>('dig');
+  const [view, setView] = useState<'dig' | 'asst' | 'set' | 'urg' | 'ask' | 'use'>(() => (new URLSearchParams(location.search).get('tab') === 'asst' ? 'asst' : 'dig'));
   const load = (force = true) => hqLoad('kh', khLoad, force).then((x) => { setKh(x); setErr(x ? '' : 'Только для владельца.'); }).catch(() => setErr('Не загрузилось. Может, ещё не запущен khadija.sql.'));
   useEffect(() => { void load(false); }, []);
   if (err) return <p className="tiny hk-warn">{err}</p>;
@@ -68,11 +73,13 @@ export function AdminKhadija({ onChange }: { onChange?: () => void }) {
     <div className="kh-room">
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'dig'} onClick={() => setView('dig')}>Сводки</button>
+        <button type="button" aria-pressed={view === 'asst'} onClick={() => setView('asst')}>Юсуф и Марьям</button>
         <button type="button" aria-pressed={view === 'set'} onClick={() => setView('set')}>Время</button>
         <button type="button" aria-pressed={view === 'urg'} onClick={() => setView('urg')}>Срочное сразу</button>
         <button type="button" aria-pressed={view === 'use'} onClick={() => setView('use')}>Польза</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
       </div>
+      {view === 'asst' && <AsstReport />}
       {view === 'use' && <TeamUse />}
       {view === 'ask' && <AgentAsk agent="khadija" />}
       {view === 'dig' && (
@@ -81,7 +88,8 @@ export function AdminKhadija({ onChange }: { onChange?: () => void }) {
           {kh.digests.map((d) => (
             <div key={d.id} className="kh-dig">
               <b>{d.slot === 'am' ? 'Утро' : 'Вечер'} · {new Date(d.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}, {hmAms(d.at)}</b>
-              {d.text.split('\n').map((l, i) => <p key={i}>{l}</p>)}
+              {d.text.split('\n').map((l, i) => (l.startsWith(AR) ? <p key={i}><b>{AR}</b>{l.slice(AR.length)}</p> : <p key={i}>{l}</p>))}
+              {d.text.includes(`\n${AR}`) && <button type="button" className="ghost-btn" onClick={() => setView('asst')}>Открыть отчёт</button>}
               <small>{d.pushed ? 'пуш отправлен' : 'без пуша: ждать было нечего'}</small>
             </div>
           ))}

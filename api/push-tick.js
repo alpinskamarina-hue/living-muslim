@@ -26,6 +26,7 @@ import { rashidCron } from './_rashid.js';
 import { muhtasibCron, nkWatch } from './_muhtasib.js';
 import { mediaClean, upostAuto, socAuto } from './_upostAuto.js';
 import { khadijaCron } from './_khadija.js';
+import { asstCron } from './_asst.js';
 import { ideasCron } from './_desk.js';
 import { pauseCron, pausedNow, pauseText } from './_pause.js';
 import { linksCron } from './_links.js';
@@ -762,6 +763,8 @@ export default async function handler(req, res) {
   // ----- волна 3: то, что читает сделанное помощниками, по очереди -----
   // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
   const khadija = await part('khadija', 'khadija', () => khadijaCron(secret));
+  // Хадиджа следит за Юсуфом и Марьям (28.12): do they answer, the questions given to Claude, asked again after the release (api/_asst.js).
+  const asst = await part('asst', 'khadija', () => asstCron(secret, ai, { minute: new Date(now).getUTCMinutes() }));
   // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
   const rashid = await part('rashid', 'rashid', () => rashidCron(secret, ai('rashid'), req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN));
   // «Связи» (08.12): the assistants' tasks to each other are answered every 15 minutes without the owner (api/_links.js).
@@ -779,5 +782,5 @@ export default async function handler(req, res) {
 
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
-  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, nkgrow, links, prs, fblive, ship, runs });
+  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, asst, nkgrow, links, prs, fblive, ship, runs });
 }

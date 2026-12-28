@@ -10,6 +10,7 @@ import { linkUse } from './_link_use.js';
 import { teamUse } from './_team_use.js';
 import { deskDay, deskLines } from './_desk.js';
 import { svcRpc, svcUse } from './_svc_owner.js';
+import { asstMorning } from './_asst.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -27,14 +28,14 @@ export const KH_DEFAULT = {
   // «Срочное сразу»: each switch of the mockup's screen 4.
   // investor / founder (09.12.2026, схема команды шаг 3): a request from /investors and a payment to «Круг основателей»;
   // tg_copy: the old Telegram message of those as well (as before 09.12), on by default.
-  rules: { break: true, crowd: true, money_bad: true, money_big: true, spend: true, security: true, mail_vip: true, safety: true, answer: true, investor: true, founder: true, tg_copy: true, repeat: false },
+  rules: { break: true, crowd: true, money_bad: true, money_big: true, spend: true, security: true, mail_vip: true, safety: true, answer: true, investor: true, founder: true, tg_copy: true, asst: true, repeat: false },
 };
 export const khCfg = (S) => { const c = { ...KH_DEFAULT, ...((S && S.kh) || {}) }; c.rules = { ...KH_DEFAULT.rules, ...(((S && S.kh) || {}).rules || {}) }; return c; };
 
-export const AGENT_NAME = { site: 'сайта', hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', safir: 'Сафира', kutubi: 'Кутуби', muallim: 'Муаллима', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы' };
-export const AGENT_NOM = { site: 'сайт', hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба' };
+export const AGENT_NAME = { site: 'сайта', hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', safir: 'Сафира', kutubi: 'Кутуби', muallim: 'Муаллима', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы', asst: 'Юсуфа и Марьям' };
+export const AGENT_NOM = { site: 'сайт', hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба', asst: 'Юсуф и Марьям' };
 // answer (08.12): an assistant answered the owner's task (api/_task_run.js).
-const URGENT = new Set(['break', 'security', 'crowd', 'money_bad', 'money_big', 'spend', 'mail_vip', 'safety', 'answer', 'investor', 'founder']);
+const URGENT = new Set(['break', 'security', 'crowd', 'money_bad', 'money_big', 'spend', 'mail_vip', 'safety', 'answer', 'investor', 'founder', 'asst']);
 
 function amsterdam(at = new Date()) {
   const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' });
@@ -291,6 +292,12 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   if (ship) g.text += `\n${shipLine(ship).trim()}`;
   if ((cfg.one ?? 1) !== 0) g.push = onePush(slot, d.wait, g.urgent, { ...checkedToday(tasks, a.day), links: lw, ship, drop: self.drop });
   else if (ship) g.push = `${g.push || ''}${shipLine(ship)}`.trim();
+  // «Юсуф и Марьям» (28.12.2026, api/_asst.js): one line about yesterday in the first digest of the day; no push of its own.
+  const first = slot === (mins(cfg.am) === null || (cfg.fri && a.dow === 'Fri') ? 'pm' : 'am');
+  if (first) {
+    const asst = await asstMorning(secret, { monday: a.dow === 'Mon', tasks }).catch(() => []);
+    if (asst.length) g.text += `\n${asst.join('\n')}`;
+  }
   // The people of the team (26.12.2026): what each did today and the questions that wait for him.
   const ppl = deskLines(slot, await deskDay(secret).catch(() => []));
   if (ppl.length) { g.text += `\n${ppl.join('\n')}`; g.push = `${g.push || ''} ${ppl.join(' ')}`.trim(); }

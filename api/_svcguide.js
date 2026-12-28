@@ -246,4 +246,7 @@ export function svcGuide(key) {
   return g;
 }
 
+/** All guides at once: for the checker of the assistants' answers (api/_asst.js). */
+export const allGuides = () => Object.entries(G).map(([k, g]) => `[${k}]\n${g}`).join('\n\n');
+
 export const SVC_RULE = `How to use the service guide: it describes the screen the person is on. Answer «how do I…» about it exactly, naming the buttons as written there and the order of taps. If they ask about something the guide does not cover, say honestly that you are not sure that screen has it rather than inventing a button. If the question is about something else entirely, just answer it.`;
