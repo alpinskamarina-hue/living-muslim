@@ -6,7 +6,8 @@ import type { AppState } from './types';
 import { accessToken, authMe } from './auth';
 import { isCounted } from './store';
 import { isStandalone } from './push';
-import { mergeStates, record, same, type Clock } from './sync';
+import { clockForCloud, forCloud, mergeStates, record, same, type Clock } from './sync';
+import { mergeExtra, scanExtra, type Extra, type Marks } from './syncExtra';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -54,7 +55,7 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
 export async function cloudSave(s: AppState): Promise<boolean> {
   if (!cloudOn()) return false;
   try {
-    const t = await call<string>('lm_backup_put', { p_data: s, p_stats: statsOf(s) });
+    const t = await call<string>('lm_backup_put', { p_data: forCloud(s), p_stats: statsOf(s) });
     put(AT, JSON.stringify({ u: authMe()?.id, t: t ? Date.parse(t) || Date.now() : Date.now() }));
     window.dispatchEvent(new Event('lm-cloud'));
     return true;
@@ -101,7 +102,7 @@ export const safeAskSeen = (later: boolean) => put(ASK, JSON.stringify({ at: Dat
 // shows the result and sends it back if the cloud lacks something. Old app versions that still overwrite the row
 // without a clock lose nothing for good: every device keeps its copy and its clock and sends it again next time.
 const META = 'lm.sync';
-interface Meta { u: string; at: string; c: Clock; rev: number; sent: number }
+interface Meta { u: string; at: string; c: Clock; rev: number; sent: number; /** src/syncExtra.ts: the keys besides AppState */ x?: Marks }
 let meta: Meta = (() => { try { const m = JSON.parse(get(META) || 'null'); if (m && typeof m.c === 'object') return { u: '', at: '', rev: 0, sent: 0, ...m }; } catch { /* */ } return { u: '', at: '', c: {}, rev: 0, sent: 0 }; })();
 let saveT: ReturnType<typeof setTimeout> | null = null;
 function saveMeta(now = false) {
@@ -123,12 +124,16 @@ let running: Promise<number> | null = null;
 export function syncNow(getLocal: () => AppState, apply: Apply): Promise<number> {
   if (!cloudOn()) return Promise.resolve(-1);
   if (running) return running;
-  running = run(getLocal, apply).catch(() => -1).finally(() => { running = null; });
+  running = run(getLocal, apply).catch(() => -1).finally(() => { running = null; tried = true; window.dispatchEvent(new Event('lm-synced')); });
   return running;
 }
 
-async function push(s: AppState, clock: Clock, rev: number) {
-  const t = await call<string>('lm_backup_put', { p_data: { ...s, __sync: { c: clock } }, p_stats: statsOf(s) });
+let tried = false;
+/** Signed in, but what the person has on their other devices has not come yet: too early to greet them as a newcomer. */
+export const syncAwaited = () => cloudOn() && !tried && !(meta.u === authMe()?.id && meta.at);
+
+async function push(s: AppState, clock: Clock, rev: number, x: Extra) {
+  const t = await call<string>('lm_backup_put', { p_data: { ...forCloud(s), __sync: { c: clockForCloud(clock, s), x } }, p_stats: statsOf(s) });
   meta.at = t ?? '';
   meta.sent = rev;
   saveMeta(true);
@@ -147,19 +152,25 @@ async function run(getLocal: () => AppState, apply: Apply): Promise<number> {
   if (!me) return -1;
   // Another account on this phone before: its data is not mixed into this one, this account's copy is shown.
   const other = Boolean(meta.u) && meta.u !== me;
-  if (meta.u !== me) { meta = { u: me, at: '', c: other ? {} : meta.c, rev: meta.rev + 1, sent: 0 }; saveMeta(true); }
+  if (meta.u !== me) { meta = { u: me, at: '', c: other ? {} : meta.c, rev: meta.rev + 1, sent: 0, x: other ? {} : meta.x }; saveMeta(true); }
+  const x = (meta.x ??= {});
+  if (scanExtra(x)) { meta.rev++; saveMeta(); }
   const peek = await call<Peek | null>('lm_backup_peek');
   const rev = meta.rev;
-  if (!peek) { await push(getLocal(), meta.c, rev); return 0; }
+  if (!peek) { await push(getLocal(), meta.c, rev, mergeExtra(x, undefined).x); return 0; }
   if (peek.updated_at === meta.at) {
-    if (meta.sent !== rev) await push(getLocal(), meta.c, rev);
+    if (meta.sent !== rev) await push(getLocal(), meta.c, rev, mergeExtra(x, undefined).x);
     return 0;
   }
-  const row = await call<{ data: AppState & { __sync?: { c?: Clock } } } | null>('lm_backup_get');
+  const row = await call<{ data: AppState & { __sync?: { c?: Clock; x?: Extra } } } | null>('lm_backup_get');
   const data = row?.data;
-  if (!data || !Array.isArray(data.habits)) { await push(getLocal(), meta.c, rev); return 0; }
+  if (!data || !Array.isArray(data.habits)) { await push(getLocal(), meta.c, rev, mergeExtra(x, undefined).x); return 0; }
   const rc: Clock = (data.__sync?.c && typeof data.__sync.c === 'object') ? data.__sync.c : {};
+  const rx = data.__sync?.x && typeof data.__sync.x === 'object' ? data.__sync.x : undefined;
   delete data.__sync;
+  // copies made before 28.12 held «Мой цикл» too: it is not taken from there, and the copy is written again without it
+  const clean = forCloud(data), dirty = !same(clean, data) || Object.keys(rc).some((k) => k.startsWith('sis'));
+  delete data.sis;
   const before = statsOf(getLocal()).marks;
   let out: AppState = getLocal();
   let clock: Clock = meta.c;
@@ -171,10 +182,13 @@ async function run(getLocal: () => AppState, apply: Apply): Promise<number> {
   };
   mergeInto(getLocal());
   if (!same(out, getLocal())) apply(mergeInto);
+  // anything changed here while the cloud was answering is noted first
+  if (scanExtra(x)) meta.rev++;
+  const ex = mergeExtra(x, rx, other);
   meta.c = clock;
   meta.at = peek.updated_at;
   saveMeta(true);
-  if (!same(out, data) || meta.rev !== rev) await push(out, clock, meta.rev);
+  if (dirty || ex.push || !same(forCloud(out), clean) || meta.rev !== rev) await push(out, clock, meta.rev, ex.x);
   else { meta.sent = rev; saveMeta(true); }
   return Math.max(0, statsOf(out).marks - before);
 }

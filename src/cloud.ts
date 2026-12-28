@@ -210,6 +210,19 @@ export function openCircleChat(ref: CircleRef) {
   switchCircle(ref.code);
 }
 
+/** What another device of mine changed in the list (src/circlesSync.ts): new circles, other names, circles I left there. */
+export function applyCircles(add: CircleRef[], named: CircleRef[], gone: string[]): boolean {
+  gone.forEach(forgetCopies);
+  const me = load();
+  if (!me) return false;
+  const was = JSON.stringify(me.circles ?? []), by = new Map(named.map((c) => [c.code, c]));
+  const circles = [...(me.circles ?? []).filter((c) => !gone.includes(c.code)).map((c) => { const n = by.get(c.code); return n ? { ...c, title: n.title, kind: n.kind ?? c.kind } : c; }),
+    ...add.map((c) => ({ ...c, title: c.title || _t("Круг") }))].map(fixTitle);
+  if (JSON.stringify(circles) === was) return false;
+  save({ ...me, circles, circle: circles.some((c) => c.code === me.circle) ? me.circle : circles[0]?.code });
+  return true;
+}
+
 /** Renames a circle for me (the name travels with new invite links). */
 export function renameCircle(code: string, title: string, kind?: CircleKind) {
   const me = load();

@@ -8,11 +8,14 @@ import { activeDays } from '../cweek';
 import { askEmail } from '../emailAsk';
 import { canPrompt, isStandalone, promptInstall } from '../push';
 import { cloudOn, isEmpty, noteChange, safeAskDue, safeAskSeen, signedIn, syncNow } from '../dataSafe';
+import { watchCircles } from '../circlesSync';
 import { InstallSheet } from './InstallBanner';
 import { plural } from '../dates';
 import { movePack, needsMove } from '../iosMove';
 
-const SAVE_AFTER = 8000;
+const SAVE_AFTER = 3000;
+/** How often an open app looks for changes from the person's other devices (a small question to the server). */
+const LOOK_EVERY = 20_000;
 
 export function DataGuard({ state, today, replace, hold }: { state: AppState; today: string; replace: Dispatch<SetStateAction<AppState>>; hold?: boolean }) {
   const [ask, setAsk] = useState(false);
@@ -34,7 +37,7 @@ export function DataGuard({ state, today, replace, hold }: { state: AppState; to
     void syncNow(() => last.current, (fn) => replace((cur) => { const n = fn(cur); if (n !== cur) merged.current = n; return n; }))
       .then((n) => { if (n > 0) setCame(n); });
   };
-  // On open, on sign-in, when the app comes back to the screen, every minute while it is open,
+  // On open, on sign-in, when the app comes back to the screen, every 20 s while it is open,
   // a few seconds after each change, and when it goes to the background.
   useEffect(() => {
     if (!isCloud) return;
@@ -45,9 +48,11 @@ export function DataGuard({ state, today, replace, hold }: { state: AppState; to
     window.addEventListener('lm-sync', go);
     window.addEventListener('focus', go);
     document.addEventListener('visibilitychange', vis);
-    const iv = setInterval(() => { if (document.visibilityState === 'visible') go(); }, 60_000);
+    const iv = setInterval(() => { if (document.visibilityState === 'visible') go(); }, LOOK_EVERY);
     return () => { window.removeEventListener('lm:auth', go); window.removeEventListener('lm-sync', go); window.removeEventListener('focus', go); document.removeEventListener('visibilitychange', vis); clearInterval(iv); };
   }, []);
+  // The list of circles is the same on all devices (28.12.2026).
+  useEffect(() => (isCloud ? watchCircles() : undefined), []);
   useEffect(() => {
     if (!isCloud || !cloudOn() || state === merged.current) return;
     const t = setTimeout(() => sync.current(), SAVE_AFTER);
@@ -94,7 +99,7 @@ export function DataGuard({ state, today, replace, hold }: { state: AppState; to
         <div className="grab" />
         <div className="ds-shield" aria-hidden="true"><ShieldIc /></div>
         <h3 className="ds-h">{(() => { const n = activeDays(state, today, 90).length; return _t("{0} {1} пути. МашаАллах!", n, plural(n, _t("день"), _t("дня"), _t("дней"))); })()}</h3>
-        <p className="ds-p">{_t("Твои привычки, намазы и заметки хранятся ")}<b>{_t("только на этом телефоне")}</b>{_t(". Не на нашем сервере. Никто, кроме тебя, их не видит. Выбери, как их сберечь:")}</p>
+        <p className="ds-p">{cloud ? <>{_t("Твои привычки, намазы и заметки хранятся на этом устройстве и в твоём аккаунте. Видишь их только ты.")}</> : <>{_t("Твои привычки, намазы и заметки хранятся ")}<b>{_t("только на этом телефоне")}</b>{_t(". Не на нашем сервере. Никто, кроме тебя, их не видит. Выбери, как их сберечь:")}</>}</p>
         <button type="button" className="ds-ch rec" onClick={home}>
           <span className="ds-ic" aria-hidden="true"><PhoneIc /></span>
           <span><b>{_t("На главный экран")} <em className="ds-tag">{_t("приватно")}</em></b><small>{_t("Без аккаунта и почты. Данные остаются у тебя, а телефон бережёт их надёжнее, чем вкладка браузера.")}</small></span>
