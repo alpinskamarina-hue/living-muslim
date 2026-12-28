@@ -34,6 +34,13 @@ export function Mentor({ state, update, today, times, back, onExit }: { state: A
   const setM = (f: (x: MentorState) => MentorState) => update((s) => (s.mentor ? { ...s, mentor: f(s.mentor) } : s));
   const push = (list: MMsg[]) => { setChat(list); saveChat(list); };
 
+  const busyRef = useRef(busy); busyRef.current = busy;
+  useEffect(() => { // the same conversation on another device of this person (src/syncExtra.ts)
+    const f = (e: Event) => { if (!busyRef.current && (e as CustomEvent<string[]>).detail.includes('lm.mentor.chat')) setChat(loadChat()); };
+    window.addEventListener('lm-extra', f);
+    return () => window.removeEventListener('lm-extra', f);
+  }, []);
+
   // The morning plan and the evening question that are due appear as its messages (made from the plan, no AI).
   useEffect(() => {
     if (!m?.on || m.paused) return;

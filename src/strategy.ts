@@ -1,9 +1,10 @@
 // «Стратегия» (28.12.2026, mockup /mnt/project-files/ai-strategy approved by Ильгиз «Утверждаю»): the plan that makes ChatGPT,
 // Claude and Gemini notice Living Muslim, as a section of the «Штаб». The plan itself (52 points, 6 directions, 5 stages, targets)
 // is here; his marks (done, moved date, note, given to whom) live in lm_strategy (supabase/strategy.sql), one row per point.
-// «Отдать помощнику» makes a normal team task (src/rashid.ts rsTasksAdd, from 'strategy'); the point follows it.
+// «Начать» (28.12, Ильгиз: «если я что-то выбрал, оно должно сразу превратиться в задание и уходить моим помощникам») makes a
+// normal team task for everybody in the point (stParts → src/rashid.ts rsTasksStart, from 'strategy'); the point follows them.
 import { accessToken } from './auth';
-import type { RashidState, RsTask, RsTo } from './rashid';
+import type { RashidState, RsPart, RsTask, RsTo } from './rashid';
 import { tkWhere } from './teamTasks';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -22,6 +23,8 @@ export interface StItem {
   me?: { t: string; min: number; due?: string };
   /** A ready text he can take or change. */
   draft?: string;
+  /** The material of the assistant must get onto the site: his answer goes on to Claude by itself. */
+  site?: true;
   /** Done before the section appeared. */
   done?: string;
 }
@@ -49,15 +52,15 @@ export const ST_DIRS: StDir[] = [
     { id: '1.8', t: 'Вторая версия: халяль по штрихкоду и мечети рядом', why: 'Добавляем то, чего нет у похожих инструментов.', ready: 'Обе функции отвечают внутри ChatGPT и Claude.', who: ['claude'], due: '2027-03-31', when: 'март', stage: 4 },
   ] },
   { n: 2, t: 'Содержание, которого нет у других', s: 'Содержание', why: 'Общую статью помощник напишет сам. Ему нужны личный опыт, свои цифры и точный ответ. По каждой теме одна сильная страница на двух языках, а не десять похожих.', items: [
-    { id: '2.1', t: 'Чек-лист первой умры с твоим опытом', why: 'У помощников нет явного лидера на этот вопрос, а личного опыта у них нет вообще.', ready: 'Страница с твоими словами вышла на двух языках.', who: ['katiba', 'ilgiz'], due: '2027-01-15', stage: 2, me: { t: 'Наговорить опыт первой умры', min: 10 } },
-    { id: '2.2', t: 'Азкары: как встроить в день', why: 'Свободная тема: списков азкаров много, а как не забывать их, почти никто не пишет.', ready: 'Страница об утренних и вечерних азкарах вышла на двух языках.', who: ['katiba'], due: '2027-01-22', stage: 2 },
-    { id: '2.3', t: 'Калькулятор закята: пример и нисаб с датой', why: 'Помощнику нужен проверяемый пример расчёта и дата, на которую взят нисаб.', ready: 'На странице закята есть пример и нисаб с датой.', who: ['katiba'], due: '2027-01-31', stage: 2 },
-    { id: '2.4', t: 'Проверка халяль по штрихкоду', why: 'Честно рассказать, что сканер видит и чего не видит.', ready: 'Страница вышла на двух языках.', who: ['katiba'], due: '2027-02-28', when: 'февраль', stage: 3 },
-    { id: '2.5', t: 'Трекер привычек для мусульманина', why: 'Чем он отличается от обычного трекера. Явного лидера у помощников нет.', ready: 'Страница вышла на двух языках.', who: ['katiba'], due: '2027-02-28', when: 'февраль', stage: 3 },
-    { id: '2.6', t: 'Усилить «Как читать намаз»', why: 'Google прочитал статью, но в поиск не взял. Нужен ответ в первых двух предложениях и твой личный опыт.', ready: 'Статья обновлена на сайте, и Рашид увидел её в поиске Google.', who: ['katiba', 'rashid'], due: '2027-01-10', stage: 1 },
-    { id: '2.7', t: 'Связать Рамадан 2027 с городами', why: 'Статья о Рамадане и страницы городов должны ссылаться друг на друга.', ready: 'Ссылки стоят в обе стороны.', who: ['rashid'], due: '2027-01-10', stage: 1 },
+    { id: '2.1', site: true, t: 'Чек-лист первой умры с твоим опытом', why: 'У помощников нет явного лидера на этот вопрос, а личного опыта у них нет вообще.', ready: 'Страница с твоими словами вышла на двух языках.', who: ['katiba', 'ilgiz'], due: '2027-01-15', stage: 2, me: { t: 'Наговорить опыт первой умры', min: 10 } },
+    { id: '2.2', site: true, t: 'Азкары: как встроить в день', why: 'Свободная тема: списков азкаров много, а как не забывать их, почти никто не пишет.', ready: 'Страница об утренних и вечерних азкарах вышла на двух языках.', who: ['katiba'], due: '2027-01-22', stage: 2 },
+    { id: '2.3', site: true, t: 'Калькулятор закята: пример и нисаб с датой', why: 'Помощнику нужен проверяемый пример расчёта и дата, на которую взят нисаб.', ready: 'На странице закята есть пример и нисаб с датой.', who: ['katiba'], due: '2027-01-31', stage: 2 },
+    { id: '2.4', site: true, t: 'Проверка халяль по штрихкоду', why: 'Честно рассказать, что сканер видит и чего не видит.', ready: 'Страница вышла на двух языках.', who: ['katiba'], due: '2027-02-28', when: 'февраль', stage: 3 },
+    { id: '2.5', site: true, t: 'Трекер привычек для мусульманина', why: 'Чем он отличается от обычного трекера. Явного лидера у помощников нет.', ready: 'Страница вышла на двух языках.', who: ['katiba'], due: '2027-02-28', when: 'февраль', stage: 3 },
+    { id: '2.6', site: true, t: 'Усилить «Как читать намаз»', why: 'Google прочитал статью, но в поиск не взял. Нужен ответ в первых двух предложениях и твой личный опыт.', ready: 'Статья обновлена на сайте, и Рашид увидел её в поиске Google.', who: ['katiba', 'rashid'], due: '2027-01-10', stage: 1 },
+    { id: '2.7', site: true, t: 'Связать Рамадан 2027 с городами', why: 'Статья о Рамадане и страницы городов должны ссылаться друг на друга.', ready: 'Ссылки стоят в обе стороны.', who: ['rashid'], due: '2027-01-10', stage: 1 },
     { id: '2.8', t: 'Новость о начале Рамадана 2027', why: 'Прямой ответ с датой в первом абзаце: такой абзац помощники и цитируют.', ready: 'Новость вышла на двух языках.', who: ['khabar'], due: '2027-01-25', stage: 2 },
-    { id: '2.9', t: 'Никах: ответы на 5 частых вопросов', why: 'Люди уже приходят из ChatGPT на Никах. Без споров о мазхабах.', ready: 'Пять ответов стоят на странице Никаха.', who: ['katiba', 'karina'], due: '2027-02-28', when: 'февраль', stage: 3 },
+    { id: '2.9', site: true, t: 'Никах: ответы на 5 частых вопросов', why: 'Люди уже приходят из ChatGPT на Никах. Без споров о мазхабах.', ready: 'Пять ответов стоят на странице Никаха.', who: ['katiba', 'karina'], due: '2027-02-28', when: 'февраль', stage: 3 },
     { id: '2.10', t: 'Длина поста по городам Европы', why: 'Одна таблица на Рамадан 2027 из наших расчётов. На свои данные ссылаются.', ready: 'Таблица на сайте.', who: ['claude'], due: '2027-01-20', stage: 2 },
     { id: '2.11', t: 'Какие привычки люди держат дольше всего', why: 'Только общие цифры без имён, когда наберётся достаточно людей.', ready: 'Отчёт с цифрами вышел на сайте.', who: ['claude'], due: '2027-05-31', when: 'май', stage: 5 },
     { id: '2.12', t: 'Одно требование ко всем статьям', why: 'Ответ в первых двух предложениях, «Мнение автора», источники и дата обновления.', ready: 'Правило записано у Катибы и у Рашида.', who: ['claude'], due: '2027-01-05', stage: 1 },
@@ -92,7 +95,7 @@ export const ST_DIRS: StDir[] = [
     { id: '5.2', t: 'Поставить описание во все соцсети', why: 'YouTube, Telegram, Instagram, Facebook, Threads и Product Hunt.', ready: 'Описание одинаковое везде.', who: ['claude', 'safir'], due: '2027-01-12', stage: 2 },
     { id: '5.3', t: 'Связать страницу автора с профилями', why: 'Сейчас список твоих профилей на сайте пустой, и помощник не понимает, что это один человек.', ready: 'Ссылки стоят на странице автора.', who: ['claude', 'ilgiz'], due: '2027-01-10', stage: 1, me: { t: 'Прислать ссылки на свои профили', min: 3 } },
     { id: '5.4', t: 'Страница «О Living Muslim»', why: 'Кто делает, зачем, на каких языках, что бесплатно, как связаться.', ready: 'Страница на сайте на двух языках.', who: ['claude'], due: '2027-01-20', stage: 2 },
-    { id: '5.5', t: 'Честное сравнение с Muslim Pro, Athan и Umma', why: 'В чём они сильнее и в чём мы.', ready: 'Страница вышла, факты проверены.', who: ['katiba'], due: '2027-03-31', when: 'март', stage: 4 },
+    { id: '5.5', site: true, t: 'Честное сравнение с Muslim Pro, Athan и Umma', why: 'В чём они сильнее и в чём мы.', ready: 'Страница вышла, факты проверены.', who: ['katiba'], due: '2027-03-31', when: 'март', stage: 4 },
     { id: '5.6', t: 'Проверить биографию автора', why: 'Название МАИБ должно быть одинаковым и верным.', ready: 'Ты сказал, какое название верное.', who: ['ilgiz'], due: '2027-01-10', stage: 1, me: { t: 'Сказать, какое название МАИБ верное', min: 1 } },
   ] },
   { n: 6, t: 'Измерение', s: 'Измерение', why: 'Без ровной проверки мы не узнаем, что сработало. Сейчас на полный круг вопросов не хватает дневного бюджета Рашида.', items: [
@@ -111,7 +114,7 @@ export const stDir = (id: string) => ST_DIRS[Number(id.split('.')[0]) - 1];
 // ===== his marks =====
 
 /** What changed in one point. Absent = as in the plan. */
-export interface StMark { done?: string | null; off?: string; due?: string; to?: RsTo; tk?: string; gave?: string; note?: string; me?: string }
+export interface StMark { done?: string | null; off?: string; due?: string; to?: RsTo; tk?: string; /** «Начать»: the tasks of everybody in the point (tk is the first of them) */ tks?: string[]; gave?: string; note?: string; me?: string }
 /** The month's review: the task of Рашид and his answer (kept here: the team list forgets closed tasks after 30 days). */
 export interface StMonth { tk?: string; at: string; ans?: string; keep?: string[] }
 /** k: 'i:2.6' a point, 'm:2027-01' a month, 'n:links' a number he enters. */
@@ -156,7 +159,19 @@ const DAY = 86400000;
 export const stToday = (now = Date.now()) => new Date(now).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
 export const stDue = (x: StItem, m: StMark) => m.due ?? x.due;
 export const stDone = (x: StItem, m: StMark) => (m.done === null ? undefined : m.done ?? x.done);
-export const stTask = (m: StMark, team: RsTask[]) => (m.tk ? team.find((y) => y.id === m.tk) ?? null : null);
+export const stOpen = (y: RsTask) => y.st !== 'done' && y.st !== 'no';
+/** The tasks of a point: the ones «Начать» gave and what came out of them (passed on to Claude, the rest). Hints to neighbours are not the point's work. */
+export function stTasks(m: StMark, team: RsTask[]): RsTask[] {
+  const ids = new Set(m.tks ?? (m.tk ? [m.tk] : []));
+  if (!ids.size) return [];
+  const out = team.filter((y) => ids.has(y.id));
+  for (let more = true; more;) {
+    const next = team.filter((y) => y.parent && ids.has(y.parent) && !ids.has(y.id) && !y.from.endsWith(':note'));
+    next.forEach((y) => { ids.add(y.id); out.push(y); });
+    more = next.length > 0;
+  }
+  return out.filter((y) => y.st !== 'no');
+}
 /** What is asked of Ильгиз is shown a month ahead, not in December about March. */
 export function stAsks(x: StItem, m: StMark, today = stToday()): boolean {
   if (!x.me || m.me || m.off || stDone(x, m)) return false;
@@ -166,11 +181,11 @@ export function stAsks(x: StItem, m: StMark, today = stToday()): boolean {
 export function stState(x: StItem, m: StMark, team: RsTask[], today = stToday()): StSt {
   if (m.off) return 'off';
   if (stDone(x, m)) return 'done';
-  const y = stTask(m, team);
-  if (y?.st === 'done') return 'check'; // the assistant finished; whether the point is done, Ильгиз says
-  if (y && y.st !== 'no' && tkWhere(y).tone === 'me') return 'me';
+  const ys = stTasks(m, team);
+  if (ys.length && !ys.some(stOpen)) return 'check'; // everybody finished; whether the point is done, Ильгиз says
+  if (ys.some((y) => stOpen(y) && tkWhere(y).tone === 'me')) return 'me';
   if (stAsks(x, m, today)) return 'me';
-  if (y && y.st !== 'no') return 'work';
+  if (ys.length) return 'work';
   const due = stDue(x, m);
   return due && due < today ? 'late' : 'next';
 }
@@ -187,10 +202,24 @@ export function stTeam(x: StItem): RsTo[] {
   const own = x.who.map((w): RsTo | null => (w === 'claude' ? 'hakim' : w === 'ilgiz' || w === 'karina' ? null : w)).filter((w): w is RsTo => !!w);
   return [...new Set<RsTo>([...own, 'katiba', 'rashid', 'hakim', 'safir', 'khabar', 'bashir'])];
 }
-export const stTaskOf = (x: StItem, m: StMark) => ({
-  t: `Стратегия, пункт ${x.id}: ${x.t}`,
-  why: [x.why, `Готово, когда: ${x.ready}`, stWhen(x, m) && `Срок: ${stWhen(x, m)}.`, x.who[0] === 'claude' ? 'Это работа для Claude: если нужен код, передай ему.' : '', m.note && `Заметка Ильгиза: ${m.note}`].filter(Boolean).join(' ').slice(0, 1380),
-});
+/** One tap «Начать» = these tasks. Empty: only Ильгиз (or Карина) can do the point. `to` = he chose somebody else himself. */
+export function stParts(x: StItem, m: StMark, to?: RsTo): RsPart[] {
+  const t = `Стратегия, пункт ${x.id}: ${x.t}`;
+  // the note goes first: Рашид reads 1 500 signs of a task, the end may be cut (api/_task_run.js pointLine adds the order)
+  const why = [m.note && `Заметка Ильгиза: ${m.note.slice(0, 500)}.`, `Готово, когда: ${x.ready}`, x.why, stWhen(x, m) && `Срок: ${stWhen(x, m)}.`].filter(Boolean).join(' ').slice(0, 1000);
+  if (to) return [{ to, t, why, ...(x.site && to !== 'hakim' ? { then: 'claude' as const } : {}) }];
+  const team = [...new Set(x.who.filter((w): w is RsTo => w !== 'claude' && w !== 'ilgiz' && w !== 'karina'))];
+  return [
+    ...(x.who.includes('claude') ? [{ to: 'hakim' as const, t, why: `Ильгиз нажал «Начать» в «Стратегии». Сделать и прислать тестовую ссылку; если нужен новый экран, сначала макет; если нужно решение Ильгиза, спросить. ${why}`, code: true }] : []),
+    ...team.map((w, i): RsPart => ({ to: w, t, why, ...(x.site && i === 0 ? { then: 'claude' } : {}) })),
+  ];
+}
+/** «Катиба, потом Claude»: who gets it, for the line under the button. */
+export function stGoes(x: StItem): string {
+  const p = stParts(x, {});
+  const names = p.map((y) => (y.code ? 'Claude' : ST_WHO[y.to] ?? y.to)).join(' и ');
+  return p.some((y) => y.then) ? `${names}, потом Claude` : names;
+}
 
 // ===== five numbers =====
 
