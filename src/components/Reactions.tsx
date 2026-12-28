@@ -1,6 +1,6 @@
 // 8 reactions of posts (06.12.2026, Ильгиз, supabase/reactions8.sql): our own icons, 3 that fit the post, the rest under «＋».
 // Stored as emoji in the database; drawn as brand icons (LIcon.tsx).
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 
@@ -39,45 +39,56 @@ const ABOUT: [RxKind, RegExp][] = [
 ];
 export const rxAbout = (text: string): RxKind => ABOUT.find(([, re]) => re.test(text))?.[0] ?? 'person';
 
-/** A long word breaks where it can be read, not in the middle of a syllable. */
-const soft = (t: string) => t.replace('Альхамдулиллях', 'Альхамду\u00ADлиллях');
 const nf = (n: number) => n.toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU');
 
-/** One row under every post, news item and article (28.12.2026, Ильгиз): ♥, two words that fit the post, «Другие» with all 8.
- *  Nothing is cut off or scrolls sideways, the number stands beside its icon, and my own word is always in the row.
- *  Words given by others that are not in the row are named in a line below, so nothing is hidden behind «Другие». */
+/** One small row under every post, news item and article (28.12.2026, Ильгиз): ♥, one word that fits the post (or my own),
+ *  the words of others as an icon with a number, and «•••» with all 8. Nothing is cut off or scrolls sideways:
+ *  the icons that have no room are left out (at last the word stands as an icon too, never cut in the middle), and «•••» shows every number. */
 export function RxTiles({ kind, rx, my, likes, liked, onReact, onLike, off }: {
   kind: RxKind; rx: Partial<Record<string, number>>; my: string | null; likes: number; liked: boolean; onReact: (e: Rx8) => void; onLike: () => void; off?: boolean;
 }) {
   const [sheet, setSheet] = useState(false);
   const n = (e: Rx8) => rx[e] ?? 0;
   const mine = my && my in RX_BY ? (my as Rx8) : null;
-  const [first, fits] = SETS[kind];
-  // my word takes the second place and keeps it when taken back: a button must not jump away from under the finger
-  const [kept, setKept] = useState<Rx8>(fits);
-  const second = mine && mine !== first ? mine : kept;
-  useEffect(() => { setKept(second); }, [second]);
+  // my word keeps its place when taken back: a button must not jump away from under the finger
+  const [kept, setKept] = useState<Rx8>(SETS[kind][0]);
+  const word = mine ?? kept;
+  useEffect(() => { setKept(word); }, [word]);
   const given = RX8.map((r) => r.e).filter((e) => n(e) > 0).sort((a, b) => n(b) - n(a));
-  const row = off ? given.slice(0, 2) : [first, second];
-  const rest = given.filter((e) => !row.includes(e));
-  if (off && !likes && !row.length) return null;
-  const said = <><span>{_t("Ещё ответили:")}</span>{rest.map((e) => <b key={e}><Ic e={RX_BY[e].ic} cls="rx" />{_t(RX_BY[e].ru)} {nf(n(e))}</b>)}</>;
+  const others = given.filter((e) => e !== word);
+  const row = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(RX8.length);
+  const [width, setWidth] = useState(0);
+  const sizes = `${width} ${word} ${likes} ${n(word)} ${others.map((e) => e + n(e)).join()}`;
+  const [fitted, setFitted] = useState(sizes);
+  if (fitted !== sizes) { setFitted(sizes); setRoom(RX8.length); }
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (el && !off && room >= 0 && el.scrollWidth > el.clientWidth) setRoom(Math.min(room, others.length) - 1);
+  });
+  useEffect(() => {
+    if (!row.current) return;
+    const o = new ResizeObserver(([x]) => setWidth(Math.round(x.contentRect.width)));
+    o.observe(row.current);
+    return () => o.disconnect();
+  }, []);
+  if (off && !likes && !given.length) return null;
+  const pill = (e: Rx8, named: boolean) => (
+    <button key={e} type="button" className={`soc-word${mine === e ? ' on' : ''}`} disabled={off} aria-pressed={mine === e} aria-label={`${_t(RX_BY[e].ru)}${n(e) > 0 ? ` ${nf(n(e))}` : ''}`} onClick={() => onReact(e)}>
+      <Ic e={RX_BY[e].ic} cls="rx" />{named && <span>{_t(RX_BY[e].ru)}</span>}{n(e) > 0 && <em>{nf(n(e))}</em>}
+    </button>
+  );
   return (
     <>
-      <div className={`soc-rx${off ? ' off' : ''}`}>
+      <div className={`soc-rx${off ? ' off' : ''}`} ref={row}>
         {(!off || likes > 0) && (
-          <button type="button" className={`soc-like${liked ? ' on' : ''}`} disabled={off} aria-pressed={liked} onClick={onLike}>
-            <span><Ic e="heart" />{likes > 0 && <em className={likes > 999 ? 'l' : ''}>{nf(likes)}</em>}</span><small>{_t("Нравится")}</small>
+          <button type="button" className={`soc-like${liked ? ' on' : ''}`} disabled={off} aria-pressed={liked} aria-label={`${_t("Нравится")}${likes > 0 ? ` ${nf(likes)}` : ''}`} onClick={onLike}>
+            <Ic e="heart" />{likes > 0 && <em>{nf(likes)}</em>}
           </button>
         )}
-        {row.map((e) => (
-          <button key={e} type="button" className={`soc-word${mine === e ? ' on' : ''}`} disabled={off} aria-pressed={mine === e} onClick={() => onReact(e)}>
-            <span><Ic e={RX_BY[e].ic} cls="rx" />{n(e) > 0 && <em className={n(e) > 999 ? 'l' : ''}>{nf(n(e))}</em>}</span><small>{soft(_t(RX_BY[e].ru))}</small>
-          </button>
-        ))}
-        {!off && <button type="button" className="soc-rx-all" onClick={() => setSheet(true)}><span><i /><i /><i /></span><small>{_t("Другие")}</small></button>}
+        {off ? given.map((e) => pill(e, true)) : [pill(word, room >= 0), ...others.slice(0, Math.max(0, room)).map((e) => pill(e, false))]}
+        {!off && <button type="button" className="soc-rx-all" aria-label={_t("Другие")} onClick={() => setSheet(true)}><i /><i /><i /></button>}
       </div>
-      {rest.length > 0 && (off ? <p className="soc-rest">{said}</p> : <button type="button" className="soc-rest" onClick={() => setSheet(true)}>{said}</button>)}
       {sheet && <RxSheet my={my} rx={rx} onPick={(e) => { setSheet(false); onReact(e); }} onClose={() => setSheet(false)} />}
     </>
   );

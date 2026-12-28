@@ -12331,7 +12331,6 @@ export const EN: Record<string, string> = {
   "Все реакции": "All reactions",
   "Ответить на пост": "Respond to the post",
   "Другие": "Others",
-  "Ещё ответили:": "Also said:",
   "Твой ответ": "Your answer",
   "Выбери одно слово. Нажми ещё раз, чтобы убрать.": "Choose one word. Tap it again to take it back.",
   "Ты и ещё {0} сказали «{1}»": "You and {0} more said “{1}”",

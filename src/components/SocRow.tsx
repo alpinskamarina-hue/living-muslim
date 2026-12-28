@@ -1,4 +1,4 @@
-// Under every post, news item and article (28.12.2026, Ильгиз): one row with ♥ and the Islamic answers, always in sight
+// Under every post, news item and article (28.12.2026, Ильгиз): one small row with ♥ and the Islamic answers, always in sight
 // (26.12.2026: never hide them behind a long press), and below it comments and «Поделиться». ♥ is a simple like and does
 // not touch the word (supabase/world-share.sql; before it is run there is one reaction per person, as it was).
 import { useEffect, useState } from 'react';
