@@ -34,6 +34,7 @@ export function SvcReviewCard({ x, reload }: { x: AdminSvcReview; reload: () => 
       {doubt && <div className="rv-warn"><b>Мухтасиб:</b> {x.note || 'не успел прочитать'}. Пока скрыт{x.reports ? `, жалоб: ${x.reports}` : ''}.</div>}
       {hid && <div className="rv-warn">Скрыт: {(WHY.find(([k]) => k === x.why)?.[1] ?? 'спорный').toLowerCase()}. Автор видит причину.</div>}
       {x.status === 'review' && <div className="rv-warn">Мухтасиб сейчас читает.</div>}
+      {x.status === 'ok' && x.body && <div className="rv-okd">✓ {x.note === 'owner' ? 'Ты разрешил показать' : 'Мухтасиб принял'}, отзыв видят все</div>}
       {edit ? <textarea className="rv-ta" aria-label="Ответ" maxLength={600} value={t} onChange={(e) => setT(e.target.value)} />
         : (x.answer || x.draft) && <div className="rv-ans"><b>{x.answer ? 'Ответ Living Muslim' : 'Черновик ответа'}</b>{x.answer || x.draft}</div>}
       {hide && <p className="tiny">За что скрыть? Плохая оценка сама по себе не причина.</p>}

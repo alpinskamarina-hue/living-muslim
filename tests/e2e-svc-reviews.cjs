@@ -135,6 +135,9 @@ const HIDE = '.ai-nudge,.nkt-dim,.nkt-sheet{display:none!important}'; // windows
     await ad.locator('button', { hasText: 'Оставить скрытым' }).click(); await ad.locator('button', { hasText: 'Реклама' }).click();
     await until(async () => (await q('select status, why from lm_svc_reviews where id = $1', [ids[5]]))[0].why === 'ads', 'hidden for ads');
     await ad.locator('[role=tab]', { hasText: 'Все' }).click(); await until(async () => await ad.locator('.rv-ad').count() === 8, 'all of them');
+    ok(await ad.locator('.rv-okd', { hasText: 'Мухтасиб принял' }).count() === 6, 'every accepted text says that Мухтасиб accepted it'); await shot(hq, '9-hq-all');
+    await ad.locator('.rv-ad', { hasText: 'Пишите мне' }).locator('button', { hasText: 'Показать' }).click(); await until(async () => /Ты разрешил показать/.test(await ad.locator('.rv-ad', { hasText: 'Пишите мне' }).innerText()), 'the one he let through says so');
+    await ad.locator('.rv-ad', { hasText: 'Пишите мне' }).locator('button', { hasText: 'Скрыть' }).click(); await ad.locator('button', { hasText: 'Реклама' }).click(); await until(async () => (await q('select status from lm_svc_reviews where id = $1', [ids[5]]))[0].status === 'hid', 'and hidden again');
 
     console.log('what people see');
     const g = await open(null); await icon(g, 'study', 'Арабский').click(); await g.locator('.rv-sum').waitFor();
