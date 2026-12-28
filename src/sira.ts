@@ -18,6 +18,9 @@ export interface SiraPerson { uid: string; name: string; nick: string | null; co
 export interface Episode { n: number; title: string; about: string; min: string; when: string }
 
 export const EPISODES: Episode[] = [
+  { n: 1, title: 'Аравия до ислама', about: 'Сухая долина, Замзам и Дом, который забыли почти все.', min: '5:01', when: 'Мекка' },
+  { n: 2, title: 'Год Слона и рождение', about: 'Войско из Йемена, стаи птиц и тихий дом Амины.', min: '4:54', when: 'Йемен и Мекка' },
+  { n: 3, title: 'Детство в пустыне', about: 'Халима, шатры Бану Саад и свет Джибриля.', min: '4:55', when: 'Земля Бану Саад' },
   { n: 18, title: 'Ночь ухода', about: 'Мекка, полдень и ночь. Дом окружён, но путь уже открыт.', min: '4:39', when: 'Мекка' },
   { n: 19, title: 'Пещера Савр', about: 'Три ночи в горах, пока Мекка ищет.', min: '4:04', when: 'Гора Савр' },
   { n: 20, title: 'Дорога в Медину', about: 'Вдоль моря, через пустыню, к людям, которые ждут.', min: '5:34', when: 'Путь на север' },
@@ -25,6 +28,12 @@ export const EPISODES: Episode[] = [
   { n: 22, title: 'Мечеть и братство', about: 'Кирпичи, первый азан и погашенный светильник.', min: '5:54', when: 'Медина' },
   { n: 23, title: 'Договор города', about: 'Тоска по Мекке, сладкий колодец и слово, которое держат.', min: '4:34', when: 'Медина' },
 ];
+/** The episodes come out in parts, not in one row: «1–3 и 18–23». */
+export const openRuns = (): string => {
+  const runs: [number, number][] = [];
+  for (const { n } of EPISODES) { const l = runs[runs.length - 1]; if (l && l[1] === n - 1) l[1] = n; else runs.push([n, n]); }
+  return runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(' и ');
+};
 export const still = (n: number) => `${DATA}s${n}.jpg`;
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
