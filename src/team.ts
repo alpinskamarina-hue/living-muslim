@@ -1,6 +1,6 @@
 // «Штаб» команды (07.12.2026): living-muslim.app/hq, супер-админ и роли живых людей. Server side: supabase/team.sql
 // (rights are checked there, by _lm_can, not by this file). Here: the calls, the sections, the ready-made roles.
-import { accessToken } from './auth';
+import { accessToken, authMe, fetchT, renewToken } from './auth';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -67,12 +67,25 @@ export function deviceName(): string {
   return `${os} · ${br}`;
 }
 
-/** null = not in the team (or team.sql not run yet: 'nosql'). */
 let myName = '';
 /** The name of the person of the team who is here now (own posts of Сафир are signed with it). */
 export const teamName = () => myName;
-export async function teamMe(): Promise<Me | null | 'nosql'> {
-  try { const m = await rpc<Me>('lm_team_me', { p_dev: deviceName() }); myName = m?.name || ''; return m; } catch (e) { return String((e as Error).message) === '404' ? 'nosql' : null; }
+/** null = the server itself said «not in the team» (or signed out). 'nosql' = team.sql not run yet.
+ *  'net' = no answer: nothing is known about the rights, so never show «Нет доступа» for it (28.12.2026). */
+export async function teamMe(): Promise<Me | null | 'nosql' | 'net'> {
+  const ask = (t: string) => fetchT(`${SB}/rest/v1/rpc/lm_team_me`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_dev: deviceName() }) });
+  const none = () => (authMe() ? 'net' : null);
+  try {
+    let t = await accessToken();
+    if (!t) return none();
+    let r = await ask(t);
+    if (r.status === 401) { t = await renewToken(t); if (!t) return none(); r = await ask(t); }
+    if (r.status === 404) return 'nosql';
+    if (!r.ok) return 'net';
+    const m = (await r.json()) as Me | null;
+    myName = m?.name || '';
+    return m;
+  } catch { return 'net'; }
 }
 export const teamList = () => rpc<Member[]>('lm_team_list');
 export const teamPut = (p: { who: string; name: string; role: Role; countries: string[]; perms: Perms; days: number; note?: string }) =>
