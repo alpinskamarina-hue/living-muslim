@@ -258,7 +258,7 @@ export function servicesSpec(): ShareSpec {
 /** Профиль → «Твои ссылки» → «Пригласить друга»: the app itself, by my own link. */
 export function inviteSpec(): ShareSpec {
   return {
-    s: 'services', sec: 'reflinks', head: _t("Пригласить друга"), kick: _t("Приглашение"), foot: _t("Бесплатно"), noPic: true, noName: true, url: SHARE_URL,
+    s: 'services', sec: 'reflinks', head: _t("Пригласить друга"), kick: _t("Приглашение"), foot: _t("Бесплатно"), noPic: true, noName: true, noIn: true, url: SHARE_URL,
     body: <><b className="sv-pc-h">{_t("Намаз, привычки и круг близких")}</b><small>{_t("Всё вокруг пяти намазов: время, Коран, цели и свой круг.")}</small></>,
     text: _t("Я держу намазы и привычки в Living Muslim, а близкие в круге помогают не бросать. Попробуй:"),
   };

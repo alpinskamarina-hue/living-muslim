@@ -1,4 +1,5 @@
 import '../chatFont';
+import { openLabel, openSvc, svcInMsg, type SvcInMsg } from '../svcCard';
 import { iStop, iType, typingLine, useIRecord, useTypers } from '../typing';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Ic, IcT, Rx } from './LIcon';
@@ -118,6 +119,8 @@ export function shortOf(m: Msg, n = 90) {
   if (m.ref?.t === 'blog') return `📖 ${(m.ref.h || m.body).slice(0, n)}`;
   if (m.ref?.t === 'story') return `◉ ${(m.ref.n || m.body).slice(0, n)}`;
   if (m.ref?.t === 'upost') return `📝 ${(m.ref.h || m.body).slice(0, n)}`;
+  const svc = svcInMsg(m);
+  if (svc) return [svc.card.n, svc.words || svc.card.h].filter(Boolean).join(' · ').slice(0, n);
   if (m.kind === 'photo') return _t("📷 Фото") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   if (m.kind === 'file' && m.file && isVideo(m.file)) return _t("🎬 Видео") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   if (m.kind === 'file') return `📄 ${m.file?.name || _t("Файл")}` + (m.body ? ` · ${m.body.slice(0, n)}` : '');
@@ -342,6 +345,22 @@ function GameRef() {
     <button type="button" className="cc-sira cc-game" onClick={(e) => { e.stopPropagation(); location.href = '/app/?go=games'; }}>
       <img src="/games-data/city.jpg" alt="" width={900} height={643} />
       <b>{_t("Город света")}</b><em>{_t("Открыть игру")}</em>
+    </button>
+  );
+}
+
+/** A service sent into the chat; opens on this very site. */
+function SvcRef({ x }: { x: SvcInMsg }) {
+  const c = x.card;
+  return (
+    <button type="button" className="cc-svc" onClick={(e) => { e.stopPropagation(); openSvc(x.svc.to); }}>
+      <span className="cc-svc-hd"><small>☾ {c.n}</small><em>Living Muslim</em></span>
+      {(c.h || c.o?.length) ? <span className="cc-svc-bd">
+        {c.h && <b>{c.h}</b>}
+        {c.o && c.o.length > 0 && <span className="cc-svc-o">{c.o.map((t) => { const i = t.lastIndexOf(' '); return <span key={t}><small>{t.slice(0, i)}</small><b>{t.slice(i + 1)}</b></span>; })}</span>}
+        {c.a && <small>{c.a}</small>}
+      </span> : null}
+      <span className="cc-svc-go">{openLabel(x.svc.s, x.svc.k)} ›</span>
     </button>
   );
 }
@@ -1014,7 +1033,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           const q = m.ref?.r ? byId.get(m.ref.r) : null;
           // the original is further up than what is loaded: the quote still shows, and a tap loads it
           const far = !q && !!m.ref?.r && chat.more && m.ref.r < (chat.msgs[0]?.id ?? 0);
-          const card = m.kind === 'photo' || m.kind === 'file' || m.ref?.t === 'blog' || m.ref?.t === 'upost' || m.ref?.t === 'story';
+          const card = m.kind === 'photo' || m.kind === 'file' || m.ref?.t === 'blog' || m.ref?.t === 'upost' || m.ref?.t === 'story' || m.ref?.t === 'svc';
+          const svc = svcInMsg(m);
           const quickF = fwdOn && !sel && card && canFwd(m) ? <button type="button" className="fwd-go" aria-label={_t("Переслать")} onClick={() => setFwd([m])}><Ic e="forward" /></button> : null;
           out.push(
             <div key={m.id} className={`cc-row${mine ? ' mine' : ''}${quickF ? ' fwd-r' : ''}`}>
@@ -1038,6 +1058,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   : m.ref?.t === 'game' ? <><GameRef /><TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} /></>
                   : m.ref?.t === 'sira' ? <><SiraRef /><TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} /></>
                   : m.ref?.t === 'blog' && m.ref.u ? <><BlogRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
+                  : svc ? <><SvcRef x={svc} />{svc.words && <TrText id={m.id} text={svc.words} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
                   : m.kind === 'file' && m.file ? <>{isVideo(m.file) ? <Video m={m} chat={chat} onOpen={(u, n) => { setFilm(n); setView(u); }} /> : <FileCard m={m} chat={chat} />}{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
