@@ -3,7 +3,7 @@ import { aiName } from './assistant';
 import { isCloud } from './cloud';
 import type { Anchor, AppState, Ping, RamadanPush, ReminderPrefs, Settings } from './types';
 import { adhanServer } from './adhan';
-import { _t } from './i18n';
+import { _t, isEn } from './i18n';
 import type { PlanRing } from './plans';
 export type { ReminderPrefs, RamadanPush };
 
@@ -18,10 +18,13 @@ export const rpushOf = (p?: ReminderPrefs): RamadanPush => ({ ...RPUSH_DEFAULT, 
 
 // ---- install ----
 // main.tsx keeps an install prompt that fired before this module loaded.
+interface Inst { open(o: { en?: boolean; close?: () => void }): void; drop(): void; lines(en: boolean): string[] }
+declare global { interface Window { __lmInst?: Inst } }
 let deferred: any = typeof window !== 'undefined' ? (window as any).__lmInstall ?? null : null;
 const listeners = new Set<() => void>();
 if (isCloud && typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; listeners.forEach((f) => f()); });
+  window.addEventListener('lm-inst-used', () => { deferred = null; listeners.forEach((f) => f()); });
   window.addEventListener('appinstalled', () => { deferred = null; listeners.forEach((f) => f()); });
   // The app code loads after the page, so the load event may already be over.
   const reg = () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); };
@@ -29,13 +32,16 @@ if (isCloud && typeof window !== 'undefined') {
 }
 export const onInstallChange = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 export const isStandalone = () => typeof window !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true);
-export const isIOS = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
+/** iPad calls itself a Mac; the touch screen gives it away. */
+export const isIOS = () => typeof navigator !== 'undefined' && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+/** The two steps of «На экран „Домой“» for this very Safari, as words (public/install.js draws the same with pictures). */
+export const iosSteps = (): string[] => window.__lmInst?.lines(isEn) ?? [_t("Нажми «Поделиться» в Safari"), _t("Пролистай и выбери «На экран \"Домой\"»")];
 export const canPrompt = () => !!deferred;
 export async function promptInstall() {
   if (!deferred) return false;
   deferred.prompt();
   const r = await deferred.userChoice.catch(() => null);
-  deferred = null; listeners.forEach((f) => f());
+  deferred = null; (window as any).__lmInstall = null; listeners.forEach((f) => f());
   if (r?.outcome === 'accepted') setTimeout(() => { void import('./emailAsk').then((m) => m.askEmail('install')); }, 1500);
   return r?.outcome === 'accepted';
 }
