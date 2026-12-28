@@ -50,8 +50,13 @@ export function tkReviewAt(x: RsTask): { t: string; now: boolean } {
   };
   const next = [0, DAY].flatMap((add) => REVIEWS.map(([h, m]) => at(from + add, h, m))).filter((t) => t >= from).sort((p, q) => p - q)[0];
   if (Date.now() >= next) return { t: 'Claude делает · пришлёт тестовую ссылку', now: true };
-  const hm = new Date(next).toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' });
-  return { t: `У Claude · возьмёт ${amsDay(next) === amsDay(Date.now()) ? 'сегодня' : 'завтра'} в ${hm}`, now: false };
+  return { t: `У Claude · возьмёт ${myDay(next) === myDay(Date.now()) ? 'сегодня' : 'завтра'} в ${hm(new Date(next).toISOString())}`, now: false };
+}
+/** «8:07–20:07» Amsterdam on the owner's own clock (28.12.2026: he is in Sofia and read 18:07 as his time). */
+export function tkHours(): string {
+  const day = amsDay(Date.now());
+  const at = (h: number) => [1, 2].map((off) => new Date(`${day}T${String(h - off).padStart(2, '0')}:07:00Z`)).find((t) => Number(t.toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit' })) === h)!;
+  return `${hm(at(8).toISOString()).replace(/^0/, '')}–${hm(at(20).toISOString())}`;
 }
 
 export function tkCol(x: RsTask): TkCol {
@@ -64,6 +69,8 @@ export function tkCol(x: RsTask): TkCol {
 export const tkAge = (x: RsTask, now = Date.now()) => Math.floor((now - Date.parse(x.sent || x.at)) / DAY);
 /** Late: the date passed (20.12.2026, «Готово = проверено»); the old tasks without a date after 3 days, as before. */
 export const tkStuck = (x: RsTask, now = Date.now()) => (x.st === 'ok' || x.st === 'took') && x.to !== 'owner' && !tkLater(x) && !tkAsking(x) && (x.due ? Date.parse(x.due) < now : tkAge(x, now) >= STUCK_DAYS);
+/** The day and the time on the clock of the one who looks. */
+const myDay = (t: number | string) => new Date(t).toLocaleDateString('en-CA');
 const amsDay = (t: number | string) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
 const doneAt = (x: RsTask) => x.done || x.ans_at || x.at;
 /** Done today (Amsterdam day) — for «Сделано сегодня». */
@@ -95,15 +102,15 @@ export function tkFromFace(from?: string): string | null {
 }
 export const tkFrom = (from?: string) => (from === 'board' ? 'ты, с доски задач' : from === 'mine' ? 'ты, из «Моих задач»' : rsFrom(from));
 
-const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }) : '');
+const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '');
 /** «сегодня 07:12», «вчера 22:10», «6 дек». */
 export function tkWhen(iso?: string) {
   if (!iso) return '';
   const t = Date.parse(iso);
-  const d = amsDay(t);
-  if (d === amsDay(Date.now())) return `сегодня ${hm(iso)}`;
-  if (d === amsDay(Date.now() - DAY)) return `вчера ${hm(iso)}`;
-  return new Date(t).toLocaleDateString('ru-RU', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short' }).replace('.', '');
+  const d = myDay(t);
+  if (d === myDay(Date.now())) return `сегодня ${hm(iso)}`;
+  if (d === myDay(Date.now() - DAY)) return `вчера ${hm(iso)}`;
+  return new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 }
 /** How long a task has been waiting: «9 ч», «4 дн». */
 export function tkFor(x: RsTask) {
@@ -198,7 +205,7 @@ export function tkPath(x: RsTask): TkStep[] {
   out.push({ t: tkWhere(x).t.replace(/^[⏱✋✓]\s*/, ''), sub: 'сейчас', k: 'now' });
   if (pr?.st === 'ready' && !pr.note) out.push({ t: 'На сайте', sub: 'сразу после «Выложить», само', k: 'next' });
   else if (pr?.st === 'merged') out.push({ t: 'На сайте ✓, задача закроется сама', k: 'next' });
-  else if (tkAsking(x)) out.push({ t: 'Claude возьмёт в ближайшую проверку после ответа', sub: 'каждый час, 8:07–20:07', k: 'next' }, { t: 'Тестовая ссылка тебе', k: 'next' });
+  else if (tkAsking(x)) out.push({ t: 'Claude возьмёт в ближайшую проверку после ответа', sub: `каждый час, ${tkHours()}`, k: 'next' }, { t: 'Тестовая ссылка тебе', k: 'next' });
   else if (x.code || pr) {
     out.push({ t: 'Тестовая ссылка тебе', k: 'next' }, { t: 'На сайте', sub: 'после «Выложить», закроется само', k: 'next' });
     if (x.to === 'hakim' && (x.from || '').startsWith('rashid')) out.push({ t: 'Рашид проверит в Google и закроет сам', sub: 'через 2–5 дней', k: 'next' });

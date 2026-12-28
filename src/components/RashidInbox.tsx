@@ -7,7 +7,7 @@ import { TeamFace } from './TeamFace';
 import { RS_DAT, RS_GEN, RS_ST, RS_TO, RS_WHERE, rashidLoad, rsAnswerable, rsFrom, rsTaskRun, rsTasksAdd, rsTasksAnswered, rsTasksFor, rsTasksPatch, type RashidState, type RsRun, type RsTask, type RsTo } from '../rashid';
 import { rashidAccept } from '../rashidAccept';
 import { PrBlock } from './TeamTasks';
-import { tkReady, tkShipping } from '../teamTasks';
+import { tkHours, tkReady, tkShipping } from '../teamTasks';
 
 const ago = (iso?: string | null) => {
   if (!iso) return '';
@@ -39,7 +39,7 @@ export function TaskAnswer({ x }: { x: Pick<RsTask, 'to' | 'ans' | 'ans_at' | 'c
       {x.steps?.length ? <><p className="tsa-h"><small>Сделал{SHE.has(x.to) ? 'а' : ''} сам{SHE.has(x.to) ? 'а' : ''} шагами:</small></p><TaskSteps steps={x.steps} /></> : null}
       <AnsText t={x.ans} />
       {x.code && x.pr && x.pr.st !== 'closed' && <small className="tsa-code">{x.pr.st === 'live' ? 'Claude сделал, уже на сайте ✓' : x.pr.st === 'merged' ? 'Claude сделал, выкладывается на сайт' : x.pr.st === 'ready' ? 'Claude сделал: тестовая ссылка и «Выложить» в карточке задачи' : 'Claude сделал, тестовая ссылка собирается'}.</small>}
-      {x.code && (!x.pr || x.pr.st === 'closed') && <small className="tsa-code">Нужна правка кода: {she ? 'передала' : 'передал'} Claude в ближайшую проверку (каждый час, 8:07–20:07). Пришлёт тестовую ссылку.</small>}
+      {x.code && (!x.pr || x.pr.st === 'closed') && <small className="tsa-code">Нужна правка кода: {she ? 'передала' : 'передал'} Claude в ближайшую проверку (каждый час, {tkHours()}). Пришлёт тестовую ссылку.</small>}
       {!x.code && x.st === 'took' && x.by && <small className="tsa-code">{x.by}.</small>}
     </div>
   );
