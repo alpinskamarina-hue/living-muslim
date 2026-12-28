@@ -5,6 +5,7 @@ import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { KatibaFace } from '../aiLook';
 import { rashidLoad, scInspectOpen, type RsReview } from '../rashid';
+import { ruleChecks } from '../articleRule.js';
 import { TeamFace } from './TeamFace';
 import { VoiceDesk, VoiceRec, loadVq, needsVoice, voiceFor, type Vq } from './AuthorVoice';
 
@@ -79,14 +80,14 @@ function useMic(set: (f: (x: string) => string) => void) {
 const ST: Record<Status, [string, string]> = { pending: ['Ждёт тебя', 'wait'], approved: ['Утверждена', 'ok'], fix: ['На правке', 'fix'], skip: ['Не публиковать', 'skip'] };
 
 // ===== Hakim's quick check of a draft =====
-interface Fm { title?: string; description?: string; answer?: string; faq?: unknown[]; sources?: unknown[]; image?: string; pair?: string; cover?: string; tag?: string; date?: string }
-function checks(fm: Fm, pair: Art | null) {
+interface Fm { title?: string; description?: string; answer?: string; faq?: unknown[]; sources?: unknown[]; image?: string; pair?: string; cover?: string; tag?: string; date?: string; updated?: string }
+function checks(fm: Fm, pair: Art | null, live: boolean) {
   const d = String(fm.description || '').length;
   return [
     { ok: d >= 120 && d <= 170, t: `описание ${d} знаков` },
-    { ok: Boolean(fm.answer), t: fm.answer ? '«Коротко» есть' : 'нет «Коротко»' },
+    // «Одно требование ко всем статьям» (28.12.2026); «Мнение автора» has its own box below
+    ...ruleChecks({ ...fm }, { live }),
     { ok: (fm.faq?.length || 0) >= 2, t: `${fm.faq?.length || 0} вопр. FAQ` },
-    { ok: (fm.sources?.length || 0) >= 1, t: `${fm.sources?.length || 0} источн.` },
     { ok: Boolean(pair), t: pair ? `${pair.lang.toUpperCase()}-пара` : 'нет пары' },
     { ok: Boolean(fm.image), t: fm.image ? 'есть картинка' : 'нет картинки' },
   ];
@@ -122,7 +123,7 @@ function Reader({ a, pair, onClose, onDone }: { a: Art; pair: Art | null; onClos
       {doc && (
         <>
           <div className="bl-hk"><b>Хаким проверил</b>
-            <div className="bl-chk">{checks(fm, lang.lang === a.lang ? pair : a).map((c) => <span key={c.t} className={c.ok ? '' : 'warn'}>{c.ok ? '✓' : '⚠'} {c.t}</span>)}</div>
+            <div className="bl-chk">{checks(fm, lang.lang === a.lang ? pair : a, Boolean(lang.live_at)).map((c) => <span key={c.t} className={c.ok ? '' : 'warn'}>{c.ok ? '✓' : '⚠'} {c.t}</span>)}</div>
           </div>
           <article className="bl-art">
             <div className="bl-cover" style={{ background: fm.image ? `url('${fm.image.startsWith('/') ? SITE + fm.image : fm.image}') center/cover` : COVERS[fm.cover || 'c1'] || COVERS.c1 }}><span>{fm.tag}</span></div>

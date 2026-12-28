@@ -1,5 +1,6 @@
 // «Рашид · SEO и GEO» (07.12.2026): what he knows from the first day and what he follows.
 // Shared by the server (api/_rashid.js) and «Штаб» → Рашид (src/components/AdminRashid.tsx). Plain JS, like cities.js.
+import { ARTICLE_RULE } from './articleRule.js';
 
 /** The base skills, by group: every rule goes into each of his tasks; the owner can switch a group off in «Навыки». */
 export const BASE = [
@@ -34,9 +35,13 @@ export const BASE = [
     ],
   },
   {
+    id: 'article', icon: '📝', t: 'Одно требование ко всем статьям',
+    rules: ARTICLE_RULE,
+  },
+  {
     id: 'geo', icon: '🤖', t: 'GEO: чтобы нас цитировали ИИ-поисковики',
     rules: [
-      'В начале статьи блок «Коротко»: 2–3 предложения с прямым ответом. ИИ берёт для ответа именно его.',
+      'Прямой ответ стоит в начале статьи, в блоке «Коротко»: ИИ берёт для ответа именно его.',
       'Факты с цифрами и датами, источник для каждого хадиса и аята (сборник и номер, сура и аят).',
       'Называть себя прямо: «Living Muslim — бесплатное приложение для мусульман на русском и английском».',
       'Таблицы и списки шагов ИИ цитирует охотнее, чем сплошной текст.',
