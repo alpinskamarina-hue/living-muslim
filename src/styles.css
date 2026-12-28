@@ -11557,6 +11557,7 @@ body:has(.bk-app .bks-top) :is(.ai-fab, .ai-tip, .ai-nudge) { display: none !imp
 .svs-rt b { font-size: 15px; line-height: 1.25; }
 .svs-rt small { color: var(--ink-2); font-size: 12.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svs-tr { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--green-2); margin-top: 1px; }
+.svs-tr.later { color: var(--gold); }
 .svs-open { flex: none; border: 0; background: var(--green-soft); color: var(--green-2); font-weight: 800; font-size: 13px; padding: 7px 14px; border-radius: 99px; }
 .svs-buy { flex: none; border: 0; background: var(--green); color: #fff; font-weight: 800; font-size: 13.5px; padding: 5px 12px; border-radius: 99px; line-height: 1.1; text-align: center; min-width: 58px; }
 .svs-buy i { display: block; font-style: normal; font-size: 9.5px; font-weight: 600; opacity: .85; }

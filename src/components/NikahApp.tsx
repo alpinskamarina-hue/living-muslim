@@ -603,11 +603,11 @@ function ViewsMe({ top, onBack, onCard }: { top: Top; onBack: () => void; onCard
   );
 }
 
-/** Instead of prices (26.12.2026, Ильгиз): free for now, paid functions come later. */
+/** Instead of prices (26.12.2026, Ильгиз). 28.12.2026: it says that Никах is a paid service, free while it is being developed. */
 const FreeNow = () => (
   <div className="la-card nk-free">
-    <b>{_t("Никах сейчас бесплатный")}</b>
-    <p className="tiny">{_t("Платные функции появятся позже, они будут улучшать сервис. Заранее предупредим.")}</p>
+    <b>{_t("Платный сервис, пока бесплатно")}</b>
+    <p className="tiny">{_t("Никах ещё развивается, поэтому сейчас всё открыто без оплаты. Потом будет платная версия, заранее предупредим.")}</p>
   </div>
 );
 

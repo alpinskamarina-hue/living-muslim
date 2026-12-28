@@ -12663,8 +12663,10 @@ export const EN: Record<string, string> = {
   "за неделю вместе": "for a week together",
   "за приглашение": "for the invitation",
   // Никах without prices (26.12.2026)
-  "Никах сейчас бесплатный": "Nikah is free now",
-  "Платные функции появятся позже, они будут улучшать сервис. Заранее предупредим.": "Paid functions will come later to make the service better. We will tell you in advance.",
+  "Платный сервис, пока бесплатно": "A paid service, free for now",
+  "Никах ещё развивается, поэтому сейчас всё открыто без оплаты. Потом будет платная версия, заранее предупредим.": "Nikah is still being developed, so everything is open without payment now. A paid version will come later, we will tell you in advance.",
+  "Платный сервис. Пока бесплатно, потому что идёт развитие.": "A paid service. Free for now while we are developing it.",
+  "Платный · пока бесплатно": "Paid · free for now",
   "Чтобы открыть второе знакомство, сначала закрой первое.": "To open a second conversation, close the first one.",
   "Чтобы открыть второе знакомство, сначала закрой первое. Одно дело за раз.": "To open a second conversation, close the first one. One thing at a time.",
   "У неё уже открыто знакомство. Сначала нужно закрыть его.": "She already has an open conversation. It needs to be closed first.",

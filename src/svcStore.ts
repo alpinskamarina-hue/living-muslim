@@ -18,6 +18,7 @@ export const PAY_ON = false;
 /** Shown instead of a price, while PAY_ON is off. */
 export const FREE_NOW = () => _t("Сейчас бесплатно");
 export const PAID_LATER = () => _t("Платные функции появятся позже, когда мы улучшим сервис. Предупредим заранее.");
+export const LATER_PAID = () => _t("Платный сервис. Пока бесплатно, потому что идёт развитие.");
 export const TRIAL_DAYS = 3;
 
 /** m: a month, y: a year, q: 3 months at once (Никах), once: a one-off (Umrah Pass). */
@@ -32,6 +33,8 @@ export type Meta = {
   price?: Price;
   /** Umrah: its own Umrah Pass inside, never gated here. */
   own?: boolean;
+  /** A paid service that is open to all while it is being developed (28.12.2026, Ильгиз): says so instead of «Бесплатно навсегда». */
+  later?: boolean;
   /** Paid already now, while everything else is free: «Детские игры» sell themselves on their own page (KidsGames.tsx). */
   paid?: boolean;
 };
@@ -70,7 +73,8 @@ export const META: Record<string, Meta> = {
   english: { kind: 'premium', price: PR.english, tags: 'английский язык курс english language разговор speaking', pitch: () => _t("Заговорить за 30 дней"), inside: () => [_t("30 ситуаций из жизни, разговор с ИИ-собеседником"), _t("«Скажи это по-английски»: телефон слышит тебя"), _t("Ситуация недели и 3 фразы на повтор")] },
   umrah: { kind: 'premium', own: true, price: PR.umrah, tags: 'умра хадж мекка umrah hajj mecca pass', pitch: () => _t("Весь путь умры: подготовка, группа, гиды"), inside: () => [_t("Путь со сроками до поездки"), _t("Группа, документы и гиды"), _t("Обряды со счётчиком на месте")] },
   // 26.12.2026 (Ильгиз): Никах is free for now, no price anywhere; paid functions come later (PR.nikah is kept for that day).
-  nikah: { kind: 'free', tags: 'никах брак жена муж вали nikah marriage', pitch: () => _t("Анкета, вали и свои круги"), inside: () => [_t("Анкета в 5 шагов"), _t("Вали по выбору сестры"), _t("Знакомство через своих людей")] },
+  // 28.12.2026 (Ильгиз): and it says openly that it is a paid service, free only while it is being developed.
+  nikah: { kind: 'free', later: true, tags: 'никах брак жена муж вали nikah marriage', pitch: () => _t("Анкета, вали и свои круги"), inside: () => [_t("Анкета в 5 шагов"), _t("Вали по выбору сестры"), _t("Знакомство через своих людей")] },
   books: { kind: 'premium', price: PR.books, tags: 'книги пересказ ии читалка books ai', pitch: () => _t("Свои книги и пересказ глав ИИ"), inside: () => [_t("Удобная читалка"), _t("Пересказ глав, главное, схемы"), _t("Карточки для запоминания")] },
   workout: { kind: 'premium', price: PR.workout, tags: 'тренировки спорт здоровье сон вода workout sport health', pitch: () => _t("Тренировки, сон и вода"), inside: () => [_t("Свои тренировки и серия"), _t("Голос в таймере"), _t("Как правильно: живое фото")] },
   food: { kind: 'premium', price: PR.food, tags: 'питание еда калории фото план меню food calories plan', pitch: () => _t("Личный план питания"), inside: () => [_t("Что есть сейчас, по времени намаза"), _t("План недели из халяль-блюд под режим и бюджет"), _t("Фото тарелки, штрихкод, голос"), _t("Вес, тренд и прогноз"), _t("Сунна, посты и дуа бесплатно")] },
