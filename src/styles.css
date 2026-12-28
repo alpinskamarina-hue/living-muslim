@@ -14953,6 +14953,13 @@ button.nk-r > i { font-style: normal; font-size: 22px; opacity: .45; }
 .stg-team button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
 .stg-o { display: flex; align-items: center; gap: 9px; }
 .stg-card textarea { width: 100%; resize: vertical; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 16px; line-height: 1.4; background: var(--bg); }
+.stg-go { flex: none; align-self: center; padding: 9px 13px; }
+.stg-btn:disabled { opacity: .55; }
+a.stg-btn { display: grid; place-items: center; text-decoration: none; }
+.stg-now { gap: 0; } .stg-now h3 { margin-bottom: 6px; }
+.stg-run { display: flex; flex-direction: column; gap: 7px; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; padding: 11px 0; width: 100%; }
+.stg-run > b { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; font-size: 14.5px; line-height: 1.38; }
+.stg-who { display: flex; gap: 8px; align-items: flex-start; } .stg-who small { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; padding-top: 2px; } .stg-who > svg { flex: none; }
 .stg-drop { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 14px; }
 .stg-q b, .stg-q small { display: block; }
 .stg-stage { margin-top: 8px; } .stg-stage h3 small { display: block; margin-top: 2px; }

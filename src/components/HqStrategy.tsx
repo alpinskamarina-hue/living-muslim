@@ -5,14 +5,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TeamFace } from './TeamFace';
 import { TaskAnswer } from './RashidInbox';
 import { listen, sttAvailable, type Listening } from '../speech';
-import { rashidLoad, RS_DAT, RS_TO, rsAnswerable, rsTaskRun, rsTasksAdd, rsTasksPatch, type RashidState, type RsTo } from '../rashid';
-import { tkWhere } from '../teamTasks';
+import { rashidLoad, RS_TO, rsAnswerable, rsTaskRun, rsTasksAdd, rsTasksAnswer, rsTasksPatch, rsTasksStart, type RashidState, type RsTask, type RsTo } from '../rashid';
+import { tkPrevUrl, tkReady, tkWhere } from '../teamTasks';
 import {
-  MAX_WORK, ST_ALL, ST_DIRS, ST_DOC, ST_PILL, ST_STAGES, ST_WHO, stAsks, stByDue, stDay, stDir, stDone, stDue, stItem, stLastMonth, stLoad, stMark, stMissing,
-  stMonthName, stNums, stParse, stReviewTask, stSave, stStage, stState, stTask, stTaskOf, stTeam, stToday, stWhen, type StData, type StItem, type StMark, type StMonth, type StNum, type StSt,
+  MAX_WORK, ST_ALL, ST_DIRS, ST_DOC, ST_PILL, ST_STAGES, ST_WHO, stAsks, stByDue, stDay, stDir, stDone, stDue, stGoes, stItem, stLastMonth, stLoad, stMark, stMissing,
+  stMonthName, stNums, stOpen, stParse, stParts, stReviewTask, stSave, stStage, stState, stTasks, stTeam, stToday, stWhen, type StData, type StItem, type StMark, type StMonth, type StNum, type StSt,
 } from '../strategy';
 
-const SHE = new Set<RsTo>(['katiba']);
 const now = () => new Date().toISOString();
 /** Only Ильгиз can do it: his part done = the point done, and there is nothing to give away. */
 const onlyHis = (x: StItem) => x.who.every((w) => w === 'ilgiz');
@@ -57,6 +56,8 @@ export function HqStrategy({ openRoom }: { openRoom: (id: RsTo) => void }) {
 
   const team = rs?.tasks?.list ?? [];
   const today = stToday();
+  const tasks = (x: StItem) => stTasks(stMark(d ?? {}, x.id), team);
+  const going = (x: StItem) => { const m = stMark(d ?? {}, x.id); return !m.off && !stDone(x, m) && tasks(x).length > 0; };
   const st = (x: StItem) => stState(x, stMark(d ?? {}, x.id), team, today);
   const toggle = (x: StItem) => {
     const m = stMark(cur.current, x.id);
@@ -65,33 +66,37 @@ export function HqStrategy({ openRoom }: { openRoom: (id: RsTo) => void }) {
     return mark(x.id, { done: today, off: undefined });
   };
 
-  const give = async (x: StItem, to: RsTo) => {
-    const n = ST_ALL.filter((y) => st(y) === 'work').length;
-    if (n >= MAX_WORK && !confirm(`В работе уже ${n}. Мы договорились держать не больше ${MAX_WORK} сразу. Всё равно отдать?`)) return;
-    const task = { to, ...stTaskOf(x, stMark(cur.current, x.id)) };
-    let y;
+  /** «Начать»: the point becomes tasks of everybody in it at once; `to` = one assistant he chose himself. */
+  const [busy, setBusy] = useState('');
+  const start = async (x: StItem, to?: RsTo) => {
+    if (busy) return;
+    const n = ST_ALL.filter((y) => y.id !== x.id && going(y)).length;
+    if (n >= MAX_WORK && !confirm(`В работе уже ${n}. Мы договорились держать не больше ${MAX_WORK} сразу. Всё равно начать?`)) return;
+    if (!stDue(x, stMark(cur.current, x.id)) && x.when && !confirm(`Этот пункт запланирован ${x.when}. Всё равно начать сейчас?`)) return;
+    setBusy(x.id);
     try {
-      const added = await rsTasksAdd([task], 'strategy');
-      y = added[0];
-      if (!y) { // the same task was given before: open again, or a new one when it went to somebody else
-        const s = await loadRs();
-        const old = s?.tasks?.list.find((z) => z.t === task.t);
-        if (!old) throw new Error('no task');
-        if (old.st === 'done' || old.st === 'no' || old.to !== to) await rsTasksPatch({ [old.id]: { st: 'ok', to, why: task.why, took: undefined, done: undefined, ans: undefined, ans_at: undefined, res: undefined, by: undefined, proof: undefined } });
-        y = { ...old, to, ans: undefined, url: undefined };
-      }
-    } catch { setMsg({ t: 'Не получилось отдать. Проверь интернет и попробуй ещё раз.' }); return; }
-    await mark(x.id, { tk: y.id, to, gave: now(), done: stDone(x, stMark(cur.current, x.id)) && x.done ? null : undefined, off: undefined });
-    setMsg({ to, t: `${RS_TO[to]} ${SHE.has(to) ? 'взяла' : 'взял'} пункт ${x.id}` });
-    await loadRs();
-    if (rsAnswerable(y)) void rsTaskRun(y.id).then(loadRs);
+      let ys: RsTask[];
+      try { ys = await rsTasksStart(stParts(x, stMark(cur.current, x.id), to), 'strategy'); } catch { setMsg({ t: 'Не получилось начать. Проверь интернет и попробуй ещё раз.' }); return; }
+      if (!await mark(x.id, { tk: ys[0].id, tks: ys.map((y) => y.id), to: ys[0].to, gave: now(), done: stDone(x, stMark(cur.current, x.id)) && x.done ? null : undefined, off: undefined })) return;
+      setMsg({ to: ys[0].code ? undefined : ys[0].to, t: `Пункт ${x.id} в работе: ${to ? RS_TO[to] : stGoes(x)}` });
+      await loadRs();
+      // the ones that answer by themselves begin now; when he closes the page, the server goes on (api/_links.js)
+      rsTasksAnswer(ys.filter((y) => !y.code && !y.ans), () => void loadRs());
+    } finally { setBusy(''); }
   };
   const back = async (x: StItem) => {
-    const m = stMark(cur.current, x.id);
-    if (m.tk) { try { await rsTasksPatch({ [m.tk]: { st: 'no', by: 'ты забрал назад в «Стратегию»' } }); } catch { setMsg({ t: 'Не получилось забрать. Попробуй ещё раз.' }); return; } }
-    await mark(x.id, { tk: undefined, to: undefined, gave: undefined });
+    const ys = stTasks(stMark(cur.current, x.id), team).filter(stOpen);
+    if (ys.length) { try { await rsTasksPatch(Object.fromEntries(ys.map((y) => [y.id, { st: 'no' as const, by: 'ты остановил в «Стратегии»' }]))); } catch { setMsg({ t: 'Не получилось остановить. Попробуй ещё раз.' }); return; } }
+    await mark(x.id, { tk: undefined, tks: undefined, to: undefined, gave: undefined });
     void loadRs();
   };
+
+  const some = ST_ALL.some((x) => going(x) && tasks(x).some(stOpen));
+  useEffect(() => { // somebody works: the lines move by themselves
+    if (!some) return undefined;
+    const t = setInterval(() => { if (!document.hidden) void loadRs(); }, 45000);
+    return () => clearInterval(t);
+  }, [some]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nums = stNums(rs ?? null, d ?? {}, today);
   const last = stLastMonth(today);
@@ -124,14 +129,16 @@ export function HqStrategy({ openRoom }: { openRoom: (id: RsTo) => void }) {
 
   const ready = (xs: StItem[]) => xs.filter((x) => stDone(x, stMark(d, x.id))).length;
   const live = (xs: StItem[]) => xs.filter((x) => !stMark(d, x.id).off);
-  const row = (x: StItem) => <Row key={x.id} x={x} m={stMark(d, x.id)} s={st(x)} open={() => go(x.id)} toggle={() => void toggle(x)} />;
+  /** Nobody works on it yet and there is somebody to give it to. */
+  const canStart = (x: StItem) => { const m = stMark(d, x.id); return !m.off && !stDone(x, m) && !!rs && !tasks(x).length && stParts(x, m).length > 0; };
+  const row = (x: StItem) => <Row key={x.id} x={x} m={stMark(d, x.id)} s={st(x)} open={() => go(x.id)} toggle={() => void toggle(x)} start={canStart(x) ? () => void start(x) : undefined} busy={busy === x.id} />;
   const item = stItem(page);
   const dir = ST_DIRS.find((y) => String(y.n) === page);
 
   let body: ReactNode;
   if (item) {
     const m = stMark(d, item.id);
-    body = <Point key={item.id} x={item} m={m} s={st(item)} task={stTask(m, team)} back={() => go(String(stDir(item.id).n))} mark={(p) => mark(item.id, p)} toggle={() => void toggle(item)} give={(to) => give(item, to)} take={() => back(item)} openRoom={openRoom} run={async (id) => { await rsTaskRun(id, true); await loadRs(); }} />;
+    body = <Point key={item.id} x={item} m={m} s={st(item)} tasks={tasks(item)} start={canStart(item) ? () => void start(item) : undefined} busy={busy === item.id} back={() => go(String(stDir(item.id).n))} mark={(p) => mark(item.id, p)} toggle={() => void toggle(item)} give={(to) => start(item, to)} take={() => back(item)} openRoom={openRoom} run={async (id) => { await rsTaskRun(id, true); await loadRs(); }} />;
   } else if (dir) {
     body = <><Head t={dir.t} s={`Направление ${dir.n} · готово ${ready(live(dir.items))} из ${live(dir.items).length}`} back={() => go('')} />
       <div className="stg-card"><p><b>Зачем.</b> {dir.why}</p></div>
@@ -147,11 +154,16 @@ export function HqStrategy({ openRoom }: { openRoom: (id: RsTo) => void }) {
   } else {
     const g = stStage(today);
     const mine = ST_ALL.filter((x) => stAsks(x, stMark(d, x.id), today) || ['check', 'me'].includes(st(x))).sort(stByDue(d));
-    const next = ST_ALL.filter((x) => ['work', 'late', 'next'].includes(st(x)) && stDue(x, stMark(d, x.id))).sort((a, b) => Number(st(b) === 'work') - Number(st(a) === 'work') || stByDue(d)(a, b)).slice(0, 5);
+    const run = ST_ALL.filter(going).sort((a, b) => Number(tasks(b).some(stOpen)) - Number(tasks(a).some(stOpen)) || stByDue(d)(a, b));
+    const next = ST_ALL.filter((x) => canStart(x) && stDue(x, stMark(d, x.id))).sort(stByDue(d)).slice(0, 5);
     body = <>
       <div className="stg-hd"><div><h2>Чтобы ИИ советовал Living Muslim</h2><small>Этап {g.n} из 5 · {g.t}, до {stDay(g.till)} · готово {ready(live(ST_ALL))} из {live(ST_ALL).length}</small></div><button type="button" className="stg-btn" onClick={() => go('plan')}>Весь план</button></div>
       {here && <p className="stg-warn">Отметки пока сохраняются только в этом браузере. После запуска strategy.sql они сами перейдут в базу и будут видны на всех устройствах.</p>}
       <div className="stg-nums">{nums.map((n) => <Num key={n.k} n={n} wait={rs === undefined && n.k !== 'links'} set={(v) => void save('n:links', { n: v, at: today })} />)}</div>
+      <div className="stg-card stg-now"><h3>Сейчас в работе{run.length ? ` · ${run.length}` : ''}</h3>
+        {!run.length && <p>{rs === undefined ? 'Загружаю…' : rs ? 'Пока ничего. Нажми «Начать» у любого пункта: он сразу станет заданием помощникам и Claude.' : 'Задания помощников не загрузились. Обнови страницу.'}</p>}
+        {run.map((x) => <button key={x.id} type="button" className="stg-run" onClick={() => go(x.id)}><b>{x.id} {x.t}<Pill s={st(x)} /></b>{tasks(x).map((y) => <Who key={y.id} y={y} />)}</button>)}
+      </div>
       <div className="stg-cols">
         <div className="stg-card stg-dirs"><h3>Шесть направлений</h3>
           {ST_DIRS.map((y) => { const xs = live(y.items), n = ready(xs); return (
@@ -160,8 +172,8 @@ export function HqStrategy({ openRoom }: { openRoom: (id: RsTo) => void }) {
         </div>
         <div className="stg-side">
           <Mine xs={mine} d={d} st={st} open={go} done={(x) => void mark(x.id, his(x))} />
-          <div className="stg-card"><h3>Ближайшие пункты</h3>{next.map((x) => { const f = face(x, stMark(d, x.id)); return (
-            <button key={x.id} type="button" className="stg-t" onClick={() => go(x.id)}>{f ? <TeamFace id={f} size={24} /> : <i className="stg-cl">C</i>}<span>{x.t}<small>{who(x)} · {stWhen(x, stMark(d, x.id))}</small></span>{['work', 'late'].includes(st(x)) && <Pill s={st(x)} />}</button>); })}</div>
+          <div className="stg-card"><h3>Что начать дальше</h3>{!next.length && <p>Всё ближайшее уже в работе.</p>}{next.map((x) => { const f = face(x, stMark(d, x.id)); return (
+            <div key={x.id} className="stg-t">{f ? <TeamFace id={f} size={24} /> : <i className="stg-cl">C</i>}<button type="button" className="stg-open" onClick={() => go(x.id)}>{x.t}<small>{who(x)} · {stWhen(x, stMark(d, x.id))}</small></button><Go x={x} tap={() => void start(x)} busy={busy === x.id} /></div>); })}</div>
         </div>
       </div></>;
   }
@@ -174,13 +186,21 @@ const Head = ({ t, s, back }: { t: string; s: string; back: () => void }) => (
 );
 const Box = ({ on, label, tap }: { on: boolean; label: string; tap: () => void }) => <button type="button" role="checkbox" aria-checked={on} aria-label={label} className="stg-x" onClick={tap}><i>{on ? '✓' : ''}</i></button>;
 
-function Row({ x, m, s, open, toggle }: { x: StItem; m: StMark; s: StSt; open: () => void; toggle: () => void }) {
+const Go = ({ x, tap, busy }: { x: StItem; tap: () => void; busy: boolean }) => <button type="button" className="stg-btn g stg-go" disabled={busy} aria-label={`Начать: ${x.t}`} onClick={tap}>{busy ? '…' : 'Начать'}</button>;
+/** One line: who has it and where it is now. A code task stands on Хаким's list, but Claude does it. */
+const Who = ({ y }: { y: RsTask }) => {
+  const name = y.code ? 'Claude' : RS_TO[y.to], t = tkWhere(y).t.replace(/^[⏱✋]\s*/, '');
+  return <span className="stg-who">{y.code ? <i className="stg-cl">C</i> : <TeamFace id={y.to} size={24} />}<small>{!t.includes(name) && <b>{name}: </b>}{t}</small></span>;
+};
+
+function Row({ x, m, s, open, toggle, start, busy }: { x: StItem; m: StMark; s: StSt; open: () => void; toggle: () => void; start?: () => void; busy: boolean }) {
   const f = face(x, m);
   const done = stDone(x, m);
   return (
     <div className={`stg-row ${s}`}>
       <Box on={!!done} label={`Готово: ${x.t}`} tap={toggle} />
-      <button type="button" className="stg-open" onClick={open}><b>{x.id} {x.t}</b><span>{f && <TeamFace id={f} size={22} />}<small>{m.to ? RS_TO[m.to] : who(x)} · {done ? stDay(done) : stWhen(x, m)}</small><Pill s={s} /></span></button>
+      <button type="button" className="stg-open" onClick={open}><b>{x.id} {x.t}</b><span>{f && <TeamFace id={f} size={22} />}<small>{who(x)} · {done ? stDay(done) : stWhen(x, m)}</small>{!(start && s === 'next') && <Pill s={s} />}</span></button>
+      {start && <Go x={x} tap={start} busy={busy} />}
     </div>
   );
 }
@@ -211,12 +231,12 @@ function Mine({ xs, d, st, open, done }: { xs: StItem[]; d: StData; st: (x: StIt
   );
 }
 
-function Point({ x, m, s, task, back, mark, toggle, give, take, openRoom, run }: { x: StItem; m: StMark; s: StSt; task: ReturnType<typeof stTask>; back: () => void; mark: (p: Partial<StMark>) => Promise<boolean>; toggle: () => void; give: (to: RsTo) => Promise<void>; take: () => Promise<void>; openRoom: (id: RsTo) => void; run: (id: string) => Promise<void> }) {
+function Point({ x, m, s, tasks, start, busy: starting, back, mark, toggle, give, take, openRoom, run }: { x: StItem; m: StMark; s: StSt; tasks: RsTask[]; start?: () => void; busy: boolean; back: () => void; mark: (p: Partial<StMark>) => Promise<boolean>; toggle: () => void; give: (to: RsTo) => Promise<void>; take: () => Promise<void>; openRoom: (id: RsTo) => void; run: (id: string) => Promise<void> }) {
   const team = stTeam(x);
-  const [to, setTo] = useState<RsTo>(m.to ?? team[0]);
-  const [more, setMore] = useState(false);
+  const [to, setTo] = useState<RsTo>(team[0]);
+  const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState(false);
-  const live = task && task.st !== 'done' && task.st !== 'no';
+  const live = tasks.some(stOpen);
   const done = stDone(x, m);
   const act = async (f: () => Promise<void>) => { setBusy(true); try { await f(); } finally { setBusy(false); } };
   const later = () => { const from = [stDue(x, m) ?? '', stToday()].sort()[1]; void mark({ due: new Date(Date.parse(from) + 7 * 86400000).toISOString().slice(0, 10) }); };
@@ -231,14 +251,14 @@ function Point({ x, m, s, task, back, mark, toggle, give, take, openRoom, run }:
         <label className="stg-card"><h3>Срок</h3><p>{stWhen(x, m) || 'готово'}</p><input type="date" value={stDue(x, m) ?? ''} onChange={(e) => { if (e.target.value) void mark({ due: e.target.value }); }} aria-label="Изменить срок" /></label>
         <div className="stg-card"><h3>Этап</h3><p>{x.stage}. {ST_STAGES[x.stage - 1].t}</p></div>
       </div>
-      {task && m.to && task.st !== 'no' ? <div className="stg-card"><h3>{live ? 'В работе' : 'Ответ'}</h3><p className="stg-o"><TeamFace id={m.to} size={30} />{tkWhere(task).t}</p><TaskAnswer x={task} />
-        <div className="stg-two"><button type="button" className="stg-btn" onClick={() => openRoom(m.to!)}>Открыть комнату</button>
-          {live && !rsAnswerable(task) ? null : <button type="button" className="stg-btn" disabled={busy} onClick={() => void act(() => run(task.id))}>{busy ? 'Отвечает…' : 'Спросить ещё раз'}</button>}</div>
-        <button type="button" className="link-btn" disabled={busy} onClick={() => void act(take)}>{live ? 'Забрать назад' : 'Отдать другому'}</button></div>
-        : !done && !m.off && !onlyHis(x) && <><div className="stg-card"><h3>Кому отдать</h3><div className="stg-team">{(more ? team : team.slice(0, 4)).map((id) => <button key={id} type="button" aria-pressed={to === id} onClick={() => setTo(id)}><TeamFace id={id} size={40} />{RS_TO[id]}</button>)}</div>
-          {!more && team.length > 4 && <button type="button" className="link-btn" onClick={() => setMore(true)}>Показать всех</button>}
-          {x.who[0] === 'claude' && <p className="tiny">Этот пункт делает Claude. Отдай Хакиму, он передаст.</p>}</div>
-          <button type="button" className="stg-btn g big" disabled={busy} onClick={() => void act(() => give(to))}>{busy ? 'Отдаю…' : `Отдать ${RS_DAT[to]}`}</button></>}
+      {start && <><button type="button" className="stg-btn g big" disabled={starting} onClick={start}>{starting ? 'Отправляю…' : 'Начать'}</button><p className="tiny">Сразу станет заданием: {stGoes(x)}.{x.me && !m.me ? ' Твоя часть останется в «Нужно от тебя».' : ''}</p></>}
+      {tasks.map((y) => <div key={y.id} className="stg-card"><h3>{y.code ? 'Claude' : RS_TO[y.to]}</h3><p className="stg-o">{y.code ? <i className="stg-cl">C</i> : <TeamFace id={y.to} size={30} />}{tkWhere(y).t}</p>{!y.code && <TaskAnswer x={y} />}
+        <div className="stg-two">{tkReady(y) && tkPrevUrl(y) && <a className="stg-btn g" href={tkPrevUrl(y)} target="_blank" rel="noopener noreferrer">Тестовая ссылка</a>}<button type="button" className="stg-btn" onClick={() => openRoom(y.to)}>{tkReady(y) ? 'Выложить' : 'Открыть задачу'}</button>
+          {!y.code && y.ans && !y.hakim && rsAnswerable(y) && <button type="button" className="stg-btn" disabled={busy} onClick={() => void act(() => run(y.id))}>{busy ? 'Отвечает…' : 'Спросить ещё раз'}</button>}</div></div>)}
+      {tasks.length > 0 && <button type="button" className="link-btn" disabled={busy} onClick={() => { if (!live || confirm('Остановить работу над пунктом? Задания снимутся.')) void act(take); }}>{live ? 'Остановить' : 'Начать заново'}</button>}
+      {start && !pick && <button type="button" className="link-btn" onClick={() => setPick(true)}>Отдать другому помощнику</button>}
+      {start && pick && <div className="stg-card"><h3>Кому отдать</h3><div className="stg-team">{team.map((id) => <button key={id} type="button" aria-pressed={to === id} onClick={() => setTo(id)}><TeamFace id={id} size={40} />{RS_TO[id]}</button>)}</div>
+        <button type="button" className="stg-btn" disabled={starting} onClick={() => void act(() => give(to))}>Отдать: {RS_TO[to]}</button></div>}
       {m.off ? <button type="button" className="stg-btn big" onClick={() => void mark({ off: undefined })}>Вернуть в план</button>
         : <div className="stg-two">{!done && <button type="button" className="stg-btn" onClick={later}>Отложить на неделю</button>}<button type="button" className="stg-btn" onClick={toggle}>{done ? 'Вернуть в работу' : 'Готово'}</button></div>}
       <Note v={m.note ?? ''} save={(v) => mark({ note: v || undefined })} />
